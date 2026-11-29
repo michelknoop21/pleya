@@ -105,6 +105,16 @@ extension _MediaDetailTvTabs on _MediaDetailScreenState {
   /// Which season [_tvDetailSeasonFocus] files the card under.
   String get _tvDetailOpenSeasonKey => _tvDetailOpenSeason?.id ?? _tvDetailEpisodesTabId;
 
+  /// An untouched row starts at its first episode, not at whichever tile
+  /// happens to be directly under a long season-tab label.
+  bool _focusFirstTvDetailEpisodeCard() {
+    final page = _tvDetailPageKey.currentState;
+    if (page == null) return false;
+    final first = _episodes.firstOrNull;
+    if (first != null && page.restoreFocus(sectionId: _tvDetailEpisodesSectionId, itemId: first.id)) return true;
+    return page.focusFirstSection();
+  }
+
   /// Down from the tabs: the page under the one that is open, on the card this
   /// season was left on.
   void _focusBelowTvDetailTabs() {
@@ -112,7 +122,7 @@ extension _MediaDetailTvTabs on _MediaDetailScreenState {
       final page = _tvDetailPageKey.currentState;
       final left = _tvDetailSeasonFocus[_tvDetailOpenSeasonKey];
       if (left != null && (page?.restoreFocus(sectionId: _tvDetailEpisodesSectionId, itemId: left) ?? false)) return;
-      if (page?.focusFirstSection() ?? false) return;
+      if (_focusFirstTvDetailEpisodeCard()) return;
     }
     _focusTvDetailActionRow();
   }
@@ -125,7 +135,7 @@ extension _MediaDetailTvTabs on _MediaDetailScreenState {
     _tvDetailOpenTab(tab);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (!(_tvDetailPageKey.currentState?.focusFirstSection() ?? false)) tab.focusNode.requestFocus();
+      if (!_focusFirstTvDetailEpisodeCard()) tab.focusNode.requestFocus();
     });
   }
 

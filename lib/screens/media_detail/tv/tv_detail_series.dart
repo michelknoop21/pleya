@@ -152,31 +152,27 @@ extension _MediaDetailTvSeries on _MediaDetailScreenState {
     }
   }
 
-  /// The season's card and its episodes, or the episodes of a series without
-  /// seasons. The first page can still be on its way: the season's own card is
-  /// there at once, so a Select on its poster always has somewhere to land.
-  TvDetailSection _tvDetailEpisodesSection(MediaItem metadata) {
+  /// Only episodes belong in this row. Use the season action below the row
+  /// to resume the season, rather than a second card in front of episode one.
+  TvDetailSection _tvDetailEpisodesSection() {
     final pt = TvHig.of(context);
     final hideSpoilers = SettingsService.instance.read(SettingsService.hideSpoilers);
     final episodes = _freshAll(_episodes);
     final failed = _episodeListPageError || _seasonEpisodesFirstPageError;
     final client = _getArtworkMediaClient(context);
-    final season = _tvDetailOpenSeason;
-    final lead = season == null ? 0 : 1;
     return TvDetailSection(
       id: _tvDetailEpisodesSectionId,
       title: '',
       heldAtTop: true,
       gapBelow: TvDetailLayout.seasonFooterGap,
-      itemIds: [?season?.id, for (final episode in episodes) episode.id, if (failed) 'retry'],
+      itemIds: [for (final episode in episodes) episode.id, if (failed) 'retry'],
       cardWidth: TvDetailLayout.wideCardWidth * pt,
       cardHeight: TvDetailLayout.wideCardHeight * pt,
       hasMore: _episodeListHasMore && !failed,
       isLoadingMore: _episodeListLoadingMore,
       onLoadMore: () => unawaited(_loadMoreEpisodeList()),
       itemBuilder: (context, cell) {
-        if (season != null && cell.index == 0) return _buildTvDetailSeasonCard(metadata, season, cell);
-        final position = cell.index - lead;
+        final position = cell.index;
         if (position >= episodes.length) {
           return TvDetailViewAllCard(
             cell: cell,
@@ -195,6 +191,7 @@ extension _MediaDetailTvSeries on _MediaDetailScreenState {
           // Which picture the card draws: its own still, the show's art as a
           // fallback, or none. Read from the same path the card renders.
           state: () => {
+            'episode_number': episode.index ?? position + 1,
             'artwork': episode.thumbPath != null
                 ? 'own'
                 : episode.rowThumbPath != null

@@ -54,7 +54,7 @@ void main() {
     await stepKey(tester, LogicalKeyboardKey.arrowRight);
     await stepKey(tester, LogicalKeyboardKey.arrowRight);
     await stepKey(tester, LogicalKeyboardKey.arrowLeft);
-    expect(episodeRow(tester), ['season_3']);
+    expect(episodeRow(tester), []);
   }
 
   Future<void> release(WidgetTester tester, LoadingClient client) async {
@@ -70,7 +70,7 @@ void main() {
 
     await release(tester, client);
 
-    expect(episodeRow(tester), ['season_3', 'e3-1', 'e3-2', 'e3-3']);
+    expect(episodeRow(tester), ['e3-1', 'e3-2', 'e3-3']);
     expect(playButton(tester).onTap, isNotNull);
   });
 
@@ -80,10 +80,10 @@ void main() {
 
     await release(tester, client);
 
-    expect(episodeRow(tester), ['season_3', 'retry']);
+    expect(episodeRow(tester), ['retry']);
     tester.widget<TvDetailViewAllCard>(find.byType(TvDetailViewAllCard)).onSelect();
     await tester.pumpAndSettle();
-    expect(episodeRow(tester), ['season_3', 'e3-1', 'e3-2', 'e3-3']);
+    expect(episodeRow(tester), ['e3-1', 'e3-2', 'e3-3']);
   });
 
   testWidgets('an answer for the tab the viewer left is kept for when they come back', (tester) async {
@@ -93,7 +93,7 @@ void main() {
 
     await stepKey(tester, LogicalKeyboardKey.arrowRight);
 
-    expect(episodeRow(tester), ['season_4', 'e4-1', 'e4-2', 'e4-3']);
+    expect(episodeRow(tester), ['e4-1', 'e4-2', 'e4-3']);
     expect(client.pages.where((page) => page == 'season_4@0'), hasLength(1), reason: 'it came in, so ask it once');
   });
 
@@ -108,7 +108,7 @@ void main() {
 
     await pressKey(tester, LogicalKeyboardKey.enter);
 
-    expect(episodeRow(tester), ['season_3', 'e3-1', 'e3-2', 'e3-3']);
+    expect(episodeRow(tester), ['e3-1', 'e3-2', 'e3-3']);
     expect(playButton(tester).onTap, isNotNull);
   });
 
@@ -138,7 +138,7 @@ void main() {
       await pumpDetail(tester, emptySecond());
       await pressKey(tester, LogicalKeyboardKey.arrowRight);
       await pressKey(tester, LogicalKeyboardKey.arrowRight);
-      expect(episodeRow(tester), ['season_2']);
+      expect(episodeRow(tester), []);
 
       playButton(tester).onTap!();
       await tester.pump();

@@ -306,8 +306,7 @@ void main() {
     );
     await _press(tester, LogicalKeyboardKey.arrowRight);
     final cards = tester.widgetList<TvDetailEpisodeCard>(find.byType(TvDetailEpisodeCard)).toList();
-    // The first card is the season's own; the episodes follow.
-    expect(cards.map((card) => card.imagePath).skip(1), ['/show-art', '/own-still']);
+    expect(cards.map((card) => card.imagePath), ['/show-art', '/own-still']);
   });
 
   testWidgets('RIGHT opens the next season in this same screen', (tester) async {
@@ -613,7 +612,6 @@ void main() {
     await _press(tester, LogicalKeyboardKey.arrowDown);
     await _press(tester, LogicalKeyboardKey.arrowRight);
     await _press(tester, LogicalKeyboardKey.arrowRight);
-    await _press(tester, LogicalKeyboardKey.arrowRight);
     expect(_focus, 'TvDetailCard_episodes(e1-3)');
 
     await _press(tester, LogicalKeyboardKey.arrowUp);
@@ -636,14 +634,14 @@ void main() {
       await _press(tester, LogicalKeyboardKey.arrowRight);
 
       await _press(tester, LogicalKeyboardKey.arrowDown);
-      expect(_focus, 'TvDetailCard_episodes(season_1)');
+      expect(_focus, 'TvDetailCard_episodes(e1-1)');
       await _press(tester, LogicalKeyboardKey.arrowDown);
       expect(_focus, 'play_button');
       await _press(tester, LogicalKeyboardKey.arrowDown);
       expect(_focus, 'play_button', reason: 'nothing is left under the actions');
 
       await _press(tester, LogicalKeyboardKey.arrowUp);
-      expect(_focus, 'TvDetailCard_episodes(season_1)');
+      expect(_focus, 'TvDetailCard_episodes(e1-1)');
       await _press(tester, LogicalKeyboardKey.arrowUp);
       expect(_focus, 'season_tab_0');
       await _press(tester, LogicalKeyboardKey.arrowUp);
@@ -659,7 +657,7 @@ void main() {
       expect(scrollable.position.pixels, 0);
       expect(tester.getTopLeft(find.byType(TvDetailEpisodeCard).first).dy / pt, closeTo(592 * 0.96, 6));
       expect(tester.getSize(find.byType(TvDetailEpisodeCard).first).width / pt, closeTo(533 * 0.96, 1));
-      expect(find.text('What season 1 is about.'), findsOneWidget);
+      expect(find.text('What episode 1 of season 1 is about.'), findsOneWidget);
 
       await _press(tester, LogicalKeyboardKey.arrowDown);
       expect(scrollable.position.pixels, 0);
@@ -677,14 +675,14 @@ void main() {
       final scrollable = tester.state<ScrollableState>(find.byType(Scrollable).first);
       expect(scrollable.position.maxScrollExtent, greaterThan(0), reason: 'this test needs a page that can scroll');
 
-      expect(_focus, 'TvDetailCard_episodes(season_1)');
+      expect(_focus, 'TvDetailCard_episodes(e1-1)');
       expect(scrollable.position.pixels, 0);
 
       await _press(tester, LogicalKeyboardKey.arrowDown);
       expect(scrollable.position.pixels, scrollable.position.maxScrollExtent);
 
       await _press(tester, LogicalKeyboardKey.arrowUp);
-      expect(_focus, 'TvDetailCard_episodes(season_1)');
+      expect(_focus, 'TvDetailCard_episodes(e1-1)');
       expect(scrollable.position.pixels, 0);
     });
 
@@ -699,7 +697,7 @@ void main() {
       expect(tester.getTopLeft(find.byType(TvDetailEpisodeCard).first).dy, before);
     });
 
-    testWidgets('the cards carry A1, a tick, and the name of the season in front', (tester) async {
+    testWidgets('the row starts with E1, keeps its watched tick and has no season card', (tester) async {
       await pumpDetail(
         tester,
         _Client(
@@ -712,8 +710,8 @@ void main() {
       await _press(tester, LogicalKeyboardKey.arrowRight);
 
       final cards = tester.widgetList<TvDetailEpisodeCard>(find.byType(TvDetailEpisodeCard)).toList();
-      expect(cards.map((card) => card.badge), ['Season 1', 'E1', 'E2']);
-      expect(cards.map((card) => card.watched), [false, true, false]);
+      expect(cards.map((card) => card.badge), ['E1', 'E2']);
+      expect(cards.map((card) => card.watched), [true, false]);
     });
 
     testWidgets('the name line says which episode the ring is on', (tester) async {
@@ -722,7 +720,7 @@ void main() {
       expect(find.text('Season 2 • E2 • Episode 2'), findsOneWidget);
     });
 
-    testWidgets('Select on the season card plays its next episode', (tester) async {
+    testWidgets('first episode tile plays E1 even when E1 has already been watched', (tester) async {
       final played = <String>[];
       MediaDetailScreen.debugOnPlayEpisode = (episode) => played.add(episode.id);
       await pumpDetail(
@@ -739,7 +737,7 @@ void main() {
 
       await _press(tester, LogicalKeyboardKey.enter);
 
-      expect(played, ['e1-2']);
+      expect(played, ['e1-1']);
     });
 
     testWidgets('the ring on the play button reads the episode it resumes', (tester) async {
@@ -844,18 +842,13 @@ void main() {
     await _press(tester, LogicalKeyboardKey.arrowRight);
     await _press(tester, LogicalKeyboardKey.arrowRight);
     await _press(tester, LogicalKeyboardKey.arrowLeft);
-    expect(tester.widget<TvDetailPage>(find.byType(TvDetailPage)).sections.single.itemIds, [
-      'season_1',
-      'e1-1',
-      'e1-2',
-      'e1-3',
-    ]);
+    expect(tester.widget<TvDetailPage>(find.byType(TvDetailPage)).sections.single.itemIds, ['e1-1', 'e1-2', 'e1-3']);
     await _press(tester, LogicalKeyboardKey.arrowRight);
 
     expect(client.pageCalls.where((id) => id == 'season_1'), hasLength(1));
     expect(client.pageCalls.where((id) => id == 'season_2'), hasLength(1));
     final page = tester.widget<TvDetailPage>(find.byType(TvDetailPage));
-    expect(page.sections.single.itemIds, ['season_2', 'e2-1', 'e2-2', 'e2-3']);
+    expect(page.sections.single.itemIds, ['e2-1', 'e2-2', 'e2-3']);
   });
 
   testWidgets('a series without seasons of its own gets one Episodes tab', (tester) async {

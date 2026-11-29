@@ -791,6 +791,40 @@ void main() {
       expect(seekEvents, 0);
     });
 
+    testWidgets('Apple TV draws an uninterrupted timeline without chapter markers', (tester) async {
+      TvDetectionService.debugSetAppleTVOverride(true);
+      addTearDown(() => TvDetectionService.debugSetAppleTVOverride(null));
+      const duration = Duration(minutes: 10);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: TimelineSlider(
+              position: const Duration(minutes: 1),
+              duration: duration,
+              chapters: [MediaChapter(id: 1, startTimeOffset: 300000)],
+              chaptersLoaded: true,
+              bufferRanges: [BufferRange(start: Duration.zero, end: duration)],
+              onSeek: (_) {},
+              onSeekEnd: (_) {},
+            ),
+          ),
+        ),
+      );
+
+      final customPaint = tester.widget<CustomPaint>(
+        find.byWidgetPredicate((widget) => widget is CustomPaint && widget.painter is BufferRangePainter),
+      );
+      final painter = customPaint.painter! as BufferRangePainter;
+      expect(painter.chapters, isEmpty);
+      final track = RRect.fromRectAndRadius(const Rect.fromLTWH(0, 8, 100, 4), const Radius.circular(2));
+      expect(
+        (Canvas canvas) => painter.paint(canvas, const Size(100, 20)),
+        paints
+          ..rrect(rrect: track)
+          ..rrect(rrect: track),
+      );
+    });
+
     testWidgets('does not pass chapters to painter when timeline markers are hidden', (tester) async {
       await tester.pumpWidget(
         MaterialApp(

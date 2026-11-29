@@ -409,7 +409,7 @@ class _TimelineSliderState extends State<TimelineSlider> {
             clipBehavior: Clip.none,
             alignment: .center,
             children: [
-              // Buffer range + segmented background track (with chapter gaps)
+              // Track, buffered ranges and chapter markers
               Positioned.fill(
                 child: IgnorePointer(
                   child: Padding(
@@ -418,7 +418,10 @@ class _TimelineSliderState extends State<TimelineSlider> {
                       painter: BufferRangePainter(
                         ranges: widget.bufferRanges,
                         duration: widget.duration,
-                        chapters: widget.chaptersLoaded && widget.showChapterMarkersOnTimeline
+                        chapters:
+                            !TvDetectionService.isAppleTVSync() &&
+                                widget.chaptersLoaded &&
+                                widget.showChapterMarkersOnTimeline
                             ? widget.chapters
                             : const [],
                       ),

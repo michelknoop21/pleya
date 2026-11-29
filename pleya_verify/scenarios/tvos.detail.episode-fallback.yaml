@@ -34,11 +34,11 @@ steps:
   - press: right
   - settle: 1500
   - wait_until: {id: media-detail.tabs, state: {open: "1"}, timeout: 5000}
-  - wait_until: {id: "media-detail.section[episodes]", state: {child_count: 5}, timeout: 8000}
+  - wait_until: {id: "media-detail.section[episodes]", state: {child_count: 4}, timeout: 8000}
+  - assert: {id: "media-detail.section.item[episodes.0]", state: {artwork: own}}
   - assert: {id: "media-detail.section.item[episodes.1]", state: {artwork: own}}
-  - assert: {id: "media-detail.section.item[episodes.2]", state: {artwork: own}}
+  - assert: {id: "media-detail.section.item[episodes.2]", state: {artwork: fallback}}
   - assert: {id: "media-detail.section.item[episodes.3]", state: {artwork: fallback}}
-  - assert: {id: "media-detail.section.item[episodes.4]", state: {artwork: fallback}}
 
   - press: down
   - settle: 1200
@@ -46,8 +46,6 @@ steps:
   - settle: 800
   - press: right
   - settle: 800
-  - press: right
-  - settle: 1500
-  - assert: {id: "media-detail.section.item[episodes.3]", focused: true}
-  - assert: {id: "media-detail.section.item[episodes.3]", insideViewport: true}
+  - assert: {id: "media-detail.section.item[episodes.2]", focused: true}
+  - assert: {id: "media-detail.section.item[episodes.2]", insideViewport: true}
   - snapshot: 01-episode-without-still
