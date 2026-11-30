@@ -110,7 +110,7 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
 
     SettingsSectionHeader(t.settings.seekAndTiming),
     ..._seekTiles(),
-    _chapterMarkersTile(),
+    if (!TvDetectionService.isAppleTVSync()) _chapterMarkersTile(),
 
     SettingsSectionHeader(t.settings.behavior),
     if (!PlatformDetector.isMobile(context)) _clickVideoTile(),
@@ -156,7 +156,7 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
 
     SettingsSectionHeader(t.settingsStudio.controls),
     ..._seekTiles(),
-    _chapterMarkersTile(),
+    if (!TvDetectionService.isAppleTVSync()) _chapterMarkersTile(),
     if (!PlatformDetector.isMobile(context)) _clickVideoTile(),
 
     SettingsSectionHeader(t.settings.behavior),

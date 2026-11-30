@@ -362,7 +362,7 @@ extension _MediaDetailTvSections on _MediaDetailScreenState {
                   // A deep link opens here before anyone knows there are seasons.
                   : _seasons.isEmpty && _seasonsLoadFailed
                   ? [_tvDetailSeasonsRetrySection()]
-                  : [_tvDetailEpisodesSection(metadata)],
+                  : [_tvDetailEpisodesSection()],
               onFocusHero: onSeason ? _focusAboveTvDetailSeasonRow : _focusTvDetailActionRow,
               footer: onSeason ? _buildTvDetailSeasonFooter(metadata) : null,
               onExitBottom: onSeason ? _focusTvDetailActionRow : null,

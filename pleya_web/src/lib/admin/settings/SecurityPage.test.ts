@@ -229,7 +229,12 @@ describe('scherm 31, oude toestellen opruimen (DEC-164)', () => {
   });
 
   it('biedt de knop niet aan als er niets oud is (negatieve controle)', async () => {
-    setup();
+    setup({
+      sessions: {
+        u1: [device('s1', 'Deze browser', { current: true, last_seen_at: daysAgo(0) })],
+        u2: [device('s3', 'iPhone van Sanne', { last_seen_at: daysAgo(1) })]
+      }
+    });
     render(SecurityPage);
     await screen.findByText('iPhone van Sanne');
     expect(screen.queryByRole('button', { name: 'Oude toestellen opruimen' })).not.toBeInTheDocument();

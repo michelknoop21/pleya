@@ -82,20 +82,20 @@ void main() {
   });
 
   group('a season tab whose first page is on its way', () {
-    testWidgets('shows only its own card, and Play waits for the page', (tester) async {
+    testWidgets('shows no episodes from the previous season, and Play waits for the page', (tester) async {
       final client = LoadingClient()..gates['season_2'] = Completer<void>();
       await pumpDetail(tester, client);
       await pressKey(tester, LogicalKeyboardKey.arrowRight);
-      expect(episodeRow(tester), ['season_1', 'e1-1', 'e1-2', 'e1-3']);
+      expect(episodeRow(tester), ['e1-1', 'e1-2', 'e1-3']);
 
       await stepKey(tester, LogicalKeyboardKey.arrowRight);
 
-      expect(episodeRow(tester), ['season_2']);
+      expect(episodeRow(tester), []);
       expect(playButton(tester).onTap, isNull);
 
       client.gates['season_2']!.complete();
       await tester.pumpAndSettle();
-      expect(episodeRow(tester), ['season_2', 'e2-1', 'e2-2', 'e2-3']);
+      expect(episodeRow(tester), ['e2-1', 'e2-2', 'e2-3']);
       expect(playButton(tester).onTap, isNotNull);
     });
 
@@ -107,7 +107,7 @@ void main() {
 
       await stepKey(tester, LogicalKeyboardKey.arrowLeft);
 
-      expect(episodeRow(tester), ['season_1', 'e1-1', 'e1-2', 'e1-3']);
+      expect(episodeRow(tester), ['e1-1', 'e1-2', 'e1-3']);
       await tester.pumpAndSettle();
     });
   });
@@ -165,7 +165,7 @@ void main() {
 
       expect(client.pages, hasLength(1));
       expect(episodeRow(tester).last, isNot('retry'));
-      expect(episodeRow(tester), hasLength(4));
+      expect(episodeRow(tester), ['e1-1', 'e1-2', 'e1-3']);
     });
 
     testWidgets('a deep link while the seasons fail leaves a way to try again', (tester) async {

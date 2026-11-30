@@ -4,8 +4,8 @@ target: tvos-sim
 # a series, half watched.
 #
 # What this proves:
-#   1. a RIGHT on the tabs opens it, the row under them starts with the season's
-#      own card and DOWN lands there, with the tab outlined (01);
+#   1. a RIGHT on the tabs opens it, the row under them starts with episode one
+#      and DOWN lands there, with the tab outlined (01);
 #   2. focus on an episode names it above the row and shows its summary, and the
 #      row does not move;
 #   3. DOWN out of the row reaches the actions, which close the page: one more
@@ -40,19 +40,19 @@ steps:
   - press: right
   - settle: 1500
   - wait_until: {id: media-detail.tabs, state: {open: "1"}, timeout: 5000}
-  - wait_until: {id: "media-detail.section[episodes]", state: {child_count: 5}, timeout: 8000}
+  - wait_until: {id: "media-detail.section[episodes]", state: {child_count: 4}, timeout: 8000}
   - snapshot: 01-tab-focused
 
   - press: down
   - settle: 1200
-  - assert: {id: "media-detail.section.item[episodes.0]", focused: true}
+  - assert: {id: "media-detail.section.item[episodes.0]", focused: true, state: {episode_number: 1}}
   - assert: {id: "media-detail.section.item[episodes.0]", insideViewport: true}
   - assert: {id: media-detail.play, insideViewport: true}
-  - snapshot: 01-season-card
+  - snapshot: 01-first-episode
 
   - press: right
   - settle: 1000
-  - assert: {id: "media-detail.section.item[episodes.1]", focused: true}
+  - assert: {id: "media-detail.section.item[episodes.1]", focused: true, state: {episode_number: 2}}
   - snapshot: 01-episode
 
   - press: down

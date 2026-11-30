@@ -79,7 +79,7 @@ extension _MediaDetailTvReveal on _MediaDetailScreenState {
       final page = _tvDetailPageKey.currentState;
       final onTarget =
           target != null && (page?.restoreFocus(sectionId: _tvDetailEpisodesSectionId, itemId: target) ?? false);
-      if (!onTarget && !(page?.focusFirstSection() ?? false)) _focusTvDetailOpenTab();
+      if (!onTarget && !_focusFirstTvDetailEpisodeCard()) _focusTvDetailOpenTab();
     });
   }
 

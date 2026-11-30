@@ -155,7 +155,6 @@ import 'media_detail/mobile/detail_seasons_rail.dart';
 import 'media_detail/mobile/detail_tech_table.dart';
 import 'media_detail/mobile/mobile_poster_hero.dart';
 import 'media_detail/mobile_detail_hero.dart';
-import '../widgets/tv/tv_catalog_card_grid.dart';
 import 'media_detail/tv/tv_detail_action_panel.dart';
 import 'media_detail/tv/tv_detail_backdrop.dart';
 import 'media_detail/tv/tv_detail_cards.dart';

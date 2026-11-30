@@ -99,33 +99,4 @@ extension _MediaDetailTvSeason on _MediaDetailScreenState {
       ),
     );
   }
-
-  /// The card that stands for the whole season, in front of its episodes.
-  Widget _buildTvDetailSeasonCard(MediaItem metadata, MediaItem season, TvCatalogGridCell cell) {
-    final menuKey = _tvDetailMenuKey('$_tvDetailEpisodesSectionId/${season.id}');
-    return AutomationNode(
-      id: AutomationIds.mediaDetailSectionItem,
-      instance: '$_tvDetailEpisodesSectionId.${cell.index}',
-      role: 'list.item',
-      focusNode: cell.focusNode,
-      child: MediaContextMenu(
-        key: menuKey,
-        item: season,
-        onRefresh: (itemId) => unawaited(_refreshItemInPlace(itemId)),
-        child: TvDetailEpisodeCard(
-          cell: cell,
-          imagePath: season.artPath ?? metadata.artPath ?? season.thumbPath,
-          client: _getArtworkMediaClient(context),
-          badge: _tvDetailSeasonLabel(season),
-          semanticLabel: _tvDetailSeasonLabel(season),
-          onSelect: () {
-            final next = _seasonNextEpisode;
-            if (next != null) _tvDetailPlayEpisode(_fresh(next));
-          },
-          onContextMenu: () => menuKey.currentState?.showContextMenu(context),
-          onFocused: () => _tvDetailOnEpisodeFocused(null),
-        ),
-      ),
-    );
-  }
 }
