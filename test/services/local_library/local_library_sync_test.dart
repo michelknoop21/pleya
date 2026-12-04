@@ -31,6 +31,9 @@ class Client implements MediaServerClient {
   Object? idsError;
   int idLookups = 0;
   int rootPages = 0;
+  int probes = 0;
+  // Breaks the scan's root pages but leaves the newest-title probe answering.
+  bool scanFails = false;
 
   /// What a detail or children call waits for before it answers, and the most
   /// of those calls ever open at once. A root task has at most one call open.
@@ -106,8 +109,12 @@ class Client implements MediaServerClient {
     await gate?.future;
     if (query.offset == failOffset) throw const SocketException('fixture offline');
     final start = repeat ? 0 : query.offset;
+    // Later rows count as added later, which is all the newest-title probe asks.
+    final newestFirst = query.sort?.field == 'addedAt' && query.sort?.direction == LibrarySortDirection.descending;
+    if (newestFirst) probes++;
+    if (scanFails && !newestFirst) throw const SocketException('fixture scan offline');
     return LibraryPage(
-      items: rows.skip(start).take(query.limit).toList(),
+      items: (newestFirst ? rows.reversed : rows).skip(start).take(query.limit).toList(),
       totalCount: rows.length,
       offset: query.offset,
     );

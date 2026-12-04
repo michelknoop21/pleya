@@ -684,14 +684,16 @@ void main() {
     final boundary = provider.readBoundaryRevision;
     final revision = provider.revision;
     expect(provider.page(library.globalKey, const LibraryQuery())?.totalCount, 2);
-    client.rows = [film('a'), film('b'), film('c')];
+    // Not the newest title, so the probe has no news (an older title that
+    // turned up, a changed row).
+    client.rows = [film('c'), film('a'), film('b')];
     // A library scanned moments ago is not walked again by a periodic trigger.
     await provider.synchronize();
     expect(provider.items.map((item) => item.id), ['a', 'b']);
     await provider.synchronize(force: true);
     expect(provider.cachedQueryKeys, isEmpty);
     expect(provider.page(library.globalKey, const LibraryQuery())?.totalCount, 3);
-    expect(provider.items.map((item) => item.id), ['a', 'b', 'c']);
+    expect(provider.items.map((item) => item.id), ['c', 'a', 'b']);
     expect(provider.revision, greaterThan(revision));
     expect(provider.readBoundaryRevision, boundary);
     wifi = false;
@@ -744,8 +746,40 @@ void main() {
 
     int? total(MediaLibrary l) => provider.page(l.globalKey, const LibraryQuery())?.totalCount;
 
-    test('an unchanged library is scanned again once the window has passed', () async {
+    test('a title added on the server is picked up inside the window', () async {
       await open();
+      now = now.add(const Duration(minutes: 10));
+      await provider.synchronize();
+      expect(total(library), 3);
+    });
+
+    test('a scan that fails after the probe saw a new title is tried again on the next trigger', () async {
+      await open();
+      client.scanFails = true;
+      now = now.add(const Duration(minutes: 10));
+      await provider.synchronize();
+      expect(total(library), 2);
+
+      client.scanFails = false;
+      now = now.add(const Duration(minutes: 10));
+      await provider.synchronize();
+      expect(total(library), 3, reason: 'the failed scan must not mark the new title as handled');
+    });
+
+    test('a newest title that is already indexed costs one probe and no scan', () async {
+      await open();
+      client.rows = [film('a'), film('b')];
+      final pages = client.rootPages;
+      final probes = client.probes;
+      now = now.add(const Duration(minutes: 10));
+      await provider.synchronize();
+      expect(client.probes - probes, 1);
+      expect(client.rootPages - pages, 1, reason: 'only the probe asked the server');
+    });
+
+    test('a change the probe cannot see is scanned once the window has passed', () async {
+      await open();
+      client.rows = [film('c'), film('a'), film('b')];
       now = now.add(LocalLibraryProvider.unchangedRescanAfter - const Duration(minutes: 1));
       await provider.synchronize();
       expect(total(library), 2);
@@ -774,6 +808,7 @@ void main() {
 
     test('a newly eligible library is scanned while a recently scanned one is skipped', () async {
       await open();
+      client.rows = [film('c'), film('a'), film('b')];
       libraries = [library, second];
       await provider.synchronize();
       expect(total(second), 3);

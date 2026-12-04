@@ -397,6 +397,22 @@ class _TvUnifiedCatalogScreenState extends State<TvUnifiedCatalogScreen> impleme
       registeredServerIds: context.read<MultiServerProvider>().expectedServerIds.toSet(),
     );
     final pruned = pruning.preferences;
+    _preferences = pruned;
+    // Titles added while this page was closed take their place now, before
+    // the grid is built, so no card moves under the remote. Only for the
+    // merge that stays: a new query reloads anyway. The wait is bounded: a
+    // slow server opens the page on the order it already had.
+    if (_runsWantedQuery) {
+      if (widget.catalog.isStale) {
+        await widget.catalog.refreshIfStale().timeout(const Duration(seconds: 3), onTimeout: () {});
+        if (!mounted) return;
+      }
+      // At the top of the page then: the remembered place belongs to the old order.
+      if (widget.catalog.applyPendingOrder()) {
+        _pendingRestore = null;
+        _focusedGroupId = null;
+      }
+    }
     setState(() {
       _preferences = pruned;
       _preferencesLoaded = true;
@@ -451,16 +467,9 @@ class _TvUnifiedCatalogScreenState extends State<TvUnifiedCatalogScreen> impleme
     _appliedLibraryKeys = _knownLibraryKeys;
     final selection = _preferences.filters;
     final participating = widget.catalog.eligibleLibraries.where(selection.selects);
-    final capabilities = unifiedFilterCapabilitiesFor(
-      participating.map((l) => l.backend),
-      kind: widget.catalog.query.kind,
-    ).narrowedTo(_menuSupport);
+    final capabilities = _capabilitiesFor(participating);
     unawaited(_refreshMenuSupport(participating.toList()));
-    final query = buildUnifiedCatalogQuery(
-      kind: widget.catalog.query.kind,
-      preferences: _preferences,
-      capabilities: capabilities,
-    );
+    final query = _wantedQuery(capabilities);
     // `startIfNeeded` means "start it if it is not running", not "start it
     // again". On the fase-7 shell this screen is rebuilt from nothing every
     // time the viewer leaves the destination and comes back, and restarting a
@@ -472,6 +481,24 @@ class _TvUnifiedCatalogScreenState extends State<TvUnifiedCatalogScreen> impleme
       return Future<void>.value();
     }
     return widget.catalog.setQuery(query, librarySelector: selection.restrictsSources ? selection.selects : null);
+  }
+
+  UnifiedFilterCapabilities _capabilitiesFor(Iterable<CatalogLibrary> participating) => unifiedFilterCapabilitiesFor(
+    participating.map((l) => l.backend),
+    kind: widget.catalog.query.kind,
+  ).narrowedTo(_menuSupport);
+
+  UnifiedCatalogQuery _wantedQuery(UnifiedFilterCapabilities capabilities) =>
+      buildUnifiedCatalogQuery(kind: widget.catalog.query.kind, preferences: _preferences, capabilities: capabilities);
+
+  /// Whether the running merge already answers the current preferences, so
+  /// [_applyQuery] keeps it instead of starting a new one.
+  bool get _runsWantedQuery {
+    final selection = _preferences.filters;
+    final participating = widget.catalog.eligibleLibraries.where(selection.selects);
+    return widget.catalog.hasStarted &&
+        _wantedQuery(_capabilitiesFor(participating)) == widget.catalog.query &&
+        !_restrictionChanged(selection);
   }
 
   /// Asks the Plex libraries what they list, once per set of libraries, and

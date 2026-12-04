@@ -35,7 +35,9 @@ class _Client implements MediaServerClient {
   Completer<void>? gatedPageEntered;
   int? gatedOffset;
   bool failPages = false;
+  final Set<String> failLibraries = {};
   List<MediaItem>? rows;
+  final Map<String, List<MediaItem>> rowsFor = {};
 
   @override
   ServerId get serverId => ServerId('nas');
@@ -66,8 +68,9 @@ class _Client implements MediaServerClient {
       await gate.future;
     }
     await Future<void>.delayed(const Duration(milliseconds: 5));
-    if (failPages) throw StateError('fixture offline');
+    if (failPages || failLibraries.contains(libraryId)) throw StateError('fixture offline');
     final ascending =
+        rowsFor[libraryId] ??
         rows ??
         [
           for (var i = 0; i < 120; i++)
@@ -144,12 +147,14 @@ void main() {
   late LibrariesProvider libraries;
   late UnifiedCatalogProvider catalog;
   late _LocalLibrary local;
+  late DateTime now;
 
   setUp(() async {
     resetSharedPreferencesForTest();
     SettingsService.resetForTesting();
     await SettingsService.getInstance();
     client = _Client();
+    now = DateTime.utc(2026, 12, 4, 12);
     local = _LocalLibrary();
     await local.ready;
     addTearDown(local.dispose);
@@ -162,6 +167,7 @@ void main() {
       hiddenLibraries: HiddenLibrariesProvider(),
       kind: MediaKind.movie,
       localLibrary: local,
+      clock: () => now,
     );
     addTearDown(() {
       if (!catalog.isDisposed) catalog.dispose();
@@ -359,6 +365,126 @@ void main() {
     expect(titles().take(before.length), before);
     await catalog.refresh();
     expect(titles().first, 'A new title', reason: 'explicit refresh is the sanctioned reorder');
+  });
+
+  test('a title that arrived out of place takes its place when a screen opens', () async {
+    final before = titles();
+    expect(catalog.applyPendingOrder(), isFalse, reason: 'nothing arrived yet');
+    client.rows = [
+      MediaItem(
+        id: 'new',
+        backend: MediaBackend.plex,
+        kind: MediaKind.movie,
+        title: 'A new title',
+        year: 2000,
+        serverId: 'nas',
+      ),
+      for (var i = 0; i < 120; i++)
+        MediaItem(
+          id: 'a$i',
+          backend: MediaBackend.plex,
+          kind: MediaKind.movie,
+          title: 'T ${i.toString().padLeft(3, '0')}',
+          year: 2000,
+          serverId: 'nas',
+        ),
+    ];
+    local.publish();
+    await settle();
+    expect(titles().take(before.length), before, reason: 'an open screen does not jump');
+    final fetchedBefore = client.fetched.length;
+    expect(catalog.applyPendingOrder(), isTrue);
+    expect(titles().first, 'A new title');
+    expect(client.fetched.length, fetchedBefore, reason: 'the order the merge already holds, no reload');
+    expect(catalog.applyPendingOrder(), isFalse, reason: 'applied once');
+  });
+
+  List<MediaItem> withNewTitleFirst() => [
+    MediaItem(
+      id: 'new',
+      backend: MediaBackend.plex,
+      kind: MediaKind.movie,
+      title: 'A new title',
+      year: 2000,
+      serverId: 'nas',
+    ),
+    for (var i = 0; i < 120; i++)
+      MediaItem(
+        id: 'a$i',
+        backend: MediaBackend.plex,
+        kind: MediaKind.movie,
+        title: 'T ${i.toString().padLeft(3, '0')}',
+        year: 2000,
+        serverId: 'nas',
+      ),
+  ];
+
+  test('a screen opening on a catalog loaded moments ago costs no request', () async {
+    client.rows = withNewTitleFirst();
+    final fetchedBefore = client.fetched.length;
+    now = now.add(const Duration(minutes: 1));
+    await catalog.refreshIfStale();
+    expect(client.fetched.length, fetchedBefore);
+    expect(catalog.applyPendingOrder(), isFalse);
+  });
+
+  test('a screen opening on a stale catalog reloads it and puts a new title in its place', () async {
+    final before = titles();
+    client.rows = withNewTitleFirst();
+    now = now.add(const Duration(minutes: 3));
+    await catalog.refreshIfStale();
+    expect(titles().take(before.length), before, reason: 'the reload itself keeps the visible order');
+    expect(catalog.applyPendingOrder(), isTrue);
+    expect(titles().first, 'A new title');
+
+    final fetchedBefore = client.fetched.length;
+    await catalog.refreshIfStale();
+    expect(client.fetched.length, fetchedBefore, reason: 'that reload counts as fresh');
+  });
+
+  test('a library that failed the reload keeps its cards until the next open', () async {
+    libraries.debugSetLibraries([_library('a'), _library('b')]);
+    await settle();
+    final before = titles();
+    client.rowsFor['a'] = withNewTitleFirst();
+    client.failLibraries.add('b');
+    now = now.add(const Duration(minutes: 3));
+    await catalog.refreshIfStale();
+    expect(catalog.applyPendingOrder(), isFalse, reason: 'b is missing from the fresh order');
+    expect(titles().take(before.length), before);
+
+    client.failLibraries.clear();
+    now = now.add(const Duration(minutes: 3));
+    await catalog.refreshIfStale();
+    expect(catalog.applyPendingOrder(), isTrue);
+    expect(titles().first, 'A new title');
+  });
+
+  test('a title that sorts after everything shown leaves the order alone', () async {
+    final before = titles();
+    client.rows = [
+      for (var i = 0; i < 120; i++)
+        MediaItem(
+          id: 'a$i',
+          backend: MediaBackend.plex,
+          kind: MediaKind.movie,
+          title: 'T ${i.toString().padLeft(3, '0')}',
+          year: 2000,
+          serverId: 'nas',
+        ),
+      MediaItem(
+        id: 'new',
+        backend: MediaBackend.plex,
+        kind: MediaKind.movie,
+        title: 'Z last',
+        year: 2000,
+        serverId: 'nas',
+      ),
+    ];
+    local.publish();
+    await settle();
+    expect(titles().take(before.length), before);
+    expect(catalog.applyPendingOrder(), isFalse);
   });
 
   for (final boundary in [

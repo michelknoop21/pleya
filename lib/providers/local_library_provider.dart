@@ -421,6 +421,10 @@ class LocalLibraryProvider extends ChangeNotifier with DisposableChangeNotifierM
     return !age.isNegative && age < unchangedRescanAfter;
   }
 
+  /// The newest titles the last probe saw per library, so a title a scan
+  /// could not store does not have the library walked on every trigger.
+  final Map<String, Set<String>> _newestSeen = {};
+
   /// [trigger] only labels the `syncstats` log line.
   Future<void> synchronize({bool force = false, String trigger = 'other'}) => _runSync(force: force, trigger: trigger);
 
