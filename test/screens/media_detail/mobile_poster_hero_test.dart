@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pleya/services/hero_focus_points.dart';
 import 'package:pleya/media/external_rating.dart';
 import 'package:pleya/media/media_backend.dart';
 import 'package:pleya/media/media_item.dart';
@@ -98,6 +99,44 @@ void main() {
     }
 
     Finder logo() => find.byWidgetPredicate((w) => w is Image && w.semanticLabel == 'Puss in Boots');
+
+    testWidgets('a wide backdrop slides to its subject, the way the Home hero does', (tester) async {
+      tester.view.physicalSize = const Size(402, 874);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      const focus = HeroFocus(0.85, 16 / 9);
+      final points = HeroFocusPoints(
+        detect: (path) async => focus,
+        localFile: (url, key) async => '/cache/$key',
+        readStore: () async => null,
+        writeStore: (json) async {},
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: MobilePosterHero(
+                item: item,
+                artUrl: 'https://x/backdrop.jpg',
+                posterUrl: null,
+                logoUrl: null,
+                scoreRow: const SizedBox(),
+                focusPoints: points,
+              ),
+            ),
+          ),
+        ),
+      );
+      Alignment art() => tester
+          .widget<CachedNetworkImage>(
+            find.byWidgetPredicate((w) => w is CachedNetworkImage && w.imageUrl == 'https://x/backdrop.jpg'),
+          )
+          .alignment;
+      expect(art(), Alignment.topCenter, reason: 'the plain crop paints first');
+      await tester.pumpAndSettle();
+      expect(art(), heroFocusAlignment(focus, boxAspect: 402 / 520));
+      expect(art().x, greaterThan(0.5), reason: 'towards the subject on the right');
+    });
 
     testWidgets('art runs full-bleed from the top, under the status bar and the buttons', (tester) async {
       await pumpArt(tester, posterUrl: 'https://x/poster.jpg');
