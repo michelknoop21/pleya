@@ -375,10 +375,14 @@ class UnifiedCatalogProvider extends ChangeNotifier with DisposableChangeNotifie
       if (isDisposed || restartId != _restartId) return;
       // Rebuild only the already-visible prefix, using the existing bounded
       // rounds. Never fetch a second complete catalog to refresh a viewport.
+      // A failed library with cards on screen ends the rebuild: those cards
+      // stay and the order waits (see [applyPendingOrder]). One without cards
+      // on screen, like a server that stays offline, must not cut it short,
+      // or publishing the order would drop the rest of the visible prefix.
       while (retainVisible &&
           snapshot.groups.length < previousCount &&
           !snapshot.isComplete &&
-          snapshot.failedLibraryIds.isEmpty) {
+          !_showsCardsFromFailedLibrary(_service!)) {
         final count = snapshot.groups.length;
         snapshot = await _service!.loadMore();
         if (isDisposed || restartId != _restartId) return;

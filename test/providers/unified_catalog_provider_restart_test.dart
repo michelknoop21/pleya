@@ -473,6 +473,24 @@ void main() {
     expect(titles().first, 'A new title');
   });
 
+  test('an offline server does not cut the reload short: every visible card stays', () async {
+    client.failLibraries.add('b');
+    libraries.debugSetLibraries([_library('a'), _library('b')]);
+    await settle();
+    await catalog.loadMore();
+    await catalog.loadMore();
+    final before = titles();
+    client.rowsFor['a'] = withNewTitleFirst();
+    now = now.add(const Duration(minutes: 3));
+    await catalog.refreshIfStale();
+    expect(catalog.applyPendingOrder(), isTrue);
+    expect(titles().first, 'A new title');
+    // The rebuild refills as many cards as were on screen; the new title
+    // takes one of those slots, the last old card loads with the next page.
+    expect(titles().length, greaterThanOrEqualTo(before.length));
+    expect(titles().skip(1).toList(), before.take(titles().length - 1).toList(), reason: 'no visible card is dropped');
+  });
+
   test('a title that sorts after everything shown leaves the order alone', () async {
     final before = titles();
     client.rows = [
