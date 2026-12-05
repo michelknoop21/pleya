@@ -342,8 +342,10 @@ void main() {
   });
 
   /// Mounts the shell with both catalogs reachable, and returns the host state.
+  late _FakeLibraryClient client;
+
   Future<_ShellHostState> pumpShell(WidgetTester tester, TvNavigationCoordinator coordinator) async {
-    final client = _FakeLibraryClient(
+    client = _FakeLibraryClient(
       items: [
         for (var i = 0; i < _titleCount; i++)
           MediaItem(
@@ -522,6 +524,50 @@ void main() {
       expect(focusedCardGroupId(tester), leftOn);
     });
   }
+
+  testWidgets('a film added while All movies was closed is at the top when it opens again', (tester) async {
+    final coordinator = TvNavigationCoordinator()..updateConditions(const TvNavConditions(hasLiveTv: false));
+    addTearDown(coordinator.dispose);
+
+    final host = await pumpShell(tester, coordinator);
+    host.openCatalog(TvDestinationId.movies);
+    await tester.pumpAndSettle();
+    await walkDownRows(tester, 4);
+    await walkRight(tester, 2);
+    final leftOn = focusedCardGroupId(tester);
+    expect(gridOffset(tester), greaterThan(0), reason: 'sanity: walking down must have scrolled the grid');
+
+    host.selectDestination(TvDestinationId.series);
+    await tester.pumpAndSettle();
+    // What a sync of the local index does in the background: the merge is
+    // rebuilt with the visible order kept, and the new film sorts first.
+    client.items.insert(
+      0,
+      MediaItem(
+        id: 'movie_new',
+        backend: MediaBackend.plex,
+        kind: MediaKind.movie,
+        title: 'Aaa nieuw',
+        serverId: 'nas',
+        year: 2026,
+      ),
+    );
+    final catalog = Provider.of<UnifiedCatalogs>(tester.element(find.byType(Scaffold).first), listen: false).movies;
+    await tester.runAsync(catalog.refreshInPlace);
+    await tester.pumpAndSettle();
+    expect(
+      catalog.snapshot.groups.first.representativeSource.item.title,
+      isNot('Aaa nieuw'),
+      reason: 'kept order while closed',
+    );
+
+    host.selectDestination(TvDestinationId.movies);
+    await tester.pumpAndSettle();
+
+    expect(catalog.snapshot.groups.first.representativeSource.item.title, 'Aaa nieuw');
+    expect(gridOffset(tester), 0, reason: 'the old place belongs to the old order');
+    expect(focusedCardGroupId(tester), isNot(leftOn));
+  });
 
   testWidgets('coming back does not restart the merge that is already loaded', (tester) async {
     final coordinator = TvNavigationCoordinator()..updateConditions(const TvNavConditions(hasLiveTv: false));

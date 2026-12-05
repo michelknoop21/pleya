@@ -25,7 +25,10 @@ import '../utils/global_key_utils.dart';
 import 'hidden_libraries_provider.dart';
 import 'local_library_provider.dart';
 import 'libraries_provider.dart';
+import 'discover_refresh_policy.dart' show kHomeRefreshOnReturn;
 import 'multi_server_provider.dart';
+
+part 'unified_catalog_provider/visible_order.dart';
 
 enum UnifiedCatalogLoadState { initial, loading, loaded, error }
 
@@ -50,7 +53,9 @@ class UnifiedCatalogProvider extends ChangeNotifier with DisposableChangeNotifie
     required MediaKind kind,
     LocalLibraryProvider? localLibrary,
     int groupsPerPage = 20,
+    DateTime Function()? clock,
   }) : _groupsPerPage = groupsPerPage,
+       _clock = clock ?? DateTime.now,
        _multiServer = multiServer,
        _libraries = libraries,
        _hiddenLibraries = hiddenLibraries,
@@ -68,6 +73,10 @@ class UnifiedCatalogProvider extends ChangeNotifier with DisposableChangeNotifie
   }
 
   final int _groupsPerPage;
+  final DateTime Function() _clock;
+
+  /// When the last restart finished loading; what [refreshIfStale] measures.
+  DateTime? _loadedAt;
   final MultiServerProvider _multiServer;
   final LibrariesProvider _libraries;
   final HiddenLibrariesProvider _hiddenLibraries;
@@ -264,10 +273,70 @@ class UnifiedCatalogProvider extends ChangeNotifier with DisposableChangeNotifie
 
   bool _preserveOrder = false;
 
+  /// A refresh that kept the visible order put a title the merge sorts among
+  /// the visible ones at the end instead. Set by [_inVisibleOrder], cleared by
+  /// [applyPendingOrder] and by any restart that publishes the merge's order.
+  bool _outOfPlace = false;
+
+  /// A screen that opens on this catalog asks for a quiet reload when the
+  /// merge is older than [kHomeRefreshOnReturn], the threshold Home uses on
+  /// return. Without it a catalog that lives for a whole session (the
+  /// profile subtree, days on an Apple TV) never sees a title the server
+  /// gained. Keeps the visible cards, reloads only that prefix, and leaves a
+  /// title that arrives among them to [applyPendingOrder].
+  Future<void> refreshIfStale() {
+    if (!isStale) return Future<void>.value();
+    return _restart(retainVisible: _snapshot.groups.isNotEmpty);
+  }
+
+  /// Whether [refreshIfStale] would reload. A screen checks this first so a
+  /// fresh catalog costs it no wait, not even a microtask.
+  bool get isStale {
+    if (_service == null || isDisposed) return false;
+    if (_isLoadingMore || _loadState != UnifiedCatalogLoadState.loaded) return false;
+    final loadedAt = _loadedAt;
+    return loadedAt == null || _clock().difference(loadedAt) >= kHomeRefreshOnReturn;
+  }
+
+  /// Publishes the merge's own order when a title arrived out of place since
+  /// the order was last applied, and says whether it did. For a screen that
+  /// is opening, never for one on screen: there it would move the cards under
+  /// the remote. No request: the merge already holds this order.
+  bool applyPendingOrder() {
+    final service = _service;
+    if (!_outOfPlace || service == null || isDisposed) return false;
+    if (_isLoadingMore || _loadState != UnifiedCatalogLoadState.loaded) return false;
+    // A library that failed this round is missing from the fresh order. When
+    // the retained wall still shows its cards, applying would drop them, so
+    // the next open tries again. A library with no card on screen (a server
+    // that stays offline) loses nothing and must not hold the order back.
+    if (_showsCardsFromFailedLibrary(service)) return false;
+    _outOfPlace = false;
+    _preserveOrder = false;
+    _snapshot = service.snapshot;
+    safeNotifyListeners();
+    return true;
+  }
+
+  /// Whether a card on screen comes from a library that failed this round,
+  /// so publishing the fresh order would take it off screen. A source the
+  /// service cannot place counts as such a card.
+  bool _showsCardsFromFailedLibrary(UnifiedCatalogService service) {
+    final failed = service.snapshot.failedLibraryIds;
+    if (failed.isEmpty) return false;
+    return _snapshot.groups.any(
+      (group) => group.sources.any((source) {
+        final library = service.libraryOf(source.sourceKey);
+        return library == null || failed.contains(library);
+      }),
+    );
+  }
+
   Future<void> _restart({bool retainVisible = false}) async {
     if (isDisposed) return;
     final previousCount = retainVisible ? _snapshot.groups.length : 0;
     _preserveOrder = retainVisible;
+    if (!retainVisible) _outOfPlace = false;
     final restartId = ++_restartId;
     final eligible = _eligibleLibraries();
     _lastSeenLibraryKeys = _libraryKeys(eligible);
@@ -306,10 +375,14 @@ class UnifiedCatalogProvider extends ChangeNotifier with DisposableChangeNotifie
       if (isDisposed || restartId != _restartId) return;
       // Rebuild only the already-visible prefix, using the existing bounded
       // rounds. Never fetch a second complete catalog to refresh a viewport.
+      // A failed library with cards on screen ends the rebuild: those cards
+      // stay and the order waits (see [applyPendingOrder]). One without cards
+      // on screen, like a server that stays offline, must not cut it short,
+      // or publishing the order would drop the rest of the visible prefix.
       while (retainVisible &&
           snapshot.groups.length < previousCount &&
           !snapshot.isComplete &&
-          snapshot.failedLibraryIds.isEmpty) {
+          !_showsCardsFromFailedLibrary(_service!)) {
         final count = snapshot.groups.length;
         snapshot = await _service!.loadMore();
         if (isDisposed || restartId != _restartId) return;
@@ -318,6 +391,7 @@ class UnifiedCatalogProvider extends ChangeNotifier with DisposableChangeNotifie
       _snapshot = retainVisible ? _inVisibleOrder(snapshot) : snapshot;
       _isLoadingMore = false;
       _loadState = UnifiedCatalogLoadState.loaded;
+      _loadedAt = _clock();
     } catch (_) {
       if (isDisposed || restartId != _restartId) return;
       _isLoadingMore = false;
@@ -331,90 +405,6 @@ class UnifiedCatalogProvider extends ChangeNotifier with DisposableChangeNotifie
       _loadState = UnifiedCatalogLoadState.error;
     }
     safeNotifyListeners();
-  }
-
-  /// Content can arrive ahead of the viewport, or change a title's sort
-  /// data. Both update cards in their existing positions; only an explicit
-  /// refresh/query change applies the new global order. Match memberships as
-  /// well as group ids so changed identity facts retain the session's keys.
-  UnifiedCatalogSnapshot _inVisibleOrder(UnifiedCatalogSnapshot fresh) {
-    // groupId is a session/bucket key, not a unique concrete membership:
-    // weak ambiguous editions may legitimately have the same groupId.
-    final bySource = {
-      for (var index = 0; index < fresh.groups.length; index++)
-        for (final source in fresh.groups[index].sources) source.sourceKey: index,
-    };
-    final keepUnobserved = !fresh.isComplete || fresh.failedLibraryIds.isNotEmpty;
-    final groups = <UnifiedMediaGroup>[];
-    final published = <int, int>{};
-    for (final old in _snapshot.groups) {
-      final matches = old.sources.map((source) => bySource[source.sourceKey]).nonNulls.toSet();
-      final match =
-          matches.where((index) => fresh.groups[index].groupId == old.groupId).firstOrNull ?? matches.firstOrNull;
-      if (match == null) {
-        if (keepUnobserved) groups.add(old);
-        continue;
-      }
-      final updated = fresh.groups[match];
-      final unobserved = keepUnobserved
-          ? old.sources.where((source) => !bySource.containsKey(source.sourceKey)).toList()
-          : const <UnifiedMediaSource>[];
-      if (unobserved.isNotEmpty && updated.groupId != old.groupId) {
-        // Only a rematched sibling was observed. Its new group does not
-        // establish a new identity for the siblings still outside the prefix.
-        groups.add(_withSources(old, unobserved));
-        continue;
-      }
-      final previousIndex = published[match];
-      if (previousIndex != null) {
-        // Two old groups may now merge. Carry their still-unobserved members
-        // into the one published candidate, without publishing it twice.
-        final existing = groups[previousIndex];
-        groups[previousIndex] = _withSources(existing, [
-          ...existing.sources,
-          if (keepUnobserved) ...old.sources.where((source) => !bySource.containsKey(source.sourceKey)),
-        ]);
-        continue;
-      }
-      final sources = {
-        for (final source in old.sources)
-          if (keepUnobserved && !bySource.containsKey(source.sourceKey)) source.sourceKey: source,
-        // A fresh observation replaces its old item; a member observed in a
-        // different candidate is never retained here after a split/rematch.
-        for (final source in updated.sources) source.sourceKey: source,
-      };
-      // Keep the old membership order as the card's continuity anchor.
-      final ordered = [
-        for (final source in old.sources)
-          if (sources.containsKey(source.sourceKey)) sources.remove(source.sourceKey)!,
-        ...sources.values,
-      ];
-      published[match] = groups.length;
-      groups.add(_withSources(updated, ordered, groupId: old.groupId));
-    }
-    for (var index = 0; index < fresh.groups.length; index++) {
-      if (!published.containsKey(index)) groups.add(fresh.groups[index]);
-    }
-    return UnifiedCatalogSnapshot(
-      groups: List.unmodifiable(groups),
-      failedLibraryIds: fresh.failedLibraryIds,
-      initialLoadFailed: groups.isEmpty && fresh.initialLoadFailed,
-      isComplete: fresh.isComplete && fresh.failedLibraryIds.isEmpty,
-    );
-  }
-
-  UnifiedMediaGroup _withSources(UnifiedMediaGroup group, List<UnifiedMediaSource> sources, {String? groupId}) {
-    final members = {for (final source in sources) source.sourceKey: source};
-    final preferred = members.keys.where(_rememberedSourceKeys.contains).firstOrNull;
-    return UnifiedMediaGroup(
-      groupId: groupId ?? group.groupId,
-      identity: group.identity,
-      sources: members.values.toList(),
-      representativeSourceKey: selectRepresentativeSource(members.values.toList()),
-      watchState: selectRepresentativeWatchState({
-        for (final source in members.values) source.sourceKey: source.item,
-      }, preferredSourceKey: preferred),
-    );
   }
 
   List<CatalogLibrary> _eligibleLibraries() {

@@ -65,6 +65,36 @@ class LocalLibrarySync {
   final void Function(int done, String title)? onProgress;
   final VoidCallback? onCheckpoint;
 
+  static List<MediaKind> _rootKinds(MediaLibrary library) => switch (library.kind) {
+    MediaKind.movie => [MediaKind.movie],
+    MediaKind.show => [MediaKind.show],
+    _ => [MediaKind.movie, MediaKind.show],
+  };
+
+  /// The most recently added root title of each kind, one item per request.
+  /// A library's own `updatedAt` does not move on any backend when a title is
+  /// added, so this is what tells a recently scanned library it is behind.
+  static Future<Set<String>> newestRootKeys(MediaLibrary library, MediaServerClient client) async {
+    // A folder listing has no cheap newest-first answer; it costs a full walk.
+    if (client is LocalFolderClient) return const {};
+    final keys = <String>{};
+    for (final kind in _rootKinds(library)) {
+      final query = LibraryQuery(
+        kind: kind,
+        limit: 1,
+        sort: const LibrarySort(field: 'addedAt', direction: LibrarySortDirection.descending),
+      );
+      // Plex the way the scan asks it: the paged call adds collections, which
+      // the scan never stores, so a new collection would look like a new title.
+      final page = client is PlexClient
+          ? await client.fetchLibraryContent(library.id, query)
+          : await client.fetchLibraryPagedContent(library.id, query: query, libraryKind: kind);
+      final newest = page.items.firstOrNull?.globalKey;
+      if (newest != null) keys.add(newest);
+    }
+    return keys;
+  }
+
   Future<void> syncLibrary(MediaLibrary library, MediaServerClient client, {bool Function()? isCurrent}) async {
     bool valid() => (isCurrent?.call() ?? true) && !client.isOfflineMode;
     Future<void> check() async {
@@ -373,11 +403,7 @@ class LocalLibrarySync {
       }
     };
     {
-      final kinds = switch (library.kind) {
-        MediaKind.movie => [MediaKind.movie],
-        MediaKind.show => [MediaKind.show],
-        _ => [MediaKind.movie, MediaKind.show],
-      };
+      final kinds = _rootKinds(library);
       for (final kind in kinds) {
         await scan((offset, size) => rootPage(kind, offset, size), kind: kind);
       }

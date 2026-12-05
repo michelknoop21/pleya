@@ -1,0 +1,38 @@
+name: ios.catalog.recently-added-refresh
+target: ios-sim
+# Alle films shows a film the server gained while the app stayed open
+# (melding 4 december 2026: Home had the new films, Alle films and Alle series
+# did not). The catalog merge lives for the whole profile session and was only
+# ever loaded once, so without the local index (off by default) a new title
+# never came. Opening the page now reloads a merge older than two minutes, the
+# threshold Home uses on return, and puts a new title in its place before the
+# grid is built.
+#
+# Default sort is title ascending, so "Aaa Verify Nieuw" belongs before
+# longgrid-01. No clock is faked; the scenario waits the two minutes.
+setup:
+  - reset_app
+  - seed: catalog.long-grid.v1
+  - launch
+  - sign_in: {base_url: "{{fixture}}", username: verify-owner, password: verify-password, setup_code: "{{fixture_setup_code}}"}
+  - open: screen.movies
+steps:
+  - wait_until: {id: screen.movies, timeout: 15000}
+  - settle: 3500
+  - tap: {id: "landing.view_all[movies]"}
+  - wait_until: {id: screen.catalog_movies, timeout: 15000}
+  - settle: 1500
+  - assert: {id: "catalog.grid.item[movies.0]", state: {title: longgrid-01}}
+  - snapshot: 00-before
+
+  - fixture_mutate: {op: add_movie, library_id: "{{fixture_id:library/movies}}", title: Aaa Verify Nieuw}
+  - tap: {id: navigation.back}
+  - wait_until: {id: screen.movies, timeout: 10000}
+
+  # Past the two-minute threshold, then open Alle films again.
+  - settle: 125000
+  - tap: {id: "landing.view_all[movies]"}
+  - wait_until: {id: screen.catalog_movies, timeout: 15000}
+  - wait_until: {id: "catalog.grid.item[movies.0]", state: {title: Aaa Verify Nieuw}, timeout: 10000}
+  - assert: {id: "catalog.grid.item[movies.1]", state: {title: longgrid-01}}
+  - snapshot: 01-new-title-first

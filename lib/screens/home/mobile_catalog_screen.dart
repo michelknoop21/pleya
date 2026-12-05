@@ -48,6 +48,7 @@ import '../../services/unified_catalog/unified_catalog_snapshot.dart';
 import 'mobile_catalog_widgets.dart';
 import '../../services/unified_catalog/unified_catalog_filters.dart';
 import '../../services/unified_catalog/unified_catalog_query_store.dart';
+import '../../services/unified_catalog/unified_catalog_query.dart';
 import '../../theme/mono_tokens.dart';
 import '../../utils/formatters.dart';
 import '../../utils/global_key_utils.dart';
@@ -222,6 +223,16 @@ class _MobileCatalogScreenState extends State<MobileCatalogScreen> {
       registeredServerIds: context.read<MultiServerProvider>().expectedServerIds.toSet(),
     );
     final pruned = pruning.preferences;
+    _preferences = pruned;
+    // Titles added while this page was closed take their place now, before
+    // the grid is built; see `TvUnifiedCatalogScreen._restorePreferences`.
+    if (_runsWantedQuery) {
+      if (_catalog.isStale) {
+        await _catalog.refreshIfStale().timeout(const Duration(seconds: 3), onTimeout: () {});
+        if (!mounted) return;
+      }
+      _catalog.applyPendingOrder();
+    }
     setState(() {
       _preferences = pruned;
       _preferencesLoaded = true;
@@ -243,18 +254,25 @@ class _MobileCatalogScreenState extends State<MobileCatalogScreen> {
   Future<void> _applyQuery({bool startIfNeeded = false}) {
     _appliedLibraryKeys = _knownLibraryKeys;
     final selection = _preferences.filters;
-    final participating = _catalog.eligibleLibraries.where(selection.selects);
-    final capabilities = unifiedFilterCapabilitiesFor(participating.map((l) => l.backend), kind: widget.kind.mediaKind);
-    final query = buildUnifiedCatalogQuery(
-      kind: widget.kind.mediaKind,
-      preferences: _preferences,
-      capabilities: capabilities,
-    );
+    final query = _wantedQuery(selection);
     final alreadyRunning = !startIfNeeded || _catalog.hasStarted;
     if (alreadyRunning && query == _catalog.query && !_restrictionChanged(selection)) {
       return Future<void>.value();
     }
     return _catalog.setQuery(query, librarySelector: selection.restrictsSources ? selection.selects : null);
+  }
+
+  UnifiedCatalogQuery _wantedQuery(UnifiedCatalogFilterSelection selection) {
+    final participating = _catalog.eligibleLibraries.where(selection.selects);
+    final capabilities = unifiedFilterCapabilitiesFor(participating.map((l) => l.backend), kind: widget.kind.mediaKind);
+    return buildUnifiedCatalogQuery(kind: widget.kind.mediaKind, preferences: _preferences, capabilities: capabilities);
+  }
+
+  /// Whether the running merge already answers the current preferences, so
+  /// [_applyQuery] keeps it instead of starting a new one.
+  bool get _runsWantedQuery {
+    final selection = _preferences.filters;
+    return _catalog.hasStarted && _wantedQuery(selection) == _catalog.query && !_restrictionChanged(selection);
   }
 
   bool _restrictionChanged(UnifiedCatalogFilterSelection selection) {

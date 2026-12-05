@@ -140,6 +140,16 @@ class UnifiedCatalogService {
   /// that list by index.
   final Set<String> _deletedKeys = {};
 
+  /// The library each popped source came from, by its global key. Survives a
+  /// reset on purpose: a caller that keeps the previous round's cards on
+  /// screen asks about those, and an item never moves to another library.
+  final Map<String, String> _libraryOfSource = {};
+
+  /// The library global key [sourceKey] was popped from, or null when this
+  /// service never popped it. Not every backend's item names its library, so
+  /// this is the only reliable answer.
+  String? libraryOf(String sourceKey) => _libraryOfSource[sourceKey];
+
   List<UnifiedMediaGroup> _groups = [];
   int _generation = 0;
 
@@ -600,7 +610,9 @@ class UnifiedCatalogService {
       final cmp = compare(cursor.head, winner.head);
       if (cmp < 0 || (cmp == 0 && _tieBreak(cursor, winner) < 0)) winner = cursor;
     }
-    return winner!.popHead();
+    final item = winner!.popHead();
+    _libraryOfSource[item.globalKey] = winner.libraryGlobalKey;
+    return item;
   }
 
   int _tieBreak(UnifiedSourceCursor a, UnifiedSourceCursor b) {
