@@ -1,4 +1,5 @@
 import 'package:cached_network_image_ce/cached_network_image.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../i18n/strings.g.dart';
@@ -86,6 +87,8 @@ class MobilePosterHero extends StatelessWidget {
     final scale = width / _kMockupWidth;
     final theme = Theme.of(context);
     final ink = theme.colorScheme.onSurface;
+    // One key for the image and the focus lookup, so both read the same file.
+    final cacheKey = artworkStorageKey(url);
     return SizedBox(
       height: 640 * scale,
       child: Stack(
@@ -98,14 +101,18 @@ class MobilePosterHero extends StatelessWidget {
             child: _fade(
               // The same crop as the iPhone Home hero: a wide backdrop in this
               // tall box keeps under half its width, so it slides to the
-              // subject (Vision on iOS) instead of always cutting the centre.
-              HeroFocusCrop(
-                imageUrl: url,
-                cacheKey: artworkStorageKey(url),
-                boxAspect: width / (520 * scale),
-                points: focusPoints,
-                builder: (alignment) => _image(url, alignment),
-              ),
+              // subject instead of always cutting the centre. Only iOS has the
+              // Vision channel; elsewhere the lookup would fetch the backdrop
+              // for nothing.
+              defaultTargetPlatform == TargetPlatform.iOS
+                  ? HeroFocusCrop(
+                      imageUrl: url,
+                      cacheKey: cacheKey,
+                      boxAspect: width / (520 * scale),
+                      points: focusPoints,
+                      builder: (alignment) => _image(url, alignment, cacheKey: cacheKey),
+                    )
+                  : _image(url, Alignment.topCenter, cacheKey: cacheKey),
               colors: const [Colors.black, Colors.black, Color(0x99000000), Colors.transparent],
               stops: const [0, 0.6, 0.82, 1],
             ),
@@ -305,8 +312,9 @@ class MobilePosterHero extends StatelessWidget {
     child: child,
   );
 
-  static Widget _image(String url, Alignment alignment) => CachedNetworkImage(
+  static Widget _image(String url, Alignment alignment, {String? cacheKey}) => CachedNetworkImage(
     imageUrl: url,
+    cacheKey: cacheKey,
     cacheManager: PlexImageCacheManager.instance,
     fit: BoxFit.cover,
     alignment: alignment,

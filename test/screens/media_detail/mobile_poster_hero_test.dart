@@ -100,24 +100,17 @@ void main() {
 
     Finder logo() => find.byWidgetPredicate((w) => w is Image && w.semanticLabel == 'Puss in Boots');
 
-    testWidgets('a wide backdrop slides to its subject, the way the Home hero does', (tester) async {
+    Future<Finder> pumpFocus(WidgetTester tester, HeroFocusPoints points) async {
       tester.view.physicalSize = const Size(402, 874);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      const focus = HeroFocus(0.85, 16 / 9);
-      final points = HeroFocusPoints(
-        detect: (path) async => focus,
-        localFile: (url, key) async => '/cache/$key',
-        readStore: () async => null,
-        writeStore: (json) async {},
-      );
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: SingleChildScrollView(
               child: MobilePosterHero(
                 item: item,
-                artUrl: 'https://x/backdrop.jpg',
+                artUrl: 'https://x/backdrop.jpg?X-Plex-Token=secret',
                 posterUrl: null,
                 logoUrl: null,
                 scoreRow: const SizedBox(),
@@ -127,16 +120,57 @@ void main() {
           ),
         ),
       );
-      Alignment art() => tester
-          .widget<CachedNetworkImage>(
-            find.byWidgetPredicate((w) => w is CachedNetworkImage && w.imageUrl == 'https://x/backdrop.jpg'),
-          )
-          .alignment;
-      expect(art(), Alignment.topCenter, reason: 'the plain crop paints first');
-      await tester.pumpAndSettle();
-      expect(art(), heroFocusAlignment(focus, boxAspect: 402 / 520));
-      expect(art().x, greaterThan(0.5), reason: 'towards the subject on the right');
-    });
+      return find.byWidgetPredicate(
+        (w) => w is CachedNetworkImage && w.imageUrl == 'https://x/backdrop.jpg?X-Plex-Token=secret',
+      );
+    }
+
+    testWidgets(
+      'a wide backdrop slides to its subject on iOS, the way the Home hero does',
+      (tester) async {
+        const focus = HeroFocus(0.85, 16 / 9);
+        final looked = <String>[];
+        final points = HeroFocusPoints(
+          detect: (path) async => focus,
+          localFile: (url, key) async {
+            looked.add(key);
+            return '/cache/$key';
+          },
+          readStore: () async => null,
+          writeStore: (json) async {},
+        );
+        final art = await pumpFocus(tester, points);
+        CachedNetworkImage image() => tester.widget<CachedNetworkImage>(art);
+        expect(image().alignment, Alignment.topCenter, reason: 'the plain crop paints first');
+        await tester.pumpAndSettle();
+        expect(image().alignment, heroFocusAlignment(focus, boxAspect: 402 / 520));
+        expect(image().alignment.x, greaterThan(0.5), reason: 'towards the subject on the right');
+        // One file on disk: the lookup reads exactly the entry the image wrote.
+        expect(image().cacheKey, looked.single);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    );
+
+    testWidgets(
+      'other phones keep the plain crop and never fetch the backdrop for Vision',
+      (tester) async {
+        final looked = <String>[];
+        final points = HeroFocusPoints(
+          detect: (path) async => const HeroFocus(0.85, 16 / 9),
+          localFile: (url, key) async {
+            looked.add(key);
+            return '/cache/$key';
+          },
+          readStore: () async => null,
+          writeStore: (json) async {},
+        );
+        final art = await pumpFocus(tester, points);
+        await tester.pumpAndSettle();
+        expect(tester.widget<CachedNetworkImage>(art).alignment, Alignment.topCenter);
+        expect(looked, isEmpty);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.android),
+    );
 
     testWidgets('art runs full-bleed from the top, under the status bar and the buttons', (tester) async {
       await pumpArt(tester, posterUrl: 'https://x/poster.jpg');
