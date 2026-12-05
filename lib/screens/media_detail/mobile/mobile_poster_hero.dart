@@ -1,12 +1,16 @@
 import 'package:cached_network_image_ce/cached_network_image.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../i18n/strings.g.dart';
 import '../../../media/media_item.dart';
 import '../../../media/media_item_types.dart';
+import '../../../services/download_artwork_helpers.dart';
+import '../../../services/hero_focus_points.dart';
 import '../../../services/image_cache_service.dart';
 import '../../../utils/content_utils.dart';
 import '../../../utils/formatters.dart';
+import '../../../widgets/hero_focus_crop.dart';
 import '../../../widgets/placeholder_container.dart';
 import 'detail_dark_style.dart';
 
@@ -33,6 +37,7 @@ class MobilePosterHero extends StatelessWidget {
     required this.posterUrl,
     required this.logoUrl,
     required this.scoreRow,
+    this.focusPoints,
   });
 
   final MediaItem item;
@@ -46,6 +51,10 @@ class MobilePosterHero extends StatelessWidget {
   /// The item's clear logo, drawn over [artUrl].
   final String? logoUrl;
   final Widget scoreRow;
+
+  /// Where the art's subject sits; defaults to [HeroFocusPoints.instance].
+  @visibleForTesting
+  final HeroFocusPoints? focusPoints;
 
   /// The textless art for the hero: square art first, then the 16:9 backdrop
   /// cropped to the hero box, never the poster (it has the title baked in).
@@ -78,6 +87,8 @@ class MobilePosterHero extends StatelessWidget {
     final scale = width / _kMockupWidth;
     final theme = Theme.of(context);
     final ink = theme.colorScheme.onSurface;
+    // One key for the image and the focus lookup, so both read the same file.
+    final cacheKey = artworkStorageKey(url);
     return SizedBox(
       height: 640 * scale,
       child: Stack(
@@ -88,7 +99,20 @@ class MobilePosterHero extends StatelessWidget {
             right: 0,
             height: 520 * scale,
             child: _fade(
-              _image(url, Alignment.topCenter),
+              // The same crop as the iPhone Home hero: a wide backdrop in this
+              // tall box keeps under half its width, so it slides to the
+              // subject instead of always cutting the centre. Only iOS has the
+              // Vision channel; elsewhere the lookup would fetch the backdrop
+              // for nothing.
+              defaultTargetPlatform == TargetPlatform.iOS
+                  ? HeroFocusCrop(
+                      imageUrl: url,
+                      cacheKey: cacheKey,
+                      boxAspect: width / (520 * scale),
+                      points: focusPoints,
+                      builder: (alignment) => _image(url, alignment, cacheKey: cacheKey),
+                    )
+                  : _image(url, Alignment.topCenter, cacheKey: cacheKey),
               colors: const [Colors.black, Colors.black, Color(0x99000000), Colors.transparent],
               stops: const [0, 0.6, 0.82, 1],
             ),
@@ -288,8 +312,9 @@ class MobilePosterHero extends StatelessWidget {
     child: child,
   );
 
-  static Widget _image(String url, Alignment alignment) => CachedNetworkImage(
+  static Widget _image(String url, Alignment alignment, {String? cacheKey}) => CachedNetworkImage(
     imageUrl: url,
+    cacheKey: cacheKey,
     cacheManager: PlexImageCacheManager.instance,
     fit: BoxFit.cover,
     alignment: alignment,
