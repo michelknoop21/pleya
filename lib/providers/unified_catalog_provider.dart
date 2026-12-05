@@ -306,14 +306,30 @@ class UnifiedCatalogProvider extends ChangeNotifier with DisposableChangeNotifie
     final service = _service;
     if (!_outOfPlace || service == null || isDisposed) return false;
     if (_isLoadingMore || _loadState != UnifiedCatalogLoadState.loaded) return false;
-    // A library that failed this round is missing from the fresh order; the
-    // retained wall still shows its cards, so the next open tries again.
-    if (service.snapshot.failedLibraryIds.isNotEmpty) return false;
+    // A library that failed this round is missing from the fresh order. When
+    // the retained wall still shows its cards, applying would drop them, so
+    // the next open tries again. A library with no card on screen (a server
+    // that stays offline) loses nothing and must not hold the order back.
+    if (_showsCardsFromFailedLibrary(service)) return false;
     _outOfPlace = false;
     _preserveOrder = false;
     _snapshot = service.snapshot;
     safeNotifyListeners();
     return true;
+  }
+
+  /// Whether a card on screen comes from a library that failed this round,
+  /// so publishing the fresh order would take it off screen. A source the
+  /// service cannot place counts as such a card.
+  bool _showsCardsFromFailedLibrary(UnifiedCatalogService service) {
+    final failed = service.snapshot.failedLibraryIds;
+    if (failed.isEmpty) return false;
+    return _snapshot.groups.any(
+      (group) => group.sources.any((source) {
+        final library = service.libraryOf(source.sourceKey);
+        return library == null || failed.contains(library);
+      }),
+    );
   }
 
   Future<void> _restart({bool retainVisible = false}) async {

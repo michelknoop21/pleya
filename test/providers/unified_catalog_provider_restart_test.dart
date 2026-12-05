@@ -460,6 +460,19 @@ void main() {
     expect(titles().first, 'A new title');
   });
 
+  test('a library that keeps failing without a card on screen does not hold the order back', () async {
+    // An unreachable second server: it never answered, so none of its cards
+    // are on screen and the fresh order drops nothing.
+    client.failLibraries.add('b');
+    libraries.debugSetLibraries([_library('a'), _library('b')]);
+    await settle();
+    client.rowsFor['a'] = withNewTitleFirst();
+    now = now.add(const Duration(minutes: 3));
+    await catalog.refreshIfStale();
+    expect(catalog.applyPendingOrder(), isTrue);
+    expect(titles().first, 'A new title');
+  });
+
   test('a title that sorts after everything shown leaves the order alone', () async {
     final before = titles();
     client.rows = [
