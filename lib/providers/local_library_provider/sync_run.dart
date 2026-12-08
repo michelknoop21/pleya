@@ -1,6 +1,29 @@
 part of '../local_library_provider.dart';
 
 extension _SyncRun on LocalLibraryProvider {
+  /// The server's newest root keys for [library], or null when the probe
+  /// fails. A failure counts as no news: the hourly scan stays.
+  Future<Set<String>?> _newestKeys(MediaLibrary library, MediaServerClient? client) async {
+    if (client == null || client.isOfflineMode) return null;
+    try {
+      return await LocalLibrarySync.newestRootKeys(library, client).timeout(const Duration(seconds: 20));
+    } catch (error) {
+      appLogger.d('Local library newest-title probe failed for ${library.title}', error: error);
+      return null;
+    }
+  }
+
+  /// Whether [newest] holds a title that is neither stored nor already
+  /// handled by a scan that finished. Only a finished scan records [newest]
+  /// in `_newestSeen`, so a paused or failed scan is retried on the next
+  /// trigger instead of waiting out the hour.
+  bool _isBehind(LocalLibraryStore store, MediaLibrary library, Set<String>? newest) {
+    if (newest == null) return false;
+    final seen = _newestSeen[library.globalKey] ?? const <String>{};
+    final stored = store.libraryItems(library.globalKey).map((item) => item.globalKey).toSet();
+    return newest.any((key) => !stored.contains(key) && !seen.contains(key));
+  }
+
   Future<void> _runSync({required bool force, required String trigger}) async {
     final store = _store;
     if (force) _forcePending = true;
@@ -62,11 +85,15 @@ extension _SyncRun on LocalLibraryProvider {
       for (final library in librariesForSync().where(_allowedLibrary)) {
         synced++;
         if (!valid()) throw LocalLibraryPaused();
-        if (!forced && _recentlyScanned(store, library)) {
+        final client = clientFor(ServerId(library.serverId!));
+        // Asked before every scan as well, so a title that scan cannot store
+        // is already known and does not count as new on the next trigger.
+        final newest = await _newestKeys(library, client);
+        if (!valid()) throw LocalLibraryPaused();
+        if (!forced && !_isBehind(store, library, newest) && _recentlyScanned(store, library)) {
           skipped++;
           continue;
         }
-        final client = clientFor(ServerId(library.serverId!));
         if (client == null || client.isOfflineMode) {
           failed = true;
           continue;
@@ -104,6 +131,7 @@ extension _SyncRun on LocalLibraryProvider {
           }
           if (!valid()) throw LocalLibraryPaused();
           result = partial == null ? 'complete' : 'partial';
+          if (newest != null) _newestSeen[library.globalKey] = newest;
           revision++;
           _refreshReadIndex();
           // A completed scan may prove removals as well as append content.

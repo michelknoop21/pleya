@@ -4,6 +4,19 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-04] Alle films en Alle series tonen nieuwe titels
+
+Melding: nieuwe films stonden op Home maar niet in Alle films of Alle series. DEC-XXX (Alle films
+en Alle series halen nieuwe titels op bij het openen), Roadmap A-06, branch
+`fix/catalogus-nieuwe-titels`.
+
+- Openen ververst de catalogus stil als hij ouder is dan twee minuten, net als Home. Zonder lokale
+  index (de standaard) laadde de catalogus maar één keer per sessie.
+- Een nieuwe titel komt bij het openen op zijn plek in de sortering, niet achteraan de geladen
+  lijst. Op Apple TV opent de pagina dan bovenaan. Een tweede server die offline blijft houdt dat
+  niet tegen; alleen een bibliotheek met kaarten in beeld die deze ronde faalde laat het wachten.
+- De lokale index ziet een nieuwe titel bij de volgende synchronisatie in plaats van na een uur.
+
 ## [2026-11-13] CI: Unit Tests in vier shards, Verify per platform op een eigen runner
 
 Twee checks bepaalden de wachttijd van elke PR: `Unit Tests` met één `flutter test` van 26 tot 28
