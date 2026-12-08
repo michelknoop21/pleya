@@ -459,12 +459,20 @@ void main() {
       expect(sheet(MediaKind.movie), isNot(contains(UnifiedCatalogSort.latestEpisode)));
     });
 
-    test('a stored Nieuwste aflevering on films reads title', () {
+    test('a stored Nieuwste aflevering where it cannot run reads Recent toegevoegd, its nearest order', () {
       const stored = UnifiedCatalogPreferences(sort: UnifiedCatalogSort.latestEpisode);
       expect(
         stored.effectiveSort(unifiedFilterCapabilitiesFor([MediaBackend.plex], kind: MediaKind.movie)),
-        UnifiedCatalogSort.titleAsc,
+        UnifiedCatalogSort.recentlyAdded,
       );
+      expect(
+        stored.effectiveSort(
+          unifiedFilterCapabilitiesFor([MediaBackend.plex, MediaBackend.pleyaServer], kind: MediaKind.show),
+        ),
+        UnifiedCatalogSort.recentlyAdded,
+        reason: 'a Pleya Server series library hides the sort, the order stays close',
+      );
+      expect(stored.effectiveSort(UnifiedFilterCapabilities.none), UnifiedCatalogSort.titleAsc);
       expect(
         stored.effectiveSort(unifiedFilterCapabilitiesFor([MediaBackend.plex], kind: MediaKind.show)),
         UnifiedCatalogSort.latestEpisode,

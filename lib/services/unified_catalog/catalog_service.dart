@@ -565,7 +565,9 @@ class UnifiedCatalogService {
 
       final sortField = _query.sortField;
       cursor.accept(
-        page.items,
+        sortField == UnifiedCatalogSortField.lastContentAdded
+            ? _keepLastContentAddedMonotonic(cursor, page.items)
+            : page.items,
         hasSortValue: unifiedCatalogKeyProvesNoValue(sortField, _query.kind, cursor.library.backend)
             ? (item) => unifiedCatalogHasSortValue(item, sortField)
             : null,
@@ -591,6 +593,32 @@ class UnifiedCatalogService {
         cursor.pending = null;
       }
     }
+  }
+
+  /// [items] with a Nieuwste aflevering date that never runs against the
+  /// library's own order: newest first no date is above the one before it,
+  /// oldest first none is below it. A title whose date would is given the
+  /// date of the title before it, the latest date consistent with where its
+  /// own server put it. See [UnifiedSourceCursor.monotonicKey].
+  List<MediaItem> _keepLastContentAddedMonotonic(UnifiedSourceCursor cursor, List<MediaItem> items) {
+    final descending = _query.sortDirection == LibrarySortDirection.descending;
+    final result = <MediaItem>[];
+    for (final item in items) {
+      final own = item.lastContentAddedAt ?? item.addedAt;
+      final previous = cursor.monotonicKey;
+      if (own == null) {
+        result.add(item);
+        continue;
+      }
+      final overtakes = previous != null && (descending ? own > previous : own < previous);
+      if (overtakes) {
+        result.add(item.copyWith(lastContentAddedAt: previous));
+      } else {
+        cursor.monotonicKey = own;
+        result.add(item);
+      }
+    }
+    return result;
   }
 
   /// hoofdstuk 12.2's k-way merge step: pop the buffered head that compares

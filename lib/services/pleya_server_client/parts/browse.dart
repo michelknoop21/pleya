@@ -568,15 +568,18 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
 
   /// Series ranked on their newest episode. The server's `recently_added`
   /// hub holds movies and episodes, never shows, so the episodes are folded
-  /// onto their series (`media/recent_show_additions.dart`). The ancestor
-  /// lookup of the hub page has already read each series, so loading them is
-  /// mostly a cache hit.
-  Future<List<MediaItem>> fetchRecentlyAddedShows({int limit = 50}) async {
+  /// onto their series (`media/recent_show_additions.dart`).
+  ///
+  /// Each series is then read through [fetchItem], one request per series:
+  /// the hub page only memoises the raw ancestors it needs for episode
+  /// titles, and [fetchItem] does not read from that memo. So this asks for
+  /// no more series than [limit], which the Home row keeps to what it shows.
+  Future<List<MediaItem>> fetchRecentlyAddedShows({int limit = 50, Set<String>? hiddenLibraryKeys}) async {
     try {
       final additions = await fetchRecentlyAdded(limit: _recentAdditionsWindow);
       return await seriesByLatestAddition(
-        additions,
-        fetchSeries: fetchItem,
+        filterHiddenLibraryItems(additions, hiddenLibraryKeys),
+        fetchSeries: (ids) => loadSeriesOneByOne(ids, fetchOne: fetchItem, serverLabel: 'Pleya Server $serverId'),
         serverLabel: 'Pleya Server $serverId',
         limit: limit,
       );

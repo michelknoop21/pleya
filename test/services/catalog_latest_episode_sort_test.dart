@@ -65,8 +65,15 @@ void main() {
                   'parentRatingKey': 'simpsons-s38',
                   'grandparentRatingKey': 'simpsons',
                   'addedAt': base + 900,
+                  'librarySectionID': 2,
                 },
-                {'ratingKey': 'murders-s1', 'type': 'season', 'parentRatingKey': 'murders', 'addedAt': base + 800},
+                {
+                  'ratingKey': 'murders-s1',
+                  'type': 'season',
+                  'parentRatingKey': 'murders',
+                  'addedAt': base + 800,
+                  'librarySectionID': 2,
+                },
               ],
             },
           });
@@ -74,10 +81,13 @@ void main() {
         if (req.url.path == '/library/sections/2/all') {
           return _json({
             'MediaContainer': {
-              'totalSize': 3,
+              'totalSize': 4,
               'Metadata': [
                 {'ratingKey': 'simpsons', 'type': 'show', 'title': 'The Simpsons', 'addedAt': base + 100},
                 {'ratingKey': 'murders', 'type': 'show', 'title': 'Only Murders', 'addedAt': base + 200},
+                // Below the window, yet its own date is newer than the window's
+                // oldest entry (a show Plex re-dated on a rematch).
+                {'ratingKey': 'redated', 'type': 'show', 'title': 'Redated Show', 'addedAt': base + 850},
                 {'ratingKey': 'quiet', 'type': 'show', 'title': 'Quiet Show', 'addedAt': base + 50},
               ],
             },
@@ -97,9 +107,12 @@ void main() {
       {
         'simpsons': base + 900,
         'murders': base + 800,
-        // Not in the recently-added window: its last addition is older than all of
-        // it, and the merge falls back to the show's own date.
-        'quiet': null,
+        // Not in the recently-added window: its last addition is no newer than
+        // the window's oldest entry, so that is its highest possible date.
+        'redated': base + 800,
+        // Its own date is lower still, and its last addition is never older
+        // than the show itself.
+        'quiet': base + 50,
       },
     );
     expect(page.items.first.addedAt, base + 100, reason: 'the show keeps the date it first arrived');
@@ -107,6 +120,86 @@ void main() {
     // The next page of the same catalog reuses the dates instead of asking again.
     await plex.fetchLibraryPagedContent('2', query: _latestEpisode.copyWith(offset: 50), libraryKind: MediaKind.show);
     expect(recentlyAddedCalls, 1);
+  });
+
+  PlexClient plexWith(Future<http.Response> Function(http.Request req) handler, {DateTime Function()? now}) {
+    final plex = PlexClient.forTesting(
+      config: PlexConfig(
+        baseUrl: 'https://plex.example.com',
+        token: 'token',
+        clientIdentifier: 'client-id',
+        product: 'Pleya',
+        version: 'test',
+      ),
+      serverId: ServerId('plex-1'),
+      httpClient: MockClient(handler),
+      now: now,
+    );
+    addTearDown(plex.close);
+    return plex;
+  }
+
+  final section = _json({
+    'MediaContainer': {
+      'totalSize': 1,
+      'Metadata': [
+        {'ratingKey': 'simpsons', 'type': 'show', 'title': 'The Simpsons', 'addedAt': 100},
+      ],
+    },
+  });
+  http.Response window() => _json({
+    'MediaContainer': {
+      'Metadata': [
+        {
+          'ratingKey': 'simpsons-s38e1',
+          'type': 'episode',
+          'parentRatingKey': 'simpsons-s38',
+          'grandparentRatingKey': 'simpsons',
+          'addedAt': 900,
+          'librarySectionID': 2,
+        },
+      ],
+    },
+  });
+
+  test('Plex reads the recently-added list again once two minutes have passed', () async {
+    var clock = DateTime(2026, 12, 8, 12);
+    var recentlyAddedCalls = 0;
+    final plex = plexWith((req) async {
+      if (req.url.path == '/library/recentlyAdded') {
+        recentlyAddedCalls++;
+        return window();
+      }
+      return http.Response(section.body, 200, headers: section.headers);
+    }, now: () => clock);
+
+    await plex.fetchLibraryPagedContent('2', query: _latestEpisode, libraryKind: MediaKind.show);
+    clock = clock.add(const Duration(seconds: 119));
+    await plex.fetchLibraryPagedContent('2', query: _latestEpisode, libraryKind: MediaKind.show);
+    expect(recentlyAddedCalls, 1, reason: 'within two minutes the dates are shared');
+
+    clock = clock.add(const Duration(seconds: 2));
+    final page = await plex.fetchLibraryPagedContent('2', query: _latestEpisode, libraryKind: MediaKind.show);
+    expect(recentlyAddedCalls, 2, reason: 'past two minutes a new episode must be able to move a series up');
+    expect(page.items.single.lastContentAddedAt, 900);
+  });
+
+  test('Plex does not keep a failed recently-added read: the next page asks again', () async {
+    var recentlyAddedCalls = 0;
+    final plex = plexWith((req) async {
+      if (req.url.path == '/library/recentlyAdded') {
+        recentlyAddedCalls++;
+        return recentlyAddedCalls == 1 ? http.Response('busy', 503) : window();
+      }
+      return http.Response(section.body, 200, headers: section.headers);
+    });
+
+    final first = await plex.fetchLibraryPagedContent('2', query: _latestEpisode, libraryKind: MediaKind.show);
+    expect(first.items.single.lastContentAddedAt, isNull, reason: 'the page still loads, undated');
+
+    final second = await plex.fetchLibraryPagedContent('2', query: _latestEpisode, libraryKind: MediaKind.show);
+    expect(recentlyAddedCalls, 2);
+    expect(second.items.single.lastContentAddedAt, 900);
   });
 
   test('Plex leaves other sorts alone: no recently-added request', () async {

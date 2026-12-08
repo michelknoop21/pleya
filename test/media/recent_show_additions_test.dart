@@ -31,34 +31,57 @@ void main() {
     expect(latest.keys.toList(), ['murders', 'simpsons', 'new-show']);
   });
 
-  test('seriesByLatestAddition loads missing series, keeps their own addedAt and skips failures', () async {
-    final requested = <String>[];
+  test(
+    'seriesByLatestAddition loads only the missing series it needs, in one call, keeping their own addedAt',
+    () async {
+      final calls = <List<String>>[];
+      final shows = await seriesByLatestAddition(
+        [
+          _item('s38e1', MediaKind.episode, 900, grandparentId: 'simpsons'),
+          _item('listed', MediaKind.show, 800),
+          _item('murders-s1', MediaKind.season, 700, parentId: 'murders'),
+          _item('beyond-e1', MediaKind.episode, 600, grandparentId: 'beyond'),
+        ],
+        fetchSeries: (ids) async {
+          calls.add(ids);
+          return [for (final id in ids) _item(id, MediaKind.show, 100)];
+        },
+        serverLabel: 'test',
+        limit: 3,
+      );
+
+      expect(shows.map((s) => s.id), ['simpsons', 'listed', 'murders']);
+      expect(shows.map((s) => s.lastContentAddedAt), [900, 800, 700]);
+      expect(shows.map((s) => s.addedAt), [100, 800, 100]);
+      expect(calls, [
+        ['simpsons', 'murders'],
+      ], reason: 'the listed show is not asked, and nothing past the limit is');
+    },
+  );
+
+  test('seriesByLatestAddition keeps the listed shows when loading the others fails', () async {
     final shows = await seriesByLatestAddition(
-      [
-        _item('s38e1', MediaKind.episode, 900, grandparentId: 'simpsons'),
-        _item('broken-e1', MediaKind.episode, 850, grandparentId: 'broken'),
-        _item('listed', MediaKind.show, 800),
-        _item('murders-s1', MediaKind.season, 700, parentId: 'murders'),
-      ],
-      fetchSeries: (id) async {
-        requested.add(id);
-        if (id == 'broken') throw StateError('server said no');
-        return _item(id, MediaKind.show, 100);
-      },
+      [_item('e1', MediaKind.episode, 900, grandparentId: 'gone'), _item('listed', MediaKind.show, 800)],
+      fetchSeries: (ids) async => throw StateError('server said no'),
       serverLabel: 'test',
     );
+    expect(shows.map((s) => s.id), ['listed']);
+  });
 
-    expect(shows.map((s) => s.id), ['simpsons', 'listed', 'murders']);
-    expect(shows.map((s) => s.lastContentAddedAt), [900, 800, 700]);
-    expect(shows.map((s) => s.addedAt), [100, 800, 100]);
-    expect(requested, unorderedEquals(['simpsons', 'broken', 'murders']));
+  test('loadSeriesOneByOne skips a series that fails', () async {
+    final loaded = await loadSeriesOneByOne(
+      ['a', 'broken', 'b'],
+      fetchOne: (id) async => id == 'broken' ? throw StateError('no') : _item(id, MediaKind.show, 1),
+      serverLabel: 'test',
+    );
+    expect(loaded.map((s) => s.id), ['a', 'b']);
   });
 
   test('seriesByLatestAddition never returns a season or episode card', () async {
     final shows = await seriesByLatestAddition(
       [_item('e1', MediaKind.episode, 900, grandparentId: 'show')],
       // A backend that answers the series id with something that is not a show.
-      fetchSeries: (id) async => _item(id, MediaKind.season, 100),
+      fetchSeries: (ids) async => [for (final id in ids) _item(id, MediaKind.season, 100)],
       serverLabel: 'test',
     );
     expect(shows, isEmpty);

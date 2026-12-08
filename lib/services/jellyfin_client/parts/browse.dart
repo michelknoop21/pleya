@@ -1320,8 +1320,12 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin {
   /// `DateLastMediaAdded` on `lastContentAddedAt`, which the cross-server row
   /// sorts on. Emby's `/Items` takes no user parameter, so Emby gets
   /// `/Users/{id}/Items`, as `listPlayedItemsOf` does.
+  ///
+  /// One request with nothing to load per series, so [hiddenLibraryKeys] is
+  /// left to the caller's filter. Only the size changes: with hidden libraries
+  /// it asks for at least fifty, so hidden series do not leave the row short.
   @override
-  Future<List<MediaItem>> fetchRecentlyAddedShows({int limit = 50}) async {
+  Future<List<MediaItem>> fetchRecentlyAddedShows({int limit = 50, Set<String>? hiddenLibraryKeys}) async {
     try {
       final response = await _http.get(
         connection.isEmby ? '/Users/${_segment(connection.userId)}/Items' : '/Items',
@@ -1331,7 +1335,7 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin {
           'Recursive': 'true',
           'SortBy': 'DateLastContentAdded',
           'SortOrder': 'Descending',
-          'Limit': limit.toString(),
+          'Limit': ((hiddenLibraryKeys?.isNotEmpty ?? false) && limit < 50 ? 50 : limit).toString(),
           'Fields': '$_browseFields,DateLastMediaAdded',
           ...jellyfinImageQueryParameters,
         },

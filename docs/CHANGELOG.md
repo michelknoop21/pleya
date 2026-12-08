@@ -20,7 +20,14 @@ DEC-XXX (Series ordenen op de laatst toegevoegde inhoud), Roadmap A-06, branch
   `lastContentAddedAt`.
 - Alle series heeft de sortering Nieuwste aflevering (telefoon en Apple TV), niet Alle films.
   Plex sorteert op `episode.addedAt`, Jellyfin en Emby op `DateLastContentAdded`. Met Pleya
-  Server of een lokale map in de catalogus is de sortering er niet: die hebben hem niet.
+  Server of een lokale map in de catalogus is de sortering er niet: die hebben hem niet. Een
+  opgeslagen Nieuwste aflevering valt daar terug op Recent toegevoegd.
+- Na review: Plex laadt voor de rij alleen de 16 series die hij nodig heeft, in één lichte
+  aanvraag, en series uit verborgen bibliotheken helemaal niet. Eerder kon dat twintig zware
+  aanvragen per server kosten. De hubs op Home wachten niet meer op deze rij.
+- Na review: in Alle series stijgt de datum binnen één bibliotheek nooit tegen de volgorde van
+  de server in. Een Plex-serie buiten het recent-toegevoegd-venster of een Jellyfin-serie zonder
+  datum van de laatste aflevering kwam eerder soms te hoog uit.
 
 ## [2026-12-04] Alle films en Alle series tonen nieuwe titels
 

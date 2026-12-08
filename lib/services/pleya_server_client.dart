@@ -36,6 +36,7 @@ import '../media/media_item.dart';
 import '../media/track_language_choice.dart';
 import '../media/media_kind.dart';
 import '../media/recent_show_additions.dart';
+import 'data_aggregation_service.dart' show filterHiddenLibraryItems;
 import '../media/media_library.dart';
 import '../media/media_playlist.dart';
 import '../media/media_review.dart';

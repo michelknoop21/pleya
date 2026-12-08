@@ -45,16 +45,20 @@ Map<String, int> latestAdditionPerSeries(Iterable<MediaItem> additions) {
 /// The series in [additions], newest addition first, each with
 /// `lastContentAddedAt` set and its own `addedAt` untouched.
 ///
-/// A show that is itself in the list is used as is; the others are loaded one
-/// by one through [fetchSeries], at most [maxFetches] of them and in parallel.
-/// A series that cannot be loaded is left out and logged with [serverLabel]:
-/// one missing card is better than an empty row.
+/// Only the first [limit] series are resolved: a show that is itself in the
+/// list is used as is, the others are asked of [fetchSeries] in one call. The
+/// caller passes what its row can show plus a small margin, so a dozen cards
+/// never cost fifty reads. When [fetchSeries] fails, the shows the list itself
+/// carries are still returned and the failure is logged with [serverLabel]: a
+/// short row is better than an empty one.
+///
+/// Leave hidden libraries out of [additions] before calling: a hidden series
+/// would otherwise take a slot and a read.
 Future<List<MediaItem>> seriesByLatestAddition(
   List<MediaItem> additions, {
-  required Future<MediaItem?> Function(String seriesId) fetchSeries,
+  required Future<List<MediaItem>> Function(List<String> seriesIds) fetchSeries,
   required String serverLabel,
   int limit = 50,
-  int maxFetches = 20,
 }) async {
   final latest = latestAdditionPerSeries(additions);
   final listed = <String, MediaItem>{
@@ -63,21 +67,45 @@ Future<List<MediaItem>> seriesByLatestAddition(
   };
 
   final wanted = latest.keys.take(limit).toList();
-  final toFetch = wanted.where((id) => !listed.containsKey(id)).take(maxFetches).toSet();
+  final toFetch = wanted.where((id) => !listed.containsKey(id)).toList();
   final fetched = <String, MediaItem>{};
-  await Future.wait(
-    toFetch.map((id) async {
-      try {
-        final series = await fetchSeries(id);
-        if (series != null && series.kind == MediaKind.show) fetched[id] = series;
-      } catch (e, st) {
-        appLogger.w('Recently added series: loading series $id from $serverLabel failed', error: e, stackTrace: st);
+  if (toFetch.isNotEmpty) {
+    try {
+      for (final series in await fetchSeries(toFetch)) {
+        if (series.kind == MediaKind.show) fetched[series.id] = series;
       }
-    }),
-  );
+    } catch (e, st) {
+      appLogger.w(
+        'Recently added series: loading ${toFetch.length} series from $serverLabel failed',
+        error: e,
+        stackTrace: st,
+      );
+    }
+  }
 
   return [
     for (final id in wanted)
       if ((listed[id] ?? fetched[id]) case final series?) series.copyWith(lastContentAddedAt: latest[id]),
   ];
+}
+
+/// [ids] read one at a time through [fetchOne], in parallel. A series that
+/// cannot be read is logged with [serverLabel] and left out: one missing card
+/// is better than none.
+Future<List<MediaItem>> loadSeriesOneByOne(
+  List<String> ids, {
+  required Future<MediaItem?> Function(String seriesId) fetchOne,
+  required String serverLabel,
+}) async {
+  final loaded = await Future.wait(
+    ids.map((id) async {
+      try {
+        return await fetchOne(id);
+      } catch (e, st) {
+        appLogger.w('Recently added series: loading series $id from $serverLabel failed', error: e, stackTrace: st);
+        return null;
+      }
+    }),
+  );
+  return loaded.nonNulls.toList();
 }
