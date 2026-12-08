@@ -73,6 +73,7 @@ String tvCatalogSortedMetaLine(MediaItem item, {required UnifiedCatalogSort sort
       final date => formatAbbreviatedDate(date),
     },
     UnifiedCatalogSortField.addedAt => _formatEpoch(item.addedAt),
+    UnifiedCatalogSortField.lastContentAdded => _formatEpoch(item.lastContentAddedAt ?? item.addedAt),
     UnifiedCatalogSortField.recentlyWatched => _formatEpoch(lastViewedAt ?? item.lastViewedAt),
     UnifiedCatalogSortField.duration => positive(item.durationMs),
     UnifiedCatalogSortField.progress => positive(item.viewOffsetMs),

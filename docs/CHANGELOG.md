@@ -4,11 +4,11 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
-## [2026-12-08] Series-tab: series met een nieuw seizoen of nieuwe aflevering weer bovenaan
+## [2026-12-08] Series met een nieuw seizoen of nieuwe aflevering weer bovenaan
 
 Melding: The Simpsons seizoen 38, Only Murders in London en American Hostage stonden op Home in
 "Onlangs toegevoegd in Series", maar niet bovenaan "Recent toegevoegde series" op de Series-tab.
-DEC-XXX (Recent toegevoegde series ordent op de laatst toegevoegde inhoud), Roadmap A-06, branch
+DEC-XXX (Series ordenen op de laatst toegevoegde inhoud), Roadmap A-06, branch
 `fix/series-recent-nieuwe-afleveringen`.
 
 - De rij sorteert op wanneer er voor het laatst iets bij een serie kwam (serie, seizoen of
@@ -18,6 +18,9 @@ DEC-XXX (Recent toegevoegde series ordent op de laatst toegevoegde inhoud), Road
   lijst geen series bevat.
 - De eigen datum van toevoegen van een serie blijft gelijk; het nieuwe veld heet
   `lastContentAddedAt`.
+- Alle series heeft de sortering Nieuwste aflevering (telefoon en Apple TV), niet Alle films.
+  Plex sorteert op `episode.addedAt`, Jellyfin en Emby op `DateLastContentAdded`. Met Pleya
+  Server of een lokale map in de catalogus is de sortering er niet: die hebben hem niet.
 
 ## [2026-12-04] Alle films en Alle series tonen nieuwe titels
 

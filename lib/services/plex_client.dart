@@ -3810,8 +3810,59 @@ class PlexClient
       filters: filters,
       abort: abort,
     );
-    return LibraryPage<MediaItem>(items: result.items, totalCount: result.totalSize, offset: query.offset);
+    // `episode.addedAt` is Nieuwste aflevering (`UnifiedCatalogSortField.lastContentAdded`).
+    final items = query.sort?.field == 'episode.addedAt' ? await _withLastContentAdded(result.items) : result.items;
+    return LibraryPage<MediaItem>(items: items, totalCount: result.totalSize, offset: query.offset);
   }
+
+  /// [items] with `lastContentAddedAt` from the server's recently-added list.
+  ///
+  /// Plex sorts a show library on `episode.addedAt` but sends no such date on
+  /// the show, and the unified merge needs one to place a Plex series against a
+  /// Jellyfin one. A show outside the window keeps none: its last addition is
+  /// older than the whole window, and the merge falls back to its own
+  /// `addedAt`. When the list cannot be read the page goes through unchanged.
+  Future<List<MediaItem>> _withLastContentAdded(List<MediaItem> items) async {
+    final Map<String, int> latest;
+    try {
+      latest = await _latestAdditionDates();
+    } catch (e, st) {
+      appLogger.w(
+        'PlexClient: recently added of ${serverId.value} unreadable, Nieuwste aflevering falls back to addedAt',
+        error: e,
+        stackTrace: st,
+      );
+      return items;
+    }
+    return [
+      for (final item in items)
+        if (latest[item.id] case final at?) item.copyWith(lastContentAddedAt: at) else item,
+    ];
+  }
+
+  /// Series id to its newest addition, from one `/library/recentlyAdded` read
+  /// shared by every page and library of this server for two minutes (the
+  /// refresh threshold of Home and the catalog).
+  Future<Map<String, int>> _latestAdditionDates() {
+    final cached = _latestAdditions;
+    if (cached != null && DateTime.now().difference(cached.at) < const Duration(minutes: 2)) return cached.dates;
+    final dates = _getRecentlyAdded(
+      limit: _catalogAdditionsWindow,
+    ).then((additions) => latestAdditionPerSeries(additions.map(PlexMappers.mediaItem)));
+    _latestAdditions = (at: DateTime.now(), dates: dates);
+    // A failed read is not kept: the next page asks again.
+    dates.catchError((Object _) {
+      if (identical(_latestAdditions?.dates, dates)) _latestAdditions = null;
+      return const <String, int>{};
+    });
+    return dates;
+  }
+
+  ({DateTime at, Future<Map<String, int>> dates})? _latestAdditions;
+
+  /// The catalog's window is wider than the row's: it dates a whole library
+  /// page, not a dozen cards.
+  static const int _catalogAdditionsWindow = 200;
 
   @override
   Future<List<LibraryFirstCharacter>> fetchFirstCharacters(String libraryId, {Map<String, String>? filters}) async {

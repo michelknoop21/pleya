@@ -8305,6 +8305,9 @@ class TranslationsUnifiedCatalogSortEn {
 	/// en: 'Oldest added'
 	String get oldestAdded => 'Oldest added';
 
+	/// en: 'Latest episode'
+	String get latestEpisode => 'Latest episode';
+
 	/// en: 'Newest release'
 	String get newestRelease => 'Newest release';
 
@@ -10111,6 +10114,9 @@ class TranslationsUnifiedCatalogSortFieldsEn {
 
 	/// en: 'Added'
 	String get addedAt => 'Added';
+
+	/// en: 'Latest episode'
+	String get lastContentAdded => 'Latest episode';
 
 	/// en: 'Watched'
 	String get recentlyWatched => 'Watched';
@@ -13005,6 +13011,7 @@ extension on Translations {
 			'unifiedCatalog.sort.titleDesc' => 'Title Z–A',
 			'unifiedCatalog.sort.recentlyAdded' => 'Recently added',
 			'unifiedCatalog.sort.oldestAdded' => 'Oldest added',
+			'unifiedCatalog.sort.latestEpisode' => 'Latest episode',
 			'unifiedCatalog.sort.newestRelease' => 'Newest release',
 			'unifiedCatalog.sort.oldestRelease' => 'Oldest release',
 			'unifiedCatalog.sort.yearNewest' => 'Newest year',
@@ -13021,6 +13028,7 @@ extension on Translations {
 			'unifiedCatalog.sort.fields.progress' => 'Progress',
 			'unifiedCatalog.sort.fields.plays' => 'Plays',
 			'unifiedCatalog.sort.fields.addedAt' => 'Added',
+			'unifiedCatalog.sort.fields.lastContentAdded' => 'Latest episode',
 			'unifiedCatalog.sort.fields.recentlyWatched' => 'Watched',
 			'unifiedCatalog.sort.fields.resolution' => 'Resolution',
 			'unifiedCatalog.sort.pageTitle' => 'Sort by',
@@ -13463,10 +13471,10 @@ extension on Translations {
 			'assistant.memory.sync.serverVersion' => 'Server',
 			'assistant.memory.sync.keepLocal' => 'Keep this version',
 			'assistant.memory.sync.keepServer' => 'Use server version',
-			'assistant.memory.sync.keepBoth' => 'Keep both',
-			'assistant.memory.sync.deleted' => 'Removed',
 			_ => null,
 		} ?? switch (path) {
+			'assistant.memory.sync.keepBoth' => 'Keep both',
+			'assistant.memory.sync.deleted' => 'Removed',
 			'assistant.memory.sync.select' => 'Share',
 			'assistant.memory.sync.lastConfirmed' => ({required Object time}) => 'Last confirmed: ${time}',
 			'assistant.memory.sync.importLimit' => ({required Object count}) => 'This would store ${count} memories on this device. The limit is 200; remove memories before connecting.',
@@ -13977,10 +13985,10 @@ extension on Translations {
 			'seerrIssues.unavailable' => 'Reports are unavailable for this account.',
 			'seerrIssues.serverUnsupported' => 'This server does not support reports.',
 			'seerrIssues.loadFailed' => 'Could not load reports from Seerr.',
-			'seerrIssues.changeUnconfirmed' => 'Seerr did not confirm your change. Check the conversation before trying again.',
-			'seerrIssues.quickReplies' => 'Quick replies',
 			_ => null,
 		} ?? switch (path) {
+			'seerrIssues.changeUnconfirmed' => 'Seerr did not confirm your change. Check the conversation before trying again.',
+			'seerrIssues.quickReplies' => 'Quick replies',
 			'seerrIssues.quickLooking' => 'Looking into it',
 			'seerrIssues.quickNewVersion' => 'I\'ve requested a new version',
 			'seerrIssues.quickFixed' => 'Fixed, please try again',

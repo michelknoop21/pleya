@@ -39,6 +39,10 @@ enum UnifiedCatalogSortField {
   progress('viewOffset'),
   plays('viewCount'),
   addedAt('addedAt'),
+
+  /// When a series last got new content (a season or an episode), Plex's own
+  /// `episode.addedAt` sort ("Last Episode Date Added"). Series only.
+  lastContentAdded('episode.addedAt'),
   recentlyWatched('lastViewedAt'),
   resolution('mediaHeight');
 
@@ -198,6 +202,12 @@ Object? _sortKey(MediaItem item, UnifiedCatalogSortField field) {
     UnifiedCatalogSortField.progress => positive(item.viewOffsetMs),
     UnifiedCatalogSortField.plays => positive(item.viewCount),
     UnifiedCatalogSortField.addedAt => item.addedAt,
+    // A series that never got an episode after its first one has its own date
+    // as its last addition. On Plex only the series in the server's
+    // recently-added window carry the date (`PlexClient`), and every other
+    // series' last addition is older than all of that window: the top of the
+    // list is exact, below the window the series' own date stands in.
+    UnifiedCatalogSortField.lastContentAdded => item.lastContentAddedAt ?? item.addedAt,
     UnifiedCatalogSortField.recentlyWatched => item.lastViewedAt,
     UnifiedCatalogSortField.resolution => _tallestVersion(item),
   };

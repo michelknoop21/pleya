@@ -1,0 +1,189 @@
+/// "Nieuwste aflevering" in Alle series: what each backend is asked and which
+/// date each item carries into the merge.
+library;
+
+import 'dart:convert';
+
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:pleya/connection/connection.dart';
+import 'package:pleya/database/app_database.dart';
+import 'package:pleya/media/ids.dart';
+import 'package:pleya/media/library_query.dart';
+import 'package:pleya/media/media_backend.dart';
+import 'package:pleya/media/media_item.dart';
+import 'package:pleya/media/media_kind.dart';
+import 'package:pleya/models/plex/plex_config.dart';
+import 'package:pleya/services/jellyfin_client.dart';
+import 'package:pleya/services/local_library/local_library_query.dart';
+import 'package:pleya/services/plex_api_cache.dart';
+import 'package:pleya/services/plex_client.dart';
+
+http.Response _json(Object body) => http.Response(jsonEncode(body), 200, headers: {'content-type': 'application/json'});
+
+const _latestEpisode = LibraryQuery(
+  kind: MediaKind.show,
+  limit: 50,
+  sort: LibrarySort(field: 'episode.addedAt', direction: LibrarySortDirection.descending),
+);
+
+void main() {
+  late AppDatabase db;
+
+  setUp(() {
+    db = AppDatabase.forTesting(NativeDatabase.memory());
+    PlexApiCache.initialize(db);
+  });
+  tearDown(() => db.close());
+
+  test('Plex asks its own episode.addedAt sort and dates each show from recently added', () async {
+    const base = 1765000000;
+    final requests = <Uri>[];
+    var recentlyAddedCalls = 0;
+    final plex = PlexClient.forTesting(
+      config: PlexConfig(
+        baseUrl: 'https://plex.example.com',
+        token: 'token',
+        clientIdentifier: 'client-id',
+        product: 'Pleya',
+        version: 'test',
+      ),
+      serverId: ServerId('plex-1'),
+      serverName: 'Plex',
+      httpClient: MockClient((req) async {
+        requests.add(req.url);
+        if (req.url.path == '/library/recentlyAdded') {
+          recentlyAddedCalls++;
+          return _json({
+            'MediaContainer': {
+              'Metadata': [
+                {
+                  'ratingKey': 'simpsons-s38e1',
+                  'type': 'episode',
+                  'parentRatingKey': 'simpsons-s38',
+                  'grandparentRatingKey': 'simpsons',
+                  'addedAt': base + 900,
+                },
+                {'ratingKey': 'murders-s1', 'type': 'season', 'parentRatingKey': 'murders', 'addedAt': base + 800},
+              ],
+            },
+          });
+        }
+        if (req.url.path == '/library/sections/2/all') {
+          return _json({
+            'MediaContainer': {
+              'totalSize': 3,
+              'Metadata': [
+                {'ratingKey': 'simpsons', 'type': 'show', 'title': 'The Simpsons', 'addedAt': base + 100},
+                {'ratingKey': 'murders', 'type': 'show', 'title': 'Only Murders', 'addedAt': base + 200},
+                {'ratingKey': 'quiet', 'type': 'show', 'title': 'Quiet Show', 'addedAt': base + 50},
+              ],
+            },
+          });
+        }
+        return http.Response('unexpected request', 500);
+      }),
+    );
+    addTearDown(plex.close);
+
+    final page = await plex.fetchLibraryPagedContent('2', query: _latestEpisode, libraryKind: MediaKind.show);
+
+    final sectionRequest = requests.singleWhere((uri) => uri.path == '/library/sections/2/all');
+    expect(sectionRequest.queryParameters['sort'], 'episode.addedAt:desc');
+    expect(
+      {for (final item in page.items) item.id: item.lastContentAddedAt},
+      {
+        'simpsons': base + 900,
+        'murders': base + 800,
+        // Not in the recently-added window: its last addition is older than all of
+        // it, and the merge falls back to the show's own date.
+        'quiet': null,
+      },
+    );
+    expect(page.items.first.addedAt, base + 100, reason: 'the show keeps the date it first arrived');
+
+    // The next page of the same catalog reuses the dates instead of asking again.
+    await plex.fetchLibraryPagedContent('2', query: _latestEpisode.copyWith(offset: 50), libraryKind: MediaKind.show);
+    expect(recentlyAddedCalls, 1);
+  });
+
+  test('Plex leaves other sorts alone: no recently-added request', () async {
+    final paths = <String>[];
+    final plex = PlexClient.forTesting(
+      config: PlexConfig(
+        baseUrl: 'https://plex.example.com',
+        token: 'token',
+        clientIdentifier: 'client-id',
+        product: 'Pleya',
+        version: 'test',
+      ),
+      serverId: ServerId('plex-1'),
+      httpClient: MockClient((req) async {
+        paths.add(req.url.path);
+        return _json({
+          'MediaContainer': {'totalSize': 0, 'Metadata': <Object>[]},
+        });
+      }),
+    );
+    addTearDown(plex.close);
+
+    await plex.fetchLibraryPagedContent(
+      '2',
+      query: const LibraryQuery(
+        kind: MediaKind.show,
+        sort: LibrarySort(field: 'addedAt', direction: LibrarySortDirection.descending),
+      ),
+      libraryKind: MediaKind.show,
+    );
+    expect(paths, ['/library/sections/2/all']);
+  });
+
+  test('Jellyfin sorts on DateLastContentAdded and reads DateLastMediaAdded', () async {
+    final requests = <Uri>[];
+    final jellyfin = JellyfinClient.forTesting(
+      connection: JellyfinConnection(
+        id: 'srv-1/user-1',
+        baseUrl: 'https://jf.example.com',
+        serverName: 'Home',
+        serverMachineId: 'srv-1',
+        userId: 'user-1',
+        userName: 'edde',
+        accessToken: 'tok-abc',
+        deviceId: 'dev-xyz',
+        createdAt: DateTime.fromMillisecondsSinceEpoch(0),
+      ),
+      httpClient: MockClient((req) async {
+        requests.add(req.url);
+        return _json({
+          'Items': [
+            {
+              'Id': 'hostage',
+              'Type': 'Series',
+              'Name': 'American Hostage',
+              'DateCreated': '2025-01-01T00:00:00.0000000Z',
+              'DateLastMediaAdded': '2026-12-07T20:00:00.0000000Z',
+            },
+          ],
+          'TotalRecordCount': 1,
+        });
+      }),
+    );
+    addTearDown(jellyfin.close);
+
+    final page = await jellyfin.fetchLibraryPagedContent('lib-tv', query: _latestEpisode, libraryKind: MediaKind.show);
+
+    final request = requests.single;
+    expect(request.queryParameters['SortBy'], 'DateLastContentAdded,SortName');
+    expect(request.queryParameters['SortOrder'], 'Descending');
+    expect(request.queryParameters['Fields']!.split(','), contains('DateLastMediaAdded'));
+    expect(page.items.single.lastContentAddedAt, DateTime.utc(2026, 12, 7, 20).millisecondsSinceEpoch ~/ 1000);
+    expect(page.items.single.addedAt, DateTime.utc(2025).millisecondsSinceEpoch ~/ 1000);
+  });
+
+  test('the local index does not answer it: it holds no last-episode date', () {
+    final items = [MediaItem(id: 'a', backend: MediaBackend.plex, kind: MediaKind.show, title: 'A', addedAt: 1)];
+    expect(queryLocalLibrary(items, _latestEpisode), isNull);
+  });
+}
