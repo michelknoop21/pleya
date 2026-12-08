@@ -33,6 +33,10 @@ DEC-XXX (Series ordenen op de laatst toegevoegde inhoud), Roadmap A-06, branch
   Afgeleide datums staan alleen in de sorteersleutel; Apple TV toont onder een kaart alleen de
   datum die de server gaf. Plex vraagt per serie alleen opnieuw als de server de gebundelde
   aanvraag weigert, niet als hij niet bereikbaar is.
+- Derde review: Plex dateert series in Alle series nu exact uit de afleveringen van de bibliotheek
+  zelf (nieuwste eerst, tot 3000 per bibliotheek), niet meer uit de lijst van recent toegevoegd
+  over de hele server. Een oude serie met een nieuwe aflevering staat daardoor goed tegenover
+  Jellyfin. Apple TV toont bij deze sortering alleen een datum die een server gaf.
 
 ## [2026-12-04] Alle films en Alle series tonen nieuwe titels
 

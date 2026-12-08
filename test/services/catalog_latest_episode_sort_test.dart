@@ -41,10 +41,33 @@ void main() {
   });
   tearDown(() => db.close());
 
-  test('Plex asks its own episode.addedAt sort and dates each show from recently added', () async {
-    const base = 1765000000;
-    final requests = <Uri>[];
-    var recentlyAddedCalls = 0;
+  // A Plex show library as the server holds it: the shows in its own
+  // episode.addedAt order, and the episode stream newest first.
+  const base = 1765000000;
+  const y2019 = 1546300800;
+  Map<String, dynamic> showJson(String key, int addedAt) => {
+    'ratingKey': key,
+    'type': 'show',
+    'title': 'Show $key',
+    'addedAt': addedAt,
+    'librarySectionID': 2,
+  };
+  Map<String, dynamic> episodeJson(String show, int addedAt) => {
+    'ratingKey': '$show-$addedAt',
+    'type': 'episode',
+    'title': 'Episode',
+    'parentRatingKey': '$show-s1',
+    'grandparentRatingKey': show,
+    'addedAt': addedAt,
+    'librarySectionID': 2,
+  };
+
+  ({PlexClient plex, List<Uri> episodeReads}) plexLibrary({
+    required List<Map<String, dynamic>> shows,
+    required List<Map<String, dynamic>> episodes,
+    bool episodesFail = false,
+  }) {
+    final episodeReads = <Uri>[];
     final plex = PlexClient.forTesting(
       config: PlexConfig(
         baseUrl: 'https://plex.example.com',
@@ -56,272 +79,201 @@ void main() {
       serverId: ServerId('plex-1'),
       serverName: 'Plex',
       httpClient: MockClient((req) async {
-        requests.add(req.url);
-        if (req.url.path == '/library/recentlyAdded') {
-          recentlyAddedCalls++;
+        if (req.url.path != '/library/sections/2/all') return http.Response('unexpected request', 500);
+        final query = req.url.queryParameters;
+        final start = int.parse(query['X-Plex-Container-Start'] ?? '0');
+        final size = int.parse(query['X-Plex-Container-Size'] ?? '50');
+        List<Map<String, dynamic>> slice(List<Map<String, dynamic>> all) =>
+            start >= all.length ? const [] : all.sublist(start, (start + size).clamp(0, all.length));
+        if (query['type'] == '4') {
+          episodeReads.add(req.url);
+          if (episodesFail) return http.Response('busy', 503);
           return _json({
-            'MediaContainer': {
-              'Metadata': [
-                {
-                  'ratingKey': 'simpsons-s38e1',
-                  'type': 'episode',
-                  'parentRatingKey': 'simpsons-s38',
-                  'grandparentRatingKey': 'simpsons',
-                  'addedAt': base + 900,
-                  'librarySectionID': 2,
-                },
-                {
-                  'ratingKey': 'murders-s1',
-                  'type': 'season',
-                  'parentRatingKey': 'murders',
-                  'addedAt': base + 800,
-                  'librarySectionID': 2,
-                },
-              ],
-            },
+            'MediaContainer': {'totalSize': episodes.length, 'Metadata': slice(episodes)},
           });
         }
-        if (req.url.path == '/library/sections/2/all') {
-          return _json({
-            'MediaContainer': {
-              'totalSize': 4,
-              'Metadata': [
-                {'ratingKey': 'simpsons', 'type': 'show', 'title': 'The Simpsons', 'addedAt': base + 100},
-                {'ratingKey': 'murders', 'type': 'show', 'title': 'Only Murders', 'addedAt': base + 200},
-                // Below the window, yet its own date is newer than the window's
-                // oldest entry (a show Plex re-dated on a rematch).
-                {'ratingKey': 'redated', 'type': 'show', 'title': 'Redated Show', 'addedAt': base + 850},
-                {'ratingKey': 'quiet', 'type': 'show', 'title': 'Quiet Show', 'addedAt': base + 50},
-              ],
-            },
-          });
-        }
-        return http.Response('unexpected request', 500);
+        return _json({
+          'MediaContainer': {'totalSize': shows.length, 'Metadata': slice(shows)},
+        });
       }),
     );
     addTearDown(plex.close);
-
-    final page = await plex.fetchLibraryPagedContent('2', query: _latestEpisode, libraryKind: MediaKind.show);
-
-    final sectionRequest = requests.singleWhere((uri) => uri.path == '/library/sections/2/all');
-    expect(sectionRequest.queryParameters['sort'], 'episode.addedAt:desc');
-    expect(
-      {for (final item in page.items) item.id: item.lastContentAddedAt},
-      {
-        'simpsons': base + 900,
-        'murders': base + 800,
-        // Below the recently-added window the server tells no date: the field
-        // holds real dates only, the merge works with the window's edge (see
-        // the merge test below).
-        'redated': null,
-        'quiet': null,
-      },
-    );
-    expect(page.items.first.addedAt, base + 100, reason: 'the show keeps the date it first arrived');
-
-    // The next page of the same catalog reuses the dates instead of asking again.
-    await plex.fetchLibraryPagedContent('2', query: _latestEpisode.copyWith(offset: 50), libraryKind: MediaKind.show);
-    expect(recentlyAddedCalls, 1);
-  });
-
-  test(
-    'Plex series below the window sort above a Jellyfin series whose last episode is older than the window',
-    () async {
-      const base = 1765000000;
-      final plex = PlexClient.forTesting(
-        config: PlexConfig(
-          baseUrl: 'https://plex.example.com',
-          token: 'token',
-          clientIdentifier: 'client-id',
-          product: 'Pleya',
-          version: 'test',
-        ),
-        serverId: ServerId('plex-1'),
-        httpClient: MockClient((req) async {
-          if (req.url.path == '/library/recentlyAdded') {
-            return _json({
-              'MediaContainer': {
-                'Metadata': [
-                  {
-                    'ratingKey': 'simpsons-s38e1',
-                    'type': 'episode',
-                    'parentRatingKey': 'simpsons-s38',
-                    'grandparentRatingKey': 'simpsons',
-                    'addedAt': base + 900,
-                    'librarySectionID': 2,
-                  },
-                  {
-                    'ratingKey': 'murders-s1',
-                    'type': 'season',
-                    'parentRatingKey': 'murders',
-                    'addedAt': base + 800,
-                    'librarySectionID': 2,
-                  },
-                ],
-              },
-            });
-          }
-          if (req.url.path == '/library/sections/2/all') {
-            // Plex's own episode.addedAt order. The two old shows got their last
-            // episode somewhere between the day they arrived and the window's
-            // oldest entry; only the server knows exactly when.
-            return _json({
-              'MediaContainer': {
-                'totalSize': 4,
-                'Metadata': [
-                  {'ratingKey': 'simpsons', 'type': 'show', 'title': 'The Simpsons', 'addedAt': base + 100},
-                  {'ratingKey': 'murders', 'type': 'show', 'title': 'Only Murders', 'addedAt': base + 200},
-                  {'ratingKey': 'old1', 'type': 'show', 'title': 'Old One', 'addedAt': base + 20},
-                  {'ratingKey': 'old2', 'type': 'show', 'title': 'Old Two', 'addedAt': base + 10},
-                ],
-              },
-            });
-          }
-          return http.Response('unexpected request', 500);
-        }),
-      );
-      addTearDown(plex.close);
-
-      final jellyfin = JellyfinClient.forTesting(
-        connection: JellyfinConnection(
-          id: 'srv-1/user-1',
-          baseUrl: 'https://jf.example.com',
-          serverName: 'Home',
-          serverMachineId: 'srv-1',
-          userId: 'user-1',
-          userName: 'edde',
-          accessToken: 'tok-abc',
-          deviceId: 'dev-xyz',
-          createdAt: DateTime.fromMillisecondsSinceEpoch(0),
-        ),
-        httpClient: MockClient((req) async {
-          String iso(int seconds) => DateTime.fromMillisecondsSinceEpoch(seconds * 1000, isUtc: true).toIso8601String();
-          return _json({
-            'Items': [
-              {
-                'Id': 'middle',
-                'Type': 'Series',
-                'Name': 'Middle Series',
-                'DateCreated': iso(base + 5),
-                'DateLastMediaAdded': iso(base + 500),
-              },
-            ],
-            'TotalRecordCount': 1,
-          });
-        }),
-      );
-      addTearDown(jellyfin.close);
-
-      CatalogLibrary library(String serverId, MediaBackend backend, String libraryId) => (
-        serverId: ServerId(serverId),
-        serverName: serverId,
-        libraryId: libraryId,
-        backend: backend,
-        libraryTitle: 'TV',
-      );
-      final service = UnifiedCatalogService(
-        query: const UnifiedCatalogQuery(
-          kind: MediaKind.show,
-          sortField: UnifiedCatalogSortField.lastContentAdded,
-          sortDirection: LibrarySortDirection.descending,
-        ),
-        libraries: [library('plex-1', MediaBackend.plex, '2'), library('srv-1', MediaBackend.jellyfin, 'lib-tv')],
-        clientFor: (id) => id.value == 'plex-1' ? plex : jellyfin,
-        pageSize: 50,
-        groupsPerPage: 10,
-      );
-      for (var i = 0; i < 10 && !service.isComplete; i++) {
-        await service.loadMore();
-      }
-      final merged = [for (final group in service.snapshot.groups) group.representativeSource.item];
-
-      expect(merged.map((item) => item.id), ['simpsons', 'murders', 'old1', 'old2', 'middle']);
-      // The window's edge places the old shows; it is never shown as their date.
-      expect(merged.firstWhere((item) => item.id == 'old1').lastContentAddedAt, isNull);
-    },
-  );
-
-  PlexClient plexWith(Future<http.Response> Function(http.Request req) handler, {DateTime Function()? now}) {
-    final plex = PlexClient.forTesting(
-      config: PlexConfig(
-        baseUrl: 'https://plex.example.com',
-        token: 'token',
-        clientIdentifier: 'client-id',
-        product: 'Pleya',
-        version: 'test',
-      ),
-      serverId: ServerId('plex-1'),
-      httpClient: MockClient(handler),
-      now: now,
-    );
-    addTearDown(plex.close);
-    return plex;
+    return (plex: plex, episodeReads: episodeReads);
   }
 
-  final section = _json({
-    'MediaContainer': {
-      'totalSize': 1,
-      'Metadata': [
-        {'ratingKey': 'simpsons', 'type': 'show', 'title': 'The Simpsons', 'addedAt': 100},
+  test('Plex dates each show of the page from its own episode stream, exactly', () async {
+    final library = plexLibrary(
+      shows: [showJson('simpsons', base + 100), showJson('oldie', y2019), showJson('quiet', base + 50)],
+      episodes: [
+        episodeJson('simpsons', base + 900),
+        episodeJson('simpsons', base + 890),
+        // A season drop of other shows pushes the old show's new episode deep
+        // into the stream, past anything a server-wide window would hold.
+        for (var i = 0; i < 400; i++) episodeJson('noise$i', base + 800 - i),
+        episodeJson('oldie', base + 300),
+        episodeJson('quiet', base + 60),
       ],
-    },
+    );
+
+    final page = await library.plex.fetchLibraryPagedContent('2', query: _latestEpisode, libraryKind: MediaKind.show);
+
+    expect(
+      {for (final item in page.items) item.id: item.lastContentAddedAt},
+      {'simpsons': base + 900, 'oldie': base + 300, 'quiet': base + 60},
+    );
+    expect(page.items.map((item) => item.lastContentSortKey), everyElement(isNull));
+    expect(page.items[1].addedAt, y2019, reason: 'the show keeps the date it first arrived');
+    final read = library.episodeReads.first.queryParameters;
+    expect(read['sort'], 'addedAt:desc');
+    expect(read['X-Plex-Container-Size'], '300');
+    expect(library.episodeReads.map((uri) => uri.queryParameters['X-Plex-Container-Start']), ['0', '300']);
   });
-  http.Response window() => _json({
-    'MediaContainer': {
-      'Metadata': [
-        {
-          'ratingKey': 'simpsons-s38e1',
-          'type': 'episode',
-          'parentRatingKey': 'simpsons-s38',
-          'grandparentRatingKey': 'simpsons',
-          'addedAt': 900,
-          'librarySectionID': 2,
-        },
+
+  test('Plex stops reading the stream once every show of the page is dated', () async {
+    final library = plexLibrary(
+      shows: [showJson('a', base), showJson('b', base)],
+      episodes: [
+        episodeJson('a', base + 900),
+        episodeJson('b', base + 800),
+        for (var i = 0; i < 2000; i++) episodeJson('other$i', base + 700 - i),
       ],
-    },
+    );
+
+    await library.plex.fetchLibraryPagedContent('2', query: _latestEpisode, libraryKind: MediaKind.show);
+
+    expect(library.episodeReads, hasLength(1));
   });
 
-  test('Plex reads the recently-added list again once two minutes have passed', () async {
-    var clock = DateTime(2026, 12, 8, 12);
-    var recentlyAddedCalls = 0;
-    final plex = plexWith((req) async {
-      if (req.url.path == '/library/recentlyAdded') {
-        recentlyAddedCalls++;
-        return window();
-      }
-      return http.Response(section.body, 200, headers: section.headers);
-    }, now: () => clock);
+  test('Plex reads no further than its cap, and dates what is left at the last episode it read', () async {
+    final library = plexLibrary(
+      shows: [showJson('busy', base), showJson('ancient', y2019)],
+      episodes: [
+        episodeJson('busy', base + 5000),
+        for (var i = 0; i < 4000; i++) episodeJson('other$i', base + 4000 - i),
+        episodeJson('ancient', y2019 + 10),
+      ],
+    );
 
-    await plex.fetchLibraryPagedContent('2', query: _latestEpisode, libraryKind: MediaKind.show);
-    clock = clock.add(const Duration(seconds: 119));
-    await plex.fetchLibraryPagedContent('2', query: _latestEpisode, libraryKind: MediaKind.show);
-    expect(recentlyAddedCalls, 1, reason: 'within two minutes the dates are shared');
+    final page = await library.plex.fetchLibraryPagedContent('2', query: _latestEpisode, libraryKind: MediaKind.show);
 
-    clock = clock.add(const Duration(seconds: 2));
-    final page = await plex.fetchLibraryPagedContent('2', query: _latestEpisode, libraryKind: MediaKind.show);
-    expect(recentlyAddedCalls, 2, reason: 'past two minutes a new episode must be able to move a series up');
-    expect(page.items.single.lastContentAddedAt, 900);
+    expect(library.episodeReads, hasLength(10), reason: '3000 episodes in pages of 300');
+    final ancient = page.items.last;
+    expect(ancient.lastContentAddedAt, isNull, reason: 'no date the server did not give');
+    // The 3000th episode read is other2998: the ancient show's last episode is
+    // no newer than that.
+    expect(ancient.lastContentSortKey, base + 4000 - 2998);
   });
 
-  test('Plex does not keep a failed recently-added read: the next page asks again', () async {
-    var recentlyAddedCalls = 0;
-    final plex = plexWith((req) async {
-      if (req.url.path == '/library/recentlyAdded') {
-        recentlyAddedCalls++;
-        return recentlyAddedCalls == 1 ? http.Response('busy', 503) : window();
-      }
-      return http.Response(section.body, 200, headers: section.headers);
-    });
+  test('Plex keeps the stream for the next page and reads it again on a reload', () async {
+    final library = plexLibrary(
+      shows: [for (var i = 0; i < 60; i++) showJson('s$i', base)],
+      episodes: [for (var i = 0; i < 60; i++) episodeJson('s$i', base + 1000 - i)],
+    );
 
-    final first = await plex.fetchLibraryPagedContent('2', query: _latestEpisode, libraryKind: MediaKind.show);
-    expect(first.items.single.lastContentAddedAt, isNull, reason: 'the page still loads, undated');
+    await library.plex.fetchLibraryPagedContent('2', query: _latestEpisode, libraryKind: MediaKind.show);
+    final second = await library.plex.fetchLibraryPagedContent(
+      '2',
+      query: _latestEpisode.copyWith(offset: 50),
+      libraryKind: MediaKind.show,
+    );
+    expect(library.episodeReads, hasLength(1), reason: 'the first read already dated the next page');
+    expect(second.items.first.lastContentAddedAt, base + 950);
 
-    final second = await plex.fetchLibraryPagedContent('2', query: _latestEpisode, libraryKind: MediaKind.show);
-    expect(recentlyAddedCalls, 2);
-    expect(second.items.single.lastContentAddedAt, 900);
+    await library.plex.fetchLibraryPagedContent('2', query: _latestEpisode, libraryKind: MediaKind.show);
+    expect(library.episodeReads, hasLength(2), reason: 'a catalog that starts over reads the stream again');
   });
 
-  test('Plex leaves other sorts alone: no recently-added request', () async {
+  test('Plex leaves a page undated when the stream cannot be read, and the next page asks again', () async {
+    final library = plexLibrary(
+      shows: [for (var i = 0; i < 60; i++) showJson('s$i', base)],
+      episodes: [for (var i = 0; i < 60; i++) episodeJson('s$i', base + 1000 - i)],
+      episodesFail: true,
+    );
+
+    final page = await library.plex.fetchLibraryPagedContent('2', query: _latestEpisode, libraryKind: MediaKind.show);
+    expect(page.items.first.lastContentAddedAt, isNull);
+    expect(page.items.first.lastContentSortKey, isNull);
+    final before = library.episodeReads.length;
+
+    await library.plex.fetchLibraryPagedContent(
+      '2',
+      query: _latestEpisode.copyWith(offset: 50),
+      libraryKind: MediaKind.show,
+    );
+    expect(library.episodeReads.length, greaterThan(before));
+  });
+
+  test('an old Plex show with a recent episode sorts exactly against a Jellyfin series', () async {
+    final library = plexLibrary(
+      shows: [showJson('simpsons', base + 100), showJson('oldie', y2019), showJson('quiet', base + 400)],
+      episodes: [
+        episodeJson('simpsons', base + 900),
+        for (var i = 0; i < 400; i++) episodeJson('noise$i', base + 850 - i),
+        episodeJson('oldie', base + 300),
+        episodeJson('quiet', base + 100),
+      ],
+    );
+    String iso(int seconds) => DateTime.fromMillisecondsSinceEpoch(seconds * 1000, isUtc: true).toIso8601String();
+    final jellyfin = JellyfinClient.forTesting(
+      connection: JellyfinConnection(
+        id: 'srv-1/user-1',
+        baseUrl: 'https://jf.example.com',
+        serverName: 'Home',
+        serverMachineId: 'srv-1',
+        userId: 'user-1',
+        userName: 'edde',
+        accessToken: 'tok-abc',
+        deviceId: 'dev-xyz',
+        createdAt: DateTime.fromMillisecondsSinceEpoch(0),
+      ),
+      httpClient: MockClient(
+        (req) async => _json({
+          'Items': [
+            {
+              'Id': 'middle',
+              'Type': 'Series',
+              'Name': 'Middle Series',
+              'DateCreated': iso(base + 5),
+              'DateLastMediaAdded': iso(base + 200),
+            },
+          ],
+          'TotalRecordCount': 1,
+        }),
+      ),
+    );
+    addTearDown(jellyfin.close);
+
+    CatalogLibrary catalogLibrary(String serverId, MediaBackend backend, String libraryId) => (
+      serverId: ServerId(serverId),
+      serverName: serverId,
+      libraryId: libraryId,
+      backend: backend,
+      libraryTitle: 'TV',
+    );
+    final service = UnifiedCatalogService(
+      query: const UnifiedCatalogQuery(
+        kind: MediaKind.show,
+        sortField: UnifiedCatalogSortField.lastContentAdded,
+        sortDirection: LibrarySortDirection.descending,
+      ),
+      libraries: [
+        catalogLibrary('plex-1', MediaBackend.plex, '2'),
+        catalogLibrary('srv-1', MediaBackend.jellyfin, 'lib-tv'),
+      ],
+      clientFor: (id) => id.value == 'plex-1' ? library.plex : jellyfin,
+      pageSize: 50,
+      groupsPerPage: 10,
+    );
+    for (var i = 0; i < 10 && !service.isComplete; i++) {
+      await service.loadMore();
+    }
+
+    final merged = [for (final group in service.snapshot.groups) group.representativeSource.item.id];
+    // The 2019 show got an episode at +300, after the Jellyfin series' +200;
+    // the show that arrived at +400 got nothing since +100.
+    expect(merged, ['simpsons', 'oldie', 'middle', 'quiet']);
+  });
+  test('Plex leaves other sorts alone: no episode or recently-added request', () async {
     final paths = <String>[];
     final plex = PlexClient.forTesting(
       config: PlexConfig(

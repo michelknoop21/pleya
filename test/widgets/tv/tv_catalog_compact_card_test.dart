@@ -101,8 +101,34 @@ void main() {
       expect(tvCatalogSortedMetaLine(show, sort: UnifiedCatalogSort.latestEpisode), 'Dec 7, 2026');
       expect(
         tvCatalogSortedMetaLine(show.copyWith(lastContentAddedAt: null), sort: UnifiedCatalogSort.latestEpisode),
-        'Mar 9, 2024',
-        reason: 'without a reported date the series reads the day it arrived, not the derived bound',
+        '',
+        reason: 'without a reported date the line stays empty: the day it arrived is not its latest episode',
+      );
+    });
+
+    test('Nieuwste aflevering reads the source with the newest reported episode', () {
+      final group = tvGoldenGroup('g', [
+        // Placed first by a derived bound, which is not a date to show.
+        const PlexMediaItem(
+          id: 'plex',
+          kind: MediaKind.show,
+          title: 'S',
+          serverId: 'a',
+          addedAt: 100,
+          lastContentSortKey: 2000,
+        ),
+        const JellyfinMediaItem(id: 'jf', kind: MediaKind.show, title: 'S', serverId: 'b', lastContentAddedAt: 1500),
+      ]);
+      expect(tvCatalogSortValueItem(group, UnifiedCatalogSort.latestEpisode).id, 'jf');
+
+      final unreported = tvGoldenGroup('h', [
+        const PlexMediaItem(id: 'old', kind: MediaKind.show, title: 'S', serverId: 'a', addedAt: 100),
+        const JellyfinMediaItem(id: 'new', kind: MediaKind.show, title: 'S', serverId: 'b', addedAt: 300),
+      ]);
+      expect(
+        tvCatalogSortValueItem(unreported, UnifiedCatalogSort.latestEpisode).id,
+        'new',
+        reason: 'with no reported date the arrival date decides',
       );
     });
 

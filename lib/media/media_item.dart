@@ -82,8 +82,9 @@ sealed class MediaItem with _$MediaItem {
 
     /// The Nieuwste aflevering merge key where it differs from
     /// [lastContentAddedAt]: an upper bound the client or the merge derived
-    /// (a Plex series below the recently-added window, a date that would run
-    /// against its server's own order). For ordering only, never shown: what a
+    /// (a Plex series past the episode scan's cap, a date that would run
+    /// against its server's own order). Never stored: it belongs to one
+    /// catalog run. For ordering only, never shown: what a
     /// card shows stays [lastContentAddedAt], the date the server reported.
     int? lastContentSortKey,
     int? updatedAt,
@@ -399,7 +400,7 @@ sealed class MediaItem with _$MediaItem {
     @JsonKey(fromJson: flexibleInt) int? childCount,
     @JsonKey(fromJson: flexibleInt) int? addedAt,
     @JsonKey(fromJson: flexibleInt) int? lastContentAddedAt,
-    @JsonKey(fromJson: flexibleInt) int? lastContentSortKey,
+    @JsonKey(includeFromJson: false, includeToJson: false) int? lastContentSortKey,
     @JsonKey(fromJson: flexibleInt) int? updatedAt,
     @JsonKey(fromJson: flexibleDouble) double? rating,
     @JsonKey(fromJson: flexibleDouble) double? audienceRating,
@@ -479,7 +480,7 @@ sealed class MediaItem with _$MediaItem {
     @JsonKey(fromJson: flexibleInt) int? childCount,
     @JsonKey(fromJson: flexibleInt) int? addedAt,
     @JsonKey(fromJson: flexibleInt) int? lastContentAddedAt,
-    @JsonKey(fromJson: flexibleInt) int? lastContentSortKey,
+    @JsonKey(includeFromJson: false, includeToJson: false) int? lastContentSortKey,
     @JsonKey(fromJson: flexibleInt) int? updatedAt,
     @JsonKey(fromJson: flexibleDouble) double? rating,
     @JsonKey(fromJson: flexibleDouble) double? userRating,
@@ -551,7 +552,7 @@ sealed class MediaItem with _$MediaItem {
     @JsonKey(fromJson: flexibleInt) int? childCount,
     @JsonKey(fromJson: flexibleInt) int? addedAt,
     @JsonKey(fromJson: flexibleInt) int? lastContentAddedAt,
-    @JsonKey(fromJson: flexibleInt) int? lastContentSortKey,
+    @JsonKey(includeFromJson: false, includeToJson: false) int? lastContentSortKey,
     @JsonKey(fromJson: flexibleInt) int? updatedAt,
     @JsonKey(fromJson: flexibleDouble) double? rating,
     @JsonKey(fromJson: flexibleDouble) double? userRating,
@@ -621,7 +622,7 @@ sealed class MediaItem with _$MediaItem {
     @JsonKey(fromJson: flexibleInt) int? childCount,
     @JsonKey(fromJson: flexibleInt) int? addedAt,
     @JsonKey(fromJson: flexibleInt) int? lastContentAddedAt,
-    @JsonKey(fromJson: flexibleInt) int? lastContentSortKey,
+    @JsonKey(includeFromJson: false, includeToJson: false) int? lastContentSortKey,
     @JsonKey(fromJson: flexibleInt) int? updatedAt,
     @JsonKey(fromJson: flexibleDouble) double? rating,
     @JsonKey(fromJson: flexibleDouble) double? userRating,

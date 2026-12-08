@@ -1108,6 +1108,7 @@ void main() {
         required List<Uri> requests,
         bool batchFails = false,
         bool batchUnreachable = false,
+        int batchStatus = 414,
       }) {
         final plex = PlexClient.forTesting(
           config: PlexConfig(
@@ -1129,7 +1130,7 @@ void main() {
             const prefix = '/library/metadata/';
             if (req.url.path.startsWith(prefix)) {
               final keys = req.url.path.substring(prefix.length).split(',');
-              if (batchFails && keys.length > 1) return http.Response('too long', 414);
+              if (batchFails && keys.length > 1) return http.Response('refused', batchStatus);
               if (batchUnreachable) throw http.ClientException('connection refused', req.url);
               return _json({
                 'MediaContainer': {
@@ -1194,6 +1195,25 @@ void main() {
         for (final uri in single) {
           expect(uri.queryParameters, isNot(contains('checkFiles')));
           expect(uri.queryParameters['includeGuids'], '1');
+        }
+      });
+
+      test('a server that turns the request away for a reason one key would share is not asked per series', () async {
+        for (final status in [401, 403, 408, 429]) {
+          final requests = <Uri>[];
+          plexWithWindow(
+            [for (var i = 0; i < 3; i++) episode('s$i', 1000 - i)],
+            requests: requests,
+            batchFails: true,
+            batchStatus: status,
+          );
+
+          await service.getLatestShowsFromAllServers(limit: 12);
+
+          expect(metadataRequests(requests).where((uri) => !uri.path.contains(',')), isEmpty, reason: 'HTTP $status');
+          manager.dispose();
+          manager = MultiServerManager();
+          service = DataAggregationService(manager);
         }
       });
 

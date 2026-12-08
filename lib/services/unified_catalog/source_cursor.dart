@@ -100,9 +100,9 @@ class UnifiedSourceCursor {
   /// [UnifiedCatalogService] to keep the next one from overtaking it.
   ///
   /// The library sends its own order, but not every title carries the date it
-  /// was sorted on: a Plex series below the recently-added window and a
-  /// Jellyfin one without `DateLastMediaAdded` fall back to the date the series
-  /// first arrived. That fallback can be newer than the title the server put
+  /// was sorted on: a Plex series past the episode scan's cap and a Jellyfin
+  /// one without `DateLastMediaAdded` fall back to the date the series first
+  /// arrived, or a bound. That fallback can be newer than the title the server put
   /// before it, and the merge, which places titles by date, would then show a
   /// date that climbs inside one library. Kept across pages; a new query
   /// starts a new cursor.

@@ -37,7 +37,19 @@ String tvCatalogMetaLine(MediaItem item) {
 /// A group sits at its first candidate (hoofdstuk 11.9), which is the source
 /// that sorts first. A card showing another source's score would read out of
 /// order between its neighbours.
+///
+/// Nieuwste aflevering shows a date the server reported, so there the source
+/// with the newest reported episode speaks; a source placed by a derived bound
+/// has nothing to show. Only when no source reports one does the order decide.
 MediaItem tvCatalogSortValueItem(UnifiedMediaGroup group, UnifiedCatalogSort sort) {
+  if (sort.field == UnifiedCatalogSortField.lastContentAdded) {
+    MediaItem? newest;
+    for (final source in group.sources) {
+      final at = source.item.lastContentAddedAt;
+      if (at != null && (newest == null || at > newest.lastContentAddedAt!)) newest = source.item;
+    }
+    if (newest != null) return newest;
+  }
   final compare = unifiedCatalogSortComparator(sort.field, sort.direction);
   var best = group.representativeSource.item;
   for (final source in group.sources) {
@@ -73,7 +85,9 @@ String tvCatalogSortedMetaLine(MediaItem item, {required UnifiedCatalogSort sort
       final date => formatAbbreviatedDate(date),
     },
     UnifiedCatalogSortField.addedAt => _formatEpoch(item.addedAt),
-    UnifiedCatalogSortField.lastContentAdded => _formatEpoch(item.lastContentAddedAt ?? item.addedAt),
+    // Only a date the server reported: the day a series arrived is not its
+    // latest episode, and a derived merge key is not a date at all.
+    UnifiedCatalogSortField.lastContentAdded => _formatEpoch(item.lastContentAddedAt),
     UnifiedCatalogSortField.recentlyWatched => _formatEpoch(lastViewedAt ?? item.lastViewedAt),
     UnifiedCatalogSortField.duration => positive(item.durationMs),
     UnifiedCatalogSortField.progress => positive(item.viewOffsetMs),

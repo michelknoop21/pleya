@@ -1,7 +1,6 @@
 import '../media/media_identity.dart';
 import 'plex_constants.dart';
 import 'dart:async';
-import 'dart:math' as math;
 import '../utils/continue_watching_order.dart' show continueWatchingFreshWindow;
 import '../utils/isolate_helper.dart';
 import '../utils/json_utils.dart';
@@ -30,6 +29,7 @@ import '../media/playback_report_metadata.dart';
 import '../media/server_capabilities.dart';
 import 'device_capabilities_service.dart';
 import 'plex_client/plex_client_profile.dart';
+import 'plex_client/plex_episode_date_scan.dart';
 import '../utils/external_ids.dart';
 import 'bif_thumbnail_service.dart';
 import 'download_artwork_helpers.dart';
@@ -384,7 +384,6 @@ class PlexClient
     String? homeHubKey,
     String? promotedHubKey,
     String? continueWatchingHubKey,
-    DateTime Function()? now,
   }) {
     final client = PlexClient._(
       config,
@@ -398,7 +397,6 @@ class PlexClient
     client._providerHomeHubKey = homeHubKey;
     client._providerPromotedHubKey = promotedHubKey;
     client._providerContinueWatchingHubKey = continueWatchingHubKey;
-    if (now != null) client._now = now;
     return client;
   }
 
@@ -3816,88 +3814,68 @@ class PlexClient
     );
     // `episode.addedAt` is Nieuwste aflevering (`UnifiedCatalogSortField.lastContentAdded`).
     final items = query.sort?.field == 'episode.addedAt'
-        ? await _withLastContentAdded(libraryId, result.items)
+        ? await _withLastContentAdded(libraryId, result.items, firstPage: query.offset == 0)
         : result.items;
     return LibraryPage<MediaItem>(items: items, totalCount: result.totalSize, offset: query.offset);
   }
 
-  /// [items] of library [libraryId] with `lastContentAddedAt` from the server's
-  /// recently-added list.
+  /// [items] of library [libraryId] with `lastContentAddedAt` read from the
+  /// library's episode stream (`plex_client/plex_episode_date_scan.dart`).
   ///
-  /// Plex sorts a show library on `episode.addedAt` but sends no such date on
-  /// the show, and the unified merge needs one to place a Plex series against a
-  /// Jellyfin one. A show in the window gets its newest addition. A show below
-  /// it got its last addition somewhere between the day it arrived and the
-  /// window's oldest entry; that entry is the upper bound, and the merge places
-  /// it there (`lastContentSortKey`, never shown). The shows below the window
-  /// then tie at that bound in Plex's own order, just below the window, instead
-  /// of one old show's arrival date pinning the rest of the library down. Only
-  /// for a library the window holds at all: one that never shows up there (left
-  /// off the server's recently-added list, or with nothing new in ages) says
-  /// nothing about the window's edge and keeps its own date. When the list
-  /// cannot be read the page goes through unchanged.
-  Future<List<MediaItem>> _withLastContentAdded(String libraryId, List<MediaItem> items) async {
-    final _LatestAdditions window;
+  /// A show the scan reached gets its exact date. A show it did not reach
+  /// within the cap gets no date, and as merge key (`lastContentSortKey`,
+  /// never shown) the date of the last episode read: its own newest episode is
+  /// no later than that. The first page of a catalog starts a new scan, so a
+  /// reload reads the stream again; later pages carry on where it stopped.
+  /// When the stream cannot be read the page goes through undated, and the
+  /// next page tries again.
+  Future<List<MediaItem>> _withLastContentAdded(
+    String libraryId,
+    List<MediaItem> items, {
+    required bool firstPage,
+  }) async {
+    final scan = firstPage
+        ? _episodeDateScans[libraryId] = _newEpisodeDateScan(libraryId)
+        : _episodeDateScans.putIfAbsent(libraryId, () => _newEpisodeDateScan(libraryId));
     try {
-      window = await _latestAdditionDates();
+      // Only shows: a collection on the page has no episodes and would walk
+      // the stream to its cap.
+      await scan.dateShows([
+        for (final item in items)
+          if (item.kind == MediaKind.show) item.id,
+      ]);
     } catch (e, st) {
       appLogger.w(
-        'PlexClient: recently added of ${serverId.value} unreadable, Nieuwste aflevering falls back to addedAt',
+        'PlexClient: episodes of library $libraryId on ${serverId.value} unreadable, '
+        'Nieuwste aflevering falls back to addedAt',
         error: e,
         stackTrace: st,
       );
       return items;
     }
-    final floor = window.libraries.contains(libraryId) ? window.floor : null;
+    final bound = scan.boundAfterCap;
     return [
       for (final item in items)
-        if (window.latest[item.id] case final at?)
+        if (scan.latestOf(item.id) case final at?)
           item.copyWith(lastContentAddedAt: at)
-        else if (floor != null)
-          item.copyWith(lastContentSortKey: floor)
+        else if (bound != null)
+          item.copyWith(lastContentSortKey: bound)
         else
           item,
     ];
   }
 
-  /// Series id to its newest addition, plus the window's oldest entry and the
-  /// libraries it holds, from one `/library/recentlyAdded` read shared by every
-  /// page and library of this server for two minutes (the refresh threshold of
-  /// Home and the catalog).
-  ///
-  /// Nothing clears it sooner: a catalog reload asks the client for a page,
-  /// and `MediaServerClient` has no call that says "the user asked to reload".
-  /// A new episode therefore moves its series up within two minutes, not at
-  /// once.
-  Future<_LatestAdditions> _latestAdditionDates() {
-    final cached = _latestAdditions;
-    if (cached != null && _now().difference(cached.at) < const Duration(minutes: 2)) return cached.dates;
-    final dates = _getRecentlyAdded(limit: _catalogAdditionsWindow).then((additions) {
-      final items = additions.map(PlexMappers.mediaItem).toList();
-      final dated = [for (final item in items) ?item.addedAt];
-      return (
-        latest: latestAdditionPerSeries(items),
-        floor: dated.isEmpty ? null : dated.reduce(math.min),
-        libraries: {for (final item in items) ?item.libraryId},
-      );
-    });
-    _latestAdditions = (at: _now(), dates: dates);
-    // A failed read is not kept: the next page asks again.
-    dates.catchError((Object _) {
-      if (identical(_latestAdditions?.dates, dates)) _latestAdditions = null;
-      return (latest: const <String, int>{}, floor: null, libraries: const <String>{});
-    });
-    return dates;
-  }
+  PlexEpisodeDateScan _newEpisodeDateScan(String libraryId) => PlexEpisodeDateScan(
+    (start, size) async => (await fetchLibraryPage(
+      libraryId,
+      start: start,
+      size: size,
+      filters: {'type': '${PlexMetadataType.episode}', 'sort': 'addedAt:desc'},
+    )).items,
+  );
 
-  ({DateTime at, Future<_LatestAdditions> dates})? _latestAdditions;
-
-  /// The clock of [_latestAdditions]; a test moves it past the two minutes.
-  DateTime Function() _now = DateTime.now;
-
-  /// The catalog's window is wider than the row's: it dates a whole library
-  /// page, not a dozen cards.
-  static const int _catalogAdditionsWindow = 200;
+  /// One episode scan per library, for the catalog run that is reading it.
+  final Map<String, PlexEpisodeDateScan> _episodeDateScans = {};
 
   @override
   Future<List<LibraryFirstCharacter>> fetchFirstCharacters(String libraryId, {Map<String, String>? filters}) async {
@@ -4092,15 +4070,16 @@ class PlexClient
   ///
   /// A card needs title, artwork, guids and library, not the file check,
   /// streams, reviews, chapters and markers [fetchItem] asks for a detail
-  /// screen. A server or proxy that refuses the joined keys with a 4xx (a URL
-  /// length limit, say) is asked per series instead, just as light. Any other
-  /// failure (offline, a timeout, an abort, a 5xx) is passed on: asking the
-  /// same server sixteen more times would not change the answer.
+  /// screen. A server or proxy that refuses the joined keys themselves (400,
+  /// 404, 413, 414: a malformed list, an unknown key in it, a URL length
+  /// limit) is asked per series instead, just as light. Any other failure
+  /// (offline, a timeout, an abort, 401/403/408/429, a 5xx) is passed on: one
+  /// key at a time would get the same answer sixteen times.
   Future<List<MediaItem>> _fetchSeriesCards(List<String> ids) async {
     try {
       return await _readSeriesCards(ids.join(','));
     } on MediaServerHttpException catch (e, st) {
-      final refused = e.statusCode != null && e.statusCode! >= 400 && e.statusCode! < 500;
+      final refused = _refusedForTheKeys.contains(e.statusCode);
       if (ids.length < 2 || !refused) rethrow;
       appLogger.w(
         'PlexClient: batched series read from ${serverId.value} failed, reading ${ids.length} series one by one',
@@ -4114,6 +4093,8 @@ class PlexClient
       );
     }
   }
+
+  static const Set<int> _refusedForTheKeys = {400, 404, 413, 414};
 
   Future<List<MediaItem>> _readSeriesCards(String keys) async {
     final response = await _getWithFailover('/library/metadata/$keys', queryParameters: {'includeGuids': 1});
@@ -4806,8 +4787,3 @@ class PlexClient
     return buildArtworkSpecs(item, getThumbnailUrl);
   }
 }
-
-/// One read of a Plex server's recently-added list, as Nieuwste aflevering
-/// uses it: series id to its newest addition, the oldest `addedAt` in the
-/// window, and the libraries the window holds.
-typedef _LatestAdditions = ({Map<String, int> latest, int? floor, Set<String> libraries});

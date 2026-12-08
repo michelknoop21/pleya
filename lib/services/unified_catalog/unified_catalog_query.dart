@@ -301,9 +301,9 @@ int Function(MediaItem a, MediaItem b) unifiedCatalogItemComparator(UnifiedCatal
 /// The date Nieuwste aflevering merges [item] on.
 ///
 /// A derived upper bound ([MediaItem.lastContentSortKey]) goes first: on Plex
-/// a series below the recently-added window is placed at the window's oldest
-/// entry (`PlexClient`), and the merge keeps each library's keys in its
-/// server's order (`UnifiedCatalogService`). Then the date the server reported,
+/// a series the episode scan did not reach within its cap is placed at the
+/// last episode it read (`PlexEpisodeDateScan`), and the merge keeps each
+/// library's keys in its server's order (`UnifiedCatalogService`). Then the date the server reported,
 /// then the date the series first arrived: a series that never got an episode
 /// after its first one has that as its last addition.
 int? lastContentMergeKey(MediaItem item) => item.lastContentSortKey ?? item.lastContentAddedAt ?? item.addedAt;
