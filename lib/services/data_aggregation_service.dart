@@ -245,11 +245,14 @@ class DataAggregationService {
     return (items: items, succeededServerIds: succeededServerIds);
   }
 
-  /// Newest *added* shows across all servers, one tile per series.
+  /// Series that most recently got new content (a new series, season or
+  /// episode) across all servers, one tile per series.
   ///
-  /// Mirrors [getLatestMoviesFromAllServers] except for the sort: for series
-  /// the release date is the show's first-aired year, which says nothing about
-  /// when it landed on the server, so `addedAt` is the primary key here.
+  /// Mirrors [getLatestMoviesFromAllServers] except for the sort. A series'
+  /// release date is its first-aired year and its own `addedAt` the day it
+  /// first arrived, so neither moves when a new season lands; the key is
+  /// `lastContentAddedAt`, falling back to `addedAt` for a backend that does
+  /// not report it.
   Future<OnDeckAggregationResult> getLatestShowsFromAllServers({
     int? limit,
     Set<String>? hiddenLibraryKeys,
@@ -285,7 +288,8 @@ class DataAggregationService {
     // episodes into a shows row.
     candidates = candidates.where((item) => item.kind == MediaKind.show).toList();
 
-    candidates.sort((a, b) => (b.addedAt ?? 0).compareTo(a.addedAt ?? 0));
+    int lastAdded(MediaItem item) => item.lastContentAddedAt ?? item.addedAt ?? 0;
+    candidates.sort((a, b) => lastAdded(b).compareTo(lastAdded(a)));
 
     final seen = <String>{};
     final deduped = <MediaItem>[];

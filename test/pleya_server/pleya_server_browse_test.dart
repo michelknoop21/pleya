@@ -598,12 +598,60 @@ void main() {
       expect(page.items.map((i) => i.id), ['ep-1']);
     });
 
-    test('recently added shows filters to shows without a second call', () async {
-      server.addItem(id: 'show-x', kind: 'show', title: 'Serie X', libraryId: 'lib-series');
-      server.hubs['recently_added']!.add('show-x');
+    test('recently added shows folds the hub episodes onto their series, newest episode first', () async {
+      server.addItem(
+        id: 'show-old',
+        kind: 'show',
+        title: 'Oude serie',
+        libraryId: 'lib-series',
+        addedAt: '2024-01-01T00:00:00Z',
+      );
+      server.addItem(id: 'old-s38', kind: 'season', title: 'Seizoen 38', parentId: 'show-old', index: 38);
+      server.addItem(
+        id: 'old-s38e1',
+        kind: 'episode',
+        title: 'Nieuwe aflevering',
+        parentId: 'old-s38',
+        index: 1,
+        durationMs: 1000,
+        addedAt: '2026-12-07T20:00:00Z',
+      );
+      server.addItem(
+        id: 'show-new',
+        kind: 'show',
+        title: 'Nieuwe serie',
+        libraryId: 'lib-series',
+        addedAt: '2026-11-01T00:00:00Z',
+      );
+      server.addItem(id: 'new-s1', kind: 'season', title: 'Seizoen 1', parentId: 'show-new', index: 1);
+      server.addItem(
+        id: 'new-s1e1',
+        kind: 'episode',
+        title: 'Pilot',
+        parentId: 'new-s1',
+        index: 1,
+        durationMs: 1000,
+        addedAt: '2026-11-01T00:00:00Z',
+      );
+      server.addItem(
+        id: 'film',
+        kind: 'movie',
+        title: 'Film',
+        libraryId: 'lib-films',
+        durationMs: 1000,
+        addedAt: '2026-12-08T00:00:00Z',
+      );
+      // The real hub holds movies and episodes only, newest first.
+      server.hubs['recently_added']!.addAll(['film', 'old-s38e1', 'new-s1e1']);
       client = await connected(server);
+
       final shows = await client.fetchRecentlyAddedShows();
+
+      expect(shows.map((s) => s.id), ['show-old', 'show-new']);
       expect(shows.map((s) => s.kind).toSet(), {MediaKind.show});
+      expect(shows.first.lastContentAddedAt, DateTime.utc(2026, 12, 7, 20).millisecondsSinceEpoch ~/ 1000);
+      // The series keeps the date it first arrived.
+      expect(shows.first.addedAt, DateTime.utc(2024).millisecondsSinceEpoch ~/ 1000);
     });
   });
 

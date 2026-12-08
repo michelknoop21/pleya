@@ -19,6 +19,7 @@ import '../media/media_backend.dart';
 import '../media/media_hub.dart';
 import '../media/media_item.dart';
 import '../media/media_kind.dart';
+import '../media/recent_show_additions.dart';
 import '../media/media_library.dart';
 import '../media/media_playlist.dart';
 import '../media/ids.dart';
@@ -3975,22 +3976,36 @@ class PlexClient
     return items.map((m) => PlexMappers.mediaItem(m)).toList();
   }
 
-  /// `/library/all?type=2` returns shows themselves, so a new episode of an
-  /// old series does not resurface it — unlike `/library/recentlyAdded`,
-  /// which is episode-level.
+  /// Series ranked on their newest addition: a new show, season or episode.
+  ///
+  /// Plex has no series-level query for that, so this folds the server's own
+  /// `/library/recentlyAdded` list (episodes, seasons, movies and shows mixed)
+  /// onto the series each entry belongs to, then loads the series that the
+  /// list itself does not carry. See `media/recent_show_additions.dart`.
   @override
   Future<List<MediaItem>> fetchRecentlyAddedShows({int limit = 50}) async {
     try {
-      final response = await _getWithFailover(
-        '/library/all',
-        queryParameters: {'type': '2', 'sort': 'addedAt:desc', 'X-Plex-Container-Size': limit, 'includeGuids': 1},
+      final additions = await _getRecentlyAdded(limit: _recentAdditionsWindow);
+      return await seriesByLatestAddition(
+        additions.map(PlexMappers.mediaItem).toList(),
+        fetchSeries: fetchItem,
+        serverLabel: 'Plex ${serverId.value}',
+        limit: limit,
       );
-      return [for (final dto in _extractMetadataList(response)) PlexMappers.mediaItem(dto)];
     } catch (e, st) {
-      appLogger.w('PlexClient: recently added shows fetch failed (treating as empty)', error: e, stackTrace: st);
+      appLogger.w(
+        'PlexClient: recently added shows fetch from ${serverId.value} failed (treating as empty)',
+        error: e,
+        stackTrace: st,
+      );
       return const [];
     }
   }
+
+  /// How many recently-added entries are folded onto their series. Enough for
+  /// a dozen series when a season drop fills the top of the list with one
+  /// show's episodes.
+  static const int _recentAdditionsWindow = 100;
 
   @override
   Future<List<MediaItem>> fetchContinueWatching({int? count = 20}) async {
