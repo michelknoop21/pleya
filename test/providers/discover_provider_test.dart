@@ -403,6 +403,23 @@ void main() {
     expect(done, isTrue);
   });
 
+  test('a pass that fails still waits for its series row, so it cannot land after a newer pass', () async {
+    // The first fetch the pass awaits fails, so it ends in its error path.
+    aggregation.onDeckResult = () => throw Exception('server down');
+    final gate = aggregation.latestShowsGate = Completer<void>();
+
+    var done = false;
+    final load = provider.load().then((_) => done = true);
+    for (var i = 0; i < 20; i++) {
+      await Future<void>.delayed(Duration.zero);
+    }
+    expect(done, isFalse);
+
+    gate.complete();
+    await load;
+    expect(done, isTrue);
+  });
+
   test('isRefreshing brackets a pass and notifies on both edges', () async {
     // The clear happens in a whenComplete, i.e. after the pass's own last
     // notify — miss the trailing notify and a finished refresh keeps showing

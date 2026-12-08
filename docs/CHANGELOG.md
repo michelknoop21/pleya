@@ -28,6 +28,11 @@ DEC-XXX (Series ordenen op de laatst toegevoegde inhoud), Roadmap A-06, branch
 - Na review: in Alle series stijgt de datum binnen één bibliotheek nooit tegen de volgorde van
   de server in. Een Plex-serie buiten het recent-toegevoegd-venster of een Jellyfin-serie zonder
   datum van de laatste aflevering kwam eerder soms te hoog uit.
+- Tweede review: een Plex-serie onder dat venster sorteert op de bovengrens (het oudste item van het
+  venster), niet meer op de dag dat ze binnenkwam, zodat één oude serie de rest niet omlaag trekt.
+  Afgeleide datums staan alleen in de sorteersleutel; Apple TV toont onder een kaart alleen de
+  datum die de server gaf. Plex vraagt per serie alleen opnieuw als de server de gebundelde
+  aanvraag weigert, niet als hij niet bereikbaar is.
 
 ## [2026-12-04] Alle films en Alle series tonen nieuwe titels
 

@@ -3827,14 +3827,15 @@ class PlexClient
   /// Plex sorts a show library on `episode.addedAt` but sends no such date on
   /// the show, and the unified merge needs one to place a Plex series against a
   /// Jellyfin one. A show in the window gets its newest addition. A show below
-  /// it got nothing newer than the window's oldest entry, so it is dated no
-  /// later than that entry and no later than its own `addedAt` (a show is never
-  /// newer than its last addition). Only for a library the window holds at all:
-  /// one that never shows up there (left off the server's recently-added list,
-  /// or with nothing new in ages) says nothing about the window's edge and keeps
-  /// its own date. The merge keeps each library's dates from climbing on top
-  /// of that (`UnifiedSourceCursor.monotonicKey`). When the list cannot be read
-  /// the page goes through unchanged.
+  /// it got its last addition somewhere between the day it arrived and the
+  /// window's oldest entry; that entry is the upper bound, and the merge places
+  /// it there (`lastContentSortKey`, never shown). The shows below the window
+  /// then tie at that bound in Plex's own order, just below the window, instead
+  /// of one old show's arrival date pinning the rest of the library down. Only
+  /// for a library the window holds at all: one that never shows up there (left
+  /// off the server's recently-added list, or with nothing new in ages) says
+  /// nothing about the window's edge and keeps its own date. When the list
+  /// cannot be read the page goes through unchanged.
   Future<List<MediaItem>> _withLastContentAdded(String libraryId, List<MediaItem> items) async {
     final _LatestAdditions window;
     try {
@@ -3853,7 +3854,7 @@ class PlexClient
         if (window.latest[item.id] case final at?)
           item.copyWith(lastContentAddedAt: at)
         else if (floor != null)
-          item.copyWith(lastContentAddedAt: math.min(item.addedAt ?? floor, floor))
+          item.copyWith(lastContentSortKey: floor)
         else
           item,
     ];
@@ -4091,13 +4092,16 @@ class PlexClient
   ///
   /// A card needs title, artwork, guids and library, not the file check,
   /// streams, reviews, chapters and markers [fetchItem] asks for a detail
-  /// screen. A server or proxy that refuses the joined keys (a URL length
-  /// limit, say) is asked per series instead, just as light.
+  /// screen. A server or proxy that refuses the joined keys with a 4xx (a URL
+  /// length limit, say) is asked per series instead, just as light. Any other
+  /// failure (offline, a timeout, an abort, a 5xx) is passed on: asking the
+  /// same server sixteen more times would not change the answer.
   Future<List<MediaItem>> _fetchSeriesCards(List<String> ids) async {
     try {
       return await _readSeriesCards(ids.join(','));
-    } catch (e, st) {
-      if (ids.length < 2) rethrow;
+    } on MediaServerHttpException catch (e, st) {
+      final refused = e.statusCode != null && e.statusCode! >= 400 && e.statusCode! < 500;
+      if (ids.length < 2 || !refused) rethrow;
       appLogger.w(
         'PlexClient: batched series read from ${serverId.value} failed, reading ${ids.length} series one by one',
         error: e,

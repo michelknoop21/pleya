@@ -87,6 +87,25 @@ void main() {
       expect(tvCatalogSortedMetaLine(item, sort: UnifiedCatalogSort.oldestAdded), 'Mar 9, 2024');
     });
 
+    test('Nieuwste aflevering shows the date the server reported, never the merge key', () {
+      final reported = DateTime.utc(2026, 12, 7, 12).millisecondsSinceEpoch ~/ 1000;
+      final derived = DateTime.utc(2026, 11, 1, 12).millisecondsSinceEpoch ~/ 1000;
+      final show = PlexMediaItem(
+        id: 's',
+        kind: MediaKind.show,
+        title: 'S',
+        addedAt: DateTime.utc(2024, 3, 9, 12).millisecondsSinceEpoch ~/ 1000,
+        lastContentAddedAt: reported,
+        lastContentSortKey: derived,
+      );
+      expect(tvCatalogSortedMetaLine(show, sort: UnifiedCatalogSort.latestEpisode), 'Dec 7, 2026');
+      expect(
+        tvCatalogSortedMetaLine(show.copyWith(lastContentAddedAt: null), sort: UnifiedCatalogSort.latestEpisode),
+        'Mar 9, 2024',
+        reason: 'without a reported date the series reads the day it arrived, not the derived bound',
+      );
+    });
+
     test('recently watched reads the date watched, and prefers the group over the item', () {
       expect(tvCatalogSortedMetaLine(item, sort: UnifiedCatalogSort.recentlyWatched), 'Jul 1, 2025');
       final group = DateTime.utc(2026, 1, 2, 12).millisecondsSinceEpoch ~/ 1000;

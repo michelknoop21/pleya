@@ -202,12 +202,7 @@ Object? _sortKey(MediaItem item, UnifiedCatalogSortField field) {
     UnifiedCatalogSortField.progress => positive(item.viewOffsetMs),
     UnifiedCatalogSortField.plays => positive(item.viewCount),
     UnifiedCatalogSortField.addedAt => item.addedAt,
-    // A series that never got an episode after its first one has its own date
-    // as its last addition. On Plex only the series in the server's
-    // recently-added window carry the date (`PlexClient`), and every other
-    // series' last addition is older than all of that window: the top of the
-    // list is exact, below the window the series' own date stands in.
-    UnifiedCatalogSortField.lastContentAdded => item.lastContentAddedAt ?? item.addedAt,
+    UnifiedCatalogSortField.lastContentAdded => lastContentMergeKey(item),
     UnifiedCatalogSortField.recentlyWatched => item.lastViewedAt,
     UnifiedCatalogSortField.resolution => _tallestVersion(item),
   };
@@ -302,3 +297,13 @@ int Function(MediaItem a, MediaItem b) unifiedCatalogSortComparator(
 /// [unifiedCatalogSortComparator] for one [UnifiedCatalogQuery].
 int Function(MediaItem a, MediaItem b) unifiedCatalogItemComparator(UnifiedCatalogQuery query) =>
     unifiedCatalogSortComparator(query.sortField, query.sortDirection);
+
+/// The date Nieuwste aflevering merges [item] on.
+///
+/// A derived upper bound ([MediaItem.lastContentSortKey]) goes first: on Plex
+/// a series below the recently-added window is placed at the window's oldest
+/// entry (`PlexClient`), and the merge keeps each library's keys in its
+/// server's order (`UnifiedCatalogService`). Then the date the server reported,
+/// then the date the series first arrived: a series that never got an episode
+/// after its first one has that as its last addition.
+int? lastContentMergeKey(MediaItem item) => item.lastContentSortKey ?? item.lastContentAddedAt ?? item.addedAt;

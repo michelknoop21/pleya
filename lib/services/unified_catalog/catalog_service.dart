@@ -599,12 +599,13 @@ class UnifiedCatalogService {
   /// library's own order: newest first no date is above the one before it,
   /// oldest first none is below it. A title whose date would is given the
   /// date of the title before it, the latest date consistent with where its
-  /// own server put it. See [UnifiedSourceCursor.monotonicKey].
+  /// own server put it, as a merge key only: the date a card shows stays the
+  /// server's. See [UnifiedSourceCursor.monotonicKey].
   List<MediaItem> _keepLastContentAddedMonotonic(UnifiedSourceCursor cursor, List<MediaItem> items) {
     final descending = _query.sortDirection == LibrarySortDirection.descending;
     final result = <MediaItem>[];
     for (final item in items) {
-      final own = item.lastContentAddedAt ?? item.addedAt;
+      final own = lastContentMergeKey(item);
       final previous = cursor.monotonicKey;
       if (own == null) {
         result.add(item);
@@ -612,7 +613,7 @@ class UnifiedCatalogService {
       }
       final overtakes = previous != null && (descending ? own > previous : own < previous);
       if (overtakes) {
-        result.add(item.copyWith(lastContentAddedAt: previous));
+        result.add(item.copyWith(lastContentSortKey: previous));
       } else {
         cursor.monotonicKey = own;
         result.add(item);

@@ -283,6 +283,10 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
     if (!audit.silent) _errorMessage = null;
     safeNotifyListeners();
 
+    // Awaited on every way out of the pass, the failing one included: a pass
+    // that returned while its series row was still on the way could publish
+    // that row over the row of the pass after it.
+    Future<void>? latestShowsApplied;
     try {
       if (!_multiServer.hasConnectedServers) {
         if (isProfileBinding()) return;
@@ -320,7 +324,7 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
       // The series row resolves series per server, so it can land after the
       // hubs. It is published whenever it lands and never holds the hubs
       // back; the pass only waits for it before it counts as full.
-      final latestShowsApplied = aggregation
+      latestShowsApplied = aggregation
           .getLatestShowsFromAllServers(limit: 12, hiddenLibraryKeys: _hiddenLibraries.hiddenLibraryKeys)
           .then((fetched) {
             if (isDisposed) return;
@@ -387,6 +391,7 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
       );
     } catch (e) {
       appLogger.e('Failed to load discover content', error: e);
+      await latestShowsApplied;
       if (isDisposed) return;
       if (showingSnapshot) return; // Stale snapshot rows beat an error flash.
       _errorMessage = friendlyError(e, context: t.discover.title);

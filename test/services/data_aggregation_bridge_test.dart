@@ -1107,6 +1107,7 @@ void main() {
         List<Map<String, dynamic>> window, {
         required List<Uri> requests,
         bool batchFails = false,
+        bool batchUnreachable = false,
       }) {
         final plex = PlexClient.forTesting(
           config: PlexConfig(
@@ -1129,6 +1130,7 @@ void main() {
             if (req.url.path.startsWith(prefix)) {
               final keys = req.url.path.substring(prefix.length).split(',');
               if (batchFails && keys.length > 1) return http.Response('too long', 414);
+              if (batchUnreachable) throw http.ClientException('connection refused', req.url);
               return _json({
                 'MediaContainer': {
                   'Metadata': [
@@ -1193,6 +1195,24 @@ void main() {
           expect(uri.queryParameters, isNot(contains('checkFiles')));
           expect(uri.queryParameters['includeGuids'], '1');
         }
+      });
+
+      test('a server that cannot be reached is not asked again per series', () async {
+        final requests = <Uri>[];
+        plexWithWindow(
+          [for (var i = 0; i < 3; i++) episode('s$i', 1000 - i)],
+          requests: requests,
+          batchUnreachable: true,
+        );
+
+        final result = await service.getLatestShowsFromAllServers(limit: 12);
+
+        expect(result.items, isEmpty);
+        expect(
+          metadataRequests(requests).where((uri) => !uri.path.contains(',')),
+          isEmpty,
+          reason: 'only an answer that refuses the joined keys is worth a request per series',
+        );
       });
 
       test('a series in a hidden library is never loaded, and leaves its slot to a visible one', () async {
