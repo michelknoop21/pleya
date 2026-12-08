@@ -116,6 +116,7 @@ class UnifiedCatalogQuery {
     officialRatings: officialRatings,
     years: years,
     tags: tags,
+    dateLastContent: sortField == UnifiedCatalogSortField.lastContentAdded,
   );
 
   @override

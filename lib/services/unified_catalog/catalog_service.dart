@@ -601,16 +601,26 @@ class UnifiedCatalogService {
   /// date of the title before it, the latest date consistent with where its
   /// own server put it, as a merge key only: the date a card shows stays the
   /// server's. See [UnifiedSourceCursor.monotonicKey].
+  ///
+  /// A show without any date (its episodes could not be read in time) says
+  /// nothing about its last episode, only where its server put it: it takes
+  /// the key of the title before it, or at the head of the library the first
+  /// place in the sort, and never moves the floor for the titles after it.
+  /// Anything but a show (a collection in the row) is left as it is.
   List<MediaItem> _keepLastContentAddedMonotonic(UnifiedSourceCursor cursor, List<MediaItem> items) {
     final descending = _query.sortDirection == LibrarySortDirection.descending;
     final result = <MediaItem>[];
     for (final item in items) {
-      final own = lastContentMergeKey(item);
-      final previous = cursor.monotonicKey;
-      if (own == null) {
+      if (item.kind != MediaKind.show) {
         result.add(item);
         continue;
       }
+      final previous = cursor.monotonicKey;
+      if (item.lastContentAddedAt == null && item.lastContentSortKey == null) {
+        result.add(item.copyWith(lastContentSortKey: previous ?? (descending ? _latestPossibleKey : 0)));
+        continue;
+      }
+      final own = lastContentMergeKey(item)!;
       final overtakes = previous != null && (descending ? own > previous : own < previous);
       if (overtakes) {
         result.add(item.copyWith(lastContentSortKey: previous));
@@ -621,6 +631,10 @@ class UnifiedCatalogService {
     }
     return result;
   }
+
+  /// 9999-12-31: newest first, a show without a date at the head of its
+  /// library merges before every dated one.
+  static const int _latestPossibleKey = 253402300799;
 
   /// hoofdstuk 12.2's k-way merge step: pop the buffered head that compares
   /// smallest under the query's sort, across every cursor. Ties (same sort

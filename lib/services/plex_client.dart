@@ -3813,69 +3813,30 @@ class PlexClient
       abort: abort,
     );
     // `episode.addedAt` is Nieuwste aflevering (`UnifiedCatalogSortField.lastContentAdded`).
-    final items = query.sort?.field == 'episode.addedAt'
-        ? await _withLastContentAdded(libraryId, result.items, firstPage: query.offset == 0)
+    // Only the unified merge needs the date; the library tab keeps Plex's own
+    // order, and the shared section has no episode stream of its own.
+    final items = query.dateLastContent && query.sort?.field == 'episode.addedAt' && libraryId != 'shared'
+        ? await _episodeDateScans.date(libraryId, result.items, offset: query.offset, abort: abort)
         : result.items;
     return LibraryPage<MediaItem>(items: items, totalCount: result.totalSize, offset: query.offset);
   }
 
-  /// [items] of library [libraryId] with `lastContentAddedAt` read from the
-  /// library's episode stream (`plex_client/plex_episode_date_scan.dart`).
-  ///
-  /// A show the scan reached gets its exact date. A show it did not reach
-  /// within the cap gets no date, and as merge key (`lastContentSortKey`,
-  /// never shown) the date of the last episode read: its own newest episode is
-  /// no later than that. The first page of a catalog starts a new scan, so a
-  /// reload reads the stream again; later pages carry on where it stopped.
-  /// When the stream cannot be read the page goes through undated, and the
-  /// next page tries again.
-  Future<List<MediaItem>> _withLastContentAdded(
-    String libraryId,
-    List<MediaItem> items, {
-    required bool firstPage,
-  }) async {
-    final scan = firstPage
-        ? _episodeDateScans[libraryId] = _newEpisodeDateScan(libraryId)
-        : _episodeDateScans.putIfAbsent(libraryId, () => _newEpisodeDateScan(libraryId));
-    try {
-      // Only shows: a collection on the page has no episodes and would walk
-      // the stream to its cap.
-      await scan.dateShows([
-        for (final item in items)
-          if (item.kind == MediaKind.show) item.id,
-      ]);
-    } catch (e, st) {
-      appLogger.w(
-        'PlexClient: episodes of library $libraryId on ${serverId.value} unreadable, '
-        'Nieuwste aflevering falls back to addedAt',
-        error: e,
-        stackTrace: st,
+  /// The episode stream of a library, for dating its shows
+  /// (`plex_client/plex_episode_date_scan.dart`). A lighter read than a
+  /// library page: no provider numbers.
+  late final PlexEpisodeDateScans _episodeDateScans = PlexEpisodeDateScans(
+    (libraryId) => (start, size, abort) async {
+      final result = await _fetchPaginatedList(
+        '/library/sections/$libraryId/all',
+        start: start,
+        size: size,
+        abort: abort,
+        librarySectionID: _librarySectionIdFromString(libraryId),
+        queryParameters: {'type': '${PlexMetadataType.episode}', 'sort': 'addedAt:desc'},
       );
-      return items;
-    }
-    final bound = scan.boundAfterCap;
-    return [
-      for (final item in items)
-        if (scan.latestOf(item.id) case final at?)
-          item.copyWith(lastContentAddedAt: at)
-        else if (bound != null)
-          item.copyWith(lastContentSortKey: bound)
-        else
-          item,
-    ];
-  }
-
-  PlexEpisodeDateScan _newEpisodeDateScan(String libraryId) => PlexEpisodeDateScan(
-    (start, size) async => (await fetchLibraryPage(
-      libraryId,
-      start: start,
-      size: size,
-      filters: {'type': '${PlexMetadataType.episode}', 'sort': 'addedAt:desc'},
-    )).items,
+      return (items: result.items.map(PlexMappers.mediaItem).toList(), total: result.totalSize);
+    },
   );
-
-  /// One episode scan per library, for the catalog run that is reading it.
-  final Map<String, PlexEpisodeDateScan> _episodeDateScans = {};
 
   @override
   Future<List<LibraryFirstCharacter>> fetchFirstCharacters(String libraryId, {Map<String, String>? filters}) async {

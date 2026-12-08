@@ -26,11 +26,14 @@ import 'package:pleya/services/unified_catalog/unified_catalog_query.dart';
 
 http.Response _json(Object body) => http.Response(jsonEncode(body), 200, headers: {'content-type': 'application/json'});
 
-const _latestEpisode = LibraryQuery(
+const _latestEpisodeCatalog = UnifiedCatalogQuery(
   kind: MediaKind.show,
-  limit: 50,
-  sort: LibrarySort(field: 'episode.addedAt', direction: LibrarySortDirection.descending),
+  sortField: UnifiedCatalogSortField.lastContentAdded,
+  sortDirection: LibrarySortDirection.descending,
 );
+
+/// A page of Alle series on Nieuwste aflevering, as the unified catalog asks it.
+final _latestEpisode = _latestEpisodeCatalog.toLibraryQuery(offset: 0, limit: 50);
 
 void main() {
   late AppDatabase db;
@@ -66,6 +69,7 @@ void main() {
     required List<Map<String, dynamic>> shows,
     required List<Map<String, dynamic>> episodes,
     bool episodesFail = false,
+    int failFirstReads = 0,
   }) {
     final episodeReads = <Uri>[];
     final plex = PlexClient.forTesting(
@@ -79,7 +83,9 @@ void main() {
       serverId: ServerId('plex-1'),
       serverName: 'Plex',
       httpClient: MockClient((req) async {
-        if (req.url.path != '/library/sections/2/all') return http.Response('unexpected request', 500);
+        if (req.url.path != '/library/sections/2/all' && req.url.path != '/library/shared/all') {
+          return http.Response('unexpected request', 500);
+        }
         final query = req.url.queryParameters;
         final start = int.parse(query['X-Plex-Container-Start'] ?? '0');
         final size = int.parse(query['X-Plex-Container-Size'] ?? '50');
@@ -87,7 +93,7 @@ void main() {
             start >= all.length ? const [] : all.sublist(start, (start + size).clamp(0, all.length));
         if (query['type'] == '4') {
           episodeReads.add(req.url);
-          if (episodesFail) return http.Response('busy', 503);
+          if (episodesFail || episodeReads.length <= failFirstReads) return http.Response('busy', 503);
           return _json({
             'MediaContainer': {'totalSize': episodes.length, 'Metadata': slice(episodes)},
           });
@@ -125,6 +131,7 @@ void main() {
     expect(page.items[1].addedAt, y2019, reason: 'the show keeps the date it first arrived');
     final read = library.episodeReads.first.queryParameters;
     expect(read['sort'], 'addedAt:desc');
+    expect(read, isNot(contains('includeGuids')), reason: 'dating needs no provider numbers');
     expect(read['X-Plex-Container-Size'], '300');
     expect(library.episodeReads.map((uri) => uri.queryParameters['X-Plex-Container-Start']), ['0', '300']);
   });
@@ -201,6 +208,61 @@ void main() {
       libraryKind: MediaKind.show,
     );
     expect(library.episodeReads.length, greaterThan(before));
+  });
+
+  test('the library browse tab keeps Plex its own sort and reads no episodes', () async {
+    final library = plexLibrary(shows: [showJson('a', base)], episodes: [episodeJson('a', base + 900)]);
+
+    await library.plex.fetchLibraryPagedContent(
+      '2',
+      query: const LibraryQuery(
+        kind: MediaKind.show,
+        sort: LibrarySort(field: 'episode.addedAt', direction: LibrarySortDirection.descending),
+      ),
+      libraryKind: MediaKind.show,
+    );
+
+    expect(library.episodeReads, isEmpty, reason: 'only the unified catalog merges on the date');
+  });
+
+  test('the shared section has no episode stream of its own and is not read', () async {
+    final library = plexLibrary(shows: [showJson('a', base)], episodes: [episodeJson('a', base + 900)]);
+    await library.plex.fetchLibraryPagedContent('shared', query: _latestEpisode, libraryKind: MediaKind.show);
+    expect(library.episodeReads, isEmpty);
+  });
+
+  test('a deep page without a first page in this run does not read the stream from the top', () async {
+    final library = plexLibrary(
+      shows: [for (var i = 0; i < 60; i++) showJson('s$i', base)],
+      episodes: [for (var i = 0; i < 60; i++) episodeJson('s$i', base + 1000 - i)],
+    );
+    await library.plex.fetchLibraryPagedContent(
+      '2',
+      query: _latestEpisode.copyWith(offset: 50),
+      libraryKind: MediaKind.show,
+    );
+    expect(library.episodeReads, isEmpty);
+  });
+
+  test('a failed read on the first page does not pin the library down against Jellyfin', () async {
+    final library = plexLibrary(
+      shows: [showJson('a', y2019), showJson('b', y2019 + 1), showJson('c', y2019 + 2), showJson('d', y2019 + 3)],
+      episodes: [
+        episodeJson('a', base + 900),
+        episodeJson('b', base + 700),
+        episodeJson('c', base + 300),
+        episodeJson('d', base + 100),
+      ],
+      failFirstReads: 1,
+    );
+    final jellyfin = _jellyfinWith([
+      {'Id': 'j', 'Type': 'Series', 'Name': 'J', 'DateCreated': _iso(base + 5), 'DateLastMediaAdded': _iso(base + 500)},
+    ]);
+
+    final merged = await _mergeIds(library.plex, jellyfin, pageSize: 2);
+
+    // The first page went out undated; the second page's read worked.
+    expect(merged, ['a', 'b', 'j', 'c', 'd']);
   });
 
   test('an old Plex show with a recent episode sorts exactly against a Jellyfin series', () async {
@@ -350,4 +412,44 @@ void main() {
     final items = [MediaItem(id: 'a', backend: MediaBackend.plex, kind: MediaKind.show, title: 'A', addedAt: 1)];
     expect(queryLocalLibrary(items, _latestEpisode), isNull);
   });
+}
+
+String _iso(int seconds) => DateTime.fromMillisecondsSinceEpoch(seconds * 1000, isUtc: true).toIso8601String();
+
+JellyfinClient _jellyfinWith(List<Map<String, dynamic>> series) {
+  final jellyfin = JellyfinClient.forTesting(
+    connection: JellyfinConnection(
+      id: 'srv-1/user-1',
+      baseUrl: 'https://jf.example.com',
+      serverName: 'Home',
+      serverMachineId: 'srv-1',
+      userId: 'user-1',
+      userName: 'edde',
+      accessToken: 'tok-abc',
+      deviceId: 'dev-xyz',
+      createdAt: DateTime.fromMillisecondsSinceEpoch(0),
+    ),
+    httpClient: MockClient((req) async => _json({'Items': series, 'TotalRecordCount': series.length})),
+  );
+  addTearDown(jellyfin.close);
+  return jellyfin;
+}
+
+Future<List<String>> _mergeIds(PlexClient plex, JellyfinClient jellyfin, {int pageSize = 50}) async {
+  CatalogLibrary catalogLibrary(String serverId, MediaBackend backend, String libraryId) =>
+      (serverId: ServerId(serverId), serverName: serverId, libraryId: libraryId, backend: backend, libraryTitle: 'TV');
+  final service = UnifiedCatalogService(
+    query: _latestEpisodeCatalog,
+    libraries: [
+      catalogLibrary('plex-1', MediaBackend.plex, '2'),
+      catalogLibrary('srv-1', MediaBackend.jellyfin, 'lib-tv'),
+    ],
+    clientFor: (id) => id.value == 'plex-1' ? plex : jellyfin,
+    pageSize: pageSize,
+    groupsPerPage: 10,
+  );
+  for (var i = 0; i < 20 && !service.isComplete; i++) {
+    await service.loadMore();
+  }
+  return [for (final group in service.snapshot.groups) group.representativeSource.item.id];
 }

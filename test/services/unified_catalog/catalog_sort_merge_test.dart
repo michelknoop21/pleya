@@ -532,10 +532,11 @@ void main() {
       return [for (final group in service.snapshot.groups) group.representativeSource.item];
     }
 
-    test('dates a library cannot know never climb above the ones before them, across pages', () async {
-      // Plex sends its own episode.addedAt order. C and D are below its
-      // recently-added window and only carry the date the show first arrived:
-      // D's 600 is not its last addition, Plex itself put D after C.
+    test('a title without a date stays where its own server put it, across pages', () async {
+      // Plex sends its own episode.addedAt order. C and D carry no date (the
+      // episode read failed or ran out of time): the date the show first
+      // arrived says nothing about its last episode, so they keep B's place
+      // instead of pulling the rest of the library down.
       final merged = await merge({
         _library('p', MediaBackend.plex): [
           plexShow('A', last: 900, added: 10),
@@ -551,19 +552,48 @@ void main() {
         ],
       }, latestEpisode);
 
-      expect(merged.map((item) => item.title), ['A', 'B', 'J1', 'J2', 'J3', 'C', 'D']);
+      expect(merged.map((item) => item.title), ['A', 'B', 'C', 'D', 'J1', 'J2', 'J3']);
       // What the card shows stays what the server said: the merge keeps its
       // own key for the order.
-      expect(merged.map((item) => item.lastContentAddedAt), [900, 800, 750, null, 400, null, null]);
-      expect(merged.map(lastContentMergeKey), [
-        900,
-        800,
-        750,
-        700,
-        400,
-        100,
-        100,
-      ], reason: 'D is merged no later than C, the title its server put before it');
+      expect(merged.map((item) => item.lastContentAddedAt), [900, 800, null, null, 750, null, 400]);
+      expect(merged.map(lastContentMergeKey), [900, 800, 800, 800, 750, 750, 400]);
+    });
+
+    test('a date that does come in still never climbs above the one before it', () async {
+      final merged = await merge({
+        _library('p', MediaBackend.plex): [
+          plexShow('A', last: 900, added: 10),
+          plexShow('B', last: 500, added: 20),
+          plexShow('C', last: 700, added: 30),
+        ],
+      }, latestEpisode);
+
+      expect(merged.map(lastContentMergeKey), [900, 500, 500]);
+    });
+
+    test('a library that opens without dates does not set the floor for the rest', () async {
+      final merged = await merge({
+        _library('p', MediaBackend.plex): [
+          plexShow('X', added: 10),
+          plexShow('A', last: 900, added: 20),
+          plexShow('B', last: 300, added: 30),
+        ],
+        _library('j', MediaBackend.jellyfin): [jellyfinShow('J', last: 500, added: 40)],
+      }, latestEpisode);
+
+      expect(merged.map((item) => item.title), ['X', 'A', 'J', 'B']);
+    });
+
+    test('a collection in the row does not lower the shows after it', () async {
+      final merged = await merge({
+        _library('p', MediaBackend.plex): [
+          plexShow('A', last: 900, added: 10),
+          PlexMediaItem(id: 'box', kind: MediaKind.collection, title: 'Box', serverId: 'p', addedAt: 100),
+          plexShow('B', last: 800, added: 20),
+        ],
+      }, latestEpisode);
+
+      expect({for (final item in merged) item.title: lastContentMergeKey(item)}, {'A': 900, 'Box': 100, 'B': 800});
     });
 
     test('oldest first the dates never drop below the ones before them', () async {
@@ -578,7 +608,7 @@ void main() {
 
       expect(merged.map((item) => item.title), ['D', 'C', 'B', 'A']);
       expect(merged.map((item) => item.lastContentAddedAt), [null, null, 800, 900]);
-      expect(merged.map(lastContentMergeKey), [600, 600, 800, 900]);
+      expect(merged.map(lastContentMergeKey), [0, 0, 800, 900]);
     });
   });
 }

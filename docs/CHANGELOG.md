@@ -37,6 +37,11 @@ DEC-XXX (Series ordenen op de laatst toegevoegde inhoud), Roadmap A-06, branch
   zelf (nieuwste eerst, tot 3000 per bibliotheek), niet meer uit de lijst van recent toegevoegd
   over de hele server. Een oude serie met een nieuwe aflevering staat daardoor goed tegenover
   Jellyfin. Apple TV toont bij deze sortering alleen een datum die een server gaf.
+- Vierde review: een pagina wacht hooguit 6 seconden op die afleveringen, zodat de pagina niet
+  meer op de time-out van 10 seconden strandt; wat niet op tijd gedateerd is gaat zonder datum mee
+  en blijft op de plek die Plex gaf, in plaats van de hele bibliotheek onder Jellyfin te trekken.
+  Een opnieuw gevraagde eerste pagina leest verder in plaats van opnieuw. Alleen Alle series leest
+  afleveringen, de bibliotheektab en de gedeelde sectie niet, en zonder `includeGuids`.
 
 ## [2026-12-04] Alle films en Alle series tonen nieuwe titels
 

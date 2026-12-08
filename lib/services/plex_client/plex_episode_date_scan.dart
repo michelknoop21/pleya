@@ -8,16 +8,22 @@
 /// The library's episodes newest first can: a show's first episode in that
 /// stream is its newest, and Plex's own show order is the order in which the
 /// shows first appear there. So the stream is read only as far as the shows
-/// on the page being dated need, page by page, up to [cap] episodes.
+/// on the page being dated need, page by page, up to [PlexEpisodeDateScan.cap]
+/// episodes.
 library;
 
 import 'dart:async';
 
 import '../../media/media_item.dart';
+import '../../media/media_kind.dart';
+import '../../utils/app_logger.dart';
+import '../../utils/media_server_http_client.dart';
 
 /// One page of the episode stream: `/library/sections/{id}/all?type=4`
-/// newest first, from [start], [size] episodes at most.
-typedef PlexEpisodePageReader = Future<List<MediaItem>> Function(int start, int size);
+/// newest first, from [start], [size] episodes at most, with the stream's
+/// length when the server sent it.
+typedef PlexEpisodePageReader =
+    Future<({List<MediaItem> items, int? total})> Function(int start, int size, AbortController? abort);
 
 /// The episode stream of one library, read lazily for one catalog run.
 ///
@@ -37,39 +43,126 @@ class PlexEpisodeDateScan {
   int _read = 0;
   int? _lastAddedAt;
   bool _exhausted = false;
+  bool _cancelled = false;
   Future<void> _queue = Future.value();
+
+  /// Whether the first page of the catalog went out with this scan. Until
+  /// then a first page asked again (after a timeout or failure) carries on
+  /// with it instead of starting over.
+  bool firstPageDelivered = false;
 
   /// The newest episode of [showId] seen so far.
   int? latestOf(String showId) => _latest[showId];
 
   /// For a show not met within [cap]: the date of the last episode read, which
   /// its own newest episode is no later than. Null while the stream was read
-  /// to its end (an unmet show has no episode at all) or not read at all.
+  /// to its end (an unmet show has no episode at all) or not read that far.
   int? get boundAfterCap => _exhausted || _read < cap ? null : _lastAddedAt;
 
-  /// Reads on until every show in [showIds] is dated, the stream ends or the
-  /// cap is reached. A failing read is thrown; the next call carries on where
-  /// this one stopped.
-  Future<void> dateShows(Iterable<String> showIds) {
+  /// Stops reading after the read in flight: a newer scan took over.
+  void cancel() => _cancelled = true;
+
+  /// Reads on until every show in [showIds] is dated, the stream ends, the
+  /// cap is reached or the scan is cancelled. A failing read is thrown; the
+  /// next call carries on where this one stopped, with what it already read.
+  Future<void> dateShows(Iterable<String> showIds, {AbortController? abort}) {
     final wanted = showIds.toSet();
-    final run = _queue.then((_) => _readUntilDated(wanted));
+    final run = _queue.then((_) => _readUntilDated(wanted, abort));
     _queue = run.catchError((Object _) {});
     return run;
   }
 
-  Future<void> _readUntilDated(Set<String> wanted) async {
-    while (!_exhausted && _read < cap && !wanted.every(_latest.containsKey)) {
+  Future<void> _readUntilDated(Set<String> wanted, AbortController? abort) async {
+    while (!_cancelled && !_exhausted && _read < cap && !wanted.every(_latest.containsKey)) {
       final size = pageSize < cap - _read ? pageSize : cap - _read;
-      final page = await _readPage(_read, size);
-      for (final episode in page) {
+      final page = await _readPage(_read, size, abort);
+      for (final episode in page.items) {
         final show = episode.grandparentId;
         final addedAt = episode.addedAt;
         if (addedAt != null) _lastAddedAt = addedAt;
         if (show == null || show.isEmpty || addedAt == null) continue;
         _latest.putIfAbsent(show, () => addedAt);
       }
-      _read += page.length;
-      if (page.length < size) _exhausted = true;
+      _read += page.items.length;
+      final total = page.total;
+      if (page.items.isEmpty || (total != null ? _read >= total : page.items.length < size)) _exhausted = true;
     }
+  }
+}
+
+/// The episode scans of one Plex server, one per library, for the catalog run
+/// that reads it.
+class PlexEpisodeDateScans {
+  PlexEpisodeDateScans(
+    this._readerFor, {
+    this.budget = const Duration(seconds: 6),
+    this.pageSize = 300,
+    this.cap = 3000,
+  });
+
+  final PlexEpisodePageReader Function(String libraryId) _readerFor;
+
+  /// The most time one page waits for its dates. The catalog gives a page
+  /// ten seconds in all; what is not dated by then goes out without a date
+  /// and the scan reads on for the next page.
+  final Duration budget;
+  final int pageSize;
+  final int cap;
+
+  final Map<String, PlexEpisodeDateScan> _scans = {};
+
+  /// [items] of page [offset] of library [libraryId] with `lastContentAddedAt`
+  /// read from the library's episode stream.
+  ///
+  /// A show the scan reached gets its exact date. A show it did not reach
+  /// within the cap gets no date, and as merge key (`lastContentSortKey`,
+  /// never shown) the date of the last episode read: its own newest episode
+  /// is no later than that. Any other show goes out without a date (read
+  /// failed or out of time); the merge then keeps it where its server put it.
+  ///
+  /// The first page of a catalog starts a new scan, unless the previous first
+  /// page never went out: then it carries on with that one. A later page
+  /// without a scan in this run gets no dates rather than a read from the top.
+  Future<List<MediaItem>> date(
+    String libraryId,
+    List<MediaItem> items, {
+    required int offset,
+    AbortController? abort,
+  }) async {
+    var scan = _scans[libraryId];
+    if (offset == 0) {
+      if (scan == null || scan.firstPageDelivered) {
+        scan?.cancel();
+        scan = _scans[libraryId] = PlexEpisodeDateScan(_readerFor(libraryId), pageSize: pageSize, cap: cap);
+      }
+    } else if (scan == null) {
+      return items;
+    }
+    // Only shows: a collection on the page has no episodes and would walk the
+    // stream to its cap.
+    final shows = [
+      for (final item in items)
+        if (item.kind == MediaKind.show) item.id,
+    ];
+    final dated = scan
+        .dateShows(shows, abort: abort)
+        .then<void>(
+          (_) {},
+          onError: (Object e, StackTrace st) {
+            appLogger.w('PlexEpisodeDateScans: episodes of library $libraryId unreadable', error: e, stackTrace: st);
+          },
+        );
+    await dated.timeout(budget, onTimeout: () {});
+    if (offset == 0 && !(abort?.isAborted ?? false)) scan.firstPageDelivered = true;
+    final bound = scan.boundAfterCap;
+    return [
+      for (final item in items)
+        if (scan.latestOf(item.id) case final at?)
+          item.copyWith(lastContentAddedAt: at)
+        else if (bound != null && item.kind == MediaKind.show)
+          item.copyWith(lastContentSortKey: bound)
+        else
+          item,
+    ];
   }
 }
