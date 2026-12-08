@@ -24,6 +24,7 @@ class _Server implements MediaServerClient {
   _Server(this.items);
 
   final List<MediaItem> items;
+  final List<LibraryQuery> queries = [];
   int calls = 0;
 
   @override
@@ -34,6 +35,7 @@ class _Server implements MediaServerClient {
     AbortController? abort,
   }) async {
     calls++;
+    queries.add(query);
     final end = (query.offset + query.limit).clamp(0, items.length);
     final slice = query.offset >= items.length ? const <MediaItem>[] : items.sublist(query.offset, end);
     return LibraryPage<MediaItem>(items: slice, totalCount: items.length, offset: query.offset);
@@ -599,6 +601,39 @@ void main() {
 
       expect(merged.map((item) => item.title), ['A', 'Box', 'B', 'J']);
       expect(merged.map(lastContentMergeKey), [900, 900, 800, 700]);
+    });
+
+    test('a collection at the head of a page takes the key of the first dated show after it', () async {
+      final merged = await merge({
+        _library('p', MediaBackend.plex): [
+          PlexMediaItem(id: 'box', kind: MediaKind.collection, title: 'Box', serverId: 'p', addedAt: 100),
+          plexShow('A', last: 900, added: 10),
+          plexShow('B', last: 800, added: 20),
+        ],
+        _library('j', MediaBackend.jellyfin): [jellyfinShow('J', last: 700, added: 30)],
+      }, latestEpisode);
+
+      expect(merged.map((item) => item.title), ['Box', 'A', 'B', 'J']);
+      expect(merged.map(lastContentMergeKey), [900, 900, 800, 700]);
+    });
+
+    test('a refresh asks the libraries again under a new catalog run', () async {
+      final server = _Server([plexShow('A', last: 900, added: 10)]);
+      final service = UnifiedCatalogService(
+        query: latestEpisode,
+        libraries: [_library('p', MediaBackend.plex)],
+        clientFor: (_) => server,
+        pageSize: 2,
+        groupsPerPage: 3,
+      );
+      await service.loadMore();
+      service.refresh();
+      await service.loadMore();
+
+      final runs = server.queries.map((query) => query.catalogRun).toList();
+      expect(runs, hasLength(2));
+      expect(runs, everyElement(isNotNull));
+      expect(runs.first, isNot(runs.last), reason: 'a timed-out first page of the old run is not carried on');
     });
 
     test('oldest first the dates never drop below the ones before them', () async {

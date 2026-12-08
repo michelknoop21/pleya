@@ -560,7 +560,10 @@ mixin _$LibraryQuery {
 /// Only the unified catalog sets this, for its Nieuwste aflevering merge;
 /// the library tab keeps the server's own `episode.addedAt` sort and
 /// spends no extra reads on it.
- bool get dateLastContent;
+ bool get dateLastContent;/// The unified catalog run that asks, new on every reset or refresh. A
+/// backend that keeps work between pages of one run (the Plex episode
+/// scan) never carries it into another run.
+ int? get catalogRun;
 /// Create a copy of LibraryQuery
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -571,16 +574,16 @@ $LibraryQueryCopyWith<LibraryQuery> get copyWith => _$LibraryQueryCopyWithImpl<L
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LibraryQuery&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.offset, offset) || other.offset == offset)&&(identical(other.limit, limit) || other.limit == limit)&&(identical(other.sort, sort) || other.sort == sort)&&const DeepCollectionEquality().equals(other.filters, filters)&&(identical(other.search, search) || other.search == search)&&(identical(other.includeWatched, includeWatched) || other.includeWatched == includeWatched)&&(identical(other.favoritesOnly, favoritesOnly) || other.favoritesOnly == favoritesOnly)&&(identical(other.inProgressOnly, inProgressOnly) || other.inProgressOnly == inProgressOnly)&&(identical(other.watchedOnly, watchedOnly) || other.watchedOnly == watchedOnly)&&(identical(other.nameStartsWith, nameStartsWith) || other.nameStartsWith == nameStartsWith)&&const DeepCollectionEquality().equals(other.genres, genres)&&const DeepCollectionEquality().equals(other.audioLanguages, audioLanguages)&&const DeepCollectionEquality().equals(other.officialRatings, officialRatings)&&const DeepCollectionEquality().equals(other.years, years)&&const DeepCollectionEquality().equals(other.tags, tags)&&(identical(other.withTasteFields, withTasteFields) || other.withTasteFields == withTasteFields)&&(identical(other.dateLastContent, dateLastContent) || other.dateLastContent == dateLastContent));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LibraryQuery&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.offset, offset) || other.offset == offset)&&(identical(other.limit, limit) || other.limit == limit)&&(identical(other.sort, sort) || other.sort == sort)&&const DeepCollectionEquality().equals(other.filters, filters)&&(identical(other.search, search) || other.search == search)&&(identical(other.includeWatched, includeWatched) || other.includeWatched == includeWatched)&&(identical(other.favoritesOnly, favoritesOnly) || other.favoritesOnly == favoritesOnly)&&(identical(other.inProgressOnly, inProgressOnly) || other.inProgressOnly == inProgressOnly)&&(identical(other.watchedOnly, watchedOnly) || other.watchedOnly == watchedOnly)&&(identical(other.nameStartsWith, nameStartsWith) || other.nameStartsWith == nameStartsWith)&&const DeepCollectionEquality().equals(other.genres, genres)&&const DeepCollectionEquality().equals(other.audioLanguages, audioLanguages)&&const DeepCollectionEquality().equals(other.officialRatings, officialRatings)&&const DeepCollectionEquality().equals(other.years, years)&&const DeepCollectionEquality().equals(other.tags, tags)&&(identical(other.withTasteFields, withTasteFields) || other.withTasteFields == withTasteFields)&&(identical(other.dateLastContent, dateLastContent) || other.dateLastContent == dateLastContent)&&(identical(other.catalogRun, catalogRun) || other.catalogRun == catalogRun));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,kind,offset,limit,sort,const DeepCollectionEquality().hash(filters),search,includeWatched,favoritesOnly,inProgressOnly,watchedOnly,nameStartsWith,const DeepCollectionEquality().hash(genres),const DeepCollectionEquality().hash(audioLanguages),const DeepCollectionEquality().hash(officialRatings),const DeepCollectionEquality().hash(years),const DeepCollectionEquality().hash(tags),withTasteFields,dateLastContent);
+int get hashCode => Object.hashAll([runtimeType,kind,offset,limit,sort,const DeepCollectionEquality().hash(filters),search,includeWatched,favoritesOnly,inProgressOnly,watchedOnly,nameStartsWith,const DeepCollectionEquality().hash(genres),const DeepCollectionEquality().hash(audioLanguages),const DeepCollectionEquality().hash(officialRatings),const DeepCollectionEquality().hash(years),const DeepCollectionEquality().hash(tags),withTasteFields,dateLastContent,catalogRun]);
 
 @override
 String toString() {
-  return 'LibraryQuery(kind: $kind, offset: $offset, limit: $limit, sort: $sort, filters: $filters, search: $search, includeWatched: $includeWatched, favoritesOnly: $favoritesOnly, inProgressOnly: $inProgressOnly, watchedOnly: $watchedOnly, nameStartsWith: $nameStartsWith, genres: $genres, audioLanguages: $audioLanguages, officialRatings: $officialRatings, years: $years, tags: $tags, withTasteFields: $withTasteFields, dateLastContent: $dateLastContent)';
+  return 'LibraryQuery(kind: $kind, offset: $offset, limit: $limit, sort: $sort, filters: $filters, search: $search, includeWatched: $includeWatched, favoritesOnly: $favoritesOnly, inProgressOnly: $inProgressOnly, watchedOnly: $watchedOnly, nameStartsWith: $nameStartsWith, genres: $genres, audioLanguages: $audioLanguages, officialRatings: $officialRatings, years: $years, tags: $tags, withTasteFields: $withTasteFields, dateLastContent: $dateLastContent, catalogRun: $catalogRun)';
 }
 
 
@@ -591,7 +594,7 @@ abstract mixin class $LibraryQueryCopyWith<$Res>  {
   factory $LibraryQueryCopyWith(LibraryQuery value, $Res Function(LibraryQuery) _then) = _$LibraryQueryCopyWithImpl;
 @useResult
 $Res call({
- MediaKind? kind, int offset, int limit, LibrarySort? sort, List<LibraryFilter> filters, String? search, bool includeWatched, bool favoritesOnly, bool inProgressOnly, bool watchedOnly, String? nameStartsWith, List<String>? genres, List<String>? audioLanguages, List<String>? officialRatings, List<int>? years, List<String>? tags, bool withTasteFields, bool dateLastContent
+ MediaKind? kind, int offset, int limit, LibrarySort? sort, List<LibraryFilter> filters, String? search, bool includeWatched, bool favoritesOnly, bool inProgressOnly, bool watchedOnly, String? nameStartsWith, List<String>? genres, List<String>? audioLanguages, List<String>? officialRatings, List<int>? years, List<String>? tags, bool withTasteFields, bool dateLastContent, int? catalogRun
 });
 
 
@@ -608,7 +611,7 @@ class _$LibraryQueryCopyWithImpl<$Res>
 
 /// Create a copy of LibraryQuery
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? kind = freezed,Object? offset = null,Object? limit = null,Object? sort = freezed,Object? filters = null,Object? search = freezed,Object? includeWatched = null,Object? favoritesOnly = null,Object? inProgressOnly = null,Object? watchedOnly = null,Object? nameStartsWith = freezed,Object? genres = freezed,Object? audioLanguages = freezed,Object? officialRatings = freezed,Object? years = freezed,Object? tags = freezed,Object? withTasteFields = null,Object? dateLastContent = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? kind = freezed,Object? offset = null,Object? limit = null,Object? sort = freezed,Object? filters = null,Object? search = freezed,Object? includeWatched = null,Object? favoritesOnly = null,Object? inProgressOnly = null,Object? watchedOnly = null,Object? nameStartsWith = freezed,Object? genres = freezed,Object? audioLanguages = freezed,Object? officialRatings = freezed,Object? years = freezed,Object? tags = freezed,Object? withTasteFields = null,Object? dateLastContent = null,Object? catalogRun = freezed,}) {
   return _then(_self.copyWith(
 kind: freezed == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
 as MediaKind?,offset: null == offset ? _self.offset : offset // ignore: cast_nullable_to_non_nullable
@@ -628,7 +631,8 @@ as List<String>?,years: freezed == years ? _self.years : years // ignore: cast_n
 as List<int>?,tags: freezed == tags ? _self.tags : tags // ignore: cast_nullable_to_non_nullable
 as List<String>?,withTasteFields: null == withTasteFields ? _self.withTasteFields : withTasteFields // ignore: cast_nullable_to_non_nullable
 as bool,dateLastContent: null == dateLastContent ? _self.dateLastContent : dateLastContent // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,catalogRun: freezed == catalogRun ? _self.catalogRun : catalogRun // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 /// Create a copy of LibraryQuery
@@ -722,10 +726,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( MediaKind? kind,  int offset,  int limit,  LibrarySort? sort,  List<LibraryFilter> filters,  String? search,  bool includeWatched,  bool favoritesOnly,  bool inProgressOnly,  bool watchedOnly,  String? nameStartsWith,  List<String>? genres,  List<String>? audioLanguages,  List<String>? officialRatings,  List<int>? years,  List<String>? tags,  bool withTasteFields,  bool dateLastContent)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( MediaKind? kind,  int offset,  int limit,  LibrarySort? sort,  List<LibraryFilter> filters,  String? search,  bool includeWatched,  bool favoritesOnly,  bool inProgressOnly,  bool watchedOnly,  String? nameStartsWith,  List<String>? genres,  List<String>? audioLanguages,  List<String>? officialRatings,  List<int>? years,  List<String>? tags,  bool withTasteFields,  bool dateLastContent,  int? catalogRun)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _LibraryQuery() when $default != null:
-return $default(_that.kind,_that.offset,_that.limit,_that.sort,_that.filters,_that.search,_that.includeWatched,_that.favoritesOnly,_that.inProgressOnly,_that.watchedOnly,_that.nameStartsWith,_that.genres,_that.audioLanguages,_that.officialRatings,_that.years,_that.tags,_that.withTasteFields,_that.dateLastContent);case _:
+return $default(_that.kind,_that.offset,_that.limit,_that.sort,_that.filters,_that.search,_that.includeWatched,_that.favoritesOnly,_that.inProgressOnly,_that.watchedOnly,_that.nameStartsWith,_that.genres,_that.audioLanguages,_that.officialRatings,_that.years,_that.tags,_that.withTasteFields,_that.dateLastContent,_that.catalogRun);case _:
   return orElse();
 
 }
@@ -743,10 +747,10 @@ return $default(_that.kind,_that.offset,_that.limit,_that.sort,_that.filters,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( MediaKind? kind,  int offset,  int limit,  LibrarySort? sort,  List<LibraryFilter> filters,  String? search,  bool includeWatched,  bool favoritesOnly,  bool inProgressOnly,  bool watchedOnly,  String? nameStartsWith,  List<String>? genres,  List<String>? audioLanguages,  List<String>? officialRatings,  List<int>? years,  List<String>? tags,  bool withTasteFields,  bool dateLastContent)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( MediaKind? kind,  int offset,  int limit,  LibrarySort? sort,  List<LibraryFilter> filters,  String? search,  bool includeWatched,  bool favoritesOnly,  bool inProgressOnly,  bool watchedOnly,  String? nameStartsWith,  List<String>? genres,  List<String>? audioLanguages,  List<String>? officialRatings,  List<int>? years,  List<String>? tags,  bool withTasteFields,  bool dateLastContent,  int? catalogRun)  $default,) {final _that = this;
 switch (_that) {
 case _LibraryQuery():
-return $default(_that.kind,_that.offset,_that.limit,_that.sort,_that.filters,_that.search,_that.includeWatched,_that.favoritesOnly,_that.inProgressOnly,_that.watchedOnly,_that.nameStartsWith,_that.genres,_that.audioLanguages,_that.officialRatings,_that.years,_that.tags,_that.withTasteFields,_that.dateLastContent);}
+return $default(_that.kind,_that.offset,_that.limit,_that.sort,_that.filters,_that.search,_that.includeWatched,_that.favoritesOnly,_that.inProgressOnly,_that.watchedOnly,_that.nameStartsWith,_that.genres,_that.audioLanguages,_that.officialRatings,_that.years,_that.tags,_that.withTasteFields,_that.dateLastContent,_that.catalogRun);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -760,10 +764,10 @@ return $default(_that.kind,_that.offset,_that.limit,_that.sort,_that.filters,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( MediaKind? kind,  int offset,  int limit,  LibrarySort? sort,  List<LibraryFilter> filters,  String? search,  bool includeWatched,  bool favoritesOnly,  bool inProgressOnly,  bool watchedOnly,  String? nameStartsWith,  List<String>? genres,  List<String>? audioLanguages,  List<String>? officialRatings,  List<int>? years,  List<String>? tags,  bool withTasteFields,  bool dateLastContent)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( MediaKind? kind,  int offset,  int limit,  LibrarySort? sort,  List<LibraryFilter> filters,  String? search,  bool includeWatched,  bool favoritesOnly,  bool inProgressOnly,  bool watchedOnly,  String? nameStartsWith,  List<String>? genres,  List<String>? audioLanguages,  List<String>? officialRatings,  List<int>? years,  List<String>? tags,  bool withTasteFields,  bool dateLastContent,  int? catalogRun)?  $default,) {final _that = this;
 switch (_that) {
 case _LibraryQuery() when $default != null:
-return $default(_that.kind,_that.offset,_that.limit,_that.sort,_that.filters,_that.search,_that.includeWatched,_that.favoritesOnly,_that.inProgressOnly,_that.watchedOnly,_that.nameStartsWith,_that.genres,_that.audioLanguages,_that.officialRatings,_that.years,_that.tags,_that.withTasteFields,_that.dateLastContent);case _:
+return $default(_that.kind,_that.offset,_that.limit,_that.sort,_that.filters,_that.search,_that.includeWatched,_that.favoritesOnly,_that.inProgressOnly,_that.watchedOnly,_that.nameStartsWith,_that.genres,_that.audioLanguages,_that.officialRatings,_that.years,_that.tags,_that.withTasteFields,_that.dateLastContent,_that.catalogRun);case _:
   return null;
 
 }
@@ -775,7 +779,7 @@ return $default(_that.kind,_that.offset,_that.limit,_that.sort,_that.filters,_th
 
 
 class _LibraryQuery implements LibraryQuery {
-  const _LibraryQuery({this.kind, this.offset = 0, this.limit = 50, this.sort, final  List<LibraryFilter> filters = const <LibraryFilter>[], this.search, this.includeWatched = true, this.favoritesOnly = false, this.inProgressOnly = false, this.watchedOnly = false, this.nameStartsWith, final  List<String>? genres, final  List<String>? audioLanguages, final  List<String>? officialRatings, final  List<int>? years, final  List<String>? tags, this.withTasteFields = false, this.dateLastContent = false}): _filters = filters,_genres = genres,_audioLanguages = audioLanguages,_officialRatings = officialRatings,_years = years,_tags = tags;
+  const _LibraryQuery({this.kind, this.offset = 0, this.limit = 50, this.sort, final  List<LibraryFilter> filters = const <LibraryFilter>[], this.search, this.includeWatched = true, this.favoritesOnly = false, this.inProgressOnly = false, this.watchedOnly = false, this.nameStartsWith, final  List<String>? genres, final  List<String>? audioLanguages, final  List<String>? officialRatings, final  List<int>? years, final  List<String>? tags, this.withTasteFields = false, this.dateLastContent = false, this.catalogRun}): _filters = filters,_genres = genres,_audioLanguages = audioLanguages,_officialRatings = officialRatings,_years = years,_tags = tags;
   
 
 /// Restrict to a single kind (e.g. `MediaKind.movie`). Null = library default.
@@ -874,6 +878,10 @@ class _LibraryQuery implements LibraryQuery {
 /// the library tab keeps the server's own `episode.addedAt` sort and
 /// spends no extra reads on it.
 @override@JsonKey() final  bool dateLastContent;
+/// The unified catalog run that asks, new on every reset or refresh. A
+/// backend that keeps work between pages of one run (the Plex episode
+/// scan) never carries it into another run.
+@override final  int? catalogRun;
 
 /// Create a copy of LibraryQuery
 /// with the given fields replaced by the non-null parameter values.
@@ -885,16 +893,16 @@ _$LibraryQueryCopyWith<_LibraryQuery> get copyWith => __$LibraryQueryCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _LibraryQuery&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.offset, offset) || other.offset == offset)&&(identical(other.limit, limit) || other.limit == limit)&&(identical(other.sort, sort) || other.sort == sort)&&const DeepCollectionEquality().equals(other._filters, _filters)&&(identical(other.search, search) || other.search == search)&&(identical(other.includeWatched, includeWatched) || other.includeWatched == includeWatched)&&(identical(other.favoritesOnly, favoritesOnly) || other.favoritesOnly == favoritesOnly)&&(identical(other.inProgressOnly, inProgressOnly) || other.inProgressOnly == inProgressOnly)&&(identical(other.watchedOnly, watchedOnly) || other.watchedOnly == watchedOnly)&&(identical(other.nameStartsWith, nameStartsWith) || other.nameStartsWith == nameStartsWith)&&const DeepCollectionEquality().equals(other._genres, _genres)&&const DeepCollectionEquality().equals(other._audioLanguages, _audioLanguages)&&const DeepCollectionEquality().equals(other._officialRatings, _officialRatings)&&const DeepCollectionEquality().equals(other._years, _years)&&const DeepCollectionEquality().equals(other._tags, _tags)&&(identical(other.withTasteFields, withTasteFields) || other.withTasteFields == withTasteFields)&&(identical(other.dateLastContent, dateLastContent) || other.dateLastContent == dateLastContent));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _LibraryQuery&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.offset, offset) || other.offset == offset)&&(identical(other.limit, limit) || other.limit == limit)&&(identical(other.sort, sort) || other.sort == sort)&&const DeepCollectionEquality().equals(other._filters, _filters)&&(identical(other.search, search) || other.search == search)&&(identical(other.includeWatched, includeWatched) || other.includeWatched == includeWatched)&&(identical(other.favoritesOnly, favoritesOnly) || other.favoritesOnly == favoritesOnly)&&(identical(other.inProgressOnly, inProgressOnly) || other.inProgressOnly == inProgressOnly)&&(identical(other.watchedOnly, watchedOnly) || other.watchedOnly == watchedOnly)&&(identical(other.nameStartsWith, nameStartsWith) || other.nameStartsWith == nameStartsWith)&&const DeepCollectionEquality().equals(other._genres, _genres)&&const DeepCollectionEquality().equals(other._audioLanguages, _audioLanguages)&&const DeepCollectionEquality().equals(other._officialRatings, _officialRatings)&&const DeepCollectionEquality().equals(other._years, _years)&&const DeepCollectionEquality().equals(other._tags, _tags)&&(identical(other.withTasteFields, withTasteFields) || other.withTasteFields == withTasteFields)&&(identical(other.dateLastContent, dateLastContent) || other.dateLastContent == dateLastContent)&&(identical(other.catalogRun, catalogRun) || other.catalogRun == catalogRun));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,kind,offset,limit,sort,const DeepCollectionEquality().hash(_filters),search,includeWatched,favoritesOnly,inProgressOnly,watchedOnly,nameStartsWith,const DeepCollectionEquality().hash(_genres),const DeepCollectionEquality().hash(_audioLanguages),const DeepCollectionEquality().hash(_officialRatings),const DeepCollectionEquality().hash(_years),const DeepCollectionEquality().hash(_tags),withTasteFields,dateLastContent);
+int get hashCode => Object.hashAll([runtimeType,kind,offset,limit,sort,const DeepCollectionEquality().hash(_filters),search,includeWatched,favoritesOnly,inProgressOnly,watchedOnly,nameStartsWith,const DeepCollectionEquality().hash(_genres),const DeepCollectionEquality().hash(_audioLanguages),const DeepCollectionEquality().hash(_officialRatings),const DeepCollectionEquality().hash(_years),const DeepCollectionEquality().hash(_tags),withTasteFields,dateLastContent,catalogRun]);
 
 @override
 String toString() {
-  return 'LibraryQuery(kind: $kind, offset: $offset, limit: $limit, sort: $sort, filters: $filters, search: $search, includeWatched: $includeWatched, favoritesOnly: $favoritesOnly, inProgressOnly: $inProgressOnly, watchedOnly: $watchedOnly, nameStartsWith: $nameStartsWith, genres: $genres, audioLanguages: $audioLanguages, officialRatings: $officialRatings, years: $years, tags: $tags, withTasteFields: $withTasteFields, dateLastContent: $dateLastContent)';
+  return 'LibraryQuery(kind: $kind, offset: $offset, limit: $limit, sort: $sort, filters: $filters, search: $search, includeWatched: $includeWatched, favoritesOnly: $favoritesOnly, inProgressOnly: $inProgressOnly, watchedOnly: $watchedOnly, nameStartsWith: $nameStartsWith, genres: $genres, audioLanguages: $audioLanguages, officialRatings: $officialRatings, years: $years, tags: $tags, withTasteFields: $withTasteFields, dateLastContent: $dateLastContent, catalogRun: $catalogRun)';
 }
 
 
@@ -905,7 +913,7 @@ abstract mixin class _$LibraryQueryCopyWith<$Res> implements $LibraryQueryCopyWi
   factory _$LibraryQueryCopyWith(_LibraryQuery value, $Res Function(_LibraryQuery) _then) = __$LibraryQueryCopyWithImpl;
 @override @useResult
 $Res call({
- MediaKind? kind, int offset, int limit, LibrarySort? sort, List<LibraryFilter> filters, String? search, bool includeWatched, bool favoritesOnly, bool inProgressOnly, bool watchedOnly, String? nameStartsWith, List<String>? genres, List<String>? audioLanguages, List<String>? officialRatings, List<int>? years, List<String>? tags, bool withTasteFields, bool dateLastContent
+ MediaKind? kind, int offset, int limit, LibrarySort? sort, List<LibraryFilter> filters, String? search, bool includeWatched, bool favoritesOnly, bool inProgressOnly, bool watchedOnly, String? nameStartsWith, List<String>? genres, List<String>? audioLanguages, List<String>? officialRatings, List<int>? years, List<String>? tags, bool withTasteFields, bool dateLastContent, int? catalogRun
 });
 
 
@@ -922,7 +930,7 @@ class __$LibraryQueryCopyWithImpl<$Res>
 
 /// Create a copy of LibraryQuery
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? kind = freezed,Object? offset = null,Object? limit = null,Object? sort = freezed,Object? filters = null,Object? search = freezed,Object? includeWatched = null,Object? favoritesOnly = null,Object? inProgressOnly = null,Object? watchedOnly = null,Object? nameStartsWith = freezed,Object? genres = freezed,Object? audioLanguages = freezed,Object? officialRatings = freezed,Object? years = freezed,Object? tags = freezed,Object? withTasteFields = null,Object? dateLastContent = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? kind = freezed,Object? offset = null,Object? limit = null,Object? sort = freezed,Object? filters = null,Object? search = freezed,Object? includeWatched = null,Object? favoritesOnly = null,Object? inProgressOnly = null,Object? watchedOnly = null,Object? nameStartsWith = freezed,Object? genres = freezed,Object? audioLanguages = freezed,Object? officialRatings = freezed,Object? years = freezed,Object? tags = freezed,Object? withTasteFields = null,Object? dateLastContent = null,Object? catalogRun = freezed,}) {
   return _then(_LibraryQuery(
 kind: freezed == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
 as MediaKind?,offset: null == offset ? _self.offset : offset // ignore: cast_nullable_to_non_nullable
@@ -942,7 +950,8 @@ as List<String>?,years: freezed == years ? _self._years : years // ignore: cast_
 as List<int>?,tags: freezed == tags ? _self._tags : tags // ignore: cast_nullable_to_non_nullable
 as List<String>?,withTasteFields: null == withTasteFields ? _self.withTasteFields : withTasteFields // ignore: cast_nullable_to_non_nullable
 as bool,dateLastContent: null == dateLastContent ? _self.dateLastContent : dateLastContent // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,catalogRun: freezed == catalogRun ? _self.catalogRun : catalogRun // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 

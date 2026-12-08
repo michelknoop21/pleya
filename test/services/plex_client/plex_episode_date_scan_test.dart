@@ -9,6 +9,7 @@ import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
 import 'package:pleya/services/plex_client/plex_episode_date_scan.dart';
 import 'package:pleya/utils/media_server_http_client.dart';
+import 'package:pleya/utils/media_server_timeouts.dart';
 
 MediaItem _show(String id) => PlexMediaItem(id: id, kind: MediaKind.show, title: id, serverId: 'p');
 MediaItem _episode(String show, int addedAt) => PlexMediaItem(
@@ -101,10 +102,41 @@ void main() {
     final registry = scans(episodes);
     final timedOut = AbortController()..abort(timedOut: true);
 
-    await registry.date('2', [_show('s1')], offset: 0, abort: timedOut);
-    await registry.date('2', [_show('s1'), _show('s3')], offset: 0);
+    await registry.date('2', [_show('s1')], offset: 0, abort: timedOut, run: 1);
+    await registry.date('2', [_show('s1'), _show('s3')], offset: 0, run: 1);
 
     expect(episodes.starts, [0, 2], reason: 'no read from the top again');
+  });
+
+  test('a first page of a new catalog run starts over, even right after a timeout', () async {
+    final episodes = stream(6);
+    final registry = scans(episodes);
+    final timedOut = AbortController()..abort(timedOut: true);
+
+    await registry.date('2', [_show('s1')], offset: 0, abort: timedOut, run: 1);
+    await registry.date('2', [_show('s1'), _show('s3')], offset: 0, run: 2);
+
+    expect(episodes.starts, [0, 0, 2]);
+  });
+
+  test('the reuse window counts from the timeout, not from the start of the scan', () async {
+    final episodes = stream(6);
+    final registry = scans(episodes, reuseWindow: const Duration(milliseconds: 100));
+    final abort = AbortController();
+
+    await registry.date('2', [_show('s1')], offset: 0, abort: abort, run: 1);
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    abort.abort(timedOut: true);
+    await registry.date('2', [_show('s1'), _show('s3')], offset: 0, run: 1);
+
+    expect(episodes.starts, [0, 2]);
+  });
+
+  test('the page deadline is one second inside the catalog page timeout', () {
+    expect(
+      PlexEpisodeDateScans((_) => stream(1).read).pageDeadline,
+      MediaServerTimeouts.unifiedCatalogLibraryPage - const Duration(seconds: 1),
+    );
   });
 
   test('a first page stopped by a refresh or a closed screen starts over', () async {
@@ -112,8 +144,8 @@ void main() {
     final registry = scans(episodes);
     final closed = AbortController()..abort();
 
-    await registry.date('2', [_show('s1')], offset: 0, abort: closed);
-    await registry.date('2', [_show('s1'), _show('s3')], offset: 0);
+    await registry.date('2', [_show('s1')], offset: 0, abort: closed, run: 1);
+    await registry.date('2', [_show('s1'), _show('s3')], offset: 0, run: 1);
 
     expect(episodes.starts, [0, 0, 2]);
   });
@@ -123,9 +155,9 @@ void main() {
     final registry = scans(episodes, reuseWindow: const Duration(milliseconds: 10));
     final timedOut = AbortController()..abort(timedOut: true);
 
-    await registry.date('2', [_show('s1')], offset: 0, abort: timedOut);
+    await registry.date('2', [_show('s1')], offset: 0, abort: timedOut, run: 1);
     await Future<void>.delayed(const Duration(milliseconds: 30));
-    await registry.date('2', [_show('s1'), _show('s3')], offset: 0);
+    await registry.date('2', [_show('s1'), _show('s3')], offset: 0, run: 1);
 
     expect(episodes.starts, [0, 0, 2]);
   });
@@ -200,8 +232,9 @@ void main() {
     final episodes = stream(4);
     final registry = PlexEpisodeDateScans((_) => episodes.read, pageSize: 2, cap: 100);
 
-    await registry.date('2', [_show('missing')], offset: 0);
+    final page = await registry.date('2', [_show('missing')], offset: 0);
 
     expect(episodes.starts, [0, 2], reason: 'two full pages make the four episodes the server reported');
+    expect(page.single.lastContentSortKey, isNull, reason: 'the whole stream holds no episode of it');
   });
 }

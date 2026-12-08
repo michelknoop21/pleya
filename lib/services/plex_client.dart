@@ -3823,6 +3823,7 @@ class PlexClient
             offset: query.offset,
             abort: abort,
             elapsed: fetch.elapsed,
+            run: query.catalogRun,
           )
         : result.items;
     return LibraryPage<MediaItem>(items: items, totalCount: result.totalSize, offset: query.offset);

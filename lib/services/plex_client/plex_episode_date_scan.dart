@@ -18,6 +18,7 @@ import '../../media/media_item.dart';
 import '../../media/media_kind.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/media_server_http_client.dart';
+import '../../utils/media_server_timeouts.dart';
 
 /// One page of the episode stream: `/library/sections/{id}/all?type=4`
 /// newest first, from [start], [size] episodes at most, with the stream's
@@ -46,20 +47,20 @@ class PlexEpisodeDateScan {
   bool _cancelled = false;
   Future<void> _queue = Future.value();
 
-  /// How long ago the scan started.
-  final Stopwatch age = Stopwatch()..start();
-
-  /// The abort of the first page that started the scan. A first page asked
-  /// again after that one timed out carries on with this scan.
+  /// The abort and catalog run of the last first page that used the scan. A
+  /// first page of the same run asked again after that one timed out carries
+  /// on with this scan.
   AbortController? firstPageAbort;
+  int? firstPageRun;
 
   /// The newest episode of [showId] seen so far.
   int? latestOf(String showId) => _latest[showId];
 
   /// For a show not met so far: the date of the last episode read. The
   /// stream is newest first, so its own newest episode is no later than
-  /// that. Null while no episode was read.
-  int? get bound => _lastAddedAt;
+  /// that. Null while no episode was read, and once the whole stream was
+  /// read: a show it never met has no episode at all.
+  int? get bound => _exhausted ? null : _lastAddedAt;
 
   /// Stops reading after the read in flight: a newer scan took over.
   void cancel() => _cancelled = true;
@@ -98,11 +99,11 @@ class PlexEpisodeDateScans {
   PlexEpisodeDateScans(
     this._readerFor, {
     this.budget = const Duration(seconds: 6),
-    this.pageDeadline = const Duration(seconds: 9),
+    Duration? pageDeadline,
     this.reuseWindow = const Duration(seconds: 30),
     this.pageSize = 300,
     this.cap = 3000,
-  });
+  }) : pageDeadline = pageDeadline ?? MediaServerTimeouts.unifiedCatalogLibraryPage - const Duration(seconds: 1);
 
   final PlexEpisodePageReader Function(String libraryId) _readerFor;
 
@@ -112,11 +113,12 @@ class PlexEpisodeDateScans {
   final Duration budget;
 
   /// The time a page may take in all, its own fetch included, so the dates
-  /// never push it past the catalog's ten seconds.
+  /// never push it past [MediaServerTimeouts.unifiedCatalogLibraryPage]: one
+  /// second less by default.
   final Duration pageDeadline;
 
-  /// How long a first page that timed out may still carry on with its scan.
-  /// Later, the dates may be stale and the scan starts over.
+  /// How long after its timeout a first page may still carry on with its
+  /// scan. Later, the dates may be stale and the scan starts over.
   final Duration reuseWindow;
   final int pageSize;
   final int cap;
@@ -137,8 +139,8 @@ class PlexEpisodeDateScans {
   /// left of [pageDeadline], and [budget] at most.
   ///
   /// The first page of a catalog starts a new scan, unless the previous first
-  /// page timed out less than [reuseWindow] ago: then it carries on with that
-  /// one. A later page without a scan in this run gets no dates rather than a
+  /// page of the same catalog [run] timed out less than [reuseWindow] ago:
+  /// then it carries on with that one. A later page without a scan in this run gets no dates rather than a
   /// read from the top.
   Future<List<MediaItem>> date(
     String libraryId,
@@ -146,24 +148,27 @@ class PlexEpisodeDateScans {
     required int offset,
     AbortController? abort,
     Duration elapsed = Duration.zero,
+    int? run,
   }) async {
     final existing = _scans[libraryId];
     final PlexEpisodeDateScan scan;
     if (offset == 0) {
       final previous = existing?.firstPageAbort;
+      final timedOutAt = previous != null && previous.timedOut ? previous.abortedAt : null;
       final carryOn =
-          existing != null &&
-          previous != null &&
-          previous.isAborted &&
-          previous.timedOut &&
-          existing.age.elapsed < reuseWindow;
-      if (carryOn) {
+          run != null &&
+          existing?.firstPageRun == run &&
+          timedOutAt != null &&
+          DateTime.now().difference(timedOutAt) < reuseWindow;
+      if (carryOn && existing != null) {
         scan = existing;
       } else {
         existing?.cancel();
         scan = _scans[libraryId] = PlexEpisodeDateScan(_readerFor(libraryId), pageSize: pageSize, cap: cap);
       }
-      scan.firstPageAbort = abort;
+      scan
+        ..firstPageAbort = abort
+        ..firstPageRun = run;
     } else if (existing == null) {
       return items;
     } else {

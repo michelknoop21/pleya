@@ -90,6 +90,11 @@ sealed class LibraryQuery with _$LibraryQuery {
     /// the library tab keeps the server's own `episode.addedAt` sort and
     /// spends no extra reads on it.
     @Default(false) bool dateLastContent,
+
+    /// The unified catalog run that asks, new on every reset or refresh. A
+    /// backend that keeps work between pages of one run (the Plex episode
+    /// scan) never carries it into another run.
+    int? catalogRun,
   }) = _LibraryQuery;
 }
 

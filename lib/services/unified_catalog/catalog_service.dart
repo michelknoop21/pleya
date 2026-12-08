@@ -153,6 +153,11 @@ class UnifiedCatalogService {
   List<UnifiedMediaGroup> _groups = [];
   int _generation = 0;
 
+  /// [LibraryQuery.catalogRun]: unique over every catalog in the app, new on
+  /// every reset.
+  static int _runs = 0;
+  int _run = ++_runs;
+
   /// The [loadMore] round of this generation that has not finished. A reset
   /// lets go of it: that round stops at its own generation check.
   Future<UnifiedCatalogSnapshot>? _runningRound;
@@ -284,6 +289,7 @@ class UnifiedCatalogService {
 
   void _reset({required UnifiedCatalogQuery query, required List<CatalogLibrary> libraries}) {
     _generation++;
+    _run = ++_runs;
     for (final cursor in _cursors) {
       cursor.inFlight?.abort();
     }
@@ -508,7 +514,7 @@ class UnifiedCatalogService {
     cursor.inFlight = abort;
     try {
       final client = _clientFor(cursor.library.serverId);
-      final libraryQuery = _query.toLibraryQuery(offset: cursor.offset, limit: pageSize);
+      final libraryQuery = _query.toLibraryQuery(offset: cursor.offset, limit: pageSize).copyWith(catalogRun: _run);
       final localPage = cachedPage?.call(cursor.library, libraryQuery);
       if (client == null && localPage == null) {
         cursor.lastError = StateError('No client for ${cursor.library.serverId}');
@@ -608,15 +614,26 @@ class UnifiedCatalogService {
   /// library the last place in the sort, so a library whose dates have not
   /// arrived waits below every dated title instead of jumping above them. It
   /// never moves the floor for the titles after it. Anything but a show (a
-  /// collection in the row) is treated the same way, so it does not hold the
-  /// shows behind it back against another server.
+  /// collection in the row) never moves the floor either: it takes the key
+  /// of the title before it, and at the head of the library the key of the
+  /// first dated show after it on the page, so it does not hold those shows
+  /// back against another server. Only a page without any dated show gives
+  /// it the last place.
   List<MediaItem> _keepLastContentAddedMonotonic(UnifiedSourceCursor cursor, List<MediaItem> items) {
     final descending = _query.sortDirection == LibrarySortDirection.descending;
+    final sink = descending ? 0 : _latestPossibleKey;
+    bool dated(MediaItem item) =>
+        item.kind == MediaKind.show && (item.lastContentAddedAt != null || item.lastContentSortKey != null);
     final result = <MediaItem>[];
-    for (final item in items) {
+    for (final (index, item) in items.indexed) {
       final previous = cursor.monotonicKey;
-      if (item.kind != MediaKind.show || (item.lastContentAddedAt == null && item.lastContentSortKey == null)) {
-        result.add(item.copyWith(lastContentSortKey: previous ?? (descending ? 0 : _latestPossibleKey)));
+      if (item.kind != MediaKind.show) {
+        final next = previous == null ? items.skip(index + 1).where(dated).firstOrNull : null;
+        result.add(item.copyWith(lastContentSortKey: previous ?? (next == null ? sink : lastContentMergeKey(next))));
+        continue;
+      }
+      if (!dated(item)) {
+        result.add(item.copyWith(lastContentSortKey: previous ?? sink));
         continue;
       }
       final own = lastContentMergeKey(item)!;

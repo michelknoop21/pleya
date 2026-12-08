@@ -60,9 +60,14 @@ class AbortController {
   bool get timedOut => _timedOut;
   bool _timedOut = false;
 
+  /// When the request was stopped; null while it was not.
+  DateTime? get abortedAt => _abortedAt;
+  DateTime? _abortedAt;
+
   void abort({bool timedOut = false}) {
     if (_completer.isCompleted) return;
     _timedOut = timedOut;
+    _abortedAt = DateTime.now();
     _completer.complete();
   }
 }

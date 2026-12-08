@@ -47,6 +47,10 @@ DEC-XXX (Series ordenen op de laatst toegevoegde inhoud), Roadmap A-06, branch
   is. De wachttijd telt de ophaling van de pagina mee (samen hooguit 9 seconden). Een eerste
   pagina gaat alleen verder met de oude leesronde na een time-out van minder dan 30 seconden
   geleden. Een collectie houdt de series erachter niet meer tegen.
+- Zesde review: een collectie bovenaan een Plex-pagina krijgt de sleutel van de eerste gedateerde
+  serie erna, zodat de bibliotheek niet onder een andere server zakt. Na verversen leest Plex de
+  afleveringen opnieuw, ook vlak na een time-out. Een serie die de hele stroom niet tegenkwam
+  krijgt geen sleutel.
 
 ## [2026-12-04] Alle films en Alle series tonen nieuwe titels
 
