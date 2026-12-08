@@ -526,7 +526,7 @@ class UnifiedCatalogService {
               .timeout(
                 MediaServerTimeouts.unifiedCatalogLibraryPage,
                 onTimeout: () {
-                  abort.abort();
+                  abort.abort(timedOut: true);
                   throw TimeoutException(
                     'Unified catalog page fetch timed out',
                     MediaServerTimeouts.unifiedCatalogLibraryPage,
@@ -602,22 +602,21 @@ class UnifiedCatalogService {
   /// own server put it, as a merge key only: the date a card shows stays the
   /// server's. See [UnifiedSourceCursor.monotonicKey].
   ///
-  /// A show without any date (its episodes could not be read in time) says
-  /// nothing about its last episode, only where its server put it: it takes
-  /// the key of the title before it, or at the head of the library the first
-  /// place in the sort, and never moves the floor for the titles after it.
-  /// Anything but a show (a collection in the row) is left as it is.
+  /// A show without any date (not one episode of its library could be read
+  /// in time) says nothing about its last episode, only where its server put
+  /// it: it takes the key of the title before it, or at the head of the
+  /// library the last place in the sort, so a library whose dates have not
+  /// arrived waits below every dated title instead of jumping above them. It
+  /// never moves the floor for the titles after it. Anything but a show (a
+  /// collection in the row) is treated the same way, so it does not hold the
+  /// shows behind it back against another server.
   List<MediaItem> _keepLastContentAddedMonotonic(UnifiedSourceCursor cursor, List<MediaItem> items) {
     final descending = _query.sortDirection == LibrarySortDirection.descending;
     final result = <MediaItem>[];
     for (final item in items) {
-      if (item.kind != MediaKind.show) {
-        result.add(item);
-        continue;
-      }
       final previous = cursor.monotonicKey;
-      if (item.lastContentAddedAt == null && item.lastContentSortKey == null) {
-        result.add(item.copyWith(lastContentSortKey: previous ?? (descending ? _latestPossibleKey : 0)));
+      if (item.kind != MediaKind.show || (item.lastContentAddedAt == null && item.lastContentSortKey == null)) {
+        result.add(item.copyWith(lastContentSortKey: previous ?? (descending ? 0 : _latestPossibleKey)));
         continue;
       }
       final own = lastContentMergeKey(item)!;
@@ -632,8 +631,8 @@ class UnifiedCatalogService {
     return result;
   }
 
-  /// 9999-12-31: newest first, a show without a date at the head of its
-  /// library merges before every dated one.
+  /// 9999-12-31: oldest first, a show without a date at the head of its
+  /// library merges after every dated one.
   static const int _latestPossibleKey = 253402300799;
 
   /// hoofdstuk 12.2's k-way merge step: pop the buffered head that compares

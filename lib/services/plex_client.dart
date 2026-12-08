@@ -3805,6 +3805,7 @@ class PlexClient
     // Browse tab always asked for collections; preserve as Plex's default
     // server behaviour can vary across versions.
     filters['includeCollections'] = '1';
+    final fetch = Stopwatch()..start();
     final result = await fetchLibraryPage(
       libraryId,
       start: query.offset,
@@ -3816,7 +3817,13 @@ class PlexClient
     // Only the unified merge needs the date; the library tab keeps Plex's own
     // order, and the shared section has no episode stream of its own.
     final items = query.dateLastContent && query.sort?.field == 'episode.addedAt' && libraryId != 'shared'
-        ? await _episodeDateScans.date(libraryId, result.items, offset: query.offset, abort: abort)
+        ? await _episodeDateScans.date(
+            libraryId,
+            result.items,
+            offset: query.offset,
+            abort: abort,
+            elapsed: fetch.elapsed,
+          )
         : result.items;
     return LibraryPage<MediaItem>(items: items, totalCount: result.totalSize, offset: query.offset);
   }

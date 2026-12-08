@@ -42,6 +42,11 @@ DEC-XXX (Series ordenen op de laatst toegevoegde inhoud), Roadmap A-06, branch
   en blijft op de plek die Plex gaf, in plaats van de hele bibliotheek onder Jellyfin te trekken.
   Een opnieuw gevraagde eerste pagina leest verder in plaats van opnieuw. Alleen Alle series leest
   afleveringen, de bibliotheektab en de gedeelde sectie niet, en zonder `includeGuids`.
+- Vijfde review: een serie die de leesronde niet bereikte sorteert op de laatst gelezen
+  aflevering in plaats van bovenaan; zonder enige gelezen aflevering komt ze na alles wat gedateerd
+  is. De wachttijd telt de ophaling van de pagina mee (samen hooguit 9 seconden). Een eerste
+  pagina gaat alleen verder met de oude leesronde na een time-out van minder dan 30 seconden
+  geleden. Een collectie houdt de series erachter niet meer tegen.
 
 ## [2026-12-04] Alle films en Alle series tonen nieuwe titels
 

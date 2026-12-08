@@ -571,7 +571,9 @@ void main() {
       expect(merged.map(lastContentMergeKey), [900, 500, 500]);
     });
 
-    test('a library that opens without dates does not set the floor for the rest', () async {
+    test('a library that opens without any date waits below the dated series of another server', () async {
+      // X arrived long before J and no episode of it could be read: nothing
+      // says it is newer than J, so it does not jump above it.
       final merged = await merge({
         _library('p', MediaBackend.plex): [
           plexShow('X', added: 10),
@@ -581,19 +583,22 @@ void main() {
         _library('j', MediaBackend.jellyfin): [jellyfinShow('J', last: 500, added: 40)],
       }, latestEpisode);
 
-      expect(merged.map((item) => item.title), ['X', 'A', 'J', 'B']);
+      expect(merged.map((item) => item.title), ['J', 'X', 'A', 'B']);
+      expect(merged.map(lastContentMergeKey), [500, 0, 900, 300]);
     });
 
-    test('a collection in the row does not lower the shows after it', () async {
+    test('a collection in the row does not hold the shows after it behind another server', () async {
       final merged = await merge({
         _library('p', MediaBackend.plex): [
           plexShow('A', last: 900, added: 10),
           PlexMediaItem(id: 'box', kind: MediaKind.collection, title: 'Box', serverId: 'p', addedAt: 100),
           plexShow('B', last: 800, added: 20),
         ],
+        _library('j', MediaBackend.jellyfin): [jellyfinShow('J', last: 700, added: 30)],
       }, latestEpisode);
 
-      expect({for (final item in merged) item.title: lastContentMergeKey(item)}, {'A': 900, 'Box': 100, 'B': 800});
+      expect(merged.map((item) => item.title), ['A', 'Box', 'B', 'J']);
+      expect(merged.map(lastContentMergeKey), [900, 900, 800, 700]);
     });
 
     test('oldest first the dates never drop below the ones before them', () async {
@@ -608,7 +613,7 @@ void main() {
 
       expect(merged.map((item) => item.title), ['D', 'C', 'B', 'A']);
       expect(merged.map((item) => item.lastContentAddedAt), [null, null, 800, 900]);
-      expect(merged.map(lastContentMergeKey), [0, 0, 800, 900]);
+      expect(merged.map(lastContentMergeKey), [253402300799, 253402300799, 800, 900]);
     });
   });
 }

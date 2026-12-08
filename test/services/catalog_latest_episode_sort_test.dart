@@ -70,6 +70,7 @@ void main() {
     required List<Map<String, dynamic>> episodes,
     bool episodesFail = false,
     int failFirstReads = 0,
+    int? failReadsFrom,
   }) {
     final episodeReads = <Uri>[];
     final plex = PlexClient.forTesting(
@@ -93,7 +94,11 @@ void main() {
             start >= all.length ? const [] : all.sublist(start, (start + size).clamp(0, all.length));
         if (query['type'] == '4') {
           episodeReads.add(req.url);
-          if (episodesFail || episodeReads.length <= failFirstReads) return http.Response('busy', 503);
+          if (episodesFail ||
+              episodeReads.length <= failFirstReads ||
+              (failReadsFrom != null && episodeReads.length >= failReadsFrom)) {
+            return http.Response('busy', 503);
+          }
           return _json({
             'MediaContainer': {'totalSize': episodes.length, 'Metadata': slice(episodes)},
           });
@@ -244,7 +249,7 @@ void main() {
     expect(library.episodeReads, isEmpty);
   });
 
-  test('a failed read on the first page does not pin the library down against Jellyfin', () async {
+  test('a library whose first read fails waits below the dated series instead of above them', () async {
     final library = plexLibrary(
       shows: [showJson('a', y2019), showJson('b', y2019 + 1), showJson('c', y2019 + 2), showJson('d', y2019 + 3)],
       episodes: [
@@ -261,8 +266,55 @@ void main() {
 
     final merged = await _mergeIds(library.plex, jellyfin, pageSize: 2);
 
-    // The first page went out undated; the second page's read worked.
-    expect(merged, ['a', 'b', 'j', 'c', 'd']);
+    // The first page went out without any date: it waits below Jellyfin
+    // instead of jumping above it. The second page's read worked.
+    expect(merged, ['j', 'a', 'b', 'c', 'd']);
+  });
+
+  // A show the read did not reach is no newer than the last episode read:
+  // the stream is newest first.
+  ({List<Map<String, dynamic>> shows, List<Map<String, dynamic>> episodes}) halfRead(List<String> order) => (
+    shows: [for (final key in order) showJson(key, y2019)],
+    episodes: [
+      episodeJson('new', base + 900),
+      for (var i = 0; i < 299; i++) episodeJson('noise$i', base + 800 - i),
+      episodeJson('old', base + 100),
+      episodeJson('ancient', y2019 + 10),
+    ],
+  );
+
+  test('a show the read did not reach sorts no later than the last episode read', () async {
+    final half = halfRead(['new', 'old', 'ancient']);
+    final library = plexLibrary(shows: half.shows, episodes: half.episodes, failReadsFrom: 2);
+    final jellyfin = _jellyfinWith([
+      {'Id': 'j', 'Type': 'Series', 'Name': 'J', 'DateCreated': _iso(base + 5), 'DateLastMediaAdded': _iso(base + 600)},
+    ]);
+
+    final merged = await _mergeIds(library.plex, jellyfin);
+
+    // The first read ended at noise298 (+502): old and ancient are below it,
+    // and so below the Jellyfin series at +600.
+    expect(merged, ['new', 'j', 'old', 'ancient']);
+  });
+
+  test('oldest first a show the read did not reach keeps the same bound', () async {
+    final half = halfRead(['ancient', 'old', 'new']);
+    final library = plexLibrary(shows: half.shows, episodes: half.episodes, failReadsFrom: 2);
+    final jellyfin = _jellyfinWith([
+      {'Id': 'j', 'Type': 'Series', 'Name': 'J', 'DateCreated': _iso(base + 5), 'DateLastMediaAdded': _iso(base + 600)},
+    ]);
+
+    final merged = await _mergeIds(
+      library.plex,
+      jellyfin,
+      query: const UnifiedCatalogQuery(
+        kind: MediaKind.show,
+        sortField: UnifiedCatalogSortField.lastContentAdded,
+        sortDirection: LibrarySortDirection.ascending,
+      ),
+    );
+
+    expect(merged, ['ancient', 'old', 'j', 'new']);
   });
 
   test('an old Plex show with a recent episode sorts exactly against a Jellyfin series', () async {
@@ -435,11 +487,16 @@ JellyfinClient _jellyfinWith(List<Map<String, dynamic>> series) {
   return jellyfin;
 }
 
-Future<List<String>> _mergeIds(PlexClient plex, JellyfinClient jellyfin, {int pageSize = 50}) async {
+Future<List<String>> _mergeIds(
+  PlexClient plex,
+  JellyfinClient jellyfin, {
+  int pageSize = 50,
+  UnifiedCatalogQuery query = _latestEpisodeCatalog,
+}) async {
   CatalogLibrary catalogLibrary(String serverId, MediaBackend backend, String libraryId) =>
       (serverId: ServerId(serverId), serverName: serverId, libraryId: libraryId, backend: backend, libraryTitle: 'TV');
   final service = UnifiedCatalogService(
-    query: _latestEpisodeCatalog,
+    query: query,
     libraries: [
       catalogLibrary('plex-1', MediaBackend.plex, '2'),
       catalogLibrary('srv-1', MediaBackend.jellyfin, 'lib-tv'),

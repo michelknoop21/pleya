@@ -50,8 +50,19 @@ void main() {
   // Show sN's newest episode is the Nth of the stream, so dating sN reads the
   // stream up to N in pages of 2.
   _Stream stream(int shows) => _Stream([for (var i = 0; i < shows; i++) _episode('s$i', base - i)]);
-  PlexEpisodeDateScans scans(_Stream stream, {Duration budget = const Duration(seconds: 6)}) =>
-      PlexEpisodeDateScans((_) => stream.read, budget: budget, pageSize: 2, cap: 100);
+  PlexEpisodeDateScans scans(
+    _Stream stream, {
+    Duration budget = const Duration(seconds: 6),
+    Duration pageDeadline = const Duration(seconds: 9),
+    Duration reuseWindow = const Duration(seconds: 30),
+  }) => PlexEpisodeDateScans(
+    (_) => stream.read,
+    budget: budget,
+    pageDeadline: pageDeadline,
+    reuseWindow: reuseWindow,
+    pageSize: 2,
+    cap: 100,
+  );
 
   test('a slow read does not hold the page past its budget, and the next page gets what it read', () async {
     final episodes = stream(6);
@@ -63,7 +74,10 @@ void main() {
     expect(clock.elapsed, lessThan(const Duration(seconds: 2)));
 
     expect(first.map((item) => item.lastContentAddedAt), [base, null], reason: 's3 is behind the slow read');
-    expect(first.map((item) => item.lastContentSortKey), [null, null], reason: 'no date the stream did not give');
+    expect(first.map((item) => item.lastContentSortKey), [
+      null,
+      base - 1,
+    ], reason: 's3 is no newer than the last episode read');
 
     episodes.gate[2]!.complete();
     final second = await registry.date('2', [_show('s3')], offset: 2);
@@ -71,15 +85,63 @@ void main() {
     expect(episodes.starts, [0, 2], reason: 'the scan read on for the next page instead of starting over');
   });
 
-  test('a first page that never went out carries on with its scan when it is asked again', () async {
+  test('a page with no episode read at all goes out without a key', () async {
+    final episodes = stream(6);
+    episodes.gate[0] = Completer<void>();
+
+    final page = await scans(episodes, budget: const Duration(milliseconds: 50)).date('2', [_show('s0')], offset: 0);
+
+    expect(page.single.lastContentAddedAt, isNull);
+    expect(page.single.lastContentSortKey, isNull);
+    episodes.gate[0]!.complete();
+  });
+
+  test('a first page that just timed out carries on with its scan when it is asked again', () async {
     final episodes = stream(6);
     final registry = scans(episodes);
-    final timedOut = AbortController()..abort();
+    final timedOut = AbortController()..abort(timedOut: true);
 
     await registry.date('2', [_show('s1')], offset: 0, abort: timedOut);
     await registry.date('2', [_show('s1'), _show('s3')], offset: 0);
 
     expect(episodes.starts, [0, 2], reason: 'no read from the top again');
+  });
+
+  test('a first page stopped by a refresh or a closed screen starts over', () async {
+    final episodes = stream(6);
+    final registry = scans(episodes);
+    final closed = AbortController()..abort();
+
+    await registry.date('2', [_show('s1')], offset: 0, abort: closed);
+    await registry.date('2', [_show('s1'), _show('s3')], offset: 0);
+
+    expect(episodes.starts, [0, 0, 2]);
+  });
+
+  test('a first page that timed out long ago starts over', () async {
+    final episodes = stream(6);
+    final registry = scans(episodes, reuseWindow: const Duration(milliseconds: 10));
+    final timedOut = AbortController()..abort(timedOut: true);
+
+    await registry.date('2', [_show('s1')], offset: 0, abort: timedOut);
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    await registry.date('2', [_show('s1'), _show('s3')], offset: 0);
+
+    expect(episodes.starts, [0, 0, 2]);
+  });
+
+  test('a slow page fetch leaves the dates only the time left before the page deadline', () async {
+    final episodes = stream(6);
+    episodes.gate[0] = Completer<void>();
+    final registry = scans(episodes, pageDeadline: const Duration(milliseconds: 1000));
+    final fetch = Stopwatch()..start();
+    await Future<void>.delayed(const Duration(milliseconds: 900));
+
+    final page = await registry.date('2', [_show('s0')], offset: 0, elapsed: fetch.elapsed);
+
+    expect(fetch.elapsed, lessThan(const Duration(milliseconds: 1500)), reason: 'the fetch time counts');
+    expect(page.single.lastContentAddedAt, isNull);
+    episodes.gate[0]!.complete();
   });
 
   test('a first page that did go out starts a new scan, and the old one stops reading', () async {
@@ -131,6 +193,7 @@ void main() {
     final page = await registry.date('2', [_show('s1'), _show('s3')], offset: 2);
 
     expect(page.map((item) => item.lastContentAddedAt), [base - 1, null]);
+    expect(page.map((item) => item.lastContentSortKey), [null, base - 1]);
   });
 
   test('the stream ends on its reported length, not on a short page', () async {

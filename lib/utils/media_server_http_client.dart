@@ -55,8 +55,15 @@ class AbortController {
 
   bool get isAborted => _completer.isCompleted;
 
-  void abort() {
-    if (!_completer.isCompleted) _completer.complete();
+  /// Whether the request was stopped because it ran out of time, rather than
+  /// because nobody needs the answer anymore (a refresh or a closed screen).
+  bool get timedOut => _timedOut;
+  bool _timedOut = false;
+
+  void abort({bool timedOut = false}) {
+    if (_completer.isCompleted) return;
+    _timedOut = timedOut;
+    _completer.complete();
   }
 }
 
