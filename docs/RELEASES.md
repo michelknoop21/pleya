@@ -47,6 +47,49 @@ Nothing user-facing since the last published build.
   it was feeding rather than letting it run to the end of the file. Measured at under half a
   second on the test rig, against a documented ceiling of two seconds.
 
+## 2.8.1 · build 468 · 8 December 2026 · iPhone, iPad, Apple TV and Mac
+
+<!-- commit: 4c4d5b2e21397fca73af8e3ea50517c432854744 -->
+
+Available to internal TestFlight testers on iPhone, iPad, Apple TV and Mac.
+
+### Fixed
+
+- **New titles show up in All Movies and All Series.** They already appeared on Home, but the
+  catalogue kept the list it loaded when you first opened it. Opening the page on a list older
+  than two minutes now reloads the visible part first (at most a few seconds), and a new title
+  gets its place in the sort order. While the page is open the order stays put; a title that
+  arrives then gets its place the next time you open the page. A server that stays offline does
+  not stop this. On Apple TV the page then opens at the top instead of on the card you left.
+  With the local index switched on, a freshly added title is picked up at the next sync instead
+  of after an hour.
+- **The iPhone detail backdrop is cropped around the face or subject**, the same way the Home
+  hero already was. Before, a face off to one side could fall outside the picture.
+- **The list stays where it was after a choice in the long-press menu.** Marking a title as
+  watched or unwatched, or deleting it, no longer blanks the grid and jumps you back to the top
+  of All Movies, All Series or a library.
+- **The scroll wheel on iPhone follows a list that loads more** while you hold it at the end,
+  and now turns along, without ticks, when you scroll the list normally (not with Reduce Motion
+  on).
+- **Apple TV episode rows start at episode 1.** The extra season card in front of it is gone;
+  the season action below the row still resumes the season. The player timeline on Apple TV is
+  now one continuous bar without chapter markers, so that setting no longer shows there. The
+  chapter menu stays.
+
+### Notes
+
+Worth checking on hardware:
+
+- iPhone: the detail page of a film with the face off-centre (Ebenezer is a good one). The face
+  should be in view, not cut off at the edge.
+- All Movies and All Series on any device: a film added to the server shows up after reopening
+  the page.
+- Long-press a card halfway down All Movies, mark it as watched, and check the list stays put.
+- Apple TV: open a series; the row starts at episode 1 and the player timeline shows no chapter
+  gaps.
+- iPhone: hold the scroll wheel at the end of All Movies and check it follows as more titles
+  load.
+
 ## 2.8.1 · build 465 · 14 November 2026 · iPhone, iPad and Apple TV
 
 <!-- commit: 377dfee0e69fd11cdbced8263f26d086f124362a -->
