@@ -903,7 +903,7 @@ class _FakeHeroClient implements MediaServerClient {
   /// the call lands in [noSuchMethod] and the run logs a failed fetch on a test
   /// that is otherwise fine, which reads as a defect and is not one.
   @override
-  Future<List<MediaItem>> fetchRecentlyAddedShows({int limit = 50}) async => const [];
+  Future<List<MediaItem>> fetchRecentlyAddedShows({int limit = 50, Set<String>? hiddenLibraryKeys}) async => const [];
 
   @override
   String? get serverName => 'Server';

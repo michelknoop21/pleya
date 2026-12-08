@@ -245,11 +245,14 @@ class DataAggregationService {
     return (items: items, succeededServerIds: succeededServerIds);
   }
 
-  /// Newest *added* shows across all servers, one tile per series.
+  /// Series that most recently got new content (a new series, season or
+  /// episode) across all servers, one tile per series.
   ///
-  /// Mirrors [getLatestMoviesFromAllServers] except for the sort: for series
-  /// the release date is the show's first-aired year, which says nothing about
-  /// when it landed on the server, so `addedAt` is the primary key here.
+  /// Mirrors [getLatestMoviesFromAllServers] except for the sort. A series'
+  /// release date is its first-aired year and its own `addedAt` the day it
+  /// first arrived, so neither moves when a new season lands; the key is
+  /// `lastContentAddedAt`, falling back to `addedAt` for a backend that does
+  /// not report it.
   Future<OnDeckAggregationResult> getLatestShowsFromAllServers({
     int? limit,
     Set<String>? hiddenLibraryKeys,
@@ -261,10 +264,16 @@ class DataAggregationService {
       return (items: const <MediaItem>[], succeededServerIds: const <String>{});
     }
 
+    final cap = limit ?? 12;
     final results = await Future.wait(
       clients.entries.map((entry) async {
         try {
-          final items = await entry.value.fetchRecentlyAddedShows(limit: 50);
+          // Plex and Pleya Server load each series the row shows, so ask for
+          // the row plus a margin for duplicates across servers, not fifty.
+          final items = await entry.value.fetchRecentlyAddedShows(
+            limit: cap + _latestShowsMargin,
+            hiddenLibraryKeys: hiddenLibraryKeys,
+          );
           return (serverId: entry.key, items: items);
         } catch (e, st) {
           appLogger.e('Failed latest-shows fetch from ${entry.key}', error: e, stackTrace: st);
@@ -285,7 +294,8 @@ class DataAggregationService {
     // episodes into a shows row.
     candidates = candidates.where((item) => item.kind == MediaKind.show).toList();
 
-    candidates.sort((a, b) => (b.addedAt ?? 0).compareTo(a.addedAt ?? 0));
+    int lastAdded(MediaItem item) => item.lastContentAddedAt ?? item.addedAt ?? 0;
+    candidates.sort((a, b) => lastAdded(b).compareTo(lastAdded(a)));
 
     final seen = <String>{};
     final deduped = <MediaItem>[];
@@ -294,12 +304,15 @@ class DataAggregationService {
       deduped.add(item);
     }
 
-    final cap = limit ?? 12;
     final items = cap < deduped.length ? deduped.sublist(0, cap) : deduped;
 
     appLogger.i('Fetched ${items.length} latest shows from all servers');
     return (items: items, succeededServerIds: succeededServerIds);
   }
+
+  /// Series each server resolves beyond the row's cap, for the cards that one
+  /// series on two servers merges into one.
+  static const int _latestShowsMargin = 4;
 
   /// Parsed release date, or null when the item has no usable
   /// `originallyAvailableAt` (those items are outside the release window).

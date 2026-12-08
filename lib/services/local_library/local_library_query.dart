@@ -9,7 +9,9 @@ List<MediaItem>? queryLocalLibrary(List<MediaItem> items, LibraryQuery query) {
   if (query.filters.isNotEmpty || query.favoritesOnly || (query.audioLanguages?.isNotEmpty ?? false)) return null;
   final sortField = query.sort?.field == 'titleSort' ? 'title' : query.sort?.field ?? 'title';
   final field = UnifiedCatalogSortField.values.where((f) => f.libraryQueryField == sortField).firstOrNull;
-  if (field == null) return null;
+  // The index stores no date of a series' newest episode (Plex reports none on
+  // the series), so this sort always asks the server.
+  if (field == null || field == UnifiedCatalogSortField.lastContentAdded) return null;
   final needle = query.search?.trim().toLowerCase() ?? '';
   bool any(List<String>? selected, List<String>? actual) =>
       selected == null ||

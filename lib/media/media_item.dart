@@ -72,6 +72,21 @@ sealed class MediaItem with _$MediaItem {
     int? viewedLeafCount,
     int? childCount,
     int? addedAt,
+
+    /// When content was last added to a series (a new season or episode),
+    /// in the same epoch seconds as [addedAt]. Only set where a backend reports
+    /// it (Jellyfin `DateLastMediaAdded`) or a client derives it from the
+    /// server's recently-added list; [addedAt] stays the date the item itself
+    /// first arrived.
+    int? lastContentAddedAt,
+
+    /// The Nieuwste aflevering merge key where it differs from
+    /// [lastContentAddedAt]: an upper bound the client or the merge derived
+    /// (a Plex series past the episode scan's cap, a date that would run
+    /// against its server's own order). Never stored: it belongs to one
+    /// catalog run. For ordering only, never shown: what a
+    /// card shows stays [lastContentAddedAt], the date the server reported.
+    int? lastContentSortKey,
     int? updatedAt,
     double? rating,
     double? userRating,
@@ -133,6 +148,8 @@ sealed class MediaItem with _$MediaItem {
         viewedLeafCount: viewedLeafCount,
         childCount: childCount,
         addedAt: addedAt,
+        lastContentAddedAt: lastContentAddedAt,
+        lastContentSortKey: lastContentSortKey,
         updatedAt: updatedAt,
         rating: rating,
         userRating: userRating,
@@ -193,6 +210,8 @@ sealed class MediaItem with _$MediaItem {
         viewedLeafCount: viewedLeafCount,
         childCount: childCount,
         addedAt: addedAt,
+        lastContentAddedAt: lastContentAddedAt,
+        lastContentSortKey: lastContentSortKey,
         updatedAt: updatedAt,
         rating: rating,
         userRating: userRating,
@@ -251,6 +270,8 @@ sealed class MediaItem with _$MediaItem {
         viewedLeafCount: viewedLeafCount,
         childCount: childCount,
         addedAt: addedAt,
+        lastContentAddedAt: lastContentAddedAt,
+        lastContentSortKey: lastContentSortKey,
         updatedAt: updatedAt,
         rating: rating,
         userRating: userRating,
@@ -309,6 +330,8 @@ sealed class MediaItem with _$MediaItem {
         viewedLeafCount: viewedLeafCount,
         childCount: childCount,
         addedAt: addedAt,
+        lastContentAddedAt: lastContentAddedAt,
+        lastContentSortKey: lastContentSortKey,
         updatedAt: updatedAt,
         rating: rating,
         userRating: userRating,
@@ -376,6 +399,8 @@ sealed class MediaItem with _$MediaItem {
     @JsonKey(fromJson: flexibleInt) int? viewedLeafCount,
     @JsonKey(fromJson: flexibleInt) int? childCount,
     @JsonKey(fromJson: flexibleInt) int? addedAt,
+    @JsonKey(fromJson: flexibleInt) int? lastContentAddedAt,
+    @JsonKey(includeFromJson: false, includeToJson: false) int? lastContentSortKey,
     @JsonKey(fromJson: flexibleInt) int? updatedAt,
     @JsonKey(fromJson: flexibleDouble) double? rating,
     @JsonKey(fromJson: flexibleDouble) double? audienceRating,
@@ -454,6 +479,8 @@ sealed class MediaItem with _$MediaItem {
     @JsonKey(fromJson: flexibleInt) int? viewedLeafCount,
     @JsonKey(fromJson: flexibleInt) int? childCount,
     @JsonKey(fromJson: flexibleInt) int? addedAt,
+    @JsonKey(fromJson: flexibleInt) int? lastContentAddedAt,
+    @JsonKey(includeFromJson: false, includeToJson: false) int? lastContentSortKey,
     @JsonKey(fromJson: flexibleInt) int? updatedAt,
     @JsonKey(fromJson: flexibleDouble) double? rating,
     @JsonKey(fromJson: flexibleDouble) double? userRating,
@@ -524,6 +551,8 @@ sealed class MediaItem with _$MediaItem {
     @JsonKey(fromJson: flexibleInt) int? viewedLeafCount,
     @JsonKey(fromJson: flexibleInt) int? childCount,
     @JsonKey(fromJson: flexibleInt) int? addedAt,
+    @JsonKey(fromJson: flexibleInt) int? lastContentAddedAt,
+    @JsonKey(includeFromJson: false, includeToJson: false) int? lastContentSortKey,
     @JsonKey(fromJson: flexibleInt) int? updatedAt,
     @JsonKey(fromJson: flexibleDouble) double? rating,
     @JsonKey(fromJson: flexibleDouble) double? userRating,
@@ -592,6 +621,8 @@ sealed class MediaItem with _$MediaItem {
     @JsonKey(fromJson: flexibleInt) int? viewedLeafCount,
     @JsonKey(fromJson: flexibleInt) int? childCount,
     @JsonKey(fromJson: flexibleInt) int? addedAt,
+    @JsonKey(fromJson: flexibleInt) int? lastContentAddedAt,
+    @JsonKey(includeFromJson: false, includeToJson: false) int? lastContentSortKey,
     @JsonKey(fromJson: flexibleInt) int? updatedAt,
     @JsonKey(fromJson: flexibleDouble) double? rating,
     @JsonKey(fromJson: flexibleDouble) double? userRating,

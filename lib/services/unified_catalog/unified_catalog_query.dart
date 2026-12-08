@@ -39,6 +39,10 @@ enum UnifiedCatalogSortField {
   progress('viewOffset'),
   plays('viewCount'),
   addedAt('addedAt'),
+
+  /// When a series last got new content (a season or an episode), Plex's own
+  /// `episode.addedAt` sort ("Last Episode Date Added"). Series only.
+  lastContentAdded('episode.addedAt'),
   recentlyWatched('lastViewedAt'),
   resolution('mediaHeight');
 
@@ -112,6 +116,7 @@ class UnifiedCatalogQuery {
     officialRatings: officialRatings,
     years: years,
     tags: tags,
+    dateLastContent: sortField == UnifiedCatalogSortField.lastContentAdded,
   );
 
   @override
@@ -198,6 +203,7 @@ Object? _sortKey(MediaItem item, UnifiedCatalogSortField field) {
     UnifiedCatalogSortField.progress => positive(item.viewOffsetMs),
     UnifiedCatalogSortField.plays => positive(item.viewCount),
     UnifiedCatalogSortField.addedAt => item.addedAt,
+    UnifiedCatalogSortField.lastContentAdded => lastContentMergeKey(item),
     UnifiedCatalogSortField.recentlyWatched => item.lastViewedAt,
     UnifiedCatalogSortField.resolution => _tallestVersion(item),
   };
@@ -292,3 +298,13 @@ int Function(MediaItem a, MediaItem b) unifiedCatalogSortComparator(
 /// [unifiedCatalogSortComparator] for one [UnifiedCatalogQuery].
 int Function(MediaItem a, MediaItem b) unifiedCatalogItemComparator(UnifiedCatalogQuery query) =>
     unifiedCatalogSortComparator(query.sortField, query.sortDirection);
+
+/// The date Nieuwste aflevering merges [item] on.
+///
+/// A derived upper bound ([MediaItem.lastContentSortKey]) goes first: on Plex
+/// a series the episode scan did not reach within its cap is placed at the
+/// last episode it read (`PlexEpisodeDateScan`), and the merge keeps each
+/// library's keys in its server's order (`UnifiedCatalogService`). Then the date the server reported,
+/// then the date the series first arrived: a series that never got an episode
+/// after its first one has that as its last addition.
+int? lastContentMergeKey(MediaItem item) => item.lastContentSortKey ?? item.lastContentAddedAt ?? item.addedAt;

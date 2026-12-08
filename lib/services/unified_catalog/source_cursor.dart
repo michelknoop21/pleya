@@ -96,6 +96,18 @@ class UnifiedSourceCursor {
 
   int offset = 0;
 
+  /// The last Nieuwste aflevering date this library passed on, for
+  /// [UnifiedCatalogService] to keep the next one from overtaking it.
+  ///
+  /// The library sends its own order, but not every title carries the date it
+  /// was sorted on: a Plex series past the episode scan's cap and a Jellyfin
+  /// one without `DateLastMediaAdded` fall back to the date the series first
+  /// arrived, or a bound. That fallback can be newer than the title the server put
+  /// before it, and the merge, which places titles by date, would then show a
+  /// date that climbs inside one library. Kept across pages; a new query
+  /// starts a new cursor.
+  int? monotonicKey;
+
   /// Items fetched but not yet popped by the merge. Bounded to at most one
   /// page (hoofdstuk 12.7's buffercap) — a cursor never holds more than the
   /// page it most recently fetched, until [releaseHeldBack] appends what it held

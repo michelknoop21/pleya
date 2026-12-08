@@ -21,6 +21,7 @@ import 'package:pleya/services/jellyfin_client.dart';
 import 'package:pleya/services/multi_server_manager.dart';
 import 'package:pleya/services/plex_api_cache.dart';
 import 'package:pleya/services/plex_client.dart';
+import 'package:pleya/utils/global_key_utils.dart';
 
 JellyfinConnection _conn() => _connFor(serverId: 'srv-1', baseUrl: 'https://jf.example.com');
 
@@ -905,7 +906,22 @@ void main() {
       expect(ids, isEmpty);
     });
 
-    test('getLatestShowsFromAllServers sorts by addedAt, dedupes cross-server, drops episodes', () async {
+    test('getLatestShowsFromAllServers ranks series on their last added content across servers', () async {
+      // Epoch seconds, the unit of MediaItem.addedAt on every backend.
+      const base = 1765000000;
+      String iso(int seconds) => DateTime.fromMillisecondsSinceEpoch(seconds * 1000, isUtc: true).toIso8601String();
+      Map<String, dynamic> show(String key, int addedAt, {String? guid}) => {
+        'ratingKey': key,
+        'key': '/library/metadata/$key/children',
+        'type': 'show',
+        'title': 'Show $key',
+        'guid': guid ?? 'plex://show/$key',
+        'addedAt': addedAt,
+        'librarySectionID': 2,
+      };
+
+      final plexPaths = <String>[];
+      final metadataQueries = <Map<String, String>>[];
       final plex = PlexClient.forTesting(
         config: PlexConfig(
           baseUrl: 'https://plex.example.com',
@@ -917,17 +933,74 @@ void main() {
         serverId: ServerId('plex-1'),
         serverName: 'Plex',
         httpClient: MockClient((req) async {
-          if (req.url.path == '/library/all' && req.url.queryParameters['type'] == '2') {
-            return _json({
-              'MediaContainer': {
-                'Metadata': [
-                  {'ratingKey': 'show-old', 'type': 'show', 'title': 'Old Show', 'guid': 'guid-old', 'addedAt': 100},
-                  {'ratingKey': 'show-new', 'type': 'show', 'title': 'New Show', 'guid': 'guid-new', 'addedAt': 500},
-                  // Episode must never reach a shows row.
-                  {'ratingKey': 'ep', 'type': 'episode', 'title': 'Ep', 'addedAt': 999},
-                ],
-              },
-            });
+          plexPaths.add(req.url.path);
+          switch (req.url.path) {
+            // The server's own recently-added list: episodes, seasons, movies
+            // and new shows mixed, newest first.
+            case '/library/recentlyAdded':
+              return _json({
+                'MediaContainer': {
+                  'Metadata': [
+                    {
+                      'ratingKey': 'simpsons-s38e1',
+                      'type': 'episode',
+                      'title': 'S38E1',
+                      'parentRatingKey': 'simpsons-s38',
+                      'grandparentRatingKey': 'simpsons',
+                      'addedAt': base + 900,
+                      'librarySectionID': 2,
+                    },
+                    {
+                      'ratingKey': 'film',
+                      'type': 'movie',
+                      'title': 'Film',
+                      'addedAt': base + 880,
+                      'librarySectionID': 1,
+                    },
+                    {
+                      'ratingKey': 'murders-s1',
+                      'type': 'season',
+                      'title': 'Season 1',
+                      'parentRatingKey': 'murders',
+                      'addedAt': base + 800,
+                      'librarySectionID': 2,
+                    },
+                    show('brand-new', base + 700),
+                    {
+                      'ratingKey': 'simpsons-s37e9',
+                      'type': 'episode',
+                      'title': 'S37E9',
+                      'parentRatingKey': 'simpsons-s37',
+                      'grandparentRatingKey': 'simpsons',
+                      'addedAt': base + 600,
+                      'librarySectionID': 2,
+                    },
+                  ],
+                },
+              });
+            // One light read for every series the list does not carry.
+            case '/library/metadata/simpsons,murders':
+              metadataQueries.add(req.url.queryParameters);
+              return _json({
+                'MediaContainer': {
+                  'Metadata': [
+                    show('simpsons', base + 100),
+                    // Shares its guid with a Jellyfin series below: one card.
+                    show('murders', base + 200, guid: 'jf-old'),
+                  ],
+                },
+              });
+            // The shows themselves, ordered on the date each series first arrived.
+            case '/library/all':
+              return _json({
+                'MediaContainer': {
+                  'Metadata': [
+                    show('brand-new', base + 700),
+                    show('murders', base + 200, guid: 'jf-old'),
+                    show('simpsons', base + 100),
+                  ],
+                },
+              });
           }
           return http.Response('unexpected request', 500);
         }),
@@ -935,14 +1008,88 @@ void main() {
       addTearDown(plex.close);
       manager.debugRegisterClientForTesting(plex);
 
+      final jellyfinRequests = <Uri>[];
       final jellyfin = JellyfinClient.forTesting(
         connection: _conn(),
         httpClient: MockClient((req) async {
-          if (req.url.path == '/Users/user-1/Items/Latest') {
-            // Same series as Plex's newest (shared guid) → deduped away.
-            return _json([
-              {'Id': 'jf-show', 'Type': 'Series', 'Name': 'New Show', 'ProviderIds': {}, 'DateCreated': null},
-            ]);
+          jellyfinRequests.add(req.url);
+          final series = [
+            // An old series that just got a new episode.
+            {
+              'Id': 'hostage',
+              'Type': 'Series',
+              'Name': 'American Hostage',
+              'DateCreated': iso(base + 50),
+              'DateLastMediaAdded': iso(base + 850),
+            },
+            {
+              'Id': 'jf-old',
+              'Type': 'Series',
+              'Name': 'Old Series',
+              'DateCreated': iso(base + 300),
+              'DateLastMediaAdded': iso(base + 300),
+            },
+          ];
+          if (req.url.path == '/Items' || req.url.path == '/Users/user-1/Items') {
+            return _json({'Items': series, 'TotalRecordCount': series.length});
+          }
+          if (req.url.path == '/Users/user-1/Items/Latest') return _json(series);
+          return http.Response('unexpected request', 500);
+        }),
+      );
+      addTearDown(jellyfin.close);
+      manager.debugRegisterClientForTesting(jellyfin);
+
+      final result = await service.getLatestShowsFromAllServers(limit: 12);
+
+      // The Simpsons (new episode) and Only Murders (new season) lead; the
+      // movie, the seasons and the episodes never become cards of their own.
+      expect(result.items.map((item) => item.id), ['simpsons', 'hostage', 'murders', 'brand-new']);
+      expect(result.items.every((item) => item.kind == MediaKind.show), isTrue);
+      // The row never moves a series' own first-added date.
+      expect(result.items.firstWhere((item) => item.id == 'simpsons').addedAt, base + 100);
+      expect(result.succeededServerIds, {'plex-1', 'srv-1'});
+      // A show the recently-added list already carries is not fetched again,
+      // and the others come in one request without files, streams or reviews.
+      expect(plexPaths.where((path) => path.startsWith('/library/metadata/')), ['/library/metadata/simpsons,murders']);
+      expect(metadataQueries.single['includeGuids'], '1');
+      expect(
+        metadataQueries.single.keys,
+        isNot(anyOf(contains('checkFiles'), contains('includeStreams'), contains('includeReviews'))),
+      );
+
+      final seriesRequest = jellyfinRequests.singleWhere((uri) => uri.path != '/Users/user-1/Items/Latest');
+      expect(seriesRequest.queryParameters['SortBy'], 'DateLastContentAdded');
+      expect(seriesRequest.queryParameters['SortOrder'], 'Descending');
+      expect(seriesRequest.queryParameters['IncludeItemTypes'], 'Series');
+      expect(seriesRequest.queryParameters['Recursive'], 'true');
+      expect(seriesRequest.queryParameters['Fields'], contains('DateLastMediaAdded'));
+    });
+
+    test('getLatestShowsFromAllServers keeps the row when one server fails', () async {
+      final plex = PlexClient.forTesting(
+        config: PlexConfig(
+          baseUrl: 'https://plex.example.com',
+          token: 'token',
+          clientIdentifier: 'client-id',
+          product: 'Plezy',
+          version: 'test',
+        ),
+        serverId: ServerId('plex-1'),
+        serverName: 'Plex',
+        httpClient: MockClient((req) async => http.Response('down', 503)),
+      );
+      addTearDown(plex.close);
+      manager.debugRegisterClientForTesting(plex);
+
+      final jellyfin = JellyfinClient.forTesting(
+        connection: _conn(),
+        httpClient: MockClient((req) async {
+          if (req.url.path == '/Users/user-1/Items/Latest' || req.url.path == '/Items') {
+            final series = [
+              {'Id': 'jf-show', 'Type': 'Series', 'Name': 'Show', 'DateCreated': '2026-12-01T10:00:00Z'},
+            ];
+            return req.url.path == '/Items' ? _json({'Items': series, 'TotalRecordCount': 1}) : _json(series);
           }
           return http.Response('unexpected request', 500);
         }),
@@ -952,8 +1099,196 @@ void main() {
 
       final result = await service.getLatestShowsFromAllServers(limit: 12);
 
-      expect(result.items.map((item) => item.id), ['show-new', 'show-old', 'jf-show']);
-      expect(result.items.every((item) => item.kind == MediaKind.show), isTrue);
+      expect(result.items.map((item) => item.id), ['jf-show']);
+    });
+
+    group('Plex resolves only the series the row can show', () {
+      PlexClient plexWithWindow(
+        List<Map<String, dynamic>> window, {
+        required List<Uri> requests,
+        bool batchFails = false,
+        bool batchUnreachable = false,
+        int batchStatus = 414,
+      }) {
+        final plex = PlexClient.forTesting(
+          config: PlexConfig(
+            baseUrl: 'https://plex.example.com',
+            token: 'token',
+            clientIdentifier: 'client-id',
+            product: 'Plezy',
+            version: 'test',
+          ),
+          serverId: ServerId('plex-1'),
+          serverName: 'Plex',
+          httpClient: MockClient((req) async {
+            requests.add(req.url);
+            if (req.url.path == '/library/recentlyAdded') {
+              return _json({
+                'MediaContainer': {'Metadata': window},
+              });
+            }
+            const prefix = '/library/metadata/';
+            if (req.url.path.startsWith(prefix)) {
+              final keys = req.url.path.substring(prefix.length).split(',');
+              if (batchFails && keys.length > 1) return http.Response('refused', batchStatus);
+              if (batchUnreachable) throw http.ClientException('connection refused', req.url);
+              return _json({
+                'MediaContainer': {
+                  'Metadata': [
+                    for (final key in keys)
+                      {
+                        'ratingKey': key,
+                        'type': 'show',
+                        'title': 'Show $key',
+                        'addedAt': 1,
+                        'librarySectionID': key == 'hidden' ? 3 : 2,
+                      },
+                  ],
+                },
+              });
+            }
+            return http.Response('unexpected request', 500);
+          }),
+        );
+        addTearDown(plex.close);
+        manager.debugRegisterClientForTesting(plex);
+        return plex;
+      }
+
+      Map<String, dynamic> episode(String series, int addedAt, {int library = 2}) => {
+        'ratingKey': '$series-e$addedAt',
+        'type': 'episode',
+        'parentRatingKey': '$series-s1',
+        'grandparentRatingKey': series,
+        'addedAt': addedAt,
+        'librarySectionID': library,
+      };
+
+      List<Uri> metadataRequests(List<Uri> requests) =>
+          requests.where((uri) => uri.path.startsWith('/library/metadata/')).toList();
+
+      test('a dozen cards cost one request for sixteen series, not one heavy read per series', () async {
+        final requests = <Uri>[];
+        plexWithWindow([for (var i = 0; i < 30; i++) episode('s$i', 1000 - i)], requests: requests);
+
+        final result = await service.getLatestShowsFromAllServers(limit: 12);
+
+        expect(result.items.map((item) => item.id), [for (var i = 0; i < 12; i++) 's$i']);
+        final reads = metadataRequests(requests);
+        expect(reads, hasLength(1));
+        expect(reads.single.path, '/library/metadata/${[for (var i = 0; i < 16; i++) 's$i'].join(',')}');
+        expect(reads.single.queryParameters, isNot(contains('checkFiles')));
+      });
+
+      test('a server that refuses the batched read is asked per series, still light', () async {
+        final requests = <Uri>[];
+        plexWithWindow([for (var i = 0; i < 3; i++) episode('s$i', 1000 - i)], requests: requests, batchFails: true);
+
+        final result = await service.getLatestShowsFromAllServers(limit: 12);
+
+        expect(result.items.map((item) => item.id), ['s0', 's1', 's2']);
+        final single = metadataRequests(requests).where((uri) => !uri.path.contains(',')).toList();
+        expect(
+          single.map((uri) => uri.path),
+          unorderedEquals(['/library/metadata/s0', '/library/metadata/s1', '/library/metadata/s2']),
+        );
+        for (final uri in single) {
+          expect(uri.queryParameters, isNot(contains('checkFiles')));
+          expect(uri.queryParameters['includeGuids'], '1');
+        }
+      });
+
+      test('a server that turns the request away for a reason one key would share is not asked per series', () async {
+        for (final status in [401, 403, 408, 429]) {
+          final requests = <Uri>[];
+          plexWithWindow(
+            [for (var i = 0; i < 3; i++) episode('s$i', 1000 - i)],
+            requests: requests,
+            batchFails: true,
+            batchStatus: status,
+          );
+
+          await service.getLatestShowsFromAllServers(limit: 12);
+
+          expect(metadataRequests(requests).where((uri) => !uri.path.contains(',')), isEmpty, reason: 'HTTP $status');
+          manager.dispose();
+          manager = MultiServerManager();
+          service = DataAggregationService(manager);
+        }
+      });
+
+      test('a server that cannot be reached is not asked again per series', () async {
+        final requests = <Uri>[];
+        plexWithWindow(
+          [for (var i = 0; i < 3; i++) episode('s$i', 1000 - i)],
+          requests: requests,
+          batchUnreachable: true,
+        );
+
+        final result = await service.getLatestShowsFromAllServers(limit: 12);
+
+        expect(result.items, isEmpty);
+        expect(
+          metadataRequests(requests).where((uri) => !uri.path.contains(',')),
+          isEmpty,
+          reason: 'only an answer that refuses the joined keys is worth a request per series',
+        );
+      });
+
+      test('a series in a hidden library is never loaded, and leaves its slot to a visible one', () async {
+        final requests = <Uri>[];
+        plexWithWindow([
+          episode('hidden', 1000, library: 3),
+          for (var i = 0; i < 20; i++) episode('s$i', 900 - i),
+        ], requests: requests);
+
+        final result = await service.getLatestShowsFromAllServers(
+          limit: 12,
+          hiddenLibraryKeys: {buildGlobalKey(ServerId('plex-1'), '3')},
+        );
+
+        expect(result.items.map((item) => item.id), [for (var i = 0; i < 12; i++) 's$i']);
+        final keys = metadataRequests(requests).expand((uri) => uri.path.split('/').last.split(',')).toList();
+        expect(keys, isNot(contains('hidden')));
+        expect(keys, hasLength(16), reason: 'the hidden series does not eat into the margin');
+      });
+    });
+
+    test('Emby asks its series under the user, without a userId parameter', () async {
+      final requests = <Uri>[];
+      final emby = JellyfinClient.forTesting(
+        connection: _conn().copyWith(isEmby: true),
+        httpClient: MockClient((req) async {
+          requests.add(req.url);
+          if (req.url.path == '/Users/user-1/Items') {
+            return _json({
+              'Items': [
+                {
+                  'Id': 'emby-show',
+                  'Type': 'Series',
+                  'Name': 'Emby Show',
+                  'DateCreated': '2025-01-01T00:00:00.0000000Z',
+                  'DateLastMediaAdded': '2026-12-07T20:00:00.0000000Z',
+                },
+              ],
+              'TotalRecordCount': 1,
+            });
+          }
+          if (req.url.path == '/Users/user-1/Items/Latest') return _json(const <Object>[]);
+          return http.Response('unexpected request', 500);
+        }),
+      );
+      addTearDown(emby.close);
+      manager.debugRegisterClientForTesting(emby);
+
+      final result = await service.getLatestShowsFromAllServers(limit: 12);
+
+      expect(result.items.map((item) => item.id), ['emby-show']);
+      expect(result.items.single.lastContentAddedAt, DateTime.utc(2026, 12, 7, 20).millisecondsSinceEpoch ~/ 1000);
+      final request = requests.singleWhere((uri) => uri.path == '/Users/user-1/Items');
+      expect(request.queryParameters, isNot(contains('userId')));
+      expect(request.queryParameters['SortBy'], 'DateLastContentAdded');
+      expect(requests.where((uri) => uri.path == '/Items'), isEmpty);
     });
 
     test('per-library hubs skip playback rows and fetch in bounded batches', () async {

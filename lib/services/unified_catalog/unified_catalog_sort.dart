@@ -18,6 +18,9 @@ enum UnifiedCatalogSort {
   titleDesc(UnifiedCatalogSortField.title, LibrarySortDirection.descending),
   recentlyAdded(UnifiedCatalogSortField.addedAt, LibrarySortDirection.descending),
   oldestAdded(UnifiedCatalogSortField.addedAt, LibrarySortDirection.ascending),
+  // One way only: the point is the series that just got something new. Series
+  // only, see `unifiedFilterCapabilitiesFor`.
+  latestEpisode(UnifiedCatalogSortField.lastContentAdded, LibrarySortDirection.descending),
   newestRelease(UnifiedCatalogSortField.releaseDate, LibrarySortDirection.descending),
   oldestRelease(UnifiedCatalogSortField.releaseDate, LibrarySortDirection.ascending),
   recentlyWatched(UnifiedCatalogSortField.recentlyWatched, LibrarySortDirection.descending),
@@ -55,6 +58,7 @@ enum UnifiedCatalogSort {
     titleDesc,
     recentlyAdded,
     oldestAdded,
+    latestEpisode,
     newestRelease,
     oldestRelease,
     yearNewest,
