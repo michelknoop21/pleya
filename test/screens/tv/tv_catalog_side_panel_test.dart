@@ -280,7 +280,8 @@ void main() {
     testWidgets('shows a row per field, the direction arrow on the active one only', (tester) async {
       await openSortPage(tester);
 
-      for (final field in UnifiedCatalogSortField.values) {
+      // This catalog is films: Nieuwste aflevering is a series-only row.
+      for (final field in UnifiedCatalogSortField.values.where((f) => f != UnifiedCatalogSortField.lastContentAdded)) {
         await tester.scrollUntilVisible(find.text(tvCatalogSortFieldLabel(field)), 40, scrollable: _panelScroll());
         expect(find.text(tvCatalogSortFieldLabel(field)), findsOneWidget, reason: field.name);
       }
@@ -361,7 +362,9 @@ void main() {
       expect(find.byIcon(Symbols.check_rounded), findsOneWidget, reason: 'the tick marks the field instead');
       expect(
         _focusedRow(),
-        contains('TvCatalogRailSubviewOption${librarySortMenu.indexOf(UnifiedCatalogSortField.recentlyWatched)}'),
+        contains(
+          'TvCatalogRailSubviewOption${librarySortMenu.where((f) => f != UnifiedCatalogSortField.lastContentAdded).toList().indexOf(UnifiedCatalogSortField.recentlyWatched)}',
+        ),
       );
 
       await h.press(tester, _select);
@@ -376,7 +379,9 @@ void main() {
         expect(tvCatalogSortAfterChoosing(sort, other).field, other);
         expect(
           tvCatalogCanReverse(sort),
-          sort != UnifiedCatalogSort.recentlyWatched && sort != UnifiedCatalogSort.mostProgress,
+          sort != UnifiedCatalogSort.recentlyWatched &&
+              sort != UnifiedCatalogSort.mostProgress &&
+              sort != UnifiedCatalogSort.latestEpisode,
         );
       }
       expect(

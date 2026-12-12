@@ -2290,6 +2290,7 @@
       "titleDesc": "Titel Z–A",
       "recentlyAdded": "Recent toegevoegd",
       "oldestAdded": "Oudst toegevoegd",
+      "latestEpisode": "Nieuwste aflevering",
       "newestRelease": "Nieuwste release",
       "oldestRelease": "Oudste release",
       "yearNewest": "Nieuwste jaar",
@@ -2307,6 +2308,7 @@
         "progress": "Voortgang",
         "plays": "Afgespeeld",
         "addedAt": "Toegevoegd",
+        "lastContentAdded": "Nieuwste aflevering",
         "recentlyWatched": "Bekeken",
         "resolution": "Resolutie"
       },

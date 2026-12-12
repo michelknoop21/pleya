@@ -205,7 +205,10 @@ const Set<UnifiedCatalogSortField> _singleSourceSortFields = {UnifiedCatalogSort
 ///   has no user rating (the mapped `Likes` flag is not a sort), no playback
 ///   position and no resolution.
 /// * Pleya Server takes what `PleyaServerClient.fetchSortOptions` lists. The
-///   year is a year, so Release Date is not offered as if it were a date.
+///   year is a year, so Release Date is not offered as if it were a date. The
+///   protocol has no sort on a series' newest episode.
+/// * Nieuwste aflevering (`lastContentAdded`) is for series only: Plex
+///   `episode.addedAt`, Jellyfin and Emby `DateLastContentAdded`.
 /// * A local folder runs `LocalFolderClient._applySort`.
 Set<UnifiedCatalogSortField> _sortFieldsOf(MediaBackend backend, MediaKind? kind) => switch (backend) {
   MediaBackend.plex => {
@@ -220,10 +223,11 @@ Set<UnifiedCatalogSortField> _sortFieldsOf(MediaBackend backend, MediaKind? kind
     if (kind != MediaKind.show) UnifiedCatalogSortField.progress,
     UnifiedCatalogSortField.plays,
     UnifiedCatalogSortField.addedAt,
+    if (kind == MediaKind.show) UnifiedCatalogSortField.lastContentAdded,
     UnifiedCatalogSortField.recentlyWatched,
     if (kind != MediaKind.show) UnifiedCatalogSortField.resolution,
   },
-  MediaBackend.jellyfin => const {
+  MediaBackend.jellyfin => {
     UnifiedCatalogSortField.title,
     UnifiedCatalogSortField.year,
     UnifiedCatalogSortField.releaseDate,
@@ -233,6 +237,7 @@ Set<UnifiedCatalogSortField> _sortFieldsOf(MediaBackend backend, MediaKind? kind
     UnifiedCatalogSortField.duration,
     UnifiedCatalogSortField.plays,
     UnifiedCatalogSortField.addedAt,
+    if (kind == MediaKind.show) UnifiedCatalogSortField.lastContentAdded,
     UnifiedCatalogSortField.recentlyWatched,
   },
   MediaBackend.pleyaServer => const {

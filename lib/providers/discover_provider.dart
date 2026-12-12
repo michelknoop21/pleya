@@ -283,6 +283,10 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
     if (!audit.silent) _errorMessage = null;
     safeNotifyListeners();
 
+    // Awaited on every way out of the pass, the failing one included: a pass
+    // that returned while its series row was still on the way could publish
+    // that row over the row of the pass after it.
+    Future<void>? latestShowsApplied;
     try {
       if (!_multiServer.hasConnectedServers) {
         if (isProfileBinding()) return;
@@ -317,10 +321,21 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
         hiddenLibraryKeys: _hiddenLibraries.hiddenLibraryKeys,
       );
 
-      final latestShowsFuture = aggregation.getLatestShowsFromAllServers(
-        limit: 12,
-        hiddenLibraryKeys: _hiddenLibraries.hiddenLibraryKeys,
-      );
+      // The series row resolves series per server, so it can land after the
+      // hubs. It is published whenever it lands and never holds the hubs
+      // back; the pass only waits for it before it counts as full.
+      latestShowsApplied = aggregation
+          .getLatestShowsFromAllServers(limit: 12, hiddenLibraryKeys: _hiddenLibraries.hiddenLibraryKeys)
+          .then((fetched) {
+            if (isDisposed) return;
+            if (!audit.keepOld(fetched.succeededServerIds, 'latest shows')) {
+              _latestShowsHub = buildLatestShowsHub(fetched.items);
+            }
+            safeNotifyListeners();
+          })
+          .catchError((Object e, StackTrace st) {
+            appLogger.w('DiscoverProvider: latest shows failed', error: e, stackTrace: st);
+          });
 
       final fetchedOnDeck = await onDeckFuture;
       if (isDisposed) return;
@@ -341,16 +356,12 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
       }
       safeNotifyListeners();
 
-      final fetchedLatestShows = await latestShowsFuture;
-      if (isDisposed) return;
-      if (!audit.keepOld(fetchedLatestShows.succeededServerIds, 'latest shows')) {
-        _latestShowsHub = buildLatestShowsHub(fetchedLatestShows.items);
-      }
-      safeNotifyListeners();
-
       final fetchedHubs = await hubsFuture;
       if (isDisposed) return;
-      if (audit.keepOld(fetchedHubs.succeededServerIds, 'hubs')) return;
+      if (audit.keepOld(fetchedHubs.succeededServerIds, 'hubs')) {
+        await latestShowsApplied;
+        return;
+      }
 
       final filteredHubs = filterDiscoverHubs(fetchedHubs.hubs);
       orderDiscoverHubs(filteredHubs, _libraries.libraries);
@@ -360,8 +371,13 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
       _hubsState = DiscoverLoadState.loaded;
       _errorMessage = null;
       _loadedHubServerIds = fetchedHubs.succeededServerIds;
-      if (audit.complete) _refreshPolicy.markFullLoad();
       safeNotifyListeners();
+
+      // The personalized rows leave out what the series row shows, and a pass
+      // without the series row is not a full one.
+      await latestShowsApplied;
+      if (isDisposed) return;
+      if (audit.complete) _refreshPolicy.markFullLoad();
       // Refreshed on silent passes too: the rows keep what they showed on a
       // failure and never refetch a hub, and new titles and watch history are
       // exactly what they are built from.
@@ -375,6 +391,7 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
       );
     } catch (e) {
       appLogger.e('Failed to load discover content', error: e);
+      await latestShowsApplied;
       if (isDisposed) return;
       if (showingSnapshot) return; // Stale snapshot rows beat an error flash.
       _errorMessage = friendlyError(e, context: t.discover.title);

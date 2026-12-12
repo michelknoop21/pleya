@@ -1315,26 +1315,39 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin {
     return _mapItems(_itemsArray(data));
   }
 
-  /// `GroupItems` collapses new episodes into their Series, so this stays a
-  /// series-level list instead of an episode feed.
+  /// Series ordered on `DateLastContentAdded`: the series that most recently
+  /// got a new season or episode first, one item per series. The mapper puts
+  /// `DateLastMediaAdded` on `lastContentAddedAt`, which the cross-server row
+  /// sorts on. Emby's `/Items` takes no user parameter, so Emby gets
+  /// `/Users/{id}/Items`, as `listPlayedItemsOf` does.
+  ///
+  /// One request with nothing to load per series, so [hiddenLibraryKeys] is
+  /// left to the caller's filter. Only the size changes: with hidden libraries
+  /// it asks for at least fifty, so hidden series do not leave the row short.
   @override
-  Future<List<MediaItem>> fetchRecentlyAddedShows({int limit = 50}) async {
+  Future<List<MediaItem>> fetchRecentlyAddedShows({int limit = 50, Set<String>? hiddenLibraryKeys}) async {
     try {
       final response = await _http.get(
-        '/Users/${_segment(connection.userId)}/Items/Latest',
+        connection.isEmby ? '/Users/${_segment(connection.userId)}/Items' : '/Items',
         queryParameters: {
-          'Limit': limit.toString(),
-          'Fields': _browseFields,
+          if (!connection.isEmby) 'userId': connection.userId,
           'IncludeItemTypes': 'Series',
-          'GroupItems': 'true',
+          'Recursive': 'true',
+          'SortBy': 'DateLastContentAdded',
+          'SortOrder': 'Descending',
+          'Limit': ((hiddenLibraryKeys?.isNotEmpty ?? false) && limit < 50 ? 50 : limit).toString(),
+          'Fields': '$_browseFields,DateLastMediaAdded',
           ...jellyfinImageQueryParameters,
         },
       );
       throwIfHttpError(response);
-      final data = response.data;
-      return _mapItems(data is List ? data.whereType<Map<String, dynamic>>() : _itemsArray(data));
+      return _mapItems(_itemsArray(response.data));
     } catch (e, st) {
-      appLogger.w('Jellyfin: recently added shows fetch failed (treating as empty)', error: e, stackTrace: st);
+      appLogger.w(
+        'Jellyfin: recently added shows fetch from ${connection.serverMachineId} failed (treating as empty)',
+        error: e,
+        stackTrace: st,
+      );
       return const [];
     }
   }

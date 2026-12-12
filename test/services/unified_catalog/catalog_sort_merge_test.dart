@@ -24,6 +24,7 @@ class _Server implements MediaServerClient {
   _Server(this.items);
 
   final List<MediaItem> items;
+  final List<LibraryQuery> queries = [];
   int calls = 0;
 
   @override
@@ -34,6 +35,7 @@ class _Server implements MediaServerClient {
     AbortController? abort,
   }) async {
     calls++;
+    queries.add(query);
     final end = (query.offset + query.limit).clamp(0, items.length);
     final slice = query.offset >= items.length ? const <MediaItem>[] : items.sublist(query.offset, end);
     return LibraryPage<MediaItem>(items: slice, totalCount: items.length, offset: query.offset);
@@ -486,6 +488,167 @@ void main() {
         groupsPerPage: 20,
       );
       expect(titles, [for (var i = 0; i < 500; i++) name(i)]);
+    });
+  });
+
+  group('Nieuwste aflevering', () {
+    const latestEpisode = UnifiedCatalogQuery(
+      kind: MediaKind.show,
+      sortField: UnifiedCatalogSortField.lastContentAdded,
+      sortDirection: LibrarySortDirection.descending,
+    );
+    const oldestEpisodeFirst = UnifiedCatalogQuery(
+      kind: MediaKind.show,
+      sortField: UnifiedCatalogSortField.lastContentAdded,
+      sortDirection: LibrarySortDirection.ascending,
+    );
+    MediaItem plexShow(String title, {int? last, required int added}) => PlexMediaItem(
+      id: title,
+      kind: MediaKind.show,
+      title: title,
+      serverId: 'p',
+      addedAt: added,
+      lastContentAddedAt: last,
+    );
+    MediaItem jellyfinShow(String title, {int? last, required int added}) => JellyfinMediaItem(
+      id: title,
+      kind: MediaKind.show,
+      title: title,
+      serverId: 'j',
+      addedAt: added,
+      lastContentAddedAt: last,
+    );
+
+    Future<List<MediaItem>> merge(Map<CatalogLibrary, List<MediaItem>> sources, UnifiedCatalogQuery query) async {
+      final servers = {for (final e in sources.entries) e.key.serverId: _Server(e.value)};
+      final service = UnifiedCatalogService(
+        query: query,
+        libraries: sources.keys.toList(),
+        clientFor: (id) => servers[id],
+        pageSize: 2,
+        groupsPerPage: 3,
+      );
+      for (var i = 0; i < 40 && !service.isComplete; i++) {
+        await service.loadMore();
+      }
+      return [for (final group in service.snapshot.groups) group.representativeSource.item];
+    }
+
+    test('a title without a date stays where its own server put it, across pages', () async {
+      // Plex sends its own episode.addedAt order. C and D carry no date (the
+      // episode read failed or ran out of time): the date the show first
+      // arrived says nothing about its last episode, so they keep B's place
+      // instead of pulling the rest of the library down.
+      final merged = await merge({
+        _library('p', MediaBackend.plex): [
+          plexShow('A', last: 900, added: 10),
+          plexShow('B', last: 800, added: 20),
+          plexShow('C', added: 100),
+          plexShow('D', added: 600),
+        ],
+        _library('j', MediaBackend.jellyfin): [
+          jellyfinShow('J1', last: 750, added: 30),
+          // Jellyfin without DateLastMediaAdded: same fallback, same rule.
+          jellyfinShow('J2', added: 700),
+          jellyfinShow('J3', last: 400, added: 40),
+        ],
+      }, latestEpisode);
+
+      expect(merged.map((item) => item.title), ['A', 'B', 'C', 'D', 'J1', 'J2', 'J3']);
+      // What the card shows stays what the server said: the merge keeps its
+      // own key for the order.
+      expect(merged.map((item) => item.lastContentAddedAt), [900, 800, null, null, 750, null, 400]);
+      expect(merged.map(lastContentMergeKey), [900, 800, 800, 800, 750, 750, 400]);
+    });
+
+    test('a date that does come in still never climbs above the one before it', () async {
+      final merged = await merge({
+        _library('p', MediaBackend.plex): [
+          plexShow('A', last: 900, added: 10),
+          plexShow('B', last: 500, added: 20),
+          plexShow('C', last: 700, added: 30),
+        ],
+      }, latestEpisode);
+
+      expect(merged.map(lastContentMergeKey), [900, 500, 500]);
+    });
+
+    test('a library that opens without any date waits below the dated series of another server', () async {
+      // X arrived long before J and no episode of it could be read: nothing
+      // says it is newer than J, so it does not jump above it.
+      final merged = await merge({
+        _library('p', MediaBackend.plex): [
+          plexShow('X', added: 10),
+          plexShow('A', last: 900, added: 20),
+          plexShow('B', last: 300, added: 30),
+        ],
+        _library('j', MediaBackend.jellyfin): [jellyfinShow('J', last: 500, added: 40)],
+      }, latestEpisode);
+
+      expect(merged.map((item) => item.title), ['J', 'X', 'A', 'B']);
+      expect(merged.map(lastContentMergeKey), [500, 0, 900, 300]);
+    });
+
+    test('a collection in the row does not hold the shows after it behind another server', () async {
+      final merged = await merge({
+        _library('p', MediaBackend.plex): [
+          plexShow('A', last: 900, added: 10),
+          PlexMediaItem(id: 'box', kind: MediaKind.collection, title: 'Box', serverId: 'p', addedAt: 100),
+          plexShow('B', last: 800, added: 20),
+        ],
+        _library('j', MediaBackend.jellyfin): [jellyfinShow('J', last: 700, added: 30)],
+      }, latestEpisode);
+
+      expect(merged.map((item) => item.title), ['A', 'Box', 'B', 'J']);
+      expect(merged.map(lastContentMergeKey), [900, 900, 800, 700]);
+    });
+
+    test('a collection at the head of a page takes the key of the first dated show after it', () async {
+      final merged = await merge({
+        _library('p', MediaBackend.plex): [
+          PlexMediaItem(id: 'box', kind: MediaKind.collection, title: 'Box', serverId: 'p', addedAt: 100),
+          plexShow('A', last: 900, added: 10),
+          plexShow('B', last: 800, added: 20),
+        ],
+        _library('j', MediaBackend.jellyfin): [jellyfinShow('J', last: 700, added: 30)],
+      }, latestEpisode);
+
+      expect(merged.map((item) => item.title), ['Box', 'A', 'B', 'J']);
+      expect(merged.map(lastContentMergeKey), [900, 900, 800, 700]);
+    });
+
+    test('a refresh asks the libraries again under a new catalog run', () async {
+      final server = _Server([plexShow('A', last: 900, added: 10)]);
+      final service = UnifiedCatalogService(
+        query: latestEpisode,
+        libraries: [_library('p', MediaBackend.plex)],
+        clientFor: (_) => server,
+        pageSize: 2,
+        groupsPerPage: 3,
+      );
+      await service.loadMore();
+      service.refresh();
+      await service.loadMore();
+
+      final runs = server.queries.map((query) => query.catalogRun).toList();
+      expect(runs, hasLength(2));
+      expect(runs, everyElement(isNotNull));
+      expect(runs.first, isNot(runs.last), reason: 'a timed-out first page of the old run is not carried on');
+    });
+
+    test('oldest first the dates never drop below the ones before them', () async {
+      final merged = await merge({
+        _library('p', MediaBackend.plex): [
+          plexShow('D', added: 600),
+          plexShow('C', added: 100),
+          plexShow('B', last: 800, added: 20),
+          plexShow('A', last: 900, added: 10),
+        ],
+      }, oldestEpisodeFirst);
+
+      expect(merged.map((item) => item.title), ['D', 'C', 'B', 'A']);
+      expect(merged.map((item) => item.lastContentAddedAt), [null, null, 800, 900]);
+      expect(merged.map(lastContentMergeKey), [253402300799, 253402300799, 800, 900]);
     });
   });
 }

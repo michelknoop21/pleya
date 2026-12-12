@@ -109,6 +109,19 @@ class _FakeAggregationService extends DataAggregationService {
     lastHubsServerIds = serverIds;
     return (hubs: hubsResult(), succeededServerIds: hubSucceededServerIds ?? serverIds ?? const {'server_1'});
   }
+
+  /// Holds the "Recent toegevoegde series" fetch until completed.
+  Completer<void>? latestShowsGate;
+
+  @override
+  Future<OnDeckAggregationResult> getLatestShowsFromAllServers({
+    int? limit,
+    Set<String>? hiddenLibraryKeys,
+    Set<String>? serverIds,
+  }) async {
+    await latestShowsGate?.future;
+    return super.getLatestShowsFromAllServers(limit: limit, hiddenLibraryKeys: hiddenLibraryKeys, serverIds: serverIds);
+  }
 }
 
 /// Counts how often the feed asks for personalized rows and what the imported
@@ -267,7 +280,8 @@ class _FakeClient implements MediaServerClient {
   Future<List<MediaItem>> fetchRecentlyAdded({int limit = 50}) async => const [];
 
   @override
-  Future<List<MediaItem>> fetchRecentlyAddedShows({int limit = 50}) async => recentlyAddedShows.take(limit).toList();
+  Future<List<MediaItem>> fetchRecentlyAddedShows({int limit = 50, Set<String>? hiddenLibraryKeys}) async =>
+      recentlyAddedShows.take(limit).toList();
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -367,6 +381,43 @@ void main() {
     expect(provider.errorMessage, isNull);
     expect(aggregation.onDeckCalls, 2);
     expect(aggregation.hubCalls, 2);
+  });
+
+  test('hubs are published without waiting for the recently added series', () async {
+    aggregation.onDeckResult = () => [_item('a')];
+    aggregation.hubsResult = () => [_hub('hub-1')];
+    final gate = aggregation.latestShowsGate = Completer<void>();
+
+    var done = false;
+    final load = provider.load().then((_) => done = true);
+    for (var i = 0; i < 20 && provider.areHubsLoading; i++) {
+      await Future<void>.delayed(Duration.zero);
+    }
+
+    expect(provider.areHubsLoading, isFalse, reason: 'a slow series row must not hold every other row back');
+    expect(provider.hubs.map((h) => h.id), contains('hub-1'));
+    expect(done, isFalse, reason: 'the pass itself still waits for the row');
+
+    gate.complete();
+    await load;
+    expect(done, isTrue);
+  });
+
+  test('a pass that fails still waits for its series row, so it cannot land after a newer pass', () async {
+    // The first fetch the pass awaits fails, so it ends in its error path.
+    aggregation.onDeckResult = () => throw Exception('server down');
+    final gate = aggregation.latestShowsGate = Completer<void>();
+
+    var done = false;
+    final load = provider.load().then((_) => done = true);
+    for (var i = 0; i < 20; i++) {
+      await Future<void>.delayed(Duration.zero);
+    }
+    expect(done, isFalse);
+
+    gate.complete();
+    await load;
+    expect(done, isTrue);
   });
 
   test('isRefreshing brackets a pass and notifies on both edges', () async {

@@ -305,9 +305,17 @@ abstract class MediaServerClient {
   /// Recently-added items across all libraries.
   Future<List<MediaItem>> fetchRecentlyAdded({int limit = 50});
 
-  /// Recently-added *shows*, one item per series (never episodes). Backends
-  /// without a series-level query return empty and simply drop out of the row.
-  Future<List<MediaItem>> fetchRecentlyAddedShows({int limit = 50}) async => const [];
+  /// Series that most recently got new content (a new series, season or
+  /// episode), newest first, one item per series (never a season or episode).
+  /// Each carries `lastContentAddedAt` where the backend can tell; its own
+  /// `addedAt` stays the date the series first arrived. Backends without a
+  /// recently-added list return empty and simply drop out of the row.
+  ///
+  /// [limit] is what the caller can show, so a backend that has to load each
+  /// series separately loads no more than that. A series in one of
+  /// [hiddenLibraryKeys] (global `serverId:libraryId` keys) is left out before
+  /// anything is loaded, so it neither costs a read nor takes a slot.
+  Future<List<MediaItem>> fetchRecentlyAddedShows({int limit = 50, Set<String>? hiddenLibraryKeys}) async => const [];
 
   /// Items the user has started but not finished. Plex calls this "On Deck"
   /// internally; the neutral name matches the Continue Watching UI surface.

@@ -636,7 +636,7 @@ class _FakeHomeClient implements MediaServerClient {
   Future<List<MediaItem>> fetchRecentlyAdded({int limit = 50}) async => _movies;
 
   @override
-  Future<List<MediaItem>> fetchRecentlyAddedShows({int limit = 50}) async => const [];
+  Future<List<MediaItem>> fetchRecentlyAddedShows({int limit = 50, Set<String>? hiddenLibraryKeys}) async => const [];
 
   @override
   Future<List<MediaItem>> fetchRecentlyWatched({int limit = 5}) async => const [];

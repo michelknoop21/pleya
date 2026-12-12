@@ -4,6 +4,54 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-08] Series met een nieuw seizoen of nieuwe aflevering weer bovenaan
+
+Melding: The Simpsons seizoen 38, Only Murders in London en American Hostage stonden op Home in
+"Onlangs toegevoegd in Series", maar niet bovenaan "Recent toegevoegde series" op de Series-tab.
+DEC-XXX (Series ordenen op de laatst toegevoegde inhoud), Roadmap A-06, branch
+`fix/series-recent-nieuwe-afleveringen`.
+
+- De rij sorteert op wanneer er voor het laatst iets bij een serie kwam (serie, seizoen of
+  aflevering), over alle servers heen. Het bleef één kaart per serie, hooguit 12.
+- Plex en Pleya Server halen dat uit hun eigen lijst van recent toegevoegd; Jellyfin en Emby
+  sorteren op `DateLastContentAdded`. Op Pleya Server was de rij eerder altijd leeg, omdat die
+  lijst geen series bevat.
+- De eigen datum van toevoegen van een serie blijft gelijk; het nieuwe veld heet
+  `lastContentAddedAt`.
+- Alle series heeft de sortering Nieuwste aflevering (telefoon en Apple TV), niet Alle films.
+  Plex sorteert op `episode.addedAt`, Jellyfin en Emby op `DateLastContentAdded`. Met Pleya
+  Server of een lokale map in de catalogus is de sortering er niet: die hebben hem niet. Een
+  opgeslagen Nieuwste aflevering valt daar terug op Recent toegevoegd.
+- Na review: Plex laadt voor de rij alleen de 16 series die hij nodig heeft, in één lichte
+  aanvraag, en series uit verborgen bibliotheken helemaal niet. Eerder kon dat twintig zware
+  aanvragen per server kosten. De hubs op Home wachten niet meer op deze rij.
+- Na review: in Alle series stijgt de datum binnen één bibliotheek nooit tegen de volgorde van
+  de server in. Een Plex-serie buiten het recent-toegevoegd-venster of een Jellyfin-serie zonder
+  datum van de laatste aflevering kwam eerder soms te hoog uit.
+- Tweede review: een Plex-serie onder dat venster sorteert op de bovengrens (het oudste item van het
+  venster), niet meer op de dag dat ze binnenkwam, zodat één oude serie de rest niet omlaag trekt.
+  Afgeleide datums staan alleen in de sorteersleutel; Apple TV toont onder een kaart alleen de
+  datum die de server gaf. Plex vraagt per serie alleen opnieuw als de server de gebundelde
+  aanvraag weigert, niet als hij niet bereikbaar is.
+- Derde review: Plex dateert series in Alle series nu exact uit de afleveringen van de bibliotheek
+  zelf (nieuwste eerst, tot 3000 per bibliotheek), niet meer uit de lijst van recent toegevoegd
+  over de hele server. Een oude serie met een nieuwe aflevering staat daardoor goed tegenover
+  Jellyfin. Apple TV toont bij deze sortering alleen een datum die een server gaf.
+- Vierde review: een pagina wacht hooguit 6 seconden op die afleveringen, zodat de pagina niet
+  meer op de time-out van 10 seconden strandt; wat niet op tijd gedateerd is gaat zonder datum mee
+  en blijft op de plek die Plex gaf, in plaats van de hele bibliotheek onder Jellyfin te trekken.
+  Een opnieuw gevraagde eerste pagina leest verder in plaats van opnieuw. Alleen Alle series leest
+  afleveringen, de bibliotheektab en de gedeelde sectie niet, en zonder `includeGuids`.
+- Vijfde review: een serie die de leesronde niet bereikte sorteert op de laatst gelezen
+  aflevering in plaats van bovenaan; zonder enige gelezen aflevering komt ze na alles wat gedateerd
+  is. De wachttijd telt de ophaling van de pagina mee (samen hooguit 9 seconden). Een eerste
+  pagina gaat alleen verder met de oude leesronde na een time-out van minder dan 30 seconden
+  geleden. Een collectie houdt de series erachter niet meer tegen.
+- Zesde review: een collectie bovenaan een Plex-pagina krijgt de sleutel van de eerste gedateerde
+  serie erna, zodat de bibliotheek niet onder een andere server zakt. Na verversen leest Plex de
+  afleveringen opnieuw, ook vlak na een time-out. Een serie die de hele stroom niet tegenkwam
+  krijgt geen sleutel.
+
 ## [2026-12-04] Alle films en Alle series tonen nieuwe titels
 
 Melding: nieuwe films stonden op Home maar niet in Alle films of Alle series. DEC-XXX (Alle films

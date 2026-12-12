@@ -9,11 +9,13 @@ import 'package:pleya/media/library_query.dart';
 import 'package:pleya/media/media_backend.dart';
 import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
+import 'package:pleya/media/media_sort.dart';
 import 'package:pleya/media/media_version.dart';
 import 'package:pleya/services/library_query_translator.dart';
 import 'package:pleya/services/unified_catalog/library_menu_support.dart';
 import 'package:pleya/services/unified_catalog/unified_catalog_filters.dart';
 import 'package:pleya/services/unified_catalog/unified_catalog_query.dart';
+import 'package:pleya/widgets/tv/tv_catalog_sort_fields.dart';
 
 typedef _F = UnifiedCatalogSortField;
 
@@ -64,6 +66,7 @@ MediaItem _withValue(_F field, String title, num? value) {
     _F.progress => PlexMediaItem(id: title, kind: MediaKind.movie, title: title, viewOffsetMs: v),
     _F.plays => PlexMediaItem(id: title, kind: MediaKind.movie, title: title, viewCount: v),
     _F.addedAt => PlexMediaItem(id: title, kind: MediaKind.movie, title: title, addedAt: v),
+    _F.lastContentAdded => PlexMediaItem(id: title, kind: MediaKind.show, title: title, lastContentAddedAt: v),
     _F.recentlyWatched => PlexMediaItem(id: title, kind: MediaKind.movie, title: title, lastViewedAt: v),
     _F.resolution => PlexMediaItem(
       id: title,
@@ -101,6 +104,7 @@ void main() {
           _F.progress: 'viewOffset',
           _F.plays: 'viewCount',
           _F.addedAt: 'addedAt',
+          _F.lastContentAdded: 'episode.addedAt',
           _F.recentlyWatched: 'lastViewedAt',
           _F.resolution: 'mediaHeight',
         },
@@ -209,8 +213,8 @@ void main() {
     Set<_F> fields(List<MediaBackend> backends, {MediaKind kind = MediaKind.movie}) =>
         unifiedFilterCapabilitiesFor(backends, kind: kind).sortFields;
 
-    test('Plex alone offers everything on films', () {
-      expect(fields([MediaBackend.plex]), _F.values.toSet());
+    test('Plex alone offers everything on films except Nieuwste aflevering', () {
+      expect(fields([MediaBackend.plex]), _F.values.toSet().difference({_F.lastContentAdded}));
     });
 
     test('a Plex show has no runtime, position or resolution of its own', () {
@@ -226,6 +230,7 @@ void main() {
         _F.userRating,
         _F.progress,
         _F.resolution,
+        _F.lastContentAdded,
       });
     });
 
@@ -326,7 +331,9 @@ void main() {
     });
 
     test('every field except Bekeken and Voortgang has both directions', () {
-      for (final field in _F.values.where((f) => f != _F.recentlyWatched && f != _F.progress)) {
+      for (final field in _F.values.where(
+        (f) => f != _F.recentlyWatched && f != _F.progress && f != _F.lastContentAdded,
+      )) {
         final directions = UnifiedCatalogSort.values.where((s) => s.field == field).map((s) => s.direction).toSet();
         expect(directions, hasLength(2), reason: field.name);
       }
@@ -409,6 +416,126 @@ void main() {
         filters: UnifiedCatalogFilterSelection(decades: {1990}, mediaFilter: LibraryQuickFilter.hdr),
       );
       expect(UnifiedCatalogPreferences.fromJson(preferences.toJson()), preferences);
+    });
+  });
+
+  group('Nieuwste aflevering', () {
+    Set<_F> fields(List<MediaBackend> backends, MediaKind kind) =>
+        unifiedFilterCapabilitiesFor(backends, kind: kind).sortFields;
+
+    test('Alle series offers it on Plex, Jellyfin and both together', () {
+      expect(fields([MediaBackend.plex], MediaKind.show), contains(_F.lastContentAdded));
+      expect(fields([MediaBackend.jellyfin], MediaKind.show), contains(_F.lastContentAdded));
+      expect(fields([MediaBackend.plex, MediaBackend.jellyfin], MediaKind.show), contains(_F.lastContentAdded));
+    });
+
+    test('Alle films never offers it, and neither does a catalog without a kind', () {
+      for (final backends in [
+        [MediaBackend.plex],
+        [MediaBackend.jellyfin],
+        [MediaBackend.plex, MediaBackend.jellyfin],
+      ]) {
+        expect(fields(backends, MediaKind.movie), isNot(contains(_F.lastContentAdded)), reason: '$backends');
+        expect(unifiedFilterCapabilitiesFor(backends).sortFields, isNot(contains(_F.lastContentAdded)));
+      }
+    });
+
+    test('Pleya Server and local folders have no such sort, so a catalog with one leaves it out', () {
+      expect(fields([MediaBackend.pleyaServer], MediaKind.show), isNot(contains(_F.lastContentAdded)));
+      expect(fields([MediaBackend.local], MediaKind.show), isNot(contains(_F.lastContentAdded)));
+      expect(
+        fields([MediaBackend.plex, MediaBackend.pleyaServer], MediaKind.show),
+        isNot(contains(_F.lastContentAdded)),
+      );
+    });
+
+    test('the phone sheet lists it on Alle series and not on Alle films', () {
+      List<UnifiedCatalogSort> sheet(MediaKind kind) {
+        final caps = unifiedFilterCapabilitiesFor([MediaBackend.plex, MediaBackend.jellyfin], kind: kind);
+        return UnifiedCatalogSort.named.where((sort) => caps.supportsSort(sort.field)).toList();
+      }
+
+      expect(sheet(MediaKind.show), contains(UnifiedCatalogSort.latestEpisode));
+      expect(sheet(MediaKind.movie), isNot(contains(UnifiedCatalogSort.latestEpisode)));
+    });
+
+    test('a stored Nieuwste aflevering where it cannot run reads Recent toegevoegd, its nearest order', () {
+      const stored = UnifiedCatalogPreferences(sort: UnifiedCatalogSort.latestEpisode);
+      expect(
+        stored.effectiveSort(unifiedFilterCapabilitiesFor([MediaBackend.plex], kind: MediaKind.movie)),
+        UnifiedCatalogSort.recentlyAdded,
+      );
+      expect(
+        stored.effectiveSort(
+          unifiedFilterCapabilitiesFor([MediaBackend.plex, MediaBackend.pleyaServer], kind: MediaKind.show),
+        ),
+        UnifiedCatalogSort.recentlyAdded,
+        reason: 'a Pleya Server series library hides the sort, the order stays close',
+      );
+      expect(stored.effectiveSort(UnifiedFilterCapabilities.none), UnifiedCatalogSort.titleAsc);
+      expect(
+        stored.effectiveSort(unifiedFilterCapabilitiesFor([MediaBackend.plex], kind: MediaKind.show)),
+        UnifiedCatalogSort.latestEpisode,
+      );
+      expect(UnifiedCatalogPreferences.fromJson(stored.toJson()).sort, UnifiedCatalogSort.latestEpisode);
+    });
+
+    test('each server is asked its own key: Plex episode.addedAt, Jellyfin DateLastContentAdded', () {
+      final query = UnifiedCatalogQuery(
+        kind: MediaKind.show,
+        sortField: _F.lastContentAdded,
+        sortDirection: LibrarySortDirection.descending,
+      ).toLibraryQuery(offset: 0, limit: 10);
+      expect(const PlexLibraryQueryTranslator().toQueryParameters(query)['sort'], 'episode.addedAt:desc');
+      final jellyfin = const JellyfinLibraryQueryTranslator(userId: 'u', fields: 'f').toQueryParameters(query);
+      expect(jellyfin['SortBy'], 'DateLastContentAdded,SortName');
+      expect(jellyfin['Fields'], 'f,DateLastMediaAdded');
+    });
+
+    test('the merge ranks two servers on the last added content, a series without it on its own date', () {
+      final items = [
+        PlexMediaItem(id: 'plex-new-series', kind: MediaKind.show, title: 'New', addedAt: 700),
+        JellyfinMediaItem(
+          id: 'jf-hostage',
+          kind: MediaKind.show,
+          title: 'Hostage',
+          addedAt: 50,
+          lastContentAddedAt: 850,
+        ),
+        PlexMediaItem(
+          id: 'plex-simpsons',
+          kind: MediaKind.show,
+          title: 'Simpsons',
+          addedAt: 100,
+          lastContentAddedAt: 900,
+        ),
+        JellyfinMediaItem(id: 'jf-old', kind: MediaKind.show, title: 'Old', addedAt: 300, lastContentAddedAt: 300),
+      ];
+      expect(items.sorted(_F.lastContentAdded, LibrarySortDirection.descending), [
+        'plex-simpsons',
+        'jf-hostage',
+        'plex-new-series',
+        'jf-old',
+      ]);
+    });
+
+    test('the TV sort page runs it one way only, newest first', () {
+      expect(tvCatalogSortFields, contains(_F.lastContentAdded));
+      expect(
+        tvCatalogSortAfterChoosing(UnifiedCatalogSort.titleAsc, _F.lastContentAdded),
+        UnifiedCatalogSort.latestEpisode,
+      );
+      expect(tvCatalogCanReverse(UnifiedCatalogSort.latestEpisode), isFalse);
+    });
+
+    test('Plex lists it as episode.addedAt; the menu shows it in its own words', () {
+      expect(plexSortKeyFor(_F.lastContentAdded), 'episode.addedAt');
+      final ordered = libraryMenuOrderedSorts([
+        const MediaSort(key: 'episode.addedAt', title: 'Last Episode Date Added'),
+        const MediaSort(key: 'titleSort', title: 'Title'),
+      ], backend: MediaBackend.plex);
+      expect(ordered.map((sort) => sort.key), ['titleSort', 'episode.addedAt']);
+      expect(ordered.last.title, librarySortFieldLabel(_F.lastContentAdded));
     });
   });
 }

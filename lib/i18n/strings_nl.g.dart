@@ -3483,6 +3483,7 @@ class _TranslationsUnifiedCatalogSortNl extends TranslationsUnifiedCatalogSortEn
 	@override String get titleDesc => 'Titel Z–A';
 	@override String get recentlyAdded => 'Recent toegevoegd';
 	@override String get oldestAdded => 'Oudst toegevoegd';
+	@override String get latestEpisode => 'Nieuwste aflevering';
 	@override String get newestRelease => 'Nieuwste release';
 	@override String get oldestRelease => 'Oudste release';
 	@override String get yearNewest => 'Nieuwste jaar';
@@ -4369,6 +4370,7 @@ class _TranslationsUnifiedCatalogSortFieldsNl extends TranslationsUnifiedCatalog
 	@override String get progress => 'Voortgang';
 	@override String get plays => 'Afgespeeld';
 	@override String get addedAt => 'Toegevoegd';
+	@override String get lastContentAdded => 'Nieuwste aflevering';
 	@override String get recentlyWatched => 'Bekeken';
 	@override String get resolution => 'Resolutie';
 }
@@ -6885,6 +6887,7 @@ extension on TranslationsNl {
 			'unifiedCatalog.sort.titleDesc' => 'Titel Z–A',
 			'unifiedCatalog.sort.recentlyAdded' => 'Recent toegevoegd',
 			'unifiedCatalog.sort.oldestAdded' => 'Oudst toegevoegd',
+			'unifiedCatalog.sort.latestEpisode' => 'Nieuwste aflevering',
 			'unifiedCatalog.sort.newestRelease' => 'Nieuwste release',
 			'unifiedCatalog.sort.oldestRelease' => 'Oudste release',
 			'unifiedCatalog.sort.yearNewest' => 'Nieuwste jaar',
@@ -6901,6 +6904,7 @@ extension on TranslationsNl {
 			'unifiedCatalog.sort.fields.progress' => 'Voortgang',
 			'unifiedCatalog.sort.fields.plays' => 'Afgespeeld',
 			'unifiedCatalog.sort.fields.addedAt' => 'Toegevoegd',
+			'unifiedCatalog.sort.fields.lastContentAdded' => 'Nieuwste aflevering',
 			'unifiedCatalog.sort.fields.recentlyWatched' => 'Bekeken',
 			'unifiedCatalog.sort.fields.resolution' => 'Resolutie',
 			'unifiedCatalog.sort.pageTitle' => 'Sorteren op',
@@ -7343,10 +7347,10 @@ extension on TranslationsNl {
 			'assistant.memory.sync.serverVersion' => 'Server',
 			'assistant.memory.sync.keepLocal' => 'Deze versie bewaren',
 			'assistant.memory.sync.keepServer' => 'Serverversie gebruiken',
-			'assistant.memory.sync.keepBoth' => 'Beide bewaren',
-			'assistant.memory.sync.deleted' => 'Verwijderd',
 			_ => null,
 		} ?? switch (path) {
+			'assistant.memory.sync.keepBoth' => 'Beide bewaren',
+			'assistant.memory.sync.deleted' => 'Verwijderd',
 			'assistant.memory.sync.select' => 'Delen',
 			'assistant.memory.sync.lastConfirmed' => ({required Object time}) => 'Laatst bevestigd: ${time}',
 			'assistant.memory.sync.importLimit' => ({required Object count}) => 'Dit zou ${count} herinneringen op dit apparaat opslaan. Het maximum is 200; verwijder herinneringen voordat je koppelt.',
@@ -7857,10 +7861,10 @@ extension on TranslationsNl {
 			'seerrIssues.unavailable' => 'Meldingen zijn niet beschikbaar voor dit account.',
 			'seerrIssues.serverUnsupported' => 'Deze server ondersteunt geen meldingen.',
 			'seerrIssues.loadFailed' => 'Meldingen ophalen uit Seerr is mislukt.',
-			'seerrIssues.changeUnconfirmed' => 'Seerr heeft je wijziging niet bevestigd. Controleer het gesprek voordat je het opnieuw probeert.',
-			'seerrIssues.quickReplies' => 'Snel antwoorden',
 			_ => null,
 		} ?? switch (path) {
+			'seerrIssues.changeUnconfirmed' => 'Seerr heeft je wijziging niet bevestigd. Controleer het gesprek voordat je het opnieuw probeert.',
+			'seerrIssues.quickReplies' => 'Snel antwoorden',
 			'seerrIssues.quickLooking' => 'Ik kijk ernaar',
 			'seerrIssues.quickNewVersion' => 'Ik heb een nieuwe versie gevraagd',
 			'seerrIssues.quickFixed' => 'Opgelost, probeer het opnieuw',

@@ -362,7 +362,9 @@ class UnifiedCatalogPreferences {
 
   /// The sort in force: the stored one, the year where a backend taking part has
   /// no date (a stored Nieuwste release must not read A to Z on Pleya Server,
-  /// whose release sort has always run on the year), or else title.
+  /// whose release sort has always run on the year), Recent toegevoegd where
+  /// Nieuwste aflevering cannot run (on films, or with a Pleya Server series
+  /// library taking part), or else title.
   ///
   /// The catalog screens, both Home row wizards and the query all read it here,
   /// so their label, their tick and what runs say the same. That holds because a
@@ -379,6 +381,9 @@ class UnifiedCatalogPreferences {
       return sort.direction == LibrarySortDirection.descending
           ? UnifiedCatalogSort.yearNewest
           : UnifiedCatalogSort.yearOldest;
+    }
+    if (sort == UnifiedCatalogSort.latestEpisode && capabilities.supportsSort(UnifiedCatalogSortField.addedAt)) {
+      return UnifiedCatalogSort.recentlyAdded;
     }
     return UnifiedCatalogSort.titleAsc;
   }

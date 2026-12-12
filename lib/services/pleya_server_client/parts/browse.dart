@@ -566,10 +566,36 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
   Future<List<MediaItem>> fetchRecentlyAdded({int limit = 50}) async =>
       (await _hubPage(PleyaHubId.recentlyAdded, limit: limit)).items;
 
-  Future<List<MediaItem>> fetchRecentlyAddedShows({int limit = 50}) async {
-    final items = await fetchRecentlyAdded(limit: limit);
-    return items.where((item) => item.kind == MediaKind.show).toList();
+  /// Series ranked on their newest episode. The server's `recently_added`
+  /// hub holds movies and episodes, never shows, so the episodes are folded
+  /// onto their series (`media/recent_show_additions.dart`).
+  ///
+  /// Each series is then read through [fetchItem], one request per series:
+  /// the hub page only memoises the raw ancestors it needs for episode
+  /// titles, and [fetchItem] does not read from that memo. So this asks for
+  /// no more series than [limit], which the Home row keeps to what it shows.
+  Future<List<MediaItem>> fetchRecentlyAddedShows({int limit = 50, Set<String>? hiddenLibraryKeys}) async {
+    try {
+      final additions = await fetchRecentlyAdded(limit: _recentAdditionsWindow);
+      return await seriesByLatestAddition(
+        filterHiddenLibraryItems(additions, hiddenLibraryKeys),
+        fetchSeries: (ids) => loadSeriesOneByOne(ids, fetchOne: fetchItem, serverLabel: 'Pleya Server $serverId'),
+        serverLabel: 'Pleya Server $serverId',
+        limit: limit,
+      );
+    } catch (e, st) {
+      appLogger.w(
+        'PleyaServerClient: recently added shows from $serverId failed (treating as empty)',
+        error: e,
+        stackTrace: st,
+      );
+      return const [];
+    }
   }
+
+  /// How many hub entries are folded onto their series: a season drop fills
+  /// the top of the hub with one show's episodes.
+  static const int _recentAdditionsWindow = 100;
 
   /// `continue_watching` and `next_up` merged by the same rule Jellyfin uses
   /// (DEC-144 fase 2); the home rows below still hand `next_up` over as its

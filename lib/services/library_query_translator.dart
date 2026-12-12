@@ -239,7 +239,11 @@ class JellyfinLibraryQueryTranslator implements LibraryQueryTranslator {
       'Limit': query.limit.toString(),
       'EnableTotalRecordCount': 'true',
       'IncludeItemTypes': _includeTypesFor(query.kind),
-      'Fields': fields,
+      // The date a series last got new content is only sent when asked for;
+      // the merge of Nieuwste aflevering reads it (`lastContentAddedAt`).
+      'Fields': query.sort?.field == 'episode.addedAt' && !fields.split(',').contains('DateLastMediaAdded')
+          ? '$fields,DateLastMediaAdded'
+          : fields,
       ...jellyfinImageQueryParameters,
     };
     // Jellyfin takes `Filters` as one comma-separated list. Assigning per
