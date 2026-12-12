@@ -1002,8 +1002,7 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
                                 right:
                                     tvPageInset(context) +
                                     (PlatformDetector.isAppleTV() && widget.stripPromptFocusNode != null
-                                        ? (appleTvPromptLaneWidth(context) + appleTvStripPromptGap) *
-                                              (widget.reserveTwoStripPromptLanes ? 2 : 1)
+                                        ? appleTvStripPromptReserve(context, paired: widget.reserveTwoStripPromptLanes)
                                         : 0),
                                 bottom: 8,
                                 top: 32,

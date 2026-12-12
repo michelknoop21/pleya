@@ -15,6 +15,24 @@ const appleTvStripPromptGap = 16.0;
 double appleTvPromptLaneWidth(BuildContext context) =>
     math.min(playerCornerCardWidth, MediaQuery.sizeOf(context).width * .31);
 
+// One 200 px TV thumbnail, item margins and the strip's horizontal padding.
+const minAppleTvPromptStripWidth = 236.0;
+
+double appleTvSecondaryPromptWidth(BuildContext context) {
+  final room =
+      MediaQuery.sizeOf(context).width -
+      2 * tvPageInset(context) -
+      minAppleTvPromptStripWidth -
+      appleTvPromptLaneWidth(context) -
+      2 * appleTvStripPromptGap;
+  return math.min(appleTvPromptLaneWidth(context), math.max(0, room));
+}
+
+double appleTvStripPromptReserve(BuildContext context, {required bool paired}) =>
+    appleTvPromptLaneWidth(context) +
+    appleTvStripPromptGap +
+    (paired ? appleTvSecondaryPromptWidth(context) + appleTvStripPromptGap : 0);
+
 /// Where the bottom-right player prompts sit: the skip intro/credits button,
 /// the next-episode card and "still watching". One owner, so the card and the
 /// skip button cannot drift apart again (DENS1, T7).
@@ -65,7 +83,9 @@ double appleTvPromptLaneWidth(BuildContext context) =>
     return shownFallback ?? (isMobile ? 80.0 : 115.0);
   }
 
-  var maxWidth = appleTv ? laneWidth : double.infinity;
+  var maxWidth = appleTv
+      ? (appleTvStrip && besideCornerCard ? appleTvSecondaryPromptWidth(context) : laneWidth)
+      : double.infinity;
   final size = MediaQuery.sizeOf(context);
   if (controlsShown && filmFrame && size.width > size.height) {
     const groupHalf = kFilmPlaySize / 2 + kFilmTransportGap + kFilmSkipSize;

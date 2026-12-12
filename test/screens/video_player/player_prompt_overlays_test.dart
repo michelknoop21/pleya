@@ -10,6 +10,7 @@ import 'package:pleya/screens/video_player/widgets/player_prompt_overlays.dart';
 import 'package:pleya/services/pip_service.dart';
 import 'package:pleya/theme/mono_theme.dart';
 import 'package:pleya/utils/platform_detector.dart';
+import 'package:pleya/widgets/tv/tv_page_surface.dart';
 import 'package:pleya/widgets/video_controls/player_chrome_controller.dart';
 import 'package:pleya/widgets/video_controls/player_corner_offset.dart';
 import 'package:provider/provider.dart';
@@ -104,6 +105,7 @@ void main() {
       addTearDown(pause.dispose);
       addTearDown(resume.dispose);
       const skipKey = Key('simultaneous-skip');
+      late double freeStripWidth;
       await tester.pumpWidget(
         _wrapPrompt(
           Stack(
@@ -112,6 +114,8 @@ void main() {
               Builder(
                 builder: (context) {
                   final skip = playerCornerOffset(context, chrome, controlsShown: true, besideCornerCard: true);
+                  freeStripWidth =
+                      panel.width - 2 * tvPageInset(context) - appleTvStripPromptReserve(context, paired: true);
                   return Positioned(
                     right: skip.right,
                     bottom: skip.bottom,
@@ -139,6 +143,7 @@ void main() {
       );
       expect(card.left - skip.right, greaterThanOrEqualTo(appleTvStripPromptGap - .01));
       expect(skip.left, greaterThan(0));
+      expect(freeStripWidth, greaterThanOrEqualTo(minAppleTvPromptStripWidth - .01));
       expect(skip.bottom, closeTo(card.bottom, .01));
       expect(tester.takeException(), isNull);
       chrome.cancelAutoHide();
