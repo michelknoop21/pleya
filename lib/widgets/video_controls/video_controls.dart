@@ -319,6 +319,7 @@ class PlexVideoControls extends StatefulWidget {
 
   /// Optional focus node for Play Next dialog button (for TV navigation from timeline)
   final FocusNode? playNextFocusNode;
+  final FocusNode? cornerCardEntryFocusNode;
 
   /// Shared controller for player chrome visibility, auto-hide, and layout state.
   final PlayerChromeController chromeController;
@@ -421,6 +422,7 @@ class PlexVideoControls extends StatefulWidget {
     this.canControl = true,
     this.hasFirstFrame,
     this.playNextFocusNode,
+    this.cornerCardEntryFocusNode,
     required this.chromeController,
     this.shaderService,
     this.onShaderChanged,
@@ -1094,6 +1096,7 @@ class _PlexVideoControlsState extends State<PlexVideoControls>
                           context,
                           widget.chromeController,
                           controlsShown: _showControls,
+                          besideCornerCard: widget.cornerCardEntryFocusNode != null,
                         );
                         return AnimatedPositioned(
                           duration: const Duration(milliseconds: 200),
@@ -1103,7 +1106,12 @@ class _PlexVideoControlsState extends State<PlexVideoControls>
                           child: AnimatedOpacity(
                             opacity: 1.0,
                             duration: tokens(context).slow,
-                            child: _buildSkipMarkerButton(),
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth: PlatformDetector.isAppleTV() ? corner.maxWidth : double.infinity,
+                              ),
+                              child: _buildSkipMarkerButton(),
+                            ),
                           ),
                         );
                       },

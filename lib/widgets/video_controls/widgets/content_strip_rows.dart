@@ -34,7 +34,7 @@ extension _ContentStripRows on ContentStripState {
         return ListView.builder(
           controller: _chapterScrollController,
           scrollDirection: Axis.horizontal,
-          clipBehavior: widget.useFocusNavigation ? Clip.none : Clip.hardEdge,
+          clipBehavior: widget.useFocusNavigation && !widget.clipToViewport ? Clip.none : Clip.hardEdge,
           itemCount: widget.chapters.length,
           padding: .symmetric(horizontal: widget.useFocusNavigation ? 12 : 4),
           itemBuilder: (context, index) {
@@ -132,7 +132,7 @@ extension _ContentStripRows on ContentStripState {
           return ListView.builder(
             controller: _queueScrollController,
             scrollDirection: Axis.horizontal,
-            clipBehavior: widget.useFocusNavigation ? Clip.none : Clip.hardEdge,
+            clipBehavior: widget.useFocusNavigation && !widget.clipToViewport ? Clip.none : Clip.hardEdge,
             itemCount: items.length,
             padding: .symmetric(horizontal: widget.useFocusNavigation ? 12 : 4),
             itemBuilder: (context, index) {

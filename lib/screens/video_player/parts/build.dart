@@ -344,6 +344,11 @@ extension _VideoPlayerBuildMethods on VideoPlayerScreenState {
                         canControl: canControl,
                         hasFirstFrame: _hasFirstFrame,
                         playNextFocusNode: _showPlayNextDialog ? _playNextConfirmFocusNode : null,
+                        cornerCardEntryFocusNode: _showStillWatchingPrompt
+                            ? _stillWatchingContinueFocusNode
+                            : _showPlayNextDialog
+                            ? _playNextCancelFocusNode
+                            : null,
                         chromeController: _chromeController,
                         shaderService: _shaderService,
                         // ignore: no-empty-block - state update triggers rebuild to reflect shader change

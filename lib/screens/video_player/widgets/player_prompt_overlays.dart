@@ -483,7 +483,7 @@ class _VideoPlayerPromptCard extends StatelessWidget {
     // 320 at most; narrower where the corner leaves less room (a landscape
     // phone with its transport group up).
     return Container(
-      width: 320,
+      width: playerCornerCardWidth,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.black.withValues(alpha: 0.9),

@@ -31,6 +31,7 @@ import '../../models/livetv_capture_buffer.dart';
 import 'film_frame_palette.dart';
 import 'helpers/apple_tv_scrub_pan.dart';
 import 'models/track_controls_state.dart';
+import 'player_corner_offset.dart';
 import 'tv_info_panel/tv_panel_types.dart';
 import 'widgets/content_strip.dart';
 import 'widgets/live_timeline_bar.dart';
@@ -155,6 +156,8 @@ class DesktopVideoControls extends StatefulWidget {
   /// or content strip) takes, reported after layout when it changes. The
   /// player lifts subtitles by it while the chrome is up (PLR-SUBS1).
   final ValueChanged<double>? onBottomChromeFractionChanged;
+  final FocusNode? stripPromptFocusNode;
+  final bool reserveTwoStripPromptLanes;
 
   /// Called when a seek should be executed by the owning screen.
   final Future<void> Function(Duration position)? onSeekRequested;
@@ -207,6 +210,8 @@ class DesktopVideoControls extends StatefulWidget {
     this.onTvInfoPanelRequested,
     this.onTvInfoPanelTabRequested,
     this.onBottomChromeFractionChanged,
+    this.stripPromptFocusNode,
+    this.reserveTwoStripPromptLanes = false,
     this.onSeekRequested,
     this.onSeekCompleted,
   });
@@ -994,7 +999,11 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
                             Container(
                               padding: EdgeInsets.only(
                                 left: tvPageInset(context),
-                                right: tvPageInset(context),
+                                right:
+                                    tvPageInset(context) +
+                                    (PlatformDetector.isAppleTV() && widget.stripPromptFocusNode != null
+                                        ? appleTvStripPromptReserve(context, paired: widget.reserveTwoStripPromptLanes)
+                                        : 0),
                                 bottom: 8,
                                 top: 32,
                               ),
@@ -1027,7 +1036,16 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
                                     onSeekRequested: widget.onSeekRequested,
                                     onSeekCompleted: widget.onSeekCompleted,
                                     useFocusNavigation: true,
+                                    clipToViewport: PlatformDetector.isAppleTV() && widget.stripPromptFocusNode != null,
                                     onNavigateUp: _onContentStripNavigateUp,
+                                    onNavigateRightAtEnd: PlatformDetector.isAppleTV()
+                                        ? () {
+                                            final prompt = widget.stripPromptFocusNode;
+                                            if (prompt != null && prompt.context != null && prompt.canRequestFocus) {
+                                              prompt.requestFocus();
+                                            }
+                                          }
+                                        : null,
                                     onFocusActivity: widget.onFocusActivity,
                                   ),
                                 ],

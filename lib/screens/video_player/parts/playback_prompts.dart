@@ -185,7 +185,9 @@ extension _VideoPlayerPlaybackPromptMethods on VideoPlayerScreenState {
 
     if (isKeyboardMode) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _stillWatchingContinueFocusNode.requestFocus();
+        if (mounted && _showStillWatchingPrompt && !_appleTvContentStripOpen) {
+          _stillWatchingContinueFocusNode.requestFocus();
+        }
       });
     }
 
@@ -251,14 +253,20 @@ extension _VideoPlayerPlaybackPromptMethods on VideoPlayerScreenState {
     }
   }
 
+  void _unfocusPlayerCardButton(FocusNode node) {
+    node.unfocus(
+      disposition: _appleTvContentStripOpen ? UnfocusDisposition.previouslyFocusedChild : UnfocusDisposition.scope,
+    );
+  }
+
   void _unfocusPlayNextPrompt() {
-    _playNextCancelFocusNode.unfocus();
+    _unfocusPlayerCardButton(_playNextCancelFocusNode);
     _playNextFocusGate.cancel();
-    _playNextConfirmFocusNode.unfocus();
+    _unfocusPlayerCardButton(_playNextConfirmFocusNode);
   }
 
   void _unfocusStillWatchingPrompt() {
-    _stillWatchingPauseFocusNode.unfocus();
-    _stillWatchingContinueFocusNode.unfocus();
+    _unfocusPlayerCardButton(_stillWatchingPauseFocusNode);
+    _unfocusPlayerCardButton(_stillWatchingContinueFocusNode);
   }
 }
