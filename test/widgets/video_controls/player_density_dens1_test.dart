@@ -462,6 +462,40 @@ void main() {
       expect(thumbs.map((t) => (t.width, t.height)).toSet(), {(200.0, 112.0)});
     });
 
+    testWidgets('PLR-PROMPT-1212: open Apple TV strip keeps prompts in the bottom-right lane', (tester) async {
+      await tvCanvas(tester);
+      final chrome = PlayerChromeController()
+        ..setBottomChromeFraction(.464)
+        ..setContentStripVisible(true);
+      addTearDown(chrome.dispose);
+      late ({double right, double bottom, double maxWidth}) corner;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) {
+              corner = playerCornerOffset(context, chrome, controlsShown: true);
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      expect(corner.bottom, closeTo(pt(60), .01));
+      expect(corner.maxWidth, playerCornerCardWidth);
+      chrome.setContentStripVisible(false);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) {
+              corner = playerCornerOffset(context, chrome, controlsShown: true);
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      expect(corner.bottom, closeTo(panel.height * .464 + 10, .01));
+      chrome.cancelAutoHide();
+    });
+
     testWidgets('T7: corner prompts sit on the TV inset and 60 pt up', (tester) async {
       await tvCanvas(tester);
       final chrome = PlayerChromeController();

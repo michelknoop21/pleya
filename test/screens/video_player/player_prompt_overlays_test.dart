@@ -9,7 +9,9 @@ import 'package:pleya/providers/playback_state_provider.dart';
 import 'package:pleya/screens/video_player/widgets/player_prompt_overlays.dart';
 import 'package:pleya/services/pip_service.dart';
 import 'package:pleya/theme/mono_theme.dart';
+import 'package:pleya/utils/platform_detector.dart';
 import 'package:pleya/widgets/video_controls/player_chrome_controller.dart';
+import 'package:pleya/widgets/video_controls/player_corner_offset.dart';
 import 'package:provider/provider.dart';
 
 void main() {
@@ -43,6 +45,105 @@ void main() {
     await tester.pump();
     expect(_promptPosition(tester).bottom, 24);
   });
+
+  testWidgets('Apple TV countdown stays visible and cancel remains available with the strip open', (tester) async {
+    PipService().isPipActive.value = false;
+    TvDetectionService.debugSetAppleTVOverride(true);
+    addTearDown(() => TvDetectionService.debugSetAppleTVOverride(null));
+    tester.view.physicalSize = const Size(1038, 584);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final chrome = PlayerChromeController()..setBottomChromeFraction(.464);
+    final cancel = FocusNode();
+    final confirm = FocusNode();
+    addTearDown(chrome.dispose);
+    addTearDown(cancel.dispose);
+    addTearDown(confirm.dispose);
+    var cancels = 0;
+    Widget frame(int countdown) => _wrapPrompt(
+      VideoPlayerPlayNextOverlay(
+        visible: true,
+        nextEpisode: _episode(),
+        autoPlayCountdown: countdown,
+        cancelFocusNode: cancel,
+        confirmFocusNode: confirm,
+        chromeController: chrome,
+        onCancel: () => cancels++,
+        onPlayNext: () => fail('cancel must not advance'),
+      ),
+    );
+    await tester.pumpWidget(frame(5));
+    expect(_promptPosition(tester).bottom, closeTo(281, 1));
+    chrome.setContentStripVisible(true);
+    await tester.pumpAndSettle();
+    expect(_promptPosition(tester).bottom, closeTo(60 * 584 / 1080, .1));
+    await tester.pumpWidget(frame(1));
+    expect(chrome.contentStripVisible, isTrue);
+    expect(_promptPosition(tester).bottom, closeTo(60 * 584 / 1080, .1));
+    expect(find.text('1'), findsOneWidget);
+    await tester.tap(find.byType(OutlinedButton));
+    expect(cancels, 1);
+    expect(tester.takeException(), isNull);
+    chrome.cancelAutoHide();
+  });
+
+  for (final panel in [const Size(1038, 584), const Size(692, 389)]) {
+    testWidgets('Apple TV simultaneous skip and still-watching do not overlap at ${panel.width}', (tester) async {
+      PipService().isPipActive.value = false;
+      TvDetectionService.debugSetAppleTVOverride(true);
+      addTearDown(() => TvDetectionService.debugSetAppleTVOverride(null));
+      tester.view.physicalSize = panel;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final chrome = PlayerChromeController()
+        ..setBottomChromeFraction(.464)
+        ..setContentStripVisible(true);
+      final pause = FocusNode();
+      final resume = FocusNode();
+      addTearDown(chrome.dispose);
+      addTearDown(pause.dispose);
+      addTearDown(resume.dispose);
+      const skipKey = Key('simultaneous-skip');
+      await tester.pumpWidget(
+        _wrapPrompt(
+          Stack(
+            fit: StackFit.expand,
+            children: [
+              Builder(
+                builder: (context) {
+                  final skip = playerCornerOffset(context, chrome, controlsShown: true, besideCornerCard: true);
+                  return Positioned(
+                    right: skip.right,
+                    bottom: skip.bottom,
+                    child: SizedBox(key: skipKey, width: skip.maxWidth, height: 40),
+                  );
+                },
+              ),
+              VideoPlayerStillWatchingOverlay(
+                visible: true,
+                countdown: 9,
+                pauseFocusNode: pause,
+                continueFocusNode: resume,
+                chromeController: chrome,
+                onPause: () {},
+                onContinue: () {},
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final skip = tester.getRect(find.byKey(skipKey));
+      final card = tester.getRect(
+        find.byWidgetPredicate((w) => w is Container && w.constraints?.maxWidth == playerCornerCardWidth),
+      );
+      expect(card.left - skip.right, greaterThanOrEqualTo(appleTvStripPromptGap - .01));
+      expect(skip.left, greaterThan(0));
+      expect(skip.bottom, closeTo(card.bottom, .01));
+      expect(tester.takeException(), isNull);
+      chrome.cancelAutoHide();
+    });
+  }
 
   testWidgets('play next buttons are pills so the focus ring fits the shape', (tester) async {
     PipService().isPipActive.value = false;

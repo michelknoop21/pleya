@@ -51,6 +51,8 @@ class ContentStrip extends StatefulWidget {
 
   /// Called when navigating UP from the top-most strip page (back to buttons).
   final VoidCallback? onNavigateUp;
+  final VoidCallback? onNavigateRightAtEnd;
+  final bool clipToViewport;
 
   /// Called on any focus activity (to reset auto-hide timer).
   final VoidCallback? onFocusActivity;
@@ -68,6 +70,8 @@ class ContentStrip extends StatefulWidget {
     this.onSeekCompleted,
     this.useFocusNavigation = false,
     this.onNavigateUp,
+    this.onNavigateRightAtEnd,
+    this.clipToViewport = false,
     this.onFocusActivity,
   });
 
@@ -222,6 +226,8 @@ class ContentStripState extends State<ContentStrip> {
         nodes[index + 1].requestFocus();
         _scrollToFocusedNode(nodes[index + 1]);
         widget.onFocusActivity?.call();
+      } else {
+        widget.onNavigateRightAtEnd?.call();
       }
       return KeyEventResult.handled;
     }

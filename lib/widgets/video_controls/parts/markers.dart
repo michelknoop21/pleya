@@ -110,7 +110,9 @@ extension _PlexVideoControlsMarkerMethods on _PlexVideoControlsState {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _tvInfoPanelVisible) return;
       if (OverlaySheetController.maybeOf(context)?.isOpen ?? false) return;
-      if (_showControls) {
+      if (PlatformDetector.isAppleTV() && widget.chromeController.contentStripVisible) {
+        _desktopControlsKey.currentState?.showContentStrip();
+      } else if (_showControls) {
         _desktopControlsKey.currentState?.requestPlayPauseFocus();
       } else {
         _focusNode.requestFocus();
@@ -282,13 +284,16 @@ extension _PlexVideoControlsMarkerMethods on _PlexVideoControlsState {
       onFocusDown: () {
         // Play/pause only exists while the controls are up; otherwise open them
         // so DOWN still lands somewhere.
-        if (_showControls) {
+        if (PlatformDetector.isAppleTV() && widget.chromeController.contentStripVisible) {
+          _desktopControlsKey.currentState?.showContentStrip();
+        } else if (_showControls) {
           _desktopControlsKey.currentState?.requestPlayPauseFocus();
         } else {
           _showControlsWithFocus();
         }
       },
       onFocusExit: _releaseSkipMarkerFocus,
+      onFocusRight: PlatformDetector.isAppleTV() ? widget.cornerCardEntryFocusNode?.requestFocus : null,
     );
   }
 

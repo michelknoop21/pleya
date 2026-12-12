@@ -7,7 +7,9 @@ import 'package:pleya/media/media_kind.dart';
 import 'package:pleya/media/media_source_info.dart';
 import 'package:pleya/services/apple_tv_remote_touch_service.dart';
 import 'package:pleya/widgets/overlay_sheet.dart';
+import 'package:pleya/widgets/video_controls/desktop_video_controls.dart';
 import 'package:pleya/widgets/video_controls/player_chrome_controller.dart';
+import 'package:pleya/widgets/video_controls/widgets/content_strip.dart';
 import 'package:pleya/widgets/video_controls/tv_info_panel.dart';
 import 'package:pleya/widgets/video_controls/video_controls.dart';
 import 'package:pleya/widgets/video_controls/widgets/skip_marker_button.dart';
@@ -46,6 +48,43 @@ void main() {
 
       expect(find.byType(SkipMarkerButton), findsOneWidget);
       expect(_focusLabel(), _skipLabel);
+    });
+
+    testWidgets('open chapters keep focus until Right, and skip once then return to the strip', (tester) async {
+      final rig = await pump(tester, visible: true, playing: false);
+      final dynamic controls = tester.state(find.byType(PlexVideoControls));
+      controls.debugApplyPlaybackExtras(
+        PlaybackExtras(
+          chapters: [MediaChapter(id: 1, startTimeOffset: 0, title: 'Hoofdstuk 1')],
+          markers: const [],
+        ),
+      );
+      await tester.pump();
+      final dynamic desktop = tester.state(find.byType(DesktopVideoControls));
+      desktop.showContentStrip();
+      await tester.pumpAndSettle();
+      expect(rig.chrome.contentStripVisible, isTrue);
+      final chapterFocus = FocusManager.instance.primaryFocus;
+      controls.debugApplyPlaybackExtras(
+        PlaybackExtras(
+          chapters: [MediaChapter(id: 1, startTimeOffset: 0, title: 'Hoofdstuk 1')],
+          markers: _intro.markers,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final strip = tester.getRect(find.byType(ContentStrip));
+      final skip = tester.getRect(find.byType(SkipMarkerButton));
+      expect(skip.left, greaterThan(strip.right));
+      expect(1080 - skip.bottom, closeTo(60, 1));
+      expect(FocusManager.instance.primaryFocus, chapterFocus);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      expect(_focusLabel(), _skipLabel);
+      await tester.sendKeyEvent(LogicalKeyboardKey.select);
+      await tester.pumpAndSettle();
+      expect(rig.player.commandLog.where((e) => e == 'seek:90000'), hasLength(1));
+      expect(find.byType(SkipMarkerButton), findsNothing);
+      expect(FocusManager.instance.primaryFocus, chapterFocus);
     });
 
     testWidgets('een marker neemt de focus niet van het infopaneel', (tester) async {
