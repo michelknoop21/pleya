@@ -5997,3 +5997,20 @@ van deze twee toestelbronnen zijn nog niet uitgelezen. Hardwarevalidatie blijft 
 **Afwijking van DEC-069:** de onthouden plek in de complete catalogus geldt niet meer als er sinds het vorige bezoek een titel tussen de zichtbare kaarten is gekomen of verschoven. De regel dat een geneste route geen herlaadbeurt kost geldt binnen de twee minuten nog steeds; daarna kost het openen één stille herlaadbeurt van het zichtbare deel, zoals Home.
 **Afgewezen:** (a) de volgorde meteen toepassen zodra een verversing klaar is: dat verplaatst kaarten terwijl de kijker erin staat. (b) Bij het openen altijd volledig herladen met skeleton: kost bij elke terugkeer alle pagina's en de plek. (c) Een timer zolang de pagina open staat: hetzelfde probleem als (a).
 **Consequences:** nieuwe deelbestand `lib/providers/unified_catalog_provider/visible_order.dart` (de bestaande ordeningslogica, verplaatst). Bewijs: `test/providers/unified_catalog_provider_restart_test.dart`, `test/providers/local_library_provider_test.dart`, `test/screens/tv/tv_destination_restoration_test.dart` en Verify-scenario `ios.catalog.recently-added-refresh`. Geen tvOS-simulatorbewijs: op de bouwmachine is geen tvOS-runtime geïnstalleerd.
+
+## DEC-XXX: Een seizoensnummer geldt alleen bij dezelfde indeling
+
+**Date:** 2026-12-14
+**Status:** accepted (Michel, 14 december 2026, plan goedgekeurd). Het nummer volgt bij de merge (AGENTS.md).
+**Roadmap:** A-07.
+**Context:** Plex kan sinds 10 december 2026 series die bij TMDB gesplitst zijn als seizoenen van één serie tonen ([aankondiging](https://forums.plex.tv/t/new-options-for-matching-shows-split-across-multiple-tmdb-shows/947110)). Jellyfin en Emby kunnen dezelfde afleveringen als losse serie met seizoen 1 hebben. `UnifiedCopyProof` noemt twee series al dezelfde bij één gedeeld tmdb-, tvdb- of imdb-nummer, en besluit 2 van DEC-XXX (Eén titel over servers heen) koppelt daarna alleen op seizoen- en afleveringsnummer. Welke nummers Plex de samengevoegde serie geeft staat niet in de aankondiging. Het probleem is in de code gevonden en met tests nagebouwd, niet op een echte server gezien.
+**Decision:**
+
+1. Twee bronnen zijn anders genummerd als in minstens één gewoon seizoen meer dan de helft van de afleveringen met een datum op beide bronnen meer dan 90 dagen uit elkaar ligt. Is er geen nummer met aan beide kanten een datum, dan zijn ze anders genummerd als hetzelfde afleveringsnummer in verschillende seizoenen op dezelfde dag is uitgezonden (hooguit een dag verschil). Seizoen 0 telt niet mee.
+2. Een bron die anders nummert dan de bron van de aflevering doet niet mee bij afspelen, de volgende en vorige aflevering, waar de serie verdergaat, en kijkstatus.
+3. Een aflevering krijgt alleen kijkstatus als ook zijn eigen datum niet afwijkt. Voor een seizoen of serie moeten beide afleveringslijsten gelezen zijn; anders wordt de kopie niet gemarkeerd en meldt het contextmenu op tv dat de markering onvolledig is.
+4. Ontbreken datums, dan geldt het nummer zoals voorheen.
+5. Verder kijken en zoeken zetten twee afleveringen met ver uiteenlopende datums niet op één kaart, tenzij ze dezelfde `plex://`-guid hebben. Alleen de afwijkende bron gaat van de kaart af.
+
+**Afgewezen:** (a) afleveringen omnummeren tussen indelingen: dat vraagt een koppeling per aflevering en is een aparte functie. (b) Titels vergelijken: die verschillen per taal.
+**Consequences:** Menendez S1 A1 op Jellyfin en S2 A1 op Plex delen geen kijkstatus. Pleya Server levert de app geen uitzenddatum, dus een afwijkende indeling daar blijft onopgemerkt. Verder kijken toont per serie nog steeds één kaart (DEC-195), dan die van de laatst bekeken aflevering. Is een van beide servers niet te lezen, dan wordt een seizoen daar niet meer later alsnog gemarkeerd. **Unified impact:** gedeelde eigenaar is `SourceEpisodes.numberedLike`, voor alle platforms. Bewijs: `test/services/unified_catalog/unified_season_numbering_test.dart`, `test/services/unified_grouping_service_test.dart` en `test/services/watch_actions_test.dart`.

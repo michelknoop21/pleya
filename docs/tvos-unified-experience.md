@@ -954,6 +954,14 @@ Specials: seizoen 0 wordt expliciet ondersteund; ontbrekende indexen vereisen ee
 dubbele afleveringcodes worden zonder sterk bewijs niet samengevoegd; verschillende cuts of runtimes
 blijven bronvarianten.
 
+Een gedeeld seriesnummer bewijst niet dat twee servers een serie hetzelfde indelen. Plex kan sinds
+10 december 2026 als Monster seizoen 2 hebben wat Jellyfin als losse serie met seizoen 1 heeft.
+Pleya vergelijkt daarom uitzenddatums (`SourceEpisodes.numberedLike`). Liggen in één gewoon seizoen
+de meeste vergelijkbare afleveringen meer dan 90 dagen uit elkaar, dan betekent hetzelfde nummer op
+die twee bronnen niet dezelfde aflevering. Hetzelfde geldt als geen enkel nummer aan beide kanten een datum
+heeft, maar één afleveringsnummer in verschillende seizoenen op dezelfde dag is uitgezonden. Twee
+afleveringen met ver uiteenlopende datums komen niet op één kaart, tenzij ze dezelfde `plex://`-guid hebben. Zonder datums blijft het nummer gelden.
+
 ### 11.9 Stable group IDs
 
 Een groep krijgt twee identiteiten: `canonicalIdentityKey`, inhoudelijk en verbeterbaar; en
@@ -1516,7 +1524,10 @@ die de route vasthoudt: die groep dateert van vóór de laatste play.
 **Afleveringen.** Afspelen koppelt de aflevering op seizoen- en afleveringsnummer aan de gekozen
 server (`UnifiedTitlePlayback`). Twee rijen met dezelfde code tellen als afwezig (hoofdstuk 11.8).
 Ontbreekt de aflevering daar, dan speelt Pleya zonder melding af vanaf de eerstvolgende bron die hem
-heeft. Een placeholder van Jellyfin of Emby zonder bestand telt niet als aanwezig. Waar een serie
+heeft. Een bron die de serie anders indeelt (hoofdstuk 11.8) doet niet mee: niet voor afspelen, niet
+voor de volgende aflevering en niet voor waar de serie staat. Voortgang en gekeken-status gaan daar
+ook niet heen. Een seizoen of serie markeren vraagt van beide kanten een gelezen afleveringslijst.
+Een placeholder van Jellyfin of Emby zonder bestand telt niet als aanwezig. Waar een serie
 staat volgt de bron die het verst is. Een aflevering in voortgang op de hoofdbron blijft staan, want
 de kijker kan aan het herkijken zijn, tenzij een andere bron aantoonbaar nieuwer is: meer dan de
 betrouwbaarheidsmarge van hoofdstuk 13.2.

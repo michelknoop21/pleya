@@ -6,8 +6,10 @@
 /// and calls here with the result.
 library;
 
+import '../../media/episode_collection.dart';
 import '../../media/media_backend.dart';
 import '../../media/media_item.dart';
+import '../../media/media_item_types.dart';
 import '../../media/unified/identity_evidence.dart';
 import '../../media/unified/unified_media_group.dart';
 import '../../media/unified/unified_media_source.dart';
@@ -255,7 +257,40 @@ Map<int, UnifiedMediaGroup> _finalizeComponent(
   if (_componentHasNamespaceConflict(members, candidates)) {
     return {for (final i in members) i: _buildSingleSourceGroup(candidates[i], splitFromConflict: true)};
   }
-  return {members.first: _buildMergedGroup(members, candidates, preferredSourceKeys)};
+  final parts = _partsByAirDate(members, candidates);
+  final split = parts.length > 1;
+  return {
+    for (final part in parts)
+      part.first: part.length == 1
+          ? _buildSingleSourceGroup(candidates[part.single], splitFromConflict: split)
+          : _buildMergedGroup(part, candidates, preferredSourceKeys, splitFromConflict: split),
+  };
+}
+
+/// [members] apart where air dates prove one number names different episodes
+/// (hoofdstuk 11.8), so one wrong date only costs that source its place. Once
+/// they split, an undated source stands alone: nothing says which it is. Two
+/// rows with one `plex://` guid are one episode, whatever their dates say. An
+/// older agent's guid is the series plus season and episode: a number again.
+List<List<int>> _partsByAirDate(List<int> members, List<GroupingCandidate> candidates) {
+  MediaItem item(int i) => candidates[i].source.item;
+  bool apart(int a, int b) {
+    final guid = normalizeStableGuid(item(a).guid);
+    return airedFarApart(item(a), item(b)) &&
+        !((guid?.startsWith('plex://') ?? false) && guid == normalizeStableGuid(item(b).guid));
+  }
+
+  if (!members.every((i) => item(i).isEpisode)) return [members];
+  if (!members.any((a) => members.any((b) => apart(a, b)))) return [members];
+  final parts = <List<int>>[];
+  for (final i in members) {
+    final dated = airDateOf(item(i)) != null;
+    final home = !dated
+        ? null
+        : parts.where((p) => airDateOf(item(p.first)) != null && !p.any((m) => apart(i, m))).firstOrNull;
+    home == null ? parts.add([i]) : home.add(i);
+  }
+  return parts;
 }
 
 /// Hoofdstuk 11.5: a component reached only through transitive strong-token
@@ -283,7 +318,8 @@ bool _componentHasNamespaceConflict(List<int> members, List<GroupingCandidate> c
   return false;
 }
 
-/// [splitFromConflict] marks a card cut out of a conflicting component. Its
+/// [splitFromConflict] marks a card cut out of a conflicting component, here
+/// and in [_buildMergedGroup]. Its
 /// siblings share its tokens, so the smallest token key would give them all
 /// one id (and a rail one focus node); its own source key is unique and does
 /// not depend on input order.
@@ -303,8 +339,9 @@ UnifiedMediaGroup _buildSingleSourceGroup(GroupingCandidate candidate, {bool spl
 UnifiedMediaGroup _buildMergedGroup(
   List<int> members,
   List<GroupingCandidate> candidates,
-  Set<String> preferredSourceKeys,
-) {
+  Set<String> preferredSourceKeys, {
+  bool splitFromConflict = false,
+}) {
   final ordered = [for (final i in members) candidates[i]];
   final sources = [for (final c in ordered) c.source];
   final representativeKey = selectRepresentativeSource(sources);
@@ -321,7 +358,9 @@ UnifiedMediaGroup _buildMergedGroup(
     }
   }
   return UnifiedMediaGroup(
-    groupId: _deterministicGroupId([for (final c in ordered) c.evidence], fallbackKey: fallbackKey),
+    groupId: splitFromConflict
+        ? 'group:source:$fallbackKey'
+        : _deterministicGroupId([for (final c in ordered) c.evidence], fallbackKey: fallbackKey),
     identity: representativeIdentity,
     sources: sources,
     representativeSourceKey: representativeKey,

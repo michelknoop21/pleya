@@ -179,6 +179,26 @@ String? _airDateKey(MediaItem episode) {
   return (date == null || date.isEmpty) ? null : date;
 }
 
+/// How far apart two servers may date one episode.
+// ponytail: fixed margin. Two parts of a split series that aired within it look
+// alike; matching on episode provider ids is the way up if one turns up.
+const _airDateMargin = Duration(days: 90);
+
+/// The air date as a day, in UTC: a day that loses an hour to summer time is
+/// still a day.
+DateTime? airDateOf(MediaItem episode) {
+  final date = DateTime.tryParse(_airDateKey(episode) ?? '');
+  return date == null ? null : DateTime.utc(date.year, date.month, date.day);
+}
+
+/// Whether the air dates prove [a] and [b] to be two different episodes. A
+/// missing date proves nothing.
+bool airedFarApart(MediaItem a, MediaItem b) {
+  final first = airDateOf(a);
+  final second = airDateOf(b);
+  return first != null && second != null && first.difference(second).abs() > _airDateMargin;
+}
+
 /// In-place sort by [compareEpisodesByWatchOrder]. See that function for the
 /// ordering rationale.
 void sortEpisodesByWatchOrder(List<MediaItem> episodes) => episodes.sort(compareEpisodesByWatchOrder);

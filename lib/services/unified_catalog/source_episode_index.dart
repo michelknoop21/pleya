@@ -1,15 +1,17 @@
 /// The episodes of one series per source, addressed by season and episode
-/// number: the only identity an episode has across servers (hoofdstuk 11.8 of
-/// docs/tvos-unified-experience.md, besluit 1 of DEC-XXX "Eén titel over
-/// servers heen").
+/// number (hoofdstuk 11.8 of docs/tvos-unified-experience.md, besluit 1 of
+/// DEC-XXX "Eén titel over servers heen").
 ///
 /// Rating keys are per server, so the page's episode list cannot name another
-/// server's copy. A series belongs to a group because grouping proved it, and
-/// inside a proven series the two numbers are enough.
+/// server's copy: the two numbers do. They only mean the same on two servers
+/// that divide the series alike. Plex can hold as season 2 what another server
+/// holds as season 1 of a series of its own, under one shared provider number.
+/// [SourceEpisodes.numberedLike] tells those apart on air dates.
 library;
 
 import 'dart:async';
 
+import '../../media/episode_collection.dart';
 import '../../media/media_item.dart';
 import '../../media/media_item_types.dart';
 import '../../media/media_server_client.dart';
@@ -47,14 +49,54 @@ class SourceEpisodes {
   MediaItem? at(EpisodeCoordinate coordinate) => _byCoordinate[coordinate];
 
   Iterable<MediaItem> get all => _byCoordinate.values;
+
+  /// Whether a number means the same episode here and in [other]. Not when in
+  /// one season most of the episodes both can date aired far apart. One wrong
+  /// date does not cost a source its place, and without dates the numbers stand.
+  /// Specials are left out: servers number those differently anyway.
+  ///
+  /// Two lists without a season in common can still be one season under two
+  /// numbers. Then the same episode number aired on the same day in both.
+  bool numberedLike(SourceEpisodes other) {
+    final compared = <int, int>{};
+    final apart = <int, int>{};
+    for (final MapEntry(key: coordinate, value: mine) in _byCoordinate.entries) {
+      final theirs = other.at(coordinate);
+      if (theirs == null || isSpecialSeasonNumber(coordinate.season)) continue;
+      if (airDateOf(mine) == null || airDateOf(theirs) == null) continue;
+      compared.update(coordinate.season, (n) => n + 1, ifAbsent: () => 1);
+      if (airedFarApart(mine, theirs)) apart.update(coordinate.season, (n) => n + 1, ifAbsent: () => 1);
+    }
+    if (compared.isEmpty) return !_holdsSameSeasonUnderAnotherNumber(other);
+    return !apart.entries.any((e) => e.value * 2 > compared[e.key]!);
+  }
+
+  bool _holdsSameSeasonUnderAnotherNumber(SourceEpisodes other) {
+    final theirs = <int, List<({int season, DateTime aired})>>{};
+    for (final MapEntry(key: at, value: item) in other._byCoordinate.entries) {
+      final aired = airDateOf(item);
+      if (aired == null || isSpecialSeasonNumber(at.season)) continue;
+      (theirs[at.episode] ??= []).add((season: at.season, aired: aired));
+    }
+    return _byCoordinate.entries.any((e) {
+      final aired = airDateOf(e.value);
+      if (aired == null || isSpecialSeasonNumber(e.key.season)) return false;
+      // A day of difference is a time zone.
+      return (theirs[e.key.episode] ?? const []).any(
+        (t) => t.season != e.key.season && t.aired.difference(aired).inDays.abs() <= 1,
+      );
+    });
+  }
 }
 
 /// The series id of [source]: its own for a series, the parent's for a season,
 /// the grandparent's for an episode group out of Verder kijken.
-String? seriesIdOf(UnifiedMediaSource source) {
-  final item = source.item;
+String? seriesIdOf(UnifiedMediaSource source) => seriesIdOfItem(source.item);
+
+/// Jellyfin names a season's series in the field of a grandparent.
+String? seriesIdOfItem(MediaItem item) {
   if (item.isShow) return item.id;
-  return item.isSeason ? item.parentId : item.grandparentId;
+  return item.isSeason ? item.grandparentId ?? item.parentId : item.grandparentId;
 }
 
 /// Loads and keeps [SourceEpisodes] for the sources of one title.

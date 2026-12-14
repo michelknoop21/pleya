@@ -56,6 +56,19 @@ class UnifiedCopyProof {
     return claim.pickAllMatches([other], allowTitleFallback: false).isNotEmpty;
   }
 
+  /// Whether a season number means the same on [a] and [b], read from their
+  /// episode lists. Null when either does not answer: nothing is marked on a
+  /// guess, and the viewer can be told it was not.
+  Future<bool?> numberedAlike(UnifiedMediaSource a, UnifiedMediaSource b, SourceEpisodeIndex index) async {
+    Future<SourceEpisodes?> read(UnifiedMediaSource source) async {
+      final client = clientFor(source.serverId);
+      return client == null ? index.loaded(source) : index.of(source, client);
+    }
+
+    final (mine, theirs) = await (read(a), read(b)).wait;
+    return mine == null || theirs == null ? null : mine.numberedLike(theirs);
+  }
+
   /// An episode's guid names that episode, and each server has its own.
   static String? _titleGuid(UnifiedMediaSource source) => source.item.isEpisode ? null : provingGuid(source.item.guid);
 

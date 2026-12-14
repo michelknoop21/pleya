@@ -4,6 +4,21 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-14] Unified: een serie die servers verschillend indelen
+
+Plex kan sinds 10 december gesplitste TMDB-series als één serie tonen, bijvoorbeeld Menendez als
+Monster seizoen 2. Deelt die serie een providernummer met een losse serie op Jellyfin of Emby, dan
+koppelde Pleya S1 A1 van de ene aan S1 A1 van de andere. Gevonden in de code, niet op een server
+nagebootst. DEC-XXX (Een seizoensnummer geldt alleen bij dezelfde indeling), Roadmap A-07, branch
+`fix/unified-season-numbering`.
+
+- Uitzenddatums bepalen of twee bronnen hetzelfde nummeren. Zo niet, dan slaan afspelen, volgende
+  aflevering, "waar was ik" en kijkstatus die bron over.
+- Verder kijken en zoeken voegen zulke afleveringen niet meer samen op één kaart.
+- Het contextmenu op tv slaat die bron ook over. Bij een losse aflevering kijkt het alleen naar de
+  eigen datum. Is een server niet te lezen, dan meldt het een onvolledige markering.
+- Twee losse series van één titel op dezelfde server worden uit elkaar gehouden op serie-id.
+
 ## [2026-12-04] Alle films en Alle series tonen nieuwe titels
 
 Melding: nieuwe films stonden op Home maar niet in Alle films of Alle series. DEC-XXX (Alle films

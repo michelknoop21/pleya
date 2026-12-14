@@ -87,6 +87,57 @@ void main() {
       );
     });
 
+    test('one number on two episodes that aired years apart stays two cards, a day apart is one', () {
+      GroupingCandidate episode(String server, String? aired, {String? guid}) => GroupingCandidate(
+        source: UnifiedMediaSource.fromItem(
+          MediaItem(
+            id: 'ep',
+            backend: MediaBackend.plex,
+            kind: MediaKind.episode,
+            serverId: server,
+            parentIndex: 1,
+            index: 1,
+            originallyAvailableAt: aired,
+            guid: guid,
+          ),
+        ),
+        evidence: IdentityEvidence(
+          identity: CanonicalMediaIdentity.opaque(),
+          strongTokens: externalIdTokens(scope: 'episode', ids: const ExternalIds(tvdb: 1), discriminator: 's1e1'),
+        ),
+      );
+
+      expect(groupUnifiedMediaSources([episode('a', '2022-09-21'), episode('b', '2024-09-19')]), hasLength(2));
+      expect(groupUnifiedMediaSources([episode('a', '2022-09-21'), episode('b', '2022-09-22')]), hasLength(1));
+
+      final wrongDate = groupUnifiedMediaSources([
+        episode('a', '2022-09-21'),
+        episode('wrong', '1970-01-01'),
+        episode('b', '2022-09-22'),
+        episode('undated', null),
+      ]);
+      expect(wrongDate.map((g) => [for (final s in g.sources) s.serverId.value]), [
+        ['a', 'b'],
+        ['wrong'],
+        ['undated'],
+      ]);
+      expect({for (final g in wrongDate) g.groupId}, hasLength(3), reason: 'a rail keys its focus on the id');
+
+      const guid = 'plex://episode/1';
+      expect(
+        groupUnifiedMediaSources([episode('a', '2022-09-21', guid: guid), episode('b', '1970-01-01', guid: guid)]),
+        hasLength(1),
+      );
+      const numbered = 'com.plexapp.agents.thetvdb://1/1/1?lang=en';
+      expect(
+        groupUnifiedMediaSources([
+          episode('a', '2022-09-21', guid: numbered),
+          episode('b', '2024-09-19', guid: numbered),
+        ]),
+        hasLength(2),
+      );
+    });
+
     test('C9: a remake with the same title but a different year stays a separate group', () {
       final dune2021 = serverACandidates().firstWhere((c) => c.item.id == 'a-dune-2021');
       final dune1984 = serverACandidates().firstWhere((c) => c.item.id == 'a-dune-1984');
