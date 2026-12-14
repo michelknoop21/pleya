@@ -6,8 +6,10 @@
 /// and calls here with the result.
 library;
 
+import '../../media/episode_collection.dart';
 import '../../media/media_backend.dart';
 import '../../media/media_item.dart';
+import '../../media/media_item_types.dart';
 import '../../media/unified/identity_evidence.dart';
 import '../../media/unified/unified_media_group.dart';
 import '../../media/unified/unified_media_source.dart';
@@ -268,9 +270,15 @@ Map<int, UnifiedMediaGroup> _finalizeComponent(
 /// `com.plexapp.agents.imdb://tt…` on another), so two guids that differ say
 /// nothing against a shared number. An episode keeps its guid as a conflict:
 /// its number is the series number plus `s1e2`, and two libraries on another
-/// episode order give one `s1e2` to two different episodes.
+/// episode order give one `s1e2` to two different episodes. Air dates far apart
+/// prove the same without a guid (hoofdstuk 11.8).
 bool _componentHasNamespaceConflict(List<int> members, List<GroupingCandidate> candidates) {
   final valueByNamespace = <String, String>{};
+  final episodes = [
+    for (final i in members)
+      if (candidates[i].source.item.isEpisode) candidates[i].source.item,
+  ];
+  if (episodes.any((a) => episodes.any((b) => airedFarApart(a, b)))) return true;
   for (final i in members) {
     for (final token in candidates[i].evidence.strongTokens) {
       if (token.namespace == identityTokenNamespaceGuid && token.scope != 'episode') continue;

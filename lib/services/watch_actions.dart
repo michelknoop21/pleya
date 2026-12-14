@@ -303,6 +303,7 @@ class WatchCopyWriter {
       MediaKind.season || MediaKind.show => await _proof.numberedAlike(origin, target, _episodes),
       _ => true,
     };
+    if (sameNumbers == null) return WatchCopyOutcome.skipped;
     if (!sameNumbers) return WatchCopyOutcome.leftAlone;
     if (!copy.isShow) return write(copy, watched: watched);
     final seasons = await seasonsInCommon(origin.item, copy, clientFor: manager.getClient);

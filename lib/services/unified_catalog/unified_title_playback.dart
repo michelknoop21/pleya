@@ -332,7 +332,7 @@ class UnifiedTitlePlayback {
     final alike = await Future.wait(readable.map((s) => _proof.numberedAlike(own, s, index)));
     return [
       for (var i = 0; i < readable.length; i++)
-        if (alike[i]) readable[i],
+        if (alike[i] ?? false) readable[i],
     ];
   }
 
@@ -348,11 +348,12 @@ class UnifiedTitlePlayback {
     Future<SourceEpisodes?> listOf(UnifiedMediaSource source) async =>
         gate.mayRead(source) ? _read(source) : index.loaded(source);
     final own = _ownSource(item);
-    final mine = (own == null ? null : await listOf(own)) ?? SourceEpisodes([item]);
+    final ownList = own == null ? Future<SourceEpisodes?>.value() : listOf(own);
     final found = await Future.wait(
       targets.map((source) async {
         final direct = episodeCoordinateOf(source.item) == coordinate ? source.item : null;
         final list = await listOf(source);
+        final mine = await ownList ?? SourceEpisodes([item]);
         if (list != null && !list.numberedLike(mine)) return null;
         final copy = list?.at(coordinate) ?? direct;
         // A write asks more than a play: one date that disagrees is enough.
@@ -414,7 +415,7 @@ class UnifiedTitlePlayback {
   /// not even need. Its list keeps loading for the next read.
   ///
   /// With [like] only the lists that number their episodes as that source does,
-  /// or as [item] when that source has no list: on any other list the number of
+  /// or as [item] alone when that source has no list: on any other list the number of
   /// an episode names a different one.
   Future<Map<String, SourceEpisodes>> _episodeLists(
     List<UnifiedMediaSource> allowed, {

@@ -176,6 +176,41 @@ void main() {
     expect((await title.onDeckAcross(_plexEpisodes.first))?.id, 'monster-s1e1');
   });
 
+  group('without a season in common, the same episodes under another number', () {
+    final plexSecond = _run('plex', 'monster', 2, _menendez);
+
+    test('do not follow the finale', () async {
+      final title = _title(_menendezShow, items: [_plexShow, _menendezShow], plex: plexSecond);
+
+      expect(await title.neighbourOf(_ep('jf', 'menendez', 1, 3, _menendez), forward: true), isNull);
+    });
+
+    test('are not where a finished season goes on', () async {
+      final title = _title(
+        _menendezShow,
+        items: [_plexShow, _menendezShow],
+        plex: plexSecond,
+        jellyfin: _jellyfinEpisodes(menendezViews: 1),
+      );
+
+      expect(await title.onDeckAcross(null), isNull);
+    });
+
+    test('while a real next season does follow', () async {
+      final title = _title(_dahmerShow, items: [_plexShow, _dahmerShow], plex: plexSecond);
+
+      final next = await title.neighbourOf(_ep('jf', 'dahmer', 1, 3, '2022-09-22'), forward: true);
+
+      expect(next?.id, 'monster-s2e1');
+    });
+  });
+
+  test('a season whose series sits in the grandparent field is found', () {
+    final season = _season('x', 1).copyWith(parentId: null, grandparentId: 'series');
+
+    expect(seriesIdOfItem(season), 'series');
+  });
+
   group('a write', () {
     test('of an episode only reaches the copy that is that episode', () async {
       expect(_ids(await _title(_plexShow).copiesOf(_plexEpisodes.first)), ['dahmer-s1e1']);

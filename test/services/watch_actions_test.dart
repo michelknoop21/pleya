@@ -1109,6 +1109,32 @@ void main() {
       expect(second.writes.map((w) => w.itemId), ['season-1', 'season-2']);
     });
 
+    testWidgets('a season on a server that cannot be read is reported as missed, not left out', (tester) async {
+      await pumpTree(tester);
+      UnifiedMediaSource season(String server) => UnifiedMediaSource.fromItem(
+        MediaItem(
+          id: 'season-1',
+          backend: MediaBackend.plex,
+          kind: MediaKind.season,
+          serverId: server,
+          parentId: 'show',
+          index: 1,
+        ),
+        externalIds: const ExternalIds(tvdb: 1),
+      );
+      final other = _HealthyClient('b');
+      serverManager
+        ..debugRegisterClientForTesting(_HealthyClient('a'))
+        ..debugRegisterClientForTesting(other, online: false);
+
+      final outcome = await tester.runAsync(
+        () => WatchCopyWriter(serverManager, offlineWatch, null).writeFor(season('a'), season('b'), watched: true),
+      );
+
+      expect(outcome, WatchCopyOutcome.skipped);
+      expect(other.writes, isEmpty);
+    });
+
     // Plex holds Dahmer as season 1 of Monster, the other server holds Menendez
     // as season 1 of a series of its own, under one shared series number.
     for (final kind in [MediaKind.show, MediaKind.season, MediaKind.episode]) {

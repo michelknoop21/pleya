@@ -30,25 +30,6 @@ EpisodeCoordinate? episodeCoordinateOf(MediaItem item) {
   return (season: season, episode: episode);
 }
 
-/// How far apart two servers may date one episode.
-// ponytail: fixed margin. Two parts of a split series that aired within it look
-// alike; matching on episode provider ids is the way up if one turns up.
-const _airDateMargin = Duration(days: 90);
-
-/// In UTC: a day that loses an hour to summer time is still a day.
-DateTime? _airDateOf(MediaItem episode) {
-  final date = DateTime.tryParse(episode.originallyAvailableAt ?? '');
-  return date == null ? null : DateTime.utc(date.year, date.month, date.day);
-}
-
-/// Whether the air dates prove [a] and [b] to be two different episodes. A
-/// missing date proves nothing.
-bool airedFarApart(MediaItem a, MediaItem b) {
-  final first = _airDateOf(a);
-  final second = _airDateOf(b);
-  return first != null && second != null && first.difference(second).abs() > _airDateMargin;
-}
-
 /// One source's episodes. A coordinate held by two rows is left out: a double
 /// code without stronger proof names nothing (hoofdstuk 11.8).
 class SourceEpisodes {
@@ -73,17 +54,38 @@ class SourceEpisodes {
   /// one season most of the episodes both can date aired far apart. One wrong
   /// date does not cost a source its place, and without dates the numbers stand.
   /// Specials are left out: servers number those differently anyway.
+  ///
+  /// Two lists without a season in common can still be one season under two
+  /// numbers. Then the same episode number aired on the same day in both.
   bool numberedLike(SourceEpisodes other) {
     final compared = <int, int>{};
     final apart = <int, int>{};
     for (final MapEntry(key: coordinate, value: mine) in _byCoordinate.entries) {
       final theirs = other.at(coordinate);
       if (theirs == null || isSpecialSeasonNumber(coordinate.season)) continue;
-      if (_airDateOf(mine) == null || _airDateOf(theirs) == null) continue;
+      if (airDateOf(mine) == null || airDateOf(theirs) == null) continue;
       compared.update(coordinate.season, (n) => n + 1, ifAbsent: () => 1);
       if (airedFarApart(mine, theirs)) apart.update(coordinate.season, (n) => n + 1, ifAbsent: () => 1);
     }
+    if (compared.isEmpty) return !_holdsSameSeasonUnderAnotherNumber(other);
     return !apart.entries.any((e) => e.value * 2 > compared[e.key]!);
+  }
+
+  bool _holdsSameSeasonUnderAnotherNumber(SourceEpisodes other) {
+    final theirs = <int, List<({int season, DateTime aired})>>{};
+    for (final MapEntry(key: at, value: item) in other._byCoordinate.entries) {
+      final aired = airDateOf(item);
+      if (aired == null || isSpecialSeasonNumber(at.season)) continue;
+      (theirs[at.episode] ??= []).add((season: at.season, aired: aired));
+    }
+    return _byCoordinate.entries.any((e) {
+      final aired = airDateOf(e.value);
+      if (aired == null || isSpecialSeasonNumber(e.key.season)) return false;
+      // A day of difference is a time zone.
+      return (theirs[e.key.episode] ?? const []).any(
+        (t) => t.season != e.key.season && t.aired.difference(aired).inDays.abs() <= 1,
+      );
+    });
   }
 }
 
@@ -91,9 +93,10 @@ class SourceEpisodes {
 /// the grandparent's for an episode group out of Verder kijken.
 String? seriesIdOf(UnifiedMediaSource source) => seriesIdOfItem(source.item);
 
+/// Jellyfin names a season's series in the field of a grandparent.
 String? seriesIdOfItem(MediaItem item) {
   if (item.isShow) return item.id;
-  return item.isSeason ? item.parentId : item.grandparentId;
+  return item.isSeason ? item.grandparentId ?? item.parentId : item.grandparentId;
 }
 
 /// Loads and keeps [SourceEpisodes] for the sources of one title.
