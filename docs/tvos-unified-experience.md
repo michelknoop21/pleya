@@ -958,9 +958,9 @@ Een gedeeld seriesnummer bewijst niet dat twee servers een serie hetzelfde indel
 10 december 2026 als Monster seizoen 2 hebben wat Jellyfin als losse serie met seizoen 1 heeft.
 Pleya vergelijkt daarom uitzenddatums (`SourceEpisodes.numberedLike`). Liggen in één gewoon seizoen
 de meeste vergelijkbare afleveringen meer dan 90 dagen uit elkaar, dan betekent hetzelfde nummer op
-die twee bronnen niet dezelfde aflevering. Hetzelfde geldt als twee bronnen geen seizoen gemeen hebben
-maar één afleveringsnummer in verschillende seizoenen op dezelfde dag is uitgezonden. Twee
-afleveringen met ver uiteenlopende datums komen nooit op één kaart. Zonder datums blijft het nummer gelden.
+die twee bronnen niet dezelfde aflevering. Hetzelfde geldt als geen enkel nummer aan beide kanten een datum
+heeft, maar één afleveringsnummer in verschillende seizoenen op dezelfde dag is uitgezonden. Twee
+afleveringen met ver uiteenlopende datums komen niet op één kaart, tenzij ze dezelfde guid hebben. Zonder datums blijft het nummer gelden.
 
 ### 11.9 Stable group IDs
 

@@ -1120,7 +1120,6 @@ void main() {
           parentId: 'show',
           index: 1,
         ),
-        externalIds: const ExternalIds(tvdb: 1),
       );
       final other = _HealthyClient('b');
       serverManager

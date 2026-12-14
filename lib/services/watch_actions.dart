@@ -296,8 +296,8 @@ class WatchCopyWriter {
     }
     final manager = _manager;
     if (manager == null) return WatchCopyOutcome.skipped;
-    if (!await _proof.sameTitle(origin, target)) return WatchCopyOutcome.leftAlone;
-    // One series number does not make one numbering (hoofdstuk 11.8).
+    // Before the title: a server that cannot be read proves no title either,
+    // and that is a miss to report rather than a copy to leave alone. One series number does not make one numbering (hoofdstuk 11.8).
     final sameNumbers = switch (copy.kind) {
       MediaKind.episode => !airedFarApart(origin.item, copy),
       MediaKind.season || MediaKind.show => await _proof.numberedAlike(origin, target, _episodes),
@@ -305,6 +305,7 @@ class WatchCopyWriter {
     };
     if (sameNumbers == null) return WatchCopyOutcome.skipped;
     if (!sameNumbers) return WatchCopyOutcome.leftAlone;
+    if (!await _proof.sameTitle(origin, target)) return WatchCopyOutcome.leftAlone;
     if (!copy.isShow) return write(copy, watched: watched);
     final seasons = await seasonsInCommon(origin.item, copy, clientFor: manager.getClient);
     var outcome = WatchCopyOutcome.skipped;

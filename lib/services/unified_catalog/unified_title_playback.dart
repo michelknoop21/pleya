@@ -86,7 +86,7 @@ class UnifiedTitlePlayback {
       (s) =>
           s.serverId.value == item.serverId && (seriesIdOf(s) == item.grandparentId || s.sourceKey == item.globalKey),
     ),
-    MediaKind.season => sources.any((s) => s.serverId.value == item.serverId && seriesIdOf(s) == item.parentId),
+    MediaKind.season => sources.any((s) => s.serverId.value == item.serverId && seriesIdOf(s) == seriesIdOfItem(item)),
     _ => false,
   };
 
