@@ -128,6 +128,14 @@ void main() {
         groupUnifiedMediaSources([episode('a', '2022-09-21', guid: guid), episode('b', '1970-01-01', guid: guid)]),
         hasLength(1),
       );
+      const numbered = 'com.plexapp.agents.thetvdb://1/1/1?lang=en';
+      expect(
+        groupUnifiedMediaSources([
+          episode('a', '2022-09-21', guid: numbered),
+          episode('b', '2024-09-19', guid: numbered),
+        ]),
+        hasLength(2),
+      );
     });
 
     test('C9: a remake with the same title but a different year stays a separate group', () {

@@ -960,7 +960,7 @@ Pleya vergelijkt daarom uitzenddatums (`SourceEpisodes.numberedLike`). Liggen in
 de meeste vergelijkbare afleveringen meer dan 90 dagen uit elkaar, dan betekent hetzelfde nummer op
 die twee bronnen niet dezelfde aflevering. Hetzelfde geldt als geen enkel nummer aan beide kanten een datum
 heeft, maar één afleveringsnummer in verschillende seizoenen op dezelfde dag is uitgezonden. Twee
-afleveringen met ver uiteenlopende datums komen niet op één kaart, tenzij ze dezelfde guid hebben. Zonder datums blijft het nummer gelden.
+afleveringen met ver uiteenlopende datums komen niet op één kaart, tenzij ze dezelfde `plex://`-guid hebben. Zonder datums blijft het nummer gelden.
 
 ### 11.9 Stable group IDs
 
