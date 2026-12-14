@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -18,6 +19,7 @@ import 'package:pleya/services/audio_output_coordinator.dart';
 import 'package:pleya/services/audio_output_decision.dart';
 import 'package:pleya/services/settings_service.dart';
 import 'package:pleya/services/shader_service.dart';
+import 'package:pleya/services/video_filter_manager.dart';
 import 'package:pleya/utils/app_logger.dart';
 import 'package:pleya/utils/platform_detector.dart';
 import 'package:pleya/widgets/video_controls/models/track_controls_state.dart';
@@ -276,6 +278,42 @@ void main() {
     expect(h.closed, isTrue, reason: 'and the next Menu closes it');
   });
 
+  testWidgets('the open Zoom row steps to 75%, 150% and back without losing focus', (tester) async {
+    final player = _PanelPlayer();
+    final filter = VideoFilterManager(player: player);
+    addTearDown(player.dispose);
+    addTearDown(filter.dispose);
+    final h = await _pumpFullVideoTab(
+      tester,
+      onVideoZoomChanged: filter.setZoomScale,
+      videoZoomScaleListenable: filter.zoomScaleListenable,
+    );
+    await h.focusRow(tester, 'Zoom');
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    await tester.pumpAndSettle();
+    expect(h.focusedRow(tester)?.value, '100%');
+
+    for (final (key, percent) in [
+      (LogicalKeyboardKey.arrowLeft, 90),
+      (LogicalKeyboardKey.arrowLeft, 75),
+      (LogicalKeyboardKey.arrowRight, 90),
+      (LogicalKeyboardKey.arrowRight, 100),
+      (LogicalKeyboardKey.arrowRight, 110),
+      (LogicalKeyboardKey.arrowRight, 120),
+      (LogicalKeyboardKey.arrowRight, 130),
+      (LogicalKeyboardKey.arrowRight, 150),
+      (LogicalKeyboardKey.arrowLeft, 130),
+      (LogicalKeyboardKey.arrowLeft, 120),
+      (LogicalKeyboardKey.arrowLeft, 110),
+      (LogicalKeyboardKey.arrowLeft, 100),
+    ]) {
+      await tester.sendKeyEvent(key);
+      await tester.pumpAndSettle();
+      expect(h.focusedRow(tester)?.value, '$percent%');
+      expect(filter.zoomScale, percent / 100);
+    }
+  });
+
   testWidgets('moving the focus away leaves the entered row behind (PLR5)', (tester) async {
     final zoom = <double>[];
     final h = await _pumpFullVideoTab(tester, onVideoZoomChanged: zoom.add);
@@ -514,6 +552,7 @@ Future<_Harness> _pumpFullVideoTab(
   WidgetTester tester, {
   Size viewSize = const Size(1920, 1080),
   ValueChanged<double>? onVideoZoomChanged,
+  ValueListenable<double>? videoZoomScaleListenable,
 }) async {
   final shaderPlayer = _PanelPlayer();
   addTearDown(shaderPlayer.dispose);
@@ -526,6 +565,7 @@ Future<_Harness> _pumpFullVideoTab(
     tester,
     initial: TvInfoPanelRequest.video,
     ambientSupported: true,
+    videoZoomScaleListenable: videoZoomScaleListenable,
     viewSize: viewSize,
     chapters: [
       MediaChapter(id: 1, index: 0, startTimeOffset: 0, title: 'Arrakis'),
@@ -603,6 +643,7 @@ Future<_Harness> _pumpPanel(
   void Function(Duration)? onSeekCompleted,
   bool ambientSupported = false,
   TrackControlsState? trackControlsState,
+  ValueListenable<double>? videoZoomScaleListenable,
   Size viewSize = const Size(1920, 1080),
   bool trackInputMode = false,
 }) async {
@@ -632,6 +673,7 @@ Future<_Harness> _pumpPanel(
                   subtitleSyncOffset: 0,
                   canControl: true,
                 ),
+            videoZoomScaleListenable: videoZoomScaleListenable,
             chapters: chapters,
             onSeekToChapter: onSeekToChapter,
             onSeekCompleted: onSeekCompleted,

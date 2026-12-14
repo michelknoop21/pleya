@@ -13,6 +13,7 @@ import 'package:flutter/gestures.dart'
         PointerSignalEvent,
         PointerUpEvent,
         kDoubleTapTimeout;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:pleya/widgets/app_icon.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -272,6 +273,7 @@ class PlexVideoControls extends StatefulWidget {
   final PlaybackSourceChangeCallback? onPlaybackSourceChanged;
   final int boxFitMode;
   final double videoZoomScale;
+  final ValueListenable<double>? videoZoomScaleListenable;
   final VoidCallback? onTogglePIPMode;
   final VoidCallback? onCycleBoxFitMode;
 
@@ -400,6 +402,7 @@ class PlexVideoControls extends StatefulWidget {
     this.onPlaybackSourceChanged,
     this.boxFitMode = 0,
     this.videoZoomScale = 1.0,
+    this.videoZoomScaleListenable,
     this.onTogglePIPMode,
     this.onCycleBoxFitMode,
     this.onSetBoxFitMode,
@@ -1090,31 +1093,11 @@ class _PlexVideoControlsState extends State<PlexVideoControls>
                     ),
                   // Skip intro/credits button (auto-dismisses after 7s, then only shows with controls)
                   if (_isSkipMarkerButtonVisible)
-                    Builder(
-                      builder: (context) {
-                        final corner = playerCornerOffset(
-                          context,
-                          widget.chromeController,
-                          controlsShown: _showControls,
-                          besideCornerCard: widget.cornerCardEntryFocusNode != null,
-                        );
-                        return AnimatedPositioned(
-                          duration: const Duration(milliseconds: 200),
-                          curve: Curves.easeInOut,
-                          right: corner.right,
-                          bottom: corner.bottom,
-                          child: AnimatedOpacity(
-                            opacity: 1.0,
-                            duration: tokens(context).slow,
-                            child: ConstrainedBox(
-                              constraints: BoxConstraints(
-                                maxWidth: PlatformDetector.isAppleTV() ? corner.maxWidth : double.infinity,
-                              ),
-                              child: _buildSkipMarkerButton(),
-                            ),
-                          ),
-                        );
-                      },
+                    PlayerCornerPrompt(
+                      chrome: widget.chromeController,
+                      besideCornerCard: widget.cornerCardEntryFocusNode != null,
+                      limitWidth: PlatformDetector.isAppleTV(),
+                      child: _buildSkipMarkerButton(),
                     ),
                   if (_showPerformanceOverlay)
                     AnimatedPositioned(
@@ -1139,6 +1122,7 @@ class _PlexVideoControlsState extends State<PlexVideoControls>
                           playbackState: context.read<PlaybackStateProvider>(),
                           onToggleAlwaysOnTop: null,
                         ),
+                        videoZoomScaleListenable: widget.videoZoomScaleListenable,
                         chapters: _chapters,
                         onSeekToChapter: widget.onSeekRequested,
                         onSeekCompleted: widget.onSeekCompleted,

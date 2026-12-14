@@ -72,29 +72,36 @@ steps:
   - press: select
   - settle: 400
 
-  # RIGHT steps through kTvPanelZoomPresets: 1.0 -> 1.1 -> 1.2 -> 1.3. The
-  # fixture draws a solid pillarboxed block, so the snapshots carry the real
-  # answer: the block has to grow, and shrink back, on the layer transform
-  # alone now that mpv never sees `video-zoom`.
-  - press: right
-  - settle: 900
-  - snapshot: 02-zoom-step1
-  - press: right
-  - settle: 900
-  - snapshot: 03-zoom-step2
-  - press: right
-  - settle: 900
-  - assert: {id: "player.panel.row[zoom]", focused: true}
-  - snapshot: 04-zoom-step3
+  # Keep the same paused frame and aspect ratio throughout the comparison.
+  - press: left
+  - assert: {id: "player.panel.row[zoom]", state: {value: "90%"}}
+  - press: left
+  - assert: {id: "player.panel.row[zoom]", state: {value: "75%"}}
+  - snapshot: 02-zoom-75
 
-  # Back down must restore the exact starting framing.
+  - press: right
+  - assert: {id: "player.panel.row[zoom]", state: {value: "90%"}}
+  - press: right
+  - assert: {id: "player.panel.row[zoom]", state: {value: "100%"}}
+  - press: right
+  - assert: {id: "player.panel.row[zoom]", state: {value: "110%"}}
+  - press: right
+  - assert: {id: "player.panel.row[zoom]", state: {value: "120%"}}
+  - press: right
+  - assert: {id: "player.panel.row[zoom]", state: {value: "130%"}}
+  - press: right
+  - assert: {id: "player.panel.row[zoom]", focused: true, state: {value: "150%"}}
+  - snapshot: 03-zoom-150
+
   - press: left
-  - settle: 700
+  - assert: {id: "player.panel.row[zoom]", state: {value: "130%"}}
   - press: left
-  - settle: 700
+  - assert: {id: "player.panel.row[zoom]", state: {value: "120%"}}
   - press: left
-  - settle: 900
-  - snapshot: 05-zoom-back-to-100
+  - assert: {id: "player.panel.row[zoom]", state: {value: "110%"}}
+  - press: left
+  - assert: {id: "player.panel.row[zoom]", state: {value: "100%"}}
+  - snapshot: 04-zoom-back-to-100
 
   # The panel and the player both survive the round trip.
   - assert: {id: player.panel, state: {tab: video, subView: none}}
@@ -103,4 +110,4 @@ steps:
   - press: up
   - settle: 400
   - assert: {id: player.title, insideViewport: true}
-  - snapshot: 04-back-to-player
+  - snapshot: 05-back-to-player

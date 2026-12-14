@@ -239,6 +239,49 @@ void main() {
     expect(last(), 'no');
   });
 
+  test('layer zoom leaves ASS size, margins and position unchanged', () async {
+    final player = _RecordingPlayer();
+    final manager = VideoFilterManager(
+      player: player,
+      subtitleBasePosition: () => 100,
+      useLayerScaleCompensation: true,
+    );
+    addTearDown(manager.dispose);
+    manager.setSubtitleLift(0.20);
+    await manager.updateVideoFilter();
+    expect(player.writes.where((write) => write.key == 'sub-pos').single.value, '80');
+    player.clearRecords();
+
+    for (final scale in [0.75, 1.5, 1.0]) {
+      manager.setZoomScale(scale);
+      await manager.updateVideoFilter();
+    }
+    expect(player.zoomCalls, [0.75, 1.5, 1.0]);
+    expect(player.writes.where((write) => write.key.startsWith('sub-')), isEmpty);
+  });
+
+  test('Apple TV enables ASS dialogue positioning without forcing a different style', () {
+    expect(VideoFilterManager.subtitleAssOverrideForPlayer('no', appleTv: true), 'yes');
+    expect(VideoFilterManager.subtitleAssOverrideForPlayer('no', appleTv: false), 'no');
+    for (final override in ['yes', 'scale', 'force', 'strip']) {
+      expect(VideoFilterManager.subtitleAssOverrideForPlayer(override, appleTv: true), override);
+    }
+  });
+
+  test('disposed player ignores a zoom restore still waiting on ambient light', () async {
+    final player = _RecordingPlayer();
+    final disable = Completer<void>();
+    final ambient = _FakeAmbientLightingService(player)
+      ..fakeEnabled = true
+      ..disableGate = disable.future;
+    final manager = VideoFilterManager(player: player)..ambientLightingService = ambient;
+    final restore = manager.restoreDisplaySettings(boxFitMode: 0, zoomScale: 1.5);
+    manager.dispose();
+    disable.complete();
+    await restore;
+    expect(player.zoomCalls, isEmpty);
+  });
+
   test('ambient-active run leaves aspect-override unknown', () async {
     final player = _RecordingPlayer();
     final ambient = _FakeAmbientLightingService(player);

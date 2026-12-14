@@ -14,6 +14,7 @@ import 'package:pleya/media/media_backend.dart';
 import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
 import 'package:pleya/media/media_source_info.dart';
+import 'package:pleya/mpv/mpv.dart';
 import 'package:pleya/services/settings_service.dart';
 import 'package:pleya/theme/mono_tokens.dart';
 import 'package:pleya/utils/platform_detector.dart';
@@ -33,6 +34,8 @@ import 'package:pleya/widgets/video_controls/widgets/content_strip.dart';
 import 'package:pleya/widgets/video_controls/widgets/media_selector_thumbnail.dart';
 import 'package:pleya/widgets/video_controls/widgets/player_toast_indicator.dart';
 import 'package:pleya/widgets/video_controls/widgets/timeline_slider.dart';
+import 'package:pleya/widgets/video_controls/widgets/video_timeline_bar.dart';
+
 import 'package:pleya/widgets/video_controls/widgets/track_chapter_controls.dart';
 import 'package:pleya/widgets/video_controls/widgets/tv_quality_summary_line.dart';
 import 'package:provider/provider.dart';
@@ -314,9 +317,14 @@ void main() {
       await tester.runAsync(() => SettingsService.getInstance());
     }
 
-    Future<void> pumpTvControls(WidgetTester tester) async {
+    Future<void> pumpTvControls(
+      WidgetTester tester, {
+      SubtitleTrack? subtitle,
+      ValueChanged<double>? onSubtitleClearance,
+      ValueChanged<double?>? onPromptClearance,
+    }) async {
       await tvCanvas(tester);
-      final player = FakeSyncPlayer(playing: true, position: const Duration(minutes: 3));
+      final player = _TvPlayer(subtitle);
       addTearDown(player.dispose);
       final watchTogether = WatchTogetherProvider();
       addTearDown(watchTogether.dispose);
@@ -344,6 +352,8 @@ void main() {
                 getReplayIcon: (_) => Icons.replay_10,
                 getForwardIcon: (_) => Icons.forward_10,
                 useDpadNavigation: true,
+                onBottomChromeFractionChanged: onSubtitleClearance,
+                onAppleTvPromptClearanceChanged: onPromptClearance,
               ),
             ),
           ),
@@ -351,6 +361,40 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 400));
     }
+
+    testWidgets('PLR-PROMPT-1213: measured prompt clears the timeline without lifting above the title', (tester) async {
+      double? promptClearance;
+      double? subtitleFraction;
+      await pumpTvControls(
+        tester,
+        onSubtitleClearance: (value) => subtitleFraction = value,
+        onPromptClearance: (value) => promptClearance = value,
+      );
+      final timeline = tester.getRect(find.byType(VideoTimelineBar));
+      expect(promptClearance, isNotNull);
+      expect(subtitleFraction, isNotNull);
+      expect(panel.height - promptClearance! - 10, lessThan(timeline.top));
+      expect(promptClearance!, lessThan(subtitleFraction! * panel.height));
+    });
+
+    testWidgets('with subtitles Apple TV leaves the title above the video and clears just the transport', (
+      tester,
+    ) async {
+      double? subtitleFraction;
+      double? promptClearance;
+      await pumpTvControls(
+        tester,
+        subtitle: const SubtitleTrack(id: '1', codec: 'subrip'),
+        onSubtitleClearance: (value) => subtitleFraction = value,
+        onPromptClearance: (value) => promptClearance = value,
+      );
+      final title = tester.getRect(find.text('Film'));
+      final timeline = tester.getRect(find.byType(VideoTimelineBar));
+      final subtitleBottom = panel.height * (1 - subtitleFraction!);
+      expect(title.bottom, lessThan(panel.height / 3));
+      expect(subtitleBottom, closeTo(timeline.top - 16, 1));
+      expect(panel.height - promptClearance! - 10, lessThan(timeline.top));
+    });
 
     testWidgets('T1: the transport row ends 60 pt above the bottom edge', (tester) async {
       await pumpTvControls(tester);
@@ -492,8 +536,30 @@ void main() {
           ),
         ),
       );
-      expect(corner.bottom, closeTo(panel.height * .464 + 10, .01));
+      expect(corner.bottom, closeTo(pt(200) + 10, .01));
       chrome.cancelAutoHide();
+    });
+
+    testWidgets('PLR-PROMPT-1213: Apple TV controls cannot lift a prompt into mid-screen', (tester) async {
+      await tvCanvas(tester);
+      final chrome = PlayerChromeController()
+        ..setBottomChromeFraction(.464)
+        ..setAppleTvPromptClearance(pt(184));
+      addTearDown(chrome.dispose);
+      late double bottom;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) {
+              bottom = playerCornerOffset(context, chrome, controlsShown: true).bottom;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      expect(bottom, closeTo(pt(184) + 10, .01));
+      expect(bottom, lessThan(panel.height / 3));
+      expect(chrome.subtitleLift, .464, reason: 'subtitle clearance stays independent');
     });
 
     testWidgets('T7: corner prompts sit on the TV inset and 60 pt up', (tester) async {
@@ -536,4 +602,13 @@ void main() {
     );
     expect(shown.bottom, closeTo(402 * 0.3 + 10, 0.01));
   });
+}
+
+class _TvPlayer extends FakeSyncPlayer {
+  _TvPlayer(this.subtitle) : super(playing: true, position: const Duration(minutes: 3));
+
+  final SubtitleTrack? subtitle;
+
+  @override
+  PlayerState get state => super.state.copyWith(track: TrackSelection(subtitle: subtitle));
 }
