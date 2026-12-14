@@ -270,12 +270,14 @@ Map<int, UnifiedMediaGroup> _finalizeComponent(
 /// [members] apart where air dates prove one number names different episodes
 /// (hoofdstuk 11.8), so one wrong date only costs that source its place. Once
 /// they split, an undated source stands alone: nothing says which it is. Two
-/// rows with one stable guid are one episode, whatever their dates say.
+/// rows with one `plex://` guid are one episode, whatever their dates say. An
+/// older agent's guid is the series plus season and episode: a number again.
 List<List<int>> _partsByAirDate(List<int> members, List<GroupingCandidate> candidates) {
   MediaItem item(int i) => candidates[i].source.item;
   bool apart(int a, int b) {
     final guid = normalizeStableGuid(item(a).guid);
-    return airedFarApart(item(a), item(b)) && (guid == null || guid != normalizeStableGuid(item(b).guid));
+    return airedFarApart(item(a), item(b)) &&
+        !((guid?.startsWith('plex://') ?? false) && guid == normalizeStableGuid(item(b).guid));
   }
 
   if (!members.every((i) => item(i).isEpisode)) return [members];
