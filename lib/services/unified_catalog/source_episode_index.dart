@@ -1,15 +1,17 @@
 /// The episodes of one series per source, addressed by season and episode
-/// number: the only identity an episode has across servers (hoofdstuk 11.8 of
-/// docs/tvos-unified-experience.md, besluit 1 of DEC-XXX "Eén titel over
-/// servers heen").
+/// number (hoofdstuk 11.8 of docs/tvos-unified-experience.md, besluit 1 of
+/// DEC-XXX "Eén titel over servers heen").
 ///
 /// Rating keys are per server, so the page's episode list cannot name another
-/// server's copy. A series belongs to a group because grouping proved it, and
-/// inside a proven series the two numbers are enough.
+/// server's copy: the two numbers do. They only mean the same on two servers
+/// that divide the series alike. Plex can hold as season 2 what another server
+/// holds as season 1 of a series of its own, under one shared provider number.
+/// [SourceEpisodes.numberedLike] tells those apart on air dates.
 library;
 
 import 'dart:async';
 
+import '../../media/episode_collection.dart';
 import '../../media/media_item.dart';
 import '../../media/media_item_types.dart';
 import '../../media/media_server_client.dart';
@@ -26,6 +28,25 @@ EpisodeCoordinate? episodeCoordinateOf(MediaItem item) {
   final episode = item.index;
   if (!item.isEpisode || season == null || episode == null) return null;
   return (season: season, episode: episode);
+}
+
+/// How far apart two servers may date one episode.
+// ponytail: fixed margin. Two parts of a split series that aired within it look
+// alike; matching on episode provider ids is the way up if one turns up.
+const _airDateMargin = Duration(days: 90);
+
+/// In UTC: a day that loses an hour to summer time is still a day.
+DateTime? _airDateOf(MediaItem episode) {
+  final date = DateTime.tryParse(episode.originallyAvailableAt ?? '');
+  return date == null ? null : DateTime.utc(date.year, date.month, date.day);
+}
+
+/// Whether the air dates prove [a] and [b] to be two different episodes. A
+/// missing date proves nothing.
+bool airedFarApart(MediaItem a, MediaItem b) {
+  final first = _airDateOf(a);
+  final second = _airDateOf(b);
+  return first != null && second != null && first.difference(second).abs() > _airDateMargin;
 }
 
 /// One source's episodes. A coordinate held by two rows is left out: a double
@@ -47,12 +68,30 @@ class SourceEpisodes {
   MediaItem? at(EpisodeCoordinate coordinate) => _byCoordinate[coordinate];
 
   Iterable<MediaItem> get all => _byCoordinate.values;
+
+  /// Whether a number means the same episode here and in [other]. Not when in
+  /// one season most of the episodes both can date aired far apart. One wrong
+  /// date does not cost a source its place, and without dates the numbers stand.
+  /// Specials are left out: servers number those differently anyway.
+  bool numberedLike(SourceEpisodes other) {
+    final compared = <int, int>{};
+    final apart = <int, int>{};
+    for (final MapEntry(key: coordinate, value: mine) in _byCoordinate.entries) {
+      final theirs = other.at(coordinate);
+      if (theirs == null || isSpecialSeasonNumber(coordinate.season)) continue;
+      if (_airDateOf(mine) == null || _airDateOf(theirs) == null) continue;
+      compared.update(coordinate.season, (n) => n + 1, ifAbsent: () => 1);
+      if (airedFarApart(mine, theirs)) apart.update(coordinate.season, (n) => n + 1, ifAbsent: () => 1);
+    }
+    return !apart.entries.any((e) => e.value * 2 > compared[e.key]!);
+  }
 }
 
 /// The series id of [source]: its own for a series, the parent's for a season,
 /// the grandparent's for an episode group out of Verder kijken.
-String? seriesIdOf(UnifiedMediaSource source) {
-  final item = source.item;
+String? seriesIdOf(UnifiedMediaSource source) => seriesIdOfItem(source.item);
+
+String? seriesIdOfItem(MediaItem item) {
   if (item.isShow) return item.id;
   return item.isSeason ? item.parentId : item.grandparentId;
 }

@@ -1109,6 +1109,52 @@ void main() {
       expect(second.writes.map((w) => w.itemId), ['season-1', 'season-2']);
     });
 
+    // Plex holds Dahmer as season 1 of Monster, the other server holds Menendez
+    // as season 1 of a series of its own, under one shared series number.
+    for (final kind in [MediaKind.show, MediaKind.season, MediaKind.episode]) {
+      testWidgets('a ${kind.name} under the same number that aired years apart keeps its own state', (tester) async {
+        MediaItem item(String server, String aired) => MediaItem(
+          id: kind.name,
+          backend: MediaBackend.plex,
+          kind: kind,
+          title: 'Monster',
+          serverId: server,
+          parentId: kind == MediaKind.season ? 'show' : null,
+          grandparentId: kind == MediaKind.episode ? 'show' : null,
+          parentIndex: kind == MediaKind.episode ? 1 : null,
+          index: 1,
+          originallyAvailableAt: kind == MediaKind.episode ? aired : null,
+        );
+        MediaItem episode(String aired) => MediaItem(
+          id: 'ep',
+          backend: MediaBackend.plex,
+          kind: MediaKind.episode,
+          parentIndex: 1,
+          index: 1,
+          originallyAvailableAt: aired,
+        );
+        Future<List<({String itemId, bool watched})>> markedOn(String otherAired) async {
+          final season = MediaItem(id: 'season-1', backend: MediaBackend.plex, kind: MediaKind.season, index: 1);
+          final other = _HealthyClient('b', seasons: [season], episodes: [episode(otherAired)]);
+          serverManager
+            ..debugRegisterClientForTesting(_HealthyClient('a', seasons: [season], episodes: [episode('2022-09-21')]))
+            ..debugRegisterClientForTesting(other);
+          await WatchCopyWriter(serverManager, offlineWatch, null).writeFor(
+            UnifiedMediaSource.fromItem(item('a', '2022-09-21'), externalIds: const ExternalIds(tvdb: 1)),
+            UnifiedMediaSource.fromItem(item('b', otherAired), externalIds: const ExternalIds(tvdb: 1)),
+            watched: true,
+          );
+          return other.writes;
+        }
+
+        await pumpTree(tester);
+        await tester.runAsync(() async {
+          expect(await markedOn('2024-09-19'), isEmpty);
+          expect(await markedOn('2022-09-22'), hasLength(1));
+        });
+      });
+    }
+
     testWidgets('a card folded on title and year only marks the one the viewer picked', (tester) async {
       final second = _HealthyClient('b');
       serverManager

@@ -8,6 +8,7 @@ import '../media/ids.dart';
 import '../media/episode_collection.dart';
 import '../media/media_item.dart';
 import '../media/media_item_types.dart';
+import '../media/media_kind.dart';
 import '../media/media_server_client.dart';
 import '../media/unified/unified_media_source.dart';
 import '../media/unified/unified_watch_state.dart';
@@ -23,6 +24,7 @@ import '../utils/watch_state_notifier.dart';
 import 'trackers/tracker_coordinator.dart';
 import 'multi_server_manager.dart';
 import 'offline_watch_replay.dart';
+import 'unified_catalog/source_episode_index.dart';
 import 'unified_catalog/unified_title_discovery.dart';
 import 'unified_catalog/unified_title_playback.dart';
 import 'unified_catalog/unified_copy_proof.dart';
@@ -295,6 +297,13 @@ class WatchCopyWriter {
     final manager = _manager;
     if (manager == null) return WatchCopyOutcome.skipped;
     if (!await _proof.sameTitle(origin, target)) return WatchCopyOutcome.leftAlone;
+    // One series number does not make one numbering (hoofdstuk 11.8).
+    final sameNumbers = switch (copy.kind) {
+      MediaKind.episode => !airedFarApart(origin.item, copy),
+      MediaKind.season || MediaKind.show => await _proof.numberedAlike(origin, target, _episodes),
+      _ => true,
+    };
+    if (!sameNumbers) return WatchCopyOutcome.leftAlone;
     if (!copy.isShow) return write(copy, watched: watched);
     final seasons = await seasonsInCommon(origin.item, copy, clientFor: manager.getClient);
     var outcome = WatchCopyOutcome.skipped;
@@ -312,6 +321,8 @@ class WatchCopyWriter {
     final client = _manager?.getClient(source.serverId);
     return client == null ? isRetryableServerWriteFailure(error) : copyWriteStaysQueued(client, error);
   }
+
+  final _episodes = SourceEpisodeIndex();
 
   late final _proof = UnifiedCopyProof(
     (id) => (_manager?.isServerOnline(id) ?? false) ? _manager?.getClient(id) : null,

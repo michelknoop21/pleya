@@ -11,75 +11,20 @@ library;
 import 'dart:async';
 
 import '../../media/episode_collection.dart';
-import '../../media/ids.dart';
 import '../../media/media_item.dart';
 import '../../media/media_kind.dart';
 import '../../media/media_item_types.dart';
-import '../../media/media_server_client.dart';
 import '../../media/unified/unified_media_source.dart';
 import '../../media/unified/unified_route_context.dart';
 import '../../media/unified/unified_watch_state.dart';
 import '../../media/watch_progress.dart';
 import '../../utils/app_logger.dart';
-import '../../utils/global_key_utils.dart';
 import 'source_episode_index.dart';
 import 'unified_copy_proof.dart';
 import 'source_resolver.dart';
+import 'unified_source_gate.dart';
 
-/// What this profile may do with a server, read live at every decision: a
-/// route outlives the moment its group was built.
-class UnifiedSourceGate {
-  const UnifiedSourceGate({
-    required this.clientFor,
-    required this.isOnline,
-    required this.isAuthRejected,
-    required this.isVisible,
-    required this.isOwn,
-    required this.hiddenLibraryKeys,
-    required this.isRestrictedProfile,
-    this.fresh,
-  });
-
-  final MediaServerClient? Function(ServerId serverId) clientFor;
-  final bool Function(ServerId serverId) isOnline;
-  final bool Function(ServerId serverId) isAuthRejected;
-  final bool Function(ServerId serverId) isVisible;
-
-  /// A server this viewer runs themselves. Viewing data stays off a server
-  /// someone else runs: a mirrored play shows up on their dashboard.
-  final bool Function(ServerId serverId) isOwn;
-  final Set<String> Function() hiddenLibraryKeys;
-
-  /// A children's profile. It keeps to the source it chose and the one the page
-  /// shows: a third server may hold what those two hide from this profile.
-  final Future<bool> Function() isRestrictedProfile;
-
-  /// The session's newest watch state of an item, when it has one.
-  final MediaItem Function(MediaItem item)? fresh;
-
-  MediaItem freshen(MediaItem item) => fresh?.call(item) ?? item;
-
-  bool _inView(UnifiedMediaSource source) {
-    if (!isVisible(source.serverId)) return false;
-    final libraryId = source.libraryId;
-    return libraryId == null || !hiddenLibraryKeys().contains(buildGlobalKey(source.serverId, libraryId));
-  }
-
-  /// Whether [source] may be asked something right now.
-  bool mayRead(UnifiedMediaSource source) =>
-      _inView(source) &&
-      !isAuthRejected(source.serverId) &&
-      isOnline(source.serverId) &&
-      clientFor(source.serverId) != null;
-
-  /// Whether a write may be addressed to [source]. A server that is merely
-  /// offline stays in: the queue holds the write. A rejected token does not: a
-  /// reconnect does not fix it, and a queued row would replay under whoever
-  /// signs in next. Only the viewer's own servers: playing from someone else's
-  /// is fine, telling it about a play elsewhere is not.
-  bool mayWrite(UnifiedMediaSource source) =>
-      _inView(source) && !isAuthRejected(source.serverId) && isOwn(source.serverId);
-}
+export 'unified_source_gate.dart';
 
 /// Less left than this and [UnifiedTitlePlayback.onDeckAcross] reads an
 /// episode as watched: a server can keep a position in the credits without
@@ -180,7 +125,8 @@ class UnifiedTitlePlayback {
     if (coordinate == null || !holds(requested)) return UnifiedPlayTarget(requested);
 
     final allowed = await _sourcesFor(requested);
-    final copies = _copiesAt(coordinate, allowed, await _episodeLists(allowed));
+    final lists = await _episodeLists(allowed, like: _ownSource(requested)?.sourceKey, item: requested);
+    final copies = _copiesAt(coordinate, allowed, lists, requested);
     // The item on the page is a copy too, also when its list did not answer.
     if (_mayPlayFrom(requested)) copies.putIfAbsent(requested.globalKey, () => gate.freshen(requested));
     final target = copies.values.firstOrNull ?? requested;
@@ -201,7 +147,7 @@ class UnifiedTitlePlayback {
     if (coordinate == null || !holds(current)) return own;
 
     final allowed = await _sourcesFor(current);
-    final lists = await _episodeLists(allowed);
+    final lists = await _episodeLists(allowed, like: _ownSource(current)?.sourceKey, item: current);
     final merged = <EpisodeCoordinate, MediaItem>{};
     for (final list in lists.values) {
       for (final episode in list.all) {
@@ -232,7 +178,7 @@ class UnifiedTitlePlayback {
 
     final pickAt = episodeCoordinateOf(pick);
     if (pickAt == null) return pick;
-    final carried = _carried(_copiesAt(pickAt, allowed, lists), pick);
+    final carried = _carried(_copiesAt(pickAt, allowed, lists, pick), pick);
     return carried == null ? pick : pick.copyWith(viewOffsetMs: carried.inMilliseconds);
   }
 
@@ -275,7 +221,7 @@ class UnifiedTitlePlayback {
   /// source proves it is newer. Returns the page's own copy when it has one,
   /// so the page keeps talking about its own source.
   Future<MediaItem?> onDeckAcross(MediaItem? onDeck) async {
-    final lists = await _episodeLists(await _sourcesFor(null));
+    final lists = await _episodeLists(await _sourcesFor(null), like: routeContext.pageSourceKey, item: onDeck);
     if (lists.isEmpty) return onDeck;
 
     final byCoordinate = <EpisodeCoordinate, Map<String, MediaItem>>{};
@@ -367,35 +313,50 @@ class UnifiedTitlePlayback {
     ];
   }
 
-  /// The source [item] came from: itself, or the series it is part of.
+  /// The source [item] came from: itself, or the series it is part of. One
+  /// server can hold two series of the title, so the server alone comes last.
   UnifiedMediaSource? _ownSource(MediaItem item) {
-    final server = item.serverId;
-    for (final source in sources) {
-      if (source.sourceKey == item.globalKey) return source;
-    }
-    for (final source in sources) {
-      if (source.serverId.value == server) return source;
-    }
-    return null;
+    final seriesId = seriesIdOfItem(item);
+    final onServer = sources.where((s) => s.serverId.value == item.serverId);
+    return onServer.where((s) => s.sourceKey == item.globalKey).firstOrNull ??
+        onServer.where((s) => seriesId != null && seriesIdOf(s) == seriesId).firstOrNull ??
+        onServer.firstOrNull;
+  }
+
+  /// The [targets] that can be read and number their seasons as the source of
+  /// [item] does.
+  Future<List<UnifiedMediaSource>> _numberedLike(MediaItem item, List<UnifiedMediaSource> targets) async {
+    final own = _ownSource(item);
+    if (own == null) return const [];
+    final readable = targets.where((s) => s != own && gate.mayRead(s)).toList();
+    final alike = await Future.wait(readable.map((s) => _proof.numberedAlike(own, s, index)));
+    return [
+      for (var i = 0; i < readable.length; i++)
+        if (alike[i]) readable[i],
+    ];
   }
 
   Future<List<MediaItem>> _showCopies(MediaItem show, List<UnifiedMediaSource> targets) async {
-    final found = await Future.wait(
-      targets
-          .where((s) => s.item.isShow && s.sourceKey != show.globalKey && gate.mayRead(s))
-          .map((s) => seasonsInCommon(show, s.item, clientFor: gate.clientFor)),
-    );
+    final alike = await _numberedLike(show, targets.where((s) => s.item.isShow).toList());
+    final found = await Future.wait(alike.map((s) => seasonsInCommon(show, s.item, clientFor: gate.clientFor)));
     return [for (final seasons in found) ...seasons];
   }
 
   Future<List<MediaItem>> _episodeCopies(MediaItem item, List<UnifiedMediaSource> targets) async {
     final coordinate = episodeCoordinateOf(item);
     if (coordinate == null || isSpecialSeasonNumber(coordinate.season)) return const [];
+    Future<SourceEpisodes?> listOf(UnifiedMediaSource source) async =>
+        gate.mayRead(source) ? _read(source) : index.loaded(source);
+    final own = _ownSource(item);
+    final mine = (own == null ? null : await listOf(own)) ?? SourceEpisodes([item]);
     final found = await Future.wait(
       targets.map((source) async {
         final direct = episodeCoordinateOf(source.item) == coordinate ? source.item : null;
-        final list = gate.mayRead(source) ? await _read(source) : index.loaded(source);
-        return list?.at(coordinate) ?? direct;
+        final list = await listOf(source);
+        if (list != null && !list.numberedLike(mine)) return null;
+        final copy = list?.at(coordinate) ?? direct;
+        // A write asks more than a play: one date that disagrees is enough.
+        return copy == null || airedFarApart(copy, item) ? null : copy;
       }),
     );
     return found.nonNulls.toList();
@@ -405,7 +366,7 @@ class UnifiedTitlePlayback {
     final number = item.index;
     if (number == null || isSpecialSeasonNumber(number)) return const [];
     final found = await Future.wait(
-      targets.where(gate.mayRead).map((source) async {
+      (await _numberedLike(item, targets)).map((source) async {
         final seriesId = seriesIdOf(source);
         if (seriesId == null) return null;
         try {
@@ -451,7 +412,15 @@ class UnifiedTitlePlayback {
   /// The lists of [allowed], keyed by source. A source other than the chosen
   /// one gets [secondaryWait]: the play must not stand still on a server it may
   /// not even need. Its list keeps loading for the next read.
-  Future<Map<String, SourceEpisodes>> _episodeLists(List<UnifiedMediaSource> allowed) async {
+  ///
+  /// With [like] only the lists that number their episodes as that source does,
+  /// or as [item] when that source has no list: on any other list the number of
+  /// an episode names a different one.
+  Future<Map<String, SourceEpisodes>> _episodeLists(
+    List<UnifiedMediaSource> allowed, {
+    String? like,
+    MediaItem? item,
+  }) async {
     final read = await Future.wait(
       allowed.map((source) {
         final list = _read(source);
@@ -469,6 +438,16 @@ class UnifiedTitlePlayback {
       final visible = visibleMatchesFromServer(list.all.toList(), source.serverId, hidden);
       lists[source.sourceKey] = visible.length == list.all.length ? list : SourceEpisodes(visible);
     }
+    if (like == null) return lists;
+    final kept = [
+      ?lists[like] ?? (item == null ? null : SourceEpisodes([item])),
+    ];
+    lists.removeWhere((_, list) {
+      if (kept.contains(list)) return false;
+      if (!kept.every(list.numberedLike)) return true;
+      kept.add(list);
+      return false;
+    });
     return lists;
   }
 
@@ -476,15 +455,18 @@ class UnifiedTitlePlayback {
 
   /// The copies at [coordinate] in fallback order, keyed by their own key. The
   /// item of an episode group out of Verder kijken counts when its list did
-  /// not answer.
+  /// not answer, unless it aired too far from [like] to be the same episode.
   Map<String, MediaItem> _copiesAt(
     EpisodeCoordinate coordinate,
     List<UnifiedMediaSource> allowed,
     Map<String, SourceEpisodes> lists,
+    MediaItem like,
   ) {
     final copies = <String, MediaItem>{};
     for (final source in allowed) {
-      final direct = episodeCoordinateOf(source.item) == coordinate ? source.item : null;
+      final direct = episodeCoordinateOf(source.item) == coordinate && !airedFarApart(source.item, like)
+          ? source.item
+          : null;
       final copy = lists[source.sourceKey]?.at(coordinate) ?? direct;
       if (copy != null) copies[copy.globalKey] = gate.freshen(copy);
     }
