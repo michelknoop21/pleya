@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:rate_limiter/rate_limiter.dart';
 
@@ -46,7 +47,7 @@ class VideoFilterManager {
         await displayRestore;
         // Ambient restore started during a title switch: the incoming title
         // now owns the geometry, so a saved crop/zoom must keep taking priority.
-        if (_boxFitMode != 0 || _zoomScale != 1.0) return;
+        if (_boxFitMode != 0 || zoomScale != 1.0) return;
       }
       await restore();
     })().whenComplete(() => _pendingAmbientRestore = null);
@@ -59,7 +60,7 @@ class VideoFilterManager {
   AmbientLightingService? ambientLightingService;
 
   /// Custom video zoom layered on top of the selected fit mode.
-  double _zoomScale = 1.0;
+  final ValueNotifier<double> _zoomScale;
 
   /// Current player viewport size
   Size? _playerSize;
@@ -107,7 +108,7 @@ class VideoFilterManager {
     this.subtitleBasePosition,
     bool? useLayerScaleCompensation,
   }) : _boxFitMode = initialBoxFitMode,
-       _zoomScale = normalizeZoomScale(initialZoomScale),
+       _zoomScale = ValueNotifier(normalizeZoomScale(initialZoomScale)),
        _playerSize = initialPlayerSize,
        useLayerScaleCompensation = useLayerScaleCompensation ?? Platform.isIOS {
     _debouncedUpdateVideoFilter = debounce(
@@ -121,7 +122,9 @@ class VideoFilterManager {
   /// Current BoxFit mode (0=contain, 1=cover, 2=fill)
   int get boxFitMode => _boxFitMode;
 
-  double get zoomScale => _zoomScale;
+  double get zoomScale => _zoomScale.value;
+
+  ValueListenable<double> get zoomScaleListenable => _zoomScale;
 
   Size? get playerSize => _playerSize;
 
@@ -131,6 +134,11 @@ class VideoFilterManager {
     if (percent == 100) return 1.0;
     return percent / 100;
   }
+
+  /// `no` makes mpv ignore sub-pos for ASS. Apple TV needs that offset for
+  /// player controls. `yes` preserves authored fonts and explicit positions.
+  static String subtitleAssOverrideForPlayer(String configured, {required bool appleTv}) =>
+      appleTv && configured == 'no' ? 'yes' : configured;
 
   static double videoZoomPropertyForScale(double scale) {
     final normalized = normalizeZoomScale(scale);
@@ -196,14 +204,14 @@ class VideoFilterManager {
 
   double setZoomScale(double scale) {
     final next = normalizeZoomScale(scale);
-    if (_zoomScale == next) return _zoomScale;
-    _zoomScale = next;
-    onDisplaySettingsChanged?.call(_boxFitMode, _zoomScale);
+    if (zoomScale == next) return next;
+    _zoomScale.value = next;
+    onDisplaySettingsChanged?.call(_boxFitMode, zoomScale);
     updateVideoFilter();
-    return _zoomScale;
+    return next;
   }
 
-  double adjustZoom(double delta) => setZoomScale(_zoomScale + delta);
+  double adjustZoom(double delta) => setZoomScale(zoomScale + delta);
 
   double resetZoom() => setZoomScale(1.0);
 
@@ -214,7 +222,7 @@ class VideoFilterManager {
   void setBoxFitMode(int mode) {
     _boxFitMode = mode.clamp(0, 2);
     onBoxFitModeChanged?.call(_boxFitMode);
-    onDisplaySettingsChanged?.call(_boxFitMode, _zoomScale);
+    onDisplaySettingsChanged?.call(_boxFitMode, zoomScale);
     updateVideoFilter();
   }
 
@@ -242,15 +250,15 @@ class VideoFilterManager {
       return;
     }
     _boxFitMode = boxFitMode.clamp(0, 2);
-    _zoomScale = normalizeZoomScale(zoomScale);
+    _zoomScale.value = normalizeZoomScale(zoomScale);
     updateVideoFilter();
   }
 
   /// Reset to contain mode (mode 0). Used when enabling ambient lighting.
   void resetToContain() {
-    if (_boxFitMode != 0 || (_zoomScale - 1.0).abs() > 0.0001) {
+    if (_boxFitMode != 0 || (zoomScale - 1.0).abs() > 0.0001) {
       _boxFitMode = 0;
-      _zoomScale = 1.0;
+      _zoomScale.value = 1.0;
       updateVideoFilter();
     }
   }
@@ -268,9 +276,9 @@ class VideoFilterManager {
       _prePipBoxFitMode = _boxFitMode;
       _boxFitMode = 0; // Contain mode
     }
-    if ((_zoomScale - 1.0).abs() > 0.0001) {
-      _prePipZoomScale = _zoomScale;
-      _zoomScale = 1.0;
+    if ((zoomScale - 1.0).abs() > 0.0001) {
+      _prePipZoomScale = zoomScale;
+      _zoomScale.value = 1.0;
     }
     if (_prePipBoxFitMode != null || _prePipZoomScale != null) {
       updateVideoFilter();
@@ -287,7 +295,7 @@ class VideoFilterManager {
       shouldUpdate = true;
     }
     if (_prePipZoomScale != null) {
-      _zoomScale = normalizeZoomScale(_prePipZoomScale!);
+      _zoomScale.value = normalizeZoomScale(_prePipZoomScale!);
       _prePipZoomScale = null;
       shouldUpdate = true;
     }
@@ -341,7 +349,8 @@ class VideoFilterManager {
   Future<void> _applyVideoFilter() async {
     try {
       final boxFitMode = _boxFitMode;
-      final zoomScale = _zoomScale;
+      final zoomScale = this.zoomScale;
+      final subtitleLiftPercent = _subtitleLiftPercent;
       final playerSize = _playerSize;
       final ambientActive = ambientLightingService?.isEnabled == true;
       final coverMode = boxFitMode == 1;
@@ -382,7 +391,8 @@ class VideoFilterManager {
         // cached value is unreliable; forget it so the next run rewrites it.
         _appliedProps.remove('video-aspect-override');
       }
-      final cropped = coverMode || zoomScale > 1.0001;
+      // Layer-owned zoom leaves the subtitle canvas alone, including ASS margins.
+      final cropped = coverMode || (!useLayerScaleCompensation && zoomScale > 1.0001);
       await _applyProperty('sub-ass-force-margins', cropped ? 'yes' : 'no');
       // ASS font size follows the video rect by default (text subs already
       // follow the window), so panscan/zoom would enlarge ASS subtitles.
@@ -426,7 +436,7 @@ class VideoFilterManager {
         if (scale != null) {
           // The lift is an on-screen target, so it goes in before the
           // crop/zoom compensation maps that target back through the scale.
-          final target = liftedSubtitlePosition(basePosition, _subtitleLiftPercent);
+          final target = liftedSubtitlePosition(basePosition, subtitleLiftPercent);
           await _applyProperty('sub-pos', subtitlePositionForScale(target, scale).toString());
         }
       }
@@ -449,6 +459,8 @@ class VideoFilterManager {
   void debouncedUpdateVideoFilter() => _debouncedUpdateVideoFilter();
 
   void dispose() {
+    _displayRestoreGeneration++;
     _debouncedUpdateVideoFilter.cancel();
+    _zoomScale.dispose();
   }
 }

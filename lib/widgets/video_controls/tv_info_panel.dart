@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../../utils/playback_memory_diagnostics.dart';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter/services.dart';
@@ -58,6 +59,7 @@ class TvInfoPanel extends StatefulWidget {
   final Player player;
   final MediaItem metadata;
   final TrackControlsState trackControlsState;
+  final ValueListenable<double>? videoZoomScaleListenable;
   final List<MediaChapter> chapters;
   final Future<void> Function(Duration)? onSeekToChapter;
 
@@ -85,6 +87,7 @@ class TvInfoPanel extends StatefulWidget {
     required this.player,
     required this.metadata,
     required this.trackControlsState,
+    this.videoZoomScaleListenable,
     required this.chapters,
     required this.onSeekToChapter,
     this.onSeekCompleted,
@@ -569,6 +572,7 @@ class _TvInfoPanelState extends State<TvInfoPanel> with SingleTickerProviderStat
           onCycleBoxFit: state.onCycleBoxFitMode,
           onSetBoxFitMode: state.onSetBoxFitMode,
           videoZoomScale: state.videoZoomScale,
+          videoZoomScaleListenable: widget.videoZoomScaleListenable,
           onVideoZoomChanged: state.onVideoZoomChanged,
           chapters: widget.chapters,
           canControl: state.canControl,

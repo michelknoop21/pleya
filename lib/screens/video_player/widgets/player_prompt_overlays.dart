@@ -197,8 +197,9 @@ class VideoPlayerPlayNextOverlay extends StatelessWidget {
         if (isInPip || !visible || episode == null) {
           return const SizedBox.shrink();
         }
-        return _VideoPlayerPromptPosition(
-          chromeController: chromeController,
+        return PlayerCornerPrompt(
+          chrome: chromeController,
+          shownFallback: 100,
           child: _VideoPlayerPromptInteractionHold(
             chromeController: chromeController,
             focusNodes: [cancelFocusNode, confirmFocusNode],
@@ -359,8 +360,9 @@ class VideoPlayerStillWatchingOverlay extends StatelessWidget {
         if (isInPip || !visible) {
           return const SizedBox.shrink();
         }
-        return _VideoPlayerPromptPosition(
-          chromeController: chromeController,
+        return PlayerCornerPrompt(
+          chrome: chromeController,
+          shownFallback: 100,
           child: _VideoPlayerPromptInteractionHold(
             chromeController: chromeController,
             focusNodes: [pauseFocusNode, continueFocusNode],
@@ -441,34 +443,6 @@ class VideoPlayerStillWatchingOverlay extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-}
-
-class _VideoPlayerPromptPosition extends StatelessWidget {
-  final PlayerChromeController chromeController;
-  final Widget child;
-
-  const _VideoPlayerPromptPosition({required this.chromeController, required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    return ValueListenableBuilder<bool>(
-      valueListenable: chromeController,
-      builder: (context, controlsShown, child) {
-        final corner = playerCornerOffset(context, chromeController, controlsShown: controlsShown, shownFallback: 100);
-        return AnimatedPositioned(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeInOut,
-          right: corner.right,
-          bottom: corner.bottom,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: corner.maxWidth),
-            child: child,
-          ),
-        );
-      },
-      child: child,
     );
   }
 }

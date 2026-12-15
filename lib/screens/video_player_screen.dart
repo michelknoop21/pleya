@@ -1138,7 +1138,13 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
       if (settingsService.read(SettingsService.subtitleBackgroundOpacity) > 0) {
         await currentPlayer.setProperty('sub-border-style', 'background-box');
       }
-      await currentPlayer.setProperty('sub-ass-override', settingsService.read(SettingsService.subAssOverride).name);
+      await currentPlayer.setProperty(
+        'sub-ass-override',
+        VideoFilterManager.subtitleAssOverrideForPlayer(
+          settingsService.read(SettingsService.subAssOverride).name,
+          appleTv: PlatformDetector.isAppleTV(),
+        ),
+      );
       await currentPlayer.setProperty('sub-ass-video-aspect-override', '1');
       // sub-pos is owned by VideoFilterManager (crop/zoom compensation); a
       // direct write here would go stale in its diff-cache. Only write it

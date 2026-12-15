@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart'
@@ -17,6 +18,8 @@ class PlayerChromeController extends ChangeNotifier implements ValueListenable<b
   bool _controlsVisible;
   bool _contentStripVisible = false;
   double _bottomChromeFraction = 0;
+  double? _appleTvPromptClearance;
+  final _subtitleClearanceByPrompt = <Object, double>{};
   bool _playing = false;
   bool _hasFirstFrame = true;
   Duration _hideDelay = const Duration(seconds: 3);
@@ -35,15 +38,35 @@ class PlayerChromeController extends ChangeNotifier implements ValueListenable<b
   bool get controlsVisible => _controlsVisible;
   bool get contentStripVisible => _contentStripVisible;
 
-  /// What the subtitles must clear: the share of the player height the
-  /// bottom block (controls, or the content strip that replaces them) took at
-  /// its last measurement while the chrome is up, nothing once it hides
-  /// (PLR-SUBS1). Filmbeeld reports the block after layout.
-  double get subtitleLift => _controlsVisible ? _bottomChromeFraction : 0;
+  /// Fraction of the screen covered by the visible controls or content strip.
+  double get bottomChromeFraction => _controlsVisible ? _bottomChromeFraction : 0;
+
+  /// Fraction of the screen the subtitles must clear, including corner prompts.
+  double get subtitleLift => _subtitleClearanceByPrompt.values.fold(bottomChromeFraction, math.max);
+
+  void setPromptSubtitleClearance(Object prompt, double? fraction) {
+    if (_subtitleClearanceByPrompt[prompt] == fraction) return;
+    if (fraction == null) {
+      _subtitleClearanceByPrompt.remove(prompt);
+    } else {
+      _subtitleClearanceByPrompt[prompt] = fraction;
+    }
+    notifyListeners();
+  }
 
   void setBottomChromeFraction(double fraction) {
     if (_bottomChromeFraction == fraction) return;
     _bottomChromeFraction = fraction;
+    notifyListeners();
+  }
+
+  /// Clearance above the normal Apple TV timeline/transport, excluding the
+  /// adjacent title block. Kept separate from subtitle placement.
+  double? get appleTvPromptClearance => _appleTvPromptClearance;
+
+  void setAppleTvPromptClearance(double? clearance) {
+    if (_appleTvPromptClearance == clearance) return;
+    _appleTvPromptClearance = clearance;
     notifyListeners();
   }
 
@@ -232,6 +255,7 @@ class PlayerChromeController extends ChangeNotifier implements ValueListenable<b
 
   @override
   void dispose() {
+    _subtitleClearanceByPrompt.clear();
     cancelAutoHide();
     super.dispose();
   }

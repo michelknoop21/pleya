@@ -156,8 +156,10 @@ class DesktopVideoControls extends StatefulWidget {
   /// or content strip) takes, reported after layout when it changes. The
   /// player lifts subtitles by it while the chrome is up (PLR-SUBS1).
   final ValueChanged<double>? onBottomChromeFractionChanged;
+  final ValueChanged<double?>? onAppleTvPromptClearanceChanged;
   final FocusNode? stripPromptFocusNode;
   final bool reserveTwoStripPromptLanes;
+  final bool subtitlesVisible;
 
   /// Called when a seek should be executed by the owning screen.
   final Future<void> Function(Duration position)? onSeekRequested;
@@ -210,8 +212,10 @@ class DesktopVideoControls extends StatefulWidget {
     this.onTvInfoPanelRequested,
     this.onTvInfoPanelTabRequested,
     this.onBottomChromeFractionChanged,
+    this.onAppleTvPromptClearanceChanged,
     this.stripPromptFocusNode,
     this.reserveTwoStripPromptLanes = false,
+    this.subtitlesVisible = true,
     this.onSeekRequested,
     this.onSeekCompleted,
   });
@@ -278,6 +282,7 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
   bool _preferQueueTabOnOpen = false;
   final GlobalKey<ContentStripState> _contentStripKey = GlobalKey<ContentStripState>();
   final GlobalKey _bottomBlockKey = GlobalKey(debugLabel: 'playerBottomBlock');
+  final GlobalKey _bottomTitleKey = GlobalKey(debugLabel: 'playerBottomTitle');
 
   // Track which button was last focused (for returning from content strip)
   FocusNode? _lastFocusedButtonNode;
@@ -912,14 +917,36 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
       final total = context.size?.height ?? 0;
       final block = _bottomBlockKey.currentContext?.size?.height ?? 0;
       report(total > 0 ? block / total : 0);
+      if (PlatformDetector.isAppleTV()) {
+        // The title can share the prompt's band horizontally; the timeline and
+        // transport stay below it. The title is in the header when subs are on.
+        final title = _bottomTitleKey.currentContext?.size?.height ?? 0;
+        widget.onAppleTvPromptClearanceChanged?.call(
+          !_contentStripVisible && block > title + 16 ? block - title - 16 : null,
+        );
+      }
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    if (!PlatformDetector.isAppleTV()) return _buildControls(context, titleAboveVideo: false);
+    return StreamBuilder<TrackSelection>(
+      stream: widget.player.streams.track,
+      initialData: widget.player.state.track,
+      builder: (context, snapshot) {
+        final subtitle = snapshot.data?.subtitle;
+        // Keep the title out of the dialogue's band when a subtitle is selected.
+        final titleAboveVideo = widget.subtitlesVisible && subtitle != null && subtitle.id != SubtitleTrack.off.id;
+        return _buildControls(context, titleAboveVideo: titleAboveVideo);
+      },
+    );
+  }
+
+  Widget _buildControls(BuildContext context, {required bool titleAboveVideo}) {
     Widget header(bool ready) {
       _reportBottomChromeFraction();
-      final showTitle = !ready || _contentStripVisible;
+      final showTitle = !ready || _contentStripVisible || titleAboveVideo;
       if (PlatformDetector.isTV() && !showTitle) return const SizedBox.shrink();
       return _buildTopBar(showTitle: showTitle);
     }
@@ -983,7 +1010,7 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
                                     ),
                                   ),
                                 ),
-                                _buildBottomControlsContent(context, hasFrame: true),
+                                _buildBottomControlsContent(context, hasFrame: true, showTitle: !titleAboveVideo),
                                 // Down arrow hint when strip content is available
                                 if (widget.useDpadNavigation && _hasStripContent)
                                   const Positioned(
@@ -1166,7 +1193,7 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
   /// a desktop window's 16 elsewhere.
   double _bottomInset(BuildContext context) => PlatformDetector.isTV() ? TvHig.titleSafeBottom * TvHig.of(context) : 16;
 
-  Widget _buildBottomControlsContent(BuildContext _, {required bool hasFrame}) {
+  Widget _buildBottomControlsContent(BuildContext _, {required bool hasFrame, required bool showTitle}) {
     final canInteract = _canControl && hasFrame;
     return Padding(
       // 24 is a desktop-window margin; a television pays its title-safe inset
@@ -1178,7 +1205,17 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
           : const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
       child: Column(
         children: [
-          Padding(padding: const EdgeInsets.only(bottom: 10), child: _buildTitleBlock(filmFrame: true)),
+          if (showTitle)
+            Padding(
+              key: _bottomTitleKey,
+              padding: EdgeInsets.only(
+                bottom: 10,
+                right: PlatformDetector.isAppleTV() && widget.stripPromptFocusNode != null
+                    ? appleTvStripPromptReserve(context, paired: widget.reserveTwoStripPromptLanes)
+                    : 0,
+              ),
+              child: _buildTitleBlock(filmFrame: true),
+            ),
           // Row 1: Timeline (LiveTimelineBar for time-shifted live, VideoTimelineBar for VOD)
           if (_isLive && widget.captureBuffer != null) ...[
             LiveTimelineBar(

@@ -40,11 +40,11 @@ void main() {
       ),
     );
 
-    expect(_promptPosition(tester).bottom, 100);
+    expect(_promptBottom(tester), 100);
 
     chromeController.hide();
     await tester.pump();
-    expect(_promptPosition(tester).bottom, 24);
+    expect(_promptBottom(tester), 24);
   });
 
   testWidgets('Apple TV countdown stays visible and cancel remains available with the strip open', (tester) async {
@@ -54,7 +54,9 @@ void main() {
     tester.view.physicalSize = const Size(1038, 584);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final chrome = PlayerChromeController()..setBottomChromeFraction(.464);
+    final chrome = PlayerChromeController()
+      ..setBottomChromeFraction(.464)
+      ..setAppleTvPromptClearance(96);
     final cancel = FocusNode();
     final confirm = FocusNode();
     addTearDown(chrome.dispose);
@@ -74,18 +76,59 @@ void main() {
       ),
     );
     await tester.pumpWidget(frame(5));
-    expect(_promptPosition(tester).bottom, closeTo(281, 1));
+    expect(_promptBottom(tester), closeTo(106, .1));
     chrome.setContentStripVisible(true);
     await tester.pumpAndSettle();
-    expect(_promptPosition(tester).bottom, closeTo(60 * 584 / 1080, .1));
+    expect(_promptBottom(tester), closeTo(60 * 584 / 1080, .1));
     await tester.pumpWidget(frame(1));
     expect(chrome.contentStripVisible, isTrue);
-    expect(_promptPosition(tester).bottom, closeTo(60 * 584 / 1080, .1));
+    expect(_promptBottom(tester), closeTo(60 * 584 / 1080, .1));
     expect(find.text('1'), findsOneWidget);
     await tester.tap(find.byType(OutlinedButton));
     expect(cancels, 1);
     expect(tester.takeException(), isNull);
     chrome.cancelAutoHide();
+  });
+
+  testWidgets('subtitle clearance follows the actual skip prompt in each Apple TV chrome state', (tester) async {
+    TvDetectionService.debugSetAppleTVOverride(true);
+    addTearDown(() => TvDetectionService.debugSetAppleTVOverride(null));
+    const panel = Size(1038, 584);
+    tester.view.physicalSize = panel;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final chrome = PlayerChromeController(controlsVisible: false)
+      ..setBottomChromeFraction(.20)
+      ..setAppleTvPromptClearance(100);
+    addTearDown(chrome.dispose);
+    const buttonKey = Key('skip');
+    await tester.pumpWidget(
+      _wrapPrompt(
+        PlayerCornerPrompt(
+          chrome: chrome,
+          child: const SizedBox(key: buttonKey, width: 180, height: 40),
+        ),
+      ),
+    );
+    void checkSubtitleClearsPrompt() {
+      final proposedSubtitleBottom = panel.height * (1 - chrome.subtitleLift);
+      expect(proposedSubtitleBottom, lessThanOrEqualTo(tester.getTopLeft(find.byKey(buttonKey)).dy + .01));
+    }
+
+    checkSubtitleClearsPrompt();
+    chrome.show(restartAutoHide: false);
+    await tester.pumpAndSettle();
+    checkSubtitleClearsPrompt();
+    chrome.setContentStripVisible(true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 75));
+    checkSubtitleClearsPrompt();
+    await tester.pumpAndSettle();
+    checkSubtitleClearsPrompt();
+    expect(chrome.subtitleLift, .20, reason: 'the already taller strip sets the clearance');
+    await tester.pumpWidget(const SizedBox.shrink());
+    chrome.hide(ignoreHolds: true);
+    expect(chrome.subtitleLift, 0);
   });
 
   for (final panel in [const Size(1038, 584), const Size(692, 389)]) {
@@ -214,7 +257,7 @@ void main() {
       ),
     );
 
-    expect(_promptPosition(tester).bottom, 24);
+    expect(_promptBottom(tester), 24);
 
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     addTearDown(mouse.removePointer);
@@ -223,9 +266,9 @@ void main() {
 
     expect(chromeController.controlsVisible, isTrue);
     expect(chromeController.isHeld(PlayerChromeHold.promptInteraction), isTrue);
-    expect(_promptPosition(tester).bottom, 100);
+    expect(_promptBottom(tester), 100);
     expect(chromeController.hide(), isFalse);
-    expect(_promptPosition(tester).bottom, 100);
+    expect(_promptBottom(tester), 100);
 
     // Tree teardown releases the hold, which deliberately re-arms the
     // auto-hide timer (see the dispose comment in player_prompt_overlays.dart);
@@ -406,8 +449,10 @@ Widget _wrapPrompt(Widget child, {TargetPlatform? platform}) {
   );
 }
 
-AnimatedPositioned _promptPosition(WidgetTester tester) {
-  return tester.widget<AnimatedPositioned>(find.byType(AnimatedPositioned));
+double? _promptBottom(WidgetTester tester) {
+  final animated = find.byType(AnimatedPositioned);
+  if (animated.evaluate().isNotEmpty) return tester.widget<AnimatedPositioned>(animated).bottom;
+  return tester.widget<Positioned>(find.byWidgetPredicate((w) => w is Positioned && w.bottom != null)).bottom;
 }
 
 MediaItem _episode() {
