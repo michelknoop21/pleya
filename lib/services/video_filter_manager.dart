@@ -144,10 +144,10 @@ class VideoFilterManager {
       appleTv && (configured == 'no' || configured == 'yes') ? 'scale' : configured;
 
   /// `sub-scale` that undoes the layer transform on subtitle size, so text set
-  /// to "Small" still looks small on fill screen. Uses the same factor the
-  /// `sub-pos` compensation uses (only what that transform is known to apply).
+  /// to "Small" still looks small on fill screen or zoomed in, and is not
+  /// shrunk when zoomed out. Takes the full factor from [layerScaleForSubtitles].
   static String subtitleScaleForLayer(double layerScale) {
-    if (!layerScale.isFinite || layerScale <= 1.0001) return '1';
+    if (!layerScale.isFinite || layerScale <= 0 || (layerScale - 1).abs() <= 0.0001) return '1';
     return (1 / layerScale).toStringAsFixed(4);
   }
 
@@ -157,18 +157,26 @@ class VideoFilterManager {
     return math.log(normalized) / math.ln2;
   }
 
-  /// The crop factor mpv's own OSD placement (`vo_get_src_dst_rects`) still
-  /// applies on iOS/tvOS: `panscan`, mirrored onto a centered Core Animation
-  /// transform in `updateVideoGravityIfNeeded` for the visible crop, stays
-  /// mpv-forwarded, so it also shifts where mpv thinks the video/OSD rect is.
-  ///
-  /// `video-zoom` is deliberately excluded: it is layer-owned only (never
-  /// forwarded to mpv, see `shouldForwardVideoGeometryPropertyToMpv` in
-  /// MpvPlayerCoreBase.swift), so `vo_get_src_dst_rects` never sees it and
-  /// subtitles neither scale nor move with it. Compensating `sub-pos` for a
-  /// factor mpv is unaware of would just misplace subtitles on pinch-zoom.
+  /// The fill-screen part of the iOS/tvOS layer transform: `panscan` maps onto
+  /// a centered Core Animation scale in `updateVideoGravityIfNeeded`
+  /// (MpvPlayerCoreBase.swift). Stretch uses an aspect override instead.
   static double effectiveLayerScale({required bool coverMode, required bool aspectOverrideActive}) {
     return coverMode && !aspectOverrideActive ? 1.0 + 0.33 : 1.0;
+  }
+
+  /// The whole iOS/tvOS layer transform as the subtitles see it: zoom times
+  /// the fill-screen factor. mpv's OSD layer is a sibling of the video layer;
+  /// `syncOverlaySiblingFrames` in MpvPlayerCoreBase.swift copies the video
+  /// layer's frame onto it on every transform, so subtitles grow and move with
+  /// zoom too. Before that sync existed they only did so after mpv happened to
+  /// resync (new title, fill screen toggle), which made the size unpredictable.
+  static double layerScaleForSubtitles({
+    required bool coverMode,
+    required bool aspectOverrideActive,
+    required double zoomScale,
+  }) {
+    return normalizeZoomScale(zoomScale) *
+        effectiveLayerScale(coverMode: coverMode, aspectOverrideActive: aspectOverrideActive);
   }
 
   /// The factor by which cover mode (panscan=1) blows the video up to fill the
@@ -185,8 +193,9 @@ class VideoFilterManager {
   /// Pull `sub-pos` inward so the subtitles land where the user asked for them
   /// once [scale] has blown the layer up around its center: a point at fraction
   /// p from the top ends up at 0.5 + (p - 0.5) * scale, so aim for the inverse.
+  /// A scale below 1 (zoomed out) pushes the target outward instead.
   static int subtitlePositionForScale(int basePosition, double scale) {
-    if (scale <= 1.0001) return basePosition;
+    if (!scale.isFinite || scale <= 0 || (scale - 1).abs() <= 0.0001) return basePosition;
     final target = basePosition / 100;
     final compensated = 0.5 + (target - 0.5) / scale;
     return (compensated * 100).round().clamp(0, 100);
@@ -402,7 +411,8 @@ class VideoFilterManager {
         // cached value is unreliable; forget it so the next run rewrites it.
         _appliedProps.remove('video-aspect-override');
       }
-      // Layer-owned zoom leaves the subtitle canvas alone, including ASS margins.
+      // Layer-owned zoom scales the OSD layer as a whole; the sub-scale and
+      // sub-pos compensation below handle it, so ASS margins stay as authored.
       final cropped = coverMode || (!useLayerScaleCompensation && zoomScale > 1.0001);
       await _applyProperty('sub-ass-force-margins', cropped ? 'yes' : 'no');
       // ASS font size follows the video rect by default (text subs already
@@ -411,24 +421,30 @@ class VideoFilterManager {
       await _applyProperty('panscan', coverMode ? '1.0' : '0');
       await _applyProperty('video-zoom', videoZoomPropertyForScale(zoomScale).toString());
       if (useLayerScaleCompensation) {
-        // iOS/tvOS scale the video layer on fill screen, subtitles included;
-        // shrink them back so the configured size is what the viewer sees.
-        final layerScale = effectiveLayerScale(coverMode: coverMode, aspectOverrideActive: boxFitMode == 2);
+        // iOS/tvOS scale the video layer on fill screen and zoom, subtitles
+        // included; undo that so the configured size is what the viewer sees.
+        final layerScale = layerScaleForSubtitles(
+          coverMode: coverMode,
+          aspectOverrideActive: boxFitMode == 2,
+          zoomScale: zoomScale,
+        );
         await _applyProperty('sub-scale', subtitleScaleForLayer(layerScale));
       }
 
-      // libass places subtitles relative to the video frame mpv itself knows
-      // about, so cropping that mpv actually sees (panscan, on both iOS/tvOS
-      // and mpv-native) pushes them off the visible area. Compensate by
-      // pulling sub-pos inward; contain mode resolves to scale 1.0 which
-      // resets to the user's base position.
+      // Cropping and zoom push subtitles off the visible area. Compensate by
+      // pulling sub-pos inward; contain mode at 100% resolves to scale 1.0,
+      // which resets to the user's base position.
       final basePosition = subtitleBasePosition?.call();
       if (basePosition != null) {
         double? scale;
         if (useLayerScaleCompensation) {
-          // iOS/tvOS: only panscan reaches mpv's own OSD placement; video-zoom
-          // is layer-owned and never gets there (see effectiveLayerScale).
-          scale = effectiveLayerScale(coverMode: coverMode, aspectOverrideActive: boxFitMode == 2);
+          // iOS/tvOS: the OSD layer follows the full layer transform, zoom
+          // included (see layerScaleForSubtitles).
+          scale = layerScaleForSubtitles(
+            coverMode: coverMode,
+            aspectOverrideActive: boxFitMode == 2,
+            zoomScale: zoomScale,
+          );
         } else if (!Platform.isAndroid) {
           // mpv-native (macOS/Windows/Linux): panscan crops inside mpv, and
           // zoom scales around the center; both hide the bottom band.
@@ -448,7 +464,8 @@ class VideoFilterManager {
               );
             }
           }
-          scale = normalizeZoomScale(zoomScale) * coverScale;
+          // Zooming out leaves the position alone here, as before.
+          scale = math.max(1.0, normalizeZoomScale(zoomScale) * coverScale);
         }
         if (scale != null) {
           // The lift is an on-screen target, so it goes in before the

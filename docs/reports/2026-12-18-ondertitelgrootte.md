@@ -12,25 +12,27 @@ Roadmap: A-12. A-12 is sinds 9 oktober uitgesteld, maar wordt volgens `docs/ROAD
 
 De ondertitellaag is in `michelknoop21/MPVKit` (`Sources/BuildScripts/patch/libmpv/0004-avfoundation-video-output.patch`) een zusterlaag van de videolaag, geen kind. `sync_osd_layer_frame` zet zijn kader gelijk aan `displayLayer.frame`, en dat is bij een vergrote videolaag het vergrote kader. Die synchronisatie loopt alleen bij `VOCTRL_SET_PANSCAN` (beeldvullend aan of uit), `VOCTRL_VO_OPTS_CHANGED`, `reconfig` (nieuwe titel) en bij een gewijzigde `bounds` of `contentsScale`; een gewijzigde transform alleen triggert hem niet.
 
-Gevolg: de ondertitel neemt de vergroting over die gold bij de laatste synchronisatie. Beeldvullend synchroniseert altijd, dus daar groeien de ondertitels 1,33 keer mee. Zoom alleen gaat niet naar mpv en verandert dus niets, tot het volgende synchronisatiemoment, zoals een nieuwe titel met een bewaarde zoom; dan neemt de ondertitel de zoom ineens wel mee. Bevestigd uit de bron, niet gemeten op een toestel.
+Gevolg: de ondertitel neemt de vergroting over die gold bij de laatste synchronisatie. Beeldvullend synchroniseert altijd, dus daar groeien de ondertitels 1,33 keer mee. Zoom alleen gaat niet naar mpv en verandert dus niets, tot het volgende synchronisatiemoment, zoals een nieuwe titel met een bewaarde zoom; dan neemt de ondertitel de zoom ineens wel mee. Bevestigd uit de bron, niet gemeten op een toestel. Dit spreekt de aanname bij PLR8 tegen dat de OSD zoom "nooit" ziet.
 
 ## Wijziging
 
-- `VideoFilterManager` schrijft op het laagpad `sub-scale` = 1 / laagfactor, met dezelfde factor als de positiecorrectie. Bij gewoon beeld blijft het 1.
+- Native (`syncOverlaySiblingFrames` in `MpvPlayerCoreBase.swift`, ook aangeroepen vanuit `updateFrame` in `ios/Runner/MpvPlayer/MpvPlayerCore.swift`): na elke transform krijgt elke zuster-`AVSampleBufferDisplayLayer` van de videolaag hetzelfde kader. Dat is wat `sync_osd_layer_frame` ook doet, alleen nu altijd. De container bevat alleen de videolaag en de OSD-laag van mpv. macOS raakt dit niet.
+- `VideoFilterManager` schrijft op het laagpad `sub-scale` = 1 / laagfactor, met laagfactor = zoom maal beeldvullend (`layerScaleForSubtitles`). Dezelfde factor stuurt de `sub-pos`-correctie, ook onder 1 bij uitzoomen. Bij gewoon beeld op 100% blijft alles zoals het was. Op het mpv-native pad (macOS) verandert er niets: daar blijft uitzoomen de positie ongemoeid.
 - Apple TV zet `sub-ass-override` op `scale` (mpv's eigen standaard) in plaats van `yes`, zodat ook ASS meekrimpt. Bij `sub-scale` 1 tekent dat identiek.
 - Paneelstap Extra klein (24) toegevoegd, met tekst in EN en NL.
 - De speler luistert naar `subtitleFontSize` en past een wijziging direct toe (`applySubtitleFontSize`).
 
 ## Bewijs
 
-- Gericht: `video_filter_manager_test.dart`, nieuw `test/screens/video_player/subtitle_font_size_test.dart`, plus `test/screens/video_player`, `tv_info_panel_test.dart`, `player_density_dens1_test.dart`: 156 groen.
-- Negatieve controle: zonder het schrijven van `sub-scale` en zonder de override-wijziging falen de twee nieuwe tests in `video_filter_manager_test.dart`; met de oude paneelstappen faalt de paneeltest.
-- `scripts/ci_checks.sh`: alles groen behalve native format, dat hier niet kan draaien (`swift-format` ontbreekt op Linux; geen native bestand gewijzigd).
+- Gericht: `video_filter_manager_test.dart`, nieuw `test/screens/video_player/subtitle_font_size_test.dart`, plus `test/screens/video_player`, `tv_info_panel_test.dart`, `player_density_dens1_test.dart`: 160 groen.
+- Negatieve controle beeldvullend: zonder het schrijven van `sub-scale` en zonder de override-wijziging falen de twee nieuwe tests in `video_filter_manager_test.dart`; met de oude paneelstappen faalt de paneeltest.
+- Negatieve controle zoom: met een laagfactor zonder zoom falen vier tests (zoom 75/150/100%, beeldvullend plus zoom, de factorhelper en de herziene PLR8-test).
+- `scripts/ci_checks.sh`: alles groen behalve native format, dat hier niet kan draaien (`swift-format` ontbreekt op Linux). De Swift-wijziging is daarom niet lokaal gecompileerd of geformatteerd; CI doet dat in Native Formatting en de Verify-job op de iOS-simulator. tvOS bouwt in CI niet verplicht.
 
 ## Open
 
-- Geen Pleya Verify en geen hardware: deze sessie draaide op Linux zonder tvOS-simulator. Te controleren op de Apple TV: Klein op beeldvullend gelijk aan Klein op gewoon beeld, voor een SRT- en een ASS-spoor.
-- Deze fix klopt voor beeldvullend met zoom 100%. Bij een zoom anders dan 100% hangt de werkelijke ondertitelgrootte af van de zoom bij de laatste synchronisatie, en die kent de app niet. De duurzame oplossing is native: de ondertitellaag na elke transform in de pas laten lopen met de videolaag, en dan in Dart compenseren voor zoom maal beeldvullend. Dat vraagt een Mac-build en een toestelproef.
+- Geen Pleya Verify en geen hardware: deze sessie draaide op Linux zonder tvOS-simulator. Te controleren op de Apple TV, met een SRT- en een ASS-spoor: Klein even groot en onderin beeld bij 100%, 150%, 75% en beeldvullend; daarna een nieuwe titel starten met een bewaarde zoom.
+- Risico native: mpv's eigen `sync_osd_layer_frame` loopt asynchroon op de main queue en zet hetzelfde kader; beide schrijven `displayLayer.frame`, dus ze kunnen elkaar niet tegenspreken. Een PiP-laag hangt niet in deze container.
 - iPhone en iPad krijgen dezelfde `sub-scale`-compensatie voor tekstsporen; ASS krijgt hem daar niet, omdat de ASS-override daar op `no` blijft.
 - Een opgeslagen grootte van 25 tot en met 27 uit het instellingenscherm toont het paneel nu als Extra klein (24) in plaats van Klein (30).
 - De listener in het spelerscherm heeft geen eigen widgettest; alleen de functie die hij aanroept is getest.

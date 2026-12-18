@@ -239,7 +239,7 @@ void main() {
     expect(last(), 'no');
   });
 
-  test('layer zoom leaves ASS size, margins and position unchanged', () async {
+  test('layer zoom compensates subtitle size and position but leaves ASS margins alone', () async {
     final player = _RecordingPlayer();
     final manager = VideoFilterManager(
       player: player,
@@ -252,12 +252,48 @@ void main() {
     expect(player.writes.where((write) => write.key == 'sub-pos').single.value, '80');
     player.clearRecords();
 
+    final seen = <String>[];
     for (final scale in [0.75, 1.5, 1.0]) {
       manager.setZoomScale(scale);
       await manager.updateVideoFilter();
+      String last(String key) => player.writes.lastWhere((w) => w.key == key).value;
+      seen.add('${last('sub-scale')} ${last('sub-pos')}');
     }
     expect(player.zoomCalls, [0.75, 1.5, 1.0]);
-    expect(player.writes.where((write) => write.key.startsWith('sub-')), isEmpty);
+    // The OSD layer now follows the zoom transform, so 1/zoom undoes the size
+    // and the on-screen target 80 maps back through the zoom: 0.5 + 0.3 / zoom.
+    expect(seen, ['1.3333 90', '0.6667 70', '1 80']);
+    expect(
+      player.writes.where((w) => w.key == 'sub-ass-force-margins' || w.key == 'sub-ass-scale-with-window'),
+      isEmpty,
+    );
+  });
+
+  test('fill screen plus zoom compensates the combined layer factor', () async {
+    final player = _RecordingPlayer();
+    final manager = VideoFilterManager(
+      player: player,
+      initialBoxFitMode: 1,
+      subtitleBasePosition: () => 100,
+      useLayerScaleCompensation: true,
+    );
+    addTearDown(manager.dispose);
+    manager.setZoomScale(1.5);
+    await manager.updateVideoFilter();
+    String last(String key) => player.writes.lastWhere((w) => w.key == key).value;
+    // 1.5 * 1.33 = 1.995
+    expect(last('sub-scale'), '0.5013');
+    expect(last('sub-pos'), VideoFilterManager.subtitlePositionForScale(100, 1.995).toString());
+  });
+
+  test('layer factor for subtitles multiplies zoom and fill screen', () {
+    double f(bool cover, bool aspect, double zoom) =>
+        VideoFilterManager.layerScaleForSubtitles(coverMode: cover, aspectOverrideActive: aspect, zoomScale: zoom);
+    expect(f(false, false, 1.0), closeTo(1.0, 0.0001));
+    expect(f(false, false, 1.5), closeTo(1.5, 0.0001));
+    expect(f(true, false, 1.0), closeTo(1.33, 0.0001));
+    expect(f(true, false, 1.5), closeTo(1.995, 0.0001));
+    expect(f(true, true, 0.75), closeTo(0.75, 0.0001));
   });
 
   test('Apple TV enables ASS positioning and size compensation without forcing a different style', () {
@@ -299,11 +335,28 @@ void main() {
     expect(player.writes.where((w) => w.key == 'sub-scale'), isEmpty);
   });
 
-  test('subtitleScaleForLayer leaves contain and odd values alone', () {
+  test('subtitleScaleForLayer inverts the factor and ignores odd values', () {
     expect(VideoFilterManager.subtitleScaleForLayer(1.0), '1');
-    expect(VideoFilterManager.subtitleScaleForLayer(0.75), '1');
+    expect(VideoFilterManager.subtitleScaleForLayer(1.00005), '1');
+    expect(VideoFilterManager.subtitleScaleForLayer(0.75), '1.3333');
     expect(VideoFilterManager.subtitleScaleForLayer(double.nan), '1');
+    expect(VideoFilterManager.subtitleScaleForLayer(0), '1');
+    expect(VideoFilterManager.subtitleScaleForLayer(-2), '1');
     expect(VideoFilterManager.subtitleScaleForLayer(2.0), '0.5000');
+  });
+
+  test('the mpv-native path keeps the base position when zoomed out', () async {
+    final player = _RecordingPlayer();
+    final manager = VideoFilterManager(
+      player: player,
+      subtitleBasePosition: () => 80,
+      useLayerScaleCompensation: false,
+    );
+    addTearDown(manager.dispose);
+    manager.setZoomScale(0.75);
+    await manager.updateVideoFilter();
+    expect(player.writes.lastWhere((w) => w.key == 'sub-pos').value, '80');
+    expect(player.writes.where((w) => w.key == 'sub-scale'), isEmpty);
   });
 
   test('disposed player ignores a zoom restore still waiting on ambient light', () async {
@@ -370,8 +423,16 @@ void main() {
     expect(VideoFilterManager.subtitlePositionForScale(0, 2.0), 25);
   });
 
+  test('subtitle position pushes outward when zoomed out, within 0..100', () {
+    expect(VideoFilterManager.subtitlePositionForScale(80, 0.75), 90);
+    expect(VideoFilterManager.subtitlePositionForScale(100, 0.75), 100);
+    expect(VideoFilterManager.subtitlePositionForScale(0, 0.5), 0);
+    expect(VideoFilterManager.subtitlePositionForScale(80, double.nan), 80);
+    expect(VideoFilterManager.subtitlePositionForScale(80, 0), 80);
+  });
+
   test('subtitle position at center is scale invariant', () {
-    for (final scale in [1.0, 1.33, 2.0, 10.0]) {
+    for (final scale in [0.5, 0.75, 1.0, 1.33, 2.0, 10.0]) {
       expect(VideoFilterManager.subtitlePositionForScale(50, scale), 50);
     }
   });
@@ -467,17 +528,18 @@ void main() {
     expect(subPosWrites.single.value, VideoFilterManager.subtitlePositionForScale(100, 1.33).toString());
   });
 
-  test('effective layer scale mirrors only the mpv-forwarded panscan crop', () {
+  test('effective layer scale is the fill-screen part of the layer transform', () {
     expect(VideoFilterManager.effectiveLayerScale(coverMode: false, aspectOverrideActive: false), closeTo(1.0, 0.0001));
     expect(VideoFilterManager.effectiveLayerScale(coverMode: true, aspectOverrideActive: false), closeTo(1.33, 0.0001));
     // Stretch mode overrides the aspect natively, so panscan is not applied.
     expect(VideoFilterManager.effectiveLayerScale(coverMode: true, aspectOverrideActive: true), closeTo(1.0, 0.0001));
   });
 
-  test('PLR8: pinch-zoom alone does not compensate sub-pos on the layer-owned path', () async {
-    // video-zoom is layer-owned on iOS/tvOS (never forwarded to mpv), so
-    // mpv's own OSD placement never sees it: compensating sub-pos for it
-    // would misplace subtitles that mpv never moved in the first place.
+  test('PLR8 revised: pinch-zoom compensates sub-pos on the layer-owned path', () async {
+    // video-zoom stays layer-owned on iOS/tvOS (never forwarded to mpv), but
+    // the native side now copies the zoomed frame onto mpv's OSD layer on
+    // every transform, so subtitles move with zoom and need the same
+    // compensation as fill screen: 0.5 + (0.8 - 0.5) / 2 = 0.65.
     final player = _RecordingPlayer();
     final manager = VideoFilterManager(player: player, subtitleBasePosition: () => 80, useLayerScaleCompensation: true);
     addTearDown(manager.dispose);
@@ -487,7 +549,7 @@ void main() {
 
     final subPosWrites = player.writes.where((write) => write.key == 'sub-pos').toList();
     expect(subPosWrites, isNotEmpty);
-    expect(subPosWrites.last.value, '80');
+    expect(subPosWrites.last.value, '65');
   });
 
   group('PLR-SUBS1: ondertitels wijken voor de TV-bediening', () {
