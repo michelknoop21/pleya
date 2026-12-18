@@ -637,6 +637,7 @@
       "chaptersOf": "${current} of ${total}",
       "textSize": "Text size",
       "textSizeHint": "Visible in the picture right away",
+      "textSizeExtraSmall": "Extra small",
       "textSizeSmall": "Small",
       "textSizeNormal": "Normal",
       "textSizeLarge": "Large",

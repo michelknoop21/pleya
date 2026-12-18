@@ -22,7 +22,7 @@ import 'tv_panel_widgets.dart';
 const List<int> kTvPanelVolumeBoostSteps = [100, 150, 200, 300];
 
 /// Subtitle text sizes a value row steps through; `sub-font-size` values.
-const List<int> kTvPanelSubtitleSizes = [30, 38, 48, 60];
+const List<int> kTvPanelSubtitleSizes = [24, 30, 38, 48, 60];
 
 /// Background opacity the toggle writes when it turns the box on.
 const int kTvPanelSubtitleBackgroundOpacity = 60;
@@ -412,9 +412,10 @@ class TvSubtitlesTab extends StatelessWidget {
   static String textSizeLabel(int size) {
     final index = kTvPanelSubtitleSizes.indexOf(size);
     return switch (index) {
-      0 => t.videoControls.tvPanel.textSizeSmall,
-      2 => t.videoControls.tvPanel.textSizeLarge,
-      3 => t.videoControls.tvPanel.textSizeExtraLarge,
+      0 => t.videoControls.tvPanel.textSizeExtraSmall,
+      1 => t.videoControls.tvPanel.textSizeSmall,
+      3 => t.videoControls.tvPanel.textSizeLarge,
+      4 => t.videoControls.tvPanel.textSizeExtraLarge,
       _ => t.videoControls.tvPanel.textSizeNormal,
     };
   }

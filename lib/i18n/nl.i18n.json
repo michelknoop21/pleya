@@ -637,6 +637,7 @@
       "chaptersOf": "${current} van ${total}",
       "textSize": "Tekstgrootte",
       "textSizeHint": "Direct zichtbaar in beeld",
+      "textSizeExtraSmall": "Extra klein",
       "textSizeSmall": "Klein",
       "textSizeNormal": "Normaal",
       "textSizeLarge": "Groot",

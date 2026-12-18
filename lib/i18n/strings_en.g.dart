@@ -7492,6 +7492,9 @@ class TranslationsVideoControlsTvPanelEn {
 	/// en: 'Visible in the picture right away'
 	String get textSizeHint => 'Visible in the picture right away';
 
+	/// en: 'Extra small'
+	String get textSizeExtraSmall => 'Extra small';
+
 	/// en: 'Small'
 	String get textSizeSmall => 'Small';
 
@@ -11497,6 +11500,7 @@ extension on Translations {
 			'videoControls.tvPanel.chaptersOf' => ({required Object current, required Object total}) => '${current} of ${total}',
 			'videoControls.tvPanel.textSize' => 'Text size',
 			'videoControls.tvPanel.textSizeHint' => 'Visible in the picture right away',
+			'videoControls.tvPanel.textSizeExtraSmall' => 'Extra small',
 			'videoControls.tvPanel.textSizeSmall' => 'Small',
 			'videoControls.tvPanel.textSizeNormal' => 'Normal',
 			'videoControls.tvPanel.textSizeLarge' => 'Large',
@@ -11922,9 +11926,9 @@ extension on Translations {
 			'libraries.sortLabels.criticRating' => 'Critic Rating',
 			'libraries.sortLabels.userRating' => 'User Rating',
 			'libraries.sortLabels.lastPlayed' => 'Last Played',
-			'libraries.sortLabels.datePlayed' => 'Date Played',
 			_ => null,
 		} ?? switch (path) {
+			'libraries.sortLabels.datePlayed' => 'Date Played',
 			'libraries.sortLabels.playCount' => 'Play Count',
 			'libraries.sortLabels.productionYear' => 'Production Year',
 			'libraries.sortLabels.runtime' => 'Runtime',
@@ -12436,9 +12440,9 @@ extension on Translations {
 			'performanceOverlay.displayFps' => 'Display FPS',
 			'performanceOverlay.avSync' => 'A/V Sync',
 			'performanceOverlay.dropped' => 'Dropped',
-			'performanceOverlay.dvRpus' => 'DV RPUs',
 			_ => null,
 		} ?? switch (path) {
+			'performanceOverlay.dvRpus' => 'DV RPUs',
 			'performanceOverlay.dvRpuAverage' => 'DV RPU Avg',
 			'performanceOverlay.dvSampleAverage' => 'DV Sample Avg',
 			'performanceOverlay.maxLuma' => 'Max Luma',
@@ -12950,9 +12954,9 @@ extension on Translations {
 			'pleyaShare.scanQr' => 'Scan QR code',
 			'pleyaShare.scanQrHint' => 'Point the camera at the QR code on the host device',
 			'pleyaShare.cameraPermissionDenied' => 'Camera access is needed to scan the QR code.',
-			'pleyaShare.connect' => 'Connect',
 			_ => null,
 		} ?? switch (path) {
+			'pleyaShare.connect' => 'Connect',
 			'pleyaShare.pairFailed' => 'Pairing failed. Check the code and try again.',
 			'pleyaShare.paired' => ({required Object name}) => 'Connected to ${name}',
 			'pleyaShare.pairUnreachable' => 'Host not reachable. Check the address and network.',
@@ -13464,9 +13468,9 @@ extension on Translations {
 			'assistant.memory.sync.keepLocal' => 'Keep this version',
 			'assistant.memory.sync.keepServer' => 'Use server version',
 			'assistant.memory.sync.keepBoth' => 'Keep both',
-			'assistant.memory.sync.deleted' => 'Removed',
 			_ => null,
 		} ?? switch (path) {
+			'assistant.memory.sync.deleted' => 'Removed',
 			'assistant.memory.sync.select' => 'Share',
 			'assistant.memory.sync.lastConfirmed' => ({required Object time}) => 'Last confirmed: ${time}',
 			'assistant.memory.sync.importLimit' => ({required Object count}) => 'This would store ${count} memories on this device. The limit is 200; remove memories before connecting.',
@@ -13978,9 +13982,9 @@ extension on Translations {
 			'seerrIssues.serverUnsupported' => 'This server does not support reports.',
 			'seerrIssues.loadFailed' => 'Could not load reports from Seerr.',
 			'seerrIssues.changeUnconfirmed' => 'Seerr did not confirm your change. Check the conversation before trying again.',
-			'seerrIssues.quickReplies' => 'Quick replies',
 			_ => null,
 		} ?? switch (path) {
+			'seerrIssues.quickReplies' => 'Quick replies',
 			'seerrIssues.quickLooking' => 'Looking into it',
 			'seerrIssues.quickNewVersion' => 'I\'ve requested a new version',
 			'seerrIssues.quickFixed' => 'Fixed, please try again',

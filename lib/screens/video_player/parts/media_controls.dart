@@ -99,6 +99,13 @@ extension _VideoPlayerMediaControlsMethods on VideoPlayerScreenState {
 
   void _onSystemSubtitleVisibilityChanged() => unawaited(_syncSystemSubtitles());
 
+  void _onSubtitleFontSizeChanged() {
+    final current = player;
+    final settings = SettingsService.instanceOrNull;
+    if (current == null || settings == null || !_isPlayerInitialized) return;
+    unawaited(applySubtitleFontSize(current, settings));
+  }
+
   Future<void> _syncSystemSubtitles() async {
     if (!mounted || !PlatformDetector.isAppleTV()) return;
     final tracks = _systemSubtitleTracks();

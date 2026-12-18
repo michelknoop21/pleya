@@ -137,8 +137,19 @@ class VideoFilterManager {
 
   /// `no` makes mpv ignore sub-pos for ASS. Apple TV needs that offset for
   /// player controls. `yes` preserves authored fonts and explicit positions.
+  /// On Apple TV `no` and `yes` both become `scale` (mpv's own default): it
+  /// is `yes` plus `sub-scale`, which carries the fill-screen size compensation
+  /// below. At `sub-scale` 1 it renders exactly like `yes`.
   static String subtitleAssOverrideForPlayer(String configured, {required bool appleTv}) =>
-      appleTv && configured == 'no' ? 'yes' : configured;
+      appleTv && (configured == 'no' || configured == 'yes') ? 'scale' : configured;
+
+  /// `sub-scale` that undoes the layer transform on subtitle size, so text set
+  /// to "Small" still looks small on fill screen. Uses the same factor the
+  /// `sub-pos` compensation uses (only what that transform is known to apply).
+  static String subtitleScaleForLayer(double layerScale) {
+    if (!layerScale.isFinite || layerScale <= 1.0001) return '1';
+    return (1 / layerScale).toStringAsFixed(4);
+  }
 
   static double videoZoomPropertyForScale(double scale) {
     final normalized = normalizeZoomScale(scale);
@@ -399,6 +410,12 @@ class VideoFilterManager {
       await _applyProperty('sub-ass-scale-with-window', cropped ? 'yes' : 'no');
       await _applyProperty('panscan', coverMode ? '1.0' : '0');
       await _applyProperty('video-zoom', videoZoomPropertyForScale(zoomScale).toString());
+      if (useLayerScaleCompensation) {
+        // iOS/tvOS scale the video layer on fill screen, subtitles included;
+        // shrink them back so the configured size is what the viewer sees.
+        final layerScale = effectiveLayerScale(coverMode: coverMode, aspectOverrideActive: boxFitMode == 2);
+        await _applyProperty('sub-scale', subtitleScaleForLayer(layerScale));
+      }
 
       // libass places subtitles relative to the video frame mpv itself knows
       // about, so cropping that mpv actually sees (panscan, on both iOS/tvOS

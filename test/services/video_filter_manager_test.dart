@@ -260,12 +260,50 @@ void main() {
     expect(player.writes.where((write) => write.key.startsWith('sub-')), isEmpty);
   });
 
-  test('Apple TV enables ASS dialogue positioning without forcing a different style', () {
-    expect(VideoFilterManager.subtitleAssOverrideForPlayer('no', appleTv: true), 'yes');
+  test('Apple TV enables ASS positioning and size compensation without forcing a different style', () {
+    expect(VideoFilterManager.subtitleAssOverrideForPlayer('no', appleTv: true), 'scale');
+    expect(VideoFilterManager.subtitleAssOverrideForPlayer('yes', appleTv: true), 'scale');
     expect(VideoFilterManager.subtitleAssOverrideForPlayer('no', appleTv: false), 'no');
-    for (final override in ['yes', 'scale', 'force', 'strip']) {
+    expect(VideoFilterManager.subtitleAssOverrideForPlayer('yes', appleTv: false), 'yes');
+    for (final override in ['scale', 'force', 'strip']) {
       expect(VideoFilterManager.subtitleAssOverrideForPlayer(override, appleTv: true), override);
     }
+  });
+
+  test('fill screen on the layer path shrinks subtitles back to the configured size', () async {
+    final player = _RecordingPlayer();
+    final manager = VideoFilterManager(player: player, useLayerScaleCompensation: true);
+    addTearDown(manager.dispose);
+    String? last() => player.writes.lastWhere((w) => w.key == 'sub-scale').value;
+
+    await manager.updateVideoFilter();
+    expect(last(), '1');
+    manager.setBoxFitMode(1);
+    await manager.updateVideoFilter();
+    // The layer transform is 1.33 on fill screen, so the text gets 1/1.33.
+    expect(double.parse(last()!) * 1.33, closeTo(1.0, 0.001));
+    manager.setBoxFitMode(2);
+    await manager.updateVideoFilter();
+    expect(last(), '1');
+    manager.setBoxFitMode(0);
+    await manager.updateVideoFilter();
+    expect(last(), '1');
+  });
+
+  test('the mpv-native path never writes sub-scale', () async {
+    final player = _RecordingPlayer();
+    final manager = VideoFilterManager(player: player, useLayerScaleCompensation: false);
+    addTearDown(manager.dispose);
+    manager.setBoxFitMode(1);
+    await manager.updateVideoFilter();
+    expect(player.writes.where((w) => w.key == 'sub-scale'), isEmpty);
+  });
+
+  test('subtitleScaleForLayer leaves contain and odd values alone', () {
+    expect(VideoFilterManager.subtitleScaleForLayer(1.0), '1');
+    expect(VideoFilterManager.subtitleScaleForLayer(0.75), '1');
+    expect(VideoFilterManager.subtitleScaleForLayer(double.nan), '1');
+    expect(VideoFilterManager.subtitleScaleForLayer(2.0), '0.5000');
   });
 
   test('disposed player ignores a zoom restore still waiting on ambient light', () async {
