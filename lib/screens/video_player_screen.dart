@@ -1171,7 +1171,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
         'sub-ass-override',
         VideoFilterManager.subtitleAssOverrideForPlayer(
           settingsService.read(SettingsService.subAssOverride).name,
-          appleTv: PlatformDetector.isAppleTV(),
+          layerScaled: VideoFilterManager.platformScalesVideoLayer,
         ),
       );
       await currentPlayer.setProperty('sub-ass-video-aspect-override', '1');

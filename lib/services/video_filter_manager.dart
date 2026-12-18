@@ -98,6 +98,10 @@ class VideoFilterManager {
   /// happens inside mpv via panscan, so compensation is aspect-based instead.
   final bool useLayerScaleCompensation;
 
+  /// Default for [useLayerScaleCompensation], shared with the `sub-ass-override`
+  /// choice in the player so both always agree. tvOS reports as iOS here.
+  static bool get platformScalesVideoLayer => Platform.isIOS;
+
   VideoFilterManager({
     required this.player,
     int initialBoxFitMode = 0,
@@ -110,7 +114,7 @@ class VideoFilterManager {
   }) : _boxFitMode = initialBoxFitMode,
        _zoomScale = ValueNotifier(normalizeZoomScale(initialZoomScale)),
        _playerSize = initialPlayerSize,
-       useLayerScaleCompensation = useLayerScaleCompensation ?? Platform.isIOS {
+       useLayerScaleCompensation = useLayerScaleCompensation ?? platformScalesVideoLayer {
     _debouncedUpdateVideoFilter = debounce(
       updateVideoFilter,
       const Duration(milliseconds: 50),
@@ -135,13 +139,14 @@ class VideoFilterManager {
     return percent / 100;
   }
 
-  /// `no` makes mpv ignore sub-pos for ASS. Apple TV needs that offset for
-  /// player controls. `yes` preserves authored fonts and explicit positions.
-  /// On Apple TV `no` and `yes` both become `scale` (mpv's own default): it
-  /// is `yes` plus `sub-scale`, which carries the fill-screen size compensation
-  /// below. At `sub-scale` 1 it renders exactly like `yes`.
-  static String subtitleAssOverrideForPlayer(String configured, {required bool appleTv}) =>
-      appleTv && (configured == 'no' || configured == 'yes') ? 'scale' : configured;
+  /// `no` makes mpv ignore sub-pos and sub-scale for ASS, and `yes` ignores
+  /// sub-scale. Where the app scales the video layer (all of iOS, Apple TV
+  /// included) the OSD layer grows with zoom and fill screen, and only
+  /// sub-scale and sub-pos undo that. So [layerScaled] turns `no` and `yes`
+  /// into `scale` (mpv's own default): `yes` plus `sub-scale`, rendering
+  /// exactly like `yes` at `sub-scale` 1. `force` and `strip` stay as chosen.
+  static String subtitleAssOverrideForPlayer(String configured, {required bool layerScaled}) =>
+      layerScaled && (configured == 'no' || configured == 'yes') ? 'scale' : configured;
 
   /// `sub-scale` that undoes the layer transform on subtitle size, so text set
   /// to "Small" still looks small on fill screen or zoomed in, and is not

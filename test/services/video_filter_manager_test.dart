@@ -296,13 +296,13 @@ void main() {
     expect(f(true, true, 0.75), closeTo(0.75, 0.0001));
   });
 
-  test('Apple TV enables ASS positioning and size compensation without forcing a different style', () {
-    expect(VideoFilterManager.subtitleAssOverrideForPlayer('no', appleTv: true), 'scale');
-    expect(VideoFilterManager.subtitleAssOverrideForPlayer('yes', appleTv: true), 'scale');
-    expect(VideoFilterManager.subtitleAssOverrideForPlayer('no', appleTv: false), 'no');
-    expect(VideoFilterManager.subtitleAssOverrideForPlayer('yes', appleTv: false), 'yes');
+  test('the layer-scaled path (all of iOS) lets ASS follow size and position compensation', () {
+    expect(VideoFilterManager.subtitleAssOverrideForPlayer('no', layerScaled: true), 'scale');
+    expect(VideoFilterManager.subtitleAssOverrideForPlayer('yes', layerScaled: true), 'scale');
+    expect(VideoFilterManager.subtitleAssOverrideForPlayer('no', layerScaled: false), 'no');
+    expect(VideoFilterManager.subtitleAssOverrideForPlayer('yes', layerScaled: false), 'yes');
     for (final override in ['scale', 'force', 'strip']) {
-      expect(VideoFilterManager.subtitleAssOverrideForPlayer(override, appleTv: true), override);
+      expect(VideoFilterManager.subtitleAssOverrideForPlayer(override, layerScaled: true), override);
     }
   });
 
