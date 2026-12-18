@@ -31,7 +31,9 @@ Gevolg: de ondertitel neemt de vergroting over die gold bij de laatste synchroni
 
 ## Open
 
-- Geen Pleya Verify en geen hardware: deze sessie draaide op Linux zonder tvOS-simulator. Te controleren op de Apple TV, met een SRT- en een ASS-spoor: Klein even groot en onderin beeld bij 100%, 150%, 75% en beeldvullend; daarna een nieuwe titel starten met een bewaarde zoom.
+- Geen Pleya Verify en geen hardware: deze sessie draaide op Linux zonder tvOS-simulator. Te controleren op de Apple TV, met een SRT- en een ASS-spoor: Klein even groot bij 100%, 150%, 75% en beeldvullend; daarna een nieuwe titel starten met een bewaarde zoom. Verwachte positie: bij 100%, 150% en beeldvullend onderin beeld. Bij 75% staat de ondertitel onderin het verkleinde beeld, op ongeveer 87,5% van de schermhoogte, niet onderin het scherm: de positie mag niet verder dan de rand van de OSD-laag, en die krimpt mee met het beeld.
+- De Swift-wijziging heeft geen geautomatiseerde test en is niet lokaal gebouwd. Alleen de Dart-kant is unit-bewezen.
+- Mogelijke flits: bij een zoomwijziging kan een ondertitel die al in beeld staat heel even op de oude grootte verschijnen, tot mpv de nieuwe `sub-scale` tekent. Bij beeldvullend wist mpv de OSD-buffer, bij zoom niet. Op het toestel letten op een zichtbare sprong.
 - Risico native: mpv's eigen `sync_osd_layer_frame` loopt asynchroon op de main queue en zet hetzelfde kader; beide schrijven `displayLayer.frame`, dus ze kunnen elkaar niet tegenspreken. Een PiP-laag hangt niet in deze container.
 - iPhone en iPad krijgen dezelfde `sub-scale`-compensatie voor tekstsporen; ASS krijgt hem daar niet, omdat de ASS-override daar op `no` blijft.
 - Een opgeslagen grootte van 25 tot en met 27 uit het instellingenscherm toont het paneel nu als Extra klein (24) in plaats van Klein (30).
