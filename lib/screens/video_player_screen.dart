@@ -267,6 +267,28 @@ Future<void> openWithTiming(
 @visibleForTesting
 int avfoundationOsdMaxHeight({required bool isAppleTV}) => isAppleTV ? 1080 : 0;
 
+/// Push the stored subtitle style to the native rendering layer (ExoPlayer on
+/// Android; a no-op on mpv backends, which style via `sub-*` properties).
+Future<void> applyNativeSubtitleStyle(Player player, SettingsService settings) {
+  return player.setSubtitleStyle(
+    fontSize: settings.read(SettingsService.subtitleFontSize).toDouble(),
+    textColor: settings.read(SettingsService.subtitleTextColor),
+    borderSize: settings.read(SettingsService.subtitleBorderSize).toDouble(),
+    borderColor: settings.read(SettingsService.subtitleBorderColor),
+    bgColor: settings.read(SettingsService.subtitleBackgroundColor),
+    bgOpacity: settings.read(SettingsService.subtitleBackgroundOpacity),
+    subtitlePosition: settings.read(SettingsService.subtitlePosition),
+    bold: settings.read(SettingsService.subtitleBold),
+    italic: settings.read(SettingsService.subtitleItalic),
+  );
+}
+
+/// Apply the stored subtitle size to a running player, on every backend.
+Future<void> applySubtitleFontSize(Player player, SettingsService settings) async {
+  await player.setProperty('sub-font-size', settings.read(SettingsService.subtitleFontSize).toString());
+  await applyNativeSubtitleStyle(player, settings);
+}
+
 /// Demuxer limits for Apple TV in auto buffer mode ([bufferSizeMB] `0`),
 /// empty elsewhere and for an explicit buffer size, which the user chose.
 ///
@@ -440,6 +462,12 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
 
   Player? player;
   bool _isPlayerInitialized = false;
+
+  /// Subtitle size changed while playing (the settings screen on phone, tablet
+  /// and Mac, or an iCloud sync): apply it now instead of at the next title.
+  final ValueNotifier<int>? _subtitleFontSizeSetting = SettingsService.instanceOrNull?.listenable(
+    SettingsService.subtitleFontSize,
+  );
   String? _playerInitializationError;
   late MediaItem _currentMetadata;
   MediaItem? _nextEpisode;
@@ -781,6 +809,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
     super.initState();
 
     _systemSubtitleVisibility.addListener(_onSystemSubtitleVisibilityChanged);
+    _subtitleFontSizeSetting?.addListener(_onSubtitleFontSizeChanged);
     _currentMetadata = widget.metadata;
     _activeId = widget.metadata.id;
     _activeMediaIndex = widget.selectedMediaIndex;
@@ -1142,7 +1171,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
         'sub-ass-override',
         VideoFilterManager.subtitleAssOverrideForPlayer(
           settingsService.read(SettingsService.subAssOverride).name,
-          appleTv: PlatformDetector.isAppleTV(),
+          layerScaled: VideoFilterManager.platformScalesVideoLayer,
         ),
       );
       await currentPlayer.setProperty('sub-ass-video-aspect-override', '1');
@@ -1485,6 +1514,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
   void dispose() {
     _systemSubtitleVisibility.removeListener(_onSystemSubtitleVisibilityChanged);
     _systemSubtitleVisibility.dispose();
+    _subtitleFontSizeSetting?.removeListener(_onSubtitleFontSizeChanged);
     _releaseAssistantPlayback?.call();
     _releaseAssistantPlayback = null;
     _stopAssistantPlaybackRevision?.call();

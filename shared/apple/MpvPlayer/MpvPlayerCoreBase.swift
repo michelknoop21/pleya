@@ -895,11 +895,31 @@ class MpvPlayerCoreBase: NSObject {
 
       DispatchQueue.main.async { [weak self] in
         guard let layer = self?.videoLayer else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
         layer.videoGravity = gravity
         layer.setAffineTransform(transform)
+        MpvPlayerCoreBase.syncOverlaySiblingFrames(of: layer)
+        CATransaction.commit()
       }
     #endif
   }
+
+  #if !os(macOS)
+    /// mpv's AVFoundation output draws subtitles into its own OSD layer, a
+    /// sibling of the video layer that copies `videoLayer.frame` only on a
+    /// panscan change, a reconfig or a bounds change. A zoom transform alone
+    /// never reaches it, so subtitles kept whatever zoom applied at the last
+    /// sync. Copying the frame on every transform keeps the OSD scaled exactly
+    /// like the video, which VideoFilterManager then compensates via sub-scale.
+    static func syncOverlaySiblingFrames(of layer: CALayer) {
+      guard let siblings = layer.superlayer?.sublayers else { return }
+      let frame = layer.frame
+      for case let sibling as AVSampleBufferDisplayLayer in siblings where sibling !== layer {
+        sibling.frame = frame
+      }
+    }
+  #endif
 
   private func cancelPendingRequests() {
     pendingRequestsLock.lock()

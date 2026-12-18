@@ -3080,6 +3080,7 @@ class _TranslationsVideoControlsTvPanelNl extends TranslationsVideoControlsTvPan
 	@override String chaptersOf({required Object current, required Object total}) => '${current} van ${total}';
 	@override String get textSize => 'Tekstgrootte';
 	@override String get textSizeHint => 'Direct zichtbaar in beeld';
+	@override String get textSizeExtraSmall => 'Extra klein';
 	@override String get textSizeSmall => 'Klein';
 	@override String get textSizeNormal => 'Normaal';
 	@override String get textSizeLarge => 'Groot';
@@ -5377,6 +5378,7 @@ extension on TranslationsNl {
 			'videoControls.tvPanel.chaptersOf' => ({required Object current, required Object total}) => '${current} van ${total}',
 			'videoControls.tvPanel.textSize' => 'Tekstgrootte',
 			'videoControls.tvPanel.textSizeHint' => 'Direct zichtbaar in beeld',
+			'videoControls.tvPanel.textSizeExtraSmall' => 'Extra klein',
 			'videoControls.tvPanel.textSizeSmall' => 'Klein',
 			'videoControls.tvPanel.textSizeNormal' => 'Normaal',
 			'videoControls.tvPanel.textSizeLarge' => 'Groot',
@@ -5802,9 +5804,9 @@ extension on TranslationsNl {
 			'libraries.sortLabels.criticRating' => 'Criticusbeoordeling',
 			'libraries.sortLabels.userRating' => 'Gebruikersbeoordeling',
 			'libraries.sortLabels.lastPlayed' => 'Laatst afgespeeld',
-			'libraries.sortLabels.datePlayed' => 'Afspeeldatum',
 			_ => null,
 		} ?? switch (path) {
+			'libraries.sortLabels.datePlayed' => 'Afspeeldatum',
 			'libraries.sortLabels.playCount' => 'Aantal afspelingen',
 			'libraries.sortLabels.productionYear' => 'Productiejaar',
 			'libraries.sortLabels.runtime' => 'Speelduur',
@@ -6316,9 +6318,9 @@ extension on TranslationsNl {
 			'performanceOverlay.displayFps' => 'Scherm-FPS',
 			'performanceOverlay.avSync' => 'A/V-sync',
 			'performanceOverlay.dropped' => 'Gedropt',
-			'performanceOverlay.dvRpus' => 'DV RPU’s',
 			_ => null,
 		} ?? switch (path) {
+			'performanceOverlay.dvRpus' => 'DV RPU’s',
 			'performanceOverlay.dvRpuAverage' => 'DV RPU gem.',
 			'performanceOverlay.dvSampleAverage' => 'DV-sample gem.',
 			'performanceOverlay.maxLuma' => 'Max luma',
@@ -6830,9 +6832,9 @@ extension on TranslationsNl {
 			'nowWatching.transcoding' => ({required Object count}) => '${count} transcoderen',
 			'nowWatching.directPlay' => 'Direct play',
 			'nowWatching.directStream' => 'Direct stream',
-			'nowWatching.transcode' => 'Transcoderen',
 			_ => null,
 		} ?? switch (path) {
+			'nowWatching.transcode' => 'Transcoderen',
 			'nowWatching.paused' => 'Gepauzeerd',
 			'nowWatching.remaining' => ({required Object time}) => '${time} over',
 			'nowWatching.watchingNow' => ({required Object name}) => '${name} kijkt dit nu',
@@ -7344,9 +7346,9 @@ extension on TranslationsNl {
 			'assistant.memory.sync.keepLocal' => 'Deze versie bewaren',
 			'assistant.memory.sync.keepServer' => 'Serverversie gebruiken',
 			'assistant.memory.sync.keepBoth' => 'Beide bewaren',
-			'assistant.memory.sync.deleted' => 'Verwijderd',
 			_ => null,
 		} ?? switch (path) {
+			'assistant.memory.sync.deleted' => 'Verwijderd',
 			'assistant.memory.sync.select' => 'Delen',
 			'assistant.memory.sync.lastConfirmed' => ({required Object time}) => 'Laatst bevestigd: ${time}',
 			'assistant.memory.sync.importLimit' => ({required Object count}) => 'Dit zou ${count} herinneringen op dit apparaat opslaan. Het maximum is 200; verwijder herinneringen voordat je koppelt.',
@@ -7858,9 +7860,9 @@ extension on TranslationsNl {
 			'seerrIssues.serverUnsupported' => 'Deze server ondersteunt geen meldingen.',
 			'seerrIssues.loadFailed' => 'Meldingen ophalen uit Seerr is mislukt.',
 			'seerrIssues.changeUnconfirmed' => 'Seerr heeft je wijziging niet bevestigd. Controleer het gesprek voordat je het opnieuw probeert.',
-			'seerrIssues.quickReplies' => 'Snel antwoorden',
 			_ => null,
 		} ?? switch (path) {
+			'seerrIssues.quickReplies' => 'Snel antwoorden',
 			'seerrIssues.quickLooking' => 'Ik kijk ernaar',
 			'seerrIssues.quickNewVersion' => 'Ik heb een nieuwe versie gevraagd',
 			'seerrIssues.quickFixed' => 'Opgelost, probeer het opnieuw',
