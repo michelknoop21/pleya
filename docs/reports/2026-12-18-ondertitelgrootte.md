@@ -1,12 +1,18 @@
 # Ondertitelgrootte bij zoom en beeldvullend (PLR-SUBSIZE-1218)
 
-Roadmap: A-12. Melding Michel, 18 december 2026: ondertitels op de Apple TV vaak te groot bij zoom of beeldvullend, en kleiner zetten helpt niet.
+Roadmap: A-12. A-12 is sinds 9 oktober uitgesteld, maar wordt volgens `docs/ROADMAP.md` (Current direction) hervat bij nieuw bewijs; deze melding is dat bewijs. Unified impact: alleen de gedeelde speler, geen backend- of bronpad. Melding Michel, 18 december 2026: ondertitels op de Apple TV vaak te groot bij zoom of beeldvullend, en kleiner zetten helpt niet.
 
 ## Oorzaak (uit de code)
 
 - iOS en tvOS vergroten bij beeldvullend de hele videolaag 1,33 keer (`updateVideoGravityIfNeeded` in `shared/apple/MpvPlayer/MpvPlayerCoreBase.swift`). De ondertitels gaan mee; de positie werd daarvoor al gecorrigeerd (`subtitlePositionForScale`), de grootte niet.
 - Het Apple TV-paneel kon niet kleiner dan Klein (30). Klein op beeldvullend oogde als 40, groter dan Normaal.
 - Op iPhone, iPad en Mac werkte een andere grootte pas bij de volgende titel.
+
+## Waarom het soms wel en soms niet gebeurt (uit de MPVKit-bron)
+
+De ondertitellaag is in `michelknoop21/MPVKit` (`Sources/BuildScripts/patch/libmpv/0004-avfoundation-video-output.patch`) een zusterlaag van de videolaag, geen kind. `sync_osd_layer_frame` zet zijn kader gelijk aan `displayLayer.frame`, en dat is bij een vergrote videolaag het vergrote kader. Die synchronisatie loopt alleen bij `VOCTRL_SET_PANSCAN` (beeldvullend aan of uit), `VOCTRL_VO_OPTS_CHANGED`, `reconfig` (nieuwe titel) en bij een gewijzigde `bounds` of `contentsScale`; een gewijzigde transform alleen triggert hem niet.
+
+Gevolg: de ondertitel neemt de vergroting over die gold bij de laatste synchronisatie. Beeldvullend synchroniseert altijd, dus daar groeien de ondertitels 1,33 keer mee. Zoom alleen gaat niet naar mpv en verandert dus niets, tot het volgende synchronisatiemoment, zoals een nieuwe titel met een bewaarde zoom; dan neemt de ondertitel de zoom ineens wel mee. Bevestigd uit de bron, niet gemeten op een toestel.
 
 ## Wijziging
 
@@ -24,5 +30,8 @@ Roadmap: A-12. Melding Michel, 18 december 2026: ondertitels op de Apple TV vaak
 ## Open
 
 - Geen Pleya Verify en geen hardware: deze sessie draaide op Linux zonder tvOS-simulator. Te controleren op de Apple TV: Klein op beeldvullend gelijk aan Klein op gewoon beeld, voor een SRT- en een ASS-spoor.
-- Zoom wordt bewust niet gecompenseerd: niet vastgesteld of mpv de ondertitels bij zoom meeschaalt (PLR8 zegt van niet). Blijft het bij zoom te groot, dan is dat de volgende stap, met een meting in `tvos.player.zoom`.
+- Deze fix klopt voor beeldvullend met zoom 100%. Bij een zoom anders dan 100% hangt de werkelijke ondertitelgrootte af van de zoom bij de laatste synchronisatie, en die kent de app niet. De duurzame oplossing is native: de ondertitellaag na elke transform in de pas laten lopen met de videolaag, en dan in Dart compenseren voor zoom maal beeldvullend. Dat vraagt een Mac-build en een toestelproef.
+- iPhone en iPad krijgen dezelfde `sub-scale`-compensatie voor tekstsporen; ASS krijgt hem daar niet, omdat de ASS-override daar op `no` blijft.
+- Een opgeslagen grootte van 25 tot en met 27 uit het instellingenscherm toont het paneel nu als Extra klein (24) in plaats van Klein (30).
+- De listener in het spelerscherm heeft geen eigen widgettest; alleen de functie die hij aanroept is getest.
 - ASS volgt de grootte-instelling nog niet zelf; beeldondertitels (PGS, VobSub) zijn niet aanpasbaar en het paneel zegt dat nog niet.
