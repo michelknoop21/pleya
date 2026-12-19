@@ -42,7 +42,7 @@ Alles op 1920x1080, @1x. Elk beeld toont één gefocust element.
 | `T3b-collectie.png` | Collectie | Verder met deel 4 | mockup 24 | A-08 | proposed |
 | `T4-mijn-pleya.png` | Mijn Pleya | eerste poster kijklijst | A-24c v4, DEC-167 punt 1 | A-08, A-24 | proposed |
 | `T5-instellingen-subpagina.png` | Instellingen, diepe pagina | rij Grootte | A-24b `01-Instellingen` | A-24 | proposed |
-| `T6-servers.png` | Servers | eerste server | mockup 27 | A-07 | proposed |
+| `T6-servers.png` | Servers | eerste server | mockup 27, DEC-167 punt 5 | A-07 | proposed |
 | `T7a-speler.png` | Speler | Ondertitels | mockup 18, concept 10 nov | A-11 | proposed |
 | `T7b-speler-paneel.png` | Spelerpaneel | Nederlands | mockup 33 | A-11 | proposed |
 | `T8-live-tv.png` | Live TV, gids | programmablok | mockup 17 | A-10 | proposed |
@@ -57,7 +57,7 @@ Alles op 1920x1080, @1x. Elk beeld toont één gefocust element.
 - Posters, stills en portretten zijn getekende plaatshouders met verzonnen titels en namen.
   TMDb-beeld hoort niet in git. Beoordeel indeling, hiërarchie en tekst, niet het artwork.
 - De profielfoto en het woordmerk komen uit `docs/assets/tvos-unified/src/assets/`.
-- De telling in `TN-navigatie.png` is uit de code geteld en niet gemeten op een Apple TV. Beide varianten komen op hetzelfde aantal drukken uit.
+- De telling in `TN-navigatie.png` is uit de code geteld en niet gemeten op een Apple TV. De varianten verschillen per taak één druk.
 - `T10-zoeken.png` toont drie keer de titel Zoutwater, omdat alleen die titel op "zou" past.
 - Een mock bewijst geen focusgedrag en geen gedrag op hardware.
 

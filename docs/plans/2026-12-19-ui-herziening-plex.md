@@ -15,8 +15,8 @@ niet intuïtief zijn, niet bij de app passen of beter kunnen, met het nieuwste P
 en een mock per scherm. Zijn keuzes van 19 december 2026:
 
 - **Scope:** een shortlist van de zwakste schermen, ongeveer tien per platform.
-- **Vrijheid:** goedgekeurde northstars mogen herzien worden. Elk punt dat een northstar of DEC
-  vervangt staat hieronder als expliciete keuze. Kleur, font en merk van Pleya blijven.
+- **Vrijheid:** goedgekeurde northstars mogen herzien worden. Elk punt dat een gebouwd scherm
+  of een uitdrukkelijk besluit verandert staat hieronder als expliciete keuze. Kleur, font en merk van Pleya blijven.
 - **Navigatie:** de schermen staan in de huidige navigatie; per platform is er één alternatief.
 - **Vorm:** HTML-bron in de repo, PNG's en een galerijpagina.
 
@@ -161,12 +161,14 @@ staat in `docs/assets/ui-herziening-2026-12/ios/`.
 
 ### I8 Speler (`I8a-speler.png`, `I8b-speler-sporen.png`) · A-10
 
-- **Nu:** `lib/widgets/video_controls/mobile_video_controls.dart` met losse sheets voor sporen,
-  beeld, hoofdstukken en kwaliteit. Northstar 20 staat open; Michel koos op 8 november mockup A
-  (centraal transport, acties over kop en tijdlijn).
+- **Nu:** `lib/widgets/video_controls/mobile_video_controls.dart`. Michel koos op 8 november
+  mockup A (Filmbeeld); die is gebouwd en op 13 november op density nagelopen
+  (PLAYER-FILMBEELD-1108, DENS1-SPELER-1113). Sporen, beeld, hoofdstukken en kwaliteit zijn losse
+  sheets. Northstar 20 staat in het iOS-register nog open.
 - **Plex:** op de opname niet te zien.
-- **Voorstel:** mockup A uitgewerkt in landschap, met tekst bij de knoppen onder de tijdlijn. Eén
-  sheet met drie tabs (Ondertitels, Audio, Kwaliteit) in plaats van drie losse sheets.
+- **Voorstel:** mockup A blijft zoals hij gebouwd is. De enige wijziging is één sheet met drie
+  tabs (Ondertitels, Audio, Kwaliteit) in plaats van drie losse sheets. `I8a-speler.png` toont de
+  speler ter context, geen nieuw ontwerp.
 - **Raakt:** northstar 20 en de roadmapafwijking A-11 van 8 november. Unified: de kwaliteitstab
   toont alleen wat de gekozen bron kan (transcoderen bij Plex en Jellyfin, direct bij lokaal).
 
@@ -279,14 +281,16 @@ Apple TV.
   status en rechts de details van de gefocuste server. Acties in
   de volgorde Opnieuw verbinden, Bibliotheken kiezen, en apart onderaan Ontkoppelen, met
   bevestiging.
-- **Raakt:** mockup 27. Dit raakt koppelingen en dus gegevens van bestaande verbindingen: bouwen
+- **Raakt:** mockup 27 en punt 5 van DEC-167, dat de statusdialoog met Sluiten als standaardfocus
+  voorschrijft (zie keuze 14). Dit raakt koppelingen en dus gegevens van bestaande verbindingen: bouwen
   vraagt de eigen adversarial review uit AGENTS.md.
 
 ### T7 Speler (`T7a-speler.png`, `T7b-speler-paneel.png`) · A-11
 
 - **Nu:** de TV gebruikt `desktop_video_controls.dart` en `tv_info_panel.dart`. Sinds Filmbeeld
   (PLAYER-FILMBEELD-1108, 8 november) toont de OSD titel, duur en een kwaliteitsregel. Van de
-  afwijkingen uit MOC-18 resteren de knoppen zonder tekst, de hoofdstuktitel en "eindigt om".
+  afwijkingen uit MOC-18 resteren de knoppen zonder tekst en de hoofdstuktitel; de eindtijd staat
+  al in de transportrij.
 - **Plex:** grotere zoekbalk, klok in de speler, knoppen voor intro en aftiteling.
 - **Voorstel:** bouwt voort op het concept in `docs/assets/tvos-player-20261110/`. Klok en eindtijd
   rechtsboven, hoofdstuk en kwaliteitsregel boven de tijdlijn, knoppen met tekst. Het paneel houdt
@@ -328,17 +332,21 @@ Apple TV.
 - **Voorstel:** per server een dichte tabel met kolomkoppen en schakelaars voor Op Home en
   Zichtbaar.
 - **Raakt:** mockup 26 en de goedgekeurde Cinema A van LIB-CINEMA1 (roadmap A-06 / LIB7). Dit is
-  een alternatief voor een ontwerp van zes weken oud; zie keuze 12.
+  een alternatief voor een ontwerp van zes weken oud; zie keuze 13.
 
 ### TN Navigatievariant tvOS (`TN-navigatie.png`) · A-11
 
-- **A, zoals nu:** de bovenbalk van DEC-167 en DEC-194. Op Instellingen en Aanvragen schuift hij
-  weg in de pagina (DEC-166, DEC-199); elders blijft hij staan.
+- **A, zoals nu:** de bovenbalk van DEC-167 en DEC-194. Op Instellingen, Aanvragen, detail en de
+  volledige catalogus schuift hij weg in de pagina (DEC-166, DEC-199, DEC-115, A-06c); elders
+  blijft hij staan.
 - **B:** een inklapbaar zijmenu dat met Menu of links opent.
-- **Telling op papier** vanaf de derde rij op Home: naar Films 4 drukken, naar Instellingen 7,
-  profiel wisselen 4, in beide varianten gelijk. Menu zet in A de focus vanaf de pagina al in één
-  druk in de balk (`tvBackStep` in `lib/screens/main_screen.dart`). Geteld uit de code, niet
-  gemeten op een Apple TV.
+- **Telling op papier** vanaf de derde rij op Home, tot de bestemming in beeld staat: Films 3
+  drukken in A en 4 in B, Instellingen 6 en 7 (met Live TV in de balk), profiel wisselen 5 en 4.
+  Menu zet in A de focus vanaf de pagina in één druk in de balk (`tvBackStep` in
+  `lib/screens/main_screen.dart`) en de pagina wisselt al bij focus (DEC-194). Profiel wisselen
+  kost in A een druk meer omdat de avatar eerst het accountmenu opent (DEC-167 punt 4). Geteld uit
+  de code, niet gemeten op een Apple TV. Het verschil is per taak één druk, de ene keer voor A en
+  de andere keer voor B.
 - **Advies:** A houden. Plex ging terug naar het zijmenu omdat hun bovenbalk meer drukken kostte;
   dat nadeel heeft Pleya niet. B wint alleen een vaste plek voor het menu en kost de volle breedte
   voor het beeld, een nieuw besluit over DEC-167 en DEC-194 en een nieuwe betekenis voor Menu, op
@@ -354,16 +362,21 @@ Elk punt hieronder vervangt of wijzigt iets dat al is goedgekeurd.
 | 1 | iPhone-Home zonder chipbalk en met een kop van drie elementen (I1) | Home-comps, audit §9a |
 | 2 | Lagere hero op iPhone-Home (I1) | Home-comps |
 | 3 | Vijf acties met korte labels, Beoordeel onder Meer, resttijd op de knop (I2) | DEC-140, D-01 tot D-03b |
-| 3b | Afleveringen terug op de seriepagina in plaats van een seizoenspagina (I3) | DEC-140 (keuze van 28 september) |
-| 4 | Eén sheet voor sporen en kwaliteit in de speler (I8) | northstar 20 |
-| 5 | Mijn Pleya herschikt, of als zijmenu (I6a tegen I6b) | A-24b `02-Mijn-Pleya` |
-| 6 | Navigatie iPhone: A of B (IN) | DEC-104 bij keuze B |
-| 7 | iPad met zijbalk (I11) | DEC-103, DEC-193 |
-| 8 | Bron en aantal in de rijkop en een startpil op tvOS-Home (T1) | mockup 30; startpil is TVUX-10 (uitgesteld pakket) |
-| 9 | Vier knoppen op tvOS-detail, rest in Meer (T2) | detailset 37 |
-| 10 | Mijn Pleya op tvOS: eigen paneel verder kijken, Big P smal (T4) | A-24c v4, DEC-167 punt 1 |
-| 11 | Navigatie tvOS: A of B (TN) | DEC-167, DEC-194 bij keuze B |
-| 12 | Bibliothekenbeheer op tvOS als dichte tabel (T11) | Cinema A, LIB-CINEMA1 |
+| 4 | Afleveringen terug op de seriepagina in plaats van een seizoenspagina (I3) | DEC-140 (keuze van 28 september) |
+| 5 | Eén sheet voor sporen en kwaliteit in de speler (I8) | northstar 20 |
+| 6 | Mijn Pleya herschikt, of als zijmenu (I6a tegen I6b) | A-24b `02-Mijn-Pleya` |
+| 7 | Navigatie iPhone: A of B (IN) | DEC-104 bij keuze B |
+| 8 | iPad met zijbalk (I11) | DEC-103, DEC-193 |
+| 9 | Bron en aantal in de rijkop en een startpil op tvOS-Home (T1) | mockup 30; startpil is TVUX-10 (uitgesteld pakket) |
+| 10 | Vier knoppen op tvOS-detail, rest in Meer (T2) | detailset 37 |
+| 11 | Mijn Pleya op tvOS: eigen paneel verder kijken, Big P smal (T4) | A-24c v4, DEC-167 punt 1 |
+| 12 | Navigatie tvOS: A of B (TN) | DEC-167, DEC-194 bij keuze B |
+| 13 | Bibliothekenbeheer op tvOS als dichte tabel (T11) | Cinema A, LIB-CINEMA1 |
+| 14 | Servers op tvOS als twee kolommen zonder statusdialoog (T6) | DEC-167 punt 5, de dialoog van TVUX-56 |
+
+De tabel noemt wat een gebouwd scherm of een uitdrukkelijk besluit zou veranderen. Voorstellen die
+een nog open northstar of mockup uitwerken (I7, I9, I10, T3, T7, T8, T9, T10) staan niet in de
+tabel; wat ze raken staat per scherm onder "Raakt".
 
 ## Volgorde, op gebruikersimpact
 
@@ -372,8 +385,8 @@ Elk punt hieronder vervangt of wijzigt iets dat al is goedgekeurd.
 2. **I2 en I3 detail** en **I5 contextmenu**: het meest gebruikte scherm van de telefoon, en I5
    maakt een bestaande northstar af.
 3. **T1 en I1 Home**: rijkoppen en bron.
-4. **T7 en I8 speler** en de startfeedback van T1 en T2: binnen het uitgestelde pakket A-11/A-12;
-   alleen na Michels akkoord om daaruit te bouwen.
+4. **T7 speler** en de startfeedback van T1 en T2: binnen het uitgestelde pakket A-11/A-12;
+   alleen na Michels akkoord om daaruit te bouwen. **I8** (de ene sheet op iPhone, A-10) kan los.
 5. **I4 en T3 persoon**, **I7 kijklijst en downloads**, **T10 zoeken**.
 6. **T5, T11 instellingen en bibliotheken**, **T6 servers**, **T4 en I6 Mijn Pleya**.
 7. **I9 en T8 Live TV**, **I10 en T9 profielen en inloggen** (A-09, met security-review).
