@@ -198,12 +198,19 @@ if [ "$tries" -ge "$max" ]; then
     && python3 -c 'import json, sys; print(json.dumps({"systemMessage": sys.argv[1]}))' "$message" 2>/dev/null; then
     exit 0
   fi
-  printf '%s\n' "$message"
+  # Zonder python3 de JSON zelf escapen: alleen systemMessage komt bij de gebruiker.
+  message=${message//\\/\\\\}
+  message=${message//\"/\\\"}
+  message=${message//$'\t'/\\t}
+  message=${message//$'\r'/}
+  message=${message//$'\n'/\\n}
+  printf '{"systemMessage": "%s"}\n' "$message"
   exit 0
 fi
 
 {
-  echo "Stop-hook (poging $tries van $max): deze controles falen op wat je in deze beurt veranderde."
+  echo "Stop-hook (poging $tries van $max): deze controles falen op bestanden die in deze beurt veranderden."
+  echo "Een bestand telt als geheel: stond er al een fout in die niet van jou is, laat die staan en meld het."
   echo "Los ze op of zeg waarom het niet kan, en sluit daarna af."
   echo
   printf '%s\n' "$report"

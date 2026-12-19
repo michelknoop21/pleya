@@ -119,6 +119,14 @@ check "zonder python3, poging 1" 2 false
 check "zonder python3, poging 2" 2 true
 check "zonder python3, poging 3 geeft op" 0 true
 expect_in out "gaf op" "opgeven zonder python3 meldt niets"
+if command -v python3 >/dev/null 2>&1; then
+  # Alleen geldige JSON met systemMessage bereikt de gebruiker.
+  if python3 -c 'import json, sys; m = json.load(open(sys.argv[1]))["systemMessage"]; sys.exit(0 if "<<<<<<<" in m or "gaf op" in m else 1)' "$sandbox/out" 2>/dev/null; then
+    pass=$((pass + 1))
+  else
+    echo "FAIL opgeven zonder python3 is geen geldige systemMessage-JSON"; fail=$((fail + 1))
+  fi
+fi
 rm lib/model/c.dart
 extra_path=""
 
