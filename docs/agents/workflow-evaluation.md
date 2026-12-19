@@ -22,14 +22,6 @@ Fill one row per task, then stop. Use brief observations, not transcripts. Token
 
 ## Harde regels blijven instructies
 
-Michel besloot op 19 december 2026, bij het plan voor de agent-setup, geen harde blokkades in de
-repo te zetten: geen `permissions.deny` en geen PreToolUse-hook, en geen tests die een agent niet
-mag aanpassen. De regels in `AGENTS.md` (geen echte gebruikersdata, de NAS en `web.pleya.app`
-met rust laten, nooit `--admin`, geen `--ours` of `--theirs` op autoriteitsbestanden) blijven
-instructies, bewaakt door review en CI. Wat er wel automatisch draait is de lichte Stop-hook
-(`scripts/agent_stop_check.sh`).
-
-Voor een latere herziening, de acties die niet terug te draaien zijn: een upload naar TestFlight
-(fastlane `ios_beta`, `tvos_beta`, `macos_beta`, `scripts/testflight_release.sh`), een deploy of
-schrijfactie op de NAS, en een merge op `main`. Een blokkade op tekst vangt alleen die exacte
-tekst; een PreToolUse-hook is daar de betere vorm voor.
+Besluit: DEC-XXX (Harde regels blijven instructies) in [DECISIONS.md](../DECISIONS.md). Wat er
+automatisch draait is de lichte Stop-hook (`scripts/agent_stop_check.sh`); de rest bewaken review
+en CI.

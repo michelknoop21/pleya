@@ -6014,3 +6014,13 @@ van deze twee toestelbronnen zijn nog niet uitgelezen. Hardwarevalidatie blijft 
 
 **Afgewezen:** (a) afleveringen omnummeren tussen indelingen: dat vraagt een koppeling per aflevering en is een aparte functie. (b) Titels vergelijken: die verschillen per taal.
 **Consequences:** Menendez S1 A1 op Jellyfin en S2 A1 op Plex delen geen kijkstatus. Pleya Server levert de app geen uitzenddatum, dus een afwijkende indeling daar blijft onopgemerkt. Verder kijken toont per serie nog steeds één kaart (DEC-195), dan die van de laatst bekeken aflevering. Is een van beide servers niet te lezen, dan wordt een seizoen daar niet meer later alsnog gemarkeerd. **Unified impact:** gedeelde eigenaar is `SourceEpisodes.numberedLike`, voor alle platforms. Bewijs: `test/services/unified_catalog/unified_season_numbering_test.dart`, `test/services/unified_grouping_service_test.dart` en `test/services/watch_actions_test.dart`.
+
+## DEC-XXX: Harde regels blijven instructies
+
+**Date:** 2026-12-19
+**Status:** accepted (Michel, 19 december 2026, bij het plan voor de agent-setup). Het nummer volgt bij de merge (AGENTS.md).
+**Roadmap:** geen pakket; roadmapafwijking "agent-setup naar de richtlijn van Anthropic" onder Toevoegingen buiten de werkpakketten.
+**Context:** De richtlijn van Anthropic voor Claude Code raadt aan elke regel waarvan een fout niet terug te draaien is als harde blokkade in te stellen (`permissions.deny` of een PreToolUse-hook), en tests vast te zetten zodat een agent ze niet kan aanpassen om zijn eigen werk te laten slagen. Pleya had geen van beide: alle "nooit"-regels in `AGENTS.md` zijn instructies.
+**Decision:** Er komen geen harde blokkades en geen vastgezette tests in de repo. De regels in `AGENTS.md` (geen echte gebruikersdata, de NAS en `web.pleya.app` met rust laten, nooit `--admin`, geen `--ours` of `--theirs` op autoriteitsbestanden, geen test overslaan of uitzetten) blijven instructies, bewaakt door review en CI. Wel komt er een lichte Stop-hook (`scripts/agent_stop_check.sh`) die de agent terugstuurt bij fouten die snel te vinden zijn.
+**Afgewezen:** (a) `permissions.deny` op release-, deploy- en git-noodgrepen. (b) `SKIP_HOOKS` afdwingen met een hook. (c) Goldens en Verify-contracten, of alle bestaande tests, alleen met akkoord laten wijzigen.
+**Consequences:** De acties die niet terug te draaien zijn, hangen af van het oordeel van de agent en de auto-modecontrole op de Mac: een upload naar TestFlight (fastlane `ios_beta`, `tvos_beta`, `macos_beta`, `scripts/testflight_release.sh`), een deploy of schrijfactie op de NAS, en een merge op `main`. Bij een herziening: een blokkade op tekst vangt alleen die exacte tekst, een PreToolUse-hook is daar de betere vorm. **Unified impact:** geen, alleen agentgereedschap.

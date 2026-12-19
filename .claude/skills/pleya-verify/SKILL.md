@@ -13,7 +13,7 @@ de uitzonderingen staan in de gids en gaan voor.
 1. **Kan het doel draaien?** tvOS: `scripts/tvos_sim.sh doctor`. Komt die niet schoon terug,
    dan draai je geen tvOS-scenario. iOS en macOS hebben geen aparte controle: een ontbrekende
    toolchain komt als `ERROR` uit `run`.
-2. **Welk scenario?** `pleya_verify/impact-map.yaml` koppelt paden aan scenario's.
+2. **Welk scenario?** `pleya_verify/impact-map.yaml` koppelt paden aan scenariotags.
    `dart run bin/verify.dart list scenarios --json` vanuit `pleya_verify/runner` toont wat er is.
    Ontbreekt een scenario voor het scherm, schrijf er een volgens "Writing a new scenario" in de
    gids, met asserties op het element dat je veranderde.
