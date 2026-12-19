@@ -1,0 +1,32 @@
+/* Plaatshouderartwork, gedeeld door tvOS en iOS. Geen TMDb-beeld in git. */
+@font-face { font-family: ArchivoBlack; src: url(../../tvos-unified/src/assets/ArchivoBlack-Regular.ttf); font-weight: 900; }
+.ph {
+  position: absolute; inset: 0; overflow: hidden;
+  background:
+    radial-gradient(120% 70% at 20% 0%, hsl(var(--h) 60% 58% / .55), transparent 60%),
+    linear-gradient(165deg, hsl(var(--h) 42% 30%), hsl(calc(var(--h) + 38) 48% 11%) 78%);
+}
+.ph::before { content: ""; position: absolute; border-radius: 999px; background: hsl(calc(var(--h) + 20) 70% 70% / .22); }
+.ph.v0::before { width: 90%; aspect-ratio: 1; left: 34%; top: 12%; }
+.ph.v1::before { width: 120%; aspect-ratio: 1; left: -60%; top: 30%; background: hsl(calc(var(--h) - 25) 60% 20% / .55); }
+.ph.v2::before { width: 60%; aspect-ratio: 1; left: 20%; top: 16%; box-shadow: 0 0 0 26px hsl(var(--h) 60% 70% / .10); }
+.ph.v3::before { width: 150%; height: 46%; left: -25%; top: 58%; border-radius: 50%; background: hsl(calc(var(--h) + 40) 45% 8% / .8); }
+.ph::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.62), transparent 52%); }
+.pht {
+  position: absolute; left: 9%; right: 9%; bottom: 8%; z-index: 1;
+  font-family: ArchivoBlack, Inter, sans-serif; text-transform: uppercase; letter-spacing: .03em;
+  font-size: var(--pht, 20px); line-height: 1.05; color: #fff; text-wrap: balance;
+}
+/* Achtergrondbeeld: een getekend landschap op tint, voor hero en detail. */
+.bd {
+  position: absolute; inset: 0; overflow: hidden;
+  background:
+    radial-gradient(38% 46% at 70% 38%, hsl(calc(var(--h) + 25) 85% 72% / .85), transparent 70%),
+    radial-gradient(60% 60% at 82% 30%, hsl(var(--h) 70% 48% / .7), transparent 75%),
+    linear-gradient(180deg, hsl(calc(var(--h) - 20) 45% 20%), hsl(var(--h) 45% 30%) 55%, hsl(calc(var(--h) + 30) 40% 12%));
+}
+.bd::before { content: ""; position: absolute; left: -10%; right: -10%; bottom: -34%; height: 78%; border-radius: 50%; background: hsl(calc(var(--h) + 30) 38% 9%); }
+.bd::after { content: ""; position: absolute; left: 38%; right: -25%; bottom: -30%; height: 66%; border-radius: 50%; background: hsl(calc(var(--h) + 18) 40% 14%); }
+.logo { font-family: ArchivoBlack, Inter, sans-serif; text-transform: uppercase; letter-spacing: .06em; line-height: .98; }
+.face { border-radius: 999px; overflow: hidden; position: relative; flex: none;
+  background: radial-gradient(circle at 50% 38%, hsl(var(--h) 22% 60%) 0 24%, transparent 25%), radial-gradient(ellipse 62% 42% at 50% 100%, hsl(var(--h) 22% 48%) 0 99%, transparent 100%), linear-gradient(160deg, hsl(var(--h) 20% 30%), hsl(var(--h) 20% 17%)); }
