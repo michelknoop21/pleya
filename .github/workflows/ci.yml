@@ -515,6 +515,12 @@ jobs:
       - name: Self-test the authority merge gate
         run: scripts/check_authority_merge_test.sh
 
+      # De Stop-hook voor agents (scripts/agent_stop_check.sh) bewaakt net als
+      # de controle hieronder de agentwerkwijze. Zijn zelftest draait hier
+      # zonder dart; het formatteringsgeval slaat hij dan over.
+      - name: Self-test the agent stop hook
+        run: scripts/tests/test_agent_stop_check.sh
+
       - name: Verify no authority file was reverted to one merge parent
         env:
           AUTHORITY_BEFORE: ${{ github.event.before }}
