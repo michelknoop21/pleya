@@ -1,0 +1,58 @@
+<div class="crumbs">Instellingen<i>›</i>Koppelingen<i>›</i><b>Servers</b></div>
+<div class="page-title" style="position:absolute;left:75px;top:118px">Servers</div>
+<div class="col">
+  <div class="rows d">
+    <div class="row focus"><span class="ty">{{icon:pleya}}</span><div class="body"><div class="t">Pleya Server · Thuis</div><div class="s"><span class="dot"></span>Verbonden · 12 ms</div></div>{{icon:chev}}</div>
+    <div class="row"><span class="ty">{{icon:plex}}</span><div class="body"><div class="t">Plex · Zolder</div><div class="s"><span class="dot warn"></span>Trage verbinding · 480 ms</div></div>{{icon:chev}}</div>
+    <div class="row"><span class="ty">{{icon:jellyfin}}</span><div class="body"><div class="t">Jellyfin · Schuur</div><div class="s"><span class="dot off"></span>Niet bereikbaar sinds 20:14</div></div>{{icon:chev}}</div>
+    <div class="row"><span class="ty">{{icon:folder}}</span><div class="body"><div class="t">Lokale map</div><div class="s"><span class="dot"></span>Beschikbaar · op deze Apple TV</div></div>{{icon:chev}}</div>
+    <div class="row add"><span class="ty">{{icon:plus}}</span><div class="body"><div class="t">Server toevoegen</div></div></div>
+  </div>
+</div>
+<div class="det">
+  <div class="dh"><span class="ty big">{{icon:pleya}}</span><div><div class="n">Pleya Server · Thuis</div><div class="k">Pleya Server</div></div></div>
+  <dl class="kv">
+    <dt>Status</dt><dd><span class="dot" style="margin-right:10px"></span>Verbonden · 12 ms</dd>
+    <dt>Adres</dt><dd>192.168.1.20:8443 · thuisnetwerk</dd>
+    <dt>Versie</dt><dd>2.6.1</dd>
+    <dt>Bibliotheken</dt><dd>4 van 5 zichtbaar</dd>
+    <dt>Laatste synchronisatie</dt><dd>Vandaag 21:02</dd>
+  </dl>
+  <div class="acts">
+    <div class="act"><span>{{icon:refresh}}Opnieuw verbinden</span></div>
+    <div class="act"><span>{{icon:library}}Bibliotheken kiezen</span>{{icon:chev}}</div>
+  </div>
+  <div class="danger">
+    <div class="act q"><span>{{icon:logout}}Ontkoppelen</span></div>
+    <div class="dn">Vraagt om bevestiging</div>
+  </div>
+</div>
+<div class="hint foot"><span class="keycap">Select</span>naar de acties<span class="keycap" style="margin-left:22px">Menu</span>terug</div>
+<style>
+.crumbs { position:absolute; left:75px; top:75px; font-size:21px; color:var(--ink-3); display:flex; gap:12px; align-items:center; }
+.crumbs i { font-style:normal; color:var(--ink-4); } .crumbs b { color:var(--ink); font-weight:500; }
+.col { position:absolute; left:75px; top:204px; width:760px; }
+.rows.d { gap:14px; }
+.rows.d .row { min-height:84px; border-radius:14px; padding:0 24px 0 20px; gap:18px; }
+.rows.d .row .t { font-size:23px; }
+.rows.d .row .s { font-size:19px; color:var(--ink-2); margin-top:3px; display:flex; align-items:center; gap:10px; }
+.rows.d .row > .ic { width:20px; height:20px; color:var(--ink-3); }
+.rows.d .row.add { min-height:72px; background:transparent; border:2px dashed var(--hair); }
+.rows.d .row.add .t { color:var(--ink-2); }
+.ty { width:48px; height:48px; border-radius:12px; background:var(--fill-2); display:grid; place-items:center; flex:none; }
+.ty .ic { width:26px; height:26px; color:var(--ink); }
+.row.add .ty { background:transparent; } .row.add .ty .ic { color:var(--ink-2); }
+.ty.big { width:64px; height:64px; border-radius:16px; } .ty.big .ic { width:34px; height:34px; }
+.det { position:absolute; left:895px; top:204px; width:950px; height:712px; background:var(--surface); border-radius:18px; padding:36px 40px; }
+.dh { display:flex; align-items:center; gap:20px; }
+.dh .n { font-size:30px; font-weight:700; } .dh .k { font-size:20px; color:var(--ink-3); margin-top:2px; }
+.det .kv { grid-template-columns:290px 1fr; row-gap:14px; margin-top:30px; padding-top:28px; border-top:2px solid var(--hair); }
+.acts { display:flex; flex-direction:column; gap:12px; margin-top:32px; }
+.act { height:64px; border-radius:14px; background:var(--elevated); display:flex; align-items:center; justify-content:space-between; padding:0 24px; font-size:22px; font-weight:500; }
+.act span { display:flex; align-items:center; gap:14px; white-space:nowrap; } .act .ic { width:24px; height:24px; color:var(--ink-2); }
+.act > .ic { width:20px; height:20px; color:var(--ink-3); }
+.danger { position:absolute; left:40px; right:40px; bottom:36px; padding-top:26px; border-top:2px solid var(--hair); display:flex; align-items:center; gap:24px; }
+.act.q { background:transparent; border:2px solid var(--hair); color:var(--ink-2); font-weight:400; height:60px; flex:none; }
+.dn { font-size:20px; color:var(--ink-3); }
+.hint.foot { position:absolute; left:75px; bottom:52px; font-size:20px; } .keycap { font-size:19px; }
+</style>

@@ -1,0 +1,64 @@
+<div class="half" style="left:40px">
+  <div class="capt"><b>A · Bovenbalk, zoals nu</b>Balk klapt weg zodra de focus in de pagina staat</div>
+  <div class="mini"><div class="screen">
+    <div class="bd" style="--h:205; opacity:.2; filter:blur(30px)"></div>
+    {{nav:Home|focus=Films}}
+    <div class="page" style="top:132px">
+      <div class="rail-head"><span class="l">Verder kijken</span><span class="src">Uit al je bronnen · 8 titels</span></div>
+      <div class="rail">{{cards:p|Zoutwater;205;;prog=58 nocap|Papieren Stad;28;;prog=22 nocap|De Lange Nacht;265;;prog=71 nocap|Vuurtoren;350;;nocap|Kustlijn;160;;prog=40 nocap|Halve Maan;45;;nocap|Polder;95;;nocap|Glasblazer;330;;nocap}}</div>
+      <div class="rail-head" style="margin-top:44px"><span class="l">Nieuw in Films</span><span class="src">Plex · Zolder</span></div>
+      <div class="rail">{{cards:p|Brandgrens;12;;nocap|Het Stille Uur;230;;nocap|IJzeren Zomer;40;;nocap|Noorderlicht;185;;nocap|Laatste Trein;300;;nocap|Polder;95;;nocap|Glasblazer;330;;nocap|Winterhaven;215;;nocap}}</div>
+    </div>
+  </div></div>
+  <table class="cnt"><tr><th>Taak, vanaf de derde rij op Home</th><th>Drukken</th></tr>
+    <tr><td>Naar Films</td><td>7</td></tr><tr><td>Naar Instellingen</td><td>10</td></tr><tr><td>Profiel wisselen</td><td>7</td></tr></table>
+  <ul class="pro"><li class="ok">Volle breedte voor beeld, zes posters naast elkaar</li><li class="ok">Gebouwd, bindend sinds DEC-167 en DEC-194</li><li class="no">Hoe dieper je staat, hoe verder de balk weg is</li></ul>
+</div>
+<div class="half" style="left:980px">
+  <div class="capt"><b>B · Inklapbaar zijmenu</b>Menu of links opent het, overal op dezelfde plek</div>
+  <div class="mini"><div class="screen">
+    <div class="bd" style="--h:205; opacity:.2; filter:blur(30px)"></div>
+    <div class="page" style="top:75px; left:400px; opacity:.45">
+      <div class="rail-head"><span class="l">Verder kijken</span><span class="src">Uit al je bronnen · 8 titels</span></div>
+      <div class="rail">{{cards:p|Zoutwater;205;;prog=58 nocap|Papieren Stad;28;;prog=22 nocap|De Lange Nacht;265;;prog=71 nocap|Vuurtoren;350;;nocap|Kustlijn;160;;prog=40 nocap|Halve Maan;45;;nocap|Polder;95;;nocap|Glasblazer;330;;nocap}}</div>
+      <div class="rail-head" style="margin-top:44px"><span class="l">Nieuw in Films</span><span class="src">Plex · Zolder</span></div>
+      <div class="rail">{{cards:p|Brandgrens;12;;nocap|Het Stille Uur;230;;nocap|IJzeren Zomer;40;;nocap|Noorderlicht;185;;nocap|Laatste Trein;300;;nocap|Polder;95;;nocap|Glasblazer;330;;nocap|Winterhaven;215;;nocap}}</div>
+    </div>
+    <div class="side">
+      <img class="wm" src="@A/pleya_wordmark.png" alt="Pleya">
+      <div class="si"><span class="chipm"><img src="@A/avatar.jpg" alt=""></span>Michel</div>
+      <div class="si">{{icon:search}}Zoeken</div>
+      <div class="si on">{{icon:home}}Home</div>
+      <div class="si">{{icon:show}}Series</div>
+      <div class="si focus">{{icon:film}}Films</div>
+      <div class="si">{{icon:live}}Live TV</div>
+      <div class="si">{{icon:bookmark}}Mijn Pleya</div>
+      <div class="si">{{icon:gear}}Instellingen</div>
+    </div>
+  </div></div>
+  <table class="cnt"><tr><th>Taak, vanaf de derde rij op Home</th><th>Drukken</th></tr>
+    <tr><td>Naar Films</td><td>4</td></tr><tr><td>Naar Instellingen</td><td>7</td></tr><tr><td>Profiel wisselen</td><td>4</td></tr></table>
+  <ul class="pro"><li class="ok">Zelfde aantal drukken op elke diepte</li><li class="ok">Ingeklapt een smalle icoonstrook, de pagina houdt bijna alle breedte</li><li class="no">Vervangt DEC-167 en DEC-194; Menu krijgt een andere betekenis en moet op een Apple TV bewezen worden</li></ul>
+</div>
+<div class="foot">Telling op papier uit het beschreven focusgedrag, niet gemeten op een Apple TV. A: omhoog tot de balk, opzij, omlaag. B: Menu, omlaag of omhoog vanaf de actieve bestemming, Select.</div>
+<style>
+body { background:#0c0c0c; }
+.half { position:absolute; top:40px; width:900px; }
+.capt { font-size:21px; color:var(--ink-3); margin-bottom:16px; } .capt b { color:#fff; font-size:26px; margin-right:14px; }
+.mini { width:900px; height:506px; overflow:hidden; border-radius:14px; box-shadow:0 0 0 2px rgba(255,255,255,.12); position:relative; }
+.screen { width:1920px; height:1080px; position:absolute; left:0; top:0; transform:scale(.46875); transform-origin:0 0; background:var(--bg); overflow:hidden; }
+.cnt { margin-top:26px; width:100%; border-collapse:collapse; font-size:22px; }
+.cnt th { text-align:left; font-weight:500; color:var(--ink-3); font-size:19px; padding:0 0 10px; }
+.cnt td { padding:11px 0; border-top:1px solid var(--hair); } .cnt td:last-child, .cnt th:last-child { text-align:right; font-weight:700; }
+.pro { list-style:none; margin-top:22px; font-size:21px; line-height:1.35; color:var(--ink-2); display:grid; gap:10px; }
+.pro li { padding-left:30px; position:relative; } .pro li::before { position:absolute; left:0; font-weight:700; }
+.pro .ok::before { content:"+"; color:var(--ok); } .pro .no::before { content:"−"; color:var(--amber); }
+.foot { position:absolute; left:40px; right:40px; bottom:26px; font-size:19px; color:var(--ink-3); }
+.side { position:absolute; left:0; top:0; bottom:0; width:420px; background:#141414; box-shadow:1px 0 0 rgba(255,255,255,.08); padding:60px 0 54px 60px; display:flex; flex-direction:column; gap:8px; }
+.side .wm { height:52px; align-self:flex-start; margin-bottom:34px; }
+.si { height:68px; width:300px; border-radius:999px; padding:0 26px; display:flex; align-items:center; gap:20px; font-size:26px; font-weight:500; color:var(--ink-2); }
+.si .ic { width:30px; height:30px; }
+.si.on { color:#fff; font-weight:700; } .si.on .ic { color:var(--accent); }
+.si.focus { background:#fff; color:#141414; box-shadow:0 0 0 8px #141414, 0 0 0 12px #fff; }
+.chipm { width:34px; height:34px; border-radius:999px; overflow:hidden; display:block; margin-left:-2px; } .chipm img { width:100%; height:100%; object-fit:cover; display:block; }
+</style>
