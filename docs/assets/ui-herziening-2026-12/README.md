@@ -27,7 +27,7 @@ iPhone op 402x874, geschoten op @2x. De iPad op 1194x834, de speler in landschap
 | `I9-live-tv.png` | Live TV | 402x874 | northstar 10 | A-10 | proposed |
 | `I10a-profielen.png` | Profiel kiezen met PIN | 402x874 | northstar 16 | A-09 | proposed |
 | `I10b-inloggen.png` | Inloggen | 402x874 | northstar 17 | A-09 | proposed |
-| `I11-ipad-home.png` | iPad, shell en Home | 1194x834 | DEC-103 | A-17 | proposed |
+| `I11-ipad-home.png` | iPad, shell en Home | 1194x834 | DEC-103, DEC-193 | A-17 | proposed |
 | `IN-navigatie.png` | Navigatie iPhone, A tegen B | 1000x1010 | DEC-104 bij keuze B | A-06 | proposed |
 
 ## tvOS (`tvos/`)
@@ -36,11 +36,11 @@ Alles op 1920x1080, @1x. Elk beeld toont één gefocust element.
 
 | Beeld | Scherm | Focus op | Zou vervangen of wijzigen | Roadmap | Status |
 |---|---|---|---|---|---|
-| `T1-home.png` | Home, rij in focus na Select | kaart Verder kijken | mockup 30, DEC-095 punt 5 | A-06 | proposed |
+| `T1-home.png` | Home, rij in focus na Select | kaart Verder kijken | mockup 30 | A-06 | proposed |
 | `T2-detail.png` | Seriedetail | Hervatten | detailset 37, northstars 30 okt | A-25 | proposed |
 | `T3a-persoon.png` | Persoon | eerste poster | mockup 25 | A-08 | proposed |
 | `T3b-collectie.png` | Collectie | Verder met deel 4 | mockup 24 | A-08 | proposed |
-| `T4-mijn-pleya.png` | Mijn Pleya | eerste poster kijklijst | A-24c v4, DEC-167 | A-08, A-24 | proposed |
+| `T4-mijn-pleya.png` | Mijn Pleya | eerste poster kijklijst | A-24c v4, DEC-167 punt 1 | A-08, A-24 | proposed |
 | `T5-instellingen-subpagina.png` | Instellingen, diepe pagina | rij Grootte | A-24b `01-Instellingen` | A-24 | proposed |
 | `T6-servers.png` | Servers | eerste server | mockup 27 | A-07 | proposed |
 | `T7a-speler.png` | Speler | Ondertitels | mockup 18, concept 10 nov | A-11 | proposed |
@@ -49,7 +49,7 @@ Alles op 1920x1080, @1x. Elk beeld toont één gefocust element.
 | `T9a-profielen.png` | Profiel kiezen | huidig profiel | mockup 21 | A-09 | proposed |
 | `T9b-offline.png` | Offline | Opnieuw verbinden | mockup 23 | A-09 | proposed |
 | `T10-zoeken.png` | Zoeken | eerste resultaat | mockup 36 | A-13 | proposed |
-| `T11-bibliotheken.png` | Bibliothekenbeheer | schakelaar Op Home | mockup 26 | A-08 | proposed |
+| `T11-bibliotheken.png` | Bibliothekenbeheer | schakelaar Op Home | mockup 26, Cinema A (LIB-CINEMA1) | A-06 | proposed |
 | `TN-navigatie.png` | Navigatie, A tegen B | Films | DEC-167, DEC-194 bij keuze B | A-11 | proposed |
 
 ## Bekende beperkingen van de beelden
@@ -57,7 +57,7 @@ Alles op 1920x1080, @1x. Elk beeld toont één gefocust element.
 - Posters, stills en portretten zijn getekende plaatshouders met verzonnen titels en namen.
   TMDb-beeld hoort niet in git. Beoordeel indeling, hiërarchie en tekst, niet het artwork.
 - De profielfoto en het woordmerk komen uit `docs/assets/tvos-unified/src/assets/`.
-- De telling in `TN-navigatie.png` is op papier gemaakt en niet gemeten op een Apple TV.
+- De telling in `TN-navigatie.png` is uit de code geteld en niet gemeten op een Apple TV. Beide varianten komen op hetzelfde aantal drukken uit.
 - `T10-zoeken.png` toont drie keer de titel Zoutwater, omdat alleen die titel op "zou" past.
 - Een mock bewijst geen focusgedrag en geen gedrag op hardware.
 

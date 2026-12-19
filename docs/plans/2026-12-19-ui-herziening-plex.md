@@ -36,7 +36,8 @@ dit deel scherper.
 
 **Pleya nu.** Uit de code, de registers en de bestaande northstars op `main` (`9f559e9`). Er is in
 deze ronde geen simulator of Apple TV gebruikt, dus "wat er nu is" is niet met een vers screenshot
-gecontroleerd.
+gecontroleerd. Een bevinding uit een audit is alleen als "nu" opgenomen nadat de status in het
+register is nagelopen; waar een punt sindsdien is gebouwd, staat dat erbij.
 
 ## Wat Plex goed doet en wat niet
 
@@ -47,11 +48,12 @@ Overnemen waard:
 2. **Korte actielabels.** Vijf cirkels met één of twee woorden. Bij Pleya worden de labels op een
    SE en een Pro Max afgekapt ([viewport-audit](../ui-viewport-density-audit.md)).
 3. **Sporen als aantikbare regels** op de detailpagina (Video, Audio, Ondertitels), zonder eerst de
-   speler te starten.
+   speler te starten. Pleya heeft dit op iPhone al sinds DEC-140; op tvOS ontbreekt de regel.
 4. **Een persoonspagina met inhoud:** foto, bio, wat er in jouw bibliotheek staat, filmografie per
    rol met een markering.
 5. **De bron als ondertitel van een rij** ("Onlangs toegevoegde films", daaronder de servernaam).
-6. **Kleur uit het artwork** als achtergrond van de detailpagina.
+6. **Kleur uit het artwork** als achtergrond van de detailpagina. Ook dit heeft Pleya op iPhone al
+   (de waas uit de poster van DEC-140); het is een bevestiging, geen wijziging.
 
 Niet overnemen:
 
@@ -87,27 +89,31 @@ staat in `docs/assets/ui-herziening-2026-12/ios/`.
 
 ### I2 Filmdetail (`I2-filmdetail.png`) · A-05
 
-- **Nu:** `lib/screens/media_detail/mobile_detail_view.dart` en `mobile/`. Vaste donkere wash
-  (`detail_dark_style.dart`), witte afspeelknop, actiecirkels met lange labels, technische tabel.
+- **Nu:** `lib/screens/media_detail/mobile_detail_view.dart` en `mobile/`, gebouwd naar DEC-140:
+  staande poster met een waas uit de poster, hoofdknop met een aparte actie "vanaf begin", zes
+  acties (Kijklijst, Trailer, Beoordeel, Bekeken, Downloaden, Meer) en een techniektabel waarin
+  audio en ondertitels al aantikbaar zijn. De viewport-audit meldt afgekapte actielabels.
 - **Plex:** zie de zes punten hierboven; dit scherm is waar Plex het sterkst is.
-- **Voorstel:** wash uit de tint van het artwork. Knop "Hervatten · nog 1 u 41 min" met herstart
-  ernaast. Vijf cirkels met één woord: Kijklijst, Trailer, Gezien, Download, Meer. Drie aantikbare
-  regels: Bron, Audio, Ondertitels. Daaronder cast, en verder omlaag collectie en "Meer met".
+- **Voorstel:** de opbouw van DEC-140 blijft. Wat verandert: de hoofdknop noemt de resttijd
+  ("Hervatten · nog 1 u 41 min"), de actierij gaat van zes naar vijf met één woord per cirkel
+  (Kijklijst, Trailer, Gezien, Download, Meer) en Beoordeel verhuist naar Meer, en Bron komt als
+  aantikbare regel boven Audio en Ondertitels. Onder de cast komen collectie en "Meer met".
 - **Raakt:** DEC-140 en de mockups D-01 tot en met D-03b in `docs/assets/ios-unified/detail-2026/`
-  (de vaste wash en de labels). Unified: de regel Bron toont het aantal bronnen en opent de
+  (de actierij van zes, de plek van Beoordeel en de labels). Unified: de regel Bron toont het aantal bronnen en opent de
   bestaande bronkeuze; audio en ondertitels tonen wat de gekozen bron levert. Download verschijnt
   alleen als de gekozen bron het kan.
 
 ### I3 Serie- en afleveringdetail (`I3-seriedetail.png`) · A-05
 
-- **Nu:** `mobile_episodes_section.dart` en `mobile/detail_seasons_rail.dart`; de open punten van
-  [liquid-glass-mockups-2026-09.md](../liquid-glass-mockups-2026-09.md) noemen de serie nog op de
-  oude opbouw.
+- **Nu:** `mobile/detail_seasons_rail.dart`, gebouwd naar DEC-140: een seizoensrij die naar een
+  eigen seizoenspagina gaat. DEC-140 haalde de inline afleveringenlijst met seizoenpil bewust weg.
 - **Plex:** de aflevering is de pagina, met de afleveringtitel als kiezer onder het logo.
 - **Voorstel:** dezelfde opbouw als I2. Onder het logo de regel "S2 · A3 Laag tij" die de
   seizoen- en afleveringkiezer opent. Daaronder seizoenspillen en een afleveringenlijst met still,
   duur, één regel beschrijving en gezien of voortgang.
-- **Raakt:** DEC-140 en de comp `serie-detail-comp.png`. Unified: seizoenen en afleveringen komen
+- **Raakt:** DEC-140 op een punt dat Michel op 28 september expliciet koos: dit voorstel brengt
+  de afleveringen terug op de seriepagina en laat de eigen seizoenspagina vervallen. Ook de comp
+  `serie-detail-comp.png`. Unified: seizoenen en afleveringen komen
   uit de samengevoegde serie; een aflevering die maar op één bron staat toont die bron.
 
 ### I4 Persoon (`I4-persoon.png`) · A-08
@@ -186,11 +192,13 @@ staat in `docs/assets/ui-herziening-2026-12/ios/`.
 ### I11 iPad, shell en Home (`I11-ipad-home.png`) · A-17
 
 - **Nu:** `lib/screens/discover_screen.dart` met `home/ipad_home_hero.dart` en de klassieke
-  tabbalk. De iPad is bewust niet ontworpen (DEC-103) en de viewport-audit is daarop gepauzeerd.
+  tabbalk. DEC-103 liet de iPad zijn bestaande presentatie houden; DEC-193 (31 oktober) gaf de
+  iPad-Home liggend al de tvOS-billboard en staand de iPhone-kaart. De shell is niet ontworpen.
 - **Plex:** niet bekeken op iPad.
 - **Voorstel:** een smalle zijbalk met bestemmingen en bibliotheken, en Home in landschap met een
   brede hero. Eén beeld als startpunt voor het iPad-ontwerp, geen volledige set.
-- **Raakt:** DEC-103. Unified: de bibliothekenlijst in de zijbalk noemt de bron per bibliotheek.
+- **Raakt:** DEC-103 (de shell) en DEC-193 (de hero liggend; de mock tekent een brede hero in
+  dezelfde geest, geen vervanging). Unified: de bibliothekenlijst in de zijbalk noemt de bron per bibliotheek.
 
 ### IN Navigatievariant iPhone (`IN-navigatie.png`) · A-06
 
@@ -217,8 +225,9 @@ Apple TV.
   staat zichtbaar onder de gefocuste. Na Select verschijnt op de kaart direct een witte pil
   "Hervatten" met een draaiende ring tot de speler er staat. Verder kijken blijft één rij uit alle
   bronnen.
-- **Raakt:** mockup 30 en DEC-095 punt 5 (het bijschrift krijgt de bron erbij). De maten van
-  DEC-087 blijven. Focusroute: ongewijzigd; de startpil is geen focusstop.
+- **Raakt:** mockup 30 (de rijkop krijgt bron en aantal). Het kaartbijschrift van DEC-095 punt 5
+  en de maten van DEC-087 blijven. De startpil is TVUX-10 en hoort bij het uitgestelde pakket
+  A-11/A-12: alleen na Michels akkoord om daaruit te bouwen. Focusroute: ongewijzigd; de startpil is geen focusstop.
 
 ### T2 Detail (`T2-detail.png`) · A-25
 
@@ -228,7 +237,8 @@ Apple TV.
 - **Voorstel:** één primaire knop met de resttijd, daarnaast herstart, Kijklijst en Meer. Onder de
   knoppen één regel met beeld, audio, ondertitels en bron. Seizoenen als pillen boven de
   afleveringen, die al onder de vouw zichtbaar zijn.
-- **Raakt:** detailset 37 en de northstars van 30 oktober (A-25). Focusroute: rust op de primaire
+- **Raakt:** detailset 37 en de northstars van 30 oktober (A-25). De bezig-staat op de knop is
+  TVUX-21 en hoort bij het uitgestelde pakket A-11/A-12. Focusroute: rust op de primaire
   knop, DOWN naar de seizoenspillen, DOWN naar de afleveringen.
 
 ### T3 Persoon en collectie (`T3a-persoon.png`, `T3b-collectie.png`) · A-08
@@ -243,24 +253,30 @@ Apple TV.
 
 ### T4 Mijn Pleya (`T4-mijn-pleya.png`) · A-08, A-24
 
-- **Nu:** `lib/screens/tv/tv_my_pleya_screen.dart`. TVUX-31: beheertegels verdringen kijkerstaken.
-- **Voorstel:** kijklijst en verder kijken groot bovenaan, de rest in één rustige rij kleinere
-  tegels, Big P als smalle kaart. Servers, logboeken en Over staan onder Instellingen.
-- **Raakt:** de A-24c-set `02-Mijn-Pleya-v4` en DEC-167.
+- **Nu:** `lib/screens/tv/tv_my_pleya_screen.dart`, gebouwd naar DEC-167 (26 oktober): Big P-kaart
+  links, de kijklijst als posterpaneel rechts en één rij "Snel naar". Servers, logboeken en Over
+  staan al onder Instellingen; daarmee is TVUX-31 van 8 oktober al beantwoord.
+- **Voorstel:** een verfijning van v4, geen nieuwe richting: verder kijken krijgt een eigen paneel
+  naast de kijklijst en Big P wordt een smalle kaart in plaats van de linkerkolom.
+- **Raakt:** de A-24c-set `02-Mijn-Pleya-v4` en punt 1 van DEC-167 (de plek van Big P en het
+  extra paneel).
 
 ### T5 Instellingen, diepe pagina (`T5-instellingen-subpagina.png`) · A-24
 
 - **Nu:** diepe pagina's gebruiken de gedeelde instellingenpagina in plaats van de TV-vorm
-  (Netflix-audit P1, MOC-20). DENS1: op een 77-inch televisie te groot.
+  (Netflix-audit P1). DENS1 (te groot op een 77-inch televisie) is in code en simulator gesloten;
+  de hardwarecontrole staat open.
 - **Voorstel:** één TV-vorm voor elke diepte: broodkruimel, dichte rijen links, rechts een
   voorbeeld dat laat zien wat de gefocuste instelling doet.
-- **Raakt:** de A-24b-set `01-Instellingen`; de inklapbare balk van DEC-166 en DEC-199 blijft.
+- **Raakt:** de A-24b-set `01-Instellingen`; de inklapbare balk van DEC-166 blijft.
 
 ### T6 Servers (`T6-servers.png`) · A-07
 
-- **Nu:** `lib/screens/tv/sections/tv_servers_page.dart`. TVUX-56 (P1, in de bron bevestigd):
-  Select op een infotegel start ontkoppelen of verwijderen.
-- **Voorstel:** links de servers met status, rechts de details van de gefocuste server. Acties in
+- **Nu:** `lib/screens/tv/sections/tv_servers_page.dart`. TVUX-56 (Select op een infotegel startte
+  ontkoppelen) is gebouwd en getest: Select opent nu een statusdialoog met Sluiten eerst en
+  ontkoppelen als secundaire actie. De hardwarecontrole staat open.
+- **Voorstel:** de volgende stap na die correctie: geen dialoog meer, maar links de servers met
+  status en rechts de details van de gefocuste server. Acties in
   de volgorde Opnieuw verbinden, Bibliotheken kiezen, en apart onderaan Ontkoppelen, met
   bevestiging.
 - **Raakt:** mockup 27. Dit raakt koppelingen en dus gegevens van bestaande verbindingen: bouwen
@@ -268,8 +284,9 @@ Apple TV.
 
 ### T7 Speler (`T7a-speler.png`, `T7b-speler-paneel.png`) · A-11
 
-- **Nu:** de TV gebruikt `desktop_video_controls.dart` en `tv_info_panel.dart`. MOC-18: alleen
-  iconen, geen hoofdstuktitel, geen "eindigt om", geen servernaam.
+- **Nu:** de TV gebruikt `desktop_video_controls.dart` en `tv_info_panel.dart`. Sinds Filmbeeld
+  (PLAYER-FILMBEELD-1108, 8 november) toont de OSD titel, duur en een kwaliteitsregel. Van de
+  afwijkingen uit MOC-18 resteren de knoppen zonder tekst, de hoofdstuktitel en "eindigt om".
 - **Plex:** grotere zoekbalk, klok in de speler, knoppen voor intro en aftiteling.
 - **Voorstel:** bouwt voort op het concept in `docs/assets/tvos-player-20261110/`. Klok en eindtijd
   rechtsboven, hoofdstuk en kwaliteitsregel boven de tijdlijn, knoppen met tekst. Het paneel houdt
@@ -280,16 +297,17 @@ Apple TV.
 ### T8 Live TV (`T8-live-tv.png`) · A-10
 
 - **Nu:** `lib/screens/livetv/live_tv_screen.dart`. LIVE7: "Regels" staat als kop in Opnames,
-  mockup 17 tekent het als vierde pil. TVUX-76: Engelse teksten in het schema.
+  mockup 17 tekent het als vierde pil.
 - **Voorstel:** vier pillen, een detailband voor het gefocuste programma en daaronder de gids.
 - **Raakt:** mockup 17.
 
 ### T9 Profielen en offline (`T9a-profielen.png`, `T9b-offline.png`) · A-09
 
-- **Nu:** `lib/screens/profile/profile_switch_screen.dart` is op TV een generieke lijst (PROF1).
-  De offline-Home wijkt af van mockup 23: focus start op de Home-pil en de serverlijst staat onder
+- **Nu:** `lib/screens/profile/profile_switch_screen.dart` opent op TV sinds TV9 de poort van
+  mockup 21 (PROF1 is in code en simulator gesloten, hardware open). De offline-Home wijkt af van mockup 23: focus start op de Home-pil en de serverlijst staat onder
   de knoppen.
-- **Voorstel:** grote avatars met de huidige in focus. Offline met "Opnieuw verbinden" als eerste
+- **Voorstel:** de profielpoort blijft die van mockup 21; de mock toont alleen de PIN-staat
+  erbij. Offline met "Opnieuw verbinden" als eerste
   focus, de servers met reden rechts en wat zonder verbinding kan eronder.
 - **Raakt:** mockup 21 en 23. Profielwissel met PIN is authenticatie (zie I10).
 
@@ -301,26 +319,31 @@ Apple TV.
   meer dan één bron "2 bronnen".
 - **Raakt:** mockup 36.
 
-### T11 Bibliothekenbeheer (`T11-bibliotheken.png`) · A-08
+### T11 Bibliothekenbeheer (`T11-bibliotheken.png`) · A-06
 
-- **Nu:** `lib/screens/tv/sections/tv_libraries_screen.dart`. Netflix-audit P2: grote kaarten met
-  veel ongebruikte breedte; de kolomkop `items` ontbreekt
+- **Nu:** `lib/screens/tv/sections/tv_libraries_screen.dart`, op 1 november herbouwd naar Cinema A
+  (LIB-CINEMA1, keuze Michel), na de Netflix-audit van 23 september die grote kaarten met veel
+  ongebruikte breedte noemde. Open uit die ronde: de kolomkop `items` ontbreekt
   ([qa/2026-11-01-tvos-cinema-libraries.md](../qa/2026-11-01-tvos-cinema-libraries.md)).
 - **Voorstel:** per server een dichte tabel met kolomkoppen en schakelaars voor Op Home en
   Zichtbaar.
-- **Raakt:** mockup 26 en LIB-CINEMA1.
+- **Raakt:** mockup 26 en de goedgekeurde Cinema A van LIB-CINEMA1 (roadmap A-06 / LIB7). Dit is
+  een alternatief voor een ontwerp van zes weken oud; zie keuze 12.
 
 ### TN Navigatievariant tvOS (`TN-navigatie.png`) · A-11
 
-- **A, zoals nu:** de bovenbalk van DEC-167 en DEC-194, die wegklapt in de pagina.
+- **A, zoals nu:** de bovenbalk van DEC-167 en DEC-194. Op Instellingen en Aanvragen schuift hij
+  weg in de pagina (DEC-166, DEC-199); elders blijft hij staan.
 - **B:** een inklapbaar zijmenu dat met Menu of links opent.
-- **Telling op papier** vanaf de derde rij op Home: naar Films 7 tegen 4 drukken, naar
-  Instellingen 10 tegen 7, profiel wisselen 7 tegen 4. Dit is geteld uit het beschreven
-  focusgedrag en niet gemeten op een Apple TV.
-- **Advies:** eerst meten. Plex is na een jaar teruggegaan naar het zijmenu, en de telling wijst
-  dezelfde kant op, maar B verandert wat Menu doet en dat is op de Apple TV precies het gebied met
-  de meeste hardwarebevindingen ([tvos-remote-input-authority.md](../tvos-remote-input-authority.md)).
-  Een goedkope tussenstap binnen A: Menu vanuit de pagina zet de focus in de balk, in één druk.
+- **Telling op papier** vanaf de derde rij op Home: naar Films 4 drukken, naar Instellingen 7,
+  profiel wisselen 4, in beide varianten gelijk. Menu zet in A de focus vanaf de pagina al in één
+  druk in de balk (`tvBackStep` in `lib/screens/main_screen.dart`). Geteld uit de code, niet
+  gemeten op een Apple TV.
+- **Advies:** A houden. Plex ging terug naar het zijmenu omdat hun bovenbalk meer drukken kostte;
+  dat nadeel heeft Pleya niet. B wint alleen een vaste plek voor het menu en kost de volle breedte
+  voor het beeld, een nieuw besluit over DEC-167 en DEC-194 en een nieuwe betekenis voor Menu, op
+  de Apple TV het gebied met de meeste hardwarebevindingen
+  ([tvos-remote-input-authority.md](../tvos-remote-input-authority.md)).
 
 ## Keuzes voor Michel
 
@@ -330,27 +353,29 @@ Elk punt hieronder vervangt of wijzigt iets dat al is goedgekeurd.
 |---|---|---|
 | 1 | iPhone-Home zonder chipbalk en met een kop van drie elementen (I1) | Home-comps, audit §9a |
 | 2 | Lagere hero op iPhone-Home (I1) | Home-comps |
-| 3 | Wash uit het artwork en korte actielabels op detail (I2, I3) | DEC-140, D-01 tot D-03b |
+| 3 | Vijf acties met korte labels, Beoordeel onder Meer, resttijd op de knop (I2) | DEC-140, D-01 tot D-03b |
+| 3b | Afleveringen terug op de seriepagina in plaats van een seizoenspagina (I3) | DEC-140 (keuze van 28 september) |
 | 4 | Eén sheet voor sporen en kwaliteit in de speler (I8) | northstar 20 |
 | 5 | Mijn Pleya herschikt, of als zijmenu (I6a tegen I6b) | A-24b `02-Mijn-Pleya` |
 | 6 | Navigatie iPhone: A of B (IN) | DEC-104 bij keuze B |
-| 7 | iPad met zijbalk (I11) | DEC-103 |
-| 8 | Bron in het rijbijschrift en een startpil op tvOS-Home (T1) | DEC-095 punt 5 |
+| 7 | iPad met zijbalk (I11) | DEC-103, DEC-193 |
+| 8 | Bron en aantal in de rijkop en een startpil op tvOS-Home (T1) | mockup 30; startpil is TVUX-10 (uitgesteld pakket) |
 | 9 | Vier knoppen op tvOS-detail, rest in Meer (T2) | detailset 37 |
-| 10 | Mijn Pleya op tvOS met kijkerstaken eerst (T4) | A-24c v4, DEC-167 |
-| 11 | Navigatie tvOS: A, A met Menu naar de balk, of B (TN) | DEC-167, DEC-194 bij keuze B |
+| 10 | Mijn Pleya op tvOS: eigen paneel verder kijken, Big P smal (T4) | A-24c v4, DEC-167 punt 1 |
+| 11 | Navigatie tvOS: A of B (TN) | DEC-167, DEC-194 bij keuze B |
+| 12 | Bibliothekenbeheer op tvOS als dichte tabel (T11) | Cinema A, LIB-CINEMA1 |
 
 ## Volgorde, op gebruikersimpact
 
-1. **T6 Servers** en **T2 Detail** (startfeedback): P1 in de audit, kleine wijziging, direct
-   merkbaar.
+1. **T2 Detail** (vier knoppen en de sporenregel): kleine wijziging, direct merkbaar. De
+   startfeedback van T1 en T2 (TVUX-10 en 21) valt onder punt 4.
 2. **I2 en I3 detail** en **I5 contextmenu**: het meest gebruikte scherm van de telefoon, en I5
    maakt een bestaande northstar af.
-3. **T1 en I1 Home**: rijkoppen, bron en startfeedback.
-4. **T7 en I8 speler**: binnen het uitgestelde pakket A-11/A-12; alleen na Michels akkoord om
-   daaruit te bouwen.
+3. **T1 en I1 Home**: rijkoppen en bron.
+4. **T7 en I8 speler** en de startfeedback van T1 en T2: binnen het uitgestelde pakket A-11/A-12;
+   alleen na Michels akkoord om daaruit te bouwen.
 5. **I4 en T3 persoon**, **I7 kijklijst en downloads**, **T10 zoeken**.
-6. **T5, T11 instellingen en bibliotheken**, **T4 en I6 Mijn Pleya**.
+6. **T5, T11 instellingen en bibliotheken**, **T6 servers**, **T4 en I6 Mijn Pleya**.
 7. **I9 en T8 Live TV**, **I10 en T9 profielen en inloggen** (A-09, met security-review).
 8. **I11 iPad** en de navigatiekeuzes: grootste ingreep, eerst een besluit.
 
