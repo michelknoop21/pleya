@@ -664,6 +664,109 @@ void main() {
       expect(session.isRevoked, isFalse, reason: 'offline is not the same as signed out');
     });
 
+    test('a refresh that got no answer is repeated at once with the same token', () async {
+      // The server rotated, the reply was lost. Outside its two-minute grace
+      // the server revokes on the old token, so the repeat cannot wait for the
+      // next launch.
+      final presented = <String>[];
+      final waits = <Duration>[];
+      final service = PleyaServerAuthService(
+        httpClientFactory: () => MockClient((request) async {
+          presented.add((jsonDecode(request.body) as Map<String, dynamic>)['refresh_token'] as String);
+          if (presented.length == 1) throw const SocketishError();
+          return json(tokenPair('at-replayed', 'rt-replayed'));
+        }),
+      );
+      final session = PleyaServerSession(
+        connection: connectionWith('rt-0'),
+        auth: service,
+        delay: (wait) async => waits.add(wait),
+      );
+
+      expect(await session.accessToken(), 'at-replayed');
+      expect(presented, ['rt-0', 'rt-0']);
+      expect(waits, [PleyaServerSession.lostAnswerRetryDelays.first]);
+      expect(session.connection.refreshToken, 'rt-replayed');
+    });
+
+    test('a server that stays silent is given up on after the listed repeats', () async {
+      var calls = 0;
+      final session = PleyaServerSession(
+        connection: connectionWith('rt-0'),
+        auth: PleyaServerAuthService(
+          httpClientFactory: () => MockClient((_) async {
+            calls++;
+            throw const SocketishError();
+          }),
+        ),
+        delay: (_) async {},
+      );
+      await expectLater(session.accessToken(), throwsA(anything));
+      expect(calls, 1 + PleyaServerSession.lostAnswerRetryDelays.length);
+      expect(session.isRevoked, isFalse);
+    });
+
+    test('a redirect from something in front of the server is not repeated and revokes nothing', () async {
+      var calls = 0;
+      final session = PleyaServerSession(
+        connection: connectionWith('rt-0'),
+        auth: PleyaServerAuthService(
+          httpClientFactory: () => MockClient((_) async {
+            calls++;
+            return http.Response('', 302, headers: {'location': 'https://gate.example.org/login?token=secret'});
+          }),
+        ),
+        delay: (_) async {},
+      );
+      await expectLater(session.accessToken(), throwsA(isA<MediaServerHttpException>()));
+      expect(calls, 1);
+      expect(session.isRevoked, isFalse);
+      expect(session.connection.refreshToken, 'rt-0');
+    });
+
+    test('a closed session starts no refresh', () async {
+      var calls = 0;
+      final session = PleyaServerSession(
+        connection: connectionWith('rt-0'),
+        auth: PleyaServerAuthService(
+          httpClientFactory: () => MockClient((_) async {
+            calls++;
+            return json(tokenPair('at-1', 'rt-1'));
+          }),
+        ),
+      );
+      session.close();
+      await expectLater(session.accessToken(), throwsA(isA<MediaServerHttpException>()));
+      expect(calls, 0);
+    });
+
+    test('a rebind keeps the token in memory over an older stored copy and lifts a rejection', () async {
+      var reject = true;
+      final presented = <String>[];
+      final session = PleyaServerSession(
+        connection: connectionWith('rt-0'),
+        auth: PleyaServerAuthService(
+          httpClientFactory: () => MockClient((request) async {
+            presented.add((jsonDecode(request.body) as Map<String, dynamic>)['refresh_token'] as String);
+            if (reject) return http.Response('bad gateway page', 401);
+            return json(tokenPair('at-${presented.length}', 'rt-${presented.length}'));
+          }),
+        ),
+      );
+      await expectLater(session.accessToken(), throwsA(isA<MediaServerAuthException>()));
+      expect(session.isRevoked, isTrue);
+
+      reject = false;
+      session.rebind(connectionWith('rt-0').copyWith(serverName: 'Kelder'));
+      expect(session.isRevoked, isFalse);
+      expect(await session.accessToken(), 'at-2');
+
+      // The stored copy still says rt-0; the session rotated past it.
+      session.rebind(connectionWith('rt-0'));
+      expect(session.connection.refreshToken, 'rt-2');
+      expect(session.connection.serverName, 'Zolder');
+    });
+
     test('a connection with no stored token asks for a sign-in instead of calling refresh', () async {
       var calls = 0;
       final service = PleyaServerAuthService(

@@ -69,6 +69,22 @@ class PleyaServerSession {
   /// asks for it, a proxy in front of it might.
   static const Duration refreshLimitMaxWait = Duration(seconds: 30);
 
+  /// How long to wait before presenting the same token again after a refresh
+  /// that got no answer.
+  ///
+  /// No answer does not mean no rotation: the server may have rotated and the
+  /// reply was lost on the way back, which is what a device going to sleep or
+  /// a dropped tunnel looks like. The server forgives a repeat of the old
+  /// token for two minutes and revokes the sign-in after that, so the repeat
+  /// has to come now and not at the next launch. These waits and the request
+  /// timeouts between them stay well inside that window.
+  static const List<Duration> lostAnswerRetryDelays = [Duration(seconds: 1), Duration(seconds: 4)];
+
+  /// No repeat starts later than this after the first attempt. A server that
+  /// is simply off answers every attempt with a timeout, and every caller
+  /// waits on this one future: one repeat is worth that, a third is not.
+  static const Duration lostAnswerRetryBudget = Duration(seconds: 20);
+
   final PleyaServerAuthService _auth;
   final DateTime Function() _now;
   final Future<void> Function(Duration wait) _delay;
@@ -110,9 +126,65 @@ class PleyaServerSession {
 
   bool _closed = false;
 
-  /// Stop retrying a throttled refresh. A connection removed during the wait
-  /// must not rotate its token afterwards: that would write it back.
+  /// True once [close] ran. A closed session never starts another refresh.
+  bool get isClosed => _closed;
+
+  /// Stop this session for good. A connection removed during a wait must not
+  /// rotate its token afterwards: that would write it back. And a client that
+  /// was replaced must not rotate either, because whoever replaced it now
+  /// holds the chain and a second holder is what the server calls reuse.
   void close() => _closed = true;
+
+  /// Take over [incoming] for a client that is being bound again.
+  ///
+  /// The session outlives the client: a rebind used to build a new session
+  /// from the database copy, and then two sessions held one chain. Whichever
+  /// rotated second presented a token the server had already retired, and the
+  /// server answered by revoking the sign-in.
+  ///
+  /// [incoming] comes from the database and can be older than what this
+  /// session holds in memory, so its token only wins when it is provably
+  /// newer: a different token with a later sign-in time, which is what a fresh
+  /// sign-in writes. Everything that is not a credential follows [incoming].
+  ///
+  /// A rebind also lifts a rejection, the way a new session used to: one more
+  /// try per rebind, so a 401 from a proxy or a captive portal does not stick
+  /// until the app restarts.
+  void rebind(PleyaServerConnection incoming) {
+    final mine = _connection;
+    final theirs = incoming.lastAuthenticatedAt;
+    final ours = mine.lastAuthenticatedAt;
+    final newer =
+        incoming.refreshToken.isNotEmpty &&
+        incoming.refreshToken != mine.refreshToken &&
+        (mine.refreshToken.isEmpty || (theirs != null && (ours == null || theirs.isAfter(ours))));
+    if (newer) {
+      _connection = incoming;
+      invalidateAccessToken();
+    } else {
+      _connection = incoming.copyWith(
+        refreshToken: mine.refreshToken,
+        role: mine.role,
+        status: mine.status,
+        lastAuthenticatedAt: mine.lastAuthenticatedAt,
+      );
+    }
+    _revoked = false;
+  }
+
+  /// Follow a rotation another client made with this session's token.
+  ///
+  /// A short-lived client for a profile that is not active starts from this
+  /// session's token and rotates it. Without this the session would keep the
+  /// token that client just spent.
+  void adoptRotation({required String spentToken, required PleyaServerConnection rotated}) {
+    if (_connection.refreshToken != spentToken) return;
+    _connection = _connection.copyWith(
+      refreshToken: rotated.refreshToken,
+      lastAuthenticatedAt: rotated.lastAuthenticatedAt,
+    );
+    invalidateAccessToken();
+  }
 
   /// The current access token, minting or refreshing one when needed.
   ///
@@ -189,23 +261,52 @@ class PleyaServerSession {
   }
 
   Future<String> _performRefresh() async {
-    for (var attempt = 1; ; attempt++) {
+    var limited = 0;
+    var lostAnswers = 0;
+    final started = _now();
+    while (true) {
       try {
         return await _refreshAttempt();
       } on PleyaRateLimitedException catch (e) {
         final wait = Duration(milliseconds: e.retryAfterMs ?? 1000);
-        if (attempt >= refreshLimitAttempts || wait > refreshLimitMaxWait) rethrow;
+        if (++limited >= refreshLimitAttempts || wait > refreshLimitMaxWait) rethrow;
         await _delay(wait);
         // A sign-in may have landed during the wait; it owns the session now.
         final token = _accessToken;
         final expiry = _accessTokenExpiry;
         if (token != null && expiry != null && _now().isBefore(expiry.subtract(refreshMargin))) return token;
         if (_closed) rethrow;
+      } on MediaServerException catch (e) {
+        if (!_isLostAnswer(e) || _closed || lostAnswers >= lostAnswerRetryDelays.length) rethrow;
+        if (_now().difference(started) > lostAnswerRetryBudget) rethrow;
+        appLogger.w('PleyaServerSession: refresh got no answer, repeating it now', error: e);
+        await _delay(lostAnswerRetryDelays[lostAnswers++]);
+        if (_closed) rethrow;
       }
     }
   }
 
+  /// Whether [error] leaves open that the server rotated the token.
+  ///
+  /// A timeout, a dropped connection and a gateway error all do: the request
+  /// may have arrived and only the reply went missing. An answer from Pleya
+  /// itself does not, and neither does a redirect or a refusal from a proxy,
+  /// which never passed the request on.
+  static bool _isLostAnswer(MediaServerException error) => switch (error) {
+    MediaServerAuthException() => false,
+    MediaServerUrlException() => true,
+    MediaServerHttpException(:final statusCode, :final type) =>
+      statusCode == null ? type != MediaServerHttpErrorType.cancelled : statusCode >= 500,
+    _ => false,
+  };
+
   Future<String> _refreshAttempt() async {
+    if (_closed) {
+      throw MediaServerHttpException(
+        type: MediaServerHttpErrorType.cancelled,
+        message: 'Pleya Server session is closed',
+      );
+    }
     final refreshToken = _connection.refreshToken;
     if (refreshToken.isEmpty) {
       _revoked = true;

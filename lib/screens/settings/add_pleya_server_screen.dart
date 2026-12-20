@@ -37,6 +37,12 @@ class AddPleyaServerScreen extends StatefulWidget {
   /// the active one, which is the global Connections screen's entry point.
   final Profile? targetProfile;
 
+  /// A connection whose sign-in was rejected. The screen then opens on the
+  /// password step with this server and account filled in, so signing in again
+  /// is one field. The connection id is derived from server and account, so
+  /// the same account lands on the same row and keeps its profile links.
+  final PleyaServerConnection? reauthConnection;
+
   final PleyaServerAuthService Function()? _authServiceFactory;
 
   // The field is private and Dart has no private named parameter, so an
@@ -45,6 +51,7 @@ class AddPleyaServerScreen extends StatefulWidget {
   const AddPleyaServerScreen({
     super.key,
     this.targetProfile,
+    this.reauthConnection,
     @visibleForTesting PleyaServerAuthService Function()? authServiceFactory,
   }) : _authServiceFactory = authServiceFactory;
 
@@ -68,6 +75,26 @@ class _AddPleyaServerScreenState extends State<AddPleyaServerScreen> with AsyncF
 
   PleyaInfo? _info;
   String? _baseUrl;
+
+  @override
+  void initState() {
+    super.initState();
+    final reauth = widget.reauthConnection;
+    if (reauth == null) return;
+    _urlController.text = reauth.baseUrl;
+    _usernameController.text = reauth.userName;
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_probeForReauth()));
+  }
+
+  /// The probe of a known server, ending on the password field. A server that
+  /// does not answer leaves the address step up with the reason, like a probe
+  /// the user started.
+  Future<void> _probeForReauth() async {
+    if (!mounted) return;
+    await _probe();
+    if (!mounted || _info == null || _needsSetup) return;
+    _passwordFocus.requestFocus();
+  }
 
   @override
   void dispose() {

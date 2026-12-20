@@ -19,6 +19,7 @@ import 'secure_folder_service.dart';
 import 'pleya_share/pleya_share_client.dart';
 import 'pleya_share/pleya_share_host_service.dart';
 import 'pleya_server_client.dart';
+import 'pleya_server_session.dart';
 import 'plex_client.dart';
 import 'plex_sharing_service.dart';
 import 'server_matchable_client.dart';
@@ -958,22 +959,36 @@ class MultiServerManager {
     void Function(PleyaServerConnection updated)? onRotated,
     bool persist = true,
     bool onlyExisting = false,
+    PleyaServerSession? session,
+    bool sessionOutlivesClient = false,
   }) => PleyaServerClient.create(
     connection,
     httpClientFactory: debugPleyaServerHttpClientFactory,
+    session: session,
+    sessionOutlivesClient: sessionOutlivesClient,
     onConnectionUpdated: (updated) async {
       onRotated?.call(updated);
       final save = onlyExisting
           ? pleyaConnectionUpdateIfExists ?? onPleyaServerConnectionUpdated
           : onPleyaServerConnectionUpdated;
       if (!persist || save == null) return;
-      try {
-        await Future.sync(() => save(updated));
-      } catch (e, st) {
-        appLogger.w('Failed to persist Pleya Server connection update', error: e, stackTrace: st);
-      }
+      // Not caught here. The session refuses to hand out an access token whose
+      // refresh token did not reach the disk, and tries the write again on the
+      // next request. Swallowing the error made it use the new token while the
+      // row kept the spent one, and the next launch then presented that.
+      await Future.sync(() => save(updated));
     },
   );
+
+  /// The session of each Pleya connection that was bound in this process, by
+  /// connection id. A rebind hands the same session to the new client, so one
+  /// token chain has one holder. Only removing the connection ends a session.
+  final _pleyaSessions = <String, PleyaServerSession>{};
+
+  PleyaServerSession? _livePleyaSession(String connectionId) {
+    final session = _pleyaSessions[connectionId];
+    return session == null || session.isClosed ? null : session;
+  }
 
   /// One queue per Pleya connection for its short-lived clients. Each turn
   /// hands the connection it rotated to (or inherited) to the turn queued
@@ -1022,9 +1037,16 @@ class MultiServerManager {
     try {
       // A binding may have finished while this call waited for its turn.
       if (_boundPleyaClient(connection) case final bound?) return await action(bound);
+      // A session that was bound earlier holds the newest token; the caller's
+      // copy can be the one that session already spent.
+      final live = _livePleyaSession(connection.id);
+      final start = inherited ?? live?.connection ?? connection;
       final client = _createPleyaServerClient(
-        inherited ?? connection,
-        onRotated: (updated) => handOn = updated,
+        start,
+        onRotated: (updated) {
+          handOn = updated;
+          live?.adoptRotation(spentToken: start.refreshToken, rotated: updated);
+        },
         persist: persist,
         onlyExisting: true,
       );
@@ -1049,7 +1071,14 @@ class MultiServerManager {
   /// re-auth banner rather than being hidden as offline.
   Future<bool> addPleyaServerConnection(PleyaServerConnection connection) async {
     try {
-      final client = _createPleyaServerClient(connection);
+      final live = _livePleyaSession(connection.id);
+      live?.rebind(connection);
+      final client = _createPleyaServerClient(
+        live?.connection ?? connection,
+        session: live,
+        sessionOutlivesClient: true,
+      );
+      _pleyaSessions[connection.id] = client.tokenSession;
       final serverId = connection.serverId;
       _wireServerAuthority(client, ServerId(serverId));
       // A role change moves what the profile may administer without any
@@ -1139,6 +1168,7 @@ class MultiServerManager {
 
   /// Tear down a Pleya Server source's runtime client.
   void removePleyaServerSource(PleyaServerConnection connection) {
+    _pleyaSessions.remove(connection.id)?.close();
     final client = _clients.remove(connection.serverId);
     if (client != null) _closeClient(client);
     _serverStatus.remove(connection.serverId);
