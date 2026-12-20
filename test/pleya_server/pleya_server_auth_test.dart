@@ -882,7 +882,7 @@ void main() {
       expect(calls, 1);
     });
 
-    test('a sign-in that lands during a refresh is not marked rejected by that refresh', () async {
+    test('a sign-in that lands during a refresh answers that refresh with its own token', () async {
       final gate = Completer<void>();
       final session = PleyaServerSession(
         connection: connectionWith('rt-0'),
@@ -905,9 +905,10 @@ void main() {
         connectionWith('rt-new').copyWith(lastAuthenticatedAt: DateTime.now().add(const Duration(minutes: 1))),
       );
       gate.complete();
-      await expectLater(pending, throwsA(anything));
+      // The waiting caller gets a token from the new sign-in. Throwing the old
+      // token's rejection at it would bring the fresh sign-in up as rejected.
+      expect(await pending, 'at-new');
       expect(session.isRevoked, isFalse);
-      expect(await session.accessToken(), 'at-new');
     });
 
     test('a rejected session takes a different stored token even when its stamp is older', () async {

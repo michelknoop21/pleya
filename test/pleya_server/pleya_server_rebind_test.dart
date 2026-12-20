@@ -6,6 +6,8 @@ import 'package:http/testing.dart';
 import 'package:pleya/connection/connection.dart';
 import 'package:pleya/exceptions/media_server_exceptions.dart';
 import 'package:pleya/media/ids.dart';
+import 'package:pleya/providers/multi_server_provider.dart';
+import 'package:pleya/services/data_aggregation_service.dart';
 import 'package:pleya/services/multi_server_manager.dart';
 import 'package:pleya/services/pleya_server_client.dart';
 import 'package:pleya/services/pleya_server_session.dart';
@@ -178,8 +180,8 @@ void main() {
   test('signing out ends every session: a held client cannot rotate or write afterwards', () async {
     await manager.addPleyaServerConnection(stored('rt-1'));
     final held = bound();
-    manager.closePleyaServerSessions();
-    manager.disconnectAll();
+    // The call the sign-out makes (account_ui_actions.dart).
+    MultiServerProvider(manager, DataAggregationService(manager)).clearAllConnections();
     final writes = saved.length;
 
     held.tokenSession.invalidateAccessToken();
@@ -210,5 +212,20 @@ void main() {
 
     expect(identical(used, parked), isTrue);
     expect(parked.isClosed, isFalse, reason: 'closing the one-off client must leave the session open');
+  });
+
+  test('a one-off request that carries a newer sign-in hands it to the parked session', () async {
+    await manager.addPleyaServerConnection(stored('rt-1', signedInAt: DateTime.utc(2026, 12, 1)));
+    manager.disconnectAll();
+    // The user signed in again while this profile was not active.
+    current = 'rt-new';
+
+    await manager.withPleyaServerClient(
+      stored('rt-new', signedInAt: DateTime.now().add(const Duration(minutes: 1))),
+      (client) => client.tokenSession.accessToken(),
+    );
+
+    expect(presented.last, 'rt-new');
+    expect(revoked, isFalse);
   });
 }

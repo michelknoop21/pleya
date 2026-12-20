@@ -53,15 +53,21 @@ commit, elk met een test die zonder de fix faalt:
 - Niet gedaan: M4 (authservice ligt vast bij de eerste binding; geen gedrag in productie) en de
   ontbrekende tests voor Menu op het venster.
 
+Herreview van de fixcommit door een nieuwe zetel: geen Critical, geen Important, zeven Minor.
+Verwerkt: een aanmelding tijdens een lopende verversing beantwoordt die verversing nu met het
+nieuwe token (R1); een eenmalig verzoek geeft een nieuwere aanmelding door aan de sessie (R2); de
+test voor uitloggen loopt via `clearAllConnections` (R6). Niet gedaan: op de Apple TV leest een
+tweede account op een afgewezen server als Offline (R5).
+
 ## Bewijs
 
 - `flutter test test/pleya_server test/profiles test/services/connection_ownership_test.dart
-  test/screens/tv/sections test/providers`: 1603 geslaagd, 3 overgeslagen (bestaand).
+  test/screens/tv/sections test/providers`: 1604 geslaagd, 3 overgeslagen (bestaand).
 - Nieuw: `pleya_server_rebind_test.dart` (9), tien in `pleya_server_auth_test.dart`, drie in
   `tv_servers_page_test.dart`.
 - Negatieve controles, eerste commit: zonder gedeelde sessie falen 3 herbindtests; met ingeslikte
   opslagfout faalt 1; zonder herhaling en zonder sluitcontrole falen 3; zonder knop faalt de
-  TV-test. Tweede commit: I1 (2x), I2, I3, I4, M1 en M2 falen elk op hun eigen test.
+  TV-test. Tweede commit: I1 (2x), I2, I3, I4, M1 en M2 falen elk op hun eigen test. Derde: R1, R2, R6.
 - `scripts/ci_checks.sh`: alles groen behalve native formatting (`swift-format` ontbreekt in de
   cloud; geen native bestanden gewijzigd).
 
@@ -72,6 +78,9 @@ commit, elk met een test die zonder de fix faalt:
   moet op de Mac nog gedraaid worden.
 
 ## Zorgen
+
+- Zolang de opslag faalt geeft de sessie geen token uit; een herstart later dan 2 minuten na de
+  wissel kost dan nog steeds de inlog. Dat is de bedoeling, de server kent het nieuwe token al.
 
 - Een slaapstand van langer dan 2 minuten midden in een verversing kost nog steeds de inlog tot
   de server een herhaling met bewijs accepteert (apart werk, vraagt een protocolvenster).

@@ -153,18 +153,8 @@ class PleyaServerSession {
   /// try per rebind, so a 401 from a proxy or a captive portal does not stick
   /// until the app restarts.
   void rebind(PleyaServerConnection incoming) {
-    final mine = _connection;
-    final theirs = incoming.lastAuthenticatedAt;
-    final ours = mine.lastAuthenticatedAt;
-    final newer =
-        incoming.refreshToken.isNotEmpty &&
-        incoming.refreshToken != mine.refreshToken &&
-        (mine.refreshToken.isEmpty || _revoked || (theirs != null && (ours == null || theirs.isAfter(ours))));
-    if (newer) {
-      _connection = incoming;
-      _unsaved = null;
-      invalidateAccessToken();
-    } else {
+    if (!takeNewerSignIn(incoming)) {
+      final mine = _connection;
       _connection = incoming.copyWith(
         refreshToken: mine.refreshToken,
         role: mine.role,
@@ -173,6 +163,26 @@ class PleyaServerSession {
       );
     }
     _revoked = false;
+  }
+
+  /// Takes [incoming] when it carries a sign-in newer than the one held, by
+  /// the rule on [rebind], and says whether it did. Unlike [rebind] it leaves
+  /// a rejection standing when it takes nothing, so a caller that only passes
+  /// by with its copy of the row does not spend another try on a dead token.
+  bool takeNewerSignIn(PleyaServerConnection incoming) {
+    final mine = _connection;
+    final theirs = incoming.lastAuthenticatedAt;
+    final ours = mine.lastAuthenticatedAt;
+    final newer =
+        incoming.refreshToken.isNotEmpty &&
+        incoming.refreshToken != mine.refreshToken &&
+        (mine.refreshToken.isEmpty || _revoked || (theirs != null && (ours == null || theirs.isAfter(ours))));
+    if (!newer) return false;
+    _connection = incoming;
+    _unsaved = null;
+    _revoked = false;
+    invalidateAccessToken();
+    return true;
   }
 
   /// The current access token, minting or refreshing one when needed.
@@ -301,8 +311,11 @@ class PleyaServerSession {
     // restart would cost the sign-in. Retrying only the write keeps that open.
     if (_unsaved case final unsaved?) {
       await _persist();
+      // A sign-in that landed during the write dropped this pair; its access
+      // token belongs to the chain that sign-in replaced.
+      final stillMine = identical(_unsaved, unsaved);
       _unsaved = null;
-      if (_now().isBefore(unsaved.expiry.subtract(refreshMargin))) {
+      if (stillMine && _now().isBefore(unsaved.expiry.subtract(refreshMargin))) {
         _accessToken = unsaved.accessToken;
         _accessTokenExpiry = unsaved.expiry;
         return unsaved.accessToken;
@@ -319,16 +332,17 @@ class PleyaServerSession {
     } on PleyaRefreshChainRevokedException {
       // Dead for this session, but the token stays on disk. See the note on
       // [isRevoked] for why erasing it was worse than keeping it.
-      if (_connection.refreshToken == refreshToken) _revoked = true;
+      // A sign-in that landed meanwhile replaced the token this answer is
+      // about. Its own token has not been tried yet, so that comes next.
+      if (_connection.refreshToken != refreshToken) return _refreshAttempt();
+      _revoked = true;
       rethrow;
     } on MediaServerAuthException catch (e) {
       // A 401 or 403 means this token did not work. That is a reason to stop
       // spending it for now, not a reason to destroy it. A 429 says nothing
-      // about the token at all. A sign-in that landed meanwhile replaced the
-      // token this answer is about, and the answer says nothing about that one.
-      if ((e.statusCode == 401 || e.statusCode == 403) && _connection.refreshToken == refreshToken) {
-        _revoked = true;
-      }
+      // about the token at all.
+      if (_connection.refreshToken != refreshToken) return _refreshAttempt();
+      if (e.statusCode == 401 || e.statusCode == 403) _revoked = true;
       rethrow;
     }
 
@@ -401,9 +415,9 @@ class PleyaServerSession {
   /// next successful persist would present that stale token as reuse and
   /// revoke the whole chain — the exact failure this class exists to avoid.
   /// Swallowing the error here used to let that happen silently. Propagating
-  /// it instead fails this call: [_accessToken] is never set, so the next
-  /// [accessToken] retries the refresh — spending one more rotation against
-  /// the token already sitting in [_connection], which tries the write again.
+  /// it instead fails this call: [_accessToken] is never set, and the next
+  /// [accessToken] tries the write again without rotating once more (see
+  /// [_unsaved]). Until a write succeeds the session hands out no token.
   ///
   /// Writes run one at a time and each writes [_connection] as it is when its
   /// turn comes. A role write and a rotation can both be pending; without the

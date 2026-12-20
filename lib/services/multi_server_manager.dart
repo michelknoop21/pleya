@@ -1044,6 +1044,10 @@ class MultiServerManager {
   /// part; callers keep short-lived clients away from a connection the binder
   /// is binding. [persist] false skips the write for a connection that is
   /// being removed, so it cannot come back.
+  ///
+  /// When a session for the connection is alive the request runs on it and
+  /// [persist] has no say: that session's rotations always go to its row, if
+  /// the row is still there.
   Future<T> withPleyaServerClient<T>(
     PleyaServerConnection connection,
     Future<T> Function(PleyaServerClient client) action, {
@@ -1054,13 +1058,13 @@ class MultiServerManager {
     // and a holder of its replaced client can still ask it for a token. A
     // second session next to it would be a second holder, so the request runs
     // on that session; its writes only touch a row that is still there.
-    if (_livePleyaSession(connection.id) case final live?) return _withPleyaSession(live, action);
+    if (_livePleyaSession(connection.id) case final live?) return _withPleyaSession(live, connection, action);
     final (turn, inherited) = await _takePleyaTurn(connection.id);
     var handOn = inherited;
     try {
       // A binding may have finished while this call waited for its turn.
       if (_boundPleyaClient(connection) case final bound?) return await action(bound);
-      if (_livePleyaSession(connection.id) case final live?) return await _withPleyaSession(live, action);
+      if (_livePleyaSession(connection.id) case final live?) return await _withPleyaSession(live, connection, action);
       final client = _createPleyaServerClient(
         inherited ?? connection,
         onRotated: (updated) => handOn = updated,
@@ -1079,8 +1083,12 @@ class MultiServerManager {
 
   Future<T> _withPleyaSession<T>(
     PleyaServerSession session,
+    PleyaServerConnection callerCopy,
     Future<T> Function(PleyaServerClient client) action,
   ) async {
+    // The caller's copy only counts when it holds a sign-in newer than the
+    // session knows of; an older copy must not put a spent token back.
+    session.takeNewerSignIn(callerCopy);
     final client = _createPleyaServerClient(session.connection, session: session);
     try {
       return await action(client);
