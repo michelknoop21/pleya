@@ -157,7 +157,8 @@ void main() {
     // A request the app writes, not a response it reads. The fixture pins the
     // two keys the session sends (17d.6); the body is closed on the server.
     'RefreshRequest': (json) {
-      expect(json.keys.toSet().difference({'refresh_token', 'attempt_id', 'credential_mode'}), isEmpty);
+      const known = <String>{'refresh_token', 'attempt_id', 'credential_mode'};
+      expect(json.keys.where((key) => !known.contains(key)), isEmpty);
       final attempt = json['attempt_id'];
       if (attempt != null) expect(attempt, matches(RegExp(r'^[A-Za-z0-9_-]{22,128}$')));
     },
