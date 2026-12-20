@@ -355,15 +355,27 @@ class PleyaServerSession {
       // spending it for now, not a reason to destroy it. A 429 says nothing
       // about the token at all.
       if (_connection.refreshToken != refreshToken) return _refreshAttempt();
-      // With an attempt id on board a 401 has two readings: the token is
-      // dead, or the request was refused whole, which is what a server does
-      // that was set back to a version without the field. Nothing was rotated
-      // in the second case, so the same token goes out once more without the
-      // id and that answer decides (protocol 17d.6).
-      if (attemptId != null && e.statusCode == 401) {
+      // With an attempt id on board Pleya's own `auth.token_invalid` has two
+      // readings: the token is dead, or the request was refused whole, which
+      // is what a server does that was set back to a version without the
+      // field. Nothing was rotated in the second case, so the same token goes
+      // out once more without the id and that answer decides (protocol 17d.6).
+      //
+      // Only on Pleya's own answer. A 401 from a proxy or a captive portal
+      // says nothing about the request, and giving up the id for it would
+      // throw away the proof a later repeat needs. For the same reason the id
+      // comes back when the bare request is refused too.
+      if (attemptId != null && e is PleyaAuthRejectedException && e.code == 'auth.token_invalid') {
         refreshAttemptSupported = false;
         _connection = _connection.copyWith(refreshAttemptId: '');
-        return _refreshAttempt();
+        try {
+          return await _refreshAttempt();
+        } on MediaServerException {
+          if (_connection.refreshToken == refreshToken && _connection.refreshAttemptId.isEmpty) {
+            _connection = _connection.copyWith(refreshAttemptId: attemptId);
+          }
+          rethrow;
+        }
       }
       if (e.statusCode == 401 || e.statusCode == 403) _revoked = true;
       rethrow;

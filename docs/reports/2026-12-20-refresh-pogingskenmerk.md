@@ -53,6 +53,14 @@ Important, vijf Minor (bevindingen in de PR).
 - M-3 (geen gelijktijdigheidstest op het nieuwe pad; de reviewer draaide er zelf een en vond het
   gedrag goed) en M-5 (meer logregels, begrensd door de adreslimiet): niet gedaan.
 
+Herreview van de serverfix en het app-deel door een nieuwe zetel: geen Critical, één Important.
+I-1 is dicht (gedraaid, drie varianten). In de app (B-I1, opgelost): de terugval zonder kenmerk
+gold voor elke 401, ook die van een proxy, waarna een nieuw kenmerk het bewijs overschreef. Nu
+alleen op Pleya's eigen `auth.token_invalid`, en het kenmerk komt terug als ook de kale aanvraag
+geweigerd wordt; twee tests, elk met een negatieve controle. Niet gedaan: de ontbrekende tests uit
+B-M1 (de koppeling met `/info`, herbinding met een kenmerk), en een dode keten kost nu twee
+aanvragen per start in plaats van één (B-M5).
+
 ## App-deel (derde commit)
 
 - `PleyaServerConnection.refreshAttemptId`, versleuteld door de kluis naast het refreshtoken.

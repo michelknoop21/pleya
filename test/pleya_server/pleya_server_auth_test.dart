@@ -1099,6 +1099,46 @@ void main() {
         expect(session.isRevoked, isTrue);
       });
 
+      test('a 401 that is not Pleya\'s own keeps the id and sends nothing bare', () async {
+        // A proxy or a captive portal answered. Giving up the id here would
+        // throw away the proof the repeat needs once the server is reachable.
+        final bodies = <Map<String, dynamic>>[];
+        var gate = true;
+        final session = PleyaServerSession(
+          connection: connectionWith('rt-0').copyWith(refreshAttemptId: 'stored-attempt-id-0123456789'),
+          auth: PleyaServerAuthService(
+            httpClientFactory: () => MockClient((request) async {
+              bodies.add(jsonDecode(request.body) as Map<String, dynamic>);
+              if (gate) return http.Response('<html>sign in</html>', 401);
+              return json(tokenPair('at-1', 'rt-1'));
+            }),
+          ),
+        );
+        await expectLater(session.accessToken(), throwsA(isA<MediaServerAuthException>()));
+        expect(bodies, hasLength(1));
+        expect(session.connection.refreshAttemptId, 'stored-attempt-id-0123456789');
+
+        gate = false;
+        session.retryAfterRejection();
+        expect(await session.accessToken(), 'at-1');
+        expect(bodies.last['attempt_id'], 'stored-attempt-id-0123456789');
+      });
+
+      test('the id comes back when the bare request is refused as well', () async {
+        final session = PleyaServerSession(
+          connection: connectionWith('rt-0').copyWith(refreshAttemptId: 'stored-attempt-id-0123456789'),
+          auth: PleyaServerAuthService(
+            httpClientFactory: () => MockClient((_) async {
+              return json({
+                'error': {'code': 'auth.token_invalid', 'message': 'no', 'retryable': false},
+              }, status: 401);
+            }),
+          ),
+        );
+        await expectLater(session.accessToken(), throwsA(isA<MediaServerAuthException>()));
+        expect(session.connection.refreshAttemptId, 'stored-attempt-id-0123456789');
+      });
+
       test('a sign-in clears the id of the token it replaces', () {
         final session = PleyaServerSession(
           connection: connectionWith('rt-0').copyWith(refreshAttemptId: 'stored-attempt-id-0123456789'),
