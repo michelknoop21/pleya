@@ -453,6 +453,45 @@ func TestInsideTheGraceTheAttemptChangesNothing(t *testing.T) {
 	r.sessionMustLive()
 }
 
+// De poging is voorbij zodra de client een uitgegeven opvolger aanbiedt, ook wanneer
+// dat het late antwoord van DEC-191 was. Die herhaling wijst het oude token door naar
+// de nieuwe kop; bleef het kenmerk daarbij staan, dan haalde oud token plus kenmerk
+// daarna nog een paar op en sloot het de kop van de eigenaar af.
+func TestTheAttemptEndsWhenTheLateAnswerIsPresented(t *testing.T) {
+	r, first := newRotation(t)
+	second := r.presentAttempt(first, attemptOfTheDevice, auth.RefreshOK)
+
+	r.wait(30 * time.Second)
+	if res, _ := r.offerAttempt(first, attemptOfTheDevice); res.Outcome != auth.RefreshReplayed {
+		t.Fatalf("uitkomst %d, verwacht een herhaling binnen het respijt", res.Outcome)
+	}
+
+	r.wait(15 * time.Minute)
+	r.present(second, auth.RefreshReplayed) // de client hield het late eerste antwoord
+	if r.attemptHashOf(first) != nil {
+		t.Fatal("het kenmerk staat nog bij het oude token nadat een opvolger is aangeboden")
+	}
+
+	r.wait(time.Hour)
+	r.presentAttempt(first, attemptOfTheDevice, auth.RefreshReused)
+}
+
+// Twee keer een antwoord kwijt, de tweede keer binnen het respijt: de opvolger is
+// nooit aangeboden, dus dezelfde poging kan daarna nog steeds.
+func TestALossInsideTheGraceKeepsTheAttemptOpen(t *testing.T) {
+	r, first := newRotation(t)
+	r.presentAttempt(first, attemptOfTheDevice, auth.RefreshOK)
+
+	r.wait(30 * time.Second)
+	if res, _ := r.offerAttempt(first, attemptOfTheDevice); res.Outcome != auth.RefreshReplayed {
+		t.Fatalf("uitkomst %d, verwacht een herhaling binnen het respijt", res.Outcome)
+	}
+
+	r.wait(5 * time.Hour)
+	r.replayByAttempt(first, attemptOfTheDevice)
+	r.sessionMustLive()
+}
+
 // De grens op wat een account schrijft geldt ook op dit pad: een geweigerde herhaling
 // verandert niets en lukt later alsnog.
 func TestTheAttemptReplayAsksTheWriteGate(t *testing.T) {

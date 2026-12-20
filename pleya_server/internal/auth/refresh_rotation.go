@@ -439,6 +439,16 @@ func (s *Store) replayLostRotation(ctx context.Context, tx pgx.Tx, oldHash, succ
 		WHERE replaced_by = $2 OR token_hash = $3 OR (token_hash = $2 AND $4)`, newHash, successorHash, oldHash, !presentedSuperseded); err != nil {
 		return RefreshUnknown, id.Nil, id.Nil, err
 	}
+	// Een pogingskenmerk hoort bij het token in deze aanvraag en bij geen ander. Kwam de
+	// herhaling van een ander token dan dat met het kenmerk (het late antwoord van
+	// DEC-191), dan heeft de client een uitgegeven opvolger aangeboden en is die poging
+	// voorbij. Bleef de hash staan, dan volgde het oude token de kop bij elke herhaling
+	// en haalde token plus kenmerk daarna nog een paar op (DEC-XXX, refresh-pogingskenmerk).
+	if _, err := tx.Exec(ctx, `
+		UPDATE auth_refresh_tokens SET rotation_attempt_hash = NULL
+		WHERE replaced_by = $1 AND token_hash <> $2 AND rotation_attempt_hash IS NOT NULL`, newHash, oldHash); err != nil {
+		return RefreshUnknown, id.Nil, id.Nil, err
+	}
 	// Was het oude token nog nooit aangeboden, dan is dit zijn rotatie en telt het
 	// respijt vanaf hier, één keer. superseded_at blijft staan: ging die leeg, dan telde
 	// een herhaling hierna als die van een gewoon token, en dan maakt elke herhaling van

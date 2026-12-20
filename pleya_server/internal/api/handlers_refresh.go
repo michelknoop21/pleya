@@ -1,8 +1,10 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"encoding/hex"
+	"encoding/json"
 	"math"
 	"net"
 	"net/http"
@@ -19,10 +21,25 @@ import (
 type refreshRequest struct {
 	RefreshToken   string `json:"refresh_token"`
 	CredentialMode string `json:"credential_mode"`
-	// AttemptID is het pogingskenmerk (DEC-XXX, refresh-pogingskenmerk). Een wijzer,
-	// zodat een lege tekst iets anders is dan een afwezig veld: de eerste is kapot,
-	// het tweede is het gedrag van vóór het veld.
-	AttemptID *string `json:"attempt_id"`
+	// AttemptID is het pogingskenmerk (DEC-XXX, refresh-pogingskenmerk). Een eigen
+	// type, zodat een afwezig veld iets anders is dan elk veld dat er wél staat: afwezig
+	// is het gedrag van vóór het veld, en een lege tekst, null of een getal is kapot.
+	AttemptID refreshAttemptField `json:"attempt_id"`
+}
+
+// refreshAttemptField onthoudt of attempt_id in de body stond en of het een tekst was.
+// null telt als aanwezig en kapot: een client die een ontbrekend kenmerk als null
+// stuurt, denkt een herhaalbare rotatie te hebben en heeft die niet.
+type refreshAttemptField struct {
+	present bool
+	text    bool
+	value   string
+}
+
+func (f *refreshAttemptField) UnmarshalJSON(data []byte) error {
+	f.present = true
+	f.text = json.Unmarshal(data, &f.value) == nil && !bytes.Equal(bytes.TrimSpace(data), []byte("null"))
+	return nil
 }
 
 // De grenzen van attempt_id, gelijk aan RefreshRequest in openapi.yaml. 22 tekens
@@ -125,16 +142,16 @@ func (s *Server) handleRefresh(w http.ResponseWriter, r *http.Request) {
 	// niet. Weigeren gebeurt hier, vóór de limiter en vóór de rotatie: er is dan niets
 	// gelezen, niets geschreven en geen cookie gewist.
 	var attemptHash []byte
-	if req.AttemptID != nil {
+	if req.AttemptID.present {
 		if upgrade || mode == credentialModeCookie {
 			writeError(w, s.log, CodeTokenInvalid, "attempt id is token mode only", nil)
 			return
 		}
-		if !validRefreshAttempt(*req.AttemptID) {
+		if !req.AttemptID.text || !validRefreshAttempt(req.AttemptID.value) {
 			writeError(w, s.log, CodeTokenInvalid, "attempt id malformed", nil)
 			return
 		}
-		attemptHash = auth.HashRefreshAttempt(*req.AttemptID)
+		attemptHash = auth.HashRefreshAttempt(req.AttemptID.value)
 	}
 
 	presentedHash := auth.HashOpaque(presented)

@@ -2498,6 +2498,11 @@ opvolger aanbiedt, is de poging voorbij: het oude token met het kenmerk is daarn
   nieuw kenmerk. Het kenmerk is een geheim van dezelfde orde als het token en hoort nooit in een log.
 - Eén verversing tegelijk. Neem na een herhaling het antwoord van een eerder opgegeven aanvraag niet
   meer over: dat token is door de herhaling definitief vervallen, en wie het aanbiedt sluit de sessie.
+- Krijgt een aanvraag mét `attempt_id` het antwoord `auth.token_invalid`, dan is niet te zien of het
+  token dood is of de aanvraag geweigerd (een kapot kenmerk, of een server die na een terugzetting het
+  veld niet meer kent en de gesloten body weigert). Er is in beide laatste gevallen niets geroteerd.
+  Stuur dezelfde aanvraag dan één keer zonder het veld, en ga pas op het antwoord daarvan af. Een
+  `attempt_id` met de waarde `null` is een kapot kenmerk, geen afwezig veld.
 - Een kapot kenmerk (te kort, te lang, andere tekens) geeft `auth.token_invalid` vóór de rotatie. Dat
   is een fout in de aanvraag en geen oordeel over het token.
 
@@ -2507,7 +2512,7 @@ opvolger aanbiedt, is de poging voorbij: het oude token met het kenmerk is daarn
 | --- | --- |
 | 1, nieuw optioneel antwoordveld | `capabilities.refresh_attempt` op `Info`, optioneel met default `false`. Een client die het negeert, werkt zoals eerst. `TokenPair` verandert niet |
 | 2, niets hernoemen of verwijderen | er wordt niets hernoemd of verwijderd |
-| 3, geen betekeniswijziging | `refresh_token`, `credential_mode` en `auth.refresh_token_reused` betekenen hetzelfde. Een aanvraag zonder `attempt_id` krijgt in elk geval de uitkomst van vóór dit veld; dat is met een test per geval vastgelegd |
+| 3, geen betekeniswijziging | `refresh_token`, `credential_mode` en `auth.refresh_token_reused` betekenen hetzelfde. Een aanvraag zonder `attempt_id` krijgt in elk geval de uitkomst van vóór dit veld; een aanvraag zonder kenmerk kan de nieuwe tak niet in, en de bestaande rotatietests draaien ongewijzigd |
 | 4, geen nieuw verplicht aanvraagveld | `attempt_id` is optioneel, en afwezig reproduceert het oude gedrag |
 | 5, gesloten aanvraagbody | daarom de eigen vlag. Een server zonder het veld weigert de aanvraag, dus het veld gaat alleen mee achter `capabilities.refresh_attempt` |
 | 6, enumwaarde | er komt geen enumwaarde bij, en ook geen foutcode, route of antwoordveld buiten de vlag |

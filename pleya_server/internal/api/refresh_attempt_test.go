@@ -212,6 +212,7 @@ func TestAMalformedAttemptIDIsRefusedAndRotatesNothing(t *testing.T) {
 		"plus en slash":        strings.Repeat("a", 20) + "+/",
 		"geen ascii":           strings.Repeat("a", 21) + "é",
 		"getal":                1234567890123456789,
+		"null":                 nil,
 		"lijst":                []string{deviceAttempt},
 	}
 	for name, value := range malformed {
