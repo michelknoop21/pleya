@@ -35,6 +35,7 @@ import '../../../utils/dialogs.dart';
 import '../../../widgets/tv/tv_menu_grid.dart';
 import '../../../widgets/tv/tv_page_surface.dart';
 import '../../settings/add_connection_screen.dart';
+import '../../settings/add_pleya_server_screen.dart';
 import '../../settings/connections_section.dart';
 import '../../settings/pleya_share_host_screen.dart';
 
@@ -117,10 +118,14 @@ class _TvServersPageState extends State<TvServersPage> {
                       // Backend identity, reachability and how much this
                       // one is carrying, on the line the audit found
                       // occupied by a host:port and nothing else.
+                      // The rejection is known per server and was measured on
+                      // the bound account. A second account on the same
+                      // server has its own row and its own sign-in.
+                      final rejected = authErrors.contains(server.serverId) && servers.isBoundPleyaConnection(server);
                       final status = _serverStatus(
                         server: server,
                         online: online.contains(server.serverId),
-                        needsReauth: authErrors.contains(server.serverId),
+                        needsReauth: rejected,
                         libraryCount: libraries?.libraries.where((l) => l.serverId == server.serverId).length,
                       );
                       return TvMenuItem(
@@ -133,6 +138,7 @@ class _TvServersPageState extends State<TvServersPage> {
                           lines: status,
                           removeLabel: t.connections.disconnectServer,
                           remove: () => _disconnect(server),
+                          signInAgain: rejected ? () => _signInAgain(server) : null,
                         ),
                       );
                     }).toList(),
@@ -187,8 +193,11 @@ class _TvServersPageState extends State<TvServersPage> {
     required List<String> lines,
     required String removeLabel,
     required Future<void> Function() remove,
+    Future<void> Function()? signInAgain,
   }) async {
-    final wantsRemove = await showScopedDialog<bool>(
+    // true removes, false closes, null (Menu) closes; signing in again is its
+    // own answer so the three cannot be mixed up.
+    final answer = await showScopedDialog<Object>(
       context: context,
       builder: (dialogContext) => AutomationNode(
         id: AutomationIds.serverStatus,
@@ -206,17 +215,47 @@ class _TvServersPageState extends State<TvServersPage> {
                 child: Text(removeLabel),
               ),
             ),
+            // A rejected sign-in is why someone opens this surface, so the way
+            // out of it holds the focus. Without it the only action here was
+            // disconnecting, and getting back in meant adding the server again.
+            if (signInAgain != null)
+              FocusableButton(
+                autofocus: true,
+                onPressed: () => Navigator.pop(dialogContext, _signInAgainAnswer),
+                child: FilledButton(
+                  onPressed: () => Navigator.pop(dialogContext, _signInAgainAnswer),
+                  child: Text(t.connections.signInAgain),
+                ),
+              ),
             FocusableButton(
-              autofocus: true,
+              autofocus: signInAgain == null,
               onPressed: () => Navigator.pop(dialogContext, false),
-              child: FilledButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(t.common.close)),
+              child: signInAgain == null
+                  ? FilledButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(t.common.close))
+                  : TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(t.common.close)),
             ),
           ],
         ),
       ),
     );
-    if (wantsRemove != true || !mounted) return;
-    await remove();
+    if (!mounted) return;
+    if (answer == _signInAgainAnswer) {
+      await signInAgain?.call();
+    } else if (answer == true) {
+      await remove();
+    }
+  }
+
+  static const _signInAgainAnswer = 'signInAgain';
+
+  /// Opens the sign-in for [server] the way [_openAddConnection] opens its
+  /// screen: through the shell when one is listening, so the top bar stays.
+  Future<void> _signInAgain(PleyaServerConnection server) async {
+    Widget builder(BuildContext _) => AddPleyaServerScreen(reauthConnection: server);
+    final nested = openTvContentRoute(id: 'tvServersSignInAgain', builder: builder);
+    if (nested == null) {
+      await Navigator.push(context, MaterialPageRoute<void>(builder: builder));
+    }
   }
 
   Future<void> _disconnect(PleyaServerConnection server) => ConnectionsRemoval.disconnectPleyaServer(context, server);

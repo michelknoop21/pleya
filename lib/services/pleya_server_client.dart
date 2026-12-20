@@ -180,9 +180,13 @@ class PleyaServerClient
     return item.copyWith(viewCount: state != null && state.watched ? math.max(state.playCount, 1) : 0);
   }
 
-  PleyaServerClient._({required PleyaServerSession session, required MediaServerHttpClient http})
-    : _session = session,
-      _http = http;
+  PleyaServerClient._({
+    required PleyaServerSession session,
+    required MediaServerHttpClient http,
+    required bool ownsSession,
+  }) : _session = session,
+       _http = http,
+       _ownsSession = ownsSession;
 
   /// Build a client for [connection].
   ///
@@ -193,16 +197,27 @@ class PleyaServerClient
   /// [onConnectionUpdated] is how a rotated refresh token reaches the
   /// connection registry. Without it a restart would present a retired token
   /// and spend the chain.
+  ///
+  /// [session] hands the client a session that already exists, for a client
+  /// that replaces another one on the same connection. The token chain then
+  /// keeps one holder across the replacement, and closing this client leaves
+  /// the session to whoever owns it. [connection] must be that session's own.
+  /// [sessionOutlivesClient] says the same of a session built here: the caller
+  /// keeps it for the client that will replace this one.
   static PleyaServerClient create(
     PleyaServerConnection connection, {
     PleyaServerAuthService? auth,
     Future<void> Function(PleyaServerConnection connection)? onConnectionUpdated,
     http.Client Function()? httpClientFactory,
+    PleyaServerSession? session,
+    bool sessionOutlivesClient = false,
   }) {
     final authService = auth ?? PleyaServerAuthService(httpClientFactory: httpClientFactory);
-    final session = PleyaServerSession(connection: connection, auth: authService, onTokensRotated: onConnectionUpdated);
     final client = PleyaServerClient._(
-      session: session,
+      session:
+          session ??
+          PleyaServerSession(connection: connection, auth: authService, onTokensRotated: onConnectionUpdated),
+      ownsSession: session == null && !sessionOutlivesClient,
       http: MediaServerHttpClient(
         baseUrl: '${connection.baseUrl}$pleyaProtocolPrefix',
         defaultHeaders: const {'Accept': 'application/json', 'Content-Type': 'application/json'},
@@ -220,7 +235,11 @@ class PleyaServerClient
   final PleyaServerSession _session;
   @override
   final MediaServerHttpClient _http;
+  final bool _ownsSession;
   bool _closed = false;
+
+  /// The session that holds this connection's token chain.
+  PleyaServerSession get tokenSession => _session;
 
   @override
   final PleyaServerCursorLedger _cursors = PleyaServerCursorLedger();
@@ -391,7 +410,7 @@ class PleyaServerClient
   void close() {
     if (_closed) return;
     _closed = true;
-    _session.close();
+    if (_ownsSession) _session.close();
     for (final held in _transcodeSessions.values) {
       held.timer.cancel();
     }

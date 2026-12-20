@@ -10,6 +10,7 @@ import '../mixins/disposable_change_notifier_mixin.dart';
 import '../services/plex_client.dart';
 import '../services/data_aggregation_service.dart';
 import '../services/multi_server_manager.dart';
+import '../connection/connection.dart';
 import '../utils/app_logger.dart';
 
 /// Cached info about a DVR-enabled server
@@ -305,6 +306,11 @@ class MultiServerProvider extends ChangeNotifier with DisposableChangeNotifierMi
     return all.where(filter.contains).toList();
   }
 
+  /// Whether [connection] is the row whose sign-in [authErrorServerIds] speaks
+  /// of. Two accounts on one server share a server id; only the bound one was
+  /// probed.
+  bool isBoundPleyaConnection(PleyaServerConnection connection) => _serverManager.isBoundPleyaConnection(connection);
+
   /// Whether any visible server currently has an auth error.
   bool get hasAuthErrorServers => authErrorServerIds.isNotEmpty;
 
@@ -318,6 +324,8 @@ class MultiServerProvider extends ChangeNotifier with DisposableChangeNotifierMi
 
   /// Clear all server connections
   void clearAllConnections() {
+    // Signing out, not switching profiles: the sessions end with the rows.
+    _serverManager.closePleyaServerSessions();
     _serverManager.disconnectAll();
     _serverManager.setVisibleServerIds(null);
     _expectedVisibleServerIds = null;

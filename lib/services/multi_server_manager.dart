@@ -19,6 +19,7 @@ import 'secure_folder_service.dart';
 import 'pleya_share/pleya_share_client.dart';
 import 'pleya_share/pleya_share_host_service.dart';
 import 'pleya_server_client.dart';
+import 'pleya_server_session.dart';
 import 'plex_client.dart';
 import 'plex_sharing_service.dart';
 import 'server_matchable_client.dart';
@@ -958,27 +959,59 @@ class MultiServerManager {
     void Function(PleyaServerConnection updated)? onRotated,
     bool persist = true,
     bool onlyExisting = false,
+    PleyaServerSession? session,
+    bool sessionOutlivesClient = false,
   }) => PleyaServerClient.create(
     connection,
     httpClientFactory: debugPleyaServerHttpClientFactory,
+    session: session,
+    sessionOutlivesClient: sessionOutlivesClient,
     onConnectionUpdated: (updated) async {
       onRotated?.call(updated);
       final save = onlyExisting
           ? pleyaConnectionUpdateIfExists ?? onPleyaServerConnectionUpdated
           : onPleyaServerConnectionUpdated;
       if (!persist || save == null) return;
-      try {
-        await Future.sync(() => save(updated));
-      } catch (e, st) {
-        appLogger.w('Failed to persist Pleya Server connection update', error: e, stackTrace: st);
-      }
+      // Not caught here. The session refuses to hand out an access token whose
+      // refresh token did not reach the disk, and writes it again on the next
+      // request. Swallowing the error made it use the new token while the row
+      // kept the spent one, and the next launch then presented that.
+      await Future.sync(() => save(updated));
     },
   );
+
+  /// The session of each Pleya connection that was bound in this process, by
+  /// connection id. A rebind hands the same session to the new client, and a
+  /// one-off request for a profile that is not active runs on it too, so one
+  /// token chain has one holder. Removing the connection or signing out ends
+  /// a session; switching profiles does not.
+  final _pleyaSessions = <String, PleyaServerSession>{};
+
+  /// Ends every Pleya session this process holds. For signing out of the app:
+  /// the rows are about to be cleared, and a session left open could finish a
+  /// refresh afterwards and still hold the token of an account that is gone.
+  void closePleyaServerSessions() {
+    for (final session in _pleyaSessions.values) {
+      session.close();
+    }
+    _pleyaSessions.clear();
+  }
+
+  PleyaServerSession? _livePleyaSession(String connectionId) {
+    final session = _pleyaSessions[connectionId];
+    return session == null || session.isClosed ? null : session;
+  }
 
   /// One queue per Pleya connection for its short-lived clients. Each turn
   /// hands the connection it rotated to (or inherited) to the turn queued
   /// right behind it; an empty queue keeps nothing. Binding never queues.
   final _pleyaTurns = <String, Future<PleyaServerConnection?>>{};
+
+  /// Whether [connection] is the account this process talks to its server as.
+  /// A server can hold several accounts as rows of their own, and status such
+  /// as [authErrorServerIds] is kept per server, so it only says something
+  /// about the row that is bound.
+  bool isBoundPleyaConnection(PleyaServerConnection connection) => _boundPleyaClient(connection) != null;
 
   PleyaServerClient? _boundPleyaClient(PleyaServerConnection connection) {
     final bound = _clients[connection.serverId];
@@ -1011,17 +1044,27 @@ class MultiServerManager {
   /// part; callers keep short-lived clients away from a connection the binder
   /// is binding. [persist] false skips the write for a connection that is
   /// being removed, so it cannot come back.
+  ///
+  /// When a session for the connection is alive the request runs on it and
+  /// [persist] has no say: that session's rotations always go to its row, if
+  /// the row is still there.
   Future<T> withPleyaServerClient<T>(
     PleyaServerConnection connection,
     Future<T> Function(PleyaServerClient client) action, {
     bool persist = true,
   }) async {
     if (_boundPleyaClient(connection) case final bound?) return action(bound);
+    // A session that was bound earlier in this process still holds the chain,
+    // and a holder of its replaced client can still ask it for a token. A
+    // second session next to it would be a second holder, so the request runs
+    // on that session; its writes only touch a row that is still there.
+    if (_livePleyaSession(connection.id) case final live?) return _withPleyaSession(live, connection, action);
     final (turn, inherited) = await _takePleyaTurn(connection.id);
     var handOn = inherited;
     try {
       // A binding may have finished while this call waited for its turn.
       if (_boundPleyaClient(connection) case final bound?) return await action(bound);
+      if (_livePleyaSession(connection.id) case final live?) return await _withPleyaSession(live, connection, action);
       final client = _createPleyaServerClient(
         inherited ?? connection,
         onRotated: (updated) => handOn = updated,
@@ -1038,6 +1081,22 @@ class MultiServerManager {
     }
   }
 
+  Future<T> _withPleyaSession<T>(
+    PleyaServerSession session,
+    PleyaServerConnection callerCopy,
+    Future<T> Function(PleyaServerClient client) action,
+  ) async {
+    // The caller's copy only counts when it holds a sign-in newer than the
+    // session knows of; an older copy must not put a spent token back.
+    session.takeNewerSignIn(callerCopy);
+    final client = _createPleyaServerClient(session.connection, session: session);
+    try {
+      return await action(client);
+    } finally {
+      client.close();
+    }
+  }
+
   /// Add a Pleya Server connection as a media source.
   ///
   /// One endpoint, one identity, so this is closer to the Jellyfin path than to
@@ -1049,7 +1108,18 @@ class MultiServerManager {
   /// re-auth banner rather than being hidden as offline.
   Future<bool> addPleyaServerConnection(PleyaServerConnection connection) async {
     try {
-      final client = _createPleyaServerClient(connection);
+      final live = _livePleyaSession(connection.id);
+      live?.rebind(connection);
+      // The row of a connection that is being bound exists: sign-in writes it
+      // before it binds. Writing only to an existing row means a session that
+      // outlives its client can never bring back a row the user removed.
+      final client = _createPleyaServerClient(
+        live?.connection ?? connection,
+        session: live,
+        sessionOutlivesClient: true,
+        onlyExisting: true,
+      );
+      _pleyaSessions[connection.id] = client.tokenSession;
       final serverId = connection.serverId;
       _wireServerAuthority(client, ServerId(serverId));
       // A role change moves what the profile may administer without any
@@ -1139,6 +1209,7 @@ class MultiServerManager {
 
   /// Tear down a Pleya Server source's runtime client.
   void removePleyaServerSource(PleyaServerConnection connection) {
+    _pleyaSessions.remove(connection.id)?.close();
     final client = _clients.remove(connection.serverId);
     if (client != null) _closeClient(client);
     _serverStatus.remove(connection.serverId);
@@ -1977,6 +2048,7 @@ class MultiServerManager {
     _plexTvHttp = null;
     _sharePollTimer?.cancel();
     _sharePollTimer = null;
+    closePleyaServerSessions();
     disconnectAll();
     if (!_statusController.isClosed) {
       _statusController.close();
