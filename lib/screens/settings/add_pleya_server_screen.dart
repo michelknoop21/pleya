@@ -39,8 +39,10 @@ class AddPleyaServerScreen extends StatefulWidget {
 
   /// A connection whose sign-in was rejected. The screen then opens on the
   /// password step with this server and account filled in, so signing in again
-  /// is one field. The connection id is derived from server and account, so
-  /// the same account lands on the same row and keeps its profile links.
+  /// is one field. The connection id comes from the server's id and the
+  /// account's id on that server, so signing in as the same account writes
+  /// the same row and keeps its profile links. Signing in as another account
+  /// here makes a row of its own and leaves the rejected one as it was.
   final PleyaServerConnection? reauthConnection;
 
   final PleyaServerAuthService Function()? _authServiceFactory;

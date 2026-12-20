@@ -25,30 +25,51 @@ Welke van de drie Michel raakte is niet bewezen: de serverlog noemt geen sessie 
 ## Wijzigingen
 
 - `lib/services/multi_server_manager.dart`: één `PleyaServerSession` per verbinding over
-  herbindingen heen; een kortlevende client start vanaf het token van die sessie; opslagfouten
-  gaan door naar de sessie; verwijderen sluit de sessie.
-- `lib/services/pleya_server_session.dart`: `rebind`, `adoptRotation`, `isClosed`; een gesloten
-  sessie ververst niet; een verloren antwoord wordt direct herhaald (1 s, 4 s, budget 20 s).
+  herbindingen heen; een eenmalig verzoek voor een niet-actief profiel loopt op die sessie;
+  opslagfouten gaan door naar de sessie; verwijderen en uitloggen sluiten de sessie; een gebonden
+  sessie schrijft alleen naar een bestaande rij.
+- `lib/services/pleya_server_session.dart`: `rebind`, `isClosed`; een gesloten sessie ververst en
+  schrijft niet; een verloren antwoord wordt direct herhaald (1 s, 4 s, budget 20 s); na een
+  mislukte opslag wordt alleen opnieuw geschreven, niet opnieuw gewisseld.
 - `lib/services/pleya_server_client.dart`: een client sluit alleen een sessie die van hem is.
 - `lib/services/pleya_server_auth_service.dart`: een doorverwijzing logt de host.
 - `lib/screens/tv/sections/tv_servers_page.dart`, `lib/screens/settings/add_pleya_server_screen.dart`:
-  Opnieuw aanmelden vanuit het statusvenster, met server en account ingevuld.
+  Opnieuw aanmelden vanuit het statusvenster, met server en account ingevuld, alleen op de rij
+  van het gebonden account.
+
+## Review
+
+Aanvalsgerichte review van `5f982f2` door een aparte zetel: geen Critical. Verwerkt in de tweede
+commit, elk met een test die zonder de fix faalt:
+
+- I1: sessies overleefden uitloggen en konden een rij terugschrijven. Nu sluit uitloggen ze en
+  schrijft een gebonden sessie alleen naar een bestaande rij.
+- I2: een falende opslag wisselde bij elke aanroep opnieuw. Nu wordt alleen het schrijven herhaald.
+- I3: een eenmalig verzoek bouwde een tweede sessie naast een geparkeerde. Nu deelt het de sessie.
+- I4: de knop stond op elke rij met dezelfde server. Nu alleen op het gebonden account.
+- I5: ontbrekend Verify-bewijs staat nu expliciet in het register.
+- M1 (klok terug), M2 (aanmelding tijdens een lopende verversing), M5 (sluiten tijdens het
+  antwoord), M6 (registerrij): opgelost. M3 en M7: tests toegevoegd voor 5xx en het tijdsbudget.
+- Niet gedaan: M4 (authservice ligt vast bij de eerste binding; geen gedrag in productie) en de
+  ontbrekende tests voor Menu op het venster.
 
 ## Bewijs
 
 - `flutter test test/pleya_server test/profiles test/services/connection_ownership_test.dart
-  test/screens/tv/sections`: 1034 geslaagd, 3 overgeslagen (bestaand).
-- Nieuw: `pleya_server_rebind_test.dart` (6), vijf in `pleya_server_auth_test.dart`, twee in
+  test/screens/tv/sections test/providers`: 1603 geslaagd, 3 overgeslagen (bestaand).
+- Nieuw: `pleya_server_rebind_test.dart` (9), tien in `pleya_server_auth_test.dart`, drie in
   `tv_servers_page_test.dart`.
-- Negatieve controles: zonder gedeelde sessie falen 3 herbindtests; met ingeslikte opslagfout
-  faalt 1; zonder herhaling en zonder sluitcontrole falen 3; zonder knop faalt de TV-test.
+- Negatieve controles, eerste commit: zonder gedeelde sessie falen 3 herbindtests; met ingeslikte
+  opslagfout faalt 1; zonder herhaling en zonder sluitcontrole falen 3; zonder knop faalt de
+  TV-test. Tweede commit: I1 (2x), I2, I3, I4, M1 en M2 falen elk op hun eigen test.
 - `scripts/ci_checks.sh`: alles groen behalve native formatting (`swift-format` ontbreekt in de
   cloud; geen native bestanden gewijzigd).
 
 ## Niet bewezen
 
 - Dat de inlog een nacht slaap overleeft: vraagt een build op de toestellen.
-- Pleya Verify en schermbeelden van het TV-venster: geen tvOS-simulator in de cloud.
+- Pleya Verify en schermbeelden van het TV-venster: geen tvOS-simulator in de cloud. Het scenario
+  moet op de Mac nog gedraaid worden.
 
 ## Zorgen
 

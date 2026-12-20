@@ -145,7 +145,9 @@ class PleyaServerSession {
   /// [incoming] comes from the database and can be older than what this
   /// session holds in memory, so its token only wins when it is provably
   /// newer: a different token with a later sign-in time, which is what a fresh
-  /// sign-in writes. Everything that is not a credential follows [incoming].
+  /// sign-in writes. A session whose own token was rejected has nothing to
+  /// defend and takes any other token, also when the clock stepped back.
+  /// Everything that is not a credential follows [incoming].
   ///
   /// A rebind also lifts a rejection, the way a new session used to: one more
   /// try per rebind, so a 401 from a proxy or a captive portal does not stick
@@ -157,9 +159,10 @@ class PleyaServerSession {
     final newer =
         incoming.refreshToken.isNotEmpty &&
         incoming.refreshToken != mine.refreshToken &&
-        (mine.refreshToken.isEmpty || (theirs != null && (ours == null || theirs.isAfter(ours))));
+        (mine.refreshToken.isEmpty || _revoked || (theirs != null && (ours == null || theirs.isAfter(ours))));
     if (newer) {
       _connection = incoming;
+      _unsaved = null;
       invalidateAccessToken();
     } else {
       _connection = incoming.copyWith(
@@ -170,20 +173,6 @@ class PleyaServerSession {
       );
     }
     _revoked = false;
-  }
-
-  /// Follow a rotation another client made with this session's token.
-  ///
-  /// A short-lived client for a profile that is not active starts from this
-  /// session's token and rotates it. Without this the session would keep the
-  /// token that client just spent.
-  void adoptRotation({required String spentToken, required PleyaServerConnection rotated}) {
-    if (_connection.refreshToken != spentToken) return;
-    _connection = _connection.copyWith(
-      refreshToken: rotated.refreshToken,
-      lastAuthenticatedAt: rotated.lastAuthenticatedAt,
-    );
-    invalidateAccessToken();
   }
 
   /// The current access token, minting or refreshing one when needed.
@@ -300,12 +289,24 @@ class PleyaServerSession {
     _ => false,
   };
 
+  /// A rotation whose write to disk failed. The server has moved on to this
+  /// pair and the row still holds the token before it.
+  ({String accessToken, DateTime expiry})? _unsaved;
+
   Future<String> _refreshAttempt() async {
-    if (_closed) {
-      throw MediaServerHttpException(
-        type: MediaServerHttpErrorType.cancelled,
-        message: 'Pleya Server session is closed',
-      );
+    if (_closed) throw _closedError();
+    // A rotation that did not reach the disk is finished first, by writing it
+    // again. Rotating once more instead would present the unsaved token, and
+    // from then on the server no longer forgives the token still on disk: a
+    // restart would cost the sign-in. Retrying only the write keeps that open.
+    if (_unsaved case final unsaved?) {
+      await _persist();
+      _unsaved = null;
+      if (_now().isBefore(unsaved.expiry.subtract(refreshMargin))) {
+        _accessToken = unsaved.accessToken;
+        _accessTokenExpiry = unsaved.expiry;
+        return unsaved.accessToken;
+      }
     }
     final refreshToken = _connection.refreshToken;
     if (refreshToken.isEmpty) {
@@ -318,17 +319,25 @@ class PleyaServerSession {
     } on PleyaRefreshChainRevokedException {
       // Dead for this session, but the token stays on disk. See the note on
       // [isRevoked] for why erasing it was worse than keeping it.
-      _revoked = true;
+      if (_connection.refreshToken == refreshToken) _revoked = true;
       rethrow;
     } on MediaServerAuthException catch (e) {
       // A 401 or 403 means this token did not work. That is a reason to stop
       // spending it for now, not a reason to destroy it. A 429 says nothing
-      // about the token at all.
-      if (e.statusCode == 401 || e.statusCode == 403) {
+      // about the token at all. A sign-in that landed meanwhile replaced the
+      // token this answer is about, and the answer says nothing about that one.
+      if ((e.statusCode == 401 || e.statusCode == 403) && _connection.refreshToken == refreshToken) {
         _revoked = true;
       }
       rethrow;
     }
+
+    // The connection was removed while the server answered. Writing the new
+    // token now would bring its row back.
+    if (_closed) throw _closedError();
+    // A sign-in replaced the token while this refresh was under way. Its chain
+    // is the one to keep; this answer belongs to the chain it replaced.
+    if (_connection.refreshToken != refreshToken) return _refreshAttempt();
 
     LogRedactionManager.registerServer(_connection.baseUrl, pair.accessToken);
     _connection = _connection.copyWith(
@@ -336,20 +345,30 @@ class PleyaServerSession {
       status: ConnectionStatus.online,
       lastAuthenticatedAt: _now(),
     );
+    final expiry = _now().add(Duration(milliseconds: pair.expiresInMs));
     // Persist before handing the access token out. If the app dies between
     // these two lines the worst case is a refresh that is stored but unused,
     // which costs one extra rotation. The reverse order costs the chain.
-    await _persist();
+    try {
+      await _persist();
+    } catch (_) {
+      _unsaved = (accessToken: pair.accessToken, expiry: expiry);
+      rethrow;
+    }
     _accessToken = pair.accessToken;
-    _accessTokenExpiry = _now().add(Duration(milliseconds: pair.expiresInMs));
+    _accessTokenExpiry = expiry;
     return pair.accessToken;
   }
+
+  static MediaServerHttpException _closedError() =>
+      MediaServerHttpException(type: MediaServerHttpErrorType.cancelled, message: 'Pleya Server session is closed');
 
   /// Seed the session from a sign-in that just happened, so the first request
   /// does not spend a rotation on a token that is seconds old.
   void adoptTokens(PleyaTokenPair pair) {
     LogRedactionManager.registerServer(_connection.baseUrl, pair.accessToken);
     _revoked = false;
+    _unsaved = null;
     _accessToken = pair.accessToken;
     _accessTokenExpiry = _now().add(Duration(milliseconds: pair.expiresInMs));
     _connection = _connection.copyWith(

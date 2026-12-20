@@ -118,10 +118,14 @@ class _TvServersPageState extends State<TvServersPage> {
                       // Backend identity, reachability and how much this
                       // one is carrying, on the line the audit found
                       // occupied by a host:port and nothing else.
+                      // The rejection is known per server and was measured on
+                      // the bound account. A second account on the same
+                      // server has its own row and its own sign-in.
+                      final rejected = authErrors.contains(server.serverId) && servers.isBoundPleyaConnection(server);
                       final status = _serverStatus(
                         server: server,
                         online: online.contains(server.serverId),
-                        needsReauth: authErrors.contains(server.serverId),
+                        needsReauth: rejected,
                         libraryCount: libraries?.libraries.where((l) => l.serverId == server.serverId).length,
                       );
                       return TvMenuItem(
@@ -134,7 +138,7 @@ class _TvServersPageState extends State<TvServersPage> {
                           lines: status,
                           removeLabel: t.connections.disconnectServer,
                           remove: () => _disconnect(server),
-                          signInAgain: authErrors.contains(server.serverId) ? () => _signInAgain(server) : null,
+                          signInAgain: rejected ? () => _signInAgain(server) : null,
                         ),
                       );
                     }).toList(),

@@ -8,6 +8,7 @@ import 'package:pleya/exceptions/media_server_exceptions.dart';
 import 'package:pleya/media/ids.dart';
 import 'package:pleya/services/multi_server_manager.dart';
 import 'package:pleya/services/pleya_server_client.dart';
+import 'package:pleya/services/pleya_server_session.dart';
 
 import 'pleya_fake_server.dart';
 
@@ -136,25 +137,30 @@ void main() {
     expect(await manager.addPleyaServerConnection(stored('rt-1')), isFalse);
     await expectLater(bound().tokenSession.accessToken(), throwsA(isA<Exception>()));
 
+    expect(presented, ['rt-1'], reason: 'a failing disk must not rotate the chain again');
+
     // The disk is back: the session writes the token it kept and carries on.
     failSave = false;
     await bound().tokenSession.accessToken();
+    expect(presented, ['rt-1']);
     expect(saved.last.refreshToken, current);
     expect(revoked, isFalse);
   });
 
-  test('a short-lived client starts from the token the bound session rotated to', () async {
+  test('a one-off request after the profile went inactive spends the chain where the session left it', () async {
     await manager.addPleyaServerConnection(stored('rt-1'));
+    final parked = bound().tokenSession;
     manager.disconnectAll();
+    parked.invalidateAccessToken();
 
-    // The profile is no longer active; a one-off request still carries the
-    // copy the caller read before the rotation.
+    // The caller still carries the copy it read before the rotation.
     await manager.withPleyaServerClient(stored('rt-1'), (client) => client.tokenSession.accessToken());
     expect(presented, ['rt-1', 'rt-2']);
 
-    // And the session follows what that client rotated to: the next bind
-    // presents the token after it, not the one that client spent.
+    // The next bind carries on from there, not from the copy it was given.
     await manager.addPleyaServerConnection(stored('rt-1'));
+    bound().tokenSession.invalidateAccessToken();
+    await bound().tokenSession.accessToken();
     expect(presented, ['rt-1', 'rt-2', 'rt-3']);
     expect(revoked, isFalse);
   });
@@ -167,5 +173,42 @@ void main() {
     held.tokenSession.invalidateAccessToken();
     await expectLater(held.tokenSession.accessToken(), throwsA(isA<MediaServerHttpException>()));
     expect(presented, ['rt-1']);
+  });
+
+  test('signing out ends every session: a held client cannot rotate or write afterwards', () async {
+    await manager.addPleyaServerConnection(stored('rt-1'));
+    final held = bound();
+    manager.closePleyaServerSessions();
+    manager.disconnectAll();
+    final writes = saved.length;
+
+    held.tokenSession.invalidateAccessToken();
+    await expectLater(held.tokenSession.accessToken(), throwsA(isA<MediaServerHttpException>()));
+    expect(presented, ['rt-1']);
+    expect(saved.length, writes);
+  });
+
+  test('a bound session writes only to a row that is still there', () async {
+    final upserts = <PleyaServerConnection>[];
+    final updates = <PleyaServerConnection>[];
+    manager.onPleyaServerConnectionUpdated = upserts.add;
+    manager.pleyaConnectionUpdateIfExists = updates.add;
+
+    await manager.addPleyaServerConnection(stored('rt-1'));
+
+    expect(updates.single.refreshToken, current);
+    expect(upserts, isEmpty, reason: 'an upsert could bring back a row the user removed');
+  });
+
+  test('a one-off request next to a parked session runs on that session, whatever copy the caller holds', () async {
+    await manager.addPleyaServerConnection(stored('rt-1'));
+    final parked = bound().tokenSession;
+    manager.disconnectAll();
+
+    late PleyaServerSession used;
+    await manager.withPleyaServerClient(stored('rt-1'), (client) async => used = client.tokenSession);
+
+    expect(identical(used, parked), isTrue);
+    expect(parked.isClosed, isFalse, reason: 'closing the one-off client must leave the session open');
   });
 }
