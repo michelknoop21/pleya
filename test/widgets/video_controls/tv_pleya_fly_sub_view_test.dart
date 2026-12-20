@@ -95,6 +95,18 @@ void main() {
     await finish(tester);
   });
 
+  // Build 470: a host that never started left the list empty with advice
+  // about the phone, while the cause sat on this Apple TV.
+  testWidgets('nothing found while this Apple TV does not host: the copy says so', (tester) async {
+    transport.discoverable = false;
+    transport.hostRunning = false;
+    await pumpView(tester);
+    await tester.pump();
+    expect(find.text(t.playbackHandoff.noPhoneHostDown), findsOneWidget);
+    expect(find.text(t.playbackHandoff.noPhone), findsNothing);
+    await finish(tester);
+  });
+
   testWidgets('nothing found: the copy says Pleya must be open, Search again searches', (tester) async {
     transport.discoverable = false;
     await pumpView(tester);

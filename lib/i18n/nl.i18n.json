@@ -3328,6 +3328,7 @@
     "pinNotEnteredOn": "Pincode niet ingevoerd op $name. Het blijft hier spelen.",
     "noPhoneTitle": "Geen iPhone of iPad gevonden",
     "noPhone": "Een Apple TV kan Pleya op je iPhone niet zelf openen. Open Pleya op je iPhone of iPad op hetzelfde wifi-netwerk.",
+    "noPhoneHostDown": "Deze Apple TV is nu niet vindbaar in je netwerk. Pleya blijft het proberen; controleer de verbinding met je server en zoek over een minuut opnieuw.",
     "resumeAt": "Verder vanaf $time",
     "playingOnPhoneBody": "Kijk verder op je iPhone of iPad"
   },

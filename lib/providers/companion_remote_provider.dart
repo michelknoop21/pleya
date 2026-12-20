@@ -630,6 +630,7 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
       _discoveryService!.nowPlaying = () =>
           advertisesPlaying(playerOpen: _nowPlaying, clientConnected: _clientConnected);
       final localIps = result.addresses.map((a) => a.split(':').first).toList();
+      _hostIps = localIps.toSet();
       await _discoveryService!.startBroadcastingForContexts(
         contexts: contexts,
         deviceName: _deviceName,
@@ -651,6 +652,40 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
       );
       safeNotifyListeners();
     }
+  }
+
+  /// Whether a device is connected to this host right now.
+  bool get hostHasClient => _clientConnected;
+
+  /// The addresses the running host announces and bound its beacon to.
+  Set<String> _hostIps = const {};
+
+  /// Whether this device's addresses changed since the host started (a new
+  /// DHCP lease, or a network that was not up yet at launch or after sleep).
+  /// The beacon sockets and the addresses inside the beacon are fixed at
+  /// start, so such a host looks alive while nobody can find it. False while a
+  /// device is connected: that session proves the host is reachable.
+  Future<bool> hostAddressesChanged({Future<Set<String>> Function()? currentAddresses}) async {
+    if (!isHostServerRunning || _clientConnected) return false;
+    final Set<String> now;
+    try {
+      now = await (currentAddresses ?? localIPv4Addresses)();
+    } catch (_) {
+      return false;
+    }
+    // No network at all: a restart could not announce anything either.
+    if (now.isEmpty) return false;
+    return !(now.length == _hostIps.length && now.containsAll(_hostIps));
+  }
+
+  static Future<Set<String>> localIPv4Addresses() async {
+    final interfaces = await NetworkInterface.list(type: InternetAddressType.IPv4);
+    return {
+      for (final interface in interfaces)
+        if (!interface.name.toLowerCase().contains('lo'))
+          for (final address in interface.addresses)
+            if (!address.isLoopback) address.address,
+    };
   }
 
   /// Stop the host server and LAN broadcasting.

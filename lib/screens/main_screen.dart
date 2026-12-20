@@ -83,6 +83,7 @@ import '../services/offline_watch_sync_service.dart';
 import '../services/settings_service.dart';
 import '../services/speech_search_service.dart';
 import '../providers/offline_mode_provider.dart';
+import '../services/companion_remote/companion_host_keeper.dart';
 import '../services/companion_remote/companion_remote_host_controller.dart';
 import '../services/companion_remote/companion_remote_receiver.dart';
 import '../services/companion_remote/playback_handoff.dart';
@@ -1405,20 +1406,53 @@ class _MainScreenState extends State<MainScreen>
     });
   }
 
-  Future<void> _autoStartCompanionRemoteServer() async {
-    try {
-      final settings = await SettingsService.getInstance();
-      if (pleyaFlyReceiveSupported()) {
-        if (!settings.read(SettingsService.enablePleyaFlyReceive) || !mounted) return;
-        await startPleyaFlyReceiveHost(context);
-        return;
-      }
-      if (!settings.read(SettingsService.enableCompanionRemoteServer)) return;
-      if (!mounted) return;
-      await startCompanionRemoteHost(context);
-    } catch (e) {
-      appLogger.e('CompanionRemote: Failed to auto-start server', error: e);
+  CompanionHostKeeper? _hostKeeper;
+  bool _appInForeground = true;
+
+  /// Set when tvOS suspended the app: its sockets may be gone on return.
+  bool _hostSuspended = false;
+
+  /// Starts the host and keeps it alive ([CompanionHostKeeper]). The start
+  /// used to run once; a failure then, with a Pleya Server account not bound
+  /// yet, left Pleya Fly dead until Pleya restarted.
+  Future<void> _autoStartCompanionRemoteServer() {
+    final keeper = _hostKeeper ??= CompanionHostKeeper(
+      wanted: _companionHostWanted,
+      isRunning: () => mounted && context.read<CompanionRemoteProvider>().isHostServerRunning,
+      start: () async {
+        if (!mounted) return false;
+        return pleyaFlyReceiveSupported() ? startPleyaFlyReceiveHost(context) : startCompanionRemoteHost(context);
+      },
+      // A phone's host follows the lifecycle; only a full host can go stale.
+      isStale: pleyaFlyReceiveSupported() ? null : _companionHostStale,
+      stop: () async {
+        if (mounted) await context.read<CompanionRemoteProvider>().stopHostServer();
+      },
+    );
+    return keeper.ensure();
+  }
+
+  Future<bool> _companionHostWanted() async {
+    if (!mounted || _isOffline) return false;
+    final companionRemote = context.read<CompanionRemoteProvider>();
+    // A client session (a fly to another device) holds the peer service; the
+    // host comes back when it ends.
+    if (companionRemote.isInSession && !companionRemote.isHost) return false;
+    final settings = await SettingsService.getInstance();
+    if (pleyaFlyReceiveSupported()) {
+      return _appInForeground && settings.read(SettingsService.enablePleyaFlyReceive);
     }
+    return settings.read(SettingsService.enableCompanionRemoteServer);
+  }
+
+  Future<bool> _companionHostStale() async {
+    if (!mounted) return false;
+    final companionRemote = context.read<CompanionRemoteProvider>();
+    if (_hostSuspended) {
+      _hostSuspended = false;
+      if (!companionRemote.hostHasClient) return true;
+    }
+    return companionRemote.hostAddressesChanged();
   }
 
   @override
@@ -1452,6 +1486,7 @@ class _MainScreenState extends State<MainScreen>
     _tvNavNodes.dispose();
     _setTvosMenuPassthrough(false);
 
+    _hostKeeper?.dispose();
     // Clean up companion remote callbacks
     if (_companionRemoteSetup) {
       final receiver = CompanionRemoteReceiver.instance;
@@ -1477,7 +1512,13 @@ class _MainScreenState extends State<MainScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _appInForeground = true;
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.detached) {
+      _appInForeground = false;
+      _hostSuspended = true;
+    }
     if (_companionRemoteSetup) unawaited(_followLifecycleWithPleyaFlyHost(state));
+    if (state == AppLifecycleState.resumed) unawaited(_hostKeeper?.ensure());
     if (state == AppLifecycleState.resumed && !_isOffline && !_isShowingProfileSelection) {
       // Only show profile selection on resume for mobile platforms.
       // On desktop, "resumed" fires on every window focus gain (alt-tab, click),

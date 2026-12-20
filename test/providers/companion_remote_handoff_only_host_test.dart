@@ -52,6 +52,23 @@ void main() {
     return p;
   }
 
+  // Build 470: the beacon sockets and addresses are fixed at host start, so a
+  // host that started before the network was up, or kept an old DHCP lease,
+  // looked alive while no device could find it.
+  test('a running host reports changed addresses, a stopped host does not', () async {
+    final p = await listening();
+    final own = await CompanionRemoteProvider.localIPv4Addresses();
+    expect(await p.hostAddressesChanged(currentAddresses: () async => own), isFalse);
+    expect(await p.hostAddressesChanged(currentAddresses: () async => {'10.99.99.99'}), isTrue);
+    expect(
+      await p.hostAddressesChanged(currentAddresses: () async => <String>{}),
+      isFalse,
+      reason: 'without a network a restart could not announce anything',
+    );
+    await p.stopHostServer();
+    expect(await p.hostAddressesChanged(currentAddresses: () async => {'10.99.99.99'}), isFalse);
+  });
+
   /// Nothing listens on port 1: the join fails, as an unreachable Apple TV would.
   DiscoveredHost unreachableTv(CompanionRemoteProvider p) => DiscoveredHost(
     authContextId: p.debugAuthContextId!,
