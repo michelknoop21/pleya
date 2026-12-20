@@ -1,6 +1,6 @@
 # Refresh-pogingskenmerk: server en contract (C-05-REFRESH)
 
-Roadmap: C-05. Besluit: DEC-XXX (refresh-pogingskenmerk). Branch `claude/pleya-server-refresh-bewijs`, niet gepusht, geen PR. Voorgesteld in het door Michel op 20 december 2026 goedgekeurde plan; het protocolvenster is open zodra Michel de PR merget. Unified impact: geen. Securitygevoelig (authenticatie, contract): de onafhankelijke adversariële review van de exacte diff moet nog.
+Roadmap: C-05. Besluit: DEC-XXX (refresh-pogingskenmerk). Branch `claude/pleya-server-refresh-bewijs`, gestapeld op `claude/pleya-server-inlog` (PR #723; die eerst mergen). Voorgesteld in het door Michel op 20 december 2026 goedgekeurde plan; het protocolvenster is open zodra Michel de PR merget. Unified impact: geen.
 
 ## Commits
 
@@ -36,13 +36,40 @@ Kenmerkpad uit: 7 tests rood. Elk kenmerk telt: eis 2 rood. Sessiecontrole weg: 
 - `scripts/go-tool.sh`, `test-db.sh`, `check_protocol.sh` in hun container en `verify-local.sh`: geen Docker. Vervangen door de directe aanroepen hierboven.
 - `scripts/ci_checks.sh` en elke Flutter-test: geen Flutter hier, en geen Dart gewijzigd.
 
-## Tegenstrijdigheid, graag een keuze
+## Review
 
-De opdracht vroeg fixtures zoals PR #634 en verbood wijzigingen onder `test/`. `test/pleya_server/pleya_wire_contract_test.dart` eist precies 160 fixtures en een parser of uitstelregel per schema. Commit 2 maakt er 162 en voegt `RefreshRequest` toe, dus die Flutter-test wordt rood tot het clientdeel de telling en het schema bijwerkt. Zonder commit 2 blijft hij groen. Laat commit 2 vallen of neem hem mee met het clientdeel.
+Aanvalsgerichte review van de exacte serverdiff door een aparte zetel: geen Critical, één
+Important, vijf Minor (bevindingen in de PR).
+
+- I-1, opgelost: na een herhaling binnen het respijt en het late antwoord van DEC-191 volgde het
+  oude token de kop, en haalde token plus kenmerk daarna nog een paar op. De herhaling wist nu het
+  kenmerk van elk ander token dat ze doorwijst. Test `TestTheAttemptEndsWhenTheLateAnswerIsPresented`
+  faalt zonder de fix; `TestALossInsideTheGraceKeepsTheAttemptOpen` bewaakt het dubbele verlies.
+- M-1, opgelost: `attempt_id: null` is een kapot kenmerk en geen afwezig veld (geval in de bestaande
+  test; de negatieve controle daarvan is niet apart gedraaid).
+- M-2, opgelost in de specificatie en de app: na `auth.token_invalid` op een aanvraag mét kenmerk
+  één keer dezelfde aanvraag zonder.
+- M-4, opgelost: de regel over "een test per geval" zegt nu wat er is.
+- M-3 (geen gelijktijdigheidstest op het nieuwe pad; de reviewer draaide er zelf een en vond het
+  gedrag goed) en M-5 (meer logregels, begrensd door de adreslimiet): niet gedaan.
+
+## App-deel (derde commit)
+
+- `PleyaServerConnection.refreshAttemptId`, versleuteld door de kluis naast het refreshtoken.
+- De sessie maakt per token één kenmerk (128 bits), schrijft het naar de rij vóór de aanvraag en
+  wist het bij de wissel. Een bewaard kenmerk gaat altijd mee, ook vóór `/info` heeft geantwoord:
+  dat is de herhaling na slaap of herstart. Zonder `capabilities.refresh_attempt` gaat er niets mee.
+- Lukt het schrijven van het kenmerk niet, dan gaat de aanvraag zonder.
+- Contracttest: 162 fixtures, `RefreshRequest` en de vlag op `Info`.
+- Tests: elf nieuwe in `pleya_server_auth_test.dart`, één in `connection_registry_test.dart`, één in
+  de contracttest. Zes negatieve controles falen zoals verwacht. `flutter test` rond Pleya Server,
+  profielen, verbindingen, providers en TV-secties groen; `scripts/ci_checks.sh` groen op native
+  formatting na (`swift-format` ontbreekt in de cloud).
 
 ## Zorgen
 
 - Niet bewezen dat dit Michels oorzaak is. De nieuwe logregels zijn de meting.
-- De client moet één verversing tegelijk doen en een opgegeven antwoord negeren (17d.6); anders logt hij na een herhaling uit.
+- De client moet één verversing tegelijk doen en een opgegeven antwoord negeren (17d.6); anders logt hij na een herhaling uit. De app doet dat via de single-flight van de sessie.
+- Niet bewezen op toestellen: de herhaling na een nacht slaap vraagt een build met dit deel en een bijgewerkte server.
 - Wie een aanvraag met token en kenmerk kan meelezen, heeft de resterende looptijd van het oude token in plaats van twee minuten, tot het slachtoffer ververst. Zie de dreigingsanalyse in de DEC.
 - Een rotatie via het DEC-191-pad bewaart geen kenmerk; dat geval blijft zoals het was.

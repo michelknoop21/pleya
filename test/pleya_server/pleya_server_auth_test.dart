@@ -930,6 +930,198 @@ void main() {
       expect(await session.accessToken(), 'at-new');
     });
 
+    group('attempt id (protocol 17d.6)', () {
+      final shape = RegExp(r'^[A-Za-z0-9_-]{22,128}$');
+
+      test('a refresh on a server that takes it sends an id that was written to the row first', () async {
+        final events = <String>[];
+        late PleyaServerSession session;
+        session = PleyaServerSession(
+          connection: connectionWith('rt-0'),
+          auth: PleyaServerAuthService(
+            httpClientFactory: () => MockClient((request) async {
+              final body = jsonDecode(request.body) as Map<String, dynamic>;
+              events.add('post ${body['refresh_token']} ${body['attempt_id']}');
+              return json(tokenPair('at-1', 'rt-1'));
+            }),
+          ),
+          onTokensRotated: (c) async => events.add('save ${c.refreshToken} ${c.refreshAttemptId}'),
+        )..refreshAttemptSupported = true;
+
+        expect(await session.accessToken(), 'at-1');
+
+        expect(events, hasLength(3));
+        final id = events[0].split(' ').last;
+        expect(id, matches(shape));
+        expect(events[0], 'save rt-0 $id', reason: 'an id only in memory is gone after the restart it exists for');
+        expect(events[1], 'post rt-0 $id');
+        expect(events[2], 'save rt-1 ', reason: 'the attempt ends with the token it belonged to');
+        expect(session.connection.refreshAttemptId, isEmpty);
+      });
+
+      test('each token gets an id of its own', () async {
+        final ids = <String>[];
+        var n = 0;
+        final session = PleyaServerSession(
+          connection: connectionWith('rt-0'),
+          auth: PleyaServerAuthService(
+            httpClientFactory: () => MockClient((request) async {
+              ids.add((jsonDecode(request.body) as Map<String, dynamic>)['attempt_id'] as String);
+              n++;
+              return json(tokenPair('at-$n', 'rt-$n'));
+            }),
+          ),
+        )..refreshAttemptSupported = true;
+        await session.accessToken();
+        session.invalidateAccessToken();
+        await session.accessToken();
+        expect(ids.toSet(), hasLength(2));
+      });
+
+      test('a refresh that got no answer is repeated with the same id', () async {
+        final ids = <Object?>[];
+        final session = PleyaServerSession(
+          connection: connectionWith('rt-0'),
+          auth: PleyaServerAuthService(
+            httpClientFactory: () => MockClient((request) async {
+              ids.add((jsonDecode(request.body) as Map<String, dynamic>)['attempt_id']);
+              if (ids.length == 1) throw const SocketishError();
+              return json(tokenPair('at-1', 'rt-1'));
+            }),
+          ),
+          delay: (_) async {},
+        )..refreshAttemptSupported = true;
+        expect(await session.accessToken(), 'at-1');
+        expect(ids, hasLength(2));
+        expect(ids[0], ids[1]);
+      });
+
+      test(
+        'after a restart the stored id goes out with the stored token, before the server has said anything',
+        () async {
+          // The Apple TV fell asleep with a refresh under way. Hours later the
+          // app starts from the row: old token, and the id that proves the
+          // repeat is the same attempt.
+          Object? sent;
+          final session = PleyaServerSession(
+            connection: connectionWith('rt-0').copyWith(refreshAttemptId: 'stored-attempt-id-0123456789'),
+            auth: PleyaServerAuthService(
+              httpClientFactory: () => MockClient((request) async {
+                sent = (jsonDecode(request.body) as Map<String, dynamic>)['attempt_id'];
+                return json(tokenPair('at-1', 'rt-1'));
+              }),
+            ),
+          );
+          expect(session.refreshAttemptSupported, isFalse);
+          await session.accessToken();
+          expect(sent, 'stored-attempt-id-0123456789');
+        },
+      );
+
+      test('a server that does not take the field gets the body it always got', () async {
+        late Map<String, dynamic> body;
+        var saves = 0;
+        final session = PleyaServerSession(
+          connection: connectionWith('rt-0'),
+          auth: PleyaServerAuthService(
+            httpClientFactory: () => MockClient((request) async {
+              body = jsonDecode(request.body) as Map<String, dynamic>;
+              return json(tokenPair('at-1', 'rt-1'));
+            }),
+          ),
+          onTokensRotated: (_) async => saves++,
+        );
+        await session.accessToken();
+        expect(body, {'refresh_token': 'rt-0'});
+        expect(saves, 1);
+      });
+
+      test('an id that could not be written does not go out', () async {
+        Object? sent = 'unset';
+        var failing = true;
+        final session = PleyaServerSession(
+          connection: connectionWith('rt-0'),
+          auth: PleyaServerAuthService(
+            httpClientFactory: () => MockClient((request) async {
+              sent = (jsonDecode(request.body) as Map<String, dynamic>)['attempt_id'];
+              failing = false;
+              return json(tokenPair('at-1', 'rt-1'));
+            }),
+          ),
+          onTokensRotated: (_) async {
+            if (failing) throw Exception('disk full');
+          },
+        )..refreshAttemptSupported = true;
+        expect(await session.accessToken(), 'at-1');
+        expect(sent, isNull);
+      });
+
+      test('a refusal of a request that carried an id is asked again once without it', () async {
+        // A server set back to a version without the field refuses the closed
+        // body with the same code a dead token gets.
+        final bodies = <Map<String, dynamic>>[];
+        final session = PleyaServerSession(
+          connection: connectionWith('rt-0'),
+          auth: PleyaServerAuthService(
+            httpClientFactory: () => MockClient((request) async {
+              final body = jsonDecode(request.body) as Map<String, dynamic>;
+              bodies.add(body);
+              if (body.containsKey('attempt_id')) {
+                return json({
+                  'error': {'code': 'auth.token_invalid', 'message': 'unknown field', 'retryable': false},
+                }, status: 401);
+              }
+              return json(tokenPair('at-1', 'rt-1'));
+            }),
+          ),
+        )..refreshAttemptSupported = true;
+        expect(await session.accessToken(), 'at-1');
+        expect(bodies, hasLength(2));
+        expect(bodies[1], {'refresh_token': 'rt-0'});
+        expect(session.isRevoked, isFalse);
+      });
+
+      test('a token that is refused with and without the id is rejected after those two tries', () async {
+        var calls = 0;
+        final session = PleyaServerSession(
+          connection: connectionWith('rt-0'),
+          auth: PleyaServerAuthService(
+            httpClientFactory: () => MockClient((_) async {
+              calls++;
+              return json({
+                'error': {'code': 'auth.token_invalid', 'message': 'no', 'retryable': false},
+              }, status: 401);
+            }),
+          ),
+        )..refreshAttemptSupported = true;
+        await expectLater(session.accessToken(), throwsA(isA<MediaServerAuthException>()));
+        expect(calls, 2);
+        expect(session.isRevoked, isTrue);
+      });
+
+      test('a sign-in clears the id of the token it replaces', () {
+        final session = PleyaServerSession(
+          connection: connectionWith('rt-0').copyWith(refreshAttemptId: 'stored-attempt-id-0123456789'),
+          auth: PleyaServerAuthService(httpClientFactory: () => MockClient((_) async => json({}))),
+        );
+        session.adoptTokens(PleyaTokenPair.fromJson(tokenPair('at-9', 'rt-9')));
+        expect(session.connection.refreshAttemptId, isEmpty);
+      });
+
+      test('the id is stored with the row and left out when there is none', () {
+        final withId = connectionWith('rt-0').copyWith(refreshAttemptId: 'stored-attempt-id-0123456789');
+        expect(withId.toConfigJson()['refreshAttemptId'], 'stored-attempt-id-0123456789');
+        expect(connectionWith('rt-0').toConfigJson().containsKey('refreshAttemptId'), isFalse);
+        final back = PleyaServerConnection.fromConfigJson(
+          id: withId.id,
+          json: withId.toConfigJson(),
+          status: withId.status,
+          createdAt: withId.createdAt,
+        );
+        expect(back.refreshAttemptId, 'stored-attempt-id-0123456789');
+      });
+    });
+
     test('invalidating the access token forces one refresh and keeps the chain', () async {
       var calls = 0;
       final service = PleyaServerAuthService(

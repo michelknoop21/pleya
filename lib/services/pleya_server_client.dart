@@ -445,6 +445,7 @@ class PleyaServerClient
       }
       _identityCapabilitiesKnown = true;
       _wireCapabilities = info.capabilities;
+      _session.refreshAttemptSupported = info.capabilities.refreshAttempt;
       _capabilities = PleyaServerCapabilityResolver.resolve(info.capabilities);
       return info;
     } catch (e) {
