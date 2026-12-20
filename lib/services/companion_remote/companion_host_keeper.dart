@@ -16,6 +16,7 @@ class CompanionHostKeeper {
     required this.start,
     this.isStale,
     this.stop,
+    this.refresh,
     this.retryDelays = const [Duration(seconds: 5), Duration(seconds: 15), Duration(seconds: 30)],
     this.watchEvery = const Duration(seconds: 60),
   });
@@ -30,6 +31,10 @@ class CompanionHostKeeper {
   /// A host that runs but cannot be reached any more; it is stopped and started again.
   final Future<bool> Function()? isStale;
   final Future<void> Function()? stop;
+
+  /// Runs on every check of a healthy host, for upkeep that must not wait for
+  /// a restart (identities that were incomplete at start).
+  final Future<void> Function()? refresh;
 
   /// Quick retries after a failed start; after the last one the watchdog takes over.
   final List<Duration> retryDelays;
@@ -61,13 +66,16 @@ class CompanionHostKeeper {
         final stale = isStale;
         if (stale == null || !await stale()) {
           _failures = 0;
+          await refresh?.call();
           return;
         }
         appLogger.i('CompanionRemote: Host is no longer reachable, starting it again');
         await stop?.call();
       }
       if (_disposed) return;
-      if (await start()) {
+      // Another path (the lifecycle, a setting) may have started it meanwhile;
+      // then this start reports false while the host runs.
+      if (await start() || isRunning()) {
         _failures = 0;
         return;
       }

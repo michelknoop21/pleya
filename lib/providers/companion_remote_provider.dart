@@ -341,6 +341,7 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
     final contexts = <RemoteAuthContext>[];
     final seen = <String>{};
     final pleyaAccounts = <PleyaServerConnection>[];
+    _identitiesIncomplete = false;
     final all = await connections.list();
     final byId = {for (final c in all) c.id: c};
 
@@ -402,6 +403,7 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
       if (deviceId == null || pleyaTicketFetch == null) {
         // Without a ticket nobody could prove who they are: no Pleya Server Fly.
         appLogger.w('CompanionRemote: Skipping Pleya Server remote identity: no device id or ticket source');
+        _identitiesIncomplete = true;
       } else {
         PleyaCompanionIdentity identityFor(PleyaServerConnection account) {
           Future<PleyaCompanionTicket> fetch(String deviceKey) => pleyaTicketFetch(account, deviceKey);
@@ -417,6 +419,7 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
           onDevice: all,
           deviceId: deviceId,
           identityFor: identityFor,
+          onSkipped: () => _identitiesIncomplete = true,
         )).forEach(addContext);
       }
     }
@@ -657,6 +660,15 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
   /// Whether a device is connected to this host right now.
   bool get hostHasClient => _clientConnected;
 
+  /// A fly from this device is under way; it owns the peer service until it ends.
+  bool get outgoingFlyActive => _outgoingFly;
+
+  /// The last identity build left a Pleya Server account out (not bound yet,
+  /// no ticket). A host that started anyway announces only the other accounts,
+  /// so the build must run again until this clears.
+  bool get hostIdentitiesIncomplete => _identitiesIncomplete;
+  bool _identitiesIncomplete = false;
+
   /// The addresses the running host announces and bound its beacon to.
   Set<String> _hostIps = const {};
 
@@ -675,6 +687,8 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
     }
     // No network at all: a restart could not announce anything either.
     if (now.isEmpty) return false;
+    // The beacon reaches no interface: the sockets died, whatever the addresses say.
+    if (_discoveryService?.beaconSilent == true) return true;
     return !(now.length == _hostIps.length && now.containsAll(_hostIps));
   }
 

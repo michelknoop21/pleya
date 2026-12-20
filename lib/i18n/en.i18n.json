@@ -3328,7 +3328,7 @@
     "pinNotEnteredOn": "PIN not entered on $name. It keeps playing here.",
     "noPhoneTitle": "No iPhone or iPad found",
     "noPhone": "An Apple TV cannot open Pleya on your iPhone by itself. Open Pleya on your iPhone or iPad on the same Wi-Fi network.",
-    "noPhoneHostDown": "This Apple TV cannot be found on your network right now. Pleya keeps trying; check the connection to your server and search again in a minute.",
+    "noPhoneHostDown": "This Apple TV cannot be found on your network right now. Check that Companion Remote is on in Settings and that your server is connected, then search again in a minute.",
     "resumeAt": "Continue from $time",
     "playingOnPhoneBody": "Pick it up on your iPhone or iPad"
   },

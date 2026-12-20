@@ -103,6 +103,52 @@ void main() {
     });
   });
 
+  // The lifecycle starts the phone's host on resume too; the start that came
+  // second reports false while the host runs. That is not a failure.
+  test('a start that reports false while the host runs is not retried', () {
+    fakeAsync((async) {
+      var running = false;
+      var starts = 0;
+      final keeper = CompanionHostKeeper(
+        wanted: () async => true,
+        isRunning: () => running,
+        start: () async {
+          starts++;
+          running = true; // someone else started it
+          return false;
+        },
+      );
+      keeper.ensure();
+      async.elapse(const Duration(seconds: 50));
+      expect(starts, 1);
+      keeper.dispose();
+    });
+  });
+
+  // A host that started with a Pleya Server account still unbound announces
+  // only the other accounts; the upkeep hook rebuilds the identities.
+  test('a healthy host gets its upkeep on every check, a stopped one does not', () {
+    fakeAsync((async) {
+      var running = true;
+      var refreshes = 0;
+      final keeper = CompanionHostKeeper(
+        wanted: () async => true,
+        isRunning: () => running,
+        start: () async => running = true,
+        refresh: () async => refreshes++,
+      );
+      keeper.ensure();
+      async.flushMicrotasks();
+      expect(refreshes, 1);
+      async.elapse(const Duration(seconds: 61));
+      expect(refreshes, 2);
+      running = false;
+      async.elapse(const Duration(seconds: 60));
+      expect(refreshes, 2, reason: 'a start, not upkeep');
+      keeper.dispose();
+    });
+  });
+
   test('nothing starts while the host is not wanted, and nothing after dispose', () {
     fakeAsync((async) {
       var wanted = false;

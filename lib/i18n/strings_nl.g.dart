@@ -2778,7 +2778,7 @@ class _TranslationsPlaybackHandoffNl extends TranslationsPlaybackHandoffEn {
 	@override String pinNotEnteredOn({required Object name}) => 'Pincode niet ingevoerd op ${name}. Het blijft hier spelen.';
 	@override String get noPhoneTitle => 'Geen iPhone of iPad gevonden';
 	@override String get noPhone => 'Een Apple TV kan Pleya op je iPhone niet zelf openen. Open Pleya op je iPhone of iPad op hetzelfde wifi-netwerk.';
-	@override String get noPhoneHostDown => 'Deze Apple TV is nu niet vindbaar in je netwerk. Pleya blijft het proberen; controleer de verbinding met je server en zoek over een minuut opnieuw.';
+	@override String get noPhoneHostDown => 'Deze Apple TV is nu niet vindbaar in je netwerk. Controleer of Companion-afstandsbediening aan staat in Instellingen en of je server verbonden is, en zoek over een minuut opnieuw.';
 	@override String resumeAt({required Object time}) => 'Verder vanaf ${time}';
 	@override String get playingOnPhoneBody => 'Kijk verder op je iPhone of iPad';
 }
@@ -7734,7 +7734,7 @@ extension on TranslationsNl {
 			'playbackHandoff.pinNotEnteredOn' => ({required Object name}) => 'Pincode niet ingevoerd op ${name}. Het blijft hier spelen.',
 			'playbackHandoff.noPhoneTitle' => 'Geen iPhone of iPad gevonden',
 			'playbackHandoff.noPhone' => 'Een Apple TV kan Pleya op je iPhone niet zelf openen. Open Pleya op je iPhone of iPad op hetzelfde wifi-netwerk.',
-			'playbackHandoff.noPhoneHostDown' => 'Deze Apple TV is nu niet vindbaar in je netwerk. Pleya blijft het proberen; controleer de verbinding met je server en zoek over een minuut opnieuw.',
+			'playbackHandoff.noPhoneHostDown' => 'Deze Apple TV is nu niet vindbaar in je netwerk. Controleer of Companion-afstandsbediening aan staat in Instellingen en of je server verbonden is, en zoek over een minuut opnieuw.',
 			'playbackHandoff.resumeAt' => ({required Object time}) => 'Verder vanaf ${time}',
 			'playbackHandoff.playingOnPhoneBody' => 'Kijk verder op je iPhone of iPad',
 			'flyFollow.playingOn' => ({required Object name}) => 'Speelt op ${name}',

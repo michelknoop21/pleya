@@ -127,6 +127,7 @@ class LanDiscoveryService {
 
     try {
       _broadcastSockets = await UdpBroadcastSockets.bind();
+      _beaconSilent = false;
       if (_broadcastSockets!.isEmpty) return;
 
       appLogger.d('LanDiscovery: Broadcasting started on port $discoveryPort');
@@ -150,13 +151,27 @@ class LanDiscoveryService {
     }
   }
 
+  bool _beaconSilent = false;
+
+  /// Whether the last beacon left on no interface (dead sockets after sleep).
+  bool get beaconSilent => _beaconSilent;
+
   void _sendBeacon(RemoteAuthContext context, String deviceName, String platform, int wsPort, List<String> ips) {
     final broadcastSockets = _broadcastSockets;
     if (broadcastSockets == null || broadcastSockets.isEmpty) return;
 
     try {
       final data = _encodeBeacon(context, deviceName, platform, wsPort, ips);
-      broadcastSockets.send(data, UdpBroadcastSockets.limitedBroadcastAddress, discoveryPort);
+      final sent = broadcastSockets.send(data, UdpBroadcastSockets.limitedBroadcastAddress, discoveryPort);
+      // Once per change, so a beacon that silently stopped leaving shows in a log.
+      if ((sent == 0) != _beaconSilent) {
+        _beaconSilent = sent == 0;
+        if (_beaconSilent) {
+          appLogger.w('LanDiscovery: Beacon left on no interface; this host cannot be found');
+        } else {
+          appLogger.i('LanDiscovery: Beacon is leaving again');
+        }
+      }
     } catch (e) {
       appLogger.e('LanDiscovery: Failed to send beacon', error: e);
     }
