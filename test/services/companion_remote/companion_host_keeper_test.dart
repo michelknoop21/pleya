@@ -149,6 +149,26 @@ void main() {
     });
   });
 
+  test('a stop that declines leaves the host alone: no start, no retry', () {
+    fakeAsync((async) {
+      var starts = 0;
+      final keeper = CompanionHostKeeper(
+        wanted: () async => true,
+        isRunning: () => true,
+        isStale: () async => true,
+        stop: () async {}, // a device connected meanwhile
+        start: () async {
+          starts++;
+          return false;
+        },
+      );
+      keeper.ensure();
+      async.elapse(const Duration(seconds: 50));
+      expect(starts, 0);
+      keeper.dispose();
+    });
+  });
+
   test('nothing starts while the host is not wanted, and nothing after dispose', () {
     fakeAsync((async) {
       var wanted = false;

@@ -71,6 +71,8 @@ class CompanionHostKeeper {
         }
         appLogger.i('CompanionRemote: Host is no longer reachable, starting it again');
         await stop?.call();
+        // The stop may decline (a device connected meanwhile); then leave it.
+        if (isRunning()) return;
       }
       if (_disposed) return;
       // Another path (the lifecycle, a setting) may have started it meanwhile;

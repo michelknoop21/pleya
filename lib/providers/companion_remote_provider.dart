@@ -687,8 +687,10 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
     }
     // No network at all: a restart could not announce anything either.
     if (now.isEmpty) return false;
-    // The beacon reaches no interface: the sockets died, whatever the addresses say.
-    if (_discoveryService?.beaconSilent == true) return true;
+    // The beacon reaches no interface: the sockets died, whatever the addresses
+    // say. Not for a phone: it is found through its answers to an Apple TV, and
+    // iOS may drop its own broadcast for good.
+    if (!_handoffOnly && _discoveryService?.beaconSilent == true) return true;
     return !(now.length == _hostIps.length && now.containsAll(_hostIps));
   }
 

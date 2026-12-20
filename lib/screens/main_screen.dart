@@ -1413,6 +1413,8 @@ class _MainScreenState extends State<MainScreen>
   CompanionHostKeeper? _hostKeeper;
   bool _appInForeground = true;
 
+  int _identityRefreshes = 0;
+
   /// Set when tvOS suspended the app: its sockets may be gone on return.
   bool _hostSuspended = false;
 
@@ -1465,7 +1467,8 @@ class _MainScreenState extends State<MainScreen>
     final companionRemote = context.read<CompanionRemoteProvider>();
     // Only once the app is back in front: a check that runs before tvOS
     // freezes the app must not spend the flag meant for the return.
-    if (_hostSuspended && _appInForeground) {
+    // Not on a phone: its host stops on pause and starts fresh on resume.
+    if (!pleyaFlyReceiveSupported() && _hostSuspended && _appInForeground) {
       _hostSuspended = false;
       if (!companionRemote.hostHasClient) return true;
     }
@@ -1478,7 +1481,15 @@ class _MainScreenState extends State<MainScreen>
   Future<void> _refreshCompanionIdentities() async {
     if (!mounted) return;
     final companionRemote = context.read<CompanionRemoteProvider>();
-    if (!companionRemote.hostIdentitiesIncomplete || companionRemote.hostHasClient) return;
+    if (!companionRemote.hostIdentitiesIncomplete) {
+      _identityRefreshes = 0;
+      return;
+    }
+    if (companionRemote.hostHasClient) return;
+    // Every check for the first minutes, then every quarter of an hour: an
+    // account that will not come back (a revoked sign-in) must not fill the log.
+    final n = _identityRefreshes++;
+    if (n >= 5 && n % 15 != 0) return;
     await ensureCompanionRemoteCrypto(context);
   }
 
@@ -1545,7 +1556,8 @@ class _MainScreenState extends State<MainScreen>
       _hostSuspended = true;
     }
     if (_companionRemoteSetup) unawaited(_followLifecycleWithPleyaFlyHost(state));
-    if (state == AppLifecycleState.resumed) unawaited(_hostKeeper?.ensure());
+    // A phone's resume already went through the keeper, just above.
+    if (state == AppLifecycleState.resumed && !pleyaFlyReceiveSupported()) unawaited(_hostKeeper?.ensure());
     if (state == AppLifecycleState.resumed && !_isOffline && !_isShowingProfileSelection) {
       // Only show profile selection on resume for mobile platforms.
       // On desktop, "resumed" fires on every window focus gain (alt-tab, click),
@@ -1567,8 +1579,13 @@ class _MainScreenState extends State<MainScreen>
         state,
         receiveSupported: pleyaFlyReceiveSupported(),
         enabled: settings.read(SettingsService.enablePleyaFlyReceive),
+        // Through the keeper where it exists: two starts at once would make
+        // the second report a failure while the host comes up.
         start: () async {
-          if (!_isOffline && mounted) await startPleyaFlyReceiveHost(context);
+          if (_isOffline || !mounted) return;
+          final keeper = _hostKeeper;
+          if (keeper != null) return keeper.ensure();
+          await startPleyaFlyReceiveHost(context);
         },
         stop: companionRemote.stopHandoffOnlyHost,
       );
