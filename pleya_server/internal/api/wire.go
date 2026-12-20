@@ -186,6 +186,12 @@ type Capabilities struct {
 	// aparte vlag: cookie_auth bestaat al op servers die die waarde weigeren, en een
 	// browser die hem daar stuurt verliest zijn sessie.
 	CookieUpgrade bool `json:"cookie_upgrade"`
+	// RefreshAttempt zegt dat POST /auth/refresh het optionele attempt_id kent (DEC-XXX,
+	// refresh-pogingskenmerk). Een eigen vlag om dezelfde reden als cookie_upgrade: de
+	// body is gesloten, dus een server zonder dit veld weigert de hele aanvraag met
+	// auth.token_invalid, en een client die dat voor een oordeel over zijn token houdt,
+	// logt uit.
+	RefreshAttempt bool `json:"refresh_attempt"`
 
 	// Administration (J.2 rij 1). Aan sinds S1.6, en hij dekt wat S1.2 tot en
 	// met S1.5 hebben gebouwd: GET/PATCH /settings, de vier routes onder

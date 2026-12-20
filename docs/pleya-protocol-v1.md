@@ -203,6 +203,7 @@ Precies daarom staat er zo weinig in.
     "api_tokens": true,
     "cookie_auth": true,
     "cookie_upgrade": true,
+    "refresh_attempt": true,
     "administration": true,
     "mcp": false,
     "playback_plan": false,
@@ -247,6 +248,11 @@ bestaat (17f). `capabilities.scan_schedule` zegt dat een bibliotheek voor klasse
 `capabilities.media_delete` staat alleen aan als de beheerder het verwijderen van bestanden aanzette
 en minstens één mediaroot bij het opstarten schrijfbaar bleek (17h, DEC-XXX). Afwezig is false, en
 dan biedt een client verwijderen op deze server niet aan.
+
+`capabilities.refresh_attempt` zegt dat `POST /auth/refresh` het optionele `attempt_id` kent (6.3,
+17d.6, DEC-XXX refresh-pogingskenmerk). Afwezig is false, en dan stuurt een client het veld niet: de
+body is gesloten, dus een server zonder de vlag weigert de hele aanvraag met `auth.token_invalid`, en
+dat is geen oordeel over het token.
 
 `capabilities.mcp` staat aan zodra het MCP-endpoint beschikbaar is. Het register bepaalt welke gecontroleerde operaties beschikbaar zijn. Transport, toolargumenten en audit staan in [het MCP-hoofdstuk](pleya-protocol-mcp.md).
 Zolang hij uit staat draagt `Server.mcp` de vorm met `enabled: false`, en dat is een ander antwoord
@@ -373,6 +379,21 @@ keten wel verder, of biedt iemand een geweken kop aan, dan dragen twee partijen 
 `auth.refresh_token_reused`, ook binnen het venster. Twee tabbladen die een laat token samen aanbieden en de
 antwoorden in omgekeerde volgorde ontvangen, houden zo een geweken kop over en loggen opnieuw in. Dit
 verandert geen veld en geen code; het beperkt wanneer een bestaande uitkomst valt.
+
+**Een verloren antwoord buiten het venster, met een bewijs in plaats van meer tijd.** Het venster
+helpt alleen wie snel terugkomt. Een toestel dat in slaap valt terwijl het antwoord onderweg is, komt
+uren later terug met het oude token, en dat is dan `auth.refresh_token_reused`. Onder
+`capabilities.refresh_attempt` kan een client in tokenmodus daarom een eigen kenmerk meesturen:
+
+```json
+{ "refresh_token": "...", "attempt_id": "Zm9vYmFyYmF6cXV4MDEyMzQ1Njc4OQ" }
+```
+
+Roteert het token, dan bewaart de server de hash van dat kenmerk bij het oude token. Komt hetzelfde
+token later terug met hetzelfde kenmerk, dan is het dezelfde poging: is de opvolger nooit aangeboden,
+de sessie niet ingetrokken en het oude token zelf niet verlopen, dan krijgt de aanvrager een nieuw
+paar, ook na uren of dagen. Zonder kenmerk, of met een ander kenmerk, verandert er niets aan de
+alinea's hierboven. De regels, de grenzen en de toets aan hoofdstuk 3 staan in 17d.6.
 
 Ook hier bestaat `credential_mode`. Draagt de aanvraag `{"credential_mode": "cookie"}`, dan komt het
 oude refreshcredential uit de cookie en gaat het nieuwe er weer in, en blijft `refresh_token` uit
@@ -1810,6 +1831,7 @@ regel erbij en sluit niet zonder (K.3 van het securityplan).
 | 110 | `POST /items/{id}/watch-state` | kijkstatus van een hele serie in één aanvraag | klasse `authenticated` en elke rol, over de eigen kijkstatus; item buiten de bibliotheken van de aanvrager `404` zoals regel 12 (14.1c, DEC-XXX) |
 | 111 | `POST /items/{id}/refresh-metadata` | een providerronde over één titel | klasse `admin`, `404` voor de rest; afgewezen en onbesliste titels blijven buiten (17f, DEC-XXX) |
 | 112 | `DELETE /items/{id}` | bestanden van de opslag wissen | klasse `admin` én recht `manage` op de bibliotheek: buiten zicht `404`, zichtbaar maar geen owner of admin met `manage` `403` `library.delete_not_permitted`; een API-token `403` `auth.scope_insufficient`; standaard uit (17h, DEC-XXX) |
+| 113 | `POST /auth/refresh` met `attempt_id` | een ingetrokken of doorgegane sessie terughalen met een oud refreshtoken | klasse `public`, dus geen rol; de beslissing is het bewijs. Buiten het respijtvenster alleen een nieuw paar als het kenmerk gelijk is aan dat van de rotatie, de opvolger nooit is aangeboden, de sessie niet is ingetrokken en het oude token niet verlopen is; anders `auth.refresh_token_reused` zoals zonder het veld. In cookiemodus `auth.token_invalid` zonder rotatie (17d.6, DEC-XXX refresh-pogingskenmerk) |
 
 
 **Regel 27 is de eerste regel op een `public`-endpoint, en daarom heeft hij een andere vorm dan de
@@ -2425,6 +2447,73 @@ dat er geen weg is waarlangs iemand er per ongeluk een third-party-cookie-ontwer
 Een origin die de server niet kent krijgt geen `Access-Control-Allow-Origin`. Er komt geen fout uit:
 de browser blokkeert het antwoord zelf, en een server die daar een eigen status van maakt zou een
 origin-lijst prijsgeven aan wie hem afloopt.
+
+### 17d.6 `attempt_id`, het pogingskenmerk van een verversing
+
+Beschikbaar wanneer `capabilities.refresh_attempt` waar is (DEC-XXX, refresh-pogingskenmerk). Alleen
+in tokenmodus; de cookiemodus van Pleya Web verandert niet.
+
+Het respijtvenster uit 6.3 is een tijdvenster, en een tijdvenster helpt een dief evenveel als de
+eigenaar: wie het oude token heeft, is binnen het venster niet van de eigenaar te onderscheiden. Het
+venster langer maken om een slapende Apple TV te redden, maakt dus ook de dief langer welkom. Een
+bewijs doet dat niet. De client maakt per verversing van één refreshtoken een willekeurige waarde van
+minstens 128 bits en stuurt die mee als `attempt_id`: 22 tot en met 128 tekens uit het
+base64url-alfabet (`^[A-Za-z0-9_-]+$`).
+
+**Wat de server doet.**
+
+1. Roteert het aangeboden token gewoon (het was de kop van de keten), dan bewaart de server in
+   dezelfde transactie de hash van het kenmerk bij het token dat week. Nooit het kenmerk zelf. Een
+   rotatie zonder `attempt_id` bewaart niets en is later niet te herhalen.
+2. Wordt een al geroteerd token aangeboden binnen het respijtvenster, dan geldt 6.3 zoals het er
+   staat, met of zonder kenmerk. Het venster gaat voor.
+3. Wordt het daarbuiten aangeboden, mét een `attempt_id` waarvan de hash gelijk is aan de bewaarde
+   (vergeleken in constante tijd), dan krijgt de aanvrager een nieuw paar, onder drie voorwaarden:
+   de opvolger is nooit aangeboden, ingetrokken of doorgeroteerd; de sessie is niet ingetrokken; en
+   het aangeboden token is zelf nog niet voorbij zijn eigen verloopdatum. Het kenmerk koopt dus geen
+   looptijd: de herhaling kan zolang het oude token geleefd zou hebben, en niet langer.
+4. In elk ander geval (geen kenmerk, een ander kenmerk, of een van de drie voorwaarden faalt) is de
+   uitkomst die van 6.3: `auth.refresh_token_reused`, en de sessie is ingetrokken.
+
+**Wat er anders is dan binnen het venster.** De opvolger die voor een herhaling op het kenmerk wijkt,
+krijgt de uitzondering van het late antwoord uit 6.3 niet. Die uitzondering bestaat voor twee
+tabbladen die tegelijk verversen en hun antwoorden in omgekeerde volgorde ontvangen; buiten het venster
+bestaat dat geval niet, en zonder deze grens zou elke aanbieding van oud token plus kenmerk een
+reserve opleveren met een eigen gratis herhaling. Een token dat zo wijkt is definitief vervallen, en
+wie het daarna aanbiedt krijgt `auth.refresh_token_reused`.
+
+De hash blijft bij het oude token staan. Raakt ook het antwoord op de herhaling kwijt, dan kan
+dezelfde poging nog eens, met hetzelfde token en hetzelfde kenmerk. Zodra de client een uitgegeven
+opvolger aanbiedt, is de poging voorbij: het oude token met het kenmerk is daarna hergebruik.
+
+**Wat een client moet doen, en dit is normatief.**
+
+- Stuur `attempt_id` alleen als `capabilities.refresh_attempt` waar is, en alleen in tokenmodus. Met
+  `credential_mode: cookie` of `cookie_upgrade` weigert de server de aanvraag met `auth.token_invalid`
+  en verandert hij niets: geen rotatie, geen gewiste cookie.
+- Maak het kenmerk met een cryptografische bron en bewaar het in dezelfde beveiligde opslag als het
+  refreshtoken, vóórdat de aanvraag de deur uit gaat. Een kenmerk dat alleen in het geheugen stond is
+  na een herstart weg, en dan is er niets om te herhalen.
+- Eén kenmerk per token. Herhaal een poging met hetzelfde kenmerk; begin voor een nieuw token een
+  nieuw kenmerk. Het kenmerk is een geheim van dezelfde orde als het token en hoort nooit in een log.
+- Eén verversing tegelijk. Neem na een herhaling het antwoord van een eerder opgegeven aanvraag niet
+  meer over: dat token is door de herhaling definitief vervallen, en wie het aanbiedt sluit de sessie.
+- Een kapot kenmerk (te kort, te lang, andere tekens) geeft `auth.token_invalid` vóór de rotatie. Dat
+  is een fout in de aanvraag en geen oordeel over het token.
+
+**De toets aan de zes regels uit hoofdstuk 3.**
+
+| Regel | Uitkomst |
+| --- | --- |
+| 1, nieuw optioneel antwoordveld | `capabilities.refresh_attempt` op `Info`, optioneel met default `false`. Een client die het negeert, werkt zoals eerst. `TokenPair` verandert niet |
+| 2, niets hernoemen of verwijderen | er wordt niets hernoemd of verwijderd |
+| 3, geen betekeniswijziging | `refresh_token`, `credential_mode` en `auth.refresh_token_reused` betekenen hetzelfde. Een aanvraag zonder `attempt_id` krijgt in elk geval de uitkomst van vóór dit veld; dat is met een test per geval vastgelegd |
+| 4, geen nieuw verplicht aanvraagveld | `attempt_id` is optioneel, en afwezig reproduceert het oude gedrag |
+| 5, gesloten aanvraagbody | daarom de eigen vlag. Een server zonder het veld weigert de aanvraag, dus het veld gaat alleen mee achter `capabilities.refresh_attempt` |
+| 6, enumwaarde | er komt geen enumwaarde bij, en ook geen foutcode, route of antwoordveld buiten de vlag |
+
+De dreigingsanalyse (een dief met alleen het oude token, een dief met token en kenmerk, twee houders
+die om en om aanbieden) staat in DEC-XXX (refresh-pogingskenmerk) en is matrixregel 113.
 
 ---
 

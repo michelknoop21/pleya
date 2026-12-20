@@ -19,6 +19,59 @@ import (
 type refreshRequest struct {
 	RefreshToken   string `json:"refresh_token"`
 	CredentialMode string `json:"credential_mode"`
+	// AttemptID is het pogingskenmerk (DEC-XXX, refresh-pogingskenmerk). Een wijzer,
+	// zodat een lege tekst iets anders is dan een afwezig veld: de eerste is kapot,
+	// het tweede is het gedrag van vóór het veld.
+	AttemptID *string `json:"attempt_id"`
+}
+
+// De grenzen van attempt_id, gelijk aan RefreshRequest in openapi.yaml. 22 tekens
+// base64url is 128 bits: daaronder is het kenmerk te raden en is het geen bewijs.
+const (
+	refreshAttemptMinLength = 22
+	refreshAttemptMaxLength = 128
+)
+
+// validRefreshAttempt zegt of een attempt_id de vorm uit het contract heeft:
+// 22 tot en met 128 tekens uit het base64url-alfabet, zonder opvulling.
+func validRefreshAttempt(attempt string) bool {
+	if len(attempt) < refreshAttemptMinLength || len(attempt) > refreshAttemptMaxLength {
+		return false
+	}
+	for i := 0; i < len(attempt); i++ {
+		c := attempt[i]
+		switch {
+		case c >= 'A' && c <= 'Z', c >= 'a' && c <= 'z', c >= '0' && c <= '9', c == '-', c == '_':
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+// De redenen in de logregel van een refresh. Machineleesbaar en vast: een regel als
+// "session=... reason=reused" zegt welk toestel waarom zijn sessie verloor, zonder
+// dat er een token, een hash of een pogingskenmerk in het log komt.
+const (
+	refreshReasonReplayedGrace   = "replayed_grace"
+	refreshReasonReplayedAttempt = "replayed_attempt"
+	refreshReasonReused          = "reused"
+	refreshReasonExpired         = "expired"
+	refreshReasonUnknown         = "unknown"
+	refreshReasonSessionRevoked  = "session_revoked"
+	refreshReasonRateLimited     = "rate_limited"
+	refreshReasonWriteLimited    = "write_limited"
+)
+
+// refreshLogSession is de sessie in een logregel van een refresh. Een token dat bij
+// geen sessie hoort (verzonnen, opgeruimd of van vóór migratie 0007) geeft een lege
+// tekst, zodat het veld er altijd staat en een zoekopdracht niet op zijn afwezigheid
+// hoeft te letten.
+func refreshLogSession(session id.ID) string {
+	if session == id.Nil {
+		return ""
+	}
+	return session.String()
 }
 
 func (s *Server) handleRefresh(w http.ResponseWriter, r *http.Request) {
@@ -66,8 +119,27 @@ func (s *Server) handleRefresh(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Het pogingskenmerk hoort bij een toestel dat zijn eigen token bewaart. In
+	// cookiemodus is er geen aanvrager die een kenmerk naast het credential kan
+	// bewaren zonder dat het in script-leesbare opslag komt, en Pleya Web verandert
+	// niet. Weigeren gebeurt hier, vóór de limiter en vóór de rotatie: er is dan niets
+	// gelezen, niets geschreven en geen cookie gewist.
+	var attemptHash []byte
+	if req.AttemptID != nil {
+		if upgrade || mode == credentialModeCookie {
+			writeError(w, s.log, CodeTokenInvalid, "attempt id is token mode only", nil)
+			return
+		}
+		if !validRefreshAttempt(*req.AttemptID) {
+			writeError(w, s.log, CodeTokenInvalid, "attempt id malformed", nil)
+			return
+		}
+		attemptHash = auth.HashRefreshAttempt(*req.AttemptID)
+	}
+
 	presentedHash := auth.HashOpaque(presented)
-	if !s.allowRefresh(w, r, presentedHash) {
+	logSession, allowed := s.allowRefresh(w, r, presentedHash)
+	if !allowed {
 		return
 	}
 
@@ -79,20 +151,25 @@ func (s *Server) handleRefresh(w http.ResponseWriter, r *http.Request) {
 
 	now := s.now().UTC()
 	var writeWait time.Duration
-	outcome, sid, subjectID, err := s.opts.Auth.RotateRefreshTokenGated(r.Context(),
+	result, err := s.opts.Auth.RotateRefreshTokenWith(r.Context(),
 		presentedHash, newHash, now.Add(s.settings().RefreshTokenTTL()), now,
-		s.opts.RefreshGraceWindow, func(user id.ID, write auth.RefreshWrite) bool {
-			var allowed bool
-			allowed, writeWait = s.refreshLimiter.writes.allow(refreshWriteBucket(user, write))
-			return allowed
+		s.opts.RefreshGraceWindow, auth.RefreshRotation{
+			AttemptHash: attemptHash,
+			AllowWrite: func(user id.ID, write auth.RefreshWrite) bool {
+				var allowed bool
+				allowed, writeWait = s.refreshLimiter.writes.allow(refreshWriteBucket(user, write))
+				return allowed
+			},
 		})
 	if err != nil {
 		writeInternal(w, s.log, err)
 		return
 	}
+	outcome, sid, subjectID := result.Outcome, result.SessionID, result.UserID
 	if outcome == auth.RefreshWriteLimited {
 		// Vóór de regel hieronder: dit is geen afgewezen token, de cookie blijft staan.
-		s.writeRefreshLimited(w, "write", writeWait)
+		s.writeRefreshLimited(w, "write", writeWait,
+			"session", refreshLogSession(logSession), "reason", refreshReasonWriteLimited)
 		return
 	}
 
@@ -108,8 +185,15 @@ func (s *Server) handleRefresh(w http.ResponseWriter, r *http.Request) {
 	case auth.RefreshReplayed:
 		// Meetbaar apart van een gewone rotatie: elke regel hier is een
 		// antwoord dat de lijn eerder kwijtraakte, en dat hoort zeldzaam te
-		// zijn.
-		s.log.Info("rotatie-antwoord verloren; herhaling binnen het respijt bediend")
+		// zijn. De reden zegt langs welke weg: binnen het respijt, of daarbuiten op
+		// het pogingskenmerk (DEC-XXX, refresh-pogingskenmerk).
+		if result.ReplayVia == auth.RefreshReplayAttempt {
+			s.log.Info("rotatie-antwoord verloren; herhaling op het pogingskenmerk bediend",
+				"session", refreshLogSession(sid), "reason", refreshReasonReplayedAttempt)
+		} else {
+			s.log.Info("rotatie-antwoord verloren; herhaling binnen het respijt bediend",
+				"session", refreshLogSession(sid), "reason", refreshReasonReplayedGrace)
+		}
 	case auth.RefreshReused:
 		// De hele keten van DEZE sessie is nu ongeldig (DEC-123, sessie-scoped
 		// sinds PS-9). Een van de twee partijen die dit token droeg is de
@@ -117,13 +201,26 @@ func (s *Server) handleRefresh(w http.ResponseWriter, r *http.Request) {
 		if sid != id.Nil {
 			s.opts.Revocations.Revoke(sid, now)
 		}
-		s.log.Warn("refreshtoken hergebruikt; de tokens van deze sessie zijn ingetrokken")
+		s.log.Warn("refreshtoken hergebruikt; de tokens van deze sessie zijn ingetrokken",
+			"session", refreshLogSession(logSession), "reason", refreshReasonReused)
 		writeError(w, s.log, CodeRefreshTokenReused, "refresh token reused", nil)
 		return
 	case auth.RefreshSessionRevoked:
+		// De rotatie geeft bij deze drie geen sessie terug, en dat blijft zo: de
+		// aanroeper mag er niets mee intrekken. Het log leest de sessie die de limiter
+		// vóór de rotatie al opzocht.
+		s.log.Info("refresh geweigerd; de sessie is ingetrokken",
+			"session", refreshLogSession(logSession), "reason", refreshReasonSessionRevoked)
 		writeError(w, s.log, CodeTokenInvalid, "session revoked", nil)
 		return
-	case auth.RefreshExpired, auth.RefreshUnknown:
+	case auth.RefreshExpired:
+		s.log.Info("refresh geweigerd; het refreshtoken is verlopen",
+			"session", refreshLogSession(logSession), "reason", refreshReasonExpired)
+		writeError(w, s.log, CodeTokenInvalid, "refresh token invalid", nil)
+		return
+	case auth.RefreshUnknown:
+		s.log.Info("refresh geweigerd; het refreshtoken is onbekend",
+			"session", refreshLogSession(logSession), "reason", refreshReasonUnknown)
 		writeError(w, s.log, CodeTokenInvalid, "refresh token invalid", nil)
 		return
 	}
@@ -153,22 +250,29 @@ func (s *Server) handleRefresh(w http.ResponseWriter, r *http.Request) {
 // Geen auditregel, anders dan bij login: een client in een lus zou dan per
 // geweigerde aanvraag alsnog een schrijfronde kosten, en dat is wat de limiter
 // tegenhoudt.
-func (s *Server) allowRefresh(w http.ResponseWriter, r *http.Request, presentedHash []byte) bool {
-	key, err := s.refreshLimiterKey(r.Context(), r, presentedHash)
+//
+// Geeft ook de sessie van het aangeboden token terug, id.Nil als het er geen heeft.
+// De lookup voor de emmer leest hem al, en de logregels van de uitkomst hebben hem
+// nodig waar de rotatie zelf geen sessie teruggeeft.
+func (s *Server) allowRefresh(w http.ResponseWriter, r *http.Request, presentedHash []byte) (id.ID, bool) {
+	key, session, err := s.refreshLimiterKey(r.Context(), r, presentedHash)
 	if err != nil {
 		writeInternal(w, s.log, err)
-		return false
+		return id.Nil, false
 	}
 	ok, wait := s.refreshLimiter.allow(key)
 	if ok {
-		return true
+		return session, true
 	}
-	s.writeRefreshLimited(w, strings.SplitN(key, ":", 2)[0], wait)
-	return false
+	s.writeRefreshLimited(w, strings.SplitN(key, ":", 2)[0], wait,
+		"session", refreshLogSession(session), "reason", refreshReasonRateLimited)
+	return session, false
 }
 
-func (s *Server) writeRefreshLimited(w http.ResponseWriter, limiter string, wait time.Duration) {
-	s.log.Warn("refresh begrensd", "limiter", limiter)
+// writeRefreshLimited schrijft de 429 en één logregel. attrs zijn extra velden voor
+// die regel: een refresh geeft er session en reason bij, login heeft geen sessie.
+func (s *Server) writeRefreshLimited(w http.ResponseWriter, limiter string, wait time.Duration, attrs ...any) {
+	s.log.Warn("refresh begrensd", append([]any{"limiter", limiter}, attrs...)...)
 	w.Header().Set("Retry-After", retryAfterSeconds(wait))
 	writeError(w, s.log, CodeRateLimited, "too many attempts", map[string]any{
 		"retry_after_ms": wait.Milliseconds(),
@@ -201,18 +305,18 @@ func (s *Server) writeRefreshLimited(w http.ResponseWriter, limiter string, wait
 // kunnen blokkeren. Deze keuze begrenst de rotatie en niet de lookup: de query
 // hierboven levert de sleutel en draait dus vóór de limiter, ook na een 429. De
 // prijs is één geïndexeerde lookup per aanvraag.
-func (s *Server) refreshLimiterKey(ctx context.Context, r *http.Request, presentedHash []byte) (string, error) {
+func (s *Server) refreshLimiterKey(ctx context.Context, r *http.Request, presentedHash []byte) (string, id.ID, error) {
 	sessionID, used, known, err := s.opts.Auth.RefreshTokenSession(ctx, presentedHash)
 	if err != nil {
-		return "", err
+		return "", id.Nil, err
 	}
 	if !known {
-		return "address:" + s.clientAddress(r), nil
+		return "address:" + s.clientAddress(r), id.Nil, nil
 	}
 	if used {
-		return usedTokenBucket(presentedHash), nil
+		return usedTokenBucket(presentedHash), sessionID, nil
 	}
-	return "session:" + sessionID.String(), nil
+	return "session:" + sessionID.String(), sessionID, nil
 }
 
 // refreshWriteBucket is de emmer van wat een account schrijft, zie refreshWriteBurst.
