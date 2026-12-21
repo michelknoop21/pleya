@@ -17,6 +17,24 @@
       "outcome": { "error": { "error": { "code": "auth.scope_insufficient", "message": "this token cannot change personal data", "retryable": false } } },
       "created_at": "2026-12-21T19:00:00Z",
       "expires_at": "2026-12-21T19:15:00Z"
+    },
+    {
+      "id": "0198f2d0-0009-7000-8000-000000000004",
+      "capability": "updateUser",
+      "class": "c",
+      "state": "awaiting_approval",
+      "actor": { "user_id": "0198f2d0-0002-7000-8000-000000000001", "via": "mcp" },
+      "params_hash": "9b74c9897bac770ffc029102a200c5de3c9f7b1d1e2f3a4b5c6d7e8f9a0b1c2d",
+      "preview": {
+        "summary": "Wijzig de rol van sanne.",
+        "resources": [ { "kind": "user", "id": "0198f2d0-0002-7000-8000-000000000004", "label": "sanne" } ],
+        "reversible": true,
+        "loses": "De rechten van de huidige rol vervallen.",
+        "changes": [ { "field": "role", "from": "member", "to": "admin" } ]
+      },
+      "preview_revision": "r1:3c59dc048e8850243be8079a5c74d079",
+      "created_at": "2026-12-21T19:30:00Z",
+      "expires_at": "2026-12-21T19:45:00Z"
     }
   ],
   "next_cursor": null

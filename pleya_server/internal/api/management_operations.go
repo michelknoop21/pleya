@@ -80,6 +80,16 @@ type OperationPreviewWire struct {
 	Resources  []PreviewResourceWire `json:"resources"`
 	Reversible bool                  `json:"reversible"`
 	Loses      string                `json:"loses,omitempty"`
+	Changes    []PreviewChangeWire   `json:"changes,omitempty"`
+}
+
+// PreviewChangeWire is OperationPreview.changes[]: wat de body van de route
+// zet, en waar de server het weet de waarde van nu. From ontbreekt als de
+// server de huidige waarde niet kent of niet toont.
+type PreviewChangeWire struct {
+	Field string          `json:"field"`
+	From  json.RawMessage `json:"from,omitempty"`
+	To    json.RawMessage `json:"to"`
 }
 
 // PreviewResourceWire is OperationPreview.resources[].
@@ -451,6 +461,20 @@ func (s *Server) buildPreview(ctx context.Context, a actor, c capability, p opPa
 		preview.Resources = append(preview.Resources, PreviewResourceWire{Kind: string(ref.kind), ID: rid, Label: label})
 		states = append(states, resourceState{Kind: string(ref.kind), ID: rid, State: res.State})
 	}
+	changes, err := s.previewChanges(ctx, c, p, states)
+	if err != nil {
+		return preview, nil, err
+	}
+	preview.Changes = changes
+	if len(changes) > 0 {
+		// De revisie bindt ook wat de mens als huidige waarde zag: verandert
+		// die, dan klopt de preview niet meer (review B I2).
+		raw, err := json.Marshal(changes)
+		if err != nil {
+			return preview, nil, err
+		}
+		states = append(states, resourceState{Kind: "~changes", State: raw})
+	}
 	summary := c.summary
 	if strings.Contains(summary, "%s") {
 		label := ""
@@ -461,6 +485,122 @@ func (s *Server) buildPreview(ctx context.Context, a actor, c capability, p opPa
 	}
 	preview.Summary = summary
 	return preview, states, nil
+}
+
+// previewChanges maakt OperationPreview.changes: per veld van de body de
+// nieuwe waarde, en waar de server hem kent de huidige (review B I2). Geen
+// geheimen: params met een geheim veld komen hier niet (containsSecret), en
+// een geheim veld slaat hij voor de zekerheid toch over.
+func (s *Server) previewChanges(ctx context.Context, c capability, p opParams, states []resourceState) ([]PreviewChangeWire, error) {
+	if c.name == "deleteMetadataOverride" {
+		return []PreviewChangeWire{{Field: p.Path["field"], To: json.RawMessage("null")}}, nil
+	}
+	body := p.bodyObject()
+	if len(body) == 0 {
+		return nil, nil
+	}
+	current, err := s.currentValues(ctx, c, p, states)
+	if err != nil {
+		return nil, err
+	}
+	// Eén regel per veld zoals de handler het leest: sleutels die encoding/json
+	// op hetzelfde veld legt vallen samen, en de laatste wint (bodyField).
+	byFold := map[string]string{}
+	for field := range body {
+		folded := foldJSONName(field)
+		if secretFieldNames[folded] {
+			continue
+		}
+		if name, ok := byFold[folded]; !ok || field < name {
+			byFold[folded] = field
+		}
+	}
+	folds := make([]string, 0, len(byFold))
+	for folded := range byFold {
+		folds = append(folds, folded)
+	}
+	sort.Slice(folds, func(i, j int) bool { return strings.ToLower(byFold[folds[i]]) < strings.ToLower(byFold[folds[j]]) })
+	out := make([]PreviewChangeWire, 0, len(folds))
+	for _, folded := range folds {
+		value, _ := p.bodyField(byFold[folded])
+		change := PreviewChangeWire{Field: strings.ToLower(byFold[folded]), To: compactJSON(value)}
+		if from, ok := current[folded]; ok {
+			change.From = compactJSON(from)
+		}
+		out = append(out, change)
+	}
+	return out, nil
+}
+
+// currentValues geeft de huidige waarde per gevouwen veldnaam, voor de
+// capabilities waar de server die kent. Alleen wat de voorbereider via de
+// gewone leesroute ook zou zien: voor b en c is hij beheerder, voor a gaat het
+// om zijn eigen collectie.
+func (s *Server) currentValues(ctx context.Context, c capability, p opParams, states []resourceState) (map[string]json.RawMessage, error) {
+	stateOf := func(kind resourceKind) map[string]json.RawMessage {
+		for _, st := range states {
+			if st.Kind == string(kind) {
+				var m map[string]json.RawMessage
+				if json.Unmarshal(st.State, &m) == nil {
+					return m
+				}
+			}
+		}
+		return nil
+	}
+	pick := func(m map[string]json.RawMessage, names ...string) map[string]json.RawMessage {
+		out := map[string]json.RawMessage{}
+		for _, name := range names {
+			if v, ok := m[name]; ok {
+				out[foldJSONName(name)] = v
+			}
+		}
+		return out
+	}
+	switch c.name {
+	case "updateUser":
+		return pick(stateOf(resUser), "role"), nil
+	case "updateCollection":
+		return pick(stateOf(resCollection), "title", "visibility"), nil
+	case "updateLibrary":
+		return pick(stateOf(resLibrary), "title"), nil
+	case "setUserPermissions":
+		userID, err := id.Parse(p.Path["id"])
+		if err != nil {
+			return nil, nil
+		}
+		perms, err := s.resources(ctx).UserPermissions(ctx, userID)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]json.RawMessage{foldJSONName("permissions"): perms}, nil
+	case "patchSettings":
+		raw, err := json.Marshal(settingsWire(s.settings()))
+		if err != nil {
+			return nil, err
+		}
+		var wire map[string]struct {
+			Value json.RawMessage `json:"value"`
+		}
+		if err := json.Unmarshal(raw, &wire); err != nil {
+			return nil, err
+		}
+		out := map[string]json.RawMessage{}
+		for key, v := range wire {
+			out[foldJSONName(key)] = v.Value
+		}
+		return out, nil
+	}
+	return nil, nil
+}
+
+// compactJSON geeft een JSON-waarde zonder witruimte.
+func compactJSON(raw json.RawMessage) json.RawMessage {
+	var buf bytes.Buffer
+	if err := json.Compact(&buf, raw); err != nil {
+		return raw
+	}
+	return buf.Bytes()
 }
 
 // previewRevision bindt capability, klasse, params en de toestand van elke

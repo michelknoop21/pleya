@@ -450,6 +450,9 @@ type Reader interface {
 	// SessionOwner geeft de gebruiker van een niet-ingetrokken sessie, of
 	// ErrNotFound.
 	SessionOwner(ctx context.Context, sessionID id.ID) (id.ID, error)
+	// UserPermissions geeft de bibliotheekrechten van een gebruiker in de vorm
+	// van PUT /users/{id}/permissions, gesorteerd op bibliotheek.
+	UserPermissions(ctx context.Context, userID id.ID) (json.RawMessage, error)
 }
 
 type querier interface {
@@ -473,6 +476,25 @@ func (r txReader) CollectionOwner(ctx context.Context, collectionID id.ID) (id.I
 
 func (r txReader) SessionOwner(ctx context.Context, sessionID id.ID) (id.ID, error) {
 	return sessionOwner(ctx, r.tx, true, sessionID)
+}
+
+func (r txReader) UserPermissions(ctx context.Context, userID id.ID) (json.RawMessage, error) {
+	return userPermissions(ctx, r.tx, userID)
+}
+
+// UserPermissions geeft de bibliotheekrechten van een gebruiker.
+func (s *Store) UserPermissions(ctx context.Context, userID id.ID) (json.RawMessage, error) {
+	return userPermissions(ctx, s.pool, userID)
+}
+
+func userPermissions(ctx context.Context, q querier, userID id.ID) (json.RawMessage, error) {
+	var raw []byte
+	err := q.QueryRow(ctx, `SELECT coalesce(jsonb_agg(jsonb_build_object('library_id', library_id, 'permission', permission)
+		ORDER BY library_id), '[]'::jsonb) FROM library_permissions WHERE user_id = $1`, userID).Scan(&raw)
+	if err != nil {
+		return nil, fmt.Errorf("bibliotheekrechten lezen: %w", err)
+	}
+	return raw, nil
 }
 
 // SessionOwner geeft de gebruiker van een niet-ingetrokken sessie.

@@ -7651,6 +7651,29 @@ components:
         loses:
           type: string
           description: Bij a2 en c, wat er verdwijnt, in één zin.
+        changes:
+          type: array
+          description: |
+            Wat de body van de route zet, één regel per veld zoals de route het
+            leest, gesorteerd op veldnaam. Door de server gemaakt uit `params`,
+            nooit door de agent aangeleverd, en zonder geheimen. De revisie bindt
+            ook de huidige waarden: verandert er een, dan volgt
+            `operation.revision_mismatch`. Afwezig als de route geen body heeft.
+          items: { $ref: "#/components/schemas/OperationPreviewChange" }
+
+    OperationPreviewChange:
+      type: object
+      required: [field, to]
+      properties:
+        field:
+          type: string
+          description: Veldnaam uit de body van de route, of bij `deleteMetadataOverride` het veld uit het pad.
+        from:
+          description: |
+            De huidige waarde, als de server die kent en de voorbereider haar via
+            de gewone leesroute ook ziet. Afwezig betekent onbekend, niet leeg.
+        to:
+          description: De nieuwe waarde uit `params`; `null` bij weghalen.
 
     OperationPage:
       allOf:

@@ -812,7 +812,7 @@
     {
       "file": "operation_page.json",
       "schema": "OperationPage",
-      "note": "G1: een mislukte a2-operation met de fout van de route"
+      "note": "G1: een mislukte a2-operation met de fout van de route, en een rolwijziging van klasse c met preview.changes"
     },
     {
       "file": "approve_operation_request.json",

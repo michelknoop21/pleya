@@ -126,6 +126,19 @@ type opParams struct {
 	Body  json.RawMessage   `json:"body,omitempty"`
 }
 
+// bodyObject leest de body als object; een andere vorm of geen body geeft nil.
+// Voor de klassering telt bodyField, dat sleutels vouwt zoals encoding/json.
+func (p opParams) bodyObject() map[string]json.RawMessage {
+	if len(p.Body) == 0 {
+		return nil
+	}
+	var out map[string]json.RawMessage
+	if json.Unmarshal(p.Body, &out) != nil {
+		return nil
+	}
+	return out
+}
+
 // bodyField zoekt een veld van de body zoals encoding/json het aan een
 // structveld koppelt: hoofdletterongevoelig met dezelfde vouwing, en bij meer
 // sleutels die erop passen wint de laatste. De handler decodeert zo; een
