@@ -1,6 +1,8 @@
 package api
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"strings"
@@ -284,8 +286,31 @@ func (s *Server) handleListUsers(w http.ResponseWriter, r *http.Request) {
 }
 
 type updateUserRequest struct {
-	Role     *string `json:"role"`
-	Password *string `json:"password"`
+	Role     *string        `json:"role"`
+	Password optionalSecret `json:"password"`
+}
+
+// optionalSecret onthoudt of de sleutel in de body stond, ook met de waarde
+// null. Voor een API-token telt alleen dat: elke aanwezigheid van password
+// wordt geweigerd (G1, review C1), zodat "password": null geen rolwijziging
+// langs de gate smokkelt.
+type optionalSecret struct {
+	present bool
+	value   *string
+}
+
+func (o *optionalSecret) UnmarshalJSON(raw []byte) error {
+	o.present = true
+	if string(bytes.TrimSpace(raw)) == "null" {
+		o.value = nil
+		return nil
+	}
+	var v string
+	if err := json.Unmarshal(raw, &v); err != nil {
+		return err
+	}
+	o.value = &v
+	return nil
 }
 
 // handleUpdateUser is admin, of owner op zichzelf (specificatie 16.3).
@@ -312,7 +337,14 @@ func (s *Server) handleUpdateUser(w http.ResponseWriter, r *http.Request) {
 	if !s.decodeBody(w, r, &body, CodeUserNotFound) {
 		return
 	}
-	if body.Role == nil && body.Password == nil {
+	// G1 (contractvoorstel hoofdstuk 2): een API-token zet nooit een
+	// wachtwoord, en een body met de sleutel password gaat voor een token nooit
+	// verder, ook niet met de waarde null. Dit is de tweede grens naast de gate.
+	if req.viaAPIToken && body.Password.present {
+		s.refuseAPIToken(w, r, auditUpdateUser, targetID.String())
+		return
+	}
+	if body.Role == nil && body.Password.value == nil {
 		writeError(w, s.log, CodeUserNotFound, "role or password required", nil)
 		return
 	}
@@ -332,15 +364,11 @@ func (s *Server) handleUpdateUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var hash *string
-	if body.Password != nil {
-		// G1 (contractvoorstel hoofdstuk 2): een API-token zet nooit een
-		// wachtwoord, voor niemand. Anders logt een agent als de owner in en
-		// keurt hij als mens goed. Een beheerder in Pleya Web reset zoals nu.
-		if req.viaAPIToken {
-			s.refuseAPIToken(w, r, auditUpdateUser, targetID.String())
-			return
-		}
-		if len(*body.Password) < minPasswordLength {
+	if body.Password.value != nil {
+		// Een API-token komt hier niet (zie boven). Anders logt een agent als
+		// de owner in en keurt hij als mens goed. Een beheerder in Pleya Web
+		// reset zoals nu.
+		if len(*body.Password.value) < minPasswordLength {
 			writeError(w, s.log, CodeUserNotFound, "password too short", nil)
 			return
 		}
@@ -352,7 +380,7 @@ func (s *Server) handleUpdateUser(w http.ResponseWriter, r *http.Request) {
 			writeError(w, s.log, CodeUserNotFound, "not found", nil)
 			return
 		}
-		h, err := auth.HashPassword(*body.Password, s.opts.Argon2)
+		h, err := auth.HashPassword(*body.Password.value, s.opts.Argon2)
 		if err != nil {
 			writeInternal(w, s.log, err)
 			return

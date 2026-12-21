@@ -83,7 +83,10 @@ func (s *Server) gate(capName string, next http.HandlerFunc) http.HandlerFunc {
 		}
 		// Een wachtwoord zetten weigert de handler zelf, voor elk API-token en met
 		// auth.scope_insufficient (hoofdstuk 2): een akkoord helpt daar niet.
-		if capName == "updateUser" && p.hasField("password") {
+		// Alleen een echte, niet-lege tekst telt als wachtwoord: "password":
+		// null of "" naast een rol zou anders de rolwijziging langs de gate
+		// brengen (review C1). Al het andere klasseert de gate gewoon.
+		if pw, ok := p.fieldString("password"); capName == "updateUser" && ok && pw != "" {
 			next(w, r)
 			return
 		}

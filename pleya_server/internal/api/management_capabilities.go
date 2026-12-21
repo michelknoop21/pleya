@@ -1,10 +1,13 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/edde746/plezy/pleya_server/internal/auth"
 	"github.com/edde746/plezy/pleya_server/internal/id"
@@ -123,27 +126,67 @@ type opParams struct {
 	Body  json.RawMessage   `json:"body,omitempty"`
 }
 
-// bodyObject leest de body als object; een andere vorm of geen body geeft nil.
-func (p opParams) bodyObject() map[string]json.RawMessage {
+// bodyField zoekt een veld van de body zoals encoding/json het aan een
+// structveld koppelt: hoofdletterongevoelig met dezelfde vouwing, en bij meer
+// sleutels die erop passen wint de laatste. De handler decodeert zo; een
+// exacte opzoeking in een map zou bij {"visibility":"private","Visibility":
+// "everyone"} iets anders zien dan de handler (G1, review I1).
+func (p opParams) bodyField(name string) (json.RawMessage, bool) {
 	if len(p.Body) == 0 {
-		return nil
+		return nil, false
 	}
-	var out map[string]json.RawMessage
-	if json.Unmarshal(p.Body, &out) != nil {
-		return nil
+	dec := json.NewDecoder(bytes.NewReader(p.Body))
+	if tok, err := dec.Token(); err != nil || tok != json.Delim('{') {
+		return nil, false
 	}
-	return out
+	want := foldJSONName(name)
+	var found json.RawMessage
+	ok := false
+	for dec.More() {
+		tok, err := dec.Token()
+		if err != nil {
+			return nil, false
+		}
+		key, _ := tok.(string)
+		var raw json.RawMessage
+		if err := dec.Decode(&raw); err != nil {
+			return nil, false
+		}
+		if foldJSONName(key) == want {
+			found, ok = raw, true
+		}
+	}
+	return found, ok
+}
+
+// foldJSONName is de vouwing waarmee encoding/json een sleutel aan een
+// structveld koppelt (appendFoldedName in encoding/json/fold.go): ASCII naar
+// hoofdletters, overige tekens via ToUpper(ToLower(r)). Zo vallen ook de
+// Kelvin-K en de lange s samen met k en s.
+func foldJSONName(name string) string {
+	var b strings.Builder
+	for _, r := range name {
+		if r < utf8.RuneSelf {
+			if 'a' <= r && r <= 'z' {
+				r -= 'a' - 'A'
+			}
+			b.WriteRune(r)
+			continue
+		}
+		b.WriteRune(unicode.ToUpper(unicode.ToLower(r)))
+	}
+	return b.String()
 }
 
 // hasField zegt of de body dit veld draagt, ook met de waarde null.
 func (p opParams) hasField(name string) bool {
-	_, ok := p.bodyObject()[name]
+	_, ok := p.bodyField(name)
 	return ok
 }
 
 // fieldString leest een tekstveld uit de body.
 func (p opParams) fieldString(name string) (string, bool) {
-	raw, ok := p.bodyObject()[name]
+	raw, ok := p.bodyField(name)
 	if !ok {
 		return "", false
 	}
@@ -321,7 +364,7 @@ func classifyCreateCollection(_ *Server, _ context.Context, _ actor, p opParams)
 			return classB // een onleesbare waarde behandelt de gate als delen
 		}
 	}
-	if raw, ok := p.bodyObject()["shared_with"]; ok && strings.TrimSpace(string(raw)) != "null" && strings.TrimSpace(string(raw)) != "[]" {
+	if raw, ok := p.bodyField("shared_with"); ok && strings.TrimSpace(string(raw)) != "null" && strings.TrimSpace(string(raw)) != "[]" {
 		return classB
 	}
 	return classA
@@ -370,11 +413,17 @@ func classifyUpdateUser(_ *Server, _ context.Context, a actor, _ opParams) opCla
 var errSecretInParams = errors.New("params dragen een geheim")
 
 // secretFieldNames zijn de veldnamen die nooit door een operation gaan. Een
-// geheim hoort niet bij de agent en niet in management_operations.params.
-var secretFieldNames = map[string]bool{
-	"password": true, "refresh_token": true, "access_token": true, "secret": true,
-	"token": true, "setup_code": true, "stream_token": true, "device_key": true,
-}
+// geheim hoort niet bij de agent en niet in management_operations.params. De
+// sleutels zijn gevouwen met foldJSONName, zodat elke schrijfwijze die
+// encoding/json aan het veld koppelt ook hier telt.
+var secretFieldNames = func() map[string]bool {
+	out := map[string]bool{}
+	for _, name := range []string{"password", "refresh_token", "access_token", "secret",
+		"token", "setup_code", "stream_token", "device_key"} {
+		out[foldJSONName(name)] = true
+	}
+	return out
+}()
 
 // containsSecret zoekt in elke laag van een JSON-waarde naar een geheim veld.
 func containsSecret(raw json.RawMessage) bool {
@@ -387,7 +436,7 @@ func containsSecret(raw json.RawMessage) bool {
 		switch value := node.(type) {
 		case map[string]any:
 			for k, child := range value {
-				if secretFieldNames[strings.ToLower(k)] || walk(child) {
+				if secretFieldNames[foldJSONName(k)] || walk(child) {
 					return true
 				}
 			}
