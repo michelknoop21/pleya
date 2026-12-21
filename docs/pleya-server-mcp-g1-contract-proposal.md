@@ -111,8 +111,9 @@ Alle routes vallen onder `/pleya/v1`, tag `administration`.
 | `POST /management/operations/{operation_id}/cancel` | `cancelOperation` | voorbereider of admin | Alleen vóór uitvoeren |
 | `POST /auth/webauthn/registration/options` | `startPasskeyRegistration` | menselijke sessie, wachtwoord opnieuw ingevoerd | Alleen over een HTTPS-route; zie hoofdstuk 6 |
 | `POST /auth/webauthn/registration` | `finishPasskeyRegistration` | idem | Slaat de publieke sleutel op |
-| `GET /auth/webauthn/credentials` | `listPasskeys` | eigen account, menselijke sessie; geen API-token | Naam, aanmaakdatum, laatst gebruikt |
-| `DELETE /auth/webauthn/credentials/{credential_id}` | `deletePasskey` | menselijke sessie, wachtwoord opnieuw ingevoerd | Verwijdert een passkey |
+| `GET /auth/webauthn/credentials` | `listPasskeys` | eigen account, menselijke sessie; geen API-token. Een beheerder ziet met `?user_id=` die van een ander (hoofdstuk 6) | Naam, aanmaakdatum, laatst gebruikt |
+| `POST /auth/webauthn/credentials/{credential_id}/deletion/options` | `startPasskeyDeletion` | menselijke sessie over de HTTPS-route, eigen passkey | WebAuthn-opties waarmee een passkey van het account het verwijderen bevestigt (hoofdstuk 6) |
+| `DELETE /auth/webauthn/credentials/{credential_id}` | `deletePasskey` | menselijke sessie, wachtwoord opnieuw ingevoerd; bij een eigen passkey ook een assertie, bij die van een ander een beheerder (hoofdstuk 6) | Verwijdert een passkey |
 
 ## 5. Nieuwe schema's
 
@@ -196,6 +197,18 @@ OperationPreview:
           label: { type: string }
     reversible: { type: boolean }
     loses: { type: string, description: "Bij a2 en c: wat er verdwijnt, in één zin." }
+    changes:
+      type: array
+      description: "Optioneel (fixronde review B I2): per veld van de body de nieuwe waarde en, waar de server die kent, de huidige. Zonder geheimen. De revisie bindt ook de huidige waarden."
+      items: { $ref: "#/components/schemas/OperationPreviewChange" }
+
+OperationPreviewChange:
+  type: object
+  required: [field, to]
+  properties:
+    field: { type: string }
+    from: { description: "Huidige waarde; afwezig betekent onbekend." }
+    to: { description: "Nieuwe waarde uit params; null bij weghalen." }
 
 ApproveOperationRequest:
   type: object
@@ -206,7 +219,8 @@ ApproveOperationRequest:
     webauthn: { $ref: "#/components/schemas/WebAuthnAssertion", description: "Verplicht bij klasse c." }
 ```
 
-`WebAuthnAssertion`, `PasskeyRegistrationOptions` en `Passkey` volgen de WebAuthn Level 2-vorm
+`WebAuthnAssertion`, `PasskeyRegistrationOptions`, `PasskeyDeletionOptions` (optioneel
+`confirmation`) en `Passkey` volgen de WebAuthn Level 2-vorm
 (`id`, `rawId`, `response.clientDataJSON`, `response.authenticatorData`, `response.signature`,
 `response.userHandle`, `type`).
 
@@ -231,9 +245,25 @@ de B- en C-routes, een rolwijziging, `createUser`, `createApiToken` en een wacht
   HTTPS-route; dat is genoeg voor een ontwikkeltest, niet voor "klaar".
 - **Registratie:** alleen over die HTTPS-route, met een menselijke sessie (hoofdstuk 3), met
   het wachtwoord opnieuw ingevoerd. Heeft het account al een passkey, dan bevestigt de bestaande
-  passkey ook de nieuwe. API-tokens en MCP kunnen nooit een passkey registreren. Omdat een agent
-  geen eigen menselijk account kan maken (hoofdstuk 2), kan hij ook geen software-passkey op zo'n
-  account zetten.
+  passkey ook de nieuwe. Een registratie die zonder bevestiging begon, controleert bij het
+  afronden onder een vergrendeling van het account dat er nog steeds geen passkey is; anders
+  `operation.passkey_required`. API-tokens en MCP kunnen nooit een passkey registreren. Omdat een
+  agent geen eigen menselijk account kan maken (hoofdstuk 2), kan hij ook geen software-passkey op
+  zo'n account zetten. Een credential-id dat al geregistreerd is geeft
+  `operation.passkey_already_registered`.
+- **Verwijderen** (fixronde review A I1, besloten 21 december 2026, gedelegeerd door Michel, terug te draaien): een eigen passkey verwijderen vraagt
+  naast het wachtwoord een geslaagde assertie van een passkey van hetzelfde account, op een
+  challenge van `startPasskeyDeletion` die aan gebruiker, sessie en de te verwijderen passkey
+  gebonden is. Anders maakt een sessie met het wachtwoord de bevestiging hierboven decoratief:
+  eerst verwijderen, dan zonder bevestiging registreren. Heeft het account alleen verdachte
+  passkeys, dan is er niets te bevestigen en volstaat het wachtwoord: een verdachte passkey keurt
+  niets goed. Herstelpad voor wie zijn apparaat kwijt is: een beheerder in een menselijke sessie
+  ziet (`listPasskeys?user_id=`) en verwijdert met zijn eigen wachtwoord de passkey van een
+  ander. Een owner die de enige beheerder is en zijn enige passkey kwijt is, heeft dat pad niet;
+  zijn herstel loopt buiten de API om (operatorhandeling op de server).
+- **Eén poging per challenge:** een mislukte assertie of attestatie verbruikt de challenge, ook
+  bij registreren en verwijderen, maar pas nadat vaststaat dat de challenge bij deze gebruiker,
+  sessie en handeling hoort.
 
 ## 7. Foutcodes
 
@@ -253,6 +283,7 @@ is een besluit; dit voorstel vraagt het aan.
 | `operation.passkey_required` | 403 | Klasse C zonder geldige assertie met user verification |
 | `operation.permission_revoked` | 403 | Het recht verdween tussen voorbereiden, goedkeuren en uitvoeren |
 | `operation.already_finished` | 409 | Annuleren na uitvoeren |
+| `operation.passkey_already_registered` | 409 | Een passkey registreren waarvan het credential-id al bestaat (fixronde review A M2) |
 
 Voor de laatste beheerder komt `auth.last_admin` (409), naast het bestaande
 `auth.owner_immutable`, op de REST-routes en als `outcome.error` van een operation.
@@ -275,7 +306,9 @@ stilletjes breekt:
 - De controle zit in `internal/auth`, dus ze geldt voor de operation en voor de REST-route.
 - `setUserPermissions` wijzigt geen rol en valt er niet onder.
 - Een passkey verwijderen kost nooit de toegang tot de server. Zonder passkey is klasse C alleen
-  niet beschikbaar; inloggen en A, A2 en B blijven werken.
+  niet beschikbaar; inloggen en A, A2 en B blijven werken. Dat een eigen passkey verwijderen een
+  assertie van een passkey van het account vraagt (hoofdstuk 6) verandert daar niets aan: het
+  gaat om het vermogen om klasse C goed te keuren, niet om de toegang tot de server.
 
 ## 9. De gate op de oude REST-routes
 
@@ -298,6 +331,13 @@ stilletjes breekt:
   reden: zonder die weigeringen werkt de gate niet.
 - Uitvoeren verbruikt de operation in één transactie met de wijziging, zodat dubbel uitvoeren
   onmogelijk is.
+- Afwijking in de bouw (fixronde review B M1): de wijziging loopt via de bestaande route en dus
+  niet in dezelfde transactie als het verbruik. Wat wel in één transactie zit: de operation
+  `FOR UPDATE`, de revisie opnieuw uitgerekend met de resources `FOR SHARE`, en de overgang
+  `approved` naar `executing`. Dubbel uitvoeren blijft onmogelijk. Er blijft een kort venster
+  tussen het verbruik en de route waarin een gelijktijdige wijziging van de resource niet gezien
+  wordt. Een 5xx, een verlopen context of een paniek van de route geeft `unknown`, een 4xx
+  `failed`; lukt het vastleggen van de uitkomst niet, dan opnieuw en daarna `unknown`.
 
 ## 10. MCP
 
@@ -323,7 +363,9 @@ nummers zijn voorlopig en volgen op `0038`.
   approved_at).
 - `0040_webauthn_credentials.sql`: `webauthn_credentials` (id, user_id, credential_id uniek,
   public_key, sign_count, suspect, transports, name, created_at, last_used_at) en
-  `webauthn_challenges` (kort levend, één keer bruikbaar, met de koppeling uit hoofdstuk 6).
+  `webauthn_challenges` (kort levend, één keer bruikbaar, met de koppeling uit hoofdstuk 6;
+  doel `registration`, `approval` of `deletion`, en bij `deletion` de kolom
+  `target_credential_id`).
 
 Proeven voor upgrade, migratie en rollback draaien alleen op geïsoleerde data
 (`pleya_server/scripts/test-db.sh`).
