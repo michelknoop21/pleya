@@ -263,11 +263,12 @@ class PlatformDetector {
     return isHandheld(context) && !isTablet(context);
   }
 
-  /// A phone running the iOS app: [isPhone] without Android phones. For
-  /// surfaces that follow the iPhone northstar set (DEC-090), which has no
-  /// Android counterpart. Inherits [isTablet]'s classification.
+  /// A phone running the iOS app: [isPhone] without Android phones and without
+  /// the iOS app on a Mac. For surfaces that follow the iPhone northstar set
+  /// (DEC-090), which has no Android counterpart. Inherits [isTablet]'s
+  /// classification, so 2x iPhones (XR, 11) still count as tablets.
   static bool isIPhone(BuildContext context) {
-    return isHandheldIOS(context) && isPhone(context);
+    return isHandheldIOS(context) && isPhone(context) && !TvDetectionService.isIOSAppOnMacSync();
   }
 
   /// A real iPad. The shipped macOS build is this same iOS app ("Designed for

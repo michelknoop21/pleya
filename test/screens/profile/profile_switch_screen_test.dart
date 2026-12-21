@@ -378,6 +378,39 @@ void main() {
       expect(ownerLabel.style?.color, Colors.white);
     }, variant: iPhone);
 
+    for (final dark in [true, false]) {
+      testWidgets('the tile names read on the background (${dark ? 'dark' : 'light'} theme)', (tester) async {
+        sizeView(tester, logical: const Size(402, 874), ratio: 3);
+        final harness = await _Harness.create(profiles: twoProfiles());
+
+        await tester.pumpWidget(harness.build(requireSelection: true, dark: dark));
+        await tester.pumpAndSettle();
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+
+        final background = monoTheme(dark: dark).scaffoldBackgroundColor;
+        for (final name in ['Owner', 'Kid']) {
+          final ink = tester.widget<Text>(find.text(name)).style!.color!;
+          expect(_contrast(ink, background), greaterThanOrEqualTo(4.5), reason: '$name: $ink on $background');
+        }
+        final lettering = tester.widget<PleyaWordmark>(find.byType(PleyaWordmark)).letteringColor!;
+        expect(_contrast(lettering, background), greaterThanOrEqualTo(4.5));
+      }, variant: iPhone);
+    }
+
+    testWidgets('the iOS app on a Mac keeps the existing gate', (tester) async {
+      TvDetectionService.debugSetIOSAppOnMacOverride(true);
+      addTearDown(() => TvDetectionService.debugSetIOSAppOnMacOverride(null));
+      sizeView(tester, logical: const Size(402, 874), ratio: 3);
+      final harness = await _Harness.create(profiles: twoProfiles());
+
+      await tester.pumpWidget(harness.build(requireSelection: true));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PleyaWordmark), findsNothing);
+      expect(find.text(t.profiles.add), findsNothing);
+    }, variant: iPhone);
+
     testWidgets('Android phones keep the existing gate', (tester) async {
       sizeView(tester, logical: const Size(402, 874), ratio: 3);
       final harness = await _Harness.create(profiles: twoProfiles());
@@ -527,7 +560,7 @@ class _Harness {
   }
 
   /// [binder] is only needed by tests that start an activation.
-  Widget build({bool requireSelection = false, ActiveProfileBinder? binder}) {
+  Widget build({bool requireSelection = false, ActiveProfileBinder? binder, bool dark = true}) {
     return TranslationProvider(
       child: MultiProvider(
         providers: [
@@ -539,7 +572,7 @@ class _Harness {
           if (binder != null) Provider<ActiveProfileBinder>.value(value: binder),
         ],
         child: MaterialApp(
-          theme: monoTheme(dark: true),
+          theme: monoTheme(dark: dark),
           home: ProfileSwitchScreen(requireSelection: requireSelection),
         ),
       ),
@@ -617,4 +650,13 @@ class _FakeProfileConnectionRegistry extends ProfileConnectionRegistry {
 
   @override
   Stream<List<ProfileConnection>> watchAll() => Stream.value(const []);
+}
+
+/// WCAG contrast ratio between two opaque colours.
+double _contrast(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  final hi = la > lb ? la : lb;
+  final lo = la > lb ? lb : la;
+  return (hi + 0.05) / (lo + 0.05);
 }

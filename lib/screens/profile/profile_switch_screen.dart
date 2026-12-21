@@ -688,7 +688,13 @@ class _GateTileState extends State<_GateTile> {
     final highlight = _hovering || _focused;
     final squircle = widget.squircle;
     final avatarSize = squircle ? _gateSquircleSize : 120.0;
-    final labelColor = highlight || squircle ? Colors.white : theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    // Northstar 16 draws the iPhone names in full ink; onSurface is that ink
+    // in the dark theme and stays readable in the light one.
+    final labelColor = squircle
+        ? theme.colorScheme.onSurface
+        : highlight
+        ? Colors.white
+        : theme.colorScheme.onSurface.withValues(alpha: 0.6);
     return FocusableActionDetector(
       focusNode: widget.focusNode,
       autofocus: widget.autofocus,

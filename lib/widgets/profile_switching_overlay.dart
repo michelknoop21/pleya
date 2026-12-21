@@ -65,6 +65,11 @@ class _ProfileSwitchingOverlayState extends State<ProfileSwitchingOverlay> {
   Widget build(BuildContext context) {
     final onCancel = widget.onCancel;
     final target = PlatformDetector.isIPhone(context) ? widget.profile : null;
+    // The comp sits on the app's own background, so its ink follows the theme
+    // (white in dark, dark in light); the plain spinner keeps its black wash
+    // with white ink.
+    final theme = Theme.of(context);
+    final ink = target != null ? theme.colorScheme.onSurface : Colors.white;
     // Netflix-style fade to (near) black with a centered spinner + label.
     return Positioned.fill(
       child: TweenAnimationBuilder<double>(
@@ -74,24 +79,20 @@ class _ProfileSwitchingOverlayState extends State<ProfileSwitchingOverlay> {
         builder: (context, v, child) => Opacity(opacity: v, child: child),
         child: Stack(
           children: [
-            // The comp fades to the app's own dark grey; the plain spinner keeps
-            // its near-black wash.
             ModalBarrier(
-              color: target != null
-                  ? Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.95)
-                  : const Color(0xF2000000),
+              color: target != null ? theme.scaffoldBackgroundColor.withValues(alpha: 0.95) : const Color(0xF2000000),
               dismissible: false,
             ),
             if (target != null)
-              const Positioned(
+              Positioned(
                 top: 0,
                 left: 0,
                 right: 0,
                 child: SafeArea(
                   bottom: false,
                   child: Padding(
-                    padding: EdgeInsets.only(top: 48),
-                    child: Center(child: PleyaWordmark(height: 32)),
+                    padding: const EdgeInsets.only(top: 48),
+                    child: Center(child: PleyaWordmark(height: 32, letteringColor: ink)),
                   ),
                 ),
               ),
@@ -113,7 +114,7 @@ class _ProfileSwitchingOverlayState extends State<ProfileSwitchingOverlay> {
                       textAlign: TextAlign.center,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white, fontSize: 17),
+                      style: TextStyle(color: ink, fontSize: 17),
                     ),
                     const SizedBox(height: 32),
                     // The comp has no label under the spinner; screen readers
@@ -124,9 +125,7 @@ class _ProfileSwitchingOverlayState extends State<ProfileSwitchingOverlay> {
                       child: SizedBox(
                         width: 56,
                         height: 56,
-                        child: CircularProgressIndicator(
-                          color: Theme.of(context).extension<MonoTokens>()?.accent ?? Colors.white,
-                        ),
+                        child: CircularProgressIndicator(color: theme.extension<MonoTokens>()?.accent ?? ink),
                       ),
                     ),
                   ] else ...[
@@ -144,7 +143,7 @@ class _ProfileSwitchingOverlayState extends State<ProfileSwitchingOverlay> {
                       onPressed: onCancel,
                       child: TextButton(
                         onPressed: onCancel,
-                        style: TextButton.styleFrom(foregroundColor: Colors.white),
+                        style: TextButton.styleFrom(foregroundColor: ink),
                         child: Text(t.common.cancel),
                       ),
                     ),
