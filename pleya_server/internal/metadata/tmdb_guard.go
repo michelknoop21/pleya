@@ -39,7 +39,10 @@ var (
 		netip.MustParsePrefix("240.0.0.0/4"), // ook 255.255.255.255
 		netip.MustParsePrefix("fec0::/10"),   // verouderd site-local
 		netip.MustParsePrefix("64:ff9b:1::/48"),
-		netip.MustParsePrefix("::/96"), // IPv4-compatible
+		netip.MustParsePrefix("::/96"),         // IPv4-compatible
+		netip.MustParsePrefix("2001::/32"),     // Teredo, IPv4 versleuteld erin
+		netip.MustParsePrefix("2001:db8::/32"), // documentatie
+		netip.MustParsePrefix("100::/64"),      // discard-only
 	}
 )
 

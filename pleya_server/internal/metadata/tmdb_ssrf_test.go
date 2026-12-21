@@ -227,6 +227,8 @@ func TestPubliekAdresHerkentWatNooitEenProviderIs(t *testing.T) {
 		"64:ff9b:1::a00:1": false, "::a00:1": false,
 		"0.1.2.3": false, "240.0.0.1": false, "255.255.255.255": false, "192.0.0.8": false,
 		"2002:808:808::1": true, "198.18.0.1": true,
+		"2001:0:4136:e378:8000:63bf:3fff:fdd2": false, "2001:db8::1": false, "100::1": false,
+		"2001:4860:4860::8888": true,
 	} {
 		if got := publicAddress(netip.MustParseAddr(raw)); got != want {
 			t.Errorf("publicAddress(%s) = %v, verwacht %v", raw, got, want)
@@ -375,16 +377,18 @@ func TestAdresgrensGeldtAlleenVoorDeProviderhostsNietVoorDeProxy(t *testing.T) {
 		}
 	}()
 	_, port, _ := net.SplitHostPort(ln.Addr().String())
-	g := &dialGuard{hosts: map[string]bool{"localhost": true}}
+	// Een IP-literal als providerhost: geen opzoeking, dus geen DNS-vraag.
+	g := &dialGuard{hosts: map[string]bool{"127.0.0.1": true}}
 	ctx := context.Background()
 
-	conn, err := g.dialContext(ctx, "tcp", ln.Addr().String())
+	proxy := &dialGuard{hosts: map[string]bool{"api.themoviedb.org": true}}
+	conn, err := proxy.dialContext(ctx, "tcp", ln.Addr().String())
 	if err != nil {
 		t.Fatalf("een proxy op een privé-adres werd geweigerd: %v", err)
 	}
 	conn.Close()
 
-	if conn, err := g.dialContext(ctx, "tcp", net.JoinHostPort("localhost", port)); err == nil {
+	if conn, err := g.dialContext(ctx, "tcp", net.JoinHostPort("127.0.0.1", port)); err == nil {
 		conn.Close()
 		t.Fatal("een providerhost op 127.0.0.1 werd gebeld")
 	} else if !errors.Is(err, errNonPublicAddress) {
