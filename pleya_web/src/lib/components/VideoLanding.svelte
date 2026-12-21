@@ -15,7 +15,8 @@
   const libraries = $derived(session.libraries.filter(library => library.kind === kind));
   const title = $derived(kind === 'movies' ? t('nav.films') : t('nav.series'));
   const allLabel = $derived(kind === 'movies' ? t('catalog.allFilms') : t('catalog.allSeries'));
-  const allHref = $derived(libraries.length === 1 ? `/libraries/${encodeURIComponent(libraries[0]!.id)}` : `/libraries?kind=${kind}`);
+  // De soortbrede ingang: één adres per soort, ook als er een bibliotheek bij komt of wegvalt.
+  const allHref = $derived(kind === 'movies' ? '/films/all' : '/series/all');
   let rows = $state<{id:string;title:string;items:Item[];href?:string;getParent?:ItemReader}[]>([]);
   let loading = $state(true);
   let error = $state<unknown>(null);

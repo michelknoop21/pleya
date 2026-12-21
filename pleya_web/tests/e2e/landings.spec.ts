@@ -62,3 +62,30 @@ test('a filled Series landing leads with episode rows and shows each series once
   await expectNoAxeViolations(page, 'Series landing');
   await expectNoHorizontalOverflow(page);
 });
+
+for (const kind of [{ slot: 'Films', path: '/films', all: 'All films' }, { slot: 'Series', path: '/series', all: 'All series' }]) {
+  test(`${kind.slot} landing opens the kind-wide catalog entry`, async ({ page }) => {
+    await signIn(page);
+    const slot = page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: kind.slot, exact: true });
+    test.skip(!await slot.count(), `requires a ${kind.slot} library`);
+    await page.goto(kind.path);
+    await page.getByRole('link', { name: new RegExp(`^${kind.all}`) }).click();
+    await expect(page).toHaveURL(new RegExp(`${kind.path}/all$`));
+    await expect(page.getByRole('heading', { name: kind.all, level: 1 })).toBeVisible();
+    await expect(slot).toHaveAttribute('aria-current', 'page');
+    // One library of the kind is the whole kind: the catalog itself. More than one: every library, no merged list.
+    const sort = page.getByRole('combobox', { name: 'Sort' });
+    const libraries = page.getByRole('main').locator('a[href^="/libraries/"]');
+    await expect(sort.or(libraries.first())).toBeVisible();
+    if (await sort.count()) {
+      await sort.selectOption('-added_at');
+      await expect(page).toHaveURL(new RegExp(`${kind.path}/all\\?sort=-added_at$`));
+      await page.reload();
+      await expect(page.getByRole('combobox', { name: 'Sort' })).toHaveValue('-added_at');
+    } else {
+      expect(await libraries.count()).toBeGreaterThan(1);
+    }
+    await expectNoAxeViolations(page, `${kind.all} entry`);
+    await expectNoHorizontalOverflow(page);
+  });
+}

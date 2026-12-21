@@ -23,7 +23,7 @@ describe('video kind landings',()=>{
   expect(screen.getByRole('heading',{name:'Recently added · Kids'})).toBeInTheDocument();
   expect(screen.queryByRole('heading',{name:'Recently added · TV'})).toBeNull();
   expect(screen.getByRole('heading',{name:'Films',level:1})).toBeInTheDocument();
-  expect(screen.getByRole('link',{name:/All films/})).toHaveAttribute('href','/libraries?kind=movies');
+  expect(screen.getByRole('link',{name:/All films/})).toHaveAttribute('href','/films/all');
   expect(document.querySelector('a[href="/libraries/film?watch=unwatched&sort=-added_at"]')).not.toBeNull();
   expect(h.items).toHaveBeenCalledWith('film',expect.objectContaining({genre:['Drama']}),expect.any(AbortSignal));
   expect(h.hub).not.toHaveBeenCalled();
@@ -35,7 +35,7 @@ describe('video kind landings',()=>{
   expect(h.hub).toHaveBeenCalledWith('next_up',{library_id:'tv',limit:24},expect.any(AbortSignal));
   expect(h.hub).toHaveBeenCalledWith('recently_added',{library_id:'tv',limit:24},expect.any(AbortSignal));
   expect(screen.getAllByRole('heading',{level:2})[0]).toHaveTextContent('Next episodes');
-  expect(screen.getByRole('link',{name:/All series/})).toHaveAttribute('href','/libraries/tv');
+  expect(screen.getByRole('link',{name:/All series/})).toHaveAttribute('href','/series/all');
  });
  it('shows one card per series in new episodes: the newest episode, also across seasons',async()=>{
   const at='2026-10-29T12:00:00Z';
