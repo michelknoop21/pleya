@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
@@ -222,6 +223,10 @@ func TestPubliekAdresHerkentWatNooitEenProviderIs(t *testing.T) {
 		"64:ff9b::a9fe:a9fe": false, "64:ff9b::7f00:1": false,
 		"8.8.8.8": true, "172.32.0.1": true, "100.128.0.1": true, "2606:4700::1111": true,
 		"::ffff:8.8.8.8": true, "64:ff9b::808:808": true,
+		"fec0::1": false, "2002:a00:1::1": false, "2002:a9fe:a9fe::1": false,
+		"64:ff9b:1::a00:1": false, "::a00:1": false,
+		"0.1.2.3": false, "240.0.0.1": false, "255.255.255.255": false, "192.0.0.8": false,
+		"2002:808:808::1": true, "198.18.0.1": true,
 	} {
 		if got := publicAddress(netip.MustParseAddr(raw)); got != want {
 			t.Errorf("publicAddress(%s) = %v, verwacht %v", raw, got, want)
@@ -347,5 +352,42 @@ func TestKandidaatMetArtworkURLNaarMetadataAdresWordtGenegeerdEnGelogd(t *testin
 	}
 	if n := strings.Count(logs.String(), "afbeelding ophalen mislukt"); n != 2 {
 		t.Fatalf("%d logregels over de genegeerde afbeeldingen, verwacht 2:\n%s", n, logs.String())
+	}
+}
+
+// De proxy uit de omgeving staat vaak op een privé-adres en moet bereikbaar
+// blijven: alleen een verbinding naar een vaste providerhost krijgt de
+// adrescontrole. Een providerhost die naar 127.0.0.1 wijst, wordt geweigerd;
+// hetzelfde adres als proxy (een ander doel) gaat door.
+func TestAdresgrensGeldtAlleenVoorDeProviderhostsNietVoorDeProxy(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	go func() {
+		for {
+			c, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			c.Close()
+		}
+	}()
+	_, port, _ := net.SplitHostPort(ln.Addr().String())
+	g := &dialGuard{hosts: map[string]bool{"localhost": true}}
+	ctx := context.Background()
+
+	conn, err := g.dialContext(ctx, "tcp", ln.Addr().String())
+	if err != nil {
+		t.Fatalf("een proxy op een privé-adres werd geweigerd: %v", err)
+	}
+	conn.Close()
+
+	if conn, err := g.dialContext(ctx, "tcp", net.JoinHostPort("localhost", port)); err == nil {
+		conn.Close()
+		t.Fatal("een providerhost op 127.0.0.1 werd gebeld")
+	} else if !errors.Is(err, errNonPublicAddress) {
+		t.Fatalf("verwacht errNonPublicAddress, kreeg %v", err)
 	}
 }

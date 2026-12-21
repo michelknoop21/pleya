@@ -30,6 +30,17 @@ var errNonPublicAddress = errors.New("providerhost wijst naar een niet-publiek a
 var (
 	sharedAddressSpace = netip.MustParsePrefix("100.64.0.0/10")
 	nat64WellKnown     = netip.MustParsePrefix("64:ff9b::/96")
+	sixToFour          = netip.MustParsePrefix("2002::/16")
+	// Nooit een publieke provider. 198.18.0.0/15 staat er bewust niet in:
+	// DNS met nep-adressen (Clash en dergelijke) laat TMDB daar landen.
+	neverPublic = []netip.Prefix{
+		netip.MustParsePrefix("0.0.0.0/8"),
+		netip.MustParsePrefix("192.0.0.0/24"),
+		netip.MustParsePrefix("240.0.0.0/4"), // ook 255.255.255.255
+		netip.MustParsePrefix("fec0::/10"),   // verouderd site-local
+		netip.MustParsePrefix("64:ff9b:1::/48"),
+		netip.MustParsePrefix("::/96"), // IPv4-compatible
+	}
 )
 
 // dialGuard bewaakt de verbindingen naar de vaste providerhosts.
@@ -53,7 +64,7 @@ func newDialGuard(bases ...*url.URL) *dialGuard {
 // publicAddress zegt of een adres een publieke provider kan zijn. Alles wat
 // lokaal, privé, link-local (waaronder 169.254.169.254), gedeeld (100.64/10,
 // ook het bereik van mesh-VPN's), multicast of onbepaald is, valt af. Een
-// NAT64-adres wordt beoordeeld op het IPv4-adres dat erin zit.
+// NAT64- of 6to4-adres wordt beoordeeld op het IPv4-adres dat erin zit.
 func publicAddress(addr netip.Addr) bool {
 	addr = addr.Unmap()
 	if !addr.IsValid() {
@@ -62,6 +73,15 @@ func publicAddress(addr netip.Addr) bool {
 	if nat64WellKnown.Contains(addr) {
 		raw := addr.As16()
 		return publicAddress(netip.AddrFrom4([4]byte{raw[12], raw[13], raw[14], raw[15]}))
+	}
+	if sixToFour.Contains(addr) {
+		raw := addr.As16()
+		return publicAddress(netip.AddrFrom4([4]byte{raw[2], raw[3], raw[4], raw[5]}))
+	}
+	for _, p := range neverPublic {
+		if p.Contains(addr) {
+			return false
+		}
 	}
 	return !(addr.IsLoopback() || addr.IsPrivate() || addr.IsLinkLocalUnicast() ||
 		addr.IsLinkLocalMulticast() || addr.IsInterfaceLocalMulticast() || addr.IsMulticast() ||
@@ -88,7 +108,8 @@ func (g *dialGuard) control(_, address string, _ syscall.RawConn) error {
 // alleen de proxy uit de omgeving zijn (HTTPS_PROXY): die kiest wie de
 // container draait, net als PLEYA_SERVER_PUBLIC_URL, en staat vaak op een
 // privé-adres. Via een proxy ziet de server het eindadres niet; de vaste
-// hostnaam en het uitblijven van redirects blijven dan de grens.
+// hostnaam en het uitblijven van redirects blijven dan de grens, en geldt de
+// adresgrens dus niet: de proxy zoekt het adres op en verbindt zelf.
 func (g *dialGuard) dialContext(ctx context.Context, network, address string) (net.Conn, error) {
 	d := &net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second}
 	host, _, err := net.SplitHostPort(address)
