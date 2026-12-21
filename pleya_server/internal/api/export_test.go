@@ -57,3 +57,6 @@ func (s *Server) SetExecuteHooks(before func(), fault func(state string) error) 
 
 // FailedRouteState is de keuze tussen failed en unknown na een foutantwoord.
 var FailedRouteState = failedRouteState
+
+// SetMaintenance zet de onderhoudsstand aan of uit, zoals een restore dat doet.
+func (s *Server) SetMaintenance(on bool) { s.maintenance.Store(on) }

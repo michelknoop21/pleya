@@ -469,3 +469,77 @@ func containsSecret(raw json.RawMessage) bool {
 	}
 	return walk(v)
 }
+
+// ambiguousParams zegt of params iets bevatten dat de klassering, de preview
+// en de uitvoering verschillend zouden kunnen lezen (herreview M-a, M-e):
+// twee sleutels in één object die encoding/json op hetzelfde structveld legt
+// (ook exact dubbel), op welke diepte ook, of een veldnaam van de body die
+// niet in de canonieke spelling staat (kleine letters, alleen ASCII). Elke
+// veldnaam van een operation-body in het contract is zo gespeld; een andere
+// spelling weigert prepareOperation met 400 in plaats van haar te raden.
+func ambiguousParams(raw json.RawMessage, body json.RawMessage) bool {
+	if hasFoldedDuplicateKeys(raw) {
+		return true
+	}
+	if len(body) == 0 {
+		return false
+	}
+	var fields map[string]json.RawMessage
+	if json.Unmarshal(body, &fields) != nil {
+		return false
+	}
+	for key := range fields {
+		for i := 0; i < len(key); i++ {
+			if key[i] >= utf8.RuneSelf || ('A' <= key[i] && key[i] <= 'Z') {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// hasFoldedDuplicateKeys loopt de JSON-tokens af en zoekt per object naar
+// sleutels die na foldJSONName gelijk zijn. Onleesbare JSON telt niet: die
+// weigert decodeParams al.
+func hasFoldedDuplicateKeys(raw json.RawMessage) bool {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	var walk func() (bool, error)
+	walk = func() (bool, error) {
+		tok, err := dec.Token()
+		if err != nil {
+			return false, err
+		}
+		switch tok {
+		case json.Delim('{'):
+			seen := map[string]bool{}
+			for dec.More() {
+				keyTok, err := dec.Token()
+				if err != nil {
+					return false, err
+				}
+				key, _ := keyTok.(string)
+				folded := foldJSONName(key)
+				if seen[folded] {
+					return true, nil
+				}
+				seen[folded] = true
+				if dup, err := walk(); dup || err != nil {
+					return dup, err
+				}
+			}
+			_, err := dec.Token()
+			return false, err
+		case json.Delim('['):
+			for dec.More() {
+				if dup, err := walk(); dup || err != nil {
+					return dup, err
+				}
+			}
+			_, err := dec.Token()
+			return false, err
+		}
+		return false, nil
+	}
+	dup, _ := walk()
+	return dup
+}

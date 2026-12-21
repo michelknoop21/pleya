@@ -7509,7 +7509,10 @@ components:
           description: |
             Exact de body en padparameters van de REST-route, als `path`,
             `query` en `body`; gevalideerd tegen dat schema. Nooit een
-            wachtwoord of token.
+            wachtwoord of token. Geen sleutel twee keer in één object, ook
+            niet in een andere hoofdletter- of Unicodespelling, en de
+            veldnamen van `body` in kleine ASCII-letters; anders 400
+            `session.invalid`.
           additionalProperties: false
           properties:
             path: { type: object, additionalProperties: { type: string } }
@@ -7600,6 +7603,12 @@ components:
             nooit door de agent aangeleverd, en zonder geheimen. De revisie bindt
             ook de huidige waarden: verandert er een, dan volgt
             `operation.revision_mismatch`. Afwezig als de route geen body heeft.
+            Zichtbaar alleen voor wie de inhoud van `params` langs de gewone
+            route ook mag lezen: de voorbereider zelf, en bij klasse `b` en `c`
+            een beheerder (sessie, of API-token met bereik `admin`). Bij klasse
+            `a` en `a2` (persoonlijke data van de voorbereider) laat de server
+            `changes` weg voor elke andere lezer, ook voor een beheerder; de
+            rest van de preview blijft gelijk.
           items: { $ref: "#/components/schemas/OperationPreviewChange" }
 
     OperationPreviewChange:
@@ -7608,7 +7617,7 @@ components:
       properties:
         field:
           type: string
-          description: Veldnaam uit de body van de route, of bij `deleteMetadataOverride` het veld uit het pad.
+          description: Veldnaam uit de body van de route in de canonieke spelling, of bij `deleteMetadataOverride` het veld uit het pad.
         from:
           description: |
             De huidige waarde, als de server die kent en de voorbereider haar via

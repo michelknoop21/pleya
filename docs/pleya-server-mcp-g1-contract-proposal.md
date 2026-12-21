@@ -141,7 +141,7 @@ PrepareOperationRequest:
   required: [capability, params, idempotency_key]
   properties:
     capability: { type: string }
-    params: { type: object, description: "Exact de body en padparameters van de REST-route; gevalideerd tegen dat schema. Nooit een wachtwoord of token." }
+    params: { type: object, description: "Exact de body en padparameters van de REST-route; gevalideerd tegen dat schema. Nooit een wachtwoord of token. Geen sleutel twee keer in één object, ook niet in een andere spelling, en de veldnamen van de body in de canonieke spelling; anders 400." }
     expected_revision: { type: string, description: "Optioneel: de revisie die de agent zag; anders leest de server de huidige." }
     idempotency_key: { type: string, minLength: 16, maxLength: 128 }
 
@@ -198,7 +198,7 @@ OperationPreview:
     loses: { type: string, description: "Bij a2 en c: wat er verdwijnt, in één zin." }
     changes:
       type: array
-      description: "Optioneel (fixronde review B I2): per veld van de body de nieuwe waarde en, waar de server die kent, de huidige. Zonder geheimen. De revisie bindt ook de huidige waarden."
+      description: "Optioneel (fixronde review B I2): per veld van de body de nieuwe waarde en, waar de server die kent, de huidige. Zonder geheimen. De revisie bindt ook de huidige waarden. Alleen zichtbaar voor de voorbereider en, bij klasse b en c, voor een beheerder; zie de zichtbaarheidsregel onder dit blok."
       items: { $ref: "#/components/schemas/OperationPreviewChange" }
 
 OperationPreviewChange:
@@ -217,6 +217,34 @@ ApproveOperationRequest:
     preview_revision: { type: string }
     webauthn: { $ref: "#/components/schemas/WebAuthnAssertion", description: "Verplicht bij klasse c." }
 ```
+
+**Zichtbaarheid van `preview.changes` (herreview N1).** `changes` toont de inhoud van params. Die
+inhoud ziet alleen wie haar langs de gewone route ook mag lezen:
+
+- de voorbereider zelf, in elke klasse;
+- bij klasse b en c ook een beheerder (rol `owner` of `admin`, met een sessie of een API-token met
+  bereik `admin`). Alleen een beheerder keurt die klassen goed (hoofdstuk 3), en hun doelen
+  (gebruikers, rechten, bibliotheken, metadata, jobs, back-ups, instellingen, gedeelde collecties)
+  zijn voor een beheerder al leesbaar. Zonder `changes` zou zijn akkoordscherm leeg zijn;
+- bij klasse a en a2 niemand anders. Die gaan over persoonlijke data van de voorbereider
+  (assistentgeheugen, privécollecties en playlists, beoordelingen, trackvoorkeuren, downloads,
+  kijkgeschiedenis). Alleen de voorbereider keurt ze goed. Een beheerder leest bijvoorbeeld het
+  geheugen van een lid langs geen enkele route; de rest van die klassen valt onder dezelfde
+  regel, zodat de grens niet per veld verschilt.
+
+Een beheerder ziet een operation van een lid in `listOperations` en `getOperation` nog wel, maar
+dan zonder `changes`; de vaste zin, de labels en de rest van de preview blijven. De regel geldt
+voor elk antwoord dat een operation bevat, ook via MCP. De opgeslagen preview en de revisie
+veranderen niet.
+
+**Dezelfde params voor klassering, preview en uitvoering (herreview M-a, M-e).** De klassering en
+de preview lezen de body anders dan de uitvoering (die de canonieke params opslaat en de route
+laat decoderen). Wat die twee wegen verschillend kunnen lezen, weigert `prepareOperation` met
+`400 session.invalid`: twee sleutels in één object die encoding/json op hetzelfde veld legt
+(exact dubbel of met hoofdletter- of Unicodevouwing, op elke diepte), en een veldnaam van de body
+die niet in kleine ASCII-letters staat. Elke veldnaam van een operation-body in het contract is zo
+gespeld, dus `changes[].field` is altijd de canonieke naam. Getallen houden in de canonieke
+params hun geschreven vorm, ook boven 2^53.
 
 `WebAuthnAssertion`, `PasskeyRegistrationOptions` en `Passkey` volgen de WebAuthn Level 2-vorm
 (`id`, `rawId`, `response.clientDataJSON`, `response.authenticatorData`, `response.signature`,
@@ -257,11 +285,20 @@ de B- en C-routes, een rolwijziging, `createUser`, `createApiToken` en een wacht
   laten bevestigen met een assertie van een passkey van het account, plus een herstelroute
   waarmee een beheerder de passkey van een ander verwijdert (anders kan een huishouden met één
   beheerder die zijn passkey kwijt is klasse C niet meer herstellen). Dat tweede is een nieuw
-  verplicht veld en een nieuwe route, dus een besluit buiten dit venster. Het gedrag blijft
-  tot dat besluit zoals hoofdstuk 4 het beschrijft.
+  verplicht veld en een nieuwe route, dus een besluit buiten dit venster. Een derde, lichtere
+  optie (herreview G1): na het verwijderen van een passkey een wachttijd (bijvoorbeeld 24 uur)
+  voordat het account zonder bevestiging een nieuwe passkey registreert of klasse C goedkeurt,
+  of een melding aan de andere beheerders en in de auditlog dat een passkey verwijderd is. Dat
+  maakt het omzeilen niet onmogelijk, wel zichtbaar of trager, zonder herstelroute. Het gedrag
+  blijft tot dat besluit zoals hoofdstuk 4 het beschrijft.
 - **Eén poging per challenge:** een mislukte assertie of attestatie verbruikt de challenge, ook
   bij registreren, maar pas nadat vaststaat dat de challenge bij deze gebruiker,
-  sessie en handeling hoort.
+  sessie en handeling hoort. Uitzondering in de bouw (herreview M-d): slaagt de assertie, maar
+  faalt daarna de transactie van het akkoord (de revisie veranderde, of `signCount` klopt bij
+  het vastleggen niet meer), dan rolt het verbruik van de challenge mee terug. Binnen de 2
+  minuten van de challenge kan dezelfde sessie het dan nog eens proberen, voor dezelfde
+  operation en dezelfde revisie. Een andere sessie, operation of revisie kan dat niet, dus dit
+  geeft geen extra aanvalsruimte; het is alleen ruimer dan "één poging".
 
 ## 7. Foutcodes
 
@@ -335,7 +372,15 @@ stilletjes breekt:
   `approved` naar `executing`. Dubbel uitvoeren blijft onmogelijk. Er blijft een kort venster
   tussen het verbruik en de route waarin een gelijktijdige wijziging van de resource niet gezien
   wordt. Een 5xx, een verlopen context of een paniek van de route geeft `unknown`, een 4xx
-  `failed`; lukt het vastleggen van de uitkomst niet, dan opnieuw en daarna `unknown`.
+  `failed`; lukt het vastleggen van de uitkomst niet, dan opnieuw en daarna `unknown`. Een 503
+  van het onderhoudshek (een restore begon tussen het verbruik en de route) geeft `failed`: het
+  hek weigert voordat de route loopt, dus er veranderde niets (herreview M-b). Ook dan is voor een
+  nieuwe poging een nieuwe voorbereiding en een nieuw akkoord nodig.
+- Bekend restpunt (herreview M-c): bij `patchSettings` vergrendelt het uitvoeren alle rijen van
+  `server_settings` `FOR SHARE`. Een gelijktijdige `patchSettings` die sleutels in een andere
+  volgorde schrijft, kan een deadlock geven; Postgres breekt er dan één af. Treft dat het
+  uitvoeren, dan volgt een 500 en blijft de operation `approved`, zodat opnieuw uitvoeren kan.
+  Er gaat geen data verloren; niet gebouwd.
 
 ## 10. MCP
 

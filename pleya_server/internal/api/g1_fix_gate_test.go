@@ -126,11 +126,20 @@ func TestG1ClassificationMatchesFieldsLikeTheHandler(t *testing.T) {
 		t.Errorf("zichtbaarheid werd %q zonder akkoord", visibility)
 	}
 
-	// prepareOperation klasseert dezelfde body als b, niet als a.
+	// prepareOperation laat dezelfde body niet als klasse a door: een andere
+	// spelling weigert hij (herreview M-a/M-e), de canonieke wordt b.
 	rec := e.do(http.MethodPost, "/pleya/v1/management/operations", map[string]any{
 		"capability":      "createCollection",
 		"params":          map[string]any{"body": map[string]any{"title": "x", "Visibility": "everyone"}},
 		"idempotency_key": "klassering-hoofdletters-1",
+	}, asToken(admin.Secret))
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("voorbereiden met een andere spelling gaf %d: %s", rec.Code, rec.Body.String())
+	}
+	rec = e.do(http.MethodPost, "/pleya/v1/management/operations", map[string]any{
+		"capability":      "createCollection",
+		"params":          map[string]any{"body": map[string]any{"title": "x", "visibility": "everyone"}},
+		"idempotency_key": "klassering-hoofdletters-2",
 	}, asToken(admin.Secret))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("voorbereiden gaf %d: %s", rec.Code, rec.Body.String())

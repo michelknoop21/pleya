@@ -78,14 +78,14 @@ func TestG1PreviewShowsTheChanges(t *testing.T) {
 		"body": map[string]any{"title": "Andere titel"}}, opKey("i2d"), agent)
 	wantChange(t, changesOf(t, overrides.Preview), "title", "", `"Andere titel"`)
 
-	// Een tweede spelling van hetzelfde veld wordt één regel met de waarde die
-	// de handler leest.
-	coll := e.prepareOp("createCollection", map[string]any{"body": map[string]any{"title": "x", "visibility": "private", "Visibility": "everyone"}}, opKey("i2e"), agent)
+	// Een tweede spelling van hetzelfde veld weigert prepareOperation nu
+	// (herreview M-a); TestG1PrepareRefusesAmbiguousParams dekt dat.
+	coll := e.prepareOp("createCollection", map[string]any{"body": map[string]any{"title": "x", "visibility": "everyone"}}, opKey("i2e"), agent)
 	changes := changesOf(t, coll.Preview)
 	if len(changes) != 2 {
 		t.Errorf("verwacht title en visibility, kreeg %v", changes)
 	}
-	if v := string(changes["visibility"].To); v != `"everyone"` && v != `"private"` {
+	if v := string(changes["visibility"].To); v != `"everyone"` {
 		t.Errorf("visibility.to = %s", v)
 	}
 }
