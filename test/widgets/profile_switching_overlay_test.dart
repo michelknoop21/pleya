@@ -85,6 +85,14 @@ void main() {
     expect(find.text(t.profiles.switchingProfile), findsOneWidget);
   }, variant: iPhone);
 
+  testWidgets('an Android phone keeps the labelled spinner', (tester) async {
+    await pumpOverlay(tester, logical: const Size(402, 874), ratio: 3, profile: kid);
+
+    expect(find.byType(PleyaWordmark), findsNothing);
+    expect(find.byType(ProfileAvatar), findsNothing);
+    expect(find.text(t.profiles.switchingProfile), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
   testWidgets('the iPad keeps the labelled spinner', (tester) async {
     await pumpOverlay(tester, logical: const Size(1194, 834), ratio: 2, profile: kid);
 

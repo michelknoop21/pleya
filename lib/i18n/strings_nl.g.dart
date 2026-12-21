@@ -242,6 +242,7 @@ class _TranslationsScreensNl extends TranslationsScreensEn {
 	@override String get licenses => 'Licenties';
 	@override String get switchProfile => 'Wissel van profiel';
 	@override String get whoIsWatching => 'Wie is er aan het kijken?';
+	@override String get whoIsWatchingPhone => 'Wie kijkt er?';
 	@override String get manageProfiles => 'Profielen beheren';
 	@override String get subtitleStyling => 'Ondertitelstijl';
 	@override String get mpvConfig => 'mpv.conf';
@@ -4865,6 +4866,7 @@ extension on TranslationsNl {
 			'screens.licenses' => 'Licenties',
 			'screens.switchProfile' => 'Wissel van profiel',
 			'screens.whoIsWatching' => 'Wie is er aan het kijken?',
+			'screens.whoIsWatchingPhone' => 'Wie kijkt er?',
 			'screens.manageProfiles' => 'Profielen beheren',
 			'screens.subtitleStyling' => 'Ondertitelstijl',
 			'screens.mpvConfig' => 'mpv.conf',
@@ -5290,9 +5292,9 @@ extension on TranslationsNl {
 			'accessibility.scrollCrown' => 'Door de pagina scrollen',
 			'accessibility.mediaCardMovie' => ({required Object title}) => '${title}, film',
 			'accessibility.mediaCardShow' => ({required Object title}) => '${title}, TV-serie',
-			'accessibility.mediaCardEpisode' => ({required Object title, required Object episodeInfo}) => '${title}, ${episodeInfo}',
 			_ => null,
 		} ?? switch (path) {
+			'accessibility.mediaCardEpisode' => ({required Object title, required Object episodeInfo}) => '${title}, ${episodeInfo}',
 			'accessibility.mediaCardSeason' => ({required Object title, required Object seasonInfo}) => '${title}, ${seasonInfo}',
 			'accessibility.mediaCardWatched' => 'bekeken',
 			'accessibility.mediaCardPartiallyWatched' => ({required Object percent}) => '${percent} procent bekeken',
@@ -5804,9 +5806,9 @@ extension on TranslationsNl {
 			'libraries.sortLabels.communityRating' => 'Communitybeoordeling',
 			'libraries.sortLabels.criticRating' => 'Criticusbeoordeling',
 			'libraries.sortLabels.userRating' => 'Gebruikersbeoordeling',
-			'libraries.sortLabels.lastPlayed' => 'Laatst afgespeeld',
 			_ => null,
 		} ?? switch (path) {
+			'libraries.sortLabels.lastPlayed' => 'Laatst afgespeeld',
 			'libraries.sortLabels.datePlayed' => 'Afspeeldatum',
 			'libraries.sortLabels.playCount' => 'Aantal afspelingen',
 			'libraries.sortLabels.productionYear' => 'Productiejaar',
@@ -6318,9 +6320,9 @@ extension on TranslationsNl {
 			'performanceOverlay.renderFps' => 'Render-FPS',
 			'performanceOverlay.displayFps' => 'Scherm-FPS',
 			'performanceOverlay.avSync' => 'A/V-sync',
-			'performanceOverlay.dropped' => 'Gedropt',
 			_ => null,
 		} ?? switch (path) {
+			'performanceOverlay.dropped' => 'Gedropt',
 			'performanceOverlay.dvRpus' => 'DV RPU’s',
 			'performanceOverlay.dvRpuAverage' => 'DV RPU gem.',
 			'performanceOverlay.dvSampleAverage' => 'DV-sample gem.',
@@ -6832,9 +6834,9 @@ extension on TranslationsNl {
 			'nowWatching.oneStream' => '1 stream',
 			'nowWatching.transcoding' => ({required Object count}) => '${count} transcoderen',
 			'nowWatching.directPlay' => 'Direct play',
-			'nowWatching.directStream' => 'Direct stream',
 			_ => null,
 		} ?? switch (path) {
+			'nowWatching.directStream' => 'Direct stream',
 			'nowWatching.transcode' => 'Transcoderen',
 			'nowWatching.paused' => 'Gepauzeerd',
 			'nowWatching.remaining' => ({required Object time}) => '${time} over',
@@ -7346,9 +7348,9 @@ extension on TranslationsNl {
 			'assistant.memory.sync.serverVersion' => 'Server',
 			'assistant.memory.sync.keepLocal' => 'Deze versie bewaren',
 			'assistant.memory.sync.keepServer' => 'Serverversie gebruiken',
-			'assistant.memory.sync.keepBoth' => 'Beide bewaren',
 			_ => null,
 		} ?? switch (path) {
+			'assistant.memory.sync.keepBoth' => 'Beide bewaren',
 			'assistant.memory.sync.deleted' => 'Verwijderd',
 			'assistant.memory.sync.select' => 'Delen',
 			'assistant.memory.sync.lastConfirmed' => ({required Object time}) => 'Laatst bevestigd: ${time}',
@@ -7860,9 +7862,9 @@ extension on TranslationsNl {
 			'seerrIssues.reopen' => 'Melding heropenen',
 			'seerrIssues.unavailable' => 'Meldingen zijn niet beschikbaar voor dit account.',
 			'seerrIssues.serverUnsupported' => 'Deze server ondersteunt geen meldingen.',
-			'seerrIssues.loadFailed' => 'Meldingen ophalen uit Seerr is mislukt.',
 			_ => null,
 		} ?? switch (path) {
+			'seerrIssues.loadFailed' => 'Meldingen ophalen uit Seerr is mislukt.',
 			'seerrIssues.changeUnconfirmed' => 'Seerr heeft je wijziging niet bevestigd. Controleer het gesprek voordat je het opnieuw probeert.',
 			'seerrIssues.quickReplies' => 'Snel antwoorden',
 			'seerrIssues.quickLooking' => 'Ik kijk ernaar',

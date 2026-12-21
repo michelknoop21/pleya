@@ -21,8 +21,8 @@ import 'pleya_wordmark.dart';
 /// When [profile] is given on an iPhone, the overlay is the profile-loading
 /// comp of the iOS northstar set (DEC-090, A-09): the lockup at the top and the
 /// chosen profile's squircle avatar and name above a brand-red spinner. Every
-/// other form factor, and a switch without a known target, keeps the spinner
-/// with its label.
+/// other form factor (iPad, Android, desktop, tvOS), and a switch without a
+/// known target, keeps the spinner with its label.
 class ProfileSwitchingOverlay extends StatefulWidget {
   const ProfileSwitchingOverlay({
     super.key,
@@ -64,7 +64,7 @@ class _ProfileSwitchingOverlayState extends State<ProfileSwitchingOverlay> {
   @override
   Widget build(BuildContext context) {
     final onCancel = widget.onCancel;
-    final target = PlatformDetector.isPhone(context) ? widget.profile : null;
+    final target = PlatformDetector.isIPhone(context) ? widget.profile : null;
     // Netflix-style fade to (near) black with a centered spinner + label.
     return Positioned.fill(
       child: TweenAnimationBuilder<double>(
@@ -74,7 +74,14 @@ class _ProfileSwitchingOverlayState extends State<ProfileSwitchingOverlay> {
         builder: (context, v, child) => Opacity(opacity: v, child: child),
         child: Stack(
           children: [
-            const ModalBarrier(color: Color(0xF2000000), dismissible: false),
+            // The comp fades to the app's own dark grey; the plain spinner keeps
+            // its near-black wash.
+            ModalBarrier(
+              color: target != null
+                  ? Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.95)
+                  : const Color(0xF2000000),
+              dismissible: false,
+            ),
             if (target != null)
               const Positioned(
                 top: 0,

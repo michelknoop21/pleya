@@ -7,6 +7,7 @@ import 'package:pleya/connection/connection.dart';
 import 'package:pleya/connection/connection_registry.dart';
 import 'package:pleya/database/app_database.dart';
 import 'package:pleya/i18n/strings.g.dart';
+import 'package:pleya/profiles/active_profile_binder.dart';
 import 'package:pleya/profiles/active_profile_provider.dart';
 import 'package:pleya/profiles/plex_home_service.dart';
 import 'package:pleya/profiles/profile.dart';
@@ -14,14 +15,18 @@ import 'package:pleya/profiles/profile_avatar.dart';
 import 'package:pleya/profiles/profile_connection.dart';
 import 'package:pleya/profiles/profile_connection_registry.dart';
 import 'package:pleya/profiles/profile_registry.dart';
+import 'package:pleya/providers/multi_server_provider.dart';
 import 'package:pleya/screens/profile/add_local_profile_screen.dart';
 import 'package:pleya/screens/profile/profile_switch_screen.dart';
 import 'package:pleya/screens/tv/tv_profile_gate.dart';
+import 'package:pleya/services/data_aggregation_service.dart';
+import 'package:pleya/services/multi_server_manager.dart';
 import 'package:pleya/services/storage_service.dart';
 import 'package:pleya/theme/mono_theme.dart';
 import 'package:pleya/utils/platform_detector.dart';
 import 'package:pleya/widgets/app_icon.dart';
 import 'package:pleya/widgets/pleya_wordmark.dart';
+import 'package:pleya/widgets/profile_switching_overlay.dart';
 import 'package:provider/provider.dart';
 
 import '../../test_helpers/prefs.dart';
@@ -316,14 +321,14 @@ void main() {
       expect(find.byType(PleyaWordmark), findsOneWidget);
       expect(
         tester.getRect(find.byType(PleyaWordmark)).bottom,
-        lessThan(tester.getRect(find.text(t.screens.whoIsWatching)).top),
+        lessThan(tester.getRect(find.text(t.screens.whoIsWatchingPhone)).top),
       );
       final avatars = tester.widgetList<ProfileAvatar>(find.byType(ProfileAvatar)).toList();
       expect(avatars, hasLength(2));
       expect(avatars.map((a) => a.shape), everyElement(ProfileAvatarShape.roundedSquare));
     }, variant: iPhone);
 
-    testWidgets('a PIN profile keeps its lock badge on the squircle tile', (tester) async {
+    testWidgets('a PIN profile shows the small lock dot inside its tile', (tester) async {
       sizeView(tester, logical: const Size(402, 874), ratio: 3);
       final harness = await _Harness.create(profiles: twoProfiles());
 
@@ -336,8 +341,93 @@ void main() {
       expect(
         find.ancestor(of: lock, matching: tileClips),
         findsNothing,
-        reason: 'an outer clip would cut the badge off at the rounded corner',
+        reason: 'the dot is not clipped by the tile',
       );
+      // Northstar 16: a 22 pt dot 8 pt inside the tile's bottom-right corner,
+      // not the large badge that sticks out of the corner.
+      final kidTile = tester.getRect(
+        find.descendant(
+          of: find.ancestor(of: find.text('Kid'), matching: find.byType(Column)).first,
+          matching: find.byType(ProfileAvatar),
+        ),
+      );
+      final dot = tester.getRect(find.ancestor(of: lock, matching: find.byType(Container)).first);
+      expect(dot.width, 22);
+      expect(kidTile.right - dot.right, 8);
+      expect(kidTile.bottom - dot.bottom, 8);
+    }, variant: iPhone);
+
+    testWidgets('the title is the short northstar line and the grid has its proportions', (tester) async {
+      await tester.runAsync(() => LocaleSettings.setLocale(AppLocale.nl));
+      addTearDown(() => LocaleSettings.setLocaleSync(AppLocale.en));
+      sizeView(tester, logical: const Size(390, 844), ratio: 3);
+      final harness = await _Harness.create(profiles: twoProfiles());
+
+      await tester.pumpWidget(harness.build(requireSelection: true));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Wie kijkt er?'), findsOneWidget);
+      expect(find.text('Wie is er aan het kijken?'), findsNothing);
+      final owner = tester.getRect(find.byType(ProfileAvatar).first);
+      final kid = tester.getRect(find.byType(ProfileAvatar).last);
+      final add = tester.getRect(find.descendant(of: find.byType(Wrap), matching: find.byType(CustomPaint)).last);
+      expect(owner.size, const Size(124, 124));
+      expect(add.size, owner.size, reason: 'Toevoegen is as large as a profile tile');
+      expect(kid.left - owner.right, 26, reason: 'northstar 16 keeps 26 pt between the tiles');
+      final ownerLabel = tester.widget<Text>(find.text('Owner'));
+      expect(ownerLabel.style?.color, Colors.white);
+    }, variant: iPhone);
+
+    testWidgets('Android phones keep the existing gate', (tester) async {
+      sizeView(tester, logical: const Size(402, 874), ratio: 3);
+      final harness = await _Harness.create(profiles: twoProfiles());
+
+      await tester.pumpWidget(harness.build(requireSelection: true));
+      await tester.pumpAndSettle();
+
+      expect(find.text(t.screens.whoIsWatching), findsOneWidget);
+      expect(find.byType(PleyaWordmark), findsNothing);
+      expect(find.text(t.profiles.add), findsNothing);
+      final avatars = tester.widgetList<ProfileAvatar>(find.byType(ProfileAvatar));
+      expect(avatars.map((a) => a.shape), everyElement(ProfileAvatarShape.circle));
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+    testWidgets('choosing a profile hands that profile to the loading comp', (tester) async {
+      sizeView(tester, logical: const Size(402, 874), ratio: 3);
+      final harness = await _Harness.create(profiles: twoProfiles());
+      final manager = MultiServerManager();
+      final multiServer = MultiServerProvider(manager, DataAggregationService(manager));
+      final binder = ActiveProfileBinder(
+        activeProfile: harness.activeProfile,
+        connections: harness.connections,
+        profileConnections: harness.profileConnections,
+        serverManager: manager,
+        multiServerProvider: multiServer,
+        pinPrompt: (_, {String? errorMessage}) async => null,
+      );
+      addTearDown(() {
+        binder.dispose();
+        multiServer.dispose();
+      });
+
+      await tester.pumpWidget(harness.build(requireSelection: true, binder: binder));
+      await tester.pumpAndSettle();
+
+      // Kid has a PIN, so the activation waits at the PIN prompt and the
+      // overlay stays up behind it. Kid is not the first tile, so a picker
+      // that handed over a fixed or stale profile would show 'Owner'.
+      await tester.tap(find.text('Kid'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      final overlay = tester.widget<ProfileSwitchingOverlay>(find.byType(ProfileSwitchingOverlay));
+      expect(overlay.profile?.id, 'local-kid');
+      final compAvatar = tester.widget<ProfileAvatar>(
+        find.descendant(of: find.byType(ProfileSwitchingOverlay), matching: find.byType(ProfileAvatar)),
+      );
+      expect(compAvatar.profile?.displayName, 'Kid');
+      expect(compAvatar.shape, ProfileAvatarShape.roundedSquare);
+      expect(find.descendant(of: find.byType(ProfileSwitchingOverlay), matching: find.text('Kid')), findsOneWidget);
     }, variant: iPhone);
 
     testWidgets('the Toevoegen tile opens the add-profile flow from the launch gate', (tester) async {
@@ -436,7 +526,8 @@ class _Harness {
     );
   }
 
-  Widget build({bool requireSelection = false}) {
+  /// [binder] is only needed by tests that start an activation.
+  Widget build({bool requireSelection = false, ActiveProfileBinder? binder}) {
     return TranslationProvider(
       child: MultiProvider(
         providers: [
@@ -445,6 +536,7 @@ class _Harness {
           Provider<ConnectionRegistry>.value(value: connections),
           Provider<PlexHomeService>.value(value: plexHome),
           ChangeNotifierProvider<ActiveProfileProvider>.value(value: activeProfile),
+          if (binder != null) Provider<ActiveProfileBinder>.value(value: binder),
         ],
         child: MaterialApp(
           theme: monoTheme(dark: true),

@@ -24,6 +24,7 @@ import '../../profiles/profiles_view.dart';
 import '../../services/app_exit_service.dart';
 import '../../services/storage_service.dart';
 import '../../theme/mono_shapes.dart';
+import '../../theme/mono_tokens.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/dialogs.dart';
 import '../../utils/platform_detector.dart';
@@ -373,23 +374,29 @@ class _ProfileSwitchScreenState extends State<ProfileSwitchScreen> with MountedS
     final theme = Theme.of(context);
     // A-09, northstar 16 (DEC-090): on an iPhone the gate carries the lockup
     // above the title, squircle tiles and a Toevoegen tile. The iPad keeps its
-    // existing presentation (DEC-103) and desktop has no northstar, so both
-    // keep the circle tiles without the lockup or the add tile.
-    final phone = PlatformDetector.isPhone(context);
+    // existing presentation (DEC-103), and desktop and Android have no
+    // northstar, so they keep the circle tiles without the lockup or the add
+    // tile.
+    final phone = PlatformDetector.isIPhone(context);
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       body: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
+          // Northstar 16 sits the block a little above the centre.
+          padding: phone
+              ? const EdgeInsets.fromLTRB(24, 48, 24, 96)
+              : const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               if (phone) ...[
-                PleyaWordmark(height: 40, letteringColor: theme.colorScheme.onSurface),
-                const SizedBox(height: 40),
+                PleyaWordmark(height: 34, letteringColor: theme.colorScheme.onSurface),
+                const SizedBox(height: 56),
               ],
               Text(
-                t.screens.whoIsWatching,
+                // Northstar 16 says "Wie kijkt er?" on one line; tvOS and the
+                // iPad keep the shared key mockup 21 chose.
+                phone ? t.screens.whoIsWatchingPhone : t.screens.whoIsWatching,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.headlineMedium?.copyWith(
                   fontFamily: 'ArchivoBlack',
@@ -397,11 +404,11 @@ class _ProfileSwitchScreenState extends State<ProfileSwitchScreen> with MountedS
                   letterSpacing: -0.5,
                 ),
               ),
-              const SizedBox(height: 40),
+              SizedBox(height: phone ? 32 : 40),
               Wrap(
                 alignment: WrapAlignment.center,
                 spacing: 26,
-                runSpacing: 26,
+                runSpacing: phone ? 28 : 26,
                 children: [
                   for (var i = 0; i < view.profiles.length; i++)
                     _GateTile(
@@ -416,15 +423,29 @@ class _ProfileSwitchScreenState extends State<ProfileSwitchScreen> with MountedS
                   if (phone) _GateAddTile(onSelect: _switching ? null : _addLocalProfile),
                 ],
               ),
-              const SizedBox(height: 40),
+              SizedBox(height: phone ? 48 : 40),
               OutlinedButton(
                 onPressed: _switching ? null : () => _openManageProfiles(),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: theme.colorScheme.onSurface.withValues(alpha: 0.7),
-                  side: BorderSide(color: theme.colorScheme.onSurface.withValues(alpha: 0.5)),
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  side: BorderSide(color: theme.colorScheme.onSurface.withValues(alpha: phone ? 0.3 : 0.5)),
+                  // Northstar 16 draws a compact pill of about 189x37 pt.
+                  padding: phone
+                      ? const EdgeInsets.symmetric(horizontal: 20, vertical: 8)
+                      : const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  minimumSize: phone ? const Size(0, 37) : null,
                 ),
-                child: Text(t.screens.manageProfiles.toUpperCase(), style: const TextStyle(letterSpacing: 1.5)),
+                child: Text(
+                  t.screens.manageProfiles.toUpperCase(),
+                  style: phone
+                      ? const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 1.2,
+                        )
+                      : const TextStyle(letterSpacing: 1.5),
+                ),
               ),
             ],
           ),
@@ -625,7 +646,10 @@ class _ProfileSwitchScreenState extends State<ProfileSwitchScreen> with MountedS
       }
       navigator.pop(true);
     } finally {
-      setStateIfMounted(() => _switching = false);
+      setStateIfMounted(() {
+        _switching = false;
+        _switchingTo = null;
+      });
     }
   }
 }
@@ -662,7 +686,9 @@ class _GateTileState extends State<_GateTile> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final highlight = _hovering || _focused;
-    const avatarSize = 120.0;
+    final squircle = widget.squircle;
+    final avatarSize = squircle ? _gateSquircleSize : 120.0;
+    final labelColor = highlight || squircle ? Colors.white : theme.colorScheme.onSurface.withValues(alpha: 0.6);
     return FocusableActionDetector(
       focusNode: widget.focusNode,
       autofocus: widget.autofocus,
@@ -682,40 +708,56 @@ class _GateTileState extends State<_GateTile> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
-              width: avatarSize,
-              height: avatarSize,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(widget.squircle ? _gateSquircleRadius + 3 : 6),
-                border: Border.all(color: highlight ? Colors.white : Colors.transparent, width: 3),
-              ),
-              // The squircle clips itself; an outer clip would cut the lock
-              // badge off at the rounded corner it sits on.
-              child: widget.squircle
-                  ? ProfileAvatar(
+            if (squircle)
+              // The focus ring is painted over the tile, so the squircle keeps
+              // its full size and lines up with the Toevoegen tile.
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                width: avatarSize,
+                height: avatarSize,
+                foregroundDecoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(_gateSquircleRadius),
+                  border: Border.all(color: highlight ? Colors.white : Colors.transparent, width: 3),
+                ),
+                child: Stack(
+                  children: [
+                    ProfileAvatar(
                       profile: widget.profile,
                       size: avatarSize,
+                      showLockBadge: false,
                       shape: ProfileAvatarShape.roundedSquare,
                       borderRadius: _gateSquircleRadius,
-                    )
-                  : ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: ProfileAvatar(profile: widget.profile, size: avatarSize),
                     ),
-            ),
-            const SizedBox(height: 12),
+                    if (widget.profile.isPinProtected)
+                      const Positioned(right: _gateLockInset, bottom: _gateLockInset, child: _GateLockDot()),
+                  ],
+                ),
+              )
+            else
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                width: avatarSize,
+                height: avatarSize,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: highlight ? Colors.white : Colors.transparent, width: 3),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: ProfileAvatar(profile: widget.profile, size: avatarSize),
+                ),
+              ),
+            SizedBox(height: squircle ? 10 : 12),
             SizedBox(
-              width: avatarSize + 20,
+              // On the iPhone the label is no wider than the tile, so the
+              // Wrap's spacing is the visible gap between the tiles.
+              width: squircle ? avatarSize : avatarSize + 20,
               child: Text(
                 widget.profile.displayName,
                 textAlign: TextAlign.center,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: highlight ? Colors.white : theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                  fontSize: 15,
-                ),
+                style: TextStyle(color: labelColor, fontSize: squircle ? 17 : 15),
               ),
             ),
           ],
@@ -725,8 +767,36 @@ class _GateTileState extends State<_GateTile> {
   }
 }
 
-/// Corner radius of the iPhone gate's squircle tiles (northstar 16).
-const double _gateSquircleRadius = 14;
+/// Size and corner radius of the iPhone gate's squircle tiles (northstar 16:
+/// 124 pt tiles 26 pt apart on a 393 pt screen).
+const double _gateSquircleSize = 124;
+const double _gateSquircleRadius = 16;
+
+/// Northstar 16's PIN marker: a 22 pt amber dot 8 pt inside the tile's
+/// bottom-right corner, with an outlined lock.
+const double _gateLockInset = 8;
+
+class _GateLockDot extends StatelessWidget {
+  const _GateLockDot();
+
+  static const double size = 22;
+
+  @override
+  Widget build(BuildContext context) {
+    final amber = Theme.of(context).extension<MonoTokens>()?.accentAlt ?? const Color(0xFFFFB020);
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        // The northstar's dot reads as the brand amber at 44% over black.
+        color: Color.alphaBlend(amber.withValues(alpha: 0.44), Colors.black),
+        shape: BoxShape.circle,
+      ),
+      child: const AppIcon(Symbols.lock_rounded, fill: 0, size: 13, color: Colors.white),
+    );
+  }
+}
 
 /// Northstar 16's Toevoegen tile: a dashed squircle with a plus, the same size
 /// as a profile tile, opening the add-profile flow of the management list.
@@ -747,7 +817,7 @@ class _GateAddTileState extends State<_GateAddTile> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final highlight = _hovering || _focused;
-    const tileSize = 120.0;
+    const tileSize = _gateSquircleSize;
     final muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
     return Semantics(
       button: true,
@@ -777,21 +847,21 @@ class _GateAddTileState extends State<_GateAddTile> {
                 child: CustomPaint(
                   painter: _DashedRoundedRectPainter(
                     color: highlight ? Colors.white : muted,
-                    radius: _gateSquircleRadius + 3,
+                    radius: _gateSquircleRadius,
                     strokeWidth: highlight ? 3 : 1.5,
                   ),
                   child: Center(child: AppIcon(Symbols.add_rounded, size: 40, color: highlight ? Colors.white : muted)),
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               SizedBox(
-                width: tileSize + 20,
+                width: tileSize,
                 child: Text(
                   t.profiles.add,
                   textAlign: TextAlign.center,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: highlight ? Colors.white : muted, fontSize: 15),
+                  style: TextStyle(color: highlight ? Colors.white : muted, fontSize: 17),
                 ),
               ),
             ],
