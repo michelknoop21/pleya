@@ -68,9 +68,9 @@ Verder in dezelfde PR:
 - Het serverplan van 21 december in de repo zetten (`docs/plans/2026-12-21-server-afmaken/`), zodat
   fase 1 ernaar kan verwijzen. De restlijst staat al in `docs/qa/2026-12-21-server-restlijst.md`.
 
-## Besluiten die Michel in één keer kan nemen
+## Besluiten die werk tegenhielden
 
-Deze houden nu werk tegen. Per punt staan vraag, opties, kosten en een aanbeveling in
+Michel delegeerde deze besluiten op 21 december 2026 ([mandaatbesluit](../../DECISIONS.md#dec-xxx-mandaat-zelfstandig-afronden)); E-01 blijft van hem, en bij X6, B2 en S25.7 gaat een deel naar hem, zie [`VOOR-MICHEL.md`](VOOR-MICHEL.md). Per punt staan vraag, opties, kosten, aanbeveling en uitkomst in
 [`BESLUITEN.md`](BESLUITEN.md).
 
 | Punt | Vraag |
@@ -171,7 +171,7 @@ stand op de Apple TV, zodat grove fouten opvallen bij gewoon gebruik. Dat is gee
   per fix, `scripts/ci_checks.sh`, en voor UI Pleya Verify met beoordeelde schermbeelden. Een
   lokale sessie op de Mac doet builds, NAS en toestellen, met één prompt per bundel.
 - Reviews per bundel volgens AGENTS.md; security-branches houden hun eigen adversariële review.
-- Geen protocolwijziging zonder venster van Michel. Voor wat tests en tooling mogen raken geldt
+- Geen protocolwijziging zonder open venster (door Michel, of volgens het mandaatbesluit). Voor wat tests en tooling mogen raken geldt
   AGENTS.md (Always retain) ongewijzigd.
 
 ## Klaar is

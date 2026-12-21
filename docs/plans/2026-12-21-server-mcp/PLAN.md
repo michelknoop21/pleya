@@ -3,8 +3,10 @@
 Roadmap: C-05/S16 (server/web-stroom). Geen nieuw werkpakket.
 
 Datum: 21 december 2026. Status: plan, goedgekeurd door Michel als richting ("plan
-reconstrueren en G1 bouwen", 21 december 2026). Het opent geen protocolvenster en geeft geen
-toestemming voor NAS, productie of nieuwe MCP-exposure; die besluiten staan hieronder apart.
+reconstrueren en G1 bouwen", 21 december 2026). Het plan zelf opent geen protocolvenster; Michel opende
+het G1-venster later op 21 december 2026 met het
+[mandaatbesluit](../../DECISIONS.md#dec-xxx-mandaat-zelfstandig-afronden), dat ook NAS en productie regelt.
+Nieuwe MCP-exposure buiten het venster blijft dicht.
 
 ## Waarom dit plan
 
@@ -113,7 +115,7 @@ Het protocol is bevroren. G1 vraagt:
 
 Stap 2 levert een venstervoorstel met de exacte contractdiff, fixtures en de indeling hierboven:
 [`pleya-server-mcp-g1-contract-proposal.md`](../../pleya-server-mcp-g1-contract-proposal.md).
-Pas na een apart akkoord van Michel gaat het venster open.
+Michel opende het venster op 21 december 2026 (mandaatbesluit, masterlijst "Scoped G1-venster").
 
 WebAuthn werkt alleen in een veilige context. Localhost telt niet als HTTPS-route voor "klaar" (contractvoorstel, hoofdstuk 6). Besloten (Michel,
 21 december 2026): er komt geen terugval via productie (`web.pleya.app`) en geen terugval naar
@@ -150,8 +152,9 @@ zonder HTTPS. De volledige lijst staat in het contractvoorstel, hoofdstuk 13.
 ## Stap 4: bewijs (Mac, één prompt)
 
 Testinstance op de NAS; één echte externe MCP-client voor journey 8 (S16.6); akkoord met een
-passkey op iPhone of Mac zodra er een HTTPS-route naar de testinstance is; audit nalopen. Zowel de testinstance als productie pas na Michels
-akkoord; de prompt voor de Mac vraagt dat akkoord eerst.
+passkey op iPhone of Mac zodra er een HTTPS-route naar de testinstance is; audit nalopen. De testinstance en
+productie volgen het mandaatbesluit, punt 3: eerst de testinstance, productie pas na een geslaagde
+ronde daar en een verse, geverifieerde back-up.
 
 ## Besluiten van Michel (21 december 2026)
 
@@ -166,11 +169,11 @@ akkoord; de prompt voor de Mac vraagt dat akkoord eerst.
    [deviation](../../pleya-server-s16-scope-deviation.md). S16 mag dicht met klasse C als benoemde
    rest bij S16.3 tot er een HTTPS-route is (keuze 2).
 
-Nog apart te beslissen: het protocolvenster openen, en elk gebruik van de NAS of productie.
+Het protocolvenster voor G1 is open; NAS en productie lopen via een lokale sessie op Michels Mac volgens het mandaatbesluit.
 
 ## Wat dit plan niet doet
 
-- Geen contractwijziging vóór het venster; geen NAS, productie of build zonder Michels woord.
+- Geen contractwijziging vóór het venster; NAS, productie en builds alleen volgens het mandaatbesluit (lokale sessie, testinstance eerst).
 - Geen bestaand migratiebestand aanpassen: `internal/migrate` controleert een checksum per bestand.
 - Geen nieuwe MCP-exposure buiten wat het venster toestaat.
 
