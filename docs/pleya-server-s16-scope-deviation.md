@@ -33,18 +33,24 @@ S16 is klaar wanneer:
    apart geopend protocolvenster, met de negatieve controles daaruit;
 2. één echte externe MCP-client op de testinstance een operation voorbereidt, Michel die goedkeurt
    en de uitvoering in de audit terug te zien is (golden journey 8, S16.6);
-3. klasse C pas als klaar telt wanneer de hele keten over HTTPS getest is. Tot dan mag S16 dicht
-   met klasse C als `secure_context_required`, met die beperking benoemd in S16.3.
+3. klasse C pas als klaar telt wanneer de hele keten over HTTPS getest is. Of S16 mag sluiten
+   terwijl klasse C nog `secure_context_required` meldt, beslist Michel apart (keuze 3 in het
+   contractvoorstel).
 
 G2 tot en met G5 worden niet gereconstrueerd. Ze komen alleen terug als er een concrete behoefte
 is, en dan als nieuw voorstel met eigen scope.
 
 ## 5. Gevolgen voor latere fasen
 
-- MCP staat niet in de [vervangingsmatrix](PLEYA-SERVER-REPLACEMENT-MATRIX.md). Deze verkleining
-  maakt dus geen essentiële serverfunctie onmogelijk of duurder.
-- De operations-laag en WebAuthn uit G1 zijn ook bruikbaar voor gewone beheerknoppen in Pleya
-  Web. Een later G2-voorstel kan erop voortbouwen zonder migratie van G1-data.
+- MCP staat niet in de [vervangingsmatrix](PLEYA-SERVER-REPLACEMENT-MATRIX.md). Het
+  contractvoorstel laat de REST-routes voor menselijke sessies ongemoeid, dus beheer vanuit Pleya
+  Web en de app (onder meer "Scan starten vanuit de client" en "Bibliotheek toevoegen en
+  verwijderen") blijft werken. Kiest Michel bij keuze 1 dat ook mensen voor een rolwijziging een
+  passkey gebruiken, dan raakt dat gebruikersbeheer thuis tot C-07; dat wordt dan als blocker
+  gerapporteerd volgens de scope-discipline.
+- Een later G2-voorstel kan op de operations-laag voortbouwen; of dat een migratie van G1-data
+  vraagt, beoordeelt dat voorstel.
+- Bij de afsluiting van S16 hoort een Roadmap Drift Check (hoofdstuk 23.1).
 - C-07 (LAN first, TLS thuis) blijft een eigen pakket. Het neemt de planning van S16 niet over:
   A, A2 en B gaan door zonder HTTPS.
 
@@ -52,5 +58,6 @@ is, en dan als nieuw voorstel met eigen scope.
 
 - G2 tot en met G5, voor zover ze ooit iets anders inhielden dan G1.
 - Drie van de vier clientproeven: S16 eist er één.
-- Via MCP: gebruikers aanmaken, API-tokens uitgeven en wachtwoorden zetten. Die blijven buiten
-  MCP (klasse D).
+
+Uitgesteld, niet geschrapt: gebruikers aanmaken en API-tokens uitgeven via MCP blijven
+"voorlopig" buiten MCP (Michel). Ze komen terug als nieuw voorstel wanneer er behoefte is.

@@ -6,12 +6,13 @@ en van het [G1-venstervoorstel](pleya-server-mcp-g1-window-proposal.md).
 **Status:** voorstel, 21 december 2026. Het protocol blijft bevroren. Dit document wijzigt
 `docs/pleya-protocol/v1/openapi.yaml` niet; het beschrijft de diff die in het venster zou landen.
 Het venster opent pas na een apart akkoord van Michel. NAS en productie vragen ook een eigen
-akkoord.
+akkoord. Drie keuzes liggen nog bij Michel (hoofdstuk 12); waar het voorstel er een nodig heeft,
+staat de aanname erbij.
 
 ## Besluiten van Michel die dit voorstel volgt (21 december 2026)
 
 1. G1 blijft klein. Gebruikers aanmaken en API-tokens uitgeven blijven voorlopig buiten MCP.
-2. Een rolwijziging vraagt altijd een passkey, ook op het eigen account.
+2. Een rolwijziging vraagt altijd een passkey.
 3. De laatste beheerder kan zijn rol niet verliezen. Een passkey bewijst wie er bevestigt, niet
    dat er daarna nog een beheerder overblijft; dat is een aparte regel.
 4. Er komt geen terugval via productie of via een gewone bevestigingsknop. Zware acties
@@ -22,67 +23,108 @@ akkoord.
    niet gereconstrueerd zolang er geen concrete behoefte is (zie de
    [deviation](pleya-server-s16-scope-deviation.md)).
 
-## 1. Klassen na deze besluiten
+## 1. Dreigingsmodel en uitgangspunt
 
-De indeling uit het plan blijft staan, met twee verschuivingen:
+G1 beschermt tegen één ding: een agent die met zijn eigen credential (een API-token, of een
+aanvraag op `/mcp`) een beheer- of zware actie uitvoert zonder dat een mens de preview zag en
+goedkeurde. G1 beschermt niet tegen malware die Michels browser of wachtwoord overneemt;
+daartegen helpt alleen de passkey met user verification, en die geldt voor klasse C.
 
-- `createUser` en `createApiToken` gaan naar **D** (geen tool). Dat is de huidige stand in
-  `mcp_policy.json` en blijft het in G1.
-- `updateUser` krijgt via MCP alleen het veld `role`. Een wachtwoord zetten, voor jezelf of voor
-  een ander, is **D**. Het geheim loopt nooit door de agent, en G1 bouwt ook geen menselijke
-  geheiminvoer bij een akkoord.
+Daaruit volgt de kern van dit voorstel: **de gate hangt aan het credential, niet aan de route.**
 
-| Klasse | Akkoord | Beschikbaar zonder HTTPS |
+- **Agentcredentials** zijn API-tokens en elke aanvraag op `/mcp`. Voor klasse B en C moeten die
+  altijd via een goedgekeurde operation, ook op de oude REST-routes.
+- **Menselijke sessies** (inloggen met wachtwoord in Pleya Web of de app) houden de huidige
+  REST-routes. Pleya Web en de app veranderen daardoor niet, er komt geen nieuw verplicht
+  aanvraagveld op een bestaande route (regel 4), en scannen vanuit de client blijft werken
+  (vervangingsmatrix). Of menselijke sessies voor een rolwijziging óók een passkey moeten
+  gebruiken, is keuze 1 in hoofdstuk 12. Dit voorstel neemt aan: in G1 niet.
+
+## 2. Klassen
+
+De indeling uit het plan blijft staan, met deze aanvullingen:
+
+- `createUser` en `createApiToken` zijn **D** voor MCP (Michels besluit). Een admin-API-token mag
+  ze vandaag via REST wel aanroepen (`handlers_users.go`, `requireAdmin`;
+  `handlers_api_tokens.go`, `scopeReachesAdmin`). G1 weigert ze daarom ook via REST voor elk
+  API-token. Anders kan een agent zich een eigen menselijk account met beheerrechten maken en
+  daarmee zelf goedkeuren.
+- `updateUser` via een agentcredential kan alleen het veld `role` zetten, en dat is altijd C.
+  Een wachtwoord zetten via een agentcredential wordt geweigerd. Dit is een voorstel, geen
+  besluit van Michel (keuze 2 in hoofdstuk 12); het laat het wachtwoordreset door een beheerder
+  in Pleya Web ongemoeid.
+
+| Klasse | Akkoord | Beschikbaar zonder HTTPS-route |
 | --- | --- | --- |
 | A | gewone knop in Pleya Web | ja |
 | A2 | bevestiging die noemt wat verdwijnt | ja |
 | B | beheerder in Pleya Web | ja |
-| C | passkey met user verification | nee: de capability meldt `secure_context_required` |
-| D | geen tool | n.v.t. |
+| C | passkey met user verification | nee: `secure_context_required` |
+| D | geen tool; via REST alleen voor menselijke sessies | n.v.t. |
 
-## 2. Nieuwe routes
+Een capability kan per aanvrager of veld een andere klasse hebben (`createCollection`,
+`updateCollection`, `revokeSession`, `updateUser`). De klasse hoort daarom bij de voorbereide
+operation: `listManagementCapabilities` geeft per capability de mogelijke klassen,
+`prepareOperation` bepaalt de klasse voor deze params.
 
-Alle routes vallen onder `/pleya/v1`, tag `administration`. Een API-token mag voorbereiden,
-lezen, annuleren en uitvoeren, maar nooit goedkeuren. Een sessie die via MCP binnenkomt mag ook
-niet goedkeuren.
+## 3. Welk credential goedkeurt
+
+Goedkeuren kan alleen vanuit een **Pleya Web-sessie**: een sessie die ontstond met wachtwoord in
+Pleya Web en een HttpOnly-refreshcookie met SameSite=Strict draagt (`handlers_auth.go`). De server
+eist bij `approveOperation`:
+
+- een sessie-accesstoken, geen API-token;
+- de refreshcookie van diezelfde sessie, zodat een losgemaakte bearer uit appopslag of een
+  MCP-configuratie niet volstaat;
+- een `Origin` gelijk aan `web_origin`;
+- dat die sessie nooit een aanvraag op `/mcp` deed. De server markeert een sessie bij de eerste
+  `/mcp`-aanvraag; een gemarkeerde sessie keurt nooit goed.
+
+Daarnaast accepteert `/mcp` in G1 alleen API-tokens, geen sessie-accesstokens. De markering is de
+tweede laag voor het geval dat later verandert.
+
+Het akkoord hangt aan het kanaal, niet aan de persoon. Michel mag goedkeuren wat zijn eigen agent
+voorbereidde; anders zou een huishouden met één beheerder klasse B nooit kunnen gebruiken.
+
+## 4. Nieuwe routes
+
+Alle routes vallen onder `/pleya/v1`, tag `administration`.
 
 | Methode en pad | operationId | Wie | Wat |
 | --- | --- | --- | --- |
-| `GET /management/capabilities` | `listManagementCapabilities` | elke ingelogde gebruiker | De capabilities die deze aanvrager mag voorbereiden, met klasse en beschikbaarheid |
-| `POST /management/operations` | `prepareOperation` | idem | Maakt een operation met preview; idempotent op `idempotency_key` |
-| `GET /management/operations` | `listOperations` | idem, eigen operations; admin ziet alle | Paginering zoals `/jobs` |
+| `GET /management/capabilities` | `listManagementCapabilities` | elke ingelogde gebruiker | Capabilities die deze aanvrager mag voorbereiden, met mogelijke klassen en beschikbaarheid |
+| `POST /management/operations` | `prepareOperation` | idem | Maakt een operation met preview; idempotent op `idempotency_key` per actor |
+| `GET /management/operations` | `listOperations` | idem; eigen operations, admin ziet alle | Paginering zoals `/jobs` |
 | `GET /management/operations/{operation_id}` | `getOperation` | idem | Status, preview, uitkomst |
-| `POST /management/operations/{operation_id}/approve` | `approveOperation` | menselijke sessie met recht op de capability; nooit een API-token of MCP-sessie | Bindt het akkoord aan `preview_revision`; bij klasse C met een WebAuthn-assertie |
-| `POST /management/operations/{operation_id}/execute` | `executeOperation` | voorbereider of goedkeurder | Voert precies één keer uit; een herhaalde aanroep geeft dezelfde uitkomst terug |
+| `POST /management/operations/{operation_id}/approve/options` | `startOperationApproval` | Pleya Web-sessie (hoofdstuk 3) | Bij klasse C: WebAuthn-opties met een eenmalige challenge |
+| `POST /management/operations/{operation_id}/approve` | `approveOperation` | Pleya Web-sessie (hoofdstuk 3) met recht op de capability | Bindt het akkoord aan `preview_revision`; bij klasse C met een WebAuthn-assertie |
+| `POST /management/operations/{operation_id}/execute` | `executeOperation` | voorbereider of goedkeurder | Voert precies één keer uit; een herhaalde aanroep geeft dezelfde uitkomst |
 | `POST /management/operations/{operation_id}/cancel` | `cancelOperation` | voorbereider of admin | Alleen vóór uitvoeren |
-| `POST /auth/webauthn/registration/options` | `startPasskeyRegistration` | menselijke sessie, wachtwoord opnieuw ingevoerd | Challenge voor een nieuwe passkey; alleen in een veilige context |
+| `POST /auth/webauthn/registration/options` | `startPasskeyRegistration` | Pleya Web-sessie, wachtwoord opnieuw ingevoerd | Alleen over een HTTPS-route; zie hoofdstuk 6 |
 | `POST /auth/webauthn/registration` | `finishPasskeyRegistration` | idem | Slaat de publieke sleutel op |
-| `GET /auth/webauthn/credentials` | `listPasskeys` | eigen account | Naam, aanmaakdatum, laatst gebruikt |
-| `DELETE /auth/webauthn/credentials/{credential_id}` | `deletePasskey` | eigen account, wachtwoord opnieuw ingevoerd | Verwijdert een passkey |
-| `POST /management/operations/{operation_id}/approve/options` | `startOperationApproval` | goedkeurder | WebAuthn-challenge voor klasse C, afgeleid van operation-id, `params_hash` en `preview_revision` |
+| `GET /auth/webauthn/credentials` | `listPasskeys` | eigen account, menselijke sessie; geen API-token | Naam, aanmaakdatum, laatst gebruikt |
+| `DELETE /auth/webauthn/credentials/{credential_id}` | `deletePasskey` | Pleya Web-sessie, wachtwoord opnieuw ingevoerd | Verwijdert een passkey |
 
-Het akkoord hangt aan het kanaal, niet aan de persoon. Michel mag een operation goedkeuren die
-zijn eigen agent voorbereidde; anders zou een huishouden met één beheerder klasse B nooit kunnen
-gebruiken. Wat niet mag: goedkeuren via een API-token of een MCP-sessie, ook niet die van een andere
-gebruiker. Een gewone beheerknop in Pleya Web bereidt voor en keurt goed vanuit dezelfde
-menselijke sessie; dat mag, want daar zit geen agent tussen. Een operation van een agent wordt
-goedgekeurd in een eigen scherm in Pleya Web, met de preview die de server maakte.
+## 5. Nieuwe schema's
 
-## 3. Nieuwe schema's
-
-Alle aanvraagbody's zijn gesloten (`additionalProperties: false`) en elk enum-veld draagt
-`x-unknown-safe`, zoals `check_protocol.sh` eist.
+Aanvraagbody's zijn gesloten (`additionalProperties: false`, regel 5). Antwoordschema's zijn open,
+zoals `Job`, `User` en `Session`, zodat een later optioneel veld regel 1 volgt. Elk enum-veld
+draagt `x-unknown-safe` (regel 6, gecontroleerd door `check_protocol.sh`). ID's gebruiken
+`$ref: "#/components/schemas/Id"`.
 
 ```yaml
 ManagementCapability:
   type: object
-  additionalProperties: false
-  required: [capability, class, available]
+  required: [capability, classes, available]
   properties:
     capability: { type: string, description: "De operationId van de onderliggende REST-route, bijvoorbeeld startScan." }
-    class: { type: string, enum: [a, a2, b, c], x-unknown-safe: true }
+    classes:
+      type: array
+      items: { $ref: "#/components/schemas/OperationClass" }
     available: { type: boolean }
     unavailable_reason: { type: string, enum: [secure_context_required, no_passkey, forbidden], x-unknown-safe: true }
+
+OperationClass: { type: string, enum: [a, a2, b, c], x-unknown-safe: true }
 
 PrepareOperationRequest:
   type: object
@@ -90,52 +132,47 @@ PrepareOperationRequest:
   required: [capability, params, idempotency_key]
   properties:
     capability: { type: string }
-    params: { type: object, description: "Exact de body en padparameters van de REST-route; gevalideerd tegen dat schema." }
+    params: { type: object, description: "Exact de body en padparameters van de REST-route; gevalideerd tegen dat schema. Nooit een wachtwoord of token." }
     expected_revision: { type: string, description: "Optioneel: de revisie die de agent zag; anders leest de server de huidige." }
     idempotency_key: { type: string, minLength: 16, maxLength: 128 }
 
 Operation:
   type: object
-  additionalProperties: false
   required: [id, capability, class, state, actor, params_hash, preview, preview_revision, created_at, expires_at]
   properties:
-    id: { type: string, format: uuid }
+    id: { $ref: "#/components/schemas/Id" }
     capability: { type: string }
-    class: { type: string, enum: [a, a2, b, c], x-unknown-safe: true }
+    class: { $ref: "#/components/schemas/OperationClass" }
     state:
       type: string
       enum: [awaiting_approval, approved, executing, executed, refused, failed, unknown, cancelled, expired]
       x-unknown-safe: true
     actor:
       type: object
-      additionalProperties: false
       required: [user_id, via]
       properties:
-        user_id: { type: string, format: uuid }
+        user_id: { $ref: "#/components/schemas/Id" }
         via: { type: string, enum: [session, api_token, mcp], x-unknown-safe: true }
     params_hash: { type: string, description: "SHA-256 van de canonieke params." }
     preview: { $ref: "#/components/schemas/OperationPreview" }
     preview_revision: { type: string }
     approval:
       type: object
-      additionalProperties: false
       required: [approved_by, approved_at, method]
       properties:
-        approved_by: { type: string, format: uuid }
+        approved_by: { $ref: "#/components/schemas/Id" }
         approved_at: { type: string, format: date-time }
         method: { type: string, enum: [button, passkey], x-unknown-safe: true }
     outcome:
       type: object
-      additionalProperties: false
       properties:
-        job_id: { type: string, format: uuid, description: "Bestaande job-ID's blijven leidend." }
+        job_id: { $ref: "#/components/schemas/Id", description: "Bestaande job-ID's blijven leidend." }
         error: { $ref: "#/components/schemas/ErrorEnvelope" }
     created_at: { type: string, format: date-time }
     expires_at: { type: string, format: date-time, description: "Standaard 15 minuten na voorbereiden." }
 
 OperationPreview:
   type: object
-  additionalProperties: false
   required: [summary, resources, reversible]
   properties:
     summary: { type: string, description: "Leesbare zin, door de server gemaakt; nooit door de agent aangeleverd." }
@@ -143,7 +180,6 @@ OperationPreview:
       type: array
       items:
         type: object
-        additionalProperties: false
         required: [kind, id, label]
         properties:
           kind: { type: string, enum: [library, item, user, collection, playlist, job, backup, session, settings, history], x-unknown-safe: true }
@@ -163,16 +199,37 @@ ApproveOperationRequest:
 
 `WebAuthnAssertion`, `PasskeyRegistrationOptions` en `Passkey` volgen de WebAuthn Level 2-vorm
 (`id`, `rawId`, `response.clientDataJSON`, `response.authenticatorData`, `response.signature`,
-`response.userHandle`, `type`). De server eist user verification (`uv` in de authenticatorflags)
-en controleert de origin tegen `web_origin` en `public_url`.
+`response.userHandle`, `type`).
 
-`Capabilities` krijgt één optioneel veld, volgens regel 1: `management_operations: boolean`.
-Afwezig betekent dat de server G1 niet kent.
+`Capabilities` krijgt één optioneel veld volgens regel 1: `management_operations: boolean`.
+Afwezig betekent dat de server G1 niet kent. De vlag vertelt een client dat de routes bestaan; hij
+verandert niets voor bestaande clients, want menselijke sessies houden hun routes.
 
-## 4. Foutcodes
+## 6. WebAuthn
 
-Er komt één nieuw domein, `operation`, in het patroon van `ErrorEnvelope.code`. Per domein is
-dat een besluit; dit voorstel vraagt het aan.
+- **Challenge:** 32 willekeurige bytes per `startOperationApproval`, eenmalig, 2 minuten geldig.
+  De server bewaart haar gekoppeld aan operation-id, `params_hash`, `preview_revision`, de
+  goedkeurende gebruiker en zijn sessie. Een assertie die bij een andere koppeling hoort, wordt
+  geweigerd.
+- **Controles bij goedkeuren:** `type` is `webauthn.get`; `origin` in `clientDataJSON` is exact
+  `web_origin`; `rpIdHash` is de hash van de RP-ID (de host van `web_origin`); de flags tonen
+  user presence en user verification; de handtekening klopt tegen een passkey van de goedkeurder
+  zelf (`allowCredentials` bevat alleen zijn passkeys); `signCount` is hoger dan de bewaarde
+  waarde, of beide zijn 0. Een lagere waarde weigert de assertie en zet de passkey op verdacht.
+- **Wanneer er een HTTPS-route is:** klasse C is alleen beschikbaar als `web_origin` met
+  `https://` begint en het verzoek over die origin binnenkomt. Localhost telt niet als
+  HTTPS-route; dat is genoeg voor een ontwikkeltest, niet voor "klaar".
+- **Registratie:** alleen over die HTTPS-route, vanuit een Pleya Web-sessie (hoofdstuk 3), met
+  het wachtwoord opnieuw ingevoerd. Heeft het account al een passkey, dan bevestigt de bestaande
+  passkey ook de nieuwe. API-tokens en MCP kunnen nooit een passkey registreren. Omdat een agent
+  geen eigen menselijk account kan maken (hoofdstuk 2), kan hij ook geen software-passkey op zo'n
+  account zetten.
+
+## 7. Foutcodes
+
+Er komt één nieuw domein, `operation`. Het patroon van `ErrorEnvelope.code` in `openapi.yaml` en
+de `expected`-lijst in `scripts/check_protocol.py` gaan in hetzelfde venster mee. Een nieuw domein
+is een besluit; dit voorstel vraagt het aan.
 
 | Code | Status | Wanneer |
 | --- | --- | --- |
@@ -180,51 +237,53 @@ dat een besluit; dit voorstel vraagt het aan.
 | `operation.expired` | 409 | Goedkeuren of uitvoeren na `expires_at` |
 | `operation.revision_mismatch` | 409 | De resource veranderde na de preview; opnieuw voorbereiden |
 | `operation.not_approved` | 409 | Uitvoeren zonder akkoord |
-| `operation.self_approval` | 403 | Goedkeuren via een API-token of een MCP-sessie |
-| `operation.approval_required` | 428 | Oude REST-route van een B- of C-capability zonder goedgekeurde operation |
-| `operation.secure_context_required` | 409 | Klasse C zonder HTTPS-route, of passkeyregistratie buiten een veilige context |
+| `operation.approval_channel_forbidden` | 403 | Goedkeuren buiten een Pleya Web-sessie (hoofdstuk 3) |
+| `operation.approval_required` | 403 | Een agentcredential op een oude REST-route van een B- of C-capability |
+| `operation.secure_context_required` | 409 | Klasse C, of passkeyregistratie, zonder HTTPS-route |
 | `operation.passkey_required` | 403 | Klasse C zonder geldige assertie met user verification |
 | `operation.permission_revoked` | 403 | Het recht verdween tussen voorbereiden, goedkeuren en uitvoeren |
-| `operation.last_admin` | 409 | De uitvoering zou geen gebruiker met beheerrechten overlaten |
 | `operation.already_finished` | 409 | Annuleren na uitvoeren |
+
+Voor de laatste beheerder komt `auth.last_admin` (409), naast het bestaande
+`auth.owner_immutable`, op de REST-routes en als `outcome.error` van een operation.
 
 Rechten worden bij voorbereiden, goedkeuren en uitvoeren alle drie opnieuw gecontroleerd.
 
-## 5. De laatste beheerder
+## 8. De laatste beheerder
 
 Vandaag is de owner al beschermd: hij kan niet gedegradeerd of verwijderd worden
-(`auth.ErrOwnerImmutable`, `internal/auth/users.go`), en de index `users_single_owner_idx` laat
-hoogstens één owner toe. Er blijft dus altijd een beheerder over, zolang er een owner is.
+(`auth.ErrOwnerImmutable`, `internal/auth/users.go`), en `users_single_owner_idx` laat hoogstens
+één owner toe. Zolang er een owner is, blijft er dus een beheerder over. De nieuwe regel is een
+extra borging die niet op die eigenschap leunt, zodat een latere eigendomsoverdracht hem niet
+stilletjes breekt:
 
-G1 maakt daar een eigen invariant van in plaats van erop te leunen:
+- Een rolwijziging (`updateUser` met `role`) of `deleteUser` telt in dezelfde transactie de
+  gebruikers met rol `owner` of `admin` na de wijziging, met `SELECT ... FOR UPDATE` op die rijen,
+  zodat twee gelijktijdige degradaties elkaar zien. Is de uitkomst nul, dan volgt
+  `auth.last_admin` en verandert er niets.
+- De controle zit in `internal/auth`, dus ze geldt voor de operation en voor de REST-route.
+- `setUserPermissions` wijzigt geen rol en valt er niet onder.
+- Een passkey verwijderen kost nooit de toegang tot de server. Zonder passkey is klasse C alleen
+  niet beschikbaar; inloggen en A, A2 en B blijven werken.
 
-- `executeOperation` voor `updateUser` (rol), `deleteUser` en `setUserPermissions` telt in
-  dezelfde transactie de gebruikers met rol `owner` of `admin` na de wijziging. Is dat nul, dan
-  volgt `operation.last_admin` en verandert er niets.
-- Dezelfde controle zit in de oude REST-route en in `internal/auth`, zodat een latere
-  eigendomsoverdracht (die PS-9 nu niet kent) de regel niet stilletjes breekt.
-- Een passkey verwijderen kan nooit de toegang tot de server kosten. Zonder passkey is klasse C
-  alleen niet beschikbaar; inloggen en de klassen A, A2 en B blijven werken.
-- Negatieve controle: een test die de owner-controle tijdelijk passeert (fixture met alleen
-  admins) en bewijst dat de laatste admin zichzelf niet kan degraderen of verwijderen.
+## 9. De gate op de oude REST-routes
 
-## 6. REST-bypass dicht
-
-- Een oude schrijvende route van een B- of C-capability accepteert de aanvraag alleen met de
-  header `Pleya-Operation: <operation_id>`. Die operation moet goedgekeurd zijn, voor exact deze
-  `params_hash`, en mag nog niet uitgevoerd zijn. Zonder die header volgt
-  `428 operation.approval_required` met `details.capability`.
+- Een agentcredential (API-token, `/mcp`) op een oude schrijvende route van een B- of C-capability
+  krijgt `403 operation.approval_required` met `details.capability`. De agent gebruikt
+  `prepareOperation` en, na het akkoord, `executeOperation`. De oude route krijgt geen nieuwe
+  header en geen nieuw verplicht veld.
 - Bij `createCollection`, `updateCollection`, `revokeSession` en `updateUser` beslist de gate op
   aanvrager en velden: delen, beheer van een ander en een rolwijziging gaan door de gate. Een
-  privécollectie, de eigen sessie intrekken en het eigen wachtwoord wijzigen gaan zoals nu.
-- Klasse A, A2 en D houden hun gewone route. Kijkstatus, favorieten en afspeellijsten vanuit de
-  app veranderen niet.
-- Compatibiliteit: de server zet de gate pas aan als `management_operations` in capabilities
-  staat. Pleya Web schakelt in dezelfde bundel over. Een oudere app die een beheerroute aanroept,
-  krijgt de getypeerde 428 en toont de generieke melding "doe dit in Pleya Web". De mobiele
-  beheerschermen (S10.6) worden in de bouw nagelopen. Plex, Jellyfin en lokaal veranderen niet.
+  privécollectie en de eigen sessie intrekken gaan zoals nu.
+- `createUser`, `createApiToken` en een wachtwoord zetten zijn voor elk API-token geweigerd
+  (hoofdstuk 2).
+- Menselijke sessies houden alle routes zoals ze zijn (aanname bij keuze 1). Plex, Jellyfin en
+  lokaal veranderen niet. De mobiele beheerschermen (S10.6) gebruiken menselijke sessies en
+  blijven werken; de bouw bewijst dat met een test.
+- Uitvoeren verbruikt de operation in één transactie met de wijziging, zodat dubbel uitvoeren
+  onmogelijk is.
 
-## 7. MCP
+## 10. MCP
 
 - Elke A-, A2-, B- en C-tool wordt een voorbereidtool: hij roept `prepareOperation` aan en geeft
   `id`, preview en de link naar het akkoordscherm in Pleya Web terug. De agent kan de status lezen
@@ -233,51 +292,71 @@ G1 maakt daar een eigen invariant van in plaats van erop te leunen:
   `prepare` voor een D-operatie en voor een capability zonder klasse in dit voorstel.
 - C-tools staan in de lijst, maar melden `secure_context_required` zolang er geen HTTPS-route is.
 
-## 8. Migraties
+## 11. Migraties
 
-Voorwaarts en nieuw. Bestaande migraties blijven ongewijzigd (checksums in `internal/migrate`).
-De nummers zijn voorlopig en volgen op `0038`.
+Voorwaarts en nieuw. Bestaande migraties blijven ongewijzigd (checksums in `internal/migrate`). De
+nummers zijn voorlopig en volgen op `0038`.
 
-- `0039_management_operations.sql`: tabel `management_operations` (id, capability, class, state,
+- `0039_management_operations.sql`: `management_operations` (id, capability, class, state,
   actor_user_id, actor_via, credential_id, params jsonb, params_hash, preview jsonb,
-  preview_revision, idempotency_key uniek per actor, expires_at, outcome jsonb, tijdstempels) en
+  preview_revision, idempotency_key uniek per actor, expires_at, outcome jsonb, tijdstempels),
   `management_approvals` (operation_id uniek, approved_by, method, passkey_credential_id,
-  approved_at).
-- `0040_webauthn_credentials.sql`: tabel `webauthn_credentials` (id, user_id, credential_id
-  uniek, public_key, sign_count, transports, name, created_at, last_used_at) en
-  `webauthn_challenges` (kort levend, één keer bruikbaar).
+  approved_at) en een kolom op `sessions` die markeert dat de sessie `/mcp` gebruikte.
+- `0040_webauthn_credentials.sql`: `webauthn_credentials` (id, user_id, credential_id uniek,
+  public_key, sign_count, suspect, transports, name, created_at, last_used_at) en
+  `webauthn_challenges` (kort levend, één keer bruikbaar, met de koppeling uit hoofdstuk 6).
 
 Proeven voor upgrade, migratie en rollback draaien alleen op geïsoleerde data
 (`pleya_server/scripts/test-db.sh`).
 
-## 9. Negatieve controles
+## 12. Keuzes die bij Michel liggen
+
+1. **Passkey ook voor mensen?** Dit voorstel gate alleen agentcredentials. Een beheerder in Pleya
+   Web of de app kan rollen, bibliotheken en instellingen blijven wijzigen zoals nu, ook thuis over
+   plat HTTP. Wil Michel dat een rolwijziging óók voor een mens altijd een passkey vraagt, dan kan
+   dat thuis pas na C-07, en heeft de app voor die schermen een nieuwe route nodig.
+2. **Wachtwoorden.** Voorstel: een agentcredential kan nooit een wachtwoord zetten; een mens in
+   Pleya Web wel, zoals nu. Michel noemde alleen gebruikers aanmaken en API-tokens.
+3. **Mag S16 dicht met klasse C nog geblokkeerd?** Klasse C telt pas als klaar met de hele keten
+   over HTTPS. Is er aan het einde van G1 geen HTTPS-route, dan kan S16 openblijven tot die er is,
+   of sluiten met C als benoemde rest. Dit voorstel kiest geen van beide.
+
+## 13. Negatieve controles
 
 Elk met een test die faalt zonder de fix:
 
-1. Oude REST-route van een B- of C-capability zonder `Pleya-Operation`.
-2. Goedkeuren via een API-token en via een MCP-sessie, ook als die van een andere gebruiker is.
-3. Andere `params` of `preview_revision` na de preview.
-4. Verlopen preview.
-5. Recht ingetrokken tussen voorbereiden en uitvoeren.
-6. Dubbel uitvoeren: de tweede aanroep voert niets uit en geeft de eerste uitkomst.
-7. Crash tijdens het uitvoeren: de status wordt `unknown`, nooit `executed`.
-8. Klasse C zonder passkey, met een assertie zonder user verification, met een assertie voor een
-   andere operation, en zonder HTTPS-route.
-9. De laatste beheerder degradeert of verwijdert zichzelf.
-10. Een wachtwoord of token in een antwoord aan de agent.
-11. Een privécollectie aanmaken en de eigen sessie intrekken vanuit de app werken zonder akkoord.
+1. Een API-token en een `/mcp`-aanvraag op een oude REST-route van een B- of C-capability.
+2. Goedkeuren met een API-token, met een sessiebearer zonder refreshcookie, met een verkeerde
+   `Origin`, en met een sessie die eerder `/mcp` gebruikte.
+3. Een sessie-accesstoken op `/mcp`.
+4. `createUser`, `createApiToken` en een wachtwoord zetten met een admin-API-token.
+5. Andere `params` of `preview_revision` na de preview.
+6. Verlopen preview, en een verlopen of hergebruikte WebAuthn-challenge.
+7. Recht ingetrokken tussen voorbereiden en uitvoeren.
+8. Dubbel uitvoeren, ook gelijktijdig: één uitvoering, de tweede aanroep geeft de eerste uitkomst.
+9. Crash tijdens het uitvoeren: de status wordt `unknown`, nooit `executed`.
+10. Klasse C zonder passkey, met een assertie zonder user verification, met een assertie voor een
+    andere operation of een andere gebruiker, met een verkeerde origin of `rpIdHash`, met een
+    lagere `signCount`, en zonder HTTPS-route.
+11. Passkeyregistratie via een API-token, buiten HTTPS, of zonder het wachtwoord opnieuw.
+12. De laatste beheerder degradeert of verwijdert zichzelf, ook twee keer gelijktijdig (fixture
+    zonder owner).
+13. Een wachtwoord of token in een antwoord aan de agent.
+14. Een privécollectie, de eigen sessie intrekken en een scan vanuit de app en Pleya Web werken met
+    een menselijke sessie zonder operation.
 
-## 10. Wanneer klasse C klaar is
+## 14. Wanneer klasse C klaar is
 
-Klasse C heet pas klaar als de hele keten over HTTPS getest is: een passkey registreren, een
-operation voorbereiden via een echte MCP-client, goedkeuren met de passkey op iPhone of Mac,
+Klasse C heet pas klaar als de hele keten over een HTTPS-route getest is: een passkey registreren,
+een operation voorbereiden via een echte MCP-client, goedkeuren met de passkey op iPhone of Mac,
 uitvoeren en het auditspoor nalopen. Tot die tijd mogen A, A2 en B af zijn en blijft C
-`secure_context_required`. Waar die HTTPS-route vandaan komt (C-07 of een testinstance met een
+`secure_context_required`. Waar die HTTPS-route vandaan komt (C-07, of een testinstance met een
 eigen certificaat) beslist Michel bij stap 4; productie is het niet.
 
-## 11. Wat dit voorstel niet doet
+## 15. Wat dit voorstel niet doet
 
 - Geen OAuth of gehoste koppeling, geen geheiminvoer bij een akkoord, geen predelegatie van
-  routinehandelingen.
-- Geen nieuwe tool voor `createUser`, `createApiToken` of een wachtwoord.
-- Geen wijziging aan Plex-, Jellyfin- of lokale backends.
+  routinehandelingen, geen providergeheimen via MCP.
+- Geen tool voor `createUser`, `createApiToken` of een wachtwoord.
+- Geen wijziging aan de REST-routes voor menselijke sessies, en geen wijziging aan Plex-,
+  Jellyfin- of lokale backends.

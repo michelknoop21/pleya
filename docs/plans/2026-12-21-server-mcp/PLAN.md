@@ -34,7 +34,7 @@ De bewaarde stukken noemen G0 tot en met G5. Uit hun tekst is af te leiden:
 | Fase | Bekend uit | Inhoud |
 | --- | --- | --- |
 | G0 | `qa/2026-11-05-server-mcp-g0.md` | Actuele routebasis: inventaris van alle routes, hergebruik van handlers, rollen, scopes, bibliotheekrechten, jobs, audit |
-| G1 | het venstervoorstel | Gedeelde operations-laag, menselijk akkoord, REST-bypass dicht, geheimen alleen via menselijke invoer |
+| G1 | het venstervoorstel, ingeperkt door het [contractvoorstel](../../pleya-server-mcp-g1-contract-proposal.md) | Gedeelde operations-laag, menselijk akkoord, REST-bypass dicht voor agentcredentials; geen geheimen via MCP |
 | G2, G3 | alleen als naam ("de overige G2–G5-scope") | **Verloren** |
 | G4, G5 | "de vier afzonderlijke clientketens van G4/G5" | Vier clientketens; dat het om acceptatie met echte clients gaat is een reconstructie uit die woorden. Welke vier is **verloren** |
 
@@ -65,7 +65,7 @@ Voorstel; het venster legt de indeling vast. Besluiten van Michel van 21 decembe
 | A | Eigen account, omkeerbaar | Operation met preview, akkoord in Pleya Web met een gewone knop | favorieten, beoordelingen, spoorvoorkeuren, kijkstatus (`markWatchStateTree`), collecties en afspeellijsten aanmaken (privé), hernoemen of wijzigen zonder deelvelden (`updatePlaylist`, `updateCollection`) en items toevoegen of één item weghalen, downloads, activiteit delen |
 | A2 | Eigen account, niet terug te draaien | Operation met preview die zegt wat verdwijnt, akkoord in Pleya Web met een bevestiging die het verlies noemt | geschiedenis wissen (`clearHistory`) of één regel eruit halen (`deleteHistoryEntry`), een eigen sessie intrekken (`revokeSession` op een eigen sessie), collectie of afspeellijst verwijderen, `replaceCollectionItems`, `replacePlaylistItems`, Big P-geheugen vervangen of wissen (`replaceMemory`, `clearMemory`) |
 | B | Beheer, omkeerbaar of herhaalbaar | Operation met preview, akkoord door een beheerder in Pleya Web | scan, metadata verversen, match en overrides, artworkpins, jobs annuleren of herhalen, bibliotheek aanmaken of wijzigen of overnemen, opslag opnieuw controleren, verbindingscontrole, artworkcache legen, back-up maken of controleren, transcodesessie stoppen (`stopTranscodeSession`, alleen admin), een collectie gedeeld aanmaken of delen (`createCollection` of `updateCollection` met `visibility` of `shared_with`; de code eist daar al `canAdminister`, `allowListSharing`) |
-| C | Zwaar of niet terug te draaien | Operation met preview, akkoord met WebAuthn en user verification | back-up terugzetten, ondertekeningssleutel roteren, gebruiker verwijderen, `updateUser` met `role` (altijd, ook op zichzelf) of met een wachtwoord voor een ander, gebruiker aanmaken en API-token uitgeven (`createUser`, `createApiToken`; voorstel, zie onder), bibliotheekrechten zetten (`setUserPermissions`), sessie van een ander intrekken, bibliotheek verwijderen, prullenbak legen, `patchSettings` als geheel (onder meer `mcp_enabled`, token-TTL's, `public_url`, `web_origin`, `cors_origins`) |
+| C | Zwaar of niet terug te draaien | Operation met preview, akkoord met WebAuthn en user verification | back-up terugzetten, ondertekeningssleutel roteren, gebruiker verwijderen, `updateUser` met `role` (altijd, ook op zichzelf), bibliotheekrechten zetten (`setUserPermissions`), sessie van een ander intrekken, bibliotheek verwijderen, prullenbak legen, `patchSettings` als geheel (onder meer `mcp_enabled`, token-TTL's, `public_url`, `web_origin`, `cors_origins`) |
 | D | Blijvend buiten MCP | Geen tool | inloggen, verversen, setup, uitloggen, stream- en companiontickets, pushinstallaties, back-up downloaden, alle binaire leveringen, spelerruntime (`planPlayback`, heartbeat, `reportWatchState`, het stoppen van de eigen afspeelsessie `stopPlaybackSession`), bestanden verwijderen (`deleteItem`) |
 
 De klasse van `updateUser`, `revokeSession`, `createCollection` en `updateCollection` hangt af
@@ -79,9 +79,10 @@ of de sessie van een gestolen telefoon intrekt, heeft geen akkoord in Pleya Web 
 `patchSettings` staat als geheel in C omdat het één operatie is; het venster kan per veld een
 lagere klasse vastleggen, maar alleen als de route dat per veld afdwingt.
 
-Besloten (Michel, 21 december 2026): gebruiker aanmaken en API-token uitgeven blijven in G1
-buiten MCP (klasse D). Een wachtwoord zetten via `updateUser`, voor jezelf of een ander, is ook
-D; via MCP kan `updateUser` alleen de rol wijzigen, en dat is altijd klasse C.
+Besloten (Michel, 21 december 2026): gebruiker aanmaken en API-token uitgeven blijven voorlopig
+buiten MCP (klasse D), en een rolwijziging vraagt altijd een passkey. Voorstel, nog niet
+besloten (keuze 2 in het contractvoorstel): een agentcredential kan nooit een wachtwoord zetten,
+dus via MCP kan `updateUser` alleen de rol wijzigen.
 
 ## Stap 1: dit plan en de verwijzingen (docs)
 
@@ -153,7 +154,7 @@ akkoord; de prompt voor de Mac vraagt dat akkoord eerst.
 
 ## Besluiten van Michel (21 december 2026)
 
-1. G1 klein houden: geen gebruikers aanmaken, API-tokens uitgeven of wachtwoorden zetten via MCP.
+1. G1 klein houden: voorlopig geen gebruikers aanmaken of API-tokens uitgeven via MCP.
    Een rolwijziging vraagt altijd een passkey. De laatste beheerder kan zijn rol niet verliezen;
    dat is een eigen regel naast de passkey.
 2. Geen terugval via productie of een gewone knop. Klasse C blijft dicht zonder HTTPS-route; C-07
@@ -162,7 +163,9 @@ akkoord; de prompt voor de Mac vraagt dat akkoord eerst.
    niet gereconstrueerd zonder concrete behoefte. Vastgelegd in de
    [deviation](../../pleya-server-s16-scope-deviation.md).
 
-Nog apart te beslissen: het protocolvenster openen, en elk gebruik van de NAS of productie.
+Nog apart te beslissen: het protocolvenster openen, elk gebruik van de NAS of productie, en de
+drie keuzes in hoofdstuk 12 van het contractvoorstel (passkey ook voor mensen, wachtwoorden, S16
+dicht met klasse C nog geblokkeerd).
 
 ## Wat dit plan niet doet
 
