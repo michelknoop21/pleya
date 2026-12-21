@@ -1,0 +1,44 @@
+<div class="bd" style="--h:205"></div>
+<div class="osd-scrim"></div>
+<div class="tl">
+  <div class="ttl">Zoutwater</div>
+  <div class="ep">S2 · A3 Laag tij</div>
+</div>
+<div class="tr">
+  <div class="clk">21:14</div>
+  <div class="end">Eindigt om 21:31</div>
+</div>
+<div class="bot">
+  <div class="chap">Hoofdstuk 4 · De steiger</div>
+  <div class="qual">4K<i>·</i>Dolby Vision<i>·</i>Atmos<i>·</i>Pleya Server · Thuis<i>·</i>direct</div>
+  <div class="bar"><div class="fill"></div><div class="knob"></div><u style="left:9%"></u><u style="left:27%"></u><u style="left:48%"></u><u style="left:71%"></u><u style="left:88%"></u></div>
+  <div class="times"><span>29:46</span><span>nog 17:12</span></div>
+  <div class="trans">
+    <div class="btn focus">{{icon:captions}} Ondertitels<em>Nederlands</em></div>
+    <div class="btn">{{icon:audio}} Audio<em>Engels</em></div>
+    <div class="btn">{{icon:list}} Hoofdstukken</div>
+    <div class="btn" style="margin-left:auto">{{icon:next}} Volgende aflevering</div>
+    <div class="btn">{{icon:more}} Meer</div>
+  </div>
+</div>
+<style>
+.osd-scrim { position:absolute; inset:0; background:linear-gradient(0deg,rgba(10,10,10,.96) 0,rgba(10,10,10,.78) 26%,rgba(10,10,10,0) 56%),linear-gradient(180deg,rgba(10,10,10,.72) 0,rgba(10,10,10,0) 24%); }
+.tl { position:absolute; left:75px; top:64px; }
+.ttl { font-size:40px; font-weight:700; line-height:1.1; }
+.ep { font-size:24px; color:var(--ink-2); margin-top:8px; }
+.tr { position:absolute; right:75px; top:64px; text-align:right; }
+.clk { font-size:40px; font-weight:500; line-height:1.1; font-variant-numeric:tabular-nums; }
+.end { font-size:24px; color:var(--ink-2); margin-top:8px; }
+.skip { position:absolute; right:75px; top:716px; background:rgba(255,255,255,.2); }
+.bot { position:absolute; left:75px; right:75px; bottom:64px; }
+.chap { font-size:27px; font-weight:700; }
+.qual { font-size:20px; color:var(--ink-2); margin-top:6px; }
+.qual i { font-style:normal; margin:0 10px; color:var(--ink-4); }
+.bar { position:relative; height:12px; border-radius:999px; background:rgba(255,255,255,.26); margin-top:26px; }
+.bar .fill { position:absolute; left:0; top:0; bottom:0; width:63.4%; border-radius:999px; background:var(--accent); }
+.bar .knob { position:absolute; left:63.4%; top:50%; width:26px; height:26px; margin:-13px 0 0 -13px; border-radius:999px; background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.6); z-index:2; }
+.bar u { position:absolute; top:0; bottom:0; width:4px; margin-left:-2px; background:#0d0d0d; }
+.times { display:flex; justify-content:space-between; font-size:21px; color:var(--ink-2); margin-top:14px; font-variant-numeric:tabular-nums; }
+.trans { display:flex; gap:16px; align-items:center; margin-top:26px; }
+.trans .btn em { font-style:normal; font-weight:400; color:var(--ink-2); margin-left:2px; }
+</style>

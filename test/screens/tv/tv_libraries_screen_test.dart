@@ -99,6 +99,23 @@ void main() {
       expect(actions, isNot(contains(TvLibraryAction.openInCatalog)));
     });
 
+    test('A-04: a film library hidden on its Plex server has no catalog to open', () {
+      // `eligibleCatalogLibraries` never takes it as a source, so the source
+      // filter would prune away and the catalog would show every source.
+      final actions = tvLibraryActionsFor(
+        _lib('1', serverId: ServerId('s')).copyWith(hidden: true),
+        maintenance: LibraryMaintenance.values,
+      );
+      expect(actions, isNot(contains(TvLibraryAction.openInCatalog)));
+      expect(actions, contains(TvLibraryAction.toggleVisibility));
+      expect(actions, contains(TvLibraryAction.scan));
+    });
+
+    test('A-04: a series library hidden for this profile has no catalog to open', () {
+      final actions = tvLibraryActionsFor(_lib('1', serverId: ServerId('s'), kind: MediaKind.show), isHidden: true);
+      expect(actions, [TvLibraryAction.toggleVisibility]);
+    });
+
     test('every library can still be shown or hidden, regardless of kind', () {
       for (final kind in MediaKind.values) {
         for (final maintenance in [LibraryMaintenance.values, const <LibraryMaintenance>[]]) {
@@ -307,6 +324,28 @@ void main() {
       expect(find.text(t.libraries.openInAllMovies), findsNothing);
       expect(find.text(t.libraries.openInAllSeries), findsNothing);
       expect(find.text(t.libraries.hideLibrary), findsOneWidget);
+    });
+
+    testWidgets('A-04: a film row hidden on its Plex server opens the sheet without a catalog action', (tester) async {
+      final plexHidden = movie.copyWith(id: 'm2', title: 'Archief', hidden: true);
+      await pump(tester, [movie, plexHidden]);
+
+      await selectRow(tester, plexHidden.globalKey);
+
+      expect(find.text(t.libraries.openInAllMovies), findsNothing);
+      expect(find.text(t.libraries.openInAllSeries), findsNothing);
+      expect(find.text(t.libraries.hideLibrary), findsOneWidget);
+    });
+
+    testWidgets('A-04: a film row hidden for this profile opens the sheet without a catalog action', (tester) async {
+      await pump(tester, [movie, show]);
+      await tester.runAsync(() => hidden.hideLibrary(movie.globalKey));
+      await tester.pumpAndSettle();
+
+      await selectRow(tester, movie.globalKey);
+
+      expect(find.text(t.libraries.openInAllMovies), findsNothing);
+      expect(find.text(t.libraries.showLibrary), findsOneWidget);
     });
 
     testWidgets('Ordenen opens reorder mode, Klaar returns to the list', (tester) async {

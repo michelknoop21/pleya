@@ -1,0 +1,58 @@
+<!-- viewport:1194x834 -->
+<div class="side">
+  <img src="@A/pleya_wordmark.png" alt="Pleya" style="height:30px;display:block;margin:0 0 18px 10px">
+  <div class="sf">{{icon:search}}<span>Zoeken</span></div>
+  <div class="si on">{{icon:homef}}<span>Home</span></div>
+  <div class="si">{{icon:show}}<span>Series</span></div>
+  <div class="si">{{icon:film}}<span>Films</span></div>
+  <div class="si">{{icon:live}}<span>Live TV</span></div>
+  <div class="si">{{icon:bookmark}}<span>Kijklijst</span><em>14</em></div>
+  <div class="si">{{icon:download}}<span>Downloads</span><em>7</em></div>
+  <div class="sg">Bibliotheken</div>
+  <div class="sl"><span class="dotc"></span><div><div class="t">Films</div><div class="s">Pleya Server · Thuis</div></div></div>
+  <div class="sl"><span class="dotc"></span><div><div class="t">Series</div><div class="s">Plex · Zolder</div></div></div>
+  <div class="sl"><span class="dotc w"></span><div><div class="t">Documentaires</div><div class="s">Jellyfin · Schuur</div></div></div>
+  <div class="sp"><div class="ava" style="width:36px;height:36px;margin:0"><img src="@A/avatar.jpg" alt=""></div><div style="flex:1"><div class="t">Michel</div><div class="s">Wissel profiel</div></div>{{icon:gear}}</div>
+</div>
+<div class="main">
+  <div class="hero"><div class="bd" style="--h:190"></div><div class="hs"></div>
+    <div class="hi"><div class="hk">Nieuw op Pleya Server</div><div class="logo" style="font-size:50px">Noorderlicht</div>
+      <div class="hm">2026 · 1 u 52 min · Thriller <span class="tag">12</span> <span class="score"><b>IMDb</b>7,9</span> <span style="color:var(--ink-3)">4K · Dolby Vision</span></div>
+      <div class="hd">Een weerstation op de noordkaap valt stil. De monteur die het komt herstellen vindt een logboek dat een dag vooruit loopt.</div>
+      <div style="display:flex;gap:10px;margin-top:16px"><div class="btn primary" style="width:190px">{{icon:play}} Afspelen</div><div class="btn" style="width:150px">{{icon:bookmark}} Kijklijst</div></div>
+    </div>
+    <div class="dots"><i class="on"></i><i></i><i></i><i></i></div>
+  </div>
+  <div class="sec"><div><div class="l">Verder kijken</div><div class="src">Uit al je bronnen</div></div><span class="all">{{icon:chev}}</span></div>
+  <div class="rail big">{{cards:w|Zoutwater;205;S2 · A3 · nog 17 min;prog=58|Papieren Stad;28;nog 1 u 12 min;prog=22|Kustlijn;160;S1 · A6 · nog 31 min;prog=40|De Lange Nacht;255;nog 1 u 41 min;prog=24}}</div>
+  <div class="sec"><div><div class="l">Nieuw in Films</div><div class="src">Plex · Zolder</div></div><span class="all">{{icon:chev}}</span></div>
+  <div class="rail big">{{cards:p|Brandgrens;12;2026|Het Stille Uur;230;2025;seen|IJzeren Zomer;40;2026;new|Laatste Trein;300;2024|Glasblazer;330;2026|Halve Maan;280;2025;seen|Polder;120;2024}}</div>
+</div>
+<div class="homebar" style="width:260px;margin-left:-130px;opacity:.6"></div>
+<style>
+.side { position: absolute; left: 0; top: 0; bottom: 0; width: 232px; background: #1A1A1A; border-right: 1px solid var(--hair); padding: 32px 12px 0; }
+.sf { height: 40px; border-radius: 10px; background: var(--fill); display: flex; align-items: center; gap: 8px; padding: 0 12px; font-size: 15px; color: var(--ink-3); margin-bottom: 12px; }
+.sf .ic { font-size: 18px; }
+.si { height: 44px; border-radius: 10px; display: flex; align-items: center; gap: 12px; padding: 0 12px; font-size: 15.5px; font-weight: 500; color: var(--ink-2); }
+.si .ic { font-size: 21px; } .si span { flex: 1; } .si em { font-style: normal; font-size: 13px; color: var(--ink-3); }
+.si.on { background: var(--fill-2); color: #fff; font-weight: 700; } .si.on .ic { color: var(--accent); }
+.sg { font-size: 12px; font-weight: 700; color: var(--ink-3); letter-spacing: .04em; text-transform: uppercase; margin: 22px 12px 6px; }
+.sl { height: 50px; display: flex; align-items: center; gap: 12px; padding: 0 12px 0 18px; }
+.sl .t { font-size: 15px; font-weight: 500; } .sl .s, .sp .s { font-size: 12px; color: var(--ink-3); margin-top: 1px; }
+.sp { position: absolute; left: 12px; right: 12px; bottom: 24px; height: 56px; border-radius: 12px; background: var(--fill); display: flex; align-items: center; gap: 10px; padding: 0 12px; }
+.sp .t { font-size: 15px; font-weight: 700; } .sp > .ic { font-size: 20px; color: var(--ink-2); }
+.main { position: absolute; left: 233px; right: 0; top: 0; bottom: 0; overflow: hidden; --inset: 28px; }
+.hero { margin: 28px 28px 0; height: 300px; border-radius: 20px; overflow: hidden; position: relative; }
+.hs { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10,10,10,.88) 0, rgba(10,10,10,.5) 45%, transparent 75%); }
+.hi { position: absolute; left: 32px; top: 0; bottom: 0; width: 480px; display: flex; flex-direction: column; justify-content: center; z-index: 2; }
+.hk { font-size: 13px; font-weight: 700; color: var(--amber); margin-bottom: 8px; }
+.hm { font-size: 14px; color: var(--ink-2); margin-top: 10px; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.hd { font-size: 14.5px; line-height: 1.45; color: var(--ink-2); margin-top: 10px; }
+.dots { position: absolute; right: 24px; bottom: 18px; display: flex; gap: 5px; z-index: 2; }
+.dots i { width: 6px; height: 6px; border-radius: 999px; background: rgba(255,255,255,.35); } .dots i.on { width: 16px; background: #fff; }
+.main .sec { margin: 24px 0 12px; } .main .sec .l { font-size: 21px; } .main .sec .src { font-size: 13px; }
+.rail.big { gap: 14px; }
+.rail.big .card.w { width: 276px; } .rail.big .card.w .art { width: 276px; height: 155px; border-radius: 12px; } .rail.big .card.w .pht { font-size: 19px; }
+.rail.big .card.p { width: 140px; } .rail.big .card.p .art { width: 140px; height: 210px; border-radius: 12px; } .rail.big { --pht: 14px; }
+.rail.big .card .t { font-size: 14px; } .rail.big .card .s { font-size: 12.5px; }
+</style>

@@ -1,0 +1,49 @@
+{{status}}
+<div class="hdr"><img class="mark" src="@A/pleya_wordmark.png" alt="Pleya"><span class="sp"></span>
+  <div class="ib">{{icon:search}}</div><div class="ava"><img src="@A/avatar.jpg" alt=""></div></div>
+<div class="scroll">
+  <div class="now">{{icon:activity}}<span><b>Sanne kijkt</b> De Lange Nacht · woonkamer</span>{{icon:chev}}</div>
+  <div class="hero">{{art:Noorderlicht|190}}
+    <div class="hi"><div class="logo" style="font-size:30px">Noorderlicht</div>
+      <div class="hm">Nieuw op Pleya Server · Thriller · 2026</div></div>
+  </div>
+  <div class="sec"><div><div class="l">Verder kijken</div><div class="src">Uit al je bronnen</div></div></div>
+  <div class="rail">{{cards:w|De Lange Nacht;255;nog 1 u 41 min;prog=24|Zoutwater;205;S2 · A3 · nog 17 min;prog=58}}</div>
+</div>
+{{tabbar:Home}}
+<div class="dim"></div>
+<div class="sheet">
+  <div class="sh"><div class="pt">{{art:De Lange Nacht|255}}</div>
+    <div class="b"><div class="t">De Lange Nacht</div><div class="s">Film · 2025 · 2 u 14 min</div>
+      <div class="src"><span class="dotc"></span>Pleya Server · Thuis · 2 bronnen</div></div>
+    <div class="ib soft" style="width:44px;height:44px">{{icon:close}}</div></div>
+  <div class="group">
+    <div class="li">{{icon:play}}<div class="b"><div class="t">Afspelen</div></div><span class="v">nog 1 u 41 min</span></div>
+    <div class="li">{{icon:info}}<div class="b"><div class="t">Details</div></div></div>
+    <div class="li">{{icon:bookmark}}<div class="b"><div class="t">Aan kijklijst</div></div></div>
+    <div class="li">{{icon:checkc}}<div class="b"><div class="t">Markeer als gezien</div></div></div>
+    <div class="li">{{icon:download}}<div class="b"><div class="t">Downloaden</div></div><span class="v">Pleya Server {{icon:chev}}</span></div>
+    <div class="li">{{icon:swap}}<div class="b"><div class="t">Bron wijzigen</div></div><span class="v">2 bronnen {{icon:chev}}</span></div>
+  </div>
+  <div class="group" style="margin-top:12px">
+    <div class="li danger">{{icon:close}}<div class="b"><div class="t">Uit Verder kijken halen</div></div></div>
+  </div>
+</div>
+<div class="homebar" style="z-index:12"></div>
+<style>
+.now { margin: 2px 16px 12px; height: 40px; border-radius: 12px; background: var(--surface); display:flex; align-items:center; gap:10px; padding:0 12px; font-size:13px; color:var(--ink-2); }
+.now b { color:#fff; font-weight:700; } .now span { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.now .ic:first-child { color: var(--ok); font-size:18px; } .now .ic:last-child { color:var(--ink-4); font-size:16px; }
+.hero { margin: 0 16px; height: 226px; border-radius: 16px; overflow: hidden; position: relative; }
+.hero .pht { display:none; } .hero .ph::after { background: linear-gradient(to top, rgba(10,10,10,.92), transparent 70%); }
+.hi { position:absolute; left:16px; right:16px; bottom:22px; z-index:2; }
+.hm { font-size:12.5px; color:var(--ink-2); margin-top:6px; }
+.sheet .group { background: #262626; }
+.sh { display: flex; align-items: center; gap: 12px; padding: 6px 16px 14px; }
+.sh .pt { width: 48px; height: 72px; border-radius: 7px; overflow: hidden; position: relative; flex: none; --pht: 0px; }
+.sh .b { flex: 1; min-width: 0; }
+.sh .t { font-size: 18px; font-weight: 700; }
+.sh .s { font-size: 13px; color: var(--ink-2); margin-top: 2px; }
+.sh .src { font-size: 12.5px; color: var(--ink-3); margin-top: 3px; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.sheet .li { min-height: 52px; }
+</style>

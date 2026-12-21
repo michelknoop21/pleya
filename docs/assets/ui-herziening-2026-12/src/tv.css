@@ -1,0 +1,37 @@
+/* UI-herziening december 2026, tvOS. Tokens en basiscomponenten komen ongewijzigd uit
+   de bestaande mockupbron; hieronder alleen wat deze ronde toevoegt. Railmaten volgen
+   DEC-087 en DEC-095: band 346, poster 231, gefocuste kaart 615, label onder de balk op 132. */
+@import url(../../tvos-unified/src/tv.css);
+@import url(ph.css);
+body { --pht: 22px; }
+.topnav { z-index: 5; }
+.topnav .chip.focus { box-shadow: 0 0 0 4px var(--bg), 0 0 0 8px var(--ink); }
+.card .art { position: relative; }
+.card.p { width: 231px; } .card.p .art { width: 231px; height: 346px; }
+.card.w { width: 615px; } .card.w .art { width: 615px; height: 346px; }
+.card.m { width: 400px; } .card.m .art { width: 400px; height: 225px; }
+.card.w .pht { font-size: 44px; left: 5%; bottom: 10%; }
+.card .cnt { position: absolute; right: 12px; top: 12px; z-index: 2; min-width: 34px; height: 30px; padding: 0 9px; border-radius: 8px; background: rgba(20,20,20,.8); font-size: 17px; font-weight: 700; display: grid; place-items: center; }
+.card .seen, .card .new, .card .src, .card .prog { z-index: 2; }
+.card .busy { position: absolute; inset: 0; z-index: 3; background: rgba(20,20,20,.45); display: grid; place-items: center; }
+.card .busy i { width: 64px; height: 64px; border-radius: 999px; border: 6px solid rgba(255,255,255,.28); border-top-color: #fff; }
+.rail-head { display: flex; align-items: baseline; gap: 16px; margin-bottom: 26px; }
+.rail-head .l { font-size: 30px; font-weight: 700; }
+.rail-head .src { font-size: 21px; color: var(--ink-3); }
+.rail-head .all { margin-left: auto; font-size: 21px; color: var(--ink-3); display: flex; align-items: center; gap: 6px; }
+.rail-head .all .ic { width: 20px; height: 20px; }
+.cap { margin-top: 18px; }
+.cap .t { font-size: 27px; font-weight: 700; }
+.cap .m { font-size: 20px; color: var(--ink-2); margin-top: 6px; }
+.cap .d { font-size: 20px; color: var(--ink-3); margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.note { position: absolute; font-size: 18px; color: var(--amber); display: flex; align-items: center; gap: 8px; }
+.pillrow { display: flex; gap: 12px; align-items: center; }
+.kv { display: grid; grid-template-columns: 170px 1fr; row-gap: 10px; font-size: 22px; }
+.kv dt { color: var(--ink-3); } .kv dd { color: var(--ink); }
+.score { display: inline-flex; align-items: center; gap: 8px; font-size: 21px; color: var(--ink-2); }
+.score b { font-size: 15px; font-weight: 700; color: #141414; background: var(--amber); border-radius: 4px; padding: 1px 6px; }
+.panel { position: absolute; top: 0; bottom: 0; background: rgba(31,31,31,.96); padding: 60px 48px; }
+.hint { font-size: 19px; color: var(--ink-3); display: flex; align-items: center; gap: 10px; }
+.keycap { border: 2px solid var(--ink-4); border-radius: 8px; padding: 2px 10px; font-size: 17px; color: var(--ink-2); }
+.card.w.focus { margin: 0 20px 0 16px; }
+.card.w.focus .pht { display: none; }

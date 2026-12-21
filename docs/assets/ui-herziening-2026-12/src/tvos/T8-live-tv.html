@@ -1,0 +1,49 @@
+{{nav:Live TV}}
+<div class="pillrow" style="position:absolute;left:75px;top:128px">
+  <div class="chip-btn">Nu op TV</div><div class="chip-btn on">Gids</div><div class="chip-btn">Opnames</div><div class="chip-btn">Regels</div>
+</div>
+<div class="now">
+  <div class="th">{{art:Het Stille Uur|230}}<span class="lv">Live</span></div>
+  <div class="nx">
+    <div class="nt">Het Stille Uur</div>
+    <div class="meta" style="margin-top:8px">NPO 2<span class="sep">·</span>21:00 tot 22:00<span class="sep">·</span>nog 46 min</div>
+    <div class="pg"><i></i></div>
+    <div class="nd">Een nachtportier in een leeg hotel krijgt bezoek van een gast die niet in het boek staat.</div>
+    <div class="btn-row" style="margin-top:20px"><div class="btn primary">{{icon:play}} Kijken</div><div class="btn">{{icon:rec}} Opnemen</div></div>
+  </div>
+</div>
+<div class="guide">
+  <div class="axis"><span style="--s:0">21:00</span><span style="--s:30">21:30</span><span style="--s:60">22:00</span><span style="--s:90">22:30</span></div>
+  <div class="nowline"><b>21:14</b></div>
+  <div class="gr"><div class="ch">NPO 1</div><div class="tr">
+    <div class="pb" style="--s:0;--d:25"><b>Polder</b><span>tot 21:25</span></div><div class="pb" style="--s:25;--d:30"><b>Nieuws</b><span>21:25</span></div><div class="pb" style="--s:55;--d:80"><b>Laatste Trein</b><span>21:55</span></div></div></div>
+  <div class="gr"><div class="ch">NPO 2</div><div class="tr">
+    <div class="pb focus" style="--s:0;--d:60"><b>Het Stille Uur</b><span>21:00 tot 22:00</span></div><div class="pb" style="--s:60;--d:50"><b>Glasblazer</b><span>22:00</span></div><div class="pb" style="--s:110;--d:30"><b>Nieuws</b><span>22:50</span></div></div></div>
+  <div class="gr"><div class="ch">NPO 3</div><div class="tr">
+    <div class="pb" style="--s:0;--d:40"><b>Noorderlicht</b><span>tot 21:40</span></div><div class="pb" style="--s:40;--d:90"><b>Brandgrens</b><span>21:40</span></div></div></div>
+  <div class="gr"><div class="ch">RTL 4</div><div class="tr">
+    <div class="pb" style="--s:0;--d:30"><b>Halve Maan</b><span>tot 21:30</span></div><div class="pb" style="--s:30;--d:60"><b>Late avond</b><span>21:30</span></div><div class="pb" style="--s:90;--d:45"><b>Winterhaven</b><span>22:30</span></div></div></div>
+  <div class="gr"><div class="ch">SBS6</div><div class="tr">
+    <div class="pb" style="--s:0;--d:60"><b>Sportuur</b><span>tot 22:00</span></div><div class="pb" style="--s:60;--d:75"><b>IJzeren Zomer</b><span>22:00</span></div></div></div>
+</div>
+<style>
+.now { position:absolute; left:75px; top:206px; right:75px; display:flex; gap:36px; align-items:flex-start; }
+.now .th { position:relative; width:434px; height:244px; border-radius:14px; overflow:hidden; flex:none; --pht:0px; }
+.lv { position:absolute; left:14px; top:14px; z-index:2; background:var(--accent); color:#fff; font-size:19px; font-weight:700; padding:3px 10px; border-radius:6px; }
+.nt { font-size:40px; font-weight:700; line-height:1.1; }
+.pg { width:560px; height:6px; border-radius:999px; background:rgba(255,255,255,.22); margin-top:16px; overflow:hidden; }
+.pg i { display:block; width:23%; height:100%; background:var(--accent); }
+.nd { font-size:22px; color:var(--ink-2); margin-top:16px; white-space:nowrap; }
+.guide { position:absolute; left:75px; right:0; top:494px; --m:13.333px; --c:186px; }
+.axis { position:relative; height:40px; margin-left:var(--c); font-size:20px; color:var(--ink-3); }
+.axis span { position:absolute; left:calc(var(--s) * var(--m)); top:0; font-variant-numeric:tabular-nums; }
+.gr { display:flex; height:86px; margin-bottom:14px; }
+.ch { width:150px; margin-right:36px; flex:none; border-radius:14px; background:var(--surface); display:grid; place-items:center; font-size:22px; font-weight:700; color:var(--ink-2); letter-spacing:.01em; }
+.tr { position:relative; flex:1; }
+.pb { position:absolute; top:0; bottom:0; left:calc(var(--s) * var(--m)); width:calc(var(--d) * var(--m) - 8px); border-radius:12px; background:var(--surface); padding:0 20px; display:flex; flex-direction:column; justify-content:center; overflow:hidden; white-space:nowrap; }
+.pb b { font-size:22px; font-weight:500; } .pb span { font-size:19px; color:var(--ink-3); margin-top:2px; }
+.pb.focus { background:var(--elevated); overflow:visible; box-shadow:0 0 0 8px var(--bg), 0 0 0 12px var(--ink); z-index:2; }
+.pb.focus b { font-weight:700; } .pb.focus span { color:var(--ink-2); }
+.nowline { position:absolute; left:calc(var(--c) + 14 * var(--m)); top:34px; bottom:8px; width:3px; margin-left:-1px; background:var(--accent); z-index:3; }
+.nowline b { position:absolute; left:50%; top:-34px; transform:translateX(-50%); background:var(--accent); color:#fff; font-size:19px; font-weight:700; padding:1px 9px; border-radius:6px; font-variant-numeric:tabular-nums; }
+</style>

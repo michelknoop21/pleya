@@ -1,0 +1,28 @@
+<div style="position:absolute;inset:0;background:radial-gradient(90% 46% at 50% 0%, rgba(229,20,15,.18), transparent 70%)"></div>
+{{status}}
+<img src="@A/pleya_wordmark.png" alt="Pleya" style="position:absolute;left:50%;top:92px;height:44px;transform:translateX(-50%)">
+<div style="position:absolute;left:16px;right:16px;top:156px;text-align:center;font-size:17px;font-weight:500;color:var(--ink-2)">Al je films en series, van elke bron</div>
+<div class="gl" style="position:absolute;left:0;top:206px;margin:0">Kies een verbinding</div>
+<div class="group" style="position:absolute;left:0;right:0;top:232px">
+  <div class="li cx"><i class="ci" style="background:var(--accent)">{{icon:pleya}}</i><div class="b"><div class="t">Pleya Server</div><div class="s">Je eigen server, thuis of op afstand</div></div>{{icon:chev}}</div>
+  <div class="li cx"><i class="ci" style="background:#E5A00D;color:#141414">{{icon:plex}}</i><div class="b"><div class="t">Plex</div><div class="s">Log in met je Plex-account</div></div>{{icon:chev}}</div>
+  <div class="li cx"><i class="ci" style="background:#7B5CD6">{{icon:jellyfin}}</i><div class="b"><div class="t">Jellyfin of Emby</div><div class="s">Adres en inlog van je server</div></div>{{icon:chev}}</div>
+  <div class="li cx"><i class="ci" style="background:var(--elevated)">{{icon:folder}}</i><div class="b"><div class="t">Lokale map</div><div class="s">Bestanden op dit apparaat of in het netwerk</div></div>{{icon:chev}}</div>
+</div>
+<div class="rcv">
+  <div class="rh">{{icon:warn}}<div><div class="t">Server niet gevonden op 192.168.1.20</div><div class="s">Staat de server aan en zit je op hetzelfde netwerk?</div></div></div>
+  <div class="ra"><div class="btn sm primary" style="flex:1">Opnieuw proberen</div><div class="btn sm" style="flex:1">Adres wijzigen</div></div>
+</div>
+<div class="fl">{{icon:qr}} Pleya Share-code invoeren</div>
+<div class="homebar"></div>
+<style>
+.li.cx { min-height: 70px; } .li.cx .t { font-size: 16.5px; font-weight: 700; } .li.cx .s { font-size: 13px; margin-top: 2px; white-space: normal; line-height: 1.3; }
+.li.cx > .ic { font-size: 16px; color: var(--ink-4); }
+.ci { width: 42px; height: 42px; border-radius: 11px; display: grid; place-items: center; font-size: 22px; font-style: normal; flex: none; color: #fff; }
+.rcv { position: absolute; left: 16px; right: 16px; top: 554px; border-radius: 14px; padding: 14px; box-shadow: inset 0 0 0 1.5px var(--amber); background: rgba(255,176,32,.07); }
+.rh { display: flex; gap: 10px; } .rh > .ic { font-size: 21px; color: var(--amber); margin-top: 1px; }
+.rh .t { font-size: 15px; font-weight: 700; } .rh .s { font-size: 13px; color: var(--ink-2); margin-top: 3px; line-height: 1.35; }
+.ra { display: flex; gap: 8px; margin-top: 14px; } .ra .btn { height: 44px; padding: 0 10px; }
+.fl { position: absolute; left: 0; right: 0; bottom: 36px; height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 500; color: var(--ink-2); }
+.fl .ic { font-size: 18px; }
+</style>
