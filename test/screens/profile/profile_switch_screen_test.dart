@@ -2,6 +2,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:pleya/connection/connection.dart';
 import 'package:pleya/connection/connection_registry.dart';
 import 'package:pleya/database/app_database.dart';
@@ -9,14 +10,18 @@ import 'package:pleya/i18n/strings.g.dart';
 import 'package:pleya/profiles/active_profile_provider.dart';
 import 'package:pleya/profiles/plex_home_service.dart';
 import 'package:pleya/profiles/profile.dart';
+import 'package:pleya/profiles/profile_avatar.dart';
 import 'package:pleya/profiles/profile_connection.dart';
 import 'package:pleya/profiles/profile_connection_registry.dart';
 import 'package:pleya/profiles/profile_registry.dart';
+import 'package:pleya/screens/profile/add_local_profile_screen.dart';
 import 'package:pleya/screens/profile/profile_switch_screen.dart';
 import 'package:pleya/screens/tv/tv_profile_gate.dart';
 import 'package:pleya/services/storage_service.dart';
 import 'package:pleya/theme/mono_theme.dart';
 import 'package:pleya/utils/platform_detector.dart';
+import 'package:pleya/widgets/app_icon.dart';
+import 'package:pleya/widgets/pleya_wordmark.dart';
 import 'package:provider/provider.dart';
 
 import '../../test_helpers/prefs.dart';
@@ -278,6 +283,90 @@ void main() {
       expect(find.byType(TvProfileGate), findsNothing);
       expect(find.text(t.screens.whoIsWatching), findsOneWidget);
     });
+  });
+
+  // A-09, iOS register row 16: the iPhone gate follows northstar 16 (DEC-090).
+  // The iPad keeps its existing presentation (DEC-103).
+  group('A-09: the iPhone gate follows northstar 16', () {
+    final iPhone = TargetPlatformVariant.only(TargetPlatform.iOS);
+
+    setUp(() => TvDetectionService.debugSetAppleTVOverride(false));
+    tearDown(() => TvDetectionService.debugSetAppleTVOverride(null));
+
+    /// Logical 402x874 at 3x reads as a phone to `PlatformDetector.isPhone`;
+    /// 1194x834 at 2x reads as a tablet.
+    void sizeView(WidgetTester tester, {required Size logical, required double ratio}) {
+      tester.view.physicalSize = logical * ratio;
+      tester.view.devicePixelRatio = ratio;
+      addTearDown(tester.view.reset);
+    }
+
+    List<Profile> twoProfiles() => [
+      Profile.local(id: 'local-owner', displayName: 'Owner', createdAt: DateTime(2026, 1, 1)),
+      Profile.local(id: 'local-kid', displayName: 'Kid', pinHash: 'hash', createdAt: DateTime(2026, 1, 2)),
+    ];
+
+    testWidgets('the lockup sits above the title and the tiles are squircles', (tester) async {
+      sizeView(tester, logical: const Size(402, 874), ratio: 3);
+      final harness = await _Harness.create(profiles: twoProfiles());
+
+      await tester.pumpWidget(harness.build(requireSelection: true));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PleyaWordmark), findsOneWidget);
+      expect(
+        tester.getRect(find.byType(PleyaWordmark)).bottom,
+        lessThan(tester.getRect(find.text(t.screens.whoIsWatching)).top),
+      );
+      final avatars = tester.widgetList<ProfileAvatar>(find.byType(ProfileAvatar)).toList();
+      expect(avatars, hasLength(2));
+      expect(avatars.map((a) => a.shape), everyElement(ProfileAvatarShape.roundedSquare));
+    }, variant: iPhone);
+
+    testWidgets('a PIN profile keeps its lock badge on the squircle tile', (tester) async {
+      sizeView(tester, logical: const Size(402, 874), ratio: 3);
+      final harness = await _Harness.create(profiles: twoProfiles());
+
+      await tester.pumpWidget(harness.build(requireSelection: true));
+      await tester.pumpAndSettle();
+
+      final lock = find.byWidgetPredicate((w) => w is AppIcon && w.icon == Symbols.lock_rounded);
+      expect(lock, findsOneWidget, reason: 'only Kid has a PIN');
+      final tileClips = find.descendant(of: find.byType(Wrap), matching: find.byType(ClipRRect));
+      expect(
+        find.ancestor(of: lock, matching: tileClips),
+        findsNothing,
+        reason: 'an outer clip would cut the badge off at the rounded corner',
+      );
+    }, variant: iPhone);
+
+    testWidgets('the Toevoegen tile opens the add-profile flow from the launch gate', (tester) async {
+      sizeView(tester, logical: const Size(402, 874), ratio: 3);
+      final harness = await _Harness.create(profiles: twoProfiles());
+
+      await tester.pumpWidget(harness.build(requireSelection: true));
+      await tester.pumpAndSettle();
+
+      expect(find.text(t.profiles.add), findsOneWidget);
+      await tester.tap(find.text(t.profiles.add));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AddLocalProfileScreen), findsOneWidget);
+    }, variant: iPhone);
+
+    testWidgets('the iPad keeps the circle tiles without lockup or add tile', (tester) async {
+      sizeView(tester, logical: const Size(1194, 834), ratio: 2);
+      final harness = await _Harness.create(profiles: twoProfiles());
+
+      await tester.pumpWidget(harness.build(requireSelection: true));
+      await tester.pumpAndSettle();
+
+      expect(find.text(t.screens.whoIsWatching), findsOneWidget);
+      expect(find.byType(PleyaWordmark), findsNothing);
+      expect(find.text(t.profiles.add), findsNothing);
+      final avatars = tester.widgetList<ProfileAvatar>(find.byType(ProfileAvatar));
+      expect(avatars.map((a) => a.shape), everyElement(ProfileAvatarShape.circle));
+    }, variant: iPhone);
   });
 }
 

@@ -33,6 +33,7 @@ import '../../widgets/app_menu.dart';
 import '../../widgets/backend_badge.dart';
 import '../../widgets/focusable_popup_menu_button.dart';
 import '../../widgets/focused_scroll_scaffold.dart';
+import '../../widgets/pleya_wordmark.dart';
 import '../../widgets/profile_switching_overlay.dart';
 import '../libraries/state_messages.dart';
 import '../auth_screen.dart';
@@ -68,6 +69,9 @@ class _ProfileSwitchScreenState extends State<ProfileSwitchScreen> with MountedS
   final Map<String, GlobalKey<AppMenuButtonState<_TileAction>>> _profileMenuKeys = {};
   bool _focusRequested = false;
   bool _switching = false;
+
+  /// The profile [_switchTo] is activating, for the loading overlay.
+  Profile? _switchingTo;
   bool _reportedStalledStream = false;
   Stream<ProfilesView>? _viewStream;
   StorageService? _viewStreamStorage;
@@ -285,7 +289,7 @@ class _ProfileSwitchScreenState extends State<ProfileSwitchScreen> with MountedS
     return Stack(
       children: [
         child,
-        if (_switching) ProfileSwitchingOverlay(onCancel: _cancelProfileSwitch),
+        if (_switching) ProfileSwitchingOverlay(onCancel: _cancelProfileSwitch, profile: _switchingTo),
       ],
     );
   }
@@ -367,6 +371,11 @@ class _ProfileSwitchScreenState extends State<ProfileSwitchScreen> with MountedS
       );
     }
     final theme = Theme.of(context);
+    // A-09, northstar 16 (DEC-090): on an iPhone the gate carries the lockup
+    // above the title, squircle tiles and a Toevoegen tile. The iPad keeps its
+    // existing presentation (DEC-103) and desktop has no northstar, so both
+    // keep the circle tiles without the lockup or the add tile.
+    final phone = PlatformDetector.isPhone(context);
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       body: Center(
@@ -375,6 +384,10 @@ class _ProfileSwitchScreenState extends State<ProfileSwitchScreen> with MountedS
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (phone) ...[
+                PleyaWordmark(height: 40, letteringColor: theme.colorScheme.onSurface),
+                const SizedBox(height: 40),
+              ],
               Text(
                 t.screens.whoIsWatching,
                 textAlign: TextAlign.center,
@@ -395,8 +408,12 @@ class _ProfileSwitchScreenState extends State<ProfileSwitchScreen> with MountedS
                       profile: view.profiles[i],
                       autofocus: i == 0,
                       focusNode: _profileFocusNode(view.profiles[i]),
+                      squircle: phone,
                       onSelect: _switching ? null : () => _switchTo(view.profiles[i]),
                     ),
+                  // The same add flow the management list offers, so the gate
+                  // gains no capability the Manage button did not already give.
+                  if (phone) _GateAddTile(onSelect: _switching ? null : _addLocalProfile),
                 ],
               ),
               const SizedBox(height: 40),
@@ -595,7 +612,10 @@ class _ProfileSwitchScreenState extends State<ProfileSwitchScreen> with MountedS
 
   Future<void> _switchTo(Profile profile) async {
     if (_switching) return;
-    setState(() => _switching = true);
+    setState(() {
+      _switching = true;
+      _switchingTo = profile;
+    });
     try {
       final navigator = Navigator.of(context, rootNavigator: true);
       final switched = await switchProfileFromUi(context, profile);
@@ -618,7 +638,17 @@ class _GateTile extends StatefulWidget {
   final FocusNode focusNode;
   final VoidCallback? onSelect;
 
-  const _GateTile({required this.profile, required this.autofocus, required this.focusNode, this.onSelect});
+  /// Northstar 16 draws the iPhone tiles as squircles; every other non-TV
+  /// form factor keeps the circle avatar.
+  final bool squircle;
+
+  const _GateTile({
+    required this.profile,
+    required this.autofocus,
+    required this.focusNode,
+    this.squircle = false,
+    this.onSelect,
+  });
 
   @override
   State<_GateTile> createState() => _GateTileState();
@@ -657,13 +687,22 @@ class _GateTileState extends State<_GateTile> {
               width: avatarSize,
               height: avatarSize,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: BorderRadius.circular(widget.squircle ? _gateSquircleRadius + 3 : 6),
                 border: Border.all(color: highlight ? Colors.white : Colors.transparent, width: 3),
               ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: ProfileAvatar(profile: widget.profile, size: avatarSize),
-              ),
+              // The squircle clips itself; an outer clip would cut the lock
+              // badge off at the rounded corner it sits on.
+              child: widget.squircle
+                  ? ProfileAvatar(
+                      profile: widget.profile,
+                      size: avatarSize,
+                      shape: ProfileAvatarShape.roundedSquare,
+                      borderRadius: _gateSquircleRadius,
+                    )
+                  : ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: ProfileAvatar(profile: widget.profile, size: avatarSize),
+                    ),
             ),
             const SizedBox(height: 12),
             SizedBox(
@@ -684,6 +723,121 @@ class _GateTileState extends State<_GateTile> {
       ),
     );
   }
+}
+
+/// Corner radius of the iPhone gate's squircle tiles (northstar 16).
+const double _gateSquircleRadius = 14;
+
+/// Northstar 16's Toevoegen tile: a dashed squircle with a plus, the same size
+/// as a profile tile, opening the add-profile flow of the management list.
+class _GateAddTile extends StatefulWidget {
+  final VoidCallback? onSelect;
+
+  const _GateAddTile({this.onSelect});
+
+  @override
+  State<_GateAddTile> createState() => _GateAddTileState();
+}
+
+class _GateAddTileState extends State<_GateAddTile> {
+  bool _hovering = false;
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final highlight = _hovering || _focused;
+    const tileSize = 120.0;
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+    return Semantics(
+      button: true,
+      enabled: widget.onSelect != null,
+      label: t.profiles.add,
+      excludeSemantics: true,
+      child: FocusableActionDetector(
+        mouseCursor: SystemMouseCursors.click,
+        onShowHoverHighlight: (v) => setState(() => _hovering = v),
+        onShowFocusHighlight: (v) => setState(() => _focused = v),
+        actions: {
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              widget.onSelect?.call();
+              return null;
+            },
+          ),
+        },
+        child: GestureDetector(
+          onTap: widget.onSelect,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: tileSize,
+                height: tileSize,
+                child: CustomPaint(
+                  painter: _DashedRoundedRectPainter(
+                    color: highlight ? Colors.white : muted,
+                    radius: _gateSquircleRadius + 3,
+                    strokeWidth: highlight ? 3 : 1.5,
+                  ),
+                  child: Center(child: AppIcon(Symbols.add_rounded, size: 40, color: highlight ? Colors.white : muted)),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: tileSize + 20,
+                child: Text(
+                  t.profiles.add,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: highlight ? Colors.white : muted, fontSize: 15),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DashedRoundedRectPainter extends CustomPainter {
+  final Color color;
+  final double radius;
+  final double strokeWidth;
+
+  const _DashedRoundedRectPainter({required this.color, required this.radius, required this.strokeWidth});
+
+  static const double _dash = 6;
+  static const double _gap = 5;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth;
+    final inset = strokeWidth / 2;
+    final outline = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(inset, inset, size.width - strokeWidth, size.height - strokeWidth),
+          Radius.circular(radius),
+        ),
+      );
+    for (final metric in outline.computeMetrics()) {
+      var distance = 0.0;
+      while (distance < metric.length) {
+        canvas.drawPath(metric.extractPath(distance, distance + _dash), paint);
+        distance += _dash + _gap;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedRoundedRectPainter old) =>
+      old.color != color || old.radius != radius || old.strokeWidth != strokeWidth;
 }
 
 class _ProfileTile extends StatelessWidget {

@@ -4,6 +4,11 @@ import 'package:flutter/material.dart';
 
 import '../focus/focusable_button.dart';
 import '../i18n/strings.g.dart';
+import '../profiles/profile.dart';
+import '../profiles/profile_avatar.dart';
+import '../theme/mono_tokens.dart';
+import '../utils/platform_detector.dart';
+import 'pleya_wordmark.dart';
 
 /// Modal Stack child shown while a profile activation is rebinding servers.
 ///
@@ -12,11 +17,25 @@ import '../i18n/strings.g.dart';
 /// that hangs on a flaky connection can still be abandoned. That matters most
 /// on tvOS, where system BACK cannot exit the app and this overlay was
 /// previously fully inert.
+///
+/// When [profile] is given on an iPhone, the overlay is the profile-loading
+/// comp of the iOS northstar set (DEC-090, A-09): the lockup at the top and the
+/// chosen profile's squircle avatar and name above a brand-red spinner. Every
+/// other form factor, and a switch without a known target, keeps the spinner
+/// with its label.
 class ProfileSwitchingOverlay extends StatefulWidget {
-  const ProfileSwitchingOverlay({super.key, this.onCancel, this.escapeAfter = const Duration(seconds: 8)});
+  const ProfileSwitchingOverlay({
+    super.key,
+    this.onCancel,
+    this.escapeAfter = const Duration(seconds: 8),
+    this.profile,
+  });
 
   final VoidCallback? onCancel;
   final Duration escapeAfter;
+
+  /// The profile being switched to, when the caller knows it.
+  final Profile? profile;
 
   @override
   State<ProfileSwitchingOverlay> createState() => _ProfileSwitchingOverlayState();
@@ -45,6 +64,7 @@ class _ProfileSwitchingOverlayState extends State<ProfileSwitchingOverlay> {
   @override
   Widget build(BuildContext context) {
     final onCancel = widget.onCancel;
+    final target = PlatformDetector.isPhone(context) ? widget.profile : null;
     // Netflix-style fade to (near) black with a centered spinner + label.
     return Positioned.fill(
       child: TweenAnimationBuilder<double>(
@@ -55,16 +75,61 @@ class _ProfileSwitchingOverlayState extends State<ProfileSwitchingOverlay> {
         child: Stack(
           children: [
             const ModalBarrier(color: Color(0xF2000000), dismissible: false),
+            if (target != null)
+              const Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: SafeArea(
+                  bottom: false,
+                  child: Padding(
+                    padding: EdgeInsets.only(top: 48),
+                    child: Center(child: PleyaWordmark(height: 32)),
+                  ),
+                ),
+              ),
             Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const SizedBox(width: 56, height: 56, child: CircularProgressIndicator(color: Colors.white)),
-                  const SizedBox(height: 20),
-                  Text(
-                    t.profiles.switchingProfile,
-                    style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w500),
-                  ),
+                  if (target != null) ...[
+                    ProfileAvatar(
+                      profile: target,
+                      size: 120,
+                      showLockBadge: false,
+                      shape: ProfileAvatarShape.roundedSquare,
+                      borderRadius: 14,
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      target.displayName,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white, fontSize: 17),
+                    ),
+                    const SizedBox(height: 32),
+                    // The comp has no label under the spinner; screen readers
+                    // still hear what is happening.
+                    Semantics(
+                      container: true,
+                      label: t.profiles.switchingProfile,
+                      child: SizedBox(
+                        width: 56,
+                        height: 56,
+                        child: CircularProgressIndicator(
+                          color: Theme.of(context).extension<MonoTokens>()?.accent ?? Colors.white,
+                        ),
+                      ),
+                    ),
+                  ] else ...[
+                    const SizedBox(width: 56, height: 56, child: CircularProgressIndicator(color: Colors.white)),
+                    const SizedBox(height: 20),
+                    Text(
+                      t.profiles.switchingProfile,
+                      style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w500),
+                    ),
+                  ],
                   if (_showCancel && onCancel != null) ...[
                     const SizedBox(height: 28),
                     FocusableButton(
