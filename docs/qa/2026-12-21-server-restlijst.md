@@ -37,6 +37,7 @@ Soorten werk:
 | S22.8 | Volledige bestandsscan, echte provider- en artworkketen, NAS | NAS |
 | S25.6 | Journey 13: back-up, hersteltest, titel erbij, restore, upgrade over twee schema's | NAS |
 | S25.7 | Off-site kopie met een hersteltest vanaf die kopie | besluit, NAS |
+| X5 (activiteit) | De NAS draait het endpoint; de clientkant is met PR #573 geland | NAS |
 | X5 (`external_ids`) | Visueel en toestelbewijs, productie | NAS, toestel |
 
 ## Toestelronde
@@ -45,7 +46,7 @@ Soorten werk:
 | --- | --- | --- |
 | S14.7 | Meting op een echte Apple TV (mpv op de streamsessie na een tunnelonderbreking) | toestel |
 | S14.3 | Filterscherm op tvOS-hardware | toestel |
-| S18.3-START | Verify `ios.pleya.start-position` repareren (bleef na `sign_in` buiten `screen.discover`), toestelronde op iPhone, Apple TV en macOS; Android, Windows en Linux vragen een meting | toestel, code |
+| S18.3-START | Verify `ios.pleya.start-position` repareren (bleef na `sign_in` buiten `screen.discover`); een ronde in hls.js, AVPlayer en mpv met segmenten die niet op nul beginnen; toestelronde op iPhone, Apple TV en macOS; Android, Windows en Linux vragen een meting | toestel, browser, code |
 | S18.3 | Niet op een toestel gezien | toestel |
 | C05-GAP-1 | Toestelronde | toestel |
 | S19.4 | Native beelden op touch, toetsenbord en D-pad; test met gemengde bronnen en een profielwissel; de gedeelde UI roept het deel-member nog niet aan | code, toestel |
