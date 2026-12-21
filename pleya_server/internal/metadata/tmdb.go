@@ -46,13 +46,15 @@ func (e ErrRateLimited) Error() string {
 
 // TMDB is de client. Hij praat uitsluitend met de twee hosts uit de
 // constructor; een redirect naar een andere host wordt niet gevolgd maar is een
-// fout (SSRF-grens uit RB-27).
+// fout, en een providerhost die naar een niet-publiek adres wijst wordt niet
+// gebeld (SSRF-grens uit RB-27, K rij 28; zie tmdb_guard.go).
 type TMDB struct {
 	key      string
 	language string
 	api      *url.URL
 	image    *url.URL
 	hc       *http.Client
+	guard    *dialGuard
 
 	mu       sync.Mutex
 	nextCall time.Time
@@ -67,14 +69,18 @@ func NewTMDB(key, language string) *TMDB {
 func newTMDB(key, language, apiBase, imageBase string) *TMDB {
 	api, _ := url.Parse(apiBase)
 	img, _ := url.Parse(imageBase)
+	guard := newDialGuard(api, img)
 	return &TMDB{
 		key:      key,
 		language: language,
 		api:      api,
 		image:    img,
+		guard:    guard,
 		gap:      100 * time.Millisecond,
 		hc: &http.Client{
 			Timeout: 30 * time.Second,
+			// Een providerhost die naar een privé-adres wijst, wordt niet gebeld.
+			Transport: guard.transport(),
 			// Een 3xx is een antwoord, geen opdracht om ergens anders heen te gaan.
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		},
