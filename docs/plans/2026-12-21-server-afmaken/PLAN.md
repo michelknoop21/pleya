@@ -7,7 +7,7 @@ Goedgekeurd door Michel op 21 december 2026. Dit is de server/web-stroom uit het
 `docs/ROADMAP.md`, de status in `docs/PLEYA-SERVER-MASTERLIST.md`.
 
 **Stand 21 december 2026, avond:** golf 0 is gemerged (#727, `89980939`). Uit golf 2 staan
-S22.8 (#728) en de S8-rest met de zijbalk (#729) in een draft-PR; S4.3 bleek al gebouwd sinds
+S22.8 (#728, `2c157fe0`) en de S8-rest met de zijbalk (#729, `590bf60c`) gemerged; S4.3 bleek al gebouwd sinds
 DEC-155, alleen het NAS-bewijs ontbreekt. Golf 1 is nog niet gedraaid.
 
 ## Context

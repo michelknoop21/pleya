@@ -100,7 +100,7 @@ Deze houden nu werk tegen. Per punt staan vraag, opties, kosten en een aanbeveli
   - RESUME-PLAY1: geen fix zonder reproductie.
 - **Server/web:** het resterende bouwwerk uit `docs/qa/2026-12-21-server-restlijst.md`: MCP G1
   (S16.3), attributie in de app (S22.7), lijsten delen in de app (S19.4), journey 9 (S18.6) en
-  securitymatrix K.2 (S15.3). #728 en #729 mergen.
+  securitymatrix K.2 (S15.3). #728 en #729 zijn op 21 december gemerged.
 - **Regie:** de besluitenlijst, en de prompt voor NAS-bewijs van wat al gebouwd is.
 
 ## Fase 2: het resterende bouwwerk
