@@ -38,7 +38,7 @@ Alle kleuren zijn identiek aan de app; "web" markeert een afleiding.
 | `--fill` / `--fill-2` | wit 8 / 14 % | web | zoekveld, ghost-knop, secundaire knop |
 | `--r-sm` / `--r-md` / `--r-card` / `--r-hero` | 8 / 12 / 14 / 18 px (16 op smal) | `radiusSm`, `radiusMd`, `cardTheme`, TV-billboard | posters / velden / panelen / hero |
 | `--ring` | 3 px wit (TV: 4) | web | focusring op een gap van 3 px |
-| `--inset` | 48 / 32 / 16 px | web (TV 75, iOS 16) | pagina-inset ≥1200 / ≥900 / smal |
+| `--inset` | 48 / 32 / 16 px; consumentenkant vanaf 900: 40 | web (TV 75, iOS 16) | pagina-inset ≥1200 / ≥900 / smal; naast de zijbalk 40 voor rails en hero |
 | `--poster-w` | 190 / 170 / 150 / 110 px | web (iOS 110) | railposter ≥1600 / ≥1200 / ≥900 / smal |
 | `--rail-gap` | 20 / 16 / 12 px | web (`MonoTokens.space` 12 op smal) | ruimte tussen kaarten |
 | `--nav-h` / `--tab-h` | 64 / 56 px | web | bovenbalk in beheer / tabbalk |
@@ -69,7 +69,9 @@ Focus en hover: hover alleen achter `@media (hover: hover)`, kaart krijgt ring p
 
 Besluit Michel, 21 december 2026. Vanaf 900 px gebruikt de consumentenkant de zijbalk die ook
 op tvOS staat; de mockups op 1024, 1280 en 1600 tonen nog de topnav en zijn op dit punt
-achterhaald. De rest van die beelden (hero, rails, raster, detail) blijft het doelbeeld.
+achterhaald. Voor de Home-hero geldt de tvOS-billboard die Michel op 4 november 2026
+goedkeurde ([`docs/qa/2026-11-04-web-tvos-billboard.md`](../../qa/2026-11-04-web-tvos-billboard.md)),
+niet de 21:9-hero van de mockups. Rails, raster en detail in die beelden blijven het doelbeeld.
 
 - Ingeklapt 72 px breed, uitgeklapt 248 px. De inhoud begint altijd op 96 px; uitgeklapt ligt
   de zijbalk over de inhoud heen, zoals op TV.
@@ -190,7 +192,8 @@ getallen op elk scherm, zodat een reviewer een inconsistentie ziet als ze afwijk
 
 ## 8. Wat vastligt en wat niet
 
-Vastgelegd door goedkeuring van de set: shellkeuze per breedte, compositie en hiërarchie per
+Vastgelegd door goedkeuring van de set: shellkeuze per breedte (vanaf 900 op de consumentenkant
+vervangen door de zijbalk, zie "Navigatie op breed"), compositie en hiërarchie per
 scherm, de kaartstaten uit 16, de grens consumer versus beheer, de beheerindeling in tien
 secties, de vier setupstappen. Niet vastgelegd: titels, artwork, aantallen, exacte teksten,
 de volgorde van rijen die van data afhangt, en de twee schermen die nog geen mockup hebben

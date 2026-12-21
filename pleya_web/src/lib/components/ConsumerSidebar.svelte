@@ -27,7 +27,7 @@
     {#each items.filter(item => item.id === 'home') as item (item.id)}
       <a href={item.href} aria-label={item.label} aria-current={item.id === activeId ? 'page' : undefined}><NavIcon name={item.icon} /><span>{item.label}</span></a>
     {/each}
-    <div class="consumer-sidebar__label">{t('libraries.title')}</div>
+    {#if items.some(item => ['series', 'films', 'books'].includes(item.id))}<div class="consumer-sidebar__label" aria-hidden={compact ? 'true' : undefined}>{t('libraries.title')}</div>{/if}
     {#each ['series', 'films', 'books'].flatMap(id => items.filter(item => item.id === id)) as item (item.id)}
       <a href={item.href} aria-label={item.label} aria-describedby={item.count === undefined ? undefined : `${uid}-${item.id}`} aria-current={item.id === activeId ? 'page' : undefined}><NavIcon name={item.icon} /><span>{item.label}</span>{#if item.count !== undefined}<span class="consumer-sidebar__count" id="{uid}-{item.id}">{formatCount(item.count)}</span>{/if}</a>
     {/each}

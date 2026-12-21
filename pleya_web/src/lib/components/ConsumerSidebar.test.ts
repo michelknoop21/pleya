@@ -39,6 +39,17 @@ describe('consumer navigation',()=>{
   expect(names.indexOf('Series')).toBeLessThan(names.indexOf('Films'));
   expect(names.indexOf('Films')).toBeLessThan(names.indexOf('Books'));
  });
+ it('hides the decorative divider from assistive technology when collapsed',async()=>{
+  const {container}=render(ConsumerSidebar,{items,activeId:'home'});
+  const label=()=>container.querySelector('.consumer-sidebar__label');
+  expect(label()).not.toHaveAttribute('aria-hidden');
+  await fireEvent.click(screen.getByRole('button'));
+  expect(label()).toHaveAttribute('aria-hidden','true');
+ });
+ it('renders no library heading when there are no library destinations',()=>{
+  const {container}=render(ConsumerSidebar,{items:navItems(null,[]),activeId:'my'});
+  expect(container.querySelector('.consumer-sidebar__label')).toBeNull();
+ });
  it('does not expose unsupported search, favorites or administration',()=>{
   render(ConsumerSidebar,{items:navItems(null,[]),activeId:'my'});
   expect(screen.queryByRole('link',{name:'Search'})).toBeNull();
