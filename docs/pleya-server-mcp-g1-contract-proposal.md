@@ -214,8 +214,8 @@ ApproveOperationRequest:
 
 `Capabilities` krijgt één optioneel veld volgens regel 1: `management_operations: boolean`.
 Afwezig betekent dat de server G1 niet kent. De vlag vertelt een client dat de routes bestaan; hij
-verandert voor bestaande clients niets, behalve dat de oude rolroute een rolwijziging weigert
-(hoofdstuk 9).
+verandert voor bestaande clients niets, behalve de weigeringen uit hoofdstuk 9: de oude rolroute,
+en voor API-tokens de B- en C-routes, `createUser`, `createApiToken` en een wachtwoord zetten.
 
 ## 6. WebAuthn
 
@@ -293,7 +293,7 @@ stilletjes breekt:
 - Een rolwijziging via de oude route wordt voor iedereen geweigerd met
   `operation.approval_required`; Pleya Web gebruikt daarvoor de operation met passkey (keuze 1).
 - Verder houden menselijke sessies alle routes zoals ze zijn. Plex, Jellyfin en lokaal
-  veranderen niet. De beheerschermen van Pleya Web (S10.6) blijven werken, behalve rollen wijzigen;
+  veranderen niet. De beheerschermen van Pleya Web (S10.4 gebruikers, S10.6 tokens) blijven werken, behalve rollen wijzigen;
   de bouw bewijst dat met een test.
 - Compatibiliteit: de nieuwe weigeringen voor API-tokens en voor de oude rolroute veranderen het
   gedrag van bestaande routes. Het venster legt ze vast als bewuste uitzondering op de
