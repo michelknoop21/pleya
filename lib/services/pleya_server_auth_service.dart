@@ -221,7 +221,10 @@ class PleyaServerAuthService {
         body: jsonEncode({'refresh_token': refreshToken}),
         timeout: MediaServerTimeouts.interactive,
       );
-      if (response.statusCode != 200) throw _authFailure(response);
+      if (response.statusCode != 200) {
+        _logRedirect(response);
+        throw _authFailure(response);
+      }
       final data = response.data;
       if (data is! Map<String, dynamic>) throw const MediaServerAuthException('Refresh response was not JSON');
       return PleyaTokenPair.fromJson(data);
@@ -254,6 +257,19 @@ class PleyaServerAuthService {
     } finally {
       client.close();
     }
+  }
+
+  /// Pleya Server never redirects this call, so a redirect comes from whatever
+  /// sits in front of it: an access gateway asking for its own sign-in, a
+  /// captive portal. Only the host is logged; the rest of the address can
+  /// carry a token of that gateway.
+  void _logRedirect(MediaServerResponse response) {
+    if (response.statusCode < 300 || response.statusCode >= 400) return;
+    final host = Uri.tryParse(response.headers['location'] ?? '')?.host ?? '';
+    appLogger.w(
+      'PleyaServerAuthService: refresh was redirected (HTTP ${response.statusCode}) '
+      'to ${host.isEmpty ? 'an unnamed address' : host}; something in front of the server answered, not Pleya',
+    );
   }
 
   /// Translate a non-200 auth answer into the app's exception vocabulary.
