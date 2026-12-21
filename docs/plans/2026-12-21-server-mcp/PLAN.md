@@ -62,16 +62,17 @@ Voorstel, nog niet besloten. Het venster (stap 2) legt de indeling vast.
 
 | Klasse | Wat | Akkoord | Operaties |
 | --- | --- | --- | --- |
-| A | Eigen account, omkeerbaar | Operation met preview, akkoord in Pleya Web met een gewone knop | favorieten, beoordelingen, spoorvoorkeuren, kijkstatus (`markWatchStateTree`), eigen lijsten, collecties en afspeellijsten aanmaken (privé), hernoemen of wijzigen zonder deelvelden (`updatePlaylist`, `updateCollection`) en items toevoegen of één item weghalen, downloads, activiteit delen |
+| A | Eigen account, omkeerbaar | Operation met preview, akkoord in Pleya Web met een gewone knop | favorieten, beoordelingen, spoorvoorkeuren, kijkstatus (`markWatchStateTree`), collecties en afspeellijsten aanmaken (privé), hernoemen of wijzigen zonder deelvelden (`updatePlaylist`, `updateCollection`) en items toevoegen of één item weghalen, downloads, activiteit delen |
 | A2 | Eigen account, niet terug te draaien | Operation met preview die zegt wat verdwijnt, akkoord in Pleya Web met een bevestiging die het verlies noemt | geschiedenis wissen (`clearHistory`) of één regel eruit halen (`deleteHistoryEntry`), een eigen sessie intrekken (`revokeSession` op een eigen sessie), collectie of afspeellijst verwijderen, `replaceCollectionItems`, `replacePlaylistItems`, Big P-geheugen vervangen of wissen (`replaceMemory`, `clearMemory`) |
 | B | Beheer, omkeerbaar of herhaalbaar | Operation met preview, akkoord door een beheerder in Pleya Web | scan, metadata verversen, match en overrides, artworkpins, jobs annuleren of herhalen, bibliotheek aanmaken of wijzigen of overnemen, opslag opnieuw controleren, verbindingscontrole, artworkcache legen, back-up maken of controleren, transcodesessie stoppen (`stopTranscodeSession`, alleen admin), een collectie gedeeld aanmaken of delen (`createCollection` of `updateCollection` met `visibility` of `shared_with`; de code eist daar al `canAdminister`, `allowListSharing`) |
-| C | Zwaar of niet terug te draaien | Operation met preview, akkoord met WebAuthn en user verification | back-up terugzetten, ondertekeningssleutel roteren, gebruiker verwijderen, `updateUser` op een andere gebruiker (rol en wachtwoord), bibliotheekrechten zetten (`setUserPermissions`), sessie van een ander intrekken, bibliotheek verwijderen, prullenbak legen, `patchSettings` als geheel (onder meer `mcp_enabled`, token-TTL's, `public_url`, `web_origin`, `cors_origins`) |
+| C | Zwaar of niet terug te draaien | Operation met preview, akkoord met WebAuthn en user verification | back-up terugzetten, ondertekeningssleutel roteren, gebruiker verwijderen, `updateUser` met `role` (altijd, ook op zichzelf) of met een wachtwoord voor een ander, gebruiker aanmaken en API-token uitgeven (`createUser`, `createApiToken`; voorstel, zie onder), bibliotheekrechten zetten (`setUserPermissions`), sessie van een ander intrekken, bibliotheek verwijderen, prullenbak legen, `patchSettings` als geheel (onder meer `mcp_enabled`, token-TTL's, `public_url`, `web_origin`, `cors_origins`) |
 | D | Blijvend buiten MCP | Geen tool | inloggen, verversen, setup, uitloggen, stream- en companiontickets, pushinstallaties, back-up downloaden, alle binaire leveringen, spelerruntime (`planPlayback`, heartbeat, `reportWatchState`, het stoppen van de eigen afspeelsessie `stopPlaybackSession`), bestanden verwijderen (`deleteItem`) |
 
 De klasse van `updateUser`, `revokeSession`, `createCollection` en `updateCollection` hangt af
 van de aanvrager of de velden, niet alleen van de operationId: beheer van een ander of delen valt
-in B of C, de eigen variant in A of A2. Het eigen wachtwoord wijzigen krijgt geen MCP-tool (het
-geheim loopt nooit door de agent) en houdt zijn gewone app-route. De REST-gate van stap 2 en 3
+in B of C, de eigen variant in A of A2. `updateUser` met `role` is altijd C, ook op het eigen
+account. Het eigen wachtwoord wijzigen is D: geen MCP-tool (het geheim loopt nooit door de
+agent), en het houdt zijn gewone app-route. De REST-gate van stap 2 en 3
 geldt alleen voor de B- en C-variant; een member die vanuit de app zijn eigen wachtwoord wijzigt
 of de sessie van een gestolen telefoon intrekt, heeft geen akkoord in Pleya Web nodig.
 
@@ -130,7 +131,10 @@ herreview (AGENTS.md).
    dezelfde operation. WebAuthn voor klasse C. Een API-token of een door de agent ingevulde
    `confirm` keurt nooit goed.
 3. **REST-bypass dicht.** De oude schrijvende paden van klasse B en C vereisen de goedgekeurde
-   operation; klasse A, A2 en D blijven zoals ze zijn (zie stap 2). Unified
+   operation; klasse A, A2 en D blijven zoals ze zijn (zie stap 2). Bij de vier gesplitste
+   operaties beslist de gate op aanvrager en velden, niet op de operationId alleen; een test
+   bewijst dat een privécollectie en het intrekken van de eigen sessie vanuit de app zonder
+   akkoord blijven werken. Unified
    impact: dit raakt alleen Pleya Server als backend; de app gebruikt voor beheer de nieuwe route,
    Plex, Jellyfin en lokaal veranderen niet. Elke `MediaBackend` nalopen.
 4. **MCP.** Per klasse de tools van `blocked` naar de operation-route in `mcp_policy.json`;
