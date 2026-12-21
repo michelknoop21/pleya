@@ -80,7 +80,7 @@ of de sessie van een gestolen telefoon intrekt, heeft geen akkoord in Pleya Web 
 lagere klasse vastleggen, maar alleen als de route dat per veld afdwingt.
 
 Besloten (Michel, 21 december 2026): gebruiker aanmaken en API-token uitgeven blijven voorlopig
-buiten MCP (klasse D), en een rolwijziging vraagt altijd een passkey. Uit de review volgt een
+buiten MCP (klasse D), en een rolwijziging door een agent vraagt altijd een passkey. Uit de review volgt een
 vaste eis: een API-token kan nooit een wachtwoord zetten, ook niet via REST, want anders kan een
 agent als Michel inloggen. Via MCP kan `updateUser` dus alleen de rol wijzigen.
 
@@ -105,7 +105,7 @@ Het protocol is bevroren. G1 vraagt:
 - WebAuthn-registratie en -bevestiging voor klasse C;
 - de regel dat een API-token op de oude schrijvende REST-paden van de capabilities in klasse B en
   C een goedgekeurde operation nodig heeft. Menselijke sessies in Pleya Web en de app houden die
-  routes, behalve voor een rolwijziging (contractvoorstel, hoofdstuk 1 en 9). Klasse A, A2
+  routes, ook voor een rolwijziging (contractvoorstel, hoofdstuk 1, 9 en 12). Klasse A, A2
   en D houden hun gewone REST-route voor de apps: een favoriet, een kijkstatusmelding of een
   afspeellijst vanuit de app vraagt nooit een akkoord in Pleya Web (venstervoorstel: persoonlijke
   playbackticks krijgen geen nieuwe bevestigingsstap). Alleen de MCP-tool voor A en A2 loopt via
@@ -129,16 +129,15 @@ herreview (AGENTS.md).
 1. **Operations-laag en migraties.** Voorbereiden, preview, status, annuleren, precies één keer
    uitvoeren, gedrag bij een crash tijdens het uitvoeren. Tests via `pleya_server/scripts/test-db.sh`.
 2. **Menselijk akkoord.** Goedkeuren met een menselijke sessie in een eigen scherm in Pleya Web.
-   Gewone beheerknoppen houden hun route, behalve de rolwijziging. WebAuthn voor klasse C. Een API-token of een door de agent ingevulde
+   Gewone beheerknoppen houden hun route, ook de rolwijziging. WebAuthn voor klasse C. Een API-token of een door de agent ingevulde
    `confirm` keurt nooit goed.
 3. **REST-bypass dicht.** Voor API-tokens vereisen de oude schrijvende paden van klasse B en C de
    goedgekeurde operation; menselijke sessies en klasse A, A2 en D blijven zoals ze zijn (zie
-   stap 2), behalve de rolwijziging. Bij de vier gesplitste
+   stap 2). Bij de vier gesplitste
    operaties beslist de gate op aanvrager en velden, niet op de operationId alleen; een test
    bewijst dat een privécollectie en het intrekken van de eigen sessie vanuit de app zonder
    akkoord blijven werken. Unified impact: dit raakt alleen Pleya Server als backend; de app
-   wijzigt geen rollen en verandert niet; alleen het rollenpaneel van Pleya Web gaat naar de nieuwe
-   route. Plex, Jellyfin en lokaal veranderen niet. Elke `MediaBackend` nalopen.
+   en Pleya Web veranderen niet. Plex, Jellyfin en lokaal veranderen niet. Elke `MediaBackend` nalopen.
 4. **MCP.** Per klasse de tools van `blocked` naar de operation-route in `mcp_policy.json`;
    generatorcheck en contracttest per tool.
 
@@ -157,17 +156,17 @@ akkoord; de prompt voor de Mac vraagt dat akkoord eerst.
 ## Besluiten van Michel (21 december 2026)
 
 1. G1 klein houden: voorlopig geen gebruikers aanmaken of API-tokens uitgeven via MCP.
-   Een rolwijziging vraagt altijd een passkey. De laatste beheerder kan zijn rol niet verliezen;
+   Een rolwijziging door een agent vraagt altijd een passkey; een mens in Pleya Web houdt de
+   huidige route (keuze 1, antwoord c). De laatste beheerder kan zijn rol niet verliezen;
    dat is een eigen regel naast de passkey.
 2. Geen terugval via productie of een gewone knop. Klasse C blijft dicht zonder HTTPS-route; C-07
    neemt de planning niet over.
 3. S16 eindigt bij G1 plus één echte MCP-clientproef op de testinstance; G2 tot en met G5 worden
    niet gereconstrueerd zonder concrete behoefte. Vastgelegd in de
-   [deviation](../../pleya-server-s16-scope-deviation.md).
+   [deviation](../../pleya-server-s16-scope-deviation.md). S16 mag dicht met klasse C als benoemde
+   rest bij S16.3 tot er een HTTPS-route is (keuze 2).
 
-Nog apart te beslissen: het protocolvenster openen, elk gebruik van de NAS of productie, en de
-twee keuzes in hoofdstuk 12 van het contractvoorstel (rolwijziging met passkey ook voor mensen,
-en of S16 dicht mag met klasse C nog geblokkeerd).
+Nog apart te beslissen: het protocolvenster openen, en elk gebruik van de NAS of productie.
 
 ## Wat dit plan niet doet
 

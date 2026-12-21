@@ -6,13 +6,13 @@ en van het [G1-venstervoorstel](pleya-server-mcp-g1-window-proposal.md).
 **Status:** voorstel, 21 december 2026. Het protocol blijft bevroren. Dit document wijzigt
 `docs/pleya-protocol/v1/openapi.yaml` niet; het beschrijft de diff die in het venster zou landen.
 Het venster opent pas na een apart akkoord van Michel. NAS en productie vragen ook een eigen
-akkoord. Twee keuzes liggen nog bij Michel (hoofdstuk 12); waar het voorstel er een nodig heeft,
-volgt het zijn woorden en staat de prijs erbij.
+akkoord. De twee keuzes uit hoofdstuk 12 besliste Michel op 21 december 2026.
 
 ## Besluiten van Michel die dit voorstel volgt (21 december 2026)
 
 1. G1 blijft klein. Gebruikers aanmaken en API-tokens uitgeven blijven voorlopig buiten MCP.
-2. Een rolwijziging vraagt altijd een passkey.
+2. Een rolwijziging door een agent (API-token) vraagt altijd een passkey; een mens in Pleya Web
+   houdt de huidige route (keuze 1, antwoord c).
 3. De laatste beheerder kan zijn rol niet verliezen. Een passkey bewijst wie er bevestigt, niet
    dat er daarna nog een beheerder overblijft; dat is een aparte regel.
 4. Er komt geen terugval via productie of via een gewone bevestigingsknop. Zware acties
@@ -42,8 +42,7 @@ Daaruit volgt de kern van dit voorstel: **de gate hangt aan het credential, niet
 - **API-tokens** moeten voor klasse B en C altijd via een goedgekeurde operation, ook op de oude
   REST-routes en op `/mcp`.
 - **Menselijke sessies** (inloggen met wachtwoord in Pleya Web of de app) houden de huidige
-  REST-routes, met één uitzondering: een rolwijziging (hoofdstuk 2 en keuze 1). Pleya Web en de
-  app veranderen verder niet, er komt geen nieuw verplicht aanvraagveld op een bestaande route
+  REST-routes. Pleya Web en de app veranderen niet, er komt geen nieuw verplicht aanvraagveld op een bestaande route
   (regel 4), en scannen vanuit de client blijft werken (vervangingsmatrix).
 - Een aanvraag op `/mcp` met een sessie-accesstoken is een menselijke sessie. Pleya Web gebruikt
   dat vandaag voor het MCP-paneel (`pleya_web/src/lib/api/client.ts`, `mcpTools`); dat blijft
@@ -63,12 +62,10 @@ De indeling uit het plan blijft staan, met deze aanvullingen:
   (`handlers_users.go`), ook dat van Michel, en daarna als Michel inloggen en goedkeuren. Een
   beheerder in Pleya Web kan een wachtwoord blijven resetten zoals nu (de app heeft geen
   wachtwoordreset).
-- Een rolwijziging (`updateUser` met `role`) is klasse C, ook op het eigen account, en vraagt
-  altijd een passkey, voor een API-token en voor een mens (Michels woord "altijd"). Voor een mens
-  betekent dat: het rollenpaneel in Pleya Web (`UserEditor.svelte`) wijzigt een rol voortaan via
-  een operation met passkey, niet meer via de oude route. De Flutter-app wijzigt geen rollen
-  (`createUser` maakt daar altijd een member), dus daar verandert niets. Thuis over plat HTTP kan dat pas met een HTTPS-route; zie keuze 1
-  voor de prijs en het alternatief.
+- Een rolwijziging (`updateUser` met `role`) door een API-token is klasse C, ook op het eigen
+  account, en vraagt altijd een passkey. Een mens in Pleya Web wijzigt een rol zoals nu, via het
+  rollenpaneel (`UserEditor.svelte`) en de oude route, zonder passkey (keuze 1, antwoord c). De
+  Flutter-app wijzigt geen rollen.
 
 | Klasse | Akkoord | Beschikbaar zonder HTTPS-route |
 | --- | --- | --- |
@@ -214,8 +211,8 @@ ApproveOperationRequest:
 
 `Capabilities` krijgt één optioneel veld volgens regel 1: `management_operations: boolean`.
 Afwezig betekent dat de server G1 niet kent. De vlag vertelt een client dat de routes bestaan; hij
-verandert voor bestaande clients niets, behalve de weigeringen uit hoofdstuk 9: de oude rolroute,
-en voor API-tokens de B- en C-routes, `createUser`, `createApiToken` en een wachtwoord zetten.
+verandert voor bestaande clients niets, behalve de weigeringen voor API-tokens uit hoofdstuk 9:
+de B- en C-routes, een rolwijziging, `createUser`, `createApiToken` en een wachtwoord zetten.
 
 ## 6. WebAuthn
 
@@ -250,7 +247,7 @@ is een besluit; dit voorstel vraagt het aan.
 | `operation.revision_mismatch` | 409 | De resource veranderde na de preview; opnieuw voorbereiden |
 | `operation.not_approved` | 409 | Uitvoeren zonder akkoord |
 | `operation.approval_channel_forbidden` | 403 | Goedkeuren met een API-token |
-| `operation.approval_required` | 403 | Een API-token op een oude REST-route van een B- of C-capability, of een rolwijziging buiten een operation |
+| `operation.approval_required` | 403 | Een API-token op een oude REST-route van een B- of C-capability, ook een rolwijziging |
 | `operation.secure_context_required` | 409 | Klasse C, of passkeyregistratie, zonder HTTPS-route |
 | `operation.passkey_required` | 403 | Klasse C zonder geldige assertie met user verification |
 | `operation.permission_revoked` | 403 | Het recht verdween tussen voorbereiden, goedkeuren en uitvoeren |
@@ -290,12 +287,10 @@ stilletjes breekt:
   privécollectie en de eigen sessie intrekken gaan zoals nu.
 - `createUser`, `createApiToken` en een wachtwoord zetten zijn voor elk API-token geweigerd
   (hoofdstuk 2).
-- Een rolwijziging via de oude route wordt voor iedereen geweigerd met
-  `operation.approval_required`; Pleya Web gebruikt daarvoor de operation met passkey (keuze 1).
-- Verder houden menselijke sessies alle routes zoals ze zijn. Plex, Jellyfin en lokaal
-  veranderen niet. De beheerschermen van Pleya Web (S10.4 gebruikers, S10.6 tokens) blijven werken, behalve rollen wijzigen;
-  de bouw bewijst dat met een test.
-- Compatibiliteit: de nieuwe weigeringen voor API-tokens en voor de oude rolroute veranderen het
+- Menselijke sessies houden alle routes zoals ze zijn, ook de rolwijziging (keuze 1, antwoord c). Plex, Jellyfin en lokaal
+  veranderen niet. De beheerschermen van Pleya Web (S10.4 gebruikers, S10.6 tokens) blijven werken, ook
+  rollen wijzigen; de bouw bewijst dat met een test.
+- Compatibiliteit: de nieuwe weigeringen voor API-tokens veranderen het
   gedrag van bestaande routes. Het venster legt ze vast als bewuste uitzondering op de
   compatibiliteitsregels uit
   [hoofdstuk 12.3](pleya-server-architecture.md#123-versionering-en-compatibiliteitsregels), met
@@ -332,26 +327,15 @@ nummers zijn voorlopig en volgen op `0038`.
 Proeven voor upgrade, migratie en rollback draaien alleen op geïsoleerde data
 (`pleya_server/scripts/test-db.sh`).
 
-## 12. Keuzes die bij Michel liggen
+## 12. Keuzes van Michel (21 december 2026)
 
-1. **Rolwijziging voor mensen.** Dit voorstel volgt Michels woord: een rolwijziging vraagt altijd
-   een passkey, ook voor een mens in Pleya Web. Wat dat kost en wat het niet dekt:
-   - Zolang er thuis geen HTTPS-route is, kan niemand een rol wijzigen. "Gebruikers met rollen"
-     is een essentiële rij in de vervangingsmatrix; dat is dan een blocker tot C-07 of een andere
-     HTTPS-route, en wordt zo gerapporteerd.
-   - Het werk zit alleen in het rollenpaneel van Pleya Web; de app wijzigt geen rollen.
-   - Een beheerder kan zonder passkey een nieuwe gebruiker met rol `admin` aanmaken
-     (`UserCreate.svelte`, `ASSIGNABLE_ROLES`), en een gebruiker verwijderen en opnieuw aanmaken
-     met een andere rol. `deleteUser` vraagt voor een mens ook geen passkey. Telt "een rol
-     toekennen bij aanmaken" als rolwijziging, dan kan thuis zonder HTTPS-route ook niemand een
-     beheerder aanmaken; telt het niet, dan is de regel voor mensen met één omweg te ontlopen.
-
-   Drie mogelijke antwoorden: (a) passkey voor elke rolwijziging door een mens, ook rol bij
-   aanmaken; (b) alleen voor de rolwijziging zelf, met de omweg benoemd; (c) alleen als een
-   API-token de rol wijzigt, en een mens houdt de huidige route.
-2. **Mag S16 dicht met klasse C nog geblokkeerd?** Klasse C telt pas als klaar met de hele keten
-   over HTTPS. Is er aan het einde van G1 geen HTTPS-route, dan kan S16 openblijven tot die er is,
-   of sluiten met C als benoemde rest. Dit voorstel kiest geen van beide.
+1. **Rolwijziging door een mens: antwoord c.** De passkey geldt alleen als een API-token een rol
+   wijzigt. Een mens in Pleya Web houdt de huidige route. Rolbeheer thuis blijft werken, en de
+   matrixrij "Gebruikers met rollen" wordt niet geraakt. De verworpen opties waren een passkey
+   voor elke rolwijziging door een mens, met of zonder rol bij aanmaken.
+2. **S16 mag dicht met benoemde rest.** S16 sluit zodra A, A2 en B af zijn en de MCP-clientproef
+   slaagt; klasse C staat als open rest bij S16.3 tot er een HTTPS-route is en de hele keten
+   getest is (hoofdstuk 14).
 
 ## 13. Negatieve controles
 
@@ -359,7 +343,8 @@ Elk met een test die faalt zonder de fix:
 
 1. Een API-token en een `/mcp`-aanvraag op een oude REST-route van een B- of C-capability.
 2. Goedkeuren met een API-token.
-3. Een rolwijziging via de oude route, door een API-token en door een menselijke sessie.
+3. Een rolwijziging via de oude route door een API-token; en een mens in Pleya Web wijzigt een rol
+   zonder passkey.
 4. `createUser`, `createApiToken` en een wachtwoord zetten (ook voor de owner) met een admin-API-token.
 5. Andere `params` of `preview_revision` na de preview.
 6. Verlopen preview, en een verlopen of hergebruikte WebAuthn-challenge.
@@ -385,10 +370,13 @@ uitvoeren en het auditspoor nalopen. Tot die tijd mogen A, A2 en B af zijn en bl
 `secure_context_required`. Waar die HTTPS-route vandaan komt (C-07, of een testinstance met een
 eigen certificaat) beslist Michel bij stap 4; productie is het niet.
 
+S16 mag sluiten zodra A, A2 en B af zijn en de MCP-clientproef slaagt, met klasse C als benoemde
+rest bij S16.3 tot er een HTTPS-route is (keuze 2, Michel, 21 december 2026).
+
 ## 15. Wat dit voorstel niet doet
 
 - Geen OAuth of gehoste koppeling, geen geheiminvoer bij een akkoord, geen predelegatie van
   routinehandelingen, geen providergeheimen via MCP.
 - Geen tool voor `createUser`, `createApiToken` of een wachtwoord.
-- Geen wijziging aan de REST-routes voor menselijke sessies behalve de rolwijziging, en geen wijziging aan Plex-,
+- Geen wijziging aan de REST-routes voor menselijke sessies, en geen wijziging aan Plex-,
   Jellyfin- of lokale backends.
