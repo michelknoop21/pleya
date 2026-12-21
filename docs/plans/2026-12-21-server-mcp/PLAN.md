@@ -71,7 +71,7 @@ Voorstel; het venster legt de indeling vast. Besluiten van Michel van 21 decembe
 De klasse van `updateUser`, `revokeSession`, `createCollection` en `updateCollection` hangt af
 van de aanvrager of de velden, niet alleen van de operationId: beheer van een ander of delen valt
 in B of C, de eigen variant in A of A2. `updateUser` met `role` door een API-token is altijd C, ook op het eigen
-account. Het eigen wachtwoord wijzigen is D: geen MCP-tool (het geheim loopt nooit door de
+account; een mens die via `/mcp` met een sessie een rol wijzigt, krijgt B. Het eigen wachtwoord wijzigen is D: geen MCP-tool (het geheim loopt nooit door de
 agent), en het houdt zijn gewone app-route. De REST-gate van stap 2 en 3
 geldt alleen voor de B- en C-variant; een member die vanuit de app zijn eigen wachtwoord wijzigt
 of de sessie van een gestolen telefoon intrekt, heeft geen akkoord in Pleya Web nodig.

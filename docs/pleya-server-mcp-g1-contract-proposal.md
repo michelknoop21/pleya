@@ -338,8 +338,10 @@ Proeven voor upgrade, migratie en rollback draaien alleen op geïsoleerde data
 2. **S16 mag dicht met benoemde rest.** S16 sluit zodra A, A2 en B af zijn en de MCP-clientproef
    slaagt; de open rest bij S16.3 is alleen de HTTPS-keten van klasse C (hoofdstuk 14). Wat wel
    bij de sluiting hoort: de gate uit hoofdstuk 9, de weigeringen voor API-tokens (ook op
-   C-routes), de laatste-beheerderregel en de melding `secure_context_required` voor C zonder
-   HTTPS-route, met negatieve controles 1 tot en met 4, 10 en 12 groen.
+   C-routes en bij passkeyregistratie), de laatste-beheerderregel, de melding
+   `secure_context_required` voor C zonder HTTPS-route en de assertiecontrole met fixtures
+   (besluit 5), met negatieve controles 1 tot en met 4 en 10 tot en met 12 groen, plus de
+   regressietests bij 3 en 14 die laten zien dat menselijke routes blijven werken.
 
 ## 13. Negatieve controles
 
@@ -376,8 +378,8 @@ eigen certificaat) beslist Michel bij stap 4; productie is het niet.
 
 S16 mag sluiten zodra A, A2 en B af zijn en de MCP-clientproef slaagt, met als benoemde rest bij
 S16.3 alleen de HTTPS-keten van klasse C (keuze 2, Michel, 21 december 2026). De gate,
-de weigeringen voor API-tokens, de laatste-beheerderregel en `secure_context_required` horen
-bij de sluiting (hoofdstuk 12).
+de weigeringen voor API-tokens, de laatste-beheerderregel, `secure_context_required` en de
+assertiecontrole met fixtures horen bij de sluiting (hoofdstuk 12).
 
 ## 15. Wat dit voorstel niet doet
 
