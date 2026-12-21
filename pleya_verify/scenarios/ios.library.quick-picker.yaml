@@ -1,0 +1,46 @@
+name: ios.library.quick-picker
+target: ios-sim
+# A-03 (issue #112, punt 2): de snelkiezer op de telefoon opent de gekozen
+# bibliotheek. Een lange druk op Bibliotheken in Mijn Pleya opent
+# `LibraryQuickPickerSheet`; een keuze daar ging naar `_librariesKey`, dat op
+# de telefoon geen state heeft, dus de gebruiker bleef op het kaartenraster
+# van `MobileLibrariesScreen` staan en `screen.libraries` kwam nooit.
+#
+# catalog.mixed.v1 heeft precies twee bibliotheken op een server: Movies en
+# Shows, in die volgorde (zie ios.libraries.northstar). Na reset_app is er
+# geen keuze bewaard en kiest de bibliotheekpagina zelf de eerste, Movies.
+# Het scenario kiest daarom Shows: alleen als de keuze uit de snelkiezer echt
+# aankomt, staat Shows in de kop.
+setup:
+  - reset_app
+  - seed: catalog.mixed.v1
+  - launch
+  - sign_in: {base_url: "{{fixture}}", username: verify-owner, password: verify-password, setup_code: "{{fixture_setup_code}}"}
+steps:
+  # 30 s zoals discover.layout: op een drukke CI-simulator duurt elke
+  # aanvraag 1 tot 1,5 s en de herstelde verbinding start een tweede
+  # laadronde, waardoor Discover na 15 s nog niet klaar meldde
+  # (run 50889820319). Dit scenario test de snelkiezer, niet de starttijd.
+  - wait_until: {id: screen.discover, timeout: 30000}
+  - wait_until: {id: "home.rail.item[0.0]", timeout: 15000}
+  - settle: 2000
+  - tap: {id: nav.myPleya}
+  - wait_until: {id: screen.my_pleya, timeout: 10000}
+  - settle: 1000
+  # De lange druk, zelfde duur als de andere holdMs-scenario's op iOS.
+  - tap: {id: "my_pleya.tile[libraries]", holdMs: 900}
+  - wait_until: {id: sheet.library_quick_picker, timeout: 10000}
+  - wait_until: {id: "sheet.library_quick_picker.row[1]", state: {library: Shows}, timeout: 10000}
+  - settle: 800
+  # Nog niets gekozen: geen vinkje, op geen van beide rijen.
+  - assert: {id: "sheet.library_quick_picker.row[0]", insideViewport: true, state: {library: Movies, selected: false}}
+  - assert: {id: "sheet.library_quick_picker.row[1]", insideViewport: true, minimumTapTarget: 44, state: {library: Shows, selected: false}}
+  - snapshot: quick-picker-open
+  - tap: {id: "sheet.library_quick_picker.row[1]"}
+  # De kern van A-03: de bibliotheekpagina opent, niet het kaartenraster.
+  - wait_until: {id: screen.libraries, timeout: 15000}
+  - settle: 3000
+  - assert: {id: library.header, insideViewport: true, state: {library: Shows}}
+  # Na de kop uit dezelfde render, zodat dit geen leeg frame meet.
+  - assert: {id: sheet.library_quick_picker, present: false}
+  - snapshot: quick-picker-opened-shows

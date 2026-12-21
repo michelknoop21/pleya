@@ -79,6 +79,17 @@ class AutomationIds {
   /// same convention [libraryGridItem] already uses for its own grid.
   static const String libraryPickerCard = 'library.picker.card';
 
+  /// The quick picker for a library (`LibraryQuickPickerSheet`), opened by a
+  /// long press on `my_pleya.tile[libraries]` on the phone or on the
+  /// Bibliotheken button of the bottom bar. A scenario needs it to tell the sheet apart from the picker
+  /// landing [screenLibraryPicker] underneath (issue #112).
+  static const String sheetLibraryQuickPicker = 'sheet.library_quick_picker';
+
+  /// One library row in [sheetLibraryQuickPicker]. Instanceable by index, in
+  /// the order the sheet lists them. Its state carries `selected`, the same
+  /// value the row draws its check mark from.
+  static const String sheetLibraryQuickPickerRow = 'sheet.library_quick_picker.row';
+
   /// The non-TV `SettingsScreen` (northstar 14). Never mounted alongside the
   /// separate `_buildTvSettings()` branch the same class draws on Apple TV,
   /// so this id and the TV-only page never collide.
@@ -890,6 +901,7 @@ class AutomationIds {
     sidebarLibraryRow,
     libraryGridItem,
     libraryPickerCard,
+    sheetLibraryQuickPickerRow,
     settingsTile,
     settingsCategory,
     mediaDetailEpisodeListItem,
@@ -1003,6 +1015,8 @@ class AutomationIds {
     {'id': screenLiveTv, 'role': 'screen', 'instanceable': false},
     {'id': screenLibraryPicker, 'role': 'screen', 'instanceable': false},
     {'id': libraryPickerCard, 'role': 'grid.item', 'instanceable': true},
+    {'id': sheetLibraryQuickPicker, 'role': 'sheet', 'instanceable': false},
+    {'id': sheetLibraryQuickPickerRow, 'role': 'list.item', 'instanceable': true},
     {'id': screenSettings, 'role': 'screen', 'instanceable': false},
     {'id': settingsTile, 'role': 'list.item', 'instanceable': true},
     {'id': settingsHeader, 'role': 'region', 'instanceable': false},

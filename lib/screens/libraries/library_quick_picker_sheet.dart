@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../../automation/automation_ids.dart';
+import '../../automation/automation_node.dart';
 import '../../i18n/strings.g.dart';
 import '../../media/media_library.dart';
 import '../../utils/content_utils.dart';
@@ -44,24 +46,27 @@ class LibraryQuickPickerSheet extends StatelessWidget {
   List<Widget> _buildLibraryRows(BuildContext context) {
     if (!_showServerHeaders) {
       final nonUniqueNames = _getNonUniqueLibraryNames();
-      return libraries.map((library) {
-        return _buildLibraryTile(
-          context,
-          library,
-          showServerName: library.serverName != null && nonUniqueNames.contains(library.title),
-        );
-      }).toList();
+      return [
+        for (final (index, library) in libraries.indexed)
+          _buildLibraryTile(
+            context,
+            library,
+            index: index,
+            showServerName: library.serverName != null && nonUniqueNames.contains(library.title),
+          ),
+      ];
     }
 
     final grouped = groupLibrariesByFirstAppearance(libraries);
     final rows = <Widget>[];
+    var index = 0;
     for (final serverKey in grouped.serverOrder) {
       final bucket = grouped.byServer[serverKey]!;
       if (serverKey.isNotEmpty) {
         rows.add(_buildServerHeader(context, bucket.first, serverKey));
       }
       for (final library in bucket) {
-        rows.add(_buildLibraryTile(context, library, showServerName: false));
+        rows.add(_buildLibraryTile(context, library, index: index++, showServerName: false));
       }
     }
     return rows;
@@ -104,12 +109,17 @@ class LibraryQuickPickerSheet extends StatelessWidget {
     );
   }
 
-  Widget _buildLibraryTile(BuildContext context, MediaLibrary library, {required bool showServerName}) {
+  Widget _buildLibraryTile(
+    BuildContext context,
+    MediaLibrary library, {
+    required int index,
+    required bool showServerName,
+  }) {
     final colorScheme = Theme.of(context).colorScheme;
     final isSelected = library.globalKey == selectedLibraryKey;
     final foregroundColor = isSelected ? colorScheme.primary : null;
 
-    return FocusableListTile(
+    final tile = FocusableListTile(
       key: ValueKey('library_quick_picker_${library.globalKey}'),
       dense: false,
       visualDensity: VisualDensity.standard,
@@ -126,13 +136,20 @@ class LibraryQuickPickerSheet extends StatelessWidget {
       trailing: isSelected ? AppIcon(Symbols.check_rounded, fill: 1, color: colorScheme.primary) : null,
       onTap: () => onSelected(library.globalKey),
     );
+    return AutomationNode(
+      id: AutomationIds.sheetLibraryQuickPickerRow,
+      instance: '$index',
+      role: 'list.item',
+      state: () => {'library': library.title, 'libraryKey': library.globalKey, 'selected': isSelected},
+      child: tile,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Column(
+    final sheet = Column(
       mainAxisSize: .min,
       children: [
         Padding(
@@ -162,5 +179,6 @@ class LibraryQuickPickerSheet extends StatelessWidget {
           ),
       ],
     );
+    return AutomationNode(id: AutomationIds.sheetLibraryQuickPicker, role: 'sheet', child: sheet);
   }
 }

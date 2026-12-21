@@ -206,7 +206,9 @@ jobs:
     runs-on: macos-26
     permissions:
       contents: read
-    timeout-minutes: 30
+    # 45 sinds A-03 (21 december 2026): met ios.library.quick-picker als derde
+    # iOS-scenario duurde de job 25 minuten; een koude simulator kost er zo vijf bij.
+    timeout-minutes: 45
     # macOS en de iOS-simulator elk op een eigen runner. Na elkaar op één
     # runner duurden de drie scenario's op 13 november 28 minuten (509 s, 674 s
     # en 328 s) en dat was de langste check van elke PR. De twee iOS-scenario's
@@ -214,6 +216,8 @@ jobs:
     # `ios.unified.artwork-fallback` op 13 november (PR #697) op zijn
     # catalogus-assert, na `discover.layout` slaagt het. Of dat volgorde of
     # timing op een koude simulator is, is niet uitgezocht.
+    # `ios.library.quick-picker` (A-03) komt er achteraan bij, zodat die
+    # volgorde blijft staan.
     strategy:
       fail-fast: false
       matrix:
@@ -221,7 +225,7 @@ jobs:
           - target: macos
             scenarios: macos.smoke.boot
           - target: ios-sim
-            scenarios: discover.layout ios.unified.artwork-fallback
+            scenarios: discover.layout ios.unified.artwork-fallback ios.library.quick-picker
     env:
       # The hosted runner has no Apple Development certificate, and the Debug
       # configuration of macos/Runner.xcodeproj asks for one ("No profiles for

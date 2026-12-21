@@ -40,6 +40,7 @@ import '../../media/unified/unified_media_source.dart';
 import '../../media/unified/unified_route_context.dart';
 import '../../media/unified/unified_watch_state.dart';
 import '../../media/media_item.dart';
+import '../../mixins/refreshable.dart';
 import '../../providers/hidden_libraries_provider.dart';
 import '../../providers/libraries_provider.dart';
 import '../../providers/multi_server_provider.dart';
@@ -69,7 +70,13 @@ import 'state_messages.dart';
 bool _isCatalogable(MediaLibrary library) => library.kind == MediaKind.movie || library.kind == MediaKind.show;
 
 class MobileLibrariesScreen extends StatefulWidget {
-  const MobileLibrariesScreen({super.key, required this.onBack, this.onOpenSearch, this.onOpenWatchlist});
+  const MobileLibrariesScreen({
+    super.key,
+    required this.onBack,
+    this.onOpenSearch,
+    this.onOpenWatchlist,
+    this.onLibrarySelected,
+  });
 
   /// Returns to My Pleya. The phone's bottom bar has no slot of its own for
   /// this tab (DEC-104) — it always lights My Pleya instead — so an explicit
@@ -81,11 +88,17 @@ class MobileLibrariesScreen extends StatefulWidget {
   final VoidCallback? onOpenSearch;
   final VoidCallback? onOpenWatchlist;
 
+  /// Reports the library a card or [LibraryLoadable.loadLibraryByKey] opened,
+  /// the same signal `LibrariesScreen.onLibrarySelected` gives `MainScreen` on
+  /// desktop. Without it the quick picker in My Pleya never learns which
+  /// library the phone has open and marks none or a stale one (issue #112).
+  final ValueChanged<String>? onLibrarySelected;
+
   @override
   State<MobileLibrariesScreen> createState() => _MobileLibrariesScreenState();
 }
 
-class _MobileLibrariesScreenState extends State<MobileLibrariesScreen> {
+class _MobileLibrariesScreenState extends State<MobileLibrariesScreen> implements LibraryLoadable {
   /// `globalKey -> totalCount`, populated lazily. Same technique and the same
   /// "failed once, not retried" contract as `TvLibrariesScreen._loadCountFor`:
   /// no client method returns a library's size without paging it.
@@ -123,10 +136,27 @@ class _MobileLibrariesScreenState extends State<MobileLibrariesScreen> {
     }
   }
 
+  /// The quick picker's way in (`MainScreen._selectLibrary`, issue #112). On
+  /// the phone the libraries tab is this picker, not the shared
+  /// `LibrariesScreen`, so a choice made in the sheet used to arrive at nobody
+  /// and the user landed on the card grid. It now takes the same path as a tap
+  /// on that library's card.
+  ///
+  /// Resolved from all libraries, hidden ones included, like
+  /// `LibrariesScreen.loadLibraryByKey`; an unknown key opens nothing.
+  @override
+  void loadLibraryByKey(String libraryGlobalKey) {
+    final libraries = context.read<LibrariesProvider>().libraries;
+    final library = libraries.where((library) => library.globalKey == libraryGlobalKey).firstOrNull;
+    if (library == null) return;
+    unawaited(_openLibrary(library));
+  }
+
   Future<void> _openLibrary(MediaLibrary library) async {
     final storage = await StorageService.getInstance();
     await storage.saveSelectedLibraryKey(library.globalKey);
     if (!mounted) return;
+    widget.onLibrarySelected?.call(library.globalKey);
     await Navigator.push(
       context,
       MaterialPageRoute(
@@ -141,6 +171,9 @@ class _MobileLibrariesScreenState extends State<MobileLibrariesScreen> {
           },
           child: LibrariesScreen(
             phoneLook: true,
+            // Een wissel via de titel op de bibliotheekpagina moet de
+            // snelkiezer ook bereiken, anders toont die een oude keuze.
+            onLibrarySelected: widget.onLibrarySelected,
             onOpenSearch: widget.onOpenSearch,
             onOpenWatchlist: widget.onOpenWatchlist,
           ),
