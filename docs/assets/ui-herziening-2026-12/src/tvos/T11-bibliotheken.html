@@ -1,0 +1,47 @@
+<div class="crumbs">Instellingen<i>›</i>Koppelingen<i>›</i><b>Bibliotheken</b></div>
+<div class="page-title" style="position:absolute;left:75px;top:118px">Bibliotheken</div>
+<div class="hint topr"><span class="keycap">Select</span>aan of uit<span class="keycap" style="margin-left:22px">Menu</span>terug</div>
+<div class="wrap">
+  <div class="sec">
+    <div class="sh"><span class="ty">{{icon:pleya}}</span><span class="n">Pleya Server · Thuis</span><span class="st"><span class="dot"></span>Verbonden</span><div class="chip-btn">{{icon:sort}} Volgorde wijzigen</div></div>
+    <div class="th"><span>Bibliotheek</span><span>Type</span><span class="r">Items</span><span class="c">Op Home</span><span class="c">Zichtbaar</span></div>
+    <div class="tr"><span class="b">Films</span><span>Films</span><span class="r">1.248</span><span class="c"><i class="switch on"></i></span><span class="c"><i class="switch on"></i></span></div>
+    <div class="tr sel"><span class="b">Series</span><span>Series</span><span class="r">214</span><span class="c"><i class="switch on fx"></i></span><span class="c"><i class="switch on"></i></span></div>
+    <div class="tr"><span class="b">Documentaires</span><span>Films</span><span class="r">96</span><span class="c"><i class="switch"></i></span><span class="c"><i class="switch on"></i></span></div>
+    <div class="tr"><span class="b">Kinderen</span><span>Gemengd</span><span class="r">173</span><span class="c"><i class="switch"></i></span><span class="c"><i class="switch"></i></span></div>
+  </div>
+  <div class="sec">
+    <div class="sh"><span class="ty">{{icon:plex}}</span><span class="n">Plex · Zolder</span><span class="st"><span class="dot warn"></span>Trage verbinding</span><div class="chip-btn">{{icon:sort}} Volgorde wijzigen</div></div>
+    <div class="th"><span>Bibliotheek</span><span>Type</span><span class="r">Items</span><span class="c">Op Home</span><span class="c">Zichtbaar</span></div>
+    <div class="tr"><span class="b">Films</span><span>Films</span><span class="r">2.031</span><span class="c"><i class="switch on"></i></span><span class="c"><i class="switch on"></i></span></div>
+    <div class="tr"><span class="b">Series</span><span>Series</span><span class="r">388</span><span class="c"><i class="switch"></i></span><span class="c"><i class="switch on"></i></span></div>
+    <div class="tr"><span class="b">Documentaires</span><span>Films</span><span class="r">57</span><span class="c"><i class="switch"></i></span><span class="c"><i class="switch"></i></span></div>
+  </div>
+  <div class="sec">
+    <div class="sh"><span class="ty">{{icon:jellyfin}}</span><span class="n">Jellyfin · Schuur</span><span class="st"><span class="dot off"></span>Niet bereikbaar · keuzes blijven bewaard</span><div class="chip-btn" style="opacity:.35">{{icon:sort}} Volgorde wijzigen</div></div>
+    <div class="th"><span>Bibliotheek</span><span>Type</span><span class="r">Items</span><span class="c">Op Home</span><span class="c">Zichtbaar</span></div>
+  </div>
+</div>
+<style>
+.crumbs { position:absolute; left:75px; top:75px; font-size:21px; color:var(--ink-3); display:flex; gap:12px; align-items:center; }
+.crumbs i { font-style:normal; color:var(--ink-4); } .crumbs b { color:var(--ink); font-weight:500; }
+.hint.topr { position:absolute; right:75px; top:130px; font-size:20px; } .keycap { font-size:19px; }
+.wrap { position:absolute; left:75px; right:75px; top:204px; }
+.sec { margin-bottom:34px; }
+.sh { display:flex; align-items:center; gap:16px; height:56px; }
+.sh .n { font-size:27px; font-weight:700; }
+.sh .st { font-size:20px; color:var(--ink-2); display:flex; align-items:center; gap:10px; margin-left:8px; }
+.sh .chip-btn { margin-left:auto; height:48px; font-size:20px; }
+.ty { width:44px; height:44px; border-radius:11px; background:var(--fill-2); display:grid; place-items:center; flex:none; }
+.ty .ic { width:24px; height:24px; }
+.th, .tr { display:grid; grid-template-columns:1fr 300px 180px 220px 220px; align-items:center; padding:0 28px; }
+.th { height:44px; margin-top:8px; font-size:19px; font-weight:500; color:var(--ink-3); }
+.tr { height:66px; background:var(--surface); border-radius:12px; margin-bottom:8px; font-size:22px; color:var(--ink-2); }
+.tr .b { color:var(--ink); font-weight:500; font-size:23px; }
+.tr.sel { background:var(--elevated); }
+.r { text-align:right; padding-right:50px; font-variant-numeric:tabular-nums; }
+.c { display:flex; justify-content:center; }
+.th .c { text-align:center; }
+.switch { display:block; }
+.switch.fx { box-shadow:0 0 0 8px var(--elevated), 0 0 0 12px var(--ink); }
+</style>

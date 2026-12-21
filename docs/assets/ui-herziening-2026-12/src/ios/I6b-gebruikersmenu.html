@@ -1,0 +1,59 @@
+{{status}}
+<div class="hdr"><img class="mark" src="@A/pleya_wordmark.png" alt="Pleya"><span class="sp"></span>
+  <div class="ib">{{icon:search}}</div><div class="ava"><img src="@A/avatar.jpg" alt=""></div></div>
+<div class="scroll">
+  <div class="now">{{icon:activity}}<span><b>Sanne kijkt</b> De Lange Nacht · woonkamer</span>{{icon:chev}}</div>
+  <div class="hero">{{art:Noorderlicht|190}}
+    <div class="hi"><div class="logo" style="font-size:30px">Noorderlicht</div>
+      <div class="hm">Nieuw op Pleya Server · Thriller · 2026</div>
+      <div style="display:flex;gap:8px;margin-top:12px"><div class="btn primary sm" style="flex:1">{{icon:play}} Afspelen</div><div class="btn sm" style="width:38px;padding:0">{{icon:bookmark}}</div></div>
+    </div>
+  </div>
+  <div class="sec"><div><div class="l">Verder kijken</div><div class="src">Uit al je bronnen</div></div></div>
+  <div class="rail">{{cards:w|Zoutwater;205;S2 · A3 · nog 17 min;prog=58|Papieren Stad;28;nog 1 u 12 min;prog=22}}</div>
+  <div class="sec"><div><div class="l">Nieuw in Films</div><div class="src">Plex · Zolder</div></div></div>
+  <div class="rail">{{cards:p|Brandgrens;12;2026|Het Stille Uur;230;2025;seen|IJzeren Zomer;40;2026;new|Laatste Trein;300;2024}}</div>
+</div>
+{{tabbar:Home}}
+<div class="dim"></div>
+<div class="drawer">
+  <div class="who"><div class="ava" style="width:52px;height:52px;margin:0"><img src="@A/avatar.jpg" alt=""></div>
+    <div class="b"><div class="n">Michel</div><div class="s"><span class="dotc"></span>3 servers verbonden</div></div>
+    <div class="ib soft" style="width:44px;height:44px">{{icon:close}}</div></div>
+  <div class="dl">
+    <div class="dr">{{icon:bookmark}}<span>Kijklijst</span><em>14</em></div>
+    <div class="dr">{{icon:download}}<span>Downloads</span><em>7</em></div>
+    <div class="dr">{{icon:requests}}<span>Aanvragen</span><em>2 lopend</em></div>
+    <div class="dr">{{icon:bell}}<span>Meldingen</span><b>2</b></div>
+  </div>
+  <div class="dl">
+    <div class="dr">{{icon:server}}<span>Servers</span>{{icon:chev}}</div>
+    <div class="dr">{{icon:gear}}<span>Instellingen</span>{{icon:chev}}</div>
+  </div>
+  <div class="dl last">
+    <div class="dr">{{icon:swap}}<span>Wissel profiel</span><div class="mini"><div class="face" style="--h:300"></div><div class="face" style="--h:140"></div></div></div>
+  </div>
+</div>
+<div class="homebar" style="z-index:12"></div>
+<style>
+.now { margin: 2px 16px 12px; height: 40px; border-radius: 12px; background: var(--surface); display:flex; align-items:center; gap:10px; padding:0 12px; font-size:13px; color:var(--ink-2); }
+.now b { color:#fff; font-weight:700; } .now span { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.now .ic:first-child { color: var(--ok); font-size:18px; } .now .ic:last-child { color:var(--ink-4); font-size:16px; }
+.hero { margin: 0 16px; height: 226px; border-radius: 16px; overflow: hidden; position: relative; }
+.hero .pht { display:none; } .hero .ph::after { background: linear-gradient(to top, rgba(10,10,10,.92), transparent 70%); }
+.hi { position:absolute; left:16px; right:16px; bottom:22px; z-index:2; }
+.hm { font-size:12.5px; color:var(--ink-2); margin-top:6px; }
+.drawer { position: absolute; right: 0; top: 0; bottom: 0; width: 300px; background: #1B1B1B; z-index: 11; border-radius: 22px 0 0 22px; padding: 66px 0 0; box-shadow: -20px 0 50px rgba(0,0,0,.5); }
+.who { display: flex; align-items: center; gap: 12px; padding: 0 16px 18px 20px; }
+.who .b { flex: 1; min-width: 0; } .who .n { font-size: 20px; font-weight: 700; }
+.who .s { font-size: 12.5px; color: var(--ink-3); margin-top: 2px; display: flex; align-items: center; gap: 6px; }
+.dl { border-top: 1px solid var(--hair); padding: 8px 0; }
+.dl.last { position: absolute; left: 0; right: 0; bottom: 30px; }
+.dr { height: 52px; display: flex; align-items: center; gap: 14px; padding: 0 20px; font-size: 16px; font-weight: 500; }
+.dr > .ic:first-child { font-size: 22px; color: var(--ink-2); }
+.dr span { flex: 1; }
+.dr em { font-style: normal; font-size: 14px; color: var(--ink-3); }
+.dr b { min-width: 22px; height: 22px; border-radius: 999px; background: var(--accent); font-size: 12.5px; font-weight: 700; display: grid; place-items: center; padding: 0 6px; }
+.dr > .ic:last-child { font-size: 16px; color: var(--ink-4); }
+.mini { display: flex; } .mini .face { width: 26px; height: 26px; margin-left: -6px; box-shadow: 0 0 0 2px #1B1B1B; }
+</style>

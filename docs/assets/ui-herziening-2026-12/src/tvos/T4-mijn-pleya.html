@@ -1,0 +1,59 @@
+<div class="bd" style="--h:205; opacity:.14; filter:blur(40px)"></div>
+{{nav:Mijn Pleya}}
+<div class="page" style="top:128px">
+  <div class="head">
+    <div class="page-title">Mijn Pleya</div>
+    <div class="prof"><img src="@A/avatar.jpg" alt=""><span>Michel</span></div>
+  </div>
+  <div class="band">
+    <div class="watch">
+      <div class="rail-head"><span class="l">Kijklijst</span><span class="src">12 titels</span><span class="all">Alles bekijken {{icon:chev}}</span></div>
+      <div class="rail" style="padding-top:8px">
+        {{cards:p|Papieren Stad;28;Film · 2 bronnen;focus|Vuurtoren;350;Serie · nieuw seizoen;new|Brandgrens;12;Film · Plex · Zolder|Het Stille Uur;230;Film · Pleya Server|Noorderlicht;185;Serie · 2 bronnen}}
+      </div>
+    </div>
+    <div class="cont">
+      <div class="rail-head"><span class="l">Verder kijken</span><span class="src">8 titels</span></div>
+      <div class="clist" style="margin-top:8px">
+        <div class="ci"><div class="th">{{art:Zoutwater|205}}<div class="pg"><i style="width:58%"></i></div></div><div><div class="t">Zoutwater</div><div class="s">S2 · A3 · nog 17 min</div></div></div>
+        <div class="ci"><div class="th">{{art:De Lange Nacht|265}}<div class="pg"><i style="width:71%"></i></div></div><div><div class="t">De Lange Nacht</div><div class="s">Film · nog 34 min</div></div></div>
+        <div class="ci"><div class="th">{{art:Kustlijn|160}}<div class="pg"><i style="width:40%"></i></div></div><div><div class="t">Kustlijn</div><div class="s">Film · nog 1 u 07 min</div></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="mini">
+    <div class="mt">{{icon:download}}<div><div class="t">Downloads</div><div class="s">14 titels</div></div></div>
+    <div class="mt">{{icon:requests}}<div><div class="t">Aanvragen</div><div class="s">2 open</div></div></div>
+    <div class="mt">{{icon:collection}}<div><div class="t">Collecties</div><div class="s">9</div></div></div>
+    <div class="mt">{{icon:playlist}}<div><div class="t">Afspeellijsten</div><div class="s">4</div></div></div>
+    <div class="mt">{{icon:activity}}<div><div class="t">Activiteit</div><div class="s">Deze week 6 u</div></div></div>
+    <div class="mt">{{icon:together}}<div><div class="t">Samen kijken</div><div class="s">Geen sessie</div></div></div>
+  </div>
+  <div class="bigp">{{icon:sparkle}}<div class="t">Vraag het Big P</div><div class="s">Zoek op sfeer, een acteur of iets dat je je half herinnert</div><span class="go">{{icon:chev}}</span></div>
+</div>
+<style>
+.head { display:flex; align-items:center; gap:24px; }
+.prof { display:flex; align-items:center; gap:12px; font-size:22px; color:var(--ink-2); height:48px; padding:0 20px 0 6px; border-radius:999px; background:var(--fill); }
+.prof img { width:36px; height:36px; border-radius:999px; object-fit:cover; }
+.band { display:flex; gap:56px; margin-top:26px; }
+.watch { width:1243px; flex:none; }
+.cont { flex:1; min-width:0; }
+.clist { display:flex; flex-direction:column; gap:17px; }
+.ci { height:104px; display:flex; align-items:center; gap:20px; }
+.ci .th { position:relative; width:185px; height:104px; border-radius:10px; overflow:hidden; flex:none; --pht:0px; }
+.ci .pg { position:absolute; left:0; right:0; bottom:0; height:6px; background:rgba(255,255,255,.25); z-index:2; }
+.ci .pg i { display:block; height:100%; background:var(--accent); }
+.ci .t { font-size:23px; font-weight:500; white-space:nowrap; }
+.ci .s { font-size:19px; color:var(--ink-3); margin-top:4px; white-space:nowrap; }
+.mini { display:grid; grid-template-columns:repeat(6,1fr); gap:16px; margin-top:40px; }
+.card .t { font-size:22px; margin-top:18px; } .card .s { font-size:19px; }
+.mt { height:108px; border-radius:16px; background:var(--surface); display:flex; align-items:center; gap:16px; padding:0 22px; }
+.mt .ic { width:28px; height:28px; color:var(--ink-2); }
+.mt .t { font-size:22px; font-weight:500; white-space:nowrap; }
+.mt .s { font-size:19px; color:var(--ink-3); margin-top:1px; white-space:nowrap; }
+.bigp { margin-top:16px; height:84px; border-radius:16px; background:var(--surface); display:flex; align-items:center; gap:18px; padding:0 26px; }
+.bigp .ic { width:28px; height:28px; color:var(--ink-2); }
+.bigp .t { font-size:23px; font-weight:700; }
+.bigp .s { font-size:21px; color:var(--ink-3); }
+.bigp .go { margin-left:auto; } .bigp .go .ic { width:22px; height:22px; color:var(--ink-3); }
+</style>

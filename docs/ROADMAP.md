@@ -51,6 +51,8 @@ Productbesluit Michel, **8 oktober 2026**: de totale Pleya-productkwaliteit bepa
 
 **Ontwerpkeuze Michel, 9 november 2026 (A-20/A-21):** uit de [drie richtingen](assets/requests-richtingen/README.md) kiest Michel Regiekamer ([DEC-203, Regiekamer](DECISIONS.md#dec-203-regiekamer-is-de-vorm-van-aanvragen-en-meldingen)). A-21 bouwt die vorm voor de aanvragenlijst, het menu achter een aanvraag en Meldingen op de iPhone; notificaties met samenvatting (C4) en de Apple TV-vorm (C5) volgen in een eigen pakket. Het besluit over Probleem melden hierboven blijft open. Geen wijziging van prioriteit, WIP-limiet of review- en releasegate.
 
+**Roadmap deviation, Michel 19 december 2026 (ontwerp, A-05/A-06/A-07/A-08/A-09/A-10/A-11/A-13/A-17/A-24/A-25):** een ontwerpronde voor een shortlist van iOS- en tvOS-schermen met het actuele Plex-ontwerp ernaast. Michel staat toe dat een voorstel een goedgekeurde northstar of DEC herziet; elk zo'n punt is een aparte keuze en blijft voorstel tot hij per scherm kiest. Michel delegeerde die keuzes op 21 december 2026; de uitkomst staat in [de galerij](assets/ui-herziening-2026-12/README.md#keuzes-en-uitkomst). Dit wijzigt geen volgorde, prioriteit, status of gate van een bestaand pakket en geeft geen toestemming om te bouwen: bouwen volgt per scherm binnen het genoemde pakket. Voorstel en mocks: [plans/2026-12-19-ui-herziening-plex.md](plans/2026-12-19-ui-herziening-plex.md).
+
 ## Roadmap rules
 
 - Every implementation task must name one roadmap work-package ID before code starts.
