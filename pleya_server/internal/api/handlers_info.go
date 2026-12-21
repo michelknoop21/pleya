@@ -106,6 +106,10 @@ func (s *Server) handleInfo(w http.ResponseWriter, r *http.Request) {
 			// CookieUpgrade: refresh ruilt een token uit localStorage in voor de
 			// cookie, zonder nieuwe login (17d.1).
 			CookieUpgrade: true,
+			// RefreshAttempt: refresh kent attempt_id, het bewijs waarmee een
+			// toestel na een verloren antwoord dezelfde rotatie herhaalt, ook buiten
+			// het respijt (17d.6, DEC-XXX refresh-pogingskenmerk).
+			RefreshAttempt: true,
 			// Administration: aan sinds S1.6, voor het oppervlak dat S1.2 tot
 			// en met S1.5 hebben gebouwd (J.2 rij 1).
 			Administration: true,

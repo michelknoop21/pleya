@@ -83,6 +83,9 @@ type logCapture struct {
 type logRecord struct {
 	at      time.Time
 	message string
+	// attrs zijn de velden van de regel als tekst, voor tests die willen weten wat
+	// er naast het bericht in het log kwam (en wat niet).
+	attrs map[string]string
 }
 
 func newLogCapture() *logCapture {
@@ -94,8 +97,13 @@ func (c *logCapture) Enabled(_ context.Context, level slog.Level) bool {
 }
 
 func (c *logCapture) Handle(ctx context.Context, r slog.Record) error {
+	attrs := map[string]string{}
+	r.Attrs(func(a slog.Attr) bool {
+		attrs[a.Key] = a.Value.String()
+		return true
+	})
 	c.mu.Lock()
-	c.records = append(c.records, logRecord{at: time.Now(), message: r.Message})
+	c.records = append(c.records, logRecord{at: time.Now(), message: r.Message, attrs: attrs})
 	c.mu.Unlock()
 	if r.Level >= slog.LevelError {
 		return c.stderr.Handle(ctx, r)
@@ -109,6 +117,13 @@ func (c *logCapture) WithAttrs(attrs []slog.Attr) slog.Handler {
 
 func (c *logCapture) WithGroup(name string) slog.Handler {
 	return &logCapture{stderr: c.stderr.WithGroup(name)}
+}
+
+// snapshot geeft alle regels tot nu toe, in volgorde.
+func (c *logCapture) snapshot() []logRecord {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return append([]logRecord(nil), c.records...)
 }
 
 // firstAfter geeft het tijdstip van de eerste regel met dit bericht na since,

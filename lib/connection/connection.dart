@@ -692,6 +692,15 @@ class PleyaServerConnection extends Connection {
   /// the server re-checks the role on every request regardless.
   final String role;
 
+  /// The attempt id of a refresh of [refreshToken] that has gone out and
+  /// whose answer has not been stored yet (protocol 17d.6). Empty when no
+  /// refresh of this token is under way. Written before the request leaves,
+  /// so a refresh whose answer was lost can be repeated after a restart with
+  /// the same id; that id is what lets the server tell this device from
+  /// someone who only holds the old token. A secret of the same order as the
+  /// token: concealed by the vault, never logged.
+  final String refreshAttemptId;
+
   PleyaServerConnection({
     required this.id,
     required this.baseUrl,
@@ -700,6 +709,7 @@ class PleyaServerConnection extends Connection {
     required this.userName,
     required this.refreshToken,
     this.role = '',
+    this.refreshAttemptId = '',
     this.status = ConnectionStatus.unknown,
     required this.createdAt,
     this.lastAuthenticatedAt,
@@ -745,6 +755,7 @@ class PleyaServerConnection extends Connection {
     String? userName,
     String? refreshToken,
     String? role,
+    String? refreshAttemptId,
     ConnectionStatus? status,
     DateTime? lastAuthenticatedAt,
   }) {
@@ -756,6 +767,7 @@ class PleyaServerConnection extends Connection {
       userName: userName ?? this.userName,
       refreshToken: refreshToken ?? this.refreshToken,
       role: role ?? this.role,
+      refreshAttemptId: refreshAttemptId ?? this.refreshAttemptId,
       status: status ?? this.status,
       createdAt: createdAt,
       lastAuthenticatedAt: lastAuthenticatedAt ?? this.lastAuthenticatedAt,
@@ -771,6 +783,7 @@ class PleyaServerConnection extends Connection {
       'userName': userName,
       'refreshToken': refreshToken,
       'role': role,
+      if (refreshAttemptId.isNotEmpty) 'refreshAttemptId': refreshAttemptId,
     };
   }
 
@@ -789,6 +802,7 @@ class PleyaServerConnection extends Connection {
       userName: json['userName'] as String? ?? '',
       refreshToken: json['refreshToken'] as String? ?? '',
       role: json['role'] as String? ?? '',
+      refreshAttemptId: json['refreshAttemptId'] as String? ?? '',
       status: status,
       createdAt: createdAt,
       lastAuthenticatedAt: lastAuthenticatedAt,

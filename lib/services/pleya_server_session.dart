@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
 
 import '../connection/connection.dart';
 import '../exceptions/media_server_exceptions.dart';
@@ -126,6 +128,13 @@ class PleyaServerSession {
 
   bool _closed = false;
 
+  /// Whether the server said it accepts `attempt_id` on a refresh
+  /// (`capabilities.refresh_attempt`). False until `GET /info` has answered:
+  /// the request body is closed, and a server that does not know the field
+  /// refuses the whole refresh. An attempt that is already stored in the row
+  /// goes out regardless; it was made while the server did accept it.
+  bool refreshAttemptSupported = false;
+
   /// True once [close] ran. A closed session never starts another refresh.
   bool get isClosed => _closed;
 
@@ -158,6 +167,7 @@ class PleyaServerSession {
       _connection = incoming.copyWith(
         refreshToken: mine.refreshToken,
         role: mine.role,
+        refreshAttemptId: mine.refreshAttemptId,
         status: mine.status,
         lastAuthenticatedAt: mine.lastAuthenticatedAt,
       );
@@ -334,9 +344,12 @@ class PleyaServerSession {
       _revoked = true;
       throw const PleyaNoStoredCredentialsException();
     }
+    final attemptId = await _attemptIdFor(refreshToken);
+    if (_closed) throw _closedError();
+    if (_connection.refreshToken != refreshToken) return _continueWithCurrentSignIn();
     final PleyaTokenPair pair;
     try {
-      pair = await _auth.refresh(baseUrl: _connection.baseUrl, refreshToken: refreshToken);
+      pair = await _auth.refresh(baseUrl: _connection.baseUrl, refreshToken: refreshToken, attemptId: attemptId);
     } on PleyaRefreshChainRevokedException {
       // Dead for this session, but the token stays on disk. See the note on
       // [isRevoked] for why erasing it was worse than keeping it.
@@ -350,6 +363,28 @@ class PleyaServerSession {
       // spending it for now, not a reason to destroy it. A 429 says nothing
       // about the token at all.
       if (_connection.refreshToken != refreshToken) return _refreshAttempt();
+      // With an attempt id on board Pleya's own `auth.token_invalid` has two
+      // readings: the token is dead, or the request was refused whole, which
+      // is what a server does that was set back to a version without the
+      // field. Nothing was rotated in the second case, so the same token goes
+      // out once more without the id and that answer decides (protocol 17d.6).
+      //
+      // Only on Pleya's own answer. A 401 from a proxy or a captive portal
+      // says nothing about the request, and giving up the id for it would
+      // throw away the proof a later repeat needs. For the same reason the id
+      // comes back when the bare request is refused too.
+      if (attemptId != null && e is PleyaAuthRejectedException && e.code == 'auth.token_invalid') {
+        refreshAttemptSupported = false;
+        _connection = _connection.copyWith(refreshAttemptId: '');
+        try {
+          return await _refreshAttempt();
+        } on MediaServerException {
+          if (_connection.refreshToken == refreshToken && _connection.refreshAttemptId.isEmpty) {
+            _connection = _connection.copyWith(refreshAttemptId: attemptId);
+          }
+          rethrow;
+        }
+      }
       if (e.statusCode == 401 || e.statusCode == 403) _revoked = true;
       rethrow;
     }
@@ -362,8 +397,10 @@ class PleyaServerSession {
     if (_connection.refreshToken != refreshToken) return _refreshAttempt();
 
     LogRedactionManager.registerServer(_connection.baseUrl, pair.accessToken);
+    // The attempt ends here: its id belonged to the token that was just spent.
     _connection = _connection.copyWith(
       refreshToken: pair.refreshToken,
+      refreshAttemptId: '',
       status: ConnectionStatus.online,
       lastAuthenticatedAt: _now(),
     );
@@ -385,6 +422,38 @@ class PleyaServerSession {
     _accessTokenExpiry = expiry;
     return pair.accessToken;
   }
+
+  /// The attempt id to send with a refresh of [refreshToken], or null when
+  /// none goes out (protocol 17d.6).
+  ///
+  /// One id per token. A refresh that got no answer is repeated with the id
+  /// already in the row, also after a restart: to the server that id is the
+  /// proof that the repeat comes from the device that made the first attempt,
+  /// and it then answers long after its two minutes of grace are over. The id
+  /// is written to the row before the request leaves; one that lived only in
+  /// memory would be gone after the restart it exists for.
+  Future<String?> _attemptIdFor(String refreshToken) async {
+    final stored = _connection.refreshAttemptId;
+    if (stored.isNotEmpty) return stored;
+    if (!refreshAttemptSupported) return null;
+    final id = _newAttemptId();
+    _connection = _connection.copyWith(refreshAttemptId: id);
+    try {
+      await _persist();
+    } catch (_) {
+      // No worse off than a server without the field: this refresh goes out
+      // bare and has the grace window only.
+      if (_connection.refreshAttemptId == id) _connection = _connection.copyWith(refreshAttemptId: '');
+      return null;
+    }
+    return id;
+  }
+
+  static final _attemptRandom = Random.secure();
+
+  /// 128 random bits as 22 base64url characters, the least the server takes.
+  static String _newAttemptId() =>
+      base64UrlEncode(List<int>.generate(16, (_) => _attemptRandom.nextInt(256))).replaceAll('=', '');
 
   /// Remain in the current single-flight. Calling accessToken() here would
   /// wait on the very refresh that is trying to finish.
@@ -408,6 +477,7 @@ class PleyaServerSession {
     _accessTokenExpiry = _now().add(Duration(milliseconds: pair.expiresInMs));
     _connection = _connection.copyWith(
       refreshToken: pair.refreshToken,
+      refreshAttemptId: '',
       status: ConnectionStatus.online,
       lastAuthenticatedAt: _now(),
     );

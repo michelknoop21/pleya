@@ -53,6 +53,7 @@ const caps: Capabilities = {
   api_tokens: false,
   cookie_auth: false,
   cookie_upgrade: false,
+  refresh_attempt: false,
   administration: false,
   media_delete: false,
   mcp: false

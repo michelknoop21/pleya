@@ -985,7 +985,12 @@ func originLabel(origin string) string {
 func TestAuthorizationMatrixCoversEveryRowFromSixteen(t *testing.T) {
 	rows := matrixRowsFromSpecification(t)
 
-	covered := map[int]bool{27: true} // regel 27 is TestAuthorizationMatrixOriginsOnCookieMode
+	covered := map[int]bool{
+		27: true, // TestAuthorizationMatrixOriginsOnCookieMode
+		// Regel 113 is geen rolbeslissing maar een bewijs op een public-endpoint, net
+		// als 27: refresh_attempt_test.go hier en internal/auth/refresh_attempt_test.go.
+		113: true,
+	}
 	for _, probe := range matrixProbes() {
 		covered[probe.row] = true
 	}

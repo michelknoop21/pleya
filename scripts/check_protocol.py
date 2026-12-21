@@ -240,6 +240,16 @@ def check_validator_bites(document: dict) -> None:
             {"id": "x", "container": "mkv", "duration_ms": 1},
         ),
         (
+            "een pogingskenmerk van minder dan 128 bits",
+            "RefreshRequest",
+            {"refresh_token": "rt_x", "attempt_id": "a" * 21},
+        ),
+        (
+            "een pogingskenmerk buiten het base64url-alfabet",
+            "RefreshRequest",
+            {"refresh_token": "rt_x", "attempt_id": "a" * 21 + "="},
+        ),
+        (
             "een onbekend veld in een gesloten aanvraagbody",
             "WatchStateEvent",
             {"item_id": "x", "session_id": "s", "position_ms": 1,

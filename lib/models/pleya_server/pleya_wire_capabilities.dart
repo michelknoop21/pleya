@@ -43,6 +43,7 @@ class PleyaCapabilities {
     this.scanSchedule = false,
     this.mediaDelete = false,
     this.mcp = false,
+    this.refreshAttempt = false,
   });
 
   /// What a client may assume before the first successful `GET /info`.
@@ -171,6 +172,10 @@ class PleyaCapabilities {
   final bool mediaDelete;
   final bool mcp;
 
+  /// `POST /auth/refresh` accepts `attempt_id` (17d.6). The body of that
+  /// request is closed, so the field only goes out when this is true.
+  final bool refreshAttempt;
+
   factory PleyaCapabilities.fromJson(Map<String, dynamic> json) => PleyaCapabilities(
     browse: boolean(json, 'browse'),
     search: boolean(json, 'search'),
@@ -213,5 +218,6 @@ class PleyaCapabilities {
     scanSchedule: booleanOr(json, 'scan_schedule', orElse: false),
     mediaDelete: booleanOr(json, 'media_delete', orElse: false),
     mcp: booleanOr(json, 'mcp', orElse: false),
+    refreshAttempt: booleanOr(json, 'refresh_attempt', orElse: false),
   );
 }

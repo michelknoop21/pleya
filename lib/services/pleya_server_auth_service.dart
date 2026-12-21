@@ -212,13 +212,16 @@ class PleyaServerAuthService {
   /// same token yields `auth.refresh_token_reused` and the server is allowed to
   /// revoke everything behind it, which is why this must only ever be called
   /// from one place at a time. [PleyaServerSession] is that place.
-  Future<PleyaTokenPair> refresh({required String baseUrl, required String refreshToken}) async {
+  Future<PleyaTokenPair> refresh({required String baseUrl, required String refreshToken, String? attemptId}) async {
     final normalised = normaliseBaseUrl(baseUrl);
     final client = _http(normalised);
     try {
       final response = await client.post(
         '/auth/refresh',
-        body: jsonEncode({'refresh_token': refreshToken}),
+        body: jsonEncode({
+          'refresh_token': refreshToken,
+          if (attemptId != null && attemptId.isNotEmpty) 'attempt_id': attemptId,
+        }),
         timeout: MediaServerTimeouts.interactive,
       );
       if (response.statusCode != 200) {
