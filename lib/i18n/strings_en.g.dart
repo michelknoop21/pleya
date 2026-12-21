@@ -416,6 +416,9 @@ class TranslationsScreensEn {
 	/// en: 'Who's watching?'
 	String get whoIsWatching => 'Who\'s watching?';
 
+	/// en: 'Who's watching?'
+	String get whoIsWatchingPhone => 'Who\'s watching?';
+
 	/// en: 'Manage profiles'
 	String get manageProfiles => 'Manage profiles';
 
@@ -10989,6 +10992,7 @@ extension on Translations {
 			'screens.licenses' => 'Licenses',
 			'screens.switchProfile' => 'Switch Profile',
 			'screens.whoIsWatching' => 'Who\'s watching?',
+			'screens.whoIsWatchingPhone' => 'Who\'s watching?',
 			'screens.manageProfiles' => 'Manage profiles',
 			'screens.subtitleStyling' => 'Subtitle Styling',
 			'screens.mpvConfig' => 'mpv.conf',
@@ -11414,9 +11418,9 @@ extension on Translations {
 			'accessibility.scrollCrown' => 'Scroll through the page',
 			'accessibility.mediaCardMovie' => ({required Object title}) => '${title}, movie',
 			'accessibility.mediaCardShow' => ({required Object title}) => '${title}, TV show',
-			'accessibility.mediaCardEpisode' => ({required Object title, required Object episodeInfo}) => '${title}, ${episodeInfo}',
 			_ => null,
 		} ?? switch (path) {
+			'accessibility.mediaCardEpisode' => ({required Object title, required Object episodeInfo}) => '${title}, ${episodeInfo}',
 			'accessibility.mediaCardSeason' => ({required Object title, required Object seasonInfo}) => '${title}, ${seasonInfo}',
 			'accessibility.mediaCardWatched' => 'watched',
 			'accessibility.mediaCardPartiallyWatched' => ({required Object percent}) => '${percent} percent watched',
@@ -11928,9 +11932,9 @@ extension on Translations {
 			'libraries.sortLabels.communityRating' => 'Community Rating',
 			'libraries.sortLabels.criticRating' => 'Critic Rating',
 			'libraries.sortLabels.userRating' => 'User Rating',
-			'libraries.sortLabels.lastPlayed' => 'Last Played',
 			_ => null,
 		} ?? switch (path) {
+			'libraries.sortLabels.lastPlayed' => 'Last Played',
 			'libraries.sortLabels.datePlayed' => 'Date Played',
 			'libraries.sortLabels.playCount' => 'Play Count',
 			'libraries.sortLabels.productionYear' => 'Production Year',
@@ -12442,9 +12446,9 @@ extension on Translations {
 			'performanceOverlay.renderFps' => 'Render FPS',
 			'performanceOverlay.displayFps' => 'Display FPS',
 			'performanceOverlay.avSync' => 'A/V Sync',
-			'performanceOverlay.dropped' => 'Dropped',
 			_ => null,
 		} ?? switch (path) {
+			'performanceOverlay.dropped' => 'Dropped',
 			'performanceOverlay.dvRpus' => 'DV RPUs',
 			'performanceOverlay.dvRpuAverage' => 'DV RPU Avg',
 			'performanceOverlay.dvSampleAverage' => 'DV Sample Avg',
@@ -12956,9 +12960,9 @@ extension on Translations {
 			'pleyaShare.codeLabel' => '6-digit code',
 			'pleyaShare.scanQr' => 'Scan QR code',
 			'pleyaShare.scanQrHint' => 'Point the camera at the QR code on the host device',
-			'pleyaShare.cameraPermissionDenied' => 'Camera access is needed to scan the QR code.',
 			_ => null,
 		} ?? switch (path) {
+			'pleyaShare.cameraPermissionDenied' => 'Camera access is needed to scan the QR code.',
 			'pleyaShare.connect' => 'Connect',
 			'pleyaShare.pairFailed' => 'Pairing failed. Check the code and try again.',
 			'pleyaShare.paired' => ({required Object name}) => 'Connected to ${name}',
@@ -13470,9 +13474,9 @@ extension on Translations {
 			'assistant.memory.sync.serverVersion' => 'Server',
 			'assistant.memory.sync.keepLocal' => 'Keep this version',
 			'assistant.memory.sync.keepServer' => 'Use server version',
-			'assistant.memory.sync.keepBoth' => 'Keep both',
 			_ => null,
 		} ?? switch (path) {
+			'assistant.memory.sync.keepBoth' => 'Keep both',
 			'assistant.memory.sync.deleted' => 'Removed',
 			'assistant.memory.sync.select' => 'Share',
 			'assistant.memory.sync.lastConfirmed' => ({required Object time}) => 'Last confirmed: ${time}',
@@ -13984,9 +13988,9 @@ extension on Translations {
 			'seerrIssues.reopen' => 'Reopen report',
 			'seerrIssues.unavailable' => 'Reports are unavailable for this account.',
 			'seerrIssues.serverUnsupported' => 'This server does not support reports.',
-			'seerrIssues.loadFailed' => 'Could not load reports from Seerr.',
 			_ => null,
 		} ?? switch (path) {
+			'seerrIssues.loadFailed' => 'Could not load reports from Seerr.',
 			'seerrIssues.changeUnconfirmed' => 'Seerr did not confirm your change. Check the conversation before trying again.',
 			'seerrIssues.quickReplies' => 'Quick replies',
 			'seerrIssues.quickLooking' => 'Looking into it',
