@@ -58,7 +58,7 @@ taakpad uit de qa-notitie, niet in de repo), en wat het plan over Big P zelf zei
 
 ## G1: de 78 geblokkeerde operaties ingedeeld
 
-Voorstel, nog niet besloten. Het venster (stap 2) legt de indeling vast.
+Voorstel; het venster legt de indeling vast. Besluiten van Michel van 21 december 2026 staan onder "Besluiten van Michel" en in het [contractvoorstel](../../pleya-server-mcp-g1-contract-proposal.md); waar ze afwijken van de tabel, gaan ze voor.
 
 | Klasse | Wat | Akkoord | Operaties |
 | --- | --- | --- | --- |
@@ -79,11 +79,9 @@ of de sessie van een gestolen telefoon intrekt, heeft geen akkoord in Pleya Web 
 `patchSettings` staat als geheel in C omdat het één operatie is; het venster kan per veld een
 lagere klasse vastleggen, maar alleen als de route dat per veld afdwingt.
 
-Voorstel, nog niet besloten: gebruiker aanmaken en API-token uitgeven (nu `blocked` als
-credentialhandeling) gaan naar klasse C. Daarmee schuift de agentgrens voor die twee: de agent
-mag ze voorbereiden, maar het geheim komt alleen bij de mens, en de agent ziet een
-ontvangstbewijs en de status. Dezelfde regel geldt voor het wachtwoordveld van `updateUser`:
-de agent vult het nooit in, de mens voert het zelf in bij het akkoord.
+Besloten (Michel, 21 december 2026): gebruiker aanmaken en API-token uitgeven blijven in G1
+buiten MCP (klasse D). Een wachtwoord zetten via `updateUser`, voor jezelf of een ander, is ook
+D; via MCP kan `updateUser` alleen de rol wijzigen, en dat is altijd klasse C.
 
 ## Stap 1: dit plan en de verwijzingen (docs)
 
@@ -111,14 +109,15 @@ Het protocol is bevroren. G1 vraagt:
   playbackticks krijgen geen nieuwe bevestigingsstap). Alleen de MCP-tool voor A en A2 loopt via
   de operation.
 
-Stap 2 levert een venstervoorstel met de exacte contractdiff, fixtures en de indeling hierboven.
-Pas na Michels akkoord gaat het venster open.
+Stap 2 levert een venstervoorstel met de exacte contractdiff, fixtures en de indeling hierboven:
+[`pleya-server-mcp-g1-contract-proposal.md`](../../pleya-server-mcp-g1-contract-proposal.md).
+Pas na een apart akkoord van Michel gaat het venster open.
 
-Risico dat het voorstel moet oplossen: WebAuthn werkt alleen in een veilige context (HTTPS of
-localhost). Via `web.pleya.app` kan het. Thuis over plat HTTP niet; daar hangt klasse C aan C-07
-(LAN first, TLS thuis) of het voorstel noemt een terugval, bijvoorbeeld akkoord via
-`web.pleya.app` op een ander toestel. Dat is productie: tests en tooling gebruiken die terugval
-nooit (AGENTS.md), alleen Michel zelf in stap 4 na zijn akkoord.
+WebAuthn werkt alleen in een veilige context (HTTPS of localhost). Besloten (Michel,
+21 december 2026): er komt geen terugval via productie (`web.pleya.app`) en geen terugval naar
+een gewone bevestigingsknop. Zonder geschikte HTTPS-route blijft klasse C geblokkeerd
+(`secure_context_required`). C-07 neemt de planning niet over: A, A2 en B worden zonder HTTPS
+gebouwd, en klasse C heet pas klaar als de hele keten over HTTPS getest is.
 
 ## Stap 3: bouwen als security-branches
 
@@ -143,23 +142,27 @@ herreview (AGENTS.md).
 Negatieve controles uit het voorstel, elk met een test die faalt zonder de fix: REST-bypass,
 akkoord door de agent zelf, gewijzigde resource, parameters of revisie na de preview, verlopen
 preview, ingetrokken rechten, dubbele uitvoering, crash tijdens uitvoering, geheim in een
-antwoord aan de agent.
+antwoord aan de agent, de laatste beheerder die zijn rol verliest, en klasse C zonder passkey of
+zonder HTTPS. De volledige lijst staat in het contractvoorstel, hoofdstuk 9.
 
 ## Stap 4: bewijs (Mac, één prompt)
 
-Testinstance op de NAS; een echte externe MCP-client voor journey 8 (S16.6); akkoord met een
-passkey op iPhone of Mac; audit nalopen. Zowel de testinstance als productie pas na Michels
+Testinstance op de NAS; één echte externe MCP-client voor journey 8 (S16.6); akkoord met een
+passkey op iPhone of Mac zodra er een HTTPS-route naar de testinstance is; audit nalopen. Zowel de testinstance als productie pas na Michels
 akkoord; de prompt voor de Mac vraagt dat akkoord eerst.
 
-## Besluiten bij Michel
+## Besluiten van Michel (21 december 2026)
 
-1. Het venster van stap 2 openen, met de klasse-indeling.
-2. De terugval voor WebAuthn thuis zolang C-07 er niet is. Wachten op C-07 betekent dat de bouw
-   van C-07 fase 1 de server/web-plek in de WIP-regel neemt (ROADMAP, Roadmap rules,
-   "WIP-limiet (Michel, 21 december 2026)").
-3. G2 tot en met G5: opnieuw afbakenen, of S16 laten eindigen bij G1 plus journey 8. Dat laatste
-   is een scopeverkleining en vraagt een roadmap deviation (`docs/agents/server.md`, scope
-   discipline).
+1. G1 klein houden: geen gebruikers aanmaken, API-tokens uitgeven of wachtwoorden zetten via MCP.
+   Een rolwijziging vraagt altijd een passkey. De laatste beheerder kan zijn rol niet verliezen;
+   dat is een eigen regel naast de passkey.
+2. Geen terugval via productie of een gewone knop. Klasse C blijft dicht zonder HTTPS-route; C-07
+   neemt de planning niet over.
+3. S16 eindigt bij G1 plus één echte MCP-clientproef op de testinstance; G2 tot en met G5 worden
+   niet gereconstrueerd zonder concrete behoefte. Vastgelegd in de
+   [deviation](../../pleya-server-s16-scope-deviation.md).
+
+Nog apart te beslissen: het protocolvenster openen, en elk gebruik van de NAS of productie.
 
 ## Wat dit plan niet doet
 
