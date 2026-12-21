@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -81,7 +82,7 @@ func TestTransportGeneratedToolsAndHTTPBoundary(t *testing.T) {
 
 func TestDispatchBoundsAndBinaryLinks(t *testing.T) {
 	parent := httptest.NewRequest("POST", "http://127.0.0.1/mcp", nil)
-	operation := Operation{Name: "fixture", Method: "GET", Path: "/fixture"}
+	operation := Operation{Name: "fixture", Method: "GET", Path: "/fixture", Kind: KindRead}
 	for _, tc := range []struct {
 		name, content string
 		size          int
@@ -120,10 +121,29 @@ func TestBatchesNeverDispatch(t *testing.T) {
 }
 
 func TestMutationAndCredentialToolsAbsent(t *testing.T) {
-	forbidden := map[string]bool{"restoreBackup": true, "deleteUser": true, "patchSettings": true, "createApiToken": true, "createUser": true, "login": true, "refresh": true, "completeSetup": true, "createStreamSession": true, "issueStreamToken": true, "getBackup": true, "getStream": true, "getSubtitle": true}
+	// Klasse C bestaat alleen als voorbereidtool, nooit als directe mutatie.
+	onlyPrepare := map[string]bool{"restoreBackup": true, "deleteUser": true, "patchSettings": true}
+	forbidden := map[string]bool{"createApiToken": true, "createUser": true, "login": true, "refresh": true, "completeSetup": true, "createStreamSession": true, "issueStreamToken": true, "getBackup": true, "getStream": true, "getSubtitle": true}
 	for _, operation := range Operations() {
-		if forbidden[operation.Name] || operation.Method != "GET" {
+		if forbidden[operation.Name] || (onlyPrepare[operation.Name] && (operation.Kind != KindPrepare || !slices.Equal(operation.Classes, []string{"c"}))) {
 			t.Fatalf("unsafe tool exposed: %s", operation.Name)
+		}
+		// Een mutatie is alleen een voorbereidtool of besturing van een operation.
+		switch operation.Kind {
+		case KindRead:
+			if operation.Method != "GET" {
+				t.Fatalf("leestool muteert: %s", operation.Name)
+			}
+		case KindPrepare:
+			if operation.Method == "GET" || len(operation.Classes) == 0 {
+				t.Fatalf("voorbereidtool zonder klasse: %s", operation.Name)
+			}
+		case KindControl:
+			if !strings.HasPrefix(operation.Path, "/management/operations/{operation_id}/") || strings.HasSuffix(operation.Path, "/approve") {
+				t.Fatalf("besturing buiten operations: %s", operation.Name)
+			}
+		default:
+			t.Fatalf("tool zonder soort: %s", operation.Name)
 		}
 	}
 	called := false
@@ -131,5 +151,50 @@ func TestMutationAndCredentialToolsAbsent(t *testing.T) {
 	_, err := execute(parent.Context(), parent, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { called = true }), Operation{Name: "deleteUser", Method: "DELETE", Path: "/users/id"}, map[string]any{"confirm": "deleteUser"})
 	if err == nil || called {
 		t.Fatal("self-confirmation authorized mutation")
+	}
+}
+
+// Een voorbereidtool raakt nooit zijn eigen route: hij post capability en
+// params naar de operations-route. Headers van de tool gaan niet mee.
+func TestPrepareToolOnlyPostsAnOperation(t *testing.T) {
+	var method, path, body, header string
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		raw, _ := io.ReadAll(r.Body)
+		method, path, body, header = r.Method, r.URL.Path, string(raw), r.Header.Get("If-Match")
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"id":"op"}`)
+	})
+	parent := httptest.NewRequest("POST", "http://fixture/mcp", nil)
+	operation := Operation{Name: "deleteLibrary", Method: "DELETE", Path: "/libraries/{id}", Kind: KindPrepare, Classes: []string{"b"}}
+	result, err := execute(parent.Context(), parent, handler, operation, map[string]any{
+		"path": map[string]any{"id": "lib1"}, "idempotency_key": "sleutel-0123456789", "header": map[string]any{"If-Match": "x"},
+	})
+	if err != nil || result.IsError {
+		t.Fatalf("result%+v err%v", result, err)
+	}
+	if method != "POST" || path != OperationsPath || header != "" {
+		t.Fatalf("voorbereidtool raakte %s %s (If-Match %q)", method, path, header)
+	}
+	var sent map[string]any
+	if err := json.Unmarshal([]byte(body), &sent); err != nil || sent["capability"] != "deleteLibrary" || sent["idempotency_key"] != "sleutel-0123456789" {
+		t.Fatalf("body %s", body)
+	}
+	if params, _ := sent["params"].(map[string]any); params["path"].(map[string]any)["id"] != "lib1" {
+		t.Fatalf("params %s", body)
+	}
+	for _, segment := range []string{"..", "a/b", ""} {
+		called := false
+		_, err := execute(parent.Context(), parent, http.HandlerFunc(func(http.ResponseWriter, *http.Request) { called = true }), operation,
+			map[string]any{"path": map[string]any{"id": segment}, "idempotency_key": "sleutel-0123456789"})
+		if err == nil || called {
+			t.Fatalf("padsegment %q bereikte de dispatcher", segment)
+		}
+	}
+	// Een mutatie zonder soort voert nooit uit.
+	called := false
+	_, err = execute(parent.Context(), parent, http.HandlerFunc(func(http.ResponseWriter, *http.Request) { called = true }),
+		Operation{Name: "x", Method: "POST", Path: "/x"}, nil)
+	if err == nil || called {
+		t.Fatal("tool zonder soort voerde uit")
 	}
 }
