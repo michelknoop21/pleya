@@ -1,0 +1,64 @@
+# Roadmap deviation proposal: S16 eindigt bij G1 plus één echte MCP-clientproef
+
+**Status:** besluit Michel, 21 december 2026, behalve punt 3 van onderdeel 4 en het rolgevolg in onderdeel 5, die bij keuze 1 en 2 van het contractvoorstel horen (open). Wordt van kracht na onafhankelijke review en merge.
+**Betreft:** [docs/ROADMAP.md](ROADMAP.md) (C-05, S16),
+[docs/PLEYA-SERVER-MASTERLIST.md](PLEYA-SERVER-MASTERLIST.md) (S16.1 tot en met S16.6),
+[het MCP-plan](plans/2026-12-21-server-mcp/PLAN.md).
+
+Dit voorstel volgt de zes onderdelen uit
+[hoofdstuk 23.1](pleya-server-architecture.md#231-de-roadmap-is-een-contract).
+
+## 1. De oorspronkelijke aanname
+
+S16 volgde een apart Big P/MCP-plan met de fasen G0 tot en met G5 en vier afzonderlijke
+clientproeven. Dat plan lag op branch `docs/bigp-mcp-roadmap`, commit `1d66b211`. De rest van S16
+zou na G1 doorlopen in G2 tot en met G5.
+
+## 2. De nieuwe bevinding
+
+Het plan is verloren: niet op de remote en niet op Michels Mac (21 december 2026). Van G2 tot en
+met G5 zijn alleen de namen bekend, plus de zin "de vier afzonderlijke clientketens van G4/G5".
+Wat erin stond, is niet terug te halen.
+
+## 3. Waarom de roadmap daardoor niet meer klopt
+
+S16 verwijst naar scope die niemand kan inzien. Zonder ingreep zou een agent die scope gaan
+reconstrueren uit vermoedens, of zou S16 nooit dicht kunnen omdat het eindpunt onbekend is.
+
+## 4. De voorgestelde wijziging
+
+S16 is klaar wanneer:
+
+1. G1 gebouwd is volgens het [contractvoorstel](pleya-server-mcp-g1-contract-proposal.md), na een
+   apart geopend protocolvenster, met de negatieve controles daaruit;
+2. één echte externe MCP-client op de testinstance een operation voorbereidt, Michel die goedkeurt
+   en de uitvoering in de audit terug te zien is (golden journey 8, S16.6);
+3. klasse C pas als klaar telt wanneer de hele keten over HTTPS getest is. Of S16 mag sluiten
+   terwijl klasse C nog `secure_context_required` meldt, beslist Michel apart (keuze 2 in het
+   contractvoorstel).
+
+G2 tot en met G5 worden niet gereconstrueerd. Ze komen alleen terug als er een concrete behoefte
+is, en dan als nieuw voorstel met eigen scope.
+
+## 5. Gevolgen voor latere fasen
+
+- MCP staat niet in de [vervangingsmatrix](PLEYA-SERVER-REPLACEMENT-MATRIX.md). Het
+  contractvoorstel laat de REST-routes voor menselijke sessies ongemoeid, dus beheer vanuit Pleya
+  Web en de app (onder meer "Scan starten vanuit de client" en "Bibliotheek toevoegen en
+  verwijderen") blijft werken. De mogelijke uitzondering is de rolwijziging: geldt Michels
+  "altijd een passkey" ook voor een mens (keuze 1 in het contractvoorstel), dan kan thuis zonder
+  HTTPS-route niemand een rol wijzigen. Dat raakt de essentiële matrixrij "Gebruikers met rollen"
+  en wordt dan als blocker gerapporteerd volgens de scope-discipline.
+- Een later G2-voorstel kan op de operations-laag voortbouwen; of dat een migratie van G1-data
+  vraagt, beoordeelt dat voorstel.
+- Bij de afsluiting van S16 hoort een Roadmap Drift Check ([hoofdstuk 23.1](pleya-server-architecture.md#231-de-roadmap-is-een-contract)).
+- C-07 (LAN first, TLS thuis) blijft een eigen pakket. Het neemt de planning van S16 niet over:
+  A, A2 en B gaan door zonder HTTPS.
+
+## 6. Welke scope vervalt
+
+- G2 tot en met G5, voor zover ze ooit iets anders inhielden dan G1.
+- Drie van de vier clientproeven: S16 eist er één.
+
+Uitgesteld, niet geschrapt: gebruikers aanmaken en API-tokens uitgeven via MCP blijven
+"voorlopig" buiten MCP (Michel). Ze komen terug als nieuw voorstel wanneer er behoefte is.

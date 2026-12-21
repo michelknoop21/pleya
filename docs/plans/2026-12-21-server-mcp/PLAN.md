@@ -34,7 +34,7 @@ De bewaarde stukken noemen G0 tot en met G5. Uit hun tekst is af te leiden:
 | Fase | Bekend uit | Inhoud |
 | --- | --- | --- |
 | G0 | `qa/2026-11-05-server-mcp-g0.md` | Actuele routebasis: inventaris van alle routes, hergebruik van handlers, rollen, scopes, bibliotheekrechten, jobs, audit |
-| G1 | het venstervoorstel | Gedeelde operations-laag, menselijk akkoord, REST-bypass dicht, geheimen alleen via menselijke invoer |
+| G1 | het venstervoorstel, ingeperkt door het [contractvoorstel](../../pleya-server-mcp-g1-contract-proposal.md) | Gedeelde operations-laag, menselijk akkoord, REST-bypass dicht voor agentcredentials; geen geheimen via MCP |
 | G2, G3 | alleen als naam ("de overige G2–G5-scope") | **Verloren** |
 | G4, G5 | "de vier afzonderlijke clientketens van G4/G5" | Vier clientketens; dat het om acceptatie met echte clients gaat is een reconstructie uit die woorden. Welke vier is **verloren** |
 
@@ -58,14 +58,14 @@ taakpad uit de qa-notitie, niet in de repo), en wat het plan over Big P zelf zei
 
 ## G1: de 78 geblokkeerde operaties ingedeeld
 
-Voorstel, nog niet besloten. Het venster (stap 2) legt de indeling vast.
+Voorstel; het venster legt de indeling vast. Besluiten van Michel van 21 december 2026 staan onder "Besluiten van Michel" en in het [contractvoorstel](../../pleya-server-mcp-g1-contract-proposal.md); waar ze afwijken van de tabel, gaan ze voor.
 
 | Klasse | Wat | Akkoord | Operaties |
 | --- | --- | --- | --- |
 | A | Eigen account, omkeerbaar | Operation met preview, akkoord in Pleya Web met een gewone knop | favorieten, beoordelingen, spoorvoorkeuren, kijkstatus (`markWatchStateTree`), collecties en afspeellijsten aanmaken (privé), hernoemen of wijzigen zonder deelvelden (`updatePlaylist`, `updateCollection`) en items toevoegen of één item weghalen, downloads, activiteit delen |
 | A2 | Eigen account, niet terug te draaien | Operation met preview die zegt wat verdwijnt, akkoord in Pleya Web met een bevestiging die het verlies noemt | geschiedenis wissen (`clearHistory`) of één regel eruit halen (`deleteHistoryEntry`), een eigen sessie intrekken (`revokeSession` op een eigen sessie), collectie of afspeellijst verwijderen, `replaceCollectionItems`, `replacePlaylistItems`, Big P-geheugen vervangen of wissen (`replaceMemory`, `clearMemory`) |
 | B | Beheer, omkeerbaar of herhaalbaar | Operation met preview, akkoord door een beheerder in Pleya Web | scan, metadata verversen, match en overrides, artworkpins, jobs annuleren of herhalen, bibliotheek aanmaken of wijzigen of overnemen, opslag opnieuw controleren, verbindingscontrole, artworkcache legen, back-up maken of controleren, transcodesessie stoppen (`stopTranscodeSession`, alleen admin), een collectie gedeeld aanmaken of delen (`createCollection` of `updateCollection` met `visibility` of `shared_with`; de code eist daar al `canAdminister`, `allowListSharing`) |
-| C | Zwaar of niet terug te draaien | Operation met preview, akkoord met WebAuthn en user verification | back-up terugzetten, ondertekeningssleutel roteren, gebruiker verwijderen, `updateUser` met `role` (altijd, ook op zichzelf) of met een wachtwoord voor een ander, gebruiker aanmaken en API-token uitgeven (`createUser`, `createApiToken`; voorstel, zie onder), bibliotheekrechten zetten (`setUserPermissions`), sessie van een ander intrekken, bibliotheek verwijderen, prullenbak legen, `patchSettings` als geheel (onder meer `mcp_enabled`, token-TTL's, `public_url`, `web_origin`, `cors_origins`) |
+| C | Zwaar of niet terug te draaien | Operation met preview, akkoord met WebAuthn en user verification | back-up terugzetten, ondertekeningssleutel roteren, gebruiker verwijderen, `updateUser` met `role` (altijd, ook op zichzelf), bibliotheekrechten zetten (`setUserPermissions`), sessie van een ander intrekken, bibliotheek verwijderen, prullenbak legen, `patchSettings` als geheel (onder meer `mcp_enabled`, token-TTL's, `public_url`, `web_origin`, `cors_origins`) |
 | D | Blijvend buiten MCP | Geen tool | inloggen, verversen, setup, uitloggen, stream- en companiontickets, pushinstallaties, back-up downloaden, alle binaire leveringen, spelerruntime (`planPlayback`, heartbeat, `reportWatchState`, het stoppen van de eigen afspeelsessie `stopPlaybackSession`), bestanden verwijderen (`deleteItem`) |
 
 De klasse van `updateUser`, `revokeSession`, `createCollection` en `updateCollection` hangt af
@@ -79,11 +79,10 @@ of de sessie van een gestolen telefoon intrekt, heeft geen akkoord in Pleya Web 
 `patchSettings` staat als geheel in C omdat het één operatie is; het venster kan per veld een
 lagere klasse vastleggen, maar alleen als de route dat per veld afdwingt.
 
-Voorstel, nog niet besloten: gebruiker aanmaken en API-token uitgeven (nu `blocked` als
-credentialhandeling) gaan naar klasse C. Daarmee schuift de agentgrens voor die twee: de agent
-mag ze voorbereiden, maar het geheim komt alleen bij de mens, en de agent ziet een
-ontvangstbewijs en de status. Dezelfde regel geldt voor het wachtwoordveld van `updateUser`:
-de agent vult het nooit in, de mens voert het zelf in bij het akkoord.
+Besloten (Michel, 21 december 2026): gebruiker aanmaken en API-token uitgeven blijven voorlopig
+buiten MCP (klasse D), en een rolwijziging vraagt altijd een passkey. Uit de review volgt een
+vaste eis: een API-token kan nooit een wachtwoord zetten, ook niet via REST, want anders kan een
+agent als Michel inloggen. Via MCP kan `updateUser` dus alleen de rol wijzigen.
 
 ## Stap 1: dit plan en de verwijzingen (docs)
 
@@ -104,21 +103,23 @@ Het protocol is bevroren. G1 vraagt:
   foutcodes;
 - voorwaartse migraties voor operations, approvals, credentialbinding en revisiebewijs;
 - WebAuthn-registratie en -bevestiging voor klasse C;
-- de regel dat de oude schrijvende REST-paden van de capabilities in klasse B en C een
-  goedgekeurde operation vereisen, met compatibiliteitsregels voor oudere clients. Klasse A, A2
+- de regel dat een API-token op de oude schrijvende REST-paden van de capabilities in klasse B en
+  C een goedgekeurde operation nodig heeft. Menselijke sessies in Pleya Web en de app houden die
+  routes, behalve voor een rolwijziging (contractvoorstel, hoofdstuk 1 en 9). Klasse A, A2
   en D houden hun gewone REST-route voor de apps: een favoriet, een kijkstatusmelding of een
   afspeellijst vanuit de app vraagt nooit een akkoord in Pleya Web (venstervoorstel: persoonlijke
   playbackticks krijgen geen nieuwe bevestigingsstap). Alleen de MCP-tool voor A en A2 loopt via
   de operation.
 
-Stap 2 levert een venstervoorstel met de exacte contractdiff, fixtures en de indeling hierboven.
-Pas na Michels akkoord gaat het venster open.
+Stap 2 levert een venstervoorstel met de exacte contractdiff, fixtures en de indeling hierboven:
+[`pleya-server-mcp-g1-contract-proposal.md`](../../pleya-server-mcp-g1-contract-proposal.md).
+Pas na een apart akkoord van Michel gaat het venster open.
 
-Risico dat het voorstel moet oplossen: WebAuthn werkt alleen in een veilige context (HTTPS of
-localhost). Via `web.pleya.app` kan het. Thuis over plat HTTP niet; daar hangt klasse C aan C-07
-(LAN first, TLS thuis) of het voorstel noemt een terugval, bijvoorbeeld akkoord via
-`web.pleya.app` op een ander toestel. Dat is productie: tests en tooling gebruiken die terugval
-nooit (AGENTS.md), alleen Michel zelf in stap 4 na zijn akkoord.
+WebAuthn werkt alleen in een veilige context. Localhost telt niet als HTTPS-route voor "klaar" (contractvoorstel, hoofdstuk 6). Besloten (Michel,
+21 december 2026): er komt geen terugval via productie (`web.pleya.app`) en geen terugval naar
+een gewone bevestigingsknop. Zonder geschikte HTTPS-route blijft klasse C geblokkeerd
+(`secure_context_required`). C-07 neemt de planning niet over: A, A2 en B worden zonder HTTPS
+gebouwd, en klasse C heet pas klaar als de hele keten over HTTPS getest is.
 
 ## Stap 3: bouwen als security-branches
 
@@ -127,39 +128,46 @@ herreview (AGENTS.md).
 
 1. **Operations-laag en migraties.** Voorbereiden, preview, status, annuleren, precies één keer
    uitvoeren, gedrag bij een crash tijdens het uitvoeren. Tests via `pleya_server/scripts/test-db.sh`.
-2. **Menselijk akkoord.** Goedkeuren in Pleya Web; een gewone beheerknop en een agent gebruiken
-   dezelfde operation. WebAuthn voor klasse C. Een API-token of een door de agent ingevulde
+2. **Menselijk akkoord.** Goedkeuren met een menselijke sessie in een eigen scherm in Pleya Web.
+   Gewone beheerknoppen houden hun route, behalve de rolwijziging. WebAuthn voor klasse C. Een API-token of een door de agent ingevulde
    `confirm` keurt nooit goed.
-3. **REST-bypass dicht.** De oude schrijvende paden van klasse B en C vereisen de goedgekeurde
-   operation; klasse A, A2 en D blijven zoals ze zijn (zie stap 2). Bij de vier gesplitste
+3. **REST-bypass dicht.** Voor API-tokens vereisen de oude schrijvende paden van klasse B en C de
+   goedgekeurde operation; menselijke sessies en klasse A, A2 en D blijven zoals ze zijn (zie
+   stap 2), behalve de rolwijziging. Bij de vier gesplitste
    operaties beslist de gate op aanvrager en velden, niet op de operationId alleen; een test
    bewijst dat een privécollectie en het intrekken van de eigen sessie vanuit de app zonder
-   akkoord blijven werken. Unified
-   impact: dit raakt alleen Pleya Server als backend; de app gebruikt voor beheer de nieuwe route,
-   Plex, Jellyfin en lokaal veranderen niet. Elke `MediaBackend` nalopen.
+   akkoord blijven werken. Unified impact: dit raakt alleen Pleya Server als backend; de app
+   wijzigt geen rollen en verandert niet; alleen het rollenpaneel van Pleya Web gaat naar de nieuwe
+   route. Plex, Jellyfin en lokaal veranderen niet. Elke `MediaBackend` nalopen.
 4. **MCP.** Per klasse de tools van `blocked` naar de operation-route in `mcp_policy.json`;
    generatorcheck en contracttest per tool.
 
 Negatieve controles uit het voorstel, elk met een test die faalt zonder de fix: REST-bypass,
 akkoord door de agent zelf, gewijzigde resource, parameters of revisie na de preview, verlopen
 preview, ingetrokken rechten, dubbele uitvoering, crash tijdens uitvoering, geheim in een
-antwoord aan de agent.
+antwoord aan de agent, de laatste beheerder die zijn rol verliest, en klasse C zonder passkey of
+zonder HTTPS. De volledige lijst staat in het contractvoorstel, hoofdstuk 13.
 
 ## Stap 4: bewijs (Mac, één prompt)
 
-Testinstance op de NAS; een echte externe MCP-client voor journey 8 (S16.6); akkoord met een
-passkey op iPhone of Mac; audit nalopen. Zowel de testinstance als productie pas na Michels
+Testinstance op de NAS; één echte externe MCP-client voor journey 8 (S16.6); akkoord met een
+passkey op iPhone of Mac zodra er een HTTPS-route naar de testinstance is; audit nalopen. Zowel de testinstance als productie pas na Michels
 akkoord; de prompt voor de Mac vraagt dat akkoord eerst.
 
-## Besluiten bij Michel
+## Besluiten van Michel (21 december 2026)
 
-1. Het venster van stap 2 openen, met de klasse-indeling.
-2. De terugval voor WebAuthn thuis zolang C-07 er niet is. Wachten op C-07 betekent dat de bouw
-   van C-07 fase 1 de server/web-plek in de WIP-regel neemt (ROADMAP, Roadmap rules,
-   "WIP-limiet (Michel, 21 december 2026)").
-3. G2 tot en met G5: opnieuw afbakenen, of S16 laten eindigen bij G1 plus journey 8. Dat laatste
-   is een scopeverkleining en vraagt een roadmap deviation (`docs/agents/server.md`, scope
-   discipline).
+1. G1 klein houden: voorlopig geen gebruikers aanmaken of API-tokens uitgeven via MCP.
+   Een rolwijziging vraagt altijd een passkey. De laatste beheerder kan zijn rol niet verliezen;
+   dat is een eigen regel naast de passkey.
+2. Geen terugval via productie of een gewone knop. Klasse C blijft dicht zonder HTTPS-route; C-07
+   neemt de planning niet over.
+3. S16 eindigt bij G1 plus één echte MCP-clientproef op de testinstance; G2 tot en met G5 worden
+   niet gereconstrueerd zonder concrete behoefte. Vastgelegd in de
+   [deviation](../../pleya-server-s16-scope-deviation.md).
+
+Nog apart te beslissen: het protocolvenster openen, elk gebruik van de NAS of productie, en de
+twee keuzes in hoofdstuk 12 van het contractvoorstel (rolwijziging met passkey ook voor mensen,
+en of S16 dicht mag met klasse C nog geblokkeerd).
 
 ## Wat dit plan niet doet
 
