@@ -18,19 +18,8 @@ Stand: 21 december 2026.
 | X6 | Het protocolvenster voor X6 (kopie is geen kijkactie) openen of niet; het verandert de betekenis van `WatchHistoryEntry.updated_at` ([BESLUITEN.md](BESLUITEN.md), punt 8). | X6 in de masterlijst |
 | B2 (C-07) | Lokale DNS-regel of publiek A-record voor LAN first, na de NAS-metingen (punt 10). | Fase 1 van C-07 |
 | S25.7 | Bestemming van de off-site back-up en de plek van de sleutel kiezen. | Het venster voor S25.7 |
-| Inlogscherm iPhone | Kiezen welke bronnen bij de eerste start op het inlogscherm staan (Pleya Server, Pleya Share, lokale map); northstar 17 in het [iOS-register](../../ios-unified-implementation-register.md). | Rij 17 van het iOS-register en het iPhone-deel van A-09 |
-
-## Zelf besloten, terug te draaien
-
-Besluiten die ik onder het mandaat nam buiten de lijst in [BESLUITEN.md](BESLUITEN.md). Zeg het als
-je het anders wilt.
-
-- **Passkey verwijderen (G1, PR #738):** het contract spreekt zichzelf tegen (bevestiging door een
-  bestaande passkey bij registreren, alleen het wachtwoord bij verwijderen). Gekozen is de strengere
-  lezing: een eigen passkey verwijderen vraagt ook een bevestiging met een passkey van dat account.
-  Wie al zijn passkeys kwijt is, laat een andere beheerder ze verwijderen.
-- **Verborgen bibliotheek op TV (A-04, PR #737):** ook een op het profiel verborgen bibliotheek
-  biedt geen "Openen in catalogus" meer; eerst weer tonen.
+| Inlogscherm iPhone | Kiezen tussen northstar 17 zoals hij is (Plex, Jellyfin en Pleya Server als knoppen, Pleya Share en Lokale map eronder) en voorstel I10 (vier duidelijke keuzes met één regel uitleg en een herstelstaat, [UI-herziening](../2026-12-19-ui-herziening-plex.md)). I10 valt niet onder de veertien gedelegeerde keuzes. | Rij 17 van het [iOS-register](../../ios-unified-implementation-register.md) en het iPhone-deel van A-09 |
+| Passkey verwijderen (G1) | Kiezen of het verwijderen van een eigen passkey alleen het wachtwoord vraagt, zoals het contract nu zegt, of ook een bevestiging met een passkey. Nu kan iemand met je sessie en wachtwoord je passkey verwijderen en zonder bevestiging een eigen passkey registreren. Strenger maken vraagt een contractwijziging en een herstelroute waarmee een andere beheerder passkeys verwijdert; zonder die route kan een huishouden met één beheerder zware acties via een agent niet meer goedkeuren als de passkey kwijt is. Aanbeveling: strenger, met herstelroute. | Het open punt in het [G1-contractvoorstel](../../pleya-server-mcp-g1-contract-proposal.md) en de sluiting van S16 |
 
 ## Per bundel
 
