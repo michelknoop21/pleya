@@ -18,6 +18,7 @@ import 'package:pleya/media/ids.dart';
 import 'package:pleya/media/media_backend.dart';
 import 'package:pleya/media/media_kind.dart';
 import 'package:pleya/media/media_library.dart';
+import 'package:pleya/mixins/refreshable.dart';
 import 'package:pleya/providers/hidden_libraries_provider.dart';
 import 'package:pleya/providers/libraries_provider.dart';
 import 'package:pleya/screens/libraries/libraries_screen.dart';
@@ -47,10 +48,12 @@ void main() {
   late LibrariesProvider libraries;
   late HiddenLibrariesProvider hidden;
   late int backTaps;
+  late List<String> selected;
 
   setUp(() {
     resetSharedPreferencesForTest();
     backTaps = 0;
+    selected = [];
   });
 
   tearDown(() {
@@ -84,7 +87,7 @@ void main() {
           child: MaterialApp(
             debugShowCheckedModeBanner: false,
             theme: monoTheme(dark: true),
-            home: MobileLibrariesScreen(onBack: () => backTaps++),
+            home: MobileLibrariesScreen(onBack: () => backTaps++, onLibrarySelected: selected.add),
           ),
         ),
       ),
@@ -199,6 +202,53 @@ void main() {
     expect(OverlaySheetController.maybeOf(tester.element(find.byType(LibrariesScreen))), isNotNull);
     final storage = await StorageService.getInstance();
     expect(storage.getSelectedLibraryKey(), seriesNas.globalKey);
+  });
+
+  // Issue #112, punt 2 (A-03). De snelkiezer in Mijn Pleya komt via
+  // `MainScreen._selectLibrary` binnen. Op de telefoon is de bibliothekentab
+  // deze picker en niet `LibrariesScreen`, dus de keuze kwam bij niemand aan.
+  // Negatieve controle: zonder `LibraryLoadable` op deze state faalt de cast
+  // hieronder, en zonder de aanroep opent er geen bibliotheekpagina.
+  group('de snelkiezer opent de gekozen bibliotheek zoals een tik op de kaart', () {
+    testWidgets('loadLibraryByKey bewaart de keuze, meldt haar en opent de bibliotheekpagina', (tester) async {
+      await pump(tester, [filmsNas, seriesNas]);
+
+      final loadable = tester.state(find.byType(MobileLibrariesScreen)) as LibraryLoadable;
+      loadable.loadLibraryByKey(seriesNas.globalKey);
+      // Geen `pumpAndSettle`, om dezelfde reden als bij de tik op een kaart.
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byType(LibrariesScreen), findsOneWidget);
+      expect(tester.widget<LibrariesScreen>(find.byType(LibrariesScreen)).phoneLook, isTrue);
+      final storage = await StorageService.getInstance();
+      expect(storage.getSelectedLibraryKey(), seriesNas.globalKey);
+      expect(selected, [seriesNas.globalKey]);
+    });
+
+    testWidgets('een onbekende sleutel opent niets en bewaart niets', (tester) async {
+      await pump(tester, [filmsNas, seriesNas]);
+
+      final loadable = tester.state(find.byType(MobileLibrariesScreen)) as LibraryLoadable;
+      loadable.loadLibraryByKey('weg:bestaat-niet');
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byType(LibrariesScreen), findsNothing);
+      final storage = await StorageService.getInstance();
+      expect(storage.getSelectedLibraryKey(), isNull);
+      expect(selected, isEmpty);
+    });
+
+    testWidgets('een tik op een kaart meldt de keuze ook, zodat de snelkiezer haar kan aanvinken', (tester) async {
+      await pump(tester, [filmsNas, seriesNas]);
+
+      await tester.tap(find.text('Series 4K'));
+      await tester.pump();
+      await tester.pump();
+
+      expect(selected, [seriesNas.globalKey]);
+    });
   });
 
   group('de picker draagt de automation ids die het northstar-scenario nodig heeft', () {

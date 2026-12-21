@@ -565,6 +565,12 @@ class _MainScreenState extends State<MainScreen>
   final GlobalKey _moviesKey = GlobalKey();
   final GlobalKey _seriesKey = GlobalKey();
   final GlobalKey<State<LibrariesScreen>> _librariesKey = GlobalKey();
+
+  /// The phone's Bibliotheken picker. Its own key beside [_librariesKey]: the
+  /// phone never mounts the shared `LibrariesScreen` as a tab, so that key has
+  /// no state there and a library chosen in the quick picker was dropped
+  /// (issue #112).
+  final GlobalKey<State<MobileLibrariesScreen>> _mobileLibrariesKey = GlobalKey();
   final GlobalKey<State<LiveTvScreen>> _liveTvKey = GlobalKey();
   final GlobalKey<State<SearchScreen>> _searchKey = GlobalKey();
   final GlobalKey<State<DownloadsScreen>> _downloadsKey = GlobalKey();
@@ -1724,6 +1730,8 @@ class _MainScreenState extends State<MainScreen>
           // screen's auto-select-the-first-library behaviour. Desktop and TV
           // keep `LibrariesScreen` unchanged, same split DEC-092 made for TV.
           NavigationTabId.libraries when _isPhone => MobileLibrariesScreen(
+            key: _mobileLibrariesKey,
+            onLibrarySelected: _handleLibrariesScreenSelected,
             onBack: () => _selectTab(NavigationTabId.myPleya),
             onOpenSearch: _openSearch,
             onOpenWatchlist: () => _selectTab(NavigationTabId.watchlist),
@@ -2780,6 +2788,23 @@ class _MainScreenState extends State<MainScreen>
       return;
     }
     _selectTab(NavigationTabId.libraries);
+    // The phone's libraries tab is the picker landing, which opens the library
+    // the way a tap on its card does. Without this branch the choice from the
+    // quick picker reached nobody there (issue #112).
+    if (_isPhone) {
+      if (_mobileLibrariesKey.currentState case final LibraryLoadable loadable) {
+        loadable.loadLibraryByKey(libraryGlobalKey);
+        return;
+      }
+      // First time the tab is in the stack: its state exists after this frame.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (_mobileLibrariesKey.currentState case final LibraryLoadable loadable) {
+          loadable.loadLibraryByKey(libraryGlobalKey);
+        }
+      });
+      return;
+    }
     // Tell LibrariesScreen to load this library after tab switch
     if (_librariesKey.currentState case final LibraryLoadable loadable) {
       loadable.loadLibraryByKey(libraryGlobalKey);
