@@ -1,0 +1,5 @@
+{
+  "capability": "startScan",
+  "params": { "path": { "library_id": "0198f2d0-0001-7000-8000-000000000001" }, "body": { "mode": "incremental" } },
+  "idempotency_key": "agent-7f3c9a1e-scan-films"
+}

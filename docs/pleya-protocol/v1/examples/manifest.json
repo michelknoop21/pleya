@@ -783,6 +783,71 @@
       "file": "info_refresh_attempt.json",
       "schema": "Info",
       "note": "DEC-XXX (refresh-pogingskenmerk): een server die attempt_id op refresh kent"
+    },
+    {
+      "file": "info_g1.json",
+      "schema": "Info",
+      "note": "G1: een server die operations en akkoord kent (management_operations)"
+    },
+    {
+      "file": "management_capabilities.json",
+      "schema": "ManagementCapabilityList",
+      "note": "G1: capabilities met klassen; klasse c zonder HTTPS-route niet beschikbaar"
+    },
+    {
+      "file": "prepare_operation_request.json",
+      "schema": "PrepareOperationRequest",
+      "note": "G1: een scan voorbereiden"
+    },
+    {
+      "file": "operation.json",
+      "schema": "Operation",
+      "note": "G1: een uitgevoerde operation van klasse b met job_id"
+    },
+    {
+      "file": "operation_awaiting_c.json",
+      "schema": "Operation",
+      "note": "G1: klasse c die op een passkey wacht"
+    },
+    {
+      "file": "operation_page.json",
+      "schema": "OperationPage",
+      "note": "G1: een mislukte a2-operation met de fout van de route"
+    },
+    {
+      "file": "approve_operation_request.json",
+      "schema": "ApproveOperationRequest",
+      "note": "G1: akkoord met een WebAuthn-assertie"
+    },
+    {
+      "file": "operation_approval_options.json",
+      "schema": "OperationApprovalOptions",
+      "note": "G1: WebAuthn-opties voor klasse c"
+    },
+    {
+      "file": "passkey_list.json",
+      "schema": "PasskeyList",
+      "note": "G1: passkeys zonder sleutelmateriaal"
+    },
+    {
+      "file": "passkey_registration_start_request.json",
+      "schema": "PasskeyRegistrationStartRequest",
+      "note": "G1: registratie begint met het wachtwoord opnieuw"
+    },
+    {
+      "file": "error_operation_approval_required.json",
+      "schema": "ErrorEnvelope",
+      "note": "G1: API-token op een oude route van klasse b of c"
+    },
+    {
+      "file": "error_operation_secure_context_required.json",
+      "schema": "ErrorEnvelope",
+      "note": "G1: klasse c zonder HTTPS-route"
+    },
+    {
+      "file": "error_last_admin.json",
+      "schema": "ErrorEnvelope",
+      "note": "G1: de laatste beheerder"
     }
   ]
 }

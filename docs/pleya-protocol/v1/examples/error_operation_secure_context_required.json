@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "operation.secure_context_required",
+    "message": "class c needs an https route to Pleya Web",
+    "retryable": false
+  }
+}

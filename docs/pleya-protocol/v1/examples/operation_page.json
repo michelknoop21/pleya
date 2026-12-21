@@ -1,0 +1,23 @@
+{
+  "items": [
+    {
+      "id": "0198f2d0-0009-7000-8000-000000000003",
+      "capability": "clearHistory",
+      "class": "a2",
+      "state": "failed",
+      "actor": { "user_id": "0198f2d0-0002-7000-8000-000000000002", "via": "api_token" },
+      "params_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "preview": {
+        "summary": "Je hele kijkgeschiedenis wissen.",
+        "resources": [ { "kind": "history", "id": "0198f2d0-0002-7000-8000-000000000002", "label": "eigen geschiedenis" } ],
+        "reversible": false,
+        "loses": "Alle regels in je kijkgeschiedenis verdwijnen."
+      },
+      "preview_revision": "r1:e4d909c290d0fb1ca068ffaddf22cbd0",
+      "outcome": { "error": { "error": { "code": "auth.scope_insufficient", "message": "this token cannot change personal data", "retryable": false } } },
+      "created_at": "2026-12-21T19:00:00Z",
+      "expires_at": "2026-12-21T19:15:00Z"
+    }
+  ],
+  "next_cursor": null
+}

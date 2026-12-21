@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "operation.approval_required",
+    "message": "this credential needs an approved operation",
+    "retryable": false,
+    "details": { "capability": "startScan" }
+  }
+}

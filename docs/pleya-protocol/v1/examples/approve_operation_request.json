@@ -1,0 +1,15 @@
+{
+  "preview_revision": "r1:9e107d9d372bb6826bd81d3542a419d6",
+  "webauthn": {
+    "id": "q2pDcF9Ld0hUemNfNGlqTQ",
+    "rawId": "q2pDcF9Ld0hUemNfNGlqTQ",
+    "type": "public-key",
+    "response": {
+      "clientDataJSON": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0In0",
+      "authenticatorData": "SZYN5YgOjGh0NBcPZHZgW4_krrmihjLHmVzzuoMdl2MFAAAABQ",
+      "signature": "MEUCIQDf4g",
+      "userHandle": "AZjy0AACcACAAAAAAAAAAQ"
+    },
+    "clientExtensionResults": {}
+  }
+}

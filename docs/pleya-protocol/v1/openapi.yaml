@@ -331,6 +331,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorEnvelope" }
         "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/ApprovalRequired" }
         "404":
           description: |
             auth.user_not_found. user_id is niet van de aanvrager en de
@@ -442,6 +443,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/User" }
         "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/ApprovalRequired" }
         "404":
           description: auth.user_not_found. De aanvrager is geen admin of owner.
           content:
@@ -797,13 +799,17 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/User" }
         "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/ApprovalRequired" }
         "404":
           description: auth.user_not_found.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorEnvelope" }
         "409":
-          description: auth.owner_immutable. De owner kan niet gedegradeerd worden.
+          description: |
+            auth.owner_immutable. De owner kan niet gedegradeerd worden.
+            auth.last_admin wanneer na de rolwijziging geen owner of admin
+            overblijft (G1).
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorEnvelope" }
@@ -818,13 +824,14 @@ paths:
       responses:
         "204": { description: Gebruiker verwijderd. }
         "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/ApprovalRequired" }
         "404":
           description: auth.user_not_found.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorEnvelope" }
         "409":
-          description: auth.owner_immutable.
+          description: auth.owner_immutable, of auth.last_admin wanneer er na het verwijderen geen owner of admin overblijft (G1).
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorEnvelope" }
@@ -853,6 +860,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/LibraryPermissionList" }
         "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/ApprovalRequired" }
         "404":
           description: |
             auth.user_not_found (aanvrager is geen admin, of de gebruiker
@@ -918,6 +926,7 @@ paths:
       responses:
         "204": { description: Sessie ingetrokken. }
         "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/ApprovalRequired" }
         "404":
           description: auth.session_not_found.
           content:
@@ -1090,6 +1099,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/ConnectivityCheck" }
         "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/ApprovalRequired" }
         "404":
           description: auth.user_not_found. De aanvrager haalt de klasse admin niet.
           content:
@@ -1122,6 +1132,7 @@ paths:
       responses:
         "204": { description: "Sleutel vervangen; alle sessies zijn ingetrokken." }
         "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/ApprovalRequired" }
         "404":
           description: auth.user_not_found. De aanvrager haalt de klasse admin niet.
           content:
@@ -1191,6 +1202,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorEnvelope" }
         "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/ApprovalRequired" }
         "404":
           description: auth.user_not_found. De aanvrager haalt de klasse admin niet.
           content:
@@ -1248,6 +1260,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorEnvelope" }
         "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/ApprovalRequired" }
         "404":
           description: auth.user_not_found. De aanvrager haalt de klasse admin niet.
           content:
@@ -1288,6 +1301,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorEnvelope" }
         "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/ApprovalRequired" }
         "404": { $ref: "#/components/responses/Error" }
         "409":
           description: library.not_empty of library.config_managed.
@@ -1315,6 +1329,7 @@ paths:
       responses:
         "204": { description: "Bibliotheek verwijderd." }
         "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/ApprovalRequired" }
         "404": { $ref: "#/components/responses/Error" }
         "409":
           description: library.confirm_mismatch of library.config_managed.
@@ -1344,6 +1359,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Library" }
         "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/ApprovalRequired" }
         "404": { $ref: "#/components/responses/Error" }
         "409":
           description: library.not_config_managed.
@@ -1462,6 +1478,7 @@ paths:
               schema: { $ref: "#/components/schemas/ArtworkSelection" }
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/ApprovalRequired" }
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
         "429": { $ref: "#/components/responses/Error" }
@@ -1518,6 +1535,7 @@ paths:
               schema: { $ref: "#/components/schemas/MetadataFields" }
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/ApprovalRequired" }
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
         "500": { $ref: "#/components/responses/InternalError" }
@@ -1546,6 +1564,7 @@ paths:
               schema: { $ref: "#/components/schemas/MetadataFields" }
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/ApprovalRequired" }
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
         "500": { $ref: "#/components/responses/InternalError" }
@@ -1723,6 +1742,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorEnvelope" }
         "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/ApprovalRequired" }
         "404":
           description: auth.user_not_found voor wie geen admin is, of library.not_found.
           content:
@@ -1747,6 +1767,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/MetadataMatch" }
         "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/ApprovalRequired" }
         "404":
           description: auth.user_not_found voor wie geen admin is, of library.not_found.
           content:
@@ -1770,6 +1791,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Scan" }
         "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/ApprovalRequired" }
         "404": { $ref: "#/components/responses/Error" }
         "409":
           description: library.scan_in_progress.
@@ -1801,6 +1823,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/LibraryMaintenance" }
         "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/ApprovalRequired" }
         "404": { $ref: "#/components/responses/Error" }
         "409":
           description: library.scan_in_progress.
@@ -1828,6 +1851,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/LibraryMaintenance" }
         "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/ApprovalRequired" }
         "404": { $ref: "#/components/responses/Error" }
         "500": { $ref: "#/components/responses/InternalError" }
 
@@ -1916,6 +1940,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Job" }
         "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/ApprovalRequired" }
         "404": { $ref: "#/components/responses/Error" }
         "409":
           description: job.not_cancellable. details.reason is finished (de job is al klaar).
@@ -1943,6 +1968,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Job" }
         "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/ApprovalRequired" }
         "404": { $ref: "#/components/responses/Error" }
         "409":
           description: job.not_cancellable. details.reason is duplicate_in_flight (dezelfde dedupe-sleutel staat al in de wachtrij).
@@ -1993,6 +2019,7 @@ paths:
       responses:
         "202": { description: "Meetronde ingepland." }
         "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/ApprovalRequired" }
         "404":
           description: auth.user_not_found. De aanvrager haalt de klasse admin niet.
           content:
@@ -2390,6 +2417,7 @@ paths:
       responses:
         "204": { description: De sessie is gestopt. }
         "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/ApprovalRequired" }
         "404": { $ref: "#/components/responses/Error" }
         "500": { $ref: "#/components/responses/InternalError" }
 
@@ -2432,6 +2460,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Backup" }
         "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/ApprovalRequired" }
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
         "500": { $ref: "#/components/responses/InternalError" }
@@ -2477,6 +2506,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Backup" }
         "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/ApprovalRequired" }
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
         "500": { $ref: "#/components/responses/InternalError" }
@@ -2515,6 +2545,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Backup" }
         "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/ApprovalRequired" }
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
         "500": { $ref: "#/components/responses/InternalError" }
@@ -3478,6 +3509,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/LibraryMaintenance" }
         "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/ApprovalRequired" }
         "404": { $ref: "#/components/responses/Error" }
         "500": { $ref: "#/components/responses/InternalError" }
 
@@ -3874,6 +3906,448 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "500": { $ref: "#/components/responses/InternalError" }
 
+  # G1 (Roadmap C-05/S16): operations met preview en menselijk akkoord. Het
+  # venster staat in docs/PLEYA-SERVER-MASTERLIST.md ("Scoped G1-venster"); de
+  # inhoud volgt docs/pleya-server-mcp-g1-contract-proposal.md.
+  /management/capabilities:
+    get:
+      tags: [administration]
+      operationId: listManagementCapabilities
+      summary: De capabilities die deze aanvrager mag voorbereiden.
+      description: |
+        Klasse `authenticated`. Per capability de mogelijke klassen en of hij nu
+        beschikbaar is. De klasse van één operation bepaalt `prepareOperation`
+        voor de gegeven params, want `createCollection`, `updateCollection`,
+        `revokeSession` en `updateUser` hebben per aanvrager of veld een andere
+        klasse.
+
+        Klasse `c` is alleen beschikbaar met een HTTPS-route naar Pleya Web:
+        `web_origin` begint met `https://` en is geen localhost. Zonder die
+        route meldt een capability met alleen klasse `c`
+        `unavailable_reason: secure_context_required`.
+
+        Beschikbaar wanneer `capabilities.management_operations` waar is.
+      responses:
+        "200":
+          description: De capabilities.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ManagementCapabilityList" }
+        "401": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /management/operations:
+    post:
+      tags: [administration]
+      operationId: prepareOperation
+      summary: Bereid een operation voor, met een preview die de server maakt.
+      description: |
+        Klasse `authenticated`. Voert niets uit. De server valideert `params`
+        tegen het schema van de onderliggende route, bepaalt de klasse, maakt
+        de preview en legt de revisie vast waarop een akkoord straks moet
+        aansluiten.
+
+        Idempotent op `idempotency_key` per aanvrager: dezelfde sleutel met
+        dezelfde capability en params geeft dezelfde operation terug. Dezelfde
+        sleutel met andere params geeft `operation.revision_mismatch`.
+
+        Een capability die deze aanvrager niet mag voorbereiden geeft
+        `operation.not_found`. `params` draagt nooit een wachtwoord of token;
+        een aanvraag die dat doet krijgt `auth.scope_insufficient`. Klasse `c`
+        zonder HTTPS-route geeft `operation.secure_context_required`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PrepareOperationRequest" }
+      responses:
+        "200":
+          description: De operation, in `awaiting_approval`.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Operation" }
+        "400":
+          description: session.invalid wanneer params niet bij het schema van de route passen.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403":
+          description: auth.scope_insufficient bij een wachtwoord of token in params.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "404":
+          description: operation.not_found. De capability bestaat niet voor deze aanvrager.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "409":
+          description: operation.revision_mismatch of operation.secure_context_required.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "500": { $ref: "#/components/responses/InternalError" }
+    get:
+      tags: [administration]
+      operationId: listOperations
+      summary: Lijst operations, nieuwste eerst.
+      description: |
+        Klasse `authenticated`. Een aanvrager ziet zijn eigen operations; een
+        beheerder (rol en bereik) ziet ze allemaal. Paginering zoals `/jobs`.
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: Een pagina operations.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperationPage" }
+        "400":
+          description: library.cursor_invalid.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "401": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /management/operations/{operation_id}:
+    get:
+      tags: [administration]
+      operationId: getOperation
+      summary: Status, preview en uitkomst van één operation.
+      description: |
+        Klasse `authenticated`, met dezelfde zichtbaarheid als `listOperations`.
+        Een operation die de aanvrager niet mag zien geeft `operation.not_found`.
+      parameters:
+        - $ref: "#/components/parameters/OperationId"
+      responses:
+        "200":
+          description: De operation.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Operation" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404":
+          description: operation.not_found.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /management/operations/{operation_id}/approve/options:
+    post:
+      tags: [administration]
+      operationId: startOperationApproval
+      summary: Begin een akkoord; bij klasse c met WebAuthn-opties.
+      description: |
+        Alleen een menselijke sessie (sessie-accesstoken). Een API-token of een
+        aanvraag via `/mcp` krijgt `operation.approval_channel_forbidden`.
+
+        Bij klasse `c` maakt de server een eenmalige challenge van 32 bytes,
+        twee minuten geldig, gebonden aan deze operation, haar `params_hash` en
+        `preview_revision`, de goedkeurder en zijn sessie. `allowCredentials`
+        bevat alleen de passkeys van de goedkeurder zelf. Zonder HTTPS-route
+        volgt `operation.secure_context_required`, zonder passkey
+        `operation.passkey_required`.
+      parameters:
+        - $ref: "#/components/parameters/OperationId"
+      responses:
+        "200":
+          description: Hoe dit akkoord gegeven wordt.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OperationApprovalOptions" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403":
+          description: operation.approval_channel_forbidden, operation.passkey_required of operation.permission_revoked.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "404":
+          description: operation.not_found.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "409":
+          description: operation.expired, operation.secure_context_required of operation.already_finished.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /management/operations/{operation_id}/approve:
+    post:
+      tags: [administration]
+      operationId: approveOperation
+      summary: Keur een operation goed.
+      description: |
+        Alleen een menselijke sessie met recht op de capability: voor `b` en
+        `c` een beheerder, voor `a` en `a2` de voorbereider zelf. Het akkoord
+        hangt aan het kanaal, niet aan de persoon; wie zijn eigen agent iets
+        liet voorbereiden mag het goedkeuren.
+
+        Het akkoord bindt aan `preview_revision`. Veranderde de resource na de
+        preview, dan volgt `operation.revision_mismatch` en moet de agent
+        opnieuw voorbereiden. Bij klasse `c` is `webauthn` verplicht: een
+        assertie met user presence en user verification, voor de challenge uit
+        `startOperationApproval`, met `origin` gelijk aan `web_origin` en de
+        `rpIdHash` van de host daarvan. Een lagere `signCount` dan bewaard
+        weigert de assertie en zet de passkey op verdacht.
+      parameters:
+        - $ref: "#/components/parameters/OperationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ApproveOperationRequest" }
+      responses:
+        "200":
+          description: De operation, in `approved`.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Operation" }
+        "400":
+          description: session.invalid bij een onleesbare body.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403":
+          description: operation.approval_channel_forbidden, operation.passkey_required of operation.permission_revoked.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "404":
+          description: operation.not_found.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "409":
+          description: operation.expired, operation.revision_mismatch, operation.secure_context_required of operation.already_finished.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /management/operations/{operation_id}/execute:
+    post:
+      tags: [administration]
+      operationId: executeOperation
+      summary: Voer een goedgekeurde operation precies één keer uit.
+      description: |
+        De voorbereider of de goedkeurder. De wijziging draait als de
+        voorbereider, door dezelfde route en dezelfde controles als zonder
+        operation. Rol, bibliotheekrechten en het bereik van het API-token
+        worden opnieuw gecontroleerd; zijn ze weg, dan volgt
+        `operation.permission_revoked`.
+
+        Uitvoeren verbruikt de operation atomair vóór de wijziging begint. Een
+        tweede aanroep, ook een gelijktijdige, voert niets uit en geeft de
+        uitkomst van de eerste. Wordt de server onderbroken tijdens het
+        uitvoeren, dan wordt de status `unknown`, nooit `executed`, en voert
+        geen latere aanroep de wijziging opnieuw uit.
+
+        De uitkomst draagt een `job_id` of de fout van de route, nooit het
+        antwoordlichaam van de route.
+      parameters:
+        - $ref: "#/components/parameters/OperationId"
+      responses:
+        "200":
+          description: De operation, met haar uitkomst.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Operation" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403":
+          description: operation.permission_revoked.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "404":
+          description: operation.not_found.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "409":
+          description: operation.not_approved, operation.expired of operation.revision_mismatch.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /management/operations/{operation_id}/cancel:
+    post:
+      tags: [administration]
+      operationId: cancelOperation
+      summary: Annuleer een operation vóór het uitvoeren.
+      description: De voorbereider of een beheerder. Na het uitvoeren volgt `operation.already_finished`.
+      parameters:
+        - $ref: "#/components/parameters/OperationId"
+      responses:
+        "200":
+          description: De operation, in `cancelled`.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Operation" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404":
+          description: operation.not_found.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "409":
+          description: operation.already_finished.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /auth/webauthn/registration/options:
+    post:
+      tags: [auth]
+      operationId: startPasskeyRegistration
+      summary: Begin het registreren van een passkey.
+      description: |
+        Alleen een menselijke sessie, met het wachtwoord opnieuw ingevoerd, en
+        alleen over de HTTPS-route van `web_origin`. Een API-token of `/mcp`
+        krijgt `operation.approval_channel_forbidden`; zonder HTTPS-route volgt
+        `operation.secure_context_required`. Heeft het account al een passkey,
+        dan draagt het antwoord ook `confirmation`: de bestaande passkey moet de
+        nieuwe bevestigen.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasskeyRegistrationStartRequest" }
+      responses:
+        "200":
+          description: De WebAuthn-opties.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PasskeyRegistrationOptions" }
+        "400":
+          description: session.invalid bij een onleesbare body.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "401":
+          description: auth.invalid_credentials bij een fout wachtwoord, of een ongeldig token.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "403":
+          description: operation.approval_channel_forbidden.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "409":
+          description: operation.secure_context_required.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /auth/webauthn/registration:
+    post:
+      tags: [auth]
+      operationId: finishPasskeyRegistration
+      summary: Sla een nieuwe passkey op.
+      description: |
+        Dezelfde voorwaarden als `startPasskeyRegistration`. De challenge is
+        eenmalig, twee minuten geldig en gebonden aan deze gebruiker en sessie.
+        De attestatie moet user verification tonen. Bewaard wordt alleen de
+        publieke sleutel.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasskeyRegistrationFinishRequest" }
+      responses:
+        "200":
+          description: De nieuwe passkey.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Passkey" }
+        "400":
+          description: session.invalid bij een onleesbare body.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403":
+          description: operation.approval_channel_forbidden of operation.passkey_required.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "409":
+          description: operation.secure_context_required.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /auth/webauthn/credentials:
+    get:
+      tags: [auth]
+      operationId: listPasskeys
+      summary: De passkeys van het eigen account.
+      description: Eigen account, alleen een menselijke sessie; geen API-token.
+      responses:
+        "200":
+          description: De passkeys, zonder sleutelmateriaal.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PasskeyList" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403":
+          description: operation.approval_channel_forbidden.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /auth/webauthn/credentials/{credential_id}:
+    delete:
+      tags: [auth]
+      operationId: deletePasskey
+      summary: Verwijder een eigen passkey.
+      description: |
+        Menselijke sessie met het wachtwoord opnieuw ingevoerd. Een passkey
+        verwijderen kost nooit de toegang tot de server: zonder passkey is
+        klasse `c` alleen niet beschikbaar.
+      parameters:
+        - $ref: "#/components/parameters/PasskeyId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasskeyDeleteRequest" }
+      responses:
+        "204": { description: Verwijderd. }
+        "400":
+          description: session.invalid bij een onleesbare body.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "401":
+          description: auth.invalid_credentials bij een fout wachtwoord, of een ongeldig token.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "403":
+          description: operation.approval_channel_forbidden.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "404":
+          description: auth.user_not_found. Geen passkey van dit account.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
 components:
 
   securitySchemes:
@@ -3927,6 +4401,16 @@ components:
       schema: { $ref: "#/components/schemas/Id" }
     JobId:
       name: job_id
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Id" }
+    OperationId:
+      name: operation_id
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Id" }
+    PasskeyId:
+      name: credential_id
       in: path
       required: true
       schema: { $ref: "#/components/schemas/Id" }
@@ -3996,6 +4480,17 @@ components:
       content:
         application/json:
           schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+    ApprovalRequired:
+      description: |
+        G1. `operation.approval_required` voor een API-token op deze route,
+        met `details.capability`: bereid een operation voor
+        (`prepareOperation`) en voer hem na het akkoord uit
+        (`executeOperation`). Een menselijke sessie krijgt dit antwoord nooit.
+        `auth.scope_insufficient` met `details.reason: api_token_forbidden`
+        voor wat een API-token hier nooit mag.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
     InternalError:
       description: |
         `server.internal`. Elke operatie kan hem geven, want hij is het antwoord
@@ -4040,7 +4535,7 @@ components:
           properties:
             code:
               type: string
-              pattern: "^(auth|library|playback|session|settings|storage|server|job|memory)\\.[a-z0-9_]+$"
+              pattern: "^(auth|library|playback|session|settings|storage|server|job|memory|operation)\\.[a-z0-9_]+$"
               description: |
                 Het contract. De client vertaalt codes en matcht nooit op message.
 
@@ -4048,7 +4543,8 @@ components:
                 maar groeit per protocolvenster, en elke uitbreiding is een
                 besluit: `server` en `settings` kwamen erbij met venster 1
                 (DEC-135 en DEC-136). `job` kwam erbij met venster 2 (DEC-138),
-                zodra S2.4 `job.not_cancellable` stuurde. Een client die een code
+                zodra S2.4 `job.not_cancellable` stuurde. `operation` kwam erbij met
+                het G1-venster (Roadmap C-05/S16), voor operations en akkoord. Een client die een code
                 niet kent valt terug op een generieke melding en takt niet op het domein.
 
                 Codes die een client zelf verzint horen hier niet thuis. De
@@ -4230,6 +4726,15 @@ components:
           type: boolean
           default: false
           description: BP-08b, de drie persoonlijke geheugenoperaties met CAS en wis-epoch.
+        management_operations:
+          type: boolean
+          description: |
+            G1 (Roadmap C-05/S16). De server kent /management/capabilities,
+            /management/operations en /auth/webauthn. Afwezig betekent dat de
+            server G1 niet kent. Sinds G1 weigert de server voor API-tokens de
+            oude routes van klasse b en c (`operation.approval_required`), een
+            rolwijziging, `createUser`, `createApiToken` en een wachtwoord zetten
+            (`auth.scope_insufficient`); menselijke sessies houden die routes.
         browse: { type: boolean }
         search: { type: boolean }
         artwork: { type: boolean }
@@ -6955,3 +7460,276 @@ components:
         items:
           type: array
           items: { $ref: "#/components/schemas/Session" }
+
+    # G1: operations, preview en akkoord (contractvoorstel hoofdstuk 5).
+    OperationClass:
+      type: string
+      enum: [a, a2, b, c]
+      x-unknown-safe: true
+      description: |
+        a: eigen account, omkeerbaar. a2: eigen account, niet terug te draaien.
+        b: beheer, akkoord door een beheerder in Pleya Web. c: zwaar, akkoord
+        met een passkey met user verification.
+
+    ManagementCapability:
+      type: object
+      required: [capability, classes, available]
+      properties:
+        capability:
+          type: string
+          description: De operationId van de onderliggende REST-route, bijvoorbeeld startScan.
+        classes:
+          type: array
+          items: { $ref: "#/components/schemas/OperationClass" }
+        available: { type: boolean }
+        unavailable_reason:
+          type: string
+          enum: [secure_context_required, no_passkey, forbidden]
+          x-unknown-safe: true
+
+    ManagementCapabilityList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/ManagementCapability" }
+
+    PrepareOperationRequest:
+      type: object
+      additionalProperties: false
+      required: [capability, params, idempotency_key]
+      properties:
+        capability: { type: string, minLength: 1, maxLength: 128 }
+        params:
+          type: object
+          description: |
+            Exact de body en padparameters van de REST-route, als `path`,
+            `query` en `body`; gevalideerd tegen dat schema. Nooit een
+            wachtwoord of token.
+          additionalProperties: false
+          properties:
+            path: { type: object, additionalProperties: { type: string } }
+            query: { type: object }
+            body: {}
+        expected_revision:
+          type: string
+          description: Optioneel, de revisie die de agent zag; anders leest de server de huidige.
+        idempotency_key: { type: string, minLength: 16, maxLength: 128 }
+
+    OperationState:
+      type: string
+      enum: [awaiting_approval, approved, executing, executed, refused, failed, unknown, cancelled, expired]
+      x-unknown-safe: true
+
+    Operation:
+      type: object
+      required: [id, capability, class, state, actor, params_hash, preview, preview_revision, created_at, expires_at]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        capability: { type: string }
+        class: { $ref: "#/components/schemas/OperationClass" }
+        state: { $ref: "#/components/schemas/OperationState" }
+        actor:
+          type: object
+          required: [user_id, via]
+          properties:
+            user_id: { $ref: "#/components/schemas/Id" }
+            via:
+              type: string
+              enum: [session, api_token, mcp]
+              x-unknown-safe: true
+        params_hash:
+          type: string
+          description: SHA-256 van de canonieke params, hexadecimaal.
+        preview: { $ref: "#/components/schemas/OperationPreview" }
+        preview_revision: { type: string }
+        approval:
+          type: object
+          required: [approved_by, approved_at, method]
+          properties:
+            approved_by: { $ref: "#/components/schemas/Id" }
+            approved_at: { $ref: "#/components/schemas/Timestamp" }
+            method:
+              type: string
+              enum: [button, passkey]
+              x-unknown-safe: true
+        outcome:
+          type: object
+          properties:
+            job_id:
+              $ref: "#/components/schemas/Id"
+              description: Bestaande job-ID's blijven leidend.
+            error: { $ref: "#/components/schemas/ErrorEnvelope" }
+        created_at: { $ref: "#/components/schemas/Timestamp" }
+        expires_at:
+          $ref: "#/components/schemas/Timestamp"
+          description: Standaard 15 minuten na voorbereiden.
+
+    OperationPreview:
+      type: object
+      required: [summary, resources, reversible]
+      properties:
+        summary:
+          type: string
+          description: Leesbare zin, door de server gemaakt; nooit door de agent aangeleverd.
+        resources:
+          type: array
+          items:
+            type: object
+            required: [kind, id, label]
+            properties:
+              kind:
+                type: string
+                enum: [library, item, user, collection, playlist, job, backup, session, settings, history]
+                x-unknown-safe: true
+              id: { type: string }
+              label: { type: string }
+        reversible: { type: boolean }
+        loses:
+          type: string
+          description: Bij a2 en c, wat er verdwijnt, in één zin.
+
+    OperationPage:
+      allOf:
+        - { $ref: "#/components/schemas/Page" }
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items: { $ref: "#/components/schemas/Operation" }
+
+    OperationApprovalOptions:
+      type: object
+      required: [operation_id, method]
+      properties:
+        operation_id: { $ref: "#/components/schemas/Id" }
+        method:
+          type: string
+          enum: [button, passkey]
+          x-unknown-safe: true
+        public_key:
+          type: object
+          description: |
+            Bij `passkey`: PublicKeyCredentialRequestOptions uit WebAuthn Level 2,
+            met `challenge` en `allowCredentials` in base64url.
+
+    ApproveOperationRequest:
+      type: object
+      additionalProperties: false
+      required: [preview_revision]
+      properties:
+        preview_revision: { type: string, minLength: 1 }
+        webauthn:
+          $ref: "#/components/schemas/WebAuthnAssertion"
+          description: Verplicht bij klasse c.
+
+    WebAuthnAssertion:
+      type: object
+      additionalProperties: false
+      required: [id, rawId, type, response]
+      description: PublicKeyCredential met een AuthenticatorAssertionResponse (WebAuthn Level 2), velden in base64url.
+      properties:
+        id: { type: string, minLength: 1 }
+        rawId: { type: string, minLength: 1 }
+        type: { type: string, const: public-key }
+        authenticatorAttachment: { type: [string, "null"] }
+        clientExtensionResults: { type: object }
+        response:
+          type: object
+          additionalProperties: false
+          required: [clientDataJSON, authenticatorData, signature]
+          properties:
+            clientDataJSON: { type: string, minLength: 1 }
+            authenticatorData: { type: string, minLength: 1 }
+            signature: { type: string, minLength: 1 }
+            userHandle: { type: [string, "null"] }
+
+    WebAuthnAttestation:
+      type: object
+      additionalProperties: false
+      required: [id, rawId, type, response]
+      description: PublicKeyCredential met een AuthenticatorAttestationResponse (WebAuthn Level 2), velden in base64url.
+      properties:
+        id: { type: string, minLength: 1 }
+        rawId: { type: string, minLength: 1 }
+        type: { type: string, const: public-key }
+        authenticatorAttachment: { type: [string, "null"] }
+        clientExtensionResults: { type: object }
+        response:
+          type: object
+          additionalProperties: false
+          required: [clientDataJSON, attestationObject]
+          properties:
+            clientDataJSON: { type: string, minLength: 1 }
+            attestationObject: { type: string, minLength: 1 }
+            transports: { type: array, items: { type: string } }
+            authenticatorData: { type: string }
+            publicKey: { type: string }
+            publicKeyAlgorithm: { type: integer }
+
+    PasskeyRegistrationStartRequest:
+      type: object
+      additionalProperties: false
+      required: [password]
+      properties:
+        password:
+          type: string
+          minLength: 1
+          description: Het eigen wachtwoord, opnieuw ingevoerd.
+
+    PasskeyRegistrationOptions:
+      type: object
+      required: [creation]
+      properties:
+        creation:
+          type: object
+          description: PublicKeyCredentialCreationOptions uit WebAuthn Level 2, met user verification verplicht.
+        confirmation:
+          type: object
+          description: |
+            Alleen als het account al een passkey heeft:
+            PublicKeyCredentialRequestOptions waarmee een bestaande passkey de
+            nieuwe bevestigt.
+
+    PasskeyRegistrationFinishRequest:
+      type: object
+      additionalProperties: false
+      required: [name, credential]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        credential: { $ref: "#/components/schemas/WebAuthnAttestation" }
+        confirmation:
+          $ref: "#/components/schemas/WebAuthnAssertion"
+          description: Verplicht wanneer de opties een `confirmation` droegen.
+
+    PasskeyDeleteRequest:
+      type: object
+      additionalProperties: false
+      required: [password]
+      properties:
+        password: { type: string, minLength: 1 }
+
+    Passkey:
+      type: object
+      required: [id, name, created_at, last_used_at]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        name: { type: string }
+        created_at: { $ref: "#/components/schemas/Timestamp" }
+        last_used_at:
+          oneOf:
+            - { $ref: "#/components/schemas/Timestamp" }
+            - { type: "null" }
+        suspect:
+          type: boolean
+          description: Een assertie met een lagere signCount dan bewaard; deze passkey keurt niets meer goed.
+
+    PasskeyList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Passkey" }

@@ -1,0 +1,11 @@
+{
+  "operation_id": "0198f2d0-0009-7000-8000-000000000002",
+  "method": "passkey",
+  "public_key": {
+    "challenge": "3q2-7wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "timeout": 120000,
+    "rpId": "pleya.example",
+    "allowCredentials": [ { "type": "public-key", "id": "q2pDcF9Ld0hUemNfNGlqTQ" } ],
+    "userVerification": "required"
+  }
+}
