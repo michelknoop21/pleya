@@ -1,8 +1,11 @@
 # Besluiten die werk tegenhouden
 
-Datum: 21 december 2026. Bij het [plan Pleya afmaken](PLAN.md). Status: voorstel, geen van deze
-besluiten is genomen. Michel beslist; de aanbeveling is die van de regiestroom en bindt niemand.
-Een genomen besluit gaat naar `docs/DECISIONS.md` of de rij in `docs/ROADMAP.md`, met datum.
+Datum: 21 december 2026. Bij het [plan Pleya afmaken](PLAN.md). Status: besloten op
+21 december 2026. Michel delegeerde deze besluiten met zijn antwoord "Mijn aanbeveling geldt"
+([mandaatbesluit](../../DECISIONS.md#dec-xxx-mandaat-zelfstandig-afronden)): per punt geldt de
+aanbeveling, zoals uitgewerkt in de regel "Besloten". Uitzondering is punt 13 (E-01), dat van
+Michel blijft. Michel kan elk besluit terugdraaien. Waar een besluit een roadmaprij of register
+raakt, volgt die wijziging in de PR die het werk oppakt, met de gewone review.
 
 Per punt: de vraag, de opties, wat elke optie kost en een aanbeveling. "Kost" gaat over werk en
 over wat er blijft liggen, niet over geld, behalve bij E-01.
@@ -16,6 +19,7 @@ over wat er blijft liggen, niet over geld, behalve bij E-01.
   de rij blijft open; (c) niets, de rij sluit met datum.
 - **Aanbeveling:** (b). A-25 levert op tvOS al de activiteit van het huishouden op Pleya Server;
   eerst zien of dat de behoefte dekt.
+- **Besloten (21 december 2026, gedelegeerd door Michel):** (b) uitstellen tot na de app-release. De rij blijft open.
 
 ## 2. A-20, familie 10 "Probleem melden"
 
@@ -25,6 +29,7 @@ over wat er blijft liggen, niet over geld, behalve bij E-01.
   afsluiten; (c) niets.
 - **Aanbeveling:** (b). A-21 schuift al achter de correctheidspakketten; nieuwe scope erbij
   verlengt het pakket dat nu het langst open staat.
+- **Besloten (21 december 2026, gedelegeerd door Michel):** (b) later, na A-21. Familie 10 komt niet in A-21.
 
 ## 3. A-23b, tekst van de wisselstaat bij Fly
 
@@ -33,6 +38,7 @@ over wat er blijft liggen, niet over geld, behalve bij E-01.
 - **Opties:** (a) ja; (b) eerst een mockup.
 - **Kost:** (a) niets; (b) één beeld in de UI-ontwerpronde vóór de acceptatieronde.
 - **Aanbeveling:** (a), en de tekst meenemen in de toestelronde van fase 3.
+- **Besloten (21 december 2026, gedelegeerd door Michel):** (a) de tekstvariant volstaat; de tekst gaat mee in de toestelronde van fase 3.
 
 ## 4. #720, veertien ontwerpkeuzes voor iOS en tvOS
 
@@ -42,6 +48,7 @@ over wat er blijft liggen, niet over geld, behalve bij E-01.
   ontwerpblok van het plan.
 - **Aanbeveling:** eerst de keuzes die een bestaand register-item oplossen, de rest na de
   release. Geen nieuwe navigatie vóór de acceptatieronde.
+- **Besloten (21 december 2026, gedelegeerd door Michel):** per keuze de aanbeveling uit de galerij van #720. Keuzes die een bestaand register-item oplossen worden in fase 2 gebouwd; de rest na de release. De navigatievarianten worden vóór de acceptatieronde niet gebouwd.
 
 ## 5. #729, zijbalk van Pleya Web
 
@@ -51,6 +58,7 @@ over wat er blijft liggen, niet over geld, behalve bij E-01.
 - **Kost:** (a) niets; (b) een layoutwijziging in `+layout.svelte` en nieuw bewijs op drie
   breedtes.
 - **Aanbeveling:** (a). Het is goedgekeurd, gebouwd en gemeten.
+- **Besloten (21 december 2026, gedelegeerd door Michel):** (a) de zijbalk blijft over de inhoud liggen, zoals gebouwd.
 
 ## 6. BP-07, Trakt
 
@@ -64,6 +72,7 @@ over wat er blijft liggen, niet over geld, behalve bij E-01.
   (b) niets, de functie wacht.
 - **Aanbeveling:** (b) voor de eerste release, (a) direct daarna. Zo hangt de release niet aan
   een meting van zeven dagen.
+- **Besloten (21 december 2026, gedelegeerd door Michel):** (b) de Trakt-login staat uit in de eerste release; de vier punten volgen direct daarna.
 
 ## 7. Big P, bevestigkaart op de iPhone
 
@@ -71,6 +80,7 @@ over wat er blijft liggen, niet over geld, behalve bij E-01.
 - **Opties:** (a) bekrachtigen onder BP-06; (b) een eigen werkpakket; (c) terugdraaien.
 - **Kost:** (a) en (b) alleen documentatie; (c) code verwijderen en opnieuw bewijzen.
 - **Aanbeveling:** (a). De code staat op main en draagt al `Roadmap: BP-06`.
+- **Besloten (21 december 2026, gedelegeerd door Michel):** (a) bekrachtigd onder BP-06.
 
 ## 8. C-05, protocolvensters
 
@@ -82,6 +92,7 @@ over wat er blijft liggen, niet over geld, behalve bij E-01.
   grootste.
 - **Aanbeveling:** X6 en S25.7 eerst (correctheid en dataverlies), castfoto's en avatar na de
   app-release, realtime in fase 5.
+- **Besloten (21 december 2026, gedelegeerd door Michel):** volgorde X6 en S25.7 eerst, castfoto's en avatar na de app-release, realtime in fase 5. Elk venster gaat open volgens het mandaatbesluit: additief voorstel plus akkoorde aanvalsgerichte review. Voor S25.7 blijft de bestemming van de off-site back-up en de plek van de sleutel een keuze van Michel (zijn account, zijn opslag); dat punt staat in `VOOR-MICHEL.md`.
 
 ## 9. C-04, loudness D5
 
@@ -89,6 +100,7 @@ over wat er blijft liggen, niet over geld, behalve bij E-01.
 - **Opties:** (a) ja, in fase 5; (b) vervallen.
 - **Kost:** (a) een venster en clientwerk op alle backends; (b) niets.
 - **Aanbeveling:** (a), maar eerst C-04 herijken: de rij staat op "Status herijken".
+- **Besloten (21 december 2026, gedelegeerd door Michel):** (a) D5 krijgt een eigen venster in fase 5, na het herijken van C-04 en na bewezen D1 tot en met D4.
 
 ## 10. C-07, LAN first
 
@@ -96,6 +108,7 @@ over wat er blijft liggen, niet over geld, behalve bij E-01.
 - **Opties:** per besluit volgens het plan.
 - **Kost:** zonder deze besluiten start fase 1 van C-07 niet; daarna drie security-branches.
 - **Aanbeveling:** de besluiten nemen zodra de NAS-metingen van fase 0 er zijn, niet eerder.
+- **Besloten (21 december 2026, gedelegeerd door Michel):** B2 en B4 tot en met B8 volgen de aanbeveling van het LAN first-plan, maar pas nadat de NAS-metingen van fase 0 er zijn. Wijzen de metingen een andere kant op dan het plan aannam, dan gaat dat besluit terug naar Michel.
 
 ## 11. C-06/S26, delen
 
@@ -106,6 +119,7 @@ over wat er blijft liggen, niet over geld, behalve bij E-01.
 - **Kost:** (a) eerst het werk van die commit terugvinden en afstemmen met de routevelden van C-07;
   (b) niets.
 - **Aanbeveling:** (a) als de commit nog ergens bestaat; anders (b).
+- **Besloten (21 december 2026, gedelegeerd door Michel):** (a). De commit `71200cd09` bestaat op `origin/claude/happy-brown-l9so1b`; C-06 krijgt een rij met de scope van S26 in een eigen roadmapdiff met review, afgestemd op de routevelden van C-07.
 
 ## 12. D-03 en D-04, routes en audiobooks
 
@@ -113,6 +127,7 @@ over wat er blijft liggen, niet over geld, behalve bij E-01.
 - **Opties:** per route bouwen in fase 5 of laten vallen; voor D-04 een spec laten schrijven.
 - **Kost:** D-04 is een nieuw contentdomein met server, client, web en toestelbewijs.
 - **Aanbeveling:** D-04 een spec laten schrijven in fase 5; D-03 pas na de boekenfase.
+- **Besloten (21 december 2026, gedelegeerd door Michel):** D-04 krijgt een spec in fase 5; D-03 pas na de boekenfase.
 
 ## 13. E-01, Free en Pro
 
@@ -121,6 +136,7 @@ over wat er blijft liggen, niet over geld, behalve bij E-01.
 - **Kost:** zonder besluit geen E-03 (aankoop en herstel), en E-03 moet vóór de acceptatieronde.
 - **Aanbeveling:** dit besluit als eerste van de commerciële punten nemen; het houdt E-03 en
   daarmee de acceptatieronde tegen.
+- **Niet gedelegeerd:** prijs en verdienmodel blijven van Michel. E-03 wacht hierop; de rest van het plan loopt door.
 
 ## 14. A-18a, macOS-acceptatielijst
 
@@ -128,3 +144,4 @@ over wat er blijft liggen, niet over geld, behalve bij E-01.
 - **Opties:** (a) een sectie in `docs/unified-2026-closure.md`; (b) een eigen register.
 - **Kost:** (a) klein; (b) een nieuw register naast de bestaande.
 - **Aanbeveling:** (a). De releasegate staat daar al voor iOS en tvOS.
+- **Besloten (21 december 2026, gedelegeerd door Michel):** (a) een sectie in `docs/unified-2026-closure.md`.

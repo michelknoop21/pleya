@@ -3,10 +3,11 @@
 Roadmap: C-05/S16. Uitwerking van stap 2 uit het [MCP-plan](plans/2026-12-21-server-mcp/PLAN.md)
 en van het [G1-venstervoorstel](pleya-server-mcp-g1-window-proposal.md).
 
-**Status:** voorstel, 21 december 2026. Het protocol blijft bevroren. Dit document wijzigt
-`docs/pleya-protocol/v1/openapi.yaml` niet; het beschrijft de diff die in het venster zou landen.
-Het venster opent pas na een apart akkoord van Michel. NAS en productie vragen ook een eigen
-akkoord. De twee keuzes uit hoofdstuk 12 besliste Michel op 21 december 2026.
+**Status:** het venster voor precies dit voorstel is open (Michel, 21 december 2026,
+[mandaatbesluit](DECISIONS.md#dec-xxx-mandaat-zelfstandig-afronden); vastgelegd in de masterlijst).
+Dit document wijzigt `docs/pleya-protocol/v1/openapi.yaml` zelf niet; het beschrijft de diff die
+in het venster landt. Al het overige protocol blijft bevroren. NAS en productie volgen het
+mandaatbesluit. De twee keuzes uit hoofdstuk 12 besliste Michel op 21 december 2026.
 
 ## Besluiten van Michel die dit voorstel volgt (21 december 2026)
 

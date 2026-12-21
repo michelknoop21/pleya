@@ -50,6 +50,10 @@ Michel opende expliciet het [begrensde cachebeheer-venster](plans/2026-11-01-ser
 
 Michel opende expliciet het [begrensde MCP-instellingenvenster](pleya-server-mcp-setting-window.md), [DEC-197](DECISIONS.md#mcp-setting-window-2026-11-05), C-05/S16. Alleen `mcp_enabled`, types/fixtures en bestaande MCP-status; standaard uit. Geen wijziging van rechten, bevestigingen of releasebevoegdheid. Venster lokaal gesloten op schema-/generatorchecks, gerichte tests, browseracceptatie en onafhankelijke review; [bewijs](qa/2026-11-05-server-mcp.md).
 
+## Scoped G1-venster, besluit 21 december 2026
+
+Michel opende op 21 december 2026 het venster voor G1 (antwoord "Venster per goedgekeurd voorstel", [DEC-XXX, mandaat](DECISIONS.md#dec-xxx-mandaat-zelfstandig-afronden)), Roadmap C-05/S16. Scope uitsluitend het [contractvoorstel](pleya-server-mcp-g1-contract-proposal.md): de routes onder `/management/capabilities`, `/management/operations` en `/auth/webauthn`, de schema's en het foutdomein `operation` die het noemt, `auth.last_admin`, de weigeringen voor API-tokens en de migraties 0039 en 0040. G1 is een security-branch met een eigen aanvalsgerichte review. Alle overige protocolbevriezing blijft gelden. Geen NAS-uitrol of release door dit besluit; die volgen het mandaatbesluit.
+
 ## Scoped verwijdervenster, besluit 13 november 2026
 
 Michel besloot op 13 november 2026 dat een beheerder op Pleya Server een titel kan verwijderen en dat het bestand dan echt van de opslag gaat, en opende het protocolvenster dezelfde dag met de zin "Ja, open het protocolvenster voor de startpositie, de drie servergaten en verwijderen." DEC-212 (media verwijderen) in `docs/DECISIONS.md`, Roadmap C-05 / A-07. Scope uitsluitend: `DELETE /items/{item_id}`, het schema `ItemDeleted`, `capabilities.media_delete`, de foutcodes `library.delete_not_permitted`, `library.media_delete_unavailable` en `library.media_delete_incomplete`, en matrixregel 112. Standaard uit; de beheerder zet het aan met `PLEYA_SERVER_ALLOW_MEDIA_DELETE` en een mount zonder `:ro`. Geen migratie. Alle overige protocolbevriezing blijft gelden. Geen merge, NAS-uitrol of release door dit besluit.
