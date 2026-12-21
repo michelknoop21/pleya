@@ -11,7 +11,9 @@
 -- webauthn_challenges is kort levend en één keer bruikbaar: used_at wordt in
 -- dezelfde stap gezet die de challenge verbruikt. Een challenge voor een akkoord
 -- draagt de koppeling uit hoofdstuk 6: operation, params_hash, preview_revision,
--- de goedkeurder en zijn sessie. session_data is de ceremonietoestand van de
+-- de goedkeurder en zijn sessie. Een challenge voor het verwijderen van een
+-- eigen passkey draagt de passkey die weg mag (target_credential_id).
+-- session_data is de ceremonietoestand van de
 -- bibliotheek (challenge, rpId, toegestane credentials); er staat geen geheim in.
 --
 -- Geen backfill. Terugdraaien: de foreign key op management_approvals en beide
@@ -37,7 +39,7 @@ CREATE INDEX webauthn_credentials_user_idx ON webauthn_credentials (user_id, cre
 
 CREATE TABLE webauthn_challenges (
     id               uuid        PRIMARY KEY,
-    purpose          text        NOT NULL CHECK (purpose IN ('registration', 'approval')),
+    purpose          text        NOT NULL CHECK (purpose IN ('registration', 'approval', 'deletion')),
     challenge        bytea       NOT NULL UNIQUE CHECK (octet_length(challenge) = 32),
     user_id          uuid        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
     session_id       uuid        NOT NULL REFERENCES sessions (id) ON DELETE CASCADE,
@@ -49,12 +51,15 @@ CREATE TABLE webauthn_challenges (
     -- ceremonie waarmee een bestaande passkey de nieuwe bevestigt.
     confirm_challenge bytea      NULL CHECK (confirm_challenge IS NULL OR octet_length(confirm_challenge) = 32),
     confirm_data     jsonb       NULL,
+    -- Alleen bij het verwijderen van een eigen passkey: welke passkey weg mag.
+    target_credential_id uuid    NULL REFERENCES webauthn_credentials (id) ON DELETE CASCADE,
     expires_at       timestamptz NOT NULL,
     used_at          timestamptz NULL,
     created_at       timestamptz NOT NULL DEFAULT now(),
     CHECK ((purpose = 'approval') = (operation_id IS NOT NULL)),
     CHECK (purpose = 'approval' OR (params_hash IS NULL AND preview_revision IS NULL)),
-    CHECK ((confirm_challenge IS NULL) = (confirm_data IS NULL))
+    CHECK ((confirm_challenge IS NULL) = (confirm_data IS NULL)),
+    CHECK ((purpose = 'deletion') = (target_credential_id IS NOT NULL))
 );
 
 CREATE INDEX webauthn_challenges_expires_idx ON webauthn_challenges (expires_at);

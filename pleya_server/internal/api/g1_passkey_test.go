@@ -282,17 +282,17 @@ func TestG1ClassCRefusesEveryBadAssertion(t *testing.T) {
 	rec := e.do(http.MethodPost, secure(operationsPath+"/"+op.ID+"/approve"), map[string]any{"preview_revision": op.PreviewRevision})
 	refused("zonder passkey", rec, "operation.passkey_required")
 
-	// Zonder user verification.
-	ch := e.approvalChallenge(op)
-	refused("zonder UV", e.approveWithAssertion(op, f.key.assertion(t, ch, secureOrigin, secureRPID, flagUP, 1)), "operation.passkey_required")
+	// Zonder user verification. Elke mislukte poging verbruikt haar challenge
+	// (één challenge, één poging), dus elke poging vraagt nieuwe opties.
+	refused("zonder UV", e.approveWithAssertion(op, f.key.assertion(t, e.approvalChallenge(op), secureOrigin, secureRPID, flagUP, 1)), "operation.passkey_required")
 	// Verkeerde origin.
-	refused("verkeerde origin", e.approveWithAssertion(op, f.key.assertion(t, ch, "https://evil.example", secureRPID, flagUP|flagUV, 1)), "operation.passkey_required")
+	refused("verkeerde origin", e.approveWithAssertion(op, f.key.assertion(t, e.approvalChallenge(op), "https://evil.example", secureRPID, flagUP|flagUV, 1)), "operation.passkey_required")
 	// Verkeerde rpIdHash.
-	refused("verkeerde rpIdHash", e.approveWithAssertion(op, f.key.assertion(t, ch, secureOrigin, "evil.example", flagUP|flagUV, 1)), "operation.passkey_required")
+	refused("verkeerde rpIdHash", e.approveWithAssertion(op, f.key.assertion(t, e.approvalChallenge(op), secureOrigin, "evil.example", flagUP|flagUV, 1)), "operation.passkey_required")
 	// Een andere sleutel met hetzelfde credential-id.
 	forged := newAuthenticator(t)
 	forged.credID = f.key.credID
-	refused("verkeerde handtekening", e.approveWithAssertion(op, forged.assertion(t, ch, secureOrigin, secureRPID, flagUP|flagUV, 1)), "operation.passkey_required")
+	refused("verkeerde handtekening", e.approveWithAssertion(op, forged.assertion(t, e.approvalChallenge(op), secureOrigin, secureRPID, flagUP|flagUV, 1)), "operation.passkey_required")
 
 	// Een assertie voor een andere operation.
 	other := e.classCOp(f.agent, f.member)
@@ -311,7 +311,7 @@ func TestG1ClassCRefusesEveryBadAssertion(t *testing.T) {
 	ch2 := e.approvalChallenge(op, asUser(admin2Session))
 	refused("challenge van een ander", e.approveWithAssertion(op, f.key.assertion(t, ch2, secureOrigin, secureRPID, flagUP|flagUV, 1)), "operation.passkey_required")
 	// En de sleutel van die ander op de challenge van de owner.
-	refused("passkey van een ander", e.approveWithAssertion(op, key2.assertion(t, ch, secureOrigin, secureRPID, flagUP|flagUV, 1)), "operation.passkey_required")
+	refused("passkey van een ander", e.approveWithAssertion(op, key2.assertion(t, e.approvalChallenge(op), secureOrigin, secureRPID, flagUP|flagUV, 1)), "operation.passkey_required")
 
 	// Nog niets goedgekeurd.
 	var state string
@@ -321,7 +321,7 @@ func TestG1ClassCRefusesEveryBadAssertion(t *testing.T) {
 	}
 
 	// De echte assertie werkt wel, met teller 5.
-	if rec := e.approveWithAssertion(op, f.key.assertion(t, ch, secureOrigin, secureRPID, flagUP|flagUV, 5)); rec.Code != http.StatusOK {
+	if rec := e.approveWithAssertion(op, f.key.assertion(t, e.approvalChallenge(op), secureOrigin, secureRPID, flagUP|flagUV, 5)); rec.Code != http.StatusOK {
 		t.Fatalf("geldige assertie: %d %s", rec.Code, rec.Body.String())
 	}
 
@@ -457,6 +457,9 @@ func TestG1PasskeyRegistrationRefusals(t *testing.T) {
 	} else {
 		e.record("ErrorEnvelope", http.MethodPost, finish, rec)
 	}
+	// De mislukte poging verbruikte de challenge: nieuwe opties.
+	start = e.do(http.MethodPost, secure(path), good)
+	attestation = first.attestation(challengeOf(t, start.Body.Bytes(), "creation", "challenge"), secureOrigin, secureRPID, flagUP|flagUV)
 	if rec := e.do(http.MethodPost, secure(finish), map[string]any{"name": "Eerste", "credential": attestation}); rec.Code != http.StatusOK {
 		t.Fatalf("eerste passkey: %d %s", rec.Code, rec.Body.String())
 	}
@@ -471,37 +474,26 @@ func TestG1PasskeyRegistrationRefusals(t *testing.T) {
 	if !strings.Contains(start2.Body.String(), `"confirmation"`) {
 		t.Fatalf("geen bevestiging gevraagd: %s", start2.Body.String())
 	}
-	att2 := second.attestation(challengeOf(t, start2.Body.Bytes(), "creation", "challenge"), secureOrigin, secureRPID, flagUP|flagUV)
-	if rec := e.do(http.MethodPost, secure(finish), map[string]any{"name": "Tweede", "credential": att2}); rec.Code != http.StatusForbidden {
-		t.Errorf("tweede passkey zonder bevestiging: %d %s", rec.Code, rec.Body.String())
-	}
-	// Bevestigd door een vreemde sleutel.
+	// Zonder bevestiging afronden toetst TestG1DeleteThenRegisterSkipsNoConfirmation;
+	// hier een vreemde sleutel als bevestiging. De rate limit op het wachtwoord
+	// (vijf per minuut) laat in één test niet meer nieuwe opties toe.
 	stranger := newAuthenticator(t)
 	stranger.credID = first.credID
+	att2 := second.attestation(challengeOf(t, start2.Body.Bytes(), "creation", "challenge"), secureOrigin, secureRPID, flagUP|flagUV)
 	conf := challengeOf(t, start2.Body.Bytes(), "confirmation", "challenge")
 	if rec := e.do(http.MethodPost, secure(finish), map[string]any{"name": "Tweede", "credential": att2,
 		"confirmation": stranger.assertion(t, conf, secureOrigin, secureRPID, flagUP|flagUV, 1)}); rec.Code != http.StatusForbidden {
 		t.Errorf("tweede passkey met valse bevestiging: %d %s", rec.Code, rec.Body.String())
 	}
+	start2 = e.do(http.MethodPost, secure(path), good)
+	att2 = second.attestation(challengeOf(t, start2.Body.Bytes(), "creation", "challenge"), secureOrigin, secureRPID, flagUP|flagUV)
+	conf = challengeOf(t, start2.Body.Bytes(), "confirmation", "challenge")
 	if rec := e.do(http.MethodPost, secure(finish), map[string]any{"name": "Tweede", "credential": att2,
 		"confirmation": first.assertion(t, conf, secureOrigin, secureRPID, flagUP|flagUV, 1)}); rec.Code != http.StatusOK {
 		t.Errorf("tweede passkey met bevestiging: %d %s", rec.Code, rec.Body.String())
 	}
 
-	// Verwijderen vraagt het wachtwoord, en kost geen toegang.
-	var pk string
-	_ = e.pool.QueryRow(context.Background(), `SELECT id::text FROM webauthn_credentials WHERE name = 'Eerste'`).Scan(&pk)
-	del := "/pleya/v1/auth/webauthn/credentials/" + pk
-	if rec := e.do(http.MethodDelete, del, map[string]any{"password": "fout-wachtwoord-hier"}); rec.Code != http.StatusUnauthorized {
-		t.Errorf("verwijderen met fout wachtwoord: %d", rec.Code)
-	}
-	if rec := e.do(http.MethodDelete, del, map[string]any{"password": "een-lang-genoeg-wachtwoord"}, asToken(tok.Secret)); rec.Code != http.StatusForbidden {
-		t.Errorf("verwijderen via token: %d", rec.Code)
-	} else {
-		e.record("ErrorEnvelope", http.MethodDelete, "/pleya/v1/auth/webauthn/credentials/{credential_id}", rec)
-	}
-	if rec := e.do(http.MethodDelete, del, map[string]any{"password": "een-lang-genoeg-wachtwoord"}); rec.Code != http.StatusNoContent {
-		t.Errorf("verwijderen: %d %s", rec.Code, rec.Body.String())
-	}
-	e.loginAs("michel", "een-lang-genoeg-wachtwoord", http.StatusOK)
+	// Verwijderen staat in TestG1DeletingOwnPasskeyNeedsAnAssertion
+	// (g1_fix_passkey_test.go), met een eigen budget voor de rate limit op het
+	// wachtwoord.
 }

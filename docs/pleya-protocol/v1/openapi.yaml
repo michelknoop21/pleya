@@ -4277,12 +4277,15 @@ paths:
               schema: { $ref: "#/components/schemas/ErrorEnvelope" }
         "401": { $ref: "#/components/responses/Error" }
         "403":
-          description: operation.approval_channel_forbidden of operation.passkey_required.
+          description: |
+            operation.approval_channel_forbidden of operation.passkey_required,
+            ook als het account een passkey kreeg nadat deze registratie zonder
+            `confirmation` begon. Een mislukte poging verbruikt de challenge.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorEnvelope" }
         "409":
-          description: operation.secure_context_required.
+          description: operation.secure_context_required, of operation.passkey_already_registered als deze passkey al geregistreerd is.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorEnvelope" }
@@ -4293,7 +4296,17 @@ paths:
       tags: [auth]
       operationId: listPasskeys
       summary: De passkeys van het eigen account.
-      description: Eigen account, alleen een menselijke sessie; geen API-token.
+      description: |
+        Eigen account, alleen een menselijke sessie; geen API-token. Een
+        beheerder (`owner` of `admin`) in een menselijke sessie ziet met
+        `?user_id=` de passkeys van een ander, voor het herstelpad van
+        `deletePasskey`.
+      parameters:
+        - name: user_id
+          in: query
+          required: false
+          description: Alleen bruikbaar door `owner` en `admin`. Zonder deze parameter de eigen passkeys.
+          schema: { $ref: "#/components/schemas/Id" }
       responses:
         "200":
           description: De passkeys, zonder sleutelmateriaal.
@@ -4306,17 +4319,29 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "404":
+          description: auth.user_not_found, bij `user_id` van een ander zonder beheerrecht.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
         "500": { $ref: "#/components/responses/InternalError" }
 
   /auth/webauthn/credentials/{credential_id}:
     delete:
       tags: [auth]
       operationId: deletePasskey
-      summary: Verwijder een eigen passkey.
+      summary: Verwijder een passkey.
       description: |
         Menselijke sessie met het wachtwoord opnieuw ingevoerd. Een passkey
         verwijderen kost nooit de toegang tot de server: zonder passkey is
         klasse `c` alleen niet beschikbaar.
+
+        Een eigen passkey: zolang het account een passkey heeft die niet
+        verdacht is, ook `confirmation`, een assertie van een passkey van dit
+        account op de challenge van `startPasskeyDeletion`. Een beheerder in
+        een menselijke sessie verwijdert met zijn eigen wachtwoord een passkey
+        van een ander, als herstelpad voor wie zijn apparaat kwijt is; daar
+        hoort geen `confirmation` bij.
       parameters:
         - $ref: "#/components/parameters/PasskeyId"
       requestBody:
@@ -4337,12 +4362,49 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorEnvelope" }
         "403":
+          description: operation.approval_channel_forbidden, of operation.passkey_required zonder geldige `confirmation`.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "404":
+          description: auth.user_not_found. Geen passkey van dit account, of van een ander zonder beheerrecht.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /auth/webauthn/credentials/{credential_id}/deletion/options:
+    post:
+      tags: [auth]
+      operationId: startPasskeyDeletion
+      summary: Opties om het verwijderen van een eigen passkey te bevestigen.
+      description: |
+        Menselijke sessie over de HTTPS-route, alleen voor een eigen passkey.
+        Heeft het account een passkey die niet verdacht is, dan draagt het
+        antwoord `confirmation` met een eenmalige challenge van twee minuten,
+        gebonden aan deze gebruiker, sessie en passkey. Zonder zo'n passkey
+        blijft `confirmation` weg: er is niets te bevestigen.
+      parameters:
+        - $ref: "#/components/parameters/PasskeyId"
+      responses:
+        "200":
+          description: De opties.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PasskeyDeletionOptions" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403":
           description: operation.approval_channel_forbidden.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorEnvelope" }
         "404":
           description: auth.user_not_found. Geen passkey van dit account.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "409":
+          description: operation.secure_context_required.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorEnvelope" }
@@ -7710,6 +7772,19 @@ components:
       required: [password]
       properties:
         password: { type: string, minLength: 1 }
+        confirmation:
+          $ref: "#/components/schemas/WebAuthnAssertion"
+          description: Verplicht bij een eigen passkey wanneer `startPasskeyDeletion` een `confirmation` gaf.
+
+    PasskeyDeletionOptions:
+      type: object
+      properties:
+        confirmation:
+          type: object
+          description: |
+            PublicKeyCredentialRequestOptions uit WebAuthn Level 2, met user
+            verification verplicht. Afwezig als het account geen passkey heeft
+            die niet verdacht is.
 
     Passkey:
       type: object

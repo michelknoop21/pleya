@@ -830,6 +830,11 @@
       "note": "G1: passkeys zonder sleutelmateriaal"
     },
     {
+      "file": "passkey_deletion_options.json",
+      "schema": "PasskeyDeletionOptions",
+      "note": "G1: een eigen passkey verwijderen, bevestigd door een passkey van het account"
+    },
+    {
       "file": "passkey_registration_start_request.json",
       "schema": "PasskeyRegistrationStartRequest",
       "note": "G1: registratie begint met het wachtwoord opnieuw"

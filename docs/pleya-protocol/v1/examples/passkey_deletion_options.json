@@ -1,0 +1,9 @@
+{
+  "confirmation": {
+    "challenge": "8Zf1q0yX3bD2mN7pQ4rS6tU9vW0xY1zA2bC3dE4fG5h",
+    "timeout": 120000,
+    "rpId": "pleya.example",
+    "allowCredentials": [ { "type": "public-key", "id": "q2pDcF9Ld0hUemNfNGlqTQ" } ],
+    "userVerification": "required"
+  }
+}

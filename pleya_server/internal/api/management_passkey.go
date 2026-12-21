@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/go-webauthn/webauthn/webauthn"
@@ -181,7 +182,7 @@ func (s *Server) verifyAssertion(ctx context.Context, rp *webauthn.WebAuthn, use
 	}
 	// De opties eisten user verification; een sessie die dat niet zegt is
 	// niet door deze server gemaakt.
-	if false {
+	if session.UserVerification != protocol.VerificationRequired {
 		return passkeys.Credential{}, 0, errPasskeyRejected
 	}
 	if _, err := rp.ValidateLogin(user, session, parsed); err != nil {
@@ -243,6 +244,8 @@ func (s *Server) verifyPasskeyApproval(ctx context.Context, a actor, op operatio
 	}
 	stored, presented, err := s.verifyAssertion(ctx, rp, user, ch.SessionData, parsed)
 	if err != nil {
+		// Eén challenge, één poging (hoofdstuk 6, review A M3).
+		s.burnChallenge(ctx, ch.ID, now)
 		return id.Nil, nil, err
 	}
 	consume := func(tx pgx.Tx) error {
@@ -254,12 +257,26 @@ func (s *Server) verifyPasskeyApproval(ctx context.Context, a actor, op operatio
 	return stored.ID, consume, nil
 }
 
+// burnChallenge verbruikt een challenge na een mislukte poging. Alleen na de
+// controle dat de challenge bij deze gebruiker, sessie en handeling hoort:
+// een vreemde challenge kan zo niemand onbruikbaar maken.
+func (s *Server) burnChallenge(ctx context.Context, challengeID id.ID, now time.Time) {
+	if err := s.opts.Passkeys.Burn(context.WithoutCancel(ctx), challengeID, now); err != nil && s.log != nil {
+		s.log.Warn("challenge na een mislukte poging niet verbruikt", "error", err.Error())
+	}
+}
+
 func (s *Server) isPasskeyError(err error) bool {
 	return errors.Is(err, errPasskeyUnavailable) || errors.Is(err, errPasskeyRejected) ||
-		errors.Is(err, passkeys.ErrChallengeInvalid) || errors.Is(err, passkeys.ErrCounter)
+		errors.Is(err, passkeys.ErrChallengeInvalid) || errors.Is(err, passkeys.ErrCounter) ||
+		errors.Is(err, passkeys.ErrConfirmationRequired)
 }
 
 func (s *Server) writePasskeyError(w http.ResponseWriter, err error) {
+	if errors.Is(err, passkeys.ErrDuplicateCredential) {
+		writeError(w, s.log, CodeOperationPasskeyRegistered, "this passkey is already registered", nil)
+		return
+	}
 	if s.isPasskeyError(err) {
 		if s.log != nil && !errors.Is(err, errPasskeyUnavailable) {
 			s.log.Warn("passkey geweigerd", "error", err.Error())
@@ -491,6 +508,12 @@ func (s *Server) handleFinishPasskeyRegistration(w http.ResponseWriter, r *http.
 		refuse(errPasskeyRejected)
 		return
 	}
+	// Vanaf hier hoort de challenge bij deze gebruiker en sessie: een
+	// mislukte poging verbruikt haar (één challenge, één poging).
+	refuseBound := func(err error) {
+		s.burnChallenge(r.Context(), ch.ID, now)
+		refuse(err)
+	}
 	user, err := s.loadPasskeyUser(r.Context(), a.userID)
 	if err != nil {
 		writeInternal(w, s.log, err)
@@ -502,38 +525,38 @@ func (s *Server) handleFinishPasskeyRegistration(w http.ResponseWriter, r *http.
 		return
 	}
 	if session.UserVerification != protocol.VerificationRequired {
-		refuse(errPasskeyRejected)
+		refuseBound(errPasskeyRejected)
 		return
 	}
 	created, err := rp.CreateCredential(user, session, parsed)
 	if err != nil {
-		refuse(fmt.Errorf("%w: %v", errPasskeyRejected, err))
+		refuseBound(fmt.Errorf("%w: %v", errPasskeyRejected, err))
 		return
 	}
 	if !created.Flags.UserPresent || !created.Flags.UserVerified {
-		refuse(errPasskeyRejected)
+		refuseBound(errPasskeyRejected)
 		return
 	}
 
 	var inTx func(pgx.Tx) error
 	if len(ch.ConfirmData) > 0 {
 		if len(bytes.TrimSpace(body.Confirmation)) == 0 || bytes.Equal(bytes.TrimSpace(body.Confirmation), []byte("null")) {
-			refuse(errPasskeyRejected)
+			refuseBound(errPasskeyRejected)
 			return
 		}
 		confirm, err := protocol.ParseCredentialRequestResponseBytes(body.Confirmation)
 		if err != nil {
-			refuse(fmt.Errorf("%w: %v", errPasskeyRejected, err))
+			refuseBound(fmt.Errorf("%w: %v", errPasskeyRejected, err))
 			return
 		}
 		got, ok := clientChallenge(confirm.Response.CollectedClientData.Challenge)
 		if !ok || !bytes.Equal(got, ch.ConfirmChallenge) {
-			refuse(errPasskeyRejected)
+			refuseBound(errPasskeyRejected)
 			return
 		}
 		stored, presented, err := s.verifyAssertion(r.Context(), rp, user, ch.ConfirmData, confirm)
 		if err != nil {
-			refuse(err)
+			refuseBound(err)
 			return
 		}
 		inTx = func(tx pgx.Tx) error { return passkeys.RecordUse(r.Context(), tx, stored.ID, presented, now) }
@@ -550,8 +573,8 @@ func (s *Server) handleFinishPasskeyRegistration(w http.ResponseWriter, r *http.
 		Transports: transports, Name: name,
 	}
 	if err := s.opts.Passkeys.Register(r.Context(), ch.ID, cred, now, inTx); err != nil {
-		if s.isPasskeyError(err) {
-			refuse(err)
+		if s.isPasskeyError(err) || errors.Is(err, passkeys.ErrDuplicateCredential) {
+			refuseBound(err)
 			return
 		}
 		writeInternal(w, s.log, err)
@@ -569,12 +592,25 @@ func orDefault(v, def string) string {
 	return v
 }
 
+// handleListPasskeys geeft de eigen passkeys. Een beheerder in een menselijke
+// sessie mag met ?user_id= die van een ander zien, voor het herstelpad van
+// deletePasskey (besloten 21 december 2026, gedelegeerd door Michel, terug te
+// draaien).
 func (s *Server) handleListPasskeys(w http.ResponseWriter, r *http.Request) {
 	a, ok := s.humanPasskeyRequest(w, r, "listPasskeys", false)
 	if !ok {
 		return
 	}
-	stored, err := s.opts.Passkeys.List(r.Context(), a.userID)
+	target := a.userID
+	if raw := strings.TrimSpace(r.URL.Query().Get("user_id")); raw != "" {
+		parsed, err := id.Parse(raw)
+		if err != nil || (parsed != a.userID && !a.canAdminister()) {
+			writeError(w, s.log, CodeUserNotFound, "not found", nil)
+			return
+		}
+		target = parsed
+	}
+	stored, err := s.opts.Passkeys.List(r.Context(), target)
 	if err != nil {
 		writeInternal(w, s.log, err)
 		return
@@ -586,6 +622,96 @@ func (s *Server) handleListPasskeys(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
+// PasskeyDeletionOptionsWire is het schema PasskeyDeletionOptions.
+type PasskeyDeletionOptionsWire struct {
+	Confirmation any `json:"confirmation,omitempty"`
+}
+
+// usablePasskeys zegt of een account een passkey heeft die nog iets
+// goedkeurt (niet verdacht).
+func usablePasskeys(user passkeyUser) bool { return len(user.WebAuthnCredentials()) > 0 }
+
+// handleStartPasskeyDeletion geeft de opties waarmee een passkey van het
+// account het verwijderen van een eigen passkey bevestigt. Zonder bruikbare
+// passkey is er niets te bevestigen en blijft confirmation weg.
+func (s *Server) handleStartPasskeyDeletion(w http.ResponseWriter, r *http.Request) {
+	a, ok := s.humanPasskeyRequest(w, r, "startPasskeyDeletion", true)
+	if !ok {
+		return
+	}
+	passkeyID, err := id.Parse(r.PathValue("credential_id"))
+	if err != nil {
+		writeError(w, s.log, CodeUserNotFound, "not found", nil)
+		return
+	}
+	target, err := s.opts.Passkeys.Get(r.Context(), passkeyID)
+	if errors.Is(err, passkeys.ErrNotFound) || (err == nil && target.UserID != a.userID) {
+		writeError(w, s.log, CodeUserNotFound, "not found", nil)
+		return
+	}
+	if err != nil {
+		writeInternal(w, s.log, err)
+		return
+	}
+	user, err := s.loadPasskeyUser(r.Context(), a.userID)
+	if err != nil {
+		writeInternal(w, s.log, err)
+		return
+	}
+	out := PasskeyDeletionOptionsWire{}
+	if usablePasskeys(user) {
+		rp, err := s.relyingParty()
+		if err != nil {
+			s.writePasskeyError(w, err)
+			return
+		}
+		challenge, err := newChallenge()
+		if err != nil {
+			writeInternal(w, s.log, err)
+			return
+		}
+		assertion, session, err := rp.BeginLogin(user, webauthn.WithChallenge(challenge),
+			webauthn.WithUserVerification(protocol.VerificationRequired))
+		if err != nil {
+			writeInternal(w, s.log, fmt.Errorf("webauthn-opties: %w", err))
+			return
+		}
+		sessionJSON, err := json.Marshal(session)
+		if err != nil {
+			writeInternal(w, s.log, err)
+			return
+		}
+		now := s.now().UTC()
+		if err := s.opts.Passkeys.CreateChallenge(r.Context(), passkeys.Challenge{
+			ID: id.New(), Purpose: passkeys.PurposeDeletion, Challenge: challenge, UserID: a.userID,
+			SessionID: a.sessionID, SessionData: sessionJSON, TargetCredentialID: &passkeyID,
+			ExpiresAt: now.Add(passkeys.ChallengeTTL),
+		}, now); err != nil {
+			writeInternal(w, s.log, err)
+			return
+		}
+		out.Confirmation = assertion.Response
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+type passkeyDeleteRequest struct {
+	Password     string          `json:"password"`
+	Confirmation json.RawMessage `json:"confirmation"`
+}
+
+// handleDeletePasskey verwijdert een passkey.
+//
+// Een eigen passkey: het wachtwoord opnieuw, en zolang het account een
+// bruikbare passkey heeft ook een geslaagde assertie van een passkey van dat
+// account (startPasskeyDeletion). Anders opent een sessie met het wachtwoord
+// de weg naar een eigen passkey zonder bevestiging: verwijderen en opnieuw
+// registreren (review A I1).
+//
+// Een passkey van een ander: alleen een beheerder in een menselijke sessie,
+// met zijn eigen wachtwoord. Dat is het herstelpad voor wie zijn apparaat
+// kwijt is. Besloten 21 december 2026, gedelegeerd door Michel, terug te
+// draaien.
 func (s *Server) handleDeletePasskey(w http.ResponseWriter, r *http.Request) {
 	a, ok := s.humanPasskeyRequest(w, r, "deletePasskey", false)
 	if !ok {
@@ -596,7 +722,7 @@ func (s *Server) handleDeletePasskey(w http.ResponseWriter, r *http.Request) {
 		writeError(w, s.log, CodeUserNotFound, "not found", nil)
 		return
 	}
-	var body passkeyPasswordRequest
+	var body passkeyDeleteRequest
 	if !s.decodeBody(w, r, &body, CodeSessionInvalid) {
 		return
 	}
@@ -604,16 +730,97 @@ func (s *Server) handleDeletePasskey(w http.ResponseWriter, r *http.Request) {
 		writeError(w, s.log, CodeSessionInvalid, "password is required", nil)
 		return
 	}
-	if !s.checkOwnPassword(w, r, a, body.Password, "deletePasskey") {
-		return
-	}
-	if err := s.opts.Passkeys.Delete(r.Context(), a.userID, passkeyID); errors.Is(err, passkeys.ErrNotFound) {
+	target, err := s.opts.Passkeys.Get(r.Context(), passkeyID)
+	if errors.Is(err, passkeys.ErrNotFound) || (err == nil && target.UserID != a.userID && !a.canAdminister()) {
 		writeError(w, s.log, CodeUserNotFound, "not found", nil)
 		return
-	} else if err != nil {
+	}
+	if err != nil {
 		writeInternal(w, s.log, err)
 		return
 	}
-	s.auditEvent(r, "deletePasskey", passkeyID.String(), audit.OutcomeOK, nil)
+	if !s.checkOwnPassword(w, r, a, body.Password, "deletePasskey") {
+		return
+	}
+
+	var inTx func(pgx.Tx) error
+	detail := map[string]any{}
+	if target.UserID == a.userID {
+		consume, err := s.verifyDeletionConfirmation(r.Context(), a, passkeyID, body.Confirmation)
+		if err != nil {
+			s.auditEvent(r, "deletePasskey", passkeyID.String(), audit.OutcomeDenied, map[string]any{"reason": "passkey_rejected"})
+			s.writePasskeyError(w, err)
+			return
+		}
+		inTx = consume
+	} else {
+		detail["reason"] = "admin_recovery"
+		detail["user_id"] = target.UserID.String()
+	}
+	if err := s.opts.Passkeys.Delete(r.Context(), target.UserID, passkeyID, inTx); errors.Is(err, passkeys.ErrNotFound) {
+		writeError(w, s.log, CodeUserNotFound, "not found", nil)
+		return
+	} else if err != nil {
+		if s.isPasskeyError(err) {
+			s.writePasskeyError(w, err)
+			return
+		}
+		writeInternal(w, s.log, err)
+		return
+	}
+	if len(detail) == 0 {
+		detail = nil
+	}
+	s.auditEvent(r, "deletePasskey", passkeyID.String(), audit.OutcomeOK, detail)
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// verifyDeletionConfirmation eist een assertie van een bruikbare passkey van
+// het eigen account, op een challenge van startPasskeyDeletion voor precies
+// deze passkey, gebruiker en sessie. Zonder bruikbare passkey is er niets te
+// bevestigen: een verdachte passkey keurt niets goed, dus haar verwijderen
+// verzwakt niets. Geeft wat in de transactie van het verwijderen moet.
+func (s *Server) verifyDeletionConfirmation(ctx context.Context, a actor, passkeyID id.ID, raw json.RawMessage) (func(pgx.Tx) error, error) {
+	user, err := s.loadPasskeyUser(ctx, a.userID)
+	if err != nil {
+		return nil, err
+	}
+	if !usablePasskeys(user) {
+		return nil, nil
+	}
+	if len(bytes.TrimSpace(raw)) == 0 || bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
+		return nil, errPasskeyRejected
+	}
+	rp, err := s.relyingParty()
+	if err != nil {
+		return nil, err
+	}
+	parsed, err := protocol.ParseCredentialRequestResponseBytes(raw)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", errPasskeyRejected, err)
+	}
+	challenge, ok := clientChallenge(parsed.Response.CollectedClientData.Challenge)
+	if !ok {
+		return nil, errPasskeyRejected
+	}
+	now := s.now().UTC()
+	ch, err := s.opts.Passkeys.OpenChallenge(ctx, challenge, now)
+	if err != nil {
+		return nil, err
+	}
+	if ch.Purpose != passkeys.PurposeDeletion || ch.UserID != a.userID || ch.SessionID != a.sessionID ||
+		ch.TargetCredentialID == nil || *ch.TargetCredentialID != passkeyID {
+		return nil, errPasskeyRejected
+	}
+	stored, presented, err := s.verifyAssertion(ctx, rp, user, ch.SessionData, parsed)
+	if err != nil {
+		s.burnChallenge(ctx, ch.ID, now)
+		return nil, err
+	}
+	return func(tx pgx.Tx) error {
+		if err := passkeys.ConsumeChallenge(ctx, tx, ch.ID, now); err != nil {
+			return err
+		}
+		return passkeys.RecordUse(ctx, tx, stored.ID, presented, now)
+	}, nil
 }

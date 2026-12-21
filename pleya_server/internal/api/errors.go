@@ -350,6 +350,7 @@ var errorTable = map[string]struct {
 	CodeOperationPasskeyRequired:   {http.StatusForbidden, false},
 	CodeOperationPermissionRevoked: {http.StatusForbidden, false},
 	CodeOperationAlreadyFinished:   {http.StatusConflict, false},
+	CodeOperationPasskeyRegistered: {http.StatusConflict, false},
 	CodePermissionNotAllowed:       {http.StatusConflict, false},
 	CodeScopeExceedsRole:           {http.StatusBadRequest, false},
 	CodeScopeInsufficient:          {http.StatusForbidden, false},
@@ -498,6 +499,9 @@ const (
 	CodeOperationPasskeyRequired   = "operation.passkey_required"
 	CodeOperationPermissionRevoked = "operation.permission_revoked"
 	CodeOperationAlreadyFinished   = "operation.already_finished"
+	// CodeOperationPasskeyRegistered: het credential-id van een nieuwe passkey
+	// is al geregistreerd (review A M2; eerder een 500).
+	CodeOperationPasskeyRegistered = "operation.passkey_already_registered"
 )
 
 // Read-only provider preview errors never contain provider text or credentials.

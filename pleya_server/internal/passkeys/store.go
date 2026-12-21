@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/edde746/plezy/pleya_server/internal/id"
@@ -26,12 +27,20 @@ var (
 	ErrChallengeInvalid = errors.New("challenge ongeldig")
 	// ErrCounter: de signCount ging niet vooruit; de passkey is verdacht.
 	ErrCounter = errors.New("signCount niet hoger dan bewaard")
+	// ErrConfirmationRequired: een registratie die zonder bevestiging begon,
+	// terwijl het account intussen een passkey kreeg.
+	ErrConfirmationRequired = errors.New("account heeft intussen een passkey; bevestiging nodig")
+	// ErrDuplicateCredential: dit credential-id is al geregistreerd.
+	ErrDuplicateCredential = errors.New("credential-id al geregistreerd")
 )
 
 // Challenge-doelen.
 const (
 	PurposeRegistration = "registration"
 	PurposeApproval     = "approval"
+	// PurposeDeletion bevestigt het verwijderen van een eigen passkey met een
+	// assertie van een passkey van hetzelfde account.
+	PurposeDeletion = "deletion"
 )
 
 // ChallengeTTL is de levensduur van een challenge (hoofdstuk 6).
@@ -67,8 +76,10 @@ type Challenge struct {
 	SessionData      json.RawMessage
 	ConfirmChallenge []byte
 	ConfirmData      json.RawMessage
-	ExpiresAt        time.Time
-	UsedAt           *time.Time
+	// TargetCredentialID is bij PurposeDeletion de passkey die weg mag.
+	TargetCredentialID *id.ID
+	ExpiresAt          time.Time
+	UsedAt             *time.Time
 }
 
 // Store is de opslag.
@@ -123,10 +134,12 @@ func (s *Store) AnyUsable(ctx context.Context, userID id.ID) (bool, error) {
 func (s *Store) CreateChallenge(ctx context.Context, c Challenge, now time.Time) error {
 	_, err := s.pool.Exec(ctx, `
 		INSERT INTO webauthn_challenges (id, purpose, challenge, user_id, session_id, operation_id,
-			params_hash, preview_revision, session_data, confirm_challenge, confirm_data, expires_at, created_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+			params_hash, preview_revision, session_data, confirm_challenge, confirm_data,
+			target_credential_id, expires_at, created_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
 		c.ID, c.Purpose, c.Challenge, c.UserID, c.SessionID, c.OperationID, c.ParamsHash, c.PreviewRevision,
-		[]byte(c.SessionData), nullBytes(c.ConfirmChallenge), nullJSON(c.ConfirmData), c.ExpiresAt, now)
+		[]byte(c.SessionData), nullBytes(c.ConfirmChallenge), nullJSON(c.ConfirmData), c.TargetCredentialID,
+		c.ExpiresAt, now)
 	if err != nil {
 		return fmt.Errorf("challenge vastleggen: %w", err)
 	}
@@ -140,10 +153,11 @@ func (s *Store) OpenChallenge(ctx context.Context, challenge []byte, now time.Ti
 	var confirmData []byte
 	err := s.pool.QueryRow(ctx, `
 		SELECT id, purpose, challenge, user_id, session_id, operation_id, params_hash, preview_revision,
-			session_data, confirm_challenge, confirm_data, expires_at, used_at
+			session_data, confirm_challenge, confirm_data, target_credential_id, expires_at, used_at
 		FROM webauthn_challenges WHERE challenge = $1`, challenge).
 		Scan(&c.ID, &c.Purpose, &c.Challenge, &c.UserID, &c.SessionID, &c.OperationID, &c.ParamsHash,
-			&c.PreviewRevision, &c.SessionData, &c.ConfirmChallenge, &confirmData, &c.ExpiresAt, &c.UsedAt)
+			&c.PreviewRevision, &c.SessionData, &c.ConfirmChallenge, &confirmData, &c.TargetCredentialID,
+			&c.ExpiresAt, &c.UsedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return c, ErrChallengeInvalid
 	}
@@ -173,6 +187,35 @@ func ConsumeChallenge(ctx context.Context, tx pgx.Tx, challengeID id.ID, now tim
 	return nil
 }
 
+// Burn verbruikt een challenge na een mislukte poging, buiten elke
+// transactie: één challenge geeft één poging, geslaagd of niet (review A M3).
+func (s *Store) Burn(ctx context.Context, challengeID id.ID, now time.Time) error {
+	_, err := s.pool.Exec(ctx, `UPDATE webauthn_challenges SET used_at = $2 WHERE id = $1 AND used_at IS NULL`, challengeID, now)
+	if err != nil {
+		return fmt.Errorf("challenge verbruiken: %w", err)
+	}
+	return nil
+}
+
+// Get leest één passkey op zijn id, van welk account ook.
+func (s *Store) Get(ctx context.Context, passkeyID id.ID) (Credential, error) {
+	return scanCredential(s.pool.QueryRow(ctx, `SELECT `+credentialColumns+` FROM webauthn_credentials WHERE id = $1`, passkeyID))
+}
+
+// lockAccount vergrendelt de gebruikersrij in tx, zodat registreren en
+// verwijderen van passkeys van één account elkaar zien.
+func lockAccount(ctx context.Context, tx pgx.Tx, userID id.ID) error {
+	var one int
+	err := tx.QueryRow(ctx, `SELECT 1 FROM users WHERE id = $1 FOR UPDATE`, userID).Scan(&one)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrNotFound
+	}
+	if err != nil {
+		return fmt.Errorf("account vergrendelen: %w", err)
+	}
+	return nil
+}
+
 // RecordUse zet de nieuwe signCount in tx, alleen als hij vooruit gaat (of
 // beide 0 zijn) en de passkey niet verdacht is. Zo houdt ook een gelijktijdige
 // tweede assertie met dezelfde teller geen stand.
@@ -198,20 +241,34 @@ func (s *Store) MarkSuspect(ctx context.Context, credentialID id.ID) error {
 }
 
 // Register verbruikt de registratiechallenge en bewaart de passkey in één
-// transactie. inTx draait daarbinnen, voor de bevestiging door een bestaande
-// passkey.
+// transactie, onder een vergrendeling van het account. inTx draait
+// daarbinnen, voor de bevestiging door een bestaande passkey. Zonder inTx
+// (een registratie die zonder bevestiging begon) controleert Register binnen
+// die vergrendeling dat het account nog steeds geen passkey heeft; anders
+// ErrConfirmationRequired (review A I1, de race).
 func (s *Store) Register(ctx context.Context, challengeID id.ID, c Credential, now time.Time, inTx func(pgx.Tx) error) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	if err := lockAccount(ctx, tx, c.UserID); err != nil {
+		return err
+	}
 	if err := ConsumeChallenge(ctx, tx, challengeID, now); err != nil {
 		return err
 	}
 	if inTx != nil {
 		if err := inTx(tx); err != nil {
 			return err
+		}
+	} else {
+		var has bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM webauthn_credentials WHERE user_id = $1)`, c.UserID).Scan(&has); err != nil {
+			return fmt.Errorf("passkeys tellen: %w", err)
+		}
+		if has {
+			return ErrConfirmationRequired
 		}
 	}
 	if c.Transports == nil {
@@ -223,21 +280,40 @@ func (s *Store) Register(ctx context.Context, challengeID id.ID, c Credential, n
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
 		c.ID, c.UserID, c.CredentialID, c.PublicKey, int64(c.SignCount), c.BackupEligible,
 		nullBytes(c.AAGUID), c.AttestationType, c.Transports, c.Name, now); err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == "webauthn_credentials_credential_id_key" {
+			return ErrDuplicateCredential
+		}
 		return fmt.Errorf("passkey bewaren: %w", err)
 	}
 	return tx.Commit(ctx)
 }
 
-// Delete verwijdert een eigen passkey.
-func (s *Store) Delete(ctx context.Context, userID, passkeyID id.ID) error {
-	tag, err := s.pool.Exec(ctx, `DELETE FROM webauthn_credentials WHERE id = $1 AND user_id = $2`, passkeyID, userID)
+// Delete verwijdert een passkey van userID, in één transactie onder een
+// vergrendeling van het account. inTx draait daarbinnen, voor de bevestiging
+// met een assertie (challenge verbruiken en teller vastleggen).
+func (s *Store) Delete(ctx context.Context, userID, passkeyID id.ID, inTx func(pgx.Tx) error) error {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if err := lockAccount(ctx, tx, userID); err != nil {
+		return err
+	}
+	if inTx != nil {
+		if err := inTx(tx); err != nil {
+			return err
+		}
+	}
+	tag, err := tx.Exec(ctx, `DELETE FROM webauthn_credentials WHERE id = $1 AND user_id = $2`, passkeyID, userID)
 	if err != nil {
 		return fmt.Errorf("passkey verwijderen: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
 		return ErrNotFound
 	}
-	return nil
+	return tx.Commit(ctx)
 }
 
 func nullBytes(b []byte) any {
