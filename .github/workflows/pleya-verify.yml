@@ -206,7 +206,9 @@ jobs:
     runs-on: macos-26
     permissions:
       contents: read
-    timeout-minutes: 30
+    # 45 sinds A-03 (21 december 2026): met ios.library.quick-picker als derde
+    # iOS-scenario duurde de job 25 minuten; een koude simulator kost er zo vijf bij.
+    timeout-minutes: 45
     # macOS en de iOS-simulator elk op een eigen runner. Na elkaar op één
     # runner duurden de drie scenario's op 13 november 28 minuten (509 s, 674 s
     # en 328 s) en dat was de langste check van elke PR. De twee iOS-scenario's

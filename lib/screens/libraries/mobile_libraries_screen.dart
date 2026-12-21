@@ -171,6 +171,9 @@ class _MobileLibrariesScreenState extends State<MobileLibrariesScreen> implement
           },
           child: LibrariesScreen(
             phoneLook: true,
+            // Een wissel via de titel op de bibliotheekpagina moet de
+            // snelkiezer ook bereiken, anders toont die een oude keuze.
+            onLibrarySelected: widget.onLibrarySelected,
             onOpenSearch: widget.onOpenSearch,
             onOpenWatchlist: widget.onOpenWatchlist,
           ),

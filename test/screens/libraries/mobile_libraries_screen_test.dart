@@ -229,6 +229,9 @@ void main() {
       final storage = await StorageService.getInstance();
       expect(storage.getSelectedLibraryKey(), seriesNas.globalKey);
       expect(selected, [seriesNas.globalKey]);
+      // Een latere wissel op de bibliotheekpagina meldt zich ook bij MainScreen.
+      // Negatieve controle: zonder doorgifte is dit veld null.
+      expect(tester.widget<LibrariesScreen>(find.byType(LibrariesScreen)).onLibrarySelected, isNotNull);
     });
 
     testWidgets('een onbekende sleutel opent niets en bewaart niets', (tester) async {
