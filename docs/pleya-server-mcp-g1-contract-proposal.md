@@ -330,12 +330,16 @@ Proeven voor upgrade, migratie en rollback draaien alleen op geïsoleerde data
 ## 12. Keuzes van Michel (21 december 2026)
 
 1. **Rolwijziging door een mens: antwoord c.** De passkey geldt alleen als een API-token een rol
-   wijzigt. Een mens in Pleya Web houdt de huidige route. Rolbeheer thuis blijft werken, en de
+   wijzigt. Een mens in Pleya Web houdt de huidige route. Een mens die via `/mcp` met een
+   sessie een rol wijzigt, krijgt een operation van klasse B (preview, akkoord in Pleya Web,
+   geen passkey), omdat de passkey aan het API-token hangt. Rolbeheer thuis blijft werken, en de
    matrixrij "Gebruikers met rollen" wordt niet geraakt. De verworpen opties waren een passkey
    voor elke rolwijziging door een mens, met of zonder rol bij aanmaken.
 2. **S16 mag dicht met benoemde rest.** S16 sluit zodra A, A2 en B af zijn en de MCP-clientproef
-   slaagt; klasse C staat als open rest bij S16.3 tot er een HTTPS-route is en de hele keten
-   getest is (hoofdstuk 14).
+   slaagt; de open rest bij S16.3 is alleen de HTTPS-keten van klasse C (hoofdstuk 14). Wat wel
+   bij de sluiting hoort: de gate uit hoofdstuk 9, de weigeringen voor API-tokens (ook op
+   C-routes), de laatste-beheerderregel en de melding `secure_context_required` voor C zonder
+   HTTPS-route, met negatieve controles 1 tot en met 4, 10 en 12 groen.
 
 ## 13. Negatieve controles
 
@@ -343,8 +347,8 @@ Elk met een test die faalt zonder de fix:
 
 1. Een API-token en een `/mcp`-aanvraag op een oude REST-route van een B- of C-capability.
 2. Goedkeuren met een API-token.
-3. Een rolwijziging via de oude route door een API-token; en een mens in Pleya Web wijzigt een rol
-   zonder passkey.
+3. Een rolwijziging via de oude route door een API-token. (Daarnaast een regressietest, geen
+   negatieve controle: een mens in Pleya Web wijzigt een rol zonder passkey.)
 4. `createUser`, `createApiToken` en een wachtwoord zetten (ook voor de owner) met een admin-API-token.
 5. Andere `params` of `preview_revision` na de preview.
 6. Verlopen preview, en een verlopen of hergebruikte WebAuthn-challenge.
@@ -370,8 +374,10 @@ uitvoeren en het auditspoor nalopen. Tot die tijd mogen A, A2 en B af zijn en bl
 `secure_context_required`. Waar die HTTPS-route vandaan komt (C-07, of een testinstance met een
 eigen certificaat) beslist Michel bij stap 4; productie is het niet.
 
-S16 mag sluiten zodra A, A2 en B af zijn en de MCP-clientproef slaagt, met klasse C als benoemde
-rest bij S16.3 tot er een HTTPS-route is (keuze 2, Michel, 21 december 2026).
+S16 mag sluiten zodra A, A2 en B af zijn en de MCP-clientproef slaagt, met als benoemde rest bij
+S16.3 alleen de HTTPS-keten van klasse C (keuze 2, Michel, 21 december 2026). De gate,
+de weigeringen voor API-tokens, de laatste-beheerderregel en `secure_context_required` horen
+bij de sluiting (hoofdstuk 12).
 
 ## 15. Wat dit voorstel niet doet
 

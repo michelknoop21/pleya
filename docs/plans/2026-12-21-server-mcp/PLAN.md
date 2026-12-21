@@ -65,12 +65,12 @@ Voorstel; het venster legt de indeling vast. Besluiten van Michel van 21 decembe
 | A | Eigen account, omkeerbaar | Operation met preview, akkoord in Pleya Web met een gewone knop | favorieten, beoordelingen, spoorvoorkeuren, kijkstatus (`markWatchStateTree`), collecties en afspeellijsten aanmaken (privé), hernoemen of wijzigen zonder deelvelden (`updatePlaylist`, `updateCollection`) en items toevoegen of één item weghalen, downloads, activiteit delen |
 | A2 | Eigen account, niet terug te draaien | Operation met preview die zegt wat verdwijnt, akkoord in Pleya Web met een bevestiging die het verlies noemt | geschiedenis wissen (`clearHistory`) of één regel eruit halen (`deleteHistoryEntry`), een eigen sessie intrekken (`revokeSession` op een eigen sessie), collectie of afspeellijst verwijderen, `replaceCollectionItems`, `replacePlaylistItems`, Big P-geheugen vervangen of wissen (`replaceMemory`, `clearMemory`) |
 | B | Beheer, omkeerbaar of herhaalbaar | Operation met preview, akkoord door een beheerder in Pleya Web | scan, metadata verversen, match en overrides, artworkpins, jobs annuleren of herhalen, bibliotheek aanmaken of wijzigen of overnemen, opslag opnieuw controleren, verbindingscontrole, artworkcache legen, back-up maken of controleren, transcodesessie stoppen (`stopTranscodeSession`, alleen admin), een collectie gedeeld aanmaken of delen (`createCollection` of `updateCollection` met `visibility` of `shared_with`; de code eist daar al `canAdminister`, `allowListSharing`) |
-| C | Zwaar of niet terug te draaien | Operation met preview, akkoord met WebAuthn en user verification | back-up terugzetten, ondertekeningssleutel roteren, gebruiker verwijderen, `updateUser` met `role` (altijd, ook op zichzelf), bibliotheekrechten zetten (`setUserPermissions`), sessie van een ander intrekken, bibliotheek verwijderen, prullenbak legen, `patchSettings` als geheel (onder meer `mcp_enabled`, token-TTL's, `public_url`, `web_origin`, `cors_origins`) |
+| C | Zwaar of niet terug te draaien | Operation met preview, akkoord met WebAuthn en user verification | back-up terugzetten, ondertekeningssleutel roteren, gebruiker verwijderen, `updateUser` met `role` door een API-token (altijd, ook op zichzelf), bibliotheekrechten zetten (`setUserPermissions`), sessie van een ander intrekken, bibliotheek verwijderen, prullenbak legen, `patchSettings` als geheel (onder meer `mcp_enabled`, token-TTL's, `public_url`, `web_origin`, `cors_origins`) |
 | D | Blijvend buiten MCP | Geen tool | inloggen, verversen, setup, uitloggen, stream- en companiontickets, pushinstallaties, back-up downloaden, alle binaire leveringen, spelerruntime (`planPlayback`, heartbeat, `reportWatchState`, het stoppen van de eigen afspeelsessie `stopPlaybackSession`), bestanden verwijderen (`deleteItem`) |
 
 De klasse van `updateUser`, `revokeSession`, `createCollection` en `updateCollection` hangt af
 van de aanvrager of de velden, niet alleen van de operationId: beheer van een ander of delen valt
-in B of C, de eigen variant in A of A2. `updateUser` met `role` is altijd C, ook op het eigen
+in B of C, de eigen variant in A of A2. `updateUser` met `role` door een API-token is altijd C, ook op het eigen
 account. Het eigen wachtwoord wijzigen is D: geen MCP-tool (het geheim loopt nooit door de
 agent), en het houdt zijn gewone app-route. De REST-gate van stap 2 en 3
 geldt alleen voor de B- en C-variant; een member die vanuit de app zijn eigen wachtwoord wijzigt
@@ -80,7 +80,7 @@ of de sessie van een gestolen telefoon intrekt, heeft geen akkoord in Pleya Web 
 lagere klasse vastleggen, maar alleen als de route dat per veld afdwingt.
 
 Besloten (Michel, 21 december 2026): gebruiker aanmaken en API-token uitgeven blijven voorlopig
-buiten MCP (klasse D), en een rolwijziging door een agent vraagt altijd een passkey. Uit de review volgt een
+buiten MCP (klasse D), en een rolwijziging door een API-token vraagt altijd een passkey. Uit de review volgt een
 vaste eis: een API-token kan nooit een wachtwoord zetten, ook niet via REST, want anders kan een
 agent als Michel inloggen. Via MCP kan `updateUser` dus alleen de rol wijzigen.
 
@@ -156,7 +156,7 @@ akkoord; de prompt voor de Mac vraagt dat akkoord eerst.
 ## Besluiten van Michel (21 december 2026)
 
 1. G1 klein houden: voorlopig geen gebruikers aanmaken of API-tokens uitgeven via MCP.
-   Een rolwijziging door een agent vraagt altijd een passkey; een mens in Pleya Web houdt de
+   Een rolwijziging door een API-token vraagt altijd een passkey; een mens in Pleya Web houdt de
    huidige route (keuze 1, antwoord c). De laatste beheerder kan zijn rol niet verliezen;
    dat is een eigen regel naast de passkey.
 2. Geen terugval via productie of een gewone knop. Klasse C blijft dicht zonder HTTPS-route; C-07
