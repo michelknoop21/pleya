@@ -13,11 +13,24 @@ Stand: 21 december 2026.
 | --- | --- | --- |
 | Build 471 | Apple TV: slaaptest van de inlog. iPhone: opnieuw inloggen bij Pleya Server en kijken of het blijft. | Bevestiging dat de inlog-fix op toestellen werkt |
 | Cloudflare | Controleren dat `/pleya/v1/*` op `web.pleya.app` langs geen inlogpoort (Access) gaat. | Zekerheid dat inlogverversing via `web.pleya.app` niet door een poort wordt omgeleid (zie [`STATUS.md`](../../../STATUS.md), open bij Michel) |
-| Mac-rapport | De controleprompt uit PR #721 (agent-setup, nog niet gemerged) op de Mac draaien en het rapport terugsturen. | Het Mac-deel van de agent-setup |
+| Mac-rapport | De controleprompt uit PR #721 (agent-setup, gemerged op 21 december) op de Mac draaien en het rapport terugsturen. | Het Mac-deel van de agent-setup |
 | E-01 | Prijs en Free/Pro kiezen ([BESLUITEN.md](BESLUITEN.md), punt 13). | E-03 (aankoop en herstel) en daarmee de release |
 | X6 | Het protocolvenster voor X6 (kopie is geen kijkactie) openen of niet; het verandert de betekenis van `WatchHistoryEntry.updated_at` ([BESLUITEN.md](BESLUITEN.md), punt 8). | X6 in de masterlijst |
 | B2 (C-07) | Lokale DNS-regel of publiek A-record voor LAN first, na de NAS-metingen (punt 10). | Fase 1 van C-07 |
 | S25.7 | Bestemming van de off-site back-up en de plek van de sleutel kiezen. | Het venster voor S25.7 |
+| Inlogscherm iPhone | Kiezen welke bronnen bij de eerste start op het inlogscherm staan (Pleya Server, Pleya Share, lokale map); northstar 17 in het [iOS-register](../../ios-unified-implementation-register.md). | Rij 17 van het iOS-register en het iPhone-deel van A-09 |
+
+## Zelf besloten, terug te draaien
+
+Besluiten die ik onder het mandaat nam buiten de lijst in [BESLUITEN.md](BESLUITEN.md). Zeg het als
+je het anders wilt.
+
+- **Passkey verwijderen (G1, PR #738):** het contract spreekt zichzelf tegen (bevestiging door een
+  bestaande passkey bij registreren, alleen het wachtwoord bij verwijderen). Gekozen is de strengere
+  lezing: een eigen passkey verwijderen vraagt ook een bevestiging met een passkey van dat account.
+  Wie al zijn passkeys kwijt is, laat een andere beheerder ze verwijderen.
+- **Verborgen bibliotheek op TV (A-04, PR #737):** ook een op het profiel verborgen bibliotheek
+  biedt geen "Openen in catalogus" meer; eerst weer tonen.
 
 ## Per bundel
 
