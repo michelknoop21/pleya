@@ -59,7 +59,7 @@ pas na Michels OK, één release-worktree, heavy-work-wachtrij.
 
 | Blok | Regels | Bewijs dat ontbreekt |
 | --- | --- | --- |
-| Uitrol en inlog | C-05-REFRESH, BP-08b bouw | server met migratie 0038 op test en productie, build 471, een nacht slaap op Apple TV en iPhone |
+| Uitrol en inlog | C-05-REFRESH, BP-08b bouw | een nacht slaap op Apple TV en iPhone, en aanmelden op de iPhone (migratie 0038 op test en productie en build 471 zijn sinds #726 vastgelegd) |
 | NAS-proeven | C-05-DEL (testmount, schakelaar aan), S2.14, S22.4, S22.9-voorwerk, S4.6, X7 | `scripts/chain-smoke.sh` plus de proef per regel op de testinstance |
 | Back-up | S25.6 (journey 13), S25.7 | back-up, hersteltest, restore en upgrade over twee schema's op de testinstance; Michel kiest de off-site bestemming en de plek van de back-upsleutel |
 | Toestellen | S14.7, S14.3, S18.3-START, S18.3, C05-GAP-1, S19.4, S19.5, X5 | één toestelronde op Apple TV, iPhone en Mac met een vaste checklist; Verify `ios.pleya.start-position` repareren hoort hierbij |
@@ -75,7 +75,9 @@ Het protocol blijft bevroren; geen van deze punten vraagt een venster, behalve w
 
 1. **S16 MCP (security-branch, eigen adversariële review).** G1 (menselijk akkoord voor
    beheertools) en de REST-bypassbescherming; herreview van de generator (S16.5); externe
-   clientacceptatie van journey 8 gaat naar golf 3. Plan: `docs/plans/2026-11-01-big-p-server-mcp/`.
+   clientacceptatie van journey 8 gaat naar golf 3. Plan: `docs/plans/2026-11-01-big-p-server-mcp/`, maar
+   dat plan staat niet op main en de branch `docs/bigp-mcp-roadmap` (commit `1d66b211`) is op de
+   remote niet te vinden. Eerst terugvinden, op de Mac of bij Michel; zonder plan start S16 niet.
 2. **S22.7 attributie in de app** (TMDB-bron zichtbaar; raakt alle backends niet, alleen Pleya
    Server-metadata) en **S22.8** SSRF-grens met test.
 3. **S4.3 dekkingspoort (B5)** en de rest van **S22.1/S22.5** die geen venster vraagt.

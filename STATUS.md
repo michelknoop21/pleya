@@ -6,11 +6,11 @@ Uitgangsstand voor het [plan Pleya afmaken](docs/plans/2026-12-21-pleya-afmaken/
 volgorde staat in `docs/ROADMAP.md`, de detailstatus in de registers. Deze stand is opgemaakt
 tegen `origin/main` `899809397` (merge van #727).
 
-- **Builds.** Laatste interne TestFlight: 2.8.1 (471) voor iOS en tvOS, door Michel vastgelegd in
-  #726 (App Store Connect: geldig en beschikbaar voor intern testen). Mac laatst 468. Geen
-  publieke release. `docs/RELEASES.md` heeft records tot en met 468; voor 469, 470 en 471 staat
-  de commit waarop ze gesneden zijn niet in de repo, dus die records wachten op de archive-identiteit
-  van de Mac (REG-03).
+- **Builds.** Laatste interne TestFlight: 2.8.1 (471) voor iOS en tvOS, vastgelegd in #726
+  (App Store Connect: geldig en beschikbaar voor intern testen; vrijgavecheck op main `7739bb64b`). Mac laatst 468. Geen
+  publieke release. `docs/RELEASES.md` heeft records tot en met 468. Het record voor 471 kan met de bron
+  `7739bb64b` uit #726; voor 469 en 470 is de snijcommit niet bewezen en wacht het record op de
+  archives van de Mac (REG-03).
 - **Pleya Server.** NAS-test en productie draaien migratie `0038` (DEC-204, refresh met
   pogingskenmerk). Masterlijst: 166 taken, 93 gereed, 39 bezig, 34 open. De restlijst van de
   half-affe taken staat in `docs/qa/2026-12-21-server-restlijst.md`.
@@ -22,7 +22,7 @@ tegen `origin/main` `899809397` (merge van #727).
   aanmelden op de iPhone, en de Cloudflare-controle voor `web.pleya.app` (`/pleya/v1/*` mag niet
   achter een poort). De besluiten die werk tegenhouden staan in
   [`BESLUITEN.md`](docs/plans/2026-12-21-pleya-afmaken/BESLUITEN.md).
-- **Open PR's.** 22, waarvan zes van dependabot; de indeling van de oudere is werk voor REG-02.
+- **Open PR's.** 22, waarvan acht dependency-updates; de indeling van de oudere is werk voor REG-02.
 
 Niet opnieuw nagelopen in deze stand: de blockers uit de secties van augustus en september
 hieronder. Ze blijven staan tot een register ze sluit.
