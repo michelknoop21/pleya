@@ -38,7 +38,7 @@ De bewaarde stukken noemen G0 tot en met G5. Uit hun tekst is af te leiden:
 | G2, G3 | alleen als naam ("de overige G2–G5-scope") | **Verloren** |
 | G4, G5 | "de vier afzonderlijke clientketens van G4/G5" | Vier clientketens; dat het om acceptatie met echte clients gaat is een reconstructie uit die woorden. Welke vier is **verloren** |
 
-Ook verloren: welke vier clientproeven het venstervoorstel na G2 tot en met G5 noemt (waarschijnlijk
+Ook verloren: welke vier clientproeven het venstervoorstel naast de G2–G5-scope noemt (waarschijnlijk
 dezelfde vier clientketens als hierboven), de oorspronkelijke inventaris van 109 routes (het bewijsbestand staat op de Mac onder het
 taakpad uit de qa-notitie, niet in de repo), en wat het plan over Big P zelf zei.
 
@@ -62,11 +62,18 @@ Voorstel, nog niet besloten. Het venster (stap 2) legt de indeling vast.
 
 | Klasse | Wat | Akkoord | Operaties |
 | --- | --- | --- | --- |
-| A | Eigen account, omkeerbaar | Operation met preview, akkoord in Pleya Web met een gewone knop | favorieten, beoordelingen, spoorvoorkeuren, kijkstatus (`markWatchStateTree`), eigen lijsten, collecties en afspeellijsten aanmaken en items toevoegen of één item weghalen, downloads, activiteit delen |
-| A2 | Eigen account, niet terug te draaien | Operation met preview die zegt wat verdwijnt, akkoord in Pleya Web met een bevestiging die het verlies noemt | geschiedenis wissen (`clearHistory`), collectie of afspeellijst verwijderen, `replaceCollectionItems`, `replacePlaylistItems`, Big P-geheugen vervangen of wissen (`replaceMemory`, `clearMemory`) |
-| B | Beheer, omkeerbaar of herhaalbaar | Operation met preview, akkoord door een beheerder in Pleya Web | scan, metadata verversen, match en overrides, artworkpins, jobs annuleren of herhalen, bibliotheek aanmaken of wijzigen of overnemen, opslag opnieuw controleren, verbindingscontrole, artworkcache legen, back-up maken of controleren, transcodesessie van een ander stoppen, een collectie delen of de zichtbaarheid ervan wijzigen (`updateCollection` met `visibility` of `shared_with`; de code eist daar al `canAdminister`) |
-| C | Zwaar of niet terug te draaien | Operation met preview, akkoord met WebAuthn en user verification | back-up terugzetten, ondertekeningssleutel roteren, gebruiker verwijderen, `updateUser` (rol en wachtwoord), sessie intrekken, bibliotheek verwijderen, prullenbak legen, `patchSettings` als geheel (onder meer `mcp_enabled`, token-TTL's, `public_url`, `web_origin`, `cors_origins`) |
+| A | Eigen account, omkeerbaar | Operation met preview, akkoord in Pleya Web met een gewone knop | favorieten, beoordelingen, spoorvoorkeuren, kijkstatus (`markWatchStateTree`), eigen lijsten, collecties en afspeellijsten aanmaken (privé), hernoemen of wijzigen zonder deelvelden (`updatePlaylist`, `updateCollection`) en items toevoegen of één item weghalen, downloads, activiteit delen |
+| A2 | Eigen account, niet terug te draaien | Operation met preview die zegt wat verdwijnt, akkoord in Pleya Web met een bevestiging die het verlies noemt | geschiedenis wissen (`clearHistory`) of één regel eruit halen (`deleteHistoryEntry`), een eigen sessie intrekken (`revokeSession` op een eigen sessie), collectie of afspeellijst verwijderen, `replaceCollectionItems`, `replacePlaylistItems`, Big P-geheugen vervangen of wissen (`replaceMemory`, `clearMemory`) |
+| B | Beheer, omkeerbaar of herhaalbaar | Operation met preview, akkoord door een beheerder in Pleya Web | scan, metadata verversen, match en overrides, artworkpins, jobs annuleren of herhalen, bibliotheek aanmaken of wijzigen of overnemen, opslag opnieuw controleren, verbindingscontrole, artworkcache legen, back-up maken of controleren, transcodesessie stoppen (`stopTranscodeSession`, alleen admin), een collectie gedeeld aanmaken of delen (`createCollection` of `updateCollection` met `visibility` of `shared_with`; de code eist daar al `canAdminister`, `allowListSharing`) |
+| C | Zwaar of niet terug te draaien | Operation met preview, akkoord met WebAuthn en user verification | back-up terugzetten, ondertekeningssleutel roteren, gebruiker verwijderen, `updateUser` op een andere gebruiker (rol en wachtwoord), bibliotheekrechten zetten (`setUserPermissions`), sessie van een ander intrekken, bibliotheek verwijderen, prullenbak legen, `patchSettings` als geheel (onder meer `mcp_enabled`, token-TTL's, `public_url`, `web_origin`, `cors_origins`) |
 | D | Blijvend buiten MCP | Geen tool | inloggen, verversen, setup, uitloggen, stream- en companiontickets, pushinstallaties, back-up downloaden, alle binaire leveringen, spelerruntime (`planPlayback`, heartbeat, `reportWatchState`, het stoppen van de eigen afspeelsessie `stopPlaybackSession`), bestanden verwijderen (`deleteItem`) |
+
+De klasse van `updateUser`, `revokeSession`, `createCollection` en `updateCollection` hangt af
+van de aanvrager of de velden, niet alleen van de operationId: beheer van een ander of delen valt
+in B of C, de eigen variant in A of A2. Het eigen wachtwoord wijzigen krijgt geen MCP-tool (het
+geheim loopt nooit door de agent) en houdt zijn gewone app-route. De REST-gate van stap 2 en 3
+geldt alleen voor de B- en C-variant; een member die vanuit de app zijn eigen wachtwoord wijzigt
+of de sessie van een gestolen telefoon intrekt, heeft geen akkoord in Pleya Web nodig.
 
 `patchSettings` staat als geheel in C omdat het één operatie is; het venster kan per veld een
 lagere klasse vastleggen, maar alleen als de route dat per veld afdwingt.
@@ -144,8 +151,8 @@ akkoord; de prompt voor de Mac vraagt dat akkoord eerst.
 
 1. Het venster van stap 2 openen, met de klasse-indeling.
 2. De terugval voor WebAuthn thuis zolang C-07 er niet is. Wachten op C-07 betekent dat de bouw
-   van C-07 fase 1 de server/web-plek in de WIP-regel neemt (ROADMAP, regel "Stromen vanaf
-   21 december 2026").
+   van C-07 fase 1 de server/web-plek in de WIP-regel neemt (ROADMAP, Roadmap rules,
+   "WIP-limiet (Michel, 21 december 2026)").
 3. G2 tot en met G5: opnieuw afbakenen, of S16 laten eindigen bij G1 plus journey 8. Dat laatste
    is een scopeverkleining en vraagt een roadmap deviation (`docs/agents/server.md`, scope
    discipline).
