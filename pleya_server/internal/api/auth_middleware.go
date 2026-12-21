@@ -111,6 +111,14 @@ func apiScopeFromContext(ctx context.Context) (auth.APITokenScope, bool) {
 // het tokenpad alsnog als "bestaat niet" terugkomen.
 func (s *Server) authenticated(next http.HandlerFunc) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// De uitvoering van een goedgekeurde operation (G1) draagt geen bearer
+		// maar het credential van de voorbereider in de context. Alleen
+		// executeOperation zet die sleutel, op een eigen context; een
+		// aanvraag van buiten kan hem niet dragen.
+		if ident, ok := executionIdentityFrom(r.Context()); ok {
+			s.authenticatedByExecution(w, r, ident, next)
+			return
+		}
 		token, ok := bearerToken(r)
 		if !ok {
 			writeError(w, s.log, CodeTokenInvalid, "no bearer token", nil)

@@ -285,6 +285,18 @@ func (s *Server) routeTable() []route {
 		{"GET " + p + "/sessions", s.authenticated(s.handleListSessions)},
 		{"DELETE " + p + "/sessions/{id}", s.authenticated(s.gate("revokeSession", s.handleRevokeSession))},
 
+		// G1 (Roadmap C-05/S16): operations en menselijk akkoord. Klasse
+		// authenticated; wie wat mag staat per handler (contractvoorstel
+		// hoofdstuk 3 en 4).
+		{"GET " + p + "/management/capabilities", s.authenticated(s.withOperations(s.handleListManagementCapabilities))},
+		{"POST " + p + "/management/operations", s.authenticated(s.withOperations(s.handlePrepareOperation))},
+		{"GET " + p + "/management/operations", s.authenticated(s.withOperations(s.handleListOperations))},
+		{"GET " + p + "/management/operations/{operation_id}", s.authenticated(s.withOperations(s.handleGetOperation))},
+		{"POST " + p + "/management/operations/{operation_id}/approve/options", s.authenticated(s.withOperations(s.handleStartOperationApproval))},
+		{"POST " + p + "/management/operations/{operation_id}/approve", s.authenticated(s.withOperations(s.handleApproveOperation))},
+		{"POST " + p + "/management/operations/{operation_id}/execute", s.authenticated(s.withOperations(s.handleExecuteOperation))},
+		{"POST " + p + "/management/operations/{operation_id}/cancel", s.authenticated(s.withOperations(s.handleCancelOperation))},
+
 		// Klasse authenticated of met een streamtoken in de querystring: een externe
 		// speler kan geen header zetten.
 		{"GET " + p + "/subtitles/{subtitle_id}", s.streamAuthorized(s.handleSubtitle)},

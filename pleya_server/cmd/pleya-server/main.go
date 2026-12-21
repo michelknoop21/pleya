@@ -338,6 +338,16 @@ func run() int {
 		defer transcoder.Close()
 	}
 
+	// G1: een operation die bij het stoppen nog liep heeft een onbekende
+	// uitkomst. Ze wordt unknown, nooit executed, en geen latere aanroep voert
+	// haar opnieuw uit (contractvoorstel hoofdstuk 13, controle 9).
+	operationStore := operations.NewStore(pool)
+	if n, err := operationStore.RecoverInterrupted(ctx, time.Now().UTC()); err != nil {
+		startup.Warn("onderbroken operations herstellen mislukt", slog.String("error", err.Error()))
+	} else if n > 0 {
+		startup.Warn("onderbroken operations op unknown gezet", slog.Int64("count", n))
+	}
+
 	// Een restore (S25.3) stopt eerst het achtergrondwerk en laat het proces
 	// daarna herstarten; restarted brengt dat signaal naar de select hieronder.
 	restarted := make(chan error, 1)
@@ -354,7 +364,7 @@ func run() int {
 		Watch:              watch.NewStore(pool),
 		Personal:           personal.NewStore(pool),
 		Memory:             memory.NewStore(pool),
-		Operations:         operations.NewStore(pool),
+		Operations:         operationStore,
 		Downloads:          downloadStore,
 		Metrics:            reg,
 		MediaRoots:         cfg.MediaDirs,

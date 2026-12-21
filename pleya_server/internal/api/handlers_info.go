@@ -29,9 +29,11 @@ func (s *Server) handleInfo(w http.ResponseWriter, r *http.Request) {
 			PushNotifications: s.opts.Push.Enabled(),
 			PushRichContent:   s.opts.Push.Enabled(),
 			AssistantMemory:   s.opts.Memory != nil,
-			Browse:            true,
-			Search:            true,
-			Artwork:           true,
+			// G1: operations bestaan zodra hun opslag er is.
+			ManagementOperations: s.opts.Operations != nil,
+			Browse:               true,
+			Search:               true,
+			Artwork:              true,
 			// ArtworkSizes: de ladder bestaat zodra ffmpeg en een cachemap er zijn.
 			ArtworkSizes:      s.opts.Artwork.Available(),
 			ArtworkCacheAdmin: s.artworkCacheAdminAvailable(),
