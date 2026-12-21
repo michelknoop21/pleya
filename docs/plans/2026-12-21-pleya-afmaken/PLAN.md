@@ -1,44 +1,72 @@
 # Plan: Pleya afmaken
 
-Datum: 21 december 2026. Status: voorstel, bekrachtigd door Michel bij de merge van deze PR.
-Dit plan legt een volgorde voor over de bestaande werkpakketten in `docs/ROADMAP.md`. Het maakt
-geen nieuw werkpakket en geen tweede statusadministratie: de registers blijven de status dragen.
+Datum: 21 december 2026. Status: voorstel van een volgorde.
+
+**`docs/ROADMAP.md` blijft de autoriteit.** Tot stap 0 gemerged is gelden de roadmap en haar
+WIP-regel ongewijzigd. Dit plan wijzigt zelf geen volgorde, prioriteit of status; het beschrijft
+wat de roadmapdiff van stap 0 moet bevatten en hoe het werk daarna loopt. De registers blijven
+de status dragen. Het plan maakt geen nieuw werkpakket.
 
 ## Keuzes van Michel (21 december 2026)
 
 1. **Eindpunt:** alles wat nu in de roadmap open staat, ook e-books, audiobooks en de uitbreidingen.
 2. **App eerst, server daarna:** de eerste publieke release is de app met Plex, Jellyfin en lokaal.
-   Pleya Server/Web loopt door en blokkeert die release niet.
+   Het afbouwen van Pleya Server/Web houdt die release niet op. Uitzondering: de hardwareronde P7
+   (S15.6) blokkeert de publieke clientrelease wel en hoort dus in fase 3, niet in fase 5.
 3. **Drie stromen tegelijk:** app, server/web, en regie (documentatie, besluiten, bewijsprompts,
-   commercieel), zolang ze geen bestanden delen. Dat wijzigt de WIP-regel in de roadmap (stap 0).
+   commercieel), zolang ze geen bestanden delen. Dit is een voorgestelde roadmapwijziging (stap 0).
 4. **Eén grote acceptatieronde** op toestellen en NAS aan het eind van de codefase, niet per PR.
+   Dit bundelt alleen het toestelbewijs. Pleya Verify en visueel bewijs per UI-branch blijven
+   verplicht volgens AGENTS.md, en bewijs dat ontbreekt wordt per PR exact benoemd.
 
 ## Waar we staan
 
-Bron: inventaris van `origin/main` op 21 december (roadmap, registers). Getallen zijn tellingen op
-vrije tekst en dus bij benadering.
+Bron: inventaris van `origin/main` op 21 december. Getallen zijn tellingen op vrije statustekst
+en dus bij benadering.
 
-- De roadmap loopt achter op main. Ongeveer twintig rijen zeggen nog "in review" of "op branch" terwijl
-  de PR gemerged is (onder meer BP-03c, BP-11c tot BP-11p, A-06c, A-24b/c, A-25).
-- Het meeste open werk is geen code maar bewijs. De tvOS-correctieronde heeft 153 open rijen,
-  waarvan 116 alleen op hardware open staan. iCloud-sync: 16 van 21 open, 15 op hardware.
+- De roadmap loopt achter op main. Ongeveer twintig rijen zeggen nog "in review" of "op branch"
+  terwijl de PR gemerged is (onder meer BP-03c, BP-11c tot BP-11p, A-06c, A-24b/c, A-25).
+- Het meeste open werk is bewijs, geen code. In `docs/tvos-fysieke-correctieronde.md` heeft de
+  hoofdtabel ongeveer 153 open rijen, waarvan ongeveer 116 alleen op hardware; de latere tabellen
+  (vanaf UX23) tellen er ruwweg 110 open bij, waarvan ongeveer 85 op hardware. Samen dus rond de
+  200 tv-rijen voor de toestelronde. iCloud-sync: 16 van 20 open, 15 op hardware. A-22 noemt
+  daarnaast nog andere registers.
 - Echte code is over in: A-03, A-04, A-09, A-21 (Requests), zeven open iOS-schermen (10, 11, 12,
   13, 16, 17, 20), A-11/A-12 (speler, uitgesteld), BP-07 (Trakt), BP-08b, BP-11i, de server
   (masterlijst: 39 bezig, 34 open) en alles in D (boeken, audiobooks), E (commercieel) en F.
-- Twee blokkers staan al maanden: PLR6 (Menu sluit het spelerpaneel niet, sinds 6 september) en
-  P7, de PS-5-hardwareronde (OVERDUE sinds 25 september, blokkeert elke indiening bij App Review).
+- Twee blokkers staan al maanden:
+  - PLR6: Menu sluit het spelerpaneel niet (Michel, 6 september, build 264).
+  - P7, de PS-5-hardwareronde: OVERDUE sinds 25 september. Hij blokkeert de publieke clientrelease,
+    elke indiening bij App Review of Beta App Review met PS-5- of PS-9-gedrag, en de eerste
+    publieke serverrelease (`docs/PLEYA-SERVER-MASTERLIST.md`, regel P7).
 
-## Stap 0: regie rechtzetten (stroom Regie, alleen documentatie)
+## Stap 0: regie rechtzetten (alleen documentatie, vóór alle nieuwe code)
 
-Eén docs-PR met onafhankelijke review, voordat er nieuwe code start.
+Eén docs-PR met een expliciete roadmapdiff en onafhankelijke review. Er start geen nieuwe
+implementatiestroom uit dit plan voordat deze PR gemerged is. Wat al loopt onder de huidige
+roadmap (#728, #729) gaat gewoon door.
+
+De roadmapdiff bevat deze volgordewijzigingen, elk als roadmap deviation met Michels akkoord:
+
+1. **WIP-regel:** van één hoofdstroom plus één nevenstroom naar drie stromen (app, server/web,
+   regie) zonder gedeelde bestanden. De passage bij C-07 (de bouw van fase 1 neemt de parallelle
+   plek, Michel legt dat bij de start vast, fasen 1 tot 3 zijn security-branches) wordt daarop
+   aangepast.
+2. **A-11/A-12 heropenen** voor PLR6 en RESUME-PLAY1. Dat pakket is op 9 oktober door Michel
+   uitgesteld; alleen de roadmapdiff kan het terugzetten.
+3. **A-21** is nu de eerstvolgende primaire stroom en schuift in dit plan achter de
+   correctheidspakketten. De roadmap noemt daarna expliciet de primaire stroom en de fase.
+
+Verder in dezelfde PR:
 
 - Roadmaprijen gelijk trekken met main: elke rij die "in review" of "op branch" zegt krijgt zijn PR
   en mergecommit; wat op hardware open staat blijft open.
-- WIP-regel aanpassen naar drie stromen (keuze 3), met de voorwaarde "geen gedeelde bestanden".
-- REG-01 (dekkingskaart per venster), REG-02 en REG-03 herijken; `STATUS.md` (laatst 11 oktober)
-  en `docs/RELEASES.md` (build 471 ontbreekt) bijwerken.
+- REG-01 (dekkingskaart per venster, ook Android, Android TV, Windows en Linux), REG-02 en REG-03
+  herijken; C-06/S26 een rij of een besluit geven; `STATUS.md` (laatst 11 oktober) en
+  `docs/RELEASES.md` (build 471 ontbreekt) bijwerken.
 - De elf ongenummerde besluiten plus "Plex blijft" een DEC-nummer geven.
-- Roadmap noemt daarna expliciet de primaire stroom en de fase.
+- Het serverplan van 21 december in de repo zetten (`docs/plans/2026-12-21-server-afmaken/`), zodat
+  fase 1 ernaar kan verwijzen. De restlijst staat al in `docs/qa/2026-12-21-server-restlijst.md`.
 
 ## Besluiten die Michel in één keer kan nemen
 
@@ -53,72 +81,93 @@ Deze houden nu werk tegen. Per punt levert stroom Regie een voorstel met een aan
 | #729 | Zijbalk van Pleya Web: over de inhoud heen of inhoud opschuiven |
 | BP-07 | Trakt-punten 1 tot 4 en de vraag of de login zichtbaar wordt |
 | Big P | Bevestigkaart (afwijking van 10 oktober) |
-| C-05 | Protocolvensters: castfoto's, X6, avatar (S7.2); off-site back-up (S25.7) |
+| C-05 | Protocolvensters: castfoto's, X6, avatar (S7.2), realtime (venster 7 deel 1, voor S21); off-site back-up (S25.7) |
+| C-04 | Loudness D5: eigen venster na bewezen D1 tot D4 |
 | C-07 | LAN first: B2 en B4 tot B8 |
 | D-03, D-04 | Routes muziek en boeken; scope audiobooks |
 | E-01 | Free en Pro, prijs |
 | A-18a | Welk document de macOS-acceptatielijst draagt |
 
-## Fase 1: correctheid (ongeveer bundel 1)
+## Fase 1: correctheid
 
-- **App:** A-03 (snelkiezer bewaart selectie), A-04 (verborgen Plex-bibliotheek op TV), A-09 (login,
-  profiel, pincode, eerst herijken). Daarna de speler heropenen: PLR6 en RESUME-PLAY1 uit A-11/A-12.
-  Beide hebben eerst een reproductie nodig; daarvoor bestaat de skill `tvos-remote-input` en een
-  private tvOS-build. Zonder reproductie geen fix.
-- **Server/web:** het plan van vanochtend afmaken (golf 2: MCP G1, attributie in de app, lijsten
-  delen in de app, journey 9, securitymatrix K.2). #728 en #729 mergen.
-- **Regie:** stap 0, de besluitenlijst, en de prompt voor NAS-bewijs van wat al gebouwd is.
+- **App:** A-02 (rechten, geleende verbindingen en profielen, P0: bewijs afronden en het
+  rechtenrisico inhoudelijk vergelijken), A-03, A-04, A-09 (eerst herijken). Daarna de speler:
+  - PLR6: begin met de goedkoopste proef. PLR13 (gefixt in #439, hardware open) geeft hetzelfde
+    symptoom en kan PLR6 verklaren: paneel open, Intro overslaan verschijnt, Menu, op de huidige
+    build. Pas als PLR6 daarna nog optreedt volgt het onderzoek met de skill `tvos-remote-input`.
+  - RESUME-PLAY1: geen fix zonder reproductie.
+- **Server/web:** golf 2 van het serverplan (MCP G1, attributie in de app, lijsten delen in de app,
+  journey 9, securitymatrix K.2). #728 en #729 mergen.
+- **Regie:** de besluitenlijst, en de prompt voor NAS-bewijs van wat al gebouwd is.
 
-## Fase 2: het resterende UI-werk (bundels 2 en 3)
+## Fase 2: het resterende bouwwerk
 
-- **App:** A-21 Requests afbouwen (rollen, Regiekamer, C4/C5); de zeven open en vier lopende
-  iOS-schermen; A-06, A-08 en A-17 (iPad liggend, desktop); de gekozen schermen uit #720; Fly
-  (A-23 tot A-23e) waar code ontbreekt; BP-07, BP-08b en het vervolg van BP-11i.
-- **Server/web:** de open masterlijstregels die geen venster vragen, dan C-07 LAN first (na de
-  besluiten en de NAS-metingen uit fase 0 van het LAN first-plan), dan S21 realtime.
-- **Regie:** E-02 (licenties), E-04 (site, screenshots), E-05 (juridische toets, NOTICE, merk) en de
-  opzet van de acceptatieronde: één checklist per toestel, opgebouwd uit de registers.
+- **App:**
+  - A-21 Requests afbouwen (rollen, Regiekamer, C4/C5).
+  - De zeven open en vier lopende iOS-schermen; A-06, A-08 en A-17 (iPad liggend, desktop);
+    de gekozen schermen uit #720.
+  - Fly (A-23 tot A-23e) waar code ontbreekt; BP-07, BP-08b en het vervolg van BP-11i.
+  - **E-03 aankoop en herstel, met entitlement, verloop, intrekking en offline gedrag.** Dit hoort
+    vóór de acceptatieronde, zodat de ingediende SHA de geaccepteerde is. Betalingen zijn een
+    security-branch met een eigen adversariële review. Voorwaarde: besluit E-01.
+- **Server/web:** de open masterlijstregels die geen venster vragen; dan C-07 LAN first (na de
+  besluiten en de NAS-metingen uit fase 0 van het LAN first-plan, als security-branches); S21
+  realtime na zijn venster; C-03 en C-04 volgens de masterlijst.
+- **Regie:** E-02 (publicatie, licenties, accountcheck) en van E-05 alleen het papieren deel
+  (juridische toets, `NOTICE`, merk). De opzet van de acceptatieronde: één checklist per toestel,
+  opgebouwd uit alle registers die A-22 noemt, niet uit dit plan.
+
+De buildwijziging van E-05 (beelden en stem naar een private repo, placeholder in de build) raakt
+`pubspec.yaml`, de laadcode, CI en de releaselanes. Die gaat volgens de roadmap niet in een lopende
+releasebundel en is werk voor de app-stroom, tussen twee bundels in, niet voor Regie.
 
 ## Fase 3: de grote acceptatieronde (keuze 4)
 
 Eén ronde, voorbereid als één lokale prompt en één checklist per toestel.
 
-- **Build en NAS:** één TestFlight-build voor iOS, tvOS en macOS; server op test en daarna productie;
-  `chain-smoke.sh`, back-up en herstel.
-- **Toestellen:** A-22 (iPhone, iPad, Apple TV), A-18a (Mac), P7 (PS-5-ronde), de 116 hardware-open
-  rijen van de tvOS-correctieronde, iCloud-sync, Fly met twee toestellen, Pleya Share, push.
-- **Model:** de live evalruns voor Big P (BP-11a tot BP-11n) op de huidige set.
+- **Build en NAS:** één TestFlight-build voor iOS, tvOS en macOS; server op test en daarna
+  productie; `pleya_server/scripts/chain-smoke.sh`, back-up en herstel.
+- **Echte servers en accounts** (Phase 3 van de roadmap): A-05, A-07, A-10, A-13, A-14 (iCloud),
+  A-15 (aanbevelingen, Tautulli), met Plex, Jellyfin en Pleya Server naast elkaar waar de rij dat
+  vraagt.
+- **Toestellen:** A-22 (iPhone, iPad, Apple TV), A-18a (Mac), P7 (PS-5-ronde), alle hardware-open
+  rijen van de tvOS-correctieronde (hoofdtabel en latere tabellen), HOME-R1, BP-03c, BP-09, Fly met
+  twee toestellen, Pleya Share, push, en de aankoopflow in de sandbox.
+- **Model:** de live evalruns voor Big P op de huidige set.
 - **Daarna één fixronde** met een scoped herbewijs van alleen wat faalde, en dan pas de registers op
   gereed.
 
 Eerlijk over het risico van deze keuze: fouten die alleen op een toestel zichtbaar zijn komen pas
-hier boven water, en bij 116 open tv-rijen zal de fixronde niet klein zijn. Tegenwicht zonder de
-keuze te verlaten: na elke bundel zet een private tvOS-build de stand op de Apple TV, zodat grove
-fouten opvallen bij gewoon gebruik. Dat is geen acceptatie en vraagt geen checklist.
+hier boven water, en bij rond de 200 open tv-rijen zal de fixronde niet klein zijn. Tegenwicht
+zonder de keuze te verlaten: na elke bundel zet een private tvOS-build (skill `pleya-tvbuild`) de
+stand op de Apple TV, zodat grove fouten opvallen bij gewoon gebruik. Dat is geen acceptatie.
 
 ## Fase 4: release van de app
 
 - Releasegate uit `docs/unified-2026-closure.md` (21 van 21 iOS-schermen, tvOS-ronde, analyze, suite,
   goldens), QR-smoketest op hardware, versierecord volgens `docs/TESTFLIGHT.md`.
-- E-01 en E-03 (aankoop en herstel) gebouwd en bewezen in de sandbox; privacylabels in App Store
-  Connect; de oude App Review-reactie uit `STATUS.md` nagaan.
-- Exact de geaccepteerde SHA indienen (A-18). Trakt-login blijft uit tot BP-07 dicht is.
+- Privacylabels in App Store Connect; het oude App Review-antwoord uit `STATUS.md` nagaan.
+- Exact de in fase 3 geaccepteerde SHA indienen (A-18). Trakt-login blijft uit tot BP-07 dicht is.
+- E-04 (site, screenshots, storetekst) als laatste, passend bij de build die echt uit is.
 
 ## Fase 5: server en uitbreidingen
 
 - **Pleya Server/Web af:** de rest van de masterlijst met een eigen, kleinere acceptatieronde, en
-  de eerste publieke serverrelease.
+  de eerste publieke serverrelease. C-06/S26 (delen) volgens het besluit uit stap 0, afgestemd
+  met C-07.
 - **Boeken:** D-01 en D-02 (branchmanifest, herijking), server S3, S6, S9, S12, webreader.
 - **Audiobooks:** D-04 (spec), D-05 (ontwerp), D-06 (bouw).
-- **Later:** F-01 (Apple Intelligence), F-02, PS-12 alleen als Michel hem vrijgeeft.
+- **Later:** F-01 (Apple Intelligence), F-02, PS-12 alleen als Michel hem vrijgeeft, en de
+  platforms uit de dekkingskaart die geen releasedoel zijn.
 
 ## Werkwijze
 
-- Cloudsessies bouwen tot een groene PR met gerichte tests en een negatieve controle per fix. Een
+- Cloudsessies bouwen tot een groene PR volgens AGENTS.md: gerichte tests, een negatieve controle
+  per fix, `scripts/ci_checks.sh`, en voor UI Pleya Verify met beoordeelde schermbeelden. Een
   lokale sessie op de Mac doet builds, NAS en toestellen, met één prompt per bundel.
 - Reviews per bundel volgens AGENTS.md; security-branches houden hun eigen adversariële review.
-- Geen protocolwijziging zonder venster van Michel. Tests raken geen echte data, de NAS alleen via
-  de testinstance.
+- Geen protocolwijziging zonder venster van Michel. Voor wat tests en tooling mogen raken geldt
+  AGENTS.md (Always retain) ongewijzigd.
 
 ## Klaar is
 
@@ -131,4 +180,5 @@ heeft zijn eigen release; boeken en audiobooks zijn gebouwd of bewust geparkeerd
 - Of de gemergde PR's de restpunten van hun roadmaprij echt dichten; stap 0 zoekt dat per rij uit.
 - Of de blockers in `STATUS.md` van augustus en september nog gelden.
 - Hoe groot A-09 is; de rij vraagt eerst een herijking.
+- De tv-tellingen zijn schattingen op vrije tekst; de checklist van fase 3 telt opnieuw.
 - Doorlooptijd: die hangt vooral af van de toestelrondes en de besluiten, niet van de code.
