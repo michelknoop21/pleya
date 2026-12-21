@@ -17,7 +17,11 @@ setup:
   - launch
   - sign_in: {base_url: "{{fixture}}", username: verify-owner, password: verify-password, setup_code: "{{fixture_setup_code}}"}
 steps:
-  - wait_until: {id: screen.discover, timeout: 15000}
+  # 30 s zoals discover.layout: op een drukke CI-simulator duurt elke
+  # aanvraag 1 tot 1,5 s en de herstelde verbinding start een tweede
+  # laadronde, waardoor Discover na 15 s nog niet klaar meldde
+  # (run 50889820319). Dit scenario test de snelkiezer, niet de starttijd.
+  - wait_until: {id: screen.discover, timeout: 30000}
   - wait_until: {id: "home.rail.item[0.0]", timeout: 15000}
   - settle: 2000
   - tap: {id: nav.myPleya}
