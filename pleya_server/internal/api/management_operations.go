@@ -391,6 +391,29 @@ type resourceState struct {
 	State json.RawMessage `json:"s"`
 }
 
+// resourceReaderKey draagt de Reader van een lopende transactie naar
+// buildPreview en de klassering, zodat de revisie bij goedkeuren en uitvoeren
+// binnen de transactie van die stap opnieuw uitgerekend wordt.
+type resourceReaderKey struct{}
+
+func withResourceReader(ctx context.Context, r operations.Reader) context.Context {
+	return context.WithValue(ctx, resourceReaderKey{}, r)
+}
+
+// txResourceReader geeft de Reader van een lopende transactie, als die er is.
+func txResourceReader(ctx context.Context) (operations.Reader, bool) {
+	r, ok := ctx.Value(resourceReaderKey{}).(operations.Reader)
+	return r, ok
+}
+
+// resources geeft de Reader van de lopende transactie, of de store.
+func (s *Server) resources(ctx context.Context) operations.Reader {
+	if r, ok := txResourceReader(ctx); ok {
+		return r
+	}
+	return s.opts.Operations
+}
+
 // buildPreview maakt de preview en leest de toestand van elke resource voor de
 // revisie. Labels toont de server alleen voor wat de aanvrager mag zien; anders
 // staat er het id.
@@ -406,7 +429,7 @@ func (s *Server) buildPreview(ctx context.Context, a actor, c capability, p opPa
 		default:
 			rid = p.Path[ref.param]
 		}
-		res, err := s.opts.Operations.Resource(ctx, string(ref.kind), rid)
+		res, err := s.resources(ctx).Resource(ctx, string(ref.kind), rid)
 		if err != nil {
 			return preview, nil, err
 		}
@@ -637,19 +660,18 @@ func (s *Server) handleApproveOperation(w http.ResponseWriter, r *http.Request) 
 		writeError(w, s.log, CodeOperationRevisionMismatch, "the preview changed; prepare again", nil)
 		return
 	}
-	if current, err := s.currentRevision(r.Context(), op); err != nil {
-		writeInternal(w, s.log, err)
-		return
-	} else if current != op.PreviewRevision {
-		writeError(w, s.log, CodeOperationRevisionMismatch, "the resource changed; prepare again", nil)
-		return
-	}
 
 	approval := operations.Approval{
 		ApprovedBy: a.userID, ApproverSessionID: a.sessionID, Method: "button",
 		ParamsHash: op.ParamsHash, PreviewRevision: body.PreviewRevision,
 	}
-	var inTx func(pgx.Tx) error
+	// De huidige revisie rekent de server opnieuw uit in de transactie van het
+	// akkoord, onder de rijvergrendeling van de operation (hoofdstuk 9).
+	preparer := s.preparerOrBare(r.Context(), op)
+	checkRevision := func(tx pgx.Tx) error {
+		return s.revisionStillHolds(r.Context(), operations.TxReader(tx), op, preparer)
+	}
+	inTx := checkRevision
 	if op.Class == string(classC) {
 		if len(bytes.TrimSpace(body.WebAuthn)) == 0 || bytes.Equal(bytes.TrimSpace(body.WebAuthn), []byte("null")) {
 			s.auditEvent(r, "approveOperation", op.ID.String(), audit.OutcomeDenied, map[string]any{"reason": "passkey_required"})
@@ -664,7 +686,12 @@ func (s *Server) handleApproveOperation(w http.ResponseWriter, r *http.Request) 
 			return
 		}
 		approval.PasskeyCredentialID = &passkeyID
-		inTx = consume
+		inTx = func(tx pgx.Tx) error {
+			if err := checkRevision(tx); err != nil {
+				return err
+			}
+			return consume(tx)
+		}
 	}
 	stored, err := s.opts.Operations.Approve(r.Context(), op.ID, approval, s.now().UTC(), inTx)
 	switch {
@@ -693,8 +720,20 @@ func (s *Server) handleApproveOperation(w http.ResponseWriter, r *http.Request) 
 	writeJSON(w, http.StatusOK, operationWire(stored))
 }
 
-// currentRevision rekent de revisie opnieuw uit met de toestand van nu.
-func (s *Server) currentRevision(ctx context.Context, op operations.Operation) (string, error) {
+// preparerOrBare is de voorbereider zoals hij nu is, of alleen zijn id als
+// zijn credential verdween: dat is geen revisieverschil, dat meldt
+// preparerStillAllowed.
+func (s *Server) preparerOrBare(ctx context.Context, op operations.Operation) actor {
+	a, err := s.preparerActor(ctx, op)
+	if err != nil {
+		return actor{userID: op.ActorUserID}
+	}
+	return a
+}
+
+// currentRevisionAs rekent de revisie uit voor a. Binnen een transactie leest
+// hij alleen via de Reader in ctx.
+func (s *Server) currentRevisionAs(ctx context.Context, op operations.Operation, a actor) (string, error) {
 	c, ok := capabilityByName(op.Capability)
 	if !ok {
 		return "", fmt.Errorf("onbekende capability %q in operation %s", op.Capability, op.ID)
@@ -703,18 +742,26 @@ func (s *Server) currentRevision(ctx context.Context, op operations.Operation) (
 	if err != nil {
 		return "", err
 	}
-	a, err := s.preparerActor(ctx, op)
-	if err != nil {
-		// Een verdwenen credential is geen revisieverschil; dat meldt
-		// preparerStillAllowed.
-		a = actor{userID: op.ActorUserID}
-	}
 	_, states, err := s.buildPreview(ctx, a, c, p)
 	if err != nil {
 		return "", err
 	}
 	class := c.classOf(s, ctx, a, p)
 	return previewRevision(c.name, class, op.ParamsHash, states), nil
+}
+
+// revisionStillHolds rekent de revisie opnieuw uit met reader en geeft
+// operations.ErrRevisionMismatch als ze niet meer de bewaarde is. a is vooraf
+// gelezen, zodat binnen de transactie niets via de pool gaat.
+func (s *Server) revisionStillHolds(ctx context.Context, reader operations.Reader, op operations.Operation, a actor) error {
+	current, err := s.currentRevisionAs(withResourceReader(ctx, reader), op, a)
+	if err != nil {
+		return err
+	}
+	if current != op.PreviewRevision {
+		return operations.ErrRevisionMismatch
+	}
+	return nil
 }
 
 // preparerActor bouwt de voorbereider zoals hij nu is: zijn rol en het bereik
@@ -839,18 +886,25 @@ func (s *Server) handleExecuteOperation(w http.ResponseWriter, r *http.Request) 
 			return
 		}
 	}
-	current, err := s.currentRevision(r.Context(), op)
-	if err != nil {
-		writeInternal(w, s.log, err)
-		return
+	if s.beforeExecuteBegin != nil {
+		s.beforeExecuteBegin()
 	}
-	if current != op.PreviewRevision {
+	// Revisiecontrole en verbruik van het akkoord in één transactie
+	// (hoofdstuk 9): de revisie wordt onder de rijvergrendeling van de
+	// operation opnieuw uitgerekend, met de resources FOR SHARE.
+	preparer := s.preparerOrBare(r.Context(), op)
+	began, started, err := s.opts.Operations.BeginExecute(r.Context(), op.ID, s.now().UTC(),
+		func(ctx context.Context, reader operations.Reader) error {
+			return s.revisionStillHolds(ctx, reader, op, preparer)
+		})
+	switch {
+	case errors.Is(err, operations.ErrRevisionMismatch):
 		writeError(w, s.log, CodeOperationRevisionMismatch, "the resource changed; prepare again", nil)
 		return
-	}
-
-	began, started, err := s.opts.Operations.BeginExecute(r.Context(), op.ID, s.now().UTC())
-	if err != nil {
+	case errors.Is(err, operations.ErrNotFound):
+		writeError(w, s.log, CodeOperationNotFound, "not found", nil)
+		return
+	case err != nil:
 		writeInternal(w, s.log, err)
 		return
 	}
@@ -869,7 +923,7 @@ func (s *Server) handleExecuteOperation(w http.ResponseWriter, r *http.Request) 
 	}
 
 	state, outcome := s.runApproved(began)
-	finished, err := s.opts.Operations.Finish(context.WithoutCancel(r.Context()), began.ID, state, outcome, s.now().UTC())
+	finished, err := s.finishOperation(context.WithoutCancel(r.Context()), began.ID, state, outcome)
 	if err != nil {
 		writeInternal(w, s.log, err)
 		return
@@ -880,6 +934,44 @@ func (s *Server) handleExecuteOperation(w http.ResponseWriter, r *http.Request) 
 	}
 	s.auditEvent(r, "executeOperation", began.ID.String(), result, map[string]any{"capability": began.Capability})
 	writeJSON(w, http.StatusOK, operationWire(finished))
+}
+
+// finishAttempts is hoe vaak finishOperation de uitkomst probeert vast te
+// leggen voordat hij op unknown terugvalt.
+const finishAttempts = 3
+
+// finishOperation legt de uitkomst vast. Lukt dat niet, dan probeert hij het
+// opnieuw, en daarna unknown: de route liep, dus failed of executed zou een
+// schijnzekerheid zijn (review M3). Lukt ook dat niet, dan blijft de operation
+// executing en maakt RecoverInterrupted er bij de volgende start unknown van.
+func (s *Server) finishOperation(ctx context.Context, opID id.ID, state string, outcome json.RawMessage) (operations.Operation, error) {
+	finish := func(state string, outcome json.RawMessage) (operations.Operation, error) {
+		if s.finishFault != nil {
+			if err := s.finishFault(state); err != nil {
+				return operations.Operation{}, err
+			}
+		}
+		return s.opts.Operations.Finish(ctx, opID, state, outcome, s.now().UTC())
+	}
+	var lastErr error
+	for attempt := 0; attempt < finishAttempts; attempt++ {
+		if attempt > 0 {
+			time.Sleep(time.Duration(attempt) * 50 * time.Millisecond)
+		}
+		op, err := finish(state, outcome)
+		if err == nil {
+			return op, nil
+		}
+		lastErr = err
+	}
+	if s.log != nil {
+		s.log.Error("uitkomst van een operation niet vastgelegd; terugval op unknown", "operation", opID.String(), "error", lastErr.Error())
+	}
+	unknown, _ := json.Marshal(map[string]any{"error": operationErrorBody(CodeInternal, "the outcome could not be recorded")})
+	if op, err := finish(operations.StateUnknown, unknown); err == nil {
+		return op, nil
+	}
+	return operations.Operation{}, lastErr
 }
 
 // awaitOutcome wacht tot een lopende uitvoering klaar is, of geeft na
@@ -942,11 +1034,22 @@ func (s *Server) authenticatedByExecution(w http.ResponseWriter, r *http.Request
 // markering die de gate voor precies deze capability doorlaat. De context is
 // nieuw: de waarden van de aanroeper gaan niet mee, en een afgebroken
 // verbinding breekt een begonnen wijziging niet halverwege af.
-func (s *Server) runApproved(op operations.Operation) (string, json.RawMessage) {
+func (s *Server) runApproved(op operations.Operation) (state string, outcome json.RawMessage) {
 	fail := func(code, message string) (string, json.RawMessage) {
 		raw, _ := json.Marshal(map[string]any{"error": operationErrorBody(code, message)})
 		return operations.StateFailed, raw
 	}
+	// Een paniek in de route na het begin van de wijziging: de server weet niet
+	// wat er landde.
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			if s.log != nil {
+				s.log.Error("route van een operation brak af", "operation", op.ID.String(), "panic", fmt.Sprint(recovered))
+			}
+			raw, _ := json.Marshal(map[string]any{"error": operationErrorBody(CodeInternal, "the route stopped halfway")})
+			state, outcome = operations.StateUnknown, raw
+		}
+	}()
 	c, ok := capabilityByName(op.Capability)
 	if !ok {
 		return fail(CodeInternal, "unknown capability")
@@ -990,26 +1093,39 @@ func (s *Server) runApproved(op operations.Operation) (string, json.RawMessage) 
 	s.maintenanceGate(s.bodyLimit(s.mux)).ServeHTTP(rec, req)
 
 	if rec.Code >= 400 {
+		failed := failedRouteState(rec.Code, ctx.Err())
 		var envelope map[string]any
 		if json.Unmarshal(rec.Body.Bytes(), &envelope) != nil || envelope["error"] == nil {
-			return fail(CodeInternal, fmt.Sprintf("route answered %d", rec.Code))
+			raw, _ := json.Marshal(map[string]any{"error": operationErrorBody(CodeInternal, fmt.Sprintf("route answered %d", rec.Code))})
+			return failed, raw
 		}
 		raw, _ := json.Marshal(map[string]any{"error": envelope})
-		return operations.StateFailed, raw
+		return failed, raw
 	}
 	// De uitkomst draagt een job_id, nooit het antwoordlichaam van de route:
 	// dat kan gegevens bevatten die niet naar de agent horen (controle 13).
-	outcome := map[string]any{}
+	result := map[string]any{}
 	var answer map[string]any
 	if json.Unmarshal(rec.Body.Bytes(), &answer) == nil {
 		if jobID, ok := answer["job_id"].(string); ok {
 			if _, err := id.Parse(jobID); err == nil {
-				outcome["job_id"] = jobID
+				result["job_id"] = jobID
 			}
 		}
 	}
-	raw, _ := json.Marshal(outcome)
+	raw, _ := json.Marshal(result)
 	return operations.StateExecuted, raw
+}
+
+// failedRouteState kiest de toestand na een foutantwoord van de route. Een 4xx
+// is een weigering vóór de wijziging: failed. Een 5xx of een verlopen context
+// kan komen nadat de route al schreef: unknown, nooit een schijnzekerheid
+// (review M2, controle 9).
+func failedRouteState(status int, ctxErr error) string {
+	if status >= 500 || ctxErr != nil {
+		return operations.StateUnknown
+	}
+	return operations.StateFailed
 }
 
 func (s *Server) handleCancelOperation(w http.ResponseWriter, r *http.Request) {

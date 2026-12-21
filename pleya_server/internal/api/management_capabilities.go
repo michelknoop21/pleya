@@ -379,7 +379,7 @@ func classifyUpdateCollection(s *Server, ctx context.Context, a actor, p opParam
 	if err != nil || s.opts.Operations == nil {
 		return classA
 	}
-	owner, err := s.opts.Operations.CollectionOwner(ctx, listID)
+	owner, err := s.resources(ctx).CollectionOwner(ctx, listID)
 	if err == nil && owner != a.userID {
 		return classB
 	}
@@ -392,7 +392,12 @@ func classifyRevokeSession(s *Server, ctx context.Context, a actor, p opParams) 
 	if err != nil || s.opts.Auth == nil {
 		return classA2
 	}
-	owner, err := s.opts.Auth.SessionOwner(ctx, sessionID)
+	var owner id.ID
+	if r, ok := txResourceReader(ctx); ok {
+		owner, err = r.SessionOwner(ctx, sessionID)
+	} else {
+		owner, err = s.opts.Auth.SessionOwner(ctx, sessionID)
+	}
 	if err == nil && owner != a.userID {
 		return classC
 	}

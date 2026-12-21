@@ -47,3 +47,13 @@ func AsApprovedExecution(capability string) func(*http.Request) {
 		*r = *r.WithContext(withApprovedExecution(r.Context(), capability))
 	}
 }
+
+// SetExecuteHooks zet de testhaken van executeOperation: before draait vlak
+// voor het verbruik van het akkoord, fault kan het vastleggen van een uitkomst
+// laten mislukken.
+func (s *Server) SetExecuteHooks(before func(), fault func(state string) error) {
+	s.beforeExecuteBegin, s.finishFault = before, fault
+}
+
+// FailedRouteState is de keuze tussen failed en unknown na een foutantwoord.
+var FailedRouteState = failedRouteState

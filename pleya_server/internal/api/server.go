@@ -226,6 +226,11 @@ type Server struct {
 	// Haken rond het wissen van bestanden (DEC-212), alleen voor tests: vóór en
 	// na het wissen op schijf. Nil doet niets.
 	beforeMediaRemove, afterMediaRemove func()
+	// beforeExecuteBegin en finishFault zijn testhaken voor executeOperation:
+	// vlak voor het verbruik van het akkoord, en een storing bij het vastleggen
+	// van de uitkomst. In productie nil.
+	beforeExecuteBegin func()
+	finishFault        func(state string) error
 
 	pins                       *artwork.Pins
 	opts                       Options

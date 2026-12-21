@@ -319,23 +319,58 @@ func (s *Store) Approve(ctx context.Context, opID id.ID, a Approval, now time.Ti
 	return s.get(ctx, opID)
 }
 
-// BeginExecute verbruikt het akkoord: approved gaat in één atomaire UPDATE naar
-// executing. Precies één aanroeper krijgt began true; elke andere ziet de rij
-// zoals hij is, en wacht of leest de uitkomst. Een crash daarna laat de rij op
+// BeginExecute verbruikt het akkoord: approved gaat naar executing, in één
+// transactie met een rijvergrendeling op de operation (contractvoorstel
+// hoofdstuk 9). verify draait binnen die transactie en mag alleen via de
+// Reader lezen, niet via de pool: wachtende uitvoeringen houden elk een
+// verbinding vast, en een tweede verbinding van de houder zou de pool kunnen
+// uitputten. verify draait binnen die transactie, met een Reader die de
+// resources via dezelfde transactie leest en ze FOR SHARE vergrendelt: een
+// wijziging die vóór het verbruik vastlag ziet verify, een gelijktijdige
+// wacht tot het verbruik vastligt. Een fout uit verify laat de operation op
+// approved staan en komt ongewijzigd terug.
+//
+// Precies één aanroeper krijgt began true; elke andere ziet de rij zoals hij
+// is, en wacht of leest de uitkomst. Een crash daarna laat de rij op
 // executing staan, en RecoverInterrupted maakt daar unknown van, nooit
 // executed.
-func (s *Store) BeginExecute(ctx context.Context, opID id.ID, now time.Time) (Operation, bool, error) {
-	tag, err := s.pool.Exec(ctx, `
-		UPDATE management_operations SET state = 'executing', updated_at = $2, executed_at = $2
-		WHERE id = $1 AND state = 'approved' AND expires_at > $2`, opID, now)
-	if err != nil {
-		return Operation{}, false, fmt.Errorf("uitvoering beginnen: %w", err)
-	}
-	op, err := s.Get(ctx, opID, now)
+func (s *Store) BeginExecute(ctx context.Context, opID id.ID, now time.Time, verify func(context.Context, Reader) error) (Operation, bool, error) {
+	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return Operation{}, false, err
 	}
-	return op, tag.RowsAffected() == 1, nil
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var state string
+	var expires time.Time
+	err = tx.QueryRow(ctx, `SELECT state, expires_at FROM management_operations WHERE id = $1 FOR UPDATE`, opID).
+		Scan(&state, &expires)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Operation{}, false, ErrNotFound
+	}
+	if err != nil {
+		return Operation{}, false, fmt.Errorf("operation vergrendelen: %w", err)
+	}
+	if state != StateApproved || !now.Before(expires) {
+		_ = tx.Rollback(ctx)
+		op, err := s.Get(ctx, opID, now)
+		return op, false, err
+	}
+	if verify != nil {
+		if err := verify(ctx, txReader{tx: tx}); err != nil {
+			return Operation{}, false, err
+		}
+	}
+	if _, err := tx.Exec(ctx, `
+		UPDATE management_operations SET state = 'executing', updated_at = $2, executed_at = $2
+		WHERE id = $1`, opID, now); err != nil {
+		return Operation{}, false, fmt.Errorf("uitvoering beginnen: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Operation{}, false, err
+	}
+	op, err := s.get(ctx, opID)
+	return op, err == nil, err
 }
 
 // Finish legt de uitkomst vast van een operation die executing is. state is
@@ -407,6 +442,56 @@ type Store struct {
 	pool *pgxpool.Pool
 }
 
+// Reader leest de resources van een preview: de store zelf buiten een
+// transactie, of TxReader binnen de transactie van een akkoord of uitvoering.
+type Reader interface {
+	Resource(ctx context.Context, kind, rawID string) (ResourceInfo, error)
+	CollectionOwner(ctx context.Context, collectionID id.ID) (id.ID, error)
+	// SessionOwner geeft de gebruiker van een niet-ingetrokken sessie, of
+	// ErrNotFound.
+	SessionOwner(ctx context.Context, sessionID id.ID) (id.ID, error)
+}
+
+type querier interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+// txReader leest in een transactie en vergrendelt wat hij leest FOR SHARE.
+type txReader struct{ tx pgx.Tx }
+
+// TxReader geeft een Reader op tx, voor wat in de transactie van een akkoord
+// opnieuw gelezen moet worden.
+func TxReader(tx pgx.Tx) Reader { return txReader{tx: tx} }
+
+func (r txReader) Resource(ctx context.Context, kind, rawID string) (ResourceInfo, error) {
+	return readResource(ctx, r.tx, true, kind, rawID)
+}
+
+func (r txReader) CollectionOwner(ctx context.Context, collectionID id.ID) (id.ID, error) {
+	return collectionOwner(ctx, r.tx, true, collectionID)
+}
+
+func (r txReader) SessionOwner(ctx context.Context, sessionID id.ID) (id.ID, error) {
+	return sessionOwner(ctx, r.tx, true, sessionID)
+}
+
+// SessionOwner geeft de gebruiker van een niet-ingetrokken sessie.
+func (s *Store) SessionOwner(ctx context.Context, sessionID id.ID) (id.ID, error) {
+	return sessionOwner(ctx, s.pool, false, sessionID)
+}
+
+func sessionOwner(ctx context.Context, q querier, lock bool, sessionID id.ID) (id.ID, error) {
+	var owner id.ID
+	err := q.QueryRow(ctx, `SELECT user_id FROM sessions WHERE id = $1 AND revoked_at IS NULL`+lockClause(lock), sessionID).Scan(&owner)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return id.Nil, ErrNotFound
+	}
+	if err != nil {
+		return id.Nil, fmt.Errorf("sessie-eigenaar lezen: %w", err)
+	}
+	return owner, nil
+}
+
 // NewStore maakt een store op pool.
 func NewStore(pool *pgxpool.Pool) *Store { return &Store{pool: pool} }
 
@@ -414,8 +499,12 @@ func NewStore(pool *pgxpool.Pool) *Store { return &Store{pool: pool} }
 // "de collectie van een ander beheren" van een eigen wijziging te onderscheiden
 // (contractvoorstel hoofdstuk 9).
 func (s *Store) CollectionOwner(ctx context.Context, collectionID id.ID) (id.ID, error) {
+	return collectionOwner(ctx, s.pool, false, collectionID)
+}
+
+func collectionOwner(ctx context.Context, q querier, lock bool, collectionID id.ID) (id.ID, error) {
 	var owner id.ID
-	err := s.pool.QueryRow(ctx, `SELECT owner_id FROM collections WHERE id = $1`, collectionID).Scan(&owner)
+	err := q.QueryRow(ctx, `SELECT owner_id FROM collections WHERE id = $1`+lockClause(lock), collectionID).Scan(&owner)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return id.Nil, ErrNotFound
 	}
@@ -462,10 +551,23 @@ var resourceQueries = map[string]string{
 // of een resource die niet bestaat geeft Found false en geen fout: de route
 // zelf antwoordt bij het uitvoeren, en de revisie legt de afwezigheid vast.
 func (s *Store) Resource(ctx context.Context, kind, rawID string) (ResourceInfo, error) {
+	return readResource(ctx, s.pool, false, kind, rawID)
+}
+
+// lockClause vergrendelt een gelezen rij tot het einde van de transactie.
+func lockClause(lock bool) string {
+	if lock {
+		return " FOR SHARE"
+	}
+	return ""
+}
+
+func readResource(ctx context.Context, q querier, lock bool, kind, rawID string) (ResourceInfo, error) {
 	switch kind {
 	case "settings":
 		var state []byte
-		err := s.pool.QueryRow(ctx, `SELECT coalesce(jsonb_object_agg(key, value ORDER BY key), '{}'::jsonb) FROM server_settings`).Scan(&state)
+		err := q.QueryRow(ctx, `SELECT coalesce(jsonb_object_agg(key, value ORDER BY key), '{}'::jsonb)
+			FROM (SELECT key, value FROM server_settings`+lockClause(lock)+`) s`).Scan(&state)
 		if err != nil {
 			return ResourceInfo{}, fmt.Errorf("instellingen lezen: %w", err)
 		}
@@ -486,7 +588,7 @@ func (s *Store) Resource(ctx context.Context, kind, rawID string) (ResourceInfo,
 	var label string
 	var owner *id.ID
 	var state []byte
-	err = s.pool.QueryRow(ctx, query, resourceID).Scan(&label, &owner, &state)
+	err = q.QueryRow(ctx, query+lockClause(lock), resourceID).Scan(&label, &owner, &state)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ResourceInfo{State: json.RawMessage(`null`)}, nil
 	}

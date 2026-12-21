@@ -401,7 +401,7 @@ func TestG1InterruptedExecutionBecomesUnknown(t *testing.T) {
 	// executing en er is niets uitgevoerd.
 	store := mgmtops.NewStore(e.pool)
 	opID, _ := id.Parse(op.ID)
-	if _, began, err := store.BeginExecute(context.Background(), opID, time.Now().UTC()); err != nil || !began {
+	if _, began, err := store.BeginExecute(context.Background(), opID, time.Now().UTC(), nil); err != nil || !began {
 		t.Fatalf("beginnen: %v %v", began, err)
 	}
 	// De herstart.
