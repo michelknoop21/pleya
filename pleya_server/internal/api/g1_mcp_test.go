@@ -171,6 +171,23 @@ func TestG1MCPNeverReachesTheOldRoute(t *testing.T) {
 	if err := e.pool.QueryRow(context.Background(), `SELECT count(*) FROM management_operations WHERE capability = 'updateUser'`).Scan(&n); err != nil || n != 0 {
 		t.Fatalf("operations voor updateUser: %d %v", n, err)
 	}
+
+	// Keuze 12.1: een mens die via /mcp met een sessie een rol wijzigt, krijgt
+	// een operation van klasse b, geen passkey; de rol verandert pas na het akkoord.
+	op := mcpOperation(t, e.mcpCall("updateUser", map[string]any{
+		"path": map[string]any{"id": user.ID}, "body": map[string]any{"role": "admin"}, "idempotency_key": opKey("sessierol"),
+	}))
+	if op.Class != "b" || op.Actor.Via != "mcp" || op.State != "awaiting_approval" {
+		t.Fatalf("rolwijziging met een sessie via MCP: %+v", op)
+	}
+	if err := e.pool.QueryRow(context.Background(), `SELECT role FROM users WHERE id = $1`, user.ID).Scan(&currentRole); err != nil || currentRole != "member" {
+		t.Fatalf("de rol veranderde voor het akkoord: %q %v", currentRole, err)
+	}
+	e.approveOp(op, http.StatusOK)
+	done := mcpOperation(t, e.mcpCall("executeOperation", map[string]any{"path": map[string]any{"operation_id": op.ID}}))
+	if err := e.pool.QueryRow(context.Background(), `SELECT role FROM users WHERE id = $1`, user.ID).Scan(&currentRole); err != nil || done.State != "executed" || currentRole != "admin" {
+		t.Fatalf("na het akkoord: %+v, rol %q %v", done, currentRole, err)
+	}
 }
 
 // Een lid ziet de G1-lees- en besturingstools en de voorbereidtools die hij
