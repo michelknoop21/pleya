@@ -54,7 +54,7 @@ kaartonderregel 12 (11), knop 15, chip 14, tabellabel 12 uppercase met 0,04 em s
 | | ≥ 1600 | 1200 tot 1599 | 900 tot 1199 | < 900 |
 | --- | --- | --- | --- | --- |
 | Navigatie | zijbalk (beheer: topnav) | zijbalk (beheer: topnav) | zijbalk (beheer: topnav, smaller zoekveld) | kop + tabbalk (vast onder) |
-| Hero | 21:9, tekst linksonder, scrim links | 21:9 | 16:9 | portret 520 px, tekst gecentreerd onder, scrim onder |
+| Hero | 21:9, tekst linksonder, scrim links (Home: de tvOS-billboard, zie "Navigatie op breed") | 21:9 | 16:9 | portret 520 px, tekst gecentreerd onder, scrim onder |
 | Rails | bleed tot de rand, fade rechts | idem | idem | idem, posters 110 |
 | Raster | `auto-fill` op `--poster-w` | idem | idem | 3 kolommen |
 | Detail | backdrop-hero met kolom links, panelen in 2 kolommen | idem | idem | 16:9-voorvertoning, titel in Inter, knoppen vol breed, iconknoppen op één rij |
