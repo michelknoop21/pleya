@@ -99,6 +99,19 @@ func TestErrorRegisterMatchesTheSpecification(t *testing.T) {
 		"server.backup_not_restorable":       {409, false},
 		"playback.file_corrupt":              {422, false},
 		"playback.selection_invalid":         {400, false},
+		// G1 (contractvoorstel hoofdstuk 7): het domein operation en de
+		// laatste beheerder.
+		"auth.last_admin":                      {409, false},
+		"operation.not_found":                  {404, false},
+		"operation.expired":                    {409, false},
+		"operation.revision_mismatch":          {409, false},
+		"operation.not_approved":               {409, false},
+		"operation.approval_channel_forbidden": {403, false},
+		"operation.approval_required":          {403, false},
+		"operation.secure_context_required":    {409, false},
+		"operation.passkey_required":           {403, false},
+		"operation.permission_revoked":         {403, false},
+		"operation.already_finished":           {409, false},
 	}
 
 	want[CodeInvalidOverride] = struct {

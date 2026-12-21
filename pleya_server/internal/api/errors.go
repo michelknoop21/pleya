@@ -61,6 +61,11 @@ const (
 	CodeOwnerImmutable  = "auth.owner_immutable"
 	CodeSessionNotFound = "auth.session_not_found"
 
+	// CodeLastAdmin: na deze rolwijziging of dit verwijderen blijft er geen
+	// owner of admin over (G1, contractvoorstel hoofdstuk 8). 409 zoals
+	// auth.owner_immutable: de aanvraag is geldig, de toestand verbiedt hem.
+	CodeLastAdmin = "auth.last_admin"
+
 	// CodePermissionNotAllowed is de code die venster 1 toevoegt voor een
 	// rechtencombinatie die de rol van het doel verbiedt (J.2 rij 11): manage
 	// voor een restricted (DEC-119 paragraaf 3). Tot nu toe droeg dat geval
@@ -329,15 +334,27 @@ var errorTable = map[string]struct {
 	CodeArtworkSourceChanged:     {http.StatusConflict, false},
 	CodeArtworkImageInvalid:      {http.StatusBadGateway, false},
 
-	CodeUserNotFound:         {http.StatusNotFound, false},
-	CodeUsernameTaken:        {http.StatusConflict, false},
-	CodeOwnerImmutable:       {http.StatusConflict, false},
-	CodeSessionNotFound:      {http.StatusNotFound, false},
-	CodePermissionNotAllowed: {http.StatusConflict, false},
-	CodeScopeExceedsRole:     {http.StatusBadRequest, false},
-	CodeScopeInsufficient:    {http.StatusForbidden, false},
-	CodeOriginRejected:       {http.StatusForbidden, false},
-	CodeDeviceKeyInvalid:     {http.StatusBadRequest, false},
+	CodeUserNotFound:    {http.StatusNotFound, false},
+	CodeUsernameTaken:   {http.StatusConflict, false},
+	CodeOwnerImmutable:  {http.StatusConflict, false},
+	CodeSessionNotFound: {http.StatusNotFound, false},
+	CodeLastAdmin:       {http.StatusConflict, false},
+
+	CodeOperationNotFound:          {http.StatusNotFound, false},
+	CodeOperationExpired:           {http.StatusConflict, false},
+	CodeOperationRevisionMismatch:  {http.StatusConflict, false},
+	CodeOperationNotApproved:       {http.StatusConflict, false},
+	CodeOperationChannelForbidden:  {http.StatusForbidden, false},
+	CodeOperationApprovalRequired:  {http.StatusForbidden, false},
+	CodeOperationSecureContext:     {http.StatusConflict, false},
+	CodeOperationPasskeyRequired:   {http.StatusForbidden, false},
+	CodeOperationPermissionRevoked: {http.StatusForbidden, false},
+	CodeOperationAlreadyFinished:   {http.StatusConflict, false},
+	CodePermissionNotAllowed:       {http.StatusConflict, false},
+	CodeScopeExceedsRole:           {http.StatusBadRequest, false},
+	CodeScopeInsufficient:          {http.StatusForbidden, false},
+	CodeOriginRejected:             {http.StatusForbidden, false},
+	CodeDeviceKeyInvalid:           {http.StatusBadRequest, false},
 
 	CodeNotFound:                {http.StatusNotFound, false},
 	CodeScanInProgress:          {http.StatusConflict, true},
@@ -467,6 +484,21 @@ func registeredStatus(code string) (int, bool) {
 	entry, ok := errorTable[code]
 	return entry.status, ok
 }
+
+// Het foutdomein operation van G1 (Roadmap C-05/S16, contractvoorstel
+// hoofdstuk 7). Eén domein voor de operations-laag en het akkoord.
+const (
+	CodeOperationNotFound          = "operation.not_found"
+	CodeOperationExpired           = "operation.expired"
+	CodeOperationRevisionMismatch  = "operation.revision_mismatch"
+	CodeOperationNotApproved       = "operation.not_approved"
+	CodeOperationChannelForbidden  = "operation.approval_channel_forbidden"
+	CodeOperationApprovalRequired  = "operation.approval_required"
+	CodeOperationSecureContext     = "operation.secure_context_required"
+	CodeOperationPasskeyRequired   = "operation.passkey_required"
+	CodeOperationPermissionRevoked = "operation.permission_revoked"
+	CodeOperationAlreadyFinished   = "operation.already_finished"
+)
 
 // Read-only provider preview errors never contain provider text or credentials.
 const (

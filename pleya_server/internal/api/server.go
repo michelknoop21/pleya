@@ -25,6 +25,7 @@ import (
 	"github.com/edde746/plezy/pleya_server/internal/memory"
 	"github.com/edde746/plezy/pleya_server/internal/metadata"
 	"github.com/edde746/plezy/pleya_server/internal/metrics"
+	"github.com/edde746/plezy/pleya_server/internal/operations"
 	"github.com/edde746/plezy/pleya_server/internal/personal"
 	"github.com/edde746/plezy/pleya_server/internal/push"
 	"github.com/edde746/plezy/pleya_server/internal/settings"
@@ -41,6 +42,14 @@ type Options struct {
 	Personal  *personal.Store
 	Downloads *downloads.Store
 	Memory    *memory.Store
+
+	// Operations bewaart de voorbereide beheerhandelingen en akkoorden van G1
+	// (Roadmap C-05/S16). Nil laat de routes onder /management en
+	// /auth/webauthn antwoorden zoals een onbekend endpoint, en
+	// capabilities.management_operations staat dan uit. De gate op de oude
+	// routes geldt ook zonder store: een API-token krijgt dan nergens een
+	// akkoord, en dat is strenger, niet ruimer.
+	Operations *operations.Store
 
 	// Backups maakt, controleert en herstelt back-ups (S25). Nil laat de routes
 	// onder /backups antwoorden zoals een onbekend endpoint, en
