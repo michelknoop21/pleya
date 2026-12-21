@@ -357,6 +357,9 @@ Apple TV.
 
 Elk punt hieronder vervangt of wijzigt iets dat al is goedgekeurd.
 
+De uitkomst per keuze (besloten op 21 december 2026, gedelegeerd door Michel) staat in de
+[README van de galerij](../assets/ui-herziening-2026-12/README.md#keuzes-en-uitkomst).
+
 | # | Keuze | Vervangt of wijzigt |
 |---|---|---|
 | 1 | iPhone-Home zonder chipbalk en met een kop van drie elementen (I1) | Home-comps, audit §9a |
