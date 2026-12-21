@@ -1485,12 +1485,12 @@ class _MainScreenState extends State<MainScreen>
       _identityRefreshes = 0;
       return;
     }
-    if (companionRemote.hostHasClient) return;
+    if (companionRemote.hostHasClient || companionRemote.outgoingFlyActive) return;
     // Every check for the first minutes, then every quarter of an hour: an
     // account that will not come back (a revoked sign-in) must not fill the log.
     final n = _identityRefreshes++;
     if (n >= 5 && n % 15 != 0) return;
-    await ensureCompanionRemoteCrypto(context);
+    await ensureCompanionRemoteCrypto(context, forHostUpkeep: true);
   }
 
   @override

@@ -284,6 +284,7 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
     PlexAccountConnection? account,
     PlexHomeResolver? plexHomeForConnection,
     PleyaTicketFetchFor? pleyaTicketFetch,
+    bool forHostUpkeep = false,
   }) async {
     await activeProfile.initialize();
     final profile = activeProfile.active;
@@ -292,7 +293,7 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
       return false;
     }
 
-    final nextContexts = await _buildAuthContextsForProfile(
+    final next = await _buildAuthContextsForProfile(
       profile: profile,
       connections: connections,
       profileConnections: profileConnections,
@@ -303,6 +304,20 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
       pleyaTicketFetch: pleyaTicketFetch,
     );
 
+    // A ticket fetch, or a host still binding, can let a user start a Fly.
+    // Keep the installed identities (and the retry flag) until upkeep is safe.
+    await _hostStarting;
+    if (forHostUpkeep &&
+        (isDisposed ||
+            activeProfile.active?.id != profile.id ||
+            !isHostServerRunning ||
+            hostHasClient ||
+            outgoingFlyActive)) {
+      return isCryptoReady;
+    }
+
+    final nextContexts = next.contexts;
+    _identitiesIncomplete = next.incomplete;
     if (nextContexts.isEmpty) {
       if (isCryptoReady) await _prepareForCryptoRebuild();
       appLogger.w('CompanionRemote: Cannot init crypto — no active profile identities');
@@ -313,10 +328,7 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
       return true;
     }
 
-    // A host that ran keeps running under the new identity: a search that
-    // rebuilds the identity must not leave this device unreachable (A-23d).
-    // A start under way counts as running, so it finishes first.
-    await _hostStarting;
+    // A search that rebuilds the identity must not leave the host unreachable.
     final hostToRestore = isHostServerRunning ? (handoffOnly: _handoffOnly) : null;
     await _prepareForCryptoRebuild();
     _authContexts = nextContexts;
@@ -328,7 +340,7 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
     return true;
   }
 
-  Future<List<RemoteAuthContext>> _buildAuthContextsForProfile({
+  Future<({List<RemoteAuthContext> contexts, bool incomplete})> _buildAuthContextsForProfile({
     required Profile profile,
     required ConnectionRegistry connections,
     required ProfileConnectionRegistry profileConnections,
@@ -341,7 +353,7 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
     final contexts = <RemoteAuthContext>[];
     final seen = <String>{};
     final pleyaAccounts = <PleyaServerConnection>[];
-    _identitiesIncomplete = false;
+    var incomplete = false;
     final all = await connections.list();
     final byId = {for (final c in all) c.id: c};
 
@@ -403,7 +415,7 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
       if (deviceId == null || pleyaTicketFetch == null) {
         // Without a ticket nobody could prove who they are: no Pleya Server Fly.
         appLogger.w('CompanionRemote: Skipping Pleya Server remote identity: no device id or ticket source');
-        _identitiesIncomplete = true;
+        incomplete = true;
       } else {
         PleyaCompanionIdentity identityFor(PleyaServerConnection account) {
           Future<PleyaCompanionTicket> fetch(String deviceKey) => pleyaTicketFetch(account, deviceKey);
@@ -419,12 +431,12 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
           onDevice: all,
           deviceId: deviceId,
           identityFor: identityFor,
-          onSkipped: () => _identitiesIncomplete = true,
+          onSkipped: () => incomplete = true,
         )).forEach(addContext);
       }
     }
 
-    return contexts;
+    return (contexts: contexts, incomplete: incomplete);
   }
 
   Future<RemoteAuthContext?> _createPlexAuthContext({
@@ -521,8 +533,6 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
   }
 
   Future<void> _prepareForCryptoRebuild() async {
-    // A host that is still binding would otherwise survive under the old identity.
-    await _hostStarting;
     if (isInSession || isHostServerRunning) {
       await stopHostServer();
     } else {
@@ -687,10 +697,13 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
     }
     // No network at all: a restart could not announce anything either.
     if (now.isEmpty) return false;
-    // The beacon reaches no interface: the sockets died, whatever the addresses
-    // say. Not for a phone: it is found through its answers to an Apple TV, and
-    // iOS may drop its own broadcast for good.
-    if (!_handoffOnly && _discoveryService?.beaconSilent == true) return true;
+    final discovery = _discoveryService;
+    // A full host needs a working broadcast. An iPhone can answer Apple TV
+    // without an outgoing beacon, but it does need its responder socket.
+    if (discovery != null &&
+        (_handoffOnly ? discovery.answerSocketUnavailable : !discovery.isBroadcasting || discovery.beaconSilent)) {
+      return true;
+    }
     return !(now.length == _hostIps.length && now.containsAll(_hostIps));
   }
 
