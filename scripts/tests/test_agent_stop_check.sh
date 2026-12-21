@@ -136,6 +136,13 @@ if command -v dart >/dev/null 2>&1; then
   rm lib/model/d.dart
 else
   echo "SKIP formatteringsgeval: dart niet aanwezig"
+  # Zonder dart (zoals in een cloudsessie) laat de hook door, met een
+  # melding die de gebruiker ziet.
+  printf 'class   C{}\n' >lib/model/d.dart
+  check "zonder dart laat door" 0 false
+  expect_in out '"systemMessage"' "zonder dart geen systemMessage"
+  expect_in out "dart ontbreekt" "zonder dart meldt niet wat ontbreekt"
+  rm lib/model/d.dart
 fi
 
 echo "$pass geslaagd, $fail mislukt ($("$hook_bash" -c 'echo $BASH_VERSION'))"

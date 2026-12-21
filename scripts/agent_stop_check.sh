@@ -17,7 +17,8 @@
 # Wat hij controleert, alleen buiten docs/ en niet op Markdown:
 #   1. git diff --check (witruimte en achtergebleven conflictmarkeringen)
 #   2. conflictmarkeringen in nieuwe, nog niet gevolgde bestanden
-#   3. dart format op de gewijzigde Dart-bestanden (alleen als dart er is)
+#   3. dart format op de gewijzigde Dart-bestanden (ontbreekt dart, dan laat
+#      hij door met een systemMessage)
 #   4. versheid van gegenereerde .g.dart/.freezed.dart naast gewijzigde bronnen
 #
 # Alleen lichte controles: dart format staat in scripts/pleya_command_route.py
@@ -61,6 +62,24 @@ print(str(value).lower() if isinstance(value, bool) else value)
   printf '%s' "$input" \
     | tr -d '\n' \
     | sed -n 's/.*"'"$1"'"[[:space:]]*:[[:space:]]*"\{0,1\}\([A-Za-z0-9_-]*\).*/\1/p'
+}
+
+# Een melding voor de gebruiker bij exit 0. Claude Code toont alleen het veld
+# systemMessage uit geldige JSON op stdout; platte tekst komt alleen in het
+# debuglog.
+emit_message() {
+  local message="$1"
+  if command -v python3 >/dev/null 2>&1 \
+    && python3 -c 'import json, sys; print(json.dumps({"systemMessage": sys.argv[1]}))' "$message" 2>/dev/null; then
+    return 0
+  fi
+  # Zonder python3 de JSON zelf escapen.
+  message=${message//\\/\\\\}
+  message=${message//\"/\\\"}
+  message=${message//$'\t'/\\t}
+  message=${message//$'\r'/}
+  message=${message//$'\n'/\\n}
+  printf '{"systemMessage": "%s"}\n' "$message"
 }
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
@@ -180,7 +199,7 @@ fi
 
 if [ ${#problems[@]} -eq 0 ]; then
   rm -f "$counter"
-  [ -n "$format_note" ] && echo "agent_stop_check: $format_note"
+  [ -n "$format_note" ] && emit_message "agent_stop_check: $format_note"
   exit 0
 fi
 
@@ -193,18 +212,7 @@ report="$(printf '%s\n\n' "${problems[@]}")"
 if [ "$tries" -ge "$max" ]; then
   rm -f "$counter"
   # Opgeven: de beurt mag eindigen, de gebruiker ziet wat er nog faalt.
-  message="Stop-hook gaf op na $tries pogingen. Nog open:"$'\n'"$report"
-  if command -v python3 >/dev/null 2>&1 \
-    && python3 -c 'import json, sys; print(json.dumps({"systemMessage": sys.argv[1]}))' "$message" 2>/dev/null; then
-    exit 0
-  fi
-  # Zonder python3 de JSON zelf escapen: alleen systemMessage komt bij de gebruiker.
-  message=${message//\\/\\\\}
-  message=${message//\"/\\\"}
-  message=${message//$'\t'/\\t}
-  message=${message//$'\r'/}
-  message=${message//$'\n'/\\n}
-  printf '{"systemMessage": "%s"}\n' "$message"
+  emit_message "Stop-hook gaf op na $tries pogingen. Nog open:"$'\n'"$report"
   exit 0
 fi
 
