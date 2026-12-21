@@ -1,6 +1,8 @@
 # Refresh-pogingskenmerk: server en contract (C-05-REFRESH)
 
-Roadmap: C-05. Besluit: DEC-XXX (refresh-pogingskenmerk). Branch `claude/pleya-server-refresh-bewijs`, gestapeld op `claude/pleya-server-inlog` (PR #723; die eerst mergen). Voorgesteld in het door Michel op 20 december 2026 goedgekeurde plan; het protocolvenster is open zodra Michel de PR merget. Unified impact: geen.
+Roadmap: C-05. Besluit: DEC-204 (refresh-pogingskenmerk). Branch `claude/pleya-server-refresh-bewijs`, gestapeld op `claude/pleya-server-inlog` (PR #723; die eerst mergen). Voorgesteld in het door Michel op 20 december 2026 goedgekeurde plan; het protocolvenster is op 21 december geopend door Michels expliciete akkoord voor de merge van #724. Unified impact: geen.
+
+**Vrijgavecheck 21 december 2026:** main `7739bb64b`; NAS-test en productie rapporteren migratie `0038` en `refresh_attempt: true`; productie is gezond en de tunnel is verbonden. App Store Connect meldt 2.8.1 (471) voor iOS en tvOS als geldig en beschikbaar voor intern testen. Geen fysieke slaapacceptatie. De bevindingen hieronder beschrijven het oorspronkelijke branchbewijs.
 
 ## Commits
 

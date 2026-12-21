@@ -20,7 +20,7 @@ Soorten werk:
 
 | Regel | Wat ontbreekt | Soort |
 | --- | --- | --- |
-| C-05-REFRESH | Server met migratie `0038` uitrollen (eerst test, dan productie), build met de client, een nacht slaap op Apple TV en iPhone | NAS, toestel |
+| C-05-REFRESH | Uitrol op test en productie en TestFlight 471 zijn gedaan (21 december, DEC-204). Open: een nacht slaap op Apple TV, het inloggedrag op iPhone en zo nodig toestel- en serverlog naast elkaar | toestel |
 | BP-08b bouw | Productie-serverupgrade en fysieke acceptatie | NAS, toestel |
 | BP-08b ontwerp | Geen open punt in de regel; gaat dicht met BP-08b bouw | besluit |
 
@@ -95,7 +95,7 @@ Soorten werk:
 | S7.2-avatar | Contractveld (`User` heeft geen beeld) of laten vervallen |
 | S25.7 | Off-site bestemming en waar `PLEYA_SERVER_BACKUP_KEY` buiten de NAS staat |
 | P7, PS-5-hardwareronde | Niet `[~]` en dus buiten dit plan, maar OVERDUE sinds 25 september 2026 en blokkerend voor App Review; kan mee in de toestelronde |
-| Ongenummerde besluiten | Twaalf eerdere koppen in `docs/DECISIONS.md` heten nog `DEC-XXX`, ook besluiten die al gemerged en geaccepteerd zijn (onder meer media verwijderen, startpositie, drie servergaten, bibliotheekonderhoud, companion-ticket, refresh-pogingskenmerk), terwijl AGENTS.md het nummer bij de merge toekent. Een aparte docs-PR geeft ze nummers en zet de verwijzingen om |
+| Ongenummerde besluiten | Elf eerdere koppen in `docs/DECISIONS.md` heten nog `DEC-XXX`, ook besluiten die al gemerged en geaccepteerd zijn (onder meer media verwijderen, startpositie, drie servergaten, bibliotheekonderhoud, companion-ticket; het refresh-pogingskenmerk is inmiddels DEC-204), terwijl AGENTS.md het nummer bij de merge toekent. Een aparte docs-PR geeft ze nummers en zet de verwijzingen om |
 
 ## Buiten dit plan
 
