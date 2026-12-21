@@ -250,7 +250,7 @@ en minstens één mediaroot bij het opstarten schrijfbaar bleek (17h, DEC-XXX). 
 dan biedt een client verwijderen op deze server niet aan.
 
 `capabilities.refresh_attempt` zegt dat `POST /auth/refresh` het optionele `attempt_id` kent (6.3,
-17d.6, DEC-XXX refresh-pogingskenmerk). Afwezig is false, en dan stuurt een client het veld niet: de
+17d.6, DEC-204). Afwezig is false, en dan stuurt een client het veld niet: de
 body is gesloten, dus een server zonder de vlag weigert de hele aanvraag met `auth.token_invalid`, en
 dat is geen oordeel over het token.
 
@@ -1831,7 +1831,7 @@ regel erbij en sluit niet zonder (K.3 van het securityplan).
 | 110 | `POST /items/{id}/watch-state` | kijkstatus van een hele serie in één aanvraag | klasse `authenticated` en elke rol, over de eigen kijkstatus; item buiten de bibliotheken van de aanvrager `404` zoals regel 12 (14.1c, DEC-XXX) |
 | 111 | `POST /items/{id}/refresh-metadata` | een providerronde over één titel | klasse `admin`, `404` voor de rest; afgewezen en onbesliste titels blijven buiten (17f, DEC-XXX) |
 | 112 | `DELETE /items/{id}` | bestanden van de opslag wissen | klasse `admin` én recht `manage` op de bibliotheek: buiten zicht `404`, zichtbaar maar geen owner of admin met `manage` `403` `library.delete_not_permitted`; een API-token `403` `auth.scope_insufficient`; standaard uit (17h, DEC-XXX) |
-| 113 | `POST /auth/refresh` met `attempt_id` | een ingetrokken of doorgegane sessie terughalen met een oud refreshtoken | klasse `public`, dus geen rol; de beslissing is het bewijs. Buiten het respijtvenster alleen een nieuw paar als het kenmerk gelijk is aan dat van de rotatie, de opvolger nooit is aangeboden, de sessie niet is ingetrokken en het oude token niet verlopen is; anders `auth.refresh_token_reused` zoals zonder het veld. In cookiemodus `auth.token_invalid` zonder rotatie (17d.6, DEC-XXX refresh-pogingskenmerk) |
+| 113 | `POST /auth/refresh` met `attempt_id` | een ingetrokken of doorgegane sessie terughalen met een oud refreshtoken | klasse `public`, dus geen rol; de beslissing is het bewijs. Buiten het respijtvenster alleen een nieuw paar als het kenmerk gelijk is aan dat van de rotatie, de opvolger nooit is aangeboden, de sessie niet is ingetrokken en het oude token niet verlopen is; anders `auth.refresh_token_reused` zoals zonder het veld. In cookiemodus `auth.token_invalid` zonder rotatie (17d.6, DEC-204) |
 
 
 **Regel 27 is de eerste regel op een `public`-endpoint, en daarom heeft hij een andere vorm dan de
@@ -2450,7 +2450,7 @@ origin-lijst prijsgeven aan wie hem afloopt.
 
 ### 17d.6 `attempt_id`, het pogingskenmerk van een verversing
 
-Beschikbaar wanneer `capabilities.refresh_attempt` waar is (DEC-XXX, refresh-pogingskenmerk). Alleen
+Beschikbaar wanneer `capabilities.refresh_attempt` waar is (DEC-204). Alleen
 in tokenmodus; de cookiemodus van Pleya Web verandert niet.
 
 Het respijtvenster uit 6.3 is een tijdvenster, en een tijdvenster helpt een dief evenveel als de
@@ -2518,7 +2518,7 @@ opvolger aanbiedt, is de poging voorbij: het oude token met het kenmerk is daarn
 | 6, enumwaarde | er komt geen enumwaarde bij, en ook geen foutcode, route of antwoordveld buiten de vlag |
 
 De dreigingsanalyse (een dief met alleen het oude token, een dief met token en kenmerk, twee houders
-die om en om aanbieden) staat in DEC-XXX (refresh-pogingskenmerk) en is matrixregel 113.
+die om en om aanbieden) staat in DEC-204 (refresh-pogingskenmerk) en is matrixregel 113.
 
 ---
 
