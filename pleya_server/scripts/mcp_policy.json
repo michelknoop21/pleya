@@ -129,7 +129,6 @@
   "setTrackPreference": {"method": "PUT", "path": "/track-preferences/{item_id}", "access": "prepare", "classes": ["a"], "reason": "G1 klasse a: eigen account, omkeerbaar; voorbereiden met preview, akkoord door de voorbereider in Pleya Web."},
   "setUserPermissions": {"method": "PUT", "path": "/users/{id}/permissions", "access": "prepare", "classes": ["c"], "reason": "G1 klasse c: zwaar; voorbereiden met preview, akkoord met een passkey over de HTTPS-route."},
   "startOperationApproval": {"method": "POST", "path": "/management/operations/{operation_id}/approve/options", "access": "blocked", "reason": "G1: akkoord alleen met een menselijke sessie in Pleya Web, nooit via MCP (hoofdstuk 3)."},
-  "startPasskeyDeletion": {"method": "POST", "path": "/auth/webauthn/credentials/{credential_id}/deletion/options", "access": "blocked", "reason": "G1: passkeys beheert alleen een mens in Pleya Web (hoofdstuk 6)."},
   "startPasskeyRegistration": {"method": "POST", "path": "/auth/webauthn/registration/options", "access": "blocked", "reason": "G1: passkeys registreert alleen een mens in Pleya Web, nooit via MCP (hoofdstuk 6)."},
   "startScan": {"method": "POST", "path": "/libraries/{library_id}/scan", "access": "prepare", "classes": ["b"], "reason": "G1 klasse b: beheer; voorbereiden met preview, akkoord door een beheerder in Pleya Web."},
   "stopPlaybackSession": {"method": "DELETE", "path": "/playback/sessions/{session_id}", "access": "blocked", "reason": "Afspeel- en sessiestaat van een client; buiten de G1-capabilities, dus geen tool."},

@@ -474,7 +474,7 @@ func TestG1PasskeyRegistrationRefusals(t *testing.T) {
 	if !strings.Contains(start2.Body.String(), `"confirmation"`) {
 		t.Fatalf("geen bevestiging gevraagd: %s", start2.Body.String())
 	}
-	// Zonder bevestiging afronden toetst TestG1DeleteThenRegisterSkipsNoConfirmation;
+	// Zonder bevestiging afronden toetst TestG1RegistrationRaceNeedsConfirmation;
 	// hier een vreemde sleutel als bevestiging. De rate limit op het wachtwoord
 	// (vijf per minuut) laat in één test niet meer nieuwe opties toe.
 	stranger := newAuthenticator(t)
@@ -493,7 +493,7 @@ func TestG1PasskeyRegistrationRefusals(t *testing.T) {
 		t.Errorf("tweede passkey met bevestiging: %d %s", rec.Code, rec.Body.String())
 	}
 
-	// Verwijderen staat in TestG1DeletingOwnPasskeyNeedsAnAssertion
+	// Verwijderen staat in TestG1DeletingOwnPasskeyNeedsThePassword
 	// (g1_fix_passkey_test.go), met een eigen budget voor de rate limit op het
 	// wachtwoord.
 }

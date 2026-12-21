@@ -38,9 +38,6 @@ var (
 const (
 	PurposeRegistration = "registration"
 	PurposeApproval     = "approval"
-	// PurposeDeletion bevestigt het verwijderen van een eigen passkey met een
-	// assertie van een passkey van hetzelfde account.
-	PurposeDeletion = "deletion"
 )
 
 // ChallengeTTL is de levensduur van een challenge (hoofdstuk 6).
@@ -76,10 +73,8 @@ type Challenge struct {
 	SessionData      json.RawMessage
 	ConfirmChallenge []byte
 	ConfirmData      json.RawMessage
-	// TargetCredentialID is bij PurposeDeletion de passkey die weg mag.
-	TargetCredentialID *id.ID
-	ExpiresAt          time.Time
-	UsedAt             *time.Time
+	ExpiresAt        time.Time
+	UsedAt           *time.Time
 }
 
 // Store is de opslag.
@@ -134,12 +129,10 @@ func (s *Store) AnyUsable(ctx context.Context, userID id.ID) (bool, error) {
 func (s *Store) CreateChallenge(ctx context.Context, c Challenge, now time.Time) error {
 	_, err := s.pool.Exec(ctx, `
 		INSERT INTO webauthn_challenges (id, purpose, challenge, user_id, session_id, operation_id,
-			params_hash, preview_revision, session_data, confirm_challenge, confirm_data,
-			target_credential_id, expires_at, created_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
+			params_hash, preview_revision, session_data, confirm_challenge, confirm_data, expires_at, created_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
 		c.ID, c.Purpose, c.Challenge, c.UserID, c.SessionID, c.OperationID, c.ParamsHash, c.PreviewRevision,
-		[]byte(c.SessionData), nullBytes(c.ConfirmChallenge), nullJSON(c.ConfirmData), c.TargetCredentialID,
-		c.ExpiresAt, now)
+		[]byte(c.SessionData), nullBytes(c.ConfirmChallenge), nullJSON(c.ConfirmData), c.ExpiresAt, now)
 	if err != nil {
 		return fmt.Errorf("challenge vastleggen: %w", err)
 	}
@@ -153,11 +146,10 @@ func (s *Store) OpenChallenge(ctx context.Context, challenge []byte, now time.Ti
 	var confirmData []byte
 	err := s.pool.QueryRow(ctx, `
 		SELECT id, purpose, challenge, user_id, session_id, operation_id, params_hash, preview_revision,
-			session_data, confirm_challenge, confirm_data, target_credential_id, expires_at, used_at
+			session_data, confirm_challenge, confirm_data, expires_at, used_at
 		FROM webauthn_challenges WHERE challenge = $1`, challenge).
 		Scan(&c.ID, &c.Purpose, &c.Challenge, &c.UserID, &c.SessionID, &c.OperationID, &c.ParamsHash,
-			&c.PreviewRevision, &c.SessionData, &c.ConfirmChallenge, &confirmData, &c.TargetCredentialID,
-			&c.ExpiresAt, &c.UsedAt)
+			&c.PreviewRevision, &c.SessionData, &c.ConfirmChallenge, &confirmData, &c.ExpiresAt, &c.UsedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return c, ErrChallengeInvalid
 	}
@@ -195,11 +187,6 @@ func (s *Store) Burn(ctx context.Context, challengeID id.ID, now time.Time) erro
 		return fmt.Errorf("challenge verbruiken: %w", err)
 	}
 	return nil
-}
-
-// Get leest één passkey op zijn id, van welk account ook.
-func (s *Store) Get(ctx context.Context, passkeyID id.ID) (Credential, error) {
-	return scanCredential(s.pool.QueryRow(ctx, `SELECT `+credentialColumns+` FROM webauthn_credentials WHERE id = $1`, passkeyID))
 }
 
 // lockAccount vergrendelt de gebruikersrij in tx, zodat registreren en
@@ -289,10 +276,9 @@ func (s *Store) Register(ctx context.Context, challengeID id.ID, c Credential, n
 	return tx.Commit(ctx)
 }
 
-// Delete verwijdert een passkey van userID, in één transactie onder een
-// vergrendeling van het account. inTx draait daarbinnen, voor de bevestiging
-// met een assertie (challenge verbruiken en teller vastleggen).
-func (s *Store) Delete(ctx context.Context, userID, passkeyID id.ID, inTx func(pgx.Tx) error) error {
+// Delete verwijdert een eigen passkey, onder een vergrendeling van het account
+// zodat een gelijktijdige registratie het ziet.
+func (s *Store) Delete(ctx context.Context, userID, passkeyID id.ID) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return err
@@ -300,11 +286,6 @@ func (s *Store) Delete(ctx context.Context, userID, passkeyID id.ID, inTx func(p
 	defer func() { _ = tx.Rollback(ctx) }()
 	if err := lockAccount(ctx, tx, userID); err != nil {
 		return err
-	}
-	if inTx != nil {
-		if err := inTx(tx); err != nil {
-			return err
-		}
 	}
 	tag, err := tx.Exec(ctx, `DELETE FROM webauthn_credentials WHERE id = $1 AND user_id = $2`, passkeyID, userID)
 	if err != nil {

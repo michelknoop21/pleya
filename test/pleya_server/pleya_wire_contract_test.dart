@@ -156,7 +156,6 @@ void main() {
     'OperationApprovalOptions',
     'PasskeyList',
     'PasskeyRegistrationStartRequest',
-    'PasskeyDeletionOptions',
   };
 
   final parsers = <String, void Function(Map<String, dynamic>)>{
@@ -283,8 +282,8 @@ void main() {
       );
     });
 
-    test('covers the 176 fixtures the contract ships', () {
-      expect(fixtures, hasLength(176));
+    test('covers the 175 fixtures the contract ships', () {
+      expect(fixtures, hasLength(175));
     });
 
     for (final fixture in fixtures) {
