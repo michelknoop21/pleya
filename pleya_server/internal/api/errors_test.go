@@ -112,6 +112,8 @@ func TestErrorRegisterMatchesTheSpecification(t *testing.T) {
 		"operation.passkey_required":           {403, false},
 		"operation.permission_revoked":         {403, false},
 		"operation.already_finished":           {409, false},
+		// Fixronde review A M2: dubbel credential-id bij registreren.
+		"operation.passkey_already_registered": {409, false},
 	}
 
 	want[CodeInvalidOverride] = struct {

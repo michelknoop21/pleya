@@ -459,10 +459,11 @@ func TestG1NoSecretReachesTheAgent(t *testing.T) {
 			}
 		}
 	}
-	// De operation draagt params alleen als hash; de titel kan er dus alleen
-	// via het antwoordlichaam van de route in komen.
-	if strings.Contains(done.Body.String(), "Geheimloos") {
-		t.Errorf("de uitkomst draagt het antwoordlichaam van de route: %s", done.Body.String())
+	// De uitkomst draagt nooit het antwoordlichaam van de route. De titel
+	// staat sinds preview.changes (review B I2) wel in de preview, als wat de
+	// agent zelf aanleverde; in outcome hoort hij niet.
+	if outcome := decodeOp(t, done).Outcome; strings.Contains(string(outcome), "Geheimloos") {
+		t.Errorf("de uitkomst draagt het antwoordlichaam van de route: %s", outcome)
 	}
 }
 
