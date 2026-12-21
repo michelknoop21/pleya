@@ -216,8 +216,13 @@ void main() {
       final loadable = tester.state(find.byType(MobileLibrariesScreen)) as LibraryLoadable;
       loadable.loadLibraryByKey(seriesNas.globalKey);
       // Geen `pumpAndSettle`, om dezelfde reden als bij de tik op een kaart.
-      await tester.pump();
-      await tester.pump();
+      // Anders dan een tik draait deze aanroep niet in een gebaar dat de
+      // testomgeving afwacht: de opslagronde en de push lopen los, dus pomp
+      // tot de route er staat, met een harde grens.
+      for (var i = 0; i < 20 && find.byType(LibrariesScreen).evaluate().isEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
 
       expect(find.byType(LibrariesScreen), findsOneWidget);
       expect(tester.widget<LibrariesScreen>(find.byType(LibrariesScreen)).phoneLook, isTrue);
