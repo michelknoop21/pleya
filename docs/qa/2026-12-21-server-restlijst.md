@@ -80,7 +80,7 @@ Soorten werk:
 | S16.5 | Onafhankelijke herreview van de generator | code |
 | S16.6 | Externe clientacceptatie van journey 8 | toestel |
 | S4.1 | Gaat dicht met de NAS-proef van S22; het parserdeel is gereed | NAS |
-| S4.3 | Dekkingspoort (B5) | code |
+| S4.3 | De dekkingspoort (B5) bleek al gebouwd en getest sinds DEC-155; alleen de proef op de testinstance met een echte bibliotheek ontbreekt | NAS |
 | S22.1, S22.5 | Editor, locks en artworkpins volledig accepteren, productie | code, NAS |
 | S22.2, S22.3 | Geen open punt in de regel buiten de NAS-meting | NAS |
 | S22.7 | Attributie in de app; provider- en commerciële acceptatie | code, besluit |
