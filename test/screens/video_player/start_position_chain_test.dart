@@ -14,7 +14,7 @@ import '../../pleya_server/pleya_fake_server.dart';
 /// A resumed Pleya Server conversion, end to end through the pieces the screen
 /// joins: the plan, [playbackOpenTiming], [openWithTiming] on mpv, and the
 /// watch-state report. The stream keeps the title's timestamps, so mpv's time is
-/// the title's and nothing is added on top (DEC-XXX, startpositie in het
+/// the title's and nothing is added on top (DEC-213, startpositie in het
 /// afspeelplan). Adding the measured start as an offset, as the Plex path does,
 /// would report 75 s as 135 s.
 void main() {

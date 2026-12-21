@@ -6,7 +6,7 @@ Dit is een werklijst, geen statusbron. De status staat in
 [`PLEYA-SERVER-MASTERLIST.md`](../PLEYA-SERVER-MASTERLIST.md); daar staan ook het bewijs en de volledige open
 punten per regel. Hier staat per regel die op `[~]` staat in één zin wat er nog ontbreekt, en wat
 voor soort werk dat is. Michel koos op 21 december 2026 om eerst deze regels af te ronden voordat
-er iets nieuws start, en dat Plex in het eigen huishouden niet uitgaat (DEC-XXX (Plex blijft)); het productdoel en de Plex-off gate blijven.
+er iets nieuws start, en dat Plex in het eigen huishouden niet uitgaat (DEC-216 (Plex blijft)); het productdoel en de Plex-off gate blijven.
 
 Soorten werk:
 
@@ -59,9 +59,9 @@ Soorten werk:
 | Regel | Wat ontbreekt | Soort |
 | --- | --- | --- |
 | S8.1 | Volledige Home-acceptatie; boekenrijen vallen buiten dit plan | browser |
-| S8.2 | Gevulde Series-landing en volledige acceptatie | code, browser |
-| S8.3 | Soortbrede catalogusingang en volledige acceptatie | code, browser |
-| S8.5 | Serie-hervatten en volledige acceptatie | code, browser |
+| S8.2 | Volledige acceptatie tegen een echte server (de gevulde Series-landing is gemerged met #729) | browser |
+| S8.3 | Volledige acceptatie tegen een echte server (de soortbrede ingang is gemerged met #729); één raster over bibliotheken heen vraagt een contractwijziging | browser, besluit |
+| S8.5 | Volledige acceptatie tegen een echte server (serie-hervatten is gemerged met #729); de server geeft `watched_episode_count: 0` voor een serie met een bekeken aflevering | code (server), browser |
 | S8.6 | Echte Plex Home-binder niet gedraaid | browser |
 | S8.7 | Criterium 4: schermen 06, 07, 11b en 19 naast de northstar, met artwork | besluit |
 | S13.3 | Volledige lifecycle- en compatibiliteitsacceptatie, onafhankelijke review | browser |
@@ -69,7 +69,7 @@ Soorten werk:
 | S19.3 | Tegen een echte server | browser |
 | S20.4 | Niet tegen een echte server gezien; boeken in de geschiedenis vallen buiten dit plan | browser |
 | S23.4 | Niet tegen een echte server gezien; ruimte per toestel en browserdownload vallen buiten dit plan | browser |
-| S7.2 | Beheer-pil naar `/admin` (code); de avatar vraagt een contractveld | code, besluit |
+| S7.2 | Alleen de avatar: die vraagt een contractveld (de Beheer-ingang naar `/admin` is sinds #729 amber en getest) | besluit, code |
 
 ## Bouwwerk
 

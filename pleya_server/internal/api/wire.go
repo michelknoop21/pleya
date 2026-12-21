@@ -125,21 +125,21 @@ type Capabilities struct {
 	ArtworkSizes      bool `json:"artwork_sizes"`
 	ArtworkCacheAdmin bool `json:"artwork_cache_admin"`
 
-	// LibraryMaintenance (DEC-XXX, bibliotheekonderhoud). Aan zodra POST
+	// LibraryMaintenance (DEC-209, bibliotheekonderhoud). Aan zodra POST
 	// /libraries/{id}/empty-trash en /refresh-metadata bestaan; legen vraagt de
 	// wachtrij, net als de scan.
 	LibraryMaintenance bool `json:"library_maintenance"`
-	// MediaDelete (DEC-XXX, media verwijderen). Aan als de beheerder het
+	// MediaDelete (DEC-212, media verwijderen). Aan als de beheerder het
 	// verwijderen aanzette en minstens één mediaroot bij het opstarten
 	// schrijfbaar bleek. Weggelaten als het uit staat, zodat het antwoord van
 	// een server zonder deze functie byte voor byte gelijk blijft.
 	MediaDelete bool `json:"media_delete,omitempty"`
 
-	// WatchStateTree (DEC-XXX, kijkstatus van een seizoen of serie). POST
+	// WatchStateTree (DEC-210, kijkstatus van een seizoen of serie). POST
 	// /items/{id}/watch-state markeert een item met alles eronder in één
-	// transactie. ItemMetadataRefresh (DEC-XXX, metadata per titel): POST
+	// transactie. ItemMetadataRefresh (DEC-210, metadata per titel): POST
 	// /items/{id}/refresh-metadata bestaat voor klasse admin. ScanSchedule
-	// (DEC-XXX, volgende scan): Library draagt next_scan_at voor klasse admin.
+	// (DEC-210, volgende scan): Library draagt next_scan_at voor klasse admin.
 	WatchStateTree      bool `json:"watch_state_tree"`
 	ItemMetadataRefresh bool `json:"item_metadata_refresh"`
 	ScanSchedule        bool `json:"scan_schedule"`
@@ -157,7 +157,7 @@ type Capabilities struct {
 	WatchStateOwnership bool `json:"watch_state_ownership"`
 	StreamSessions      bool `json:"stream_sessions"`
 
-	// WatchStateCopy (voorstel DEC-XXX, kopie zonder kijkactie): de server kent `copy` op
+	// WatchStateCopy (voorstel DEC-206, kopie zonder kijkactie): de server kent `copy` op
 	// WatchStateEvent. Hetzelfde gesloten schema, dus dezelfde onderhandeling.
 	WatchStateCopy bool `json:"watch_state_copy"`
 
@@ -186,7 +186,7 @@ type Capabilities struct {
 	// aparte vlag: cookie_auth bestaat al op servers die die waarde weigeren, en een
 	// browser die hem daar stuurt verliest zijn sessie.
 	CookieUpgrade bool `json:"cookie_upgrade"`
-	// RefreshAttempt zegt dat POST /auth/refresh het optionele attempt_id kent (DEC-XXX,
+	// RefreshAttempt zegt dat POST /auth/refresh het optionele attempt_id kent (DEC-204,
 	// refresh-pogingskenmerk). Een eigen vlag om dezelfde reden als cookie_upgrade: de
 	// body is gesloten, dus een server zonder dit veld weigert de hele aanvraag met
 	// auth.token_invalid, en een client die dat voor een oordeel over zijn token houdt,
@@ -298,7 +298,7 @@ type Library struct {
 	ScanOnStart         *bool   `json:"scan_on_start,omitempty"`
 
 	// NextScanAt is het tijdstip van de volgende geplande scan, alleen voor
-	// klasse admin en alleen onder capabilities.scan_schedule (DEC-XXX, volgende
+	// klasse admin en alleen onder capabilities.scan_schedule (DEC-210, volgende
 	// scan). null betekent: er is geen geplande scan.
 	NextScanAt **string `json:"next_scan_at,omitempty"`
 }

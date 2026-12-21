@@ -184,7 +184,7 @@ func Decide(cur State, ev Event, now time.Time, lease time.Duration) Outcome {
 		return reject(ReasonStaleBase)
 	}
 
-	// Een kopie is geen kijkactie (voorstel DEC-XXX, kopie zonder kijkactie). Ze verwerft
+	// Een kopie is geen kijkactie (voorstel DEC-206, kopie zonder kijkactie). Ze verwerft
 	// niets en neemt een kijkende sessie nooit over, wie die sessie ook is. Op een
 	// gezien item zet ze geen positie, om de reden boven applyExplicit.
 	if ev.Copy {

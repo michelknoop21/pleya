@@ -1,6 +1,6 @@
 /// A play or a mark that came without its other sources finds them afterwards,
 /// and only on proof: a write must never land on a same-named title (besluit 3
-/// of DEC-XXX "Eén titel over servers heen").
+/// of DEC-205 "Eén titel over servers heen").
 library;
 
 import 'dart:async';

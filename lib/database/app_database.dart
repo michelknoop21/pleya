@@ -36,7 +36,7 @@ enum OfflineActionType {
   removedFromContinueWatching,
 
   /// A progress or watched state that happened on another source of the same
-  /// title (besluit 3 of DEC-XXX "Eén titel over servers heen"). Replays through
+  /// title (besluit 3 of DEC-205 "Eén titel over servers heen"). Replays through
   /// `CopyStateClient`, not like [progress]: nobody watched on this copy, and
   /// the source that played already reported the viewing.
   mirroredProgress,

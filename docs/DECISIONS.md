@@ -310,7 +310,7 @@ Append-only. Nummers zijn opeenvolgend; oude beslissingen worden niet verwijderd
 ## DEC-037: Pleya Server bouwt geen eigen NAT-traversal en geen relay
 
 **Date:** 2026-08-18
-**Status:** accepted; voor het thuisnetwerk bewust afgeweken op 12 november 2026 door DEC-XXX (TLS-listener thuisnetwerk), onderaan dit bestand: de binary mag op een tweede, optionele listener TLS termineren met een certificaat dat buiten de binary wordt aangevraagd. Wat blijft gelden: geen NAT-traversal, geen relay en geen certificaatuitgifte in de binary, correct gedrag achter een omgekeerde proxy en de S24-recepten.
+**Status:** accepted; voor het thuisnetwerk bewust afgeweken op 12 november 2026 door DEC-211 (TLS-listener thuisnetwerk), onderaan dit bestand: de binary mag op een tweede, optionele listener TLS termineren met een certificaat dat buiten de binary wordt aangevraagd. Wat blijft gelden: geen NAT-traversal, geen relay en geen certificaatuitgifte in de binary, correct gedrag achter een omgekeerde proxy en de S24-recepten.
 **Context:** Plex lost bereikbaarheid buiten het huis op met UPnP, een eigen certificaatdienst en een relay, en dat is een aanzienlijk deel van zijn complexiteit. Pleya heeft al een werkend patroon voor precies dit probleem: `ice.pleya.app` draait achter een Cloudflare Tunnel zonder één inkomende poort (DEC-014).
 **Decision:** De binary bevat geen NAT-traversal, geen relay en geen certificaatuitgifte. Hij werkt correct achter HTTPS en achter een omgekeerde proxy: hij vertrouwt `X-Forwarded-For` en `X-Forwarded-Proto` alleen van geconfigureerde proxy-adressen, bouwt absolute URL's op de externe hostnaam, ondersteunt mounten op een subpad, en levert range-verkeer zonder pre-buffering. Hoe die proxy tot stand komt is een deploymentrecept en staat in de documentatie, niet in de binary.
 **Consequences:** PS-0 bindt daarom bewust op `127.0.0.1` van de NAS; openstellen gebeurt in de fase waarin de authenticatiegrens bestaat. Een huishouden achter CGNAT dat geen tunnel kan opzetten valt buiten wat de binary oplost, en dat is een bewuste grens die in de replacement matrix als zodanig staat.
@@ -418,7 +418,7 @@ Append-only. Nummers zijn opeenvolgend; oude beslissingen worden niet verwijderd
 **Context:** Specificatie 13.2 beloofde dat de `ETag` verandert zodra de bytes van de versie veranderen, en de header heette in het contract letterlijk "sterke validator". RFC 9110 §8.8.1 eist van een strong validator twee dingen tegelijk: hij wijzigt bij elke wijziging van de representatie, en hij blijft uniek over alle versies ervan; als onderbouwing noemt de RFC strict revision control of een collision-resistant hash over de bytes. Pleya beheert de bestanden niet. Ze staan op mounts die buiten Pleya om vervangen worden, en de scanner ziet zo'n vervanging pas in de volgende ronde. Het voorgestelde mechanisme eronder, `(MediaFile.id, generation)`, loopt alleen op wanneer de drielagige verandersdetectie iets aanmerkt, en laag 2 is een steekproef die hoofdstuk 7.2 zelf al diskwalificeert als bewijs van gelijkheid: een remux of een gerepareerde container verandert het midden terwijl kop en staart intact blijven. Een validator die aantoonbaar iets mist en tegelijk "sterk" heet is geen strategie die de belofte waarmaakt.
 **Decision:** De belofte gaat uit het contract. `GET /stream/{version_id}` levert een zwakke validator in de vorm `W/"..."`, afgeleid uit `(dev, ino, size, mtime_ns, ctime_ns)` van het bestand plus de `generation` van de versie. Gewone `Range` verandert niet: één bereik levert `206`, meerdere bereiken leveren het volledige bestand als `200`, en dat pad hangt van geen enkele validator af. `If-Range` levert nooit meer een `206`: zonder strong validator negeert de server de `Range`-header en antwoordt hij `200` met de volledige representatie, de terugval die RFC 9110 §13.1.5 voorschrijft. Een **verschillende** validator betekent: er is iets veranderd, gooi de buffer weg. Een **gelijke** validator geeft geen informatie over de bytes, want de tupel kan gelijk blijven terwijl de inhoud veranderde: een schrijver die de mtime terugzet, een in-place overschrijving van gelijke lengte, of een bestandssysteem met grovere tijdstempelresolutie dan de vergelijking aanneemt. Gelijkheid mag daarom nergens in Pleya dienen als grond om ontvangen bytes aan later ontvangen bytes te plakken. De steekproef in de scanner blijft bestaan, uitsluitend voor changedetectie en voor de content fingerprint, en er komt geen full-file hashing die alleen HTTP bedient.
 **Consequences:** Dit is een brekende protocolwijziging langs regel 3 van hoofdstuk 3: de betekenis van de `ETag`-header verandert, en het antwoordgedrag op `If-Range` verandert mee. Ze hoort daarom in het venster dat bij het sluiten van PS-3 openging. Er is vandaag geen consument die op de sterke semantiek leunt: `pleya_web` heeft geen `<video>` en de Flutter-client is leesalleen. Een speler die na een onderbreking verder wil vraagt een gewoon nieuw bereik en speelt daar verder, zonder ooit te beweren dat twee stukken uit hetzelfde bestand komen; dat is wat elke speler in de praktijk al doet. Het enige pad waar byte-identiteit echt telt is een onderbroken download, en dat is PS-10: die fase krijgt als criterium dat hervatten alleen mag onder een digest over het samengestelde bestand, en niet onder een gelijke `ETag`. Dat criterium staat hier zodat PS-10 het niet opnieuw hoeft te ontdekken. Wat dit besluit **niet** doet is de drempel voor de content fingerprint vastleggen. Die deelt het mechanisme maar niet de faalkost: een gemiste wijziging in de `ETag` kost een verouderde cache-entry, een verkeerde fingerprint-match hangt kijkstatus aan het verkeerde item. Die vraag hoort bij de scannerlogica die relocatie gebruikt en krijgt daar zijn eigen besluit.
-**Aanvulling 13 november 2026:** sinds DEC-XXX (media verwijderen) kan een server waarop de beheerder dat aanzette een bestand wissen. Dit besluit blijft daarmee gelijk: Pleya beheert de inhoud van de bestanden nog steeds niet, schrijft er nooit in en vervangt ze nooit, en de bestanden blijven buiten Pleya om veranderen. Wissen is de enige schrijfhandeling, en na het wissen bestaat de versie niet meer, dus er is geen validator meer om te vergelijken.
+**Aanvulling 13 november 2026:** sinds DEC-212 (media verwijderen) kan een server waarop de beheerder dat aanzette een bestand wissen. Dit besluit blijft daarmee gelijk: Pleya beheert de inhoud van de bestanden nog steeds niet, schrijft er nooit in en vervangt ze nooit, en de bestanden blijven buiten Pleya om veranderen. Wissen is de enige schrijfhandeling, en na het wissen bestaat de versie niet meer, dus er is geen validator meer om te vergelijken.
 
 ## DEC-051: de browser krijgt een streamsessie met een cookie per sessie, en het geheim komt nooit in een URL
 
@@ -5566,7 +5566,7 @@ beschrijving wijzigde, dus de regels van hoofdstuk 3 worden niet geraakt.
 
 **Keuze (Michel, 30 oktober 2026): optie 1, volledig venster.** Het scoped venster staat open voor het veld `Item.external_ids`, de parameter `external_id` en de capability `external_id_lookup`, en voor niets anders. De twee alternatieven (alleen het antwoordveld, of geen venster) vervallen daarmee. De kandidaat gaat na de toestelproef naar de normale merge.
 
-## DEC-XXX: Eén titel over servers heen
+## DEC-205: Eén titel over servers heen
 
 **Status:** accepted (Michel Knoop, 30 en 31 oktober 2026)
 **Roadmap:** A-07
@@ -5597,7 +5597,7 @@ beschrijving wijzigde, dus de regels van hoofdstuk 3 worden niet geraakt.
 
 **Consequences:** De pauzeknop en de stippen van de oude iPad-hero vervallen; liggend heeft geen stippen meer, staand die van de iPhone-kaart. Bij een lege pool zonder Verder kijken en zonder eigen rijen kan de vervangende slide een Nu op tv-zender zijn, en die route heeft geen test. De iOS-app op een Mac telt niet als iPad (`PlatformDetector.isIPad`).
 
-## DEC-XXX: Voorstel: een kopie op Pleya Server is geen kijkactie
+## DEC-206: Voorstel: een kopie op Pleya Server is geen kijkactie
 
 **Date:** 2026-10-31
 **Status:** voorstel, in afwachting van Michels besluit over protocolvenster en NAS-deploy. Dit is geen besluit: de wijziging aan `openapi.yaml` op branch `feat/unified-copy-cause` is een kandidaat, en het contract op `main` blijft bevroren. Het nummer volgt pas bij een eventuele merge (AGENTS.md); tot dan heet dit voorstel in verwijzingen DEC-XXX (kopie zonder kijkactie).
@@ -5699,7 +5699,7 @@ backend-gestuurde substitutie. Geen serverstatus wordt hierdoor gewijzigd; een b
 zelf onterecht ongekeken rapporteert, vraagt nog bron-/syncdiagnose. American Hostage
 blijft als praktijkmelding open totdat de echte bronstatus gecontroleerd is.
 
-## DEC-XXX: Pleya Fly en Companion Remote op Pleya Server, met een ticket van de server als identiteit
+## DEC-207: Pleya Fly en Companion Remote op Pleya Server, met een ticket van de server als identiteit
 
 **Date:** 2026-11-08
 **Status:** accepted (besluit Michel, 8 november 2026); het nummer volgt bij de merge (AGENTS.md). Raakt de vertrouwensgrens en het bevroren contract. Michel besloot op 8 november 2026 tot een echt serverticket in plaats van een afleidbaar geheim en bekrachtigde dezelfde dag zelf het begrensde protocolvenster voor uitsluitend `POST /companion/ticket`, de schema's `CompanionTicketRequest` en `CompanionTicket`, de foutcode `auth.device_key_invalid` en matrixregel 107. Eerst een onafhankelijke adversariële review van de exacte diff, daarna de bundelreview. Geen deploy in deze PR.
@@ -5715,7 +5715,7 @@ blijft als praktijkmelding open totdat de echte bronstatus gecontroleerd is.
 **Afgewezen:** (a) het afleidbare geheim alleen (de eerste versie): user-ids zijn voor elk lid leesbaar, zie de context. (b) Een gedeeld Home-geheim van de server: elk lid kent het en kan dus nog steeds elke naam noemen. (c) Een eigen sleutelbestand met eigen rotatie: een tweede geheim op schijf voor wat de bestaande sleutel al kan. (d) Ticketverificatie bij de server tijdens de handdruk: dan hangt elke fly aan de bereikbaarheid van de server, terwijl de host de publieke sleutel al heeft.
 **Consequences:** Een restricted of member account kan zich niet meer als een ander lid voordoen bij een host; dat bewijzen de tests hieronder met een negatieve controle. Wat blijft: (1) het transport is versleuteld met een sleutel die een lid kan afleiden, dus wie actief tussen twee toestellen op het netwerk zit, kan een sessie na de handdruk meelezen of er commando's in zetten. Dat gold al voor Plex en Jellyfin en wordt hier niet opgelost; een ECDH-stap in de handdruk is de route als dat nodig wordt. (2) De client controleert de host niet: een lid kan zich als ontvanger voordoen en een fly aannemen (aanvaard in A-23d); hij krijgt dan item-id, positie en titel, geen token. (3) Een ticket blijft tot tien minuten geldig na intrekken van de sessie, en een host leert een rotatie pas als hij een onbekende `kid` ziet. (4) Een lid zonder account op de host vindt de host niet. (5) Een oudere server zonder de route geeft `404`; dan is er geen Pleya Server-Fly. Niet op een toestel geverifieerd (A-22); de server is niet gedeployed. **Unified impact:** geen eigen pad; de overdracht gebruikt serverId plus item-id van de gedeelde bibliotheek en de identiteit hangt aan de verbinding. Bewijs: `pleya_server/internal/auth/companion_test.go` (vector gedeeld met de app), `pleya_server/internal/api/companion_test.go`, matrixregel 107, `test/services/companion_remote/pleya_server_remote_auth_test.dart`, `test/providers/companion_remote_provider_test.dart`, `test/utils/app_logger_test.dart`.
 
-## DEC-XXX: Pleya Fly Meenemen, de Apple TV speelt door en een telefoon kijkt synchroon mee
+## DEC-208: Pleya Fly Meenemen, de Apple TV speelt door en een telefoon kijkt synchroon mee
 
 **Date:** 2026-11-08
 **Status:** accepted voor richting en gedrag (Michel, 8 november 2026); de beelden 45-h, 45-i en 45-t3 tot en met 45-t5 in `docs/assets/playback-handoff/` zijn door Michel goedgekeurd op 8 november 2026; de bouw loopt op `feat/a23e-fly-meenemen`. Het nummer volgt bij de merge; tot dan heet dit besluit in verwijzingen DEC-XXX (Pleya Fly Meenemen).
@@ -5755,7 +5755,7 @@ opnieuw kan binden. Een generatie bewaakt dat een late bind na stop geen listene
 terugbrengt. DiscoveryHMAC, crypto-contexten, ticketcontrole en profielbereik blijven
 ongewijzigd. Drie regressies vooraf rood; echte tweetoestellenherhaling blijft open.
 
-## DEC-XXX: Bibliotheekonderhoud op Pleya Server zoals bij Plex
+## DEC-209: Bibliotheekonderhoud op Pleya Server zoals bij Plex
 
 **Date:** 2026-11-08
 **Status:** besloten (Michel, 8 november 2026). Michel opende het venster voor precies deze uitbreiding van `openapi.yaml` (zijn antwoord: "Ja, beide", samen met `/companion/ticket` uit PR #634). Het venster opent niets anders en sluit met de merge van PR #636. Het nummer volgt bij de merge (AGENTS.md); tot dan heet dit besluit DEC-XXX (bibliotheekonderhoud).
@@ -5771,12 +5771,12 @@ ongewijzigd. Drie regressies vooraf rood; echte tweetoestellenherhaling blijft o
 
 **Gevolgen:** Legen verwijdert met dezelfde cascade als het opruimen na een volledige scan: kijkstatus, geschiedenis, favorieten, waarderingen, downloads en lijstregels van een verwijderde titel gaan mee. Een bestand dat later terugkomt wordt een nieuw item. Geen migratie, geen nieuwe tabel. Het takenpaneel in de app toont naast Plex-activiteiten de lopende jobs van een server die het profiel beheert.
 
-## DEC-XXX: Drie servergaten voor de beheerschermen: een seizoen markeren, één titel verversen, de volgende scan
+## DEC-210: Drie servergaten voor de beheerschermen: een seizoen markeren, één titel verversen, de volgende scan
 
 **Date:** 2026-11-13
 **Status:** besloten (Michel, 13 november 2026). Michel gaf opdracht deze drie gaten in Pleya Server te dichten, met de aanvulling: "Als je nog meer van dit soort punten tegenkomt, zorg dan dat dit gewoon gebouwd wordt." Michel bekrachtigde het venster dezelfde dag expliciet: "Ja, open het protocolvenster voor de startpositie, de drie servergaten en verwijderen." Dat opent het protocolvenster voor precies de uitbreidingen hieronder en niets anders; een verdere bekrachtiging is niet nodig. Het nummer volgt bij de merge (AGENTS.md); tot dan heet dit besluit DEC-XXX (drie servergaten).
 **Roadmap:** C-05. Geen volgordewijziging.
-**Context:** De nieuwe webschermen liepen tegen drie dingen aan. Een seizoen als gezien markeren kostte één `POST /watch-state` per aflevering, na elkaar, en een fout halverwege liet het seizoen half gemarkeerd achter. De app markeert een seizoen nu met één melding op het seizoen zelf, en daarmee staan de afleveringen eronder op Pleya Server niet op gezien. Metadata verversen kon alleen voor een hele bibliotheek (DEC-XXX, bibliotheekonderhoud). En het tijdstip van de volgende geplande scan stond alleen in het geheugen van `schedule()` in `cmd/pleya-server/scanwork.go`, zodat een beheerscherm "Volgende" niet kon tonen.
+**Context:** De nieuwe webschermen liepen tegen drie dingen aan. Een seizoen als gezien markeren kostte één `POST /watch-state` per aflevering, na elkaar, en een fout halverwege liet het seizoen half gemarkeerd achter. De app markeert een seizoen nu met één melding op het seizoen zelf, en daarmee staan de afleveringen eronder op Pleya Server niet op gezien. Metadata verversen kon alleen voor een hele bibliotheek (DEC-209, bibliotheekonderhoud). En het tijdstip van de volgende geplande scan stond alleen in het geheugen van `schedule()` in `cmd/pleya-server/scanwork.go`, zodat een beheerscherm "Volgende" niet kon tonen.
 
 **Besluit:**
 
@@ -5910,7 +5910,7 @@ van deze twee toestelbronnen zijn nog niet uitgelezen. Hardwarevalidatie blijft 
 **Not in this decision:** de limiet van een aanvrager in het menu (vraagt beheerrecht op gebruikers), notificaties met samenvatting (C4, serverwerk), de Apple TV-vorm (C5) en Probleem melden (open beslispunt in `docs/ROADMAP.md`).
 **Consequences:** De goldens `test/goldens/seerr_regiekamer_*` bewaken de compositie op iPhone-breedte. De simulatorrun met Pleya Verify (`ios.requests.manage`, `ios.seerr.issues`) en de visuele review staan nog open.
 
-## DEC-XXX: De binary mag TLS termineren op een thuislistener, het certificaat komt van buiten
+## DEC-211: De binary mag TLS termineren op een thuislistener, het certificaat komt van buiten
 
 **Date:** 2026-11-12
 **Status:** accepted voor de richting (besluit Michel, 12 november 2026: TLS-terminatie in de serverbinary mag, als bewuste afwijking van [DEC-037](#dec-037-pleya-server-bouwt-geen-eigen-nat-traversal-en-geen-relay) en architectuur hoofdstuk 15). Het nummer volgt bij de merge (AGENTS.md); tot dan heet dit besluit in verwijzingen DEC-XXX (TLS-listener thuisnetwerk). Verwijzingen ernaar linken bewust zonder anker, omdat het anker met het nummer verandert; wie het nummer toekent, vervangt DEC-XXX (TLS-listener thuisnetwerk) door het nummer in de status van DEC-037, in architectuur hoofdstuk 15 en 24, in de masterlijst (S27 en S27.1), in `docs/ROADMAP.md` (tabelregel en sectie C-07) en in het plan, en zet de kop hier op het nummer. Het besluit opent geen protocolvenster (besluit B5 in het plan) en geeft geen code, NAS-wijziging of deploy vrij.
@@ -5927,7 +5927,7 @@ van deze twee toestelbronnen zijn nog niet uitgelezen. Hardwarevalidatie blijft 
 **Afgewezen:** (a) plat HTTP op het LAN, zie punt 2. (b) DSM-reverse-proxy of Caddy als TLS-sidecar, zie punt 3. (c) Een eigen CA of zelfondertekend certificaat met pinning: tvOS laat zonder MDM geen vertrouwensprofiel toe en pinning moet in drie spelerstacks apart.
 **Consequences:** De binary spreekt voortaan op één optionele listener TLS; zonder de drie variabelen gedraagt hij zich als nu. Het certificaatbestand en de DNS-token staan op de NAS, met een token dat alleen de eigen zone kan wijzigen. Elke wijziging aan de listener is security-werk met een eigen adversariële review vóór de bundel (plan hoofdstuk 7). Hoofdstuk 15 van de architectuur verwijst naar dit besluit.
 
-## DEC-XXX: Een beheerder kan een titel met zijn bestanden verwijderen, en dat staat standaard uit
+## DEC-212: Een beheerder kan een titel met zijn bestanden verwijderen, en dat staat standaard uit
 
 **Date:** 2026-11-13
 **Status:** accepted. Besluit van Michel op 13 november 2026: een beheerder moet op Pleya Server een film, serie, seizoen of aflevering kunnen verwijderen, en dan gaat het bestand echt van de opslag (keuze "a: het bestand echt wissen van de NAS", tegenover "alleen uit de bibliotheek halen"). Het protocolvenster is dezelfde dag door Michel geopend met de zin "Ja, open het protocolvenster voor de startpositie, de drie servergaten en verwijderen." Het venster geldt voor precies de toevoegingen onder Decision. Het nummer volgt bij de merge (AGENTS.md); tot dan heet dit besluit DEC-XXX (media verwijderen). Geen merge, NAS-uitrol of release door dit besluit.
@@ -5952,7 +5952,7 @@ van deze twee toestelbronnen zijn nog niet uitgelezen. Hardwarevalidatie blijft 
 **Not in this decision:** het scherm in Pleya Web (de webschermen staan in PR #694), een prullenbak of herstel op schijf, verwijderen van losse versies of bestanden binnen een titel.
 **Consequences:** nieuwe bestanden `internal/catalog/store_delete.go` en `internal/api/handlers_item_delete.go`; `EmptyTrash` deelt zijn opruimtransactie via `pruneVersions`. Geen migratie. Bewijs: `internal/api/item_delete_test.go`, matrixregel 112, `TestErrorRegisterMatchesTheSpecification`, `scripts/check_protocol.sh`. **Unified impact:** de app biedt verwijderen op Pleya Server alleen aan als `media_delete` waar is; Plex en Jellyfin veranderen niet.
 
-## DEC-XXX: Een afspeelplan kan op een startpositie beginnen
+## DEC-213: Een afspeelplan kan op een startpositie beginnen
 
 **Date:** 2026-11-13
 **Status:** accepted (opdracht Michel, 13 november 2026: "Laat de server startpositie dan ondersteunen"; het protocolvenster bekrachtigde hij dezelfde dag uitdrukkelijk: "Ja, open het protocolvenster voor de startpositie, de drie servergaten en verwijderen."). Het nummer volgt bij de merge (AGENTS.md); tot dan heet dit besluit in verwijzingen DEC-XXX (startpositie in het afspeelplan). Het opent een protocolvenster voor precies de drie toevoegingen onder Decision en voor niets anders. Geen merge, NAS-uitrol of release door dit besluit.
@@ -5976,7 +5976,7 @@ van deze twee toestelbronnen zijn nog niet uitgelezen. Hardwarevalidatie blijft 
 **Bekende grens:** een bitmapondertitel (PGS, VobSub) die vóór de startpositie begon en erna nog loopt, verschijnt pas bij de volgende regel, omdat ffmpeg het pakket ervoor niet leest. Spelers krijgen segmenten waarvan de tijden niet op nul beginnen. Dat is bij live-HLS gebruikelijk, maar het is nog niet in hls.js, AVPlayer of mpv gezien.
 **Consequences:** `transcode.Options` krijgt `FFprobePath` en `transcode.Session` krijgt `StartMs`. Geen migratie. Bewijs: `TestZonderStartpositieZijnDeArgumentenByteVoorByteGelijk`, `TestStartpositieStaatVoorDeInvoerEnVolgtDeModus`, `TestOmzettingBegintOpDeStartpositie` (echte ffmpeg, drie modi), `TestIngebrandeOndertitelVolgtDeFilmtijdNaEenStartpositie`, `internal/api/playback_start_test.go` en `scripts/check_protocol.sh`. **Unified impact:** geen; Plex, Jellyfin en Emby regelen hun startpositie zelf.
 
-## DEC-XXX: Alle films en Alle series halen nieuwe titels op bij het openen
+## DEC-214: Alle films en Alle series halen nieuwe titels op bij het openen
 
 **Date:** 2026-12-04
 **Status:** accepted (Michel, 4 december 2026: koos "tweede oorzaak fixen volgens het voorstel", met de afwijking van DEC-069 erbij genoemd). Het nummer volgt bij de merge (AGENTS.md).
@@ -5998,12 +5998,12 @@ van deze twee toestelbronnen zijn nog niet uitgelezen. Hardwarevalidatie blijft 
 **Afgewezen:** (a) de volgorde meteen toepassen zodra een verversing klaar is: dat verplaatst kaarten terwijl de kijker erin staat. (b) Bij het openen altijd volledig herladen met skeleton: kost bij elke terugkeer alle pagina's en de plek. (c) Een timer zolang de pagina open staat: hetzelfde probleem als (a).
 **Consequences:** nieuwe deelbestand `lib/providers/unified_catalog_provider/visible_order.dart` (de bestaande ordeningslogica, verplaatst). Bewijs: `test/providers/unified_catalog_provider_restart_test.dart`, `test/providers/local_library_provider_test.dart`, `test/screens/tv/tv_destination_restoration_test.dart` en Verify-scenario `ios.catalog.recently-added-refresh`. Geen tvOS-simulatorbewijs: op de bouwmachine is geen tvOS-runtime geïnstalleerd.
 
-## DEC-XXX: Een seizoensnummer geldt alleen bij dezelfde indeling
+## DEC-215: Een seizoensnummer geldt alleen bij dezelfde indeling
 
 **Date:** 2026-12-14
 **Status:** accepted (Michel, 14 december 2026, plan goedgekeurd). Het nummer volgt bij de merge (AGENTS.md).
 **Roadmap:** A-07.
-**Context:** Plex kan sinds 10 december 2026 series die bij TMDB gesplitst zijn als seizoenen van één serie tonen ([aankondiging](https://forums.plex.tv/t/new-options-for-matching-shows-split-across-multiple-tmdb-shows/947110)). Jellyfin en Emby kunnen dezelfde afleveringen als losse serie met seizoen 1 hebben. `UnifiedCopyProof` noemt twee series al dezelfde bij één gedeeld tmdb-, tvdb- of imdb-nummer, en besluit 2 van DEC-XXX (Eén titel over servers heen) koppelt daarna alleen op seizoen- en afleveringsnummer. Welke nummers Plex de samengevoegde serie geeft staat niet in de aankondiging. Het probleem is in de code gevonden en met tests nagebouwd, niet op een echte server gezien.
+**Context:** Plex kan sinds 10 december 2026 series die bij TMDB gesplitst zijn als seizoenen van één serie tonen ([aankondiging](https://forums.plex.tv/t/new-options-for-matching-shows-split-across-multiple-tmdb-shows/947110)). Jellyfin en Emby kunnen dezelfde afleveringen als losse serie met seizoen 1 hebben. `UnifiedCopyProof` noemt twee series al dezelfde bij één gedeeld tmdb-, tvdb- of imdb-nummer, en besluit 2 van DEC-205 (Eén titel over servers heen) koppelt daarna alleen op seizoen- en afleveringsnummer. Welke nummers Plex de samengevoegde serie geeft staat niet in de aankondiging. Het probleem is in de code gevonden en met tests nagebouwd, niet op een echte server gezien.
 **Decision:**
 
 1. Twee bronnen zijn anders genummerd als in minstens één gewoon seizoen meer dan de helft van de afleveringen met een datum op beide bronnen meer dan 90 dagen uit elkaar ligt. Is er geen nummer met aan beide kanten een datum, dan zijn ze anders genummerd als hetzelfde afleveringsnummer in verschillende seizoenen op dezelfde dag is uitgezonden (hooguit een dag verschil). Seizoen 0 telt niet mee.
@@ -6053,7 +6053,7 @@ Voorheen DEC-XXX (refresh-pogingskenmerk) in broncommentaar en contractmetadata.
 **Not in this decision:** de Flutter-client (kenmerk maken, bewaren naast het token, herhalen, de vlag lezen) is afzonderlijk uitgewerkt binnen dezelfde PR en beschikbaar vanaf build 471. Ook niet: een herhaling van een token dat zelf via DEC-191 roteerde (die rotatie bewaart geen kenmerk), en alles wat een aanvraag tegenhoudt vóór zij de server bereikt.
 **Consequences:** `auth.Store` krijgt `RotateRefreshTokenWith` met `RefreshRotation` en `RefreshResult`; `RotateRefreshToken` en `RotateRefreshTokenGated` houden hun vorm en hun gedrag. Migratie `0038`, alleen een nullable kolom. De logregels maken voor het eerst zichtbaar welk toestel waarom zijn sessie verliest; dat is ook de meting die nog ontbreekt voor Michels eigen toestellen. Op de NAS-testinstance en productie is migratie `0038` toegepast en meldt `/pleya/v1/info` `capabilities.refresh_attempt: true`. De client is beschikbaar in interne TestFlight 2.8.1 (471) voor iOS en tvOS. De fysieke slaaptest blijft open. Lokaal bewijs op Postgres 16; CI draait de gepinde versie. Bewijs: `pleya_server/internal/auth/refresh_attempt_test.go`, `pleya_server/internal/api/refresh_attempt_test.go`, matrixregel 113, `scripts/check_protocol.py` en [het rapport](reports/2026-12-20-refresh-pogingskenmerk.md). **Unified impact:** geen; dit is de sessie van één Pleya Server-verbinding, Plex en Jellyfin hebben hun eigen tokens.
 
-## DEC-XXX: Plex blijft naast Pleya Server draaien
+## DEC-216: Plex blijft naast Pleya Server draaien
 
 **Date:** 2026-12-21
 **Status:** accepted voor de richting (Michel, 21 december 2026, antwoord "Plex gaat niet uit" op de vraag wat er met de kijkgeschiedenis gebeurt bij de Plex-vervangingsgate). De gevolgen hieronder zijn voorgesteld en worden bekrachtigd of gecorrigeerd met de merge van deze PR. Het nummer volgt bij de merge (AGENTS.md); tot dan heet dit besluit in verwijzingen DEC-XXX (Plex blijft).

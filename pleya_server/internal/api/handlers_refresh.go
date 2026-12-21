@@ -21,7 +21,7 @@ import (
 type refreshRequest struct {
 	RefreshToken   string `json:"refresh_token"`
 	CredentialMode string `json:"credential_mode"`
-	// AttemptID is het pogingskenmerk (DEC-XXX, refresh-pogingskenmerk). Een eigen
+	// AttemptID is het pogingskenmerk (DEC-204, refresh-pogingskenmerk). Een eigen
 	// type, zodat een afwezig veld iets anders is dan elk veld dat er wél staat: afwezig
 	// is het gedrag van vóór het veld, en een lege tekst, null of een getal is kapot.
 	AttemptID refreshAttemptField `json:"attempt_id"`
@@ -203,7 +203,7 @@ func (s *Server) handleRefresh(w http.ResponseWriter, r *http.Request) {
 		// Meetbaar apart van een gewone rotatie: elke regel hier is een
 		// antwoord dat de lijn eerder kwijtraakte, en dat hoort zeldzaam te
 		// zijn. De reden zegt langs welke weg: binnen het respijt, of daarbuiten op
-		// het pogingskenmerk (DEC-XXX, refresh-pogingskenmerk).
+		// het pogingskenmerk (DEC-204, refresh-pogingskenmerk).
 		if result.ReplayVia == auth.RefreshReplayAttempt {
 			s.log.Info("rotatie-antwoord verloren; herhaling op het pogingskenmerk bediend",
 				"session", refreshLogSession(sid), "reason", refreshReasonReplayedAttempt)

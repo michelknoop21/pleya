@@ -373,7 +373,7 @@ class CompanionRemotePeerService with KeepaliveMixin {
               }
 
               // The secret says which Home; a ticket, where the context asks
-              // for one, says which user (DEC-XXX).
+              // for one, says which user (DEC-207).
               if (selectedContext.verifyIdentity case final verify?) {
                 final transcript = auth.authTranscript(
                   hostNonce: hostNonce,

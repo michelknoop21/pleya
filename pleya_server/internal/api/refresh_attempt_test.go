@@ -16,7 +16,7 @@ import (
 	"github.com/edde746/plezy/pleya_server/internal/auth"
 )
 
-// Het pogingskenmerk op POST /auth/refresh (DEC-XXX, refresh-pogingskenmerk), door de
+// Het pogingskenmerk op POST /auth/refresh (DEC-204, refresh-pogingskenmerk), door de
 // handler heen. De regels van de keten zelf staan in internal/auth; hier staat wat de
 // HTTP-laag eraan toevoegt: de vorm van het veld, de weigering in cookiemodus, de vlag
 // op /info en de logregels.

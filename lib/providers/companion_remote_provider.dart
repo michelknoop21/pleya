@@ -34,7 +34,7 @@ export '../services/companion_remote/lan_discovery_service.dart' show Discovered
 typedef CommandReceivedCallback = void Function(RemoteCommand command);
 typedef PlexHomeResolver = Future<PlexHome?> Function(String connectionId);
 
-/// Fetches a companion ticket for [account] bound to [deviceKey] (DEC-XXX).
+/// Fetches a companion ticket for [account] bound to [deviceKey] (DEC-207).
 typedef PleyaTicketFetchFor = Future<PleyaCompanionTicket> Function(PleyaServerConnection account, String deviceKey);
 
 class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin {
@@ -72,7 +72,7 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
   String? _cryptoProfileId;
 
   // Ticket identities per Pleya Server connection: the device key and ticket
-  // outlive a rebuild of the contexts (DEC-XXX).
+  // outlive a rebuild of the contexts (DEC-207).
   final Map<String, PleyaCompanionIdentity> _pleyaIdentities = {};
 
   int get reconnectAttempts => _reconnectAttempts;
@@ -112,7 +112,7 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
   String? get peerConnectionId => _authContextForId(_peerService?.selectedAuthContextId)?.connectionId;
 
   /// Host side: the phone's connection is its own account, so the connection
-  /// alone names its profile here (Pleya Server, DEC-XXX).
+  /// alone names its profile here (Pleya Server, DEC-207).
   bool get peerConnectionIsAccount =>
       _authContextForId(_peerService?.selectedAuthContextId)?.backend == pleyaServerAuthBackend;
   bool get isHostServerRunning => _peerService?.isServerRunning ?? false;
@@ -385,7 +385,7 @@ class CompanionRemoteProvider with ChangeNotifier, DisposableChangeNotifierMixin
         case JellyfinConnection():
           addContext(await _createJellyfinAuthContext(connection: connection));
         case PleyaServerConnection():
-          // After the loop: the other accounts of the same server join in (DEC-XXX).
+          // After the loop: the other accounts of the same server join in (DEC-207).
           pleyaAccounts.add(connection);
         case LocalFolderConnection():
         case PleyaShareConnection():

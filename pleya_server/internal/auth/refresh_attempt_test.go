@@ -10,7 +10,7 @@ import (
 	"github.com/edde746/plezy/pleya_server/internal/id"
 )
 
-// Het pogingskenmerk (DEC-XXX, refresh-pogingskenmerk). Een toestel dat in slaap viel
+// Het pogingskenmerk (DEC-204, refresh-pogingskenmerk). Een toestel dat in slaap viel
 // terwijl het antwoord op zijn verversing onderweg was, komt uren later terug met het
 // oude token. Met hetzelfde kenmerk is dat dezelfde poging; zonder is het wat het altijd
 // was. Alles hieronder speelt buiten het respijt, tenzij de test anders zegt.

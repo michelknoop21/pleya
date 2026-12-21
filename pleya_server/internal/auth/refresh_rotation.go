@@ -65,7 +65,7 @@ const (
 	// nooit aangeboden token (DEC-117 en DEC-191).
 	RefreshReplayGrace
 	// RefreshReplayAttempt: buiten het respijt, op het bewijs van het pogingskenmerk
-	// (DEC-XXX, refresh-pogingskenmerk).
+	// (DEC-204, refresh-pogingskenmerk).
 	RefreshReplayAttempt
 )
 
@@ -175,7 +175,7 @@ func (s *Store) RotateRefreshTokenGated(ctx context.Context, oldHash, newHash []
 }
 
 // RotateRefreshTokenWith is RotateRefreshTokenGated met het pogingskenmerk van de
-// aanvraag erbij (DEC-XXX, refresh-pogingskenmerk).
+// aanvraag erbij (DEC-204, refresh-pogingskenmerk).
 //
 // Het respijt is een tijdvenster en helpt dus alleen wie snel terugkomt. Een toestel
 // dat in slaap viel terwijl het antwoord onderweg was, komt uren later terug met het
@@ -258,7 +258,7 @@ func (s *Store) rotateRefreshToken(ctx context.Context, oldHash, newHash []byte,
 			// De opvolger blijkt wél gebruikt: door naar de intrekking.
 		} else if replacedBy != nil && sameRefreshAttempt(attemptHash, opts.AttemptHash) &&
 			sessionRevokedAt == nil && !now.After(expiresAt) {
-			// Dezelfde poging, buiten het respijt (DEC-XXX, refresh-pogingskenmerk). De
+			// Dezelfde poging, buiten het respijt (DEC-204, refresh-pogingskenmerk). De
 			// opvolger wijkt zonder markering en zonder wijzer, alsof het aangeboden
 			// token zelf al vervangen was: zie RotateRefreshTokenWith. Een ingetrokken
 			// sessie komt hier niet langs, ook niet als haar tokens om welke reden dan
@@ -391,7 +391,7 @@ func lockSessionOfRefreshToken(ctx context.Context, tx pgx.Tx, hash []byte) erro
 //
 // Een herhaling op het pogingskenmerk geeft [presentedSuperseded] ook mee, om dezelfde
 // reden: buiten het respijt is er geen tweede tabblad waarvan het antwoord nog onderweg
-// kan zijn (DEC-XXX, refresh-pogingskenmerk).
+// kan zijn (DEC-204, refresh-pogingskenmerk).
 func (s *Store) replayLostRotation(ctx context.Context, tx pgx.Tx, oldHash, successorHash, newHash []byte, newExpires, now time.Time, sessionID *id.ID, presentedSuperseded bool, allowWrite func(userID id.ID, write RefreshWrite) bool) (RefreshOutcome, id.ID, id.ID, error) {
 	var succRevoked *time.Time
 	var succReplaced []byte
@@ -443,7 +443,7 @@ func (s *Store) replayLostRotation(ctx context.Context, tx pgx.Tx, oldHash, succ
 	// herhaling van een ander token dan dat met het kenmerk (het late antwoord van
 	// DEC-191), dan heeft de client een uitgegeven opvolger aangeboden en is die poging
 	// voorbij. Bleef de hash staan, dan volgde het oude token de kop bij elke herhaling
-	// en haalde token plus kenmerk daarna nog een paar op (DEC-XXX, refresh-pogingskenmerk).
+	// en haalde token plus kenmerk daarna nog een paar op (DEC-204, refresh-pogingskenmerk).
 	if _, err := tx.Exec(ctx, `
 		UPDATE auth_refresh_tokens SET rotation_attempt_hash = NULL
 		WHERE replaced_by = $1 AND token_hash <> $2 AND rotation_attempt_hash IS NOT NULL`, newHash, oldHash); err != nil {

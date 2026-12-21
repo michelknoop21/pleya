@@ -99,12 +99,12 @@ func (s *Server) routeTable() []route {
 		// Scans en jobs (S2.4, J.3 venster 2, matrixregels 33 tot en met 38).
 		// Klasse admin, in de handler zoals hierboven.
 		{"POST " + p + "/libraries/{library_id}/scan", s.authenticated(s.handleStartScan)},
-		// Bibliotheekonderhoud (DEC-XXX, matrixregels 108 en 109).
+		// Bibliotheekonderhoud (DEC-209, matrixregels 108 en 109).
 		{"POST " + p + "/libraries/{library_id}/empty-trash", s.authenticated(s.handleEmptyLibraryTrash)},
 		{"POST " + p + "/libraries/{library_id}/refresh-metadata", s.authenticated(s.handleRefreshLibraryMetadata)},
-		// Metadata per titel (DEC-XXX, matrixregel 111). Klasse admin, in de handler.
+		// Metadata per titel (DEC-210, matrixregel 111). Klasse admin, in de handler.
 		{"POST " + p + "/items/{item_id}/refresh-metadata", s.authenticated(s.handleRefreshItemMetadata)},
-		// Een titel met zijn bestanden wissen (DEC-XXX, matrixregel 112).
+		// Een titel met zijn bestanden wissen (DEC-212, matrixregel 112).
 		// Standaard uit; recht manage op de bibliotheek, in de handler.
 		{"DELETE " + p + "/items/{item_id}", s.authenticated(s.handleDeleteItem)},
 		{"GET " + p + "/scans", s.authenticated(s.handleListScans)},
@@ -225,7 +225,7 @@ func (s *Server) routeTable() []route {
 		{"GET " + p + "/artwork/{artwork_id}", s.artworkAuthenticated(s.handleArtwork)},
 		{"POST " + p + "/watch-state", s.authenticated(s.handleWatchStateReport)},
 		{"GET " + p + "/watch-state", s.authenticated(s.handleWatchStateList)},
-		// Een seizoen of serie in één keer markeren (DEC-XXX, matrixregel 110).
+		// Een seizoen of serie in één keer markeren (DEC-210, matrixregel 110).
 		{"POST " + p + "/items/{item_id}/watch-state", s.authenticated(s.handleWatchStateTree)},
 
 		// Gebruikersbeheer (DEC-121, stap 4). De autorisatieklasse staat in de
@@ -237,7 +237,7 @@ func (s *Server) routeTable() []route {
 		// niet erin: hij is de enige die geen doel uit het pad leest. Er is geen
 		// GET /users/{id}, dus "me" botst met niets.
 		{"GET " + p + "/users/me", s.authenticated(s.handleCurrentUser)},
-		// Companion-ticket (DEC-XXX, matrixregel 107): elke rol, over zichzelf.
+		// Companion-ticket (DEC-207, matrixregel 107): elke rol, over zichzelf.
 		{"POST " + p + "/companion/ticket", s.authenticated(s.handleCompanionTicket)},
 		{"PATCH " + p + "/users/{id}", s.authenticated(s.handleUpdateUser)},
 		{"DELETE " + p + "/users/{id}", s.authenticated(s.handleDeleteUser)},

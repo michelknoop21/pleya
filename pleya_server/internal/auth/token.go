@@ -24,7 +24,7 @@ const (
 	// header zetten. Kortlevend, gebonden aan één mediaresource, en zonder enig
 	// recht op de rest van de API (specificatie 6.4).
 	TokenStream TokenType = "stream"
-	// TokenArtwork opent één afbeelding en verder niets (DEC-XXX, rijke push).
+	// TokenArtwork opent één afbeelding en verder niets (DEC-202, rijke push).
 	// De pushdienst munt hem voor de poster in een versleutelde melding; hij
 	// gaat als bearer-header mee, nooit in een URL.
 	TokenArtwork TokenType = "artwork"
