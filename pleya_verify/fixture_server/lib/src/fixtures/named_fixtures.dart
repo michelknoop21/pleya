@@ -220,7 +220,7 @@ bool applyNamedFixture(
       return true;
     case 'server.scan-schedule.v1':
       // The owner, and a periodic scan planned on the first library: the scan
-      // question shows it (DEC-XXX, drie servergaten). Stacks on a catalog.
+      // question shows it (DEC-210, drie servergaten). Stacks on a catalog.
       server.usersCapability = true;
       server.scanScheduleCapability = true;
       for (final (index, library) in server.libraries.indexed) {

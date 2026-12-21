@@ -81,7 +81,7 @@ class RemoteAuthService {
       _deriveServerUserSecret('jellyfin', serverMachineId, userId);
 
   /// Derive the context and transport key of a Pleya Server account
-  /// (DEC-XXX): the server id and the account's user id. Not a secret against
+  /// (DEC-207): the server id and the account's user id. Not a secret against
   /// the household, since members can read user ids; who a device is comes
   /// from the server-signed ticket (`PleyaCompanionIdentity`), not from this.
   Future<List<int>> derivePleyaServerSecret({required String serverId, required String userId}) =>
@@ -238,7 +238,7 @@ class RemoteAuthService {
   }
 
   /// The bytes the auth tag covers. A Pleya Server client also signs them with
-  /// its device key (DEC-XXX), so its ticket is bound to this one handshake.
+  /// its device key (DEC-207), so its ticket is bound to this one handshake.
   List<int> authTranscript({
     required List<int> hostNonce,
     required List<int> clientNonce,

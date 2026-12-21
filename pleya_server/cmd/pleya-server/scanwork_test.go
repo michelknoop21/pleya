@@ -137,7 +137,7 @@ func TestEffectiveScanIntervalPrefersTheLibrarySetting(t *testing.T) {
 }
 
 // TestScheduleMakesItsPlanVisible: de planner legt per bibliotheek het moment
-// van de volgende scan vast (DEC-XXX, volgende scan). Een bibliotheek met
+// van de volgende scan vast (DEC-210, volgende scan). Een bibliotheek met
 // interval 0 heeft geen planning; een opstartscan telt niet mee.
 func TestScheduleMakesItsPlanVisible(t *testing.T) {
 	pool := testsupport.Pool(t)

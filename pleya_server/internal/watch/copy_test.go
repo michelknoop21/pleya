@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-// Een kopie is geen kijkactie (voorstel DEC-XXX, kopie zonder kijkactie). Deze tests dekken
+// Een kopie is geen kijkactie (voorstel DEC-206, kopie zonder kijkactie). Deze tests dekken
 // de aparte tak in Decide; de opslag staat in copy_store_test.go.
 
 // expired geeft een toestand waarvan de lease verlopen is, met alle velden gevuld

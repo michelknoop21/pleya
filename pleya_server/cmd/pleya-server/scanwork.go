@@ -135,7 +135,7 @@ func effectiveScanInterval(lib catalog.Library, fallback time.Duration) time.Dur
 // scanPlan is wat schedule heeft gepland: per bibliotheek het moment van de
 // volgende scan. Het leeft net als de planner zelf alleen in het geheugen; na
 // een herstart begint elke bibliotheek opnieuw op nu plus haar interval
-// (DEC-XXX, volgende scan). GET /libraries leest het via api.Options.NextScanAt.
+// (DEC-210, volgende scan). GET /libraries leest het via api.Options.NextScanAt.
 type scanPlan struct {
 	mu   sync.RWMutex
 	next map[id.ID]time.Time

@@ -43,7 +43,7 @@ schermicoon uit 45-a; de beelden hier blijven het ontwerp van lay-out en gedrag.
 ## Meenemen (A-23e), voorstel van 8 november 2026
 
 Status: goedgekeurd door Michel Knoop op 8 november 2026; in bouw op `feat/a23e-fly-meenemen`.
-Besluit: DEC-XXX (Pleya Fly Meenemen) in `docs/DECISIONS.md`.
+Besluit: DEC-208 (Pleya Fly Meenemen) in `docs/DECISIONS.md`.
 
 Meenemen laat de Apple TV doorspelen en zet dezelfde titel synchroon op een iPhone of iPad, via
 Samen kijken. De beelden volgen dezelfde bronnen als 45-a tot en met 45-t2.

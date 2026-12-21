@@ -11,8 +11,8 @@ import (
 	"github.com/edde746/plezy/pleya_server/internal/id"
 )
 
-// POST /items/{item_id}/refresh-metadata (DEC-XXX, metadata per titel) en
-// next_scan_at op GET /libraries (DEC-XXX, volgende scan). De rollen staan in de
+// POST /items/{item_id}/refresh-metadata (DEC-210, metadata per titel) en
+// next_scan_at op GET /libraries (DEC-210, volgende scan). De rollen staan in de
 // matrix (regel 111); hier staat wat ze doen.
 
 func (e *env) sidecarChecked(item id.ID) bool {

@@ -7,7 +7,7 @@ import 'remote_auth_service.dart';
 const pleyaServerAuthBackend = 'pleyaServer';
 
 /// Companion Remote identities for the Pleya Server accounts of the active
-/// profile (DEC-XXX).
+/// profile (DEC-207).
 ///
 /// Two layers. The shared secret (HKDF over server id and user id) only picks
 /// the context and keys the transport; it is not a secret against the

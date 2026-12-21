@@ -43,7 +43,7 @@ Future<bool> ensureCompanionRemoteCrypto(BuildContext context, {bool forHostUpke
 }
 
 /// Fetches a companion ticket through the bound client of that Pleya Server
-/// account (DEC-XXX); throws when the account is not bound in this session.
+/// account (DEC-207); throws when the account is not bound in this session.
 /// Null without server clients in the tree: then no Pleya Server identity.
 PleyaTicketFetchFor? pleyaCompanionTicketFetch(BuildContext context) {
   final MultiServerManager manager;

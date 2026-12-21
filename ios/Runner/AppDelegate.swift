@@ -61,7 +61,7 @@ import UserNotifications
       channel.setMethodCallHandler { [weak self] call, result in
         switch call.method {
         case "contentKey":
-          // Rich push (DEC-XXX): the installation's key, made on first use.
+          // Rich push (DEC-202): the installation's key, made on first use.
           let args = call.arguments as? [String: String]
           guard let installation = args?["installation"], let base = args?["base"] else {
             result(FlutterError(code: "BAD_ARGS", message: nil, details: nil))

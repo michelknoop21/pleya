@@ -1,6 +1,6 @@
 name: ios.pleya.start-position
 target: ios-sim
-# DEC-XXX (startpositie in het afspeelplan): a converted film resumes at 70 s. The
+# DEC-213 (startpositie in het afspeelplan): a converted film resumes at 70 s. The
 # fixture starts its HLS at the segment holding 70 s, whose timestamps begin at
 # 60.186 s; mpv keeps them (rebase-start-time=no) and opens at 70 s title time.
 setup:

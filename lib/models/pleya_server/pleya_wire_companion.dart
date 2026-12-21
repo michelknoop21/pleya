@@ -1,6 +1,6 @@
 import 'pleya_wire_parse.dart';
 
-/// `CompanionTicket` (DEC-XXX): a short-lived, server-signed statement of who
+/// `CompanionTicket` (DEC-207): a short-lived, server-signed statement of who
 /// this device's user is, bound to the device key it was asked with. A host
 /// on the LAN checks it with [publicKey] without asking the server.
 class PleyaCompanionTicket {

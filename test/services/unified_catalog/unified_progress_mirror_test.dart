@@ -1,6 +1,6 @@
 /// A settled play reaches the other sources of its title through the existing
 /// watch queue, and nothing that goes wrong there reaches the play (besluit 3
-/// of DEC-XXX "Eén titel over servers heen").
+/// of DEC-205 "Eén titel over servers heen").
 library;
 
 import 'dart:async';

@@ -300,7 +300,7 @@ Afspelen: gekozen bron. Details: hoofdbron, technische gegevens en sporen van de
 (hoofdstuk 15). Metadata-refresh: gekozen library. Verwijderen: gekozen bron; het menu op een
 detailpagina die de hoofdbron toont werkt daarom op de gekozen bron. Markeer bekeken en onbekeken:
 alle bronnen (hoofdstuk 13.5, DEC-071). Kijkvoortgang en de gekeken-status uit een afspeelsessie:
-alle bronnen met die titel, behalve bij niet-vergelijkbare runtimes (hoofdstuk 13.2, DEC-XXX "Eén
+alle bronnen met die titel, behalve bij niet-vergelijkbare runtimes (hoofdstuk 13.2, DEC-205 "Eén
 titel over servers heen"). Beide bereiken alleen servers die de kijker zelf beheert, slaan Specials
 over en raken bij een serie of seizoen alleen seizoenen die op beide servers staan. Afspelen vanaf
 een gekozen gedeelde server blijft kunnen. Rate: alle bronnen (hoofdstuk 13.8, DEC-075); een bron die op dat moment
@@ -315,7 +315,7 @@ landt omdat die toevallig de representatieve was.
 > Gewijzigd door [DEC-071](DECISIONS.md#dec-071) en [DEC-075](DECISIONS.md#dec-075). Tot 1 september
 > 2026 stond hier "Markeer bekeken: gekozen bron, of expliciet Alle bronnen", en Rate stond er als
 > brongebonden actie in hoofdstuk 23. Kijkvoortgang werd tot 31 oktober 2026 alleen naar de spelende
-> bron geschreven; DEC-XXX "Eén titel over servers heen" draait dat om, en alleen dat.
+> bron geschreven; DEC-205 "Eén titel over servers heen" draait dat om, en alleen dat.
 
 ### 4.7 Geen willekeur op basis van responssnelheid
 
@@ -1103,7 +1103,7 @@ Op een kopie kijkt niemand, dus een rij gebruikt nooit de start en stop van een 
 | Pleya Server zonder die vlag | Niet: elke weg voor een positie telt als kijkbeurt, dus de rij eindigt zonder verzoek | `mark_watched`, niet vlak na een schrijfactie | Geen rij in `play_history`. Een gekeken kopie blijft zoals hij is |
 
 Jellyfin vóór 10.9 kent de route niet: die rij eindigt op een 404. Op Pleya Server is een kopie geen
-kijkactie (voorstel DEC-XXX, kopie zonder kijkactie, in afwachting van Michels besluit). Met
+kijkactie (voorstel DEC-206, kopie zonder kijkactie, in afwachting van Michels besluit). Met
 `capabilities.watch_state_copy` gaat er één melding met `copy: true`, en die verwerft niets. Zo'n
 server kent per titel één schrijver (DEC-049) en wijst een kopie af zolang een kijksessie de titel
 vasthoudt. Een positie vervalt dan, want die sessie is nieuwer. Een afgekeken stand blijft in de rij:
@@ -1271,7 +1271,7 @@ rij; een auth-fout, 403, 404 of een ontbrekend endpoint niet. Een mislukte token
 is geen auth-fout van de server: de schrijfactie ging niet de deur uit, dus die krijgt wel een rij
 (13.2).
 
-"Alle bronnen" kent vijf grenzen uit DEC-XXX "Eén titel over servers heen". Een Special krijgt geen
+"Alle bronnen" kent vijf grenzen uit DEC-205 "Eén titel over servers heen". Een Special krijgt geen
 kopie, want het nummer bewijst daar niets. Een andere versie (`runtimesAreComparable`, G7) houdt zijn
 eigen stand. Een serie- of seizoenmarkering raakt op de andere server alleen seizoenen die op beide
 staan, Specials niet; een serie wordt daar per seizoen gemarkeerd, zodat seizoen 4 en 5 niet als

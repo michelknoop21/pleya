@@ -6,7 +6,7 @@ Dit is een werklijst, geen statusbron. De status staat in
 [`PLEYA-SERVER-MASTERLIST.md`](../PLEYA-SERVER-MASTERLIST.md); daar staan ook het bewijs en de volledige open
 punten per regel. Hier staat per regel die op `[~]` staat in één zin wat er nog ontbreekt, en wat
 voor soort werk dat is. Michel koos op 21 december 2026 om eerst deze regels af te ronden voordat
-er iets nieuws start, en dat Plex in het eigen huishouden niet uitgaat (DEC-XXX (Plex blijft)); het productdoel en de Plex-off gate blijven.
+er iets nieuws start, en dat Plex in het eigen huishouden niet uitgaat (DEC-216 (Plex blijft)); het productdoel en de Plex-off gate blijven.
 
 Soorten werk:
 

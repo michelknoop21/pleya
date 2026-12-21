@@ -68,7 +68,7 @@ class PleyaCapabilities {
   final bool playbackAudioSelection;
 
   /// `POST /playback/plan` takes `start_position_ms` and a conversion starts
-  /// there (DEC-XXX, startpositie in het afspeelplan). The request body is
+  /// there (DEC-213, startpositie in het afspeelplan). The request body is
   /// closed, so the field goes out only behind this flag.
   final bool playbackStartPosition;
   final bool embeddedSubtitles;
@@ -93,7 +93,7 @@ class PleyaCapabilities {
   final bool assistantMemory;
   final bool pushNotifications;
 
-  /// DEC-XXX: the push PUT takes `content_key`, so a notification can carry
+  /// DEC-202: the push PUT takes `content_key`, so a notification can carry
   /// the sealed title and poster. Without it the body must not carry the key.
   final bool pushRichContent;
   final bool transcode;
@@ -128,7 +128,7 @@ class PleyaCapabilities {
   final bool watchStateOwnership;
 
   /// The server knows `copy` on a watch-state event: the state of another source
-  /// of this title, which is no viewing (voorstel DEC-XXX, kopie zonder kijkactie).
+  /// of this title, which is no viewing (voorstel DEC-206, kopie zonder kijkactie).
   /// The same closed schema, so the same negotiation.
   final bool watchStateCopy;
 

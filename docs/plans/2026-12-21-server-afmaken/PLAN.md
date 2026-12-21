@@ -41,7 +41,7 @@ Eén PR die alleen docs raakt, met onafhankelijke review (authority-bestanden).
 2. **Restlijst per regel.** Een nieuw bestand `docs/qa/2026-12-21-server-restlijst.md`: per
    `[~]`-regel één zin wat er nog ontbreekt, ingedeeld als code, NAS, toestel, browser of besluit.
    Dit is de werklijst voor golf 1 tot 3; de masterlijst blijft de statusautoriteit.
-3. **Besluit "Plex gaat niet uit"** als `DEC-XXX (Plex blijft naast Pleya Server)`. Voorgestelde
+3. **Besluit "Plex gaat niet uit"** als `DEC-216 (Plex blijft naast Pleya Server)`. Voorgestelde
    lezing, die Michel bij de merge bekrachtigt of corrigeert:
    - Pleya Server draait blijvend naast Plex; er komt geen productie-switch.
    - S15.9 is daarmee beantwoord: geen migratie nodig als voorwaarde; PS-12 blijft een losse keuze.
