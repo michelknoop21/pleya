@@ -79,14 +79,14 @@ Het protocol blijft bevroren; geen van deze punten vraagt een venster, behalve w
    dat plan staat niet op main en de branch `docs/bigp-mcp-roadmap` (commit `1d66b211`) is op de
    remote niet te vinden. Eerst terugvinden, op de Mac of bij Michel; zonder plan start S16 niet.
 2. **S22.7 attributie in de app** (TMDB-bron zichtbaar; raakt alle backends niet, alleen Pleya
-   Server-metadata) en **S22.8** SSRF-grens met test.
-3. **S4.3 dekkingspoort (B5)** en de rest van **S22.1/S22.5** die geen venster vraagt.
+   Server-metadata) en **S22.8** SSRF-grens met test. S22.8: gemerged met #728, NAS-bewijs open.
+3. **S4.3 dekkingspoort (B5)** (bestaat al sinds DEC-155, alleen NAS-bewijs open) en de rest van **S22.1/S22.5** die geen venster vraagt.
 4. **S8-rest in Pleya Web:** soortbrede catalogusingang (S8.3), serie-hervatten (S8.5), gevulde
-   Series-landing (S8.2).
+   Series-landing (S8.2). Gemerged met #729; acceptatie tegen een echte server open.
 5. **S19.4:** de gedeelde app-UI roept het deel-member aan; test met gemengde bronnen en
    profielwissel. Unified impact benoemen.
 6. **S18.6:** golden journey 9 in de Verify-set.
-7. **S7.2:** Beheer-pil naar `/admin`. De avatar vraagt een contractveld, dus die blijft open tot
+7. **S7.2:** Beheer-pil naar `/admin` (sinds #729 amber en getest). De avatar vraagt een contractveld, dus die blijft open tot
    Michel daar een venster voor opent of hem laat vervallen.
 8. **S15.3:** de open rijen van securitymatrix K.2 die lokaal te bewijzen zijn.
 

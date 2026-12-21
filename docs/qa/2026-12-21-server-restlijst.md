@@ -69,7 +69,7 @@ Soorten werk:
 | S19.3 | Tegen een echte server | browser |
 | S20.4 | Niet tegen een echte server gezien; boeken in de geschiedenis vallen buiten dit plan | browser |
 | S23.4 | Niet tegen een echte server gezien; ruimte per toestel en browserdownload vallen buiten dit plan | browser |
-| S7.2 | Alleen de avatar: die vraagt een contractveld (de Beheer-ingang naar `/admin` staat sinds #729 in de zijbalk) | besluit |
+| S7.2 | Alleen de avatar: die vraagt een contractveld (de Beheer-ingang naar `/admin` is sinds #729 amber en getest) | besluit, code |
 
 ## Bouwwerk
 
