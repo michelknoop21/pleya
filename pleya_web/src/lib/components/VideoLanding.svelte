@@ -8,13 +8,15 @@
   import { describeError } from '../api/errors';
   import type { Item, LibraryItemsQuery } from '../api/types';
   import { t } from '../i18n';
+  import { dedupeReader, type ItemReader } from '../util/homeArtwork';
+  import { newestPerSeries } from '../util/videoContext';
 
   let { kind }: { kind: 'movies' | 'shows' } = $props();
   const libraries = $derived(session.libraries.filter(library => library.kind === kind));
   const title = $derived(kind === 'movies' ? t('nav.films') : t('nav.series'));
   const allLabel = $derived(kind === 'movies' ? t('catalog.allFilms') : t('catalog.allSeries'));
   const allHref = $derived(libraries.length === 1 ? `/libraries/${encodeURIComponent(libraries[0]!.id)}` : `/libraries?kind=${kind}`);
-  let rows = $state<{id:string;title:string;items:Item[];href?:string}[]>([]);
+  let rows = $state<{id:string;title:string;items:Item[];href?:string;getParent?:ItemReader}[]>([]);
   let loading = $state(true);
   let error = $state<unknown>(null);
   let retry = $state(0);
@@ -25,6 +27,8 @@
       if (session.capabilities?.browse !== true) return;
       const watch = session.capabilities?.watch_state === true;
       const filters = session.capabilities?.filters === true;
+      // Eén lezer per laadbeurt: de rij en haar kaarten delen de gelezen seizoenen en series.
+      const getParent = dedupeReader((id, sig) => session.client.item(id, sig));
       const groups = await Promise.all(libraries.map(async library => {
         const prefix = libraries.length > 1 ? ` · ${library.title}` : '';
         const base = `/libraries/${encodeURIComponent(library.id)}`;
@@ -40,8 +44,11 @@
         if (kind === 'shows') {
           if (watch) previews.push({ id: `${library.id}:next`, title: t('home.nextUp') + prefix,
             items: (await session.client.hub('next_up', {library_id:library.id,limit:24}, signal)).items });
+          // Beeld 03: één kaart per serie, met haar nieuwste aflevering. De hub geeft elke
+          // aflevering los, dus een heel seizoen zou anders de rij met één serie vullen.
+          const added = (await session.client.hub('recently_added', {library_id:library.id,limit:24}, signal)).items;
           previews.push({ id: `${library.id}:episodes`, title: t('catalog.newEpisodes') + prefix,
-            items: (await session.client.hub('recently_added', {library_id:library.id,limit:24}, signal)).items });
+            items: await newestPerSeries(added, getParent, signal), getParent });
         }
         previews.push(await items('recent', t('home.recentlyAdded'), {sort:'-added_at'}));
         if (filters && watch) previews.push(await items('unwatched', t('catalog.unwatched'), {watch:'unwatched',sort:'-added_at'}));
@@ -82,7 +89,7 @@
   </StateView>
 {:else}
   <div class="landing__rows">
-    {#each rows as row (row.id)}<HubRail title={row.title} items={row.items} href={row.href} />{/each}
+    {#each rows as row (row.id)}<HubRail title={row.title} items={row.items} href={row.href} getParent={row.getParent} />{/each}
   </div>
 {/if}
 <style>
