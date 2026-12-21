@@ -1,6 +1,6 @@
 part of '../../pleya_server_client.dart';
 
-/// `POST /companion/ticket` (DEC-XXX): a ticket about the signed-in user, for
+/// `POST /companion/ticket` (DEC-207): a ticket about the signed-in user, for
 /// Pleya Fly. A server without the route answers 404, which throws here.
 extension PleyaServerCompanionTicket on PleyaServerClient {
   Future<PleyaCompanionTicket> companionTicket(String deviceKey) async {

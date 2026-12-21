@@ -60,7 +60,7 @@ class WatchStateEvent with HierarchicalEventMixin {
   /// session (see PlaybackProgressTracker); a progress tick is never final.
   final bool isFinal;
 
-  /// The same mark on another copy of a title (DEC-XXX "Eén titel over servers
+  /// The same mark on another copy of a title (DEC-205 "Eén titel over servers
   /// heen"). Surfaces show it; what counts viewings, Trakt and the recorded
   /// interactions, has already heard about the title and skips it.
   final bool isCopy;

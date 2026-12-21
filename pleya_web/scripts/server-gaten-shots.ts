@@ -1,5 +1,5 @@
 /**
- * Opnamen van de drie servergaten in Pleya Web (DEC-XXX, drie servergaten), op
+ * Opnamen van de drie servergaten in Pleya Web (DEC-210, drie servergaten), op
  * de vaste breedtes 1920 bij 1080, 1440, 1280, 390 en 320:
  *
  * - Geplande taken met de kolom Volgende (`next_scan_at`, één bibliotheek met

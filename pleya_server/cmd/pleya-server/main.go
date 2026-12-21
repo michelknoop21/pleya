@@ -512,7 +512,7 @@ func reportMedia(cfg *config.Config, log *slog.Logger) {
 }
 
 // mediaDeleteRoots meet bij het opstarten waar DELETE /items/{id} mag wissen
-// (DEC-XXX, media verwijderen). Zonder PLEYA_SERVER_ALLOW_MEDIA_DELETE nil: de
+// (DEC-212, media verwijderen). Zonder PLEYA_SERVER_ALLOW_MEDIA_DELETE nil: de
 // functie bestaat dan niet. Met de variabele en geen enkele schrijfbare root
 // een lege, niet-nil lijst: aangezet, maar de mounts staan op :ro.
 func mediaDeleteRoots(cfg *config.Config, log *slog.Logger) []string {

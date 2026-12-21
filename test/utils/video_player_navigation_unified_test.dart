@@ -1,6 +1,6 @@
 /// `navigateToVideoPlayer` is where every play ends: the page's button, an
 /// episode row, a context menu. It starts the copy on the chosen source, and
-/// hands the title on to the player (DEC-XXX "Eén titel over servers heen").
+/// hands the title on to the player (DEC-205 "Eén titel over servers heen").
 library;
 
 import 'dart:async';

@@ -8,7 +8,7 @@ import 'package:pleya/services/companion_remote/remote_auth_context.dart';
 import 'package:pleya/services/companion_remote/remote_auth_service.dart';
 
 // The host side of the handshake around an identity check that takes time
-// (a Pleya Server ticket, DEC-XXX): one auth per connection, nothing adopted
+// (a Pleya Server ticket, DEC-207): one auth per connection, nothing adopted
 // once the client left, a malformed nonce refused, and a host that cannot
 // reach its own server does not hold that against the client.
 void main() {

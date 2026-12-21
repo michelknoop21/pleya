@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
 
 import '../connection/connection.dart';
 import '../exceptions/media_server_exceptions.dart';
@@ -69,6 +71,22 @@ class PleyaServerSession {
   /// asks for it, a proxy in front of it might.
   static const Duration refreshLimitMaxWait = Duration(seconds: 30);
 
+  /// How long to wait before presenting the same token again after a refresh
+  /// that got no answer.
+  ///
+  /// No answer does not mean no rotation: the server may have rotated and the
+  /// reply was lost on the way back, which is what a device going to sleep or
+  /// a dropped tunnel looks like. The server forgives a repeat of the old
+  /// token for two minutes and revokes the sign-in after that, so the repeat
+  /// has to come now and not at the next launch. These waits and the request
+  /// timeouts between them stay well inside that window.
+  static const List<Duration> lostAnswerRetryDelays = [Duration(seconds: 1), Duration(seconds: 4)];
+
+  /// No repeat starts later than this after the first attempt. A server that
+  /// is simply off answers every attempt with a timeout, and every caller
+  /// waits on this one future: one repeat is worth that, a third is not.
+  static const Duration lostAnswerRetryBudget = Duration(seconds: 20);
+
   final PleyaServerAuthService _auth;
   final DateTime Function() _now;
   final Future<void> Function(Duration wait) _delay;
@@ -110,9 +128,72 @@ class PleyaServerSession {
 
   bool _closed = false;
 
-  /// Stop retrying a throttled refresh. A connection removed during the wait
-  /// must not rotate its token afterwards: that would write it back.
+  /// Whether the server said it accepts `attempt_id` on a refresh
+  /// (`capabilities.refresh_attempt`). False until `GET /info` has answered:
+  /// the request body is closed, and a server that does not know the field
+  /// refuses the whole refresh. An attempt that is already stored in the row
+  /// goes out regardless; it was made while the server did accept it.
+  bool refreshAttemptSupported = false;
+
+  /// True once [close] ran. A closed session never starts another refresh.
+  bool get isClosed => _closed;
+
+  /// Stop this session for good. A connection removed during a wait must not
+  /// rotate its token afterwards: that would write it back. And a client that
+  /// was replaced must not rotate either, because whoever replaced it now
+  /// holds the chain and a second holder is what the server calls reuse.
   void close() => _closed = true;
+
+  /// Take over [incoming] for a client that is being bound again.
+  ///
+  /// The session outlives the client: a rebind used to build a new session
+  /// from the database copy, and then two sessions held one chain. Whichever
+  /// rotated second presented a token the server had already retired, and the
+  /// server answered by revoking the sign-in.
+  ///
+  /// [incoming] comes from the database and can be older than what this
+  /// session holds in memory, so its token only wins when it is provably
+  /// newer: a different token with a later sign-in time, which is what a fresh
+  /// sign-in writes. A session whose own token was rejected has nothing to
+  /// defend and takes any other token, also when the clock stepped back.
+  /// Everything that is not a credential follows [incoming].
+  ///
+  /// A rebind also lifts a rejection, the way a new session used to: one more
+  /// try per rebind, so a 401 from a proxy or a captive portal does not stick
+  /// until the app restarts.
+  void rebind(PleyaServerConnection incoming) {
+    if (!takeNewerSignIn(incoming)) {
+      final mine = _connection;
+      _connection = incoming.copyWith(
+        refreshToken: mine.refreshToken,
+        role: mine.role,
+        refreshAttemptId: mine.refreshAttemptId,
+        status: mine.status,
+        lastAuthenticatedAt: mine.lastAuthenticatedAt,
+      );
+    }
+    _revoked = false;
+  }
+
+  /// Takes [incoming] when it carries a sign-in newer than the one held, by
+  /// the rule on [rebind], and says whether it did. Unlike [rebind] it leaves
+  /// a rejection standing when it takes nothing, so a caller that only passes
+  /// by with its copy of the row does not spend another try on a dead token.
+  bool takeNewerSignIn(PleyaServerConnection incoming) {
+    final mine = _connection;
+    final theirs = incoming.lastAuthenticatedAt;
+    final ours = mine.lastAuthenticatedAt;
+    final newer =
+        incoming.refreshToken.isNotEmpty &&
+        incoming.refreshToken != mine.refreshToken &&
+        (mine.refreshToken.isEmpty || _revoked || (theirs != null && (ours == null || theirs.isAfter(ours))));
+    if (!newer) return false;
+    _connection = incoming;
+    _unsaved = null;
+    _revoked = false;
+    invalidateAccessToken();
+    return true;
+  }
 
   /// The current access token, minting or refreshing one when needed.
   ///
@@ -189,70 +270,214 @@ class PleyaServerSession {
   }
 
   Future<String> _performRefresh() async {
-    for (var attempt = 1; ; attempt++) {
+    var limited = 0;
+    var lostAnswers = 0;
+    final started = _now();
+    while (true) {
       try {
         return await _refreshAttempt();
       } on PleyaRateLimitedException catch (e) {
         final wait = Duration(milliseconds: e.retryAfterMs ?? 1000);
-        if (attempt >= refreshLimitAttempts || wait > refreshLimitMaxWait) rethrow;
+        if (++limited >= refreshLimitAttempts || wait > refreshLimitMaxWait) rethrow;
         await _delay(wait);
         // A sign-in may have landed during the wait; it owns the session now.
         final token = _accessToken;
         final expiry = _accessTokenExpiry;
         if (token != null && expiry != null && _now().isBefore(expiry.subtract(refreshMargin))) return token;
         if (_closed) rethrow;
+      } on MediaServerException catch (e) {
+        if (!_isLostAnswer(e) || _closed || lostAnswers >= lostAnswerRetryDelays.length) rethrow;
+        if (_now().difference(started) > lostAnswerRetryBudget) rethrow;
+        appLogger.w('PleyaServerSession: refresh got no answer, repeating it now', error: e);
+        await _delay(lostAnswerRetryDelays[lostAnswers++]);
+        if (_closed) rethrow;
       }
     }
   }
 
+  /// Whether [error] leaves open that the server rotated the token.
+  ///
+  /// A timeout, a dropped connection and a gateway error all do: the request
+  /// may have arrived and only the reply went missing. An answer from Pleya
+  /// itself does not, and neither does a redirect or a refusal from a proxy,
+  /// which never passed the request on.
+  static bool _isLostAnswer(MediaServerException error) => switch (error) {
+    MediaServerAuthException() => false,
+    MediaServerUrlException() => true,
+    MediaServerHttpException(:final statusCode, :final type) =>
+      statusCode == null ? type != MediaServerHttpErrorType.cancelled : statusCode >= 500,
+    _ => false,
+  };
+
+  /// A rotation whose write to disk failed. The server has moved on to this
+  /// pair and the row still holds the token before it.
+  ({String accessToken, DateTime expiry})? _unsaved;
+
   Future<String> _refreshAttempt() async {
+    if (_closed) throw _closedError();
+    // A rotation that did not reach the disk is finished first, by writing it
+    // again. Rotating once more instead would present the unsaved token, and
+    // from then on the server no longer forgives the token still on disk: a
+    // restart would cost the sign-in. Retrying only the write keeps that open.
+    if (_unsaved case final unsaved?) {
+      final savingToken = _connection.refreshToken;
+      try {
+        await _persist();
+      } catch (_) {
+        if (_closed) throw _closedError();
+        if (_connection.refreshToken != savingToken) return _continueWithCurrentSignIn();
+        rethrow;
+      }
+      if (_closed) throw _closedError();
+      // A sign-in that landed during the write dropped this pair; its access
+      // token belongs to the chain that sign-in replaced.
+      if (_connection.refreshToken != savingToken) return _continueWithCurrentSignIn();
+      _unsaved = null;
+      if (_now().isBefore(unsaved.expiry.subtract(refreshMargin))) {
+        _accessToken = unsaved.accessToken;
+        _accessTokenExpiry = unsaved.expiry;
+        return unsaved.accessToken;
+      }
+    }
     final refreshToken = _connection.refreshToken;
     if (refreshToken.isEmpty) {
       _revoked = true;
       throw const PleyaNoStoredCredentialsException();
     }
+    final attemptId = await _attemptIdFor(refreshToken);
+    if (_closed) throw _closedError();
+    if (_connection.refreshToken != refreshToken) return _continueWithCurrentSignIn();
     final PleyaTokenPair pair;
     try {
-      pair = await _auth.refresh(baseUrl: _connection.baseUrl, refreshToken: refreshToken);
+      pair = await _auth.refresh(baseUrl: _connection.baseUrl, refreshToken: refreshToken, attemptId: attemptId);
     } on PleyaRefreshChainRevokedException {
       // Dead for this session, but the token stays on disk. See the note on
       // [isRevoked] for why erasing it was worse than keeping it.
+      // A sign-in that landed meanwhile replaced the token this answer is
+      // about. Its own token has not been tried yet, so that comes next.
+      if (_connection.refreshToken != refreshToken) return _refreshAttempt();
       _revoked = true;
       rethrow;
     } on MediaServerAuthException catch (e) {
       // A 401 or 403 means this token did not work. That is a reason to stop
       // spending it for now, not a reason to destroy it. A 429 says nothing
       // about the token at all.
-      if (e.statusCode == 401 || e.statusCode == 403) {
-        _revoked = true;
+      if (_connection.refreshToken != refreshToken) return _refreshAttempt();
+      // With an attempt id on board Pleya's own `auth.token_invalid` has two
+      // readings: the token is dead, or the request was refused whole, which
+      // is what a server does that was set back to a version without the
+      // field. Nothing was rotated in the second case, so the same token goes
+      // out once more without the id and that answer decides (protocol 17d.6).
+      //
+      // Only on Pleya's own answer. A 401 from a proxy or a captive portal
+      // says nothing about the request, and giving up the id for it would
+      // throw away the proof a later repeat needs. For the same reason the id
+      // comes back when the bare request is refused too.
+      if (attemptId != null && e is PleyaAuthRejectedException && e.code == 'auth.token_invalid') {
+        refreshAttemptSupported = false;
+        _connection = _connection.copyWith(refreshAttemptId: '');
+        try {
+          return await _refreshAttempt();
+        } on MediaServerException {
+          if (_connection.refreshToken == refreshToken && _connection.refreshAttemptId.isEmpty) {
+            _connection = _connection.copyWith(refreshAttemptId: attemptId);
+          }
+          rethrow;
+        }
       }
+      if (e.statusCode == 401 || e.statusCode == 403) _revoked = true;
       rethrow;
     }
 
+    // The connection was removed while the server answered. Writing the new
+    // token now would bring its row back.
+    if (_closed) throw _closedError();
+    // A sign-in replaced the token while this refresh was under way. Its chain
+    // is the one to keep; this answer belongs to the chain it replaced.
+    if (_connection.refreshToken != refreshToken) return _refreshAttempt();
+
     LogRedactionManager.registerServer(_connection.baseUrl, pair.accessToken);
+    // The attempt ends here: its id belonged to the token that was just spent.
     _connection = _connection.copyWith(
       refreshToken: pair.refreshToken,
+      refreshAttemptId: '',
       status: ConnectionStatus.online,
       lastAuthenticatedAt: _now(),
     );
+    final expiry = _now().add(Duration(milliseconds: pair.expiresInMs));
     // Persist before handing the access token out. If the app dies between
     // these two lines the worst case is a refresh that is stored but unused,
     // which costs one extra rotation. The reverse order costs the chain.
-    await _persist();
+    try {
+      await _persist();
+    } catch (_) {
+      if (_closed) throw _closedError();
+      if (_connection.refreshToken != pair.refreshToken) return _continueWithCurrentSignIn();
+      _unsaved = (accessToken: pair.accessToken, expiry: expiry);
+      rethrow;
+    }
+    if (_closed) throw _closedError();
+    if (_connection.refreshToken != pair.refreshToken) return _continueWithCurrentSignIn();
     _accessToken = pair.accessToken;
-    _accessTokenExpiry = _now().add(Duration(milliseconds: pair.expiresInMs));
+    _accessTokenExpiry = expiry;
     return pair.accessToken;
   }
+
+  /// The attempt id to send with a refresh of [refreshToken], or null when
+  /// none goes out (protocol 17d.6).
+  ///
+  /// One id per token. A refresh that got no answer is repeated with the id
+  /// already in the row, also after a restart: to the server that id is the
+  /// proof that the repeat comes from the device that made the first attempt,
+  /// and it then answers long after its two minutes of grace are over. The id
+  /// is written to the row before the request leaves; one that lived only in
+  /// memory would be gone after the restart it exists for.
+  Future<String?> _attemptIdFor(String refreshToken) async {
+    final stored = _connection.refreshAttemptId;
+    if (stored.isNotEmpty) return stored;
+    if (!refreshAttemptSupported) return null;
+    final id = _newAttemptId();
+    _connection = _connection.copyWith(refreshAttemptId: id);
+    try {
+      await _persist();
+    } catch (_) {
+      // No worse off than a server without the field: this refresh goes out
+      // bare and has the grace window only.
+      if (_connection.refreshAttemptId == id) _connection = _connection.copyWith(refreshAttemptId: '');
+      return null;
+    }
+    return id;
+  }
+
+  static final _attemptRandom = Random.secure();
+
+  /// 128 random bits as 22 base64url characters, the least the server takes.
+  static String _newAttemptId() =>
+      base64UrlEncode(List<int>.generate(16, (_) => _attemptRandom.nextInt(256))).replaceAll('=', '');
+
+  /// Remain in the current single-flight. Calling accessToken() here would
+  /// wait on the very refresh that is trying to finish.
+  Future<String> _continueWithCurrentSignIn() async {
+    final token = _accessToken;
+    final expiry = _accessTokenExpiry;
+    if (token != null && expiry != null && _now().isBefore(expiry.subtract(refreshMargin))) return token;
+    return _refreshAttempt();
+  }
+
+  static MediaServerHttpException _closedError() =>
+      MediaServerHttpException(type: MediaServerHttpErrorType.cancelled, message: 'Pleya Server session is closed');
 
   /// Seed the session from a sign-in that just happened, so the first request
   /// does not spend a rotation on a token that is seconds old.
   void adoptTokens(PleyaTokenPair pair) {
     LogRedactionManager.registerServer(_connection.baseUrl, pair.accessToken);
     _revoked = false;
+    _unsaved = null;
     _accessToken = pair.accessToken;
     _accessTokenExpiry = _now().add(Duration(milliseconds: pair.expiresInMs));
     _connection = _connection.copyWith(
       refreshToken: pair.refreshToken,
+      refreshAttemptId: '',
       status: ConnectionStatus.online,
       lastAuthenticatedAt: _now(),
     );
@@ -281,9 +506,9 @@ class PleyaServerSession {
   /// next successful persist would present that stale token as reuse and
   /// revoke the whole chain — the exact failure this class exists to avoid.
   /// Swallowing the error here used to let that happen silently. Propagating
-  /// it instead fails this call: [_accessToken] is never set, so the next
-  /// [accessToken] retries the refresh — spending one more rotation against
-  /// the token already sitting in [_connection], which tries the write again.
+  /// it instead fails this call: [_accessToken] is never set, and the next
+  /// [accessToken] tries the write again without rotating once more (see
+  /// [_unsaved]). Until a write succeeds the session hands out no token.
   ///
   /// Writes run one at a time and each writes [_connection] as it is when its
   /// turn comes. A role write and a rotation can both be pending; without the

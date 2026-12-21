@@ -487,7 +487,7 @@ Future<void> _applyToSources(
   final anyOwn = isMark && [...sources, ...toQueue].any(copies.isOwn);
   final reachable = anyOwn ? sources.where(copies.isOwn).toList() : sources;
   // One mark is one viewing: the first membership it lands on reports it, the
-  // others only get the server write (DEC-XXX "Eén titel over servers heen").
+  // others only get the server write (DEC-205 "Eén titel over servers heen").
   UnifiedMediaSource? reported;
   var done = 0;
   var queuedCopies = 0;

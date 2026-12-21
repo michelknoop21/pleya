@@ -35,7 +35,10 @@ tot een besluit het venster expliciet opent; er is geen moment waarop het contra
 ook niet tussen twee fasen in. Een probleem daarin is een protocolwijziging die eerst langs de zes
 compatibiliteitsregels uit hoofdstuk 3 van de specificatie getoetst wordt, niet een aanpassing in de
 YAML omdat het zo uitkomt. `scripts/check_protocol.sh` is de poortwachter; welk venster nu open staat
-en voor welke wijzigingen staat in `docs/PLEYA-SERVER-MASTERLIST.md`.
+en voor welke wijzigingen staat in `docs/PLEYA-SERVER-MASTERLIST.md`. Hoe een venster opengaat zonder los akkoord van
+Michel (alleen een additief voorstel met een akkoorde aanvalsgerichte review) staat in het
+[mandaatbesluit](../DECISIONS.md#dec-xxx-mandaat-zelfstandig-afronden); het venster wordt ook dan eerst in de
+masterlijst vastgelegd.
 
 **Re-baseline van 4 september 2026.** `docs/pleya-server-rebaseline/` (A tot O, plus `HANDOFF.md`
 met de besluiten van die avond) en de webnorthstar in `docs/assets/pleya-web-northstar/` (met

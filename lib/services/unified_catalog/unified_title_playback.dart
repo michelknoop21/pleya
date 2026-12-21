@@ -1,4 +1,4 @@
-/// What a play of one title does across its sources (DEC-XXX "Eén titel over
+/// What a play of one title does across its sources (DEC-205 "Eén titel over
 /// servers heen", hoofdstuk 13.2 and 15 of docs/tvos-unified-experience.md).
 ///
 /// The page keeps the main source. Which concrete item a play starts, where it

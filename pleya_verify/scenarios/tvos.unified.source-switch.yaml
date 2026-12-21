@@ -1,6 +1,6 @@
 name: tvos.unified.source-switch
 target: tvos-sim
-# One series on two servers, on Apple TV (DEC-XXX "Eén titel over servers
+# One series on two servers, on Apple TV (DEC-205 "Eén titel over servers
 # heen"). Two Pleya-protocol fixture servers as in `ios.unified.two-servers`:
 # A holds Severance under one title, B under another, both TMDB 95396.
 #

@@ -29,7 +29,7 @@ class RemoteAuthContext {
   final bool hostOnly;
 
   /// Client side: extra fields for the auth message that prove who this
-  /// device is, given the handshake transcript (a Pleya Server ticket, DEC-XXX).
+  /// device is, given the handshake transcript (a Pleya Server ticket, DEC-207).
   final Future<Map<String, String>> Function(List<int> transcript)? proveIdentity;
 
   /// Host side: whether the auth message proves the claimed [userUuid]; the

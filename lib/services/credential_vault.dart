@@ -53,6 +53,12 @@ class CredentialVault {
     };
     final token = tokenKey == null ? null : copy[tokenKey];
     if (token is String) copy[tokenKey!] = await protect(token);
+    // The attempt id of a refresh is a secret of the same order as the token
+    // it belongs to (protocol 17d.6).
+    if (kind == 'pleyaServer') {
+      final attempt = copy['refreshAttemptId'];
+      if (attempt is String && attempt.isNotEmpty) copy['refreshAttemptId'] = await protect(attempt);
+    }
     if (kind == 'plex') {
       copy['servers'] = await _protectPlexServers(copy['servers']);
     }
@@ -76,6 +82,10 @@ class CredentialVault {
     if (token is String && token.isNotEmpty) {
       migrated = !isProtected(token);
       copy[tokenKey!] = await reveal(token);
+    }
+    if (kind == 'pleyaServer') {
+      final attempt = copy['refreshAttemptId'];
+      if (attempt is String && attempt.isNotEmpty) copy['refreshAttemptId'] = await reveal(attempt);
     }
     if (kind == 'plex') {
       final result = await _revealPlexServers(copy['servers']);

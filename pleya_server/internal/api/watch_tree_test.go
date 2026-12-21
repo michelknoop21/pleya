@@ -12,7 +12,7 @@ import (
 	"github.com/edde746/plezy/pleya_server/internal/watch"
 )
 
-// POST /items/{item_id}/watch-state (DEC-XXX, kijkstatus van een seizoen of
+// POST /items/{item_id}/watch-state (DEC-210, kijkstatus van een seizoen of
 // serie). De autorisatie per rol staat in de matrix (regel 110); hier staat wat
 // het endpoint doet, wat het met een bibliotheek zonder recht doet, en dat een
 // fout halverwege niets half achterlaat.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rich push (DEC-XXX): compile the extension's decrypt code for macOS and open
+# Rich push (DEC-202): compile the extension's decrypt code for macOS and open
 # the vector the Go tests seal. No keychain, no simulator.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."

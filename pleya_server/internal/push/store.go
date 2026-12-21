@@ -17,7 +17,7 @@ import (
 type Service struct {
 	pool *pgxpool.Pool
 	apns *APNs
-	// Items and Signer enable rich push (DEC-XXX); without them every
+	// Items and Signer enable rich push (DEC-202); without them every
 	// installation gets the generic alert.
 	Items  *catalog.Store
 	Signer *auth.Signer

@@ -214,7 +214,7 @@ func TestARefusedTokenOnlyDropsAnInstallationThatStillHasIt(t *testing.T) {
 	}
 }
 
-// Rich push (DEC-XXX): with a registered key the alert carries the sealed
+// Rich push (DEC-202): with a registered key the alert carries the sealed
 // title and a poster reference only this installation's session can open;
 // Apple's part stays the generic text. Without a key nothing rich is sent.
 func TestRichDeliverySealsTitleAndPosterAndFallsBackWithoutAKey(t *testing.T) {

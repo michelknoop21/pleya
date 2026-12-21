@@ -128,7 +128,7 @@ type Options struct {
 	MediaRoots []string
 
 	// MediaDelete zijn de mediaroots die bij het opstarten schrijfbaar bleken,
-	// als PLEYA_SERVER_ALLOW_MEDIA_DELETE aan staat (DEC-XXX, media
+	// als PLEYA_SERVER_ALLOW_MEDIA_DELETE aan staat (DEC-212, media
 	// verwijderen). nil: de functie staat uit. Leeg maar niet nil: aangezet,
 	// maar geen enkele root is schrijfbaar. DELETE /items/{id} wist alleen
 	// onder een root uit deze lijst.
@@ -152,7 +152,7 @@ type Options struct {
 	OnMetadataChange func()
 
 	// NextScanAt geeft het tijdstip van de volgende geplande scan van een
-	// bibliotheek, uit de planner in cmd/pleya-server (DEC-XXX, volgende scan).
+	// bibliotheek, uit de planner in cmd/pleya-server (DEC-210, volgende scan).
 	// false betekent: er is geen geplande scan. Nil betekent dat deze server geen
 	// planner heeft; dan staat capabilities.scan_schedule uit en ontbreekt het
 	// veld next_scan_at.
@@ -209,7 +209,7 @@ type FFprobeStatus struct {
 
 // Server is de router met zijn afhankelijkheden.
 type Server struct {
-	// Haken rond het wissen van bestanden (DEC-XXX), alleen voor tests: vóór en
+	// Haken rond het wissen van bestanden (DEC-212), alleen voor tests: vóór en
 	// na het wissen op schijf. Nil doet niets.
 	beforeMediaRemove, afterMediaRemove func()
 

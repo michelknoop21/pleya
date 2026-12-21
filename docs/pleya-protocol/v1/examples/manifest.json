@@ -773,6 +773,16 @@
       "file": "server_detail_mcp.json",
       "schema": "ServerDetail",
       "note": "MCP actief met de gegenereerde toollijst"
+    },
+    {
+      "file": "refresh_request_attempt.json",
+      "schema": "RefreshRequest",
+      "note": "DEC-XXX (refresh-pogingskenmerk): verversen in tokenmodus met een pogingskenmerk, achter refresh_attempt"
+    },
+    {
+      "file": "info_refresh_attempt.json",
+      "schema": "Info",
+      "note": "DEC-XXX (refresh-pogingskenmerk): een server die attempt_id op refresh kent"
     }
   ]
 }

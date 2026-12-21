@@ -133,7 +133,7 @@ func (s *Server) authenticated(next http.HandlerFunc) http.Handler {
 }
 
 // artworkAuthenticated is authenticated plus het artworktoken uit de rijke
-// push (DEC-XXX). Dat token opent alleen de afbeelding in zijn resource, gaat
+// push (DEC-202). Dat token opent alleen de afbeelding in zijn resource, gaat
 // als bearer-header mee en nooit in de URL, en sterft met zijn sessie. De
 // bibliotheekrechten van het subject toetst de handler per aanvraag, net als
 // bij een accesstoken.

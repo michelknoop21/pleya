@@ -1,6 +1,6 @@
 /// The episodes of one series per source, addressed by season and episode
 /// number (hoofdstuk 11.8 of docs/tvos-unified-experience.md, besluit 1 of
-/// DEC-XXX "Eén titel over servers heen").
+/// DEC-205 "Eén titel over servers heen").
 ///
 /// Rating keys are per server, so the page's episode list cannot name another
 /// server's copy: the two numbers do. They only mean the same on two servers

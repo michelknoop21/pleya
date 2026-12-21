@@ -1,5 +1,5 @@
 /// Carries a settled play to the other sources of its title (besluit 3 of
-/// DEC-XXX "Eén titel over servers heen", hoofdstuk 4.6 and 13.2 of
+/// DEC-205 "Eén titel over servers heen", hoofdstuk 4.6 and 13.2 of
 /// docs/tvos-unified-experience.md).
 library;
 
