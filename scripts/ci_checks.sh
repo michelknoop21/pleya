@@ -46,7 +46,7 @@ skip() { printf "  %sSKIP%s  %s\n" "$DIM" "$RST" "$1"; }
 if ! command -v flutter >/dev/null 2>&1 || ! command -v dart >/dev/null 2>&1; then
   fail "flutter/dart not in PATH"
   echo "  Install Flutter: https://docs.flutter.dev/get-started/install"
-  echo "  Bypass temporarily: SKIP_HOOKS=1 git commit ..."
+  echo "  SKIP_HOOKS=1 git commit ... only when every path is Markdown or under docs/ (AGENTS.md)"
   exit 1
 fi
 
@@ -238,7 +238,7 @@ else
 fi
 
 if [ "$FAILED" -ne 0 ]; then
-  printf "\n%sOne or more checks failed.%s Bypass with SKIP_HOOKS=1 (or --no-verify).\n" "$RED" "$RST"
+  printf "\n%sOne or more checks failed.%s Fix them; SKIP_HOOKS=1 is only for commits where every path is Markdown or under docs/ (AGENTS.md).\n" "$RED" "$RST"
   exit 1
 fi
 printf "\n%sAll checks passed.%s\n" "$GRN" "$RST"
