@@ -296,6 +296,10 @@ func (s *Server) routeTable() []route {
 		{"POST " + p + "/management/operations/{operation_id}/approve", s.authenticated(s.withOperations(s.handleApproveOperation))},
 		{"POST " + p + "/management/operations/{operation_id}/execute", s.authenticated(s.withOperations(s.handleExecuteOperation))},
 		{"POST " + p + "/management/operations/{operation_id}/cancel", s.authenticated(s.withOperations(s.handleCancelOperation))},
+		{"POST " + p + "/auth/webauthn/registration/options", s.authenticated(s.handleStartPasskeyRegistration)},
+		{"POST " + p + "/auth/webauthn/registration", s.authenticated(s.handleFinishPasskeyRegistration)},
+		{"GET " + p + "/auth/webauthn/credentials", s.authenticated(s.handleListPasskeys)},
+		{"DELETE " + p + "/auth/webauthn/credentials/{credential_id}", s.authenticated(s.handleDeletePasskey)},
 
 		// Klasse authenticated of met een streamtoken in de querystring: een externe
 		// speler kan geen header zetten.

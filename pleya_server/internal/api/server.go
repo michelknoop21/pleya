@@ -26,6 +26,7 @@ import (
 	"github.com/edde746/plezy/pleya_server/internal/metadata"
 	"github.com/edde746/plezy/pleya_server/internal/metrics"
 	"github.com/edde746/plezy/pleya_server/internal/operations"
+	"github.com/edde746/plezy/pleya_server/internal/passkeys"
 	"github.com/edde746/plezy/pleya_server/internal/personal"
 	"github.com/edde746/plezy/pleya_server/internal/push"
 	"github.com/edde746/plezy/pleya_server/internal/settings"
@@ -50,6 +51,10 @@ type Options struct {
 	// routes geldt ook zonder store: een API-token krijgt dan nergens een
 	// akkoord, en dat is strenger, niet ruimer.
 	Operations *operations.Store
+	// Passkeys bewaart de passkeys en challenges van G1 klasse c. Nil laat
+	// /auth/webauthn antwoorden zoals een onbekend endpoint, en klasse c is
+	// dan nooit goed te keuren.
+	Passkeys *passkeys.Store
 
 	// Backups maakt, controleert en herstelt back-ups (S25). Nil laat de routes
 	// onder /backups antwoorden zoals een onbekend endpoint, en

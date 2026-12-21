@@ -39,6 +39,7 @@ import (
 	"github.com/edde746/plezy/pleya_server/internal/migrate"
 	"github.com/edde746/plezy/pleya_server/internal/mounts"
 	"github.com/edde746/plezy/pleya_server/internal/operations"
+	"github.com/edde746/plezy/pleya_server/internal/passkeys"
 	"github.com/edde746/plezy/pleya_server/internal/personal"
 	"github.com/edde746/plezy/pleya_server/internal/push"
 	"github.com/edde746/plezy/pleya_server/internal/scanner"
@@ -365,6 +366,7 @@ func run() int {
 		Personal:           personal.NewStore(pool),
 		Memory:             memory.NewStore(pool),
 		Operations:         operationStore,
+		Passkeys:           passkeys.NewStore(pool),
 		Downloads:          downloadStore,
 		Metrics:            reg,
 		MediaRoots:         cfg.MediaDirs,
