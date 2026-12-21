@@ -12,7 +12,7 @@ Stand: 21 december 2026.
 | Punt | Wat je doet | Wat erop wacht |
 | --- | --- | --- |
 | Build 471 | Apple TV: slaaptest van de inlog. iPhone: opnieuw inloggen bij Pleya Server en kijken of het blijft. | Bevestiging dat de inlog-fix op toestellen werkt |
-| Cloudflare | Controleren dat `/pleya/v1/*` op `web.pleya.app` langs geen inlogpoort (Access) gaat. | Zekerheid dat inlogverversing via `web.pleya.app` niet door een poort wordt omgeleid (zie [restlijst](../../qa/2026-12-21-server-restlijst.md)) |
+| Cloudflare | Controleren dat `/pleya/v1/*` op `web.pleya.app` langs geen inlogpoort (Access) gaat. | Zekerheid dat inlogverversing via `web.pleya.app` niet door een poort wordt omgeleid (zie [`STATUS.md`](../../../STATUS.md), open bij Michel) |
 | Mac-rapport | De controleprompt uit PR #721 (agent-setup, nog niet gemerged) op de Mac draaien en het rapport terugsturen. | Het Mac-deel van de agent-setup |
 | E-01 | Prijs en Free/Pro kiezen ([BESLUITEN.md](BESLUITEN.md), punt 13). | E-03 (aankoop en herstel) en daarmee de release |
 | X6 | Het protocolvenster voor X6 (kopie is geen kijkactie) openen of niet; het verandert de betekenis van `WatchHistoryEntry.updated_at` ([BESLUITEN.md](BESLUITEN.md), punt 8). | X6 in de masterlijst |
