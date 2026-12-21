@@ -15,7 +15,7 @@ import '../../utils/app_logger.dart';
 
 /// Builds the auth contexts for the active profile, so this device can host or
 /// join a Companion Remote session. False when no usable identity exists.
-Future<bool> ensureCompanionRemoteCrypto(BuildContext context) async {
+Future<bool> ensureCompanionRemoteCrypto(BuildContext context, {bool forHostUpkeep = false}) async {
   final companionRemote = context.read<CompanionRemoteProvider>();
   final connections = context.read<ConnectionRegistry>();
   final activeProfile = context.read<ActiveProfileProvider>();
@@ -37,6 +37,7 @@ Future<bool> ensureCompanionRemoteCrypto(BuildContext context) async {
     identity: identity,
     plexHomeForConnection: plexHome.materializePlexHomeForConnection,
     pleyaTicketFetch: pleyaCompanionTicketFetch(context),
+    forHostUpkeep: forHostUpkeep,
   );
   return context.mounted && ok;
 }

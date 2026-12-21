@@ -320,12 +320,20 @@ class PleyaServerSession {
     // from then on the server no longer forgives the token still on disk: a
     // restart would cost the sign-in. Retrying only the write keeps that open.
     if (_unsaved case final unsaved?) {
-      await _persist();
+      final savingToken = _connection.refreshToken;
+      try {
+        await _persist();
+      } catch (_) {
+        if (_closed) throw _closedError();
+        if (_connection.refreshToken != savingToken) return _continueWithCurrentSignIn();
+        rethrow;
+      }
+      if (_closed) throw _closedError();
       // A sign-in that landed during the write dropped this pair; its access
       // token belongs to the chain that sign-in replaced.
-      final stillMine = identical(_unsaved, unsaved);
+      if (_connection.refreshToken != savingToken) return _continueWithCurrentSignIn();
       _unsaved = null;
-      if (stillMine && _now().isBefore(unsaved.expiry.subtract(refreshMargin))) {
+      if (_now().isBefore(unsaved.expiry.subtract(refreshMargin))) {
         _accessToken = unsaved.accessToken;
         _accessTokenExpiry = unsaved.expiry;
         return unsaved.accessToken;
@@ -338,7 +346,7 @@ class PleyaServerSession {
     }
     final attemptId = await _attemptIdFor(refreshToken);
     if (_closed) throw _closedError();
-    if (_connection.refreshToken != refreshToken) return _refreshAttempt();
+    if (_connection.refreshToken != refreshToken) return _continueWithCurrentSignIn();
     final PleyaTokenPair pair;
     try {
       pair = await _auth.refresh(baseUrl: _connection.baseUrl, refreshToken: refreshToken, attemptId: attemptId);
@@ -403,9 +411,13 @@ class PleyaServerSession {
     try {
       await _persist();
     } catch (_) {
+      if (_closed) throw _closedError();
+      if (_connection.refreshToken != pair.refreshToken) return _continueWithCurrentSignIn();
       _unsaved = (accessToken: pair.accessToken, expiry: expiry);
       rethrow;
     }
+    if (_closed) throw _closedError();
+    if (_connection.refreshToken != pair.refreshToken) return _continueWithCurrentSignIn();
     _accessToken = pair.accessToken;
     _accessTokenExpiry = expiry;
     return pair.accessToken;
@@ -442,6 +454,15 @@ class PleyaServerSession {
   /// 128 random bits as 22 base64url characters, the least the server takes.
   static String _newAttemptId() =>
       base64UrlEncode(List<int>.generate(16, (_) => _attemptRandom.nextInt(256))).replaceAll('=', '');
+
+  /// Remain in the current single-flight. Calling accessToken() here would
+  /// wait on the very refresh that is trying to finish.
+  Future<String> _continueWithCurrentSignIn() async {
+    final token = _accessToken;
+    final expiry = _accessTokenExpiry;
+    if (token != null && expiry != null && _now().isBefore(expiry.subtract(refreshMargin))) return token;
+    return _refreshAttempt();
+  }
 
   static MediaServerHttpException _closedError() =>
       MediaServerHttpException(type: MediaServerHttpErrorType.cancelled, message: 'Pleya Server session is closed');

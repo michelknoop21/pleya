@@ -311,6 +311,13 @@ class _TvInfoPanelState extends State<TvInfoPanel> with SingleTickerProviderStat
   @override
   Widget build(BuildContext context) {
     final slide = CurvedAnimation(parent: _anim, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+    // Select on the panel's actively building context, not its retained
+    // State.context from inside the deferred LayoutBuilder below.
+    final flyFollowBusy =
+        _subView == TvInfoPanelSubView.pleyaFly &&
+        context.select<WatchTogetherProvider?, bool>(
+          (wt) => wt != null && wt.isInSession && !(wt.isFlySession && wt.isHost),
+        );
 
     return Align(
       alignment: Alignment.topCenter,
@@ -365,7 +372,11 @@ class _TvInfoPanelState extends State<TvInfoPanel> with SingleTickerProviderStat
                           children: [
                             _subView == TvInfoPanelSubView.none ? _buildPillBar() : _buildSubViewHeader(),
                             SizedBox(height: m.gap(18)),
-                            Flexible(child: _subView == TvInfoPanelSubView.none ? _buildTabContent() : _buildSubView()),
+                            Flexible(
+                              child: _subView == TvInfoPanelSubView.none
+                                  ? _buildTabContent()
+                                  : _buildSubView(flyFollowBusy: flyFollowBusy),
+                            ),
                             ListenableBuilder(listenable: _valueRows, builder: (context, _) => _buildFooter()),
                           ],
                         ),
@@ -614,7 +625,7 @@ class _TvInfoPanelState extends State<TvInfoPanel> with SingleTickerProviderStat
     }
   }
 
-  Widget _buildSubView() {
+  Widget _buildSubView({required bool flyFollowBusy}) {
     final state = widget.trackControlsState;
     switch (_subView) {
       case TvInfoPanelSubView.audioSync:
@@ -671,13 +682,13 @@ class _TvInfoPanelState extends State<TvInfoPanel> with SingleTickerProviderStat
           onDone: _closeSubView,
         );
       case TvInfoPanelSubView.pleyaFly:
-        return _buildPleyaFly(state);
+        return _buildPleyaFly(state, followBusy: flyFollowBusy);
       case TvInfoPanelSubView.none:
         return const SizedBox.shrink();
     }
   }
 
-  Widget _buildPleyaFly(TrackControlsState state) {
+  Widget _buildPleyaFly(TrackControlsState state, {required bool followBusy}) {
     final sender = _flySender ??= tvPleyaFlySender(
       context,
       onViewFailed: () {
@@ -726,12 +737,7 @@ class _TvInfoPanelState extends State<TvInfoPanel> with SingleTickerProviderStat
               }),
         );
       },
-      followUnavailable:
-          context.select<WatchTogetherProvider?, bool>(
-            (wt) => wt != null && wt.isInSession && !(wt.isFlySession && wt.isHost),
-          )
-          ? t.flyFollow.busyHere
-          : null,
+      followUnavailable: followBusy ? t.flyFollow.busyHere : null,
     );
   }
 }

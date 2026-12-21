@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../automation/automation_ids.dart';
+import '../../automation/automation_node.dart';
 import '../../connection/connection.dart';
 import '../../exceptions/media_server_exceptions.dart';
 import '../../focus/focusable_button.dart';
@@ -334,7 +336,16 @@ class _AddPleyaServerScreenState extends State<AddPleyaServerScreen> with AsyncF
   ];
 
   List<Widget> _credentialStep(ThemeData theme) => [
-    Text(_baseUrl ?? '', style: theme.textTheme.bodyMedium),
+    AutomationNode(
+      id: widget.reauthConnection == null ? null : AutomationIds.serverReauthCredentials,
+      role: 'form',
+      state: () => {
+        'serverPrefilled': _baseUrl == PleyaServerAuthService.normaliseBaseUrl(widget.reauthConnection!.baseUrl),
+        'accountPrefilled':
+            _usernameController.text.isNotEmpty && _usernameController.text == widget.reauthConnection!.userName,
+      },
+      child: Text(_baseUrl ?? '', style: theme.textTheme.bodyMedium),
+    ),
     const SizedBox(height: 8),
     FocusableButton(
       focusNode: _changeServerFocus,
