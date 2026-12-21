@@ -1,6 +1,6 @@
 # Voorstel: gedeelde operations en menselijke goedkeuring
 
-Roadmap C-05/S16, G0 en G1 uit het bestaande Big P/MCP-plan op `docs/bigp-mcp-roadmap`, commit `1d66b211fb2f62160660d5ef8880735fdcfff970`. Dit voorstel vervangt de zes S16-regels niet. Status: nog geen contractvrijgave.
+Roadmap C-05/S16, G0 en G1 uit het Big P/MCP-plan op `docs/bigp-mcp-roadmap`, commit `1d66b211fb2f62160660d5ef8880735fdcfff970`. Dat plan is verloren (21 december 2026); S16 volgt nu het [gereconstrueerde plan](plans/2026-12-21-server-mcp/PLAN.md). Dit voorstel vervangt de zes S16-regels niet. Status: nog geen contractvrijgave.
 
 Het geopende instellingenvenster betrof alleen `mcp_enabled`. Het lokale transport hergebruikt de bestaande API-rechten en vraagt een operationId als bevestiging. Dat voldoet nog niet aan G1: een agent kan die tekst zelf invullen. Het oorspronkelijke plan vereist een vertrouwde menselijke goedkeuring, duurzame operations en bescherming tegen een omweg via bestaande REST-routes. Geheimen horen niet in agentresultaten. De huidige MCP-code is daarom uitsluitend een lokaal transport- en integratiepakket, standaard uit, geen vrijgegeven agentbeheer.
 

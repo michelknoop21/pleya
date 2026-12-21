@@ -75,9 +75,9 @@ Het protocol blijft bevroren; geen van deze punten vraagt een venster, behalve w
 
 1. **S16 MCP (security-branch, eigen adversariële review).** G1 (menselijk akkoord voor
    beheertools) en de REST-bypassbescherming; herreview van de generator (S16.5); externe
-   clientacceptatie van journey 8 gaat naar golf 3. Plan: `docs/plans/2026-11-01-big-p-server-mcp/`, maar
-   dat plan staat niet op main en de branch `docs/bigp-mcp-roadmap` (commit `1d66b211`) is op de
-   remote niet te vinden. Eerst terugvinden, op de Mac of bij Michel; zonder plan start S16 niet.
+   clientacceptatie van journey 8 gaat naar golf 3. Het oude plan op `docs/bigp-mcp-roadmap` (commit `1d66b211`)
+   is verloren; S16 volgt nu [het gereconstrueerde plan](../2026-12-21-server-mcp/PLAN.md), en G1
+   wacht op een protocolvenster.
 2. **S22.7 attributie in de app** (TMDB-bron zichtbaar; raakt alle backends niet, alleen Pleya
    Server-metadata) en **S22.8** SSRF-grens met test. S22.8: gemerged met #728, NAS-bewijs open.
 3. **S4.3 dekkingspoort (B5)** (bestaat al sinds DEC-155, alleen NAS-bewijs open) en de rest van **S22.1/S22.5** die geen venster vraagt.
