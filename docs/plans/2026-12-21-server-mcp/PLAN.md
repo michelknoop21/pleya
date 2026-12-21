@@ -137,7 +137,8 @@ herreview (AGENTS.md).
    operaties beslist de gate op aanvrager en velden, niet op de operationId alleen; een test
    bewijst dat een privécollectie en het intrekken van de eigen sessie vanuit de app zonder
    akkoord blijven werken. Unified impact: dit raakt alleen Pleya Server als backend; de app
-   gebruikt alleen voor een rolwijziging de nieuwe route; Plex, Jellyfin en lokaal veranderen niet. Elke `MediaBackend` nalopen.
+   wijzigt geen rollen en verandert niet; alleen het rollenpaneel van Pleya Web gaat naar de nieuwe
+   route. Plex, Jellyfin en lokaal veranderen niet. Elke `MediaBackend` nalopen.
 4. **MCP.** Per klasse de tools van `blocked` naar de operation-route in `mcp_policy.json`;
    generatorcheck en contracttest per tool.
 
@@ -145,7 +146,7 @@ Negatieve controles uit het voorstel, elk met een test die faalt zonder de fix: 
 akkoord door de agent zelf, gewijzigde resource, parameters of revisie na de preview, verlopen
 preview, ingetrokken rechten, dubbele uitvoering, crash tijdens uitvoering, geheim in een
 antwoord aan de agent, de laatste beheerder die zijn rol verliest, en klasse C zonder passkey of
-zonder HTTPS. De volledige lijst staat in het contractvoorstel, hoofdstuk 9.
+zonder HTTPS. De volledige lijst staat in het contractvoorstel, hoofdstuk 13.
 
 ## Stap 4: bewijs (Mac, één prompt)
 

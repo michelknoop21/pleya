@@ -1,6 +1,6 @@
 # Roadmap deviation proposal: S16 eindigt bij G1 plus één echte MCP-clientproef
 
-**Status:** besluit Michel, 21 december 2026, behalve punt 3 van onderdeel 4 (open). Wordt van kracht na onafhankelijke review en merge.
+**Status:** besluit Michel, 21 december 2026, behalve punt 3 van onderdeel 4 en het rolgevolg in onderdeel 5, die bij keuze 1 en 2 van het contractvoorstel horen (open). Wordt van kracht na onafhankelijke review en merge.
 **Betreft:** [docs/ROADMAP.md](ROADMAP.md) (C-05, S16),
 [docs/PLEYA-SERVER-MASTERLIST.md](PLEYA-SERVER-MASTERLIST.md) (S16.1 tot en met S16.6),
 [het MCP-plan](plans/2026-12-21-server-mcp/PLAN.md).
@@ -45,10 +45,10 @@ is, en dan als nieuw voorstel met eigen scope.
 - MCP staat niet in de [vervangingsmatrix](PLEYA-SERVER-REPLACEMENT-MATRIX.md). Het
   contractvoorstel laat de REST-routes voor menselijke sessies ongemoeid, dus beheer vanuit Pleya
   Web en de app (onder meer "Scan starten vanuit de client" en "Bibliotheek toevoegen en
-  verwijderen") blijft werken. De uitzondering is de rolwijziging: volgens Michels woord vraagt
-  die altijd een passkey, ook voor een mens. Zonder HTTPS-route thuis kan dan niemand een rol
-  wijzigen; dat raakt de essentiële matrixrij "Gebruikers met rollen" en wordt als blocker
-  gerapporteerd volgens de scope-discipline (keuze 1 in het contractvoorstel).
+  verwijderen") blijft werken. De mogelijke uitzondering is de rolwijziging: geldt Michels
+  "altijd een passkey" ook voor een mens (keuze 1 in het contractvoorstel), dan kan thuis zonder
+  HTTPS-route niemand een rol wijzigen. Dat raakt de essentiële matrixrij "Gebruikers met rollen"
+  en wordt dan als blocker gerapporteerd volgens de scope-discipline.
 - Een later G2-voorstel kan op de operations-laag voortbouwen; of dat een migratie van G1-data
   vraagt, beoordeelt dat voorstel.
 - Bij de afsluiting van S16 hoort een Roadmap Drift Check ([hoofdstuk 23.1](pleya-server-architecture.md#231-de-roadmap-is-een-contract)).
