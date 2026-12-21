@@ -56,7 +56,7 @@ S10.7/S15/S19/S20/S23. Volledige grants-/profiel-/asyncgrenzen, directe beheerbe
 
 ## Task 7: Realtime en bestaand Big P/MCP-plan
 
-S21/S16. Hergebruik het aparte plan op docs/bigp-mcp-roadmap, commit 1d66b211fb2f62160660d5ef8880735fdcfff970, zonder die branch te wijzigen. Eerst actuele bindingen/contracten en rechten; geen nieuwe exposure zonder toestemming. Pollingterugval behouden. Vooraf concrete brief.
+S21/S16. Hergebruik het aparte plan op docs/bigp-mcp-roadmap, commit 1d66b211fb2f62160660d5ef8880735fdcfff970 (verloren sinds 21 december 2026; nu [het gereconstrueerde plan](../2026-12-21-server-mcp/PLAN.md)), zonder die branch te wijzigen. Eerst actuele bindingen/contracten en rechten; geen nieuwe exposure zonder toestemming. Pollingterugval behouden. Vooraf concrete brief.
 
 ## Task 8: Vervangingsacceptatie en concrete releasekandidaat
 
