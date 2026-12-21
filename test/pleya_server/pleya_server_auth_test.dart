@@ -994,6 +994,37 @@ void main() {
         expect(session.connection.refreshAttemptId, isEmpty);
       });
 
+      test('a fresh sign-in wins while saving the previous attempt metadata', () async {
+        final writeStarted = Completer<void>();
+        final finishWrite = Completer<void>();
+        var requests = 0;
+        final session = PleyaServerSession(
+          connection: connectionWith('rt-0'),
+          auth: PleyaServerAuthService(
+            httpClientFactory: () => MockClient((_) async {
+              requests++;
+              return json(tokenPair('at-unneeded', 'rt-unneeded'));
+            }),
+          ),
+          onTokensRotated: (connection) async {
+            if (connection.refreshToken != 'rt-0') return;
+            writeStarted.complete();
+            await finishWrite.future;
+          },
+        )..refreshAttemptSupported = true;
+
+        final pending = session.accessToken();
+        final result = expectLater(pending, completion('at-login'));
+        await writeStarted.future;
+        session.adoptTokens(PleyaTokenPair.fromJson(tokenPair('at-login', 'rt-login')));
+        finishWrite.complete();
+
+        await result;
+        expect(session.cachedAccessToken, 'at-login');
+        expect(session.connection.refreshToken, 'rt-login');
+        expect(requests, 0);
+      });
+
       test('each token gets an id of its own', () async {
         final ids = <String>[];
         var n = 0;
