@@ -228,7 +228,10 @@ void main() {
       expect(tester.widget<LibrariesScreen>(find.byType(LibrariesScreen)).phoneLook, isTrue);
       final storage = await StorageService.getInstance();
       expect(storage.getSelectedLibraryKey(), seriesNas.globalKey);
-      expect(selected, [seriesNas.globalKey]);
+      // De keuze wordt gemeld, en daarna nog eens door de geopende pagina bij
+      // het laden; MainScreen negeert een gelijke sleutel. Alleen deze sleutel.
+      expect(selected, isNotEmpty);
+      expect(selected.toSet(), {seriesNas.globalKey});
       // Een latere wissel op de bibliotheekpagina meldt zich ook bij MainScreen.
       // Negatieve controle: zonder doorgifte is dit veld null.
       expect(tester.widget<LibrariesScreen>(find.byType(LibrariesScreen)).onLibrarySelected, isNotNull);
