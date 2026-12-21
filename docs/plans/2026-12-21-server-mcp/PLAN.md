@@ -80,9 +80,9 @@ of de sessie van een gestolen telefoon intrekt, heeft geen akkoord in Pleya Web 
 lagere klasse vastleggen, maar alleen als de route dat per veld afdwingt.
 
 Besloten (Michel, 21 december 2026): gebruiker aanmaken en API-token uitgeven blijven voorlopig
-buiten MCP (klasse D), en een rolwijziging vraagt altijd een passkey. Voorstel, nog niet
-besloten (keuze 2 in het contractvoorstel): een agentcredential kan nooit een wachtwoord zetten,
-dus via MCP kan `updateUser` alleen de rol wijzigen.
+buiten MCP (klasse D), en een rolwijziging vraagt altijd een passkey. Uit de review volgt een
+vaste eis: een API-token kan nooit een wachtwoord zetten, ook niet via REST, want anders kan een
+agent als Michel inloggen. Via MCP kan `updateUser` dus alleen de rol wijzigen.
 
 ## Stap 1: dit plan en de verwijzingen (docs)
 
@@ -103,8 +103,9 @@ Het protocol is bevroren. G1 vraagt:
   foutcodes;
 - voorwaartse migraties voor operations, approvals, credentialbinding en revisiebewijs;
 - WebAuthn-registratie en -bevestiging voor klasse C;
-- de regel dat de oude schrijvende REST-paden van de capabilities in klasse B en C een
-  goedgekeurde operation vereisen, met compatibiliteitsregels voor oudere clients. Klasse A, A2
+- de regel dat een API-token op de oude schrijvende REST-paden van de capabilities in klasse B en
+  C een goedgekeurde operation nodig heeft. Menselijke sessies in Pleya Web en de app houden die
+  routes, behalve voor een rolwijziging (contractvoorstel, hoofdstuk 1 en 9). Klasse A, A2
   en D houden hun gewone REST-route voor de apps: een favoriet, een kijkstatusmelding of een
   afspeellijst vanuit de app vraagt nooit een akkoord in Pleya Web (venstervoorstel: persoonlijke
   playbackticks krijgen geen nieuwe bevestigingsstap). Alleen de MCP-tool voor A en A2 loopt via
@@ -114,7 +115,7 @@ Stap 2 levert een venstervoorstel met de exacte contractdiff, fixtures en de ind
 [`pleya-server-mcp-g1-contract-proposal.md`](../../pleya-server-mcp-g1-contract-proposal.md).
 Pas na een apart akkoord van Michel gaat het venster open.
 
-WebAuthn werkt alleen in een veilige context (HTTPS of localhost). Besloten (Michel,
+WebAuthn werkt alleen in een veilige context. Localhost telt niet als HTTPS-route voor "klaar" (contractvoorstel, hoofdstuk 6). Besloten (Michel,
 21 december 2026): er komt geen terugval via productie (`web.pleya.app`) en geen terugval naar
 een gewone bevestigingsknop. Zonder geschikte HTTPS-route blijft klasse C geblokkeerd
 (`secure_context_required`). C-07 neemt de planning niet over: A, A2 en B worden zonder HTTPS
@@ -127,16 +128,16 @@ herreview (AGENTS.md).
 
 1. **Operations-laag en migraties.** Voorbereiden, preview, status, annuleren, precies één keer
    uitvoeren, gedrag bij een crash tijdens het uitvoeren. Tests via `pleya_server/scripts/test-db.sh`.
-2. **Menselijk akkoord.** Goedkeuren in Pleya Web; een gewone beheerknop en een agent gebruiken
-   dezelfde operation. WebAuthn voor klasse C. Een API-token of een door de agent ingevulde
+2. **Menselijk akkoord.** Goedkeuren met een menselijke sessie in een eigen scherm in Pleya Web.
+   Gewone beheerknoppen houden hun route, behalve de rolwijziging. WebAuthn voor klasse C. Een API-token of een door de agent ingevulde
    `confirm` keurt nooit goed.
-3. **REST-bypass dicht.** De oude schrijvende paden van klasse B en C vereisen de goedgekeurde
-   operation; klasse A, A2 en D blijven zoals ze zijn (zie stap 2). Bij de vier gesplitste
+3. **REST-bypass dicht.** Voor API-tokens vereisen de oude schrijvende paden van klasse B en C de
+   goedgekeurde operation; menselijke sessies en klasse A, A2 en D blijven zoals ze zijn (zie
+   stap 2), behalve de rolwijziging. Bij de vier gesplitste
    operaties beslist de gate op aanvrager en velden, niet op de operationId alleen; een test
    bewijst dat een privécollectie en het intrekken van de eigen sessie vanuit de app zonder
-   akkoord blijven werken. Unified
-   impact: dit raakt alleen Pleya Server als backend; de app gebruikt voor beheer de nieuwe route,
-   Plex, Jellyfin en lokaal veranderen niet. Elke `MediaBackend` nalopen.
+   akkoord blijven werken. Unified impact: dit raakt alleen Pleya Server als backend; de app
+   gebruikt alleen voor een rolwijziging de nieuwe route; Plex, Jellyfin en lokaal veranderen niet. Elke `MediaBackend` nalopen.
 4. **MCP.** Per klasse de tools van `blocked` naar de operation-route in `mcp_policy.json`;
    generatorcheck en contracttest per tool.
 
@@ -164,8 +165,8 @@ akkoord; de prompt voor de Mac vraagt dat akkoord eerst.
    [deviation](../../pleya-server-s16-scope-deviation.md).
 
 Nog apart te beslissen: het protocolvenster openen, elk gebruik van de NAS of productie, en de
-drie keuzes in hoofdstuk 12 van het contractvoorstel (passkey ook voor mensen, wachtwoorden, S16
-dicht met klasse C nog geblokkeerd).
+twee keuzes in hoofdstuk 12 van het contractvoorstel (rolwijziging met passkey ook voor mensen,
+en of S16 dicht mag met klasse C nog geblokkeerd).
 
 ## Wat dit plan niet doet
 

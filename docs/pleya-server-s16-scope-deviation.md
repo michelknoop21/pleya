@@ -1,6 +1,6 @@
 # Roadmap deviation proposal: S16 eindigt bij G1 plus één echte MCP-clientproef
 
-**Status:** besluit Michel, 21 december 2026. Wordt van kracht na onafhankelijke review en merge.
+**Status:** besluit Michel, 21 december 2026, behalve punt 3 van onderdeel 4 (open). Wordt van kracht na onafhankelijke review en merge.
 **Betreft:** [docs/ROADMAP.md](ROADMAP.md) (C-05, S16),
 [docs/PLEYA-SERVER-MASTERLIST.md](PLEYA-SERVER-MASTERLIST.md) (S16.1 tot en met S16.6),
 [het MCP-plan](plans/2026-12-21-server-mcp/PLAN.md).
@@ -34,7 +34,7 @@ S16 is klaar wanneer:
 2. één echte externe MCP-client op de testinstance een operation voorbereidt, Michel die goedkeurt
    en de uitvoering in de audit terug te zien is (golden journey 8, S16.6);
 3. klasse C pas als klaar telt wanneer de hele keten over HTTPS getest is. Of S16 mag sluiten
-   terwijl klasse C nog `secure_context_required` meldt, beslist Michel apart (keuze 3 in het
+   terwijl klasse C nog `secure_context_required` meldt, beslist Michel apart (keuze 2 in het
    contractvoorstel).
 
 G2 tot en met G5 worden niet gereconstrueerd. Ze komen alleen terug als er een concrete behoefte
@@ -45,12 +45,13 @@ is, en dan als nieuw voorstel met eigen scope.
 - MCP staat niet in de [vervangingsmatrix](PLEYA-SERVER-REPLACEMENT-MATRIX.md). Het
   contractvoorstel laat de REST-routes voor menselijke sessies ongemoeid, dus beheer vanuit Pleya
   Web en de app (onder meer "Scan starten vanuit de client" en "Bibliotheek toevoegen en
-  verwijderen") blijft werken. Kiest Michel bij keuze 1 dat ook mensen voor een rolwijziging een
-  passkey gebruiken, dan raakt dat gebruikersbeheer thuis tot C-07; dat wordt dan als blocker
-  gerapporteerd volgens de scope-discipline.
+  verwijderen") blijft werken. De uitzondering is de rolwijziging: volgens Michels woord vraagt
+  die altijd een passkey, ook voor een mens. Zonder HTTPS-route thuis kan dan niemand een rol
+  wijzigen; dat raakt de essentiële matrixrij "Gebruikers met rollen" en wordt als blocker
+  gerapporteerd volgens de scope-discipline (keuze 1 in het contractvoorstel).
 - Een later G2-voorstel kan op de operations-laag voortbouwen; of dat een migratie van G1-data
   vraagt, beoordeelt dat voorstel.
-- Bij de afsluiting van S16 hoort een Roadmap Drift Check (hoofdstuk 23.1).
+- Bij de afsluiting van S16 hoort een Roadmap Drift Check ([hoofdstuk 23.1](pleya-server-architecture.md#231-de-roadmap-is-een-contract)).
 - C-07 (LAN first, TLS thuis) blijft een eigen pakket. Het neemt de planning van S16 niet over:
   A, A2 en B gaan door zonder HTTPS.
 
