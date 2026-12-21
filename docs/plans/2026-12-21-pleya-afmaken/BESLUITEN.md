@@ -3,8 +3,8 @@
 Datum: 21 december 2026. Bij het [plan Pleya afmaken](PLAN.md). Status: besloten op
 21 december 2026. Michel delegeerde deze besluiten met zijn antwoord "Mijn aanbeveling geldt"
 ([mandaatbesluit](../../DECISIONS.md#dec-xxx-mandaat-zelfstandig-afronden)): per punt geldt de
-aanbeveling, zoals uitgewerkt in de regel "Besloten". Uitzondering is punt 13 (E-01), dat van
-Michel blijft. Michel kan elk besluit terugdraaien. Waar een besluit een roadmaprij of register
+aanbeveling, zoals uitgewerkt in de regel "Besloten". Uitzonderingen: punt 13 (E-01) blijft van
+Michel, en bij punt 8 (X6, bestemming van S25.7) en punt 10 (B2) gaat een deel naar hem. Michel kan elk besluit terugdraaien. Waar een besluit een roadmaprij of register
 raakt, volgt die wijziging in de PR die het werk oppakt, met de gewone review.
 
 Per punt: de vraag, de opties, wat elke optie kost en een aanbeveling. "Kost" gaat over werk en
@@ -92,7 +92,7 @@ over wat er blijft liggen, niet over geld, behalve bij E-01.
   grootste.
 - **Aanbeveling:** X6 en S25.7 eerst (correctheid en dataverlies), castfoto's en avatar na de
   app-release, realtime in fase 5.
-- **Besloten (21 december 2026, gedelegeerd door Michel):** volgorde X6 en S25.7 eerst, castfoto's en avatar na de app-release, realtime in fase 5. Elk venster gaat open volgens het mandaatbesluit: additief voorstel plus akkoorde aanvalsgerichte review. Voor S25.7 blijft de bestemming van de off-site back-up en de plek van de sleutel een keuze van Michel (zijn account, zijn opslag); dat punt staat in `VOOR-MICHEL.md`.
+- **Besloten (21 december 2026, gedelegeerd door Michel):** volgorde X6 en S25.7 eerst, castfoto's en avatar na de app-release, realtime in fase 5. Een venster gaat volgens het mandaatbesluit alleen zelf open als het voorstel zuiver additief is en de aanvalsgerichte review akkoord is. X6 is dat niet: de betekenis van `WatchHistoryEntry.updated_at` verandert (masterlijst, regel X6). X6 gaat daarom naar Michel en staat in `VOOR-MICHEL.md`. Voor S25.7 blijft de bestemming van de off-site back-up en de plek van de sleutel een keuze van Michel (zijn account, zijn opslag); dat punt staat in `VOOR-MICHEL.md`.
 
 ## 9. C-04, loudness D5
 
@@ -108,7 +108,7 @@ over wat er blijft liggen, niet over geld, behalve bij E-01.
 - **Opties:** per besluit volgens het plan.
 - **Kost:** zonder deze besluiten start fase 1 van C-07 niet; daarna drie security-branches.
 - **Aanbeveling:** de besluiten nemen zodra de NAS-metingen van fase 0 er zijn, niet eerder.
-- **Besloten (21 december 2026, gedelegeerd door Michel):** B2 en B4 tot en met B8 volgen de aanbeveling van het LAN first-plan, maar pas nadat de NAS-metingen van fase 0 er zijn. Wijzen de metingen een andere kant op dan het plan aannam, dan gaat dat besluit terug naar Michel.
+- **Besloten (21 december 2026, gedelegeerd door Michel):** alleen de timing: B2 en B4 tot en met B8 worden genomen zodra de NAS-metingen van fase 0 er zijn, niet eerder. De inhoud is nog niet besloten. B2 (lokale DNS-regel of publiek A-record) raakt Michels router en DNS en gaat naar Michel; de andere punten legt de regiestroom na de metingen voor als voorstel met een aanvalsgerichte review, omdat B6 en B7 security raken.
 
 ## 11. C-06/S26, delen
 

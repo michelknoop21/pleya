@@ -152,8 +152,9 @@ zonder HTTPS. De volledige lijst staat in het contractvoorstel, hoofdstuk 13.
 ## Stap 4: bewijs (Mac, één prompt)
 
 Testinstance op de NAS; één echte externe MCP-client voor journey 8 (S16.6); akkoord met een
-passkey op iPhone of Mac zodra er een HTTPS-route naar de testinstance is; audit nalopen. Zowel de testinstance als productie pas na Michels
-akkoord; de prompt voor de Mac vraagt dat akkoord eerst.
+passkey op iPhone of Mac zodra er een HTTPS-route naar de testinstance is; audit nalopen. De testinstance en
+productie volgen het mandaatbesluit, punt 3: eerst de testinstance, productie pas na een geslaagde
+ronde daar en een verse, geverifieerde back-up.
 
 ## Besluiten van Michel (21 december 2026)
 

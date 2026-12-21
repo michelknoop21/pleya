@@ -20,8 +20,10 @@ tegen `origin/main` `899809397` (merge van #727).
   september, build 264) staat open; A-11/A-12 is daarvoor heropend.
 - **Open bij Michel.** Fysieke proeven van build 471: slaap op de Apple TV (Fly en refresh),
   aanmelden op de iPhone, en de Cloudflare-controle voor `web.pleya.app` (`/pleya/v1/*` mag niet
-  achter een poort). De besluiten die werk tegenhouden staan in
-  [`BESLUITEN.md`](docs/plans/2026-12-21-pleya-afmaken/BESLUITEN.md).
+  achter een poort). Wat nog op Michel wacht staat in
+  [`VOOR-MICHEL.md`](docs/plans/2026-12-21-pleya-afmaken/VOOR-MICHEL.md); de overige besluiten
+  in [`BESLUITEN.md`](docs/plans/2026-12-21-pleya-afmaken/BESLUITEN.md) zijn op 21 december
+  gedelegeerd genomen.
 - **Open PR's.** 22, waarvan acht dependency-updates; de indeling van de oudere is werk voor REG-02.
 
 Niet opnieuw nagelopen in deze stand: de blockers uit de secties van augustus en september
