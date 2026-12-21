@@ -26,6 +26,19 @@ describe('consumer navigation',()=>{
   expect(screen.getByRole('link',{name:'Books'}).textContent).toBe('Books');
   expect(screen.getByRole('link',{name:'Home'}).textContent).toBe('Home');
  });
+ it('marks administration as its own amber entry for who may administer',()=>{
+  render(ConsumerSidebar,{items,activeId:'home',showAdmin:true});
+  const admin=screen.getByRole('link',{name:'Admin'});
+  expect(admin).toHaveAttribute('href','/admin');
+  expect(admin).toHaveClass('consumer-sidebar__admin');
+  expect(screen.getByRole('link',{name:'Home'})).not.toHaveClass('consumer-sidebar__admin');
+ });
+ it('lists the libraries in the same order as the tab bar: series before films before books',()=>{
+  render(ConsumerSidebar,{items,activeId:'home'});
+  const names=screen.getAllByRole('link').map(link=>link.getAttribute('aria-label'));
+  expect(names.indexOf('Series')).toBeLessThan(names.indexOf('Films'));
+  expect(names.indexOf('Films')).toBeLessThan(names.indexOf('Books'));
+ });
  it('does not expose unsupported search, favorites or administration',()=>{
   render(ConsumerSidebar,{items:navItems(null,[]),activeId:'my'});
   expect(screen.queryByRole('link',{name:'Search'})).toBeNull();

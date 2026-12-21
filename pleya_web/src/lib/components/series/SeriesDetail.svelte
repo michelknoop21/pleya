@@ -53,6 +53,7 @@
   let watchedDelta = $state(0);
   let signal: AbortSignal | undefined;
   let hubRun = 0;
+  let seasonsLoaded: Promise<void> = Promise.resolve();
   let refreshNote = $state('');
 
   const seasons = $derived(seasonPager.items);
@@ -96,13 +97,24 @@
   // ponytail: hooguit HUB_PAGES pagina's van 500 per hub; wie daar voorbij zit krijgt
   // geen paneel. Een hub per serie in het contract haalt deze grens weg.
   const HUB_PAGES = 10;
-  async function hubEpisodes(hub: 'continue_watching' | 'next_up', active?: AbortSignal): Promise<Item[]> {
+  async function hubEpisodes(hub: 'continue_watching' | 'next_up', run: number, active?: AbortSignal): Promise<Item[]> {
     const found: Item[] = [];
     let cursor: string | undefined;
     for (let turn = 0; turn < HUB_PAGES; turn++) {
-      const result = await session.client.hub(hub, cursor ? { limit: 500, cursor } : { limit: 500 }, active);
+      let result;
+      try {
+        result = await session.client.hub(hub, cursor ? { limit: 500, cursor } : { limit: 500 }, active);
+      } catch (error) {
+        // Een latere pagina die faalt kost niet wat de eerdere al vonden.
+        if (found.length > 0) break;
+        throw error;
+      }
       found.push(...result.items);
-      if (!result.next_cursor || active?.aborted) break;
+      // Een nieuwere ronde is begonnen: deze hoeft niet verder te bladeren.
+      if (!result.next_cursor || active?.aborted || run !== hubRun) break;
+      // Seizoenen en hubs starten tegelijk. Wacht op de eerste seizoenpagina, anders
+      // bladert de lus door terwijl de aflevering al op deze pagina stond.
+      await seasonsLoaded.catch(() => undefined);
       // Zodra een aflevering van een al geladen seizoen gevonden is, hoeft de rest niet meer.
       const known = untrack(() => seasons);
       if (found.some(candidate => candidate.kind === 'episode' && known.some(season => season.id === candidate.parent_id))) break;
@@ -117,7 +129,7 @@
       // Alleen het laatst gestarte antwoord telt: een eerder antwoord dat later
       // binnenkomt zou een net gemarkeerde aflevering weer als volgende tonen.
       const run = ++hubRun;
-      const pages = await Promise.all((['continue_watching', 'next_up'] as const).map(hub => hubEpisodes(hub, active)));
+      const pages = await Promise.all((['continue_watching', 'next_up'] as const).map(hub => hubEpisodes(hub, run, active)));
       if (!active?.aborted && run === hubRun) candidates = pages.flat();
     } catch {
       // Een aanvulling op de pagina: zonder hub blijft alleen het paneel weg.
@@ -130,7 +142,7 @@
     const controller = new AbortController();
     signal = controller.signal;
     untrack(() => {
-      void fetchSeasons(controller.signal);
+      seasonsLoaded = fetchSeasons(controller.signal);
       void fetchNext(controller.signal);
     });
     return () => controller.abort();

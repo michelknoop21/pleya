@@ -83,6 +83,41 @@ describe('series detail', () => {
     expect(await screen.findByRole('button', { name: 'Season 2 · 3' })).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it('waits for the seasons before following the cursor, so a found episode ends the paging', async () => {
+    let releaseSeasons!: () => void;
+    const seasonsGate = new Promise<void>(resolve => { releaseSeasons = resolve; });
+    const listChildren = h.children.getMockImplementation()!;
+    h.children.mockImplementation(async (id: string, ...rest: unknown[]) => {
+      if (id === 'show') await seasonsGate;
+      return listChildren(id, ...rest);
+    });
+    h.hub.mockImplementation(async (hub: string) => hub === 'continue_watching'
+      ? { items: [structuredClone(byParent['s2']![1]!)], next_cursor: 'page-2' }
+      : { items: [], next_cursor: null });
+    render(Detail);
+    await waitFor(() => expect(h.hub).toHaveBeenCalledWith('continue_watching', { limit: 500 }, expect.any(AbortSignal)));
+    releaseSeasons();
+    await screen.findByRole('region', { name: /Continue watching · Season 2 · Episode 2/ });
+    expect(h.hub).not.toHaveBeenCalledWith('continue_watching', { limit: 500, cursor: 'page-2' }, expect.anything());
+  });
+
+  it('keeps the episode from an earlier page when a later hub page fails', async () => {
+    // Seizoen 2 staat pas op de tweede seizoenpagina, dus de lus bladert door en pagina 2 faalt.
+    h.children.mockImplementation(async (id: string, query: { cursor?: string }) => id !== 'show'
+      ? { items: structuredClone(byParent[id] ?? []), next_cursor: null }
+      : query.cursor ? { items: [season(2)], next_cursor: null } : { items: [season(1)], next_cursor: 'next-page' });
+    h.hub.mockImplementation(async (hub: string, query: { cursor?: string }) => {
+      if (hub !== 'continue_watching') return { items: [], next_cursor: null };
+      if (query.cursor) throw new Error('page 2 failed');
+      return { items: [structuredClone(byParent['s2']![1]!)], next_cursor: 'page-2' };
+    });
+    render(Detail);
+    await screen.findByRole('button', { name: 'Season 1 · 2' });
+    await waitFor(() => expect(h.hub).toHaveBeenCalledWith('continue_watching', { limit: 500, cursor: 'page-2' }, expect.any(AbortSignal)));
+    await fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+    await screen.findByRole('region', { name: /Continue watching · Season 2 · Episode 2/ });
+  });
+
   it('stops following a hub cursor after a bounded number of pages', async () => {
     h.hub.mockImplementation(async () => ({ items: [{ ...episode(9, 1, { position_ms: 5 }), parent_id: 'other-season' }], next_cursor: 'again' }));
     render(Detail);
