@@ -44,7 +44,7 @@ en dus bij benadering.
 
 Eén docs-PR met een expliciete roadmapdiff en onafhankelijke review. Er start geen nieuwe
 implementatiestroom uit dit plan voordat deze PR gemerged is. Wat al loopt onder de huidige
-roadmap (#728, #729) gaat gewoon door.
+roadmap (#728, #729) gaat door onder de huidige roadmapregels.
 
 De roadmapdiff bevat deze volgordewijzigingen, elk als roadmap deviation met Michels akkoord:
 
@@ -96,8 +96,9 @@ Deze houden nu werk tegen. Per punt levert stroom Regie een voorstel met een aan
     symptoom en kan PLR6 verklaren: paneel open, Intro overslaan verschijnt, Menu, op de huidige
     build. Pas als PLR6 daarna nog optreedt volgt het onderzoek met de skill `tvos-remote-input`.
   - RESUME-PLAY1: geen fix zonder reproductie.
-- **Server/web:** golf 2 van het serverplan (MCP G1, attributie in de app, lijsten delen in de app,
-  journey 9, securitymatrix K.2). #728 en #729 mergen.
+- **Server/web:** het resterende bouwwerk uit `docs/qa/2026-12-21-server-restlijst.md`: MCP G1
+  (S16.3), attributie in de app (S22.7), lijsten delen in de app (S19.4), journey 9 (S18.6) en
+  securitymatrix K.2 (S15.3). #728 en #729 mergen.
 - **Regie:** de besluitenlijst, en de prompt voor NAS-bewijs van wat al gebouwd is.
 
 ## Fase 2: het resterende bouwwerk
@@ -119,7 +120,9 @@ Deze houden nu werk tegen. Per punt levert stroom Regie een voorstel met een aan
 
 De buildwijziging van E-05 (beelden en stem naar een private repo, placeholder in de build) raakt
 `pubspec.yaml`, de laadcode, CI en de releaselanes. Die gaat volgens de roadmap niet in een lopende
-releasebundel en is werk voor de app-stroom, tussen twee bundels in, niet voor Regie.
+releasebundel en is werk voor de app-stroom, niet voor Regie. Hij landt tussen twee bundels in en
+vóór de build van fase 3, zodat de geaccepteerde SHA hem al bevat; lukt dat niet, dan bewust pas
+na de release.
 
 ## Fase 3: de grote acceptatieronde (keuze 4)
 
