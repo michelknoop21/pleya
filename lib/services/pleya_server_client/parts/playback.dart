@@ -393,7 +393,7 @@ mixin _PleyaServerPlaybackMethods on _PleyaServerRequests, _PleyaServerStreamSes
   ///
   /// A conversion starts at the view offset when the player can place a stream
   /// whose timestamps do not start at zero, and the server says it can start
-  /// there (DEC-XXX, startpositie in het afspeelplan). Plex and Jellyfin take
+  /// there (DEC-213, startpositie in het afspeelplan). Plex and Jellyfin take
   /// their start from the same offset, so a resume or a switch of quality or
   /// audio continues where it was on every backend. Without both, the request
   /// is byte for byte the one from before.
@@ -586,7 +586,7 @@ mixin _PleyaServerPlaybackMethods on _PleyaServerRequests, _PleyaServerStreamSes
   ///
   /// With `capabilities.watch_state_copy` that is one event with `copy`: no
   /// history, no threshold, no `last_played_at`, and nothing acquired (voorstel
-  /// DEC-XXX, kopie zonder kijkactie). `owned_by_this_session` says nothing here:
+  /// DEC-206, kopie zonder kijkactie). `owned_by_this_session` says nothing here:
   /// a copy acquires nothing, so the state in the answer says whether it landed.
   /// One session for every copy, and no revision claim: this client did not act
   /// on what it saw of this title.

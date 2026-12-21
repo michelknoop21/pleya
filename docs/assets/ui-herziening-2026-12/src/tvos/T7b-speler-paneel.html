@@ -1,0 +1,41 @@
+<div class="bd" style="--h:205"></div>
+<div class="scrim" style="background:rgba(12,12,12,.6)"></div>
+<div class="tl">
+  <div class="ttl">Zoutwater</div>
+  <div class="ep">S2 · A3 Laag tij</div>
+</div>
+<div class="pp">
+  <div class="tabs"><div class="chip-btn on">Ondertitels</div><div class="chip-btn">Audio</div><div class="chip-btn">Beeld</div><div class="chip-btn">Info</div></div>
+  <div class="gl">Spoor</div>
+  <div class="rows d">
+    <div class="row"><div class="radio"></div><div class="body"><div class="t">Uit</div></div></div>
+    <div class="row focus"><div class="radio on"></div><div class="body"><div class="t">Nederlands</div></div><span class="val">Los bestand</span></div>
+    <div class="row"><div class="radio"></div><div class="body"><div class="t">Engels</div></div><span class="val">In het bestand</span></div>
+    <div class="row"><div class="radio"></div><div class="body"><div class="t">Engels SDH</div></div><span class="val">In het bestand</span></div>
+  </div>
+  <div class="gl">Aanpassen</div>
+  <div class="rows d">
+    <div class="row"><div class="body"><div class="t">Grootte</div></div><span class="val">Middel</span>{{icon:chev}}</div>
+    <div class="row"><div class="body"><div class="t">Vertraging</div></div><span class="val">0 ms</span>{{icon:chev}}</div>
+    <div class="row">{{icon:search}}<div class="body"><div class="t">Ondertitels zoeken</div></div>{{icon:chev}}</div>
+  </div>
+  <div class="hint foot"><span class="keycap">Menu</span>sluit het paneel</div>
+</div>
+<style>
+.tl { position:absolute; left:75px; top:64px; opacity:.7; }
+.ttl { font-size:40px; font-weight:700; line-height:1.1; }
+.ep { font-size:24px; color:var(--ink-2); margin-top:8px; }
+.pp { position:absolute; right:0; top:0; bottom:0; width:720px; background:rgba(26,26,26,.97); padding:64px 75px 0 48px; }
+.tabs { display:flex; gap:10px; }
+.tabs .chip-btn { padding:0 22px; }
+.tabs .chip-btn:not(.on) { background:transparent; }
+.gl { font-size:20px; font-weight:500; color:var(--ink-3); margin:30px 0 12px; }
+.rows.d { gap:14px; }
+.rows.d .row { min-height:72px; border-radius:14px; padding:0 24px; gap:18px; background:var(--fill); }
+.rows.d .row.focus { background:var(--elevated); box-shadow:0 0 0 8px #1a1a1a, 0 0 0 12px var(--ink); }
+.rows.d .row .t { font-size:23px; }
+.rows.d .row .val { font-size:21px; }
+.rows.d .row > .ic { width:20px; height:20px; color:var(--ink-3); }
+.rows.d .row > .ic:first-child { width:24px; height:24px; color:var(--ink-2); }
+.hint.foot { position:absolute; left:48px; bottom:52px; font-size:20px; } .keycap { font-size:19px; }
+</style>

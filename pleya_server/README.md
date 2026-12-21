@@ -163,7 +163,7 @@ Wat er nog niet is: `POST /playback/plan` (PS-6), transcode-sessies (PS-8), verz
 afspeellijsten (PS-9C), geschiedenis (PS-9P) en de rest van beheer die nog niet gebouwd is. Die geven een 404, en
 `capabilities` in `/info` zegt hetzelfde: `browse`, `search`, `artwork`, `watch_state`,
 `watch_state_ownership`, `stream_sessions`, `users`, `sessions`, `api_tokens`, `cookie_auth`,
-`cookie_upgrade` en `administration` staan op `true`, en capabilities is leidend. `administration` staat aan sinds S1.6,
+`cookie_upgrade`, `refresh_attempt` en `administration` staan op `true`, en capabilities is leidend. `administration` staat aan sinds S1.6,
 voor het beheeroppervlak van S1.2 tot en met S1.5; `cookie_auth` sinds S1.8.
 
 Drie dingen aan `/stream` verrassen als je ze niet verwacht. Eén bereik per aanvraag levert een
@@ -434,7 +434,7 @@ curl -s -X POST -H "Authorization: Bearer $A" $B/jobs/<job_id>/retry
 
 Standaard kan Pleya Server geen bestand wissen: de mediamounts in `compose.yaml` staan op `:ro` en
 dat blijft zo. Wie vanuit de app of de API een film, serie, seizoen of aflevering wil verwijderen
-mét de bestanden op de NAS, zet het zelf aan (DEC-XXX, media verwijderen; specificatie 17h).
+mét de bestanden op de NAS, zet het zelf aan (DEC-212, media verwijderen; specificatie 17h).
 
 1. Leg de schrijfbare mount en de schakelaar samen vast in een eigen bestand naast `compose.yaml`,
    niet in `compose.yaml` zelf (dat staat in git en geeft omgevingsvariabelen één voor één door).
@@ -806,7 +806,7 @@ Zonder sleutel, of als ontsleutelen mislukt, blijft de algemene tekst staan. Of
 de titel ook op het vergrendelde scherm verschijnt, regelt iOS met **Toon
 voorvertoning** (Instellingen, Berichtgeving). De poster komt van deze server met
 een artworktoken dat één afbeelding opent en na hooguit 15 minuten vervalt;
-binnen die tijd weigert de server het zodra de sessie is ingetrokken (DEC-XXX). De server probeert tijdelijke bezorgfouten hoogstens 24 uur opnieuw; een door
+binnen die tijd weigert de server het zodra de sessie is ingetrokken (DEC-202). De server probeert tijdelijke bezorgfouten hoogstens 24 uur opnieuw; een door
 Apple geweigerd of verlopen providertoken telt als tijdelijk en wordt opnieuw
 ondertekend. Apple
 bewaart de alert niet voor een onbereikbaar toestel. Titels die in dezelfde

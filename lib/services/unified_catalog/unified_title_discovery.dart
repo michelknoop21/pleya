@@ -1,6 +1,6 @@
 /// Finds the other sources of a title when the play did not bring them along:
 /// a Verder kijken row that only held one source, a library row, a playlist
-/// (besluit 3 of DEC-XXX "Eén titel over servers heen").
+/// (besluit 3 of DEC-205 "Eén titel over servers heen").
 ///
 /// A write needs proof, so a same-named title is not a source here: a server
 /// only counts with the same guid or a shared provider number. That is stricter

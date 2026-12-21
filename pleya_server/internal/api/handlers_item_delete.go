@@ -12,7 +12,7 @@ import (
 	"github.com/edde746/plezy/pleya_server/internal/id"
 )
 
-// DELETE /items/{item_id} (DEC-XXX, media verwijderen, matrixregel 112): een
+// DELETE /items/{item_id} (DEC-212, media verwijderen, matrixregel 112): een
 // film, serie, seizoen of aflevering verwijderen, en de bestanden ervan echt
 // van de opslag wissen. Standaard uit; zie catalog/store_delete.go voor wat er
 // gewist wordt.

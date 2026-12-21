@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Een titel met zijn bestanden verwijderen (DEC-XXX, media verwijderen).
+// Een titel met zijn bestanden verwijderen (DEC-212, media verwijderen).
 //
 // Standaard uit. De beheerder zet het aan met PLEYA_SERVER_ALLOW_MEDIA_DELETE
 // en een mount zonder :ro, en de server meet bij het opstarten welke

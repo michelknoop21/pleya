@@ -1,6 +1,6 @@
 part of '../media_detail_screen.dart';
 
-/// What a page holds of the source a title plays from (DEC-XXX "Eén titel over
+/// What a page holds of the source a title plays from (DEC-205 "Eén titel over
 /// servers heen"). The route is replaced here when the viewer picks another
 /// source, so the page stays where it is.
 class _UnifiedDetailSource {

@@ -56,7 +56,7 @@ class PleyaFakeServer {
 
   /// Whether `/info` advertises `watch_state_tree` and
   /// `POST /items/{id}/watch-state` exists. Off by default, like a server from
-  /// before DEC-XXX (drie servergaten).
+  /// before DEC-210 (drie servergaten).
   bool watchStateTreeCapability = false;
 
   /// Whether `/info` advertises `scan_schedule`; the planned moment itself is

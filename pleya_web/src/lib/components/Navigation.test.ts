@@ -53,6 +53,7 @@ const caps: Capabilities = {
   api_tokens: false,
   cookie_auth: false,
   cookie_upgrade: false,
+  refresh_attempt: false,
   administration: false,
   media_delete: false,
   mcp: false
@@ -91,6 +92,41 @@ describe('de bovenbalk', () => {
       await user.tab();
       expect(link).toHaveFocus();
     }
+  });
+});
+
+describe('de Beheer-pil', () => {
+  it('staat in de bovenbalk voor wie beheer mag, en wijst naar /admin', () => {
+    render(TopNav, { props: { items, activeId: 'home', showAdmin: true } });
+    const pill = screen.getByRole('link', { name: 'Admin' });
+    expect(pill).toHaveAttribute('href', '/admin');
+    expect(pill).not.toHaveAttribute('aria-current');
+  });
+
+  it('is in beheer het actieve onderdeel van de bovenbalk', () => {
+    render(TopNav, { props: { items, activeId: null, showAdmin: true, adminActive: true } });
+    expect(screen.getByRole('link', { current: 'page' })).toHaveAttribute('href', '/admin');
+  });
+
+  it('ontbreekt in de bovenbalk en de mobiele kop zonder beheerrecht', () => {
+    const { unmount } = render(TopNav, { props: { items, activeId: 'home', showSearch: true } });
+    expect(screen.queryByRole('link', { name: 'Admin' })).toBeNull();
+    expect(document.querySelector('a[href^="/admin"]')).toBeNull();
+    unmount();
+
+    render(MobileHeader, { props: { showSearch: true } });
+    expect(screen.queryByRole('link', { name: 'Admin' })).toBeNull();
+    expect(document.querySelector('a[href^="/admin"]')).toBeNull();
+  });
+
+  it('staat in de mobiele kop voor wie beheer mag, niet in de terugkop van beheer zelf', () => {
+    const { unmount } = render(MobileHeader, { props: { showSearch: true, showAdmin: true } });
+    expect(screen.getByRole('link', { name: 'Admin' })).toHaveAttribute('href', '/admin');
+    unmount();
+
+    render(MobileHeader, { props: { showAdmin: true, back: { href: '/', title: 'Admin' } } });
+    expect(screen.queryByRole('link', { name: 'Admin' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/');
   });
 });
 

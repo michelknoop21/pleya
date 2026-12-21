@@ -109,7 +109,7 @@ const (
 	CodeOriginRejected = "auth.origin_rejected"
 
 	// CodeDeviceKeyInvalid is het antwoord van POST /companion/ticket op een
-	// device_key die geen publieke Ed25519-sleutel in base64url is (DEC-XXX).
+	// device_key die geen publieke Ed25519-sleutel in base64url is (DEC-207).
 	CodeDeviceKeyInvalid = "auth.device_key_invalid"
 
 	CodeNotFound         = "library.not_found"
@@ -209,7 +209,7 @@ const (
 	CodeDownloadNotReady     = "library.download_not_ready"
 	CodeDownloadChanged      = "library.download_changed"
 
-	// Een titel met zijn bestanden verwijderen (DEC-XXX, media verwijderen).
+	// Een titel met zijn bestanden verwijderen (DEC-212, media verwijderen).
 	// Niet toegestaan is een 403 omdat de bibliotheek wel zichtbaar is, zoals
 	// bij downloaden. Niet beschikbaar is een 409 met details.reason disabled
 	// (de beheerder zette het niet aan) of read_only (de root van dit item valt

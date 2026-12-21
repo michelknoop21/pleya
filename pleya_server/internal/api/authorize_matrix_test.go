@@ -95,7 +95,7 @@ const (
 	notPermitted
 	memoryDenied
 	// deleteNotPermitted: de bibliotheek is zichtbaar maar het recht manage
-	// ontbreekt (DEC-XXX): 403 met library.delete_not_permitted, geen 404.
+	// ontbreekt (DEC-212): 403 met library.delete_not_permitted, geen 404.
 	deleteNotPermitted
 )
 
@@ -281,7 +281,7 @@ func matrixProbes() []matrixProbe {
 			ok: http.StatusOK, expect: everyRole()},
 
 		// Regel 107: een ticket over de aanvrager zelf; er staat geen doel in
-		// de aanvraag, dus niemand wordt geweigerd (DEC-XXX).
+		// de aanvraag, dus niemand wordt geweigerd (DEC-207).
 		{row: 107, name: "POST /companion/ticket", method: http.MethodPost,
 			path: fixedPath("/pleya/v1/companion/ticket"),
 			body: func(*matrixFixture) any {
@@ -358,7 +358,7 @@ func matrixProbes() []matrixProbe {
 		{row: 33, name: "POST /libraries/{id}/scan", method: http.MethodPost,
 			path: func(f *matrixFixture) string { return "/pleya/v1/libraries/" + f.libraryID + "/scan" },
 			body: noBody, ok: http.StatusConflict, expect: adminSurface()},
-		// Bibliotheekonderhoud (DEC-XXX). Legen deelt de dedupe key
+		// Bibliotheekonderhoud (DEC-209). Legen deelt de dedupe key
 		// van de scan, dus de wachtende scanjob van de fixture geeft owner en
 		// admin elke keer dezelfde 409 en er wordt niets verwijderd.
 		{row: 108, name: "POST /libraries/{id}/empty-trash", method: http.MethodPost,
@@ -367,12 +367,12 @@ func matrixProbes() []matrixProbe {
 		{row: 109, name: "POST /libraries/{id}/refresh-metadata", method: http.MethodPost,
 			path: func(f *matrixFixture) string { return "/pleya/v1/libraries/" + f.libraryID + "/refresh-metadata" },
 			body: noBody, ok: http.StatusAccepted, expect: adminSurface()},
-		// Metadata per titel (DEC-XXX): dezelfde ronde als regel 109, voor de
+		// Metadata per titel (DEC-210): dezelfde ronde als regel 109, voor de
 		// film of serie van één item.
 		{row: 111, name: "POST /items/{id}/refresh-metadata", method: http.MethodPost,
 			path: func(f *matrixFixture) string { return "/pleya/v1/items/" + f.itemID + "/refresh-metadata" },
 			body: noBody, ok: http.StatusAccepted, expect: adminSurface()},
-		// Regel 112: een titel met zijn bestanden wissen (DEC-XXX). In de
+		// Regel 112: een titel met zijn bestanden wissen (DEC-212). In de
 		// matrixomgeving staat de functie uit, dus owner en admin komen tot de
 		// 409 library.media_delete_unavailable en er gaat niets weg; member en
 		// restricted zien de film wel, maar zonder manage: 403, zoals downloaden.
@@ -622,7 +622,7 @@ func matrixProbes() []matrixProbe {
 			path: fixedPath("/pleya/v1/users/me/activity-sharing"),
 			body: func(*matrixFixture) any { return map[string]bool{"share_activity": true} },
 			ok:   http.StatusOK, expect: everyRole()},
-		// Regel 110: een item met alles eronder markeren (DEC-XXX). Over de
+		// Regel 110: een item met alles eronder markeren (DEC-210). Over de
 		// eigen kijkstatus; member en restricted hebben leesrecht op de film.
 		{row: 110, name: "POST /items/{id}/watch-state", method: http.MethodPost,
 			path: func(f *matrixFixture) string { return "/pleya/v1/items/" + f.itemID + "/watch-state" },
@@ -985,7 +985,12 @@ func originLabel(origin string) string {
 func TestAuthorizationMatrixCoversEveryRowFromSixteen(t *testing.T) {
 	rows := matrixRowsFromSpecification(t)
 
-	covered := map[int]bool{27: true} // regel 27 is TestAuthorizationMatrixOriginsOnCookieMode
+	covered := map[int]bool{
+		27: true, // TestAuthorizationMatrixOriginsOnCookieMode
+		// Regel 113 is geen rolbeslissing maar een bewijs op een public-endpoint, net
+		// als 27: refresh_attempt_test.go hier en internal/auth/refresh_attempt_test.go.
+		113: true,
+	}
 	for _, probe := range matrixProbes() {
 		covered[probe.row] = true
 	}

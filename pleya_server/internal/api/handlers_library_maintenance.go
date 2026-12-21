@@ -7,7 +7,7 @@ import (
 	"github.com/edde746/plezy/pleya_server/internal/audit"
 )
 
-// Bibliotheekonderhoud naast de scan (DEC-XXX, bibliotheekonderhoud,
+// Bibliotheekonderhoud naast de scan (DEC-209, bibliotheekonderhoud,
 // matrixregels 108 en 109): de prullenbak legen en de metadata opnieuw laten
 // ophalen. Klasse admin, in de handler zoals de scan.
 
@@ -93,7 +93,7 @@ func (s *Server) handleRefreshLibraryMetadata(w http.ResponseWriter, r *http.Req
 }
 
 // handleRefreshItemMetadata is POST /items/{item_id}/refresh-metadata
-// (DEC-XXX, metadata per titel, matrixregel 111): dezelfde ronde als die van de
+// (DEC-210, metadata per titel, matrixregel 111): dezelfde ronde als die van de
 // bibliotheek hierboven, voor de film of serie van één item. Klasse admin; een
 // beheerder ziet elke bibliotheek, dus naast requireAdmin is er geen
 // bibliotheekcontrole, net als bij de bibliotheekroute.

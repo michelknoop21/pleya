@@ -1,5 +1,5 @@
 /// One title across its sources: which concrete item a play starts, what
-/// follows it, and which copies hear about it (DEC-XXX "Eén titel over servers
+/// follows it, and which copies hear about it (DEC-205 "Eén titel over servers
 /// heen"). Runs on plain [MediaItem]s and fake clients, no widget tree.
 library;
 

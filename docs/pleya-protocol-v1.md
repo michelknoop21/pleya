@@ -203,6 +203,7 @@ Precies daarom staat er zo weinig in.
     "api_tokens": true,
     "cookie_auth": true,
     "cookie_upgrade": true,
+    "refresh_attempt": true,
     "administration": true,
     "mcp": false,
     "playback_plan": false,
@@ -235,18 +236,23 @@ beheer, en de server weigert los daarvan met `404` voor wie er niet bij mag (16.
 met 26).
 
 `capabilities.library_maintenance` staat aan zodra `POST /libraries/{id}/empty-trash` en
-`POST /libraries/{id}/refresh-metadata` bestaan (17f, DEC-XXX). Een client zonder de vlag biedt op
+`POST /libraries/{id}/refresh-metadata` bestaan (17f, DEC-209). Een client zonder de vlag biedt op
 deze server alleen de scan aan.
 
-Drie vlaggen uit DEC-XXX (C-05, 13 november 2026). `capabilities.watch_state_tree` zegt dat
+Drie vlaggen uit DEC-210 (C-05, 13 november 2026). `capabilities.watch_state_tree` zegt dat
 `POST /items/{item_id}/watch-state` bestaat (14.1c); zonder de vlag markeert een client elke
 aflevering apart. `capabilities.item_metadata_refresh` zegt dat `POST /items/{item_id}/refresh-metadata`
 bestaat (17f). `capabilities.scan_schedule` zegt dat een bibliotheek voor klasse `admin`
 `next_scan_at` draagt (17f).
 
 `capabilities.media_delete` staat alleen aan als de beheerder het verwijderen van bestanden aanzette
-en minstens één mediaroot bij het opstarten schrijfbaar bleek (17h, DEC-XXX). Afwezig is false, en
+en minstens één mediaroot bij het opstarten schrijfbaar bleek (17h, DEC-212). Afwezig is false, en
 dan biedt een client verwijderen op deze server niet aan.
+
+`capabilities.refresh_attempt` zegt dat `POST /auth/refresh` het optionele `attempt_id` kent (6.3,
+17d.6, DEC-204). Afwezig is false, en dan stuurt een client het veld niet: de
+body is gesloten, dus een server zonder de vlag weigert de hele aanvraag met `auth.token_invalid`, en
+dat is geen oordeel over het token.
 
 `capabilities.mcp` staat aan zodra het MCP-endpoint beschikbaar is. Het register bepaalt welke gecontroleerde operaties beschikbaar zijn. Transport, toolargumenten en audit staan in [het MCP-hoofdstuk](pleya-protocol-mcp.md).
 Zolang hij uit staat draagt `Server.mcp` de vorm met `enabled: false`, en dat is een ander antwoord
@@ -373,6 +379,21 @@ keten wel verder, of biedt iemand een geweken kop aan, dan dragen twee partijen 
 `auth.refresh_token_reused`, ook binnen het venster. Twee tabbladen die een laat token samen aanbieden en de
 antwoorden in omgekeerde volgorde ontvangen, houden zo een geweken kop over en loggen opnieuw in. Dit
 verandert geen veld en geen code; het beperkt wanneer een bestaande uitkomst valt.
+
+**Een verloren antwoord buiten het venster, met een bewijs in plaats van meer tijd.** Het venster
+helpt alleen wie snel terugkomt. Een toestel dat in slaap valt terwijl het antwoord onderweg is, komt
+uren later terug met het oude token, en dat is dan `auth.refresh_token_reused`. Onder
+`capabilities.refresh_attempt` kan een client in tokenmodus daarom een eigen kenmerk meesturen:
+
+```json
+{ "refresh_token": "...", "attempt_id": "Zm9vYmFyYmF6cXV4MDEyMzQ1Njc4OQ" }
+```
+
+Roteert het token, dan bewaart de server de hash van dat kenmerk bij het oude token. Komt hetzelfde
+token later terug met hetzelfde kenmerk, dan is het dezelfde poging: is de opvolger nooit aangeboden,
+de sessie niet ingetrokken en het oude token zelf niet verlopen, dan krijgt de aanvrager een nieuw
+paar, ook na uren of dagen. Zonder kenmerk, of met een ander kenmerk, verandert er niets aan de
+alinea's hierboven. De regels, de grenzen en de toets aan hoofdstuk 3 staan in 17d.6.
 
 Ook hier bestaat `credential_mode`. Draagt de aanvraag `{"credential_mode": "cookie"}`, dan komt het
 oude refreshcredential uit de cookie en gaat het nieuwe er weer in, en blijft `refresh_token` uit
@@ -641,7 +662,7 @@ contract keurt ze af.
 | `auth.scope_exceeds_role` | 400 | nee | het gevraagde bereik van een API-token komt boven de rol van de eigenaar uit; `details` draagt `scope` en `role`. `400` en geen `409`: er is geen toestand die dit verzoek in de weg zit en later anders kan zijn, het verzoek zelf klopt niet |
 | `auth.scope_insufficient` | 403 | nee | een API-token onder bereik `admin` op een route die eigen geschiedenis of lijsten wijzigt, zie 17c.2; `details.scope` noemt het bereik van het token |
 | `auth.origin_rejected` | 403 | nee | een aanvraag in cookiemodus komt van een origin die deze server niet toestaat, of draagt helemaal geen `Origin`. Alleen op `POST /auth/login` en `POST /auth/refresh`, en alleen op het cookiepad; zie 17d.4 |
-| `auth.device_key_invalid` | 400 | nee | `POST /companion/ticket` kreeg een `device_key` die geen publieke Ed25519-sleutel in base64url zonder opvulling is (DEC-XXX) |
+| `auth.device_key_invalid` | 400 | nee | `POST /companion/ticket` kreeg een `device_key` die geen publieke Ed25519-sleutel in base64url zonder opvulling is (DEC-207) |
 | `settings.invalid_value` | 400 | nee | een waarde in `PATCH /settings` valt buiten zijn grens; `details` draagt veld en grens |
 | `server.confirm_mismatch` | 409 | nee | een destructieve handeling zonder de juiste bevestiging; `details.expected` zegt welk woord er moet staan. Voor S1.3 is dat `POST /server/rotate-signing-key` met `confirm: "rotate"` |
 | `server.internal` | 500 | nee | de handler liep op een fout die hij niet had voorzien; `details.request_id` verwijst naar de logregel. `nee` en niet `ja`: het contract dwingt een boolean af waar "onbekend" het eerlijke antwoord is, en een deterministische panic die als herhaalbaar binnenkomt levert een client op die precies het verzoek blijft sturen dat de server omver duwde |
@@ -1269,7 +1290,7 @@ van dit endpoint.
 
 ### 14.1b Een kopie is geen kijkactie
 
-Voorstel DEC-XXX (kopie zonder kijkactie), in afwachting van Michels besluit over protocolvenster en
+Voorstel DEC-206 (kopie zonder kijkactie), in afwachting van Michels besluit over protocolvenster en
 NAS-deploy. Aanwezig wanneer `capabilities.watch_state_copy` waar is. `WatchStateEvent` accepteert geen
 onbekende velden, dus zonder die vlag stuurt een client het veld niet.
 
@@ -1313,7 +1334,7 @@ die verwerft niets. Dat lees je aan het antwoord: bij `completed` aan `watched`,
 
 ### 14.1c Een seizoen of serie in één keer
 
-Onder `capabilities.watch_state_tree` (DEC-XXX), klasse `authenticated`.
+Onder `capabilities.watch_state_tree` (DEC-210), klasse `authenticated`.
 
 ```
 POST /pleya/v1/items/{item_id}/watch-state
@@ -1575,7 +1596,7 @@ Per serie precies één aflevering, en nooit meer dan één. Welke, in drie stap
    (`watched`) of waar zij aan begonnen is (`position_ms` groter dan nul), geordend op
    `(seizoen, aflevering)`. Een aflevering die op ongezien staat telt niet mee, ook niet als zij
    kijkstatus heeft: na `POST /items/{id}/watch-state` met `mark_unwatched` op een heel seizoen zou
-   de laatste aflevering anders het ankerpunt en de volgende zijn (DEC-XXX, drie servergaten).
+   de laatste aflevering anders het ankerpunt en de volgende zijn (DEC-210, drie servergaten).
    Heeft een serie geen gezien of begonnen aflevering, dan heeft zij geen ankerpunt en staat zij
    niet in de hub. Een serie verschijnt hier dus nooit voordat er iets mee gekeken is.
 3. **De keuze.** De laagst genummerde aflevering vanaf het ankerpunt die ongekeken is en waar niemand
@@ -1634,7 +1655,7 @@ en daarnaast de klasse `admin` (owner of admin). Een lid met `manage` mag dus no
 | `GET /pleya/v1/users` | `authenticated`, gefilterd |
 | `GET /pleya/v1/users/me` | `authenticated`, altijd zichzelf |
 | `GET`, `PUT /pleya/v1/users/me/activity-sharing` | `authenticated`, altijd zichzelf (14b) |
-| `POST /pleya/v1/companion/ticket` | `authenticated`, altijd zichzelf; geen API-token (DEC-XXX) |
+| `POST /pleya/v1/companion/ticket` | `authenticated`, altijd zichzelf; geen API-token (DEC-207) |
 | `PATCH /pleya/v1/users/{id}` | `admin`, of `owner` op zichzelf |
 | `DELETE /pleya/v1/users/{id}` | `admin` |
 | `PUT /pleya/v1/users/{id}/permissions` | `admin` |
@@ -1804,12 +1825,13 @@ regel erbij en sluit niet zonder (K.3 van het securityplan).
 | 104 | `DELETE /items/{id}/overrides/{field}` | veilige ontgrendeling naar actuele bron | klasse `admin`, actuele item/libraryscope; metadata_overrides; 409 behoudt lock bij onvoldoende bronbewijs |
 | 105 | `GET /items/{id}/artwork-candidates` | begrensde itemgebonden lokale/TMDB-keuzes en duurzame pins | klasse `admin`, actuele item/libraryscope; artwork_choices; film/serie |
 | 106 | `PUT /items/{id}/artwork` | poster/achtergrond pinnen of null-ontpinnen | klasse `admin`, actuele item/libraryscope; artwork_choices; gesloten body/EOF en actuele base_token |
-| 107 | `POST /companion/ticket` | een ticket over een ander | klasse `authenticated` en elke rol, maar het ticket gaat altijd over de aanvrager zelf (`sub` uit het accesstoken, geen doel in de aanvraag); een API-token krijgt `403` met `auth.scope_insufficient`; DEC-XXX |
+| 107 | `POST /companion/ticket` | een ticket over een ander | klasse `authenticated` en elke rol, maar het ticket gaat altijd over de aanvrager zelf (`sub` uit het accesstoken, geen doel in de aanvraag); een API-token krijgt `403` met `auth.scope_insufficient`; DEC-207 |
 | 108 | `POST /libraries/{id}/empty-trash` | titels verwijderen waarvan de bestanden weg zijn, met hun kijkstatus | klasse `admin`, `404` voor de rest; botst met een wachtende of lopende scan van die bibliotheek (`409` `library.scan_in_progress`) (17f) |
 | 109 | `POST /libraries/{id}/refresh-metadata` | een providerronde over een hele bibliotheek | klasse `admin`, `404` voor de rest; afgewezen en onbesliste titels blijven buiten (17f) |
-| 110 | `POST /items/{id}/watch-state` | kijkstatus van een hele serie in één aanvraag | klasse `authenticated` en elke rol, over de eigen kijkstatus; item buiten de bibliotheken van de aanvrager `404` zoals regel 12 (14.1c, DEC-XXX) |
-| 111 | `POST /items/{id}/refresh-metadata` | een providerronde over één titel | klasse `admin`, `404` voor de rest; afgewezen en onbesliste titels blijven buiten (17f, DEC-XXX) |
-| 112 | `DELETE /items/{id}` | bestanden van de opslag wissen | klasse `admin` én recht `manage` op de bibliotheek: buiten zicht `404`, zichtbaar maar geen owner of admin met `manage` `403` `library.delete_not_permitted`; een API-token `403` `auth.scope_insufficient`; standaard uit (17h, DEC-XXX) |
+| 110 | `POST /items/{id}/watch-state` | kijkstatus van een hele serie in één aanvraag | klasse `authenticated` en elke rol, over de eigen kijkstatus; item buiten de bibliotheken van de aanvrager `404` zoals regel 12 (14.1c, DEC-210) |
+| 111 | `POST /items/{id}/refresh-metadata` | een providerronde over één titel | klasse `admin`, `404` voor de rest; afgewezen en onbesliste titels blijven buiten (17f, DEC-210) |
+| 112 | `DELETE /items/{id}` | bestanden van de opslag wissen | klasse `admin` én recht `manage` op de bibliotheek: buiten zicht `404`, zichtbaar maar geen owner of admin met `manage` `403` `library.delete_not_permitted`; een API-token `403` `auth.scope_insufficient`; standaard uit (17h, DEC-212) |
+| 113 | `POST /auth/refresh` met `attempt_id` | een ingetrokken of doorgegane sessie terughalen met een oud refreshtoken | klasse `public`, dus geen rol; de beslissing is het bewijs. Buiten het respijtvenster alleen een nieuw paar als het kenmerk gelijk is aan dat van de rotatie, de opvolger nooit is aangeboden, de sessie niet is ingetrokken en het oude token niet verlopen is; anders `auth.refresh_token_reused` zoals zonder het veld. In cookiemodus `auth.token_invalid` zonder rotatie (17d.6, DEC-204) |
 
 
 **Regel 27 is de eerste regel op een `public`-endpoint, en daarom heeft hij een andere vorm dan de
@@ -2426,6 +2448,78 @@ Een origin die de server niet kent krijgt geen `Access-Control-Allow-Origin`. Er
 de browser blokkeert het antwoord zelf, en een server die daar een eigen status van maakt zou een
 origin-lijst prijsgeven aan wie hem afloopt.
 
+### 17d.6 `attempt_id`, het pogingskenmerk van een verversing
+
+Beschikbaar wanneer `capabilities.refresh_attempt` waar is (DEC-204). Alleen
+in tokenmodus; de cookiemodus van Pleya Web verandert niet.
+
+Het respijtvenster uit 6.3 is een tijdvenster, en een tijdvenster helpt een dief evenveel als de
+eigenaar: wie het oude token heeft, is binnen het venster niet van de eigenaar te onderscheiden. Het
+venster langer maken om een slapende Apple TV te redden, maakt dus ook de dief langer welkom. Een
+bewijs doet dat niet. De client maakt per verversing van één refreshtoken een willekeurige waarde van
+minstens 128 bits en stuurt die mee als `attempt_id`: 22 tot en met 128 tekens uit het
+base64url-alfabet (`^[A-Za-z0-9_-]+$`).
+
+**Wat de server doet.**
+
+1. Roteert het aangeboden token gewoon (het was de kop van de keten), dan bewaart de server in
+   dezelfde transactie de hash van het kenmerk bij het token dat week. Nooit het kenmerk zelf. Een
+   rotatie zonder `attempt_id` bewaart niets en is later niet te herhalen.
+2. Wordt een al geroteerd token aangeboden binnen het respijtvenster, dan geldt 6.3 zoals het er
+   staat, met of zonder kenmerk. Het venster gaat voor.
+3. Wordt het daarbuiten aangeboden, mét een `attempt_id` waarvan de hash gelijk is aan de bewaarde
+   (vergeleken in constante tijd), dan krijgt de aanvrager een nieuw paar, onder drie voorwaarden:
+   de opvolger is nooit aangeboden, ingetrokken of doorgeroteerd; de sessie is niet ingetrokken; en
+   het aangeboden token is zelf nog niet voorbij zijn eigen verloopdatum. Het kenmerk koopt dus geen
+   looptijd: de herhaling kan zolang het oude token geleefd zou hebben, en niet langer.
+4. In elk ander geval (geen kenmerk, een ander kenmerk, of een van de drie voorwaarden faalt) is de
+   uitkomst die van 6.3: `auth.refresh_token_reused`, en de sessie is ingetrokken.
+
+**Wat er anders is dan binnen het venster.** De opvolger die voor een herhaling op het kenmerk wijkt,
+krijgt de uitzondering van het late antwoord uit 6.3 niet. Die uitzondering bestaat voor twee
+tabbladen die tegelijk verversen en hun antwoorden in omgekeerde volgorde ontvangen; buiten het venster
+bestaat dat geval niet, en zonder deze grens zou elke aanbieding van oud token plus kenmerk een
+reserve opleveren met een eigen gratis herhaling. Een token dat zo wijkt is definitief vervallen, en
+wie het daarna aanbiedt krijgt `auth.refresh_token_reused`.
+
+De hash blijft bij het oude token staan. Raakt ook het antwoord op de herhaling kwijt, dan kan
+dezelfde poging nog eens, met hetzelfde token en hetzelfde kenmerk. Zodra de client een uitgegeven
+opvolger aanbiedt, is de poging voorbij: het oude token met het kenmerk is daarna hergebruik.
+
+**Wat een client moet doen, en dit is normatief.**
+
+- Stuur `attempt_id` alleen als `capabilities.refresh_attempt` waar is, en alleen in tokenmodus. Met
+  `credential_mode: cookie` of `cookie_upgrade` weigert de server de aanvraag met `auth.token_invalid`
+  en verandert hij niets: geen rotatie, geen gewiste cookie.
+- Maak het kenmerk met een cryptografische bron en bewaar het in dezelfde beveiligde opslag als het
+  refreshtoken, vóórdat de aanvraag de deur uit gaat. Een kenmerk dat alleen in het geheugen stond is
+  na een herstart weg, en dan is er niets om te herhalen.
+- Eén kenmerk per token. Herhaal een poging met hetzelfde kenmerk; begin voor een nieuw token een
+  nieuw kenmerk. Het kenmerk is een geheim van dezelfde orde als het token en hoort nooit in een log.
+- Eén verversing tegelijk. Neem na een herhaling het antwoord van een eerder opgegeven aanvraag niet
+  meer over: dat token is door de herhaling definitief vervallen, en wie het aanbiedt sluit de sessie.
+- Krijgt een aanvraag mét `attempt_id` het antwoord `auth.token_invalid`, dan is niet te zien of het
+  token dood is of de aanvraag geweigerd (een kapot kenmerk, of een server die na een terugzetting het
+  veld niet meer kent en de gesloten body weigert). Er is in beide laatste gevallen niets geroteerd.
+  Stuur dezelfde aanvraag dan één keer zonder het veld, en ga pas op het antwoord daarvan af. Een
+  `attempt_id` met de waarde `null` is een kapot kenmerk, geen afwezig veld.
+- Een kapot kenmerk (te kort, te lang, andere tekens) geeft `auth.token_invalid` vóór de rotatie. Dat
+  is een fout in de aanvraag en geen oordeel over het token.
+
+**De toets aan de zes regels uit hoofdstuk 3.**
+
+| Regel | Uitkomst |
+| --- | --- |
+| 1, nieuw optioneel antwoordveld | `capabilities.refresh_attempt` op `Info`, optioneel met default `false`. Een client die het negeert, werkt zoals eerst. `TokenPair` verandert niet |
+| 2, niets hernoemen of verwijderen | er wordt niets hernoemd of verwijderd |
+| 3, geen betekeniswijziging | `refresh_token`, `credential_mode` en `auth.refresh_token_reused` betekenen hetzelfde. Een aanvraag zonder `attempt_id` krijgt in elk geval de uitkomst van vóór dit veld; een aanvraag zonder kenmerk kan de nieuwe tak niet in, en de bestaande rotatietests draaien ongewijzigd |
+| 4, geen nieuw verplicht aanvraagveld | `attempt_id` is optioneel, en afwezig reproduceert het oude gedrag |
+| 5, gesloten aanvraagbody | daarom de eigen vlag. Een server zonder het veld weigert de aanvraag, dus het veld gaat alleen mee achter `capabilities.refresh_attempt` |
+| 6, enumwaarde | er komt geen enumwaarde bij, en ook geen foutcode, route of antwoordveld buiten de vlag |
+
+De dreigingsanalyse (een dief met alleen het oude token, een dief met token en kenmerk, twee houders
+die om en om aanbieden) staat in DEC-204 (refresh-pogingskenmerk) en is matrixregel 113.
+
 ---
 
 ### 17e.1 `managed` zegt wie een bibliotheek onderhoudt
@@ -2534,7 +2628,7 @@ scanrondes van de oude bibliotheek weg.
 
 Een scan is een rij in `scan_runs` die op `queued` begint zodra `POST /libraries/{id}/scan` hem aanmaakt, `running` wordt wanneer de job hem claimt en eindigt op `done`, `failed` of `cancelled`. Annuleren gaat via de job (`Job.scan_id` wijst terug): de scanner stopt binnen één walk-stap en laat de tellers staan. Een retry zet `attempts` op nul en, voor een scanjob, ook `probe_attempts` van die bibliotheek. Een bestand waarvan de probe faalde wacht `min(2^(pogingen-1), 24)` uur voordat een volgende ronde het opnieuw analyseert, tenzij het bestand zelf veranderde. `current_path` is afgekort tot de bestandsnaam met een ellipsis ervoor en is nooit het volledige pad.
 
-**Bibliotheekonderhoud (DEC-XXX).** Onder `capabilities.library_maintenance`, klasse `admin`.
+**Bibliotheekonderhoud (DEC-209).** Onder `capabilities.library_maintenance`, klasse `admin`.
 `POST /libraries/{id}/empty-trash` is de prullenbak legen: een scan markeert een verdwenen bestand
 met `missing_since` en ruimt na een volledige ronde zelf op, maar slaat dat opruimen over zodra één
 root onvolledig was. Het endpoint zet een job van soort `empty_library_trash` in de wachtrij met
@@ -2558,7 +2652,7 @@ locks en pins blijven staan. `items` is het aantal titels dat aan de beurt staat
 "analyseren": de scan analyseert elk nieuw of gewijzigd bestand al, en ffprobe op ongewijzigde bytes
 met dezelfde gepinde ffmpeg geeft hetzelfde antwoord.
 
-**Per titel en de volgende scan (DEC-XXX).** `POST /items/{id}/refresh-metadata`, onder
+**Per titel en de volgende scan (DEC-210).** `POST /items/{id}/refresh-metadata`, onder
 `capabilities.item_metadata_refresh` en klasse `admin`, doet hetzelfde voor de film of serie waar het
 item onder valt. Een seizoen of aflevering haalt zijn gegevens uit de ronde van zijn serie, dus
 verversen loopt dan over de hele serie. Bij een serie gaan haar seizoenen en afleveringen mee voor
@@ -2626,7 +2720,7 @@ van de bron beslist welke het is.
 ### 17h. Een titel met zijn bestanden verwijderen
 
 `DELETE /items/{id}` haalt een film, serie, seizoen of aflevering uit de catalogus en wist de
-bestanden ervan van de opslag (DEC-XXX). Dat is anders dan `DELETE /libraries/{id}` (17e.3), dat
+bestanden ervan van de opslag (DEC-212). Dat is anders dan `DELETE /libraries/{id}` (17e.3), dat
 alleen de database raakt. Het gedrag staat standaard uit, en een installatie die niets verandert
 houdt dus een server die nooit schrijft op de mediamount.
 
@@ -2817,7 +2911,7 @@ bestanden weg zijn, laat de catalogus niet half staan.
 | `PUT /pleya/v1/users/me/activity-sharing` | `authenticated` | nee |
 | `POST /pleya/v1/companion/ticket` | `authenticated`, altijd zichzelf | nee |
 
-Honderdvijf operaties. De laatste is het companion-ticket voor Pleya Fly (DEC-XXX). De drie daarvoor zijn de activiteit van het huishouden uit hoofdstuk 14b
+Honderdvijf operaties. De laatste is het companion-ticket voor Pleya Fly (DEC-207). De drie daarvoor zijn de activiteit van het huishouden uit hoofdstuk 14b
 (DEC-169), de achttien daarvoor verzamelingen en afspeellijsten uit hoofdstuk 14c (venster 6 deel 1, S19), de vijf daarvoor back-up en restore uit hoofdstuk 17g (venster 7, S25). De eerste achttien komen van PS-2 tot en met PS-4, de acht daarna zijn het
 PS-9-oppervlak uit hoofdstuk 16 en 17 (`POST /auth/logout` telt mee, en die stond er niet bij), de
 twee daarna zijn de serverinstellingen uit hoofdstuk 17a (S1.2), de vier daarna de serverdiagnostiek

@@ -15,7 +15,7 @@ import '../../utils/app_logger.dart';
 
 /// Builds the auth contexts for the active profile, so this device can host or
 /// join a Companion Remote session. False when no usable identity exists.
-Future<bool> ensureCompanionRemoteCrypto(BuildContext context) async {
+Future<bool> ensureCompanionRemoteCrypto(BuildContext context, {bool forHostUpkeep = false}) async {
   final companionRemote = context.read<CompanionRemoteProvider>();
   final connections = context.read<ConnectionRegistry>();
   final activeProfile = context.read<ActiveProfileProvider>();
@@ -37,12 +37,13 @@ Future<bool> ensureCompanionRemoteCrypto(BuildContext context) async {
     identity: identity,
     plexHomeForConnection: plexHome.materializePlexHomeForConnection,
     pleyaTicketFetch: pleyaCompanionTicketFetch(context),
+    forHostUpkeep: forHostUpkeep,
   );
   return context.mounted && ok;
 }
 
 /// Fetches a companion ticket through the bound client of that Pleya Server
-/// account (DEC-XXX); throws when the account is not bound in this session.
+/// account (DEC-207); throws when the account is not bound in this session.
 /// Null without server clients in the tree: then no Pleya Server identity.
 PleyaTicketFetchFor? pleyaCompanionTicketFetch(BuildContext context) {
   final MultiServerManager manager;

@@ -145,6 +145,12 @@ paths:
         voor een token zonder sessie, en staat vóór de rotatie: het token en
         de cookie blijven geldig. Een client wacht `Retry-After` seconden en
         probeert het opnieuw met zijn huidige token. Hij logt niet uit.
+
+        Onder `capabilities.refresh_attempt` kan een client in tokenmodus een
+        `attempt_id` meesturen. Raakt het antwoord kwijt, dan herhaalt hij
+        dezelfde aanvraag met hetzelfde token en hetzelfde kenmerk, ook buiten
+        het respijtvenster, en krijgt hij een nieuw paar zolang de opvolger
+        nooit is aangeboden (17d.6, DEC-XXX refresh-pogingskenmerk).
       security: []
       requestBody:
         required: true
@@ -4432,6 +4438,18 @@ components:
             met een refreshtoken uit de tijd van vóór de cookie stapt over zonder
             opnieuw in te loggen (17d.1). Een eigen vlag, want `cookie_auth` staat
             ook aan op servers die die waarde weigeren.
+        refresh_attempt:
+          type: boolean
+          default: false
+          description: |
+            DEC-XXX (refresh-pogingskenmerk). POST /auth/refresh kent het
+            optionele `attempt_id` in tokenmodus: een toestel dat het antwoord op
+            een verversing kwijtraakte, herhaalt dezelfde poging met hetzelfde
+            token en hetzelfde kenmerk, ook buiten het respijtvenster (6.3,
+            17d.6). Een eigen vlag, want de body is gesloten: een server zonder
+            de vlag weigert de hele aanvraag met `auth.token_invalid`, en een
+            client die dat voor een oordeel over zijn token houdt, logt uit.
+            Zonder de vlag stuurt een client het veld niet.
         administration:
           type: boolean
           default: false
@@ -4674,9 +4692,35 @@ components:
         `credential_mode: cookie_upgrade` is `refresh_token` verplicht en is dat
         het credential, ook als er een oude cookie meekomt; het nieuwe gaat de
         cookie in (17d.1).
+
+        `attempt_id` bestaat alleen in tokenmodus (zonder `credential_mode`, of
+        met `credential_mode: token`) en is alleen te sturen wanneer
+        `capabilities.refresh_attempt` waar is. Met `cookie` of `cookie_upgrade`
+        weigert de server de aanvraag met `auth.token_invalid` en verandert hij
+        niets. Een waarde buiten de vorm hieronder wordt op dezelfde manier
+        geweigerd, vóór de rotatie (17d.6).
       properties:
         refresh_token: { type: string, minLength: 1 }
         credential_mode: { $ref: "#/components/schemas/RefreshCredentialMode" }
+        attempt_id:
+          type: string
+          minLength: 22
+          maxLength: 128
+          pattern: "^[A-Za-z0-9_-]+$"
+          description: |
+            DEC-XXX (refresh-pogingskenmerk). Een willekeurige waarde van minstens
+            128 bits die de client zelf maakt, één per verversing van één
+            refreshtoken, en die hij bewaart naast dat token voordat hij de
+            aanvraag stuurt. Raakt het antwoord kwijt, dan stuurt hij hetzelfde
+            token met hetzelfde kenmerk opnieuw, ook na uren of dagen. Is de
+            opvolger intussen nooit aangeboden, de sessie niet ingetrokken en het
+            token zelf niet verlopen, dan is het antwoord een nieuw paar in plaats
+            van `auth.refresh_token_reused`. Zonder het veld, of met een ander
+            kenmerk dan waarmee het token roteerde, verandert er niets aan 6.3.
+
+            De server bewaart alleen een hash. Het kenmerk is een geheim van
+            dezelfde orde als het refreshtoken: het hoort in dezelfde beveiligde
+            opslag en nooit in een log.
 
     RefreshCredentialMode:
       type: string

@@ -14,6 +14,8 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 import 'package:pleya/connection/connection.dart';
 import 'package:pleya/connection/connection_registry.dart';
@@ -27,9 +29,11 @@ import 'package:pleya/navigation/tv/tv_destination.dart';
 import 'package:pleya/navigation/tv/tv_navigation_coordinator.dart';
 import 'package:pleya/profiles/active_profile_provider.dart';
 import 'package:pleya/profiles/plex_home_service.dart';
+import 'package:pleya/media/ids.dart';
 import 'package:pleya/profiles/profile_connection_registry.dart';
 import 'package:pleya/profiles/profile_registry.dart';
 import 'package:pleya/providers/multi_server_provider.dart';
+import 'package:pleya/screens/settings/add_pleya_server_screen.dart';
 import 'package:pleya/screens/tv/sections/tv_servers_page.dart';
 import 'package:pleya/screens/tv/tv_root_shell.dart';
 import 'package:pleya/services/data_aggregation_service.dart';
@@ -206,6 +210,15 @@ void main() {
       refreshToken: 'secret-refresh-token',
       createdAt: DateTime(2026, 10, 8),
     );
+    // Binds [connection] to a server that rejects its sign-in, the state the
+    // Apple TV was in on every launch (log es123).
+    Future<void> bindRejected(WidgetTester tester, PleyaServerConnection connection) async {
+      manager.debugPleyaServerHttpClientFactory = () => MockClient((_) async => http.Response('', 401));
+      await tester.runAsync(() => manager.addPleyaServerConnection(connection));
+      manager.debugMarkAuthErrorForTesting(ServerId(connection.serverId));
+      expect(manager.isBoundPleyaConnection(connection), isTrue);
+    }
+
     final folder = LocalFolderConnection(
       id: 'local-1',
       directoryUri: '/media/films',
@@ -232,6 +245,70 @@ void main() {
 
       expect(find.byType(AlertDialog), findsNothing);
       expect(focusIsOn(find.text('Zolder')), isTrue);
+    });
+
+    testWidgets('a rejected sign-in offers signing in again, focused, with server and account filled in', (
+      tester,
+    ) async {
+      await bindRejected(tester, server);
+      await pumpInShell(tester, seed: [server]);
+
+      await activateByLabel(tester, 'Zolder');
+
+      final dialog = find.byType(AlertDialog);
+      expect(find.descendant(of: dialog, matching: find.textContaining(t.connections.reauthRequired)), findsOneWidget);
+      // The way back in holds the focus; disconnecting stays the explicit other button.
+      expect(focusIsOn(find.descendant(of: dialog, matching: find.text(t.connections.signInAgain))), isTrue);
+      expect(find.descendant(of: dialog, matching: find.text(t.connections.disconnectServer)), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.select);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(AddPleyaServerScreen), findsOneWidget);
+      expect(find.byType(TvTopNavigation), findsOneWidget, reason: 'the shell stays mounted');
+      expect(find.widgetWithText(TextField, 'http://nas.home.lan:8832'), findsOneWidget);
+      expect(find.textContaining('secret-refresh-token'), findsNothing);
+      final screen = tester.widget<AddPleyaServerScreen>(find.byType(AddPleyaServerScreen));
+      expect(screen.reauthConnection?.userName, 'michel');
+      // The screen probes the server on its own; let that request run out.
+      await tester.pump(const Duration(seconds: 30));
+    });
+
+    testWidgets('a second account on the rejected server gets no sign-in button of its own', (tester) async {
+      // The rejection is kept per server and was measured on the bound
+      // account. Offering the button on the other row would sign that account
+      // in under the active profile.
+      final other = PleyaServerConnection(
+        id: 'pleya-2',
+        baseUrl: 'http://nas.home.lan:8832',
+        serverId: 'srv-1',
+        serverName: 'Kelder',
+        userName: 'gast',
+        refreshToken: 'other-refresh-token',
+        createdAt: DateTime(2026, 10, 9),
+      );
+      await bindRejected(tester, server);
+      await pumpInShell(tester, seed: [server, other]);
+
+      await activateByLabel(tester, 'Kelder');
+
+      final dialog = find.byType(AlertDialog);
+      expect(dialog, findsOneWidget);
+      expect(find.descendant(of: dialog, matching: find.text(t.connections.signInAgain)), findsNothing);
+      expect(find.descendant(of: dialog, matching: find.textContaining(t.connections.reauthRequired)), findsNothing);
+    });
+
+    testWidgets('a server whose sign-in works offers no sign-in button', (tester) async {
+      await pumpInShell(tester, seed: [server]);
+
+      await activateByLabel(tester, 'Zolder');
+
+      expect(
+        find.descendant(of: find.byType(AlertDialog), matching: find.text(t.connections.signInAgain)),
+        findsNothing,
+      );
     });
 
     testWidgets('disconnecting from the status surface still asks the existing confirmation', (tester) async {

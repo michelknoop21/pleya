@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-// Companion-tickets (DEC-XXX): een kortlevend bewijs van wie een toestel is,
+// Companion-tickets (DEC-207): een kortlevend bewijs van wie een toestel is,
 // voor Pleya Fly en de Companion Remote tussen twee toestellen van hetzelfde
 // huishouden.
 //

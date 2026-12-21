@@ -154,6 +154,14 @@ void main() {
       expect(info.major, 1);
       expect(info.serverId, isNotEmpty);
     },
+    // A request the app writes, not a response it reads. The fixture pins the
+    // two keys the session sends (17d.6); the body is closed on the server.
+    'RefreshRequest': (json) {
+      const known = <String>{'refresh_token', 'attempt_id', 'credential_mode'};
+      expect(json.keys.where((key) => !known.contains(key)), isEmpty);
+      final attempt = json['attempt_id'];
+      if (attempt != null) expect(attempt, matches(RegExp(r'^[A-Za-z0-9_-]{22,128}$')));
+    },
     'ServerDetail': (json) => PleyaServerDetail.fromJson(json),
     'MemorySnapshot': (json) => MemorySyncSnapshot.fromJson(json),
     'TrackPreference': (json) {
@@ -264,8 +272,8 @@ void main() {
       );
     });
 
-    test('covers the 160 fixtures the contract ships', () {
-      expect(fixtures, hasLength(160));
+    test('covers the 162 fixtures the contract ships', () {
+      expect(fixtures, hasLength(162));
     });
 
     for (final fixture in fixtures) {
@@ -312,6 +320,13 @@ void main() {
   });
 
   group('Info', () {
+    test('refresh_attempt is read from capabilities and is off when absent', () {
+      expect(PleyaInfo.fromJson(load('info_refresh_attempt.json')).capabilities.refreshAttempt, isTrue);
+      final without = load('info_refresh_attempt.json');
+      (without['capabilities'] as Map<String, dynamic>).remove('refresh_attempt');
+      expect(PleyaInfo.fromJson(without).capabilities.refreshAttempt, isFalse);
+    });
+
     test('capabilities read exactly what the server sent', () {
       final info = PleyaInfo.fromJson(load('info.json'));
       expect(info.capabilities.browse, isTrue);

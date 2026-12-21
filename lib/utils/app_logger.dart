@@ -38,7 +38,7 @@ String _redactSensitiveData(String message) {
   );
 
   // A Pleya Server connection id is `pleyaServer.<serverId>.<userId>`; the
-  // server id is public, the user id stays out of a log (DEC-XXX).
+  // server id is public, the user id stays out of a log (DEC-207).
   redacted = redacted.replaceAllMapped(
     RegExp(r'(pleyaServer\.[A-Za-z0-9_-]+\.)([A-Za-z0-9_-]+)'),
     (match) => '${match.group(1)}[REDACTED]',

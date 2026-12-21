@@ -9,7 +9,7 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 Plex kan sinds 10 december gesplitste TMDB-series als één serie tonen, bijvoorbeeld Menendez als
 Monster seizoen 2. Deelt die serie een providernummer met een losse serie op Jellyfin of Emby, dan
 koppelde Pleya S1 A1 van de ene aan S1 A1 van de andere. Gevonden in de code, niet op een server
-nagebootst. DEC-XXX (Een seizoensnummer geldt alleen bij dezelfde indeling), Roadmap A-07, branch
+nagebootst. DEC-215 (Een seizoensnummer geldt alleen bij dezelfde indeling), Roadmap A-07, branch
 `fix/unified-season-numbering`.
 
 - Uitzenddatums bepalen of twee bronnen hetzelfde nummeren. Zo niet, dan slaan afspelen, volgende
@@ -21,7 +21,7 @@ nagebootst. DEC-XXX (Een seizoensnummer geldt alleen bij dezelfde indeling), Roa
 
 ## [2026-12-04] Alle films en Alle series tonen nieuwe titels
 
-Melding: nieuwe films stonden op Home maar niet in Alle films of Alle series. DEC-XXX (Alle films
+Melding: nieuwe films stonden op Home maar niet in Alle films of Alle series. DEC-214 (Alle films
 en Alle series halen nieuwe titels op bij het openen), Roadmap A-06, branch
 `fix/catalogus-nieuwe-titels`.
 
@@ -54,7 +54,7 @@ op #690, #692 en #693).
 ## [2026-10-31] Unified: één titel over servers heen
 
 Een serie wisselde mee met de gekozen bron en voortgang op de ene server bestond op de andere niet.
-DEC-XXX (Eén titel over servers heen), Roadmap A-07, op branch `feat/unified-one-title`.
+DEC-205 (Eén titel over servers heen), Roadmap A-07, op branch `feat/unified-one-title`.
 
 - Serie: pagina en afleveringslijst blijven van de hoofdbron. Afspelen koppelt op seizoen- en
   afleveringsnummer aan de gekozen server (`UnifiedTitlePlayback`, `SourceEpisodeIndex`); ontbreekt de

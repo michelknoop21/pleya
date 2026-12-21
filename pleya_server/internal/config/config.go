@@ -46,7 +46,7 @@ type Config struct {
 	LogLevel             slog.Level
 	ShutdownTimeout      time.Duration
 
-	// AllowMediaDelete zet DELETE /items/{id} aan (DEC-XXX, media verwijderen).
+	// AllowMediaDelete zet DELETE /items/{id} aan (DEC-212, media verwijderen).
 	// Standaard uit. Ook aan wist de server alleen onder een mediaroot die bij
 	// het opstarten schrijfbaar bleek, dus naast deze variabele is een mount
 	// zonder :ro nodig.

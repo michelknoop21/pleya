@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../automation/automation_ids.dart';
+import '../../automation/automation_node.dart';
 import '../../connection/connection.dart';
 import '../../exceptions/media_server_exceptions.dart';
 import '../../focus/focusable_button.dart';
@@ -37,6 +39,14 @@ class AddPleyaServerScreen extends StatefulWidget {
   /// the active one, which is the global Connections screen's entry point.
   final Profile? targetProfile;
 
+  /// A connection whose sign-in was rejected. The screen then opens on the
+  /// password step with this server and account filled in, so signing in again
+  /// is one field. The connection id comes from the server's id and the
+  /// account's id on that server, so signing in as the same account writes
+  /// the same row and keeps its profile links. Signing in as another account
+  /// here makes a row of its own and leaves the rejected one as it was.
+  final PleyaServerConnection? reauthConnection;
+
   final PleyaServerAuthService Function()? _authServiceFactory;
 
   // The field is private and Dart has no private named parameter, so an
@@ -45,6 +55,7 @@ class AddPleyaServerScreen extends StatefulWidget {
   const AddPleyaServerScreen({
     super.key,
     this.targetProfile,
+    this.reauthConnection,
     @visibleForTesting PleyaServerAuthService Function()? authServiceFactory,
   }) : _authServiceFactory = authServiceFactory;
 
@@ -68,6 +79,26 @@ class _AddPleyaServerScreenState extends State<AddPleyaServerScreen> with AsyncF
 
   PleyaInfo? _info;
   String? _baseUrl;
+
+  @override
+  void initState() {
+    super.initState();
+    final reauth = widget.reauthConnection;
+    if (reauth == null) return;
+    _urlController.text = reauth.baseUrl;
+    _usernameController.text = reauth.userName;
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_probeForReauth()));
+  }
+
+  /// The probe of a known server, ending on the password field. A server that
+  /// does not answer leaves the address step up with the reason, like a probe
+  /// the user started.
+  Future<void> _probeForReauth() async {
+    if (!mounted) return;
+    await _probe();
+    if (!mounted || _info == null || _needsSetup) return;
+    _passwordFocus.requestFocus();
+  }
 
   @override
   void dispose() {
@@ -305,7 +336,16 @@ class _AddPleyaServerScreenState extends State<AddPleyaServerScreen> with AsyncF
   ];
 
   List<Widget> _credentialStep(ThemeData theme) => [
-    Text(_baseUrl ?? '', style: theme.textTheme.bodyMedium),
+    AutomationNode(
+      id: widget.reauthConnection == null ? null : AutomationIds.serverReauthCredentials,
+      role: 'form',
+      state: () => {
+        'serverPrefilled': _baseUrl == PleyaServerAuthService.normaliseBaseUrl(widget.reauthConnection!.baseUrl),
+        'accountPrefilled':
+            _usernameController.text.isNotEmpty && _usernameController.text == widget.reauthConnection!.userName,
+      },
+      child: Text(_baseUrl ?? '', style: theme.textTheme.bodyMedium),
+    ),
     const SizedBox(height: 8),
     FocusableButton(
       focusNode: _changeServerFocus,

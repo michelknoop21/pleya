@@ -15,6 +15,8 @@ func fastClient(t *testing.T, apiURL, imgURL string) *TMDB {
 	t.Helper()
 	c := newTMDB("sleutel123", "nl-NL", apiURL, imgURL)
 	c.gap = 0
+	// De nep-TMDB staat op 127.0.0.1; alleen de tests mogen daarheen.
+	c.guard.allowLoopback = true
 	return c
 }
 
@@ -73,6 +75,7 @@ func TestBearerTokenGoesInTheHeaderNotTheURL(t *testing.T) {
 	defer srv.Close()
 	c := newTMDB("eyJabc", "nl-NL", srv.URL, srv.URL)
 	c.gap = 0
+	c.guard.allowLoopback = true
 	if _, err := c.Search(context.Background(), "show", "x", nil); err != nil {
 		t.Fatal(err)
 	}

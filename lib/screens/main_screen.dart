@@ -83,6 +83,7 @@ import '../services/offline_watch_sync_service.dart';
 import '../services/settings_service.dart';
 import '../services/speech_search_service.dart';
 import '../providers/offline_mode_provider.dart';
+import '../services/companion_remote/companion_host_keeper.dart';
 import '../services/companion_remote/companion_remote_host_controller.dart';
 import '../services/companion_remote/companion_remote_receiver.dart';
 import '../services/companion_remote/playback_handoff.dart';
@@ -811,6 +812,10 @@ class _MainScreenState extends State<MainScreen>
         if (_companionRemoteSetup) {
           unawaited(_autoStartCompanionRemoteServer());
         }
+      } else if (_companionRemoteSetup) {
+        // Started offline: nothing is wanted yet, but the keeper must exist so
+        // its watchdog starts the host once the app is online.
+        unawaited(_autoStartCompanionRemoteServer());
       }
 
       // Focus content initially (replaces autofocus which caused focus stealing issues)
@@ -1405,20 +1410,87 @@ class _MainScreenState extends State<MainScreen>
     });
   }
 
-  Future<void> _autoStartCompanionRemoteServer() async {
-    try {
-      final settings = await SettingsService.getInstance();
-      if (pleyaFlyReceiveSupported()) {
-        if (!settings.read(SettingsService.enablePleyaFlyReceive) || !mounted) return;
-        await startPleyaFlyReceiveHost(context);
-        return;
-      }
-      if (!settings.read(SettingsService.enableCompanionRemoteServer)) return;
-      if (!mounted) return;
-      await startCompanionRemoteHost(context);
-    } catch (e) {
-      appLogger.e('CompanionRemote: Failed to auto-start server', error: e);
+  CompanionHostKeeper? _hostKeeper;
+  bool _appInForeground = true;
+
+  int _identityRefreshes = 0;
+
+  /// Set when tvOS suspended the app: its sockets may be gone on return.
+  bool _hostSuspended = false;
+
+  /// Starts the host and keeps it alive ([CompanionHostKeeper]). The start
+  /// used to run once; a failure then, with a Pleya Server account not bound
+  /// yet, left Pleya Fly dead until Pleya restarted.
+  Future<void> _autoStartCompanionRemoteServer() {
+    final keeper = _hostKeeper ??= CompanionHostKeeper(
+      wanted: _companionHostWanted,
+      isRunning: () => mounted && context.read<CompanionRemoteProvider>().isHostServerRunning,
+      start: () async {
+        if (!mounted) return false;
+        final ok = await (pleyaFlyReceiveSupported()
+            ? startPleyaFlyReceiveHost(context)
+            : startCompanionRemoteHost(context));
+        // A fresh host has fresh sockets, whatever happened before.
+        if (ok) _hostSuspended = false;
+        return ok;
+      },
+      isStale: _companionHostStale,
+      // Not stopHandoffOnlyHost: that withdraws the wish to receive a fly.
+      stop: () async {
+        if (!mounted) return;
+        final companionRemote = context.read<CompanionRemoteProvider>();
+        // The state may have changed while the addresses were read.
+        if (!companionRemote.isHost || companionRemote.hostHasClient || companionRemote.outgoingFlyActive) return;
+        await companionRemote.stopHostServer();
+      },
+      refresh: _refreshCompanionIdentities,
+    );
+    return keeper.ensure();
+  }
+
+  Future<bool> _companionHostWanted() async {
+    if (!mounted || _isOffline) return false;
+    final companionRemote = context.read<CompanionRemoteProvider>();
+    // A client session (a fly to another device) holds the peer service; the
+    // host comes back when it ends.
+    if (companionRemote.isInSession && !companionRemote.isHost) return false;
+    if (companionRemote.outgoingFlyActive) return false;
+    final settings = await SettingsService.getInstance();
+    if (pleyaFlyReceiveSupported()) {
+      return _appInForeground && settings.read(SettingsService.enablePleyaFlyReceive);
     }
+    return settings.read(SettingsService.enableCompanionRemoteServer);
+  }
+
+  Future<bool> _companionHostStale() async {
+    if (!mounted) return false;
+    final companionRemote = context.read<CompanionRemoteProvider>();
+    // Only once the app is back in front: a check that runs before tvOS
+    // freezes the app must not spend the flag meant for the return.
+    // Not on a phone: its host stops on pause and starts fresh on resume.
+    if (!pleyaFlyReceiveSupported() && _hostSuspended && _appInForeground) {
+      _hostSuspended = false;
+      if (!companionRemote.hostHasClient) return true;
+    }
+    return companionRemote.hostAddressesChanged();
+  }
+
+  /// A host that started while a Pleya Server account was not bound yet
+  /// announces only the other accounts. Build the identities again until none
+  /// is missing; a change restarts the host under them.
+  Future<void> _refreshCompanionIdentities() async {
+    if (!mounted) return;
+    final companionRemote = context.read<CompanionRemoteProvider>();
+    if (!companionRemote.hostIdentitiesIncomplete) {
+      _identityRefreshes = 0;
+      return;
+    }
+    if (companionRemote.hostHasClient || companionRemote.outgoingFlyActive) return;
+    // Every check for the first minutes, then every quarter of an hour: an
+    // account that will not come back (a revoked sign-in) must not fill the log.
+    final n = _identityRefreshes++;
+    if (n >= 5 && n % 15 != 0) return;
+    await ensureCompanionRemoteCrypto(context, forHostUpkeep: true);
   }
 
   @override
@@ -1452,6 +1524,7 @@ class _MainScreenState extends State<MainScreen>
     _tvNavNodes.dispose();
     _setTvosMenuPassthrough(false);
 
+    _hostKeeper?.dispose();
     // Clean up companion remote callbacks
     if (_companionRemoteSetup) {
       final receiver = CompanionRemoteReceiver.instance;
@@ -1477,7 +1550,14 @@ class _MainScreenState extends State<MainScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _appInForeground = true;
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.detached) {
+      _appInForeground = false;
+      _hostSuspended = true;
+    }
     if (_companionRemoteSetup) unawaited(_followLifecycleWithPleyaFlyHost(state));
+    // A phone's resume already went through the keeper, just above.
+    if (state == AppLifecycleState.resumed && !pleyaFlyReceiveSupported()) unawaited(_hostKeeper?.ensure());
     if (state == AppLifecycleState.resumed && !_isOffline && !_isShowingProfileSelection) {
       // Only show profile selection on resume for mobile platforms.
       // On desktop, "resumed" fires on every window focus gain (alt-tab, click),
@@ -1499,8 +1579,13 @@ class _MainScreenState extends State<MainScreen>
         state,
         receiveSupported: pleyaFlyReceiveSupported(),
         enabled: settings.read(SettingsService.enablePleyaFlyReceive),
+        // Through the keeper where it exists: two starts at once would make
+        // the second report a failure while the host comes up.
         start: () async {
-          if (!_isOffline && mounted) await startPleyaFlyReceiveHost(context);
+          if (_isOffline || !mounted) return;
+          final keeper = _hostKeeper;
+          if (keeper != null) return keeper.ensure();
+          await startPleyaFlyReceiveHost(context);
         },
         stop: companionRemote.stopHandoffOnlyHost,
       );

@@ -14,7 +14,7 @@ import (
 	"github.com/edde746/plezy/pleya_server/internal/testsupport"
 )
 
-// POST /libraries/{id}/empty-trash en /refresh-metadata (DEC-XXX,
+// POST /libraries/{id}/empty-trash en /refresh-metadata (DEC-209,
 // bibliotheekonderhoud). De autorisatie staat in de matrix (regels 108 en 109);
 // hier staat wat ze doen.
 

@@ -226,6 +226,8 @@ class AutomationIds {
   static const String noticeBusy = 'notice.busy';
 
   static const String serverStatus = 'server.status';
+  static const String serverStatusSignInAgain = 'server.status.sign-in-again';
+  static const String serverReauthCredentials = 'server.reauth.credentials';
 
   /// The restart button beside [mediaDetailPlay] on the iPhone detail, only
   /// while the item has progress (DEC-140).
@@ -1059,6 +1061,8 @@ class AutomationIds {
     {'id': mediaDetailSource, 'role': 'button', 'instanceable': false},
     {'id': noticeBusy, 'role': 'status', 'instanceable': true},
     {'id': serverStatus, 'role': 'dialog', 'instanceable': false},
+    {'id': serverStatusSignInAgain, 'role': 'button', 'instanceable': false},
+    {'id': serverReauthCredentials, 'role': 'form', 'instanceable': false},
     {'id': mediaDetailPlayFromStart, 'role': 'button', 'instanceable': false},
     {'id': mediaDetailAction, 'role': 'button', 'instanceable': true},
     {'id': mediaDetailSeasonPoster, 'role': 'grid.item', 'instanceable': true},
