@@ -911,6 +911,41 @@ void main() {
       expect(session.isRevoked, isFalse);
     });
 
+    for (final storageFails in [false, true]) {
+      test('a newer sign-in wins while the old refresh write waits (storageFails: $storageFails)', () async {
+        final writeEntered = Completer<void>();
+        final finishWrite = Completer<void>();
+        final clock = DateTime.utc(2026, 12, 20, 12);
+        final requested = <String>[];
+        final session = PleyaServerSession(
+          connection: connectionWith('rt-0'),
+          auth: PleyaServerAuthService(
+            httpClientFactory: () => MockClient((request) async {
+              final token = (jsonDecode(request.body) as Map<String, dynamic>)['refresh_token'] as String;
+              requested.add(token);
+              return token == 'rt-0' ? json(tokenPair('at-old', 'rt-old')) : json(tokenPair('at-new', 'rt-new-2'));
+            }),
+          ),
+          now: () => clock,
+          onTokensRotated: (connection) async {
+            if (connection.refreshToken != 'rt-old') return;
+            writeEntered.complete();
+            await finishWrite.future;
+            if (storageFails) throw StateError('test: old write failed');
+          },
+        );
+        final pending = session.accessToken();
+        final result = expectLater(pending, completion('at-new'));
+        await writeEntered.future;
+        session.rebind(connectionWith('rt-new').copyWith(lastAuthenticatedAt: clock.add(const Duration(seconds: 1))));
+        finishWrite.complete();
+        await result;
+        expect(session.cachedAccessToken, 'at-new');
+        expect(await session.accessToken(), 'at-new');
+        expect(requested, ['rt-0', 'rt-new']);
+      });
+    }
+
     test('a rejected session takes a different stored token even when its stamp is older', () async {
       // The clock stepped back between the two sign-ins. The token in memory
       // is dead either way, so the other one is the only one worth trying.

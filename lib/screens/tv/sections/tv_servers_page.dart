@@ -219,14 +219,7 @@ class _TvServersPageState extends State<TvServersPage> {
             // out of it holds the focus. Without it the only action here was
             // disconnecting, and getting back in meant adding the server again.
             if (signInAgain != null)
-              FocusableButton(
-                autofocus: true,
-                onPressed: () => Navigator.pop(dialogContext, _signInAgainAnswer),
-                child: FilledButton(
-                  onPressed: () => Navigator.pop(dialogContext, _signInAgainAnswer),
-                  child: Text(t.connections.signInAgain),
-                ),
-              ),
+              _ServerSignInAgainButton(onPressed: () => Navigator.pop(dialogContext, _signInAgainAnswer)),
             FocusableButton(
               autofocus: signInAgain == null,
               onPressed: () => Navigator.pop(dialogContext, false),
@@ -283,4 +276,37 @@ class _TvServersPageState extends State<TvServersPage> {
       Navigator.push(context, MaterialPageRoute<void>(builder: builder));
     }
   }
+}
+
+class _ServerSignInAgainButton extends StatefulWidget {
+  const _ServerSignInAgainButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  State<_ServerSignInAgainButton> createState() => _ServerSignInAgainButtonState();
+}
+
+class _ServerSignInAgainButtonState extends State<_ServerSignInAgainButton> {
+  final _focus = FocusNode(debugLabel: 'ServerStatus:SignInAgain');
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AutomationNode(
+    id: AutomationIds.serverStatusSignInAgain,
+    role: 'button',
+    label: t.connections.signInAgain,
+    focusNode: _focus,
+    child: FocusableButton(
+      focusNode: _focus,
+      autofocus: true,
+      onPressed: widget.onPressed,
+      child: FilledButton(onPressed: widget.onPressed, child: Text(t.connections.signInAgain)),
+    ),
+  );
 }
