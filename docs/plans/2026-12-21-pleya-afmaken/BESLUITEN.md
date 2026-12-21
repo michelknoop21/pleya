@@ -48,7 +48,7 @@ over wat er blijft liggen, niet over geld, behalve bij E-01.
   ontwerpblok van het plan.
 - **Aanbeveling:** eerst de keuzes die een bestaand register-item oplossen, de rest na de
   release. Geen nieuwe navigatie vóór de acceptatieronde.
-- **Besloten (21 december 2026, gedelegeerd door Michel):** per keuze de aanbeveling uit de galerij van #720. Keuzes die een bestaand register-item oplossen worden in fase 2 gebouwd; de rest na de release. De navigatievarianten worden vóór de acceptatieronde niet gebouwd. De uitkomst per keuze, met fase 2 of na de release, staat in de [README van de galerij](../../assets/ui-herziening-2026-12/README.md#keuzes-en-uitkomst): fase 2 zijn keuze 3 (actielabels filmdetail), 5 (één sporensheet in de iPhone-speler) en 10 (vier knoppen op tvOS-detail, TVUX-22); bij beide navigatiekeuzes blijft A.
+- **Besloten (21 december 2026, gedelegeerd door Michel):** per keuze de aanbeveling uit de galerij van #720. Keuzes die een bestaand register-item oplossen of bij een open fase-2-scherm horen worden in fase 2 gebouwd; de rest na de release. De navigatievarianten worden vóór de acceptatieronde niet gebouwd. De uitkomst per keuze, met fase 2 of na de release, staat in de [README van de galerij](../../assets/ui-herziening-2026-12/README.md#keuzes-en-uitkomst): fase 2 zijn keuze 3 (actielabels filmdetail), 5 (één sporensheet in de iPhone-speler) en 10 (vier knoppen op tvOS-detail, TVUX-22); bij beide navigatiekeuzes blijft A.
 
 ## 5. #729, zijbalk van Pleya Web
 

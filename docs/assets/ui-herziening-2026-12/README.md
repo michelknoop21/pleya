@@ -14,14 +14,14 @@ keuze maakt een beeld het startpunt voor de UI-ontwerpronde, geen goedgekeurde n
 ## Keuzes en uitkomst
 
 Michel delegeerde deze keuzes op 21 december 2026 met "Mijn aanbeveling geldt"
-([mandaatbesluit](../../DECISIONS.md#dec-xxx-mandaat-om-pleya-zelfstandig-af-te-ronden),
+([mandaatbesluit](../../DECISIONS.md#dec-xxx-mandaat-zelfstandig-afronden),
 [BESLUITEN.md punt 4](../../plans/2026-12-21-pleya-afmaken/BESLUITEN.md#4-720-veertien-ontwerpkeuzes-voor-ios-en-tvos)).
 Per keuze geldt de aanbeveling uit het plan: het voorstel van het scherm, en bij de twee
 navigatiekeuzes het advies "A houden". Wat een keuze bouwt staat per scherm in het
 [plan](../../plans/2026-12-19-ui-herziening-plex.md). Fase 2 alleen als de keuze een bestaand
 register-item oplost; de rest na de release. Geen nieuwe navigatie vóór de acceptatieronde. Bouwen
 gaat per scherm via de UI-ontwerpronde, met Pleya Verify en visueel bewijs, binnen het pakket uit
-de tabellen hierboven.
+de tabellen hieronder. "Fase 2" is fase 2 van het [afmaakplan](../../plans/2026-12-21-pleya-afmaken/PLAN.md#fase-2-het-resterende-bouwwerk), niet een fase uit de tvOS-roadmap.
 
 | # | Keuze | Uitkomst | Wanneer |
 |---|---|---|---|
@@ -29,18 +29,18 @@ de tabellen hierboven.
 | 2 | Lagere hero op iPhone-Home (I1) | Besloten (21 december 2026, gedelegeerd door Michel): ja, hero op 226 punten. | Na de release. IOS-HOME-AB gaat over de indicator, niet over de hoogte; IOS-HOME-FOLD-GEOMETRY is gesloten. |
 | 3 | Vijf acties met korte labels, Beoordeel onder Meer, resttijd op de knop (I2) | Besloten (21 december 2026, gedelegeerd door Michel): ja, volgens het voorstel van I2. | Fase 2. Lost de leesbaarheidsbevinding over afgekapte actielabels op filmdetail op ([viewport-audit](../../ui-viewport-density-audit.md), iOS-register rij 06 "met bevindingen"). |
 | 4 | Afleveringen terug op de seriepagina (I3) | Besloten (21 december 2026, gedelegeerd door Michel): ja, volgens het voorstel van I3. | Na de release. Draait een expliciete keuze uit DEC-140 terug en lost geen open register-item op. |
-| 5 | Eén sheet voor sporen en kwaliteit in de speler (I8) | Besloten (21 december 2026, gedelegeerd door Michel): ja, één sheet met de tabs Ondertitels, Audio en Kwaliteit; mockup A blijft. | Fase 2. Hoort bij iOS-register rij 20 (Speler, OPEN, northstar 20), een van de open schermen uit fase 2. |
-| 6 | Mijn Pleya herschikt of als zijmenu (I6a tegen I6b) | Besloten (21 december 2026, gedelegeerd door Michel): I6a, de tab blijft en wordt herschikt. I6b hoort bij navigatievariant B en valt af met keuze 7. | Na de release. Lost geen open register-item op. |
+| 5 | Eén sheet voor sporen en kwaliteit in de speler (I8) | Besloten (21 december 2026, gedelegeerd door Michel): ja, één sheet met de tabs Ondertitels, Audio en Kwaliteit; mockup A blijft. | Fase 2. Hoort bij iOS-register rij 20 (Speler, OPEN, northstar 20), een van de open schermen die het afmaakplan in fase 2 zet; de sheet lost die rij niet op zichzelf op. |
+| 6 | Mijn Pleya herschikt of als zijmenu (I6a tegen I6b) | Besloten (21 december 2026, gedelegeerd door Michel): I6a, de tab blijft en wordt herschikt. I6b hoort bij navigatievariant B en valt af met keuze 7. Het plan geeft bij I6 zelf geen advies; de uitkomst volgt uit het advies bij IN, dat de winst van B binnen A haalt door Mijn Pleya te herschikken (I6a). | Na de release. Lost geen open register-item op. |
 | 7 | Navigatie iPhone: A of B (IN) | Besloten (21 december 2026, gedelegeerd door Michel): A houden, zoals het plan adviseert. | Niets te bouwen; B komt niet vóór de acceptatieronde. |
 | 8 | iPad met zijbalk (I11) | Besloten (21 december 2026, gedelegeerd door Michel): ja als startpunt voor het iPad-ontwerp, zoals het plan het voorstelt; geen volledige set. | Na de release. Een nieuwe shell is nieuwe navigatie en komt niet vóór de acceptatieronde. |
-| 9 | Bron en aantal in de rijkop en een startpil op tvOS-Home (T1) | Besloten (21 december 2026, gedelegeerd door Michel): ja, volgens het voorstel van T1. | Na de release. De rijkop lost geen eigen open register-item op. De startpil is TVUX-10 in het uitgestelde pakket A-11/A-12, dat het afmaakplan alleen voor PLR6 en RESUME-PLAY1 heropent. |
-| 10 | Vier knoppen op tvOS-detail, rest in Meer (T2) | Besloten (21 december 2026, gedelegeerd door Michel): ja, volgens het voorstel van T2. | Fase 2 voor de knoppen en de sporenregel. Lost TVUX-22 op ([klantbeleving-audit](../../qa/2026-10-08-tvos-klantbeleving-audit.md)); de roadmap vraagt daarvoor eerst actuele screenshots. De bezig-staat op de knop (TVUX-21) blijft in A-11/A-12. |
+| 9 | Bron en aantal in de rijkop en een startpil op tvOS-Home (T1) | Besloten (21 december 2026, gedelegeerd door Michel): ja, volgens het voorstel van T1. | Na de release. De rijkop lost geen eigen open register-item op. De startpil is een ontwerpuitbreiding bovenop TVUX-10/21, die al gebouwd zijn (code en simulator klaar, hardware open, `docs/tvos-fysieke-correctieronde.md`); niet opnieuw bouwen. |
+| 10 | Vier knoppen op tvOS-detail, rest in Meer (T2) | Besloten (21 december 2026, gedelegeerd door Michel): ja, volgens het voorstel van T2. | Fase 2 voor de knoppen en de sporenregel. Lost TVUX-22 op ([klantbeleving-audit](../../qa/2026-10-08-tvos-klantbeleving-audit.md)); de roadmap vraagt daarvoor eerst actuele screenshots. De startmelding van TVUX-21 is al gebouwd; een bezig-staat op de knop zelf is uitbreiding en komt na de release. |
 | 11 | Mijn Pleya op tvOS: eigen paneel verder kijken, Big P smal (T4) | Besloten (21 december 2026, gedelegeerd door Michel): ja, volgens het voorstel van T4. | Na de release. TVUX-31 is al beantwoord; geen open register-item. |
 | 12 | Navigatie tvOS: A of B (TN) | Besloten (21 december 2026, gedelegeerd door Michel): A houden, zoals het plan adviseert. | Niets te bouwen; B komt niet vóór de acceptatieronde. |
 | 13 | Bibliothekenbeheer op tvOS als dichte tabel (T11) | Besloten (21 december 2026, gedelegeerd door Michel): ja, volgens het voorstel van T11. | Na de release. LIB-CINEMA1 is CODE/SIM CLOSED; het ontbrekende `items`-label is een niet-blokkerende kleine afwijking, geen open register-item. |
 | 14 | Servers op tvOS als twee kolommen zonder statusdialoog (T6) | Besloten (21 december 2026, gedelegeerd door Michel): ja, volgens het voorstel van T6. | Na de release. TVUX-56 is gebouwd (hardware open); geen open register-item. Bouwen vraagt de eigen adversarial review uit AGENTS.md. |
 
-Bij geen van de veertien ontbrak een aanbeveling; er gaat niets naar
+Bij keuze 6 volgt de uitkomst uit het advies bij IN; bij de andere dertien gaf het plan zelf een aanbeveling; er gaat niets naar
 [VOOR-MICHEL.md](../../plans/2026-12-21-pleya-afmaken/VOOR-MICHEL.md). Michel kan elke uitkomst
 terugdraaien.
 
