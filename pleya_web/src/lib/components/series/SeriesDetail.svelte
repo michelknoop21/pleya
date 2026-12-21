@@ -5,8 +5,9 @@
 
   Seizoenen komen uit `/items/{serie}/children`. Welke aflevering de volgende
   is bepaalt de server: de hubs continue_watching en next_up, waaruit hier de
-  eerste aflevering van een seizoen van deze serie wordt gekozen. Dat seizoen
-  staat dan ook voor in de lijst. Lukt de hub niet, dan blijft het paneel weg
+  eerste aflevering van een seizoen van deze serie wordt gekozen, zo nodig
+  voorbij de eerste hubpagina via de bestaande cursor. Dat seizoen staat dan
+  ook voor in de lijst. Lukt de hub niet, dan blijft het paneel weg
   en begint de lijst bij het eerste seizoen.
 -->
 <script lang="ts">
@@ -89,17 +90,35 @@
     if (signal) void fetchSeasons(signal);
   }
 
-  // ponytail: de hubs gaan over de hele server en geven hooguit één pagina; een
-  // serie die daar niet in staat krijgt geen paneel. Een route per serie lost dat op.
+  // De hubs gaan over de hele server; het contract kent geen hub per serie. Staat
+  // de aflevering van deze serie niet op de eerste pagina, dan volgt de client de
+  // bestaande cursor tot hij haar heeft of de hub op is.
+  // ponytail: hooguit HUB_PAGES pagina's van 500 per hub; wie daar voorbij zit krijgt
+  // geen paneel. Een hub per serie in het contract haalt deze grens weg.
+  const HUB_PAGES = 10;
+  async function hubEpisodes(hub: 'continue_watching' | 'next_up', active?: AbortSignal): Promise<Item[]> {
+    const found: Item[] = [];
+    let cursor: string | undefined;
+    for (let turn = 0; turn < HUB_PAGES; turn++) {
+      const result = await session.client.hub(hub, cursor ? { limit: 500, cursor } : { limit: 500 }, active);
+      found.push(...result.items);
+      if (!result.next_cursor || active?.aborted) break;
+      // Zodra een aflevering van een al geladen seizoen gevonden is, hoeft de rest niet meer.
+      const known = untrack(() => seasons);
+      if (found.some(candidate => candidate.kind === 'episode' && known.some(season => season.id === candidate.parent_id))) break;
+      cursor = result.next_cursor;
+    }
+    return found;
+  }
+
   async function fetchNext(active?: AbortSignal): Promise<void> {
     try {
       if (caps?.watch_state !== true) return;
       // Alleen het laatst gestarte antwoord telt: een eerder antwoord dat later
       // binnenkomt zou een net gemarkeerde aflevering weer als volgende tonen.
       const run = ++hubRun;
-      const pages = await Promise.all((['continue_watching', 'next_up'] as const)
-        .map(hub => session.client.hub(hub, { limit: 500 }, active)));
-      if (!active?.aborted && run === hubRun) candidates = pages.flatMap(found => found.items);
+      const pages = await Promise.all((['continue_watching', 'next_up'] as const).map(hub => hubEpisodes(hub, active)));
+      if (!active?.aborted && run === hubRun) candidates = pages.flat();
     } catch {
       // Een aanvulling op de pagina: zonder hub blijft alleen het paneel weg.
     } finally {
