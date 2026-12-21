@@ -19,14 +19,18 @@ class UdpBroadcastSocketSet {
     }
   }
 
-  void send(List<int> data, InternetAddress address, int port) {
+  /// Sends on every socket; returns how many took the packet. A socket that
+  /// died (tvOS sleep) does not throw, it writes 0 bytes.
+  int send(List<int> data, InternetAddress address, int port) {
+    var sent = 0;
     for (final socket in _sockets) {
       try {
-        socket.send(data, address, port);
+        if (socket.send(data, address, port) > 0) sent++;
       } catch (e, st) {
         appLogger.w('UDP broadcast send failed from ${socket.address.address}', error: e, stackTrace: st);
       }
     }
+    return sent;
   }
 
   Future<void> close() async {

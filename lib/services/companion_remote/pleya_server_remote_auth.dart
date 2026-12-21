@@ -33,6 +33,7 @@ Future<List<RemoteAuthContext>> pleyaServerAuthContexts({
   required Iterable<Connection> onDevice,
   required String deviceId,
   required PleyaCompanionIdentity? Function(PleyaServerConnection account) identityFor,
+  void Function()? onSkipped,
 }) async {
   final auth = RemoteAuthService.instance;
   final contexts = <RemoteAuthContext>[];
@@ -76,6 +77,9 @@ Future<List<RemoteAuthContext>> pleyaServerAuthContexts({
       await identity.ensureTicket();
     } catch (e) {
       appLogger.w('CompanionRemote: No companion ticket for a Pleya Server account (${e.runtimeType})');
+      // The caller tries again later: an account that binds after app start
+      // must not stay without a beacon until Pleya restarts.
+      onSkipped?.call();
       continue;
     }
     active.add((account: account, identity: identity));

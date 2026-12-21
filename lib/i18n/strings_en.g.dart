@@ -6766,6 +6766,9 @@ class TranslationsPlaybackHandoffEn {
 	/// en: 'An Apple TV cannot open Pleya on your iPhone by itself. Open Pleya on your iPhone or iPad on the same Wi-Fi network.'
 	String get noPhone => 'An Apple TV cannot open Pleya on your iPhone by itself. Open Pleya on your iPhone or iPad on the same Wi-Fi network.';
 
+	/// en: 'This Apple TV cannot be found on your network right now. Check that Companion Remote Server is on in Settings and that your server is connected, then search again in a minute.'
+	String get noPhoneHostDown => 'This Apple TV cannot be found on your network right now. Check that Companion Remote Server is on in Settings and that your server is connected, then search again in a minute.';
+
 	/// en: 'Continue from $time'
 	String resumeAt({required Object time}) => 'Continue from ${time}';
 
@@ -13855,6 +13858,7 @@ extension on Translations {
 			'playbackHandoff.pinNotEnteredOn' => ({required Object name}) => 'PIN not entered on ${name}. It keeps playing here.',
 			'playbackHandoff.noPhoneTitle' => 'No iPhone or iPad found',
 			'playbackHandoff.noPhone' => 'An Apple TV cannot open Pleya on your iPhone by itself. Open Pleya on your iPhone or iPad on the same Wi-Fi network.',
+			'playbackHandoff.noPhoneHostDown' => 'This Apple TV cannot be found on your network right now. Check that Companion Remote Server is on in Settings and that your server is connected, then search again in a minute.',
 			'playbackHandoff.resumeAt' => ({required Object time}) => 'Continue from ${time}',
 			'playbackHandoff.playingOnPhoneBody' => 'Pick it up on your iPhone or iPad',
 			'flyFollow.playingOn' => ({required Object name}) => 'Playing on ${name}',
@@ -13981,9 +13985,9 @@ extension on Translations {
 			'seerrIssues.unavailable' => 'Reports are unavailable for this account.',
 			'seerrIssues.serverUnsupported' => 'This server does not support reports.',
 			'seerrIssues.loadFailed' => 'Could not load reports from Seerr.',
-			'seerrIssues.changeUnconfirmed' => 'Seerr did not confirm your change. Check the conversation before trying again.',
 			_ => null,
 		} ?? switch (path) {
+			'seerrIssues.changeUnconfirmed' => 'Seerr did not confirm your change. Check the conversation before trying again.',
 			'seerrIssues.quickReplies' => 'Quick replies',
 			'seerrIssues.quickLooking' => 'Looking into it',
 			'seerrIssues.quickNewVersion' => 'I\'ve requested a new version',

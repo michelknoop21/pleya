@@ -49,6 +49,7 @@ class _SlowIdentityPhone extends CompanionRemoteProvider {
     PlexAccountConnection? account,
     PlexHomeResolver? plexHomeForConnection,
     PleyaTicketFetchFor? pleyaTicketFetch,
+    bool forHostUpkeep = false,
   }) async {
     await this.identity.future;
     return true;
