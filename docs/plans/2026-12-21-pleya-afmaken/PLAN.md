@@ -70,7 +70,7 @@ Verder in dezelfde PR:
 
 ## Besluiten die werk tegenhielden
 
-Michel delegeerde deze besluiten op 21 december 2026 ([mandaatbesluit](../../DECISIONS.md#dec-xxx-mandaat-zelfstandig-afronden)); alleen E-01 blijft van hem, zie [`VOOR-MICHEL.md`](VOOR-MICHEL.md). Per punt staan vraag, opties, kosten, aanbeveling en uitkomst in
+Michel delegeerde deze besluiten op 21 december 2026 ([mandaatbesluit](../../DECISIONS.md#dec-xxx-mandaat-zelfstandig-afronden)); E-01 blijft van hem, en bij X6, B2 en S25.7 gaat een deel naar hem, zie [`VOOR-MICHEL.md`](VOOR-MICHEL.md). Per punt staan vraag, opties, kosten, aanbeveling en uitkomst in
 [`BESLUITEN.md`](BESLUITEN.md).
 
 | Punt | Vraag |

@@ -23,7 +23,7 @@ tegen `origin/main` `899809397` (merge van #727).
   achter een poort). Wat nog op Michel wacht staat in
   [`VOOR-MICHEL.md`](docs/plans/2026-12-21-pleya-afmaken/VOOR-MICHEL.md); de overige besluiten
   in [`BESLUITEN.md`](docs/plans/2026-12-21-pleya-afmaken/BESLUITEN.md) zijn op 21 december
-  gedelegeerd genomen.
+  gedelegeerd genomen of, bij C-07, van een moment voorzien.
 - **Open PR's.** 22, waarvan acht dependency-updates; de indeling van de oudere is werk voor REG-02.
 
 Niet opnieuw nagelopen in deze stand: de blockers uit de secties van augustus en september
