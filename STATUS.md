@@ -1,5 +1,32 @@
 # STATUS · Pleya
 
+## Stand 21 december 2026
+
+Uitgangsstand voor het [plan Pleya afmaken](docs/plans/2026-12-21-pleya-afmaken/PLAN.md); de
+volgorde staat in `docs/ROADMAP.md`, de detailstatus in de registers. Deze stand is opgemaakt
+tegen `origin/main` `899809397` (merge van #727).
+
+- **Builds.** Laatste interne TestFlight: 2.8.1 (471) voor iOS en tvOS, door Michel vastgelegd in
+  #726 (App Store Connect: geldig en beschikbaar voor intern testen). Mac laatst 468. Geen
+  publieke release. `docs/RELEASES.md` heeft records tot en met 468; voor 469, 470 en 471 staat
+  de commit waarop ze gesneden zijn niet in de repo, dus die records wachten op de archive-identiteit
+  van de Mac (REG-03).
+- **Pleya Server.** NAS-test en productie draaien migratie `0038` (DEC-204, refresh met
+  pogingskenmerk). Masterlijst: 166 taken, 93 gereed, 39 bezig, 34 open. De restlijst van de
+  half-affe taken staat in `docs/qa/2026-12-21-server-restlijst.md`.
+- **Blokkers.** P7 (PS-5-hardwareronde) is nog altijd OVERDUE sinds 25 september en blokkeert de
+  publieke clientrelease, een indiening bij App Review of Beta App Review met PS-5- of
+  PS-9-gedrag en de eerste publieke serverrelease. PLR6 (Menu sluit het spelerpaneel niet, 6
+  september, build 264) staat open; A-11/A-12 is daarvoor heropend.
+- **Open bij Michel.** Fysieke proeven van build 471: slaap op de Apple TV (Fly en refresh),
+  aanmelden op de iPhone, en de Cloudflare-controle voor `web.pleya.app` (`/pleya/v1/*` mag niet
+  achter een poort). De besluiten die werk tegenhouden staan in
+  [`BESLUITEN.md`](docs/plans/2026-12-21-pleya-afmaken/BESLUITEN.md).
+- **Open PR's.** 22, waarvan zes van dependabot; de indeling van de oudere is werk voor REG-02.
+
+Niet opnieuw nagelopen in deze stand: de blockers uit de secties van augustus en september
+hieronder. Ze blijven staan tot een register ze sluit.
+
 ## Stand 10 oktober 2026
 
 **S2 is gesloten en daarmee golf 1.** S2.5 (`POST /libraries/{id}/adopt`, `SyncLibraries` laat een

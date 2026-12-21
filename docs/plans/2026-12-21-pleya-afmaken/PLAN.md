@@ -70,7 +70,8 @@ Verder in dezelfde PR:
 
 ## Besluiten die Michel in één keer kan nemen
 
-Deze houden nu werk tegen. Per punt levert stroom Regie een voorstel met een aanbeveling.
+Deze houden nu werk tegen. Per punt staan vraag, opties, kosten en een aanbeveling in
+[`BESLUITEN.md`](BESLUITEN.md).
 
 | Punt | Vraag |
 | --- | --- |
@@ -84,6 +85,7 @@ Deze houden nu werk tegen. Per punt levert stroom Regie een voorstel met een aan
 | C-05 | Protocolvensters: castfoto's, X6, avatar (S7.2), realtime (venster 7 deel 1, voor S21); off-site back-up (S25.7) |
 | C-04 | Loudness D5: eigen venster na bewezen D1 tot D4 |
 | C-07 | LAN first: B2 en B4 tot B8 |
+| C-06 | S26 (delen): een rij in de roadmap of de reservering laten vervallen |
 | D-03, D-04 | Routes muziek en boeken; scope audiobooks |
 | E-01 | Free en Pro, prijs |
 | A-18a | Welk document de macOS-acceptatielijst draagt |
