@@ -23,6 +23,19 @@ typedef CatalogLibrary = ({
   MediaBackend backend,
 });
 
+/// Whether [library] itself is visible to the unified catalog: not hidden on
+/// its server ([MediaLibrary.hidden], Plex's "niet op het startscherm"; the
+/// other backends never set it) and not hidden for this profile
+/// ([hiddenForProfile], the `HiddenLibrariesProvider` list).
+///
+/// The one library-level visibility test. [eligibleCatalogLibraries] applies
+/// it, and so must every surface that offers to open one library in the
+/// catalog (A-04): a library this rejects never becomes a source, so a
+/// catalog opened with it as the source filter would prune that filter away
+/// and show every source instead of this one.
+bool isCatalogLibraryVisible(MediaLibrary library, {required bool hiddenForProfile}) =>
+    !library.hidden && !hiddenForProfile;
+
 /// Which of [libraries] a unified catalog session for [kind] may use.
 ///
 /// Applies hoofdstuk 22's visibility boundary at both levels it names —
@@ -72,8 +85,7 @@ List<CatalogLibrary> eligibleCatalogLibraries({
     if (rawServerId == null || rawServerId.isEmpty) continue;
     final serverId = ServerId(rawServerId);
     if (!isServerVisible(serverId)) continue;
-    if (library.hidden) continue;
-    if (hiddenLibraryKeys.contains(library.globalKey)) continue;
+    if (!isCatalogLibraryVisible(library, hiddenForProfile: hiddenLibraryKeys.contains(library.globalKey))) continue;
     result.add((
       serverId: serverId,
       serverName: library.serverName ?? rawServerId,
