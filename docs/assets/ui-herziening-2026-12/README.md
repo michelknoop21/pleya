@@ -19,7 +19,8 @@ Michel delegeerde deze keuzes op 21 december 2026 met "Mijn aanbeveling geldt"
 Per keuze geldt de aanbeveling uit het plan: het voorstel van het scherm, en bij de twee
 navigatiekeuzes het advies "A houden". Wat een keuze bouwt staat per scherm in het
 [plan](../../plans/2026-12-19-ui-herziening-plex.md). Fase 2 alleen als de keuze een bestaand
-register-item oplost; de rest na de release. Geen nieuwe navigatie vóór de acceptatieronde. Bouwen
+register-item oplost of bijdraagt aan een open register-item dat fase 2 al bouwt (alleen keuze 5);
+de rest na de release. Geen nieuwe navigatie vóór de acceptatieronde. Bouwen
 gaat per scherm via de UI-ontwerpronde, met Pleya Verify en visueel bewijs, binnen het pakket uit
 de tabellen hieronder. "Fase 2" is fase 2 van het [afmaakplan](../../plans/2026-12-21-pleya-afmaken/PLAN.md#fase-2-het-resterende-bouwwerk), niet een fase uit de tvOS-roadmap.
 
@@ -40,7 +41,7 @@ de tabellen hieronder. "Fase 2" is fase 2 van het [afmaakplan](../../plans/2026-
 | 13 | Bibliothekenbeheer op tvOS als dichte tabel (T11) | Besloten (21 december 2026, gedelegeerd door Michel): ja, volgens het voorstel van T11. | Na de release. LIB-CINEMA1 is CODE/SIM CLOSED; het ontbrekende `items`-label is een niet-blokkerende kleine afwijking, geen open register-item. |
 | 14 | Servers op tvOS als twee kolommen zonder statusdialoog (T6) | Besloten (21 december 2026, gedelegeerd door Michel): ja, volgens het voorstel van T6. | Na de release. TVUX-56 is gebouwd (hardware open); geen open register-item. Bouwen vraagt de eigen adversarial review uit AGENTS.md. |
 
-Bij keuze 6 volgt de uitkomst uit het advies bij IN; bij de andere dertien gaf het plan zelf een aanbeveling; er gaat niets naar
+Bij keuze 6 volgt de uitkomst uit het advies bij IN; bij de andere dertien gaf het plan zelf een aanbeveling. Er gaat niets naar
 [VOOR-MICHEL.md](../../plans/2026-12-21-pleya-afmaken/VOOR-MICHEL.md). Michel kan elke uitkomst
 terugdraaien.
 
