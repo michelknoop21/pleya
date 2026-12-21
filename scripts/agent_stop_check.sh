@@ -15,11 +15,16 @@
 #       in een sessie binnen) controleert hij alle niet-gecommitte paden.
 #
 # Wat hij controleert, alleen buiten docs/ en niet op Markdown:
-#   1. git diff --check (witruimte en achtergebleven conflictmarkeringen)
-#   2. conflictmarkeringen in nieuwe, nog niet gevolgde bestanden
+#   1. git diff --check (witruimte en achtergebleven conflictmarkeringen),
+#      niet op gegenereerde bestanden: generators als slang en freezed laten
+#      zelf witruimte aan het eind staan, en die code wordt niet met de hand
+#      bewerkt
+#   2. conflictmarkeringen in nieuwe, nog niet gevolgde bestanden en in
+#      gegenereerde bestanden
 #   3. dart format op de gewijzigde Dart-bestanden (ontbreekt dart, dan laat
 #      hij door met een systemMessage)
 #   4. versheid van gegenereerde .g.dart/.freezed.dart naast gewijzigde bronnen
+#      (ontbreekt dart, dan alleen een systemMessage: codegen kan dan niet)
 #
 # Alleen lichte controles: dart format staat in scripts/pleya_command_route.py
 # niet bij de zware commando's en komt dus niet in de wachtrij van
@@ -30,7 +35,13 @@
 # de agent dan terug. Bij de derde mislukte poging in dezelfde ronde geeft de
 # hook op, laat de beurt eindigen en meldt wat er nog faalt. Een ronde begint
 # opnieuw zodra stop_hook_active false is (een gewone stop, niet een stop na
-# een eerdere terugzending).
+# een eerdere terugzending). Is de teller niet te schrijven (bijvoorbeeld een
+# dode .build-symlink naar een ontkoppelde SSD), dan stuurt de hook hooguit
+# één keer terug: bij stop_hook_active true laat hij door met een melding.
+#
+# De repo is die van $CLAUDE_PROJECT_DIR als die gezet is, anders die van de
+# huidige map. Zo controleert een sessie die met cd in een andere worktree
+# staat niet de bestanden van die worktree.
 #
 # Draait op de bash 3.2 van macOS: elke array-expansie die leeg kan zijn
 # staat achter een lengtecontrole, en python3 is welkom maar niet nodig.
@@ -82,6 +93,9 @@ emit_message() {
   printf '{"systemMessage": "%s"}\n' "$message"
 }
 
+if [ -n "${CLAUDE_PROJECT_DIR:-}" ]; then
+  cd "$CLAUDE_PROJECT_DIR" 2>/dev/null || exit 0
+fi
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
 cd "$ROOT" || exit 0
 
@@ -105,8 +119,23 @@ snapshot() {
   done
 }
 
+# Gegenereerde bestanden: dezelfde patronen die scripts/ci_checks.sh en
+# analysis_options.yaml uitsluiten, plus de Flutter-registranten en de
+# API-types van pleya_web.
+is_generated() {
+  case "$1" in
+    *.g.dart|*.freezed.dart) return 0 ;;
+    */generated_plugin_registrant.*|*/generated_plugins.cmake) return 0 ;;
+    */GeneratedPluginRegistrant.*) return 0 ;;
+    pleya_web/src/lib/api/schema.d.ts) return 0 ;;
+  esac
+  return 1
+}
+
 if [ "$mode" = "baseline" ]; then
-  mkdir -p "$state_dir" && snapshot >"$baseline"
+  # Lukt schrijven niet, dan geen momentopname: de stop controleert dan alle
+  # niet-gecommitte paden. Geen fout naar Claude Code.
+  { mkdir -p "$state_dir" && snapshot >"$baseline"; } 2>/dev/null
   exit 0
 fi
 
@@ -142,6 +171,7 @@ problems=()
 # 1. Witruimte en conflictmarkeringen in gevolgde bestanden.
 tracked=()
 for path in "${changed[@]}"; do
+  is_generated "$path" && continue
   git ls-files --error-unmatch -- "$path" >/dev/null 2>&1 && tracked+=("$path")
 done
 if [ ${#tracked[@]} -gt 0 ]; then
@@ -150,16 +180,19 @@ if [ ${#tracked[@]} -gt 0 ]; then
   fi
 fi
 
-# 2. Conflictmarkeringen in nieuwe bestanden (git diff --check ziet die niet).
+# 2. Conflictmarkeringen in nieuwe bestanden (git diff --check ziet die niet)
+#    en in gegenereerde bestanden (die stap 1 overslaat).
 markers=()
 for path in "${changed[@]}"; do
-  git ls-files --error-unmatch -- "$path" >/dev/null 2>&1 && continue
+  if ! is_generated "$path"; then
+    git ls-files --error-unmatch -- "$path" >/dev/null 2>&1 && continue
+  fi
   if grep -Eqs '^(<<<<<<< |>>>>>>> )' -- "$path"; then
     markers+=("$path")
   fi
 done
 if [ ${#markers[@]} -gt 0 ]; then
-  problems+=("conflictmarkering in nieuw bestand:"$'\n'"$(printf '  %s\n' "${markers[@]}")")
+  problems+=("conflictmarkering in nieuw of gegenereerd bestand:"$'\n'"$(printf '  %s\n' "${markers[@]}")")
 fi
 
 # 3. dart format op de gewijzigde Dart-bestanden.
@@ -172,8 +205,10 @@ for path in "${changed[@]}"; do
 done
 format_note=""
 stale=()
+have_dart=0
+command -v dart >/dev/null 2>&1 && have_dart=1
 if [ ${#dart_files[@]} -gt 0 ]; then
-  if command -v dart >/dev/null 2>&1; then
+  if [ "$have_dart" -eq 1 ]; then
     if ! out="$(dart format --output=none --set-exit-if-changed "${dart_files[@]}" 2>&1)"; then
       problems+=("dart format (draai: dart format <bestand>):"$'\n'"$(printf '%s\n' "$out" | head -20)")
     fi
@@ -193,7 +228,10 @@ if [ ${#dart_files[@]} -gt 0 ]; then
     done
   done
 fi
-if [ ${#stale[@]} -gt 0 ]; then
+if [ ${#stale[@]} -gt 0 ] && [ "$have_dart" -eq 0 ]; then
+  # Zonder dart kan de agent codegen niet draaien: alleen melden.
+  format_note="$format_note; gegenereerde code ouder dan de bron, niet te herstellen zonder dart: $(printf '%s ' "${stale[@]}")"
+elif [ ${#stale[@]} -gt 0 ]; then
   problems+=("gegenereerde code ouder dan de bron (draai: scripts/codegen.sh):"$'\n'"$(printf '  %s\n' "${stale[@]}")")
 fi
 
@@ -203,11 +241,17 @@ if [ ${#problems[@]} -eq 0 ]; then
   exit 0
 fi
 
-mkdir -p "$state_dir"
 tries=$(( $(cat "$counter" 2>/dev/null || echo 0) + 1 ))
-printf '%s\n' "$tries" >"$counter"
-
 report="$(printf '%s\n\n' "${problems[@]}")"
+
+if ! { mkdir -p "$state_dir" && printf '%s\n' "$tries" >"$counter"; } 2>/dev/null; then
+  # Zonder teller kan de hook niet tellen. Hij stuurt alleen terug bij een
+  # gewone stop; een stop na een terugzending laat hij door.
+  if [ "$active" = "true" ]; then
+    emit_message "Stop-hook kon zijn teller niet schrijven ($state_dir) en gaf op. Nog open:"$'\n'"$report"
+    exit 0
+  fi
+fi
 
 if [ "$tries" -ge "$max" ]; then
   rm -f "$counter"

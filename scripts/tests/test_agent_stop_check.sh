@@ -8,11 +8,19 @@
 # bij de prompt al stonden tellen niet mee, wel wat daarna verandert. Een fout
 # in een bestand zonder Dart wordt gevonden, en zonder werkende python3 werken
 # de teller en het opgeven nog. Als dart er is, stuurt een fout geformatteerd
-# bestand de agent ook terug.
+# bestand de agent ook terug. Witruimte in gegenereerde code telt niet, een
+# conflictmarkering daarin wel. Is de teller niet te schrijven, dan stuurt de
+# hook hooguit één keer terug. De repo komt uit $CLAUDE_PROJECT_DIR, niet uit
+# de huidige map.
 #
 # AGENT_STOP_BASH kiest de bash waarmee de hook draait, bijvoorbeeld een
 # bash 3.2 zoals op macOS. Standaard de bash uit PATH.
 set -euo pipefail
+
+# Los van de git-config van de gebruiker (gpgsign, globale hooks) en van de
+# sessie waarin de test draait.
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+unset CLAUDE_PROJECT_DIR GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE
 
 script="$(cd "$(dirname "$0")/.." && pwd)/agent_stop_check.sh"
 hook_bash="${AGENT_STOP_BASH:-bash}"
@@ -24,9 +32,10 @@ git init -q repo
 cd repo
 git config user.email test@example.invalid
 git config user.name test
-mkdir -p lib/model docs
+mkdir -p lib/model lib/i18n docs
 printf 'class A {}\n' >lib/model/a.dart
 printf 'part of a;\n' >lib/model/a.g.dart
+printf 'const a = 1;\n' >lib/i18n/strings_en.g.dart
 printf '# docs\n' >docs/readme.md
 printf 'name: x\n' >pubspec.yaml
 git add -A
@@ -37,9 +46,10 @@ pass=0
 fail=0
 extra_path=""
 run_hook() {
-  PATH="${extra_path:+$extra_path:}$PATH" AGENT_STOP_STATE_DIR="$state" \
+  PATH="${extra_path:+$extra_path:}$PATH" AGENT_STOP_STATE_DIR="${state_dir_override:-$state}" \
     "$hook_bash" "$script" "$@"
 }
+state_dir_override=""
 check() {
   local name="$1" want="$2" active="$3" got
   set +e
@@ -81,14 +91,59 @@ check "nieuwe ronde na gewone stop" 2 false
 rm lib/model/b.dart
 check "opgelost" 0 true
 
-# Bron nieuwer dan de gegenereerde code.
+# Bron nieuwer dan de gegenereerde code. Met dart (zo nodig een stub die
+# alles goed geformatteerd vindt) stuurt dat terug, zonder dart alleen een
+# melding: codegen kan dan niet.
+mkdir -p "$sandbox/dartstub"
+printf '#!/bin/sh\nexit 0\n' >"$sandbox/dartstub/dart"
+chmod +x "$sandbox/dartstub/dart"
 touch -t 202001010000 lib/model/a.g.dart
 printf 'class A { int x = 1; }\n' >lib/model/a.dart
+extra_path="$sandbox/dartstub"
 check "verouderde codegen" 2 false
 expect_in err "codegen.sh" "melding noemt codegen niet"
+extra_path=""
+if ! command -v dart >/dev/null 2>&1; then
+  check "verouderde codegen zonder dart laat door" 0 false
+  expect_in out "niet te herstellen zonder dart" "codegen zonder dart meldt niets"
+fi
 git checkout -q -- lib/model/a.dart
 touch lib/model/a.g.dart
 check "codegen weer vers" 0 false
+
+# Gegenereerde code: witruimte aan het eind (zoals slang en freezed die
+# maken) stuurt niet terug, een conflictmarkering wel.
+printf 'const b = (1, );  \n  \n' >>lib/i18n/strings_en.g.dart
+check "witruimte in gegenereerde code" 0 false
+printf '<<<<<<< HEAD\n' >>lib/i18n/strings_en.g.dart
+check "conflictmarkering in gegenereerde code" 2 false
+expect_in err "strings_en.g.dart" "melding noemt het gegenereerde bestand niet"
+git checkout -q -- lib/i18n/strings_en.g.dart
+
+# Teller niet te schrijven (dode .build-symlink naar een ontkoppelde SSD):
+# hooguit één keer terug, daarna door met een melding.
+ln -s "$sandbox/bestaat-niet" "$sandbox/dood"
+state_dir_override="$sandbox/dood"
+printf 'x\n<<<<<<< HEAD\n' >lib/model/e.dart
+check "dode statusmap, gewone stop" 2 false
+check "dode statusmap, na terugzending geeft op" 0 true
+expect_in out "teller niet schrijven" "dode statusmap meldt niets"
+check "dode statusmap, nog een stop na terugzending" 0 true
+rm lib/model/e.dart
+state_dir_override=""
+
+# Een sessie die met cd in een andere repo staat, controleert nog steeds de
+# projectmap uit CLAUDE_PROJECT_DIR.
+git init -q "$sandbox/ander"
+printf 'x\n<<<<<<< HEAD\n' >"$sandbox/ander/f.txt"
+set +e
+(cd "$sandbox/ander" && printf '{"session_id":"t-2","stop_hook_active":false}' \
+  | CLAUDE_PROJECT_DIR="$sandbox/repo" run_hook >"$sandbox/out" 2>"$sandbox/err")
+got=$?
+set -e
+if [ "$got" = 0 ]; then pass=$((pass + 1)); else
+  fail=$((fail + 1)); echo "FAIL andere cwd: exit $got, verwacht 0 (projectmap is schoon)"
+fi
 
 # Een fout in een bestand zonder Dart: op bash 3.2 crashte de hook hier op
 # een lege lijst Dart-bestanden en ging de bevinding verloren.
