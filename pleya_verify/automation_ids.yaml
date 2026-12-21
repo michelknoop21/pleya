@@ -45,6 +45,12 @@ ids:
   - id: library.picker.card
     role: grid.item
     instanceable: true
+  - id: sheet.library_quick_picker
+    role: sheet
+    instanceable: false
+  - id: sheet.library_quick_picker.row
+    role: list.item
+    instanceable: true
   - id: screen.settings
     role: screen
     instanceable: false

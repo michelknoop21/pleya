@@ -214,6 +214,8 @@ jobs:
     # `ios.unified.artwork-fallback` op 13 november (PR #697) op zijn
     # catalogus-assert, na `discover.layout` slaagt het. Of dat volgorde of
     # timing op een koude simulator is, is niet uitgezocht.
+    # `ios.library.quick-picker` (A-03) komt er achteraan bij, zodat die
+    # volgorde blijft staan.
     strategy:
       fail-fast: false
       matrix:
@@ -221,7 +223,7 @@ jobs:
           - target: macos
             scenarios: macos.smoke.boot
           - target: ios-sim
-            scenarios: discover.layout ios.unified.artwork-fallback
+            scenarios: discover.layout ios.unified.artwork-fallback ios.library.quick-picker
     env:
       # The hosted runner has no Apple Development certificate, and the Debug
       # configuration of macos/Runner.xcodeproj asks for one ("No profiles for
