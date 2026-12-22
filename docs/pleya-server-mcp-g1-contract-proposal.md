@@ -300,10 +300,28 @@ laat decoderen). Wat die twee wegen verschillend kunnen lezen, weigert `prepareO
 `400 session.invalid`: twee sleutels in één object die encoding/json op hetzelfde veld legt
 (exact dubbel of met hoofdletter- of Unicodevouwing, op elke diepte), en een veldnaam van de body
 die niet in kleine ASCII-letters staat. Elke veldnaam van een operation-body in het contract is zo
-gespeld, dus `changes[].field` is altijd de canonieke naam. Die toets kijkt naar de sleutels van
-het bovenste niveau van de body; een geneste sleutel in een andere spelling (één keer) gaat door en
-staat dan zo in `to` (herreview 2 m2). De klassering leest geen geneste velden, dus de klasse hangt
-er niet van af; alleen het akkoordscherm toont de sleutel zoals de agent hem schreef.
+gespeld, dus `changes[].field` is altijd de canonieke naam. Een geneste sleutel in een andere
+spelling valt af op de schematoets hieronder.
+
+**De schematoets (review webscherm I1).** `prepareOperation` toetst `params` (`path`, `query` en
+`body`) tegen het schema van de route in `openapi.yaml`, via het toolregister dat
+`gen_mcp_tools.py` daaruit maakt. Een onbekend veld op elke diepte, een body of query op een route
+die er geen leest, een ontbrekend verplicht veld en een verkeerd type geven `400 session.invalid`
+voordat er iets over het doel is opgezocht. Een object dat zijn velden noemt en in `openapi.yaml`
+niet uitdrukkelijk open staat, telt hier als gesloten. Een servertest vergelijkt het schema met wat
+de handlers lezen. Vlak voor het uitvoeren rekent de server de hash van de opgeslagen params opnieuw
+uit en toetst ze nog eens; klopt een van beide niet, dan loopt de route niet en wordt de stand
+`failed`.
+
+**Een voorstel noemt zijn doel (review webscherm I3, I4).** Naast de padparameters krijgt elk id
+van een bibliotheek, item of gebruiker in de body, en in de huidige waarde, een regel in
+`resources`, tot 500 per voorstel; een id daarboven staat alleen in `changes`. Deze namen binden de
+revisie niet. Bij `deleteHistoryEntry`, `deleteDownload` en `stopTranscodeSession` zoekt de server
+de regel op en noemt de titel (en bij de laatste de gebruiker); `changes` draagt daar één regel met
+de padparameter als `field` en het tijdstip, en waar bekend het toestel, in `from`. Bestaat de regel
+niet of is ze van een ander, dan geeft `prepareOperation` dezelfde 404 als de gewone route. Kan
+een doel uit de `summary` voor deze lezer geen naam krijgen, dan zegt de `summary` dat met een vaste
+zin, dezelfde voor onbekend en voor niet leesbaar. De leesregel hierboven blijft de enige poort.
 
 De params die de server opslaat zijn door jsonb genormaliseerd: escapes uitgeschreven
 (`"Caf\u00e9"` wordt `"Café"`, `"a\/b"` wordt `"a/b"`) en getallen als numeric (`1e3` wordt
@@ -318,7 +336,8 @@ het uit als 131.000 cijfers. Daarom weigert `prepareOperation` met `400 session.
 andere stap, elk getal in params (op elke diepte, ook in `query`) waarvan het literal langer is dan
 40 tekens, of dat een exponent heeft waarbij de lengte van het literal plus de absolute waarde van
 de exponent meer is dan 40. Zo komen `1e131000`, `-1e131000`, `1E400`, `1e-41` en een decimaal met
-60 nullen er niet in; `9007199254740993` (2^53+1), `1e3`, `1e36` en `-12.5` wel. De MCP-laag
+60 nullen er niet in; `9007199254740993` (2^53+1), `1e3`, `1e36` en `-12.5` komen langs deze grens
+(daarna geldt nog het schema van het veld). De MCP-laag
 (body tot 264 KiB) gaat langs dezelfde handler en dus dezelfde grens; een getal boven float64
 weigert de MCP-laag al bij het lezen van de argumenten. Ook de genormaliseerde params zijn ten
 hoogste 256 KiB.

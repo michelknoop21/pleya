@@ -143,10 +143,10 @@ func TestG1LongNumbersInParamsAreRefused(t *testing.T) {
 	e.createUser("member", "lid")
 	member := e.loginAs("lid", "een-lang-genoeg-wachtwoord", http.StatusOK)
 	read := e.createToken(map[string]any{"name": "Leesagent", "scope": "read"}, http.StatusCreated, asUser(member))
-	item := e.libs[0].ID.String()
+	pl := fix3ID(t, e.do(http.MethodPost, "/pleya/v1/playlists", map[string]any{"title": "Getallen"}).Body.Bytes())
 	prepare := func(raw string, as func(*http.Request)) (int, string, string) {
-		body := `{"capability":"setMetadataOverrides","idempotency_key":"` + opKey("f4s2") + `","params":{"path":{"item_id":"` +
-			item + `"},"body":{"year":` + raw + `}}}`
+		body := `{"capability":"replacePlaylistItems","idempotency_key":"` + opKey("f4s2") + `","params":{"path":{"playlist_id":"` +
+			pl + `"},"body":{"item_ids":[],"base_revision":` + raw + `}}}`
 		rec := e.do(http.MethodPost, operationsPath, map[string]any{}, as, rawBody(body))
 		code := ""
 		if rec.Code >= 400 {
@@ -162,7 +162,7 @@ func TestG1LongNumbersInParamsAreRefused(t *testing.T) {
 			}
 		}
 	}
-	for _, raw := range []string{"9007199254740993", "1e3", "-12.5", "1e36", strings.Repeat("9", 40)} {
+	for _, raw := range []string{"9007199254740993", "1e3", "1e36", strings.Repeat("9", 40)} {
 		if status, _, body := prepare(raw, asToken(admin.Secret)); status != http.StatusOK {
 			t.Errorf("%s: %d %s", raw, status, body)
 		}
