@@ -42,6 +42,7 @@ import '../../../i18n/strings.g.dart';
 import '../../../automation/automation_ids.dart';
 import '../../../automation/automation_node.dart';
 import 'base_video_control_sheet.dart';
+import 'phone_panel_widgets.dart';
 import 'phone_sync_bar.dart';
 import 'version_quality_sheet.dart';
 
@@ -182,6 +183,9 @@ class VideoSettingsSheet extends StatefulWidget {
   /// this sheet. Null on every other device.
   final VoidCallback? onOpenQualityPanel;
 
+  /// Opens the iPhone's delay bar. Null on every other device.
+  final void Function({required bool isSubtitle})? onOpenPhoneSyncBar;
+
   /// Optional shader service for MPV shader control
   final ShaderService? shaderService;
 
@@ -221,6 +225,7 @@ class VideoSettingsSheet extends StatefulWidget {
     this.onVersionSelected,
     this.onQualitySelected,
     this.onOpenQualityPanel,
+    this.onOpenPhoneSyncBar,
     this.shaderService,
     this.onShaderChanged,
     this.isAmbientLightingEnabled = false,
@@ -332,6 +337,10 @@ class _VideoSettingsSheetState extends State<VideoSettingsSheet> {
   void _navigateTo(_SettingsView view) {
     // Sync views open as a compact top bar instead of a sub-view
     if (view == _SettingsView.audioSync || view == _SettingsView.subtitleSync) {
+      if (widget.onOpenPhoneSyncBar case final openBar?) {
+        openBar(isSubtitle: view == _SettingsView.subtitleSync);
+        return;
+      }
       _openSyncBar(view);
       return;
     }
@@ -350,23 +359,6 @@ class _VideoSettingsSheetState extends State<VideoSettingsSheet> {
     final icon = isSubtitle ? Symbols.subtitles_rounded : Symbols.sync_rounded;
     final propertyName = syncPropertyName(isSubtitle: isSubtitle);
     final initialOffset = isSubtitle ? _subtitleSyncOffset : _audioSyncOffset;
-
-    if (PlatformDetector.isIPhone(context)) {
-      controller
-          .show(
-            alignment: kPhoneSyncBarAlignment,
-            constraints: kPhoneSyncBarConstraints,
-            builder: (_) => PhoneSyncBar(
-              player: widget.player,
-              isSubtitle: isSubtitle,
-              initialOffset: initialOffset,
-              onSyncOffsetChanged: widget.onSyncOffsetChanged,
-            ),
-          )
-          .whenComplete(() => widget.onStartAutoHide?.call());
-      Future.microtask(() => widget.onCancelAutoHide?.call());
-      return;
-    }
 
     // Created here so we can pass it as initialFocusNode to the overlay sheet,
     // ensuring the slider gets focus when the bar opens. Disposed by _CompactSyncBar.
@@ -510,6 +502,11 @@ class _VideoSettingsSheetState extends State<VideoSettingsSheet> {
         (widget.onVersionSelected != null || widget.onQualitySelected != null);
   }
 
+  /// Written the way the bar it opens writes it.
+  String _syncOffsetLabel(int offset) => widget.onOpenPhoneSyncBar == null
+      ? formatSyncOffset(offset.toDouble())
+      : formatPhoneSyncOffset(offset.toDouble());
+
   String _versionQualityTitle() {
     return versionQualityPickerTitle(
       showVersions: widget.availableVersions.length > 1,
@@ -575,7 +572,7 @@ class _VideoSettingsSheetState extends State<VideoSettingsSheet> {
               title: _versionQualityTitle(),
               valueText: _versionQualityValueText(),
               allowValueOverflow: true,
-              maxValueWidth: widget.onOpenQualityPanel == null ? null : 160,
+              maxValueWidth: widget.onOpenQualityPanel == null ? null : (phonePanelLargeText(context) ? 100 : 160),
               onTap: widget.onOpenQualityPanel ?? () => _navigateTo(_SettingsView.versionQuality),
             ),
           ),
@@ -599,7 +596,7 @@ class _VideoSettingsSheetState extends State<VideoSettingsSheet> {
         _SettingsMenuItem(
           icon: Symbols.sync_rounded,
           title: t.videoSettings.audioSync,
-          valueText: formatSyncOffset(_audioSyncOffset.toDouble()),
+          valueText: _syncOffsetLabel(_audioSyncOffset),
           isHighlighted: _audioSyncOffset != 0,
           onTap: () => _navigateTo(_SettingsView.audioSync),
         ),
@@ -608,7 +605,7 @@ class _VideoSettingsSheetState extends State<VideoSettingsSheet> {
         _SettingsMenuItem(
           icon: Symbols.subtitles_rounded,
           title: t.videoSettings.subtitleSync,
-          valueText: formatSyncOffset(_subtitleSyncOffset.toDouble()),
+          valueText: _syncOffsetLabel(_subtitleSyncOffset),
           isHighlighted: _subtitleSyncOffset != 0,
           onTap: () => _navigateTo(_SettingsView.subtitleSync),
         ),

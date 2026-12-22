@@ -1410,8 +1410,8 @@ class _TranslationsVideoSettingsRu extends TranslationsVideoSettingsEn {
 	@override String get playbackSpeed => 'Скорость воспроизведения';
 	@override String get zoom => 'Масштаб';
 	@override String get sleepTimer => 'Таймер сна';
-	@override String get audioSync => 'Синхронизация аудио';
-	@override String get subtitleSync => 'Синхронизация субтитров';
+	@override String get audioSync => 'Задержка аудио';
+	@override String get subtitleSync => 'Задержка субтитров';
 	@override String get hdr => 'HDR';
 	@override String get audioOutput => 'Аудиовыход';
 	@override String get performanceOverlay => 'Оверлей производительности';
@@ -3457,8 +3457,8 @@ extension on TranslationsRu {
 			'videoSettings.playbackSpeed' => 'Скорость воспроизведения',
 			'videoSettings.zoom' => 'Масштаб',
 			'videoSettings.sleepTimer' => 'Таймер сна',
-			'videoSettings.audioSync' => 'Синхронизация аудио',
-			'videoSettings.subtitleSync' => 'Синхронизация субтитров',
+			'videoSettings.audioSync' => 'Задержка аудио',
+			'videoSettings.subtitleSync' => 'Задержка субтитров',
 			'videoSettings.hdr' => 'HDR',
 			'videoSettings.audioOutput' => 'Аудиовыход',
 			'videoSettings.performanceOverlay' => 'Оверлей производительности',

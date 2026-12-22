@@ -225,19 +225,19 @@ class TrackChapterControls extends StatelessWidget {
     return PhoneTracksPanelLauncher(
       player: player,
       state: trackControlsState,
-      builder: (context, openPanel) => _buildWithDeferredSubtitles(openPanel),
+      builder: (context, open) => _buildWithDeferredSubtitles(open),
     );
   }
 
-  Widget _buildWithDeferredSubtitles(ValueChanged<PhoneTracksTab>? openPhonePanel) {
+  Widget _buildWithDeferredSubtitles(PhoneSheetOpeners? phoneSheets) {
     final deferredSubtitles = trackControlsState.deferredSubtitles;
     return ListenableBuilder(
       listenable: Listenable.merge([deferredSubtitles]),
-      builder: (context, _) => _buildControls(context, openPhonePanel),
+      builder: (context, _) => _buildControls(context, phoneSheets),
     );
   }
 
-  Widget _buildControls(BuildContext context, ValueChanged<PhoneTracksTab>? openPhonePanel) {
+  Widget _buildControls(BuildContext context, PhoneSheetOpeners? phoneSheets) {
     return StreamBuilder<Tracks>(
       stream: player.streams.tracks,
       initialData: player.state.tracks,
@@ -303,9 +303,10 @@ class TrackChapterControls extends StatelessWidget {
                             sourceDurationMs: trackControlsState.sourceDurationMs,
                             onVersionSelected: onSwitchVersion == null ? null : (i) => onSwitchVersion!(i),
                             onQualitySelected: onSwitchQualityPreset,
-                            onOpenQualityPanel: openPhonePanel == null
+                            onOpenQualityPanel: phoneSheets == null
                                 ? null
-                                : () => openPhonePanel(PhoneTracksTab.quality),
+                                : () => phoneSheets.panel(PhoneTracksTab.quality),
+                            onOpenPhoneSyncBar: phoneSheets?.syncBar,
                             shaderService: shaderService,
                             onShaderChanged: onShaderChanged,
                             isAmbientLightingEnabled: isAmbientLightingEnabled,
@@ -338,9 +339,7 @@ class TrackChapterControls extends StatelessWidget {
           final icon = hasSubtitleControls
               ? (isHidden ? Symbols.subtitles_off_rounded : Symbols.subtitles_rounded)
               : Symbols.audiotrack_rounded;
-          final tracksLabel = openPhonePanel == null
-              ? t.videoControls.tracksButton
-              : t.videoControls.tracksPanel.button;
+          final tracksLabel = phoneSheets == null ? t.videoControls.tracksButton : t.videoControls.tracksPanel.button;
           headerButtons.add(
             _buildTrackButton(
               buttonIndex: currentIndex,
@@ -359,8 +358,8 @@ class TrackChapterControls extends StatelessWidget {
                   openPanel(hasSubtitleControls ? TvInfoPanelRequest.subtitles : TvInfoPanelRequest.audio);
                   return;
                 }
-                if (openPhonePanel != null) {
-                  openPhonePanel(hasSubtitleControls ? PhoneTracksTab.subtitles : PhoneTracksTab.audio);
+                if (phoneSheets != null) {
+                  phoneSheets.panel(hasSubtitleControls ? PhoneTracksTab.subtitles : PhoneTracksTab.audio);
                   return;
                 }
                 onCancelAutoHide?.call();

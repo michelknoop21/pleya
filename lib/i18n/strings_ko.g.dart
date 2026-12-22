@@ -1410,8 +1410,8 @@ class _TranslationsVideoSettingsKo extends TranslationsVideoSettingsEn {
 	@override String get playbackSpeed => '재생 속도';
 	@override String get zoom => '확대/축소';
 	@override String get sleepTimer => '취침 타이머';
-	@override String get audioSync => '오디오 동기화';
-	@override String get subtitleSync => '자막 동기화';
+	@override String get audioSync => '오디오 지연';
+	@override String get subtitleSync => '자막 지연';
 	@override String get hdr => 'HDR';
 	@override String get audioOutput => '오디오 출력';
 	@override String get performanceOverlay => '성능 오버레이';
@@ -3457,8 +3457,8 @@ extension on TranslationsKo {
 			'videoSettings.playbackSpeed' => '재생 속도',
 			'videoSettings.zoom' => '확대/축소',
 			'videoSettings.sleepTimer' => '취침 타이머',
-			'videoSettings.audioSync' => '오디오 동기화',
-			'videoSettings.subtitleSync' => '자막 동기화',
+			'videoSettings.audioSync' => '오디오 지연',
+			'videoSettings.subtitleSync' => '자막 지연',
 			'videoSettings.hdr' => 'HDR',
 			'videoSettings.audioOutput' => '오디오 출력',
 			'videoSettings.performanceOverlay' => '성능 오버레이',

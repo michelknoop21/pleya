@@ -1410,8 +1410,8 @@ class _TranslationsVideoSettingsZh extends TranslationsVideoSettingsEn {
 	@override String get playbackSpeed => '播放速度';
 	@override String get zoom => '缩放';
 	@override String get sleepTimer => '睡眠定时器';
-	@override String get audioSync => '音频同步';
-	@override String get subtitleSync => '字幕同步';
+	@override String get audioSync => '音频延迟';
+	@override String get subtitleSync => '字幕延迟';
 	@override String get hdr => 'HDR';
 	@override String get audioOutput => '音频输出';
 	@override String get performanceOverlay => '性能监控';
@@ -3457,8 +3457,8 @@ extension on TranslationsZh {
 			'videoSettings.playbackSpeed' => '播放速度',
 			'videoSettings.zoom' => '缩放',
 			'videoSettings.sleepTimer' => '睡眠定时器',
-			'videoSettings.audioSync' => '音频同步',
-			'videoSettings.subtitleSync' => '字幕同步',
+			'videoSettings.audioSync' => '音频延迟',
+			'videoSettings.subtitleSync' => '字幕延迟',
 			'videoSettings.hdr' => 'HDR',
 			'videoSettings.audioOutput' => '音频输出',
 			'videoSettings.performanceOverlay' => '性能监控',

@@ -1410,8 +1410,8 @@ class _TranslationsVideoSettingsDa extends TranslationsVideoSettingsEn {
 	@override String get playbackSpeed => 'Afspilningshastighed';
 	@override String get zoom => 'Zoom';
 	@override String get sleepTimer => 'Sove-timer';
-	@override String get audioSync => 'Lydsynkronisering';
-	@override String get subtitleSync => 'Undertekstsynkronisering';
+	@override String get audioSync => 'Lydforsinkelse';
+	@override String get subtitleSync => 'Undertekstforsinkelse';
 	@override String get hdr => 'HDR';
 	@override String get audioOutput => 'Lydoutput';
 	@override String get performanceOverlay => 'Ydelsesoverlay';
@@ -3457,8 +3457,8 @@ extension on TranslationsDa {
 			'videoSettings.playbackSpeed' => 'Afspilningshastighed',
 			'videoSettings.zoom' => 'Zoom',
 			'videoSettings.sleepTimer' => 'Sove-timer',
-			'videoSettings.audioSync' => 'Lydsynkronisering',
-			'videoSettings.subtitleSync' => 'Undertekstsynkronisering',
+			'videoSettings.audioSync' => 'Lydforsinkelse',
+			'videoSettings.subtitleSync' => 'Undertekstforsinkelse',
 			'videoSettings.hdr' => 'HDR',
 			'videoSettings.audioOutput' => 'Lydoutput',
 			'videoSettings.performanceOverlay' => 'Ydelsesoverlay',

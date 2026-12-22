@@ -1410,8 +1410,8 @@ class _TranslationsVideoSettingsNb extends TranslationsVideoSettingsEn {
 	@override String get playbackSpeed => 'Avspillingshastighet';
 	@override String get zoom => 'Zoom';
 	@override String get sleepTimer => 'Søvntimer';
-	@override String get audioSync => 'Lydsynkronisering';
-	@override String get subtitleSync => 'Undertekstsynkronisering';
+	@override String get audioSync => 'Lydforsinkelse';
+	@override String get subtitleSync => 'Undertekstforsinkelse';
 	@override String get hdr => 'HDR';
 	@override String get audioOutput => 'Lydutgang';
 	@override String get performanceOverlay => 'Ytelsesoverlegg';
@@ -3457,8 +3457,8 @@ extension on TranslationsNb {
 			'videoSettings.playbackSpeed' => 'Avspillingshastighet',
 			'videoSettings.zoom' => 'Zoom',
 			'videoSettings.sleepTimer' => 'Søvntimer',
-			'videoSettings.audioSync' => 'Lydsynkronisering',
-			'videoSettings.subtitleSync' => 'Undertekstsynkronisering',
+			'videoSettings.audioSync' => 'Lydforsinkelse',
+			'videoSettings.subtitleSync' => 'Undertekstforsinkelse',
 			'videoSettings.hdr' => 'HDR',
 			'videoSettings.audioOutput' => 'Lydutgang',
 			'videoSettings.performanceOverlay' => 'Ytelsesoverlegg',

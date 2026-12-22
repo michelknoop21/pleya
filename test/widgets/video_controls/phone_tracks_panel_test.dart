@@ -4,6 +4,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart' show SemanticsAction;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pleya/automation/automation_ids.dart';
 import 'package:pleya/automation/automation_node.dart';
@@ -13,8 +14,10 @@ import 'package:pleya/media/media_source_info.dart';
 import 'package:pleya/media/media_version.dart';
 import 'package:pleya/models/transcode_quality_preset.dart';
 import 'package:pleya/mpv/mpv.dart';
+import 'package:pleya/services/pip_service.dart';
 import 'package:pleya/services/settings_service.dart';
 import 'package:pleya/theme/mono_theme.dart';
+import 'package:pleya/utils/app_logger.dart';
 import 'package:pleya/widgets/overlay_sheet.dart';
 import 'package:pleya/widgets/video_controls/models/track_controls_state.dart';
 import 'package:pleya/widgets/video_controls/sheets/phone_panel_widgets.dart';
@@ -318,12 +321,28 @@ void main() {
       expect(find.byType(PhoneTracksPanel), findsOneWidget);
     });
 
-    playerTest('while a source loads the panel waits instead of showing the old tracks', (tester) async {
+    // The old sheet listed audio from two tracks on, so a single one was never
+    // a choice that could store a preference.
+    playerTest('the old sheet did not offer a single audio track either', (tester) async {
+      await pumpPhonePlayer(
+        tester,
+        player: PhonePlayer(
+          tracks: Tracks(audio: [_audio[0]], subtitle: _subtitles),
+        ),
+        platform: TargetPlatform.android,
+      );
+      await _openPanel(tester);
+      expect(find.byType(TrackSheet), findsOneWidget);
+      expect(find.textContaining('Main'), findsNothing);
+      expect(find.textContaining('Signs'), findsOneWidget);
+    });
+
+    playerTest('while a source loads the track lists wait instead of showing the old tracks', (tester) async {
       final rig = await pumpPhonePlayer(tester, player: _player(), source: _serverSource, firstFrame: false);
       rig.chrome.show();
       await _settle(tester);
       await _openPanel(tester);
-      for (final tab in PhoneTracksTab.values) {
+      for (final tab in [PhoneTracksTab.audio, PhoneTracksTab.subtitles]) {
         await _tap(tester, _node(AutomationIds.playerPanelTab, tab.name));
         expect(find.text('Loading tracks'), findsOneWidget, reason: tab.name);
         expect(_node(AutomationIds.playerSourceChoice), findsNothing, reason: tab.name);
@@ -331,8 +350,87 @@ void main() {
       rig.hasFirstFrame.value = true;
       await _settle(tester);
       expect(find.text('Loading tracks'), findsNothing);
-      expect(_choice('quality.original'), findsOneWidget);
+      expect(_choice('subtitle.0'), findsOneWidget);
     });
+
+    // A source that never reaches its first frame is why someone picks a lower
+    // quality, so that list never waits. The old sheet never did either.
+    for (final (name, text, want) in [
+      ('quality', '720p 4', 'source=(null, p720_4mbps, null, null)'),
+      ('version', '4K', 'source=(1, null, null, null)'),
+    ]) {
+      playerTest('before the first frame a $name can be chosen, as in the old sheet', (tester) async {
+        for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+          for (final viaSettings in [if (platform == TargetPlatform.iOS) false, true]) {
+            final rig = await pumpPhonePlayer(
+              tester,
+              player: _player(),
+              source: _serverSource,
+              firstFrame: false,
+              platform: platform,
+            );
+            if (viaSettings) {
+              await _tap(tester, _node(AutomationIds.playerSettingsButton));
+              await _tap(tester, _node(AutomationIds.playerSettingsQuality));
+            } else {
+              await _openPanel(tester, PhoneTracksTab.quality);
+            }
+            expect(find.text('Loading tracks'), findsNothing);
+            rig.log.clear();
+            await _tap(tester, find.textContaining(text).last);
+            expect(rig.log, [want], reason: '$platform, via settings: $viaSettings');
+            await endPhonePlayer(tester);
+          }
+        }
+      });
+    }
+
+    playerTest('a live channel makes no claim about its quality', (tester) async {
+      await pumpPhonePlayer(tester, player: _player(), source: const PhoneSource(live: true));
+      await _openPanel(tester, PhoneTracksTab.quality);
+      expect(_choice('quality.original'), findsOneWidget);
+      expect(find.text('This source only plays in original quality'), findsNothing);
+    });
+
+    playerTest('the labelling of the subtitle tracks is logged for diagnosis', (tester) async {
+      const odd = SubtitleTrack(id: 'log-me', title: 'Diagnose', language: 'eng');
+      await pumpPhonePlayer(
+        tester,
+        player: PhonePlayer(
+          tracks: const Tracks(audio: _audio, subtitle: [odd]),
+        ),
+      );
+      MemoryLogOutput.clearLogs();
+      await _openPanel(tester);
+      expect(MemoryLogOutput.getLogs().where((entry) => entry.message.contains('log-me/eng/Diagnose')), hasLength(1));
+    });
+
+    for (final what in ['panel', 'delay bar']) {
+      playerTest('picture in picture closes the $what, so it cannot come back stale', (tester) async {
+        final pip = PipService().isPipActive;
+        addTearDown(() => pip.value = false);
+        final rig = await pumpPhonePlayer(tester, player: _player(playing: true), source: _serverSource);
+        await _openPanel(tester);
+        if (what == 'delay bar') await _tap(tester, _row('subtitle_sync'));
+        pip.value = true;
+        await _settle(tester);
+        rig.source.value = const PhoneSource();
+        await _settle(tester);
+        pip.value = false;
+        await _settle(tester);
+        expect(find.byType(PhoneTracksPanel), findsNothing);
+        expect(find.byType(PhoneSyncBar), findsNothing);
+        rig.chrome.show();
+        await _settle(tester);
+        await _openPanel(tester, PhoneTracksTab.quality);
+        expect(_choice('quality.original'), findsOneWidget);
+        expect(_choice('quality.p720_4mbps'), findsNothing);
+        await tester.tapAt(const Offset(190, 120));
+        await _settle(tester);
+        await tester.pump(const Duration(seconds: 20));
+        expect(rig.chrome.controlsVisible, isFalse, reason: 'the hold is released');
+      });
+    }
 
     playerTest('new tracks and a new source reach the open panel', (tester) async {
       final rig = await pumpPhonePlayer(tester, player: _player());
@@ -367,6 +465,47 @@ void main() {
       final panel = tester.getRect(find.byType(PhoneTracksPanel));
       expect(row.top, greaterThan(panel.top + kPhonePanelTabHeight));
       expect(row.bottom, lessThan(panel.bottom));
+    });
+  });
+
+  group('the fade at the edge of a long list', () {
+    PhonePanelEdgeFadeState fade(WidgetTester tester) => tester.state(find.byType(PhonePanelEdgeFade));
+
+    playerTest('shows while there is more, is gone at the end and lets taps through', (tester) async {
+      final many = [for (var i = 0; i < 40; i++) SubtitleTrack(id: 'm$i', title: 'Track $i')];
+      final rig = await pumpPhonePlayer(
+        tester,
+        player: PhonePlayer(
+          tracks: Tracks(audio: _audio, subtitle: many),
+          selection: TrackSelection(audio: _audio[0], subtitle: SubtitleTrack.off),
+        ),
+      );
+      await _openPanel(tester);
+      expect(fade(tester).top, 0);
+      expect(fade(tester).bottom, PhonePanelEdgeFade.extent);
+      final scrollable = tester.state<ScrollableState>(
+        find.descendant(of: find.byType(PhonePanelEdgeFade), matching: find.byType(Scrollable)),
+      );
+      scrollable.position.jumpTo(200);
+      await tester.pump();
+      expect(fade(tester).top, PhonePanelEdgeFade.extent);
+      scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
+      await tester.pump();
+      expect(fade(tester).bottom, 0);
+      scrollable.position.jumpTo(0);
+      await tester.pump();
+      rig.log.clear();
+      final area = tester.getRect(find.byType(PhonePanelEdgeFade));
+      await tester.tapAt(Offset(area.center.dx, area.bottom - 4));
+      await _settle(tester);
+      expect(rig.log.where((l) => l.startsWith('onSubtitle=m')), hasLength(1));
+    });
+
+    playerTest('is absent on a list that fits', (tester) async {
+      await pumpPhonePlayer(tester, player: _player());
+      await _openPanel(tester);
+      expect(fade(tester).top, 0);
+      expect(fade(tester).bottom, 0);
     });
   });
 
@@ -420,6 +559,75 @@ void main() {
     }
   });
 
+  group('how a delay is written', () {
+    for (final (offset, want) in [
+      (0, '0\u00A0ms'),
+      (100, '+100\u00A0ms'),
+      (-100, '-100\u00A0ms'),
+      (15000, '+15.0\u00A0s'),
+    ]) {
+      playerTest('$offset reads the same on the panel, in settings and on the bar', (tester) async {
+        final handle = tester.ensureSemantics();
+        await SettingsService.instance.write(SettingsService.subtitleSyncOffset, offset);
+        await pumpPhonePlayer(tester, player: _player());
+        await _tap(tester, _node(AutomationIds.playerSettingsButton));
+        await tester.scrollUntilVisible(find.text('Subtitle Delay'), 120, scrollable: find.byType(Scrollable).last);
+        expect(
+          find.descendant(
+            of: find.ancestor(of: find.text('Subtitle Delay'), matching: find.byType(ListTile)),
+            matching: find.text(want),
+          ),
+          findsOneWidget,
+        );
+        await tester.tapAt(const Offset(190, 70));
+        await _settle(tester);
+        await _openPanel(tester);
+        expect(find.descendant(of: _row('subtitle_sync'), matching: find.text(want)), findsOneWidget);
+        await _tap(tester, _row('subtitle_sync'));
+        final bar = find.byType(PhoneSyncBar);
+        expect(find.descendant(of: bar, matching: find.text(want)), findsOneWidget);
+        expect(find.descendant(of: bar, matching: find.text('Subtitle Delay')), findsOneWidget);
+        expect(find.semantics.byValue(want), findsOne);
+        handle.dispose();
+      });
+    }
+
+    playerTest('Dutch calls both delays a delay', (tester) async {
+      await tester.runAsync(() => LocaleSettings.setLocale(AppLocale.nl));
+      expect(t.videoSettings.audioSync, 'Audiovertraging');
+      expect(t.videoSettings.subtitleSync, 'Ondertitelvertraging');
+    });
+
+    // The row that opens the bar and the title of the bar use the same word.
+    playerTest('in every language the bar is named after the row', (tester) async {
+      const stems = {
+        AppLocale.bg: 'забавяне',
+        AppLocale.da: 'forsinkelse',
+        AppLocale.de: 'verzögerung',
+        AppLocale.en: 'delay',
+        AppLocale.es: 'retraso',
+        AppLocale.fr: 'décalage',
+        AppLocale.it: 'ritardo',
+        AppLocale.ja: '遅延',
+        AppLocale.ko: '지연',
+        AppLocale.nb: 'forsinkelse',
+        AppLocale.nl: 'vertraging',
+        AppLocale.pl: 'opóźnienie',
+        AppLocale.pt: 'atraso',
+        AppLocale.ru: 'задержка',
+        AppLocale.sv: 'fördröjning',
+        AppLocale.zh: '延迟',
+      };
+      for (final locale in AppLocale.values) {
+        await tester.runAsync(() => LocaleSettings.setLocale(locale));
+        final stem = stems[locale]!;
+        expect(t.videoControls.tracksPanel.delay.toLowerCase(), contains(stem), reason: '$locale');
+        expect(t.videoSettings.audioSync.toLowerCase(), contains(stem), reason: '$locale');
+        expect(t.videoSettings.subtitleSync.toLowerCase(), contains(stem), reason: '$locale');
+      }
+    });
+  });
+
   group('the settings sheet', () {
     playerTest('its quality row opens the panel on the quality tab', (tester) async {
       await pumpPhonePlayer(tester, player: _player(), source: _serverSource);
@@ -447,7 +655,7 @@ void main() {
     });
 
     playerTest('keeps speed, sleep timer and both delays', (tester) async {
-      await pumpPhonePlayer(tester, player: _player(), source: _serverSource);
+      final rig = await pumpPhonePlayer(tester, player: _player(), source: _serverSource);
       await _tap(tester, _node(AutomationIds.playerSettingsButton));
       for (final label in [
         t.videoSettings.playbackSpeed,
@@ -460,6 +668,11 @@ void main() {
       }
       await _tap(tester, find.text(t.videoSettings.subtitleSync));
       expect(find.byType(PhoneSyncBar), findsOneWidget);
+      // The bar from here holds the controls just like the one from the panel.
+      rig.chrome.setPlaying(false);
+      rig.chrome.setPlaying(true);
+      await tester.pump(const Duration(seconds: 20));
+      expect(rig.chrome.controlsVisible, isTrue);
     });
   });
 
@@ -516,6 +729,31 @@ void main() {
   });
 
   group('accessibility', () {
+    playerTest('the VoiceOver escape gesture closes the panel', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpPhonePlayer(tester, player: _player());
+      await _openPanel(tester);
+      final panel = find.semantics.byPredicate((node) => node.getSemanticsData().hasAction(SemanticsAction.dismiss));
+      final node = panel.evaluate().where((n) => n.label == 'Audio, subtitles and quality').single;
+      node.owner!.performAction(node.id, SemanticsAction.dismiss);
+      await _settle(tester);
+      expect(find.byType(PhoneTracksPanel), findsNothing);
+      handle.dispose();
+    });
+
+    playerTest('at 200% the three tab words are the same size', (tester) async {
+      await pumpPhonePlayer(tester, player: _player(), size: const Size(375, 667), textScale: 2);
+      // The player's own time label, see the layout tests.
+      tester.takeException();
+      await _openPanel(tester);
+      final heights = {
+        for (final label in ['Subtitles', 'Audio', 'Quality'])
+          tester.getSize(find.descendant(of: find.byType(PhonePanelTabBar), matching: find.text(label))).height,
+      };
+      expect(heights, hasLength(1));
+      expect(heights.single, greaterThan(15 * 1.2), reason: 'still larger than at 100%');
+    });
+
     playerTest('tabs and rows say what they are and which one is chosen', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpPhonePlayer(tester, player: _player());

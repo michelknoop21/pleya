@@ -117,8 +117,8 @@ class _PhoneTracksPanelState extends State<PhoneTracksPanel> {
             Expanded(
               child: _TabBody(
                 // A fresh scroll position per tab, and again once the new
-                // tracks are in.
-                key: ValueKey((_tab, loading)),
+                // tracks are in. The quality list never waits.
+                key: ValueKey((_tab, loading && _tab != PhoneTracksTab.quality)),
                 builder: (context, selectedKey) => switch (_tab) {
                   PhoneTracksTab.subtitles => _SubtitlesTab(
                     player: widget.player,
@@ -134,7 +134,7 @@ class _PhoneTracksPanelState extends State<PhoneTracksPanel> {
                     selectedKey: selectedKey,
                     onOpenSync: widget.onOpenAudioSync,
                   ),
-                  PhoneTracksTab.quality => _QualityTab(state: state, loading: loading, selectedKey: selectedKey),
+                  PhoneTracksTab.quality => _QualityTab(state: state, selectedKey: selectedKey),
                 },
               ),
             ),
@@ -202,10 +202,12 @@ class _TabBodyState extends State<_TabBody> {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      controller: _controller,
-      padding: const EdgeInsets.fromLTRB(kPhonePanelMargin, 14, kPhonePanelMargin, 16),
-      child: widget.builder(context, _selectedKey),
+    return PhonePanelEdgeFade(
+      child: SingleChildScrollView(
+        controller: _controller,
+        padding: const EdgeInsets.fromLTRB(kPhonePanelMargin, 14, kPhonePanelMargin, 16),
+        child: widget.builder(context, _selectedKey),
+      ),
     );
   }
 }
@@ -279,7 +281,7 @@ class _SubtitlesTab extends StatelessWidget {
                     ),
                     PhonePanelRow(
                       title: t.videoControls.tracksPanel.delay,
-                      value: _delayLabel(state.subtitleSyncOffset),
+                      value: formatPhoneSyncOffset(state.subtitleSyncOffset.toDouble()),
                       chevron: true,
                       onTap: onOpenSync,
                       automationId: AutomationIds.playerPanelRow,
@@ -320,6 +322,7 @@ class _SubtitlesTab extends StatelessWidget {
   }
 
   List<Widget> _playerRows(BuildContext context, List<SubtitleTrack> tracks, TrackSelection selection) {
+    logSubtitleLabelingDiagnostics(surface: 'sheet', playerTracks: tracks, serverTracks: state.sourceSubtitleMetadata);
     final actions = TrackChoiceActions(player: player, state: state);
     final primary = selection.subtitle;
     final isOff = primary == null || primary.id == 'no';
@@ -428,12 +431,6 @@ class _SubtitlesTab extends StatelessWidget {
   }
 }
 
-/// Without the plus sign that [formatSyncOffset] gives a zero.
-String _delayLabel(int offset) {
-  final label = formatSyncOffset(offset.toDouble());
-  return offset == 0 ? label.substring(1) : label;
-}
-
 String _textSizeLabel(int size) {
   final labels = t.videoControls.tracksPanel;
   return switch (kTvPanelSubtitleSizes.indexOf(size)) {
@@ -514,7 +511,7 @@ class _AudioTab extends StatelessWidget {
               children: [
                 PhonePanelRow(
                   title: t.videoControls.tracksPanel.delay,
-                  value: _delayLabel(state.audioSyncOffset),
+                  value: formatPhoneSyncOffset(state.audioSyncOffset.toDouble()),
                   chevron: true,
                   onTap: onOpenSync,
                   automationId: AutomationIds.playerPanelRow,
@@ -601,16 +598,14 @@ class _AudioTab extends StatelessWidget {
 
 class _QualityTab extends StatelessWidget {
   final TrackControlsState state;
-  final bool loading;
   final GlobalKey selectedKey;
 
-  const _QualityTab({required this.state, required this.loading, required this.selectedKey});
+  const _QualityTab({required this.state, required this.selectedKey});
 
   @override
   Widget build(BuildContext context) {
-    if (loading) {
-      return PhonePanelCard(children: [PhonePanelNote(t.videoControls.tracksPanel.loading, busy: true)]);
-    }
+    // No waiting for the first frame here: a source that never gets there is
+    // the very reason to pick a lower quality.
     final source = versionSourceFigures(state.availableVersions, state.selectedMediaIndex);
     String? estimate(TranscodeQualityPreset preset) => qualityPresetSizeEstimate(
       preset: preset,
@@ -668,7 +663,9 @@ class _QualityTab extends StatelessWidget {
               else
                 PhonePanelRow(
                   title: qualityPresetLabel(TranscodeQualityPreset.original),
-                  detail: t.videoControls.tracksPanel.originalOnly,
+                  // A live channel can run through a conversion the viewer does not
+                  // steer, so this row makes no claim about it.
+                  detail: state.isLive ? null : t.videoControls.tracksPanel.originalOnly,
                   value: estimate(TranscodeQualityPreset.original),
                   selected: true,
                   automationId: AutomationIds.playerSourceChoice,

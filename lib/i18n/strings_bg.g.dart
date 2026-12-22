@@ -1410,8 +1410,8 @@ class _TranslationsVideoSettingsBg extends TranslationsVideoSettingsEn {
 	@override String get playbackSpeed => 'Скорост на възпроизвеждане';
 	@override String get zoom => 'Мащаб';
 	@override String get sleepTimer => 'Таймер за заспиване';
-	@override String get audioSync => 'Синхронизация на аудио';
-	@override String get subtitleSync => 'Синхронизация на субтитри';
+	@override String get audioSync => 'Забавяне на аудиото';
+	@override String get subtitleSync => 'Забавяне на субтитрите';
 	@override String get hdr => 'HDR';
 	@override String get audioOutput => 'Аудио изход';
 	@override String get performanceOverlay => 'Оверлей за производителност';
@@ -3457,8 +3457,8 @@ extension on TranslationsBg {
 			'videoSettings.playbackSpeed' => 'Скорост на възпроизвеждане',
 			'videoSettings.zoom' => 'Мащаб',
 			'videoSettings.sleepTimer' => 'Таймер за заспиване',
-			'videoSettings.audioSync' => 'Синхронизация на аудио',
-			'videoSettings.subtitleSync' => 'Синхронизация на субтитри',
+			'videoSettings.audioSync' => 'Забавяне на аудиото',
+			'videoSettings.subtitleSync' => 'Забавяне на субтитрите',
 			'videoSettings.hdr' => 'HDR',
 			'videoSettings.audioOutput' => 'Аудио изход',
 			'videoSettings.performanceOverlay' => 'Оверлей за производителност',

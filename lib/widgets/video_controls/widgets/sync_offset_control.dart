@@ -206,7 +206,7 @@ class _SyncOffsetControlState extends State<SyncOffsetControl> {
         Row(
           children: [
             labelled(
-              t.videoControls.minusTime(amount: '100', unit: 'ms'),
+              t.videoControls.minusTime(amount: '100', unit: '\u00A0ms'),
               _buildStepButton(
                 icon: Symbols.remove_rounded,
                 onTap: _decrementOffset,
@@ -217,12 +217,15 @@ class _SyncOffsetControlState extends State<SyncOffsetControl> {
             Expanded(
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(formatSyncOffset(_currentOffset), style: const TextStyle(fontSize: 20, fontWeight: .bold)),
+                child: Text(
+                  formatPhoneSyncOffset(_currentOffset),
+                  style: const TextStyle(fontSize: 20, fontWeight: .bold),
+                ),
               ),
             ),
             const SizedBox(width: 8),
             labelled(
-              t.videoControls.addTime(amount: '100', unit: 'ms'),
+              t.videoControls.addTime(amount: '100', unit: '\u00A0ms'),
               _buildStepButton(
                 icon: Symbols.add_rounded,
                 onTap: _incrementOffset,
@@ -245,7 +248,7 @@ class _SyncOffsetControlState extends State<SyncOffsetControl> {
             divisions: _sliderDivisions,
             activeColor: Theme.of(context).colorScheme.primary,
             inactiveColor: Theme.of(context).colorScheme.outlineVariant,
-            semanticFormatterCallback: formatSyncOffset,
+            semanticFormatterCallback: formatPhoneSyncOffset,
             onChanged: (value) => setState(() => _currentOffset = value),
             onChangeEnd: _applyOffset,
           ),

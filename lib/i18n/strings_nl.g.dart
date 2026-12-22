@@ -1830,7 +1830,7 @@ class _TranslationsVideoSettingsNl extends TranslationsVideoSettingsEn {
 	@override String get zoom => 'Zoom';
 	@override String get sleepTimer => 'Slaaptimer';
 	@override String get audioSync => 'Audiovertraging';
-	@override String get subtitleSync => 'Ondertitel synchronisatie';
+	@override String get subtitleSync => 'Ondertitelvertraging';
 	@override String get hdr => 'HDR';
 	@override String get audioOutput => 'Audio-uitvoer';
 	@override String get performanceOverlay => 'Prestatie-overlay';
@@ -6287,7 +6287,7 @@ extension on TranslationsNl {
 			'videoSettings.zoom' => 'Zoom',
 			'videoSettings.sleepTimer' => 'Slaaptimer',
 			'videoSettings.audioSync' => 'Audiovertraging',
-			'videoSettings.subtitleSync' => 'Ondertitel synchronisatie',
+			'videoSettings.subtitleSync' => 'Ondertitelvertraging',
 			'videoSettings.hdr' => 'HDR',
 			'videoSettings.audioOutput' => 'Audio-uitvoer',
 			'videoSettings.performanceOverlay' => 'Prestatie-overlay',

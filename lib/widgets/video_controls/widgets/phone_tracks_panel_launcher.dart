@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
 
 import '../../../mpv/mpv.dart';
+import '../../../services/pip_service.dart';
 import '../../../widgets/overlay_sheet.dart';
 import '../models/track_controls_state.dart';
 import '../sheets/phone_sync_bar.dart';
 import '../sheets/phone_tracks_panel.dart';
 
-/// Opens the iPhone's [PhoneTracksPanel] for the buttons under [builder] and
-/// feeds it: while the panel is open, every rebuild of the player's controls
+typedef PhoneSheetOpeners = ({ValueChanged<PhoneTracksTab> panel, void Function({required bool isSubtitle}) syncBar});
+
+/// Opens the iPhone's [PhoneTracksPanel] and delay bar for the buttons under
+/// [builder] and feeds them: while the panel is open, every rebuild of the player's controls
 /// reaches it, and the player keeps its controls on screen.
 class PhoneTracksPanelLauncher extends StatefulWidget {
   final Player player;
   final TrackControlsState state;
-  final Widget Function(BuildContext context, ValueChanged<PhoneTracksTab> openPanel) builder;
+  final Widget Function(BuildContext context, PhoneSheetOpeners open) builder;
 
   const PhoneTracksPanelLauncher({super.key, required this.player, required this.state, required this.builder});
 
@@ -28,6 +31,27 @@ class _PhoneTracksPanelLauncherState extends State<PhoneTracksPanelLauncher> {
   /// in between.
   int _openSheets = 0;
 
+  final _isPipActive = PipService().isPipActive;
+  late OverlaySheetController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _isPipActive.addListener(_closeForPip);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _controller = OverlaySheetController.of(context);
+  }
+
+  /// Picture in picture takes the controls away, and with them what feeds the
+  /// panel. It would come back listing the tracks of an earlier source.
+  void _closeForPip() {
+    if (_isPipActive.value && _openSheets > 0) _controller.close();
+  }
+
   @override
   void didUpdateWidget(PhoneTracksPanelLauncher oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -41,6 +65,7 @@ class _PhoneTracksPanelLauncherState extends State<PhoneTracksPanelLauncher> {
 
   @override
   void dispose() {
+    _isPipActive.removeListener(_closeForPip);
     _state.dispose();
     super.dispose();
   }
@@ -56,25 +81,24 @@ class _PhoneTracksPanelLauncherState extends State<PhoneTracksPanelLauncher> {
 
   void _openPanel(PhoneTracksTab tab) {
     _state.value = widget.state;
-    final controller = OverlaySheetController.of(context);
     _track(
-      controller.show<void>(
+      _controller.show<void>(
         showDragHandle: true,
         builder: (_) => PhoneTracksPanel(
           player: widget.player,
           state: _state,
           initialTab: tab,
-          onOpenAudioSync: () => _openSyncBar(controller, isSubtitle: false),
-          onOpenSubtitleSync: () => _openSyncBar(controller, isSubtitle: true),
+          onOpenAudioSync: () => _openSyncBar(isSubtitle: false),
+          onOpenSubtitleSync: () => _openSyncBar(isSubtitle: true),
         ),
       ),
     );
   }
 
-  void _openSyncBar(OverlaySheetController controller, {required bool isSubtitle}) {
+  void _openSyncBar({required bool isSubtitle}) {
     final state = widget.state;
     _track(
-      controller.show<void>(
+      _controller.show<void>(
         alignment: kPhoneSyncBarAlignment,
         constraints: kPhoneSyncBarConstraints,
         builder: (_) => PhoneSyncBar(
@@ -88,5 +112,5 @@ class _PhoneTracksPanelLauncherState extends State<PhoneTracksPanelLauncher> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(context, _openPanel);
+  Widget build(BuildContext context) => widget.builder(context, (panel: _openPanel, syncBar: _openSyncBar));
 }

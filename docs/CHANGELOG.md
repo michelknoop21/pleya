@@ -10,13 +10,19 @@ Keuze 5 van de UI-herziening van december (scherm I8), Roadmap A-10, branch
 `claude/speler-sporenpaneel`. Rij 20 in het iOS-register blijft open.
 
 - Eén knop opent één paneel met drie tabs. Tekstgrootte, vertraging en ondertitels zoeken staan erin;
-  tekstgrootte zat op de telefoon alleen in Instellingen.
+  tekstgrootte zat op de telefoon alleen in Instellingen. Een lange lijst vervaagt aan de rand waar
+  hij verder loopt.
 - Kiezen doet hetzelfde als voorheen: dezelfde spelersaanroepen en opgeslagen voorkeuren, ook offline.
+  Een enkel audiospoor staat er nu bij als wat er speelt; te kiezen was het ook eerder niet.
 - De bediening blijft staan zolang het paneel of de vertragingsbalk open is. Tijdens het wisselen van
-  bron toont het paneel dat het laadt in plaats van de oude sporen.
+  bron tonen de sporenlijsten dat ze laden. Kwaliteit en versie blijven dan te kiezen, ook als het
+  eerste beeld uitblijft. Picture-in-picture sluit het paneel.
 - De vertragingsbalk past nu op een iPhone in portret, en een lange versienaam drukt de titel in de
   afspeelinstellingen op de iPhone niet meer weg.
-- iPad, Android-telefoon, desktop en tv houden hun eigen sheets en paneel.
+- "Ondertitel synchronisatie" heet nu "Ondertitelvertraging", en in alle talen gebruikt de titel
+  hetzelfde woord als de rij Vertraging. Dat geldt ook op de andere platforms en in Instellingen. Op de
+  iPhone staat er "0 ms" en "+100 ms", met spatie.
+- iPad, Android-telefoon, desktop en tv houden verder hun eigen sheets en paneel.
 
 ## [2026-12-14] Unified: een serie die servers verschillend indelen
 

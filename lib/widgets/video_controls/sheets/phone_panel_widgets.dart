@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -43,15 +45,43 @@ class PhonePanelTabBar extends StatelessWidget {
       decoration: BoxDecoration(color: phonePanelFill(context), borderRadius: BorderRadius.circular(14)),
       child: SizedBox(
         height: kPhonePanelTabHeight,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [for (var i = 0; i < tabs.length; i++) Expanded(child: _tab(context, i))],
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final fontSize = _fontSize(context, constraints.maxWidth / tabs.length - 2 * _labelInset);
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [for (var i = 0; i < tabs.length; i++) Expanded(child: _tab(context, i, fontSize))],
+            );
+          },
         ),
       ),
     );
   }
 
-  Widget _tab(BuildContext context, int index) {
+  static const double _labelInset = 11;
+
+  static TextStyle _style(double fontSize, {required bool selected}) =>
+      TextStyle(fontSize: fontSize, height: 1.2, fontWeight: selected ? FontWeight.w700 : FontWeight.w500);
+
+  /// One size for all three words: the text size of the device, up to where the
+  /// longest one (bold, as when chosen) still fits its segment on one line.
+  double _fontSize(BuildContext context, double maxWidth) {
+    final wanted = math.min(MediaQuery.textScalerOf(context).scale(15), 28.0);
+    final base = DefaultTextStyle.of(context).style;
+    var widest = 0.0;
+    for (final tab in tabs) {
+      final painter = TextPainter(
+        text: TextSpan(text: tab.label, style: base.merge(_style(wanted, selected: true))),
+        textDirection: Directionality.of(context),
+        maxLines: 1,
+      )..layout();
+      widest = math.max(widest, painter.width);
+      painter.dispose();
+    }
+    return widest <= maxWidth ? wanted : wanted * maxWidth / widest * 0.99;
+  }
+
+  Widget _tab(BuildContext context, int index, double fontSize) {
     final tk = tokens(context);
     final tab = tabs[index];
     final selected = index == selectedIndex;
@@ -78,24 +108,75 @@ class PhonePanelTabBar extends StatelessWidget {
                 ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
-                  // Three words share one line at every text size: the label
-                  // grows until it fills its segment and stops there.
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
+                  child: Center(
                     child: Text(
                       tab.label,
                       maxLines: 1,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                        color: selected ? tk.bg : tk.textMuted,
-                      ),
+                      softWrap: false,
+                      textScaler: TextScaler.noScaling,
+                      style: _style(fontSize, selected: selected).copyWith(color: selected ? tk.bg : tk.textMuted),
                     ),
                   ),
                 ),
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Fades the edge of a scrolling list for as long as there is more behind it.
+/// Paint only: a row in the fade still takes its tap.
+class PhonePanelEdgeFade extends StatefulWidget {
+  static const double extent = 28;
+
+  final Widget child;
+
+  const PhonePanelEdgeFade({super.key, required this.child});
+
+  @override
+  State<PhonePanelEdgeFade> createState() => PhonePanelEdgeFadeState();
+}
+
+class PhonePanelEdgeFadeState extends State<PhonePanelEdgeFade> {
+  /// Height of each fade; shrinks to nothing over the last points of the list.
+  double top = 0;
+  double bottom = 0;
+
+  bool _onMetrics(ScrollMetrics metrics) {
+    final newTop = metrics.extentBefore.clamp(0.0, PhonePanelEdgeFade.extent);
+    final newBottom = metrics.extentAfter.clamp(0.0, PhonePanelEdgeFade.extent);
+    if (newTop != top || newBottom != bottom) {
+      setState(() {
+        top = newTop;
+        bottom = newBottom;
+      });
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: (notification) => _onMetrics(notification.metrics),
+      child: NotificationListener<ScrollUpdateNotification>(
+        onNotification: (notification) => _onMetrics(notification.metrics),
+        child: ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (bounds) {
+            final height = math.max(bounds.height, 1.0);
+            const solid = Color(0xFFFFFFFF);
+            const clear = Color(0x00FFFFFF);
+            return LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [top > 0 ? clear : solid, solid, solid, bottom > 0 ? clear : solid],
+              stops: [0, math.min(top / height, 0.5), math.max(1 - bottom / height, 0.5), 1],
+            ).createShader(bounds);
+          },
+          child: widget.child,
         ),
       ),
     );

@@ -129,6 +129,7 @@ class PhonePlayer extends FakeSyncPlayer {
 class PhoneSource {
   final MediaBackend backend;
   final bool offline;
+  final bool live;
   final List<MediaVersion> versions;
   final bool transcoding;
   final TranscodeQualityPreset preset;
@@ -142,6 +143,7 @@ class PhoneSource {
   const PhoneSource({
     this.backend = MediaBackend.plex,
     this.offline = false,
+    this.live = false,
     this.versions = const [],
     this.transcoding = false,
     this.preset = TranscodeQualityPreset.original,
@@ -265,6 +267,7 @@ Future<PhonePlayerRig> pumpPhonePlayer(
                         chromeController: chrome,
                         hasFirstFrame: hasFirstFrame,
                         isOfflinePlayback: s.offline,
+                        isLive: s.live,
                         availableVersions: s.versions,
                         selectedMediaIndex: 0,
                         selectedQualityPreset: s.preset,

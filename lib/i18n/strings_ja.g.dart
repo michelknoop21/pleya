@@ -1410,8 +1410,8 @@ class _TranslationsVideoSettingsJa extends TranslationsVideoSettingsEn {
 	@override String get playbackSpeed => '再生速度';
 	@override String get zoom => 'ズーム';
 	@override String get sleepTimer => 'スリープタイマー';
-	@override String get audioSync => '音声同期';
-	@override String get subtitleSync => '字幕同期';
+	@override String get audioSync => '音声の遅延';
+	@override String get subtitleSync => '字幕の遅延';
 	@override String get hdr => 'HDR';
 	@override String get audioOutput => '音声出力';
 	@override String get performanceOverlay => 'パフォーマンスオーバーレイ';
@@ -3457,8 +3457,8 @@ extension on TranslationsJa {
 			'videoSettings.playbackSpeed' => '再生速度',
 			'videoSettings.zoom' => 'ズーム',
 			'videoSettings.sleepTimer' => 'スリープタイマー',
-			'videoSettings.audioSync' => '音声同期',
-			'videoSettings.subtitleSync' => '字幕同期',
+			'videoSettings.audioSync' => '音声の遅延',
+			'videoSettings.subtitleSync' => '字幕の遅延',
 			'videoSettings.hdr' => 'HDR',
 			'videoSettings.audioOutput' => '音声出力',
 			'videoSettings.performanceOverlay' => 'パフォーマンスオーバーレイ',

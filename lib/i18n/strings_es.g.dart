@@ -1410,8 +1410,8 @@ class _TranslationsVideoSettingsEs extends TranslationsVideoSettingsEn {
 	@override String get playbackSpeed => 'Velocidad de reproducción';
 	@override String get zoom => 'Zoom';
 	@override String get sleepTimer => 'Temporizador de apagado';
-	@override String get audioSync => 'Sincronización de audio';
-	@override String get subtitleSync => 'Sincronización de subtítulos';
+	@override String get audioSync => 'Retraso de audio';
+	@override String get subtitleSync => 'Retraso de subtítulos';
 	@override String get hdr => 'HDR';
 	@override String get audioOutput => 'Salida de audio';
 	@override String get performanceOverlay => 'Indicador de rendimiento';
@@ -3457,8 +3457,8 @@ extension on TranslationsEs {
 			'videoSettings.playbackSpeed' => 'Velocidad de reproducción',
 			'videoSettings.zoom' => 'Zoom',
 			'videoSettings.sleepTimer' => 'Temporizador de apagado',
-			'videoSettings.audioSync' => 'Sincronización de audio',
-			'videoSettings.subtitleSync' => 'Sincronización de subtítulos',
+			'videoSettings.audioSync' => 'Retraso de audio',
+			'videoSettings.subtitleSync' => 'Retraso de subtítulos',
 			'videoSettings.hdr' => 'HDR',
 			'videoSettings.audioOutput' => 'Salida de audio',
 			'videoSettings.performanceOverlay' => 'Indicador de rendimiento',

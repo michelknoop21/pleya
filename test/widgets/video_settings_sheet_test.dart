@@ -109,8 +109,8 @@ void main() {
 
     await _pumpSheetInHost(tester, canvas: tvCanvas);
 
-    await tester.scrollUntilVisible(find.text('Audio Sync'), 300, scrollable: find.byType(Scrollable).first);
-    await tester.tap(find.text('Audio Sync'));
+    await tester.scrollUntilVisible(find.text('Audio Delay'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Audio Delay'));
     await tester.pumpAndSettle();
 
     final bar = tester.getRect(

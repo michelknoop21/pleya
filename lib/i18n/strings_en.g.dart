@@ -4409,11 +4409,11 @@ class TranslationsVideoSettingsEn {
 	/// en: 'Sleep Timer'
 	String get sleepTimer => 'Sleep Timer';
 
-	/// en: 'Audio Sync'
-	String get audioSync => 'Audio Sync';
+	/// en: 'Audio Delay'
+	String get audioSync => 'Audio Delay';
 
-	/// en: 'Subtitle Sync'
-	String get subtitleSync => 'Subtitle Sync';
+	/// en: 'Subtitle Delay'
+	String get subtitleSync => 'Subtitle Delay';
 
 	/// en: 'HDR'
 	String get hdr => 'HDR';
@@ -12433,8 +12433,8 @@ extension on Translations {
 			'videoSettings.playbackSpeed' => 'Playback Speed',
 			'videoSettings.zoom' => 'Zoom',
 			'videoSettings.sleepTimer' => 'Sleep Timer',
-			'videoSettings.audioSync' => 'Audio Sync',
-			'videoSettings.subtitleSync' => 'Subtitle Sync',
+			'videoSettings.audioSync' => 'Audio Delay',
+			'videoSettings.subtitleSync' => 'Subtitle Delay',
 			'videoSettings.hdr' => 'HDR',
 			'videoSettings.audioOutput' => 'Audio Output',
 			'videoSettings.performanceOverlay' => 'Performance Overlay',
