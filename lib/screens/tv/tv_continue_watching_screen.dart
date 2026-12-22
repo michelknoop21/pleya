@@ -217,7 +217,8 @@ class TvContinueWatchingScreenState extends State<TvContinueWatchingScreen>
                 clientFor: _clientFor,
                 focusNode: cell.focusNode,
                 onSelect: () => activateDiscoveryGroup(group, containerId: tvContinueWatchingSurface),
-                onContextMenu: () => openDiscoveryContextMenu(group, isInContinueWatching: true),
+                onContextMenu: () =>
+                    openDiscoveryContextMenu(group, isInContinueWatching: true, containerId: tvContinueWatchingSurface),
                 onFocusChange: cell.onFocusChange,
                 onNavigateUp: cell.onNavigateUp,
                 onNavigateDown: cell.onNavigateDown,

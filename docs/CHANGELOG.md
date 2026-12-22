@@ -4,6 +4,19 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-22] Meer info in Verder kijken opent de titel (Apple TV)
+
+Roadmap A-11, CW-INFO1, branch `claude/oude-fixes-1`. Overgenomen uit PR #602.
+
+- Lang Select op een aflevering in Verder kijken en dan Meer info opent de serie, op de juiste
+  aflevering. Het begon eerst af te spelen.
+- Terug zet de focus weer op dezelfde kaart. Dat geldt ook in het volledige overzicht.
+- Korte Select is niet veranderd: een film opent zijn pagina, een aflevering volgt de instelling
+  Aflevering-actie.
+- Na een verversing blijft een kaart in zijn eigen groep van het overzicht staan (Hervatten of
+  Volgende afleveringen).
+- Niet gedraaid: tvOS-simulator en Apple TV.
+
 ## [2026-12-22] Detailknoppen: één notatie en de reviewpunten
 
 Vervolg op schermkeuze 3 en 10, Roadmap A-05 en A-25, branch `claude/detail-knoppen`.

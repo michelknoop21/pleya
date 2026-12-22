@@ -41,6 +41,7 @@ import 'package:pleya/navigation/tv/tv_content_route_registry.dart';
 import 'package:pleya/navigation/tv/tv_destination.dart';
 import 'package:pleya/navigation/tv/tv_navigation_coordinator.dart';
 import 'package:pleya/focus/focus_memory_tracker.dart';
+import 'package:pleya/profiles/active_profile_provider.dart';
 import 'package:pleya/providers/discover_provider.dart';
 import 'package:pleya/providers/hidden_libraries_provider.dart';
 import 'package:pleya/providers/home_custom_rows_provider.dart';
@@ -50,6 +51,7 @@ import 'package:pleya/providers/multi_server_provider.dart';
 import 'package:pleya/providers/offline_mode_provider.dart';
 import 'package:pleya/providers/tv_home_projection_provider.dart';
 import 'package:pleya/providers/unified_catalogs.dart';
+import 'package:pleya/screens/media_detail_screen.dart';
 import 'package:pleya/screens/tv/tv_root_shell.dart';
 import 'package:pleya/services/data_aggregation_service.dart';
 import 'package:pleya/services/multi_server_manager.dart';
@@ -239,6 +241,15 @@ class _ImmediateRowLoader implements HomeCustomRowLoader {
   @override
   Future<HomeCustomRowContent> load(HomeCustomRow row, {required int limit}) async =>
       HomeCustomRowContent(groups: groups, isExact: true);
+}
+
+/// No active profile: activation then skips the cross-server source fan-out.
+class _NoActiveProfile extends ChangeNotifier implements ActiveProfileProvider {
+  @override
+  String? get activeId => null;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 void main() {
@@ -1319,6 +1330,100 @@ void main() {
 
       expect(focusedTile(), isNull, reason: 'the focus left the rows');
       expect(FocusManager.instance.primaryFocus?.debugLabel, isNot(startsWith('tvDiscoveryTile_')));
+    });
+  });
+
+  group('Verder kijken: Meer info opens the title, Select keeps its own behaviour', () {
+    late List<TvNestedRoute> opened;
+
+    Future<void> bootRow(WidgetTester tester, MediaItem item) async {
+      opened = [];
+      Future<Object?> capture(TvNestedRoute route) async {
+        opened.add(route);
+        return null;
+      }
+
+      tvContentRouteRegistry.attach(capture);
+      addTearDown(() => tvContentRouteRegistry.detach(capture));
+      addTearDown(SelectKeyUpSuppressor.clearSuppression);
+      final profile = _NoActiveProfile();
+      addTearDown(profile.dispose);
+      await boot(
+        tester,
+        latestMovies: twoRecentFilms(),
+        onDeck: [item],
+        extraProviders: () => [ChangeNotifierProvider<ActiveProfileProvider>.value(value: profile)],
+      );
+      // The defaults, spelled out: both settings say "play".
+      final settings = SettingsService.instance;
+      expect(settings.read(SettingsService.episodeAction), EpisodeAction.play);
+      expect(settings.read(SettingsService.continueWatchingAction), ContinueWatchingAction.play);
+      tileNode(tester, rows(tester).first.hub.groups.single.groupId).requestFocus();
+      await tester.pump();
+      SelectKeyUpSuppressor.clearSuppression();
+    }
+
+    // Bounded on purpose: a player opened by mistake never settles, and that
+    // has to fail this group rather than hang it.
+    Future<void> pumpRoute(WidgetTester tester) async {
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    MediaDetailScreen detail(WidgetTester tester) =>
+        opened.single.builder(tester.element(find.byType(TvContentFeed))) as MediaDetailScreen;
+
+    testWidgets('More info on an episode opens its series, and Back returns to the card', (tester) async {
+      await bootRow(tester, _episode('e1', show: 'Harbourlight', season: 2, episode: 4));
+      final row = rows(tester).first.hub;
+
+      await holdSelect(tester);
+      expect(opened, isEmpty, reason: 'the long press only opens the menu');
+      await activateByLabel(tester, t.tvContextMenu.moreInfo);
+      await pumpRoute(tester);
+
+      expect(opened, hasLength(1), reason: 'More info must open a page, not the player');
+      expect(detail(tester).metadata.id, 'show-harbourlight');
+      expect(detail(tester).initialEpisodeId, 'e1');
+
+      // The shell hands this target back on pop. Without the row in it the
+      // feed cannot tell which rail the card sits in.
+      expect(opened.single.restoreTarget?.containerId, row.hubId);
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+      final feed = tester.state<TvContentFeedState>(find.byType(TvContentFeed));
+      expect(feed.restoreTvFocus(opened.single.restoreTarget!), isTrue);
+      await tester.pump();
+      expect(tileNode(tester, row.groups.single.groupId).hasFocus, isTrue);
+    });
+
+    testWidgets('More info on a film opens its detail page', (tester) async {
+      await bootRow(tester, _film('dune-nas', title: 'Dune').copyWith(viewOffsetMs: 600000));
+      await holdSelect(tester);
+      await activateByLabel(tester, t.tvContextMenu.moreInfo);
+      await pumpRoute(tester);
+      expect(detail(tester).metadata.id, 'dune-nas');
+    });
+
+    // Owner decision still open (22 December 2026): a short Select on a film
+    // opens its page. It must not start playing as a side effect of More info.
+    testWidgets('a short Select on a film still opens its detail page instead of playing', (tester) async {
+      await bootRow(tester, _film('dune-nas', title: 'Dune').copyWith(viewOffsetMs: 600000));
+      await press(tester, LogicalKeyboardKey.select);
+      await pumpRoute(tester);
+      expect(opened, hasLength(1), reason: 'a page, not the player');
+      expect(detail(tester).metadata.id, 'dune-nas');
+    });
+
+    testWidgets('a short Select on an episode still follows the Episode Action setting', (tester) async {
+      await bootRow(tester, _episode('e1', show: 'Harbourlight', season: 2, episode: 4));
+      // Opposite values, so the test can tell which of the two is read.
+      await SettingsService.instance.write(SettingsService.episodeAction, EpisodeAction.details);
+      await press(tester, LogicalKeyboardKey.select);
+      await pumpRoute(tester);
+      expect(opened, hasLength(1), reason: 'a page, not the player');
+      expect(detail(tester).metadata.id, 'show-harbourlight');
     });
   });
 

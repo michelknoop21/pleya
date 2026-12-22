@@ -374,16 +374,20 @@ class TvContentFeedState extends State<TvContentFeed>
     return Navigator.of(context).push(MaterialPageRoute(builder: builder));
   }
 
-  Future<void> _openContextMenu(UnifiedMediaGroup group, {required bool isInContinueWatching}) =>
-      openDiscoveryContextMenu(
-        group,
-        isInContinueWatching: isInContinueWatching,
-        onChanged: () => _refreshGroupSources(group),
-        // A1b, the short way in: the same entry the footer offers, reachable
-        // from any card on Home without walking past every row to the bottom
-        // (DEC-100 (3)).
-        extraAction: (label: t.unifiedCatalog.homeRows.customize, onSelected: _openCustomize),
-      );
+  Future<void> _openContextMenu(
+    UnifiedMediaGroup group, {
+    required bool isInContinueWatching,
+    required String containerId,
+  }) => openDiscoveryContextMenu(
+    group,
+    isInContinueWatching: isInContinueWatching,
+    containerId: containerId,
+    onChanged: () => _refreshGroupSources(group),
+    // A1b, the short way in: the same entry the footer offers, reachable
+    // from any card on Home without walking past every row to the bottom
+    // (DEC-100 (3)).
+    extraAction: (label: t.unifiedCatalog.homeRows.customize, onSelected: _openCustomize),
+  );
 
   /// ROW1c: a viewer-defined row's own "Alle N" tile opens the complete
   /// catalog with that row's exact filter and sort already applied, for this
@@ -631,6 +635,7 @@ class TvContentFeedState extends State<TvContentFeed>
                                   : _openContextMenu(
                                       group,
                                       isInContinueWatching: rows[i].hubId == continueWatchingHubId,
+                                      containerId: rows[i].hubId,
                                     ),
                               // Row to row, at the column the step leaves from
                               // (LAND4). UP that runs out of rows above goes back
