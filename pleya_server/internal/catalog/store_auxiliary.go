@@ -56,6 +56,13 @@ func ordinaryItemSQL(alias string) string {
 		GROUP BY scope.owner HAVING bool_and(af.auxiliary_kind IS NOT NULL))`, alias)
 }
 
+// episodeOrdinarySQL is ordinaryItemSQL for one episode, read through the
+// indexes of that episode. NULL means no live media, which counts as ordinary.
+// Use it for a bounded set of shows; ordinaryItemSQL suits a whole library.
+const episodeOrdinarySQL = `SELECT bool_or(af.auxiliary_kind IS NULL) AS ordinary
+	FROM media_versions av JOIN media_files af ON af.version_id = av.id
+	WHERE av.item_id = episode.id AND af.role = 'media' AND af.missing_since IS NULL`
+
 // Keep complete stacked versions: dropping an auxiliary-looking part would
 // change the playback sequence and duration. Only an entirely auxiliary version
 // is omitted from ordinary catalog projections; explicit version routes stay.

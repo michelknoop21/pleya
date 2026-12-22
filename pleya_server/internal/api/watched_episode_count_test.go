@@ -2,8 +2,10 @@ package api_test
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/edde746/plezy/pleya_server/internal/api"
@@ -15,38 +17,91 @@ import (
 // serverkant van het contract: eigen telling per gebruiker, op elke plek waar
 // een serie op de lijn komt.
 
-// showCount leest de telling van de serie uit een antwoord met een pagina items.
-func (e *env) showCount(path, show string, opts ...func(*http.Request)) *int {
+// showOn leest de serie uit het antwoord van een route: een item, een pagina
+// items of de geschiedenis.
+func (e *env) showOn(path, show string, opts ...func(*http.Request)) api.Item {
 	e.t.Helper()
 	rec := e.do(http.MethodGet, path, nil, opts...)
 	if rec.Code != http.StatusOK {
 		e.t.Fatalf("GET %s gaf %d: %s", path, rec.Code, rec.Body.String())
 	}
-	var page api.ItemPage
-	e.decodeInto(rec, &page)
-	for _, it := range page.Items {
+	return e.showIn(path, show, rec.Body.Bytes())
+}
+
+func (e *env) showIn(route, show string, body []byte) api.Item {
+	e.t.Helper()
+	var answer struct {
+		api.Item
+		Items []struct {
+			api.Item
+			Entry *api.Item `json:"item"`
+		} `json:"items"`
+	}
+	if err := json.Unmarshal(body, &answer); err != nil {
+		e.t.Fatalf("%s: antwoord onleesbaar: %v", route, err)
+	}
+	if answer.ID == show {
+		return answer.Item
+	}
+	for _, it := range answer.Items {
+		if it.Entry != nil && it.Entry.ID == show {
+			return *it.Entry
+		}
 		if it.ID == show {
-			return it.WatchedEpisodeCount
+			return it.Item
 		}
 	}
-	e.t.Fatalf("GET %s bevat de serie niet", path)
-	return nil
+	e.t.Fatalf("%s bevat de serie niet", route)
+	return api.Item{}
+}
+
+// counts zijn de drie getallen van een serie: gekeken, afleveringen, seizoenen.
+type counts struct{ watched, episodes, seasons int }
+
+func (c counts) check(t *testing.T, route string, it api.Item) {
+	t.Helper()
+	if fmtCount(it.WatchedEpisodeCount) != fmt.Sprint(c.watched) || fmtCount(it.EpisodeCount) != fmt.Sprint(c.episodes) ||
+		fmtCount(it.ChildCount) != fmt.Sprint(c.seasons) {
+		t.Errorf("%s: %s van %s gekeken in %s seizoenen, wil %+v", route,
+			fmtCount(it.WatchedEpisodeCount), fmtCount(it.EpisodeCount), fmtCount(it.ChildCount), c)
+	}
+}
+
+// putShowEverywhere zet de serie in favorieten, waarderingen, een collectie en
+// de geschiedenis van de aanvrager, en geeft elke route die haar levert.
+func (e *env) putShowEverywhere(show, visibility string, opts ...func(*http.Request)) []string {
+	e.t.Helper()
+	if rec := e.do(http.MethodPut, "/pleya/v1/favorites/"+show, nil, opts...); rec.Code != http.StatusNoContent {
+		e.t.Fatalf("favoriet zetten gaf %d", rec.Code)
+	}
+	if rec := e.do(http.MethodPut, "/pleya/v1/ratings/"+show, map[string]any{"rating": 8}, opts...); rec.Code >= 300 {
+		e.t.Fatalf("waarderen gaf %d: %s", rec.Code, rec.Body.String())
+	}
+	collection := e.createCollection(map[string]any{"title": "Series", "visibility": visibility}, opts...)
+	e.putItems(collectionsPath+"/"+collection.ID, http.StatusNoContent, opts, show)
+	// De afspeler schrijft alleen films en afleveringen in de geschiedenis; de
+	// route levert wat er staat.
+	if _, err := e.pool.Exec(context.Background(), `INSERT INTO play_history
+		(id, user_id, item_id, session_id, started_at, last_event_at, start_position_ms, end_position_ms)
+		SELECT gen_random_uuid(), user_id, item_id, 'telling', now(), now(), 0, 0 FROM favorites WHERE item_id = $1
+		ON CONFLICT DO NOTHING`, show); err != nil {
+		e.t.Fatal(err)
+	}
+	return []string{
+		"/pleya/v1/items/" + show,
+		"/pleya/v1/libraries/" + e.libraryID("shows") + "/items",
+		"/pleya/v1/search?q=Mother",
+		"/pleya/v1/favorites",
+		"/pleya/v1/ratings",
+		collectionsPath + "/" + collection.ID + "/items",
+		"/pleya/v1/history",
+	}
 }
 
 func (e *env) wantShowDetail(show string, watched, episodes int, opts ...func(*http.Request)) {
 	e.t.Helper()
-	rec := e.do(http.MethodGet, "/pleya/v1/items/"+show, nil, opts...)
-	if rec.Code != http.StatusOK {
-		e.t.Fatalf("serie lezen gaf %d: %s", rec.Code, rec.Body.String())
-	}
-	var it api.Item
-	e.decodeInto(rec, &it)
-	if it.WatchedEpisodeCount == nil || *it.WatchedEpisodeCount != watched {
-		e.t.Fatalf("watched_episode_count is %s, wil %d", fmtCount(it.WatchedEpisodeCount), watched)
-	}
-	if it.EpisodeCount == nil || *it.EpisodeCount != episodes {
-		e.t.Fatalf("episode_count is %s, wil %d", fmtCount(it.EpisodeCount), episodes)
-	}
+	path := "/pleya/v1/items/" + show
+	counts{watched, episodes, 2}.check(e.t, path, e.showOn(path, show, opts...))
 }
 
 func fmtCount(v *int) string {
@@ -85,25 +140,8 @@ func TestWatchedEpisodeCountFollowsTheWatchStateOnEveryRoute(t *testing.T) {
 	e.mark(first, "mark_watched")
 	e.wantShowDetail(show, 1, 3)
 
-	if rec := e.do(http.MethodPut, "/pleya/v1/favorites/"+show, nil); rec.Code != http.StatusNoContent {
-		t.Fatalf("favoriet zetten gaf %d", rec.Code)
-	}
-	if rec := e.do(http.MethodPut, "/pleya/v1/ratings/"+show, map[string]any{"rating": 8}); rec.Code >= 300 {
-		t.Fatalf("waarderen gaf %d: %s", rec.Code, rec.Body.String())
-	}
-	collection := e.createCollection(map[string]any{"title": "Series"})
-	e.putItems(collectionsPath+"/"+collection.ID, http.StatusNoContent, nil, show)
-
-	for _, path := range []string{
-		"/pleya/v1/libraries/" + e.libraryID("shows") + "/items",
-		"/pleya/v1/search?q=Mother",
-		"/pleya/v1/favorites",
-		"/pleya/v1/ratings",
-		collectionsPath + "/" + collection.ID + "/items",
-	} {
-		if got := e.showCount(path, show); got == nil || *got != 1 {
-			t.Errorf("GET %s: watched_episode_count is %s, wil 1", path, fmtCount(got))
-		}
+	for _, path := range e.putShowEverywhere(show, "everyone") {
+		counts{1, 3, 2}.check(t, path, e.showOn(path, show))
 	}
 
 	// Alleen een serie draagt het veld (specificatie 9.4); een seizoen, een
@@ -149,19 +187,43 @@ func TestWatchedEpisodeCountIsPerUserAndStopsAtTheLibraryPermission(t *testing.T
 
 	e.wantShowDetail(show, 2, 3)
 	e.wantShowDetail(show, 1, 3, asMember)
-	if got := e.showCount("/pleya/v1/search?q=Mother", show, asMember); got == nil || *got != 1 {
-		t.Fatalf("zoeken als lid: %s, wil 1", fmtCount(got))
-	}
 
-	// Zonder recht is er geen serie en dus geen telling, ook niet via een favoriet.
-	if rec := e.do(http.MethodPut, "/pleya/v1/favorites/"+show, nil, asMember); rec.Code != http.StatusNoContent {
-		t.Fatalf("favoriet zetten gaf %d", rec.Code)
+	// Ook een collectie die een ander deelt, een API-token en MCP tellen voor wie
+	// het vraagt en niet voor de eigenaar.
+	ownPaths := e.putShowEverywhere(show, "everyone")
+	memberPaths := e.putShowEverywhere(show, "private", asMember)
+	shared := ownPaths[5]
+	memberToken := asToken(e.createToken(map[string]any{"name": "lid", "scope": "read"}, http.StatusCreated, asMember).Secret)
+	e.enableMCP()
+	for _, as := range []struct {
+		name string
+		opt  func(*http.Request)
+	}{{"sessie", asMember}, {"API-token", memberToken}} {
+		for _, path := range append([]string{shared}, memberPaths...) {
+			counts{1, 3, 2}.check(t, as.name+" "+path, e.showOn(path, show, as.opt))
+		}
 	}
+	collectionID := strings.Split(shared, "/")[4]
+	for _, tool := range []struct {
+		name string
+		args map[string]any
+	}{
+		{"getItem", map[string]any{"path": map[string]any{"item_id": show}}},
+		{"listFavorites", map[string]any{}},
+		{"listCollectionItems", map[string]any{"path": map[string]any{"collection_id": collectionID}}},
+	} {
+		result := e.mcpCall(tool.name, tool.args, memberToken)
+		counts{1, 3, 2}.check(t, "MCP "+tool.name, e.showIn("MCP "+tool.name, show, []byte(mcpText(t, result))))
+	}
+	counts{2, 3, 2}.check(t, "eigenaar "+shared, e.showOn(shared, show))
+
+	// Zonder recht is er geen serie en dus geen telling, ook niet via een favoriet
+	// of een gedeelde collectie.
 	e.revokeLibrary(member, series)
 	if rec := e.do(http.MethodGet, "/pleya/v1/items/"+show, nil, asMember); rec.Code != http.StatusNotFound {
 		t.Fatalf("serie zonder recht gaf %d", rec.Code)
 	}
-	for _, path := range []string{"/pleya/v1/favorites", "/pleya/v1/search?q=Mother"} {
+	for _, path := range append([]string{shared}, memberPaths[2:]...) {
 		rec := e.do(http.MethodGet, path, nil, asMember)
 		var page api.ItemPage
 		e.decodeInto(rec, &page)
@@ -200,6 +262,7 @@ func TestWatchedEpisodeCountCountsWhatEpisodeCountCounts(t *testing.T) {
 	e.wantShowDetail(show.String(), 3, 3)
 
 	// Een tweede serie op dezelfde pagina houdt haar eigen telling.
+	// De eerste heeft er drie gezien, de tweede één.
 	other, otherSeason, otherEpisode := id.New(), id.New(), id.New()
 	for _, row := range []struct {
 		item   id.ID
@@ -210,16 +273,61 @@ func TestWatchedEpisodeCountCountsWhatEpisodeCountCounts(t *testing.T) {
 			SELECT $1, library_id, $2, $3, 'Mother Two', 'two-' || $3, 1 FROM media_items WHERE id = $4`,
 			row.item, row.parent, row.kind, show)
 	}
+	e.mark(otherEpisode.String(), "mark_watched")
 	list := "/pleya/v1/libraries/" + e.libraryID("shows") + "/items"
-	if a, b := e.showCount(list, show.String()), e.showCount(list, other.String()); a == nil || b == nil || *a != 3 || *b != 0 {
-		t.Fatalf("twee series op een pagina: %s en %s, wil 3 en 0", fmtCount(a), fmtCount(b))
+	counts{3, 3, 2}.check(t, "eerste serie", e.showOn(list, show.String()))
+	counts{1, 1, 1}.check(t, "tweede serie", e.showOn(list, other.String()))
+
+	// Alleen bonusmateriaal telt op geen enkele route mee, niet als gekeken en
+	// niet in het totaal, ook waar de lijst het item zelf wel toont. Een aflevering
+	// met daarnaast een gewone versie blijft tellen.
+	paths := e.putShowEverywhere(show.String(), "private")
+	bonus := func(item id.ID, kind any) {
+		t.Helper()
+		exec(`UPDATE media_files SET auxiliary_kind = $2 WHERE version_id IN
+			(SELECT id FROM media_versions WHERE item_id = $1 AND grouping_key <> 'tweede')`, item, kind)
+	}
+	bonus(first, "extras")
+	bonus(second, "extras")
+	for _, path := range paths {
+		counts{2, 2, 2}.check(t, path, e.showOn(path, show.String()))
 	}
 
-	// Alleen bonusmateriaal: uit episode_count, dus ook uit de telling, ook waar
-	// de lijst het item zelf wel toont.
-	exec(`UPDATE media_files SET auxiliary_kind = 'extras'
-		WHERE version_id IN (SELECT id FROM media_versions WHERE item_id = $1)`, second)
-	e.wantShowDetail(show.String(), 2, 2)
+	// Een seizoen telt zijn afleveringen net zo, in het detail van de serie en als
+	// lid van een lijst.
+	e.putItems(strings.TrimSuffix(paths[5], "/items"), http.StatusNoContent, nil, show.String(), season.String())
+	for _, path := range []string{"/pleya/v1/items/" + season.String(), "/pleya/v1/items/" + show.String() + "/children", paths[5]} {
+		if it := e.showOn(path, season.String()); fmtCount(it.ChildCount) != "1" || it.EpisodeCount != nil || it.WatchedEpisodeCount != nil {
+			t.Errorf("%s: seizoen telt %s afleveringen, wil 1", path, fmtCount(it.ChildCount))
+		}
+	}
+
+	// Een seizoen met alleen bonusmateriaal valt uit het aantal seizoenen.
+	bonus(e.episodeID(2, 1), "extras")
+	for _, path := range paths {
+		counts{1, 1, 1}.check(t, path, e.showOn(path, show.String()))
+	}
+
+	// child_count is altijd wat de kinderlijst toont. Ook hier: van de gewone
+	// aflevering is het bestand vermist, zodat het seizoen alleen nog
+	// bonusmateriaal heeft en uit de lijst valt.
+	exec(`UPDATE media_files SET missing_since = now() WHERE version_id IN
+		(SELECT id FROM media_versions WHERE item_id = $1)`, first)
+	var children api.ItemPage
+	e.getJSON("/pleya/v1/items/"+show.String()+"/children", "", http.StatusOK, &children)
+	if len(children.Items) != 0 {
+		t.Fatalf("kinderlijst toont %d seizoenen, wil 0", len(children.Items))
+	}
+	// Bibliotheek en zoeken tonen de serie dan ook niet; de persoonlijke routes wel.
+	for _, path := range append(paths[:1:1], paths[3:]...) {
+		counts{1, 1, 0}.check(t, path, e.showOn(path, show.String()))
+	}
+
+	// Een vermist bestand zegt niets over bonusmateriaal.
+	exec(`UPDATE media_files SET missing_since = now() WHERE auxiliary_kind = 'extras'`)
+	for _, path := range paths {
+		counts{3, 3, 2}.check(t, path, e.showOn(path, show.String()))
+	}
 
 	// Een aflevering uit een andere bibliotheek hoort er niet onder te hangen;
 	// staat hij er toch, dan verraadt de telling hem niet.
@@ -227,7 +335,7 @@ func TestWatchedEpisodeCountCountsWhatEpisodeCountCounts(t *testing.T) {
 	exec(`INSERT INTO media_items (id, library_id, parent_id, kind, title, grouping_key, item_index)
 		VALUES ($1, $2, $3, 'episode', 'Vreemd', 'vreemd', 99)`, foreign, id.MustParse(e.libraryID("movies")), season)
 	e.mark(foreign.String(), "mark_watched")
-	if got := e.showCount(list, show.String()); got == nil || *got != 2 {
-		t.Fatalf("met een vreemde aflevering: %s, wil 2", fmtCount(got))
+	for _, path := range paths {
+		counts{3, 3, 2}.check(t, path, e.showOn(path, show.String()))
 	}
 }

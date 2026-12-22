@@ -309,8 +309,7 @@ func (s *Server) hydrateWatchedEpisodes(r *http.Request, items []Item, userID id
 	shows := []id.ID{}
 	at := map[int]id.ID{}
 	for i, it := range items {
-		// Zonder episode_count is er geen geheel waar dit een deel van is.
-		if it.Kind != "show" || it.EpisodeCount == nil {
+		if it.Kind != "show" {
 			continue
 		}
 		if parsed, err := id.Parse(it.ID); err == nil {
