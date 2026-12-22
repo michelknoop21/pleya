@@ -16,6 +16,7 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:collection/collection.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -23,6 +24,7 @@ import 'package:pleya/database/app_database.dart';
 import 'package:pleya/media/library_query.dart';
 import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
+import 'package:pleya/metadata_edit/jellyfin_metadata_edit_adapter.dart';
 import 'package:pleya/models/transcode_quality_preset.dart';
 import 'package:pleya/services/jellyfin_api_cache.dart';
 import 'package:pleya/services/jellyfin_auth_header.dart';
@@ -259,16 +261,23 @@ void main() {
     check('favorite listed', favs?.items.any((i) => i.id == movie.id) ?? false);
     await step('setFavorite off', () => client.setFavorite(movie, false));
 
-    // Metadata editing (admin): read, write back with a changed overview, images.
-    final raw = await step('fetchEditableMetadataItem', () => client.fetchEditableMetadataItem(movie.id));
-    if (raw != null) {
-      await step(
-        'updateMetadataItem',
-        () => client.updateMetadataItem(movie.id, {...raw, 'Overview': 'Pleya live edit'}),
-      );
+    // Metadata editing (admin), through the adapter the edit screen uses: the
+    // server cannot read every field it sends, so the raw item does not go back.
+    final adapter = JellyfinMetadataEditAdapter(client);
+    final draft = await step('load metadata draft', () => adapter.load(movie));
+    if (draft != null) {
+      final before = draft.extras['raw'] as Map<String, dynamic>;
+      final overview = draft.values['summary'];
+      draft.values['summary'] = 'Pleya live edit';
+      check('metadata saved', await step('save metadata', () => adapter.save(draft)) ?? false);
       final edited = await client.fetchEditableMetadataItem(movie.id);
       check('overview saved', edited?['Overview'] == 'Pleya live edit');
-      await step('restore overview', () => client.updateMetadataItem(movie.id, raw));
+      for (final field in ['Trickplay', 'Chapters', 'People', 'ProviderIds', 'LockedFields', 'LockData', 'Genres']) {
+        final kept = const DeepCollectionEquality.unordered().equals(edited?[field], before[field]);
+        check('$field kept (${jsonEncode(before[field]).length} chars)', kept);
+      }
+      draft.values['summary'] = overview;
+      await step('restore overview', () => adapter.save(draft));
     }
     // A 1x1 PNG, uploaded raw the way JellyfinMetadataEditAdapter does.
     final png = base64Decode(
