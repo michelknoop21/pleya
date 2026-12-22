@@ -54,6 +54,100 @@ void main() {
     });
   });
 
+  // M-1 (review #739): real logical sizes and pixel ratios.
+  group('phone or tablet', () {
+    tearDown(() {
+      TvDetectionService.debugSetIPhoneHardwareOverride(null);
+      TvDetectionService.debugSetAppleTVOverride(null);
+    });
+
+    Future<({bool phone, bool tablet, bool iPhone, bool iPad})> classify(
+      WidgetTester tester,
+      Size size,
+      double ratio, {
+      TargetPlatform platform = TargetPlatform.iOS,
+    }) async {
+      late ({bool phone, bool tablet, bool iPhone, bool iPad}) answer;
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(size: size, devicePixelRatio: ratio),
+          child: Theme(
+            data: ThemeData(platform: platform),
+            child: Builder(
+              builder: (context) {
+                answer = (
+                  phone: PlatformDetector.isPhone(context),
+                  tablet: PlatformDetector.isTablet(context),
+                  iPhone: PlatformDetector.isIPhone(context),
+                  iPad: PlatformDetector.isIPad(context),
+                );
+                return const SizedBox();
+              },
+            ),
+          ),
+        ),
+      );
+      return answer;
+    }
+
+    const phone = (phone: true, tablet: false, iPhone: true, iPad: false);
+    const tablet = (phone: false, tablet: true, iPhone: false, iPad: true);
+
+    for (final (name, size, ratio) in const [
+      ('iPhone XR and 11', Size(414, 896), 2.0),
+      ('iPhone XR and 11 with Display Zoom', Size(375, 812), 2.0),
+      ('iPhone SE', Size(375, 667), 2.0),
+      ('iPhone 16', Size(393, 852), 3.0),
+      ('iPhone 16 Pro Max', Size(440, 956), 3.0),
+    ]) {
+      testWidgets('$name is a phone, in either orientation', (tester) async {
+        TvDetectionService.debugSetIPhoneHardwareOverride(true);
+        expect(await classify(tester, size, ratio), phone);
+        expect(await classify(tester, size.flipped, ratio), phone);
+      });
+    }
+
+    for (final (name, size) in const [
+      ('iPad mini', Size(744, 1133)),
+      ('iPad 11 inch', Size(834, 1194)),
+      ('iPad 13 inch', Size(1032, 1376)),
+    ]) {
+      testWidgets('$name is a tablet, in either orientation', (tester) async {
+        TvDetectionService.debugSetIPhoneHardwareOverride(false);
+        expect(await classify(tester, size, 2), tablet);
+        expect(await classify(tester, size.flipped, 2), tablet);
+      });
+    }
+
+    testWidgets('a narrow iPad window stays a tablet, also at the exact size of an iPhone 11', (tester) async {
+      TvDetectionService.debugSetIPhoneHardwareOverride(false);
+      expect(await classify(tester, const Size(320, 1133), 2), tablet, reason: 'Slide Over');
+      expect(await classify(tester, const Size(375, 1194), 2), tablet, reason: 'Split View');
+      expect(await classify(tester, const Size(414, 896), 2), tablet, reason: 'a free window');
+    });
+
+    testWidgets('Android keeps its size rule', (tester) async {
+      const android = TargetPlatform.android;
+      expect((await classify(tester, const Size(412, 915), 2.625, platform: android)).phone, isTrue);
+      expect((await classify(tester, const Size(800, 1280), 2, platform: android)).tablet, isTrue);
+      expect((await classify(tester, const Size(414, 896), 2, platform: android)).tablet, isTrue);
+    });
+
+    testWidgets('desktop and Apple TV are neither phone nor iPad', (tester) async {
+      final mac = await classify(tester, const Size(1280, 800), 2, platform: TargetPlatform.macOS);
+      expect((mac.phone, mac.iPhone, mac.iPad), (false, false, false));
+      TvDetectionService.debugSetAppleTVOverride(true);
+      final tv = await classify(tester, const Size(1920, 1080), 2);
+      expect((tv.phone, tv.tablet, tv.iPhone, tv.iPad), (false, true, false, false));
+    });
+
+    test('the UIKit model decides, and the iOS app on a Mac is never an iPhone', () {
+      expect(isIPhoneModel('iPhone', isIOSAppOnMac: false), isTrue);
+      expect(isIPhoneModel('iPad', isIOSAppOnMac: false), isFalse);
+      expect(isIPhoneModel('iPhone', isIOSAppOnMac: true), isFalse);
+    });
+  });
+
   group('detectAndroidTvFromSystemFeatures', () {
     test('detects leanback devices', () {
       final detection = detectAndroidTvFromSystemFeatures([
