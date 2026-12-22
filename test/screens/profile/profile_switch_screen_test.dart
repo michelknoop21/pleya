@@ -398,6 +398,19 @@ void main() {
       }, variant: iPhone);
     }
 
+    testWidgets('a 2x iPhone (XR, 11) gets the iPhone gate, not the iPad one (M-1)', (tester) async {
+      TvDetectionService.debugSetIPhoneHardwareOverride(true);
+      addTearDown(() => TvDetectionService.debugSetIPhoneHardwareOverride(null));
+      sizeView(tester, logical: const Size(414, 896), ratio: 2);
+      final harness = await _Harness.create(profiles: twoProfiles());
+
+      await tester.pumpWidget(harness.build(requireSelection: true));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PleyaWordmark), findsOneWidget);
+      expect(find.text(t.screens.whoIsWatchingPhone), findsOneWidget);
+    }, variant: iPhone);
+
     testWidgets('the iOS app on a Mac keeps the existing gate', (tester) async {
       TvDetectionService.debugSetIOSAppOnMacOverride(true);
       addTearDown(() => TvDetectionService.debugSetIOSAppOnMacOverride(null));
