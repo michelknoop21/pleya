@@ -4,6 +4,21 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-22] Trakt klaar voor 2027 en geblokkeerde titels in Aanvragen
+
+Roadmap BP-07 en A-21, onderdeel van A-26, branch `claude/trakt-2027`.
+
+- Inloggen bij Trakt, de sessie verversen en loskoppelen lopen via `auth.trakt.tv`; het oude adres stopt
+  op 1 februari 2027. Een bestaande koppeling blijft staan: weigert het nieuwe adres haar token, dan
+  probeert Pleya één keer het oude. Of dat bij een echte oude koppeling nodig is, is nog niet gemeten.
+- Antwoorden van de inlogroutes komen niet meer in het logboek, alleen de status en de foutcode, en een
+  tokenverzoek volgt geen doorverwijzing naar een ander adres.
+- "Gezien" en cijfers van Trakt lezen nu de hele lijst in plaats van de eerste pagina. Mislukt er
+  onderweg iets, dan telt de laatste goede lijst, nooit een halve.
+- Trakt en Simkl krijgen de appnaam en versie mee, verder niets over de gebruiker of het toestel.
+- Een titel op de blokkeerlijst van Seerr heet "Geblokkeerd", in alle 16 talen, en heeft geen
+  aanvraagknop meer. Ook Big P stelt hem niet voor als aanvraag.
+
 ## [2026-12-22] iPhone-speler: één paneel voor ondertitels, audio en kwaliteit
 
 Keuze 5 van de UI-herziening van december (scherm I8), Roadmap A-10, branch
