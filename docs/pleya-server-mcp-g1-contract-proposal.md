@@ -313,10 +313,15 @@ de handlers lezen. Vlak voor het uitvoeren rekent de server de hash van de opges
 uit en toetst ze nog eens; klopt een van beide niet, dan loopt de route niet en wordt de stand
 `failed`.
 
+Na die toets schrijft `prepareOperation` elk id in de params in de canonieke vorm (kleine letters),
+vóór klassering, preview, hash en opslag; preview en uitvoering gebruiken dus hetzelfde id. Noemt
+`setUserPermissions` dezelfde bibliotheek twee keer, dan is dat `400 session.invalid`, ook op de
+gewone route.
+
 **Een voorstel noemt zijn doel (review webscherm I3, I4).** Naast de padparameters krijgt elk id
 van een bibliotheek, item of gebruiker in de body, en in de huidige waarde, een regel in
 `resources`, tot 500 per voorstel; een id daarboven staat alleen in `changes`. Deze namen binden de
-revisie niet. Bij `deleteHistoryEntry`, `deleteDownload` en `stopTranscodeSession` zoekt de server
+revisie niet en zijn een momentopname van het voorbereiden: een latere naamswijziging staat er niet in. Bij `deleteHistoryEntry`, `deleteDownload` en `stopTranscodeSession` zoekt de server
 de regel op en noemt de titel (en bij de laatste de gebruiker); `changes` draagt daar één regel met
 de padparameter als `field` en het tijdstip, en waar bekend het toestel, in `from`. Bestaat de regel
 niet of is ze van een ander, dan geeft `prepareOperation` dezelfde 404 als de gewone route. Kan
@@ -494,6 +499,10 @@ stilletjes breekt:
   - Er is geen grens op het aantal operations per gebruiker en verlopen operations worden niet
     opgeruimd. Eén operation is wel begrensd (256 KiB). Voorstel voor het vervolg: verlopen en
     afgeronde operations na een vaste termijn opruimen, met behoud van de auditregel.
+- Bekende restpunten uit de herreview van het akkoordscherm (#745), niet gebouwd:
+  - R5: voorbereiden op een bestaand maar onleesbaar item duurt gemiddeld ongeveer 0,3 ms langer dan op een onbekend id, door één extra rechtenquery.
+  - R6: een `createDownload` die vóór deze wijziging is voorbereid, toont in de `summary` geen titel en geen melding daarover, en een oud voorstel met een verzonnen veld eindigt na akkoord in `failed`; zulke voorstellen verlopen binnen 15 minuten.
+  - R7: de melding voor gemengd schrift mist woorden in één vreemd schrift, een cijfer als breekpunt en wiskundige of brede letters; ze is een hulp, geen grens.
 - Open vraag buiten G1 (review van #742): een leestoken kan via REST favorieten, waarderingen,
   spoorvoorkeuren, kijkstatus en downloads van het eigen account wijzigen en eigen sessies
   intrekken, omdat die routes niet achter `ownDataWrite` staan. Dat gedrag bestond al vóór G1.

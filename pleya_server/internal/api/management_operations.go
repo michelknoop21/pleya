@@ -350,6 +350,18 @@ func (s *Server) handlePrepareOperation(w http.ResponseWriter, r *http.Request) 
 		writeError(w, s.log, CodeSessionInvalid, "params do not fit the route", nil)
 		return
 	}
+	if p, err = canonicalIDs(c, p); err != nil {
+		writeError(w, s.log, CodeSessionInvalid, "params do not fit the route", nil)
+		return
+	}
+	// De route weigert dit ook, maar dan pas na het akkoord van een mens.
+	if c.name == "setUserPermissions" {
+		var perms permissionsRequest
+		if json.Unmarshal(p.Body, &perms) != nil || repeatsLibrary(perms.Permissions) {
+			writeError(w, s.log, CodeSessionInvalid, "a library is listed twice", nil)
+			return
+		}
+	}
 	// Voorbereiden gebruikt de rechten van de voorbereider: een doelresource die
 	// hij langs de gewone route niet mag lezen of wijzigen geeft dezelfde fout
 	// als die route, vóór de klassering, zodat ook de klasse niets verraadt

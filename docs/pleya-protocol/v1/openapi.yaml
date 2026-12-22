@@ -859,6 +859,11 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/LibraryPermissionList" }
+        "400":
+          description: session.invalid wanneer dezelfde bibliotheek twee keer in de lijst staat.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/ApprovalRequired" }
         "404":
