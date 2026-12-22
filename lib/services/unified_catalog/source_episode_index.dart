@@ -18,9 +18,11 @@ import '../../media/media_backend.dart';
 import '../../media/media_item.dart';
 import '../../media/media_item_types.dart';
 import '../../media/media_server_client.dart';
+import '../../media/media_version.dart';
 import '../../media/unified/unified_media_source.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/media_server_timeouts.dart';
+import 'episode_print.dart';
 
 typedef EpisodeCoordinate = ({int season, int episode});
 
@@ -119,7 +121,21 @@ class SourceEpisodes {
   /// only judged by the date of the other where the season has moved for sure:
   /// two episodes of one evening share a date too. The rows out of the lists
   /// are compared, because a page's own row can lack their numbers.
+  ///
+  /// What all of that leaves unknown, the running times may still settle
+  /// ([_matchOnPrint]). They never overrule a number or a date.
   static EpisodeMatch match(MediaItem mine, SourceEpisodes? mineIn, MediaItem theirs, SourceEpisodes? theirsIn) {
+    final match = _matchOnNumbersAndDates(mine, mineIn, theirs, theirsIn);
+    if (match != EpisodeMatch.unknown || mineIn == null || theirsIn == null) return match;
+    return mineIn._matchOnPrint(mine, theirs, theirsIn);
+  }
+
+  static EpisodeMatch _matchOnNumbersAndDates(
+    MediaItem mine,
+    SourceEpisodes? mineIn,
+    MediaItem theirs,
+    SourceEpisodes? theirsIn,
+  ) {
     final match = _matchOnOwnProof(mine, mineIn, theirs, theirsIn);
     if (match != EpisodeMatch.unknown || mineIn == null || theirsIn == null) return match;
     if (airDateOf(mineIn._listed(mine) ?? mine) != null && airDateOf(theirsIn._listed(theirs) ?? theirs) != null) {
@@ -144,6 +160,74 @@ class SourceEpisodes {
         mineIn?._elsewhereOnNumber(b, theirsIn) != null ||
         airedOnOtherDays(a, b) && _isElsewhere(a, mineIn, b, theirsIn);
     return moved ? EpisodeMatch.different : EpisodeMatch.unknown;
+  }
+
+  /// What the files say about [mine] and [theirs], two rows at one number that
+  /// carry no number of their own and no telling date (DEC-XXX "De afdruk van
+  /// een seizoen"). One file on both servers is one episode. Else the running
+  /// times of the season decide, where they stand alone ([SeasonPrint]). Not
+  /// for a Special: servers number those apart so often that a fit by chance
+  /// is too likely, and there the number does not couple by itself.
+  EpisodeMatch _matchOnPrint(MediaItem mine, MediaItem theirs, SourceEpisodes theirsIn) {
+    final at = episodeCoordinateOf(mine);
+    final a = _listed(mine);
+    final b = theirsIn._listed(theirs);
+    if (at == null || a == null || b == null || episodeCoordinateOf(theirs) != at) return EpisodeMatch.unknown;
+    if (_holdsSameFile(a, b, theirsIn)) return EpisodeMatch.same;
+    if (isSpecialSeasonNumber(at.season)) return EpisodeMatch.unknown;
+    final print = (_prints[theirsIn] ??= {})[at.season] ??= SeasonPrint(
+      _timesOf(at.season),
+      theirsIn._timesOf(at.season),
+    );
+    final match = print.at(at.episode);
+    // Both servers date the two on one day, and nothing else on that day: the
+    // dates stand for the number, and running times do not outweigh them.
+    return match == EpisodeMatch.different && _datedAlone(a) && theirsIn._datedAlone(b) && !airedOnOtherDays(a, b)
+        ? EpisodeMatch.unknown
+        : match;
+  }
+
+  final Expando<Map<int, SeasonPrint>> _prints = Expando();
+
+  Map<int, int?> _timesOf(int season) => {
+    for (final MapEntry(key: at, value: item) in _byCoordinate.entries)
+      if (at.season == season) at.episode: item.durationMs,
+  };
+
+  bool _datedAlone(MediaItem item) => _byDay[airDateOf(item)]?.length == 1;
+
+  /// How many rows here hold a file of a size, in bytes.
+  late final Map<int, int> _rowsBySize = () {
+    final rows = <int, int>{};
+    for (final item in _byCoordinate.values.followedBy(_unnumbered)) {
+      for (final size in {for (final file in _filesOf(item)) file.size}) {
+        rows.update(size, (n) => n + 1, ifAbsent: () => 1);
+      }
+    }
+    return rows;
+  }();
+
+  /// Whether [mine] and [theirs] are one file: the same size to the byte and
+  /// the same running time. Servers round a running time their own way, so a
+  /// second of difference is the same length; the size carries the proof. Not
+  /// when a server shows the file on more rows. Plex does that for a file with
+  /// two episodes, and then the file names neither of them.
+  bool _holdsSameFile(MediaItem mine, MediaItem theirs, SourceEpisodes theirsIn) => _filesOf(mine).any(
+    (own) =>
+        _rowsBySize[own.size] == 1 &&
+        theirsIn._rowsBySize[own.size] == 1 &&
+        _filesOf(theirs).any((other) => other.size == own.size && (other.ms - own.ms).abs() <= sameFileSlackMs),
+  );
+
+  /// The files of [episode] whose size and running time are both known. A
+  /// version in several parts is left out: its size is spread over them.
+  static Iterable<({int size, int ms})> _filesOf(MediaItem episode) sync* {
+    for (final version in episode.mediaVersions ?? const <MediaVersion>[]) {
+      if (version.parts.length != 1) continue;
+      final size = version.parts.single.sizeBytes ?? 0;
+      final ms = version.parts.single.durationMs ?? episode.durationMs ?? 0;
+      if (size > 0 && ms > 0) yield (size: size, ms: ms);
+    }
   }
 
   static bool _isElsewhere(MediaItem mine, SourceEpisodes? mineIn, MediaItem theirs, SourceEpisodes? theirsIn) =>

@@ -4,6 +4,21 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-22] Unified: speelduur en bestandsgrootte als extra bewijs voor een aflevering
+
+DEC-XXX (De afdruk van een seizoen beslist alleen waar nummers en datums zwijgen), Roadmap A-07 onder
+A-26, branch `claude/aflevering-afdruk`, bovenop `claude/afleveringskoppeling`. Gebouwd, nog niet
+nagekeken en niet op een echte server gemeten.
+
+- Zeggen nummers en datums niets over twee afleveringen, dan kijkt Pleya naar wat elke server toch al
+  meestuurt: hetzelfde bestand (grootte op de byte, duur binnen een seconde) is dezelfde aflevering.
+- Lopen de speelduren in een seizoen genoeg uiteen, dan ziet Pleya daaraan of een nummer op twee
+  servers dezelfde aflevering is of een plek verschoven. Dat werkt ook voor Pleya Server, die geen
+  nummers en datums stuurt.
+- Bij twijfel verandert er niets: series met afleveringen van gelijke lengte, seizoenen van een of twee
+  afleveringen, Specials, een PAL-kopie of een versie zonder intro blijven op het nummer koppelen.
+- Simulatie met vaste seed: 45.600 seizoenen, 563.103 paren, 0 fout gekoppeld en 0 fout gescheiden.
+
 ## [2026-12-22] Unified: een afleveringsnummer koppelt niet meer op eigen houtje
 
 Punt 1 van de compatibiliteitsmonitor van december, DEC-XXX (Een aflevering koppelt op haar eigen
