@@ -46,6 +46,7 @@ import '../../services/unified_catalog/mobile_media_source_picker_route.dart';
 import '../../services/unified_catalog/unified_artwork_prefetcher.dart';
 import '../../services/unified_catalog/unified_catalog_snapshot.dart';
 import 'mobile_catalog_widgets.dart';
+import '../../services/unified_catalog/catalog_visit.dart';
 import '../../services/unified_catalog/unified_catalog_filters.dart';
 import '../../services/unified_catalog/unified_catalog_query_store.dart';
 import '../../services/unified_catalog/unified_catalog_query.dart';
@@ -108,8 +109,8 @@ class MobileCatalogScreen extends StatefulWidget {
 
   /// A filter to open with instead of the stored per-profile one: the viewer's
   /// own Home row, opened for this visit only (HOME-R1, the same as the tvOS
-  /// "Alle N" tile). Not written back; a deliberate edit made while viewing it
-  /// saves like any other.
+  /// "Alle N" tile). Not written back, and neither is an edit made while
+  /// viewing it: see [CatalogVisit].
   final UnifiedCatalogPreferences? initialFilterOverride;
 
   /// Closes this screen and opens search, the same target the landing's own
@@ -286,10 +287,15 @@ class _MobileCatalogScreenState extends State<MobileCatalogScreen> {
     return wouldParticipate.length != participating.length || !wouldParticipate.containsAll(participating);
   }
 
-  Future<void> _updatePreferences(UnifiedCatalogPreferences next) async {
+  CatalogVisit get _visit => CatalogVisit(widget.initialFilterOverride);
+
+  Future<void> _updatePreferences(UnifiedCatalogPreferences chosen) async {
+    final next = _visit.resolve(chosen);
     if (next == _preferences) return;
     setState(() => _preferences = next);
-    unawaited(UnifiedCatalogQueryStore.write(widget.kind.mediaKind, next));
+    if (_visit.persists) {
+      unawaited(UnifiedCatalogQueryStore.write(widget.kind.mediaKind, next));
+    }
     if (_scrollController.hasClients) _scrollController.jumpTo(0);
     await _applyQuery();
   }
@@ -755,7 +761,7 @@ class _MobileCatalogScreenState extends State<MobileCatalogScreen> {
         onAction: _catalog.refresh,
       );
     }
-    if (!filters.isEmpty) {
+    if (_visit.canClear(_preferences.filters)) {
       return CatalogEmptyState(
         title: t.unifiedCatalog.states.filterEmptyTitle,
         body: t.unifiedCatalog.states.filterEmptyBody,

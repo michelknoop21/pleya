@@ -85,6 +85,7 @@ import '../../providers/unified_catalog_provider.dart';
 import '../../services/api_cache.dart';
 import '../../services/settings_service.dart';
 import '../../services/unified_catalog/source_resolver.dart';
+import '../../services/unified_catalog/catalog_visit.dart';
 import '../../services/unified_catalog/unified_catalog_filters.dart';
 import '../../services/unified_catalog/unified_catalog_query.dart';
 import '../../services/unified_catalog/unified_catalog_query_store.dart';
@@ -173,8 +174,9 @@ class TvUnifiedCatalogScreen extends StatefulWidget {
   /// visit only. Not persisted, and not written back even if the stored
   /// preferences needed pruning against known sources — leaving this screen
   /// restores whatever the viewer had set here before (Michel, 6 September
-  /// 2026). A deliberate edit made *while* viewing the override still saves
-  /// normally, the same as any other visit: only the initial seed is transient.
+  /// 2026). Since 22 December 2026 (F10) an edit made while viewing the
+  /// override is not saved either, and clearing returns to the override: see
+  /// [CatalogVisit].
   final UnifiedCatalogPreferences? initialFilterOverride;
 
   /// A-06c: the page is the grid, six by two on the whole window with the
@@ -533,10 +535,15 @@ class _TvUnifiedCatalogScreenState extends State<TvUnifiedCatalogScreen> impleme
     return wouldParticipate.length != participating.length || !wouldParticipate.containsAll(participating);
   }
 
-  Future<void> _updatePreferences(UnifiedCatalogPreferences next) async {
+  CatalogVisit get _visit => CatalogVisit(widget.initialFilterOverride);
+
+  Future<void> _updatePreferences(UnifiedCatalogPreferences chosen) async {
+    final next = _visit.resolve(chosen);
     if (next == _preferences) return;
     setState(() => _preferences = next);
-    unawaited(UnifiedCatalogQueryStore.write(widget.catalog.query.kind, next));
+    if (_visit.persists) {
+      unawaited(UnifiedCatalogQueryStore.write(widget.catalog.query.kind, next));
+    }
     // Hoofdstuk 7.6: "filter- of sorteermutatie → grid naar boven, focus blijft
     // op de actie totdat nieuwe data gereed is." Focus is already on the action
     // the panel restored it to; the scroll reset is this line.
@@ -1106,7 +1113,7 @@ class _TvUnifiedCatalogScreenState extends State<TvUnifiedCatalogScreen> impleme
                       scale: scale,
                       rows: _railRows(),
                       tags: _selectionTags(capped: false),
-                      onClear: _preferences.filters.isEmpty ? null : _clearFilters,
+                      onClear: _visit.canClear(_preferences.filters) ? _clearFilters : null,
                       clearFocusNode: _clearFocus,
                       onClearNavigateUp: () => _sortFocus.requestFocus(),
                       onClearNavigateDown: _railEdge,
@@ -1245,7 +1252,7 @@ class _TvUnifiedCatalogScreenState extends State<TvUnifiedCatalogScreen> impleme
         focusNode: _sortFocus,
         onPressed: _openSort,
         onNavigateUp: () => _filtersFocus.requestFocus(),
-        onNavigateDown: _preferences.filters.isEmpty ? _railEdge : () => _clearFocus.requestFocus(),
+        onNavigateDown: _visit.canClear(_preferences.filters) ? () => _clearFocus.requestFocus() : _railEdge,
         onNavigateLeft: _railEdge,
         onNavigateRight: _closeRail,
         onBack: _closeRail,
@@ -1302,7 +1309,7 @@ class _TvUnifiedCatalogScreenState extends State<TvUnifiedCatalogScreen> impleme
       }
       // An empty *filtered* result is a different situation from an empty
       // catalog, and needs a different way out (hoofdstuk 29).
-      if (!_effectiveFilters.isEmpty) {
+      if (!_effectiveFilters.isEmpty && _visit.canClear(_preferences.filters)) {
         return _state(
           'filtered_empty',
           TvCatalogEmptyState(
