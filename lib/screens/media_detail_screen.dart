@@ -204,6 +204,7 @@ part 'media_detail/tv/tv_detail_sections.dart';
 part 'media_detail/tv/tv_detail_season.dart';
 part 'media_detail/tv/tv_detail_series.dart';
 part 'media_detail/tv/tv_detail_tabs.dart';
+part 'media_detail/tv/tv_detail_track_line.dart';
 part 'media_detail/unified_detail_source.dart';
 
 enum _SyncRuleAction { edit, remove, delete }

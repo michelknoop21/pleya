@@ -5,8 +5,9 @@ target: tvos-sim
 #
 # What this proves:
 #   1. the page opens with the ring on the pill, on scroll offset 0;
-#   2. every round action has its own node, and the first screen shows the
-#      scores, the technical labels and the Cast & Crew heading (06);
+#   2. the row is the pill, the watchlist and Meer (T2, TVUX-22): watched and
+#      rate are in the panel, and one line under the row says what Play starts
+#      with. The first screen still shows the scores and Cast & Crew (06);
 #   3. every DOWN brings the next section's heading to the height of 07 and 09;
 #   4. the sections arrive on approach: the rows under Cast & Crew exist only
 #      after the page got near them;
@@ -38,8 +39,13 @@ steps:
   - wait_until: {focused: media-detail.play, timeout: 8000}
   - settle: 2500
   - assert: {id: media-detail.play, insideViewport: true}
-  - assert: {id: "media-detail.action[watched]", insideViewport: true}
   - assert: {id: "media-detail.action[more]", insideViewport: true}
+  - assert: {id: "media-detail.action[more]", sameRow: media-detail.play}
+  - assert: {id: "media-detail.action[more]", rightOf: media-detail.play}
+  - assert: {id: "media-detail.action[watched]", present: false}
+  - assert: {id: "media-detail.action[rate]", present: false}
+  - assert: {id: media-detail.tracks, insideViewport: true}
+  - assert: {id: media-detail.tracks, below: media-detail.play}
   - assert: {id: "media-detail.section[cast]", state: {child_count: 8}}
   - wait_until: {id: media-detail.activity, state: {names: 4}, timeout: 5000}
   - assert: {id: media-detail.activity, insideViewport: true}

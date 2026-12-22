@@ -1,6 +1,6 @@
 part of '../../media_detail_screen.dart';
 
-/// The pill and the round actions under the synopsis.
+/// The pills and the round actions under the synopsis.
 extension _MediaDetailTvActionRow on _MediaDetailScreenState {
   /// A round action, addressable by [id] like every button on the row.
   Widget _tvDetailRoundAction(
@@ -28,9 +28,12 @@ extension _MediaDetailTvActionRow on _MediaDetailScreenState {
     );
   }
 
-  /// The pill and the round actions of 06. Trailer and request sit in the ⋮
-  /// menu here: the row has room for what the northstar draws, and the menu
-  /// already offers both.
+  /// The four of T2 (TVUX-22): Play with the time left, restart while there is
+  /// something to resume, the watchlist and Meer. Rating, watched, trailer,
+  /// request and shuffle are rows of that panel. Two things stay on the row
+  /// because the panel cannot carry them: watched while offline, where there is
+  /// no panel, and the download on Android TV, whose button is also where a
+  /// download is resumed or retried.
   Widget _buildTvDetailActionRow(MediaItem metadata) {
     final model = _detailActionModel(metadata);
     final pt = TvHig.of(context);
@@ -41,32 +44,25 @@ extension _MediaDetailTvActionRow on _MediaDetailScreenState {
     // title across servers that is the copy Play starts, at the title's position.
     final target = _tvDetailResumeTarget(metadata);
     final shown = _unifiedResumeItem(metadata) ?? target;
+    final durationMs = shown?.durationMs ?? target?.durationMs;
     final resumable = (shown?.viewOffsetMs ?? 0) > 0;
-    final progress = resumable && (shown?.durationMs ?? 0) > 0
-        ? (shown!.viewOffsetMs! / shown.durationMs!).clamp(0.0, 1.0).toDouble()
+    final progress = resumable && (durationMs ?? 0) > 0
+        ? (shown!.viewOffsetMs! / durationMs!).clamp(0.0, 1.0).toDouble()
         : null;
-    final left = resumable && shown?.durationMs != null
-        ? formatDurationSpaced(shown!.durationMs! - shown.viewOffsetMs!)
-        : null;
-    final label = !resumable
-        ? t.common.play
-        : left == null
-        ? t.common.resume
-        : '${t.common.resume} • ${t.nowWatching.remaining(time: left)}';
-
-    FocusableAction round(String id, VoidCallback? onPressed, Widget icon, {String? tooltip}) => FocusableAction(
-      debugLabel: 'detail_$id',
-      onPressed: onPressed,
-      builder: (context, state) => _tvDetailRoundAction(state, id, icon: icon, label: tooltip, onPressed: onPressed),
-    );
+    final season = target?.parentIndex;
+    final episode = target?.index;
+    final label = [
+      if (resumable) t.common.resume else t.common.play,
+      if (!metadata.isMovie && !metadata.isEpisode && season != null && episode != null)
+        t.unifiedCatalog.discovery.episodeLabel(season: season, episode: episode),
+      if (resumable) ?formatPlayButtonTimeLeft(durationMs, shown?.viewOffsetMs),
+    ].join(' · ');
 
     final watchlist = model.of(_DetailActionKind.watchlist);
     final download = model.of(_DetailActionKind.download);
-    final watched = model.of(_DetailActionKind.watched)!;
     final more = model.of(_DetailActionKind.more);
     final request = model.of(_DetailActionKind.request);
     void onRestart() => unawaited(_handlePlayFromStartPressed(target ?? metadata));
-    void onRate() => unawaited(_showRatingDialog(context, metadata));
 
     return FocusableActionBar(
       spacing: TvDetailLayout.actionGap * pt,
@@ -77,62 +73,85 @@ extension _MediaDetailTvActionRow on _MediaDetailScreenState {
         FocusableAction(
           debugLabel: 'detail_play',
           focusNode: _playButtonFocusNode,
+          // The page takes its first focus itself; the band above a rail counts
+          // on the button.
+          autofocus: !_tvDetailUsesPage(_metadata) && InputModeTracker.isKeyboardMode(context),
           onPressed: onPlay,
           builder: (context, state) => AutomationNode(
             id: AutomationIds.mediaDetailPlay,
             role: 'button',
+            label: label,
             state: () => {'enabled': onPlay != null, 'resumable': resumable},
             focusNode: _playButtonFocusNode,
             child: Pressable(
               onTap: onPlay,
-              child: metadata.isMovie
-                  ? TvDetailPlayPill(
-                      label: label,
-                      icon: _getPlayButtonIcon(metadata),
-                      progress: progress,
-                      focused: state.showFocus,
-                      enabled: onPlay != null,
-                    )
-                  : Semantics(
-                      button: true,
-                      label: label,
-                      child: TvDetailRoundButton(
-                        focused: state.showFocus,
-                        child: progress == null
-                            ? AppIcon(Symbols.play_arrow_rounded, fill: 1, size: iconSize)
-                            : TvDetailProgressRing(value: progress),
-                      ),
-                    ),
+              child: Semantics(
+                button: true,
+                child: TvDetailPlayPill(
+                  label: label,
+                  icon: _getPlayButtonIcon(metadata),
+                  progress: progress,
+                  focused: state.showFocus,
+                  enabled: onPlay != null,
+                ),
+              ),
             ),
           ),
         ),
         if (resumable && !widget.isOffline)
-          round(
-            'restart',
-            onRestart,
-            AppIcon(Symbols.replay_rounded, fill: 1, size: iconSize),
-            tooltip: t.mediaMenu.playFromBeginning,
+          FocusableAction(
+            debugLabel: 'detail_restart',
+            onPressed: onRestart,
+            builder: (context, state) => _tvDetailRoundAction(
+              state,
+              'restart',
+              icon: AppIcon(Symbols.replay_rounded, fill: 1, size: iconSize),
+              label: t.mediaMenu.playFromBeginning,
+              onPressed: onRestart,
+            ),
           ),
         if (watchlist != null)
-          round(
-            _DetailActionKind.watchlist.name,
-            watchlist.onPressed,
-            AppIcon(watchlist.icon!, fill: watchlist.iconFilled ? 1 : 0, size: iconSize),
-            tooltip: watchlist.tooltip,
+          FocusableAction(
+            debugLabel: 'detail_${_DetailActionKind.watchlist.name}',
+            onPressed: watchlist.onPressed,
+            builder: (context, state) => AutomationNode(
+              id: AutomationIds.mediaDetailAction,
+              instance: _DetailActionKind.watchlist.name,
+              role: 'button',
+              label: watchlist.tooltip,
+              focusNode: state.focusNode,
+              state: () => {'enabled': watchlist.onPressed != null},
+              child: Pressable(
+                onTap: watchlist.onPressed,
+                child: Semantics(
+                  button: true,
+                  label: watchlist.tooltip,
+                  excludeSemantics: true,
+                  child: TvDetailLabelButton(
+                    label: t.detailActions.watchlist,
+                    icon: AppIcon(watchlist.icon!, fill: watchlist.iconFilled ? 1 : 0, size: iconSize),
+                    focused: state.showFocus,
+                  ),
+                ),
+              ),
+            ),
           ),
-        if (!widget.isOffline)
-          round(
-            'rate',
-            onRate,
-            AppIcon(Symbols.star_rounded, fill: (metadata.userRating ?? 0) > 0 ? 1 : 0, size: iconSize),
-            tooltip: t.mediaMenu.rate,
+        if (widget.isOffline)
+          FocusableAction(
+            debugLabel: 'detail_${_DetailActionKind.watched.name}',
+            onPressed: model.of(_DetailActionKind.watched)!.onPressed,
+            builder: (context, state) => _tvDetailRoundAction(
+              state,
+              _DetailActionKind.watched.name,
+              icon: AppIcon(
+                metadata.isWatched ? Symbols.remove_done_rounded : Symbols.check_rounded,
+                fill: 1,
+                size: iconSize,
+              ),
+              label: metadata.isWatched ? t.tooltips.markAsUnwatched : t.tooltips.markAsWatched,
+              onPressed: model.of(_DetailActionKind.watched)!.onPressed,
+            ),
           ),
-        round(
-          _DetailActionKind.watched.name,
-          watched.onPressed,
-          AppIcon(metadata.isWatched ? Symbols.remove_done_rounded : Symbols.check_rounded, fill: 1, size: iconSize),
-          tooltip: metadata.isWatched ? t.tooltips.markAsUnwatched : t.tooltips.markAsWatched,
-        ),
         if (download != null) _tvDetailDownloadAction(metadata, iconSize),
         if (more != null)
           FocusableAction(
@@ -142,6 +161,7 @@ extension _MediaDetailTvActionRow on _MediaDetailScreenState {
               id: AutomationIds.mediaDetailAction,
               instance: _DetailActionKind.more.name,
               role: 'button',
+              label: t.discover.moreActions,
               focusNode: state.focusNode,
               child: MediaContextMenu(
                 key: _contextMenuKey,
@@ -149,9 +169,16 @@ extension _MediaDetailTvActionRow on _MediaDetailScreenState {
                 onRefresh: (_) => unawaited(_refreshItemInPlace(metadata.id)),
                 onPlayTrailer: model.onPlayTrailer,
                 onRequest: request?.onPressed,
-                child: TvDetailRoundButton(
-                  focused: state.showFocus,
-                  child: AppIcon(Symbols.more_vert_rounded, fill: 1, size: iconSize),
+                // The page's own dialog, so a rating still reaches the other
+                // sources of this title.
+                onRate: () => _showRatingDialog(context, metadata),
+                child: Semantics(
+                  button: true,
+                  label: t.discover.moreActions,
+                  child: TvDetailRoundButton(
+                    focused: state.showFocus,
+                    child: AppIcon(Symbols.more_vert_rounded, fill: 1, size: iconSize),
+                  ),
                 ),
               ),
             ),
@@ -175,7 +202,7 @@ extension _MediaDetailTvActionRow on _MediaDetailScreenState {
 
   /// What Play starts, for the ring and the restart button.
   MediaItem? _tvDetailResumeTarget(MediaItem metadata) {
-    if (metadata.isMovie) return metadata;
+    if (metadata.isMovie || metadata.isEpisode) return metadata;
     if (metadata.isShow) {
       final onDeck = _onDeckEpisode;
       return onDeck == null ? null : _fresh(onDeck);

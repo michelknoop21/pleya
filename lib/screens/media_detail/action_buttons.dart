@@ -45,20 +45,14 @@ extension _MediaDetailActionButtons on _MediaDetailScreenState {
     }
   }
 
+  /// The row on iPad and desktop. The iPhone has its own (`mobile_detail_info`)
+  /// and so does TV ([_buildTvDetailActionRow]).
   Widget _buildActionButtons(MediaItem metadata) {
     final model = _detailActionModel(metadata);
-    final isTv = PlatformDetector.isTV();
-    // DENS1: on TV the row is sized in HIG points. A 60 pt button (tvOS asks
-    // for at least 56) carrying Body text (29 pt), where `scaleOf` made it a
-    // 72 pt button around a 27 pt label.
-    final pt = TvHig.of(context);
-    final actionSize = isTv ? _tvDetailActionPt * pt : 48.0;
+    const actionSize = 48.0;
     final playButtonLabel = _getPlayButtonLabel(metadata);
-    final playIconSize = isTv ? TvHig.body * pt : 20.0;
-    final playTextStyle = TextStyle(fontSize: isTv ? TvHig.body * pt : 16, fontWeight: .w700);
-    // The icon helpers below size their glyph as `21 * tvScale`; this scale
-    // puts that glyph at Body size too, level with the play icon.
-    final tvScale = TvHig.body * pt / 21;
+    const playIconSize = 20.0;
+    const playTextStyle = TextStyle(fontSize: 16, fontWeight: .w700);
     final playButtonIcon = AppIcon(_getPlayButtonIcon(metadata), fill: 1, size: playIconSize);
 
     final onPlayPressed = model.of(_DetailActionKind.play)?.onPressed;
@@ -72,7 +66,6 @@ extension _MediaDetailActionButtons on _MediaDetailScreenState {
     final focusBg = colorScheme.inverseSurface;
     final focusFg = colorScheme.onInverseSurface;
     final tonalBg = colorScheme.secondaryContainer;
-    final idleBg = isTv ? tonalBg.withValues(alpha: 0.38) : tonalBg;
     final tonalFg = colorScheme.onSecondaryContainer;
     final noOverlay = WidgetStateProperty.resolveWith((states) {
       if (states.contains(WidgetState.focused)) return Colors.transparent;
@@ -80,7 +73,7 @@ extension _MediaDetailActionButtons on _MediaDetailScreenState {
     });
 
     ButtonStyle actionButtonStyle({Color? foregroundColor, EdgeInsetsGeometry? padding, bool showFocus = false}) {
-      if (!isKeyboardMode && !isTv) {
+      if (!isKeyboardMode) {
         if (padding != null) {
           return FilledButton.styleFrom(padding: padding);
         }
@@ -99,12 +92,12 @@ extension _MediaDetailActionButtons on _MediaDetailScreenState {
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         visualDensity: VisualDensity.compact,
         overlayColor: noOverlay,
-        backgroundColor: WidgetStatePropertyAll(showFocus ? focusBg : idleBg),
+        backgroundColor: WidgetStatePropertyAll(showFocus ? focusBg : tonalBg),
         foregroundColor: WidgetStatePropertyAll(showFocus ? focusFg : foregroundColor ?? tonalFg),
       );
     }
 
-    final gap = isTv ? 16 * pt : 12.0;
+    const gap = 12.0;
 
     // Pressable adds the press-down scale; the buttons below keep owning the
     // tap (they win the gesture arena as the deeper recognizer).
@@ -117,14 +110,14 @@ extension _MediaDetailActionButtons on _MediaDetailScreenState {
             onPressed: onPlayPressed,
             style: actionButtonStyle(
               showFocus: state.showFocus,
-              padding: .symmetric(horizontal: isTv ? 26 * pt : 16, vertical: 0),
+              padding: const .symmetric(horizontal: 16, vertical: 0),
             ),
             child: playButtonLabel.isNotEmpty
                 ? Row(
                     mainAxisSize: .min,
                     children: [
                       playButtonIcon,
-                      SizedBox(width: isTv ? 10 * pt : 8),
+                      const SizedBox(width: 8),
                       Text(playButtonLabel, style: playTextStyle),
                     ],
                   )
@@ -147,7 +140,7 @@ extension _MediaDetailActionButtons on _MediaDetailScreenState {
           onPressed: onPressed,
           icon: icon,
           tooltip: tooltip,
-          iconSize: isTv ? TvHig.body * pt : 20,
+          iconSize: 20,
           style: actionButtonStyle(foregroundColor: foregroundColor, showFocus: state.showFocus),
         ),
       );
@@ -170,14 +163,12 @@ extension _MediaDetailActionButtons on _MediaDetailScreenState {
       _DetailActionKind.download => FocusableAction(
         debugLabel: 'detail_download',
         onPressed: action.onPressed,
-        builder: (context, state) =>
-            _buildDownloadButton(metadata, actionButtonStyle, tvScale, showFocus: state.showFocus),
+        builder: (context, state) => _buildDownloadButton(metadata, actionButtonStyle, showFocus: state.showFocus),
       ),
       _DetailActionKind.watched => FocusableAction(
         debugLabel: 'detail_watched',
         onPressed: action.onPressed,
-        builder: (context, state) =>
-            _buildWatchedToggleButton(metadata, actionButtonStyle, tvScale, showFocus: state.showFocus),
+        builder: (context, state) => _buildWatchedToggleButton(metadata, actionButtonStyle, showFocus: state.showFocus),
       ),
       _DetailActionKind.more => FocusableAction(
         debugLabel: 'detail_more',
@@ -185,7 +176,6 @@ extension _MediaDetailActionButtons on _MediaDetailScreenState {
         builder: (context, state) => _buildMoreActionsButton(
           metadata,
           actionButtonStyle,
-          tvScale,
           onPlayTrailer: model.onPlayTrailer,
           showFocus: state.showFocus,
         ),
@@ -227,8 +217,8 @@ extension _MediaDetailActionButtons on _MediaDetailScreenState {
       )..layout();
       final textWidth = textPainter.width;
       textPainter.dispose();
-      final horizontalPadding = isTv ? 52 * pt : 32.0;
-      final iconGap = isTv ? 10 * pt : 8.0;
+      const horizontalPadding = 32.0;
+      const iconGap = 8.0;
       return (horizontalPadding + playIconSize + iconGap + textWidth).clamp(64.0, double.infinity).toDouble();
     }
 
@@ -265,16 +255,12 @@ extension _MediaDetailActionButtons on _MediaDetailScreenState {
       return FocusableActionBar(
         actions: actions,
         spacing: gap,
-        onFocusChange: isTv ? _setTvDetailActionRowFocus : null,
         onNavigateUp: _focusAboveActionRow,
         onNavigateDown: _focusBelowActionRow,
       );
     }
 
-    // TV screens are wide and D-pad focus should see every direct action.
-    // On smaller online screens, hidden actions remain available from ⋮.
-    if (isTv) return actionBar(allActions);
-
+    // What does not fit online stays available from ⋮.
     return LayoutBuilder(
       builder: (context, constraints) {
         final maxWidth = constraints.maxWidth;
@@ -347,8 +333,7 @@ extension _MediaDetailActionButtons on _MediaDetailScreenState {
   Widget _buildWatchedToggleButton(
     MediaItem metadata,
     ButtonStyle Function({Color? foregroundColor, EdgeInsetsGeometry? padding, required bool showFocus})
-    actionButtonStyle,
-    double tvScale, {
+    actionButtonStyle, {
     bool showFocus = false,
   }) {
     return Pressable(
@@ -357,7 +342,7 @@ extension _MediaDetailActionButtons on _MediaDetailScreenState {
         onPressed: () => unawaited(_handleWatchedTogglePressed(metadata)),
         icon: AppIcon(metadata.isWatched ? Symbols.remove_done_rounded : Symbols.check_rounded, fill: 1),
         tooltip: metadata.isWatched ? t.tooltips.markAsUnwatched : t.tooltips.markAsWatched,
-        iconSize: PlatformDetector.isTV() ? 21 * tvScale : 20,
+        iconSize: 20,
         style: actionButtonStyle(showFocus: showFocus),
       ),
     );
@@ -366,8 +351,7 @@ extension _MediaDetailActionButtons on _MediaDetailScreenState {
   Widget _buildMoreActionsButton(
     MediaItem metadata,
     ButtonStyle Function({Color? foregroundColor, EdgeInsetsGeometry? padding, required bool showFocus})
-    actionButtonStyle,
-    double tvScale, {
+    actionButtonStyle, {
     VoidCallback? onPlayTrailer,
     bool showFocus = false,
   }) {
@@ -391,7 +375,7 @@ extension _MediaDetailActionButtons on _MediaDetailScreenState {
             child: IconButton.filledTonal(
               onPressed: openMenu,
               icon: const AppIcon(Symbols.more_vert_rounded, fill: 1),
-              iconSize: PlatformDetector.isTV() ? 21 * tvScale : 20,
+              iconSize: 20,
               style: actionButtonStyle(showFocus: showFocus),
             ),
           );

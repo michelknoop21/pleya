@@ -73,24 +73,46 @@ class TvDetailPlayPill extends StatelessWidget {
   }
 }
 
-/// How far through a title, in place of the play glyph on a round button. Its
-/// ink follows the button: white at rest, dark under the focus.
-class TvDetailProgressRing extends StatelessWidget {
-  const TvDetailProgressRing({super.key, required this.value});
+/// A tonal action that says what it is, beside the play pill.
+class TvDetailLabelButton extends StatelessWidget {
+  const TvDetailLabelButton({super.key, required this.label, required this.icon, required this.focused});
 
-  final double value;
+  final String label;
+  final Widget icon;
+  final bool focused;
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final tk = tokens(context);
     final pt = TvHig.of(context);
-    final ink = IconTheme.of(context).color ?? Colors.white;
-    return SizedBox.square(
-      dimension: TvDetailLayout.progressRingSize * pt,
-      child: CircularProgressIndicator(
-        value: value,
-        strokeWidth: 4 * pt,
-        color: ink,
-        backgroundColor: ink.withValues(alpha: 0.18),
+    final height = TvDetailLayout.actionSize * pt;
+    final ink = focused ? scheme.onInverseSurface : tk.text;
+    return AnimatedScale(
+      scale: focused ? FocusTheme.focusScale : 1,
+      duration: FocusTheme.getAnimationDuration(context),
+      child: Container(
+        height: height,
+        padding: EdgeInsets.symmetric(horizontal: 24 * pt),
+        decoration: BoxDecoration(
+          color: focused ? scheme.inverseSurface : tk.text.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(height / 2),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconTheme.merge(
+              data: IconThemeData(color: ink),
+              child: icon,
+            ),
+            SizedBox(width: 12 * pt),
+            Text(
+              label,
+              maxLines: 1,
+              style: TextStyle(color: ink, fontSize: TvHig.caption1 * pt, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -161,44 +183,69 @@ class TvDetailScoreRow extends StatelessWidget {
   }
 }
 
-/// What the file is, on the hero's bottom right: dark labels on any artwork.
-class TvDetailTechLabels extends StatelessWidget {
-  const TvDetailTechLabels({super.key, required this.labels});
+/// One part of the line under the actions: what it is about, and what it says.
+class TvDetailTrack {
+  const TvDetailTrack({required this.icon, required this.name, required this.text});
 
-  final List<({IconData? icon, String text})> labels;
+  final IconData icon;
+
+  /// Spoken only: the icon says it on screen.
+  final String name;
+  final String text;
+}
+
+/// Picture, sound, subtitles and source on one line (T2). Only a long part is
+/// shortened, and only when the line is full. [trailing] never is.
+class TvDetailTrackLine extends StatelessWidget {
+  const TvDetailTrackLine({super.key, required this.tracks, required this.color, this.trailing});
+
+  final List<TvDetailTrack> tracks;
+  final Color color;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     final pt = TvHig.of(context);
-    return Wrap(
-      alignment: WrapAlignment.end,
-      spacing: TvDetailLayout.techLabelGap * pt,
-      runSpacing: 8 * pt,
+    final style = DefaultTextStyle.of(
+      context,
+    ).style.copyWith(color: color, fontSize: TvHig.caption2 * pt, fontWeight: FontWeight.w500);
+    int widthOf(String text) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        maxLines: 1,
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+      final width = painter.width.ceil() + 1;
+      painter.dispose();
+      return width;
+    }
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        for (final label in labels)
-          Container(
-            height: TvDetailLayout.techLabelHeight * pt,
-            padding: EdgeInsets.symmetric(horizontal: 10 * pt),
-            decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.62),
-              borderRadius: BorderRadius.circular(8 * pt),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (label.icon case final icon?) ...[
-                  AppIcon(icon, fill: 1, size: TvHig.caption2 * pt, color: Colors.white),
-                  SizedBox(width: 6 * pt),
-                ],
-                Text(
-                  label.text,
-                  maxLines: 1,
-                  style: TextStyle(color: Colors.white, fontSize: TvHig.caption2 * pt, fontWeight: FontWeight.w500),
-                ),
-              ],
+        for (final (index, track) in tracks.indexed) ...[
+          if (index > 0) SizedBox(width: TvDetailLayout.trackGap * pt),
+          AppIcon(track.icon, fill: 0, size: TvDetailLayout.trackIconSize * pt, color: color),
+          SizedBox(width: TvDetailLayout.trackIconGap * pt),
+          _part(
+            widthOf(track.text),
+            keeps: TvDetailLayout.trackKeepsWidth * pt,
+            child: Text(
+              track.text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              semanticsLabel: '${track.name}: ${track.text}',
+              style: style,
             ),
           ),
+        ],
+        if (trailing case final trailing?) ...[SizedBox(width: TvDetailLayout.trackIconGap * 2 * pt), trailing],
       ],
     );
   }
+
+  /// Long parts share what is left by what they need.
+  static Widget _part(int width, {required double keeps, required Widget child}) =>
+      width <= keeps ? child : Flexible(flex: width, child: child);
 }

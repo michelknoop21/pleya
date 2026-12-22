@@ -207,7 +207,7 @@ void main() {
   testWidgets('the pill says what is left and draws how far you are', (tester) async {
     await pumpDetail(tester, _Client(_movie()));
 
-    expect(find.textContaining(RegExp(r'^Resume • .*left$')), findsOneWidget);
+    expect(find.text('Resume · 1h 1 min left'), findsOneWidget);
     final ring = tester.widget<CircularProgressIndicator>(
       find.descendant(of: find.byType(TvDetailPlayPill), matching: find.byType(CircularProgressIndicator)),
     );
@@ -354,13 +354,17 @@ void main() {
       audioTracks: [MediaAudioTrack(id: 1, language: 'English', codec: 'eac3', channels: 6, selected: true)],
     );
 
-    testWidgets('the rows follow the slot: the pill on 620 and Cast & Crew on 821 of 2000', (tester) async {
+    testWidgets('the rows follow the slot: the pill on 620, Cast & Crew a track line under the 821 of 2000', (
+      tester,
+    ) async {
       await pumpDetail(tester, _Client(_movie().copyWith(summary: threeLines), fileInfo: files));
       await tester.pumpAndSettle();
 
       // Wider than a pixel: the test font is taller than the panel's.
       expect(tester.getCenter(find.byType(TvDetailPlayPill)).dy / pt, closeTo(620 * 0.96, 24));
-      expect(tester.getCenter(find.text('Cast & Crew')).dy / pt, closeTo(821 * 0.96, 32));
+      // T2 gave the file its own line; on 06 it shared the activity row.
+      const trackLine = TvDetailLayout.trackLineGap + TvDetailLayout.trackLineHeight;
+      expect(tester.getCenter(find.text('Cast & Crew')).dy / pt, closeTo(821 * 0.96 + trackLine, 32));
     });
 
     testWidgets('without the activity row the first section moves up, with no hole above it', (tester) async {

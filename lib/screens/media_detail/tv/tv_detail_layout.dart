@@ -46,6 +46,7 @@ abstract final class TvDetailLayout {
   static const double seasonRowGap = 80;
   static const double seasonFooterGap = 40;
   static const double seasonFooterBottom = 24;
+  static const double seasonActivityGap = 48;
 
   static const double synopsisWidth = 818;
   static const int synopsisLines = 3;
@@ -63,12 +64,19 @@ abstract final class TvDetailLayout {
   static const double actionSize = 64;
   static const double actionGap = 32;
   static const double progressRingSize = 32;
-  static const double techLabelHeight = 40;
-  static const double techLabelGap = 16;
 
-  /// Two thirds of the row. The labels take their own width up to here, and
-  /// the activity line beside them everything that is left.
-  static const double techLabelsMaxWidth = 1130;
+  // The line under the actions (T2). It is as tall as the button on it when
+  // there is a source to change, and as its text when there is not.
+  static const double trackLineGap = 14;
+  static const double trackLineHeight = 32;
+  static const double trackLineButtonHeight = 52;
+  static const double trackGap = 32;
+  static const double trackIconSize = 28;
+  static const double trackIconGap = 8;
+
+  /// Up to here a part of the line keeps its width: four of these, the icons
+  /// and the button fit between the page margins.
+  static const double trackKeepsWidth = 240;
 
   // The activity line (06). The small overlap leaves two initials readable.
   static const double activityAvatarSize = 54;

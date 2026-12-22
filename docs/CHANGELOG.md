@@ -4,6 +4,20 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-22] Detail op de televisie: vier acties en één sporenregel
+
+Schermkeuze 10 (T2, TVUX-22), Roadmap A-25, branch `claude/detail-knoppen`.
+
+- De rij is Hervatten, Opnieuw, Kijklijst (met woord) en Meer. De hoofdknop noemt aflevering en
+  resttijd: "Hervatten · S2 A1 · nog 17 min". Gezien en Beoordelen staan in Meer; Menu en een
+  gegeven cijfer brengen de focus terug op Meer.
+- Onder de rij staat één regel met beeld, geluid, ondertiteling en de bron. Bij één bron staat de
+  bron er niet en slaat DOWN de regel over.
+- Op een seizoentab staat de activiteit naast de acties, zodat de regel zonder scrollen past.
+- Offline is er geen Meer, dus dan blijft Gezien op de rij.
+- Android TV krijgt dezelfde rij en regel; Download blijft daar als vijfde actie staan.
+- Niet gedraaid: tvOS-simulator, Apple TV en Android TV.
+
 ## [2026-12-22] Filmdetail op de iPhone: vijf acties en de bron in de tabel
 
 Schermkeuze 3 (I2), Roadmap A-05, branch `claude/detail-knoppen`. Herziet DEC-140 op de actierij en

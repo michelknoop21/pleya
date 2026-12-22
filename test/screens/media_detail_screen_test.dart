@@ -57,6 +57,7 @@ import 'package:pleya/screens/media_detail/mobile/detail_seasons_rail.dart';
 import 'package:pleya/screens/media_detail/mobile/mobile_poster_hero.dart';
 import 'package:pleya/screens/media_detail/tv/tv_detail_page.dart';
 import 'package:pleya/screens/media_detail/tv/tv_detail_tab_pill.dart';
+import 'package:pleya/screens/media_detail/tv/tv_detail_layout.dart';
 import 'package:pleya/screens/media_detail_screen.dart';
 import 'package:pleya/services/watchlist/watchlist_repository.dart';
 import 'package:pleya/services/watchlist/watchlist_snapshot_store.dart';
@@ -3164,7 +3165,7 @@ void main() {
       await _activateByLabel(tester, 'server_1');
       await tester.pumpAndSettle();
       expect(
-        find.text(t.sourcePicker.sourceLabel(source: 'server_1')),
+        find.text('server_1 · 2 sources'),
         findsOneWidget,
         reason: 'the page says which concrete source it is reading',
       );
@@ -3186,11 +3187,7 @@ void main() {
       await _activateByLabel(tester, 'server_2');
       await tester.pumpAndSettle();
 
-      expect(
-        find.text(t.sourcePicker.sourceLabel(source: 'server_2')),
-        findsOneWidget,
-        reason: 'the page says which source Play starts from',
-      );
+      expect(find.text('server_2 · 2 sources'), findsOneWidget, reason: 'the page says which source Play starts from');
       expect(find.text('Season 2'), findsNothing, reason: 'the seasons stay those of the main source');
       expect(observer.pops - popsBefore, 0, reason: 'one page: nothing was replaced');
       expect(observer.pushes - pushesBefore, 0);
@@ -3369,7 +3366,7 @@ void main() {
       await _activateByLabel(tester, 'server_2');
       await tester.pumpAndSettle();
 
-      expect(find.text(t.sourcePicker.sourceLabel(source: 'server_2')), findsOneWidget);
+      expect(find.text('server_2 · 2 sources'), findsOneWidget);
       expect(find.text('Season 2'), findsNothing, reason: 'the page is the main source, whichever one plays');
     });
 
@@ -3640,7 +3637,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text(t.sourcePicker.sourceLabel(source: 'server_2')),
+        find.text('server_2 · 2 sources'),
         findsOneWidget,
         reason: 'taking the offer actually lands on the alternative source',
       );
@@ -3732,7 +3729,7 @@ void main() {
         reason: 'picking the source already open must not replace the route with an identical one',
       );
       expect(observer.pushes - pushesBefore, 0);
-      expect(find.text(t.sourcePicker.sourceLabel(source: 'server_1')), findsOneWidget);
+      expect(find.text('server_1 · 2 sources'), findsOneWidget);
     });
   });
 
@@ -4287,9 +4284,9 @@ void main() {
 
       final band = tester
           .widgetList<Positioned>(find.byType(Positioned))
-          .where((p) => p.right == panelSize.width * 0.43)
+          .where((p) => p.right == TvDetailLayout.rightMargin * panelSize.height / 1080)
           .toList();
-      expect(band, hasLength(1), reason: 'the info band is the one Positioned with the 43% right inset');
+      expect(band, hasLength(1), reason: 'the info band is the one Positioned that ends on the page margin');
       expect(
         band.single.top,
         shellTopInset,
