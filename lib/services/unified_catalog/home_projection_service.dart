@@ -34,6 +34,7 @@ import '../../utils/app_logger.dart';
 import '../../utils/continue_watching_order.dart';
 import '../../utils/external_ids.dart';
 import 'grouping_service.dart';
+import 'identity_lookup_cache.dart';
 import 'identity_resolver.dart';
 
 class HomeProjectionService {
@@ -288,16 +289,17 @@ class HomeProjectionService {
     if (onDeck.isEmpty) return const [];
 
     final resolver = UnifiedIdentityResolver(
-      fetchExternalIds: fetchExternalIds,
+      fetchExternalIds: withinRowBudget(fetchExternalIds),
       maxConcurrentFetches: maxConcurrentFetches,
       trustStoredIdentity: trustStoredIdentity,
     );
+    final lookupKeys = continueWatchingLookupKeys(onDeck);
     final evidence = await resolver.resolveEvidence([
-      for (final item in onDeck)
+      for (final (i, item) in onDeck.indexed)
         ResolvableItem(
           item: item,
           scope: continueWatchingScope(item) ?? '',
-          bucketKeyOverride: continueWatchingBucketKey(item),
+          bucketKeyOverride: lookupKeys[i],
           externalIdTarget: continueWatchingExternalIdTarget(item),
           // An episode/season row's external ids are fetched from its
           // *series*, so they are narrowed to the exact row before they

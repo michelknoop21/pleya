@@ -24,6 +24,20 @@ Roadmap BP-09, BP-DOCTOR-LIMIT, branch `claude/oude-fixes-1`. Overgenomen uit PR
 - Een te grote bibliotheekcontrole stopt na 100 aanvragen. Big P zegt dat nu en vraagt om een
   kleiner deel van de bibliotheek, in plaats van "probeer het opnieuw". In alle zestien talen.
 
+## [2026-12-22] Unified: één kaart als een serie per server anders heet
+
+Roadmap A-07, FOLLOWUP-1110-CW, DEC-XXX (De titel beslist in de gedeelde identiteitsketen niet meer
+of twee kopieën vergeleken worden), branch `claude/oude-fixes-1`. Overgenomen uit PR #663.
+
+- "La Casa de Papel" op de ene server en "Money Heist" op de andere is één kaart in Verder kijken
+  als het nummer van de serie gelijk is. Zonder gelijk nummer blijven het twee kaarten.
+- Een Plex-bibliotheek op een oude agent telt nu mee met het nummer uit haar guid.
+- Verwante titels, het huboverzicht, afspeellijsten en collecties van Plex sturen de nummers mee.
+- Verder kijken zoekt nummers één keer per half uur op en wacht niet eindeloos op een trage server:
+  hooguit 3 seconden per antwoord en 5 seconden aan nieuwe vragen per rij.
+- Een lokale map en Pleya Share voegen niet samen. iPad, Android-tablet en desktop tonen in Home-rijen en
+  zoeken nog losse kaarten (A-17).
+
 ## [2026-12-22] Detailknoppen: één notatie en de reviewpunten
 
 Vervolg op schermkeuze 3 en 10, Roadmap A-05 en A-25, branch `claude/detail-knoppen`.
