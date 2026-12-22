@@ -94,6 +94,75 @@ dezelfde poort. Verifiëren doe je dus over ssh:
 ssh synology 'curl -fsS http://127.0.0.1:8831/health'
 ```
 
+## Bijwerken en terugzetten
+
+Uitrollen naar de NAS gebeurt alleen na akkoord van Michel.
+
+### Go-versie verhogen
+
+De versie staat op twee plekken die gelijk moeten zijn: de `go`-regel in `go.mod` en de
+`FROM`-regel in `Dockerfile`, daar met patchversie en digest. De job *Relay* in
+`server-web.yml` leest zijn Go uit `go.mod` en faalt als de twee verschillen. Dependabot
+volgt deze map niet, dus dit is handwerk. De digest van een tag:
+
+```bash
+docker buildx imagetools inspect golang:<versie>-alpine
+```
+
+Lees de releasenotes van elke versie ertussen en draai `go vet ./...` en `go test ./...`.
+`stdlib_contract_test.go` legt vast wat de relay van de standaardbibliotheek erft; draai
+die ook op de oude versie als je er iets aan verandert. Draai de tests niet als root: een
+test maakt een map alleen-lezen en root schrijft daar gewoon doorheen.
+
+### Wat een herstart kost
+
+Bouwen gebeurt voor het vervangen: mislukt de build, dan blijft de oude container draaien.
+Bij het vervangen zelf:
+
+- Watch Together-verbindingen vallen weg. Alleen een kamer waar in de laatste vijf minuten
+  iemand binnenkwam of wegging komt terug uit `/data/rooms.json`; een kamer die al langer
+  rustig loopt is weg en moet opnieuw worden gemaakt.
+- **Geüploade logs zijn weg**; de relay leegt die map bij elke start. Haal een log die je
+  nog nodig hebt eerst op.
+- Een MyAnimeList- of AniList-koppeling die op dat moment loopt moet opnieuw.
+- `cloudflared` kan meegaan in de herstart, en dan is ook `web.pleya.app` even weg.
+
+Kies dus een moment waarop niemand samen kijkt.
+
+### Bijwerken
+
+1. Zorg dat CI groen is op de commit die je uitrolt, en rol uit vanaf een schone checkout
+   daarvan: het script stuurt de bestanden zoals ze op schijf staan.
+2. Bewaar het draaiende beeld:
+   ```bash
+   ssh synology 'export PATH=$PATH:/usr/local/bin; \
+     docker tag pleya-relay-relay:latest pleya-relay-relay:vorige'
+   ```
+   De naam volgt uit de map `pleya-relay` en de service `relay`. Bestaat hij niet, zoek
+   hem dan op met `docker inspect -f '{{.Config.Image}}' pleya-relay` en ga niet verder
+   voordat dit gelukt is.
+3. `server/deploy-nas.sh`
+4. Controleer `https://ice.pleya.app/health` en `https://web.pleya.app`, upload een log en
+   haal hem op, open een Watch Together-kamer en laat een tweede toestel meedoen, en koppel
+   MyAnimeList en AniList als die aanstaan. Dat laatste is de enige proef op de uitgaande
+   TLS-verbinding naar die twee. Kijk daarna in `docker logs pleya-relay`.
+
+### Terugzetten
+
+```bash
+ssh synology 'export PATH=$PATH:/usr/local/bin; cd /volume1/docker/pleya-relay && \
+  docker tag pleya-relay-relay:vorige pleya-relay-relay:latest && \
+  docker compose up -d --no-build relay'
+```
+
+`--no-build` is nodig, want de bronnen op de NAS zijn dan nog de nieuwe. Herhaal stap 4.
+Voor een blijvende terugzetting draai je de wijziging in git terug en rol je die opnieuw uit;
+is ook `docker-compose.yml` veranderd, dan is dat de enige goede weg.
+
+Het bestand met kamers heeft in beide versies dezelfde vorm (`snapshotFormatVersion` in
+`main.go`). Verandert dat getal ooit, dan slaat de andere versie het bestand over en begint
+hij zonder kamers.
+
 ## Alternatief: losse VPS
 
 Zijn poort 80 en 443 vrij, dan regelt Caddy zelf het certificaat. Start dan
@@ -114,7 +183,7 @@ docker run --rm -p 9700:8080 pleya-relay
 curl -X POST -H 'Content-Type: text/plain' --data-binary 'hallo' http://127.0.0.1:9700/logs
 ```
 
-Go-tests (`main_test.go`, `oauth_test.go`) draaien met `go test ./...` als je een
+Go-tests draaien op loopback, nooit tegen `ice.pleya.app`, met `go test ./...` als je een
 Go-toolchain hebt.
 
 ## Herkomst

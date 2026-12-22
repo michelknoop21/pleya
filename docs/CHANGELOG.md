@@ -4,6 +4,17 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-22] Relay naar een ondersteunde Go-versie
+
+Onderhoud uit Roadmap A-26, branch `claude/onderhoud-relay`. Nog niet uitgerold; dat wacht op akkoord
+van Michel.
+
+- De relay (`server/`, `ice.pleya.app`) bouwt met een ondersteunde Go-versie, vastgezet op patch en
+  digest. Nieuwe tests leggen vast wat hij van de standaardbibliotheek erft.
+- De pagina's na het koppelen van MyAnimeList of AniList noemen nu Pleya.
+- CI bouwt en test de relay, op dezelfde Go als de container.
+- `server/README.md` beschrijft bijwerken en terugzetten.
+
 ## [2026-12-22] iPhone-speler: één paneel voor ondertitels, audio en kwaliteit
 
 Keuze 5 van de UI-herziening van december (scherm I8), Roadmap A-10, branch
