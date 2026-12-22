@@ -501,14 +501,14 @@ replacement-release mag er geen enkele onbekende meer op deze lijst staan.
 | B10 | DVR, opnameregels en geplande opnames | volgt B9 | vóór de replacement-release |
 | B11 | Plex-kijklijst | favorieten per gebruiker dekken het lokale deel (B); de "nog niet in je bibliotheek"-kant blijft een Plex-accountfunctie en verdwijnt bij Plex-off | vóór de replacement-release |
 
-**Aanvulling 22 december 2026.** Eén besluit is genomen
+**Aanvulling 22 december 2026.** Twee besluiten zijn genomen
 ([DEC-XXX (server-pariteit)](DECISIONS.md#dec-xxx-server-pariteit)): B8 met optie A (de server
-bemiddelt naar OpenSubtitles, taak S28.15). B6 is niet door Michel besloten. Voorgesteld is optie A
-(zelf genereren, taak S28.11) met een schakelaar per bibliotheek die standaard uit staat, op grond
-van zijn algemene opdracht en de tabel van 22 december waarin dit punt stond als "kan zonder jou,
-wel groter werk". B6 blijft open en de taak begint niet tot hij het bevestigt; het staat in
-[`VOOR-MICHEL.md`](plans/2026-12-21-pleya-afmaken/VOOR-MICHEL.md). B4, B5, B7 en B9 wachten ook op
-Michel. De telling "elf" hierboven is niet opnieuw gemaakt.
+bemiddelt naar OpenSubtitles, taak S28.15; alleen de beheerder zoekt) en B6 met optie A (zelf
+genereren, taak S28.11) met een schakelaar per bibliotheek die standaard uit staat. Voor B6 en voor
+"alleen de beheerder" is de bron Michels "Akkoord" van 22 december 2026 op het voorstel in die
+vorm. B4, B5, B7 en B9 wachten nog op Michel en staan met een advies in
+[`VOOR-MICHEL.md`](plans/2026-12-21-pleya-afmaken/VOOR-MICHEL.md). De telling "elf" hierboven is
+niet opnieuw gemaakt.
 
 B9 tot en met B11 zijn geen blockers voor de gate zoals hij nu staat, maar ze bepalen wel wat "geen
 Plex meer nodig" voor een individuele gebruiker betekent. Iemand die Live TV via Plex kijkt, kan Plex

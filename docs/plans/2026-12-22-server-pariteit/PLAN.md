@@ -94,7 +94,7 @@ Het nummer is dat van de inventaris. "Taak" is de regel in de masterlijst.
 | 4 | Verwante titels | 2 | S28.8 |
 | 21 | IMDb- en TVDB-nummers | 2 (deel mogelijk in 1) | S28.9 |
 | 11 | Hoofdstukken | 3 | S28.10 |
-| 5 | Plaatjes op de tijdbalk (trickplay) | 3, na bevestiging van Michel | S28.11 |
+| 5 | Plaatjes op de tijdbalk (trickplay) | 3 | S28.11 |
 | 14 | Alfabetbalk | 3 | S28.12 |
 | 19 | Bladeren per map | 3 | S28.13 |
 | 12 | Ondertitels online zoeken (OpenSubtitles) | 4 | S28.15 |
@@ -160,9 +160,9 @@ Het nummer is dat van de inventaris. "Taak" is de regel in de masterlijst.
   onderdelen op het detailscherm nalopen naast dezelfde titel op Plex.
 
 Dit haalt het castfoto-venster naar voren. De besluitenlijst van 21 december (punt 8) zette dat
-na de app-release, op aanbeveling van de regie. De regie herziet die aanbeveling op 22 december
-2026 onder punt 4 van het mandaatbesluit. Michel heeft castfoto's die dag niet apart genoemd en
-kan het terugdraaien. De avatar uit hetzelfde punt blijft waar hij stond.
+na de app-release, op aanbeveling van de regie. De regie herzag die aanbeveling onder punt 4 van
+het mandaatbesluit, en Michel bevestigde dat op 22 december 2026 ("Akkoord"). De avatar uit
+hetzelfde punt blijft waar hij stond.
 
 ## Golf 3: uit het bestand en de bibliotheek
 
@@ -183,12 +183,11 @@ kan het terugdraaien. De avatar uit hetzelfde punt blijft waar hij stond.
   schakelaar (alleen beheerder), naar een grens op schijfruimte en naar een kapot of kwaadaardig
   bestand. De hele golf raakt rechten en is een security-branch met een eigen aanvalsgerichte
   review; alleen hoofdstukken mogen als gewone branch vooruit.
-- **Trickplay is voorgesteld en wacht op bevestiging van Michel.** De matrix houdt dit punt als
-  productkeuze aan (B6) omdat het schijfruimte en scantijd op zijn NAS kost. Het voorstel: bouwen
-  met een schakelaar per bibliotheek die standaard uit staat. Dat is een lezing van de regie van
-  zijn algemene opdracht, geen besluit van hem over B6. Het staat in
-  [`VOOR-MICHEL.md`](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md); S28.11 begint pas na zijn ja, en vervalt bij een nee. De rest van de golf wacht er
-  niet op.
+- **Trickplay kost ruimte.** De matrix hield dit punt als productkeuze aan (B6) omdat het
+  schijfruimte en scantijd op de NAS kost. Michel zei op 22 december 2026 "Akkoord" op het
+  voorstel: ja, met een schakelaar per bibliotheek die standaard uit staat. Zo wordt het gebouwd.
+  De Mac-prompt meet op de testinstance hoeveel ruimte en tijd het kost; aanzetten op de echte
+  server doet hij zelf.
 - **Bewijs:** als golf 1, plus een scan van een testbestand met en zonder hoofdstukken, een test
   dat een letter naar de juiste plek springt in een bibliotheek groter dan één pagina, en Pleya
   Verify met schermbeelden van speler, alfabetbalk en mapweergave.
@@ -212,10 +211,12 @@ omdat het een eigen venster, een beheerinstelling en een sleutel van buiten vraa
 - **Limiet:** OpenSubtitles staat per account een beperkt aantal downloads per dag toe. De server
   telt mee, bewaart een opgehaalde ondertitel zodat dezelfde niet twee keer telt, en zegt het
   eerlijk als de limiet op is.
-- **Wie mag zoeken:** zoals bij Plex en zoals de app het nu doet: alleen de beheerder
+- **Wie mag zoeken:** alleen de beheerder, zoals bij Plex en zoals de app het nu doet
   (`track_controls.dart`, vanaf regel 213: een opgehaalde ondertitel komt bij de titel voor
-  iedereen). Zo wordt het gebouwd. Ruimer (elk profiel, binnen een daglimiet per profiel) is een
-  keuze van Michel en staat in [`VOOR-MICHEL.md`](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md); tot hij kiest blijft het alleen de beheerder.
+  iedereen). Michel bevestigde dat op 22 december 2026 ("Akkoord"). Een ruimere variant (elk
+  profiel, binnen een daglimiet per profiel) is een keuze voor later; daar heeft hij niets over
+  gezegd en ze staat met een advies in
+  [`VOOR-MICHEL.md`](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md).
 - **Venster:** ja, een eigen venster: een zoekroute, een ophaalroute, een capability en de
   beheerinstelling.
 - **App:** de capability voor ondertitels zoeken aan als de server haar meldt
@@ -265,8 +266,8 @@ antwoord.
 | 22 | Slimme lijsten | Later. |
 | 24 | Discord-status | Nee. |
 
-Daarnaast wachten twee punten binnen de golven op hem: de bevestiging van trickplay (golf 3) en
-wie ondertitels mag zoeken (golf 4). Voor golf 4 voert hij ook zijn OpenSubtitles-sleutel in.
+Daarnaast staat er voor later één keuze bij golf 4 (ondertitels zoeken ruimer dan alleen de
+beheerder), en voert hij voor die golf zijn OpenSubtitles-sleutel in.
 
 ## Wat de controle van de inventaris opleverde
 
