@@ -292,7 +292,7 @@ func TestOAuthAuthorizeUnknownSessionRendersError(t *testing.T) {
 		t.Fatalf("status=%d want 404", resp.StatusCode)
 	}
 	body, _ := io.ReadAll(resp.Body)
-	if !strings.Contains(string(body), "no longer valid") {
+	if !strings.Contains(string(body), "no longer valid. Start again from Pleya.") {
 		t.Errorf("expected error page html, got: %s", body)
 	}
 }
@@ -431,6 +431,10 @@ func TestOAuthCallbackUnknownSessionIgnored(t *testing.T) {
 	if resp.StatusCode != http.StatusNotFound {
 		t.Fatalf("status=%d want 404", resp.StatusCode)
 	}
+	body, _ := io.ReadAll(resp.Body)
+	if !strings.Contains(string(body), "Start again from Pleya.") {
+		t.Errorf("expected error page html, got: %s", body)
+	}
 }
 
 func TestOAuthResultUnknownSession(t *testing.T) {
@@ -494,7 +498,7 @@ func TestOAuthDoneRendersSuccessPage(t *testing.T) {
 		t.Fatalf("status=%d", resp.StatusCode)
 	}
 	body, _ := io.ReadAll(resp.Body)
-	if !strings.Contains(string(body), "Signed in to Plezy") {
+	if !strings.Contains(string(body), "Signed in to Pleya") {
 		t.Errorf("body missing success message: %s", body)
 	}
 }
