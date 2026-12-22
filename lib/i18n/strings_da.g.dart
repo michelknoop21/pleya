@@ -96,6 +96,7 @@ class TranslationsDa extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsTvMyPleyaDa tvMyPleya = _TranslationsTvMyPleyaDa._(_root);
 	@override late final _TranslationsTvContextMenuDa tvContextMenu = _TranslationsTvContextMenuDa._(_root);
 	@override late final _TranslationsSettingsStudioDa settingsStudio = _TranslationsSettingsStudioDa._(_root);
+	@override late final _TranslationsAssistantDa assistant = _TranslationsAssistantDa._(_root);
 }
 
 // Path: app
@@ -1942,6 +1943,16 @@ class _TranslationsSettingsStudioDa extends TranslationsSettingsStudioEn {
 	@override String get activeProfile => 'Aktiv profil';
 }
 
+// Path: assistant
+class _TranslationsAssistantDa extends TranslationsAssistantEn {
+	_TranslationsAssistantDa._(TranslationsDa root) : this._root = root, super.internal(root);
+
+	final TranslationsDa _root; // ignore: unused_field
+
+	// Translations
+	@override late final _TranslationsAssistantEndsDa ends = _TranslationsAssistantEndsDa._(_root);
+}
+
 // Path: search.filters
 class _TranslationsSearchFiltersDa extends TranslationsSearchFiltersEn {
 	_TranslationsSearchFiltersDa._(TranslationsDa root) : this._root = root, super.internal(root);
@@ -2359,6 +2370,16 @@ class _TranslationsTvMyPleyaSemanticsDa extends TranslationsTvMyPleyaSemanticsEn
 	// Translations
 	@override String tile({required Object title, required Object subtitle}) => '${title}. ${subtitle}';
 	@override String tileWithCount({required Object title, required Object subtitle, required Object count}) => '${title}. ${subtitle}. ${count}';
+}
+
+// Path: assistant.ends
+class _TranslationsAssistantEndsDa extends TranslationsAssistantEndsEn {
+	_TranslationsAssistantEndsDa._(TranslationsDa root) : this._root = root, super.internal(root);
+
+	final TranslationsDa _root; // ignore: unused_field
+
+	// Translations
+	@override String get checkLimit => 'Kontrollen nåede sin grænse, før alt var gennemgået. Spørg om en mindre del af biblioteket.';
 }
 
 // Path: unifiedCatalog.discovery.semantics
@@ -3909,6 +3930,7 @@ extension on TranslationsDa {
 			'settingsStudio.controls' => 'Betjening',
 			'settingsStudio.diagnostics' => 'Diagnose',
 			'settingsStudio.activeProfile' => 'Aktiv profil',
+			'assistant.ends.checkLimit' => 'Kontrollen nåede sin grænse, før alt var gennemgået. Spørg om en mindre del af biblioteket.',
 			_ => null,
 		};
 	}

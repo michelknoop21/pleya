@@ -9583,6 +9583,9 @@ class TranslationsAssistantEndsEn {
 
 	/// en: 'Something went wrong while looking that up. Please try again.'
 	String get malformedToolCall => 'Something went wrong while looking that up. Please try again.';
+
+	/// en: 'The check reached its limit before it covered everything. Ask about a smaller part of the library.'
+	String get checkLimit => 'The check reached its limit before it covered everything. Ask about a smaller part of the library.';
 }
 
 // Path: assistant.settings
@@ -13718,6 +13721,7 @@ extension on Translations {
 			'assistant.ends.operationUnavailable' => 'This command could not be carried out with the available server functions.',
 			'assistant.ends.permissionDenied' => 'You do not have permission for this administration command on the server.',
 			'assistant.ends.malformedToolCall' => 'Something went wrong while looking that up. Please try again.',
+			'assistant.ends.checkLimit' => 'The check reached its limit before it covered everything. Ask about a smaller part of the library.',
 			'assistant.summonHint' => 'Hold Play/Pause to call Big P',
 			'assistant.contextAction' => 'Ask Big P',
 			'assistant.settings.title' => 'Set up Big P',
@@ -14028,9 +14032,9 @@ extension on Translations {
 			'seerrIssues.video' => 'Video',
 			'seerrIssues.audio' => 'Audio',
 			'seerrIssues.subtitles' => 'Subtitles',
-			'seerrIssues.other' => 'Other',
 			_ => null,
 		} ?? switch (path) {
+			'seerrIssues.other' => 'Other',
 			'seerrIssues.seasonNumber' => ({required Object number}) => 'Season ${number}',
 			'seerrIssues.episodeNumber' => ({required Object number}) => 'Episode ${number}',
 			'seerrIssues.number' => ({required Object number}) => 'Report #${number}',
