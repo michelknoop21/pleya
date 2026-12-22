@@ -12,8 +12,8 @@ import 'trakt_constants.dart';
 
 /// Trakt OAuth Device Authorization Grant flow (RFC 8628).
 ///
-/// The user enters a short code at `trakt.tv/activate` (in any browser); the
-/// app polls `/oauth/device/token` until the user completes the flow.
+/// The user enters a short code at the address Trakt answers with; the app
+/// polls `/oauth/device/token` until the user completes the flow.
 class TraktAuthService extends DeviceCodeAuthServiceBase {
   TraktAuthService({super.httpClient});
 
@@ -32,16 +32,17 @@ class TraktAuthService extends DeviceCodeAuthServiceBase {
       body: json.encode({'client_id': TraktConstants.clientId}),
       timeout: TrackerConstants.authRequestTimeout,
       operation: 'Trakt device code request',
+      followRedirects: false,
     );
     sw.stop();
     appLogger.d('Trakt POST ${uri.path} → ${res.statusCode} (${sw.elapsedMilliseconds}ms)');
 
     if (res.statusCode != 200) {
-      throw DeviceCodeAuthFlowException('Trakt device code request failed: HTTP ${res.statusCode}: ${res.body}');
+      throw DeviceCodeAuthFlowException('Trakt device code request failed: ${_refusal(res)}');
     }
 
-    final body = json.decode(res.body) as Map<String, dynamic>;
-    final verificationUrl = body['verification_url'] as String;
+    final body = decodeTraktTokens(res.body);
+    final verificationUrl = traktActivateUrl(body['verification_url']);
     final userCode = body['user_code'] as String;
     return DeviceCode(
       deviceCode: body['device_code'] as String,
@@ -66,6 +67,7 @@ class TraktAuthService extends DeviceCodeAuthServiceBase {
         body: json.encode({'code': code.deviceCode, 'client_id': TraktConstants.clientId}),
         timeout: TrackerConstants.authRequestTimeout,
         operation: 'Trakt device token poll',
+        followRedirects: false,
       );
       appLogger.d('Trakt POST ${tokenUri.path} → ${res.statusCode}');
     } catch (e) {
@@ -75,16 +77,16 @@ class TraktAuthService extends DeviceCodeAuthServiceBase {
 
     switch (res.statusCode) {
       case 200:
-        return DevicePollSuccess(json.decode(res.body) as Map<String, dynamic>);
+        return DevicePollSuccess(decodeTraktTokens(res.body));
       case 400:
         // Trakt's "pending". Also what a client refused for another reason may
         // look like, so the first answer and every tenth after it is logged.
-        if (_pendingPolls++ % 10 == 0) appLogger.w('Trakt device-code poll pending (400): ${res.body}');
+        if (_pendingPolls++ % 10 == 0) appLogger.w('Trakt device-code poll pending: ${_refusal(res)}');
         return const DevicePollPending();
       case 401 || 422:
         // The client id is not accepted for the device flow: waiting out the
         // code would only leave a dead dialog.
-        throw DeviceCodeAuthFlowException('Trakt device token rejected: HTTP ${res.statusCode}: ${res.body}');
+        throw DeviceCodeAuthFlowException('Trakt device token rejected: ${_refusal(res)}');
       case 404 || 410:
         return const DevicePollExpired();
       case 409 || 418:
@@ -92,10 +94,14 @@ class TraktAuthService extends DeviceCodeAuthServiceBase {
       case 429:
         return const DevicePollSlowDown();
       default:
-        appLogger.w('Trakt device-code unexpected HTTP ${res.statusCode}: ${res.body}');
+        appLogger.w('Trakt device-code unexpected answer: ${_refusal(res)}');
         return const DevicePollPending();
     }
   }
+
+  /// What may be logged of a refusal: the status and the error code, never the
+  /// body.
+  static String _refusal(http.Response res) => 'HTTP ${res.statusCode} ${traktOAuthError(res.body) ?? ''}'.trim();
 
   @override
   TrackerSession buildSession(Map<String, dynamic> tokenResponse) =>

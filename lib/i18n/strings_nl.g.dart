@@ -2060,6 +2060,7 @@ class _TranslationsTraktNl extends TranslationsTraktEn {
 	@override String connectedAs({required Object username}) => 'Verbonden als @${username}';
 	@override String get disconnectConfirm => 'Trakt-account loskoppelen?';
 	@override String get disconnectConfirmBody => 'Pleya stopt met gebeurtenissen naar Trakt sturen. Je kunt altijd opnieuw verbinden.';
+	@override String get disconnectUnconfirmed => 'Losgekoppeld in Pleya, maar Trakt heeft dat niet bevestigd. Verwijder Pleya zo nodig in je Trakt-instellingen.';
 	@override String get scrobble => 'Realtime scrobbling';
 	@override String get scrobbleDescription => 'Verstuur play-, pauze- en stopgebeurtenissen tijdens afspelen naar Trakt.';
 	@override String get watchedSync => 'Bekeken-status synchroniseren';
@@ -2258,6 +2259,7 @@ class _TranslationsSeerrNl extends TranslationsSeerrEn {
 	@override String get partiallyAvailable => 'Deels beschikbaar';
 	@override String get available => 'Beschikbaar';
 	@override String get alreadyRequested => 'Al aangevraagd';
+	@override String get blocklisted => 'Geblokkeerd';
 	@override String get pending => 'In afwachting';
 	@override String get approved => 'Goedgekeurd';
 	@override String get declined => 'Afgewezen';
@@ -4131,6 +4133,7 @@ class _TranslationsAssistantEndsNl extends TranslationsAssistantEndsEn {
 	@override String get operationUnavailable => 'Deze opdracht kon niet worden uitgevoerd met de beschikbare serverfuncties.';
 	@override String get permissionDenied => 'Je hebt geen toestemming voor deze beheeropdracht op de server.';
 	@override String get malformedToolCall => 'Dat ging mis bij het opzoeken. Probeer het nog eens.';
+	@override String get checkLimit => 'De controle haalde zijn limiet voordat alles was bekeken. Vraag naar een kleiner deel van de bibliotheek.';
 }
 
 // Path: assistant.settings
@@ -6476,6 +6479,7 @@ extension on TranslationsNl {
 			'trakt.connectedAs' => ({required Object username}) => 'Verbonden als @${username}',
 			'trakt.disconnectConfirm' => 'Trakt-account loskoppelen?',
 			'trakt.disconnectConfirmBody' => 'Pleya stopt met gebeurtenissen naar Trakt sturen. Je kunt altijd opnieuw verbinden.',
+			'trakt.disconnectUnconfirmed' => 'Losgekoppeld in Pleya, maar Trakt heeft dat niet bevestigd. Verwijder Pleya zo nodig in je Trakt-instellingen.',
 			'trakt.scrobble' => 'Realtime scrobbling',
 			'trakt.scrobbleDescription' => 'Verstuur play-, pauze- en stopgebeurtenissen tijdens afspelen naar Trakt.',
 			'trakt.watchedSync' => 'Bekeken-status synchroniseren',
@@ -6649,6 +6653,7 @@ extension on TranslationsNl {
 			'seerr.partiallyAvailable' => 'Deels beschikbaar',
 			'seerr.available' => 'Beschikbaar',
 			'seerr.alreadyRequested' => 'Al aangevraagd',
+			'seerr.blocklisted' => 'Geblokkeerd',
 			'seerr.pending' => 'In afwachting',
 			'seerr.approved' => 'Goedgekeurd',
 			'seerr.declined' => 'Afgewezen',
@@ -6852,10 +6857,10 @@ extension on TranslationsNl {
 			'tautulli.errorNetwork' => 'Tautulli niet bereikbaar. Controleer het adres en of hij vanaf dit toestel te bereiken is.',
 			'tautulli.errorAuth' => 'Tautulli weigert deze sleutel.',
 			'tautulli.errorTokenExpired' => 'Tautulli weigert dit token. Een apparaat-token is maar vijf minuten geldig, dus maak een nieuwe aan en probeer opnieuw.',
-			'tautulli.errorModeMismatch' => 'Tautulli weigert dit token, en het lijkt op je permanente API-sleutel in plaats van op een apparaat-token. Zet hierboven om naar API-sleutel, of registreer een apparaat in Tautulli en plak dat token.',
-			'tautulli.errorUrlRequired' => 'Vul het adres van je Tautulli-server in.',
 			_ => null,
 		} ?? switch (path) {
+			'tautulli.errorModeMismatch' => 'Tautulli weigert dit token, en het lijkt op je permanente API-sleutel in plaats van op een apparaat-token. Zet hierboven om naar API-sleutel, of registreer een apparaat in Tautulli en plak dat token.',
+			'tautulli.errorUrlRequired' => 'Vul het adres van je Tautulli-server in.',
 			'tautulli.errorTokenRequired' => 'Vul een token in.',
 			'tautulli.errorNotTautulli' => 'Er antwoordt iets op dat adres, maar het is geen Tautulli. Controleer het adres en het basispad, en of er een loginpagina voor staat.',
 			'tautulli.errorServer' => ({required Object code}) => 'Tautulli meldt een serverfout (HTTP ${code}).',
@@ -7366,10 +7371,10 @@ extension on TranslationsNl {
 			'assistant.memory.sync.account' => 'Kies je eigen Pleya Server-account',
 			'assistant.memory.sync.noAccount' => 'Er is geen geschikt Pleya Server-account gekoppeld. Meld je met je eigen account aan op een bijgewerkte server.',
 			'assistant.memory.sync.preview' => ({required Object account}) => 'Deze herinneringen delen met ${account}',
-			'assistant.memory.sync.previewNote' => 'Bestaande serverherinneringen blijven bewaard. Gezinsherinneringen blijven op dit apparaat. Alleen geselecteerde herinneringen worden gedeeld.',
-			'assistant.memory.sync.connect' => 'Bevestigen en synchroniseren',
 			_ => null,
 		} ?? switch (path) {
+			'assistant.memory.sync.previewNote' => 'Bestaande serverherinneringen blijven bewaard. Gezinsherinneringen blijven op dit apparaat. Alleen geselecteerde herinneringen worden gedeeld.',
+			'assistant.memory.sync.connect' => 'Bevestigen en synchroniseren',
 			'assistant.memory.sync.refresh' => 'Nu synchroniseren',
 			'assistant.memory.sync.disconnect' => 'Ontkoppelen',
 			'assistant.memory.sync.disconnectNote' => 'Synchronisatie van dit profiel stoppen? Herinneringen blijven op dit apparaat en op de server.',
@@ -7571,6 +7576,7 @@ extension on TranslationsNl {
 			'assistant.ends.operationUnavailable' => 'Deze opdracht kon niet worden uitgevoerd met de beschikbare serverfuncties.',
 			'assistant.ends.permissionDenied' => 'Je hebt geen toestemming voor deze beheeropdracht op de server.',
 			'assistant.ends.malformedToolCall' => 'Dat ging mis bij het opzoeken. Probeer het nog eens.',
+			'assistant.ends.checkLimit' => 'De controle haalde zijn limiet voordat alles was bekeken. Vraag naar een kleiner deel van de bibliotheek.',
 			'assistant.summonHint' => 'Houd Play/Pauze ingedrukt om Big P op te roepen',
 			'assistant.contextAction' => 'Vraag Big P',
 			'assistant.settings.title' => 'Big P instellen',
@@ -7879,11 +7885,11 @@ extension on TranslationsNl {
 			'seerrIssues.empty' => 'Geen meldingen in dit overzicht.',
 			'seerrIssues.loadMore' => 'Meer laden',
 			'seerrIssues.video' => 'Beeld',
+			_ => null,
+		} ?? switch (path) {
 			'seerrIssues.audio' => 'Geluid',
 			'seerrIssues.subtitles' => 'Ondertiteling',
 			'seerrIssues.other' => 'Overig',
-			_ => null,
-		} ?? switch (path) {
 			'seerrIssues.seasonNumber' => ({required Object number}) => 'Seizoen ${number}',
 			'seerrIssues.episodeNumber' => ({required Object number}) => 'Aflevering ${number}',
 			'seerrIssues.number' => ({required Object number}) => 'Melding #${number}',

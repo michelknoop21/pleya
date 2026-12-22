@@ -96,6 +96,8 @@ class TranslationsDa extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsTvMyPleyaDa tvMyPleya = _TranslationsTvMyPleyaDa._(_root);
 	@override late final _TranslationsTvContextMenuDa tvContextMenu = _TranslationsTvContextMenuDa._(_root);
 	@override late final _TranslationsSettingsStudioDa settingsStudio = _TranslationsSettingsStudioDa._(_root);
+	@override late final _TranslationsSeerrDa seerr = _TranslationsSeerrDa._(_root);
+	@override late final _TranslationsAssistantDa assistant = _TranslationsAssistantDa._(_root);
 }
 
 // Path: app
@@ -1632,6 +1634,7 @@ class _TranslationsTraktDa extends TranslationsTraktEn {
 	@override String connectedAs({required Object username}) => 'Forbundet som @${username}';
 	@override String get disconnectConfirm => 'Frakobl Trakt-konto?';
 	@override String get disconnectConfirmBody => 'Pleya stopper med at sende hændelser til Trakt. Du kan tilslutte igen når som helst.';
+	@override String get disconnectUnconfirmed => 'Afbrudt i Pleya, men Trakt bekræftede det ikke. Fjern om nødvendigt Pleya i dine Trakt-indstillinger.';
 	@override String get scrobble => 'Realtids-scrobbling';
 	@override String get scrobbleDescription => 'Send afspil-, pause- og stop-begivenheder til Trakt under afspilning.';
 	@override String get watchedSync => 'Synkroniser sét-status';
@@ -1940,6 +1943,26 @@ class _TranslationsSettingsStudioDa extends TranslationsSettingsStudioEn {
 	@override String get controls => 'Betjening';
 	@override String get diagnostics => 'Diagnose';
 	@override String get activeProfile => 'Aktiv profil';
+}
+
+// Path: seerr
+class _TranslationsSeerrDa extends TranslationsSeerrEn {
+	_TranslationsSeerrDa._(TranslationsDa root) : this._root = root, super.internal(root);
+
+	final TranslationsDa _root; // ignore: unused_field
+
+	// Translations
+	@override String get blocklisted => 'Blokeret';
+}
+
+// Path: assistant
+class _TranslationsAssistantDa extends TranslationsAssistantEn {
+	_TranslationsAssistantDa._(TranslationsDa root) : this._root = root, super.internal(root);
+
+	final TranslationsDa _root; // ignore: unused_field
+
+	// Translations
+	@override late final _TranslationsAssistantEndsDa ends = _TranslationsAssistantEndsDa._(_root);
 }
 
 // Path: search.filters
@@ -2359,6 +2382,16 @@ class _TranslationsTvMyPleyaSemanticsDa extends TranslationsTvMyPleyaSemanticsEn
 	// Translations
 	@override String tile({required Object title, required Object subtitle}) => '${title}. ${subtitle}';
 	@override String tileWithCount({required Object title, required Object subtitle, required Object count}) => '${title}. ${subtitle}. ${count}';
+}
+
+// Path: assistant.ends
+class _TranslationsAssistantEndsDa extends TranslationsAssistantEndsEn {
+	_TranslationsAssistantEndsDa._(TranslationsDa root) : this._root = root, super.internal(root);
+
+	final TranslationsDa _root; // ignore: unused_field
+
+	// Translations
+	@override String get checkLimit => 'Kontrollen nåede sin grænse, før alt var gennemgået. Spørg om en mindre del af biblioteket.';
 }
 
 // Path: unifiedCatalog.discovery.semantics
@@ -3632,6 +3665,7 @@ extension on TranslationsDa {
 			'trakt.connectedAs' => ({required Object username}) => 'Forbundet som @${username}',
 			'trakt.disconnectConfirm' => 'Frakobl Trakt-konto?',
 			'trakt.disconnectConfirmBody' => 'Pleya stopper med at sende hændelser til Trakt. Du kan tilslutte igen når som helst.',
+			'trakt.disconnectUnconfirmed' => 'Afbrudt i Pleya, men Trakt bekræftede det ikke. Fjern om nødvendigt Pleya i dine Trakt-indstillinger.',
 			'trakt.scrobble' => 'Realtids-scrobbling',
 			'trakt.scrobbleDescription' => 'Send afspil-, pause- og stop-begivenheder til Trakt under afspilning.',
 			'trakt.watchedSync' => 'Synkroniser sét-status',
@@ -3909,6 +3943,8 @@ extension on TranslationsDa {
 			'settingsStudio.controls' => 'Betjening',
 			'settingsStudio.diagnostics' => 'Diagnose',
 			'settingsStudio.activeProfile' => 'Aktiv profil',
+			'seerr.blocklisted' => 'Blokeret',
+			'assistant.ends.checkLimit' => 'Kontrollen nåede sin grænse, før alt var gennemgået. Spørg om en mindre del af biblioteket.',
 			_ => null,
 		};
 	}

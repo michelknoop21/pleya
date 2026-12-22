@@ -96,6 +96,8 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsTvMyPleyaRu tvMyPleya = _TranslationsTvMyPleyaRu._(_root);
 	@override late final _TranslationsTvContextMenuRu tvContextMenu = _TranslationsTvContextMenuRu._(_root);
 	@override late final _TranslationsSettingsStudioRu settingsStudio = _TranslationsSettingsStudioRu._(_root);
+	@override late final _TranslationsSeerrRu seerr = _TranslationsSeerrRu._(_root);
+	@override late final _TranslationsAssistantRu assistant = _TranslationsAssistantRu._(_root);
 }
 
 // Path: app
@@ -1632,6 +1634,7 @@ class _TranslationsTraktRu extends TranslationsTraktEn {
 	@override String connectedAs({required Object username}) => 'Подключено как @${username}';
 	@override String get disconnectConfirm => 'Отключить аккаунт Trakt?';
 	@override String get disconnectConfirmBody => 'Pleya перестанет отправлять события в Trakt. Можно подключить снова в любое время.';
+	@override String get disconnectUnconfirmed => 'Отключено в Pleya, но Trakt это не подтвердил. При необходимости удалите Pleya в настройках Trakt.';
 	@override String get scrobble => 'Скробблинг в реальном времени';
 	@override String get scrobbleDescription => 'Отправлять события воспроизведения, паузы и остановки в Trakt во время просмотра.';
 	@override String get watchedSync => 'Синхронизация статуса просмотра';
@@ -1940,6 +1943,26 @@ class _TranslationsSettingsStudioRu extends TranslationsSettingsStudioEn {
 	@override String get controls => 'Управление';
 	@override String get diagnostics => 'Диагностика';
 	@override String get activeProfile => 'Активный профиль';
+}
+
+// Path: seerr
+class _TranslationsSeerrRu extends TranslationsSeerrEn {
+	_TranslationsSeerrRu._(TranslationsRu root) : this._root = root, super.internal(root);
+
+	final TranslationsRu _root; // ignore: unused_field
+
+	// Translations
+	@override String get blocklisted => 'Заблокировано';
+}
+
+// Path: assistant
+class _TranslationsAssistantRu extends TranslationsAssistantEn {
+	_TranslationsAssistantRu._(TranslationsRu root) : this._root = root, super.internal(root);
+
+	final TranslationsRu _root; // ignore: unused_field
+
+	// Translations
+	@override late final _TranslationsAssistantEndsRu ends = _TranslationsAssistantEndsRu._(_root);
 }
 
 // Path: search.filters
@@ -2359,6 +2382,16 @@ class _TranslationsTvMyPleyaSemanticsRu extends TranslationsTvMyPleyaSemanticsEn
 	// Translations
 	@override String tile({required Object title, required Object subtitle}) => '${title}. ${subtitle}';
 	@override String tileWithCount({required Object title, required Object subtitle, required Object count}) => '${title}. ${subtitle}. ${count}';
+}
+
+// Path: assistant.ends
+class _TranslationsAssistantEndsRu extends TranslationsAssistantEndsEn {
+	_TranslationsAssistantEndsRu._(TranslationsRu root) : this._root = root, super.internal(root);
+
+	final TranslationsRu _root; // ignore: unused_field
+
+	// Translations
+	@override String get checkLimit => 'Проверка достигла лимита, не успев охватить всё. Спросите о меньшей части библиотеки.';
 }
 
 // Path: unifiedCatalog.discovery.semantics
@@ -3632,6 +3665,7 @@ extension on TranslationsRu {
 			'trakt.connectedAs' => ({required Object username}) => 'Подключено как @${username}',
 			'trakt.disconnectConfirm' => 'Отключить аккаунт Trakt?',
 			'trakt.disconnectConfirmBody' => 'Pleya перестанет отправлять события в Trakt. Можно подключить снова в любое время.',
+			'trakt.disconnectUnconfirmed' => 'Отключено в Pleya, но Trakt это не подтвердил. При необходимости удалите Pleya в настройках Trakt.',
 			'trakt.scrobble' => 'Скробблинг в реальном времени',
 			'trakt.scrobbleDescription' => 'Отправлять события воспроизведения, паузы и остановки в Trakt во время просмотра.',
 			'trakt.watchedSync' => 'Синхронизация статуса просмотра',
@@ -3909,6 +3943,8 @@ extension on TranslationsRu {
 			'settingsStudio.controls' => 'Управление',
 			'settingsStudio.diagnostics' => 'Диагностика',
 			'settingsStudio.activeProfile' => 'Активный профиль',
+			'seerr.blocklisted' => 'Заблокировано',
+			'assistant.ends.checkLimit' => 'Проверка достигла лимита, не успев охватить всё. Спросите о меньшей части библиотеки.',
 			_ => null,
 		};
 	}

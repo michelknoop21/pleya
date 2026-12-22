@@ -204,6 +204,19 @@ void main() {
       expect(_button('submit'), findsNothing);
     });
 
+    testWidgets('a blocklisted title ends on that message, without a form', (tester) async {
+      for (final mediaType in ['movie', 'tv']) {
+        await open(
+          tester,
+          SeerrMedia(tmdbId: 603, mediaType: mediaType, title: 'x', status: SeerrMediaStatus.blocklisted),
+        );
+        expect(find.text(t.seerr.blocklisted), findsOneWidget);
+        expect(find.text(t.seerr.alreadyRequested), findsNothing);
+        expect(_button('submit'), findsNothing);
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    });
+
     testWidgets("a title that someone else requested ends on the message and Sluiten, without Mijn aanvragen", (
       tester,
     ) async {

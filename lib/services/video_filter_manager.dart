@@ -145,8 +145,74 @@ class VideoFilterManager {
   /// sub-scale and sub-pos undo that. So [layerScaled] turns `no` and `yes`
   /// into `scale` (mpv's own default): `yes` plus `sub-scale`, rendering
   /// exactly like `yes` at `sub-scale` 1. `force` and `strip` stay as chosen.
-  static String subtitleAssOverrideForPlayer(String configured, {required bool layerScaled}) =>
-      layerScaled && (configured == 'no' || configured == 'yes') ? 'scale' : configured;
+  ///
+  /// [plainConvertedText] marks a text subtitle that only looks like ASS
+  /// because FFmpeg converted it (see [isPlainConvertedAssHeader]). It has no
+  /// styling of its own, so `no`, `yes` and `scale` become `force`: the track
+  /// then takes the chosen size, font and position like any other text track.
+  static String subtitleAssOverrideForPlayer(
+    String configured, {
+    required bool layerScaled,
+    bool plainConvertedText = false,
+  }) {
+    if (configured == 'force' || configured == 'strip') return configured;
+    if (plainConvertedText) return 'force';
+    return layerScaled && (configured == 'no' || configured == 'yes') ? 'scale' : configured;
+  }
+
+  /// Whether an ASS header ([extradata], mpv's `sub-ass-extradata`) is the one
+  /// FFmpeg writes when it converts a text subtitle to ASS: PlayRes 384x288
+  /// and a single style that equals `ff_ass_subtitle_header_default` in every
+  /// field (Default, Arial 16, white on black, no bold or italic, outline 1,
+  /// bottom centre, margins 10). mpv renders such a track from that header,
+  /// at 16/288 of the video height, and ignores `sub-font-size`. Anything
+  /// else, a second style or one own colour, weight, alignment or margin, is
+  /// authored ASS.
+  static bool isPlainConvertedAssHeader(String? extradata) {
+    if (extradata == null || extradata.isEmpty) return false;
+    int? playResX;
+    int? playResY;
+    final styles = <String>[];
+    for (final raw in extradata.split('\n')) {
+      final line = raw.trim();
+      final lower = line.toLowerCase();
+      if (lower.startsWith('playresx:')) {
+        playResX = int.tryParse(line.substring(9).trim());
+      } else if (lower.startsWith('playresy:')) {
+        playResY = int.tryParse(line.substring(9).trim());
+      } else if (lower.startsWith('style:')) {
+        styles.add(line.substring(6).trim());
+      }
+    }
+    if (playResX != 384 || playResY != 288 || styles.length != 1) return false;
+    final fields = styles.single.split(',').map((f) => f.trim()).toList();
+    if (fields.length != _ffmpegDefaultAssStyle.length) return false;
+    for (var i = 0; i < fields.length; i++) {
+      final expected = _ffmpegDefaultAssStyle[i];
+      if (i >= 3 && i <= 6) {
+        // Colours: `&Hffffff` and `&H00FFFFFF` are the same value.
+        if (_assColour(fields[i]) != _assColour(expected)) return false;
+      } else if (i == fields.length - 1) {
+        // Encoding: FFmpeg wrote 0 before it wrote 1; neither is styling.
+        if (fields[i] != '0' && fields[i] != '1') return false;
+      } else if (fields[i] != expected) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /// `Style:` fields of FFmpeg's default ASS header, in V4+ order.
+  static const _ffmpegDefaultAssStyle = [
+    'Default', 'Arial', '16', '&Hffffff', '&Hffffff', '&H0', '&H0', '0', '0', '0', '0', //
+    '100', '100', '0', '0', '1', '1', '0', '2', '10', '10', '10', '1',
+  ];
+
+  static int? _assColour(String field) {
+    final lower = field.toLowerCase();
+    if (!lower.startsWith('&h')) return null;
+    return int.tryParse(lower.substring(2).replaceAll('&', ''), radix: 16);
+  }
 
   /// `sub-scale` that undoes the layer transform on subtitle size, so text set
   /// to "Small" still looks small on fill screen or zoomed in, and is not

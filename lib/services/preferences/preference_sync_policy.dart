@@ -528,6 +528,7 @@ class PreferenceSyncPolicyRegistry {
     'buffer_size_migrated_to_auto': _runtimeCache,
     'download_paths_normalized_version': _runtimeCache,
     'pleya_legacy_prefs_migrated_v1': _runtimeCache,
+    'nested_collection_rules': _runtimeCache,
     // tvOS: marks the device-only keychain copy of the sign-in as unusable
     // while the database is changing. Describes this device's keychain, holds
     // no secret; syncing or exporting it would be meaningless.

@@ -359,6 +359,8 @@ class _SeerrMediaDetailScreenState extends State<SeerrMediaDetailScreen> {
         if (_base.isMovie) ?request4k,
       ],
       SeerrMediaStatus.available => [?library, refresh, ?request4k],
+      // Holds for 4K as well, so nothing to ask for.
+      SeerrMediaStatus.blocklisted => [refresh],
     };
   }
 

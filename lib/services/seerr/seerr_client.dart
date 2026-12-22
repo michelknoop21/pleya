@@ -312,7 +312,52 @@ class SeerrClient {
       if (await _reauth()) resp = await _rawSend(send);
     }
     _throwIfError(resp);
+    if (_mediaStates(resp.data).any(_marksSix) && !await _sixIsBlocklisted()) {
+      for (final state in _mediaStates(resp.data)) {
+        for (final key in _statusKeys) {
+          if (_int(state[key]) == SeerrMediaStatus.blocklisted.value) state[key] = SeerrConstants.deletedMediaStatus;
+        }
+      }
+    }
     return resp;
+  }
+
+  static const _statusKeys = ['status', 'status4k'];
+
+  static bool _marksSix(Map<dynamic, dynamic> state) =>
+      _statusKeys.any((key) => _int(state[key]) == SeerrMediaStatus.blocklisted.value);
+
+  /// Whether media status 6 means "blocklisted" on this server. Overseerr
+  /// (which never went past 1.x) uses it for "deleted", a title that can be
+  /// requested again; Jellyseerr 2 and Seerr 3 use it for the blocklist. A
+  /// version that does not say (a development build, no answer) counts as no:
+  /// a wrong "blocked" stops a valid request, while a Seerr server refuses a
+  /// blocklisted title by itself.
+  Future<bool> _sixIsBlocklisted() async {
+    try {
+      final version = (await getStatus())['version']?.toString() ?? '';
+      final major = int.tryParse(RegExp(r'^v?(\d+)\.').firstMatch(version)?.group(1) ?? '');
+      return major != null && major >= SeerrConstants.firstMajorWithBlocklist;
+    } catch (e) {
+      appLogger.d('Seerr version unknown, status 6 is not read as blocklisted', error: e);
+      return false;
+    }
+  }
+
+  /// Every media state in a response (`mediaInfo` of a title, `media` of a
+  /// request) with its seasons.
+  static Iterable<Map<dynamic, dynamic>> _mediaStates(Object? node, {bool inside = false}) sync* {
+    if (node is List) {
+      for (final entry in node) {
+        yield* _mediaStates(entry, inside: inside);
+      }
+    } else if (node is Map) {
+      if (inside) yield node;
+      for (final entry in node.entries) {
+        final state = entry.key == 'mediaInfo' || entry.key == 'media' || (inside && entry.key == 'seasons');
+        if (entry.value is Map || entry.value is List) yield* _mediaStates(entry.value, inside: state);
+      }
+    }
   }
 
   /// Run the transport, mapping transport failures to a typed network error.

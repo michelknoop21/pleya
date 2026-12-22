@@ -4,6 +4,186 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-22] Unified: hetzelfde bestand op twee servers is dezelfde aflevering
+
+DEC-XXX (Hetzelfde bestand is dezelfde aflevering; op speelduur alleen wordt niets beslist), Roadmap
+A-07 onder A-26, branch `claude/aflevering-afdruk`. Twee reviewrondes; niet op een echte server gemeten.
+
+- Zeggen nummers en datums niets over twee afleveringen op hetzelfde nummer, en hebben beide servers
+  hetzelfde bestand (grootte op de byte, duur binnen een seconde, op één rij per lijst), dan geldt dat
+  als bewijs. Merkbaar bij Specials tussen Plex, Jellyfin en Emby: dezelfde Special kan nu van server
+  wisselen en meedoen bij een markering. Een eigen nummer of datum gaat altijd voor.
+- Voor Pleya Server en de lokale map verandert er niets: die sturen geen grootte of geen duur.
+- Geprobeerd en geschrapt: afleveringen herkennen aan de speelduren van een seizoen. Bij het markeren
+  van een seizoen gingen goede markeringen verloren en kwamen er in zeldzame gevallen foute bij; dat
+  was met speelduur alleen niet dicht te krijgen. De reden en de cijfers staan in het besluit.
+- Acceptatietest in de repo: 1.500 verzonnen seizoenen op drie servers, 0 goede markeringen verloren en
+  0 foute erbij tegenover het gedrag zonder deze regel.
+
+## [2026-12-22] Ondertitelgrootte: tekst die als ASS binnenkomt volgt de gekozen grootte
+
+Roadmap A-12, branch `claude/ondertitel-grootte`, registerregel PLR-SUBKIND-1222 in
+[tvos-fysieke-correctieronde](tvos-fysieke-correctieronde.md). Melding Michel, 22 december: ondertitels
+verschillen vaak in grootte tijdens het afspelen.
+
+- Onderzocht met de mpv-bron (v0.41, de versie in MPVKit) en een losse mpv-proef op een venster van
+  1920x1080. Gewone tekstsporen (SRT, WebVTT, mov_text; ingebed of los) zijn bij dezelfde stand even
+  groot op 720p, 1080p, 4K, 4:3 en 2,39:1. Na #719 klopt ook de compensatie voor zoom en beeldvullend
+  in de code; op een toestel is dat nog niet bevestigd.
+- Hersteld: een tekstspoor dat FFmpeg naar ASS heeft omgezet (de standaard van FFmpeg voor MKV, en wat
+  een omzetting op een server oplevert) tekende mpv uit de vaste kop van FFmpeg: 16/288 van de
+  beeldhoogte, dus altijd even groot, wat je ook kiest, en kleiner op 2,39:1. Gemeten: 36 px bij Klein,
+  Normaal en Groot, 26 px op 1920x800, waar SRT 27, 35 en 55 px geeft. Pleya herkent precies die kop
+  (384x288 en één stijl die in elk veld gelijk is aan die van FFmpeg) en zet voor dat spoor
+  `sub-ass-override` op `force`; daarna 27, 35 en 56 px op beide beeldverhoudingen. Elk ander ASS-spoor
+  houdt zijn eigen opmaak, ook een met alleen een eigen kleur of plek. Een gekozen `force` of `strip`
+  blijft staan, en met `sub-ass-override` in de eigen mpv-configuratie doet Pleya niets. Alle platforms
+  met mpv, alle backends.
+- Grenzen van die fix, na review: een omgezette regel met een eigen plek of grootte houdt zijn oude
+  grootte, dus binnen zo'n bestand kan verschil zitten; vet en cursief uit de instellingen werken er in
+  mpv 0.41 waarschijnlijk niet op (uit de bron, niet gemeten); op 2,39:1 staat de tekst voortaan in de
+  zwarte balk, net als SRT.
+- Niet in de app op te lossen, wel bewezen: ASS met eigen opmaak volgt de grootte-instelling niet en
+  schaalt met het beeld (kleiner bij balken); een SRT-regel met `<font size>` krijgt die grootte (70 px
+  tegen 27); beeldondertitels (PGS, VobSub) en ingebrande ondertitels hebben een vaste grootte.
+- Unified impact: gedeelde speler, geen backend- of bronpad. Geen toestelbewijs: deze sessie had geen
+  Apple-toestel of simulator.
+
+## [2026-12-22] Unified: een afleveringsnummer koppelt niet meer op eigen houtje
+
+Punt 1 van de compatibiliteitsmonitor van december, DEC-XXX (Een aflevering koppelt op haar eigen
+bewijs, het nummer is de terugval), Roadmap A-07 onder A-26, branch `claude/afleveringskoppeling`.
+Gevonden met tests, niet op echte servers.
+
+- Nummeren twee servers een deel van een seizoen anders (dvd-volgorde, één aflevering extra vooraan) en
+  blijkt dat uit de nummers van de afleveringen zelf of uit de datums, dan speelt en markeert Pleya de
+  verkeerde niet meer. Blijkt het nergens uit, dan geldt het nummer zoals eerst.
+- Een seizoen op gezien of ongezien zetten raakt op de andere server alleen de afleveringen die beide
+  servers in hun lijst hebben. Een rij zonder afleveringsnummer telt daarbij mee als extra, en geeft een
+  server geen of een lege lijst, dan gaat er niets heen.
+- Weet de server van de pagina niets over een aflevering en spreken twee andere elkaar tegen, dan doet
+  er één mee, niet allebei. Dat geldt voor de hele markering, ook in het menu op tv.
+- Zet je tijdens zo'n markering zelf iets anders, dan wint dat, ook op de servers die nog aan de beurt
+  zijn. Verder kijken ververst per server één keer per seizoen in plaats van na elke aflevering.
+- Na een bestand met twee afleveringen op Jellyfin of Emby volgt de aflevering erna, niet de tweede
+  helft van een andere server.
+- Een Special speelt van de server waar hij staat, tenzij bewezen is dat de andere dezelfde heeft.
+
+## [2026-12-22] Jellyfin 12 en Emby: scrubbeelden, lijstvelden, subcollecties
+
+Punten 2, 3, 7, 9 en 10 van de compatibiliteitsmonitor, Roadmap A-26, branch `claude/jellyfin-emby-fixes`.
+Uitkomst per punt: [KOPPELINGEN](plans/2026-12-21-pleya-afmaken/KOPPELINGEN.md).
+
+- De previewbeelden bij het scrubben laden weer op Jellyfin 12. Die versie weigert het token onder de
+  oude naam `api_key`; Pleya stuurt nu `ApiKey`.
+- Emby: jaar, scores en laatst bekeken staan nu ook in lijsten. Verder kijken staat daardoor in de goede
+  volgorde en de kijkgeschiedenis van een Emby-server komt mee. Jellyfin-verzoeken zijn ongewijzigd.
+- Een download en een nieuwe sync-regel op een collectie nemen ook de titels uit subcollecties mee, elke
+  titel één keer. Een bestaande regel blijft doen wat hij deed. Wil je de subcollecties erbij,
+  verwijder dan de synchronisatieregel (de downloads blijven staan) en houd de collectie opnieuw
+  gesynchroniseerd.
+- Instellingen die tijdens het laden al gevraagd worden, geven niet meer een half geladen antwoord, en een
+  mislukte keer laden wordt opnieuw geprobeerd.
+- Emby: direct afspelen heet in het serverdashboard nu direct afspelen, niet direct streamen.
+- Unified: Plex, Pleya Server, de lokale map en Pleya Share zijn ongewijzigd.
+
+## [2026-12-22] Trakt klaar voor 2027 en geblokkeerde titels in Aanvragen
+
+Roadmap BP-07 en A-21, onderdeel van A-26, branch `claude/trakt-2027`.
+
+- Inloggen bij Trakt, de sessie verversen en loskoppelen lopen via `auth.trakt.tv`. Trakt handhaaft dat
+  vanaf 1 februari 2027; daarna kan inloggen via het oude adres mislukken. Weigert het nieuwe adres het
+  token van een bestaande koppeling, dan probeert Pleya één keer het oude. Lukt dat ook niet, dan vraagt
+  Pleya opnieuw te koppelen. Bij een storing blijft de koppeling staan en wacht Pleya 30 seconden tot de
+  volgende poging. Of een echte oude koppeling dit nodig heeft, is nog niet gemeten.
+- Loskoppelen wist de koppeling eerst op het toestel en trekt haar daarna pas in bij Trakt. Een herstart
+  of profielwissel brengt haar dus niet terug. Bevestigt Trakt het intrekken niet, dan zegt Pleya dat.
+- Wissel je van profiel terwijl Trakt de sessie ververst, dan blijft de nieuwe sessie bewaard voor het
+  profiel waar ze bij hoort.
+- Antwoorden van de inlogroutes komen niet meer in het logboek, alleen de status en de foutcode, en een
+  tokenverzoek volgt geen doorverwijzing naar een ander adres. De activeringspagina opent alleen op
+  trakt.tv.
+- "Gezien" en cijfers van Trakt lezen nu de hele lijst in plaats van de eerste pagina. Mislukt er
+  onderweg iets, dan telt de laatste goede lijst, nooit een halve.
+- Trakt en Simkl krijgen de appnaam en versie mee, verder niets over de gebruiker of het toestel.
+- Een titel op de blokkeerlijst van Jellyseerr of Seerr (versie 2 en hoger) heet "Geblokkeerd", in alle
+  16 talen, en heeft geen aanvraagknop meer. Ook Big P stelt hem niet voor als aanvraag. Bij Overseerr
+  betekent dezelfde code "verwijderd": die titel blijft aan te vragen.
+
+## [2026-12-22] Een serie zonder afleveringen staat niet meer op gezien
+
+Roadmap A-06, branch `claude/app-nul-van-nul`.
+
+- Een serie, seizoen of collectie met 0 van 0 telde als gezien: vinkje, "gezien" in het menu en
+  weggelaten uit "niet gezien". Dat geldt nu voor geen enkele bron meer.
+- De lokale bibliotheek gebruikt dezelfde regel als de rest van de app, dus ook de filters in de
+  catalogus en de bibliotheek als die aan staat. De bronregel ook. Een serie die je deels zag, staat
+  daar niet meer op gezien.
+- Een nieuwe scan ververst het aantal afleveringen samen met het aantal gezien. Een uitgekeken serie
+  blijft zo gezien als er een aflevering verdwijnt.
+- Heeft een titel op een server geen afleveringen en op een andere wel, dan telt de gevulde kopie.
+
+## [2026-12-22] Focus op Apple TV blijft bij de pagina die je opende
+
+Roadmap A-11, CW-FOCUS1, branch `claude/tv-focus-vervolg`. Vervolg op PR #754.
+
+- Verdwijnt er een kaart of rij uit Home terwijl een net geopende pagina nog laadt, dan houdt die
+  pagina de focus.
+- Verdwijnt de laatste rij van Home, dan gaat de focus naar de navigatie.
+- Geregistreerd voor na de release (CW-FOCUS2): de focus valt nog weg op Films en Series als een
+  hele rij verdwijnt, en in het volledige overzicht als een hele groep verdwijnt.
+- Niet gedraaid: tvOS-simulator en Apple TV.
+
+## [2026-12-22] Relay naar een ondersteunde Go-versie
+
+Onderhoud uit Roadmap A-26, branch `claude/onderhoud-relay`.
+
+- De relay (`server/`, `ice.pleya.app`) bouwt met een ondersteunde Go-versie, vastgezet op patch en
+  digest. Nieuwe tests leggen vast wat hij van de standaardbibliotheek erft.
+- De pagina's na het koppelen van MyAnimeList of AniList noemen nu Pleya.
+- CI bouwt en test de relay, op dezelfde Go als de container.
+- `server/README.md` beschrijft bijwerken en terugzetten.
+
+## [2026-12-22] Meer info in Verder kijken opent de titel (Apple TV)
+
+Roadmap A-11, CW-INFO1, branch `claude/oude-fixes-1`. Overgenomen uit PR #602.
+
+- Lang Select op een aflevering in Verder kijken en dan Meer info opent de serie, op de juiste
+  aflevering. Het begon eerst af te spelen.
+- Terug zet de focus weer op dezelfde kaart. Dat geldt ook in het volledige overzicht.
+- Korte Select is niet veranderd: een film opent zijn pagina, een aflevering volgt de instelling
+  Aflevering-actie.
+- Na een verversing blijft een kaart in zijn eigen groep van het overzicht staan (Hervatten of
+  Volgende afleveringen).
+- Niet gedraaid: tvOS-simulator en Apple TV.
+
+## [2026-12-22] Big P zegt wanneer een controle zijn limiet haalde
+
+Roadmap BP-09, BP-DOCTOR-LIMIT, branch `claude/oude-fixes-1`. Overgenomen uit PR #348.
+
+- Een te grote bibliotheekcontrole stopt na 100 aanvragen. Big P zegt dat nu en vraagt om een
+  kleiner deel van de bibliotheek, in plaats van "probeer het opnieuw". In alle zestien talen.
+
+## [2026-12-22] Unified: één kaart als een serie per server anders heet
+
+Roadmap A-07, FOLLOWUP-1110-CW, DEC-XXX (De titel beslist in de gedeelde identiteitsketen niet meer
+of twee kopieën vergeleken worden), branch `claude/oude-fixes-1`. Overgenomen uit PR #663.
+
+- "La Casa de Papel" op de ene server en "Money Heist" op de andere is één kaart in Verder kijken
+  als het nummer van de serie gelijk is. Zonder gelijk nummer blijven het twee kaarten.
+- Een Plex-bibliotheek op een oude agent telt nu mee met het nummer uit haar guid.
+- Verwante titels, het huboverzicht, afspeellijsten en collecties van Plex sturen de nummers mee.
+- Verder kijken zoekt nummers één keer per half uur op en wacht niet eindeloos op een trage server:
+  hooguit 3 seconden per antwoord en 5 seconden aan nieuwe vragen per rij.
+- De focus en Terug blijven op dezelfde kaart als een tweede server erbij komt of wegvalt, ook bij
+  Jellyfin en Pleya Server.
+- Verdwijnt de kaart waar je op staat uit een Home-rij, dan gaat de focus naar de kaart waarin hij
+  opging of naar de buurkaart. Eerst sprong de volgende druk naar de hero.
+- Tijdens het afspelen ververst Verder kijken alleen nog bij het begin en het einde, niet bij elke
+  voortgangsmelding (A-06; gemeten: 92 keer in 68 minuten).
+- Een lokale map en Pleya Share voegen niet samen. iPad, Android-tablet en desktop tonen in Home-rijen en
+  zoeken nog losse kaarten (A-17).
+
 ## [2026-12-22] iPhone-speler: één paneel voor ondertitels, audio en kwaliteit
 
 Keuze 5 van de UI-herziening van december (scherm I8), Roadmap A-10, branch

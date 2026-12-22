@@ -46,6 +46,42 @@ MediaItem _watched({required String server, int? lastViewedAt, int durationMs = 
 const _base = 1_756_000_000;
 
 void main() {
+  group('a copy without episodes', () {
+    MediaItem show(String server, int leaves, int viewed, {int? lastViewedAt}) => MediaItem(
+      id: 'severance',
+      backend: MediaBackend.jellyfin,
+      kind: MediaKind.show,
+      title: 'Severance',
+      serverId: server,
+      leafCount: leaves,
+      viewedLeafCount: viewed,
+      lastViewedAt: lastViewedAt,
+    );
+
+    test('never speaks for a filled one: not by order, preference or date', () {
+      for (final viewed in [0, 1, 2]) {
+        for (final date in [null, _base]) {
+          final empty = show('a', 0, 0, lastViewedAt: date);
+          final filled = show('b', 2, viewed);
+          for (final sources in [
+            {'empty': empty, 'filled': filled},
+            {'filled': filled, 'empty': empty},
+          ]) {
+            final state = selectRepresentativeWatchState(sources, preferredSourceKey: 'empty');
+            expect(state.representativeSourceKey, 'filled');
+            expect(state.isWatched, viewed == 2);
+          }
+        }
+      }
+    });
+
+    test('still speaks when every copy is empty', () {
+      final state = selectRepresentativeWatchState({'a': show('a', 0, 0), 'b': show('b', 0, 0)});
+      expect(state.representativeSourceKey, 'a');
+      expect(state.isWatched, isFalse);
+    });
+  });
+
   group('hoofdstuk 13.2 representative watch state', () {
     test('G1: one source with active progress speaks for the group', () {
       final state = selectRepresentativeWatchState({

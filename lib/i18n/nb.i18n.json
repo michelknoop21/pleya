@@ -1362,6 +1362,7 @@
     "connectedAs": "Tilkoblet som @${username}",
     "disconnectConfirm": "Koble fra Trakt-konto?",
     "disconnectConfirmBody": "Pleya slutter å sende hendelser til Trakt. Du kan koble til igjen når som helst.",
+    "disconnectUnconfirmed": "Koblet fra i Pleya, men Trakt bekreftet det ikke. Fjern om nødvendig Pleya i Trakt-innstillingene dine.",
     "scrobble": "Sanntids-scrobbling",
     "scrobbleDescription": "Send avspillings-, pause- og stopphendelser til Trakt under avspilling.",
     "watchedSync": "Synkroniser sett-status",
@@ -1683,5 +1684,13 @@
     "controls": "Kontroller",
     "diagnostics": "Diagnostikk",
     "activeProfile": "Aktiv profil"
+  },
+  "seerr": {
+    "blocklisted": "Blokkert"
+  },
+  "assistant": {
+    "ends": {
+      "checkLimit": "Kontrollen nådde grensen før alt var gjennomgått. Spør om en mindre del av biblioteket."
+    }
   }
 }

@@ -1833,6 +1833,7 @@
     "connectedAs": "Verbonden als @${username}",
     "disconnectConfirm": "Trakt-account loskoppelen?",
     "disconnectConfirmBody": "Pleya stopt met gebeurtenissen naar Trakt sturen. Je kunt altijd opnieuw verbinden.",
+    "disconnectUnconfirmed": "Losgekoppeld in Pleya, maar Trakt heeft dat niet bevestigd. Verwijder Pleya zo nodig in je Trakt-instellingen.",
     "scrobble": "Realtime scrobbling",
     "scrobbleDescription": "Verstuur play-, pauze- en stopgebeurtenissen tijdens afspelen naar Trakt.",
     "watchedSync": "Bekeken-status synchroniseren",
@@ -2024,6 +2025,7 @@
     "partiallyAvailable": "Deels beschikbaar",
     "available": "Beschikbaar",
     "alreadyRequested": "Al aangevraagd",
+    "blocklisted": "Geblokkeerd",
     "pending": "In afwachting",
     "approved": "Goedgekeurd",
     "declined": "Afgewezen",
@@ -3108,7 +3110,8 @@
       "unknownLibrary": "Die bibliotheek ken ik niet.",
       "operationUnavailable": "Deze opdracht kon niet worden uitgevoerd met de beschikbare serverfuncties.",
       "permissionDenied": "Je hebt geen toestemming voor deze beheeropdracht op de server.",
-      "malformedToolCall": "Dat ging mis bij het opzoeken. Probeer het nog eens."
+      "malformedToolCall": "Dat ging mis bij het opzoeken. Probeer het nog eens.",
+      "checkLimit": "De controle haalde zijn limiet voordat alles was bekeken. Vraag naar een kleiner deel van de bibliotheek."
     },
     "summonHint": "Houd Play/Pauze ingedrukt om Big P op te roepen",
     "contextAction": "Vraag Big P",

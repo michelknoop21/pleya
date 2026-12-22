@@ -1,9 +1,8 @@
 part of '../../jellyfin_client.dart';
 
-mixin _JellyfinCollectionMethods on MediaServerCacheMixin {
+mixin _JellyfinCollectionMethods on MediaServerCacheMixin, _JellyfinListFields {
   void assertCanManageServerMetadata();
 
-  JellyfinConnection get connection;
   FailoverHttpClient get _http;
   List<MediaItem> _mapItems(Iterable<Map<String, dynamic>> items);
 
