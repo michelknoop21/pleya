@@ -122,6 +122,13 @@ void main() {
       expect(server.requests.length, before, reason: 'no request should go out at all');
     });
 
+    test('a label filter, which the server does not have, answers nothing', () async {
+      client = await connected();
+      final before = server.requests.length;
+      expect(await titles(const LibraryQuery(tags: ['kids'])), isEmpty);
+      expect(server.requests.length, before);
+    });
+
     test('a cursor for one filter set is not reused for another', () async {
       client = await connected();
       await client.fetchLibraryPagedContent('lib-films', query: const LibraryQuery(limit: 1, genres: ['sci-fi']));

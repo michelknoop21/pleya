@@ -116,6 +116,11 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
       if (strictSnapshot) throw StateError('Snapshot filter has no year the server accepts');
       return const LibraryPage(items: [], totalCount: 0);
     }
+    if (query.tags?.isNotEmpty ?? false) {
+      // The server has no label filter. Same reasoning: nothing, not everything.
+      if (strictSnapshot) throw StateError('Snapshot filter asks for labels the server cannot filter on');
+      return const LibraryPage(items: [], totalCount: 0);
+    }
     final filters = _filterParameters(query);
     if (filters.isNotEmpty && !wireCapabilities.filters) {
       // A server without the capability ignores these parameters and would hand
