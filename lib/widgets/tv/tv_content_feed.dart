@@ -57,6 +57,7 @@ import '../../media/unified/unified_media_hub.dart';
 import '../../media/media_kind.dart';
 import '../../providers/discover_provider.dart';
 import '../../providers/home_custom_rows_provider.dart';
+import '../../focus/directional_focus_history.dart';
 import '../../providers/home_extra_rows_provider.dart';
 import '../../providers/home_layout_provider.dart';
 import '../../providers/multi_server_provider.dart';
@@ -341,6 +342,16 @@ class TvContentFeedState extends State<TvContentFeed>
     await activateDiscoveryGroup(group, onManageServers: widget.onManageServers, containerId: containerId);
   }
 
+  /// The row under the remote is gone (its last card was watched or hidden).
+  void _focusNearRow(int index) {
+    if (_rowStack.focusNear(index) || focusPrimary()) return;
+    if (_customizeFocus.context != null && _customizeFocus.canRequestFocus) {
+      _customizeFocus.requestFocus();
+    } else {
+      widget.onNavigateUp?.call();
+    }
+  }
+
   /// HERO7: resolves a card by its stable rowId+groupId directly, instead of
   /// the ambient `contentFocusScope` history a detail route's own related-rail
   /// wipes on the way out. `false` (row gone, or the card scrolled out of a
@@ -350,9 +361,9 @@ class TvContentFeedState extends State<TvContentFeed>
   bool restoreTvFocus(TvFocusRestoreTarget target) {
     final containerId = target.containerId;
     if (containerId == null) return false;
-    final restored = _rowStack.keyFor(containerId).currentState?.focusGroup(target.itemId) ?? false;
-    if (restored) _focusedGroupIdByRowId[containerId] = target.itemId;
-    return restored;
+    // The rail reports the tile it lands on, which is another one than asked
+    // for when the card went into another card in the meantime.
+    return _rowStack.keyFor(containerId).currentState?.focusGroup(target.itemId) ?? false;
   }
 
   /// Hoofdstuk 23's menu on a Home row.
@@ -374,16 +385,31 @@ class TvContentFeedState extends State<TvContentFeed>
     return Navigator.of(context).push(MaterialPageRoute(builder: builder));
   }
 
-  Future<void> _openContextMenu(UnifiedMediaGroup group, {required bool isInContinueWatching}) =>
-      openDiscoveryContextMenu(
-        group,
-        isInContinueWatching: isInContinueWatching,
-        onChanged: () => _refreshGroupSources(group),
-        // A1b, the short way in: the same entry the footer offers, reachable
-        // from any card on Home without walking past every row to the bottom
-        // (DEC-100 (3)).
-        extraAction: (label: t.unifiedCatalog.homeRows.customize, onSelected: _openCustomize),
-      );
+  Future<void> _openContextMenu(
+    UnifiedMediaGroup group, {
+    required bool isInContinueWatching,
+    required String containerId,
+  }) async {
+    await openDiscoveryContextMenu(
+      group,
+      isInContinueWatching: isInContinueWatching,
+      containerId: containerId,
+      onChanged: () => _refreshGroupSources(group),
+      // A1b, the short way in: the same entry the footer offers, reachable
+      // from any card on Home without walking past every row to the bottom
+      // (DEC-100 (3)).
+      extraAction: (label: t.unifiedCatalog.homeRows.customize, onSelected: _openCustomize),
+    );
+    // The menu hands the focus back to the card it opened on. A card that left
+    // the row meanwhile cannot take it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_destinationActive || !_routeIsCurrent || focusIsClaimedOutside(null)) return;
+      // Under a nested page Home is excluded from the focus, footer included.
+      if (_customizeFocus.context == null || !_customizeFocus.canRequestFocus) return;
+      if (_rowStack.keyFor(containerId).currentState?.hasGroup(group.groupId) ?? false) return;
+      if (!restoreTvFocus(TvFocusRestoreTarget(itemId: group.groupId, containerId: containerId))) _focusNearRow(0);
+    });
+  }
 
   /// ROW1c: a viewer-defined row's own "Alle N" tile opens the complete
   /// catalog with that row's exact filter and sort already applied, for this
@@ -421,8 +447,9 @@ class TvContentFeedState extends State<TvContentFeed>
   ///
   /// **Not "the projection recomputes on its own" — that is true of Continue
   /// Watching alone, and this menu opens on every row, not only that one.**
-  /// `ContinueWatchingRow.onWatchStateChanged` reacts to every
-  /// [WatchStateEvent] and calls `refreshContinueWatching()`, whose own doc
+  /// `ContinueWatchingRow.onWatchStateChanged` reacts to every mark and to
+  /// the first and last progress report of a play (`ProgressRefreshGate`) and
+  /// calls `refreshContinueWatching()`, whose own doc
   /// says it "never refetches hubs" — by design, it is a background poll of
   /// one row, not a general invalidation. A markeer bekeken/onbekeken done
   /// from a Top Picks or Recently Released card is exactly the case that
@@ -493,7 +520,12 @@ class TvContentFeedState extends State<TvContentFeed>
     // In draw order, so "the row below this one" follows the page rather than
     // the order the keys were first created in — a Home-layout reorder or a
     // re-projection changes the former and not the latter.
-    _rowStack.layOut(rows.map((row) => row.hubId));
+    final lostRow = _rowStack.layOut(rows.map((row) => row.hubId));
+    if (lostRow != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !focusIsClaimedOutside(null)) _focusNearRow(lostRow);
+      });
+    }
     if (_pendingAddedRow != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _focusAddedRow());
     }
@@ -623,6 +655,9 @@ class TvContentFeedState extends State<TvContentFeed>
                               clientFor: _clientFor,
                               initialFocusedGroupId: _focusedGroupIdByRowId[rows[i].hubId],
                               onFocusedGroupChanged: (id) => _focusedGroupIdByRowId[rows[i].hubId] = id,
+                              successorOf: rows[i].hubId == continueWatchingHubId
+                                  ? projection.continueWatchingSuccessorOf
+                                  : null,
                               onActivate: (group) => _activate(group, containerId: rows[i].hubId),
                               // No menu on a Nu op tv card: every action in
                               // it is about a library title.
@@ -631,6 +666,7 @@ class TvContentFeedState extends State<TvContentFeed>
                                   : _openContextMenu(
                                       group,
                                       isInContinueWatching: rows[i].hubId == continueWatchingHubId,
+                                      containerId: rows[i].hubId,
                                     ),
                               // Row to row, at the column the step leaves from
                               // (LAND4). UP that runs out of rows above goes back

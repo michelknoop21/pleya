@@ -258,6 +258,7 @@ String assistantTasksHeadline(List<AssistantTask> tasks) {
               'invalid_kind' ||
               'library_membership_unknown' => t.assistant.ends.operationUnavailable,
               'diagnosis_deadline' => t.common.timedOut,
+              'diagnosis_call_limit' => t.assistant.ends.checkLimit,
               'malformed_tool_call' => t.assistant.ends.malformedToolCall,
               _ =>
                 (task.lastEnd == null ? null : assistantEndLabel(task.lastEnd, task.providerError)) ??
