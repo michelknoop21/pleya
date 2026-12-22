@@ -28,6 +28,24 @@ class SubtitleOverrideCoordinator {
     unawaited(_evaluate());
   }
 
+  /// Starts a coordinator, unless the user's own mpv configuration sets
+  /// `sub-ass-override`. The player screen writes that configuration after the
+  /// subtitle settings, so that line is what mpv holds; it stays untouched for
+  /// every track, as it did before this coordinator existed.
+  static SubtitleOverrideCoordinator? startUnlessUserOwned({
+    required Player player,
+    required String configuredOverride,
+    required Map<String, String> customMpvConfig,
+    bool? layerScaled,
+  }) {
+    if (customMpvConfig.containsKey('sub-ass-override')) return null;
+    return SubtitleOverrideCoordinator(
+      player: player,
+      configuredOverride: configuredOverride,
+      layerScaled: layerScaled,
+    );
+  }
+
   final Player player;
 
   /// The user's `sub-ass-override` setting (`no`, `yes`, `scale`, `force`, `strip`).

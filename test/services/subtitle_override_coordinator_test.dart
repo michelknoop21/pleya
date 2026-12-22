@@ -36,6 +36,18 @@ void main() {
       expect(VideoFilterManager.isPlainConvertedAssHeader(_ffmpegHeader.replaceAll('\r\n', '\n')), isTrue);
     });
 
+    test('the same values in another spelling still count', () {
+      expect(
+        VideoFilterManager.isPlainConvertedAssHeader(
+          _ffmpegHeader.replaceFirst(
+            '&Hffffff,&Hffffff,&H0,&H0,0,0,0,0,100,100,0,0,1,1,0,2,10,10,10,1',
+            '&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,1,0,2,10,10,10,0',
+          ),
+        ),
+        isTrue,
+      );
+    });
+
     test('leaves authored ASS alone', () {
       expect(VideoFilterManager.isPlainConvertedAssHeader(null), isFalse);
       expect(VideoFilterManager.isPlainConvertedAssHeader(''), isFalse);
@@ -56,8 +68,33 @@ void main() {
         VideoFilterManager.isPlainConvertedAssHeader(_authored(resX: 384, resY: 288, styles: ['Default,Verdana,16'])),
         isFalse,
       );
+      // The reviewer's counterexample: FFmpeg's canvas, font and size, but
+      // yellow, bold, blue outline of 3, top aligned, margin 40.
+      expect(
+        VideoFilterManager.isPlainConvertedAssHeader(
+          _ffmpegHeader.replaceFirst(
+            'Default,Arial,16,&Hffffff,&Hffffff,&H0,&H0,0,0,0,0,100,100,0,0,1,1,0,2,10,10,10,1',
+            'Default,Arial,16,&H0000FFFF,&Hffffff,&H00FF0000,&H0,-1,0,0,0,100,100,0,0,1,3,0,8,10,10,40,1',
+          ),
+        ),
+        isFalse,
+      );
+      // One own field is enough: colour, bold, alignment, margin.
+      for (final (from, to) in [
+        ('Arial,16,&Hffffff,', 'Arial,16,&H00FFFF,'),
+        ('&H0,&H0,0,0,0,0,', '&H0,&H0,-1,0,0,0,'),
+        ('1,1,0,2,10,10,10,1', '1,1,0,8,10,10,10,1'),
+        ('1,1,0,2,10,10,10,1', '1,1,0,2,10,10,40,1'),
+      ]) {
+        final changed = _ffmpegHeader.replaceFirst(from, to);
+        expect(changed, isNot(_ffmpegHeader));
+        expect(VideoFilterManager.isPlainConvertedAssHeader(changed), isFalse, reason: to);
+      }
       // FFmpeg's style on another canvas is a different size on screen.
-      expect(VideoFilterManager.isPlainConvertedAssHeader(_authored(styles: ['Default,Arial,16'])), isFalse);
+      expect(
+        VideoFilterManager.isPlainConvertedAssHeader(_ffmpegHeader.replaceFirst('PlayResY: 288', 'PlayResY: 1080')),
+        isFalse,
+      );
     });
   });
 
@@ -173,6 +210,49 @@ void main() {
       expect(player.overrides, ['force']);
     });
 
+    test('a late header answer for the previous track is dropped', () async {
+      start();
+      final late = Completer<String?>();
+      player.pendingExtradata = late;
+      await select(const SubtitleTrack(id: '1', codec: 'ass'));
+      player.pendingExtradata = null;
+      await select(const SubtitleTrack(id: '2', codec: 'subrip'));
+      late.complete(_ffmpegHeader);
+      await pumpEventQueue();
+      expect(player.overrides, isEmpty);
+    });
+
+    test('an own sub-ass-override in the mpv configuration keeps the coordinator out', () async {
+      for (final own in ['strip', 'force', 'no']) {
+        final coordinator = SubtitleOverrideCoordinator.startUnlessUserOwned(
+          player: player,
+          configuredOverride: 'no',
+          customMpvConfig: {'sub-ass-override': own},
+          layerScaled: true,
+        );
+        expect(coordinator, isNull, reason: own);
+      }
+      player.extradata = _ffmpegHeader;
+      await select(const SubtitleTrack(id: '1', codec: 'ass'));
+      player.extradata = _authored();
+      await select(const SubtitleTrack(id: '2', codec: 'ass'));
+      expect(player.overrides, isEmpty);
+      expect(player.extradataReads, 0);
+    });
+
+    test('other lines in the mpv configuration do not keep it out', () async {
+      final coordinator = SubtitleOverrideCoordinator.startUnlessUserOwned(
+        player: player,
+        configuredOverride: 'no',
+        customMpvConfig: {'sub-font': 'Verdana'},
+        layerScaled: true,
+      );
+      addTearDown(() => coordinator?.dispose());
+      player.extradata = _ffmpegHeader;
+      await select(const SubtitleTrack(id: '1', codec: 'ass'));
+      expect(player.overrides, ['force']);
+    });
+
     test('nothing is written after dispose', () async {
       final coordinator = start();
       coordinator.dispose();
@@ -188,6 +268,7 @@ class _FakePlayer implements Player {
   final _restart = StreamController<void>.broadcast();
   final overrides = <String>[];
   String? extradata;
+  Completer<String?>? pendingExtradata;
   int extradataReads = 0;
   TrackSelection selected = const TrackSelection();
 
@@ -231,7 +312,8 @@ class _FakePlayer implements Player {
   @override
   Future<String?> getProperty(String name) async {
     if (name == 'sub-ass-extradata') extradataReads++;
-    return name == 'sub-ass-extradata' ? extradata : null;
+    if (name != 'sub-ass-extradata') return null;
+    return pendingExtradata?.future ?? extradata;
   }
 
   @override

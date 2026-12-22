@@ -1177,10 +1177,6 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
           layerScaled: VideoFilterManager.platformScalesVideoLayer,
         ),
       );
-      // Text that FFmpeg turned into ASS follows the chosen size like SRT;
-      // the coordinator starts from the value written above.
-      _subtitleOverride?.dispose();
-      _subtitleOverride = SubtitleOverrideCoordinator(player: currentPlayer, configuredOverride: configuredAssOverride);
       await currentPlayer.setProperty('sub-ass-video-aspect-override', '1');
       // sub-pos is owned by VideoFilterManager (crop/zoom compensation); a
       // direct write here would go stale in its diff-cache. Only write it
@@ -1291,6 +1287,15 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
       }
 
       final customMpvConfig = SettingsService.parseMpvConfigText(settingsService.read(SettingsService.mpvConfigText));
+      // Text that FFmpeg turned into ASS follows the chosen size like SRT. The
+      // coordinator starts from the value written above, and stays out when
+      // the user's own mpv configuration below owns `sub-ass-override`.
+      _subtitleOverride?.dispose();
+      _subtitleOverride = SubtitleOverrideCoordinator.startUnlessUserOwned(
+        player: currentPlayer,
+        configuredOverride: configuredAssOverride,
+        customMpvConfig: customMpvConfig,
+      );
       for (final entry in customMpvConfig.entries) {
         try {
           await currentPlayer.setProperty(entry.key, entry.value);

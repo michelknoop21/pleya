@@ -162,10 +162,12 @@ class VideoFilterManager {
 
   /// Whether an ASS header ([extradata], mpv's `sub-ass-extradata`) is the one
   /// FFmpeg writes when it converts a text subtitle to ASS: PlayRes 384x288
-  /// and a single style `Default`, Arial, size 16
-  /// (`ff_ass_subtitle_header_default`). mpv renders such a track from that
-  /// header, at 16/288 of the video height, and ignores `sub-font-size`.
-  /// Anything else, a second style or another font or size, is authored ASS.
+  /// and a single style that equals `ff_ass_subtitle_header_default` in every
+  /// field (Default, Arial 16, white on black, no bold or italic, outline 1,
+  /// bottom centre, margins 10). mpv renders such a track from that header,
+  /// at 16/288 of the video height, and ignores `sub-font-size`. Anything
+  /// else, a second style or one own colour, weight, alignment or margin, is
+  /// authored ASS.
   static bool isPlainConvertedAssHeader(String? extradata) {
     if (extradata == null || extradata.isEmpty) return false;
     int? playResX;
@@ -184,7 +186,32 @@ class VideoFilterManager {
     }
     if (playResX != 384 || playResY != 288 || styles.length != 1) return false;
     final fields = styles.single.split(',').map((f) => f.trim()).toList();
-    return fields.length >= 3 && fields[0] == 'Default' && fields[1] == 'Arial' && fields[2] == '16';
+    if (fields.length != _ffmpegDefaultAssStyle.length) return false;
+    for (var i = 0; i < fields.length; i++) {
+      final expected = _ffmpegDefaultAssStyle[i];
+      if (i >= 3 && i <= 6) {
+        // Colours: `&Hffffff` and `&H00FFFFFF` are the same value.
+        if (_assColour(fields[i]) != _assColour(expected)) return false;
+      } else if (i == fields.length - 1) {
+        // Encoding: FFmpeg wrote 0 before it wrote 1; neither is styling.
+        if (fields[i] != '0' && fields[i] != '1') return false;
+      } else if (fields[i] != expected) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /// `Style:` fields of FFmpeg's default ASS header, in V4+ order.
+  static const _ffmpegDefaultAssStyle = [
+    'Default', 'Arial', '16', '&Hffffff', '&Hffffff', '&H0', '&H0', '0', '0', '0', '0', //
+    '100', '100', '0', '0', '1', '1', '0', '2', '10', '10', '10', '1',
+  ];
+
+  static int? _assColour(String field) {
+    final lower = field.toLowerCase();
+    if (!lower.startsWith('&h')) return null;
+    return int.tryParse(lower.substring(2).replaceAll('&', ''), radix: 16);
   }
 
   /// `sub-scale` that undoes the layer transform on subtitle size, so text set

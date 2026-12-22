@@ -18,9 +18,15 @@ verschillen vaak in grootte tijdens het afspelen.
   een omzetting op een server oplevert) tekende mpv uit de vaste kop van FFmpeg: 16/288 van de
   beeldhoogte, dus altijd even groot, wat je ook kiest, en kleiner op 2,39:1. Gemeten: 36 px bij Klein,
   Normaal en Groot, 26 px op 1920x800, waar SRT 27, 35 en 55 px geeft. Pleya herkent precies die kop
-  (384x288, één stijl Default, Arial 16) en zet voor dat spoor `sub-ass-override` op `force`; daarna
-  27, 35 en 55 px op beide beeldverhoudingen. Elk ander ASS-spoor houdt zijn eigen opmaak, en een
-  gekozen `force` of `strip` blijft staan. Alle platforms met mpv, alle backends.
+  (384x288 en één stijl die in elk veld gelijk is aan die van FFmpeg) en zet voor dat spoor
+  `sub-ass-override` op `force`; daarna 27, 35 en 56 px op beide beeldverhoudingen. Elk ander ASS-spoor
+  houdt zijn eigen opmaak, ook een met alleen een eigen kleur of plek. Een gekozen `force` of `strip`
+  blijft staan, en met `sub-ass-override` in de eigen mpv-configuratie doet Pleya niets. Alle platforms
+  met mpv, alle backends.
+- Grenzen van die fix, na review: een omgezette regel met een eigen plek of grootte houdt zijn oude
+  grootte, dus binnen zo'n bestand kan verschil zitten; vet en cursief uit de instellingen werken er in
+  mpv 0.41 waarschijnlijk niet op (uit de bron, niet gemeten); op 2,39:1 staat de tekst voortaan in de
+  zwarte balk, net als SRT.
 - Niet in de app op te lossen, wel bewezen: ASS met eigen opmaak volgt de grootte-instelling niet en
   schaalt met het beeld (kleiner bij balken); een SRT-regel met `<font size>` krijgt die grootte (70 px
   tegen 27); beeldondertitels (PGS, VobSub) en ingebrande ondertitels hebben een vaste grootte.
