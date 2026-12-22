@@ -373,6 +373,14 @@
     "optimizedForStreaming": "已优化用于流媒体",
     "has64bitOffsets": "64位偏移量"
   },
+  "detailActions": {
+    "watchlist": "片单",
+    "trailer": "预告片",
+    "watched": "已看",
+    "download": "下载",
+    "more": "更多",
+    "timeLeft": "剩余 ${time}"
+  },
   "mediaMenu": {
     "watch": "观看",
     "manage": "管理",
@@ -1501,6 +1509,7 @@
     "noneReachableTitle": "当前没有可用的来源。",
     "reauthRequiredTitle": "请重新登录以访问该标题。",
     "manageServers": "管理服务器",
+    "source": "来源",
     "sourceLabel": "来源：${source}",
     "change": "更改",
     "playbackFailedTitle": "无法播放此来源。",

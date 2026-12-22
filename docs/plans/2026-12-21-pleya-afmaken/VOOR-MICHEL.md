@@ -28,9 +28,12 @@ Zodra een bundel gemerged is staat hier de prompt voor de lokale sessie op je Ma
 [`prompts/`](prompts/)). Jij start de sessie en plakt de prompt; de sessie doet testinstance,
 builds en, na een geslaagde testronde en een geverifieerde back-up, productie.
 
-Nog geen bundel klaar. De eerste wordt G1: de serverkant is gemerged (#738), het akkoordscherm in Pleya
-Web wordt nu gebouwd. Zodra dat gemerged is staat hier de prompt voor de testinstance en de proef met
-een echte MCP-client.
+| Bundel | Stand | Prompt | Wat jij doet |
+| --- | --- | --- | --- |
+| 1. G1 en de app-fixes van 21 en 22 december | **Klaar onder voorwaarde: pas plakken als PR #745 (het akkoordscherm) gemerged is.** De prompt controleert dat zelf en stopt anders. | [`bundel-1-g1-en-app-fixes.md`](prompts/bundel-1-g1-en-app-fixes.md) | Drie keer Goedkeuren op de testserver, op je echte server een back-up maken en de hersteltest starten, en even op de Apple TV kijken. |
+
+De toestelcontroles van deze bundel (iPhone, iPad, Apple TV en Mac) hoeven niet meteen. Ze staan in de
+[lijst voor de acceptatieronde](../../unified-2026-closure.md#toestelcontroles-bundel-1).
 
 ## Aan het eind
 

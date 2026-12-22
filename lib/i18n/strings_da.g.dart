@@ -48,6 +48,7 @@ class TranslationsDa extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsSearchDa search = _TranslationsSearchDa._(_root);
 	@override late final _TranslationsHotkeysDa hotkeys = _TranslationsHotkeysDa._(_root);
 	@override late final _TranslationsFileInfoDa fileInfo = _TranslationsFileInfoDa._(_root);
+	@override late final _TranslationsDetailActionsDa detailActions = _TranslationsDetailActionsDa._(_root);
 	@override late final _TranslationsMediaMenuDa mediaMenu = _TranslationsMediaMenuDa._(_root);
 	@override late final _TranslationsRateSheetDa rateSheet = _TranslationsRateSheetDa._(_root);
 	@override late final _TranslationsAccessibilityDa accessibility = _TranslationsAccessibilityDa._(_root);
@@ -499,6 +500,21 @@ class _TranslationsFileInfoDa extends TranslationsFileInfoEn {
 	@override String get duration => 'Varighed';
 	@override String get optimizedForStreaming => 'Optimeret til streaming';
 	@override String get has64bitOffsets => '64-bit offsets';
+}
+
+// Path: detailActions
+class _TranslationsDetailActionsDa extends TranslationsDetailActionsEn {
+	_TranslationsDetailActionsDa._(TranslationsDa root) : this._root = root, super.internal(root);
+
+	final TranslationsDa _root; // ignore: unused_field
+
+	// Translations
+	@override String get watchlist => 'Se-liste';
+	@override String get trailer => 'Trailer';
+	@override String get watched => 'Set';
+	@override String get download => 'Download';
+	@override String get more => 'Mere';
+	@override String timeLeft({required Object time}) => '${time} tilbage';
 }
 
 // Path: mediaMenu
@@ -1770,6 +1786,7 @@ class _TranslationsSourcePickerDa extends TranslationsSourcePickerEn {
 	@override String get noneReachableTitle => 'Ingen kilde kan nås lige nu.';
 	@override String get reauthRequiredTitle => 'Log ind igen for at nå denne titel.';
 	@override String get manageServers => 'Administrer servere';
+	@override String get source => 'Kilde';
 	@override String sourceLabel({required Object source}) => 'Kilde: ${source}';
 	@override String get change => 'Skift';
 	@override String get playbackFailedTitle => 'Denne kilde kunne ikke afspilles.';
@@ -2717,6 +2734,12 @@ extension on TranslationsDa {
 			'fileInfo.duration' => 'Varighed',
 			'fileInfo.optimizedForStreaming' => 'Optimeret til streaming',
 			'fileInfo.has64bitOffsets' => '64-bit offsets',
+			'detailActions.watchlist' => 'Se-liste',
+			'detailActions.trailer' => 'Trailer',
+			'detailActions.watched' => 'Set',
+			'detailActions.download' => 'Download',
+			'detailActions.more' => 'Mere',
+			'detailActions.timeLeft' => ({required Object time}) => '${time} tilbage',
 			'mediaMenu.watch' => 'Se',
 			'mediaMenu.manage' => 'Administrer',
 			'mediaMenu.moreWaysToWatch' => 'Flere måder at se på',
@@ -2871,14 +2894,14 @@ extension on TranslationsDa {
 			'messages.noProfilesAvailable' => 'Ingen profiler tilgængelige',
 			'messages.contactAdminForProfiles' => 'Kontakt din serveradministrator for at tilføje profiler',
 			'messages.unableToDetermineLibrarySection' => 'Kan ikke bestemme biblioteksafdeling for dette element',
+			_ => null,
+		} ?? switch (path) {
 			'messages.logsCleared' => 'Logs ryddet',
 			'messages.logsCopied' => 'Logs kopieret til udklipsholder',
 			'messages.noLogsAvailable' => 'Ingen logs tilgængelige',
 			'messages.libraryScanning' => ({required Object title}) => 'Scanner "${title}"...',
 			'messages.libraryScanStarted' => ({required Object title}) => 'Biblioteksscanning startet for "${title}"',
 			'messages.libraryScanFailed' => 'Kunne ikke scanne bibliotek',
-			_ => null,
-		} ?? switch (path) {
 			'messages.metadataRefreshing' => ({required Object title}) => 'Opdaterer metadata for "${title}"...',
 			'messages.metadataRefreshStarted' => ({required Object title}) => 'Metadataopdatering startet for "${title}"',
 			'messages.metadataRefreshFailed' => 'Kunne ikke opdatere metadata',
@@ -3385,14 +3408,14 @@ extension on TranslationsDa {
 			'shaders.mode' => 'Tilstand',
 			'shaders.importShader' => 'Importér shader',
 			'shaders.customShaderDescription' => 'Brugerdefineret GLSL-shader',
+			_ => null,
+		} ?? switch (path) {
 			'shaders.shaderImported' => 'Shader importeret',
 			'shaders.shaderImportFailed' => 'Kunne ikke importere shader',
 			'shaders.deleteShader' => 'Slet shader',
 			'shaders.deleteShaderConfirm' => ({required Object name}) => 'Slet "${name}"?',
 			'companionRemote.title' => 'Fjernbetjening',
 			'companionRemote.connectedTo' => ({required Object name}) => 'Forbundet til ${name}',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.unknownDevice' => 'Ukendt enhed',
 			'companionRemote.session.startingServer' => 'Starter fjernserver...',
 			'companionRemote.session.failedToCreate' => 'Kunne ikke starte fjernserver:',
@@ -3738,6 +3761,7 @@ extension on TranslationsDa {
 			'sourcePicker.noneReachableTitle' => 'Ingen kilde kan nås lige nu.',
 			'sourcePicker.reauthRequiredTitle' => 'Log ind igen for at nå denne titel.',
 			'sourcePicker.manageServers' => 'Administrer servere',
+			'sourcePicker.source' => 'Kilde',
 			'sourcePicker.sourceLabel' => ({required Object source}) => 'Kilde: ${source}',
 			'sourcePicker.change' => 'Skift',
 			'sourcePicker.playbackFailedTitle' => 'Denne kilde kunne ikke afspilles.',

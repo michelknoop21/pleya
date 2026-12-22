@@ -12,7 +12,7 @@ part of '../media_detail_screen.dart';
 /// when no textless art exists ([MobilePosterHero]).
 ///
 /// This is presentation only. Every action it triggers (play, download,
-/// watchlist, rate, mark watched, source change) reuses the exact methods
+/// watchlist, mark watched, source change) reuses the exact methods
 /// `_buildActionButtons`/`_buildUnifiedSourceLine` (`action_buttons.dart`)
 /// already call for the TV layout, so behaviour is unchanged and only the
 /// composition is new. Season/episode state
@@ -27,7 +27,9 @@ extension _MobileMediaDetailView on _MediaDetailScreenState {
     final appTheme = Theme.of(context);
     return Theme(
       data: mobileDetailTheme(appTheme),
-      child: Builder(builder: (context) => _buildMobileDetailPage(context, metadata, appTheme)),
+      child: EpisodeCodeScope(
+        child: Builder(builder: (context) => _buildMobileDetailPage(context, metadata, appTheme)),
+      ),
     );
   }
 
@@ -60,15 +62,12 @@ extension _MobileMediaDetailView on _MediaDetailScreenState {
             crossAxisAlignment: .start,
             children: [
               _buildMobilePrimaryActions(context, metadata),
-              // The only way to change source from the detail page; draws
-              // nothing unless the item has alternative sources
-              // (`hasAlternativeSources`, action_buttons.dart).
-              _buildUnifiedSourceLine(card: true),
               _buildMobileActivityCard(context, metadata),
               const SizedBox(height: 16),
               _buildMobileSynopsisAndCredits(context, metadata),
-              // D-01: the tech table follows synopsis and credits.
-              if (_detailFileInfo != null) ...[
+              // D-01: the tech table follows synopsis and credits. Its first row
+              // is the only way to change source from this page (I2).
+              if (_detailFileInfo != null || (_routeContext?.hasAlternativeSources ?? false)) ...[
                 const SizedBox(height: 22),
                 Builder(builder: (context) => _buildMobileTechTable(context, metadata)),
               ],
@@ -82,7 +81,18 @@ extension _MobileMediaDetailView on _MediaDetailScreenState {
                 const SizedBox(height: 12),
                 _buildMobileCastSection(context, metadata),
               ],
-              // D-01/D-03 order: cast, reviews, trailers and extras, then the related rows.
+              // I2: the collection and "more like this" stand under the cast,
+              // then reviews, trailers and extras (D-01/D-03).
+              for (int i = 0; i < _relatedHubs.length; i++) ...[
+                const SizedBox(height: 16),
+                HubSection(
+                  key: _relatedHubKeys[i],
+                  hub: _relatedHubs[i],
+                  icon: _getRelatedHubIcon(_relatedHubs[i]),
+                  inset: true,
+                  onVerticalNavigation: (isUp) => _handleRelatedHubNavigation(i, isUp),
+                ),
+              ],
               if (metadata.reviews.isNotEmpty) ...[
                 const SizedBox(height: 24),
                 _buildMobileSectionTitle(context, t.discover.reviews),
@@ -94,16 +104,6 @@ extension _MobileMediaDetailView on _MediaDetailScreenState {
                 _buildMobileSectionTitle(context, t.discover.extras, key: _extrasSectionKey),
                 const SizedBox(height: 12),
                 _buildExtrasSection(),
-              ],
-              for (int i = 0; i < _relatedHubs.length; i++) ...[
-                const SizedBox(height: 16),
-                HubSection(
-                  key: _relatedHubKeys[i],
-                  hub: _relatedHubs[i],
-                  icon: _getRelatedHubIcon(_relatedHubs[i]),
-                  inset: true,
-                  onVerticalNavigation: (isUp) => _handleRelatedHubNavigation(i, isUp),
-                ),
               ],
             ],
           ),

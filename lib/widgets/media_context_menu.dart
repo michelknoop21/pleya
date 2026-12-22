@@ -98,6 +98,12 @@ class MediaContextMenu extends StatefulWidget {
   final VoidCallback? onShare;
   final VoidCallback? onRequest;
 
+  /// Rates the item with the surface's own sheet. The detail pages pass it now
+  /// that rating left their action row: their sheet carries a rating to the
+  /// other sources of the title and shows it on the page. Without it the menu
+  /// rates the item itself, on a backend that keeps ratings.
+  final Future<void> Function()? onRate;
+
   /// Opens the item's own page. When non-null a "View details" item is added to
   /// the menu and runs this instead of the default navigation. The TV series
   /// page passes it for its episode cards: Select there always plays, so the
@@ -129,6 +135,7 @@ class MediaContextMenu extends StatefulWidget {
     this.onPlayTrailer,
     this.onShare,
     this.onRequest,
+    this.onRate,
     this.onViewDetails,
     required this.child,
     this.isInContinueWatching = false,

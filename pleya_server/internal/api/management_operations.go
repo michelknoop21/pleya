@@ -343,6 +343,25 @@ func (s *Server) handlePrepareOperation(w http.ResponseWriter, r *http.Request) 
 		writeError(w, s.log, CodeSessionInvalid, "params carry a field twice or in a non-canonical spelling", nil)
 		return
 	}
+	// Het schema van de route: een onbekend veld, een body of query die de route
+	// niet leest en een verkeerd type komen niet in de preview (hoofdstuk 5).
+	// Dit hangt alleen van de aanvraag af en verraadt dus niets over het doel.
+	if err := checkParams(c, p); err != nil {
+		writeError(w, s.log, CodeSessionInvalid, "params do not fit the route", nil)
+		return
+	}
+	if p, err = canonicalIDs(c, p); err != nil {
+		writeError(w, s.log, CodeSessionInvalid, "params do not fit the route", nil)
+		return
+	}
+	// De route weigert dit ook, maar dan pas na het akkoord van een mens.
+	if c.name == "setUserPermissions" {
+		var perms permissionsRequest
+		if json.Unmarshal(p.Body, &perms) != nil || repeatsLibrary(perms.Permissions) {
+			writeError(w, s.log, CodeSessionInvalid, "a library is listed twice", nil)
+			return
+		}
+	}
 	// Voorbereiden gebruikt de rechten van de voorbereider: een doelresource die
 	// hij langs de gewone route niet mag lezen of wijzigen geeft dezelfde fout
 	// als die route, vóór de klassering, zodat ook de klasse niets verraadt
@@ -367,7 +386,7 @@ func (s *Server) handlePrepareOperation(w http.ResponseWriter, r *http.Request) 
 	if !ok {
 		return
 	}
-	if c.classOf(s, r.Context(), a, p) != class {
+	if checkParams(c, p) != nil || c.classOf(s, r.Context(), a, p) != class {
 		writeError(w, s.log, CodeSessionInvalid, "params do not fit the route", nil)
 		return
 	}
@@ -382,6 +401,10 @@ func (s *Server) handlePrepareOperation(w http.ResponseWriter, r *http.Request) 
 	}
 	preview, states, err := s.buildPreview(r.Context(), a, c, p)
 	if err != nil {
+		writeInternal(w, s.log, err)
+		return
+	}
+	if err := s.nameBodyResources(r.Context(), c, p, &preview); err != nil {
 		writeInternal(w, s.log, err)
 		return
 	}
@@ -528,11 +551,19 @@ func (s *Server) resources(ctx context.Context) operations.Reader {
 func (s *Server) buildPreview(ctx context.Context, a actor, c capability, p opParams) (OperationPreviewWire, []resourceState, error) {
 	preview := OperationPreviewWire{Resources: []PreviewResourceWire{}, Reversible: c.reversible, Loses: c.loses}
 	var states []resourceState
+	target, err := s.lookupTarget(ctx, a, c, p)
+	if err != nil {
+		return preview, nil, err
+	}
 	for _, ref := range c.resources {
 		rid := ""
 		switch ref.param {
 		case "@self":
 			rid = a.userID.String()
+		case targetItem:
+			rid = target.itemID
+		case targetUser:
+			rid = target.userID
 		case "":
 		default:
 			rid = p.Path[ref.param]
@@ -563,6 +594,7 @@ func (s *Server) buildPreview(ctx context.Context, a actor, c capability, p opPa
 	if err != nil {
 		return preview, nil, err
 	}
+	changes = append(changes, target.changes...)
 	preview.Changes = changes
 	if len(changes) > 0 {
 		// De revisie bindt ook wat de mens als huidige waarde zag: verandert
@@ -1304,6 +1336,12 @@ func (s *Server) runApproved(op operations.Operation) (state string, outcome jso
 	p, err := decodeParams(op.Params)
 	if err != nil {
 		return fail(CodeInternal, "stored params unreadable")
+	}
+	// Wat de route krijgt is wat bij voorbereiden getoetst en getoond is: de
+	// opgeslagen params moeten nog bij de goedgekeurde hash horen en nog op het
+	// schema passen. Anders loopt de route niet.
+	if _, hash, err := canonicalParams(p); err != nil || hash != op.ParamsHash || checkParams(c, p) != nil {
+		return fail(CodeSessionInvalid, "stored params do not fit the route")
 	}
 	path := "/pleya/v1" + c.path
 	for name, value := range p.Path {

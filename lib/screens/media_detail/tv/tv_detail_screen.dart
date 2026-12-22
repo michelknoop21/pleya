@@ -6,9 +6,6 @@ const double _tvDetailTallPosterScale = TvBrowseRailLayout.compactTallPosterScal
 // (`widePosterScale: 1.0`), and 37 C never shrinks it.
 const double _tvDetailEpisodeThumbnailScale = 1.0;
 
-/// Height of the TV action row in HIG points (DENS1): above tvOS's 56 pt
-/// minimum for a button, where the old `46 * scaleOf` came out at 72 pt.
-const double _tvDetailActionPt = 60;
 const double _tvDetailActionRailGap = 4;
 // DET6: tolerance for the exact-fit comparison in `_buildTvDetailForeground`'s
 // line-count loop, where `remainingForLogo` and `minLogoHeight` are the same
@@ -196,10 +193,18 @@ extension _MediaDetailTvScreen on _MediaDetailScreenState {
           children: [
             Positioned(
               left: spotlightLeft,
-              right: size.width * 0.43,
+              // The text keeps [foregroundWidth]; the actions and the line under
+              // them have the width of the page.
+              right: TvDetailLayout.rightMargin * TvHig.of(context),
               top: spotlightTop,
               bottom: foregroundBottom,
-              child: _buildTvDetailForeground(context, metadata, hideSpoilers: hideSpoilers, scale: detailScale),
+              child: _buildTvDetailForeground(
+                context,
+                metadata,
+                hideSpoilers: hideSpoilers,
+                scale: detailScale,
+                textWidth: foregroundWidth,
+              ),
             ),
             // No back button here (PB-2 / BACK1). This branch only ever runs
             // on TV, where the remote cannot reach an `AppBarBackButton`,
@@ -212,27 +217,29 @@ extension _MediaDetailTvScreen on _MediaDetailScreenState {
                 left: 0,
                 right: 0,
                 bottom: -railBottomPadding,
-                child: TvBrowseRail(
-                  key: _tvDetailRailKey,
-                  hubs: detailHubs,
-                  iconForHub: _getTvDetailHubIcon,
-                  onFocusedHubItemChanged: _handleTvDetailFocusedRailItemChanged,
-                  onRefresh: (itemId) => unawaited(_refreshItemInPlace(itemId)),
-                  onPlaybackReturned: (item) => unawaited(refreshAfterPlayback(playedItemId: item.id)),
-                  onActiveHubChanged: _handleTvDetailHubChanged,
-                  onActivateItem: _handleTvDetailRailItemActivated,
-                  trailingForHub: _tvDetailTrailingState,
-                  onRetryHub: _retryTvDetailHub,
-                  onNavigateUp: _focusTvDetailActionRow,
-                  onBack: _popMediaDetailIfBackNotSuppressed,
-                  tallPosterScale: railTallPosterScale,
-                  widePosterScaleForHub: (hub) => _tvDetailWidePosterScaleForHub(hub) * railWidePosterScaleMultiplier,
-                  initialHubId: _tvDetailInitialHubId(metadata),
-                  initialItemId: _tvDetailInitialItemId(metadata),
-                  episodePosterModeForHub: _tvDetailEpisodePosterModeForHub,
-                  automationIdForHub: _tvDetailAutomationIdForHub,
-                  showNextHubPeek: showNextHubPeek,
-                  focusMemoryScope: metadata.globalKey,
+                child: EpisodeCodeScope(
+                  child: TvBrowseRail(
+                    key: _tvDetailRailKey,
+                    hubs: detailHubs,
+                    iconForHub: _getTvDetailHubIcon,
+                    onFocusedHubItemChanged: _handleTvDetailFocusedRailItemChanged,
+                    onRefresh: (itemId) => unawaited(_refreshItemInPlace(itemId)),
+                    onPlaybackReturned: (item) => unawaited(refreshAfterPlayback(playedItemId: item.id)),
+                    onActiveHubChanged: _handleTvDetailHubChanged,
+                    onActivateItem: _handleTvDetailRailItemActivated,
+                    trailingForHub: _tvDetailTrailingState,
+                    onRetryHub: _retryTvDetailHub,
+                    onNavigateUp: _focusTvDetailActionRow,
+                    onBack: _popMediaDetailIfBackNotSuppressed,
+                    tallPosterScale: railTallPosterScale,
+                    widePosterScaleForHub: (hub) => _tvDetailWidePosterScaleForHub(hub) * railWidePosterScaleMultiplier,
+                    initialHubId: _tvDetailInitialHubId(metadata),
+                    initialItemId: _tvDetailInitialItemId(metadata),
+                    episodePosterModeForHub: _tvDetailEpisodePosterModeForHub,
+                    automationIdForHub: _tvDetailAutomationIdForHub,
+                    showNextHubPeek: showNextHubPeek,
+                    focusMemoryScope: metadata.globalKey,
+                  ),
                 ),
               ),
           ],

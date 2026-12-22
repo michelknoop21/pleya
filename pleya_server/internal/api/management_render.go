@@ -148,14 +148,14 @@ func (s *Server) resourceReadable(ctx context.Context, reader actor, op operatio
 		if err != nil {
 			return false, nil
 		}
-		item, err := s.opts.Catalog.Item(ctx, itemID)
+		libraryID, err := s.itemLibrary(ctx, itemID)
 		if errors.Is(err, catalog.ErrNotFound) {
 			return false, nil
 		}
 		if err != nil {
 			return false, err
 		}
-		return s.mayAccessLibrary(ctx, reader.userID, item.LibraryID)
+		return s.mayAccessLibrary(ctx, reader.userID, libraryID)
 	case resLibrary:
 		libID, err := id.Parse(res.ID)
 		if err != nil {
@@ -205,9 +205,19 @@ func (s *Server) mayAccessLibrary(ctx context.Context, user, libraryID id.ID) (b
 	if s.opts.Catalog == nil {
 		return false, nil
 	}
+	cache, _ := ctx.Value(readCacheKey{}).(*readCache)
+	key := [2]id.ID{user, libraryID}
+	if cache != nil {
+		if ok, seen := cache.access[key]; seen {
+			return ok, nil
+		}
+	}
 	ok, err := s.opts.Catalog.MayAccess(ctx, user, libraryID, catalog.PermissionView)
 	if errors.Is(err, catalog.ErrNotFound) {
-		return false, nil
+		ok, err = false, nil
+	}
+	if err == nil && cache != nil {
+		cache.access[key] = ok
 	}
 	return ok, err
 }
@@ -279,14 +289,25 @@ func (s *Server) fullPreviewFor(ctx context.Context, reader actor, op operations
 	if err != nil || !readable {
 		return false, OperationPreviewWire{}, err
 	}
+	ctx, err = s.withReadCache(ctx, stored.Resources)
+	if err != nil {
+		return false, OperationPreviewWire{}, err
+	}
+	unnamed := map[int]bool{}
 	preview := OperationPreviewWire{
 		Resources: make([]PreviewResourceWire, 0, len(stored.Resources)), Reversible: c.reversible,
 		Loses: c.loses, Changes: stored.Changes,
 	}
-	for _, res := range stored.Resources {
+	for i, res := range stored.Resources {
 		ok, err := s.resourceReadable(ctx, reader, op, res)
 		if err != nil {
 			return false, OperationPreviewWire{}, err
+		}
+		// Zonder leesbare naam: de lezer mag haar niet zien, of de server kende
+		// er bij voorbereiden geen. Beide krijgen dezelfde zin, zodat die niet
+		// verraadt of een id bestaat.
+		if !ok || res.Label == res.ID || res.ID == "" && resourceKind(res.Kind) == resItem {
+			unnamed[i] = true
 		}
 		if !ok {
 			res.Label = genericLabel(res.Kind)
@@ -294,19 +315,45 @@ func (s *Server) fullPreviewFor(ctx context.Context, reader actor, op operations
 		preview.Resources = append(preview.Resources, res)
 	}
 	preview.Summary = summaryFor(c, preview.Resources)
+	for i := range summaryLabels(c) {
+		if unnamed[i] {
+			preview.Summary += unnamedTarget
+			break
+		}
+	}
 	return true, preview, nil
 }
 
-// summaryFor vult de vaste zin van c met het label van de eerste resource.
+// unnamedTarget staat achter de zin als die een doel niet bij naam noemt. Eén
+// tekst voor onbekend en onleesbaar: welke van de twee het is, zegt hij niet.
+const unnamedTarget = " Let op: Pleya kan een doel hiervan niet bij naam noemen. Het bestaat niet, heeft geen naam of je mag het niet zien."
+
+// summaryLabels zegt hoeveel resources de zin van c bij naam noemt.
+func summaryLabels(c capability) int {
+	switch {
+	case strings.Contains(c.summary, "%[2]s"):
+		return 2
+	case strings.Contains(c.summary, "%s"):
+		return 1
+	}
+	return 0
+}
+
+// summaryFor vult de vaste zin van c met de labels van de resources die hij
+// noemt.
 func summaryFor(c capability, resources []PreviewResourceWire) string {
-	if !strings.Contains(c.summary, "%s") {
+	n := summaryLabels(c)
+	if n == 0 {
 		return c.summary
 	}
-	label := ""
-	if len(resources) > 0 {
-		label = resources[0].Label
+	labels := make([]any, n)
+	for i := range labels {
+		labels[i] = ""
+		if i < len(resources) {
+			labels[i] = resources[i].Label
+		}
 	}
-	return fmt.Sprintf(c.summary, label)
+	return fmt.Sprintf(c.summary, labels...)
 }
 
 // neutralOutcome houdt van een uitkomst alleen de foutcode over: een
@@ -363,6 +410,9 @@ func (s *Server) preparerReachesTarget(w http.ResponseWriter, r *http.Request, a
 	}
 	if c.name == "revokeSession" {
 		return s.preparerReachesSession(w, r, a, p)
+	}
+	if hasLookup(c) {
+		return s.preparerReachesLookup(w, r, a, c, p)
 	}
 	ref := listResource(c)
 	if ref == nil {

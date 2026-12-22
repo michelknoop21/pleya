@@ -53,6 +53,11 @@ function isPublic(url: string, baseUrl: string): boolean {
   return target.pathname.startsWith(`${prefix}/`) && PUBLIC_PATHS.has(target.pathname.slice(prefix.length));
 }
 
+async function isWrongPassword(response: Response): Promise<boolean> {
+  const body: unknown = await response.clone().json().catch(() => null);
+  return (body as { error?: { code?: string } } | null)?.error?.code === 'auth.invalid_credentials';
+}
+
 export interface PleyaClientOptions {
   baseUrl?: string;
   tokens?: TokenStore;
@@ -136,6 +141,9 @@ export class PleyaClient {
         if (response.status !== 401) return response;
         if (isPublic(request.url, this.baseUrl)) return response;
         if (request.headers.get('x-pleya-retry') === '1') return response;
+        // Een fout wachtwoord bij het opnieuw bevestigen (passkeys) is ook een 401, maar zegt niets over het
+        // token. Verversen en herhalen zou dezelfde poging twee keer tellen voor de begrenzer.
+        if (await isWrongPassword(response)) return response;
         const original = this.#requests.get(request);
         if (!original || original.generation !== this.#sessionGeneration) return response;
         const generation = original.generation;

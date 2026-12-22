@@ -32,8 +32,9 @@ extension _MobileMediaDetailInfo on _MediaDetailScreenState {
     return Column(
       crossAxisAlignment: .start,
       children: [
-        // The genre line the TV detail draws under its metadata.
-        if (genres != null && genres.isNotEmpty) ...[
+        // The meta line names the first genres; the whole list only when that
+        // line leaves some out.
+        if (genres != null && genres.length > MobilePosterHero.metaGenres) ...[
           Text(genres.join(' · '), style: mutedStyle?.copyWith(fontWeight: .w600)),
           const SizedBox(height: 8),
         ],
@@ -64,28 +65,28 @@ extension _MobileMediaDetailInfo on _MediaDetailScreenState {
         : metadata.isSeason
         ? (_seasonNextEpisode ?? metadata)
         : metadata;
-    final viewOffsetMs = resumeTarget.viewOffsetMs ?? 0;
+    // The copy Play starts: the chosen source may be further along than the
+    // one the page shows.
+    final resumeItem = widget.isOffline ? resumeTarget : (_unifiedResumeItem(metadata) ?? resumeTarget);
+    final viewOffsetMs = resumeItem.viewOffsetMs ?? 0;
     final isResuming = (!widget.isOffline || offlineTarget != null) && viewOffsetMs > 0;
     final detail = StringBuffer();
     if ((metadata.isShow || metadata.isSeason) && resumeTarget.parentIndex != null && resumeTarget.index != null) {
       detail.write(
-        '· ${t.discover.playEpisode(season: resumeTarget.parentIndex.toString(), episode: resumeTarget.index.toString())} ',
+        '· ${t.unifiedCatalog.discovery.episodeLabel(season: resumeTarget.parentIndex!, episode: resumeTarget.index!)} ',
       );
     }
-    final remaining = isResuming ? formatRemainingTime(resumeTarget.durationMs, viewOffsetMs) : null;
+    final remaining = isResuming
+        ? formatPlayButtonTimeLeft(resumeItem.durationMs ?? resumeTarget.durationMs, viewOffsetMs)
+        : null;
     if (remaining != null) detail.write('· $remaining');
     final playDetail = detail.toString().trim();
 
     final (onWatchlist, canOfferWatchlist) = _mobileWatchlistState(context, metadata);
-    final isNumericRating = _getMediaClientForMetadata(context)?.capabilities.numericUserRating ?? true;
     final trailer = _getPrimaryTrailer();
     final seerrConfigured = context.watch<SeerrProvider?>()?.isConfigured ?? false;
     final canDownload =
-        !metadata.isShow &&
-        !widget.isOffline &&
-        !PlatformDetector.isAppleTV() &&
-        (_getMediaClientForMetadata(context)?.capabilities.clientDownloads ??
-            (metadata.backend != MediaBackend.pleyaServer));
+        !metadata.isShow && !widget.isOffline && !PlatformDetector.isAppleTV() && _sourceTakesDownloads(metadata);
 
     void openMore() {
       final box = _contextMenuKey.currentContext?.findRenderObject() as RenderBox?;
@@ -132,14 +133,6 @@ extension _MobileMediaDetailInfo on _MediaDetailScreenState {
             semanticLabel: t.tooltips.playTrailer,
             onTap: () => unawaited(navigateToVideoPlayer(context, metadata: trailer)),
           ),
-        if (!widget.isOffline)
-          DetailActionItem(
-            key: const Key('media-detail.action.rate'),
-            icon: isNumericRating ? Icons.star_border_rounded : Icons.thumb_up_outlined,
-            label: t.detailActions.rate,
-            semanticLabel: t.mediaMenu.rate,
-            onTap: () => unawaited(_showRatingDialog(context, metadata)),
-          ),
         DetailActionItem(
           key: const Key('media-detail.action.watched'),
           // Filled when watched: the circle no longer shows the state.
@@ -149,7 +142,12 @@ extension _MobileMediaDetailInfo on _MediaDetailScreenState {
           active: metadata.isWatched,
           onTap: () => unawaited(_handleWatchedTogglePressed(metadata)),
         ),
-        if (canDownload && downloadProvider != null) _mobileDownloadAction(downloadProvider, metadata),
+        if (canDownload &&
+            downloadProvider != null &&
+            // Only when the chosen source can (I2). A copy that is already here
+            // keeps its button: that is where it is paused or removed.
+            (_sourceTakesDownloads(_menuItem(metadata)) || downloadProvider.getProgress(metadata.globalKey) != null))
+          _mobileDownloadAction(downloadProvider, metadata),
         if (!widget.isOffline)
           DetailActionItem(
             key: const Key('media-detail.action.more'),
@@ -170,6 +168,9 @@ extension _MobileMediaDetailInfo on _MediaDetailScreenState {
         final anchor = _contextMenuKey.currentContext;
         if (anchor != null) unawaited(shareMediaItem(anchor, metadata));
       },
+      // Out of the row since I2; the page's own sheet, so a rating still
+      // reaches the other sources of this title.
+      onRate: widget.isOffline ? null : () => _showRatingDialog(context, metadata),
       onRequest: (seerrConfigured && !widget.isOffline && (metadata.isMovie || metadata.isShow))
           ? () => unawaited(_handleRequestPressed(metadata))
           : null,
@@ -178,6 +179,15 @@ extension _MobileMediaDetailInfo on _MediaDetailScreenState {
           ? Consumer<DownloadProvider>(builder: (context, downloadProvider, _) => buildActions(downloadProvider))
           : buildActions(null),
     );
+  }
+
+  /// Whether the server that holds [item] lets this device keep a copy.
+  bool _sourceTakesDownloads(MediaItem item) {
+    final serverId = item.serverId;
+    final client = serverId == null
+        ? _getMediaClientForMetadata(context)
+        : context.tryGetMediaClientForServer(ServerId(serverId));
+    return client?.capabilities.clientDownloads ?? (item.backend != MediaBackend.pleyaServer);
   }
 
   /// "Downloaden" with the state of the download as icon and spoken label;

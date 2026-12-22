@@ -249,6 +249,9 @@ ids:
   - id: media-detail.source
     role: button
     instanceable: false
+  - id: media-detail.tracks
+    role: text
+    instanceable: false
   - id: notice.busy
     role: status
     instanceable: true

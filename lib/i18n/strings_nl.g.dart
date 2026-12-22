@@ -632,10 +632,10 @@ class _TranslationsDetailActionsNl extends TranslationsDetailActionsEn {
 	// Translations
 	@override String get watchlist => 'Kijklijst';
 	@override String get trailer => 'Trailer';
-	@override String get rate => 'Beoordeel';
-	@override String get watched => 'Bekeken';
-	@override String get download => 'Downloaden';
+	@override String get watched => 'Gezien';
+	@override String get download => 'Download';
 	@override String get more => 'Meer';
+	@override String timeLeft({required Object time}) => 'nog ${time}';
 }
 
 // Path: mediaMenu
@@ -5255,10 +5255,10 @@ extension on TranslationsNl {
 			'fileInfo.has64bitOffsets' => '64-bit Offsets',
 			'detailActions.watchlist' => 'Kijklijst',
 			'detailActions.trailer' => 'Trailer',
-			'detailActions.rate' => 'Beoordeel',
-			'detailActions.watched' => 'Bekeken',
-			'detailActions.download' => 'Downloaden',
+			'detailActions.watched' => 'Gezien',
+			'detailActions.download' => 'Download',
 			'detailActions.more' => 'Meer',
+			'detailActions.timeLeft' => ({required Object time}) => 'nog ${time}',
 			'mediaMenu.addToPlaylistOrCollection' => 'Toevoegen aan afspeellijst / collectie',
 			'mediaMenu.addToPlaylist' => 'Toevoegen aan afspeellijst',
 			'mediaMenu.watch' => 'Kijken',

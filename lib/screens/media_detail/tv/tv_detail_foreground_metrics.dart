@@ -28,8 +28,8 @@ extension _MediaDetailTvForegroundMetrics on _MediaDetailScreenState {
       genreBlockHeight: genres.isEmpty ? 0.0 : genreGap + (genreLineHeight * genreLineCount),
       summaryGap: 6 * scale,
       actionGap: 12 * scale,
-      actionHeight: _tvDetailActionPt * pt,
-      sourceLineHeight: _unifiedSourceLineHeight(context),
+      actionHeight: TvDetailLayout.actionSize * pt,
+      sourceLineHeight: _tvDetailTrackLineHeight(context, metadata),
     );
   }
 
@@ -83,8 +83,7 @@ extension _MediaDetailTvForegroundMetrics on _MediaDetailScreenState {
   /// `TvViewAllAction`'s real rendered height, shared between the foreground's
   /// own degradation loop and `_tvDetailIdealForegroundHeight` so both agree
   /// on what "read more" costs (DET2/H2). Measured, not guessed, a guessed
-  /// line-height multiplier and the real render can only drift apart (see
-  /// `_unifiedSourceLineHeight` on the same point).
+  /// line-height multiplier and the real render can only drift apart.
   ///
   /// Based on `Theme.of(context).textTheme.bodyMedium`, not
   /// `DefaultTextStyle.of(context).style`: `_tvDetailIdealForegroundHeight`

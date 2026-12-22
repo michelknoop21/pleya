@@ -483,10 +483,10 @@
   "detailActions": {
     "watchlist": "Watchlist",
     "trailer": "Trailer",
-    "rate": "Rate",
     "watched": "Watched",
     "download": "Download",
-    "more": "More"
+    "more": "More",
+    "timeLeft": "${time} left"
   },
   "mediaMenu": {
     "addToPlaylistOrCollection": "Add to Playlist / Collection",

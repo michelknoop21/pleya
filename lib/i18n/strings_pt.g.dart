@@ -48,6 +48,7 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsSearchPt search = _TranslationsSearchPt._(_root);
 	@override late final _TranslationsHotkeysPt hotkeys = _TranslationsHotkeysPt._(_root);
 	@override late final _TranslationsFileInfoPt fileInfo = _TranslationsFileInfoPt._(_root);
+	@override late final _TranslationsDetailActionsPt detailActions = _TranslationsDetailActionsPt._(_root);
 	@override late final _TranslationsMediaMenuPt mediaMenu = _TranslationsMediaMenuPt._(_root);
 	@override late final _TranslationsRateSheetPt rateSheet = _TranslationsRateSheetPt._(_root);
 	@override late final _TranslationsAccessibilityPt accessibility = _TranslationsAccessibilityPt._(_root);
@@ -499,6 +500,21 @@ class _TranslationsFileInfoPt extends TranslationsFileInfoEn {
 	@override String get duration => 'Duração';
 	@override String get optimizedForStreaming => 'Otimizado para Streaming';
 	@override String get has64bitOffsets => 'Offsets de 64 bits';
+}
+
+// Path: detailActions
+class _TranslationsDetailActionsPt extends TranslationsDetailActionsEn {
+	_TranslationsDetailActionsPt._(TranslationsPt root) : this._root = root, super.internal(root);
+
+	final TranslationsPt _root; // ignore: unused_field
+
+	// Translations
+	@override String get watchlist => 'Lista';
+	@override String get trailer => 'Trailer';
+	@override String get watched => 'Visto';
+	@override String get download => 'Baixar';
+	@override String get more => 'Mais';
+	@override String timeLeft({required Object time}) => 'faltam ${time}';
 }
 
 // Path: mediaMenu
@@ -1770,6 +1786,7 @@ class _TranslationsSourcePickerPt extends TranslationsSourcePickerEn {
 	@override String get noneReachableTitle => 'Nenhuma fonte está acessível de momento.';
 	@override String get reauthRequiredTitle => 'Inicia sessão novamente para aceder a este título.';
 	@override String get manageServers => 'Gerir servidores';
+	@override String get source => 'Fonte';
 	@override String sourceLabel({required Object source}) => 'Fonte: ${source}';
 	@override String get change => 'Alterar';
 	@override String get playbackFailedTitle => 'Não foi possível reproduzir esta fonte.';
@@ -2717,6 +2734,12 @@ extension on TranslationsPt {
 			'fileInfo.duration' => 'Duração',
 			'fileInfo.optimizedForStreaming' => 'Otimizado para Streaming',
 			'fileInfo.has64bitOffsets' => 'Offsets de 64 bits',
+			'detailActions.watchlist' => 'Lista',
+			'detailActions.trailer' => 'Trailer',
+			'detailActions.watched' => 'Visto',
+			'detailActions.download' => 'Baixar',
+			'detailActions.more' => 'Mais',
+			'detailActions.timeLeft' => ({required Object time}) => 'faltam ${time}',
 			'mediaMenu.watch' => 'Assistir',
 			'mediaMenu.manage' => 'Gerenciar',
 			'mediaMenu.moreWaysToWatch' => 'Mais formas de assistir',
@@ -2871,14 +2894,14 @@ extension on TranslationsPt {
 			'messages.noProfilesAvailable' => 'Nenhum perfil disponível',
 			'messages.contactAdminForProfiles' => 'Contate o administrador do servidor para adicionar perfis',
 			'messages.unableToDetermineLibrarySection' => 'Não é possível determinar a secção da biblioteca para este item',
+			_ => null,
+		} ?? switch (path) {
 			'messages.logsCleared' => 'Logs limpos',
 			'messages.logsCopied' => 'Logs copiados para a área de transferência',
 			'messages.noLogsAvailable' => 'Nenhum log disponível',
 			'messages.libraryScanning' => ({required Object title}) => 'Escaneando "${title}"...',
 			'messages.libraryScanStarted' => ({required Object title}) => 'Escaneamento da biblioteca iniciado para "${title}"',
 			'messages.libraryScanFailed' => 'Falha ao escanear biblioteca',
-			_ => null,
-		} ?? switch (path) {
 			'messages.metadataRefreshing' => ({required Object title}) => 'Atualizando metadados de "${title}"...',
 			'messages.metadataRefreshStarted' => ({required Object title}) => 'Atualização de metadados iniciada para "${title}"',
 			'messages.metadataRefreshFailed' => 'Falha ao atualizar metadados',
@@ -3385,14 +3408,14 @@ extension on TranslationsPt {
 			'shaders.mode' => 'Modo',
 			'shaders.importShader' => 'Importar Shader',
 			'shaders.customShaderDescription' => 'Shader GLSL personalizado',
+			_ => null,
+		} ?? switch (path) {
 			'shaders.shaderImported' => 'Shader importado',
 			'shaders.shaderImportFailed' => 'Falha ao importar shader',
 			'shaders.deleteShader' => 'Excluir Shader',
 			'shaders.deleteShaderConfirm' => ({required Object name}) => 'Excluir "${name}"?',
 			'companionRemote.title' => 'Controle Remoto',
 			'companionRemote.connectedTo' => ({required Object name}) => 'Conectado a ${name}',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.unknownDevice' => 'Dispositivo desconhecido',
 			'companionRemote.session.startingServer' => 'A iniciar servidor remoto...',
 			'companionRemote.session.failedToCreate' => 'Falha ao iniciar o servidor remoto:',
@@ -3738,6 +3761,7 @@ extension on TranslationsPt {
 			'sourcePicker.noneReachableTitle' => 'Nenhuma fonte está acessível de momento.',
 			'sourcePicker.reauthRequiredTitle' => 'Inicia sessão novamente para aceder a este título.',
 			'sourcePicker.manageServers' => 'Gerir servidores',
+			'sourcePicker.source' => 'Fonte',
 			'sourcePicker.sourceLabel' => ({required Object source}) => 'Fonte: ${source}',
 			'sourcePicker.change' => 'Alterar',
 			'sourcePicker.playbackFailedTitle' => 'Não foi possível reproduzir esta fonte.',

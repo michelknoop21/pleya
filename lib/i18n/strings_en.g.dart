@@ -1473,9 +1473,6 @@ class TranslationsDetailActionsEn {
 	/// en: 'Trailer'
 	String get trailer => 'Trailer';
 
-	/// en: 'Rate'
-	String get rate => 'Rate';
-
 	/// en: 'Watched'
 	String get watched => 'Watched';
 
@@ -1484,6 +1481,9 @@ class TranslationsDetailActionsEn {
 
 	/// en: 'More'
 	String get more => 'More';
+
+	/// en: '${time} left'
+	String timeLeft({required Object time}) => '${time} left';
 }
 
 // Path: mediaMenu
@@ -11402,10 +11402,10 @@ extension on Translations {
 			'fileInfo.has64bitOffsets' => '64-bit Offsets',
 			'detailActions.watchlist' => 'Watchlist',
 			'detailActions.trailer' => 'Trailer',
-			'detailActions.rate' => 'Rate',
 			'detailActions.watched' => 'Watched',
 			'detailActions.download' => 'Download',
 			'detailActions.more' => 'More',
+			'detailActions.timeLeft' => ({required Object time}) => '${time} left',
 			'mediaMenu.addToPlaylistOrCollection' => 'Add to Playlist / Collection',
 			'mediaMenu.addToPlaylist' => 'Add to Playlist',
 			'mediaMenu.watch' => 'Watch',

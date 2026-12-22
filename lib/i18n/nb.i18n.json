@@ -373,6 +373,14 @@
     "optimizedForStreaming": "Optimalisert for strømming",
     "has64bitOffsets": "64-biters forskyvninger"
   },
+  "detailActions": {
+    "watchlist": "Se-liste",
+    "trailer": "Trailer",
+    "watched": "Sett",
+    "download": "Last ned",
+    "more": "Mer",
+    "timeLeft": "${time} igjen"
+  },
   "mediaMenu": {
     "watch": "Se",
     "manage": "Administrer",
@@ -1501,6 +1509,7 @@
     "noneReachableTitle": "Ingen kilde er tilgjengelig akkurat nå.",
     "reauthRequiredTitle": "Logg inn igjen for å nå denne tittelen.",
     "manageServers": "Administrer servere",
+    "source": "Kilde",
     "sourceLabel": "Kilde: ${source}",
     "change": "Endre",
     "playbackFailedTitle": "Denne kilden kunne ikke spilles av.",

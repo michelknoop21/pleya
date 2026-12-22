@@ -48,6 +48,7 @@ class TranslationsSv extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsSearchSv search = _TranslationsSearchSv._(_root);
 	@override late final _TranslationsHotkeysSv hotkeys = _TranslationsHotkeysSv._(_root);
 	@override late final _TranslationsFileInfoSv fileInfo = _TranslationsFileInfoSv._(_root);
+	@override late final _TranslationsDetailActionsSv detailActions = _TranslationsDetailActionsSv._(_root);
 	@override late final _TranslationsMediaMenuSv mediaMenu = _TranslationsMediaMenuSv._(_root);
 	@override late final _TranslationsRateSheetSv rateSheet = _TranslationsRateSheetSv._(_root);
 	@override late final _TranslationsAccessibilitySv accessibility = _TranslationsAccessibilitySv._(_root);
@@ -499,6 +500,21 @@ class _TranslationsFileInfoSv extends TranslationsFileInfoEn {
 	@override String get duration => 'Varaktighet';
 	@override String get optimizedForStreaming => 'Optimerad för streaming';
 	@override String get has64bitOffsets => '64-bit offset';
+}
+
+// Path: detailActions
+class _TranslationsDetailActionsSv extends TranslationsDetailActionsEn {
+	_TranslationsDetailActionsSv._(TranslationsSv root) : this._root = root, super.internal(root);
+
+	final TranslationsSv _root; // ignore: unused_field
+
+	// Translations
+	@override String get watchlist => 'Lista';
+	@override String get trailer => 'Trailer';
+	@override String get watched => 'Sedd';
+	@override String get download => 'Hämta';
+	@override String get more => 'Mer';
+	@override String timeLeft({required Object time}) => '${time} kvar';
 }
 
 // Path: mediaMenu
@@ -1770,6 +1786,7 @@ class _TranslationsSourcePickerSv extends TranslationsSourcePickerEn {
 	@override String get noneReachableTitle => 'Ingen källa går att nå just nu.';
 	@override String get reauthRequiredTitle => 'Logga in igen för att nå den här titeln.';
 	@override String get manageServers => 'Hantera servrar';
+	@override String get source => 'Källa';
 	@override String sourceLabel({required Object source}) => 'Källa: ${source}';
 	@override String get change => 'Ändra';
 	@override String get playbackFailedTitle => 'Den här källan kunde inte spelas upp.';
@@ -2717,6 +2734,12 @@ extension on TranslationsSv {
 			'fileInfo.duration' => 'Varaktighet',
 			'fileInfo.optimizedForStreaming' => 'Optimerad för streaming',
 			'fileInfo.has64bitOffsets' => '64-bit offset',
+			'detailActions.watchlist' => 'Lista',
+			'detailActions.trailer' => 'Trailer',
+			'detailActions.watched' => 'Sedd',
+			'detailActions.download' => 'Hämta',
+			'detailActions.more' => 'Mer',
+			'detailActions.timeLeft' => ({required Object time}) => '${time} kvar',
 			'mediaMenu.watch' => 'Titta',
 			'mediaMenu.manage' => 'Hantera',
 			'mediaMenu.moreWaysToWatch' => 'Fler sätt att titta',
@@ -2871,14 +2894,14 @@ extension on TranslationsSv {
 			'messages.noProfilesAvailable' => 'Inga profiler tillgängliga',
 			'messages.contactAdminForProfiles' => 'Kontakta din serveradministratör för att lägga till profiler',
 			'messages.unableToDetermineLibrarySection' => 'Kan inte avgöra biblioteksavdelningen för detta objekt',
+			_ => null,
+		} ?? switch (path) {
 			'messages.logsCleared' => 'Loggar rensade',
 			'messages.logsCopied' => 'Loggar kopierade till urklipp',
 			'messages.noLogsAvailable' => 'Inga loggar tillgängliga',
 			'messages.libraryScanning' => ({required Object title}) => 'Skannar "${title}"...',
 			'messages.libraryScanStarted' => ({required Object title}) => 'Biblioteksskanning startad för "${title}"',
 			'messages.libraryScanFailed' => 'Misslyckades att skanna bibliotek',
-			_ => null,
-		} ?? switch (path) {
 			'messages.metadataRefreshing' => ({required Object title}) => 'Uppdaterar metadata för "${title}"...',
 			'messages.metadataRefreshStarted' => ({required Object title}) => 'Metadata-uppdatering startad för "${title}"',
 			'messages.metadataRefreshFailed' => 'Misslyckades att uppdatera metadata',
@@ -3385,14 +3408,14 @@ extension on TranslationsSv {
 			'shaders.mode' => 'Läge',
 			'shaders.importShader' => 'Importera shader',
 			'shaders.customShaderDescription' => 'Anpassad GLSL-shader',
+			_ => null,
+		} ?? switch (path) {
 			'shaders.shaderImported' => 'Shader importerad',
 			'shaders.shaderImportFailed' => 'Kunde inte importera shader',
 			'shaders.deleteShader' => 'Ta bort shader',
 			'shaders.deleteShaderConfirm' => ({required Object name}) => 'Ta bort "${name}"?',
 			'companionRemote.title' => 'Fjärrkontroll',
 			'companionRemote.connectedTo' => ({required Object name}) => 'Ansluten till ${name}',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.unknownDevice' => 'Okänd enhet',
 			'companionRemote.session.startingServer' => 'Startar fjärrserver...',
 			'companionRemote.session.failedToCreate' => 'Kunde inte starta fjärrserver:',
@@ -3738,6 +3761,7 @@ extension on TranslationsSv {
 			'sourcePicker.noneReachableTitle' => 'Ingen källa går att nå just nu.',
 			'sourcePicker.reauthRequiredTitle' => 'Logga in igen för att nå den här titeln.',
 			'sourcePicker.manageServers' => 'Hantera servrar',
+			'sourcePicker.source' => 'Källa',
 			'sourcePicker.sourceLabel' => ({required Object source}) => 'Källa: ${source}',
 			'sourcePicker.change' => 'Ändra',
 			'sourcePicker.playbackFailedTitle' => 'Den här källan kunde inte spelas upp.',

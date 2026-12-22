@@ -373,6 +373,14 @@
     "optimizedForStreaming": "Оптимизировано для стриминга",
     "has64bitOffsets": "64-битные смещения"
   },
+  "detailActions": {
+    "watchlist": "Список",
+    "trailer": "Трейлер",
+    "watched": "Просмотр",
+    "download": "Скачать",
+    "more": "Ещё",
+    "timeLeft": "осталось ${time}"
+  },
   "mediaMenu": {
     "watch": "Смотреть",
     "manage": "Управление",
@@ -1501,6 +1509,7 @@
     "noneReachableTitle": "Сейчас ни один источник недоступен.",
     "reauthRequiredTitle": "Войдите снова, чтобы открыть эту запись.",
     "manageServers": "Управление серверами",
+    "source": "Источник",
     "sourceLabel": "Источник: ${source}",
     "change": "Изменить",
     "playbackFailedTitle": "Не удалось воспроизвести этот источник.",

@@ -30,13 +30,8 @@ steps:
   - wait_until: {focused: media-detail.play, timeout: 8000}
   - settle: 2500
 
-  # Pill, restart, watchlist or rate, ... up to the ⋮ at the end of the row.
-  - press: right
-  - settle: 500
-  - press: right
-  - settle: 500
-  - press: right
-  - settle: 500
+  # Pill, then restart and the watchlist where there are any, then the ⋮. RIGHT
+  # on the last one stays there.
   - press: right
   - settle: 500
   - press: right
@@ -50,6 +45,9 @@ steps:
   - settle: 900
   - assert: {id: "media-detail.action-panel.row[audio]", focused: true}
   - assert: {id: "media-detail.action-panel.row[audio]", insideViewport: true}
+  # What left the row (T2, TVUX-22) is here.
+  - wait_until: {id: "media-detail.action-panel.row[watch]", timeout: 3000}
+  - wait_until: {id: "media-detail.action-panel.row[rate]", timeout: 3000}
   - snapshot: 12-panel
 
   - press: left

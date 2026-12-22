@@ -66,6 +66,8 @@ steps:
   - press: down
   - wait_until: {focused: media-detail.source, timeout: 5000}
   - settle: 800
+  - assert: {id: media-detail.source, sameRow: media-detail.tracks}
+  - assert: {id: media-detail.source, below: media-detail.play}
   - snapshot: 03-ring-on-source
 
   - press: select

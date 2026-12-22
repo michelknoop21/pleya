@@ -21,9 +21,9 @@ import '../test_helpers/notice_layer.dart';
 import '../test_helpers/prefs.dart';
 import '../test_helpers/profile_navigation.dart';
 
-/// Visual acceptance for hoofdstuk 15's source line on the TV detail hero:
-/// `Bron: … [ Wijzigen ]`, the row that says which concrete source the page is
-/// reading and offers the switch.
+/// Visual acceptance for the line under the actions of the TV detail hero (T2):
+/// the source that plays, how many there are and `[ Wijzigen ]` (hoofdstuk 15).
+/// The film has no file info here, so the source is all it says.
 ///
 /// This surface had no picture at all, and it is exactly the kind that fails
 /// silently: the hero budgets its own height, so a source line that does not

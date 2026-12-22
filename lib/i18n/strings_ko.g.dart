@@ -48,6 +48,7 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsSearchKo search = _TranslationsSearchKo._(_root);
 	@override late final _TranslationsHotkeysKo hotkeys = _TranslationsHotkeysKo._(_root);
 	@override late final _TranslationsFileInfoKo fileInfo = _TranslationsFileInfoKo._(_root);
+	@override late final _TranslationsDetailActionsKo detailActions = _TranslationsDetailActionsKo._(_root);
 	@override late final _TranslationsMediaMenuKo mediaMenu = _TranslationsMediaMenuKo._(_root);
 	@override late final _TranslationsRateSheetKo rateSheet = _TranslationsRateSheetKo._(_root);
 	@override late final _TranslationsAccessibilityKo accessibility = _TranslationsAccessibilityKo._(_root);
@@ -499,6 +500,21 @@ class _TranslationsFileInfoKo extends TranslationsFileInfoEn {
 	@override String get duration => '재생 시간';
 	@override String get optimizedForStreaming => '스트리밍 최적화';
 	@override String get has64bitOffsets => '64비트 오프셋';
+}
+
+// Path: detailActions
+class _TranslationsDetailActionsKo extends TranslationsDetailActionsEn {
+	_TranslationsDetailActionsKo._(TranslationsKo root) : this._root = root, super.internal(root);
+
+	final TranslationsKo _root; // ignore: unused_field
+
+	// Translations
+	@override String get watchlist => '목록';
+	@override String get trailer => '예고편';
+	@override String get watched => '시청함';
+	@override String get download => '다운로드';
+	@override String get more => '더보기';
+	@override String timeLeft({required Object time}) => '${time} 남음';
 }
 
 // Path: mediaMenu
@@ -1770,6 +1786,7 @@ class _TranslationsSourcePickerKo extends TranslationsSourcePickerEn {
 	@override String get noneReachableTitle => '현재 연결할 수 있는 소스가 없습니다.';
 	@override String get reauthRequiredTitle => '이 콘텐츠를 보려면 다시 로그인하세요.';
 	@override String get manageServers => '서버 관리';
+	@override String get source => '소스';
 	@override String sourceLabel({required Object source}) => '소스: ${source}';
 	@override String get change => '변경';
 	@override String get playbackFailedTitle => '이 소스를 재생할 수 없습니다.';
@@ -2717,6 +2734,12 @@ extension on TranslationsKo {
 			'fileInfo.duration' => '재생 시간',
 			'fileInfo.optimizedForStreaming' => '스트리밍 최적화',
 			'fileInfo.has64bitOffsets' => '64비트 오프셋',
+			'detailActions.watchlist' => '목록',
+			'detailActions.trailer' => '예고편',
+			'detailActions.watched' => '시청함',
+			'detailActions.download' => '다운로드',
+			'detailActions.more' => '더보기',
+			'detailActions.timeLeft' => ({required Object time}) => '${time} 남음',
 			'mediaMenu.watch' => '시청',
 			'mediaMenu.manage' => '관리',
 			'mediaMenu.moreWaysToWatch' => '다른 시청 방법',
@@ -2871,14 +2894,14 @@ extension on TranslationsKo {
 			'messages.noProfilesAvailable' => '사용 가능한 프로필이 없습니다',
 			'messages.contactAdminForProfiles' => '프로필을 추가하려면 서버 관리자에게 문의하세요',
 			'messages.unableToDetermineLibrarySection' => '이 항목의 라이브러리 섹션을 확인할 수 없습니다',
+			_ => null,
+		} ?? switch (path) {
 			'messages.logsCleared' => '로그가 삭제 되었습니다',
 			'messages.logsCopied' => '로그가 클립보드에 복사 되었습니다',
 			'messages.noLogsAvailable' => '사용 가능한 로그가 없습니다',
 			'messages.libraryScanning' => ({required Object title}) => '"${title}"을(를) 스캔 중입니다...',
 			'messages.libraryScanStarted' => ({required Object title}) => '"${title}" 미디어 라이브러리 스캔 시작',
 			'messages.libraryScanFailed' => '미디어 라이브러리 스캔 실패',
-			_ => null,
-		} ?? switch (path) {
 			'messages.metadataRefreshing' => ({required Object title}) => '"${title}" 메타데이터 새로고침 중...',
 			'messages.metadataRefreshStarted' => ({required Object title}) => '"${title}" 메타데이터 새로고침 시작됨',
 			'messages.metadataRefreshFailed' => '메타데이터 새로고침 실패',
@@ -3385,14 +3408,14 @@ extension on TranslationsKo {
 			'shaders.mode' => '모드',
 			'shaders.importShader' => '셰이더 가져오기',
 			'shaders.customShaderDescription' => '사용자 정의 GLSL 셰이더',
+			_ => null,
+		} ?? switch (path) {
 			'shaders.shaderImported' => '셰이더를 가져왔습니다',
 			'shaders.shaderImportFailed' => '셰이더 가져오기 실패',
 			'shaders.deleteShader' => '셰이더 삭제',
 			'shaders.deleteShaderConfirm' => ({required Object name}) => '"${name}"을(를) 삭제하시겠습니까?',
 			'companionRemote.title' => '컴패니언 리모컨',
 			'companionRemote.connectedTo' => ({required Object name}) => '${name}에 연결됨',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.unknownDevice' => '알 수 없는 기기',
 			'companionRemote.session.startingServer' => '원격 서버 시작 중...',
 			'companionRemote.session.failedToCreate' => '원격 서버를 시작하지 못했습니다:',
@@ -3738,6 +3761,7 @@ extension on TranslationsKo {
 			'sourcePicker.noneReachableTitle' => '현재 연결할 수 있는 소스가 없습니다.',
 			'sourcePicker.reauthRequiredTitle' => '이 콘텐츠를 보려면 다시 로그인하세요.',
 			'sourcePicker.manageServers' => '서버 관리',
+			'sourcePicker.source' => '소스',
 			'sourcePicker.sourceLabel' => ({required Object source}) => '소스: ${source}',
 			'sourcePicker.change' => '변경',
 			'sourcePicker.playbackFailedTitle' => '이 소스를 재생할 수 없습니다.',
