@@ -58,6 +58,17 @@ Roadmap A-06, branch `claude/app-nul-van-nul`.
   blijft zo gezien als er een aflevering verdwijnt.
 - Heeft een titel op een server geen afleveringen en op een andere wel, dan telt de gevulde kopie.
 
+## [2026-12-22] Focus op Apple TV blijft bij de pagina die je opende
+
+Roadmap A-11, CW-FOCUS1, branch `claude/tv-focus-vervolg`. Vervolg op PR #754.
+
+- Verdwijnt er een kaart of rij uit Home terwijl een net geopende pagina nog laadt, dan houdt die
+  pagina de focus.
+- Verdwijnt de laatste rij van Home, dan gaat de focus naar de navigatie.
+- Geregistreerd voor na de release (CW-FOCUS2): de focus valt nog weg op Films en Series als een
+  hele rij verdwijnt, en in het volledige overzicht als een hele groep verdwijnt.
+- Niet gedraaid: tvOS-simulator en Apple TV.
+
 ## [2026-12-22] Relay naar een ondersteunde Go-versie
 
 Onderhoud uit Roadmap A-26, branch `claude/onderhoud-relay`.

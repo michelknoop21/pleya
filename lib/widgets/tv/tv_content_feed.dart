@@ -57,7 +57,7 @@ import '../../media/unified/unified_media_hub.dart';
 import '../../media/media_kind.dart';
 import '../../providers/discover_provider.dart';
 import '../../providers/home_custom_rows_provider.dart';
-import '../../focus/directional_focus_history.dart';
+import '../../focus/lost_focus.dart';
 import '../../providers/home_extra_rows_provider.dart';
 import '../../providers/home_layout_provider.dart';
 import '../../providers/multi_server_provider.dart';
@@ -345,7 +345,7 @@ class TvContentFeedState extends State<TvContentFeed>
   /// The row under the remote is gone (its last card was watched or hidden).
   void _focusNearRow(int index) {
     if (_rowStack.focusNear(index) || focusPrimary()) return;
-    if (_customizeFocus.context != null && _customizeFocus.canRequestFocus) {
+    if (canTakeFocus(_customizeFocus)) {
       _customizeFocus.requestFocus();
     } else {
       widget.onNavigateUp?.call();
@@ -402,10 +402,8 @@ class TvContentFeedState extends State<TvContentFeed>
     );
     // The menu hands the focus back to the card it opened on. A card that left
     // the row meanwhile cannot take it.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_destinationActive || !_routeIsCurrent || focusIsClaimedOutside(null)) return;
-      // Under a nested page Home is excluded from the focus, footer included.
-      if (_customizeFocus.context == null || !_customizeFocus.canRequestFocus) return;
+    if (!mounted) return;
+    rescueLostFocus(this, () {
       if (_rowStack.keyFor(containerId).currentState?.hasGroup(group.groupId) ?? false) return;
       if (!restoreTvFocus(TvFocusRestoreTarget(itemId: group.groupId, containerId: containerId))) _focusNearRow(0);
     });
@@ -521,11 +519,7 @@ class TvContentFeedState extends State<TvContentFeed>
     // the order the keys were first created in — a Home-layout reorder or a
     // re-projection changes the former and not the latter.
     final lostRow = _rowStack.layOut(rows.map((row) => row.hubId));
-    if (lostRow != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && !focusIsClaimedOutside(null)) _focusNearRow(lostRow);
-      });
-    }
+    if (lostRow != null) rescueLostFocus(this, () => _focusNearRow(lostRow));
     if (_pendingAddedRow != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _focusAddedRow());
     }
@@ -754,7 +748,7 @@ class TvContentFeedState extends State<TvContentFeed>
       if (rail?.focusColumn(0) ?? false) return;
     }
     // Removed, hidden, failed or empty: return to an existing Home control.
-    if (_customizeFocus.context != null && _customizeFocus.canRequestFocus) {
+    if (canTakeFocus(_customizeFocus)) {
       _customizeFocus.requestFocus();
     } else {
       if (!focusPrimary()) widget.onNavigateUp?.call();
