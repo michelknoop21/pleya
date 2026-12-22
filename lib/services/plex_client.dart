@@ -1546,7 +1546,9 @@ class PlexClient
 
   /// Page through playable episodes beneath a show or season. Uses
   /// `/grandchildren` rather than `/allLeaves` because the live server returns
-  /// 0 items for `/allLeaves` on a season.
+  /// 0 items for `/allLeaves` on a season. Asks for each episode's own provider
+  /// numbers, which tell two servers' episodes apart ([matchEpisodes]); a server
+  /// that leaves them out is compared on number and air date.
   Future<_LibraryContentResult> _getGrandchildrenPage(
     String ratingKey, {
     int? start,
@@ -1557,7 +1559,7 @@ class PlexClient
     start: start,
     size: size,
     abort: abort,
-    queryParameters: {'includeStreams': 1},
+    queryParameters: {'includeStreams': 1, 'includeGuids': 1},
   );
 
   /// Get extras for a metadata item (trailers, behind-the-scenes, etc.)

@@ -3,10 +3,16 @@
 /// wrong order: the older one must not win on the copy.
 library;
 
+import '../../media/ids.dart';
+import '../../media/media_item.dart';
+import '../../utils/global_key_utils.dart';
+
 class WatchMarkOrder {
   WatchMarkOrder._();
 
-  static const int _capacity = 256;
+  /// Above the episodes of the longest season: a mark on one can be written per
+  /// episode, and must still find its own stamp at the end.
+  static const int _capacity = 4096;
   static final Map<String, int> _latest = {};
   static int _clock = 0;
 
@@ -21,6 +27,16 @@ class WatchMarkOrder {
   }
 
   static bool isLatest(String key, int stamp) => _latest[key] == stamp;
+
+  /// [item] and the season and series it is in, as marks are recorded.
+  static List<String> keysOf(MediaItem item) {
+    final server = serverIdOrNull(item.serverId);
+    return [
+      item.globalKey,
+      if (server != null)
+        for (final id in item.parentChain) buildGlobalKey(server, id),
+    ];
+  }
 
   /// Whether [key] was marked after [stamp].
   static bool markedAfter(String key, int stamp) => (_latest[key] ?? 0) > stamp;

@@ -257,7 +257,7 @@ Map<int, UnifiedMediaGroup> _finalizeComponent(
   if (_componentHasNamespaceConflict(members, candidates)) {
     return {for (final i in members) i: _buildSingleSourceGroup(candidates[i], splitFromConflict: true)};
   }
-  final parts = _partsByAirDate(members, candidates);
+  final parts = _partsByEpisode(members, candidates);
   final split = parts.length > 1;
   return {
     for (final part in parts)
@@ -267,27 +267,23 @@ Map<int, UnifiedMediaGroup> _finalizeComponent(
   };
 }
 
-/// [members] apart where air dates prove one number names different episodes
-/// (hoofdstuk 11.8), so one wrong date only costs that source its place. Once
-/// they split, an undated source stands alone: nothing says which it is. Two
-/// rows with one `plex://` guid are one episode, whatever their dates say. An
-/// older agent's guid is the series plus season and episode: a number again.
-List<List<int>> _partsByAirDate(List<int> members, List<GroupingCandidate> candidates) {
+/// [members] apart where one number names different episodes (hoofdstuk 11.8,
+/// [matchEpisodes]), so one wrong date only costs that source its place. Once
+/// they split, a source goes where it is proven to belong, and an undated one
+/// without proof stands alone: nothing says which it is.
+List<List<int>> _partsByEpisode(List<int> members, List<GroupingCandidate> candidates) {
   MediaItem item(int i) => candidates[i].source.item;
-  bool apart(int a, int b) {
-    final guid = normalizeStableGuid(item(a).guid);
-    return airedFarApart(item(a), item(b)) &&
-        !((guid?.startsWith('plex://') ?? false) && guid == normalizeStableGuid(item(b).guid));
-  }
+  EpisodeMatch match(int a, int b) => matchEpisodes(item(a), item(b));
+  bool apart(int a, int b) => match(a, b) == EpisodeMatch.different;
 
   if (!members.every((i) => item(i).isEpisode)) return [members];
   if (!members.any((a) => members.any((b) => apart(a, b)))) return [members];
   final parts = <List<int>>[];
   for (final i in members) {
-    final dated = airDateOf(item(i)) != null;
-    final home = !dated
-        ? null
-        : parts.where((p) => airDateOf(item(p.first)) != null && !p.any((m) => apart(i, m))).firstOrNull;
+    final open = parts.where((p) => !p.any((m) => apart(i, m)));
+    final home =
+        open.where((p) => p.any((m) => match(i, m) == EpisodeMatch.same)).firstOrNull ??
+        (airDateOf(item(i)) == null ? null : open.where((p) => airDateOf(item(p.first)) != null).firstOrNull);
     home == null ? parts.add([i]) : home.add(i);
   }
   return parts;
