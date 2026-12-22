@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import '../trackers/tracker_user_agent.dart';
+
 /// Trakt API client id and base URLs.
 ///
 /// Only the public client id is bundled. The device-code flow, token refresh
@@ -50,6 +52,7 @@ class TraktConstants {
     return {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
+      'User-Agent': TrackerUserAgent.value,
       'trakt-api-version': apiVersion,
       'trakt-api-key': clientId,
       if (accessToken != null) 'Authorization': 'Bearer $accessToken',

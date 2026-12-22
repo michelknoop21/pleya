@@ -10,6 +10,7 @@ import '../media/media_item.dart';
 import '../models/seerr/seerr_detail_facts.dart';
 import '../services/seerr/seerr_client.dart';
 import '../services/tmdb/tmdb_client.dart';
+import '../services/trakt/trakt_constants.dart';
 import 'assistant_title_facts.dart';
 
 const _usRatings = {'G', 'PG', 'PG-13', 'R', 'NC-17', 'TV-Y', 'TV-Y7', 'TV-G', 'TV-PG', 'TV-14', 'TV-MA'};
@@ -109,7 +110,7 @@ Future<TitleFacts?> traktFacts(http.Client client, String clientId, TmdbKind kin
       'type': type,
       'extended': 'full',
     }),
-    {'Content-Type': 'application/json', 'trakt-api-version': '2', 'trakt-api-key': clientId},
+    TraktConstants.headers(clientId: clientId),
   );
   final hit = body is List && body.isNotEmpty && body.first is Map ? (body.first as Map)[type] : null;
   if (hit is! Map) return null;
