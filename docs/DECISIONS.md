@@ -6132,3 +6132,32 @@ Voorheen DEC-XXX (refresh-pogingskenmerk) in broncommentaar en contractmetadata.
 **Decision:** Een nieuwe sync-regel en een losse download nemen subcollecties mee. Een bestaande regel blijft doen wat hij deed. Wie de subcollecties erbij wil, verwijdert de regel (de downloads blijven staan) en houdt de collectie opnieuw gesynchroniseerd; alleen het filter wijzigen doet dat niet. Welke regels meedoen staat per toestel in `nested_collection_rules`. Een regel die daar niet in staat, om wat voor reden ook, slaat subcollecties over. De wifi-instelling, het filter Ongezien en de downloadwachtrij gelden zoals altijd.
 **Afgewezen:** (a) Bestaande regels meteen uitbreiden: een grote download zonder dat iemand erom vroeg. (b) Een databasekolom op de regel: een schemamigratie voor één vinkje. (c) Een tijdstip van de eerste start vergelijken met de aanmaakdatum: met een verkeerd staande klok lijkt een oude regel nieuw en begint de download toch. (d) Een melding in de app: bewust niet.
 **Consequences:** De app zegt nergens dat een oude regel subcollecties overslaat; het staat alleen in het log.
+
+<a id="dec-xxx-server-pariteit"></a>
+
+## DEC-XXX: Pleya Server wordt uitgebreid waar hij gegevens mist die Plex of Jellyfin wel leveren
+
+**Date:** 2026-12-22
+**Status:** accepted (Michel, 22 december 2026: "Als we dit soort punten hebben zorg dan dat we pleya server uitbreiden", daarna "Maak totaal plan en begin maar", en later die dag "Vergeet ook niet zoals in plex de opensubtitels integratie in pleya server"). De uitwerking hieronder is van de regiestroom; Michel heeft haar niet apart gezien en kan haar terugdraaien. Het nummer volgt bij de merge (AGENTS.md); wie nummert vervangt ook de linktekst "DEC-XXX (server-pariteit)" in `docs/ROADMAP.md`, `docs/PLEYA-SERVER-MASTERLIST.md`, `docs/PLEYA-SERVER-REPLACEMENT-MATRIX.md` en de plannen van 21 en 22 december.
+**Roadmap:** C-08 (slice S28). Raakt A-26 (koppelen van afleveringen) en verwijst naar S21, S22.5 en S27.1.
+**Context:** Bij het koppelen van afleveringen tussen servers bleek dat Pleya Server per aflevering geen eigen nummer en geen uitzenddatum stuurt. Een inventaris van de broncode op 22 december vond 24 zulke punten: de app kan het tonen en Plex of Jellyfin levert het, maar Pleya Server niet. De meeste stonden als gat zonder fase in de replacement matrix. Tot nu toe werd zo'n gat in de app opgevangen, bijvoorbeeld door castfoto's van een andere server te lenen.
+**Decision:**
+
+1. Mist Pleya Server een gegeven dat Plex of Jellyfin aan de app levert, dan wordt de server uitgebreid. Een omweg in de app is hooguit een terugval voor een oudere server.
+2. Het werk loopt volgens [het plan](plans/2026-12-22-server-pariteit/PLAN.md), in golven, als werkpakket C-08 met slice S28 in de masterlijst.
+3. De server stuurt niets wat hij niet kan bewijzen: een bevestigde match bij de provider, een waarde uit het bestand zelf, of een rij in de eigen database. Zonder bewijs blijft het veld leeg.
+4. Het is uitbreiden van wat er staat. De architectuurbaseline verandert niet.
+5. Ondertitels online zoeken hoort erbij, zoals bij Plex: de server zoekt en haalt op bij OpenSubtitles, de app gebruikt het zoekscherm dat hij voor Plex al heeft. Dit beantwoordt B8 uit de replacement matrix met optie A (de server bemiddelt).
+
+**Grenzen:**
+
+- Een protocolvenster gaat zonder Michel alleen open volgens punt 2 van het [mandaatbesluit](#dec-xxx-mandaat-zelfstandig-afronden): een voorstel dat alleen toevoegt, met een akkoorde aanvalsgerichte review, en eerst vastgelegd in de masterlijst. Een voorstel dat iets bestaands van betekenis verandert gaat naar hem. Dit besluit opent zelf geen venster.
+- Productkeuzes blijven van Michel. Dat zijn nu: intro en aftiteling overslaan, trailers en extra's, live tv en opnemen, slimme lijsten en de Discord-status. Ze staan met een advies in [`VOOR-MICHEL.md`](plans/2026-12-21-pleya-afmaken/VOOR-MICHEL.md).
+- Het OpenSubtitles-account of de sleutel is van Michel. Hij voert het in als beheerinstelling op de server; het staat nooit in de repository, in een log of in een antwoord van de server.
+- Wie ondertitels mag zoeken is een rechtenkwestie. Bij Plex mag alleen de beheerder het. Het advies voor Pleya Server, niet door Michel bevestigd: elk profiel mag zoeken binnen een daglimiet die de beheerder instelt, en de beheerder kan het tot zichzelf beperken. De security-review van die golf toetst dit, en Michel kan het omdraaien.
+- Wat op zijn NAS schijfruimte of rekentijd kost, zoals plaatjes op de tijdbalk, wordt gebouwd met een schakelaar die standaard uit staat. Aanzetten doet hij.
+- De app-release gaat voor en wacht op geen enkele golf. Plex gaat niet uit (DEC-216). Elke bewijs-, review- en hardwareregel uit `AGENTS.md` en `docs/ROADMAP.md` blijft gelden.
+
+**Vervangt:** uit punt 8 van de [besluitenlijst van 21 december](plans/2026-12-21-pleya-afmaken/BESLUITEN.md) alleen de timing van het castfoto-venster ("na de app-release"); dat venster hoort nu bij golf 2. De rest van punt 8 blijft staan.
+**Afgewezen:** (a) de gaten in de app blijven opvangen: elke omweg is eigen code per gat en werkt alleen als een tweede server dezelfde titel heeft. (b) Alles in één venster: te groot om te reviewen en het houdt golf 1 op. (c) Ook de vijf productkeuzes meteen bouwen: dat zijn keuzes over scope en kosten, niet over ontbrekende gegevens. (d) De app rechtstreeks met OpenSubtitles laten praten: dan staat de sleutel op elk toestel.
+**Consequences:** vijftien nieuwe taken in de masterlijst (S28.1 tot en met S28.15). De replacement matrix krijgt een aantekening bij de gaten die nu een taak hebben; de tellingen daar zijn niet opnieuw gemaakt. **Unified impact:** de app-wijzigingen zitten in de Pleya Server-koppeling en gebruiken bestaande schermen; Plex, Jellyfin, lokaal en Pleya Share veranderen niet. Meer bewezen nummers (per aflevering, IMDb, TVDB) voeden de gedeelde koppeling tussen servers; die wijzigingen krijgen de volle review van gedeelde logica.

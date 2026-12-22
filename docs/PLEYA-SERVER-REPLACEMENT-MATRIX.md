@@ -466,6 +466,13 @@ Vijftien gaps zijn geen blocker: mappenhiërarchie, verwante titels, de alfabeti
 echte offsets, afspeellijst herordenen, hoofdstukken, uit Verder kijken halen, de drempel voor
 uitgekeken, een sessie beëindigen, opslagstatus, en de vier realtime-capabilities.
 
+**Aanvulling 22 december 2026.** Michel besloot dat Pleya Server wordt uitgebreid waar hij gegevens
+mist die Plex of Jellyfin wel leveren ([DEC-XXX (server-pariteit)](DECISIONS.md#dec-xxx-server-pariteit),
+roadmap C-08). Deze gaten hebben daarmee een taak in slice S28 van de masterlijst: beoordelingen
+(G10, S28.3), verwante titels (S28.8), hoofdstukken (S28.10), de alfabetische sprongbalk (S28.12) en
+de mappenhiërarchie (S28.13). De regels in hoofdstuk 5 en de tellingen in dit hoofdstuk en in 9.1
+zijn niet opnieuw gemaakt; dat gebeurt bij de eerstvolgende telling. G4 blijft open, zie B7.
+
 **De realtime-laag verdient een aparte opmerking.** Hoofdstuk 14 beschrijft een websocket-hub met
 volgnummers, PS-2 zet hem expliciet buiten scope, en PS-11 gaat ervan uit dat hij bestaat
 ("websockets door de proxy"). Geen enkele fase bouwt hem. Hij is geen blocker, want alles wat via een
@@ -493,6 +500,14 @@ replacement-release mag er geen enkele onbekende meer op deze lijst staan.
 | B9 | Live TV en kanalen | eigen tuner- en EPG-ondersteuning (A), of buiten de productscope voor v1 (C) | vóór de replacement-release |
 | B10 | DVR, opnameregels en geplande opnames | volgt B9 | vóór de replacement-release |
 | B11 | Plex-kijklijst | favorieten per gebruiker dekken het lokale deel (B); de "nog niet in je bibliotheek"-kant blijft een Plex-accountfunctie en verdwijnt bij Plex-off | vóór de replacement-release |
+
+**Aanvulling 22 december 2026.** Twee besluiten zijn genomen
+([DEC-XXX (server-pariteit)](DECISIONS.md#dec-xxx-server-pariteit)): B8 met optie A (de server
+bemiddelt naar OpenSubtitles, taak S28.15) en B6 met optie A (zelf genereren, taak S28.11), met een
+schakelaar per bibliotheek die standaard uit staat. Voor B6 is dat de lezing van de regiestroom van
+Michels algemene opdracht; hij heeft B6 niet apart genoemd. B4, B5, B7 en B9 wachten nog op Michel
+en staan met een advies in [`VOOR-MICHEL.md`](plans/2026-12-21-pleya-afmaken/VOOR-MICHEL.md). De
+telling "elf" hierboven is niet opnieuw gemaakt.
 
 B9 tot en met B11 zijn geen blockers voor de gate zoals hij nu staat, maar ze bepalen wel wat "geen
 Plex meer nodig" voor een individuele gebruiker betekent. Iemand die Live TV via Plex kijkt, kan Plex

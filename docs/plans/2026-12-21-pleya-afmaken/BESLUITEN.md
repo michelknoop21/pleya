@@ -93,6 +93,7 @@ over wat er blijft liggen, niet over geld, behalve bij E-01.
 - **Aanbeveling:** X6 en S25.7 eerst (correctheid en dataverlies), castfoto's en avatar na de
   app-release, realtime in fase 5.
 - **Besloten (21 december 2026, gedelegeerd door Michel):** volgorde X6 en S25.7 eerst, castfoto's en avatar na de app-release, realtime in fase 5. Een venster gaat volgens het mandaatbesluit alleen zelf open als het voorstel zuiver additief is en de aanvalsgerichte review akkoord is. X6 is dat niet: de betekenis van `WatchHistoryEntry.updated_at` verandert (masterlijst, regel X6). X6 gaat daarom naar Michel en staat in `VOOR-MICHEL.md`. Voor S25.7 blijft de bestemming van de off-site back-up en de plek van de sleutel een keuze van Michel (zijn account, zijn opslag); dat punt staat in `VOOR-MICHEL.md`.
+- **Aanvulling (22 december 2026, opdracht Michel):** het castfoto-venster wacht niet meer op de app-release; het hoort bij golf 2 van het [plan server-pariteit](../2026-12-22-server-pariteit/PLAN.md). De rest van dit punt is ongewijzigd.
 
 ## 9. C-04, loudness D5
 
