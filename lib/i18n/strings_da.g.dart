@@ -638,6 +638,7 @@ class _TranslationsVideoControlsDa extends TranslationsVideoControlsEn {
 	@override String get unmuteButton => 'Slå lyd til';
 	@override String get settingsButton => 'Afspilningsindstillinger';
 	@override String get tracksButton => 'Lyd og undertekster';
+	@override late final _TranslationsVideoControlsTracksPanelDa tracksPanel = _TranslationsVideoControlsTracksPanelDa._(_root);
 	@override String get chaptersButton => 'Kapitler';
 	@override String get versionsButton => 'Videoversioner';
 	@override String get versionQualityButton => 'Version og kvalitet';
@@ -1425,8 +1426,8 @@ class _TranslationsVideoSettingsDa extends TranslationsVideoSettingsEn {
 	@override String get playbackSpeed => 'Afspilningshastighed';
 	@override String get zoom => 'Zoom';
 	@override String get sleepTimer => 'Sove-timer';
-	@override String get audioSync => 'Lydsynkronisering';
-	@override String get subtitleSync => 'Undertekstsynkronisering';
+	@override String get audioSync => 'Lydforsinkelse';
+	@override String get subtitleSync => 'Undertekstforsinkelse';
 	@override String get hdr => 'HDR';
 	@override String get audioOutput => 'Lydoutput';
 	@override String get performanceOverlay => 'Ydelsesoverlay';
@@ -1988,6 +1989,25 @@ class _TranslationsHotkeysActionsDa extends TranslationsHotkeysActionsEn {
 	@override String get shaderToggle => 'Skift shadere';
 	@override String get skipMarker => 'Spring intro/rulletekster over';
 	@override String get screenshot => 'Tag skærmbillede';
+}
+
+// Path: videoControls.tracksPanel
+class _TranslationsVideoControlsTracksPanelDa extends TranslationsVideoControlsTracksPanelEn {
+	_TranslationsVideoControlsTracksPanelDa._(TranslationsDa root) : this._root = root, super.internal(root);
+
+	final TranslationsDa _root; // ignore: unused_field
+
+	// Translations
+	@override String get button => 'Lyd, undertekster og kvalitet';
+	@override String get size => 'Størrelse';
+	@override String get sizeExtraSmall => 'Meget lille';
+	@override String get sizeSmall => 'Lille';
+	@override String get sizeMedium => 'Mellem';
+	@override String get sizeLarge => 'Stor';
+	@override String get sizeExtraLarge => 'Meget stor';
+	@override String get delay => 'Forsinkelse';
+	@override String get originalOnly => 'Denne kilde afspilles kun i original kvalitet';
+	@override String get loading => 'Indlæser spor';
 }
 
 // Path: videoControls.pipErrors
@@ -2798,6 +2818,16 @@ extension on TranslationsDa {
 			'videoControls.unmuteButton' => 'Slå lyd til',
 			'videoControls.settingsButton' => 'Afspilningsindstillinger',
 			'videoControls.tracksButton' => 'Lyd og undertekster',
+			'videoControls.tracksPanel.button' => 'Lyd, undertekster og kvalitet',
+			'videoControls.tracksPanel.size' => 'Størrelse',
+			'videoControls.tracksPanel.sizeExtraSmall' => 'Meget lille',
+			'videoControls.tracksPanel.sizeSmall' => 'Lille',
+			'videoControls.tracksPanel.sizeMedium' => 'Mellem',
+			'videoControls.tracksPanel.sizeLarge' => 'Stor',
+			'videoControls.tracksPanel.sizeExtraLarge' => 'Meget stor',
+			'videoControls.tracksPanel.delay' => 'Forsinkelse',
+			'videoControls.tracksPanel.originalOnly' => 'Denne kilde afspilles kun i original kvalitet',
+			'videoControls.tracksPanel.loading' => 'Indlæser spor',
 			'videoControls.chaptersButton' => 'Kapitler',
 			'videoControls.versionsButton' => 'Videoversioner',
 			'videoControls.versionQualityButton' => 'Version og kvalitet',
@@ -2864,6 +2894,8 @@ extension on TranslationsDa {
 			'messages.noProfilesAvailable' => 'Ingen profiler tilgængelige',
 			'messages.contactAdminForProfiles' => 'Kontakt din serveradministrator for at tilføje profiler',
 			'messages.unableToDetermineLibrarySection' => 'Kan ikke bestemme biblioteksafdeling for dette element',
+			_ => null,
+		} ?? switch (path) {
 			'messages.logsCleared' => 'Logs ryddet',
 			'messages.logsCopied' => 'Logs kopieret til udklipsholder',
 			'messages.noLogsAvailable' => 'Ingen logs tilgængelige',
@@ -2874,8 +2906,6 @@ extension on TranslationsDa {
 			'messages.metadataRefreshStarted' => ({required Object title}) => 'Metadataopdatering startet for "${title}"',
 			'messages.metadataRefreshFailed' => 'Kunne ikke opdatere metadata',
 			'messages.logoutConfirm' => 'Er du sikker på, at du vil logge ud?',
-			_ => null,
-		} ?? switch (path) {
 			'messages.noSeasonsFound' => 'Ingen sæsoner fundet',
 			'messages.seasonsLoadFailed' => 'Kunne ikke indlæse sæsoner',
 			'messages.noEpisodesFound' => 'Ingen episoder fundet i første sæson',
@@ -3378,6 +3408,8 @@ extension on TranslationsDa {
 			'shaders.mode' => 'Tilstand',
 			'shaders.importShader' => 'Importér shader',
 			'shaders.customShaderDescription' => 'Brugerdefineret GLSL-shader',
+			_ => null,
+		} ?? switch (path) {
 			'shaders.shaderImported' => 'Shader importeret',
 			'shaders.shaderImportFailed' => 'Kunne ikke importere shader',
 			'shaders.deleteShader' => 'Slet shader',
@@ -3388,8 +3420,6 @@ extension on TranslationsDa {
 			'companionRemote.session.startingServer' => 'Starter fjernserver...',
 			'companionRemote.session.failedToCreate' => 'Kunne ikke starte fjernserver:',
 			'companionRemote.session.hostAddress' => 'Værtsadresse',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.session.connected' => 'Forbundet',
 			'companionRemote.session.serverRunning' => 'Fjernserver aktiv',
 			'companionRemote.session.serverStopped' => 'Fjernserver stoppet',
@@ -3450,8 +3480,8 @@ extension on TranslationsDa {
 			'videoSettings.playbackSpeed' => 'Afspilningshastighed',
 			'videoSettings.zoom' => 'Zoom',
 			'videoSettings.sleepTimer' => 'Sove-timer',
-			'videoSettings.audioSync' => 'Lydsynkronisering',
-			'videoSettings.subtitleSync' => 'Undertekstsynkronisering',
+			'videoSettings.audioSync' => 'Lydforsinkelse',
+			'videoSettings.subtitleSync' => 'Undertekstforsinkelse',
 			'videoSettings.hdr' => 'HDR',
 			'videoSettings.audioOutput' => 'Lydoutput',
 			'videoSettings.performanceOverlay' => 'Ydelsesoverlay',

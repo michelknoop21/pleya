@@ -597,6 +597,10 @@ class AutomationIds {
   /// kind and its value, selection or on/off, whichever applies.
   static const String playerPanelRow = 'player.panel.row';
 
+  /// The iPhone's delay bar; `state` says for which track and the stored offset.
+  static const String playerSyncBar = 'player.sync_bar';
+  static const String playerSyncBarIncrease = 'player.sync_bar.increase';
+
   /// The tune button in the player bar. On TV it opens [playerPanel] on the
   /// Video tab; RIGHT from play/pause lands on it, which is how a scenario
   /// reaches the panel on a simulator that cannot swipe.
@@ -1167,6 +1171,8 @@ class AutomationIds {
     {'id': playerPanelTab, 'role': 'tab', 'instanceable': true},
     {'id': playerPanelRow, 'role': 'list.item', 'instanceable': true},
     {'id': playerSourceChoice, 'role': 'button', 'instanceable': true},
+    {'id': playerSyncBar, 'role': 'region', 'instanceable': false},
+    {'id': playerSyncBarIncrease, 'role': 'button', 'instanceable': false},
     {'id': playerSettingsQuality, 'role': 'button', 'instanceable': false},
     {'id': playerTracksButton, 'role': 'button', 'instanceable': false},
     {'id': playerSettingsButton, 'role': 'button', 'instanceable': false},

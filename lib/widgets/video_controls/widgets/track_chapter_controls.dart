@@ -22,6 +22,7 @@ import '../../../watch_together/providers/watch_together_provider.dart';
 import '../models/track_controls_state.dart';
 import '../../../models/transcode_quality_preset.dart';
 import '../sheets/chapter_sheet.dart';
+import '../sheets/phone_tracks_panel.dart';
 import '../sheets/playback_handoff_sheet.dart';
 import '../sheets/queue_sheet.dart';
 import '../sheets/track_sheet.dart';
@@ -32,6 +33,7 @@ import '../mobile_video_controls_glass.dart';
 import '../film_frame_palette.dart';
 import '../video_control_button.dart';
 import 'deferred_subtitle_status.dart';
+import 'phone_tracks_panel_launcher.dart';
 import '../../pleya_fly_icon.dart';
 
 typedef FilmFrameControlsLayout = Widget Function(Widget header, Widget footer);
@@ -217,12 +219,25 @@ class TrackChapterControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final deferredSubtitles = trackControlsState.deferredSubtitles;
-    if (deferredSubtitles == null) return _buildControls(context);
-    return ListenableBuilder(listenable: deferredSubtitles, builder: (context, _) => _buildControls(context));
+    // The iPhone has one panel for tracks and quality (A-10, I8). iPad, Android
+    // phones, desktop and TV keep their own sheets and panel.
+    if (!PlatformDetector.isIPhone(context)) return _buildWithDeferredSubtitles(null);
+    return PhoneTracksPanelLauncher(
+      player: player,
+      state: trackControlsState,
+      builder: (context, open) => _buildWithDeferredSubtitles(open),
+    );
   }
 
-  Widget _buildControls(BuildContext context) {
+  Widget _buildWithDeferredSubtitles(PhoneSheetOpeners? phoneSheets) {
+    final deferredSubtitles = trackControlsState.deferredSubtitles;
+    return ListenableBuilder(
+      listenable: Listenable.merge([deferredSubtitles]),
+      builder: (context, _) => _buildControls(context, phoneSheets),
+    );
+  }
+
+  Widget _buildControls(BuildContext context, PhoneSheetOpeners? phoneSheets) {
     return StreamBuilder<Tracks>(
       stream: player.streams.tracks,
       initialData: player.state.tracks,
@@ -269,38 +284,41 @@ class TrackChapterControls extends StatelessWidget {
                       return;
                     }
                     onCancelAutoHide?.call();
-                    OverlaySheetController.of(context)
-                        .show(
-                          builder: (_) => VideoSettingsSheet(
-                            player: player,
-                            audioSyncOffset: audioSyncOffset,
-                            subtitleSyncOffset: subtitleSyncOffset,
-                            videoZoomScale: videoZoomScale,
-                            onVideoZoomChanged: onVideoZoomChanged,
-                            onResetVideoZoom: onResetVideoZoom,
-                            // A following phone has no speed: it would speed up the Apple TV too (A-23e).
-                            canControl: canControl && !(context.read<WatchTogetherProvider?>()?.isFlyFollower ?? false),
-                            isLive: isLive,
-                            availableVersions: availableVersions,
-                            selectedMediaIndex: selectedMediaIndex,
-                            selectedQualityPreset: selectedQualityPreset,
-                            serverSupportsTranscoding: serverSupportsTranscoding,
-                            sourceDurationMs: trackControlsState.sourceDurationMs,
-                            onVersionSelected: onSwitchVersion == null ? null : (i) => onSwitchVersion!(i),
-                            onQualitySelected: onSwitchQualityPreset,
-                            shaderService: shaderService,
-                            onShaderChanged: onShaderChanged,
-                            isAmbientLightingEnabled: isAmbientLightingEnabled,
-                            onToggleAmbientLighting: onToggleAmbientLighting,
-                            onCancelAutoHide: onCancelAutoHide,
-                            onStartAutoHide: onStartAutoHide,
-                            onSyncOffsetChanged: onSyncOffsetChanged,
-                          ),
-                        )
-                        .whenComplete(() {
-                          onStartAutoHide?.call();
-                          onLoadSeekTimes?.call();
-                        });
+                    // A following phone has no speed: it would speed up the Apple TV too (A-23e).
+                    final mayControl = canControl && !(context.read<WatchTogetherProvider?>()?.isFlyFollower ?? false);
+                    Widget settingsSheet(BuildContext _) => VideoSettingsSheet(
+                      player: player,
+                      audioSyncOffset: audioSyncOffset,
+                      subtitleSyncOffset: subtitleSyncOffset,
+                      videoZoomScale: videoZoomScale,
+                      onVideoZoomChanged: onVideoZoomChanged,
+                      onResetVideoZoom: onResetVideoZoom,
+                      canControl: mayControl,
+                      isLive: isLive,
+                      availableVersions: availableVersions,
+                      selectedMediaIndex: selectedMediaIndex,
+                      selectedQualityPreset: selectedQualityPreset,
+                      serverSupportsTranscoding: serverSupportsTranscoding,
+                      sourceDurationMs: trackControlsState.sourceDurationMs,
+                      onVersionSelected: onSwitchVersion == null ? null : (i) => onSwitchVersion!(i),
+                      onQualitySelected: onSwitchQualityPreset,
+                      onOpenQualityPanel: phoneSheets == null ? null : () => phoneSheets.panel(PhoneTracksTab.quality),
+                      onOpenPhoneSyncBar: phoneSheets?.syncBar,
+                      shaderService: shaderService,
+                      onShaderChanged: onShaderChanged,
+                      isAmbientLightingEnabled: isAmbientLightingEnabled,
+                      onToggleAmbientLighting: onToggleAmbientLighting,
+                      onCancelAutoHide: onCancelAutoHide,
+                      onStartAutoHide: onStartAutoHide,
+                      onSyncOffsetChanged: onSyncOffsetChanged,
+                    );
+                    final openSettings =
+                        phoneSheets?.settings ??
+                        (WidgetBuilder builder) => OverlaySheetController.of(context).show<void>(builder: builder);
+                    openSettings(settingsSheet).whenComplete(() {
+                      onStartAutoHide?.call();
+                      onLoadSeekTimes?.call();
+                    });
                   },
                 );
               },
@@ -320,6 +338,7 @@ class TrackChapterControls extends StatelessWidget {
           final icon = hasSubtitleControls
               ? (isHidden ? Symbols.subtitles_off_rounded : Symbols.subtitles_rounded)
               : Symbols.audiotrack_rounded;
+          final tracksLabel = phoneSheets == null ? t.videoControls.tracksButton : t.videoControls.tracksPanel.button;
           headerButtons.add(
             _buildTrackButton(
               buttonIndex: currentIndex,
@@ -328,14 +347,18 @@ class TrackChapterControls extends StatelessWidget {
                   ? const DeferredSubtitleIcon()
                   : null,
               automationId: AutomationIds.playerTracksButton,
-              tooltip: deferredNote ?? t.videoControls.tracksButton,
-              semanticLabel: deferredNote ?? t.videoControls.tracksButton,
+              tooltip: deferredNote ?? tracksLabel,
+              semanticLabel: deferredNote ?? tracksLabel,
               isMobile: isMobile,
               isDesktop: isDesktop,
               onPressed: () {
                 final openPanel = onOpenTvPanel;
                 if (openPanel != null) {
                   openPanel(hasSubtitleControls ? TvInfoPanelRequest.subtitles : TvInfoPanelRequest.audio);
+                  return;
+                }
+                if (phoneSheets != null) {
+                  phoneSheets.panel(hasSubtitleControls ? PhoneTracksTab.subtitles : PhoneTracksTab.audio);
                   return;
                 }
                 onCancelAutoHide?.call();

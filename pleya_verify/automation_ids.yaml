@@ -516,6 +516,12 @@ ids:
   - id: player.source_choice
     role: button
     instanceable: true
+  - id: player.sync_bar
+    role: region
+    instanceable: false
+  - id: player.sync_bar.increase
+    role: button
+    instanceable: false
   - id: player.settings.quality
     role: button
     instanceable: false

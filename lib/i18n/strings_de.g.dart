@@ -638,6 +638,7 @@ class _TranslationsVideoControlsDe extends TranslationsVideoControlsEn {
 	@override String get unmuteButton => 'Stummschaltung aufheben';
 	@override String get settingsButton => 'Wiedergabeeinstellungen';
 	@override String get tracksButton => 'Audio und Untertitel';
+	@override late final _TranslationsVideoControlsTracksPanelDe tracksPanel = _TranslationsVideoControlsTracksPanelDe._(_root);
 	@override String get chaptersButton => 'Kapitel';
 	@override String get versionsButton => 'Videoversionen';
 	@override String get versionQualityButton => 'Version & Qualität';
@@ -1425,8 +1426,8 @@ class _TranslationsVideoSettingsDe extends TranslationsVideoSettingsEn {
 	@override String get playbackSpeed => 'Wiedergabegeschwindigkeit';
 	@override String get zoom => 'Zoom';
 	@override String get sleepTimer => 'Schlaftimer';
-	@override String get audioSync => 'Audio-Synchronisation';
-	@override String get subtitleSync => 'Untertitel-Synchronisation';
+	@override String get audioSync => 'Audioverzögerung';
+	@override String get subtitleSync => 'Untertitelverzögerung';
 	@override String get hdr => 'HDR';
 	@override String get audioOutput => 'Audioausgabe';
 	@override String get performanceOverlay => 'Leistungsanzeige';
@@ -1988,6 +1989,25 @@ class _TranslationsHotkeysActionsDe extends TranslationsHotkeysActionsEn {
 	@override String get shaderToggle => 'Shader umschalten';
 	@override String get skipMarker => 'Intro/Abspann überspringen';
 	@override String get screenshot => 'Screenshot aufnehmen';
+}
+
+// Path: videoControls.tracksPanel
+class _TranslationsVideoControlsTracksPanelDe extends TranslationsVideoControlsTracksPanelEn {
+	_TranslationsVideoControlsTracksPanelDe._(TranslationsDe root) : this._root = root, super.internal(root);
+
+	final TranslationsDe _root; // ignore: unused_field
+
+	// Translations
+	@override String get button => 'Audio, Untertitel und Qualität';
+	@override String get size => 'Größe';
+	@override String get sizeExtraSmall => 'Sehr klein';
+	@override String get sizeSmall => 'Klein';
+	@override String get sizeMedium => 'Mittel';
+	@override String get sizeLarge => 'Groß';
+	@override String get sizeExtraLarge => 'Sehr groß';
+	@override String get delay => 'Verzögerung';
+	@override String get originalOnly => 'Diese Quelle spielt nur in Originalqualität';
+	@override String get loading => 'Spuren werden geladen';
 }
 
 // Path: videoControls.pipErrors
@@ -2798,6 +2818,16 @@ extension on TranslationsDe {
 			'videoControls.unmuteButton' => 'Stummschaltung aufheben',
 			'videoControls.settingsButton' => 'Wiedergabeeinstellungen',
 			'videoControls.tracksButton' => 'Audio und Untertitel',
+			'videoControls.tracksPanel.button' => 'Audio, Untertitel und Qualität',
+			'videoControls.tracksPanel.size' => 'Größe',
+			'videoControls.tracksPanel.sizeExtraSmall' => 'Sehr klein',
+			'videoControls.tracksPanel.sizeSmall' => 'Klein',
+			'videoControls.tracksPanel.sizeMedium' => 'Mittel',
+			'videoControls.tracksPanel.sizeLarge' => 'Groß',
+			'videoControls.tracksPanel.sizeExtraLarge' => 'Sehr groß',
+			'videoControls.tracksPanel.delay' => 'Verzögerung',
+			'videoControls.tracksPanel.originalOnly' => 'Diese Quelle spielt nur in Originalqualität',
+			'videoControls.tracksPanel.loading' => 'Spuren werden geladen',
 			'videoControls.chaptersButton' => 'Kapitel',
 			'videoControls.versionsButton' => 'Videoversionen',
 			'videoControls.versionQualityButton' => 'Version & Qualität',
@@ -2864,6 +2894,8 @@ extension on TranslationsDe {
 			'messages.noProfilesAvailable' => 'Keine Profile verfügbar',
 			'messages.contactAdminForProfiles' => 'Kontaktiere deinen Serveradministrator, um Profile hinzuzufügen',
 			'messages.unableToDetermineLibrarySection' => 'Bibliotheksbereich für dieses Element kann nicht ermittelt werden',
+			_ => null,
+		} ?? switch (path) {
 			'messages.logsCleared' => 'Protokolle gelöscht',
 			'messages.logsCopied' => 'Protokolle in Zwischenablage kopiert',
 			'messages.noLogsAvailable' => 'Keine Protokolle verfügbar',
@@ -2874,8 +2906,6 @@ extension on TranslationsDe {
 			'messages.metadataRefreshStarted' => ({required Object title}) => 'Metadaten-Aktualisierung gestartet für „${title}“',
 			'messages.metadataRefreshFailed' => 'Metadaten konnten nicht aktualisiert werden',
 			'messages.logoutConfirm' => 'Abmeldung wirklich durchführen?',
-			_ => null,
-		} ?? switch (path) {
 			'messages.noSeasonsFound' => 'Keine Staffeln gefunden',
 			'messages.seasonsLoadFailed' => 'Staffeln konnten nicht geladen werden',
 			'messages.noEpisodesFound' => 'Keine Episoden in der ersten Staffel gefunden',
@@ -3378,6 +3408,8 @@ extension on TranslationsDe {
 			'shaders.mode' => 'Modus',
 			'shaders.importShader' => 'Shader importieren',
 			'shaders.customShaderDescription' => 'Benutzerdefinierter GLSL-Shader',
+			_ => null,
+		} ?? switch (path) {
 			'shaders.shaderImported' => 'Shader importiert',
 			'shaders.shaderImportFailed' => 'Shader konnte nicht importiert werden',
 			'shaders.deleteShader' => 'Shader löschen',
@@ -3388,8 +3420,6 @@ extension on TranslationsDe {
 			'companionRemote.session.startingServer' => 'Remote-Server wird gestartet...',
 			'companionRemote.session.failedToCreate' => 'Remote-Server konnte nicht gestartet werden:',
 			'companionRemote.session.hostAddress' => 'Host-Adresse',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.session.connected' => 'Verbunden',
 			'companionRemote.session.serverRunning' => 'Remote-Server aktiv',
 			'companionRemote.session.serverStopped' => 'Remote-Server gestoppt',
@@ -3450,8 +3480,8 @@ extension on TranslationsDe {
 			'videoSettings.playbackSpeed' => 'Wiedergabegeschwindigkeit',
 			'videoSettings.zoom' => 'Zoom',
 			'videoSettings.sleepTimer' => 'Schlaftimer',
-			'videoSettings.audioSync' => 'Audio-Synchronisation',
-			'videoSettings.subtitleSync' => 'Untertitel-Synchronisation',
+			'videoSettings.audioSync' => 'Audioverzögerung',
+			'videoSettings.subtitleSync' => 'Untertitelverzögerung',
 			'videoSettings.hdr' => 'HDR',
 			'videoSettings.audioOutput' => 'Audioausgabe',
 			'videoSettings.performanceOverlay' => 'Leistungsanzeige',

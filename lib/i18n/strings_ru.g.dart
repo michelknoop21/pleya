@@ -638,6 +638,7 @@ class _TranslationsVideoControlsRu extends TranslationsVideoControlsEn {
 	@override String get unmuteButton => 'Включить звук';
 	@override String get settingsButton => 'Настройки воспроизведения';
 	@override String get tracksButton => 'Аудио и субтитры';
+	@override late final _TranslationsVideoControlsTracksPanelRu tracksPanel = _TranslationsVideoControlsTracksPanelRu._(_root);
 	@override String get chaptersButton => 'Главы';
 	@override String get versionsButton => 'Версии видео';
 	@override String get versionQualityButton => 'Версия и качество';
@@ -1425,8 +1426,8 @@ class _TranslationsVideoSettingsRu extends TranslationsVideoSettingsEn {
 	@override String get playbackSpeed => 'Скорость воспроизведения';
 	@override String get zoom => 'Масштаб';
 	@override String get sleepTimer => 'Таймер сна';
-	@override String get audioSync => 'Синхронизация аудио';
-	@override String get subtitleSync => 'Синхронизация субтитров';
+	@override String get audioSync => 'Задержка аудио';
+	@override String get subtitleSync => 'Задержка субтитров';
 	@override String get hdr => 'HDR';
 	@override String get audioOutput => 'Аудиовыход';
 	@override String get performanceOverlay => 'Оверлей производительности';
@@ -1988,6 +1989,25 @@ class _TranslationsHotkeysActionsRu extends TranslationsHotkeysActionsEn {
 	@override String get shaderToggle => 'Вкл./выкл. шейдеры';
 	@override String get skipMarker => 'Пропустить вступление/титры';
 	@override String get screenshot => 'Сделать снимок экрана';
+}
+
+// Path: videoControls.tracksPanel
+class _TranslationsVideoControlsTracksPanelRu extends TranslationsVideoControlsTracksPanelEn {
+	_TranslationsVideoControlsTracksPanelRu._(TranslationsRu root) : this._root = root, super.internal(root);
+
+	final TranslationsRu _root; // ignore: unused_field
+
+	// Translations
+	@override String get button => 'Аудио, субтитры и качество';
+	@override String get size => 'Размер';
+	@override String get sizeExtraSmall => 'Очень мелкий';
+	@override String get sizeSmall => 'Мелкий';
+	@override String get sizeMedium => 'Средний';
+	@override String get sizeLarge => 'Крупный';
+	@override String get sizeExtraLarge => 'Очень крупный';
+	@override String get delay => 'Задержка';
+	@override String get originalOnly => 'Этот источник воспроизводится только в исходном качестве';
+	@override String get loading => 'Загрузка дорожек';
 }
 
 // Path: videoControls.pipErrors
@@ -2798,6 +2818,16 @@ extension on TranslationsRu {
 			'videoControls.unmuteButton' => 'Включить звук',
 			'videoControls.settingsButton' => 'Настройки воспроизведения',
 			'videoControls.tracksButton' => 'Аудио и субтитры',
+			'videoControls.tracksPanel.button' => 'Аудио, субтитры и качество',
+			'videoControls.tracksPanel.size' => 'Размер',
+			'videoControls.tracksPanel.sizeExtraSmall' => 'Очень мелкий',
+			'videoControls.tracksPanel.sizeSmall' => 'Мелкий',
+			'videoControls.tracksPanel.sizeMedium' => 'Средний',
+			'videoControls.tracksPanel.sizeLarge' => 'Крупный',
+			'videoControls.tracksPanel.sizeExtraLarge' => 'Очень крупный',
+			'videoControls.tracksPanel.delay' => 'Задержка',
+			'videoControls.tracksPanel.originalOnly' => 'Этот источник воспроизводится только в исходном качестве',
+			'videoControls.tracksPanel.loading' => 'Загрузка дорожек',
 			'videoControls.chaptersButton' => 'Главы',
 			'videoControls.versionsButton' => 'Версии видео',
 			'videoControls.versionQualityButton' => 'Версия и качество',
@@ -2864,6 +2894,8 @@ extension on TranslationsRu {
 			'messages.noProfilesAvailable' => 'Профили недоступны',
 			'messages.contactAdminForProfiles' => 'Обратитесь к администратору сервера для добавления профилей',
 			'messages.unableToDetermineLibrarySection' => 'Не удаётся определить раздел библиотеки для этого элемента',
+			_ => null,
+		} ?? switch (path) {
 			'messages.logsCleared' => 'Логи очищены',
 			'messages.logsCopied' => 'Логи скопированы в буфер обмена',
 			'messages.noLogsAvailable' => 'Логи отсутствуют',
@@ -2874,8 +2906,6 @@ extension on TranslationsRu {
 			'messages.metadataRefreshStarted' => ({required Object title}) => 'Обновление метаданных начато для "${title}"',
 			'messages.metadataRefreshFailed' => 'Не удалось обновить метаданные',
 			'messages.logoutConfirm' => 'Вы уверены, что хотите выйти?',
-			_ => null,
-		} ?? switch (path) {
 			'messages.noSeasonsFound' => 'Сезоны не найдены',
 			'messages.seasonsLoadFailed' => 'Не удалось загрузить сезоны',
 			'messages.noEpisodesFound' => 'Эпизоды в первом сезоне не найдены',
@@ -3378,6 +3408,8 @@ extension on TranslationsRu {
 			'shaders.mode' => 'Режим',
 			'shaders.importShader' => 'Импортировать шейдер',
 			'shaders.customShaderDescription' => 'Пользовательский GLSL шейдер',
+			_ => null,
+		} ?? switch (path) {
 			'shaders.shaderImported' => 'Шейдер импортирован',
 			'shaders.shaderImportFailed' => 'Не удалось импортировать шейдер',
 			'shaders.deleteShader' => 'Удалить шейдер',
@@ -3388,8 +3420,6 @@ extension on TranslationsRu {
 			'companionRemote.session.startingServer' => 'Запуск удалённого сервера...',
 			'companionRemote.session.failedToCreate' => 'Не удалось запустить удалённый сервер:',
 			'companionRemote.session.hostAddress' => 'Адрес хоста',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.session.connected' => 'Подключено',
 			'companionRemote.session.serverRunning' => 'Удалённый сервер активен',
 			'companionRemote.session.serverStopped' => 'Удалённый сервер остановлен',
@@ -3450,8 +3480,8 @@ extension on TranslationsRu {
 			'videoSettings.playbackSpeed' => 'Скорость воспроизведения',
 			'videoSettings.zoom' => 'Масштаб',
 			'videoSettings.sleepTimer' => 'Таймер сна',
-			'videoSettings.audioSync' => 'Синхронизация аудио',
-			'videoSettings.subtitleSync' => 'Синхронизация субтитров',
+			'videoSettings.audioSync' => 'Задержка аудио',
+			'videoSettings.subtitleSync' => 'Задержка субтитров',
 			'videoSettings.hdr' => 'HDR',
 			'videoSettings.audioOutput' => 'Аудиовыход',
 			'videoSettings.performanceOverlay' => 'Оверлей производительности',
