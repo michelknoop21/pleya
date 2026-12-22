@@ -9,6 +9,7 @@ import '../models/plex/plex_home_user.dart';
 import '../services/storage_service.dart';
 import '../utils/app_logger.dart';
 import 'plex_home_service.dart';
+import 'plex_self_account.dart';
 import 'profile.dart';
 import 'profile_merge.dart';
 import 'profile_registry.dart';
@@ -44,6 +45,14 @@ class ActiveProfileProvider extends ChangeNotifier with DisposableChangeNotifier
   bool _isBinding = false;
   bool _lastBindingSucceeded = true;
   final List<Completer<bool>> _bindingSettleWaiters = [];
+
+  PlexSelfBindings? _plexSelfBindings;
+
+  /// Which Plex Home user the bound local profile plays as; see
+  /// [PlexSelfBindings]. Set by [ActiveProfileBinder] on every rebind and only
+  /// meaningful for the profile it names.
+  PlexSelfBindings? get plexSelfBindings => _plexSelfBindings;
+  set plexSelfBindings(PlexSelfBindings? value) => _plexSelfBindings = value;
 
   Profile? get active => _active;
   String? get activeId => _active?.id;

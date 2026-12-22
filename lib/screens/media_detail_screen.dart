@@ -2342,8 +2342,14 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
 
   /// plex.tv account id of the active profile, which is the id space Tautulli
   /// reports in.
-  int? _selfPlexAccountId() =>
-      plexSelfAccountId(context.read<ActiveProfileProvider>().activeId, context.read<PlexHomeService>());
+  int? _selfPlexAccountId() {
+    final activeProfile = context.read<ActiveProfileProvider>();
+    return plexSelfAccountId(
+      activeProfile.activeId,
+      context.read<PlexHomeService>(),
+      local: activeProfile.plexSelfBindings,
+    );
+  }
 
   /// Load related hubs (collections, similar, "more from" director/actor).
   /// Backend-neutral — both Plex and Jellyfin implement

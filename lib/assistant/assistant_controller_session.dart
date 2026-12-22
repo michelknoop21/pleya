@@ -160,6 +160,7 @@ AssistantToolContext _sessionToolContext(BuildContext context, AssistantScreenCo
       manager,
       profileId: activeProfile.activeId,
       plexHome: plexHome?.current ?? const <String, List<PlexHomeUser>>{},
+      plexSelfBindings: activeProfile.plexSelfBindings,
       traktAccountId: trakt?.username,
     ),
     playback: playback ?? const AssistantPlaybackServices.unavailable(),

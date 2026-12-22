@@ -15,9 +15,10 @@ CurrentUserContext currentUserContextFor(
   MultiServerManager manager, {
   required String? profileId,
   required Map<String, List<PlexHomeUser>> plexHome,
+  required PlexSelfBindings? plexSelfBindings,
   String? traktAccountId,
 }) {
-  final plexTvAccount = plexSelfAccountIdIn(profileId, plexHome);
+  final plexTvAccount = plexSelfAccountIdIn(profileId, plexHome, local: plexSelfBindings);
   return CurrentUserContext.build([
     for (final id in manager.serverIds)
       if (manager.getClient(ServerId(id)) case final client?)
