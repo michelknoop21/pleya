@@ -304,6 +304,10 @@ class HomeCustomRowsProvider extends ChangeNotifier with DisposableChangeNotifie
     _libraryKeys = keys;
     if (!changed || _layout.customRows.isEmpty) return;
     _sourceGeneration++;
+    // The getters already answer for the new library set (A-04), but a row
+    // whose load is in flight gets no notify from `_load`, so a listener such
+    // as the TV feed would keep its "Alle N" target until that load lands.
+    safeNotifyListeners();
     unawaited(refreshAll());
   }
 

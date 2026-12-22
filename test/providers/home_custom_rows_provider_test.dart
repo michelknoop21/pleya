@@ -264,6 +264,19 @@ void main() {
       expectNoWayIntoTheCatalog(provider);
     });
 
+    test('hidden while a load is already out: listeners hear it at once', () async {
+      final provider = await loadedRow({filmsKey});
+      unawaited(provider.refreshAll());
+      await pumpEventQueue();
+      expect(loader.pending.last.isCompleted, isFalse, reason: 'a round is in flight before the hide');
+      var notified = 0;
+      provider.addListener(() => notified++);
+      await hiddenLibraries.hideLibrary(filmsKey);
+      await pumpEventQueue();
+      expect(notified, greaterThan(0), reason: 'the TV feed rebuilds its Alle N targets only on a notify');
+      expectNoWayIntoTheCatalog(provider);
+    });
+
     test('one of two libraries hidden: the tile stays, the other library still narrows', () async {
       libraries.debugSetLibraries([_library('films'), _library('docs')]);
       final provider = await loadedRow({filmsKey, docsKey});
