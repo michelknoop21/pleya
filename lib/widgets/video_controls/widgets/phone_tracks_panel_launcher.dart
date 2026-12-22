@@ -32,7 +32,9 @@ class _PhoneTracksPanelLauncherState extends State<PhoneTracksPanelLauncher> {
   int _openSheets = 0;
 
   final _isPipActive = PipService().isPipActive;
-  late OverlaySheetController _controller;
+
+  /// The host of the sheet opened last.
+  OverlaySheetController? _controller;
 
   @override
   void initState() {
@@ -40,16 +42,10 @@ class _PhoneTracksPanelLauncherState extends State<PhoneTracksPanelLauncher> {
     _isPipActive.addListener(_closeForPip);
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _controller = OverlaySheetController.of(context);
-  }
-
   /// Picture in picture takes the controls away, and with them what feeds the
   /// panel. It would come back listing the tracks of an earlier source.
   void _closeForPip() {
-    if (_isPipActive.value && _openSheets > 0) _controller.close();
+    if (_isPipActive.value && _openSheets > 0) _controller?.close();
   }
 
   @override
@@ -81,8 +77,9 @@ class _PhoneTracksPanelLauncherState extends State<PhoneTracksPanelLauncher> {
 
   void _openPanel(PhoneTracksTab tab) {
     _state.value = widget.state;
+    final controller = _controller = OverlaySheetController.of(context);
     _track(
-      _controller.show<void>(
+      controller.show<void>(
         showDragHandle: true,
         builder: (_) => PhoneTracksPanel(
           player: widget.player,
@@ -97,8 +94,9 @@ class _PhoneTracksPanelLauncherState extends State<PhoneTracksPanelLauncher> {
 
   void _openSyncBar({required bool isSubtitle}) {
     final state = widget.state;
+    final controller = _controller = OverlaySheetController.of(context);
     _track(
-      _controller.show<void>(
+      controller.show<void>(
         alignment: kPhoneSyncBarAlignment,
         constraints: kPhoneSyncBarConstraints,
         builder: (_) => PhoneSyncBar(
