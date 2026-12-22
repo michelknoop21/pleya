@@ -1,0 +1,79 @@
+name: ios.player.tracks-panel
+target: ios-sim
+# A-10, choice 5 of the December 2026 design round (mock I8b): one panel for
+# subtitles, audio and quality. The film stays paused behind it, every tab is
+# reachable and the text size and delay open from here. Seeds `playback.app.v1`
+# for the subtitles: without any the button opens the audio tab.
+setup:
+  - reset_app
+  - seed: catalog.mixed.v1
+  - seed: playback.app.v1
+  - launch
+  - sign_in: {base_url: "{{fixture}}", username: verify-owner, password: verify-password, setup_code: "{{fixture_setup_code}}"}
+steps:
+  - wait_until: {id: screen.discover, timeout: 20000}
+  - wait_until: {id: "home.rail.item[0.0]", timeout: 15000}
+  - settle: 2000
+  - tap: {id: "home.rail.item[0.0]"}
+  - wait_until: {id: screen.media_detail, timeout: 15000}
+  - settle: 1000
+  - tap: {id: media-detail.play}
+  - wait_until: {id: player.surface, state: {first_frame: true, external_subtitle_count: 2}, timeout: 25000}
+  # Pause first: the fixture clip is short.
+  - tap: {id: player.play_pause}
+  - settle: 500
+  - assert: {id: player.play_pause, state: {playing: false}}
+  - assert: {id: player.tracks_button, insideViewport: true, minimumTapTarget: 44}
+  - tap: {id: player.tracks_button}
+  - wait_until: {id: player.panel, state: {tab: subtitles}, timeout: 10000}
+  - settle: 700
+  - assert: {id: "player.panel.tab[subtitles]", state: {selected: true}, insideViewport: true, minimumTapTarget: 44}
+  - assert: {id: "player.panel.tab[audio]", sameRow: "player.panel.tab[subtitles]", state: {selected: false}, insideViewport: true, minimumTapTarget: 44}
+  - assert: {id: "player.panel.tab[quality]", sameRow: "player.panel.tab[subtitles]", insideViewport: true, minimumTapTarget: 44}
+  - snapshot: panel-subtitles
+  - tap: {id: "player.panel.tab[audio]"}
+  - wait_until: {id: player.panel, state: {tab: audio}, timeout: 5000}
+  - assert: {id: "player.panel.row[audio_sync]", minimumTapTarget: 44}
+  - settle: 500
+  - snapshot: panel-audio
+  - tap: {id: "player.panel.tab[quality]"}
+  - wait_until: {id: player.panel, state: {tab: quality}, timeout: 5000}
+  - assert: {id: "player.source_choice[quality.original]", state: {selected: true}, insideViewport: true, minimumTapTarget: 44}
+  - settle: 500
+  - snapshot: panel-quality
+  # Size: applies at once and the list stays open for the next try.
+  - tap: {id: "player.panel.tab[subtitles]"}
+  - wait_until: {id: player.panel, state: {tab: subtitles}, timeout: 5000}
+  - drag: {startX: 437, startY: 330, endX: 437, endY: 130, durationMs: 400}
+  - settle: 700
+  - assert: {id: "player.panel.row[subtitle_text_size]", insideViewport: true, minimumTapTarget: 44}
+  - tap: {id: "player.panel.row[subtitle_text_size]"}
+  - wait_until: {id: "player.panel.row[subtitle_text_size.24]", timeout: 5000}
+  - settle: 500
+  - tap: {id: "player.panel.row[subtitle_text_size.24]"}
+  - wait_until: {id: "player.panel.row[subtitle_text_size.24]", state: {selected: true}, timeout: 5000}
+  - snapshot: panel-text-size
+  # Close through the barrier, top left, clear of the 440-wide sheet. The film
+  # is where it was and its controls are still up.
+  - tap: {x: 40, y: 40}
+  - settle: 1500
+  - assert: {id: player.play_pause, state: {playing: false}, insideViewport: true}
+  - snapshot: panel-closed
+  # The controls also leave a paused film, after five seconds. Wait that out and
+  # call them back, so the next step does not depend on how fast the simulator is.
+  - settle: 7000
+  - tap: {x: 250, y: 110}
+  - wait_until: {id: player.tracks_button, timeout: 5000}
+  # Delay: the bar takes the place of the panel, at the top of the film.
+  - tap: {id: player.tracks_button}
+  - wait_until: {id: player.panel, state: {tab: subtitles}, timeout: 5000}
+  - settle: 700
+  - drag: {startX: 437, startY: 330, endX: 437, endY: 130, durationMs: 400}
+  - settle: 700
+  - tap: {id: "player.panel.row[subtitle_sync]"}
+  - wait_until: {id: player.sync_bar, state: {track: subtitles, offset_ms: 0}, timeout: 5000}
+  - settle: 500
+  - assert: {id: player.sync_bar.increase, insideViewport: true, minimumTapTarget: 44}
+  - tap: {id: player.sync_bar.increase}
+  - wait_until: {id: player.sync_bar, state: {track: subtitles, offset_ms: 100}, timeout: 5000}
+  - snapshot: delay-bar

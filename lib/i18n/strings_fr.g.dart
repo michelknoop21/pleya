@@ -639,6 +639,7 @@ class _TranslationsVideoControlsFr extends TranslationsVideoControlsEn {
 	@override String get unmuteButton => 'Dé-mute';
 	@override String get settingsButton => 'Paramètres de lecture';
 	@override String get tracksButton => 'Audio et sous-titres';
+	@override late final _TranslationsVideoControlsTracksPanelFr tracksPanel = _TranslationsVideoControlsTracksPanelFr._(_root);
 	@override String get chaptersButton => 'Chapitres';
 	@override String get versionsButton => 'Versions vidéo';
 	@override String get versionQualityButton => 'Version et qualité';
@@ -1426,8 +1427,8 @@ class _TranslationsVideoSettingsFr extends TranslationsVideoSettingsEn {
 	@override String get playbackSpeed => 'Vitesse de lecture';
 	@override String get zoom => 'Zoom';
 	@override String get sleepTimer => 'Minuterie de mise en veille';
-	@override String get audioSync => 'Synchronisation audio';
-	@override String get subtitleSync => 'Synchronisation des sous-titres';
+	@override String get audioSync => 'Décalage audio';
+	@override String get subtitleSync => 'Décalage des sous-titres';
 	@override String get hdr => 'HDR';
 	@override String get audioOutput => 'Sortie audio';
 	@override String get performanceOverlay => 'Superposition de performance';
@@ -1999,6 +2000,25 @@ class _TranslationsHotkeysActionsFr extends TranslationsHotkeysActionsEn {
 	@override String get shaderToggle => 'Activer/désactiver les shaders';
 	@override String get skipMarker => 'Passer l\'intro/le générique';
 	@override String get screenshot => 'Prendre une capture d\'écran';
+}
+
+// Path: videoControls.tracksPanel
+class _TranslationsVideoControlsTracksPanelFr extends TranslationsVideoControlsTracksPanelEn {
+	_TranslationsVideoControlsTracksPanelFr._(TranslationsFr root) : this._root = root, super.internal(root);
+
+	final TranslationsFr _root; // ignore: unused_field
+
+	// Translations
+	@override String get button => 'Audio, sous-titres et qualité';
+	@override String get size => 'Taille';
+	@override String get sizeExtraSmall => 'Très petite';
+	@override String get sizeSmall => 'Petite';
+	@override String get sizeMedium => 'Moyenne';
+	@override String get sizeLarge => 'Grande';
+	@override String get sizeExtraLarge => 'Très grande';
+	@override String get delay => 'Décalage';
+	@override String get originalOnly => 'Cette source est lue uniquement en qualité originale';
+	@override String get loading => 'Chargement des pistes';
 }
 
 // Path: videoControls.pipErrors
@@ -2819,6 +2839,16 @@ extension on TranslationsFr {
 			'videoControls.unmuteButton' => 'Dé-mute',
 			'videoControls.settingsButton' => 'Paramètres de lecture',
 			'videoControls.tracksButton' => 'Audio et sous-titres',
+			'videoControls.tracksPanel.button' => 'Audio, sous-titres et qualité',
+			'videoControls.tracksPanel.size' => 'Taille',
+			'videoControls.tracksPanel.sizeExtraSmall' => 'Très petite',
+			'videoControls.tracksPanel.sizeSmall' => 'Petite',
+			'videoControls.tracksPanel.sizeMedium' => 'Moyenne',
+			'videoControls.tracksPanel.sizeLarge' => 'Grande',
+			'videoControls.tracksPanel.sizeExtraLarge' => 'Très grande',
+			'videoControls.tracksPanel.delay' => 'Décalage',
+			'videoControls.tracksPanel.originalOnly' => 'Cette source est lue uniquement en qualité originale',
+			'videoControls.tracksPanel.loading' => 'Chargement des pistes',
 			'videoControls.chaptersButton' => 'Chapitres',
 			'videoControls.versionsButton' => 'Versions vidéo',
 			'videoControls.versionQualityButton' => 'Version et qualité',
@@ -2885,6 +2915,8 @@ extension on TranslationsFr {
 			'messages.noProfilesAvailable' => 'Aucun profil disponible',
 			'messages.contactAdminForProfiles' => 'Contactez votre administrateur serveur pour ajouter des profils',
 			'messages.unableToDetermineLibrarySection' => 'Impossible de déterminer la section de la bibliothèque pour cet élément',
+			_ => null,
+		} ?? switch (path) {
 			'messages.logsCleared' => 'Logs effacés',
 			'messages.logsCopied' => 'Logs copiés dans le presse-papier',
 			'messages.noLogsAvailable' => 'Aucun log disponible',
@@ -2895,8 +2927,6 @@ extension on TranslationsFr {
 			'messages.metadataRefreshStarted' => ({required Object title}) => 'Actualisation des métadonnées lancée pour "${title}"',
 			'messages.metadataRefreshFailed' => 'Échec de l\'actualisation des métadonnées',
 			'messages.logoutConfirm' => 'Êtes-vous sûr de vouloir vous déconnecter ?',
-			_ => null,
-		} ?? switch (path) {
 			'messages.noSeasonsFound' => 'Aucune saison trouvée',
 			'messages.seasonsLoadFailed' => 'Impossible de charger les saisons',
 			'messages.noEpisodesFound' => 'Aucun épisode trouvé dans la première saison',
@@ -3399,6 +3429,8 @@ extension on TranslationsFr {
 			'shaders.mode' => 'Mode',
 			'shaders.importShader' => 'Importer un shader',
 			'shaders.customShaderDescription' => 'Shader GLSL personnalisé',
+			_ => null,
+		} ?? switch (path) {
 			'shaders.shaderImported' => 'Shader importé',
 			'shaders.shaderImportFailed' => 'Échec de l\'importation du shader',
 			'shaders.deleteShader' => 'Supprimer le shader',
@@ -3409,8 +3441,6 @@ extension on TranslationsFr {
 			'companionRemote.session.startingServer' => 'Démarrage du serveur distant...',
 			'companionRemote.session.failedToCreate' => 'Échec du démarrage du serveur distant :',
 			'companionRemote.session.hostAddress' => 'Adresse de l\'hôte',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.session.connected' => 'Connecté',
 			'companionRemote.session.serverRunning' => 'Serveur distant actif',
 			'companionRemote.session.serverStopped' => 'Serveur distant arrêté',
@@ -3471,8 +3501,8 @@ extension on TranslationsFr {
 			'videoSettings.playbackSpeed' => 'Vitesse de lecture',
 			'videoSettings.zoom' => 'Zoom',
 			'videoSettings.sleepTimer' => 'Minuterie de mise en veille',
-			'videoSettings.audioSync' => 'Synchronisation audio',
-			'videoSettings.subtitleSync' => 'Synchronisation des sous-titres',
+			'videoSettings.audioSync' => 'Décalage audio',
+			'videoSettings.subtitleSync' => 'Décalage des sous-titres',
 			'videoSettings.hdr' => 'HDR',
 			'videoSettings.audioOutput' => 'Sortie audio',
 			'videoSettings.performanceOverlay' => 'Superposition de performance',

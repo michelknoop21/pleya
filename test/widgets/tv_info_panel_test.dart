@@ -187,7 +187,7 @@ void main() {
 
   testWidgets('the sync sub-view opens on its value row and RIGHT writes audio-delay (AUD2)', (tester) async {
     final h = await _pumpPanel(tester, initial: TvInfoPanelRequest.audio);
-    await h.focusRow(tester, 'Audio Sync');
+    await h.focusRow(tester, 'Audio Delay');
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
 

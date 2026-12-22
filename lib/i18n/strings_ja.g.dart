@@ -639,6 +639,7 @@ class _TranslationsVideoControlsJa extends TranslationsVideoControlsEn {
 	@override String get unmuteButton => 'ミュート解除';
 	@override String get settingsButton => '再生設定';
 	@override String get tracksButton => '音声と字幕';
+	@override late final _TranslationsVideoControlsTracksPanelJa tracksPanel = _TranslationsVideoControlsTracksPanelJa._(_root);
 	@override String get chaptersButton => 'チャプター';
 	@override String get versionsButton => '動画バージョン';
 	@override String get versionQualityButton => 'バージョンと画質';
@@ -1426,8 +1427,8 @@ class _TranslationsVideoSettingsJa extends TranslationsVideoSettingsEn {
 	@override String get playbackSpeed => '再生速度';
 	@override String get zoom => 'ズーム';
 	@override String get sleepTimer => 'スリープタイマー';
-	@override String get audioSync => '音声同期';
-	@override String get subtitleSync => '字幕同期';
+	@override String get audioSync => '音声の遅延';
+	@override String get subtitleSync => '字幕の遅延';
 	@override String get hdr => 'HDR';
 	@override String get audioOutput => '音声出力';
 	@override String get performanceOverlay => 'パフォーマンスオーバーレイ';
@@ -1999,6 +2000,25 @@ class _TranslationsHotkeysActionsJa extends TranslationsHotkeysActionsEn {
 	@override String get shaderToggle => 'シェーダー切替';
 	@override String get skipMarker => 'イントロ/クレジットをスキップ';
 	@override String get screenshot => 'スクリーンショットを撮る';
+}
+
+// Path: videoControls.tracksPanel
+class _TranslationsVideoControlsTracksPanelJa extends TranslationsVideoControlsTracksPanelEn {
+	_TranslationsVideoControlsTracksPanelJa._(TranslationsJa root) : this._root = root, super.internal(root);
+
+	final TranslationsJa _root; // ignore: unused_field
+
+	// Translations
+	@override String get button => '音声、字幕、画質';
+	@override String get size => 'サイズ';
+	@override String get sizeExtraSmall => '極小';
+	@override String get sizeSmall => '小';
+	@override String get sizeMedium => '中';
+	@override String get sizeLarge => '大';
+	@override String get sizeExtraLarge => '特大';
+	@override String get delay => '遅延';
+	@override String get originalOnly => 'このソースはオリジナル画質でのみ再生されます';
+	@override String get loading => 'トラックを読み込み中';
 }
 
 // Path: videoControls.pipErrors
@@ -2819,6 +2839,16 @@ extension on TranslationsJa {
 			'videoControls.unmuteButton' => 'ミュート解除',
 			'videoControls.settingsButton' => '再生設定',
 			'videoControls.tracksButton' => '音声と字幕',
+			'videoControls.tracksPanel.button' => '音声、字幕、画質',
+			'videoControls.tracksPanel.size' => 'サイズ',
+			'videoControls.tracksPanel.sizeExtraSmall' => '極小',
+			'videoControls.tracksPanel.sizeSmall' => '小',
+			'videoControls.tracksPanel.sizeMedium' => '中',
+			'videoControls.tracksPanel.sizeLarge' => '大',
+			'videoControls.tracksPanel.sizeExtraLarge' => '特大',
+			'videoControls.tracksPanel.delay' => '遅延',
+			'videoControls.tracksPanel.originalOnly' => 'このソースはオリジナル画質でのみ再生されます',
+			'videoControls.tracksPanel.loading' => 'トラックを読み込み中',
 			'videoControls.chaptersButton' => 'チャプター',
 			'videoControls.versionsButton' => '動画バージョン',
 			'videoControls.versionQualityButton' => 'バージョンと画質',
@@ -2885,6 +2915,8 @@ extension on TranslationsJa {
 			'messages.noProfilesAvailable' => '利用可能なプロフィールがありません',
 			'messages.contactAdminForProfiles' => 'プロファイルを追加するにはサーバー管理者に連絡してください',
 			'messages.unableToDetermineLibrarySection' => 'このアイテムのライブラリセクションを判別できません',
+			_ => null,
+		} ?? switch (path) {
 			'messages.logsCleared' => 'ログをクリアしました',
 			'messages.logsCopied' => 'ログをクリップボードにコピーしました',
 			'messages.noLogsAvailable' => 'ログがありません',
@@ -2895,8 +2927,6 @@ extension on TranslationsJa {
 			'messages.metadataRefreshStarted' => ({required Object title}) => '"${title}"のメタデータ更新を開始しました',
 			'messages.metadataRefreshFailed' => 'メタデータの更新に失敗しました',
 			'messages.logoutConfirm' => 'ログアウトしてもよろしいですか？',
-			_ => null,
-		} ?? switch (path) {
 			'messages.noSeasonsFound' => 'シーズンが見つかりません',
 			'messages.seasonsLoadFailed' => 'シーズンを読み込めませんでした',
 			'messages.noEpisodesFound' => '最初のシーズンにエピソードが見つかりません',
@@ -3399,6 +3429,8 @@ extension on TranslationsJa {
 			'shaders.mode' => 'モード',
 			'shaders.importShader' => 'シェーダーをインポート',
 			'shaders.customShaderDescription' => 'カスタムGLSLシェーダー',
+			_ => null,
+		} ?? switch (path) {
 			'shaders.shaderImported' => 'シェーダーをインポートしました',
 			'shaders.shaderImportFailed' => 'シェーダーのインポートに失敗しました',
 			'shaders.deleteShader' => 'シェーダーを削除',
@@ -3409,8 +3441,6 @@ extension on TranslationsJa {
 			'companionRemote.session.startingServer' => 'リモートサーバーを起動中...',
 			'companionRemote.session.failedToCreate' => 'リモートサーバーの起動に失敗しました:',
 			'companionRemote.session.hostAddress' => 'ホストアドレス',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.session.connected' => '接続済み',
 			'companionRemote.session.serverRunning' => 'リモートサーバー稼働中',
 			'companionRemote.session.serverStopped' => 'リモートサーバー停止中',
@@ -3471,8 +3501,8 @@ extension on TranslationsJa {
 			'videoSettings.playbackSpeed' => '再生速度',
 			'videoSettings.zoom' => 'ズーム',
 			'videoSettings.sleepTimer' => 'スリープタイマー',
-			'videoSettings.audioSync' => '音声同期',
-			'videoSettings.subtitleSync' => '字幕同期',
+			'videoSettings.audioSync' => '音声の遅延',
+			'videoSettings.subtitleSync' => '字幕の遅延',
 			'videoSettings.hdr' => 'HDR',
 			'videoSettings.audioOutput' => '音声出力',
 			'videoSettings.performanceOverlay' => 'パフォーマンスオーバーレイ',

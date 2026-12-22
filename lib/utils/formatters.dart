@@ -125,6 +125,14 @@ String formatSyncOffset(double offsetMs) {
   return '$sign$absMs$unit';
 }
 
+/// [formatSyncOffset] for the iPhone player: a space before the unit and no
+/// sign on zero ("0 ms", "+100 ms"). The space does not break.
+String formatPhoneSyncOffset(double offsetMs) {
+  final match = RegExp(r'^([+-])([\d.]+)\s*(.*)$').firstMatch(formatSyncOffset(offsetMs))!;
+  final sign = offsetMs.round() == 0 ? '' : match[1]!;
+  return '$sign${match[2]}\u00A0${match[3]}';
+}
+
 /// Gets the duration package locale based on the current app locale.
 /// Falls back to English if the locale is not supported by the duration package.
 DurationLocale _getDurationLocale() {

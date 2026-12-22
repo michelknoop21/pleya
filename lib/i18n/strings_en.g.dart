@@ -1851,6 +1851,8 @@ class TranslationsVideoControlsEn {
 	/// en: 'Audio & Subtitles'
 	String get tracksButton => 'Audio & Subtitles';
 
+	late final TranslationsVideoControlsTracksPanelEn tracksPanel = TranslationsVideoControlsTracksPanelEn.internal(_root);
+
 	/// en: 'Chapters'
 	String get chaptersButton => 'Chapters';
 
@@ -4407,11 +4409,11 @@ class TranslationsVideoSettingsEn {
 	/// en: 'Sleep Timer'
 	String get sleepTimer => 'Sleep Timer';
 
-	/// en: 'Audio Sync'
-	String get audioSync => 'Audio Sync';
+	/// en: 'Audio Delay'
+	String get audioSync => 'Audio Delay';
 
-	/// en: 'Subtitle Sync'
-	String get subtitleSync => 'Subtitle Sync';
+	/// en: 'Subtitle Delay'
+	String get subtitleSync => 'Subtitle Delay';
 
 	/// en: 'HDR'
 	String get hdr => 'HDR';
@@ -7434,6 +7436,45 @@ class TranslationsHotkeysActionsEn {
 
 	/// en: 'Take Screenshot'
 	String get screenshot => 'Take Screenshot';
+}
+
+// Path: videoControls.tracksPanel
+class TranslationsVideoControlsTracksPanelEn {
+	TranslationsVideoControlsTracksPanelEn.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Audio, subtitles and quality'
+	String get button => 'Audio, subtitles and quality';
+
+	/// en: 'Size'
+	String get size => 'Size';
+
+	/// en: 'Extra small'
+	String get sizeExtraSmall => 'Extra small';
+
+	/// en: 'Small'
+	String get sizeSmall => 'Small';
+
+	/// en: 'Medium'
+	String get sizeMedium => 'Medium';
+
+	/// en: 'Large'
+	String get sizeLarge => 'Large';
+
+	/// en: 'Extra large'
+	String get sizeExtraLarge => 'Extra large';
+
+	/// en: 'Delay'
+	String get delay => 'Delay';
+
+	/// en: 'This source only plays in original quality'
+	String get originalOnly => 'This source only plays in original quality';
+
+	/// en: 'Loading tracks'
+	String get loading => 'Loading tracks';
 }
 
 // Path: videoControls.tvPanel
@@ -11477,6 +11518,16 @@ extension on Translations {
 			'videoControls.unmuteButton' => 'Unmute',
 			'videoControls.settingsButton' => 'Playback Settings',
 			'videoControls.tracksButton' => 'Audio & Subtitles',
+			'videoControls.tracksPanel.button' => 'Audio, subtitles and quality',
+			'videoControls.tracksPanel.size' => 'Size',
+			'videoControls.tracksPanel.sizeExtraSmall' => 'Extra small',
+			'videoControls.tracksPanel.sizeSmall' => 'Small',
+			'videoControls.tracksPanel.sizeMedium' => 'Medium',
+			'videoControls.tracksPanel.sizeLarge' => 'Large',
+			'videoControls.tracksPanel.sizeExtraLarge' => 'Extra large',
+			'videoControls.tracksPanel.delay' => 'Delay',
+			'videoControls.tracksPanel.originalOnly' => 'This source only plays in original quality',
+			'videoControls.tracksPanel.loading' => 'Loading tracks',
 			'videoControls.chaptersButton' => 'Chapters',
 			'videoControls.versionsButton' => 'Video versions',
 			'videoControls.versionQualityButton' => 'Version & Quality',
@@ -11925,6 +11976,8 @@ extension on Translations {
 			'libraries.filterCategories.audioLanguage' => 'Audio language',
 			'libraries.filterCategories.year' => 'Year',
 			'libraries.filterCategories.contentRating' => 'Content Rating',
+			_ => null,
+		} ?? switch (path) {
 			'libraries.filterCategories.tag' => 'Tag',
 			'libraries.filterCategories.unwatched' => 'Unwatched',
 			'libraries.filterCategories.resolution' => 'Resolution',
@@ -11935,8 +11988,6 @@ extension on Translations {
 			'libraries.sortLabels.communityRating' => 'Community Rating',
 			'libraries.sortLabels.criticRating' => 'Critic Rating',
 			'libraries.sortLabels.userRating' => 'User Rating',
-			_ => null,
-		} ?? switch (path) {
 			'libraries.sortLabels.lastPlayed' => 'Last Played',
 			'libraries.sortLabels.datePlayed' => 'Date Played',
 			'libraries.sortLabels.playCount' => 'Play Count',
@@ -12385,8 +12436,8 @@ extension on Translations {
 			'videoSettings.playbackSpeed' => 'Playback Speed',
 			'videoSettings.zoom' => 'Zoom',
 			'videoSettings.sleepTimer' => 'Sleep Timer',
-			'videoSettings.audioSync' => 'Audio Sync',
-			'videoSettings.subtitleSync' => 'Subtitle Sync',
+			'videoSettings.audioSync' => 'Audio Delay',
+			'videoSettings.subtitleSync' => 'Subtitle Delay',
 			'videoSettings.hdr' => 'HDR',
 			'videoSettings.audioOutput' => 'Audio Output',
 			'videoSettings.performanceOverlay' => 'Performance Overlay',
@@ -12439,6 +12490,8 @@ extension on Translations {
 			'performanceOverlay.audioBitstream' => 'bitstream',
 			'performanceOverlay.audioFellBack' => 'fell back',
 			'performanceOverlay.audioFilters' => 'Filters',
+			_ => null,
+		} ?? switch (path) {
 			'performanceOverlay.audioFiltersNone' => 'none',
 			'performanceOverlay.volume' => 'Volume',
 			'performanceOverlay.pixelFormat' => 'Pixel Fmt',
@@ -12449,8 +12502,6 @@ extension on Translations {
 			'performanceOverlay.renderFps' => 'Render FPS',
 			'performanceOverlay.displayFps' => 'Display FPS',
 			'performanceOverlay.avSync' => 'A/V Sync',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.dropped' => 'Dropped',
 			'performanceOverlay.dvRpus' => 'DV RPUs',
 			'performanceOverlay.dvRpuAverage' => 'DV RPU Avg',
@@ -12953,6 +13004,8 @@ extension on Translations {
 			'pleyaShare.pairedDevices' => 'Paired devices',
 			'pleyaShare.noGuests' => 'No devices paired yet',
 			'pleyaShare.revokeGuest' => 'Remove device',
+			_ => null,
+		} ?? switch (path) {
 			'pleyaShare.joinTitle' => 'Connect to Pleya Share',
 			'pleyaShare.joinDescription' => 'Pick a host found on your network or enter its address, then type the 6-digit code shown on that device.',
 			'pleyaShare.hostsFound' => 'Hosts on your network',
@@ -12963,8 +13016,6 @@ extension on Translations {
 			'pleyaShare.codeLabel' => '6-digit code',
 			'pleyaShare.scanQr' => 'Scan QR code',
 			'pleyaShare.scanQrHint' => 'Point the camera at the QR code on the host device',
-			_ => null,
-		} ?? switch (path) {
 			'pleyaShare.cameraPermissionDenied' => 'Camera access is needed to scan the QR code.',
 			'pleyaShare.connect' => 'Connect',
 			'pleyaShare.pairFailed' => 'Pairing failed. Check the code and try again.',
@@ -13467,6 +13518,8 @@ extension on Translations {
 			'assistant.memory.sync.preview' => ({required Object account}) => 'Share these memories with ${account}',
 			'assistant.memory.sync.previewNote' => 'Existing server memories are retained. Household memories stay on this device. Only selected memories will be shared.',
 			'assistant.memory.sync.connect' => 'Confirm and sync',
+			_ => null,
+		} ?? switch (path) {
 			'assistant.memory.sync.refresh' => 'Sync now',
 			'assistant.memory.sync.disconnect' => 'Disconnect',
 			'assistant.memory.sync.disconnectNote' => 'Stop syncing this profile? Memories stay on this device and on the server.',
@@ -13477,8 +13530,6 @@ extension on Translations {
 			'assistant.memory.sync.serverVersion' => 'Server',
 			'assistant.memory.sync.keepLocal' => 'Keep this version',
 			'assistant.memory.sync.keepServer' => 'Use server version',
-			_ => null,
-		} ?? switch (path) {
 			'assistant.memory.sync.keepBoth' => 'Keep both',
 			'assistant.memory.sync.deleted' => 'Removed',
 			'assistant.memory.sync.select' => 'Share',
@@ -13981,6 +14032,8 @@ extension on Translations {
 			'seerrIssues.video' => 'Video',
 			'seerrIssues.audio' => 'Audio',
 			'seerrIssues.subtitles' => 'Subtitles',
+			_ => null,
+		} ?? switch (path) {
 			'seerrIssues.other' => 'Other',
 			'seerrIssues.seasonNumber' => ({required Object number}) => 'Season ${number}',
 			'seerrIssues.episodeNumber' => ({required Object number}) => 'Episode ${number}',
@@ -13991,8 +14044,6 @@ extension on Translations {
 			'seerrIssues.resolve' => 'Mark as resolved',
 			'seerrIssues.reopen' => 'Reopen report',
 			'seerrIssues.unavailable' => 'Reports are unavailable for this account.',
-			_ => null,
-		} ?? switch (path) {
 			'seerrIssues.serverUnsupported' => 'This server does not support reports.',
 			'seerrIssues.loadFailed' => 'Could not load reports from Seerr.',
 			'seerrIssues.changeUnconfirmed' => 'Seerr did not confirm your change. Check the conversation before trying again.',

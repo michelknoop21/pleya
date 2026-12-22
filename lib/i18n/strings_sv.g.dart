@@ -639,6 +639,7 @@ class _TranslationsVideoControlsSv extends TranslationsVideoControlsEn {
 	@override String get unmuteButton => 'Slå på ljud';
 	@override String get settingsButton => 'Uppspelningsinställningar';
 	@override String get tracksButton => 'Ljud och undertexter';
+	@override late final _TranslationsVideoControlsTracksPanelSv tracksPanel = _TranslationsVideoControlsTracksPanelSv._(_root);
 	@override String get chaptersButton => 'Kapitel';
 	@override String get versionsButton => 'Videoversioner';
 	@override String get versionQualityButton => 'Version och kvalitet';
@@ -1426,8 +1427,8 @@ class _TranslationsVideoSettingsSv extends TranslationsVideoSettingsEn {
 	@override String get playbackSpeed => 'Uppspelningshastighet';
 	@override String get zoom => 'Zoom';
 	@override String get sleepTimer => 'Sovtimer';
-	@override String get audioSync => 'Ljudsynkronisering';
-	@override String get subtitleSync => 'Undertextsynkronisering';
+	@override String get audioSync => 'Ljudfördröjning';
+	@override String get subtitleSync => 'Undertextfördröjning';
 	@override String get hdr => 'HDR';
 	@override String get audioOutput => 'Ljudutgång';
 	@override String get performanceOverlay => 'Prestandaöverlägg';
@@ -1999,6 +2000,25 @@ class _TranslationsHotkeysActionsSv extends TranslationsHotkeysActionsEn {
 	@override String get shaderToggle => 'Växla shaders';
 	@override String get skipMarker => 'Hoppa över intro/eftertexter';
 	@override String get screenshot => 'Ta skärmbild';
+}
+
+// Path: videoControls.tracksPanel
+class _TranslationsVideoControlsTracksPanelSv extends TranslationsVideoControlsTracksPanelEn {
+	_TranslationsVideoControlsTracksPanelSv._(TranslationsSv root) : this._root = root, super.internal(root);
+
+	final TranslationsSv _root; // ignore: unused_field
+
+	// Translations
+	@override String get button => 'Ljud, undertexter och kvalitet';
+	@override String get size => 'Storlek';
+	@override String get sizeExtraSmall => 'Mycket liten';
+	@override String get sizeSmall => 'Liten';
+	@override String get sizeMedium => 'Medel';
+	@override String get sizeLarge => 'Stor';
+	@override String get sizeExtraLarge => 'Mycket stor';
+	@override String get delay => 'Fördröjning';
+	@override String get originalOnly => 'Den här källan spelas bara upp i originalkvalitet';
+	@override String get loading => 'Läser in spår';
 }
 
 // Path: videoControls.pipErrors
@@ -2819,6 +2839,16 @@ extension on TranslationsSv {
 			'videoControls.unmuteButton' => 'Slå på ljud',
 			'videoControls.settingsButton' => 'Uppspelningsinställningar',
 			'videoControls.tracksButton' => 'Ljud och undertexter',
+			'videoControls.tracksPanel.button' => 'Ljud, undertexter och kvalitet',
+			'videoControls.tracksPanel.size' => 'Storlek',
+			'videoControls.tracksPanel.sizeExtraSmall' => 'Mycket liten',
+			'videoControls.tracksPanel.sizeSmall' => 'Liten',
+			'videoControls.tracksPanel.sizeMedium' => 'Medel',
+			'videoControls.tracksPanel.sizeLarge' => 'Stor',
+			'videoControls.tracksPanel.sizeExtraLarge' => 'Mycket stor',
+			'videoControls.tracksPanel.delay' => 'Fördröjning',
+			'videoControls.tracksPanel.originalOnly' => 'Den här källan spelas bara upp i originalkvalitet',
+			'videoControls.tracksPanel.loading' => 'Läser in spår',
 			'videoControls.chaptersButton' => 'Kapitel',
 			'videoControls.versionsButton' => 'Videoversioner',
 			'videoControls.versionQualityButton' => 'Version och kvalitet',
@@ -2885,6 +2915,8 @@ extension on TranslationsSv {
 			'messages.noProfilesAvailable' => 'Inga profiler tillgängliga',
 			'messages.contactAdminForProfiles' => 'Kontakta din serveradministratör för att lägga till profiler',
 			'messages.unableToDetermineLibrarySection' => 'Kan inte avgöra biblioteksavdelningen för detta objekt',
+			_ => null,
+		} ?? switch (path) {
 			'messages.logsCleared' => 'Loggar rensade',
 			'messages.logsCopied' => 'Loggar kopierade till urklipp',
 			'messages.noLogsAvailable' => 'Inga loggar tillgängliga',
@@ -2895,8 +2927,6 @@ extension on TranslationsSv {
 			'messages.metadataRefreshStarted' => ({required Object title}) => 'Metadata-uppdatering startad för "${title}"',
 			'messages.metadataRefreshFailed' => 'Misslyckades att uppdatera metadata',
 			'messages.logoutConfirm' => 'Är du säker på att du vill logga ut?',
-			_ => null,
-		} ?? switch (path) {
 			'messages.noSeasonsFound' => 'Inga säsonger hittades',
 			'messages.seasonsLoadFailed' => 'Det gick inte att läsa in säsonger',
 			'messages.noEpisodesFound' => 'Inga avsnitt hittades i första säsongen',
@@ -3399,6 +3429,8 @@ extension on TranslationsSv {
 			'shaders.mode' => 'Läge',
 			'shaders.importShader' => 'Importera shader',
 			'shaders.customShaderDescription' => 'Anpassad GLSL-shader',
+			_ => null,
+		} ?? switch (path) {
 			'shaders.shaderImported' => 'Shader importerad',
 			'shaders.shaderImportFailed' => 'Kunde inte importera shader',
 			'shaders.deleteShader' => 'Ta bort shader',
@@ -3409,8 +3441,6 @@ extension on TranslationsSv {
 			'companionRemote.session.startingServer' => 'Startar fjärrserver...',
 			'companionRemote.session.failedToCreate' => 'Kunde inte starta fjärrserver:',
 			'companionRemote.session.hostAddress' => 'Värdadress',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.session.connected' => 'Ansluten',
 			'companionRemote.session.serverRunning' => 'Fjärrserver aktiv',
 			'companionRemote.session.serverStopped' => 'Fjärrserver stoppad',
@@ -3471,8 +3501,8 @@ extension on TranslationsSv {
 			'videoSettings.playbackSpeed' => 'Uppspelningshastighet',
 			'videoSettings.zoom' => 'Zoom',
 			'videoSettings.sleepTimer' => 'Sovtimer',
-			'videoSettings.audioSync' => 'Ljudsynkronisering',
-			'videoSettings.subtitleSync' => 'Undertextsynkronisering',
+			'videoSettings.audioSync' => 'Ljudfördröjning',
+			'videoSettings.subtitleSync' => 'Undertextfördröjning',
 			'videoSettings.hdr' => 'HDR',
 			'videoSettings.audioOutput' => 'Ljudutgång',
 			'videoSettings.performanceOverlay' => 'Prestandaöverlägg',

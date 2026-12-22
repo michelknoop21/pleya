@@ -770,6 +770,7 @@ class _PlexVideoControlsState extends State<PlexVideoControls>
     unawaited(_deviceAdjustmentService.restoreBrightness());
     // A player exit mid-scrub must not leak the hold into the route teardown.
     widget.chromeController.release(PlayerChromeHold.scrub, notify: false, restartAutoHide: false);
+    widget.chromeController.release(PlayerChromeHold.tracksPanel, notify: false, restartAutoHide: false);
     _playingSubscription?.cancel();
     _completedSubscription?.cancel();
     _positionSubscription?.cancel();

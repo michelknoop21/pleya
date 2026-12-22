@@ -788,6 +788,7 @@ class _TranslationsVideoControlsNl extends TranslationsVideoControlsEn {
 	@override String get unmuteButton => 'Dempen opheffen';
 	@override String get settingsButton => 'Afspeelinstellingen';
 	@override String get tracksButton => 'Audio en ondertitels';
+	@override late final _TranslationsVideoControlsTracksPanelNl tracksPanel = _TranslationsVideoControlsTracksPanelNl._(_root);
 	@override String get chaptersButton => 'Hoofdstukken';
 	@override String get versionsButton => 'Videoversies';
 	@override String get versionQualityButton => 'Versie en kwaliteit';
@@ -1829,7 +1830,7 @@ class _TranslationsVideoSettingsNl extends TranslationsVideoSettingsEn {
 	@override String get zoom => 'Zoom';
 	@override String get sleepTimer => 'Slaaptimer';
 	@override String get audioSync => 'Audiovertraging';
-	@override String get subtitleSync => 'Ondertitel synchronisatie';
+	@override String get subtitleSync => 'Ondertitelvertraging';
 	@override String get hdr => 'HDR';
 	@override String get audioOutput => 'Audio-uitvoer';
 	@override String get performanceOverlay => 'Prestatie-overlay';
@@ -3055,6 +3056,25 @@ class _TranslationsHotkeysActionsNl extends TranslationsHotkeysActionsEn {
 	@override String get shaderToggle => 'Shaders aan/uit';
 	@override String get skipMarker => 'Intro/aftiteling overslaan';
 	@override String get screenshot => 'Schermafbeelding maken';
+}
+
+// Path: videoControls.tracksPanel
+class _TranslationsVideoControlsTracksPanelNl extends TranslationsVideoControlsTracksPanelEn {
+	_TranslationsVideoControlsTracksPanelNl._(TranslationsNl root) : this._root = root, super.internal(root);
+
+	final TranslationsNl _root; // ignore: unused_field
+
+	// Translations
+	@override String get button => 'Audio, ondertitels en kwaliteit';
+	@override String get size => 'Grootte';
+	@override String get sizeExtraSmall => 'Extra klein';
+	@override String get sizeSmall => 'Klein';
+	@override String get sizeMedium => 'Middel';
+	@override String get sizeLarge => 'Groot';
+	@override String get sizeExtraLarge => 'Extra groot';
+	@override String get delay => 'Vertraging';
+	@override String get originalOnly => 'Deze bron speelt alleen in originele kwaliteit';
+	@override String get loading => 'Sporen laden';
 }
 
 // Path: videoControls.tvPanel
@@ -5349,6 +5369,16 @@ extension on TranslationsNl {
 			'videoControls.unmuteButton' => 'Dempen opheffen',
 			'videoControls.settingsButton' => 'Afspeelinstellingen',
 			'videoControls.tracksButton' => 'Audio en ondertitels',
+			'videoControls.tracksPanel.button' => 'Audio, ondertitels en kwaliteit',
+			'videoControls.tracksPanel.size' => 'Grootte',
+			'videoControls.tracksPanel.sizeExtraSmall' => 'Extra klein',
+			'videoControls.tracksPanel.sizeSmall' => 'Klein',
+			'videoControls.tracksPanel.sizeMedium' => 'Middel',
+			'videoControls.tracksPanel.sizeLarge' => 'Groot',
+			'videoControls.tracksPanel.sizeExtraLarge' => 'Extra groot',
+			'videoControls.tracksPanel.delay' => 'Vertraging',
+			'videoControls.tracksPanel.originalOnly' => 'Deze bron speelt alleen in originele kwaliteit',
+			'videoControls.tracksPanel.loading' => 'Sporen laden',
 			'videoControls.chaptersButton' => 'Hoofdstukken',
 			'videoControls.versionsButton' => 'Videoversies',
 			'videoControls.versionQualityButton' => 'Versie en kwaliteit',
@@ -5797,6 +5827,8 @@ extension on TranslationsNl {
 			'libraries.filterCategories.audioLanguage' => 'Audiotaal',
 			'libraries.filterCategories.year' => 'Jaar',
 			'libraries.filterCategories.contentRating' => 'Leeftijdsclassificatie',
+			_ => null,
+		} ?? switch (path) {
 			'libraries.filterCategories.tag' => 'Tag',
 			'libraries.filterCategories.unwatched' => 'Onbekeken',
 			'libraries.filterCategories.resolution' => 'Resolutie',
@@ -5807,8 +5839,6 @@ extension on TranslationsNl {
 			'libraries.sortLabels.communityRating' => 'Communitybeoordeling',
 			'libraries.sortLabels.criticRating' => 'Criticusbeoordeling',
 			'libraries.sortLabels.userRating' => 'Gebruikersbeoordeling',
-			_ => null,
-		} ?? switch (path) {
 			'libraries.sortLabels.lastPlayed' => 'Laatst afgespeeld',
 			'libraries.sortLabels.datePlayed' => 'Afspeeldatum',
 			'libraries.sortLabels.playCount' => 'Aantal afspelingen',
@@ -6258,7 +6288,7 @@ extension on TranslationsNl {
 			'videoSettings.zoom' => 'Zoom',
 			'videoSettings.sleepTimer' => 'Slaaptimer',
 			'videoSettings.audioSync' => 'Audiovertraging',
-			'videoSettings.subtitleSync' => 'Ondertitel synchronisatie',
+			'videoSettings.subtitleSync' => 'Ondertitelvertraging',
 			'videoSettings.hdr' => 'HDR',
 			'videoSettings.audioOutput' => 'Audio-uitvoer',
 			'videoSettings.performanceOverlay' => 'Prestatie-overlay',
@@ -6311,6 +6341,8 @@ extension on TranslationsNl {
 			'performanceOverlay.audioBitstream' => 'bitstream',
 			'performanceOverlay.audioFellBack' => 'terugval',
 			'performanceOverlay.audioFilters' => 'Filters',
+			_ => null,
+		} ?? switch (path) {
 			'performanceOverlay.audioFiltersNone' => 'geen',
 			'performanceOverlay.volume' => 'Volume',
 			'performanceOverlay.pixelFormat' => 'Pixelformaat',
@@ -6321,8 +6353,6 @@ extension on TranslationsNl {
 			'performanceOverlay.renderFps' => 'Render-FPS',
 			'performanceOverlay.displayFps' => 'Scherm-FPS',
 			'performanceOverlay.avSync' => 'A/V-sync',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.dropped' => 'Gedropt',
 			'performanceOverlay.dvRpus' => 'DV RPU’s',
 			'performanceOverlay.dvRpuAverage' => 'DV RPU gem.',
@@ -6825,6 +6855,8 @@ extension on TranslationsNl {
 			'tautulli.errorTokenExpired' => 'Tautulli weigert dit token. Een apparaat-token is maar vijf minuten geldig, dus maak een nieuwe aan en probeer opnieuw.',
 			'tautulli.errorModeMismatch' => 'Tautulli weigert dit token, en het lijkt op je permanente API-sleutel in plaats van op een apparaat-token. Zet hierboven om naar API-sleutel, of registreer een apparaat in Tautulli en plak dat token.',
 			'tautulli.errorUrlRequired' => 'Vul het adres van je Tautulli-server in.',
+			_ => null,
+		} ?? switch (path) {
 			'tautulli.errorTokenRequired' => 'Vul een token in.',
 			'tautulli.errorNotTautulli' => 'Er antwoordt iets op dat adres, maar het is geen Tautulli. Controleer het adres en het basispad, en of er een loginpagina voor staat.',
 			'tautulli.errorServer' => ({required Object code}) => 'Tautulli meldt een serverfout (HTTP ${code}).',
@@ -6835,8 +6867,6 @@ extension on TranslationsNl {
 			'nowWatching.oneStream' => '1 stream',
 			'nowWatching.transcoding' => ({required Object count}) => '${count} transcoderen',
 			'nowWatching.directPlay' => 'Direct play',
-			_ => null,
-		} ?? switch (path) {
 			'nowWatching.directStream' => 'Direct stream',
 			'nowWatching.transcode' => 'Transcoderen',
 			'nowWatching.paused' => 'Gepauzeerd',
@@ -7339,6 +7369,8 @@ extension on TranslationsNl {
 			'assistant.memory.sync.preview' => ({required Object account}) => 'Deze herinneringen delen met ${account}',
 			'assistant.memory.sync.previewNote' => 'Bestaande serverherinneringen blijven bewaard. Gezinsherinneringen blijven op dit apparaat. Alleen geselecteerde herinneringen worden gedeeld.',
 			'assistant.memory.sync.connect' => 'Bevestigen en synchroniseren',
+			_ => null,
+		} ?? switch (path) {
 			'assistant.memory.sync.refresh' => 'Nu synchroniseren',
 			'assistant.memory.sync.disconnect' => 'Ontkoppelen',
 			'assistant.memory.sync.disconnectNote' => 'Synchronisatie van dit profiel stoppen? Herinneringen blijven op dit apparaat en op de server.',
@@ -7349,8 +7381,6 @@ extension on TranslationsNl {
 			'assistant.memory.sync.serverVersion' => 'Server',
 			'assistant.memory.sync.keepLocal' => 'Deze versie bewaren',
 			'assistant.memory.sync.keepServer' => 'Serverversie gebruiken',
-			_ => null,
-		} ?? switch (path) {
 			'assistant.memory.sync.keepBoth' => 'Beide bewaren',
 			'assistant.memory.sync.deleted' => 'Verwijderd',
 			'assistant.memory.sync.select' => 'Delen',
@@ -7853,6 +7883,8 @@ extension on TranslationsNl {
 			'seerrIssues.video' => 'Beeld',
 			'seerrIssues.audio' => 'Geluid',
 			'seerrIssues.subtitles' => 'Ondertiteling',
+			_ => null,
+		} ?? switch (path) {
 			'seerrIssues.other' => 'Overig',
 			'seerrIssues.seasonNumber' => ({required Object number}) => 'Seizoen ${number}',
 			'seerrIssues.episodeNumber' => ({required Object number}) => 'Aflevering ${number}',
@@ -7863,8 +7895,6 @@ extension on TranslationsNl {
 			'seerrIssues.resolve' => 'Markeren als opgelost',
 			'seerrIssues.reopen' => 'Melding heropenen',
 			'seerrIssues.unavailable' => 'Meldingen zijn niet beschikbaar voor dit account.',
-			_ => null,
-		} ?? switch (path) {
 			'seerrIssues.serverUnsupported' => 'Deze server ondersteunt geen meldingen.',
 			'seerrIssues.loadFailed' => 'Meldingen ophalen uit Seerr is mislukt.',
 			'seerrIssues.changeUnconfirmed' => 'Seerr heeft je wijziging niet bevestigd. Controleer het gesprek voordat je het opnieuw probeert.',

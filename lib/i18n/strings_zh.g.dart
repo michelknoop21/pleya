@@ -639,6 +639,7 @@ class _TranslationsVideoControlsZh extends TranslationsVideoControlsEn {
 	@override String get unmuteButton => '取消静音';
 	@override String get settingsButton => '播放设置';
 	@override String get tracksButton => '音频和字幕';
+	@override late final _TranslationsVideoControlsTracksPanelZh tracksPanel = _TranslationsVideoControlsTracksPanelZh._(_root);
 	@override String get chaptersButton => '章节';
 	@override String get versionsButton => '视频版本';
 	@override String get versionQualityButton => '版本与画质';
@@ -1426,8 +1427,8 @@ class _TranslationsVideoSettingsZh extends TranslationsVideoSettingsEn {
 	@override String get playbackSpeed => '播放速度';
 	@override String get zoom => '缩放';
 	@override String get sleepTimer => '睡眠定时器';
-	@override String get audioSync => '音频同步';
-	@override String get subtitleSync => '字幕同步';
+	@override String get audioSync => '音频延迟';
+	@override String get subtitleSync => '字幕延迟';
 	@override String get hdr => 'HDR';
 	@override String get audioOutput => '音频输出';
 	@override String get performanceOverlay => '性能监控';
@@ -1999,6 +2000,25 @@ class _TranslationsHotkeysActionsZh extends TranslationsHotkeysActionsEn {
 	@override String get shaderToggle => '切换着色器';
 	@override String get skipMarker => '跳过片头/片尾';
 	@override String get screenshot => '截图';
+}
+
+// Path: videoControls.tracksPanel
+class _TranslationsVideoControlsTracksPanelZh extends TranslationsVideoControlsTracksPanelEn {
+	_TranslationsVideoControlsTracksPanelZh._(TranslationsZh root) : this._root = root, super.internal(root);
+
+	final TranslationsZh _root; // ignore: unused_field
+
+	// Translations
+	@override String get button => '音频、字幕和画质';
+	@override String get size => '大小';
+	@override String get sizeExtraSmall => '特小';
+	@override String get sizeSmall => '小';
+	@override String get sizeMedium => '中';
+	@override String get sizeLarge => '大';
+	@override String get sizeExtraLarge => '特大';
+	@override String get delay => '延迟';
+	@override String get originalOnly => '此来源仅以原始画质播放';
+	@override String get loading => '正在加载音轨和字幕';
 }
 
 // Path: videoControls.pipErrors
@@ -2819,6 +2839,16 @@ extension on TranslationsZh {
 			'videoControls.unmuteButton' => '取消静音',
 			'videoControls.settingsButton' => '播放设置',
 			'videoControls.tracksButton' => '音频和字幕',
+			'videoControls.tracksPanel.button' => '音频、字幕和画质',
+			'videoControls.tracksPanel.size' => '大小',
+			'videoControls.tracksPanel.sizeExtraSmall' => '特小',
+			'videoControls.tracksPanel.sizeSmall' => '小',
+			'videoControls.tracksPanel.sizeMedium' => '中',
+			'videoControls.tracksPanel.sizeLarge' => '大',
+			'videoControls.tracksPanel.sizeExtraLarge' => '特大',
+			'videoControls.tracksPanel.delay' => '延迟',
+			'videoControls.tracksPanel.originalOnly' => '此来源仅以原始画质播放',
+			'videoControls.tracksPanel.loading' => '正在加载音轨和字幕',
 			'videoControls.chaptersButton' => '章节',
 			'videoControls.versionsButton' => '视频版本',
 			'videoControls.versionQualityButton' => '版本与画质',
@@ -2885,6 +2915,8 @@ extension on TranslationsZh {
 			'messages.noProfilesAvailable' => '没有可用的用户',
 			'messages.contactAdminForProfiles' => '请联系服务器管理员添加用户配置',
 			'messages.unableToDetermineLibrarySection' => '无法确定此项目的库分区',
+			_ => null,
+		} ?? switch (path) {
 			'messages.logsCleared' => '日志已清除',
 			'messages.logsCopied' => '日志已复制到剪贴板',
 			'messages.noLogsAvailable' => '没有可用日志',
@@ -2895,8 +2927,6 @@ extension on TranslationsZh {
 			'messages.metadataRefreshStarted' => ({required Object title}) => '已开始刷新 “${title}” 的元数据',
 			'messages.metadataRefreshFailed' => '无法刷新元数据',
 			'messages.logoutConfirm' => '你确定要登出吗？',
-			_ => null,
-		} ?? switch (path) {
 			'messages.noSeasonsFound' => '未找到季',
 			'messages.seasonsLoadFailed' => '无法加载季',
 			'messages.noEpisodesFound' => '在第一季中未找到剧集',
@@ -3399,6 +3429,8 @@ extension on TranslationsZh {
 			'shaders.mode' => '模式',
 			'shaders.importShader' => '导入着色器',
 			'shaders.customShaderDescription' => '自定义 GLSL 着色器',
+			_ => null,
+		} ?? switch (path) {
 			'shaders.shaderImported' => '着色器已导入',
 			'shaders.shaderImportFailed' => '导入着色器失败',
 			'shaders.deleteShader' => '删除着色器',
@@ -3409,8 +3441,6 @@ extension on TranslationsZh {
 			'companionRemote.session.startingServer' => '正在启动远程服务器...',
 			'companionRemote.session.failedToCreate' => '启动远程服务器失败：',
 			'companionRemote.session.hostAddress' => '主机地址',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.session.connected' => '已连接',
 			'companionRemote.session.serverRunning' => '远程服务器已启动',
 			'companionRemote.session.serverStopped' => '远程服务器已停止',
@@ -3471,8 +3501,8 @@ extension on TranslationsZh {
 			'videoSettings.playbackSpeed' => '播放速度',
 			'videoSettings.zoom' => '缩放',
 			'videoSettings.sleepTimer' => '睡眠定时器',
-			'videoSettings.audioSync' => '音频同步',
-			'videoSettings.subtitleSync' => '字幕同步',
+			'videoSettings.audioSync' => '音频延迟',
+			'videoSettings.subtitleSync' => '字幕延迟',
 			'videoSettings.hdr' => 'HDR',
 			'videoSettings.audioOutput' => '音频输出',
 			'videoSettings.performanceOverlay' => '性能监控',

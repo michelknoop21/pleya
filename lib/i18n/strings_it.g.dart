@@ -639,6 +639,7 @@ class _TranslationsVideoControlsIt extends TranslationsVideoControlsEn {
 	@override String get unmuteButton => 'Riattiva audio';
 	@override String get settingsButton => 'Impostazioni di riproduzione';
 	@override String get tracksButton => 'Audio e sottotitoli';
+	@override late final _TranslationsVideoControlsTracksPanelIt tracksPanel = _TranslationsVideoControlsTracksPanelIt._(_root);
 	@override String get chaptersButton => 'Capitoli';
 	@override String get versionsButton => 'Versioni video';
 	@override String get versionQualityButton => 'Versione e qualità';
@@ -1426,8 +1427,8 @@ class _TranslationsVideoSettingsIt extends TranslationsVideoSettingsEn {
 	@override String get playbackSpeed => 'Velocità di riproduzione';
 	@override String get zoom => 'Zoom';
 	@override String get sleepTimer => 'Timer di spegnimento';
-	@override String get audioSync => 'Sincronizzazione audio';
-	@override String get subtitleSync => 'Sincronizzazione sottotitoli';
+	@override String get audioSync => 'Ritardo audio';
+	@override String get subtitleSync => 'Ritardo sottotitoli';
 	@override String get hdr => 'HDR';
 	@override String get audioOutput => 'Uscita audio';
 	@override String get performanceOverlay => 'Overlay prestazioni';
@@ -1999,6 +2000,25 @@ class _TranslationsHotkeysActionsIt extends TranslationsHotkeysActionsEn {
 	@override String get shaderToggle => 'Attiva/disattiva shader';
 	@override String get skipMarker => 'Salta intro/titoli di coda';
 	@override String get screenshot => 'Cattura schermata';
+}
+
+// Path: videoControls.tracksPanel
+class _TranslationsVideoControlsTracksPanelIt extends TranslationsVideoControlsTracksPanelEn {
+	_TranslationsVideoControlsTracksPanelIt._(TranslationsIt root) : this._root = root, super.internal(root);
+
+	final TranslationsIt _root; // ignore: unused_field
+
+	// Translations
+	@override String get button => 'Audio, sottotitoli e qualità';
+	@override String get size => 'Dimensione';
+	@override String get sizeExtraSmall => 'Molto piccola';
+	@override String get sizeSmall => 'Piccola';
+	@override String get sizeMedium => 'Media';
+	@override String get sizeLarge => 'Grande';
+	@override String get sizeExtraLarge => 'Molto grande';
+	@override String get delay => 'Ritardo';
+	@override String get originalOnly => 'Questa sorgente viene riprodotta solo in qualità originale';
+	@override String get loading => 'Caricamento delle tracce';
 }
 
 // Path: videoControls.pipErrors
@@ -2819,6 +2839,16 @@ extension on TranslationsIt {
 			'videoControls.unmuteButton' => 'Riattiva audio',
 			'videoControls.settingsButton' => 'Impostazioni di riproduzione',
 			'videoControls.tracksButton' => 'Audio e sottotitoli',
+			'videoControls.tracksPanel.button' => 'Audio, sottotitoli e qualità',
+			'videoControls.tracksPanel.size' => 'Dimensione',
+			'videoControls.tracksPanel.sizeExtraSmall' => 'Molto piccola',
+			'videoControls.tracksPanel.sizeSmall' => 'Piccola',
+			'videoControls.tracksPanel.sizeMedium' => 'Media',
+			'videoControls.tracksPanel.sizeLarge' => 'Grande',
+			'videoControls.tracksPanel.sizeExtraLarge' => 'Molto grande',
+			'videoControls.tracksPanel.delay' => 'Ritardo',
+			'videoControls.tracksPanel.originalOnly' => 'Questa sorgente viene riprodotta solo in qualità originale',
+			'videoControls.tracksPanel.loading' => 'Caricamento delle tracce',
 			'videoControls.chaptersButton' => 'Capitoli',
 			'videoControls.versionsButton' => 'Versioni video',
 			'videoControls.versionQualityButton' => 'Versione e qualità',
@@ -2885,6 +2915,8 @@ extension on TranslationsIt {
 			'messages.noProfilesAvailable' => 'Nessun profilo disponibile',
 			'messages.contactAdminForProfiles' => 'Contatta l\'amministratore del server per aggiungere profili',
 			'messages.unableToDetermineLibrarySection' => 'Impossibile determinare la sezione della libreria per questo elemento',
+			_ => null,
+		} ?? switch (path) {
 			'messages.logsCleared' => 'Log eliminati',
 			'messages.logsCopied' => 'Log copiati negli appunti',
 			'messages.noLogsAvailable' => 'Nessun log disponibile',
@@ -2895,8 +2927,6 @@ extension on TranslationsIt {
 			'messages.metadataRefreshStarted' => ({required Object title}) => 'Aggiornamento metadati per "${title}"',
 			'messages.metadataRefreshFailed' => 'Errore aggiornamento metadati',
 			'messages.logoutConfirm' => 'Sei sicuro di volerti disconnettere?',
-			_ => null,
-		} ?? switch (path) {
 			'messages.noSeasonsFound' => 'Nessuna stagione trovata',
 			'messages.seasonsLoadFailed' => 'Impossibile caricare le stagioni',
 			'messages.noEpisodesFound' => 'Nessun episodio trovato nella prima stagione',
@@ -3399,6 +3429,8 @@ extension on TranslationsIt {
 			'shaders.mode' => 'Modalità',
 			'shaders.importShader' => 'Importa shader',
 			'shaders.customShaderDescription' => 'Shader GLSL personalizzato',
+			_ => null,
+		} ?? switch (path) {
 			'shaders.shaderImported' => 'Shader importato',
 			'shaders.shaderImportFailed' => 'Importazione shader fallita',
 			'shaders.deleteShader' => 'Elimina shader',
@@ -3409,8 +3441,6 @@ extension on TranslationsIt {
 			'companionRemote.session.startingServer' => 'Avvio del server remoto...',
 			'companionRemote.session.failedToCreate' => 'Impossibile avviare il server remoto:',
 			'companionRemote.session.hostAddress' => 'Indirizzo host',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.session.connected' => 'Connesso',
 			'companionRemote.session.serverRunning' => 'Server remoto attivo',
 			'companionRemote.session.serverStopped' => 'Server remoto arrestato',
@@ -3471,8 +3501,8 @@ extension on TranslationsIt {
 			'videoSettings.playbackSpeed' => 'Velocità di riproduzione',
 			'videoSettings.zoom' => 'Zoom',
 			'videoSettings.sleepTimer' => 'Timer di spegnimento',
-			'videoSettings.audioSync' => 'Sincronizzazione audio',
-			'videoSettings.subtitleSync' => 'Sincronizzazione sottotitoli',
+			'videoSettings.audioSync' => 'Ritardo audio',
+			'videoSettings.subtitleSync' => 'Ritardo sottotitoli',
 			'videoSettings.hdr' => 'HDR',
 			'videoSettings.audioOutput' => 'Uscita audio',
 			'videoSettings.performanceOverlay' => 'Overlay prestazioni',
