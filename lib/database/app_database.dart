@@ -124,12 +124,19 @@ const String _sqlImportedInteractionUniqueIndex =
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase() : super(_openConnection());
+  /// [interceptor] wraps every statement (tvOS: the sign-in copy's write
+  /// gate); [onBeforeOpen] runs once the schema is ready, before any other
+  /// query of this process sees the database (tvOS: restoring that copy).
+  AppDatabase({QueryInterceptor? interceptor, Future<void> Function()? onBeforeOpen})
+    : _onBeforeOpen = onBeforeOpen,
+      super(interceptor == null ? _openConnection() : _openConnection().interceptWith(interceptor));
 
   /// Test-only constructor — inject an in-memory [QueryExecutor]
   /// (e.g. `NativeDatabase.memory()`) so tests don't touch real disk.
   @visibleForTesting
-  AppDatabase.forTesting(super.e);
+  AppDatabase.forTesting(super.e, {Future<void> Function()? onBeforeOpen}) : _onBeforeOpen = onBeforeOpen;
+
+  final Future<void> Function()? _onBeforeOpen;
 
   @override
   int get schemaVersion => 23;
@@ -145,6 +152,7 @@ class AppDatabase extends _$AppDatabase {
       // through `_openConnection`.
       beforeOpen: (details) async {
         await customStatement('PRAGMA foreign_keys = ON');
+        await _onBeforeOpen?.call();
       },
       onCreate: (Migrator m) async {
         await m.createAll();

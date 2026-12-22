@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:drift/drift.dart';
 
-import '../connection/tvos_login_backup.dart';
 import '../database/app_database.dart';
 import '../services/credential_vault.dart';
 import '../utils/app_logger.dart';
@@ -207,11 +206,9 @@ class ProfileConnectionRegistry {
   }
 
   Future<void> remove(String profileId, String connectionId) async {
-    await TvosLoginBackup.guardRemoval(
-      () => (_db.delete(
-        _db.profileConnections,
-      )..where((t) => t.profileId.equals(profileId) & t.connectionId.equals(connectionId))).go(),
-    );
+    await (_db.delete(
+      _db.profileConnections,
+    )..where((t) => t.profileId.equals(profileId) & t.connectionId.equals(connectionId))).go();
     // If we just removed the default, promote the oldest remaining row.
     final remaining = await (_db.select(_db.profileConnections)..where((t) => t.profileId.equals(profileId))).get();
     if (remaining.isNotEmpty && !remaining.any((r) => r.isDefault)) {
@@ -238,23 +235,19 @@ class ProfileConnectionRegistry {
   /// is deleted). Drift's referential integrity isn't enabled by default for
   /// SQLite without `PRAGMA foreign_keys=ON`, so we cascade explicitly.
   Future<int> removeAllForConnection(String connectionId) async {
-    return TvosLoginBackup.guardRemoval(
-      () => (_db.delete(_db.profileConnections)..where((t) => t.connectionId.equals(connectionId))).go(),
-    );
+    return await (_db.delete(_db.profileConnections)..where((t) => t.connectionId.equals(connectionId))).go();
   }
 
   /// Wipe every join row for [profileId] (e.g. when a Plex Home profile's
   /// parent connection is removed).
   Future<int> removeAllForProfile(String profileId) async {
-    return TvosLoginBackup.guardRemoval(
-      () => (_db.delete(_db.profileConnections)..where((t) => t.profileId.equals(profileId))).go(),
-    );
+    return await (_db.delete(_db.profileConnections)..where((t) => t.profileId.equals(profileId))).go();
   }
 
   /// Wipe the entire join table. Used by sign-out so a fresh sign-in starts
   /// with no stale (profile, connection, token) rows.
   Future<void> clear() async {
-    await TvosLoginBackup.guardRemoval(() => _db.delete(_db.profileConnections).go());
+    await _db.delete(_db.profileConnections).go();
   }
 
   Future<ProfileConnection> _rowToModel(ProfileConnectionRow row) async {

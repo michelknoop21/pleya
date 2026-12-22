@@ -231,8 +231,9 @@ void main() {
     'lib/connection/tvos_login_backup.dart': RawWriteRecord(
       WriteCategory.runtimeCache,
       2,
-      'the marker that blocks a restore of the tvOS sign-in copy after a failed keychain wipe, set and '
-      'cleared; it describes this device\'s keychain, holds no secret and has no sync policy, so local-only',
+      'the marker that makes the tvOS keychain copy of the sign-in unusable while the database changes, '
+      'set before every write and cleared once the keychain holds the current state; it describes this '
+      'device\'s keychain and holds no secret, registered as runtime cache, so local-only',
     ),
 
     // -- Push and notification state of this device (A-21).

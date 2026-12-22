@@ -553,11 +553,17 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
 
     _serverManager = MultiServerManager();
     _aggregationService = DataAggregationService(_serverManager);
-    _appDatabase = AppDatabase();
     // tvOS keeps the database under Caches, which the system may purge; the
-    // sign-in rows get a device-only keychain copy (see TvosLoginBackup).
+    // sign-in rows get a device-only keychain copy (see TvosLoginBackup). The
+    // copy is restored while the database opens, before any query sees it.
     if (PlatformDetector.isAppleTV()) {
-      TvosLoginBackup.install(TvosLoginBackup(_appDatabase, const PleyaKeychain.deviceOnly()));
+      final loginBackup = TvosLoginBackup(const PleyaKeychain.deviceOnly());
+      _appDatabase = AppDatabase(interceptor: loginBackup.writeGate, onBeforeOpen: loginBackup.restoreIfNeeded);
+      loginBackup
+        ..attach(_appDatabase)
+        ..startMirroring();
+    } else {
+      _appDatabase = AppDatabase();
     }
 
     PlexApiCache.initialize(_appDatabase);
@@ -1200,14 +1206,6 @@ class _SetupScreenState extends State<SetupScreen> with MountedSetStateMixin {
 
   Future<void> _loadSavedCredentials() async {
     _setStatus(t.common.checkingNetwork);
-
-    // Before anything reads the connections: put back a sign-in that a
-    // Caches purge took away, then keep the copy current.
-    final loginBackup = TvosLoginBackup.installed;
-    if (loginBackup != null) {
-      await loginBackup.restoreIfNeeded();
-      loginBackup.startMirroring();
-    }
 
     final storage = await StorageService.getInstance();
     final registry = ServerRegistry(storage);
