@@ -504,9 +504,10 @@ replacement-release mag er geen enkele onbekende meer op deze lijst staan.
 **Aanvulling 22 december 2026.** Twee besluiten zijn genomen
 ([DEC-XXX (server-pariteit)](DECISIONS.md#dec-xxx-server-pariteit)): B8 met optie A (de server
 bemiddelt naar OpenSubtitles, taak S28.15; alleen de beheerder zoekt) en B6 met optie A (zelf
-genereren, taak S28.11) met een schakelaar per bibliotheek die standaard uit staat. Voor B6 en voor
-"alleen de beheerder" is de bron Michels "Akkoord" van 22 december 2026 op het voorstel in die
-vorm. B4, B5, B7 en B9 wachten nog op Michel en staan met een advies in
+genereren, taak S28.11) met een schakelaar per bibliotheek die standaard uit staat. Voor "alleen de
+beheerder" is de bron Michels "Akkoord" van 22 december 2026. Voor B6 zei hij "Akkoord" op het
+voorstel met advies ja en een schakelaar die standaard uit staat; de regie leest dat als zijn
+besluit en heeft hem dat teruggemeld. B4, B5, B7 en B9 wachten nog op Michel en staan met een advies in
 [`VOOR-MICHEL.md`](plans/2026-12-21-pleya-afmaken/VOOR-MICHEL.md). De telling "elf" hierboven is
 niet opnieuw gemaakt.
 

@@ -665,7 +665,7 @@ Toegevoegd op 22 december 2026 in opdracht van Michel ("Als we dit soort punten 
 | S28.8 | Golf 2: verwante titels uit de eigen bibliotheek, alleen op bewezen nummers | `[ ]` | | |
 | S28.9 | Golf 2: IMDb- en TVDB-nummers naast TMDB, alleen waar de server ze bewijst | `[ ]` | | |
 | S28.10 | Golf 3: hoofdstukken uit het bestand, gelezen bij het scannen | `[ ]` | | |
-| S28.11 | Golf 3: plaatjes op de tijdbalk (trickplay), met een schakelaar per bibliotheek die standaard uit staat | `[ ]` | Vorm bevestigd door Michel op 22 december 2026 ("Akkoord" op: ja, schakelaar per bibliotheek, standaard uit; matrix B6). | |
+| S28.11 | Golf 3: plaatjes op de tijdbalk (trickplay), met een schakelaar per bibliotheek die standaard uit staat | `[ ]` | Michel, 22 december 2026: "Akkoord" op het voorstel (advies ja, schakelaar standaard uit; matrix B6), door de regie gelezen als ja en teruggemeld. Per bibliotheek is uitwerking van de regie. | |
 | S28.12 | Golf 3: telling per beginletter voor de alfabetbalk | `[ ]` | | |
 | S28.13 | Golf 3: bladeren per map binnen een bibliotheek | `[ ]` | | |
 | S28.14 | Golf 5: het bewerkscherm voor metadata in de app werkt op Pleya Server (app-kant van S22.5), alleen voor een beheerder | `[ ]` | | |

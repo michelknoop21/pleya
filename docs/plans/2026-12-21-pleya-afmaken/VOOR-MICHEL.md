@@ -33,6 +33,7 @@ Stand: 22 december 2026.
 | Pleya Server: live tv en opnemen | Hoort dit bij Pleya Server? Advies: buiten de eerste versie. | Punt 15 van het [plan server-pariteit](../2026-12-22-server-pariteit/PLAN.md) |
 | Pleya Server: slimme lijsten | Moeten lijsten die zichzelf vullen erbij? Advies: later. | Punt 22 van het [plan server-pariteit](../2026-12-22-server-pariteit/PLAN.md) |
 | Discord-status | Moet je Discord-status ook meelopen als je iets van Pleya Server kijkt? Advies: nee. | Punt 24 van het [plan server-pariteit](../2026-12-22-server-pariteit/PLAN.md) |
+| Pleya Server: plaatjes bij het spoelen | Je zei op 22 december "Akkoord"; wij lezen dat als ja, met een schakelaar die uit staat tot jij hem aanzet. | Alleen iets als je het anders bedoelde (S28.11) |
 | Ondertitels zoeken: ook voor andere profielen | Alleen de beheerder zoekt, zoals bij Plex; dat heb je op 22 december bevestigd. Wil je later dat elk profiel mag zoeken, binnen een eigen daglimiet? Een gevonden ondertitel komt bij de titel voor iedereen en telt mee voor de limiet van jouw account. Advies: voorlopig niet; pas bekijken als de functie een tijd draait. | Alleen iets als je het ruimer wilt (golf 4 van het [plan server-pariteit](../2026-12-22-server-pariteit/PLAN.md)) |
 | OpenSubtitles | Een OpenSubtitles-account of API-sleutel invoeren in het beheer van Pleya Server, zodra de functie er is. Niet nu, en niet in een chat of bestand. | Ondertitels zoeken op Pleya Server (golf 4 van het [plan server-pariteit](../2026-12-22-server-pariteit/PLAN.md)) |
 

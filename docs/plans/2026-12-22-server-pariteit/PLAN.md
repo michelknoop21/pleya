@@ -70,8 +70,10 @@ Het plan is af als alle 24 punten zo'n uitkomst hebben.
    (Unified impact).
 7. **Werkafspraken van 22 december.** Eerst de open PR's dicht, dan nieuw werk. Melden na de
    review, niet ervoor; tot dan heet werk "gebouwd, nog niet nagekeken".
-8. **De productiekosten blijven bij Michel.** Iets wat op zijn NAS schijfruimte of rekentijd kost
-   staat standaard uit en gaat pas aan als hij dat doet.
+8. **De productiekosten blijven bij Michel.** Werk dat op zijn NAS blijvend merkbare schijfruimte
+   of rekentijd kost wordt eerst aan hem voorgelegd en krijgt een schakelaar die standaard uit
+   staat. De afbakening staat onder Grenzen in het
+   [besluit](../../DECISIONS.md#dec-xxx-server-pariteit).
 9. **Sleutels en accounts zijn van Michel.** Een sleutel voor een dienst van buiten staat als
    beheerinstelling op de server. Nooit in de repository, in een log, in een foutmelding of in een
    antwoord aan de app.
@@ -185,7 +187,8 @@ hetzelfde punt blijft waar hij stond.
   review; alleen hoofdstukken mogen als gewone branch vooruit.
 - **Trickplay kost ruimte.** De matrix hield dit punt als productkeuze aan (B6) omdat het
   schijfruimte en scantijd op de NAS kost. Michel zei op 22 december 2026 "Akkoord" op het
-  voorstel: ja, met een schakelaar per bibliotheek die standaard uit staat. Zo wordt het gebouwd.
+  voorstel met het advies ja en een schakelaar die standaard uit staat. De regie leest dat als zijn
+  ja (aan hem teruggemeld) en bouwt de schakelaar per bibliotheek.
   De Mac-prompt meet op de testinstance hoeveel ruimte en tijd het kost; aanzetten op de echte
   server doet hij zelf.
 - **Bewijs:** als golf 1, plus een scan van een testbestand met en zonder hoofdstukken, een test
