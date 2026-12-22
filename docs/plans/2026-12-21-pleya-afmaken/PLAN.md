@@ -5,7 +5,8 @@ Datum: 21 december 2026. Status: voorstel van een volgorde.
 **`docs/ROADMAP.md` blijft de autoriteit.** Tot stap 0 gemerged is gelden de roadmap en haar
 WIP-regel ongewijzigd. Dit plan wijzigt zelf geen volgorde, prioriteit of status; het beschrijft
 wat de roadmapdiff van stap 0 moet bevatten en hoe het werk daarna loopt. De registers blijven
-de status dragen. Het plan maakt geen nieuw werkpakket.
+de status dragen. Het plan maakt zelf geen nieuw werkpakket; A-26 is op 22 december met een eigen
+roadmapdiff toegevoegd.
 
 ## Keuzes van Michel (21 december 2026)
 

@@ -22,10 +22,12 @@ Stand: 22 december 2026.
 | Inlogscherm iPhone | Kiezen tussen northstar 17 zoals hij is (Plex, Jellyfin en Pleya Server als knoppen, Pleya Share en Lokale map eronder) en voorstel I10 (vier duidelijke keuzes met één regel uitleg en een herstelstaat, [UI-herziening](../2026-12-19-ui-herziening-plex.md)). I10 valt niet onder de veertien gedelegeerde keuzes. | Rij 17 van het [iOS-register](../../ios-unified-implementation-register.md) en het iPhone-deel van A-09 |
 | Passkey verwijderen (G1) | Kiezen of het verwijderen van een eigen passkey alleen het wachtwoord vraagt, zoals het contract nu zegt, of ook een bevestiging met een passkey. Nu kan iemand met je sessie en wachtwoord je passkey verwijderen en zonder bevestiging een eigen passkey registreren. Strenger maken vraagt een contractwijziging en een herstelroute waarmee een andere beheerder passkeys verwijdert; zonder die route kan een huishouden met één beheerder zware acties via een agent niet meer goedkeuren als de passkey kwijt is. Een lichtere derde optie: een wachttijd na het verwijderen, of een melding aan de andere beheerders. Aanbeveling: strenger, met herstelroute. | Het open punt in het [G1-contractvoorstel](../../pleya-server-mcp-g1-contract-proposal.md) |
 | Links van Tautulli en Aanvragen | Mogen die links, met de sleutel erin, via iCloud tussen je apparaten mee? Advies: alleen via de iCloud-sleutelhanger, met een aangepaste tekst op de site. | De rest van PR #623 |
-| Verder kijken op Apple TV | Moet kort Select op een film direct afspelen? Nu opent de filmpagina. Advies: ja. | Een kleine aanpassing na PR #602 |
+| Verder kijken op Apple TV | Moet kort Select op een film direct afspelen? Nu opent de filmpagina. Advies: ja. | Een kleine aanpassing na `claude/oude-fixes-1`, de opvolger van PR #602 |
 | Oude PR's #534 en #469 | Mogen ze dicht? De branches blijven staan. Advies: ja. | Opruimen |
+| Afleveringen zonder bewijs | Kan Pleya niet zien of twee afleveringen dezelfde zijn, dan koppelt het op nummer, zoals nu. Strenger is veiliger, maar kost veel gewone series hun gedeelde kijkstatus. Advies: zo laten; het wordt zo gebouwd. | Alleen iets als je het anders wilt |
+| Je eigen monitor | Trakt, Simkl, Seerr, Tautulli, OpenRouter en Ollama toevoegen aan je compatibiliteitsmonitor. | Wijzigingen bij die diensten op tijd zien |
 | Simkl | De inlogvorm stopt naar verwachting rond april 2027. Ombouwen of schrappen? Simkl staat nu uit in releases, dus niemand merkt het. | Een regel van [A-26](KOPPELINGEN.md) |
-| Relay bijwerken | Akkoord op de uitrol zodra de versie met de nieuwe Go-versie klaar is. | Onderhoud in [A-26](KOPPELINGEN.md) |
+| Relay en server bijwerken | Akkoord op de uitrol zodra de bijgewerkte versies klaar zijn. | Onderhoud in [A-26](KOPPELINGEN.md) |
 
 ## Per bundel
 
@@ -35,7 +37,7 @@ builds en, na een geslaagde testronde en een geverifieerde back-up, productie.
 
 | Bundel | Stand | Prompt | Wat jij doet |
 | --- | --- | --- | --- |
-| 1. G1 en de app-fixes van 21 en 22 december | **Klaar.** Alles is gemerged; de vaste SHA is `81ef16bc7` (de merge van #743). Vlak voor je echte server vraagt de sessie nog één keer om akkoord. | [`bundel-1-g1-en-app-fixes.md`](prompts/bundel-1-g1-en-app-fixes.md) | Drie keer Goedkeuren op de testserver, op je echte server een back-up maken en de hersteltest starten, en even op de Apple TV kijken. |
+| 1. G1 en de app-fixes van 21 en 22 december | **Klaar.** Alles is gemerged. De sessie neemt de nieuwste versie van `main` waarop de controles groen zijn, en vraagt vlak voor je echte server nog één keer om akkoord. | [`bundel-1-g1-en-app-fixes.md`](prompts/bundel-1-g1-en-app-fixes.md) | Drie keer Goedkeuren op de testserver, op je echte server een back-up maken en de hersteltest starten, en even op de Apple TV kijken. |
 
 De toestelcontroles van deze bundel (iPhone, iPad, Apple TV en Mac) hoeven niet meteen. Ze staan in de
 [lijst voor de acceptatieronde](../../unified-2026-closure.md#toestelcontroles-bundel-1).
