@@ -4273,6 +4273,8 @@ haalt 74 van 74 tegen Jellyfin 12.1, dus de Emby-takken laten Jellyfin ongemoeid
 | `PlaySessionId` optioneel | verplicht bij `/Sessions/Playing` en `/Progress` | 400 "Value cannot be null. (Parameter 'key')"; externe speler en offline-sync sturen er geen, Emby krijgt dan `pleya-{deviceId}-{itemId}` |
 | geen verbergen uit Verder kijken | `POST /Users/{uid}/Items/{id}/HideFromResume?Hide=true` | nieuw: `continueWatchingRemoval` staat aan voor Emby |
 | LAN `who is JellyfinServer?` | `who is EmbyServer?` (zelfde poort 7359, zelfde antwoordvorm) | Emby antwoordt niet op de Jellyfin-vraag |
+| jaar, scores en kijkdatum komen vanzelf mee in een lijst | alleen als `Fields` erom vraagt (`_embyListFields`) | toegevoegd 22 december 2026: Verder kijken stond op toevoegdatum, unified had geen jaar |
+| scrubbeelden met `ApiKey`; `api_key` staat uit vanaf 12.0 | kent alleen `api_key` | toegevoegd 22 december 2026: 401 op Jellyfin 12 |
 
 De `MediaBrowser`-headerwaarde gaat voor Emby ook mee als `X-Emby-Authorization`, de header die
 Emby documenteert. Emby 4.9 accepteert de gewone `Authorization` ook. `scrubThumbnails` staat uit
@@ -6098,3 +6100,13 @@ Voorheen DEC-XXX (refresh-pogingskenmerk) in broncommentaar en contractmetadata.
 **Decision:** Er komen geen harde blokkades en geen vastgezette tests in de repo. De regels in `AGENTS.md` (geen echte gebruikersdata, de NAS en `web.pleya.app` met rust laten, nooit `--admin`, geen `--ours` of `--theirs` op autoriteitsbestanden) blijven instructies, bewaakt door review en CI. Wel komt er een lichte Stop-hook (`scripts/agent_stop_check.sh`) die de agent terugstuurt bij fouten die snel te vinden zijn.
 **Afgewezen:** (a) `permissions.deny` op release-, deploy- en git-noodgrepen. (b) `SKIP_HOOKS` afdwingen met een hook. (c) Goldens en Verify-contracten, of alle bestaande tests, alleen met akkoord laten wijzigen.
 **Consequences:** De acties die niet terug te draaien zijn, hangen af van het oordeel van de agent en de auto-modecontrole op de Mac: een upload naar TestFlight (fastlane `ios_beta`, `tvos_beta`, `macos_beta`, `scripts/testflight_release.sh`), een deploy of schrijfactie op de NAS, en een merge op `main`. Bij een herziening: een blokkade op tekst vangt alleen die exacte tekst, een PreToolUse-hook is daar de betere vorm. Wie dit besluit nummert, vervangt ook de verwijzingen "DEC-XXX (Harde regels blijven instructies)" in `docs/ROADMAP.md` (roadmapafwijking agent-setup) en `docs/agents/workflow-evaluation.md`; de DEC-XXX van het Mandaat is een ander besluit en krijgt een eigen nummer. **Unified impact:** geen, alleen agentgereedschap.
+
+## DEC-XXX: Bestaande sync-regels nemen subcollecties niet vanzelf mee
+
+**Date:** 2026-12-22
+**Status:** voorgesteld; geldt met de merge van de PR van `claude/jellyfin-emby-fixes`. Het nummer volgt bij de merge (AGENTS.md).
+**Roadmap:** A-26, punt 2.
+**Context:** Jellyfin en Emby 4.11 kennen collecties in collecties. Downloads en sync-regels sloegen ze over. Een sync-regel op een collectie heeft geen maximum aantal titels, dus na een update zou een bestaande regel op een hoofdcollectie ongevraagd honderden films kunnen ophalen.
+**Decision:** Een nieuwe sync-regel en een losse download nemen subcollecties mee. Een regel van vóór de eerste start met deze versie blijft doen wat hij deed. Wie de collectie opnieuw gesynchroniseerd houdt, vernieuwt de regel en krijgt de subcollecties erbij; alleen het filter wijzigen doet dat niet. Het moment van die eerste start staat per toestel in `nested_collections_since`. De wifi-instelling, het filter Ongezien en de downloadwachtrij gelden zoals altijd.
+**Afgewezen:** (a) Bestaande regels meteen uitbreiden: een grote download zonder dat iemand erom vroeg. (b) Een databasekolom op de regel: een migratie voor iets wat de bestaande aanmaakdatum al zegt. (c) Een melding in de app: nog niet gevraagd.
+**Consequences:** De app zegt nergens dat een oude regel subcollecties overslaat; het staat alleen in het log.
