@@ -17,6 +17,7 @@ import 'automation/automation_overlay.dart';
 import 'automation/pleya_verify.dart';
 import 'connection/connection.dart';
 import 'connection/connection_bootstrap.dart';
+import 'connection/tvos_login_backup.dart';
 import 'connection/connection_registry.dart';
 import 'navigation/profile_navigation_scope.dart';
 import 'navigation/profile_session_screen.dart';
@@ -72,6 +73,7 @@ import 'services/pip_service.dart';
 import 'services/download_storage_service.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'services/jellyfin_api_cache.dart';
+import 'services/pleya_keychain.dart';
 import 'services/pleya_server_api_cache.dart';
 import 'services/plex_api_cache.dart';
 import 'database/app_database.dart';
@@ -551,7 +553,18 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
 
     _serverManager = MultiServerManager();
     _aggregationService = DataAggregationService(_serverManager);
-    _appDatabase = AppDatabase();
+    // tvOS keeps the database under Caches, which the system may purge; the
+    // sign-in rows get a device-only keychain copy (see TvosLoginBackup). The
+    // copy is restored only into a freshly created database, before any query.
+    if (PlatformDetector.isAppleTV()) {
+      final loginBackup = TvosLoginBackup(const PleyaKeychain.deviceOnly());
+      _appDatabase = AppDatabase(interceptor: loginBackup.writeGate, onCreated: loginBackup.restore);
+      loginBackup
+        ..attach(_appDatabase)
+        ..startMirroring();
+    } else {
+      _appDatabase = AppDatabase();
+    }
 
     PlexApiCache.initialize(_appDatabase);
     JellyfinApiCache.initialize(_appDatabase);
