@@ -180,6 +180,26 @@ stand op de Apple TV, zodat grove fouten opvallen bij gewoon gebruik. Dat is gee
 - Geen protocolwijziging zonder open venster (door Michel, of volgens het mandaatbesluit). Voor wat tests en tooling mogen raken geldt
   AGENTS.md (Always retain) ongewijzigd.
 
+### Aanvulling van Michel, 22 december 2026
+
+Michel zei "Is goed" op het voorstel na een terugblik op de sessie van 21 en 22 december. Sindsdien geldt:
+
+- **Bestaande fouten wachten.** Vindt een review een fout die al op `main` zat en die de branch
+  niet erger maakt, dan wordt hij geregistreerd in het register van zijn domein met de aantekening
+  "na release" en niet in die branch opgelost. Uitzonderingen: Michel heeft er zelf last van of
+  vroeg erom, het is een security- of dataverliespunt, of de branch belooft in zijn besluit of
+  changelog dat de fout weg is. Een fout die de branch zelf veroorzaakt valt hier nooit onder.
+- **Eerst afmaken.** Open PR's gaan voor nieuw werk. Er start geen nieuwe bouwbranch zolang een
+  stroom een PR heeft die op een fixronde of review wacht. Het maximum blijft drie stromen.
+- **Melden na de review.** Wat een bouwer over zijn eigen werk zegt, gaat pas als feit naar Michel
+  nadat een onafhankelijke review het heeft bevestigd. Tot dan heet het "gebouwd, nog niet
+  nagekeken".
+- **Eén lijst.** Vragen aan Michel staan in [VOOR-MICHEL.md](VOOR-MICHEL.md), niet verspreid over
+  chatberichten. Per bundel krijgt hij één verslag.
+- **Opdrachten aan bouwers** noemen vooraf de lastige gevallen die de reviewer zal proberen, en
+  eisen de brede testset (`test/providers`, `test/services`, `test/theme`, `test/*_test.dart`)
+  naast de gerichte tests voordat er gepusht wordt.
+
 ## Klaar is
 
 Elk werkpakket in de roadmap is gereed met het bewijs dat zijn register eist, of heeft een benoemd
