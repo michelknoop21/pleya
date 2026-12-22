@@ -97,6 +97,7 @@ class TranslationsNb extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsTvContextMenuNb tvContextMenu = _TranslationsTvContextMenuNb._(_root);
 	@override late final _TranslationsSettingsStudioNb settingsStudio = _TranslationsSettingsStudioNb._(_root);
 	@override late final _TranslationsSeerrNb seerr = _TranslationsSeerrNb._(_root);
+	@override late final _TranslationsAssistantNb assistant = _TranslationsAssistantNb._(_root);
 }
 
 // Path: app
@@ -1954,6 +1955,16 @@ class _TranslationsSeerrNb extends TranslationsSeerrEn {
 	@override String get blocklisted => 'Blokkert';
 }
 
+// Path: assistant
+class _TranslationsAssistantNb extends TranslationsAssistantEn {
+	_TranslationsAssistantNb._(TranslationsNb root) : this._root = root, super.internal(root);
+
+	final TranslationsNb _root; // ignore: unused_field
+
+	// Translations
+	@override late final _TranslationsAssistantEndsNb ends = _TranslationsAssistantEndsNb._(_root);
+}
+
 // Path: search.filters
 class _TranslationsSearchFiltersNb extends TranslationsSearchFiltersEn {
 	_TranslationsSearchFiltersNb._(TranslationsNb root) : this._root = root, super.internal(root);
@@ -2371,6 +2382,16 @@ class _TranslationsTvMyPleyaSemanticsNb extends TranslationsTvMyPleyaSemanticsEn
 	// Translations
 	@override String tile({required Object title, required Object subtitle}) => '${title}. ${subtitle}';
 	@override String tileWithCount({required Object title, required Object subtitle, required Object count}) => '${title}. ${subtitle}. ${count}';
+}
+
+// Path: assistant.ends
+class _TranslationsAssistantEndsNb extends TranslationsAssistantEndsEn {
+	_TranslationsAssistantEndsNb._(TranslationsNb root) : this._root = root, super.internal(root);
+
+	final TranslationsNb _root; // ignore: unused_field
+
+	// Translations
+	@override String get checkLimit => 'Kontrollen nådde grensen før alt var gjennomgått. Spør om en mindre del av biblioteket.';
 }
 
 // Path: unifiedCatalog.discovery.semantics
@@ -3923,6 +3944,7 @@ extension on TranslationsNb {
 			'settingsStudio.diagnostics' => 'Diagnostikk',
 			'settingsStudio.activeProfile' => 'Aktiv profil',
 			'seerr.blocklisted' => 'Blokkert',
+			'assistant.ends.checkLimit' => 'Kontrollen nådde grensen før alt var gjennomgått. Spør om en mindre del av biblioteket.',
 			_ => null,
 		};
 	}

@@ -1687,5 +1687,10 @@
   },
   "seerr": {
     "blocklisted": "Blokeret"
+  },
+  "assistant": {
+    "ends": {
+      "checkLimit": "Kontrollen nåede sin grænse, før alt var gennemgået. Spørg om en mindre del af biblioteket."
+    }
   }
 }

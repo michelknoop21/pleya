@@ -1687,5 +1687,10 @@
   },
   "seerr": {
     "blocklisted": "Bloqueado"
+  },
+  "assistant": {
+    "ends": {
+      "checkLimit": "La comprobación alcanzó su límite antes de revisarlo todo. Pregunta por una parte más pequeña de la biblioteca."
+    }
   }
 }

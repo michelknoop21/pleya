@@ -3110,7 +3110,8 @@
       "unknownLibrary": "Die bibliotheek ken ik niet.",
       "operationUnavailable": "Deze opdracht kon niet worden uitgevoerd met de beschikbare serverfuncties.",
       "permissionDenied": "Je hebt geen toestemming voor deze beheeropdracht op de server.",
-      "malformedToolCall": "Dat ging mis bij het opzoeken. Probeer het nog eens."
+      "malformedToolCall": "Dat ging mis bij het opzoeken. Probeer het nog eens.",
+      "checkLimit": "De controle haalde zijn limiet voordat alles was bekeken. Vraag naar een kleiner deel van de bibliotheek."
     },
     "summonHint": "Houd Play/Pauze ingedrukt om Big P op te roepen",
     "contextAction": "Vraag Big P",

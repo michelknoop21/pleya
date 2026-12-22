@@ -97,6 +97,7 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsTvContextMenuIt tvContextMenu = _TranslationsTvContextMenuIt._(_root);
 	@override late final _TranslationsSettingsStudioIt settingsStudio = _TranslationsSettingsStudioIt._(_root);
 	@override late final _TranslationsSeerrIt seerr = _TranslationsSeerrIt._(_root);
+	@override late final _TranslationsAssistantIt assistant = _TranslationsAssistantIt._(_root);
 }
 
 // Path: app
@@ -1954,6 +1955,16 @@ class _TranslationsSeerrIt extends TranslationsSeerrEn {
 	@override String get blocklisted => 'Bloccato';
 }
 
+// Path: assistant
+class _TranslationsAssistantIt extends TranslationsAssistantEn {
+	_TranslationsAssistantIt._(TranslationsIt root) : this._root = root, super.internal(root);
+
+	final TranslationsIt _root; // ignore: unused_field
+
+	// Translations
+	@override late final _TranslationsAssistantEndsIt ends = _TranslationsAssistantEndsIt._(_root);
+}
+
 // Path: search.filters
 class _TranslationsSearchFiltersIt extends TranslationsSearchFiltersEn {
 	_TranslationsSearchFiltersIt._(TranslationsIt root) : this._root = root, super.internal(root);
@@ -2371,6 +2382,16 @@ class _TranslationsTvMyPleyaSemanticsIt extends TranslationsTvMyPleyaSemanticsEn
 	// Translations
 	@override String tile({required Object title, required Object subtitle}) => '${title}. ${subtitle}';
 	@override String tileWithCount({required Object title, required Object subtitle, required Object count}) => '${title}. ${subtitle}. ${count}';
+}
+
+// Path: assistant.ends
+class _TranslationsAssistantEndsIt extends TranslationsAssistantEndsEn {
+	_TranslationsAssistantEndsIt._(TranslationsIt root) : this._root = root, super.internal(root);
+
+	final TranslationsIt _root; // ignore: unused_field
+
+	// Translations
+	@override String get checkLimit => 'Il controllo ha raggiunto il limite prima di esaminare tutto. Chiedi di una parte più piccola della libreria.';
 }
 
 // Path: unifiedCatalog.discovery.semantics
@@ -3923,6 +3944,7 @@ extension on TranslationsIt {
 			'settingsStudio.diagnostics' => 'Diagnostica',
 			'settingsStudio.activeProfile' => 'Profilo attivo',
 			'seerr.blocklisted' => 'Bloccato',
+			'assistant.ends.checkLimit' => 'Il controllo ha raggiunto il limite prima di esaminare tutto. Chiedi di una parte più piccola della libreria.',
 			_ => null,
 		};
 	}

@@ -57,7 +57,9 @@ CASES = [
     ("alleen test/", ["test/widgets/foo_test.dart"],
      dict(flutter="true", server="false", web="false", apple="false", portable="false")),
     ("alleen pleya_server (Go)", ["pleya_server/internal/api/router.go"],
-     dict(flutter="false", server="true", web="false", apple="false", portable="false")),
+     dict(flutter="false", server="true", web="false", relay="false", apple="false", portable="false")),
+    ("alleen server/ (relay)", ["server/main.go"],
+     dict(flutter="true", server="false", web="false", relay="true", portable="false")),
     ("pleya_server/scripts/verify-local.sh", ["pleya_server/scripts/verify-local.sh"],
      dict(flutter="true", server="true", web="false", apple="false", portable="false")),
     ("pleya_web/scripts/build-into-server.sh", ["pleya_web/scripts/build-into-server.sh"],
@@ -79,7 +81,7 @@ CASES = [
     ("ci.yml zelf", [".github/workflows/ci.yml"],
      {"flutter": "true", "ci.yml:server": "true", "server-web.yml:server": "false", "apple": "true"}),
     ("server-web.yml zelf", [".github/workflows/server-web.yml"],
-     {"flutter": "true", "ci.yml:server": "false", "server-web.yml:server": "true", "web": "true"}),
+     {"flutter": "true", "ci.yml:server": "false", "server-web.yml:server": "true", "web": "true", "relay": "true"}),
     ("pleya-verify.yml zelf", [".github/workflows/pleya-verify.yml"],
      dict(flutter="true", apple="true", portable="true")),
     # Twee runnertests lezen of draaien bestanden buiten pleya_verify/.
@@ -91,7 +93,7 @@ CASES = [
      dict(flutter="true", server="false", web="false")),
     # Push op main, handmatig of schema: ci_changed_files.sh geeft dan git ls-files.
     ("push op main (git ls-files)", None,
-     dict(flutter="true", server="true", web="true", apple="true", portable="true")),
+     dict(flutter="true", server="true", web="true", relay="true", apple="true", portable="true")),
 ]
 
 

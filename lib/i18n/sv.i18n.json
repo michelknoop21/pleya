@@ -1687,5 +1687,10 @@
   },
   "seerr": {
     "blocklisted": "Blockerad"
+  },
+  "assistant": {
+    "ends": {
+      "checkLimit": "Kontrollen nådde sin gräns innan allt hade gåtts igenom. Fråga om en mindre del av biblioteket."
+    }
   }
 }

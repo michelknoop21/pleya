@@ -97,6 +97,7 @@ class TranslationsPl extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsTvContextMenuPl tvContextMenu = _TranslationsTvContextMenuPl._(_root);
 	@override late final _TranslationsSettingsStudioPl settingsStudio = _TranslationsSettingsStudioPl._(_root);
 	@override late final _TranslationsSeerrPl seerr = _TranslationsSeerrPl._(_root);
+	@override late final _TranslationsAssistantPl assistant = _TranslationsAssistantPl._(_root);
 }
 
 // Path: app
@@ -1954,6 +1955,16 @@ class _TranslationsSeerrPl extends TranslationsSeerrEn {
 	@override String get blocklisted => 'Zablokowane';
 }
 
+// Path: assistant
+class _TranslationsAssistantPl extends TranslationsAssistantEn {
+	_TranslationsAssistantPl._(TranslationsPl root) : this._root = root, super.internal(root);
+
+	final TranslationsPl _root; // ignore: unused_field
+
+	// Translations
+	@override late final _TranslationsAssistantEndsPl ends = _TranslationsAssistantEndsPl._(_root);
+}
+
 // Path: search.filters
 class _TranslationsSearchFiltersPl extends TranslationsSearchFiltersEn {
 	_TranslationsSearchFiltersPl._(TranslationsPl root) : this._root = root, super.internal(root);
@@ -2371,6 +2382,16 @@ class _TranslationsTvMyPleyaSemanticsPl extends TranslationsTvMyPleyaSemanticsEn
 	// Translations
 	@override String tile({required Object title, required Object subtitle}) => '${title}. ${subtitle}';
 	@override String tileWithCount({required Object title, required Object subtitle, required Object count}) => '${title}. ${subtitle}. ${count}';
+}
+
+// Path: assistant.ends
+class _TranslationsAssistantEndsPl extends TranslationsAssistantEndsEn {
+	_TranslationsAssistantEndsPl._(TranslationsPl root) : this._root = root, super.internal(root);
+
+	final TranslationsPl _root; // ignore: unused_field
+
+	// Translations
+	@override String get checkLimit => 'Sprawdzanie osiągnęło limit, zanim objęło wszystko. Zapytaj o mniejszą część biblioteki.';
 }
 
 // Path: unifiedCatalog.discovery.semantics
@@ -3923,6 +3944,7 @@ extension on TranslationsPl {
 			'settingsStudio.diagnostics' => 'Diagnostyka',
 			'settingsStudio.activeProfile' => 'Aktywny profil',
 			'seerr.blocklisted' => 'Zablokowane',
+			'assistant.ends.checkLimit' => 'Sprawdzanie osiągnęło limit, zanim objęło wszystko. Zapytaj o mniejszą część biblioteki.',
 			_ => null,
 		};
 	}

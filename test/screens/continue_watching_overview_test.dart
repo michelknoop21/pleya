@@ -5,6 +5,8 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pleya/focus/dpad_navigator.dart';
+import 'package:pleya/i18n/strings.g.dart';
 import 'package:pleya/media/ids.dart';
 import 'package:pleya/media/media_backend.dart';
 import 'package:pleya/media/media_hub.dart';
@@ -12,6 +14,9 @@ import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
 import 'package:pleya/media/media_server_client.dart';
 import 'package:pleya/media/server_capabilities.dart';
+import 'package:pleya/navigation/tv/tv_content_route_registry.dart';
+import 'package:pleya/navigation/tv/tv_navigation_coordinator.dart';
+import 'package:pleya/profiles/active_profile_provider.dart';
 import 'package:pleya/providers/continue_watching_hidden_provider.dart';
 import 'package:pleya/providers/discover_provider.dart';
 import 'package:pleya/providers/hidden_libraries_provider.dart';
@@ -21,6 +26,7 @@ import 'package:pleya/providers/multi_server_provider.dart';
 import 'package:pleya/providers/tv_home_projection_provider.dart';
 import 'package:pleya/screens/home/mobile_continue_watching_screen.dart';
 import 'package:pleya/screens/hub_detail_screen.dart';
+import 'package:pleya/screens/media_detail_screen.dart';
 import 'package:pleya/screens/tv/tv_continue_watching_screen.dart';
 import 'package:pleya/services/data_aggregation_service.dart';
 import 'package:pleya/services/multi_server_manager.dart';
@@ -114,6 +120,8 @@ final List<MediaItem> _onDeck = [
 class _FakeAggregationService extends DataAggregationService {
   _FakeAggregationService(super.serverManager);
 
+  List<MediaItem> onDeck = _onDeck;
+
   @override
   Future<OnDeckAggregationResult> getLatestMoviesFromAllServers({
     int? limit,
@@ -126,7 +134,7 @@ class _FakeAggregationService extends DataAggregationService {
     int? limit,
     Set<String>? hiddenLibraryKeys,
     Set<String>? serverIds,
-  }) async => (items: _onDeck, succeededServerIds: serverIds ?? const {'server_1'});
+  }) async => (items: onDeck, succeededServerIds: serverIds ?? const {'server_1'});
 
   @override
   Future<OnDeckAggregationResult> getLatestShowsFromAllServers({
@@ -160,6 +168,15 @@ class _FakeClient implements MediaServerClient {
 
   @override
   Future<ExternalIds> fetchExternalIds(String itemId) async => const ExternalIds();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// No active profile: activation then skips the cross-server source fan-out.
+class _NoActiveProfile extends ChangeNotifier implements ActiveProfileProvider {
+  @override
+  String? get activeId => null;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -214,7 +231,12 @@ void main() {
     multiServer.dispose();
   });
 
-  Future<void> pump(WidgetTester tester, Widget screen, {Size size = const Size(393, 852)}) async {
+  Future<void> pump(
+    WidgetTester tester,
+    Widget screen, {
+    Size size = const Size(393, 852),
+    ActiveProfileProvider? profile,
+  }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -226,6 +248,7 @@ void main() {
           ChangeNotifierProvider<HomeLayoutProvider>.value(value: homeLayout),
           ChangeNotifierProvider<TvHomeProjectionProvider>.value(value: homeProjection),
           ChangeNotifierProvider<ContinueWatchingHiddenProvider>.value(value: hidden),
+          if (profile != null) ChangeNotifierProvider<ActiveProfileProvider>.value(value: profile),
         ],
         child: MaterialApp(theme: monoTheme(dark: true), home: screen),
       ),
@@ -325,6 +348,95 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     final second = tester.widget<TvContinueWatchingCard>(find.byType(TvContinueWatchingCard).at(1));
     expect(second.focusNode!.hasFocus, isTrue, reason: 'DOWN off Series hervatten lands on Films hervatten');
+  });
+
+  testWidgets('TV: Back finds a card that went into another one, and the first card when it is gone', (tester) async {
+    await pump(tester, const Scaffold(body: TvContinueWatchingScreen()), size: const Size(1038, 584));
+    final aggregation = multiServer.aggregationService as _FakeAggregationService;
+    String idOf(String itemId) =>
+        homeProjection.continueWatchingAll!.groups.firstWhere((g) => g.representativeSource.item.id == itemId).groupId;
+    final folded = idOf('f-resume');
+    final gone = idOf('f-old');
+
+    aggregation.continueWatchingCardIds.assign([
+      ['server_1:e-next', 'server_1:f-resume'],
+    ]);
+    aggregation.onDeck = [
+      for (final item in _onDeck)
+        if (!item.id.startsWith('f-')) item,
+    ];
+    await tester.runAsync(discover.refreshContinueWatching);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+
+    final screen = tester.state<TvContinueWatchingScreenState>(find.byType(TvContinueWatchingScreen));
+    FocusNode node(int index) =>
+        tester.widget<TvContinueWatchingCard>(find.byType(TvContinueWatchingCard).at(index)).focusNode!;
+    expect(find.byType(TvContinueWatchingCard), findsNWidgets(2));
+    expect(screen.restoreTvFocus(TvFocusRestoreTarget(itemId: folded)), isTrue);
+    await tester.pumpAndSettle();
+    expect(node(1).hasFocus, isTrue, reason: 'the card it went into, in its own band');
+    expect(screen.restoreTvFocus(TvFocusRestoreTarget(itemId: gone)), isTrue);
+    await tester.pumpAndSettle();
+    expect(node(0).hasFocus, isTrue);
+  });
+
+  testWidgets('TV: More info opens the title, a short Select on a film does not start playing', (tester) async {
+    final opened = <TvNestedRoute>[];
+    Future<Object?> capture(TvNestedRoute route) async {
+      opened.add(route);
+      return null;
+    }
+
+    tvContentRouteRegistry.attach(capture);
+    addTearDown(() => tvContentRouteRegistry.detach(capture));
+    addTearDown(SelectKeyUpSuppressor.clearSuppression);
+    final profile = _NoActiveProfile();
+    addTearDown(profile.dispose);
+    await pump(
+      tester,
+      const Scaffold(body: TvContinueWatchingScreen()),
+      size: const Size(1038, 584),
+      profile: profile,
+    );
+    MediaDetailScreen detail() =>
+        opened.single.builder(tester.element(find.byType(TvContinueWatchingScreen))) as MediaDetailScreen;
+    Future<void> focusCard(int index) async {
+      tester.widget<TvContinueWatchingCard>(find.byType(TvContinueWatchingCard).at(index)).focusNode!.requestFocus();
+      await tester.pump();
+      SelectKeyUpSuppressor.clearSuppression();
+    }
+
+    Future<void> select() async {
+      await tester.sendKeyEvent(LogicalKeyboardKey.select);
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      // Bounded: a player opened by mistake never settles.
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    // Films hervatten: Oppenheimer.
+    await focusCard(1);
+    await select();
+    expect(opened, hasLength(1), reason: 'a page, not the player');
+    expect(detail().metadata.id, 'f-resume');
+    opened.clear();
+
+    // Series hervatten: The Bear, held for the menu.
+    await focusCard(0);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.select);
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
+    await tester.pumpAndSettle();
+    expect(opened, isEmpty, reason: 'the long press only opens the menu');
+    Focus.maybeOf(tester.element(find.text(t.tvContextMenu.moreInfo)), scopeOk: true)!.requestFocus();
+    await tester.pump();
+    SelectKeyUpSuppressor.clearSuppression();
+    await select();
+    expect(detail().metadata.id, 'The Bear-id');
+    expect(detail().initialEpisodeId, 'e-resume');
+    expect(opened.single.restoreTarget?.containerId, tvContinueWatchingSurface);
   });
 
   Future<void> settle(WidgetTester tester) async {

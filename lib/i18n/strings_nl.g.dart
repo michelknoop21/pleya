@@ -4133,6 +4133,7 @@ class _TranslationsAssistantEndsNl extends TranslationsAssistantEndsEn {
 	@override String get operationUnavailable => 'Deze opdracht kon niet worden uitgevoerd met de beschikbare serverfuncties.';
 	@override String get permissionDenied => 'Je hebt geen toestemming voor deze beheeropdracht op de server.';
 	@override String get malformedToolCall => 'Dat ging mis bij het opzoeken. Probeer het nog eens.';
+	@override String get checkLimit => 'De controle haalde zijn limiet voordat alles was bekeken. Vraag naar een kleiner deel van de bibliotheek.';
 }
 
 // Path: assistant.settings
@@ -7575,6 +7576,7 @@ extension on TranslationsNl {
 			'assistant.ends.operationUnavailable' => 'Deze opdracht kon niet worden uitgevoerd met de beschikbare serverfuncties.',
 			'assistant.ends.permissionDenied' => 'Je hebt geen toestemming voor deze beheeropdracht op de server.',
 			'assistant.ends.malformedToolCall' => 'Dat ging mis bij het opzoeken. Probeer het nog eens.',
+			'assistant.ends.checkLimit' => 'De controle haalde zijn limiet voordat alles was bekeken. Vraag naar een kleiner deel van de bibliotheek.',
 			'assistant.summonHint' => 'Houd Play/Pauze ingedrukt om Big P op te roepen',
 			'assistant.contextAction' => 'Vraag Big P',
 			'assistant.settings.title' => 'Big P instellen',
@@ -7883,9 +7885,9 @@ extension on TranslationsNl {
 			'seerrIssues.empty' => 'Geen meldingen in dit overzicht.',
 			'seerrIssues.loadMore' => 'Meer laden',
 			'seerrIssues.video' => 'Beeld',
-			'seerrIssues.audio' => 'Geluid',
 			_ => null,
 		} ?? switch (path) {
+			'seerrIssues.audio' => 'Geluid',
 			'seerrIssues.subtitles' => 'Ondertiteling',
 			'seerrIssues.other' => 'Overig',
 			'seerrIssues.seasonNumber' => ({required Object number}) => 'Seizoen ${number}',
