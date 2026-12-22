@@ -39,6 +39,10 @@ base class _Prefs extends InMemorySharedPreferencesAsync {
   bool failMarker = false;
   bool hangMarker = false;
   bool markerStored = false;
+
+  /// Marker sets: only the write gate sets it, and each set is one call a
+  /// hung store makes it wait on.
+  int markerSets = 0;
   void Function()? onChange;
 
   Future<void> _markerCall() async {
@@ -48,7 +52,10 @@ base class _Prefs extends InMemorySharedPreferencesAsync {
 
   @override
   Future<bool> setBool(String key, bool value, SharedPreferencesOptions options) async {
-    if (key == _marker) await _markerCall();
+    if (key == _marker) {
+      markerSets++;
+      await _markerCall();
+    }
     final result = await super.setBool(key, value, options);
     if (key == _marker) {
       markerStored = value;
@@ -273,6 +280,8 @@ void main() {
   late _Prefs prefs;
   late _Keychain keychain;
   late _Process app;
+
+  int logCount(String needle) => MemoryLogOutput.getLogs().where((e) => e.message.toString().contains(needle)).length;
 
   /// Would a restore after a Caches purge bring back a copy containing [needle]?
   bool usableCopyHolds(String needle) => !prefs.markerStored && (keychain.value?.contains(needle) ?? false);
@@ -538,9 +547,8 @@ void main() {
       await purgeCaches();
       keychain.stall = Completer<void>();
       await start();
-      final watch = Stopwatch()..start();
-      expect(await app.connections.list(), isEmpty);
-      expect(watch.elapsed, lessThan(_timeout * 3));
+      expect(await app.connections.list(), isEmpty); // opens although the read never answers
+      expect(keychain.stall!.isCompleted, isFalse);
       expect(app.backup.lastRestore, LoginCopyRestore.readFailed);
 
       keychain.stall!.complete(); // a late answer restores nothing
@@ -797,11 +805,17 @@ void main() {
       await useShortTimeout();
       await startSignedIn();
       keychain.stall = Completer<void>();
-      final watch = Stopwatch()..start();
+      final setsBefore = prefs.markerSets;
+      MemoryLogOutput.clearLogs();
       await app.bindings.clear();
       await app.connections.clear();
       await app.profiles.clear();
-      expect(watch.elapsed, lessThan(_timeout * 2), reason: 'sign-out does not wait for the keychain');
+      // Returned with the keychain still stalled; the writer waited on one
+      // marker and on no keychain call.
+      expect(keychain.stall!.isCompleted, isFalse);
+      expect(prefs.markerSets - setsBefore, 1);
+      expect(logCount('marker write failed'), 0);
+      expect(logCount('could not mark or delete'), 0);
       expect(usableCopyHolds('"id":"jf-a"'), isFalse);
 
       await kill();
@@ -819,9 +833,11 @@ void main() {
       prefs.hangMarker = true;
       final atStatement = <bool>[];
       app.onSignInStatement = () => atStatement.add(usableCopyHolds('"id":"jf-a"'));
-      final watch = Stopwatch()..start();
-      await app.connections.remove('jf-a');
-      expect(watch.elapsed, lessThan(_timeout * 3));
+      final setsBefore = prefs.markerSets;
+      MemoryLogOutput.clearLogs();
+      await app.connections.remove('jf-a'); // returns although the marker never answers
+      expect(prefs.markerSets - setsBefore, 1);
+      expect(logCount('marker write failed (TimeoutException)'), 1);
       expect(atStatement, isNotEmpty);
       expect(atStatement, everyElement(isFalse));
       await app.settle();
@@ -842,24 +858,31 @@ void main() {
       await startSignedIn();
       prefs.hangMarker = true;
       keychain.stall = Completer<void>();
-      final watch = Stopwatch()..start();
+      final setsBefore = prefs.markerSets;
+      MemoryLogOutput.clearLogs();
       await app.bindings.clear();
       await app.connections.clear();
       await app.profiles.clear();
-      expect(watch.elapsed, lessThan(_timeout * 3), reason: 'one marker wait plus one delete wait, not per statement');
+      expect(keychain.stall!.isCompleted, isFalse);
+      // The writer waits on exactly these: one marker, then one delete.
+      expect(prefs.markerSets - setsBefore, 1);
+      expect(logCount('marker write failed (TimeoutException)'), 1);
+      expect(logCount('could not mark or delete'), 1, reason: 'one delete wait, not one per statement');
     });
 
     test('N6: a hung marker with a working keychain costs one wait for a whole sign-out', () async {
       await useShortTimeout();
       await startSignedIn();
       prefs.hangMarker = true;
-      final watch = Stopwatch()..start();
+      final setsBefore = prefs.markerSets;
+      MemoryLogOutput.clearLogs();
       for (var i = 0; i < 3; i++) {
         await app.connections.upsert(_jellyfin('jf-n$i'));
         await app.settle(); // each write is mirrored and confirmed before the next
       }
-      watch.stop();
-      expect(watch.elapsed, lessThan(_timeout * 2));
+      expect(prefs.markerSets - setsBefore, 1, reason: 'one marker wait for all three writes');
+      expect(logCount('marker write failed (TimeoutException)'), 1);
+      expect(logCount('could not mark or delete'), 0, reason: 'the deletes were answered at once');
       expect(keychain.value, contains('"id":"jf-n2"'));
     });
 
