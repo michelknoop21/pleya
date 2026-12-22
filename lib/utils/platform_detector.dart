@@ -28,17 +28,23 @@ AndroidTvFeatureDetection detectAndroidTvFromSystemFeatures(Iterable<String> fea
   return AndroidTvFeatureDetection(isTv: reasons.isNotEmpty, reasons: reasons);
 }
 
+/// Whether UIKit's device [model] names an iPhone. The iOS app on a Mac is an
+/// iPad app there, whatever it reports.
+bool isIPhoneModel(String model, {required bool isIOSAppOnMac}) => model == 'iPhone' && !isIOSAppOnMac;
+
 /// Service for detecting if the app is running on Android TV or Apple TV.
 class TvDetectionService {
   static TvDetectionService? _instance;
   static bool? _debugAppleTVOverride;
   static bool? _debugTVOverride;
   static bool? _debugIOSAppOnMacOverride;
+  static bool? _debugIPhoneHardwareOverride;
   bool _detected = false;
   bool _forceTv = false;
   bool _isTV = false;
   bool _isAppleTV = false;
   bool _isIOSAppOnMac = false;
+  bool _isIPhoneHardware = false;
   bool _initialized = false;
   List<String> _detectionReasons = const [];
 
@@ -83,6 +89,7 @@ class TvDetectionService {
         _detected = _isAppleTV;
         _detectionReasons = _isAppleTV ? const ['apple_tv'] : const [];
         _isIOSAppOnMac = iosInfo.isiOSAppOnMac;
+        _isIPhoneHardware = isIPhoneModel(iosInfo.model, isIOSAppOnMac: _isIOSAppOnMac);
       }
     }
     _forceTv = forceTv;
@@ -153,6 +160,10 @@ class TvDetectionService {
   /// build). False until detection ran.
   static bool isIOSAppOnMacSync() => _debugIOSAppOnMacOverride ?? _instance?._isIOSAppOnMac == true;
 
+  /// The hardware is an iPhone, whatever the window measures. False until
+  /// detection ran, which `main` awaits before the first frame.
+  static bool isIPhoneHardwareSync() => _debugIPhoneHardwareOverride ?? _instance?._isIPhoneHardware == true;
+
   @visibleForTesting
   static void debugSetAppleTVOverride(bool? value) {
     _debugAppleTVOverride = value;
@@ -169,6 +180,12 @@ class TvDetectionService {
   @visibleForTesting
   static void debugSetIOSAppOnMacOverride(bool? value) {
     _debugIOSAppOnMacOverride = value;
+  }
+
+  /// The device answer in widget tests, where detection never runs.
+  @visibleForTesting
+  static void debugSetIPhoneHardwareOverride(bool? value) {
+    _debugIPhoneHardwareOverride = value;
   }
 
   static List<String> tvDetectionReasonsSync() => _instance?._effectiveDetectionReasons ?? const [];
@@ -248,7 +265,13 @@ class PlatformDetector {
 
   /// Detects if the device is likely a tablet based on screen size
   /// Uses diagonal screen size to determine if device is a tablet
+  ///
+  /// An iPhone never is, and only the device can say so: dividing by the pixel
+  /// ratio makes the 2x iPhone XR and 11 (414x896) measure 7.8 "inches", and a
+  /// Split View iPad window can have that same size and ratio.
   static bool isTablet(BuildContext context) {
+    if (TvDetectionService.isIPhoneHardwareSync()) return false;
+
     final size = MediaQuery.sizeOf(context);
     final diagonal = sqrt(size.width * size.width + size.height * size.height);
     final devicePixelRatio = MediaQuery.devicePixelRatioOf(context);
@@ -265,8 +288,7 @@ class PlatformDetector {
 
   /// A phone running the iOS app: [isPhone] without Android phones and without
   /// the iOS app on a Mac. For surfaces that follow the iPhone northstar set
-  /// (DEC-090), which has no Android counterpart. Inherits [isTablet]'s
-  /// classification, so 2x iPhones (XR, 11) still count as tablets.
+  /// (DEC-090), which has no Android counterpart.
   static bool isIPhone(BuildContext context) {
     return isHandheldIOS(context) && isPhone(context) && !TvDetectionService.isIOSAppOnMacSync();
   }
