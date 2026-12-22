@@ -1509,8 +1509,11 @@ aflevering die los uit Verder kijken komt, blijft op de gekozen bron.
 De detailpagina ontvangt optioneel een `UnifiedMediaRouteContext`. Wanneer meer dan één bron bestaat:
 
 ```
-Bron: NAS • Films 4K              [ Wijzigen ]
+4K (HEVC)   English (EAC3 5.1)   Nederlands   NAS · 2 bronnen  [ Wijzigen ]
 ```
+
+Op TV staat de bron zo op de sporenregel onder de acties (T2, 22 december 2026); iPhone heeft een rij in
+de techtabel, iPad en desktop een eigen bronregel.
 
 Regels: Wijzigen is op TV de focusstop onder de actierij; DOWN gaat daarna naar de seizoenen of de
 rail, UP terug naar Afspelen. Wijzigen opent dezelfde source picker in detailsmodus. Blijft de hoofdbron de pagina, dan

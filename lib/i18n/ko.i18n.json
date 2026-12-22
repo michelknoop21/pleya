@@ -373,6 +373,14 @@
     "optimizedForStreaming": "스트리밍 최적화",
     "has64bitOffsets": "64비트 오프셋"
   },
+  "detailActions": {
+    "watchlist": "목록",
+    "trailer": "예고편",
+    "watched": "시청함",
+    "download": "다운로드",
+    "more": "더보기",
+    "timeLeft": "${time} 남음"
+  },
   "mediaMenu": {
     "watch": "시청",
     "manage": "관리",
@@ -1489,6 +1497,7 @@
     "noneReachableTitle": "현재 연결할 수 있는 소스가 없습니다.",
     "reauthRequiredTitle": "이 콘텐츠를 보려면 다시 로그인하세요.",
     "manageServers": "서버 관리",
+    "source": "소스",
     "sourceLabel": "소스: ${source}",
     "change": "변경",
     "playbackFailedTitle": "이 소스를 재생할 수 없습니다.",

@@ -48,6 +48,7 @@ class TranslationsIt extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsSearchIt search = _TranslationsSearchIt._(_root);
 	@override late final _TranslationsHotkeysIt hotkeys = _TranslationsHotkeysIt._(_root);
 	@override late final _TranslationsFileInfoIt fileInfo = _TranslationsFileInfoIt._(_root);
+	@override late final _TranslationsDetailActionsIt detailActions = _TranslationsDetailActionsIt._(_root);
 	@override late final _TranslationsMediaMenuIt mediaMenu = _TranslationsMediaMenuIt._(_root);
 	@override late final _TranslationsRateSheetIt rateSheet = _TranslationsRateSheetIt._(_root);
 	@override late final _TranslationsAccessibilityIt accessibility = _TranslationsAccessibilityIt._(_root);
@@ -499,6 +500,21 @@ class _TranslationsFileInfoIt extends TranslationsFileInfoEn {
 	@override String get duration => 'Durata';
 	@override String get optimizedForStreaming => 'Ottimizzato per lo streaming';
 	@override String get has64bitOffsets => 'Offset a 64-bit';
+}
+
+// Path: detailActions
+class _TranslationsDetailActionsIt extends TranslationsDetailActionsEn {
+	_TranslationsDetailActionsIt._(TranslationsIt root) : this._root = root, super.internal(root);
+
+	final TranslationsIt _root; // ignore: unused_field
+
+	// Translations
+	@override String get watchlist => 'Lista';
+	@override String get trailer => 'Trailer';
+	@override String get watched => 'Visto';
+	@override String get download => 'Scarica';
+	@override String get more => 'Altro';
+	@override String timeLeft({required Object time}) => 'restano ${time}';
 }
 
 // Path: mediaMenu
@@ -1769,6 +1785,7 @@ class _TranslationsSourcePickerIt extends TranslationsSourcePickerEn {
 	@override String get noneReachableTitle => 'Nessuna fonte è raggiungibile al momento.';
 	@override String get reauthRequiredTitle => 'Accedi di nuovo per raggiungere questo titolo.';
 	@override String get manageServers => 'Gestisci server';
+	@override String get source => 'Fonte';
 	@override String sourceLabel({required Object source}) => 'Fonte: ${source}';
 	@override String get change => 'Cambia';
 	@override String get playbackFailedTitle => 'Impossibile riprodurre questa fonte.';
@@ -2697,6 +2714,12 @@ extension on TranslationsIt {
 			'fileInfo.duration' => 'Durata',
 			'fileInfo.optimizedForStreaming' => 'Ottimizzato per lo streaming',
 			'fileInfo.has64bitOffsets' => 'Offset a 64-bit',
+			'detailActions.watchlist' => 'Lista',
+			'detailActions.trailer' => 'Trailer',
+			'detailActions.watched' => 'Visto',
+			'detailActions.download' => 'Scarica',
+			'detailActions.more' => 'Altro',
+			'detailActions.timeLeft' => ({required Object time}) => 'restano ${time}',
 			'mediaMenu.watch' => 'Guarda',
 			'mediaMenu.manage' => 'Gestisci',
 			'mediaMenu.moreWaysToWatch' => 'Altri modi di guardare',
@@ -2851,14 +2874,14 @@ extension on TranslationsIt {
 			'messages.metadataRefreshStarted' => ({required Object title}) => 'Aggiornamento metadati per "${title}"',
 			'messages.metadataRefreshFailed' => 'Errore aggiornamento metadati',
 			'messages.logoutConfirm' => 'Sei sicuro di volerti disconnettere?',
+			_ => null,
+		} ?? switch (path) {
 			'messages.noSeasonsFound' => 'Nessuna stagione trovata',
 			'messages.seasonsLoadFailed' => 'Impossibile caricare le stagioni',
 			'messages.noEpisodesFound' => 'Nessun episodio trovato nella prima stagione',
 			'messages.noEpisodesFoundGeneral' => 'Nessun episodio trovato',
 			'messages.episodesLoadFailed' => 'Impossibile caricare gli episodi',
 			'messages.noResultsFound' => 'Nessun risultato',
-			_ => null,
-		} ?? switch (path) {
 			'messages.sleepTimerSet' => ({required Object label}) => 'Imposta timer spegnimento per ${label}',
 			'messages.noItemsAvailable' => 'Nessun elemento disponibile',
 			'messages.failedToCreatePlayQueueNoItems' => 'Impossibile creare la coda di riproduzione - nessun elemento',
@@ -3365,14 +3388,14 @@ extension on TranslationsIt {
 			'companionRemote.session.startingServer' => 'Avvio del server remoto...',
 			'companionRemote.session.failedToCreate' => 'Impossibile avviare il server remoto:',
 			'companionRemote.session.hostAddress' => 'Indirizzo host',
+			_ => null,
+		} ?? switch (path) {
 			'companionRemote.session.connected' => 'Connesso',
 			'companionRemote.session.serverRunning' => 'Server remoto attivo',
 			'companionRemote.session.serverStopped' => 'Server remoto arrestato',
 			'companionRemote.session.serverRunningDescription' => 'I dispositivi mobili sulla tua rete possono connettersi a questa app',
 			'companionRemote.session.serverStoppedDescription' => 'Avvia il server per consentire ai dispositivi mobili di connettersi',
 			'companionRemote.session.usePhoneToControl' => 'Usa il tuo dispositivo mobile per controllare questa app',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.session.startServer' => 'Avvia server',
 			'companionRemote.session.stopServer' => 'Arresta server',
 			'companionRemote.session.minimize' => 'Riduci',
@@ -3708,6 +3731,7 @@ extension on TranslationsIt {
 			'sourcePicker.noneReachableTitle' => 'Nessuna fonte è raggiungibile al momento.',
 			'sourcePicker.reauthRequiredTitle' => 'Accedi di nuovo per raggiungere questo titolo.',
 			'sourcePicker.manageServers' => 'Gestisci server',
+			'sourcePicker.source' => 'Fonte',
 			'sourcePicker.sourceLabel' => ({required Object source}) => 'Fonte: ${source}',
 			'sourcePicker.change' => 'Cambia',
 			'sourcePicker.playbackFailedTitle' => 'Impossibile riprodurre questa fonte.',

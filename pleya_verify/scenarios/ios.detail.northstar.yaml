@@ -29,8 +29,13 @@ steps:
   - settle: 2000
   - assert: {id: media-detail.play, insideViewport: true, minimumTapTarget: 44}
   - assert: {id: media-detail.play-from-start, present: false}
-  - assert: {id: "media-detail.action[rate]", insideViewport: true, minimumTapTarget: 44}
+  # I2 (A-05): Beoordeel staat onder Meer. De overige acties staan op één rij.
   - assert: {id: "media-detail.action[watched]", insideViewport: true, minimumTapTarget: 44}
+  - assert: {id: "media-detail.action[rate]", present: false}
   - assert: {id: "media-detail.action[download]", insideViewport: true, minimumTapTarget: 44}
+  - assert: {id: "media-detail.action[download]", rightOf: "media-detail.action[watched]"}
+  - assert: {id: "media-detail.action[download]", sameRow: "media-detail.action[watched]"}
   - assert: {id: "media-detail.action[more]", insideViewport: true, minimumTapTarget: 44}
+  - assert: {id: "media-detail.action[more]", rightOf: "media-detail.action[download]"}
+  - assert: {id: "media-detail.action[more]", sameRow: "media-detail.action[watched]"}
   - snapshot: detail-film-northstar
