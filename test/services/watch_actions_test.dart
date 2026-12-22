@@ -178,6 +178,19 @@ class _PartlyFailing extends _HealthyClient {
   }
 }
 
+/// Runs [onWrite] after each mark, as a viewer who does something meanwhile.
+class _Interrupted extends _HealthyClient {
+  _Interrupted(super.id, {super.seasons, super.episodes, this.onWrite});
+
+  final Future<void> Function(MediaItem item)? onWrite;
+
+  @override
+  Future<void> markWatched(MediaItem item) async {
+    await super.markWatched(item);
+    await onWrite?.call(item);
+  }
+}
+
 class _Profiles extends ChangeNotifier implements ActiveProfileProvider {
   _Profiles(this.id);
 
@@ -1108,8 +1121,23 @@ void main() {
           MediaItem(id: 'show', backend: MediaBackend.plex, kind: MediaKind.show, title: 'Dune', serverId: server);
       MediaItem season(int number) =>
           MediaItem(id: 'season-$number', backend: MediaBackend.plex, kind: MediaKind.season, index: number);
-      final first = _HealthyClient('a', seasons: [season(1), season(2)]);
-      final second = _HealthyClient('b', seasons: [season(0), season(1), season(2), season(3)]);
+      MediaItem episode(int season) => MediaItem(
+        id: 'ep-$season',
+        backend: MediaBackend.plex,
+        kind: MediaKind.episode,
+        parentIndex: season,
+        index: 1,
+      );
+      final first = _HealthyClient(
+        'a',
+        seasons: [season(1), season(2)],
+        episodes: [for (var n = 1; n <= 2; n++) episode(n)],
+      );
+      final second = _HealthyClient(
+        'b',
+        seasons: [season(0), season(1), season(2), season(3)],
+        episodes: [for (var n = 0; n <= 3; n++) episode(n)],
+      );
       serverManager
         ..debugRegisterClientForTesting(first)
         ..debugRegisterClientForTesting(second);
@@ -1171,6 +1199,7 @@ void main() {
             id: 'ep-$n',
             backend: MediaBackend.plex,
             kind: MediaKind.episode,
+            parentId: 'season-1',
             grandparentId: 'show',
             parentIndex: 1,
             index: n,
@@ -1221,6 +1250,63 @@ void main() {
         });
       }
 
+      /// The marks b gets when the viewer does [meanwhile] after the first one.
+      Future<List<String>> interrupted(WidgetTester tester, void Function() meanwhile) async {
+        await pumpTree(tester);
+        final other = _Interrupted(
+          'b',
+          seasons: [season('b')],
+          episodes: episodes(5),
+          onWrite: (item) async {
+            if (item.id == 'ep-1') meanwhile();
+          },
+        );
+        serverManager
+          ..debugRegisterClientForTesting(_HealthyClient('a', seasons: [season('a')], episodes: episodes(4)))
+          ..debugRegisterClientForTesting(other);
+        await tester.runAsync(
+          () => WatchCopyWriter(serverManager, offlineWatch, null).writeFor(source('a'), source('b'), watched: true),
+        );
+        return [for (final w in other.writes) w.itemId];
+      }
+
+      testWidgets('leaves an episode alone that the viewer marked meanwhile', (tester) async {
+        expect(await interrupted(tester, () => WatchMarkOrder.next('b:ep-3')), ['ep-1', 'ep-2', 'ep-4']);
+      });
+
+      for (final key in ['a:season-1', 'a:show', 'b:season-1']) {
+        testWidgets('stops when the viewer marked $key again meanwhile', (tester) async {
+          expect(await interrupted(tester, () => WatchMarkOrder.next(key)), ['ep-1']);
+        });
+      }
+
+      testWidgets('announces every episode, and only the last one asks for a refetch', (tester) async {
+        final events = <WatchStateEvent>[];
+        final sub = WatchStateNotifier().stream.listen(events.add);
+        addTearDown(sub.cancel);
+
+        // The last one fails and is queued: it still closes the mark.
+        await mark(tester, watched: true, failures: {'ep-2': const SocketException('gone')});
+        await tester.pump();
+
+        expect([for (final e in events) (e.itemId, e.moreToCome)], [('ep-1', true), ('ep-2', true), ('ep-2', false)]);
+      });
+
+      testWidgets('closes on the last episode that landed', (tester) async {
+        final events = <WatchStateEvent>[];
+        final sub = WatchStateNotifier().stream.listen(events.add);
+        addTearDown(sub.cancel);
+
+        await mark(
+          tester,
+          watched: true,
+          failures: {'ep-2': MediaServerHttpException(type: MediaServerHttpErrorType.unknown, statusCode: 404)},
+        );
+        await tester.pump();
+
+        expect([for (final e in events) (e.itemId, e.moreToCome)], [('ep-1', true), ('ep-1', false)]);
+      });
+
       testWidgets('a refusal halfway is a miss to report', (tester) async {
         final (outcome, other) = await mark(
           tester,
@@ -1232,8 +1318,7 @@ void main() {
         expect(outcome, WatchCopyOutcome.skipped);
       });
 
-      // Three hundred: a mark must still know it is the newest at the last one.
-      testWidgets('gets them from a mark on the page too, whatever a season says about its length', (tester) async {
+      Future<List<({String itemId, bool watched})>> reachedFrom(WidgetTester tester, Set<String> reached) async {
         await pumpTree(tester);
         final other = _HealthyClient('b', seasons: [season('b')], episodes: episodes(301));
         serverManager
@@ -1263,16 +1348,25 @@ void main() {
         );
 
         await tester.runAsync(
-          () => WatchCopyWriter(serverManager, offlineWatch, null).reachOtherSources(
-            title,
-            season('a'),
-            {'a:season-1'},
-            watched: false,
-            stamp: WatchMarkOrder.next('a:season-1'),
-          ),
+          () => WatchCopyWriter(
+            serverManager,
+            offlineWatch,
+            null,
+          ).reachOtherSources(title, season('a'), reached, watched: false, stamp: WatchMarkOrder.next('a:season-1')),
         );
 
-        expect(other.writes, [for (var n = 1; n <= 300; n++) (itemId: 'ep-$n', watched: false)]);
+        return other.writes;
+      }
+
+      // Three hundred: a mark must still know it is the newest at the last one.
+      testWidgets('gets them from a mark on the page too, whatever a season says about its length', (tester) async {
+        expect(await reachedFrom(tester, {'a:season-1'}), [
+          for (var n = 1; n <= 300; n++) (itemId: 'ep-$n', watched: false),
+        ]);
+      });
+
+      testWidgets('is not written twice when the caller writes to that season itself', (tester) async {
+        expect(await reachedFrom(tester, {'a:season-1', 'b:season-1'}), isEmpty);
       });
     });
 
@@ -1300,6 +1394,38 @@ void main() {
 
       final outcome = await tester.runAsync(
         () => WatchCopyWriter(serverManager, offlineWatch, null).writeFor(source(a[1]), source(b[1]), watched: true),
+      );
+
+      expect(outcome, WatchCopyOutcome.leftAlone);
+      expect(other.writes, isEmpty);
+    });
+
+    testWidgets('an episode without a date reads them too: its number can be of another one', (tester) async {
+      await pumpTree(tester);
+      MediaItem episode(String server, int number, int? tmdb) => MediaItem(
+        id: 'ep-$number',
+        backend: MediaBackend.jellyfin,
+        kind: MediaKind.episode,
+        title: 'Firefly',
+        serverId: server,
+        grandparentId: 'show',
+        parentIndex: 1,
+        index: number,
+        raw: {
+          if (tmdb != null) 'ProviderIds': {'Tmdb': '$tmdb'},
+        },
+      );
+      final a = episode('a', 1, 101);
+      final b = [episode('b', 1, null), episode('b', 2, 101)];
+      final other = _HealthyClient('b', episodes: b);
+      serverManager
+        ..debugRegisterClientForTesting(_HealthyClient('a', episodes: [a]))
+        ..debugRegisterClientForTesting(other);
+      UnifiedMediaSource source(MediaItem item) =>
+          UnifiedMediaSource.fromItem(item, externalIds: const ExternalIds(tvdb: 1));
+
+      final outcome = await tester.runAsync(
+        () => WatchCopyWriter(serverManager, offlineWatch, null).writeFor(source(a), source(b.first), watched: true),
       );
 
       expect(outcome, WatchCopyOutcome.leftAlone);

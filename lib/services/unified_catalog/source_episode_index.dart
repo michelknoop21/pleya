@@ -39,7 +39,10 @@ class SourceEpisodes {
   SourceEpisodes(Iterable<MediaItem> episodes) {
     for (final episode in episodes) {
       final coordinate = episodeCoordinateOf(episode);
-      if (coordinate == null) continue;
+      if (coordinate == null) {
+        if (episode.isEpisode) _unnumbered.add(episode);
+        continue;
+      }
       if (_byCoordinate.containsKey(coordinate)) _doubled.add(coordinate);
       _byCoordinate[coordinate] = episode;
     }
@@ -48,6 +51,10 @@ class SourceEpisodes {
 
   final Map<EpisodeCoordinate, MediaItem> _byCoordinate = {};
   final Set<EpisodeCoordinate> _doubled = {};
+
+  /// Episodes whose season or number the server does not know. They name nothing
+  /// on another server, but a mark on their season does reach them.
+  final List<MediaItem> _unnumbered = [];
 
   /// The numbers a file with several episodes holds beyond its own.
   late final Set<EpisodeCoordinate> _insideDoubleFile = {
@@ -58,7 +65,7 @@ class SourceEpisodes {
   late final Map<DateTime, List<MediaItem>> _byDay = () {
     final days = <DateTime, List<MediaItem>>{};
     for (final item in _byCoordinate.values) {
-      final day = airDateOf(item);
+      final day = isSpecialSeasonNumber(item.parentIndex) ? null : airDateOf(item);
       if (day != null) (days[day] ??= []).add(item);
     }
     return days;
@@ -107,17 +114,41 @@ class SourceEpisodes {
 
   /// Whether [mine] of [mineIn] and [theirs] of [theirsIn], two rows with one
   /// number, are one episode. On top of what the rows say themselves
-  /// ([matchEpisodes]) their lists can prove a shift: the dates differ, and one
-  /// of the two aired under another number on the other server. The rows out of
-  /// the lists are compared, because a page's own row can lack their numbers.
+  /// ([matchEpisodes]) their lists can prove that the number moved: one of the
+  /// two is on the other server under another number. A row without a date is
+  /// only judged by the date of the other where the season has moved for sure:
+  /// two episodes of one evening share a date too. The rows out of the lists
+  /// are compared, because a page's own row can lack their numbers.
   static EpisodeMatch match(MediaItem mine, SourceEpisodes? mineIn, MediaItem theirs, SourceEpisodes? theirsIn) {
+    final match = _matchOnOwnProof(mine, mineIn, theirs, theirsIn);
+    if (match != EpisodeMatch.unknown || mineIn == null || theirsIn == null) return match;
+    if (airDateOf(mineIn._listed(mine) ?? mine) != null && airDateOf(theirsIn._listed(theirs) ?? theirs) != null) {
+      return match;
+    }
+    if (!mineIn._shiftedSeasons(theirsIn).contains(mine.parentIndex)) return match;
+    return _isElsewhere(mine, mineIn, theirs, theirsIn) ? EpisodeMatch.different : match;
+  }
+
+  static EpisodeMatch _matchOnOwnProof(
+    MediaItem mine,
+    SourceEpisodes? mineIn,
+    MediaItem theirs,
+    SourceEpisodes? theirsIn,
+  ) {
     final a = mineIn?._listed(mine) ?? mine;
     final b = theirsIn?._listed(theirs) ?? theirs;
     final match = matchEpisodes(a, b, seriesWide: _wide(mineIn, theirsIn));
-    if (match != EpisodeMatch.unknown || !airedOnOtherDays(a, b)) return match;
-    final shifted = theirsIn?._elsewhere(a, mineIn) != null || mineIn?._elsewhere(b, theirsIn) != null;
-    return shifted ? EpisodeMatch.different : EpisodeMatch.unknown;
+    if (match != EpisodeMatch.unknown) return match;
+    final moved =
+        theirsIn?._elsewhereOnNumber(a, mineIn) != null ||
+        mineIn?._elsewhereOnNumber(b, theirsIn) != null ||
+        airedOnOtherDays(a, b) && _isElsewhere(a, mineIn, b, theirsIn);
+    return moved ? EpisodeMatch.different : EpisodeMatch.unknown;
   }
+
+  static bool _isElsewhere(MediaItem mine, SourceEpisodes? mineIn, MediaItem theirs, SourceEpisodes? theirsIn) =>
+      theirsIn?._elsewhere(mineIn?._listed(mine) ?? mine, mineIn) != null ||
+      mineIn?._elsewhere(theirsIn?._listed(theirs) ?? theirs, theirsIn) != null;
 
   /// The episodes here that can stand at their number in the order of [own].
   /// Not a different episode, not one [own] has under another number or inside
@@ -137,9 +168,16 @@ class SourceEpisodes {
         .map((e) => e.value);
   }
 
+  /// Whether this list says anything about season [number]. An answer without
+  /// it proves nothing about what the season holds.
+  bool knowsSeason(int number) =>
+      _byCoordinate.keys.followedBy(_doubled).any((at) => at.season == number) ||
+      _unnumbered.any((e) => e.parentIndex == number);
+
   /// The episodes of season [number] here that [mine] has in that season too,
   /// or null when that is all of them: then the season itself can be marked.
   List<MediaItem>? sharedOfSeason(int number, SourceEpisodes mine) {
+    if (!knowsSeason(number) || !mine.knowsSeason(number)) return const [];
     final shifted = _shiftedSeasons(mine);
     bool has(EpisodeCoordinate at) =>
         mine._byCoordinate.containsKey(at) || mine._doubled.contains(at) || mine._insideDoubleFile.contains(at);
@@ -149,49 +187,87 @@ class SourceEpisodes {
         final last = _lastNumberOf(episode);
         if ([for (var n = at.episode; n <= last; n++) (season: at.season, episode: n)].every(has)) return true;
       }
-      return mine._provenElsewhere(episode, this, shifted)?.parentIndex == number;
+      final found = mine._provenElsewhere(episode, this, shifted);
+      return found?.parentIndex == number && mine._tellsApart(episode, found!, this);
     }
 
     final inSeason = _byCoordinate.entries.where((e) => e.key.season == number);
+    // A row that names no season can sit in this one.
+    final unnumbered = _unnumbered.where((e) => e.parentIndex == null || e.parentIndex == number);
     final shared = [
       for (final e in inSeason)
         if (isShared(e.key, e.value)) e.value,
+      for (final episode in unnumbered)
+        if (mine._hasUnnumbered(episode, this)) episode,
     ];
-    final whole = shared.length == inSeason.length && _doubled.where((at) => at.season == number).every(has);
+    final whole =
+        shared.length == inSeason.length + unnumbered.length && _doubled.where((at) => at.season == number).every(has);
     return whole ? null : shared;
   }
 
-  /// The seasons in which a number names another episode here than in [other].
-  Set<int> _shiftedSeasons(SourceEpisodes other) => {
+  /// Whether [theirs], a row without a number, is here without one as well: on
+  /// its own provider number, or as the only one of its day on both servers.
+  bool _hasUnnumbered(MediaItem theirs, SourceEpisodes theirsIn) {
+    List<MediaItem> sameDay(SourceEpisodes list) => [
+      for (final e in list._unnumbered)
+        if (e.parentIndex == theirs.parentIndex && airDateOf(e) == airDateOf(theirs)) e,
+    ];
+    if (_unnumbered.any((e) => e.parentIndex == theirs.parentIndex && matchEpisodes(e, theirs) == EpisodeMatch.same)) {
+      return true;
+    }
+    if (airDateOf(theirs) == null || sameDay(theirsIn).length != 1) return false;
+    final here = sameDay(this);
+    return here.length == 1 && matchEpisodes(here.single, theirs) != EpisodeMatch.different;
+  }
+
+  final Expando<Set<int>> _shiftedFrom = Expando();
+
+  /// The regular seasons in which a number names another episode here than in
+  /// [other].
+  Set<int> _shiftedSeasons(SourceEpisodes other) => _shiftedFrom[other] ??= {
     for (final MapEntry(key: at, value: item) in _byCoordinate.entries)
-      if (other.at(at) case final theirs? when match(item, this, theirs, other) == EpisodeMatch.different) at.season,
+      if (!isSpecialSeasonNumber(at.season))
+        if (other.at(at) case final theirs? when _matchOnOwnProof(item, this, theirs, other) == EpisodeMatch.different)
+          at.season,
   };
 
   /// [_elsewhere], but a shared air date only counts in a season that is known
   /// to be [shifted]: a season out on one day has the date on every episode.
-  MediaItem? _provenElsewhere(MediaItem theirs, SourceEpisodes theirsIn, Set<int> shifted) {
-    final found = _elsewhere(theirs, theirsIn);
-    if (found == null || shifted.contains(theirs.parentIndex)) return found;
-    final match = matchEpisodes(theirs, found, seriesWide: _wide(this, theirsIn));
-    return match == EpisodeMatch.same ? found : null;
+  MediaItem? _provenElsewhere(MediaItem theirs, SourceEpisodes theirsIn, Set<int> shifted) =>
+      shifted.contains(theirs.parentIndex) ? _elsewhere(theirs, theirsIn) : _elsewhereOnNumber(theirs, theirsIn);
+
+  /// Whether [found] here really is [theirs], and not just an episode of the
+  /// same day: this server must have as many of that day as the other one.
+  bool _tellsApart(MediaItem theirs, MediaItem found, SourceEpisodes theirsIn) {
+    if (matchEpisodes(theirs, found, seriesWide: _wide(this, theirsIn)) == EpisodeMatch.same) return true;
+    final there = theirsIn._byDay[airDateOf(theirs)]?.length ?? 0;
+    return there <= (_byDay[airDateOf(found)]?.length ?? 0);
   }
 
   /// The regular episode here that [theirs] is under another number: on its own
   /// provider number, else on its air date.
   MediaItem? _elsewhere(MediaItem theirs, SourceEpisodes? theirsIn) {
-    final at = episodeCoordinateOf(theirs);
+    final onNumber = _elsewhereOnNumber(theirs, theirsIn);
     final day = airDateOf(theirs);
+    if (onNumber != null || day == null) return onNumber;
+    final at = episodeCoordinateOf(theirs);
     final wide = _wide(this, theirsIn);
-    bool isElsewhere(MediaItem item) => episodeCoordinateOf(item) != at && !isSpecialSeasonNumber(item.parentIndex);
-    for (final number in episodeNumbersOf(theirs).values) {
-      for (final item in (_byNumber[number] ?? const <MediaItem>[]).where(isElsewhere)) {
-        if (matchEpisodes(theirs, item, seriesWide: wide) == EpisodeMatch.same) return item;
+    for (final offset in const [0, -1, 1]) {
+      for (final item in _byDay[day.add(Duration(days: offset))] ?? const <MediaItem>[]) {
+        if (episodeCoordinateOf(item) == at) continue;
+        if (matchEpisodes(theirs, item, seriesWide: wide) != EpisodeMatch.different) return item;
       }
     }
-    if (day == null) return null;
-    for (final offset in const [0, -1, 1]) {
-      for (final item in (_byDay[day.add(Duration(days: offset))] ?? const <MediaItem>[]).where(isElsewhere)) {
-        if (matchEpisodes(theirs, item, seriesWide: wide) != EpisodeMatch.different) return item;
+    return null;
+  }
+
+  MediaItem? _elsewhereOnNumber(MediaItem theirs, SourceEpisodes? theirsIn) {
+    final at = episodeCoordinateOf(theirs);
+    final wide = _wide(this, theirsIn);
+    for (final number in episodeNumbersOf(theirs).values) {
+      for (final item in _byNumber[number] ?? const <MediaItem>[]) {
+        if (episodeCoordinateOf(item) == at || isSpecialSeasonNumber(item.parentIndex)) continue;
+        if (matchEpisodes(theirs, item, seriesWide: wide) == EpisodeMatch.same) return item;
       }
     }
     return null;

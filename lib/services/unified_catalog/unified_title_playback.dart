@@ -40,6 +40,9 @@ class UnifiedPlayTarget {
   final Duration? carriedResume;
 }
 
+/// A row that may be a copy of an episode, and the list it stands in.
+typedef _Copy = ({MediaItem item, SourceEpisodes? list});
+
 class UnifiedTitlePlayback {
   UnifiedTitlePlayback({
     required this.routeContext,
@@ -152,6 +155,7 @@ class UnifiedTitlePlayback {
     final ownList = lists[_ownSource(current)?.sourceKey];
     final numbering = ownList ?? SourceEpisodes([current]);
     final merged = <EpisodeCoordinate, MediaItem>{};
+    final fitting = <SourceEpisodes>[];
     for (final list in lists.values) {
       final here = list.at(coordinate);
       // Without that server's list, one that has another episode here is on
@@ -161,9 +165,10 @@ class UnifiedTitlePlayback {
           SourceEpisodes.match(current, null, here, list) == EpisodeMatch.different) {
         continue;
       }
-      for (final episode in list.beside(numbering)) {
-        merged.putIfAbsent(episodeCoordinateOf(episode)!, () => episode);
-      }
+      fitting.add(list);
+    }
+    for (final episode in _inOneOrder(numbering, fitting)) {
+      merged.putIfAbsent(episodeCoordinateOf(episode)!, () => episode);
     }
     if (!merged.containsKey(coordinate)) return own;
 
@@ -191,6 +196,53 @@ class UnifiedTitlePlayback {
     if (pickAt == null) return pick;
     final carried = _carried(_copiesAt(pickAt, allowed, lists, pick), pick);
     return carried == null ? pick : pick.copyWith(viewOffsetMs: carried.inMilliseconds);
+  }
+
+  /// The episodes of [lists] that fit the numbering of [leading], and that of
+  /// every list before them: [leading] can be a server without dates or
+  /// numbers, which two servers that contradict each other both fit.
+  static List<MediaItem> _inOneOrder(SourceEpisodes leading, Iterable<SourceEpisodes> lists) {
+    final before = <SourceEpisodes>[];
+    final fitting = <MediaItem>[];
+    for (final list in lists) {
+      if (identical(list, leading)) {
+        fitting.addAll(list.all);
+        continue;
+      }
+      var episodes = list.beside(leading).toList();
+      for (final other in before) {
+        final beside = {for (final e in list.beside(other)) e.id};
+        // Which Specials fit is up to [leading] alone.
+        episodes = [...episodes.where((e) => isSpecialSeasonNumber(e.parentIndex) || beside.contains(e.id))];
+      }
+      before.add(list);
+      fitting.addAll(episodes);
+    }
+    return fitting;
+  }
+
+  /// The [copies] of [like] that can all be one episode, in their own order. A
+  /// proven copy goes first, then the source order: [like] can be a row without
+  /// dates or numbers, which two different episodes both fit.
+  static List<_Copy> _coherent(MediaItem like, SourceEpisodes? own, List<_Copy> copies, {bool proven = false}) {
+    final matches = [
+      for (final c in copies)
+        c.item.globalKey == like.globalKey ? EpisodeMatch.same : SourceEpisodes.match(like, own, c.item, c.list),
+    ];
+    final kept = <int>{};
+    for (final wanted in [EpisodeMatch.same, if (!proven) EpisodeMatch.unknown]) {
+      for (final (i, copy) in copies.indexed) {
+        if (matches[i] != wanted) continue;
+        final fits = kept.every(
+          (k) => SourceEpisodes.match(copies[k].item, copies[k].list, copy.item, copy.list) != EpisodeMatch.different,
+        );
+        if (fits) kept.add(i);
+      }
+    }
+    return [
+      for (final (i, copy) in copies.indexed)
+        if (kept.contains(i)) copy,
+    ];
   }
 
   MediaItem? _queuedFor(MediaItem current, MediaItem? queued, {required bool forward}) {
@@ -236,11 +288,9 @@ class UnifiedTitlePlayback {
     if (lists.isEmpty) return onDeck;
 
     final byCoordinate = <EpisodeCoordinate, Map<String, MediaItem>>{};
-    final page = lists[routeContext.pageSourceKey] ?? (onDeck == null ? null : SourceEpisodes([onDeck]));
-    for (final list in lists.values) {
-      for (final episode in page == null ? list.all : list.beside(page)) {
-        (byCoordinate[episodeCoordinateOf(episode)!] ??= {})[episode.globalKey] = gate.freshen(episode);
-      }
+    final page = lists[routeContext.pageSourceKey] ?? (onDeck == null ? lists.values.first : SourceEpisodes([onDeck]));
+    for (final episode in _inOneOrder(page, lists.values)) {
+      (byCoordinate[episodeCoordinateOf(episode)!] ??= {})[episode.globalKey] = gate.freshen(episode);
     }
     final rows = byCoordinate.values.where((copies) => !isSpecialSeasonNumber(copies.values.first.parentIndex)).toList()
       ..sort((a, b) => _compareEpisodes(a.values.first, b.values.first));
@@ -342,10 +392,14 @@ class UnifiedTitlePlayback {
     if (own == null) return const [];
     final readable = targets.where((s) => s != own && gate.mayRead(s)).toList();
     final alike = await Future.wait(readable.map((s) => _proof.numberedAlike(own, s, index)));
-    return [
-      for (var i = 0; i < readable.length; i++)
-        if (alike[i] ?? false) readable[i],
-    ];
+    final kept = <UnifiedMediaSource>[];
+    for (final (i, source) in readable.indexed) {
+      if (!(alike[i] ?? false)) continue;
+      // Also like the ones before it: [own] can be a list without any dates.
+      final list = index.loaded(source);
+      if (list != null && kept.every((k) => index.loaded(k)?.numberedLike(list) ?? false)) kept.add(source);
+    }
+    return kept;
   }
 
   Future<List<MediaItem>> _showCopies(MediaItem show, List<UnifiedMediaSource> targets) async {
@@ -355,7 +409,7 @@ class UnifiedTitlePlayback {
       alike.map(
         (s) async => [
           for (final season in await seasonsInCommon(show, s.item, clientFor: gate.clientFor))
-            ..._sharedPartOf(season, own, s),
+            ..._sharedPartOf(season, own, s, alike),
         ],
       ),
     );
@@ -376,28 +430,41 @@ class UnifiedTitlePlayback {
         final mine = await ownList ?? SourceEpisodes([item]);
         if (list != null && !list.numberedLike(mine)) return null;
         final copy = list?.at(coordinate) ?? direct;
-        return copy == null || SourceEpisodes.match(item, mine, copy, list) == EpisodeMatch.different ? null : copy;
+        return copy == null ? null : (item: copy, list: list);
       }),
     );
-    return found.nonNulls.toList();
+    final mine = await ownList;
+    return [for (final copy in _coherent(item, mine, found.nonNulls.toList())) copy.item];
   }
 
-  List<MediaItem> _sharedPartOf(MediaItem season, UnifiedMediaSource? own, UnifiedMediaSource source) =>
-      sharedPartOfSeason(season, own == null ? null : index.loaded(own), index.loaded(source));
+  /// [alike] in the order the mark reaches them: what comes before [source]
+  /// decides what still fits there.
+  List<MediaItem> _sharedPartOf(
+    MediaItem season,
+    UnifiedMediaSource? own,
+    UnifiedMediaSource source,
+    List<UnifiedMediaSource> alike,
+  ) => sharedPartOfSeason(
+    season,
+    own == null ? null : index.loaded(own),
+    index.loaded(source),
+    others: alike.takeWhile((s) => s != source).map(index.loaded).nonNulls,
+  );
 
   Future<List<MediaItem>> _seasonCopies(MediaItem item, List<UnifiedMediaSource> targets) async {
     final number = item.index;
     if (number == null || isSpecialSeasonNumber(number)) return const [];
     final own = _ownSource(item);
+    final alike = await _numberedLike(item, targets);
     final found = await Future.wait(
-      (await _numberedLike(item, targets)).map((source) async {
+      alike.map((source) async {
         final seriesId = seriesIdOf(source);
         if (seriesId == null) return const <MediaItem>[];
         try {
           final seasons = await gate.clientFor(source.serverId)?.fetchChildren(seriesId);
           final match = seasons?.where((s) => s.isSeason && s.index == number).firstOrNull;
           if (match == null) return const <MediaItem>[];
-          return _sharedPartOf(match.copyWith(serverId: source.serverId.value), own, source);
+          return _sharedPartOf(match.copyWith(serverId: source.serverId.value), own, source, alike);
         } catch (e) {
           appLogger.d('Seasons of ${source.sourceKey} could not be read', error: e);
           return const <MediaItem>[];
@@ -488,20 +555,18 @@ class UnifiedTitlePlayback {
     Map<String, SourceEpisodes> lists,
     MediaItem like,
   ) {
-    final copies = <String, MediaItem>{};
-    final own = lists[_ownSource(like)?.sourceKey];
-    final needsProof = isSpecialSeasonNumber(coordinate.season);
+    final found = <_Copy>[];
     for (final source in allowed) {
       final direct = episodeCoordinateOf(source.item) == coordinate ? source.item : null;
       final list = lists[source.sourceKey];
       final copy = list?.at(coordinate) ?? direct;
-      if (copy == null) continue;
-      if (copy.globalKey != like.globalKey) {
-        final match = SourceEpisodes.match(like, own, copy, list);
-        if (match == EpisodeMatch.different || (needsProof && match != EpisodeMatch.same)) continue;
-      }
-      copies[copy.globalKey] = gate.freshen(copy);
+      if (copy != null) found.add((item: copy, list: list));
     }
+    final own = lists[_ownSource(like)?.sourceKey];
+    final copies = {
+      for (final copy in _coherent(like, own, found, proven: isSpecialSeasonNumber(coordinate.season)))
+        copy.item.globalKey: gate.freshen(copy.item),
+    };
     return copies;
   }
 

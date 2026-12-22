@@ -18,6 +18,7 @@ import 'package:pleya/media/unified/unified_media_source.dart';
 import 'package:pleya/media/unified/unified_route_context.dart';
 import 'package:pleya/services/unified_catalog/grouping_service.dart';
 import 'package:pleya/services/unified_catalog/source_episode_index.dart';
+import 'package:pleya/services/unified_catalog/unified_copy_proof.dart';
 import 'package:pleya/services/unified_catalog/unified_title_playback.dart';
 import 'package:pleya/utils/external_ids.dart';
 
@@ -56,7 +57,7 @@ MediaItem _season(String show, int n) => MediaItem(
 MediaItem _ep(
   String server,
   int season,
-  int number,
+  int? number,
   String name, {
   String? aired,
   int minutes = 45,
@@ -281,6 +282,167 @@ void main() {
     });
   }
 
+  group('an episode the other server has first and knows nothing about', () {
+    for (final ids in [true, false]) {
+      final plex = _weekly('plex', [1, 2, 3, 4], ids: ids);
+      final jf = [
+        _ep('jf', 1, 1, 'pilot'),
+        ..._weekly('jf', [1, 2, 3, 4], from: 2, ids: ids),
+      ];
+      final name = ids ? 'with' : 'without';
+
+      test('gets no mark, $name episode numbers', () async {
+        final title = _title('plex', plex: plex, jf: jf);
+
+        expect(await _written(title, plex.first), isEmpty);
+        expect(await _written(title, _season('plex', 1)), ['jf:week1', 'jf:week2', 'jf:week3', 'jf:week4']);
+      });
+
+      test('does not play for it, $name episode numbers', () async {
+        final title = _title('jf', plex: plex, jf: jf);
+
+        expect((await title.targetFor(plex.first)).item.id, 'plex:week1');
+        expect((await title.neighbourOf(plex[1], forward: false))?.id, 'plex:week1');
+      });
+
+      test('gets no position, $name episode numbers', () async {
+        final started = [plex.first.copyWith(viewOffsetMs: 1200000), ...plex.skip(1)];
+        final target = await _title('jf', plex: started, jf: jf).targetFor(jf.first);
+
+        expect((target.item.id, target.carriedResume), ('jf:pilot', null));
+      });
+    }
+
+    // The dates agree everywhere, so only the number in the list can tell.
+    test('is found by number in a season out on one day', () async {
+      final plex = [for (var n = 1; n <= 3; n++) _ep('plex', 1, n, 'e$n', aired: '2024-05-01', tmdb: n)];
+      final jf = [
+        _ep('jf', 1, 1, 'extra', aired: '2024-05-01'),
+        for (var n = 1; n <= 3; n++) _ep('jf', 1, n + 1, 'e$n', aired: '2024-05-01', tmdb: n),
+      ];
+
+      expect(await _written(_title('plex', plex: plex, jf: jf), plex.first), isEmpty);
+      expect(
+        await _written(_title('jf', plex: plex, jf: jf), jf.first),
+        isEmpty,
+        reason: 'nor the other way',
+      );
+    });
+
+    // Two episodes of one evening share a date, which says nothing by itself.
+    test('one without a date in a season that has not moved keeps its number', () async {
+      final plex = [_ep('plex', 1, 1, 'e1', aired: '2024-01-01'), _ep('plex', 1, 2, 'e2', aired: '2024-01-01')];
+      final jf = [_ep('jf', 1, 1, 'e1'), _ep('jf', 1, 2, 'e2', aired: '2024-01-01')];
+
+      expect(await _written(_title('plex', plex: plex, jf: jf), plex.first), ['jf:e1']);
+    });
+
+    test('one evening with two episodes in a season that did move keeps both', () async {
+      final evening = [('w1', 1), ('w2', 2), ('w2b', 2), ('w3', 3)];
+      final plex = [for (final (i, e) in evening.indexed) _ep('plex', 1, i + 1, e.$1, aired: _week(e.$2))];
+      final jf = [
+        for (final (i, e) in evening.take(3).indexed) _ep('jf', 1, i + 1, e.$1, aired: _week(e.$2)),
+        _ep('jf', 1, 4, 'extra', aired: _week(9)),
+        _ep('jf', 1, 5, 'w3', aired: _week(3)),
+      ];
+
+      expect(await _written(_title('plex', plex: plex, jf: jf), plex[1]), ['jf:w2']);
+      expect(await _written(_title('plex', plex: plex, jf: jf), plex[3]), isEmpty);
+    });
+
+    test('is found when the two servers date a day apart', () async {
+      final plex = _weekly('plex', [1, 2, 3, 4]);
+      final jf = [
+        for (var n = 0; n <= 3; n++)
+          _ep('jf', 1, n + 1, 'week$n', aired: DateTime.utc(2024, 1, 2 + 7 * n).toIso8601String().substring(0, 10)),
+      ];
+
+      expect(await _written(_title('plex', plex: plex, jf: jf), plex.first), isEmpty);
+    });
+
+    test("is told by the list when the page's own row lacks the number", () async {
+      final plex = [_ep('plex', 1, 1, 'e1', tmdb: 1), _ep('plex', 1, 2, 'e2', tmdb: 2)];
+      final jf = [_ep('jf', 1, 1, 'other', tmdb: 99), _ep('jf', 1, 2, 'e2', tmdb: 2)];
+
+      expect(await _written(_title('plex', plex: plex, jf: jf), _ep('plex', 1, 1, 'e1')), isEmpty);
+    });
+
+    test('known limit: with nothing to go on anywhere the number counts', () async {
+      final plex = [for (var n = 1; n <= 3; n++) _ep('plex', 1, n, 'e$n')];
+      final jf = [_ep('jf', 1, 1, 'pilot'), for (var n = 1; n <= 3; n++) _ep('jf', 1, n + 1, 'e$n')];
+
+      expect(await _written(_title('plex', plex: plex, jf: jf), plex.first), ['jf:pilot']);
+    });
+  });
+
+  // The page's server knows no dates or numbers, so everything fits it. The
+  // other two prove that they have another episode at one number.
+  group('two servers that contradict each other beside a third that knows nothing', () {
+    final third = [_ep('third', 1, 1, 'x1'), _ep('third', 1, 2, 'x2')];
+    final plex = [
+      _ep('plex', 1, 1, 'a', tmdb: 1, aired: '2024-01-01'),
+      _ep('plex', 1, 2, 'b', tmdb: 2, aired: '2024-01-08'),
+    ];
+    final jf = [
+      _ep('jf', 1, 1, 'b', tmdb: 2, aired: '2024-01-08', offsetMin: 20),
+      _ep('jf', 1, 2, 'a', tmdb: 1, aired: '2024-01-01'),
+    ];
+    final title = _title('plex', plex: plex, jf: jf, third: third);
+
+    test('share no position', () async {
+      final target = await title.targetFor(third.first);
+
+      expect((target.item.id, target.carriedResume), ('plex:a', null));
+    });
+
+    test('do not both get the mark, on an episode, a season or the series', () async {
+      expect(await _written(title, third.first), ['plex:a']);
+      expect(await _written(title, _season('third', 1)), ['plex-s1']);
+      expect(await _written(title, _show('third')), ['plex-s1']);
+    });
+
+    test('do not fill each other up: the next one would be the one just seen', () async {
+      final loose = _title('plex', plex: [plex.first], jf: jf, third: [third.first]);
+
+      expect(await loose.neighbourOf(third.first, forward: true), isNull);
+    });
+
+    test('and one with another season altogether gets nothing, dated or not', () async {
+      List<MediaItem> run(String server, int year) => [
+        for (var n = 1; n <= 4; n++) _ep(server, 1, n, 'e$n', aired: n == 4 ? null : '$year-01-0$n'),
+      ];
+      final apart = _title('plex', plex: run('plex', 2022), jf: run('jf', 2024), third: third);
+
+      expect(await _written(apart, _season('third', 1)), ['plex:e1', 'plex:e2']);
+      expect(
+        await _written(
+          _title(
+            'plex',
+            plex: run('plex', 2022),
+            jf: run('jf', 2024),
+            third: [for (var n = 1; n <= 4; n++) _ep('third', 1, n, 'x$n')],
+          ),
+          _season('third', 1),
+        ),
+        ['plex-s1'],
+      );
+    });
+
+    test('one that is longer than the other loses nothing', () async {
+      List<MediaItem> run(String server, int count) => [
+        for (var n = 1; n <= count; n++) _ep(server, 1, n, 'e$n', aired: _week(n), tmdb: n),
+      ];
+      final uneven = _title(
+        'plex',
+        plex: run('plex', 2),
+        jf: run('jf', 4),
+        third: [for (var n = 1; n <= 4; n++) _ep('third', 1, n, 'x$n')],
+      );
+
+      expect(await _written(uneven, _season('third', 1)), ['plex-s1', 'jf-s1']);
+    });
+  });
+
   group('a whole season out on one day, in another order', () {
     const day = '2024-05-01';
     List<MediaItem> pair(String s, String first, String second, {required bool ids}) => [
@@ -314,6 +476,21 @@ void main() {
     final other = [_ep('jf', 1, 1, 'week2'), _ep('jf', 1, 2, 'week1')];
 
     expect(await _written(_title('plex', plex: plex, jf: other), plex.first), ['jf:week2']);
+  });
+
+  test('known limit: one order under dates of another source looks like it moved', () async {
+    final plex = [for (var n = 1; n <= 6; n++) _ep('plex', 1, n, 'e$n', aired: _week(n <= 3 ? 1 : n - 2))];
+    final title = _title('plex', plex: plex, jf: _weekly('jf', [1, 2, 3, 4, 5, 6]));
+
+    expect([for (final e in plex) (await _written(title, e)).length], [1, 0, 0, 0, 0, 0]);
+  });
+
+  test('known limit: a daily series that is one off looks like a time zone', () async {
+    String day(int n) => DateTime.utc(2024, 1, n).toIso8601String().substring(0, 10);
+    final plex = [for (var n = 1; n <= 9; n++) _ep('plex', 1, n, 'd$n', aired: day(n + 1))];
+    final jf = [for (var n = 1; n <= 9; n++) _ep('jf', 1, n, 'd${n - 1}', aired: day(n))];
+
+    expect(await _written(_title('plex', plex: plex, jf: jf), plex[4]), ['jf:d4']);
   });
 
   test('a daily series a time zone apart is one numbering', () async {
@@ -417,6 +594,29 @@ void main() {
 
       expect(await _written(title, _season('plex', 1)), ['jf:week1', 'jf:week2', 'jf:week3']);
       expect(await _written(title, _show('plex')), ['jf:week1', 'jf:week2', 'jf:week3']);
+    });
+
+    test('leaves a row without a number alone, also when that is all there is', () async {
+      final jf = [
+        ..._weekly('jf', [1, 2]),
+        _ep('jf', 1, null, 'unnumbered'),
+      ];
+      final loose = [for (var n = 1; n <= 3; n++) _ep('jf', 1, null, 'loose$n')];
+
+      expect(await _written(_title('plex', plex: _weekly('plex', [1, 2]), jf: jf), _season('plex', 1)), [
+        'jf:week1',
+        'jf:week2',
+      ]);
+      expect(await _written(_title('plex', plex: _weekly('plex', [1, 2]), jf: loose), _season('plex', 1)), isEmpty);
+    });
+
+    test('takes an empty list of either server as no proof', () {
+      final filled = SourceEpisodes(_weekly('plex', [1, 2]));
+      final empty = SourceEpisodes(const []);
+
+      expect(empty.sharedOfSeason(1, filled), isEmpty);
+      expect(filled.sharedOfSeason(1, empty), isEmpty);
+      expect(sharedPartOfSeason(_season('jf', 1), filled, null), isEmpty);
     });
 
     test('stays one mark when the seasons are the same, or this server has more', () async {

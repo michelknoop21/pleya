@@ -124,15 +124,21 @@ class ContinueWatchingRow {
     return true;
   }
 
+  int _refreshRound = 0;
+  int _appliedRound = 0;
+
   /// Background refresh of Continue Watching only — never flips load states
   /// or surfaces errors (a stale row beats an error flash), never refetches
   /// hubs.
   Future<void> refresh() async {
     try {
       if (!_multiServer.hasConnectedServers) return;
+      final round = ++_refreshRound;
       await readQueuedRemovalKeys();
       final fetched = await fetch();
-      if (_isDisposed()) return;
+      // An older answer that comes in late must not undo a newer one.
+      if (_isDisposed() || round < _appliedRound) return;
+      _appliedRound = round;
       apply(fetched.items, fromNetwork: true);
       loadedServerIds = fetched.succeededServerIds;
       _notify();
@@ -256,9 +262,12 @@ class ContinueWatchingRow {
         // the refetch: the server swaps in the next episode of the series.
         _suppressedKeys.add(event.globalKey);
         _remove(event.globalKey);
+      case WatchStateChangeType.watched when event.moreToCome:
+        return;
       case WatchStateChangeType.unwatched:
         _suppressedKeys.remove(event.globalKey);
         unawaited(hidden?.restore(event.globalKey));
+        if (event.moreToCome) return;
       case WatchStateChangeType.progressUpdate:
         // A rewatch must resurface immediately, but a trailing near-complete
         // progress event (isNowWatched) must not undo the watched suppression.

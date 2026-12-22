@@ -1117,8 +1117,18 @@ void main() {
         [_show('chosen'), _show('other')],
         chosen: 'chosen',
         clients: {
-          'chosen': _Client(const [], seasons: [season(0), season(1), season(2)]),
-          'other': _Client(const [], seasons: [season(0), season(1), season(2), season(3)]),
+          'chosen': _Client(
+            [
+              for (final n in [0, 1, 2]) _episode('chosen', n, 1),
+            ],
+            seasons: [season(0), season(1), season(2)],
+          ),
+          'other': _Client(
+            [
+              for (final n in [0, 1, 2, 3]) _episode('other', n, 1),
+            ],
+            seasons: [season(0), season(1), season(2), season(3)],
+          ),
         },
       );
 
@@ -1146,8 +1156,8 @@ void main() {
         [_show('chosen'), _show('other')],
         chosen: 'chosen',
         clients: {
-          'chosen': _Client(const []),
-          'other': _Client(const [], seasons: [season]),
+          'chosen': _Client([_episode('chosen', 1, 1)]),
+          'other': _Client([_episode('other', 1, 1)], seasons: [season]),
         },
       );
       final mine = season.copyWith(id: 'mine', serverId: 'chosen', parentId: 'show-chosen');

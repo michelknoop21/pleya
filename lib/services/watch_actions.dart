@@ -265,13 +265,58 @@ class WatchCopyWriter {
     required int stamp,
   }) async {
     bool isCurrent() => WatchMarkOrder.isLatest(item.globalKey, stamp);
-    for (final copy in await title.copiesOf(item)) {
-      if (!isCurrent() || WatchMarkOrder.markedAfter(copy.globalKey, stamp)) continue;
-      // A season can come back as episodes, whose length says nothing about it.
-      if (reached.add(copy.globalKey) && (copy.kind != item.kind || runtimesAreComparable(item, copy))) {
-        await write(copy, watched: watched, isCurrent: isCurrent);
+    // A series comes back as seasons or episodes, of a source its caller can
+    // have on its own list.
+    bool handled(MediaItem copy) => WatchMarkOrder.keysOf(copy).any(reached.contains);
+    final copies = [
+      for (final copy in (await title.copiesOf(item)).where((c) => !handled(c)).toList())
+        // A season can come back as episodes, whose length says nothing about it.
+        if (reached.add(copy.globalKey) && (copy.kind != item.kind || runtimesAreComparable(item, copy))) copy,
+    ];
+    await _writeAll(copies, watched: watched, stamp: stamp, isCurrent: isCurrent);
+  }
+
+  /// Writes [parts] one after the other and leaves out what the viewer marked
+  /// again after [stamp]. The episodes of one season are one mark to whoever
+  /// refetches after it: only the last one asks for that.
+  Future<Set<WatchCopyOutcome>> _writeAll(
+    List<MediaItem> parts, {
+    required bool watched,
+    required int stamp,
+    required bool Function() isCurrent,
+  }) async {
+    bool sameSeason(MediaItem a, MediaItem b) =>
+        a.isEpisode && b.isEpisode && a.serverId == b.serverId && a.parentId == b.parentId;
+    final outcomes = <WatchCopyOutcome>{};
+    final landed = <({MediaItem part, int stamp})>[];
+    for (final (i, part) in parts.indexed) {
+      final last = i + 1 == parts.length || !sameSeason(part, parts[i + 1]);
+      final alone = last && (i == 0 || !sameSeason(parts[i - 1], part));
+      if (!isCurrent() || WatchMarkOrder.itemMarkedAfter(part, stamp)) {
+        outcomes.add(WatchCopyOutcome.leftAlone);
+      } else {
+        final writing = write(part, watched: watched, isCurrent: isCurrent, moreToCome: !alone);
+        // [write] takes its stamp before it first waits.
+        final own = WatchMarkOrder.now;
+        final outcome = await writing;
+        outcomes.add(outcome);
+        if (outcome == WatchCopyOutcome.written || outcome == WatchCopyOutcome.held) {
+          landed.add((part: part, stamp: own));
+        }
       }
+      if (!last) continue;
+      // Not on one the viewer marked since: that mark already announced itself.
+      final closing = landed.reversed.where((l) => WatchMarkOrder.isLatest(l.part.globalKey, l.stamp)).firstOrNull;
+      landed.clear();
+      if (alone || closing == null) continue;
+      WatchStateNotifier().notifyWatched(
+        item: closing.part,
+        isNowWatched: watched,
+        cacheServerId: _manager?.getClient(ServerId(closing.part.serverId!))?.cacheServerId,
+        isCopy: true,
+      );
     }
+    return outcomes;
   }
 
   /// Whether viewing data may go to [source]. Not when its server is known to be
@@ -297,8 +342,13 @@ class WatchCopyWriter {
     }
     final manager = _manager;
     if (manager == null) return WatchCopyOutcome.skipped;
+    // Reading the lists and writing one episode after the other takes time, in
+    // which the viewer can mark something else.
+    final stamp = WatchMarkOrder.now;
+    bool isCurrent() => !WatchMarkOrder.itemMarkedAfter(origin.item, stamp);
     // Before the title: a server that cannot be read proves no title either,
-    // and that is a miss to report rather than a copy to leave alone. One series number does not make one numbering (hoofdstuk 11.8).
+    // and that is a miss to report rather than a copy to leave alone. One series
+    // number does not make one numbering (hoofdstuk 11.8).
     final sameNumbers = switch (copy.kind) {
       MediaKind.episode => await _proof.matchEpisode(origin, target, _episodes) != EpisodeMatch.different,
       MediaKind.season || MediaKind.show => await _proof.numberedAlike(origin, target, _episodes),
@@ -307,15 +357,22 @@ class WatchCopyWriter {
     if (sameNumbers == null) return WatchCopyOutcome.skipped;
     if (!sameNumbers) return WatchCopyOutcome.leftAlone;
     if (!await _proof.sameTitle(origin, target)) return WatchCopyOutcome.leftAlone;
-    if (!copy.isShow && !copy.isSeason) return write(copy, watched: watched);
-    final seasons = copy.isSeason ? [copy] : await seasonsInCommon(origin.item, copy, clientFor: manager.getClient);
-    if (seasons.isEmpty) return WatchCopyOutcome.skipped;
-    final outcomes = <WatchCopyOutcome>{};
-    for (final season in seasons) {
-      for (final part in sharedPartOfSeason(season, _episodes.loaded(origin), _episodes.loaded(target))) {
-        outcomes.add(await write(part, watched: watched));
-      }
-    }
+    final seasons = switch (copy.kind) {
+      MediaKind.show => await seasonsInCommon(origin.item, copy, clientFor: manager.getClient),
+      MediaKind.season => [copy],
+      _ => null,
+    };
+    if (seasons?.isEmpty ?? false) return WatchCopyOutcome.skipped;
+    final outcomes = await _writeAll(
+      [
+        if (seasons == null) copy,
+        for (final season in seasons ?? const <MediaItem>[])
+          ...sharedPartOfSeason(season, _episodes.loaded(origin), _episodes.loaded(target)),
+      ],
+      watched: watched,
+      stamp: stamp,
+      isCurrent: isCurrent,
+    );
     // One part that did not land is a miss to report, however many others did.
     return const [
       WatchCopyOutcome.skipped,
@@ -340,7 +397,13 @@ class WatchCopyWriter {
 
   /// [isCurrent] says the mark this write belongs to is still the newest one on
   /// the item it started from. Marks on [copy] itself are kept track of here.
-  Future<WatchCopyOutcome> write(MediaItem copy, {required bool watched, bool Function()? isCurrent}) async {
+  /// [moreToCome] when more episodes of the same season follow.
+  Future<WatchCopyOutcome> write(
+    MediaItem copy, {
+    required bool watched,
+    bool Function()? isCurrent,
+    bool moreToCome = false,
+  }) async {
     final serverId = copy.serverId;
     if (serverId == null || _profiles?.activeId != _profileId) return WatchCopyOutcome.skipped;
     if (_manager?.isSomeoneElsesServer(ServerId(serverId)) ?? true) return WatchCopyOutcome.leftAlone;
@@ -363,6 +426,7 @@ class WatchCopyWriter {
           isNowWatched: watched,
           cacheServerId: client.cacheServerId,
           isCopy: true,
+          moreToCome: moreToCome,
         );
         return WatchCopyOutcome.written;
       } catch (e, st) {
@@ -378,7 +442,13 @@ class WatchCopyWriter {
       return WatchCopyOutcome.leftAlone;
     }
     try {
-      final held = await _queue?.markCopy(serverId: id, itemId: copy.id, watched: watched, profileId: _queueProfileId);
+      final held = await _queue?.markCopy(
+        serverId: id,
+        itemId: copy.id,
+        watched: watched,
+        profileId: _queueProfileId,
+        moreToCome: moreToCome,
+      );
       return held == true ? WatchCopyOutcome.held : WatchCopyOutcome.skipped;
     } catch (e, st) {
       appLogger.w('Could not keep the mark on ${copy.globalKey}', error: e, stackTrace: st);
