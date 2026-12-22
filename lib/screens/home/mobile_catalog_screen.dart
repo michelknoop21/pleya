@@ -225,6 +225,9 @@ class _MobileCatalogScreenState extends State<MobileCatalogScreen> {
     );
     final pruned = pruning.preferences;
     _preferences = pruned;
+    // What a visit clears back to: the filter it opened on as it stands now,
+    // without a library or server that has gone since the row was made.
+    if (override != null) _visitEntry = pruned;
     // Titles added while this page was closed take their place now, before
     // the grid is built; see `TvUnifiedCatalogScreen._restorePreferences`.
     if (_runsWantedQuery) {
@@ -287,7 +290,10 @@ class _MobileCatalogScreenState extends State<MobileCatalogScreen> {
     return wouldParticipate.length != participating.length || !wouldParticipate.containsAll(participating);
   }
 
-  CatalogVisit get _visit => CatalogVisit(widget.initialFilterOverride);
+  /// The pruned [initialFilterOverride], once the preferences are restored.
+  UnifiedCatalogPreferences? _visitEntry;
+
+  CatalogVisit get _visit => CatalogVisit(_visitEntry ?? widget.initialFilterOverride);
 
   Future<void> _updatePreferences(UnifiedCatalogPreferences chosen) async {
     final next = _visit.resolve(chosen);
@@ -761,7 +767,7 @@ class _MobileCatalogScreenState extends State<MobileCatalogScreen> {
         onAction: _catalog.refresh,
       );
     }
-    if (_visit.canClear(_preferences.filters)) {
+    if (!filters.isEmpty && _visit.canClear(_preferences.filters)) {
       return CatalogEmptyState(
         title: t.unifiedCatalog.states.filterEmptyTitle,
         body: t.unifiedCatalog.states.filterEmptyBody,

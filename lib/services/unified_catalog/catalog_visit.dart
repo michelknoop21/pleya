@@ -22,6 +22,11 @@ class CatalogVisit {
   UnifiedCatalogFilterSelection get baseFilters => entry?.filters ?? UnifiedCatalogFilterSelection.empty;
 
   /// [chosen] as this opening applies it: an emptied filter set is the base.
+  ///
+  /// A panel hands back a selection, not what the viewer pressed, so "Clear
+  /// all" and unticking the last filter by hand are the same thing here. On a
+  /// visit to one library, unticking only that library therefore changes
+  /// nothing; unticking it together with another choice does lift it.
   UnifiedCatalogPreferences resolve(UnifiedCatalogPreferences chosen) =>
       chosen.filters.isEmpty && entry != null ? chosen.copyWith(filters: baseFilters) : chosen;
 

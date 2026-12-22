@@ -400,6 +400,9 @@ class _TvUnifiedCatalogScreenState extends State<TvUnifiedCatalogScreen> impleme
     );
     final pruned = pruning.preferences;
     _preferences = pruned;
+    // What a visit clears back to: the filter it opened on as it stands now,
+    // without a library or server that has gone since the row was made.
+    if (override != null) _visitEntry = pruned;
     // Titles added while this page was closed take their place now, before
     // the grid is built, so no card moves under the remote. Only for the
     // merge that stays: a new query reloads anyway. The wait is bounded: a
@@ -535,7 +538,10 @@ class _TvUnifiedCatalogScreenState extends State<TvUnifiedCatalogScreen> impleme
     return wouldParticipate.length != participating.length || !wouldParticipate.containsAll(participating);
   }
 
-  CatalogVisit get _visit => CatalogVisit(widget.initialFilterOverride);
+  /// The pruned [initialFilterOverride], once the preferences are restored.
+  UnifiedCatalogPreferences? _visitEntry;
+
+  CatalogVisit get _visit => CatalogVisit(_visitEntry ?? widget.initialFilterOverride);
 
   Future<void> _updatePreferences(UnifiedCatalogPreferences chosen) async {
     final next = _visit.resolve(chosen);
@@ -1196,8 +1202,9 @@ class _TvUnifiedCatalogScreenState extends State<TvUnifiedCatalogScreen> impleme
     omitDefaultSort: widget.fullBleed,
   );
 
-  /// Clears every filter, from the rail's Wissen row or from the
-  /// filtered-empty state's own button.
+  /// Clears what the viewer filtered, from the rail's Wissen row or from the
+  /// filtered-empty state's own button. On a visit that is back to the filter
+  /// it opened on ([CatalogVisit]), not to everything.
   ///
   /// The focus move is not optional. Wissen is only drawn while something is
   /// filtered, so pressing it removes the row the remote is standing on.
