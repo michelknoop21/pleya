@@ -213,6 +213,12 @@ plan staan.
   testomvang blijft die van AGENTS.md: gerichte tests, en breder zodra de wijziging gedeelde code
   raakt of gerichte tests breekt.
 
+**Vaste afspraak (Michel, 22 december 2026).** Mist Pleya Server gegevens die Plex of Jellyfin
+wel aan de app leveren, dan wordt de server uitgebreid. Een omweg in de app is hooguit een
+terugval voor een oudere server.
+Het totaalplan daarvoor staat in het
+[plan server-pariteit](../2026-12-22-server-pariteit/PLAN.md) (roadmap C-08).
+
 ## Klaar is
 
 Elk werkpakket in de roadmap is gereed met het bewijs dat zijn register eist, of heeft een benoemd

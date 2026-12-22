@@ -80,6 +80,9 @@ class _FakeAggregationService extends DataAggregationService {
   Set<String>? onDeckSucceededServerIds;
   Set<String>? hubSucceededServerIds;
   List<MediaItem> Function() onDeckResult = () => const [];
+
+  /// Holds an answer back after its content is settled.
+  Future<void> Function()? onDeckGate;
   List<MediaHub> Function() hubsResult = () => const [];
 
   @override
@@ -91,6 +94,7 @@ class _FakeAggregationService extends DataAggregationService {
     onDeckCalls++;
     lastOnDeckServerIds = serverIds;
     final items = onDeckResult();
+    await onDeckGate?.call();
     return (
       items: limit != null && items.length > limit ? items.sublist(0, limit) : items,
       succeededServerIds: onDeckSucceededServerIds ?? serverIds ?? const {'server_1'},
@@ -574,6 +578,50 @@ void main() {
 
     expect(aggregation.onDeckCalls, onDeckCallsBefore + 1);
     expect(aggregation.hubCalls, hubCallsBefore);
+  });
+
+  test('a season marked episode by episode is one refresh, after the last one', () async {
+    aggregation.onDeckResult = () => [_item('ep-1', parentId: 'season-1')];
+    await provider.load();
+    final before = aggregation.onDeckCalls;
+    void mark(int n, {required bool watched, required bool moreToCome}) => WatchStateNotifier().notifyWatched(
+      item: _item('ep-$n', parentId: 'season-1'),
+      isNowWatched: watched,
+      isCopy: true,
+      moreToCome: moreToCome,
+    );
+
+    for (final (round, watched) in [true, false].indexed) {
+      for (var n = 1; n <= 24; n++) {
+        mark(n, watched: watched, moreToCome: true);
+        await pumpEventQueue();
+      }
+      expect(aggregation.onDeckCalls, before + round);
+
+      aggregation.onDeckResult = () => [_item('after-$round', parentId: 'season-1')];
+      mark(24, watched: watched, moreToCome: false);
+      await pumpEventQueue();
+      expect(aggregation.onDeckCalls, before + round + 1);
+      expect(provider.onDeck.single.id, 'after-$round');
+    }
+  });
+
+  test('a refresh that answers late does not undo a newer one', () async {
+    aggregation.onDeckResult = () => [_item('ep-1', parentId: 'season-1')];
+    await provider.load();
+    final slow = Completer<void>();
+    aggregation.onDeckGate = () => slow.future;
+    aggregation.onDeckResult = () => [_item('old')];
+    final older = provider.refreshContinueWatching();
+    await pumpEventQueue();
+    aggregation.onDeckGate = null;
+    aggregation.onDeckResult = () => [_item('new')];
+
+    await provider.refreshContinueWatching();
+    slow.complete();
+    await older;
+
+    expect(provider.onDeck.single.id, 'new');
   });
 
   test('removal event drops the row immediately, then refreshes in background', () async {
