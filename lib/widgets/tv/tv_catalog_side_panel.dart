@@ -57,6 +57,7 @@ class TvCatalogSidePanel extends StatefulWidget {
     required this.onChooseSort,
     required this.onApplyFilters,
     required this.onClose,
+    this.canClear,
     this.onJump,
   });
 
@@ -66,6 +67,10 @@ class TvCatalogSidePanel extends StatefulWidget {
   final String surface;
 
   final UnifiedCatalogFilterSelection selection;
+
+  /// Whether clearing would change anything. Null means any selection can be
+  /// cleared; a visit on a carried filter says false while it stands on it.
+  final bool? canClear;
   final UnifiedFilterCapabilities capabilities;
   final List<CatalogLibrary> libraries;
   final MediaServerClient? Function(String serverId) clientFor;
@@ -225,7 +230,7 @@ class TvCatalogSidePanelState extends State<TvCatalogSidePanel> {
           _show(_Page.jump, initialIndex: 0);
         },
       ),
-    if (!widget.selection.isEmpty)
+    if (widget.canClear ?? !widget.selection.isEmpty)
       TvCatalogRailOption(
         label: t.unifiedCatalog.states.clearFilters,
         isSelected: false,
