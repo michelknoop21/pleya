@@ -37,7 +37,7 @@ builds en, na een geslaagde testronde en een geverifieerde back-up, productie.
 
 | Bundel | Stand | Prompt | Wat jij doet |
 | --- | --- | --- | --- |
-| 1. G1 en de app-fixes van 21 en 22 december | **Klaar.** Alles is gemerged. De sessie neemt de nieuwste versie van `main` waarop de controles groen zijn, en vraagt vlak voor je echte server nog één keer om akkoord. | [`bundel-1-g1-en-app-fixes.md`](prompts/bundel-1-g1-en-app-fixes.md) | Drie keer Goedkeuren op de testserver, op je echte server een back-up maken en de hersteltest starten, en even op de Apple TV kijken. |
+| 1. G1 en de app-fixes van 21 en 22 december | **Klaar.** Alles is gemerged. De sessie neemt de nieuwste versie van `main`, wacht tot de controles daarop groen zijn, stopt als er een rood is, en vraagt vlak voor je echte server nog één keer om akkoord. | [`bundel-1-g1-en-app-fixes.md`](prompts/bundel-1-g1-en-app-fixes.md) | Drie keer Goedkeuren op de testserver, op je echte server een back-up maken en de hersteltest starten, akkoord geven vóór de uitrol, en even op de Apple TV kijken. |
 
 De toestelcontroles van deze bundel (iPhone, iPad, Apple TV en Mac) hoeven niet meteen. Ze staan in de
 [lijst voor de acceptatieronde](../../unified-2026-closure.md#toestelcontroles-bundel-1).

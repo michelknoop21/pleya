@@ -105,7 +105,8 @@ Michel delegeerde deze besluiten op 21 december 2026 ([mandaatbesluit](../../DEC
 - **Regie:** de besluitenlijst, en de prompt voor NAS-bewijs van wat al gebouwd is.
 
 Toegevoegd op 22 december 2026 in opdracht van Michel: **A-26, de koppelingen** (Plex, Jellyfin, Emby,
-Trakt en de andere diensten). Hoort bij de app-stroom en gaat voor op fase 2; zie
+Trakt en de andere diensten). De afleveringskoppeling en de geneste collecties lopen naast A-02,
+de rest komt vóór fase 2; zie
 [KOPPELINGEN.md](KOPPELINGEN.md).
 
 ## Fase 2: het resterende bouwwerk

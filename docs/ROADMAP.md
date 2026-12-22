@@ -23,13 +23,13 @@ Productbesluit Michel, **8 oktober 2026**: de totale Pleya-productkwaliteit bepa
 **Roadmap deviation, Michel 22 december 2026 (A-26, koppelingen):** Michel gaf opdracht de actiepunten uit zijn compatibiliteitsmonitor van 14 en 21 december volledig af te handelen en uit te zoeken wat er voor alle koppelingen nog moet gebeuren.
 
 1. Omvang: wat over meer pakketten heen loopt staat onder A-26. Waar een bestaand pakket de functie bezit blijft dat de statusplek: A-07 voor bronkeuze en samenvoegen, BP-07 voor Trakt, A-21 voor Aanvragen, A-22 voor het toestelbewijs. A-26 verwijst daarnaar en houdt geen tweede status bij.
-2. Volgorde: de Plex-afleveringskoppeling en de geneste collecties gaan in stroom 1 voor op de rest van Phase 1 en op de fase 2-schermen. Onderhoud van `server/`, `pleya_server` en `pleya_web` hoort bij stroom 2.
+2. Volgorde: de Plex-afleveringskoppeling en de geneste collecties lopen in stroom 1 naast A-02, dat als P0 voor blijft gaan; ze gaan voor op de rest van Phase 1. De rest van A-26 komt na Phase 1 en vóór de fase 2-schermen; wat klein is en niets ophoudt mag eerder. Onderhoud van `server/`, `pleya_server` en `pleya_web` hoort bij stroom 2.
 3. WIP: de reparaties worden op aparte branches naast elkaar gebouwd, wat afwijkt van één implementatie per stroom. Ze worden één voor één gemerged; raken twee branches hetzelfde bestand, zoals `lib/services/plex_client.dart`, dan neemt de tweede eerst main mee en draait zijn tests opnieuw. Dit punt is een uitvoeringsvoorstel bij Michels opdracht en niet apart door hem bevestigd.
 4. Unified: elke regel wordt voor alle backends beoordeeld.
-5. Release: de eerste publieke release wacht op de reparaties van Plex, Jellyfin en Emby, niet op Trakt, want die login staat daarin uit. Voor builds waarin de Trakt-login aanstaat is 1 februari 2027 de grens.
+5. Release, als voorstel: de eerste publieke release wacht op de reparaties van Plex, Jellyfin en Emby, niet op Trakt, want die login staat daarin uit. Voor builds waarin de Trakt-login aanstaat is 1 februari 2027 de grens.
 6. Productie-updates vallen niet onder deze opdracht en vragen per keer Michels akkoord.
 
-**Stromen vanaf 21 december 2026:** (1) app, primair: sinds 22 december eerst A-26 (koppelingen), daarna Phase 1, eerst A-02, dan A-03, A-04 en A-09, daarna de speler (PLR6 via de proef van PLR13, RESUME-PLAY1 alleen met reproductie); (2) server/web: de rest van C-05 volgens [`qa/2026-12-21-server-restlijst.md`](qa/2026-12-21-server-restlijst.md) en het [serverplan](plans/2026-12-21-server-afmaken/PLAN.md); (3) regie: REG-01 tot en met REG-03, de besluitenlijst en de bewijsprompts. Huidige fase: Phase 1 (correctheid en blokkers) onder Execution phases.
+**Stromen vanaf 21 december 2026:** (1) app, primair: Phase 1, met sinds 22 december naast A-02 de afleveringskoppeling en de geneste collecties uit A-26, eerst A-02, dan A-03, A-04 en A-09, daarna de speler (PLR6 via de proef van PLR13, RESUME-PLAY1 alleen met reproductie); (2) server/web: de rest van C-05 volgens [`qa/2026-12-21-server-restlijst.md`](qa/2026-12-21-server-restlijst.md) en het [serverplan](plans/2026-12-21-server-afmaken/PLAN.md); (3) regie: REG-01 tot en met REG-03, de besluitenlijst en de bewijsprompts. Huidige fase: Phase 1 (correctheid en blokkers) onder Execution phases.
 
 **Roadmapafwijking A-11, 20 oktober 2026:** Michel gaf akkoord om uit het uitgestelde pakket alleen PLR-REMOTE-UX1 deel 1 te bouwen (pauze op de Siri Remote toont en houdt de balk, focusrij alleen langs werkende knoppen). Skip-/Play Next-focusguards (deel 2) zijn later gemerged (PR #446, `aa4b3486`, 21 okt); de rest van A-11/A-12 bleef uitgesteld tot de volgordewijziging van 21 december 2026. Bevindingen: `docs/qa/2026-10-20-tvos-player-remote-onderzoek.md`; status in `docs/tvos-fysieke-correctieronde.md`.
 
@@ -308,6 +308,7 @@ De uitvoeringsfasen hieronder zijn bewijs- en afhankelijkheidspoorten; pakketkeu
 ### Phase 1: Correctness and blockers
 
 - A-02 permissions/profiles/borrowed connections.
+- A-26, alleen de Plex-afleveringskoppeling en de geneste collecties, naast A-02 (Michel, 22 december 2026); de rest van A-26 na deze fase en vóór Phase 2.
 - A-03 and A-04 from issue #112.
 - A-09 login/profile/PIN where still open.
 - A-11/A-12 voor PLR6 en RESUME-PLAY1, na de punten hierboven (volgordewijziging Michel, 21 december 2026); RESUME-PLAY1 alleen met een reproductie.
