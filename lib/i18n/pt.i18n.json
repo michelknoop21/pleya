@@ -1683,5 +1683,10 @@
     "controls": "Controles",
     "diagnostics": "Diagnóstico",
     "activeProfile": "Perfil ativo"
+  },
+  "assistant": {
+    "ends": {
+      "checkLimit": "A verificação atingiu o limite antes de cobrir tudo. Pergunte sobre uma parte menor da biblioteca."
+    }
   }
 }

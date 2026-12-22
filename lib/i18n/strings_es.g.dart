@@ -96,6 +96,7 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsTvMyPleyaEs tvMyPleya = _TranslationsTvMyPleyaEs._(_root);
 	@override late final _TranslationsTvContextMenuEs tvContextMenu = _TranslationsTvContextMenuEs._(_root);
 	@override late final _TranslationsSettingsStudioEs settingsStudio = _TranslationsSettingsStudioEs._(_root);
+	@override late final _TranslationsAssistantEs assistant = _TranslationsAssistantEs._(_root);
 }
 
 // Path: app
@@ -1942,6 +1943,16 @@ class _TranslationsSettingsStudioEs extends TranslationsSettingsStudioEn {
 	@override String get activeProfile => 'Perfil activo';
 }
 
+// Path: assistant
+class _TranslationsAssistantEs extends TranslationsAssistantEn {
+	_TranslationsAssistantEs._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override late final _TranslationsAssistantEndsEs ends = _TranslationsAssistantEndsEs._(_root);
+}
+
 // Path: search.filters
 class _TranslationsSearchFiltersEs extends TranslationsSearchFiltersEn {
 	_TranslationsSearchFiltersEs._(TranslationsEs root) : this._root = root, super.internal(root);
@@ -2359,6 +2370,16 @@ class _TranslationsTvMyPleyaSemanticsEs extends TranslationsTvMyPleyaSemanticsEn
 	// Translations
 	@override String tile({required Object title, required Object subtitle}) => '${title}. ${subtitle}';
 	@override String tileWithCount({required Object title, required Object subtitle, required Object count}) => '${title}. ${subtitle}. ${count}';
+}
+
+// Path: assistant.ends
+class _TranslationsAssistantEndsEs extends TranslationsAssistantEndsEn {
+	_TranslationsAssistantEndsEs._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get checkLimit => 'La comprobación alcanzó su límite antes de revisarlo todo. Pregunta por una parte más pequeña de la biblioteca.';
 }
 
 // Path: unifiedCatalog.discovery.semantics
@@ -3909,6 +3930,7 @@ extension on TranslationsEs {
 			'settingsStudio.controls' => 'Controles',
 			'settingsStudio.diagnostics' => 'Diagnóstico',
 			'settingsStudio.activeProfile' => 'Perfil activo',
+			'assistant.ends.checkLimit' => 'La comprobación alcanzó su límite antes de revisarlo todo. Pregunta por una parte más pequeña de la biblioteca.',
 			_ => null,
 		};
 	}
