@@ -95,6 +95,7 @@ part 'jellyfin_client/parts/title_index.dart';
 class JellyfinClient
     with
         MediaServerCacheMixin,
+        _JellyfinListFields,
         _JellyfinBrowseMethods,
         _JellyfinPlaybackMethods,
         _JellyfinWatchStateMethods,

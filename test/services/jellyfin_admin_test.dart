@@ -412,6 +412,8 @@ void main() {
       expect(calls(), ['GET /Users/u2/Items']);
       expect(requests.single.url.queryParameters, isNot(contains('userId')));
       expect(requests.single.url.queryParameters['Limit'], '200');
+      // Without the date every row is dropped, and Emby only sends it when asked.
+      expect(requests.single.url.queryParameters['Fields'], contains('UserDataLastPlayedDate'));
     });
 
     test('listActiveSessions reads the same /Sessions route', () async {

@@ -4,6 +4,24 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-22] Jellyfin 12 en Emby: scrubbeelden, lijstvelden, subcollecties
+
+Punten 2, 3, 7, 9 en 10 van de compatibiliteitsmonitor, Roadmap A-26, branch `claude/jellyfin-emby-fixes`.
+Uitkomst per punt: [KOPPELINGEN](plans/2026-12-21-pleya-afmaken/KOPPELINGEN.md).
+
+- De previewbeelden bij het scrubben laden weer op Jellyfin 12. Die versie weigert het token onder de
+  oude naam `api_key`; Pleya stuurt nu `ApiKey`.
+- Emby: jaar, scores en laatst bekeken staan nu ook in lijsten. Verder kijken staat daardoor in de goede
+  volgorde en de kijkgeschiedenis van een Emby-server komt mee. Jellyfin-verzoeken zijn ongewijzigd.
+- Een download en een nieuwe sync-regel op een collectie nemen ook de titels uit subcollecties mee, elke
+  titel één keer. Een bestaande regel blijft doen wat hij deed. Wil je de subcollecties erbij,
+  verwijder dan de synchronisatieregel (de downloads blijven staan) en houd de collectie opnieuw
+  gesynchroniseerd.
+- Instellingen die tijdens het laden al gevraagd worden, geven niet meer een half geladen antwoord, en een
+  mislukte keer laden wordt opnieuw geprobeerd.
+- Emby: direct afspelen heet in het serverdashboard nu direct afspelen, niet direct streamen.
+- Unified: Plex, Pleya Server, de lokale map en Pleya Share zijn ongewijzigd.
+
 ## [2026-12-22] Relay naar een ondersteunde Go-versie
 
 Onderhoud uit Roadmap A-26, branch `claude/onderhoud-relay`.

@@ -4273,6 +4273,8 @@ haalt 74 van 74 tegen Jellyfin 12.1, dus de Emby-takken laten Jellyfin ongemoeid
 | `PlaySessionId` optioneel | verplicht bij `/Sessions/Playing` en `/Progress` | 400 "Value cannot be null. (Parameter 'key')"; externe speler en offline-sync sturen er geen, Emby krijgt dan `pleya-{deviceId}-{itemId}` |
 | geen verbergen uit Verder kijken | `POST /Users/{uid}/Items/{id}/HideFromResume?Hide=true` | nieuw: `continueWatchingRemoval` staat aan voor Emby |
 | LAN `who is JellyfinServer?` | `who is EmbyServer?` (zelfde poort 7359, zelfde antwoordvorm) | Emby antwoordt niet op de Jellyfin-vraag |
+| jaar, scores en kijkdatum komen vanzelf mee in een lijst | alleen als `Fields` erom vraagt (`_embyListFields`) | toegevoegd 22 december 2026: Verder kijken stond op toevoegdatum, unified had geen jaar |
+| scrubbeelden met `ApiKey`; `api_key` staat uit vanaf 12.0 | kent alleen `api_key` | toegevoegd 22 december 2026: 401 op Jellyfin 12 |
 
 De `MediaBrowser`-headerwaarde gaat voor Emby ook mee als `X-Emby-Authorization`, de header die
 Emby documenteert. Emby 4.9 accepteert de gewone `Authorization` ook. `scrubThumbnails` staat uit
@@ -6120,3 +6122,13 @@ Voorheen DEC-XXX (refresh-pogingskenmerk) in broncommentaar en contractmetadata.
 **Bovengrens van het wachten:** de 5 seconden begrenzen het beginnen van opzoekingen, niet de hele ronde. De laatste begonnen vraag mag nog 3 seconden duren, dus een ronde duurt hooguit ongeveer 8 seconden. De Home-projectie doet daarna een eigen ronde over wat nog niet in de cache staat: samen hooguit ongeveer 16 seconden opzoeken per verversing. Dat zijn grenzen uit de code, geen metingen; voorheen was er geen grens.
 **Bekende beperkingen:** een Pleya Server-antwoord wordt maar 60 seconden bewaard, dus op een trage Pleya Server begint elke verversing weer bovenaan en kan een dubbele kaart onderaan een lange rij blijven staan. De afkoeling van 60 seconden geldt voor alle gedeelde opzoekingen op die server, dus ook zoeken kan dan met Pleya Server even dubbele titels tonen.
 **Consequences:** op een profiel met twee servers kost de eerste Verder kijken-lading één opzoeking per serie per server. Daarna komt het antwoord uit de cache tot die verloopt, behalve voor een Pleya Server (die vraagt elke verversing opnieuw, binnen de korte cache van de client) en voor een mislukte opzoeking. Verder kijken ververst sinds dezelfde wijziging niet meer bij elke voortgangsmelding van een lopende play (`ProgressRefreshGate`, roadmap A-06), wat het aantal verversingen sterk verlaagt. Een serie die servers verschillend indelen (DEC-215) blijft uit elkaar op uitzenddatum, ook nu de titels verschillen; dat is apart getest. Bewijs: `unified_cross_title_identity_test.dart` (ook via de echte aggregatie), `plex_carried_guids_request_test.dart` en `home_projection_service_test.dart`. Niet bewezen: geen toestel, simulator of Pleya Verify in deze sessie, en de echte nummers van de twee Brothers-bronnen zijn nog steeds niet uitgelezen.
+
+## DEC-XXX: Bestaande sync-regels nemen subcollecties niet vanzelf mee
+
+**Date:** 2026-12-22
+**Status:** voorgesteld; geldt met de merge van de PR van `claude/jellyfin-emby-fixes`. Het nummer volgt bij de merge (AGENTS.md).
+**Roadmap:** A-26, punt 2.
+**Context:** Jellyfin en Emby 4.11 kennen collecties in collecties. Downloads en sync-regels sloegen ze over. Een sync-regel op een collectie heeft geen maximum aantal titels, dus na een update zou een bestaande regel op een hoofdcollectie ongevraagd honderden films kunnen ophalen.
+**Decision:** Een nieuwe sync-regel en een losse download nemen subcollecties mee. Een bestaande regel blijft doen wat hij deed. Wie de subcollecties erbij wil, verwijdert de regel (de downloads blijven staan) en houdt de collectie opnieuw gesynchroniseerd; alleen het filter wijzigen doet dat niet. Welke regels meedoen staat per toestel in `nested_collection_rules`. Een regel die daar niet in staat, om wat voor reden ook, slaat subcollecties over. De wifi-instelling, het filter Ongezien en de downloadwachtrij gelden zoals altijd.
+**Afgewezen:** (a) Bestaande regels meteen uitbreiden: een grote download zonder dat iemand erom vroeg. (b) Een databasekolom op de regel: een schemamigratie voor één vinkje. (c) Een tijdstip van de eerste start vergelijken met de aanmaakdatum: met een verkeerd staande klok lijkt een oude regel nieuw en begint de download toch. (d) Een melding in de app: bewust niet.
+**Consequences:** De app zegt nergens dat een oude regel subcollecties overslaat; het staat alleen in het log.

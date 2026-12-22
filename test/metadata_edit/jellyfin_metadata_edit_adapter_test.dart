@@ -76,6 +76,13 @@ void main() {
     expect(_byName(studios, 'Studio C'), {'Name': 'Studio C'});
 
     expect(body['Taglines'], ['Updated tagline', 'Second tagline']);
+
+    // Jellyfin (measured on 10.11.11, 12.4 and 13.0-dev) answers 500 when it gets its own
+    // `Trickplay` back. Everything the user did not touch does go along.
+    expect(body.containsKey('Trickplay'), isFalse);
+    for (final field in ['ProviderIds', 'Genres', 'LockedFields', 'LockData']) {
+      expect(body[field], _editableMovie()[field], reason: field);
+    }
   });
 }
 
