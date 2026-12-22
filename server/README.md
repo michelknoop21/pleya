@@ -140,7 +140,8 @@ Kies dus een moment waarop niemand samen kijkt.
    ```
    De naam volgt uit de map `pleya-relay` en de service `relay`. Bestaat hij niet, zoek
    hem dan op met `docker inspect -f '{{.Config.Image}}' pleya-relay` en ga niet verder
-   voordat dit gelukt is.
+   voordat dit gelukt is. Was de vorige update mislukt, zet dan eerst terug (zie hieronder):
+   anders krijgt het foute beeld de tag `vorige` en is de terugweg weg.
 3. `server/deploy-nas.sh`
 4. Controleer `https://ice.pleya.app/health` en `https://web.pleya.app`, upload een log en
    haal hem op, open een Watch Together-kamer en laat een tweede toestel meedoen, en koppel
