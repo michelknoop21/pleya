@@ -77,6 +77,7 @@ import '../services/offline_watch_sync_service.dart';
 import '../services/opened_file.dart';
 import '../services/display_mode_service.dart';
 import '../services/audio_output_coordinator.dart';
+import '../services/subtitle_override_coordinator.dart';
 import '../services/loudness/loudness_planner.dart';
 import '../services/settings_service.dart';
 import '../services/sleep_timer_service.dart';
@@ -564,6 +565,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
   StreamSubscription<void>? _backendSwitchedSubscription;
   TrackManager? _trackManager;
   AudioOutputCoordinator? _audioOutput;
+  SubtitleOverrideCoordinator? _subtitleOverride;
   StreamSubscription<PlayerLog>? _logSubscription;
   StreamSubscription<void>? _sleepTimerSubscription;
   StreamSubscription<bool>? _mediaControlsPlayingSubscription;
@@ -1167,10 +1169,11 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
       if (settingsService.read(SettingsService.subtitleBackgroundOpacity) > 0) {
         await currentPlayer.setProperty('sub-border-style', 'background-box');
       }
+      final configuredAssOverride = settingsService.read(SettingsService.subAssOverride).name;
       await currentPlayer.setProperty(
         'sub-ass-override',
         VideoFilterManager.subtitleAssOverrideForPlayer(
-          settingsService.read(SettingsService.subAssOverride).name,
+          configuredAssOverride,
           layerScaled: VideoFilterManager.platformScalesVideoLayer,
         ),
       );
@@ -1284,6 +1287,15 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
       }
 
       final customMpvConfig = SettingsService.parseMpvConfigText(settingsService.read(SettingsService.mpvConfigText));
+      // Text that FFmpeg turned into ASS follows the chosen size like SRT. The
+      // coordinator starts from the value written above, and stays out when
+      // the user's own mpv configuration below owns `sub-ass-override`.
+      _subtitleOverride?.dispose();
+      _subtitleOverride = SubtitleOverrideCoordinator.startUnlessUserOwned(
+        player: currentPlayer,
+        configuredOverride: configuredAssOverride,
+        customMpvConfig: customMpvConfig,
+      );
       for (final entry in customMpvConfig.entries) {
         try {
           await currentPlayer.setProperty(entry.key, entry.value);
@@ -1582,6 +1594,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
     _bufferingSubscription?.cancel();
     _trackManager?.dispose();
     _audioOutput?.dispose();
+    _subtitleOverride?.dispose();
     _positionSubscription?.cancel();
     _playbackRestartSubscription?.cancel();
     _backendSwitchedSubscription?.cancel();
