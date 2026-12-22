@@ -452,13 +452,15 @@ type seasonCount struct {
 //
 // Het bonusfilter leest de bestanden per aflevering van deze series. Met
 // ordinaryItemSQL zou Postgres voor één serie de hele bibliotheek doorlopen.
+// OFFSET 0 en de kijkstatus als losse opzoeking houden de volgorde vast (seizoen,
+// aflevering, bestand), ook zonder tabelstatistieken.
 func seasonCounts(ctx context.Context, reader itemReader, parents []id.ID, subject *id.ID) ([]seasonCount, error) {
 	if len(parents) == 0 {
 		return nil, nil
 	}
 	watched, args := "", []any{parents}
 	if subject != nil {
-		watched = "JOIN watch_states w ON w.item_id = episode.id AND w.subject = $2 AND w.watched"
+		watched = "AND (SELECT w.watched FROM watch_states w WHERE w.item_id = episode.id AND w.subject = $2)"
 		args = append(args, *subject)
 	}
 	rows, err := reader.Query(ctx, `
@@ -467,9 +469,9 @@ func seasonCounts(ctx context.Context, reader itemReader, parents []id.ID, subje
 		FROM media_items season
 		JOIN media_items show ON show.id = season.parent_id AND show.kind = 'show'
 		  AND show.library_id = season.library_id
-		LEFT JOIN media_items episode ON episode.parent_id = season.id AND episode.kind = 'episode'
-		  AND episode.library_id = season.library_id
-		`+watched+`
+		LEFT JOIN LATERAL (SELECT e.id, e.kind, e.library_id FROM media_items e
+			WHERE e.parent_id = season.id OFFSET 0) episode
+		  ON episode.kind = 'episode' AND episode.library_id = season.library_id `+watched+`
 		LEFT JOIN LATERAL (`+episodeOrdinarySQL+`) media ON true
 		WHERE season.kind = 'season' AND (season.id = ANY($1) OR season.parent_id = ANY($1))
 		GROUP BY season.id`, args...)

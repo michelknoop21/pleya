@@ -59,9 +59,12 @@ func ordinaryItemSQL(alias string) string {
 // episodeOrdinarySQL is ordinaryItemSQL for one episode, read through the
 // indexes of that episode. NULL means no live media, which counts as ordinary.
 // Use it for a bounded set of shows; ordinaryItemSQL suits a whole library.
+// OFFSET 0 pins the order: without table statistics (right after a restore)
+// Postgres would otherwise read every media file for every episode.
 const episodeOrdinarySQL = `SELECT bool_or(af.auxiliary_kind IS NULL) AS ordinary
-	FROM media_versions av JOIN media_files af ON af.version_id = av.id
-	WHERE av.item_id = episode.id AND af.role = 'media' AND af.missing_since IS NULL`
+	FROM media_versions av CROSS JOIN LATERAL (SELECT f.auxiliary_kind FROM media_files f
+		WHERE f.version_id = av.id AND f.role = 'media' AND f.missing_since IS NULL OFFSET 0) af
+	WHERE av.item_id = episode.id`
 
 // Keep complete stacked versions: dropping an auxiliary-looking part would
 // change the playback sequence and duration. Only an entirely auxiliary version
