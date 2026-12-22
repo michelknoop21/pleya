@@ -21,6 +21,19 @@ TraktAuthService _service(Future<http.Response> Function(http.Request) handler) 
     TraktAuthService(httpClient: MockClient(handler));
 
 void main() {
+  test('uses the OAuth host for all account flows and the API host for data', () {
+    final urls = <String, String>{
+      '/oauth/device/code': TraktConstants.deviceCodeUrl,
+      '/oauth/device/token': TraktConstants.deviceTokenUrl,
+      '/oauth/token': TraktConstants.tokenUrl,
+      '/oauth/revoke': TraktConstants.revokeUrl,
+    };
+    for (final entry in urls.entries) {
+      expect(entry.value, 'https://auth.trakt.tv${entry.key}');
+    }
+    expect(TraktConstants.apiBase, 'https://api.trakt.tv');
+  });
+
   test('the device flow runs on auth.trakt.tv and shows the address Trakt answers with', () async {
     final asked = <String>[];
     final service = _service((request) async {
