@@ -96,6 +96,7 @@ class TranslationsSv extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsTvMyPleyaSv tvMyPleya = _TranslationsTvMyPleyaSv._(_root);
 	@override late final _TranslationsTvContextMenuSv tvContextMenu = _TranslationsTvContextMenuSv._(_root);
 	@override late final _TranslationsSettingsStudioSv settingsStudio = _TranslationsSettingsStudioSv._(_root);
+	@override late final _TranslationsSeerrSv seerr = _TranslationsSeerrSv._(_root);
 	@override late final _TranslationsAssistantSv assistant = _TranslationsAssistantSv._(_root);
 }
 
@@ -1633,6 +1634,7 @@ class _TranslationsTraktSv extends TranslationsTraktEn {
 	@override String connectedAs({required Object username}) => 'Ansluten som @${username}';
 	@override String get disconnectConfirm => 'Koppla från Trakt-konto?';
 	@override String get disconnectConfirmBody => 'Pleya slutar skicka händelser till Trakt. Du kan återansluta när som helst.';
+	@override String get disconnectUnconfirmed => 'Frånkopplad i Pleya, men Trakt bekräftade det inte. Ta vid behov bort Pleya i dina Trakt-inställningar.';
 	@override String get scrobble => 'Realtids-scrobbling';
 	@override String get scrobbleDescription => 'Skicka uppspelnings-, paus- och stopphändelser till Trakt under uppspelning.';
 	@override String get watchedSync => 'Synkronisera tittad-status';
@@ -1941,6 +1943,16 @@ class _TranslationsSettingsStudioSv extends TranslationsSettingsStudioEn {
 	@override String get controls => 'Styrning';
 	@override String get diagnostics => 'Diagnostik';
 	@override String get activeProfile => 'Aktiv profil';
+}
+
+// Path: seerr
+class _TranslationsSeerrSv extends TranslationsSeerrEn {
+	_TranslationsSeerrSv._(TranslationsSv root) : this._root = root, super.internal(root);
+
+	final TranslationsSv _root; // ignore: unused_field
+
+	// Translations
+	@override String get blocklisted => 'Blockerad';
 }
 
 // Path: assistant
@@ -3653,6 +3665,7 @@ extension on TranslationsSv {
 			'trakt.connectedAs' => ({required Object username}) => 'Ansluten som @${username}',
 			'trakt.disconnectConfirm' => 'Koppla från Trakt-konto?',
 			'trakt.disconnectConfirmBody' => 'Pleya slutar skicka händelser till Trakt. Du kan återansluta när som helst.',
+			'trakt.disconnectUnconfirmed' => 'Frånkopplad i Pleya, men Trakt bekräftade det inte. Ta vid behov bort Pleya i dina Trakt-inställningar.',
 			'trakt.scrobble' => 'Realtids-scrobbling',
 			'trakt.scrobbleDescription' => 'Skicka uppspelnings-, paus- och stopphändelser till Trakt under uppspelning.',
 			'trakt.watchedSync' => 'Synkronisera tittad-status',
@@ -3930,6 +3943,7 @@ extension on TranslationsSv {
 			'settingsStudio.controls' => 'Styrning',
 			'settingsStudio.diagnostics' => 'Diagnostik',
 			'settingsStudio.activeProfile' => 'Aktiv profil',
+			'seerr.blocklisted' => 'Blockerad',
 			'assistant.ends.checkLimit' => 'Kontrollen nådde sin gräns innan allt hade gåtts igenom. Fråga om en mindre del av biblioteket.',
 			_ => null,
 		};

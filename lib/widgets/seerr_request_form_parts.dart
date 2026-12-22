@@ -394,6 +394,7 @@ class SeerrSeasonTile extends StatelessWidget {
 String seerrSeasonLockLabel(SeerrMediaStatus status) => switch (status) {
   SeerrMediaStatus.available || SeerrMediaStatus.partiallyAvailable => t.seerr.available,
   SeerrMediaStatus.processing => t.seerr.processing,
+  SeerrMediaStatus.blocklisted => t.seerr.blocklisted,
   _ => t.seerr.requested,
 };
 

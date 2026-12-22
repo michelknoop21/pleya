@@ -28,7 +28,8 @@ class AssistantRequestOption {
   final String posterUrl;
   final String overview;
 
-  /// `available`, `partially_available`, `requested` or `not_requested`.
+  /// `available`, `partially_available`, `requested`, `blocklisted` or
+  /// `not_requested`.
   final String status;
 
   /// Age rating, genres, runtime and services, when looked up.

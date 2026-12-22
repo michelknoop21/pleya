@@ -1362,6 +1362,7 @@
     "connectedAs": "Ansluten som @${username}",
     "disconnectConfirm": "Koppla från Trakt-konto?",
     "disconnectConfirmBody": "Pleya slutar skicka händelser till Trakt. Du kan återansluta när som helst.",
+    "disconnectUnconfirmed": "Frånkopplad i Pleya, men Trakt bekräftade det inte. Ta vid behov bort Pleya i dina Trakt-inställningar.",
     "scrobble": "Realtids-scrobbling",
     "scrobbleDescription": "Skicka uppspelnings-, paus- och stopphändelser till Trakt under uppspelning.",
     "watchedSync": "Synkronisera tittad-status",
@@ -1683,6 +1684,9 @@
     "controls": "Styrning",
     "diagnostics": "Diagnostik",
     "activeProfile": "Aktiv profil"
+  },
+  "seerr": {
+    "blocklisted": "Blockerad"
   },
   "assistant": {
     "ends": {

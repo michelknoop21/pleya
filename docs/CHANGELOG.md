@@ -22,6 +22,53 @@ Uitkomst per punt: [KOPPELINGEN](plans/2026-12-21-pleya-afmaken/KOPPELINGEN.md).
 - Emby: direct afspelen heet in het serverdashboard nu direct afspelen, niet direct streamen.
 - Unified: Plex, Pleya Server, de lokale map en Pleya Share zijn ongewijzigd.
 
+## [2026-12-22] Trakt klaar voor 2027 en geblokkeerde titels in Aanvragen
+
+Roadmap BP-07 en A-21, onderdeel van A-26, branch `claude/trakt-2027`.
+
+- Inloggen bij Trakt, de sessie verversen en loskoppelen lopen via `auth.trakt.tv`. Trakt handhaaft dat
+  vanaf 1 februari 2027; daarna kan inloggen via het oude adres mislukken. Weigert het nieuwe adres het
+  token van een bestaande koppeling, dan probeert Pleya één keer het oude. Lukt dat ook niet, dan vraagt
+  Pleya opnieuw te koppelen. Bij een storing blijft de koppeling staan en wacht Pleya 30 seconden tot de
+  volgende poging. Of een echte oude koppeling dit nodig heeft, is nog niet gemeten.
+- Loskoppelen wist de koppeling eerst op het toestel en trekt haar daarna pas in bij Trakt. Een herstart
+  of profielwissel brengt haar dus niet terug. Bevestigt Trakt het intrekken niet, dan zegt Pleya dat.
+- Wissel je van profiel terwijl Trakt de sessie ververst, dan blijft de nieuwe sessie bewaard voor het
+  profiel waar ze bij hoort.
+- Antwoorden van de inlogroutes komen niet meer in het logboek, alleen de status en de foutcode, en een
+  tokenverzoek volgt geen doorverwijzing naar een ander adres. De activeringspagina opent alleen op
+  trakt.tv.
+- "Gezien" en cijfers van Trakt lezen nu de hele lijst in plaats van de eerste pagina. Mislukt er
+  onderweg iets, dan telt de laatste goede lijst, nooit een halve.
+- Trakt en Simkl krijgen de appnaam en versie mee, verder niets over de gebruiker of het toestel.
+- Een titel op de blokkeerlijst van Jellyseerr of Seerr (versie 2 en hoger) heet "Geblokkeerd", in alle
+  16 talen, en heeft geen aanvraagknop meer. Ook Big P stelt hem niet voor als aanvraag. Bij Overseerr
+  betekent dezelfde code "verwijderd": die titel blijft aan te vragen.
+
+## [2026-12-22] Een serie zonder afleveringen staat niet meer op gezien
+
+Roadmap A-06, branch `claude/app-nul-van-nul`.
+
+- Een serie, seizoen of collectie met 0 van 0 telde als gezien: vinkje, "gezien" in het menu en
+  weggelaten uit "niet gezien". Dat geldt nu voor geen enkele bron meer.
+- De lokale bibliotheek gebruikt dezelfde regel als de rest van de app, dus ook de filters in de
+  catalogus en de bibliotheek als die aan staat. De bronregel ook. Een serie die je deels zag, staat
+  daar niet meer op gezien.
+- Een nieuwe scan ververst het aantal afleveringen samen met het aantal gezien. Een uitgekeken serie
+  blijft zo gezien als er een aflevering verdwijnt.
+- Heeft een titel op een server geen afleveringen en op een andere wel, dan telt de gevulde kopie.
+
+## [2026-12-22] Focus op Apple TV blijft bij de pagina die je opende
+
+Roadmap A-11, CW-FOCUS1, branch `claude/tv-focus-vervolg`. Vervolg op PR #754.
+
+- Verdwijnt er een kaart of rij uit Home terwijl een net geopende pagina nog laadt, dan houdt die
+  pagina de focus.
+- Verdwijnt de laatste rij van Home, dan gaat de focus naar de navigatie.
+- Geregistreerd voor na de release (CW-FOCUS2): de focus valt nog weg op Films en Series als een
+  hele rij verdwijnt, en in het volledige overzicht als een hele groep verdwijnt.
+- Niet gedraaid: tvOS-simulator en Apple TV.
+
 ## [2026-12-22] Relay naar een ondersteunde Go-versie
 
 Onderhoud uit Roadmap A-26, branch `claude/onderhoud-relay`.
