@@ -1,3 +1,5 @@
+import 'dart:ui' show FrameTiming;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pleya/services/frame_timing_log.dart';
 import 'package:pleya/services/local_library/scan_diagnostics.dart';
@@ -55,5 +57,52 @@ void main() {
     expect(line, matches(RegExp(r'posterPath=7 cards=42 rss=\d+/\d+MB$')));
     expect(ScanDiagnostics.cardBuilds, 0);
     expect(ScanDiagnostics.posterPathCalls, 0);
+  });
+
+  test('the frame budget follows the refresh rate and falls back to 60 Hz', () {
+    expect(frameBudgetMicros(60), 16667);
+    expect(frameBudgetMicros(120), 8333);
+    expect(frameBudgetMicros(50), 20000);
+    expect(frameBudgetMicros(0), 16667);
+    expect(frameBudgetMicros(double.nan), 16667);
+    expect(frameBudgetMicros(double.infinity), 16667);
+  });
+
+  // Five frames 10 ms apart, each with 10 ms of build and 1 ms of raster.
+  List<FrameTiming> tenMsFrames() => [
+    for (var i = 0; i < 5; i++)
+      FrameTiming(
+        vsyncStart: i * 10000,
+        buildStart: i * 10000,
+        buildFinish: i * 10000 + 10000,
+        rasterStart: i * 10000 + 10000,
+        rasterFinish: i * 10000 + 11000,
+        rasterFinishWallTime: i * 10000 + 11000,
+      ),
+  ];
+
+  test('a phone, tablet or desktop is logged too, against the budget of its own display', () {
+    final line = frameTimingLineFor(tenMsFrames(), isTV: false, refreshRate: 120);
+
+    expect(line, startsWith('FrameTiming: frames=5 missed=5 missed32=0 '));
+    expect(line, contains(' budget=8.3 '));
+  });
+
+  test('the same frames fit a 60 Hz display', () {
+    final line = frameTimingLineFor(tenMsFrames(), isTV: false, refreshRate: 60);
+
+    expect(line, startsWith('FrameTiming: frames=5 missed=0 '));
+    expect(line, contains(' budget=16.7 '));
+  });
+
+  test('a TV keeps the 60 Hz budget whatever the output reports', () {
+    final line = frameTimingLineFor(tenMsFrames(), isTV: true, refreshRate: 120);
+
+    expect(line, startsWith('FrameTiming: frames=5 missed=0 '));
+    expect(line, contains(' budget=16.7 '));
+  });
+
+  test('a burst under five frames is not logged', () {
+    expect(frameTimingLineFor(tenMsFrames().sublist(1), isTV: false, refreshRate: 60), isNull);
   });
 }
