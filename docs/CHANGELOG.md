@@ -4,6 +4,20 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-22] Filmdetail op de iPhone: vijf acties en de bron in de tabel
+
+Schermkeuze 3 (I2), Roadmap A-05, branch `claude/detail-knoppen`. Herziet DEC-140 op de actierij en
+de plek van de bron; de opbouw van de pagina blijft.
+
+- Vijf acties met één woord: Kijklijst, Trailer, Gezien, Download, Meer. Beoordelen staat onder Meer
+  en opent hetzelfde venster, dus een cijfer bereikt nog steeds de andere bronnen van de titel.
+- De hoofdknop noemt de resttijd van de bron die speelt: "Hervatten · nog 1 u 41 min".
+- Bron is de eerste rij van de techtabel ("Pleya Server · 2 bronnen") en opent de bestaande
+  bronkeuze. Bij één bron staat er geen rij.
+- Collectie en verwante titels staan direct onder de cast, boven recensies en extra's.
+- Download verschijnt alleen als de gekozen bron het kan. Het downloaden zelf blijft op de
+  hoofdbron.
+
 ## [2026-12-14] Unified: een serie die servers verschillend indelen
 
 Plex kan sinds 10 december gesplitste TMDB-series als één serie tonen, bijvoorbeeld Menendez als

@@ -228,15 +228,11 @@ extension _MediaDetailUnifiedSource on _MediaDetailScreenState {
   /// change to, and a line saying so would be chrome. Returns a zero-size box
   /// otherwise, which is every entry point that is not a unified activation.
   ///
-  /// [card] is the iPhone look (`.src` in D-01, DEC-140): a full-width tile
-  /// with the whole tile as the change target. TV and the other layouts keep
-  /// the caption plus chip.
-  Widget _buildUnifiedSourceLine({bool card = false}) {
+  /// The iPhone page shows the source as the first row of its tech table
+  /// instead ([_unifiedSourceCountLabel], I2).
+  Widget _buildUnifiedSourceLine() {
     final routeContext = _routeContext;
     if (routeContext == null || !routeContext.hasAlternativeSources) return const SizedBox.shrink();
-    // The card sits on the always-dark phone detail page; a Builder gives it
-    // the context under that page's theme instead of the State's (app) one.
-    if (card) return Builder(builder: (context) => _buildUnifiedSourceCard(context, routeContext));
 
     final isTv = PlatformDetector.isTV();
     final tvScale = TvLayoutConstants.scaleOf(context);
@@ -299,55 +295,17 @@ extension _MediaDetailUnifiedSource on _MediaDetailScreenState {
     );
   }
 
-  Widget _buildUnifiedSourceCard(BuildContext context, UnifiedMediaRouteContext routeContext) {
-    final onSurface = Theme.of(context).colorScheme.onSurface;
+  /// "Pleya Server · 2 bronnen": where Play starts and how many sources there
+  /// are to choose from. The library is named only when it tells two sources on
+  /// one server apart.
+  String _unifiedSourceCountLabel(UnifiedMediaRouteContext routeContext) {
     final parts = _unifiedSourceParts(routeContext);
-    final canChange = widget.onChangeSource != null;
-    final tile = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-      decoration: BoxDecoration(color: onSurface.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(12)),
-      child: Row(
-        children: [
-          Text(t.sourcePicker.source, style: TextStyle(color: onSurface.withValues(alpha: 0.70), fontSize: 15)),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              parts.join(' · '),
-              maxLines: 1,
-              overflow: .ellipsis,
-              style: TextStyle(color: onSurface, fontSize: 15),
-            ),
-          ),
-          if (canChange)
-            Text(
-              t.sourcePicker.change,
-              style: TextStyle(color: onSurface, fontSize: 15, fontWeight: .w700),
-            ),
-        ],
-      ),
-    );
-    return Padding(
-      padding: const EdgeInsets.only(top: 20),
-      child: AutomationNode(
-        id: AutomationIds.mediaDetailSource,
-        role: 'button',
-        state: () => {'server': parts.first},
-        child: !canChange
-            ? tile
-            : FocusableWrapper(
-                borderRadius: 12,
-                disableScale: true,
-                semanticLabel: t.sourcePicker.change,
-                onSelect: () => unawaited(_changeUnifiedSource(context)),
-                // FocusableWrapper only takes keys; this row is the phone's.
-                child: GestureDetector(
-                  behavior: .opaque,
-                  onTap: () => unawaited(_changeUnifiedSource(context)),
-                  child: tile,
-                ),
-              ),
-      ),
-    );
+    final server = parseGlobalKey(routeContext.sourceKey)?.serverId;
+    final onServer = routeContext.availableSourceKeys.where((key) => parseGlobalKey(key)?.serverId == server);
+    return [
+      if (onServer.length > 1) ...parts else parts.first,
+      formatSourceCount(routeContext.availableSourceKeys.length),
+    ].join(' · ');
   }
 
   /// The height [_buildUnifiedSourceLine] actually renders, so the two hero

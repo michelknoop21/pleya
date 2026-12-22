@@ -102,10 +102,23 @@ extension _MediaDetailAudioSelector on _MediaDetailScreenState {
   Widget _buildMobileTechTable(BuildContext sheetContext, MediaItem metadata) {
     final info = _detailFileInfo;
     final target = _detailAudioTarget;
-    if (info == null || target == null) return const SizedBox.shrink();
+    // Hoofdstuk 15: a title with one source has nothing to choose, so no row.
+    final route = _routeContext;
+    final source = route != null && route.hasAlternativeSources ? route : null;
+    final sourceRow = source == null
+        ? null
+        : DetailTechSource(
+            label: _unifiedSourceCountLabel(source),
+            server: _unifiedSourceParts(source).first,
+            onTap: widget.onChangeSource == null ? null : () => unawaited(_changeUnifiedSource(sheetContext)),
+          );
+    // Changing the source comes before what the source holds: the row is there
+    // while the tracks load, and when they never do.
+    if (info == null || target == null) return DetailTechTable(source: sourceRow);
     final audio = _detailAudioTracks.where((track) => track.id == _selectedDetailAudioTrackId).firstOrNull;
     final subtitle = _detailSubtitleTracks.where((track) => track.id == _selectedDetailSubtitleTrackId).firstOrNull;
     return DetailTechTable(
+      source: sourceRow,
       heading: metadata.isSeason && target.parentIndex != null && target.index != null
           ? t.discover.techEpisode(season: target.parentIndex!, episode: target.index!)
           : null,

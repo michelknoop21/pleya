@@ -2590,17 +2590,28 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
       return;
     }
 
-    if (_extras != null && _extras!.isNotEmpty) {
-      _extrasFocusNode.requestFocus();
-      _scrollSectionIntoView(_extrasSectionKey);
-      return;
-    }
-
-    if (_relatedHubs.isNotEmpty) {
-      _relatedHubKeys.first.currentState?.requestFocusFromMemory();
-      return;
-    }
+    _focusFirstSectionBelowCast();
   }
+
+  /// The phone page puts the related rows right under the cast (I2); every
+  /// other layout has the extras first.
+  bool get _relatedBeforeExtras => PlatformDetector.isPhone(context);
+
+  bool _focusExtrasSection() {
+    if (_extras?.isEmpty ?? true) return false;
+    _extrasFocusNode.requestFocus();
+    _scrollSectionIntoView(_extrasSectionKey);
+    return true;
+  }
+
+  bool _focusRelatedRow({bool last = false}) {
+    if (_relatedHubs.isEmpty) return false;
+    (last ? _relatedHubKeys.last : _relatedHubKeys.first).currentState?.requestFocusFromMemory();
+    return true;
+  }
+
+  bool _focusFirstSectionBelowCast() =>
+      _relatedBeforeExtras ? _focusRelatedRow() || _focusExtrasSection() : _focusExtrasSection() || _focusRelatedRow();
 
   /// Get the responsive card width used by seasons/extras/cast rows.
   /// Uses the shared grid size calculator for consistency with library grids.
@@ -2635,12 +2646,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
       } else if (metadata.roles != null && metadata.roles!.isNotEmpty) {
         _castFocusNode.requestFocus();
         _scrollSectionIntoView(_castSectionKey);
-      } else if (_extras != null && _extras!.isNotEmpty) {
-        _extrasFocusNode.requestFocus();
-        _scrollSectionIntoView(_extrasSectionKey);
-      } else if (_relatedHubs.isNotEmpty) {
-        _relatedHubKeys.first.currentState?.requestFocusFromMemory();
-      } else if (_hasInfoRows) {
+      } else if (!_focusFirstSectionBelowCast() && _hasInfoRows) {
         _focusInfoRows();
       }
       return KeyEventResult.handled;
@@ -2882,15 +2888,13 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     }
 
     if (key.isUpKey) {
-      _focusSectionAboveExtras();
+      if (!(_relatedBeforeExtras && _focusRelatedRow(last: true))) _focusSectionAboveExtras();
       return KeyEventResult.handled;
     }
 
     // DOWN: related hubs → info rows → consume
     if (key.isDownKey) {
-      if (_relatedHubs.isNotEmpty) {
-        _relatedHubKeys.first.currentState?.requestFocusFromMemory();
-      } else if (_hasInfoRows) {
+      if (!(!_relatedBeforeExtras && _focusRelatedRow()) && _hasInfoRows) {
         _focusInfoRows();
       }
       return KeyEventResult.handled;
@@ -2959,16 +2963,9 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
       return KeyEventResult.handled;
     }
 
-    // DOWN: extras → related hubs → info rows → consume
+    // DOWN: extras and related hubs, in the page's order → info rows → consume
     if (key.isDownKey) {
-      if (_extras != null && _extras!.isNotEmpty) {
-        _extrasFocusNode.requestFocus();
-        _scrollSectionIntoView(_extrasSectionKey);
-      } else if (_relatedHubs.isNotEmpty) {
-        _relatedHubKeys.first.currentState?.requestFocusFromMemory();
-      } else if (_hasInfoRows) {
-        _focusInfoRows();
-      }
+      if (!_focusFirstSectionBelowCast() && _hasInfoRows) _focusInfoRows();
       return KeyEventResult.handled;
     }
 
@@ -2989,18 +2986,13 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     if (_relatedHubKeys.isEmpty) return false;
 
     if (isUp && hubIndex == 0) {
-      if (_extras != null && _extras!.isNotEmpty) {
-        _extrasFocusNode.requestFocus();
-        _scrollSectionIntoView(_extrasSectionKey);
-      } else {
-        _focusSectionAboveExtras();
-      }
+      if (_relatedBeforeExtras || !_focusExtrasSection()) _focusSectionAboveExtras();
       return true;
     }
 
     final targetIndex = isUp ? hubIndex - 1 : hubIndex + 1;
     if (targetIndex < 0 || targetIndex >= _relatedHubKeys.length) {
-      if (!isUp && _hasInfoRows) _focusInfoRows();
+      if (!isUp && !(_relatedBeforeExtras && _focusExtrasSection()) && _hasInfoRows) _focusInfoRows();
       return true; // at boundary, consume
     }
 

@@ -242,6 +242,17 @@ String? formatRemainingTime(int? durationMs, int? viewOffsetMs) {
   return t.nowWatching.remaining(time: formatDurationSpaced(durationMs - offset));
 }
 
+/// What is left, for the play button of a detail page: "nog 1 u 41 min". Null
+/// in the same cases as [formatRemainingTime], which the cards keep.
+String? formatPlayButtonTimeLeft(int? durationMs, int? viewOffsetMs) {
+  final offset = viewOffsetMs ?? 0;
+  if (durationMs == null || offset <= 0 || durationMs <= offset) return null;
+  // The Dutch hour is a single "u"; packed ("1u 41 min") it sits beside a
+  // spaced "min" and reads as a slip.
+  final time = formatDurationSpaced(durationMs - offset).replaceAllMapped(RegExp(r'(\d)u\b'), (m) => '${m[1]} u');
+  return t.detailActions.timeLeft(time: time);
+}
+
 /// [formatDurationTextual] with the minutes unit spaced off the number
 /// ("18 min"), as in the approved mockups: packed ("18min") it reads as a typo
 /// on a card.

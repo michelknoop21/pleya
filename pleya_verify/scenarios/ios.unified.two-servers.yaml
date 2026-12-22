@@ -52,7 +52,11 @@ steps:
   - settle: 1000
   - snapshot: 03-detail-bound-to-one-source
 
-  # Switch source from the detail page.
+  # Switch source from the detail page. Since I2 (A-05) the source is a row of
+  # the table under the synopsis, below the first screen.
+  - drag: {startX: 200, startY: 760, endX: 200, endY: 400, durationMs: 600}
+  - settle: 1000
+  - assert: {id: media-detail.source, insideViewport: true, minimumTapTarget: 44}
   # The current source ranks first in this picker, so the other one is row 1.
   - tap: {id: media-detail.source}
   - wait_until: {id: sheet.source_picker, timeout: 10000}

@@ -106,6 +106,10 @@ extension on MediaContextMenuState {
         }
         break;
 
+      case 'rate' when widget.onRate != null:
+        await widget.onRate!();
+        break;
+
       case 'rate':
         if (context.mounted) {
           // Strictly this item's server, never `getMediaClientWithFallback`.

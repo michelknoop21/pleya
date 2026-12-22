@@ -276,7 +276,7 @@ void main() {
     expect(find.byType(BackdropFilter), findsNothing);
     expect(find.byKey(const Key('media-detail.action.download')), findsOneWidget);
     expect(find.byKey(const Key('media-detail.action.watchlist')), findsOneWidget);
-    expect(find.byKey(const Key('media-detail.action.rate')), findsOneWidget);
+    expect(find.byKey(const Key('media-detail.action.rate')), findsNothing);
   });
 
   testWidgets('glas aan: posterhero tot de bovenrand, solide witte Resume en glazen terug/meer', (tester) async {
@@ -304,7 +304,7 @@ void main() {
     expect(find.byTooltip(MaterialLocalizations.of(tester.element(resume)).moreButtonTooltip), findsOneWidget);
 
     // The watchlist is in the action row and calls the same toggle.
-    expect(find.byKey(const Key('media-detail.action.rate')), findsOneWidget);
+    expect(find.byKey(const Key('media-detail.action.rate')), findsNothing);
     final watchlist = find.byKey(const Key('media-detail.action.watchlist'));
     expect(find.bySemanticsLabel(t.watchlist.add), findsOneWidget);
     await tester.ensureVisible(watchlist);

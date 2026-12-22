@@ -111,7 +111,7 @@ extension on MediaContextMenuState {
     }
 
     // A backend that keeps no rating (a local folder) gets no row.
-    if (isVideoKind && (mediaClient?.capabilities.userRating ?? false)) {
+    if (widget.onRate != null || (isVideoKind && (mediaClient?.capabilities.userRating ?? false))) {
       menuActions.add(MediaMenuAction(value: 'rate', icon: Symbols.star_rounded, label: t.mediaMenu.rate));
     }
 

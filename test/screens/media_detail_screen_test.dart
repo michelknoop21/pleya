@@ -45,6 +45,8 @@ import 'package:pleya/navigation/tv/tv_nested_surface.dart';
 import 'package:pleya/screens/tv/tv_root_shell.dart';
 import 'package:pleya/providers/download_provider.dart';
 import 'package:pleya/providers/multi_server_provider.dart';
+import 'package:pleya/providers/trackers_provider.dart';
+import 'package:pleya/providers/trakt_account_provider.dart';
 import 'package:pleya/providers/watch_state_store.dart';
 import 'package:pleya/providers/watchlist_provider.dart';
 import 'package:pleya/providers/watchlist_store.dart';
@@ -81,6 +83,7 @@ import 'package:pleya/theme/mono_tokens.dart';
 import 'package:pleya/widgets/collapsible_text.dart';
 import 'package:pleya/widgets/media_context_menu.dart';
 import 'package:pleya/widgets/overlay_sheet.dart';
+import 'package:pleya/widgets/rating_bottom_sheet.dart';
 import 'package:pleya/utils/layout_constants.dart';
 import 'package:pleya/utils/media_server_http_client.dart';
 import 'package:pleya/utils/platform_detector.dart';
@@ -750,6 +753,7 @@ void main() {
       double devicePixelRatio = 1,
       bool isOffline = false,
       bool withWatchlist = false,
+      bool withTrackers = false,
       List<NavigatorObserver> navigatorObservers = const [],
       // Routes pushed from the page need the scope above the navigator, the
       // way the app's profile navigator has it.
@@ -814,6 +818,13 @@ void main() {
               ChangeNotifierProvider<DownloadProvider>.value(value: downloadProvider),
               ChangeNotifierProvider<WatchStateStore>.value(value: watchStateOverlay),
               ChangeNotifierProvider<OfflineWatchSyncService>.value(value: offlineWatchSync),
+              // What the rating sheet reads.
+              if (withTrackers) ...[
+                ChangeNotifierProvider<TraktAccountProvider>(
+                  create: (_) => TraktAccountProvider(kidsProfileCheck: () async => false),
+                ),
+                ChangeNotifierProvider<TrackersProvider>(create: (_) => TrackersProvider()),
+              ],
               if (watchlistProvider != null) ...[
                 ChangeNotifierProvider<WatchlistProvider>.value(value: watchlistProvider),
                 ChangeNotifierProvider<WatchlistStore>.value(value: watchlistStore),
@@ -1918,6 +1929,98 @@ void main() {
           expect(second.markedWatched, ['film_server_2']);
         });
 
+        testWidgets('the source row stands above the tracks and names how many sources there are (I2)', (tester) async {
+          final main = film('server_1');
+          final other = film('server_2');
+
+          await pumpPhoneDetail(
+            tester,
+            _FakeMediaServerClient(show: main, childrenByParent: const {}, fileInfo: tracks('eng')),
+            main,
+            viewSize: phoneViewSize,
+            devicePixelRatio: phoneDevicePixelRatio,
+            otherClients: [
+              _FakeMediaServerClient(id: 'server_2', name: 'server_2', show: other, childrenByParent: const {}),
+            ],
+            unifiedRouteContext: routeTo([main, other], 'server_1'),
+            onChangeSource: (_, _, {pageFailed = false}) async => null,
+          );
+          await tester.pump(const Duration(milliseconds: 100));
+
+          double top(String text) => tester.getTopLeft(find.text(text)).dy;
+          final source = find.text('server_1 · 2 sources');
+          expect(source, findsOneWidget);
+          expect(tester.getTopLeft(source).dy, lessThan(top(t.fileInfo.audio)));
+          expect(top(t.fileInfo.audio), lessThan(top(t.discover.techSubtitles)));
+          // The values share one left edge.
+          expect(tester.getTopLeft(source).dx, tester.getTopLeft(find.text('English (AAC Stereo)')).dx);
+        });
+
+        testWidgets('one source: no source row (hoofdstuk 15)', (tester) async {
+          final main = film('server_1');
+          await pumpPhoneDetail(
+            tester,
+            _FakeMediaServerClient(show: main, childrenByParent: const {}, fileInfo: tracks('eng')),
+            main,
+            viewSize: phoneViewSize,
+            devicePixelRatio: phoneDevicePixelRatio,
+            unifiedRouteContext: routeTo([main], 'server_1'),
+            onChangeSource: (_, _, {pageFailed = false}) async => null,
+          );
+          await tester.pump(const Duration(milliseconds: 100));
+
+          expect(find.text('English (AAC Stereo)'), findsOneWidget);
+          expect(find.text(t.sourcePicker.source), findsNothing);
+        });
+
+        for (final (canDownload, matcher) in [(true, findsOneWidget), (false, findsNothing)]) {
+          testWidgets('Download follows the chosen source: it ${canDownload ? 'can' : 'cannot'}', (tester) async {
+            final main = film('server_1');
+            final other = film('server_2');
+            await pumpPhoneDetail(
+              tester,
+              _FakeMediaServerClient(show: main, childrenByParent: const {}),
+              main,
+              viewSize: phoneViewSize,
+              devicePixelRatio: phoneDevicePixelRatio,
+              otherClients: [
+                _FakeMediaServerClient(
+                  id: 'server_2',
+                  name: 'server_2',
+                  show: other,
+                  childrenByParent: const {},
+                  capabilities: ServerCapabilities(clientDownloads: canDownload),
+                ),
+              ],
+              unifiedRouteContext: routeTo([main, other], 'server_2'),
+              onChangeSource: (_, _, {pageFailed = false}) async => null,
+            );
+
+            expect(find.byKey(const Key('media-detail.action.download')), matcher);
+          });
+        }
+
+        testWidgets('the button resumes at the chosen source, with its time left', (tester) async {
+          final main = film('server_1');
+          final other = film('server_2', viewOffsetMs: 2400000, lastViewedAt: 1000);
+          await pumpPhoneDetail(
+            tester,
+            _FakeMediaServerClient(show: main, childrenByParent: const {}),
+            main,
+            viewSize: phoneViewSize,
+            devicePixelRatio: phoneDevicePixelRatio,
+            otherClients: [
+              _FakeMediaServerClient(id: 'server_2', name: 'server_2', show: other, childrenByParent: const {}),
+            ],
+            unifiedRouteContext: routeTo([main, other], 'server_2'),
+            onChangeSource: (_, _, {pageFailed = false}) async => null,
+          );
+
+          final play = find.byKey(const Key('media-detail.play'));
+          expect(find.descendant(of: play, matching: find.textContaining(t.common.resume)), findsOneWidget);
+          expect(find.descendant(of: play, matching: find.textContaining('1h 20 min left')), findsOneWidget);
+        });
+
         testWidgets('a chosen copy that is deleted stops being played and named', (tester) async {
           final main = film('server_1');
           final other = film('server_2');
@@ -1942,13 +2045,14 @@ void main() {
             onChangeSource: (_, _, {pageFailed = false}) async => null,
           );
           await tester.pump(const Duration(milliseconds: 100));
-          expect(find.text('server_2'), findsOneWidget);
+          expect(find.text('server_2 · 2 sources'), findsOneWidget);
 
           DeletionNotifier().notifyDeletedItem(item: other);
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 100));
 
-          expect(find.text('server_2'), findsNothing);
+          expect(find.textContaining('server_2'), findsNothing);
+          expect(find.textContaining('sources'), findsNothing);
 
           final play = find.byKey(const Key('media-detail.play'));
           await tester.ensureVisible(play);
@@ -2177,7 +2281,7 @@ void main() {
         expect(tester.widget<MobilePosterHero>(hero).artUrl, contains('square'));
         expect(find.byWidgetPredicate((w) => w is Image && w.semanticLabel == 'Puss in Boots'), findsOneWidget);
         expect(tester.getTopLeft(find.descendant(of: hero, matching: find.byType(ShaderMask))).dy, 0);
-        for (final key in ['rate', 'watched', 'download', 'more']) {
+        for (final key in ['watched', 'download', 'more']) {
           final action = find.byKey(Key('media-detail.action.$key'));
           expect(action, findsOneWidget, reason: key);
           expect(tester.getRect(action).bottom, lessThanOrEqualTo(874), reason: '$key must be on the first screen');
@@ -2222,9 +2326,9 @@ void main() {
         });
       }
 
-      // The source card reads the page's dark theme, not the app's: on the
-      // light app theme its name and "Change" must stay light on the dark page.
-      testWidgets('light theme: the source card keeps light ink on the dark page', (tester) async {
+      // The source row reads the page's dark theme, not the app's: on the
+      // light app theme its name and value must stay light on the dark page.
+      testWidgets('light theme: the source row keeps light ink on the dark page', (tester) async {
         final movie = MediaItem(
           id: 'movie_sources',
           backend: MediaBackend.jellyfin,
@@ -2261,7 +2365,7 @@ void main() {
         }
 
         final page = kDetailPageGradient.first;
-        for (final label in ['Server', t.sourcePicker.change]) {
+        for (final label in ['Server · 2 sources', t.sourcePicker.source]) {
           final color = tester.widget<Text>(find.text(label)).style!.color!;
           expect(contrast(color, page), greaterThan(4.5), reason: '"$label" must read on the dark page');
         }
@@ -2293,9 +2397,10 @@ void main() {
           },
         );
 
-        await tester.ensureVisible(find.text(t.sourcePicker.change));
+        final row = find.text('Server · 2 sources');
+        await tester.ensureVisible(row);
         await tester.pump();
-        await tester.tap(find.text(t.sourcePicker.change));
+        await tester.tap(row);
         await tester.pump();
 
         expect(changedFrom, isNotNull);
@@ -2329,7 +2434,7 @@ void main() {
           .where((v) => v.startsWith('media-detail.action.'))
           .toList();
 
-      testWidgets('a film shows six actions in the D-01 order', (tester) async {
+      testWidgets('a film shows five actions, without rate (I2)', (tester) async {
         final movie = buildMovie();
         final trailer = MediaItem(
           id: 'trailer_1',
@@ -2352,7 +2457,6 @@ void main() {
         expect(actionKeys(tester), [
           'media-detail.action.watchlist',
           'media-detail.action.trailer',
-          'media-detail.action.rate',
           'media-detail.action.watched',
           'media-detail.action.download',
           'media-detail.action.more',
@@ -2376,11 +2480,117 @@ void main() {
 
         expect(actionKeys(tester), [
           'media-detail.action.watchlist',
-          'media-detail.action.rate',
           'media-detail.action.watched',
           'media-detail.action.download',
           'media-detail.action.more',
         ]);
+      });
+
+      // Rate left the row (I2). A server that keeps no ratings of its own has
+      // no rate row in the menu elsewhere; here the page's own sheet still
+      // reaches the other sources and the trackers.
+      for (final capabilities in [ServerCapabilities.jellyfin, const ServerCapabilities()]) {
+        testWidgets('Rate is in Meer and opens the rating sheet (userRating: ${capabilities.userRating})', (
+          tester,
+        ) async {
+          final movie = buildMovie();
+          await pumpPhoneDetail(
+            tester,
+            _FakeMediaServerClient(show: movie, childrenByParent: const {}, capabilities: capabilities),
+            movie,
+            viewSize: phoneViewSize,
+            devicePixelRatio: phoneDevicePixelRatio,
+            withTrackers: true,
+          );
+
+          final more = find.byKey(const Key('media-detail.action.more'));
+          await tester.ensureVisible(more);
+          await tester.pump();
+          await tester.tap(more);
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(find.text(t.mediaMenu.rate));
+          await tester.tap(find.text(t.mediaMenu.rate));
+          await tester.pumpAndSettle();
+
+          expect(find.byType(RatingBottomSheet), findsOneWidget);
+        });
+      }
+
+      testWidgets('the related rows stand under the cast, above reviews and extras (I2)', (tester) async {
+        final movie =
+            MediaItem(
+              id: 'movie_related',
+              backend: MediaBackend.jellyfin,
+              kind: MediaKind.movie,
+              title: 'Dune: Part Two',
+              serverId: 'server_1',
+              serverName: 'Server',
+              roles: const [MediaRole(tag: 'Roger Actor', role: 'Hero')],
+            ).copyWith(
+              reviews: const [MediaReview(author: 'Mike Clark', text: 'Just another retread.', source: 'USA Today')],
+            );
+        final client = _FakeMediaServerClient(
+          show: movie,
+          childrenByParent: const {},
+          extras: [
+            MediaItem(
+              id: 'trailer_1',
+              backend: MediaBackend.jellyfin,
+              kind: MediaKind.clip,
+              title: 'Trailer',
+              raw: const {'ExtraType': 'Trailer'},
+            ),
+          ],
+          relatedHubs: [
+            MediaHub(
+              id: 'h1',
+              title: 'Dune Collection',
+              type: 'movie',
+              size: 1,
+              items: [
+                MediaItem(
+                  id: 'dune_1',
+                  backend: MediaBackend.jellyfin,
+                  kind: MediaKind.movie,
+                  title: 'Dune',
+                  serverId: 'server_1',
+                ),
+              ],
+            ),
+          ],
+        );
+        await pumpPhoneDetail(tester, client, movie, viewSize: phoneViewSize, devicePixelRatio: phoneDevicePixelRatio);
+        await tester.pump(const Duration(milliseconds: 100));
+
+        double top(String text) => tester.getTopLeft(find.text(text)).dy;
+        expect(top(t.discover.cast), lessThan(top('Dune Collection')));
+        expect(top('Dune Collection'), lessThan(top(t.discover.reviews)));
+        expect(top(t.discover.reviews), lessThan(top(t.discover.extras)));
+
+        // A keyboard walks the page in the order it shows.
+        String? focused() => FocusManager.instance.primaryFocus?.debugLabel;
+        tester
+            .widget<Focus>(
+              find.byWidgetPredicate((w) => w is Focus && (w.focusNode?.debugLabel ?? '').contains('cast')).first,
+            )
+            .focusNode!
+            .requestFocus();
+        await tester.pump();
+        final cast = focused();
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
+        final related = focused();
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
+        final extras = focused();
+        expect({cast, related, extras}, hasLength(3), reason: '$cast, $related, $extras');
+        expect(extras, contains('extras'));
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+        await tester.pumpAndSettle();
+        expect(focused(), related);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+        await tester.pumpAndSettle();
+        expect(focused(), cast);
       });
 
       testWidgets('cast, reviews and extras follow the D-01 order', (tester) async {
@@ -2413,7 +2623,7 @@ void main() {
         expect(find.text('Mike Clark'), findsOneWidget);
       });
 
-      testWidgets('a series shows five actions, no download', (tester) async {
+      testWidgets('a series shows four actions, no download', (tester) async {
         final show = buildShow();
         final season1 = buildSeason(show, 1);
         final trailer = MediaItem(
@@ -2444,7 +2654,6 @@ void main() {
         expect(actionKeys(tester), [
           'media-detail.action.watchlist',
           'media-detail.action.trailer',
-          'media-detail.action.rate',
           'media-detail.action.watched',
           'media-detail.action.more',
         ]);
@@ -2525,8 +2734,8 @@ void main() {
         expect(find.textContaining('Ben Stiller'), findsOneWidget);
         expect(find.textContaining('Apple TV+'), findsOneWidget);
         expect(find.text('2 seasons'), findsOneWidget);
-        // Rating lives in the action row only, not doubled as a chip in the tags.
-        expect(find.text('Rate'), findsOneWidget);
+        // Rating lives in Meer (I2), not in the row and not as a chip in the tags.
+        expect(find.text('Rate'), findsNothing);
       });
 
       testWidgets('NL: the seasons rail reads 1 seizoen and no tab labels are left (DEC-131, DEC-140)', (tester) async {
@@ -3076,18 +3285,18 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('server_1').last);
       await tester.pumpAndSettle();
-      expect(find.text('server_1'), findsOneWidget, reason: 'the card says which source the page reads');
+      expect(find.text('server_1 · 2 sources'), findsOneWidget, reason: 'the row says which source the page reads');
 
       final pushesBefore = observer.pushes;
       final popsBefore = observer.pops;
 
-      await tester.ensureVisible(find.text(t.sourcePicker.change));
-      await tester.tap(find.text(t.sourcePicker.change));
+      await tester.ensureVisible(find.text('server_1 · 2 sources'));
+      await tester.tap(find.text('server_1 · 2 sources'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('server_2').last);
       await tester.pumpAndSettle();
 
-      expect(find.text('server_2'), findsOneWidget, reason: 'the card says which source Play starts from');
+      expect(find.text('server_2 · 2 sources'), findsOneWidget, reason: 'the row says which source Play starts from');
       expect(find.text('Season 2'), findsNothing, reason: 'the seasons stay those of the main source');
       expect(observer.pops - popsBefore, 0, reason: 'one page: nothing was replaced');
       expect(observer.pushes - pushesBefore, 0);
@@ -4342,7 +4551,14 @@ class _FakeMediaServerClient implements MediaServerClient {
     this.name = 'Server',
     this.externalIds = const {},
     this.identityMatches = const [],
+    this.relatedHubs = const [],
+    this.capabilities = ServerCapabilities.jellyfin,
   });
+
+  final List<MediaHub> relatedHubs;
+
+  @override
+  final ServerCapabilities capabilities;
 
   /// Provider numbers per item id, and what an identity lookup answers: what
   /// a page needs to find this server's copy of a title itself.
@@ -4392,9 +4608,6 @@ class _FakeMediaServerClient implements MediaServerClient {
   MediaBackend get backend => MediaBackend.jellyfin;
 
   @override
-  ServerCapabilities get capabilities => ServerCapabilities.jellyfin;
-
-  @override
   Future<({MediaItem? item, MediaItem? onDeckEpisode})> fetchItemWithOnDeck(String id) async {
     return (item: show, onDeckEpisode: onDeck);
   }
@@ -4435,7 +4648,7 @@ class _FakeMediaServerClient implements MediaServerClient {
   }
 
   @override
-  Future<List<MediaHub>> fetchRelatedHubs(String id, {int count = 10}) async => const [];
+  Future<List<MediaHub>> fetchRelatedHubs(String id, {int count = 10}) async => relatedHubs;
 
   @override
   Future<LibraryPage<MediaItem>> fetchPersonMediaPage(

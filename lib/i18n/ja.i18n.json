@@ -373,6 +373,14 @@
     "optimizedForStreaming": "ストリーミング最適化",
     "has64bitOffsets": "64ビットオフセット"
   },
+  "detailActions": {
+    "watchlist": "リスト",
+    "trailer": "予告編",
+    "watched": "視聴済み",
+    "download": "保存",
+    "more": "その他",
+    "timeLeft": "残り${time}"
+  },
   "mediaMenu": {
     "watch": "視聴",
     "manage": "管理",
@@ -1489,6 +1497,7 @@
     "noneReachableTitle": "現在、利用できるソースがありません。",
     "reauthRequiredTitle": "このタイトルにアクセスするには再度サインインしてください。",
     "manageServers": "サーバーを管理",
+    "source": "ソース",
     "sourceLabel": "ソース: ${source}",
     "change": "変更",
     "playbackFailedTitle": "このソースは再生できませんでした。",
