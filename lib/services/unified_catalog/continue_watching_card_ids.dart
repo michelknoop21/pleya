@@ -13,6 +13,11 @@ import '../../media/unified/unified_media_group.dart';
 /// server's copy than last time; only the aggregation saw both together.
 class ContinueWatchingCardIds {
   final _idBySourceKey = <String, String>{};
+  final _continuedAs = <String, String>{};
+
+  /// The card that [id] is now part of, when two cards on screen turned out to
+  /// be one title. Null when [id] was not folded into another card.
+  String? successorOf(String id) => _continuedAs[id];
 
   /// One id per card, in input order, each unique in this row. A card is its
   /// source keys. When two cards remember one id (they were one card before),
@@ -23,11 +28,14 @@ class ContinueWatchingCardIds {
       for (final keys in cards)
         keys.map((key) => _idBySourceKey[key]).nonNulls.where((id) => taken.add(id)).firstOrNull,
     ];
-    return [for (final (i, keys) in cards.indexed) _remember(keys, ids[i] ?? _fresh(keys.first, taken))];
+    return [for (final (i, keys) in cards.indexed) _remember(keys, ids[i] ?? _fresh(keys.first, taken), taken)];
   }
 
-  String _remember(List<String> keys, String id) {
+  String _remember(List<String> keys, String id, Set<String> taken) {
+    _continuedAs.remove(id);
     for (final key in keys) {
+      final before = _idBySourceKey[key];
+      if (before != null && !taken.contains(before)) _continuedAs[before] = id;
       _idBySourceKey[key] = id;
     }
     return id;

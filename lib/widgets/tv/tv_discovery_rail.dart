@@ -46,6 +46,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../automation/automation_ids.dart';
 import '../../automation/automation_node.dart';
+import '../../focus/directional_focus_history.dart';
 import '../../focus/card_focus_scope.dart';
 import '../../focus/focus_history.dart';
 import '../../focus/focusable_wrapper.dart';
@@ -175,6 +176,7 @@ class TvDiscoveryRail extends StatefulWidget {
     this.initialFocusedGroupId,
     this.alwaysDescribesCurrent = false,
     this.onFocusedGroupChanged,
+    this.successorOf,
     this.onNavigateUp,
     this.onNavigateDown,
     this.automationRailIndex,
@@ -225,6 +227,11 @@ class TvDiscoveryRail extends StatefulWidget {
   final String? initialFocusedGroupId;
 
   final ValueChanged<String>? onFocusedGroupChanged;
+
+  /// The group a vanished id continues as, for a row that knows more than its
+  /// groups show. Same contract as `TvCatalogCardGrid.successorOf`; without it,
+  /// or without an answer, the rail looks for a group with a shared source.
+  final String? Function(String groupId)? successorOf;
 
   /// Where UP and DOWN out of this rail go, called with the **column** the step
   /// leaves from: the index of the tile the remote is standing on.
@@ -312,6 +319,15 @@ class TvDiscoveryRailState extends State<TvDiscoveryRail> {
   /// draw its metadata block.
   final _holdsFocus = ValueNotifier(false);
 
+  bool get holdsFocus => _holdsFocus.value;
+
+  bool hasGroup(String groupId) => widget.groups.any((g) => g.groupId == groupId);
+
+  /// Per tile that left the row, the tile that took its place: the same title
+  /// under another id, else its neighbour. The way back from a page opened on a
+  /// tile that is gone by then.
+  final _replacedBy = <String, String>{};
+
   /// The scale of the last build, so the post-frame warm-up has one without a
   /// `BuildContext` lookup on a widget that may already be gone.
   double _scale = 1;
@@ -371,6 +387,16 @@ class TvDiscoveryRailState extends State<TvDiscoveryRail> {
     // describing the same title when that title is still there, and falls back
     // to the first only when it is not.
     final current = _focused.value;
+    _noteReplacements(oldWidget.groups);
+    final wasOn = oldWidget.groups.where((g) => _nodes[g.groupId]?.hasFocus ?? false).firstOrNull?.groupId;
+    if (wasOn != null && !widget.groups.any((g) => g.groupId == wasOn)) {
+      final next = _indexNow(wasOn);
+      if (next != null) {
+        _focused.value = widget.groups[next];
+        _focusAfterLoss(wasOn);
+        return;
+      }
+    }
     // The view-all tile describes nothing; a reload must not put a poster's
     // block back under it.
     if (current == null && _viewAllNode.hasFocus) return;
@@ -383,6 +409,54 @@ class TvDiscoveryRailState extends State<TvDiscoveryRail> {
     // and Select already did.
     _focused.value = fresh;
     _keepFocusedTileInPlace(oldWidget.groups, fresh.groupId);
+  }
+
+  void _noteReplacements(List<UnifiedMediaGroup> old) {
+    final live = {for (final group in widget.groups) group.groupId};
+    for (final (index, gone) in old.indexed) {
+      if (live.contains(gone.groupId)) continue;
+      final next = _successorOf(gone, live) ?? _nearestSurvivor(old, index, live);
+      if (next != null) _replacedBy[gone.groupId] = next;
+    }
+  }
+
+  String? _successorOf(UnifiedMediaGroup gone, Set<String> live) {
+    final named = widget.successorOf?.call(gone.groupId);
+    if (named != null && live.contains(named)) return named;
+    final keys = {for (final source in gone.sources) source.sourceKey};
+    return widget.groups.where((g) => g.sources.any((s) => keys.contains(s.sourceKey))).firstOrNull?.groupId;
+  }
+
+  /// Outward from [index] in the old row, forward first: the same tie-break as
+  /// `TvCatalogCardRail`.
+  static String? _nearestSurvivor(List<UnifiedMediaGroup> old, int index, Set<String> live) {
+    for (var distance = 1; distance < old.length; distance++) {
+      for (final at in [index + distance, index - distance]) {
+        if (at >= 0 && at < old.length && live.contains(old[at].groupId)) return old[at].groupId;
+      }
+    }
+    return null;
+  }
+
+  /// Where [groupId], or what took its place, stands now. Null when nothing did.
+  int? _indexNow(String groupId) {
+    String? id = groupId;
+    for (final seen = <String>{}; id != null && seen.add(id); id = _replacedBy[id]) {
+      final index = widget.groups.indexWhere((g) => g.groupId == id);
+      if (index >= 0) return index;
+    }
+    return null;
+  }
+
+  /// The tile [groupId] had the focus and is leaving the tree in this frame.
+  /// Without this the focus falls back to the page scope: no ring anywhere, and
+  /// the next press lands on the hero.
+  void _focusAfterLoss(String groupId) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || focusIsClaimedOutside(_nodes[groupId])) return;
+      final index = _indexNow(groupId);
+      if (index != null) _focusIndex(index);
+    });
   }
 
   /// A silent Home reload can put a new title in front of the card the remote
@@ -533,7 +607,14 @@ class TvDiscoveryRailState extends State<TvDiscoveryRail> {
   /// yet, and quietly focusing the nearest built tile instead would restore the
   /// user to a title they never chose. The caller decides what to do with a
   /// false — for restoration that means falling back to the rail's first tile.
+  ///
+  /// A tile that left the row is another matter: its place in the row is known
+  /// ([_replacedBy]), so the focus goes there.
   bool focusGroup(String groupId) {
+    if (!widget.groups.any((g) => g.groupId == groupId)) {
+      final index = _indexNow(groupId);
+      return index != null && _focusIndex(index);
+    }
     final node = _nodes[groupId];
     // A tile scrolled out of the band keeps its node here, detached.
     if (node == null || node.parent == null || !node.canRequestFocus) return false;

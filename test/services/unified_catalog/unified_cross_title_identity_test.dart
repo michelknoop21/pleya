@@ -347,6 +347,45 @@ void main() {
       expect(ids.expand((round) => round).toSet(), hasLength(1));
     });
 
+    test('when the other server comes online later and its list is merged in', () async {
+      Future<ExternalIds> number(String id) async =>
+          ExternalIds(tmdb: id == 'show-late-a' || id == 'show-late-b' ? 71446 : id.hashCode.abs());
+      MediaItem own(String server, String id, int viewed) => _episode(
+        id,
+        show: 'Own $id',
+        showId: 'own-$id',
+        server: server,
+        backend: MediaBackend.jellyfin,
+        lastViewedAt: viewed,
+      ).copyWith(viewOffsetMs: 600000, durationMs: 2400000);
+      final manager = MultiServerManager()
+        ..debugRegisterClientForTesting(
+          _CountingClient('late-a', number, onDeck: [copy('late-a', 'e8', viewed: 100), own('late-a', 'e1', 90)]),
+        );
+      addTearDown(manager.dispose);
+      final aggregation = DataAggregationService(manager);
+      final projection = HomeProjectionService(
+        fetchExternalIds: (_, id) => number(id),
+        cardIds: aggregation.continueWatchingCardIds,
+      );
+      Future<UnifiedMediaGroup> card(List<MediaItem> items) async => (await projection.projectContinueWatching(
+        items,
+        title: 'Verder kijken',
+      )).groups.firstWhere((g) => g.representativeSource.item.grandparentTitle == 'Money Heist');
+      final first = (await aggregation.getOnDeckFromAllServers()).items;
+      final before = await card(first);
+
+      // Two titles, the shared one watched later: what Home does on a connect.
+      manager.debugRegisterClientForTesting(
+        _CountingClient('late-b', number, onDeck: [copy('late-b', 'x8', viewed: 200), own('late-b', 'x1', 50)]),
+      );
+      final late = (await aggregation.getOnDeckFromAllServers(serverIds: {'late-b'})).items;
+      final after = await card(await aggregation.mergeContinueWatching(first, late));
+
+      expect(after.representativeSource.sourceKey, 'late-b:x8', reason: 'the newer copy is what the row shows');
+      expect(after.groupId, before.groupId);
+    });
+
     test('and a card that splits again gives two different ids', () {
       final cardIds = ContinueWatchingCardIds();
       final merged = cardIds.assign([

@@ -17,6 +17,8 @@
 ///   not all answer says so; the feed's lifecycle flag reaches the carousel.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,6 +38,7 @@ import 'package:pleya/media/media_kind.dart';
 import 'package:pleya/media/media_server_client.dart';
 import 'package:pleya/media/server_capabilities.dart';
 import 'package:pleya/media/unified/unified_media_group.dart';
+import 'package:pleya/media/unified/unified_media_hub.dart';
 import 'package:pleya/navigation/tv/tv_content_focus_authority.dart';
 import 'package:pleya/navigation/tv/tv_content_route_registry.dart';
 import 'package:pleya/navigation/tv/tv_destination.dart';
@@ -1503,6 +1506,178 @@ void main() {
       final groups = rows(tester).first.hub.groups;
       expect(groups[1].sources.single.sourceKey, 'attic:x2');
       expect(FocusManager.instance.primaryFocus, tileNode(tester, groups[1].groupId));
+    });
+  });
+
+  group('Verder kijken: a card that goes hands the ring on', () {
+    MediaItem episode(String id, String show, int viewed, {String server = 'nas'}) => _episode(
+      id,
+      show: show,
+      season: 1,
+      episode: 2,
+    ).copyWith(serverId: server, serverName: server, lastViewedAt: viewed);
+    final a = episode('a', 'Harbourlight', 300);
+    final b = episode('b', 'Tidewater', 200);
+    final c = episode('c', 'Quarry', 100);
+
+    Future<void> refresh(WidgetTester tester, List<MediaItem> deck) async {
+      aggregation.onDeck = deck;
+      await discover.refreshContinueWatching();
+      for (var i = 0; i < 80; i++) {
+        await Future<void>.value();
+      }
+      await tester.pumpAndSettle();
+    }
+
+    UnifiedMediaHub cards(WidgetTester tester) => rows(tester).first.hub;
+    UnifiedMediaGroup card(WidgetTester tester, String itemId) =>
+        cards(tester).groups.firstWhere((g) => g.sources.any((s) => s.item.id == itemId));
+    void expectRingOn(WidgetTester tester, String itemId) =>
+        expect(FocusManager.instance.primaryFocus, tileNode(tester, card(tester, itemId).groupId));
+    Future<String> stand(WidgetTester tester, String itemId) async {
+      final id = card(tester, itemId).groupId;
+      tileNode(tester, id).requestFocus();
+      await tester.pumpAndSettle();
+      return id;
+    }
+
+    // One series, two servers, two titles. The first answer has no numbers, so
+    // the row opens with two cards; the next refresh proves they are one.
+    for (final otherViewed in [150, 250]) {
+      for (final on in ['b', 'x']) {
+        testWidgets('two cards become one, ring on $on, other copy viewed at $otherViewed', (tester) async {
+          final x = episode('x', 'Wintering', otherViewed, server: 'attic');
+          final numbers = <String, ExternalIds>{
+            'numbered-b': const ExternalIds(tmdb: 7),
+            'numbered-x': const ExternalIds(tmdb: 7),
+          };
+          await boot(tester, latestMovies: twoRecentFilms(), onDeck: [a, b, x, c], externalIds: numbers);
+          expect(cards(tester).groups, hasLength(4));
+          final old = await stand(tester, on);
+
+          await refresh(tester, [
+            a,
+            b.copyWith(grandparentId: 'numbered-b'),
+            x.copyWith(grandparentId: 'numbered-x'),
+            c,
+          ]);
+          expect(cards(tester).groups, hasLength(3));
+          expect(card(tester, 'b').groupId, card(tester, 'x').groupId);
+          expectRingOn(tester, on);
+
+          FocusManager.instance.primaryFocus?.unfocus();
+          await tester.pump();
+          final feed = tester.state<TvContentFeedState>(find.byType(TvContentFeed));
+          expect(feed.restoreTvFocus(TvFocusRestoreTarget(itemId: old, containerId: cards(tester).hubId)), isTrue);
+          await tester.pumpAndSettle();
+          expectRingOn(tester, on);
+        });
+      }
+    }
+
+    testWidgets('two cards become one and the row only names the other server\'s copy', (tester) async {
+      final x = episode('x', 'Wintering', 350, server: 'attic');
+      await boot(tester, latestMovies: twoRecentFilms(), onDeck: [x, a, b, c]);
+      await stand(tester, 'b');
+      // What the real aggregation records when it folds the two.
+      aggregation.continueWatchingCardIds.assign([
+        ['attic:x', 'nas:b'],
+      ]);
+      await refresh(tester, [x, a, c]);
+      expectRingOn(tester, 'x');
+    });
+
+    for (final (gone, next) in [('b', 'c'), ('c', 'b')]) {
+      testWidgets('card $gone simply leaves: the ring goes to $next, and RIGHT stays in the row', (tester) async {
+        await boot(tester, latestMovies: twoRecentFilms(), onDeck: [a, b, c]);
+        await stand(tester, gone);
+        await refresh(tester, [
+          for (final item in [a, b, c])
+            if (item.id != gone) item,
+        ]);
+        expectRingOn(tester, next);
+        await press(tester, LogicalKeyboardKey.arrowLeft);
+        await tester.pumpAndSettle();
+        expectRingOn(tester, 'a');
+      });
+    }
+
+    testWidgets('the last card leaves: the ring goes to the next row', (tester) async {
+      await boot(tester, latestMovies: twoRecentFilms(), onDeck: [a]);
+      await stand(tester, 'a');
+      final below = rows(tester)[1].hub.groups.first.groupId;
+      await refresh(tester, const []);
+      expect(rows(tester).first.hub.groups.first.groupId, below, reason: 'the row is gone');
+      expect(FocusManager.instance.primaryFocus, tileNode(tester, below));
+    });
+
+    testWidgets('a rail nobody stands on does not take the focus: the hero keeps it', (tester) async {
+      await boot(tester, latestMovies: twoRecentFilms(), onDeck: [a, b, c]);
+      await stand(tester, 'b');
+      heroNode(tester, 'tvHeroPlay').requestFocus();
+      await tester.pumpAndSettle();
+      await refresh(tester, [a, c]);
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'tvHeroPlay');
+      await refresh(tester, const []);
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'tvHeroPlay');
+    });
+
+    for (final (name, left, landsOn) in [
+      ('one card', ['a', 'c'], 'c'),
+      ('the whole row', <String>[], null),
+    ]) {
+      testWidgets('the menu keeps the focus while $name leaves, and hands it on when it closes', (tester) async {
+        addTearDown(SelectKeyUpSuppressor.clearSuppression);
+        await boot(tester, latestMovies: twoRecentFilms(), onDeck: [a, b, c]);
+        await stand(tester, 'b');
+        SelectKeyUpSuppressor.clearSuppression();
+        await holdSelect(tester);
+        final info = Focus.maybeOf(tester.element(find.text(t.tvContextMenu.moreInfo)), scopeOk: true)!..requestFocus();
+        await tester.pumpAndSettle();
+
+        await refresh(tester, [
+          for (final item in [a, b, c])
+            if (left.contains(item.id)) item,
+        ]);
+        expect(FocusManager.instance.primaryFocus, info);
+
+        Navigator.of(tester.element(find.text(t.tvContextMenu.moreInfo))).pop();
+        await tester.pumpAndSettle();
+        expect(find.text(t.tvContextMenu.moreInfo), findsNothing);
+        landsOn == null
+            ? expect(FocusManager.instance.primaryFocus, tileNode(tester, rows(tester).first.hub.groups.first.groupId))
+            : expectRingOn(tester, landsOn);
+      });
+    }
+
+    testWidgets('a page over Home keeps the focus, and Back lands on the neighbour', (tester) async {
+      await boot(tester, latestMovies: twoRecentFilms(), onDeck: [a, b, c]);
+      final old = await stand(tester, 'b');
+      final row = cards(tester).hubId;
+      final feed = tester.state<TvContentFeedState>(find.byType(TvContentFeed));
+      final page = FocusNode(debugLabel: 'page');
+      addTearDown(page.dispose);
+      unawaited(
+        Navigator.of(feed.context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => Focus(focusNode: page, autofocus: true, child: const SizedBox()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(page.hasPrimaryFocus, isTrue);
+
+      // Twice: the neighbour that took its place leaves as well.
+      final d = episode('d', 'Longline', 50);
+      await refresh(tester, [a, c, d]);
+      await refresh(tester, [a, d]);
+      expect(page.hasPrimaryFocus, isTrue);
+
+      Navigator.of(page.context!).pop();
+      await tester.pumpAndSettle();
+      expect(feed.restoreTvFocus(TvFocusRestoreTarget(itemId: old, containerId: row)), isTrue);
+      await tester.pumpAndSettle();
+      expectRingOn(tester, 'd');
     });
   });
 

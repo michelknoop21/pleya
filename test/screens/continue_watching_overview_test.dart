@@ -120,6 +120,8 @@ final List<MediaItem> _onDeck = [
 class _FakeAggregationService extends DataAggregationService {
   _FakeAggregationService(super.serverManager);
 
+  List<MediaItem> onDeck = _onDeck;
+
   @override
   Future<OnDeckAggregationResult> getLatestMoviesFromAllServers({
     int? limit,
@@ -132,7 +134,7 @@ class _FakeAggregationService extends DataAggregationService {
     int? limit,
     Set<String>? hiddenLibraryKeys,
     Set<String>? serverIds,
-  }) async => (items: _onDeck, succeededServerIds: serverIds ?? const {'server_1'});
+  }) async => (items: onDeck, succeededServerIds: serverIds ?? const {'server_1'});
 
   @override
   Future<OnDeckAggregationResult> getLatestShowsFromAllServers({
@@ -346,6 +348,37 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     final second = tester.widget<TvContinueWatchingCard>(find.byType(TvContinueWatchingCard).at(1));
     expect(second.focusNode!.hasFocus, isTrue, reason: 'DOWN off Series hervatten lands on Films hervatten');
+  });
+
+  testWidgets('TV: Back finds a card that went into another one, and the first card when it is gone', (tester) async {
+    await pump(tester, const Scaffold(body: TvContinueWatchingScreen()), size: const Size(1038, 584));
+    final aggregation = multiServer.aggregationService as _FakeAggregationService;
+    String idOf(String itemId) =>
+        homeProjection.continueWatchingAll!.groups.firstWhere((g) => g.representativeSource.item.id == itemId).groupId;
+    final folded = idOf('f-resume');
+    final gone = idOf('f-old');
+
+    aggregation.continueWatchingCardIds.assign([
+      ['server_1:e-next', 'server_1:f-resume'],
+    ]);
+    aggregation.onDeck = [
+      for (final item in _onDeck)
+        if (!item.id.startsWith('f-')) item,
+    ];
+    await tester.runAsync(discover.refreshContinueWatching);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+
+    final screen = tester.state<TvContinueWatchingScreenState>(find.byType(TvContinueWatchingScreen));
+    FocusNode node(int index) =>
+        tester.widget<TvContinueWatchingCard>(find.byType(TvContinueWatchingCard).at(index)).focusNode!;
+    expect(find.byType(TvContinueWatchingCard), findsNWidgets(2));
+    expect(screen.restoreTvFocus(TvFocusRestoreTarget(itemId: folded)), isTrue);
+    await tester.pumpAndSettle();
+    expect(node(1).hasFocus, isTrue, reason: 'the card it went into, in its own band');
+    expect(screen.restoreTvFocus(TvFocusRestoreTarget(itemId: gone)), isTrue);
+    await tester.pumpAndSettle();
+    expect(node(0).hasFocus, isTrue);
   });
 
   testWidgets('TV: More info opens the title, a short Select on a film does not start playing', (tester) async {

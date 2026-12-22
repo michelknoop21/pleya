@@ -161,7 +161,9 @@ class DataAggregationService {
     // so per-server and cross-server ordering can't drift apart.
     filteredOnDeck.sort(_compareContinueWatchingRecency);
 
-    filteredOnDeck = await _deduplicateContinueWatching(filteredOnDeck);
+    // A few servers' own list is not the row: a card id fixed on it would
+    // compete with the card already on screen once the two are merged.
+    filteredOnDeck = await _deduplicateContinueWatching(filteredOnDeck, isWholeRow: serverIds == null);
 
     // The recency sort above only decides which source represents a title.
     // The order of the list is the Verder kijken order: last watched, new
@@ -336,7 +338,7 @@ class DataAggregationService {
   /// title+year alone (see `continueWatchingBucketKey`'s doc comment) — that
   /// bucket key only ever decides which items are worth an external-id fetch,
   /// same as before.
-  Future<List<MediaItem>> _deduplicateContinueWatching(List<MediaItem> items) async {
+  Future<List<MediaItem>> _deduplicateContinueWatching(List<MediaItem> items, {bool isWholeRow = true}) async {
     if (items.length < 2) return items.where(isContinueWatchingEligible).toList();
 
     // Even unique title buckets can share a carried ID or exact episode GUID.
@@ -411,7 +413,7 @@ class DataAggregationService {
     );
     // This method returns one source per card; what else belongs to the card
     // is known only here.
-    withContinueWatchingCardIds(groups, continueWatchingCardIds, droppedInto: droppedInto);
+    if (isWholeRow) withContinueWatchingCardIds(groups, continueWatchingCardIds, droppedInto: droppedInto);
 
     // Keep group order stable, but return the same concrete watch-state holder
     // that passed eligibility. An artwork/first source may be a completed copy

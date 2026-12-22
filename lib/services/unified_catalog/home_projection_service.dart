@@ -50,6 +50,9 @@ class HomeProjectionService {
   /// Shared with the aggregation in production, see [ContinueWatchingCardIds].
   final ContinueWatchingCardIds _cardIds;
 
+  /// See [ContinueWatchingCardIds.successorOf].
+  String? continueWatchingSuccessorOf(String groupId) => _cardIds.successorOf(groupId);
+
   /// The clock of the row budget. A seam for tests.
   final DateTime Function() now;
 

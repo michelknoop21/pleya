@@ -37,6 +37,8 @@ of twee kopieën vergeleken worden), branch `claude/oude-fixes-1`. Overgenomen u
   hooguit 3 seconden per antwoord en 5 seconden aan nieuwe vragen per rij.
 - De focus en Terug blijven op dezelfde kaart als een tweede server erbij komt of wegvalt, ook bij
   Jellyfin en Pleya Server.
+- Verdwijnt de kaart waar je op staat uit een Home-rij, dan gaat de focus naar de kaart waarin hij
+  opging of naar de buurkaart. Eerst sprong de volgende druk naar de hero.
 - Tijdens het afspelen ververst Verder kijken alleen nog bij het begin en het einde, niet bij elke
   voortgangsmelding (A-06; gemeten: 92 keer in 68 minuten).
 - Een lokale map en Pleya Share voegen niet samen. iPad, Android-tablet en desktop tonen in Home-rijen en

@@ -231,6 +231,9 @@ class TvHomeProjectionProvider extends ChangeNotifier with DisposableChangeNotif
 
   bool get isProjecting => _projecting;
 
+  /// The Verder kijken card that [groupId] was folded into, if any.
+  String? continueWatchingSuccessorOf(String groupId) => _service.continueWatchingSuccessorOf(groupId);
+
   /// The group whose sources include [item], matched on `globalKey`, across
   /// every group this projection produced — CW and hubs included, not only
   /// [heroGroups].

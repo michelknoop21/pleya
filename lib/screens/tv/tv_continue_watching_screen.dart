@@ -77,7 +77,15 @@ class TvContinueWatchingScreenState extends State<TvContinueWatchingScreen>
         return _railKeyFor(section).currentState?.focusRail() ?? false;
       }
     }
-    return false;
+    // The card went into another one while the page was open.
+    final successor = context.read<TvHomeProjectionProvider>().continueWatchingSuccessorOf(target.itemId);
+    for (final (section, groups) in _sections) {
+      if (successor != null && groups.any((g) => g.groupId == successor)) {
+        return _railKeyFor(section).currentState?.focusItem(successor) ?? false;
+      }
+    }
+    // Or it is gone: the page still has cards, and one of them takes the ring.
+    return _sections.isNotEmpty && (_railKeyFor(_sections.first.$1).currentState?.focusRail() ?? false);
   }
 
   @override
