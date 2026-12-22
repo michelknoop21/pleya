@@ -6,6 +6,7 @@ import 'package:pleya/focus/input_mode_tracker.dart';
 import 'package:pleya/media/media_backend.dart';
 import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
+import 'package:pleya/services/local_library/scan_diagnostics.dart';
 import 'package:pleya/services/settings_service.dart';
 import 'package:pleya/theme/mono_theme.dart';
 import 'package:pleya/utils/layout_constants.dart';
@@ -90,6 +91,20 @@ void main() {
     expect(find.text('Hidden Movie'), findsNothing);
     expect(find.text('2024'), findsNothing);
     expect(tester.getSize(find.byType(InkWell)), const Size(200, 300));
+  });
+
+  testWidgets('a media card counts its build for the frame timing log', (tester) async {
+    final item = MediaItem(id: 'movie_1', backend: MediaBackend.plex, kind: MediaKind.movie, title: 'Counted Movie');
+    ScanDiagnostics.cardBuilds = 0;
+    addTearDown(() => ScanDiagnostics.cardBuilds = 0);
+
+    await tester.pumpWidget(
+      _TestApp(
+        child: SizedBox(width: 200, height: 330, child: MediaCard(item: item, forceGridMode: true, isOffline: true)),
+      ),
+    );
+
+    expect(ScanDiagnostics.cardBuilds, greaterThanOrEqualTo(1));
   });
 
   testWidgets('standard grid media cards still show text', (tester) async {

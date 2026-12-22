@@ -16,6 +16,7 @@ import '../mixins/context_menu_tap_mixin.dart';
 import '../providers/download_provider.dart';
 import '../providers/watch_state_store.dart';
 import '../services/download_storage_service.dart';
+import '../services/local_library/scan_diagnostics.dart';
 import '../services/settings_service.dart';
 import 'new_content_badge.dart';
 import 'pressable.dart';
@@ -245,6 +246,7 @@ class MediaCardState extends State<MediaCard> with ContextMenuTapMixin<MediaCard
 
   @override
   Widget build(BuildContext context) {
+    ScanDiagnostics.cardBuilds++;
     final card = SettingsBuilder(
       prefs: const [
         SettingsService.viewMode,

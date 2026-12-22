@@ -64,9 +64,20 @@ andere taal geldt doorgaans als afgeleid werk, omdat de herkomst van de code tel
 4. **Gepubliceerd blijft gepubliceerd.** De repo wordt in de roadmap "de publieke GPL-repo" genoemd.
    Naar onze inschatting (in lijn met DEC-181) mag iedereen die een onder GPL gepubliceerde versie
    heeft die blijven gebruiken, en werkt sluiten alleen voor nieuwe versies.
-5. **De servercontainer bevat ffmpeg.** Dat is een los programma, maar wie de image verspreidt moet
-   aan de licentie van die ffmpeg-build voldoen. Welke opties de build heeft is hier niet nagekeken.
-6. **Afhankelijkheden** (`go.mod`, `pleya_web/package.json`) zijn niet per licentie nagelopen.
+5. **De servercontainer bevat ffmpeg uit Debian.** `pleya_server/Dockerfile` installeert het pakket
+   `ffmpeg=7:5.1.9-0+deb12u1`. De `debian/rules` van die versie bevat `--enable-gpl` en
+   `--enable-version3`; voor welke bouwvariant de tweede vlag geldt is niet uitgezocht. Wie de image
+   verspreidt moet voor ffmpeg aan de GPL voldoen. ffmpeg draait als los programma naast de server.
+6. **Afhankelijkheden, nagelopen op 22 december 2026.**
+   - `pleya_server/go.mod`: de licentietekst van alle 26 modules (direct en indirect) is uit de
+     gepinde versie gelezen. MIT, BSD of Apache-2.0; het MCP-SDK zit in een overgang van MIT naar
+     Apache-2.0. Geen copyleft.
+   - `pleya_web/package.json`: de runtime-pakketten zijn `hls.js` (Apache-2.0) en `openapi-fetch`
+     (MIT). De ontwikkelpakketten zijn MIT of Apache-2.0, op `axe-core` en `@axe-core/playwright`
+     na (MPL-2.0, alleen in tests). Gelezen uit het licentieveld van de nieuwste versie in het
+     npm-register, niet uit de gepinde versie, en zonder de indirecte pakketten uit `bun.lock`.
+   - `share_server/pubspec.yaml`: `crypto` (BSD-3-Clause) en `cryptography` (Apache-2.0), volgens
+     pub.dev. Indirecte pakketten zijn niet nagelopen.
 
 ## Auteurs
 

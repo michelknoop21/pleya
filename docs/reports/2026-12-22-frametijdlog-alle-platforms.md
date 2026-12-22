@@ -42,12 +42,12 @@ dus er is geen nieuw scherm, geen vertaling en geen Verify-scenario nodig.
    die het zwaarst voelen.
 3. Exporteer het log en zoek op `FrameTiming:`.
 
-Lezen: `build` hoog wijst op widgetwerk, `raster` hoog op tekenwerk (blur, glas, grote
+Lezen: `build` hoog wijst op widgetwerk (kijk naar `cards=`), `raster` hoog op tekenwerk (blur, glas, grote
 afbeeldingen), een oplopende `rss` op afbeeldingen in het geheugen.
 
 Valkuilen:
-- `cards=` telt alleen de tv-kaart en staat op telefoon, tablet en desktop altijd op 0. Een hoge
-  `build` met `cards=0` zegt daar dus niets over kaarten.
+- `cards=` telt de tv-kaart en de gewone `MediaCard` (toegevoegd na de eerste versie van dit
+  rapport). Andere kaarten, zoals afleveringskaarten, tellen niet mee.
 - `missed32` telt frames boven twee keer het budget: 33,3 ms bij 60 Hz, maar 16,7 ms bij 120 Hz.
 - Het budget volgt de snelheid die het scherm meldt. Rendert een toestel lager dan het meldt
   (energiebesparing, variabele snelheid), dan telt bijna elk frame als gemist. Kijk dan naar
