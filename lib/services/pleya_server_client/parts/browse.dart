@@ -108,6 +108,14 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
       if (strictSnapshot) throw StateError('Browse capability is not available for a snapshot');
       return const LibraryPage(items: [], totalCount: 0);
     }
+    final years = query.years ?? const <int>[];
+    if (years.isNotEmpty && !years.any(_isWireYear)) {
+      // Years were asked for and none can go on the wire. The catalogue says
+      // "no year matches" with year 0 (a decade and a year outside it); leaving
+      // the parameter out would answer that with the whole library.
+      if (strictSnapshot) throw StateError('Snapshot filter has no year the server accepts');
+      return const LibraryPage(items: [], totalCount: 0);
+    }
     final filters = _filterParameters(query);
     if (filters.isNotEmpty && !wireCapabilities.filters) {
       // A server without the capability ignores these parameters and would hand
@@ -132,6 +140,9 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
     );
   }
 
+  /// The years the server accepts in a filter.
+  static bool _isWireYear(int year) => year >= 1800 && year <= 2200;
+
   /// The wire spelling of the filters in [query], as repeated query parameters.
   ///
   /// The filter sheet hands over one comma-joined string per field (the Plex
@@ -152,7 +163,7 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
     put('genre', split(query.genres));
     put('year', [
       for (final y in query.years ?? const <int>[])
-        if (y >= 1800 && y <= 2200) '$y',
+        if (_isWireYear(y)) '$y',
     ]);
     put('content_rating', split(query.officialRatings));
     put('audio_language', split(query.audioLanguages));
