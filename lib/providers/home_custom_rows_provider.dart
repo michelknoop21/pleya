@@ -38,6 +38,7 @@ import '../mixins/disposable_change_notifier_mixin.dart';
 import '../services/unified_catalog/home_custom_row.dart';
 import '../services/unified_catalog/home_custom_row_loader.dart';
 import '../services/unified_catalog/home_custom_row_view_all.dart';
+import '../services/unified_catalog/source_cursor.dart';
 import '../utils/global_key_utils.dart';
 import 'hidden_libraries_provider.dart';
 import 'home_layout_provider.dart';
@@ -110,7 +111,39 @@ class HomeCustomRowsProvider extends ChangeNotifier with DisposableChangeNotifie
   Set<String> _libraryKeys = const {};
 
   /// What [rowId]'s filter yielded, or null while it has never been asked.
-  HomeCustomRowContent? contentFor(String rowId) => _content[rowId];
+  HomeCustomRowContent? contentFor(String rowId) {
+    final row = _layout.customRowById(rowId);
+    return row == null ? _content[rowId] : _contentOf(row);
+  }
+
+  /// [row]'s stored answer, unless none of its sources is visible any more.
+  ///
+  /// A-04: the stored answer outlives a hide. Hiding a library (in Plex, or
+  /// for this profile) reloads every row, but until that reload lands
+  /// [_content] still holds cards from the library that is now hidden, and a
+  /// reload that was already in flight keeps them there for a whole network
+  /// round. The "Alle N" tile and the panel's "Alle in Films" read the same
+  /// answer, and both open the catalog with the row's saved `libraryKeys`: the
+  /// catalog prunes a key [isCatalogLibraryVisible] rejects, and a row whose
+  /// every key is pruned opens on every source instead of the one it names.
+  ///
+  /// So a row whose source restriction no longer selects any visible library
+  /// reads as [HomeCustomRowContent.empty] right away, the same answer the
+  /// reload will give ([CatalogHomeCustomRowLoader.load] returns exactly that
+  /// when nothing participates): not drawn on Home, no tile, and kept in the
+  /// panel as an empty row (DEC-100 (6)). A row without a source restriction
+  /// is left alone; it never names a library that could be hidden.
+  HomeCustomRowContent? _contentOf(HomeCustomRow row) {
+    final content = _content[row.id];
+    if (content == null || content.isEmpty || !row.filters.restrictsSources) return content;
+    final visible = eligibleCatalogLibraries(
+      libraries: _libraries.libraries,
+      kind: row.kind,
+      isServerVisible: _multiServer.serverManager.isServerVisible,
+      hiddenLibraryKeys: _hiddenLibraries.hiddenLibraryKeys,
+    );
+    return visible.any(row.filters.selects) ? content : HomeCustomRowContent.empty;
+  }
 
   bool isLoading(String rowId) => _inFlight.contains(rowId);
 
@@ -131,7 +164,7 @@ class HomeCustomRowsProvider extends ChangeNotifier with DisposableChangeNotifie
   /// flag at every call site.
   List<UnifiedMediaHub> allRows({required String Function(HomeCustomRow row) titleFor}) => [
     for (final row in _layout.customRows)
-      if (_content[row.id] case final content?)
+      if (_contentOf(row) case final content?)
         UnifiedMediaHub.synthesized(
           slug: row.hubSlug,
           title: titleFor(row),
@@ -161,7 +194,7 @@ class HomeCustomRowsProvider extends ChangeNotifier with DisposableChangeNotifie
   /// `home_custom_row_view_all.dart`).
   Map<String, HomeCustomRowViewAllTarget> viewAllTargetsByHubId() => {
     for (final row in _layout.customRows)
-      if (_content[row.id] case final content? when content.groups.isNotEmpty)
+      if (_contentOf(row) case final content? when content.groups.isNotEmpty)
         UnifiedMediaHub.synthesizedHubId(row.hubSlug): HomeCustomRowViewAllTarget(
           kind: row.kind,
           filters: row.filters,
