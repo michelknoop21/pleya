@@ -3753,6 +3753,104 @@ void main() {
       );
     });
 
+    test('every media list asks Emby for the fields Jellyfin sends by itself', () async {
+      const embyOnly = [
+        'ProductionYear',
+        'OfficialRating',
+        'CommunityRating',
+        'CriticRating',
+        'UserDataLastPlayedDate',
+        'UserDataPlayCount',
+      ];
+      Future<List<Uri>> walk(JellyfinConnection connection) async {
+        final captured = <Uri>[];
+        final scoped = JellyfinClient.forTesting(
+          connection: connection,
+          httpClient: MockClient((request) async {
+            captured.add(request.url);
+            final views = request.url.path.endsWith('/Views');
+            return http.Response(
+              jsonEncode({
+                'Items': [
+                  if (views) {'Id': 'sets', 'Name': 'Collections', 'CollectionType': 'boxsets'},
+                ],
+                'TotalRecordCount': 0,
+              }),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }),
+        );
+        addTearDown(scoped.close);
+        await scoped.fetchLibraryContent('lib', const LibraryQuery());
+        await scoped.fetchContinueWatching();
+        await scoped.fetchRecentlyAdded();
+        await scoped.fetchGlobalHubs();
+        await scoped.fetchLibraryHubs('lib', libraryName: 'Films');
+        await scoped.fetchChildren('p');
+        await scoped.fetchPlayableDescendants('p');
+        await scoped.fetchClientSideEpisodeQueue('p');
+        await scoped.fetchCollections('lib');
+        await scoped.fetchCollectionPage('col');
+        await scoped.fetchPlaylistPage('pl');
+        await scoped.fetchFavorites();
+        await scoped.fetchRelatedHubs('p');
+        await scoped.searchItems('x');
+        await scoped.fetchPlayedHistoryPage(startIndex: 0);
+        await scoped.fetchResumableItems();
+        await scoped.fetchFolderChildren(MediaItem(id: 'p', backend: MediaBackend.jellyfin, kind: MediaKind.folder));
+        return captured
+            .where((u) => u.queryParameters['Fields'] != null && u.queryParameters['EnableUserData'] != 'false')
+            .toList();
+      }
+
+      final lists = await walk(emby);
+      expect(lists.length, greaterThan(15));
+      for (final uri in lists) {
+        expect(uri.queryParameters['Fields']!.split(','), containsAll(embyOnly), reason: '$uri');
+      }
+      for (final uri in await walk(_conn())) {
+        expect(uri.queryParameters['Fields']!.split(',').where(embyOnly.contains), isEmpty, reason: '$uri');
+      }
+    });
+
+    test('Continue Watching stands in the order Emby was last watched, not added', () async {
+      Map<String, Object> film(String id, {required String added, required String watched, required String fields}) => {
+        'Id': id,
+        'Name': id,
+        'Type': 'Movie',
+        'DateCreated': added,
+        'RunTimeTicks': 6000000000,
+        'UserData': {
+          'PlaybackPositionTicks': 1000000000,
+          'Played': false,
+          // Emby 4.10.3 and 4.11.0.27: only when asked.
+          if (fields.contains('UserDataLastPlayedDate')) 'LastPlayedDate': watched,
+        },
+      };
+      final scoped = JellyfinClient.forTesting(
+        connection: emby,
+        httpClient: MockClient((request) async {
+          final fields = request.url.queryParameters['Fields'] ?? '';
+          return http.Response(
+            jsonEncode({
+              'Items': [
+                if (request.url.path.endsWith('/Resume')) ...[
+                  film('just-watched', added: '2020-01-01T00:00:00Z', watched: '2026-12-22T10:00:00Z', fields: fields),
+                  film('newer-file', added: '2026-12-01T00:00:00Z', watched: '2026-12-15T10:00:00Z', fields: fields),
+                ],
+              ],
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+      );
+      addTearDown(scoped.close);
+
+      expect((await scoped.fetchContinueWatching()).map((i) => i.id), ['just-watched', 'newer-file']);
+    });
+
     test('extras, Continue Watching removal and play-session reports follow Emby rules', () async {
       final requests = <http.Request>[];
       final scoped = JellyfinClient.forTesting(
