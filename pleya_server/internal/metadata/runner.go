@@ -113,6 +113,18 @@ func (r *Runner) Round(ctx context.Context) (RoundStats, error) {
 		}
 	}
 
+	// Een aflevering waarvan het bestand of het nummer is gewijzigd, brengt haar
+	// serie terug in deze ronde. Alleen bij een provider die afleveringen kent.
+	if _, ok := r.provider.(episodeProvider); ok {
+		if stale, ok := r.store.(interface {
+			RequeueShowsWithStaleEpisodeFacts(context.Context) (int64, error)
+		}); ok {
+			if _, err := stale.RequeueShowsWithStaleEpisodeFacts(ctx); err != nil {
+				r.log.Warn("series met gewijzigde afleveringen terugzetten mislukt", slog.String("error", err.Error()))
+			}
+		}
+	}
+
 	for {
 		var targets []catalog.MetadataTarget
 		var err error

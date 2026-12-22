@@ -11,6 +11,7 @@
   "child_count": null,
   "episode_external_ids": { "tmdb": 62632 },
   "air_date": "2006-11-20",
+  "episode_facts_basis": "position",
   "artwork": { "poster_id": null, "backdrop_id": null },
   "versions": [
     {

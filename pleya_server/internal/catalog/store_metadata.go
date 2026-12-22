@@ -433,6 +433,10 @@ func (s *Store) attachMetadata(ctx context.Context, reader itemReader, ids []id.
 				it.AppliedExternalIDs = metadataExternalIDs(appliedProvider, applied)
 			}
 			it.EpisodeExternalIDs, it.AirDate = episodeFactsWire(rawEpisode)
+			it.EpisodeFactsBasis = ""
+			if !it.EpisodeExternalIDs.IsZero() || it.AirDate != nil {
+				it.EpisodeFactsBasis = EpisodeBasisPosition
+			}
 		}
 	}
 	if err := rows.Err(); err != nil {

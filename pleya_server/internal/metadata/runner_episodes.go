@@ -91,7 +91,7 @@ func (r *Runner) showEpisodes(ctx context.Context, t catalog.MetadataTarget, tmd
 		}
 		for _, e := range eps {
 			found := byNumber[e.Number]
-			u := catalog.EpisodeMetadata{ItemID: e.ID, PreviousTitle: e.Title, Season: season, Number: e.Number}
+			u := catalog.EpisodeMetadata{ItemID: e.ID, PreviousTitle: e.Title, Season: season, Number: e.Number, MediaKey: e.MediaKey}
 			if proven && known[e.Number] == 1 && local[e.Number] == 1 && pathsProve(e.MediaPaths) {
 				u.ProviderID, u.AirDate = found.ID, found.AirDate
 			}

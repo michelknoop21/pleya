@@ -957,7 +957,8 @@ Een bestaande PUT-202 betekent uitsluitend ontvangst, geen applied-succes.
 
 ### 9.4c Afleveringsgegevens, bestandsgrootte en beeldkenmerken
 
-Voorgesteld in [het venstervoorstel afleveringsgegevens](pleya-server-afleveringsgegevens-venstervoorstel.md);
+Roadmap: C-08 (S28.1, S28.2). Voorgesteld in
+[het venstervoorstel afleveringsgegevens](pleya-server-afleveringsgegevens-venstervoorstel.md);
 geldig zodra dat venster in de masterlijst als geopend staat. Alle velden zijn nieuwe optionele
 antwoordvelden (regel 1, hoofdstuk 3) zonder capabilityvlag: `null` en afwezig betekenen allebei
 "onbekend", dus een client hoeft een oudere server niet te onderscheiden.
@@ -965,32 +966,42 @@ antwoordvelden (regel 1, hoofdstuk 3) zonder capabilityvlag: `null` en afwezig b
 ```json
 { "kind": "episode", "index": 9,
   "episode_external_ids": { "tmdb": 62632 }, "air_date": "2006-11-20",
+  "episode_facts_basis": "position",
   "versions": [{ "file_count": 1, "size_bytes": 1482915840, "bitrate_bps": 8987000,
                  "video_streams": [{ "color_transfer": "smpte2084", "dovi_profile": 8 }] }] }
 ```
 
 Regels:
 
-1. `episode_external_ids` is het eigen providernummer van de aflevering en staat alleen op
-   `kind: episode`. Regel 4 van 9.4a blijft gelden: `external_ids` en `applied_external_ids` van een
-   aflevering blijven leeg, en `external_id` (9.3) zoekt niet in afleveringen.
-2. Het nummer en `air_date` verschijnen alleen als de serie een toegepaste match heeft
-   (`applied_external_ids`) en de provider onder die serie, in het seizoen met het nummer van het
-   seizoensitem, precies één aflevering met het `index` van dit item kent. Ze verdwijnen zodra de
-   toegepaste match van de serie een andere wordt of wordt afgewezen, en zodra het item een ander
-   nummer krijgt.
-3. Geen bewijs, en dus `null`, in deze gevallen: seizoen 0; een seizoen waarin op schijf een nummer
+1. `episode_external_ids` staat alleen op `kind: episode`. Regel 4 van 9.4a blijft gelden:
+   `external_ids` en `applied_external_ids` van een aflevering blijven leeg, en `external_id` (9.3)
+   zoekt niet in afleveringen.
+2. Het nummer en `air_date` zijn **afgeleid van de plek en niet waargenomen**. De server zoekt bij
+   de provider, onder de toegepaste match van de serie, het seizoen met het nummer van het
+   seizoensitem op en neemt van de aflevering met het `index` van dit item het nummer en de datum.
+   Beide komen uit datzelfde, op nummer gekozen antwoord; de datum is dus geen onafhankelijk bewijs
+   naast het nummer. `episode_facts_basis` zegt dat met de waarde `position`, en staat erbij zodra
+   een van de twee er staat.
+3. Een client weegt een nummer en een datum met `episode_facts_basis: position`, of zonder dat veld,
+   of met een waarde die hij niet kent, als de zwakste soort bewijs: lager dan een afdruk van de
+   inhoud (speelduur, `size_bytes`), en nooit als "anders" tegen een afdruk die gelijk is. De reden:
+   staan dezelfde bestanden in een andere volgorde dan de provider aanneemt (dvd-volgorde), dan
+   geeft de server het nummer van een andere aflevering, terwijl een server die de volgorde wel
+   kent het juiste geeft. De twee nummers spreken elkaar dan tegen over hetzelfde bestand.
+4. De server geeft niets, en dus `null`, in deze gevallen: geen toegepaste match van de serie, of
+   de beheerder koos intussen een andere serie; seizoen 0; een seizoen waarin op schijf een nummer
    voorkomt dat de provider in dat seizoen niet kent (de indeling wijkt af; dat geldt dan voor het
-   hele seizoen); een bestand met meer dan één aflevering; een bestand waarvan het pad seizoen en
-   nummer niet allebei zelf noemt of zichzelf tegenspreekt; twee items met hetzelfde nummer in een
-   seizoen. Een andere volgorde binnen hetzelfde aantal afleveringen is aan nummers niet te zien: een
-   client blijft `air_date`, speelduur en `size_bytes` als onafhankelijk bewijs naast het nummer
-   wegen.
-4. `air_date` is een kalenderdatum zonder tijd en tijdzone, uit hetzelfde provider-antwoord als het
-   nummer.
-5. `Version.size_bytes` is de som van de mediabestanden die `file_count` telt. `Version.bitrate_bps`
-   is de bitrate van de container. `VideoStream.color_transfer` en `VideoStream.dovi_profile` zijn
-   wat de server bij het scannen las, ongewijzigd; `color_transfer` is vrije tekst.
+   hele seizoen); een bestand waarvan de naam meer dan één aflevering noemt; een bestand waarvan het
+   pad seizoen en nummer niet allebei zelf noemt of zichzelf tegenspreekt; twee items met hetzelfde
+   nummer in een seizoen; een nummer dat de provider in dat seizoen twee keer geeft.
+5. De waarden gelden voor de nummers en de mediabestanden van het moment waarop de server ze
+   bepaalde. Krijgt het item een ander nummer, of worden zijn bestanden vervangen, hernoemd of
+   aangevuld, dan zijn ze meteen `null` tot de server ze opnieuw heeft bepaald.
+6. `air_date` is een kalenderdatum zonder tijd en tijdzone.
+7. `Version.size_bytes` is de som van de mediabestanden die `file_count` telt, en `null` als die som
+   nul is. `Version.bitrate_bps` is de bitrate van de container. `VideoStream.color_transfer` en
+   `VideoStream.dovi_profile` zijn wat de server bij het scannen las, ongewijzigd; `color_transfer`
+   is vrije tekst.
 
 ### 9.5 `GET /pleya/v1/items/{item_id}/children`
 

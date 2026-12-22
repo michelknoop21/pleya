@@ -5619,6 +5619,27 @@ components:
         Er mag binnen v1 een soort bij komen. Een client die de soort niet kent
         toont het item niet, en faalt niet.
 
+    EpisodeFactsBasis:
+      type: string
+      enum: [position]
+      x-unknown-safe: true
+      description: |
+        Hoe de server aan het nummer en de datum van een aflevering komt.
+
+        `position`: afgeleid van de plek. De server zocht bij de provider het
+        seizoen- en afleveringsnummer op dat het bestand op schijf draagt, en
+        nam het nummer en de datum van de aflevering die de provider daar heeft
+        staan. Niets van het bestand zelf is vergeleken. Dat is een aanname (de
+        bestanden volgen de indeling en de volgorde van de provider) en geen
+        waarneming: bij een andere volgorde binnen hetzelfde aantal
+        afleveringen, zoals dvd-volgorde, hoort het nummer bij een andere
+        aflevering. Een client weegt een `position`-nummer en -datum daarom
+        lager dan een afdruk van de inhoud (speelduur, bestandsgrootte), en laat
+        ze nooit "anders" beslissen tegen een afdruk die gelijk is.
+
+        Er mag binnen v1 een sterkere herkomst bij komen. Een client behandelt
+        een waarde die hij niet kent als `position`.
+
     Artwork:
       type: object
       description: Ids van beschikbare afbeeldingen. Null wanneer er geen is.
@@ -5723,12 +5744,13 @@ components:
           description: Bijvoorbeeld "Director's Cut". Onderscheidt twee snedes van dezelfde titel.
         size_bytes:
           type: [integer, "null"]
-          minimum: 0
+          minimum: 1
           description: |
             De som in bytes van de mediabestanden van deze versie, dezelfde
             bestanden die `file_count` telt. Bij `file_count` 1 is dat de
-            grootte van het ene bestand. `null` of afwezig bij een server die
-            het veld nog niet kent.
+            grootte van het ene bestand. `null` of afwezig als de server de
+            grootte niet kent of de som nul is; een client vergelijkt alleen
+            een aanwezige waarde.
         bitrate_bps:
           type: [integer, "null"]
           minimum: 0
@@ -5874,25 +5896,38 @@ components:
             - { $ref: "#/components/schemas/ExternalIds" }
             - { type: "null" }
           description: |
-            Het eigen providernummer van een aflevering, niet dat van haar
-            serie. Alleen op `kind: episode`, en alleen als de serie een
+            Het providernummer van de aflevering die de provider op de plek van
+            dit item heeft staan, niet het nummer van de serie. Alleen op
+            `kind: episode`. De server leidt het af en neemt het niet waar:
+            `episode_facts_basis` zegt waarvan. Alleen als de serie een
             toegepaste match heeft (`applied_external_ids` van de serie) en de
-            provider onder dat nummer precies één aflevering kent op het
-            seizoen- en afleveringsnummer van dit item. Niet bij seizoen 0, niet
-            bij een bestand met meer dan één aflevering en niet in een seizoen
-            waarvan de indeling op schijf afwijkt van die van de provider.
-            `null` of afwezig is "geen bewijs", nooit "bestaat niet". Het veld
-            staat los van `external_ids` en `applied_external_ids`, die op een
-            aflevering leeg blijven, en de filterparameter `external_id` zoekt
-            er niet in.
+            provider onder die serie precies één aflevering kent op het seizoen-
+            en afleveringsnummer van dit item. Niet bij seizoen 0, niet bij een
+            bestand met meer dan één aflevering en niet in een seizoen waarvan
+            de indeling op schijf afwijkt van die van de provider. `null` of
+            afwezig is "onbekend", nooit "bestaat niet". Het veld staat los van
+            `external_ids` en `applied_external_ids`, die op een aflevering leeg
+            blijven, en de filterparameter `external_id` zoekt er niet in.
         air_date:
           type: [string, "null"]
           format: date
           description: |
-            De eerste uitzenddatum van een aflevering als kalenderdatum
-            (`2008-01-27`), zonder tijd en zonder tijdzone, zoals de provider
-            hem geeft. Onder dezelfde voorwaarden als `episode_external_ids` en
-            uit hetzelfde provider-antwoord. `null` of afwezig is onbekend.
+            De eerste uitzenddatum als kalenderdatum (`2008-01-27`), zonder tijd
+            en zonder tijdzone, van de aflevering die de provider op de plek van
+            dit item heeft staan. Uit hetzelfde, op nummer gekozen
+            provider-antwoord als `episode_external_ids` en onder dezelfde
+            voorwaarden. De datum is dus geen onafhankelijk bewijs naast het
+            nummer: staat het bestand op een andere plek dan de provider
+            aanneemt, dan zijn beide even fout. `null` of afwezig is onbekend.
+        episode_facts_basis:
+          oneOf:
+            - { $ref: "#/components/schemas/EpisodeFactsBasis" }
+            - { type: "null" }
+          description: |
+            Waarop `episode_external_ids` en `air_date` van dit item berusten.
+            Aanwezig zodra een van beide aanwezig is, anders `null` of afwezig.
+            Een client die het veld mist, `null` leest of de waarde niet kent,
+            behandelt nummer en datum als de zwakste soort (`position`).
         favorite:
           type: boolean
           description: |

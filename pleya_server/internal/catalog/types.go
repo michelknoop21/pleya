@@ -126,6 +126,9 @@ type Item struct {
 	// toen ze werden opgehaald; anders leeg, en leeg is onbekend.
 	EpisodeExternalIDs ExternalIDs
 	AirDate            *string
+	// EpisodeFactsBasis zegt waarop die twee berusten, en is leeg zonder een van
+	// beide. Nu alleen EpisodeBasisPosition.
+	EpisodeFactsBasis string
 
 	// Afgeleid en niet opgeslagen. Ze staan hier omdat het wire-type ze draagt
 	// en de leeslaag ze per pagina in één keer ophaalt.
@@ -137,6 +140,11 @@ type Item struct {
 	BackdropID          *id.ID
 	Versions            []Version
 }
+
+// EpisodeBasisPosition: nummer en datum zijn afgeleid van de plek van de
+// aflevering (seizoen en nummer op schijf) in de lijst van de provider. Niets
+// van het bestand zelf is ermee vergeleken.
+const EpisodeBasisPosition = "position"
 
 // ExternalIDs zijn nummers bij externe catalogi, per provider. Nu alleen TMDB:
 // dat is de enige bron die de server zelf vastlegt (metadata_candidates).

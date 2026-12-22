@@ -160,6 +160,14 @@ func (f *factsFixture) facts(t *testing.T, ep id.ID) (int, string) {
 	if it.AirDate != nil {
 		date = *it.AirDate
 	}
+	// De herkomst gaat mee met elk nummer en elke datum, en alleen daarmee.
+	wantBasis := ""
+	if n != 0 || date != "" {
+		wantBasis = catalog.EpisodeBasisPosition
+	}
+	if it.EpisodeFactsBasis != wantBasis {
+		t.Fatalf("herkomst %q bij id %d en datum %q, verwacht %q", it.EpisodeFactsBasis, n, date, wantBasis)
+	}
 	return n, date
 }
 
@@ -168,6 +176,40 @@ func (f *factsFixture) want(t *testing.T, what string, ep id.ID, wantID int, wan
 	if n, date := f.facts(t, ep); n != wantID || date != wantDate {
 		t.Errorf("%s: kreeg id %d datum %q, verwacht id %d datum %q", what, n, date, wantID, wantDate)
 	}
+}
+
+// showDue zegt of de serie aan de beurt is voor een ronde.
+func (f *factsFixture) showDue(t *testing.T) bool {
+	t.Helper()
+	// Wat de ronde zelf als eerste doet.
+	if _, err := f.store.RequeueShowsWithStaleEpisodeFacts(f.ctx); err != nil {
+		t.Fatal(err)
+	}
+	due, err := f.store.MetadataDue(f.ctx, ProviderTMDB, currentPass, nil, 200)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range due {
+		if d.ID == f.show {
+			return true
+		}
+	}
+	return false
+}
+
+// settle haalt de geplande herhaling weg die een ronde zonder stills achterlaat,
+// zodat alleen een echte aanleiding de serie nog terugbrengt.
+func (f *factsFixture) settle(t *testing.T) {
+	t.Helper()
+	f.exec(t, `UPDATE metadata_candidates SET next_attempt_at = NULL WHERE item_id = $1`, f.show)
+}
+
+// rename vervangt het ene mediabestand van een aflevering door een bestand met
+// een andere naam, zoals een scan na een vervanging op schijf dat doet.
+func (f *factsFixture) rename(t *testing.T, ep id.ID, path string) {
+	t.Helper()
+	f.exec(t, `UPDATE media_files SET relative_path = $2
+		WHERE version_id IN (SELECT id FROM media_versions WHERE item_id = $1)`, ep, path)
 }
 
 // stored leest de kolom zelf, voorbij de leesvoorwaarde.
@@ -264,6 +306,8 @@ func TestDoubleEpisodeFileGivesNoEpisodeFacts(t *testing.T) {
 	// Eén van de twee versies is een dubbele aflevering: het item is niet eenduidig.
 	mixed := f.episode(t, 1, 3, "Moon News/Season 1/Moon News S01E03.mkv", "Moon News/Season 1/Moon News S01E03-E04.mkv")
 	single := f.episode(t, 1, 5)
+	// De schrijfwijze van Sonarr voor twee afleveringen in één bestand.
+	repeated := f.episode(t, 1, 2, "Moon News/Season 1/Moon News S01E02.S01E03.mkv")
 	// Seizoen 1 is hier een aanname van de naamlezer, geen bewijs.
 	guessed := f.episode(t, 1, 6, "Moon News/Moon News (afl 6).mkv")
 	f.match(t, "10")
@@ -275,6 +319,7 @@ func TestDoubleEpisodeFileGivesNoEpisodeFacts(t *testing.T) {
 	f.want(t, "dubbele aflevering", double, 0, "")
 	f.want(t, "aflevering met een dubbele versie", mixed, 0, "")
 	f.want(t, "enkele aflevering ernaast", single, 105, "2020-02-05")
+	f.want(t, "dubbele aflevering als S01E02.S01E03", repeated, 0, "")
 	f.want(t, "aflevering met een geraden seizoen", guessed, 0, "")
 }
 
@@ -345,6 +390,9 @@ func TestChangedShowMatchDropsOldEpisodeFacts(t *testing.T) {
 	// onbereikbaar. De oude nummers horen bij serie 10 en mogen onder 11 niet
 	// blijven staan, ook niet in de kolom.
 	f.match(t, "11")
+	// Al vóór de nieuwe match is toegepast: de beheerder zei dat het een andere
+	// serie is, dus de nummers van serie 10 zijn geen bewijs meer.
+	f.want(t, "meteen na de handmatige wissel", e1, 0, "")
 	f.round(t, &factsProvider{shows: shows, fail: map[int]error{1: errors.New("verbinding verbroken")}})
 	f.want(t, "na de wissel naar serie 11, seizoen onbereikbaar", e1, 0, "")
 	f.want(t, "na de wissel naar serie 11, seizoen onbereikbaar", e2, 0, "")
@@ -390,10 +438,13 @@ func TestStoredFactsAreNoProofUnderAnotherMatchOrNumber(t *testing.T) {
 	f.want(t, "nummer weer terug", e2, 102, "2020-01-12")
 
 	// Een beschadigde waarde is onbekend en geen leesfout.
-	f.exec(t, `UPDATE media_items SET provider_episode = '{"provider":"tmdb","show":"10","season":"x","number":2,"id":5}' WHERE id = $1`, e2)
+	good := *f.stored(t, e2)
+	f.exec(t, `UPDATE media_items SET provider_episode = jsonb_set(provider_episode, '{season}', '"x"') WHERE id = $1`, e2)
 	f.want(t, "beschadigde waarde", e2, 0, "")
-	f.exec(t, `UPDATE media_items SET provider_episode = '{"provider":"tmdb","show":"10","season":1,"number":2,"id":-4,"air_date":"2020-13-45"}' WHERE id = $1`, e2)
+	f.exec(t, `UPDATE media_items SET provider_episode = $2::jsonb || '{"id":-4,"air_date":"2020-13-45"}' WHERE id = $1`, e2, good)
 	f.want(t, "ongeldig nummer en ongeldige datum", e2, 0, "")
+	f.exec(t, `UPDATE media_items SET provider_episode = $2::jsonb WHERE id = $1`, e2, good)
+	f.want(t, "waarde hersteld", e2, 102, "2020-01-12")
 }
 
 // Bestaande bibliotheken: ronde 5 loopt gematchte series één keer na en films niet.
@@ -439,4 +490,96 @@ func TestPassFiveRevisitsShowsOnceAndLeavesMoviesAlone(t *testing.T) {
 	if due := titles(); len(due) != 1 || due[0] != movie {
 		t.Fatalf("een film van vóór ronde 4 hoort aan de beurt te blijven: %v", due)
 	}
+}
+
+// De regels zijn uitgesproken over de bestanden van het moment van de ronde.
+// Wordt het bestand van een bewezen aflevering vervangen, dan is de waarde
+// meteen geen bewijs meer, en komt de serie terug om haar opnieuw te bepalen.
+func TestReplacedFileWithdrawsFactsAndBringsTheShowBack(t *testing.T) {
+	f := newFactsFixture(t)
+	e1 := f.episode(t, 1, 1)
+	e2 := f.episode(t, 1, 2)
+	f.match(t, "10")
+	p := &factsProvider{shows: map[int]map[int][]SeasonEpisode{10: {1: twoEpisodes(101)}}}
+	f.round(t, p)
+	f.settle(t)
+	f.want(t, "uitgangspunt", e1, 101, "2020-01-05")
+	if f.showDue(t) {
+		t.Fatal("zonder wijziging hoort de serie met rust gelaten te worden")
+	}
+
+	// Het bestand van aflevering 1 wordt een dubbele aflevering; het item blijft.
+	f.rename(t, e1, "Moon News/Season 1/Moon News S01E01E02.mkv")
+	f.want(t, "meteen na de vervanging, zonder ronde", e1, 0, "")
+	f.want(t, "de aflevering ernaast", e2, 102, "2020-01-12")
+	if !f.showDue(t) {
+		t.Fatal("een vervangen bestand hoort de serie terug te brengen")
+	}
+	f.round(t, p)
+	f.settle(t)
+	f.want(t, "na de ronde over de dubbele aflevering", e1, 0, "")
+	if f.showDue(t) {
+		t.Fatal("na de ronde hoort de serie niet te blijven terugkomen")
+	}
+
+	// Terug naar een enkele aflevering, onder een andere naam (een betere kwaliteit).
+	f.rename(t, e1, "Moon News/Season 1/Moon News S01E01 2160p.mkv")
+	f.want(t, "na een nieuwe vervanging, vóór de ronde", e1, 0, "")
+	if !f.showDue(t) {
+		t.Fatal("ook een aflevering zonder bewijs hoort na een vervanging opnieuw bekeken te worden")
+	}
+	f.round(t, p)
+	f.settle(t)
+	f.want(t, "na de ronde over het enkele bestand", e1, 101, "2020-01-05")
+
+	// Een extra versie met een dubbele naam bij aflevering 2.
+	ver := id.New()
+	f.exec(t, `INSERT INTO media_versions (id, item_id, grouping_key, container, duration_ms) VALUES ($1, $2, 'extra', 'mkv', 1000)`, ver, e2)
+	f.exec(t, `INSERT INTO media_files (id, storage_location_id, relative_path, role, version_id, size_bytes, mtime_unix)
+		VALUES ($1, $2, 'Moon News/Season 1/Moon News S01E02-E03.mkv', 'media', $3, 5, 1)`, id.New(), f.sl, ver)
+	f.want(t, "meteen na een extra dubbele versie", e2, 0, "")
+	f.round(t, p)
+	f.want(t, "na de ronde met de extra dubbele versie", e2, 0, "")
+
+	// De ronde vindt een gewijzigde aflevering zelf, zonder hulp van buiten.
+	f.settle(t)
+	f.rename(t, e1, "Moon News/Season 1/Moon News S01E01 720p.mkv")
+	f.want(t, "na een vervanging, vóór de ronde", e1, 0, "")
+	f.round(t, p)
+	f.settle(t)
+	f.want(t, "na een ronde die de serie zelf terugvond", e1, 101, "2020-01-05")
+
+	// Een storing bij de provider maakt hier geen lus van: de serie wacht op de
+	// geplande herhaling.
+	f.rename(t, e1, "Moon News/Season 1/Moon News S01E01 1080p.mkv")
+	f.exec(t, `UPDATE metadata_candidates SET next_attempt_at = now() + interval '1 hour' WHERE item_id = $1`, f.show)
+	if f.showDue(t) {
+		t.Fatal("een gewijzigd bestand hoort een geplande herhaling niet te passeren")
+	}
+}
+
+// Een aflevering die haar nummer kwijtraakt wordt door geen ronde meer bekeken.
+// Haar oude waarde gaat dan weg in plaats van de serie eindeloos terug te halen.
+func TestStaleFactsOfAnUnlistedEpisodeAreClearedOnce(t *testing.T) {
+	f := newFactsFixture(t)
+	e1 := f.episode(t, 1, 1)
+	e2 := f.episode(t, 1, 2)
+	f.match(t, "10")
+	p := &factsProvider{shows: map[int]map[int][]SeasonEpisode{10: {1: twoEpisodes(101)}}}
+	f.round(t, p)
+	f.settle(t)
+	f.exec(t, `UPDATE media_items SET item_index = NULL WHERE id = $1`, e2)
+	f.want(t, "aflevering zonder nummer", e2, 0, "")
+	if !f.showDue(t) {
+		t.Fatal("de verouderde waarde hoort de serie één keer terug te brengen")
+	}
+	f.round(t, p)
+	f.settle(t)
+	if raw := f.stored(t, e2); raw != nil {
+		t.Fatalf("verouderde waarde bleef staan: %s", *raw)
+	}
+	if f.showDue(t) {
+		t.Fatal("de serie blijft terugkomen voor een aflevering die niemand herschrijft")
+	}
+	f.want(t, "de aflevering die haar nummer hield", e1, 101, "2020-01-05")
 }

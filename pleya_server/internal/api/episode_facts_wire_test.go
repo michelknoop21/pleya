@@ -14,11 +14,11 @@ import (
 func TestMapItemCarriesEpisodeFactsSizeBitrateAndHDR(t *testing.T) {
 	tmdb, date, dovi, bitrate, index := 62085, "2008-01-20", 8, int64(12_000_000), 0
 	known := catalog.Item{ID: id.New(), Kind: "episode", Title: "Pilot",
-		EpisodeExternalIDs: catalog.ExternalIDs{TMDB: &tmdb}, AirDate: &date,
+		EpisodeExternalIDs: catalog.ExternalIDs{TMDB: &tmdb}, AirDate: &date, EpisodeFactsBasis: catalog.EpisodeBasisPosition,
 		Versions: []catalog.Version{{ID: id.New(), Container: "mkv", FileCount: 1, SizeBytes: 4_200_000_000, BitrateBps: &bitrate,
 			Streams: []catalog.Stream{{ID: id.New(), Kind: "video", Index: &index, Codec: "hevc", ColorTransfer: "smpte2084", DoviProfile: &dovi}}}}}
 	unknown := catalog.Item{ID: id.New(), Kind: "episode", Title: "Twee",
-		Versions: []catalog.Version{{ID: id.New(), Container: "mkv", FileCount: 1, SizeBytes: 10,
+		Versions: []catalog.Version{{ID: id.New(), Container: "mkv", FileCount: 1, SizeBytes: 0,
 			Streams: []catalog.Stream{{ID: id.New(), Kind: "video", Index: &index, Codec: "h264"}}}}}
 
 	decode := func(it catalog.Item) map[string]any {
@@ -41,6 +41,9 @@ func TestMapItemCarriesEpisodeFactsSizeBitrateAndHDR(t *testing.T) {
 	if got["air_date"] != "2008-01-20" {
 		t.Errorf("air_date = %v", got["air_date"])
 	}
+	if got["episode_facts_basis"] != "position" {
+		t.Errorf("episode_facts_basis = %v", got["episode_facts_basis"])
+	}
 	if got["external_ids"] != nil || got["applied_external_ids"] != nil {
 		t.Errorf("een aflevering draagt geen external_ids: %v %v", got["external_ids"], got["applied_external_ids"])
 	}
@@ -58,13 +61,16 @@ func TestMapItemCarriesEpisodeFactsSizeBitrateAndHDR(t *testing.T) {
 	video = version["video_streams"].([]any)[0].(map[string]any)
 	for name, v := range map[string]any{
 		"episode_external_ids": got["episode_external_ids"], "air_date": got["air_date"],
+		"episode_facts_basis": got["episode_facts_basis"],
+		// Nul bytes is geen grootte om mee te vergelijken.
+		"size_bytes":  version["size_bytes"],
 		"bitrate_bps": version["bitrate_bps"], "color_transfer": video["color_transfer"], "dovi_profile": video["dovi_profile"],
 	} {
 		if v != nil {
 			t.Errorf("%s hoort null te zijn zolang de server het niet weet, kreeg %v", name, v)
 		}
 	}
-	for _, name := range []string{"episode_external_ids", "air_date"} {
+	for _, name := range []string{"episode_external_ids", "air_date", "episode_facts_basis"} {
 		if _, present := got[name]; !present {
 			t.Errorf("%s ontbreekt; onbekend is null, niet afwezig", name)
 		}
