@@ -48,6 +48,7 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsSearchJa search = _TranslationsSearchJa._(_root);
 	@override late final _TranslationsHotkeysJa hotkeys = _TranslationsHotkeysJa._(_root);
 	@override late final _TranslationsFileInfoJa fileInfo = _TranslationsFileInfoJa._(_root);
+	@override late final _TranslationsDetailActionsJa detailActions = _TranslationsDetailActionsJa._(_root);
 	@override late final _TranslationsMediaMenuJa mediaMenu = _TranslationsMediaMenuJa._(_root);
 	@override late final _TranslationsRateSheetJa rateSheet = _TranslationsRateSheetJa._(_root);
 	@override late final _TranslationsAccessibilityJa accessibility = _TranslationsAccessibilityJa._(_root);
@@ -499,6 +500,21 @@ class _TranslationsFileInfoJa extends TranslationsFileInfoEn {
 	@override String get duration => '長さ';
 	@override String get optimizedForStreaming => 'ストリーミング最適化';
 	@override String get has64bitOffsets => '64ビットオフセット';
+}
+
+// Path: detailActions
+class _TranslationsDetailActionsJa extends TranslationsDetailActionsEn {
+	_TranslationsDetailActionsJa._(TranslationsJa root) : this._root = root, super.internal(root);
+
+	final TranslationsJa _root; // ignore: unused_field
+
+	// Translations
+	@override String get watchlist => 'リスト';
+	@override String get trailer => '予告編';
+	@override String get watched => '視聴済み';
+	@override String get download => '保存';
+	@override String get more => 'その他';
+	@override String timeLeft({required Object time}) => '残り${time}';
 }
 
 // Path: mediaMenu
@@ -1769,6 +1785,7 @@ class _TranslationsSourcePickerJa extends TranslationsSourcePickerEn {
 	@override String get noneReachableTitle => '現在、利用できるソースがありません。';
 	@override String get reauthRequiredTitle => 'このタイトルにアクセスするには再度サインインしてください。';
 	@override String get manageServers => 'サーバーを管理';
+	@override String get source => 'ソース';
 	@override String sourceLabel({required Object source}) => 'ソース: ${source}';
 	@override String get change => '変更';
 	@override String get playbackFailedTitle => 'このソースは再生できませんでした。';
@@ -2697,6 +2714,12 @@ extension on TranslationsJa {
 			'fileInfo.duration' => '長さ',
 			'fileInfo.optimizedForStreaming' => 'ストリーミング最適化',
 			'fileInfo.has64bitOffsets' => '64ビットオフセット',
+			'detailActions.watchlist' => 'リスト',
+			'detailActions.trailer' => '予告編',
+			'detailActions.watched' => '視聴済み',
+			'detailActions.download' => '保存',
+			'detailActions.more' => 'その他',
+			'detailActions.timeLeft' => ({required Object time}) => '残り${time}',
 			'mediaMenu.watch' => '視聴',
 			'mediaMenu.manage' => '管理',
 			'mediaMenu.moreWaysToWatch' => 'その他の視聴方法',
@@ -2851,14 +2874,14 @@ extension on TranslationsJa {
 			'messages.metadataRefreshStarted' => ({required Object title}) => '"${title}"のメタデータ更新を開始しました',
 			'messages.metadataRefreshFailed' => 'メタデータの更新に失敗しました',
 			'messages.logoutConfirm' => 'ログアウトしてもよろしいですか？',
+			_ => null,
+		} ?? switch (path) {
 			'messages.noSeasonsFound' => 'シーズンが見つかりません',
 			'messages.seasonsLoadFailed' => 'シーズンを読み込めませんでした',
 			'messages.noEpisodesFound' => '最初のシーズンにエピソードが見つかりません',
 			'messages.noEpisodesFoundGeneral' => 'エピソードが見つかりません',
 			'messages.episodesLoadFailed' => 'エピソードを読み込めませんでした',
 			'messages.noResultsFound' => '結果が見つかりません',
-			_ => null,
-		} ?? switch (path) {
 			'messages.sleepTimerSet' => ({required Object label}) => 'スリープタイマーを${label}に設定しました',
 			'messages.noItemsAvailable' => 'アイテムがありません',
 			'messages.failedToCreatePlayQueueNoItems' => '再生キューの作成に失敗しました - アイテムがありません',
@@ -3365,14 +3388,14 @@ extension on TranslationsJa {
 			'companionRemote.session.startingServer' => 'リモートサーバーを起動中...',
 			'companionRemote.session.failedToCreate' => 'リモートサーバーの起動に失敗しました:',
 			'companionRemote.session.hostAddress' => 'ホストアドレス',
+			_ => null,
+		} ?? switch (path) {
 			'companionRemote.session.connected' => '接続済み',
 			'companionRemote.session.serverRunning' => 'リモートサーバー稼働中',
 			'companionRemote.session.serverStopped' => 'リモートサーバー停止中',
 			'companionRemote.session.serverRunningDescription' => 'ネットワーク上のモバイルデバイスがこのアプリに接続できます',
 			'companionRemote.session.serverStoppedDescription' => 'モバイルデバイスの接続を許可するにはサーバーを起動してください',
 			'companionRemote.session.usePhoneToControl' => 'モバイルデバイスでこのアプリを操作できます',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.session.startServer' => 'サーバーを起動',
 			'companionRemote.session.stopServer' => 'サーバーを停止',
 			'companionRemote.session.minimize' => '最小化',
@@ -3708,6 +3731,7 @@ extension on TranslationsJa {
 			'sourcePicker.noneReachableTitle' => '現在、利用できるソースがありません。',
 			'sourcePicker.reauthRequiredTitle' => 'このタイトルにアクセスするには再度サインインしてください。',
 			'sourcePicker.manageServers' => 'サーバーを管理',
+			'sourcePicker.source' => 'ソース',
 			'sourcePicker.sourceLabel' => ({required Object source}) => 'ソース: ${source}',
 			'sourcePicker.change' => '変更',
 			'sourcePicker.playbackFailedTitle' => 'このソースは再生できませんでした。',

@@ -515,7 +515,7 @@ func TestG1PrepareRefusals(t *testing.T) {
 		{"onbekend", "createUser", map[string]any{"body": map[string]any{"username": "x"}}, asToken(admin.Secret), 404, "operation.not_found"},
 		{"leestoken", "startScan", map[string]any{"path": map[string]any{"library_id": e.libs[0].ID.String()}}, asToken(read.Secret), 404, "operation.not_found"},
 		{"lid op b", "startScan", map[string]any{"path": map[string]any{"library_id": e.libs[0].ID.String()}}, asUser(memberSession), 404, "operation.not_found"},
-		{"klasse c zonder https", "rotateSigningKey", map[string]any{}, asToken(admin.Secret), 409, "operation.secure_context_required"},
+		{"klasse c zonder https", "rotateSigningKey", map[string]any{"body": map[string]any{"confirm": "rotate"}}, asToken(admin.Secret), 409, "operation.secure_context_required"},
 		{"rolwijziging door token", "updateUser", map[string]any{"path": map[string]any{"id": member.String()}, "body": map[string]any{"role": "admin"}}, asToken(admin.Secret), 409, "operation.secure_context_required"},
 		{"verkeerd pad", "startScan", map[string]any{"path": map[string]any{"library_id": "../x"}}, asToken(admin.Secret), 400, "session.invalid"},
 	}

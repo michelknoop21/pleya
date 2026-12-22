@@ -10,7 +10,8 @@ import { render, screen, waitFor, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { setLocale } from '../../i18n';
+import { setLocale, t } from '../../i18n';
+import { scopeHint } from './tokens';
 import { SessionState } from '../../stores/session.svelte';
 import { fakeServer } from '../fakeServer';
 import { adminGate } from '../gate';
@@ -131,7 +132,7 @@ describe('scherm 34, de lijst', () => {
   it('zegt dat MCP uit staat en toont het auditlog leeg', async () => {
     setup();
     render(TokensPage);
-    expect(await screen.findByText(/MCP-leesproef staat uit/)).toBeInTheDocument();
+    expect(await screen.findByText(/^MCP staat uit/)).toBeInTheDocument();
     expect(screen.getByText(/Nog niets vastgelegd/)).toBeInTheDocument();
   });
 
@@ -271,6 +272,27 @@ describe('scherm 34, aanmaken en het geheim', () => {
   });
 });
 
+describe('wat een token zonder akkoord kan', () => {
+  // Wat elke token via REST mag: routes.go zet deze routes voor elk bereik open.
+  const EVERY = { nl: ['favorieten', 'waarderingen', 'spoorvoorkeuren', 'kijkstatus', 'downloads', 'sessies intrekken'], en: ['favourites', 'ratings', 'track preferences', 'watched state', 'downloads', 'revoke your sessions'] } as const;
+  const ADMIN = { nl: ['kijkgeschiedenis', 'lijsten', 'delen van je activiteit'], en: ['viewing history', 'lists', 'activity sharing'] } as const;
+
+  it.each(['nl', 'en'] as const)('staat voluit bij de keuze, in het %s', (locale) => {
+    setLocale(locale);
+    for (const word of EVERY[locale]) {
+      for (const text of [scopeHint('read'), scopeHint('admin'), t('admin.tok.mcp.boundary')]) expect(text).toContain(word);
+    }
+    for (const word of ADMIN[locale]) {
+      expect(scopeHint('admin')).toContain(word);
+      expect(t('admin.tok.mcp.boundary')).toContain(word);
+      expect(t('admin.tok.broad.body')).toContain(word);
+      expect(scopeHint('read')).not.toContain(word);
+    }
+    // Onderhoud kan niet minder dan een leestoken; de tekst verwijst ernaar.
+    expect(scopeHint('maintenance')).toContain(t('admin.tok.scope.read'));
+  });
+});
+
 describe('scherm 34, brede scope', () => {
   it('vraagt bevestiging met uitleg voor een beheertoken en maakt hem pas daarna aan', async () => {
     const server = setup();
@@ -278,7 +300,7 @@ describe('scherm 34, brede scope', () => {
     render(TokensPage);
     await create(ui, 'Beheeragent', 'Beheer');
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText(/kan alles wat jij kunt/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/leest alles wat jij mag lezen/)).toBeInTheDocument();
     expect(server.writes()).toEqual([]);
     expect(screen.queryByTestId('token-secret')).not.toBeInTheDocument();
     await ui.click(within(dialog).getByRole('button', { name: 'Beheertoken aanmaken' }));
@@ -420,7 +442,7 @@ it('schakelt MCP via de bestaande instellingen in en uit zonder een token in de 
   const server = setup({ mcpSetting: false });
   const user = userEvent.setup();
   render(TokensPage);
-  expect(await screen.findByText(/Lokale leesproef/)).toBeInTheDocument();
+  expect(await screen.findByText(/een wijziging alleen voorbereiden/)).toBeInTheDocument();
   await user.click(await screen.findByRole('button', { name: 'MCP inschakelen' }));
   expect(await screen.findByText('49 tools')).toBeInTheDocument();
   expect(server.seen.some((r) => r.method === 'PATCH' && r.path === '/settings' && (r.body as { mcp_enabled?: boolean } | undefined)?.mcp_enabled === true)).toBe(true);

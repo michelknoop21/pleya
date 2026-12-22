@@ -30,6 +30,9 @@ const double _kMockupWidth = 402;
 /// the back/more buttons, and gets no logo or text title on top. With
 /// neither, only the text.
 class MobilePosterHero extends StatelessWidget {
+  /// How many genres the meta line has room for.
+  static const int metaGenres = 2;
+
   const MobilePosterHero({
     super.key,
     required this.item,
@@ -268,10 +271,10 @@ class MobilePosterHero extends StatelessWidget {
     final genres = item.genres ?? const <String>[];
     final parts = [
       if (item.year != null) '${item.year}',
-      if (!item.isShow && item.durationMs != null) formatDurationTextual(item.durationMs!),
+      if (!item.isShow && item.durationMs != null) formatDetailDuration(item.durationMs!),
       if (seasons != null && seasons > 0)
         seasons == 1 ? t.unifiedCatalog.oneSeason : t.unifiedCatalog.seasons(count: seasons),
-      if (genres.isNotEmpty) genres.take(2).join(', '),
+      if (genres.isNotEmpty) genres.take(metaGenres).join(', '),
     ];
     final rating = item.contentRating == null ? '' : formatContentRating(item.contentRating);
     if (parts.isEmpty && rating.isEmpty) return const SizedBox.shrink();

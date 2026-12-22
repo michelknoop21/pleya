@@ -447,6 +447,24 @@ type permissionsRequest struct {
 	Permissions []LibraryPermissionWire `json:"permissions"`
 }
 
+// repeatsLibrary zegt of een rechtenlijst dezelfde bibliotheek twee keer noemt,
+// ook in een andere spelling van het id. Welk van de twee rechten geldt, is dan
+// niet te zeggen.
+func repeatsLibrary(perms []LibraryPermissionWire) bool {
+	seen := map[id.ID]bool{}
+	for _, p := range perms {
+		libraryID, err := id.Parse(p.LibraryID)
+		if err != nil {
+			continue
+		}
+		if seen[libraryID] {
+			return true
+		}
+		seen[libraryID] = true
+	}
+	return false
+}
+
 func (s *Server) handleSetPermissions(w http.ResponseWriter, r *http.Request) {
 	if _, ok := s.requireAdmin(w, r); !ok {
 		return
@@ -473,6 +491,10 @@ func (s *Server) handleSetPermissions(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		perms = append(perms, auth.LibraryPermission{LibraryID: libraryID, Permission: p.Permission})
+	}
+	if repeatsLibrary(body.Permissions) {
+		writeError(w, s.log, CodeSessionInvalid, "a library is listed twice", nil)
+		return
 	}
 
 	err := s.opts.Auth.SetPermissions(r.Context(), targetID, perms)

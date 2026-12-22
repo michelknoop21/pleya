@@ -373,6 +373,14 @@
     "optimizedForStreaming": "Оптимизирано за стрийминг",
     "has64bitOffsets": "64-битови отмествания"
   },
+  "detailActions": {
+    "watchlist": "Списък",
+    "trailer": "Трейлър",
+    "watched": "Гледано",
+    "download": "Изтегли",
+    "more": "Още",
+    "timeLeft": "остават ${time}"
+  },
   "mediaMenu": {
     "watch": "Гледай",
     "manage": "Управление",
@@ -1489,6 +1497,7 @@
     "noneReachableTitle": "В момента няма достъпен източник.",
     "reauthRequiredTitle": "Влезте отново, за да достигнете това заглавие.",
     "manageServers": "Управление на сървърите",
+    "source": "Източник",
     "sourceLabel": "Източник: ${source}",
     "change": "Промяна",
     "playbackFailedTitle": "Този източник не можа да бъде възпроизведен.",

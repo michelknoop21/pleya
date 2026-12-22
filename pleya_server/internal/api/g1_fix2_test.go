@@ -19,7 +19,7 @@ func TestG1ChangesOfAMemberStayWithTheMember(t *testing.T) {
 	const secret = "GEHEIM-FEIT-van-het-lid"
 	op := e.prepareOp("replaceMemory", map[string]any{"body": map[string]any{
 		"epoch": "x", "base_revision": 0,
-		"facts": []any{map[string]any{"category": "health", "value": secret, "source": "user"}},
+		"facts": []any{map[string]any{"id": "0198c0de-0000-7000-8000-000000000001", "category": "other", "value": secret, "source": "user_explicit"}},
 	}}, opKey("n1"), asUser(memberAccess))
 	if !strings.Contains(string(op.Preview), secret) {
 		t.Fatalf("de voorbereider hoort zijn eigen wijziging te zien: %s", op.Preview)
@@ -119,8 +119,9 @@ func TestG1PrepareRefusesAmbiguousParams(t *testing.T) {
 func TestG1LargeNumbersSurviveCanonicalParams(t *testing.T) {
 	e := newEnv(t)
 	e.setup(e.putSetupCode())
-	op := e.prepareOp("setMetadataOverrides", map[string]any{"path": map[string]any{"item_id": e.libs[0].ID.String()},
-		"body": json.RawMessage(`{"year":9007199254740993}`)}, opKey("num"))
+	pl := fix3ID(t, e.do(http.MethodPost, "/pleya/v1/playlists", map[string]any{"title": "Getallen"}).Body.Bytes())
+	op := e.prepareOp("replacePlaylistItems", map[string]any{"path": map[string]any{"playlist_id": pl},
+		"body": json.RawMessage(`{"item_ids":[],"base_revision":9007199254740993}`)}, opKey("num"))
 	var stored string
 	if err := e.pool.QueryRow(t.Context(), `SELECT params::text FROM management_operations WHERE id = $1`, op.ID).Scan(&stored); err != nil {
 		t.Fatal(err)

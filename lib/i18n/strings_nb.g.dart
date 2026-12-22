@@ -48,6 +48,7 @@ class TranslationsNb extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsSearchNb search = _TranslationsSearchNb._(_root);
 	@override late final _TranslationsHotkeysNb hotkeys = _TranslationsHotkeysNb._(_root);
 	@override late final _TranslationsFileInfoNb fileInfo = _TranslationsFileInfoNb._(_root);
+	@override late final _TranslationsDetailActionsNb detailActions = _TranslationsDetailActionsNb._(_root);
 	@override late final _TranslationsMediaMenuNb mediaMenu = _TranslationsMediaMenuNb._(_root);
 	@override late final _TranslationsRateSheetNb rateSheet = _TranslationsRateSheetNb._(_root);
 	@override late final _TranslationsAccessibilityNb accessibility = _TranslationsAccessibilityNb._(_root);
@@ -499,6 +500,21 @@ class _TranslationsFileInfoNb extends TranslationsFileInfoEn {
 	@override String get duration => 'Varighet';
 	@override String get optimizedForStreaming => 'Optimalisert for strømming';
 	@override String get has64bitOffsets => '64-biters forskyvninger';
+}
+
+// Path: detailActions
+class _TranslationsDetailActionsNb extends TranslationsDetailActionsEn {
+	_TranslationsDetailActionsNb._(TranslationsNb root) : this._root = root, super.internal(root);
+
+	final TranslationsNb _root; // ignore: unused_field
+
+	// Translations
+	@override String get watchlist => 'Se-liste';
+	@override String get trailer => 'Trailer';
+	@override String get watched => 'Sett';
+	@override String get download => 'Last ned';
+	@override String get more => 'Mer';
+	@override String timeLeft({required Object time}) => '${time} igjen';
 }
 
 // Path: mediaMenu
@@ -1769,6 +1785,7 @@ class _TranslationsSourcePickerNb extends TranslationsSourcePickerEn {
 	@override String get noneReachableTitle => 'Ingen kilde er tilgjengelig akkurat nå.';
 	@override String get reauthRequiredTitle => 'Logg inn igjen for å nå denne tittelen.';
 	@override String get manageServers => 'Administrer servere';
+	@override String get source => 'Kilde';
 	@override String sourceLabel({required Object source}) => 'Kilde: ${source}';
 	@override String get change => 'Endre';
 	@override String get playbackFailedTitle => 'Denne kilden kunne ikke spilles av.';
@@ -2697,6 +2714,12 @@ extension on TranslationsNb {
 			'fileInfo.duration' => 'Varighet',
 			'fileInfo.optimizedForStreaming' => 'Optimalisert for strømming',
 			'fileInfo.has64bitOffsets' => '64-biters forskyvninger',
+			'detailActions.watchlist' => 'Se-liste',
+			'detailActions.trailer' => 'Trailer',
+			'detailActions.watched' => 'Sett',
+			'detailActions.download' => 'Last ned',
+			'detailActions.more' => 'Mer',
+			'detailActions.timeLeft' => ({required Object time}) => '${time} igjen',
 			'mediaMenu.watch' => 'Se',
 			'mediaMenu.manage' => 'Administrer',
 			'mediaMenu.moreWaysToWatch' => 'Flere måter å se på',
@@ -2851,14 +2874,14 @@ extension on TranslationsNb {
 			'messages.metadataRefreshStarted' => ({required Object title}) => 'Metadataoppdatering startet for "${title}"',
 			'messages.metadataRefreshFailed' => 'Kunne ikke oppdatere metadata',
 			'messages.logoutConfirm' => 'Er du sikker på at du vil logge ut?',
+			_ => null,
+		} ?? switch (path) {
 			'messages.noSeasonsFound' => 'Ingen sesonger funnet',
 			'messages.seasonsLoadFailed' => 'Kunne ikke laste sesonger',
 			'messages.noEpisodesFound' => 'Ingen episoder funnet i første sesong',
 			'messages.noEpisodesFoundGeneral' => 'Ingen episoder funnet',
 			'messages.episodesLoadFailed' => 'Kunne ikke laste episoder',
 			'messages.noResultsFound' => 'Ingen resultater funnet',
-			_ => null,
-		} ?? switch (path) {
 			'messages.sleepTimerSet' => ({required Object label}) => 'Søvntimer satt til ${label}',
 			'messages.noItemsAvailable' => 'Ingen elementer tilgjengelig',
 			'messages.failedToCreatePlayQueueNoItems' => 'Kunne ikke opprette avspillingskø – ingen elementer',
@@ -3365,14 +3388,14 @@ extension on TranslationsNb {
 			'companionRemote.session.startingServer' => 'Starter fjernserver...',
 			'companionRemote.session.failedToCreate' => 'Kunne ikke starte fjernserver:',
 			'companionRemote.session.hostAddress' => 'Vertsadresse',
+			_ => null,
+		} ?? switch (path) {
 			'companionRemote.session.connected' => 'Tilkoblet',
 			'companionRemote.session.serverRunning' => 'Fjernserver aktiv',
 			'companionRemote.session.serverStopped' => 'Fjernserver stoppet',
 			'companionRemote.session.serverRunningDescription' => 'Mobile enheter på nettverket ditt kan koble til denne appen',
 			'companionRemote.session.serverStoppedDescription' => 'Start serveren for å la mobilenheter koble til',
 			'companionRemote.session.usePhoneToControl' => 'Bruk mobilenheten din til å styre denne appen',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.session.startServer' => 'Start server',
 			'companionRemote.session.stopServer' => 'Stopp server',
 			'companionRemote.session.minimize' => 'Minimer',
@@ -3708,6 +3731,7 @@ extension on TranslationsNb {
 			'sourcePicker.noneReachableTitle' => 'Ingen kilde er tilgjengelig akkurat nå.',
 			'sourcePicker.reauthRequiredTitle' => 'Logg inn igjen for å nå denne tittelen.',
 			'sourcePicker.manageServers' => 'Administrer servere',
+			'sourcePicker.source' => 'Kilde',
 			'sourcePicker.sourceLabel' => ({required Object source}) => 'Kilde: ${source}',
 			'sourcePicker.change' => 'Endre',
 			'sourcePicker.playbackFailedTitle' => 'Denne kilden kunne ikke spilles av.',

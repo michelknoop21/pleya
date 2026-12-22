@@ -48,6 +48,7 @@ class TranslationsZh extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsSearchZh search = _TranslationsSearchZh._(_root);
 	@override late final _TranslationsHotkeysZh hotkeys = _TranslationsHotkeysZh._(_root);
 	@override late final _TranslationsFileInfoZh fileInfo = _TranslationsFileInfoZh._(_root);
+	@override late final _TranslationsDetailActionsZh detailActions = _TranslationsDetailActionsZh._(_root);
 	@override late final _TranslationsMediaMenuZh mediaMenu = _TranslationsMediaMenuZh._(_root);
 	@override late final _TranslationsRateSheetZh rateSheet = _TranslationsRateSheetZh._(_root);
 	@override late final _TranslationsAccessibilityZh accessibility = _TranslationsAccessibilityZh._(_root);
@@ -499,6 +500,21 @@ class _TranslationsFileInfoZh extends TranslationsFileInfoEn {
 	@override String get duration => '时长';
 	@override String get optimizedForStreaming => '已优化用于流媒体';
 	@override String get has64bitOffsets => '64位偏移量';
+}
+
+// Path: detailActions
+class _TranslationsDetailActionsZh extends TranslationsDetailActionsEn {
+	_TranslationsDetailActionsZh._(TranslationsZh root) : this._root = root, super.internal(root);
+
+	final TranslationsZh _root; // ignore: unused_field
+
+	// Translations
+	@override String get watchlist => '片单';
+	@override String get trailer => '预告片';
+	@override String get watched => '已看';
+	@override String get download => '下载';
+	@override String get more => '更多';
+	@override String timeLeft({required Object time}) => '剩余 ${time}';
 }
 
 // Path: mediaMenu
@@ -1769,6 +1785,7 @@ class _TranslationsSourcePickerZh extends TranslationsSourcePickerEn {
 	@override String get noneReachableTitle => '当前没有可用的来源。';
 	@override String get reauthRequiredTitle => '请重新登录以访问该标题。';
 	@override String get manageServers => '管理服务器';
+	@override String get source => '来源';
 	@override String sourceLabel({required Object source}) => '来源：${source}';
 	@override String get change => '更改';
 	@override String get playbackFailedTitle => '无法播放此来源。';
@@ -2697,6 +2714,12 @@ extension on TranslationsZh {
 			'fileInfo.duration' => '时长',
 			'fileInfo.optimizedForStreaming' => '已优化用于流媒体',
 			'fileInfo.has64bitOffsets' => '64位偏移量',
+			'detailActions.watchlist' => '片单',
+			'detailActions.trailer' => '预告片',
+			'detailActions.watched' => '已看',
+			'detailActions.download' => '下载',
+			'detailActions.more' => '更多',
+			'detailActions.timeLeft' => ({required Object time}) => '剩余 ${time}',
 			'mediaMenu.watch' => '观看',
 			'mediaMenu.manage' => '管理',
 			'mediaMenu.moreWaysToWatch' => '更多观看方式',
@@ -2851,14 +2874,14 @@ extension on TranslationsZh {
 			'messages.metadataRefreshStarted' => ({required Object title}) => '已开始刷新 “${title}” 的元数据',
 			'messages.metadataRefreshFailed' => '无法刷新元数据',
 			'messages.logoutConfirm' => '你确定要登出吗？',
+			_ => null,
+		} ?? switch (path) {
 			'messages.noSeasonsFound' => '未找到季',
 			'messages.seasonsLoadFailed' => '无法加载季',
 			'messages.noEpisodesFound' => '在第一季中未找到剧集',
 			'messages.noEpisodesFoundGeneral' => '未找到剧集',
 			'messages.episodesLoadFailed' => '无法加载剧集',
 			'messages.noResultsFound' => '未找到结果',
-			_ => null,
-		} ?? switch (path) {
 			'messages.sleepTimerSet' => ({required Object label}) => '睡眠定时器已设置为 ${label}',
 			'messages.noItemsAvailable' => '没有可用的项目',
 			'messages.failedToCreatePlayQueueNoItems' => '创建播放队列失败 - 没有项目',
@@ -3365,14 +3388,14 @@ extension on TranslationsZh {
 			'companionRemote.session.startingServer' => '正在启动远程服务器...',
 			'companionRemote.session.failedToCreate' => '启动远程服务器失败：',
 			'companionRemote.session.hostAddress' => '主机地址',
+			_ => null,
+		} ?? switch (path) {
 			'companionRemote.session.connected' => '已连接',
 			'companionRemote.session.serverRunning' => '远程服务器已启动',
 			'companionRemote.session.serverStopped' => '远程服务器已停止',
 			'companionRemote.session.serverRunningDescription' => '网络上的移动设备可以连接到此应用',
 			'companionRemote.session.serverStoppedDescription' => '启动服务器以允许移动设备连接',
 			'companionRemote.session.usePhoneToControl' => '使用移动设备控制此应用',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.session.startServer' => '启动服务器',
 			'companionRemote.session.stopServer' => '停止服务器',
 			'companionRemote.session.minimize' => '最小化',
@@ -3708,6 +3731,7 @@ extension on TranslationsZh {
 			'sourcePicker.noneReachableTitle' => '当前没有可用的来源。',
 			'sourcePicker.reauthRequiredTitle' => '请重新登录以访问该标题。',
 			'sourcePicker.manageServers' => '管理服务器',
+			'sourcePicker.source' => '来源',
 			'sourcePicker.sourceLabel' => ({required Object source}) => '来源：${source}',
 			'sourcePicker.change' => '更改',
 			'sourcePicker.playbackFailedTitle' => '无法播放此来源。',

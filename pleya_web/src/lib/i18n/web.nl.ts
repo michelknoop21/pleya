@@ -8,6 +8,7 @@ import { webSettingsNl } from './webSettings.nl';
 import { webMatchNl } from './webMatch.nl';
 import { webTranscodeNl } from './webTranscode.nl';
 import { webTokensNl } from './webTokens.nl';
+import { webOperationsNl } from './webOperations.nl';
 import { webListsNl } from './webLists.nl';
 import { webSessionsNl } from './webSessions.nl';
 import type { WebKey } from './web';
@@ -525,6 +526,7 @@ export const webNl = {
   ...webSettingsNl,
   ...webTranscodeNl,
   ...webTokensNl,
+  ...webOperationsNl,
   ...webListsNl,
   ...webBackupsNl,
   ...webSessionsNl,

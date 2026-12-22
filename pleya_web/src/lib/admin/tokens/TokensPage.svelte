@@ -26,6 +26,7 @@
   import { t } from '../../i18n';
   import { session } from '../../stores/session.svelte';
   import AdminPageHead from '../AdminPageHead.svelte';
+  import Panel from '../../components/Panel.svelte';
   import LibraryProblemAlert from '../LibraryProblemAlert.svelte';
   import type { LibraryProblem } from '../libraryErrors';
   import AgentAuditPanel from './AgentAuditPanel.svelte';
@@ -196,6 +197,15 @@
         <AgentAuditPanel entries={data.audit} {data} />
       </div>
       <div class="col">
+        {#if session.capabilities?.management_operations}
+          <Panel level={2}>
+            {#snippet title()}{t('ops.title')}{/snippet}
+            <div class="approvals">
+              <p>{t('ops.entry.body')}</p>
+              <a class="btn btn--secondary btn--sm" href="/server/approvals">{t('ops.entry.open')}</a>
+            </div>
+          </Panel>
+        {/if}
         <McpPanel mcp={data.mcp} client={session.client} />
         <div id="tok-new">
           <TokenCreatePanel busy={creating} locked={created !== null} onsubmit={create} />
@@ -231,6 +241,19 @@
 <style>
   .msg {
     margin-bottom: 14px;
+  }
+
+  .approvals {
+    display: grid;
+    justify-items: start;
+    gap: 12px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+
+  .approvals p {
+    margin: 0;
   }
 
   .cols {

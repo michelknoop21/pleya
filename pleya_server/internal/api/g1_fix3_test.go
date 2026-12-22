@@ -93,7 +93,7 @@ func TestG1MemoryOperationStaysWithTheSession(t *testing.T) {
 	const secret = "GEHEIM-GEZONDHEIDSFEIT"
 	memory := map[string]any{"body": map[string]any{
 		"epoch": "x", "base_revision": 0,
-		"facts": []any{map[string]any{"category": "health", "value": secret, "source": "user"}},
+		"facts": []any{map[string]any{"id": "0198c0de-0000-7000-8000-000000000001", "category": "other", "value": secret, "source": "user_explicit"}},
 	}}
 	op := e.prepareOp("replaceMemory", memory, opKey("f3mem"), asUser(member))
 	if !strings.Contains(string(op.Preview), secret) {
@@ -261,17 +261,23 @@ func TestG1PreviewUsesTheStoredParams(t *testing.T) {
 	e.setup(e.putSetupCode())
 	admin := e.createToken(map[string]any{"name": "Beheeragent", "scope": "admin"}, http.StatusCreated)
 	item := e.libs[0].ID.String()
+	pl := fix3ID(t, e.do(http.MethodPost, "/pleya/v1/playlists", map[string]any{"title": "Getallen"}).Body.Bytes())
 	cases := []struct{ field, raw, want string }{
 		{"title", `"Caf\u00e9"`, `"Café"`},
 		{"title", `"a\/b"`, `"a/b"`},
 		{"title", `"x\u003cy"`, `"x<y"`},
-		{"year", `1e3`, `1000`},
-		{"year", `-0`, `0`},
-		{"year", `9007199254740993`, `9007199254740993`},
+		{"base_revision", `1e3`, `1000`},
+		{"base_revision", `-0`, `0`},
+		{"base_revision", `9007199254740993`, `9007199254740993`},
 	}
 	for _, tc := range cases {
 		body := `{"capability":"setMetadataOverrides","idempotency_key":"` + opKey("f3r4") + `","params":{"path":{"item_id":"` +
 			item + `"},"body":{"` + tc.field + `":` + tc.raw + `}}}`
+		// Een getal zonder grens in het schema: de revisie van een lijst.
+		if tc.field == "base_revision" {
+			body = `{"capability":"replacePlaylistItems","idempotency_key":"` + opKey("f3r4") + `","params":{"path":{"playlist_id":"` +
+				pl + `"},"body":{"item_ids":[],"base_revision":` + tc.raw + `}}}`
+		}
 		rec := e.do(http.MethodPost, operationsPath, map[string]any{}, asToken(admin.Secret), rawBody(body))
 		if rec.Code != http.StatusOK {
 			t.Errorf("%s: prepare %d %s", tc.raw, rec.Code, rec.Body.String())
@@ -283,7 +289,7 @@ func TestG1PreviewUsesTheStoredParams(t *testing.T) {
 		var gotValue, wantValue any
 		_ = json.Unmarshal(got.To, &gotValue)
 		_ = json.Unmarshal([]byte(tc.want), &wantValue)
-		if gotValue != wantValue || (tc.field == "year" && string(got.To) != tc.want) {
+		if gotValue != wantValue || (tc.field == "base_revision" && string(got.To) != tc.want) {
 			t.Errorf("%s: changes.to = %s, verwacht %s", tc.raw, got.To, tc.want)
 		}
 		ap := e.do(http.MethodPost, operationsPath+"/"+op.ID+"/approve", map[string]any{"preview_revision": op.PreviewRevision})

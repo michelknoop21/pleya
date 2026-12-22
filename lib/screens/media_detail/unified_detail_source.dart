@@ -228,131 +228,96 @@ extension _MediaDetailUnifiedSource on _MediaDetailScreenState {
   /// change to, and a line saying so would be chrome. Returns a zero-size box
   /// otherwise, which is every entry point that is not a unified activation.
   ///
-  /// [card] is the iPhone look (`.src` in D-01, DEC-140): a full-width tile
-  /// with the whole tile as the change target. TV and the other layouts keep
-  /// the caption plus chip.
-  Widget _buildUnifiedSourceLine({bool card = false}) {
+  /// iPad and desktop. The iPhone shows the source as the first row of its tech
+  /// table (I2) and TV on the line under its actions (T2), both as
+  /// [_unifiedSourceCountLabel].
+  Widget _buildUnifiedSourceLine() {
     final routeContext = _routeContext;
     if (routeContext == null || !routeContext.hasAlternativeSources) return const SizedBox.shrink();
-    // The card sits on the always-dark phone detail page; a Builder gives it
-    // the context under that page's theme instead of the State's (app) one.
-    if (card) return Builder(builder: (context) => _buildUnifiedSourceCard(context, routeContext));
 
-    final isTv = PlatformDetector.isTV();
-    final tvScale = TvLayoutConstants.scaleOf(context);
-    final mono = tokens(context);
-    final parts = _unifiedSourceParts(routeContext);
-    final label = t.sourcePicker.sourceLabel(source: parts.join(' • '));
-    // DENS1: HIG Caption 2 (23 pt), the tvOS minimum; `13 * scaleOf` was 20.
-    final fontSize = isTv ? TvHig.caption2 * TvHig.of(context) : 13.0;
-    final canChange = widget.onChangeSource != null;
-
+    const fontSize = 13.0;
     return Padding(
-      padding: EdgeInsets.only(top: isTv ? 10 * tvScale : 12),
+      padding: const EdgeInsets.only(top: 12),
       child: Row(
         mainAxisSize: .min,
         children: [
           Flexible(
             child: Text(
-              label,
+              t.sourcePicker.sourceLabel(source: _unifiedSourceParts(routeContext).join(' • ')),
               maxLines: 1,
               overflow: .ellipsis,
-              style: TextStyle(color: mono.textMuted, fontSize: fontSize, fontWeight: .w500),
+              style: TextStyle(color: tokens(context).textMuted, fontSize: fontSize, fontWeight: .w500),
             ),
           ),
-          if (canChange) ...[
-            SizedBox(width: isTv ? 10 * tvScale : 12),
-            AutomationNode(
-              id: AutomationIds.mediaDetailSource,
-              role: 'button',
-              state: () => {'server': parts.first},
-              focusNode: _unifiedSource.lineFocus,
-              child: FocusableWrapper(
-                focusNode: _unifiedSource.lineFocus,
-                borderRadius: 999,
-                disableScale: true,
-                semanticLabel: t.sourcePicker.change,
-                onNavigateUp: _focusTvDetailActionRow,
-                onNavigateDown: _focusBelowSourceLine,
-                onSelect: () {
-                  // The picker opens a route; suppress this press's key-up so it
-                  // does not land on whatever takes focus next.
-                  SelectKeyUpSuppressor.suppressSelectUntilKeyUp();
-                  unawaited(_changeUnifiedSource(context));
-                },
-                child: Container(
-                  padding: EdgeInsets.symmetric(horizontal: isTv ? 14 * tvScale : 14, vertical: isTv ? 6 * tvScale : 6),
-                  decoration: BoxDecoration(
-                    color: mono.text.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    t.sourcePicker.change,
-                    style: TextStyle(color: mono.text, fontSize: fontSize, fontWeight: .w700),
-                  ),
-                ),
-              ),
-            ),
+          if (widget.onChangeSource != null) ...[
+            const SizedBox(width: 12),
+            _unifiedSourceChangeButton(routeContext, fontSize: fontSize, padding: 14),
           ],
         ],
       ),
     );
   }
 
-  Widget _buildUnifiedSourceCard(BuildContext context, UnifiedMediaRouteContext routeContext) {
-    final onSurface = Theme.of(context).colorScheme.onSurface;
-    final parts = _unifiedSourceParts(routeContext);
-    final canChange = widget.onChangeSource != null;
-    final tile = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-      decoration: BoxDecoration(color: onSurface.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(12)),
-      child: Row(
-        children: [
-          Text(t.sourcePicker.source, style: TextStyle(color: onSurface.withValues(alpha: 0.70), fontSize: 15)),
-          const SizedBox(width: 10),
-          Expanded(
+  /// `[ Wijzigen ]`, the focus stop under the actions. [height] is the whole
+  /// button, its focus ring included; without one the text decides.
+  Widget _unifiedSourceChangeButton(
+    UnifiedMediaRouteContext routeContext, {
+    required double fontSize,
+    required double padding,
+    double? height,
+  }) {
+    final mono = tokens(context);
+    return AutomationNode(
+      id: AutomationIds.mediaDetailSource,
+      role: 'button',
+      state: () => {'server': _unifiedSourceParts(routeContext).first},
+      focusNode: _unifiedSource.lineFocus,
+      child: FocusableWrapper(
+        focusNode: _unifiedSource.lineFocus,
+        borderRadius: 999,
+        disableScale: true,
+        semanticLabel: t.sourcePicker.change,
+        onNavigateUp: _focusTvDetailActionRow,
+        onNavigateDown: _focusBelowSourceLine,
+        onSelect: () {
+          // The picker opens a route; suppress this press's key-up so it
+          // does not land on whatever takes focus next.
+          SelectKeyUpSuppressor.suppressSelectUntilKeyUp();
+          unawaited(_changeUnifiedSource(context));
+        },
+        child: Container(
+          height: height == null ? null : height - 2 * FocusTheme.focusBorderWidth,
+          padding: EdgeInsets.symmetric(horizontal: padding, vertical: height == null ? 6 : 0),
+          decoration: BoxDecoration(color: mono.text.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(999)),
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
             child: Text(
-              parts.join(' · '),
-              maxLines: 1,
-              overflow: .ellipsis,
-              style: TextStyle(color: onSurface, fontSize: 15),
+              t.sourcePicker.change,
+              style: TextStyle(color: mono.text, fontSize: fontSize, fontWeight: .w700),
             ),
           ),
-          if (canChange)
-            Text(
-              t.sourcePicker.change,
-              style: TextStyle(color: onSurface, fontSize: 15, fontWeight: .w700),
-            ),
-        ],
-      ),
-    );
-    return Padding(
-      padding: const EdgeInsets.only(top: 20),
-      child: AutomationNode(
-        id: AutomationIds.mediaDetailSource,
-        role: 'button',
-        state: () => {'server': parts.first},
-        child: !canChange
-            ? tile
-            : FocusableWrapper(
-                borderRadius: 12,
-                disableScale: true,
-                semanticLabel: t.sourcePicker.change,
-                onSelect: () => unawaited(_changeUnifiedSource(context)),
-                // FocusableWrapper only takes keys; this row is the phone's.
-                child: GestureDetector(
-                  behavior: .opaque,
-                  onTap: () => unawaited(_changeUnifiedSource(context)),
-                  child: tile,
-                ),
-              ),
+        ),
       ),
     );
   }
 
-  /// The height [_buildUnifiedSourceLine] actually renders, so the two hero
-  /// layouts in media_detail_screen.dart can reserve room for it before
-  /// laying out their Column.
+  /// "Pleya Server · 2 bronnen": where Play starts and how many sources there
+  /// are to choose from. The library is named only when it tells two sources on
+  /// one server apart.
+  String _unifiedSourceCountLabel(UnifiedMediaRouteContext routeContext) {
+    final parts = _unifiedSourceParts(routeContext);
+    final server = parseGlobalKey(routeContext.sourceKey)?.serverId;
+    final onServer = routeContext.availableSourceKeys.where((key) => parseGlobalKey(key)?.serverId == server);
+    return [
+      if (onServer.length > 1) ...parts else parts.first,
+      formatSourceCount(routeContext.availableSourceKeys.length),
+    ].join(' · ');
+  }
+
+  /// The height [_buildUnifiedSourceLine] actually renders, so the hero
+  /// layout in media_detail_screen.dart can reserve room for it before laying
+  /// out its Column.
   ///
   /// Measures the real text line height via [TextPainter] against the same
   /// ambient [DefaultTextStyle] `_buildUnifiedSourceLine`'s `Text` widgets
@@ -364,16 +329,13 @@ extension _MediaDetailUnifiedSource on _MediaDetailScreenState {
   /// [FocusTheme.focusBorderWidth]-wide border (transparent when unfocused,
   /// but still there) — `Container`/`AnimatedContainer` folds a decoration's
   /// border into its own effective padding, so the wrapper is
-  /// `2 * FocusTheme.focusBorderWidth` taller than its child, unscaled by
-  /// `tvScale` since the border itself never scales.
+  /// `2 * FocusTheme.focusBorderWidth` taller than its child.
   double _unifiedSourceLineHeight(BuildContext context) {
     final routeContext = _routeContext;
     if (routeContext == null || !routeContext.hasAlternativeSources) return 0.0;
-    final isTv = PlatformDetector.isTV();
-    final tvScale = TvLayoutConstants.scaleOf(context);
-    final fontSize = isTv ? TvHig.caption2 * TvHig.of(context) : 13.0;
-    final topPadding = isTv ? 10 * tvScale : 12.0;
-    final chipVerticalPadding = isTv ? 6 * tvScale : 6.0;
+    const fontSize = 13.0;
+    const topPadding = 12.0;
+    const chipVerticalPadding = 6.0;
     final baseStyle = DefaultTextStyle.of(context).style;
     final textPainter = TextPainter(
       text: TextSpan(
