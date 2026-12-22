@@ -465,6 +465,16 @@ stilletjes breekt:
   bibliotheek waar hij geen recht op heeft. De gewone route geeft in beide gevallen 404. Er lekt
   geen titel of andere waarde, alleen het bestaan van een id dat hij al moet kennen.
   Mogelijke fix: voor een onleesbaar item alleen het id in de revisie binden. Niet gebouwd.
+- Bekende restpunten uit de laatste herreview (22 december 2026), geen van drie gebouwd:
+  - Een beheertoken dat via REST een ingetrokken sessie van een ander intrekt, krijgt
+    `403 operation.approval_required`; een onbekend id geeft 404. Een beheerder die het id al kent,
+    ziet zo dat die sessie bestaan heeft. Hetzelfde patroon geldt voor `updateCollection` op een
+    privécollectie.
+  - `"shared_with":[ ]` met een spatie geeft een beheerder met een sessie 400 bij het voorbereiden,
+    terwijl de gewone route die body aanneemt. De herklassering vergelijkt ruwe bytes.
+  - Er is geen grens op het aantal operations per gebruiker en verlopen operations worden niet
+    opgeruimd. Eén operation is wel begrensd (256 KiB). Voorstel voor het vervolg: verlopen en
+    afgeronde operations na een vaste termijn opruimen, met behoud van de auditregel.
 
 ## 10. MCP
 
