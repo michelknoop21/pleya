@@ -31,6 +31,9 @@ dus er is geen nieuw scherm, geen vertaling en geen Verify-scenario nodig.
   tv het log haalt; zonder het nullen van de tellers op het uit-pad faalt de test voor debuglogging uit.
 - `scripts/ci_checks.sh`: SDK-pin, format, codegen en analyzer groen. De sectie native format faalt
   in deze cloudomgeving omdat `swift-format` ontbreekt; deze wijziging raakt geen native code.
+- De twee tests voor de `cards=`-teller (`media_card_full_card_test.dart`,
+  `mobile_media_card_test.dart`) zijn na de reviewronde niet lokaal gedraaid; in die sessie was geen
+  Flutter beschikbaar. CI draait ze.
 - Niet op een toestel gedraaid. Of elk platform zijn verversingssnelheid goed meldt, blijkt pas uit
   de eerste `budget=` in een echt log.
 
@@ -47,8 +50,9 @@ afbeeldingen), een oplopende `rss` op afbeeldingen in het geheugen.
 
 Valkuilen:
 - `cards=` telt de tv-kaart, de gewone `MediaCard` en de `MobileMediaCard` van Home en de catalogus
-  op de telefoon (toegevoegd na de eerste versie van dit rapport). Andere kaarten tellen niet mee:
-  op tv de Seerr-kaart, de Verder kijken-kaart, de uitklaptegel en de hero.
+  op de telefoon (toegevoegd na de eerste versie van dit rapport). Andere kaarten tellen niet mee,
+  onder meer afleveringskaarten, de Seerr-kaarten en de hero op de telefoon, en op tv de kaarten van
+  zoeken, de kijklijst, collecties en personen.
 - `missed32` telt frames boven twee keer het budget: 33,3 ms bij 60 Hz, maar 16,7 ms bij 120 Hz.
 - Het budget volgt de snelheid die het scherm meldt. Rendert een toestel lager dan het meldt
   (energiebesparing, variabele snelheid), dan telt bijna elk frame als gemist. Kijk dan naar
