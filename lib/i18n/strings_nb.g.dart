@@ -96,6 +96,7 @@ class TranslationsNb extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsTvMyPleyaNb tvMyPleya = _TranslationsTvMyPleyaNb._(_root);
 	@override late final _TranslationsTvContextMenuNb tvContextMenu = _TranslationsTvContextMenuNb._(_root);
 	@override late final _TranslationsSettingsStudioNb settingsStudio = _TranslationsSettingsStudioNb._(_root);
+	@override late final _TranslationsSeerrNb seerr = _TranslationsSeerrNb._(_root);
 }
 
 // Path: app
@@ -1940,6 +1941,16 @@ class _TranslationsSettingsStudioNb extends TranslationsSettingsStudioEn {
 	@override String get controls => 'Kontroller';
 	@override String get diagnostics => 'Diagnostikk';
 	@override String get activeProfile => 'Aktiv profil';
+}
+
+// Path: seerr
+class _TranslationsSeerrNb extends TranslationsSeerrEn {
+	_TranslationsSeerrNb._(TranslationsNb root) : this._root = root, super.internal(root);
+
+	final TranslationsNb _root; // ignore: unused_field
+
+	// Translations
+	@override String get blocklisted => 'Blokkert';
 }
 
 // Path: search.filters
@@ -3909,6 +3920,7 @@ extension on TranslationsNb {
 			'settingsStudio.controls' => 'Kontroller',
 			'settingsStudio.diagnostics' => 'Diagnostikk',
 			'settingsStudio.activeProfile' => 'Aktiv profil',
+			'seerr.blocklisted' => 'Blokkert',
 			_ => null,
 		};
 	}

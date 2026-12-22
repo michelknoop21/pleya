@@ -86,6 +86,12 @@ void main() {
       expect(SeerrMediaStatus.fromValue(99), SeerrMediaStatus.unknown);
       expect(SeerrMediaStatus.fromValue(null), SeerrMediaStatus.unknown);
     });
+
+    test('6 is blocklisted; 7 (deleted) stays requestable', () {
+      expect(SeerrMediaStatus.fromValue(6), SeerrMediaStatus.blocklisted);
+      expect(SeerrMediaStatus.blocklisted.isRequested || SeerrMediaStatus.blocklisted.isAvailable, isFalse);
+      expect(SeerrMediaStatus.fromValue(7), SeerrMediaStatus.unknown);
+    });
   });
 
   group('SeerrSession encode/decode', () {

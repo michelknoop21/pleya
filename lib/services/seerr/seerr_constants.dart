@@ -80,7 +80,12 @@ enum SeerrMediaStatus {
   pending(2),
   processing(3),
   partiallyAvailable(4),
-  available(5);
+  available(5),
+
+  /// Put on the blocklist by a Seerr admin: the server refuses every request
+  /// for it. 7 (deleted) stays [unknown], because Seerr takes a new request
+  /// for that one.
+  blocklisted(6);
 
   final int value;
   const SeerrMediaStatus(this.value);

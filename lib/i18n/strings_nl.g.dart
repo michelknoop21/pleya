@@ -2258,6 +2258,7 @@ class _TranslationsSeerrNl extends TranslationsSeerrEn {
 	@override String get partiallyAvailable => 'Deels beschikbaar';
 	@override String get available => 'Beschikbaar';
 	@override String get alreadyRequested => 'Al aangevraagd';
+	@override String get blocklisted => 'Geblokkeerd';
 	@override String get pending => 'In afwachting';
 	@override String get approved => 'Goedgekeurd';
 	@override String get declined => 'Afgewezen';
@@ -6649,6 +6650,7 @@ extension on TranslationsNl {
 			'seerr.partiallyAvailable' => 'Deels beschikbaar',
 			'seerr.available' => 'Beschikbaar',
 			'seerr.alreadyRequested' => 'Al aangevraagd',
+			'seerr.blocklisted' => 'Geblokkeerd',
 			'seerr.pending' => 'In afwachting',
 			'seerr.approved' => 'Goedgekeurd',
 			'seerr.declined' => 'Afgewezen',
@@ -6853,9 +6855,9 @@ extension on TranslationsNl {
 			'tautulli.errorAuth' => 'Tautulli weigert deze sleutel.',
 			'tautulli.errorTokenExpired' => 'Tautulli weigert dit token. Een apparaat-token is maar vijf minuten geldig, dus maak een nieuwe aan en probeer opnieuw.',
 			'tautulli.errorModeMismatch' => 'Tautulli weigert dit token, en het lijkt op je permanente API-sleutel in plaats van op een apparaat-token. Zet hierboven om naar API-sleutel, of registreer een apparaat in Tautulli en plak dat token.',
-			'tautulli.errorUrlRequired' => 'Vul het adres van je Tautulli-server in.',
 			_ => null,
 		} ?? switch (path) {
+			'tautulli.errorUrlRequired' => 'Vul het adres van je Tautulli-server in.',
 			'tautulli.errorTokenRequired' => 'Vul een token in.',
 			'tautulli.errorNotTautulli' => 'Er antwoordt iets op dat adres, maar het is geen Tautulli. Controleer het adres en het basispad, en of er een loginpagina voor staat.',
 			'tautulli.errorServer' => ({required Object code}) => 'Tautulli meldt een serverfout (HTTP ${code}).',
@@ -7367,9 +7369,9 @@ extension on TranslationsNl {
 			'assistant.memory.sync.noAccount' => 'Er is geen geschikt Pleya Server-account gekoppeld. Meld je met je eigen account aan op een bijgewerkte server.',
 			'assistant.memory.sync.preview' => ({required Object account}) => 'Deze herinneringen delen met ${account}',
 			'assistant.memory.sync.previewNote' => 'Bestaande serverherinneringen blijven bewaard. Gezinsherinneringen blijven op dit apparaat. Alleen geselecteerde herinneringen worden gedeeld.',
-			'assistant.memory.sync.connect' => 'Bevestigen en synchroniseren',
 			_ => null,
 		} ?? switch (path) {
+			'assistant.memory.sync.connect' => 'Bevestigen en synchroniseren',
 			'assistant.memory.sync.refresh' => 'Nu synchroniseren',
 			'assistant.memory.sync.disconnect' => 'Ontkoppelen',
 			'assistant.memory.sync.disconnectNote' => 'Synchronisatie van dit profiel stoppen? Herinneringen blijven op dit apparaat en op de server.',
@@ -7881,9 +7883,9 @@ extension on TranslationsNl {
 			'seerrIssues.video' => 'Beeld',
 			'seerrIssues.audio' => 'Geluid',
 			'seerrIssues.subtitles' => 'Ondertiteling',
-			'seerrIssues.other' => 'Overig',
 			_ => null,
 		} ?? switch (path) {
+			'seerrIssues.other' => 'Overig',
 			'seerrIssues.seasonNumber' => ({required Object number}) => 'Seizoen ${number}',
 			'seerrIssues.episodeNumber' => ({required Object number}) => 'Aflevering ${number}',
 			'seerrIssues.number' => ({required Object number}) => 'Melding #${number}',

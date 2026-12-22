@@ -96,6 +96,7 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsTvMyPleyaJa tvMyPleya = _TranslationsTvMyPleyaJa._(_root);
 	@override late final _TranslationsTvContextMenuJa tvContextMenu = _TranslationsTvContextMenuJa._(_root);
 	@override late final _TranslationsSettingsStudioJa settingsStudio = _TranslationsSettingsStudioJa._(_root);
+	@override late final _TranslationsSeerrJa seerr = _TranslationsSeerrJa._(_root);
 }
 
 // Path: app
@@ -1940,6 +1941,16 @@ class _TranslationsSettingsStudioJa extends TranslationsSettingsStudioEn {
 	@override String get controls => '操作';
 	@override String get diagnostics => '診断';
 	@override String get activeProfile => '使用中のプロフィール';
+}
+
+// Path: seerr
+class _TranslationsSeerrJa extends TranslationsSeerrEn {
+	_TranslationsSeerrJa._(TranslationsJa root) : this._root = root, super.internal(root);
+
+	final TranslationsJa _root; // ignore: unused_field
+
+	// Translations
+	@override String get blocklisted => 'ブロック中';
 }
 
 // Path: search.filters
@@ -3909,6 +3920,7 @@ extension on TranslationsJa {
 			'settingsStudio.controls' => '操作',
 			'settingsStudio.diagnostics' => '診断',
 			'settingsStudio.activeProfile' => '使用中のプロフィール',
+			'seerr.blocklisted' => 'ブロック中',
 			_ => null,
 		};
 	}

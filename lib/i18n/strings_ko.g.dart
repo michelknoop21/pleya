@@ -96,6 +96,7 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsTvMyPleyaKo tvMyPleya = _TranslationsTvMyPleyaKo._(_root);
 	@override late final _TranslationsTvContextMenuKo tvContextMenu = _TranslationsTvContextMenuKo._(_root);
 	@override late final _TranslationsSettingsStudioKo settingsStudio = _TranslationsSettingsStudioKo._(_root);
+	@override late final _TranslationsSeerrKo seerr = _TranslationsSeerrKo._(_root);
 }
 
 // Path: app
@@ -1940,6 +1941,16 @@ class _TranslationsSettingsStudioKo extends TranslationsSettingsStudioEn {
 	@override String get controls => '조작';
 	@override String get diagnostics => '진단';
 	@override String get activeProfile => '현재 프로필';
+}
+
+// Path: seerr
+class _TranslationsSeerrKo extends TranslationsSeerrEn {
+	_TranslationsSeerrKo._(TranslationsKo root) : this._root = root, super.internal(root);
+
+	final TranslationsKo _root; // ignore: unused_field
+
+	// Translations
+	@override String get blocklisted => '차단됨';
 }
 
 // Path: search.filters
@@ -3909,6 +3920,7 @@ extension on TranslationsKo {
 			'settingsStudio.controls' => '조작',
 			'settingsStudio.diagnostics' => '진단',
 			'settingsStudio.activeProfile' => '현재 프로필',
+			'seerr.blocklisted' => '차단됨',
 			_ => null,
 		};
 	}

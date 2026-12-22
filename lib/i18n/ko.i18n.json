@@ -1683,5 +1683,8 @@
     "controls": "조작",
     "diagnostics": "진단",
     "activeProfile": "현재 프로필"
+  },
+  "seerr": {
+    "blocklisted": "차단됨"
   }
 }

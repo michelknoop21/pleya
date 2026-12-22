@@ -1683,5 +1683,8 @@
     "controls": "Styrning",
     "diagnostics": "Diagnostik",
     "activeProfile": "Aktiv profil"
+  },
+  "seerr": {
+    "blocklisted": "Blockerad"
   }
 }

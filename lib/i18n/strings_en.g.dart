@@ -5070,6 +5070,9 @@ class TranslationsSeerrEn {
 	/// en: 'Already requested'
 	String get alreadyRequested => 'Already requested';
 
+	/// en: 'Blocklisted'
+	String get blocklisted => 'Blocklisted';
+
 	/// en: 'Pending'
 	String get pending => 'Pending';
 
@@ -12651,6 +12654,7 @@ extension on Translations {
 			'seerr.partiallyAvailable' => 'Partially available',
 			'seerr.available' => 'Available',
 			'seerr.alreadyRequested' => 'Already requested',
+			'seerr.blocklisted' => 'Blocklisted',
 			'seerr.pending' => 'Pending',
 			'seerr.approved' => 'Approved',
 			'seerr.declined' => 'Declined',
@@ -13000,9 +13004,9 @@ extension on Translations {
 			'pleyaShare.regenerateCode' => 'New code',
 			'pleyaShare.pairedDevices' => 'Paired devices',
 			'pleyaShare.noGuests' => 'No devices paired yet',
-			'pleyaShare.revokeGuest' => 'Remove device',
 			_ => null,
 		} ?? switch (path) {
+			'pleyaShare.revokeGuest' => 'Remove device',
 			'pleyaShare.joinTitle' => 'Connect to Pleya Share',
 			'pleyaShare.joinDescription' => 'Pick a host found on your network or enter its address, then type the 6-digit code shown on that device.',
 			'pleyaShare.hostsFound' => 'Hosts on your network',
@@ -13514,9 +13518,9 @@ extension on Translations {
 			'assistant.memory.sync.noAccount' => 'No eligible Pleya Server account is connected. Sign in to an updated server with your own account.',
 			'assistant.memory.sync.preview' => ({required Object account}) => 'Share these memories with ${account}',
 			'assistant.memory.sync.previewNote' => 'Existing server memories are retained. Household memories stay on this device. Only selected memories will be shared.',
-			'assistant.memory.sync.connect' => 'Confirm and sync',
 			_ => null,
 		} ?? switch (path) {
+			'assistant.memory.sync.connect' => 'Confirm and sync',
 			'assistant.memory.sync.refresh' => 'Sync now',
 			'assistant.memory.sync.disconnect' => 'Disconnect',
 			'assistant.memory.sync.disconnectNote' => 'Stop syncing this profile? Memories stay on this device and on the server.',
@@ -14028,9 +14032,9 @@ extension on Translations {
 			'seerrIssues.video' => 'Video',
 			'seerrIssues.audio' => 'Audio',
 			'seerrIssues.subtitles' => 'Subtitles',
-			'seerrIssues.other' => 'Other',
 			_ => null,
 		} ?? switch (path) {
+			'seerrIssues.other' => 'Other',
 			'seerrIssues.seasonNumber' => ({required Object number}) => 'Season ${number}',
 			'seerrIssues.episodeNumber' => ({required Object number}) => 'Episode ${number}',
 			'seerrIssues.number' => ({required Object number}) => 'Report #${number}',

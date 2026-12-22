@@ -1861,6 +1861,7 @@
     "partiallyAvailable": "Partially available",
     "available": "Available",
     "alreadyRequested": "Already requested",
+    "blocklisted": "Blocklisted",
     "pending": "Pending",
     "approved": "Approved",
     "declined": "Declined",

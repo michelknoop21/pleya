@@ -1403,6 +1403,34 @@ void main() {
     expect(result.actions, isEmpty);
   });
 
+  test('a blocklisted title is named as such and never proposed', () async {
+    for (final id in ['movie:603', 'tv:1399']) {
+      final seerr = _Seerr()
+        ..movieStatus = SeerrMediaStatus.blocklisted.value
+        ..detailOverride = {
+          'id': int.parse(id.split(':').last),
+          'title': 'x',
+          'name': 'x',
+          'seasons': [
+            {'seasonNumber': 1},
+          ],
+          'mediaInfo': {'status': 6, 'seasons': const [], 'requests': const []},
+        };
+      final (_, model) = await run([
+        _find(id == 'movie:603' ? 'matrix' : 'thrones'),
+        _request({'seerr_id': id}),
+        _say('x'),
+      ], seerr: seerr);
+      if (id == 'movie:603') {
+        final rows = (model.toolResults.first as Map)['titles'] as List;
+        expect((rows.first as Map)['status'], 'blocklisted');
+      }
+      expect(model.toolResults.last, {'error': 'title_blocklisted'}, reason: id);
+      expect(cards, isEmpty);
+      expect(seerr.posts, isEmpty);
+    }
+  });
+
   test('already available returns the status, no card', () async {
     final seerr = _Seerr()..movieStatus = SeerrMediaStatus.available.value;
     final (_, model) = await run([

@@ -241,7 +241,10 @@ class _SeerrRequestSheetState extends State<SeerrRequestSheet> {
   }
 
   /// Not pending, processing or available in the quality being requested.
-  bool _isSeasonRequestable(SeerrSeason s) => s.requestableIn(is4k: _is4k);
+  bool _isSeasonRequestable(SeerrSeason s) => !_isBlocklisted && s.requestableIn(is4k: _is4k);
+
+  /// Seerr refuses every request for this title, in HD and in 4K alike.
+  bool get _isBlocklisted => _status == SeerrMediaStatus.blocklisted;
 
   List<SeerrSeason> get _requestable => _seasons.where(_isSeasonRequestable).toList();
 
@@ -255,8 +258,9 @@ class _SeerrRequestSheetState extends State<SeerrRequestSheet> {
   // 4K are separate requests, so each is judged on its own status. No 4K
   // status at all leaves 4K on offer, and the server decides.
   bool _isMovieRequestableIn({required bool is4k}) {
+    if (_isBlocklisted) return false;
     final status = is4k ? _status4k : _status;
-    return status == null || (!status.isAvailable && !status.isRequested);
+    return status == null || (!status.isAvailable && !status.isRequested && status != SeerrMediaStatus.blocklisted);
   }
 
   bool get _isMovieRequestable => _isMovieRequestableIn(is4k: _is4k);
@@ -540,6 +544,12 @@ class _SeerrRequestSheetState extends State<SeerrRequestSheet> {
         SeerrFormNotice(kind: 'forbidden', title: t.seerr.noRequestRight, tone: SeerrFormNoticeTone.warning),
       );
     }
+    if (_isBlocklisted) {
+      return _terminal(
+        SeerrFormNotice(kind: 'blocklisted', title: t.seerr.blocklisted),
+        offerMine: _hasOwnRequest(),
+      );
+    }
     // Nothing requestable (already available/requested): show a clear message
     // instead of a dead-end sheet with a permanently disabled button.
     final nothingRequestable = _isTv
@@ -578,7 +588,11 @@ class _SeerrRequestSheetState extends State<SeerrRequestSheet> {
       if (!_isTv && !_isMovieRequestable && _refusal == null && !_uncertain)
         SeerrFormNotice(
           kind: 'duplicate',
-          title: (_is4k ? _status4k : _status)?.isAvailable ?? false ? t.seerr.available : t.seerr.alreadyRequested,
+          title: switch (_is4k ? _status4k : _status) {
+            SeerrMediaStatus.available => t.seerr.available,
+            SeerrMediaStatus.blocklisted => t.seerr.blocklisted,
+            _ => t.seerr.alreadyRequested,
+          },
         ),
     ];
     // What the server said about a request that was sent. Pinned above the

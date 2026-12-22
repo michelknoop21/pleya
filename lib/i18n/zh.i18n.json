@@ -1683,5 +1683,8 @@
     "controls": "控制",
     "diagnostics": "诊断",
     "activeProfile": "当前资料"
+  },
+  "seerr": {
+    "blocklisted": "已屏蔽"
   }
 }

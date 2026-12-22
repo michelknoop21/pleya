@@ -1683,5 +1683,8 @@
     "controls": "操作",
     "diagnostics": "診断",
     "activeProfile": "使用中のプロフィール"
+  },
+  "seerr": {
+    "blocklisted": "ブロック中"
   }
 }

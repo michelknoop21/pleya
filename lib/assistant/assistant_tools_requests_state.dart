@@ -37,6 +37,7 @@ String _observedRequestStatus(Object? raw) => switch (raw) {
   3 => 'processing',
   4 => 'partially_available',
   5 => 'available',
+  6 => 'blocklisted',
   _ => 'unknown',
 };
 
@@ -399,6 +400,10 @@ AssistantToolResult _availableRequestResult(
   if (wanted != null && wanted.any((n) => !statuses.containsKey(n))) throw const AssistantToolError('unknown_season');
   final asked = wanted ?? statuses.keys.toList();
   if (asked.isEmpty) throw const AssistantToolError('no_seasons');
+  // Checked on the title too: Seerr blocks a series as a whole, not by season.
+  if (state.status == 'blocklisted' || asked.any((n) => statuses[n] == 'blocklisted')) {
+    throw const AssistantToolError('title_blocklisted');
+  }
   if (asked.any((n) => statuses[n] == 'unknown')) throw const AssistantToolError('request_status_unknown');
   final missing = [
     for (final n in asked)

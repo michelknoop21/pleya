@@ -1683,5 +1683,8 @@
     "controls": "Steuerung",
     "diagnostics": "Diagnose",
     "activeProfile": "Aktives Profil"
+  },
+  "seerr": {
+    "blocklisted": "Gesperrt"
   }
 }

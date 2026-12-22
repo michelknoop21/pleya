@@ -96,6 +96,7 @@ class TranslationsZh extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsTvMyPleyaZh tvMyPleya = _TranslationsTvMyPleyaZh._(_root);
 	@override late final _TranslationsTvContextMenuZh tvContextMenu = _TranslationsTvContextMenuZh._(_root);
 	@override late final _TranslationsSettingsStudioZh settingsStudio = _TranslationsSettingsStudioZh._(_root);
+	@override late final _TranslationsSeerrZh seerr = _TranslationsSeerrZh._(_root);
 }
 
 // Path: app
@@ -1940,6 +1941,16 @@ class _TranslationsSettingsStudioZh extends TranslationsSettingsStudioEn {
 	@override String get controls => '控制';
 	@override String get diagnostics => '诊断';
 	@override String get activeProfile => '当前资料';
+}
+
+// Path: seerr
+class _TranslationsSeerrZh extends TranslationsSeerrEn {
+	_TranslationsSeerrZh._(TranslationsZh root) : this._root = root, super.internal(root);
+
+	final TranslationsZh _root; // ignore: unused_field
+
+	// Translations
+	@override String get blocklisted => '已屏蔽';
 }
 
 // Path: search.filters
@@ -3909,6 +3920,7 @@ extension on TranslationsZh {
 			'settingsStudio.controls' => '控制',
 			'settingsStudio.diagnostics' => '诊断',
 			'settingsStudio.activeProfile' => '当前资料',
+			'seerr.blocklisted' => '已屏蔽',
 			_ => null,
 		};
 	}

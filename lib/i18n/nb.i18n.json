@@ -1683,5 +1683,8 @@
     "controls": "Kontroller",
     "diagnostics": "Diagnostikk",
     "activeProfile": "Aktiv profil"
+  },
+  "seerr": {
+    "blocklisted": "Blokkert"
   }
 }

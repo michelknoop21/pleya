@@ -1683,5 +1683,8 @@
     "controls": "Commandes",
     "diagnostics": "Diagnostic",
     "activeProfile": "Profil actif"
+  },
+  "seerr": {
+    "blocklisted": "Bloqué"
   }
 }

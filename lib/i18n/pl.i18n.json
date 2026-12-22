@@ -1683,5 +1683,8 @@
     "controls": "Sterowanie",
     "diagnostics": "Diagnostyka",
     "activeProfile": "Aktywny profil"
+  },
+  "seerr": {
+    "blocklisted": "Zablokowane"
   }
 }

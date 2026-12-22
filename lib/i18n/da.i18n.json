@@ -1683,5 +1683,8 @@
     "controls": "Betjening",
     "diagnostics": "Diagnose",
     "activeProfile": "Aktiv profil"
+  },
+  "seerr": {
+    "blocklisted": "Blokeret"
   }
 }

@@ -96,6 +96,7 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsTvMyPleyaRu tvMyPleya = _TranslationsTvMyPleyaRu._(_root);
 	@override late final _TranslationsTvContextMenuRu tvContextMenu = _TranslationsTvContextMenuRu._(_root);
 	@override late final _TranslationsSettingsStudioRu settingsStudio = _TranslationsSettingsStudioRu._(_root);
+	@override late final _TranslationsSeerrRu seerr = _TranslationsSeerrRu._(_root);
 }
 
 // Path: app
@@ -1940,6 +1941,16 @@ class _TranslationsSettingsStudioRu extends TranslationsSettingsStudioEn {
 	@override String get controls => 'Управление';
 	@override String get diagnostics => 'Диагностика';
 	@override String get activeProfile => 'Активный профиль';
+}
+
+// Path: seerr
+class _TranslationsSeerrRu extends TranslationsSeerrEn {
+	_TranslationsSeerrRu._(TranslationsRu root) : this._root = root, super.internal(root);
+
+	final TranslationsRu _root; // ignore: unused_field
+
+	// Translations
+	@override String get blocklisted => 'Заблокировано';
 }
 
 // Path: search.filters
@@ -3909,6 +3920,7 @@ extension on TranslationsRu {
 			'settingsStudio.controls' => 'Управление',
 			'settingsStudio.diagnostics' => 'Диагностика',
 			'settingsStudio.activeProfile' => 'Активный профиль',
+			'seerr.blocklisted' => 'Заблокировано',
 			_ => null,
 		};
 	}

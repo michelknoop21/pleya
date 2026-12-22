@@ -127,6 +127,28 @@ void main() {
     expect(seerrHasFocus(tester, _action('refresh')), isTrue);
   });
 
+  for (final mediaType in ['movie', 'tv']) {
+    testWidgets('a blocklisted $mediaType says so and offers no request, not in 4K either', (tester) async {
+      await open(
+        tester,
+        {
+          'id': 603,
+          if (mediaType == 'movie') 'title': 'Charge' else 'name': 'Charge',
+          'mediaInfo': {'status': 6, 'requests': const []},
+        },
+        mediaType: mediaType,
+        permissions: seerrPermRequest | SeerrPermission.request4k,
+        serversAre4k: [false, true],
+      );
+
+      expect(find.text(t.seerr.blocklisted), findsOneWidget);
+      expect(_action('request'), findsNothing);
+      expect(_action('request4k'), findsNothing);
+      expect(seerrHasFocus(tester, _action('refresh')), isTrue);
+      expect(reported, [SeerrMediaStatus.blocklisted]);
+    });
+  }
+
   testWidgets('a partly available series offers more seasons', (tester) async {
     await open(tester, {
       'id': 603,
