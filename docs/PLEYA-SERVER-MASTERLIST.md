@@ -669,7 +669,7 @@ Toegevoegd op 22 december 2026 in opdracht van Michel ("Als we dit soort punten 
 | S28.12 | Golf 3: telling per beginletter voor de alfabetbalk | `[ ]` | | |
 | S28.13 | Golf 3: bladeren per map binnen een bibliotheek | `[ ]` | | |
 | S28.14 | Golf 5: het bewerkscherm voor metadata in de app werkt op Pleya Server (app-kant van S22.5), alleen voor een beheerder | `[ ]` | | |
-| S28.15 | Golf 4: ondertitels online zoeken en ophalen via OpenSubtitles, zoals bij Plex: de server zoekt en haalt op, de sleutel is een beheerinstelling (nooit in de repository of in logs), met een daglimiet; zoeken alleen voor de beheerder (bevestigd door Michel, 22 december 2026) | `[ ]` | Wacht voor de proef op de NAS op een OpenSubtitles-account of -sleutel van Michel ([`VOOR-MICHEL.md`](plans/2026-12-21-pleya-afmaken/VOOR-MICHEL.md)); bouwen en testen tegen een nagebootste dienst kan zonder. | |
+| S28.15 | Golf 4: ondertitels online zoeken en ophalen via OpenSubtitles, zoals bij Plex: de server zoekt en haalt op, de sleutel is een beheerinstelling (nooit in de repository of in logs), met een daglimiet; zoeken alleen voor de beheerder (bevestigd door Michel, 22 december 2026) | `[ ]` | Wacht voor de proef op de NAS op een OpenSubtitles-account of -sleutel van Michel ([`VOOR-MICHEL.md`](plans/2026-12-21-pleya-afmaken/VOOR-MICHEL.md)); bouwen en testen tegen een nagebootste dienst kan zonder. Venstervoorstel, status voorgesteld (geen venster open): [`pleya-server-ondertitels-venstervoorstel.md`](pleya-server-ondertitels-venstervoorstel.md). | |
 
 Golf 5 van het plan bestaat verder uit regels die elders staan en daar hun status houden: S21.1 tot S21.4 (live bijwerken), S27.1 (tweede serveradres via LAN first) en S22.5 (serverkant van metadata bewerken).
 
