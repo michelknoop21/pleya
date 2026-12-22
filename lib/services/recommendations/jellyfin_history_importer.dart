@@ -48,7 +48,8 @@ const Duration kJellyfinSyncInterval = Duration(minutes: 15);
 /// Jellyfin user and imports nothing, also once the lender is gone and the
 /// borrower is the only profile left on it. A connection that more than one
 /// profile uses imports nothing either, for the borrower and the lender alike:
-/// that Jellyfin user carries both profiles' plays. [whenBound] is awaited first, so a Home load that
+/// that Jellyfin user carries both profiles' plays. Known gap: a row borrowed
+/// before schema v20 whose lender was gone at the upgrade carries no flag. [whenBound] is awaited first, so a Home load that
 /// starts while the binder is still switching servers imports once binding
 /// settles instead of skipping; nothing is built while [isCurrentProfile] is
 /// false after that.

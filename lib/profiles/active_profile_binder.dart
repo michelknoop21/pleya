@@ -13,7 +13,6 @@ import '../utils/app_logger.dart';
 import 'active_profile_provider.dart';
 import 'pleya_server_credentials.dart';
 import 'plex_home_switch.dart';
-import 'plex_self_account.dart';
 import 'profile.dart';
 import 'profile_connection.dart';
 import 'profile_connection_registry.dart';
@@ -286,7 +285,6 @@ class ActiveProfileBinder {
       appLogger.i('ActiveProfileBinder: rebinding for ${profile.displayName} (${profile.id})');
 
       final restrictions = await _serverAuthorityRestrictionsFor(profile);
-      activeProfile.plexSelfBindings = await _plexSelfBindingsFor(profile);
       // Previous profile's clients are still registered until the removal
       // pass below, so keep its restrictions until then.
       serverManager.setServerAuthorityRestrictions(
@@ -371,20 +369,6 @@ class ActiveProfileBinder {
   /// Home parent or through the borrow flow); a Jellyfin or Pleya Server row
   /// is borrowed when the borrow flow marked it. A Plex Home member who is not the Home admin
   /// gets no owner rights on the parent account either.
-  /// Which Plex Home user each Plex join row of a local [profile] borrowed, so
-  /// "me" on Plex is that user and not the account's admin. Empty for a Plex
-  /// Home profile, whose own id already names its Home user.
-  Future<PlexSelfBindings> _plexSelfBindingsFor(Profile profile) async {
-    final homeUserByAccount = <String, String>{};
-    if (profile.isLocal) {
-      final byId = {for (final c in await connections.list()) c.id: c};
-      for (final pc in await profileConnections.listForProfile(profile.id)) {
-        if (byId[pc.connectionId] is PlexAccountConnection) homeUserByAccount[pc.connectionId] = pc.userIdentifier;
-      }
-    }
-    return PlexSelfBindings(profileId: profile.id, homeUserByAccount: homeUserByAccount);
-  }
-
   Future<({Set<String> plexAccounts, Set<String> serverIds})> _serverAuthorityRestrictionsFor(Profile profile) async {
     final plexAccounts = <String>{};
     final serverIds = <String>{};

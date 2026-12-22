@@ -1658,13 +1658,7 @@ void main() {
       addTearDown(m.dispose);
       m.debugRegisterJellyfinClientForTesting(jf);
       m.debugRegisterClientForTesting(ps);
-      final me = currentUserContextFor(
-        m,
-        profileId: null,
-        plexHome: const {},
-        plexSelfBindings: null,
-        traktAccountId: 'michel',
-      );
+      final me = currentUserContextFor(m, profileId: null, plexHome: const {}, traktAccountId: 'michel');
       expect(
         me.on('woon', AssistantAccountProvider.jellyfin).key,
         const AssistantAccountKey(AssistantAccountProvider.jellyfin, 'u', serverId: 'woon'),
@@ -1680,7 +1674,7 @@ void main() {
       m.debugRegisterClientForTesting(_Ps('oud', 'Oud'));
       m.debugRegisterClientForTesting(_Ps('geleend', 'Geleend', account: 'acc-9'));
       m.setServerAuthorityRestrictions(serverIds: {'geleend'});
-      final me = currentUserContextFor(m, profileId: null, plexHome: const {}, plexSelfBindings: null);
+      final me = currentUserContextFor(m, profileId: null, plexHome: const {});
       expect(
         me.on('zolder', AssistantAccountProvider.pleyaServer).key,
         const AssistantAccountKey(AssistantAccountProvider.pleyaServer, 'acc-1', serverId: 'zolder'),
@@ -1698,7 +1692,7 @@ void main() {
       addTearDown(m.dispose);
       m.debugRegisterJellyfinClientForTesting(_Jf('woon', 'Woonkamer'));
       m.setServerAuthorityRestrictions(serverIds: {'woon'});
-      final me = currentUserContextFor(m, profileId: null, plexHome: const {}, plexSelfBindings: null);
+      final me = currentUserContextFor(m, profileId: null, plexHome: const {});
       expect(me.on('woon', AssistantAccountProvider.jellyfin).unknown, AssistantSelfUnknown.notStored);
     });
 

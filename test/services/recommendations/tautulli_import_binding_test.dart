@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pleya/media/ids.dart';
 import 'package:pleya/models/plex/plex_home_user.dart';
-import 'package:pleya/profiles/plex_self_account.dart';
 import 'package:pleya/services/recommendations/tautulli_import_binding.dart';
 import 'package:pleya/services/tautulli/tautulli_constants.dart';
 import 'package:pleya/services/tautulli/tautulli_server_integration.dart';
@@ -49,7 +48,6 @@ TautulliImportBinding _resolve({
   TautulliServerIntegration? integration,
   String? profileId = _adminProfile,
   Map<String, List<PlexHomeUser>>? homeUsers,
-  PlexSelfBindings? localBindings,
   List<String> servers = const ['pms-1'],
   bool hasClient = true,
 }) => resolveTautulliImportBinding(
@@ -57,7 +55,6 @@ TautulliImportBinding _resolve({
   status: (integration ?? _integration()).status,
   activeProfileId: profileId,
   homeUsers: homeUsers ?? _home,
-  localBindings: localBindings,
   registeredServerIds: servers,
   hasCatalogueClient: (_) => hasClient,
 );
@@ -76,7 +73,6 @@ void main() {
         status: null,
         activeProfileId: _adminProfile,
         homeUsers: _home,
-        localBindings: null,
         registeredServerIds: const ['pms-1'],
         hasCatalogueClient: (_) => true,
       );
@@ -170,21 +166,18 @@ void main() {
       expect(admin.activeProfileId, isNot(kid.activeProfileId));
     });
 
-    test('a local profile imports as the Home user it borrowed, not as the admin', () {
-      final target =
+    test('a local profile imports nothing: the admin\'s history is not its own', () {
+      expect(
+        _refusal(
           _resolve(
-                profileId: 'local-profile',
-                localBindings: const PlexSelfBindings(
-                  profileId: 'local-profile',
-                  homeUserByAccount: {'conn1': _kidUuid},
-                ),
-              )
-              as TautulliImportTarget;
-      expect(target.userId, 564993903);
-    });
-
-    test('a local profile without a Plex row imports nothing: the admin\'s history is not its own', () {
-      expect(_refusal(_resolve(profileId: 'local-profile')), TautulliImportRefusalReason.ambiguousUser);
+            profileId: 'local-profile',
+            homeUsers: {
+              'conn1': [_user(id: 99, uuid: 'z', admin: true)],
+            },
+          ),
+        ),
+        TautulliImportRefusalReason.ambiguousUser,
+      );
     });
 
     test('an explicit policy of true resolves like the default', () {

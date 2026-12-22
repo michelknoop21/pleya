@@ -29,56 +29,26 @@ Map<String, List<PlexHomeUser>> _oneAccount({String connection = 'plex.dev1'}) =
 void main() {
   test('a Plex Home profile resolves to its own home user', () {
     final id = plexHomeProfileId(accountConnectionId: 'plex.dev1', homeUserUuid: _kidUuid);
-    expect(plexSelfAccountIdIn(id, _oneAccount(), local: null), 68);
+    expect(plexSelfAccountIdIn(id, _oneAccount()), 68);
   });
 
   test('a Plex Home profile on an unknown connection resolves to nothing', () {
     final id = plexHomeProfileId(accountConnectionId: 'plex.other', homeUserUuid: _kidUuid);
-    expect(plexSelfAccountIdIn(id, _oneAccount(), local: null), isNull);
+    expect(plexSelfAccountIdIn(id, _oneAccount()), isNull);
   });
 
-  // A local profile reaches Plex through a join row and is the Home user that
-  // row borrowed. Answering "the admin" gave it the admin's Tautulli history.
-  group('a local profile', () {
-    PlexSelfBindings rows(Map<String, String> homeUserByAccount, {String profileId = 'local-abc'}) =>
-        PlexSelfBindings(profileId: profileId, homeUserByAccount: homeUserByAccount);
-
-    test('is the Home user its join row borrowed, not the admin', () {
-      expect(plexSelfAccountIdIn('local-abc', _oneAccount(), local: rows({'plex.dev1': _kidUuid})), 68);
-      expect(plexSelfAccountIdIn('local-abc', _oneAccount(), local: rows({'plex.dev1': _adminUuid})), 67);
-    });
-
-    test('without rows, or before the binder recorded them, it is nobody', () {
-      expect(plexSelfAccountIdIn('local-abc', _oneAccount(), local: null), isNull);
-      expect(plexSelfAccountIdIn('local-abc', _oneAccount(), local: rows(const {})), isNull);
-    });
-
-    test('rows recorded for another profile do not speak for this one', () {
-      final other = rows({'plex.dev1': _adminUuid}, profileId: 'local-other');
-      expect(plexSelfAccountIdIn('local-abc', _oneAccount(), local: other), isNull);
-    });
-
-    test('rows on two Plex accounts leave it unanswered rather than guess', () {
-      final two = {
-        ..._oneAccount(),
-        'plex.dev2': [_user(_kidUuid, id: 99, admin: true)],
-      };
-      final both = rows({'plex.dev1': _adminUuid, 'plex.dev2': _kidUuid});
-      expect(plexSelfAccountIdIn('local-abc', two, local: both), isNull);
-    });
-
-    test('a row without a Home user, or one the account no longer lists, is nobody', () {
-      expect(plexSelfAccountIdIn('local-abc', _oneAccount(), local: rows({'plex.dev1': ''})), isNull);
-      expect(plexSelfAccountIdIn('local-abc', _oneAccount(), local: rows({'plex.dev1': 'gone'})), isNull);
-      expect(plexSelfAccountIdIn('local-abc', _oneAccount(), local: rows({'plex.other': _kidUuid})), isNull);
-    });
+  // A local profile reaches Plex only through a borrowed row, which is another
+  // person's login: it is neither the admin nor the Home user it borrowed.
+  test('a local profile is nobody on Plex', () {
+    expect(plexSelfAccountIdIn('local-abc', _oneAccount()), isNull);
+    expect(plexSelfAccountIdIn('local-abc', const {}), isNull);
   });
 
   // Without this the signed-in admin was never recognised outside Plex Home,
   // so their own stream was drawn as somebody else watching.
   group('with no profile at all', () {
     test('the account admin is the one signed in', () {
-      expect(plexSelfAccountIdIn(null, _oneAccount(), local: null), 67);
+      expect(plexSelfAccountIdIn(null, _oneAccount()), 67);
     });
 
     test('two Plex accounts leave it unanswered rather than guess', () {
@@ -86,20 +56,20 @@ void main() {
         ..._oneAccount(),
         'plex.dev2': [_user(_kidUuid, id: 99, admin: true)],
       };
-      expect(plexSelfAccountIdIn(null, two, local: null), isNull);
+      expect(plexSelfAccountIdIn(null, two), isNull);
     });
 
     test('an account whose Home list has no admin resolves to nothing', () {
       expect(
         plexSelfAccountIdIn(null, {
           'plex.dev1': [_user(_kidUuid, id: 68)],
-        }, local: null),
+        }),
         isNull,
       );
     });
 
     test('nothing cached resolves to nothing', () {
-      expect(plexSelfAccountIdIn(null, const {}, local: null), isNull);
+      expect(plexSelfAccountIdIn(null, const {}), isNull);
     });
   });
 }

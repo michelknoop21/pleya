@@ -48,7 +48,7 @@ void main() {
       manager.dispose();
     });
 
-    attachTautulliServerResolvers(provider, multiServer: multiServer, plexHome: null, localBindings: () => null);
+    attachTautulliServerResolvers(provider, multiServer: multiServer, plexHome: null);
     await provider.onActiveProfileChanged('uuid-kid');
     expect(provider.adminStatus, isNotNull, reason: 'reading stays on isOwnerOrAdmin');
 

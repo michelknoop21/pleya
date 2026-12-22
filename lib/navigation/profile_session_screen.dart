@@ -92,7 +92,6 @@ void attachTautulliServerResolvers(
   TautulliProvider provider, {
   required MultiServerProvider multiServer,
   required PlexHomeService? plexHome,
-  required PlexSelfBindings? Function() localBindings,
 }) {
   provider.attachServerResolvers(
     serverIds: () => multiServer.serverManager.serverIds,
@@ -104,7 +103,7 @@ void attachTautulliServerResolvers(
     // fetches instead of being told. Nullable read: without a Home service
     // nothing resolves and the import refuses, which is the right answer
     // either way.
-    selfAccountId: (profileId) => plexSelfAccountIdIn(profileId, plexHome?.current ?? const {}, local: localBindings()),
+    selfAccountId: (profileId) => plexSelfAccountIdIn(profileId, plexHome?.current ?? const {}),
     registryChanges: multiServer,
   );
 }
@@ -213,7 +212,6 @@ class _ProfileSessionScreenState extends State<ProfileSessionScreen> {
                     provider,
                     multiServer: context.read<MultiServerProvider>(),
                     plexHome: context.read<PlexHomeService?>(),
-                    localBindings: () => activeProfile.plexSelfBindings,
                   );
                   unawaited(
                     provider.onActiveProfileChanged(activeId).catchError((Object e, StackTrace s) {
@@ -257,8 +255,7 @@ class _ProfileSessionScreenState extends State<ProfileSessionScreen> {
                     client: () => tautulli.client,
                     enabled: ownsAServer,
                     monitoredServerId: monitoredServerId,
-                    selfUserId: () =>
-                        plexSelfAccountId(activeProfile.activeId, plexHome, local: activeProfile.plexSelfBindings),
+                    selfUserId: () => plexSelfAccountId(activeProfile.activeId, plexHome),
                     // Tautulli hands out Plex library paths for artwork, which
                     // only a Plex client can turn into a loadable URL.
                     artworkClient: () {
@@ -430,7 +427,6 @@ class _ProfileSessionScreenState extends State<ProfileSessionScreen> {
                         status: tautulli.importStatusFor(serverId),
                         activeProfileId: importProfileId,
                         homeUsers: plexHome?.current ?? const {},
-                        localBindings: activeProfile.plexSelfBindings,
                         registeredServerIds: multiServer.serverManager.serverIds,
                         hasCatalogueClient: (id) => multiServer.serverManager.getClient(id) != null,
                       );

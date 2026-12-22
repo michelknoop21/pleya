@@ -145,8 +145,6 @@ void main() {
     expect(activeProfile.lastBindingSucceeded, isTrue);
     expect(binder.debugLastBoundProfileId, profile.id);
     expect(multiServerProvider.serverIds, isEmpty);
-    expect(activeProfile.plexSelfBindings?.profileId, profile.id);
-    expect(activeProfile.plexSelfBindings?.homeUserByAccount, isEmpty);
   });
 
   test('started binder does not loop forever after empty local bind', () async {
@@ -598,9 +596,6 @@ void main() {
       expect(capturing.refreshCalls, greaterThanOrEqualTo(1));
       expect(capturing.restrictedPlexAccountsAtFirstRefresh, {'client-id'});
       expect(capturing.restrictedPlexAccounts, {'client-id'});
-      // "Me" on Plex is the Home user of the join row, not the account's admin.
-      expect(activeProfile.plexSelfBindings?.profileId, profile.id);
-      expect(activeProfile.plexSelfBindings?.homeUserByAccount, {'plex.account': 'home-user-uuid'});
     });
   });
 

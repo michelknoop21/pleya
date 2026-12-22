@@ -15,10 +15,9 @@ CurrentUserContext currentUserContextFor(
   MultiServerManager manager, {
   required String? profileId,
   required Map<String, List<PlexHomeUser>> plexHome,
-  required PlexSelfBindings? plexSelfBindings,
   String? traktAccountId,
 }) {
-  final plexTvAccount = plexSelfAccountIdIn(profileId, plexHome, local: plexSelfBindings);
+  final plexTvAccount = plexSelfAccountIdIn(profileId, plexHome);
   return CurrentUserContext.build([
     for (final id in manager.serverIds)
       if (manager.getClient(ServerId(id)) case final client?)
@@ -26,7 +25,9 @@ CurrentUserContext currentUserContextFor(
           MediaBackend.plex => AssistantSelfSource(
             serverId: id,
             backend: MediaBackend.plex,
-            plexOwner: manager.getPlexServer(ServerId(id))?.owned == true,
+            // Owned by the account is not enough: a borrowed row or a
+            // non-admin Home member is not the server's owner, account 1.
+            plexOwner: manager.canManageServerMetadata(ServerId(id)),
             plexTvAccountId: plexTvAccount,
           ),
           MediaBackend.jellyfin => AssistantSelfSource(

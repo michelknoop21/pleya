@@ -73,7 +73,6 @@ TautulliImportBinding resolveTautulliImportBinding({
   required TautulliIntegrationStatus? status,
   required String? activeProfileId,
   required Map<String, List<PlexHomeUser>> homeUsers,
-  required PlexSelfBindings? localBindings,
   required List<String> registeredServerIds,
   required bool Function(ServerId) hasCatalogueClient,
 }) {
@@ -92,7 +91,7 @@ TautulliImportBinding resolveTautulliImportBinding({
     return const TautulliImportRefusal(TautulliImportRefusalReason.noActiveProfile);
   }
 
-  final userId = plexSelfAccountIdIn(activeProfileId, homeUsers, local: localBindings);
+  final userId = plexSelfAccountIdIn(activeProfileId, homeUsers);
   if (userId == null) {
     return const TautulliImportRefusal(TautulliImportRefusalReason.ambiguousUser);
   }
