@@ -318,8 +318,8 @@ extension _MediaDetailActionButtons on _MediaDetailScreenState {
           _watchStateChanged = true;
           showAppSnackBar(context, isWatched ? t.messages.markedAsUnwatchedOffline : t.messages.markedAsWatchedOffline);
         case WatchMarkOutcome.marked:
+          // No notice: the button itself flips to the new state.
           _watchStateChanged = true;
-          showSuccessSnackBar(context, isWatched ? t.messages.markedAsUnwatched : t.messages.markedAsWatched);
         case WatchMarkOutcome.skipped:
           break;
       }
@@ -400,7 +400,6 @@ extension _MediaDetailActionButtons on _MediaDetailScreenState {
       final client = _getMediaClientForMetadata(context);
       if (client == null) return;
       await downloadProvider.resumeDownload(globalKey, client);
-      if (mounted) showAppSnackBar(context, t.downloads.downloadResumed);
       return;
     }
 
@@ -414,7 +413,6 @@ extension _MediaDetailActionButtons on _MediaDetailScreenState {
       await downloadProvider.deleteDownload(globalKey);
       try {
         await downloadProvider.queueDownload(metadata, client, versionConfig: versionConfig);
-        if (mounted) showSuccessSnackBar(context, t.downloads.downloadQueued);
       } on CellularDownloadBlockedException {
         if (mounted) showErrorSnackBar(context, t.settings.cellularDownloadBlocked);
       }
@@ -432,7 +430,6 @@ extension _MediaDetailActionButtons on _MediaDetailScreenState {
 
       if (!retry && mounted) {
         await downloadProvider.deleteDownload(globalKey);
-        if (mounted) showSuccessSnackBar(context, t.downloads.downloadDeleted);
       } else if (retry && mounted) {
         final client = _getMediaClientForMetadata(context);
         if (client == null) return;
@@ -443,7 +440,6 @@ extension _MediaDetailActionButtons on _MediaDetailScreenState {
         await downloadProvider.deleteDownload(globalKey);
         try {
           await downloadProvider.queueDownload(metadata, client, versionConfig: versionConfig);
-          if (mounted) showSuccessSnackBar(context, t.downloads.downloadQueued);
         } on CellularDownloadBlockedException {
           if (mounted) showErrorSnackBar(context, t.settings.cellularDownloadBlocked);
         }
@@ -486,7 +482,6 @@ extension _MediaDetailActionButtons on _MediaDetailScreenState {
         );
         if (confirmed && mounted) {
           await downloadProvider.deleteDownload(globalKey);
-          if (mounted) showSuccessSnackBar(context, t.downloads.downloadDeleted);
         }
       }
 

@@ -75,7 +75,6 @@ class _MpvConfigScreenState extends State<MpvConfigScreen> with SettingsEffectMi
   Future<void> _loadPreset(MpvPreset preset) async {
     await _settingsService.loadMpvPreset(preset.name);
     // Controller text is updated reactively via the bindEffect above.
-    if (mounted) showAppSnackBar(context, t.mpvConfig.presetLoaded);
   }
 
   Future<void> _deletePreset(MpvPreset preset) async {
@@ -86,7 +85,6 @@ class _MpvConfigScreenState extends State<MpvConfigScreen> with SettingsEffectMi
     );
     if (!confirmed) return;
     await _settingsService.deleteMpvPreset(preset.name);
-    if (mounted) showSuccessSnackBar(context, t.mpvConfig.presetDeleted);
   }
 
   @override
