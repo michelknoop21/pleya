@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 
+import '../connection/tvos_login_backup.dart';
 import '../database/app_database.dart';
 import '../utils/app_logger.dart';
 import 'profile.dart';
@@ -57,7 +58,7 @@ class ProfileRegistry {
   }
 
   Future<void> remove(String id) async {
-    await (_db.delete(_db.profiles)..where((t) => t.id.equals(id))).go();
+    await TvosLoginBackup.guardRemoval(() => (_db.delete(_db.profiles)..where((t) => t.id.equals(id))).go());
     appLogger.d('ProfileRegistry: removed $id');
   }
 
@@ -70,7 +71,9 @@ class ProfileRegistry {
   /// One-shot cleanup: drop any `kind='plex_home'` rows left over from the
   /// pre-refactor data model. Plex Home users are no longer persisted.
   Future<int> dropAllPlexHomeRows() async {
-    return (_db.delete(_db.profiles)..where((t) => t.kind.equals(ProfileKind.plexHome.id))).go();
+    return TvosLoginBackup.guardRemoval(
+      () => (_db.delete(_db.profiles)..where((t) => t.kind.equals(ProfileKind.plexHome.id))).go(),
+    );
   }
 
   Future<void> reorder(List<String> idsInOrder) async {
@@ -84,7 +87,7 @@ class ProfileRegistry {
   }
 
   Future<void> clear() async {
-    await _db.delete(_db.profiles).go();
+    await TvosLoginBackup.guardRemoval(() => _db.delete(_db.profiles).go());
   }
 
   Profile? _rowToProfile(ProfileRow row) {

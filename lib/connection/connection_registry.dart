@@ -9,6 +9,7 @@ import '../media/media_backend.dart';
 import '../services/credential_vault.dart';
 import '../utils/app_logger.dart';
 import 'connection.dart';
+import 'tvos_login_backup.dart';
 
 /// CRUD over the persisted [Connections] table. The registry is the source
 /// of truth for which connections the user has added; the runtime
@@ -106,7 +107,7 @@ class ConnectionRegistry {
   /// Remove a stored connection. If the removed row was the default, the
   /// oldest remaining connection (if any) becomes default.
   Future<void> remove(String id) async {
-    await (_db.delete(_db.connections)..where((t) => t.id.equals(id))).go();
+    await TvosLoginBackup.guardRemoval(() => (_db.delete(_db.connections)..where((t) => t.id.equals(id))).go());
     final remaining = await (_db.select(_db.connections)..orderBy([(t) => OrderingTerm.asc(t.createdAt)])).get();
     if (remaining.isNotEmpty && !remaining.any((r) => r.isDefault)) {
       await (_db.update(
@@ -136,7 +137,7 @@ class ConnectionRegistry {
   }
 
   Future<void> clear() async {
-    await _db.delete(_db.connections).go();
+    await TvosLoginBackup.guardRemoval(() => _db.delete(_db.connections).go());
   }
 
   /// All Plex accounts in insertion order. Convenience over
