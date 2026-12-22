@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pleya/automation/automation_navigation_hooks.dart';
+import 'package:pleya/automation/pleya_verify.dart';
 import 'package:pleya/connection/connection_registry.dart';
 import 'package:pleya/database/app_database.dart';
 import 'package:pleya/models/plex/plex_home_user.dart';
@@ -85,6 +87,13 @@ void main() {
     await storage.setActiveProfileId(owner.id);
     await activeProfile.initialize();
 
+    // A sign-in helper's handoff that is still waiting when the session mounts
+    // is void: it must not fire on the auth screen of a later sign-out.
+    final hooks = AutomationNavigationHooks.instance;
+    var staleHandoffs = 0;
+    void staleHandoff() => staleHandoffs++;
+    if (kPleyaVerify) hooks.handoffToFirstProfile();
+
     await tester.pumpWidget(
       MultiProvider(
         providers: [
@@ -109,6 +118,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    hooks.registerFirstProfileHandoff(staleHandoff);
+    tester.binding.scheduleFrame();
+    await tester.pump();
+    hooks.unregisterFirstProfileHandoff(staleHandoff);
+    expect(staleHandoffs, 0);
 
     for (var i = 0; i < 50 && !localProviders.single.initialized; i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));

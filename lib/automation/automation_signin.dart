@@ -343,10 +343,11 @@ Future<Map<String, Object?>> _persistConnectionAndBindProfile(
   // the app is left showing AuthScreen forever with a fully bound profile
   // underneath it. Routed through AutomationNavigationHooks rather than a
   // hardcoded `Navigator.pushReplacement(..., ProfileSessionScreen())` here:
-  // that widget's full provider tree only exists in the real app, and a
-  // no-op when nothing registered the hook (e.g. a narrower widget test)
-  // beats a crash on an unmountable widget.
-  if (createdFirstProfile) {
+  // that widget's full provider tree only exists in the real app. When
+  // AuthScreen has not built yet the hook keeps the request for it; when
+  // SetupScreen already took the new connection into a session by itself,
+  // there is nothing left to hand off.
+  if (createdFirstProfile && profileNavigationRegistry.navigator == null) {
     AutomationNavigationHooks.instance.handoffToFirstProfile();
   }
 
