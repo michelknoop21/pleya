@@ -470,7 +470,7 @@ stilletjes breekt:
     `403 operation.approval_required`; een onbekend id geeft 404. Een beheerder die het id al kent,
     ziet zo dat die sessie bestaan heeft. Hetzelfde patroon geldt voor `updateCollection` op een
     privécollectie.
-  - `"shared_with":[ ]` met een spatie geeft een beheerder met een sessie 400 bij het voorbereiden,
+  - Bij `createCollection` geeft `"shared_with":[ ]` met een spatie een beheerder met een sessie 400 bij het voorbereiden,
     terwijl de gewone route die body aanneemt. De herklassering vergelijkt ruwe bytes.
   - Er is geen grens op het aantal operations per gebruiker en verlopen operations worden niet
     opgeruimd. Eén operation is wel begrensd (256 KiB). Voorstel voor het vervolg: verlopen en
@@ -491,7 +491,7 @@ stilletjes breekt:
 ## 11. Migraties
 
 Voorwaarts en nieuw. Bestaande migraties blijven ongewijzigd (checksums in `internal/migrate`). De
-nummers zijn voorlopig en volgen op `0038`.
+nummers volgen op `0038` en staan zo op main sinds #738.
 
 - `0039_management_operations.sql`: `management_operations` (id, capability, class, state,
   actor_user_id, actor_via, credential_id, params jsonb, params_hash, preview jsonb,

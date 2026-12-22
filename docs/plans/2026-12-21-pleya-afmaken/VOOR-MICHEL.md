@@ -12,6 +12,7 @@ Stand: 22 december 2026.
 | Punt | Wat je doet | Wat erop wacht |
 | --- | --- | --- |
 | Build 471 | Apple TV: slaaptest van de inlog. iPhone: opnieuw inloggen bij Pleya Server en kijken of het blijft. | Bevestiging dat de inlog-fix op toestellen werkt |
+| PLR6-proef | Op de Apple TV: speler open, paneel open, wachten tot Intro overslaan verschijnt, dan Menu. Goed: Menu sluit het paneel. Fout: het paneel blijft staan. Eén regel terug is genoeg. | Of PLR6 al opgelost is met #439, of een eigen onderzoek vraagt |
 | Cloudflare | Controleren dat `/pleya/v1/*` op `web.pleya.app` langs geen inlogpoort (Access) gaat. | Zekerheid dat inlogverversing via `web.pleya.app` niet door een poort wordt omgeleid (zie [`STATUS.md`](../../../STATUS.md), open bij Michel) |
 | Mac-rapport | De controleprompt uit PR #721 (agent-setup, gemerged op 21 december) op de Mac draaien en het rapport terugsturen. | Het Mac-deel van de agent-setup |
 | E-01 | Prijs en Free/Pro kiezen ([BESLUITEN.md](BESLUITEN.md), punt 13). | E-03 (aankoop en herstel) en daarmee de release |
@@ -19,7 +20,7 @@ Stand: 22 december 2026.
 | B2 (C-07) | Lokale DNS-regel of publiek A-record voor LAN first, na de NAS-metingen (punt 10). | Fase 1 van C-07 |
 | S25.7 | Bestemming van de off-site back-up en de plek van de sleutel kiezen. | Het venster voor S25.7 |
 | Inlogscherm iPhone | Kiezen tussen northstar 17 zoals hij is (Plex, Jellyfin en Pleya Server als knoppen, Pleya Share en Lokale map eronder) en voorstel I10 (vier duidelijke keuzes met één regel uitleg en een herstelstaat, [UI-herziening](../2026-12-19-ui-herziening-plex.md)). I10 valt niet onder de veertien gedelegeerde keuzes. | Rij 17 van het [iOS-register](../../ios-unified-implementation-register.md) en het iPhone-deel van A-09 |
-| Passkey verwijderen (G1) | Kiezen of het verwijderen van een eigen passkey alleen het wachtwoord vraagt, zoals het contract nu zegt, of ook een bevestiging met een passkey. Nu kan iemand met je sessie en wachtwoord je passkey verwijderen en zonder bevestiging een eigen passkey registreren. Strenger maken vraagt een contractwijziging en een herstelroute waarmee een andere beheerder passkeys verwijdert; zonder die route kan een huishouden met één beheerder zware acties via een agent niet meer goedkeuren als de passkey kwijt is. Een lichtere derde optie: een wachttijd na het verwijderen, of een melding aan de andere beheerders. Aanbeveling: strenger, met herstelroute. | Het open punt in het [G1-contractvoorstel](../../pleya-server-mcp-g1-contract-proposal.md) en de sluiting van S16 |
+| Passkey verwijderen (G1) | Kiezen of het verwijderen van een eigen passkey alleen het wachtwoord vraagt, zoals het contract nu zegt, of ook een bevestiging met een passkey. Nu kan iemand met je sessie en wachtwoord je passkey verwijderen en zonder bevestiging een eigen passkey registreren. Strenger maken vraagt een contractwijziging en een herstelroute waarmee een andere beheerder passkeys verwijdert; zonder die route kan een huishouden met één beheerder zware acties via een agent niet meer goedkeuren als de passkey kwijt is. Een lichtere derde optie: een wachttijd na het verwijderen, of een melding aan de andere beheerders. Aanbeveling: strenger, met herstelroute. | Het open punt in het [G1-contractvoorstel](../../pleya-server-mcp-g1-contract-proposal.md) |
 
 ## Per bundel
 
@@ -33,6 +34,5 @@ een echte MCP-client.
 
 ## Aan het eind
 
-- De grote acceptatieronde op Apple TV, iPhone, iPad en Mac (fase 3), in één keer. Daarin zit ook de
-  proef voor PLR6: speler open, paneel open, wachten tot Intro overslaan verschijnt, dan Menu.
+- De grote acceptatieronde op Apple TV, iPhone, iPad en Mac (fase 3), in één keer.
 - De juridische toets (E-05) en het indienen bij App Review.
