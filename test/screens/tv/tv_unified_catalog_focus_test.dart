@@ -256,6 +256,23 @@ void main() {
   bool inPanel() =>
       FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<TvCatalogSidePanel>() != null;
 
+  /// The label of the panel row the remote is on, read off the tree.
+  String? focusedRowLabel() {
+    String? label;
+    void visit(Element element) {
+      if (label != null) return;
+      final widget = element.widget;
+      if (widget is Text && widget.data != null) {
+        label = widget.data;
+        return;
+      }
+      element.visitChildren(visit);
+    }
+
+    FocusManager.instance.primaryFocus?.context?.visitChildElements(visit);
+    return label;
+  }
+
   Future<FocusNode> openPanelAt(WidgetTester tester, int row) async {
     focusGrid(tester);
     await tester.pumpAndSettle();
@@ -266,6 +283,13 @@ void main() {
       await tester.pumpAndSettle();
     }
     expect(inPanel(), isTrue);
+    if (row < 3) {
+      expect(
+        focusedRowLabel(),
+        [t.unifiedCatalog.rail.sources, t.unifiedCatalog.filters.title, t.unifiedCatalog.sort.title][row],
+        reason: 'DOWN moved to row $row',
+      );
+    }
     return FocusManager.instance.primaryFocus!;
   }
 

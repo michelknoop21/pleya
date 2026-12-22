@@ -245,6 +245,23 @@ void main() {
   // DEC-093's three requirements
   // ---------------------------------------------------------------------------
 
+  /// The label of the panel row the remote is on, read off the tree.
+  String? focusedRowLabel() {
+    String? label;
+    void visit(Element element) {
+      if (label != null) return;
+      final widget = element.widget;
+      if (widget is Text && widget.data != null) {
+        label = widget.data;
+        return;
+      }
+      element.visitChildren(visit);
+    }
+
+    FocusManager.instance.primaryFocus?.context?.visitChildElements(visit);
+    return label;
+  }
+
   testWidgets('CAT5: LEFT from column 0 opens the rail with the focus on Bronnen', (tester) async {
     await pump(tester);
 
@@ -257,6 +274,7 @@ void main() {
 
     expect(find.byType(TvCatalogSidePanel), findsOneWidget, reason: 'LEFT off column 0 opens the rail');
     expect(inPanel(), isTrue, reason: 'the rail opens with the focus on Bronnen');
+    expect(focusedRowLabel(), t.unifiedCatalog.rail.sources);
   });
 
   testWidgets('CAT5: RIGHT closes the rail and the focus returns to the same card', (tester) async {
@@ -434,6 +452,34 @@ void main() {
   // F1 (22 December 2026): this route had a rail of three rows whose first row
   // left upwards for the top navigation. The panel over the grid is a surface
   // of its own, as on Alle films: it is left with RIGHT or Menu.
+  testWidgets('UP and DOWN walk Sources, Filters and Sort', (tester) async {
+    await pump(tester);
+
+    focusGrid(tester);
+    await tester.pumpAndSettle();
+    await press(tester, LogicalKeyboardKey.arrowLeft);
+    expect(focusedRowLabel(), t.unifiedCatalog.rail.sources);
+    await press(tester, LogicalKeyboardKey.arrowDown);
+    expect(focusedRowLabel(), t.unifiedCatalog.filters.title);
+    await press(tester, LogicalKeyboardKey.arrowDown);
+    expect(focusedRowLabel(), t.unifiedCatalog.sort.title);
+    await press(tester, LogicalKeyboardKey.arrowUp);
+    expect(focusedRowLabel(), t.unifiedCatalog.filters.title);
+  });
+
+  testWidgets('the open panel stands inside the window at 1920x1080', (tester) async {
+    await pump(tester, surfaceSize: const Size(1920, 1080));
+
+    focusGrid(tester);
+    await tester.pumpAndSettle();
+    await press(tester, LogicalKeyboardKey.arrowLeft);
+
+    final panel = tester.getRect(find.byType(TvCatalogSidePanel));
+    expect(panel.left, greaterThanOrEqualTo(0));
+    expect(panel.top, greaterThanOrEqualTo(0));
+    expect(panel.bottom, lessThanOrEqualTo(1080));
+  });
+
   testWidgets('UP at the top of the panel stays in the panel', (tester) async {
     final harness = await pump(tester);
 

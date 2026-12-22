@@ -222,6 +222,45 @@ void main() {
     expect(find.text(t.unifiedCatalog.states.clearFilters), findsNothing);
   });
 
+  testWidgets('the side panel does offer Wissen on an ordinary page with a stored filter', (tester) async {
+    resetSharedPreferencesForTest();
+    SettingsService.resetForTesting();
+    await SettingsService.getInstance();
+    LocaleSettings.setLocaleSync(AppLocale.en);
+    // The store's write lock is static: a write an earlier test left pending
+    // under fake async would hold this one for ever.
+    UnifiedCatalogQueryStore.resetForTesting();
+    await UnifiedCatalogQueryStore.write(
+      MediaKind.movie,
+      const UnifiedCatalogPreferences(filters: UnifiedCatalogFilterSelection(genres: {'Drama'})),
+    );
+
+    final built = await _buildCatalog();
+    addTearDown(built.catalog.dispose);
+    addTearDown(built.multiServer.dispose);
+
+    setGoldenSurfaceSize(tester);
+    await tester.pumpWidget(
+      ChangeNotifierProvider<MultiServerProvider>.value(
+        value: built.multiServer,
+        child: _shell(TvUnifiedCatalogScreen(catalog: built.catalog, title: t.unifiedCatalog.moviesTitle)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    if (find.byType(TvUnifiedMediaGrid).evaluate().isNotEmpty) {
+      tester.state<TvUnifiedMediaGridState>(find.byType(TvUnifiedMediaGrid)).focusGrid();
+      await tester.pumpAndSettle();
+    }
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TvCatalogSidePanel), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(TvCatalogSidePanel), matching: find.text(t.unifiedCatalog.states.clearFilters)),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('a stored Newest release on Pleya Server asks for the year', (tester) async {
     resetSharedPreferencesForTest();
     SettingsService.resetForTesting();

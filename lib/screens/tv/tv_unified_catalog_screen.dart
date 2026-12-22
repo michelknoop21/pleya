@@ -20,37 +20,30 @@
 /// two pages returns to a live merge with its pages and its scroll position
 /// intact rather than restarting one.
 ///
-/// ## Where the remote can go (hoofdstuk 7.4, rewritten by CAT5)
+/// ## Where the remote can go (hoofdstuk 7.4, CAT5, and F1 of 22 December 2026)
 ///
-/// Until 4 September 2026 the traversal was topnav → three header actions →
-/// grid, and back up. [DEC-093](../../../docs/DECISIONS.md#dec-093) moved those
-/// actions into a rail left of the grid, and the shape is now:
+/// The controls are [TvCatalogSidePanel], a panel over the grid, on every
+/// route. Until F1 the routes with a heading had a rail of three rows beside
+/// the grid that opened the older filter and sort panels.
 ///
 /// ```
 ///            topnav
 ///              │ DOWN            UP │
 ///              ▼                    │
-///   rail ◀── LEFT ── grid ──────────┘
+///  panel ◀── LEFT ── grid ──────────┘
 ///        ── RIGHT/Menu ──▶
 /// ```
 ///
-/// Two consequences worth stating, because both were load-bearing before:
-///
-/// * **DOWN out of the topnav lands on a card**, not on a control. That is what
-///   CAT4 spent a whole finding forbidding, but CAT4 was about a *header* the
-///   viewer could no longer reach; with the controls one LEFT away from column
-///   0 there is nothing left to be cut off from, and landing on the content is
-///   the honest answer. `_focusEntry` is where that happens, and it waits for
-///   the grid rather than assuming it is there.
-/// * **UP from the first grid row goes straight to the topnav.** There is no
-///   header row in between any more, so 7.4's "Up vanaf de eerste gridrij gaat
-///   naar de dichtstbijzijnde headeractie" has nothing to land on.
-///
-/// The rail is never a dead end for UP: it closes the rail and reaches for the
-/// topnav, and RIGHT and Menu close it and put the remote back on the card it
-/// came from. LEFT does nothing — the rail is the leftmost content on the
-/// page, and CAT19 found that letting it fall through to the topnav let a
-/// filter session wander off to a different catalog on the next LEFT press.
+/// * **DOWN out of the topnav lands on a card**, not on a control: the
+///   controls are one LEFT away from column 0. `_focusEntry` is where that
+///   happens, and it waits for the grid rather than assuming it is there.
+/// * **UP from the first grid row goes straight to the topnav** on a route
+///   that has one above it; on a full-bleed page it goes nowhere.
+/// * **The panel is a surface of its own.** UP, DOWN and LEFT stop at its
+///   edges; RIGHT and Menu close it and put the remote back on the card it
+///   came from. To reach the topnav the viewer closes it first. CAT19 found
+///   that letting LEFT fall through let a filter session wander off to a
+///   different catalog.
 library;
 
 import '../../services/unified_catalog/unified_management_menu.dart';
@@ -816,11 +809,8 @@ class _TvUnifiedCatalogScreenState extends State<TvUnifiedCatalogScreen> impleme
     _sidePanelKey.currentState?.focusEntry();
   }
 
-  /// RIGHT or Menu out of the rail: back to the card it was opened from.
-  ///
-  /// [_focusGrid] prefers the remembered `groupId`, and the grid keys its nodes
-  /// on that rather than on position, so the card survives the re-column from
-  /// five back to six.
+  /// RIGHT or Menu out of the panel: back to the card it was opened from.
+  /// [_focusGrid] prefers the remembered `groupId`.
   void _closeRail() {
     if (!_railExpanded) return;
     setState(() => _railExpanded = false);
@@ -927,9 +917,9 @@ class _TvUnifiedCatalogScreenState extends State<TvUnifiedCatalogScreen> impleme
 
   /// The heading is coming back, so the page is at its top again: the first
   /// row belongs whole under it, poster to year. Moving UP onto row 0 already
-  /// gets there through the grid's own clamp; this covers the other way back,
-  /// UP out of the rail into the bar, which left the grid where it was and the
-  /// first row cut off under the heading. Same motion as the heading, so the
+  /// gets there through the grid's own clamp; this covers any other way the
+  /// heading returns while the grid is scrolled, which would leave the first
+  /// row cut off under it. Same motion as the heading, so the
   /// two arrive together.
   void _revealFirstRow() {
     if (!mounted || !_scrollController.hasClients) return;
@@ -1074,7 +1064,8 @@ class _TvUnifiedCatalogScreenState extends State<TvUnifiedCatalogScreen> impleme
       filtersValue: itemFilters == 0
           ? t.unifiedCatalog.rail.noFilters
           : t.unifiedCatalog.rail.filtersActive(count: itemFilters),
-      tags: _selectionTags(capped: false),
+      // The Sort row above the tags already names the sort.
+      tags: _selectionTags(capped: false, omitDefaultSort: true),
       onChooseSort: (sort) => _chooseFromPanel(_preferences.copyWith(sort: sort)),
       onApplyFilters: (filters) => _chooseFromPanel(_preferences.copyWith(filters: filters)),
       onClose: _closeRail,
@@ -1116,31 +1107,24 @@ class _TvUnifiedCatalogScreenState extends State<TvUnifiedCatalogScreen> impleme
     if (mounted) WidgetsBinding.instance.addPostFrameCallback((_) => _tryEntryFocus());
   }
 
-  List<TvCatalogSelectionTag> _selectionTags({bool capped = true}) => tvCatalogSelectionTags(
+  List<TvCatalogSelectionTag> _selectionTags({bool capped = true, bool? omitDefaultSort}) => tvCatalogSelectionTags(
     filters: _effectiveFilters,
     sort: _activeSort,
     sourcesLabel: _sourcesLabel(_effectiveFilters),
     capabilities: _capabilities,
     overflowAfter: capped ? TvCatalogLayout.tagOverflowThreshold : null,
-    omitDefaultSort: widget.fullBleed,
+    omitDefaultSort: omitDefaultSort ?? widget.fullBleed,
   );
 
-  /// Clears what the viewer filtered, from the rail's Wissen row or from the
-  /// filtered-empty state's own button. On a visit that is back to the filter
-  /// it opened on ([CatalogVisit]), not to everything.
-  ///
-  /// The focus move is not optional. Wissen is only drawn while something is
-  /// filtered, so pressing it removes the row the remote is standing on.
-  /// Without this line the ring does not vanish, which is what makes the bug
-  /// easy to miss: Flutter hands it to whatever sibling survives, and measured
-  /// here that is Sortering, one row further from where the viewer was. Naming
-  /// the destination is the difference between a move the viewer can follow and
-  /// one the framework picked. From the empty state the guard is false and
-  /// nothing moves, because there the button survives its own press.
+  /// Clears what the viewer filtered, from the filtered-empty state's own
+  /// button. On a visit that is back to the filter it opened on
+  /// ([CatalogVisit]), not to everything. The panel's own row goes through
+  /// `onApplyFilters`.
   Future<void> _clearFilters() {
     return _updatePreferences(_preferences.copyWith(filters: UnifiedCatalogFilterSelection.empty));
   }
 
+  /// "N sources" while the selection narrows them, null while it does not.
   String? _sourcesLabel(UnifiedCatalogFilterSelection filters) {
     if (!filters.restrictsSources) return null;
     final count = widget.catalog.participatingLibraries.map((l) => l.serverId.value).toSet().length;
@@ -1246,8 +1230,7 @@ class _TvUnifiedCatalogScreenState extends State<TvUnifiedCatalogScreen> impleme
         onEmptied: widget.fullBleed ? _openRail : null,
         onExitLeft: _openRail,
         // Menu on a card, but only while the rail is standing open: an open
-        // surface answers Back before the shell's own chain does, the rule the
-        // rail rows already follow with their `onBack: _closeRail`. Null with the
+        // surface answers Back before the shell's own chain does. Null with the
         // rail closed, so Menu on the catalog itself keeps going where it went
         // (CAT17).
         onBack: _railExpanded ? _closeRail : null,

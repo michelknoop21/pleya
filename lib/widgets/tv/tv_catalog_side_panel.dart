@@ -1,4 +1,5 @@
-/// The controls of a full-bleed catalog (A-06c): one panel that slides in from
+/// The controls of the catalog on every route (A-06c, and F1 of 22 December
+/// 2026 for the routes that have a heading): one panel that slides in from
 /// the left, in the style of `2026-10-30-set2/02.png` mirrored, with every
 /// choice inside it.
 ///
