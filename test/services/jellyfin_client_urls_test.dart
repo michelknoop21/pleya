@@ -3851,6 +3851,47 @@ void main() {
       expect((await scoped.fetchContinueWatching()).map((i) => i.id), ['just-watched', 'newer-file']);
     });
 
+    test('a DirectStreamUrl for the untouched file reports as DirectPlay', () async {
+      Future<String?> method({required bool directPlay, required String url}) async {
+        final scoped = JellyfinClient.forTesting(
+          connection: emby,
+          httpClient: MockClient((request) async {
+            final info = request.url.path.endsWith('/PlaybackInfo');
+            return http.Response(
+              jsonEncode({
+                'Id': 'item-1',
+                'Type': 'Movie',
+                'Name': 'Movie',
+                if (info) 'PlaySessionId': 'ps',
+                'MediaSources': [
+                  {
+                    'Id': 'src-1',
+                    'Container': 'mkv',
+                    'MediaStreams': <Object>[],
+                    if (info) ...{'SupportsDirectPlay': directPlay, 'DirectStreamUrl': url},
+                  },
+                ],
+              }),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }),
+        );
+        addTearDown(scoped.close);
+        final result = await scoped.getPlaybackInitialization(
+          PlaybackInitializationOptions(
+            metadata: MediaItem(id: 'item-1', backend: MediaBackend.jellyfin, kind: MediaKind.movie),
+            selectedMediaIndex: 0,
+          ),
+        );
+        return result.playMethod;
+      }
+
+      // Both answers as Emby 4.10.3 and 4.11.0.27 give them.
+      expect(await method(directPlay: true, url: '/videos/1/original.mkv?PlaySessionId=ps'), 'DirectPlay');
+      expect(await method(directPlay: false, url: '/videos/1/master.m3u8?PlaySessionId=ps'), 'DirectStream');
+    });
+
     test('extras, Continue Watching removal and play-session reports follow Emby rules', () async {
       final requests = <http.Request>[];
       final scoped = JellyfinClient.forTesting(
