@@ -15,6 +15,7 @@ import 'package:pleya/models/download_models.dart';
 import 'package:pleya/services/jellyfin_api_cache.dart';
 import 'package:pleya/services/jellyfin_client.dart';
 import 'package:pleya/services/multi_server_manager.dart';
+import 'package:pleya/services/settings_service.dart';
 import 'package:pleya/services/sync_rule_executor.dart';
 
 import '../test_helpers/prefs.dart';
@@ -402,6 +403,7 @@ void main() {
     late MultiServerManager manager;
 
     setUp(() {
+      SettingsService.resetForTesting();
       db = AppDatabase.forTesting(NativeDatabase.memory());
       manager = MultiServerManager();
     });
@@ -410,9 +412,9 @@ void main() {
       await db.close();
     });
 
-    Future<List<String>> run({required String filter, bool beforeUpdate = false}) async {
-      if (!beforeUpdate) await SyncRuleExecutor.nestedCollectionsSince();
+    Future<List<String>> run({required String filter, bool keptSynced = true}) async {
       const ruleKey = 'p|srv:main';
+      if (keptSynced) await SyncRuleExecutor.includeNestedCollections(ruleKey);
       await db.insertSyncRule(
         profileId: 'p',
         serverId: ServerId('srv'),
@@ -422,10 +424,9 @@ void main() {
         episodeCount: 0,
         downloadFilter: filter,
       );
-      if (beforeUpdate) {
-        await db.customStatement('UPDATE sync_rules SET created_at = 1');
-        await SyncRuleExecutor.nestedCollectionsSince();
-      }
+      // The clock says nothing about whether a rule is old: this one looks as if
+      // it was made in the future.
+      if (!keptSynced) await db.customStatement('UPDATE sync_rules SET created_at = 32503680000000');
       manager.debugRegisterClientForTesting(_NestedCollectionClient());
       final queued = <String>[];
       await SyncRuleExecutor(database: db).executeSyncRules(
@@ -454,7 +455,7 @@ void main() {
     });
 
     test('stay out of a rule from before the update, so it starts no download by itself', () async {
-      expect(await run(filter: SyncRuleFilter.all, beforeUpdate: true), ['movie-1']);
+      expect(await run(filter: SyncRuleFilter.all, keptSynced: false), ['movie-1']);
     });
   });
 }

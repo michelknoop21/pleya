@@ -23,6 +23,7 @@ import '../services/watch_state_resolver.dart';
 import '../media/media_server_client.dart';
 import '../services/sync_rule_executor.dart';
 import '../utils/app_logger.dart';
+import '../utils/content_utils.dart';
 import '../utils/deletion_notifier.dart';
 import '../media/episode_collection.dart';
 import '../utils/global_key_utils.dart';
@@ -915,7 +916,7 @@ class DownloadProvider extends ChangeNotifier with DisposableChangeNotifierMixin
   ///
   /// Movies and episodes are queued directly. Shows and seasons are expanded
   /// into their episodes (when [expandShows] is true), nested collections into
-  /// their titles. A title that comes by twice is queued once. Music items,
+  /// their titles. A title that comes by twice is still one download. Music items,
   /// playlists, and unknown types are skipped.
   Future<int> queueListDownload(
     List<MediaItem> items,
@@ -932,10 +933,8 @@ class DownloadProvider extends ChangeNotifier with DisposableChangeNotifierMixin
     final unwatchedOnly = filter == DownloadFilter.unwatched;
     final relatedContext = _RelatedMetadataDownloadContext();
     int count = 0;
-    final seen = <String>{};
 
     Future<void> queueItem(MediaItem item) async {
-      if (!seen.add(item.id)) return;
       if (unwatchedOnly && !item.isUnwatchedOrInProgress) return;
       final queued = await _queueSingleDownload(item, client, relatedContext: relatedContext);
       if (queued) count++;
@@ -1588,6 +1587,9 @@ class DownloadProvider extends ChangeNotifier with DisposableChangeNotifierMixin
     final profileId = _requireActiveProfileId();
     final publicGlobalKey = buildGlobalKey(ServerId(serverId), ratingKey);
     final scopedGlobalKey = syncRuleKeyFor(ServerId(serverId), ratingKey, profileId: profileId);
+    if (targetType == ContentTypes.collection || targetType == ContentTypes.playlist) {
+      await SyncRuleExecutor.includeNestedCollections(scopedGlobalKey);
+    }
     await _database.insertSyncRule(
       profileId: profileId,
       serverId: serverId,
@@ -1630,11 +1632,9 @@ class DownloadProvider extends ChangeNotifier with DisposableChangeNotifierMixin
   }
 
   /// Update the download filter for an existing collection/playlist sync rule.
-  /// [renew] when the user chose "Keep synced" again, so the rule counts as made
-  /// now and takes nested collections along.
-  Future<void> updateSyncRuleFilter(String globalKey, String downloadFilter, {bool renew = false}) async {
+  Future<void> updateSyncRuleFilter(String globalKey, String downloadFilter) async {
     _requireActiveProfileId();
-    await _database.updateSyncRuleFilter(globalKey, downloadFilter, renew: renew);
+    await _database.updateSyncRuleFilter(globalKey, downloadFilter);
     final existing = _syncRules[globalKey];
     if (existing != null) {
       _syncRules[globalKey] = existing.copyWith(downloadFilter: downloadFilter);
@@ -1729,12 +1729,6 @@ class DownloadProvider extends ChangeNotifier with DisposableChangeNotifierMixin
   }
 
   Future<void> _loadSyncRules() async {
-    try {
-      // Stamps the moment on the first start, before a new rule can be made.
-      await SyncRuleExecutor.nestedCollectionsSince();
-    } catch (e) {
-      appLogger.w('Failed to stamp nested collections', error: e);
-    }
     try {
       _syncRules.clear();
       final profileId = _activeProfileId;

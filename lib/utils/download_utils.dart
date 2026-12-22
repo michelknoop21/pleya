@@ -235,7 +235,7 @@ Future<DownloadResult?> showListDownloadOptionsAndQueue(
   if (syncChoice == _SyncChoice.keepSynced) {
     final ruleKey = downloadProvider.syncRuleKeyFor(ServerId(serverId), rootMetadata.id);
     if (downloadProvider.hasSyncRule(ruleKey)) {
-      await downloadProvider.updateSyncRuleFilter(ruleKey, filterString, renew: true);
+      await downloadProvider.updateSyncRuleFilter(ruleKey, filterString);
       syncRuleUpdated = true;
     } else {
       await downloadProvider.createSyncRule(

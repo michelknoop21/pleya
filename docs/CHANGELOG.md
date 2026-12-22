@@ -14,8 +14,11 @@ Uitkomst per punt: [KOPPELINGEN](plans/2026-12-21-pleya-afmaken/KOPPELINGEN.md).
 - Emby: jaar, scores en laatst bekeken staan nu ook in lijsten. Verder kijken staat daardoor in de goede
   volgorde en de kijkgeschiedenis van een Emby-server komt mee. Jellyfin-verzoeken zijn ongewijzigd.
 - Een download en een nieuwe sync-regel op een collectie nemen ook de titels uit subcollecties mee, elke
-  titel één keer. Een bestaande regel blijft doen wat hij deed, tot je de collectie opnieuw
-  gesynchroniseerd houdt.
+  titel één keer. Een bestaande regel blijft doen wat hij deed. Wil je de subcollecties erbij,
+  verwijder dan de synchronisatieregel (de downloads blijven staan) en houd de collectie opnieuw
+  gesynchroniseerd.
+- Instellingen die tijdens het laden al gevraagd worden, geven niet meer een half geladen antwoord, en een
+  mislukte keer laden wordt opnieuw geprobeerd.
 - Emby: direct afspelen heet in het serverdashboard nu direct afspelen, niet direct streamen.
 - Unified: Plex, Pleya Server, de lokale map en Pleya Share zijn ongewijzigd.
 

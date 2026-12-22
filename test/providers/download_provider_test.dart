@@ -8,6 +8,10 @@ import 'package:pleya/database/download_operations.dart';
 import 'package:pleya/media/media_backend.dart';
 import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
+import 'package:pleya/services/sync_rule_executor.dart';
+import 'package:pleya/services/multi_server_manager.dart';
+import 'package:pleya/media/server_capabilities.dart';
+import 'package:pleya/media/library_query.dart';
 import 'package:pleya/media/media_server_client.dart';
 import 'package:pleya/models/download_models.dart';
 import 'package:pleya/providers/download_provider.dart';
@@ -15,7 +19,10 @@ import 'package:pleya/services/download_manager_service.dart';
 import 'package:pleya/services/download_storage_service.dart';
 import 'package:pleya/services/jellyfin_api_cache.dart';
 import 'package:pleya/services/plex_api_cache.dart';
+import 'package:pleya/services/settings_service.dart';
 import 'package:pleya/utils/watch_state_notifier.dart';
+
+import '../test_helpers/prefs.dart';
 
 /// Implements only [fetchPlayableDescendants] (the surface queueDownload
 /// reaches via [collectEpisodesForShow] / [collectEpisodesForSeason]);
@@ -34,9 +41,31 @@ class _ThrowingClient implements MediaServerClient {
 }
 
 class _ScopedTestClient implements MediaServerClient, ScopedMediaServerClient {
-  _ScopedTestClient({required this.serverId, required this.scopedServerId, this.descendants = const []});
+  _ScopedTestClient({
+    required this.serverId,
+    required this.scopedServerId,
+    this.descendants = const [],
+    this.listItems = const [],
+  });
 
   final List<MediaItem> descendants;
+  final List<MediaItem> listItems;
+
+  @override
+  void close() {}
+
+  @override
+  ServerCapabilities get capabilities => ServerCapabilities.jellyfin;
+
+  @override
+  Future<LibraryPage<MediaItem>> fetchCollectionPage(
+    String collectionId, {
+    int? start,
+    int? size,
+    abort,
+    String? libraryId,
+    String? libraryTitle,
+  }) async => LibraryPage(items: listItems, totalCount: listItems.length, offset: start ?? 0);
 
   @override
   Future<List<MediaItem>> fetchPlayableDescendants(String parentId) async => descendants;
@@ -63,6 +92,9 @@ void main() {
   MediaClientResolver? testClientResolver;
 
   setUp(() {
+    // Making a list rule stores that it takes nested collections along.
+    resetSharedPreferencesForTest();
+    SettingsService.resetForTesting();
     db = AppDatabase.forTesting(NativeDatabase.memory());
     // PlexApiCache is a singleton accessed eagerly inside DownloadManagerService's
     // constructor; reinitialize per test so each test sees the fresh in-memory DB.
@@ -487,21 +519,79 @@ void main() {
       p.dispose();
     });
 
-    test('choosing Keep synced again renews the rule; editing its filter does not', () async {
+    test('queueListDownload leaves nested collections of another source alone', () async {
+      final p = DownloadProvider.forTesting(downloadManager: downloadManager, database: db);
+      await p.ensureInitialized();
+
+      // Its fetchPlayableDescendants throws.
+      final count = await p.queueListDownload([
+        MediaItem(id: 'sub', backend: MediaBackend.plex, kind: MediaKind.collection, serverId: 'srv'),
+      ], _ThrowingClient());
+
+      expect(count, 0);
+      p.dispose();
+    });
+
+    test('an old rule takes nested collections only after removing it and making it again', () async {
+      final p = DownloadProvider.forTesting(downloadManager: downloadManager, database: db);
+      final ruleKey = p.syncRuleKeyFor(ServerId('srv'), 'main', profileId: 'test-profile');
       await db.insertSyncRule(
         profileId: 'test-profile',
         serverId: ServerId('srv'),
-        ratingKey: 'c',
-        globalKey: 'k',
+        ratingKey: 'main',
+        globalKey: ruleKey,
         targetType: 'collection',
         episodeCount: 0,
       );
-      await db.customStatement('UPDATE sync_rules SET created_at = 1');
+      await p.ensureInitialized();
+      p.debugSeedState(
+        downloads: {'srv:1': DownloadProgress(globalKey: 'srv:1', status: DownloadStatus.completed)},
+        metadata: {'srv:1': movie},
+        ownedDownloadKeys: const {'srv:1'},
+      );
 
-      await db.updateSyncRuleFilter('k', 'all');
-      expect((await db.getSyncRule('k'))!.createdAt, 1);
-      await db.updateSyncRuleFilter('k', 'all', renew: true);
-      expect((await db.getSyncRule('k'))!.createdAt, greaterThan(1));
+      final second = movie.copyWith(id: '2');
+      final manager = MultiServerManager()
+        ..debugRegisterClientForTesting(
+          _ScopedTestClient(
+            serverId: ServerId('srv'),
+            scopedServerId: 'srv',
+            listItems: [
+              movie,
+              MediaItem(id: 'sub', backend: MediaBackend.jellyfin, kind: MediaKind.collection, serverId: 'srv'),
+            ],
+            descendants: [movie, second],
+          ),
+        );
+      Future<List<String>> run() async {
+        final queued = <String>[];
+        await SyncRuleExecutor(database: db).executeSyncRules(
+          profileId: 'test-profile',
+          serverManager: manager,
+          downloads: const {},
+          metadata: {ruleKey: MediaItem(id: 'main', backend: MediaBackend.jellyfin, kind: MediaKind.collection)},
+          queueSingleDownload: (item, client, {int mediaIndex = 0}) async {
+            queued.add(item.id);
+            return true;
+          },
+          isOffline: false,
+          force: true,
+        );
+        return queued;
+      }
+
+      expect(await run(), ['1']);
+      await p.updateSyncRuleFilter(ruleKey, SyncRuleFilter.all);
+      expect(await run(), ['1'], reason: 'editing the filter does not count');
+
+      await p.deleteSyncRule(ruleKey);
+      expect(p.downloads.keys, ['srv:1'], reason: 'removing the rule keeps the downloads');
+      await p.createSyncRule(serverId: ServerId('srv'), ratingKey: 'main', targetType: 'collection', episodeCount: 0);
+      expect(p.syncRuleKeyFor(ServerId('srv'), 'main'), ruleKey);
+      expect(await run(), ['1', '2']);
+
+      p.dispose();
+      manager.dispose();
     });
 
     test('queueDownload leaves paused downloads paused instead of re-queueing them', () async {

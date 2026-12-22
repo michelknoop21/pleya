@@ -58,7 +58,7 @@ SyncRuleSummary summariseSyncRuleResults(Iterable<SyncRuleResult> results) {
 /// - **show** / **season**: keep N unwatched episodes queued (0 = all unwatched).
 /// - **collection** / **playlist**: mirror the list's current contents, expanding
 ///   shows/seasons into episodes, filtered by `downloadFilter` (`all` or `unwatched`).
-///   Collections inside the list count from [nestedCollectionsSince] on.
+///   Collections inside the list count for a rule in [includeNestedCollections].
 class SyncRuleExecutor {
   final AppDatabase _database;
   bool _isExecuting = false;
@@ -71,21 +71,23 @@ class SyncRuleExecutor {
 
   bool get isExecuting => _isExecuting;
 
-  /// Rules made before this moment (ms since epoch) keep skipping nested
-  /// collections. A list rule has no maximum, so expanding an existing one would
-  /// start a download nobody asked for right after the update. Choosing "Keep
-  /// synced" on the collection again renews the rule and takes them along.
+  /// Lets the rule take nested collections along. Called for every new list rule.
   ///
-  /// Stamped on the first read, so read it when the rules load: a rule made
-  /// after that is always newer.
-  static Future<int> nestedCollectionsSince() async {
+  /// A list rule has no maximum, so expanding a rule from before this existed
+  /// would start a download nobody asked for right after the update. Only a rule
+  /// that is listed here expands: whatever goes wrong with the setting, an old
+  /// rule keeps skipping them. To take them along after all the user removes the
+  /// rule, which keeps the downloads, and makes it again. A removed rule may stay
+  /// listed for that reason.
+  static Future<void> includeNestedCollections(String ruleKey) async {
     final settings = await SettingsService.getInstance();
-    final stored = settings.read(SettingsService.nestedCollectionsSince);
-    if (stored > 0) return stored;
-    final now = DateTime.now().millisecondsSinceEpoch;
-    await settings.write(SettingsService.nestedCollectionsSince, now);
-    return now;
+    final rules = settings.read(SettingsService.nestedCollectionRules);
+    if (rules.contains(ruleKey)) return;
+    await settings.write(SettingsService.nestedCollectionRules, [...rules, ruleKey]);
   }
+
+  static Future<bool> _includesNestedCollections(String ruleKey) async =>
+      (await SettingsService.getInstance()).read(SettingsService.nestedCollectionRules).contains(ruleKey);
 
   /// Execute every enabled sync rule.
   ///
@@ -398,9 +400,10 @@ class SyncRuleExecutor {
 
     final unwatchedOnly = rule.downloadFilter == SyncRuleFilter.unwatched;
     final collected = <MediaItem>[];
-    final expandNested = rule.createdAt >= await nestedCollectionsSince();
-    if (!expandNested && rootItems.any((item) => item.kind == MediaKind.collection)) {
-      appLogger.i('Sync rule ${rule.globalKey}: older than nested collections, skipping them');
+    final hasNested = rootItems.any((item) => item.kind == MediaKind.collection);
+    final expandNested = hasNested && await _includesNestedCollections(rule.globalKey);
+    if (hasNested && !expandNested) {
+      appLogger.i('Sync rule ${rule.globalKey}: made before nested collections counted, skipping them');
     }
     await _collectItemsForList(
       client,
