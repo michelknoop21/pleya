@@ -59,6 +59,11 @@ steps:
   - settle: 1500
   - assert: {id: player.play_pause, state: {playing: false}, insideViewport: true}
   - snapshot: panel-closed
+  # The controls also leave a paused film, after five seconds. Wait that out and
+  # call them back, so the next step does not depend on how fast the simulator is.
+  - settle: 7000
+  - tap: {x: 250, y: 110}
+  - wait_until: {id: player.tracks_button, timeout: 5000}
   # Delay: the bar takes the place of the panel, at the top of the film.
   - tap: {id: player.tracks_button}
   - wait_until: {id: player.panel, state: {tab: subtitles}, timeout: 5000}
@@ -66,5 +71,9 @@ steps:
   - drag: {startX: 437, startY: 330, endX: 437, endY: 130, durationMs: 400}
   - settle: 700
   - tap: {id: "player.panel.row[subtitle_sync]"}
-  - settle: 1000
+  - wait_until: {id: player.sync_bar, state: {track: subtitles, offset_ms: 0}, timeout: 5000}
+  - settle: 500
+  - assert: {id: player.sync_bar.increase, insideViewport: true, minimumTapTarget: 44}
+  - tap: {id: player.sync_bar.increase}
+  - wait_until: {id: player.sync_bar, state: {track: subtitles, offset_ms: 100}, timeout: 5000}
   - snapshot: delay-bar

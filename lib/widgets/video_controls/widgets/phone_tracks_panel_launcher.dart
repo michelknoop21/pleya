@@ -7,7 +7,11 @@ import '../models/track_controls_state.dart';
 import '../sheets/phone_sync_bar.dart';
 import '../sheets/phone_tracks_panel.dart';
 
-typedef PhoneSheetOpeners = ({ValueChanged<PhoneTracksTab> panel, void Function({required bool isSubtitle}) syncBar});
+typedef PhoneSheetOpeners = ({
+  ValueChanged<PhoneTracksTab> panel,
+  void Function({required bool isSubtitle}) syncBar,
+  Future<void> Function(WidgetBuilder builder) settings,
+});
 
 /// Opens the iPhone's [PhoneTracksPanel] and delay bar for the buttons under
 /// [builder] and feeds them: while the panel is open, every rebuild of the player's controls
@@ -31,6 +35,11 @@ class _PhoneTracksPanelLauncherState extends State<PhoneTracksPanelLauncher> {
   /// in between.
   int _openSheets = 0;
 
+  /// The sheets above plus the settings sheet, which opens them through this
+  /// launcher. Drops as soon as another sheet takes over, so picture in picture
+  /// never closes one that is not ours.
+  int _ownSheets = 0;
+
   final _isPipActive = PipService().isPipActive;
 
   /// The host of the sheet opened last.
@@ -42,10 +51,11 @@ class _PhoneTracksPanelLauncherState extends State<PhoneTracksPanelLauncher> {
     _isPipActive.addListener(_closeForPip);
   }
 
-  /// Picture in picture takes the controls away, and with them what feeds the
-  /// panel. It would come back listing the tracks of an earlier source.
+  /// Picture in picture takes the controls away, and with them this launcher.
+  /// The panel would come back listing the tracks of an earlier source, the
+  /// settings sheet with rows that open nothing.
   void _closeForPip() {
-    if (_isPipActive.value && _openSheets > 0) _controller?.close();
+    if (_isPipActive.value && _ownSheets > 0) _controller?.close();
   }
 
   @override
@@ -66,13 +76,23 @@ class _PhoneTracksPanelLauncherState extends State<PhoneTracksPanelLauncher> {
     super.dispose();
   }
 
+  Future<void> _own(Future<void> sheet) {
+    _ownSheets++;
+    return sheet.whenComplete(() => _ownSheets--);
+  }
+
   void _track(Future<void> sheet) {
     // Held on to: the controls can go (picture in picture) before the sheet does.
     final onOpenChanged = widget.state.onTracksPanelOpenChanged;
     if (_openSheets++ == 0) onOpenChanged?.call(true);
-    sheet.whenComplete(() {
+    _own(sheet).whenComplete(() {
       if (--_openSheets == 0) onOpenChanged?.call(false);
     });
+  }
+
+  Future<void> _openSettings(WidgetBuilder builder) {
+    final controller = _controller = OverlaySheetController.of(context);
+    return _own(controller.show<void>(builder: builder));
   }
 
   void _openPanel(PhoneTracksTab tab) {
@@ -110,5 +130,6 @@ class _PhoneTracksPanelLauncherState extends State<PhoneTracksPanelLauncher> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(context, (panel: _openPanel, syncBar: _openSyncBar));
+  Widget build(BuildContext context) =>
+      widget.builder(context, (panel: _openPanel, syncBar: _openSyncBar, settings: _openSettings));
 }

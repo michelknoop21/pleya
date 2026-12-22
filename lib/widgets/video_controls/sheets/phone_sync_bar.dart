@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../../../automation/automation_ids.dart';
+import '../../../automation/automation_node.dart';
 import '../../../i18n/strings.g.dart';
 import '../../../mpv/mpv.dart';
 import '../../../services/settings_service.dart';
@@ -20,12 +22,12 @@ Future<void> storeSyncOffset(
   required bool isSubtitle,
   void Function(String propertyName, int offset)? onChanged,
 }) async {
-  await SettingsService.instance.write(
-    isSubtitle ? SettingsService.subtitleSyncOffset : SettingsService.audioSyncOffset,
-    offset,
-  );
+  await SettingsService.instance.write(_offsetPref(isSubtitle: isSubtitle), offset);
   onChanged?.call(syncPropertyName(isSubtitle: isSubtitle), offset);
 }
+
+Pref<int> _offsetPref({required bool isSubtitle}) =>
+    isSubtitle ? SettingsService.subtitleSyncOffset : SettingsService.audioSyncOffset;
 
 String syncPropertyName({required bool isSubtitle}) => isSubtitle ? 'sub-delay' : 'audio-delay';
 
@@ -48,37 +50,45 @@ class PhoneSyncBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final title = isSubtitle ? t.videoSettings.subtitleSync : t.videoSettings.audioSync;
-    return PlayerSheetTheme(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 4, 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
-                ),
-                IconButton(
-                  tooltip: t.common.close,
-                  icon: const AppIcon(Symbols.close_rounded, fill: 1),
-                  onPressed: () => OverlaySheetController.of(context).close(),
-                ),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: SyncOffsetControl(
-                player: player,
-                propertyName: syncPropertyName(isSubtitle: isSubtitle),
-                initialOffset: initialOffset,
-                labelText: title,
-                stacked: true,
-                onOffsetChanged: (offset) =>
-                    storeSyncOffset(offset, isSubtitle: isSubtitle, onChanged: onSyncOffsetChanged),
+    return AutomationNode(
+      id: AutomationIds.playerSyncBar,
+      role: 'region',
+      state: () => {
+        'track': isSubtitle ? 'subtitles' : 'audio',
+        'offset_ms': SettingsService.instance.read(_offsetPref(isSubtitle: isSubtitle)),
+      },
+      child: PlayerSheetTheme(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 4, 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+                  ),
+                  IconButton(
+                    tooltip: t.common.close,
+                    icon: const AppIcon(Symbols.close_rounded, fill: 1),
+                    onPressed: () => OverlaySheetController.of(context).close(),
+                  ),
+                ],
               ),
-            ),
-          ],
+              Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: SyncOffsetControl(
+                  player: player,
+                  propertyName: syncPropertyName(isSubtitle: isSubtitle),
+                  initialOffset: initialOffset,
+                  labelText: title,
+                  stacked: true,
+                  onOffsetChanged: (offset) =>
+                      storeSyncOffset(offset, isSubtitle: isSubtitle, onChanged: onSyncOffsetChanged),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -284,42 +284,41 @@ class TrackChapterControls extends StatelessWidget {
                       return;
                     }
                     onCancelAutoHide?.call();
-                    OverlaySheetController.of(context)
-                        .show(
-                          builder: (_) => VideoSettingsSheet(
-                            player: player,
-                            audioSyncOffset: audioSyncOffset,
-                            subtitleSyncOffset: subtitleSyncOffset,
-                            videoZoomScale: videoZoomScale,
-                            onVideoZoomChanged: onVideoZoomChanged,
-                            onResetVideoZoom: onResetVideoZoom,
-                            // A following phone has no speed: it would speed up the Apple TV too (A-23e).
-                            canControl: canControl && !(context.read<WatchTogetherProvider?>()?.isFlyFollower ?? false),
-                            isLive: isLive,
-                            availableVersions: availableVersions,
-                            selectedMediaIndex: selectedMediaIndex,
-                            selectedQualityPreset: selectedQualityPreset,
-                            serverSupportsTranscoding: serverSupportsTranscoding,
-                            sourceDurationMs: trackControlsState.sourceDurationMs,
-                            onVersionSelected: onSwitchVersion == null ? null : (i) => onSwitchVersion!(i),
-                            onQualitySelected: onSwitchQualityPreset,
-                            onOpenQualityPanel: phoneSheets == null
-                                ? null
-                                : () => phoneSheets.panel(PhoneTracksTab.quality),
-                            onOpenPhoneSyncBar: phoneSheets?.syncBar,
-                            shaderService: shaderService,
-                            onShaderChanged: onShaderChanged,
-                            isAmbientLightingEnabled: isAmbientLightingEnabled,
-                            onToggleAmbientLighting: onToggleAmbientLighting,
-                            onCancelAutoHide: onCancelAutoHide,
-                            onStartAutoHide: onStartAutoHide,
-                            onSyncOffsetChanged: onSyncOffsetChanged,
-                          ),
-                        )
-                        .whenComplete(() {
-                          onStartAutoHide?.call();
-                          onLoadSeekTimes?.call();
-                        });
+                    // A following phone has no speed: it would speed up the Apple TV too (A-23e).
+                    final mayControl = canControl && !(context.read<WatchTogetherProvider?>()?.isFlyFollower ?? false);
+                    Widget settingsSheet(BuildContext _) => VideoSettingsSheet(
+                      player: player,
+                      audioSyncOffset: audioSyncOffset,
+                      subtitleSyncOffset: subtitleSyncOffset,
+                      videoZoomScale: videoZoomScale,
+                      onVideoZoomChanged: onVideoZoomChanged,
+                      onResetVideoZoom: onResetVideoZoom,
+                      canControl: mayControl,
+                      isLive: isLive,
+                      availableVersions: availableVersions,
+                      selectedMediaIndex: selectedMediaIndex,
+                      selectedQualityPreset: selectedQualityPreset,
+                      serverSupportsTranscoding: serverSupportsTranscoding,
+                      sourceDurationMs: trackControlsState.sourceDurationMs,
+                      onVersionSelected: onSwitchVersion == null ? null : (i) => onSwitchVersion!(i),
+                      onQualitySelected: onSwitchQualityPreset,
+                      onOpenQualityPanel: phoneSheets == null ? null : () => phoneSheets.panel(PhoneTracksTab.quality),
+                      onOpenPhoneSyncBar: phoneSheets?.syncBar,
+                      shaderService: shaderService,
+                      onShaderChanged: onShaderChanged,
+                      isAmbientLightingEnabled: isAmbientLightingEnabled,
+                      onToggleAmbientLighting: onToggleAmbientLighting,
+                      onCancelAutoHide: onCancelAutoHide,
+                      onStartAutoHide: onStartAutoHide,
+                      onSyncOffsetChanged: onSyncOffsetChanged,
+                    );
+                    final openSettings =
+                        phoneSheets?.settings ??
+                        (WidgetBuilder builder) => OverlaySheetController.of(context).show<void>(builder: builder);
+                    openSettings(settingsSheet).whenComplete(() {
+                      onStartAutoHide?.call();
+                      onLoadSeekTimes?.call();
+                    });
                   },
                 );
               },

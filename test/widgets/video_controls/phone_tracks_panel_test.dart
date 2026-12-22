@@ -3,9 +3,12 @@
 /// player controls.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show SemanticsAction;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:pleya/automation/automation_ids.dart';
 import 'package:pleya/automation/automation_node.dart';
 import 'package:pleya/i18n/strings.g.dart';
@@ -24,6 +27,7 @@ import 'package:pleya/widgets/video_controls/sheets/phone_panel_widgets.dart';
 import 'package:pleya/widgets/video_controls/sheets/phone_sync_bar.dart';
 import 'package:pleya/widgets/video_controls/sheets/phone_tracks_panel.dart';
 import 'package:pleya/widgets/video_controls/sheets/track_sheet.dart';
+import 'package:pleya/widgets/video_controls/sheets/video_settings_sheet.dart';
 
 import 'phone_player_harness.dart';
 
@@ -432,6 +436,66 @@ void main() {
       });
     }
 
+    for (final label in ['Quality', 'Audio Delay', 'Subtitle Delay']) {
+      playerTest('picture in picture closes the settings sheet; opened again, $label works', (tester) async {
+        final pip = PipService().isPipActive;
+        addTearDown(() => pip.value = false);
+        final rig = await pumpPhonePlayer(tester, player: _player(), source: _serverSource);
+        await _tap(tester, _node(AutomationIds.playerSettingsButton));
+        expect(find.byType(VideoSettingsSheet), findsOneWidget);
+        pip.value = true;
+        await _settle(tester);
+        pip.value = false;
+        await _settle(tester);
+        expect(find.byType(VideoSettingsSheet), findsNothing);
+        rig.chrome.show();
+        await _settle(tester);
+        await _tap(tester, _node(AutomationIds.playerSettingsButton));
+        final row = label == 'Quality' ? _node(AutomationIds.playerSettingsQuality) : find.text(label);
+        await tester.scrollUntilVisible(row, 120, scrollable: find.byType(Scrollable).last);
+        await _tap(tester, row);
+        expect(find.byType(label == 'Quality' ? PhoneTracksPanel : PhoneSyncBar), findsOneWidget);
+      });
+    }
+
+    playerTest('picture in picture leaves a sheet that took over, and a dialog, alone', (tester) async {
+      final pip = PipService().isPipActive;
+      addTearDown(() => pip.value = false);
+      await pumpPhonePlayer(tester, player: _player(), source: _serverSource);
+      await _tap(tester, _node(AutomationIds.playerSettingsButton));
+      final inSheet = tester.element(find.byType(VideoSettingsSheet));
+      final host = OverlaySheetController.of(inSheet);
+      final navigator = Navigator.of(inSheet);
+      unawaited(host.show<void>(builder: (_) => const SizedBox(height: 200, child: Text('another sheet'))));
+      await _settle(tester);
+      unawaited(navigator.push(DialogRoute<void>(context: navigator.context, builder: (_) => const Text('a dialog'))));
+      await _settle(tester);
+      pip.value = true;
+      await _settle(tester);
+      expect(find.text('another sheet'), findsOneWidget);
+      expect(find.text('a dialog'), findsOneWidget);
+    });
+
+    // The route of the Verify scenario on a slow simulator: the controls are
+    // gone again before the next step.
+    playerTest('after the controls hid, a tap on the film brings the way to the delay bar back', (tester) async {
+      final rig = await pumpPhonePlayer(tester, player: _player(), size: const Size(874, 402));
+      await _openPanel(tester);
+      await tester.tapAt(const Offset(40, 40));
+      await _settle(tester);
+      await tester.pump(const Duration(seconds: 7));
+      expect(rig.chrome.controlsVisible, isFalse);
+      await tester.tapAt(const Offset(250, 110));
+      await _settle(tester);
+      expect(rig.chrome.controlsVisible, isTrue);
+      await _openPanel(tester);
+      await _tap(tester, _row('subtitle_sync'));
+      AutomationNode bar() => tester.widget(_node(AutomationIds.playerSyncBar));
+      expect(bar().state!(), {'track': 'subtitles', 'offset_ms': 0});
+      await _tap(tester, _node(AutomationIds.playerSyncBarIncrease));
+      expect(bar().state!(), {'track': 'subtitles', 'offset_ms': 100});
+    });
+
     playerTest('new tracks and a new source reach the open panel', (tester) async {
       final rig = await pumpPhonePlayer(tester, player: _player());
       await _openPanel(tester);
@@ -626,6 +690,57 @@ void main() {
         expect(t.videoSettings.subtitleSync.toLowerCase(), contains(stem), reason: '$locale');
       }
     });
+  });
+
+  // Android keeps the one-row bar. Its title is what gives way, never a button.
+  group('the one-row delay bar on an Android phone', () {
+    for (final width in [320.0, 360.0, 412.0]) {
+      playerTest('fits ${width.toInt()} in every language', (tester) async {
+        for (final locale in AppLocale.values) {
+          await tester.runAsync(() => LocaleSettings.setLocale(locale));
+          for (final audio in [true, false]) {
+            final rig = await pumpPhonePlayer(
+              tester,
+              player: _player(),
+              platform: TargetPlatform.android,
+              size: Size(width, 740),
+            );
+            // The player's own button row is too wide here, with or without a bar.
+            tester.takeException();
+            await _tap(tester, _node(AutomationIds.playerSettingsButton));
+            final title = audio ? t.videoSettings.audioSync : t.videoSettings.subtitleSync;
+            await tester.scrollUntilVisible(find.text(title), 120, scrollable: find.byType(Scrollable).last);
+            await _tap(tester, find.text(title));
+            expect(find.byType(VideoSettingsSheet), findsNothing);
+            expect(tester.takeException(), isNull, reason: '$locale');
+            final icons = [
+              Symbols.remove_rounded,
+              Symbols.add_rounded,
+              Symbols.restart_alt_rounded,
+              Symbols.close_rounded,
+            ].map((icon) => tester.getRect(find.byIcon(icon).last)).toList();
+            for (var i = 1; i < icons.length; i++) {
+              expect(icons[i].left, greaterThanOrEqualTo(icons[i - 1].right), reason: '$locale');
+            }
+            expect(icons.last.right, lessThanOrEqualTo(width));
+            rig.log.clear();
+            await tester.tap(find.byIcon(Symbols.add_rounded).last);
+            await _settle(tester);
+            expect(rig.log.last, '${audio ? 'audio' : 'sub'}-delay=0.1', reason: '$locale');
+            await tester.tap(find.byIcon(Symbols.remove_rounded).last);
+            await _settle(tester);
+            expect(rig.log.last, '${audio ? 'audio' : 'sub'}-delay=0.0', reason: '$locale');
+            // Squeezed flat, the slider painted over the minus button.
+            for (final slider in find.byType(Slider).evaluate()) {
+              expect(slider.size!.width, greaterThanOrEqualTo(48), reason: '$locale');
+            }
+            await SettingsService.instance.write(SettingsService.audioSyncOffset, 0);
+            await SettingsService.instance.write(SettingsService.subtitleSyncOffset, 0);
+            await endPhonePlayer(tester);
+          }
+        }
+      });
+    }
   });
 
   group('the settings sheet', () {

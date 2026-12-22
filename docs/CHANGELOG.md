@@ -16,12 +16,13 @@ Keuze 5 van de UI-herziening van december (scherm I8), Roadmap A-10, branch
   Een enkel audiospoor staat er nu bij als wat er speelt; te kiezen was het ook eerder niet.
 - De bediening blijft staan zolang het paneel of de vertragingsbalk open is. Tijdens het wisselen van
   bron tonen de sporenlijsten dat ze laden. Kwaliteit en versie blijven dan te kiezen, ook als het
-  eerste beeld uitblijft. Picture-in-picture sluit het paneel.
+  eerste beeld uitblijft. Picture-in-picture sluit het paneel, de balk en de afspeelinstellingen.
 - De vertragingsbalk past nu op een iPhone in portret, en een lange versienaam drukt de titel in de
   afspeelinstellingen op de iPhone niet meer weg.
 - "Ondertitel synchronisatie" heet nu "Ondertitelvertraging", en in alle talen gebruikt de titel
   hetzelfde woord als de rij Vertraging. Dat geldt ook op de andere platforms en in Instellingen. Op de
   iPhone staat er "0 ms" en "+100 ms", met spatie.
+- Op een smalle Android-telefoon loopt de vertragingsbalk niet meer over; de titel geeft mee.
 - iPad, Android-telefoon, desktop en tv houden verder hun eigen sheets en paneel.
 
 ## [2026-12-22] Detailknoppen: één notatie en de reviewpunten

@@ -1190,6 +1190,12 @@ class _CompactSyncBar extends StatefulWidget {
 }
 
 class _CompactSyncBarState extends State<_CompactSyncBar> {
+  /// The icon, the close button and the gaps around them.
+  static const double _fixedWidth = 100;
+
+  /// Below this not even a syllable fits; the icon then says which delay it is.
+  static const double _minTitleWidth = 40;
+
   final _resetFocusNode = FocusNode(debugLabel: 'SyncResetButton');
   final _closeFocusNode = FocusNode(debugLabel: 'SyncCloseButton');
 
@@ -1203,45 +1209,67 @@ class _CompactSyncBarState extends State<_CompactSyncBar> {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        const SizedBox(width: 16),
-        AppIcon(widget.icon, fill: 1, color: tokens(context).textMuted, size: 20),
-        const SizedBox(width: 8),
-        Text(widget.title, style: const TextStyle(fontWeight: .w600, fontSize: 14)),
-        Expanded(
-          child: SyncOffsetControl(
-            player: widget.player,
-            propertyName: widget.propertyName,
-            initialOffset: widget.initialOffset,
-            labelText: widget.title,
-            onOffsetChanged: widget.onOffsetChanged,
-            compact: true,
-            sliderFocusNode: widget.sliderFocusNode,
-            resetFocusNode: _resetFocusNode,
-            closeFocusNode: _closeFocusNode,
-          ),
-        ),
-        const SizedBox(width: 8),
-        FocusableWrapper(
-          focusNode: _closeFocusNode,
-          onSelect: () => OverlaySheetController.of(context).close(),
-          onNavigateLeft: () => _resetFocusNode.requestFocus(),
-          borderRadius: 18,
-          autoScroll: false,
-          mode: FocusIndicatorMode.fill,
-          child: GestureDetector(
-            onTap: () => OverlaySheetController.of(context).close(),
-            child: Container(
-              width: 36,
-              height: 36,
-              alignment: .center,
-              child: AppIcon(Symbols.close_rounded, fill: 1, color: tokens(context).textMuted, size: 22),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // The title gives way first: a phone in portrait has no room for it and
+        // the buttons both, and the buttons have to stay inside the bar.
+        final titleWidth = constraints.maxWidth - _fixedWidth - SyncOffsetControl.compactMinWidth;
+        return Row(
+          children: [
+            const SizedBox(width: 16),
+            AppIcon(
+              widget.icon,
+              fill: 1,
+              color: tokens(context).textMuted,
+              size: 20,
+              semanticLabel: titleWidth >= _minTitleWidth ? null : widget.title,
             ),
-          ),
-        ),
-        const SizedBox(width: 12),
-      ],
+            const SizedBox(width: 8),
+            if (titleWidth >= _minTitleWidth)
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: titleWidth),
+                child: Text(
+                  widget.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: .w600, fontSize: 14),
+                ),
+              ),
+            Expanded(
+              child: SyncOffsetControl(
+                player: widget.player,
+                propertyName: widget.propertyName,
+                initialOffset: widget.initialOffset,
+                labelText: widget.title,
+                onOffsetChanged: widget.onOffsetChanged,
+                compact: true,
+                sliderFocusNode: widget.sliderFocusNode,
+                resetFocusNode: _resetFocusNode,
+                closeFocusNode: _closeFocusNode,
+              ),
+            ),
+            const SizedBox(width: 8),
+            FocusableWrapper(
+              focusNode: _closeFocusNode,
+              onSelect: () => OverlaySheetController.of(context).close(),
+              onNavigateLeft: () => _resetFocusNode.requestFocus(),
+              borderRadius: 18,
+              autoScroll: false,
+              mode: FocusIndicatorMode.fill,
+              child: GestureDetector(
+                onTap: () => OverlaySheetController.of(context).close(),
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  alignment: .center,
+                  child: AppIcon(Symbols.close_rounded, fill: 1, color: tokens(context).textMuted, size: 22),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+          ],
+        );
+      },
     );
   }
 }
