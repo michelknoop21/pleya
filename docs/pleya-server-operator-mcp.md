@@ -1,6 +1,6 @@
 # Een programma via MCP koppelen
 
-Dit is lokale documentatie; er is geen NAS- of productievrijgave. De serverkant van het menselijke akkoord (G1) is gemerged in PR #738 op 22 december 2026: een agent bereidt een wijziging voor, een mens keurt haar goed. Het scherm in Pleya Web waarop je goedkeurt bestaat nog niet. Gebruik dit pakket daarom nog niet voor agentbeheer.
+Dit is lokale documentatie; er is geen NAS- of productievrijgave. De serverkant van het menselijke akkoord (G1) is gemerged in PR #738 op 22 december 2026: een agent bereidt een wijziging voor, een mens keurt haar goed. Goedkeuren doe je in Pleya Web onder Mijn Pleya, bij Voorgestelde wijzigingen. Voor ingrijpend beheer heb je daar een passkey en een HTTPS-adres nodig. Gebruik dit pakket nog niet voor agentbeheer: de proef met een echte MCP-client moet nog gebeuren.
 
 Roadmap C-05/S16. Gebruik dit na acceptatie en uitrol van de MCP-kandidaat. Het document bewijst geen bestaande NAS-uitrol van deze functionaliteit.
 
