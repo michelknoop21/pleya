@@ -501,7 +501,7 @@ extension _MediaDetailActionButtons on _MediaDetailScreenState {
           onDelete: confirmAndDelete,
         );
         if (result == null || !mounted) return;
-        showSuccessSnackBar(context, result.toSnackBarMessage());
+        if (result.saysMoreThanTheButton) showSuccessSnackBar(context, result.toSnackBarMessage());
       } on CellularDownloadBlockedException {
         if (mounted) showErrorSnackBar(context, t.settings.cellularDownloadBlocked);
       }
@@ -519,8 +519,7 @@ extension _MediaDetailActionButtons on _MediaDetailScreenState {
         downloadProvider: downloadProvider,
       );
       if (result == null || !mounted) return;
-
-      showSuccessSnackBar(context, result.toSnackBarMessage());
+      if (result.saysMoreThanTheButton) showSuccessSnackBar(context, result.toSnackBarMessage());
     } on CellularDownloadBlockedException {
       if (mounted) showErrorSnackBar(context, t.settings.cellularDownloadBlocked);
     }

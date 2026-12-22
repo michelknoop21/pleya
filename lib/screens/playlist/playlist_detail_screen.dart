@@ -364,6 +364,7 @@ class _PlaylistDetailScreenState extends BaseMediaListDetailScreen<PlaylistDetai
 
     if (!mounted) return;
     if (success) {
+      showSuccessSnackBar(context, t.playlists.deleted);
       Navigator.pop(context); // Return to playlists screen
     } else {
       showErrorSnackBar(context, t.playlists.errorDeleting);

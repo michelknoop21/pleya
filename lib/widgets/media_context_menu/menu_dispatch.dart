@@ -61,7 +61,10 @@ extension on MediaContextMenuState {
               );
               _notifyRefresh(item.id);
             case WatchMarkOutcome.marked:
-              // No notice: the card's watched mark is the confirmation.
+              // Stays: this menu also opens from places without a watched
+              // mark (the TV detail page, a playlist row, a series card with
+              // the unwatched count off).
+              showSuccessSnackBar(context, watched ? t.messages.markedAsWatched : t.messages.markedAsUnwatched);
               _notifyRefresh(item.id);
             case WatchMarkOutcome.skipped:
               break;

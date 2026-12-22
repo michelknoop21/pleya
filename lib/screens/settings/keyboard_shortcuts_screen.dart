@@ -77,6 +77,7 @@ class KeyboardShortcutsScreen extends StatelessWidget {
 
   Future<void> _resetShortcuts(BuildContext context) async {
     await keyboardService.resetToDefaults();
+    if (context.mounted) showSuccessSnackBar(context, t.settings.shortcutsReset);
   }
 
   void _editHotkey(BuildContext screenContext, String action, HotKey currentHotkey) {
