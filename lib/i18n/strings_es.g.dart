@@ -638,6 +638,7 @@ class _TranslationsVideoControlsEs extends TranslationsVideoControlsEn {
 	@override String get unmuteButton => 'Activar sonido';
 	@override String get settingsButton => 'Ajustes de reproducción';
 	@override String get tracksButton => 'Audio y subtítulos';
+	@override late final _TranslationsVideoControlsTracksPanelEs tracksPanel = _TranslationsVideoControlsTracksPanelEs._(_root);
 	@override String get chaptersButton => 'Capítulos';
 	@override String get versionsButton => 'Versiones de video';
 	@override String get versionQualityButton => 'Versión y calidad';
@@ -1425,8 +1426,8 @@ class _TranslationsVideoSettingsEs extends TranslationsVideoSettingsEn {
 	@override String get playbackSpeed => 'Velocidad de reproducción';
 	@override String get zoom => 'Zoom';
 	@override String get sleepTimer => 'Temporizador de apagado';
-	@override String get audioSync => 'Sincronización de audio';
-	@override String get subtitleSync => 'Sincronización de subtítulos';
+	@override String get audioSync => 'Retraso de audio';
+	@override String get subtitleSync => 'Retraso de subtítulos';
 	@override String get hdr => 'HDR';
 	@override String get audioOutput => 'Salida de audio';
 	@override String get performanceOverlay => 'Indicador de rendimiento';
@@ -1988,6 +1989,25 @@ class _TranslationsHotkeysActionsEs extends TranslationsHotkeysActionsEn {
 	@override String get shaderToggle => 'Alternar Shaders';
 	@override String get skipMarker => 'Saltar Intro/Créditos';
 	@override String get screenshot => 'Tomar captura de pantalla';
+}
+
+// Path: videoControls.tracksPanel
+class _TranslationsVideoControlsTracksPanelEs extends TranslationsVideoControlsTracksPanelEn {
+	_TranslationsVideoControlsTracksPanelEs._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get button => 'Audio, subtítulos y calidad';
+	@override String get size => 'Tamaño';
+	@override String get sizeExtraSmall => 'Muy pequeño';
+	@override String get sizeSmall => 'Pequeño';
+	@override String get sizeMedium => 'Mediano';
+	@override String get sizeLarge => 'Grande';
+	@override String get sizeExtraLarge => 'Muy grande';
+	@override String get delay => 'Retraso';
+	@override String get originalOnly => 'Esta fuente solo se reproduce en calidad original';
+	@override String get loading => 'Cargando pistas';
 }
 
 // Path: videoControls.pipErrors
@@ -2798,6 +2818,16 @@ extension on TranslationsEs {
 			'videoControls.unmuteButton' => 'Activar sonido',
 			'videoControls.settingsButton' => 'Ajustes de reproducción',
 			'videoControls.tracksButton' => 'Audio y subtítulos',
+			'videoControls.tracksPanel.button' => 'Audio, subtítulos y calidad',
+			'videoControls.tracksPanel.size' => 'Tamaño',
+			'videoControls.tracksPanel.sizeExtraSmall' => 'Muy pequeño',
+			'videoControls.tracksPanel.sizeSmall' => 'Pequeño',
+			'videoControls.tracksPanel.sizeMedium' => 'Mediano',
+			'videoControls.tracksPanel.sizeLarge' => 'Grande',
+			'videoControls.tracksPanel.sizeExtraLarge' => 'Muy grande',
+			'videoControls.tracksPanel.delay' => 'Retraso',
+			'videoControls.tracksPanel.originalOnly' => 'Esta fuente solo se reproduce en calidad original',
+			'videoControls.tracksPanel.loading' => 'Cargando pistas',
 			'videoControls.chaptersButton' => 'Capítulos',
 			'videoControls.versionsButton' => 'Versiones de video',
 			'videoControls.versionQualityButton' => 'Versión y calidad',
@@ -2864,6 +2894,8 @@ extension on TranslationsEs {
 			'messages.noProfilesAvailable' => 'No hay perfiles disponibles',
 			'messages.contactAdminForProfiles' => 'Contacta a tu administrador del servidor para añadir perfiles',
 			'messages.unableToDetermineLibrarySection' => 'No se puede determinar la sección de biblioteca para este elemento',
+			_ => null,
+		} ?? switch (path) {
 			'messages.logsCleared' => 'Logs borrados',
 			'messages.logsCopied' => 'Logs copiados al portapapeles',
 			'messages.noLogsAvailable' => 'No hay logs disponibles',
@@ -2874,8 +2906,6 @@ extension on TranslationsEs {
 			'messages.metadataRefreshStarted' => ({required Object title}) => 'Actualización de metadatos iniciada para "${title}"',
 			'messages.metadataRefreshFailed' => 'Error al actualizar metadatos',
 			'messages.logoutConfirm' => '¿Estás seguro de que quieres cerrar sesión?',
-			_ => null,
-		} ?? switch (path) {
 			'messages.noSeasonsFound' => 'No se encontraron temporadas',
 			'messages.seasonsLoadFailed' => 'No se pudieron cargar las temporadas',
 			'messages.noEpisodesFound' => 'No se encontraron episodios en la primera temporada',
@@ -3378,6 +3408,8 @@ extension on TranslationsEs {
 			'shaders.mode' => 'Modo',
 			'shaders.importShader' => 'Importar shader',
 			'shaders.customShaderDescription' => 'Shader GLSL personalizado',
+			_ => null,
+		} ?? switch (path) {
 			'shaders.shaderImported' => 'Shader importado',
 			'shaders.shaderImportFailed' => 'Error al importar shader',
 			'shaders.deleteShader' => 'Eliminar shader',
@@ -3388,8 +3420,6 @@ extension on TranslationsEs {
 			'companionRemote.session.startingServer' => 'Iniciando servidor remoto...',
 			'companionRemote.session.failedToCreate' => 'Error al iniciar el servidor remoto:',
 			'companionRemote.session.hostAddress' => 'Dirección del host',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.session.connected' => 'Conectado',
 			'companionRemote.session.serverRunning' => 'Servidor remoto activo',
 			'companionRemote.session.serverStopped' => 'Servidor remoto detenido',
@@ -3450,8 +3480,8 @@ extension on TranslationsEs {
 			'videoSettings.playbackSpeed' => 'Velocidad de reproducción',
 			'videoSettings.zoom' => 'Zoom',
 			'videoSettings.sleepTimer' => 'Temporizador de apagado',
-			'videoSettings.audioSync' => 'Sincronización de audio',
-			'videoSettings.subtitleSync' => 'Sincronización de subtítulos',
+			'videoSettings.audioSync' => 'Retraso de audio',
+			'videoSettings.subtitleSync' => 'Retraso de subtítulos',
 			'videoSettings.hdr' => 'HDR',
 			'videoSettings.audioOutput' => 'Salida de audio',
 			'videoSettings.performanceOverlay' => 'Indicador de rendimiento',
