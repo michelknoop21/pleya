@@ -17,6 +17,16 @@ Roadmap A-06, branch `claude/app-nul-van-nul`.
   blijft zo gezien als er een aflevering verdwijnt.
 - Heeft een titel op een server geen afleveringen en op een andere wel, dan telt de gevulde kopie.
 
+## [2026-12-22] Relay naar een ondersteunde Go-versie
+
+Onderhoud uit Roadmap A-26, branch `claude/onderhoud-relay`.
+
+- De relay (`server/`, `ice.pleya.app`) bouwt met een ondersteunde Go-versie, vastgezet op patch en
+  digest. Nieuwe tests leggen vast wat hij van de standaardbibliotheek erft.
+- De pagina's na het koppelen van MyAnimeList of AniList noemen nu Pleya.
+- CI bouwt en test de relay, op dezelfde Go als de container.
+- `server/README.md` beschrijft bijwerken en terugzetten.
+
 ## [2026-12-22] Meer info in Verder kijken opent de titel (Apple TV)
 
 Roadmap A-11, CW-INFO1, branch `claude/oude-fixes-1`. Overgenomen uit PR #602.
