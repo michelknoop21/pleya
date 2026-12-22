@@ -40,13 +40,13 @@ exec sleep 3600
 
 // transcodeEnv is een omgeving met een omzetter die de stub gebruikt. De manager
 // komt mee terug voor tests die in de sessiemap willen kijken.
-func transcodeEnv(t *testing.T, max int) (*env, *transcode.Manager) {
+func transcodeEnv(t *testing.T, max int, opts ...envOption) (*env, *transcode.Manager) {
 	t.Helper()
-	return transcodeEnvHW(t, max, transcode.HWNone, "")
+	return transcodeEnvHW(t, max, transcode.HWNone, "", opts...)
 }
 
 // transcodeEnvHW kiest ook de hardwarestatus die de manager meldt.
-func transcodeEnvHW(t *testing.T, max int, hw transcode.HWAccel, reason string) (*env, *transcode.Manager) {
+func transcodeEnvHW(t *testing.T, max int, hw transcode.HWAccel, reason string, opts ...envOption) (*env, *transcode.Manager) {
 	t.Helper()
 	dir := t.TempDir()
 	stub := filepath.Join(dir, "ffmpeg")
@@ -62,7 +62,7 @@ func transcodeEnvHW(t *testing.T, max int, hw transcode.HWAccel, reason string) 
 		t.Fatal(err)
 	}
 	t.Cleanup(m.Close)
-	e := newEnv(t, func(o *api.Options) { o.Transcode = m })
+	e := newEnv(t, append([]envOption{func(o *api.Options) { o.Transcode = m }}, opts...)...)
 	e.setup(e.putSetupCode())
 	e.hasTranscoder = true
 	return e, m
