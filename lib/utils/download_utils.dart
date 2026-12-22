@@ -39,9 +39,10 @@ class DownloadResult {
   });
 
   /// Whether the outcome says more than the download button shows by itself:
-  /// a sync rule, or more than one item queued. One film or episode going into
-  /// the queue is visible on the button that was pressed.
-  bool get saysMoreThanTheButton => syncRuleCreated || syncRuleUpdated || count > 1;
+  /// a sync rule, or anything but exactly one item queued. One film or episode
+  /// going into the queue is visible on the button that was pressed; nothing
+  /// queued at all leaves the button as it was, so that still gets its notice.
+  bool get saysMoreThanTheButton => syncRuleCreated || syncRuleUpdated || count != 1;
 
   String toSnackBarMessage() {
     if (syncRuleUpdated) return t.downloads.syncRuleUpdated;

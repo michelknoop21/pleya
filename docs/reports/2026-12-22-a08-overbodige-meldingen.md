@@ -8,12 +8,12 @@ staat de melding voor de knoppen, terwijl de knop zelf al omslaat.
 Geen melding als het resultaat zichtbaar is op de plek waar je tikte. Fouten, offline-varianten,
 acties waarvan het resultaat niet in beeld is en gebeurtenissen op de achtergrond houden hun melding.
 
-## Weggehaald (20 aanroepen, 2 stiller)
+## Weggehaald (18 aanroepen weg, 2 kijklijstknoppen stil, 2 downloadmeldingen voorwaardelijk)
 
 | Plek | Melding | Wat de bevestiging nu is |
 | --- | --- | --- |
 | Detailpagina (mobiel, desktop, tv offline) | gemarkeerd als bekeken of onbekeken | de knop slaat om, met de bestaande tik |
-| Detailpagina | download van één film of aflevering gestart, opnieuw gestart (2), hervat, gewist (2) | de downloadknop toont de stand; meerdere afleveringen en synchronisatieregels melden nog wel |
+| Detailpagina | download gestart waarbij precies één titel in de wachtrij komt (ook een seizoen met één aflevering), opnieuw gestart (2), hervat, gewist (2) | de downloadknop toont de stand; meerdere afleveringen, synchronisatieregels en "niets in de wachtrij gekomen" melden nog wel |
 | Detailpagina, tv en mobiel | op of van de kijklijst | de knop slaat om (`announce: false`) |
 | Collectie | item verwijderd; collectie verwijderd | het item verdwijnt; het scherm sluit en het overzicht ververst |
 | Afspeellijst | item verwijderd | het item verdwijnt |
@@ -42,7 +42,8 @@ resultaat niet zeker in beeld. Positie en opmaak van de kaart zijn een apart voo
 - Nieuwe test `clearing the logs empties the list without a notice`; rood met de oude code.
 - Nieuwe test `test/utils/download_result_test.dart` voor wanneer een download nog meldt.
 - Review door een onafhankelijke stoel: geen Critical, zes Important. Vier meldingen teruggezet, de
-  gewone download van één titel alsnog stil gemaakt.
+  gewone download van één titel alsnog stil gemaakt. Herreview van de fixronde: één Important (bij nul
+  items viel de melding weg terwijl de knop niet verandert), verwerkt met een test.
 - `scripts/ci_checks.sh`: groen op native format na (`swift-format` ontbreekt in de cloudomgeving).
 
 ## Zorgen

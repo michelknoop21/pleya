@@ -9,6 +9,10 @@ void main() {
       expect(const DownloadResult(count: 1).saysMoreThanTheButton, isFalse);
     });
 
+    test('nothing queued leaves the button as it was, so it still answers', () {
+      expect(const DownloadResult(count: 0).saysMoreThanTheButton, isTrue);
+    });
+
     test('several episodes carry a count the button does not show', () {
       expect(const DownloadResult(count: 8).saysMoreThanTheButton, isTrue);
     });
