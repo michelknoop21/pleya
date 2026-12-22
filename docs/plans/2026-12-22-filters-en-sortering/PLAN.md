@@ -55,7 +55,7 @@ Stand op 22 december 2026, alles als concept-PR en niet gemerged:
 
 - Punt 1, 2 en 12 (de sortering; het ontbrekende sorteermenu niet) staan in #768, samen met een labelfilter op Pleya Server dat op dezelfde manier wegviel als de jaarfilter.
 - Punt 4, 7 en 8 staan in #770.
-- Punt 5 en 6 zijn geen fout maar een vastgelegde keuze: de code zegt bij `initialFilterOverride` dat een bewuste wijziging tijdens zo'n bezoek wordt bewaard "like any other". Ze zijn daarom keuze F10 geworden.
+- Punt 5 en 6 waren geen fout maar een vastgelegde keuze (inmiddels vervangen via F10, #772): de code zegt bij `initialFilterOverride` dat een bewuste wijziging tijdens zo'n bezoek wordt bewaard "like any other". Ze zijn daarom keuze F10 geworden.
 - Punt 13 wacht op een meting: de samenvoeging gaat ervan uit dat elke server in dezelfde volgorde aanlevert als de sleutel van de client. Wie de sleutel wijzigt zonder te weten hoe Plex en Jellyfin "Élite" sorteren, verplaatst de fout.
 
 Eerst live meten, dan pas wijzigen: hoe Plex, Jellyfin en Emby een titel met accenten en een niet-Latijnse titel sorteren (punt 13); welke waarde de bibliotheek-filtersheet voor een Plex-genre bewaart, id of naam (punt 3); of Plex in Alle films/series de genrenaam of het id verwacht
@@ -63,6 +63,8 @@ Eerst live meten, dan pas wijzigen: hoe Plex, Jellyfin en Emby een titel met acc
 audiotaalfilter uitvoeren.
 
 ## Fase 2: één bediening (keuzes voor Michel)
+
+Gekozen door Michel op 22 december 2026, volgens de aanbeveling: F1, F2, F3 en F10. F10 is gebouwd in concept-PR #772 (besluit DEC-XXX, catalogusbezoek). F4 tot en met F9 staan nog open.
 
 | # | Vraag | Aanbeveling |
 | --- | --- | --- |
