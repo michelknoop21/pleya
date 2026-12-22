@@ -24,7 +24,7 @@ Stand: 22 december 2026.
 | Links van Tautulli en Aanvragen | Mogen die links, met de sleutel erin, via iCloud tussen je apparaten mee? Advies: alleen via de iCloud-sleutelhanger, met een aangepaste tekst op de site. | De rest van PR #623 |
 | Verder kijken op Apple TV | Moet kort Select op een film direct afspelen? Nu opent de filmpagina. Advies: ja. | Een kleine aanpassing na PR #754, de opvolger van PR #602 |
 | Oude PR's #534 en #469 | Mogen ze dicht? De branches blijven staan. Advies: ja. | Opruimen |
-| Oude PR's #602, #348 en #663 | Mogen ze dicht? Hun bruikbare delen staan sinds PR #754 op `main`; de branches blijven staan. Advies: ja. | Opruimen |
+| Oude PR's #602, #348 en #663 | Mogen ze dicht? Het gaat om Meer info bij Verder kijken, de limietmelding van Big P en de dubbele titels in Verder kijken. Hun bruikbare delen staan sinds PR #754 op `main`; de branches blijven staan. Advies: ja. | Opruimen |
 | PR #752 (Trakt-adres) | Mag hij dicht zodra PR #756 gemerged is? Dezelfde wijziging zit daarin. Advies: ja. | Opruimen |
 | Afleveringen zonder bewijs | Kan Pleya niet zien of twee afleveringen dezelfde zijn, dan koppelt het op nummer, zoals nu. Strenger is veiliger, maar kost veel gewone series hun gedeelde kijkstatus. Advies: zo laten; het wordt zo gebouwd. | Alleen iets als je het anders wilt |
 | Je eigen monitor | Trakt, Simkl, Seerr, Tautulli, OpenRouter en Ollama toevoegen aan je compatibiliteitsmonitor. | Wijzigingen bij die diensten op tijd zien |
