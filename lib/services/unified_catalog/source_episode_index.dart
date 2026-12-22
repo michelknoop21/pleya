@@ -22,9 +22,12 @@ import '../../media/media_version.dart';
 import '../../media/unified/unified_media_source.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/media_server_timeouts.dart';
-import 'episode_print.dart';
 
 typedef EpisodeCoordinate = ({int season, int episode});
+
+/// How far the running times of one file may lie apart on two servers, in
+/// milliseconds. Jellyfin cuts its ticks off, Plex rounds.
+const sameFileSlackMs = 1000;
 
 /// The coordinate of [item]. Null for anything but an episode with both
 /// numbers: an episode without them has no identity outside its own server.
@@ -126,17 +129,17 @@ class SourceEpisodes {
   /// two episodes of one evening share a date too. The rows out of the lists
   /// are compared, because a page's own row can lack their numbers.
   ///
-  /// What all of that leaves unknown, the running times may still settle
-  /// ([_matchOnPrint]). They never overrule a number or a date.
+  /// What all of that leaves unknown, one file on both servers still settles
+  /// ([_matchOnFile]). It never overrules a number or a date.
   static EpisodeMatch match(MediaItem mine, SourceEpisodes? mineIn, MediaItem theirs, SourceEpisodes? theirsIn) {
     final match = matchOnProof(mine, mineIn, theirs, theirsIn);
     if (match != EpisodeMatch.unknown || mineIn == null || theirsIn == null) return match;
-    return mineIn._matchOnPrint(mine, theirs, theirsIn);
+    return mineIn._matchOnFile(mine, theirs, theirsIn);
   }
 
-  /// [match] without the running times: what provider numbers, dates and a
-  /// number found elsewhere prove. Where copies of three servers are weighed
-  /// against each other, this outranks what only the print says.
+  /// [match] without the files: what provider numbers, dates and a number
+  /// found elsewhere prove. Where copies of three servers are weighed against
+  /// each other, this outranks what only a file says.
   static EpisodeMatch matchOnProof(MediaItem mine, SourceEpisodes? mineIn, MediaItem theirs, SourceEpisodes? theirsIn) {
     final match = _matchOnOwnProof(mine, mineIn, theirs, theirsIn);
     if (match != EpisodeMatch.unknown || mineIn == null || theirsIn == null) return match;
@@ -165,49 +168,16 @@ class SourceEpisodes {
   }
 
   /// What the files say about [mine] and [theirs], two rows at one number that
-  /// carry no number of their own and no telling date (DEC-XXX "De afdruk van
-  /// een seizoen"). One file on both servers is one episode. Else the running
-  /// times of the season decide, where they stand alone ([SeasonPrint]). Not
-  /// for a Special: servers number those apart so often that a fit by chance
-  /// is too likely, and there the number does not couple by itself.
-  EpisodeMatch _matchOnPrint(MediaItem mine, MediaItem theirs, SourceEpisodes theirsIn) {
-    final at = episodeCoordinateOf(mine);
+  /// carry no number of their own and no telling date (DEC-XXX "Hetzelfde
+  /// bestand is dezelfde aflevering"). One file on both servers is one episode.
+  /// Nothing else is read from sizes or running times: what else they suggest
+  /// cannot be told from chance.
+  EpisodeMatch _matchOnFile(MediaItem mine, MediaItem theirs, SourceEpisodes theirsIn) {
     final a = _listed(mine);
     final b = theirsIn._listed(theirs);
-    if (at == null || a == null || b == null || episodeCoordinateOf(theirs) != at) return EpisodeMatch.unknown;
-    if (_holdsSameFile(a, b, theirsIn)) return EpisodeMatch.same;
-    if (isSpecialSeasonNumber(at.season)) return EpisodeMatch.unknown;
-    final match = _printOf(at.season, theirsIn).at(at.episode);
-    // Both servers date the two on one day, and nothing else on that day: the
-    // dates stand for the number, and running times do not outweigh them.
-    return match == EpisodeMatch.different && _datedAlone(a) && theirsIn._datedAlone(b) && !airedOnOtherDays(a, b)
-        ? EpisodeMatch.unknown
-        : match;
+    if (a == null || b == null || episodeCoordinateOf(mine) != episodeCoordinateOf(theirs)) return EpisodeMatch.unknown;
+    return _holdsSameFile(a, b, theirsIn) ? EpisodeMatch.same : EpisodeMatch.unknown;
   }
-
-  final Expando<Map<int, SeasonPrint>> _prints = Expando();
-
-  SeasonPrint _printOf(int season, SourceEpisodes theirsIn) =>
-      (_prints[theirsIn] ??= {})[season] ??= SeasonPrint(_timesOf(season), theirsIn._timesOf(season));
-
-  /// The episode here that [theirs] is under another number of its season, on
-  /// running time. The print that says a number moved also says where to: a
-  /// mark on the season must still reach the episode there.
-  MediaItem? _elsewhereOnPrint(MediaItem theirs, SourceEpisodes theirsIn) {
-    final at = episodeCoordinateOf(theirs);
-    if (at == null || isSpecialSeasonNumber(at.season) || theirsIn._listed(theirs) == null) return null;
-    final number = _printOf(at.season, theirsIn).movedFrom(at.episode);
-    final found = number == null ? null : this.at((season: at.season, episode: number));
-    if (found == null) return null;
-    return matchEpisodes(theirs, found, seriesWide: _wide(this, theirsIn)) == EpisodeMatch.different ? null : found;
-  }
-
-  Map<int, int?> _timesOf(int season) => {
-    for (final MapEntry(key: at, value: item) in _byCoordinate.entries)
-      if (at.season == season) at.episode: item.durationMs,
-  };
-
-  bool _datedAlone(MediaItem item) => _byDay[airDateOf(item)]?.length == 1;
 
   /// How many rows here hold a file of a size, in bytes.
   late final Map<int, int> _rowsBySize = () {
@@ -330,10 +300,8 @@ class SourceEpisodes {
 
   /// [_elsewhere], but a shared air date only counts in a season that is known
   /// to be [shifted]: a season out on one day has the date on every episode.
-  /// What neither finds, the running times may ([_elsewhereOnPrint]).
   MediaItem? _provenElsewhere(MediaItem theirs, SourceEpisodes theirsIn, Set<int> shifted) =>
-      (shifted.contains(theirs.parentIndex) ? _elsewhere(theirs, theirsIn) : _elsewhereOnNumber(theirs, theirsIn)) ??
-      _elsewhereOnPrint(theirs, theirsIn);
+      shifted.contains(theirs.parentIndex) ? _elsewhere(theirs, theirsIn) : _elsewhereOnNumber(theirs, theirsIn);
 
   /// Whether [found] here really is [theirs], and not just an episode of the
   /// same day: this server must have as many of that day as the other one.

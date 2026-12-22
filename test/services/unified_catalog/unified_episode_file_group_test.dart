@@ -1,14 +1,16 @@
-/// Three servers and one mark: which copies it reaches when provider numbers
-/// and running times do not say the same (DEC-XXX "De afdruk van een seizoen",
-/// punt 1). A number always outranks a running time. Found in review; the
-/// helpers are those of `unified_episode_match_test.dart`.
+/// Three servers and one mark: which copies it reaches when a provider number
+/// and a file do not say the same (DEC-XXX "Hetzelfde bestand is dezelfde
+/// aflevering"). A number always outranks a file. Found in review; the helpers
+/// are those of `unified_episode_match_test.dart`.
 library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pleya/media/media_backend.dart';
 import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
+import 'package:pleya/media/media_part.dart';
 import 'package:pleya/media/media_server_client.dart';
+import 'package:pleya/media/media_version.dart';
 import 'package:pleya/media/unified/canonical_media_identity.dart';
 import 'package:pleya/media/unified/source_coverage_state.dart';
 import 'package:pleya/media/unified/unified_media_source.dart';
@@ -127,49 +129,59 @@ Future<List<String>> _written(UnifiedTitlePlayback title, MediaItem item) async 
   for (final c in await title.copiesOf(item)) c.id,
 ];
 
-const _minutes = [52, 47, 58, 44, 61, 49];
+MediaItem _sized(MediaItem item, int bytes) => item.copyWith(
+  mediaVersions: [
+    MediaVersion(
+      id: 'v',
+      parts: [MediaPart(id: 'p', sizeBytes: bytes)],
+    ),
+  ],
+);
 
-/// Episode [n] with the numbers a server knows of it.
-MediaItem _known(String server, int n, {int? tmdb, String? imdb, List<int> minutes = _minutes}) =>
-    _ep(server, 1, n, 'e$n', minutes: minutes[n - 1]).copyWith(
-      raw: server == 'plex'
-          ? {
-              'Guid': [
-                if (tmdb != null) {'id': 'tmdb://$tmdb'},
-                if (imdb != null) {'id': 'imdb://$imdb'},
-              ],
-            }
-          : {
-              'ProviderIds': {'Tmdb': ?tmdb?.toString(), 'Imdb': ?imdb},
-            },
-    );
+MediaItem _withIds(MediaItem item, {int? tmdb, String? imdb}) => item.copyWith(
+  raw: item.backend == MediaBackend.plex
+      ? {
+          'Guid': [
+            if (tmdb != null) {'id': 'tmdb://$tmdb'},
+          ],
+        }
+      : {
+          'ProviderIds': {'Tmdb': ?tmdb?.toString(), 'Imdb': ?imdb},
+        },
+);
 
 void main() {
-  test('a copy proven on a number goes before one that only runs as long', () async {
-    // Plex knows tmdb, the second server only imdb, the third both. The second
-    // runs as long as Plex, and its imdb says it is not what the third has.
-    final plex = [for (var n = 1; n <= 6; n++) _known('plex', n, tmdb: n)];
-    final jf = [for (var n = 1; n <= 6; n++) _known('jf', n, imdb: n == 3 ? 'tt99' : null)];
-    final third = [for (var n = 1; n <= 6; n++) _known('third', n, tmdb: n, imdb: n == 3 ? 'tt3' : null)];
-    expect(await _written(_title('plex', plex: plex, jf: jf, third: third), plex[2]), ['third:e3']);
+  // Plex knows tmdb, the second server only imdb, the third both. The second
+  // holds the same file as Plex, and its imdb says it is not what the third has.
+  List<MediaItem> second({required bool sameFile}) => [
+    for (var n = 1; n <= 3; n++)
+      _sized(_withIds(_ep('jf', 1, n, 'e$n'), imdb: 'tt9$n'), sameFile ? 1000 + n : 5000 + n),
+  ];
+  final plex = [for (var n = 1; n <= 3; n++) _sized(_withIds(_ep('plex', 1, n, 'e$n'), tmdb: n), 1000 + n)];
+  final third = [for (var n = 1; n <= 3; n++) _withIds(_ep('third', 1, n, 'e$n'), tmdb: n, imdb: 'tt$n')];
+
+  test('a copy proven on a number goes before one that is the same file', () async {
+    final title = _title('plex', plex: plex, jf: second(sameFile: true), third: third);
+    expect(await _written(title, plex[1]), ['third:e2']);
   });
 
-  test('running times that contradict each other cost no proven copy its place', () async {
-    // Plex knows tmdb and imdb, the second server tmdb, the third imdb: both
-    // proven. On the third, 3 and 4 run as each other's.
-    const swapped = [52, 47, 44, 58, 61, 49];
-    final plex = [for (var n = 1; n <= 6; n++) _known('plex', n, tmdb: n, imdb: 'tt$n')];
-    final jf = [for (var n = 1; n <= 6; n++) _known('jf', n, tmdb: n)];
-    final third = [for (var n = 1; n <= 6; n++) _known('third', n, imdb: 'tt$n', minutes: swapped)];
-    expect(await _written(_title('plex', plex: plex, jf: jf, third: third), plex[2]), ['jf:e3', 'third:e3']);
-  });
-
-  test('without numbers the running times do decide who shares the mark', () async {
-    const swapped = [52, 47, 44, 58, 61, 49];
-    final plex = [for (var n = 1; n <= 6; n++) _known('plex', n)];
-    final jf = [for (var n = 1; n <= 6; n++) _known('jf', n)];
-    final third = [for (var n = 1; n <= 6; n++) _known('third', n, minutes: swapped)];
-    expect(await _written(_title('plex', plex: plex, jf: jf, third: third), plex[2]), ['jf:e3']);
-    expect(await _written(_title('plex', plex: plex, jf: jf, third: third), plex[0]), ['jf:e1', 'third:e1']);
+  test('the same file goes before a copy nothing is known of', () async {
+    // The third knows only imdb now: unknown to Plex, and not what the second has.
+    final loose = [for (var n = 1; n <= 3; n++) _withIds(_ep('third', 1, n, 'e$n'), imdb: 'tt$n')];
+    final swapped = _title(
+      'plex',
+      plex: plex,
+      jf: loose.map((e) => e.copyWith(id: 'jf:${e.title}', serverId: 'jf')).toList(),
+      third: second(sameFile: true).map((e) => e.copyWith(id: 'third:${e.title}', serverId: 'third')).toList(),
+    );
+    expect(await _written(swapped, plex[1]), ['third:e2']);
+    // Without the file the source order decides, as before.
+    final plain = _title(
+      'plex',
+      plex: plex,
+      jf: loose.map((e) => e.copyWith(id: 'jf:${e.title}', serverId: 'jf')).toList(),
+      third: second(sameFile: false).map((e) => e.copyWith(id: 'third:${e.title}', serverId: 'third')).toList(),
+    );
+    expect(await _written(plain, plex[1]), ['jf:e2']);
   });
 }

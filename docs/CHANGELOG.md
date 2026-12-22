@@ -4,26 +4,21 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
-## [2026-12-22] Unified: speelduur en bestandsgrootte als extra bewijs voor een aflevering
+## [2026-12-22] Unified: hetzelfde bestand op twee servers is dezelfde aflevering
 
-DEC-XXX (De afdruk van een seizoen beslist alleen waar nummers en datums zwijgen), Roadmap A-07 onder
-A-26, branch `claude/aflevering-afdruk`. Gebouwd en één reviewronde verwerkt; niet op een echte server
-gemeten.
+DEC-XXX (Hetzelfde bestand is dezelfde aflevering; op speelduur alleen wordt niets beslist), Roadmap
+A-07 onder A-26, branch `claude/aflevering-afdruk`. Twee reviewrondes; niet op een echte server gemeten.
 
-- Zeggen nummers en datums niets over twee afleveringen, dan kijkt Pleya naar wat elke server toch al
-  meestuurt: hetzelfde bestand (grootte op de byte, duur binnen een seconde) is dezelfde aflevering.
-- Lopen de speelduren in een seizoen genoeg uiteen, dan ziet Pleya daaraan of een nummer op twee
-  servers dezelfde aflevering is of een plek verschoven. Dat werkt ook voor Pleya Server, die geen
-  nummers en datums stuurt. Is een aflevering verschoven, dan volgt een markering op het seizoen haar
-  naar het andere nummer.
-- Een eigen nummer of datum gaat altijd voor, ook tussen drie servers.
-- Bij twijfel verandert er niets: series met afleveringen van gelijke lengte, seizoenen van een of twee
-  afleveringen, Specials, een PAL-kopie of een versie zonder intro blijven op het nummer koppelen.
-- Niet foutloos. Simulatie met vaste seed, 72.800 seizoenen en 888.407 paren: 0 keer een goede
-  koppeling verloren, 23 keer twee verschillende afleveringen gelijk genoemd. Dat laatste alleen waar
-  een nummer op beide servers een andere aflevering is van toevallig dezelfde lengte (0,2 tot 0,8% van
-  zulke seizoenen); het nummer koppelt die vandaag ook. De simulatie van de reviewer vond 3 seizoenen
-  op 720.000 waar een goede koppeling wel verloren ging.
+- Zeggen nummers en datums niets over twee afleveringen op hetzelfde nummer, en hebben beide servers
+  hetzelfde bestand (grootte op de byte, duur binnen een seconde, op één rij per lijst), dan geldt dat
+  als bewijs. Merkbaar bij Specials tussen Plex, Jellyfin en Emby: dezelfde Special kan nu van server
+  wisselen en meedoen bij een markering. Een eigen nummer of datum gaat altijd voor.
+- Voor Pleya Server en de lokale map verandert er niets: die sturen geen grootte of geen duur.
+- Geprobeerd en geschrapt: afleveringen herkennen aan de speelduren van een seizoen. Bij het markeren
+  van een seizoen gingen goede markeringen verloren en kwamen er in zeldzame gevallen foute bij; dat
+  was met speelduur alleen niet dicht te krijgen. De reden en de cijfers staan in het besluit.
+- Acceptatietest in de repo: 1.500 verzonnen seizoenen op drie servers, 0 goede markeringen verloren en
+  0 foute erbij tegenover het gedrag zonder deze regel.
 
 ## [2026-12-22] Unified: een afleveringsnummer koppelt niet meer op eigen houtje
 
