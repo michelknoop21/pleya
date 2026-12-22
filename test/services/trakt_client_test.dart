@@ -7,6 +7,7 @@ import 'package:http/testing.dart';
 import 'package:pleya/services/trackers/tracker_exceptions.dart';
 import 'package:pleya/services/trackers/tracker_session.dart';
 import 'package:pleya/services/trakt/trakt_client.dart';
+import 'package:pleya/utils/app_logger.dart';
 
 int _now() => DateTime.now().millisecondsSinceEpoch ~/ 1000;
 
@@ -215,12 +216,156 @@ void main() {
       await ownerExpectation;
       await waiterExpectation;
 
-      expect(refreshPosts, 1);
+      expect(refreshPosts, 2, reason: 'one per address, not one per client');
       expect(ownerInvalidated, 1);
       expect(waiterInvalidated, 1);
 
       owner.dispose();
       waiter.dispose();
+    });
+  });
+
+  group('TraktClient OAuth addresses', () {
+    const invalidGrant = '{"error":"invalid_grant","error_description":"session not found"}';
+
+    /// Answers per host; the hosts asked are collected in [asked].
+    (TraktClient, List<String>, List<TrackerSession>, int Function()) build(
+      Map<String, FutureOr<http.Response> Function(http.Request)> hosts,
+    ) {
+      final asked = <String>[];
+      final updates = <TrackerSession>[];
+      var invalidated = 0;
+      final client = TraktClient(
+        _session(),
+        onSessionInvalidated: () => invalidated++,
+        onSessionUpdated: updates.add,
+        httpClient: MockClient((request) async {
+          expect(request.url.scheme, 'https');
+          expect(request.followRedirects, isFalse, reason: 'a redirect may not carry a token to another host');
+          asked.add('${request.url.host}${request.url.path}');
+          return await hosts[request.url.host]!(request);
+        }),
+      );
+      return (client, asked, updates, () => invalidated);
+    }
+
+    test('refresh and revoke go to auth.trakt.tv only', () async {
+      final (client, asked, updates, _) = build({
+        'auth.trakt.tv': (r) => http.Response(r.url.path == '/oauth/token' ? _tokenBody() : '', 200),
+      });
+      await client.refresh();
+      await client.revoke();
+      expect(asked, ['auth.trakt.tv/oauth/token', 'auth.trakt.tv/oauth/revoke']);
+      expect(updates.single.refreshToken, 'refresh-new');
+      client.dispose();
+    });
+
+    for (final refusal in [(400, invalidGrant), (400, '{"error":"invalid_request"}'), (403, 'blocked'), (404, '')]) {
+      test('a token refused with ${refusal.$1} ${refusal.$2} keeps working through the old address', () async {
+        final (client, asked, updates, invalidated) = build({
+          'auth.trakt.tv': (_) => http.Response(refusal.$2, refusal.$1),
+          'api.trakt.tv': (r) {
+            expect(json.decode(r.body), containsPair('refresh_token', 'refresh-old'));
+            return http.Response(_tokenBody(), 200);
+          },
+        });
+        await client.refresh();
+        expect(asked, ['auth.trakt.tv/oauth/token', 'api.trakt.tv/oauth/token']);
+        expect(invalidated(), 0);
+        expect(updates.single.refreshToken, 'refresh-new');
+        client.dispose();
+      });
+    }
+
+    for (final old in [(400, invalidGrant), (404, ''), (410, '')]) {
+      test('the session ends when both addresses are done with it (old: ${old.$1})', () async {
+        final (client, asked, _, invalidated) = build({
+          'auth.trakt.tv': (_) => http.Response(invalidGrant, 400),
+          'api.trakt.tv': (_) => http.Response(old.$2, old.$1),
+        });
+        await expectLater(client.refresh(), throwsA(isA<TrackerAuthException>()));
+        expect(asked, hasLength(2));
+        expect(invalidated(), 1);
+        client.dispose();
+      });
+    }
+
+    for (final old in [500, 429, 403]) {
+      test('an undecided old address ($old) keeps the session', () async {
+        final (client, _, _, invalidated) = build({
+          'auth.trakt.tv': (_) => http.Response(invalidGrant, 400),
+          'api.trakt.tv': (_) => http.Response('', old),
+        });
+        await expectLater(client.refresh(), throwsA(isA<TrackerAuthException>()));
+        expect(invalidated(), 0);
+        client.dispose();
+      });
+    }
+
+    test('invalid_grant from the old address alone does not end the session', () async {
+      final (client, _, _, invalidated) = build({
+        'auth.trakt.tv': (_) => http.Response('blocked', 403),
+        'api.trakt.tv': (_) => http.Response(invalidGrant, 400),
+      });
+      await expectLater(client.refresh(), throwsA(isA<TrackerAuthException>()));
+      expect(invalidated(), 0);
+      client.dispose();
+    });
+
+    for (final status in [500, 502, 429, 307]) {
+      test('a $status is not offered to a second address: the exchange may have happened', () async {
+        final (client, asked, _, invalidated) = build({
+          'auth.trakt.tv': (_) => http.Response('', status, headers: {'location': 'https://example.invalid/'}),
+        });
+        await expectLater(client.refresh(), throwsA(isA<TrackerAuthException>()));
+        expect(asked, ['auth.trakt.tv/oauth/token']);
+        expect(invalidated(), 0);
+        client.dispose();
+      });
+    }
+
+    test('a lost connection is not offered to a second address either', () async {
+      final (client, asked, _, invalidated) = build({'auth.trakt.tv': (_) => throw http.ClientException('gone')});
+      await expectLater(client.refresh(), throwsA(isA<http.ClientException>()));
+      expect(asked, ['auth.trakt.tv/oauth/token']);
+      expect(invalidated(), 0);
+      client.dispose();
+    });
+
+    test('a session that was renewed meanwhile is not refreshed at the old address', () async {
+      late final TraktClient client;
+      final (built, asked, _, _) = build({
+        'auth.trakt.tv': (_) {
+          client.updateSession(_session(accessToken: 'access-2', refreshToken: 'refresh-2'));
+          return http.Response(invalidGrant, 400);
+        },
+      });
+      client = built;
+      expect((await client.refresh()).refreshToken, 'refresh-2');
+      expect(asked, ['auth.trakt.tv/oauth/token']);
+      client.dispose();
+    });
+
+    test('no answer of a token route ends up in a log line or an error', () async {
+      final (client, _, _, _) = build({
+        'auth.trakt.tv': (_) => http.Response('{"error":"refresh-old x","refresh_token":"SECRET-1"}', 400),
+        'api.trakt.tv': (_) => http.Response('{"access_token":"SECRET-2",', 200),
+      });
+      MemoryLogOutput.clearLogs();
+      Object? error;
+      try {
+        await client.refresh();
+      } catch (e) {
+        error = e;
+      }
+      expect(error, isA<FormatException>());
+      final lines = MemoryLogOutput.getLogs().map((l) => '${l.message} ${l.error}').join('\n');
+      expect(lines, contains('HTTP 400'));
+      for (final text in [lines, '$error']) {
+        expect(text, isNot(contains('SECRET')));
+        expect(text, isNot(contains('refresh-old')));
+      }
+      client.dispose();
     });
   });
 

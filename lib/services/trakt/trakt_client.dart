@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
@@ -27,6 +26,9 @@ class TraktClient {
   /// is dead. Any other refusal (a client or request shape Trakt does not
   /// accept, a block in front of the API) keeps the session and is retried.
   static const Set<int> _permanentRefreshFailureStatuses = {400, 401};
+
+  /// Answers that mean the refresh token was not exchanged.
+  static const Set<int> _refusedRefreshStatuses = {400, 401, 403, 404, 410};
   static final Map<String, Future<TrackerSession>> _refreshesByToken = {};
 
   TrackerSession _session;
@@ -167,45 +169,44 @@ class TraktClient {
     return refresh;
   }
 
+  /// Refreshes at `auth.trakt.tv`, the documented address. A link made before
+  /// the move got its refresh token from the API host, and Trakt does not say
+  /// whether the new address knows it. So a token refused there is offered once
+  /// to the host that issued it, and the session only ends when both turn it
+  /// down.
+  ///
+  /// A refresh token works once, so the second offer is made only after an
+  /// answer that says no exchange took place. A timeout, a lost connection, a
+  /// 429 or a 5xx may hide a finished exchange and is retried later at the
+  /// first address.
   Future<TrackerSession> _doRefresh(String refreshToken) async {
     appLogger.d('Trakt: refreshing access token');
-    final tokenUri = Uri.parse(TraktConstants.tokenUrl);
-    final res = await _http.sendJson(
-      'POST',
-      tokenUri,
-      headers: TraktConstants.headers(),
-      body: {
-        'refresh_token': refreshToken,
-        'client_id': TraktConstants.clientId,
-        'grant_type': 'refresh_token',
-        'redirect_uri': _redirectUri,
-      },
-      timeout: TrackerConstants.refreshTimeout,
-      operation: 'Trakt token refresh',
-      allowedMethods: const {'POST'},
-    );
+    final res = await _postRefresh(TraktConstants.tokenUrl, refreshToken);
+    if (res.statusCode == 200) return _adoptRefreshed(res);
+    if (_session.refreshToken != refreshToken) return _keepNewerSession(res);
 
-    if (res.statusCode == 200) {
-      final body = json.decode(res.body) as Map<String, dynamic>;
-      _session = TrackerSession.fromTokenResponse(TrackerService.trakt, body).copyWith(username: _session.username);
-      onSessionUpdated?.call(_session);
-      return _session;
+    final refused = traktOAuthError(res.body) == 'invalid_grant';
+    var isPermanent = false;
+    if (_refusedRefreshStatuses.contains(res.statusCode)) {
+      appLogger.w('Trakt: refresh refused (${_describe(res)}), trying the previous address');
+      final legacy = await _postRefresh(TraktConstants.legacyTokenUrl, refreshToken);
+      if (legacy.statusCode == 200) return _adoptRefreshed(legacy);
+      if (_session.refreshToken != refreshToken) return _keepNewerSession(legacy);
+      appLogger.w('Trakt: previous address refused too (${_describe(legacy)})');
+      final legacyRefused = switch (legacy.statusCode) {
+        400 || 401 => traktOAuthError(legacy.body) == 'invalid_grant',
+        // The old route is gone: the verdict of the new address stands.
+        404 || 410 => true,
+        _ => false,
+      };
+      isPermanent = refused && _permanentRefreshFailureStatuses.contains(res.statusCode) && legacyRefused;
     }
 
-    if (_session.refreshToken != refreshToken) {
-      appLogger.d('Trakt: refresh failed (${res.statusCode}) after session update; keeping latest session');
-      return _session;
-    }
-
-    final isPermanent = _permanentRefreshFailureStatuses.contains(res.statusCode) && _isInvalidGrant(res.body);
-    if (!isPermanent && _permanentRefreshFailureStatuses.contains(res.statusCode)) {
-      appLogger.w('Trakt: refresh refused (${res.statusCode}) without invalid_grant, session kept: ${res.body}');
-    }
     if (isPermanent) {
-      appLogger.w('Trakt: refresh failed permanently (${res.statusCode}), session invalidated');
+      appLogger.w('Trakt: refresh failed permanently, session invalidated');
       onSessionInvalidated();
     } else {
-      appLogger.w('Trakt: refresh failed (${res.statusCode}), will retry later');
+      appLogger.w('Trakt: refresh failed (${_describe(res)}), session kept, will retry later');
     }
     throw TrackerAuthException(
       service: TrackerService.trakt,
@@ -215,14 +216,38 @@ class TraktClient {
     );
   }
 
-  static bool _isInvalidGrant(String body) {
-    try {
-      final decoded = json.decode(body);
-      return decoded is Map && decoded['error'] == 'invalid_grant';
-    } catch (_) {
-      return false;
-    }
+  Future<http.Response> _postRefresh(String url, String refreshToken) => _http.sendJson(
+    'POST',
+    Uri.parse(url),
+    headers: TraktConstants.headers(),
+    body: {
+      'refresh_token': refreshToken,
+      'client_id': TraktConstants.clientId,
+      'grant_type': 'refresh_token',
+      'redirect_uri': _redirectUri,
+    },
+    timeout: TrackerConstants.refreshTimeout,
+    operation: 'Trakt token refresh',
+    allowedMethods: const {'POST'},
+    followRedirects: false,
+  );
+
+  TrackerSession _adoptRefreshed(http.Response res) {
+    _session = TrackerSession.fromTokenResponse(
+      TrackerService.trakt,
+      decodeTraktTokens(res.body),
+    ).copyWith(username: _session.username);
+    onSessionUpdated?.call(_session);
+    return _session;
   }
+
+  TrackerSession _keepNewerSession(http.Response res) {
+    appLogger.d('Trakt: refresh failed (${res.statusCode}) after session update; keeping latest session');
+    return _session;
+  }
+
+  /// Status and error code; the body itself is never logged.
+  static String _describe(http.Response res) => 'HTTP ${res.statusCode} ${traktOAuthError(res.body) ?? ''}'.trim();
 
   /// Revoke the access token at Trakt. Best-effort; swallows network errors.
   Future<void> revoke() async {
@@ -235,6 +260,7 @@ class TraktClient {
         timeout: TrackerConstants.revokeTimeout,
         operation: 'Trakt token revoke',
         allowedMethods: const {'POST'},
+        followRedirects: false,
       );
     } catch (e) {
       appLogger.d('Trakt: revoke failed (non-fatal)', error: e);
