@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/edde746/plezy/pleya_server/internal/mediafile"
 )
 
 // Reason is een vaste, gesanitiseerde foutreden: veilig om rechtstreeks in
@@ -59,20 +61,27 @@ type Measurer struct {
 }
 
 // Measure analyseert stream streamIndex (het absolute ffprobe-indexnummer) van
-// path, op de gegeven basis. probeDurationMs is het bewijs uit media_files: een
+// src, op de gegeven basis. probeDurationMs is het bewijs uit media_files: een
 // pas die zijn duur niet ook echt gelezen heeft is niet ready, wat de reden ook
 // is (een kapotte decode, een afgebroken bestand, een timeout die net op tijd
 // exit-0 gaf).
 func (m *Measurer) Measure(
-	ctx context.Context, path string, streamIndex int, codec string, basis Basis, probeDurationMs int64,
+	ctx context.Context, src mediafile.Source, streamIndex int, codec string, basis Basis, probeDurationMs int64,
 ) (Measurement, error) {
 	ctx, cancel := context.WithTimeout(ctx, m.Timeout)
 	defer cancel()
 
+	input, err := src.Open()
+	if err != nil {
+		return Measurement{}, &MeasureError{Reason: ReasonProcessFailed, Detail: err}
+	}
+	defer input.Close()
+
 	args := []string{"-n", "19", m.FFmpegPath, "-nostdin", "-threads", "1"}
 	args = append(args, basis.DecodeArgs(codec)...)
+	args = append(args, mediafile.FormatArgs(src.Rel)...)
 	args = append(args,
-		"-i", path,
+		"-i", mediafile.FirstInput(),
 		"-map", fmt.Sprintf("0:%d", streamIndex),
 		"-vn", "-sn", "-dn",
 		"-af", "loudnorm=print_format=json",
@@ -82,6 +91,7 @@ func (m *Measurer) Measure(
 	)
 
 	cmd := exec.CommandContext(ctx, "nice", args...)
+	mediafile.Input(cmd, input)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr

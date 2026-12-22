@@ -173,7 +173,7 @@ func TestArtworkPinRestartChild(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if info, err := os.Stat(file.AbsPath); err != nil || info.Size() == 0 {
+	if info, err := os.Stat(file.Source.Path()); err != nil || info.Size() == 0 {
 		t.Fatal("cache niet herbouwd")
 	}
 	t.Log("pin herlezen en cache opgebouwd in nieuw proces")

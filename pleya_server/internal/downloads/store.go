@@ -21,6 +21,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/edde746/plezy/pleya_server/internal/id"
+	"github.com/edde746/plezy/pleya_server/internal/mediafile"
 )
 
 // ErrNotFound: de download bestaat niet, of is van een ander.
@@ -170,13 +171,18 @@ type Fingerprint struct {
 	MtimeNS int64
 }
 
-// Stat leest de Fingerprint van een pad.
-func Stat(path string) (Fingerprint, error) {
-	info, err := os.Stat(path)
+// Of leest de Fingerprint uit de eigenschappen van een geopend bestand.
+func Of(info os.FileInfo) Fingerprint {
+	return Fingerprint{Size: info.Size(), MtimeNS: info.ModTime().UnixNano()}
+}
+
+// Stat leest de Fingerprint van een bronbestand.
+func Stat(src mediafile.Source) (Fingerprint, error) {
+	info, err := src.Stat()
 	if err != nil {
 		return Fingerprint{}, err
 	}
-	return Fingerprint{Size: info.Size(), MtimeNS: info.ModTime().UnixNano()}, nil
+	return Of(info), nil
 }
 
 // Matches zegt of de download nog bij het bestand op schijf hoort.
@@ -188,21 +194,22 @@ func (d Download) Matches(fp Fingerprint) bool {
 // Fingerprint van vóór het lezen terug. Verandert het bestand tijdens het
 // lezen, dan wijkt de Fingerprint van daarna af en geeft Sum een fout: een hash
 // over een bestand dat halverwege veranderde is nergens voor te gebruiken.
-func Sum(ctx context.Context, path string) (string, Fingerprint, error) {
-	before, err := Stat(path)
-	if err != nil {
-		return "", Fingerprint{}, err
-	}
-	f, err := os.Open(path)
+func Sum(ctx context.Context, src mediafile.Source) (string, Fingerprint, error) {
+	f, err := src.Open()
 	if err != nil {
 		return "", Fingerprint{}, err
 	}
 	defer f.Close()
+	info, err := f.Stat()
+	if err != nil {
+		return "", Fingerprint{}, err
+	}
+	before := Of(info)
 	h := sha256.New()
 	if _, err := io.Copy(h, &ctxReader{ctx: ctx, r: f}); err != nil {
 		return "", Fingerprint{}, err
 	}
-	after, err := Stat(path)
+	after, err := Stat(src)
 	if err != nil {
 		return "", Fingerprint{}, err
 	}

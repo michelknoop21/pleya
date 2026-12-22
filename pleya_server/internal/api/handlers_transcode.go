@@ -59,8 +59,16 @@ func (s *Server) startTranscode(w http.ResponseWriter, r *http.Request, plan pla
 		return nil, false
 	}
 
+	// Een bron die weg is of buiten de bibliotheek uitkomt is geen mislukte
+	// omzetting en geen beschadigd bestand.
+	probe, _, ok := s.openMedia(w, file.Source)
+	if !ok {
+		return nil, false
+	}
+	probe.Close()
+
 	job := transcode.Job{
-		InputPath:           file.AbsPath,
+		Input:               file.Source,
 		SubtitlePath:        plan.SubtitlePath,
 		SubtitleBitmap:      plan.SubtitleBitmap,
 		SubtitleStreamIndex: plan.SubtitleStream,
@@ -84,6 +92,9 @@ func (s *Server) startTranscode(w http.ResponseWriter, r *http.Request, plan pla
 	case errors.Is(err, transcode.ErrBusy):
 		writeError(w, s.log, CodeTranscodeBusy, "all transcode sessions are in use", nil)
 		return nil, false
+	case errors.Is(err, transcode.ErrFull):
+		writeError(w, s.log, CodeStorageFull, "the transcode directory is at its quota", nil)
+		return nil, false
 	case errors.Is(err, transcode.ErrStopped):
 		writeError(w, s.log, CodeTranscodeFailed, "the playback session was stopped while it started", nil)
 		return nil, false
@@ -94,7 +105,7 @@ func (s *Server) startTranscode(w http.ResponseWriter, r *http.Request, plan pla
 		// wel, dan lag het aan de omzetter; lukt die ook niet, dan helpt geen
 		// enkele nieuwe poging en hoort de client dat te horen.
 		if s.opts.Prober != nil {
-			if _, probeErr := s.opts.Prober.Probe(r.Context(), file.AbsPath); probeErr != nil {
+			if _, probeErr := s.opts.Prober.Probe(r.Context(), file.Source); probeErr != nil {
 				s.log.Warn("bronbestand is niet te analyseren", "version", versionID.String(), "error", probeErr.Error())
 				writeError(w, s.log, CodeFileCorrupt, "the source file of this version is damaged",
 					map[string]any{"version_id": versionID.String()})

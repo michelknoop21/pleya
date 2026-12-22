@@ -58,17 +58,17 @@ func ValidateMetadataOverrides(fields map[string]json.RawMessage) error {
 			}
 		case "genres":
 			var values []string
-			if string(raw) == "null" || json.Unmarshal(raw, &values) != nil || len(values) > 50 {
+			if string(raw) == "null" || json.Unmarshal(raw, &values) != nil || len(values) > maxGenres {
 				return ErrInvalidOverride
 			}
 			for _, v := range values {
-				if strings.TrimSpace(v) == "" || utf8.RuneCountInString(v) > 100 {
+				if strings.TrimSpace(v) == "" || utf8.RuneCountInString(v) > maxGenreRunes {
 					return ErrInvalidOverride
 				}
 			}
 		case "people":
 			var values []map[string]json.RawMessage
-			if string(raw) == "null" || json.Unmarshal(raw, &values) != nil || len(values) > 100 {
+			if string(raw) == "null" || json.Unmarshal(raw, &values) != nil || len(values) > maxPeople {
 				return ErrInvalidOverride
 			}
 			for _, v := range values {
@@ -89,19 +89,19 @@ func ValidateMetadataOverrides(fields map[string]json.RawMessage) error {
 							return ErrInvalidOverride
 						}
 					}
-					if !ok || string(r) == "null" || json.Unmarshal(r, &text) != nil || (k != "character" && strings.TrimSpace(text) == "") || utf8.RuneCountInString(text) > 200 {
+					if !ok || string(r) == "null" || json.Unmarshal(r, &text) != nil || (k != "character" && strings.TrimSpace(text) == "") || utf8.RuneCountInString(text) > maxPersonRunes {
 						return ErrInvalidOverride
 					}
 				}
 			}
 		default:
 			var text string
-			max := 20000
+			max := maxSummaryRunes
 			if field == "title" {
-				max = 500
+				max = maxTitleRunes
 			}
 			if field == "content_rating" {
-				max = 100
+				max = maxContentRatingRunes
 			}
 			if string(raw) == "null" || json.Unmarshal(raw, &text) != nil || utf8.RuneCountInString(text) > max || (field == "title" && strings.TrimSpace(text) == "") {
 				return ErrInvalidOverride

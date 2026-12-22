@@ -1,12 +1,13 @@
 package scanner
 
 import (
+	"cmp"
 	"context"
 	"io/fs"
-	"os"
-	"path/filepath"
+	"path"
 	"strings"
 
+	"github.com/edde746/plezy/pleya_server/internal/mediafile"
 	"github.com/edde746/plezy/pleya_server/internal/nameparse"
 )
 
@@ -40,67 +41,102 @@ var skipDirs = map[string]bool{
 // Fouten op losse mappen zijn geen scanfout: een map waar deze uid niet in mag
 // hoort gemeld te worden, niet de hele ronde af te breken. Een fout op de root
 // zelf is dat wel, want dan is er niets gescand en zou alles verdwenen lijken.
+//
+// Een koppeling die buiten de root uitkomt, en alles wat geen gewoon bestand is,
+// wordt overgeslagen en gemeld met een fout waarvoor mediafile.Refused waar is.
+// Zo'n overgeslagen pad is gezien en geen gat in de wandeling. Een koppeling
+// binnen de root telt als het bestand waar hij op uitkomt; mappen worden nooit
+// via een koppeling bezocht.
 func Walk(ctx context.Context, root string, onEntry func(Entry) error, onProblem func(path string, err error)) error {
-	if _, err := os.Stat(root); err != nil {
+	return walkIn(ctx, mediafile.Source{Root: root}, onEntry, onProblem)
+}
+
+func walkIn(ctx context.Context, src mediafile.Source, onEntry func(Entry) error, onProblem func(path string, err error)) error {
+	r, err := src.OpenRoot()
+	if err != nil {
 		return err
 	}
+	defer r.Close()
+	if onProblem == nil {
+		onProblem = func(string, error) {}
+	}
+	problem := func(rel string, err error) { onProblem(path.Join(src.Root, rel), err) }
 
-	return filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
-		if ctx.Err() != nil {
-			return ctx.Err()
+	var walk func(dir string) error
+	walk = func(dir string) error {
+		if err := ctx.Err(); err != nil {
+			return err
 		}
+		entries, err := r.ReadDir(cmp.Or(dir, "."))
 		if err != nil {
-			if onProblem != nil {
-				onProblem(path, err)
+			problem(dir, err)
+			return nil
+		}
+		for _, d := range entries {
+			if err := ctx.Err(); err != nil {
+				return err
 			}
-			if d != nil && d.IsDir() {
-				return fs.SkipDir
+			name := d.Name()
+			rel := path.Join(dir, name)
+			if d.IsDir() {
+				if skipDirs[strings.ToLower(name)] || strings.HasPrefix(name, ".") {
+					continue
+				}
+				if err := walk(rel); err != nil {
+					return err
+				}
+				continue
 			}
-			return nil
-		}
-
-		name := d.Name()
-		if d.IsDir() {
-			if path != root && (skipDirs[strings.ToLower(name)] || strings.HasPrefix(name, ".")) {
-				return fs.SkipDir
+			if strings.HasPrefix(name, ".") {
+				continue
 			}
-			return nil
-		}
-		if strings.HasPrefix(name, ".") || strings.HasPrefix(name, "._") {
-			return nil
-		}
-
-		kind := nameparse.Classify(name)
-		if kind == nameparse.KindOther {
-			return nil
-		}
-
-		info, statErr := d.Info()
-		if statErr != nil {
-			if onProblem != nil {
-				onProblem(path, statErr)
+			kind := nameparse.Classify(name)
+			link := d.Type()&fs.ModeSymlink != 0
+			if kind == nameparse.KindOther && !link {
+				continue
 			}
-			return nil
-		}
 
-		rel, relErr := filepath.Rel(root, path)
-		if relErr != nil {
-			return nil
-		}
-		rel = filepath.ToSlash(rel)
+			info, err := d.Info()
+			if err != nil {
+				problem(rel, err)
+				continue
+			}
+			// De inode blijft die van de koppeling zelf: twee paden met de inode van
+			// hetzelfde doel zouden als een hernoeming gelezen worden.
+			inode := inodeOf(info)
+			if link {
+				target, err := r.Stat(rel)
+				if mediafile.Refused(err) {
+					problem(rel, err)
+					continue
+				}
+				if err == nil {
+					info = target
+				}
+				// Een koppeling binnen de root waarvan het doel nu niet te lezen is
+				// blijft een gezien pad: dat is geen verdwenen bestand.
+			}
+			if kind == nameparse.KindOther {
+				continue
+			}
+			if !info.Mode().IsRegular() && info.Mode()&fs.ModeSymlink == 0 {
+				problem(rel, mediafile.ErrNotRegular)
+				continue
+			}
 
-		entry := Entry{
-			RelPath: rel,
-			Dir:     filepath.ToSlash(filepath.Dir(rel)),
-			Base:    strings.TrimSuffix(name, filepath.Ext(name)),
-			Kind:    kind,
-			Size:    info.Size(),
-			Mtime:   info.ModTime().Unix(),
-			Inode:   inodeOf(info),
+			if err := onEntry(Entry{
+				RelPath: rel,
+				Dir:     dir,
+				Base:    strings.TrimSuffix(name, path.Ext(name)),
+				Kind:    kind,
+				Size:    info.Size(),
+				Mtime:   info.ModTime().Unix(),
+				Inode:   inode,
+			}); err != nil {
+				return err
+			}
 		}
-		if entry.Dir == "." {
-			entry.Dir = ""
-		}
-		return onEntry(entry)
-	})
+		return nil
+	}
+	return walk("")
 }

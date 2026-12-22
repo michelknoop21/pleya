@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/edde746/plezy/pleya_server/internal/audit"
 	"github.com/edde746/plezy/pleya_server/internal/backup"
 	"github.com/edde746/plezy/pleya_server/internal/id"
 )
@@ -176,6 +177,7 @@ func (s *Server) handleCreateBackup(w http.ResponseWriter, r *http.Request) {
 		s.writeBackupError(w, err)
 		return
 	}
+	s.auditEvent(r, auditCreateBackup, backupID.String(), audit.OutcomeOK, nil)
 	s.writeBackup(w, r, svc, backupID, http.StatusAccepted)
 }
 
@@ -212,6 +214,7 @@ func (s *Server) handleVerifyBackup(w http.ResponseWriter, r *http.Request) {
 		s.writeBackupError(w, err)
 		return
 	}
+	s.auditEvent(r, auditVerifyBackup, backupID.String(), audit.OutcomeOK, nil)
 	s.writeBackup(w, r, svc, backupID, http.StatusAccepted)
 }
 
@@ -248,6 +251,8 @@ func (s *Server) handleRestoreBackup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.Confirm != expected {
+		s.auditEvent(r, auditRestoreBackup, backupID.String(), audit.OutcomeDenied,
+			map[string]any{"reason": "confirm_mismatch"})
 		writeError(w, s.log, CodeConfirmMismatch, "the confirmation does not match",
 			map[string]any{"expected": expected})
 		return
@@ -277,10 +282,36 @@ func (s *Server) handleRestoreBackup(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			s.log.Error("restore mislukt", "backup", backupID.String(), "error", err.Error())
 		}
+		s.auditRestore(r, backupID, err)
 		if s.opts.AfterRestore != nil {
 			s.opts.AfterRestore(err)
 		}
 	}()
+}
+
+// auditRestore legt de restore vast ná afloop, want een regel van ervoor staat in
+// de database die net vervangen is. Mislukt de restore, dan is dat nog de oude
+// database en staat de regel daar.
+//
+// De beheerder of zijn sessie kan in de teruggezette database ontbreken. Zijn
+// id's gaan daarom ook mee in detail, en de kolommen blijven dan leeg.
+func (s *Server) auditRestore(r *http.Request, backupID id.ID, cause error) {
+	entry := audit.Entry{Source: audit.SourceHTTP, Operation: auditRestoreBackup,
+		Target: backupID.String(), Outcome: audit.OutcomeOK, Detail: map[string]any{}}
+	if cause != nil {
+		entry.Outcome = audit.OutcomeFailed
+	}
+	if claims, ok := claimsFromContext(r.Context()); ok {
+		entry.Detail["actor_user_id"], entry.Detail["actor_session_id"] = claims.Subject, claims.Sid
+		if userID, err := id.Parse(claims.Subject); err == nil {
+			entry.UserID = &userID
+		}
+		if sessionID, err := id.Parse(claims.Sid); err == nil {
+			entry.SessionID = &sessionID
+		}
+	}
+	entry.KnownActorOnly = true
+	s.auditWrite(r, entry)
 }
 
 // maintenanceGate laat tijdens een restore alleen /healthz door. /readyz zegt

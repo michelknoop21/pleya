@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/edde746/plezy/pleya_server/internal/id"
+	"github.com/edde746/plezy/pleya_server/internal/mediafile"
 )
 
 // ProviderArtwork is een afbeelding in CacheDir.
@@ -102,7 +103,7 @@ func (s *Store) ProviderArtworkFile(ctx context.Context, artworkID id.ID, cacheD
 	if err != nil {
 		return f, id.Nil, err
 	}
-	f.AbsPath = cacheDir + "/artwork/" + name
+	f.Source = mediafile.Local(cacheDir + "/artwork/" + name)
 	f.Role = RoleArtwork
 	return f, libraryID, nil
 }

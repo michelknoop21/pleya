@@ -136,6 +136,6 @@ func syncLibraries(ctx context.Context, store *catalog.Store, cfg *config.Config
 }
 
 // openStores bundelt de twee opslaglagen rond dezelfde pool.
-func openStores(pool *pgxpool.Pool) (*catalog.Store, *auth.Store) {
-	return catalog.NewStore(pool), auth.NewStore(pool)
+func openStores(pool *pgxpool.Pool, cfg *config.Config) (*catalog.Store, *auth.Store) {
+	return catalog.NewStore(pool).WithMounts(cfg.MediaDirs), auth.NewStore(pool)
 }

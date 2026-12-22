@@ -15,6 +15,7 @@ import (
 
 	"github.com/edde746/plezy/pleya_server/internal/catalog"
 	"github.com/edde746/plezy/pleya_server/internal/id"
+	"github.com/edde746/plezy/pleya_server/internal/mediafile"
 )
 
 // artworkContentTypes zijn de drie die het contract noemt.
@@ -106,7 +107,7 @@ func (s *Server) serveArtworkFile(w http.ResponseWriter, r *http.Request, file c
 	// als er bytes geleverd moeten worden.
 	step := 0
 	if width, err := strconv.Atoi(r.URL.Query().Get("width")); err == nil && width >= 1 && width <= 4096 {
-		step = s.opts.Artwork.Plan(file.AbsPath, file.Kind, width)
+		step = s.opts.Artwork.Plan(file.Source, file.Kind, width)
 	}
 	etagFor := func(step int) string {
 		source := file.ID.String() + ":" + strconv.FormatInt(file.Generation, 10)
@@ -131,7 +132,7 @@ func (s *Server) serveArtworkFile(w http.ResponseWriter, r *http.Request, file c
 	served := file
 	if step > 0 {
 		key := file.ID.String() + "_" + strconv.FormatInt(file.Generation, 10)
-		if opened, err := s.opts.Artwork.Open(r.Context(), file.AbsPath, key, step); err == nil {
+		if opened, err := s.opts.Artwork.Open(r.Context(), file.Source, key, step); err == nil {
 			defer opened.Close()
 			s.serveOpenFile(w, r, opened, file, "image/jpeg")
 			return
@@ -141,7 +142,7 @@ func (s *Server) serveArtworkFile(w http.ResponseWriter, r *http.Request, file c
 			w.Header().Set("ETag", etagFor(0))
 		}
 	}
-	contentType, known := artworkContentTypes[strings.ToLower(filepath.Ext(served.AbsPath))]
+	contentType, known := artworkContentTypes[strings.ToLower(filepath.Ext(served.Source.Path()))]
 	if !known {
 		contentType = "application/octet-stream"
 	}
@@ -192,13 +193,13 @@ func (s *Server) handleSubtitle(w http.ResponseWriter, r *http.Request, versionS
 			return
 		}
 		path, extractErr := s.opts.Transcode.ExtractSubtitle(r.Context(), transcode.SubtitleParams{
-			User: user, InputPath: file.AbsPath, StreamIndex: index, Format: file.Format, Generation: file.Generation,
+			User: user, Input: file.Source, StreamIndex: index, Format: file.Format, Generation: file.Generation,
 		})
 		if extractErr != nil {
 			s.writeSubtitlePreparationError(w, r, streamID, extractErr)
 			return
 		}
-		file.AbsPath = path
+		file.Source = mediafile.Local(path)
 	}
 
 	contentType, known := subtitleContentTypes[file.Format]
@@ -248,19 +249,42 @@ func (s *Server) canReadSubtitle(w http.ResponseWriter, r *http.Request, version
 
 // serveFile levert de bytes van één bestand van de read-only mount.
 func (s *Server) serveFile(w http.ResponseWriter, r *http.Request, file catalog.FileOnDisk, contentType string) {
-	f, err := os.Open(file.AbsPath)
-	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			// De catalogus kent het bestand, de schijf niet. Dat is een opslag die
-			// niet levert en geen resource die niet bestaat.
-			writeError(w, s.log, CodeVersionUnavailable, "file is not readable right now", nil)
-			return
-		}
-		writeInternal(w, s.log, err)
+	f, _, ok := s.openMedia(w, file.Source)
+	if !ok {
 		return
 	}
 	defer f.Close()
 	s.serveOpenFile(w, r, f, file, contentType)
+}
+
+// openMedia opent een bestand voor levering, of schrijft de foutrespons.
+//
+// Een bestand dat de catalogus kent en de schijf niet, is een opslag die niet
+// levert en geen resource die niet bestaat. Een bestand dat buiten de
+// bibliotheek uitkomt of geen gewoon bestand is krijgt hetzelfde antwoord: de
+// client kan er niets anders mee, en waar de koppeling heen wijst gaat hem niets
+// aan. Een leesfout van de schijf blijft een interne fout, zoals het was.
+func (s *Server) openMedia(w http.ResponseWriter, src mediafile.Source) (*os.File, os.FileInfo, bool) {
+	f, err := src.Open()
+	if err != nil {
+		refused := mediafile.Refused(err)
+		if refused {
+			s.log.Warn("mediabestand geweigerd", "root", src.Root, "error", err.Error())
+		}
+		if refused || errors.Is(err, os.ErrNotExist) {
+			writeError(w, s.log, CodeVersionUnavailable, "file is not readable right now", nil)
+			return nil, nil, false
+		}
+		writeInternal(w, s.log, err)
+		return nil, nil, false
+	}
+	info, err := f.Stat()
+	if err != nil {
+		f.Close()
+		writeInternal(w, s.log, err)
+		return nil, nil, false
+	}
+	return f, info, true
 }
 
 // De descriptor is al onder de artwork-purgegrens geopend; trage HTTP-I/O
@@ -279,7 +303,7 @@ func (s *Server) serveOpenFile(w http.ResponseWriter, r *http.Request, f *os.Fil
 		w.WriteHeader(http.StatusOK)
 		return
 	}
-	s.copyRange(w, r, f, 0, info.Size(), file.AbsPath)
+	s.copyRange(w, r, f, 0, info.Size(), file.Source.Path())
 }
 
 func shortHash(v string) string {

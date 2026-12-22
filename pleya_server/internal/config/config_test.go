@@ -188,3 +188,19 @@ func TestLoadShutdownTimeout(t *testing.T) {
 		}
 	}
 }
+
+func TestTranscodeQuotaHasADefaultAndLimits(t *testing.T) {
+	load := func(raw string) (*Config, error) {
+		return Load(env(map[string]string{"DATABASE_URL": validDSN, "PLEYA_SERVER_TRANSCODE_QUOTA_GB": raw}))
+	}
+	for raw, want := range map[string]int64{"": 20_000_000_000, "2": 2_000_000_000, "150": 150_000_000_000} {
+		if cfg, err := load(raw); err != nil || cfg.TranscodeQuotaBytes != want {
+			t.Errorf("%q gaf %+v, %v", raw, cfg, err)
+		}
+	}
+	for _, raw := range []string{"0", "1", "-5", "10001", "20GB"} {
+		if _, err := load(raw); err == nil {
+			t.Errorf("%q werd geaccepteerd", raw)
+		}
+	}
+}

@@ -11,6 +11,7 @@ import (
 	"github.com/edde746/plezy/pleya_server/internal/catalog"
 	"github.com/edde746/plezy/pleya_server/internal/downloads"
 	"github.com/edde746/plezy/pleya_server/internal/id"
+	"github.com/edde746/plezy/pleya_server/internal/mediafile"
 	"github.com/edde746/plezy/pleya_server/internal/personal"
 	"github.com/edde746/plezy/pleya_server/internal/scanner"
 	"github.com/edde746/plezy/pleya_server/internal/testsupport"
@@ -28,7 +29,7 @@ func TestPreviouslyIndexedAuxiliaryVideoKeepsIdentityAndPersonalData(t *testing.
 	if err := scanner.Walk(ctx, h.root, func(e scanner.Entry) error { entry = e; return nil }, nil); err != nil {
 		t.Fatal(err)
 	}
-	sig, _, err := scanner.Signature(h.path("Show", "Extras", "Making Of.mkv"), entry.Size)
+	sig, _, err := scanner.Signature(mediafile.Local(h.path("Show", "Extras", "Making Of.mkv")), entry.Size)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -344,12 +345,12 @@ func TestAuxiliaryClassificationKeepsMixedPlaybackSourcesAndParts(t *testing.T) 
 				}
 			} else {
 				f, lib, err := h.store.StreamFile(ctx, visible.ID)
-				if err != nil || f.ID == file || lib != h.lib.ID || f.AbsPath != h.path("Show", second) {
+				if err != nil || f.ID == file || lib != h.lib.ID || f.Source.Path() != h.path("Show", second) {
 					t.Fatalf("ordinary catalog chose auxiliary playback source: %+v %s %v", f, lib, err)
 				}
 				// The old explicit version still resolves to its original present file.
 				f, _, err = h.store.StreamFile(ctx, version)
-				if err != nil || f.ID != file || f.AbsPath != target {
+				if err != nil || f.ID != file || f.Source.Path() != target {
 					t.Fatalf("explicit legacy source was removed: %+v %v", f, err)
 				}
 			}

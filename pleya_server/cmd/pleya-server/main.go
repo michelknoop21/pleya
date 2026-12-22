@@ -112,7 +112,7 @@ func run() int {
 	startup.Info("database geconfigureerd, verbinding wordt lui opgebouwd")
 
 	ready := &readiness{db: pool}
-	catalogStore, authStore := openStores(pool)
+	catalogStore, authStore := openStores(pool, cfg)
 	startedAt := time.Now().UTC()
 
 	// De ondertekensleutel leeft alleen in de eigen persistente /config, met
@@ -205,6 +205,7 @@ func run() int {
 	sc := scanner.New(scanner.Options{
 		Store:       catalogStore,
 		Prober:      prober,
+		Mounts:      cfg.MediaDirs,
 		Logger:      logging.Component(log, "scanner"),
 		Concurrency: cfg.JobWorkers,
 	})
@@ -283,7 +284,7 @@ func run() int {
 		metadataName = metadata.ProviderTMDB
 	}
 	mdRunner := metadata.NewRunner(catalogStore, metadataProvider,
-		metadataName, cfg.CacheDir, logging.Component(log, "metadata")).WithSidecar(metadata.FSSidecar{})
+		metadataName, cfg.CacheDir, logging.Component(log, "metadata")).WithSidecar(metadata.FSSidecar{Mounts: cfg.MediaDirs})
 	go func() { defer workers.Done(); mdRunner.Run(workCtx, scanned, 6*time.Hour) }()
 	startup.Info("metadata-bron aan", slog.String("provider", metadataName), slog.String("language", cfg.MetadataLanguage))
 	go func() { defer workers.Done(); runner.Run(workCtx) }()
@@ -601,7 +602,7 @@ func startTranscoder(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool
 		startup.Info("omzetten met hardwareversnelling", slog.String("accel", string(hw.Accel)), slog.String("node", hw.Node))
 	}
 	m, err := transcode.New(transcode.Options{
-		FFmpegPath: cfg.FFmpegPath, FFprobePath: cfg.FFprobePath, Dir: cfg.TranscodeDir, Max: cfg.TranscodeMaxSessions,
+		FFmpegPath: cfg.FFmpegPath, FFprobePath: cfg.FFprobePath, Dir: cfg.TranscodeDir, Max: cfg.TranscodeMaxSessions, QuotaBytes: cfg.TranscodeQuotaBytes,
 		HW: hw.Accel, RenderNode: hw.Node, HWReason: hw.Reason, Recorder: transcode.NewStore(pool), Log: log,
 	})
 	if err != nil {

@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/edde746/plezy/pleya_server/internal/mediafile"
 	"github.com/edde746/plezy/pleya_server/internal/testsupport"
 	"image"
 	"image/png"
@@ -119,7 +120,7 @@ func TestCachePurgeWaitsForActiveRender(t *testing.T) {
 	}
 	r.ffmpeg = wrapper
 	made := make(chan bool, 1)
-	go func() { _, ok := r.Make(context.Background(), src, cacheTestKey, 480); made <- ok }()
+	go func() { _, ok := r.Make(context.Background(), mediafile.Local(src), cacheTestKey, 480); made <- ok }()
 	deadline := time.After(5 * time.Second)
 	for {
 		if _, err := os.Stat(ready); err == nil {
@@ -165,7 +166,7 @@ func TestCacheOpenDescriptorSurvivesPurgeAndRebuilds(t *testing.T) {
 	r := newResizer(t)
 	src := filepath.Join(t.TempDir(), "source.jpg")
 	testsupport.MakeImage(t, src, 1200, 1800)
-	f, err := r.Open(context.Background(), src, cacheTestKey, 480)
+	f, err := r.Open(context.Background(), mediafile.Local(src), cacheTestKey, 480)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -185,7 +186,7 @@ func TestCacheOpenDescriptorSurvivesPurgeAndRebuilds(t *testing.T) {
 	if err != nil || !bytes.Equal(before, after) {
 		t.Fatalf("open response beschadigd: %v", err)
 	}
-	rebuilt, err := r.Open(context.Background(), src, cacheTestKey, 480)
+	rebuilt, err := r.Open(context.Background(), mediafile.Local(src), cacheTestKey, 480)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -201,7 +202,7 @@ func TestCacheWarmOpenDoesNotWaitForTwoColdRenders(t *testing.T) {
 	dir := t.TempDir()
 	release := filepath.Join(dir, "release")
 	wrapper := filepath.Join(dir, "ffmpeg")
-	script := "#!/bin/sh\nprev=''\nfor arg do\n if test \"$prev\" = '-i'; then touch \"$arg.started\"; fi\n prev=\"$arg\"\ndone\nwhile ! test -f '" + release + "'; do sleep .01; done\nexec ffmpeg \"$@\"\n"
+	script := "#!/bin/sh\nprev=''\nfor arg do\n if test \"$prev\" = '-i'; then touch \"" + dir + "/$$.started\"; fi\n prev=\"$arg\"\ndone\nwhile ! test -f '" + release + "'; do sleep .01; done\nexec ffmpeg \"$@\"\n"
 	if err := os.WriteFile(wrapper, []byte(script), 0700); err != nil {
 		t.Fatal(err)
 	}
@@ -216,7 +217,7 @@ func TestCacheWarmOpenDoesNotWaitForTwoColdRenders(t *testing.T) {
 		testsupport.MakeImage(t, src, 1200, 1800)
 		key := fmt.Sprintf("019a0000-0000-7000-8000-%012d_1", i)
 		go func() {
-			f, err := r.Open(context.Background(), src, key, 480)
+			f, err := r.Open(context.Background(), mediafile.Local(src), key, 480)
 			if f != nil {
 				f.Close()
 			}
@@ -241,7 +242,7 @@ func TestCacheWarmOpenDoesNotWaitForTwoColdRenders(t *testing.T) {
 		t.Fatalf("max2 cold: %d", len(entries))
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 250*time.Millisecond)
-	warm, err := r.Open(ctx, "unused", cacheTestKey, 480)
+	warm, err := r.Open(ctx, mediafile.Local("unused"), cacheTestKey, 480)
 	cancel()
 	if err != nil {
 		t.Errorf("warme lezer wacht achter cold2: %v", err)
@@ -291,7 +292,7 @@ func TestCacheQueuedReadersCancelAndResumeAfterCancelledPurge(t *testing.T) {
 		time.Sleep(time.Millisecond)
 	}
 	readerCtx, readerCancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
-	_, err := r.Open(readerCtx, "unused", cacheTestKey, 480)
+	_, err := r.Open(readerCtx, mediafile.Local("unused"), cacheTestKey, 480)
 	readerCancel()
 	if !errors.Is(err, context.DeadlineExceeded) {
 		t.Errorf("queued reader niet geannuleerd: %v", err)
@@ -300,7 +301,7 @@ func TestCacheQueuedReadersCancelAndResumeAfterCancelledPurge(t *testing.T) {
 	if err := <-purged; !errors.Is(err, context.Canceled) {
 		t.Errorf("purge annulering: %v", err)
 	}
-	f, err := r.Open(context.Background(), "unused", cacheTestKey, 480)
+	f, err := r.Open(context.Background(), mediafile.Local("unused"), cacheTestKey, 480)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -446,7 +447,7 @@ func TestCacheDirectorySwapDuringRealRenderStaysOnOpenedDirectory(t *testing.T) 
 	result := make(chan *os.File, 1)
 	fail := make(chan error, 1)
 	go func() {
-		f, err := r.Open(context.Background(), src, cacheTestKey, 480)
+		f, err := r.Open(context.Background(), mediafile.Local(src), cacheTestKey, 480)
 		if err != nil {
 			fail <- err
 			return
@@ -529,7 +530,7 @@ func TestCacheRealENOSPCCannotPublishOrReturnSuccess(t *testing.T) {
 	}
 	src := filepath.Join(t.TempDir(), "source.jpg")
 	testsupport.MakeImage(t, src, 1200, 1800)
-	if f, err := r.Open(context.Background(), src, cacheTestKey, 480); err == nil {
+	if f, err := r.Open(context.Background(), mediafile.Local(src), cacheTestKey, 480); err == nil {
 		f.Close()
 		t.Fatal("volle tmpfs leverde trede")
 	}
@@ -585,7 +586,7 @@ func TestCacheRendererKeepsExistingJPEGBytesForTheSameValidator(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			opened, err := r.Open(t.Context(), src, cacheTestKey, 480)
+			opened, err := r.Open(t.Context(), mediafile.Local(src), cacheTestKey, 480)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -679,7 +680,7 @@ func TestCacheUnresolvedProtectedAliasDisablesOnlyDestructiveAdministration(t *t
 	}
 	src := filepath.Join(base, "source.jpg")
 	testsupport.MakeImage(t, src, 1200, 1800)
-	f, err := r.Open(t.Context(), src, cacheTestKey, 480)
+	f, err := r.Open(t.Context(), mediafile.Local(src), cacheTestKey, 480)
 	if err != nil {
 		t.Fatal(err)
 	}

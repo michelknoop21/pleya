@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"mime"
 	"net/http"
-	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -277,30 +276,23 @@ func (s *Server) handleDownloadFile(w http.ResponseWriter, r *http.Request) {
 			map[string]any{"status": string(d.Status)})
 		return
 	}
-	fp, err := downloads.Stat(file.AbsPath)
-	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			writeError(w, s.log, CodeVersionUnavailable, "file is not readable right now", nil)
-			return
-		}
-		writeInternal(w, s.log, err)
+	// Eén descriptor voor de vergelijking en de bytes: wat hier klopt, is ook wat
+	// de deur uitgaat.
+	f, info, ok := s.openMedia(w, file.Source)
+	if !ok {
 		return
 	}
+	defer f.Close()
+	fp := downloads.Of(info)
 	if !d.Matches(fp) {
 		writeError(w, s.log, CodeDownloadChanged, "the file changed after the download was prepared", nil)
 		return
 	}
-	f, err := os.Open(file.AbsPath)
-	if err != nil {
-		writeInternal(w, s.log, err)
-		return
-	}
-	defer f.Close()
 
 	etag := `"sha256-` + d.SHA256 + `"`
 	raw, _ := hex.DecodeString(d.SHA256)
 	b64 := base64.StdEncoding.EncodeToString(raw)
-	contentType, known := streamContentTypes[strings.ToLower(filepath.Ext(file.AbsPath))]
+	contentType, known := streamContentTypes[strings.ToLower(filepath.Ext(file.Source.Path()))]
 	if !known {
 		contentType = "application/octet-stream"
 	}
@@ -310,7 +302,7 @@ func (s *Server) handleDownloadFile(w http.ResponseWriter, r *http.Request) {
 	h.Set("Repr-Digest", "sha-256=:"+b64+":")
 	h.Set("Accept-Ranges", "bytes")
 	h.Set("Content-Type", contentType)
-	h.Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": filepath.Base(file.AbsPath)}))
+	h.Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": filepath.Base(file.Source.Path())}))
 	h.Set("Cache-Control", "private, no-store")
 
 	// If-Range met precies deze ETag laat een deelantwoord toe; alles anders is
@@ -327,7 +319,7 @@ func (s *Server) handleDownloadFile(w http.ResponseWriter, r *http.Request) {
 		h.Set("Content-Length", strconv.FormatInt(size, 10))
 		w.WriteHeader(http.StatusOK)
 		if r.Method != http.MethodHead {
-			s.copyRange(w, r, f, 0, size, file.AbsPath)
+			s.copyRange(w, r, f, 0, size, file.Source.Path())
 		}
 	case rangePartial:
 		length := end - start + 1
@@ -335,7 +327,7 @@ func (s *Server) handleDownloadFile(w http.ResponseWriter, r *http.Request) {
 		h.Set("Content-Length", strconv.FormatInt(length, 10))
 		w.WriteHeader(http.StatusPartialContent)
 		if r.Method != http.MethodHead {
-			s.copyRange(w, r, f, start, length, file.AbsPath)
+			s.copyRange(w, r, f, start, length, file.Source.Path())
 		}
 	}
 }

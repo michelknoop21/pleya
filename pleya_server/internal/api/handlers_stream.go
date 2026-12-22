@@ -69,25 +69,14 @@ func (s *Server) handleStream(w http.ResponseWriter, r *http.Request, versionSco
 		return
 	}
 
-	f, err := os.Open(file.AbsPath)
-	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			writeError(w, s.log, CodeVersionUnavailable, "file is not readable right now", nil)
-			return
-		}
-		writeInternal(w, s.log, err)
+	f, info, ok := s.openMedia(w, file.Source)
+	if !ok {
 		return
 	}
 	defer f.Close()
-
-	info, err := f.Stat()
-	if err != nil {
-		writeInternal(w, s.log, err)
-		return
-	}
 	size := info.Size()
 
-	contentType, known := streamContentTypes[strings.ToLower(filepath.Ext(file.AbsPath))]
+	contentType, known := streamContentTypes[strings.ToLower(filepath.Ext(file.Source.Path()))]
 	if !known {
 		contentType = "application/octet-stream"
 	}
@@ -112,7 +101,7 @@ func (s *Server) handleStream(w http.ResponseWriter, r *http.Request, versionSco
 			return
 		}
 		w.WriteHeader(http.StatusOK)
-		s.copyRange(w, r, f, 0, size, file.AbsPath)
+		s.copyRange(w, r, f, 0, size, file.Source.Path())
 	case rangePartial:
 		length := end - start + 1
 		w.Header().Set("Content-Range", fmt.Sprintf("bytes %d-%d/%d", start, end, size))
@@ -122,7 +111,7 @@ func (s *Server) handleStream(w http.ResponseWriter, r *http.Request, versionSco
 			return
 		}
 		w.WriteHeader(http.StatusPartialContent)
-		s.copyRange(w, r, f, start, length, file.AbsPath)
+		s.copyRange(w, r, f, start, length, file.Source.Path())
 	}
 }
 

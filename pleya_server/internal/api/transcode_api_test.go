@@ -40,13 +40,13 @@ exec sleep 3600
 
 // transcodeEnv is een omgeving met een omzetter die de stub gebruikt. De manager
 // komt mee terug voor tests die in de sessiemap willen kijken.
-func transcodeEnv(t *testing.T, max int) (*env, *transcode.Manager) {
+func transcodeEnv(t *testing.T, max int, opts ...envOption) (*env, *transcode.Manager) {
 	t.Helper()
-	return transcodeEnvHW(t, max, transcode.HWNone, "")
+	return transcodeEnvHW(t, max, transcode.HWNone, "", opts...)
 }
 
 // transcodeEnvHW kiest ook de hardwarestatus die de manager meldt.
-func transcodeEnvHW(t *testing.T, max int, hw transcode.HWAccel, reason string) (*env, *transcode.Manager) {
+func transcodeEnvHW(t *testing.T, max int, hw transcode.HWAccel, reason string, opts ...envOption) (*env, *transcode.Manager) {
 	t.Helper()
 	dir := t.TempDir()
 	stub := filepath.Join(dir, "ffmpeg")
@@ -62,7 +62,7 @@ func transcodeEnvHW(t *testing.T, max int, hw transcode.HWAccel, reason string) 
 		t.Fatal(err)
 	}
 	t.Cleanup(m.Close)
-	e := newEnv(t, func(o *api.Options) { o.Transcode = m })
+	e := newEnv(t, append([]envOption{func(o *api.Options) { o.Transcode = m }}, opts...)...)
 	e.setup(e.putSetupCode())
 	e.hasTranscoder = true
 	return e, m
@@ -406,5 +406,34 @@ func TestExplicitSelectionsReachTheSessionAndResponse(t *testing.T) {
 		"audio_stream_id": "01a159b2-221d-7000-b75d-cf3a0d1ba000"})
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("unknown audio: %d %s", rec.Code, rec.Body.String())
+	}
+}
+
+// K rij 24: boven het quotum is het antwoord storage.full. Direct play schrijft
+// niets en blijft werken.
+func TestPlanAboveTheTranscodeQuotaIsStorageFull(t *testing.T) {
+	dir := t.TempDir()
+	stub := filepath.Join(dir, "ffmpeg")
+	if err := os.WriteFile(stub, []byte(stubFFmpeg), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	m, err := transcode.New(transcode.Options{FFmpegPath: stub, Dir: filepath.Join(dir, "work"), Max: 4,
+		IdleTimeout: time.Minute, StartTimeout: 10 * time.Second, QuotaBytes: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(m.Close)
+	e := newEnv(t, func(o *api.Options) { o.Transcode = m })
+	e.setup(e.putSetupCode())
+	movie := e.findMovie("Grease")
+	running := e.transcodePlan(movie.ID)
+
+	_, rec := e.planFor(map[string]any{"item_id": movie.ID, "capabilities": vp9Only()}, http.StatusInsufficientStorage)
+	e.expectCode(rec, api.CodeStorageFull)
+	if got := e.do(http.MethodGet, running.StreamURL, nil); got.Code != http.StatusOK {
+		t.Errorf("de lopende sessie gaf %d", got.Code)
+	}
+	if plan, _ := e.planFor(map[string]any{"item_id": movie.ID, "capabilities": capsWire("h264")}, http.StatusOK); plan.SessionID != nil {
+		t.Errorf("verwacht direct play: %+v", plan)
 	}
 }

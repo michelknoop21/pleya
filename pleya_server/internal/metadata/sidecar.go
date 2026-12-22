@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/edde746/plezy/pleya_server/internal/catalog"
+	"github.com/edde746/plezy/pleya_server/internal/mediafile"
 	"github.com/edde746/plezy/pleya_server/internal/nfo"
 )
 
@@ -18,7 +19,10 @@ type Sidecar interface {
 
 // FSSidecar leest .nfo-bestanden van de mount. Een ontbrekend of onleesbaar
 // bestand is geen fout: dan is er geen sidecar, en de provider doet het werk.
-type FSSidecar struct{}
+type FSSidecar struct {
+	// Mounts zijn de mediamappen van de beheerder; zie mediafile.Source.
+	Mounts []string
+}
 
 // Read zoekt uitsluitend het bijbehorende soort sidecar naast de media.
 func (f FSSidecar) Read(t catalog.MetadataTarget) *nfo.Result {
@@ -29,39 +33,38 @@ func (f FSSidecar) Read(t catalog.MetadataTarget) *nfo.Result {
 // ReadChecked onderscheidt echt ontbreken van een onzekere actuele fallback.
 // Providerpublicatie en losse sidecarrondes gebruiken dit bewijs; onleesbare
 // sidecars worden overgeslagen en mogen bij unlock geen oude bron legitimeren.
-func (FSSidecar) ReadChecked(t catalog.MetadataTarget) (*nfo.Result, error) {
+func (f FSSidecar) ReadChecked(t catalog.MetadataTarget) (*nfo.Result, error) {
 	if t.MediaPath == "" || t.MediaRoot == "" {
 		return nil, nil
 	}
-	abs := filepath.Join(t.MediaRoot, t.MediaPath)
+	media := filepath.Clean(t.MediaPath) // alles hieronder is relatief aan de root
 	var paths []string
 	wantKind := "movie"
 	switch t.Kind {
 	case "movie":
-		paths = nfo.MoviePath(abs)
+		paths = nfo.MoviePath(media)
 	case "season":
 		wantKind = "season"
-		paths = []string{filepath.Join(filepath.Dir(abs), "season.nfo")}
+		paths = []string{filepath.Join(filepath.Dir(media), "season.nfo")}
 	case "episode":
 		wantKind = "episodedetails"
-		paths = []string{strings.TrimSuffix(abs, filepath.Ext(abs)) + ".nfo"}
+		paths = []string{strings.TrimSuffix(media, filepath.Ext(media)) + ".nfo"}
 	case "show":
 		wantKind = "tvshow"
-		root, dir := filepath.Clean(t.MediaRoot), filepath.Dir(abs)
+		dir := filepath.Dir(media)
 		for i := 0; i < 3; i++ {
 			paths = append(paths, filepath.Join(dir, "tvshow.nfo"))
-			parent := filepath.Dir(dir)
-			if parent == dir || len(parent) < len(root) || !strings.HasPrefix(parent, root) {
+			if dir == "." {
 				break
 			}
-			dir = parent
+			dir = filepath.Dir(dir)
 		}
 	default:
 		return nil, nil
 	}
 	var readErr error
 	for _, path := range paths {
-		r, err := nfo.ParseFile(path)
+		r, err := nfo.ParseFile(mediafile.Source{Mounts: f.Mounts, Root: t.MediaRoot, Rel: path})
 		if errors.Is(err, os.ErrNotExist) {
 			continue
 		}

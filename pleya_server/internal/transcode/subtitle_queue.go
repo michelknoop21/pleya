@@ -130,7 +130,7 @@ func (m *Manager) runSubtitleJob(ctx context.Context, job *subtitleJob) {
 	err := m.extractSubtitleFile(ctx, job.params, job.fingerprint, job.dir, job.target, job.limit)
 	switch {
 	case err == nil:
-		m.trimSubtitleCache(job.dir)
+		m.trimSubtitleCache(job.dir, m.o.SubtitleCacheBytes)
 	case errors.Is(err, ErrFailed):
 		m.rememberSubtitleFailure(job.key)
 	}

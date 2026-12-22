@@ -16,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/edde746/plezy/pleya_server/internal/mediafile"
 	"github.com/edde746/plezy/pleya_server/internal/testsupport"
 )
 
@@ -51,7 +52,7 @@ func TestArtworkCacheProcessHelper(t *testing.T) {
 		}
 	}
 	r := New(f.FFmpeg, f.Cache, quiet())
-	opened, err := r.Open(ctx, f.Source, cacheTestKey, 480)
+	opened, err := r.Open(ctx, mediafile.Local(f.Source), cacheTestKey, 480)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -286,7 +287,11 @@ func TestCacheOpenKeepsDirectoryLeaseUntilResultDescriptor(t *testing.T) {
 	failure := make(chan error, 1)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	go func() { f, err := r.Open(ctx, "unused", cacheTestKey, 480); result <- f; failure <- err }()
+	go func() {
+		f, err := r.Open(ctx, mediafile.Local("unused"), cacheTestKey, 480)
+		result <- f
+		failure <- err
+	}()
 	for {
 		r.gate.mu.Lock()
 		readers := r.gate.readers

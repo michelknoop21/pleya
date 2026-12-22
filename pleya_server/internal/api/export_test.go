@@ -60,3 +60,14 @@ var FailedRouteState = failedRouteState
 
 // SetMaintenance zet de onderhoudsstand aan of uit, zoals een restore dat doet.
 func (s *Server) SetMaintenance(on bool) { s.maintenance.Store(on) }
+
+// RoutePatterns geeft de patronen uit routeTable, de tabel waar de mux mee
+// gevuld wordt, zodat een test kan zien welke route hij niet langsloopt.
+func (s *Server) RoutePatterns() []string {
+	table := s.routeTable()
+	out := make([]string, 0, len(table))
+	for _, rt := range table {
+		out = append(out, rt.pattern)
+	}
+	return out
+}

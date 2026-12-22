@@ -230,7 +230,7 @@ func (s *Store) SaveCandidate(ctx context.Context, c MetadataCandidate) error {
 func saveCandidate(ctx context.Context, tx pgx.Tx, c MetadataCandidate) error {
 	var details any
 	if c.Details != nil {
-		raw, err := json.Marshal(c.Details)
+		raw, err := json.Marshal(c.Details.limited())
 		if err != nil {
 			return err
 		}
@@ -279,6 +279,7 @@ func (s *Store) ApplyMetadata(ctx context.Context, itemID id.ID, provider string
 }
 
 func applyMetadata(ctx context.Context, tx pgx.Tx, itemID id.ID, provider string, d MetadataDetails) error {
+	d = d.limited()
 	var sources map[string]string
 	var raw []byte
 	if err := tx.QueryRow(ctx, `SELECT metadata_sources FROM media_items WHERE id = $1 FOR UPDATE`, itemID).Scan(&raw); err != nil {

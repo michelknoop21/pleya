@@ -14,7 +14,8 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
-	"os"
+
+	"github.com/edde746/plezy/pleya_server/internal/mediafile"
 )
 
 // ChunkSize is de kop en de staart die de goedkope hash meeneemt.
@@ -25,8 +26,8 @@ const ChunkSize = 1 << 20
 //
 // De grootte gaat er expliciet in. Zonder dat zou een bestand dat aan het einde
 // is afgekapt tot precies de kop plus de staart dezelfde signature houden.
-func Signature(path string, size int64) (string, int64, error) {
-	f, err := os.Open(path)
+func Signature(src mediafile.Source, size int64) (string, int64, error) {
+	f, err := src.Open()
 	if err != nil {
 		return "", 0, err
 	}

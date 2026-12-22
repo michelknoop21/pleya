@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/edde746/plezy/pleya_server/internal/id"
+	"github.com/edde746/plezy/pleya_server/internal/mediafile"
 )
 
 // Fouten die een aanroeper op code afhandelt.
@@ -99,8 +100,10 @@ type Options struct {
 	SubtitleGrace time.Duration
 	// SubtitleCacheBytes begrenst de map met uitgepakte sporen (standaard 512 MiB).
 	SubtitleCacheBytes int64
-	HW                 HWAccel
-	RenderNode         string
+	// QuotaBytes begrenst de hele map; 0 betekent geen grens. Zie makeRoom.
+	QuotaBytes int64
+	HW         HWAccel
+	RenderNode string
 	// HWReason zegt waarom er geen hardwareversnelling is, voor beheer.
 	HWReason string
 	Recorder Recorder
@@ -201,6 +204,9 @@ func (m *Manager) HW() HWAccel { return m.o.HW }
 // omzetting met hardwareversnelling, dan probeert hij het één keer in software:
 // een bron die de GPU niet aankan hoort geen gebroken afspeelpoging op te leveren.
 func (m *Manager) Start(ctx context.Context, p Params) (Session, error) {
+	if err := m.makeRoom(); err != nil {
+		return Session{}, err
+	}
 	sess, err := m.startWith(ctx, p, m.o.HW)
 	if err != nil && errors.Is(err, ErrFailed) && !errors.Is(err, ErrStopped) && m.o.HW != HWNone && p.Job.Mode == ModeTranscode {
 		m.o.Log.Warn("omzetten met hardware mislukte, nieuwe poging in software", slog.String("error", err.Error()))
@@ -210,6 +216,18 @@ func (m *Manager) Start(ctx context.Context, p Params) (Session, error) {
 }
 
 func (m *Manager) startWith(ctx context.Context, p Params, hw HWAccel) (Session, error) {
+	// Vóór het slot: een trage NAS mag de andere sessies niet ophouden. ffmpeg
+	// erft de descriptor, dus hier kan hij na het starten dicht.
+	input, err := p.Job.Input.Open()
+	if err != nil {
+		return Session{}, fmt.Errorf("%w: bron openen: %w", ErrFailed, err)
+	}
+	defer input.Close()
+	if p.Job.SubtitlePath != "" {
+		if err := m.checkBurnSubtitle(ctx, p.Job.SubtitlePath); err != nil {
+			return Session{}, err
+		}
+	}
 	m.mu.Lock()
 	if m.closed {
 		m.mu.Unlock()
@@ -228,6 +246,7 @@ func (m *Manager) startWith(ctx context.Context, p Params, hw HWAccel) (Session,
 	job := p.Job
 	job.OutDir = dir
 	job.HW, job.RenderNode = hw, m.o.RenderNode
+	job.InputPath = mediafile.FirstInput()
 	args, err := BuildArgs(job)
 	if err != nil {
 		m.mu.Unlock()
@@ -247,6 +266,7 @@ func (m *Manager) startWith(ctx context.Context, p Params, hw HWAccel) (Session,
 	}
 	runCtx, cancel := context.WithCancel(context.Background())
 	cmd := exec.CommandContext(runCtx, m.o.FFmpegPath, args...)
+	mediafile.Input(cmd, input)
 	if job.SubtitlePath != "" {
 		cmd.Dir = dir
 		if !filepath.IsAbs(cmd.Path) {

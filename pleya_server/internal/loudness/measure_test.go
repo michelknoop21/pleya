@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/edde746/plezy/pleya_server/internal/loudness"
+	"github.com/edde746/plezy/pleya_server/internal/mediafile"
 	"github.com/edde746/plezy/pleya_server/internal/testsupport"
 )
 
@@ -29,11 +30,11 @@ func TestMeasureTracksARealLevelDifference(t *testing.T) {
 	testsupport.MakeVideo(t, quiet, 3, "-af", "volume=-6dB")
 
 	m := newMeasurer()
-	loudMeas, err := m.Measure(context.Background(), loud, 1, "aac", loudness.Native, 3000)
+	loudMeas, err := m.Measure(context.Background(), mediafile.Local(loud), 1, "aac", loudness.Native, 3000)
 	if err != nil {
 		t.Fatalf("Measure(loud): %v", err)
 	}
-	quietMeas, err := m.Measure(context.Background(), quiet, 1, "aac", loudness.Native, 3000)
+	quietMeas, err := m.Measure(context.Background(), mediafile.Local(quiet), 1, "aac", loudness.Native, 3000)
 	if err != nil {
 		t.Fatalf("Measure(quiet): %v", err)
 	}
@@ -51,7 +52,7 @@ func TestMeasureRejectsAWrongProbeDuration(t *testing.T) {
 	testsupport.MakeVideo(t, path, 2)
 
 	m := newMeasurer()
-	_, err := m.Measure(context.Background(), path, 1, "aac", loudness.Native, 60_000)
+	_, err := m.Measure(context.Background(), mediafile.Local(path), 1, "aac", loudness.Native, 60_000)
 
 	var measureErr *loudness.MeasureError
 	if !errors.As(err, &measureErr) || measureErr.Reason != loudness.ReasonDurationMismatch {
@@ -63,7 +64,7 @@ func TestMeasureNonexistentFileFailsWithProcessFailed(t *testing.T) {
 	testsupport.HasFFmpeg(t)
 
 	m := newMeasurer()
-	_, err := m.Measure(context.Background(), "/does/not/exist/clip.mkv", 0, "aac", loudness.Native, 1000)
+	_, err := m.Measure(context.Background(), mediafile.Local("/does/not/exist/clip.mkv"), 0, "aac", loudness.Native, 1000)
 
 	var measureErr *loudness.MeasureError
 	if !errors.As(err, &measureErr) || measureErr.Reason != loudness.ReasonProcessFailed {
@@ -80,7 +81,7 @@ func TestMeasureAppliesAc3DecodeArgs(t *testing.T) {
 	testsupport.MakeVideo(t, path, 2, "-c:a", "ac3", "-b:a", "192k")
 
 	m := newMeasurer()
-	meas, err := m.Measure(context.Background(), path, 1, "ac3", loudness.Native, 2000)
+	meas, err := m.Measure(context.Background(), mediafile.Local(path), 1, "ac3", loudness.Native, 2000)
 	if err != nil {
 		t.Fatalf("Measure(ac3): %v", err)
 	}

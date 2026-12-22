@@ -42,9 +42,12 @@ type Config struct {
 	// is het render-device voor hardwareversnelling; onvindbaar betekent software.
 	TranscodeMaxSessions int
 	TranscodeRenderNode  string
-	MediaDirs            []string
-	LogLevel             slog.Level
-	ShutdownTimeout      time.Duration
+	// TranscodeQuotaBytes begrenst de transcodemap (VRAGENLIJST 39): erboven
+	// begint er geen nieuwe omzetting. Lopende sessies blijven altijd staan.
+	TranscodeQuotaBytes int64
+	MediaDirs           []string
+	LogLevel            slog.Level
+	ShutdownTimeout     time.Duration
 
 	// AllowMediaDelete zet DELETE /items/{id} aan (DEC-212, media verwijderen).
 	// Standaard uit. Ook aan wist de server alleen onder een mediaroot die bij
@@ -125,11 +128,18 @@ const (
 	// aankan; meer is een bewuste keuze, tot de bovengrens.
 	DefaultTranscodeMaxSessions = 2
 	MaxTranscodeMaxSessions     = 8
-	DefaultMediaDirs            = "/media/library"
-	DefaultLogLevel             = "info"
-	DefaultShutdownTimeout      = 15 * time.Second
-	DefaultServerName           = "Pleya"
-	DefaultFFprobePath          = "ffprobe"
+
+	// Het quotum van de transcodemap in GB. De ondergrens is ruim boven de
+	// ondertitelcache van 512 MiB plus een begin van een film.
+	DefaultTranscodeQuotaGB = 20
+	MinTranscodeQuotaGB     = 2
+	MaxTranscodeQuotaGB     = 10000
+
+	DefaultMediaDirs       = "/media/library"
+	DefaultLogLevel        = "info"
+	DefaultShutdownTimeout = 15 * time.Second
+	DefaultServerName      = "Pleya"
+	DefaultFFprobePath     = "ffprobe"
 
 	// Eén bestand analyseren hoort seconden te duren. Een minuut is ruim genoeg
 	// voor een groot bestand op een trage USB-schijf en kort genoeg dat een
@@ -287,6 +297,15 @@ func Load(getenv Getenv) (*Config, error) {
 		}
 		cfg.TranscodeMaxSessions = n
 	}
+	quotaGB := DefaultTranscodeQuotaGB
+	if raw := strings.TrimSpace(getenv("PLEYA_SERVER_TRANSCODE_QUOTA_GB")); raw != "" {
+		n, err := strconv.Atoi(raw)
+		if err != nil || n < MinTranscodeQuotaGB || n > MaxTranscodeQuotaGB {
+			return nil, fmt.Errorf("PLEYA_SERVER_TRANSCODE_QUOTA_GB: %q is geen getal van %d tot en met %d", raw, MinTranscodeQuotaGB, MaxTranscodeQuotaGB)
+		}
+		quotaGB = n
+	}
+	cfg.TranscodeQuotaBytes = int64(quotaGB) * 1_000_000_000
 	cfg.TranscodeRenderNode = valueOr(getenv, "PLEYA_SERVER_TRANSCODE_RENDER_NODE", "/dev/dri/renderD128")
 
 	for _, d := range []struct {
