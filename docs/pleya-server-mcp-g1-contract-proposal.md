@@ -475,6 +475,10 @@ stilletjes breekt:
   - Er is geen grens op het aantal operations per gebruiker en verlopen operations worden niet
     opgeruimd. Eén operation is wel begrensd (256 KiB). Voorstel voor het vervolg: verlopen en
     afgeronde operations na een vaste termijn opruimen, met behoud van de auditregel.
+- Open vraag buiten G1 (review van #742): een leestoken kan via REST favorieten, waarderingen,
+  spoorvoorkeuren, kijkstatus en downloads van het eigen account wijzigen en eigen sessies
+  intrekken, omdat die routes niet achter `ownDataWrite` staan. Dat gedrag bestond al vóór G1.
+  Strenger maken verandert bestaand gedrag en vraagt dus een eigen besluit.
 
 ## 10. MCP
 

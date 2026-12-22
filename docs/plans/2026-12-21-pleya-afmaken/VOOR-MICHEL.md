@@ -12,7 +12,7 @@ Stand: 22 december 2026.
 | Punt | Wat je doet | Wat erop wacht |
 | --- | --- | --- |
 | Build 471 | Apple TV: slaaptest van de inlog. iPhone: opnieuw inloggen bij Pleya Server en kijken of het blijft. | Bevestiging dat de inlog-fix op toestellen werkt |
-| PLR6-proef | Op de Apple TV: speler open, paneel open, wachten tot Intro overslaan verschijnt, dan Menu. Goed: Menu sluit het paneel. Fout: het paneel blijft staan. Eén regel terug is genoeg. | Of PLR6 al opgelost is met #439, of een eigen onderzoek vraagt |
+| PLR6-proef | Op de Apple TV, met een aflevering van Plex of Jellyfin (Pleya Server levert geen intromarkers): speler open, paneel open, wachten tot Intro overslaan verschijnt, dan Menu. Goed: Menu sluit het paneel. Fout: het paneel blijft staan. Eén regel terug is genoeg, bij fout graag met het lognummer. | Of PLR6 al opgelost is met #439, of een eigen onderzoek vraagt |
 | Cloudflare | Controleren dat `/pleya/v1/*` op `web.pleya.app` langs geen inlogpoort (Access) gaat. | Zekerheid dat inlogverversing via `web.pleya.app` niet door een poort wordt omgeleid (zie [`STATUS.md`](../../../STATUS.md), open bij Michel) |
 | Mac-rapport | De controleprompt uit PR #721 (agent-setup, gemerged op 21 december) op de Mac draaien en het rapport terugsturen. | Het Mac-deel van de agent-setup |
 | E-01 | Prijs en Free/Pro kiezen ([BESLUITEN.md](BESLUITEN.md), punt 13). | E-03 (aankoop en herstel) en daarmee de release |

@@ -6,7 +6,7 @@ Roadmap C-05/S16. Gebruik dit na acceptatie en uitrol van de MCP-kandidaat. Het 
 
 Open Beheer, Beveiliging, Agents en API-tokens. MCP staat na een upgrade standaard uit zolang de instelling nooit is opgeslagen. Kies MCP inschakelen. Het paneel leest daarna het actuele adres, het aantal tools en de toollijst van de server.
 
-Maak een afzonderlijk API-token aan voor het programma. Kies uitsluitend alleen lezen. Een beheertoken kan wijzigingen voorbereiden, maar nooit goedkeuren. Accounts aanmaken, wachtwoorden zetten en API-tokens uitgeven kan geen enkel API-token. Geef een programma nooit je eigen inlogsessie: voor de server is het dan jou, en geldt het akkoord niet. Het geheim is slechts eenmaal zichtbaar. Kopieer vervolgens de MCP-configuratie en vervang de placeholder `<API_TOKEN>` in de configuratie van het programma. De kopieerknop leest of kopieert geen bestaande sessiecredential.
+Maak een afzonderlijk API-token aan voor het programma. Kies uitsluitend alleen lezen. Een beheertoken kan wijzigingen voorbereiden, maar nooit goedkeuren. Accounts aanmaken, wachtwoorden zetten en API-tokens uitgeven kan geen enkel API-token. Geef een programma nooit je eigen inlogsessie: de server ziet dat programma dan als jou en vraagt geen akkoord. Het geheim is slechts eenmaal zichtbaar. Kopieer vervolgens de MCP-configuratie en vervang de placeholder `<API_TOKEN>` in de configuratie van het programma. De kopieerknop leest of kopieert geen bestaande sessiecredential.
 
 Een configuratie heeft deze vorm, met het eigen serveradres:
 
@@ -25,9 +25,10 @@ Een configuratie heeft deze vorm, met het eigen serveradres:
 Laat het programma eerst initialiseren en de tools opvragen. Begin met `listLibraries`: de lijst moet dezelfde bibliotheken tonen als het account achter het token. Een leestoken ziet de leestools en ook tools om eigen wijzigingen voor te bereiden, uit te voeren of te annuleren, maar de server weigert het voorbereiden met zo'n token. Het mag geen instelling wijzigen. Bij HTTP 429 wacht het programma volgens `Retry-After` voordat het opnieuw aanvraagt. Een bevestiging die de agent zelf invult telt niet als akkoord. Rechtstreeks via REST geldt per soort token:
 
 - Een beheertoken krijgt op een beheerroute van klasse B of C `403 operation.approval_required`: eerst voorbereiden, dan een menselijk akkoord.
-- Een token zonder beheerrol of beheerbereik krijgt daar de gewone 404.
-- Een account aanmaken, een wachtwoord zetten, een API-token uitgeven of een titel verwijderen geeft `403 auth.scope_insufficient`.
-- Acties op het eigen account (klasse A en A2, zoals de geschiedenis wissen) voert een beheertoken via REST wel zonder akkoord uit. Geef een programma dat je dat niet toevertrouwt een leestoken.
+- Een token zonder beheerrol of beheerbereik wordt daar ook geweigerd, meestal met een 404. Bij het delen van een collectie is het `403 auth.scope_insufficient`.
+- Een account aanmaken, een wachtwoord zetten, een API-token uitgeven of een titel verwijderen wordt voor elk API-token geweigerd. Een beheertoken krijgt `403 auth.scope_insufficient`.
+- De meeste acties op het eigen account (klasse A en A2, zoals de geschiedenis wissen) voert een beheertoken via REST wel zonder akkoord uit.
+- Een leestoken kan geen geschiedenis wissen, lijsten wijzigen of het delen van activiteit aanpassen. Via REST kan het nog wel favorieten, waarderingen, spoorvoorkeuren, kijkstatus en downloads van het eigen account wijzigen en eigen sessies intrekken. Er is nu geen token dat via REST helemaal niets kan wijzigen.
 
 Een ingetrokken token werkt ook niet meer voor volgende MCP-aanvragen. MCP uitschakelen sluit het transport voor nieuwe aanvragen; de gewone API blijft beschikbaar. De migraties 0039 en 0040 horen bij G1 en lopen bij de upgrade. Na die migraties start een oudere serverversie niet meer op deze database. Terug kan alleen met de back-up van vóór de upgrade ([terugzetten](pleya-server-operator-backup.md)).
 
