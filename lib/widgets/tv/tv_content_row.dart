@@ -68,6 +68,7 @@ class TvContentRow extends StatelessWidget {
     this.isContinueWatching = false,
     this.continueWatchingCount,
     this.onViewAllContinueWatching,
+    this.successorOf,
   });
 
   /// A projected Home row: Continue Watching, or one of
@@ -130,6 +131,9 @@ class TvContentRow extends StatelessWidget {
   final int? continueWatchingCount;
   final VoidCallback? onViewAllContinueWatching;
 
+  /// See [TvDiscoveryRail.successorOf].
+  final String? Function(String groupId)? successorOf;
+
   static String _destinationLabel(MediaKind kind) =>
       kind == MediaKind.movie ? t.unifiedCatalog.discovery.allMovies : t.unifiedCatalog.discovery.allSeries;
 
@@ -145,6 +149,7 @@ class TvContentRow extends StatelessWidget {
       clientFor: clientFor,
       initialFocusedGroupId: initialFocusedGroupId,
       onFocusedGroupChanged: onFocusedGroupChanged,
+      successorOf: successorOf,
       onActivate: onActivate,
       onContextMenu: onContextMenu,
       onNavigateUp: onNavigateUp,

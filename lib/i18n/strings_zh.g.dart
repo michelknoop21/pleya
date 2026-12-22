@@ -96,6 +96,7 @@ class TranslationsZh extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsTvMyPleyaZh tvMyPleya = _TranslationsTvMyPleyaZh._(_root);
 	@override late final _TranslationsTvContextMenuZh tvContextMenu = _TranslationsTvContextMenuZh._(_root);
 	@override late final _TranslationsSettingsStudioZh settingsStudio = _TranslationsSettingsStudioZh._(_root);
+	@override late final _TranslationsAssistantZh assistant = _TranslationsAssistantZh._(_root);
 }
 
 // Path: app
@@ -1942,6 +1943,16 @@ class _TranslationsSettingsStudioZh extends TranslationsSettingsStudioEn {
 	@override String get activeProfile => '当前资料';
 }
 
+// Path: assistant
+class _TranslationsAssistantZh extends TranslationsAssistantEn {
+	_TranslationsAssistantZh._(TranslationsZh root) : this._root = root, super.internal(root);
+
+	final TranslationsZh _root; // ignore: unused_field
+
+	// Translations
+	@override late final _TranslationsAssistantEndsZh ends = _TranslationsAssistantEndsZh._(_root);
+}
+
 // Path: search.filters
 class _TranslationsSearchFiltersZh extends TranslationsSearchFiltersEn {
 	_TranslationsSearchFiltersZh._(TranslationsZh root) : this._root = root, super.internal(root);
@@ -2359,6 +2370,16 @@ class _TranslationsTvMyPleyaSemanticsZh extends TranslationsTvMyPleyaSemanticsEn
 	// Translations
 	@override String tile({required Object title, required Object subtitle}) => '${title}. ${subtitle}';
 	@override String tileWithCount({required Object title, required Object subtitle, required Object count}) => '${title}. ${subtitle}. ${count}';
+}
+
+// Path: assistant.ends
+class _TranslationsAssistantEndsZh extends TranslationsAssistantEndsEn {
+	_TranslationsAssistantEndsZh._(TranslationsZh root) : this._root = root, super.internal(root);
+
+	final TranslationsZh _root; // ignore: unused_field
+
+	// Translations
+	@override String get checkLimit => '检查在覆盖全部内容之前已达到上限。请缩小媒体库范围后再问。';
 }
 
 // Path: unifiedCatalog.discovery.semantics
@@ -3909,6 +3930,7 @@ extension on TranslationsZh {
 			'settingsStudio.controls' => '控制',
 			'settingsStudio.diagnostics' => '诊断',
 			'settingsStudio.activeProfile' => '当前资料',
+			'assistant.ends.checkLimit' => '检查在覆盖全部内容之前已达到上限。请缩小媒体库范围后再问。',
 			_ => null,
 		};
 	}

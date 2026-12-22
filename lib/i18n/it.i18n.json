@@ -1683,5 +1683,10 @@
     "controls": "Comandi",
     "diagnostics": "Diagnostica",
     "activeProfile": "Profilo attivo"
+  },
+  "assistant": {
+    "ends": {
+      "checkLimit": "Il controllo ha raggiunto il limite prima di esaminare tutto. Chiedi di una parte più piccola della libreria."
+    }
   }
 }

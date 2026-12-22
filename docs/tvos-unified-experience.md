@@ -886,6 +886,11 @@ resultaten cachen; sterke tokens genereren; conflictcontrole; groepen vormen.
 
 Dit voorkomt duizenden losse metadatarequests bij een grote catalogus.
 
+Verder kijken wijkt hiervan af: komt een soort (film, serie, seizoen, aflevering) van meer dan één
+server, dan worden de nummers van al die items opgezocht, ook als de titels verschillen. Een
+sessiecache en een tijdgrens houden dat betaalbaar (DEC-XXX, De titel beslist in de gedeelde
+identiteitsketen niet meer of twee kopieën vergeleken worden).
+
 ### 11.3 Identity tokens
 
 ```

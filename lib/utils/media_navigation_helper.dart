@@ -240,6 +240,10 @@ void handlePlaybackReturn(
 /// activation; those surfaces use the Continue Watching action setting instead
 /// of the normal Episode Action setting.
 ///
+/// Set [forceDetails] for an explicit "More info": an episode or movie then
+/// opens its detail page whatever the Episode Action and Continue Watching
+/// settings say. Those settings govern a card press, not a menu pick.
+///
 /// Set [restartFromBeginning] for an explicit "play from beginning" — mirrors
 /// what the legacy `MediaContextMenu`'s own `play_from_beginning` case does at
 /// its call site: the item that reaches the player carries a zeroed
@@ -275,6 +279,7 @@ Future<MediaNavigationResult> navigateToMediaItem(
   void Function(String)? onRefresh,
   bool isOffline = false,
   bool playDirectly = false,
+  bool forceDetails = false,
   bool restartFromBeginning = false,
   Object? heroTag,
   String? traceId,
@@ -308,12 +313,14 @@ Future<MediaNavigationResult> navigateToMediaItem(
     continueWatchingAction: continueWatchingAction,
     restartFromBeginning: restartFromBeginning,
   );
-  final shouldOpenEpisodeDetails = shouldOpenEpisodeDetailsForActivation(
-    playDirectly: playDirectly,
-    continueWatchingAction: continueWatchingAction,
-    episodeAction: episodeAction,
-    restartFromBeginning: restartFromBeginning,
-  );
+  final shouldOpenEpisodeDetails =
+      forceDetails ||
+      shouldOpenEpisodeDetailsForActivation(
+        playDirectly: playDirectly,
+        continueWatchingAction: continueWatchingAction,
+        episodeAction: episodeAction,
+        restartFromBeginning: restartFromBeginning,
+      );
 
   // Handle library section items (shared whole-library entries) — Plex-only;
   // [PlexLibrarySection.isLibrarySection] reads the stashed `key` from `raw`.
@@ -409,7 +416,7 @@ Future<MediaNavigationResult> navigateToMediaItem(
       return MediaNavigationResult.navigated;
 
     case MediaKind.movie:
-      if (playDirectly && !shouldOpenContinueWatchingDetails) {
+      if (playDirectly && !forceDetails && !shouldOpenContinueWatchingDetails) {
         recorder.close(traceId, SelectTraceOutcome.player);
         final played = unifiedRouteContext?.playItem ?? mi;
         final result = await navigateToVideoPlayer(

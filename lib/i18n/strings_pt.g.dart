@@ -96,6 +96,7 @@ class TranslationsPt extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsTvMyPleyaPt tvMyPleya = _TranslationsTvMyPleyaPt._(_root);
 	@override late final _TranslationsTvContextMenuPt tvContextMenu = _TranslationsTvContextMenuPt._(_root);
 	@override late final _TranslationsSettingsStudioPt settingsStudio = _TranslationsSettingsStudioPt._(_root);
+	@override late final _TranslationsAssistantPt assistant = _TranslationsAssistantPt._(_root);
 }
 
 // Path: app
@@ -1942,6 +1943,16 @@ class _TranslationsSettingsStudioPt extends TranslationsSettingsStudioEn {
 	@override String get activeProfile => 'Perfil ativo';
 }
 
+// Path: assistant
+class _TranslationsAssistantPt extends TranslationsAssistantEn {
+	_TranslationsAssistantPt._(TranslationsPt root) : this._root = root, super.internal(root);
+
+	final TranslationsPt _root; // ignore: unused_field
+
+	// Translations
+	@override late final _TranslationsAssistantEndsPt ends = _TranslationsAssistantEndsPt._(_root);
+}
+
 // Path: search.filters
 class _TranslationsSearchFiltersPt extends TranslationsSearchFiltersEn {
 	_TranslationsSearchFiltersPt._(TranslationsPt root) : this._root = root, super.internal(root);
@@ -2359,6 +2370,16 @@ class _TranslationsTvMyPleyaSemanticsPt extends TranslationsTvMyPleyaSemanticsEn
 	// Translations
 	@override String tile({required Object title, required Object subtitle}) => '${title}. ${subtitle}';
 	@override String tileWithCount({required Object title, required Object subtitle, required Object count}) => '${title}. ${subtitle}. ${count}';
+}
+
+// Path: assistant.ends
+class _TranslationsAssistantEndsPt extends TranslationsAssistantEndsEn {
+	_TranslationsAssistantEndsPt._(TranslationsPt root) : this._root = root, super.internal(root);
+
+	final TranslationsPt _root; // ignore: unused_field
+
+	// Translations
+	@override String get checkLimit => 'A verificação atingiu o limite antes de cobrir tudo. Pergunte sobre uma parte menor da biblioteca.';
 }
 
 // Path: unifiedCatalog.discovery.semantics
@@ -3909,6 +3930,7 @@ extension on TranslationsPt {
 			'settingsStudio.controls' => 'Controles',
 			'settingsStudio.diagnostics' => 'Diagnóstico',
 			'settingsStudio.activeProfile' => 'Perfil ativo',
+			'assistant.ends.checkLimit' => 'A verificação atingiu o limite antes de cobrir tudo. Pergunte sobre uma parte menor da biblioteca.',
 			_ => null,
 		};
 	}
