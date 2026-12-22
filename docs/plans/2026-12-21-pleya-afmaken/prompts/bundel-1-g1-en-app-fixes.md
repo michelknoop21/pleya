@@ -59,7 +59,8 @@ Je bent de lokale sessie op mijn Mac voor bundel 1 van het plan Pleya afmaken. J
    half uur is normaal). Rood is stoppen; afgebroken telt niet als groen.
 3. Maak de lijst van deze bundel: `git log --first-parent --oneline 7739bb64b..<sha>`. `7739bb64b` is de
    bron van build 471. Bij het schrijven van deze prompt waren dit de wijzigingen in app en server:
-   - Server en web: #728, #729, #738 (G1), #745.
+   - Server en web: #728, #729, #731 (in de server alleen besluitnummers in commentaar en README), #738
+     (G1), #745.
    - App: #736 snelkiezer iPhone, #737 en #741 verborgen bibliotheek, #739 profielpoort iPhone, #744
      iPhone XR en 11.
    Mogelijk staan ook #743 (inlog Apple TV), #747 (detailpagina's) en #748 (spelerpaneel iPhone) erop.
