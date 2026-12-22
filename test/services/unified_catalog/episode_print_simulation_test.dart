@@ -1,6 +1,6 @@
 /// Thousands of made-up seasons on two servers, with a fixed seed, to find out
 /// where the print of a season ([SeasonPrint]) speaks, where it stays silent,
-/// and that it is never wrong where it speaks. The thresholds in
+/// and how often it is wrong where it speaks. The thresholds in
 /// `episode_print.dart` were picked on the numbers this prints.
 ///
 /// The seasons are made up: this shows the method does not lie on the shapes
@@ -34,6 +34,9 @@ enum _Spread {
   /// Network drama: a standard deviation of fifteen seconds.
   small,
 
+  /// A standard deviation of forty seconds.
+  modest,
+
   /// A standard deviation of ninety seconds.
   medium,
 
@@ -47,6 +50,9 @@ enum _Shape {
   roundedToSeconds,
   missingTimes,
   oneOtherCut,
+  copiesSecondsApart,
+  copiesTenSecondsApart,
+  wholeMinutes,
   shiftedByOne,
   shiftedHalfway,
   twoSwapped,
@@ -57,6 +63,10 @@ enum _Shape {
   doubleFileRenumbered,
   otherEpisodes,
   halfOtherEpisodes,
+  oneOtherEpisode,
+  fewOfManyOtherCuts,
+  wholeMinutesShifted,
+  outliersShifted,
   introCut,
   introCutShifted,
   palSpeedUp,
@@ -76,6 +86,12 @@ const _hostile = {
   _Shape.doubleFileRenumbered,
   _Shape.otherEpisodes,
   _Shape.halfOtherEpisodes,
+  _Shape.oneOtherEpisode,
+  _Shape.fewOfManyOtherCuts,
+  _Shape.copiesSecondsApart,
+  _Shape.copiesTenSecondsApart,
+  _Shape.wholeMinutesShifted,
+  _Shape.outliersShifted,
   _Shape.introCut,
   _Shape.introCutShifted,
   _Shape.palSpeedUp,
@@ -89,6 +105,8 @@ class _Tally {
   int wronglySame = 0;
   int rightlyDifferent = 0;
   int wronglyDifferent = 0;
+  int seasons = 0;
+  int seasonsWrong = 0;
 
   int get silent => pairs - rightlySame - wronglySame - rightlyDifferent - wronglyDifferent;
 
@@ -98,12 +116,14 @@ class _Tally {
     wronglySame += other.wronglySame;
     rightlyDifferent += other.rightlyDifferent;
     wronglyDifferent += other.wronglyDifferent;
+    seasons += other.seasons;
+    seasonsWrong += other.seasonsWrong;
   }
 
   @override
   String toString() =>
       '${'$pairs'.padLeft(6)} pairs  same ${'$rightlySame'.padLeft(5)} (wrong $wronglySame)  '
-      'different ${'$rightlyDifferent'.padLeft(5)} (wrong $wronglyDifferent)  silent ${'$silent'.padLeft(6)}';
+      'different ${'$rightlyDifferent'.padLeft(5)} (wrong $wronglyDifferent)  silent ${'$silent'.padLeft(6)}  seasons wrong $seasonsWrong of $seasons';
 }
 
 /// One season on two servers: per number the running time and which real
@@ -122,6 +142,7 @@ int _length(Random random, _Spread spread) {
     _Spread.frames => 1420043 + (random.nextInt(5) - 2) * 42,
     _Spread.tight => 1320000 + random.nextInt(4001) - 2000,
     _Spread.small => 2580000 + (gauss() * 15000).round(),
+    _Spread.modest => 2640000 + (gauss() * 40000).round(),
     _Spread.medium => 2700000 + (gauss() * 90000).round(),
     _Spread.wide => max(1200000, 3300000 + (gauss() * 360000).round()),
   };
@@ -140,7 +161,7 @@ int _otherCut(Random random, int ms) => ms + (random.nextBool() ? 1 : -1) * (800
 
 _Season _season(Random random, _Spread spread, _Shape shape, {int? size}) {
   final count = size ?? 3 + random.nextInt(22);
-  final lengths = [for (var i = 0; i < count * 2 + 2; i++) _length(random, spread)];
+  final lengths = [for (var i = 0; i < max(count * 2 + 2, 24); i++) _length(random, spread)];
   final kind = random.nextInt(3);
   int copy(int episode) => _copy(random, lengths[episode], kind);
   final season = _Season();
@@ -240,6 +261,49 @@ _Season _season(Random random, _Spread spread, _Shape shape, {int? size}) {
       for (var e = 0; e < count; e++) {
         theirs(e + 1, random.nextBool() ? e : count + e);
       }
+    case _Shape.oneOtherEpisode:
+      // A season alike but for one number, which is another episode there:
+      // numbered double, a recap, another pilot. Neither server has the
+      // other's. No running time can tell when the two run as long.
+      final other = random.nextInt(count);
+      for (var e = 0; e < count; e++) {
+        theirs(e + 1, e == other ? count + e : e);
+      }
+    case _Shape.fewOfManyOtherCuts:
+      // This server has the first few of a long season, and every episode is
+      // another cut there.
+      season.mine.clear();
+      season.inMine.clear();
+      final few = 3 + random.nextInt(3);
+      for (var e = 0; e < 22; e++) {
+        if (e < few) mine(e + 1, e);
+        theirs(e + 1, e, _otherCut(random, lengths[e]));
+      }
+    case _Shape.copiesSecondsApart || _Shape.copiesTenSecondsApart:
+      // Copies further apart than the print allows for.
+      final sd = shape == _Shape.copiesSecondsApart ? 3000 : 10000;
+      for (var e = 0; e < count; e++) {
+        final noise = sqrt(-2 * log(1 - random.nextDouble())) * cos(2 * pi * random.nextDouble()) * sd;
+        theirs(e + 1, e, lengths[e] + noise.round());
+      }
+    case _Shape.wholeMinutes:
+      for (var e = 0; e < count; e++) {
+        theirs(e + 1, e, (lengths[e] / 60000).round() * 60000);
+      }
+    case _Shape.wholeMinutesShifted:
+      for (var e = 1; e < count; e++) {
+        theirs(e, e, (lengths[e] / 60000).round() * 60000);
+      }
+    case _Shape.outliersShifted:
+      // One length, every fourth episode a long one, and one place off.
+      season.mine.clear();
+      season.inMine.clear();
+      final times = [for (var e = 0; e <= count; e++) e % 4 == 0 ? lengths[e] + 600000 : 2700000 + random.nextInt(3)];
+      for (var e = 0; e < count; e++) {
+        season.mine[e + 1] = times[e];
+        season.inMine[e + 1] = {e};
+        if (e > 0) theirs(e, e, times[e]);
+      }
     case _Shape.introCut:
       final cut = 20000 + random.nextInt(70000);
       for (var e = 0; e < count; e++) {
@@ -284,6 +348,8 @@ _Tally _judge(_Season season, {PrintThresholds? thresholds}) {
         break;
     }
   }
+  tally.seasons = 1;
+  tally.seasonsWrong = tally.wronglySame + tally.wronglyDifferent > 0 ? 1 : 0;
   return tally;
 }
 
@@ -328,21 +394,43 @@ void _report(String title, Map<_Spread, Map<_Shape, _Tally>> result) {
 void main() {
   late final result = _simulate();
 
-  test('the print is never wrong, in ${_Spread.values.length * _Shape.values.length * _seasonsPerCell} seasons', () {
-    _report(
-      'tolerance ${printTolerance.inSeconds} s, margin ${printMargin.inSeconds} s, locks $printMinimumLocks',
-      result,
-    );
-    final all = _sum(result.values.expand((shapes) => shapes.values));
-    final hostile = _sum(
-      result.values.expand((shapes) => shapes.entries.where((e) => _hostile.contains(e.key)).map((e) => e.value)),
-    );
-    expect(hostile.pairs, greaterThan(100000));
-    expect(hostile.wronglySame, 0, reason: 'a number coupled to another episode');
-    expect(hostile.wronglyDifferent, 0, reason: 'one episode taken for two');
-    expect(all.wronglySame, 0);
-    expect(all.wronglyDifferent, 0);
-  });
+  test(
+    'the print costs no coupling and couples wrongly only where no running time can tell, in ${_Spread.values.length * _Shape.values.length * _seasonsPerCell} seasons',
+    () {
+      _report(
+        'tolerance ${printTolerance.inSeconds} s, margin ${printMargin.inSeconds} s, locks $printMinimumLocks',
+        result,
+      );
+      final all = _sum(result.values.expand((shapes) => shapes.values));
+      final hostile = _sum(
+        result.values.expand((shapes) => shapes.entries.where((e) => _hostile.contains(e.key)).map((e) => e.value)),
+      );
+      expect(hostile.pairs, greaterThan(100000));
+      // Taking one episode for two costs a coupling the number had right: that
+      // is worse than today, and may not happen in any shape.
+      expect(all.wronglyDifferent, 0, reason: 'one episode taken for two');
+      // Coupling two episodes cannot be ruled out where a number names another
+      // episode on each server, neither has the other's, and the two happen to
+      // run as long: nothing in a running time tells. The number couples those
+      // two today as well, so between two servers nothing gets worse. It must
+      // stay rare, and happen nowhere else.
+      final blind = {_Shape.oneOtherEpisode, _Shape.halfOtherEpisodes};
+      for (final shape in _Shape.values) {
+        final sum = _sum(result.values.map((shapes) => shapes[shape]!));
+        if (!blind.contains(shape)) {
+          expect(sum.wronglySame, 0, reason: shape.name);
+          continue;
+        }
+        // ignore: avoid_print
+        print(
+          '${shape.name}: wrongly the same in ${sum.wronglySame} of ${sum.pairs} pairs '
+          '(${(sum.wronglySame * 100 / sum.pairs).toStringAsFixed(3)}%), '
+          '${sum.seasonsWrong} of ${sum.seasons} seasons (${(sum.seasonsWrong * 100 / sum.seasons).toStringAsFixed(2)}%)',
+        );
+        expect(sum.seasonsWrong * 100, lessThan(sum.seasons), reason: '${shape.name}: under one season in a hundred');
+      }
+    },
+  );
 
   test('it says nothing where every episode runs as long', () {
     for (final spread in [_Spread.fixed, _Spread.frames, _Spread.tight]) {

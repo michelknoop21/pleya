@@ -40,6 +40,7 @@ EpisodeCoordinate? episodeCoordinateOf(MediaItem item) {
 class SourceEpisodes {
   SourceEpisodes(Iterable<MediaItem> episodes) {
     for (final episode in episodes) {
+      if (episode.isEpisode) _rows.add(episode);
       final coordinate = episodeCoordinateOf(episode);
       if (coordinate == null) {
         if (episode.isEpisode) _unnumbered.add(episode);
@@ -53,6 +54,9 @@ class SourceEpisodes {
 
   final Map<EpisodeCoordinate, MediaItem> _byCoordinate = {};
   final Set<EpisodeCoordinate> _doubled = {};
+
+  /// Every row the server sent, also those a double number left out.
+  final List<MediaItem> _rows = [];
 
   /// Episodes whose season or number the server does not know. They name nothing
   /// on another server, but a mark on their season does reach them.
@@ -125,17 +129,15 @@ class SourceEpisodes {
   /// What all of that leaves unknown, the running times may still settle
   /// ([_matchOnPrint]). They never overrule a number or a date.
   static EpisodeMatch match(MediaItem mine, SourceEpisodes? mineIn, MediaItem theirs, SourceEpisodes? theirsIn) {
-    final match = _matchOnNumbersAndDates(mine, mineIn, theirs, theirsIn);
+    final match = matchOnProof(mine, mineIn, theirs, theirsIn);
     if (match != EpisodeMatch.unknown || mineIn == null || theirsIn == null) return match;
     return mineIn._matchOnPrint(mine, theirs, theirsIn);
   }
 
-  static EpisodeMatch _matchOnNumbersAndDates(
-    MediaItem mine,
-    SourceEpisodes? mineIn,
-    MediaItem theirs,
-    SourceEpisodes? theirsIn,
-  ) {
+  /// [match] without the running times: what provider numbers, dates and a
+  /// number found elsewhere prove. Where copies of three servers are weighed
+  /// against each other, this outranks what only the print says.
+  static EpisodeMatch matchOnProof(MediaItem mine, SourceEpisodes? mineIn, MediaItem theirs, SourceEpisodes? theirsIn) {
     final match = _matchOnOwnProof(mine, mineIn, theirs, theirsIn);
     if (match != EpisodeMatch.unknown || mineIn == null || theirsIn == null) return match;
     if (airDateOf(mineIn._listed(mine) ?? mine) != null && airDateOf(theirsIn._listed(theirs) ?? theirs) != null) {
@@ -175,11 +177,7 @@ class SourceEpisodes {
     if (at == null || a == null || b == null || episodeCoordinateOf(theirs) != at) return EpisodeMatch.unknown;
     if (_holdsSameFile(a, b, theirsIn)) return EpisodeMatch.same;
     if (isSpecialSeasonNumber(at.season)) return EpisodeMatch.unknown;
-    final print = (_prints[theirsIn] ??= {})[at.season] ??= SeasonPrint(
-      _timesOf(at.season),
-      theirsIn._timesOf(at.season),
-    );
-    final match = print.at(at.episode);
+    final match = _printOf(at.season, theirsIn).at(at.episode);
     // Both servers date the two on one day, and nothing else on that day: the
     // dates stand for the number, and running times do not outweigh them.
     return match == EpisodeMatch.different && _datedAlone(a) && theirsIn._datedAlone(b) && !airedOnOtherDays(a, b)
@@ -188,6 +186,21 @@ class SourceEpisodes {
   }
 
   final Expando<Map<int, SeasonPrint>> _prints = Expando();
+
+  SeasonPrint _printOf(int season, SourceEpisodes theirsIn) =>
+      (_prints[theirsIn] ??= {})[season] ??= SeasonPrint(_timesOf(season), theirsIn._timesOf(season));
+
+  /// The episode here that [theirs] is under another number of its season, on
+  /// running time. The print that says a number moved also says where to: a
+  /// mark on the season must still reach the episode there.
+  MediaItem? _elsewhereOnPrint(MediaItem theirs, SourceEpisodes theirsIn) {
+    final at = episodeCoordinateOf(theirs);
+    if (at == null || isSpecialSeasonNumber(at.season) || theirsIn._listed(theirs) == null) return null;
+    final number = _printOf(at.season, theirsIn).movedFrom(at.episode);
+    final found = number == null ? null : this.at((season: at.season, episode: number));
+    if (found == null) return null;
+    return matchEpisodes(theirs, found, seriesWide: _wide(this, theirsIn)) == EpisodeMatch.different ? null : found;
+  }
 
   Map<int, int?> _timesOf(int season) => {
     for (final MapEntry(key: at, value: item) in _byCoordinate.entries)
@@ -199,7 +212,7 @@ class SourceEpisodes {
   /// How many rows here hold a file of a size, in bytes.
   late final Map<int, int> _rowsBySize = () {
     final rows = <int, int>{};
-    for (final item in _byCoordinate.values.followedBy(_unnumbered)) {
+    for (final item in _rows) {
       for (final size in {for (final file in _filesOf(item)) file.size}) {
         rows.update(size, (n) => n + 1, ifAbsent: () => 1);
       }
@@ -317,8 +330,10 @@ class SourceEpisodes {
 
   /// [_elsewhere], but a shared air date only counts in a season that is known
   /// to be [shifted]: a season out on one day has the date on every episode.
+  /// What neither finds, the running times may ([_elsewhereOnPrint]).
   MediaItem? _provenElsewhere(MediaItem theirs, SourceEpisodes theirsIn, Set<int> shifted) =>
-      shifted.contains(theirs.parentIndex) ? _elsewhere(theirs, theirsIn) : _elsewhereOnNumber(theirs, theirsIn);
+      (shifted.contains(theirs.parentIndex) ? _elsewhere(theirs, theirsIn) : _elsewhereOnNumber(theirs, theirsIn)) ??
+      _elsewhereOnPrint(theirs, theirsIn);
 
   /// Whether [found] here really is [theirs], and not just an episode of the
   /// same day: this server must have as many of that day as the other one.

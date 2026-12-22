@@ -7,17 +7,23 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 ## [2026-12-22] Unified: speelduur en bestandsgrootte als extra bewijs voor een aflevering
 
 DEC-XXX (De afdruk van een seizoen beslist alleen waar nummers en datums zwijgen), Roadmap A-07 onder
-A-26, branch `claude/aflevering-afdruk`, bovenop `claude/afleveringskoppeling`. Gebouwd, nog niet
-nagekeken en niet op een echte server gemeten.
+A-26, branch `claude/aflevering-afdruk`. Gebouwd en één reviewronde verwerkt; niet op een echte server
+gemeten.
 
 - Zeggen nummers en datums niets over twee afleveringen, dan kijkt Pleya naar wat elke server toch al
   meestuurt: hetzelfde bestand (grootte op de byte, duur binnen een seconde) is dezelfde aflevering.
 - Lopen de speelduren in een seizoen genoeg uiteen, dan ziet Pleya daaraan of een nummer op twee
   servers dezelfde aflevering is of een plek verschoven. Dat werkt ook voor Pleya Server, die geen
-  nummers en datums stuurt.
+  nummers en datums stuurt. Is een aflevering verschoven, dan volgt een markering op het seizoen haar
+  naar het andere nummer.
+- Een eigen nummer of datum gaat altijd voor, ook tussen drie servers.
 - Bij twijfel verandert er niets: series met afleveringen van gelijke lengte, seizoenen van een of twee
   afleveringen, Specials, een PAL-kopie of een versie zonder intro blijven op het nummer koppelen.
-- Simulatie met vaste seed: 45.600 seizoenen, 563.103 paren, 0 fout gekoppeld en 0 fout gescheiden.
+- Niet foutloos. Simulatie met vaste seed, 72.800 seizoenen en 888.407 paren: 0 keer een goede
+  koppeling verloren, 23 keer twee verschillende afleveringen gelijk genoemd. Dat laatste alleen waar
+  een nummer op beide servers een andere aflevering is van toevallig dezelfde lengte (0,2 tot 0,8% van
+  zulke seizoenen); het nummer koppelt die vandaag ook. De simulatie van de reviewer vond 3 seizoenen
+  op 720.000 waar een goede koppeling wel verloren ging.
 
 ## [2026-12-22] Unified: een afleveringsnummer koppelt niet meer op eigen houtje
 

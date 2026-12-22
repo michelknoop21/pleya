@@ -87,14 +87,23 @@ class SeasonPrint {
     }
     final inPlace = toTheirs.entries.where((e) => e.key == e.value).length;
     final displaced = toTheirs.length - inPlace;
+    final oneWay =
+        {
+          for (final MapEntry(key: own, value: other) in toTheirs.entries)
+            if (own != other) own - other,
+        }.length ==
+        1;
     final speaks = !_systematic(differences, limits);
     return SeasonPrint._(
       toTheirs,
       toMine,
       // One episode in five may be another cut without the season losing its say.
       same: speaks && inPlace >= limits.minimumLocks && clashes * 5 <= shared.length,
-      // Chance fits between other cuts leave more rows loose than they tie.
-      different: speaks && looseRows <= displaced,
+      // Chance fits between other cuts leave rows loose. A numbering that
+      // moved leaves few, or moves every episode the same number of places.
+      different: speaks && (looseRows * 2 <= displaced || oneWay && looseRows <= displaced),
+      // Two that changed places only count in a season that otherwise fits.
+      swaps: inPlace >= limits.minimumLocks,
       moved: displaced,
       minimumLocks: limits.minimumLocks,
     );
@@ -105,10 +114,12 @@ class SeasonPrint {
     this._toMine, {
     required bool same,
     required bool different,
+    required bool swaps,
     required int moved,
     required int minimumLocks,
   }) : _same = same,
        _different = different,
+       _swaps = swaps,
        _moved = moved,
        _minimumLocks = minimumLocks;
 
@@ -116,6 +127,7 @@ class SeasonPrint {
   final Map<int, int> _toMine;
   final bool _same;
   final bool _different;
+  final bool _swaps;
   final int _moved;
   final int _minimumLocks;
 
@@ -127,8 +139,17 @@ class SeasonPrint {
     if (theirs == null && mine == null) return EpisodeMatch.unknown;
     if (!_different) return EpisodeMatch.unknown;
     // Two that changed places prove each other; a loose one needs company.
-    final swapped = theirs != null && _toTheirs[theirs] == number;
+    final swapped = _swaps && theirs != null && _toTheirs[theirs] == number;
     return swapped || _moved >= _minimumLocks ? EpisodeMatch.different : EpisodeMatch.unknown;
+  }
+
+  /// The number here of the episode that stands at [theirs] on the other
+  /// server, when the print can tell it moved. Null when it did not, or when
+  /// the print does not say.
+  int? movedFrom(int theirs) {
+    final mine = _toMine[theirs];
+    if (mine == null || mine == theirs || !_different) return null;
+    return _swaps && _toTheirs[theirs] == mine || _moved >= _minimumLocks ? mine : null;
   }
 
   static List<({int number, int ms})> _timed(Map<int, int?> season) => [

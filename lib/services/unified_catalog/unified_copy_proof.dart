@@ -46,8 +46,14 @@ extension ReachedCopies on List<ListedCopy> {
   }
 
   /// Whether [item] can be the episode the ones before it are.
-  bool fitsEpisode(MediaItem item, SourceEpisodes? list) =>
-      before(item).every((c) => SourceEpisodes.match(c.item, c.list, item, list) != EpisodeMatch.different);
+  /// A number or a date that says otherwise always keeps it out. Running
+  /// times that say otherwise do not, once a number ties it to one of them.
+  bool fitsEpisode(MediaItem item, SourceEpisodes? list) {
+    EpisodeMatch proof(ListedCopy c) => SourceEpisodes.matchOnProof(c.item, c.list, item, list);
+    if (before(item).any((c) => proof(c) == EpisodeMatch.different)) return false;
+    if (before(item).any((c) => proof(c) == EpisodeMatch.same)) return true;
+    return before(item).every((c) => SourceEpisodes.match(c.item, c.list, item, list) != EpisodeMatch.different);
+  }
 
   /// Whether the seasons in [list], of [item], are numbered like those before.
   bool fitsNumbering(MediaItem item, SourceEpisodes list) =>
