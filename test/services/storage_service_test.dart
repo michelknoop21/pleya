@@ -322,7 +322,7 @@ void main() {
       expect(s.getLibrarySort('sec-1'), {'key': 'addedAt', 'descending': false});
 
       await s.clearLibrarySort('sec-1');
-      expect(s.getLibrarySort('sec-1')?['key'], isNull, reason: 'a cleared sort stays cleared');
+      expect(s.getLibrarySort('sec-1'), isNull, reason: 'a cleared sort stays cleared');
     });
 
     test('library sort: legacy plain-string value migrates to map shape', () async {
@@ -334,14 +334,14 @@ void main() {
       expect(result, {'key': 'titleSort', 'descending': false});
     });
 
-    test('library sort: clearing wins over a value from before profiles', () async {
+    test('library sort: a migrated value from before profiles can be cleared', () async {
       final s = await StorageService.getInstance();
       await s.setActiveProfileId('local-user-1');
       await s.prefs.setString('library_sort_sec-1', 'titleSort');
       expect(s.getLibrarySort('sec-1')?['key'], 'titleSort');
 
       await s.clearLibrarySort('sec-1');
-      expect(s.getLibrarySort('sec-1')?['key'], isNull);
+      expect(s.getLibrarySort('sec-1'), isNull);
     });
 
     test('library grouping round-trips', () async {

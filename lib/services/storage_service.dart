@@ -191,12 +191,8 @@ class StorageService extends BaseSharedPreferencesService {
     await _setJsonMap('$_userPrefix$_prefixLibrarySort$sectionId', sortData);
   }
 
-  /// Forgets the chosen sort of one library.
-  ///
-  /// Written as an empty record, not removed: a missing key falls back to the
-  /// pre-profile value in [getLibrarySort], which would bring the old sort back,
-  /// and an empty record travels to the user's other devices like any choice.
-  Future<void> clearLibrarySort(String sectionId) => _setJsonMap('$_userPrefix$_prefixLibrarySort$sectionId', const {});
+  /// Forgets the chosen sort of one library, for the active profile.
+  Future<void> clearLibrarySort(String sectionId) => _removePreference('$_userPrefix$_prefixLibrarySort$sectionId');
 
   Map<String, dynamic>? getLibrarySort(String sectionId) {
     final baseKey = '$_prefixLibrarySort$sectionId';
