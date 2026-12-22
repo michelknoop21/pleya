@@ -8,6 +8,8 @@ en van het [G1-venstervoorstel](pleya-server-mcp-g1-window-proposal.md).
 Dit document wijzigt `docs/pleya-protocol/v1/openapi.yaml` zelf niet; het beschrijft de diff die
 in het venster landt. Al het overige protocol blijft bevroren. NAS en productie volgen het
 mandaatbesluit. De twee keuzes uit hoofdstuk 12 besliste Michel op 21 december 2026.
+Aanvulling 22 december 2026, volgens punt 2 van het mandaatbesluit en vastgelegd in de masterlijst:
+uitsluitend `400 session.invalid` op `PUT /users/{id}/permissions` bij een dubbele bibliotheek.
 
 ## Besluiten van Michel die dit voorstel volgt (21 december 2026)
 
@@ -503,6 +505,7 @@ stilletjes breekt:
   - R5: voorbereiden op een bestaand maar onleesbaar item duurt gemiddeld ongeveer 0,3 ms langer dan op een onbekend id, door één extra rechtenquery.
   - R6: een `createDownload` die vóór deze wijziging is voorbereid, toont in de `summary` geen titel en geen melding daarover, en een oud voorstel met een verzonnen veld eindigt na akkoord in `failed`; zulke voorstellen verlopen binnen 15 minuten.
   - R7: de melding voor gemengd schrift mist woorden in één vreemd schrift, een cijfer als breekpunt en wiskundige of brede letters; ze is een hulp, geen grens.
+  - Een aanvraag aan `prepareOperation` mag in totaal 8 KiB zijn (`maxRequestBodyBytes`), dus ongeveer 200 id's; de ruimere grens op `params` wordt nooit bereikt. Een lange lijst in één voorstel vervangen kan dus niet.
 - Open vraag buiten G1 (review van #742): een leestoken kan via REST favorieten, waarderingen,
   spoorvoorkeuren, kijkstatus en downloads van het eigen account wijzigen en eigen sessies
   intrekken, omdat die routes niet achter `ownDataWrite` staan. Dat gedrag bestond al vóór G1.
