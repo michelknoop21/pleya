@@ -50,16 +50,16 @@ Nog niet uitgezocht, elk met een eigen stap:
 
 Deze punten staan niet in de besluitenlijst van 21 december en vallen dus niet onder het mandaat.
 Er wordt niets van gebouwd voor Michel kiest; elk antwoord krijgt een `DEC-XXX` in de PR die het
-uitvoert. Ze gaan mee in [`VOOR-MICHEL.md`](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md).
+uitvoert. Ze staan sinds 22 december in [`VOOR-MICHEL.md`](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md).
 
 | # | Vraag | Aanbeveling |
 | --- | --- | --- |
-| K1 | Wie mag een profiel beheren (hernoemen, pincode, verbindingen, wissen, account afmelden)? | Een profiel met pincode: alleen na die pincode. Zonder pincode: iedereen, zoals nu. Pincode vergeten: volledig uitloggen blijft de uitweg |
-| K2 | Een Plex Home-profiel met pincode, terwijl het toestel offline is. De pincode is alleen bij plex.tv te controleren | Na een geslaagde invoer online bewaart Pleya een eigen controlewaarde in de kluis, zodat de pincode ook offline te controleren is. Tot die er is opent dat profiel offline niet |
+| K1 | Wie mag een profiel beheren (hernoemen, pincode, verbindingen, wissen)? En wie mag een Plex-account afmelden, wat alle Home-profielen van dat account weghaalt? | Een profiel met pincode: alleen na die pincode. Zonder pincode: iedereen, zoals nu. Een account afmelden: na de pincode van de beheerder van dat account, als die er een heeft. Pincode vergeten: volledig uitloggen blijft de uitweg |
+| K2 | Een Plex Home-profiel met pincode openen terwijl het toestel offline is, bij de start of bij een wissel, ongeacht de instelling "profiel kiezen bij openen". De pincode is alleen bij plex.tv te controleren | Na een geslaagde invoer online bewaart Pleya een eigen controlewaarde in de kluis, zodat de pincode ook offline te controleren is. Na de update heeft nog geen installatie die waarde. Tot hij er is opent het laatst actieve profiel offline zoals nu, zodat niemand van zijn downloads wordt afgesloten; het lek van F3 blijft voor dat ene profiel tot de eerste invoer online. De strengere keuze sluit het meteen en kost die gebruiker offline zijn downloads. Niet nagelezen: op welke momenten de app de pincode online opnieuw vraagt |
 | K3 | Kinderprofiel uitzetten in de Big P-instellingen; nu kan het kind dat zelf | Achter de pincode van een beschermd profiel op dit toestel. Is er geen, dan blijft de schakelaar vrij en zegt het scherm dat |
 | K4 | "Profiel kiezen bij openen" uitzetten; nu kan elk profiel dat | Vraagt de pincode van het actieve profiel als dat er een heeft |
-| K5 | Opnameregels bij Live TV | Open voor elk profiel dat de server ze toestaat, met het annuleren van een eigen geplande opname. Gids herladen alleen voor de eigenaar |
-| K6 | Markeren als gezien of een cijfer geven vanuit het contextmenu schrijft naar elke kopie, ook op een server die je niet beheert. DEC-205 punt 4 beperkt spiegelen naar zulke kopieën bij het afspelen | Het menu volgt die regel voor de kopieën. Schrijven naar de gekozen bron blijft voor iedereen open, zoals de eigenaarsregel zegt |
+| K5 | Mag elk profiel bij Live TV opnameregels maken, wijzigen en wissen? | Ja, voor elk profiel dat de server ze toestaat. Een lopende of geplande opname annuleren valt onder de eigenaarsregel (servertaken annuleren) en blijft bij de eigenaar: de client weet niet van wie een opname is |
+| K6 | Een cijfer geven vanuit het contextmenu gaat naar elke kopie van de titel, ook op een server die je niet beheert (`tv_unified_context_menu.dart:576-613`). Markeren als gezien doet dat al niet: dat blijft bij eigen servers (`watch_actions.dart:338`, DEC-205 punt 4) | Het cijfer volgt dezelfde regel als de markering. Dat herroept DEC-075 voor kopieën op andermans server |
 
 ## Waar het gebouwd wordt
 
@@ -86,13 +86,14 @@ van de roadmap. Status per branch komt in de laatste kolom.
 | 1 | `a02-profielpoort` | F1, F2, F3 | K1, K2 | open |
 | 2 | `a02-eigen-geschiedenis` | F4, F5 | niets | open |
 | 3 | `a02-verborgen-bibliotheek` | F6, F7 | meting F6 | open |
-| 4 | `a02-plex-eigenaar` | F8, F9 | K5, proef F9 | open |
+| 4 | `a02-plex-eigenaar` | F8, F9 | proef F9; K5 alleen voor de opnameregels | open |
 | 5 | `a02-testgaten` | de ontbrekende tests, `_debugAdministered` | 4 | open |
 | 6 | per punt een eigen branch | O1 tot en met O5, K3, K4, K6 | reproductie of keuze | open |
 
 Gedeelde bestanden, de reden dat niets parallel loopt: `profile_switch_screen.dart` (1 en O4),
 `profile_session_screen.dart` (2 en 4), `multi_server_manager.dart` (4 en 5),
-`active_profile_binder.dart` (4 en O1), `automation_profile_seed.dart` (0, en de scenario's van 1).
+`active_profile_binder.dart` (4 en O1), `automation_profile_seed.dart` (0, en de scenario's van 1),
+`docs/agents/architecture.md` (0 en 2).
 
 ### 0. Documentatie en seed
 
@@ -100,10 +101,12 @@ Gedeelde bestanden, de reden dat niets parallel loopt: `profile_switch_screen.da
   metadata te schrijven. Sinds DEC-212 wist een beheerder daar media
   (`pleya_server_client/parts/media_delete.dart`). De tekst volgt het besluit; instructiebestand,
   dus onafhankelijke review.
-- **F10.** De seed zet `borrowed: true`. Hij weigert Pleya Server zoals de echte leenflow; eerst
-  nalopen welke scenario's `/v1/profiles/seed` op de Pleya Server-fixture gebruiken, want die
-  krijgen dan "no connection to borrow". Dit gaat voor branch 1, die de seed nodig heeft voor zijn
-  Verify-bewijs.
+- **F10.** De seed zet `borrowed: true` op elke gekopieerde rij, ook die van Pleya Server. De
+  Verify-fixture spreekt alleen het Pleya-protocol, en de twee scenario's die de seed gebruiken
+  (`tvos.profile.pin`, `tvos.search.profile-scope`) loggen daar in; een seed die Pleya Server
+  weigert zou ze breken en branch 1 zijn tweede profiel afnemen. Een geleende Pleya Server-rij komt
+  in de echte app niet voor: het commentaar bij de seed zegt dat, en dat de rij geen beheerrechten
+  geeft. Beide scenario's draaien opnieuw in CI. Dit gaat voor branch 1.
 - Unified impact: geen bibliotheekgedrag; alleen documentatie en testgereedschap.
 
 ### 1. Profielpoort (F1, F2, F3)
@@ -113,17 +116,23 @@ Gedeelde bestanden, de reden dat niets parallel loopt: `profile_switch_screen.da
   leenscherm doet (`borrow_connection_screen.dart:273-336`). Beheren, pincode zetten of wissen,
   verbinding toevoegen of verwijderen, profiel wissen en het Plex-account afmelden lopen daarlangs.
   Een pincode wijzigen vraagt eerst de oude. Is plex.tv onbereikbaar, dan is een beschermd
-  Home-profiel niet te beheren en zegt het scherm dat.
+  Home-profiel niet te beheren en zegt het scherm dat; de controlewaarde van K2 is alleen voor het
+  openen van een profiel. Afmelden staat op elke Home-tegel en haalt het hele account weg
+  (`profile_switch_screen.dart:473, 533-558`), dus ook via de tegel van een onbeschermd lid: dat
+  pad vraagt de pincode volgens K1.
 - **F2.** Na het wissen van het actieve profiel wordt geen profiel geactiveerd. Het wisscherm opent
   zelf de profielkiezer in zijn startvorm, die niet weg te klikken is (de vorm van
   `profile_switch_screen_test.dart:194`). `_promptForInitialProfileSelection` loopt alleen in
   `initState` en vangt dit niet; zonder deze stap staat de gebruiker op een leeg scherm
-  (`main_screen.dart:1043-1046`). Back en Menu doen in die vorm niets.
+  (`main_screen.dart:1043-1046`). In die vorm verlaat Back of Menu de app
+  (`profile_switch_screen.dart:166-170`); dat blijft zo, ook na het wissen van een profiel. Het
+  afmeldpad activeert nu `remainingProfiles.first` zonder pincode (`:571-573`) en krijgt dezelfde
+  behandeling.
 - **F2, de andere aanroepen.** `auth_screen.dart:130`, `add_jellyfin_screen.dart:394` en
   `add_pleya_server_screen.dart:239` roepen `activate()` rechtstreeks aan, direct na een geslaagde
   login. Per aanroep vaststellen of dat een eigen bewijs is; de test in `profile_activation_test.dart`
-  krijgt een lijst van toegestane aanroepers in plaats van een zoektocht op `.activate(`, die ook
-  `_tvNav.activate` en `super.activate()` zou raken.
+  krijgt een lijst van toegestane aanroepers (met `automation_signin.dart:312`) in plaats van een
+  zoektocht op `.activate(`, die ook `_tvNav.activate` en `super.activate()` zou raken.
 - **F3.** De offline start en het hervatten tonen de profielkiezer als de instelling aanstaat. Let
   op: offline start de binder niet en loopt `userProfileProvider.initialize()` niet
   (`main_screen.dart:803-811`), en `_isOffline` wisselt tijdens een sessie (`:1915`); het bestaande
@@ -143,7 +152,9 @@ Gedeelde bestanden, de reden dat niets parallel loopt: `profile_switch_screen.da
 - **F4.** `plexSelfAccountIdIn` is synchroon en puur, en vijf aanroepers gebruiken hem in synchrone
   callbacks (`profile_session_screen.dart:106, 258`, `media_detail_screen.dart:2346`,
   `current_user_binding.dart:20`, `tautulli_import_binding.dart:94`). De koppelrijen komen daarom als
-  momentopname mee: de profielsessie laadt ze bij het opbouwen en geeft ze door. Voor een lokaal
+  momentopname mee: de profielsessie laadt ze bij het opbouwen, ververst ze na lenen of
+  verwijderen binnen een sessie (`rebindIfActive`) en geeft ze door. De wrapper
+  `plexSelfAccountId` (`plex_self_account.dart:12`) krijgt dezelfde parameter. Voor een lokaal
   profiel bepaalt de `userIdentifier` van de Plex-rij (de Home-uuid, `profile_connection.dart:9, 24`)
   wie "ik" is. Zonder rij of met meer dan één Plex-rij is het antwoord null. De terugval op de
   beheerder blijft alleen als er geen profielkeuze in gebruik is. De test die het oude gedrag
@@ -151,7 +162,8 @@ Gedeelde bestanden, de reden dat niets parallel loopt: `profile_switch_screen.da
 - **F5.** De import slaat een rij met `borrowed == true` altijd over, ook als hij de enige is.
 - **Bekende rest:** een geleende rij van vóór schema v20 waarvan het bronprofiel al gewist was, heeft
   `borrowed == false` en is niet van een eigen login te onderscheiden (`architecture.md:23`). Voor
-  die installaties verandert F5 niets; dat komt bij de bekende grenzen van de eigenaarsregel.
+  die installaties verandert F5 niets; `architecture.md` noemt die rest al en krijgt er de import
+  bij.
 - **Opruimen:** eerst vaststellen of ten onrechte geïmporteerde rijen in `MediaInteractions` te
   herkennen zijn. Zo ja een eenmalige opruiming in `runStartupMaintenance`; zo nee benoemen dat een
   profiel zijn smaakprofiel zelf kan wissen.
@@ -178,8 +190,9 @@ Gedeelde bestanden, de reden dat niets parallel loopt: `profile_switch_screen.da
 
 ### 4. Plex-eigenaar (F8, F9)
 
-- **F8.** `reloadGuide` krijgt `assertCanManageServerMetadata()` en de knop verdwijnt als het
-  predicaat onwaar is. `cancelGrab` en de opnameregels volgens K5.
+- **F8.** `reloadGuide` en `cancelGrab` krijgen `assertCanManageServerMetadata()` en hun knoppen
+  verdwijnen als het predicaat onwaar is; dat volgt uit de eigenaarsregel en wacht op geen keuze.
+  De opnameregels volgens K5.
 - **F9, eerst de proef.** Wat geeft plex.tv terug voor `owned`, voor de beheerder en voor een Home-lid
   op dezelfde server? Dat vraagt een echt account: Michel of de lokale sessie. Klopt het vermoeden,
   dan bewaart de cache `owned` per Home-gebruiker en telt een onbekende waarde als niet eigen.
@@ -200,7 +213,8 @@ controle op geleend. Unified impact: Plex, Jellyfin, Emby en Pleya Server, allee
 
 O1 tot en met O5 beginnen elk met een reproductie in een test; wat niet te reproduceren is sluit met
 de reden. K3, K4 en K6 worden na Michels keuze gebouwd. Elk punt krijgt een eigen branch, zodat de
-review de exacte diff kan lezen.
+review de exacte diff kan lezen. Unified impact: K6 raakt elke backend en wordt met één bron en een
+gemengde bibliotheek getest; O2 alleen Plex; de rest staat boven de backends.
 
 ## Bewijs en afronding
 
@@ -208,7 +222,8 @@ review de exacte diff kan lezen.
 - Toestelpunten komen in de acceptatielijst in `docs/unified-2026-closure.md` en gaan mee in de
   ronde van fase 3: de pincode met de Siri Remote, offline starten, een Home-lid naast de beheerder
   op Plex, een verborgen Jellyfin-bibliotheek in zoeken en op de Top Shelf.
-- Als F1 tot en met F10 gemerged zijn met hun tests, O1 tot en met O5 gerepareerd of met reden
+- Als F1 tot en met F10 gemerged zijn met hun tests (F9 mag sluiten met de uitkomst van de proef),
+  O1 tot en met O5 gerepareerd of met reden
   gesloten zijn en de keuzes een DEC-nummer hebben, is de stand van A-02 "gemerged, hardware open".
   A-02 is een P0 met toestelbewijs en heet volgens de roadmap pas afgerond na de ronde van fase 3.
 

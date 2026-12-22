@@ -27,6 +27,7 @@ Stand: 22 december 2026.
 | Afleveringen zonder bewijs | Kan Pleya niet zien of twee afleveringen dezelfde zijn, dan koppelt het op nummer, zoals nu. Strenger is veiliger, maar kost veel gewone series hun gedeelde kijkstatus. Advies: zo laten; het wordt zo gebouwd. | Alleen iets als je het anders wilt |
 | Je eigen monitor | Trakt, Simkl, Seerr, Tautulli, OpenRouter en Ollama toevoegen aan je compatibiliteitsmonitor. | Wijzigingen bij die diensten op tijd zien |
 | Simkl | De inlogvorm stopt naar verwachting rond april 2027. Ombouwen of schrappen? Simkl staat nu uit in releases, dus niemand merkt het. | Een regel van [A-26](KOPPELINGEN.md) |
+| A-02, zes keuzes over profielen en rechten | Kiezen bij K1 tot en met K6 in het [A-02-plan](../2026-12-22-a-02-rechten/PLAN.md#keuzes-voor-michel): wie een profiel beheert, een Plex Home-pincode offline, het kinderprofiel uitzetten, "profiel kiezen bij openen" uitzetten, opnameregels bij Live TV en een cijfer geven op andermans server. De aanbeveling staat erbij. | De branches voor de profielpoort en Live TV, en drie vervolgpunten; de rest van A-02 loopt door |
 | Relay en server bijwerken | Akkoord op de uitrol zodra de bijgewerkte versies klaar zijn. | Onderhoud in [A-26](KOPPELINGEN.md) |
 
 ## Per bundel
