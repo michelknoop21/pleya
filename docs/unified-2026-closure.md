@@ -195,6 +195,25 @@ Release-configuratie met de compile-time flags, en de archive.
    nieuwe SHA, de regressies opnieuw, een nieuwe archive, en de relevante delen van de matrix
    opnieuw. Acceptatie van de vorige archive gaat niet mee.
 
+<a id="toestelcontroles-bundel-1"></a>
+
+### Toestelcontroles van bundel 1 (21 en 22 december 2026)
+
+Alles hieronder is gemerged en in CI getest, maar nog op geen toestel gezien: elke rij is
+**HARDWARE OPEN**. Deze lijst hoort bij A-22 en gaat mee in de acceptatieronde. De uitkomst komt met
+datum en buildnummer in de rij; de status in het register of de roadmap volgt daarna.
+
+| Wijziging | Toestel | Wat je doet | Goed is |
+|---|---|---|---|
+| A-03, snelkiezer (#736) | iPhone | Mijn Pleya, houd Bibliotheken ingedrukt en kies een andere bibliotheek | Die bibliotheek opent, niet het overzicht met alle kaarten |
+| A-04, verborgen bibliotheek (#737) | Apple TV | Verberg een bibliotheek in Plex, en een andere op je profiel. Open bij beide het actiemenu in Bibliotheken | "Openen in Alle films" of "Openen in Alle series" staat er niet bij. Bij een zichtbare bibliotheek wel |
+| A-04, eigen rij na verbergen (#741) | Apple TV, iPhone en Mac | Maak een eigen Home-rij op één bibliotheek en verberg die bibliotheek daarna | De rij verdwijnt meteen van Home, met de tegel "Alle N" op de Apple TV en "Alle in ..." in het menu op de iPhone |
+| A-09, profielpoort (#739) | iPhone | Start de app met meer dan één profiel, kies een profiel met pincode en wissel daarna van profiel, in het donkere en het lichte thema | Titel "Wie kijkt er?" op één regel, het slotje binnen de tegel, een laadscherm met naam en avatar van het gekozen profiel, en alles leesbaar |
+| M-1, schermmaat (#744) | iPhone XR of 11 | Open Home, Mijn Pleya en de profielpoort | De iPhone-weergave, niet die van de iPad, en buiten de speler blijft het scherm staand |
+| M-1, schermmaat (#744) | iPad | Zet Pleya in Split View, smal en breed | De iPad gedraagt zich zoals vóór deze wijziging |
+
+Is er geen iPhone XR of 11, dan telt een simulatorrun als simulatorbewijs en blijft de rij open.
+
 ## 8. TestFlight
 
 TestFlight is het versturen van exact de archive uit de hardware-eindronde naar App Store Connect.
