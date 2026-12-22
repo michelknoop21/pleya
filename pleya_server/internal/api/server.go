@@ -25,6 +25,8 @@ import (
 	"github.com/edde746/plezy/pleya_server/internal/memory"
 	"github.com/edde746/plezy/pleya_server/internal/metadata"
 	"github.com/edde746/plezy/pleya_server/internal/metrics"
+	"github.com/edde746/plezy/pleya_server/internal/operations"
+	"github.com/edde746/plezy/pleya_server/internal/passkeys"
 	"github.com/edde746/plezy/pleya_server/internal/personal"
 	"github.com/edde746/plezy/pleya_server/internal/push"
 	"github.com/edde746/plezy/pleya_server/internal/settings"
@@ -41,6 +43,18 @@ type Options struct {
 	Personal  *personal.Store
 	Downloads *downloads.Store
 	Memory    *memory.Store
+
+	// Operations bewaart de voorbereide beheerhandelingen en akkoorden van G1
+	// (Roadmap C-05/S16). Nil laat de routes onder /management en
+	// /auth/webauthn antwoorden zoals een onbekend endpoint, en
+	// capabilities.management_operations staat dan uit. De gate op de oude
+	// routes geldt ook zonder store: een API-token krijgt dan nergens een
+	// akkoord, en dat is strenger, niet ruimer.
+	Operations *operations.Store
+	// Passkeys bewaart de passkeys en challenges van G1 klasse c. Nil laat
+	// /auth/webauthn antwoorden zoals een onbekend endpoint, en klasse c is
+	// dan nooit goed te keuren.
+	Passkeys *passkeys.Store
 
 	// Backups maakt, controleert en herstelt back-ups (S25). Nil laat de routes
 	// onder /backups antwoorden zoals een onbekend endpoint, en
@@ -212,6 +226,11 @@ type Server struct {
 	// Haken rond het wissen van bestanden (DEC-212), alleen voor tests: vóór en
 	// na het wissen op schijf. Nil doet niets.
 	beforeMediaRemove, afterMediaRemove func()
+	// beforeExecuteBegin en finishFault zijn testhaken voor executeOperation:
+	// vlak voor het verbruik van het akkoord, en een storing bij het vastleggen
+	// van de uitkomst. In productie nil.
+	beforeExecuteBegin func()
+	finishFault        func(state string) error
 
 	pins                       *artwork.Pins
 	opts                       Options

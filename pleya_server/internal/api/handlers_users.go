@@ -1,6 +1,8 @@
 package api
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"strings"
@@ -164,7 +166,15 @@ type createUserRequest struct {
 }
 
 func (s *Server) handleCreateUser(w http.ResponseWriter, r *http.Request) {
-	if _, ok := s.requireAdmin(w, r); !ok {
+	caller, ok := s.requireAdmin(w, r)
+	if !ok {
+		return
+	}
+	// G1 (contractvoorstel hoofdstuk 2): geen API-token maakt een gebruiker,
+	// ook niet met bereik admin. Anders maakt een agent zich een menselijk
+	// account met beheerrechten en keurt daarmee zelf goed.
+	if caller.viaAPIToken {
+		s.refuseAPIToken(w, r, auditCreateUser, "")
 		return
 	}
 
@@ -276,8 +286,31 @@ func (s *Server) handleListUsers(w http.ResponseWriter, r *http.Request) {
 }
 
 type updateUserRequest struct {
-	Role     *string `json:"role"`
-	Password *string `json:"password"`
+	Role     *string        `json:"role"`
+	Password optionalSecret `json:"password"`
+}
+
+// optionalSecret onthoudt of de sleutel in de body stond, ook met de waarde
+// null. Voor een API-token telt alleen dat: elke aanwezigheid van password
+// wordt geweigerd (G1, review C1), zodat "password": null geen rolwijziging
+// langs de gate smokkelt.
+type optionalSecret struct {
+	present bool
+	value   *string
+}
+
+func (o *optionalSecret) UnmarshalJSON(raw []byte) error {
+	o.present = true
+	if string(bytes.TrimSpace(raw)) == "null" {
+		o.value = nil
+		return nil
+	}
+	var v string
+	if err := json.Unmarshal(raw, &v); err != nil {
+		return err
+	}
+	o.value = &v
+	return nil
 }
 
 // handleUpdateUser is admin, of owner op zichzelf (specificatie 16.3).
@@ -304,7 +337,14 @@ func (s *Server) handleUpdateUser(w http.ResponseWriter, r *http.Request) {
 	if !s.decodeBody(w, r, &body, CodeUserNotFound) {
 		return
 	}
-	if body.Role == nil && body.Password == nil {
+	// G1 (contractvoorstel hoofdstuk 2): een API-token zet nooit een
+	// wachtwoord, en een body met de sleutel password gaat voor een token nooit
+	// verder, ook niet met de waarde null. Dit is de tweede grens naast de gate.
+	if req.viaAPIToken && body.Password.present {
+		s.refuseAPIToken(w, r, auditUpdateUser, targetID.String())
+		return
+	}
+	if body.Role == nil && body.Password.value == nil {
 		writeError(w, s.log, CodeUserNotFound, "role or password required", nil)
 		return
 	}
@@ -324,8 +364,11 @@ func (s *Server) handleUpdateUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var hash *string
-	if body.Password != nil {
-		if len(*body.Password) < minPasswordLength {
+	if body.Password.value != nil {
+		// Een API-token komt hier niet (zie boven). Anders logt een agent als
+		// de owner in en keurt hij als mens goed. Een beheerder in Pleya Web
+		// reset zoals nu.
+		if len(*body.Password.value) < minPasswordLength {
 			writeError(w, s.log, CodeUserNotFound, "password too short", nil)
 			return
 		}
@@ -337,7 +380,7 @@ func (s *Server) handleUpdateUser(w http.ResponseWriter, r *http.Request) {
 			writeError(w, s.log, CodeUserNotFound, "not found", nil)
 			return
 		}
-		h, err := auth.HashPassword(*body.Password, s.opts.Argon2)
+		h, err := auth.HashPassword(*body.Password.value, s.opts.Argon2)
 		if err != nil {
 			writeInternal(w, s.log, err)
 			return
@@ -352,6 +395,10 @@ func (s *Server) handleUpdateUser(w http.ResponseWriter, r *http.Request) {
 		return
 	case errors.Is(err, auth.ErrOwnerImmutable):
 		writeError(w, s.log, CodeOwnerImmutable, "owner cannot be changed", nil)
+		return
+	case errors.Is(err, auth.ErrLastAdmin):
+		s.auditEvent(r, auditUpdateUser, targetID.String(), audit.OutcomeDenied, map[string]any{"reason": "last_admin"})
+		writeError(w, s.log, CodeLastAdmin, "the last administrator cannot lose that role", nil)
 		return
 	case err != nil:
 		writeInternal(w, s.log, err)
@@ -383,6 +430,10 @@ func (s *Server) handleDeleteUser(w http.ResponseWriter, r *http.Request) {
 		return
 	case errors.Is(err, auth.ErrOwnerImmutable):
 		writeError(w, s.log, CodeOwnerImmutable, "owner cannot be deleted", nil)
+		return
+	case errors.Is(err, auth.ErrLastAdmin):
+		s.auditEvent(r, auditDeleteUser, targetID.String(), audit.OutcomeDenied, map[string]any{"reason": "last_admin"})
+		writeError(w, s.log, CodeLastAdmin, "the last administrator cannot be deleted", nil)
 		return
 	case err != nil:
 		writeInternal(w, s.log, err)
@@ -468,4 +519,15 @@ func (s *Server) handleSetPermissions(w http.ResponseWriter, r *http.Request) {
 	s.auditEvent(r, auditSetPermissions, targetID.String(), audit.OutcomeOK,
 		map[string]any{"count": len(items)})
 	writeJSON(w, http.StatusOK, LibraryPermissionListWire{Items: items})
+}
+
+// refuseAPIToken is de weigering uit hoofdstuk 2 van het G1-contractvoorstel:
+// gebruikers aanmaken, API-tokens uitgeven en een wachtwoord zetten mag geen
+// API-token, ook niet met bereik admin en ook niet via een operation. 403
+// auth.scope_insufficient: de route bestaat, alleen dit credential mag er niet
+// door, en een akkoord verandert dat niet.
+func (s *Server) refuseAPIToken(w http.ResponseWriter, r *http.Request, operation, target string) {
+	s.auditEvent(r, operation, target, audit.OutcomeDenied, map[string]any{"reason": "api_token_forbidden"})
+	writeError(w, s.log, CodeScopeInsufficient, "an api token cannot do this",
+		map[string]any{"reason": "api_token_forbidden"})
 }

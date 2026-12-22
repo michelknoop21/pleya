@@ -395,10 +395,10 @@ func TestReadScopedAPITokenCannotMintAnAdminToken(t *testing.T) {
 		}
 	}
 
-	// Een token met bereik admin mag het wel: dat is zijwaarts en geen
-	// verhoging, want dat token kan alles al wat het nieuwe token zou kunnen.
+	// Sinds G1 (contractvoorstel hoofdstuk 2) mag ook een token met bereik
+	// admin geen tokens meer maken; dat bewijst TestG1AdminAPITokenCannotMintCredentials.
 	admin := e.createToken(map[string]any{"name": "beheer", "scope": "admin"}, http.StatusCreated)
-	e.createToken(map[string]any{"name": "afgeleide", "scope": "admin"}, http.StatusCreated, asToken(admin.Secret))
+	e.createToken(map[string]any{"name": "afgeleide", "scope": "admin"}, http.StatusForbidden, asToken(admin.Secret))
 }
 
 // K rij 15: geen enkel antwoord draagt het geheim, de hash ervan, of een token

@@ -32,6 +32,16 @@ var ErrUsernameTaken = errors.New("die gebruikersnaam is al in gebruik")
 // deze fout dekt de andere kant, en die kan een index niet zien.
 var ErrOwnerImmutable = errors.New("de owner kan niet verwijderd of gedegradeerd worden")
 
+// ErrLastAdmin betekent dat na de rolwijziging of het verwijderen geen enkele
+// gebruiker met rol owner of admin overblijft (G1, contractvoorstel hoofdstuk 8).
+//
+// Vandaag houdt ErrOwnerImmutable de owner al op zijn plaats, en zolang er een
+// owner is blijft er een beheerder over. Deze regel leunt daar met opzet niet op:
+// een latere eigendomsoverdracht, of een database zonder owner, mag hem niet
+// stilletjes breken. Een passkey bewijst wie er bevestigt, niet dat er daarna
+// nog iemand kan beheren; dat is deze aparte regel.
+var ErrLastAdmin = errors.New("de laatste beheerder kan die rol niet verliezen")
+
 // ErrLibraryNotFound betekent dat een library_id uit een rechtenlijst niet
 // bestaat. Komt uit de foreign key en niet uit een controle vooraf: tussen de
 // controle en de INSERT kan een bibliotheek verdwijnen, en dan is de FK de
@@ -171,6 +181,16 @@ func (s *Store) UpdateUser(
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	// Eerst alle beheerders vergrendelen, dan pas het doel: zo zien twee
+	// gelijktijdige degradaties elkaar, en de vaste volgorde (altijd eerst deze
+	// set, op id) houdt twee transacties uit een deadlock.
+	var admins map[id.ID]bool
+	if role != nil {
+		if admins, err = lockAdministrators(ctx, tx); err != nil {
+			return User{}, err
+		}
+	}
+
 	var current Role
 	var username string
 	err = tx.QueryRow(ctx,
@@ -194,6 +214,9 @@ func (s *Store) UpdateUser(
 			return User{}, ErrOwnerImmutable
 		}
 		next = *role
+		if admins[userID] && !administers(next) && len(admins) <= 1 {
+			return User{}, ErrLastAdmin
+		}
 		if _, err := tx.Exec(ctx,
 			`UPDATE users SET role = $1, updated_at = $2 WHERE id = $3`, next, now, userID); err != nil {
 			return User{}, fmt.Errorf("rol bijwerken: %w", err)
@@ -257,8 +280,19 @@ func (s *Store) UpdateUser(
 // en bibliotheekrechten. Dat staat bewust in het schema en niet hier: een
 // opsomming in Go loopt uit de pas zodra er een tabel bijkomt.
 func (s *Store) DeleteUser(ctx context.Context, userID id.ID) error {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	// Dezelfde volgorde als UpdateUser: eerst de beheerders, dan het doel.
+	admins, err := lockAdministrators(ctx, tx)
+	if err != nil {
+		return err
+	}
 	var role Role
-	err := s.pool.QueryRow(ctx, `SELECT role FROM users WHERE id = $1`, userID).Scan(&role)
+	err = tx.QueryRow(ctx, `SELECT role FROM users WHERE id = $1 FOR UPDATE`, userID).Scan(&role)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrUserNotFound
 	}
@@ -268,10 +302,40 @@ func (s *Store) DeleteUser(ctx context.Context, userID id.ID) error {
 	if role == RoleOwner {
 		return ErrOwnerImmutable
 	}
-	if _, err := s.pool.Exec(ctx, `DELETE FROM users WHERE id = $1`, userID); err != nil {
+	if admins[userID] && len(admins) <= 1 {
+		return ErrLastAdmin
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM users WHERE id = $1`, userID); err != nil {
 		return fmt.Errorf("gebruiker verwijderen: %w", err)
 	}
-	return nil
+	return tx.Commit(ctx)
+}
+
+// administers zegt of een rol de beheerklasse haalt.
+func administers(role Role) bool { return role == RoleOwner || role == RoleAdmin }
+
+// lockAdministrators vergrendelt de rijen van alle gebruikers met rol owner of
+// admin in deze transactie en geeft hun ids (contractvoorstel G1, hoofdstuk 8).
+//
+// FOR UPDATE onder READ COMMITTED leest een rij na het wachten opnieuw: een
+// gebruiker die een gelijktijdige transactie net degradeerde valt dan uit deze
+// set, en de tweede degradatie telt wat er werkelijk overblijft.
+func lockAdministrators(ctx context.Context, tx pgx.Tx) (map[id.ID]bool, error) {
+	rows, err := tx.Query(ctx,
+		`SELECT id FROM users WHERE role IN ('owner', 'admin') ORDER BY id FOR UPDATE`)
+	if err != nil {
+		return nil, fmt.Errorf("beheerders vergrendelen: %w", err)
+	}
+	defer rows.Close()
+	admins := map[id.ID]bool{}
+	for rows.Next() {
+		var uid id.ID
+		if err := rows.Scan(&uid); err != nil {
+			return nil, err
+		}
+		admins[uid] = true
+	}
+	return admins, rows.Err()
 }
 
 // ListPermissions geeft de bibliotheekrechten van een gebruiker.

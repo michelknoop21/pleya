@@ -31,6 +31,8 @@ import (
 	"github.com/edde746/plezy/pleya_server/internal/memory"
 	"github.com/edde746/plezy/pleya_server/internal/metrics"
 	"github.com/edde746/plezy/pleya_server/internal/migrate"
+	mgmtops "github.com/edde746/plezy/pleya_server/internal/operations"
+	"github.com/edde746/plezy/pleya_server/internal/passkeys"
 	"github.com/edde746/plezy/pleya_server/internal/personal"
 	"github.com/edde746/plezy/pleya_server/internal/push"
 	"github.com/edde746/plezy/pleya_server/internal/scanner"
@@ -325,6 +327,8 @@ func newEnv(t *testing.T, opts ...envOption) *env {
 		Watch:        watchStore,
 		Personal:     personal.NewStore(pool),
 		Memory:       memory.NewStore(pool),
+		Operations:   mgmtops.NewStore(pool),
+		Passkeys:     passkeys.NewStore(pool),
 		Downloads:    downloads.NewStore(pool),
 		// Push zonder APNs: registreren blijft 404, intrekken werkt (A-21).
 		Push:               push.New(pool, nil),

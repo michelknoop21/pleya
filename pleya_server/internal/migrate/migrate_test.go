@@ -178,6 +178,12 @@ func TestSchemaHasExactlyTheExpectedTables(t *testing.T) {
 		// A-21, migratie 0036: toestelregistratie en afleverwachtrij.
 		"push_installations": true,
 		"push_deliveries":    true,
+		// G1 (Roadmap C-05/S16), migraties 0039 en 0040: operations, akkoorden,
+		// passkeys en hun challenges.
+		"management_operations": true,
+		"management_approvals":  true,
+		"webauthn_credentials":  true,
+		"webauthn_challenges":   true,
 	}
 
 	rows, err := pool.Query(ctx, `

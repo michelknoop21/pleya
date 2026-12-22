@@ -1,0 +1,6 @@
+{
+  "items": [
+    { "id": "0198f2d0-000a-7000-8000-000000000001", "name": "iPhone van Michel", "created_at": "2026-12-21T18:00:00Z", "last_used_at": "2026-12-21T20:01:09Z", "suspect": false },
+    { "id": "0198f2d0-000a-7000-8000-000000000002", "name": "MacBook", "created_at": "2026-12-21T18:05:00Z", "last_used_at": null }
+  ]
+}

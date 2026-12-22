@@ -1,8 +1,1266 @@
 [
   {
+    "name": "addCollectionItems",
+    "method": "POST",
+    "path": "/collections/{collection_id}/items",
+    "kind": "prepare",
+    "destructive": false,
+    "description": "Bereidt een operation voor (klasse a); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Alleen de eigenaar. Wat er al in staat blijft op zijn plek, dus herhalen is\nonschadelijk. Zelfde fouten als `PUT`. De route voor \"Toevoegen aan\": hij\nvraagt niet om de hele lijst en verliest dus geen gelijktijdige toevoeging.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "collection_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "collection_id"
+          ]
+        },
+        "body": {
+          "$ref": "#/$defs/ListItemsRequest"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "body",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        },
+        "ListItemsRequest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "item_ids"
+          ],
+          "properties": {
+            "item_ids": {
+              "type": "array",
+              "maxItems": 5000,
+              "description": "In de gewenste volgorde, zonder dubbele ids. Een afspeellijst neemt alleen\n`movie` en `episode` aan; een client zet van een serie de afleveringen erin.\n",
+              "items": {
+                "$ref": "#/$defs/Id"
+              }
+            }
+          }
+        }
+      }
+    },
+    "classes": [
+      "a"
+    ]
+  },
+  {
+    "name": "addPlaylistItems",
+    "method": "POST",
+    "path": "/playlists/{playlist_id}/items",
+    "kind": "prepare",
+    "destructive": false,
+    "description": "Bereidt een operation voor (klasse a); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Alleen de eigenaar. Wat er al in staat blijft op zijn plek, dus herhalen is\nonschadelijk. Zelfde fouten als `PUT`. De route voor \"Toevoegen aan\": hij\nvraagt niet om de hele lijst en verliest dus geen gelijktijdige toevoeging.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "playlist_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "playlist_id"
+          ]
+        },
+        "body": {
+          "$ref": "#/$defs/ListItemsRequest"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "body",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        },
+        "ListItemsRequest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "item_ids"
+          ],
+          "properties": {
+            "item_ids": {
+              "type": "array",
+              "maxItems": 5000,
+              "description": "In de gewenste volgorde, zonder dubbele ids. Een afspeellijst neemt alleen\n`movie` en `episode` aan; een client zet van een serie de afleveringen erin.\n",
+              "items": {
+                "$ref": "#/$defs/Id"
+              }
+            }
+          }
+        }
+      }
+    },
+    "classes": [
+      "a"
+    ]
+  },
+  {
+    "name": "adoptLibrary",
+    "method": "POST",
+    "path": "/libraries/{library_id}/adopt",
+    "kind": "prepare",
+    "destructive": false,
+    "description": "Bereidt een operation voor (klasse b); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Klasse `admin`. Zet `managed` van `config` naar `db`, met dezelfde id\nen dezelfde slug; items, kijkstatus en roots blijven wat ze waren.\nDaarna negeert de server de regel in `PLEYA_SERVER_LIBRARIES` voor\ndeze bibliotheek en meldt dat bij het opstarten in de logs.\n\nGeen aanvraagbody. Raakt het bestandssysteem niet.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "library_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "library_id"
+          ]
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        }
+      }
+    },
+    "classes": [
+      "b"
+    ]
+  },
+  {
+    "name": "cancelJob",
+    "method": "POST",
+    "path": "/jobs/{job_id}/cancel",
+    "kind": "prepare",
+    "destructive": false,
+    "description": "Bereidt een operation voor (klasse b); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Klasse `admin`.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "job_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "job_id"
+          ]
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        }
+      }
+    },
+    "classes": [
+      "b"
+    ]
+  },
+  {
+    "name": "cancelOperation",
+    "method": "POST",
+    "path": "/management/operations/{operation_id}/cancel",
+    "kind": "control",
+    "destructive": false,
+    "description": "De voorbereider of een beheerder. Na het uitvoeren volgt `operation.already_finished`.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "operation_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "operation_id"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        }
+      }
+    }
+  },
+  {
+    "name": "checkConnectivity",
+    "method": "POST",
+    "path": "/server/connectivity-check",
+    "kind": "prepare",
+    "destructive": false,
+    "description": "Bereidt een operation voor (klasse b); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Klasse `admin`. Er is geen aanvraagbody, en dat is de beveiliging: het\ndoel is altijd het eigen `public_url` en er is dus niets aan de\naanvrager om het ergens anders heen te richten. Vaste time-out, geen\nomleidingen. Zonder ingesteld `public_url` is het antwoord `false` op\nbeide metingen, want er is dan niets aan te roepen.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "idempotency_key"
+      ]
+    },
+    "classes": [
+      "b"
+    ]
+  },
+  {
+    "name": "clearFavorite",
+    "method": "DELETE",
+    "path": "/favorites/{item_id}",
+    "kind": "prepare",
+    "destructive": false,
+    "description": "Bereidt een operation voor (klasse a); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Een item dat geen favoriet was is geen fout.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "item_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "item_id"
+          ]
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        }
+      }
+    },
+    "classes": [
+      "a"
+    ]
+  },
+  {
+    "name": "clearHistory",
+    "method": "DELETE",
+    "path": "/history",
+    "kind": "prepare",
+    "destructive": true,
+    "description": "Bereidt een operation voor (klasse a2); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Klasse `authenticated`, alleen onder `capabilities.personal_data`. Wist\nalle regels van de aanvrager, ook die uit een bibliotheek die hij niet\nmeer mag zien. Alleen de geschiedenis gaat weg: positie, gezien en\nVerder kijken staan in de kijkstatus en blijven. Herhalen is onschadelijk.\nEen API-token onder bereik `admin` krijgt `403` met\n`auth.scope_insufficient` (17c.2).\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "idempotency_key"
+      ]
+    },
+    "classes": [
+      "a2"
+    ]
+  },
+  {
+    "name": "clearMemory",
+    "method": "POST",
+    "path": "/users/me/memory/clear",
+    "kind": "prepare",
+    "destructive": true,
+    "description": "Bereidt een operation voor (klasse a2); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Alleen onder capabilities.assistant_memory, eigen sessiebearer. API- en streamtokens\ngeven geen toegang. Owner/admin/member zien uitsluitend hun eigen geheugen;\nrestricted krijgt 403. Antwoorden dragen Cache-Control no-store. Geen user_id.\nSnapshot-CAS met epoch en base_revision; wijzigingen zijn atomair. Gewiste ids\nblijven geweigerd. Clear roteert de epoch; ondersteunde restore roteert alle epochs.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "body": {
+          "$ref": "#/$defs/MemoryClear"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "body",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "MemoryClear": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "epoch",
+            "base_revision"
+          ],
+          "properties": {
+            "epoch": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "base_revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        }
+      }
+    },
+    "classes": [
+      "a2"
+    ]
+  },
+  {
+    "name": "clearMetadataMatch",
+    "method": "DELETE",
+    "path": "/items/{item_id}/metadata-match",
+    "kind": "prepare",
+    "destructive": false,
+    "description": "Bereidt een operation voor (klasse b); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Klasse `admin` (S22.5). Haalt weg wat de provider bij dit item zette\n(samenvatting, genres, kijkwijzer, cast, gecachte afbeeldingen) en zorgt\ndat de titel nooit meer vanzelf aan de beurt komt. Wat een sidecar zette\nblijft staan. Idempotent.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "item_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "item_id"
+          ]
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        }
+      }
+    },
+    "classes": [
+      "b"
+    ]
+  },
+  {
+    "name": "clearRating",
+    "method": "DELETE",
+    "path": "/ratings/{item_id}",
+    "kind": "prepare",
+    "destructive": false,
+    "description": "Bereidt een operation voor (klasse a); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Haal de waardering van een item weg.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "item_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "item_id"
+          ]
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        }
+      }
+    },
+    "classes": [
+      "a"
+    ]
+  },
+  {
+    "name": "clearTrackPreference",
+    "method": "DELETE",
+    "path": "/track-preferences/{item_id}",
+    "kind": "prepare",
+    "destructive": false,
+    "description": "Bereidt een operation voor (klasse a); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Haal de voorkeur bij precies dit item weg.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "item_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "item_id"
+          ]
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        }
+      }
+    },
+    "classes": [
+      "a"
+    ]
+  },
+  {
+    "name": "createBackup",
+    "method": "POST",
+    "path": "/backups",
+    "kind": "prepare",
+    "destructive": false,
+    "description": "Bereidt een operation voor (klasse b); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Klasse `admin`. De back-up loopt als job; het antwoord is de nieuwe rij\nmet `status: running`. Er loopt er één tegelijk: een tweede aanvraag\nterwijl de eerste wacht of loopt is `409` met `server.backup_busy`\n(herhaalbaar). Een mislukte back-up draagt in `failure_code` de code van\nzijn faalpad, `storage.full` voor een volle schijf.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "idempotency_key"
+      ]
+    },
+    "classes": [
+      "b"
+    ]
+  },
+  {
+    "name": "createCollection",
+    "method": "POST",
+    "path": "/collections",
+    "kind": "prepare",
+    "destructive": false,
+    "description": "Bereidt een operation voor (klasse a, b); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Een ongeldige titel of waarde is `400` met `library.list_invalid` en\n`details.field`. Delen is voor `owner` en `admin`: een `member` of\n`restricted` die een andere `visibility` dan `private` of `shared_with`\nmeestuurt krijgt `403` met `library.list_share_not_permitted`. Een API-token\nonder bereik `admin` krijgt `403` met `auth.scope_insufficient` (17c.2), net\nals op elke andere schrijfroute van verzamelingen en afspeellijsten.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "body": {
+          "$ref": "#/$defs/CreateCollectionRequest"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "body",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "CreateCollectionRequest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "title"
+          ],
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "visibility": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/CollectionVisibility"
+                }
+              ],
+              "description": "Zonder dit veld `private`."
+            },
+            "shared_with": {
+              "type": "array",
+              "description": "Gebruiker-ids, alleen bij `visibility` `users` en alleen van `owner` of `admin`. Een onbekend id is `400`.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              }
+            }
+          }
+        },
+        "CollectionVisibility": {
+          "type": "string",
+          "enum": [
+            "private",
+            "everyone",
+            "users"
+          ],
+          "x-unknown-safe": true,
+          "description": "Wie een verzameling ziet: alleen de eigenaar, elke gebruiker van de server,\nof de eigenaar plus `shared_with`. Alleen `owner` en `admin` zetten iets\nanders dan `private`; een `member` of `restricted` krijgt daarop `403` met\n`library.list_share_not_permitted`. Er mag binnen v1 een waarde bij komen. Een\nclient die de waarde niet kent toont de verzameling als gedeeld, stuurt de\nwaarde nooit terug en laat de zichtbaarheid bij het bewerken ongemoeid.\n"
+        },
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        }
+      }
+    },
+    "classes": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "name": "createDownload",
+    "method": "POST",
+    "path": "/downloads",
+    "kind": "prepare",
+    "destructive": false,
+    "description": "Bereidt een operation voor (klasse a); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Klasse `authenticated`, alleen onder `capabilities.downloads` (venster 6\ndeel 3, S23). Vraagt het recht `download` op de bibliotheek van het item:\neen bibliotheek die de aanvrager niet mag zien is `404`, een die hij wel mag\nzien maar niet mag downloaden is `403` met `library.download_not_permitted`. Zonder\n`version_id` geldt de eerste versie. Een versie van meer dan één bestand is\n`409` met `library.version_multifile`. De download is eerst `preparing`\nterwijl de server de SHA-256 uitrekent; de client leest `GET /downloads/{id}`\ntot `ready` en haalt dan `file_url` op.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "body": {
+          "$ref": "#/$defs/CreateDownloadRequest"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "body",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "CreateDownloadRequest": {
+          "type": "object",
+          "required": [
+            "item_id"
+          ],
+          "properties": {
+            "item_id": {
+              "$ref": "#/$defs/Id"
+            },
+            "version_id": {
+              "$ref": "#/$defs/Id"
+            }
+          }
+        },
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        }
+      }
+    },
+    "classes": [
+      "a"
+    ]
+  },
+  {
+    "name": "createLibrary",
+    "method": "POST",
+    "path": "/libraries",
+    "kind": "prepare",
+    "destructive": false,
+    "description": "Bereidt een operation voor (klasse b); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Klasse `admin`. De aangemaakte bibliotheek draagt `managed: db`, en\nblijft dat: de config-sync die `PLEYA_SERVER_LIBRARIES` leest raakt\nhaar niet aan.\n\n`root_paths` worden structureel gevalideerd (geen overlap met een\nbestaande root of met een andere root in dezelfde aanvraag) en tegen\nde opsomming uit `GET /storage/roots`: een root_path moet onder een\nvan de mounts uit `PLEYA_SERVER_MEDIA_DIRS` vallen. Geen van beide\ncontroles raakt het bestandssysteem aan.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "body": {
+          "$ref": "#/$defs/CreateLibraryRequest"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "body",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "CreateLibraryRequest": {
+          "type": "object",
+          "required": [
+            "title",
+            "kind",
+            "root_paths"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "$ref": "#/$defs/LibraryKind"
+            },
+            "root_paths": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string"
+              }
+            },
+            "scan_interval_seconds": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "scan_on_start": {
+              "type": "boolean"
+            }
+          }
+        },
+        "LibraryKind": {
+          "type": "string",
+          "enum": [
+            "movies",
+            "shows"
+          ],
+          "x-unknown-safe": true,
+          "description": "Er mag binnen v1 een soort bij komen. Een client die de soort niet kent\ntoont de bibliotheek niet, en faalt niet.\n"
+        }
+      }
+    },
+    "classes": [
+      "b"
+    ]
+  },
+  {
+    "name": "createPlaylist",
+    "method": "POST",
+    "path": "/playlists",
+    "kind": "prepare",
+    "destructive": false,
+    "description": "Bereidt een operation voor (klasse a); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Een ongeldige titel of waarde is `400` met `library.list_invalid` en\n`details.field`. Een API-token onder bereik `admin` krijgt `403` met\n`auth.scope_insufficient` (17c.2), net als op elke andere schrijfroute\nvan verzamelingen en afspeellijsten.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "body": {
+          "$ref": "#/$defs/CreatePlaylistRequest"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "body",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "CreatePlaylistRequest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "title"
+          ],
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      }
+    },
+    "classes": [
+      "a"
+    ]
+  },
+  {
+    "name": "deleteCollection",
+    "method": "DELETE",
+    "path": "/collections/{collection_id}",
+    "kind": "prepare",
+    "destructive": true,
+    "description": "Bereidt een operation voor (klasse a2); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Alleen de eigenaar. De titels zelf blijven in de catalogus.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "collection_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "collection_id"
+          ]
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        }
+      }
+    },
+    "classes": [
+      "a2"
+    ]
+  },
+  {
+    "name": "deleteDownload",
+    "method": "DELETE",
+    "path": "/downloads/{download_id}",
+    "kind": "prepare",
+    "destructive": false,
+    "description": "Bereidt een operation voor (klasse a); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Het mediabestand blijft staan; alleen de klaargezette download verdwijnt.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "download_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "download_id"
+          ]
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        }
+      }
+    },
+    "classes": [
+      "a"
+    ]
+  },
+  {
+    "name": "deleteHistoryEntry",
+    "method": "DELETE",
+    "path": "/history/{history_id}",
+    "kind": "prepare",
+    "destructive": true,
+    "description": "Bereidt een operation voor (klasse a2); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Klasse `authenticated`, alleen onder `capabilities.personal_data`. Een\nregel van een ander is `404`, net als een regel die niet bestaat. De\nkijkstatus blijft, zie `DELETE /history`. Een API-token onder bereik\n`admin` krijgt `403` met `auth.scope_insufficient` (17c.2).\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "history_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "history_id"
+          ]
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        }
+      }
+    },
+    "classes": [
+      "a2"
+    ]
+  },
+  {
+    "name": "deleteLibrary",
+    "method": "DELETE",
+    "path": "/libraries/{library_id}",
+    "kind": "prepare",
+    "destructive": true,
+    "description": "Bereidt een operation voor (klasse c); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Klasse `admin`, en de bevestiging is verplicht: `confirm` moet\nletterlijk de titel van de bibliotheek zijn (K rij 16).\n\nVerwijdert uitsluitend in de database. Geen bestand op schijf wordt\naangeraakt.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "library_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "library_id"
+          ]
+        },
+        "body": {
+          "$ref": "#/$defs/DeleteLibraryRequest"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "body",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        },
+        "DeleteLibraryRequest": {
+          "type": "object",
+          "required": [
+            "confirm"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "confirm": {
+              "type": "string",
+              "description": "Moet letterlijk de titel van de bibliotheek zijn (K rij 16).",
+              "x-unknown-safe": false
+            }
+          }
+        }
+      }
+    },
+    "classes": [
+      "c"
+    ]
+  },
+  {
+    "name": "deleteMetadataOverride",
+    "method": "DELETE",
+    "path": "/items/{item_id}/overrides/{field}",
+    "kind": "prepare",
+    "destructive": false,
+    "description": "Bereidt een operation voor (klasse b); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Klasse admin, actuele bibliotheekscope, capability metadata_overrides.\nAlleen film/serie. Geen wijziging van requested/applied-identiteit.\nExplicit leeg blijft handmatig. Ontgrendelen publiceert actuele bewezen bron;\n409 library.override_source_unavailable behoudt lock en waarde bij onzekerheid.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "item_id": {
+              "$ref": "#/$defs/Id"
+            },
+            "field": {
+              "type": "string",
+              "enum": [
+                "title",
+                "year",
+                "summary",
+                "genres",
+                "content_rating",
+                "people"
+              ],
+              "x-unknown-safe": false
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "item_id",
+            "field"
+          ]
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        }
+      }
+    },
+    "classes": [
+      "b"
+    ]
+  },
+  {
+    "name": "deletePlaylist",
+    "method": "DELETE",
+    "path": "/playlists/{playlist_id}",
+    "kind": "prepare",
+    "destructive": true,
+    "description": "Bereidt een operation voor (klasse a2); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Alleen de eigenaar. De titels zelf blijven in de catalogus.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "playlist_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "playlist_id"
+          ]
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        }
+      }
+    },
+    "classes": [
+      "a2"
+    ]
+  },
+  {
+    "name": "deleteUser",
+    "method": "DELETE",
+    "path": "/users/{id}",
+    "kind": "prepare",
+    "destructive": true,
+    "description": "Bereidt een operation voor (klasse c); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Klasse `admin`. De owner verwijderen wordt geweigerd.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ]
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        }
+      }
+    },
+    "classes": [
+      "c"
+    ]
+  },
+  {
+    "name": "emptyLibraryTrash",
+    "method": "POST",
+    "path": "/libraries/{library_id}/empty-trash",
+    "kind": "prepare",
+    "destructive": true,
+    "description": "Bereidt een operation voor (klasse c); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Klasse `admin`, capability `library_maintenance` (DEC-XXX). Zet een job\n`empty_library_trash` in de wachtrij met de dedupe key van de scan.\nDe job verwijdert niets als een root van de bibliotheek niet te lezen\nof leeg is; anders alleen versies waarvan elk mediabestand als\nverdwenen gemarkeerd staat en op schijf ontbreekt (een bestand onder\neen lege map telt als aanwezig), daarna de titels zonder versie met hun\nkijkstatus (hoofdstuk 17f). 202 bevestigt de ontvangst, niet het\nopruimen.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "library_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "library_id"
+          ]
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        }
+      }
+    },
+    "classes": [
+      "c"
+    ]
+  },
+  {
+    "name": "executeOperation",
+    "method": "POST",
+    "path": "/management/operations/{operation_id}/execute",
+    "kind": "control",
+    "destructive": false,
+    "description": "De voorbereider of de goedkeurder. De wijziging draait als de\nvoorbereider, door dezelfde route en dezelfde controles als zonder\noperation. Rol, bibliotheekrechten en het bereik van het API-token\nworden opnieuw gecontroleerd; zijn ze weg, dan volgt\n`operation.permission_revoked`.\n\nUitvoeren verbruikt de operation atomair vóór de wijziging begint. Een\ntweede aanroep, ook een gelijktijdige, voert niets uit en geeft de\nuitkomst van de eerste. Wordt de server onderbroken tijdens het\nuitvoeren, dan wordt de status `unknown`, nooit `executed`, en voert\ngeen latere aanroep de wijziging opnieuw uit.\n\nDe uitkomst draagt een `job_id` of de fout van de route, nooit het\nantwoordlichaam van de route.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "operation_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "operation_id"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        }
+      }
+    }
+  },
+  {
     "name": "getActivitySharing",
     "method": "GET",
     "path": "/users/me/activity-sharing",
+    "kind": "read",
     "destructive": false,
     "description": "Klasse `authenticated`, elke rol, altijd over de aanvrager zelf. Alleen\nonder `capabilities.item_activity`. Staat naast `User` en niet erin: dit\nschema gaat over de aanvrager, en `User` komt ook terug in `GET /users`\nen bij elke beheerhandeling.\n",
     "inputSchema": {
@@ -15,6 +1273,7 @@
     "name": "getArtworkCacheStats",
     "method": "GET",
     "path": "/artwork/cache",
+    "kind": "read",
     "destructive": false,
     "description": "Klasse admin, capability artwork_cache_admin. Alleen gewone afgeleide\nladderbestanden; geen bron-, pin-, provider-, tijdelijke of andere cachebestanden.\nEen ontbrekende cache is nul; een onleesbare cache is een fout.\n",
     "inputSchema": {
@@ -27,6 +1286,7 @@
     "name": "getArtworkCandidates",
     "method": "GET",
     "path": "/items/{item_id}/artwork-candidates",
+    "kind": "read",
     "destructive": false,
     "description": "Klasse admin, actuele bibliotheekscope, capability artwork_choices.\nAlleen film/serie. Pins houden bron en SHA duurzaam vast, boven de gewone\nlokale/providerladder. Cache is afgeleid; bronverlies behoudt intentie en\ngeeft een expliciete fout. Geen externe identiteitswijziging of upload.\nKandidaten zijn gebonden aan item, rol en actuele base_token. Alleen\nbeschikbare lokale bronnen en TMDB-beelden van de bewezen applied-identiteit.\n",
     "inputSchema": {
@@ -62,6 +1322,7 @@
     "name": "getCollection",
     "method": "GET",
     "path": "/collections/{collection_id}",
+    "kind": "read",
     "destructive": false,
     "description": "Buiten zicht is `404`, hetzelfde antwoord als een id dat niet bestaat.",
     "inputSchema": {
@@ -97,6 +1358,7 @@
     "name": "getCurrentUser",
     "method": "GET",
     "path": "/users/me",
+    "kind": "read",
     "destructive": false,
     "description": "Klasse `authenticated`, en de enige beheerachtige route waar elke rol\n`200` krijgt. Dat is geen uitzondering op de 404-regel maar de\ntoepassing ervan: het doel is de aanvrager zelf, er staat geen id in het\npad en er is geen parameter, dus er valt niets te raden.\n\nBeschikbaar wanneer `capabilities.users` waar is; `administration` is\nhier niet voor nodig. Een oudere server kent de route niet en antwoordt\n`404`; een client valt dan terug op de naam waarmee hij inlogde.\n\n`me` botst niet met een id: er is geen `GET /users/{id}`.\n",
     "inputSchema": {
@@ -109,6 +1371,7 @@
     "name": "getDownload",
     "method": "GET",
     "path": "/downloads/{download_id}",
+    "kind": "read",
     "destructive": false,
     "description": "Klasse `authenticated`. De download van een ander bestaat niet (`404`).",
     "inputSchema": {
@@ -144,6 +1407,7 @@
     "name": "getHistory",
     "method": "GET",
     "path": "/history",
+    "kind": "read",
     "destructive": false,
     "description": "Klasse `authenticated`, alleen onder `capabilities.history` (venster 6\ndeel 2, S20). Eén regel per afspeelsessie (de `session_id` van de client\nuit `POST /watch-state`), die met de meldingen van die sessie meegroeit:\neen film van twee uur met een melding per tien seconden is één regel. Ook\neen offline backlog komt erin, een melding van een toestel zonder\nschrijfrecht niet. Beperkt tot de bibliotheken die de aanvrager mag zien.\n",
     "inputSchema": {
@@ -187,6 +1451,7 @@
     "name": "getHub",
     "method": "GET",
     "path": "/hubs/{hub_id}",
+    "kind": "read",
     "destructive": false,
     "description": "De server levert bouwstenen en geen schermindeling; de client bouwt zijn\neigen rijen. Een server zonder kijkstatus levert lege lijsten voor\ncontinue_watching en next_up, en geen fout.\n\nStaat capabilities.watch_state op true, dan geldt hoofdstuk 15 van de\nspecificatie, dat de inhoud van beide hubs normatief vastlegt.\ncontinue_watching bevat films en afleveringen met watched false en\nposition_ms boven nul, aflopend op het moment van de laatste wijziging.\nnext_up bevat per serie precies een aflevering: de laagst genummerde\naflevering vanaf de hoogst genummerde aflevering waar deze identiteit\nkijkstatus op heeft, die ongekeken is en waaraan nog niet begonnen is.\nSpecials (seizoen met item_index 0) en ongenummerde afleveringen tellen\nniet mee, niet als kandidaat en niet als ankerpunt. Een serie zonder\nkijkstatus staat niet in next_up, en een serie die uit is verdwijnt\neruit. De twee hubs leveren nooit hetzelfde item.\n\nEen cursor hoort bij de hub die hem uitgaf; hem op een andere hub\naanbieden levert library.cursor_invalid.\n",
     "inputSchema": {
@@ -246,6 +1511,7 @@
     "name": "getInfo",
     "method": "GET",
     "path": "/info",
+    "kind": "read",
     "destructive": false,
     "description": "Klasse `public`. Bereikbaar zonder authenticatie, want een client moet\nweten wat er staat voordat hij een inlogpoging doet. Draagt daarom\nbewust geen servernaam, versie of buildnummer; die staan in /server.\n",
     "inputSchema": {
@@ -258,6 +1524,7 @@
     "name": "getItem",
     "method": "GET",
     "path": "/items/{item_id}",
+    "kind": "read",
     "destructive": false,
     "description": "Eén item met zijn versies en kijkstatus.",
     "inputSchema": {
@@ -293,6 +1560,7 @@
     "name": "getItemActivity",
     "method": "GET",
     "path": "/items/{item_id}/activity",
+    "kind": "read",
     "destructive": false,
     "description": "Klasse `authenticated`, alleen onder `capabilities.item_activity`. Een\nitem buiten de bibliotheken van de aanvrager is `404`, hetzelfde antwoord\nals een item dat niet bestaat.\n\nEén regel per gebruiker, de laatste kijker eerst, uit `play_history`: een\nafspeelsessie telt, alleen markeren als gezien niet. Een film of\naflevering telt zichzelf, een seizoen en een serie alles eronder.\n\nDe aanvrager ziet altijd zijn eigen regel. Een andere gebruiker staat\nerbij wanneer hij deelt en de bibliotheek nu nog mag zien. Delen staat\nstandaard aan, behalve voor een `restricted` gebruiker: die deelt pas als\nhij het zelf aanzet. Een `restricted` aanvrager ziet alleen zichzelf.\n",
     "inputSchema": {
@@ -328,6 +1596,7 @@
     "name": "getLibraryFacets",
     "method": "GET",
     "path": "/libraries/{library_id}/facets",
+    "kind": "read",
     "destructive": false,
     "description": "Klasse `authenticated`, met dezelfde bibliotheekautorisatie als de\nlijst (venster 3, pakket D1). Telt alle films of series van de\nbibliotheek en past de andere filters niet toe; `watch` geldt voor de\naanvrager. Het genrefacet is een lege lijst zolang de dekkingspoort\nvan de bibliotheek dicht staat.\n",
     "inputSchema": {
@@ -363,6 +1632,7 @@
     "name": "getMemory",
     "method": "GET",
     "path": "/users/me/memory",
+    "kind": "read",
     "destructive": false,
     "description": "Alleen onder capabilities.assistant_memory, eigen sessiebearer. API- en streamtokens\ngeven geen toegang. Owner/admin/member zien uitsluitend hun eigen geheugen;\nrestricted krijgt 403. Antwoorden dragen Cache-Control no-store. Geen user_id.\nSnapshot-CAS met epoch en base_revision; wijzigingen zijn atomair. Gewiste ids\nblijven geweigerd. Clear roteert de epoch; ondersteunde restore roteert alle epochs.\n",
     "inputSchema": {
@@ -375,6 +1645,7 @@
     "name": "getMetadataCandidate",
     "method": "GET",
     "path": "/items/{item_id}/metadata-candidates/{external_id}",
+    "kind": "read",
     "destructive": false,
     "description": "Klasse admin, alleen onder capabilities.metadata_search. Item bepaalt\nmovie/show en actuele libraryscope. Read-only: geen metadata-publicatie,\nkopieclaim of bestandswijziging. Gesloten query, herhaalde parameters ongeldig.\nZelfde ingestelde provider als de achtergrondronde; geen nieuwe keys of URL-input.\nRechten en intrekking worden na de providerawait opnieuw gecontroleerd.\nZoekresultaten maximaal twintig zonder Details-fanout; details alleen op selectie.\nAfbeelding alleen vaste TMDB-host zonder redirects, maximaal 12 MiB,\njpeg/png/webp met overeenkomend inhoudstype; private no-store.\nNetwerkduur maximaal 35 seconden; afbreken beëindigt de read.\n",
     "inputSchema": {
@@ -415,6 +1686,7 @@
     "name": "getMetadataCoverage",
     "method": "GET",
     "path": "/libraries/{library_id}/metadata-coverage",
+    "kind": "read",
     "destructive": false,
     "description": "Klasse `admin` (venster 3, pakket B5). Telt films of series van één\nbibliotheek. `ratio` is het aandeel met genres; de poort staat open\n(`gate_met`) vanaf `threshold`. Onder de drempel laat de server `genres`\nop `Item` weg, want genres bij te weinig titels maken een genrefilter\nmisleidend. Samenvatting en kijkwijzer vallen niet onder de poort.\n",
     "inputSchema": {
@@ -450,6 +1722,7 @@
     "name": "getMetadataFields",
     "method": "GET",
     "path": "/items/{item_id}/metadata",
+    "kind": "read",
     "destructive": false,
     "description": "Klasse admin, actuele bibliotheekscope, capability metadata_overrides.\nAlleen film/serie. Geen wijziging van requested/applied-identiteit.\nExplicit leeg blijft handmatig. Ontgrendelen publiceert actuele bewezen bron;\n409 library.override_source_unavailable behoudt lock en waarde bij onzekerheid.\n",
     "inputSchema": {
@@ -485,6 +1758,7 @@
     "name": "getMetadataMatchStatus",
     "method": "GET",
     "path": "/items/{item_id}/metadata-match",
+    "kind": "read",
     "destructive": false,
     "description": "Klasse `admin`, alleen onder `capabilities.metadata_match_status`.\nAlleen films en series. Zonder kandidaat is de toestand unknown.\nDe monotone updated_at is de kandidaatgeneratie, null zonder kandidaat.\nEen pending/failed nieuwe keuze laat eerdere applied-identiteit intact;\nreject trekt het bewijs in. Geen providerfouttekst of bestandspaden.\n",
     "inputSchema": {
@@ -517,9 +1791,46 @@
     }
   },
   {
+    "name": "getOperation",
+    "method": "GET",
+    "path": "/management/operations/{operation_id}",
+    "kind": "read",
+    "destructive": false,
+    "description": "Klasse `authenticated`, met dezelfde zichtbaarheid als `listOperations`.\nEen operation die de aanvrager niet mag zien geeft `operation.not_found`.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "operation_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "operation_id"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        }
+      }
+    }
+  },
+  {
     "name": "getPlaylist",
     "method": "GET",
     "path": "/playlists/{playlist_id}",
+    "kind": "read",
     "destructive": false,
     "description": "Buiten zicht is `404`, hetzelfde antwoord als een id dat niet bestaat.",
     "inputSchema": {
@@ -555,6 +1866,7 @@
     "name": "getScan",
     "method": "GET",
     "path": "/scans/{scan_id}",
+    "kind": "read",
     "destructive": false,
     "description": "Klasse `admin`.",
     "inputSchema": {
@@ -590,6 +1902,7 @@
     "name": "getServer",
     "method": "GET",
     "path": "/server",
+    "kind": "read",
     "destructive": false,
     "description": "Klasse `authenticated`. Voor klasse `admin` komen er acht velden bij\n(S1.3): `public_url`, `listen`, `behind_proxy`, `trusted_proxies`,\n`build`, `database`, `ffprobe` en `health`. Een lid krijgt hetzelfde\nantwoord als altijd, zonder die velden en zonder een aanwijzing dat ze\nbestaan.\n",
     "inputSchema": {
@@ -602,6 +1915,7 @@
     "name": "getServerEnvironment",
     "method": "GET",
     "path": "/server/environment",
+    "kind": "read",
     "destructive": false,
     "description": "Klasse `admin`. Alleen `PLEYA_SERVER_*` plus een gemaskeerde\n`DATABASE_URL`; de rest van de procesomgeving hoort bij de container en\nkan credentials van heel andere diensten dragen. Een lid of een\nbeperkte gebruiker krijgt `404`.\n",
     "inputSchema": {
@@ -614,6 +1928,7 @@
     "name": "getServerLog",
     "method": "GET",
     "path": "/server/log",
+    "kind": "read",
     "destructive": false,
     "description": "Klasse `admin`. De regels komen uit een ringbuffer in het geheugen en\nnooit uit een bestand, en ze zijn geredigeerd op de weg de buffer in.\nNieuwste eerst.\n",
     "inputSchema": {
@@ -655,6 +1970,7 @@
     "name": "getSettings",
     "method": "GET",
     "path": "/settings",
+    "kind": "read",
     "destructive": false,
     "description": "Klasse `admin`. Per sleutel de waarde die nu geldt plus de laag die hem\nlevert: `env` is de omgeving waarmee de server startte, `db` een waarde\ndie een beheerder heeft opgeslagen. Een lid of een beperkte gebruiker\nkrijgt `404`, dezelfde weigering als overal (hoofdstuk 7.1).\n\nWat hier niet in staat is een keuze en geen omissie: bindadres,\nvertrouwde proxy's, paden en de ondertekensleutel horen bij het draaien\nvan de container en niet bij beheer in de app.\n",
     "inputSchema": {
@@ -667,6 +1983,7 @@
     "name": "getTrackPreference",
     "method": "GET",
     "path": "/track-preferences/{item_id}",
+    "kind": "read",
     "destructive": false,
     "description": "Alleen onder `capabilities.track_preferences`. De voorkeur van het item\nzelf, anders die van het seizoen of de serie erboven (`source_item_id`\nzegt waar hij aan hangt). Zonder voorkeur zijn alle velden null. Hij reist\nmet de gebruiker mee naar elk toestel.\n",
     "inputSchema": {
@@ -702,6 +2019,7 @@
     "name": "getWatchHistory",
     "method": "GET",
     "path": "/watch-history",
+    "kind": "read",
     "destructive": false,
     "description": "Klasse `admin` (DEC-143, hoofdstuk 17b.7). Per gebruiker de films en\nafleveringen met een opgeslagen telling boven nul die in de laatste\n`days` dagen echt zijn bekeken. Geen afspeellog: een regel is het\nlaatste echte moment van een gebruiker op een item. Een event met\n`copy: true` is dat moment niet en telt niet; een gewone `mark_watched`\nwel, ook als die naar een andere bron van de titel waaiert.\n\nNieuwste eerst, ten hoogste 1000 regels; `truncated` zegt dat er meer\nwaren.\n",
     "inputSchema": {
@@ -727,6 +2045,7 @@
     "name": "listApiTokens",
     "method": "GET",
     "path": "/auth/api-tokens",
+    "kind": "read",
     "destructive": false,
     "description": "Klasse `authenticated` op zichzelf, `admin` met `?user_id=`. Zonder\ngeheimen: die bestaan na het aanmaken alleen nog bij de aanvrager.\n\nIngetrokken en verlopen tokens staan er niet in, om dezelfde reden als\nbij `GET /sessions`: de lijst beantwoordt wat er nú met dit account kan\npraten.\n",
     "inputSchema": {
@@ -756,6 +2075,7 @@
     "name": "listAudit",
     "method": "GET",
     "path": "/audit",
+    "kind": "read",
     "destructive": false,
     "description": "Klasse `admin`. Eén regel per beherende handeling, nieuwste eerst.\n\nHet bereik is ruimer dan alleen mutaties op beheerendpoints: geslaagde\nen mislukte logins, het aanmaken en intrekken van tokens en sessies,\nrol- en rechtenwijzigingen, en de configuratie die de beveiliging raakt.\nWat er niet in staat is even bewust: catalogusreads, playbackticks en\nleesvoortgang zijn volume zonder beveiligingsbetekenis.\n\nRegels worden negentig dagen bewaard en daarna door de opruimronde\nverwijderd. Die termijn is geen instelling: een bewaartermijn die een\nbeheerder kan verlagen, kan een aanvaller met beheerrechten verlagen.\n\n`detail` uit de tabel staat niet in het antwoord. Het is vrije vorm, en\nvrije vorm in een antwoord is de weg waarlangs er ooit iets in belandt\ndat er niet in hoort.\n",
     "inputSchema": {
@@ -787,6 +2107,7 @@
     "name": "listBackups",
     "method": "GET",
     "path": "/backups",
+    "kind": "read",
     "destructive": false,
     "description": "Klasse `admin`, `404` voor de rest, alleen onder `capabilities.backups`\n(venster 7, S25). `dir`, `schedule` en `retention_days` komen uit de\nomgeving en zijn geen instelling. `same_failure_domain` waarschuwt dat de\nback-upmap op hetzelfde bestandssysteem staat als `/config`;\n`secrets_key_configured` onwaar betekent dat de geheimen uit `/config`\nniet in een back-up meegaan.\n",
     "inputSchema": {
@@ -799,6 +2120,7 @@
     "name": "listCollectionItems",
     "method": "GET",
     "path": "/collections/{collection_id}/items",
+    "kind": "read",
     "destructive": false,
     "description": "Een item buiten de bibliotheken van de aanvrager staat er niet in en telt\nniet mee in `total_estimate`.\n",
     "inputSchema": {
@@ -849,6 +2171,7 @@
     "name": "listCollections",
     "method": "GET",
     "path": "/collections",
+    "kind": "read",
     "destructive": false,
     "description": "Klasse `authenticated`, alleen onder `capabilities.collections`. `item_count`\nen `artwork` tellen per kijker alleen items die hij mag zien.\n",
     "inputSchema": {
@@ -889,6 +2212,7 @@
     "name": "listDownloads",
     "method": "GET",
     "path": "/downloads",
+    "kind": "read",
     "destructive": false,
     "description": "Klasse `authenticated`, alleen onder `capabilities.downloads`. Alleen de eigen downloads.",
     "inputSchema": {
@@ -901,6 +2225,7 @@
     "name": "listFavorites",
     "method": "GET",
     "path": "/favorites",
+    "kind": "read",
     "destructive": false,
     "description": "Klasse `authenticated`, alleen onder `capabilities.favorites`. Beperkt tot de bibliotheken die de aanvrager mag zien.",
     "inputSchema": {
@@ -928,6 +2253,7 @@
     "name": "listItemChildren",
     "method": "GET",
     "path": "/items/{item_id}/children",
+    "kind": "read",
     "destructive": false,
     "description": "Voor een film is het antwoord een lege lijst en geen fout.",
     "inputSchema": {
@@ -978,6 +2304,7 @@
     "name": "listJobs",
     "method": "GET",
     "path": "/jobs",
+    "kind": "read",
     "destructive": false,
     "description": "Klasse `admin`.",
     "inputSchema": {
@@ -1006,6 +2333,7 @@
     "name": "listLibraries",
     "method": "GET",
     "path": "/libraries",
+    "kind": "read",
     "destructive": false,
     "description": "Niet gepagineerd; een huishouden heeft er een handvol.\n\n`managed`, `scan_interval_seconds` en `scan_on_start` gaan alleen mee\nvoor klasse `admin` (S2.2, J.3); voor de rest ziet dit endpoint er\nprecies zo uit als vóór S2.\n",
     "inputSchema": {
@@ -1018,6 +2346,7 @@
     "name": "listLibraryItems",
     "method": "GET",
     "path": "/libraries/{library_id}/items",
+    "kind": "read",
     "destructive": false,
     "description": "Een bibliotheek van soort `shows` levert uitsluitend items met\nkind `show`. Seizoenen en afleveringen bereikt u via /items/{id}/children.\n",
     "inputSchema": {
@@ -1151,9 +2480,23 @@
     }
   },
   {
+    "name": "listManagementCapabilities",
+    "method": "GET",
+    "path": "/management/capabilities",
+    "kind": "read",
+    "destructive": false,
+    "description": "Klasse `authenticated`. Per capability de mogelijke klassen en of hij nu\nbeschikbaar is. De klasse van één operation bepaalt `prepareOperation`\nvoor de gegeven params, want `createCollection`, `updateCollection`,\n`revokeSession` en `updateUser` hebben per aanvrager of veld een andere\nklasse.\n\nKlasse `c` is alleen beschikbaar met een HTTPS-route naar Pleya Web:\n`web_origin` begint met `https://` en is geen localhost. Zonder die\nroute meldt een capability met alleen klasse `c`\n`unavailable_reason: secure_context_required`.\n\nBeschikbaar wanneer `capabilities.management_operations` waar is.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "listMetadataAttention",
     "method": "GET",
     "path": "/metadata/attention",
+    "kind": "read",
     "destructive": false,
     "description": "Klasse `admin` (S22.5). Titels die niet vanzelf een providermatch kregen\n(`ambiguous`, `unmatched`), waarvan het ophalen faalde (`failed`), of die\neen beheerder afwees (`rejected`). Bij `ambiguous` en `unmatched` staan de\nbeste zoektreffers als `alternatives`, in de volgorde van de provider.\nAfgekapt op `limit`; `total` is het werkelijke aantal.\n",
     "inputSchema": {
@@ -1176,9 +2519,39 @@
     }
   },
   {
+    "name": "listOperations",
+    "method": "GET",
+    "path": "/management/operations",
+    "kind": "read",
+    "destructive": false,
+    "description": "Klasse `authenticated`. Een aanvrager ziet zijn eigen operations; een\nbeheerder (rol en bereik) ziet ze allemaal. Paginering zoals `/jobs`.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "object",
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            },
+            "cursor": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "listPlaylistItems",
     "method": "GET",
     "path": "/playlists/{playlist_id}/items",
+    "kind": "read",
     "destructive": false,
     "description": "Een item buiten de bibliotheken van de aanvrager staat er niet in en telt\nniet mee in `total_estimate`.\n",
     "inputSchema": {
@@ -1229,6 +2602,7 @@
     "name": "listPlaylists",
     "method": "GET",
     "path": "/playlists",
+    "kind": "read",
     "destructive": false,
     "description": "Klasse `authenticated`, alleen onder `capabilities.playlists`. `item_count`\nen `artwork` tellen per kijker alleen items die hij mag zien.\n",
     "inputSchema": {
@@ -1269,6 +2643,7 @@
     "name": "listRatings",
     "method": "GET",
     "path": "/ratings",
+    "kind": "read",
     "destructive": false,
     "description": "Klasse `authenticated`, alleen onder `capabilities.personal_data`. Beperkt tot de bibliotheken die de aanvrager mag zien. Elk item draagt `rating`.",
     "inputSchema": {
@@ -1297,6 +2672,7 @@
     "name": "listScans",
     "method": "GET",
     "path": "/scans",
+    "kind": "read",
     "destructive": false,
     "description": "Klasse `admin`.",
     "inputSchema": {
@@ -1335,6 +2711,7 @@
     "name": "listSessions",
     "method": "GET",
     "path": "/sessions",
+    "kind": "read",
     "destructive": false,
     "description": "Klasse `owner` op de eigen sessies. Met `?user_id=` kunnen `owner` en\n`admin` de sessies van een ander opvragen.\n",
     "inputSchema": {
@@ -1364,6 +2741,7 @@
     "name": "listStorageRoots",
     "method": "GET",
     "path": "/storage/roots",
+    "kind": "read",
     "destructive": false,
     "description": "Klasse `admin`. De lijst is de opsomming uit `PLEYA_SERVER_MEDIA_DIRS`\n(S2.3), aangevuld met elke root die al aan een bibliotheek hangt: een\nroot die uit die instelling is verdwenen blijft zichtbaar met\n`mounted: false` in plaats van stilzwijgend te verdwijnen.\n\n`root_paths` op `POST`/`PATCH /libraries` moeten letterlijk onder een\nvan deze mounts vallen (hoofdstuk 17e.4 van de specificatie).\n",
     "inputSchema": {
@@ -1376,6 +2754,7 @@
     "name": "listStreamSessions",
     "method": "GET",
     "path": "/stream-sessions",
+    "kind": "read",
     "destructive": false,
     "description": "Klasse `admin`. De browser-streamsessies (6.4a) die op dit moment nog\nbytes kunnen ophalen: niet ingetrokken, niet verlopen, en de auth-sessie\nwaaruit ze zijn uitgegeven evenmin ingetrokken. Een sessie die aan een\nvan die drie voorwaarden niet voldoet staat er niet in, want een\noverzicht dat iemand toont die op zijn eerstvolgende aanvraag geweigerd\nwordt is misleidend.\n\nOngepagineerd. Het aantal is per gebruiker begrensd door\n`max_stream_sessions` (1 tot 32), dus de lijst groeit met het\nhuishouden en niet met de bibliotheek.\n\nEr staat geen geheim in. Het geheim van een streamsessie leeft\nuitsluitend in de cookie `pleya_ss_<id>`; de id zelf is niet geheim en\nreist als `ss` in de media-URL.\n",
     "inputSchema": {
@@ -1388,6 +2767,7 @@
     "name": "listTranscodeSessions",
     "method": "GET",
     "path": "/transcode-sessions",
+    "kind": "read",
     "destructive": false,
     "description": "Klasse `admin`, `404` voor de rest (venster 5 deel 2, S18.5). Zonder\nomzetter (`capabilities.transcode` onwaar) is de lijst leeg met\n`max_sessions` nul. `hardware.accel` is `none` wanneer opstarten geen\nwerkende versnelling vond, met de reden in `hardware.reason`; wie\nversnelling verwacht ziet hier waarom hij ontbreekt. Een sessie die na\neen mislukte hardwarestart in software draait, meldt `hw_accel` null.\n",
     "inputSchema": {
@@ -1400,6 +2780,7 @@
     "name": "listUsers",
     "method": "GET",
     "path": "/users",
+    "kind": "read",
     "destructive": false,
     "description": "Klasse `authenticated`. `owner` en `admin` zien iedereen; `member` en\n`restricted` zien in dit antwoord uitsluitend zichzelf.\n",
     "inputSchema": {
@@ -1412,6 +2793,7 @@
     "name": "listWatchState",
     "method": "GET",
     "path": "/watch-state",
+    "kind": "read",
     "destructive": false,
     "description": "Gesorteerd op updated_at aflopend. updated_since is wat de offline-laag\ngebruikt om na een periode zonder netwerk bij te trekken zonder de hele\ncatalogus op te halen.\n",
     "inputSchema": {
@@ -1441,9 +2823,889 @@
     }
   },
   {
+    "name": "markWatchStateTree",
+    "method": "POST",
+    "path": "/items/{item_id}/watch-state",
+    "kind": "prepare",
+    "destructive": false,
+    "description": "Bereidt een operation voor (klasse a); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Klasse `authenticated`, alleen onder `capabilities.watch_state_tree`\n(DEC-XXX, kijkstatus van een seizoen of serie). Zet het item en elk\nseizoen en elke aflevering eronder in één transactie op gezien of\nongezien; faalt één item, dan verandert er niets. Een film of\naflevering is een boom van één, een lege serie ook. Onder het item\ntelt wat `GET /items/{item_id}/children` toont: een seizoen of\naflevering met alleen bonusmateriaal blijft buiten.\n\nElk item gaat door dezelfde regels als `POST /watch-state` met dezelfde\n`explicit_action` (DEC-049): een markering negeert de lease van een\nander toestel, neemt het eigendom over voor `session_id`, verhoogt per\nitem de `revision` en schrijft geen kijkgeschiedenis. Er is geen\n`base_revision`: een markering wordt ook op een verouderde toestand\ntoegepast (regel 5).\n\nEen item buiten de bibliotheken van de aanvrager is `404`, hetzelfde\nantwoord als een item dat niet bestaat; een seizoen of aflevering\nhoort altijd bij de bibliotheek van zijn serie.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "item_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "item_id"
+          ]
+        },
+        "body": {
+          "$ref": "#/$defs/WatchStateTreeRequest"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "body",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        },
+        "WatchStateTreeRequest": {
+          "type": "object",
+          "required": [
+            "session_id",
+            "explicit_action"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "session_id": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Client-generated, zoals bij WatchStateEvent."
+            },
+            "explicit_action": {
+              "type": "string",
+              "enum": [
+                "mark_watched",
+                "mark_unwatched"
+              ],
+              "x-unknown-safe": false,
+              "description": "Alleen de twee markeringen. Een positie of herstart over een hele\nserie heeft geen betekenis; elke andere waarde geeft\n`400 session.invalid`.\n"
+            }
+          }
+        }
+      }
+    },
+    "classes": [
+      "a"
+    ]
+  },
+  {
+    "name": "patchSettings",
+    "method": "PATCH",
+    "path": "/settings",
+    "kind": "prepare",
+    "destructive": true,
+    "description": "Bereidt een operation voor (klasse c); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Klasse `admin`. De body is gesloten: een onbekende sleutel is een fout\nen geen veld dat stil wegvalt. Elke waarde heeft een grens; een waarde\nerbuiten geeft `settings.invalid_value` met het veld en de grens in\n`details`, en dan wijzigt er niets, ook niet aan de sleutels die wel\nklopten.\n\nEen geslaagde wijziging geldt vanaf het eerstvolgende verzoek: een\nnieuwe TTL zit dus in het eerstvolgende token, zonder herstart.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "body": {
+          "$ref": "#/$defs/SettingsPatch"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "body",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "SettingsPatch": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "description": "Alleen bekende sleutels, minimaal één. De grenzen staan in de\nbeschrijving per veld; een waarde erbuiten geeft\n`settings.invalid_value` en wijzigt niets.\n",
+          "properties": {
+            "mcp_enabled": {
+              "type": "boolean",
+              "description": "Schakel het MCP-transport in of uit. Standaard false; alleen admin mag wijzigen."
+            },
+            "server_name": {
+              "type": "string",
+              "description": "1 tot 64 tekens.",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "access_token_ttl": {
+              "type": "string",
+              "description": "1m tot 60m."
+            },
+            "refresh_token_ttl": {
+              "type": "string",
+              "description": "24h tot 2160h (1 tot 90 dagen)."
+            },
+            "stream_token_ttl": {
+              "type": "string",
+              "description": "1m tot 15m."
+            },
+            "stream_session_ttl": {
+              "type": "string",
+              "description": "5m tot 120m."
+            },
+            "max_stream_sessions": {
+              "type": "integer",
+              "description": "1 tot 32.",
+              "minimum": 1,
+              "maximum": 32
+            },
+            "public_url": {
+              "type": "string",
+              "description": "Absolute `http`- of `https`-URL zonder inloggegevens, querystring of\nfragment; leeg maakt de sleutel leeg en laat de omgeving weer\ngelden. Een letterlijk privé-, loopback- of link-local-adres wordt\ngeweigerd: dit is het enige doel dat\n`POST /server/connectivity-check` aanroept, en een adres in het\ninterne netwerk maakt van die knop een scanner. Een naam wordt niet\nopgezocht, want wie de zone beheert kan hem na de controle toch\nverzetten; de omgeving valt er bewust buiten, want op een\nthuisnetwerk ís `192.168.x.y` het juiste antwoord.\n",
+              "maxLength": 2048
+            },
+            "web_origin": {
+              "type": "string",
+              "description": "Een origin: `schema://host[:poort]`, `http` of `https`, zonder pad,\ninloggegevens, querystring of fragment. Leeg maakt de sleutel leeg.\nAnders dan bij `public_url` is een privé-adres hier wél toegestaan:\ndit is geen doel dat de server aanroept maar een verwachting over wie\nhém aanroept, en `http://nas:8832` is op een thuisnetwerk precies de\njuiste waarde.\n",
+              "maxLength": 2048
+            },
+            "cors_origins": {
+              "type": "array",
+              "description": "Origins die deze API cross-origin mogen aanroepen, elk in dezelfde\nvorm als `web_origin`. Ten hoogste zestien, elk uniek, en `*` wordt\ngeweigerd. De lege lijst betekent: geen, en is de default.\n",
+              "maxItems": 16,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "maxLength": 2048
+              }
+            }
+          }
+        }
+      }
+    },
+    "classes": [
+      "c"
+    ]
+  },
+  {
+    "name": "purgeArtworkCache",
+    "method": "DELETE",
+    "path": "/artwork/cache",
+    "kind": "prepare",
+    "destructive": false,
+    "description": "Bereidt een operation voor (klasse b); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Klasse admin, capability artwork_cache_admin. De exacte bevestiging purge\nplant één duurzame artwork_cache_purge-taak in; pending/running dedupliceren.\n202 bevestigt ontvangst, niet voltooiing. Volg resultaat, fout, cancel en retry\nvia de bestaande jobsroutes. Verkleinde posters/achtergronden worden opnieuw gemaakt.\nBronbestanden, artwork-pins, metadata, config en backups blijven behouden.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "body": {
+          "$ref": "#/$defs/ArtworkCachePurgeRequest"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "body",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "ArtworkCachePurgeRequest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "confirm"
+          ],
+          "properties": {
+            "confirm": {
+              "type": "string",
+              "const": "purge"
+            }
+          }
+        }
+      }
+    },
+    "classes": [
+      "b"
+    ]
+  },
+  {
+    "name": "recheckStorageRoots",
+    "method": "POST",
+    "path": "/storage/roots/recheck",
+    "kind": "prepare",
+    "destructive": false,
+    "description": "Bereidt een operation voor (klasse b); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Klasse `admin`. Plant een meetronde in (bestandssysteemtype en\ninodevertrouwen) op elke geclaimde root en antwoordt meteen met `202`;\nde meting zelf loopt buiten de aanvraag om via de jobwachtrij, zodat\neen trage of tijdelijk onbereikbare mount de aanvrager niet laat\nwachten. Een tweede tik terwijl de eerste nog loopt wordt\ngededupliceerd.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "idempotency_key"
+      ]
+    },
+    "classes": [
+      "b"
+    ]
+  },
+  {
+    "name": "refreshItemMetadata",
+    "method": "POST",
+    "path": "/items/{item_id}/refresh-metadata",
+    "kind": "prepare",
+    "destructive": false,
+    "description": "Bereidt een operation voor (klasse b); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Klasse `admin`, capability `item_metadata_refresh` (DEC-XXX, metadata\nper titel). Hetzelfde als `POST /libraries/{library_id}/refresh-metadata`,\nvoor de film of serie waar het item onder valt: een seizoen of\naflevering ververst zijn hele serie. Bij een serie gaan de seizoenen en\nafleveringen mee. Een afgewezen of onbesliste titel blijft buiten en\ngeeft `items: 0`; handmatige velden, locks en pins blijven staan.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "item_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "item_id"
+          ]
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        }
+      }
+    },
+    "classes": [
+      "b"
+    ]
+  },
+  {
+    "name": "refreshLibraryMetadata",
+    "method": "POST",
+    "path": "/libraries/{library_id}/refresh-metadata",
+    "kind": "prepare",
+    "destructive": false,
+    "description": "Bereidt een operation voor (klasse b); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Klasse `admin`, capability `library_maintenance` (DEC-XXX).\nZet elke film en serie meteen aan de beurt voor de metadataronde en\nwekt die. Afgewezen en onbesliste titels blijven buiten; handmatige\nvelden, locks en pins blijven staan.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "library_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "library_id"
+          ]
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        }
+      }
+    },
+    "classes": [
+      "b"
+    ]
+  },
+  {
+    "name": "removeCollectionItem",
+    "method": "DELETE",
+    "path": "/collections/{collection_id}/items/{item_id}",
+    "kind": "prepare",
+    "destructive": false,
+    "description": "Bereidt een operation voor (klasse a); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Alleen de eigenaar. Een item buiten zicht is `404`, een zichtbaar item dat er niet in staat is geen fout.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "collection_id": {
+              "$ref": "#/$defs/Id"
+            },
+            "item_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "collection_id",
+            "item_id"
+          ]
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        }
+      }
+    },
+    "classes": [
+      "a"
+    ]
+  },
+  {
+    "name": "removePlaylistItem",
+    "method": "DELETE",
+    "path": "/playlists/{playlist_id}/items/{item_id}",
+    "kind": "prepare",
+    "destructive": false,
+    "description": "Bereidt een operation voor (klasse a); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Alleen de eigenaar. Een item buiten zicht is `404`, een zichtbaar item dat er niet in staat is geen fout.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "playlist_id": {
+              "$ref": "#/$defs/Id"
+            },
+            "item_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "playlist_id",
+            "item_id"
+          ]
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        }
+      }
+    },
+    "classes": [
+      "a"
+    ]
+  },
+  {
+    "name": "replaceCollectionItems",
+    "method": "PUT",
+    "path": "/collections/{collection_id}/items",
+    "kind": "prepare",
+    "destructive": true,
+    "description": "Bereidt een operation voor (klasse a2); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Alleen de eigenaar. `item_ids` is de volledige lijst zoals hij hem ziet; de\naanvraag lukt helemaal of verandert niets. Een dubbel id is `400` met\n`library.list_invalid`, een item dat niet bestaat of buiten zicht valt is\n`404`. Rijen die de eigenaar niet meer mag zien blijven op hun plek. Met\n`base_revision` geldt de aanvraag alleen als de lijst nog op die revisie staat;\nanders is het `409` met `library.list_conflict`, de huidige revisie in\n`details.revision`, en verandert er niets.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "collection_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "collection_id"
+          ]
+        },
+        "body": {
+          "$ref": "#/$defs/ReplaceListItemsRequest"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "body",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        },
+        "ReplaceListItemsRequest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "item_ids"
+          ],
+          "description": "De body van `PUT .../items`. Zonder `base_revision` is vervangen\nonvoorwaardelijk, zoals eerst. `capabilities.collections` en\n`capabilities.playlists` dekken het veld: beide zijn tegelijk met dit veld\nontstaan, dus geen server met die vlag wijst het af.\n",
+          "properties": {
+            "item_ids": {
+              "type": "array",
+              "maxItems": 5000,
+              "description": "In de gewenste volgorde, zonder dubbele ids.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              }
+            },
+            "base_revision": {
+              "type": "integer",
+              "format": "int64",
+              "description": "De `revision` die de client las, vóór hij de rijen las."
+            }
+          }
+        }
+      }
+    },
+    "classes": [
+      "a2"
+    ]
+  },
+  {
+    "name": "replaceMemory",
+    "method": "PUT",
+    "path": "/users/me/memory",
+    "kind": "prepare",
+    "destructive": true,
+    "description": "Bereidt een operation voor (klasse a2); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Alleen onder capabilities.assistant_memory, eigen sessiebearer. API- en streamtokens\ngeven geen toegang. Owner/admin/member zien uitsluitend hun eigen geheugen;\nrestricted krijgt 403. Antwoorden dragen Cache-Control no-store. Geen user_id.\nSnapshot-CAS met epoch en base_revision; wijzigingen zijn atomair. Gewiste ids\nblijven geweigerd. Clear roteert de epoch; ondersteunde restore roteert alle epochs.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "body": {
+          "$ref": "#/$defs/MemoryReplace"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "body",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "MemoryReplace": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "epoch",
+            "base_revision",
+            "facts"
+          ],
+          "properties": {
+            "epoch": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "base_revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "facts": {
+              "type": "array",
+              "maxItems": 200,
+              "items": {
+                "$ref": "#/$defs/MemoryFactInput"
+              }
+            }
+          }
+        },
+        "MemoryFactInput": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "category",
+            "value",
+            "source"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "category": {
+              "type": "string",
+              "enum": [
+                "preference",
+                "dislike",
+                "habit",
+                "other"
+              ],
+              "x-unknown-safe": false
+            },
+            "value": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Eén regel, geen controls of feiten waarvan bestaande profielinstellingen eigenaar zijn."
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "user_explicit",
+                "assistant_confirmed",
+                "settings_manual"
+              ],
+              "x-unknown-safe": false
+            }
+          }
+        }
+      }
+    },
+    "classes": [
+      "a2"
+    ]
+  },
+  {
+    "name": "replacePlaylistItems",
+    "method": "PUT",
+    "path": "/playlists/{playlist_id}/items",
+    "kind": "prepare",
+    "destructive": true,
+    "description": "Bereidt een operation voor (klasse a2); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Alleen de eigenaar. `item_ids` is de volledige lijst zoals hij hem ziet; de\naanvraag lukt helemaal of verandert niets. Een dubbel id is `400` met\n`library.list_invalid`, een item dat niet bestaat of buiten zicht valt is\n`404`. Rijen die de eigenaar niet meer mag zien blijven op hun plek. Met\n`base_revision` geldt de aanvraag alleen als de lijst nog op die revisie staat;\nanders is het `409` met `library.list_conflict`, de huidige revisie in\n`details.revision`, en verandert er niets.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "playlist_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "playlist_id"
+          ]
+        },
+        "body": {
+          "$ref": "#/$defs/ReplaceListItemsRequest"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "body",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        },
+        "ReplaceListItemsRequest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "item_ids"
+          ],
+          "description": "De body van `PUT .../items`. Zonder `base_revision` is vervangen\nonvoorwaardelijk, zoals eerst. `capabilities.collections` en\n`capabilities.playlists` dekken het veld: beide zijn tegelijk met dit veld\nontstaan, dus geen server met die vlag wijst het af.\n",
+          "properties": {
+            "item_ids": {
+              "type": "array",
+              "maxItems": 5000,
+              "description": "In de gewenste volgorde, zonder dubbele ids.",
+              "items": {
+                "$ref": "#/$defs/Id"
+              }
+            },
+            "base_revision": {
+              "type": "integer",
+              "format": "int64",
+              "description": "De `revision` die de client las, vóór hij de rijen las."
+            }
+          }
+        }
+      }
+    },
+    "classes": [
+      "a2"
+    ]
+  },
+  {
+    "name": "restoreBackup",
+    "method": "POST",
+    "path": "/backups/{backup_id}/restore",
+    "kind": "prepare",
+    "destructive": true,
+    "description": "Bereidt een operation voor (klasse c); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Klasse `admin`. `confirm` moet letterlijk gelijk zijn aan\n`restore_confirmation` van de back-up: die zin noemt het tijdstip en wat\ner verloren gaat. Een andere waarde is `409` met\n`server.confirm_mismatch`, met de zin in `details.expected`. Een back-up\ndie niet geslaagd is, van een nieuwer schema dan deze server, of waarvan\nde sleutel niet past op de geheimen, is `409` met\n`server.backup_not_restorable` en de reden in `details.reason`. Loopt er\neen back-up of hersteltest, dan `409` met `server.backup_busy`.\n\nNa de controles gaat de server in onderhoud: elke aanvraag krijgt `503`\nmet `server.maintenance`, `/readyz` is niet gereed. De restore gebeurt in\néén transactie; daarna herstart de server, ook als het terugzetten\nmislukte, en dan is de database ongewijzigd.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "backup_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "backup_id"
+          ]
+        },
+        "body": {
+          "$ref": "#/$defs/RestoreBackupRequest"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "body",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        },
+        "RestoreBackupRequest": {
+          "type": "object",
+          "required": [
+            "confirm"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "confirm": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "classes": [
+      "c"
+    ]
+  },
+  {
+    "name": "retryJob",
+    "method": "POST",
+    "path": "/jobs/{job_id}/retry",
+    "kind": "prepare",
+    "destructive": false,
+    "description": "Bereidt een operation voor (klasse b); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Klasse `admin`. Werkt op elke job die niet al `pending` of `running` is,\ndus ook een `succeeded` job; niet beperkt tot `failed` of `cancelled`.\nStaat de job nog op `pending` of `running`, dan verandert er niets en\nkomt dezelfde job ongewijzigd terug.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "job_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "job_id"
+          ]
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        }
+      }
+    },
+    "classes": [
+      "b"
+    ]
+  },
+  {
+    "name": "revokeSession",
+    "method": "DELETE",
+    "path": "/sessions/{id}",
+    "kind": "prepare",
+    "destructive": true,
+    "description": "Bereidt een operation voor (klasse a2, c); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Klasse `owner` op de eigen sessies, `admin` op elke sessie. Zet\n`revoked_at`, cascadeert naar de refreshtokens en browserstreamsessies\nvan deze sessie, en werkt het intrekkingsregister bij. Een sessie-id\ndat niet van de aanvrager is en waar de aanvrager geen recht op heeft\ngeeft `404`.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ]
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        }
+      }
+    },
+    "classes": [
+      "a2",
+      "c"
+    ]
+  },
+  {
+    "name": "rotateSigningKey",
+    "method": "POST",
+    "path": "/server/rotate-signing-key",
+    "kind": "prepare",
+    "destructive": true,
+    "description": "Bereidt een operation voor (klasse c); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Klasse `admin`, en de bevestiging is verplicht: `confirm` moet\nletterlijk `rotate` zijn.\n\nDe handeling trekt eerst elke sessie in en vervangt daarna pas de\nsleutel. Andersom zou een mislukte schrijfactie een server achterlaten\nwaarvan de accesstokens dood zijn en de refreshtokens leven, en dan\nlogt elke client zichzelf meteen weer in met precies de keten die de\nbeheerder wilde verbreken.\n\nOok het token van de aanvrager is hierna dood; opnieuw inloggen hoort\nerbij. Het antwoord draagt de nieuwe sleutel niet.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "body": {
+          "$ref": "#/$defs/RotateSigningKeyRequest"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "body",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "RotateSigningKeyRequest": {
+          "type": "object",
+          "required": [
+            "confirm"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "confirm": {
+              "type": "string",
+              "description": "Moet letterlijk `rotate` zijn. Een vast woord en geen boolean, want dit is een handeling die iemand met opzet uitschrijft.",
+              "enum": [
+                "rotate"
+              ],
+              "x-unknown-safe": false
+            }
+          }
+        }
+      }
+    },
+    "classes": [
+      "c"
+    ]
+  },
+  {
     "name": "search",
     "method": "GET",
     "path": "/search",
+    "kind": "read",
     "destructive": false,
     "description": "Resultaten zijn gewone itemobjecten. Er is geen apart resultaattype en\ngeen groepering per soort; de client groepeert zelf en hoeft daarvoor\ngeen tweede vorm te kennen.\n\nZonder kind levert een zoekopdracht items van soort movie, show en\nepisode. Seizoenen blijven eruit: hun titel is \"Season 3\" en draagt\nniets van wat een gebruiker intypt, dus ze voegen alleen ruis toe aan\nkorte zoektermen. Een seizoen is met kind=season wel op te vragen en\nstaat verder in de kinderen van zijn serie.\n",
     "inputSchema": {
@@ -1498,6 +3760,7 @@
     "name": "searchMetadataCandidates",
     "method": "GET",
     "path": "/items/{item_id}/metadata-search",
+    "kind": "read",
     "destructive": false,
     "description": "Klasse admin, alleen onder capabilities.metadata_search. Item bepaalt\nmovie/show en actuele libraryscope. Read-only: geen metadata-publicatie,\nkopieclaim of bestandswijziging. Gesloten query, herhaalde parameters ongeldig.\nZelfde ingestelde provider als de achtergrondronde; geen nieuwe keys of URL-input.\nRechten en intrekking worden na de providerawait opnieuw gecontroleerd.\nZoekresultaten maximaal twintig zonder Details-fanout; details alleen op selectie.\nAfbeelding alleen vaste TMDB-host zonder redirects, maximaal 12 MiB,\njpeg/png/webp met overeenkomend inhoudstype; private no-store.\nNetwerkduur maximaal 35 seconden; afbreken beëindigt de read.\n",
     "inputSchema": {
@@ -1548,5 +3811,1053 @@
         }
       }
     }
+  },
+  {
+    "name": "setActivitySharing",
+    "method": "PUT",
+    "path": "/users/me/activity-sharing",
+    "kind": "prepare",
+    "destructive": false,
+    "description": "Bereidt een operation voor (klasse a); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Klasse `authenticated`, elke rol, altijd over de aanvrager zelf. Geldt\nmeteen en voor alles wat al in de geschiedenis staat. Uit haalt de\ngebruiker weg bij `GET /items/{item_id}/activity` van anderen, aan zet\nhem erbij; zijn eigen regel blijft altijd, en `GET /watch-history`\n(klasse `admin`) verandert niet. Voor een `restricted` gebruiker is aan\nde enige weg naar zichtbaar zijn; wie restricted wordt verliest een\neerdere opt-in (`true`) en zet het opnieuw zelf aan; een eerdere\nopt-out (`false`) blijft staan. Een API-token onder bereik `admin` krijgt\n`403` met `auth.scope_insufficient` (17c.2).\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "body": {
+          "$ref": "#/$defs/ActivitySharingRequest"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "body",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "ActivitySharingRequest": {
+          "type": "object",
+          "required": [
+            "share_activity"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "share_activity": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    "classes": [
+      "a"
+    ]
+  },
+  {
+    "name": "setArtworkPins",
+    "method": "PUT",
+    "path": "/items/{item_id}/artwork",
+    "kind": "prepare",
+    "destructive": false,
+    "description": "Bereidt een operation voor (klasse b); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Klasse admin, actuele bibliotheekscope, capability artwork_choices.\nAlleen film/serie. Pins houden bron en SHA duurzaam vast, boven de gewone\nlokale/providerladder. Cache is afgeleid; bronverlies behoudt intentie en\ngeeft een expliciete fout. Geen externe identiteitswijziging of upload.\nKandidaten zijn gebonden aan item, rol en actuele base_token. Alleen\nbeschikbare lokale bronnen en TMDB-beelden van de bewezen applied-identiteit.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "item_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "item_id"
+          ]
+        },
+        "body": {
+          "$ref": "#/$defs/ArtworkSelectionRequest"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "body",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        },
+        "ArtworkSelectionRequest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "base_token"
+          ],
+          "minProperties": 2,
+          "description": "Gesloten partiële write, precies één JSON-object tot EOF; ontbrekende rol blijft behouden, null ontpint. Bij stale token 409 zonder write. Geen URLs, refs, uploads of externe IDs.",
+          "properties": {
+            "base_token": {
+              "$ref": "#/$defs/ArtworkToken"
+            },
+            "poster": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/ArtworkToken"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "backdrop": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/ArtworkToken"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        "ArtworkToken": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "classes": [
+      "b"
+    ]
+  },
+  {
+    "name": "setFavorite",
+    "method": "PUT",
+    "path": "/favorites/{item_id}",
+    "kind": "prepare",
+    "destructive": false,
+    "description": "Bereidt een operation voor (klasse a); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Herhalen is onschadelijk. Een item buiten de bibliotheken van de aanvrager is `404`.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "item_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "item_id"
+          ]
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        }
+      }
+    },
+    "classes": [
+      "a"
+    ]
+  },
+  {
+    "name": "setMetadataMatch",
+    "method": "PUT",
+    "path": "/items/{item_id}/metadata-match",
+    "kind": "prepare",
+    "destructive": false,
+    "description": "Bereidt een operation voor (klasse b); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Klasse `admin` (S22.5). Alleen een film of een serie. De keuze gaat voor\nop een id uit een sidecar en op zoeken. Antwoord `202` bevestigt alleen\ndat de keuze duurzaam ontvangen is; de achtergrondronde haalt metadata\nop en past die toe. Onder `capabilities.metadata_match_status` leest de\nclient met GET op dit pad pending, applied of failed afzonderlijk.\nKiezen na een afwijzing heft de afwijzing op. Een `external_id` die geen\npositief geheel getal is geeft `library.invalid_match`.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "item_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "item_id"
+          ]
+        },
+        "body": {
+          "$ref": "#/$defs/SetMetadataMatchRequest"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "body",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        },
+        "SetMetadataMatchRequest": {
+          "type": "object",
+          "required": [
+            "external_id"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "external_id": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,9}$",
+              "description": "Het nummer van de titel bij de provider van deze server."
+            }
+          }
+        }
+      }
+    },
+    "classes": [
+      "b"
+    ]
+  },
+  {
+    "name": "setMetadataOverrides",
+    "method": "PUT",
+    "path": "/items/{item_id}/overrides",
+    "kind": "prepare",
+    "destructive": false,
+    "description": "Bereidt een operation voor (klasse b); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Klasse admin, actuele bibliotheekscope, capability metadata_overrides.\nAlleen film/serie. Geen wijziging van requested/applied-identiteit.\nExplicit leeg blijft handmatig. Ontgrendelen publiceert actuele bewezen bron;\n409 library.override_source_unavailable behoudt lock en waarde bij onzekerheid.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "item_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "item_id"
+          ]
+        },
+        "body": {
+          "$ref": "#/$defs/MetadataOverridesRequest"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "body",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        },
+        "MetadataOverridesRequest": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "description": "Partiële typed write; ontbrekend bewaart huidig veld. Alleen year accepteert null. Totale body maximaal 8 KiB.",
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "year": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1,
+              "maximum": 9999
+            },
+            "summary": {
+              "type": "string",
+              "maxLength": 20000
+            },
+            "content_rating": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "genres": {
+              "type": "array",
+              "maxItems": 50,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              }
+            },
+            "people": {
+              "type": "array",
+              "maxItems": 100,
+              "items": {
+                "$ref": "#/$defs/MetadataOverridePerson"
+              }
+            }
+          }
+        },
+        "MetadataOverridePerson": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "role"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "role": {
+              "type": "string",
+              "enum": [
+                "actor",
+                "director",
+                "writer"
+              ],
+              "x-unknown-safe": false
+            },
+            "character": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        }
+      }
+    },
+    "classes": [
+      "b"
+    ]
+  },
+  {
+    "name": "setRating",
+    "method": "PUT",
+    "path": "/ratings/{item_id}",
+    "kind": "prepare",
+    "destructive": false,
+    "description": "Bereidt een operation voor (klasse a); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Alleen onder `capabilities.ratings`. Een cijfer buiten bereik is `400` met `library.personal_invalid`.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "item_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "item_id"
+          ]
+        },
+        "body": {
+          "$ref": "#/$defs/RatingRequest"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "body",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        },
+        "RatingRequest": {
+          "type": "object",
+          "required": [
+            "rating"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "rating": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            }
+          }
+        }
+      }
+    },
+    "classes": [
+      "a"
+    ]
+  },
+  {
+    "name": "setTrackPreference",
+    "method": "PUT",
+    "path": "/track-preferences/{item_id}",
+    "kind": "prepare",
+    "destructive": false,
+    "description": "Bereidt een operation voor (klasse a); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Bij een film, een serie of een aflevering. Een veld dat ontbreekt zegt\nniets over die keuze. Minstens één veld is verplicht; een ongeldige waarde\nis `400` met `library.personal_invalid` en `details.field`.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "item_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "item_id"
+          ]
+        },
+        "body": {
+          "$ref": "#/$defs/TrackPreferenceRequest"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "body",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        },
+        "TrackPreferenceRequest": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "audio_language": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[a-zA-Z]{2,3}$"
+            },
+            "subtitle_language": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[a-zA-Z]{2,3}$"
+            },
+            "subtitle_mode": {
+              "$ref": "#/$defs/SubtitleMode"
+            }
+          }
+        },
+        "SubtitleMode": {
+          "type": "string",
+          "enum": [
+            "off",
+            "on",
+            "forced"
+          ],
+          "x-unknown-safe": true
+        }
+      }
+    },
+    "classes": [
+      "a"
+    ]
+  },
+  {
+    "name": "setUserPermissions",
+    "method": "PUT",
+    "path": "/users/{id}/permissions",
+    "kind": "prepare",
+    "destructive": true,
+    "description": "Bereidt een operation voor (klasse c); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Klasse `admin`. Vervangt de volledige rechtenlijst van deze gebruiker.\n`owner` en `admin` hebben hier geen rijen voor: hun toegang volgt uit\nde rol.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ]
+        },
+        "body": {
+          "$ref": "#/$defs/PermissionsRequest"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "body",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        },
+        "PermissionsRequest": {
+          "type": "object",
+          "required": [
+            "permissions"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "permissions": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/LibraryPermission"
+              }
+            }
+          }
+        },
+        "LibraryPermission": {
+          "type": "object",
+          "required": [
+            "library_id",
+            "permission"
+          ],
+          "properties": {
+            "library_id": {
+              "$ref": "#/$defs/Id"
+            },
+            "permission": {
+              "$ref": "#/$defs/Permission"
+            }
+          }
+        },
+        "Permission": {
+          "type": "string",
+          "enum": [
+            "view",
+            "download",
+            "manage"
+          ],
+          "x-unknown-safe": false,
+          "description": "Een geordende ladder (DEC-119): download impliceert view, manage\nimpliceert beide. Gesloten, om dezelfde reden als Role.\n"
+        }
+      }
+    },
+    "classes": [
+      "c"
+    ]
+  },
+  {
+    "name": "startScan",
+    "method": "POST",
+    "path": "/libraries/{library_id}/scan",
+    "kind": "prepare",
+    "destructive": false,
+    "description": "Bereidt een operation voor (klasse b); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Klasse `admin`. Maakt een scanrij op `queued` en een scanjob aan.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "library_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "library_id"
+          ]
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        }
+      }
+    },
+    "classes": [
+      "b"
+    ]
+  },
+  {
+    "name": "stopTranscodeSession",
+    "method": "DELETE",
+    "path": "/transcode-sessions/{session_id}",
+    "kind": "prepare",
+    "destructive": false,
+    "description": "Bereidt een operation voor (klasse b); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Klasse `admin`. Het proces stopt en de bestanden verdwijnen; de speler\nvan die sessie krijgt `404` op zijn volgende aanvraag. Komt in het\nauditlog als `stopTranscodeSession`.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "session_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "session_id"
+          ]
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        }
+      }
+    },
+    "classes": [
+      "b"
+    ]
+  },
+  {
+    "name": "updateCollection",
+    "method": "PATCH",
+    "path": "/collections/{collection_id}",
+    "kind": "prepare",
+    "destructive": false,
+    "description": "Bereidt een operation voor (klasse a, b); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Alleen de eigenaar. Buiten zicht is `404`, zichtbaar en van een ander is `403`\nmet `library.list_not_owner`. Delen is voor `owner` en `admin`: een andere\n`visibility` dan `private` of `shared_with` van een `member` of `restricted`\nis `403` met `library.list_share_not_permitted`.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "collection_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "collection_id"
+          ]
+        },
+        "body": {
+          "$ref": "#/$defs/UpdateCollectionRequest"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "body",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        },
+        "UpdateCollectionRequest": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Een veld dat ontbreekt blijft zoals het is. Een andere zichtbaarheid dan `users` wist `shared_with`.",
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "visibility": {
+              "$ref": "#/$defs/CollectionVisibility"
+            },
+            "shared_with": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Id"
+              }
+            }
+          }
+        },
+        "CollectionVisibility": {
+          "type": "string",
+          "enum": [
+            "private",
+            "everyone",
+            "users"
+          ],
+          "x-unknown-safe": true,
+          "description": "Wie een verzameling ziet: alleen de eigenaar, elke gebruiker van de server,\nof de eigenaar plus `shared_with`. Alleen `owner` en `admin` zetten iets\nanders dan `private`; een `member` of `restricted` krijgt daarop `403` met\n`library.list_share_not_permitted`. Er mag binnen v1 een waarde bij komen. Een\nclient die de waarde niet kent toont de verzameling als gedeeld, stuurt de\nwaarde nooit terug en laat de zichtbaarheid bij het bewerken ongemoeid.\n"
+        }
+      }
+    },
+    "classes": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "name": "updateLibrary",
+    "method": "PATCH",
+    "path": "/libraries/{library_id}",
+    "kind": "prepare",
+    "destructive": false,
+    "description": "Bereidt een operation voor (klasse b); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Klasse `admin`. Elk veld is optioneel; alleen wat wordt meegestuurd\nverandert. `kind` mag alleen wisselen zolang de bibliotheek geen enkel\nitem draagt.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "library_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "library_id"
+          ]
+        },
+        "body": {
+          "$ref": "#/$defs/UpdateLibraryRequest"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "body",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        },
+        "UpdateLibraryRequest": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "$ref": "#/$defs/LibraryKind"
+            },
+            "root_paths": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string"
+              }
+            },
+            "scan_interval_seconds": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1
+            },
+            "scan_on_start": {
+              "type": "boolean"
+            }
+          }
+        },
+        "LibraryKind": {
+          "type": "string",
+          "enum": [
+            "movies",
+            "shows"
+          ],
+          "x-unknown-safe": true,
+          "description": "Er mag binnen v1 een soort bij komen. Een client die de soort niet kent\ntoont de bibliotheek niet, en faalt niet.\n"
+        }
+      }
+    },
+    "classes": [
+      "b"
+    ]
+  },
+  {
+    "name": "updatePlaylist",
+    "method": "PATCH",
+    "path": "/playlists/{playlist_id}",
+    "kind": "prepare",
+    "destructive": false,
+    "description": "Bereidt een operation voor (klasse a); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Alleen de eigenaar. Buiten zicht is `404`, zichtbaar en van een ander is `403` met `library.list_not_owner`.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "playlist_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "playlist_id"
+          ]
+        },
+        "body": {
+          "$ref": "#/$defs/UpdatePlaylistRequest"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "body",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        },
+        "UpdatePlaylistRequest": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      }
+    },
+    "classes": [
+      "a"
+    ]
+  },
+  {
+    "name": "updateUser",
+    "method": "PATCH",
+    "path": "/users/{id}",
+    "kind": "prepare",
+    "destructive": true,
+    "description": "Bereidt een operation voor (klasse b, c); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Klasse `admin`, of `owner` op de eigen gebruiker. Een gebruiker die\nniet van de aanvrager is en waar de aanvrager geen recht op heeft\ngeeft `404`.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ]
+        },
+        "body": {
+          "$ref": "#/$defs/UpdateUserRequest"
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "body",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        },
+        "UpdateUserRequest": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "description": "Minimaal één van beide velden; een leeg object is geen geldige aanvraag.",
+          "properties": {
+            "role": {
+              "$ref": "#/$defs/Role"
+            },
+            "password": {
+              "type": "string",
+              "minLength": 8
+            }
+          }
+        },
+        "Role": {
+          "type": "string",
+          "enum": [
+            "owner",
+            "admin",
+            "member",
+            "restricted"
+          ],
+          "x-unknown-safe": false,
+          "description": "Vier rollen (DEC-119), gesloten. Een client moet weten wat een rol\nbetekent voordat hij ernaar handelt: `owner` (precies één, niet te\nverwijderen of te degraderen), `admin`, `member`, `restricted`\n(als member, kan nooit manage krijgen en beheert zijn eigen\nwachtwoord niet).\n"
+        }
+      }
+    },
+    "classes": [
+      "b",
+      "c"
+    ]
+  },
+  {
+    "name": "verifyBackup",
+    "method": "POST",
+    "path": "/backups/{backup_id}/verify",
+    "kind": "prepare",
+    "destructive": false,
+    "description": "Bereidt een operation voor (klasse b); voert niets uit. De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. Klasse `admin`. Zet de back-up terug in een eigen tijdelijke database,\ndraait daar de migraties van deze server overheen en telt titels,\ngebruikers, bibliotheken en kijkstatus na tegen het manifest. De echte\ndatabase blijft onaangeraakt. De server doet dit zelf wekelijks na de\ngeplande back-up; deze aanroep doet het nu. Een back-up die niet geslaagd\nis, is `409` met `server.backup_not_restorable`.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "backup_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "backup_id"
+          ]
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "description": "Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "idempotency_key"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        }
+      }
+    },
+    "classes": [
+      "b"
+    ]
   }
 ]

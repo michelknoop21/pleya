@@ -141,7 +141,7 @@ PrepareOperationRequest:
   required: [capability, params, idempotency_key]
   properties:
     capability: { type: string }
-    params: { type: object, description: "Exact de body en padparameters van de REST-route; gevalideerd tegen dat schema. Nooit een wachtwoord of token." }
+    params: { type: object, description: "Exact de body en padparameters van de REST-route; gevalideerd tegen dat schema. Nooit een wachtwoord of token. Geen sleutel twee keer in één object, ook niet in een andere spelling, en de veldnamen van de body in de canonieke spelling; anders 400." }
     expected_revision: { type: string, description: "Optioneel: de revisie die de agent zag; anders leest de server de huidige." }
     idempotency_key: { type: string, minLength: 16, maxLength: 128 }
 
@@ -196,6 +196,19 @@ OperationPreview:
           label: { type: string }
     reversible: { type: boolean }
     loses: { type: string, description: "Bij a2 en c: wat er verdwijnt, in één zin." }
+    changes:
+      type: array
+      description: "Optioneel (fixronde review B I2): per veld van de body de nieuwe waarde en, waar de server die kent, de huidige. Zonder geheimen. De revisie bindt ook de huidige waarden. Alleen zichtbaar voor wie de doelresource langs de gewone leesroute mag lezen; zie de leesregel onder dit blok."
+    redacted: { type: boolean, description: "Optioneel (fixronde 3): true bij de neutrale weergave voor een lezer die de doelresource niet mag lezen; zie de leesregel onder dit blok." }
+      items: { $ref: "#/components/schemas/OperationPreviewChange" }
+
+OperationPreviewChange:
+  type: object
+  required: [field, to]
+  properties:
+    field: { type: string }
+    from: { description: "Huidige waarde, zoals de voorbereider haar langs de gewone leesroute ziet; afwezig betekent onbekend." }
+    to: { description: "Nieuwe waarde uit params; null bij weghalen." }
 
 ApproveOperationRequest:
   type: object
@@ -205,6 +218,110 @@ ApproveOperationRequest:
     preview_revision: { type: string }
     webauthn: { $ref: "#/components/schemas/WebAuthnAssertion", description: "Verplicht bij klasse c." }
 ```
+
+**Eén leesregel voor alles wat een operation toont (herreview N1, herreview 2 R1 tot en met R3).**
+Alles wat een operation toont dat uit params of uit de doelresource komt, bepaalt de server voor
+elke lezer apart, met de leesrechten van die lezer en van het credential waarmee hij leest, precies
+zoals de gewone leesroute van die resource dat doet. Dat zijn de `summary`, de labels en ids in
+`resources`, `changes` met `from` en `to`, `params_hash`, `preview_revision` en de foutteksten in
+`outcome`. De gewone leesroute per doel:
+
+- assistentgeheugen (`replaceMemory`, `clearMemory`): alleen de gebruiker zelf, met een sessie,
+  niet met rol `restricted` (zoals `GET /users/me/memory`). Een API-token leest het nooit, ook niet
+  een token van de voorbereider zelf;
+- een bestaande collectie of afspeellijst: wie haar langs `GET /collections/{id}` of
+  `GET /playlists/{id}` ziet. Een afspeellijst ziet alleen haar eigenaar; een collectie ook wie
+  haar gedeeld kreeg of iedereen als ze `everyone` is. Een beheerder heeft hier geen voorrang;
+- overige persoonlijke data (favorieten, beoordelingen, trackvoorkeuren, kijkstatus, downloads,
+  kijkgeschiedenis, delen van activiteit, een eigen sessie, een nieuwe eigen lijst): alleen de
+  gebruiker zelf, met elk van zijn credentials. Een verwijderde lijst (`deleteCollection`,
+  `deletePlaylist` na uitvoeren) blijft voor de voorbereider leesbaar zolang hij leest met dezelfde
+  soort credential als waarmee hij voorbereidde (sessie of API-token); hij bezat haar bij
+  voorbereiden, dus hij ziet niets nieuws (herreview 3 m1). Iedereen anders ziet dan neutraal;
+- beheerdata van klasse b en c (bibliotheken, metadata, gebruikers, rechten, jobs, back-ups,
+  instellingen, de sessie van een ander): wie beheerder is met rol en bereik (een sessie, of een
+  API-token met bereik `admin`), zoals `requireAdmin`.
+
+Binnen een leesbare operation krijgt elke resource ook zelf deze toets: de titel van een item ziet
+alleen wie zijn bibliotheek mag zien, anders staat er de soort (`item`). De `summary` maakt de
+server per lezer opnieuw uit de vaste zin en dat label. De toets is fail-closed: elk soort resource
+heeft een eigen regel, en een soort zonder regel is voor niemand leesbaar (herreview 3 S1).
+
+| `resources[].kind` | Leesbaar label voor | Zoals |
+| --- | --- | --- |
+| `item` | wie de bibliotheek van het item mag zien | `GET /items/{id}` |
+| `library` | wie de bibliotheek mag zien | `GET /libraries` (gefilterd op recht) |
+| `collection`, `playlist` | wie haar ziet (`visibleClause`); na verwijderen de voorbereider zoals hierboven | `GET /collections/{id}`, `GET /playlists/{id}` |
+| `user` | de gebruiker zelf, of beheer | `GET /users/me`, `GET /users` |
+| `session` | de eigenaar van de sessie, ook als ze ingetrokken is, of beheer | `GET /sessions`, `GET /sessions?user_id=` |
+| `history` | de gebruiker zelf | `GET /history` |
+| `job`, `backup`, `settings` | beheer | `GET /jobs`, `GET /backups/{backup_id}`, `GET /settings` |
+| elke andere | niemand | |
+
+"Beheer" is steeds rol owner of admin met een sessie of een API-token met bereik `admin`.
+
+Kan de lezer de doelresource langs de gewone route niet lezen (die route zou hem 404 of 403
+geven), dan krijgt hij de neutrale weergave: `id`, `capability`, `class`, `state`, `actor`,
+`approval`, de tijden, `preview.reversible`, `preview.loses` (een vaste zin per capability), een
+vaste `summary` zonder titels of waarden, `preview.resources` leeg, geen `changes`,
+`preview.redacted: true`, `params_hash` en `preview_revision` leeg, en van `outcome` alleen de
+foutcode. Een beheerder ziet zo nog wel dat een lid iets voorbereidde, en hij kan het annuleren,
+maar niet wat. Wie de neutrale weergave krijgt, keurt ook niet goed: `approveOperation` en
+`startOperationApproval` geven hem `404 operation.not_found`, want een akkoord op een lege preview
+zou blind zijn.
+
+Voorbereiden gebruikt de rechten van de voorbereider. Kan hij de doelresource langs de gewone
+route niet lezen of wijzigen, dan faalt `prepareOperation` met dezelfde fout als die route, vóór
+de klassering, en wordt er niets opgeslagen of getoond: een lijst buiten zicht geeft
+`404 library.not_found`, een lijst van een ander die hij wel ziet `403 library.list_not_owner`
+(elke schrijfroute op een lijst eist de eigenaar), en het geheugen met een API-token of met rol
+`restricted` `403 memory.not_permitted`. Een beheerder bereidt dus niets voor op een privécollectie
+of privé-afspeellijst van een lid. `from` toont daardoor alleen wat de voorbereider langs de
+gewone leesroute ziet. Voor `revokeSession` geldt de regel van `DELETE /sessions/{id}`: alleen een
+actieve sessie, van de voorbereider zelf of met beheer. Al het andere (een sessie van een ander,
+actief of ingetrokken, een eigen ingetrokken sessie of een onbekend id) geeft
+`404 auth.session_not_found`, dezelfde fout als die route, zodat `prepareOperation` niet verraadt
+of een id bestaat (herreview 3 S1). De klassering kent ook een ingetrokken sessie: die van een
+ander is altijd klasse c, ook voor de gate op `DELETE /sessions/{id}`.
+
+Deze toets en de rechtencontrole op klasse en credential gaan vóór elke normalisatie of opslag van
+params: wie de capability niet mag voorbereiden (bijvoorbeeld een API-token met bereik `read`),
+krijgt `404 operation.not_found` zonder dat de server params door de database haalt (herreview 3
+S2).
+
+De regel geldt voor elk antwoord dat een operation bevat: `prepareOperation`, `listOperations`,
+`getOperation`, `approveOperation`, `executeOperation`, `cancelOperation`, en via MCP dezelfde
+handlers. In de server loopt elk van die antwoorden door één functie (`renderOperationFor`). De
+opgeslagen preview en de revisie veranderen niet met de lezer.
+
+**Dezelfde params voor klassering, preview en uitvoering (herreview M-a, M-e).** De klassering en
+de preview lezen de body anders dan de uitvoering (die de canonieke params opslaat en de route
+laat decoderen). Wat die twee wegen verschillend kunnen lezen, weigert `prepareOperation` met
+`400 session.invalid`: twee sleutels in één object die encoding/json op hetzelfde veld legt
+(exact dubbel of met hoofdletter- of Unicodevouwing, op elke diepte), en een veldnaam van de body
+die niet in kleine ASCII-letters staat. Elke veldnaam van een operation-body in het contract is zo
+gespeld, dus `changes[].field` is altijd de canonieke naam. Die toets kijkt naar de sleutels van
+het bovenste niveau van de body; een geneste sleutel in een andere spelling (één keer) gaat door en
+staat dan zo in `to` (herreview 2 m2). De klassering leest geen geneste velden, dus de klasse hangt
+er niet van af; alleen het akkoordscherm toont de sleutel zoals de agent hem schreef.
+
+De params die de server opslaat zijn door jsonb genormaliseerd: escapes uitgeschreven
+(`"Caf\u00e9"` wordt `"Café"`, `"a\/b"` wordt `"a/b"`) en getallen als numeric (`1e3` wordt
+`1000`, `-0` wordt `0`; `1.0` blijft `1.0`, en een getal boven 2^53 blijft exact). Klassering,
+preview, `params_hash` en revisie rekent de server bij voorbereiden met precies die vorm, zodat ze
+bij goedkeuren en uitvoeren op de opgeslagen params hetzelfde uitkomen (herreview 2 R4). Params die
+jsonb niet opslaat, zoals een NUL (`\u0000`) in een sleutel of waarde, geven
+`400 session.invalid` (m1).
+
+**Grens op getallen in params (herreview 3 S2).** jsonb slaat `1e131000` compact op maar schrijft
+het uit als 131.000 cijfers. Daarom weigert `prepareOperation` met `400 session.invalid`, vóór elke
+andere stap, elk getal in params (op elke diepte, ook in `query`) waarvan het literal langer is dan
+40 tekens, of dat een exponent heeft waarbij de lengte van het literal plus de absolute waarde van
+de exponent meer is dan 40. Zo komen `1e131000`, `-1e131000`, `1E400`, `1e-41` en een decimaal met
+60 nullen er niet in; `9007199254740993` (2^53+1), `1e3`, `1e36` en `-12.5` wel. De MCP-laag
+(body tot 264 KiB) gaat langs dezelfde handler en dus dezelfde grens; een getal boven float64
+weigert de MCP-laag al bij het lezen van de argumenten. Ook de genormaliseerde params zijn ten
+hoogste 256 KiB.
 
 `WebAuthnAssertion`, `PasskeyRegistrationOptions` en `Passkey` volgen de WebAuthn Level 2-vorm
 (`id`, `rawId`, `response.clientDataJSON`, `response.authenticatorData`, `response.signature`,
@@ -231,9 +348,34 @@ de B- en C-routes, een rolwijziging, `createUser`, `createApiToken` en een wacht
   HTTPS-route; dat is genoeg voor een ontwikkeltest, niet voor "klaar".
 - **Registratie:** alleen over die HTTPS-route, met een menselijke sessie (hoofdstuk 3), met
   het wachtwoord opnieuw ingevoerd. Heeft het account al een passkey, dan bevestigt de bestaande
-  passkey ook de nieuwe. API-tokens en MCP kunnen nooit een passkey registreren. Omdat een agent
-  geen eigen menselijk account kan maken (hoofdstuk 2), kan hij ook geen software-passkey op zo'n
-  account zetten.
+  passkey ook de nieuwe. Een registratie die zonder bevestiging begon, controleert bij het
+  afronden onder een vergrendeling van het account dat er nog steeds geen passkey is; anders
+  `operation.passkey_required`. API-tokens en MCP kunnen nooit een passkey registreren. Omdat een
+  agent geen eigen menselijk account kan maken (hoofdstuk 2), kan hij ook geen software-passkey op
+  zo'n account zetten. Een credential-id dat al geregistreerd is geeft
+  `operation.passkey_already_registered`.
+- **Open punt (review A I1, besluit bij Michel):** verwijderen met wachtwoord en daarna opnieuw
+  registreren omzeilt de bevestiging van een nieuwe passkey door een bestaande. Wie een sessie
+  en het wachtwoord heeft, verwijdert de passkey (sessie plus wachtwoord, hoofdstuk 4) en
+  registreert daarna zonder bevestiging een eigen passkey. Een agent komt hier niet bij: hij
+  krijgt geen menselijke sessie en zet geen wachtwoord. Opties: zo laten, of verwijderen ook
+  laten bevestigen met een assertie van een passkey van het account, plus een herstelroute
+  waarmee een beheerder de passkey van een ander verwijdert (anders kan een huishouden met één
+  beheerder die zijn passkey kwijt is klasse C niet meer herstellen). Dat tweede is een nieuw
+  verplicht veld en een nieuwe route, dus een besluit buiten dit venster. Een derde, lichtere
+  optie (herreview G1): na het verwijderen van een passkey een wachttijd (bijvoorbeeld 24 uur)
+  voordat het account zonder bevestiging een nieuwe passkey registreert of klasse C goedkeurt,
+  of een melding aan de andere beheerders en in de auditlog dat een passkey verwijderd is. Dat
+  maakt het omzeilen niet onmogelijk, wel zichtbaar of trager, zonder herstelroute. Het gedrag
+  blijft tot dat besluit zoals hoofdstuk 4 het beschrijft.
+- **Eén poging per challenge:** een mislukte assertie of attestatie verbruikt de challenge, ook
+  bij registreren, maar pas nadat vaststaat dat de challenge bij deze gebruiker,
+  sessie en handeling hoort. Uitzondering in de bouw (herreview M-d): slaagt de assertie, maar
+  faalt daarna de transactie van het akkoord (de revisie veranderde, of `signCount` klopt bij
+  het vastleggen niet meer), dan rolt het verbruik van de challenge mee terug. Binnen de 2
+  minuten van de challenge kan dezelfde sessie het dan nog eens proberen, voor dezelfde
+  operation en dezelfde revisie. Een andere sessie, operation of revisie kan dat niet, dus dit
+  geeft geen extra aanvalsruimte; het is alleen ruimer dan "één poging".
 
 ## 7. Foutcodes
 
@@ -253,6 +395,7 @@ is een besluit; dit voorstel vraagt het aan.
 | `operation.passkey_required` | 403 | Klasse C zonder geldige assertie met user verification |
 | `operation.permission_revoked` | 403 | Het recht verdween tussen voorbereiden, goedkeuren en uitvoeren |
 | `operation.already_finished` | 409 | Annuleren na uitvoeren |
+| `operation.passkey_already_registered` | 409 | Een passkey registreren waarvan het credential-id al bestaat (fixronde review A M2) |
 
 Voor de laatste beheerder komt `auth.last_admin` (409), naast het bestaande
 `auth.owner_immutable`, op de REST-routes en als `outcome.error` van een operation.
@@ -275,7 +418,9 @@ stilletjes breekt:
 - De controle zit in `internal/auth`, dus ze geldt voor de operation en voor de REST-route.
 - `setUserPermissions` wijzigt geen rol en valt er niet onder.
 - Een passkey verwijderen kost nooit de toegang tot de server. Zonder passkey is klasse C alleen
-  niet beschikbaar; inloggen en A, A2 en B blijven werken.
+  niet beschikbaar; inloggen en A, A2 en B blijven werken. Het open punt in hoofdstuk 6 (verwijderen
+  en opnieuw registreren) raakt alleen het vermogen om klasse C goed te keuren, niet de toegang tot
+  de server.
 
 ## 9. De gate op de oude REST-routes
 
@@ -298,6 +443,28 @@ stilletjes breekt:
   reden: zonder die weigeringen werkt de gate niet.
 - Uitvoeren verbruikt de operation in één transactie met de wijziging, zodat dubbel uitvoeren
   onmogelijk is.
+- Afwijking in de bouw (fixronde review B M1): de wijziging loopt via de bestaande route en dus
+  niet in dezelfde transactie als het verbruik. Wat wel in één transactie zit: de operation
+  `FOR UPDATE`, de revisie opnieuw uitgerekend met de resources `FOR SHARE`, en de overgang
+  `approved` naar `executing`. Dubbel uitvoeren blijft onmogelijk. Er blijft een kort venster
+  tussen het verbruik en de route waarin een gelijktijdige wijziging van de resource niet gezien
+  wordt. Een 5xx, een verlopen context of een paniek van de route geeft `unknown`, een 4xx
+  `failed`; lukt het vastleggen van de uitkomst niet, dan opnieuw en daarna `unknown`. Een 503
+  van het onderhoudshek (een restore begon tussen het verbruik en de route) geeft `failed`: het
+  hek weigert voordat de route loopt, dus er veranderde niets (herreview M-b). Ook dan is voor een
+  nieuwe poging een nieuwe voorbereiding en een nieuw akkoord nodig.
+- Bekend restpunt (herreview M-c): bij `patchSettings` vergrendelt het uitvoeren alle rijen van
+  `server_settings` `FOR SHARE`. Een gelijktijdige `patchSettings` die sleutels in een andere
+  volgorde schrijft, kan een deadlock geven; Postgres breekt er dan één af. Treft dat het
+  uitvoeren, dan volgt een 500 en blijft de operation `approved`, zodat opnieuw uitvoeren kan.
+  Er gaat geen data verloren; niet gebouwd.
+- Bekend restpunt (herreview 3 m2): bij een capability op een item die de voorbereider zelf mag
+  lezen (`setFavorite` en de andere van klasse a) bindt `preview_revision` de toestand van het item
+  (bestaat niet, of titel, bibliotheek en tijdstip). Wie `params_hash` en het algoritme kent, kan
+  daaruit, of met `expected_revision` (409 tegen 200), afleiden of een item-id bestaat in een
+  bibliotheek waar hij geen recht op heeft. De gewone route geeft in beide gevallen 404. Er lekt
+  geen titel of andere waarde, alleen het bestaan van een id dat hij al moet kennen.
+  Mogelijke fix: voor een onleesbaar item alleen het id in de revisie binden. Niet gebouwd.
 
 ## 10. MCP
 
