@@ -1,3 +1,4 @@
+import '../media/media_backend.dart';
 import '../media/media_item.dart';
 import '../media/media_kind.dart';
 import '../media/media_server_client.dart';
@@ -47,6 +48,12 @@ Future<List<MediaItem>> fetchAllCollectionItemsPaged(
   }
   return all;
 }
+
+/// The films and episodes in [collection], a collection inside another one. Only
+/// Jellyfin and Emby nest them. The server walks the levels itself and lists a
+/// title once, also when a collection contains itself, so no caller has to.
+Future<List<MediaItem>> fetchSubCollectionItems(MediaServerClient client, MediaItem collection) async =>
+    client.backend == MediaBackend.jellyfin ? client.fetchPlayableDescendants(collection.id) : const [];
 
 /// Every row of a collection that plays, in list order. A collection can hold a
 /// show or a season; those become their episodes, because a queue only plays leaves.

@@ -1,7 +1,6 @@
 part of '../../jellyfin_client.dart';
 
-mixin _JellyfinPlaylistMethods on MediaServerCacheMixin {
-  JellyfinConnection get connection;
+mixin _JellyfinPlaylistMethods on MediaServerCacheMixin, _JellyfinListFields {
   FailoverHttpClient get _http;
   String? _absolutizeImagePath(String? path);
   List<MediaItem> _mapItems(Iterable<Map<String, dynamic>> items);
