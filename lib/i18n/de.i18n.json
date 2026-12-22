@@ -1671,5 +1671,10 @@
     "controls": "Steuerung",
     "diagnostics": "Diagnose",
     "activeProfile": "Aktives Profil"
+  },
+  "assistant": {
+    "ends": {
+      "checkLimit": "Die Prüfung hat ihr Limit erreicht, bevor alles geprüft war. Frag nach einem kleineren Teil der Bibliothek."
+    }
   }
 }

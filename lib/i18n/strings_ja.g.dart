@@ -96,6 +96,7 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsTvMyPleyaJa tvMyPleya = _TranslationsTvMyPleyaJa._(_root);
 	@override late final _TranslationsTvContextMenuJa tvContextMenu = _TranslationsTvContextMenuJa._(_root);
 	@override late final _TranslationsSettingsStudioJa settingsStudio = _TranslationsSettingsStudioJa._(_root);
+	@override late final _TranslationsAssistantJa assistant = _TranslationsAssistantJa._(_root);
 }
 
 // Path: app
@@ -1941,6 +1942,16 @@ class _TranslationsSettingsStudioJa extends TranslationsSettingsStudioEn {
 	@override String get activeProfile => '使用中のプロフィール';
 }
 
+// Path: assistant
+class _TranslationsAssistantJa extends TranslationsAssistantEn {
+	_TranslationsAssistantJa._(TranslationsJa root) : this._root = root, super.internal(root);
+
+	final TranslationsJa _root; // ignore: unused_field
+
+	// Translations
+	@override late final _TranslationsAssistantEndsJa ends = _TranslationsAssistantEndsJa._(_root);
+}
+
 // Path: search.filters
 class _TranslationsSearchFiltersJa extends TranslationsSearchFiltersEn {
 	_TranslationsSearchFiltersJa._(TranslationsJa root) : this._root = root, super.internal(root);
@@ -2339,6 +2350,16 @@ class _TranslationsTvMyPleyaSemanticsJa extends TranslationsTvMyPleyaSemanticsEn
 	// Translations
 	@override String tile({required Object title, required Object subtitle}) => '${title}. ${subtitle}';
 	@override String tileWithCount({required Object title, required Object subtitle, required Object count}) => '${title}. ${subtitle}. ${count}';
+}
+
+// Path: assistant.ends
+class _TranslationsAssistantEndsJa extends TranslationsAssistantEndsEn {
+	_TranslationsAssistantEndsJa._(TranslationsJa root) : this._root = root, super.internal(root);
+
+	final TranslationsJa _root; // ignore: unused_field
+
+	// Translations
+	@override String get checkLimit => 'すべてを確認する前にチェックが上限に達しました。ライブラリの範囲を絞って質問してください。';
 }
 
 // Path: unifiedCatalog.discovery.semantics
@@ -3879,6 +3900,7 @@ extension on TranslationsJa {
 			'settingsStudio.controls' => '操作',
 			'settingsStudio.diagnostics' => '診断',
 			'settingsStudio.activeProfile' => '使用中のプロフィール',
+			'assistant.ends.checkLimit' => 'すべてを確認する前にチェックが上限に達しました。ライブラリの範囲を絞って質問してください。',
 			_ => null,
 		};
 	}

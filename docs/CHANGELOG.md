@@ -17,6 +17,13 @@ Roadmap A-11, CW-INFO1, branch `claude/oude-fixes-1`. Overgenomen uit PR #602.
   Volgende afleveringen).
 - Niet gedraaid: tvOS-simulator en Apple TV.
 
+## [2026-12-22] Big P zegt wanneer een controle zijn limiet haalde
+
+Roadmap BP-09, BP-DOCTOR-LIMIT, branch `claude/oude-fixes-1`. Overgenomen uit PR #348.
+
+- Een te grote bibliotheekcontrole stopt na 100 aanvragen. Big P zegt dat nu en vraagt om een
+  kleiner deel van de bibliotheek, in plaats van "probeer het opnieuw". In alle zestien talen.
+
 ## [2026-12-22] Detailknoppen: één notatie en de reviewpunten
 
 Vervolg op schermkeuze 3 en 10, Roadmap A-05 en A-25, branch `claude/detail-knoppen`.

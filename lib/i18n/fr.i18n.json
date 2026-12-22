@@ -1671,5 +1671,10 @@
     "controls": "Commandes",
     "diagnostics": "Diagnostic",
     "activeProfile": "Profil actif"
+  },
+  "assistant": {
+    "ends": {
+      "checkLimit": "La vérification a atteint sa limite avant d'avoir tout parcouru. Demandez une partie plus petite de la bibliothèque."
+    }
   }
 }

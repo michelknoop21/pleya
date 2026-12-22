@@ -1671,5 +1671,10 @@
     "controls": "조작",
     "diagnostics": "진단",
     "activeProfile": "현재 프로필"
+  },
+  "assistant": {
+    "ends": {
+      "checkLimit": "모두 확인하기 전에 검사가 한도에 도달했습니다. 라이브러리의 더 작은 범위를 지정해 질문하세요."
+    }
   }
 }

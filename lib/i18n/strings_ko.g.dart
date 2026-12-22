@@ -96,6 +96,7 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsTvMyPleyaKo tvMyPleya = _TranslationsTvMyPleyaKo._(_root);
 	@override late final _TranslationsTvContextMenuKo tvContextMenu = _TranslationsTvContextMenuKo._(_root);
 	@override late final _TranslationsSettingsStudioKo settingsStudio = _TranslationsSettingsStudioKo._(_root);
+	@override late final _TranslationsAssistantKo assistant = _TranslationsAssistantKo._(_root);
 }
 
 // Path: app
@@ -1941,6 +1942,16 @@ class _TranslationsSettingsStudioKo extends TranslationsSettingsStudioEn {
 	@override String get activeProfile => '현재 프로필';
 }
 
+// Path: assistant
+class _TranslationsAssistantKo extends TranslationsAssistantEn {
+	_TranslationsAssistantKo._(TranslationsKo root) : this._root = root, super.internal(root);
+
+	final TranslationsKo _root; // ignore: unused_field
+
+	// Translations
+	@override late final _TranslationsAssistantEndsKo ends = _TranslationsAssistantEndsKo._(_root);
+}
+
 // Path: search.filters
 class _TranslationsSearchFiltersKo extends TranslationsSearchFiltersEn {
 	_TranslationsSearchFiltersKo._(TranslationsKo root) : this._root = root, super.internal(root);
@@ -2339,6 +2350,16 @@ class _TranslationsTvMyPleyaSemanticsKo extends TranslationsTvMyPleyaSemanticsEn
 	// Translations
 	@override String tile({required Object title, required Object subtitle}) => '${title}. ${subtitle}';
 	@override String tileWithCount({required Object title, required Object subtitle, required Object count}) => '${title}. ${subtitle}. ${count}';
+}
+
+// Path: assistant.ends
+class _TranslationsAssistantEndsKo extends TranslationsAssistantEndsEn {
+	_TranslationsAssistantEndsKo._(TranslationsKo root) : this._root = root, super.internal(root);
+
+	final TranslationsKo _root; // ignore: unused_field
+
+	// Translations
+	@override String get checkLimit => '모두 확인하기 전에 검사가 한도에 도달했습니다. 라이브러리의 더 작은 범위를 지정해 질문하세요.';
 }
 
 // Path: unifiedCatalog.discovery.semantics
@@ -3879,6 +3900,7 @@ extension on TranslationsKo {
 			'settingsStudio.controls' => '조작',
 			'settingsStudio.diagnostics' => '진단',
 			'settingsStudio.activeProfile' => '현재 프로필',
+			'assistant.ends.checkLimit' => '모두 확인하기 전에 검사가 한도에 도달했습니다. 라이브러리의 더 작은 범위를 지정해 질문하세요.',
 			_ => null,
 		};
 	}

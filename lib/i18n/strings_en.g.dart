@@ -9542,6 +9542,9 @@ class TranslationsAssistantEndsEn {
 
 	/// en: 'Something went wrong while looking that up. Please try again.'
 	String get malformedToolCall => 'Something went wrong while looking that up. Please try again.';
+
+	/// en: 'The check reached its limit before it covered everything. Ask about a smaller part of the library.'
+	String get checkLimit => 'The check reached its limit before it covered everything. Ask about a smaller part of the library.';
 }
 
 // Path: assistant.settings
@@ -13667,6 +13670,7 @@ extension on Translations {
 			'assistant.ends.operationUnavailable' => 'This command could not be carried out with the available server functions.',
 			'assistant.ends.permissionDenied' => 'You do not have permission for this administration command on the server.',
 			'assistant.ends.malformedToolCall' => 'Something went wrong while looking that up. Please try again.',
+			'assistant.ends.checkLimit' => 'The check reached its limit before it covered everything. Ask about a smaller part of the library.',
 			'assistant.summonHint' => 'Hold Play/Pause to call Big P',
 			'assistant.contextAction' => 'Ask Big P',
 			'assistant.settings.title' => 'Set up Big P',
@@ -13987,9 +13991,9 @@ extension on Translations {
 			'seerrIssues.resolve' => 'Mark as resolved',
 			'seerrIssues.reopen' => 'Reopen report',
 			'seerrIssues.unavailable' => 'Reports are unavailable for this account.',
-			'seerrIssues.serverUnsupported' => 'This server does not support reports.',
 			_ => null,
 		} ?? switch (path) {
+			'seerrIssues.serverUnsupported' => 'This server does not support reports.',
 			'seerrIssues.loadFailed' => 'Could not load reports from Seerr.',
 			'seerrIssues.changeUnconfirmed' => 'Seerr did not confirm your change. Check the conversation before trying again.',
 			'seerrIssues.quickReplies' => 'Quick replies',

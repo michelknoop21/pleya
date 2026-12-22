@@ -96,6 +96,7 @@ class TranslationsBg extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsTvMyPleyaBg tvMyPleya = _TranslationsTvMyPleyaBg._(_root);
 	@override late final _TranslationsTvContextMenuBg tvContextMenu = _TranslationsTvContextMenuBg._(_root);
 	@override late final _TranslationsSettingsStudioBg settingsStudio = _TranslationsSettingsStudioBg._(_root);
+	@override late final _TranslationsAssistantBg assistant = _TranslationsAssistantBg._(_root);
 }
 
 // Path: app
@@ -1941,6 +1942,16 @@ class _TranslationsSettingsStudioBg extends TranslationsSettingsStudioEn {
 	@override String get activeProfile => 'Активен профил';
 }
 
+// Path: assistant
+class _TranslationsAssistantBg extends TranslationsAssistantEn {
+	_TranslationsAssistantBg._(TranslationsBg root) : this._root = root, super.internal(root);
+
+	final TranslationsBg _root; // ignore: unused_field
+
+	// Translations
+	@override late final _TranslationsAssistantEndsBg ends = _TranslationsAssistantEndsBg._(_root);
+}
+
 // Path: search.filters
 class _TranslationsSearchFiltersBg extends TranslationsSearchFiltersEn {
 	_TranslationsSearchFiltersBg._(TranslationsBg root) : this._root = root, super.internal(root);
@@ -2339,6 +2350,16 @@ class _TranslationsTvMyPleyaSemanticsBg extends TranslationsTvMyPleyaSemanticsEn
 	// Translations
 	@override String tile({required Object title, required Object subtitle}) => '${title}. ${subtitle}';
 	@override String tileWithCount({required Object title, required Object subtitle, required Object count}) => '${title}. ${subtitle}. ${count}';
+}
+
+// Path: assistant.ends
+class _TranslationsAssistantEndsBg extends TranslationsAssistantEndsEn {
+	_TranslationsAssistantEndsBg._(TranslationsBg root) : this._root = root, super.internal(root);
+
+	final TranslationsBg _root; // ignore: unused_field
+
+	// Translations
+	@override String get checkLimit => 'Проверката достигна лимита си, преди да обхване всичко. Попитайте за по-малка част от библиотеката.';
 }
 
 // Path: unifiedCatalog.discovery.semantics
@@ -3879,6 +3900,7 @@ extension on TranslationsBg {
 			'settingsStudio.controls' => 'Управление',
 			'settingsStudio.diagnostics' => 'Диагностика',
 			'settingsStudio.activeProfile' => 'Активен профил',
+			'assistant.ends.checkLimit' => 'Проверката достигна лимита си, преди да обхване всичко. Попитайте за по-малка част от библиотеката.',
 			_ => null,
 		};
 	}

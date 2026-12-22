@@ -96,6 +96,7 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsTvMyPleyaFr tvMyPleya = _TranslationsTvMyPleyaFr._(_root);
 	@override late final _TranslationsTvContextMenuFr tvContextMenu = _TranslationsTvContextMenuFr._(_root);
 	@override late final _TranslationsSettingsStudioFr settingsStudio = _TranslationsSettingsStudioFr._(_root);
+	@override late final _TranslationsAssistantFr assistant = _TranslationsAssistantFr._(_root);
 }
 
 // Path: app
@@ -1941,6 +1942,16 @@ class _TranslationsSettingsStudioFr extends TranslationsSettingsStudioEn {
 	@override String get activeProfile => 'Profil actif';
 }
 
+// Path: assistant
+class _TranslationsAssistantFr extends TranslationsAssistantEn {
+	_TranslationsAssistantFr._(TranslationsFr root) : this._root = root, super.internal(root);
+
+	final TranslationsFr _root; // ignore: unused_field
+
+	// Translations
+	@override late final _TranslationsAssistantEndsFr ends = _TranslationsAssistantEndsFr._(_root);
+}
+
 // Path: search.filters
 class _TranslationsSearchFiltersFr extends TranslationsSearchFiltersEn {
 	_TranslationsSearchFiltersFr._(TranslationsFr root) : this._root = root, super.internal(root);
@@ -2339,6 +2350,16 @@ class _TranslationsTvMyPleyaSemanticsFr extends TranslationsTvMyPleyaSemanticsEn
 	// Translations
 	@override String tile({required Object title, required Object subtitle}) => '${title}. ${subtitle}';
 	@override String tileWithCount({required Object title, required Object subtitle, required Object count}) => '${title}. ${subtitle}. ${count}';
+}
+
+// Path: assistant.ends
+class _TranslationsAssistantEndsFr extends TranslationsAssistantEndsEn {
+	_TranslationsAssistantEndsFr._(TranslationsFr root) : this._root = root, super.internal(root);
+
+	final TranslationsFr _root; // ignore: unused_field
+
+	// Translations
+	@override String get checkLimit => 'La vérification a atteint sa limite avant d\'avoir tout parcouru. Demandez une partie plus petite de la bibliothèque.';
 }
 
 // Path: unifiedCatalog.discovery.semantics
@@ -3879,6 +3900,7 @@ extension on TranslationsFr {
 			'settingsStudio.controls' => 'Commandes',
 			'settingsStudio.diagnostics' => 'Diagnostic',
 			'settingsStudio.activeProfile' => 'Profil actif',
+			'assistant.ends.checkLimit' => 'La vérification a atteint sa limite avant d\'avoir tout parcouru. Demandez une partie plus petite de la bibliothèque.',
 			_ => null,
 		};
 	}

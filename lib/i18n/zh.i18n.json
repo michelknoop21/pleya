@@ -1671,5 +1671,10 @@
     "controls": "控制",
     "diagnostics": "诊断",
     "activeProfile": "当前资料"
+  },
+  "assistant": {
+    "ends": {
+      "checkLimit": "检查在覆盖全部内容之前已达到上限。请缩小媒体库范围后再问。"
+    }
   }
 }

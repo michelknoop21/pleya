@@ -96,6 +96,7 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsTvMyPleyaRu tvMyPleya = _TranslationsTvMyPleyaRu._(_root);
 	@override late final _TranslationsTvContextMenuRu tvContextMenu = _TranslationsTvContextMenuRu._(_root);
 	@override late final _TranslationsSettingsStudioRu settingsStudio = _TranslationsSettingsStudioRu._(_root);
+	@override late final _TranslationsAssistantRu assistant = _TranslationsAssistantRu._(_root);
 }
 
 // Path: app
@@ -1941,6 +1942,16 @@ class _TranslationsSettingsStudioRu extends TranslationsSettingsStudioEn {
 	@override String get activeProfile => 'Активный профиль';
 }
 
+// Path: assistant
+class _TranslationsAssistantRu extends TranslationsAssistantEn {
+	_TranslationsAssistantRu._(TranslationsRu root) : this._root = root, super.internal(root);
+
+	final TranslationsRu _root; // ignore: unused_field
+
+	// Translations
+	@override late final _TranslationsAssistantEndsRu ends = _TranslationsAssistantEndsRu._(_root);
+}
+
 // Path: search.filters
 class _TranslationsSearchFiltersRu extends TranslationsSearchFiltersEn {
 	_TranslationsSearchFiltersRu._(TranslationsRu root) : this._root = root, super.internal(root);
@@ -2339,6 +2350,16 @@ class _TranslationsTvMyPleyaSemanticsRu extends TranslationsTvMyPleyaSemanticsEn
 	// Translations
 	@override String tile({required Object title, required Object subtitle}) => '${title}. ${subtitle}';
 	@override String tileWithCount({required Object title, required Object subtitle, required Object count}) => '${title}. ${subtitle}. ${count}';
+}
+
+// Path: assistant.ends
+class _TranslationsAssistantEndsRu extends TranslationsAssistantEndsEn {
+	_TranslationsAssistantEndsRu._(TranslationsRu root) : this._root = root, super.internal(root);
+
+	final TranslationsRu _root; // ignore: unused_field
+
+	// Translations
+	@override String get checkLimit => 'Проверка достигла лимита, не успев охватить всё. Спросите о меньшей части библиотеки.';
 }
 
 // Path: unifiedCatalog.discovery.semantics
@@ -3879,6 +3900,7 @@ extension on TranslationsRu {
 			'settingsStudio.controls' => 'Управление',
 			'settingsStudio.diagnostics' => 'Диагностика',
 			'settingsStudio.activeProfile' => 'Активный профиль',
+			'assistant.ends.checkLimit' => 'Проверка достигла лимита, не успев охватить всё. Спросите о меньшей части библиотеки.',
 			_ => null,
 		};
 	}

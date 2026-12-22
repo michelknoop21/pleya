@@ -1671,5 +1671,10 @@
     "controls": "操作",
     "diagnostics": "診断",
     "activeProfile": "使用中のプロフィール"
+  },
+  "assistant": {
+    "ends": {
+      "checkLimit": "すべてを確認する前にチェックが上限に達しました。ライブラリの範囲を絞って質問してください。"
+    }
   }
 }
