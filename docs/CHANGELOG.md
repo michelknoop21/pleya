@@ -4,6 +4,17 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-22] Focus op Apple TV blijft bij de pagina die je opende
+
+Roadmap A-11, CW-FOCUS1, branch `claude/tv-focus-vervolg`. Vervolg op PR #754.
+
+- Verdwijnt er een kaart of rij uit Home terwijl een net geopende pagina nog laadt, dan houdt die
+  pagina de focus.
+- Verdwijnt de laatste rij van Home, dan gaat de focus naar de navigatie.
+- Geregistreerd voor na de release (CW-FOCUS2): de focus valt nog weg op Films en Series als een
+  hele rij verdwijnt, en in het volledige overzicht als een hele groep verdwijnt.
+- Niet gedraaid: tvOS-simulator en Apple TV.
+
 ## [2026-12-22] Meer info in Verder kijken opent de titel (Apple TV)
 
 Roadmap A-11, CW-INFO1, branch `claude/oude-fixes-1`. Overgenomen uit PR #602.
