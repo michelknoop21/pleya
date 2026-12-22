@@ -15,7 +15,7 @@ Only the owner of a server may change canonical metadata (metadata, artwork, mat
 
 - Plex: `owned`, unless the active profile is a non-admin Home member or holds the account through a join row (join rows are always borrowed).
 - Jellyfin: `IsAdministrator` counts as owner (owner decision, 25 Sep 2026: Jellyfin has no owner role). A join row with `borrowed == true` never gets it.
-- Pleya Server: always false. The client has no canonical metadata write path there.
+- Pleya Server: always false. The client edits no canonical metadata there. What it can do goes through the administration rule below: deleting a title with its files (DEC-212, off by default on the server), emptying a library's trash and refreshing metadata.
 
 Server administration (scans, jobs, users and their library access) goes through `MultiServerManager.canAdministerServer` and `assertCanAdministerServer()`. On Plex, Jellyfin and Emby it equals the owner rule. On Pleya Server it is `role` owner or admin, as `/users/me` last reported it (stored on `PleyaServerConnection`, refreshed by every health probe), which matches the server's own `requireAdmin` (DEC-142). A borrowed row of any backend, Pleya Server included, never gets it.
 - Tautulli and "Watched by" read admin data through `isOwnerOrAdmin`, a separate probe that ignores borrow restrictions (a borrowed token can already read `/status/sessions` from Plex). Administering Tautulli (pair, policy, unlink, the settings tile and search entry) is device-wide and needs `canManagePlexServer`: owner rights on a Plex server, so neither a borrowed connection nor a Jellyfin-only administrator gets it.
