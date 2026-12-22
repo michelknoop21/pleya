@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "auth.last_admin",
+    "message": "the last administrator cannot lose that role",
+    "retryable": false
+  }
+}

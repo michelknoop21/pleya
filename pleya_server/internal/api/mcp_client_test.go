@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	tools "github.com/edde746/plezy/pleya_server/internal/mcp"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -37,7 +38,7 @@ func TestMCPClientInitializeListAndExistingOperations(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(listed.Tools) != 49 {
+	if len(listed.Tools) != len(tools.Operations()) {
 		t.Fatalf("tools%d", len(listed.Tools))
 	}
 	for _, call := range []struct {

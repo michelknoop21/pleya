@@ -96,6 +96,14 @@ func (s *Server) handleCreateAPIToken(w http.ResponseWriter, r *http.Request) {
 		writeError(w, s.log, CodeUserNotFound, "not found", nil)
 		return
 	}
+	// G1 (contractvoorstel hoofdstuk 2): ook een token met bereik admin geeft
+	// geen tokens meer uit. Een agent mag zich geen nieuw credential maken dat
+	// de goedkeuringsgrens omzeilt; tokens maakt alleen een mens in Pleya Web.
+	// Een leestoken houdt hierboven zijn byte-gelijke 404.
+	if req.viaAPIToken {
+		s.refuseAPIToken(w, r, auditCreateAPIToken, "")
+		return
+	}
 
 	var body createAPITokenRequest
 	if !s.decodeBody(w, r, &body, CodeSessionInvalid) {

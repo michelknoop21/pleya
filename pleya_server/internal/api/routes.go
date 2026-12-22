@@ -86,48 +86,48 @@ func (s *Server) routeTable() []route {
 		// 30). Klasse admin, en net als bij instellingen en gebruikersbeheer
 		// staat die klasse in de handler: requireAdmin schrijft de 404 die een
 		// niet-beheerder hoort te zien.
-		{"POST " + p + "/libraries", s.authenticated(s.handleCreateLibrary)},
-		{"PATCH " + p + "/libraries/{library_id}", s.authenticated(s.handleUpdateLibrary)},
-		{"DELETE " + p + "/libraries/{library_id}", s.authenticated(s.handleDeleteLibrary)},
-		{"POST " + p + "/libraries/{library_id}/adopt", s.authenticated(s.handleAdoptLibrary)},
+		{"POST " + p + "/libraries", s.authenticated(s.gate("createLibrary", s.handleCreateLibrary))},
+		{"PATCH " + p + "/libraries/{library_id}", s.authenticated(s.gate("updateLibrary", s.handleUpdateLibrary))},
+		{"DELETE " + p + "/libraries/{library_id}", s.authenticated(s.gate("deleteLibrary", s.handleDeleteLibrary))},
+		{"POST " + p + "/libraries/{library_id}/adopt", s.authenticated(s.gate("adoptLibrary", s.handleAdoptLibrary))},
 
 		// Opslag (S2.3, J.3 venster 2, matrixregels 31 en 32). Klasse admin,
 		// zelfde vorm als hierboven.
 		{"GET " + p + "/storage/roots", s.authenticated(s.handleStorageRoots)},
-		{"POST " + p + "/storage/roots/recheck", s.authenticated(s.handleRecheckStorageRoots)},
+		{"POST " + p + "/storage/roots/recheck", s.authenticated(s.gate("recheckStorageRoots", s.handleRecheckStorageRoots))},
 
 		// Scans en jobs (S2.4, J.3 venster 2, matrixregels 33 tot en met 38).
 		// Klasse admin, in de handler zoals hierboven.
-		{"POST " + p + "/libraries/{library_id}/scan", s.authenticated(s.handleStartScan)},
+		{"POST " + p + "/libraries/{library_id}/scan", s.authenticated(s.gate("startScan", s.handleStartScan))},
 		// Bibliotheekonderhoud (DEC-209, matrixregels 108 en 109).
-		{"POST " + p + "/libraries/{library_id}/empty-trash", s.authenticated(s.handleEmptyLibraryTrash)},
-		{"POST " + p + "/libraries/{library_id}/refresh-metadata", s.authenticated(s.handleRefreshLibraryMetadata)},
+		{"POST " + p + "/libraries/{library_id}/empty-trash", s.authenticated(s.gate("emptyLibraryTrash", s.handleEmptyLibraryTrash))},
+		{"POST " + p + "/libraries/{library_id}/refresh-metadata", s.authenticated(s.gate("refreshLibraryMetadata", s.handleRefreshLibraryMetadata))},
 		// Metadata per titel (DEC-210, matrixregel 111). Klasse admin, in de handler.
-		{"POST " + p + "/items/{item_id}/refresh-metadata", s.authenticated(s.handleRefreshItemMetadata)},
+		{"POST " + p + "/items/{item_id}/refresh-metadata", s.authenticated(s.gate("refreshItemMetadata", s.handleRefreshItemMetadata))},
 		// Een titel met zijn bestanden wissen (DEC-212, matrixregel 112).
 		// Standaard uit; recht manage op de bibliotheek, in de handler.
 		{"DELETE " + p + "/items/{item_id}", s.authenticated(s.handleDeleteItem)},
 		{"GET " + p + "/scans", s.authenticated(s.handleListScans)},
 		{"GET " + p + "/scans/{scan_id}", s.authenticated(s.handleGetScan)},
 		{"GET " + p + "/jobs", s.authenticated(s.handleListJobs)},
-		{"POST " + p + "/jobs/{job_id}/cancel", s.authenticated(s.handleCancelJob)},
-		{"POST " + p + "/jobs/{job_id}/retry", s.authenticated(s.handleRetryJob)},
+		{"POST " + p + "/jobs/{job_id}/cancel", s.authenticated(s.gate("cancelJob", s.handleCancelJob))},
+		{"POST " + p + "/jobs/{job_id}/retry", s.authenticated(s.gate("retryJob", s.handleRetryJob))},
 
 		// Metadata (venster 3, B5 en S22.5, matrixregels 41 tot en met 44). Klasse
 		// admin, in de handler zoals hierboven.
 		{"GET " + p + "/libraries/{library_id}/metadata-coverage", s.authenticated(s.handleMetadataCoverage)},
 		{"GET " + p + "/metadata/attention", s.authenticated(s.handleMetadataAttention)},
 		{"GET " + p + "/items/{item_id}/artwork-candidates", s.authenticated(s.handleArtworkCandidates)},
-		{"PUT " + p + "/items/{item_id}/artwork", s.authenticated(s.handleArtworkChoice)},
+		{"PUT " + p + "/items/{item_id}/artwork", s.authenticated(s.gate("setArtworkPins", s.handleArtworkChoice))},
 		{"GET " + p + "/items/{item_id}/metadata", s.authenticated(s.handleMetadataFields)},
-		{"PUT " + p + "/items/{item_id}/overrides", s.authenticated(s.handleMetadataOverrides)},
-		{"DELETE " + p + "/items/{item_id}/overrides/{field}", s.authenticated(s.handleDeleteMetadataOverride)},
+		{"PUT " + p + "/items/{item_id}/overrides", s.authenticated(s.gate("setMetadataOverrides", s.handleMetadataOverrides))},
+		{"DELETE " + p + "/items/{item_id}/overrides/{field}", s.authenticated(s.gate("deleteMetadataOverride", s.handleDeleteMetadataOverride))},
 		{"GET " + p + "/items/{item_id}/metadata-search", s.authenticated(s.handleMetadataSearch)},
 		{"GET " + p + "/items/{item_id}/metadata-candidates/{external_id}", s.authenticated(s.handleMetadataCandidate)},
 		{"GET " + p + "/items/{item_id}/metadata-candidate-artwork", s.authenticated(s.handleMetadataCandidateArtwork)},
 		{"GET " + p + "/items/{item_id}/metadata-match", s.authenticated(s.handleMetadataMatchStatus)},
-		{"PUT " + p + "/items/{item_id}/metadata-match", s.authenticated(s.handleSetMetadataMatch)},
-		{"DELETE " + p + "/items/{item_id}/metadata-match", s.authenticated(s.handleClearMetadataMatch)},
+		{"PUT " + p + "/items/{item_id}/metadata-match", s.authenticated(s.gate("setMetadataMatch", s.handleSetMetadataMatch))},
+		{"DELETE " + p + "/items/{item_id}/metadata-match", s.authenticated(s.gate("clearMetadataMatch", s.handleClearMetadataMatch))},
 
 		{"GET " + p + "/libraries/{library_id}/items", s.authenticated(s.handleLibraryItems)},
 		{"GET " + p + "/libraries/{library_id}/facets", s.authenticated(s.handleLibraryFacets)},
@@ -176,9 +176,9 @@ func (s *Server) routeTable() []route {
 		// Verzamelingen en afspeellijsten (venster 6 deel 1, S19, matrixregels 80 tot en
 		// met 97). Klasse authenticated; zicht en eigendom beslist de store.
 		{"GET " + p + "/collections", s.authenticated(s.handleLists(collectionCodec))},
-		{"POST " + p + "/collections", s.ownDataWrite(s.handleCreateList(collectionCodec))},
+		{"POST " + p + "/collections", s.ownDataWrite(s.gate("createCollection", s.handleCreateList(collectionCodec)))},
 		{"GET " + p + "/collections/{collection_id}", s.authenticated(s.handleGetList(collectionCodec))},
-		{"PATCH " + p + "/collections/{collection_id}", s.ownDataWrite(s.handleUpdateList(collectionCodec))},
+		{"PATCH " + p + "/collections/{collection_id}", s.ownDataWrite(s.gate("updateCollection", s.handleUpdateList(collectionCodec)))},
 		{"DELETE " + p + "/collections/{collection_id}", s.ownDataWrite(s.handleDeleteList(collectionCodec))},
 		{"GET " + p + "/collections/{collection_id}/items", s.authenticated(s.handleListItems(collectionCodec))},
 		{"PUT " + p + "/collections/{collection_id}/items", s.ownDataWrite(s.handleReplaceListItems(collectionCodec))},
@@ -206,14 +206,14 @@ func (s *Server) routeTable() []route {
 		// Back-up en restore (venster 7, S25, matrixregels 66 tot en met 70). Klasse
 		// admin, in de handler zoals bij het beheer hierboven.
 		{"GET " + p + "/backups", s.authenticated(s.handleListBackups)},
-		{"POST " + p + "/backups", s.authenticated(s.handleCreateBackup)},
+		{"POST " + p + "/backups", s.authenticated(s.gate("createBackup", s.handleCreateBackup))},
 		{"GET " + p + "/backups/{backup_id}", s.authenticated(s.handleGetBackup)},
-		{"POST " + p + "/backups/{backup_id}/verify", s.authenticated(s.handleVerifyBackup)},
-		{"POST " + p + "/backups/{backup_id}/restore", s.authenticated(s.handleRestoreBackup)},
+		{"POST " + p + "/backups/{backup_id}/verify", s.authenticated(s.gate("verifyBackup", s.handleVerifyBackup))},
+		{"POST " + p + "/backups/{backup_id}/restore", s.authenticated(s.gate("restoreBackup", s.handleRestoreBackup))},
 
 		// Beheer van omzetsessies (S18.5, matrixregel 50 en 51). Klasse admin.
 		{"GET " + p + "/transcode-sessions", s.authenticated(s.handleListTranscodeSessions)},
-		{"DELETE " + p + "/transcode-sessions/{session_id}", s.authenticated(s.handleStopTranscodeSession)},
+		{"DELETE " + p + "/transcode-sessions/{session_id}", s.authenticated(s.gate("stopTranscodeSession", s.handleStopTranscodeSession))},
 		{"GET " + p + "/items/{item_id}", s.authenticated(s.handleItem)},
 		{"GET " + p + "/items/{item_id}/children", s.authenticated(s.handleChildren)},
 		// Wie in het huishouden dit item keek (matrixregel 74).
@@ -221,7 +221,7 @@ func (s *Server) routeTable() []route {
 		{"GET " + p + "/search", s.authenticated(s.handleSearch)},
 		{"GET " + p + "/hubs/{hub_id}", s.authenticated(s.handleHub)},
 		{"GET " + p + "/artwork/cache", s.authenticated(s.handleArtworkCacheStats)},
-		{"DELETE " + p + "/artwork/cache", s.authenticated(s.handleArtworkCachePurge)},
+		{"DELETE " + p + "/artwork/cache", s.authenticated(s.gate("purgeArtworkCache", s.handleArtworkCachePurge))},
 		{"GET " + p + "/artwork/{artwork_id}", s.artworkAuthenticated(s.handleArtwork)},
 		{"POST " + p + "/watch-state", s.authenticated(s.handleWatchStateReport)},
 		{"GET " + p + "/watch-state", s.authenticated(s.handleWatchStateList)},
@@ -239,23 +239,23 @@ func (s *Server) routeTable() []route {
 		{"GET " + p + "/users/me", s.authenticated(s.handleCurrentUser)},
 		// Companion-ticket (DEC-207, matrixregel 107): elke rol, over zichzelf.
 		{"POST " + p + "/companion/ticket", s.authenticated(s.handleCompanionTicket)},
-		{"PATCH " + p + "/users/{id}", s.authenticated(s.handleUpdateUser)},
-		{"DELETE " + p + "/users/{id}", s.authenticated(s.handleDeleteUser)},
-		{"PUT " + p + "/users/{id}/permissions", s.authenticated(s.handleSetPermissions)},
+		{"PATCH " + p + "/users/{id}", s.authenticated(s.gate("updateUser", s.handleUpdateUser))},
+		{"DELETE " + p + "/users/{id}", s.authenticated(s.gate("deleteUser", s.handleDeleteUser))},
+		{"PUT " + p + "/users/{id}/permissions", s.authenticated(s.gate("setUserPermissions", s.handleSetPermissions))},
 
 		// Serverinstellingen (S1.2, J.2 rij 2). Klasse admin, en net als bij
 		// gebruikersbeheer staat die klasse in de handler: requireAdmin schrijft de
 		// 404 die een niet-beheerder hoort te zien.
 		{"GET " + p + "/settings", s.authenticated(s.handleGetSettings)},
-		{"PATCH " + p + "/settings", s.authenticated(s.handlePatchSettings)},
+		{"PATCH " + p + "/settings", s.authenticated(s.gate("patchSettings", s.handlePatchSettings))},
 
 		// Serverdiagnostiek (S1.3, J.2 rijen 4 tot en met 7). Alle vier klasse
 		// admin. GET /server hierboven blijft authenticated en groeit alleen voor
 		// een beheerder; deze vier bestaan voor een lid helemaal niet.
 		{"GET " + p + "/server/environment", s.authenticated(s.handleServerEnvironment)},
 		{"GET " + p + "/server/log", s.authenticated(s.handleServerLog)},
-		{"POST " + p + "/server/connectivity-check", s.authenticated(s.handleConnectivityCheck)},
-		{"POST " + p + "/server/rotate-signing-key", s.authenticated(s.handleRotateSigningKey)},
+		{"POST " + p + "/server/connectivity-check", s.authenticated(s.gate("checkConnectivity", s.handleConnectivityCheck))},
+		{"POST " + p + "/server/rotate-signing-key", s.authenticated(s.gate("rotateSigningKey", s.handleRotateSigningKey))},
 
 		// Lopende streams (S1.4, J.2 rij 8). Klasse admin, net als de vier
 		// diagnostiekroutes hierboven: dit zegt wie er kijkt en op welk toestel,
@@ -283,7 +283,23 @@ func (s *Server) routeTable() []route {
 		// sessie gaat; de twee endpoints eronder gaan over sessies als resource.
 		{"POST " + p + "/auth/logout", s.authenticated(s.handleLogout)},
 		{"GET " + p + "/sessions", s.authenticated(s.handleListSessions)},
-		{"DELETE " + p + "/sessions/{id}", s.authenticated(s.handleRevokeSession)},
+		{"DELETE " + p + "/sessions/{id}", s.authenticated(s.gate("revokeSession", s.handleRevokeSession))},
+
+		// G1 (Roadmap C-05/S16): operations en menselijk akkoord. Klasse
+		// authenticated; wie wat mag staat per handler (contractvoorstel
+		// hoofdstuk 3 en 4).
+		{"GET " + p + "/management/capabilities", s.authenticated(s.withOperations(s.handleListManagementCapabilities))},
+		{"POST " + p + "/management/operations", s.authenticated(s.withOperations(s.handlePrepareOperation))},
+		{"GET " + p + "/management/operations", s.authenticated(s.withOperations(s.handleListOperations))},
+		{"GET " + p + "/management/operations/{operation_id}", s.authenticated(s.withOperations(s.handleGetOperation))},
+		{"POST " + p + "/management/operations/{operation_id}/approve/options", s.authenticated(s.withOperations(s.handleStartOperationApproval))},
+		{"POST " + p + "/management/operations/{operation_id}/approve", s.authenticated(s.withOperations(s.handleApproveOperation))},
+		{"POST " + p + "/management/operations/{operation_id}/execute", s.authenticated(s.withOperations(s.handleExecuteOperation))},
+		{"POST " + p + "/management/operations/{operation_id}/cancel", s.authenticated(s.withOperations(s.handleCancelOperation))},
+		{"POST " + p + "/auth/webauthn/registration/options", s.authenticated(s.handleStartPasskeyRegistration)},
+		{"POST " + p + "/auth/webauthn/registration", s.authenticated(s.handleFinishPasskeyRegistration)},
+		{"GET " + p + "/auth/webauthn/credentials", s.authenticated(s.handleListPasskeys)},
+		{"DELETE " + p + "/auth/webauthn/credentials/{credential_id}", s.authenticated(s.handleDeletePasskey)},
 
 		// Klasse authenticated of met een streamtoken in de querystring: een externe
 		// speler kan geen header zetten.

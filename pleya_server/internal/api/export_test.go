@@ -38,3 +38,25 @@ func (s *Server) ListSharingProbe() http.Handler {
 
 // StartPosition is de grensregel voor start_position_ms, los van een aanvraag.
 var StartPosition = startPosition
+
+// AsApprovedExecution zet de markering die alleen executeOperation zet, zodat
+// een test de handler achter de gate los kan raken: dan is te zien dat de
+// tweede grens in de handler zelf houdt, ook als de gate er niet zou zijn.
+func AsApprovedExecution(capability string) func(*http.Request) {
+	return func(r *http.Request) {
+		*r = *r.WithContext(withApprovedExecution(r.Context(), capability))
+	}
+}
+
+// SetExecuteHooks zet de testhaken van executeOperation: before draait vlak
+// voor het verbruik van het akkoord, fault kan het vastleggen van een uitkomst
+// laten mislukken.
+func (s *Server) SetExecuteHooks(before func(), fault func(state string) error) {
+	s.beforeExecuteBegin, s.finishFault = before, fault
+}
+
+// FailedRouteState is de keuze tussen failed en unknown na een foutantwoord.
+var FailedRouteState = failedRouteState
+
+// SetMaintenance zet de onderhoudsstand aan of uit, zoals een restore dat doet.
+func (s *Server) SetMaintenance(on bool) { s.maintenance.Store(on) }

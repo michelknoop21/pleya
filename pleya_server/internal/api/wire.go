@@ -107,6 +107,11 @@ type Capabilities struct {
 	Collections bool `json:"collections"`
 	Playlists   bool `json:"playlists"`
 
+	// ManagementOperations (G1, Roadmap C-05/S16). Aan zodra de routes onder
+	// /management en /auth/webauthn bestaan. Afwezig betekent dat de server G1
+	// niet kent.
+	ManagementOperations bool `json:"management_operations,omitempty"`
+
 	// PersonalData (DEC-187, S20.4). Aan zodra de persoonlijke opslag er is:
 	// DELETE /history, DELETE /history/{id}, kind op GET /history en GET /ratings
 	// bestaan. Eén vlag, omdat een client ze niet los hoeft te onderhandelen. Een

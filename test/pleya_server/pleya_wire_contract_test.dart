@@ -146,6 +146,16 @@ void main() {
     'MemoryClear',
     // Outbound map: playback_sources_test compares the actual public-client request with this fixture.
     'PlaybackPlanRequest',
+    // G1 (Roadmap C-05/S16): operations en akkoord. Het akkoordscherm is van
+    // Pleya Web; de app werkt in tokenmodus en heeft geen akkoordscherm.
+    'ManagementCapabilityList',
+    'PrepareOperationRequest',
+    'Operation',
+    'OperationPage',
+    'ApproveOperationRequest',
+    'OperationApprovalOptions',
+    'PasskeyList',
+    'PasskeyRegistrationStartRequest',
   };
 
   final parsers = <String, void Function(Map<String, dynamic>)>{
@@ -272,8 +282,8 @@ void main() {
       );
     });
 
-    test('covers the 162 fixtures the contract ships', () {
-      expect(fixtures, hasLength(162));
+    test('covers the 175 fixtures the contract ships', () {
+      expect(fixtures, hasLength(175));
     });
 
     for (final fixture in fixtures) {

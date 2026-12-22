@@ -13,6 +13,19 @@ CONTRACT = ROOT / 'docs/pleya-protocol/v1/openapi.yaml'
 OUTPUT = ROOT / 'pleya_server/internal/mcp/operations.json'
 POLICY = Path(__file__).with_name('mcp_policy.json')
 
+# G1 (contractvoorstel hoofdstuk 2 en 10): klasse D krijgt nooit een tool.
+D_OPERATIONS = {'createUser', 'createApiToken'}
+CLASSES = {'a', 'a2', 'b', 'c'}
+# De besturing van een operation: uitvoeren en annuleren, nooit goedkeuren.
+CONTROL_PATHS = {
+    'executeOperation': '/management/operations/{operation_id}/execute',
+    'cancelOperation': '/management/operations/{operation_id}/cancel',
+}
+IDEMPOTENCY_KEY = {
+    'type': 'string', 'minLength': 16, 'maxLength': 128,
+    'description': 'Eigen sleutel per bedoelde handeling; dezelfde sleutel met dezelfde invoer geeft dezelfde operation terug.',
+}
+
 
 def generate(spec, policy=None):
     policy = json.loads(POLICY.read_text()) if policy is None else policy
@@ -51,10 +64,21 @@ def generate(spec, policy=None):
             assert name in policy, f'ongeclassificeerde operatie: {name}'
             rule = policy[name]
             assert rule.get('method') == method.upper() and rule.get('path') == path, f'classificatie verouderd: {name}'
-            assert rule.get('access') in {'read', 'blocked'} and rule.get('reason', '').strip(), f'onvolledige classificatie: {name}'
-            if rule['access'] == 'blocked':
+            access = rule.get('access')
+            assert access in {'read', 'blocked', 'prepare', 'control'} and rule.get('reason', '').strip(), f'onvolledige classificatie: {name}'
+            if access == 'blocked':
                 continue
-            assert method == 'get' and (operation.get('security') != [] or name == 'getInfo'), f'onveilige leestool: {name}'
+            classes = rule.get('classes')
+            if access == 'prepare':
+                assert name not in D_OPERATIONS, f'klasse D krijgt geen voorbereidtool: {name}'
+                assert isinstance(classes, list) and classes and set(classes) <= CLASSES and len(set(classes)) == len(classes), f'voorbereidtool zonder geldige klasse: {name}'
+                assert method != 'get' and operation.get('security') != [], f'onveilige voorbereidtool: {name}'
+            else:
+                assert classes is None, f'klassen horen alleen bij prepare: {name}'
+            if access == 'control':
+                assert CONTROL_PATHS.get(name) == path and method == 'post', f'onbekende besturing: {name}'
+            if access == 'read':
+                assert method == 'get' and (operation.get('security') != [] or name == 'getInfo'), f'onveilige leestool: {name}'
             definitions = {}
             properties = {}
             required = []
@@ -69,19 +93,32 @@ def generate(spec, policy=None):
                     group['required'] = needed
                     required.append(location)
                 properties[location] = group
-            if 'requestBody' in operation:
+            if 'requestBody' in operation and access != 'control':
                 body = resolve(operation['requestBody'])
                 assert set(body['content']) == {'application/json'}, name
                 properties['body'] = schema(body['content']['application/json']['schema'], definitions)
                 if body.get('required'):
                     required.append('body')
             destructive = False
+            description = operation.get('description', operation.get('summary', name))
+            if access == 'prepare':
+                # Een voorbereidtool voert niets uit: de server maakt een preview
+                # en een mens keurt goed in Pleya Web (hoofdstuk 10).
+                properties['idempotency_key'] = dict(IDEMPOTENCY_KEY)
+                required.append('idempotency_key')
+                destructive = bool({'a2', 'c'} & set(classes))
+                description = ('Bereidt een operation voor (klasse ' + ', '.join(classes) + '); voert niets uit. '
+                               'De server maakt de preview; na het akkoord in Pleya Web voert executeOperation precies één keer uit. '
+                               + description)
             inputs = {'type': 'object', 'properties': properties, 'additionalProperties': False}
             if required:
                 inputs['required'] = required
             if definitions:
                 inputs['$defs'] = definitions
-            tools.append({'name': name, 'method': method.upper(), 'path': path, 'destructive': destructive, 'description': operation.get('description', operation.get('summary', name)), 'inputSchema': inputs})
+            tool = {'name': name, 'method': method.upper(), 'path': path, 'kind': access, 'destructive': destructive, 'description': description, 'inputSchema': inputs}
+            if access == 'prepare':
+                tool['classes'] = classes
+            tools.append(tool)
     assert names == set(policy), 'classificatie bevat verwijderde operaties'
     return sorted(tools, key=lambda t: t['name'])
 

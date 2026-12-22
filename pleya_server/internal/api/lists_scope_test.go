@@ -77,8 +77,10 @@ func TestListSharingFollowsTheTokenScope(t *testing.T) {
 		t.Fatalf("een geweigerd token veranderde de zichtbaarheid: %q", read.Visibility)
 	}
 
+	// Een admintoken van de owner haalt het bereik wel, maar delen is sinds G1
+	// klasse b: zonder goedgekeurde operation weigert de gate (hoofdstuk 9).
 	rec := e.do(http.MethodPatch, path, map[string]any{"visibility": "everyone"}, asToken(tokens["admin"]))
-	if rec.Code != http.StatusOK {
+	if rec.Code != http.StatusForbidden || errorCode(t, rec) != "operation.approval_required" {
 		t.Fatalf("een admintoken van de owner gaf %d: %s", rec.Code, rec.Body.String())
 	}
 }
@@ -329,19 +331,29 @@ func TestAuditRecordsWhoChangedASharedCollection(t *testing.T) {
 	patch(map[string]any{"title": "Nog eens", "visibility": "private"})
 	wantRows("hernoemen", 1)
 
+	// G1 (contractvoorstel hoofdstuk 9): een API-token deelt niet meer
+	// rechtstreeks via de oude route. De weigering is zelf een regel, en die
+	// noemt het credential.
 	toBob := map[string]any{"visibility": "users", "shared_with": []string{bob.String()}}
-	patch(toBob, asToken(admin.Secret))
-	wantRows("delen met bob", 2)
-	if got := shareRows()[0]; got.Operation != "updateCollection" || got.Target != private.ID || got.SessionID != admin.Token.ID {
-		t.Fatalf("de regel noemt het credential niet: %+v, verwacht sessie %s", got, admin.Token.ID)
+	if rec := e.do(http.MethodPatch, path, toBob, asToken(admin.Secret)); rec.Code != http.StatusForbidden || errorCode(t, rec) != "operation.approval_required" {
+		t.Fatalf("een admintoken deelde zonder akkoord: %d %s", rec.Code, rec.Body.String())
+	}
+	wantRows("geweigerd delen met bob", 2)
+	if got := shareRows()[0]; got.Operation != "updateCollection" || got.Outcome != "denied" || got.SessionID != admin.Token.ID {
+		t.Fatalf("de weigering noemt het credential niet: %+v, verwacht sessie %s", got, admin.Token.ID)
 	}
 	patch(toBob)
-	wantRows("dezelfde keuze opnieuw", 2)
+	wantRows("delen met bob", 3)
+	if got := shareRows()[0]; got.Operation != "updateCollection" || got.Target != private.ID || got.Outcome != "ok" || got.SessionID == "" {
+		t.Fatalf("de regel noemt het credential niet: %+v", got)
+	}
+	patch(toBob)
+	wantRows("dezelfde keuze opnieuw", 3)
 
 	patch(map[string]any{"shared_with": []string{ada.String()}})
-	wantRows("andere ontvanger", 3)
+	wantRows("andere ontvanger", 4)
 	patch(map[string]any{"visibility": "private"})
-	wantRows("intrekken", 4)
+	wantRows("intrekken", 5)
 }
 
 func TestHistoryCursorBelongsToItsKind(t *testing.T) {
