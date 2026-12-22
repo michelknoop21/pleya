@@ -135,6 +135,43 @@ describe('lijst met voorstellen', () => {
       await waitFor(() => expect(screen.queryByRole('link', { name: /wacht op akkoord/ })).toBeNull());
     });
 
+    it('laat een oudere bladzijde vallen die nog met de vorige rol gevraagd is', async () => {
+      h.admin = true;
+      const server = operationsFake({ operations: [operation('op1')], next: 'c2' });
+      h.client = server.client;
+      render(OperationsPage);
+      const older = await screen.findByRole('button', { name: 'Oudere tonen' });
+      let answer: (r: Response) => void = () => {};
+      server.on['GET /management/operations'] = () => new Promise((r) => (answer = r));
+      await userEvent.click(older);
+      const late = answer;
+      server.on['GET /management/operations'] = json({ items: [operation('op1')], next_cursor: null });
+      h.admin = false;
+      await waitFor(() => expect(screen.getAllByRole('link', { name: /wacht op akkoord/ })).toHaveLength(1));
+      late(json({ items: [operation('op9', { state: 'expired', actor: { user_id: OTHER, via: 'mcp' } })], next_cursor: null }));
+      await vi.advanceTimersByTimeAsync(200);
+      expect(screen.queryByRole('link', { name: /verlopen/ })).toBeNull();
+    });
+
+    it('een verversing die al liep haalt een net geladen bladzijde niet weg', async () => {
+      const server = operationsFake({ operations: [operation('op1')], next: 'c2' });
+      h.client = server.client;
+      render(OperationsPage);
+      const older = await screen.findByRole('button', { name: 'Oudere tonen' });
+      let answer: (r: Response) => void = () => {};
+      server.on['GET /management/operations'] = () => new Promise((r) => (answer = r));
+      const reads = server.seen.length;
+      await vi.advanceTimersByTimeAsync(15_100);
+      expect(server.seen).toHaveLength(reads + 1);
+      const late = answer;
+      server.on['GET /management/operations'] = json({ items: [operation('op9', { state: 'expired' })], next_cursor: null });
+      await userEvent.click(older);
+      await screen.findByRole('link', { name: /verlopen/ });
+      late(json({ items: [operation('op1')], next_cursor: 'c2' }));
+      await vi.advanceTimersByTimeAsync(200);
+      expect(screen.getByRole('link', { name: /verlopen/ })).toBeInTheDocument();
+    });
+
     it('begint bij een nieuwe sessie schoon, ook als de nieuwe lijst niet te lezen is', async () => {
       const server = operationsFake({ operations: [operation('op1')] });
       h.client = server.client;

@@ -244,6 +244,30 @@ describe('goedkeuren en uitvoeren', () => {
     expect(server.posts()).toEqual([]);
   });
 
+  it('a2: een opnieuw geopende bevestiging wacht opnieuw', async () => {
+    const server = await open({ class: 'a2' });
+    await press('Goedkeuren');
+    await settle();
+    await press('Terug');
+    await press('Goedkeuren');
+    const confirm = within(await screen.findByRole('dialog')).getByRole('button', { name: 'Goedkeuren' });
+    expect(confirm).toBeDisabled();
+    await userEvent.click(confirm);
+    expect(server.posts()).toEqual([]);
+  });
+
+  it('a2: sluit de knop in de bevestiging als er intussen een ingekorte waarde staat', async () => {
+    const server = await open({ class: 'a2' });
+    await press('Goedkeuren');
+    const dialog = await screen.findByRole('dialog');
+    await settle();
+    expect(within(dialog).getByRole('button', { name: 'Goedkeuren' })).toBeEnabled();
+    server.set('op1', { preview: { summary: 'x', resources: [], reversible: true, changes: [{ field: 'summary', to: 'a'.repeat(500) }] } });
+    await vi.advanceTimersByTimeAsync(5_100);
+    expect(within(dialog).getByRole('button', { name: 'Goedkeuren' })).toBeDisabled();
+    expect(within(dialog).getByRole('status')).toHaveTextContent(/Klap eerst alles uit/);
+  });
+
   it('een lezing van voor het akkoord zet de stand niet terug', async () => {
     const old = json(operation('op1'));
     let late: (r: Response) => void = () => {};
@@ -376,6 +400,13 @@ describe('alles in beeld voor het akkoord', () => {
     ] } });
     const row = within(screen.getByRole('table')).getAllByRole('row')[1]!;
     expect(row).toHaveTextContent(/Regel uit de geschiedenis.*2 mrt.*op “Woonkamer”.*geen waarde/);
+  });
+
+  it('verzwijgt geen veld van een regel dat deze pagina niet kent', async () => {
+    await open({ preview: { summary: 'x', resources: [], reversible: false, changes: [
+      { field: 'history_id', from: { ended_at: '2024-03-02T20:15:00Z', aantal: 40 }, to: null }
+    ] } });
+    expect(within(screen.getByRole('table')).getAllByRole('row')[1]!).toHaveTextContent('"aantal": 40');
   });
 });
 
