@@ -7,6 +7,11 @@ De volgorde staat in [`docs/ROADMAP.md`](../../ROADMAP.md), de stand per taak in
 [`docs/PLEYA-SERVER-MASTERLIST.md`](../../PLEYA-SERVER-MASTERLIST.md) (slice S28). Dit plan houdt
 zelf geen status bij.
 
+Drie woorden die terugkomen: een **mapper** is het stukje app dat een antwoord van de server
+inleest; een **capability** is de melding van de server dat hij iets kan, waarop de app de
+bijbehorende knop of rij toont; **ffprobe** is het programma waarmee de server een videobestand
+uitleest.
+
 ## Waarom
 
 Een titel op Pleya Server toont in de app minder dan dezelfde titel op Plex of Jellyfin: geen
@@ -22,7 +27,10 @@ Wat al eerder besloten is en blijft gelden:
 - Plex gaat niet uit (DEC-216).
 - Het toestelbewijs gaat in één grote acceptatieronde aan het eind.
 - De Mac krijgt één prompt per bundel.
-- Server- en webwerk wordt pas gemerged na de lopende Mac-ronde van bundel 1.
+
+Een volgorde van de regie, geen besluit van Michel: server- en webwerk uit dit plan wordt pas
+gemerged na de lopende Mac-ronde van bundel 1, omdat wat daarin nog niet is uitgerold er eerst in
+moet.
 
 ## Wat "af" betekent
 
@@ -52,9 +60,10 @@ Het plan is af als alle 24 punten zo'n uitkomst hebben.
    voordat het contract wijzigt.
 4. **Oudere en nieuwere versies blijven samen werken.** Een app die het veld niet kent negeert het.
    Een server die het veld niet stuurt geeft in de app hetzelfde beeld als vandaag.
-5. **Security-check per golf.** Voor de bouw begint staat vast of de golf inloggen, rechten of
-   bestaande migraties raakt. Zo ja, dan is het een security-branch met een eigen aanvalsgerichte
-   review van de exacte diff. Bestaande migraties worden nooit gewijzigd; er komen alleen nieuwe bij.
+5. **Security-check per golf.** Voor de bouw begint staat vast of de golf inloggen, rechten, een
+   sleutel of wachtwoord, of bestaande migraties raakt. Zo ja, dan is het een security-branch met
+   een eigen aanvalsgerichte review van de exacte diff. Bestaande migraties worden nooit gewijzigd;
+   er komen alleen nieuwe bij.
 6. **De app hergebruikt wat er is.** Per punt: het veld inlezen (de mapper), de bijbehorende
    capability aanzetten als de server meldt dat hij het kan, en het scherm gebruiken dat voor Plex
    en Jellyfin al bestaat. Geen nieuw ontwerp. Elke wijziging wordt voor alle backends bekeken
@@ -85,7 +94,7 @@ Het nummer is dat van de inventaris. "Taak" is de regel in de masterlijst.
 | 4 | Verwante titels | 2 | S28.8 |
 | 21 | IMDb- en TVDB-nummers | 2 (deel mogelijk in 1) | S28.9 |
 | 11 | Hoofdstukken | 3 | S28.10 |
-| 5 | Plaatjes op de tijdbalk (trickplay) | 3 | S28.11 |
+| 5 | Plaatjes op de tijdbalk (trickplay) | 3, na bevestiging van Michel | S28.11 |
 | 14 | Alfabetbalk | 3 | S28.12 |
 | 19 | Bladeren per map | 3 | S28.13 |
 | 12 | Ondertitels online zoeken (OpenSubtitles) | 4 | S28.15 |
@@ -98,7 +107,7 @@ Het nummer is dat van de inventaris. "Taak" is de regel in de masterlijst.
 | 22 | Slimme lijsten | wacht op Michel | geen |
 | 24 | Discord-status | wacht op Michel | geen |
 
-## Golf 1: gegevens per aflevering en per bestand (loopt)
+## Golf 1: gegevens per aflevering en per bestand
 
 - **Wat:** punten 9, 10, 13 en 17. De branch `claude/server-afleveringsgegevens` bouwt het eigen
   TMDB-nummer en de uitzenddatum per aflevering en de bestandsgrootte per versie. Blijft het klein,
@@ -132,9 +141,12 @@ Het nummer is dat van de inventaris. "Taak" is de regel in de masterlijst.
     alternatief; het venstervoorstel kiest één van de twee en legt uit waarom.
 - **Venster:** ja, één voor de hele golf: optionele velden op een titel en een persoon, een
   afbeeldingssoort voor logo en portret, en een leesroute voor de titels van één persoon.
+  Producenten vragen een nieuwe rol naast acteur, regisseur en schrijver; het contract staat een
+  nieuwe rol toe, en het voorstel noemt hem uitdrukkelijk.
 - **App:** mapper per veld; de capability voor verwante titels aan als de server haar meldt, en
-  een persoonsnummer op elke naam zodat doorklikken werkt. Beoordelingschip, logo op het detailscherm, castrij met foto's, persoonspagina,
-  de regels voor studio en land en de rij "meer zoals dit" bestaan al. Het lenen van castfoto's
+  een persoonsnummer op elke naam zodat doorklikken werkt. Beoordelingschip, logo op het
+  detailscherm, castrij met foto's, persoonspagina, de regels voor studio en land en de rij
+  "meer zoals dit" bestaan al. Het lenen van castfoto's
   van een andere server blijft als terugval voor een oudere server.
 - **Security:** de persoonspagina en verwante titels tonen alleen titels uit bibliotheken waar de
   gebruiker bij mag. Dat raakt rechten, dus deze golf is een security-branch met een eigen review.
@@ -148,8 +160,9 @@ Het nummer is dat van de inventaris. "Taak" is de regel in de masterlijst.
   onderdelen op het detailscherm nalopen naast dezelfde titel op Plex.
 
 Dit haalt het castfoto-venster naar voren. De besluitenlijst van 21 december (punt 8) zette dat
-na de app-release; Michels opdracht van 22 december gaat daarboven. De avatar uit hetzelfde punt
-blijft waar hij stond.
+na de app-release, op aanbeveling van de regie. De regie herziet die aanbeveling op 22 december
+2026 onder punt 4 van het mandaatbesluit. Michel heeft castfoto's die dag niet apart genoemd en
+kan het terugdraaien. De avatar uit hetzelfde punt blijft waar hij stond.
 
 ## Golf 3: uit het bestand en de bibliotheek
 
@@ -166,12 +179,16 @@ blijft waar hij stond.
   lettersprong op tv en tablet en de mapweergave bestaan al.
 - **Security:** mappen tonen alleen wat binnen een bibliotheek valt waar de gebruiker bij mag, en
   nooit een pad van de server zelf. De telling per letter telt alleen wat de gebruiker mag zien.
-  Trickplay-plaatjes volgen dezelfde toegangscontrole als de film. Mappen en tellingen raken
-  rechten: security-branch.
-- **Trickplay kost ruimte.** De matrix hield dit punt als productkeuze aan (B6) omdat het
-  schijfruimte en scantijd kost. Het wordt gebouwd met een schakelaar per bibliotheek die standaard
-  uit staat. De Mac-prompt meet op de testinstance hoeveel ruimte en tijd het kost; aanzetten op de
-  echte server is aan Michel.
+  Trickplay-plaatjes volgen dezelfde toegangscontrole als de film; de review kijkt ook naar de
+  schakelaar (alleen beheerder), naar een grens op schijfruimte en naar een kapot of kwaadaardig
+  bestand. De hele golf raakt rechten en is een security-branch met een eigen aanvalsgerichte
+  review; alleen hoofdstukken mogen als gewone branch vooruit.
+- **Trickplay is voorgesteld en wacht op bevestiging van Michel.** De matrix houdt dit punt als
+  productkeuze aan (B6) omdat het schijfruimte en scantijd op zijn NAS kost. Het voorstel: bouwen
+  met een schakelaar per bibliotheek die standaard uit staat. Dat is een lezing van de regie van
+  zijn algemene opdracht, geen besluit van hem over B6. Het staat in
+  [`VOOR-MICHEL.md`](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md); S28.11 begint pas na zijn ja, en vervalt bij een nee. De rest van de golf wacht er
+  niet op.
 - **Bewijs:** als golf 1, plus een scan van een testbestand met en zonder hoofdstukken, een test
   dat een letter naar de juiste plek springt in een bibliotheek groter dan één pagina, en Pleya
   Verify met schermbeelden van speler, alfabetbalk en mapweergave.
@@ -195,10 +212,10 @@ omdat het een eigen venster, een beheerinstelling en een sleutel van buiten vraa
 - **Limiet:** OpenSubtitles staat per account een beperkt aantal downloads per dag toe. De server
   telt mee, bewaart een opgehaalde ondertitel zodat dezelfde niet twee keer telt, en zegt het
   eerlijk als de limiet op is.
-- **Wie mag zoeken:** bij Plex alleen de beheerder. Advies voor Pleya Server: elk profiel mag
-  zoeken, binnen een daglimiet per profiel die de beheerder instelt, en de beheerder kan het tot
-  zichzelf beperken. Een profiel zoekt alleen bij titels waar het bij mag. Dit is een advies van de
-  regie en geen keuze van Michel; hij kan het omdraaien.
+- **Wie mag zoeken:** zoals bij Plex en zoals de app het nu doet: alleen de beheerder
+  (`track_controls.dart`, vanaf regel 213: een opgehaalde ondertitel komt bij de titel voor
+  iedereen). Zo wordt het gebouwd. Ruimer (elk profiel, binnen een daglimiet per profiel) is een
+  keuze van Michel en staat in [`VOOR-MICHEL.md`](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md); tot hij kiest blijft het alleen de beheerder.
 - **Venster:** ja, een eigen venster: een zoekroute, een ophaalroute, een capability en de
   beheerinstelling.
 - **App:** de capability voor ondertitels zoeken aan als de server haar meldt
@@ -206,7 +223,8 @@ omdat het een eigen venster, een beheerinstelling en een sleutel van buiten vraa
   speler bestaat al (`lib/widgets/video_controls/parts/track_controls.dart`, vanaf regel 213).
 - **Security:** dit raakt rechten en een credential, dus een security-branch met een eigen
   aanvalsgerichte review. De review kijkt in elk geval naar: wie mag zoeken en ophalen, of de
-  limiet te omzeilen is, of de sleutel ergens uitlekt, of de server alleen het vaste adres van
+  limiet te omzeilen is, hoe de sleutel wordt opgeslagen, of hij in een log, een back-up of de
+  diagnostiek-export meekomt, of de server alleen het vaste adres van
   OpenSubtitles aanroept, en hoe een opgehaald bestand van buiten wordt begrensd en gecontroleerd
   voordat het wordt bewaard.
 - **Bewijs:** servertests tegen een nagebootste dienst (geen echte sleutel in tests of CI), een
@@ -229,22 +247,26 @@ volgorde niet.
   daar staan.
 - **Punt 18, metadata bewerken in de app:** de serverkant is S22.5. Nieuw is S28.14: het bestaande
   bewerkscherm van de app laten werken op Pleya Server. Dat mag alleen een beheerder; de server
-  controleert dat, de app verbergt de knop alleen.
+  controleert dat, de app verbergt de knop alleen. Dit raakt rechten: security-branch met een
+  eigen review, met een test dat een niet-beheerder door de server wordt geweigerd.
 - **Mac-prompt:** per taak volgens het eigen plan.
 
 ## Wacht op Michel
 
-Vijf punten zijn een productkeuze. Ze staan met een advies in
+Vijf punten uit de inventaris zijn een productkeuze. Ze staan met een advies in
 [`VOOR-MICHEL.md`](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md) en krijgen pas een taak na zijn
 antwoord.
 
 | # | Punt | Advies |
 | --- | --- | --- |
-| 1 | Intro en aftiteling overslaan | Ja, als eigen pakket na golf 3. Eerst de hoofdstuknamen uit het bestand benutten. |
+| 1 | Intro en aftiteling overslaan | Ja, als eigen pakket na de hoofdstukken (golf 3). Eerst de hoofdstuknamen uit het bestand benutten. |
 | 3 | Trailers en extra's | Ja, uit lokale extras-mappen. |
 | 15 | Live tv en opnemen | Buiten de eerste versie. |
 | 22 | Slimme lijsten | Later. |
 | 24 | Discord-status | Nee. |
+
+Daarnaast wachten twee punten binnen de golven op hem: de bevestiging van trickplay (golf 3) en
+wie ondertitels mag zoeken (golf 4). Voor golf 4 voert hij ook zijn OpenSubtitles-sleutel in.
 
 ## Wat de controle van de inventaris opleverde
 
@@ -264,8 +286,12 @@ Discord-status (punt 24) is werk in de app.
 
 ## Volgorde en stromen
 
-- Dit is werk van de server/web-stroom. Golf 1 loopt in opdracht van Michel. Een volgende golf
-  begint pas als die stroom geen PR heeft die op een review of fixronde wacht.
+- Dit is werk van de server/web-stroom. Golf 1 loopt naast het C-05-werk; dat is voor de duur
+  van golf 1 een afwijking van één implementatie per stroom, zie
+  [de roadmap](../../ROADMAP.md#c-08-pariteit-met-plex-en-jellyfin). Het is een uitvoeringskeuze van
+  de regie bij Michels "begin maar". Raken beide hetzelfde bestand, dan gaat het C-05-werk voor.
+- Vanaf golf 2 geldt de limiet weer volledig: een golf begint pas als die stroom geen
+  implementatie heeft lopen en geen PR die op een review of fixronde wacht.
 - Het app-deel van een golf is klein en zit in de bestanden van de Pleya Server-koppeling. Het
   volgt op de server-PR. Raakt het een bestand waar de app-stroom in werkt, dan wacht het.
 - Geen golf is een voorwaarde voor de app-release. De app-wijzigingen rijden mee in een gewone

@@ -214,7 +214,8 @@ plan staan.
   raakt of gerichte tests breekt.
 
 **Vaste afspraak (Michel, 22 december 2026).** Mist Pleya Server gegevens die Plex of Jellyfin
-wel aan de app leveren, dan wordt de server uitgebreid en vangt de app het niet met een omweg op.
+wel aan de app leveren, dan wordt de server uitgebreid. Een omweg in de app is hooguit een
+terugval voor een oudere server.
 Het totaalplan daarvoor staat in het
 [plan server-pariteit](../2026-12-22-server-pariteit/PLAN.md) (roadmap C-08).
 

@@ -28,11 +28,14 @@ Stand: 22 december 2026.
 | Je eigen monitor | Trakt, Simkl, Seerr, Tautulli, OpenRouter en Ollama toevoegen aan je compatibiliteitsmonitor. | Wijzigingen bij die diensten op tijd zien |
 | Simkl | De inlogvorm stopt naar verwachting rond april 2027. Ombouwen of schrappen? Simkl staat nu uit in releases, dus niemand merkt het. | Een regel van [A-26](KOPPELINGEN.md) |
 | Server bijwerken | Akkoord op de uitrol zodra de bijgewerkte versie klaar is. Voor de relay gaf je op 22 december akkoord. | Onderhoud in [A-26](KOPPELINGEN.md) |
-| Pleya Server: intro en aftiteling overslaan | Moet Pleya Server dit krijgen? Advies: ja, als eigen pakket na golf 3, en eerst de hoofdstuknamen uit het bestand benutten. | Punt 1 van het [plan server-pariteit](../2026-12-22-server-pariteit/PLAN.md) |
+| Pleya Server: intro en aftiteling overslaan | Moet Pleya Server dit krijgen? Advies: ja, als eigen pakket na de hoofdstukken, en eerst de hoofdstuknamen uit het bestand benutten. | Punt 1 van het [plan server-pariteit](../2026-12-22-server-pariteit/PLAN.md) |
 | Pleya Server: trailers en extra's | Moet Pleya Server een rij trailers en extra's tonen? Advies: ja, uit lokale extras-mappen. | Punt 3 van het [plan server-pariteit](../2026-12-22-server-pariteit/PLAN.md) |
 | Pleya Server: live tv en opnemen | Hoort dit bij Pleya Server? Advies: buiten de eerste versie. | Punt 15 van het [plan server-pariteit](../2026-12-22-server-pariteit/PLAN.md) |
 | Pleya Server: slimme lijsten | Moeten lijsten die zichzelf vullen erbij? Advies: later. | Punt 22 van het [plan server-pariteit](../2026-12-22-server-pariteit/PLAN.md) |
-| Discord-status | Moet de app op Pleya Server je Discord-status bijwerken? Advies: nee. | Punt 24 van het [plan server-pariteit](../2026-12-22-server-pariteit/PLAN.md) |
+| Discord-status | Moet je Discord-status ook meelopen als je iets van Pleya Server kijkt? Advies: nee. | Punt 24 van het [plan server-pariteit](../2026-12-22-server-pariteit/PLAN.md) |
+| Pleya Server: plaatjes bij het spoelen | De server kan zelf plaatjes maken voor boven de tijdbalk. Dat kost schijfruimte en scantijd op je NAS. Advies: ja, met een schakelaar per bibliotheek die standaard uit staat. | Punt 5 van het [plan server-pariteit](../2026-12-22-server-pariteit/PLAN.md) (S28.11); het werk begint pas na je ja |
+| Ondertitels zoeken: wie mag het | Bij Plex mag alleen de beheerder zoeken; een gevonden ondertitel komt bij de titel voor iedereen en telt mee voor de daglimiet van jouw account. Advies: beginnen zoals Plex, later eventueel elk profiel met een eigen limiet. | Golf 4 van het [plan server-pariteit](../2026-12-22-server-pariteit/PLAN.md); tot je kiest alleen de beheerder |
+| Castfoto's op Pleya Server | Ze stonden gepland na de app-release; de regie haalt ze naar voren. Advies: ja. Zeg het alleen als je het anders wilt. | Golf 2 van het [plan server-pariteit](../2026-12-22-server-pariteit/PLAN.md) |
 | OpenSubtitles | Een OpenSubtitles-account of API-sleutel invoeren in het beheer van Pleya Server, zodra de functie er is. Niet nu, en niet in een chat of bestand. | Ondertitels zoeken op Pleya Server (golf 4 van het [plan server-pariteit](../2026-12-22-server-pariteit/PLAN.md)) |
 
 ## Per bundel
