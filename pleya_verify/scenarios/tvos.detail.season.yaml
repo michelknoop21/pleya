@@ -13,8 +13,11 @@ target: tvos-sim
 #   4. UP walks back through the row to the tabs;
 #   5. Menu goes back to the Serie tab, and a second Menu closes the page onto
 #      the card that opened it;
-#   6. the line under the actions is this season's, not the series': two names
-#      where the Serie tab has three.
+#   6. the activity beside the actions is this season's, not the series': two
+#      names where the Serie tab has three.
+# Not here: the line with the tracks under the actions (T2). The episodes of
+# this fixture have no streams; `tv_detail_activity_test` holds that line inside
+# the page, and `tvos.detail.movie` shows it.
 setup:
   - reset_app
   - seed: catalog.detail-series.v1
@@ -61,6 +64,7 @@ steps:
   - assert: {id: media-detail.play, insideViewport: true}
   - wait_until: {id: media-detail.activity, state: {names: 2}, timeout: 5000}
   - assert: {id: media-detail.activity, insideViewport: true}
+  - assert: {id: "media-detail.action[more]", sameRow: media-detail.play}
   - snapshot: 01-actions
 
   - press: down

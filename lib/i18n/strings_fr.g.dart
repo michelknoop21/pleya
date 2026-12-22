@@ -48,6 +48,7 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsSearchFr search = _TranslationsSearchFr._(_root);
 	@override late final _TranslationsHotkeysFr hotkeys = _TranslationsHotkeysFr._(_root);
 	@override late final _TranslationsFileInfoFr fileInfo = _TranslationsFileInfoFr._(_root);
+	@override late final _TranslationsDetailActionsFr detailActions = _TranslationsDetailActionsFr._(_root);
 	@override late final _TranslationsMediaMenuFr mediaMenu = _TranslationsMediaMenuFr._(_root);
 	@override late final _TranslationsRateSheetFr rateSheet = _TranslationsRateSheetFr._(_root);
 	@override late final _TranslationsAccessibilityFr accessibility = _TranslationsAccessibilityFr._(_root);
@@ -499,6 +500,21 @@ class _TranslationsFileInfoFr extends TranslationsFileInfoEn {
 	@override String get duration => 'Durée';
 	@override String get optimizedForStreaming => 'Optimisé pour le streaming';
 	@override String get has64bitOffsets => 'Décalages 64 bits';
+}
+
+// Path: detailActions
+class _TranslationsDetailActionsFr extends TranslationsDetailActionsEn {
+	_TranslationsDetailActionsFr._(TranslationsFr root) : this._root = root, super.internal(root);
+
+	final TranslationsFr _root; // ignore: unused_field
+
+	// Translations
+	@override String get watchlist => 'Ma liste';
+	@override String get trailer => 'Trailer';
+	@override String get watched => 'Vu';
+	@override String get download => 'Télécharger';
+	@override String get more => 'Plus';
+	@override String timeLeft({required Object time}) => 'encore ${time}';
 }
 
 // Path: mediaMenu
@@ -1769,6 +1785,7 @@ class _TranslationsSourcePickerFr extends TranslationsSourcePickerEn {
 	@override String get noneReachableTitle => 'Aucune source n\'est accessible pour le moment.';
 	@override String get reauthRequiredTitle => 'Reconnectez-vous pour accéder à ce titre.';
 	@override String get manageServers => 'Gérer les serveurs';
+	@override String get source => 'Source';
 	@override String sourceLabel({required Object source}) => 'Source : ${source}';
 	@override String get change => 'Modifier';
 	@override String get playbackFailedTitle => 'Cette source n\'a pas pu être lue.';
@@ -2697,6 +2714,12 @@ extension on TranslationsFr {
 			'fileInfo.duration' => 'Durée',
 			'fileInfo.optimizedForStreaming' => 'Optimisé pour le streaming',
 			'fileInfo.has64bitOffsets' => 'Décalages 64 bits',
+			'detailActions.watchlist' => 'Ma liste',
+			'detailActions.trailer' => 'Trailer',
+			'detailActions.watched' => 'Vu',
+			'detailActions.download' => 'Télécharger',
+			'detailActions.more' => 'Plus',
+			'detailActions.timeLeft' => ({required Object time}) => 'encore ${time}',
 			'mediaMenu.watch' => 'Regarder',
 			'mediaMenu.manage' => 'Gérer',
 			'mediaMenu.moreWaysToWatch' => 'Autres façons de regarder',
@@ -2851,14 +2874,14 @@ extension on TranslationsFr {
 			'messages.metadataRefreshStarted' => ({required Object title}) => 'Actualisation des métadonnées lancée pour "${title}"',
 			'messages.metadataRefreshFailed' => 'Échec de l\'actualisation des métadonnées',
 			'messages.logoutConfirm' => 'Êtes-vous sûr de vouloir vous déconnecter ?',
+			_ => null,
+		} ?? switch (path) {
 			'messages.noSeasonsFound' => 'Aucune saison trouvée',
 			'messages.seasonsLoadFailed' => 'Impossible de charger les saisons',
 			'messages.noEpisodesFound' => 'Aucun épisode trouvé dans la première saison',
 			'messages.noEpisodesFoundGeneral' => 'Aucun épisode trouvé',
 			'messages.episodesLoadFailed' => 'Impossible de charger les épisodes',
 			'messages.noResultsFound' => 'Aucun résultat trouvé',
-			_ => null,
-		} ?? switch (path) {
 			'messages.sleepTimerSet' => ({required Object label}) => 'Minuterie de mise en veille réglée sur ${label}',
 			'messages.noItemsAvailable' => 'Aucun élément disponible',
 			'messages.failedToCreatePlayQueueNoItems' => 'Échec de la création de la file d\'attente de lecture - aucun élément',
@@ -3365,14 +3388,14 @@ extension on TranslationsFr {
 			'companionRemote.session.startingServer' => 'Démarrage du serveur distant...',
 			'companionRemote.session.failedToCreate' => 'Échec du démarrage du serveur distant :',
 			'companionRemote.session.hostAddress' => 'Adresse de l\'hôte',
+			_ => null,
+		} ?? switch (path) {
 			'companionRemote.session.connected' => 'Connecté',
 			'companionRemote.session.serverRunning' => 'Serveur distant actif',
 			'companionRemote.session.serverStopped' => 'Serveur distant arrêté',
 			'companionRemote.session.serverRunningDescription' => 'Les appareils mobiles de votre réseau peuvent se connecter à cette app',
 			'companionRemote.session.serverStoppedDescription' => 'Démarrez le serveur pour permettre aux appareils mobiles de se connecter',
 			'companionRemote.session.usePhoneToControl' => 'Utilisez votre appareil mobile pour contrôler cette application',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.session.startServer' => 'Démarrer le serveur',
 			'companionRemote.session.stopServer' => 'Arrêter le serveur',
 			'companionRemote.session.minimize' => 'Réduire',
@@ -3708,6 +3731,7 @@ extension on TranslationsFr {
 			'sourcePicker.noneReachableTitle' => 'Aucune source n\'est accessible pour le moment.',
 			'sourcePicker.reauthRequiredTitle' => 'Reconnectez-vous pour accéder à ce titre.',
 			'sourcePicker.manageServers' => 'Gérer les serveurs',
+			'sourcePicker.source' => 'Source',
 			'sourcePicker.sourceLabel' => ({required Object source}) => 'Source : ${source}',
 			'sourcePicker.change' => 'Modifier',
 			'sourcePicker.playbackFailedTitle' => 'Cette source n\'a pas pu être lue.',

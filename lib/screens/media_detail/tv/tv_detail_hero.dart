@@ -10,7 +10,7 @@ extension _MediaDetailTvHero on _MediaDetailScreenState {
     final rating = metadata.contentRating == null ? '' : formatContentRating(metadata.contentRating);
     final parts = [
       if (metadata.year != null) metadata.year.toString(),
-      if (metadata.durationMs != null) formatDurationTextual(metadata.durationMs!),
+      if (metadata.durationMs != null) formatDetailDuration(metadata.durationMs!),
     ];
     return Row(
       mainAxisSize: .min,
@@ -57,24 +57,6 @@ extension _MediaDetailTvHero on _MediaDetailScreenState {
     );
   }
 
-  /// What the file holds. The first label is the prediction of what Play uses
-  /// ([resolveDetailTracks]); before that loads, or on a server that does not
-  /// answer, what the media versions say.
-  List<({IconData? icon, String text})> _tvDetailTechLabels(MediaItem metadata) {
-    final info = _detailFileInfo;
-    final target = _detailAudioTarget;
-    if (info == null || target == null) {
-      return [for (final label in buildMediaQualityLabels(_playedItem(metadata))) (icon: null, text: label)];
-    }
-    final audio = _detailAudioTracks.where((track) => track.id == _selectedDetailAudioTrackId).firstOrNull;
-    final subtitle = _detailSubtitleTracks.where((track) => track.id == _selectedDetailSubtitleTrackId).firstOrNull;
-    return [
-      if (detailVideoLabel(info, item: target) case final video?) (icon: null, text: video),
-      if (audio != null) (icon: Symbols.volume_up_rounded, text: detailAudioLabel(audio)),
-      (icon: Symbols.subtitles_rounded, text: subtitle?.label.primary ?? t.common.off),
-    ];
-  }
-
   /// The logo or the title, standing on the bottom of its slot so the metadata
   /// line follows at the same height for both.
   Widget _buildTvDetailHeading(MediaItem metadata, Color ink) {
@@ -104,10 +86,9 @@ extension _MediaDetailTvHero on _MediaDetailScreenState {
     );
   }
 
-  /// Who else is watching on the left, what the file is on the right. Nothing
-  /// at all when neither has anything to say, so the first section moves up
+  /// Who else is watching. Null when nobody is, so the first section moves up
   /// instead of leaving a hole.
-  List<Widget> _buildTvDetailActivityRow(List<({IconData? icon, String text})> techLabels) {
+  Widget? _buildTvDetailActivity() {
     final pt = TvHig.of(context);
     final serverId = serverIdOrNull(_metadata.serverId);
     final watchers = _tvDetailActivity();
@@ -115,52 +96,35 @@ extension _MediaDetailTvHero on _MediaDetailScreenState {
     final hasWatchers = watchers?.watchers.isNotEmpty ?? false;
     final hasStats = stats?.isNotEmpty ?? false;
     final hasActivity = hasWatchers || hasStats || NowWatchingLine.sessionFor(context, _metadata.id, serverId) != null;
-    if (!hasActivity && techLabels.isEmpty) return const [];
-    return [
-      SizedBox(height: TvDetailLayout.activityGap * pt),
-      // Nothing here is clipped: the hero grows with its rows, where the old
-      // band cut off whatever came after the source line.
-      Row(
-        crossAxisAlignment: .center,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: .start,
-              mainAxisSize: .min,
-              children: [
-                NowWatchingLine(ratingKey: _metadata.id, serverId: serverId),
-                if (hasWatchers) ...[
-                  SizedBox(height: 8 * pt),
-                  AutomationNode(
-                    id: AutomationIds.mediaDetailActivity,
-                    role: 'text',
-                    state: () => {'names': watchers.watchers.length},
-                    child: WatchedByRow(
-                      watchers: watchers!.watchers,
-                      scope: watchers.scope,
-                      avatarSize: TvDetailLayout.activityAvatarSize * pt,
-                      avatarOverlap: TvDetailLayout.activityAvatarOverlap * pt,
-                      textGap: TvDetailLayout.activityTextGap * pt,
-                      ringWidth: TvDetailLayout.activityAvatarRing * pt,
-                      maxLines: 1,
-                      textStyle: TextStyle(color: tokens(context).textMuted, fontSize: TvHig.caption2 * pt),
-                    ),
-                  ),
-                ],
-                if (hasStats) ...[SizedBox(height: 8 * pt), WatchStatsRow(stats: stats!)],
-              ],
+    if (!hasActivity) return null;
+    // Nothing here is clipped: the hero grows with its rows, where the old band
+    // cut off whatever came after the source line.
+    return Column(
+      crossAxisAlignment: .start,
+      mainAxisSize: .min,
+      children: [
+        NowWatchingLine(ratingKey: _metadata.id, serverId: serverId),
+        if (hasWatchers) ...[
+          SizedBox(height: 8 * pt),
+          AutomationNode(
+            id: AutomationIds.mediaDetailActivity,
+            role: 'text',
+            state: () => {'names': watchers.watchers.length},
+            child: WatchedByRow(
+              watchers: watchers!.watchers,
+              scope: watchers.scope,
+              avatarSize: TvDetailLayout.activityAvatarSize * pt,
+              avatarOverlap: TvDetailLayout.activityAvatarOverlap * pt,
+              textGap: TvDetailLayout.activityTextGap * pt,
+              ringWidth: TvDetailLayout.activityAvatarRing * pt,
+              maxLines: 1,
+              textStyle: TextStyle(color: tokens(context).textMuted, fontSize: TvHig.caption2 * pt),
             ),
           ),
-          if (techLabels.isNotEmpty) ...[
-            SizedBox(width: 24 * pt),
-            ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: TvDetailLayout.techLabelsMaxWidth * pt),
-              child: TvDetailTechLabels(labels: techLabels),
-            ),
-          ],
         ],
-      ),
-    ];
+        if (hasStats) ...[SizedBox(height: 8 * pt), WatchStatsRow(stats: stats!)],
+      ],
+    );
   }
 
   Widget _buildTvDetailHero(BuildContext context, MediaItem metadata, Size size, {required bool hideSpoilers}) {
@@ -292,8 +256,11 @@ extension _MediaDetailTvHero on _MediaDetailScreenState {
                 ],
                 SizedBox(height: TvDetailLayout.actionRowGap * pt),
                 _buildTvDetailActionRow(metadata),
-                _buildUnifiedSourceLine(),
-                ..._buildTvDetailActivityRow(metadata.isMovie ? _tvDetailTechLabels(metadata) : const []),
+                ..._buildTvDetailTrackLine(metadata),
+                if (_buildTvDetailActivity() case final activity?) ...[
+                  SizedBox(height: TvDetailLayout.activityGap * pt),
+                  activity,
+                ],
               ],
             ],
           ),

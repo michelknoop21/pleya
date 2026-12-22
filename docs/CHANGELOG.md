@@ -4,6 +4,45 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-22] Detailknoppen: één notatie en de reviewpunten
+
+Vervolg op schermkeuze 3 en 10, Roadmap A-05 en A-25, branch `claude/detail-knoppen`.
+
+- Een aflevering heet op de iPhone- en tv-detailpagina overal "S2 A1": knop, metaregel, kaarten en
+  afleveringsrijen. Kijktijd en resttijd zijn hetzelfde geschreven ("2 u 46 min"). iPad, desktop en
+  andere schermen houden hun eigen notatie.
+- In de laatste minuut staat er geen resttijd meer op de knop, dus nooit "nog 0 min".
+- Bij grote tekst breekt de resttijd op de iPhone-knop niet meer af en past de knoppenrij op tv.
+- De genres staan op de iPhone één keer. Pas bij meer dan twee staat de volledige lijst eronder.
+
+## [2026-12-22] Detail op de televisie: vier acties en één sporenregel
+
+Schermkeuze 10 (T2, TVUX-22), Roadmap A-25, branch `claude/detail-knoppen`.
+
+- De rij is Hervatten, Opnieuw, Kijklijst (met woord) en Meer. De hoofdknop noemt aflevering en
+  resttijd: "Hervatten · S2 A1 · nog 17 min". Gezien en Beoordelen staan in Meer; Menu en een
+  gegeven cijfer brengen de focus terug op Meer.
+- Onder de rij staat één regel met beeld, geluid, ondertiteling en de bron. Bij één bron staat de
+  bron er niet en slaat DOWN de regel over.
+- Op een seizoentab staat de activiteit naast de acties, zodat de regel zonder scrollen past.
+- Offline is er geen Meer, dus dan blijft Gezien op de rij.
+- Android TV krijgt dezelfde rij en regel; Download blijft daar als vijfde actie staan.
+- Niet gedraaid: tvOS-simulator, Apple TV en Android TV.
+
+## [2026-12-22] Filmdetail op de iPhone: vijf acties en de bron in de tabel
+
+Schermkeuze 3 (I2), Roadmap A-05, branch `claude/detail-knoppen`. Herziet DEC-140 op de actierij en
+de plek van de bron; de opbouw van de pagina blijft.
+
+- Vijf acties met één woord: Kijklijst, Trailer, Gezien, Download, Meer. Beoordelen staat onder Meer
+  en opent hetzelfde venster, dus een cijfer bereikt nog steeds de andere bronnen van de titel.
+- De hoofdknop noemt de resttijd van de bron die speelt: "Hervatten · nog 1 u 41 min".
+- Bron is de eerste rij van de techtabel ("Pleya Server · 2 bronnen") en opent de bestaande
+  bronkeuze. Bij één bron staat er geen rij.
+- Collectie en verwante titels staan direct onder de cast, boven recensies en extra's.
+- Download verschijnt alleen als de gekozen bron het kan. Het downloaden zelf blijft op de
+  hoofdbron.
+
 ## [2026-12-14] Unified: een serie die servers verschillend indelen
 
 Plex kan sinds 10 december gesplitste TMDB-series als één serie tonen, bijvoorbeeld Menendez als

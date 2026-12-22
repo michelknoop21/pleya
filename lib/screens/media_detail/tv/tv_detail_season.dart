@@ -92,9 +92,28 @@ extension _MediaDetailTvSeason on _MediaDetailScreenState {
         crossAxisAlignment: .start,
         mainAxisSize: .min,
         children: [
-          _buildTvDetailActionRow(_tvDetailOpenSeason ?? metadata),
-          _buildUnifiedSourceLine(),
-          ..._buildTvDetailActivityRow(const []),
+          // Beside the actions, not under the tracks: the page ends here, and it
+          // has to fit under the cards without scrolling.
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final activity = _buildTvDetailActivity();
+              return Row(
+                children: [
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: constraints.maxWidth * (activity == null ? 1 : TvDetailLayout.seasonActionsShare),
+                    ),
+                    child: _buildTvDetailActionRow(_tvDetailOpenSeason ?? metadata),
+                  ),
+                  if (activity != null) ...[
+                    SizedBox(width: TvDetailLayout.seasonActivityGap * pt),
+                    Flexible(child: activity),
+                  ],
+                ],
+              );
+            },
+          ),
+          ..._buildTvDetailTrackLine(_tvDetailOpenSeason ?? metadata),
         ],
       ),
     );

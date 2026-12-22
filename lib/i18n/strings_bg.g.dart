@@ -48,6 +48,7 @@ class TranslationsBg extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsSearchBg search = _TranslationsSearchBg._(_root);
 	@override late final _TranslationsHotkeysBg hotkeys = _TranslationsHotkeysBg._(_root);
 	@override late final _TranslationsFileInfoBg fileInfo = _TranslationsFileInfoBg._(_root);
+	@override late final _TranslationsDetailActionsBg detailActions = _TranslationsDetailActionsBg._(_root);
 	@override late final _TranslationsMediaMenuBg mediaMenu = _TranslationsMediaMenuBg._(_root);
 	@override late final _TranslationsRateSheetBg rateSheet = _TranslationsRateSheetBg._(_root);
 	@override late final _TranslationsAccessibilityBg accessibility = _TranslationsAccessibilityBg._(_root);
@@ -499,6 +500,21 @@ class _TranslationsFileInfoBg extends TranslationsFileInfoEn {
 	@override String get duration => 'Продължителност';
 	@override String get optimizedForStreaming => 'Оптимизирано за стрийминг';
 	@override String get has64bitOffsets => '64-битови отмествания';
+}
+
+// Path: detailActions
+class _TranslationsDetailActionsBg extends TranslationsDetailActionsEn {
+	_TranslationsDetailActionsBg._(TranslationsBg root) : this._root = root, super.internal(root);
+
+	final TranslationsBg _root; // ignore: unused_field
+
+	// Translations
+	@override String get watchlist => 'Списък';
+	@override String get trailer => 'Трейлър';
+	@override String get watched => 'Гледано';
+	@override String get download => 'Изтегли';
+	@override String get more => 'Още';
+	@override String timeLeft({required Object time}) => 'остават ${time}';
 }
 
 // Path: mediaMenu
@@ -1769,6 +1785,7 @@ class _TranslationsSourcePickerBg extends TranslationsSourcePickerEn {
 	@override String get noneReachableTitle => 'В момента няма достъпен източник.';
 	@override String get reauthRequiredTitle => 'Влезте отново, за да достигнете това заглавие.';
 	@override String get manageServers => 'Управление на сървърите';
+	@override String get source => 'Източник';
 	@override String sourceLabel({required Object source}) => 'Източник: ${source}';
 	@override String get change => 'Промяна';
 	@override String get playbackFailedTitle => 'Този източник не можа да бъде възпроизведен.';
@@ -2697,6 +2714,12 @@ extension on TranslationsBg {
 			'fileInfo.duration' => 'Продължителност',
 			'fileInfo.optimizedForStreaming' => 'Оптимизирано за стрийминг',
 			'fileInfo.has64bitOffsets' => '64-битови отмествания',
+			'detailActions.watchlist' => 'Списък',
+			'detailActions.trailer' => 'Трейлър',
+			'detailActions.watched' => 'Гледано',
+			'detailActions.download' => 'Изтегли',
+			'detailActions.more' => 'Още',
+			'detailActions.timeLeft' => ({required Object time}) => 'остават ${time}',
 			'mediaMenu.watch' => 'Гледай',
 			'mediaMenu.manage' => 'Управление',
 			'mediaMenu.moreWaysToWatch' => 'Още начини за гледане',
@@ -2851,14 +2874,14 @@ extension on TranslationsBg {
 			'messages.metadataRefreshStarted' => ({required Object title}) => 'Опресняването на метаданни е стартирано за "${title}"',
 			'messages.metadataRefreshFailed' => 'Неуспешно опресняване на метаданни',
 			'messages.logoutConfirm' => 'Сигурни ли сте, че искате да излезете?',
+			_ => null,
+		} ?? switch (path) {
 			'messages.noSeasonsFound' => 'Не са намерени сезони',
 			'messages.seasonsLoadFailed' => 'Неуспешно зареждане на сезони',
 			'messages.noEpisodesFound' => 'Не са намерени епизоди в първия сезон',
 			'messages.noEpisodesFoundGeneral' => 'Не са намерени епизоди',
 			'messages.episodesLoadFailed' => 'Неуспешно зареждане на епизоди',
 			'messages.noResultsFound' => 'Няма намерени резултати',
-			_ => null,
-		} ?? switch (path) {
 			'messages.sleepTimerSet' => ({required Object label}) => 'Таймерът за заспиване е зададен за ${label}',
 			'messages.noItemsAvailable' => 'Няма налични елементи',
 			'messages.failedToCreatePlayQueueNoItems' => 'Неуспешно създаване на опашка за възпроизвеждане - няма елементи',
@@ -3365,14 +3388,14 @@ extension on TranslationsBg {
 			'companionRemote.session.startingServer' => 'Стартиране на сървър за дистанционно управление...',
 			'companionRemote.session.failedToCreate' => 'Неуспешно стартиране на сървър за дистанционно управление:',
 			'companionRemote.session.hostAddress' => 'Адрес на хоста',
+			_ => null,
+		} ?? switch (path) {
 			'companionRemote.session.connected' => 'Свързан',
 			'companionRemote.session.serverRunning' => 'Сървърът за дистанционно управление е активен',
 			'companionRemote.session.serverStopped' => 'Сървърът за дистанционно управление е спрян',
 			'companionRemote.session.serverRunningDescription' => 'Мобилни устройства във вашата мрежа могат да се свързват с това приложение',
 			'companionRemote.session.serverStoppedDescription' => 'Стартирайте сървъра, за да позволите на мобилни устройства да се свързват',
 			'companionRemote.session.usePhoneToControl' => 'Използвайте мобилното си устройство, за да управлявате това приложение',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.session.startServer' => 'Стартирай сървър',
 			'companionRemote.session.stopServer' => 'Спри сървър',
 			'companionRemote.session.minimize' => 'Минимизирай',
@@ -3708,6 +3731,7 @@ extension on TranslationsBg {
 			'sourcePicker.noneReachableTitle' => 'В момента няма достъпен източник.',
 			'sourcePicker.reauthRequiredTitle' => 'Влезте отново, за да достигнете това заглавие.',
 			'sourcePicker.manageServers' => 'Управление на сървърите',
+			'sourcePicker.source' => 'Източник',
 			'sourcePicker.sourceLabel' => ({required Object source}) => 'Източник: ${source}',
 			'sourcePicker.change' => 'Промяна',
 			'sourcePicker.playbackFailedTitle' => 'Този източник не можа да бъде възпроизведен.',

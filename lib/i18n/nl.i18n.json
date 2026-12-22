@@ -483,10 +483,10 @@
   "detailActions": {
     "watchlist": "Kijklijst",
     "trailer": "Trailer",
-    "rate": "Beoordeel",
-    "watched": "Bekeken",
-    "download": "Downloaden",
-    "more": "Meer"
+    "watched": "Gezien",
+    "download": "Download",
+    "more": "Meer",
+    "timeLeft": "nog ${time}"
   },
   "mediaMenu": {
     "addToPlaylistOrCollection": "Toevoegen aan afspeellijst / collectie",

@@ -48,6 +48,7 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsSearchKo search = _TranslationsSearchKo._(_root);
 	@override late final _TranslationsHotkeysKo hotkeys = _TranslationsHotkeysKo._(_root);
 	@override late final _TranslationsFileInfoKo fileInfo = _TranslationsFileInfoKo._(_root);
+	@override late final _TranslationsDetailActionsKo detailActions = _TranslationsDetailActionsKo._(_root);
 	@override late final _TranslationsMediaMenuKo mediaMenu = _TranslationsMediaMenuKo._(_root);
 	@override late final _TranslationsRateSheetKo rateSheet = _TranslationsRateSheetKo._(_root);
 	@override late final _TranslationsAccessibilityKo accessibility = _TranslationsAccessibilityKo._(_root);
@@ -499,6 +500,21 @@ class _TranslationsFileInfoKo extends TranslationsFileInfoEn {
 	@override String get duration => '재생 시간';
 	@override String get optimizedForStreaming => '스트리밍 최적화';
 	@override String get has64bitOffsets => '64비트 오프셋';
+}
+
+// Path: detailActions
+class _TranslationsDetailActionsKo extends TranslationsDetailActionsEn {
+	_TranslationsDetailActionsKo._(TranslationsKo root) : this._root = root, super.internal(root);
+
+	final TranslationsKo _root; // ignore: unused_field
+
+	// Translations
+	@override String get watchlist => '목록';
+	@override String get trailer => '예고편';
+	@override String get watched => '시청함';
+	@override String get download => '다운로드';
+	@override String get more => '더보기';
+	@override String timeLeft({required Object time}) => '${time} 남음';
 }
 
 // Path: mediaMenu
@@ -1769,6 +1785,7 @@ class _TranslationsSourcePickerKo extends TranslationsSourcePickerEn {
 	@override String get noneReachableTitle => '현재 연결할 수 있는 소스가 없습니다.';
 	@override String get reauthRequiredTitle => '이 콘텐츠를 보려면 다시 로그인하세요.';
 	@override String get manageServers => '서버 관리';
+	@override String get source => '소스';
 	@override String sourceLabel({required Object source}) => '소스: ${source}';
 	@override String get change => '변경';
 	@override String get playbackFailedTitle => '이 소스를 재생할 수 없습니다.';
@@ -2697,6 +2714,12 @@ extension on TranslationsKo {
 			'fileInfo.duration' => '재생 시간',
 			'fileInfo.optimizedForStreaming' => '스트리밍 최적화',
 			'fileInfo.has64bitOffsets' => '64비트 오프셋',
+			'detailActions.watchlist' => '목록',
+			'detailActions.trailer' => '예고편',
+			'detailActions.watched' => '시청함',
+			'detailActions.download' => '다운로드',
+			'detailActions.more' => '더보기',
+			'detailActions.timeLeft' => ({required Object time}) => '${time} 남음',
 			'mediaMenu.watch' => '시청',
 			'mediaMenu.manage' => '관리',
 			'mediaMenu.moreWaysToWatch' => '다른 시청 방법',
@@ -2851,14 +2874,14 @@ extension on TranslationsKo {
 			'messages.metadataRefreshStarted' => ({required Object title}) => '"${title}" 메타데이터 새로고침 시작됨',
 			'messages.metadataRefreshFailed' => '메타데이터 새로고침 실패',
 			'messages.logoutConfirm' => '로그아웃 하시겠습니까?',
+			_ => null,
+		} ?? switch (path) {
 			'messages.noSeasonsFound' => '시즌을 찾을 수 없음',
 			'messages.seasonsLoadFailed' => '시즌을 불러오지 못했습니다',
 			'messages.noEpisodesFound' => '시즌 1에서 에피소드를 찾을 수 없습니다',
 			'messages.noEpisodesFoundGeneral' => '에피소드를 찾을 수 없습니다',
 			'messages.episodesLoadFailed' => '에피소드를 불러오지 못했습니다',
 			'messages.noResultsFound' => '결과를 찾을 수 없습니다',
-			_ => null,
-		} ?? switch (path) {
 			'messages.sleepTimerSet' => ({required Object label}) => '수면 타이머가 ${label}로 설정 되었습니다',
 			'messages.noItemsAvailable' => '사용 가능한 항목이 없습니다',
 			'messages.failedToCreatePlayQueueNoItems' => '재생 대기열 생성 실패 - 항목 없음',
@@ -3365,14 +3388,14 @@ extension on TranslationsKo {
 			'companionRemote.session.startingServer' => '원격 서버 시작 중...',
 			'companionRemote.session.failedToCreate' => '원격 서버를 시작하지 못했습니다:',
 			'companionRemote.session.hostAddress' => '호스트 주소',
+			_ => null,
+		} ?? switch (path) {
 			'companionRemote.session.connected' => '연결됨',
 			'companionRemote.session.serverRunning' => '원격 서버 활성',
 			'companionRemote.session.serverStopped' => '원격 서버 중지됨',
 			'companionRemote.session.serverRunningDescription' => '네트워크의 모바일 기기가 이 앱에 연결할 수 있습니다',
 			'companionRemote.session.serverStoppedDescription' => '모바일 기기의 연결을 허용하려면 서버를 시작하세요',
 			'companionRemote.session.usePhoneToControl' => '모바일 기기로 이 앱을 제어하세요',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.session.startServer' => '서버 시작',
 			'companionRemote.session.stopServer' => '서버 중지',
 			'companionRemote.session.minimize' => '최소화',
@@ -3708,6 +3731,7 @@ extension on TranslationsKo {
 			'sourcePicker.noneReachableTitle' => '현재 연결할 수 있는 소스가 없습니다.',
 			'sourcePicker.reauthRequiredTitle' => '이 콘텐츠를 보려면 다시 로그인하세요.',
 			'sourcePicker.manageServers' => '서버 관리',
+			'sourcePicker.source' => '소스',
 			'sourcePicker.sourceLabel' => ({required Object source}) => '소스: ${source}',
 			'sourcePicker.change' => '변경',
 			'sourcePicker.playbackFailedTitle' => '이 소스를 재생할 수 없습니다.',

@@ -373,6 +373,14 @@
     "optimizedForStreaming": "Otimizado para Streaming",
     "has64bitOffsets": "Offsets de 64 bits"
   },
+  "detailActions": {
+    "watchlist": "Lista",
+    "trailer": "Trailer",
+    "watched": "Visto",
+    "download": "Baixar",
+    "more": "Mais",
+    "timeLeft": "faltam ${time}"
+  },
   "mediaMenu": {
     "watch": "Assistir",
     "manage": "Gerenciar",
@@ -1489,6 +1497,7 @@
     "noneReachableTitle": "Nenhuma fonte está acessível de momento.",
     "reauthRequiredTitle": "Inicia sessão novamente para aceder a este título.",
     "manageServers": "Gerir servidores",
+    "source": "Fonte",
     "sourceLabel": "Fonte: ${source}",
     "change": "Alterar",
     "playbackFailedTitle": "Não foi possível reproduzir esta fonte.",

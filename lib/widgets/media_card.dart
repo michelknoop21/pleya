@@ -164,7 +164,8 @@ class MediaCardState extends State<MediaCard> with ContextMenuTapMixin<MediaCard
     String baseLabel;
     switch (item.kind) {
       case MediaKind.episode:
-        final episodeInfo = item.parentIndex != null && item.index != null ? 'S${item.parentIndex} E${item.index}' : '';
+        final (season, episode) = EpisodeCodeScope.codeFor(context, item);
+        final episodeInfo = item.parentIndex != null && item.index != null ? '$season$episode' : '';
         baseLabel = t.accessibility.mediaCardEpisode(title: item.displayTitle, episodeInfo: episodeInfo);
       case MediaKind.season:
         final seasonInfo = item.title?.isNotEmpty == true
@@ -1090,6 +1091,30 @@ Widget _buildPosterImage(
   );
 }
 
+/// Around a page whose cards write an episode the way its play button does, in
+/// the language of the app ("S2 A1"). Outside it a card keeps "S2 E1".
+class EpisodeCodeScope extends InheritedWidget {
+  const EpisodeCodeScope({super.key, required super.child});
+
+  static bool isAround(BuildContext context) => context.getInheritedWidgetOfExactType<EpisodeCodeScope>() != null;
+
+  /// The season and the episode part ("S2", " A1"); the second is empty for an
+  /// episode without a number.
+  static (String, String) codeFor(BuildContext context, MediaItem item) {
+    final season = item.parentIndex;
+    final episode = item.index;
+    if (season != null && episode != null && isAround(context)) {
+      final code = t.unifiedCatalog.discovery.episodeLabel(season: season, episode: episode);
+      final split = code.indexOf(' ');
+      if (split > 0) return (code.substring(0, split), code.substring(split));
+    }
+    return ('S$season', episode == null ? '' : ' E$episode');
+  }
+
+  @override
+  bool updateShouldNotify(EpisodeCodeScope oldWidget) => false;
+}
+
 class _MediaCardHelpers {
   static TextStyle _subtitleStyle(BuildContext context) {
     final color = tokens(context).textMuted;
@@ -1143,12 +1168,13 @@ class _MediaCardHelpers {
     if (mi.isEpisode && mi.parentIndex != null) {
       final episodeTitle = mi.displaySubtitle ?? mi.displayTitle;
       final showEp = SettingsService.instance.read(SettingsService.showEpisodeNumberOnCards);
-      final episodeSuffix = (showEp && mi.index != null) ? ' E${mi.index}' : '';
+      final (season, episode) = EpisodeCodeScope.codeFor(context, mi);
+      final episodeSuffix = showEp ? episode : '';
       if (mi.parentId != null) {
         return Row(
           children: [
             _ClickableText(
-              text: 'S${mi.parentIndex}',
+              text: season,
               style: subtitleStyle,
               onTap: () => _navigateToFocusedDetail(context, mi, isOffline: isOffline),
             ),
@@ -1159,12 +1185,7 @@ class _MediaCardHelpers {
           ],
         );
       }
-      return Text(
-        'S${mi.parentIndex}$episodeSuffix · $episodeTitle',
-        maxLines: 1,
-        overflow: .ellipsis,
-        style: subtitleStyle,
-      );
+      return Text('$season$episodeSuffix · $episodeTitle', maxLines: 1, overflow: .ellipsis, style: subtitleStyle);
     }
 
     // For other media types, show subtitle/parent/year

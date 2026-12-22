@@ -48,6 +48,7 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsSearchRu search = _TranslationsSearchRu._(_root);
 	@override late final _TranslationsHotkeysRu hotkeys = _TranslationsHotkeysRu._(_root);
 	@override late final _TranslationsFileInfoRu fileInfo = _TranslationsFileInfoRu._(_root);
+	@override late final _TranslationsDetailActionsRu detailActions = _TranslationsDetailActionsRu._(_root);
 	@override late final _TranslationsMediaMenuRu mediaMenu = _TranslationsMediaMenuRu._(_root);
 	@override late final _TranslationsRateSheetRu rateSheet = _TranslationsRateSheetRu._(_root);
 	@override late final _TranslationsAccessibilityRu accessibility = _TranslationsAccessibilityRu._(_root);
@@ -499,6 +500,21 @@ class _TranslationsFileInfoRu extends TranslationsFileInfoEn {
 	@override String get duration => 'Длительность';
 	@override String get optimizedForStreaming => 'Оптимизировано для стриминга';
 	@override String get has64bitOffsets => '64-битные смещения';
+}
+
+// Path: detailActions
+class _TranslationsDetailActionsRu extends TranslationsDetailActionsEn {
+	_TranslationsDetailActionsRu._(TranslationsRu root) : this._root = root, super.internal(root);
+
+	final TranslationsRu _root; // ignore: unused_field
+
+	// Translations
+	@override String get watchlist => 'Список';
+	@override String get trailer => 'Трейлер';
+	@override String get watched => 'Просмотр';
+	@override String get download => 'Скачать';
+	@override String get more => 'Ещё';
+	@override String timeLeft({required Object time}) => 'осталось ${time}';
 }
 
 // Path: mediaMenu
@@ -1769,6 +1785,7 @@ class _TranslationsSourcePickerRu extends TranslationsSourcePickerEn {
 	@override String get noneReachableTitle => 'Сейчас ни один источник недоступен.';
 	@override String get reauthRequiredTitle => 'Войдите снова, чтобы открыть эту запись.';
 	@override String get manageServers => 'Управление серверами';
+	@override String get source => 'Источник';
 	@override String sourceLabel({required Object source}) => 'Источник: ${source}';
 	@override String get change => 'Изменить';
 	@override String get playbackFailedTitle => 'Не удалось воспроизвести этот источник.';
@@ -2697,6 +2714,12 @@ extension on TranslationsRu {
 			'fileInfo.duration' => 'Длительность',
 			'fileInfo.optimizedForStreaming' => 'Оптимизировано для стриминга',
 			'fileInfo.has64bitOffsets' => '64-битные смещения',
+			'detailActions.watchlist' => 'Список',
+			'detailActions.trailer' => 'Трейлер',
+			'detailActions.watched' => 'Просмотр',
+			'detailActions.download' => 'Скачать',
+			'detailActions.more' => 'Ещё',
+			'detailActions.timeLeft' => ({required Object time}) => 'осталось ${time}',
 			'mediaMenu.watch' => 'Смотреть',
 			'mediaMenu.manage' => 'Управление',
 			'mediaMenu.moreWaysToWatch' => 'Другие способы просмотра',
@@ -2851,14 +2874,14 @@ extension on TranslationsRu {
 			'messages.metadataRefreshStarted' => ({required Object title}) => 'Обновление метаданных начато для "${title}"',
 			'messages.metadataRefreshFailed' => 'Не удалось обновить метаданные',
 			'messages.logoutConfirm' => 'Вы уверены, что хотите выйти?',
+			_ => null,
+		} ?? switch (path) {
 			'messages.noSeasonsFound' => 'Сезоны не найдены',
 			'messages.seasonsLoadFailed' => 'Не удалось загрузить сезоны',
 			'messages.noEpisodesFound' => 'Эпизоды в первом сезоне не найдены',
 			'messages.noEpisodesFoundGeneral' => 'Эпизоды не найдены',
 			'messages.episodesLoadFailed' => 'Не удалось загрузить эпизоды',
 			'messages.noResultsFound' => 'Результаты не найдены',
-			_ => null,
-		} ?? switch (path) {
 			'messages.sleepTimerSet' => ({required Object label}) => 'Таймер сна установлен на ${label}',
 			'messages.noItemsAvailable' => 'Нет доступных элементов',
 			'messages.failedToCreatePlayQueueNoItems' => 'Не удалось создать очередь воспроизведения — нет элементов',
@@ -3365,14 +3388,14 @@ extension on TranslationsRu {
 			'companionRemote.session.startingServer' => 'Запуск удалённого сервера...',
 			'companionRemote.session.failedToCreate' => 'Не удалось запустить удалённый сервер:',
 			'companionRemote.session.hostAddress' => 'Адрес хоста',
+			_ => null,
+		} ?? switch (path) {
 			'companionRemote.session.connected' => 'Подключено',
 			'companionRemote.session.serverRunning' => 'Удалённый сервер активен',
 			'companionRemote.session.serverStopped' => 'Удалённый сервер остановлен',
 			'companionRemote.session.serverRunningDescription' => 'Мобильные устройства в вашей сети могут подключаться к этому приложению',
 			'companionRemote.session.serverStoppedDescription' => 'Запустите сервер, чтобы разрешить подключение мобильных устройств',
 			'companionRemote.session.usePhoneToControl' => 'Используйте мобильное устройство для управления этим приложением',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.session.startServer' => 'Запустить сервер',
 			'companionRemote.session.stopServer' => 'Остановить сервер',
 			'companionRemote.session.minimize' => 'Свернуть',
@@ -3708,6 +3731,7 @@ extension on TranslationsRu {
 			'sourcePicker.noneReachableTitle' => 'Сейчас ни один источник недоступен.',
 			'sourcePicker.reauthRequiredTitle' => 'Войдите снова, чтобы открыть эту запись.',
 			'sourcePicker.manageServers' => 'Управление серверами',
+			'sourcePicker.source' => 'Источник',
 			'sourcePicker.sourceLabel' => ({required Object source}) => 'Источник: ${source}',
 			'sourcePicker.change' => 'Изменить',
 			'sourcePicker.playbackFailedTitle' => 'Не удалось воспроизвести этот источник.',

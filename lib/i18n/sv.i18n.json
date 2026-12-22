@@ -373,6 +373,14 @@
     "optimizedForStreaming": "Optimerad för streaming",
     "has64bitOffsets": "64-bit offset"
   },
+  "detailActions": {
+    "watchlist": "Lista",
+    "trailer": "Trailer",
+    "watched": "Sedd",
+    "download": "Hämta",
+    "more": "Mer",
+    "timeLeft": "${time} kvar"
+  },
   "mediaMenu": {
     "watch": "Titta",
     "manage": "Hantera",
@@ -1489,6 +1497,7 @@
     "noneReachableTitle": "Ingen källa går att nå just nu.",
     "reauthRequiredTitle": "Logga in igen för att nå den här titeln.",
     "manageServers": "Hantera servrar",
+    "source": "Källa",
     "sourceLabel": "Källa: ${source}",
     "change": "Ändra",
     "playbackFailedTitle": "Den här källan kunde inte spelas upp.",
