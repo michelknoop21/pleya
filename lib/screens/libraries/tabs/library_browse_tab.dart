@@ -1081,11 +1081,13 @@ class _LibraryBrowseTabState extends BaseLibraryTabState<MediaItem, LibraryBrows
       _selectedFilters = Map.of(filters);
     });
 
-    final storage = await StorageService.getInstance();
-    await storage.saveLibraryFilters(filters, sectionId: widget.library.globalKey);
-
+    // Load before saving: the load raises the loading state in this same frame,
+    // so the screen never shows "empty" for a filter set it has not asked yet.
     unawaited(_loadItems());
     unawaited(_loadFirstCharacters());
+
+    final storage = await StorageService.getInstance();
+    await storage.saveLibraryFilters(filters, sectionId: widget.library.globalKey);
   }
 
   void _showSortBottomSheet() {
@@ -1938,15 +1940,21 @@ class _LibraryBrowseTabState extends BaseLibraryTabState<MediaItem, LibraryBrows
     }
 
     if (totalSize == 0 && !isLoading) {
-      if (_selectedFilters.isNotEmpty) {
-        // The library has titles; the filters hide them. Say so, and offer the way out.
+      // Not while a Jellyfin letter is chosen: then the letter may be the
+      // cause, and clearing the filters would throw a choice away for nothing.
+      if (_selectedFilters.isNotEmpty && _jellyfinAlphaPrefix == null) {
+        // The library has titles; the filters hide them. Say so, and offer the
+        // way out. On TV the remote stays on the chips, where Filters clears
+        // them: Down from a chip does nothing over an empty grid, so a button
+        // here could be seen and not reached.
+        final clear = PlatformDetector.isTV() ? null : () => unawaited(_applyFilters(const {}));
         return [
           SliverFillRemaining(
             child: StateView.empty(
               icon: Symbols.filter_alt_off_rounded,
               title: t.unifiedCatalog.states.filterEmptyTitle,
               message: t.unifiedCatalog.states.filterEmptyBody,
-              onRetry: () => unawaited(_applyFilters(const {})),
+              onRetry: clear,
               retryLabel: t.unifiedCatalog.states.clearFilters,
             ),
           ),

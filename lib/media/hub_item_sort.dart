@@ -1,3 +1,4 @@
+import '../utils/title_normalizer.dart';
 import 'media_item.dart';
 import 'media_sort.dart';
 
@@ -9,7 +10,8 @@ import 'media_sort.dart';
 Object? _hubSortValue(MediaItem item, String key) {
   int? positive(int? value) => value != null && value > 0 ? value : null;
   return switch (key) {
-    'titleSort' || 'title' => switch ((item.titleSort ?? item.title ?? '').trim().toLowerCase()) {
+    // The reading the catalogue sorts on, so a hub and a wall agree.
+    'titleSort' || 'title' => switch (normalizeTitleForMatching(item.titleSort ?? item.title)) {
       '' => null,
       final title => title,
     },
@@ -19,9 +21,9 @@ Object? _hubSortValue(MediaItem item, String key) {
     'originallyAvailableAt' =>
       DateTime.tryParse(item.originallyAvailableAt ?? '') ??
           (positive(item.year) == null ? null : DateTime(item.year!)),
-    'year' => positive(item.year),
+    'year' || 'productionYear' => positive(item.year),
     'rating' => item.rating,
-    'duration' => positive(item.durationMs),
+    'duration' || 'runtime' => positive(item.durationMs),
     'lastViewedAt' => positive(item.lastViewedAt),
     'viewCount' => positive(item.viewCount),
     _ => null,
@@ -34,8 +36,10 @@ const Set<String> _hubSortKeys = {
   'addedAt',
   'originallyAvailableAt',
   'year',
+  'productionYear',
   'rating',
   'duration',
+  'runtime',
   'lastViewedAt',
   'viewCount',
 };

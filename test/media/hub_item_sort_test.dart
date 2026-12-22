@@ -54,6 +54,12 @@ void main() {
     expect(_titles(sortHubItems(items, 'lastViewedAt', descending: true)), ['B', 'C', 'A']);
   });
 
+  test('equal values keep the order the server gave', () {
+    final items = [_film('B', year: 2000), _film('A', year: 2000), _film('C', year: 1999)];
+    expect(_titles(sortHubItems(items, 'year', descending: true)), ['B', 'A', 'C']);
+    expect(_titles(sortHubItems(items, 'productionYear', descending: false)), ['C', 'B', 'A']);
+  });
+
   test('a title without a value comes last in either direction', () {
     final items = [_film('Unknown'), _film('Old', year: 1990), _film('New', year: 2020)];
     expect(_titles(sortHubItems(items, 'year', descending: false)), ['Old', 'New', 'Unknown']);
