@@ -8,10 +8,14 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 
 Roadmap A-06, branch `claude/app-nul-van-nul`.
 
-- Een serie of seizoen met 0 van 0 afleveringen telde als gezien: vinkje, "gezien" in het menu en
+- Een serie, seizoen of collectie met 0 van 0 telde als gezien: vinkje, "gezien" in het menu en
   weggelaten uit "niet gezien". Dat geldt nu voor geen enkele bron meer.
-- De offline bibliotheek en de bronregel gebruiken dezelfde regel als de rest van de app. Een serie die
-  je deels zag, staat daar dus ook niet meer op gezien.
+- De lokale bibliotheek gebruikt dezelfde regel als de rest van de app, dus ook de filters in de
+  catalogus en de bibliotheek als die aan staat. De bronregel ook. Een serie die je deels zag, staat
+  daar niet meer op gezien.
+- Een nieuwe scan ververst het aantal afleveringen samen met het aantal gezien. Een uitgekeken serie
+  blijft zo gezien als er een aflevering verdwijnt.
+- Heeft een titel op een server geen afleveringen en op een andere wel, dan telt de gevulde kopie.
 
 ## [2026-12-22] iPhone-speler: één paneel voor ondertitels, audio en kwaliteit
 
