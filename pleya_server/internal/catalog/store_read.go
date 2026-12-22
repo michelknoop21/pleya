@@ -394,7 +394,6 @@ func (s *Store) attachCounts(ctx context.Context, reader itemReader, ids []id.ID
 			}
 			if item.Kind == "show" {
 				item.EpisodeCount = &zero
-				item.WatchedEpisodeCount = &zero
 			}
 		}
 	}
@@ -443,13 +442,46 @@ func (s *Store) attachCounts(ctx context.Context, reader itemReader, ids []id.ID
 		if item := byID[show]; item != nil && item.Kind == "show" {
 			c := int(n)
 			item.EpisodeCount = &c
-			// Er is in PS-2 geen kijkstatus, dus niets is gekeken. Nul is hier
-			// het feitelijke antwoord en niet een plaatshouder.
-			zero := 0
-			item.WatchedEpisodeCount = &zero
 		}
 	}
 	return epRows.Err()
+}
+
+// WatchedEpisodeCounts telt per serie hoeveel afleveringen subject gezien heeft,
+// in één query voor de hele groep. Een serie zonder gekeken aflevering ontbreekt
+// in het antwoord.
+//
+// Eén kijkstatusrij per aflevering, dus meer versies tellen niet dubbel.
+// Bonusmateriaal telt niet mee, net als in episode_count. Het recht op de serie
+// heeft de aanroeper al getoetst; de afleveringen delen haar bibliotheek
+// (zie ItemTree) en de query eist dat zelf ook.
+func (s *Store) WatchedEpisodeCounts(ctx context.Context, subject id.ID, shows []id.ID) (map[id.ID]int, error) {
+	out := map[id.ID]int{}
+	if len(shows) == 0 {
+		return out, nil
+	}
+	rows, err := s.pool.Query(ctx, `
+		SELECT show.id, count(*)
+		FROM media_items show
+		JOIN media_items season ON season.parent_id = show.id
+		JOIN media_items episode ON episode.parent_id = season.id
+		JOIN watch_states w ON w.item_id = episode.id AND w.subject = $1 AND w.watched
+		WHERE show.id = ANY($2) AND show.kind = 'show' AND episode.kind = 'episode'
+		  AND episode.library_id = show.library_id AND `+ordinaryItemSQL("episode")+`
+		GROUP BY show.id`, subject, shows)
+	if err != nil {
+		return nil, fmt.Errorf("gekeken afleveringen tellen: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var show id.ID
+		var n int64
+		if err := rows.Scan(&show, &n); err != nil {
+			return nil, fmt.Errorf("gekeken afleveringen tellen: %w", err)
+		}
+		out[show] = int(n)
+	}
+	return out, rows.Err()
 }
 
 // Count telt de items die aan de voorwaarden van q voldoen (filters inbegrepen),

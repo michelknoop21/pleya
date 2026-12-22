@@ -552,31 +552,30 @@ type ItemPage struct {
 // andere namen draagt is toegestaan.
 func mapItem(it catalog.Item) Item {
 	out := Item{
-		ID:                  it.ID.String(),
-		Kind:                it.Kind,
-		Title:               it.Title,
-		SortTitle:           optString(it.SortTitle),
-		Year:                it.Year,
-		AddedAt:             formatTime(it.AddedAt),
-		Summary:             it.Summary,
-		Genres:              it.Genres,
-		ContentRating:       it.ContentRating,
-		People:              mapPeople(it.People),
-		DurationMs:          it.DurationMs,
-		ParentID:            optID(it.ParentID),
-		Index:               it.Index,
-		ChildCount:          it.ChildCount,
-		EpisodeCount:        it.EpisodeCount,
-		WatchedEpisodeCount: it.WatchedEpisodeCount,
-		ExternalIDs:         mapExternalIDs(it.ExternalIDs),
-		AppliedExternalIDs:  mapExternalIDs(it.AppliedExternalIDs),
+		ID:                 it.ID.String(),
+		Kind:               it.Kind,
+		Title:              it.Title,
+		SortTitle:          optString(it.SortTitle),
+		Year:               it.Year,
+		AddedAt:            formatTime(it.AddedAt),
+		Summary:            it.Summary,
+		Genres:             it.Genres,
+		ContentRating:      it.ContentRating,
+		People:             mapPeople(it.People),
+		DurationMs:         it.DurationMs,
+		ParentID:           optID(it.ParentID),
+		Index:              it.Index,
+		ChildCount:         it.ChildCount,
+		EpisodeCount:       it.EpisodeCount,
+		ExternalIDs:        mapExternalIDs(it.ExternalIDs),
+		AppliedExternalIDs: mapExternalIDs(it.AppliedExternalIDs),
 		Artwork: Artwork{
 			PosterID:   optID(it.PosterID),
 			BackdropID: optID(it.BackdropID),
 		},
 		Versions: make([]Version, 0, len(it.Versions)),
-		// Er is in PS-2 geen kijkstatus. Een item dat de identiteit nooit heeft
-		// aangeraakt draagt user_state: null, en dat is elk item.
+		// UserState en WatchedEpisodeCount verschillen per aanvrager; die zet
+		// hydrateItems erop.
 		UserState: nil,
 	}
 
