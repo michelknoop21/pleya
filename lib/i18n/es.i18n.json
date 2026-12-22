@@ -460,6 +460,18 @@
     "unmuteButton": "Activar sonido",
     "settingsButton": "Ajustes de reproducción",
     "tracksButton": "Audio y subtítulos",
+    "tracksPanel": {
+      "button": "Audio, subtítulos y calidad",
+      "size": "Tamaño",
+      "sizeExtraSmall": "Muy pequeño",
+      "sizeSmall": "Pequeño",
+      "sizeMedium": "Mediano",
+      "sizeLarge": "Grande",
+      "sizeExtraLarge": "Muy grande",
+      "delay": "Retraso",
+      "originalOnly": "Esta fuente solo se reproduce en calidad original",
+      "loading": "Cargando pistas"
+    },
     "chaptersButton": "Capítulos",
     "versionsButton": "Versiones de video",
     "versionQualityButton": "Versión y calidad",

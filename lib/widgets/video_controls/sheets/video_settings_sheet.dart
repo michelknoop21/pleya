@@ -42,6 +42,7 @@ import '../../../i18n/strings.g.dart';
 import '../../../automation/automation_ids.dart';
 import '../../../automation/automation_node.dart';
 import 'base_video_control_sheet.dart';
+import 'phone_sync_bar.dart';
 import 'version_quality_sheet.dart';
 
 /// Where the compact audio/subtitle sync bar sits, and how big it is.
@@ -76,6 +77,9 @@ class _SettingsMenuItem extends StatelessWidget {
   final bool isHighlighted;
   final bool allowValueOverflow;
 
+  /// Caps the value, so a long one leaves room for [title] on a phone.
+  final double? maxValueWidth;
+
   const _SettingsMenuItem({
     required this.icon,
     required this.title,
@@ -83,6 +87,7 @@ class _SettingsMenuItem extends StatelessWidget {
     required this.onTap,
     this.isHighlighted = false,
     this.allowValueOverflow = false,
+    this.maxValueWidth,
   });
 
   @override
@@ -100,7 +105,15 @@ class _SettingsMenuItem extends StatelessWidget {
       trailing: Row(
         mainAxisSize: .min,
         children: [
-          if (allowValueOverflow) Flexible(child: valueWidget) else valueWidget,
+          if (maxValueWidth case final maxWidth?)
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxWidth),
+              child: valueWidget,
+            )
+          else if (allowValueOverflow)
+            Flexible(child: valueWidget)
+          else
+            valueWidget,
           const SizedBox(width: 8),
           AppIcon(Symbols.chevron_right_rounded, fill: 1, color: t.textMuted),
         ],
@@ -165,6 +178,10 @@ class VideoSettingsSheet extends StatefulWidget {
   final ValueChanged<int>? onVersionSelected;
   final ValueChanged<TranscodeQualityPreset>? onQualitySelected;
 
+  /// Opens the iPhone's one tracks and quality panel instead of the picker in
+  /// this sheet. Null on every other device.
+  final VoidCallback? onOpenQualityPanel;
+
   /// Optional shader service for MPV shader control
   final ShaderService? shaderService;
 
@@ -203,6 +220,7 @@ class VideoSettingsSheet extends StatefulWidget {
     this.sourceDurationMs,
     this.onVersionSelected,
     this.onQualitySelected,
+    this.onOpenQualityPanel,
     this.shaderService,
     this.onShaderChanged,
     this.isAmbientLightingEnabled = false,
@@ -330,8 +348,25 @@ class _VideoSettingsSheetState extends State<VideoSettingsSheet> {
     final isSubtitle = view == _SettingsView.subtitleSync;
     final title = isSubtitle ? t.videoSettings.subtitleSync : t.videoSettings.audioSync;
     final icon = isSubtitle ? Symbols.subtitles_rounded : Symbols.sync_rounded;
-    final propertyName = isSubtitle ? 'sub-delay' : 'audio-delay';
+    final propertyName = syncPropertyName(isSubtitle: isSubtitle);
     final initialOffset = isSubtitle ? _subtitleSyncOffset : _audioSyncOffset;
+
+    if (PlatformDetector.isIPhone(context)) {
+      controller
+          .show(
+            alignment: kPhoneSyncBarAlignment,
+            constraints: kPhoneSyncBarConstraints,
+            builder: (_) => PhoneSyncBar(
+              player: widget.player,
+              isSubtitle: isSubtitle,
+              initialOffset: initialOffset,
+              onSyncOffsetChanged: widget.onSyncOffsetChanged,
+            ),
+          )
+          .whenComplete(() => widget.onStartAutoHide?.call());
+      Future.microtask(() => widget.onCancelAutoHide?.call());
+      return;
+    }
 
     // Created here so we can pass it as initialFocusNode to the overlay sheet,
     // ensuring the slider gets focus when the bar opens. Disposed by _CompactSyncBar.
@@ -352,15 +387,8 @@ class _VideoSettingsSheetState extends State<VideoSettingsSheet> {
             propertyName: propertyName,
             initialOffset: initialOffset,
             sliderFocusNode: sliderFocusNode,
-            onOffsetChanged: (offset) async {
-              final settings = SettingsService.instance;
-              if (isSubtitle) {
-                await settings.write(SettingsService.subtitleSyncOffset, offset);
-              } else {
-                await settings.write(SettingsService.audioSyncOffset, offset);
-              }
-              widget.onSyncOffsetChanged?.call(propertyName, offset);
-            },
+            onOffsetChanged: (offset) =>
+                storeSyncOffset(offset, isSubtitle: isSubtitle, onChanged: widget.onSyncOffsetChanged),
           ),
         )
         .whenComplete(() {
@@ -547,7 +575,8 @@ class _VideoSettingsSheetState extends State<VideoSettingsSheet> {
               title: _versionQualityTitle(),
               valueText: _versionQualityValueText(),
               allowValueOverflow: true,
-              onTap: () => _navigateTo(_SettingsView.versionQuality),
+              maxValueWidth: widget.onOpenQualityPanel == null ? null : 160,
+              onTap: widget.onOpenQualityPanel ?? () => _navigateTo(_SettingsView.versionQuality),
             ),
           ),
 

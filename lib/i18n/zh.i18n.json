@@ -460,6 +460,18 @@
     "unmuteButton": "取消静音",
     "settingsButton": "播放设置",
     "tracksButton": "音频和字幕",
+    "tracksPanel": {
+      "button": "音频、字幕和画质",
+      "size": "大小",
+      "sizeExtraSmall": "特小",
+      "sizeSmall": "小",
+      "sizeMedium": "中",
+      "sizeLarge": "大",
+      "sizeExtraLarge": "特大",
+      "delay": "延迟",
+      "originalOnly": "此来源仅以原始画质播放",
+      "loading": "正在加载音轨和字幕"
+    },
     "chaptersButton": "章节",
     "versionsButton": "视频版本",
     "versionQualityButton": "版本与画质",

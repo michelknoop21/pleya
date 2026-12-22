@@ -460,6 +460,18 @@
     "unmuteButton": "Riattiva audio",
     "settingsButton": "Impostazioni di riproduzione",
     "tracksButton": "Audio e sottotitoli",
+    "tracksPanel": {
+      "button": "Audio, sottotitoli e qualità",
+      "size": "Dimensione",
+      "sizeExtraSmall": "Molto piccola",
+      "sizeSmall": "Piccola",
+      "sizeMedium": "Media",
+      "sizeLarge": "Grande",
+      "sizeExtraLarge": "Molto grande",
+      "delay": "Ritardo",
+      "originalOnly": "Questa sorgente viene riprodotta solo in qualità originale",
+      "loading": "Caricamento delle tracce"
+    },
     "chaptersButton": "Capitoli",
     "versionsButton": "Versioni video",
     "versionQualityButton": "Versione e qualità",

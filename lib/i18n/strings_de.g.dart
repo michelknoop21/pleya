@@ -622,6 +622,7 @@ class _TranslationsVideoControlsDe extends TranslationsVideoControlsEn {
 	@override String get unmuteButton => 'Stummschaltung aufheben';
 	@override String get settingsButton => 'Wiedergabeeinstellungen';
 	@override String get tracksButton => 'Audio und Untertitel';
+	@override late final _TranslationsVideoControlsTracksPanelDe tracksPanel = _TranslationsVideoControlsTracksPanelDe._(_root);
 	@override String get chaptersButton => 'Kapitel';
 	@override String get versionsButton => 'Videoversionen';
 	@override String get versionQualityButton => 'Version & Qualität';
@@ -1973,6 +1974,25 @@ class _TranslationsHotkeysActionsDe extends TranslationsHotkeysActionsEn {
 	@override String get screenshot => 'Screenshot aufnehmen';
 }
 
+// Path: videoControls.tracksPanel
+class _TranslationsVideoControlsTracksPanelDe extends TranslationsVideoControlsTracksPanelEn {
+	_TranslationsVideoControlsTracksPanelDe._(TranslationsDe root) : this._root = root, super.internal(root);
+
+	final TranslationsDe _root; // ignore: unused_field
+
+	// Translations
+	@override String get button => 'Audio, Untertitel und Qualität';
+	@override String get size => 'Größe';
+	@override String get sizeExtraSmall => 'Sehr klein';
+	@override String get sizeSmall => 'Klein';
+	@override String get sizeMedium => 'Mittel';
+	@override String get sizeLarge => 'Groß';
+	@override String get sizeExtraLarge => 'Sehr groß';
+	@override String get delay => 'Verzögerung';
+	@override String get originalOnly => 'Diese Quelle spielt nur in Originalqualität';
+	@override String get loading => 'Spuren werden geladen';
+}
+
 // Path: videoControls.pipErrors
 class _TranslationsVideoControlsPipErrorsDe extends TranslationsVideoControlsPipErrorsEn {
 	_TranslationsVideoControlsPipErrorsDe._(TranslationsDe root) : this._root = root, super.internal(root);
@@ -2775,6 +2795,16 @@ extension on TranslationsDe {
 			'videoControls.unmuteButton' => 'Stummschaltung aufheben',
 			'videoControls.settingsButton' => 'Wiedergabeeinstellungen',
 			'videoControls.tracksButton' => 'Audio und Untertitel',
+			'videoControls.tracksPanel.button' => 'Audio, Untertitel und Qualität',
+			'videoControls.tracksPanel.size' => 'Größe',
+			'videoControls.tracksPanel.sizeExtraSmall' => 'Sehr klein',
+			'videoControls.tracksPanel.sizeSmall' => 'Klein',
+			'videoControls.tracksPanel.sizeMedium' => 'Mittel',
+			'videoControls.tracksPanel.sizeLarge' => 'Groß',
+			'videoControls.tracksPanel.sizeExtraLarge' => 'Sehr groß',
+			'videoControls.tracksPanel.delay' => 'Verzögerung',
+			'videoControls.tracksPanel.originalOnly' => 'Diese Quelle spielt nur in Originalqualität',
+			'videoControls.tracksPanel.loading' => 'Spuren werden geladen',
 			'videoControls.chaptersButton' => 'Kapitel',
 			'videoControls.versionsButton' => 'Videoversionen',
 			'videoControls.versionQualityButton' => 'Version & Qualität',
@@ -2847,6 +2877,8 @@ extension on TranslationsDe {
 			'messages.libraryScanning' => ({required Object title}) => 'Scanne „${title}“...',
 			'messages.libraryScanStarted' => ({required Object title}) => 'Mediathekscan gestartet für „${title}“',
 			'messages.libraryScanFailed' => 'Fehler beim Scannen der Mediathek',
+			_ => null,
+		} ?? switch (path) {
 			'messages.metadataRefreshing' => ({required Object title}) => 'Metadaten werden aktualisiert für „${title}“...',
 			'messages.metadataRefreshStarted' => ({required Object title}) => 'Metadaten-Aktualisierung gestartet für „${title}“',
 			'messages.metadataRefreshFailed' => 'Metadaten konnten nicht aktualisiert werden',
@@ -2857,8 +2889,6 @@ extension on TranslationsDe {
 			'messages.noEpisodesFoundGeneral' => 'Keine Episoden gefunden',
 			'messages.episodesLoadFailed' => 'Episoden konnten nicht geladen werden',
 			'messages.noResultsFound' => 'Keine Ergebnisse gefunden',
-			_ => null,
-		} ?? switch (path) {
 			'messages.sleepTimerSet' => ({required Object label}) => 'Sleep-Timer gesetzt auf ${label}',
 			'messages.noItemsAvailable' => 'Keine Elemente verfügbar',
 			'messages.failedToCreatePlayQueueNoItems' => 'Wiedergabewarteschlange konnte nicht erstellt werden – keine Elemente',
@@ -3361,6 +3391,8 @@ extension on TranslationsDe {
 			'shaders.deleteShaderConfirm' => ({required Object name}) => '"${name}" löschen?',
 			'companionRemote.title' => 'Companion-Fernbedienung',
 			'companionRemote.connectedTo' => ({required Object name}) => 'Verbunden mit ${name}',
+			_ => null,
+		} ?? switch (path) {
 			'companionRemote.unknownDevice' => 'Unbekanntes Gerät',
 			'companionRemote.session.startingServer' => 'Remote-Server wird gestartet...',
 			'companionRemote.session.failedToCreate' => 'Remote-Server konnte nicht gestartet werden:',
@@ -3371,8 +3403,6 @@ extension on TranslationsDe {
 			'companionRemote.session.serverRunningDescription' => 'Mobilgeräte in deinem Netzwerk können sich mit dieser App verbinden',
 			'companionRemote.session.serverStoppedDescription' => 'Starte den Server, um Mobilgeräten die Verbindung zu ermöglichen',
 			'companionRemote.session.usePhoneToControl' => 'Verwende dein Mobilgerät, um diese App zu steuern',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.session.startServer' => 'Server starten',
 			'companionRemote.session.stopServer' => 'Server stoppen',
 			'companionRemote.session.minimize' => 'Minimieren',

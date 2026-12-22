@@ -622,6 +622,7 @@ class _TranslationsVideoControlsPt extends TranslationsVideoControlsEn {
 	@override String get unmuteButton => 'Ativar som';
 	@override String get settingsButton => 'Configurações de Reprodução';
 	@override String get tracksButton => 'Áudio e Legendas';
+	@override late final _TranslationsVideoControlsTracksPanelPt tracksPanel = _TranslationsVideoControlsTracksPanelPt._(_root);
 	@override String get chaptersButton => 'Capítulos';
 	@override String get versionsButton => 'Versões do vídeo';
 	@override String get versionQualityButton => 'Versão e qualidade';
@@ -1973,6 +1974,25 @@ class _TranslationsHotkeysActionsPt extends TranslationsHotkeysActionsEn {
 	@override String get screenshot => 'Capturar tela';
 }
 
+// Path: videoControls.tracksPanel
+class _TranslationsVideoControlsTracksPanelPt extends TranslationsVideoControlsTracksPanelEn {
+	_TranslationsVideoControlsTracksPanelPt._(TranslationsPt root) : this._root = root, super.internal(root);
+
+	final TranslationsPt _root; // ignore: unused_field
+
+	// Translations
+	@override String get button => 'Áudio, legendas e qualidade';
+	@override String get size => 'Tamanho';
+	@override String get sizeExtraSmall => 'Muito pequeno';
+	@override String get sizeSmall => 'Pequeno';
+	@override String get sizeMedium => 'Médio';
+	@override String get sizeLarge => 'Grande';
+	@override String get sizeExtraLarge => 'Muito grande';
+	@override String get delay => 'Atraso';
+	@override String get originalOnly => 'Esta fonte só é reproduzida na qualidade original';
+	@override String get loading => 'Carregando faixas';
+}
+
 // Path: videoControls.pipErrors
 class _TranslationsVideoControlsPipErrorsPt extends TranslationsVideoControlsPipErrorsEn {
 	_TranslationsVideoControlsPipErrorsPt._(TranslationsPt root) : this._root = root, super.internal(root);
@@ -2775,6 +2795,16 @@ extension on TranslationsPt {
 			'videoControls.unmuteButton' => 'Ativar som',
 			'videoControls.settingsButton' => 'Configurações de Reprodução',
 			'videoControls.tracksButton' => 'Áudio e Legendas',
+			'videoControls.tracksPanel.button' => 'Áudio, legendas e qualidade',
+			'videoControls.tracksPanel.size' => 'Tamanho',
+			'videoControls.tracksPanel.sizeExtraSmall' => 'Muito pequeno',
+			'videoControls.tracksPanel.sizeSmall' => 'Pequeno',
+			'videoControls.tracksPanel.sizeMedium' => 'Médio',
+			'videoControls.tracksPanel.sizeLarge' => 'Grande',
+			'videoControls.tracksPanel.sizeExtraLarge' => 'Muito grande',
+			'videoControls.tracksPanel.delay' => 'Atraso',
+			'videoControls.tracksPanel.originalOnly' => 'Esta fonte só é reproduzida na qualidade original',
+			'videoControls.tracksPanel.loading' => 'Carregando faixas',
 			'videoControls.chaptersButton' => 'Capítulos',
 			'videoControls.versionsButton' => 'Versões do vídeo',
 			'videoControls.versionQualityButton' => 'Versão e qualidade',
@@ -2847,6 +2877,8 @@ extension on TranslationsPt {
 			'messages.libraryScanning' => ({required Object title}) => 'Escaneando "${title}"...',
 			'messages.libraryScanStarted' => ({required Object title}) => 'Escaneamento da biblioteca iniciado para "${title}"',
 			'messages.libraryScanFailed' => 'Falha ao escanear biblioteca',
+			_ => null,
+		} ?? switch (path) {
 			'messages.metadataRefreshing' => ({required Object title}) => 'Atualizando metadados de "${title}"...',
 			'messages.metadataRefreshStarted' => ({required Object title}) => 'Atualização de metadados iniciada para "${title}"',
 			'messages.metadataRefreshFailed' => 'Falha ao atualizar metadados',
@@ -2857,8 +2889,6 @@ extension on TranslationsPt {
 			'messages.noEpisodesFoundGeneral' => 'Nenhum episódio encontrado',
 			'messages.episodesLoadFailed' => 'Não foi possível carregar os episódios',
 			'messages.noResultsFound' => 'Nenhum resultado encontrado',
-			_ => null,
-		} ?? switch (path) {
 			'messages.sleepTimerSet' => ({required Object label}) => 'Timer de sono definido para ${label}',
 			'messages.noItemsAvailable' => 'Nenhum item disponível',
 			'messages.failedToCreatePlayQueueNoItems' => 'Falha ao criar fila de reprodução - sem itens',
@@ -3361,6 +3391,8 @@ extension on TranslationsPt {
 			'shaders.deleteShaderConfirm' => ({required Object name}) => 'Excluir "${name}"?',
 			'companionRemote.title' => 'Controle Remoto',
 			'companionRemote.connectedTo' => ({required Object name}) => 'Conectado a ${name}',
+			_ => null,
+		} ?? switch (path) {
 			'companionRemote.unknownDevice' => 'Dispositivo desconhecido',
 			'companionRemote.session.startingServer' => 'A iniciar servidor remoto...',
 			'companionRemote.session.failedToCreate' => 'Falha ao iniciar o servidor remoto:',
@@ -3371,8 +3403,6 @@ extension on TranslationsPt {
 			'companionRemote.session.serverRunningDescription' => 'Dispositivos móveis na sua rede podem se conectar a este app',
 			'companionRemote.session.serverStoppedDescription' => 'Inicie o servidor para permitir que dispositivos móveis se conectem',
 			'companionRemote.session.usePhoneToControl' => 'Use o seu dispositivo móvel para controlar esta aplicação',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.session.startServer' => 'Iniciar servidor',
 			'companionRemote.session.stopServer' => 'Parar servidor',
 			'companionRemote.session.minimize' => 'Minimizar',

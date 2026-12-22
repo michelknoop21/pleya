@@ -460,6 +460,18 @@
     "unmuteButton": "Включи звука",
     "settingsButton": "Настройки на възпроизвеждането",
     "tracksButton": "Аудио и субтитри",
+    "tracksPanel": {
+      "button": "Аудио, субтитри и качество",
+      "size": "Размер",
+      "sizeExtraSmall": "Много малък",
+      "sizeSmall": "Малък",
+      "sizeMedium": "Среден",
+      "sizeLarge": "Голям",
+      "sizeExtraLarge": "Много голям",
+      "delay": "Забавяне",
+      "originalOnly": "Този източник се възпроизвежда само в оригинално качество",
+      "loading": "Зареждане на пистите"
+    },
     "chaptersButton": "Глави",
     "versionsButton": "Видео версии",
     "versionQualityButton": "Версия и качество",

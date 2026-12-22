@@ -460,6 +460,18 @@
     "unmuteButton": "Slå lyd til",
     "settingsButton": "Afspilningsindstillinger",
     "tracksButton": "Lyd og undertekster",
+    "tracksPanel": {
+      "button": "Lyd, undertekster og kvalitet",
+      "size": "Størrelse",
+      "sizeExtraSmall": "Meget lille",
+      "sizeSmall": "Lille",
+      "sizeMedium": "Mellem",
+      "sizeLarge": "Stor",
+      "sizeExtraLarge": "Meget stor",
+      "delay": "Forsinkelse",
+      "originalOnly": "Denne kilde afspilles kun i original kvalitet",
+      "loading": "Indlæser spor"
+    },
     "chaptersButton": "Kapitler",
     "versionsButton": "Videoversioner",
     "versionQualityButton": "Version og kvalitet",

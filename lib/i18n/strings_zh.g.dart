@@ -622,6 +622,7 @@ class _TranslationsVideoControlsZh extends TranslationsVideoControlsEn {
 	@override String get unmuteButton => '取消静音';
 	@override String get settingsButton => '播放设置';
 	@override String get tracksButton => '音频和字幕';
+	@override late final _TranslationsVideoControlsTracksPanelZh tracksPanel = _TranslationsVideoControlsTracksPanelZh._(_root);
 	@override String get chaptersButton => '章节';
 	@override String get versionsButton => '视频版本';
 	@override String get versionQualityButton => '版本与画质';
@@ -1973,6 +1974,25 @@ class _TranslationsHotkeysActionsZh extends TranslationsHotkeysActionsEn {
 	@override String get screenshot => '截图';
 }
 
+// Path: videoControls.tracksPanel
+class _TranslationsVideoControlsTracksPanelZh extends TranslationsVideoControlsTracksPanelEn {
+	_TranslationsVideoControlsTracksPanelZh._(TranslationsZh root) : this._root = root, super.internal(root);
+
+	final TranslationsZh _root; // ignore: unused_field
+
+	// Translations
+	@override String get button => '音频、字幕和画质';
+	@override String get size => '大小';
+	@override String get sizeExtraSmall => '特小';
+	@override String get sizeSmall => '小';
+	@override String get sizeMedium => '中';
+	@override String get sizeLarge => '大';
+	@override String get sizeExtraLarge => '特大';
+	@override String get delay => '延迟';
+	@override String get originalOnly => '此来源仅以原始画质播放';
+	@override String get loading => '正在加载音轨和字幕';
+}
+
 // Path: videoControls.pipErrors
 class _TranslationsVideoControlsPipErrorsZh extends TranslationsVideoControlsPipErrorsEn {
 	_TranslationsVideoControlsPipErrorsZh._(TranslationsZh root) : this._root = root, super.internal(root);
@@ -2775,6 +2795,16 @@ extension on TranslationsZh {
 			'videoControls.unmuteButton' => '取消静音',
 			'videoControls.settingsButton' => '播放设置',
 			'videoControls.tracksButton' => '音频和字幕',
+			'videoControls.tracksPanel.button' => '音频、字幕和画质',
+			'videoControls.tracksPanel.size' => '大小',
+			'videoControls.tracksPanel.sizeExtraSmall' => '特小',
+			'videoControls.tracksPanel.sizeSmall' => '小',
+			'videoControls.tracksPanel.sizeMedium' => '中',
+			'videoControls.tracksPanel.sizeLarge' => '大',
+			'videoControls.tracksPanel.sizeExtraLarge' => '特大',
+			'videoControls.tracksPanel.delay' => '延迟',
+			'videoControls.tracksPanel.originalOnly' => '此来源仅以原始画质播放',
+			'videoControls.tracksPanel.loading' => '正在加载音轨和字幕',
 			'videoControls.chaptersButton' => '章节',
 			'videoControls.versionsButton' => '视频版本',
 			'videoControls.versionQualityButton' => '版本与画质',
@@ -2847,6 +2877,8 @@ extension on TranslationsZh {
 			'messages.libraryScanning' => ({required Object title}) => '正在扫描 “${title}”...',
 			'messages.libraryScanStarted' => ({required Object title}) => '已开始扫描 “${title}” 媒体库',
 			'messages.libraryScanFailed' => '无法扫描媒体库',
+			_ => null,
+		} ?? switch (path) {
 			'messages.metadataRefreshing' => ({required Object title}) => '正在刷新 “${title}” 的元数据...',
 			'messages.metadataRefreshStarted' => ({required Object title}) => '已开始刷新 “${title}” 的元数据',
 			'messages.metadataRefreshFailed' => '无法刷新元数据',
@@ -2857,8 +2889,6 @@ extension on TranslationsZh {
 			'messages.noEpisodesFoundGeneral' => '未找到剧集',
 			'messages.episodesLoadFailed' => '无法加载剧集',
 			'messages.noResultsFound' => '未找到结果',
-			_ => null,
-		} ?? switch (path) {
 			'messages.sleepTimerSet' => ({required Object label}) => '睡眠定时器已设置为 ${label}',
 			'messages.noItemsAvailable' => '没有可用的项目',
 			'messages.failedToCreatePlayQueueNoItems' => '创建播放队列失败 - 没有项目',
@@ -3361,6 +3391,8 @@ extension on TranslationsZh {
 			'shaders.deleteShaderConfirm' => ({required Object name}) => '删除"${name}"？',
 			'companionRemote.title' => '伴侣遥控',
 			'companionRemote.connectedTo' => ({required Object name}) => '已连接到 ${name}',
+			_ => null,
+		} ?? switch (path) {
 			'companionRemote.unknownDevice' => '未知设备',
 			'companionRemote.session.startingServer' => '正在启动远程服务器...',
 			'companionRemote.session.failedToCreate' => '启动远程服务器失败：',
@@ -3371,8 +3403,6 @@ extension on TranslationsZh {
 			'companionRemote.session.serverRunningDescription' => '网络上的移动设备可以连接到此应用',
 			'companionRemote.session.serverStoppedDescription' => '启动服务器以允许移动设备连接',
 			'companionRemote.session.usePhoneToControl' => '使用移动设备控制此应用',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.session.startServer' => '启动服务器',
 			'companionRemote.session.stopServer' => '停止服务器',
 			'companionRemote.session.minimize' => '最小化',

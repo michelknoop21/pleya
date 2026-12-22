@@ -460,6 +460,18 @@
     "unmuteButton": "Opphev demping",
     "settingsButton": "Avspillingsinnstillinger",
     "tracksButton": "Lyd og undertekster",
+    "tracksPanel": {
+      "button": "Lyd, undertekster og kvalitet",
+      "size": "Størrelse",
+      "sizeExtraSmall": "Svært liten",
+      "sizeSmall": "Liten",
+      "sizeMedium": "Middels",
+      "sizeLarge": "Stor",
+      "sizeExtraLarge": "Svært stor",
+      "delay": "Forsinkelse",
+      "originalOnly": "Denne kilden spilles bare av i original kvalitet",
+      "loading": "Laster inn spor"
+    },
     "chaptersButton": "Kapitler",
     "versionsButton": "Videoversjoner",
     "versionQualityButton": "Versjon og kvalitet",

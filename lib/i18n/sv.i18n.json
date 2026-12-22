@@ -460,6 +460,18 @@
     "unmuteButton": "Slå på ljud",
     "settingsButton": "Uppspelningsinställningar",
     "tracksButton": "Ljud och undertexter",
+    "tracksPanel": {
+      "button": "Ljud, undertexter och kvalitet",
+      "size": "Storlek",
+      "sizeExtraSmall": "Mycket liten",
+      "sizeSmall": "Liten",
+      "sizeMedium": "Medel",
+      "sizeLarge": "Stor",
+      "sizeExtraLarge": "Mycket stor",
+      "delay": "Fördröjning",
+      "originalOnly": "Den här källan spelas bara upp i originalkvalitet",
+      "loading": "Läser in spår"
+    },
     "chaptersButton": "Kapitel",
     "versionsButton": "Videoversioner",
     "versionQualityButton": "Version och kvalitet",

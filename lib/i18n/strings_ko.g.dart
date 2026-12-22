@@ -622,6 +622,7 @@ class _TranslationsVideoControlsKo extends TranslationsVideoControlsEn {
 	@override String get unmuteButton => '음소거 해제';
 	@override String get settingsButton => '재생 설정';
 	@override String get tracksButton => '오디오 및 자막';
+	@override late final _TranslationsVideoControlsTracksPanelKo tracksPanel = _TranslationsVideoControlsTracksPanelKo._(_root);
 	@override String get chaptersButton => '챕터';
 	@override String get versionsButton => '동영상 버전';
 	@override String get versionQualityButton => '버전 및 화질';
@@ -1973,6 +1974,25 @@ class _TranslationsHotkeysActionsKo extends TranslationsHotkeysActionsEn {
 	@override String get screenshot => '스크린샷 찍기';
 }
 
+// Path: videoControls.tracksPanel
+class _TranslationsVideoControlsTracksPanelKo extends TranslationsVideoControlsTracksPanelEn {
+	_TranslationsVideoControlsTracksPanelKo._(TranslationsKo root) : this._root = root, super.internal(root);
+
+	final TranslationsKo _root; // ignore: unused_field
+
+	// Translations
+	@override String get button => '오디오, 자막 및 화질';
+	@override String get size => '크기';
+	@override String get sizeExtraSmall => '아주 작게';
+	@override String get sizeSmall => '작게';
+	@override String get sizeMedium => '보통';
+	@override String get sizeLarge => '크게';
+	@override String get sizeExtraLarge => '아주 크게';
+	@override String get delay => '지연';
+	@override String get originalOnly => '이 소스는 원본 화질로만 재생됩니다';
+	@override String get loading => '트랙 불러오는 중';
+}
+
 // Path: videoControls.pipErrors
 class _TranslationsVideoControlsPipErrorsKo extends TranslationsVideoControlsPipErrorsEn {
 	_TranslationsVideoControlsPipErrorsKo._(TranslationsKo root) : this._root = root, super.internal(root);
@@ -2775,6 +2795,16 @@ extension on TranslationsKo {
 			'videoControls.unmuteButton' => '음소거 해제',
 			'videoControls.settingsButton' => '재생 설정',
 			'videoControls.tracksButton' => '오디오 및 자막',
+			'videoControls.tracksPanel.button' => '오디오, 자막 및 화질',
+			'videoControls.tracksPanel.size' => '크기',
+			'videoControls.tracksPanel.sizeExtraSmall' => '아주 작게',
+			'videoControls.tracksPanel.sizeSmall' => '작게',
+			'videoControls.tracksPanel.sizeMedium' => '보통',
+			'videoControls.tracksPanel.sizeLarge' => '크게',
+			'videoControls.tracksPanel.sizeExtraLarge' => '아주 크게',
+			'videoControls.tracksPanel.delay' => '지연',
+			'videoControls.tracksPanel.originalOnly' => '이 소스는 원본 화질로만 재생됩니다',
+			'videoControls.tracksPanel.loading' => '트랙 불러오는 중',
 			'videoControls.chaptersButton' => '챕터',
 			'videoControls.versionsButton' => '동영상 버전',
 			'videoControls.versionQualityButton' => '버전 및 화질',
@@ -2847,6 +2877,8 @@ extension on TranslationsKo {
 			'messages.libraryScanning' => ({required Object title}) => '"${title}"을(를) 스캔 중입니다...',
 			'messages.libraryScanStarted' => ({required Object title}) => '"${title}" 미디어 라이브러리 스캔 시작',
 			'messages.libraryScanFailed' => '미디어 라이브러리 스캔 실패',
+			_ => null,
+		} ?? switch (path) {
 			'messages.metadataRefreshing' => ({required Object title}) => '"${title}" 메타데이터 새로고침 중...',
 			'messages.metadataRefreshStarted' => ({required Object title}) => '"${title}" 메타데이터 새로고침 시작됨',
 			'messages.metadataRefreshFailed' => '메타데이터 새로고침 실패',
@@ -2857,8 +2889,6 @@ extension on TranslationsKo {
 			'messages.noEpisodesFoundGeneral' => '에피소드를 찾을 수 없습니다',
 			'messages.episodesLoadFailed' => '에피소드를 불러오지 못했습니다',
 			'messages.noResultsFound' => '결과를 찾을 수 없습니다',
-			_ => null,
-		} ?? switch (path) {
 			'messages.sleepTimerSet' => ({required Object label}) => '수면 타이머가 ${label}로 설정 되었습니다',
 			'messages.noItemsAvailable' => '사용 가능한 항목이 없습니다',
 			'messages.failedToCreatePlayQueueNoItems' => '재생 대기열 생성 실패 - 항목 없음',
@@ -3361,6 +3391,8 @@ extension on TranslationsKo {
 			'shaders.deleteShaderConfirm' => ({required Object name}) => '"${name}"을(를) 삭제하시겠습니까?',
 			'companionRemote.title' => '컴패니언 리모컨',
 			'companionRemote.connectedTo' => ({required Object name}) => '${name}에 연결됨',
+			_ => null,
+		} ?? switch (path) {
 			'companionRemote.unknownDevice' => '알 수 없는 기기',
 			'companionRemote.session.startingServer' => '원격 서버 시작 중...',
 			'companionRemote.session.failedToCreate' => '원격 서버를 시작하지 못했습니다:',
@@ -3371,8 +3403,6 @@ extension on TranslationsKo {
 			'companionRemote.session.serverRunningDescription' => '네트워크의 모바일 기기가 이 앱에 연결할 수 있습니다',
 			'companionRemote.session.serverStoppedDescription' => '모바일 기기의 연결을 허용하려면 서버를 시작하세요',
 			'companionRemote.session.usePhoneToControl' => '모바일 기기로 이 앱을 제어하세요',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.session.startServer' => '서버 시작',
 			'companionRemote.session.stopServer' => '서버 중지',
 			'companionRemote.session.minimize' => '최소화',

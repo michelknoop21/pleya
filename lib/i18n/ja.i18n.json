@@ -460,6 +460,18 @@
     "unmuteButton": "ミュート解除",
     "settingsButton": "再生設定",
     "tracksButton": "音声と字幕",
+    "tracksPanel": {
+      "button": "音声、字幕、画質",
+      "size": "サイズ",
+      "sizeExtraSmall": "極小",
+      "sizeSmall": "小",
+      "sizeMedium": "中",
+      "sizeLarge": "大",
+      "sizeExtraLarge": "特大",
+      "delay": "遅延",
+      "originalOnly": "このソースはオリジナル画質でのみ再生されます",
+      "loading": "トラックを読み込み中"
+    },
     "chaptersButton": "チャプター",
     "versionsButton": "動画バージョン",
     "versionQualityButton": "バージョンと画質",

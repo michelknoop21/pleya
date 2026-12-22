@@ -4,6 +4,20 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-22] iPhone-speler: één paneel voor ondertitels, audio en kwaliteit
+
+Keuze 5 van de UI-herziening van december (scherm I8), Roadmap A-10, branch
+`claude/speler-sporenpaneel`. Rij 20 in het iOS-register blijft open.
+
+- Eén knop opent één paneel met drie tabs. Tekstgrootte, vertraging en ondertitels zoeken staan erin;
+  tekstgrootte zat op de telefoon alleen in Instellingen.
+- Kiezen doet hetzelfde als voorheen: dezelfde spelersaanroepen en opgeslagen voorkeuren, ook offline.
+- De bediening blijft staan zolang het paneel of de vertragingsbalk open is. Tijdens het wisselen van
+  bron toont het paneel dat het laadt in plaats van de oude sporen.
+- De vertragingsbalk past nu op een iPhone in portret, en een lange versienaam drukt de titel in de
+  afspeelinstellingen op de iPhone niet meer weg.
+- iPad, Android-telefoon, desktop en tv houden hun eigen sheets en paneel.
+
 ## [2026-12-14] Unified: een serie die servers verschillend indelen
 
 Plex kan sinds 10 december gesplitste TMDB-series als één serie tonen, bijvoorbeeld Menendez als

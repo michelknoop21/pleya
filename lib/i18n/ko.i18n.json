@@ -460,6 +460,18 @@
     "unmuteButton": "음소거 해제",
     "settingsButton": "재생 설정",
     "tracksButton": "오디오 및 자막",
+    "tracksPanel": {
+      "button": "오디오, 자막 및 화질",
+      "size": "크기",
+      "sizeExtraSmall": "아주 작게",
+      "sizeSmall": "작게",
+      "sizeMedium": "보통",
+      "sizeLarge": "크게",
+      "sizeExtraLarge": "아주 크게",
+      "delay": "지연",
+      "originalOnly": "이 소스는 원본 화질로만 재생됩니다",
+      "loading": "트랙 불러오는 중"
+    },
     "chaptersButton": "챕터",
     "versionsButton": "동영상 버전",
     "versionQualityButton": "버전 및 화질",

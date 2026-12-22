@@ -622,6 +622,7 @@ class _TranslationsVideoControlsJa extends TranslationsVideoControlsEn {
 	@override String get unmuteButton => 'ミュート解除';
 	@override String get settingsButton => '再生設定';
 	@override String get tracksButton => '音声と字幕';
+	@override late final _TranslationsVideoControlsTracksPanelJa tracksPanel = _TranslationsVideoControlsTracksPanelJa._(_root);
 	@override String get chaptersButton => 'チャプター';
 	@override String get versionsButton => '動画バージョン';
 	@override String get versionQualityButton => 'バージョンと画質';
@@ -1973,6 +1974,25 @@ class _TranslationsHotkeysActionsJa extends TranslationsHotkeysActionsEn {
 	@override String get screenshot => 'スクリーンショットを撮る';
 }
 
+// Path: videoControls.tracksPanel
+class _TranslationsVideoControlsTracksPanelJa extends TranslationsVideoControlsTracksPanelEn {
+	_TranslationsVideoControlsTracksPanelJa._(TranslationsJa root) : this._root = root, super.internal(root);
+
+	final TranslationsJa _root; // ignore: unused_field
+
+	// Translations
+	@override String get button => '音声、字幕、画質';
+	@override String get size => 'サイズ';
+	@override String get sizeExtraSmall => '極小';
+	@override String get sizeSmall => '小';
+	@override String get sizeMedium => '中';
+	@override String get sizeLarge => '大';
+	@override String get sizeExtraLarge => '特大';
+	@override String get delay => '遅延';
+	@override String get originalOnly => 'このソースはオリジナル画質でのみ再生されます';
+	@override String get loading => 'トラックを読み込み中';
+}
+
 // Path: videoControls.pipErrors
 class _TranslationsVideoControlsPipErrorsJa extends TranslationsVideoControlsPipErrorsEn {
 	_TranslationsVideoControlsPipErrorsJa._(TranslationsJa root) : this._root = root, super.internal(root);
@@ -2775,6 +2795,16 @@ extension on TranslationsJa {
 			'videoControls.unmuteButton' => 'ミュート解除',
 			'videoControls.settingsButton' => '再生設定',
 			'videoControls.tracksButton' => '音声と字幕',
+			'videoControls.tracksPanel.button' => '音声、字幕、画質',
+			'videoControls.tracksPanel.size' => 'サイズ',
+			'videoControls.tracksPanel.sizeExtraSmall' => '極小',
+			'videoControls.tracksPanel.sizeSmall' => '小',
+			'videoControls.tracksPanel.sizeMedium' => '中',
+			'videoControls.tracksPanel.sizeLarge' => '大',
+			'videoControls.tracksPanel.sizeExtraLarge' => '特大',
+			'videoControls.tracksPanel.delay' => '遅延',
+			'videoControls.tracksPanel.originalOnly' => 'このソースはオリジナル画質でのみ再生されます',
+			'videoControls.tracksPanel.loading' => 'トラックを読み込み中',
 			'videoControls.chaptersButton' => 'チャプター',
 			'videoControls.versionsButton' => '動画バージョン',
 			'videoControls.versionQualityButton' => 'バージョンと画質',
@@ -2847,6 +2877,8 @@ extension on TranslationsJa {
 			'messages.libraryScanning' => ({required Object title}) => '"${title}"をスキャン中...',
 			'messages.libraryScanStarted' => ({required Object title}) => '"${title}"のライブラリスキャンを開始しました',
 			'messages.libraryScanFailed' => 'ライブラリのスキャンに失敗しました',
+			_ => null,
+		} ?? switch (path) {
 			'messages.metadataRefreshing' => ({required Object title}) => '"${title}"のメタデータを更新中...',
 			'messages.metadataRefreshStarted' => ({required Object title}) => '"${title}"のメタデータ更新を開始しました',
 			'messages.metadataRefreshFailed' => 'メタデータの更新に失敗しました',
@@ -2857,8 +2889,6 @@ extension on TranslationsJa {
 			'messages.noEpisodesFoundGeneral' => 'エピソードが見つかりません',
 			'messages.episodesLoadFailed' => 'エピソードを読み込めませんでした',
 			'messages.noResultsFound' => '結果が見つかりません',
-			_ => null,
-		} ?? switch (path) {
 			'messages.sleepTimerSet' => ({required Object label}) => 'スリープタイマーを${label}に設定しました',
 			'messages.noItemsAvailable' => 'アイテムがありません',
 			'messages.failedToCreatePlayQueueNoItems' => '再生キューの作成に失敗しました - アイテムがありません',
@@ -3361,6 +3391,8 @@ extension on TranslationsJa {
 			'shaders.deleteShaderConfirm' => ({required Object name}) => '"${name}"を削除しますか？',
 			'companionRemote.title' => 'コンパニオンリモート',
 			'companionRemote.connectedTo' => ({required Object name}) => '${name}に接続中',
+			_ => null,
+		} ?? switch (path) {
 			'companionRemote.unknownDevice' => '不明なデバイス',
 			'companionRemote.session.startingServer' => 'リモートサーバーを起動中...',
 			'companionRemote.session.failedToCreate' => 'リモートサーバーの起動に失敗しました:',
@@ -3371,8 +3403,6 @@ extension on TranslationsJa {
 			'companionRemote.session.serverRunningDescription' => 'ネットワーク上のモバイルデバイスがこのアプリに接続できます',
 			'companionRemote.session.serverStoppedDescription' => 'モバイルデバイスの接続を許可するにはサーバーを起動してください',
 			'companionRemote.session.usePhoneToControl' => 'モバイルデバイスでこのアプリを操作できます',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.session.startServer' => 'サーバーを起動',
 			'companionRemote.session.stopServer' => 'サーバーを停止',
 			'companionRemote.session.minimize' => '最小化',

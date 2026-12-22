@@ -460,6 +460,18 @@
     "unmuteButton": "Ativar som",
     "settingsButton": "Configurações de Reprodução",
     "tracksButton": "Áudio e Legendas",
+    "tracksPanel": {
+      "button": "Áudio, legendas e qualidade",
+      "size": "Tamanho",
+      "sizeExtraSmall": "Muito pequeno",
+      "sizeSmall": "Pequeno",
+      "sizeMedium": "Médio",
+      "sizeLarge": "Grande",
+      "sizeExtraLarge": "Muito grande",
+      "delay": "Atraso",
+      "originalOnly": "Esta fonte só é reproduzida na qualidade original",
+      "loading": "Carregando faixas"
+    },
     "chaptersButton": "Capítulos",
     "versionsButton": "Versões do vídeo",
     "versionQualityButton": "Versão e qualidade",

@@ -622,6 +622,7 @@ class _TranslationsVideoControlsEs extends TranslationsVideoControlsEn {
 	@override String get unmuteButton => 'Activar sonido';
 	@override String get settingsButton => 'Ajustes de reproducción';
 	@override String get tracksButton => 'Audio y subtítulos';
+	@override late final _TranslationsVideoControlsTracksPanelEs tracksPanel = _TranslationsVideoControlsTracksPanelEs._(_root);
 	@override String get chaptersButton => 'Capítulos';
 	@override String get versionsButton => 'Versiones de video';
 	@override String get versionQualityButton => 'Versión y calidad';
@@ -1973,6 +1974,25 @@ class _TranslationsHotkeysActionsEs extends TranslationsHotkeysActionsEn {
 	@override String get screenshot => 'Tomar captura de pantalla';
 }
 
+// Path: videoControls.tracksPanel
+class _TranslationsVideoControlsTracksPanelEs extends TranslationsVideoControlsTracksPanelEn {
+	_TranslationsVideoControlsTracksPanelEs._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get button => 'Audio, subtítulos y calidad';
+	@override String get size => 'Tamaño';
+	@override String get sizeExtraSmall => 'Muy pequeño';
+	@override String get sizeSmall => 'Pequeño';
+	@override String get sizeMedium => 'Mediano';
+	@override String get sizeLarge => 'Grande';
+	@override String get sizeExtraLarge => 'Muy grande';
+	@override String get delay => 'Retraso';
+	@override String get originalOnly => 'Esta fuente solo se reproduce en calidad original';
+	@override String get loading => 'Cargando pistas';
+}
+
 // Path: videoControls.pipErrors
 class _TranslationsVideoControlsPipErrorsEs extends TranslationsVideoControlsPipErrorsEn {
 	_TranslationsVideoControlsPipErrorsEs._(TranslationsEs root) : this._root = root, super.internal(root);
@@ -2775,6 +2795,16 @@ extension on TranslationsEs {
 			'videoControls.unmuteButton' => 'Activar sonido',
 			'videoControls.settingsButton' => 'Ajustes de reproducción',
 			'videoControls.tracksButton' => 'Audio y subtítulos',
+			'videoControls.tracksPanel.button' => 'Audio, subtítulos y calidad',
+			'videoControls.tracksPanel.size' => 'Tamaño',
+			'videoControls.tracksPanel.sizeExtraSmall' => 'Muy pequeño',
+			'videoControls.tracksPanel.sizeSmall' => 'Pequeño',
+			'videoControls.tracksPanel.sizeMedium' => 'Mediano',
+			'videoControls.tracksPanel.sizeLarge' => 'Grande',
+			'videoControls.tracksPanel.sizeExtraLarge' => 'Muy grande',
+			'videoControls.tracksPanel.delay' => 'Retraso',
+			'videoControls.tracksPanel.originalOnly' => 'Esta fuente solo se reproduce en calidad original',
+			'videoControls.tracksPanel.loading' => 'Cargando pistas',
 			'videoControls.chaptersButton' => 'Capítulos',
 			'videoControls.versionsButton' => 'Versiones de video',
 			'videoControls.versionQualityButton' => 'Versión y calidad',
@@ -2847,6 +2877,8 @@ extension on TranslationsEs {
 			'messages.libraryScanning' => ({required Object title}) => 'Escaneando "${title}"...',
 			'messages.libraryScanStarted' => ({required Object title}) => 'Escaneo de biblioteca iniciado para "${title}"',
 			'messages.libraryScanFailed' => 'Error al escanear biblioteca',
+			_ => null,
+		} ?? switch (path) {
 			'messages.metadataRefreshing' => ({required Object title}) => 'Actualizando metadatos de "${title}"...',
 			'messages.metadataRefreshStarted' => ({required Object title}) => 'Actualización de metadatos iniciada para "${title}"',
 			'messages.metadataRefreshFailed' => 'Error al actualizar metadatos',
@@ -2857,8 +2889,6 @@ extension on TranslationsEs {
 			'messages.noEpisodesFoundGeneral' => 'No se encontraron episodios',
 			'messages.episodesLoadFailed' => 'No se pudieron cargar los episodios',
 			'messages.noResultsFound' => 'No se encontraron resultados',
-			_ => null,
-		} ?? switch (path) {
 			'messages.sleepTimerSet' => ({required Object label}) => 'Temporizador establecido en ${label}',
 			'messages.noItemsAvailable' => 'No hay elementos disponibles',
 			'messages.failedToCreatePlayQueueNoItems' => 'Error al crear la cola de reproducción - no hay elementos',
@@ -3361,6 +3391,8 @@ extension on TranslationsEs {
 			'shaders.deleteShaderConfirm' => ({required Object name}) => '¿Eliminar "${name}"?',
 			'companionRemote.title' => 'Control remoto',
 			'companionRemote.connectedTo' => ({required Object name}) => 'Conectado a ${name}',
+			_ => null,
+		} ?? switch (path) {
 			'companionRemote.unknownDevice' => 'Dispositivo desconocido',
 			'companionRemote.session.startingServer' => 'Iniciando servidor remoto...',
 			'companionRemote.session.failedToCreate' => 'Error al iniciar el servidor remoto:',
@@ -3371,8 +3403,6 @@ extension on TranslationsEs {
 			'companionRemote.session.serverRunningDescription' => 'Los dispositivos móviles de tu red pueden conectarse a esta app',
 			'companionRemote.session.serverStoppedDescription' => 'Inicia el servidor para permitir que los dispositivos móviles se conecten',
 			'companionRemote.session.usePhoneToControl' => 'Usa tu dispositivo móvil para controlar esta aplicación',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.session.startServer' => 'Iniciar servidor',
 			'companionRemote.session.stopServer' => 'Detener servidor',
 			'companionRemote.session.minimize' => 'Minimizar',

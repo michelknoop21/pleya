@@ -31,18 +31,7 @@ class BaseVideoControlSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The player's sheets mark the chosen row, its check and an enabled switch
-    // in the Filmbeeld mint, not the app's red primary (mockup A). Every
-    // player sheet goes through here, so they all read `colorScheme.primary`.
-    // A light sheet keeps the app primary: mint on white is about 1.2:1.
-    final theme = Theme.of(context);
-    if (theme.brightness != Brightness.dark) return _scaffold();
-    return Theme(
-      data: theme.copyWith(
-        colorScheme: theme.colorScheme.copyWith(primary: kFilmFocus, onPrimary: kFilmInk),
-      ),
-      child: _scaffold(),
-    );
+    return PlayerSheetTheme(child: _scaffold());
   }
 
   Widget _scaffold() {
@@ -56,6 +45,28 @@ class BaseVideoControlSheet extends StatelessWidget {
       showHeaderBorder: false,
       showHeaderDivider: true,
       shrinkWrap: shrinkWrap,
+      child: child,
+    );
+  }
+}
+
+/// The player's sheets mark the chosen row, its check and an enabled switch in
+/// the Filmbeeld mint, not the app's red primary (mockup A). Every player sheet
+/// goes through here, so they all read `colorScheme.primary`. A light sheet
+/// keeps the app primary: mint on white is about 1.2:1.
+class PlayerSheetTheme extends StatelessWidget {
+  final Widget child;
+
+  const PlayerSheetTheme({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    if (theme.brightness != Brightness.dark) return child;
+    return Theme(
+      data: theme.copyWith(
+        colorScheme: theme.colorScheme.copyWith(primary: kFilmFocus, onPrimary: kFilmInk),
+      ),
       child: child,
     );
   }

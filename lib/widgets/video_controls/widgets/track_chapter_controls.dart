@@ -22,6 +22,7 @@ import '../../../watch_together/providers/watch_together_provider.dart';
 import '../models/track_controls_state.dart';
 import '../../../models/transcode_quality_preset.dart';
 import '../sheets/chapter_sheet.dart';
+import '../sheets/phone_tracks_panel.dart';
 import '../sheets/playback_handoff_sheet.dart';
 import '../sheets/queue_sheet.dart';
 import '../sheets/track_sheet.dart';
@@ -32,6 +33,7 @@ import '../mobile_video_controls_glass.dart';
 import '../film_frame_palette.dart';
 import '../video_control_button.dart';
 import 'deferred_subtitle_status.dart';
+import 'phone_tracks_panel_launcher.dart';
 import '../../pleya_fly_icon.dart';
 
 typedef FilmFrameControlsLayout = Widget Function(Widget header, Widget footer);
@@ -217,12 +219,25 @@ class TrackChapterControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final deferredSubtitles = trackControlsState.deferredSubtitles;
-    if (deferredSubtitles == null) return _buildControls(context);
-    return ListenableBuilder(listenable: deferredSubtitles, builder: (context, _) => _buildControls(context));
+    // The iPhone has one panel for tracks and quality (A-10, I8). iPad, Android
+    // phones, desktop and TV keep their own sheets and panel.
+    if (!PlatformDetector.isIPhone(context)) return _buildWithDeferredSubtitles(null);
+    return PhoneTracksPanelLauncher(
+      player: player,
+      state: trackControlsState,
+      builder: (context, openPanel) => _buildWithDeferredSubtitles(openPanel),
+    );
   }
 
-  Widget _buildControls(BuildContext context) {
+  Widget _buildWithDeferredSubtitles(ValueChanged<PhoneTracksTab>? openPhonePanel) {
+    final deferredSubtitles = trackControlsState.deferredSubtitles;
+    return ListenableBuilder(
+      listenable: Listenable.merge([deferredSubtitles]),
+      builder: (context, _) => _buildControls(context, openPhonePanel),
+    );
+  }
+
+  Widget _buildControls(BuildContext context, ValueChanged<PhoneTracksTab>? openPhonePanel) {
     return StreamBuilder<Tracks>(
       stream: player.streams.tracks,
       initialData: player.state.tracks,
@@ -288,6 +303,9 @@ class TrackChapterControls extends StatelessWidget {
                             sourceDurationMs: trackControlsState.sourceDurationMs,
                             onVersionSelected: onSwitchVersion == null ? null : (i) => onSwitchVersion!(i),
                             onQualitySelected: onSwitchQualityPreset,
+                            onOpenQualityPanel: openPhonePanel == null
+                                ? null
+                                : () => openPhonePanel(PhoneTracksTab.quality),
                             shaderService: shaderService,
                             onShaderChanged: onShaderChanged,
                             isAmbientLightingEnabled: isAmbientLightingEnabled,
@@ -320,6 +338,9 @@ class TrackChapterControls extends StatelessWidget {
           final icon = hasSubtitleControls
               ? (isHidden ? Symbols.subtitles_off_rounded : Symbols.subtitles_rounded)
               : Symbols.audiotrack_rounded;
+          final tracksLabel = openPhonePanel == null
+              ? t.videoControls.tracksButton
+              : t.videoControls.tracksPanel.button;
           headerButtons.add(
             _buildTrackButton(
               buttonIndex: currentIndex,
@@ -328,14 +349,18 @@ class TrackChapterControls extends StatelessWidget {
                   ? const DeferredSubtitleIcon()
                   : null,
               automationId: AutomationIds.playerTracksButton,
-              tooltip: deferredNote ?? t.videoControls.tracksButton,
-              semanticLabel: deferredNote ?? t.videoControls.tracksButton,
+              tooltip: deferredNote ?? tracksLabel,
+              semanticLabel: deferredNote ?? tracksLabel,
               isMobile: isMobile,
               isDesktop: isDesktop,
               onPressed: () {
                 final openPanel = onOpenTvPanel;
                 if (openPanel != null) {
                   openPanel(hasSubtitleControls ? TvInfoPanelRequest.subtitles : TvInfoPanelRequest.audio);
+                  return;
+                }
+                if (openPhonePanel != null) {
+                  openPhonePanel(hasSubtitleControls ? PhoneTracksTab.subtitles : PhoneTracksTab.audio);
                   return;
                 }
                 onCancelAutoHide?.call();

@@ -622,6 +622,7 @@ class _TranslationsVideoControlsSv extends TranslationsVideoControlsEn {
 	@override String get unmuteButton => 'Slå på ljud';
 	@override String get settingsButton => 'Uppspelningsinställningar';
 	@override String get tracksButton => 'Ljud och undertexter';
+	@override late final _TranslationsVideoControlsTracksPanelSv tracksPanel = _TranslationsVideoControlsTracksPanelSv._(_root);
 	@override String get chaptersButton => 'Kapitel';
 	@override String get versionsButton => 'Videoversioner';
 	@override String get versionQualityButton => 'Version och kvalitet';
@@ -1973,6 +1974,25 @@ class _TranslationsHotkeysActionsSv extends TranslationsHotkeysActionsEn {
 	@override String get screenshot => 'Ta skärmbild';
 }
 
+// Path: videoControls.tracksPanel
+class _TranslationsVideoControlsTracksPanelSv extends TranslationsVideoControlsTracksPanelEn {
+	_TranslationsVideoControlsTracksPanelSv._(TranslationsSv root) : this._root = root, super.internal(root);
+
+	final TranslationsSv _root; // ignore: unused_field
+
+	// Translations
+	@override String get button => 'Ljud, undertexter och kvalitet';
+	@override String get size => 'Storlek';
+	@override String get sizeExtraSmall => 'Mycket liten';
+	@override String get sizeSmall => 'Liten';
+	@override String get sizeMedium => 'Medel';
+	@override String get sizeLarge => 'Stor';
+	@override String get sizeExtraLarge => 'Mycket stor';
+	@override String get delay => 'Fördröjning';
+	@override String get originalOnly => 'Den här källan spelas bara upp i originalkvalitet';
+	@override String get loading => 'Läser in spår';
+}
+
 // Path: videoControls.pipErrors
 class _TranslationsVideoControlsPipErrorsSv extends TranslationsVideoControlsPipErrorsEn {
 	_TranslationsVideoControlsPipErrorsSv._(TranslationsSv root) : this._root = root, super.internal(root);
@@ -2775,6 +2795,16 @@ extension on TranslationsSv {
 			'videoControls.unmuteButton' => 'Slå på ljud',
 			'videoControls.settingsButton' => 'Uppspelningsinställningar',
 			'videoControls.tracksButton' => 'Ljud och undertexter',
+			'videoControls.tracksPanel.button' => 'Ljud, undertexter och kvalitet',
+			'videoControls.tracksPanel.size' => 'Storlek',
+			'videoControls.tracksPanel.sizeExtraSmall' => 'Mycket liten',
+			'videoControls.tracksPanel.sizeSmall' => 'Liten',
+			'videoControls.tracksPanel.sizeMedium' => 'Medel',
+			'videoControls.tracksPanel.sizeLarge' => 'Stor',
+			'videoControls.tracksPanel.sizeExtraLarge' => 'Mycket stor',
+			'videoControls.tracksPanel.delay' => 'Fördröjning',
+			'videoControls.tracksPanel.originalOnly' => 'Den här källan spelas bara upp i originalkvalitet',
+			'videoControls.tracksPanel.loading' => 'Läser in spår',
 			'videoControls.chaptersButton' => 'Kapitel',
 			'videoControls.versionsButton' => 'Videoversioner',
 			'videoControls.versionQualityButton' => 'Version och kvalitet',
@@ -2847,6 +2877,8 @@ extension on TranslationsSv {
 			'messages.libraryScanning' => ({required Object title}) => 'Skannar "${title}"...',
 			'messages.libraryScanStarted' => ({required Object title}) => 'Biblioteksskanning startad för "${title}"',
 			'messages.libraryScanFailed' => 'Misslyckades att skanna bibliotek',
+			_ => null,
+		} ?? switch (path) {
 			'messages.metadataRefreshing' => ({required Object title}) => 'Uppdaterar metadata för "${title}"...',
 			'messages.metadataRefreshStarted' => ({required Object title}) => 'Metadata-uppdatering startad för "${title}"',
 			'messages.metadataRefreshFailed' => 'Misslyckades att uppdatera metadata',
@@ -2857,8 +2889,6 @@ extension on TranslationsSv {
 			'messages.noEpisodesFoundGeneral' => 'Inga avsnitt hittades',
 			'messages.episodesLoadFailed' => 'Det gick inte att läsa in avsnitt',
 			'messages.noResultsFound' => 'Inga resultat hittades',
-			_ => null,
-		} ?? switch (path) {
 			'messages.sleepTimerSet' => ({required Object label}) => 'Sovtimer inställd för ${label}',
 			'messages.noItemsAvailable' => 'Inga objekt tillgängliga',
 			'messages.failedToCreatePlayQueueNoItems' => 'Det gick inte att skapa uppspelningskö – inga objekt',
@@ -3361,6 +3391,8 @@ extension on TranslationsSv {
 			'shaders.deleteShaderConfirm' => ({required Object name}) => 'Ta bort "${name}"?',
 			'companionRemote.title' => 'Fjärrkontroll',
 			'companionRemote.connectedTo' => ({required Object name}) => 'Ansluten till ${name}',
+			_ => null,
+		} ?? switch (path) {
 			'companionRemote.unknownDevice' => 'Okänd enhet',
 			'companionRemote.session.startingServer' => 'Startar fjärrserver...',
 			'companionRemote.session.failedToCreate' => 'Kunde inte starta fjärrserver:',
@@ -3371,8 +3403,6 @@ extension on TranslationsSv {
 			'companionRemote.session.serverRunningDescription' => 'Mobila enheter i ditt nätverk kan ansluta till den här appen',
 			'companionRemote.session.serverStoppedDescription' => 'Starta servern för att tillåta mobila enheter att ansluta',
 			'companionRemote.session.usePhoneToControl' => 'Använd din mobila enhet för att styra denna app',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.session.startServer' => 'Starta server',
 			'companionRemote.session.stopServer' => 'Stoppa server',
 			'companionRemote.session.minimize' => 'Minimera',

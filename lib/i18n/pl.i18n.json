@@ -460,6 +460,18 @@
     "unmuteButton": "Wyłącz wyciszenie",
     "settingsButton": "Ustawienia odtwarzania",
     "tracksButton": "Audio i napisy",
+    "tracksPanel": {
+      "button": "Audio, napisy i jakość",
+      "size": "Rozmiar",
+      "sizeExtraSmall": "Bardzo mały",
+      "sizeSmall": "Mały",
+      "sizeMedium": "Średni",
+      "sizeLarge": "Duży",
+      "sizeExtraLarge": "Bardzo duży",
+      "delay": "Opóźnienie",
+      "originalOnly": "To źródło odtwarza tylko w oryginalnej jakości",
+      "loading": "Wczytywanie ścieżek"
+    },
     "chaptersButton": "Rozdziały",
     "versionsButton": "Wersje wideo",
     "versionQualityButton": "Wersja i jakość",

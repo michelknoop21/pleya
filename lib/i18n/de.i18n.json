@@ -460,6 +460,18 @@
     "unmuteButton": "Stummschaltung aufheben",
     "settingsButton": "Wiedergabeeinstellungen",
     "tracksButton": "Audio und Untertitel",
+    "tracksPanel": {
+      "button": "Audio, Untertitel und Qualität",
+      "size": "Größe",
+      "sizeExtraSmall": "Sehr klein",
+      "sizeSmall": "Klein",
+      "sizeMedium": "Mittel",
+      "sizeLarge": "Groß",
+      "sizeExtraLarge": "Sehr groß",
+      "delay": "Verzögerung",
+      "originalOnly": "Diese Quelle spielt nur in Originalqualität",
+      "loading": "Spuren werden geladen"
+    },
     "chaptersButton": "Kapitel",
     "versionsButton": "Videoversionen",
     "versionQualityButton": "Version & Qualität",

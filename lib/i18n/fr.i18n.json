@@ -460,6 +460,18 @@
     "unmuteButton": "Dé-mute",
     "settingsButton": "Paramètres de lecture",
     "tracksButton": "Audio et sous-titres",
+    "tracksPanel": {
+      "button": "Audio, sous-titres et qualité",
+      "size": "Taille",
+      "sizeExtraSmall": "Très petite",
+      "sizeSmall": "Petite",
+      "sizeMedium": "Moyenne",
+      "sizeLarge": "Grande",
+      "sizeExtraLarge": "Très grande",
+      "delay": "Décalage",
+      "originalOnly": "Cette source est lue uniquement en qualité originale",
+      "loading": "Chargement des pistes"
+    },
     "chaptersButton": "Chapitres",
     "versionsButton": "Versions vidéo",
     "versionQualityButton": "Version et qualité",

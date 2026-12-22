@@ -622,6 +622,7 @@ class _TranslationsVideoControlsBg extends TranslationsVideoControlsEn {
 	@override String get unmuteButton => 'Включи звука';
 	@override String get settingsButton => 'Настройки на възпроизвеждането';
 	@override String get tracksButton => 'Аудио и субтитри';
+	@override late final _TranslationsVideoControlsTracksPanelBg tracksPanel = _TranslationsVideoControlsTracksPanelBg._(_root);
 	@override String get chaptersButton => 'Глави';
 	@override String get versionsButton => 'Видео версии';
 	@override String get versionQualityButton => 'Версия и качество';
@@ -1973,6 +1974,25 @@ class _TranslationsHotkeysActionsBg extends TranslationsHotkeysActionsEn {
 	@override String get screenshot => 'Направи екранна снимка';
 }
 
+// Path: videoControls.tracksPanel
+class _TranslationsVideoControlsTracksPanelBg extends TranslationsVideoControlsTracksPanelEn {
+	_TranslationsVideoControlsTracksPanelBg._(TranslationsBg root) : this._root = root, super.internal(root);
+
+	final TranslationsBg _root; // ignore: unused_field
+
+	// Translations
+	@override String get button => 'Аудио, субтитри и качество';
+	@override String get size => 'Размер';
+	@override String get sizeExtraSmall => 'Много малък';
+	@override String get sizeSmall => 'Малък';
+	@override String get sizeMedium => 'Среден';
+	@override String get sizeLarge => 'Голям';
+	@override String get sizeExtraLarge => 'Много голям';
+	@override String get delay => 'Забавяне';
+	@override String get originalOnly => 'Този източник се възпроизвежда само в оригинално качество';
+	@override String get loading => 'Зареждане на пистите';
+}
+
 // Path: videoControls.pipErrors
 class _TranslationsVideoControlsPipErrorsBg extends TranslationsVideoControlsPipErrorsEn {
 	_TranslationsVideoControlsPipErrorsBg._(TranslationsBg root) : this._root = root, super.internal(root);
@@ -2775,6 +2795,16 @@ extension on TranslationsBg {
 			'videoControls.unmuteButton' => 'Включи звука',
 			'videoControls.settingsButton' => 'Настройки на възпроизвеждането',
 			'videoControls.tracksButton' => 'Аудио и субтитри',
+			'videoControls.tracksPanel.button' => 'Аудио, субтитри и качество',
+			'videoControls.tracksPanel.size' => 'Размер',
+			'videoControls.tracksPanel.sizeExtraSmall' => 'Много малък',
+			'videoControls.tracksPanel.sizeSmall' => 'Малък',
+			'videoControls.tracksPanel.sizeMedium' => 'Среден',
+			'videoControls.tracksPanel.sizeLarge' => 'Голям',
+			'videoControls.tracksPanel.sizeExtraLarge' => 'Много голям',
+			'videoControls.tracksPanel.delay' => 'Забавяне',
+			'videoControls.tracksPanel.originalOnly' => 'Този източник се възпроизвежда само в оригинално качество',
+			'videoControls.tracksPanel.loading' => 'Зареждане на пистите',
 			'videoControls.chaptersButton' => 'Глави',
 			'videoControls.versionsButton' => 'Видео версии',
 			'videoControls.versionQualityButton' => 'Версия и качество',
@@ -2847,6 +2877,8 @@ extension on TranslationsBg {
 			'messages.libraryScanning' => ({required Object title}) => 'Сканиране на "${title}"...',
 			'messages.libraryScanStarted' => ({required Object title}) => 'Сканирането на библиотеката е стартирано за "${title}"',
 			'messages.libraryScanFailed' => 'Неуспешно сканиране на библиотеката',
+			_ => null,
+		} ?? switch (path) {
 			'messages.metadataRefreshing' => ({required Object title}) => 'Опресняване на метаданни за "${title}"...',
 			'messages.metadataRefreshStarted' => ({required Object title}) => 'Опресняването на метаданни е стартирано за "${title}"',
 			'messages.metadataRefreshFailed' => 'Неуспешно опресняване на метаданни',
@@ -2857,8 +2889,6 @@ extension on TranslationsBg {
 			'messages.noEpisodesFoundGeneral' => 'Не са намерени епизоди',
 			'messages.episodesLoadFailed' => 'Неуспешно зареждане на епизоди',
 			'messages.noResultsFound' => 'Няма намерени резултати',
-			_ => null,
-		} ?? switch (path) {
 			'messages.sleepTimerSet' => ({required Object label}) => 'Таймерът за заспиване е зададен за ${label}',
 			'messages.noItemsAvailable' => 'Няма налични елементи',
 			'messages.failedToCreatePlayQueueNoItems' => 'Неуспешно създаване на опашка за възпроизвеждане - няма елементи',
@@ -3361,6 +3391,8 @@ extension on TranslationsBg {
 			'shaders.deleteShaderConfirm' => ({required Object name}) => 'Да се изтрие ли "${name}"?',
 			'companionRemote.title' => 'Дистанционно управление',
 			'companionRemote.connectedTo' => ({required Object name}) => 'Свързан към ${name}',
+			_ => null,
+		} ?? switch (path) {
 			'companionRemote.unknownDevice' => 'Непознато устройство',
 			'companionRemote.session.startingServer' => 'Стартиране на сървър за дистанционно управление...',
 			'companionRemote.session.failedToCreate' => 'Неуспешно стартиране на сървър за дистанционно управление:',
@@ -3371,8 +3403,6 @@ extension on TranslationsBg {
 			'companionRemote.session.serverRunningDescription' => 'Мобилни устройства във вашата мрежа могат да се свързват с това приложение',
 			'companionRemote.session.serverStoppedDescription' => 'Стартирайте сървъра, за да позволите на мобилни устройства да се свързват',
 			'companionRemote.session.usePhoneToControl' => 'Използвайте мобилното си устройство, за да управлявате това приложение',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.session.startServer' => 'Стартирай сървър',
 			'companionRemote.session.stopServer' => 'Спри сървър',
 			'companionRemote.session.minimize' => 'Минимизирай',

@@ -622,6 +622,7 @@ class _TranslationsVideoControlsNb extends TranslationsVideoControlsEn {
 	@override String get unmuteButton => 'Opphev demping';
 	@override String get settingsButton => 'Avspillingsinnstillinger';
 	@override String get tracksButton => 'Lyd og undertekster';
+	@override late final _TranslationsVideoControlsTracksPanelNb tracksPanel = _TranslationsVideoControlsTracksPanelNb._(_root);
 	@override String get chaptersButton => 'Kapitler';
 	@override String get versionsButton => 'Videoversjoner';
 	@override String get versionQualityButton => 'Versjon og kvalitet';
@@ -1973,6 +1974,25 @@ class _TranslationsHotkeysActionsNb extends TranslationsHotkeysActionsEn {
 	@override String get screenshot => 'Ta skjermbilde';
 }
 
+// Path: videoControls.tracksPanel
+class _TranslationsVideoControlsTracksPanelNb extends TranslationsVideoControlsTracksPanelEn {
+	_TranslationsVideoControlsTracksPanelNb._(TranslationsNb root) : this._root = root, super.internal(root);
+
+	final TranslationsNb _root; // ignore: unused_field
+
+	// Translations
+	@override String get button => 'Lyd, undertekster og kvalitet';
+	@override String get size => 'Størrelse';
+	@override String get sizeExtraSmall => 'Svært liten';
+	@override String get sizeSmall => 'Liten';
+	@override String get sizeMedium => 'Middels';
+	@override String get sizeLarge => 'Stor';
+	@override String get sizeExtraLarge => 'Svært stor';
+	@override String get delay => 'Forsinkelse';
+	@override String get originalOnly => 'Denne kilden spilles bare av i original kvalitet';
+	@override String get loading => 'Laster inn spor';
+}
+
 // Path: videoControls.pipErrors
 class _TranslationsVideoControlsPipErrorsNb extends TranslationsVideoControlsPipErrorsEn {
 	_TranslationsVideoControlsPipErrorsNb._(TranslationsNb root) : this._root = root, super.internal(root);
@@ -2775,6 +2795,16 @@ extension on TranslationsNb {
 			'videoControls.unmuteButton' => 'Opphev demping',
 			'videoControls.settingsButton' => 'Avspillingsinnstillinger',
 			'videoControls.tracksButton' => 'Lyd og undertekster',
+			'videoControls.tracksPanel.button' => 'Lyd, undertekster og kvalitet',
+			'videoControls.tracksPanel.size' => 'Størrelse',
+			'videoControls.tracksPanel.sizeExtraSmall' => 'Svært liten',
+			'videoControls.tracksPanel.sizeSmall' => 'Liten',
+			'videoControls.tracksPanel.sizeMedium' => 'Middels',
+			'videoControls.tracksPanel.sizeLarge' => 'Stor',
+			'videoControls.tracksPanel.sizeExtraLarge' => 'Svært stor',
+			'videoControls.tracksPanel.delay' => 'Forsinkelse',
+			'videoControls.tracksPanel.originalOnly' => 'Denne kilden spilles bare av i original kvalitet',
+			'videoControls.tracksPanel.loading' => 'Laster inn spor',
 			'videoControls.chaptersButton' => 'Kapitler',
 			'videoControls.versionsButton' => 'Videoversjoner',
 			'videoControls.versionQualityButton' => 'Versjon og kvalitet',
@@ -2847,6 +2877,8 @@ extension on TranslationsNb {
 			'messages.libraryScanning' => ({required Object title}) => 'Skanner "${title}"...',
 			'messages.libraryScanStarted' => ({required Object title}) => 'Bibliotekkanning startet for "${title}"',
 			'messages.libraryScanFailed' => 'Kunne ikke skanne bibliotek',
+			_ => null,
+		} ?? switch (path) {
 			'messages.metadataRefreshing' => ({required Object title}) => 'Oppdaterer metadata for "${title}"...',
 			'messages.metadataRefreshStarted' => ({required Object title}) => 'Metadataoppdatering startet for "${title}"',
 			'messages.metadataRefreshFailed' => 'Kunne ikke oppdatere metadata',
@@ -2857,8 +2889,6 @@ extension on TranslationsNb {
 			'messages.noEpisodesFoundGeneral' => 'Ingen episoder funnet',
 			'messages.episodesLoadFailed' => 'Kunne ikke laste episoder',
 			'messages.noResultsFound' => 'Ingen resultater funnet',
-			_ => null,
-		} ?? switch (path) {
 			'messages.sleepTimerSet' => ({required Object label}) => 'Søvntimer satt til ${label}',
 			'messages.noItemsAvailable' => 'Ingen elementer tilgjengelig',
 			'messages.failedToCreatePlayQueueNoItems' => 'Kunne ikke opprette avspillingskø – ingen elementer',
@@ -3361,6 +3391,8 @@ extension on TranslationsNb {
 			'shaders.deleteShaderConfirm' => ({required Object name}) => 'Slette "${name}"?',
 			'companionRemote.title' => 'Følgesvenn-fjernkontroll',
 			'companionRemote.connectedTo' => ({required Object name}) => 'Tilkoblet ${name}',
+			_ => null,
+		} ?? switch (path) {
 			'companionRemote.unknownDevice' => 'Ukjent enhet',
 			'companionRemote.session.startingServer' => 'Starter fjernserver...',
 			'companionRemote.session.failedToCreate' => 'Kunne ikke starte fjernserver:',
@@ -3371,8 +3403,6 @@ extension on TranslationsNb {
 			'companionRemote.session.serverRunningDescription' => 'Mobile enheter på nettverket ditt kan koble til denne appen',
 			'companionRemote.session.serverStoppedDescription' => 'Start serveren for å la mobilenheter koble til',
 			'companionRemote.session.usePhoneToControl' => 'Bruk mobilenheten din til å styre denne appen',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.session.startServer' => 'Start server',
 			'companionRemote.session.stopServer' => 'Stopp server',
 			'companionRemote.session.minimize' => 'Minimer',

@@ -24,6 +24,10 @@ class SyncOffsetControl extends StatefulWidget {
   /// When true, renders as a compact single-row layout for use in a top bar.
   final bool compact;
 
+  /// When true, renders the value with its buttons over the slider, for a bar
+  /// on an iPhone. Touch targets are 48 and the buttons say what they do.
+  final bool stacked;
+
   /// Focus node for the reset button (compact mode). When provided from the
   /// parent, allows the close button's left-press to focus the reset button.
   final FocusNode? resetFocusNode;
@@ -44,6 +48,7 @@ class SyncOffsetControl extends StatefulWidget {
     required this.labelText,
     required this.onOffsetChanged,
     this.compact = false,
+    this.stacked = false,
     this.resetFocusNode,
     this.closeFocusNode,
     this.sliderFocusNode,
@@ -189,7 +194,64 @@ class _SyncOffsetControlState extends State<SyncOffsetControl> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.stacked) return _buildStacked(context);
     return widget.compact ? _buildCompact(context) : _buildFull(context);
+  }
+
+  Widget _buildStacked(BuildContext context) {
+    Widget labelled(String label, Widget child) => Semantics(button: true, label: label, child: child);
+    return Column(
+      mainAxisSize: .min,
+      children: [
+        Row(
+          children: [
+            labelled(
+              t.videoControls.minusTime(amount: '100', unit: 'ms'),
+              _buildStepButton(
+                icon: Symbols.remove_rounded,
+                onTap: _decrementOffset,
+                onLongPressStart: _startLongPressDecrement,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(formatSyncOffset(_currentOffset), style: const TextStyle(fontSize: 20, fontWeight: .bold)),
+              ),
+            ),
+            const SizedBox(width: 8),
+            labelled(
+              t.videoControls.addTime(amount: '100', unit: 'ms'),
+              _buildStepButton(
+                icon: Symbols.add_rounded,
+                onTap: _incrementOffset,
+                onLongPressStart: _startLongPressIncrement,
+              ),
+            ),
+            IconButton(
+              tooltip: t.videoControls.resetToZero,
+              icon: const AppIcon(Symbols.restart_alt_rounded, fill: 1),
+              onPressed: _currentOffset != 0 ? _resetOffset : null,
+            ),
+          ],
+        ),
+        SliderTheme(
+          data: SliderTheme.of(context).copyWith(tickMarkShape: SliderTickMarkShape.noTickMark),
+          child: Slider(
+            value: _currentOffset.clamp(_sliderMin, _sliderMax),
+            min: _sliderMin,
+            max: _sliderMax,
+            divisions: _sliderDivisions,
+            activeColor: Theme.of(context).colorScheme.primary,
+            inactiveColor: Theme.of(context).colorScheme.outlineVariant,
+            semanticFormatterCallback: formatSyncOffset,
+            onChanged: (value) => setState(() => _currentOffset = value),
+            onChangeEnd: _applyOffset,
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _buildCompactStepButton({

@@ -622,6 +622,7 @@ class _TranslationsVideoControlsRu extends TranslationsVideoControlsEn {
 	@override String get unmuteButton => 'Включить звук';
 	@override String get settingsButton => 'Настройки воспроизведения';
 	@override String get tracksButton => 'Аудио и субтитры';
+	@override late final _TranslationsVideoControlsTracksPanelRu tracksPanel = _TranslationsVideoControlsTracksPanelRu._(_root);
 	@override String get chaptersButton => 'Главы';
 	@override String get versionsButton => 'Версии видео';
 	@override String get versionQualityButton => 'Версия и качество';
@@ -1973,6 +1974,25 @@ class _TranslationsHotkeysActionsRu extends TranslationsHotkeysActionsEn {
 	@override String get screenshot => 'Сделать снимок экрана';
 }
 
+// Path: videoControls.tracksPanel
+class _TranslationsVideoControlsTracksPanelRu extends TranslationsVideoControlsTracksPanelEn {
+	_TranslationsVideoControlsTracksPanelRu._(TranslationsRu root) : this._root = root, super.internal(root);
+
+	final TranslationsRu _root; // ignore: unused_field
+
+	// Translations
+	@override String get button => 'Аудио, субтитры и качество';
+	@override String get size => 'Размер';
+	@override String get sizeExtraSmall => 'Очень мелкий';
+	@override String get sizeSmall => 'Мелкий';
+	@override String get sizeMedium => 'Средний';
+	@override String get sizeLarge => 'Крупный';
+	@override String get sizeExtraLarge => 'Очень крупный';
+	@override String get delay => 'Задержка';
+	@override String get originalOnly => 'Этот источник воспроизводится только в исходном качестве';
+	@override String get loading => 'Загрузка дорожек';
+}
+
 // Path: videoControls.pipErrors
 class _TranslationsVideoControlsPipErrorsRu extends TranslationsVideoControlsPipErrorsEn {
 	_TranslationsVideoControlsPipErrorsRu._(TranslationsRu root) : this._root = root, super.internal(root);
@@ -2775,6 +2795,16 @@ extension on TranslationsRu {
 			'videoControls.unmuteButton' => 'Включить звук',
 			'videoControls.settingsButton' => 'Настройки воспроизведения',
 			'videoControls.tracksButton' => 'Аудио и субтитры',
+			'videoControls.tracksPanel.button' => 'Аудио, субтитры и качество',
+			'videoControls.tracksPanel.size' => 'Размер',
+			'videoControls.tracksPanel.sizeExtraSmall' => 'Очень мелкий',
+			'videoControls.tracksPanel.sizeSmall' => 'Мелкий',
+			'videoControls.tracksPanel.sizeMedium' => 'Средний',
+			'videoControls.tracksPanel.sizeLarge' => 'Крупный',
+			'videoControls.tracksPanel.sizeExtraLarge' => 'Очень крупный',
+			'videoControls.tracksPanel.delay' => 'Задержка',
+			'videoControls.tracksPanel.originalOnly' => 'Этот источник воспроизводится только в исходном качестве',
+			'videoControls.tracksPanel.loading' => 'Загрузка дорожек',
 			'videoControls.chaptersButton' => 'Главы',
 			'videoControls.versionsButton' => 'Версии видео',
 			'videoControls.versionQualityButton' => 'Версия и качество',
@@ -2847,6 +2877,8 @@ extension on TranslationsRu {
 			'messages.libraryScanning' => ({required Object title}) => 'Сканирование "${title}"...',
 			'messages.libraryScanStarted' => ({required Object title}) => 'Сканирование библиотеки начато для "${title}"',
 			'messages.libraryScanFailed' => 'Не удалось отсканировать библиотеку',
+			_ => null,
+		} ?? switch (path) {
 			'messages.metadataRefreshing' => ({required Object title}) => 'Обновление метаданных "${title}"...',
 			'messages.metadataRefreshStarted' => ({required Object title}) => 'Обновление метаданных начато для "${title}"',
 			'messages.metadataRefreshFailed' => 'Не удалось обновить метаданные',
@@ -2857,8 +2889,6 @@ extension on TranslationsRu {
 			'messages.noEpisodesFoundGeneral' => 'Эпизоды не найдены',
 			'messages.episodesLoadFailed' => 'Не удалось загрузить эпизоды',
 			'messages.noResultsFound' => 'Результаты не найдены',
-			_ => null,
-		} ?? switch (path) {
 			'messages.sleepTimerSet' => ({required Object label}) => 'Таймер сна установлен на ${label}',
 			'messages.noItemsAvailable' => 'Нет доступных элементов',
 			'messages.failedToCreatePlayQueueNoItems' => 'Не удалось создать очередь воспроизведения — нет элементов',
@@ -3361,6 +3391,8 @@ extension on TranslationsRu {
 			'shaders.deleteShaderConfirm' => ({required Object name}) => 'Удалить "${name}"?',
 			'companionRemote.title' => 'Пульт управления',
 			'companionRemote.connectedTo' => ({required Object name}) => 'Подключено к ${name}',
+			_ => null,
+		} ?? switch (path) {
 			'companionRemote.unknownDevice' => 'Неизвестное устройство',
 			'companionRemote.session.startingServer' => 'Запуск удалённого сервера...',
 			'companionRemote.session.failedToCreate' => 'Не удалось запустить удалённый сервер:',
@@ -3371,8 +3403,6 @@ extension on TranslationsRu {
 			'companionRemote.session.serverRunningDescription' => 'Мобильные устройства в вашей сети могут подключаться к этому приложению',
 			'companionRemote.session.serverStoppedDescription' => 'Запустите сервер, чтобы разрешить подключение мобильных устройств',
 			'companionRemote.session.usePhoneToControl' => 'Используйте мобильное устройство для управления этим приложением',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.session.startServer' => 'Запустить сервер',
 			'companionRemote.session.stopServer' => 'Остановить сервер',
 			'companionRemote.session.minimize' => 'Свернуть',
