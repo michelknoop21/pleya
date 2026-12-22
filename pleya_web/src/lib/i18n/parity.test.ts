@@ -93,6 +93,13 @@ const SAME_ON_PURPOSE = [
   // S25.6: "ok" en "Status" zijn in het Nederlands hetzelfde woord.
   'admin.bak.status.ok',
   'admin.bak.col.status',
+  // G1: leenwoorden en samengestelde regels zonder eigen woorden.
+  'ops.recent.title',
+  'ops.by',
+  'ops.who.account',
+  'ops.approval.button',
+  'passkeys.title',
+  'passkeys.entry',
   // DEC-164: "Browser" is in het Nederlands hetzelfde woord.
   'device.browser'
 ];

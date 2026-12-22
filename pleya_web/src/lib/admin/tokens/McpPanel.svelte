@@ -155,7 +155,7 @@
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);
     gap: 8px 18px;
-    margin: 0;
+    margin: 14px 0;
     font-size: 14px;
   }
 

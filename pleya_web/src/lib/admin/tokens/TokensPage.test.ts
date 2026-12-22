@@ -131,7 +131,7 @@ describe('scherm 34, de lijst', () => {
   it('zegt dat MCP uit staat en toont het auditlog leeg', async () => {
     setup();
     render(TokensPage);
-    expect(await screen.findByText(/MCP-leesproef staat uit/)).toBeInTheDocument();
+    expect(await screen.findByText(/^MCP staat uit/)).toBeInTheDocument();
     expect(screen.getByText(/Nog niets vastgelegd/)).toBeInTheDocument();
   });
 
@@ -278,7 +278,7 @@ describe('scherm 34, brede scope', () => {
     render(TokensPage);
     await create(ui, 'Beheeragent', 'Beheer');
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText(/kan alles wat jij kunt/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/leest alles wat jij mag lezen/)).toBeInTheDocument();
     expect(server.writes()).toEqual([]);
     expect(screen.queryByTestId('token-secret')).not.toBeInTheDocument();
     await ui.click(within(dialog).getByRole('button', { name: 'Beheertoken aanmaken' }));
@@ -420,7 +420,7 @@ it('schakelt MCP via de bestaande instellingen in en uit zonder een token in de 
   const server = setup({ mcpSetting: false });
   const user = userEvent.setup();
   render(TokensPage);
-  expect(await screen.findByText(/Lokale leesproef/)).toBeInTheDocument();
+  expect(await screen.findByText(/een wijziging alleen voorbereiden/)).toBeInTheDocument();
   await user.click(await screen.findByRole('button', { name: 'MCP inschakelen' }));
   expect(await screen.findByText('49 tools')).toBeInTheDocument();
   expect(server.seen.some((r) => r.method === 'PATCH' && r.path === '/settings' && (r.body as { mcp_enabled?: boolean } | undefined)?.mcp_enabled === true)).toBe(true);
