@@ -146,6 +146,7 @@ class OfflineWatchProvider extends ChangeNotifier with DisposableChangeNotifierM
     required WatchStateChangeType changeType,
     String? cacheServerId,
     bool isCopy = false,
+    bool moreToCome = false,
   }) {
     final globalKey = buildGlobalKey(ServerId(serverId), itemId);
     final metadata = _downloadProvider.getMetadata(globalKey);
@@ -155,6 +156,7 @@ class OfflineWatchProvider extends ChangeNotifier with DisposableChangeNotifierM
         isNowWatched: isNowWatched,
         cacheServerId: cacheServerId,
         isCopy: isCopy,
+        moreToCome: moreToCome,
       );
     } else {
       // Fallback: emit minimal event without parent chain.
@@ -168,6 +170,7 @@ class OfflineWatchProvider extends ChangeNotifier with DisposableChangeNotifierM
           mediaType: 'unknown',
           isNowWatched: isNowWatched,
           isCopy: isCopy,
+          moreToCome: moreToCome,
         ),
       );
     }
@@ -248,6 +251,7 @@ class OfflineWatchProvider extends ChangeNotifier with DisposableChangeNotifierM
     required String itemId,
     required bool watched,
     required String? profileId,
+    bool moreToCome = false,
   }) async {
     final queued = await _syncService.queueCopyMark(
       serverId: serverId,
@@ -263,6 +267,7 @@ class OfflineWatchProvider extends ChangeNotifier with DisposableChangeNotifierM
       changeType: watched ? WatchStateChangeType.watched : WatchStateChangeType.unwatched,
       cacheServerId: queued.cacheServerId,
       isCopy: true,
+      moreToCome: moreToCome,
     );
     safeNotifyListeners();
     return true;

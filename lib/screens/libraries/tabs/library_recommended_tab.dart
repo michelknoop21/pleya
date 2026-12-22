@@ -153,7 +153,7 @@ class _LibraryRecommendedTabState extends BaseLibraryTabState<MediaHub, LibraryR
 
   @override
   void onWatchStateChanged(WatchStateEvent event) {
-    if (event.changeType == WatchStateChangeType.progressUpdate) return;
+    if (event.changeType == WatchStateChangeType.progressUpdate || event.moreToCome) return;
 
     if (event.changeType == WatchStateChangeType.removedFromContinueWatching) {
       _removeContinueWatchingItem(event.itemId);
