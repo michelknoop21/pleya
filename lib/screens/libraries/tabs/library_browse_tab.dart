@@ -59,6 +59,7 @@ import '../sort_bottom_sheet.dart';
 import '../../../widgets/app_icon.dart';
 import '../../../widgets/focusable_list_tile.dart';
 import '../content_state_builder.dart';
+import '../../../widgets/state_view.dart';
 import '../../../services/storage_service.dart';
 import '../../../services/settings_service.dart';
 import '../../../mixins/grid_focus_node_mixin.dart';
@@ -1071,20 +1072,20 @@ class _LibraryBrowseTabState extends BaseLibraryTabState<MediaItem, LibraryBrows
       // with the category listing (Jellyfin's `/Items/Filters`). The empty
       // map for Plex libraries falls through to lazy `getFilterValues`.
       cachedValues: _jellyfinFilterValues.isEmpty ? null : _jellyfinFilterValues,
-      onFiltersChanged: (filters) async {
-        setState(() {
-          _selectedFilters.clear();
-          _selectedFilters.addAll(filters);
-        });
-
-        // Save filters to storage
-        final storage = await StorageService.getInstance();
-        await storage.saveLibraryFilters(filters, sectionId: widget.library.globalKey);
-
-        unawaited(_loadItems());
-        unawaited(_loadFirstCharacters());
-      },
+      onFiltersChanged: _applyFilters,
     );
+  }
+
+  Future<void> _applyFilters(Map<String, String> filters) async {
+    setState(() {
+      _selectedFilters = Map.of(filters);
+    });
+
+    final storage = await StorageService.getInstance();
+    await storage.saveLibraryFilters(filters, sectionId: widget.library.globalKey);
+
+    unawaited(_loadItems());
+    unawaited(_loadFirstCharacters());
   }
 
   void _showSortBottomSheet() {
@@ -1140,6 +1141,7 @@ class _LibraryBrowseTabState extends BaseLibraryTabState<MediaItem, LibraryBrows
             _selectedSort = null;
             _isSortDescending = false;
           });
+          StorageService.getInstance().then((storage) => storage.clearLibrarySort(widget.library.globalKey));
           _loadItems();
           _loadFirstCharacters();
         } else if (pendingSort != null &&
@@ -1936,6 +1938,20 @@ class _LibraryBrowseTabState extends BaseLibraryTabState<MediaItem, LibraryBrows
     }
 
     if (totalSize == 0 && !isLoading) {
+      if (_selectedFilters.isNotEmpty) {
+        // The library has titles; the filters hide them. Say so, and offer the way out.
+        return [
+          SliverFillRemaining(
+            child: StateView.empty(
+              icon: Symbols.filter_alt_off_rounded,
+              title: t.unifiedCatalog.states.filterEmptyTitle,
+              message: t.unifiedCatalog.states.filterEmptyBody,
+              onRetry: () => unawaited(_applyFilters(const {})),
+              retryLabel: t.unifiedCatalog.states.clearFilters,
+            ),
+          ),
+        ];
+      }
       return [SliverEmptyState(message: t.libraries.thisLibraryIsEmpty, icon: Symbols.folder_open_rounded)];
     }
 

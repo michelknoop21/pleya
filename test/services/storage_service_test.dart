@@ -320,6 +320,9 @@ void main() {
 
       await s.saveLibrarySort('sec-1', 'addedAt');
       expect(s.getLibrarySort('sec-1'), {'key': 'addedAt', 'descending': false});
+
+      await s.clearLibrarySort('sec-1');
+      expect(s.getLibrarySort('sec-1')?['key'], isNull, reason: 'a cleared sort stays cleared');
     });
 
     test('library sort: legacy plain-string value migrates to map shape', () async {
@@ -329,6 +332,16 @@ void main() {
       // _readJsonMap with legacyStringOk=true should normalize to the map shape.
       final result = s.getLibrarySort('sec-1');
       expect(result, {'key': 'titleSort', 'descending': false});
+    });
+
+    test('library sort: clearing wins over a value from before profiles', () async {
+      final s = await StorageService.getInstance();
+      await s.setActiveProfileId('local-user-1');
+      await s.prefs.setString('library_sort_sec-1', 'titleSort');
+      expect(s.getLibrarySort('sec-1')?['key'], 'titleSort');
+
+      await s.clearLibrarySort('sec-1');
+      expect(s.getLibrarySort('sec-1')?['key'], isNull);
     });
 
     test('library grouping round-trips', () async {
