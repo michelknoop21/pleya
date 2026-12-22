@@ -199,8 +199,8 @@ Release-configuratie met de compile-time flags, en de archive.
 
 ### Toestelcontroles van bundel 1 (21 en 22 december 2026)
 
-Alles hieronder is gemerged en in CI getest, maar nog op geen toestel gezien: elke rij is
-**HARDWARE OPEN**. Deze lijst hoort bij A-22 en gaat mee in de acceptatieronde. De uitkomst komt met
+Alles hieronder is in CI getest, maar nog op geen toestel gezien: elke rij is **HARDWARE OPEN**. Alles is
+gemerged, behalve de rijen met "geldt pas als de PR gemerged is"; sla die tot dan over. Deze lijst hoort bij A-22 en gaat mee in de acceptatieronde. De uitkomst komt met
 datum en buildnummer in de rij; de status in het register of de roadmap volgt daarna.
 
 | Wijziging | Toestel | Wat je doet | Goed is |
@@ -211,6 +211,9 @@ datum en buildnummer in de rij; de status in het register of de roadmap volgt da
 | A-09, profielpoort (#739) | iPhone | Start de app met meer dan één profiel, kies een profiel met pincode en wissel daarna van profiel, in het donkere en het lichte thema | Titel "Wie kijkt er?" op één regel, het slotje binnen de tegel, een laadscherm met naam en avatar van het gekozen profiel, en alles leesbaar |
 | M-1, schermmaat (#744) | iPhone XR of 11 | Open Home, Mijn Pleya en de profielpoort | De iPhone-weergave, niet die van de iPad, en buiten de speler blijft het scherm staand |
 | M-1, schermmaat (#744) | iPad | Zet Pleya in Split View, smal en breed | De iPad gedraagt zich zoals vóór deze wijziging |
+| A-11/A-12, inlog blijft (#743; geldt pas als de PR gemerged is) | Apple TV | Gebruik de app gewoon door, ook na een paar dagen niet gebruiken. Log daarna uit en start de app opnieuw. Verwijder de app niet: na opnieuw installeren hoor je weer in te loggen | Je blijft ingelogd nadat de opslag gewist is, en na uitloggen blijf je uitgelogd. Het wissen doet tvOS zelf en kan niet op commando; zonder een log van een echte wis blijft dat deel open |
+| A-05/A-25, detailpagina (#747; geldt pas als de PR gemerged is) | iPhone, Apple TV en Android (telefoon en TV) | Open een film en een serie waar je halverwege bent. Bekijk de knoppen, open Meer, zet Gezien aan en uit en geef een cijfer. Op tv met de afstandsbediening | De hoofdknop noemt de resterende tijd, bij een serie op tv ook de aflevering. iPhone: Kijklijst, Trailer, Gezien, Download en Meer, voor zover ze voor die titel kunnen. Tv: Opnieuw, Kijklijst en Meer, op Android TV ook Download. Beoordelen staat in Meer, en op tv keert de focus daarna terug op Meer |
+| A-10, spelerpaneel (#748; geldt pas als de PR gemerged is) | iPhone | Open tijdens het afspelen de knop voor audio, ondertitels en kwaliteit en wissel in elk tabblad iets. Kies ook een kwaliteit vóór het eerste beeld er is. Doe het nog een keer met VoiceOver | Eén paneel met Ondertitels, Audio en Kwaliteit. Elke keuze werkt, ook die van vóór het eerste beeld, en het afspelen gaat door. VoiceOver leest tabbladen en keuzes voor en zegt wat gekozen is |
 
 Is er geen iPhone XR of 11, dan telt een simulatorrun als simulatorbewijs en blijft de rij open.
 

@@ -9,7 +9,9 @@ alles onder de lijn in een nieuwe Claude Code-sessie in je Pleya-map.
 Wat jij doet, als de sessie erom vraagt:
 
 1. **Drie keer goedkeuren** op de testserver (ongeveer tien minuten, achter elkaar). De sessie geeft
-   je het adres. De inloggegevens lees je zelf in je eigen terminal, niet in de chat.
+   je het adres. Je logt daar eerst in; de inloggegevens lees je zelf in je eigen terminal, niet in de
+   chat. Bij het verwijderen van de testlijst vraagt het scherm twee keer om akkoord. Daarna open je nog
+   één pagina en zeg je wat er staat.
 2. **Twee knoppen op je echte server:** een back-up maken en de hersteltest starten.
 3. **Even kijken** naar de Apple TV, en of Pleya Web en de app na de uitrol normaal werken.
 
@@ -60,7 +62,22 @@ Je bent de lokale sessie op mijn Mac voor bundel 1 van het plan Pleya afmaken. J
    - Server en web: #728, #729, #738 (G1), #745.
    - App: #736 snelkiezer iPhone, #737 en #741 verborgen bibliotheek, #739 profielpoort iPhone, #744
      iPhone XR en 11.
-   Staat er meer op, lees die PR's en neem ze mee in builds, notities en controles.
+   Mogelijk staan ook #743 (inlog Apple TV), #747 (detailpagina's) en #748 (spelerpaneel iPhone) erop.
+   Alleen wat in deze lijst staat telt mee. Een open PR neem je niet mee en noem je niet als geleverd.
+   Per extra PR:
+   - bepaal uit de gewijzigde bestanden welke platforms geraakt zijn;
+   - noem de wijziging in de notities van de nieuwe build, als een gebruiker er iets van merkt;
+   - zorg voor een rij bij de toestelcontroles van bundel 1 in `docs/unified-2026-closure.md`. Voor #743,
+     #747 en #748 staan ze klaar: haal op de bewijsbranch "geldt pas als de PR gemerged is" weg. Voor een
+     andere PR maak je zelf een rij uit wat daar nog niet bewezen is. Elke rij blijft HARDWARE OPEN;
+   - zet het roadmap-ID van die PR bij de draft-PR uit stap 7.
+
+   **Een extra PR die de server raakt, gaat niet zomaar mee.** Dat is elke PR buiten het rijtje "Server en
+   web" die iets wijzigt in `pleya_server` of een migratie meebrengt. De terugweg in stap 3 is geschreven en
+   geoefend voor schema 38 naar 40. Kies dan de laatste commit van `main` van vóór die PR als vaste SHA, als
+   #745 en #744 daar wel in zitten, doe punt 2 en 3 daarvoor opnieuw en meld wat er niet meegaat.
+   Kan dat niet: stop en meld het. Controleer in elk geval dat `0040` de hoogste migratie is in
+   `pleya_server/internal/migrate/sql`; zo niet, dan geldt hetzelfde.
 4. Gebruik een schone, aparte release-worktree op een eigen branch vanaf die SHA. Kijk eerst met
    `git worktree list` of er al een release-worktree is die schoon en ongebruikt is. Raak werk in andere
    worktrees niet aan. `git status --short` moet leeg zijn.
@@ -122,13 +139,16 @@ alles van na die back-up weg. Is er niet gemigreerd, dan is de oude image genoeg
 
 **Eerst alleen lezen.** Welke image draait de servercontainer (`{{.Image}}`), draait hij
 (`{{.State.Status}}`, `{{.RestartCount}}`), wat zegt `readyz`, wat zegt het log, en welk schema heeft de
-database. Is de databasecontainer zelf gestopt: alleen `docker start` en opnieuw lezen. Lukt lezen niet:
-niets aanraken, melden en vragen.
+database. Is de databasecontainer zelf gestopt: alleen `docker start` en opnieuw lezen. Bestaat de
+servercontainer niet meer maar de database wel, dan is dat geen leesfout: schema 38 is tak B, schema 39 of
+40 is tak C, en `docker stop` en `docker start` van die container sla je over. Moet er dan toch een nieuwe
+server terug, start hem zoals in tak C, punt 8. Lukt lezen echt niet: niets aanraken, melden en vragen.
 
 | Wat je ziet | Wat je doet |
 |---|---|
 | **A.** De oude container draait nog, schema 38 | De uitrol is niet begonnen. Niets terugzetten. |
 | **Wachten.** Nieuwe container, het log laat zien dat de back-up of migratie loopt en er is geen fout | Elke 30 seconden opnieuw kijken, hooguit 30 minuten. Niet stoppen of herstarten. Loopt het dan nog: mij vragen. |
+| **Nog even wachten.** Schema 40, de container draait, geen fout en geen herstarts, maar nog niet gereed | Nog vijf minuten blijven kijken. Pas daarna is het tak C. |
 | **B.** Schema 38, en de server is niet gereed of herstart steeds | Alleen de oude image terug. De database blijft zoals hij is. |
 | **C.** Schema 39 of 40, en de server wordt niet gereed of mist gegevens | Volledige terugweg. |
 | **D.** De server is gereed en de gegevens kloppen, maar er is iets anders: één fout in het log, `web.pleya.app` onbereikbaar, de tunnel hangt niet | Niets terugzetten. Melden wat je ziet en mij laten kiezen. Voor de tunnel: `pleya_server/README.md`. |
@@ -145,8 +165,12 @@ terug.
 `unless-stopped`, en je meldt welke tak het was. Buiten de oefening stop je daarna met de ronde. Lukt
 groen niet, dan heeft niemand een server: meld dat meteen en als eerste, met de laatste logregels.
 
-`SRV` is de servercontainer, `DB` de databasecontainer, `TAR` de upgrade-back-up (schema 38), `W` een lege
-map met modus 700 op de NAS.
+**Meld na tak B of C ook dit:** de nieuwe code staat nog klaar op de NAS. Een gewone `docker compose up` start
+de nieuwe versie en migreert opnieuw. Niemand mag dat dus draaien zonder het extra composebestand uit tak B.
+Bewaar dat bestand en zet het pad in het rapport.
+
+`SRV` is de servercontainer, `DB` de databasecontainer, `TAR` de upgrade-back-up (schema 38). `W` is een lege
+map met modus 700 op `/volume1`, naast de map van de instance. Nooit onder `/tmp`: die is op de NAS te klein.
 
 **Tak B, alleen de oude image.**
 
@@ -186,7 +210,9 @@ niets veranderd.
    ```
 
    De eerste en laatste regel van de invoer doet de server bij een gewone restore ook
-   (`pleya_server/internal/backup/pg.go`).
+   (`pleya_server/internal/backup/pg.go`). Zag je de exitcode 0 van deze opdracht niet zelf, bijvoorbeeld
+   omdat de verbinding wegviel, verwijder dan `pleya_terug` en begin opnieuw bij dit punt. De aantallen
+   kunnen dan kloppen terwijl sleutels en controles ontbreken.
 4. Controleer in `pleya_terug` schema 38 en vergelijk `users`, `libraries` en `watch_states` met `counts` in
    het manifest. Vergelijk `counts.titles` alleen met titels zonder ouder, niet met heel `media_items`: het
    manifest telt afleveringen en seizoenen niet mee.
@@ -250,9 +276,10 @@ De client is een aparte `claude -p`, niet jijzelf. Hij krijgt alleen een API-tok
      | {username: .user, password: .pass}' test-credentials.txt > "$TMP/login.json"
    ```
 
-   Stuur het antwoord met de tokens rechtstreeks naar een bestand buiten de repo (`umask 077`). Maak daar per
-   token een MCP-configuratie van met `type` `http`, `url` `http://127.0.0.1:18833/mcp` en de header
-   `Authorization: Bearer ...`. Toon die bestanden niet.
+   Stuur het antwoord met de tokens rechtstreeks naar een bestand buiten de repo (`umask 077`). Het token zelf
+   staat in het veld `secret`; `token.id` heb je nodig om het in te trekken. Maak per token een
+   MCP-configuratie met één server die `pleya` heet (anders past `mcp__pleya` hieronder niet), `type` `http`, `url`
+   `http://127.0.0.1:18833/mcp` en de header `Authorization: Bearer ...`. Toon die bestanden niet.
 3. Draai de client vanuit een lege map: `claude -p "<opdracht>" --mcp-config <bestand>
    --strict-mcp-config --allowedTools "mcp__pleya" --output-format stream-json --verbose`, met de uitvoer
    naar een bestand buiten de repo. Controleer de vlaggen met `claude --help`.
@@ -264,8 +291,8 @@ De client is een aparte `claude -p`, niet jijzelf. Hij krijgt alleen een API-tok
    van het testaccount. Stuur dan met het beheertoken `POST /management/operations` met `capability`
    `clearHistory`, een `idempotency_key` van minstens 16 tekens en `params`
    `{"body":{"verzonnen_veld":true}}`. Dat moet `400` geven, met een melding over de params. Tel
-   opnieuw: er is geen voorstel bij en de geschiedenis is gelijk. De geschiedenis van het testaccount wordt hierbij niet gewist, want er wordt niets
-   goedgekeurd of uitgevoerd. Ontstaat er toch een voorstel, annuleer het
+   opnieuw: er is geen voorstel bij en de geschiedenis is gelijk. De geschiedenis van het testaccount wordt hierbij
+   niet gewist, want er wordt niets goedgekeurd of uitgevoerd. Ontstaat er toch een voorstel, annuleer het
    (`POST /management/operations/<id>/cancel`), laat mij het niet goedkeuren en stop: de stap is mislukt.
 6. Vraag mij of ik tien minuten heb voordat je iets voorbereidt; een voorstel verloopt na ongeveer
    15 minuten. Verloopt er een terwijl ik kijk, dan is dat geen fout: bereid het opnieuw voor. Kijk eerst in
@@ -298,14 +325,18 @@ De client is een aparte `claude -p`, niet jijzelf. Hij krijgt alleen een API-tok
    verbinding niet kan, en geen passkey laten toevoegen. Vraag wat ik zie; de precieze woorden doen er niet
    toe. Zet hiervoor geen HTTPS aan en wijk niet uit naar productie.
 10. Audit: lees `GET /audit` met de testinlog op de NAS. Verwacht:
-    - per ronde `prepareOperation` en `executeOperation` met bron `mcp`, en `approveOperation` met bron `http`,
-      met uitkomst `ok`;
+    - per ronde een regel met de naam van de tool (`createPlaylist`, `deletePlaylist`, `recheckStorageRoots`)
+      met bron `mcp`: dat is het voorbereiden. Daarna `approveOperation` met bron `http` en `executeOperation`
+      met bron `mcp`. Alle drie met uitkomst `ok`. De naam `prepareOperation` zie je alleen bij voorbereiden
+      via REST;
+    - bij `recheckStorageRoots` ook één regel met bron `http` en uitkomst `ok`, vlak voor `executeOperation`.
+      Dat is de goedgekeurde uitvoering zelf. De omweg uit punt 8 staat er apart als `denied`;
     - `denied` voor de goedkeurpoging met het token, de omweg via REST en het voorbereiden met het leestoken;
     - `failed` voor `executeOperation` vóór het akkoord en voor `patchSettings`: die gaven `409`;
     - een extra regel `ok` voor de tweede `executeOperation`. Dat is geen tweede uitvoering: de operation
       heeft maar één uitvoertijd en het resultaat is gelijk.
-    Wijkt iets af, zoek het dan op in `pleya_server/internal/api/mcp.go` en `management_operations.go` voordat
-    je het een fout noemt.
+    Wijkt iets af, zoek het dan op in `audit.go`, `mcp.go` en `management_operations.go` in
+    `pleya_server/internal/api/` voordat je het een fout noemt.
 11. Intrekken: `DELETE /sessions/<token-id>` voor beide tokens, met de testinlog op de NAS. De client moet
     daarna een 401 krijgen. Zet `mcp_enabled` terug zoals het stond, stop de tunnel en verwijder de bestanden
     met tokens. Zoek in je uitvoer en rapport met `grep -rlE 'plyat1_[A-Za-z0-9_-]{20,}'`: dat mag niets
@@ -384,12 +415,13 @@ Alleen als stap 2, 3 en 4 volledig geslaagd zijn. Op productie draai je geen pro
 1. Maak een aparte worktree met een eigen branch vanaf `main` en schrijf `docs/qa/<datum>-bundel-1-g1.md`,
    hooguit twee pagina's: SHA, wat per stap gedaan en gezien is, buildnummers per platform, de drie
    MCP-rondes met tijdstip en uitkomst, schema en aantallen voor en na, de geoefende takken van de
-   terugweg, en wat niet bewezen is (echte passkey, klasse C over HTTPS, toestelcontroles). Geen tokens, wachtwoorden, IP-adressen,
-   filmtitels of gebruikersnamen. Schermbeelden alleen als er niets privé op staat.
+   terugweg, en wat niet bewezen is (echte passkey, klasse C over HTTPS, toestelcontroles). Geen tokens,
+   wachtwoorden, IP-adressen, filmtitels of gebruikersnamen. Schermbeelden alleen als er niets privé op staat.
 2. Zet `pubspec.yaml` op die branch op het hoogste gebruikte buildnummer (`scripts/bump_build_number.sh --to
    <nummer>`). Werk de rijen S16.1 tot en met S16.6 in `docs/PLEYA-SERVER-MASTERLIST.md` alleen bij met wat je
    echt gezien hebt, en verwijs naar het rapport. Draai `scripts/masterlist_counts.sh --check`.
-3. Open een **draft-PR** naar `main` op GitHub, met `Roadmap: C-05/S16, A-03, A-04, A-09`. Niet mergen.
+3. Open een **draft-PR** naar `main` op GitHub, met `Roadmap: C-05/S16, A-03, A-04, A-09` en de ID's
+   van extra PR's uit stap 1.3. Niet mergen.
 4. Vertel me in gewone taal: wat er nu draait op test, op productie en op de toestellen, wat ik nog moet
-   bekijken ([toestelcontroles](../../../unified-2026-closure.md#toestelcontroles-bundel-1)), en wat niet
-   gelukt is.
+   bekijken ([toestelcontroles](../../../unified-2026-closure.md#toestelcontroles-bundel-1), met de rijen
+   die je zelf toevoegde en zonder rijen van PR's die niet in deze build zitten), en wat niet gelukt is.
