@@ -233,7 +233,7 @@ String? _progressLabel(MediaItem item) {
   if (fraction != null) {
     return t.sourcePicker.resumeAt(position: formatDurationTimestamp(Duration(milliseconds: item.viewOffsetMs!)));
   }
-  return (item.viewCount ?? 0) > 0 ? t.sourcePicker.watched : null;
+  return item.isWatched ? t.sourcePicker.watched : null;
 }
 
 /// Resume progress, or null when there is none worth drawing.

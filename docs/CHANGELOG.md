@@ -4,6 +4,15 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-22] Een serie zonder afleveringen staat niet meer op gezien
+
+Roadmap A-06, branch `claude/app-nul-van-nul`.
+
+- Een serie of seizoen met 0 van 0 afleveringen telde als gezien: vinkje, "gezien" in het menu en
+  weggelaten uit "niet gezien". Dat geldt nu voor geen enkele bron meer.
+- De offline bibliotheek en de bronregel gebruiken dezelfde regel als de rest van de app. Een serie die
+  je deels zag, staat daar dus ook niet meer op gezien.
+
 ## [2026-12-22] iPhone-speler: één paneel voor ondertitels, audio en kwaliteit
 
 Keuze 5 van de UI-herziening van december (scherm I8), Roadmap A-10, branch

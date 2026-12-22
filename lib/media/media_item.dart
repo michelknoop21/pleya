@@ -683,10 +683,13 @@ sealed class MediaItem with _$MediaItem {
 
   /// Whether the item is fully watched. Series/seasons consult leaf counts;
   /// individual movies/episodes use [viewCount].
+  ///
+  /// A container without leaves is never watched, whatever [viewCount] says:
+  /// a Jellyfin folder with nothing unplayed can still arrive as `Played`.
   bool get isWatched {
-    if (leafCount != null && viewedLeafCount != null) {
-      return viewedLeafCount! >= leafCount!;
-    }
+    final leaves = leafCount;
+    if (leaves != null && leaves <= 0 && !kind.isPlayable) return false;
+    if (leaves != null && leaves > 0 && viewedLeafCount != null) return viewedLeafCount! >= leaves;
     return viewCount != null && viewCount! > 0;
   }
 
@@ -718,6 +721,7 @@ sealed class MediaItem with _$MediaItem {
 
   /// Copy with the watched flag applied so [isWatched] reflects it for every
   /// kind: containers need their leaf counts patched, not just [viewCount].
+  /// An empty container stays unwatched either way.
   MediaItem withWatchedFlag(bool isWatched) {
     var updated = copyWith(viewCount: isWatched ? 1 : 0);
     if (leafCount != null || viewedLeafCount != null) {
