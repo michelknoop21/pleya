@@ -3,6 +3,7 @@ import 'dart:ui' show FrameTiming;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pleya/services/frame_timing_log.dart';
 import 'package:pleya/services/local_library/scan_diagnostics.dart';
+import 'package:pleya/utils/app_logger.dart';
 
 void main() {
   test('percentiles come from the sorted durations, not the arrival order', () {
@@ -104,5 +105,32 @@ void main() {
 
   test('a burst under five frames is not logged', () {
     expect(frameTimingLineFor(tenMsFrames().sublist(1), isTV: false, refreshRate: 60), isNull);
+  });
+
+  List<String> frameTimingLogLines() => [
+    for (final entry in MemoryLogOutput.getLogs())
+      if (entry.message.startsWith('FrameTiming:')) entry.message,
+  ];
+
+  test('off a TV a batch from the engine reaches the log while debug logging is on', () {
+    addTearDown(() => setLoggerLevel(false));
+    setLoggerLevel(true);
+    MemoryLogOutput.clearLogs();
+
+    onFrameTimings(tenMsFrames());
+
+    expect(frameTimingLogLines(), hasLength(1));
+  });
+
+  test('with debug logging off a batch writes nothing and leaves the counters alone', () {
+    setLoggerLevel(false);
+    MemoryLogOutput.clearLogs();
+    ScanDiagnostics.cardBuilds = 3;
+    addTearDown(() => ScanDiagnostics.cardBuilds = 0);
+
+    onFrameTimings(tenMsFrames());
+
+    expect(frameTimingLogLines(), isEmpty);
+    expect(ScanDiagnostics.cardBuilds, 3);
   });
 }

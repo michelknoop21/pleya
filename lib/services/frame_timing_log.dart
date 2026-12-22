@@ -23,7 +23,8 @@ class FrameTimingSummary {
   });
 
   /// [missed] counts frames whose build or raster alone took longer than
-  /// [budgetMicros], [missed32] those over twice that, a stutter the eye sees; a pipeline that only just fits keeps up, so the two
+  /// [budgetMicros], [missed32] those over twice that (32 ms at 60 Hz, 16.7 ms
+  /// at 120 Hz), a stutter the eye sees; a pipeline that only just fits keeps up, so the two
   /// durations are not added. [starts] are the vsync times of the frames in
   /// order; the gaps between them show dropped frames the two threads cannot,
   /// because GPU time counts towards neither. A gap over 100 ms is the app being
@@ -96,7 +97,8 @@ int frameBudgetMicros(double refreshRate) =>
 /// budget= is the frame time the missed counts were held against. scan= is the
 /// state when the batch arrives, about once a second; posterPath
 /// counts the local poster lookups the cards made since the previous line, and
-/// cards the catalog cards that were built in that time. rss is current/peak
+/// cards the TV catalog cards that were built in that time: only the TV card
+/// counts itself, so cards= stays 0 on a phone, tablet or desktop. rss is current/peak
 /// process memory, so a peak between two scan lines can be placed in time.
 String frameTimingLine(FrameTimingSummary summary, {int budgetMicros = 16667}) {
   final line =
@@ -135,16 +137,21 @@ double _displayRefreshRate() {
   }
 }
 
+/// One batch of frame timings from the engine, about once a second.
+///
+/// Returns before any work when debug logging is off, so a user who never
+/// turns it on pays nothing for this.
+void onFrameTimings(List<FrameTiming> timings) {
+  if (!debugLogEnabled) return;
+  final isTV = PlatformDetector.isTV();
+  final line = frameTimingLineFor(timings, isTV: isTV, refreshRate: isTV ? 60 : _displayRefreshRate());
+  if (line != null) appLogger.d(line);
+}
+
 /// Writes frame cost to the diagnostic log while debug logging is on.
 ///
 /// A Release build cannot be attached to from Instruments or DevTools, so this
 /// is the only view on frame cost from a real device. Build is the Flutter
 /// UI thread and raster the GPU side, which is what separates widget work from
 /// full-screen effects.
-void startFrameTimingLog() {
-  SchedulerBinding.instance.addTimingsCallback((timings) {
-    final isTV = PlatformDetector.isTV();
-    final line = frameTimingLineFor(timings, isTV: isTV, refreshRate: isTV ? 60 : _displayRefreshRate());
-    if (line != null) appLogger.d(line);
-  });
-}
+void startFrameTimingLog() => SchedulerBinding.instance.addTimingsCallback(onFrameTimings);
