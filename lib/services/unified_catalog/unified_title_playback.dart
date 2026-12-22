@@ -148,9 +148,20 @@ class UnifiedTitlePlayback {
 
     final allowed = await _sourcesFor(current);
     final lists = await _episodeLists(allowed, like: _ownSource(current)?.sourceKey, item: current);
+    // The numbering of the server that plays counts: it is where [current] is.
+    final ownList = lists[_ownSource(current)?.sourceKey];
+    final numbering = ownList ?? SourceEpisodes([current]);
     final merged = <EpisodeCoordinate, MediaItem>{};
     for (final list in lists.values) {
-      for (final episode in list.all) {
+      final here = list.at(coordinate);
+      // Without that server's list, one that has another episode here is on
+      // another numbering, and what follows on it does not follow [current].
+      if (ownList == null &&
+          here != null &&
+          SourceEpisodes.match(current, null, here, list) == EpisodeMatch.different) {
+        continue;
+      }
+      for (final episode in list.beside(numbering)) {
         merged.putIfAbsent(episodeCoordinateOf(episode)!, () => episode);
       }
     }
@@ -225,8 +236,9 @@ class UnifiedTitlePlayback {
     if (lists.isEmpty) return onDeck;
 
     final byCoordinate = <EpisodeCoordinate, Map<String, MediaItem>>{};
+    final page = lists[routeContext.pageSourceKey] ?? (onDeck == null ? null : SourceEpisodes([onDeck]));
     for (final list in lists.values) {
-      for (final episode in list.all) {
+      for (final episode in page == null ? list.all : list.beside(page)) {
         (byCoordinate[episodeCoordinateOf(episode)!] ??= {})[episode.globalKey] = gate.freshen(episode);
       }
     }
@@ -338,8 +350,16 @@ class UnifiedTitlePlayback {
 
   Future<List<MediaItem>> _showCopies(MediaItem show, List<UnifiedMediaSource> targets) async {
     final alike = await _numberedLike(show, targets.where((s) => s.item.isShow).toList());
-    final found = await Future.wait(alike.map((s) => seasonsInCommon(show, s.item, clientFor: gate.clientFor)));
-    return [for (final seasons in found) ...seasons];
+    final own = _ownSource(show);
+    final found = await Future.wait(
+      alike.map(
+        (s) async => [
+          for (final season in await seasonsInCommon(show, s.item, clientFor: gate.clientFor))
+            ..._sharedPartOf(season, own, s),
+        ],
+      ),
+    );
+    return [for (final part in found) ...part];
   }
 
   Future<List<MediaItem>> _episodeCopies(MediaItem item, List<UnifiedMediaSource> targets) async {
@@ -356,31 +376,35 @@ class UnifiedTitlePlayback {
         final mine = await ownList ?? SourceEpisodes([item]);
         if (list != null && !list.numberedLike(mine)) return null;
         final copy = list?.at(coordinate) ?? direct;
-        // A write asks more than a play: one date that disagrees is enough.
-        return copy == null || airedFarApart(copy, item) ? null : copy;
+        return copy == null || SourceEpisodes.match(item, mine, copy, list) == EpisodeMatch.different ? null : copy;
       }),
     );
     return found.nonNulls.toList();
   }
 
+  List<MediaItem> _sharedPartOf(MediaItem season, UnifiedMediaSource? own, UnifiedMediaSource source) =>
+      sharedPartOfSeason(season, own == null ? null : index.loaded(own), index.loaded(source));
+
   Future<List<MediaItem>> _seasonCopies(MediaItem item, List<UnifiedMediaSource> targets) async {
     final number = item.index;
     if (number == null || isSpecialSeasonNumber(number)) return const [];
+    final own = _ownSource(item);
     final found = await Future.wait(
       (await _numberedLike(item, targets)).map((source) async {
         final seriesId = seriesIdOf(source);
-        if (seriesId == null) return null;
+        if (seriesId == null) return const <MediaItem>[];
         try {
           final seasons = await gate.clientFor(source.serverId)?.fetchChildren(seriesId);
           final match = seasons?.where((s) => s.isSeason && s.index == number).firstOrNull;
-          return match?.copyWith(serverId: source.serverId.value);
+          if (match == null) return const <MediaItem>[];
+          return _sharedPartOf(match.copyWith(serverId: source.serverId.value), own, source);
         } catch (e) {
           appLogger.d('Seasons of ${source.sourceKey} could not be read', error: e);
-          return null;
+          return const <MediaItem>[];
         }
       }),
     );
-    return found.nonNulls.toList();
+    return [for (final part in found) ...part];
   }
 
   Future<SourceEpisodes?> _read(UnifiedMediaSource source) {
@@ -454,9 +478,10 @@ class UnifiedTitlePlayback {
 
   bool _mayPlayFrom(MediaItem item) => sources.where((s) => s.serverId.value == item.serverId).any(gate.mayRead);
 
-  /// The copies at [coordinate] in fallback order, keyed by their own key. The
-  /// item of an episode group out of Verder kijken counts when its list did
-  /// not answer, unless it aired too far from [like] to be the same episode.
+  /// The copies of [like] at [coordinate] in fallback order, keyed by their own
+  /// key. The item of an episode group out of Verder kijken counts when its
+  /// list did not answer. A row that is another episode is no copy, and a
+  /// Special only is one on proof: servers number those differently.
   Map<String, MediaItem> _copiesAt(
     EpisodeCoordinate coordinate,
     List<UnifiedMediaSource> allowed,
@@ -464,12 +489,18 @@ class UnifiedTitlePlayback {
     MediaItem like,
   ) {
     final copies = <String, MediaItem>{};
+    final own = lists[_ownSource(like)?.sourceKey];
+    final needsProof = isSpecialSeasonNumber(coordinate.season);
     for (final source in allowed) {
-      final direct = episodeCoordinateOf(source.item) == coordinate && !airedFarApart(source.item, like)
-          ? source.item
-          : null;
-      final copy = lists[source.sourceKey]?.at(coordinate) ?? direct;
-      if (copy != null) copies[copy.globalKey] = gate.freshen(copy);
+      final direct = episodeCoordinateOf(source.item) == coordinate ? source.item : null;
+      final list = lists[source.sourceKey];
+      final copy = list?.at(coordinate) ?? direct;
+      if (copy == null) continue;
+      if (copy.globalKey != like.globalKey) {
+        final match = SourceEpisodes.match(like, own, copy, list);
+        if (match == EpisodeMatch.different || (needsProof && match != EpisodeMatch.same)) continue;
+      }
+      copies[copy.globalKey] = gate.freshen(copy);
     }
     return copies;
   }

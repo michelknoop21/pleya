@@ -40,6 +40,7 @@ import 'package:pleya/services/pleya_server_client.dart';
 import 'package:pleya/services/settings_service.dart';
 import 'package:pleya/services/unified_catalog/unified_title_playback.dart';
 import 'package:pleya/services/unified_catalog/unified_title_scope.dart';
+import 'package:pleya/services/unified_catalog/watch_mark_order.dart';
 import 'package:pleya/services/watch_actions.dart';
 import 'package:pleya/utils/external_ids.dart';
 import 'package:pleya/utils/watch_state_notifier.dart';
@@ -156,6 +157,25 @@ class _RefusingClient extends _HealthyClient {
 
   @override
   Future<void> markWatched(MediaItem item) async => throw _failure;
+}
+
+/// Refuses what is in [failures], takes the rest.
+class _PartlyFailing extends _HealthyClient {
+  _PartlyFailing(super.id, this.failures, {super.seasons, super.episodes});
+
+  final Map<String, Object> failures;
+
+  @override
+  Future<void> markWatched(MediaItem item) async {
+    if (failures[item.id] case final failure?) throw failure;
+    return super.markWatched(item);
+  }
+
+  @override
+  Future<void> markUnwatched(MediaItem item) async {
+    if (failures[item.id] case final failure?) throw failure;
+    return super.markUnwatched(item);
+  }
 }
 
 class _Profiles extends ChangeNotifier implements ActiveProfileProvider {
@@ -1131,6 +1151,158 @@ void main() {
       );
 
       expect(outcome, WatchCopyOutcome.skipped);
+      expect(other.writes, isEmpty);
+    });
+
+    // Season 1 holds episodes 1 and 2 on a, and 1 to 4 on b.
+    group('a season that has more episodes on the other server', () {
+      MediaItem season(String server) => MediaItem(
+        id: 'season-1',
+        backend: MediaBackend.plex,
+        kind: MediaKind.season,
+        serverId: server,
+        parentId: 'show',
+        index: 1,
+        durationMs: 3600000,
+      );
+      List<MediaItem> episodes(int count) => [
+        for (var n = 1; n <= count; n++)
+          MediaItem(
+            id: 'ep-$n',
+            backend: MediaBackend.plex,
+            kind: MediaKind.episode,
+            grandparentId: 'show',
+            parentIndex: 1,
+            index: n,
+            durationMs: 1320000,
+          ),
+      ];
+      UnifiedMediaSource source(String server) =>
+          UnifiedMediaSource.fromItem(season(server), externalIds: const ExternalIds(tvdb: 1));
+
+      Future<(WatchCopyOutcome?, _PartlyFailing)> mark(
+        WidgetTester tester, {
+        required bool watched,
+        Map<String, Object> failures = const {},
+      }) async {
+        await pumpTree(tester);
+        final other = _PartlyFailing('b', failures, seasons: [season('b')], episodes: episodes(4));
+        serverManager
+          ..debugRegisterClientForTesting(_HealthyClient('a', seasons: [season('a')], episodes: episodes(2)))
+          ..debugRegisterClientForTesting(other);
+        final outcome = await tester.runAsync(
+          () => WatchCopyWriter(serverManager, offlineWatch, null).writeFor(source('a'), source('b'), watched: watched),
+        );
+        return (outcome, other);
+      }
+
+      for (final watched in [true, false]) {
+        final name = watched ? 'watched' : 'unwatched';
+
+        testWidgets('only gets the shared episodes marked $name', (tester) async {
+          final (outcome, other) = await mark(tester, watched: watched);
+
+          expect(other.writes, [(itemId: 'ep-1', watched: watched), (itemId: 'ep-2', watched: watched)]);
+          expect(outcome, WatchCopyOutcome.written);
+        });
+
+        testWidgets('queues the episode that failed halfway, marked $name', (tester) async {
+          final (outcome, other) = await mark(
+            tester,
+            watched: watched,
+            failures: {'ep-1': const SocketException('gone')},
+          );
+
+          expect(other.writes, [(itemId: 'ep-2', watched: watched)], reason: 'one failure does not stop the rest');
+          final row = await tester.runAsync(() => db.getLatestWatchAction('b:ep-1'));
+          expect(row?.actionType, watched ? 'mirroredWatched' : 'mirroredUnwatched');
+          expect(await tester.runAsync(() => db.getLatestWatchAction('b:season-1')), isNull);
+          expect(outcome, WatchCopyOutcome.held, reason: 'not all of it landed');
+        });
+      }
+
+      testWidgets('a refusal halfway is a miss to report', (tester) async {
+        final (outcome, other) = await mark(
+          tester,
+          watched: true,
+          failures: {'ep-2': MediaServerHttpException(type: MediaServerHttpErrorType.unknown, statusCode: 404)},
+        );
+
+        expect(other.writes, hasLength(1));
+        expect(outcome, WatchCopyOutcome.skipped);
+      });
+
+      // Three hundred: a mark must still know it is the newest at the last one.
+      testWidgets('gets them from a mark on the page too, whatever a season says about its length', (tester) async {
+        await pumpTree(tester);
+        final other = _HealthyClient('b', seasons: [season('b')], episodes: episodes(301));
+        serverManager
+          ..debugRegisterClientForTesting(_HealthyClient('a', seasons: [season('a')], episodes: episodes(300)))
+          ..debugRegisterClientForTesting(other);
+        final sources = [source('a'), source('b')];
+        final title = UnifiedTitlePlayback(
+          routeContext: UnifiedMediaRouteContext(
+            groupId: 'g',
+            identity: CanonicalMediaIdentity.show(title: 'Show'),
+            sourceKey: sources.first.sourceKey,
+            titleSources: sources,
+            availableSourceKeys: [for (final s in sources) s.sourceKey],
+            coverage: SourceCoverageState.none,
+            intent: UnifiedActivationIntent.details,
+          ),
+          sources: sources,
+          gate: UnifiedSourceGate(
+            clientFor: serverManager.getClient,
+            isOnline: serverManager.isServerOnline,
+            isAuthRejected: (_) => false,
+            isVisible: (_) => true,
+            isOwn: (_) => true,
+            hiddenLibraryKeys: () => const {},
+            isRestrictedProfile: () async => false,
+          ),
+        );
+
+        await tester.runAsync(
+          () => WatchCopyWriter(serverManager, offlineWatch, null).reachOtherSources(
+            title,
+            season('a'),
+            {'a:season-1'},
+            watched: false,
+            stamp: WatchMarkOrder.next('a:season-1'),
+          ),
+        );
+
+        expect(other.writes, [for (var n = 1; n <= 300; n++) (itemId: 'ep-$n', watched: false)]);
+      });
+    });
+
+    testWidgets('an episode one number off reads the lists before it is marked', (tester) async {
+      await pumpTree(tester);
+      MediaItem episode(String server, int number, String aired) => MediaItem(
+        id: 'ep-$number',
+        backend: MediaBackend.plex,
+        kind: MediaKind.episode,
+        title: 'Firefly',
+        serverId: server,
+        grandparentId: 'show',
+        parentIndex: 1,
+        index: number,
+        originallyAvailableAt: aired,
+      );
+      final a = [episode('a', 1, '2002-09-20'), episode('a', 2, '2002-09-27')];
+      final b = [episode('b', 1, '2002-09-27'), episode('b', 2, '2002-10-04')];
+      final other = _HealthyClient('b', episodes: b);
+      serverManager
+        ..debugRegisterClientForTesting(_HealthyClient('a', episodes: a))
+        ..debugRegisterClientForTesting(other);
+      UnifiedMediaSource source(MediaItem item) =>
+          UnifiedMediaSource.fromItem(item, externalIds: const ExternalIds(tvdb: 1));
+
+      final outcome = await tester.runAsync(
+        () => WatchCopyWriter(serverManager, offlineWatch, null).writeFor(source(a[1]), source(b[1]), watched: true),
+      );
+
+      expect(outcome, WatchCopyOutcome.leftAlone);
       expect(other.writes, isEmpty);
     });
 

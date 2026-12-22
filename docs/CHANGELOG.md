@@ -25,6 +25,21 @@ Keuze 5 van de UI-herziening van december (scherm I8), Roadmap A-10, branch
 - Op een smalle Android-telefoon loopt de vertragingsbalk niet meer over; de titel geeft mee.
 - iPad, Android-telefoon, desktop en tv houden verder hun eigen sheets en paneel.
 
+## [2026-12-22] Unified: een afleveringsnummer koppelt niet meer op eigen houtje
+
+Punt 1 van de compatibiliteitsmonitor van december, DEC-XXX (Een aflevering koppelt op haar eigen
+bewijs, het nummer is de terugval), Roadmap A-07 onder A-26, branch `claude/afleveringskoppeling`.
+Gevonden met tests, niet op echte servers.
+
+- Nummeren twee servers een deel van een seizoen anders (dvd-volgorde, één aflevering verschoven), dan
+  speelt en markeert Pleya niet meer de verkeerde. De nummers van de aflevering zelf gaan voor, daarna
+  de datums; zonder beide geldt het nummer zoals eerst.
+- Een seizoen op gezien of ongezien zetten raakt op de andere server geen afleveringen die je eigen
+  server niet heeft.
+- Na een bestand met twee afleveringen op Jellyfin of Emby volgt de aflevering erna, niet de tweede
+  helft van een andere server.
+- Een Special speelt van de server waar hij staat, tenzij bewezen is dat de andere dezelfde heeft.
+
 ## [2026-12-22] Detailknoppen: één notatie en de reviewpunten
 
 Vervolg op schermkeuze 3 en 10, Roadmap A-05 en A-25, branch `claude/detail-knoppen`.

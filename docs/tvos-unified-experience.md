@@ -960,7 +960,13 @@ Pleya vergelijkt daarom uitzenddatums (`SourceEpisodes.numberedLike`). Liggen in
 de meeste vergelijkbare afleveringen meer dan 90 dagen uit elkaar, dan betekent hetzelfde nummer op
 die twee bronnen niet dezelfde aflevering. Hetzelfde geldt als geen enkel nummer aan beide kanten een datum
 heeft, maar één afleveringsnummer in verschillende seizoenen op dezelfde dag is uitgezonden. Twee
-afleveringen met ver uiteenlopende datums komen niet op één kaart, tenzij ze dezelfde `plex://`-guid hebben. Zonder datums blijft het nummer gelden.
+afleveringen met ver uiteenlopende datums komen niet op één kaart, tenzij bewezen is dat ze dezelfde zijn. Zonder datums blijft het nummer gelden.
+
+Ook binnen een gelijk seizoen kan één nummer twee afleveringen zijn. `matchEpisodes` vergelijkt daarom
+de nummers van de aflevering zelf en dan de datums, en `SourceEpisodes.match` ziet in de lijsten of een
+aflevering daar onder een ander nummer staat. Is het een andere, dan doet die bron voor die aflevering
+niet mee; is er geen bewijs, dan geldt het nummer. Zie DEC-XXX (Een aflevering koppelt op haar eigen
+bewijs, het nummer is de terugval).
 
 ### 11.9 Stable group IDs
 
@@ -1275,7 +1281,8 @@ is geen auth-fout van de server: de schrijfactie ging niet de deur uit, dus die 
 kopie, want het nummer bewijst daar niets. Een andere versie (`runtimesAreComparable`, G7) houdt zijn
 eigen stand. Een serie- of seizoenmarkering raakt op de andere server alleen seizoenen die op beide
 staan, Specials niet; een serie wordt daar per seizoen gemarkeerd, zodat seizoen 4 en 5 niet als
-gezien gelden omdat bron A er maar drie heeft. Een server die bewezen van iemand anders is, krijgt
+gezien gelden omdat bron A er maar drie heeft. Binnen een seizoen geldt hetzelfde per aflevering: heeft
+de andere server er meer, dan krijgen alleen de gedeelde afleveringen de markering. Een server die bewezen van iemand anders is, krijgt
 geen markering zolang de kaart een eigen bron heeft: de echte markering valt dan op de eerste eigen
 bron. Heeft de kaart alleen servers van anderen, dan krijgt de eerste bron de markering die de kijker
 daar zelf koos, zoals afspelen op een gekozen gedeelde server kan; meer niet. Een bron zonder gedeeld

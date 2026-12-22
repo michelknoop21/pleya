@@ -267,7 +267,8 @@ class WatchCopyWriter {
     bool isCurrent() => WatchMarkOrder.isLatest(item.globalKey, stamp);
     for (final copy in await title.copiesOf(item)) {
       if (!isCurrent() || WatchMarkOrder.markedAfter(copy.globalKey, stamp)) continue;
-      if (reached.add(copy.globalKey) && runtimesAreComparable(item, copy)) {
+      // A season can come back as episodes, whose length says nothing about it.
+      if (reached.add(copy.globalKey) && (copy.kind != item.kind || runtimesAreComparable(item, copy))) {
         await write(copy, watched: watched, isCurrent: isCurrent);
       }
     }
@@ -284,7 +285,7 @@ class WatchCopyWriter {
   /// The mark of [origin] on [copy], for a caller that fans out itself. Follows
   /// what [UnifiedTitlePlayback.copiesOf] does for a title: a card can hold two
   /// titles on title and year, another cut stays as it is, a Special has no
-  /// copy, and a series only gets the seasons both sides hold.
+  /// copy, and a series or season only gets what both sides hold.
   Future<WatchCopyOutcome> writeFor(
     UnifiedMediaSource origin,
     UnifiedMediaSource target, {
@@ -299,21 +300,28 @@ class WatchCopyWriter {
     // Before the title: a server that cannot be read proves no title either,
     // and that is a miss to report rather than a copy to leave alone. One series number does not make one numbering (hoofdstuk 11.8).
     final sameNumbers = switch (copy.kind) {
-      MediaKind.episode => !airedFarApart(origin.item, copy),
+      MediaKind.episode => await _proof.matchEpisode(origin, target, _episodes) != EpisodeMatch.different,
       MediaKind.season || MediaKind.show => await _proof.numberedAlike(origin, target, _episodes),
       _ => true,
     };
     if (sameNumbers == null) return WatchCopyOutcome.skipped;
     if (!sameNumbers) return WatchCopyOutcome.leftAlone;
     if (!await _proof.sameTitle(origin, target)) return WatchCopyOutcome.leftAlone;
-    if (!copy.isShow) return write(copy, watched: watched);
-    final seasons = await seasonsInCommon(origin.item, copy, clientFor: manager.getClient);
-    var outcome = WatchCopyOutcome.skipped;
+    if (!copy.isShow && !copy.isSeason) return write(copy, watched: watched);
+    final seasons = copy.isSeason ? [copy] : await seasonsInCommon(origin.item, copy, clientFor: manager.getClient);
+    if (seasons.isEmpty) return WatchCopyOutcome.skipped;
+    final outcomes = <WatchCopyOutcome>{};
     for (final season in seasons) {
-      final written = await write(season, watched: watched);
-      if (outcome != WatchCopyOutcome.written) outcome = written;
+      for (final part in sharedPartOfSeason(season, _episodes.loaded(origin), _episodes.loaded(target))) {
+        outcomes.add(await write(part, watched: watched));
+      }
     }
-    return outcome;
+    // One part that did not land is a miss to report, however many others did.
+    return const [
+      WatchCopyOutcome.skipped,
+      WatchCopyOutcome.held,
+      WatchCopyOutcome.written,
+    ].firstWhere(outcomes.contains, orElse: () => WatchCopyOutcome.leftAlone);
   }
 
   /// Whether a write to [source] that failed on this path joins the queue, by

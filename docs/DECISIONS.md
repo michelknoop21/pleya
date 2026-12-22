@@ -6001,7 +6001,7 @@ van deze twee toestelbronnen zijn nog niet uitgelezen. Hardwarevalidatie blijft 
 ## DEC-215: Een seizoensnummer geldt alleen bij dezelfde indeling
 
 **Date:** 2026-12-14
-**Status:** accepted (Michel, 14 december 2026, plan goedgekeurd). Het nummer volgt bij de merge (AGENTS.md).
+**Status:** accepted (Michel, 14 december 2026, plan goedgekeurd). Het nummer volgt bij de merge (AGENTS.md). Aangevuld door DEC-XXX (Een aflevering koppelt op haar eigen bewijs, het nummer is de terugval), dat punt 3, eerste zin, en punt 5 vervangt.
 **Roadmap:** A-07.
 **Context:** Plex kan sinds 10 december 2026 series die bij TMDB gesplitst zijn als seizoenen van één serie tonen ([aankondiging](https://forums.plex.tv/t/new-options-for-matching-shows-split-across-multiple-tmdb-shows/947110)). Jellyfin en Emby kunnen dezelfde afleveringen als losse serie met seizoen 1 hebben. `UnifiedCopyProof` noemt twee series al dezelfde bij één gedeeld tmdb-, tvdb- of imdb-nummer, en besluit 2 van DEC-205 (Eén titel over servers heen) koppelt daarna alleen op seizoen- en afleveringsnummer. Welke nummers Plex de samengevoegde serie geeft staat niet in de aankondiging. Het probleem is in de code gevonden en met tests nagebouwd, niet op een echte server gezien.
 **Decision:**
@@ -6014,6 +6014,25 @@ van deze twee toestelbronnen zijn nog niet uitgelezen. Hardwarevalidatie blijft 
 
 **Afgewezen:** (a) afleveringen omnummeren tussen indelingen: dat vraagt een koppeling per aflevering en is een aparte functie. (b) Titels vergelijken: die verschillen per taal.
 **Consequences:** Menendez S1 A1 op Jellyfin en S2 A1 op Plex delen geen kijkstatus. Pleya Server levert de app geen uitzenddatum, dus een afwijkende indeling daar blijft onopgemerkt. Verder kijken toont per serie nog steeds één kaart (DEC-195), dan die van de laatst bekeken aflevering. Is een van beide servers niet te lezen, dan wordt een seizoen daar niet meer later alsnog gemarkeerd. **Unified impact:** gedeelde eigenaar is `SourceEpisodes.numberedLike`, voor alle platforms. Bewijs: `test/services/unified_catalog/unified_season_numbering_test.dart`, `test/services/unified_grouping_service_test.dart` en `test/services/watch_actions_test.dart`.
+
+## DEC-XXX: Een aflevering koppelt op haar eigen bewijs, het nummer is de terugval
+
+**Date:** 2026-12-22
+**Status:** voorgesteld (22 december 2026); het ontwerp is akkoord bevonden door de regiestroom, niet door Michel zelf. Het nummer volgt bij de merge (AGENTS.md). Vult [DEC-215](#dec-215-een-seizoensnummer-geldt-alleen-bij-dezelfde-indeling) aan; vervangt daar punt 3, eerste zin, en punt 5.
+**Roadmap:** A-07, onder A-26 (koppelingen).
+**Context:** DEC-215 vergelijkt hele seizoenen op datums die meer dan 90 dagen uit elkaar liggen. Binnen een seizoen dat op het oog gelijk is, bleef het nummer beslissen. Met tests nagebouwd: dvd- tegenover uitzendvolgorde, een nummering die één aflevering verschoven is, een seizoen dat op één dag uitkwam, Specials, en twee afleveringen in één bestand. Kijkstatus, positie en afspelen kwamen daar bij een andere aflevering terecht. Een markering op een seizoen raakte op de andere server ook afleveringen die de eigen server niet heeft. Niet op een echte server gezien.
+**Decision:**
+
+1. `matchEpisodes` beslist of twee rijen één aflevering zijn: gelijk, anders of onbekend. Eerst een gelijke `plex://episode/`-guid, dan de tmdb-, tvdb- en imdb-nummers van de aflevering zelf, elk alleen met hetzelfde soort vergeleken, dan datums die meer dan 90 dagen uit elkaar liggen.
+2. Een nummer telt alleen als het op de aflevering zelf stond. Het nummer van de serie telt nooit, ook niet als een server het op zijn afleveringen zet: een nummer dat binnen één lijst op meer afleveringen staat, valt weg.
+3. Spreken twee nummers elkaar tegen (tmdb gelijk, imdb anders), dan is dat geen bewijs en beslissen de datums, daarna het nummer. Eén van de databases heeft een fout en niets zegt welke. "Gelijk" kiezen kan status op een andere aflevering zetten, "anders" kiezen kost een goede koppeling bij elke losse databasefout.
+4. Zijn de afleveringslijsten bekend, dan bewijzen ook datums binnen 90 dagen een verschuiving: de datums verschillen meer dan een dag, en de ene aflevering staat op de andere server onder een ander nummer.
+5. *Anders*: die bron doet voor die aflevering niet mee bij afspelen, volgende en vorige, positie en kijkstatus, en krijgt in Verder kijken een eigen kaart. De titel blijft staan en speelt van een bron die de aflevering wel heeft. *Onbekend*: het nummer geldt zoals in DEC-215 punt 4, behalve bij een Special: die wisselt bij afspelen alleen van server als bewezen is dat het dezelfde is.
+6. Een markering (gezien of ongezien) op een seizoen of serie raakt op de andere server alleen de afleveringen die beide in dat seizoen hebben. Zijn dat ze allemaal, dan blijft het één markering op het seizoen. Anders gaat elke aflevering apart, met haar eigen rij in de wachtrij als zij mislukt; de rest gaat door en het contextmenu op tv meldt dat niet alles gelukt is.
+7. Een bestand met meer afleveringen op Jellyfin of Emby (`IndexNumberEnd`) telt voor al zijn nummers: daarna komt de aflevering erna.
+
+**Afgewezen:** (a) omnummeren tussen seizoenen (Plex seizoen 2 naar Jellyfin seizoen 1), zoals in DEC-215. (b) Titels vergelijken, zoals in DEC-215. (c) Weigeren bij onbekend bewijs: dat zou gewone series zonder nummers en datums ontkoppelen.
+**Consequences:** Plex krijgt bij de afleveringslijst `includeGuids=1` mee, dus geen extra aanvraag. Of een echte Plex-server dat op `/grandchildren` honoreert is niet bewezen; laat hij de nummers weg, dan beslissen datum en nummer. Alleen het contextmenu op tv leest de afleveringslijsten van beide servers als de datums van twee losse afleveringen verschillen. Heeft een server een datum die structureel een week verschoven is en geen nummers, dan lijkt dat op een verschoven nummering en vervalt de koppeling. Zonder nummers en datums, en bij een seizoen dat op één dag uitkwam zonder nummers, blijft een andere volgorde onopgemerkt. Open: COMPAT-1222 in `docs/tvos-fysieke-correctieronde.md`. **Unified impact:** gedeelde eigenaars zijn `matchEpisodes` en `SourceEpisodes`, voor alle platforms en alle backends. Bewijs: `test/services/unified_catalog/unified_episode_match_test.dart`, `test/services/watch_actions_test.dart` en `test/services/plex_library_details_test.dart`.
 
 ## DEC-204: Een verloren refresh-antwoord is te herhalen met een pogingskenmerk, ook buiten het respijt
 

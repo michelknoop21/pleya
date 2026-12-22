@@ -60,13 +60,23 @@ class UnifiedCopyProof {
   /// episode lists. Null when either does not answer: nothing is marked on a
   /// guess, and the viewer can be told it was not.
   Future<bool?> numberedAlike(UnifiedMediaSource a, UnifiedMediaSource b, SourceEpisodeIndex index) async {
-    Future<SourceEpisodes?> read(UnifiedMediaSource source) async {
-      final client = clientFor(source.serverId);
-      return client == null ? index.loaded(source) : index.of(source, client);
-    }
-
-    final (mine, theirs) = await (read(a), read(b)).wait;
+    final (mine, theirs) = await (_listOf(a, index), _listOf(b, index)).wait;
     return mine == null || theirs == null ? null : mine.numberedLike(theirs);
+  }
+
+  /// Whether the episode groups [a] and [b] are one episode. Reads the episode
+  /// lists only when the two dates disagree and nothing else decided it; a list
+  /// that does not answer leaves the number as it stands.
+  Future<EpisodeMatch> matchEpisode(UnifiedMediaSource a, UnifiedMediaSource b, SourceEpisodeIndex index) async {
+    final match = matchEpisodes(a.item, b.item);
+    if (match != EpisodeMatch.unknown || !airedOnOtherDays(a.item, b.item)) return match;
+    final (mine, theirs) = await (_listOf(a, index), _listOf(b, index)).wait;
+    return SourceEpisodes.match(a.item, mine, b.item, theirs);
+  }
+
+  Future<SourceEpisodes?> _listOf(UnifiedMediaSource source, SourceEpisodeIndex index) async {
+    final client = clientFor(source.serverId);
+    return client == null ? index.loaded(source) : index.of(source, client);
   }
 
   /// An episode's guid names that episode, and each server has its own.
@@ -95,6 +105,14 @@ class UnifiedCopyProof {
       return null;
     }
   }
+}
+
+/// What a mark on a season reaches of [season], its copy on another server:
+/// the season, or only the episodes both hold when that server has more in it.
+List<MediaItem> sharedPartOfSeason(MediaItem season, SourceEpisodes? mine, SourceEpisodes? theirs) {
+  final number = season.index;
+  if (number == null || mine == null || theirs == null) return [season];
+  return theirs.sharedOfSeason(number, mine) ?? [season];
 }
 
 /// The seasons of [copy] that [show] holds too, Specials left out. Empty when
