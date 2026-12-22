@@ -25,11 +25,12 @@ class TraktConstants {
   static const String apiBase = 'https://api.trakt.tv';
   static const String apiVersion = '2';
 
-  // OAuth endpoints
-  static const String deviceCodeUrl = '$apiBase/oauth/device/code';
-  static const String deviceTokenUrl = '$apiBase/oauth/device/token';
-  static const String tokenUrl = '$apiBase/oauth/token';
-  static const String revokeUrl = '$apiBase/oauth/revoke';
+  // OAuth uses a separate host from media and account data.
+  static const String authBase = 'https://auth.trakt.tv';
+  static const String deviceCodeUrl = '$authBase/oauth/device/code';
+  static const String deviceTokenUrl = '$authBase/oauth/device/token';
+  static const String tokenUrl = '$authBase/oauth/token';
+  static const String revokeUrl = '$authBase/oauth/revoke';
 
   // Scopes — Trakt's OAuth doesn't use granular scopes; "public" is the only value
   static const String scope = 'public';
