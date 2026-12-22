@@ -1,3 +1,4 @@
+import '../../media/library_filter_values.dart';
 import 'package:flutter/material.dart';
 import '../../media/ids.dart';
 import 'package:pleya/widgets/app_icon.dart';
@@ -19,6 +20,10 @@ class FiltersBottomSheet extends StatefulWidget {
   final List<MediaFilter> filters;
   final Map<String, String> selectedFilters;
   final Function(Map<String, String>) onFiltersChanged;
+
+  /// Called instead of [onFiltersChanged] for a change that leaves the sheet
+  /// open: a value ticked inside a category.
+  final void Function(Map<String, String> filters)? onFiltersChangedWhileOpen;
   final String serverId;
   final String libraryKey;
   final VoidCallback? onBack;
@@ -39,6 +44,7 @@ class FiltersBottomSheet extends StatefulWidget {
     required this.filters,
     required this.selectedFilters,
     required this.onFiltersChanged,
+    this.onFiltersChangedWhileOpen,
     required this.serverId,
     required this.libraryKey,
     this.onBack,
@@ -124,7 +130,7 @@ class _FiltersBottomSheetState extends State<FiltersBottomSheet> {
       });
       _requestInitialFocus();
       // Scroll to selected value if any
-      final selectedValue = _tempSelectedFilters[filter.filter];
+      final selectedValue = libraryFilterValues(_tempSelectedFilters[filter.filter]).firstOrNull;
       if (selectedValue != null) {
         // +1 because index 0 is the "All" row
         final idx = values.indexWhere((v) => _extractFilterValue(v.key, filter.filter) == selectedValue) + 1;
@@ -183,13 +189,22 @@ class _FiltersBottomSheetState extends State<FiltersBottomSheet> {
     _applyFilters();
   }
 
+  /// A value ticked or unticked; null is the first row, the category off.
+  ///
+  /// Several values of one category are alternatives, so the sheet stays on the
+  /// list: closing after each would make two genres two visits.
   void _chooseFilterValue(MediaFilter filter, MediaFilterValue? value) {
     setState(() {
       if (value == null) {
         _tempSelectedFilters.remove(filter.filter);
       } else {
         final filterValue = _extractFilterValue(value.key, filter.filter);
-        _tempSelectedFilters[filter.filter] = filterValue;
+        final next = toggleLibraryFilterValue(_tempSelectedFilters[filter.filter], filterValue);
+        if (next == null) {
+          _tempSelectedFilters.remove(filter.filter);
+        } else {
+          _tempSelectedFilters[filter.filter] = next;
+        }
         // Cache the display name for this filter value.
         if (_filterDisplayNames.length > _maxCachedDisplayNames) {
           _filterDisplayNames.clear();
@@ -197,14 +212,14 @@ class _FiltersBottomSheetState extends State<FiltersBottomSheet> {
         _filterDisplayNames[_cacheKey(filter.filter, filterValue)] = value.title;
       }
     });
-    _applyFilters();
+    (widget.onFiltersChangedWhileOpen ?? widget.onFiltersChanged)(_tempSelectedFilters);
   }
 
   String? _displayValue(MediaFilter filter) {
-    final selectedValue = _tempSelectedFilters[filter.filter];
-    if (selectedValue == null) return null;
+    final selected = libraryFilterValues(_tempSelectedFilters[filter.filter]);
+    if (selected.isEmpty) return null;
     // Try to get the cached display name, fall back to the value itself
-    return _filterDisplayNames[_cacheKey(filter.filter, selectedValue)] ?? selectedValue;
+    return [for (final value in selected) _filterDisplayNames[_cacheKey(filter.filter, value)] ?? value].join(', ');
   }
 
   void _clearFilters() {
@@ -237,7 +252,7 @@ class _FiltersBottomSheetState extends State<FiltersBottomSheet> {
         filter: currentFilter,
         values: _filterValues,
         isLoading: _isLoadingValues,
-        selectedValue: _tempSelectedFilters[currentFilter.filter],
+        selectedValues: libraryFilterValues(_tempSelectedFilters[currentFilter.filter]).toSet(),
         valueOf: (value) => _extractFilterValue(value.key, currentFilter.filter),
         scrollController: _valuesScrollController,
         firstRowKey: _valuesFirstItemKey,
@@ -310,7 +325,7 @@ class _FiltersBottomSheetState extends State<FiltersBottomSheet> {
 
         final value = _filterValues[index - 1];
         final filterValue = _extractFilterValue(value.key, filter.filter);
-        final isSelected = _tempSelectedFilters[filter.filter] == filterValue;
+        final isSelected = libraryFilterValues(_tempSelectedFilters[filter.filter]).contains(filterValue);
 
         return FocusableListTile(
           title: Text(value.title),

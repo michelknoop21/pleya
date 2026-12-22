@@ -7,6 +7,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pleya/media/library_filter_values.dart';
 import 'package:pleya/i18n/strings.g.dart';
 import 'package:pleya/media/library_menu_definition.dart';
 import 'package:pleya/media/media_filter.dart';
@@ -250,6 +251,26 @@ void main() {
       await open(tester, selected: {'genre': '18'});
       final value = tester.widget<Text>(find.text('Drama'));
       expect(value.style?.color, tokens(tester.element(find.text('Drama'))).accent);
+    });
+
+    testWidgets('a second value joins the first, and the sheet stays on the list', (tester) async {
+      await open(tester);
+      await tester.tap(find.text(t.unifiedCatalog.filters.genre));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Drama'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LibraryPhoneFilterValues), findsOneWidget, reason: 'still on the values');
+      await tester.tap(find.text('Action'));
+      await tester.pumpAndSettle();
+
+      expect(libraryFilterValues(applied?['genre']), ['18', '28']);
+      expect(ticked(tester, 'Drama'), isTrue);
+      expect(ticked(tester, 'Action'), isTrue);
+      expect(ticked(tester, t.libraries.all), isFalse);
+
+      await tester.tap(find.text('Drama'));
+      await tester.pumpAndSettle();
+      expect(applied, {'genre': '28'}, reason: 'a second tap takes a value out');
     });
 
     testWidgets('its first row takes the category off again', (tester) async {

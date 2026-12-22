@@ -1,3 +1,4 @@
+import '../media/library_filter_values.dart';
 import '../media/library_query.dart';
 import '../media/media_kind.dart';
 import 'plex_constants.dart';
@@ -133,6 +134,10 @@ class PlexLibraryQueryTranslator implements LibraryQueryTranslator {
 ///
 /// `libraryKind` overrides any `type=` entry — both can be sources of truth
 /// in the existing browse tab and the explicit argument wins.
+/// Values of a numeric or id field: Plex's comma, or the separator of a choice
+/// made in the filter sheet.
+final RegExp _plexOrChosenSeparator = RegExp('[,$libraryFilterValueSeparator]');
+
 LibraryQuery libraryQueryFromPlexMap({
   required Map<String, String> map,
   MediaKind? libraryKind,
@@ -165,7 +170,7 @@ LibraryQuery libraryQueryFromPlexMap({
   final unknownFilters = <LibraryFilter>[];
   for (final entry in map.entries) {
     if (knownKeys.contains(entry.key) || entry.value.isEmpty) continue;
-    unknownFilters.add(LibraryFilter(field: entry.key, values: entry.value.split(',')));
+    unknownFilters.add(LibraryFilter(field: entry.key, values: entry.value.split(_plexOrChosenSeparator)));
   }
   // Multi-value `type` couldn't fold into `kind`; preserve it as a generic
   // filter entry so Plex still gets it on the wire.
@@ -173,10 +178,12 @@ LibraryQuery libraryQueryFromPlexMap({
     unknownFilters.add(LibraryFilter(field: 'type', values: typeRaw.split(',')));
   }
 
-  List<String>? singleton(String? raw) => raw == null ? null : [raw];
+  // One entry per chosen value. A comma is left inside a value: outside Plex a
+  // value is a name, and a name may hold one.
+  List<String>? chosen(String? raw) => raw == null ? null : libraryFilterValues(raw);
 
   final yearRaw = nonEmpty(map['year']);
-  final years = yearRaw?.split(',').map(int.tryParse).whereType<int>().toList();
+  final years = yearRaw?.split(_plexOrChosenSeparator).map(int.tryParse).whereType<int>().toList();
 
   return LibraryQuery(
     kind: (kind == null || kind == MediaKind.unknown) ? null : kind,
@@ -185,10 +192,10 @@ LibraryQuery libraryQueryFromPlexMap({
     includeWatched: nonEmpty(map['unwatched']) != '1',
     nameStartsWith: nonEmpty(map['alphaPrefix']),
     search: nonEmpty(map['title']),
-    genres: singleton(nonEmpty(map['genre'])),
-    audioLanguages: singleton(nonEmpty(map['audioLanguage'])),
-    officialRatings: singleton(nonEmpty(map['contentRating'])),
-    tags: singleton(nonEmpty(map['tag'])),
+    genres: chosen(nonEmpty(map['genre'])),
+    audioLanguages: chosen(nonEmpty(map['audioLanguage'])),
+    officialRatings: chosen(nonEmpty(map['contentRating'])),
+    tags: chosen(nonEmpty(map['tag'])),
     years: (years == null || years.isEmpty) ? null : years,
     sort: LibraryQueryTranslator.parseSortParam(nonEmpty(map['sort'])),
     filters: unknownFilters,
