@@ -1290,10 +1290,13 @@ class AppDatabase extends _$AppDatabase {
     )..where((t) => t.globalKey.equals(globalKey))).write(SyncRulesCompanion(episodeCount: Value(episodeCount)));
   }
 
-  Future<void> updateSyncRuleFilter(String globalKey, String downloadFilter) async {
-    await (update(
-      syncRules,
-    )..where((t) => t.globalKey.equals(globalKey))).write(SyncRulesCompanion(downloadFilter: Value(downloadFilter)));
+  Future<void> updateSyncRuleFilter(String globalKey, String downloadFilter, {bool renew = false}) async {
+    await (update(syncRules)..where((t) => t.globalKey.equals(globalKey))).write(
+      SyncRulesCompanion(
+        downloadFilter: Value(downloadFilter),
+        createdAt: renew ? Value(DateTime.now().millisecondsSinceEpoch) : const Value.absent(),
+      ),
+    );
   }
 
   Future<void> updateSyncRuleEnabled(String globalKey, bool enabled) async {

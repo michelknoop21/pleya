@@ -34,7 +34,12 @@ class _ThrowingClient implements MediaServerClient {
 }
 
 class _ScopedTestClient implements MediaServerClient, ScopedMediaServerClient {
-  _ScopedTestClient({required this.serverId, required this.scopedServerId});
+  _ScopedTestClient({required this.serverId, required this.scopedServerId, this.descendants = const []});
+
+  final List<MediaItem> descendants;
+
+  @override
+  Future<List<MediaItem>> fetchPlayableDescendants(String parentId) async => descendants;
 
   @override
   final ServerId serverId;
@@ -456,6 +461,47 @@ void main() {
       expect(await db.getDownloadOwnerKeysForProfile('test-profile'), {'srv:1'});
 
       p.dispose();
+    });
+
+    test('queueListDownload takes the titles of a nested collection, each one once', () async {
+      final p = DownloadProvider.forTesting(downloadManager: downloadManager, database: db);
+      await p.ensureInitialized();
+      final second = movie.copyWith(id: '2');
+      p.debugSeedState(
+        downloads: {
+          for (final id in ['1', '2'])
+            'srv:$id': DownloadProgress(globalKey: 'srv:$id', status: DownloadStatus.completed),
+        },
+        metadata: {'srv:1': movie, 'srv:2': second},
+        ownedDownloadKeys: const {},
+      );
+
+      final count = await p.queueListDownload([
+        movie,
+        MediaItem(id: 'sub', backend: MediaBackend.jellyfin, kind: MediaKind.collection, serverId: 'srv'),
+      ], _ScopedTestClient(serverId: ServerId('srv'), scopedServerId: 'srv', descendants: [movie, second, movie]));
+
+      expect(count, 2);
+      expect(await db.getDownloadOwnerKeysForProfile('test-profile'), {'srv:1', 'srv:2'});
+
+      p.dispose();
+    });
+
+    test('choosing Keep synced again renews the rule; editing its filter does not', () async {
+      await db.insertSyncRule(
+        profileId: 'test-profile',
+        serverId: ServerId('srv'),
+        ratingKey: 'c',
+        globalKey: 'k',
+        targetType: 'collection',
+        episodeCount: 0,
+      );
+      await db.customStatement('UPDATE sync_rules SET created_at = 1');
+
+      await db.updateSyncRuleFilter('k', 'all');
+      expect((await db.getSyncRule('k'))!.createdAt, 1);
+      await db.updateSyncRuleFilter('k', 'all', renew: true);
+      expect((await db.getSyncRule('k'))!.createdAt, greaterThan(1));
     });
 
     test('queueDownload leaves paused downloads paused instead of re-queueing them', () async {

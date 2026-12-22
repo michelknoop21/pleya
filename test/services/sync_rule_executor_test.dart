@@ -396,6 +396,105 @@ void main() {
     expect(client.collectionPageCalls, [(start: 0, size: 100)]);
     expect(client.fetchChildrenCalled, isFalse);
   });
+
+  group('nested collections', () {
+    late AppDatabase db;
+    late MultiServerManager manager;
+
+    setUp(() {
+      db = AppDatabase.forTesting(NativeDatabase.memory());
+      manager = MultiServerManager();
+    });
+    tearDown(() async {
+      manager.dispose();
+      await db.close();
+    });
+
+    Future<List<String>> run({required String filter, bool beforeUpdate = false}) async {
+      if (!beforeUpdate) await SyncRuleExecutor.nestedCollectionsSince();
+      const ruleKey = 'p|srv:main';
+      await db.insertSyncRule(
+        profileId: 'p',
+        serverId: ServerId('srv'),
+        ratingKey: 'main',
+        globalKey: ruleKey,
+        targetType: 'collection',
+        episodeCount: 0,
+        downloadFilter: filter,
+      );
+      if (beforeUpdate) {
+        await db.customStatement('UPDATE sync_rules SET created_at = 1');
+        await SyncRuleExecutor.nestedCollectionsSince();
+      }
+      manager.debugRegisterClientForTesting(_NestedCollectionClient());
+      final queued = <String>[];
+      await SyncRuleExecutor(database: db).executeSyncRules(
+        profileId: 'p',
+        serverManager: manager,
+        downloads: const {},
+        metadata: {
+          ruleKey: MediaItem(id: 'main', backend: MediaBackend.jellyfin, kind: MediaKind.collection, title: 'Main'),
+        },
+        queueSingleDownload: (item, client, {int mediaIndex = 0}) async {
+          queued.add(item.id);
+          return true;
+        },
+        isOffline: false,
+        force: true,
+      );
+      return queued;
+    }
+
+    test('count for a rule, each title once, also when the inner one holds the outer', () async {
+      expect(await run(filter: SyncRuleFilter.all), ['movie-1', 'movie-2', 'movie-seen']);
+    });
+
+    test('follow the unwatched filter', () async {
+      expect(await run(filter: SyncRuleFilter.unwatched), ['movie-1', 'movie-2']);
+    });
+
+    test('stay out of a rule from before the update, so it starts no download by itself', () async {
+      expect(await run(filter: SyncRuleFilter.all, beforeUpdate: true), ['movie-1']);
+    });
+  });
+}
+
+/// Main holds movie-1 and Sub; Sub holds Main again, so the server answers the
+/// recursive read of Sub with everything under both, as Jellyfin 12.4 and Emby
+/// 4.11 do.
+class _NestedCollectionClient extends _PlayableDescendantsClient {
+  _NestedCollectionClient()
+    : super([
+        MediaItem(id: 'movie-1', backend: MediaBackend.jellyfin, kind: MediaKind.movie, title: '1'),
+        MediaItem(id: 'movie-2', backend: MediaBackend.jellyfin, kind: MediaKind.movie, title: '2'),
+        MediaItem(id: 'movie-seen', backend: MediaBackend.jellyfin, kind: MediaKind.movie, title: '3', viewCount: 1),
+      ]);
+
+  @override
+  ServerId get serverId => ServerId('srv');
+
+  @override
+  MediaBackend get backend => MediaBackend.jellyfin;
+
+  @override
+  ServerCapabilities get capabilities => ServerCapabilities.jellyfin;
+
+  @override
+  Future<LibraryPage<MediaItem>> fetchCollectionPage(
+    String collectionId, {
+    int? start,
+    int? size,
+    abort,
+    String? libraryId,
+    String? libraryTitle,
+  }) async => LibraryPage(
+    items: [
+      leaves.first,
+      MediaItem(id: 'sub', backend: MediaBackend.jellyfin, kind: MediaKind.collection, title: 'Sub'),
+    ],
+    totalCount: 2,
+    offset: start ?? 0,
+  );
 }
 
 MediaItem _episode(String id, {required int parentIndex, required int index, String? originallyAvailableAt}) {

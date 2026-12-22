@@ -361,6 +361,11 @@ class SettingsService extends BaseSharedPreferencesService {
   /// Base name only, same story as [searchHistory].
   static const searchRecentItems = StringListPref('search_recent_items');
   static const viewMode = EnumPref<ViewMode>('view_mode', values: ViewMode.values, defaultValue: ViewMode.grid);
+
+  /// When this device first ran a version that downloads nested collections
+  /// (ms since epoch, 0 = not yet). A sync rule from before then keeps skipping
+  /// them, see `SyncRuleExecutor.nestedCollectionsSince`.
+  static const nestedCollectionsSince = IntPref('nested_collections_since');
   static const seekTimeSmall = IntPref('seek_time_small', defaultValue: 10);
   static const seekTimeLarge = IntPref('seek_time_large', defaultValue: 30);
   static const rewindOnResume = IntPref('rewind_on_resume');

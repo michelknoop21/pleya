@@ -13,6 +13,7 @@ import '../utils/global_key_utils.dart';
 import 'download_manager_service.dart';
 import 'multi_server_manager.dart';
 import 'playlist_items_loader.dart';
+import 'settings_service.dart';
 
 /// Sync-rule filter values stored in `SyncRules.downloadFilter`.
 class SyncRuleFilter {
@@ -57,6 +58,7 @@ SyncRuleSummary summariseSyncRuleResults(Iterable<SyncRuleResult> results) {
 /// - **show** / **season**: keep N unwatched episodes queued (0 = all unwatched).
 /// - **collection** / **playlist**: mirror the list's current contents, expanding
 ///   shows/seasons into episodes, filtered by `downloadFilter` (`all` or `unwatched`).
+///   Collections inside the list count from [nestedCollectionsSince] on.
 class SyncRuleExecutor {
   final AppDatabase _database;
   bool _isExecuting = false;
@@ -68,6 +70,22 @@ class SyncRuleExecutor {
   SyncRuleExecutor({required this._database});
 
   bool get isExecuting => _isExecuting;
+
+  /// Rules made before this moment (ms since epoch) keep skipping nested
+  /// collections. A list rule has no maximum, so expanding an existing one would
+  /// start a download nobody asked for right after the update. Choosing "Keep
+  /// synced" on the collection again renews the rule and takes them along.
+  ///
+  /// Stamped on the first read, so read it when the rules load: a rule made
+  /// after that is always newer.
+  static Future<int> nestedCollectionsSince() async {
+    final settings = await SettingsService.getInstance();
+    final stored = settings.read(SettingsService.nestedCollectionsSince);
+    if (stored > 0) return stored;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await settings.write(SettingsService.nestedCollectionsSince, now);
+    return now;
+  }
 
   /// Execute every enabled sync rule.
   ///
@@ -380,7 +398,17 @@ class SyncRuleExecutor {
 
     final unwatchedOnly = rule.downloadFilter == SyncRuleFilter.unwatched;
     final collected = <MediaItem>[];
-    await _collectItemsForList(client, rootItems, unwatchedOnly: unwatchedOnly, out: collected);
+    final expandNested = rule.createdAt >= await nestedCollectionsSince();
+    if (!expandNested && rootItems.any((item) => item.kind == MediaKind.collection)) {
+      appLogger.i('Sync rule ${rule.globalKey}: older than nested collections, skipping them');
+    }
+    await _collectItemsForList(
+      client,
+      rootItems,
+      unwatchedOnly: unwatchedOnly,
+      expandNested: expandNested,
+      out: collected,
+    );
 
     final candidates = unwatchedOnly
         ? await _excludeLocallyWatched(
@@ -398,7 +426,10 @@ class SyncRuleExecutor {
     }
 
     int queued = 0;
+    // A title can sit in the list and in a collection inside it.
+    final seen = <String>{};
     for (final item in candidates) {
+      if (!seen.add(item.id)) continue;
       final gk = buildGlobalKey(ServerId(rule.serverId), item.id);
       if (_isActiveDownload(downloads[gk])) continue;
 
@@ -438,12 +469,13 @@ class SyncRuleExecutor {
   );
 
   /// Walks [items] and collects playable movie/episode entries into [out].
-  /// Shows and seasons are expanded into their episodes; music and nested
-  /// collections/playlists are skipped.
+  /// Shows and seasons are expanded into their episodes, and with [expandNested]
+  /// a collection into its titles; music and playlists are skipped.
   Future<void> _collectItemsForList(
     MediaServerClient client,
     List<MediaItem> items, {
     required bool unwatchedOnly,
+    required bool expandNested,
     required List<MediaItem> out,
   }) async {
     for (final item in items) {
@@ -456,8 +488,11 @@ class SyncRuleExecutor {
           await collectEpisodesForShow(client, item.id, unwatchedOnly: unwatchedOnly, out: out, fallback: item);
         case MediaKind.season:
           await collectEpisodesForSeason(client, item.id, unwatchedOnly: unwatchedOnly, out: out, fallback: item);
+        case MediaKind.collection when expandNested:
+          final nested = await fetchSubCollectionItems(client, item);
+          out.addAll(unwatchedOnly ? nested.where((i) => i.isUnwatchedOrInProgress) : nested);
         default:
-          // Skip music, clips, nested collections/playlists, unknown types.
+          // Skip music, clips, playlists, unknown types.
           break;
       }
     }
