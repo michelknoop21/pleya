@@ -35,6 +35,8 @@ of twee kopieën vergeleken worden), branch `claude/oude-fixes-1`. Overgenomen u
 - Verwante titels, het huboverzicht, afspeellijsten en collecties van Plex sturen de nummers mee.
 - Verder kijken zoekt nummers één keer per half uur op en wacht niet eindeloos op een trage server:
   hooguit 3 seconden per antwoord en 5 seconden aan nieuwe vragen per rij.
+- Tijdens het afspelen ververst Verder kijken alleen nog bij het begin en het einde, niet bij elke
+  voortgangsmelding (A-06; gemeten: 92 keer in 68 minuten).
 - Een lokale map en Pleya Share voegen niet samen. iPad, Android-tablet en desktop tonen in Home-rijen en
   zoeken nog losse kaarten (A-17).
 
