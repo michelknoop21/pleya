@@ -12,6 +12,11 @@
 /// column is even more awkward than on a ten-foot screen, and an unavailable
 /// category simply has no row rather than a greyed-out apology.
 ///
+/// What the rail offers comes from `TvCatalogFilterModel`, the model behind the
+/// TV side panel (owner decision F1, 22 December 2026): the quick choices
+/// under Status, the categories of `library_menu_definition.dart` in its
+/// order, then the categories the servers list beyond it.
+///
 /// Nothing here is applied until Toepassen. A `_draft` copy of the caller's
 /// selection is mutated by every tap; the catalog behind the sheet does not
 /// restart its query until the caller receives this sheet's result. On touch
@@ -29,29 +34,28 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../automation/automation_ids.dart';
 import '../../automation/automation_node.dart';
 import '../../i18n/strings.g.dart';
+import '../../media/library_menu_definition.dart';
 import '../../media/media_server_client.dart';
 import '../../services/unified_catalog/source_cursor.dart';
 import '../../services/unified_catalog/unified_catalog_filters.dart';
-import '../../services/unified_catalog/unified_filter_options.dart';
 import '../../theme/mono_tokens.dart';
-import '../../utils/global_key_utils.dart';
-import '../../utils/home_custom_row_labels.dart';
 import '../app_icon.dart';
 import '../overlay_sheet.dart';
+import '../tv/tv_catalog_filter_model.dart';
 
 /// Which category the sheet opens on. [servers] is what "Alle bronnen"
 /// promises; the other four are all reachable from "Filters".
-enum MobileCatalogFilterSection { status, genre, audioLanguage, year, contentRating, servers, libraries }
-
-const List<MobileCatalogFilterSection> _railOrder = [
-  MobileCatalogFilterSection.status,
-  MobileCatalogFilterSection.genre,
-  MobileCatalogFilterSection.audioLanguage,
-  MobileCatalogFilterSection.year,
-  MobileCatalogFilterSection.contentRating,
-  MobileCatalogFilterSection.servers,
-  MobileCatalogFilterSection.libraries,
-];
+enum MobileCatalogFilterSection {
+  status,
+  genre,
+  audioLanguage,
+  year,
+  decade,
+  contentRating,
+  servers,
+  libraries,
+  serverCategory,
+}
 
 Future<UnifiedCatalogFilterSelection?> showMobileCatalogFiltersSheet(
   BuildContext context, {
@@ -99,198 +103,164 @@ class MobileCatalogFiltersSheet extends StatefulWidget {
   State<MobileCatalogFiltersSheet> createState() => _MobileCatalogFiltersSheetState();
 }
 
+/// One row of the rail: a section of the shared menu, or a category a server
+/// lists beyond it.
+class _RailEntry {
+  const _RailEntry(this.section, {this.server});
+
+  final MobileCatalogFilterSection section;
+  final LibraryServerFilter? server;
+
+  String get id => server == null ? section.name : 'server.${server!.key}';
+}
+
+MobileCatalogFilterSection _fromShared(TvCatalogFilterSection section) => switch (section) {
+  TvCatalogFilterSection.status => MobileCatalogFilterSection.status,
+  TvCatalogFilterSection.genre => MobileCatalogFilterSection.genre,
+  TvCatalogFilterSection.audioLanguage => MobileCatalogFilterSection.audioLanguage,
+  TvCatalogFilterSection.year => MobileCatalogFilterSection.year,
+  TvCatalogFilterSection.decade => MobileCatalogFilterSection.decade,
+  TvCatalogFilterSection.contentRating => MobileCatalogFilterSection.contentRating,
+  TvCatalogFilterSection.servers => MobileCatalogFilterSection.servers,
+  TvCatalogFilterSection.libraries => MobileCatalogFilterSection.libraries,
+  TvCatalogFilterSection.serverCategory => MobileCatalogFilterSection.serverCategory,
+};
+
+TvCatalogFilterSection _toShared(MobileCatalogFilterSection section) => switch (section) {
+  MobileCatalogFilterSection.status => TvCatalogFilterSection.status,
+  MobileCatalogFilterSection.genre => TvCatalogFilterSection.genre,
+  MobileCatalogFilterSection.audioLanguage => TvCatalogFilterSection.audioLanguage,
+  MobileCatalogFilterSection.year => TvCatalogFilterSection.year,
+  MobileCatalogFilterSection.decade => TvCatalogFilterSection.decade,
+  MobileCatalogFilterSection.contentRating => TvCatalogFilterSection.contentRating,
+  MobileCatalogFilterSection.servers => TvCatalogFilterSection.servers,
+  MobileCatalogFilterSection.libraries => TvCatalogFilterSection.libraries,
+  MobileCatalogFilterSection.serverCategory => TvCatalogFilterSection.serverCategory,
+};
+
 class _MobileCatalogFiltersSheetState extends State<MobileCatalogFiltersSheet> {
-  late UnifiedCatalogFilterSelection _draft = widget.selection;
-  late MobileCatalogFilterSection _active = _resolveInitialSection();
-  UnifiedFilterOptions _options = UnifiedFilterOptions.empty;
-  bool _isLoadingOptions = false;
+  /// The model the TV side panel runs on, so both offer the same choices.
+  late final TvCatalogFilterModel _model = TvCatalogFilterModel(
+    selection: widget.selection,
+    capabilities: widget.capabilities,
+    libraries: widget.libraries,
+    clientFor: widget.clientFor,
+  );
+  late String _activeId;
+  List<String> _knownIds = const [];
 
   @override
   void initState() {
     super.initState();
-    if (widget.capabilities.supportsMetadataFilters) unawaited(_loadOptions());
+    final entries = _entries;
+    _knownIds = [for (final entry in entries) entry.id];
+    _activeId = _knownIds.contains(widget.initialSection.name) ? widget.initialSection.name : _knownIds.first;
+    _model.addListener(_modelChanged);
+    if (widget.capabilities.supportsMetadataFilters) unawaited(_model.loadOptions());
   }
 
-  MobileCatalogFilterSection _resolveInitialSection() {
-    final available = _sections(placeholders: false);
-    return available.contains(widget.initialSection) ? widget.initialSection : available.first;
+  @override
+  void didUpdateWidget(MobileCatalogFiltersSheet oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // What the servers can do may change while the sheet is up.
+    _model
+      ..capabilities = widget.capabilities
+      ..libraries = widget.libraries;
+    _keepActiveRow();
+    if (widget.capabilities.supportsMetadataFilters && !oldWidget.capabilities.supportsMetadataFilters) {
+      unawaited(_model.loadOptions());
+    }
   }
 
-  /// Status/Genre/Jaar depend on the participating backends; Servers and
-  /// Bibliotheken are always offered, because they are executed by leaving a
-  /// cursor out of the merge rather than by asking a backend to filter.
-  List<MobileCatalogFilterSection> get _availableSections => _sections(placeholders: _isLoadingOptions);
+  @override
+  void dispose() {
+    _model
+      ..removeListener(_modelChanged)
+      ..dispose();
+    super.dispose();
+  }
 
-  List<MobileCatalogFilterSection> _sections({required bool placeholders}) => [
-    for (final section in _railOrder)
-      if (_supports(section) && (placeholders || _hasChoices(section))) section,
+  void _modelChanged() {
+    if (mounted) setState(_keepActiveRow);
+  }
+
+  /// A placeholder row that turned out empty goes; if it was open, the nearest
+  /// row above it opens instead.
+  void _keepActiveRow() {
+    final ids = [for (final entry in _entries) entry.id];
+    if (!ids.contains(_activeId)) {
+      final above = _knownIds.take(_knownIds.indexOf(_activeId).clamp(0, _knownIds.length));
+      _activeId = above.lastWhere(ids.contains, orElse: () => ids.first);
+    }
+    _knownIds = ids;
+  }
+
+  /// The quick choices first, then the categories of the shared menu, then
+  /// what the servers list beyond it: the order of the TV side panel.
+  List<_RailEntry> get _entries => [
+    if (_model.quickFilters.length + _model.extraQuickFilters.length > 1)
+      const _RailEntry(MobileCatalogFilterSection.status),
+    for (final section in _model.menuSections) _RailEntry(_fromShared(section)),
+    for (final category in _model.serverCategories)
+      _RailEntry(MobileCatalogFilterSection.serverCategory, server: category),
   ];
 
-  /// Audiotaal and Leeftijd stay in the rail while the values load, so the
-  /// rail does not grow under the eye (a focused row keeps its place), and go
-  /// only once the servers have named no value at all. Jellyfin's `/Items/Filters` has no audio languages at all, so
-  /// a Jellyfin-only catalog would otherwise show a category with nothing in
-  /// it. Genre and Jaar keep their row and say "nothing to choose from": those
-  /// every library has, and an empty one means something is wrong.
-  bool _hasChoices(MobileCatalogFilterSection section) => switch (section) {
-    MobileCatalogFilterSection.audioLanguage => _options.audioLanguages.isNotEmpty,
-    MobileCatalogFilterSection.contentRating => _options.contentRatings.isNotEmpty,
-    _ => true,
-  };
-
-  bool _supports(MobileCatalogFilterSection section) => switch (section) {
-    MobileCatalogFilterSection.status => widget.capabilities.supportsWatchFilter,
-    MobileCatalogFilterSection.genre ||
-    MobileCatalogFilterSection.audioLanguage ||
-    MobileCatalogFilterSection.year ||
-    MobileCatalogFilterSection.contentRating => widget.capabilities.supportsMetadataFilters,
-    MobileCatalogFilterSection.servers || MobileCatalogFilterSection.libraries => true,
-  };
-
-  Future<void> _loadOptions() async {
-    setState(() => _isLoadingOptions = true);
-    final options = await loadUnifiedFilterOptions(
-      libraries: widget.libraries,
-      clientFor: (serverId) => widget.clientFor(serverId.value),
-    );
-    if (!mounted) return;
-    setState(() {
-      _options = options.withStoredContentRatings(_draft.officialRatings);
-      _isLoadingOptions = false;
-      // A placeholder row that turned out empty goes; if it was open, the
-      // nearest row above it opens instead.
-      final available = _availableSections;
-      if (!available.contains(_active)) {
-        _active = _railOrder
-            .take(_railOrder.indexOf(_active))
-            .lastWhere(available.contains, orElse: () => available.first);
-      }
-    });
+  void _showEntry(_RailEntry entry) {
+    if (_activeId == entry.id) return;
+    if (entry.server case final category?) unawaited(_model.loadServerCategory(category.key));
+    setState(() => _activeId = entry.id);
   }
 
-  void _showSection(MobileCatalogFilterSection section) {
-    if (_active == section) return;
-    setState(() => _active = section);
+  List<_OptionRowSpec> _quickRows() => [
+    for (final filter in _model.quickFilters)
+      _OptionRowSpec(
+        label: libraryQuickFilterLabel(filter),
+        isSelected: _model.draft.extraFilter == null && _model.draft.quickFilter == filter,
+        onPressed: () => _model.chooseQuickFilter(filter),
+      ),
+    for (final extra in _model.extraQuickFilters)
+      _OptionRowSpec(
+        label: extra.label,
+        isSelected: _model.draft.extraFilter == extra.key,
+        onPressed: () => _model.chooseExtraFilter(extra.key),
+      ),
+  ];
+
+  List<_OptionRowSpec> _rowsFor(_RailEntry entry) {
+    if (entry.section == MobileCatalogFilterSection.status) return _quickRows();
+    final rows = entry.server != null
+        ? _model.rowsForServerCategory(entry.server!.key)
+        : _model.rowsFor(_toShared(entry.section));
+    return [
+      for (final row in rows)
+        _OptionRowSpec(
+          label: row.label,
+          secondary: row.secondary,
+          isSelected: row.isSelected,
+          onPressed: row.onPressed,
+        ),
+    ];
   }
 
-  void _toggleGenre(String genre) => setState(() => _draft = _draft.copyWith(genres: _toggled(_draft.genres, genre)));
-
-  void _toggleAudioLanguage(String language) =>
-      setState(() => _draft = _draft.copyWith(audioLanguages: _toggled(_draft.audioLanguages, language)));
-
-  void _toggleContentRating(UnifiedFilterValue rating) => setState(
-    () => _draft = _draft.copyWith(
-      officialRatings: toggleContentRating(_draft.officialRatings, label: rating.label, value: rating.value),
-    ),
-  );
-
-  void _toggleYear(int year) => setState(() => _draft = _draft.copyWith(years: _toggled(_draft.years, year)));
-
-  void _toggleServer(String serverId) =>
-      setState(() => _draft = _draft.copyWith(serverIds: _toggled(_draft.serverIds, serverId)));
-
-  void _toggleLibrary(String key) =>
-      setState(() => _draft = _draft.copyWith(libraryKeys: _toggled(_draft.libraryKeys, key)));
-
-  void _setWatchState(UnifiedWatchFilter value) => setState(() => _draft = _draft.copyWith(watchState: value));
-
-  static Set<T> _toggled<T>(Set<T> current, T value) =>
-      current.contains(value) ? ({...current}..remove(value)) : {...current, value};
-
-  /// Distinct servers behind the eligible libraries, ordered by name then id
-  /// so two servers sharing a display name cannot swap rows between openings.
-  List<({String id, String name})> get _servers {
-    final byId = <String, String>{};
-    for (final library in widget.libraries) {
-      byId.putIfAbsent(library.serverId.value, () => library.serverName);
+  int _activeCountFor(_RailEntry entry) {
+    if (entry.server case final category?) return _model.activeCountForServerCategory(category.key);
+    if (entry.section == MobileCatalogFilterSection.status) {
+      final draft = _model.draft;
+      return draft.extraFilter != null || draft.quickFilter != LibraryQuickFilter.all ? 1 : 0;
     }
-    final servers = [for (final entry in byId.entries) (id: entry.key, name: entry.value)];
-    servers.sort((a, b) {
-      final byName = a.name.toLowerCase().compareTo(b.name.toLowerCase());
-      return byName != 0 ? byName : a.id.compareTo(b.id);
-    });
-    return servers;
+    return _model.activeCountFor(_toShared(entry.section));
   }
 
-  List<_OptionRowSpec> _rowsFor(MobileCatalogFilterSection section) => switch (section) {
-    // Only the states every participating backend executes: Bekeken is
-    // Jellyfin-only and disappears as soon as a Plex library takes part.
-    MobileCatalogFilterSection.status => [
-      for (final state in UnifiedWatchFilter.values)
-        if (widget.capabilities.supportsWatchState(state))
-          _OptionRowSpec(
-            label: unifiedWatchFilterLabel(state),
-            isSelected: _draft.watchState == state,
-            onPressed: () => _setWatchState(state),
-          ),
-    ],
-    MobileCatalogFilterSection.genre => [
-      for (final genre in _options.genres)
-        _OptionRowSpec(label: genre, isSelected: _draft.genres.contains(genre), onPressed: () => _toggleGenre(genre)),
-    ],
-    MobileCatalogFilterSection.audioLanguage => [
-      for (final language in _options.audioLanguages)
-        _OptionRowSpec(
-          label: language.label,
-          isSelected: _draft.audioLanguages.contains(language.value),
-          onPressed: () => _toggleAudioLanguage(language.value),
-        ),
-    ],
-    MobileCatalogFilterSection.year => [
-      for (final year in _options.years)
-        _OptionRowSpec(label: '$year', isSelected: _draft.years.contains(year), onPressed: () => _toggleYear(year)),
-    ],
-    MobileCatalogFilterSection.contentRating => [
-      for (final rating in _options.contentRatings)
-        _OptionRowSpec(
-          label: rating.label,
-          isSelected: isContentRatingSelected(_draft.officialRatings, rating.label),
-          onPressed: () => _toggleContentRating(rating),
-        ),
-    ],
-    MobileCatalogFilterSection.servers => [
-      for (final server in _servers)
-        _OptionRowSpec(
-          label: server.name,
-          isSelected: _draft.serverIds.contains(server.id),
-          onPressed: () => _toggleServer(server.id),
-        ),
-    ],
-    MobileCatalogFilterSection.libraries => [
-      for (final library in widget.libraries)
-        _OptionRowSpec(
-          label: library.libraryTitle,
-          secondary: library.serverName,
-          isSelected: _draft.libraryKeys.contains(buildGlobalKey(library.serverId, library.libraryId)),
-          onPressed: () => _toggleLibrary(buildGlobalKey(library.serverId, library.libraryId)),
-        ),
-    ],
-  };
+  String _labelFor(_RailEntry entry) => entry.server?.label ?? tvCatalogFilterSectionLabel(_toShared(entry.section));
 
-  int _activeCountFor(MobileCatalogFilterSection section) => switch (section) {
-    MobileCatalogFilterSection.status => _draft.watchState == UnifiedWatchFilter.all ? 0 : 1,
-    MobileCatalogFilterSection.genre => _draft.genres.length,
-    MobileCatalogFilterSection.audioLanguage => _draft.audioLanguages.length,
-    MobileCatalogFilterSection.year => _draft.years.length,
-    MobileCatalogFilterSection.contentRating => contentRatingLabels(_draft.officialRatings).length,
-    MobileCatalogFilterSection.servers => _draft.serverIds.length,
-    MobileCatalogFilterSection.libraries => _draft.libraryKeys.length,
-  };
-
-  String _labelFor(MobileCatalogFilterSection section) => switch (section) {
-    MobileCatalogFilterSection.status => t.unifiedCatalog.filters.status,
-    MobileCatalogFilterSection.genre => t.unifiedCatalog.filters.genre,
-    MobileCatalogFilterSection.audioLanguage => t.libraries.filterCategories.audioLanguage,
-    MobileCatalogFilterSection.year => t.unifiedCatalog.filters.year,
-    MobileCatalogFilterSection.contentRating => t.unifiedCatalog.filters.contentRating,
-    MobileCatalogFilterSection.servers => t.unifiedCatalog.filters.servers,
-    MobileCatalogFilterSection.libraries => t.unifiedCatalog.filters.libraries,
-  };
+  bool _isLoading(_RailEntry entry) =>
+      entry.server != null ? _model.isLoadingServerCategory(entry.server!.key) : _model.isLoadingOptions;
 
   @override
   Widget build(BuildContext context) {
-    final sections = _availableSections;
-    final rows = _rowsFor(_active);
+    final entries = _entries;
+    final active = entries.firstWhere((entry) => entry.id == _activeId, orElse: () => entries.first);
+    final rows = _rowsFor(active);
     final tk = tokens(context);
 
     return AutomationNode(
@@ -310,9 +280,9 @@ class _MobileCatalogFiltersSheetState extends State<MobileCatalogFiltersSheet> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SizedBox(width: 112, child: _buildRail(sections, tk)),
+                    SizedBox(width: 112, child: _buildRail(entries, active, tk)),
                     const SizedBox(width: 16),
-                    Expanded(child: _buildOptions(rows, tk)),
+                    Expanded(child: _buildOptions(active, rows, tk)),
                   ],
                 ),
               ),
@@ -326,7 +296,7 @@ class _MobileCatalogFiltersSheetState extends State<MobileCatalogFiltersSheet> {
   }
 
   Widget _buildHeader(MonoTokens tk) {
-    final activeCount = _draft.activeCount;
+    final activeCount = _model.draft.activeCount;
     return Row(
       children: [
         Text(t.unifiedCatalog.filters.title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
@@ -340,31 +310,31 @@ class _MobileCatalogFiltersSheetState extends State<MobileCatalogFiltersSheet> {
     );
   }
 
-  Widget _buildRail(List<MobileCatalogFilterSection> sections, MonoTokens tk) {
+  Widget _buildRail(List<_RailEntry> entries, _RailEntry active, MonoTokens tk) {
     return ListView(
       padding: EdgeInsets.zero,
       children: [
-        for (final section in sections)
+        for (final entry in entries)
           AutomationNode(
             id: AutomationIds.sheetCatalogFiltersCategory,
-            instance: section.name,
+            instance: entry.id,
             role: 'list.item',
             child: _CategoryRow(
-              label: _labelFor(section),
-              count: _activeCountFor(section),
-              isActive: section == _active,
-              onTap: () => _showSection(section),
+              label: _labelFor(entry),
+              count: _activeCountFor(entry),
+              isActive: entry.id == active.id,
+              onTap: () => _showEntry(entry),
             ),
           ),
       ],
     );
   }
 
-  Widget _buildOptions(List<_OptionRowSpec> rows, MonoTokens tk) {
+  Widget _buildOptions(_RailEntry active, List<_OptionRowSpec> rows, MonoTokens tk) {
     if (rows.isEmpty) {
       return Center(
         child: Text(
-          _isLoadingOptions ? t.common.loading : t.unifiedCatalog.filters.noValues,
+          _isLoading(active) ? t.common.loading : t.unifiedCatalog.filters.noValues,
           style: TextStyle(color: tk.textMuted),
         ),
       );
@@ -377,7 +347,7 @@ class _MobileCatalogFiltersSheetState extends State<MobileCatalogFiltersSheet> {
         final row = rows[index];
         return AutomationNode(
           id: AutomationIds.sheetCatalogFiltersOption,
-          instance: '${_active.name}.$index',
+          instance: '${active.id}.$index',
           role: 'list.item',
           child: _OptionRow(spec: row),
         );
@@ -388,14 +358,11 @@ class _MobileCatalogFiltersSheetState extends State<MobileCatalogFiltersSheet> {
   Widget _buildFooter() {
     return Row(
       children: [
-        if (!_draft.isEmpty)
+        if (!_model.draft.isEmpty)
           AutomationNode(
             id: AutomationIds.sheetCatalogFiltersClear,
             role: 'button',
-            child: TextButton(
-              onPressed: () => setState(() => _draft = UnifiedCatalogFilterSelection.empty),
-              child: Text(t.unifiedCatalog.filters.clearAll),
-            ),
+            child: TextButton(onPressed: _model.clearAll, child: Text(t.unifiedCatalog.filters.clearAll)),
           ),
         const Spacer(),
         AutomationNode(
@@ -403,7 +370,7 @@ class _MobileCatalogFiltersSheetState extends State<MobileCatalogFiltersSheet> {
           role: 'button',
           child: FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black),
-            onPressed: () => widget.onApply(_draft),
+            onPressed: () => widget.onApply(_model.draft),
             child: Text(t.unifiedCatalog.filters.apply),
           ),
         ),

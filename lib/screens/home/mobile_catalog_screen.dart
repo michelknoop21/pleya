@@ -47,6 +47,8 @@ import '../../services/unified_catalog/unified_artwork_prefetcher.dart';
 import '../../services/unified_catalog/unified_catalog_snapshot.dart';
 import 'mobile_catalog_widgets.dart';
 import '../../services/unified_catalog/catalog_visit.dart';
+import '../../services/unified_catalog/library_menu_support.dart';
+import '../../services/unified_catalog/source_cursor.dart';
 import '../../services/unified_catalog/unified_catalog_filters.dart';
 import '../../services/unified_catalog/unified_catalog_query_store.dart';
 import '../../services/unified_catalog/unified_catalog_query.dart';
@@ -247,8 +249,34 @@ class _MobileCatalogScreenState extends State<MobileCatalogScreen> {
     await _applyQuery(startIfNeeded: true);
   }
 
-  UnifiedFilterCapabilities get _capabilities =>
-      unifiedFilterCapabilitiesFor(_catalog.participatingLibraries.map((l) => l.backend), kind: widget.kind.mediaKind);
+  UnifiedFilterCapabilities get _capabilities => unifiedFilterCapabilitiesFor(
+    _catalog.participatingLibraries.map((l) => l.backend),
+    kind: widget.kind.mediaKind,
+  ).narrowedTo(_menuSupport);
+
+  /// What the Plex libraries behind this page listed, and for which set: the
+  /// same correction the TV catalog applies, so both offer the same menu.
+  LibraryMenuSupport? _menuSupport;
+  String? _menuSupportFor;
+
+  Future<void> _refreshMenuSupport(List<CatalogLibrary> libraries) async {
+    final key = ([for (final l in libraries) buildGlobalKey(l.serverId, l.libraryId)]..sort()).join('|');
+    if (key == _menuSupportFor) return;
+    _menuSupportFor = key;
+    final manager = context.read<MultiServerProvider>().serverManager;
+    final support = await loadLibraryMenuSupport(
+      libraries: libraries,
+      kind: widget.kind.mediaKind,
+      clientFor: manager.getClient,
+    );
+    if (!mounted || key != _menuSupportFor) return;
+    // Only an answer that changes what this page asks for restarts the merge:
+    // two pages on one catalog would otherwise take turns putting their own
+    // query back.
+    final before = _wantedQuery(_preferences.filters);
+    setState(() => _menuSupport = support);
+    if (_wantedQuery(_preferences.filters) != before) await _applyQuery();
+  }
 
   UnifiedCatalogFilterSelection get _effectiveFilters => _preferences.filters.constrainedTo(_capabilities);
 
@@ -258,6 +286,7 @@ class _MobileCatalogScreenState extends State<MobileCatalogScreen> {
   Future<void> _applyQuery({bool startIfNeeded = false}) {
     _appliedLibraryKeys = _knownLibraryKeys;
     final selection = _preferences.filters;
+    unawaited(_refreshMenuSupport(_catalog.eligibleLibraries.where(selection.selects).toList()));
     final query = _wantedQuery(selection);
     final alreadyRunning = !startIfNeeded || _catalog.hasStarted;
     if (alreadyRunning && query == _catalog.query && !_restrictionChanged(selection)) {
@@ -268,7 +297,10 @@ class _MobileCatalogScreenState extends State<MobileCatalogScreen> {
 
   UnifiedCatalogQuery _wantedQuery(UnifiedCatalogFilterSelection selection) {
     final participating = _catalog.eligibleLibraries.where(selection.selects);
-    final capabilities = unifiedFilterCapabilitiesFor(participating.map((l) => l.backend), kind: widget.kind.mediaKind);
+    final capabilities = unifiedFilterCapabilitiesFor(
+      participating.map((l) => l.backend),
+      kind: widget.kind.mediaKind,
+    ).narrowedTo(_menuSupport);
     return buildUnifiedCatalogQuery(kind: widget.kind.mediaKind, preferences: _preferences, capabilities: capabilities);
   }
 

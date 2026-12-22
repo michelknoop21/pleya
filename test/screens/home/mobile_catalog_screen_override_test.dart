@@ -6,6 +6,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pleya/media/library_menu_definition.dart';
 import 'package:pleya/i18n/strings.g.dart';
 import 'package:pleya/media/library_query.dart';
 import 'package:pleya/media/media_backend.dart';
@@ -126,7 +127,7 @@ void main() {
     await tester.pump();
     await tester.tap(chip);
     await tester.pumpAndSettle();
-    await tester.tap(find.text(mobileCatalogSortLabel(UnifiedCatalogSort.recentlyAdded)));
+    await tester.tap(find.text(librarySortFieldLabel(UnifiedCatalogSortField.addedAt)));
     await tester.pumpAndSettle();
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pump();

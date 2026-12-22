@@ -4,6 +4,8 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pleya/services/unified_catalog/unified_catalog_query.dart';
+import 'package:pleya/media/library_menu_definition.dart';
 import 'package:pleya/i18n/strings.g.dart';
 import 'package:pleya/media/media_backend.dart';
 import 'package:pleya/services/unified_catalog/unified_catalog_filters.dart';
@@ -38,29 +40,58 @@ Future<void> _openSheet(WidgetTester tester, List<MediaBackend> backends, Size s
 }
 
 void main() {
-  testWidgets('Pleya Server offers the year, with two rows that read differently', (tester) async {
+  String label(UnifiedCatalogSortField field) => librarySortFieldLabel(field);
+
+  testWidgets('Pleya Server offers the year and not the release date', (tester) async {
     await _openSheet(tester, [MediaBackend.pleyaServer], const Size(393, 852));
-    expect(find.text(t.unifiedCatalog.sort.yearNewest), findsOneWidget);
-    expect(find.text(t.unifiedCatalog.sort.yearOldest), findsOneWidget);
-    expect(find.text(t.unifiedCatalog.sort.newestRelease), findsNothing);
+    expect(find.text(label(UnifiedCatalogSortField.year)), findsOneWidget);
+    expect(find.text(label(UnifiedCatalogSortField.releaseDate)), findsNothing);
   });
 
-  testWidgets('Plex has the date and the year', (tester) async {
-    await _openSheet(tester, [MediaBackend.plex], const Size(393, 852));
-    expect(find.text(t.unifiedCatalog.sort.newestRelease), findsOneWidget);
-    expect(find.text(t.unifiedCatalog.sort.yearNewest), findsOneWidget);
+  testWidgets('one row per field of the shared menu, in its order', (tester) async {
+    await _openSheet(tester, [MediaBackend.plex], const Size(393, 1600));
+    final offered = librarySortMenu.where(unifiedFilterCapabilitiesFor([MediaBackend.plex]).supportsSort).toList();
+    expect(offered.length, greaterThan(9), reason: 'more than the nine named sorts the sheet had');
+    final tops = [for (final field in offered) tester.getTopLeft(find.text(label(field))).dy];
+    expect(tops, [...tops]..sort());
+  });
+
+  testWidgets('another field takes its own direction, the current one turns round', (tester) async {
+    UnifiedCatalogSort? chosen;
+    Future<void> open(UnifiedCatalogSort current) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: monoTheme(dark: true),
+          home: Scaffold(
+            body: MobileCatalogSortSheet(
+              current: current,
+              capabilities: unifiedFilterCapabilitiesFor([MediaBackend.plex]),
+              onChosen: (sort) => chosen = sort,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await open(UnifiedCatalogSort.titleAsc);
+    await tester.tap(find.text(label(UnifiedCatalogSortField.addedAt)));
+    expect(chosen, UnifiedCatalogSort.recentlyAdded, reason: 'newest first is how Added starts');
+    await tester.tap(find.text(label(UnifiedCatalogSortField.title)));
+    expect(chosen, UnifiedCatalogSort.titleDesc, reason: 'the current row turns round');
   });
 
   for (final size in const [Size(320, 568), Size(568, 320)]) {
-    testWidgets('all nine rows fit on $size without an overflow', (tester) async {
+    testWidgets('every row is reachable on $size without an overflow', (tester) async {
       await _openSheet(tester, [MediaBackend.plex], size);
       expect(tester.takeException(), isNull);
+      final last = librarySortMenu.lastWhere(unifiedFilterCapabilitiesFor([MediaBackend.plex]).supportsSort);
       await tester.scrollUntilVisible(
-        find.text(t.unifiedCatalog.sort.recentlyWatched),
+        find.text(label(last)),
         80,
         scrollable: find.descendant(of: find.byType(MobileCatalogSortSheet), matching: find.byType(Scrollable)),
       );
-      expect(find.text(t.unifiedCatalog.sort.recentlyWatched).hitTestable(), findsOneWidget);
+      expect(find.text(label(last)).hitTestable(), findsOneWidget);
     });
   }
 }
