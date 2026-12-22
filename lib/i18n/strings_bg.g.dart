@@ -96,6 +96,7 @@ class TranslationsBg extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsTvMyPleyaBg tvMyPleya = _TranslationsTvMyPleyaBg._(_root);
 	@override late final _TranslationsTvContextMenuBg tvContextMenu = _TranslationsTvContextMenuBg._(_root);
 	@override late final _TranslationsSettingsStudioBg settingsStudio = _TranslationsSettingsStudioBg._(_root);
+	@override late final _TranslationsSeerrBg seerr = _TranslationsSeerrBg._(_root);
 	@override late final _TranslationsAssistantBg assistant = _TranslationsAssistantBg._(_root);
 }
 
@@ -1633,6 +1634,7 @@ class _TranslationsTraktBg extends TranslationsTraktEn {
 	@override String connectedAs({required Object username}) => 'Свързан като @${username}';
 	@override String get disconnectConfirm => 'Да се прекъсне ли Trakt акаунтът?';
 	@override String get disconnectConfirmBody => 'Pleya ще спре да изпраща събития към Trakt. Можете да се свържете отново по всяко време.';
+	@override String get disconnectUnconfirmed => 'Изключено в Pleya, но Trakt не го потвърди. Ако е нужно, премахнете Pleya от настройките си в Trakt.';
 	@override String get scrobble => 'Скроблиране в реално време';
 	@override String get scrobbleDescription => 'Изпращай събития за пускане, пауза и спиране към Trakt по време на възпроизвеждане.';
 	@override String get watchedSync => 'Синхронизирай статус гледано';
@@ -1941,6 +1943,16 @@ class _TranslationsSettingsStudioBg extends TranslationsSettingsStudioEn {
 	@override String get controls => 'Управление';
 	@override String get diagnostics => 'Диагностика';
 	@override String get activeProfile => 'Активен профил';
+}
+
+// Path: seerr
+class _TranslationsSeerrBg extends TranslationsSeerrEn {
+	_TranslationsSeerrBg._(TranslationsBg root) : this._root = root, super.internal(root);
+
+	final TranslationsBg _root; // ignore: unused_field
+
+	// Translations
+	@override String get blocklisted => 'Блокирано';
 }
 
 // Path: assistant
@@ -3653,6 +3665,7 @@ extension on TranslationsBg {
 			'trakt.connectedAs' => ({required Object username}) => 'Свързан като @${username}',
 			'trakt.disconnectConfirm' => 'Да се прекъсне ли Trakt акаунтът?',
 			'trakt.disconnectConfirmBody' => 'Pleya ще спре да изпраща събития към Trakt. Можете да се свържете отново по всяко време.',
+			'trakt.disconnectUnconfirmed' => 'Изключено в Pleya, но Trakt не го потвърди. Ако е нужно, премахнете Pleya от настройките си в Trakt.',
 			'trakt.scrobble' => 'Скроблиране в реално време',
 			'trakt.scrobbleDescription' => 'Изпращай събития за пускане, пауза и спиране към Trakt по време на възпроизвеждане.',
 			'trakt.watchedSync' => 'Синхронизирай статус гледано',
@@ -3930,6 +3943,7 @@ extension on TranslationsBg {
 			'settingsStudio.controls' => 'Управление',
 			'settingsStudio.diagnostics' => 'Диагностика',
 			'settingsStudio.activeProfile' => 'Активен профил',
+			'seerr.blocklisted' => 'Блокирано',
 			'assistant.ends.checkLimit' => 'Проверката достигна лимита си, преди да обхване всичко. Попитайте за по-малка част от библиотеката.',
 			_ => null,
 		};

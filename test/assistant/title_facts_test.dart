@@ -296,6 +296,7 @@ void main() {
     expect(request.url.path, '/search/tmdb/603');
     expect(request.url.queryParameters, {'type': 'movie', 'extended': 'full'});
     expect(request.headers['trakt-api-key'], 'cid');
+    expect(request.headers['User-Agent'], startsWith('Pleya'));
     expect(request.headers.containsKey('Authorization'), isFalse);
     expect(facts.single.certifications, {'US': 'R'});
     expect(facts.single.score, 8.7);

@@ -55,6 +55,7 @@ import 'services/gamepad_service.dart';
 import 'services/trakt/trakt_scrobble_service.dart';
 import 'services/trakt/trakt_sync_service.dart';
 import 'services/trackers/tracker_coordinator.dart';
+import 'services/trackers/tracker_user_agent.dart';
 import 'providers/user_profile_provider.dart';
 import 'providers/multi_server_provider.dart';
 import 'providers/theme_provider.dart';
@@ -256,6 +257,7 @@ Future<void> _bootstrapApp() async {
   setLoggerLevel(debugEnabled);
 
   final packageInfo = await PackageInfo.fromPlatform();
+  TrackerUserAgent.setAppVersion(packageInfo.version);
   final commitSuffix = gitCommit.isNotEmpty ? ' (${gitCommit.substring(0, 7)})' : '';
   String renderer = '';
   if (Platform.isAndroid) {

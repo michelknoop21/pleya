@@ -46,7 +46,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../automation/automation_ids.dart';
 import '../../automation/automation_node.dart';
-import '../../focus/directional_focus_history.dart';
+import '../../focus/lost_focus.dart';
 import '../../focus/card_focus_scope.dart';
 import '../../focus/focus_history.dart';
 import '../../focus/focusable_wrapper.dart';
@@ -452,8 +452,7 @@ class TvDiscoveryRailState extends State<TvDiscoveryRail> {
   /// Without this the focus falls back to the page scope: no ring anywhere, and
   /// the next press lands on the hero.
   void _focusAfterLoss(String groupId) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || focusIsClaimedOutside(_nodes[groupId])) return;
+    rescueLostFocus(this, lost: _nodes[groupId], () {
       final index = _indexNow(groupId);
       if (index != null) _focusIndex(index);
     });

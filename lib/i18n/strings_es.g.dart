@@ -96,6 +96,7 @@ class TranslationsEs extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsTvMyPleyaEs tvMyPleya = _TranslationsTvMyPleyaEs._(_root);
 	@override late final _TranslationsTvContextMenuEs tvContextMenu = _TranslationsTvContextMenuEs._(_root);
 	@override late final _TranslationsSettingsStudioEs settingsStudio = _TranslationsSettingsStudioEs._(_root);
+	@override late final _TranslationsSeerrEs seerr = _TranslationsSeerrEs._(_root);
 	@override late final _TranslationsAssistantEs assistant = _TranslationsAssistantEs._(_root);
 }
 
@@ -1633,6 +1634,7 @@ class _TranslationsTraktEs extends TranslationsTraktEn {
 	@override String connectedAs({required Object username}) => 'Conectado como @${username}';
 	@override String get disconnectConfirm => '¿Desconectar cuenta de Trakt?';
 	@override String get disconnectConfirmBody => 'Pleya dejará de enviar eventos a Trakt. Puedes reconectar cuando quieras.';
+	@override String get disconnectUnconfirmed => 'Desconectado en Pleya, pero Trakt no lo confirmó. Si hace falta, elimina Pleya en los ajustes de Trakt.';
 	@override String get scrobble => 'Scrobbling en tiempo real';
 	@override String get scrobbleDescription => 'Enviar eventos de reproducción, pausa y parada a Trakt durante la reproducción.';
 	@override String get watchedSync => 'Sincronizar estado de visto';
@@ -1941,6 +1943,16 @@ class _TranslationsSettingsStudioEs extends TranslationsSettingsStudioEn {
 	@override String get controls => 'Controles';
 	@override String get diagnostics => 'Diagnóstico';
 	@override String get activeProfile => 'Perfil activo';
+}
+
+// Path: seerr
+class _TranslationsSeerrEs extends TranslationsSeerrEn {
+	_TranslationsSeerrEs._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get blocklisted => 'Bloqueado';
 }
 
 // Path: assistant
@@ -3653,6 +3665,7 @@ extension on TranslationsEs {
 			'trakt.connectedAs' => ({required Object username}) => 'Conectado como @${username}',
 			'trakt.disconnectConfirm' => '¿Desconectar cuenta de Trakt?',
 			'trakt.disconnectConfirmBody' => 'Pleya dejará de enviar eventos a Trakt. Puedes reconectar cuando quieras.',
+			'trakt.disconnectUnconfirmed' => 'Desconectado en Pleya, pero Trakt no lo confirmó. Si hace falta, elimina Pleya en los ajustes de Trakt.',
 			'trakt.scrobble' => 'Scrobbling en tiempo real',
 			'trakt.scrobbleDescription' => 'Enviar eventos de reproducción, pausa y parada a Trakt durante la reproducción.',
 			'trakt.watchedSync' => 'Sincronizar estado de visto',
@@ -3930,6 +3943,7 @@ extension on TranslationsEs {
 			'settingsStudio.controls' => 'Controles',
 			'settingsStudio.diagnostics' => 'Diagnóstico',
 			'settingsStudio.activeProfile' => 'Perfil activo',
+			'seerr.blocklisted' => 'Bloqueado',
 			'assistant.ends.checkLimit' => 'La comprobación alcanzó su límite antes de revisarlo todo. Pregunta por una parte más pequeña de la biblioteca.',
 			_ => null,
 		};

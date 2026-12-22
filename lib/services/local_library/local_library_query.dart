@@ -17,7 +17,7 @@ List<MediaItem>? queryLocalLibrary(List<MediaItem> items, LibraryQuery query) {
       selected.every((s) => actual?.any((a) => a.toLowerCase() == s.toLowerCase()) ?? false);
   final result = items.where((item) {
     if (query.kind != null && item.kind != query.kind) return false;
-    final watched = (item.viewCount ?? 0) > 0 || ((item.leafCount ?? 0) > 0 && item.viewedLeafCount == item.leafCount);
+    final watched = item.isWatched;
     if (!query.includeWatched && watched || query.watchedOnly && !watched) return false;
     if (query.inProgressOnly && ((item.viewOffsetMs ?? 0) <= 0 || watched)) return false;
     if (needle.isNotEmpty && !item.displayTitle.toLowerCase().contains(needle)) return false;
