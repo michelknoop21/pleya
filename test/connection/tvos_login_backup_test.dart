@@ -481,6 +481,33 @@ void main() {
       expect(keychain.value, isNull);
     });
 
+    test('P1: killed while the restore waits, the next start opens and asks to sign in', () async {
+      await startSignedIn();
+      await kill();
+      await purgeCaches();
+      keychain.stall = Completer<void>(); // securityd is slow
+      await start();
+      final opening = app.connections.list();
+      await Future<void>.delayed(const Duration(milliseconds: 300)); // schema created, read pending
+      // What a kill leaves on disk at this moment.
+      final killed = File('${dir.path}/killed.db');
+      for (final suffix in ['', '-wal', '-shm', '-journal']) {
+        final f = File('${dbFile.path}$suffix');
+        if (await f.exists()) await f.copy('${killed.path}$suffix');
+      }
+      keychain.stall!.complete();
+      keychain.stall = null;
+      await opening;
+      await kill();
+
+      app = _Process(killed, keychain);
+      app.backup.startMirroring();
+      expect(await app.connections.list(), isEmpty, reason: 'the database opens, without restore');
+      expect(app.backup.lastRestore, LoginCopyRestore.notRun);
+      await app.settle();
+      expect(keychain.value, isNull, reason: 'the empty state is mirrored: no old login can come back later');
+    });
+
     test('a corrupt copy is deleted without throwing', () async {
       await kill();
       await purgeCaches();
@@ -874,6 +901,37 @@ void main() {
       await app.connections.upsert(_jellyfin('jf-b'));
       await app.settle();
       expect(keychain.value, isNull);
+    });
+
+    test('a refused write never clears the marker (P4)', () async {
+      await startSignedIn();
+      keychain.writeReturnsFalse = true;
+      keychain.failDelete = true;
+      await app.connections.upsert(_jellyfin('jf-b'));
+      await app.settle();
+      expect(prefs.markerStored, isTrue);
+      keychain.writeReturnsFalse = false;
+      keychain.failDelete = false;
+    });
+
+    test('a database that does not open leaves no uncaught error and nothing secret in the log (P3)', () async {
+      await startSignedIn();
+      await kill();
+      // Tables present but user_version 0: onCreate fails on every open.
+      final raw = AppDatabase.forTesting(NativeDatabase(dbFile));
+      await raw.customStatement('PRAGMA user_version = 0');
+      await raw.close();
+      MemoryLogOutput.clearLogs();
+      await start();
+      await expectLater(app.connections.list(), throwsA(anything));
+      await app.settle();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final logs = MemoryLogOutput.getLogs().map((e) => '${e.message} ${e.error ?? ''}').join('\n');
+      expect(logs, contains('TvosLoginBackup: mirror failed'));
+      expect(logs, isNot(contains('secret')));
+      await kill();
+      await purgeCaches();
+      await start();
     });
 
     test('a copy over the size limit is deleted instead of written', () async {

@@ -41,9 +41,12 @@ enum LoginCopyRestore { notRun, noCopy, blocked, readFailed, unusable, keyChange
 ///   clears the marker. Every keychain call and the marker have [timeout].
 /// - Logs hold counts, sizes and error types only.
 ///
-/// Residual: if the marker and the keychain delete both fail, the old copy
-/// stays usable until a mirror write is confirmed; it can only come back if
-/// Caches is purged before that.
+/// Residual: a failed marker is enough. From then on, for this process, only
+/// one delete per write sequence guards the copy, so a mirror
+/// write sent before a later write of that sequence can land unmarked (or the
+/// delete hangs). Such a copy comes back only if the app dies in that window,
+/// normally milliseconds, and Caches is purged before the next start, which
+/// otherwise mirrors the current state.
 class TvosLoginBackup {
   TvosLoginBackup(this._keychain, {Duration timeout = defaultTimeout}) : _timeout = timeout;
 
@@ -176,9 +179,10 @@ class TvosLoginBackup {
   }
 
   /// One bounded attempt per write sequence (see [_onConfirmed]); concurrent
-  /// writes await the same attempt.
-  /// After one failure the marker is skipped for this process, so a hung
-  /// prefs store costs one wait, not one per sequence.
+  /// writes await the same attempt. After one failure the marker is skipped
+  /// for this process: a confirmed keychain state follows within the same
+  /// write, so releasing it there would make a hung prefs store cost a wait
+  /// per statement again (N6).
   Future<void> _invalidate() async {
     if (!_markerBroken) {
       try {
@@ -255,6 +259,7 @@ class TvosLoginBackup {
       try {
         await _mirrorOnce();
       } catch (e) {
+        // Type only: a database error can quote rows.
         appLogger.w('TvosLoginBackup: mirror failed (${e.runtimeType})');
       }
     }

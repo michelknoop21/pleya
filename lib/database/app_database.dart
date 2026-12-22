@@ -152,7 +152,14 @@ class AppDatabase extends _$AppDatabase {
       // through `_openConnection`.
       beforeOpen: (details) async {
         await customStatement('PRAGMA foreign_keys = ON');
-        if (details.wasCreated) await _onCreated?.call();
+        final onCreated = _onCreated;
+        if (details.wasCreated && onCreated != null) {
+          // Drift sets user_version only after beforeOpen, to this same value.
+          // The hook can wait seconds on the keychain; a kill then must not
+          // leave created tables at version 0, which no later open survives.
+          await customStatement('PRAGMA user_version = $schemaVersion');
+          await onCreated();
+        }
       },
       onCreate: (Migrator m) async {
         await m.createAll();
