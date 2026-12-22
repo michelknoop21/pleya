@@ -48,6 +48,10 @@ abstract final class TvDetailLayout {
   static const double seasonFooterBottom = 24;
   static const double seasonActivityGap = 48;
 
+  /// The most of the width the actions take when the activity stands beside
+  /// them. Only a very large text size gets there.
+  static const double seasonActionsShare = 0.75;
+
   static const double synopsisWidth = 818;
   static const int synopsisLines = 3;
 

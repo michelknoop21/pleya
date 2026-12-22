@@ -77,9 +77,7 @@ class DetailPrimaryActions extends StatelessWidget {
           foregroundColor: kDetailPlayInk,
           disabledBackgroundColor: Colors.white12,
           disabledForegroundColor: Colors.white38,
-          // A capsule at one line; two lines keep the same corners.
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(26))),
         ),
         icon: const Icon(Icons.play_arrow_rounded, size: 26),
         label: _PlayLabel(label: playLabel, detail: detail),
@@ -124,15 +122,20 @@ class DetailPrimaryActions extends StatelessWidget {
 }
 
 /// "Hervatten · nog 1 u 41 min" on one line, a step smaller where a narrow
-/// phone or an episode needs it. When that is not enough the time left goes on
-/// a line of its own: it is never cut off, and never broken halfway.
+/// phone or an episode needs it. When that is not enough the rest goes on a
+/// second line, and the episode and the time left each on their own when they
+/// do not fit there together. A line that is still too wide shrinks: nothing is
+/// cut off, and no time is broken halfway.
 class _PlayLabel extends StatelessWidget {
   const _PlayLabel({required this.label, this.detail});
 
   final String label;
   final String? detail;
 
-  static const List<double> _sizes = [17, 16, 15];
+  static const List<double> _sizes = [17, 16, 15, 14];
+
+  /// Per line, beside a label of more than one.
+  static const double _cornerRoom = 10;
 
   static TextStyle _style(double size) => TextStyle(fontSize: size, fontWeight: .w700);
 
@@ -146,21 +149,37 @@ class _PlayLabel extends StatelessWidget {
     final direction = Directionality.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
-        for (final size in _sizes) {
+        bool fits(String text, double size, {double room = 0}) {
           final painter = TextPainter(
-            text: TextSpan(text: line, style: base.merge(_style(size))),
+            text: TextSpan(text: text, style: base.merge(_style(size))),
             textDirection: direction,
             textScaler: scaler,
             maxLines: 1,
           )..layout();
-          final fits = painter.width <= constraints.maxWidth;
+          final fits = painter.width <= constraints.maxWidth - room;
           painter.dispose();
-          if (fits) return Text(line, maxLines: 1, style: _style(size));
+          return fits;
         }
-        return Text(
-          '$label\n${detail.replaceFirst(RegExp('^· '), '')}',
-          textAlign: .center,
-          style: _style(_sizes.first),
+
+        for (final size in _sizes) {
+          if (fits(line, size)) return Text(line, maxLines: 1, style: _style(size));
+        }
+        final rest = detail.replaceFirst(RegExp('^· '), '');
+        final lines = [label, if (fits(rest, _sizes.first, room: 2 * _cornerRoom)) rest else ...rest.split(' · ')];
+        // The capsule is rounder the higher it gets: the outer lines stay clear
+        // of its corner. The icon does that on the other side.
+        return Padding(
+          padding: EdgeInsetsDirectional.only(end: _cornerRoom * lines.length),
+          child: Column(
+            mainAxisSize: .min,
+            children: [
+              for (final text in lines)
+                FittedBox(
+                  fit: .scaleDown,
+                  child: Text(text, maxLines: 1, softWrap: false, style: _style(_sizes.first)),
+                ),
+            ],
+          ),
         );
       },
     );

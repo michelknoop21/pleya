@@ -32,8 +32,9 @@ extension _MobileMediaDetailInfo on _MediaDetailScreenState {
     return Column(
       crossAxisAlignment: .start,
       children: [
-        // The genre line the TV detail draws under its metadata.
-        if (genres != null && genres.isNotEmpty) ...[
+        // The meta line names the first genres; the whole list only when that
+        // line leaves some out.
+        if (genres != null && genres.length > MobilePosterHero.metaGenres) ...[
           Text(genres.join(' · '), style: mutedStyle?.copyWith(fontWeight: .w600)),
           const SizedBox(height: 8),
         ],
@@ -72,7 +73,7 @@ extension _MobileMediaDetailInfo on _MediaDetailScreenState {
     final detail = StringBuffer();
     if ((metadata.isShow || metadata.isSeason) && resumeTarget.parentIndex != null && resumeTarget.index != null) {
       detail.write(
-        '· ${t.discover.playEpisode(season: resumeTarget.parentIndex.toString(), episode: resumeTarget.index.toString())} ',
+        '· ${t.unifiedCatalog.discovery.episodeLabel(season: resumeTarget.parentIndex!, episode: resumeTarget.index!)} ',
       );
     }
     final remaining = isResuming

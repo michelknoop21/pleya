@@ -23,7 +23,9 @@ import 'package:pleya/media/media_server_client.dart';
 import 'package:pleya/media/media_source_info.dart';
 import 'package:pleya/media/server_capabilities.dart';
 import 'package:pleya/media/unified/canonical_media_identity.dart';
+import 'package:pleya/media/unified/source_availability.dart';
 import 'package:pleya/media/unified/source_coverage_state.dart';
+import 'package:pleya/media/unified/unified_media_source.dart';
 import 'package:pleya/media/unified/unified_route_context.dart';
 import 'package:pleya/media/watchlist_entry.dart';
 import 'package:pleya/media/watchlist_scope.dart';
@@ -32,6 +34,7 @@ import 'package:pleya/navigation/main_screen_scope.dart';
 import 'package:pleya/navigation/tv/tv_nested_surface.dart';
 import 'package:pleya/providers/download_provider.dart';
 import 'package:pleya/providers/multi_server_provider.dart';
+import 'package:pleya/providers/offline_mode_provider.dart';
 import 'package:pleya/providers/trackers_provider.dart';
 import 'package:pleya/providers/trakt_account_provider.dart';
 import 'package:pleya/providers/watchlist_provider.dart';
@@ -45,7 +48,10 @@ import 'package:pleya/services/plex_api_cache.dart';
 import 'package:pleya/services/settings_service.dart';
 import 'package:pleya/services/watchlist/watchlist_repository.dart';
 import 'package:pleya/services/watchlist/watchlist_snapshot_store.dart';
+import 'package:pleya/services/watch_actions.dart';
+import 'package:pleya/providers/watch_state_store.dart';
 import 'package:pleya/theme/mono_theme.dart';
+import 'package:pleya/utils/external_ids.dart';
 import 'package:pleya/utils/layout_constants.dart';
 import 'package:pleya/utils/media_server_http_client.dart';
 import 'package:pleya/utils/platform_detector.dart';
@@ -90,23 +96,40 @@ MediaFileInfo _file() => MediaFileInfo(
 );
 
 class _Client implements MediaServerClient {
-  _Client(this.item, {this.fileInfo, this.capabilities = ServerCapabilities.jellyfin, this.children = const []});
+  _Client(
+    this.item, {
+    this.id = 'server_1',
+    this.onDeck,
+    List<String>? marked,
+    this.fileInfo,
+    this.capabilities = ServerCapabilities.jellyfin,
+    this.children = const [],
+  }) : marked = marked ?? [];
 
+  final String id;
   final MediaItem item;
+  final MediaItem? onDeck;
+
+  /// Shared between two servers when the order of the marks counts.
+  final List<String> marked;
   final MediaFileInfo? fileInfo;
   final List<MediaItem> children;
   @override
   final ServerCapabilities capabilities;
 
   @override
-  ServerId get serverId => ServerId('server_1');
+  ServerId get serverId => ServerId(id);
   @override
   String? get serverName => 'Attic';
   @override
   MediaBackend get backend => item.backend;
   @override
   Future<({MediaItem? item, MediaItem? onDeckEpisode})> fetchItemWithOnDeck(String id) async =>
-      (item: item, onDeckEpisode: null);
+      (item: item, onDeckEpisode: onDeck);
+  @override
+  Future<void> markWatched(MediaItem item) async => marked.add(item.id);
+  @override
+  Future<MediaItem?> fetchItem(String id) async => marked.isEmpty ? item : item.copyWith(viewCount: 1, viewOffsetMs: 0);
   @override
   Future<List<MediaItem>> fetchChildren(String parentId) async => children;
   @override
@@ -183,6 +206,47 @@ UnifiedMediaRouteContext _route(List<String> sources) => UnifiedMediaRouteContex
   intent: UnifiedActivationIntent.details,
 );
 
+/// What overflows to the side while [run] runs. The captions of the cards
+/// on this page overflow downwards at 200% text and did before.
+Future<List<String>> _sidewaysOverflows(Future<void> Function() run) async {
+  final found = <String>[];
+  final report = FlutterError.onError;
+  FlutterError.onError = (details) {
+    final message = details.exceptionAsString();
+    if (!message.contains('overflowed')) return report?.call(details);
+    if (!message.contains('on the bottom')) found.add(message);
+  };
+  // Back before anything is expected: a failure needs the test's own handler.
+  try {
+    await run();
+  } finally {
+    FlutterError.onError = report;
+  }
+  return found;
+}
+
+/// [chosen] is what Play starts, on the page of [main].
+UnifiedMediaRouteContext _routeTo(MediaItem main, MediaItem chosen) {
+  UnifiedMediaSource source(MediaItem item) => UnifiedMediaSource.fromItem(
+    item,
+    availability: SourceAvailability.online,
+    externalIds: const ExternalIds(tmdb: 7),
+  );
+  final page = source(main);
+  final picked = source(chosen);
+  return UnifiedMediaRouteContext(
+    groupId: 'g',
+    identity: CanonicalMediaIdentity.movie(title: 'Saltwater', year: 2024),
+    sourceKey: picked.sourceKey,
+    pageSourceKey: page.sourceKey,
+    playItem: picked.item,
+    titleSources: [picked, page],
+    availableSourceKeys: [page.sourceKey, picked.sourceKey],
+    coverage: SourceCoverageState.complete(const {'server_1', 'server_2'}),
+    intent: UnifiedActivationIntent.details,
+  );
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -203,6 +267,7 @@ void main() {
     _Client client, {
     bool twoSources = false,
     List<String>? sources,
+    _Client? chosen,
     bool watchlist = false,
     bool offline = false,
   }) async {
@@ -211,8 +276,19 @@ void main() {
     addTearDown(tester.view.reset);
     await SettingsService.getInstance();
     final keys = twoSources ? const ['server_1:item', 'server_2:item'] : sources;
-    final route = keys == null ? null : _route(keys);
+    final route = chosen != null ? _routeTo(client.item, chosen.item) : (keys == null ? null : _route(keys));
     final manager = MultiServerManager()..debugRegisterClientForTesting(client);
+    if (chosen != null) {
+      manager.debugRegisterClientForTesting(chosen);
+      // A mark only goes to a copy on a server of the viewer's own.
+      for (final server in [client, chosen]) {
+        manager.debugMarkAdministeredForTesting(server.serverId);
+      }
+    }
+    final watchState = WatchStateStore();
+    addTearDown(watchState.dispose);
+    final offlineMode = OfflineModeProvider(manager);
+    addTearDown(offlineMode.dispose);
     final servers = MultiServerProvider(manager, DataAggregationService(manager));
     addTearDown(servers.dispose);
     WatchlistProvider? list;
@@ -238,6 +314,8 @@ void main() {
         child: MultiProvider(
           providers: [
             ChangeNotifierProvider<MultiServerProvider>.value(value: servers),
+            ChangeNotifierProvider<OfflineModeProvider>.value(value: offlineMode),
+            ChangeNotifierProvider<WatchStateStore>.value(value: watchState),
             ChangeNotifierProvider<TraktAccountProvider>(
               create: (_) => TraktAccountProvider(kidsProfileCheck: () async => false),
             ),
@@ -357,6 +435,37 @@ void main() {
     });
   }
 
+  testWidgets('watched from Meer with the other source chosen: both copies, and Play starts over', (tester) async {
+    final marked = <String>[];
+    final main = _Client(_item(MediaKind.movie, offset: 33 * _minute), marked: marked);
+    final second = _Client(
+      _item(MediaKind.movie, offset: 33 * _minute).copyWith(id: 'other', serverId: 'server_2', serverName: 'Shed'),
+      id: 'server_2',
+      marked: marked,
+    );
+    await pumpDetail(tester, main, chosen: second);
+    expect(find.text('Resume · 17 min left'), findsOneWidget);
+
+    await _press(tester, LogicalKeyboardKey.arrowRight);
+    await _press(tester, LogicalKeyboardKey.arrowRight);
+    expect(_focus, 'detail_more');
+    await _press(tester, LogicalKeyboardKey.enter);
+    final rows = [for (final row in tester.widget<TvDetailActionPanel>(find.byType(TvDetailActionPanel)).rows) row.id];
+    for (var i = 0; i < 20 && _focus != 'action_row_watch'; i++) {
+      await _press(tester, LogicalKeyboardKey.arrowDown);
+    }
+    expect(_focus, 'action_row_watch', reason: '$rows');
+    await _press(tester, LogicalKeyboardKey.enter);
+    await tester.runAsync(WatchActions.copiesReached);
+    await tester.pumpAndSettle();
+
+    expect(marked, ['other', 'item'], reason: 'the chosen source first, then its copy');
+    expect(find.text('Play'), findsOneWidget);
+    expect(_focus, 'detail_more');
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('offline there is no Meer, so watched stays on the row', (tester) async {
     await pumpDetail(tester, _Client(_item(MediaKind.movie)), offline: true);
 
@@ -457,5 +566,59 @@ void main() {
     final change = tester.getRect(find.text(t.sourcePicker.change));
     final cards = tester.getRect(find.byType(TvDetailTrackLine));
     expect(change.bottom, lessThanOrEqualTo(cards.bottom + 0.5));
+  });
+
+  group('in Dutch', () {
+    setUp(() => TestWidgetsFlutterBinding.instance.platformDispatcher.textScaleFactorTestValue = 1);
+    tearDown(() async {
+      TestWidgetsFlutterBinding.instance.platformDispatcher.clearTextScaleFactorTestValue();
+      await LocaleSettings.setLocale(AppLocale.en);
+    });
+
+    testWidgets('a season on its own writes an episode one way: button, meta line and cards', (tester) async {
+      await tester.runAsync(() => LocaleSettings.setLocale(AppLocale.nl));
+      await pumpDetail(
+        tester,
+        _Client(
+          _item(MediaKind.season),
+          children: [
+            _episode(1, offset: 33 * _minute),
+            _episode(2),
+          ],
+        ),
+      );
+
+      final texts = [
+        for (final text in tester.widgetList<Text>(find.byType(Text))) text.data ?? text.textSpan?.toPlainText() ?? '',
+      ];
+      expect(texts, contains('Hervatten · S2 A1 · nog 17 min'));
+      expect(texts, contains('S2 A1'), reason: 'the meta line of the episode in focus');
+      expect(texts, contains('50 min'));
+      expect(texts.where((text) => text.startsWith(' A1')), isNotEmpty, reason: 'the card');
+      expect(texts.where((text) => RegExp(r'(^| )E\d').hasMatch(text)), isEmpty);
+    });
+
+    testWidgets('the row fits at 200% text: the button gives way, the rest does not', (tester) async {
+      await tester.runAsync(() => LocaleSettings.setLocale(AppLocale.nl));
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      final sideways = await _sidewaysOverflows(
+        () => pumpDetail(
+          tester,
+          _Client(
+            _item(MediaKind.show),
+            onDeck: _episode(110, offset: _minute).copyWith(parentIndex: 12, durationMs: 200 * _minute),
+          ),
+          watchlist: true,
+        ),
+      );
+
+      expect(sideways, isEmpty);
+      expect(find.text('Hervatten · S12 A110 · nog 3 u 19 min'), findsOneWidget);
+      expect(_row(tester), ['play', 'restart', 'watchlist', 'more']);
+      expect(tester.getRect(find.byType(TvDetailRoundButton).last).right, lessThanOrEqualTo(_panel.width));
+      for (final button in tester.widgetList(find.byType(TvDetailRoundButton))) {
+        expect(tester.getSize(find.byWidget(button)).width, closeTo(tester.getSize(find.byWidget(button)).height, 0.5));
+      }
+    });
   });
 }

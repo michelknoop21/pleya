@@ -10,7 +10,7 @@ extension _MediaDetailTvHero on _MediaDetailScreenState {
     final rating = metadata.contentRating == null ? '' : formatContentRating(metadata.contentRating);
     final parts = [
       if (metadata.year != null) metadata.year.toString(),
-      if (metadata.durationMs != null) formatDurationTextual(metadata.durationMs!),
+      if (metadata.durationMs != null) formatDetailDuration(metadata.durationMs!),
     ];
     return Row(
       mainAxisSize: .min,

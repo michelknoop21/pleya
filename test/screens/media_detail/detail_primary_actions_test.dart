@@ -210,7 +210,7 @@ void main() {
 
     testWidgets('nl: the time left stays on the line, for a film and for an episode', (tester) async {
       await tester.runAsync(() => LocaleSettings.setLocale(AppLocale.nl));
-      for (final detail in ['· nog 1 u 41 min', '· S2E1 · nog 17 min']) {
+      for (final detail in ['· nog 1 u 41 min', '· S2 A1 · nog 17 min']) {
         await pumpRow(tester, const Size(375, 667), detail: detail);
         final play = find.byKey(const Key('media-detail.play'));
         expect(find.descendant(of: play, matching: find.text('Hervatten $detail')), findsOneWidget);
@@ -233,9 +233,34 @@ void main() {
         expect(paragraphs(tester, cell).map(linesOf), everyElement(1));
       }
       final play = find.byKey(const Key('media-detail.play'));
-      expect(paragraphs(tester, play).map(linesOf).single, greaterThan(1));
+      expect(paragraphs(tester, play).map(linesOf), [1, 1]);
       expect(tester.getSize(play).height, greaterThan(52));
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('large text: the episode and the time left are never broken halfway', (tester) async {
+      await tester.runAsync(() => LocaleSettings.setLocale(AppLocale.nl));
+      for (final width in [320.0, 375.0, 393.0]) {
+        for (final (detail, lines) in [
+          ('· nog 1 u 41 min', ['Hervatten', 'nog 1 u 41 min']),
+          ('· S12 A110 · nog 3 u 19 min', ['Hervatten', 'S12 A110', 'nog 3 u 19 min']),
+        ]) {
+          await pumpRow(tester, Size(width, 667), textScale: 2, detail: detail);
+          final play = find.byKey(const Key('media-detail.play'));
+          expect([for (final p in paragraphs(tester, play)) p.text.toPlainText()], lines);
+          expect(paragraphs(tester, play).map(linesOf), everyElement(1));
+          // Inside the capsule, round ends included, also after shrinking.
+          final button = RRect.fromRectAndRadius(
+            tester.getRect(play),
+            Radius.circular(tester.getSize(play).height / 2),
+          );
+          for (final line in lines) {
+            final rect = tester.getRect(find.descendant(of: play, matching: find.text(line)));
+            expect(button.contains(rect.topLeft) && button.contains(rect.bottomRight), isTrue, reason: '$width: $line');
+          }
+          expect(tester.takeException(), isNull);
+        }
+      }
     });
   });
 

@@ -283,7 +283,8 @@ extension _MediaDetailTvForeground on _MediaDetailScreenState {
 
   Widget _buildTvDetailMetadataLine(BuildContext context, MediaItem metadata, double scale) {
     final lineMetadata = _tvDetailFocusedEpisode ?? metadata;
-    final episodeLabel = formatSeasonEpisodeLabel(lineMetadata.parentIndex, lineMetadata.index);
+    final season = lineMetadata.parentIndex;
+    final episode = lineMetadata.index;
     final qualityLabels = buildMediaQualityLabels(lineMetadata);
     final textStyle = TextStyle(
       color: _tvDetailForegroundColor(context),
@@ -308,7 +309,9 @@ extension _MediaDetailTvForeground on _MediaDetailScreenState {
       children.add(widget);
     }
 
-    if (lineMetadata.isEpisode && episodeLabel != null) addTextPart(episodeLabel);
+    if (lineMetadata.isEpisode && season != null && episode != null) {
+      addTextPart(t.unifiedCatalog.discovery.episodeLabel(season: season, episode: episode));
+    }
     if (lineMetadata.isMovie) {
       addTextPart(t.discover.movie);
     } else if (lineMetadata.isShow) {
@@ -326,7 +329,7 @@ extension _MediaDetailTvForeground on _MediaDetailScreenState {
       addWidgetPart(ratingBadge);
     }
     if (lineMetadata.contentRating != null) addTextPart(formatContentRating(lineMetadata.contentRating!));
-    if (lineMetadata.durationMs != null) addTextPart(formatDurationTextual(lineMetadata.durationMs!));
+    if (lineMetadata.durationMs != null) addTextPart(formatDetailDuration(lineMetadata.durationMs!));
     if (lineMetadata.isEpisode && lineMetadata.originallyAvailableAt != null) {
       addTextPart(formatAbbreviatedDate(lineMetadata.originallyAvailableAt!));
     } else if (lineMetadata.year != null) {

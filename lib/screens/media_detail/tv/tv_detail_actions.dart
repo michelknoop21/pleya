@@ -72,6 +72,7 @@ extension _MediaDetailTvActionRow on _MediaDetailScreenState {
       actions: [
         FocusableAction(
           debugLabel: 'detail_play',
+          flexible: true,
           focusNode: _playButtonFocusNode,
           // The page takes its first focus itself; the band above a rail counts
           // on the button.

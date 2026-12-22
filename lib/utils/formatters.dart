@@ -243,15 +243,19 @@ String? formatRemainingTime(int? durationMs, int? viewOffsetMs) {
 }
 
 /// What is left, for the play button of a detail page: "nog 1 u 41 min". Null
-/// in the same cases as [formatRemainingTime], which the cards keep.
+/// in the same cases as [formatRemainingTime], which the cards keep, and in the
+/// last minute, where "nog 0 min" says nothing.
 String? formatPlayButtonTimeLeft(int? durationMs, int? viewOffsetMs) {
   final offset = viewOffsetMs ?? 0;
-  if (durationMs == null || offset <= 0 || durationMs <= offset) return null;
-  // The Dutch hour is a single "u"; packed ("1u 41 min") it sits beside a
-  // spaced "min" and reads as a slip.
-  final time = formatDurationSpaced(durationMs - offset).replaceAllMapped(RegExp(r'(\d)u\b'), (m) => '${m[1]} u');
-  return t.detailActions.timeLeft(time: time);
+  if (durationMs == null || offset <= 0 || durationMs - offset < Duration.millisecondsPerMinute) return null;
+  return t.detailActions.timeLeft(time: formatDetailDuration(durationMs - offset));
 }
+
+/// A duration on a phone or TV detail page, the runtime and the time left
+/// alike: "2 u 46 min". The Dutch hour is a single "u"; packed ("1u 41 min") it
+/// sits beside a spaced "min" and reads as a slip.
+String formatDetailDuration(int milliseconds) =>
+    formatDurationSpaced(milliseconds).replaceAllMapped(RegExp(r'(\d)u\b'), (m) => '${m[1]} u');
 
 /// [formatDurationTextual] with the minutes unit spaced off the number
 /// ("18 min"), as in the approved mockups: packed ("18min") it reads as a typo

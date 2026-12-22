@@ -4,6 +4,17 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-22] Detailknoppen: één notatie en de reviewpunten
+
+Vervolg op schermkeuze 3 en 10, Roadmap A-05 en A-25, branch `claude/detail-knoppen`.
+
+- Een aflevering heet op de iPhone- en tv-detailpagina overal "S2 A1": knop, metaregel, kaarten en
+  afleveringsrijen. Kijktijd en resttijd zijn hetzelfde geschreven ("2 u 46 min"). iPad, desktop en
+  andere schermen houden hun eigen notatie.
+- In de laatste minuut staat er geen resttijd meer op de knop, dus nooit "nog 0 min".
+- Bij grote tekst breekt de resttijd op de iPhone-knop niet meer af en past de knoppenrij op tv.
+- De genres staan op de iPhone één keer. Pas bij meer dan twee staat de volledige lijst eronder.
+
 ## [2026-12-22] Detail op de televisie: vier acties en één sporenregel
 
 Schermkeuze 10 (T2, TVUX-22), Roadmap A-25, branch `claude/detail-knoppen`.

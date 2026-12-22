@@ -38,6 +38,9 @@ class FocusableAction {
   final Widget? child;
   final FocusableActionBuilder? builder;
 
+  /// Gives way when the row is wider than its place. The others keep their size.
+  final bool flexible;
+
   const FocusableAction({
     this.icon = Icons.circle,
     this.iconColor,
@@ -49,6 +52,7 @@ class FocusableAction {
     this.onPressed,
     this.child,
     this.builder,
+    this.flexible = false,
   });
 }
 
@@ -249,7 +253,10 @@ class FocusableActionBarState extends State<FocusableActionBar> {
       children: [
         for (var i = 0; i < widget.actions.length; i++) ...[
           if (i > 0 && widget.spacing > 0) SizedBox(width: widget.spacing),
-          KeyedSubtree(key: ValueKey<Object>(_slots[i]), child: _buildButton(i, isKeyboard, duration)),
+          if (widget.actions[i].flexible)
+            Flexible(key: ValueKey<Object>(_slots[i]), child: _buildButton(i, isKeyboard, duration))
+          else
+            KeyedSubtree(key: ValueKey<Object>(_slots[i]), child: _buildButton(i, isKeyboard, duration)),
         ],
       ],
     );

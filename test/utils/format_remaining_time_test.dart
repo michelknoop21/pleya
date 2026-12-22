@@ -31,5 +31,18 @@ void main() {
       expect(formatPlayButtonTimeLeft(48 * minute, null), isNull);
       expect(formatPlayButtonTimeLeft(48 * minute, 48 * minute), isNull);
     });
+
+    test('the last minute gives no time, never 0 min', () {
+      expect(formatPlayButtonTimeLeft(50 * minute, 50 * minute - 20 * 1000), isNull);
+      expect(formatPlayButtonTimeLeft(50 * minute, 49 * minute + 1), isNull);
+      expect(formatPlayButtonTimeLeft(50 * minute, 49 * minute), '1 min left');
+    });
+
+    test('the runtime on the same page is written the same way', () async {
+      await LocaleSettings.setLocale(AppLocale.nl);
+      expect(formatDetailDuration(166 * minute), '2 u 46 min');
+      expect(formatPlayButtonTimeLeft(166 * minute + 1, 1), 'nog ${formatDetailDuration(166 * minute)}');
+      expect(formatDurationTextual(166 * minute), '2u 46min', reason: 'other screens keep theirs');
+    });
   });
 }

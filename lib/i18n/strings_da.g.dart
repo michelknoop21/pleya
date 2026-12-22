@@ -512,7 +512,7 @@ class _TranslationsDetailActionsDa extends TranslationsDetailActionsEn {
 	@override String get watchlist => 'Se-liste';
 	@override String get trailer => 'Trailer';
 	@override String get watched => 'Set';
-	@override String get download => 'Hent';
+	@override String get download => 'Download';
 	@override String get more => 'Mere';
 	@override String timeLeft({required Object time}) => '${time} tilbage';
 }
@@ -2717,7 +2717,7 @@ extension on TranslationsDa {
 			'detailActions.watchlist' => 'Se-liste',
 			'detailActions.trailer' => 'Trailer',
 			'detailActions.watched' => 'Set',
-			'detailActions.download' => 'Hent',
+			'detailActions.download' => 'Download',
 			'detailActions.more' => 'Mere',
 			'detailActions.timeLeft' => ({required Object time}) => '${time} tilbage',
 			'mediaMenu.watch' => 'Se',

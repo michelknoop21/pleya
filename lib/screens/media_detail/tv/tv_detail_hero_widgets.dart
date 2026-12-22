@@ -61,10 +61,17 @@ class TvDetailPlayPill extends StatelessWidget {
                 ),
               ),
             SizedBox(width: 16 * pt),
-            Text(
-              label,
-              maxLines: 1,
-              style: TextStyle(color: ink, fontSize: TvHig.caption1 * pt, fontWeight: FontWeight.w600),
+            // Smaller only where the row has no room left, at a very large text
+            // size.
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: TextStyle(color: ink, fontSize: TvHig.caption1 * pt, fontWeight: FontWeight.w600),
+                ),
+              ),
             ),
           ],
         ),

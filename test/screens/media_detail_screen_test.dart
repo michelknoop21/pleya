@@ -2190,8 +2190,65 @@ void main() {
         expect(find.text('Episodes'), findsOneWidget);
         expect(find.text('Episode S1E1'), findsOneWidget);
         expect(find.text('Episode S1E2'), findsOneWidget);
-        expect(find.textContaining('S1E2'), findsWidgets, reason: 'the main button names the next episode');
+        final play = find.byKey(const Key('media-detail.play'));
+        expect(find.descendant(of: play, matching: find.textContaining('S1 E2')), findsOneWidget);
       });
+
+      testWidgets('the button and the runtime read as on TV, in Dutch', (tester) async {
+        await tester.runAsync(() => LocaleSettings.setLocale(AppLocale.nl));
+        addTearDown(() => LocaleSettings.setLocale(AppLocale.en));
+        final season = buildSeason(buildShow(), 1).copyWith(durationMs: 166 * 60000);
+        final next = buildEpisode(buildShow(), season, 2).copyWith(durationMs: 166 * 60000, viewOffsetMs: 65 * 60000);
+        await pumpPhoneDetail(
+          tester,
+          _FakeMediaServerClient(
+            show: season,
+            childrenByParent: {
+              season.id: [next],
+            },
+          ),
+          season,
+          viewSize: phoneViewSize,
+          devicePixelRatio: phoneDevicePixelRatio,
+        );
+
+        final play = find.byKey(const Key('media-detail.play'));
+        expect(find.descendant(of: play, matching: find.textContaining('S1 A2')), findsOneWidget);
+        expect(find.descendant(of: play, matching: find.textContaining('nog 1 u 41 min')), findsOneWidget);
+        expect(find.text('2 u 46 min'), findsOneWidget);
+        expect(find.text('A2'), findsOneWidget, reason: 'the row of the episode');
+        expect(find.text('E2'), findsNothing);
+        expect(find.textContaining('2u 46min'), findsNothing);
+      });
+
+      for (final (genres, line) in [
+        (const ['Drama', 'Mystery'], findsNothing),
+        (const ['Drama', 'Mystery', 'Thriller'], findsOneWidget),
+      ]) {
+        testWidgets('${genres.length} genres: the whole list only stands below when the meta line cuts it', (
+          tester,
+        ) async {
+          final movie = MediaItem(
+            id: 'movie_genres',
+            backend: MediaBackend.jellyfin,
+            kind: MediaKind.movie,
+            title: 'Saltwater',
+            genres: genres,
+            serverId: 'server_1',
+            serverName: 'Server',
+          );
+          await pumpPhoneDetail(
+            tester,
+            _FakeMediaServerClient(show: movie, childrenByParent: const {}),
+            movie,
+            viewSize: phoneViewSize,
+            devicePixelRatio: phoneDevicePixelRatio,
+          );
+
+          expect(find.text('Drama, Mystery'), findsOneWidget);
+          expect(find.text(genres.join(' · ')), line);
+        });
+      }
 
       MediaItem buildMovie() => MediaItem(
         id: 'movie_header',
@@ -2726,11 +2783,12 @@ void main() {
 
         await pumpPhoneDetail(tester, client, show, viewSize: phoneViewSize, devicePixelRatio: phoneDevicePixelRatio);
 
-        // Nothing sits behind a tab: description, genres, cast, director,
+        // Nothing sits behind a tab: description, genres (in the meta line), cast, director,
         // studio and the seasons chip are on the page as it opens.
         expect(find.byType(TabBar), findsNothing);
         expect(find.textContaining('werkherinneringen'), findsOneWidget);
-        expect(find.text('Drama · Mysterie'), findsOneWidget);
+        expect(find.text('Drama, Mysterie'), findsOneWidget);
+        expect(find.text('Drama · Mysterie'), findsNothing);
         expect(find.textContaining('Adam Scott, Britt Lower'), findsOneWidget);
         expect(find.textContaining('Ben Stiller'), findsOneWidget);
         expect(find.textContaining('Apple TV+'), findsOneWidget);

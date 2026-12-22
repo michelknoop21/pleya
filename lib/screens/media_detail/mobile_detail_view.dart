@@ -27,7 +27,9 @@ extension _MobileMediaDetailView on _MediaDetailScreenState {
     final appTheme = Theme.of(context);
     return Theme(
       data: mobileDetailTheme(appTheme),
-      child: Builder(builder: (context) => _buildMobileDetailPage(context, metadata, appTheme)),
+      child: EpisodeCodeScope(
+        child: Builder(builder: (context) => _buildMobileDetailPage(context, metadata, appTheme)),
+      ),
     );
   }
 

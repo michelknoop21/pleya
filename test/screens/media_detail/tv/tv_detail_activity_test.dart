@@ -299,6 +299,55 @@ void main() {
       );
     });
 
+    testWidgets('on a season tab at 200% text the actions leave the activity its place', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final sideways = <String>[];
+      final report = FlutterError.onError;
+      // The captions of the cards overflow downwards at this size, as before.
+      FlutterError.onError = (details) {
+        final message = details.exceptionAsString();
+        if (!message.contains('overflowed')) return report?.call(details);
+        if (!message.contains('on the bottom')) sideways.add(message);
+      };
+      addTearDown(() => FlutterError.onError = report);
+      final client = _Client(
+        _show(),
+        activity: {
+          'season_1': const [_you, _sam],
+        },
+        children: {
+          'show': [_season(1), _season(2)],
+          'season_1': [
+            MediaItem(
+              id: 'e1',
+              backend: MediaBackend.pleyaServer,
+              kind: MediaKind.episode,
+              title: 'Pilot',
+              index: 110,
+              parentIndex: 12,
+              parentId: 'season_1',
+              grandparentId: 'show',
+              durationMs: 12000000,
+              viewOffsetMs: 600000,
+              serverId: 'server_1',
+              serverName: 'Server',
+            ),
+          ],
+        },
+        fileInfo: MediaFileInfo(videoResolution: '4k', videoCodec: 'hevc'),
+      );
+      await pumpDetail(tester, client, _show());
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+
+      FlutterError.onError = report;
+      expect(sideways, isEmpty);
+      final activity = tester.getRect(find.byType(WatchedByRow));
+      expect(activity.left, greaterThan(tester.getRect(find.byType(TvDetailRoundButton).last).right));
+      expect(activity.right, lessThanOrEqualTo(_panel.width));
+    });
+
     testWidgets('an empty answer and nothing watched: no line', (tester) async {
       await pumpDetail(tester, _Client(_movie()), _movie());
 
