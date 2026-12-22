@@ -5644,6 +5644,20 @@ components:
         height: { type: [integer, "null"] }
         bit_depth: { type: [integer, "null"] }
         frame_rate: { type: [number, "null"] }
+        color_transfer:
+          type: [string, "null"]
+          description: |
+            De overdrachtsfunctie zoals ffprobe hem las, ongewijzigd (`smpte2084`
+            is HDR10, `arib-std-b67` is HLG, `bt709` is SDR). Vrije tekst en geen
+            enum: een client die een waarde niet kent behandelt hem als onbekend.
+            `null` of afwezig is onbekend, niet "SDR".
+        dovi_profile:
+          type: [integer, "null"]
+          minimum: 0
+          description: |
+            Het Dolby Vision-profiel uit het configuratierecord van het spoor.
+            `null` of afwezig zegt dat de server geen record las, niet dat het
+            spoor geen Dolby Vision is.
 
     AudioStream:
       type: object
@@ -5707,6 +5721,20 @@ components:
         edition:
           type: [string, "null"]
           description: Bijvoorbeeld "Director's Cut". Onderscheidt twee snedes van dezelfde titel.
+        size_bytes:
+          type: [integer, "null"]
+          minimum: 0
+          description: |
+            De som in bytes van de mediabestanden van deze versie, dezelfde
+            bestanden die `file_count` telt. Bij `file_count` 1 is dat de
+            grootte van het ene bestand. `null` of afwezig bij een server die
+            het veld nog niet kent.
+        bitrate_bps:
+          type: [integer, "null"]
+          minimum: 0
+          description: |
+            De bitrate van de container in bits per seconde zoals de server hem
+            las. `null` of afwezig als de container er geen noemt.
         video_streams:
           type: array
           items: { $ref: "#/components/schemas/VideoStream" }
@@ -5841,6 +5869,30 @@ components:
             Oude matched/manual/details zonder echte publicatie blijven onbekend.
             Pending/failed bewaart eerder applied bewijs; reject verwijdert het.
             Null/afwezig/ongeldig is onbekend, geen intentie- of afwezigheidsbewijs.
+        episode_external_ids:
+          oneOf:
+            - { $ref: "#/components/schemas/ExternalIds" }
+            - { type: "null" }
+          description: |
+            Het eigen providernummer van een aflevering, niet dat van haar
+            serie. Alleen op `kind: episode`, en alleen als de serie een
+            toegepaste match heeft (`applied_external_ids` van de serie) en de
+            provider onder dat nummer precies één aflevering kent op het
+            seizoen- en afleveringsnummer van dit item. Niet bij seizoen 0, niet
+            bij een bestand met meer dan één aflevering en niet in een seizoen
+            waarvan de indeling op schijf afwijkt van die van de provider.
+            `null` of afwezig is "geen bewijs", nooit "bestaat niet". Het veld
+            staat los van `external_ids` en `applied_external_ids`, die op een
+            aflevering leeg blijven, en de filterparameter `external_id` zoekt
+            er niet in.
+        air_date:
+          type: [string, "null"]
+          format: date
+          description: |
+            De eerste uitzenddatum van een aflevering als kalenderdatum
+            (`2008-01-27`), zonder tijd en zonder tijdzone, zoals de provider
+            hem geeft. Onder dezelfde voorwaarden als `episode_external_ids` en
+            uit hetzelfde provider-antwoord. `null` of afwezig is onbekend.
         favorite:
           type: boolean
           description: |

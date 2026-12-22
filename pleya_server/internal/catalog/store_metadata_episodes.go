@@ -6,10 +6,15 @@ package catalog
 // serie gepubliceerd. De still staat als providerposter op de aflevering, dus
 // het wirecontract (artwork.poster_id) verandert niet; een lokale -thumb.jpg en
 // een pin blijven voorgaan in attachMetadata.
+//
+// Het eigen providernummer en de uitzenddatum van een aflevering (migratie 0041)
+// lopen dezelfde weg, met hun herkomst erbij: zie EpisodeFacts.
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -25,6 +30,9 @@ type ShowEpisode struct {
 	TitleSource string
 	// LocalPoster: een sidecar of pin is er al; die wint, dus de ronde haalt niets op.
 	LocalPoster bool
+	// MediaPaths zijn de aanwezige mediabestanden van de aflevering, relatief aan
+	// hun root. De ronde leest eraan af of het pad de plek bewijst (nameparse.ProveEpisode).
+	MediaPaths []string
 }
 
 // EpisodeMetadata is wat de ronde voor één aflevering wil publiceren.
@@ -36,6 +44,86 @@ type EpisodeMetadata struct {
 	// intussen veranderde of handmatig is gezet, blijft staan.
 	Title         string
 	PreviousTitle string
+
+	// Season en Number zijn de plek waaronder de ronde de aflevering bij de
+	// provider opzocht. ProviderID en AirDate zijn wat daar bewezen is; nul en
+	// leeg betekenen "niet bewezen" en trekken een eerdere waarde in.
+	Season     int
+	Number     int
+	ProviderID int
+	AirDate    string
+}
+
+// EpisodeFacts is de waarde van media_items.provider_episode: wat een provider
+// over één aflevering bewijst, met de herkomst waaronder dat geldt. De leeskant
+// toont ID en AirDate alleen zolang Show de toegepaste match van de serie is en
+// Season en Number de huidige nummers van het item zijn.
+type EpisodeFacts struct {
+	Provider string `json:"provider"`
+	Show     string `json:"show"`
+	Season   int    `json:"season"`
+	Number   int    `json:"number"`
+	ID       int    `json:"id,omitempty"`
+	AirDate  string `json:"air_date,omitempty"`
+}
+
+// ValidAirDate zegt of s een kalenderdatum in de vorm 2006-01-02 is.
+func ValidAirDate(s string) bool {
+	t, err := time.Parse(time.DateOnly, s)
+	return err == nil && t.Format(time.DateOnly) == s
+}
+
+// episodeFactsJSON geeft de kolomwaarde, of nil als er niets bewezen is.
+func episodeFactsJSON(provider, showExternalID string, e EpisodeMetadata) any {
+	f := EpisodeFacts{Provider: provider, Show: showExternalID, Season: e.Season, Number: e.Number}
+	if e.ProviderID > 0 {
+		f.ID = e.ProviderID
+	}
+	if ValidAirDate(e.AirDate) {
+		f.AirDate = e.AirDate
+	}
+	if (f.ID == 0 && f.AirDate == "") || provider == "" || !canonicalMetadataID(showExternalID) {
+		return nil
+	}
+	raw, err := json.Marshal(f)
+	if err != nil {
+		return nil
+	}
+	return string(raw)
+}
+
+// episodeFactsWire leest een kolomwaarde die de leesquery al tegen de match van
+// de serie en de nummers van het item heeft gehouden. Alleen TMDB is bekend.
+func episodeFactsWire(raw []byte) (ExternalIDs, *string) {
+	if len(raw) == 0 {
+		return ExternalIDs{}, nil
+	}
+	var f EpisodeFacts
+	if err := json.Unmarshal(raw, &f); err != nil || f.Provider != ProviderTMDB {
+		return ExternalIDs{}, nil
+	}
+	var ids ExternalIDs
+	if f.ID > 0 {
+		n := f.ID
+		ids.TMDB = &n
+	}
+	var date *string
+	if ValidAirDate(f.AirDate) {
+		d := f.AirDate
+		date = &d
+	}
+	return ids, date
+}
+
+// episodeFactsGuardSQL is de voorwaarde waaronder provider_episode van item e
+// bewijs is: seizoen se en kandidaat c van de serie. Tekstvergelijking, zodat een
+// beschadigde waarde onbekend is en geen castfout.
+func episodeFactsGuardSQL(e, se, c string) string {
+	return fmt.Sprintf(`%[1]s.kind = 'episode' AND %[1]s.provider_episode IS NOT NULL
+		AND %[2]s.kind = 'season' AND %[2]s.item_index::text = %[1]s.provider_episode->>'season'
+		AND %[1]s.item_index::text = %[1]s.provider_episode->>'number'
+		AND %[3]s.applied_provider = %[1]s.provider_episode->>'provider'
+		AND %[3]s.applied_external_id = %[1]s.provider_episode->>'show'`, e, se, c)
 }
 
 // ShowEpisodes geeft de gewone, genummerde afleveringen van een serie.
@@ -44,7 +132,10 @@ func (s *Store) ShowEpisodes(ctx context.Context, showID id.ID) ([]ShowEpisode, 
 		SELECT e.id, se.item_index, e.item_index, e.title, coalesce(e.metadata_sources->>'title', ''),
 		       EXISTS (SELECT 1 FROM media_files f WHERE f.item_id = e.id AND f.role = 'artwork'
 		                 AND f.artwork_kind = 'poster' AND f.missing_since IS NULL)
-		       OR EXISTS (SELECT 1 FROM artwork_pins p WHERE p.item_id = e.id AND p.kind = 'poster')
+		       OR EXISTS (SELECT 1 FROM artwork_pins p WHERE p.item_id = e.id AND p.kind = 'poster'),
+		       ARRAY(SELECT f.relative_path FROM media_versions v
+		             JOIN media_files f ON f.version_id = v.id AND f.role = 'media' AND f.missing_since IS NULL
+		             WHERE v.item_id = e.id ORDER BY f.relative_path)
 		FROM media_items se
 		JOIN media_items e ON e.parent_id = se.id AND e.kind = 'episode'
 		WHERE se.parent_id = $1 AND se.kind = 'season'
@@ -57,7 +148,7 @@ func (s *Store) ShowEpisodes(ctx context.Context, showID id.ID) ([]ShowEpisode, 
 	var out []ShowEpisode
 	for rows.Next() {
 		var e ShowEpisode
-		if err := rows.Scan(&e.ID, &e.Season, &e.Number, &e.Title, &e.TitleSource, &e.LocalPoster); err != nil {
+		if err := rows.Scan(&e.ID, &e.Season, &e.Number, &e.Title, &e.TitleSource, &e.LocalPoster, &e.MediaPaths); err != nil {
 			return nil, err
 		}
 		out = append(out, e)
@@ -95,8 +186,28 @@ func checkShowEpisodes(ctx context.Context, tx pgx.Tx, showID id.ID, eps []Episo
 
 // publishEpisodes draait na de artwork-upserts: alleen een binding naar exact de
 // gewenste still blijft staan, net als reconcileProviderArtwork voor de serie.
-func publishEpisodes(ctx context.Context, tx pgx.Tx, provider string, eps []EpisodeMetadata) error {
+//
+// Voor het providernummer en de uitzenddatum geldt: elke aflevering in eps krijgt
+// exact wat de ronde nu bewees, of niets. Een aflevering die niet in eps staat
+// (haar seizoen was niet te lezen) houdt haar waarde, behalve als die onder een
+// andere serie-match is opgehaald: die gaat hier weg.
+func publishEpisodes(ctx context.Context, tx pgx.Tx, showID id.ID, provider, showExternalID string, eps []EpisodeMetadata) error {
+	const bump = `updated_at = GREATEST(updated_at + interval '1 microsecond', clock_timestamp())`
+	if _, err := tx.Exec(ctx, `
+		UPDATE media_items SET provider_episode = NULL, `+bump+`
+		WHERE kind = 'episode' AND provider_episode IS NOT NULL
+		  AND parent_id IN (SELECT se.id FROM media_items se WHERE se.parent_id = $1 AND se.kind = 'season')
+		  AND (provider_episode->>'provider' IS DISTINCT FROM $2
+		       OR provider_episode->>'show' IS DISTINCT FROM $3)`, showID, provider, showExternalID); err != nil {
+		return err
+	}
 	for _, e := range eps {
+		if _, err := tx.Exec(ctx, `
+			UPDATE media_items SET provider_episode = $2::jsonb, `+bump+`
+			WHERE id = $1 AND provider_episode IS DISTINCT FROM $2::jsonb`,
+			e.ItemID, episodeFactsJSON(provider, showExternalID, e)); err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `
 			DELETE FROM provider_artwork
 			WHERE item_id = $1 AND provider = $2 AND kind = 'poster'
@@ -138,6 +249,12 @@ func rejectEpisodes(ctx context.Context, tx pgx.Tx, showID id.ID, provider strin
 		    updated_at = GREATEST(updated_at + interval '1 microsecond', clock_timestamp())
 		WHERE id IN (`+episodes+`) AND metadata_sources->>'title' = $2
 		  AND coalesce(metadata_field_layers->'scanner'->>'title', '') <> ''`, showID, provider); err != nil {
+		return nil, err
+	}
+	if _, err := tx.Exec(ctx, `
+		UPDATE media_items SET provider_episode = NULL,
+		    updated_at = GREATEST(updated_at + interval '1 microsecond', clock_timestamp())
+		WHERE id IN (`+episodes+`) AND provider_episode->>'provider' = $2`, showID, provider); err != nil {
 		return nil, err
 	}
 	rows, err := tx.Query(ctx, `DELETE FROM provider_artwork WHERE provider = $2 AND item_id IN (`+episodes+`) RETURNING file_name`, showID, provider)

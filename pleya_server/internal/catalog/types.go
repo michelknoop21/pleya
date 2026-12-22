@@ -120,6 +120,13 @@ type Item struct {
 	// AppliedExternalIDs bewijst uitsluitend daadwerkelijk gepubliceerde metadata.
 	AppliedExternalIDs ExternalIDs
 
+	// EpisodeExternalIDs en AirDate zijn het eigen providernummer en de
+	// uitzenddatum van een aflevering (migratie 0041). Alleen gevuld zolang de
+	// toegepaste match van de serie en de nummers van het item dezelfde zijn als
+	// toen ze werden opgehaald; anders leeg, en leeg is onbekend.
+	EpisodeExternalIDs ExternalIDs
+	AirDate            *string
+
 	// Afgeleid en niet opgeslagen. Ze staan hier omdat het wire-type ze draagt
 	// en de leeslaag ze per pagina in één keer ophaalt.
 	DurationMs          *int64
@@ -149,7 +156,10 @@ type Version struct {
 	Edition    string
 	BitrateBps *int64
 	FileCount  int
-	Streams    []Stream
+	// SizeBytes is de som van de aanwezige mediabestanden van de versie, dezelfde
+	// bestanden die FileCount telt.
+	SizeBytes int64
+	Streams   []Stream
 	// Internal source eligibility; never a wire field or an authorization rule.
 	AuxiliaryOnly bool
 }

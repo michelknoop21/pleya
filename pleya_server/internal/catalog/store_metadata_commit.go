@@ -100,7 +100,7 @@ func (s *Store) CommitMetadata(ctx context.Context, target MetadataTarget, c Met
 		if err := reconcileProviderArtwork(ctx, tx, target.ID, c.Provider, *details); err != nil {
 			return err
 		}
-		if err := publishEpisodes(ctx, tx, c.Provider, episodes); err != nil {
+		if err := publishEpisodes(ctx, tx, target.ID, c.Provider, c.ExternalID, episodes); err != nil {
 			return err
 		}
 	}

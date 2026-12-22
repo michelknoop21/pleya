@@ -955,6 +955,43 @@ unknown-safe enum; onbekende waarde behandelen als unknown. Alleen vaste veilige
 foutcategorie `application_failed` bij failure, nooit logtekst, sleutel of pad.
 Een bestaande PUT-202 betekent uitsluitend ontvangst, geen applied-succes.
 
+### 9.4c Afleveringsgegevens, bestandsgrootte en beeldkenmerken
+
+Voorgesteld in [het venstervoorstel afleveringsgegevens](pleya-server-afleveringsgegevens-venstervoorstel.md);
+geldig zodra dat venster in de masterlijst als geopend staat. Alle velden zijn nieuwe optionele
+antwoordvelden (regel 1, hoofdstuk 3) zonder capabilityvlag: `null` en afwezig betekenen allebei
+"onbekend", dus een client hoeft een oudere server niet te onderscheiden.
+
+```json
+{ "kind": "episode", "index": 9,
+  "episode_external_ids": { "tmdb": 62632 }, "air_date": "2006-11-20",
+  "versions": [{ "file_count": 1, "size_bytes": 1482915840, "bitrate_bps": 8987000,
+                 "video_streams": [{ "color_transfer": "smpte2084", "dovi_profile": 8 }] }] }
+```
+
+Regels:
+
+1. `episode_external_ids` is het eigen providernummer van de aflevering en staat alleen op
+   `kind: episode`. Regel 4 van 9.4a blijft gelden: `external_ids` en `applied_external_ids` van een
+   aflevering blijven leeg, en `external_id` (9.3) zoekt niet in afleveringen.
+2. Het nummer en `air_date` verschijnen alleen als de serie een toegepaste match heeft
+   (`applied_external_ids`) en de provider onder die serie, in het seizoen met het nummer van het
+   seizoensitem, precies één aflevering met het `index` van dit item kent. Ze verdwijnen zodra de
+   toegepaste match van de serie een andere wordt of wordt afgewezen, en zodra het item een ander
+   nummer krijgt.
+3. Geen bewijs, en dus `null`, in deze gevallen: seizoen 0; een seizoen waarin op schijf een nummer
+   voorkomt dat de provider in dat seizoen niet kent (de indeling wijkt af; dat geldt dan voor het
+   hele seizoen); een bestand met meer dan één aflevering; een bestand waarvan het pad seizoen en
+   nummer niet allebei zelf noemt of zichzelf tegenspreekt; twee items met hetzelfde nummer in een
+   seizoen. Een andere volgorde binnen hetzelfde aantal afleveringen is aan nummers niet te zien: een
+   client blijft `air_date`, speelduur en `size_bytes` als onafhankelijk bewijs naast het nummer
+   wegen.
+4. `air_date` is een kalenderdatum zonder tijd en tijdzone, uit hetzelfde provider-antwoord als het
+   nummer.
+5. `Version.size_bytes` is de som van de mediabestanden die `file_count` telt. `Version.bitrate_bps`
+   is de bitrate van de container. `VideoStream.color_transfer` en `VideoStream.dovi_profile` zijn
+   wat de server bij het scannen las, ongewijzigd; `color_transfer` is vrije tekst.
+
 ### 9.5 `GET /pleya/v1/items/{item_id}/children`
 
 Klasse: **`authenticated`**. Gepagineerd. Seizoenen van een serie, afleveringen van een seizoen.

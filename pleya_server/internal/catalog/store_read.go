@@ -293,6 +293,8 @@ func (s *Store) attachVersions(ctx context.Context, reader itemReader, ids []id.
 		SELECT v.id, v.item_id, v.container, v.duration_ms, coalesce(v.edition, ''), v.bitrate_bps,
 		       (SELECT count(*) FROM media_files f
 		         WHERE f.version_id = v.id AND f.role = 'media' AND f.missing_since IS NULL),
+		       (SELECT coalesce(sum(f.size_bytes), 0)::bigint FROM media_files f
+		         WHERE f.version_id = v.id AND f.role = 'media' AND f.missing_since IS NULL),
 		       NOT (`+ordinaryVersionSQL+`)
 		FROM media_versions v
 		WHERE v.item_id = ANY($1)`+filter+`
@@ -308,7 +310,7 @@ func (s *Store) attachVersions(ctx context.Context, reader itemReader, ids []id.
 		var v Version
 		var fileCount int64
 		if err := rows.Scan(&v.ID, &v.ItemID, &v.Container, &v.DurationMs, &v.Edition,
-			&v.BitrateBps, &fileCount, &v.AuxiliaryOnly); err != nil {
+			&v.BitrateBps, &fileCount, &v.SizeBytes, &v.AuxiliaryOnly); err != nil {
 			rows.Close()
 			return err
 		}

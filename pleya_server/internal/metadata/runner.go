@@ -40,8 +40,10 @@ type Provider interface {
 // geschikte items één keer opnieuw aan de beurt: geen rejected/ambiguous en
 // nooit vóór een geplande retry. 2: .nfo als bron. 3: alternatieven bij
 // titels die niet matchen, en handmatige keuzes (M2b). 4: stills en titels van
-// afleveringen bij een gematchte serie (S22.4).
-const currentPass = 4
+// afleveringen bij een gematchte serie (S22.4). 5: eigen providernummer en
+// uitzenddatum per aflevering (migratie 0041); deze ronde raakt alleen series,
+// zie catalog.metadataPassAllKinds.
+const currentPass = 5
 
 // maxAlternatives is het aantal zoektreffers dat een beheerder te zien krijgt.
 const maxAlternatives = 5
