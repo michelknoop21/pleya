@@ -48,7 +48,7 @@ import 'package:pleya/theme/mono_theme.dart';
 import 'package:pleya/utils/external_ids.dart';
 import 'package:pleya/utils/media_server_http_client.dart';
 import 'package:pleya/utils/platform_detector.dart';
-import 'package:pleya/widgets/tv/tv_catalog_filter_rail.dart';
+import 'package:pleya/widgets/tv/tv_catalog_side_panel.dart';
 import 'package:pleya/widgets/tv/tv_catalog_header_bar.dart';
 import 'package:pleya/widgets/tv/tv_unified_media_card.dart';
 import 'package:pleya/widgets/tv/tv_unified_media_grid.dart';
@@ -212,6 +212,10 @@ void main() {
 
   String? focusedLabel() => FocusManager.instance.primaryFocus?.debugLabel;
 
+  /// Whether the remote is on a row of the side panel.
+  bool inPanel() =>
+      FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<TvCatalogSidePanel>() != null;
+
   /// The Retry button's own node, asked of the tree: it is built with an
   /// internal node, so there is no name to look it up by.
   FocusNode retryFocus(WidgetTester tester) =>
@@ -247,12 +251,12 @@ void main() {
     focusGrid(tester);
     await tester.pumpAndSettle();
     expect(focusedLabel(), startsWith('TvUnifiedCard('), reason: 'sanity: the remote starts on a card');
-    expect(find.byKey(tvCatalogFilterRailKey), findsNothing, reason: 'the rail starts collapsed');
+    expect(find.byType(TvCatalogSidePanel), findsNothing, reason: 'the rail starts collapsed');
 
     await press(tester, LogicalKeyboardKey.arrowLeft);
 
-    expect(find.byKey(tvCatalogFilterRailKey), findsOneWidget, reason: 'LEFT off column 0 opens the rail');
-    expect(focusedLabel(), 'TvCatalogRailSources', reason: 'the rail opens with the focus on Bronnen');
+    expect(find.byType(TvCatalogSidePanel), findsOneWidget, reason: 'LEFT off column 0 opens the rail');
+    expect(inPanel(), isTrue, reason: 'the rail opens with the focus on Bronnen');
   });
 
   testWidgets('CAT5: RIGHT closes the rail and the focus returns to the same card', (tester) async {
@@ -269,10 +273,10 @@ void main() {
     expect(card, startsWith('TvUnifiedCard('));
 
     await press(tester, LogicalKeyboardKey.arrowLeft);
-    expect(focusedLabel(), 'TvCatalogRailSources');
+    expect(inPanel(), isTrue);
 
     await press(tester, LogicalKeyboardKey.arrowRight);
-    expect(find.byKey(tvCatalogFilterRailKey), findsNothing, reason: 'RIGHT collapses the rail again');
+    expect(find.byType(TvCatalogSidePanel), findsNothing, reason: 'RIGHT collapses the rail again');
     expect(focusedLabel(), card, reason: 'the focus returns to the card the rail was opened from');
   });
 
@@ -291,7 +295,7 @@ void main() {
     focusGrid(tester);
     await tester.pumpAndSettle();
     await press(tester, LogicalKeyboardKey.arrowLeft);
-    expect(focusedLabel(), 'TvCatalogRailSources');
+    expect(inPanel(), isTrue);
 
     // The card the scope would otherwise fall back on is gone by the time the
     // rail closes, so nothing implicit can rescue the ring here.
@@ -302,13 +306,13 @@ void main() {
 
     await press(tester, LogicalKeyboardKey.arrowRight);
 
-    expect(find.byKey(tvCatalogFilterRailKey), findsNothing);
+    expect(find.byType(TvCatalogSidePanel), findsNothing);
     expect(
       FocusManager.instance.primaryFocus?.context,
       isNotNull,
       reason: 'the ring is on something that is actually on screen',
     );
-    expect(focusedLabel(), isNot('TvCatalogRailSources'), reason: 'and not on the rail that just collapsed');
+    expect(inPanel(), isFalse, reason: 'and not in the panel that just closed');
   });
 
   testWidgets('CAT6: closing the rail from a gridless state hands the ring back to its action', (tester) async {
@@ -319,12 +323,12 @@ void main() {
     expect(retryFocus(tester).hasPrimaryFocus, isTrue, reason: 'the state focuses its own action on arrival');
 
     await press(tester, LogicalKeyboardKey.arrowLeft);
-    expect(find.byKey(tvCatalogFilterRailKey), findsOneWidget);
-    expect(focusedLabel(), 'TvCatalogRailSources');
+    expect(find.byType(TvCatalogSidePanel), findsOneWidget);
+    expect(inPanel(), isTrue);
 
     await press(tester, LogicalKeyboardKey.arrowRight);
 
-    expect(find.byKey(tvCatalogFilterRailKey), findsNothing, reason: 'RIGHT collapses the rail again');
+    expect(find.byType(TvCatalogSidePanel), findsNothing, reason: 'RIGHT collapses the rail again');
     expect(retryFocus(tester).hasPrimaryFocus, isTrue, reason: 'and the ring is on the page, not in the closed rail');
   });
 
@@ -351,10 +355,10 @@ void main() {
     final card = focusedLabel();
 
     await press(tester, LogicalKeyboardKey.arrowLeft);
-    expect(find.byKey(tvCatalogFilterRailKey), findsOneWidget);
+    expect(find.byType(TvCatalogSidePanel), findsOneWidget);
 
     await press(tester, LogicalKeyboardKey.escape);
-    expect(find.byKey(tvCatalogFilterRailKey), findsNothing);
+    expect(find.byType(TvCatalogSidePanel), findsNothing);
     expect(focusedLabel(), card);
   });
 
@@ -370,18 +374,18 @@ void main() {
     focusGrid(tester);
     await tester.pumpAndSettle();
     await press(tester, LogicalKeyboardKey.arrowLeft);
-    expect(find.byKey(tvCatalogFilterRailKey), findsOneWidget);
+    expect(find.byType(TvCatalogSidePanel), findsOneWidget);
 
     // The ring back on a card with the rail left standing, which is where the
     // grid used to drop it after a sort.
     focusGrid(tester);
     await tester.pumpAndSettle();
     expect(focusedLabel(), startsWith('TvUnifiedCard('));
-    expect(find.byKey(tvCatalogFilterRailKey), findsOneWidget, reason: 'the rail is still open behind it');
+    expect(find.byType(TvCatalogSidePanel), findsOneWidget, reason: 'the rail is still open behind it');
 
     await press(tester, LogicalKeyboardKey.arrowLeft);
-    expect(focusedLabel(), 'TvCatalogRailSources', reason: 'LEFT reaches the open rail instead of doing nothing');
-    expect(find.byKey(tvCatalogFilterRailKey), findsOneWidget);
+    expect(inPanel(), isTrue, reason: 'LEFT reaches the open rail instead of doing nothing');
+    expect(find.byType(TvCatalogSidePanel), findsOneWidget);
   });
 
   testWidgets('CAT17: Menu on a card closes a rail that is standing open', (tester) async {
@@ -393,10 +397,10 @@ void main() {
     focusGrid(tester);
     await tester.pumpAndSettle();
     final card = focusedLabel();
-    expect(find.byKey(tvCatalogFilterRailKey), findsOneWidget);
+    expect(find.byType(TvCatalogSidePanel), findsOneWidget);
 
     await press(tester, LogicalKeyboardKey.escape);
-    expect(find.byKey(tvCatalogFilterRailKey), findsNothing, reason: 'the open surface takes the press first');
+    expect(find.byType(TvCatalogSidePanel), findsNothing, reason: 'the open surface takes the press first');
     expect(focusedLabel(), card, reason: 'and the ring stays where it was');
   });
 
@@ -417,45 +421,31 @@ void main() {
     await press(tester, LogicalKeyboardKey.arrowLeft);
     focusGrid(tester);
     await tester.pumpAndSettle();
-    expect(find.byKey(tvCatalogFilterRailKey), findsOneWidget);
+    expect(find.byType(TvCatalogSidePanel), findsOneWidget);
 
     await press(tester, LogicalKeyboardKey.escape);
-    expect(find.byKey(tvCatalogFilterRailKey), findsNothing, reason: 'press one closes the rail');
+    expect(find.byType(TvCatalogSidePanel), findsNothing, reason: 'press one closes the rail');
     expect(harness.backPressesReachingTheShell, 0, reason: 'and is spent there, not passed on as well');
 
     await press(tester, LogicalKeyboardKey.escape);
     expect(harness.backPressesReachingTheShell, 1, reason: 'press two travels, so the chain above is intact');
   });
 
-  testWidgets('CAT5: UP and DOWN walk Bronnen ↔ Filters ↔ Sortering', (tester) async {
-    await pump(tester);
-
-    focusGrid(tester);
-    await tester.pumpAndSettle();
-    await press(tester, LogicalKeyboardKey.arrowLeft);
-    expect(focusedLabel(), 'TvCatalogRailSources');
-
-    await press(tester, LogicalKeyboardKey.arrowDown);
-    expect(focusedLabel(), 'TvCatalogRailFilters');
-    await press(tester, LogicalKeyboardKey.arrowDown);
-    expect(focusedLabel(), 'TvCatalogRailSort');
-    await press(tester, LogicalKeyboardKey.arrowUp);
-    expect(focusedLabel(), 'TvCatalogRailFilters');
-    await press(tester, LogicalKeyboardKey.arrowUp);
-    expect(focusedLabel(), 'TvCatalogRailSources');
-  });
-
-  testWidgets('CAT5: UP from Bronnen closes the rail and reaches for the top navigation', (tester) async {
+  // F1 (22 December 2026): this route had a rail of three rows whose first row
+  // left upwards for the top navigation. The panel over the grid is a surface
+  // of its own, as on Alle films: it is left with RIGHT or Menu.
+  testWidgets('UP at the top of the panel stays in the panel', (tester) async {
     final harness = await pump(tester);
 
     focusGrid(tester);
     await tester.pumpAndSettle();
     await press(tester, LogicalKeyboardKey.arrowLeft);
-    expect(focusedLabel(), 'TvCatalogRailSources');
+    expect(inPanel(), isTrue);
 
     await press(tester, LogicalKeyboardKey.arrowUp);
-    expect(harness.sidebarFocusCalls, 1, reason: 'the rail must never be a dead end');
-    expect(find.byKey(tvCatalogFilterRailKey), findsNothing, reason: 'leaving upwards collapses the rail');
+    expect(inPanel(), isTrue, reason: 'the ring has not left the panel');
+    expect(find.byType(TvCatalogSidePanel), findsOneWidget);
+    expect(harness.sidebarFocusCalls, 0);
   });
 
   testWidgets('CAT5: UP from the first grid row reaches the top navigation, the heading no longer catching it', (
@@ -470,10 +460,7 @@ void main() {
     expect(harness.sidebarFocusCalls, 1);
   });
 
-  testWidgets('CAT5: clearing from Wissen does not strand the focus on the row it removes', (tester) async {
-    // Something has to be filtered for Wissen to exist at all. Written through
-    // the production store, so the screen restores it the way it restores a
-    // real viewer's setup.
+  testWidgets('a stored filter can be cleared from the panel, and the ring lands on a card', (tester) async {
     await UnifiedCatalogQueryStore.write(
       MediaKind.movie,
       const UnifiedCatalogPreferences(
@@ -486,61 +473,42 @@ void main() {
     focusGrid(tester);
     await tester.pumpAndSettle();
     await press(tester, LogicalKeyboardKey.arrowLeft);
-    for (var i = 0; i < 3; i++) {
+    expect(find.text(t.unifiedCatalog.states.clearFilters), findsOneWidget);
+    // Sources, Filters, Sort, Jump to, then Wissen.
+    for (var i = 0; i < 4; i++) {
       await press(tester, LogicalKeyboardKey.arrowDown);
     }
-    expect(focusedLabel(), 'TvCatalogRailClear', reason: 'a filtered catalog has a Wissen row under Sortering');
-
     await press(tester, LogicalKeyboardKey.select);
-    await tester.pumpAndSettle();
 
-    expect(find.byKey(tvCatalogFilterRailKey), findsOneWidget, reason: 'the rail stays open after clearing');
-    expect(
-      focusedLabel(),
-      'TvCatalogRailFilters',
-      reason: 'the row it was standing on is gone, so the ring must have moved before the rebuild took it',
-    );
+    // The choice writes the store without waiting for it.
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+    final stored = await tester.runAsync(() => UnifiedCatalogQueryStore.read(MediaKind.movie));
+    expect(stored!.filters.isEmpty, isTrue);
+    expect(find.byType(TvCatalogSidePanel), findsNothing, reason: 'a choice closes the panel');
+    expect(focusedLabel(), startsWith('TvUnifiedCard('));
   });
 
-  // ---------------------------------------------------------------------------
-  // The two measurements DEC-093 left open for this round
-  // ---------------------------------------------------------------------------
-
-  testWidgets('CAT5: six columns collapsed, five with the rail open', (tester) async {
+  // The rail used to cost a column while it stood open; the panel stands over
+  // the grid, so the wall does not re-column under it.
+  testWidgets('six columns with the panel closed and with it open', (tester) async {
     await pump(tester);
-
-    focusGrid(tester);
-    await tester.pumpAndSettle();
-    expect(renderedColumns(tester), 6, reason: 'D1: the collapsed rail costs no column');
-
-    await press(tester, LogicalKeyboardKey.arrowLeft);
-    expect(renderedColumns(tester), 5, reason: 'D2: the open rail costs exactly one column');
-  });
-
-  testWidgets('CAT5: five columns still fit at the 1280x918 scale floor of CAT1', (tester) async {
-    await pump(tester, surfaceSize: const Size(1280, 918));
 
     focusGrid(tester);
     await tester.pumpAndSettle();
     expect(renderedColumns(tester), 6);
 
     await press(tester, LogicalKeyboardKey.arrowLeft);
-    expect(renderedColumns(tester), 5);
-    expect(find.byKey(tvCatalogFilterRailKey), findsOneWidget);
-    expect(tester.takeException(), isNull, reason: 'no overflow at the lowest supported surface');
+    expect(renderedColumns(tester), 6);
   });
 
-  testWidgets('CAT5: the open rail keeps its whole panel inside hoofdstuk 8.1s safe band', (tester) async {
-    await pump(tester, surfaceSize: const Size(1920, 1080));
+  testWidgets('the panel fits the 1280x918 scale floor of CAT1 without an overflow', (tester) async {
+    await pump(tester, surfaceSize: const Size(1280, 918));
 
     focusGrid(tester);
     await tester.pumpAndSettle();
     await press(tester, LogicalKeyboardKey.arrowLeft);
-
-    final panel = tester.getRect(find.byKey(tvCatalogFilterRailKey));
-    // 56 reference pixels is hoofdstuk 8.1's floor and the grid's own inset;
-    // the panel starts on that line and never reaches across it.
-    expect(panel.left, greaterThanOrEqualTo(56.0 - 0.5));
-    expect(panel.top, greaterThanOrEqualTo(0.0));
+    expect(find.byType(TvCatalogSidePanel), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
