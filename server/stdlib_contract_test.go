@@ -47,8 +47,11 @@ func doNoRedirect(t *testing.T, method, url, body string, headers map[string]str
 // De app roept vaste paden aan. Die horen rechtstreeks te antwoorden: een
 // omleiding kan een POST in een GET veranderen.
 func TestAppPathsAnswerWithoutRedirect(t *testing.T) {
+	// Via de omgeving, zodat ook de OAuth-routes uit newMux komen. Geen van deze
+	// aanvragen gaat naar de dienst zelf.
+	t.Setenv("OAUTH_BASE_URL", "http://127.0.0.1")
+	t.Setenv("MAL_CLIENT_ID", "mal-id")
 	relay := newRelayHarness(t)
-	oauth := newOAuthHarness(t)
 	png := "\x89PNG\r\n\x1a\nrest"
 
 	for _, tc := range []struct {
@@ -59,9 +62,9 @@ func TestAppPathsAnswerWithoutRedirect(t *testing.T) {
 		{http.MethodPost, relay.baseURL + "/logs", "regel", http.StatusOK},
 		{http.MethodPost, relay.baseURL + "/posters", png, http.StatusOK},
 		{http.MethodGet, relay.baseURL + "/relay", "", http.StatusBadRequest}, // geen upgrade
-		{http.MethodPost, oauth.base + "/auth/start", `{"service":"mal"}`, http.StatusOK},
-		{http.MethodGet, oauth.base + "/auth/done", "", http.StatusOK},
-		{http.MethodGet, oauth.base + "/auth/result?session=weg", "", http.StatusGone},
+		{http.MethodPost, relay.baseURL + "/auth/start", `{"service":"mal"}`, http.StatusOK},
+		{http.MethodGet, relay.baseURL + "/auth/done", "", http.StatusOK},
+		{http.MethodGet, relay.baseURL + "/auth/result?session=weg", "", http.StatusGone},
 	} {
 		resp, _ := doNoRedirect(t, tc.method, tc.url, tc.body, nil)
 		if resp.StatusCode != tc.want {
