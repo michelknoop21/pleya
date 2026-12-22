@@ -23,7 +23,7 @@ class FrameTimingSummary {
   });
 
   /// [missed] counts frames whose build or raster alone took longer than
-  /// [budgetMicros], [missed32] those over twice that (32 ms at 60 Hz, 16.7 ms
+  /// [budgetMicros], [missed32] those over twice that (33.3 ms at 60 Hz, 16.7 ms
   /// at 120 Hz), a stutter the eye sees; a pipeline that only just fits keeps up, so the two
   /// durations are not added. [starts] are the vsync times of the frames in
   /// order; the gaps between them show dropped frames the two threads cannot,
@@ -139,10 +139,15 @@ double _displayRefreshRate() {
 
 /// One batch of frame timings from the engine, about once a second.
 ///
-/// Returns before any work when debug logging is off, so a user who never
-/// turns it on pays nothing for this.
+/// Builds no line when debug logging is off. The counters still start over,
+/// so the first line after it is turned on covers one batch and not the whole
+/// session.
 void onFrameTimings(List<FrameTiming> timings) {
-  if (!debugLogEnabled) return;
+  if (!debugLogEnabled) {
+    ScanDiagnostics.posterPathCalls = 0;
+    ScanDiagnostics.cardBuilds = 0;
+    return;
+  }
   final isTV = PlatformDetector.isTV();
   final line = frameTimingLineFor(timings, isTV: isTV, refreshRate: isTV ? 60 : _displayRefreshRate());
   if (line != null) appLogger.d(line);

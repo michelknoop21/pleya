@@ -38,13 +38,13 @@ andere taal geldt doorgaans als afgeleid werk, omdat de herkomst van de code tel
 ## Aandachtspunten bij de kandidaten
 
 1. **Twee onderdelen noemen zelf de GPL.** `pleya_web/package.json` zegt `"license": "GPL-3.0-only"`
-   en `plugins/pleya_aware/ios/pleya_aware.podspec` zegt `GPL-3.0`. Zolang dat er staat is het de
-   aangeboden licentie. Of en hoe dat voor nieuwe versies kan veranderen is een vraag voor de jurist.
+   en `plugins/pleya_aware/ios/pleya_aware.podspec` zegt `GPL-3.0`. Zolang dat er staat leest een buitenstaander dat
+   als de aangeboden licentie. Of en hoe dat voor nieuwe versies kan veranderen is een vraag voor de jurist.
 2. **Geen van de kandidaten heeft een eigen `LICENSE`.** De enige licentietekst in de repo is de
    `LICENSE` in de root (GPL-3.0). `NOTICE` zondert alleen naam en logo van Pleya uit. De uitzondering
    voor Big P is besloten (DEC-181) maar nog niet uitgevoerd: E-05 staat op "Gepland", met eerst een
    juridische toets.
-3. **Overnames uit de app in de kandidaten.** Gezocht op commentaar, niet bestand voor bestand
+3. **Overnames uit de app in de nieuwe mappen.** Gezocht op commentaar, niet bestand voor bestand
    vergeleken; er kunnen er meer zijn.
    - `pleya_server/internal/logging/redact.go` noemt zichzelf een port van de denylist uit de app
      (patronen en volgorde, niet alleen de lijst op regel 58). `pleya_verify/runner/lib/src/redact.dart`
@@ -58,11 +58,12 @@ andere taal geldt doorgaans als afgeleid werk, omdat de herkomst van de code tel
      upstream komen is niet uitgezocht.
    - `pleya_web/src/lib/components/NavIcon.svelte` neemt paden over uit `assets/icons/nav/`. Die iconen
      staan niet in de basis; Michel voegde ze toe op 5 en 6 juli 2026 (`eca49d77`, `4566f074`, "uit de
-     sidebar-mockup"). Wie de glyphs tekende en onder welke voorwaarden is niet vastgesteld. Het
-     commentaar in dat bestand noemt ook `book` en `person`, die in die map niet bestaan.
+     sidebar-mockup"). Wie de glyphs tekende en onder welke voorwaarden is niet vastgesteld. Twee
+     van de glyphs in dat bestand (`book` en `person`) komen niet uit die map: volgens het bestand zelf
+     zijn ze voor web getekend.
 4. **Gepubliceerd blijft gepubliceerd.** De repo wordt in de roadmap "de publieke GPL-repo" genoemd.
-   Wat daar onder GPL heeft gestaan mag iedereen die het heeft blijven gebruiken. Sluiten werkt alleen
-   voor nieuwe versies.
+   Naar onze inschatting (in lijn met DEC-181) mag iedereen die een onder GPL gepubliceerde versie
+   heeft die blijven gebruiken, en werkt sluiten alleen voor nieuwe versies.
 5. **De servercontainer bevat ffmpeg.** Dat is een los programma, maar wie de image verspreidt moet
    aan de licentie van die ffmpeg-build voldoen. Welke opties de build heeft is hier niet nagekeken.
 6. **Afhankelijkheden** (`go.mod`, `pleya_web/package.json`) zijn niet per licentie nagelopen.

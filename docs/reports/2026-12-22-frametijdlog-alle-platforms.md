@@ -18,7 +18,8 @@ dezelfde voorwaarde als voorheen: **Debuglogging** moet aan staan (de regel gaat
 - Buiten tv volgt het framebudget het scherm: 8,3 ms op 120 Hz, 16,7 ms op 60 Hz. Op tv blijft het
   16,7 ms, zodat nieuwe metingen vergelijkbaar blijven met de oude.
 - Elke regel noemt nu `budget=`, zodat te zien is waartegen `missed` geteld is.
-- Met debuglogging uit keert de callback direct terug, zodat niemand er iets voor betaalt.
+- Met debuglogging uit bouwt de callback geen regel; hij zet alleen de twee tellers op nul, zodat de
+  eerste regel na het aanzetten één batch dekt en niet de hele sessie.
 
 Afwijking van het plan: geen nieuwe schakelaar. De bestaande instelling Debuglogging doet dit al,
 dus er is geen nieuw scherm, geen vertaling en geen Verify-scenario nodig.
@@ -27,7 +28,7 @@ dus er is geen nieuw scherm, geen vertaling en geen Verify-scenario nodig.
 
 - `flutter test test/services/frame_timing_log_test.dart`: 14 geslaagd (7 nieuw).
 - Negatieve controles: met de tv-voorwaarde terug in de callback faalt de test dat een batch buiten
-  tv het log haalt; zonder de vroege terugkeer faalt de test voor debuglogging uit.
+  tv het log haalt; zonder het nullen van de tellers op het uit-pad faalt de test voor debuglogging uit.
 - `scripts/ci_checks.sh`: SDK-pin, format, codegen en analyzer groen. De sectie native format faalt
   in deze cloudomgeving omdat `swift-format` ontbreekt; deze wijziging raakt geen native code.
 - Niet op een toestel gedraaid. Of elk platform zijn verversingssnelheid goed meldt, blijkt pas uit
@@ -47,7 +48,7 @@ afbeeldingen), een oplopende `rss` op afbeeldingen in het geheugen.
 Valkuilen:
 - `cards=` telt alleen de tv-kaart en staat op telefoon, tablet en desktop altijd op 0. Een hoge
   `build` met `cards=0` zegt daar dus niets over kaarten.
-- `missed32` telt frames boven twee keer het budget: 32 ms bij 60 Hz, maar 16,7 ms bij 120 Hz.
+- `missed32` telt frames boven twee keer het budget: 33,3 ms bij 60 Hz, maar 16,7 ms bij 120 Hz.
 - Het budget volgt de snelheid die het scherm meldt. Rendert een toestel lager dan het meldt
   (energiebesparing, variabele snelheid), dan telt bijna elk frame als gemist. Kijk dan naar
   `pacing=`.

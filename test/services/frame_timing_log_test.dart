@@ -122,15 +122,21 @@ void main() {
     expect(frameTimingLogLines(), hasLength(1));
   });
 
-  test('with debug logging off a batch writes nothing and leaves the counters alone', () {
-    setLoggerLevel(false);
-    MemoryLogOutput.clearLogs();
-    ScanDiagnostics.cardBuilds = 3;
-    addTearDown(() => ScanDiagnostics.cardBuilds = 0);
+  test(
+    'with debug logging off a batch writes nothing, and the counters start over for the first line after it is on',
+    () {
+      setLoggerLevel(false);
+      MemoryLogOutput.clearLogs();
+      ScanDiagnostics.cardBuilds = 3;
+      ScanDiagnostics.posterPathCalls = 2;
 
-    onFrameTimings(tenMsFrames());
+      onFrameTimings(tenMsFrames());
 
-    expect(frameTimingLogLines(), isEmpty);
-    expect(ScanDiagnostics.cardBuilds, 3);
-  });
+      expect(frameTimingLogLines(), isEmpty);
+      expect(ScanDiagnostics.cardBuilds, 0);
+      expect(ScanDiagnostics.posterPathCalls, 0);
+    },
+    // A Verify build keeps the level at debug whatever the setting says.
+    skip: const bool.fromEnvironment('PLEYA_VERIFY'),
+  );
 }
