@@ -240,6 +240,10 @@ class ProductionFilter extends LogFilter {
 
 final _productionFilter = ProductionFilter();
 
+/// Whether a debug line is kept right now, for callers whose line is costly to
+/// build.
+bool get debugLogEnabled => _productionFilter.shouldLog(LogEvent(Level.debug, ''));
+
 /// A log line that has to survive the process ending right after it.
 ///
 /// Carries the resident memory at that moment and is on disk before this
