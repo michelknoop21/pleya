@@ -30,6 +30,30 @@ String? provingGuid(String? guid) {
   return guid!.trim().toLowerCase().startsWith('local://') ? null : guid.trim();
 }
 
+/// A copy of an episode, a season or a series, and the episode list of its
+/// server.
+typedef ListedCopy = ({MediaItem item, SourceEpisodes? list});
+
+/// The copies one mark reaches, in the order they were picked. Whoever picks
+/// the next one compares it with those before it and adds it in one go: two
+/// that contradict each other must not both get the mark.
+extension ReachedCopies on List<ListedCopy> {
+  /// What was picked before [item], or everything when it is not in here yet.
+  Iterable<ListedCopy> before(MediaItem item) => takeWhile((c) => c.item.globalKey != item.globalKey);
+
+  void pick(MediaItem item, SourceEpisodes? list) {
+    if (every((c) => c.item.globalKey != item.globalKey)) add((item: item, list: list));
+  }
+
+  /// Whether [item] can be the episode the ones before it are.
+  bool fitsEpisode(MediaItem item, SourceEpisodes? list) =>
+      before(item).every((c) => SourceEpisodes.match(c.item, c.list, item, list) != EpisodeMatch.different);
+
+  /// Whether the seasons in [list], of [item], are numbered like those before.
+  bool fitsNumbering(MediaItem item, SourceEpisodes list) =>
+      before(item).every((c) => c.list?.numberedLike(list) ?? true);
+}
+
 /// Decides whether two sources are one title, on a shared guid or provider
 /// number. Reads what a source does not carry itself, once per source, from a
 /// server [clientFor] hands out.
@@ -109,20 +133,21 @@ class UnifiedCopyProof {
 
 /// What a mark on a season reaches of [season], its copy on the server of
 /// [theirs]: the season, or only the episodes [mine] holds as well. Leaves out
-/// what contradicts one of [others], the servers this mark already reaches.
+/// what contradicts one of [others], the copies this mark already reaches.
 /// Nothing when a list is missing: that is no proof that all of it is shared.
 List<MediaItem> sharedPartOfSeason(
   MediaItem season,
   SourceEpisodes? mine,
   SourceEpisodes? theirs, {
-  Iterable<SourceEpisodes> others = const [],
+  Iterable<ListedCopy> others = const [],
 }) {
   final number = season.index;
   if (number == null || mine == null || theirs == null) return const [];
   final part = theirs.sharedOfSeason(number, mine);
   final episodes = part ?? [...theirs.all.where((e) => e.parentIndex == number)];
   final fitting = [
-    for (final other in others) {for (final e in theirs.beside(other)) e.id},
+    for (final other in others)
+      if (other.list case final list?) {for (final e in theirs.beside(list)) e.id},
   ];
   final kept = [...episodes.where((e) => episodeCoordinateOf(e) == null || fitting.every((ids) => ids.contains(e.id)))];
   return part == null && kept.length == episodes.length ? [season] : kept;

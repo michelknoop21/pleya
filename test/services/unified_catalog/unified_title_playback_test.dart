@@ -1099,8 +1099,8 @@ void main() {
         [_show('chosen'), _show('other')],
         chosen: 'chosen',
         clients: {
-          'chosen': _Client(const []),
-          'other': _Client(const [], seasons: [season]),
+          'chosen': _Client([_episode('chosen', 0, 1)]),
+          'other': _Client([_episode('other', 0, 1)], seasons: [season]),
         },
       );
 

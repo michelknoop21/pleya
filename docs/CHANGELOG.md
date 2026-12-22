@@ -88,9 +88,9 @@ Gevonden met tests, niet op echte servers.
   servers in hun lijst hebben. Een rij zonder afleveringsnummer telt daarbij mee als extra, en geeft een
   server geen of een lege lijst, dan gaat er niets heen.
 - Weet de server van de pagina niets over een aflevering en spreken twee andere elkaar tegen, dan doet
-  er één mee, niet allebei.
-- Zet je tijdens zo'n markering zelf iets anders, dan wint dat. Verder kijken ververst één keer per
-  seizoen in plaats van na elke aflevering.
+  er één mee, niet allebei. Dat geldt voor de hele markering, ook in het menu op tv.
+- Zet je tijdens zo'n markering zelf iets anders, dan wint dat, ook op de servers die nog aan de beurt
+  zijn. Verder kijken ververst per server één keer per seizoen in plaats van na elke aflevering.
 - Na een bestand met twee afleveringen op Jellyfin of Emby volgt de aflevering erna, niet de tweede
   helft van een andere server.
 - Een Special speelt van de server waar hij staat, tenzij bewezen is dat de andere dezelfde heeft.

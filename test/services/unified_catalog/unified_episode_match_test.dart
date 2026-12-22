@@ -428,6 +428,23 @@ void main() {
       );
     });
 
+    test('a proven copy goes before one that only shares the number', () async {
+      MediaItem at(String server, Map<String, String> ids) =>
+          _ep(server, 1, 1, 'e').copyWith(raw: {'ProviderIds': ids});
+      final mixed = _title(
+        'plex',
+        plex: [_ep('plex', 1, 1, 'e', tmdb: 1)],
+        jf: [
+          at('jf', {'Imdb': 'tt2'}),
+        ],
+        third: [
+          at('third', {'Imdb': 'tt1', 'Tmdb': '1'}),
+        ],
+      );
+
+      expect(await _written(mixed, _ep('plex', 1, 1, 'e', tmdb: 1)), ['third:e']);
+    });
+
     test('one that is longer than the other loses nothing', () async {
       List<MediaItem> run(String server, int count) => [
         for (var n = 1; n <= count; n++) _ep(server, 1, n, 'e$n', aired: _week(n), tmdb: n),
@@ -594,6 +611,16 @@ void main() {
 
       expect(await _written(title, _season('plex', 1)), ['jf:week1', 'jf:week2', 'jf:week3']);
       expect(await _written(title, _show('plex')), ['jf:week1', 'jf:week2', 'jf:week3']);
+    });
+
+    test('marks neither of two episodes of one evening when this server has one', () async {
+      final plex = _weekly('plex', [1, 2, 3]);
+      final jf = [
+        for (final (i, e) in [('w0', 0), ('w1', 1), ('w2', 2), ('w2b', 2), ('w3', 3)].indexed)
+          _ep('jf', 1, i + 1, e.$1, aired: _week(e.$2)),
+      ];
+
+      expect(await _written(_title('plex', plex: plex, jf: jf), _season('plex', 1)), ['jf:w1', 'jf:w3']);
     });
 
     test('leaves a row without a number alone, also when that is all there is', () async {

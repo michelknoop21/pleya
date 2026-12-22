@@ -70,7 +70,8 @@ class WatchActions {
   /// [UnifiedTitleScope] above [context] when omitted: the mark then reaches
   /// every other source of it. A title can have more sources than its card
   /// showed, so the rest is looked up afterwards, without anyone waiting.
-  /// [reachedElsewhere] names the sources a caller handles itself.
+  /// [reachedElsewhere] names the sources a caller handles itself, with
+  /// [copies]: one writer is one mark, so that both reach the same episode.
   static Future<WatchMarkOutcome> setWatched(
     BuildContext context,
     MediaItem item, {
@@ -78,18 +79,19 @@ class WatchActions {
     bool? offline,
     UnifiedTitlePlayback? unifiedTitle,
     Set<String> reachedElsewhere = const {},
+    WatchCopyWriter? copies,
   }) async {
     Haptics.selection();
     final known = unifiedTitle ?? UnifiedTitleScope.maybeOf(context);
     final discovery = offline == true ? null : UnifiedTitleDiscovery.of(context);
-    final copies = WatchCopyWriter.of(context);
-    final stamp = WatchMarkOrder.next(item.globalKey);
+    final writer = copies ?? WatchCopyWriter.of(context);
+    final stamp = writer._stamped(item.globalKey);
     final outcome = await _setOne(context, item, watched: watched, offline: offline);
     if (outcome == WatchMarkOutcome.skipped) return outcome;
     // Nobody waits for the copies: a hung server must not hold the mark, and a
     // newer mark on this item stops what is still on its way.
     final reaching = _reachCopies(
-      copies,
+      writer,
       known != null && known.holds(item) ? known : null,
       discovery,
       item,
@@ -254,6 +256,25 @@ class WatchCopyWriter {
   final String? _profileId;
   final String? _queueProfileId;
 
+  /// The copies this mark reaches, whichever way it finds them.
+  final List<ListedCopy> _reached = [];
+
+  /// When this mark began, and what it stamped itself since: every other mark
+  /// after that is a newer choice of the viewer.
+  int? _began;
+  final Map<String, int> _own = {};
+
+  int _stamped(String key) {
+    final stamp = _own[key] = WatchMarkOrder.next(key);
+    _began ??= stamp;
+    return stamp;
+  }
+
+  bool _isOvertaken(MediaItem item, int began) => WatchMarkOrder.keysOf(item).any((key) {
+    final own = _own[key];
+    return WatchMarkOrder.markedAfter(key, began) && (own == null || !WatchMarkOrder.isLatest(key, own));
+  });
+
   /// The mark on [item] already landed: nothing a second server does undoes it
   /// or reaches the caller. Adds what it wrote to to [reached], and leaves a
   /// copy alone when a mark newer than [stamp] took over, on [item] or on it.
@@ -269,7 +290,7 @@ class WatchCopyWriter {
     // have on its own list.
     bool handled(MediaItem copy) => WatchMarkOrder.keysOf(copy).any(reached.contains);
     final copies = [
-      for (final copy in (await title.copiesOf(item)).where((c) => !handled(c)).toList())
+      for (final copy in (await title.copiesOf(item, reached: _reached)).where((c) => !handled(c)).toList())
         // A season can come back as episodes, whose length says nothing about it.
         if (reached.add(copy.globalKey) && (copy.kind != item.kind || runtimesAreComparable(item, copy))) copy,
     ];
@@ -292,7 +313,7 @@ class WatchCopyWriter {
     for (final (i, part) in parts.indexed) {
       final last = i + 1 == parts.length || !sameSeason(part, parts[i + 1]);
       final alone = last && (i == 0 || !sameSeason(parts[i - 1], part));
-      if (!isCurrent() || WatchMarkOrder.itemMarkedAfter(part, stamp)) {
+      if (!isCurrent() || _isOvertaken(part, stamp)) {
         outcomes.add(WatchCopyOutcome.leftAlone);
       } else {
         final writing = write(part, watched: watched, isCurrent: isCurrent, moreToCome: !alone);
@@ -343,9 +364,9 @@ class WatchCopyWriter {
     final manager = _manager;
     if (manager == null) return WatchCopyOutcome.skipped;
     // Reading the lists and writing one episode after the other takes time, in
-    // which the viewer can mark something else.
-    final stamp = WatchMarkOrder.now;
-    bool isCurrent() => !WatchMarkOrder.itemMarkedAfter(origin.item, stamp);
+    // which the viewer can mark something else, on any of the servers.
+    final began = _began ??= WatchMarkOrder.now;
+    bool isCurrent() => ![origin.item, copy, for (final c in _reached) c.item].any((i) => _isOvertaken(i, began));
     // Before the title: a server that cannot be read proves no title either,
     // and that is a miss to report rather than a copy to leave alone. One series
     // number does not make one numbering (hoofdstuk 11.8).
@@ -363,14 +384,23 @@ class WatchCopyWriter {
       _ => null,
     };
     if (seasons?.isEmpty ?? false) return WatchCopyOutcome.skipped;
+    // From here to the write nothing waits: [_reachCopies] can be picking too.
+    final (mine, theirs) = (_episodes.loaded(origin), _episodes.loaded(target));
+    final fits = switch (copy.kind) {
+      MediaKind.episode => _reached.fitsEpisode(copy, theirs),
+      MediaKind.season || MediaKind.show => theirs != null && _reached.fitsNumbering(copy, theirs),
+      _ => true,
+    };
+    if (!fits) return WatchCopyOutcome.leftAlone;
+    _reached.pick(copy, theirs);
     final outcomes = await _writeAll(
       [
         if (seasons == null) copy,
         for (final season in seasons ?? const <MediaItem>[])
-          ...sharedPartOfSeason(season, _episodes.loaded(origin), _episodes.loaded(target)),
+          ...sharedPartOfSeason(season, mine, theirs, others: _reached.before(copy)),
       ],
       watched: watched,
-      stamp: stamp,
+      stamp: began,
       isCurrent: isCurrent,
     );
     // One part that did not land is a miss to report, however many others did.
@@ -410,7 +440,7 @@ class WatchCopyWriter {
     // A rejected token: a reconnect does not fix it, and a row would replay
     // under whoever signs in next.
     if (_manager?.authErrorServerIds.contains(serverId) ?? false) return WatchCopyOutcome.skipped;
-    final stamp = WatchMarkOrder.next(copy.globalKey);
+    final stamp = _stamped(copy.globalKey);
     final id = ServerId(serverId);
     final client = _manager?.getClient(id);
     if (client != null && (_manager?.isServerOnline(id) ?? false)) {

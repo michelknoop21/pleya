@@ -38,10 +38,6 @@ class WatchMarkOrder {
     ];
   }
 
-  /// Whether [item] was marked after [stamp], itself or with its season or
-  /// series.
-  static bool itemMarkedAfter(MediaItem item, int stamp) => keysOf(item).any((key) => markedAfter(key, stamp));
-
   /// Whether [key] was marked after [stamp].
   static bool markedAfter(String key, int stamp) => (_latest[key] ?? 0) > stamp;
 }

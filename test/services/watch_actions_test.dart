@@ -38,6 +38,7 @@ import 'package:pleya/services/plex_api_cache.dart';
 import 'package:pleya/services/pleya_server_api_cache.dart';
 import 'package:pleya/services/pleya_server_client.dart';
 import 'package:pleya/services/settings_service.dart';
+import 'package:pleya/services/unified_catalog/unified_copy_proof.dart';
 import 'package:pleya/services/unified_catalog/unified_title_playback.dart';
 import 'package:pleya/services/unified_catalog/unified_title_scope.dart';
 import 'package:pleya/services/unified_catalog/watch_mark_order.dart';
@@ -267,8 +268,8 @@ class _SlowTitle implements UnifiedTitlePlayback {
   bool holds(MediaItem item) => _title.holds(item);
 
   @override
-  Future<List<MediaItem>> copiesOf(MediaItem item) async {
-    final copies = await _title.copiesOf(item);
+  Future<List<MediaItem>> copiesOf(MediaItem item, {List<ListedCopy>? reached}) async {
+    final copies = await _title.copiesOf(item, reached: reached);
     onCopies?.call();
     await holdUntil?.call();
     return copies;
@@ -1368,6 +1369,212 @@ void main() {
       testWidgets('is not written twice when the caller writes to that season itself', (tester) async {
         expect(await reachedFrom(tester, {'a:season-1', 'b:season-1'}), isEmpty);
       });
+    });
+
+    // The first server knows no numbers, so everything fits it. The other two
+    // prove that they have another episode at one number.
+    group('three servers', () {
+      MediaItem series(String server) =>
+          MediaItem(id: 'show', backend: MediaBackend.jellyfin, kind: MediaKind.show, title: 'Dune', serverId: server);
+      MediaItem season(String server) => MediaItem(
+        id: 'season-1',
+        backend: MediaBackend.jellyfin,
+        kind: MediaKind.season,
+        serverId: server,
+        parentId: 'show',
+        index: 1,
+      );
+      List<MediaItem> episodes(String server, List<int?> numbers, {int? year}) => [
+        for (final (i, tmdb) in numbers.indexed)
+          MediaItem(
+            id: 'ep-${i + 1}',
+            backend: MediaBackend.jellyfin,
+            kind: MediaKind.episode,
+            serverId: server,
+            parentId: 'season-1',
+            grandparentId: 'show',
+            parentIndex: 1,
+            index: i + 1,
+            originallyAvailableAt: year == null || i == 3 ? null : '$year-01-0${i + 1}',
+            raw: {
+              if (tmdb != null) 'ProviderIds': {'Tmdb': '$tmdb'},
+            },
+          ),
+      ];
+      const contradicting = {
+        'a': [null, null],
+        'b': [1, 2, 3],
+        'c': [9, 1, 2],
+      };
+      List<String> idsOn(_HealthyClient client) => [for (final w in client.writes) w.itemId];
+
+      Future<(_HealthyClient, _HealthyClient)> viaMenu(
+        WidgetTester tester,
+        MediaItem Function(String server) item, {
+        Map<String, List<int?>> lists = contradicting,
+        Map<String, int> years = const {},
+        List<String> onCard = const ['a', 'b', 'c'],
+        void Function()? afterFirst,
+      }) async {
+        final ctx = await pumpTree(tester);
+        final b = _Interrupted(
+          'b',
+          seasons: [season('b')],
+          episodes: episodes('b', lists['b']!, year: years['b']),
+          onWrite: (item) async {
+            if (item.id == 'ep-1') afterFirst?.call();
+          },
+        );
+        final c = _HealthyClient(
+          'c',
+          ids: const ExternalIds(tmdb: 1),
+          matches: [series('c')],
+          seasons: [season('c')],
+          episodes: episodes('c', lists['c']!, year: years['c']),
+        );
+        serverManager
+          ..debugRegisterClientForTesting(
+            _HealthyClient(
+              'a',
+              ids: const ExternalIds(tmdb: 1),
+              seasons: [season('a')],
+              episodes: episodes('a', lists['a']!),
+            ),
+          )
+          ..debugRegisterClientForTesting(b)
+          ..debugRegisterClientForTesting(c);
+        await tester.runAsync(() async {
+          await runUnifiedGroupAction(
+            ctx,
+            action: UnifiedGroupAction.markWatched,
+            group: groupOf([for (final server in onCard) item(server)]),
+            availabilityFor: (_) => SourceAvailability.online,
+          );
+          await WatchActions.copiesReached();
+        });
+        return (b, c);
+      }
+
+      for (final (name, item) in [
+        ('a series', series),
+        ('a season', season),
+        ('an episode', (String server) => episodes(server, contradicting[server]!).first),
+      ]) {
+        testWidgets('the menu does not mark $name on two that contradict each other', (tester) async {
+          final (b, c) = await viaMenu(tester, item);
+
+          expect(idsOn(b), item('b').kind == MediaKind.episode ? ['ep-1'] : ['ep-1', 'ep-2']);
+          expect(idsOn(c), isEmpty);
+        });
+      }
+
+      // The menu writes to b while the lookup finds c.
+      testWidgets('the menu and what is looked up beside it keep to one of the two', (tester) async {
+        final (b, c) = await viaMenu(tester, series, onCard: ['a', 'b']);
+
+        expect([idsOn(b), idsOn(c)].where((ids) => ids.isNotEmpty), hasLength(1));
+      });
+
+      // Episode 4 has no date anywhere: only the season as a whole tells.
+      testWidgets('the menu leaves out a server whose season is another one altogether', (tester) async {
+        const four = [null, null, null, null];
+        final (b, c) = await viaMenu(
+          tester,
+          series,
+          lists: {'a': four, 'b': four, 'c': four},
+          years: {'b': 2022, 'c': 2024},
+        );
+
+        expect(idsOn(b), ['season-1']);
+        expect(idsOn(c), isEmpty);
+      });
+
+      testWidgets('the menu does reach two that agree', (tester) async {
+        final (b, c) = await viaMenu(
+          tester,
+          series,
+          lists: {
+            ...contradicting,
+            'c': [1, 2, 3],
+          },
+        );
+
+        expect([idsOn(b), idsOn(c)], everyElement(['ep-1', 'ep-2']));
+      });
+
+      for (final key in ['a:show', 'b:show']) {
+        testWidgets('a newer mark on $key during the second also stops the third', (tester) async {
+          final (b, c) = await viaMenu(
+            tester,
+            series,
+            lists: {
+              ...contradicting,
+              'c': [1, 2, 3],
+            },
+            afterFirst: () => WatchMarkOrder.next(key),
+          );
+
+          expect(idsOn(b), ['ep-1']);
+          expect(idsOn(c), isEmpty);
+        });
+      }
+
+      for (final (name, item) in [
+        ('an episode', episodes('a', [null]).single),
+        ('a season', season('a')),
+        ('a series', series('a')),
+      ]) {
+        testWidgets('$name keeps to one of the two when the title is looked up again', (tester) async {
+          await pumpTree(tester);
+          final clients = {
+            for (final MapEntry(key: server, value: numbers) in contradicting.entries)
+              server: _HealthyClient(server, seasons: [season(server)], episodes: episodes(server, numbers)),
+          };
+          clients.values.forEach(serverManager.debugRegisterClientForTesting);
+          UnifiedTitlePlayback titleOf(List<String> order) {
+            final sources = [
+              for (final server in order)
+                UnifiedMediaSource.fromItem(series(server), externalIds: const ExternalIds(tmdb: 1)),
+            ];
+            return UnifiedTitlePlayback(
+              routeContext: UnifiedMediaRouteContext(
+                groupId: 'g',
+                identity: CanonicalMediaIdentity.show(title: 'Dune'),
+                sourceKey: sources.first.sourceKey,
+                titleSources: sources,
+                availableSourceKeys: [for (final s in sources) s.sourceKey],
+                coverage: SourceCoverageState.none,
+                intent: UnifiedActivationIntent.details,
+              ),
+              sources: sources,
+              gate: UnifiedSourceGate(
+                clientFor: serverManager.getClient,
+                isOnline: serverManager.isServerOnline,
+                isAuthRejected: (_) => false,
+                isVisible: (_) => true,
+                isOwn: (_) => true,
+                hiddenLibraryKeys: () => const {},
+                isRestrictedProfile: () async => false,
+              ),
+            );
+          }
+
+          await tester.runAsync(() async {
+            final reached = {item.globalKey};
+            final stamp = WatchMarkOrder.next(item.globalKey);
+            final writer = WatchCopyWriter(serverManager, offlineWatch, null);
+            for (final order in [
+              ['c', 'a', 'b'],
+              ['a', 'b', 'c'],
+            ]) {
+              await writer.reachOtherSources(titleOf(order), item, reached, watched: true, stamp: stamp);
+            }
+          });
+
+          expect(idsOn(clients['c']!), item.kind == MediaKind.episode ? ['ep-1'] : ['ep-1', 'ep-2']);
+          expect(idsOn(clients['b']!), isEmpty);
+        });
+      }
     });
 
     testWidgets('an episode one number off reads the lists before it is marked', (tester) async {
