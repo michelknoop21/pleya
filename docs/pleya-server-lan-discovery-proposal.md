@@ -8,9 +8,9 @@ zonder een adres te typen.
 Unified impact: alleen het toevoegen van een Pleya Server-bron. Plex, Jellyfin en lokale bronnen
 veranderen niet; de unified bibliotheek merkt er niets van.
 
-Een eerste versie van dit voorstel is door een onafhankelijke reviewstoel afgekeurd (twee gaten in
-het dreigingsmodel, een onjuiste aanname over `PLEYA_SERVER_PUBLIC_URL`, geen afwijkingsvorm). Deze
-versie verwerkt die bevindingen.
+Twee eerdere versies zijn door onafhankelijke reviewstoelen afgekeurd. De eerste had gaten in het
+dreigingsmodel en geen afwijkingsvorm. De tweede liet een gevonden regel een bestaande verbinding
+overschrijven en hield het setup-pad open. Deze versie verwerkt beide rondes.
 
 ## 1. Roadmapafwijking
 
@@ -26,8 +26,11 @@ De zes onderdelen uit hoofdstuk 23.1 van `docs/pleya-server-architecture.md`:
 5. **Gevolgen voor later.** Het plan houdt de LAN-naam bewust achter authenticatie (dreigingstabel,
    rij "Lekken van het thuisadres"). Detectie geeft een adres aan iedereen op het LAN. Bij een
    akkoord moet die rij in het plan in dezelfde PR mee veranderen, en de maatregel "DNS bij voorkeur
-   alleen lokaal" verliest waarde. De serverbouw (stap 2 hieronder) neemt de implementatieplek van
-   de server/web-stroom; wat dan wacht legt Michel vast, zoals bij fase 1 van C-07.
+   alleen lokaal" verliest waarde. Die planwijziging geldt alleen als D3 de LAN-naam toestaat; meldt
+   het hulpproces alleen het tunneladres, dan blijft de rij zoals hij is. De serverbouw (stap 2)
+   neemt de implementatieplek van de server/web-stroom en de appbouw (stap 3) die van de app-stroom,
+   de primaire stroom met één implementatie tegelijk. Wat in beide stromen wacht legt Michel vast
+   bij de start van die stap (D6).
 6. **Wat vervalt.** Niets. Het adresveld blijft.
 
 Dit wordt niet automatisch doorgevoerd. Zonder akkoord op D1 blijft het bij dit document.
@@ -64,29 +67,43 @@ omgeving.
 { "v": 1, "server_id": "0198f2a1-…", "urls": ["https://thuis.example:8443"] }
 ```
 
-**De app vertrouwt het antwoord niet.** Per antwoord, in deze volgorde:
+**De app vertrouwt het antwoord niet.** Per zoekronde, in deze volgorde:
 
-1. hooguit twee adressen per antwoord en hooguit vijf servers per zoekronde; de rest valt weg;
-2. een adres dat niet met `https://` begint valt weg, zonder de helper die `http://` aanvult;
-3. de app vraagt `GET /info` op dat adres, met de gewone certificaatcontrole en **zonder redirects
-   te volgen**. Een redirect telt als mislukt;
-4. de `server.id` uit `/info` moet gelijk zijn aan die uit het antwoord;
-5. dan verschijnt de regel, met het adres waarop stap 3 slaagde.
+1. Een adres wordt ontleed en opnieuw opgebouwd uit precies drie delen: schema `https`, een
+   hostnaam (geen IP-adres) en een optionele poort. Gebruikersnaam, pad, query of fragment: het
+   adres valt weg. De helper die `http://` aanvult wordt niet gebruikt.
+2. Hooguit twee adressen per antwoord. Komen er in één ronde meer dan vijf verschillende servers
+   binnen, dan toont de app er **geen** en vraagt hij het adres te typen. Een toestel dat de lijst
+   volgooit of sneller antwoordt dan de NAS kan de echte server zo niet verdringen.
+3. De app vraagt `GET /info` op het adres, met de gewone certificaatcontrole, een limiet van twee
+   seconden en **zonder redirects te volgen**. Een redirect telt als mislukt.
+4. De `server.id` uit `/info` moet gelijk zijn aan die uit het antwoord.
+5. Meldt `/info` dat de server nog ingericht moet worden (`setup_required`), dan valt de regel weg.
+   Het detectiepad toont nooit het setup-formulier en stuurt nooit een setup-code.
+6. Hoort de `server.id` bij een opgeslagen verbinding op een **ander** adres, dan valt de regel weg
+   en meldt de app dat een toestel in het netwerk zich als die server aandient. Dragen twee
+   antwoorden dezelfde `server.id` op verschillende adressen, dan vallen beide weg.
+7. Wat overblijft verschijnt, met het adres uit stap 1. Is dat adres letterlijk gelijk aan een
+   opgeslagen verbinding, dan staat er "al toegevoegd".
 
-Na een tik gaat de inlog naar exact dat adres, opnieuw zonder redirects, en vergelijkt hij de
-`server.id` nog een keer voordat er een wachtwoord of passkey de deur uit gaat. De bestaande `login`
-doet die vergelijking niet (`pleya_server_auth_service.dart:149-150`); dit is nieuw gedrag op het
-detectiepad.
+Na een tik gaat de inlog naar exact dat adres, zonder redirects op enige aanvraag van dat pad, en
+vergelijkt hij de `server.id` nog een keer voordat het wachtwoord de deur uit gaat. De bestaande
+`login` doet die vergelijking niet (`pleya_server_auth_service.dart:149-150`) en de bestaande `post`
+kan redirects niet uitzetten; beide zijn nieuw werk. **Het detectiepad overschrijft nooit een
+bestaande verbinding.** Een verbinding heeft als sleutel `pleyaServer.<serverId>.<userId>` en wordt
+met `upsert` opgeslagen; zonder deze regel zou een inlog via een nagebootst adres het adres van de
+echte verbinding blijvend vervangen.
 
 **Wat de controle bewijst, en wat niet.** De `server.id` staat in het publieke `/info`. De
 vergelijking bewijst alleen dat het antwoord en `/info` van dezelfde afzender komen, niet dat het de
-server is die je bedoelt. Er komt daarom **geen** label "bekend" op basis van de id. Alleen een regel
-waarvan het adres letterlijk gelijk is aan een opgeslagen verbinding krijgt "al toegevoegd".
+server is die je bedoelt. Er komt daarom geen label "bekend" op basis van de id.
 
 **Het scherm.** "Pleya Server toevoegen" krijgt boven het adresveld een lijst "Gevonden in je
 netwerk", hooguit vijf regels, zodat het adresveld op tv bereikbaar blijft. Elke regel toont de
-hostnaam voluit in ASCII (punycode, nooit de Unicode-weergave). Vindt de app niets, dan is het
-scherm zoals nu.
+hostnaam voluit in ASCII (punycode, nooit de Unicode-weergave), uit het ontlede adres en niet uit de
+ruwe tekst. Vindt de app niets, dan is het scherm zoals nu. Eén zoekronde per keer dat het scherm
+opent, plus een knop om opnieuw te zoeken. Of de eerste ronde vanzelf start, zoals bij Jellyfin, of
+pas na een tik, is besluit D7.
 
 ## 4. Het mechanisme is nog niet te kiezen
 
@@ -108,24 +125,32 @@ vertrouwen.
 
 | Dreiging | Maatregel | Wat overblijft |
 | --- | --- | --- |
-| Een toestel op het LAN doet zich voor als Pleya Server om een wachtwoord te vangen | Geldig certificaat vereist, hostnaam voluit in beeld, geen vertrouwenslabel | **Dit blijft.** Een aanvaller met een eigen domein en certificaat verschijnt als gewone regel, ook met de `server.id` van de echte server. Bij een getypt adres bestaat dit risico niet. Besluit D2 |
-| Een vervalst antwoord met een ander adres | Zelfde als hierboven: het komt door als het een eigen geldig `https`-adres is | Zelfde restrisico |
+| Een toestel op het LAN doet zich voor als Pleya Server en geeft de inlog door aan de echte | Geldig certificaat vereist, hostnaam voluit in beeld, geen vertrouwenslabel | **Dit blijft.** Een aanvaller met een eigen domein en certificaat verschijnt als gewone regel, vangt het wachtwoord en kan het verkeer van die nieuwe verbinding blijvend meelezen. Bij een getypt adres bestaat dit risico niet. Besluit D2 |
+| Hetzelfde, tegen een server die al is toegevoegd | Stap 6: een bekende `server.id` op een ander adres valt weg met een melding, en het detectiepad overschrijft geen verbinding | Geen, mits de review dit bevestigt |
+| Een nepserver vraagt om de setup-code van een verse installatie en wordt daarmee eigenaar van de echte | Stap 5: geen regel en geen setup-formulier bij `setup_required` | Geen op het detectiepad. Bij een getypt adres verandert niets |
+| Een adres met een gekozen pad, gebruikersnaam of IP | Stap 1: alleen schema, hostnaam en poort | Geen |
 | Een `https`-adres dat doorstuurt naar `http://` of een andere host | Geen redirects op het detectie- en inlogpad | Geen, mits de review bevestigt dat geen pad ze volgt |
-| Het adres wijst tussen lijst en tik naar een andere server | Tweede id-vergelijking vlak voor het credential | Een server die dezelfde id nabootst: zie de eerste rij |
-| De app als werktuig: een toestel laat elke open Pleya-app aanvragen doen naar willekeurige hosts | Hooguit vijf servers en twee adressen per ronde, één `GET /info` per adres, vaste tijdslimiet | Tien aanvragen per zoekronde naar door de aanvaller gekozen `https`-hosts |
-| Een gast leert het adres | Alleen wat de beheerder zelf in de variabele zette, geen IP | Bij een lokale DNS-regel (B2 in het plan) is de naam zonder detectie niet op te vragen. Detectie geeft hem prijs. Besluit D3 |
-| Het hulpproces als ingang tot de NAS | Eigen minimale image, geen root, alleen-lezen, geen volumes, geen uitgaande aanvragen | **Hostnetwerk geeft de loopback van de NAS**: de platte API op `127.0.0.1:8832` en de relay op `127.0.0.1:8831`. Verkeer via die loopback komt bij de server binnen als vertrouwde proxy (plan 1.4). Een fout in de ontleder geeft een aanvaller dus een positie die zijn eigen `X-Forwarded-For` kiest. Besluit D4 |
+| Het adres wijst tussen lijst en tik naar een andere server | Tweede id-vergelijking vlak voor het wachtwoord | De vergelijking en de inlog zijn twee aanvragen; een server die dezelfde id nabootst valt onder de eerste rij |
+| De echte server uit de lijst verdringen | Stap 2: bij meer dan vijf servers toont de app niets | De aanvaller kan detectie zo wel uitschakelen. Dan typ je het adres, zoals nu |
+| De app als werktuig voor aanvragen naar willekeurige hosts | Hooguit tien `GET /pleya/v1/info` per zoekronde, elk twee seconden, één ronde per schermopening | Tien aanvragen naar door de aanvaller gekozen hostnamen, met een vast pad |
+| Een gast leert het adres | Alleen wat de beheerder zelf in de variabele zette | Een hostnaam met een publiek certificaat staat al in de openbare certificaatlogs. Wat detectie prijsgeeft is dat deze naam bij dit netwerk hoort. Besluit D3 |
+| Het hulpproces als ingang tot de NAS | Eigen minimale image, geen root, alleen-lezen, geen volumes, geen uitgaande aanvragen | **Hostnetwerk geeft de loopback van de NAS**: de loopbackpublicaties van de API en de relay (standaard poort 8832 en 8831). Verkeer via die loopback komt bij de server binnen als vertrouwde proxy (plan 1.4). Een fout in de ontleder geeft een aanvaller dus een positie die zijn eigen `X-Forwarded-For` kiest. Besluit D4 |
 | Het hulpproces als versterker | Vast klein antwoord, limiet per afzender, alleen naar privéadressen | Geen noemenswaardig |
 
 De bouw krijgt een eigen aanvalsgerichte review (`AGENTS.md`: authenticatie). Die gaat minstens na:
 geen credential vóór de tweede id-vergelijking, op geen enkel pad en bij geen herhaalde poging; geen
-redirect gevolgd; geen `http://`-adres door de filter, ook niet via `normaliseBaseUrl`; de limieten
-in de app; en dat het hulpproces niets anders doet dan antwoorden.
+redirect gevolgd, ook niet door de aanvragen direct na de inlog die een Bearer-token dragen
+(`_fetchCurrentUser` en `fetchServerDetail`); geen adres door de filter dat meer is dan schema,
+hostnaam en poort; geen bestaande verbinding overschreven; geen `POST /auth/setup` vanaf het
+detectiepad; de limieten in de app; en dat het hulpproces niets anders doet dan antwoorden.
 
 ## 6. Wat de repo niet kan beantwoorden
 
-1. Of UDP-broadcast of Bonjour vanaf de app werkt op een echte iPhone en Apple TV (hoofdstuk 4).
-2. Of Container Manager een container met hostnetwerk toelaat en of een broadcast daar aankomt.
+1. Of UDP-broadcast of Bonjour vanaf de app werkt op een echte iPhone, Apple TV en een
+   Android-toestel (hoofdstuk 4).
+2. Of Container Manager een container met hostnetwerk toelaat en of een broadcast daar aankomt. En
+   of een gewone bridgecontainer met een gepubliceerde UDP-poort de broadcast ook ontvangt; dat zou
+   hostnetwerk overbodig maken.
 3. Of een eigen LAN-adres voor het hulpproces (macvlan of ipvlan) op de NAS kan. Dat zou de loopback
    van de NAS buiten bereik houden en D4 grotendeels oplossen.
 4. Of de DSM-firewall de poort doorlaat, en bij DNS-SD of poort 5353 te delen is met DSM.
@@ -134,11 +159,15 @@ in de app; en dat het hulpproces niets anders doet dan antwoorden.
 
 | Stap | Wat | Wacht op | Kan zonder NAS |
 | --- | --- | --- | --- |
-| 0 | De metingen uit hoofdstuk 6 en de besluiten D1 tot en met D5 | Michel | Nee |
-| 1 | Protocoltekst: vraag en antwoord in hoofdstuk 5 van de specificatie, buiten OpenAPI; taak S27.2 en het venster in de masterlijst; de gewijzigde rij in het plan | D1 | Ja |
-| 2 | Server: het hulpproces, een compose-laag en de operatordoc | Stap 1, en de implementatieplek (hoofdstuk 1, punt 5) | Ja, met een lokale Docker-stack |
-| 3 | App: detectiedienst, de lijst op het toevoegscherm, tests en Pleya Verify met schermafdrukken | Stap 1; voor het scherm een akkoord op het ontwerp | Ja, met de fake server |
+| 0 | De metingen uit hoofdstuk 6 en de besluiten D1 tot en met D7 | Michel | Nee |
+| 1 | Protocoltekst: vraag en antwoord in hoofdstuk 5 van de specificatie, buiten OpenAPI; taak S27.2 en het venster in de masterlijst; de gewijzigde rij in het plan alleen als D3 de LAN-naam toestaat | D1 | Ja |
+| 2 | Server: het hulpproces, een compose-laag en de operatordoc | Stap 1, en de plek in de server/web-stroom (D6) | Ja, met een lokale Docker-stack |
+| 3 | App: detectiedienst, de lijst op het toevoegscherm, tests en Pleya Verify met schermafdrukken | Stap 1, de plek in de app-stroom (D6) en een akkoord op het schermontwerp (D7) | Ja, met de fake server |
 | 4 | Proef thuis: Apple TV en iPhone vinden de NAS | Uitrol op de NAS | Nee |
+
+De beheerder vult ook de `server.id` in. Die verandert als de database opnieuw wordt opgezet; de
+app keurt de regel dan af (stap 4) en de server verdwijnt zonder melding uit de lijst. De
+operatordoc waarschuwt daarvoor en het hulpproces logt bij het starten welke id het meldt.
 
 Het hulpproces meldt wat de beheerder invult. Vandaag is dat het tunneladres; na fase 1 van C-07 kan
 de LAN-naam erbij. Welk adres de app kiest als er twee zijn, is het werk van fase 3 (`baseUrls`) en
@@ -148,10 +177,13 @@ valt buiten dit voorstel: tot dan toont en gebruikt de app het eerste adres dat 
 
 - Server: een geldige vraag krijgt het vaste antwoord, een andere niets; een `http://`-adres of een
   IP-adres in de variabele laat het hulpproces weigeren te starten; de limiet per afzender houdt.
-- App: een `http://`-adres levert geen regel op; een adres dat doorstuurt levert geen regel op; een
-  fake server met een andere `server.id` levert geen regel op en krijgt geen `Authorization`; wisselt
-  de id tussen lijst en tik, dan gaat er geen credential uit; een zesde server en een derde adres
-  vallen weg; een nagebootste id krijgt geen label.
+- App: een `http://`-adres, een IP-adres en een adres met pad, query of gebruikersnaam leveren geen
+  regel op; een adres dat doorstuurt levert geen regel op; een fake server met een andere
+  `server.id` levert geen regel op en krijgt geen `Authorization`; wisselt de id tussen lijst en
+  tik, dan gaat er geen wachtwoord uit; bij zes servers is de lijst leeg; een derde adres valt weg;
+  een server met `setup_required` levert geen regel op en er gaat geen `POST /auth/setup` uit; een
+  bekende `server.id` op een ander adres levert de melding op en geen regel, en de opgeslagen
+  verbinding houdt haar adres; twee antwoorden met dezelfde id vallen beide weg.
 - Pleya Verify: de lijst op telefoon en tv, met focus van de lijst naar het adresveld en terug.
 
 ## 8. Besluiten voor Michel
@@ -159,10 +191,12 @@ valt buiten dit voorstel: tot dan toont en gebruikt de app het eerste adres dat 
 | # | Besluit | Aanbeveling |
 | --- | --- | --- |
 | D1 | De roadmapafwijking uit hoofdstuk 1: taak S27.2 en een smal, additief protocolvenster | Ja |
-| D2 | Het risico van een nagebootste server | Dit is de kern. Aanvaarden met de hostnaam voluit in beeld, of een code die de server in zijn beheerscherm toont en die de app vraagt. De code sluit het risico, maar haalt het gemak er grotendeels weer af |
-| D3 | Mag iedereen op het LAN het gemelde adres leren | Ja voor het tunneladres, dat al publiek is. Voor de LAN-naam pas beslissen als die er is |
-| D4 | Een hulpproces met hostnetwerk op de NAS | Alleen als meting 3 uitwijst dat een eigen LAN-adres niet kan. Anders die weg |
-| D5 | Begin met het tunneladres, of wachten op de TLS-listener | Beginnen: het levert het gemak op en wacht niet op fase 1 |
+| D2 | Het risico van een nagebootste server bij een eerste keer toevoegen | Dit is de kern. De maatregelen in dit voorstel beschermen een server die al is toegevoegd, niet de eerste keer. Dan hangt alles af van of je de hostnaam herkent. Een koppelcode helpt alleen als hij aan de verbinding zelf gebonden is, anders geeft een nepserver hem gewoon door; zo'n koppeling is hier niet ontworpen en zou een eigen voorstel vragen. De keuze is dus: aanvaarden, of detectie niet bouwen |
+| D3 | Mag iedereen op het LAN het gemelde adres leren | Ja voor het tunneladres. Voor de LAN-naam pas beslissen als die er is; tot dan verandert het plan niet |
+| D4 | Een hulpproces met hostnetwerk op de NAS | Alleen als de metingen uitwijzen dat een bridgecontainer met een UDP-poort en een eigen LAN-adres allebei niet kunnen |
+| D5 | Begin met het tunneladres, of wachten op de TLS-listener | Beginnen: het wacht niet op fase 1 |
+| D6 | Wat wacht er in de server/web-stroom en in de app-stroom als stap 2 en 3 starten | Vast te leggen bij de start van elke stap, zoals bij fase 1 van C-07 |
+| D7 | Het schermontwerp, en of de eerste zoekronde vanzelf start | Vanzelf, zoals het Jellyfin-scherm doet. Dat betekent wel dat het openen van het scherm op iOS de vraag om toegang tot het lokale netwerk oproept |
 
 Detectie staat standaard uit: zonder `PLEYA_SERVER_DISCOVERY_URLS` draait het hulpproces niet.
 
