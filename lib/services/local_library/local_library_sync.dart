@@ -145,6 +145,9 @@ class LocalLibrarySync {
       final retained = old?.copyWith(
         viewCount: candidate.viewCount,
         viewOffsetMs: candidate.viewOffsetMs,
+        // The pair moves together: a fresh watched count next to an old total
+        // turns a finished series unwatched. A list without totals keeps the old.
+        leafCount: candidate.leafCount ?? old.leafCount,
         viewedLeafCount: candidate.viewedLeafCount,
         lastViewedAt: candidate.lastViewedAt,
       );

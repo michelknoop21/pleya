@@ -45,6 +45,19 @@ Roadmap BP-07 en A-21, onderdeel van A-26, branch `claude/trakt-2027`.
   16 talen, en heeft geen aanvraagknop meer. Ook Big P stelt hem niet voor als aanvraag. Bij Overseerr
   betekent dezelfde code "verwijderd": die titel blijft aan te vragen.
 
+## [2026-12-22] Een serie zonder afleveringen staat niet meer op gezien
+
+Roadmap A-06, branch `claude/app-nul-van-nul`.
+
+- Een serie, seizoen of collectie met 0 van 0 telde als gezien: vinkje, "gezien" in het menu en
+  weggelaten uit "niet gezien". Dat geldt nu voor geen enkele bron meer.
+- De lokale bibliotheek gebruikt dezelfde regel als de rest van de app, dus ook de filters in de
+  catalogus en de bibliotheek als die aan staat. De bronregel ook. Een serie die je deels zag, staat
+  daar niet meer op gezien.
+- Een nieuwe scan ververst het aantal afleveringen samen met het aantal gezien. Een uitgekeken serie
+  blijft zo gezien als er een aflevering verdwijnt.
+- Heeft een titel op een server geen afleveringen en op een andere wel, dan telt de gevulde kopie.
+
 ## [2026-12-22] Relay naar een ondersteunde Go-versie
 
 Onderhoud uit Roadmap A-26, branch `claude/onderhoud-relay`.
