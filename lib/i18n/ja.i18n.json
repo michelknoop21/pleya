@@ -1362,6 +1362,7 @@
     "connectedAs": "@${username} として接続済み",
     "disconnectConfirm": "Trakt アカウントを切断しますか?",
     "disconnectConfirmBody": "PleyaはTraktへのイベント送信を停止します。いつでも再接続できます。",
+    "disconnectUnconfirmed": "Pleyaでは切断しましたが、Traktの確認が取れませんでした。必要に応じてTraktの設定からPleyaを削除してください。",
     "scrobble": "リアルタイムのスクロブル",
     "scrobbleDescription": "再生中に再生・一時停止・停止イベントを Trakt に送信します。",
     "watchedSync": "視聴済みステータスを同期",
@@ -1683,6 +1684,9 @@
     "controls": "操作",
     "diagnostics": "診断",
     "activeProfile": "使用中のプロフィール"
+  },
+  "seerr": {
+    "blocklisted": "ブロック中"
   },
   "assistant": {
     "ends": {

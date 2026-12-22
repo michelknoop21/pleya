@@ -127,6 +127,64 @@ void main() {
     expect(seerrHasFocus(tester, _action('refresh')), isTrue);
   });
 
+  testWidgets('a 4K version Overseerr deleted (its status 6) can be requested again', (tester) async {
+    fake.on('GET /status', {'version': '1.35.0'});
+    await open(
+      tester,
+      {
+        'id': 603,
+        'title': 'Charge',
+        'mediaInfo': {'status': 5, 'status4k': 6, 'requests': const []},
+      },
+      permissions: seerrPermRequest | SeerrPermission.request4k,
+      serversAre4k: [false, true],
+    );
+
+    expect(find.text(t.seerr.blocklisted), findsNothing);
+    expect(_action('request4k'), findsOneWidget);
+  });
+
+  for (final mediaType in ['movie', 'tv']) {
+    testWidgets('a deleted $mediaType of Overseerr (its status 6) can be requested again', (tester) async {
+      fake.on('GET /status', {'version': '1.35.0'});
+      await open(
+        tester,
+        {
+          'id': 603,
+          if (mediaType == 'movie') 'title': 'Charge' else 'name': 'Charge',
+          'mediaInfo': {'status': 6, 'requests': const []},
+        },
+        mediaType: mediaType,
+        permissions: seerrPermRequest | SeerrPermission.request4k,
+        serversAre4k: [false, true],
+      );
+
+      expect(find.text(t.seerr.blocklisted), findsNothing);
+      expect(_action('request'), findsOneWidget);
+    });
+
+    testWidgets('a blocklisted $mediaType says so and offers no request, not in 4K either', (tester) async {
+      fake.on('GET /status', {'version': '3.0.0'});
+      await open(
+        tester,
+        {
+          'id': 603,
+          if (mediaType == 'movie') 'title': 'Charge' else 'name': 'Charge',
+          'mediaInfo': {'status': 6, 'requests': const []},
+        },
+        mediaType: mediaType,
+        permissions: seerrPermRequest | SeerrPermission.request4k,
+        serversAre4k: [false, true],
+      );
+
+      expect(find.text(t.seerr.blocklisted), findsOneWidget);
+      expect(_action('request'), findsNothing);
+      expect(_action('request4k'), findsNothing);
+      expect(seerrHasFocus(tester, _action('refresh')), isTrue);
+      expect(reported, [SeerrMediaStatus.blocklisted]);
+    });
+  }
+
   testWidgets('a partly available series offers more seasons', (tester) async {
     await open(tester, {
       'id': 603,

@@ -96,6 +96,7 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsTvMyPleyaKo tvMyPleya = _TranslationsTvMyPleyaKo._(_root);
 	@override late final _TranslationsTvContextMenuKo tvContextMenu = _TranslationsTvContextMenuKo._(_root);
 	@override late final _TranslationsSettingsStudioKo settingsStudio = _TranslationsSettingsStudioKo._(_root);
+	@override late final _TranslationsSeerrKo seerr = _TranslationsSeerrKo._(_root);
 	@override late final _TranslationsAssistantKo assistant = _TranslationsAssistantKo._(_root);
 }
 
@@ -1633,6 +1634,7 @@ class _TranslationsTraktKo extends TranslationsTraktEn {
 	@override String connectedAs({required Object username}) => '@${username}(으)로 연결됨';
 	@override String get disconnectConfirm => 'Trakt 계정 연결을 끊으시겠습니까?';
 	@override String get disconnectConfirmBody => 'Pleya가 Trakt로 이벤트 전송을 중지합니다. 언제든 다시 연결할 수 있습니다.';
+	@override String get disconnectUnconfirmed => 'Pleya에서는 연결을 해제했지만 Trakt가 확인하지 않았습니다. 필요하면 Trakt 설정에서 Pleya를 제거하세요.';
 	@override String get scrobble => '실시간 스크로블';
 	@override String get scrobbleDescription => '재생 중 재생, 일시정지, 정지 이벤트를 Trakt로 전송합니다.';
 	@override String get watchedSync => '시청 상태 동기화';
@@ -1941,6 +1943,16 @@ class _TranslationsSettingsStudioKo extends TranslationsSettingsStudioEn {
 	@override String get controls => '조작';
 	@override String get diagnostics => '진단';
 	@override String get activeProfile => '현재 프로필';
+}
+
+// Path: seerr
+class _TranslationsSeerrKo extends TranslationsSeerrEn {
+	_TranslationsSeerrKo._(TranslationsKo root) : this._root = root, super.internal(root);
+
+	final TranslationsKo _root; // ignore: unused_field
+
+	// Translations
+	@override String get blocklisted => '차단됨';
 }
 
 // Path: assistant
@@ -3653,6 +3665,7 @@ extension on TranslationsKo {
 			'trakt.connectedAs' => ({required Object username}) => '@${username}(으)로 연결됨',
 			'trakt.disconnectConfirm' => 'Trakt 계정 연결을 끊으시겠습니까?',
 			'trakt.disconnectConfirmBody' => 'Pleya가 Trakt로 이벤트 전송을 중지합니다. 언제든 다시 연결할 수 있습니다.',
+			'trakt.disconnectUnconfirmed' => 'Pleya에서는 연결을 해제했지만 Trakt가 확인하지 않았습니다. 필요하면 Trakt 설정에서 Pleya를 제거하세요.',
 			'trakt.scrobble' => '실시간 스크로블',
 			'trakt.scrobbleDescription' => '재생 중 재생, 일시정지, 정지 이벤트를 Trakt로 전송합니다.',
 			'trakt.watchedSync' => '시청 상태 동기화',
@@ -3930,6 +3943,7 @@ extension on TranslationsKo {
 			'settingsStudio.controls' => '조작',
 			'settingsStudio.diagnostics' => '진단',
 			'settingsStudio.activeProfile' => '현재 프로필',
+			'seerr.blocklisted' => '차단됨',
 			'assistant.ends.checkLimit' => '모두 확인하기 전에 검사가 한도에 도달했습니다. 라이브러리의 더 작은 범위를 지정해 질문하세요.',
 			_ => null,
 		};

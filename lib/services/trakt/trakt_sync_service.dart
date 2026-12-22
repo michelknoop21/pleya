@@ -117,6 +117,9 @@ class TraktSyncService {
   @visibleForTesting
   bool get hasClient => _client != null;
 
+  @visibleForTesting
+  TrackerSession? get debugSession => _client?.session;
+
   Future<void> dispose() async {
     await _subscription?.cancel();
     _subscription = null;

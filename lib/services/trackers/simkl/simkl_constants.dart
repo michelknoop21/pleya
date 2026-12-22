@@ -1,3 +1,5 @@
+import '../tracker_user_agent.dart';
+
 /// Bundled Simkl API credentials and endpoints.
 ///
 /// Register at https://simkl.com/settings/developer — app type should be
@@ -29,6 +31,7 @@ class SimklConstants {
   static Map<String, String> headers({String? accessToken}) => {
     'Content-Type': 'application/json',
     'Accept': 'application/json',
+    'User-Agent': TrackerUserAgent.value,
     'simkl-api-key': clientId,
     if (accessToken != null) 'Authorization': 'Bearer $accessToken',
   };
