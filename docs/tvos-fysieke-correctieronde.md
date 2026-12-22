@@ -4932,4 +4932,25 @@ Controlepunten voor A-22 uit wijzigingen bij Plex, Jellyfin en Emby. Geen van de
 | COMPAT-1214-SEASONS | Monster samengevoegd in Plex en los in Jellyfin of Emby. Start een aflevering, kijk door naar de volgende en markeer een seizoen: op de andere server verandert geen andere aflevering. Roadmap A-07. | HARDWARE OPEN | Zodra beide indelingen op eigen servers staan |
 | COMPAT-1214-AV1 | Emby 4.11 wijzigt AV1-decodering en GPU-detectie. Speel 1080p en 4K HDR op originele kwaliteit, daarna transcoding naar 1080p met zoeken. Noteer afspeelmethode en serverlog. | HARDWARE OPEN | Emby 4.11 stabiel, of eerder op een bètaserver |
 | COMPAT-1214-REFRESH | Jellyfin ververst na PR #16228 gericht één titel. Vervang een poster en voeg een SRT toe: beide zichtbaar in Pleya, geen dubbele titel. | HARDWARE OPEN | Eerste stabiele Jellyfin met deze wijziging |
+| COMPAT-1222-EPISODES | Eén serie op Plex en op Jellyfin of Emby, in een andere volgorde of met één extra aflevering vooraan. Start, kijk door en markeer een seizoen. Staat in een Pleya-log of in de webinterface van Plex dat `/grandchildren?includeGuids=1` per aflevering een `Guid` geeft? Dat is nu niet bewezen. Roadmap A-07. | HARDWARE OPEN | Zodra zo'n serie op eigen servers staat |
 | COMPAT-1214-EXTRAS | Emby 4.11 herkent extra's anders. Open een film met trailer, verwijderde scène en behind-the-scenes: juiste titel en beeld, speelbaar, niets dubbel. | HARDWARE OPEN | Emby 4.11 stabiel, of eerder op een bètaserver |
+
+### Afleveringen koppelen: wat nog open staat, 22 december 2026
+
+Uit het onderzoek naar punt 1 van de compatibiliteitsmonitor, Roadmap A-07. Niet gebouwd in
+`claude/afleveringskoppeling`.
+
+| ID | Wat | Status |
+| --- | --- | --- |
+| COMPAT-1222-QUEUE | Een wachtende markering of positie bewaart alleen het item-id. Wordt dat id op de server een andere aflevering terwijl de rij wacht, dan komt de stand daar terecht. Met een test nagebouwd. Vraagt een extra kolom in de lokale database (seizoen, aflevering of eigen nummer), en een controle bij het wegschrijven. | OPEN, CODE |
+| COMPAT-1222-LOCAL | Een lokaal bestand koppelt aan een serveraflevering op serienaam, seizoen en nummer (`LocalServerSyncBridge.pickConfidentMatch`), ook als de titel van de aflevering anders is. Met een test nagebouwd. | OPEN, CODE |
+| COMPAT-1222-PLEYASERVER | Pleya Server geeft per aflevering geen datum en geen eigen nummer. Een andere volgorde daar blijft onopgemerkt. Vraagt een protocolveld, dus eerst een venster. | OPEN, PROTOCOL |
+| COMPAT-1222-SEASON | Eén gewoon seizoen dat anders is ingedeeld kost de hele bron haar plaats, ook voor de seizoenen die gelijk zijn (DEC-215 punt 2). Vastgelegd als huidig gedrag in de tests. | BEWUST ZO |
+| COMPAT-1222-DATES | Zonder eigen nummers: dezelfde volgorde met een andere datumbron (drie afleveringen op dag één tegenover wekelijks) lijkt verschoven en koppelt dan grotendeels niet. Omgekeerd blijft een verschuiving van één aflevering in een dagelijkse serie onopgemerkt, want een dag verschil geldt als tijdzone. Beide met een test nagebouwd. De lijsten alleen zeggen niet welke van de twee het is. | BEWUST ZO |
+| COMPAT-1222-ABSOLUTE | De ene server telt door (aflevering 24), de andere per seizoen (S2A12), zonder eigen nummers: na de laatste van de een kan een eerdere van de ander volgen. Met nummers gaat het goed. | OPEN, CODE |
+| COMPAT-1222-DOUBLE | Staat een aflevering twee keer op de andere server en heeft dat seizoen ook een extra aflevering, dan krijgt de dubbele geen markering en meldt het menu toch dat het gelukt is. | OPEN, CODE |
+| COMPAT-1222-EMPTY | Geeft een server een lege lijst, dan markeert Pleya daar niets, maar het menu op tv meldt niet dat die server is overgeslagen. | OPEN, CODE |
+| COMPAT-1222-OVERLAP | Zet je een serie op gezien en een aflevering op ongezien voordat de eerste markering op de andere server geschreven is, dan kan die aflevering op de andere server gezien blijven. Dat deed de vorige versie ook. Nieuw: is de opzoeking voor de tweede markering traag, dan stopt zij voor de oudere. Review van PR #757, R3-M2. | OPEN, CODE |
+| COMPAT-1222-MERGED | Drie servers met gelijke nummers, en de tweede heeft aflevering 1 en 2 in één bestand: markeer je het seizoen, dan krijgt de derde server aflevering 2 niet, zonder melding. Een gemiste markering, geen verkeerde. Review van PR #757, R3-M1. | OPEN, CODE |
+| COMPAT-1222-STALE | Zet de kijker op de andere server zelf een seizoen anders terwijl Pleya daar schrijft, dan kan één aflevering op het scherm de oude stand tonen tot een nieuwere markering, profielwissel of herstart. Review van PR #757, R2-M4. | OPEN, CODE |
+| COMPAT-1222-CARD | Een losse kaart op tv vergelijkt eerst alleen de twee rijen. Zet een server het serienummer op elke aflevering, dan kan de markering daar uitblijven; de detailpagina ziet het wel. | OPEN, CODE |

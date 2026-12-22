@@ -15,6 +15,7 @@ import '../../utils/app_logger.dart';
 import '../../utils/watch_state_notifier.dart';
 import '../offline_watch_sync_service.dart';
 import '../playback_progress_tracker.dart';
+import 'unified_copy_proof.dart';
 import 'unified_title_discovery.dart';
 import 'unified_title_playback.dart';
 import 'watch_mark_order.dart';
@@ -62,23 +63,25 @@ class UnifiedProgressMirror {
   Future<void> write(Duration position, Duration duration, {required bool watched}) async {
     final stamp = WatchMarkOrder.now;
     final reached = {playing.globalKey};
+    final group = <ListedCopy>[];
     final title = known;
-    if (title != null) await _writeTo(title, reached, stamp, position, duration, watched: watched);
+    if (title != null) await _writeTo(title, reached, group, stamp, position, duration, watched: watched);
     final lookup = find;
     final found = lookup == null ? null : await (_found ??= lookup());
-    if (found != null) await _writeTo(found, reached, stamp, position, duration, watched: watched);
+    if (found != null) await _writeTo(found, reached, group, stamp, position, duration, watched: watched);
   }
 
   Future<void> _writeTo(
     UnifiedTitlePlayback title,
     Set<String> reached,
+    List<ListedCopy> group,
     int stamp,
     Duration position,
     Duration duration, {
     required bool watched,
   }) async {
     if (queue.activeProfileId != _profileId) return;
-    final copies = await title.copiesOf(playing);
+    final copies = await title.copiesOf(playing, reached: group);
     final played = playing.copyWith(durationMs: duration.inMilliseconds);
     var written = 0;
     for (final copy in copies) {

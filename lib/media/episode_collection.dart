@@ -1,7 +1,10 @@
+import '../utils/external_ids.dart';
 import 'library_query.dart';
+import 'media_backend.dart';
 import 'media_item.dart';
 import 'media_kind.dart';
 import 'media_server_client.dart';
+import 'unified/identity_evidence.dart';
 
 /// Collect every episode of a show into [out] using the backend's one-shot
 /// recursive-leaves call ([MediaServerClient.fetchPlayableDescendants] —
@@ -179,9 +182,8 @@ String? _airDateKey(MediaItem episode) {
   return (date == null || date.isEmpty) ? null : date;
 }
 
-/// How far apart two servers may date one episode.
-// ponytail: fixed margin. Two parts of a split series that aired within it look
-// alike; matching on episode provider ids is the way up if one turns up.
+/// How far apart two servers may date one episode, when neither gave a number
+/// of the episode itself ([matchEpisodes]).
 const _airDateMargin = Duration(days: 90);
 
 /// The air date as a day, in UTC: a day that loses an hour to summer time is
@@ -197,6 +199,71 @@ bool airedFarApart(MediaItem a, MediaItem b) {
   final first = airDateOf(a);
   final second = airDateOf(b);
   return first != null && second != null && first.difference(second).abs() > _airDateMargin;
+}
+
+/// Whether both are dated, more than a day apart. A day of difference is a time
+/// zone.
+bool airedOnOtherDays(MediaItem a, MediaItem b) {
+  final first = airDateOf(a);
+  final second = airDateOf(b);
+  return first != null && second != null && first.difference(second).inDays.abs() > 1;
+}
+
+/// What two servers' own data says about two rows being one episode.
+enum EpisodeMatch { same, different, unknown }
+
+/// The provider numbers [episode] carries for itself, as `provider:number`.
+/// Only what stood on the episode in its server's answer: the numbers of its
+/// series live elsewhere and never prove an episode. Values that cannot be a
+/// number of that provider are left out.
+Map<String, String> episodeNumbersOf(MediaItem episode) {
+  if (episode.kind != MediaKind.episode) return const {};
+  final raw = episode.raw;
+  final guids = raw?['Guid'];
+  final providerIds = raw?['ProviderIds'];
+  final ids = switch (episode.backend) {
+    MediaBackend.plex when guids is List => ExternalIds.fromGuids(guids),
+    MediaBackend.jellyfin when providerIds is Map => ExternalIds.fromJellyfinProviderIds(
+      Map<String, Object?>.from(providerIds),
+    ),
+    _ => const ExternalIds(),
+  };
+  final imdb = ids.imdb?.trim().toLowerCase();
+  return {
+    if (ids.tmdb case final id? when id > 0) 'tmdb': 'tmdb:$id',
+    if (ids.tvdb case final id? when id > 0) 'tvdb': 'tvdb:$id',
+    if (imdb != null && RegExp(r'^tt\d+$').hasMatch(imdb)) 'imdb': 'imdb:$imdb',
+  };
+}
+
+/// Whether [a] and [b] are one episode, on evidence of the episodes themselves
+/// (hoofdstuk 11.8 of docs/tvos-unified-experience.md). In this order:
+///
+/// 1. One `plex://episode/` guid is one episode. Two that differ say nothing,
+///    and an older agent's guid is the series plus season and episode.
+/// 2. Provider numbers, each compared with its own kind. One that agrees and
+///    none that disagrees: same. The other way round: different. Both: one of
+///    the databases is wrong and nothing says which, so the dates decide.
+/// 3. Air dates far apart: different. Dates that agree prove nothing, a whole
+///    season can come out on one day.
+///
+/// [seriesWide] holds numbers that stand on more than one episode of a server,
+/// and so name something other than an episode.
+EpisodeMatch matchEpisodes(MediaItem a, MediaItem b, {Set<String> seriesWide = const {}}) {
+  final guid = normalizeStableGuid(a.guid);
+  if (guid != null && guid.startsWith('plex://episode/') && guid == normalizeStableGuid(b.guid)) {
+    return EpisodeMatch.same;
+  }
+  final theirs = episodeNumbersOf(b);
+  var agrees = false;
+  var disagrees = false;
+  for (final MapEntry(key: provider, value: mine) in episodeNumbersOf(a).entries) {
+    final other = theirs[provider];
+    if (other == null || seriesWide.contains(mine) || seriesWide.contains(other)) continue;
+    mine == other ? agrees = true : disagrees = true;
+  }
+  if (agrees != disagrees) return agrees ? EpisodeMatch.same : EpisodeMatch.different;
+  return airedFarApart(a, b) ? EpisodeMatch.different : EpisodeMatch.unknown;
 }
 
 /// In-place sort by [compareEpisodesByWatchOrder]. See that function for the
