@@ -56,7 +56,7 @@ taakpad uit de qa-notitie, niet in de repo), en wat het plan over Big P zelf zei
 - **Grenzen:** budget per gebruiker, gesloten argumentschema's, envelope 264 KiB, antwoord
   hoogstens 1 MiB, geen binaire antwoorden.
 - **Status:** S16.1 tot en met S16.6 zijn `[~]`. De onafhankelijke review van 9 november trok de
-  veiligheidsacceptatie in (qa-notitie). S16.3 (beheertools) wacht op G1.
+  veiligheidsacceptatie in (qa-notitie). S16.3 (beheertools) wachtte op G1; de serverkant daarvan is op 22 december gemerged (#738).
 
 ## G1: de 78 geblokkeerde operaties ingedeeld
 

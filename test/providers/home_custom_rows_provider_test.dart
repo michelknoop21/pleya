@@ -9,6 +9,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pleya/media/ids.dart';
 import 'package:pleya/media/media_backend.dart';
 import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
@@ -29,6 +30,7 @@ import 'package:pleya/services/storage_service.dart';
 import 'package:pleya/services/unified_catalog/home_custom_row.dart';
 import 'package:pleya/services/unified_catalog/home_custom_row_loader.dart';
 import 'package:pleya/services/unified_catalog/unified_catalog_filters.dart';
+import 'package:pleya/utils/global_key_utils.dart';
 
 import '../test_helpers/prefs.dart';
 
@@ -209,6 +211,85 @@ void main() {
       loader.pending[0].complete(const HomeCustomRowContent(isExact: true));
       await pumpEventQueue();
       expect(provider.viewAllTargetsByHubId(), isEmpty, reason: 'an empty row has nothing behind an Alle N tile');
+    });
+  });
+
+  // A-04 (vervolg op #737). The stored answer outlived a hide until the reload
+  // landed, so the "Alle N" tile and the panel's "Alle in Films" still opened
+  // the catalog with a `libraryKeys` filter the catalog then pruned to nothing:
+  // every source instead of the one the row names.
+  group('a row whose library is hidden later (A-04)', () {
+    final filmsKey = buildGlobalKey(ServerId('nas'), 'films');
+    final docsKey = buildGlobalKey(ServerId('nas'), 'docs');
+    final hubId = UnifiedMediaHub.synthesizedHubId(row.hubSlug);
+    String title(HomeCustomRow _) => 'rij';
+
+    Future<HomeCustomRowsProvider> loadedRow(Set<String> libraryKeys) async {
+      await layout.saveCustomRow(
+        HomeCustomRow(
+          id: row.id,
+          kind: MediaKind.movie,
+          preferences: UnifiedCatalogPreferences(filters: UnifiedCatalogFilterSelection(libraryKeys: libraryKeys)),
+        ),
+      );
+      final provider = build();
+      addTearDown(provider.dispose);
+      await pumpEventQueue();
+      loader.pending.last.complete(HomeCustomRowContent(groups: [_group('m1'), _group('m2')], isExact: true));
+      await pumpEventQueue();
+      expect(provider.viewAllTargetsByHubId(), contains(hubId), reason: 'the row starts out visible with a tile');
+      return provider;
+    }
+
+    void expectNoWayIntoTheCatalog(HomeCustomRowsProvider provider) {
+      expect(provider.viewAllTargetsByHubId(), isNot(contains(hubId)), reason: 'no Alle N tile on TV');
+      expect(provider.contentFor(row.id)?.loadedCount, 0, reason: 'no Alle in Films in the panel menu');
+      expect(provider.visibleRows(titleFor: title), isEmpty, reason: 'not drawn on Home');
+      expect(provider.allRows(titleFor: title), hasLength(1), reason: 'kept in the panel (DEC-100 (6))');
+    }
+
+    test('hidden for the profile: no tile while the reload is still out', () async {
+      final provider = await loadedRow({filmsKey});
+      await hiddenLibraries.hideLibrary(filmsKey);
+      await pumpEventQueue();
+      expect(loader.pending.last.isCompleted, isFalse, reason: 'the reload has not landed yet');
+      expectNoWayIntoTheCatalog(provider);
+    });
+
+    test('hidden on the server (Plex): no tile while the reload is still out', () async {
+      final provider = await loadedRow({filmsKey});
+      libraries.debugSetLibraries([_library('films').copyWith(hidden: true)]);
+      await pumpEventQueue();
+      expect(loader.pending.last.isCompleted, isFalse, reason: 'the reload has not landed yet');
+      expectNoWayIntoTheCatalog(provider);
+    });
+
+    test('hidden while a load is already out: listeners hear it at once', () async {
+      final provider = await loadedRow({filmsKey});
+      unawaited(provider.refreshAll());
+      await pumpEventQueue();
+      expect(loader.pending.last.isCompleted, isFalse, reason: 'a round is in flight before the hide');
+      var notified = 0;
+      provider.addListener(() => notified++);
+      await hiddenLibraries.hideLibrary(filmsKey);
+      await pumpEventQueue();
+      expect(notified, greaterThan(0), reason: 'the TV feed rebuilds its Alle N targets only on a notify');
+      expectNoWayIntoTheCatalog(provider);
+    });
+
+    test('one of two libraries hidden: the tile stays, the other library still narrows', () async {
+      libraries.debugSetLibraries([_library('films'), _library('docs')]);
+      final provider = await loadedRow({filmsKey, docsKey});
+      await hiddenLibraries.hideLibrary(filmsKey);
+      await pumpEventQueue();
+      expect(provider.viewAllTargetsByHubId(), contains(hubId));
+    });
+
+    test('a row without a source restriction keeps its tile', () async {
+      final provider = await loadedRow(const {});
+      await hiddenLibraries.hideLibrary(filmsKey);
+      await pumpEventQueue();
+      expect(provider.viewAllTargetsByHubId(), contains(hubId));
     });
   });
 }
