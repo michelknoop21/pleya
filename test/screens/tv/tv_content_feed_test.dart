@@ -1427,6 +1427,85 @@ void main() {
     });
   });
 
+  group('Verder kijken: the ring stays on its card when a second server comes or goes', () {
+    MediaItem episode(String id, String show, int viewed, {String server = 'nas', String? guid}) => _episode(
+      id,
+      show: show,
+      season: 1,
+      episode: 2,
+    ).copyWith(serverId: server, serverName: server, guid: guid, lastViewedAt: viewed);
+    const numbers = {
+      'show-harbourlight': ExternalIds(imdb: 'tt1', tmdb: 11),
+      'show-tidewater': ExternalIds(imdb: 'tt2', tmdb: 12),
+      'show-wintering': ExternalIds(imdb: 'tt4', tmdb: 14),
+    };
+
+    for (final guid in [null, 'plex://episode/zz']) {
+      final own = [
+        episode('e1', 'Harbourlight', 300, guid: guid == null ? null : '${guid}1'),
+        episode('e2', 'Tidewater', 200, guid: guid == null ? null : '${guid}2'),
+      ];
+      final withOther = [...own, episode('x1', 'Wintering', 50, server: 'attic')];
+      for (final (name, before, after) in [('joins', own, withOther), ('leaves', withOther, own)]) {
+        testWidgets('a second server $name, card guid $guid', (tester) async {
+          await boot(tester, latestMovies: twoRecentFilms(), onDeck: before, externalIds: numbers);
+          final row = rows(tester).first.hub;
+          final card = row.groups[1].groupId;
+          tileNode(tester, card).requestFocus();
+          await tester.pumpAndSettle();
+
+          aggregation.onDeck = after;
+          await discover.refreshContinueWatching();
+          for (var i = 0; i < 80; i++) {
+            await Future<void>.value();
+          }
+          await tester.pumpAndSettle();
+
+          final groups = rows(tester).first.hub.groups;
+          expect(groups, hasLength(after.length), reason: 'the row did change');
+          expect(groups[1].sources.single.item.id, 'e2');
+          expect(FocusManager.instance.primaryFocus, tileNode(tester, groups[1].groupId));
+
+          // And the way back from a page opened before the change.
+          FocusManager.instance.primaryFocus?.unfocus();
+          await tester.pump();
+          final feed = tester.state<TvContentFeedState>(find.byType(TvContentFeed));
+          expect(feed.restoreTvFocus(TvFocusRestoreTarget(itemId: card, containerId: row.hubId)), isTrue);
+          await tester.pump();
+          expect(tileNode(tester, groups[1].groupId).hasFocus, isTrue);
+        });
+      }
+    }
+
+    testWidgets('the row answers with the other server\'s copy of the same card', (tester) async {
+      final first = episode('e1', 'Harbourlight', 300);
+      await boot(
+        tester,
+        latestMovies: twoRecentFilms(),
+        onDeck: [first, episode('e2', 'Tidewater', 200)],
+        externalIds: numbers,
+      );
+      final card = rows(tester).first.hub.groups[1].groupId;
+      tileNode(tester, card).requestFocus();
+      await tester.pumpAndSettle();
+
+      // What the real aggregation records when it folds the two copies.
+      aggregation.continueWatchingCardIds.assign([
+        ['attic:x2', 'nas:e2'],
+      ]);
+      aggregation.onDeck = [first, episode('x2', 'Tidewater', 250, server: 'attic')];
+      await discover.refreshContinueWatching();
+      for (var i = 0; i < 80; i++) {
+        await Future<void>.value();
+      }
+      await tester.pumpAndSettle();
+
+      final groups = rows(tester).first.hub.groups;
+      expect(groups[1].sources.single.sourceKey, 'attic:x2');
+      expect(FocusManager.instance.primaryFocus, tileNode(tester, groups[1].groupId));
+    });
+  });
+
   group('hoofdstuk 23\'s menu reacts on every row, not only Continue Watching', () {
     testWidgets('marking a hub-row title watched updates that exact card', (tester) async {
       final movie = _film('dune-nas', title: 'Dune', releasedAt: '2024-01-01');

@@ -88,6 +88,7 @@ class TvHomeProjectionProvider extends ChangeNotifier with DisposableChangeNotif
        _service = HomeProjectionService(
          fetchExternalIds: externalIdsFetcherFor(multiServer),
          trustStoredIdentity: storedIdentityTrustFor(multiServer),
+         cardIds: multiServer.aggregationService.continueWatchingCardIds,
        ),
        _featuredSelector = featuredSelector {
     _discover.addListener(_onDiscoverChanged);

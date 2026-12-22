@@ -21,6 +21,8 @@ import 'package:pleya/media/unified/identity_evidence.dart';
 import 'package:pleya/media/unified/unified_media_group.dart';
 import 'package:pleya/media/unified/unified_media_source.dart';
 import 'package:pleya/services/data_aggregation_service.dart';
+import 'package:pleya/services/unified_catalog/continue_watching_card_ids.dart';
+import 'package:pleya/services/unified_catalog/home_projection_service.dart';
 import 'package:pleya/services/multi_server_manager.dart';
 import 'package:pleya/services/pleya_server_client.dart';
 import 'package:pleya/services/unified_catalog/grouping_service.dart';
@@ -274,6 +276,143 @@ void main() {
       expect(first.items, hasLength(1));
       expect(second.items, hasLength(1));
       expect([plexClient.calls, otherClient.calls], [1, 1], reason: 'the second refresh reads the session cache');
+    });
+  });
+
+  group('a Verder kijken card keeps its id', () {
+    MediaItem copy(String server, String id, {int episode = 8, required int viewed}) => _episode(
+      id,
+      show: 'Money Heist',
+      showId: 'show-$server',
+      server: server,
+      backend: MediaBackend.jellyfin,
+      episode: episode,
+      lastViewedAt: viewed,
+    ).copyWith(viewOffsetMs: 600000, durationMs: 2400000);
+
+    /// The aggregation and the projection wired as in production; each entry of
+    /// [rounds] is what the servers list in that refresh.
+    Future<List<List<String>>> idsPerRound(String prefix, List<Map<String, MediaItem>> rounds) async {
+      final decks = {'$prefix-a': <MediaItem>[], '$prefix-b': <MediaItem>[]};
+      final manager = MultiServerManager();
+      for (final entry in decks.entries) {
+        manager.debugRegisterClientForTesting(
+          _CountingClient(entry.key, (_) async => const ExternalIds(tmdb: 71446), onDeck: entry.value),
+        );
+      }
+      addTearDown(manager.dispose);
+      final aggregation = DataAggregationService(manager);
+      final projection = HomeProjectionService(
+        fetchExternalIds: (_, _) async => const ExternalIds(tmdb: 71446),
+        cardIds: aggregation.continueWatchingCardIds,
+      );
+      final result = <List<String>>[];
+      for (final round in rounds) {
+        for (final entry in decks.entries) {
+          entry.value
+            ..clear()
+            ..addAll([?round[entry.key]]);
+        }
+        final row = await projection.projectContinueWatching(
+          (await aggregation.getOnDeckFromAllServers()).items,
+          title: 'Verder kijken',
+        );
+        result.add([for (final group in row.groups) group.groupId]);
+      }
+      return result;
+    }
+
+    test('when the row answers with the other server\'s newer copy, and back', () async {
+      final a = copy('swap-a', 'e8', viewed: 100);
+      final b = copy('swap-b', 'x8', viewed: 200);
+      final ids = await idsPerRound('swap', [
+        {'swap-a': a},
+        {'swap-a': a, 'swap-b': b},
+        {'swap-b': b},
+        {'swap-a': a},
+      ]);
+      expect(ids.map((round) => round.length), [1, 1, 1, 1]);
+      expect(ids.expand((round) => round).toSet(), hasLength(1));
+    });
+
+    test('when the other server is at a later episode of the same series, and back', () async {
+      final a = copy('later-a', 'e8', viewed: 100);
+      final b = copy('later-b', 'x9', episode: 9, viewed: 200);
+      final ids = await idsPerRound('later', [
+        {'later-a': a},
+        {'later-a': a, 'later-b': b},
+        {'later-a': a},
+      ]);
+      expect(ids.map((round) => round.length), [1, 1, 1]);
+      expect(ids.expand((round) => round).toSet(), hasLength(1));
+    });
+
+    test('and a card that splits again gives two different ids', () {
+      final cardIds = ContinueWatchingCardIds();
+      final merged = cardIds.assign([
+        ['a:1', 'b:1'],
+      ]).single;
+      final split = cardIds.assign([
+        ['b:1'],
+        ['a:1'],
+      ]);
+      expect(split.first, merged);
+      expect(split.toSet(), hasLength(2));
+      expect(
+        cardIds.assign([
+          ['a:1'],
+          ['b:1'],
+        ]),
+        split.reversed,
+        reason: 'order does not decide once both have an id',
+      );
+    });
+  });
+
+  group('the row budget is wired in', () {
+    final row = [
+      for (var i = 0; i < 6; i++)
+        _episode(
+          'e$i',
+          show: 'Show $i',
+          showId: 'budget-$i',
+          server: i.isEven ? 'budget-a' : 'budget-b',
+          backend: MediaBackend.jellyfin,
+          lastViewedAt: 100 - i,
+        ).copyWith(viewOffsetMs: 600000, durationMs: 2400000),
+    ];
+    late DateTime clock;
+    late List<String> asked;
+    // Every question costs two seconds: the fourth would start at six.
+    Future<ExternalIds> slow(String id) async {
+      asked.add(id);
+      clock = clock.add(const Duration(seconds: 2));
+      return const ExternalIds();
+    }
+
+    setUp(() {
+      clock = DateTime(2026, 12, 22, 20);
+      asked = [];
+    });
+
+    test('in the aggregation', () async {
+      final manager = MultiServerManager();
+      for (final server in ['budget-a', 'budget-b']) {
+        manager.debugRegisterClientForTesting(
+          _CountingClient(server, slow, onDeck: [...row.where((item) => item.serverId == server)]),
+        );
+      }
+      addTearDown(manager.dispose);
+      final result = await DataAggregationService(manager, now: () => clock).getOnDeckFromAllServers();
+      expect(result.items, hasLength(6), reason: 'the row is complete, only not compared');
+      expect(asked, hasLength(3));
+    });
+
+    test('in the Home projection', () async {
+      final service = HomeProjectionService(fetchExternalIds: (_, id) => slow(id), now: () => clock);
+      final hub = await service.projectContinueWatching(row, title: 'Verder kijken');
+      expect(hub.groups, hasLength(6));
+      expect(asked, hasLength(3));
     });
   });
 

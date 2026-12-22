@@ -7,7 +7,9 @@ import '../media/media_kind.dart';
 import '../media/media_library.dart';
 import '../media/media_server_client.dart';
 import '../media/unified/identity_evidence.dart';
+import '../media/unified/unified_media_group.dart';
 import '../media/unified/unified_media_source.dart';
+import '../services/unified_catalog/continue_watching_card_ids.dart';
 import '../services/unified_catalog/grouping_service.dart';
 import '../services/unified_catalog/identity_lookup_cache.dart';
 import '../services/unified_catalog/identity_resolver.dart';
@@ -58,6 +60,10 @@ class DataAggregationService {
   /// The clock the release window is measured against. A seam for tests;
   /// production is `DateTime.now`.
   final DateTime Function() _now;
+
+  /// Handed to the Home projection, so a card stays the same card there when
+  /// this service answers with another server's copy of it.
+  final continueWatchingCardIds = ContinueWatchingCardIds();
 
   /// How old a release may be and still count as "recent uitgebracht" for
   /// the Home hero and the row of the same name (DEC-097, 5 September 2026:
@@ -351,7 +357,7 @@ class DataAggregationService {
           );
           rethrow;
         }
-      }),
+      }, now: _now),
     );
     final lookupKeys = continueWatchingLookupKeys(items);
     final resolvables = [
@@ -394,13 +400,18 @@ class DataAggregationService {
       evidenceBySourceKey[source.sourceKey] = evidence[i];
       candidates.add(GroupingCandidate(source: source, evidence: evidence[i]));
     }
+    final droppedInto = <UnifiedMediaGroup, List<UnifiedMediaGroup>>{};
     final groups = oneContinueWatchingCardPerSeries(
       groupUnifiedMediaSources(
         candidates,
         allowWeakFallback: false,
       ).where((group) => isContinueWatchingEligible(continueWatchingItemOf(group))).toList(),
       evidenceBySourceKey,
+      droppedInto: droppedInto,
     );
+    // This method returns one source per card; what else belongs to the card
+    // is known only here.
+    withContinueWatchingCardIds(groups, continueWatchingCardIds, droppedInto: droppedInto);
 
     // Keep group order stable, but return the same concrete watch-state holder
     // that passed eligibility. An artwork/first source may be a completed copy
