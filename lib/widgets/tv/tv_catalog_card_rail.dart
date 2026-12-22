@@ -25,6 +25,7 @@ import 'package:flutter/material.dart';
 
 import '../../focus/directional_focus_history.dart';
 import '../../focus/focus_theme.dart';
+import '../../focus/lost_focus.dart';
 import '../../utils/layout_constants.dart';
 import 'tv_catalog_card_grid.dart';
 import 'tv_unified_layout.dart';
@@ -120,6 +121,9 @@ class TvCatalogCardRailState extends State<TvCatalogCardRail> {
   final _controller = ScrollController();
   String? _focusedId;
 
+  /// The card that holds the focus now, not the one this rail remembers.
+  String? get heldId => (_nodes[_focusedId]?.hasFocus ?? false) ? _focusedId : null;
+
   /// The pitch this rail was last laid out on, so [focusColumn] can scroll to a
   /// card that has not been built yet. Set in `build` rather than recomputed,
   /// because the geometry depends on the viewport and on `reservedLeading`, and
@@ -179,8 +183,7 @@ class TvCatalogCardRailState extends State<TvCatalogCardRail> {
     _focusedId = replacement;
     // After the frame that removes the card: the replacement's node may not be
     // attached yet on this one.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
+    rescueLostFocus(this, () {
       final node = replacement == null ? null : _nodes[replacement];
       if (node != null && node.canRequestFocus) {
         node.requestFocus();

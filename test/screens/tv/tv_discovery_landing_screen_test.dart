@@ -14,9 +14,12 @@
 /// coverage of what fase 6 actually changed.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pleya/focus/dpad_navigator.dart';
 import 'package:pleya/focus/input_mode_tracker.dart';
 import 'package:pleya/i18n/strings.g.dart';
 import 'package:pleya/media/ids.dart';
@@ -646,6 +649,128 @@ void main() {
 
       // LAND7's own acceptance: LEFT/RIGHT changes the card, never the page.
       expect(scrollOffset(tester), before);
+    });
+  });
+
+  group('a row that goes hands the ring on', () {
+    MediaHub hub(String id, List<String> titles) => MediaHub(
+      id: id,
+      identifier: id,
+      title: id,
+      type: 'movie',
+      items: [for (final title in titles) _movie('$id-$title', title)],
+      size: titles.length,
+      serverId: 'server_1',
+      serverName: 'Server',
+    );
+    final one = hub('one', ['Harbourlight', 'Quarry Road']);
+    final two = hub('two', ['Blue Signal', 'Kite Street']);
+    final three = hub('three', ['Arcade Midnight', 'Tidewater']);
+
+    TvDiscoveryRailState rail(WidgetTester tester, String title) =>
+        tester.stateList<TvDiscoveryRailState>(find.byType(TvDiscoveryRail)).firstWhere((r) => r.widget.title == title);
+    FocusNode? focus() => FocusManager.instance.primaryFocus;
+    void expectRingIn(WidgetTester tester, String title) =>
+        expect(rail(tester, title).holdsFocus, isTrue, reason: '${focus()}');
+
+    Future<Future<void> Function(List<MediaHub>)> boot(WidgetTester tester, List<MediaHub> hubs) async {
+      final rig = await pumpLanding(tester, hubs: hubs);
+      return (next) async {
+        rig.aggregation.hubsResult = () => next;
+        await rig.discover.load();
+        for (var i = 0; i < 80; i++) {
+          await Future<void>.value();
+        }
+        await tester.pumpAndSettle();
+      };
+    }
+
+    // With the remote: a row further down is only built once the page gets there.
+    Future<void> stand(WidgetTester tester, String title) async {
+      expect(rail(tester, 'one').focusColumn(0), isTrue);
+      await tester.pumpAndSettle();
+      for (
+        var i = 0;
+        i < 2 && focus()!.context!.findAncestorStateOfType<TvDiscoveryRailState>()!.widget.title != title;
+        i++
+      ) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
+      }
+      expectRingIn(tester, title);
+    }
+
+    for (final (gone, next) in [('one', 'two'), ('two', 'three'), ('three', 'two')]) {
+      testWidgets('row $gone leaves: the ring goes to $next', (tester) async {
+        final show = await boot(tester, [one, two, three]);
+        await stand(tester, gone);
+        await show([
+          for (final hub in [one, two, three])
+            if (hub.id != gone) hub,
+        ]);
+        expect(find.text(gone), findsNothing);
+        expectRingIn(tester, next);
+      });
+    }
+
+    testWidgets('the last row leaves: the ring goes to the button of the empty page', (tester) async {
+      final show = await boot(tester, [one]);
+      await stand(tester, 'one');
+      await show(const []);
+      expect(find.byType(TvDiscoveryRail), findsNothing);
+      expect(focus()?.debugLabel, 'TvDiscoveryLandingMessageAction');
+    });
+
+    testWidgets('a row nobody stands on leaves: the header keeps the focus', (tester) async {
+      final show = await boot(tester, [one, two, three]);
+      await stand(tester, 'two');
+      for (var i = 0; i < 2; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+        await tester.pumpAndSettle();
+      }
+      expect(focus()?.debugLabel, 'TvDiscoveryViewAll');
+      await show([one, three]);
+      expect(focus()?.debugLabel, 'TvDiscoveryViewAll');
+    });
+
+    for (final focusable in [true, false]) {
+      for (final frames in [0, 40]) {
+        testWidgets('a page over it (focusable $focusable, $frames frames) keeps the focus', (tester) async {
+          final show = await boot(tester, [one, two, three]);
+          await stand(tester, 'one');
+          final landing = tester.element(find.byType(TvDiscoveryLandingScreen));
+          final scope = FocusScope.of(landing);
+          unawaited(
+            Navigator.of(landing).push(
+              MaterialPageRoute<void>(
+                builder: (_) => Focus(autofocus: focusable, canRequestFocus: focusable, child: const Text('page')),
+              ),
+            ),
+          );
+          for (var i = 0; i < frames; i++) {
+            await tester.pump(const Duration(milliseconds: 16));
+          }
+          await show([two, three]);
+          expect(focus()!.ancestors.contains(scope), isFalse, reason: '${focus()}');
+          expect(focus() is FocusScopeNode, !focusable);
+        });
+      }
+    }
+
+    testWidgets('the menu keeps the focus while its row leaves, and hands it on when it closes', (tester) async {
+      addTearDown(SelectKeyUpSuppressor.clearSuppression);
+      final show = await boot(tester, [one, two, three]);
+      await stand(tester, 'one');
+      final rails = rail(tester, 'one');
+      rails.widget.onContextMenu!(rails.widget.groups.first);
+      await tester.pumpAndSettle();
+      final info = Focus.maybeOf(tester.element(find.text(t.tvContextMenu.moreInfo)), scopeOk: true)!..requestFocus();
+      await tester.pumpAndSettle();
+      await show([two, three]);
+      expect(focus(), info);
+      Navigator.of(tester.element(find.text(t.tvContextMenu.moreInfo))).pop();
+      await tester.pumpAndSettle();
+      expectRingIn(tester, 'two');
     });
   });
 }

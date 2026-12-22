@@ -35,6 +35,7 @@ library;
 
 import 'package:flutter/widgets.dart';
 
+import '../../focus/lost_focus.dart';
 import 'tv_discovery_rail.dart';
 
 class TvRailStack {
@@ -71,7 +72,7 @@ class TvRailStack {
 
   /// The rail now nearest to [index], downwards first, takes the focus.
   bool focusNear(int index) {
-    for (final i in [for (var i = index; i < _order.length; i++) i, for (var i = index - 1; i >= 0; i--) i]) {
+    for (final i in rowsNearest(index, _order.length)) {
       final rail = stateAt(i);
       if (rail != null && (rail.focusCurrent() || rail.focusColumn(0))) return true;
     }

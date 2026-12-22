@@ -24,6 +24,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../focus/lost_focus.dart';
 import '../../i18n/strings.g.dart';
 import '../../media/ids.dart';
 import '../../media/unified/unified_media_group.dart';
@@ -144,7 +145,10 @@ class _TvDiscoveryLandingScreenState extends State<TvDiscoveryLandingScreen>
     final rails = widget.railsOf(landing);
     // In draw order, so "the rail below this one" follows the page and not the
     // order the keys were first created in.
-    _rails.layOut(rails.map((rail) => rail.hubId));
+    final lostRail = _rails.layOut(rails.map((rail) => rail.hubId));
+    if (lostRail != null) {
+      rescueLostFocus(this, () => _focusNearRail(lostRail));
+    }
 
     if (rails.isEmpty) {
       return _buildEmptyOrLoading(discover);
@@ -254,7 +258,7 @@ class _TvDiscoveryLandingScreenState extends State<TvDiscoveryLandingScreen>
                     clientFor: (serverId) =>
                         context.read<MultiServerProvider>().serverManager.getClient(ServerId(serverId)),
                     onActivate: (group) => _activate(group),
-                    onContextMenu: openDiscoveryContextMenu,
+                    onContextMenu: (group) => _openContextMenu(group, rails[i].hubId, i),
                     // Rail to rail, at the column the step leaves from
                     // (LAND4). UP that runs out of rails returns to the header
                     // action, so the two are a pair rather than a one-way trip;
@@ -296,7 +300,34 @@ class _TvDiscoveryLandingScreenState extends State<TvDiscoveryLandingScreen>
 
   /// UP out of the first rail, back to the header action.
   void _focusViewAll() {
-    if (_viewAllFocus.context != null) _viewAllFocus.requestFocus();
+    if (canTakeFocus(_viewAllFocus)) _viewAllFocus.requestFocus();
+  }
+
+  /// The menu hands the focus back to its card, which can have left the row
+  /// meanwhile.
+  Future<void> _openContextMenu(UnifiedMediaGroup group, String hubId, int index) async {
+    await openDiscoveryContextMenu(group);
+    if (!mounted) return;
+    rescueLostFocus(this, () {
+      final rail = _rails.keyFor(hubId).currentState;
+      if (rail?.hasGroup(group.groupId) ?? false) return;
+      if (!(rail?.focusCurrent() ?? false)) _focusNearRail(index);
+    });
+  }
+
+  void _focusNearRail(int index) {
+    if (!_rails.focusNear(index) && !_focusPageControl()) _focusTopNavigation();
+  }
+
+  /// The page's own control: the header action, or the button of the empty or
+  /// error message that replaces it.
+  bool _focusPageControl() {
+    for (final node in [_viewAllFocus, _messageActionFocus]) {
+      if (!canTakeFocus(node)) continue;
+      node.requestFocus();
+      return true;
+    }
+    return false;
   }
 
   /// UP out of the header, into the root navigation (hoofdstuk 7.4: "Up vanaf
@@ -315,18 +346,11 @@ class _TvDiscoveryLandingScreenState extends State<TvDiscoveryLandingScreen>
   @override
   void focusActiveTabIfReady() {
     if (!mounted) return;
-    // `context != null`, not `canRequestFocus`: the empty and error states
+    // [canTakeFocus], not `canRequestFocus`: the empty and error states
     // replace the header, and an unattached node still reports it can take
     // focus, so the request would park until the node mounts and land nowhere
     // now.
-    if (_viewAllFocus.context != null) {
-      _viewAllFocus.requestFocus();
-      return;
-    }
-    if (_messageActionFocus.context != null) {
-      _messageActionFocus.requestFocus();
-      return;
-    }
+    if (_focusPageControl()) return;
     // No header yet (still loading, or an empty projection): the rails are the
     // only thing to land on, and landing on nothing would strand the remote.
     _focusFirstRail();

@@ -15,10 +15,12 @@ import 'package:provider/provider.dart';
 
 import '../../automation/automation_ids.dart';
 import '../../automation/automation_node.dart';
+import '../../focus/lost_focus.dart';
 import '../../i18n/strings.g.dart';
 import '../../media/ids.dart';
 import '../../media/media_server_client.dart';
 import '../../media/unified/unified_media_group.dart';
+import '../../navigation/main_screen_scope.dart';
 import '../../navigation/tv/tv_navigation_coordinator.dart';
 import '../../providers/continue_watching_hidden_provider.dart';
 import '../../providers/multi_server_provider.dart';
@@ -77,22 +79,64 @@ class TvContinueWatchingScreenState extends State<TvContinueWatchingScreen>
         return _railKeyFor(section).currentState?.focusRail() ?? false;
       }
     }
-    // The card went into another one while the page was open.
-    final successor = context.read<TvHomeProjectionProvider>().continueWatchingSuccessorOf(target.itemId);
-    for (final (section, groups) in _sections) {
-      if (successor != null && groups.any((g) => g.groupId == successor)) {
-        return _railKeyFor(section).currentState?.focusItem(successor) ?? false;
+    // The card went into another one while the page was open, or it is gone:
+    // the page still has cards, and one of them takes the ring.
+    return _focusReplacement(target.itemId, 0);
+  }
+
+  /// The card [id] now stands for, in whatever band it is, else the band
+  /// nearest to [index].
+  bool _focusReplacement(String id, int index) {
+    final successor = context.read<TvHomeProjectionProvider>().continueWatchingSuccessorOf(id);
+    for (final wanted in [id, ?successor]) {
+      for (final (section, groups) in _sections) {
+        if (groups.any((g) => g.groupId == wanted)) {
+          return _railKeyFor(section).currentState?.focusItem(wanted) ?? false;
+        }
       }
     }
-    // Or it is gone: the page still has cards, and one of them takes the ring.
-    return _sections.isNotEmpty && (_railKeyFor(_sections.first.$1).currentState?.focusRail() ?? false);
+    return rowsNearest(
+      index,
+      _sections.length,
+    ).any((i) => _railKeyFor(_sections[i].$1).currentState?.focusRail() ?? false);
+  }
+
+  /// A band leaves the page with its last card. When the remote stood on it,
+  /// the focus goes to that card's new band, the nearest band, the hidden
+  /// titles or the navigation.
+  void _rescueFromLostBand(List<(ContinueWatchingSection, List<UnifiedMediaGroup>)> previous) {
+    for (final (index, (section, _)) in previous.indexed) {
+      if (_sections.any((s) => s.$1 == section)) continue;
+      final held = _railKeyFor(section).currentState?.heldId;
+      if (held == null) continue;
+      _rescueFrom(held, index);
+      return;
+    }
+  }
+
+  void _rescueFrom(String id, int index) => rescueLostFocus(this, () {
+    if (_focusReplacement(id, index)) return;
+    if (canTakeFocus(_hiddenFocus)) {
+      _hiddenFocus.requestFocus();
+    } else {
+      MainScreenFocusScope.of(context, listen: false)?.focusSidebar();
+    }
+  });
+
+  /// The menu hands the focus back to its card, which "Verberg" and "Bekeken"
+  /// take off the page.
+  Future<void> _openContextMenu(UnifiedMediaGroup group, int index) async {
+    await openDiscoveryContextMenu(group, isInContinueWatching: true, containerId: tvContinueWatchingSurface);
+    if (mounted) _rescueFrom(group.groupId, index);
   }
 
   @override
   Widget build(BuildContext context) {
     final projection = context.watch<TvHomeProjectionProvider>();
     final groups = projection.continueWatchingAll?.groups ?? const <UnifiedMediaGroup>[];
+    final previous = _sections;
     _sections = continueWatchingSections(groups, itemOf: continueWatchingItemOf);
+    _rescueFromLostBand(previous);
 
     final hiddenCount = context.watch<ContinueWatchingHiddenProvider?>()?.count ?? 0;
     _hasHiddenEntry = hiddenCount > 0;
@@ -225,8 +269,7 @@ class TvContinueWatchingScreenState extends State<TvContinueWatchingScreen>
                 clientFor: _clientFor,
                 focusNode: cell.focusNode,
                 onSelect: () => activateDiscoveryGroup(group, containerId: tvContinueWatchingSurface),
-                onContextMenu: () =>
-                    openDiscoveryContextMenu(group, isInContinueWatching: true, containerId: tvContinueWatchingSurface),
+                onContextMenu: () => _openContextMenu(group, index),
                 onFocusChange: cell.onFocusChange,
                 onNavigateUp: cell.onNavigateUp,
                 onNavigateDown: cell.onNavigateDown,

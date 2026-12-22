@@ -30,3 +30,14 @@ bool _focusIsLostFor(BuildContext context, FocusNode? lost) {
 /// Whether [node] is in the tree and can take the focus now. A node keeps its
 /// `context` after its widget is gone, so that alone proves nothing.
 bool canTakeFocus(FocusNode node) => node.parent != null && node.canRequestFocus;
+
+/// The rows of a page of [length] rows, nearest to where row [index] was first:
+/// downwards, then back up.
+Iterable<int> rowsNearest(int index, int length) sync* {
+  for (var i = index; i < length; i++) {
+    yield i;
+  }
+  for (var i = (index < length ? index : length) - 1; i >= 0; i--) {
+    yield i;
+  }
+}

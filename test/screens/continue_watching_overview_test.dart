@@ -2,6 +2,8 @@
 /// the same projected list, sectioned the same way, on iPhone, desktop and TV.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -379,6 +381,137 @@ void main() {
     expect(screen.restoreTvFocus(TvFocusRestoreTarget(itemId: gone)), isTrue);
     await tester.pumpAndSettle();
     expect(node(0).hasFocus, isTrue);
+  });
+
+  group('TV: a band that goes hands the ring on', () {
+    // Bands: Series hervatten, Films hervatten, Volgende afleveringen, Eerder begonnen.
+    FocusNode node(WidgetTester tester, String itemId) => tester
+        .widgetList<TvContinueWatchingCard>(find.byType(TvContinueWatchingCard))
+        .firstWhere((card) => card.group.sources.any((s) => s.item.id == itemId))
+        .focusNode!;
+
+    Future<void> boot(WidgetTester tester, {Widget screen = const TvContinueWatchingScreen()}) =>
+        pump(tester, Scaffold(body: screen), size: const Size(1038, 584));
+
+    Future<void> stand(WidgetTester tester, String itemId) async {
+      node(tester, itemId).requestFocus();
+      await tester.pumpAndSettle();
+      expect(node(tester, itemId).hasPrimaryFocus, isTrue);
+    }
+
+    Future<void> show(WidgetTester tester, List<MediaItem> deck) async {
+      (multiServer.aggregationService as _FakeAggregationService).onDeck = deck;
+      await tester.runAsync(discover.refreshContinueWatching);
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pumpAndSettle();
+    }
+
+    List<MediaItem> without(String id) => [
+      for (final item in _onDeck)
+        if (item.id != id) item,
+    ];
+
+    for (final (gone, next) in [('e-resume', 'f-resume'), ('f-resume', 'e-next'), ('f-old', 'e-next')]) {
+      testWidgets('the band of $gone leaves: the ring goes to $next', (tester) async {
+        await boot(tester);
+        await stand(tester, gone);
+        await show(tester, without(gone));
+        expect(find.byType(TvContinueWatchingCard), findsNWidgets(3));
+        expect(node(tester, next).hasPrimaryFocus, isTrue, reason: '${FocusManager.instance.primaryFocus}');
+      });
+    }
+
+    testWidgets('the card moves to another band: the ring goes with it', (tester) async {
+      await boot(tester);
+      await stand(tester, 'e-next');
+      // Another device started that episode.
+      await show(tester, [
+        for (final item in _onDeck)
+          item.id == 'e-next'
+              ? _episode(
+                  'e-next',
+                  show: 'Andor',
+                  viewOffsetMs: 10 * _minute,
+                  lastViewedAt: _secondsAgo(Duration.zero),
+                  kind: ContinueWatchingKind.resume,
+                )
+              : item,
+      ]);
+      expect(find.text('Next episodes'), findsNothing);
+      expect(node(tester, 'e-next').hasPrimaryFocus, isTrue, reason: '${FocusManager.instance.primaryFocus}');
+    });
+
+    for (final menu in [false, true]) {
+      testWidgets('the last card is hidden (menu open $menu): the ring goes to the hidden titles', (tester) async {
+        (multiServer.aggregationService as _FakeAggregationService).onDeck = [_onDeck.first];
+        await boot(tester);
+        await stand(tester, 'e-resume');
+        if (menu) {
+          tester.widget<TvContinueWatchingCard>(find.byType(TvContinueWatchingCard)).onContextMenu!();
+          await tester.pumpAndSettle();
+        }
+        await tester.runAsync(() => hidden.hide(_onDeck.first));
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+        await tester.pumpAndSettle();
+        expect(find.byType(TvContinueWatchingCard), findsNothing);
+        if (menu) {
+          final info = Focus.maybeOf(tester.element(find.text(t.tvContextMenu.moreInfo)), scopeOk: true)!;
+          expect(info.enclosingScope!.hasFocus, isTrue, reason: 'the menu keeps the focus');
+          Navigator.of(info.context!).pop();
+          await tester.pumpAndSettle();
+        }
+        expect(FocusManager.instance.primaryFocus?.debugLabel, 'TvContinueWatchingHidden');
+      });
+    }
+
+    testWidgets('a band nobody stands on leaves: the card and the navigation keep the focus', (tester) async {
+      final nav = FocusNode(debugLabel: 'nav');
+      addTearDown(nav.dispose);
+      await boot(
+        tester,
+        screen: Column(
+          children: [
+            Focus(focusNode: nav, child: const SizedBox(width: 10, height: 10)),
+            const Expanded(child: TvContinueWatchingScreen()),
+          ],
+        ),
+      );
+      await stand(tester, 'f-resume');
+      await show(tester, without('e-resume'));
+      expect(node(tester, 'f-resume').hasPrimaryFocus, isTrue);
+      nav.requestFocus();
+      await tester.pumpAndSettle();
+      await show(tester, [_onDeck[2]]);
+      expect(nav.hasPrimaryFocus, isTrue);
+    });
+
+    for (final (focusable, bandStays) in [(true, false), (false, false), (true, true), (false, true)]) {
+      testWidgets('a page over it (focusable $focusable, band stays $bandStays) keeps the focus', (tester) async {
+        final other = _movie(
+          'f-other',
+          title: 'Quarry Road',
+          viewOffsetMs: 30 * _minute,
+          lastViewedAt: _secondsAgo(const Duration(days: 1)),
+        );
+        (multiServer.aggregationService as _FakeAggregationService).onDeck = [..._onDeck, if (bandStays) other];
+        await boot(tester);
+        await stand(tester, 'f-resume');
+        final overview = tester.element(find.byType(TvContinueWatchingScreen));
+        final scope = FocusScope.of(overview);
+        unawaited(
+          Navigator.of(overview).push(
+            MaterialPageRoute<void>(
+              builder: (_) => Focus(autofocus: focusable, canRequestFocus: focusable, child: const Text('page')),
+            ),
+          ),
+        );
+        // The refresh lands in the frame of the push, before the page has the focus.
+        await show(tester, [...without('f-resume'), if (bandStays) other]);
+        final focus = FocusManager.instance.primaryFocus!;
+        expect(focus.ancestors.contains(scope), isFalse, reason: '$focus');
+        expect(focus is FocusScopeNode, !focusable);
+      });
+    }
   });
 
   testWidgets('TV: More info opens the title, a short Select on a film does not start playing', (tester) async {
