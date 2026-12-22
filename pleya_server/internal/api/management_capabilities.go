@@ -404,16 +404,23 @@ func classifyUpdateCollection(s *Server, ctx context.Context, a actor, p opParam
 }
 
 // classifyRevokeSession: de eigen sessie intrekken is a2, die van een ander c.
+// De eigenaar komt uit operations.Reader.SessionOwner, die ook een ingetrokken
+// sessie kent: een sessie van een ander wordt zo nooit a2, ook niet nadat ze
+// ingetrokken is (herreview 3 G1, S1). Een onbekend id blijft a2: daar geeft
+// de route zelf 404, en prepare weigert het al eerder (preparerReachesTarget).
 func classifyRevokeSession(s *Server, ctx context.Context, a actor, p opParams) opClass {
 	sessionID, err := id.Parse(p.Path["id"])
-	if err != nil || s.opts.Auth == nil {
+	if err != nil {
 		return classA2
 	}
 	var owner id.ID
-	if r, ok := txResourceReader(ctx); ok {
-		owner, err = r.SessionOwner(ctx, sessionID)
-	} else {
+	switch {
+	case s.opts.Operations != nil:
+		owner, _, err = s.resources(ctx).SessionOwner(ctx, sessionID)
+	case s.opts.Auth != nil:
 		owner, err = s.opts.Auth.SessionOwner(ctx, sessionID)
+	default:
+		return classA2
 	}
 	if err == nil && owner != a.userID {
 		return classC

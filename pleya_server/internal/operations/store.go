@@ -452,9 +452,11 @@ type Store struct {
 type Reader interface {
 	Resource(ctx context.Context, kind, rawID string) (ResourceInfo, error)
 	CollectionOwner(ctx context.Context, collectionID id.ID) (id.ID, error)
-	// SessionOwner geeft de gebruiker van een niet-ingetrokken sessie, of
-	// ErrNotFound.
-	SessionOwner(ctx context.Context, sessionID id.ID) (id.ID, error)
+	// SessionOwner geeft de gebruiker van een sessie, ook als die ingetrokken
+	// is, en of ze nog actief is; een onbekende sessie is ErrNotFound. Zo wordt
+	// een ingetrokken sessie van een ander nooit als eigen sessie geklasseerd
+	// (herreview 3 G1, S1).
+	SessionOwner(ctx context.Context, sessionID id.ID) (owner id.ID, active bool, err error)
 	// UserPermissions geeft de bibliotheekrechten van een gebruiker in de vorm
 	// van PUT /users/{id}/permissions, gesorteerd op bibliotheek.
 	UserPermissions(ctx context.Context, userID id.ID) (json.RawMessage, error)
@@ -479,7 +481,7 @@ func (r txReader) CollectionOwner(ctx context.Context, collectionID id.ID) (id.I
 	return collectionOwner(ctx, r.tx, true, collectionID)
 }
 
-func (r txReader) SessionOwner(ctx context.Context, sessionID id.ID) (id.ID, error) {
+func (r txReader) SessionOwner(ctx context.Context, sessionID id.ID) (id.ID, bool, error) {
 	return sessionOwner(ctx, r.tx, true, sessionID)
 }
 
@@ -502,21 +504,24 @@ func userPermissions(ctx context.Context, q querier, userID id.ID) (json.RawMess
 	return raw, nil
 }
 
-// SessionOwner geeft de gebruiker van een niet-ingetrokken sessie.
-func (s *Store) SessionOwner(ctx context.Context, sessionID id.ID) (id.ID, error) {
+// SessionOwner geeft de gebruiker van een sessie, ook een ingetrokken, en of
+// ze nog actief is.
+func (s *Store) SessionOwner(ctx context.Context, sessionID id.ID) (id.ID, bool, error) {
 	return sessionOwner(ctx, s.pool, false, sessionID)
 }
 
-func sessionOwner(ctx context.Context, q querier, lock bool, sessionID id.ID) (id.ID, error) {
+func sessionOwner(ctx context.Context, q querier, lock bool, sessionID id.ID) (id.ID, bool, error) {
 	var owner id.ID
-	err := q.QueryRow(ctx, `SELECT user_id FROM sessions WHERE id = $1 AND revoked_at IS NULL`+lockClause(lock), sessionID).Scan(&owner)
+	var active bool
+	err := q.QueryRow(ctx, `SELECT user_id, revoked_at IS NULL FROM sessions WHERE id = $1`+lockClause(lock),
+		sessionID).Scan(&owner, &active)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return id.Nil, ErrNotFound
+		return id.Nil, false, ErrNotFound
 	}
 	if err != nil {
-		return id.Nil, fmt.Errorf("sessie-eigenaar lezen: %w", err)
+		return id.Nil, false, fmt.Errorf("sessie-eigenaar lezen: %w", err)
 	}
-	return owner, nil
+	return owner, active, nil
 }
 
 // NormalizeParams geeft params zoals de opslag ze teruggeeft: door jsonb

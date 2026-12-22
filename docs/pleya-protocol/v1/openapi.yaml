@@ -7531,6 +7531,9 @@ components:
             getallen als numeric: `1e3` wordt `1000`, `-0` wordt `0`) en
             rekent klassering, preview, `params_hash` en revisie met die vorm.
             Wat jsonb niet opslaat, zoals een NUL (`\u0000`), geeft 400
+            `session.invalid`. Een getal waarvan het literal langer is dan
+            40 tekens, of waarbij literal plus de absolute waarde van de
+            exponent langer is dan 40 (`1e131000`, `1E400`), geeft ook 400
             `session.invalid`.
           additionalProperties: false
           properties:

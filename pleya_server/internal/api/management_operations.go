@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -311,6 +312,12 @@ func (s *Server) handlePrepareOperation(w http.ResponseWriter, r *http.Request) 
 		writeError(w, s.log, CodeSessionInvalid, "params too large", nil)
 		return
 	}
+	// Een getal dat jsonb uitgeschreven veel langer maakt (1e131000) komt niet
+	// voorbij deze regel, vóór elke andere stap (herreview 3 S2, contract §5).
+	if paramsHaveLongNumber(body.Params) {
+		writeError(w, s.log, CodeSessionInvalid, "params carry a number that is too long", nil)
+		return
+	}
 	// Een geheim gaat nooit door een operation: niet naar de opslag en niet
 	// terug naar de agent (hoofdstuk 5 en controle 13).
 	if containsSecret(body.Params) {
@@ -336,24 +343,32 @@ func (s *Server) handlePrepareOperation(w http.ResponseWriter, r *http.Request) 
 		writeError(w, s.log, CodeSessionInvalid, "params carry a field twice or in a non-canonical spelling", nil)
 		return
 	}
-	// Klassering, preview, params_hash en revisie rekenen met de params zoals
-	// de opslag ze teruggeeft (jsonb), zodat goedkeuren en uitvoeren op de
-	// opgeslagen params op hetzelfde uitkomen (herreview 2 R4). Een NUL weigert
-	// jsonb: dat is 400, geen 500 (m1).
-	p, ok = s.storedParams(w, r, p)
-	if !ok {
-		return
-	}
 	// Voorbereiden gebruikt de rechten van de voorbereider: een doelresource die
 	// hij langs de gewone route niet mag lezen of wijzigen geeft dezelfde fout
 	// als die route, vóór de klassering, zodat ook de klasse niets verraadt
-	// (herreview 2 R3).
+	// (herreview 2 R3). Deze toets en mayPrepare gaan vóór elke normalisatie of
+	// opslag van params (herreview 3 S2): wie niets mag voorbereiden, laat de
+	// database niets doen.
 	if !s.preparerReachesTarget(w, r, a, c, p) {
 		return
 	}
 	class := c.classOf(s, r.Context(), a, p)
 	if !mayPrepare(a, c, class) {
 		writeError(w, s.log, CodeOperationNotFound, "not found", nil)
+		return
+	}
+	// Klassering, preview, params_hash en revisie rekenen met de params zoals
+	// de opslag ze teruggeeft (jsonb), zodat goedkeuren en uitvoeren op de
+	// opgeslagen params op hetzelfde uitkomen (herreview 2 R4). Een NUL weigert
+	// jsonb: dat is 400, geen 500 (m1). Geeft de opgeslagen vorm een andere
+	// klasse dan de ingestuurde, dan is dat 400: de klasse waarop de
+	// rechtencontrole rekende, moet de klasse zijn die bewaard wordt.
+	p, ok = s.storedParams(w, r, p)
+	if !ok {
+		return
+	}
+	if c.classOf(s, r.Context(), a, p) != class {
+		writeError(w, s.log, CodeSessionInvalid, "params do not fit the route", nil)
 		return
 	}
 	if class == classC && !s.secureContextConfigured() {
@@ -407,6 +422,47 @@ func (s *Server) handlePrepareOperation(w http.ResponseWriter, r *http.Request) 
 	s.writeOperation(w, r, a, stored)
 }
 
+// maxParamNumberLen begrenst elk getal in params (contract §5): het literal
+// telt ten hoogste zoveel tekens, en met een exponent ook het literal plus de
+// absolute waarde van die exponent. Dat is een bovengrens voor de lengte die
+// jsonb er bij het uitschrijven van maakt, dus 1e131000 of 1E400 komt er niet
+// in en 2^53+1 wel.
+const maxParamNumberLen = 40
+
+// paramsHaveLongNumber zoekt in raw naar een getal boven maxParamNumberLen.
+// Onleesbare JSON telt niet: die weigert decodeParams.
+func paramsHaveLongNumber(raw json.RawMessage) bool {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+	for {
+		tok, err := dec.Token()
+		if err != nil {
+			return false
+		}
+		if n, ok := tok.(json.Number); ok && numberTooLong(string(n)) {
+			return true
+		}
+	}
+}
+
+func numberTooLong(lit string) bool {
+	if len(lit) > maxParamNumberLen {
+		return true
+	}
+	i := strings.IndexAny(lit, "eE")
+	if i < 0 {
+		return false
+	}
+	exp, err := strconv.Atoi(lit[i+1:])
+	if err != nil {
+		return true
+	}
+	if exp < 0 {
+		exp = -exp
+	}
+	return exp > maxParamNumberLen || len(lit)+exp > maxParamNumberLen
+}
+
 // storedParams normaliseert p langs jsonb en leest het resultaat opnieuw in.
 // Schrijft zelf zijn fout.
 func (s *Server) storedParams(w http.ResponseWriter, r *http.Request, p opParams) (opParams, bool) {
@@ -422,6 +478,10 @@ func (s *Server) storedParams(w http.ResponseWriter, r *http.Request, p opParams
 	}
 	if err != nil {
 		writeInternal(w, s.log, err)
+		return p, false
+	}
+	if len(normalized) > maxOperationParams {
+		writeError(w, s.log, CodeSessionInvalid, "params too large", nil)
 		return p, false
 	}
 	out, err := decodeParams(normalized)

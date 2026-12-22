@@ -234,14 +234,31 @@ zoals de gewone leesroute van die resource dat doet. Dat zijn de `summary`, de l
   haar gedeeld kreeg of iedereen als ze `everyone` is. Een beheerder heeft hier geen voorrang;
 - overige persoonlijke data (favorieten, beoordelingen, trackvoorkeuren, kijkstatus, downloads,
   kijkgeschiedenis, delen van activiteit, een eigen sessie, een nieuwe eigen lijst): alleen de
-  gebruiker zelf, met elk van zijn credentials;
+  gebruiker zelf, met elk van zijn credentials. Een verwijderde lijst (`deleteCollection`,
+  `deletePlaylist` na uitvoeren) blijft voor de voorbereider leesbaar zolang hij leest met dezelfde
+  soort credential als waarmee hij voorbereidde (sessie of API-token); hij bezat haar bij
+  voorbereiden, dus hij ziet niets nieuws (herreview 3 m1). Iedereen anders ziet dan neutraal;
 - beheerdata van klasse b en c (bibliotheken, metadata, gebruikers, rechten, jobs, back-ups,
   instellingen, de sessie van een ander): wie beheerder is met rol en bereik (een sessie, of een
   API-token met bereik `admin`), zoals `requireAdmin`.
 
 Binnen een leesbare operation krijgt elke resource ook zelf deze toets: de titel van een item ziet
 alleen wie zijn bibliotheek mag zien, anders staat er de soort (`item`). De `summary` maakt de
-server per lezer opnieuw uit de vaste zin en dat label.
+server per lezer opnieuw uit de vaste zin en dat label. De toets is fail-closed: elk soort resource
+heeft een eigen regel, en een soort zonder regel is voor niemand leesbaar (herreview 3 S1).
+
+| `resources[].kind` | Leesbaar label voor | Zoals |
+| --- | --- | --- |
+| `item` | wie de bibliotheek van het item mag zien | `GET /items/{id}` |
+| `library` | wie de bibliotheek mag zien | `GET /libraries` (gefilterd op recht) |
+| `collection`, `playlist` | wie haar ziet (`visibleClause`); na verwijderen de voorbereider zoals hierboven | `GET /collections/{id}`, `GET /playlists/{id}` |
+| `user` | de gebruiker zelf, of beheer | `GET /users/me`, `GET /users` |
+| `session` | de eigenaar van de sessie, ook als ze ingetrokken is, of beheer | `GET /sessions`, `GET /sessions?user_id=` |
+| `history` | de gebruiker zelf | `GET /history` |
+| `job`, `backup`, `settings` | beheer | `GET /jobs`, `GET /backups/{backup_id}`, `GET /settings` |
+| elke andere | niemand | |
+
+"Beheer" is steeds rol owner of admin met een sessie of een API-token met bereik `admin`.
 
 Kan de lezer de doelresource langs de gewone route niet lezen (die route zou hem 404 of 403
 geven), dan krijgt hij de neutrale weergave: `id`, `capability`, `class`, `state`, `actor`,
@@ -260,7 +277,17 @@ de klassering, en wordt er niets opgeslagen of getoond: een lijst buiten zicht g
 (elke schrijfroute op een lijst eist de eigenaar), en het geheugen met een API-token of met rol
 `restricted` `403 memory.not_permitted`. Een beheerder bereidt dus niets voor op een privécollectie
 of privé-afspeellijst van een lid. `from` toont daardoor alleen wat de voorbereider langs de
-gewone leesroute ziet.
+gewone leesroute ziet. Voor `revokeSession` geldt de regel van `DELETE /sessions/{id}`: alleen een
+actieve sessie, van de voorbereider zelf of met beheer. Al het andere (een sessie van een ander,
+actief of ingetrokken, een eigen ingetrokken sessie of een onbekend id) geeft
+`404 auth.session_not_found`, dezelfde fout als die route, zodat `prepareOperation` niet verraadt
+of een id bestaat (herreview 3 S1). De klassering kent ook een ingetrokken sessie: die van een
+ander is altijd klasse c, ook voor de gate op `DELETE /sessions/{id}`.
+
+Deze toets en de rechtencontrole op klasse en credential gaan vóór elke normalisatie of opslag van
+params: wie de capability niet mag voorbereiden (bijvoorbeeld een API-token met bereik `read`),
+krijgt `404 operation.not_found` zonder dat de server params door de database haalt (herreview 3
+S2).
 
 De regel geldt voor elk antwoord dat een operation bevat: `prepareOperation`, `listOperations`,
 `getOperation`, `approveOperation`, `executeOperation`, `cancelOperation`, en via MCP dezelfde
@@ -285,6 +312,16 @@ preview, `params_hash` en revisie rekent de server bij voorbereiden met precies 
 bij goedkeuren en uitvoeren op de opgeslagen params hetzelfde uitkomen (herreview 2 R4). Params die
 jsonb niet opslaat, zoals een NUL (`\u0000`) in een sleutel of waarde, geven
 `400 session.invalid` (m1).
+
+**Grens op getallen in params (herreview 3 S2).** jsonb slaat `1e131000` compact op maar schrijft
+het uit als 131.000 cijfers. Daarom weigert `prepareOperation` met `400 session.invalid`, vóór elke
+andere stap, elk getal in params (op elke diepte, ook in `query`) waarvan het literal langer is dan
+40 tekens, of dat een exponent heeft waarbij de lengte van het literal plus de absolute waarde van
+de exponent meer is dan 40. Zo komen `1e131000`, `-1e131000`, `1E400`, `1e-41` en een decimaal met
+60 nullen er niet in; `9007199254740993` (2^53+1), `1e3`, `1e36` en `-12.5` wel. De MCP-laag
+(body tot 264 KiB) gaat langs dezelfde handler en dus dezelfde grens; een getal boven float64
+weigert de MCP-laag al bij het lezen van de argumenten. Ook de genormaliseerde params zijn ten
+hoogste 256 KiB.
 
 `WebAuthnAssertion`, `PasskeyRegistrationOptions` en `Passkey` volgen de WebAuthn Level 2-vorm
 (`id`, `rawId`, `response.clientDataJSON`, `response.authenticatorData`, `response.signature`,
@@ -421,6 +458,13 @@ stilletjes breekt:
   volgorde schrijft, kan een deadlock geven; Postgres breekt er dan één af. Treft dat het
   uitvoeren, dan volgt een 500 en blijft de operation `approved`, zodat opnieuw uitvoeren kan.
   Er gaat geen data verloren; niet gebouwd.
+- Bekend restpunt (herreview 3 m2): bij een capability op een item die de voorbereider zelf mag
+  lezen (`setFavorite` en de andere van klasse a) bindt `preview_revision` de toestand van het item
+  (bestaat niet, of titel, bibliotheek en tijdstip). Wie `params_hash` en het algoritme kent, kan
+  daaruit, of met `expected_revision` (409 tegen 200), afleiden of een item-id bestaat in een
+  bibliotheek waar hij geen recht op heeft. De gewone route geeft in beide gevallen 404. Er lekt
+  geen titel of andere waarde, alleen het bestaan van een id dat hij al moet kennen.
+  Mogelijke fix: voor een onleesbaar item alleen het id in de revisie binden. Niet gebouwd.
 
 ## 10. MCP
 

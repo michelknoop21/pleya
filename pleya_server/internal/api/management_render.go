@@ -115,20 +115,32 @@ func (s *Server) readsTarget(ctx context.Context, reader actor, c capability, op
 		}
 		_, err := s.listAccess(ctx, ref.kind, reader.userID, rid)
 		if errors.Is(err, catalog.ErrNotFound) {
-			return false, nil
+			return preparerSeesGoneList(reader, op), nil
 		}
 		return err == nil, err
 	}
 	return false, nil
 }
 
-// resourceReadable zegt of reader het label van één resource mag zien. De
-// doelresource zelf is al door readsTarget gegaan; dit gaat over de rest, zoals
-// het item in removeCollectionItem of de titel bij setFavorite: een titel ziet
-// alleen wie haar bibliotheek mag zien (authorizeLibrary).
-func (s *Server) resourceReadable(ctx context.Context, reader actor, res PreviewResourceWire) (bool, error) {
+// preparerSeesGoneList is herreview 3 m1: bestaat de lijst niet meer (de
+// operation verwijderde haar, of de eigenaar deed dat langs de route), dan
+// houdt de voorbereider zijn eigen opgeslagen weergave, mits hij leest met
+// dezelfde soort credential als waarmee hij voorbereidde (sessie of
+// API-token). Bij voorbereiden eiste preparerReachesTarget dat hij de lijst
+// bezat, en een lijst wisselt niet van eigenaar; hij ziet dus niets wat hij
+// toen niet zag. Iedereen anders krijgt bij een verdwenen lijst neutraal.
+func preparerSeesGoneList(reader actor, op operations.Operation) bool {
+	return reader.userID == op.ActorUserID && reader.viaAPIToken == (op.CredentialScope != nil)
+}
+
+// resourceReadable zegt of reader het label van één resource mag zien, met de
+// regel van de gewone leesroute van dat type. De regel is fail-closed: elk
+// type heeft hieronder een eigen tak, en een type zonder tak is onleesbaar
+// (herreview 3 G1, S1). De tabel staat in contractvoorstel §5.
+func (s *Server) resourceReadable(ctx context.Context, reader actor, op operations.Operation, res PreviewResourceWire) (bool, error) {
 	switch resourceKind(res.Kind) {
 	case resItem:
+		// GET /items/{id}: alleen met recht op de bibliotheek (authorizeLibrary).
 		if s.opts.Catalog == nil {
 			return false, nil
 		}
@@ -151,17 +163,42 @@ func (s *Server) resourceReadable(ctx context.Context, reader actor, res Preview
 		}
 		return s.mayAccessLibrary(ctx, reader.userID, libID)
 	case resCollection, resPlaylist:
+		// GET /collections/{id}, GET /playlists/{id}: visibleClause.
 		_, err := s.listAccess(ctx, resourceKind(res.Kind), reader.userID, res.ID)
 		if errors.Is(err, catalog.ErrNotFound) {
-			return false, nil
+			return preparerSeesGoneList(reader, op), nil
 		}
 		return err == nil, err
 	case resUser:
+		// GET /users/me of GET /users/{id} (requireAdmin).
 		return res.ID == reader.userID.String() || reader.canAdminister(), nil
+	case resSession:
+		// GET /sessions: de eigen sessies, met ?user_id= die van een ander
+		// alleen voor canAdminister (matrixregel 15). Een ingetrokken sessie
+		// houdt haar eigenaar; een onbekende is onleesbaar.
+		if s.opts.Operations == nil {
+			return false, nil
+		}
+		sessionID, err := id.Parse(res.ID)
+		if err != nil {
+			return false, nil
+		}
+		owner, _, err := s.resources(ctx).SessionOwner(ctx, sessionID)
+		if errors.Is(err, operations.ErrNotFound) {
+			return false, nil
+		}
+		if err != nil {
+			return false, err
+		}
+		return owner == reader.userID || reader.canAdminister(), nil
+	case resHistory:
+		// GET /history: alleen de eigen geschiedenis; het id is de gebruiker.
+		return res.ID == reader.userID.String(), nil
+	case resJob, resBackup, resSettings:
+		// GET /jobs, GET /backups/{id}, GET /settings: requireAdmin.
+		return reader.canAdminister(), nil
 	}
-	// job, backup, session, settings, history: alleen in capabilities waarvan
-	// readsTarget de lezer al tot beheerder of tot de eigenaar beperkte.
-	return true, nil
+	return false, nil
 }
 
 func (s *Server) mayAccessLibrary(ctx context.Context, user, libraryID id.ID) (bool, error) {
@@ -247,7 +284,7 @@ func (s *Server) fullPreviewFor(ctx context.Context, reader actor, op operations
 		Loses: c.loses, Changes: stored.Changes,
 	}
 	for _, res := range stored.Resources {
-		ok, err := s.resourceReadable(ctx, reader, res)
+		ok, err := s.resourceReadable(ctx, reader, op, res)
 		if err != nil {
 			return false, OperationPreviewWire{}, err
 		}
@@ -324,6 +361,9 @@ func (s *Server) preparerReachesTarget(w http.ResponseWriter, r *http.Request, a
 		}
 		return true
 	}
+	if c.name == "revokeSession" {
+		return s.preparerReachesSession(w, r, a, p)
+	}
 	ref := listResource(c)
 	if ref == nil {
 		return true
@@ -340,6 +380,34 @@ func (s *Server) preparerReachesTarget(w http.ResponseWriter, r *http.Request, a
 		// Elke schrijfroute op een lijst eist de eigenaar (editList).
 		s.writeListError(w, catalog.ErrListNotOwner)
 		return false
+	}
+	return true
+}
+
+// preparerReachesSession is R3 voor revokeSession, met de regel van
+// DELETE /sessions/{id}: alleen een actieve sessie, van de aanvrager zelf of
+// met canAdminister. Al het andere (een sessie van een ander, actief of
+// ingetrokken, een eigen ingetrokken sessie, een onbekend id) geeft dezelfde
+// 404 session.not_found als die route, zodat prepare geen oracle is
+// (herreview 3 G1, S1).
+func (s *Server) preparerReachesSession(w http.ResponseWriter, r *http.Request, a actor, p opParams) bool {
+	notFound := func() bool {
+		writeError(w, s.log, CodeSessionNotFound, "not found", nil)
+		return false
+	}
+	sessionID, err := id.Parse(p.Path["id"])
+	if err != nil || s.opts.Operations == nil {
+		return notFound()
+	}
+	owner, active, err := s.resources(r.Context()).SessionOwner(r.Context(), sessionID)
+	switch {
+	case errors.Is(err, operations.ErrNotFound):
+		return notFound()
+	case err != nil:
+		writeInternal(w, s.log, err)
+		return false
+	case !active, owner != a.userID && !a.canAdminister():
+		return notFound()
 	}
 	return true
 }
