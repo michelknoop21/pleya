@@ -69,6 +69,8 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     final applied = <UnifiedCatalogFilterSelection>[];
+    // A sheet takes its capabilities when it opens, so a second render opens a new one.
+    await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(
       TranslationProvider(
         child: MaterialApp(

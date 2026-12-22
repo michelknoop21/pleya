@@ -46,6 +46,7 @@ import '../../services/unified_catalog/mobile_media_source_picker_route.dart';
 import '../../services/unified_catalog/unified_artwork_prefetcher.dart';
 import '../../services/unified_catalog/unified_catalog_snapshot.dart';
 import 'mobile_catalog_widgets.dart';
+import '../../media/library_menu_definition.dart';
 import '../../services/unified_catalog/catalog_visit.dart';
 import '../../services/unified_catalog/library_menu_support.dart';
 import '../../services/unified_catalog/source_cursor.dart';
@@ -230,6 +231,14 @@ class _MobileCatalogScreenState extends State<MobileCatalogScreen> {
     // What a visit clears back to: the filter it opened on as it stands now,
     // without a library or server that has gone since the row was made.
     if (override != null) _visitEntry = pruned;
+    // A stored HDR or Director only runs once the servers have named it: with
+    // no answer from an earlier opening, wait for this one, briefly, so the
+    // first merge is the filtered one.
+    final answered = _refreshMenuSupport(_catalog.eligibleLibraries.where(pruned.filters.selects).toList());
+    if (_menuSupport == null && _needsMenuSupport(pruned.filters)) {
+      await answered.timeout(const Duration(seconds: 3), onTimeout: () {});
+      if (!mounted) return;
+    }
     // Titles added while this page was closed take their place now, before
     // the grid is built; see `TvUnifiedCatalogScreen._restorePreferences`.
     if (_runsWantedQuery) {
@@ -259,23 +268,46 @@ class _MobileCatalogScreenState extends State<MobileCatalogScreen> {
   LibraryMenuSupport? _menuSupport;
   String? _menuSupportFor;
 
-  Future<void> _refreshMenuSupport(List<CatalogLibrary> libraries) async {
-    final key = ([for (final l in libraries) buildGlobalKey(l.serverId, l.libraryId)]..sort()).join('|');
-    if (key == _menuSupportFor) return;
+  /// The answer still on its way, which a sheet waits for before it opens:
+  /// a sheet cannot be handed new capabilities once it is up.
+  Future<void>? _menuSupportLoad;
+
+  /// The last answer per kind and set of libraries, for as long as the app
+  /// runs. This page is a pushed route, so without it every opening would run
+  /// a stored HDR or Director unfiltered until the servers had answered again.
+  static final Map<String, LibraryMenuSupport?> _menuSupportKnown = {};
+
+  String _menuSupportKey(Iterable<CatalogLibrary> libraries) =>
+      '${widget.kind.mediaKind.id}:${([for (final l in libraries) buildGlobalKey(l.serverId, l.libraryId)]..sort()).join('|')}';
+
+  /// Whether the stored choice needs the servers' answer to run at all.
+  bool _needsMenuSupport(UnifiedCatalogFilterSelection filters) =>
+      filters.mediaFilter != null || filters.extraFilter != null || filters.serverFilters.isNotEmpty;
+
+  Future<void> _refreshMenuSupport(List<CatalogLibrary> libraries) {
+    final key = _menuSupportKey(libraries);
+    if (key == _menuSupportFor) return _menuSupportLoad ?? Future<void>.value();
     _menuSupportFor = key;
+    if (_menuSupportKnown.containsKey(key)) _menuSupport = _menuSupportKnown[key];
+    return _menuSupportLoad = _loadMenuSupport(key, libraries);
+  }
+
+  Future<void> _loadMenuSupport(String key, List<CatalogLibrary> libraries) async {
     final manager = context.read<MultiServerProvider>().serverManager;
     final support = await loadLibraryMenuSupport(
       libraries: libraries,
       kind: widget.kind.mediaKind,
       clientFor: manager.getClient,
     );
+    _menuSupportKnown[key] = support;
     if (!mounted || key != _menuSupportFor) return;
     // Only an answer that changes what this page asks for restarts the merge:
     // two pages on one catalog would otherwise take turns putting their own
     // query back.
     final before = _wantedQuery(_preferences.filters);
     setState(() => _menuSupport = support);
-    if (_wantedQuery(_preferences.filters) != before) await _applyQuery();
+    // Before the stored setup is in, [_restorePreferences] starts the merge.
+    if (_preferencesLoaded && _wantedQuery(_preferences.filters) != before) await _applyQuery();
   }
 
   UnifiedCatalogFilterSelection get _effectiveFilters => _preferences.filters.constrainedTo(_capabilities);
@@ -344,6 +376,8 @@ class _MobileCatalogScreenState extends State<MobileCatalogScreen> {
   /// `OverlaySheetController.of`, which only looks upward. See the note on the
   /// host in [build] (CAT9).
   Future<void> _openSort(BuildContext sheetContext) async {
+    await _menuSupportAnswered();
+    if (!mounted || !sheetContext.mounted) return;
     final result = await showMobileCatalogSortSheet(
       sheetContext,
       current: _preferences.effectiveSort(_capabilities),
@@ -353,7 +387,15 @@ class _MobileCatalogScreenState extends State<MobileCatalogScreen> {
     await _updatePreferences(_preferences.copyWith(sort: result));
   }
 
+  /// Waits, briefly, for the servers to say what they list.
+  Future<void> _menuSupportAnswered() async {
+    final load = _menuSupportLoad;
+    if (load != null) await load.timeout(const Duration(seconds: 3), onTimeout: () {});
+  }
+
   Future<void> _openFilters(BuildContext sheetContext, {required MobileCatalogFilterSection initialSection}) async {
+    await _menuSupportAnswered();
+    if (!mounted || !sheetContext.mounted) return;
     final result = await showMobileCatalogFiltersSheet(
       sheetContext,
       selection: _preferences.filters,
@@ -423,7 +465,20 @@ class _MobileCatalogScreenState extends State<MobileCatalogScreen> {
       final years = filters.years.toList()..sort();
       parts.add(years.length == 1 ? '${years.first}' : '${years.first}-${years.last}');
     }
+    if (filters.decades.isNotEmpty) {
+      parts.add([for (final decade in filters.decades.toList()..sort()) '${decade}s'].join(', '));
+    }
     if (filters.officialRatings.isNotEmpty) parts.add(contentRatingLabels(filters.officialRatings).join(', '));
+    // The choices the phone shares with the TV side panel since F1, worded as
+    // its tags word them: the category's name, since on Plex its values are ids.
+    final capabilities = _capabilities;
+    if (filters.mediaFilter case final media?) parts.add(libraryQuickFilterLabel(media));
+    if (filters.extraFilter case final key?) {
+      parts.add(capabilities.extraFilters.where((e) => e.key == key).map((e) => e.label).firstOrNull ?? key);
+    }
+    for (final key in filters.serverFilters.keys.toList()..sort()) {
+      parts.add(capabilities.serverCategories.where((c) => c.key == key).map((c) => c.label).firstOrNull ?? key);
+    }
     return parts.isEmpty ? null : parts.join(' · ');
   }
 

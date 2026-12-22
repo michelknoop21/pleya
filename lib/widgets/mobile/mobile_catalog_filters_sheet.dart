@@ -44,7 +44,7 @@ import '../overlay_sheet.dart';
 import '../tv/tv_catalog_filter_model.dart';
 
 /// Which category the sheet opens on. [servers] is what "Alle bronnen"
-/// promises; the other four are all reachable from "Filters".
+/// promises; the others are all reachable from "Filters".
 enum MobileCatalogFilterSection {
   status,
   genre,
@@ -157,19 +157,6 @@ class _MobileCatalogFiltersSheetState extends State<MobileCatalogFiltersSheet> {
     _activeId = _knownIds.contains(widget.initialSection.name) ? widget.initialSection.name : _knownIds.first;
     _model.addListener(_modelChanged);
     if (widget.capabilities.supportsMetadataFilters) unawaited(_model.loadOptions());
-  }
-
-  @override
-  void didUpdateWidget(MobileCatalogFiltersSheet oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    // What the servers can do may change while the sheet is up.
-    _model
-      ..capabilities = widget.capabilities
-      ..libraries = widget.libraries;
-    _keepActiveRow();
-    if (widget.capabilities.supportsMetadataFilters && !oldWidget.capabilities.supportsMetadataFilters) {
-      unawaited(_model.loadOptions());
-    }
   }
 
   @override
