@@ -17,6 +17,46 @@ Roadmap A-06, branch `claude/app-nul-van-nul`.
   blijft zo gezien als er een aflevering verdwijnt.
 - Heeft een titel op een server geen afleveringen en op een andere wel, dan telt de gevulde kopie.
 
+## [2026-12-22] Meer info in Verder kijken opent de titel (Apple TV)
+
+Roadmap A-11, CW-INFO1, branch `claude/oude-fixes-1`. Overgenomen uit PR #602.
+
+- Lang Select op een aflevering in Verder kijken en dan Meer info opent de serie, op de juiste
+  aflevering. Het begon eerst af te spelen.
+- Terug zet de focus weer op dezelfde kaart. Dat geldt ook in het volledige overzicht.
+- Korte Select is niet veranderd: een film opent zijn pagina, een aflevering volgt de instelling
+  Aflevering-actie.
+- Na een verversing blijft een kaart in zijn eigen groep van het overzicht staan (Hervatten of
+  Volgende afleveringen).
+- Niet gedraaid: tvOS-simulator en Apple TV.
+
+## [2026-12-22] Big P zegt wanneer een controle zijn limiet haalde
+
+Roadmap BP-09, BP-DOCTOR-LIMIT, branch `claude/oude-fixes-1`. Overgenomen uit PR #348.
+
+- Een te grote bibliotheekcontrole stopt na 100 aanvragen. Big P zegt dat nu en vraagt om een
+  kleiner deel van de bibliotheek, in plaats van "probeer het opnieuw". In alle zestien talen.
+
+## [2026-12-22] Unified: één kaart als een serie per server anders heet
+
+Roadmap A-07, FOLLOWUP-1110-CW, DEC-XXX (De titel beslist in de gedeelde identiteitsketen niet meer
+of twee kopieën vergeleken worden), branch `claude/oude-fixes-1`. Overgenomen uit PR #663.
+
+- "La Casa de Papel" op de ene server en "Money Heist" op de andere is één kaart in Verder kijken
+  als het nummer van de serie gelijk is. Zonder gelijk nummer blijven het twee kaarten.
+- Een Plex-bibliotheek op een oude agent telt nu mee met het nummer uit haar guid.
+- Verwante titels, het huboverzicht, afspeellijsten en collecties van Plex sturen de nummers mee.
+- Verder kijken zoekt nummers één keer per half uur op en wacht niet eindeloos op een trage server:
+  hooguit 3 seconden per antwoord en 5 seconden aan nieuwe vragen per rij.
+- De focus en Terug blijven op dezelfde kaart als een tweede server erbij komt of wegvalt, ook bij
+  Jellyfin en Pleya Server.
+- Verdwijnt de kaart waar je op staat uit een Home-rij, dan gaat de focus naar de kaart waarin hij
+  opging of naar de buurkaart. Eerst sprong de volgende druk naar de hero.
+- Tijdens het afspelen ververst Verder kijken alleen nog bij het begin en het einde, niet bij elke
+  voortgangsmelding (A-06; gemeten: 92 keer in 68 minuten).
+- Een lokale map en Pleya Share voegen niet samen. iPad, Android-tablet en desktop tonen in Home-rijen en
+  zoeken nog losse kaarten (A-17).
+
 ## [2026-12-22] iPhone-speler: één paneel voor ondertitels, audio en kwaliteit
 
 Keuze 5 van de UI-herziening van december (scherm I8), Roadmap A-10, branch

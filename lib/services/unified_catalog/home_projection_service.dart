@@ -33,7 +33,9 @@ import '../../providers/home_layout_provider.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/continue_watching_order.dart';
 import '../../utils/external_ids.dart';
+import 'continue_watching_card_ids.dart';
 import 'grouping_service.dart';
+import 'identity_lookup_cache.dart';
 import 'identity_resolver.dart';
 
 class HomeProjectionService {
@@ -41,7 +43,19 @@ class HomeProjectionService {
     required this.fetchExternalIds,
     this.maxConcurrentFetches = 4,
     this.trustStoredIdentity = storedIdentityIsSafe,
-  });
+    ContinueWatchingCardIds? cardIds,
+    this.now = DateTime.now,
+  }) : _cardIds = cardIds ?? ContinueWatchingCardIds();
+
+  /// Shared with the aggregation in production, see [ContinueWatchingCardIds].
+  final ContinueWatchingCardIds _cardIds;
+
+  /// See [ContinueWatchingCardIds.successorOf].
+  String? continueWatchingSuccessorOf(String groupId) => _cardIds.successorOf(groupId);
+
+  /// The clock of the row budget. A seam for tests.
+  final DateTime Function() now;
+
   final bool Function(MediaItem) trustStoredIdentity;
 
   /// Same shape `data_aggregation_service.dart` hands
@@ -288,16 +302,17 @@ class HomeProjectionService {
     if (onDeck.isEmpty) return const [];
 
     final resolver = UnifiedIdentityResolver(
-      fetchExternalIds: fetchExternalIds,
+      fetchExternalIds: withinRowBudget(fetchExternalIds, now: now),
       maxConcurrentFetches: maxConcurrentFetches,
       trustStoredIdentity: trustStoredIdentity,
     );
+    final lookupKeys = continueWatchingLookupKeys(onDeck);
     final evidence = await resolver.resolveEvidence([
-      for (final item in onDeck)
+      for (final (i, item) in onDeck.indexed)
         ResolvableItem(
           item: item,
           scope: continueWatchingScope(item) ?? '',
-          bucketKeyOverride: continueWatchingBucketKey(item),
+          bucketKeyOverride: lookupKeys[i],
           externalIdTarget: continueWatchingExternalIdTarget(item),
           // An episode/season row's external ids are fetched from its
           // *series*, so they are narrowed to the exact row before they
@@ -329,12 +344,18 @@ class HomeProjectionService {
       candidates.add(GroupingCandidate(source: source, evidence: evidence[i]));
     }
 
-    final groups = oneContinueWatchingCardPerSeries(
-      groupUnifiedMediaSources(
-        candidates,
-        allowWeakFallback: false,
-      ).where((group) => isContinueWatchingEligible(continueWatchingItemOf(group))).toList(),
-      evidenceBySourceKey,
+    final droppedInto = <UnifiedMediaGroup, List<UnifiedMediaGroup>>{};
+    final groups = withContinueWatchingCardIds(
+      oneContinueWatchingCardPerSeries(
+        groupUnifiedMediaSources(
+          candidates,
+          allowWeakFallback: false,
+        ).where((group) => isContinueWatchingEligible(continueWatchingItemOf(group))).toList(),
+        evidenceBySourceKey,
+        droppedInto: droppedInto,
+      ),
+      _cardIds,
+      droppedInto: droppedInto,
     );
     _logSeparatedBuckets(groups, evidenceBySourceKey);
     return _inContinueWatchingOrder(groups);

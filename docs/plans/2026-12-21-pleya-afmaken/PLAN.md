@@ -180,6 +180,39 @@ stand op de Apple TV, zodat grove fouten opvallen bij gewoon gebruik. Dat is gee
 - Geen protocolwijziging zonder open venster (door Michel, of volgens het mandaatbesluit). Voor wat tests en tooling mogen raken geldt
   AGENTS.md (Always retain) ongewijzigd.
 
+### Aanvulling, 22 december 2026
+
+Na een terugblik op de sessie van 21 en 22 december zei Michel "Is goed" op vier punten. Die staan
+hieronder onder "Akkoord van Michel". Wat onder "Uitwerking van de regie" staat is de invulling
+daarvan; Michel heeft die niet apart gezien en kan haar terugdraaien. AGENTS.md blijft boven dit
+plan staan.
+
+**Akkoord van Michel**
+
+1. Fouten die al bestonden gaan naar een lijst voor na de release, tenzij hij er last van heeft.
+2. Eerst de open PR's dicht, daarna nieuw werk.
+3. Pas melden als de review binnen is.
+4. Alle open vragen in [VOOR-MICHEL.md](VOOR-MICHEL.md).
+
+**Uitwerking van de regie**
+
+- **Bij punt 1.** Het gaat alleen om bevindingen buiten de diff van de branch: code die de branch
+  niet wijzigt en niet erger maakt. Voor alles binnen de diff geldt "Fix and close" uit AGENTS.md
+  ongewijzigd. Een bevinding buiten de diff wordt toch nu opgelost als Michel er last van heeft of
+  erom vroeg, als zij security, safety, data-integriteit of een projectinvariant raakt, als zij
+  een releasegate of een open roadmap-werkpakket blokkeert, of als de branch in zijn besluit of
+  changelog belooft dat de fout weg is. De rest krijgt een regel "na release" in het register van
+  zijn domein; heeft het domein geen register, dan in
+  [`docs/unified-2026-closure.md`](../../unified-2026-closure.md).
+- **Bij punt 2.** Een stroom begint geen nieuwe bouwbranch zolang die stroom zelf een PR heeft die
+  op een fixronde of review wacht. Dat is de WIP-regel uit de roadmap (Roadmap rules), niet een
+  nieuwe grens; het maximum blijft drie stromen.
+- **Bij punt 3.** Wat een bouwer over zijn eigen werk zegt heet tegenover Michel "gebouwd, nog niet
+  nagekeken" tot een onafhankelijke review het bevestigt. Per bundel krijgt hij één verslag.
+- **Opdrachten aan bouwers** noemen vooraf de lastige gevallen die de reviewer zal proberen. De
+  testomvang blijft die van AGENTS.md: gerichte tests, en breder zodra de wijziging gedeelde code
+  raakt of gerichte tests breekt.
+
 ## Klaar is
 
 Elk werkpakket in de roadmap is gereed met het bewijs dat zijn register eist, of heeft een benoemd

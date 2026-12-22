@@ -1683,5 +1683,10 @@
     "controls": "Kontroller",
     "diagnostics": "Diagnostikk",
     "activeProfile": "Aktiv profil"
+  },
+  "assistant": {
+    "ends": {
+      "checkLimit": "Kontrollen nådde grensen før alt var gjennomgått. Spør om en mindre del av biblioteket."
+    }
   }
 }
