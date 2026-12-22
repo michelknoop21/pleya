@@ -649,10 +649,15 @@ void main() {
           expect(verifyPin('0000', child.pinHash!), isFalse);
         }
         final borrowed = await profileConnections.listForProfile(seeded['profileId']! as String);
-        state = [all.map((p) => p.displayName).toList(), borrowed.map((pc) => pc.connectionId).toList()];
+        state = [
+          all.map((p) => p.displayName).toList(),
+          borrowed.map((pc) => pc.connectionId).toList(),
+          borrowed.map((pc) => pc.borrowed).toList(),
+        ];
       });
       expect(state[0], containsAll(<String>[owner.displayName, 'Kind']));
       expect(state[1], [signinResult['connectionId']]);
+      expect(state[2], [true], reason: 'the seeded profile must not carry the lender\'s rights');
       expect(activeProfile.activeId, owner.id, reason: 'seeding must not switch profiles');
     });
   }
