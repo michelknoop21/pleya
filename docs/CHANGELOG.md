@@ -4,6 +4,22 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-22] Unified: hetzelfde bestand op twee servers is dezelfde aflevering
+
+DEC-XXX (Hetzelfde bestand is dezelfde aflevering; op speelduur alleen wordt niets beslist), Roadmap
+A-07 onder A-26, branch `claude/aflevering-afdruk`. Twee reviewrondes; niet op een echte server gemeten.
+
+- Zeggen nummers en datums niets over twee afleveringen op hetzelfde nummer, en hebben beide servers
+  hetzelfde bestand (grootte op de byte, duur binnen een seconde, op één rij per lijst), dan geldt dat
+  als bewijs. Merkbaar bij Specials tussen Plex, Jellyfin en Emby: dezelfde Special kan nu van server
+  wisselen en meedoen bij een markering. Een eigen nummer of datum gaat altijd voor.
+- Voor Pleya Server en de lokale map verandert er niets: die sturen geen grootte of geen duur.
+- Geprobeerd en geschrapt: afleveringen herkennen aan de speelduren van een seizoen. Bij het markeren
+  van een seizoen gingen goede markeringen verloren en kwamen er in zeldzame gevallen foute bij; dat
+  was met speelduur alleen niet dicht te krijgen. De reden en de cijfers staan in het besluit.
+- Acceptatietest in de repo: 1.500 verzonnen seizoenen op drie servers, 0 goede markeringen verloren en
+  0 foute erbij tegenover het gedrag zonder deze regel.
+
 ## [2026-12-22] Ondertitelgrootte: tekst die als ASS binnenkomt volgt de gekozen grootte
 
 Roadmap A-12, branch `claude/ondertitel-grootte`, registerregel PLR-SUBKIND-1222 in

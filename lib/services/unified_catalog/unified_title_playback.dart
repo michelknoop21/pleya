@@ -219,22 +219,32 @@ class UnifiedTitlePlayback {
   }
 
   /// The [copies] of [like] that can all be one episode, in their own order. A
-  /// proven copy goes first, then the source order: [like] can be a row without
-  /// dates or numbers, which two different episodes both fit.
+  /// copy proven on a number or a date goes first, then one that is the same
+  /// file, then the source order: [like] can be a row without dates or
+  /// numbers, which two different episodes both fit.
   static List<ListedCopy> _coherent(
     MediaItem like,
     SourceEpisodes? own,
     List<ListedCopy> copies, {
     bool proven = false,
   }) {
-    final matches = [
+    // 0: proven, 1: the same file, 2: unknown, null: different.
+    final ranks = [
       for (final c in copies)
-        c.item.globalKey == like.globalKey ? EpisodeMatch.same : SourceEpisodes.match(like, own, c.item, c.list),
+        if (c.item.globalKey == like.globalKey ||
+            SourceEpisodes.matchOnProof(like, own, c.item, c.list) == EpisodeMatch.same)
+          0
+        else
+          switch (SourceEpisodes.match(like, own, c.item, c.list)) {
+            EpisodeMatch.same => 1,
+            EpisodeMatch.unknown => 2,
+            EpisodeMatch.different => null,
+          },
     ];
     final kept = <int>{};
-    for (final wanted in [EpisodeMatch.same, if (!proven) EpisodeMatch.unknown]) {
+    for (final rank in [0, 1, if (!proven) 2]) {
       for (final (i, copy) in copies.indexed) {
-        if (matches[i] != wanted) continue;
+        if (ranks[i] != rank) continue;
         final fits = kept.every(
           (k) => SourceEpisodes.match(copies[k].item, copies[k].list, copy.item, copy.list) != EpisodeMatch.different,
         );
