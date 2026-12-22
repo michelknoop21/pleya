@@ -120,6 +120,10 @@ class PlexLibraryQueryTranslator implements LibraryQueryTranslator {
   }
 }
 
+/// Values of a year or an ad-hoc field: Plex's comma, or the separator of a
+/// choice made in the filter sheet.
+final RegExp _plexOrChosenSeparator = RegExp('[,$libraryFilterValueSeparator]');
+
 /// Inverse of [PlexLibraryQueryTranslator.toQueryParameters]: build a neutral
 /// [LibraryQuery] from the legacy Plex-style `Map<String,String>` filter map.
 ///
@@ -134,10 +138,6 @@ class PlexLibraryQueryTranslator implements LibraryQueryTranslator {
 ///
 /// `libraryKind` overrides any `type=` entry — both can be sources of truth
 /// in the existing browse tab and the explicit argument wins.
-/// Values of a numeric or id field: Plex's comma, or the separator of a choice
-/// made in the filter sheet.
-final RegExp _plexOrChosenSeparator = RegExp('[,$libraryFilterValueSeparator]');
-
 LibraryQuery libraryQueryFromPlexMap({
   required Map<String, String> map,
   MediaKind? libraryKind,

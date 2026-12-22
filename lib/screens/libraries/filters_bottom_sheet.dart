@@ -24,6 +24,9 @@ class FiltersBottomSheet extends StatefulWidget {
   /// Called instead of [onFiltersChanged] for a change that leaves the sheet
   /// open: a value ticked inside a category.
   final void Function(Map<String, String> filters)? onFiltersChangedWhileOpen;
+
+  /// Called once when the sheet goes away, however it was closed.
+  final VoidCallback? onClosed;
   final String serverId;
   final String libraryKey;
   final VoidCallback? onBack;
@@ -45,6 +48,7 @@ class FiltersBottomSheet extends StatefulWidget {
     required this.selectedFilters,
     required this.onFiltersChanged,
     this.onFiltersChangedWhileOpen,
+    this.onClosed,
     required this.serverId,
     required this.libraryKey,
     this.onBack,
@@ -80,6 +84,7 @@ class _FiltersBottomSheetState extends State<FiltersBottomSheet> {
 
   @override
   void dispose() {
+    widget.onClosed?.call();
     _valuesScrollController.dispose();
     _initialFocusNode.dispose();
     super.dispose();

@@ -776,6 +776,12 @@ class _LibraryBrowseTabState extends BaseLibraryTabState<MediaItem, LibraryBrows
       }
 
       // Notify parent
+      if (!preserveFocus) {
+        _focusOwedAfterFilterSheet = false;
+      } else if (_focusOwedAfterFilterSheet && !_filterSheetOpen) {
+        // The sheet closed while this load was still out.
+        _filterSheetClosed();
+      }
       if (!preserveFocus && widget.onDataLoaded != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           widget.onDataLoaded!();
@@ -1077,13 +1083,34 @@ class _LibraryBrowseTabState extends BaseLibraryTabState<MediaItem, LibraryBrows
       // A value ticked in a category: the sheet stays open for the next one,
       // so the grid reloads behind it without taking the focus.
       onFiltersChangedWhileOpen: (filters) => _applyFilters(filters, sheetOpen: true),
+      onClosed: _filterSheetClosed,
     );
+  }
+
+  /// Set while a value ticked in the open filter sheet has reloaded the grid
+  /// without the focus pass a filter change normally ends with.
+  bool _focusOwedAfterFilterSheet = false;
+  bool _filterSheetOpen = false;
+
+  /// The sheet is gone: the grid takes the focus a filter change gives it, now
+  /// or when the load that is still running lands.
+  void _filterSheetClosed() {
+    _filterSheetOpen = false;
+    if (!_focusOwedAfterFilterSheet || isLoading) return;
+    _focusOwedAfterFilterSheet = false;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onDataLoaded?.call();
+    });
   }
 
   Future<void> _applyFilters(Map<String, String> filters, {bool sheetOpen = false}) async {
     setState(() {
       _selectedFilters = Map.of(filters);
     });
+    if (sheetOpen) {
+      _focusOwedAfterFilterSheet = true;
+      _filterSheetOpen = true;
+    }
 
     // Load before saving: the load raises the loading state in this same frame,
     // so the screen never shows "empty" for a filter set it has not asked yet.

@@ -19,8 +19,8 @@ String? toggleLibraryFilterValue(String? raw, String value) {
   return values.isEmpty ? null : values.join(libraryFilterValueSeparator);
 }
 
-/// [filters] as Plex reads them on the wire, where a comma sets values apart.
-/// Plex values are ids, so a comma is safe there.
+/// [filters] as Plex reads them on the wire, where a comma sets values apart,
+/// as it always did for a value typed with one.
 Map<String, String> libraryFiltersForPlexWire(Map<String, String> filters) => {
   for (final entry in filters.entries) entry.key: entry.value.replaceAll(libraryFilterValueSeparator, ','),
 };
