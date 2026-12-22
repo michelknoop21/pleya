@@ -4,6 +4,29 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-22] Ondertitelgrootte: tekst die als ASS binnenkomt volgt de gekozen grootte
+
+Roadmap A-12, branch `claude/ondertitel-grootte`, registerregel PLR-SUBKIND-1222 in
+[tvos-fysieke-correctieronde](tvos-fysieke-correctieronde.md). Melding Michel, 22 december: ondertitels
+verschillen vaak in grootte tijdens het afspelen.
+
+- Onderzocht met de mpv-bron (v0.41, de versie in MPVKit) en een losse mpv-proef op een venster van
+  1920x1080. Gewone tekstsporen (SRT, WebVTT, mov_text; ingebed of los) zijn bij dezelfde stand even
+  groot op 720p, 1080p, 4K, 4:3 en 2,39:1. Na #719 klopt ook de compensatie voor zoom en beeldvullend
+  in de code; op een toestel is dat nog niet bevestigd.
+- Hersteld: een tekstspoor dat FFmpeg naar ASS heeft omgezet (de standaard van FFmpeg voor MKV, en wat
+  een omzetting op een server oplevert) tekende mpv uit de vaste kop van FFmpeg: 16/288 van de
+  beeldhoogte, dus altijd even groot, wat je ook kiest, en kleiner op 2,39:1. Gemeten: 36 px bij Klein,
+  Normaal en Groot, 26 px op 1920x800, waar SRT 27, 35 en 55 px geeft. Pleya herkent precies die kop
+  (384x288, één stijl Default, Arial 16) en zet voor dat spoor `sub-ass-override` op `force`; daarna
+  27, 35 en 55 px op beide beeldverhoudingen. Elk ander ASS-spoor houdt zijn eigen opmaak, en een
+  gekozen `force` of `strip` blijft staan. Alle platforms met mpv, alle backends.
+- Niet in de app op te lossen, wel bewezen: ASS met eigen opmaak volgt de grootte-instelling niet en
+  schaalt met het beeld (kleiner bij balken); een SRT-regel met `<font size>` krijgt die grootte (70 px
+  tegen 27); beeldondertitels (PGS, VobSub) en ingebrande ondertitels hebben een vaste grootte.
+- Unified impact: gedeelde speler, geen backend- of bronpad. Geen toestelbewijs: deze sessie had geen
+  Apple-toestel of simulator.
+
 ## [2026-12-22] Jellyfin 12 en Emby: scrubbeelden, lijstvelden, subcollecties
 
 Punten 2, 3, 7, 9 en 10 van de compatibiliteitsmonitor, Roadmap A-26, branch `claude/jellyfin-emby-fixes`.

@@ -145,8 +145,47 @@ class VideoFilterManager {
   /// sub-scale and sub-pos undo that. So [layerScaled] turns `no` and `yes`
   /// into `scale` (mpv's own default): `yes` plus `sub-scale`, rendering
   /// exactly like `yes` at `sub-scale` 1. `force` and `strip` stay as chosen.
-  static String subtitleAssOverrideForPlayer(String configured, {required bool layerScaled}) =>
-      layerScaled && (configured == 'no' || configured == 'yes') ? 'scale' : configured;
+  ///
+  /// [plainConvertedText] marks a text subtitle that only looks like ASS
+  /// because FFmpeg converted it (see [isPlainConvertedAssHeader]). It has no
+  /// styling of its own, so `no`, `yes` and `scale` become `force`: the track
+  /// then takes the chosen size, font and position like any other text track.
+  static String subtitleAssOverrideForPlayer(
+    String configured, {
+    required bool layerScaled,
+    bool plainConvertedText = false,
+  }) {
+    if (configured == 'force' || configured == 'strip') return configured;
+    if (plainConvertedText) return 'force';
+    return layerScaled && (configured == 'no' || configured == 'yes') ? 'scale' : configured;
+  }
+
+  /// Whether an ASS header ([extradata], mpv's `sub-ass-extradata`) is the one
+  /// FFmpeg writes when it converts a text subtitle to ASS: PlayRes 384x288
+  /// and a single style `Default`, Arial, size 16
+  /// (`ff_ass_subtitle_header_default`). mpv renders such a track from that
+  /// header, at 16/288 of the video height, and ignores `sub-font-size`.
+  /// Anything else, a second style or another font or size, is authored ASS.
+  static bool isPlainConvertedAssHeader(String? extradata) {
+    if (extradata == null || extradata.isEmpty) return false;
+    int? playResX;
+    int? playResY;
+    final styles = <String>[];
+    for (final raw in extradata.split('\n')) {
+      final line = raw.trim();
+      final lower = line.toLowerCase();
+      if (lower.startsWith('playresx:')) {
+        playResX = int.tryParse(line.substring(9).trim());
+      } else if (lower.startsWith('playresy:')) {
+        playResY = int.tryParse(line.substring(9).trim());
+      } else if (lower.startsWith('style:')) {
+        styles.add(line.substring(6).trim());
+      }
+    }
+    if (playResX != 384 || playResY != 288 || styles.length != 1) return false;
+    final fields = styles.single.split(',').map((f) => f.trim()).toList();
+    return fields.length >= 3 && fields[0] == 'Default' && fields[1] == 'Arial' && fields[2] == '16';
+  }
 
   /// `sub-scale` that undoes the layer transform on subtitle size, so text set
   /// to "Small" still looks small on fill screen or zoomed in, and is not
