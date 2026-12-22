@@ -60,6 +60,8 @@ uitvoert. Ze staan sinds 22 december in [`VOOR-MICHEL.md`](../2026-12-21-pleya-a
 | K4 | "Profiel kiezen bij openen" uitzetten; nu kan elk profiel dat | Vraagt de pincode van het actieve profiel als dat er een heeft |
 | K5 | Mag elk profiel bij Live TV opnameregels maken, wijzigen en wissen? | Ja, voor elk profiel dat de server ze toestaat. Een lopende of geplande opname annuleren valt onder de eigenaarsregel (servertaken annuleren) en blijft bij de eigenaar: de client weet niet van wie een opname is |
 | K6 | Een cijfer geven vanuit het contextmenu gaat naar elke kopie van de titel, ook op een server die je niet beheert (`tv_unified_context_menu.dart:576-613`). Markeren als gezien doet dat al niet: dat blijft bij eigen servers (`watch_actions.dart:338`, DEC-205 punt 4) | Het cijfer volgt dezelfde regel als de markering. Dat herroept DEC-075 voor kopieën op andermans server |
+| K7 | Een lokaal profiel is op Plex sinds #762 niemand: geen Tautulli-import, geen herkenning van de eigen stream, Big P kent "ik" daar niet. Dat geldt ook als het profiel de Home-gebruiker van dezelfde persoon leende. Mag een lokaal profiel een geleende Home-gebruiker als zichzelf aanmerken? | Nee, zo laten. Wie zijn eigen Plex-geschiedenis wil, gebruikt zijn Plex Home-profiel. Openzetten vraagt een expliciete bevestiging bij het lenen en herroept DEC-132 voor Plex |
+| K8 | De startrijen op Home ("Omdat je X gekeken hebt") lezen bij Plex wat de server als laatst gekeken meldt, ook met een geleend token (`seed_rows_loader.dart:169-181`). Bij Jellyfin en Emby wordt een geleende of gedeelde server daar overgeslagen. Moet Plex dat ook? | Ja, dezelfde regel: een geleende Plex-rij levert geen startrijen. Verder kijken en Recent blijven wel zichtbaar, want dat is wat lenen is |
 
 ## Waar het gebouwd wordt
 
@@ -82,9 +84,9 @@ van de roadmap. Status per branch komt in de laatste kolom.
 
 | # | Branch | Inhoud | Wacht op | Status |
 | --- | --- | --- | --- | --- |
-| 0 | `a02-docs-en-seed` | `docs/agents/architecture.md` gelijk met DEC-212; F10 | niets | open |
+| 0 | `a02-docs-en-seed` | `docs/agents/architecture.md` gelijk met DEC-212; F10 | niets | concept-PR #760 |
 | 1 | `a02-profielpoort` | F1, F2, F3 | K1, K2 | open |
-| 2 | `a02-eigen-geschiedenis` | F4, F5 | niets | open |
+| 2 | `a02-eigen-geschiedenis` | F4, F5, Big P-eigenaar | niets | concept-PR #762 |
 | 3 | `a02-verborgen-bibliotheek` | F6, F7 | meting F6 | open |
 | 4 | `a02-plex-eigenaar` | F8, F9 | proef F9; K5 alleen voor de opnameregels | open |
 | 5 | `a02-testgaten` | de ontbrekende tests, `_debugAdministered` | 4 | open |
@@ -149,16 +151,18 @@ Gedeelde bestanden, de reden dat niets parallel loopt: `profile_switch_screen.da
 
 ### 2. Eigen geschiedenis (F4, F5)
 
-- **F4.** `plexSelfAccountIdIn` is synchroon en puur, en vijf aanroepers gebruiken hem in synchrone
-  callbacks (`profile_session_screen.dart:106, 258`, `media_detail_screen.dart:2346`,
-  `current_user_binding.dart:20`, `tautulli_import_binding.dart:94`). De koppelrijen komen daarom als
-  momentopname mee: de profielsessie laadt ze bij het opbouwen, ververst ze na lenen of
-  verwijderen binnen een sessie (`rebindIfActive`) en geeft ze door. De wrapper
-  `plexSelfAccountId` (`plex_self_account.dart:12`) krijgt dezelfde parameter. Voor een lokaal
-  profiel bepaalt de `userIdentifier` van de Plex-rij (de Home-uuid, `profile_connection.dart:9, 24`)
-  wie "ik" is. Zonder rij of met meer dan één Plex-rij is het antwoord null. De terugval op de
-  beheerder blijft alleen als er geen profielkeuze in gebruik is. De test die het oude gedrag
-  vastlegt (`plex_self_account_test.dart:44`) wordt omgedraaid.
+- **F4.** Gebouwd in #762, anders dan eerst gepland. De eerste versie liet de koppelrij bepalen wie
+  "ik" is. De aanvalsgerichte review wees erop dat dat het lek verlegt: wie het kind of de
+  beheerder leent, importeert diens Tautulli-geschiedenis. Een geleende login is van een ander
+  (DEC-132), dus `plexSelfAccountIdIn` geeft voor elk lokaal profiel null. De terugval op de
+  beheerder blijft alleen zonder profiel. Of een lokaal profiel een geleende Home-gebruiker als
+  zichzelf mag aanmerken is K7.
+- **Big P.** `plexOwner` in `current_user_binding.dart` volgde `owned` van het account, ook via een
+  geleende rij. Het volgt in #762 de eigenaarsregel (`canManageServerMetadata`).
+- **Open na #762:** de Plex-startrijen (K8); de terugval op de beheerder kan in een kort venster
+  antwoorden als het actieve profiel wegvalt terwijl een binding loopt (vermoeden uit de herreview,
+  niet gereproduceerd, hoort bij branch 5); `architecture.md` noemt de import nog niet bij de
+  pre-v20-rest.
 - **F5.** De import slaat een rij met `borrowed == true` altijd over, ook als hij de enige is.
 - **Bekende rest:** een geleende rij van vóór schema v20 waarvan het bronprofiel al gewist was, heeft
   `borrowed == false` en is niet van een eigen login te onderscheiden (`architecture.md:23`). Voor
@@ -212,7 +216,7 @@ controle op geleend. Unified impact: Plex, Jellyfin, Emby en Pleya Server, allee
 ### 6. Vervolg
 
 O1 tot en met O5 beginnen elk met een reproductie in een test; wat niet te reproduceren is sluit met
-de reden. K3, K4 en K6 worden na Michels keuze gebouwd. Elk punt krijgt een eigen branch, zodat de
+de reden. K3, K4, K6, K7 en K8 worden na Michels keuze gebouwd. Elk punt krijgt een eigen branch, zodat de
 review de exacte diff kan lezen. Unified impact: K6 raakt elke backend en wordt met één bron en een
 gemengde bibliotheek getest; O2 alleen Plex; de rest staat boven de backends.
 
