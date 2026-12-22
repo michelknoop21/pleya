@@ -10,110 +10,60 @@ import '../services/credential_vault.dart';
 import '../services/pleya_keychain.dart';
 import '../utils/app_logger.dart';
 
-/// What the last [TvosLoginBackup.restoreIfNeeded] did. Holds no data.
-enum LoginCopyRestore {
-  notRun,
-  alreadyAttempted,
-  notNeeded,
-  noCopy,
-  blocked,
-  readFailed,
-  unusable,
-  keyChanged,
-  insertFailed,
-  restored,
-}
+/// What [TvosLoginBackup.restore] did. Holds no data.
+enum LoginCopyRestore { notRun, noCopy, blocked, readFailed, unusable, keyChanged, insertFailed, restored }
 
-/// The marker that makes the keychain copy unusable. Set before every
-/// change of the sign-in tables, cleared only once the keychain is confirmed
-/// to hold the current state (or nothing). Lives outside Caches (prefs).
-abstract class LoginCopyMarker {
-  Future<bool> isSet();
-  Future<void> set();
-  Future<void> clear();
-}
-
-class _PrefsLoginCopyMarker implements LoginCopyMarker {
-  const _PrefsLoginCopyMarker();
-
-  @override
-  Future<bool> isSet() async =>
-      (await BaseSharedPreferencesService.sharedCache()).getBool(TvosLoginBackup.blockedPrefKey) == true;
-
-  @override
-  Future<void> set() async {
-    final prefs = await BaseSharedPreferencesService.sharedCache();
-    await prefs.setBool(TvosLoginBackup.blockedPrefKey, true);
-  }
-
-  @override
-  Future<void> clear() async {
-    final prefs = await BaseSharedPreferencesService.sharedCache();
-    await prefs.remove(TvosLoginBackup.blockedPrefKey);
-  }
-}
-
-/// Keeps the sign-in state of the Apple TV out of reach of a Caches purge.
+/// Keeps the sign-in of the Apple TV out of reach of a Caches purge.
 ///
 /// tvOS gives an app no persistent file storage: the database lives under
 /// Caches (`tvos/Runner/Plugins/path_provider/PathProviderPlugin.swift`), which
-/// the system may empty. Drift then opens a fresh database, every connection
-/// is gone and the app falls back to the QR sign-in. This class mirrors the
-/// three tables that make up a sign-in (connections, profiles and
-/// profile_connections) into one item of the device-only keychain and puts
-/// them back when the database comes up empty.
+/// the system may empty. Drift then creates a fresh database and the app falls
+/// back to the QR sign-in. This class mirrors connections, profiles and
+/// profile_connections into one item of the device-only keychain and puts
+/// them back when, and only when, the database file was just created.
 ///
 /// Security properties:
-/// - Tokens go into the keychain as CredentialVault ciphertext: a row that
-///   still holds a readable token (pre-vault) is encrypted for the copy first.
-///   The pinHash stays a hash. The vault key stays in prefs, never here.
-/// - Restore needs the same vault key ([CredentialVault.storedKeyFingerprint]).
-///   A reinstall drops the prefs but not the keychain; then the copy is
-///   deleted and the user signs in again, as before.
-/// - Every write to the three tables, from anywhere, passes [writeGate]: it
-///   sets [LoginCopyMarker] before the statement runs, so a copy that no
-///   longer matches the database is never used. That covers removals and
-///   tightenings (PIN, borrowed, cleared tokens) alike. Only a keychain write
-///   or delete confirmed for the current state clears the marker. If the
-///   marker cannot be set, the gate deletes the copy instead and retries.
-/// - Every keychain call has a time limit ([timeout]); a late answer never
-///   restores anything.
-/// - Nothing from the rows, the copy or a decode error is logged: only
-///   counts, sizes and error types.
+/// - Restore runs only for a database that did not exist ([AppDatabase]
+///   calls it from beforeOpen when `wasCreated`). A sign-out leaves the file
+///   in place, so even a copy that was never invalidated (an older build that
+///   knows no copy, a lost marker) cannot bring a signed-out account back
+///   unless Caches is purged as well. One attempt per created database: a
+///   failed or timed-out read means signing in again.
+/// - Tokens go in as CredentialVault ciphertext, also for a pre-vault row that
+///   still holds a readable token. The vault key stays in prefs; restore needs
+///   the same key, so after a reinstall the copy is deleted.
+/// - Every statement that may write one of the three tables passes
+///   [writeGate]. Once per write sequence it sets a prefs marker that makes the
+///   copy unusable, or, if the marker fails, deletes the copy. Recognition is
+///   fail-closed: anything but a SELECT/PRAGMA that names one of the tables
+///   counts as a write. Migrations and beforeOpen run outside the gate.
+/// - Only a keychain write or delete confirmed with no write in between
+///   clears the marker. Every keychain call and the marker have [timeout].
+/// - Logs hold counts, sizes and error types only.
+///
+/// Residual: if the marker and the keychain delete both fail, the old copy
+/// stays usable until a mirror write is confirmed; it can only come back if
+/// Caches is purged before that.
 class TvosLoginBackup {
-  TvosLoginBackup(this._keychain, {Duration timeout = defaultTimeout, LoginCopyMarker? marker})
-    : _timeout = timeout,
-      _marker = marker ?? const _PrefsLoginCopyMarker();
+  TvosLoginBackup(this._keychain, {Duration timeout = defaultTimeout}) : _timeout = timeout;
 
   final PleyaKeychain _keychain;
   final Duration _timeout;
-  final LoginCopyMarker _marker;
   late final AppDatabase _db;
 
   static const String keychainKey = 'login_backup_v1';
-
-  /// Format of the copy itself; bump when the envelope changes.
   static const int formatVersion = 1;
-
   static const String blockedPrefKey = 'tvos_login_backup_blocked_v1';
 
-  /// A keychain call takes milliseconds; securityd can stall. Two seconds
-  /// bounds the worst extra wait on the splash (one read, only with an empty
-  /// database) and on sign-out, and is still far above a normal call.
+  /// A keychain call takes milliseconds; securityd can stall. Two seconds is
+  /// far above normal and bounds the wait: on a start with a fresh database a
+  /// read (plus a delete for a copy it rejects), and once per write sequence
+  /// the marker (plus a delete if the marker fails).
   static const Duration defaultTimeout = Duration(seconds: 2);
 
-  /// Above this size the copy is not written but deleted. The keychain has
-  /// no documented item limit; a sign-in is a few KB.
+  /// The keychain has no documented item limit; a sign-in is a few KB.
   static const int maxBytes = 512 * 1024;
 
-  /// Attempts to invalidate the copy when both the marker and the keychain
-  /// failed, one per [timeout].
-  static const int invalidationRetries = 30;
-
-  @visibleForTesting
-  static bool debugTouchesSignIn(String sql) => _SignInWriteGate.touchesSignIn(sql);
-
-  /// The interceptor to open the tvOS database with.
   QueryInterceptor get writeGate => _SignInWriteGate(this);
 
   void attach(AppDatabase db) => _db = db;
@@ -121,60 +71,31 @@ class TvosLoginBackup {
   LoginCopyRestore lastRestore = LoginCopyRestore.notRun;
 
   StreamSubscription<void>? _subscription;
-  bool _restoreAttempted = false;
-  bool _restoring = false;
-  bool _keepCopyWhileEmpty = false;
   int _generation = 0;
   int _writesInFlight = 0;
-  int _seq = 0;
-  bool _markerSet = false;
-  Future<bool>? _markerPending;
-  Timer? _retryTimer;
-  int _retriesLeft = 0;
+  Future<void>? _invalidation;
+  bool _markerBroken = false;
   bool _dirty = false;
   Future<void>? _running;
+  final Set<Future<void>> _inFlight = {};
 
-  /// Puts the copy back when the connections table is empty. Runs inside the
-  /// database's beforeOpen ([AppDatabase.onBeforeOpen]), so nothing else in
-  /// this process has read the tables yet, and at most once per process.
-  /// Never throws; any doubt ends in the normal sign-in screen.
-  Future<void> restoreIfNeeded() async {
-    if (_restoreAttempted) {
-      lastRestore = LoginCopyRestore.alreadyAttempted;
-      return;
-    }
-    _restoreAttempted = true;
+  @visibleForTesting
+  static bool debugTouchesSignIn(String sql) => _SignInWriteGate.touchesSignIn(sql);
+
+  /// Puts the copy back into a database that was just created. Never throws.
+  Future<void> restore() async {
     try {
-      final any =
-          await (_db.selectOnly(_db.connections)
-                ..addColumns([_db.connections.id])
-                ..limit(1))
-              .getSingleOrNull();
-      if (any != null) {
-        lastRestore = LoginCopyRestore.notNeeded;
-        return;
-      }
-      final marked = await _readMarker();
-      if (marked == null) {
-        // Cannot tell whether the copy is current: keep it, restore nothing.
-        _keepCopyWhileEmpty = true;
-        lastRestore = LoginCopyRestore.readFailed;
-        return;
-      }
-      if (marked) {
-        // A change was under way when the last copy was made: never use it.
+      final prefs = await BaseSharedPreferencesService.sharedCache();
+      if (prefs.getBool(blockedPrefKey) == true) {
         appLogger.w('TvosLoginBackup: copy marked stale; deleting it');
         await _deleteCopy(_generation);
         lastRestore = LoginCopyRestore.blocked;
         return;
       }
-
       final String? raw;
       try {
         raw = await _keychain.read(keychainKey).timeout(_timeout);
       } catch (e) {
-        // A transient failure: keep the copy, restore nothing in this run.
-        _keepCopyWhileEmpty = true;
         appLogger.w('TvosLoginBackup: keychain read failed (${e.runtimeType}); no restore');
         lastRestore = LoginCopyRestore.readFailed;
         return;
@@ -183,7 +104,6 @@ class TvosLoginBackup {
         lastRestore = LoginCopyRestore.noCopy;
         return;
       }
-
       final snapshot = _decode(raw);
       if (snapshot == null) {
         appLogger.w('TvosLoginBackup: copy unreadable or from another schema; deleting it');
@@ -193,45 +113,30 @@ class TvosLoginBackup {
       }
       final fingerprint = await CredentialVault.storedKeyFingerprint();
       if (fingerprint == null || fingerprint != snapshot.keyFingerprint) {
-        // A reinstall: prefs (and the vault key) are gone, the keychain is not.
         appLogger.i('TvosLoginBackup: vault key changed; deleting copy');
         await _deleteCopy(_generation);
         lastRestore = LoginCopyRestore.keyChanged;
         return;
       }
-
-      _restoring = true;
-      try {
-        await _db.transaction(() async {
-          await _db.batch((b) {
-            b.insertAll(_db.connections, snapshot.connections, mode: InsertMode.insertOrReplace);
-            b.insertAll(_db.profiles, snapshot.profiles, mode: InsertMode.insertOrReplace);
-            b.insertAll(_db.profileConnections, snapshot.profileConnections, mode: InsertMode.insertOrReplace);
-          });
+      await _db.transaction(() async {
+        await _db.batch((b) {
+          b.insertAll(_db.connections, snapshot.connections, mode: InsertMode.insertOrReplace);
+          b.insertAll(_db.profiles, snapshot.profiles, mode: InsertMode.insertOrReplace);
+          b.insertAll(_db.profileConnections, snapshot.profileConnections, mode: InsertMode.insertOrReplace);
         });
-      } catch (e) {
-        _keepCopyWhileEmpty = true;
-        appLogger.w('TvosLoginBackup: restore insert failed (${e.runtimeType}); keeping copy');
-        lastRestore = LoginCopyRestore.insertFailed;
-        return;
-      } finally {
-        _restoring = false;
-      }
+      });
       appLogger.i(
         'TvosLoginBackup: restored ${snapshot.connections.length} connection(s), '
         '${snapshot.profiles.length} profile(s), ${snapshot.profileConnections.length} binding(s)',
       );
       lastRestore = LoginCopyRestore.restored;
     } catch (e) {
-      // The database itself failed: not the copy's fault, so keep it.
-      _keepCopyWhileEmpty = true;
-      appLogger.w('TvosLoginBackup: restore failed (${e.runtimeType}); keeping copy');
+      appLogger.w('TvosLoginBackup: restore failed (${e.runtimeType})');
       lastRestore = LoginCopyRestore.insertFailed;
     }
   }
 
-  /// Mirror every change of the three tables into the keychain, starting with
-  /// the current state.
+  /// Mirror every change of the three tables, starting with the current state.
   void startMirroring() {
     if (_subscription != null) return;
     _subscription = _db
@@ -241,12 +146,11 @@ class TvosLoginBackup {
   }
 
   Future<void> dispose() async {
-    _retryTimer?.cancel();
     await _subscription?.cancel();
     _subscription = null;
   }
 
-  /// Completes once every scheduled mirror write has run.
+  /// Completes once every scheduled mirror write and keychain answer is in.
   @visibleForTesting
   Future<void> debugIdle() async {
     while (_running != null || _inFlight.isNotEmpty) {
@@ -254,24 +158,16 @@ class TvosLoginBackup {
     }
   }
 
-  /// Keychain calls whose answer (and marker follow-up) is still out.
-  final Set<Future<void>> _inFlight = {};
-
-  Future<bool> _track(Future<bool> confirmed) {
-    late final Future<void> tracked;
-    tracked = confirmed.then<void>((_) {}).whenComplete(() => _inFlight.remove(tracked));
-    _inFlight.add(tracked);
-    return confirmed;
-  }
-
   // ---- write gate -------------------------------------------------------
 
   Future<T> _gatedWrite<T>(Future<T> Function() run) async {
-    if (_restoring) return run();
-    _writesInFlight++;
+    // A keychain answer for anything dispatched before this write is stale.
+    // Later dispatches need no bump: a mirror skips while a write runs, and a
+    // delete that ran with or after this write leaves nothing to restore.
     _generation++;
+    _writesInFlight++;
     try {
-      await _invalidateCopy();
+      await (_invalidation ??= _invalidate());
       return await run();
     } finally {
       _writesInFlight--;
@@ -279,109 +175,66 @@ class TvosLoginBackup {
     }
   }
 
-  Future<void> _invalidateCopy() async {
-    if (await _setMarker()) return;
-    // The marker is out of reach: delete the copy itself before the change.
-    if (await _deleteCopy(_generation)) return;
-    appLogger.w('TvosLoginBackup: could not mark or delete the copy; retrying');
-    _startInvalidationRetries();
-  }
-
-  Future<bool> _setMarker() {
-    if (_markerSet) return Future.value(true);
-    return _markerPending ??= () async {
+  /// One bounded attempt per write sequence (see [_onConfirmed]); concurrent
+  /// writes await the same attempt.
+  /// After one failure the marker is skipped for this process, so a hung
+  /// prefs store costs one wait, not one per sequence.
+  Future<void> _invalidate() async {
+    if (!_markerBroken) {
       try {
-        await _marker.set().timeout(_timeout);
-        _markerSet = true;
-        return true;
-      } catch (e) {
-        appLogger.w('TvosLoginBackup: marker write failed (${e.runtimeType})');
-        return false;
-      } finally {
-        _markerPending = null;
-      }
-    }();
-  }
-
-  /// Null when the marker cannot be read.
-  Future<bool?> _readMarker() async {
-    if (_markerSet) return true;
-    try {
-      return await _marker.isSet().timeout(_timeout);
-    } catch (_) {
-      return null;
-    }
-  }
-
-  void _startInvalidationRetries() {
-    _retriesLeft = invalidationRetries;
-    _retryTimer ??= Timer.periodic(_timeout, (timer) async {
-      if (_retriesLeft-- <= 0) {
-        timer.cancel();
-        _retryTimer = null;
-        appLogger.w('TvosLoginBackup: gave up invalidating the copy');
+        final prefs = await BaseSharedPreferencesService.sharedCache();
+        await prefs.setBool(blockedPrefKey, true).timeout(_timeout);
         return;
+      } catch (e) {
+        _markerBroken = true;
+        appLogger.w('TvosLoginBackup: marker write failed (${e.runtimeType}); deleting copy');
       }
-      if (await _setMarker() || await _deleteCopy(_generation)) {
-        timer.cancel();
-        _retryTimer = null;
-      }
-    });
-  }
-
-  /// Clears the marker after a keychain operation [seq], dispatched for
-  /// generation [generation], was confirmed: only if nothing was dispatched
-  /// or changed since, so the keychain holds exactly the current state.
-  Future<void> _onConfirmed(int seq, int generation) async {
-    if (seq != _seq || !_isCurrent(generation) || _markerPending != null) return;
-    if (!_markerSet && await _readMarker() == false) return;
-    if (seq != _seq || !_isCurrent(generation) || _markerPending != null) return;
-    _markerSet = false;
-    try {
-      await _marker.clear().timeout(_timeout);
-    } catch (e) {
-      appLogger.w('TvosLoginBackup: marker clear failed (${e.runtimeType})');
+    }
+    if (!await _deleteCopy(_generation)) {
+      appLogger.w('TvosLoginBackup: could not mark or delete the copy');
     }
   }
 
-  /// Dispatches a delete now; true once the keychain confirmed it in time.
-  Future<bool> _deleteCopy(int generation) {
-    final seq = ++_seq;
-    final confirmed = _keychain
-        .delete(keychainKey)
-        .then((_) async {
-          await _onConfirmed(seq, generation);
-          return true;
-        })
-        .catchError((Object e) {
-          appLogger.w('TvosLoginBackup: keychain delete failed (${e.runtimeType})');
-          return false;
-        });
-    return _track(confirmed).timeout(
-      _timeout,
-      onTimeout: () {
-        appLogger.w('TvosLoginBackup: keychain delete timed out');
-        return false;
-      },
+  // ---- keychain ---------------------------------------------------------
+
+  /// After a confirmed keychain operation: with no write since it was
+  /// dispatched, the keychain holds the current state (or nothing). That ends
+  /// the write sequence: the next write invalidates again.
+  void _onConfirmed(int generation) {
+    if (generation != _generation) return;
+    _invalidation = null;
+    unawaited(
+      BaseSharedPreferencesService.sharedCache()
+          .then((prefs) => prefs.remove(blockedPrefKey))
+          .timeout(_timeout)
+          .catchError((Object e) => appLogger.w('TvosLoginBackup: marker clear failed (${e.runtimeType})')),
     );
   }
 
-  Future<bool> _writeCopy(String encoded, int generation) {
-    final seq = ++_seq;
-    final confirmed = _keychain
-        .write(keychainKey, encoded)
-        .then((ok) async {
-          if (ok) await _onConfirmed(seq, generation);
+  Future<bool> _deleteCopy(int generation) =>
+      _call('delete', _keychain.delete(keychainKey).then((_) => true), generation);
+
+  Future<bool> _writeCopy(String encoded, int generation) =>
+      _call('write', _keychain.write(keychainKey, encoded), generation);
+
+  /// True once the keychain confirmed [call] within [timeout].
+  Future<bool> _call(String what, Future<bool> call, int generation) {
+    final confirmed = call
+        .then((ok) {
+          if (ok) _onConfirmed(generation);
           return ok;
         })
         .catchError((Object e) {
-          appLogger.w('TvosLoginBackup: keychain write failed (${e.runtimeType})');
+          appLogger.w('TvosLoginBackup: keychain $what failed (${e.runtimeType})');
           return false;
         });
-    return _track(confirmed).timeout(
+    late final Future<void> tracked;
+    tracked = confirmed.whenComplete(() => _inFlight.remove(tracked));
+    _inFlight.add(tracked);
+    return confirmed.timeout(
       _timeout,
       onTimeout: () {
-        appLogger.w('TvosLoginBackup: keychain write timed out');
+        appLogger.w('TvosLoginBackup: keychain $what timed out');
         return false;
       },
     );
@@ -402,15 +255,14 @@ class TvosLoginBackup {
       try {
         await _mirrorOnce();
       } catch (e) {
-        // The marker already guards a copy that fell behind; a database or
-        // encoding error alone is no reason to drop a good copy.
         appLogger.w('TvosLoginBackup: mirror failed (${e.runtimeType})');
       }
     }
   }
 
   Future<void> _mirrorOnce() async {
-    if (_writesInFlight > 0) return; // the write schedules a fresh run
+    // Mid-write the tables may not show the write yet; the write reschedules.
+    if (_writesInFlight > 0) return;
     final generation = _generation;
     final (connections, profiles, bindings) = await _db.transaction(
       () async => (
@@ -419,20 +271,10 @@ class TvosLoginBackup {
         await _db.select(_db.profileConnections).get(),
       ),
     );
-    if (!_isCurrent(generation)) return;
-    if (connections.isEmpty) {
-      if (_keepCopyWhileEmpty) return;
-      await _deleteCopy(generation);
-      return;
-    }
     // Protect first: a pre-vault row may be what creates the vault key.
     final protectedConnections = [for (final r in connections) await _protectedConnection(r)];
     final protectedBindings = [for (final r in bindings) await _protectedBinding(r)];
     final fingerprint = await CredentialVault.storedKeyFingerprint();
-    if (fingerprint == null) {
-      if (_isCurrent(generation)) await _deleteCopy(generation);
-      return;
-    }
     final encoded = jsonEncode({
       'v': formatVersion,
       'db': _db.schemaVersion,
@@ -442,18 +284,10 @@ class TvosLoginBackup {
       'profileConnections': protectedBindings,
     });
     final size = utf8.encode(encoded).length;
-    if (size > maxBytes) {
-      appLogger.w('TvosLoginBackup: copy of $size bytes exceeds $maxBytes; deleting it');
-      if (_isCurrent(generation)) await _deleteCopy(generation);
-      return;
-    }
-    // Check and dispatch in one synchronous stretch: the platform message is
-    // posted before the first await inside write(), so a gated write that
-    // starts after this check comes after this keychain write.
-    if (!_isCurrent(generation)) return;
-    if (await _writeCopy(encoded, generation)) {
-      _keepCopyWhileEmpty = false;
-    } else if (_isCurrent(generation)) {
+    if (connections.isEmpty || fingerprint == null || size > maxBytes) {
+      if (size > maxBytes) appLogger.w('TvosLoginBackup: copy of $size bytes exceeds $maxBytes; deleting it');
+      await _deleteCopy(generation);
+    } else if (!await _writeCopy(encoded, generation)) {
       // Behind the failed or hung write in the keychain queue.
       await _deleteCopy(generation);
     }
@@ -471,8 +305,6 @@ class TvosLoginBackup {
     if (row.userToken.isNotEmpty) json['userToken'] = await CredentialVault.protect(row.userToken);
     return json;
   }
-
-  bool _isCurrent(int generation) => generation == _generation && _writesInFlight == 0;
 
   _Snapshot? _decode(String raw) {
     try {
@@ -498,52 +330,44 @@ class TvosLoginBackup {
   }
 }
 
-/// Routes every statement that writes connections, profiles or
+/// Routes every statement that may write connections, profiles or
 /// profile_connections through [TvosLoginBackup._gatedWrite].
 class _SignInWriteGate extends QueryInterceptor {
   _SignInWriteGate(this._backup);
 
   final TvosLoginBackup _backup;
 
-  static final _write = RegExp(
-    r'^\s*(?:INSERT(?:\s+OR\s+\w+)?\s+INTO|REPLACE\s+INTO|UPDATE(?:\s+OR\s+\w+)?|DELETE\s+FROM)\s+'
-    r'["`\[]?(?:connections|profiles|profile_connections)["`\]]?(?=[\s(;]|$)',
-    caseSensitive: false,
-  );
+  static final _table = RegExp(r'\b(?:connections|profiles|profile_connections)\b', caseSensitive: false);
+  static final _read = RegExp(r'^\s*(?:SELECT|PRAGMA)\b', caseSensitive: false);
 
-  static bool touchesSignIn(String sql) => _write.hasMatch(sql);
+  /// Fail-closed: whatever names one of the tables and is not plainly a read.
+  static bool touchesSignIn(String sql) => _table.hasMatch(sql) && !_read.hasMatch(sql);
 
-  @override
-  Future<int> runInsert(QueryExecutor executor, String statement, List<Object?> args) => touchesSignIn(statement)
-      ? _backup._gatedWrite(() => super.runInsert(executor, statement, args))
-      : super.runInsert(executor, statement, args);
+  Future<T> _gate<T>(bool touches, Future<T> Function() run) => touches ? _backup._gatedWrite(run) : run();
 
   @override
-  Future<int> runUpdate(QueryExecutor executor, String statement, List<Object?> args) => touchesSignIn(statement)
-      ? _backup._gatedWrite(() => super.runUpdate(executor, statement, args))
-      : super.runUpdate(executor, statement, args);
+  Future<int> runInsert(QueryExecutor executor, String statement, List<Object?> args) =>
+      _gate(touchesSignIn(statement), () => super.runInsert(executor, statement, args));
 
   @override
-  Future<int> runDelete(QueryExecutor executor, String statement, List<Object?> args) => touchesSignIn(statement)
-      ? _backup._gatedWrite(() => super.runDelete(executor, statement, args))
-      : super.runDelete(executor, statement, args);
+  Future<int> runUpdate(QueryExecutor executor, String statement, List<Object?> args) =>
+      _gate(touchesSignIn(statement), () => super.runUpdate(executor, statement, args));
 
   @override
-  Future<void> runCustom(QueryExecutor executor, String statement, List<Object?> args) => touchesSignIn(statement)
-      ? _backup._gatedWrite(() => super.runCustom(executor, statement, args))
-      : super.runCustom(executor, statement, args);
+  Future<int> runDelete(QueryExecutor executor, String statement, List<Object?> args) =>
+      _gate(touchesSignIn(statement), () => super.runDelete(executor, statement, args));
+
+  @override
+  Future<void> runCustom(QueryExecutor executor, String statement, List<Object?> args) =>
+      _gate(touchesSignIn(statement), () => super.runCustom(executor, statement, args));
 
   @override
   Future<List<Map<String, Object?>>> runSelect(QueryExecutor executor, String statement, List<Object?> args) =>
-      touchesSignIn(statement) // INSERT/UPDATE/DELETE ... RETURNING
-      ? _backup._gatedWrite(() => super.runSelect(executor, statement, args))
-      : super.runSelect(executor, statement, args);
+      _gate(touchesSignIn(statement), () => super.runSelect(executor, statement, args));
 
   @override
   Future<void> runBatched(QueryExecutor executor, BatchedStatements statements) =>
-      statements.statements.any(touchesSignIn)
-      ? _backup._gatedWrite(() => super.runBatched(executor, statements))
-      : super.runBatched(executor, statements);
+      _gate(statements.statements.any(touchesSignIn), () => super.runBatched(executor, statements));
 }
 
 class _Snapshot {

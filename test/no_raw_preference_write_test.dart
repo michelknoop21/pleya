@@ -232,7 +232,7 @@ void main() {
       WriteCategory.runtimeCache,
       2,
       'the marker that makes the tvOS keychain copy of the sign-in unusable while the database changes, '
-      'set before every write and cleared once the keychain holds the current state; it describes this '
+      'set once per write sequence and cleared once the keychain holds the current state; it describes this '
       'device\'s keychain and holds no secret, registered as runtime cache, so local-only',
     ),
 

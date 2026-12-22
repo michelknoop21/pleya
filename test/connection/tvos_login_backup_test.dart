@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:drift/drift.dart' show ApplyInterceptor, BatchedStatements, QueryExecutor, QueryInterceptor, Value;
 import 'package:drift/native.dart';
@@ -17,27 +18,75 @@ import 'package:pleya/services/base_shared_preferences_service.dart';
 import 'package:pleya/services/credential_vault.dart';
 import 'package:pleya/services/pleya_keychain.dart';
 import 'package:pleya/utils/app_logger.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+import 'package:shared_preferences_platform_interface/types.dart';
 
-import '../test_helpers/prefs.dart';
-
-/// Generous by default so a loaded test machine never times out a healthy
-/// call; the stall tests switch to [_shortTimeout] via [useShortTimeout].
+/// Generous by default so a loaded machine never times out a healthy call;
+/// the stall tests switch to [_shortTimeout].
 var _timeout = const Duration(seconds: 2);
 const _shortTimeout = Duration(milliseconds: 300);
 
-/// The device-only keychain as the native plugin behaves: one serial queue,
-/// calls handled in arrival order. Survives a "process" (each process gets
-/// its own channel; a killed process's later calls are dropped).
-class _FakeKeychain {
+const _marker = TvosLoginBackup.blockedPrefKey;
+
+/// The SharedPreferences platform (the real marker code runs on top of it),
+/// with the marker key able to fail or hang. Survives restarts like
+/// NSUserDefaults does.
+base class _Prefs extends InMemorySharedPreferencesAsync {
+  _Prefs() : super.empty();
+
+  bool failMarker = false;
+  bool hangMarker = false;
+  bool markerStored = false;
+  void Function()? onChange;
+
+  Future<void> _markerCall() async {
+    if (hangMarker) await Completer<void>().future;
+    if (failMarker) throw PlatformException(code: 'prefs', message: 'unavailable');
+  }
+
+  @override
+  Future<bool> setBool(String key, bool value, SharedPreferencesOptions options) async {
+    if (key == _marker) await _markerCall();
+    final result = await super.setBool(key, value, options);
+    if (key == _marker) {
+      markerStored = value;
+      onChange?.call();
+    }
+    return result;
+  }
+
+  @override
+  Future<bool> clear(ClearPreferencesParameters parameters, SharedPreferencesOptions options) async {
+    final hitsMarker = parameters.filter.allowList?.contains(_marker) ?? true;
+    if (hitsMarker) await _markerCall();
+    final result = await super.clear(parameters, options);
+    if (hitsMarker) {
+      markerStored = false;
+      onChange?.call();
+    }
+    return result;
+  }
+
+  /// Power cut before cfprefsd wrote the marker to disk.
+  Future<void> loseMarker() async {
+    await super.clear(
+      const ClearPreferencesParameters(filter: PreferencesFilters(allowList: {_marker})),
+      const SharedPreferencesOptions(),
+    );
+    markerStored = false;
+  }
+}
+
+/// The device-only keychain: one serial queue, calls in arrival order.
+class _Keychain {
   String? value;
-  final history = <String>[];
   int nonDeviceCalls = 0;
   bool failRead = false;
   bool failWrite = false;
   bool writeReturnsFalse = false;
   bool failDelete = false;
-
-  /// While set, every call waits for it (a stalled securityd).
   Completer<void>? stall;
   void Function()? onChange;
   Future<void> _tail = Future.value();
@@ -56,8 +105,6 @@ class _FakeKeychain {
     final channel = MethodChannel('test/tvos_login_backup_keychain/${_process++}');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) {
       final args = Map<String, Object?>.from(call.arguments as Map);
-      // The copy must never use the iCloud keychain (checked in tearDown;
-      // expect() is not allowed outside the test zone).
       if (args['scope'] != 'device') nonDeviceCalls++;
       final done = Completer<Object?>();
       _tail = _tail.then((_) async {
@@ -83,13 +130,11 @@ class _FakeKeychain {
         if (failWrite) throw PlatformException(code: 'KEYCHAIN', message: 'OSStatus -25299');
         if (writeReturnsFalse) return false;
         value = args['value'] as String?;
-        history.add('write');
         onChange?.call();
         return true;
       case 'delete':
         if (failDelete) throw PlatformException(code: 'KEYCHAIN', message: 'OSStatus -25300');
         value = null;
-        history.add('delete');
         onChange?.call();
         return null;
     }
@@ -97,62 +142,85 @@ class _FakeKeychain {
   }
 }
 
-/// The prefs marker, owned by the test so it survives restarts and can fail.
-class _FakeMarker implements LoginCopyMarker {
-  bool value = false;
-  bool fail = false;
-  bool hang = false;
-  void Function()? onChange;
+/// Sees each write to a sign-in table just before SQLite runs it, gated or
+/// not, and can hold it there.
+class _Probe extends QueryInterceptor {
+  _Probe(this._process);
+  final _Process _process;
 
-  Future<void> _maybeFail() async {
-    if (hang) await Completer<void>().future;
-    if (fail) throw StateError('prefs unavailable');
+  static final _signIn = RegExp(
+    r'^\s*(INSERT|REPLACE|UPDATE|DELETE)\b[^;]*?\b(connections|profiles|profile_connections)\b',
+    caseSensitive: false,
+  );
+
+  Future<void> _see(String sql) async {
+    if (!_signIn.hasMatch(sql)) return;
+    _process.onSignInStatement?.call();
+    final hold = _process.holdNextStatement;
+    if (hold != null) {
+      _process.holdNextStatement = null;
+      _process.statementHeld.complete();
+      await hold.future;
+    }
   }
 
   @override
-  Future<bool> isSet() async {
-    await _maybeFail();
-    return value;
+  Future<int> runInsert(QueryExecutor executor, String statement, List<Object?> args) async {
+    await _see(statement);
+    return super.runInsert(executor, statement, args);
   }
 
   @override
-  Future<void> set() async {
-    await _maybeFail();
-    value = true;
-    onChange?.call();
+  Future<int> runUpdate(QueryExecutor executor, String statement, List<Object?> args) async {
+    await _see(statement);
+    return super.runUpdate(executor, statement, args);
   }
 
   @override
-  Future<void> clear() async {
-    await _maybeFail();
-    value = false;
-    onChange?.call();
+  Future<int> runDelete(QueryExecutor executor, String statement, List<Object?> args) async {
+    await _see(statement);
+    return super.runDelete(executor, statement, args);
+  }
+
+  @override
+  Future<void> runCustom(QueryExecutor executor, String statement, List<Object?> args) async {
+    await _see(statement);
+    return super.runCustom(executor, statement, args);
+  }
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(QueryExecutor executor, String statement, List<Object?> args) async {
+    await _see(statement);
+    return super.runSelect(executor, statement, args);
+  }
+
+  @override
+  Future<void> runBatched(QueryExecutor executor, BatchedStatements statements) async {
+    for (final s in statements.statements) {
+      await _see(s);
+    }
+    return super.runBatched(executor, statements);
   }
 }
 
-/// One app process on the Apple TV.
+/// One app process on the Apple TV, with its database file under "Caches".
 class _Process {
-  _Process(_FakeKeychain keychain, _FakeMarker marker, {bool restoreOnOpen = true}) {
-    backup = TvosLoginBackup(
-      PleyaKeychain.deviceOnly(keychain.newProcess()),
-      timeout: _timeout,
-      marker: _ProcessMarker(marker, this),
-    );
-    // The probe sits between the gate and SQLite: it sees each statement
-    // right before it runs, gated or not.
-    db = AppDatabase.forTesting(
-      NativeDatabase.memory().interceptWith(_Probe(this)).interceptWith(backup.writeGate),
-      onBeforeOpen: restoreOnOpen ? backup.restoreIfNeeded : null,
-    );
+  _Process(this.file, _Keychain keychain, {bool gated = true}) {
+    backup = TvosLoginBackup(PleyaKeychain.deviceOnly(keychain.newProcess()), timeout: _timeout);
+    final probed = NativeDatabase(file).interceptWith(_Probe(this));
+    db = gated
+        ? AppDatabase.forTesting(probed.interceptWith(backup.writeGate), onCreated: backup.restore)
+        // An older build: no gate, no restore.
+        : AppDatabase.forTesting(probed);
     backup.attach(db);
   }
 
+  final File file;
   late final TvosLoginBackup backup;
   late final AppDatabase db;
-  bool killed = false;
-
-  /// Called right before every statement that writes a sign-in table.
   void Function()? onSignInStatement;
+  Completer<void>? holdNextStatement;
+  Completer<void> statementHeld = Completer<void>();
 
   ConnectionRegistry get connections => ConnectionRegistry(db);
   ProfileRegistry get profiles => ProfileRegistry(db);
@@ -166,74 +234,12 @@ class _Process {
     }
   }
 
-  /// The process dies now: nothing it still has in flight reaches the
-  /// keychain or the marker.
   Future<void> kill() async {
-    killed = true;
     await backup.dispose();
     try {
       await db.close();
     } catch (_) {}
   }
-}
-
-/// Reports each write to the three sign-in tables just before SQLite runs it.
-class _Probe extends QueryInterceptor {
-  _Probe(this._process);
-  final _Process _process;
-
-  static final _signIn = RegExp(
-    r'^\s*(INSERT|REPLACE|UPDATE|DELETE)\b[^;]*?["`\[]?\b(connections|profiles|profile_connections)\b',
-    caseSensitive: false,
-  );
-
-  void _see(String sql) {
-    if (_signIn.hasMatch(sql)) _process.onSignInStatement?.call();
-  }
-
-  @override
-  Future<int> runInsert(QueryExecutor executor, String statement, List<Object?> args) {
-    _see(statement);
-    return super.runInsert(executor, statement, args);
-  }
-
-  @override
-  Future<int> runUpdate(QueryExecutor executor, String statement, List<Object?> args) {
-    _see(statement);
-    return super.runUpdate(executor, statement, args);
-  }
-
-  @override
-  Future<int> runDelete(QueryExecutor executor, String statement, List<Object?> args) {
-    _see(statement);
-    return super.runDelete(executor, statement, args);
-  }
-
-  @override
-  Future<void> runCustom(QueryExecutor executor, String statement, List<Object?> args) {
-    _see(statement);
-    return super.runCustom(executor, statement, args);
-  }
-
-  @override
-  Future<void> runBatched(QueryExecutor executor, BatchedStatements statements) {
-    statements.statements.forEach(_see);
-    return super.runBatched(executor, statements);
-  }
-}
-
-/// Drops the marker writes of a killed process.
-class _ProcessMarker implements LoginCopyMarker {
-  _ProcessMarker(this._inner, this._process);
-  final _FakeMarker _inner;
-  final _Process _process;
-
-  @override
-  Future<bool> isSet() => _inner.isSet();
-  @override
-  Future<void> set() => _process.killed ? Completer<void>().future : _inner.set();
-  @override
-  Future<void> clear() => _process.killed ? Completer<void>().future : _inner.clear();
 }
 
 JellyfinConnection _jellyfin(String id) => JellyfinConnection(
@@ -262,12 +268,14 @@ PleyaServerConnection _pleyaServer() => PleyaServerConnection(
 const _binding = '"profileId":"local-1","connectionId":"jf-a"';
 
 void main() {
-  late _FakeKeychain keychain;
-  late _FakeMarker marker;
+  late Directory dir;
+  late File dbFile;
+  late _Prefs prefs;
+  late _Keychain keychain;
   late _Process app;
 
-  /// Would a restore right now bring back a copy that contains [needle]?
-  bool usableCopyHolds(String needle) => !marker.value && (keychain.value?.contains(needle) ?? false);
+  /// Would a restore after a Caches purge bring back a copy containing [needle]?
+  bool usableCopyHolds(String needle) => !prefs.markerStored && (keychain.value?.contains(needle) ?? false);
 
   Future<void> seedSignIn(_Process p) async {
     await p.connections.upsert(_jellyfin('jf-a'));
@@ -296,52 +304,75 @@ void main() {
     );
   }
 
-  /// Kill the app now and start it again after tvOS emptied Caches.
-  Future<_Process> killPurgeAndRestart({bool restoreOnOpen = true}) async {
+  /// Stop the app now; the prefs cache and vault key are re-read on start.
+  Future<void> kill() async {
     await app.kill();
     CredentialVault.debugResetForTesting();
-    app = _Process(keychain, marker, restoreOnOpen: restoreOnOpen);
+    BaseSharedPreferencesService.resetForTesting();
+  }
+
+  Future<void> purgeCaches() async {
+    for (final suffix in ['', '-wal', '-shm', '-journal']) {
+      final f = File('${dbFile.path}$suffix');
+      if (await f.exists()) await f.delete();
+    }
+  }
+
+  Future<_Process> start({bool gated = true}) async {
+    app = _Process(dbFile, keychain, gated: gated);
+    if (gated) app.backup.startMirroring();
     return app;
   }
 
+  Future<void> killPurgeAndRestart() async {
+    await kill();
+    await purgeCaches();
+    await start();
+  }
+
   Future<void> startSignedIn() async {
-    app.backup.startMirroring();
     await seedSignIn(app);
     await app.settle();
-    expect(usableCopyHolds('"jf-a"'), isTrue);
+    expect(usableCopyHolds('"id":"jf-a"'), isTrue);
   }
 
-  /// Restart the (still empty) app with a short keychain time limit.
   Future<void> useShortTimeout() async {
-    await app.kill();
+    await kill();
     _timeout = _shortTimeout;
-    app = _Process(keychain, marker);
+    await start();
   }
 
-  setUp(() {
+  setUp(() async {
     _timeout = const Duration(seconds: 2);
-    resetSharedPreferencesForTest();
+    TestWidgetsFlutterBinding.ensureInitialized();
+    SharedPreferences.setMockInitialValues({});
+    prefs = _Prefs();
+    SharedPreferencesAsyncPlatform.instance = prefs;
+    BaseSharedPreferencesService.resetForTesting();
     CredentialVault.debugResetForTesting();
-    keychain = _FakeKeychain();
-    marker = _FakeMarker();
-    app = _Process(keychain, marker);
+    dir = await Directory.systemTemp.createTemp('tvos_login_backup');
+    dbFile = File('${dir.path}/pleya_downloads.db');
+    keychain = _Keychain();
+    await start();
   });
 
   tearDown(() async {
     expect(keychain.nonDeviceCalls, 0, reason: 'the copy must never use the iCloud keychain');
     keychain.stall?.complete();
+    keychain.stall = null;
+    prefs.hangMarker = false;
+    prefs.failMarker = false;
     await app.settle();
     await app.kill();
+    await dir.delete(recursive: true);
   });
 
   group('restore', () {
-    test('a Caches purge restores rows with readable tokens, before the first query sees the table', () async {
+    test('after a Caches purge the first query already sees the restored rows', () async {
       await startSignedIn();
-      expect(marker.value, isFalse, reason: 'a confirmed write of the current state clears the marker');
+      expect(prefs.markerStored, isFalse, reason: 'a confirmed write of the current state clears the marker');
 
       await killPurgeAndRestart();
-      // The very first read already sees the restored rows: no empty
-      // intermediate state for the profile providers (M4).
       final connections = await app.connections.list();
       expect(app.backup.lastRestore, LoginCopyRestore.restored);
       expect(connections.map((c) => c.id), containsAll(['jf-a', 'pleyaServer.srv-1.michel']));
@@ -353,6 +384,39 @@ void main() {
       expect((await app.bindings.listForProfile('local-1')).single.userToken, 'secret-token-jf-a');
     });
 
+    test('N1: an older build signs out; back on this build without a purge nothing returns', () async {
+      await startSignedIn();
+      await kill();
+      await start(gated: false); // the older build knows no copy and no marker
+      await app.bindings.clear();
+      await app.connections.clear();
+      await app.profiles.clear();
+      expect(usableCopyHolds('"id":"jf-a"'), isTrue, reason: 'the older build left the copy as it was');
+      await kill();
+
+      await start();
+      expect(await app.connections.list(), isEmpty);
+      expect(app.backup.lastRestore, LoginCopyRestore.notRun, reason: 'the database file still existed');
+    });
+
+    test('N1: the marker is lost (power cut) after a sign-out; without a purge nothing returns', () async {
+      await useShortTimeout();
+      await startSignedIn();
+      keychain.stall = Completer<void>(); // the keychain delete never lands
+      await app.bindings.clear();
+      await app.connections.clear();
+      await app.profiles.clear();
+      await kill();
+      await prefs.loseMarker();
+      keychain.stall!.complete();
+      keychain.stall = null;
+      expect(usableCopyHolds('"id":"jf-a"'), isTrue);
+
+      await start();
+      expect(await app.connections.list(), isEmpty);
+      expect(app.backup.lastRestore, LoginCopyRestore.notRun);
+    });
+
     test('the copy holds ciphertext only and nothing secret reaches the log', () async {
       MemoryLogOutput.clearLogs();
       await startSignedIn();
@@ -360,8 +424,8 @@ void main() {
       for (final secret in ['secret-token-jf-a', 'secret-refresh-1', 'attempt-secret-0123456789ab']) {
         expect(stored, isNot(contains(secret)));
       }
-      final prefs = await BaseSharedPreferencesService.sharedCache();
-      expect(stored, isNot(contains(prefs.getString('credential_vault_key_v1')!)));
+      final cache = await BaseSharedPreferencesService.sharedCache();
+      expect(stored, isNot(contains(cache.getString('credential_vault_key_v1')!)));
 
       await killPurgeAndRestart();
       await app.connections.list();
@@ -373,7 +437,6 @@ void main() {
     });
 
     test('a row with a readable pre-vault token is encrypted for the copy (M3)', () async {
-      app.backup.startMirroring();
       await app.db
           .into(app.db.connections)
           .insert(
@@ -401,23 +464,28 @@ void main() {
       expect(keychain.value, isNot(contains('plain-binding-token')));
 
       await killPurgeAndRestart();
-      final restored = (await app.connections.list()).single as JellyfinConnection;
-      expect(restored.accessToken, 'plain-legacy-token');
+      expect(((await app.connections.list()).single as JellyfinConnection).accessToken, 'plain-legacy-token');
     });
 
-    test('a reinstall (prefs and vault key gone, keychain kept) deletes the copy and restores nothing', () async {
+    test('a reinstall (prefs and vault key gone, keychain kept) deletes the copy', () async {
       await startSignedIn();
-      await app.kill();
-      resetSharedPreferencesForTest();
-      CredentialVault.debugResetForTesting();
-      app = _Process(keychain, marker);
+      await kill();
+      prefs = _Prefs();
+      SharedPreferencesAsyncPlatform.instance = prefs;
+      BaseSharedPreferencesService.resetForTesting();
+      await purgeCaches();
+      await start();
       expect(await app.connections.list(), isEmpty);
       expect(app.backup.lastRestore, LoginCopyRestore.keyChanged);
+      await app.settle();
       expect(keychain.value, isNull);
     });
 
     test('a corrupt copy is deleted without throwing', () async {
+      await kill();
+      await purgeCaches();
       keychain.value = '{"v":1,"db":';
+      await start();
       expect(await app.connections.list(), isEmpty);
       expect(app.backup.lastRestore, LoginCopyRestore.unusable);
       expect(keychain.value, isNull);
@@ -427,88 +495,71 @@ void main() {
       await startSignedIn();
       final json = jsonDecode(keychain.value!) as Map<String, dynamic>;
       json['db'] = (json['db'] as int) - 1;
+      await kill();
       keychain.value = jsonEncode(json);
-      await killPurgeAndRestart();
+      await purgeCaches();
+      await start();
       expect(await app.connections.list(), isEmpty);
       expect(app.backup.lastRestore, LoginCopyRestore.unusable);
       expect(keychain.value, isNull);
     });
 
-    test('a database that still has rows is never overwritten by the copy', () async {
+    test('a stalled read on the purge start means signing in again; no later retry (N4)', () async {
+      await useShortTimeout();
       await startSignedIn();
-      final second = TvosLoginBackup(PleyaKeychain.deviceOnly(keychain.newProcess()), timeout: _timeout)
-        ..attach(app.db);
-      await second.restoreIfNeeded();
-      expect(second.lastRestore, LoginCopyRestore.notNeeded);
-    });
-
-    test(
-      'a stalled keychain read at start goes to sign-in, keeps the copy, and a late answer restores nothing',
-      () async {
-        await useShortTimeout();
-        await startSignedIn();
-        await app.kill();
-        CredentialVault.debugResetForTesting();
-        keychain.stall = Completer<void>();
-        app = _Process(keychain, marker);
-        app.backup.startMirroring();
-
-        final watch = Stopwatch()..start();
-        expect(await app.connections.list(), isEmpty);
-        expect(watch.elapsed, lessThan(_timeout * 5));
-        expect(app.backup.lastRestore, LoginCopyRestore.readFailed);
-
-        keychain.stall!.complete();
-        keychain.stall = null;
-        await app.settle();
-        expect(await app.connections.list(), isEmpty, reason: 'the late answer restores nothing');
-        expect(keychain.value, contains('"jf-a"'), reason: 'a transient failure keeps the good copy (M2)');
-
-        // Only once per process, even with an empty table and a healthy keychain.
-        await app.backup.restoreIfNeeded();
-        expect(app.backup.lastRestore, LoginCopyRestore.alreadyAttempted);
-        expect(await app.connections.list(), isEmpty);
-      },
-    );
-
-    test('a failed keychain read keeps the copy for the next start (M2)', () async {
-      await startSignedIn();
-      await app.kill();
-      CredentialVault.debugResetForTesting();
-      keychain.failRead = true;
-      app = _Process(keychain, marker);
-      app.backup.startMirroring();
+      await kill();
+      await purgeCaches();
+      keychain.stall = Completer<void>();
+      await start();
+      final watch = Stopwatch()..start();
       expect(await app.connections.list(), isEmpty);
+      expect(watch.elapsed, lessThan(_timeout * 3));
+      expect(app.backup.lastRestore, LoginCopyRestore.readFailed);
+
+      keychain.stall!.complete(); // a late answer restores nothing
+      keychain.stall = null;
       await app.settle();
-      expect(app.backup.lastRestore, LoginCopyRestore.readFailed);
-      expect(keychain.value, contains('"jf-a"'));
+      expect(await app.connections.list(), isEmpty);
 
-      keychain.failRead = false;
-      await killPurgeAndRestart();
-      expect((await app.connections.list()).map((c) => c.id), contains('jf-a'));
+      await kill(); // the next start finds a database: no retry
+      await start();
+      expect(await app.connections.list(), isEmpty);
+      expect(app.backup.lastRestore, LoginCopyRestore.notRun);
     });
 
-    test('an unreadable marker keeps the copy and restores nothing', () async {
+    test('a failed read on the purge start means signing in again', () async {
       await startSignedIn();
-      await app.kill();
-      CredentialVault.debugResetForTesting();
-      marker.fail = true;
-      app = _Process(keychain, marker);
+      await kill();
+      await purgeCaches();
+      keychain.failRead = true;
+      await start();
       expect(await app.connections.list(), isEmpty);
       expect(app.backup.lastRestore, LoginCopyRestore.readFailed);
-      expect(keychain.value, contains('"jf-a"'));
-      marker.fail = false;
+      keychain.failRead = false;
     });
 
-    test('a marked copy is never used and is deleted', () async {
+    test('the real prefs marker: set before the statement, cleared after confirmation, blocks after a purge', () async {
       await startSignedIn();
-      marker.value = true;
-      await killPurgeAndRestart();
+      final markerAtStatement = <bool>[];
+      app.onSignInStatement = () => markerAtStatement.add(prefs.markerStored);
+      await app.connections.upsert(_jellyfin('jf-b'));
+      expect(markerAtStatement, [isTrue]);
+      await app.settle();
+      expect(prefs.markerStored, isFalse);
+
+      keychain.stall = Completer<void>(); // the copy cannot catch up
+      await app.connections.remove('jf-a');
+      expect(prefs.markerStored, isTrue);
+      await kill();
+      await purgeCaches();
+      keychain.stall!.complete();
+      keychain.stall = null;
+      await start();
       expect(await app.connections.list(), isEmpty);
       expect(app.backup.lastRestore, LoginCopyRestore.blocked);
       await app.settle();
       expect(keychain.value, isNull);
-      expect(marker.value, isFalse, reason: 'a confirmed delete leaves nothing to guard');
+      expect(prefs.markerStored, isFalse, reason: 'a confirmed delete leaves nothing to guard');
     });
   });
 
@@ -536,12 +587,9 @@ void main() {
         expect(atStatement, everyElement(isFalse), reason: 'usable copy while the statement ran');
         expect(usableCopyHolds(needle), isFalse, reason: 'usable copy right after the removal returned');
 
-        // Killed right now and Caches purged: the removed item stays gone.
         await killPurgeAndRestart();
-        expect(
-          keychain.value?.contains(needle) == true && app.backup.lastRestore == LoginCopyRestore.restored,
-          isFalse,
-        );
+        final back = app.backup.lastRestore == LoginCopyRestore.restored && (keychain.value?.contains(needle) ?? false);
+        expect(back, isFalse);
       });
     }
   });
@@ -564,8 +612,7 @@ void main() {
       await startSignedIn();
       await app.bindings.markBorrowed('local-1', 'jf-a');
       await killPurgeAndRestart();
-      final rows = await app.bindings.listForProfile('local-1');
-      expect(rows.any((r) => !r.borrowed), isFalse);
+      expect((await app.bindings.listForProfile('local-1')).any((r) => !r.borrowed), isFalse);
     });
 
     test('re-binding a connection as borrowed', () async {
@@ -574,18 +621,151 @@ void main() {
         const ProfileConnection(profileId: 'local-1', connectionId: 'jf-a', userIdentifier: 'u', borrowed: true),
       );
       await killPurgeAndRestart();
-      final rows = await app.bindings.listForProfile('local-1');
-      expect(rows.any((r) => !r.borrowed), isFalse);
+      expect((await app.bindings.listForProfile('local-1')).any((r) => !r.borrowed), isFalse);
     });
 
-    test('a raw statement outside the registries is gated too', () async {
+    test('a raw statement outside the registries is gated and mirrored afterwards', () async {
       await startSignedIn();
-      await app.db.customStatement("UPDATE profiles SET config_json = '{}' WHERE id = 'local-1'");
-      expect(usableCopyHolds('pinhash-old'), isFalse);
+      final atStatement = <bool>[];
+      app.onSignInStatement = () => atStatement.add(usableCopyHolds('pinhash-old'));
+      // customStatement reports no table update: only the gate schedules the mirror.
+      await app.db.customStatement(
+        "UPDATE profiles SET config_json = '{\"pinHash\":\"pinhash-raw\"}' WHERE id = 'local-1'",
+      );
+      expect(atStatement, [isFalse]);
+      await app.settle();
+      expect(keychain.value, contains('pinhash-raw'));
+      expect(prefs.markerStored, isFalse);
     });
   });
 
-  group('ordering with a stalled keychain (I2)', () {
+  group('statement shapes', () {
+    test('a batch is gated', () async {
+      await startSignedIn();
+      final atStatement = <bool>[];
+      app.onSignInStatement = () => atStatement.add(usableCopyHolds('"id":"local-1"'));
+      await app.db.batch((b) => b.deleteWhere(app.db.profiles, (t) => t.id.equals('local-1')));
+      expect(atStatement, isNotEmpty);
+      expect(atStatement, everyElement(isFalse));
+    });
+
+    test('INSERT ... RETURNING is gated', () async {
+      await startSignedIn();
+      final atStatement = <bool>[];
+      app.onSignInStatement = () => atStatement.add(prefs.markerStored);
+      await app.db
+          .into(app.db.profiles)
+          .insertReturning(
+            ProfilesCompanion.insert(id: 'ret', kind: 'local', displayName: 'R', configJson: '{}', createdAt: 1),
+          );
+      expect(atStatement, [isTrue]);
+    });
+
+    test('a rolled-back transaction leaves the copy at the committed state (Zone.root)', () async {
+      await startSignedIn();
+      await expectLater(
+        app.db.transaction(() async {
+          await app.connections.remove('jf-a');
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+          throw StateError('rollback');
+        }),
+        throwsStateError,
+      );
+      await app.settle();
+      expect(await app.connections.get('jf-a'), isNotNull);
+      // The mirror read waited for the transaction instead of joining it.
+      expect(keychain.value, contains('"id":"jf-a"'));
+      expect(prefs.markerStored, isFalse);
+    });
+
+    test('a usable copy never holds a row of a transaction that rolls back (Zone.root)', () async {
+      await startSignedIn();
+      var sawUncommitted = false;
+      void check() {
+        if (usableCopyHolds('"id":"jf-new"')) sawUncommitted = true;
+      }
+
+      keychain.onChange = check;
+      prefs.onChange = check;
+      await expectLater(
+        app.db.transaction(() async {
+          await app.connections.upsert(_jellyfin('jf-new'));
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+          throw StateError('rollback');
+        }),
+        throwsStateError,
+      );
+      await app.settle();
+      expect(sawUncommitted, isFalse);
+      expect(await app.connections.get('jf-new'), isNull);
+    });
+
+    test('a mirror that starts while a statement is held never clears the marker', () async {
+      await seedSignIn(app); // mirroring is started by start(); settle first
+      await app.settle();
+      final hold = app.holdNextStatement = Completer<void>();
+      app.statementHeld = Completer<void>();
+      final removal = app.connections.remove('jf-a');
+      await app.statementHeld.future; // marker set, DELETE not yet run
+      app.db.markTablesUpdated({app.db.profiles}); // a mirror run starts now
+      await pumpEventQueue();
+      await app.backup.debugIdle();
+      expect(usableCopyHolds('"id":"jf-a"'), isFalse);
+      hold.complete();
+      await removal;
+      expect(usableCopyHolds('"id":"jf-a"'), isFalse);
+    });
+
+    test('a keychain answer that lands while the statement runs leaves the marker set', () async {
+      await startSignedIn();
+      keychain.stall = Completer<void>();
+      await app.profiles.upsert(
+        Profile.local(id: 'local-2', displayName: 'Tweede', createdAt: DateTime(2026)),
+      ); // its mirror write waits in the keychain queue
+      await pumpEventQueue();
+      final hold = app.holdNextStatement = Completer<void>();
+      app.statementHeld = Completer<void>();
+      final removal = app.connections.remove('jf-a');
+      await app.statementHeld.future;
+      keychain.stall!.complete(); // the old write, with jf-a, is confirmed now
+      keychain.stall = null;
+      await pumpEventQueue();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(usableCopyHolds('"id":"jf-a"'), isFalse);
+      hold.complete();
+      await removal;
+      await app.settle();
+      expect(usableCopyHolds('"id":"jf-a"'), isFalse);
+    });
+
+    test('the gate treats anything but a plain read that names a table as a write (N3)', () {
+      const gate = TvosLoginBackup.debugTouchesSignIn;
+      for (final sql in [
+        'INSERT INTO "connections" ("id") VALUES (?)',
+        'UPDATE "profile_connections" SET "borrowed" = ?',
+        'DELETE FROM "connections" WHERE "id" = ?',
+        '/* c */ DELETE FROM profiles',
+        'DELETE FROM main.profiles',
+        'DELETE FROM "main"."profiles"',
+        'WITH x AS (SELECT 1) DELETE FROM profile_connections',
+        'DROP TABLE connections',
+        'INSERT INTO "profiles" ("id") VALUES (?) RETURNING *',
+      ]) {
+        expect(gate(sql), isTrue, reason: sql);
+      }
+      for (final sql in [
+        'SELECT * FROM "connections"',
+        'PRAGMA table_info(profiles)',
+        'INSERT INTO "api_cache" ("key") VALUES (?)',
+        'DELETE FROM "profiles_extra"',
+        'UPDATE "user_profiles" SET x = 1',
+      ]) {
+        expect(gate(sql), isFalse, reason: sql);
+      }
+    });
+  });
+
+  group('stalls and failures', () {
     test('sign-out finishes while the keychain hangs, and the copy stays unusable', () async {
       await useShortTimeout();
       await startSignedIn();
@@ -594,15 +774,66 @@ void main() {
       await app.bindings.clear();
       await app.connections.clear();
       await app.profiles.clear();
-      expect(watch.elapsed, lessThan(_timeout * 3), reason: 'sign-out does not wait for the keychain');
-      expect(await app.connections.list(), isEmpty);
-      expect(usableCopyHolds('"jf-a"'), isFalse);
+      expect(watch.elapsed, lessThan(_timeout * 2), reason: 'sign-out does not wait for the keychain');
+      expect(usableCopyHolds('"id":"jf-a"'), isFalse);
 
-      await killPurgeAndRestart();
+      await kill();
+      await purgeCaches();
       keychain.stall!.complete();
       keychain.stall = null;
+      await start();
       expect(await app.connections.list(), isEmpty);
       expect(app.backup.lastRestore, LoginCopyRestore.blocked);
+    });
+
+    test('a hung marker is bounded and the copy is deleted instead', () async {
+      await useShortTimeout();
+      await startSignedIn();
+      prefs.hangMarker = true;
+      final atStatement = <bool>[];
+      app.onSignInStatement = () => atStatement.add(usableCopyHolds('"id":"jf-a"'));
+      final watch = Stopwatch()..start();
+      await app.connections.remove('jf-a');
+      expect(watch.elapsed, lessThan(_timeout * 3));
+      expect(atStatement, isNotEmpty);
+      expect(atStatement, everyElement(isFalse));
+      await app.settle();
+      expect(keychain.value ?? '', isNot(contains('"id":"jf-a"')));
+    });
+
+    test('a failing marker deletes the copy before the statement', () async {
+      await startSignedIn();
+      prefs.failMarker = true;
+      final atStatement = <bool>[];
+      app.onSignInStatement = () => atStatement.add(keychain.value?.contains('"id":"jf-a"') ?? false);
+      await app.connections.remove('jf-a');
+      expect(atStatement, everyElement(isFalse));
+    });
+
+    test('N6: marker and keychain both hanging cost one bounded wait per write sequence', () async {
+      await useShortTimeout();
+      await startSignedIn();
+      prefs.hangMarker = true;
+      keychain.stall = Completer<void>();
+      final watch = Stopwatch()..start();
+      await app.bindings.clear();
+      await app.connections.clear();
+      await app.profiles.clear();
+      expect(watch.elapsed, lessThan(_timeout * 3), reason: 'one marker wait plus one delete wait, not per statement');
+    });
+
+    test('N6: a hung marker with a working keychain costs one wait for a whole sign-out', () async {
+      await useShortTimeout();
+      await startSignedIn();
+      prefs.hangMarker = true;
+      final watch = Stopwatch()..start();
+      for (var i = 0; i < 3; i++) {
+        await app.connections.upsert(_jellyfin('jf-n$i'));
+        await app.settle(); // each write is mirrored and confirmed before the next
+      }
+      watch.stop();
+      expect(watch.elapsed, lessThan(_timeout * 2));
+      expect(keychain.value, contains('"id":"jf-n2"'));
     });
 
     test('a hung mirror write that lands after the removal never leaves a usable copy of it', () async {
@@ -615,82 +846,18 @@ void main() {
       }
 
       keychain.onChange = check;
-      marker.onChange = check;
-      keychain.stall = Completer<void>();
-      await app.connections.upsert(_jellyfin('jf-b')); // a mirror write is now stuck in the queue
-      await pumpEventQueue();
-      removalStarted = true;
-      await app.connections.remove('jf-a');
-      await Future<void>.delayed(_timeout * 3); // the stuck write timed out on the Dart side
-      keychain.stall!.complete(); // ... and lands now, after the removal
-      keychain.stall = null;
-      await app.settle();
-
-      expect(sawUsable, isFalse);
-      expect(keychain.value, isNot(contains('"id":"jf-a"')));
-      expect(marker.value, isFalse, reason: 'cleared once the current state was confirmed');
-    });
-
-    test('a stalled write released right after a removal does not clear the marker', () async {
-      await useShortTimeout();
-      await startSignedIn();
-      var sawUsable = false;
-      var removalStarted = false;
-      void check() {
-        if (removalStarted && usableCopyHolds('"id":"jf-a"')) sawUsable = true;
-      }
-
-      keychain.onChange = check;
-      marker.onChange = check;
+      prefs.onChange = check;
       keychain.stall = Completer<void>();
       await app.connections.upsert(_jellyfin('jf-b')); // its mirror write waits in the queue
       await pumpEventQueue();
       removalStarted = true;
       await app.connections.remove('jf-a');
-      keychain.stall!.complete(); // the old write lands and is confirmed before anything newer
+      keychain.stall!.complete(); // the old write lands and is confirmed first
       keychain.stall = null;
       await app.settle();
-
       expect(sawUsable, isFalse);
       expect(keychain.value, isNot(contains('"id":"jf-a"')));
-    });
-
-    test('a snapshot read before a write is never usable after that write', () async {
-      await seedSignIn(app);
-      var sawUsable = false;
-      var removalStarted = false;
-      void check() {
-        if (removalStarted && usableCopyHolds('"id":"jf-a"')) sawUsable = true;
-      }
-
-      keychain.onChange = check;
-      marker.onChange = check;
-      app.backup.startMirroring(); // starts reading the tables at once
-      removalStarted = true;
-      await app.connections.remove('jf-a');
-      await app.settle();
-      expect(sawUsable, isFalse);
-      expect(keychain.value, isNot(contains('"id":"jf-a"')));
-    });
-  });
-
-  group('failures', () {
-    test('marker and keychain both failing: the removal goes on and the copy is invalidated on retry (M1)', () async {
-      await useShortTimeout();
-      await startSignedIn();
-      marker.fail = true;
-      keychain.failDelete = true;
-      keychain.failWrite = true;
-      await app.connections.remove('jf-a');
-      expect(await app.connections.get('jf-a'), isNull);
-      await app.settle(); // the mirror after the removal failed as well
-      expect(usableCopyHolds('"id":"jf-a"'), isTrue, reason: 'nothing could be written yet');
-
-      keychain.failDelete = false; // the keychain recovers within the retries
-      await Future<void>.delayed(_timeout * 4);
-      expect(usableCopyHolds('"id":"jf-a"'), isFalse);
-      marker.fail = false;
-      keychain.failWrite = false;
+      expect(prefs.markerStored, isFalse, reason: 'cleared once the current state was confirmed');
     });
 
     test('a failed mirror write deletes the copy', () async {
@@ -718,36 +885,25 @@ void main() {
       expect(keychain.value, isNull);
     });
 
-    test('signing out deletes the copy once the table is empty', () async {
+    test('signing out deletes the copy once the tables are empty', () async {
       await startSignedIn();
       await app.bindings.clear();
       await app.connections.clear();
       await app.profiles.clear();
       await app.settle();
       expect(keychain.value, isNull);
-      expect(marker.value, isFalse);
+      expect(prefs.markerStored, isFalse);
     });
   });
 
-  test('the gate recognises writes to the three tables only', () {
-    const gate = TvosLoginBackup.debugTouchesSignIn;
-    for (final sql in [
-      'INSERT INTO "connections" ("id") VALUES (?)',
-      'INSERT OR REPLACE INTO "profiles" ("id") VALUES (?)',
-      'UPDATE "profile_connections" SET "borrowed" = ?',
-      'DELETE FROM "connections" WHERE "id" = ?',
-      'delete from profile_connections',
-      'REPLACE INTO profiles (id) VALUES (1)',
-    ]) {
-      expect(gate(sql), isTrue, reason: sql);
-    }
-    for (final sql in [
-      'SELECT * FROM "connections"',
-      'INSERT INTO "api_cache" ("key") VALUES (?)',
-      'DELETE FROM "profiles_extra"',
-      'UPDATE "download_queue" SET x = 1',
-    ]) {
-      expect(gate(sql), isFalse, reason: sql);
-    }
+  test('main.dart opens the tvOS database with the gate and the restore hook', () {
+    final source = File('lib/main.dart').readAsStringSync();
+    final tvBranch = RegExp(
+      r'if \(PlatformDetector\.isAppleTV\(\)\) \{\s*final loginBackup = TvosLoginBackup\(const PleyaKeychain\.deviceOnly\(\)\);\s*'
+      r'_appDatabase = AppDatabase\(interceptor: loginBackup\.writeGate, onCreated: loginBackup\.restore\);\s*'
+      r'loginBackup\s*\.\.attach\(_appDatabase\)\s*\.\.startMirroring\(\);',
+    );
+    expect(tvBranch.hasMatch(source), isTrue);
+    expect(RegExp(r'AppDatabase\(').allMatches(source).length, 2, reason: 'one tvOS and one other open');
   });
 }

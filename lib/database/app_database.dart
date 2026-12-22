@@ -125,18 +125,18 @@ const String _sqlImportedInteractionUniqueIndex =
 )
 class AppDatabase extends _$AppDatabase {
   /// [interceptor] wraps every statement (tvOS: the sign-in copy's write
-  /// gate); [onBeforeOpen] runs once the schema is ready, before any other
-  /// query of this process sees the database (tvOS: restoring that copy).
-  AppDatabase({QueryInterceptor? interceptor, Future<void> Function()? onBeforeOpen})
-    : _onBeforeOpen = onBeforeOpen,
+  /// gate); [onCreated] runs only when this open created the database file,
+  /// before any other query sees it (tvOS: restoring that copy).
+  AppDatabase({QueryInterceptor? interceptor, Future<void> Function()? onCreated})
+    : _onCreated = onCreated,
       super(interceptor == null ? _openConnection() : _openConnection().interceptWith(interceptor));
 
   /// Test-only constructor — inject an in-memory [QueryExecutor]
   /// (e.g. `NativeDatabase.memory()`) so tests don't touch real disk.
   @visibleForTesting
-  AppDatabase.forTesting(super.e, {Future<void> Function()? onBeforeOpen}) : _onBeforeOpen = onBeforeOpen;
+  AppDatabase.forTesting(super.e, {Future<void> Function()? onCreated}) : _onCreated = onCreated;
 
-  final Future<void> Function()? _onBeforeOpen;
+  final Future<void> Function()? _onCreated;
 
   @override
   int get schemaVersion => 23;
@@ -152,7 +152,7 @@ class AppDatabase extends _$AppDatabase {
       // through `_openConnection`.
       beforeOpen: (details) async {
         await customStatement('PRAGMA foreign_keys = ON');
-        await _onBeforeOpen?.call();
+        if (details.wasCreated) await _onCreated?.call();
       },
       onCreate: (Migrator m) async {
         await m.createAll();

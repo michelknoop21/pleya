@@ -555,10 +555,10 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
     _aggregationService = DataAggregationService(_serverManager);
     // tvOS keeps the database under Caches, which the system may purge; the
     // sign-in rows get a device-only keychain copy (see TvosLoginBackup). The
-    // copy is restored while the database opens, before any query sees it.
+    // copy is restored only into a freshly created database, before any query.
     if (PlatformDetector.isAppleTV()) {
       final loginBackup = TvosLoginBackup(const PleyaKeychain.deviceOnly());
-      _appDatabase = AppDatabase(interceptor: loginBackup.writeGate, onBeforeOpen: loginBackup.restoreIfNeeded);
+      _appDatabase = AppDatabase(interceptor: loginBackup.writeGate, onCreated: loginBackup.restore);
       loginBackup
         ..attach(_appDatabase)
         ..startMirroring();
