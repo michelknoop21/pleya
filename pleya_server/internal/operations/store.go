@@ -18,9 +18,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/edde746/plezy/pleya_server/internal/id"
@@ -43,6 +45,9 @@ var (
 	ErrAlreadyFinished = errors.New("operation al afgerond")
 	// ErrCursorInvalid: een cursor die deze lijst niet uitgaf.
 	ErrCursorInvalid = errors.New("cursor ongeldig")
+	// ErrParamsInvalid: params die jsonb niet opslaat, zoals een NUL (\u0000)
+	// in een sleutel of waarde.
+	ErrParamsInvalid = errors.New("params passen niet in jsonb")
 )
 
 // De toestanden van een operation (schema OperationState).
@@ -512,6 +517,25 @@ func sessionOwner(ctx context.Context, q querier, lock bool, sessionID id.ID) (i
 		return id.Nil, fmt.Errorf("sessie-eigenaar lezen: %w", err)
 	}
 	return owner, nil
+}
+
+// NormalizeParams geeft params zoals de opslag ze teruggeeft: door jsonb
+// genormaliseerd, dus escapes uitgeschreven ("Caf\u00e9" wordt "Café", "a\/b"
+// wordt "a/b") en getallen als numeric (1e3 wordt 1000, -0 wordt 0). Preview,
+// klassering, params_hash en revisie rekenen bij voorbereiden met deze vorm,
+// zodat ze bij goedkeuren en uitvoeren op de opgeslagen params hetzelfde
+// uitkomen (herreview 2 R4). Wat jsonb weigert (een NUL) is ErrParamsInvalid.
+func (s *Store) NormalizeParams(ctx context.Context, raw json.RawMessage) (json.RawMessage, error) {
+	var out []byte
+	err := s.pool.QueryRow(ctx, `SELECT $1::text::jsonb::text`, string(raw)).Scan(&out)
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && strings.HasPrefix(pgErr.Code, "22") {
+		return nil, ErrParamsInvalid
+	}
+	if err != nil {
+		return nil, fmt.Errorf("params normaliseren: %w", err)
+	}
+	return out, nil
 }
 
 // NewStore maakt een store op pool.

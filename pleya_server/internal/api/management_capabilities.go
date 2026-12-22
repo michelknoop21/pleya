@@ -84,6 +84,10 @@ type capability struct {
 	summary    string
 	reversible bool
 	loses      string
+	// memory: de route is het assistentgeheugen (/users/me/memory). Dat leest
+	// alleen een eigen sessie, nooit een API-token en nooit restricted
+	// (memoryRequester); de operations-laag houdt dezelfde grens aan.
+	memory bool
 	// classify kiest de klasse voor deze aanvrager en params wanneer er meer
 	// dan één is (hoofdstuk 2). Nil neemt classes[0].
 	classify func(s *Server, ctx context.Context, a actor, p opParams) opClass
@@ -277,10 +281,10 @@ var capabilities = []capability{
 		loses: "De huidige inhoud en volgorde van de afspeellijst verdwijnen."},
 	{name: "replaceMemory", method: "PUT", path: "/users/me/memory", classes: one(classA2),
 		resources: []resourceRef{{resUser, "@self"}}, summary: "Vervang het assistentgeheugen van %s.",
-		loses: "De huidige feiten in het geheugen verdwijnen."},
+		loses: "De huidige feiten in het geheugen verdwijnen.", memory: true},
 	{name: "clearMemory", method: "POST", path: "/users/me/memory/clear", classes: one(classA2),
 		resources: []resourceRef{{resUser, "@self"}}, summary: "Wis het assistentgeheugen van %s.",
-		loses: "Alle feiten in het geheugen verdwijnen."},
+		loses: "Alle feiten in het geheugen verdwijnen.", memory: true},
 
 	// Klasse b: beheer, omkeerbaar of herhaalbaar.
 	{name: "startScan", method: "POST", path: "/libraries/{library_id}/scan", classes: one(classB),

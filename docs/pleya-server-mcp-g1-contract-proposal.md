@@ -198,7 +198,8 @@ OperationPreview:
     loses: { type: string, description: "Bij a2 en c: wat er verdwijnt, in één zin." }
     changes:
       type: array
-      description: "Optioneel (fixronde review B I2): per veld van de body de nieuwe waarde en, waar de server die kent, de huidige. Zonder geheimen. De revisie bindt ook de huidige waarden. Alleen zichtbaar voor de voorbereider en, bij klasse b en c, voor een beheerder; zie de zichtbaarheidsregel onder dit blok."
+      description: "Optioneel (fixronde review B I2): per veld van de body de nieuwe waarde en, waar de server die kent, de huidige. Zonder geheimen. De revisie bindt ook de huidige waarden. Alleen zichtbaar voor wie de doelresource langs de gewone leesroute mag lezen; zie de leesregel onder dit blok."
+    redacted: { type: boolean, description: "Optioneel (fixronde 3): true bij de neutrale weergave voor een lezer die de doelresource niet mag lezen; zie de leesregel onder dit blok." }
       items: { $ref: "#/components/schemas/OperationPreviewChange" }
 
 OperationPreviewChange:
@@ -206,7 +207,7 @@ OperationPreviewChange:
   required: [field, to]
   properties:
     field: { type: string }
-    from: { description: "Huidige waarde; afwezig betekent onbekend." }
+    from: { description: "Huidige waarde, zoals de voorbereider haar langs de gewone leesroute ziet; afwezig betekent onbekend." }
     to: { description: "Nieuwe waarde uit params; null bij weghalen." }
 
 ApproveOperationRequest:
@@ -218,24 +219,53 @@ ApproveOperationRequest:
     webauthn: { $ref: "#/components/schemas/WebAuthnAssertion", description: "Verplicht bij klasse c." }
 ```
 
-**Zichtbaarheid van `preview.changes` (herreview N1).** `changes` toont de inhoud van params. Die
-inhoud ziet alleen wie haar langs de gewone route ook mag lezen:
+**Eén leesregel voor alles wat een operation toont (herreview N1, herreview 2 R1 tot en met R3).**
+Alles wat een operation toont dat uit params of uit de doelresource komt, bepaalt de server voor
+elke lezer apart, met de leesrechten van die lezer en van het credential waarmee hij leest, precies
+zoals de gewone leesroute van die resource dat doet. Dat zijn de `summary`, de labels en ids in
+`resources`, `changes` met `from` en `to`, `params_hash`, `preview_revision` en de foutteksten in
+`outcome`. De gewone leesroute per doel:
 
-- de voorbereider zelf, in elke klasse;
-- bij klasse b en c ook een beheerder (rol `owner` of `admin`, met een sessie of een API-token met
-  bereik `admin`). Alleen een beheerder keurt die klassen goed (hoofdstuk 3), en hun doelen
-  (gebruikers, rechten, bibliotheken, metadata, jobs, back-ups, instellingen, gedeelde collecties)
-  zijn voor een beheerder al leesbaar. Zonder `changes` zou zijn akkoordscherm leeg zijn;
-- bij klasse a en a2 niemand anders. Die gaan over persoonlijke data van de voorbereider
-  (assistentgeheugen, privécollecties en playlists, beoordelingen, trackvoorkeuren, downloads,
-  kijkgeschiedenis). Alleen de voorbereider keurt ze goed. Een beheerder leest bijvoorbeeld het
-  geheugen van een lid langs geen enkele route; de rest van die klassen valt onder dezelfde
-  regel, zodat de grens niet per veld verschilt.
+- assistentgeheugen (`replaceMemory`, `clearMemory`): alleen de gebruiker zelf, met een sessie,
+  niet met rol `restricted` (zoals `GET /users/me/memory`). Een API-token leest het nooit, ook niet
+  een token van de voorbereider zelf;
+- een bestaande collectie of afspeellijst: wie haar langs `GET /collections/{id}` of
+  `GET /playlists/{id}` ziet. Een afspeellijst ziet alleen haar eigenaar; een collectie ook wie
+  haar gedeeld kreeg of iedereen als ze `everyone` is. Een beheerder heeft hier geen voorrang;
+- overige persoonlijke data (favorieten, beoordelingen, trackvoorkeuren, kijkstatus, downloads,
+  kijkgeschiedenis, delen van activiteit, een eigen sessie, een nieuwe eigen lijst): alleen de
+  gebruiker zelf, met elk van zijn credentials;
+- beheerdata van klasse b en c (bibliotheken, metadata, gebruikers, rechten, jobs, back-ups,
+  instellingen, de sessie van een ander): wie beheerder is met rol en bereik (een sessie, of een
+  API-token met bereik `admin`), zoals `requireAdmin`.
 
-Een beheerder ziet een operation van een lid in `listOperations` en `getOperation` nog wel, maar
-dan zonder `changes`; de vaste zin, de labels en de rest van de preview blijven. De regel geldt
-voor elk antwoord dat een operation bevat, ook via MCP. De opgeslagen preview en de revisie
-veranderen niet.
+Binnen een leesbare operation krijgt elke resource ook zelf deze toets: de titel van een item ziet
+alleen wie zijn bibliotheek mag zien, anders staat er de soort (`item`). De `summary` maakt de
+server per lezer opnieuw uit de vaste zin en dat label.
+
+Kan de lezer de doelresource langs de gewone route niet lezen (die route zou hem 404 of 403
+geven), dan krijgt hij de neutrale weergave: `id`, `capability`, `class`, `state`, `actor`,
+`approval`, de tijden, `preview.reversible`, `preview.loses` (een vaste zin per capability), een
+vaste `summary` zonder titels of waarden, `preview.resources` leeg, geen `changes`,
+`preview.redacted: true`, `params_hash` en `preview_revision` leeg, en van `outcome` alleen de
+foutcode. Een beheerder ziet zo nog wel dat een lid iets voorbereidde, en hij kan het annuleren,
+maar niet wat. Wie de neutrale weergave krijgt, keurt ook niet goed: `approveOperation` en
+`startOperationApproval` geven hem `404 operation.not_found`, want een akkoord op een lege preview
+zou blind zijn.
+
+Voorbereiden gebruikt de rechten van de voorbereider. Kan hij de doelresource langs de gewone
+route niet lezen of wijzigen, dan faalt `prepareOperation` met dezelfde fout als die route, vóór
+de klassering, en wordt er niets opgeslagen of getoond: een lijst buiten zicht geeft
+`404 library.not_found`, een lijst van een ander die hij wel ziet `403 library.list_not_owner`
+(elke schrijfroute op een lijst eist de eigenaar), en het geheugen met een API-token of met rol
+`restricted` `403 memory.not_permitted`. Een beheerder bereidt dus niets voor op een privécollectie
+of privé-afspeellijst van een lid. `from` toont daardoor alleen wat de voorbereider langs de
+gewone leesroute ziet.
+
+De regel geldt voor elk antwoord dat een operation bevat: `prepareOperation`, `listOperations`,
+`getOperation`, `approveOperation`, `executeOperation`, `cancelOperation`, en via MCP dezelfde
+handlers. In de server loopt elk van die antwoorden door één functie (`renderOperationFor`). De
+opgeslagen preview en de revisie veranderen niet met de lezer.
 
 **Dezelfde params voor klassering, preview en uitvoering (herreview M-a, M-e).** De klassering en
 de preview lezen de body anders dan de uitvoering (die de canonieke params opslaat en de route
@@ -243,8 +273,18 @@ laat decoderen). Wat die twee wegen verschillend kunnen lezen, weigert `prepareO
 `400 session.invalid`: twee sleutels in één object die encoding/json op hetzelfde veld legt
 (exact dubbel of met hoofdletter- of Unicodevouwing, op elke diepte), en een veldnaam van de body
 die niet in kleine ASCII-letters staat. Elke veldnaam van een operation-body in het contract is zo
-gespeld, dus `changes[].field` is altijd de canonieke naam. Getallen houden in de canonieke
-params hun geschreven vorm, ook boven 2^53.
+gespeld, dus `changes[].field` is altijd de canonieke naam. Die toets kijkt naar de sleutels van
+het bovenste niveau van de body; een geneste sleutel in een andere spelling (één keer) gaat door en
+staat dan zo in `to` (herreview 2 m2). De klassering leest geen geneste velden, dus de klasse hangt
+er niet van af; alleen het akkoordscherm toont de sleutel zoals de agent hem schreef.
+
+De params die de server opslaat zijn door jsonb genormaliseerd: escapes uitgeschreven
+(`"Caf\u00e9"` wordt `"Café"`, `"a\/b"` wordt `"a/b"`) en getallen als numeric (`1e3` wordt
+`1000`, `-0` wordt `0`; `1.0` blijft `1.0`, en een getal boven 2^53 blijft exact). Klassering,
+preview, `params_hash` en revisie rekent de server bij voorbereiden met precies die vorm, zodat ze
+bij goedkeuren en uitvoeren op de opgeslagen params hetzelfde uitkomen (herreview 2 R4). Params die
+jsonb niet opslaat, zoals een NUL (`\u0000`) in een sleutel of waarde, geven
+`400 session.invalid` (m1).
 
 `WebAuthnAssertion`, `PasskeyRegistrationOptions` en `Passkey` volgen de WebAuthn Level 2-vorm
 (`id`, `rawId`, `response.clientDataJSON`, `response.authenticatorData`, `response.signature`,

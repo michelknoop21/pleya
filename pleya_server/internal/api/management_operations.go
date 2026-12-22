@@ -81,6 +81,9 @@ type OperationPreviewWire struct {
 	Reversible bool                  `json:"reversible"`
 	Loses      string                `json:"loses,omitempty"`
 	Changes    []PreviewChangeWire   `json:"changes,omitempty"`
+	// Redacted: de neutrale weergave, voor een lezer die de doelresource niet
+	// mag lezen (renderOperationFor).
+	Redacted bool `json:"redacted,omitempty"`
 }
 
 // PreviewChangeWire is OperationPreview.changes[]: wat de body van de route
@@ -110,60 +113,6 @@ type ManagementCapabilityWire struct {
 // ManagementCapabilityListWire is het schema ManagementCapabilityList.
 type ManagementCapabilityListWire struct {
 	Items []ManagementCapabilityWire `json:"items"`
-}
-
-func operationWire(viewer actor, op operations.Operation) OperationWire {
-	out := OperationWire{
-		ID: op.ID.String(), Capability: op.Capability, Class: op.Class, State: op.State,
-		Actor:      OperationActorWire{UserID: op.ActorUserID.String(), Via: op.ActorVia},
-		ParamsHash: op.ParamsHash, Preview: previewFor(viewer, op), PreviewRevision: op.PreviewRevision,
-		Outcome:   op.Outcome,
-		CreatedAt: formatTime(op.CreatedAt), ExpiresAt: formatTime(op.ExpiresAt),
-	}
-	if op.Approval != nil {
-		out.Approval = &OperationApprovalWire{
-			ApprovedBy: op.Approval.ApprovedBy.String(), ApprovedAt: formatTime(op.Approval.ApprovedAt),
-			Method: op.Approval.Method,
-		}
-	}
-	return out
-}
-
-// mayReadChanges zegt of deze lezer preview.changes mag zien (herreview N1).
-// changes toont de inhoud van params, en die is alleen voor wie haar langs de
-// gewone route ook mag lezen: de voorbereider zelf, en voor klasse b en c een
-// beheerder (rol en bereik), want alleen een beheerder keurt die goed en hun
-// doelen (gebruikers, rechten, bibliotheken, instellingen, metadata, gedeelde
-// collecties) zijn voor een beheerder al leesbaar. Klasse a en a2 gaan over
-// persoonlijke data van de voorbereider (geheugen, privécollecties,
-// beoordelingen, downloads); die ziet een ander nooit, ook geen beheerder.
-func mayReadChanges(viewer actor, op operations.Operation) bool {
-	if op.ActorUserID == viewer.userID {
-		return true
-	}
-	return opClass(op.Class).needsAdmin() && viewer.canAdminister()
-}
-
-// previewFor geeft de opgeslagen preview, zonder changes voor een lezer die
-// ze niet mag zien. De rest blijft byte voor byte gelijk.
-func previewFor(viewer actor, op operations.Operation) json.RawMessage {
-	if mayReadChanges(viewer, op) {
-		return op.Preview
-	}
-	var fields map[string]json.RawMessage
-	if json.Unmarshal(op.Preview, &fields) != nil {
-		// Een onleesbare preview gaat niet ongefilterd naar buiten.
-		return json.RawMessage(`{}`)
-	}
-	if _, ok := fields["changes"]; !ok {
-		return op.Preview
-	}
-	delete(fields, "changes")
-	raw, err := json.Marshal(fields)
-	if err != nil {
-		return json.RawMessage(`{}`)
-	}
-	return raw
 }
 
 // actorFrom leest wie deze aanvraag doet: gebruiker, rol, credential en kanaal.
@@ -387,6 +336,21 @@ func (s *Server) handlePrepareOperation(w http.ResponseWriter, r *http.Request) 
 		writeError(w, s.log, CodeSessionInvalid, "params carry a field twice or in a non-canonical spelling", nil)
 		return
 	}
+	// Klassering, preview, params_hash en revisie rekenen met de params zoals
+	// de opslag ze teruggeeft (jsonb), zodat goedkeuren en uitvoeren op de
+	// opgeslagen params op hetzelfde uitkomen (herreview 2 R4). Een NUL weigert
+	// jsonb: dat is 400, geen 500 (m1).
+	p, ok = s.storedParams(w, r, p)
+	if !ok {
+		return
+	}
+	// Voorbereiden gebruikt de rechten van de voorbereider: een doelresource die
+	// hij langs de gewone route niet mag lezen of wijzigen geeft dezelfde fout
+	// als die route, vóór de klassering, zodat ook de klasse niets verraadt
+	// (herreview 2 R3).
+	if !s.preparerReachesTarget(w, r, a, c, p) {
+		return
+	}
 	class := c.classOf(s, r.Context(), a, p)
 	if !mayPrepare(a, c, class) {
 		writeError(w, s.log, CodeOperationNotFound, "not found", nil)
@@ -440,7 +404,32 @@ func (s *Server) handlePrepareOperation(w http.ResponseWriter, r *http.Request) 
 		s.auditEvent(r, "prepareOperation", stored.ID.String(), audit.OutcomeOK,
 			map[string]any{"capability": c.name, "class": string(class)})
 	}
-	writeJSON(w, http.StatusOK, operationWire(a, stored))
+	s.writeOperation(w, r, a, stored)
+}
+
+// storedParams normaliseert p langs jsonb en leest het resultaat opnieuw in.
+// Schrijft zelf zijn fout.
+func (s *Server) storedParams(w http.ResponseWriter, r *http.Request, p opParams) (opParams, bool) {
+	canonical, _, err := canonicalParams(p)
+	if err != nil {
+		writeError(w, s.log, CodeSessionInvalid, "params do not fit the route", nil)
+		return p, false
+	}
+	normalized, err := s.opts.Operations.NormalizeParams(r.Context(), canonical)
+	if errors.Is(err, operations.ErrParamsInvalid) {
+		writeError(w, s.log, CodeSessionInvalid, "params carry a value the server cannot store", nil)
+		return p, false
+	}
+	if err != nil {
+		writeInternal(w, s.log, err)
+		return p, false
+	}
+	out, err := decodeParams(normalized)
+	if err != nil {
+		writeError(w, s.log, CodeSessionInvalid, "params do not fit the route", nil)
+		return p, false
+	}
+	return out, true
 }
 
 // resourceState is wat de revisie van één resource vastlegt, plus zijn label.
@@ -474,8 +463,8 @@ func (s *Server) resources(ctx context.Context) operations.Reader {
 }
 
 // buildPreview maakt de preview en leest de toestand van elke resource voor de
-// revisie. Labels toont de server alleen voor wat de aanvrager mag zien; anders
-// staat er het id.
+// revisie. Het bewaarde label is de naam van de resource; wie hem te zien
+// krijgt beslist renderOperationFor per lezer, ook voor de voorbereider.
 func (s *Server) buildPreview(ctx context.Context, a actor, c capability, p opParams) (OperationPreviewWire, []resourceState, error) {
 	preview := OperationPreviewWire{Resources: []PreviewResourceWire{}, Reversible: c.reversible, Loses: c.loses}
 	var states []resourceState
@@ -493,7 +482,7 @@ func (s *Server) buildPreview(ctx context.Context, a actor, c capability, p opPa
 			return preview, nil, err
 		}
 		label := rid
-		if res.Found && res.Label != "" && (a.canAdminister() || res.Owner == a.userID) {
+		if res.Found && res.Label != "" {
 			label = res.Label
 		}
 		switch {
@@ -524,15 +513,7 @@ func (s *Server) buildPreview(ctx context.Context, a actor, c capability, p opPa
 		}
 		states = append(states, resourceState{Kind: "~changes", State: raw})
 	}
-	summary := c.summary
-	if strings.Contains(summary, "%s") {
-		label := ""
-		if len(preview.Resources) > 0 {
-			label = preview.Resources[0].Label
-		}
-		summary = fmt.Sprintf(summary, label)
-	}
-	preview.Summary = summary
+	preview.Summary = summaryFor(c, preview.Resources)
 	return preview, states, nil
 }
 
@@ -584,8 +565,8 @@ func (s *Server) previewChanges(ctx context.Context, c capability, p opParams, s
 
 // currentValues geeft de huidige waarde per gevouwen veldnaam, voor de
 // capabilities waar de server die kent. Alleen wat de voorbereider via de
-// gewone leesroute ook zou zien: voor b en c is hij beheerder, voor a gaat het
-// om zijn eigen collectie.
+// gewone leesroute ook zou zien: voor b en c is hij beheerder, en een
+// collectie is van hemzelf (preparerReachesTarget weigert elke andere).
 func (s *Server) currentValues(ctx context.Context, c capability, p opParams, states []resourceState) (map[string]json.RawMessage, error) {
 	stateOf := func(kind resourceKind) map[string]json.RawMessage {
 		for _, st := range states {
@@ -718,7 +699,12 @@ func (s *Server) handleListOperations(w http.ResponseWriter, r *http.Request) {
 	}
 	out := OperationPageWire{Items: make([]OperationWire, 0, len(page.Items))}
 	for _, op := range page.Items {
-		out.Items = append(out.Items, operationWire(a, op))
+		item, err := s.renderOperationFor(r.Context(), a, op)
+		if err != nil {
+			writeInternal(w, s.log, err)
+			return
+		}
+		out.Items = append(out.Items, item)
 	}
 	if page.NextCursor != "" {
 		c := page.NextCursor
@@ -736,7 +722,7 @@ func (s *Server) handleGetOperation(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	writeJSON(w, http.StatusOK, operationWire(a, op))
+	s.writeOperation(w, r, a, op)
 }
 
 // approvalChannelAllowed is hoofdstuk 3: alleen een menselijke sessie keurt
@@ -765,6 +751,17 @@ func (s *Server) approvalPreconditions(w http.ResponseWriter, r *http.Request, a
 		return false
 	}
 	if !mayApprove(a, op) {
+		writeError(w, s.log, CodeOperationNotFound, "not found", nil)
+		return false
+	}
+	// Wie de inhoud niet mag lezen, keurt haar ook niet goed: een akkoord op de
+	// neutrale weergave zou blind zijn.
+	full, _, err := s.fullPreviewFor(r.Context(), a, op)
+	if err != nil {
+		writeInternal(w, s.log, err)
+		return false
+	}
+	if !full {
 		writeError(w, s.log, CodeOperationNotFound, "not found", nil)
 		return false
 	}
@@ -907,7 +904,7 @@ func (s *Server) handleApproveOperation(w http.ResponseWriter, r *http.Request) 
 	}
 	s.auditEvent(r, "approveOperation", op.ID.String(), audit.OutcomeOK,
 		map[string]any{"capability": op.Capability, "method": approval.Method})
-	writeJSON(w, http.StatusOK, operationWire(a, stored))
+	s.writeOperation(w, r, a, stored)
 }
 
 // preparerOrBare is de voorbereider zoals hij nu is, of alleen zijn id als
@@ -1053,11 +1050,11 @@ func (s *Server) handleExecuteOperation(w http.ResponseWriter, r *http.Request) 
 		writeError(w, s.log, CodeOperationExpired, "operation expired", nil)
 		return
 	case operations.StateExecuting:
-		writeJSON(w, http.StatusOK, operationWire(a, s.awaitOutcome(r.Context(), op)))
+		s.writeOperation(w, r, a, s.awaitOutcome(r.Context(), op))
 		return
 	default:
 		// executed, failed, refused of unknown: dezelfde uitkomst, niets nieuws.
-		writeJSON(w, http.StatusOK, operationWire(a, op))
+		s.writeOperation(w, r, a, op)
 		return
 	}
 	if op.Approval == nil || op.Approval.ParamsHash != op.ParamsHash || op.Approval.PreviewRevision != op.PreviewRevision {
@@ -1105,9 +1102,9 @@ func (s *Server) handleExecuteOperation(w http.ResponseWriter, r *http.Request) 
 		case operations.StateExpired:
 			writeError(w, s.log, CodeOperationExpired, "operation expired", nil)
 		case operations.StateExecuting:
-			writeJSON(w, http.StatusOK, operationWire(a, s.awaitOutcome(r.Context(), began)))
+			s.writeOperation(w, r, a, s.awaitOutcome(r.Context(), began))
 		default:
-			writeJSON(w, http.StatusOK, operationWire(a, began))
+			s.writeOperation(w, r, a, began)
 		}
 		return
 	}
@@ -1123,7 +1120,7 @@ func (s *Server) handleExecuteOperation(w http.ResponseWriter, r *http.Request) 
 		result = audit.OutcomeFailed
 	}
 	s.auditEvent(r, "executeOperation", began.ID.String(), result, map[string]any{"capability": began.Capability})
-	writeJSON(w, http.StatusOK, operationWire(a, finished))
+	s.writeOperation(w, r, a, finished)
 }
 
 // finishAttempts is hoe vaak finishOperation de uitkomst probeert vast te
@@ -1352,7 +1349,7 @@ func (s *Server) handleCancelOperation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.auditEvent(r, "cancelOperation", op.ID.String(), audit.OutcomeOK, map[string]any{"capability": op.Capability})
-	writeJSON(w, http.StatusOK, operationWire(a, cancelled))
+	s.writeOperation(w, r, a, cancelled)
 }
 
 // withOperations laat de G1-routes antwoorden als een onbekend endpoint

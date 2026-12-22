@@ -3952,7 +3952,12 @@ paths:
         sleutel met andere params geeft `operation.revision_mismatch`.
 
         Een capability die deze aanvrager niet mag voorbereiden geeft
-        `operation.not_found`. `params` draagt nooit een wachtwoord of token;
+        `operation.not_found`. Voorbereiden gebruikt de rechten van de
+        aanvrager: een doelresource die hij langs de gewone route niet mag
+        lezen of wijzigen geeft dezelfde fout als die route, en er wordt niets
+        opgeslagen. Een collectie of afspeellijst buiten zicht geeft
+        `library.not_found`, een lijst van een ander `library.list_not_owner`,
+        het geheugen met een API-token `memory.not_permitted`. `params` draagt nooit een wachtwoord of token;
         een aanvraag die dat doet krijgt `auth.scope_insufficient`. Klasse `c`
         zonder HTTPS-route geeft `operation.secure_context_required`.
       requestBody:
@@ -3973,12 +3978,19 @@ paths:
               schema: { $ref: "#/components/schemas/ErrorEnvelope" }
         "401": { $ref: "#/components/responses/Error" }
         "403":
-          description: auth.scope_insufficient bij een wachtwoord of token in params.
+          description: |
+            auth.scope_insufficient bij een wachtwoord of token in params.
+            library.list_not_owner bij een lijst van een ander,
+            memory.not_permitted bij het geheugen met een API-token of rol
+            restricted.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorEnvelope" }
         "404":
-          description: operation.not_found. De capability bestaat niet voor deze aanvrager.
+          description: |
+            operation.not_found. De capability bestaat niet voor deze
+            aanvrager. library.not_found bij een collectie of afspeellijst die
+            de aanvrager langs de gewone route niet ziet.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorEnvelope" }
@@ -4066,7 +4078,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorEnvelope" }
         "404":
-          description: operation.not_found.
+          description: operation.not_found, ook voor wie de doelresource langs de gewone leesroute niet mag lezen en dus alleen de neutrale weergave ziet.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorEnvelope" }
@@ -4120,7 +4132,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorEnvelope" }
         "404":
-          description: operation.not_found.
+          description: operation.not_found, ook voor wie de doelresource langs de gewone leesroute niet mag lezen en dus alleen de neutrale weergave ziet.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorEnvelope" }
@@ -7512,6 +7524,13 @@ components:
             wachtwoord of token. Geen sleutel twee keer in één object, ook
             niet in een andere hoofdletter- of Unicodespelling, en de
             veldnamen van `body` in kleine ASCII-letters; anders 400
+            `session.invalid`. Die toets geldt voor de sleutels van het
+            bovenste niveau van `body`; een geneste sleutel in een andere
+            spelling gaat door en staat dan zo in `changes`. De server slaat
+            params op zoals jsonb ze normaliseert (escapes uitgeschreven,
+            getallen als numeric: `1e3` wordt `1000`, `-0` wordt `0`) en
+            rekent klassering, preview, `params_hash` en revisie met die vorm.
+            Wat jsonb niet opslaat, zoals een NUL (`\u0000`), geeft 400
             `session.invalid`.
           additionalProperties: false
           properties:
@@ -7547,9 +7566,13 @@ components:
               x-unknown-safe: true
         params_hash:
           type: string
-          description: SHA-256 van de canonieke params, hexadecimaal.
+          description: |
+            SHA-256 van de canonieke params, hexadecimaal. Leeg in de neutrale
+            weergave (`preview.redacted`).
         preview: { $ref: "#/components/schemas/OperationPreview" }
-        preview_revision: { type: string }
+        preview_revision:
+          type: string
+          description: Leeg in de neutrale weergave (`preview.redacted`).
         approval:
           type: object
           required: [approved_by, approved_at, method]
@@ -7574,11 +7597,21 @@ components:
 
     OperationPreview:
       type: object
+      description: |
+        Wat de preview toont uit params of uit de doelresource (summary,
+        labels en ids, changes), bepaalt de server per lezer, met de
+        leesrechten van die lezer en van zijn credential, zoals de gewone
+        leesroute van die resource. Kan de lezer de doelresource langs die
+        route niet lezen, dan krijgt hij de neutrale weergave: een vaste
+        summary zonder titels of waarden, `resources` leeg, geen `changes`,
+        `redacted: true`; in de operation zijn dan ook `params_hash` en
+        `preview_revision` leeg en draagt `outcome` alleen de foutcode. Zie
+        het contractvoorstel G1, hoofdstuk 5.
       required: [summary, resources, reversible]
       properties:
         summary:
           type: string
-          description: Leesbare zin, door de server gemaakt; nooit door de agent aangeleverd.
+          description: Leesbare zin, door de server gemaakt; nooit door de agent aangeleverd. Per lezer gemaakt met de labels die hij mag zien.
         resources:
           type: array
           items:
@@ -7603,13 +7636,20 @@ components:
             nooit door de agent aangeleverd, en zonder geheimen. De revisie bindt
             ook de huidige waarden: verandert er een, dan volgt
             `operation.revision_mismatch`. Afwezig als de route geen body heeft.
-            Zichtbaar alleen voor wie de inhoud van `params` langs de gewone
-            route ook mag lezen: de voorbereider zelf, en bij klasse `b` en `c`
-            een beheerder (sessie, of API-token met bereik `admin`). Bij klasse
-            `a` en `a2` (persoonlijke data van de voorbereider) laat de server
-            `changes` weg voor elke andere lezer, ook voor een beheerder; de
-            rest van de preview blijft gelijk.
+            Zichtbaar alleen voor wie de doelresource langs de gewone
+            leesroute mag lezen, met zijn eigen credential: het geheugen alleen
+            de eigen sessie (nooit een API-token), een collectie of
+            afspeellijst wie haar langs `GET /collections/{id}` of
+            `GET /playlists/{id}` ziet, overige persoonlijke data alleen de
+            gebruiker zelf, en beheerdata van klasse `b` en `c` een beheerder
+            (sessie, of API-token met bereik `admin`). Anders de neutrale
+            weergave, zonder `changes`.
           items: { $ref: "#/components/schemas/OperationPreviewChange" }
+        redacted:
+          type: boolean
+          description: |
+            Optioneel. `true` bij de neutrale weergave: de lezer mag de
+            doelresource niet lezen. Afwezig of `false` bij de volledige.
 
     OperationPreviewChange:
       type: object
