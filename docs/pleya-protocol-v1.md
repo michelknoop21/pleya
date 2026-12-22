@@ -957,9 +957,9 @@ Een bestaande PUT-202 betekent uitsluitend ontvangst, geen applied-succes.
 
 ### 9.4c Afleveringsgegevens, bestandsgrootte en beeldkenmerken
 
-Roadmap: C-08 (S28.1, S28.2). Voorgesteld in
+Roadmap: C-08 (S28.1, S28.2). Beschreven in
 [het venstervoorstel afleveringsgegevens](pleya-server-afleveringsgegevens-venstervoorstel.md);
-geldig zodra dat venster in de masterlijst als geopend staat. Alle velden zijn nieuwe optionele
+het venster staat sinds 22 december 2026 in de masterlijst als geopend. Alle velden zijn nieuwe optionele
 antwoordvelden (regel 1, hoofdstuk 3) zonder capabilityvlag: `null` en afwezig betekenen allebei
 "onbekend", dus een client hoeft een oudere server niet te onderscheiden.
 
@@ -984,14 +984,16 @@ Regels:
    een van de twee er staat.
 3. Een client weegt een nummer en een datum met `episode_facts_basis: position`, of zonder dat veld,
    of met een waarde die hij niet kent, als de zwakste soort bewijs: lager dan een afdruk van de
-   inhoud (speelduur, `size_bytes`), en nooit als "anders" tegen een afdruk die gelijk is. De reden:
+   inhoud (speelduur, `size_bytes`), en nooit als "anders" tegen een afdruk die gelijk is. Zonder
+   afdruk beslist zo'n nummer nooit "anders" tegen een gelijk afleveringsnummer. De reden:
    staan dezelfde bestanden in een andere volgorde dan de provider aanneemt (dvd-volgorde), dan
    geeft de server het nummer van een andere aflevering, terwijl een server die de volgorde wel
    kent het juiste geeft. De twee nummers spreken elkaar dan tegen over hetzelfde bestand.
 4. De server geeft niets, en dus `null`, in deze gevallen: geen toegepaste match van de serie, of
    de beheerder koos intussen een andere serie; seizoen 0; een seizoen waarin op schijf een nummer
    voorkomt dat de provider in dat seizoen niet kent (de indeling wijkt af; dat geldt dan voor het
-   hele seizoen); een bestand waarvan de naam meer dan één aflevering noemt; een bestand waarvan het
+   hele seizoen); een bestand waarvan de server herkent dat de naam meer dan één aflevering noemt
+   (een lijst van gangbare schrijfwijzen, geen sluitende herkenning); een bestand waarvan het
    pad seizoen en nummer niet allebei zelf noemt of zichzelf tegenspreekt; twee items met hetzelfde
    nummer in een seizoen; een nummer dat de provider in dat seizoen twee keer geeft.
 5. De waarden gelden voor de nummers en de mediabestanden van het moment waarop de server ze

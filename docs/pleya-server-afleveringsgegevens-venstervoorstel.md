@@ -3,14 +3,16 @@
 Roadmap: C-08 (S28.1, S28.2). Geraakt pakket: A-26 (afleveringskoppeling in de app, het vervolg).
 Register: regels S28.1 en S28.2 in [de masterlijst](PLEYA-SERVER-MASTERLIST.md).
 
-**Status: voorgesteld (herzien op 22 december 2026).** Het venster is niet open. De eerste
-aanvalsgerichte review wees het voorstel af (venster dicht, vier belangrijke punten); deze versie
-verwerkt die en vraagt een nieuwe review. Een onafhankelijke aanvalsgerichte review beslist
-of het opengaat, volgens punt 2 van het
-[mandaatbesluit](DECISIONS.md#dec-xxx-mandaat-zelfstandig-afronden); pas daarna legt de masterlijst
-het venster vast. De branch `claude/server-afleveringsgegevens` bevat de contractdiff en de
-servercode achter dit voorstel en geldt als gebouwd, nog niet nagekeken. Geen merge, NAS-uitrol of
-release door dit document.
+**Status: het venster voor precies dit voorstel is open** (22 december 2026, geopend door de regie
+volgens punt 2 van het [mandaatbesluit](DECISIONS.md#dec-xxx-mandaat-zelfstandig-afronden), niet
+door Michel persoonlijk; vastgelegd in de masterlijst, sectie "Scoped venster afleveringsgegevens").
+Scope uitsluitend de zeven optionele antwoordvelden uit hoofdstuk 3, zuiver toevoegend. Het voorstel
+is aanvalsgericht gereviewd in twee rondes: de eerste wees het af (vier belangrijke punten), de
+tweede gaf venster open en code akkoord op de herziene versie. Al het overige protocol blijft
+bevroren. De branch `claude/server-afleveringsgegevens` (draft-PR #777) bevat de contractdiff en de
+servercode. **De merge wacht op de lopende Mac-ronde van bundel 1**
+([pariteitsplan](plans/2026-12-22-server-pariteit/PLAN.md), volgorde van de regie). Geen NAS-uitrol
+of release door dit document.
 
 ## 1. Aanleiding
 
@@ -88,7 +90,11 @@ later een waarde erbij krijgen zonder dat een bestaande client iets fout doet.
    afdruk van de inhoud (speelduur, bestandsgrootte) die gelijk is.
 2. Het weegt lager dan die afdruk: het mag een koppeling steunen die de afdruk niet tegenspreekt,
    en geeft nooit de doorslag tegen de afdruk in.
-3. De app leest `episode_facts_basis`; ontbreekt het of kent hij de waarde niet, dan gelden 1 en 2.
+3. Zonder afdruk (op twee servers staan verschillende bestanden van dezelfde aflevering) beslist een
+   `position`-nummer nooit "anders" tegen een gelijk afleveringsnummer. Toegevoegd na de tweede
+   reviewronde (M-7): anders is het dvd-scenario hierboven zonder vangnet.
+4. De app leest `episode_facts_basis`; ontbreekt het of kent hij de waarde niet, dan gelden 1, 2
+   en 3.
 
 De aansluiting in de app is geen deel van deze branch en krijgt haar eigen review tegen deze eis.
 
@@ -108,7 +114,14 @@ anders `null`.
    en map, en noemt één aflevering. Herkend als dubbel, en dus zonder nummer: `S01E01E02`,
    `S01E01-E02`, `S01E01-02`, `S01E01.S01E02`, `S01E01 S01E02`, `S01E01-S01E02`, `S01E01 & E02`,
    `S01E01+E02`, `S01E01,E02`, `1x01-1x02`, `1x01x02`, `1x01-02`, `Episode 1-2`, `Episode 1 & 2`,
-   `afl 1 en afl 2`. Bij twijfel telt een naam als dubbel.
+   `afl 1 en afl 2`. Dit is een lijst van gangbare vormen, geen sluitende herkenning: een dubbele
+   aflevering in een vorm die er niet in staat (bijvoorbeeld `S01E01 to E02`, `S01E01~E02`,
+   `S01E01_02` of een gedachtestreepje in plaats van een koppelteken) krijgt nog een nummer. De
+   waarde draagt daarom `position`. Vervolg bij S28.1 (M-8 van de review, niet gebouwd): een
+   vangregel die een naam als dubbel telt zodra er na het eerste nummer ergens nog een losse
+   `E<getal>` met een ander nummer staat, of zodra het eerste wat na het nummer komt (over
+   leestekens, spaties en elk soort streepje heen) een los getal van hooguit drie cijfers is. Dat
+   kost soms een nummer bij een titel die met een getal begint, en dat is de veilige kant.
 6. Het antwoord van TMDB gaat over het gevraagde seizoen, het nummer is positief en de datum is een
    geldige kalenderdatum.
 7. De nummers en de mediabestanden van het item zijn nog die van het moment van bepalen. De server
@@ -140,6 +153,9 @@ Meerdere versies van één aflevering zijn één item met één nummer; `size_by
 - De afdruk van de bestanden is pad en root, niet de inhoud. Wie een bestand overschrijft met een
   andere aflevering onder exact dezelfde naam, houdt de waarde. Tegen een pad dat liegt helpt alleen
   een vergelijking met de inhoud; dat is de sterkere herkomst uit hoofdstuk 4.
+- Een haperende mount kost twee volledige naloopronden (M-9): markeert een scan veel bestanden kort
+  als ontbrekend, dan komen al die series terug, en na herstel nog een keer. Veilig en serieel, maar
+  per serie een detailaanvraag plus één per seizoen, twee keer. Als grens aanvaard.
 - Een ronde die een aflevering onbewezen laat (regel 3), komt elke week terug zolang dat zo blijft.
   Dat is één detailaanvraag plus één per seizoen per serie per week, zonder einde.
 - De namen `air_date` en `episode_external_ids` blijven: een latere premièredatum van een film of
