@@ -40,8 +40,9 @@ abstract final class ScanDiagnostics {
   /// Calls to `LocalLibraryProvider.posterPath`, reset by each frame log line.
   static int posterPathCalls = 0;
 
-  /// Builds of a catalog card (the TV card and `MediaCard`), reset by each
-  /// frame log line. Grows with the number of cards a frame rebuilds, not with
-  /// the number on screen.
+  /// Builds of a catalog card (the TV card, `MediaCard` and
+  /// `MobileMediaCard`), reset by each frame log line. Other cards, such as
+  /// the TV Seerr, continue watching and hero cards, are not counted. Grows with
+  /// the number of cards a frame rebuilds, not with the number on screen.
   static int cardBuilds = 0;
 }

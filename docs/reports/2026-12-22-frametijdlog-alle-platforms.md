@@ -46,8 +46,9 @@ Lezen: `build` hoog wijst op widgetwerk (kijk naar `cards=`), `raster` hoog op t
 afbeeldingen), een oplopende `rss` op afbeeldingen in het geheugen.
 
 Valkuilen:
-- `cards=` telt de tv-kaart en de gewone `MediaCard` (toegevoegd na de eerste versie van dit
-  rapport). Andere kaarten, zoals afleveringskaarten, tellen niet mee.
+- `cards=` telt de tv-kaart, de gewone `MediaCard` en de `MobileMediaCard` van Home en de catalogus
+  op de telefoon (toegevoegd na de eerste versie van dit rapport). Andere kaarten tellen niet mee:
+  op tv de Seerr-kaart, de Verder kijken-kaart, de uitklaptegel en de hero.
 - `missed32` telt frames boven twee keer het budget: 33,3 ms bij 60 Hz, maar 16,7 ms bij 120 Hz.
 - Het budget volgt de snelheid die het scherm meldt. Rendert een toestel lager dan het meldt
   (energiebesparing, variabele snelheid), dan telt bijna elk frame als gemist. Kijk dan naar

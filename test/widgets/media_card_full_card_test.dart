@@ -105,6 +105,14 @@ void main() {
     );
 
     expect(ScanDiagnostics.cardBuilds, greaterThanOrEqualTo(1));
+
+    // A settings change rebuilds the card content through SettingsBuilder,
+    // without rebuilding the State around it; that work has to count too.
+    final before = ScanDiagnostics.cardBuilds;
+    final settings = await SettingsService.getInstance();
+    await settings.write(SettingsService.showUnwatchedCount, !settings.read(SettingsService.showUnwatchedCount));
+    await tester.pump();
+    expect(ScanDiagnostics.cardBuilds, greaterThan(before));
   });
 
   testWidgets('standard grid media cards still show text', (tester) async {

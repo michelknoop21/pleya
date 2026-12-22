@@ -246,7 +246,6 @@ class MediaCardState extends State<MediaCard> with ContextMenuTapMixin<MediaCard
 
   @override
   Widget build(BuildContext context) {
-    ScanDiagnostics.cardBuilds++;
     final card = SettingsBuilder(
       prefs: const [
         SettingsService.viewMode,
@@ -262,6 +261,9 @@ class MediaCardState extends State<MediaCard> with ContextMenuTapMixin<MediaCard
   }
 
   Widget _buildContent(BuildContext context) {
+    // Counted here and not in build: a watch state or settings change rebuilds
+    // this content without rebuilding the State around it.
+    ScanDiagnostics.cardBuilds++;
     final item = _effectiveItem(context);
     final ViewMode viewMode;
     if (widget.forceListMode) {
