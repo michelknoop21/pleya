@@ -43,6 +43,14 @@ describe('ceremonies', () => {
     });
   });
 
+  it('geeft de browser de bestaande passkeys mee, zodat hij geen tweede maakt', async () => {
+    browser();
+    create.mockClear().mockResolvedValue(attestation());
+    await makePasskey({ challenge: CHALLENGE, user: { id: 'bWU' }, excludeCredentials: [{ type: 'public-key', id: 'b3Vk' }] });
+    const [known] = create.mock.calls[0]![0].publicKey.excludeCredentials;
+    expect(new TextDecoder().decode(known.id)).toBe('oud');
+  });
+
   it.each([['NotAllowedError', 'cancelled'], ['InvalidStateError', 'duplicate'], ['SecurityError', 'failed']])(
     'vertaalt %s naar %s',
     async (name, reason) => {

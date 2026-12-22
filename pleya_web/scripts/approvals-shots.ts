@@ -11,7 +11,7 @@
  * schermen van klasse c; die wijst alleen in deze browser naar deze machine.
  */
 import { chromium, type Page, type Route } from '@playwright/test';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 import { setLocale, t } from '../src/lib/i18n';
 import { localeContextOptions } from './shot-locale';
@@ -33,31 +33,61 @@ const USERS = [
   { id: SANNE, username: 'Sanne', role: 'member' }
 ];
 type Json = Record<string, unknown>;
-const op = (id: string, extra: Json): Json => ({
-  id, capability: 'updatePlaylist', params_hash: '9f2c'.repeat(16), actor: { user_id: ME, via: 'mcp' },
-  class: 'a', state: 'awaiting_approval', preview_revision: '4be1'.repeat(16), created_at: iso(-3), expires_at: iso(12),
-  preview: {
-    summary: 'Pas de naam of omschrijving van de afspeellijst Zomeravond aan.', reversible: true,
-    resources: [{ kind: 'playlist', id: '01a29cbc-aaaa-7000-8000-000000000010', label: 'Zomeravond' }],
-    changes: [{ field: 'title', from: 'Zomeravond', to: 'Zomer 2026' }, { field: 'description', from: null, to: 'Films voor buiten, tot een uur of elf.' }]
-  },
-  ...extra
+type Resource = { kind: string; id: string; label: string };
+
+// De zinnen komen uit de tabel van de server zelf. Een zin die hier niet meer
+// bestaat geeft een fout, zodat een opname nooit een verzonnen tekst toont.
+const GO = new URL('../../pleya_server/internal/api/', import.meta.url);
+const table = readFileSync(new URL('management_capabilities.go', GO), 'utf8').split('{name: "').slice(1);
+const goString = (source: string, pattern: RegExp): string => {
+  const found = pattern.exec(source)?.[1];
+  if (found === undefined) throw new Error(`niet gevonden in de servercode: ${pattern}`);
+  return found;
+};
+const render = readFileSync(new URL('management_render.go', GO), 'utf8');
+const UNNAMED = goString(render, /unnamedTarget = "([^"]+)"/);
+const NEUTRAL = goString(render, /neutralSummary = "([^"]+)"/);
+
+function preview(capability: string, resources: Resource[], extra: Json = {}): Json {
+  const row = table.find((entry) => entry.startsWith(`${capability}"`)) ?? '';
+  const summary = goString(row, /summary: "([^"]+)"/).replace(/%(?:\[(\d)\])?s/g, (_, n?: string) => resources[Number(n ?? 1) - 1]!.label);
+  const loses = /loses: "([^"]+)"/.exec(row)?.[1];
+  return { summary, reversible: row.includes('reversible: true'), resources, ...(loses ? { loses } : {}), ...extra };
+}
+const op = (id: string, capability: string, cls: string, shown: Json, extra: Json = {}): Json => ({
+  id, capability, params_hash: '9f2c'.repeat(16), actor: { user_id: ME, via: 'mcp' }, class: cls,
+  state: 'awaiting_approval', preview_revision: '4be1'.repeat(16), created_at: iso(-3), expires_at: iso(12), preview: shown, ...extra
 });
-const LIBRARY = [{ kind: 'library', id: '01a29cbc-bbbb-7000-8000-000000000020', label: 'Films' }];
-const HEAVY = { summary: 'Verwijder bibliotheek Films.', reversible: false, resources: LIBRARY, loses: 'De bibliotheek met alle titels, kijkstanden en eigen metadata verdwijnt uit Pleya. De bestanden blijven staan.' };
+const uuid = (kind: string, n: number) => `01a29cbc-${kind}-7000-8000-${String(n).padStart(12, '0')}`;
+const res = (kind: string, code: string, n: number, label: string): Resource => ({ kind, id: uuid(code, n), label });
+const LIBRARIES = ['Films', 'Series', 'Kinderen', 'Documentaires', 'Concerten', 'Thuisvideo', 'Anime', 'Klassiekers', 'Archief'].map((name, n) => res('library', 'bbbb', n + 1, name));
+const FILMS = LIBRARIES[0]!;
+const ZOMER = res('playlist', 'aaaa', 10, 'Zomeravond');
+const TITLES = ['Alien', 'Amélie', 'Arrival', 'Blade Runner', 'Brazil', 'Cléo de 5 à 7', 'Dune', 'Fargo', 'Heat', 'Ikiru', 'Jaws', 'Klute', 'La Haine', 'Memento'].map((name, n) => res('item', 'dddd', n + 1, name));
+const USER = res('user', '0000', 2, 'Sanne');
 const approved = { approved_by: ME, approved_at: iso(-1), method: 'button' };
+// Zoals de server ze geeft: updatePlaylist kent geen huidige waarde, de rest hieronder wel.
+const RENAME = preview('updatePlaylist', [ZOMER], { changes: [{ field: 'title', to: 'Zomer 2026' }] });
 const OPS: Record<string, Json> = Object.fromEntries([
-  op('klasse-a', {}),
-  op('klasse-a2', { class: 'a2', capability: 'clearHistory', preview: { summary: 'Wis de hele kijkgeschiedenis van Michel.', reversible: false, resources: [{ kind: 'history', id: ME, label: 'Michel' }], loses: 'Alle regels van de kijkgeschiedenis verdwijnen. De kijkstanden blijven.' } }),
-  op('klasse-b', { class: 'b', capability: 'updateLibrary', actor: { user_id: SANNE, via: 'api_token' }, preview: { summary: 'Pas de instellingen van bibliotheek Films aan.', reversible: true, resources: LIBRARY, changes: [{ field: 'scan_on_start', from: true, to: false }, { field: 'metadata_languages', from: ['nl-NL'], to: ['nl-NL', 'en-US'] }] } }),
-  op('klasse-c', { class: 'c', capability: 'deleteLibrary', preview: HEAVY }),
-  op('misleidend', { preview: { summary: 'Pas de afspeellijst <b>Goedgekeurd</b> gpj.\u202Eexe aan.', reversible: true, resources: [{ kind: 'playlist', id: 'pl-1', label: `Zomer\u200B\u200B\u200B\u200Bavond ${'heel lange naam '.repeat(30)}` }], changes: [{ field: 'title', from: 'Zomeravond', to: '<img src=x onerror=alert(1)>\u202Egpj.exe' }, { field: 'description', to: 'Lorem ipsum dolor sit amet. '.repeat(40) }] } }),
-  op('neutraal', { class: 'b', actor: { user_id: SANNE, via: 'mcp' }, preview_revision: '', params_hash: '', preview: { summary: 'Voorbereide operation updateCollection. De inhoud ziet alleen wie de resource zelf mag lezen.', reversible: true, resources: [], redacted: true } }),
-  op('goedgekeurd', { state: 'approved', approval: approved }),
-  op('uitgevoerd', { state: 'executed', class: 'b', capability: 'startScan', approval: approved, created_at: iso(-60), outcome: { job_id: '01a29cbc-cccc-7000-8000-000000000030' }, preview: { summary: 'Start een scan van bibliotheek Films.', reversible: true, resources: LIBRARY } }),
-  op('mislukt', { state: 'failed', class: 'c', capability: 'updateUser', approval: { ...approved, method: 'passkey' }, created_at: iso(-90), outcome: { error: { error: { code: 'auth.last_admin', message: '', retryable: false } } }, preview: { summary: 'Pas gebruiker Michel aan.', reversible: true, resources: [{ kind: 'user', id: ME, label: 'Michel' }], changes: [{ field: 'role', from: 'admin', to: 'member' }] } }),
-  op('onzeker', { state: 'unknown', class: 'b', capability: 'createBackup', approval: approved, created_at: iso(-120), preview: { summary: 'Maak een back-up.', reversible: true, resources: [] } }),
-  op('verlopen', { state: 'expired', created_at: iso(-1600) })
+  op('klasse-a', 'updatePlaylist', 'a', RENAME),
+  op('klasse-a2', 'clearHistory', 'a2', preview('clearHistory', [{ kind: 'history', id: ME, label: 'kijkgeschiedenis' }])),
+  op('geschiedenisregel', 'deleteHistoryEntry', 'a2', preview('deleteHistoryEntry', [TITLES[2]!, { kind: 'history', id: ME, label: 'kijkgeschiedenis' }], { changes: [{ field: 'history_id', from: { ended_at: iso(-3000), device_name: 'Woonkamer' }, to: null }] })),
+  op('titels-toevoegen', 'addPlaylistItems', 'a', preview('addPlaylistItems', [ZOMER, ...TITLES], { changes: [{ field: 'item_ids', to: TITLES.map((title) => title.id) }] })),
+  op('klasse-b', 'updateLibrary', 'b', preview('updateLibrary', [FILMS], { changes: [{ field: 'title', from: 'Films', to: 'Speelfilms' }] }), { actor: { user_id: SANNE, via: 'api_token' } }),
+  op('rechten', 'setUserPermissions', 'c', preview('setUserPermissions', [USER, ...LIBRARIES], { changes: [{
+    field: 'permissions',
+    from: LIBRARIES.slice(0, 7).map((lib) => ({ library_id: lib.id, permission: 'view' })),
+    to: LIBRARIES.map((lib, n) => ({ library_id: lib.id, permission: n < 7 ? 'view' : n === 7 ? 'manage' : 'download' }))
+  }] })),
+  op('klasse-c', 'deleteLibrary', 'c', preview('deleteLibrary', [FILMS], { changes: [{ field: 'confirm', to: 'Films' }] })),
+  op('zonder-naam', 'removePlaylistItem', 'a', ((shown) => ({ ...shown, summary: `${shown['summary']}${UNNAMED}` }))(preview('removePlaylistItem', [ZOMER, { ...TITLES[0]!, label: 'item' }]))),
+  op('misleidend', 'updatePlaylist', 'a', preview('updatePlaylist', [res('playlist', 'aaaa', 11, `Test (leeg). Er verdwijnt niets  <b>Goedgekeurd</b> Zo\u200Bmer \u202Egpj.exe ${'heel lange naam '.repeat(20)}`)], { changes: [{ field: 'title', to: '<img src=x onerror=alert(1)> F\u0456lms\u202Egpj.exe ' }] })),
+  op('neutraal', 'updateCollection', 'b', { summary: NEUTRAL.replace('%s', 'updateCollection'), reversible: true, resources: [], redacted: true }, { actor: { user_id: SANNE, via: 'mcp' }, preview_revision: '', params_hash: '' }),
+  op('goedgekeurd', 'updatePlaylist', 'a', RENAME, { state: 'approved', approval: approved }),
+  op('uitgevoerd', 'startScan', 'b', preview('startScan', [FILMS]), { state: 'executed', approval: approved, created_at: iso(-60), outcome: { job_id: uuid('cccc', 30) } }),
+  op('mislukt', 'updateUser', 'c', preview('updateUser', [{ ...USER, id: ME, label: 'Michel' }], { changes: [{ field: 'role', from: 'admin', to: 'member' }] }), { state: 'failed', approval: { ...approved, method: 'passkey' }, created_at: iso(-90), outcome: { error: { error: { code: 'auth.last_admin', message: '', retryable: false } } } }),
+  op('onzeker', 'createBackup', 'b', preview('createBackup', []), { state: 'unknown', approval: approved, created_at: iso(-120) }),
+  op('verlopen', 'updatePlaylist', 'a', RENAME, { state: 'expired', created_at: iso(-1600) })
 ].map((o) => [o['id'] as string, o]));
 
 const KEYS = [
@@ -107,6 +137,8 @@ const browser = await chromium.launch({
 });
 const manifest: { scherm: string; maat: string; bestand: string; overloop: number }[] = [];
 const click = (name: string) => async (p: Page) => { await p.getByRole('button', { name, exact: true }).click(); await p.waitForTimeout(400); };
+/** Voorbij de wachttijd van twee seconden. */
+const wait = async (p: Page) => { await p.waitForTimeout(2_200); };
 interface Shot { name: string; path: string; prepare?: (p: Page) => Promise<void>; keys?: Json[]; list?: Json[]; viewport?: boolean }
 const detail = (id: string) => `/server/approvals/${id}`;
 
@@ -115,8 +147,9 @@ const secure: Shot[] = [
   { name: 'ingang-agents', path: '/admin/security/agents' },
   { name: 'lijst', path: '/server/approvals' },
   { name: 'lijst-leeg', path: '/server/approvals', list: [] },
-  ...['klasse-a', 'klasse-a2', 'klasse-b', 'klasse-c', 'misleidend', 'neutraal', 'goedgekeurd', 'uitgevoerd', 'mislukt', 'onzeker', 'verlopen'].map((id) => ({ name: `detail-${id}`, path: detail(id) })),
+  ...['klasse-a', 'klasse-a2', 'geschiedenisregel', 'titels-toevoegen', 'klasse-b', 'rechten', 'klasse-c', 'zonder-naam', 'misleidend', 'neutraal', 'goedgekeurd', 'uitgevoerd', 'mislukt', 'onzeker', 'verlopen'].map((id) => ({ name: `detail-${id}`, path: detail(id) })),
   { name: 'detail-klasse-a2-bevestigen', path: detail('klasse-a2'), prepare: click(t('ops.approve')), viewport: true },
+  { name: 'detail-goedgekeurd-na-wachten', path: detail('goedgekeurd'), prepare: wait },
   { name: 'detail-klasse-c-zonder-passkey', path: detail('klasse-c'), keys: [] },
   { name: 'detail-revisieconflict', path: detail('klasse-a'), prepare: click(t('ops.approve')) },
   { name: 'passkeys', path: '/server/passkeys' },

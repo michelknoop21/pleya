@@ -35,6 +35,31 @@ describe('verborgen tekens', () => {
     expect(segments(value)).toEqual([{ hidden: false, text: value }]);
   });
 
+  it.each([
+    ['een dubbele spatie', 'Zomer  2024', ['␣␣']],
+    ['een spatie aan het eind', 'Films ', ['␣']],
+    ['een spatie aan het begin', ' Films', ['␣']],
+    ['een harde naast een gewone spatie', 'a \u00A0b', ['␣␣']]
+  ])('maakt %s zichtbaar', (_name, value, codes) => {
+    expect(hidden(value)).toEqual(codes);
+  });
+  it('meldt geen spatie aan het eind als er nog tekst volgt', () => {
+    expect(segments('Films ', false, true)).toEqual([{ hidden: false, text: 'Films ' }]);
+  });
+
+  it.each([
+    ['Cyrillisch in een Latijns woord', 'F\u0456lms', '\u0456'],
+    ['Latijn in een Cyrillisch woord', 'Б\u0072ат\u044C\u044F', 'r'],
+    ['Griekse omikron', 'Z\u03BFmer', '\u03BF'],
+    ['met een zero-width teken ertussen', 'F\u200B\u0456lms', '\u0456']
+  ])('meldt gemengd schrift in één woord: %s', (_name, value, letters) => {
+    expect(segments(value).filter((s) => s.mixed).map((s) => s.text)).toEqual([letters]);
+  });
+  it.each(['Брат 2 (Brother 2)', 'Сталкер/Stalker', 'Αντίο Zomer', 'AKIRA アキラ', 'シン・ゴジラ Shin', 'Đường về Łódź', '5 µm', 'Čaroděj'])(
+    'geeft geen melding op %s',
+    (value) => expect(segments(value)).toEqual([{ hidden: false, text: value }])
+  );
+
   it('houdt gestapelde accenten tegen en vat een lange reeks samen', () => {
     expect(hidden(`a${'\u0300'.repeat(40)}`)).toEqual(['U+0300 U+0300 U+0300 +33']);
   });
@@ -52,5 +77,6 @@ describe('afkappen', () => {
   it('geeft voor een label platte tekst met codes', () => {
     expect(plainText('a\u202Eb')).toBe('a[U+202E]b');
     expect(plainText('x'.repeat(200), 5)).toBe('xxxxx…');
+    expect(plainText('F\u0456lms ')).toBe('Fіlms[U+0456][␣]');
   });
 });

@@ -23,10 +23,10 @@ export function operation(id: string, extra: Partial<Operation> = {}): Operation
     class: 'a',
     state: 'awaiting_approval',
     preview: {
-      summary: 'Afspeellijst "Zomer" hernoemen.',
+      summary: 'Wijzig de afspeellijst Zomer.',
       resources: [{ kind: 'playlist', id: 'pl-1', label: 'Zomer' }],
       reversible: true,
-      changes: [{ field: 'title', from: 'Zomer', to: 'Winter' }]
+      changes: [{ field: 'title', to: 'Winter' }]
     },
     preview_revision: `rev-${id}`,
     created_at: '2026-12-22T10:00:00Z',

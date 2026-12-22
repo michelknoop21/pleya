@@ -16,8 +16,8 @@
   import { t } from '../i18n';
   import { session } from '../stores/session.svelte';
   import { formatDayClock } from '../util/format';
-  import { isOpen, isRedacted, stateLabel, stateTone, viaText, whoText, type Viewer } from './operations';
-  import SafeText from './SafeText.svelte';
+  import { classShort, isOpen, isRedacted, stateLabel, stateTone, viaText, whoText, type Viewer } from './operations';
+  import SummaryText from './SummaryText.svelte';
 
   const POLL_MS = 15_000;
 
@@ -35,15 +35,40 @@
   const open = $derived(items.filter(isOpen));
   const recent = $derived(items.filter((op) => !isOpen(op)));
 
-  /** De nieuwste gegevens winnen; wat al was opgehaald en niet terugkomt blijft staan. */
-  function merge(fresh: Operation[], known: Operation[]): Operation[] {
-    const ids = new Set(fresh.map((op) => op.id));
-    return [...fresh, ...known.filter((op) => !ids.has(op.id))];
+  /** Hoeveel bladzijden er in beeld staan; zoveel leest een verversing opnieuw. */
+  let pages = 1;
+
+  /** Zonder dubbele rijen: tussen twee bladzijden kan er een zijn bijgekomen. */
+  function append(known: Operation[], older: Operation[]): Operation[] {
+    const ids = new Set(known.map((op) => op.id));
+    return [...known, ...older.filter((op) => !ids.has(op.id))];
+  }
+
+  /**
+   * Elke rij in beeld komt uit deze ene lezing. Een oude rij verschiet dus mee
+   * van status, en wat de server niet meer geeft verdwijnt.
+   */
+  async function read(count: number, signal: AbortSignal): Promise<{ items: Operation[]; next: string | null }> {
+    let items: Operation[] = [];
+    let next: string | null = null;
+    for (let page = 0; page < count && (page === 0 || next); page += 1) {
+      const answer = await operationsApi(session.client).list(next ?? undefined, signal);
+      items = append(items, answer.items);
+      next = answer.next_cursor;
+    }
+    return { items, next };
   }
 
   $effect(() => {
     const generation = session.client.sessionGeneration;
     void attempt;
+    // Een nieuwe sessie, een andere rol of een nieuwe poging begint schoon: wat
+    // er stond hoorde bij andere rechten.
+    void session.canAdminister;
+    items = [];
+    cursor = null;
+    pages = 1;
+    loading = true;
     if (!supported) return;
     const controller = new AbortController();
     const { signal } = controller;
@@ -52,12 +77,15 @@
     const tick = async (): Promise<void> => {
       if (first || !document.hidden) {
         try {
-          const page = await operationsApi(session.client).list(undefined, signal);
+          const count = pages;
+          const fresh = await read(count, signal);
           if (signal.aborted || generation !== session.client.sessionGeneration) return;
-          // Een nieuwe sessie of nieuwe poging begint schoon.
-          items = first ? page.items : merge(page.items, items);
-          if (first) cursor = page.next_cursor;
           first = false;
+          // Kwam er intussen een bladzijde bij, dan is deze lezing te kort.
+          if (count === pages) {
+            items = fresh.items;
+            cursor = fresh.next;
+          }
           failure = null;
         } catch (err) {
           if (signal.aborted) return;
@@ -89,10 +117,14 @@
   async function loadMore(): Promise<void> {
     if (!cursor || more) return;
     more = true;
+    const generation = session.client.sessionGeneration;
+    const admin = session.canAdminister;
     try {
       const page = await operationsApi(session.client).list(cursor);
-      items = merge(items, page.items);
+      if (generation !== session.client.sessionGeneration || admin !== session.canAdminister) return;
+      items = append(items, page.items);
       cursor = page.next_cursor;
+      pages += 1;
       failure = null;
     } catch (err) {
       failure = describeError(err);
@@ -118,10 +150,10 @@
         <a class="row" href="/server/approvals/{encodeURIComponent(op.id)}">
           <span class="row__main">
             <span class="row__title" lang="nl">
-              <SafeText value={op.preview.summary} expandable={false} />
+              <SummaryText preview={op.preview} expandable={false} />
             </span>
             <span class="row__sub">
-              {t('ops.by', { who: whoText(op.actor.user_id, viewer, users), via: viaText(op.actor.via) })}
+              {classShort(op.class)} · {t('ops.by', { who: whoText(op.actor.user_id, viewer, users), via: viaText(op.actor.via) })}
               · {formatDayClock(op.created_at) ?? ''}{#if isRedacted(op)}
                 {' '}· {t('ops.redacted.badge')}{/if}
             </span>

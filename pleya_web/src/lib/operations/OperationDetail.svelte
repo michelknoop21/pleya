@@ -6,6 +6,10 @@
     server die, dan verdwijnen de knoppen: opnieuw proberen hoort bij de agent.
   - Klasse c gaat nooit zonder passkey op pad. Zonder HTTPS of zonder passkey
     staat er geen knop, alleen de reden.
+  - Goedkeuren kan pas als elke waarde helemaal in beeld staat.
+  - Goedkeuren en uitvoeren zijn twee besluiten. Nu uitvoeren staat onder een
+    eigen kop, lager dan waar Goedkeuren stond, en werkt pas na WAIT_MS. Een
+    dubbele klik, een dubbele tik en een ingedrukte Enter raken zo nooit allebei.
   - Een eindstand heeft geen herhaalknop, ook `unknown` niet.
   - Valt de verbinding weg tijdens een handeling, dan wordt de stand opnieuw
     gelezen. Lukt dat ook niet, dan verdwijnen de knoppen tot het weer lukt.
@@ -26,15 +30,19 @@
   import { t, type MessageKey } from '../i18n';
   import { session } from '../stores/session.svelte';
   import { formatDayClock } from '../util/format';
+  import { watchCovered } from './covered.svelte';
   import {
     approvalBlock,
     byAgent,
     canCancel,
     canExecute,
     classText,
+    fieldText,
     isOpen,
     isRedacted,
     kindText,
+    namesOf,
+    otherResources,
     outcomeReason,
     stateLabel,
     stateTone,
@@ -44,10 +52,13 @@
     type Viewer
   } from './operations';
   import SafeText from './SafeText.svelte';
+  import SummaryText from './SummaryText.svelte';
   import ValueText from './ValueText.svelte';
   import { askPasskey, onSecureRoute, PasskeyError } from './webauthn';
 
   const POLL_MS = 5_000;
+  /** Hoelang een net verschenen vervolgknop nog niets doet. */
+  const WAIT_MS = 2_000;
 
   let { id }: { id: string } = $props();
 
@@ -69,6 +80,9 @@
   let confirming = $state(false);
   let attempt = $state(0);
   let status = $state<HTMLElement | null>(null);
+  let mayRun = $state(false);
+  let mayConfirm = $state(false);
+  const covered = watchCovered();
   /** Telt handelingen, zodat een lezing van ervoor de uitkomst niet overschrijft. */
   let round = 0;
 
@@ -76,6 +90,9 @@
   const block = $derived(op ? approvalBlock(op, viewer) : 'state');
   const heavy = $derived(op?.class === 'c');
   const mayApprove = $derived(block === null && !stale && !blind);
+  /** Alles staat voluit in beeld, dus er valt iets te beoordelen. */
+  const readable = $derived(covered.count === 0);
+  const approved = $derived(op?.state === 'approved');
   const usable = $derived(passkeys?.filter((key) => !key.suspect) ?? null);
   const gate = $derived(
     !mayApprove || !heavy ? null : !secure ? 'insecure' : usable?.length === 0 ? 'passkey' : null
@@ -154,6 +171,26 @@
     return () => controller.abort();
   });
 
+  function afterWait(set: (value: boolean) => void): () => void {
+    const timer = setTimeout(() => set(true), WAIT_MS);
+    return () => {
+      clearTimeout(timer);
+      set(false);
+    };
+  }
+  $effect(() => {
+    if (approved) return afterWait((value) => (mayRun = value));
+  });
+  $effect(() => {
+    if (confirming) return afterWait((value) => (mayConfirm = value));
+  });
+
+  /** Een ingedrukte Enter klikt anders door, ook op een knop die net verscheen. */
+  function ignoreHeldKey(event: KeyboardEvent): void {
+    if (!event.repeat || (event.key !== 'Enter' && event.key !== ' ')) return;
+    if ((event.target as Element | null)?.closest?.('button')) event.preventDefault();
+  }
+
   function passkeyText(err: PasskeyError): string {
     return t(`ops.passkey.${err.reason}` as MessageKey);
   }
@@ -187,7 +224,11 @@
     blind = !reread && !gone;
     if (blind) problem = t('ops.connection.stale');
     else if (!known) problem = t('ops.connection');
-    else if (!stale) problem = describeError(err);
+    else if (err.code === 'operation.already_finished' && op && isOpen(op)) {
+      // Een ander tabblad of een andere beheerder was eerder. De verse stand zegt
+      // de rest; "al afgehandeld" klopt niet zolang er nog uitgevoerd moet worden.
+      problem = op.state === 'approved' ? t('ops.alreadyApproved') : null;
+    } else if (!stale) problem = describeError(err);
   }
 
   function approve(target: Operation): void {
@@ -202,16 +243,18 @@
   }
 
   function pressApprove(): void {
-    if (!op || busy) return;
+    if (!op || busy || !readable) return;
     if (op.class === 'a2') confirming = true;
     else approve(op);
   }
 
-  const execute = () => op && act('execute', () => operationsApi(session.client).execute(id));
+  const execute = () => op && mayRun && act('execute', () => operationsApi(session.client).execute(id));
   const cancel = () => op && act('cancel', () => operationsApi(session.client).cancel(id));
 
   const when = (iso: string | null | undefined) => formatDayClock(iso) ?? '';
 </script>
+
+<svelte:document onkeydowncapture={ignoreHeldKey} />
 
 <PageHeader title={t('ops.detail.title')}>
   {#snippet actions()}
@@ -238,13 +281,15 @@
   <SkeletonPage variant="compact" />
 {:else}
   {@const shown = op}
+  {@const names = namesOf(op.preview.resources)}
+  {@const others = otherResources(op.preview, names)}
   <div class="stack">
     <section class="head" aria-labelledby="ops-what">
       <div class="head__pill">
         <StatusPill tone={stateTone(shown.state)} label={stateLabel(shown.state)} />
       </div>
       <h2 class="head__title" id="ops-what" lang="nl">
-        <SafeText value={shown.preview.summary} limit={300} />
+        <SummaryText preview={shown.preview} />
       </h2>
       <div class="head__status" role="status" tabindex="-1" bind:this={status}>
         <p>{statusText(shown.state)}</p>
@@ -299,18 +344,23 @@
             <tbody role="rowgroup">
               {#each shown.preview.changes as change, index (index)}
                 <tr role="row">
-                  <th role="rowheader" scope="row" class="mono"><SafeText value={change.field} limit={80} /></th>
+                  <th role="rowheader" scope="row">
+                    {#if fieldText(change.field)}<span class="field">{fieldText(change.field)}</span>{/if}
+                    <span class="mono" class:field__tech={fieldText(change.field) !== null}
+                      ><SafeText value={change.field} limit={80} /></span
+                    >
+                  </th>
                   <td role="cell">
                     <span class="side" aria-hidden="true">{t('ops.changes.from')}</span>
                     <div>
-                      {#if 'from' in change}<ValueText value={change.from} />{:else}<em class="dim"
+                      {#if 'from' in change}<ValueText value={change.from} field={change.field} {names} />{:else}<em class="dim"
                           >{t('ops.changes.unknown')}</em
                         >{/if}
                     </div>
                   </td>
                   <td role="cell">
                     <span class="side" aria-hidden="true">{t('ops.changes.to')}</span>
-                    <div><ValueText value={change.to} /></div>
+                    <div><ValueText value={change.to} field={change.field} {names} /></div>
                   </td>
                 </tr>
               {/each}
@@ -319,15 +369,17 @@
         </Panel>
       {/if}
 
-      {#if shown.preview.resources.length > 0}
+      {#if others.length > 0}
         <Panel level={2} flush>
           {#snippet title()}{t('ops.resources.title')}{/snippet}
           <ul class="res">
-            {#each shown.preview.resources as resource, index (index)}
+            {#each others as resource, index (index)}
               <li>
                 <span class="res__kind">{kindText(resource.kind)}</span>
                 <span class="res__name">
-                  <span><SafeText value={resource.label} /></span>
+                  {#if resource.label === resource.kind}<em class="dim">{t('ops.value.noName')}</em>{:else}<span
+                      ><SafeText value={resource.label} /></span
+                    >{/if}
                   <span class="res__id"><SafeText value={resource.id} limit={60} /></span>
                 </span>
               </li>
@@ -381,7 +433,7 @@
 
     {#if decides}
       <Panel level={2}>
-        {#snippet title()}{t('ops.decide.title')}{/snippet}
+        {#snippet title()}{t(mayExecute ? 'ops.execute.title' : 'ops.decide.title')}{/snippet}
         <div class="decide">
           {#if stale}
             <Alert tone="warn">{t('ops.stale')}</Alert>
@@ -398,26 +450,23 @@
             <p class="hint">{waiting}</p>
           {:else if mayApprove}
             <p class="hint" id="ops-approve-hint">{t('ops.approve.hint')}</p>
+            {#if !readable}<p class="hint hint--stop" id="ops-covered">{t('ops.covered')}</p>{/if}
+          {:else if mayExecute}
+            <p class="hint">{t('ops.execute.hint')}</p>
+            <p class="hint hint--wait" id="ops-execute-wait" role="status">
+              {t(mayRun ? 'ops.execute.ready' : 'ops.execute.wait')}
+            </p>
           {/if}
           {#if mayApprove || mayExecute || mayCancel}
-            <div class="buttons">
+            <div class="buttons" class:buttons--execute={mayExecute}>
               {#if mayApprove && gate === null}
                 <button
                   type="button"
                   class="btn"
-                  aria-disabled={busy !== null}
+                  aria-disabled={busy !== null || !readable}
                   aria-busy={busy === 'approve' ? 'true' : undefined}
-                  aria-describedby="ops-approve-hint"
+                  aria-describedby={readable ? 'ops-approve-hint' : 'ops-covered'}
                   onclick={pressApprove}>{t(heavy ? 'ops.approve.passkey' : 'ops.approve')}</button
-                >
-              {/if}
-              {#if mayExecute}
-                <button
-                  type="button"
-                  class="btn"
-                  aria-disabled={busy !== null}
-                  aria-busy={busy === 'execute' ? 'true' : undefined}
-                  onclick={() => void execute()}>{t('ops.execute')}</button
                 >
               {/if}
               {#if mayCancel}
@@ -427,6 +476,16 @@
                   aria-disabled={busy !== null}
                   aria-busy={busy === 'cancel' ? 'true' : undefined}
                   onclick={() => void cancel()}>{t('ops.cancel')}</button
+                >
+              {/if}
+              {#if mayExecute}
+                <button
+                  type="button"
+                  class="btn"
+                  aria-disabled={busy !== null || !mayRun}
+                  aria-busy={busy === 'execute' ? 'true' : undefined}
+                  aria-describedby="ops-execute-wait"
+                  onclick={() => void execute()}>{t('ops.execute')}</button
                 >
               {/if}
             </div>
@@ -441,14 +500,18 @@
     title={t('ops.a2.title')}
     message={t('ops.a2.body')}
     confirmLabel={t('ops.approve')}
+    cancelLabel={t('ops.a2.back')}
     busy={busy !== null}
-    disabled={!mayApprove}
+    disabled={!mayApprove || !readable || !mayConfirm}
     onconfirm={() => approve(shown)}
   >
-    <p class="confirm" lang="nl"><SafeText value={shown.preview.summary} limit={300} /></p>
+    <p class="confirm" lang="nl"><SummaryText preview={shown.preview} /></p>
     <p class="confirm confirm--loses">
       <b>{t('ops.loses')}</b>
       {#if loses}<span lang="nl"><SafeText value={loses} limit={400} /></span>{:else}{t('ops.a2.fallback')}{/if}
+    </p>
+    <p class="confirm confirm--wait" role="status">
+      {t(!readable ? 'ops.covered' : mayConfirm ? 'ops.a2.ready' : 'ops.a2.wait')}
     </p>
   </ConfirmDialog>
 {/if}
@@ -629,10 +692,23 @@
     color: var(--ink-2);
   }
 
+  .hint--stop {
+    color: var(--warn-ink);
+  }
+
+  /* De regel houdt zijn plek, zodat Nu uitvoeren niet verspringt. */
+  .hint--wait {
+    color: var(--ink);
+  }
+
   .buttons {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
+  }
+
+  .buttons--execute {
+    justify-content: space-between;
   }
 
   .buttons .btn[aria-disabled='true'] {
@@ -647,6 +723,22 @@
   .confirm--loses {
     margin-top: 10px;
     color: var(--ink);
+  }
+
+  .confirm--wait {
+    margin-top: 14px;
+    font-size: 13px;
+  }
+
+  .field {
+    display: block;
+  }
+
+  .field__tech {
+    display: block;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--ink-3);
   }
 
   @media (max-width: 899px) {

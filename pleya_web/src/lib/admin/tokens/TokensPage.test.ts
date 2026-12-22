@@ -10,7 +10,8 @@ import { render, screen, waitFor, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { setLocale } from '../../i18n';
+import { setLocale, t } from '../../i18n';
+import { scopeHint } from './tokens';
 import { SessionState } from '../../stores/session.svelte';
 import { fakeServer } from '../fakeServer';
 import { adminGate } from '../gate';
@@ -268,6 +269,27 @@ describe('scherm 34, aanmaken en het geheim', () => {
     await ui.click(await screen.findByRole('button', { name: 'Token aanmaken' }));
     expect(await screen.findByText('Geef het token een naam.')).toBeInTheDocument();
     expect(server.writes()).toEqual([]);
+  });
+});
+
+describe('wat een token zonder akkoord kan', () => {
+  // Wat elke token via REST mag: routes.go zet deze routes voor elk bereik open.
+  const EVERY = { nl: ['favorieten', 'waarderingen', 'spoorvoorkeuren', 'kijkstatus', 'downloads', 'sessies intrekken'], en: ['favourites', 'ratings', 'track preferences', 'watched state', 'downloads', 'revoke your sessions'] } as const;
+  const ADMIN = { nl: ['kijkgeschiedenis', 'lijsten', 'delen van je activiteit'], en: ['viewing history', 'lists', 'activity sharing'] } as const;
+
+  it.each(['nl', 'en'] as const)('staat voluit bij de keuze, in het %s', (locale) => {
+    setLocale(locale);
+    for (const word of EVERY[locale]) {
+      for (const text of [scopeHint('read'), scopeHint('admin'), t('admin.tok.mcp.boundary')]) expect(text).toContain(word);
+    }
+    for (const word of ADMIN[locale]) {
+      expect(scopeHint('admin')).toContain(word);
+      expect(t('admin.tok.mcp.boundary')).toContain(word);
+      expect(t('admin.tok.broad.body')).toContain(word);
+      expect(scopeHint('read')).not.toContain(word);
+    }
+    // Onderhoud kan niet minder dan een leestoken; de tekst verwijst ernaar.
+    expect(scopeHint('maintenance')).toContain(t('admin.tok.scope.read'));
   });
 });
 

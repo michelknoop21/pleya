@@ -29,9 +29,9 @@ test('class A by keyboard: approving changes nothing yet, executing does',async(
   await expect(page.locator('main bdi b')).toHaveCount(0);
   await expectNoAxeViolations(page,'approval detail');await expectNoHorizontalOverflow(page);
   await page.getByRole('button',{name:'Approve',exact:true}).focus();await page.keyboard.press('Enter');
-  await expect(page.getByRole('button',{name:'Execute now'})).toBeVisible();await expect(page.getByRole('status')).toBeFocused();
+  await expect(page.getByRole('button',{name:'Execute now'})).toBeVisible();await expect(page.getByRole('status').first()).toBeFocused();
   expect(await titleOf(request,baseURL!,headers,id)).toBe('Zomer');
-  await page.getByRole('button',{name:'Execute now'}).focus();await page.keyboard.press('Enter');
+  await expect(page.getByRole('button',{name:'Execute now'})).toBeEnabled();await page.getByRole('button',{name:'Execute now'}).focus();await page.keyboard.press('Enter');
   await expect(page.getByText('This change has been carried out.')).toBeVisible();
   await expect(page.getByRole('button',{name:/Approve|Execute|Cancel/})).toHaveCount(0);
   expect(await titleOf(request,baseURL!,headers,id)).toBe(hostile);
@@ -74,5 +74,70 @@ test('a revision conflict removes the approve button and asks for a new proposal
   await page.getByRole('button',{name:'Cancel proposal'}).click();
   await expect(page.getByText(/This proposal was cancelled/)).toBeVisible();
   expect(await titleOf(request,baseURL!,headers,id)).toBe('Herfst');
+  await request.delete(url(baseURL!,`/playlists/${id}`),{headers});
+});
+
+// The answer comes straight from a local server, so the next button is there long before the second click.
+for(const [width,height] of [[1280,800],[393,852]] as const){
+  test(`a double click or a held Enter approves and never executes, at ${width} wide`,async({page,request,baseURL})=>{
+    const headers=await loginHeaders(request,baseURL!,USERNAME,PASSWORD);const agent=await createAgent(request,baseURL!,headers);
+    const id=await playlist(request,baseURL!,headers,'Zomer');
+    await page.setViewportSize({width,height});await signIn(page);
+    const executed:string[]=[];page.on('request',r=>{if(r.url().endsWith('/execute'))executed.push(r.url());});
+    const approve=page.getByRole('button',{name:'Approve',exact:true});const execute=page.getByRole('button',{name:'Execute now'});
+    for(const pause of [0,80,300,700]){
+      const op=await agent.prepare('updatePlaylist',{path:{playlist_id:id},body:{title:`Winter ${pause}`}});
+      await page.goto(`/server/approvals/${op}`);await approve.scrollIntoViewIfNeeded();
+      const box=(await approve.boundingBox())!;const x=box.x+box.width/2;const y=box.y+box.height/2;
+      await page.mouse.click(x,y);await page.waitForTimeout(pause);await page.mouse.click(x,y);
+      await expect(execute).toBeVisible();
+      // Not the same spot either: nothing that decides anything sits under the pointer.
+      expect(await page.evaluate(([px,py])=>document.elementFromPoint(px!,py!)?.closest('button')?.textContent?.trim()??'',[x,y])).not.toBe('Execute now');
+      await expect(page.getByText('You can execute this now.')).toBeVisible();
+      expect(await agent.state(op)).toBe('approved');
+    }
+    const op=await agent.prepare('updatePlaylist',{path:{playlist_id:id},body:{title:'Winter Enter'}});
+    await page.goto(`/server/approvals/${op}`);await approve.focus();
+    for(let i=0;i<12;i+=1){await page.keyboard.down('Enter');await page.waitForTimeout(40);}
+    await page.keyboard.up('Enter');
+    await expect(execute).toBeEnabled();expect(await agent.state(op)).toBe('approved');expect(executed).toEqual([]);
+    await request.delete(url(baseURL!,`/playlists/${id}`),{headers});
+  });
+}
+
+test('the A2 dialog does not let a double click through',async({page,request,baseURL})=>{
+  const headers=await loginHeaders(request,baseURL!,USERNAME,PASSWORD);const agent=await createAgent(request,baseURL!,headers);
+  const id=await playlist(request,baseURL!,headers,'Zomer');const op=await agent.prepare('deletePlaylist',{path:{playlist_id:id}});
+  await signIn(page);await page.goto(`/server/approvals/${op}`);
+  await page.getByRole('button',{name:'Approve',exact:true}).dblclick();
+  const dialog=page.getByRole('dialog',{name:'Approve this?'});
+  if(await dialog.count()===0)await page.getByRole('button',{name:'Approve',exact:true}).click();
+  await expect(dialog.getByRole('button',{name:'Back'})).toBeFocused();
+  expect(await agent.state(op)).toBe('awaiting_approval');
+  const confirm=dialog.getByRole('button',{name:'Approve',exact:true});await expect(confirm).toBeEnabled();await confirm.dblclick();
+  await expect(page.getByRole('button',{name:'Execute now'})).toBeEnabled();
+  expect(await agent.state(op)).toBe('approved');
+  await page.getByRole('button',{name:'Cancel proposal'}).click();await expect(page.getByText(/This proposal was cancelled/)).toBeVisible();
+  await request.delete(url(baseURL!,`/playlists/${id}`),{headers});
+});
+
+test('a field the route does not know never reaches the screen',async({request,baseURL})=>{
+  const headers=await loginHeaders(request,baseURL!,USERNAME,PASSWORD);const agent=await createAgent(request,baseURL!,headers);
+  const invalid={status:400,code:'session.invalid'};
+  expect(await agent.refused('clearHistory',{body:{alleen_ouder_dan:'2020-01-01'}})).toEqual(invalid);
+  expect(await agent.refused('clearHistory',{query:{proefdraaien:'ja'}})).toEqual(invalid);
+  await agent.prepare('clearHistory',{});
+});
+
+test('nothing can be approved while a value is still shortened',async({page,request,baseURL})=>{
+  const headers=await loginHeaders(request,baseURL!,USERNAME,PASSWORD);const agent=await createAgent(request,baseURL!,headers);
+  const id=await playlist(request,baseURL!,headers,'Zomer');const title=`Zomer ${'lang '.repeat(35)}einde`;
+  expect((await request.patch(url(baseURL!,`/playlists/${id}`),{headers,data:{title}})).ok()).toBe(true);
+  const op=await agent.prepare('updatePlaylist',{path:{playlist_id:id},body:{title:'Winter'}});
+  await signIn(page);await page.goto(`/server/approvals/${op}`);
+  const approve=page.getByRole('button',{name:'Approve',exact:true});await expect(approve).toBeDisabled();
+  await approve.click({force:true});expect(await agent.state(op)).toBe('awaiting_approval');
+  const more=page.getByRole('button',{name:'Show all',exact:true});while(await more.count()>0)await more.first().click();
+  await expect(approve).toBeEnabled();await expectNoAxeViolations(page,'expanded proposal');
   await request.delete(url(baseURL!,`/playlists/${id}`),{headers});
 });
