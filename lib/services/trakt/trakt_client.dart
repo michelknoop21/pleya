@@ -20,6 +20,14 @@ class TraktClient {
   /// The out-of-band redirect the device flow was measured with on refresh.
   static const String _redirectUri = 'urn:ietf:wg:oauth:2.0:oob';
 
+  /// The highest page size Trakt commonly allows; a higher one is lowered,
+  /// not refused.
+  static const int _pageSize = 250;
+
+  /// Where [_readAll] gives up: 25,000 entries, 100 of the 500 reads Trakt
+  /// allows per five minutes.
+  static const int _maxPages = 100;
+
   static const Set<int> _scrobbleAllowedStatuses = {200, 201, 409};
 
   /// A refresh only ends the session when Trakt says the refresh token itself
@@ -83,19 +91,16 @@ class TraktClient {
 
   Future<void> removeRatings(Map<String, dynamic> body) => _request('POST', '/sync/ratings/remove', body: body);
 
-  Future<List<dynamic>> getRatings(String type) async {
-    final res = await _request('GET', '/sync/ratings/$type');
-    return res is List ? res : const [];
-  }
+  /// Every rating the user gave for one kind. Throws rather than answering
+  /// with a part of them, see [_readAll].
+  Future<List<dynamic>> getRatings(String type) => _readAll('/sync/ratings/$type');
 
   /// Every film or series the user has watched. Series come without their
   /// season and episode tree (`extended=noseasons`): the tree can be megabytes.
-  /// Throws when Trakt answers 200 with anything but a list, so a block page
-  /// is never read as "nothing watched".
+  /// Throws rather than answering with a part of them, see [_readAll].
   Future<List<TraktTitle>> getWatched({required bool shows}) async {
     final type = shows ? 'shows' : 'movies';
-    final res = await _request('GET', '/sync/watched/$type${shows ? '?extended=noseasons' : ''}');
-    return _titles(res, shows: shows);
+    return _titles(await _readAll('/sync/watched/$type', extended: shows ? 'noseasons' : null), shows: shows);
   }
 
   /// The newest [limit] entries of the user's watchlist for one kind.
@@ -105,10 +110,48 @@ class TraktClient {
     return _titles(res, shows: shows);
   }
 
-  List<TraktTitle> _titles(dynamic res, {required bool shows}) {
-    if (res is! List) {
-      throw TrackerApiException(service: TrackerService.trakt, statusCode: 200, body: 'unexpected response shape');
+  /// Reads a list route to its last page (https://developer.trakt.tv/docs/pagination).
+  ///
+  /// The whole list or an error, never a part: a page that fails, is empty
+  /// before the end or is not a list throws, and so does a list whose total
+  /// changed while it was read, because entries then moved between the pages.
+  ///
+  /// The end comes from the page count Trakt answers with, not from the
+  /// requested limit, which it may lower. Without that header the route may
+  /// not paginate at all: then the next page is empty, or repeats this one.
+  Future<List<dynamic>> _readAll(String path, {String? extended}) async {
+    final all = <dynamic>[];
+    String? previousBody;
+    int? total;
+    for (var page = 1; page <= _maxPages; page++) {
+      final query = {'extended': ?extended, 'page': '$page', 'limit': '$_pageSize'};
+      final res = await _response('GET', '$path?${Uri(queryParameters: query).query}');
+      final items = TrackerHttpClient.decodeJson(res.body);
+      if (items is! List) throw _unreadable('unexpected response shape');
+
+      final pageCount = int.tryParse(res.headers['x-pagination-page-count'] ?? '');
+      final itemCount = int.tryParse(res.headers['x-pagination-item-count'] ?? '');
+      if (page > 1 && itemCount != total) throw _unreadable('list changed while it was read');
+      total = itemCount;
+
+      if (pageCount == null) {
+        if (items.isEmpty || res.body == previousBody) return all;
+      } else {
+        if (pageCount > _maxPages) throw _unreadable('more than $_maxPages pages');
+        if (items.isEmpty && page < pageCount) throw _unreadable('empty page $page of $pageCount');
+        if (page >= pageCount) return all..addAll(items);
+      }
+      all.addAll(items);
+      previousBody = res.body;
     }
+    throw _unreadable('more than $_maxPages pages');
+  }
+
+  static TrackerApiException _unreadable(String reason) =>
+      TrackerApiException(service: TrackerService.trakt, statusCode: 200, body: reason);
+
+  List<TraktTitle> _titles(dynamic res, {required bool shows}) {
+    if (res is! List) throw _unreadable('unexpected response shape');
     return [for (final e in res) ?TraktTitle.fromEntry(e, isShow: shows)];
   }
 
@@ -273,6 +316,15 @@ class TraktClient {
     String path, {
     Map<String, dynamic>? body,
     Set<int> allowStatuses = const {200, 201, 204},
+  }) async =>
+      TrackerHttpClient.decodeJson((await _response(method, path, body: body, allowStatuses: allowStatuses)).body);
+
+  /// [_request] with the headers, for what is paginated.
+  Future<http.Response> _response(
+    String method,
+    String path, {
+    Map<String, dynamic>? body,
+    Set<int> allowStatuses = const {200, 201, 204},
   }) async {
     if (_session.needsRefresh) {
       try {
@@ -289,9 +341,7 @@ class TraktClient {
       res = await _send(method, path, body: body);
     }
 
-    if (allowStatuses.contains(res.statusCode)) {
-      return TrackerHttpClient.decodeJson(res.body);
-    }
+    if (allowStatuses.contains(res.statusCode)) return res;
 
     if (res.statusCode == 429) {
       throw TrackerRateLimitException(
