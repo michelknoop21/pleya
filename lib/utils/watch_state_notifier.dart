@@ -65,6 +65,11 @@ class WatchStateEvent with HierarchicalEventMixin {
   /// interactions, has already heard about the title and skips it.
   final bool isCopy;
 
+  /// More marks of the same action follow, and the last one comes once more
+  /// without this. Surfaces draw every one; what fetches from a server waits
+  /// for that last one.
+  final bool moreToCome;
+
   WatchStateEvent({
     required this.itemId,
     required this.serverId,
@@ -78,6 +83,7 @@ class WatchStateEvent with HierarchicalEventMixin {
     this.durationMs,
     this.isFinal = false,
     this.isCopy = false,
+    this.moreToCome = false,
   }) : globalKey = buildGlobalKey(ServerId(serverId), itemId);
 
   /// `serverId:librarySectionID`, matching [MediaLibrary.globalKey]. Null when
@@ -113,7 +119,13 @@ class WatchStateNotifier extends BaseNotifier<WatchStateEvent> {
   }
 
   /// Helper to emit a watched/unwatched event from a [MediaItem].
-  void notifyWatched({required MediaItem item, bool isNowWatched = true, String? cacheServerId, bool isCopy = false}) {
+  void notifyWatched({
+    required MediaItem item,
+    bool isNowWatched = true,
+    String? cacheServerId,
+    bool isCopy = false,
+    bool moreToCome = false,
+  }) {
     final serverId = serverIdOrNull(item.serverId);
     if (serverId == null) {
       appLogger.w('WatchStateNotifier: missing serverId for ${item.id}, skipping watched event');
@@ -130,6 +142,7 @@ class WatchStateNotifier extends BaseNotifier<WatchStateEvent> {
         isNowWatched: isNowWatched,
         librarySectionID: item.libraryId,
         isCopy: isCopy,
+        moreToCome: moreToCome,
       ),
     );
   }

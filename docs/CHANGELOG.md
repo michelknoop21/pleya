@@ -4,6 +4,26 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-22] Unified: een afleveringsnummer koppelt niet meer op eigen houtje
+
+Punt 1 van de compatibiliteitsmonitor van december, DEC-XXX (Een aflevering koppelt op haar eigen
+bewijs, het nummer is de terugval), Roadmap A-07 onder A-26, branch `claude/afleveringskoppeling`.
+Gevonden met tests, niet op echte servers.
+
+- Nummeren twee servers een deel van een seizoen anders (dvd-volgorde, één aflevering extra vooraan) en
+  blijkt dat uit de nummers van de afleveringen zelf of uit de datums, dan speelt en markeert Pleya de
+  verkeerde niet meer. Blijkt het nergens uit, dan geldt het nummer zoals eerst.
+- Een seizoen op gezien of ongezien zetten raakt op de andere server alleen de afleveringen die beide
+  servers in hun lijst hebben. Een rij zonder afleveringsnummer telt daarbij mee als extra, en geeft een
+  server geen of een lege lijst, dan gaat er niets heen.
+- Weet de server van de pagina niets over een aflevering en spreken twee andere elkaar tegen, dan doet
+  er één mee, niet allebei. Dat geldt voor de hele markering, ook in het menu op tv.
+- Zet je tijdens zo'n markering zelf iets anders, dan wint dat, ook op de servers die nog aan de beurt
+  zijn. Verder kijken ververst per server één keer per seizoen in plaats van na elke aflevering.
+- Na een bestand met twee afleveringen op Jellyfin of Emby volgt de aflevering erna, niet de tweede
+  helft van een andere server.
+- Een Special speelt van de server waar hij staat, tenzij bewezen is dat de andere dezelfde heeft.
+
 ## [2026-12-22] Jellyfin 12 en Emby: scrubbeelden, lijstvelden, subcollecties
 
 Punten 2, 3, 7, 9 en 10 van de compatibiliteitsmonitor, Roadmap A-26, branch `claude/jellyfin-emby-fixes`.
