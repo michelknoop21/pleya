@@ -11,7 +11,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../automation/automation_navigation_hooks.dart';
 import '../automation/automation_route_observer.dart';
+import '../automation/pleya_verify.dart';
 import '../focus/key_event_utils.dart';
 import '../media/ids.dart';
 import '../media/media_server_client.dart';
@@ -705,6 +707,7 @@ class _ProfileSessionNavigatorState extends State<_ProfileSessionNavigator> {
   void initState() {
     super.initState();
     profileNavigationRegistry.attachNavigator(_navigatorKey);
+    if (kPleyaVerify) AutomationNavigationHooks.instance.cancelPendingHandoff();
     profileNavigationRegistry.attachMainScaffoldMessenger(_mainScaffoldMessengerKey);
     final queue = context.read<OfflineWatchSyncService?>();
     if (queue != null) _unbindOwnPlayMirror = bindOwnPlayMirror(context, queue);

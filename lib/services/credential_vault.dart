@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:cryptography/cryptography.dart';
+import 'package:flutter/foundation.dart';
 
 import 'base_shared_preferences_service.dart';
 
@@ -130,6 +131,22 @@ class CredentialVault {
     }
     return (servers: servers, migrated: migrated);
   }
+
+  /// A one-way fingerprint of the stored key, or null when no key is stored.
+  /// Never creates a key. A backup of protected values records it, so a
+  /// restore can tell whether this install can still read them (a reinstall
+  /// loses the prefs, and with them the key).
+  static Future<String?> storedKeyFingerprint() async {
+    final prefs = await BaseSharedPreferencesService.sharedCache();
+    final stored = prefs.getString(_keyPref);
+    if (stored == null || stored.isEmpty) return null;
+    final digest = await Sha256().hash([...utf8.encode('pleya-vault-fingerprint-v1:'), ...base64Decode(stored)]);
+    return base64Encode(digest.bytes);
+  }
+
+  /// Test-only: forget the key held in memory, as a fresh process would.
+  @visibleForTesting
+  static void debugResetForTesting() => _secretKey = null;
 
   static Future<SecretKey> _getSecretKey() {
     return _secretKey ??= () async {
