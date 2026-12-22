@@ -68,6 +68,22 @@ type resourceRef struct {
 	param string
 }
 
+// targetItem en targetUser zijn padparameters die niet zelf een resource zijn:
+// het id wijst een regel aan (een geschiedenisregel, een download, een
+// omzetsessie) en de preview noemt het item en de gebruiker waar die regel
+// over gaat. lookupTarget zoekt ze op.
+const (
+	targetItem = "@target_item"
+	targetUser = "@target_user"
+)
+
+// bodyRef wijst id's in de body aan: een veld, of een veld in elk object van
+// een lijst ("permissions.library_id").
+type bodyRef struct {
+	kind resourceKind
+	path string
+}
+
 // capability is één bestaande route die als operation voorbereid kan worden.
 type capability struct {
 	name    string
@@ -79,8 +95,13 @@ type capability struct {
 	// voorbereiden, zodat de lijst niets belooft wat het uitvoeren weigert.
 	ownData   bool
 	resources []resourceRef
+	// named zijn de id's in de body die een resource aanwijzen. De preview noemt
+	// ze als extra resources, met een label langs dezelfde leesregel
+	// (nameBodyResources).
+	named []bodyRef
 	// summary is de zin van de preview. %s is het label van de eerste
-	// resource; de server vult hem, nooit de agent.
+	// resource, %[1]s en %[2]s die van de eerste en de tweede; de server vult
+	// hem, nooit de agent.
 	summary    string
 	reversible bool
 	loses      string
@@ -234,26 +255,26 @@ var capabilities = []capability{
 	{name: "markWatchStateTree", method: "POST", path: "/items/{item_id}/watch-state", classes: one(classA),
 		resources: []resourceRef{{resItem, "item_id"}}, summary: "Markeer de kijkstatus van %s in één keer.", reversible: true},
 	{name: "createCollection", method: "POST", path: "/collections", classes: []opClass{classA, classB}, ownData: true,
-		summary: "Maak een nieuwe collectie.", reversible: true, classify: classifyCreateCollection},
+		named: []bodyRef{{resUser, "shared_with"}}, summary: "Maak een nieuwe collectie.", reversible: true, classify: classifyCreateCollection},
 	{name: "updateCollection", method: "PATCH", path: "/collections/{collection_id}", classes: []opClass{classA, classB}, ownData: true,
-		resources: []resourceRef{{resCollection, "collection_id"}}, summary: "Wijzig de collectie %s.", reversible: true,
+		resources: []resourceRef{{resCollection, "collection_id"}}, named: []bodyRef{{resUser, "shared_with"}}, summary: "Wijzig de collectie %s.", reversible: true,
 		classify: classifyUpdateCollection},
 	{name: "addCollectionItems", method: "POST", path: "/collections/{collection_id}/items", classes: one(classA), ownData: true,
-		resources: []resourceRef{{resCollection, "collection_id"}}, summary: "Voeg titels toe aan de collectie %s.", reversible: true},
+		resources: []resourceRef{{resCollection, "collection_id"}}, named: []bodyRef{{resItem, "item_ids"}}, summary: "Voeg titels toe aan de collectie %s.", reversible: true},
 	{name: "removeCollectionItem", method: "DELETE", path: "/collections/{collection_id}/items/{item_id}", classes: one(classA), ownData: true,
-		resources: []resourceRef{{resCollection, "collection_id"}, {resItem, "item_id"}}, summary: "Haal een titel weg uit de collectie %s.", reversible: true},
+		resources: []resourceRef{{resCollection, "collection_id"}, {resItem, "item_id"}}, summary: "Haal %[2]s weg uit de collectie %[1]s.", reversible: true},
 	{name: "createPlaylist", method: "POST", path: "/playlists", classes: one(classA), ownData: true,
 		summary: "Maak een nieuwe afspeellijst.", reversible: true},
 	{name: "updatePlaylist", method: "PATCH", path: "/playlists/{playlist_id}", classes: one(classA), ownData: true,
 		resources: []resourceRef{{resPlaylist, "playlist_id"}}, summary: "Wijzig de afspeellijst %s.", reversible: true},
 	{name: "addPlaylistItems", method: "POST", path: "/playlists/{playlist_id}/items", classes: one(classA), ownData: true,
-		resources: []resourceRef{{resPlaylist, "playlist_id"}}, summary: "Voeg titels toe aan de afspeellijst %s.", reversible: true},
+		resources: []resourceRef{{resPlaylist, "playlist_id"}}, named: []bodyRef{{resItem, "item_ids"}}, summary: "Voeg titels toe aan de afspeellijst %s.", reversible: true},
 	{name: "removePlaylistItem", method: "DELETE", path: "/playlists/{playlist_id}/items/{item_id}", classes: one(classA), ownData: true,
-		resources: []resourceRef{{resPlaylist, "playlist_id"}, {resItem, "item_id"}}, summary: "Haal een titel weg uit de afspeellijst %s.", reversible: true},
+		resources: []resourceRef{{resPlaylist, "playlist_id"}, {resItem, "item_id"}}, summary: "Haal %[2]s weg uit de afspeellijst %[1]s.", reversible: true},
 	{name: "createDownload", method: "POST", path: "/downloads", classes: one(classA),
-		summary: "Zet een download klaar.", reversible: true},
+		named: []bodyRef{{resItem, "item_id"}}, summary: "Zet een download van %s klaar.", reversible: true},
 	{name: "deleteDownload", method: "DELETE", path: "/downloads/{download_id}", classes: one(classA),
-		summary: "Verwijder een klaargezette download.", reversible: true},
+		resources: []resourceRef{{resItem, targetItem}}, summary: "Verwijder de klaargezette download van %s.", reversible: true},
 	{name: "setActivitySharing", method: "PUT", path: "/users/me/activity-sharing", classes: one(classA), ownData: true,
 		resources: []resourceRef{{resUser, "@self"}}, summary: "Wijzig of %s zijn kijkactiviteit deelt met het huishouden.", reversible: true},
 
@@ -262,7 +283,7 @@ var capabilities = []capability{
 		resources: []resourceRef{{resHistory, "@self"}}, summary: "Wis je hele kijkgeschiedenis.",
 		loses: "Alle regels in je kijkgeschiedenis verdwijnen."},
 	{name: "deleteHistoryEntry", method: "DELETE", path: "/history/{history_id}", classes: one(classA2), ownData: true,
-		resources: []resourceRef{{resHistory, "@self"}}, summary: "Haal één regel uit je kijkgeschiedenis.",
+		resources: []resourceRef{{resItem, targetItem}, {resHistory, "@self"}}, summary: "Haal één regel over %s uit je kijkgeschiedenis.",
 		loses: "Deze regel uit je kijkgeschiedenis verdwijnt."},
 	{name: "revokeSession", method: "DELETE", path: "/sessions/{id}", classes: []opClass{classA2, classC},
 		resources: []resourceRef{{resSession, "id"}}, summary: "Trek de sessie %s in.",
@@ -274,10 +295,10 @@ var capabilities = []capability{
 		resources: []resourceRef{{resPlaylist, "playlist_id"}}, summary: "Verwijder de afspeellijst %s.",
 		loses: "De afspeellijst en haar volgorde verdwijnen; de titels zelf blijven."},
 	{name: "replaceCollectionItems", method: "PUT", path: "/collections/{collection_id}/items", classes: one(classA2), ownData: true,
-		resources: []resourceRef{{resCollection, "collection_id"}}, summary: "Vervang de hele inhoud van de collectie %s.",
+		resources: []resourceRef{{resCollection, "collection_id"}}, named: []bodyRef{{resItem, "item_ids"}}, summary: "Vervang de hele inhoud van de collectie %s.",
 		loses: "De huidige inhoud en volgorde van de collectie verdwijnen."},
 	{name: "replacePlaylistItems", method: "PUT", path: "/playlists/{playlist_id}/items", classes: one(classA2), ownData: true,
-		resources: []resourceRef{{resPlaylist, "playlist_id"}}, summary: "Vervang de hele inhoud van de afspeellijst %s.",
+		resources: []resourceRef{{resPlaylist, "playlist_id"}}, named: []bodyRef{{resItem, "item_ids"}}, summary: "Vervang de hele inhoud van de afspeellijst %s.",
 		loses: "De huidige inhoud en volgorde van de afspeellijst verdwijnen."},
 	{name: "replaceMemory", method: "PUT", path: "/users/me/memory", classes: one(classA2),
 		resources: []resourceRef{{resUser, "@self"}}, summary: "Vervang het assistentgeheugen van %s.",
@@ -324,7 +345,7 @@ var capabilities = []capability{
 	{name: "verifyBackup", method: "POST", path: "/backups/{backup_id}/verify", classes: one(classB),
 		resources: []resourceRef{{resBackup, "backup_id"}}, summary: "Start een hersteltest van de back-up %s.", reversible: true},
 	{name: "stopTranscodeSession", method: "DELETE", path: "/transcode-sessions/{session_id}", classes: one(classB),
-		summary: "Stop een lopende omzetsessie.", reversible: true},
+		resources: []resourceRef{{resItem, targetItem}, {resUser, targetUser}}, summary: "Stop de lopende omzetsessie van %[2]s voor %[1]s.", reversible: true},
 
 	// Klasse c: zwaar of niet terug te draaien.
 	{name: "restoreBackup", method: "POST", path: "/backups/{backup_id}/restore", classes: one(classC),
@@ -339,7 +360,7 @@ var capabilities = []capability{
 		resources: []resourceRef{{resUser, "id"}}, summary: "Wijzig de rol van %s.", reversible: true,
 		loses: "De rechten van de huidige rol vervallen.", classify: classifyUpdateUser},
 	{name: "setUserPermissions", method: "PUT", path: "/users/{id}/permissions", classes: one(classC),
-		resources: []resourceRef{{resUser, "id"}}, summary: "Vervang de bibliotheekrechten van %s.",
+		resources: []resourceRef{{resUser, "id"}}, named: []bodyRef{{resLibrary, "permissions.library_id"}}, summary: "Vervang de bibliotheekrechten van %s.",
 		loses: "De huidige bibliotheekrechten van deze gebruiker vervallen."},
 	{name: "deleteLibrary", method: "DELETE", path: "/libraries/{library_id}", classes: one(classC),
 		resources: []resourceRef{{resLibrary, "library_id"}}, summary: "Verwijder de bibliotheek %s.",

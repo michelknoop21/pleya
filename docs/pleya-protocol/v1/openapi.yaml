@@ -859,6 +859,11 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/LibraryPermissionList" }
+        "400":
+          description: session.invalid wanneer dezelfde bibliotheek twee keer in de lijst staat.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/ApprovalRequired" }
         "404":
@@ -7524,9 +7529,9 @@ components:
             wachtwoord of token. Geen sleutel twee keer in één object, ook
             niet in een andere hoofdletter- of Unicodespelling, en de
             veldnamen van `body` in kleine ASCII-letters; anders 400
-            `session.invalid`. Die toets geldt voor de sleutels van het
-            bovenste niveau van `body`; een geneste sleutel in een andere
-            spelling gaat door en staat dan zo in `changes`. De server slaat
+            `session.invalid`. Een veld dat de route niet kent, op elke
+            diepte, en een body of `query` op een route die er geen leest,
+            geven dezelfde 400. De server slaat
             params op zoals jsonb ze normaliseert (escapes uitgeschreven,
             getallen als numeric: `1e3` wordt `1000`, `-0` wordt `0`) en
             rekent klassering, preview, `params_hash` en revisie met die vorm.
@@ -7638,7 +7643,9 @@ components:
             leest, gesorteerd op veldnaam. Door de server gemaakt uit `params`,
             nooit door de agent aangeleverd, en zonder geheimen. De revisie bindt
             ook de huidige waarden: verandert er een, dan volgt
-            `operation.revision_mismatch`. Afwezig als de route geen body heeft.
+            `operation.revision_mismatch`. Bij `deleteMetadataOverride`,
+            `deleteHistoryEntry`, `deleteDownload` en `stopTranscodeSession`
+            staat hier de regel die verdwijnt. Afwezig als er niets te tonen is.
             Zichtbaar alleen voor wie de doelresource langs de gewone
             leesroute mag lezen, met zijn eigen credential: het geheugen alleen
             de eigen sessie (nooit een API-token), een collectie of
@@ -7660,7 +7667,7 @@ components:
       properties:
         field:
           type: string
-          description: Veldnaam uit de body van de route in de canonieke spelling, of bij `deleteMetadataOverride` het veld uit het pad.
+          description: Veldnaam uit de body van de route in de canonieke spelling, bij `deleteMetadataOverride` het veld uit het pad, en bij `deleteHistoryEntry`, `deleteDownload` en `stopTranscodeSession` de naam van de padparameter.
         from:
           description: |
             De huidige waarde, als de server die kent en de voorbereider haar via

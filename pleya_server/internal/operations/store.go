@@ -460,6 +460,20 @@ type Reader interface {
 	// UserPermissions geeft de bibliotheekrechten van een gebruiker in de vorm
 	// van PUT /users/{id}/permissions, gesorteerd op bibliotheek.
 	UserPermissions(ctx context.Context, userID id.ID) (json.RawMessage, error)
+	// HistoryEntry en Download geven een eigen regel van userID; die van een
+	// ander is ErrNotFound, net als een die niet bestaat.
+	HistoryEntry(ctx context.Context, userID, entryID id.ID) (OwnEntry, error)
+	Download(ctx context.Context, userID, downloadID id.ID) (OwnEntry, error)
+	// VersionItem geeft het item van een versie, of ErrNotFound.
+	VersionItem(ctx context.Context, versionID id.ID) (id.ID, error)
+}
+
+// OwnEntry is een eigen regel die een id aanwijst: het item waar hij over gaat,
+// wanneer hij ontstond en op welk toestel (leeg als dat niet bekend is).
+type OwnEntry struct {
+	ItemID     id.ID
+	At         time.Time
+	DeviceName string
 }
 
 type querier interface {
@@ -487,6 +501,114 @@ func (r txReader) SessionOwner(ctx context.Context, sessionID id.ID) (id.ID, boo
 
 func (r txReader) UserPermissions(ctx context.Context, userID id.ID) (json.RawMessage, error) {
 	return userPermissions(ctx, r.tx, userID)
+}
+
+func (r txReader) HistoryEntry(ctx context.Context, userID, entryID id.ID) (OwnEntry, error) {
+	return ownEntry(ctx, r.tx, historyEntryQuery+" FOR SHARE OF t", userID, entryID)
+}
+
+func (r txReader) Download(ctx context.Context, userID, downloadID id.ID) (OwnEntry, error) {
+	return ownEntry(ctx, r.tx, downloadQuery+" FOR SHARE OF t", userID, downloadID)
+}
+
+func (r txReader) VersionItem(ctx context.Context, versionID id.ID) (id.ID, error) {
+	return versionItem(ctx, r.tx, versionID)
+}
+
+const historyEntryQuery = `SELECT t.item_id, t.last_event_at, coalesce(se.device_name, '')
+	FROM play_history t LEFT JOIN sessions se ON se.id = t.auth_session_id
+	WHERE t.id = $1 AND t.user_id = $2`
+
+const downloadQuery = `SELECT t.item_id, t.created_at, coalesce(se.device_name, '')
+	FROM downloads t LEFT JOIN sessions se ON se.id = t.auth_session_id
+	WHERE t.id = $1 AND t.user_id = $2`
+
+func ownEntry(ctx context.Context, q querier, query string, userID, entryID id.ID) (OwnEntry, error) {
+	var out OwnEntry
+	err := q.QueryRow(ctx, query, entryID, userID).Scan(&out.ItemID, &out.At, &out.DeviceName)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return OwnEntry{}, ErrNotFound
+	}
+	if err != nil {
+		return OwnEntry{}, fmt.Errorf("eigen regel lezen: %w", err)
+	}
+	return out, nil
+}
+
+func versionItem(ctx context.Context, q querier, versionID id.ID) (id.ID, error) {
+	var item id.ID
+	err := q.QueryRow(ctx, `SELECT item_id FROM media_versions WHERE id = $1`, versionID).Scan(&item)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return id.Nil, ErrNotFound
+	}
+	if err != nil {
+		return id.Nil, fmt.Errorf("item van versie lezen: %w", err)
+	}
+	return item, nil
+}
+
+// HistoryEntry geeft een eigen regel uit de kijkgeschiedenis.
+func (s *Store) HistoryEntry(ctx context.Context, userID, entryID id.ID) (OwnEntry, error) {
+	return ownEntry(ctx, s.pool, historyEntryQuery, userID, entryID)
+}
+
+// Download geeft een eigen klaargezette download.
+func (s *Store) Download(ctx context.Context, userID, downloadID id.ID) (OwnEntry, error) {
+	return ownEntry(ctx, s.pool, downloadQuery, userID, downloadID)
+}
+
+// VersionItem geeft het item van een versie.
+func (s *Store) VersionItem(ctx context.Context, versionID id.ID) (id.ID, error) {
+	return versionItem(ctx, s.pool, versionID)
+}
+
+// labelQueries geven de naam bij een lijst id's, voor de id's in een body.
+var labelQueries = map[string]string{
+	"library": `SELECT id, title FROM libraries WHERE id = ANY($1)`,
+	"item":    `SELECT id, title FROM media_items WHERE id = ANY($1)`,
+	"user":    `SELECT id, username FROM users WHERE id = ANY($1)`,
+}
+
+// Labels geeft per bestaand id de naam. internal/api toont een naam alleen aan
+// wie de resource mag zien.
+func (s *Store) Labels(ctx context.Context, kind string, ids []id.ID) (map[id.ID]string, error) {
+	query, ok := labelQueries[kind]
+	if !ok {
+		return nil, fmt.Errorf("onbekende resourcesoort %q", kind)
+	}
+	out := map[id.ID]string{}
+	rows, err := s.pool.Query(ctx, query, ids)
+	if err != nil {
+		return nil, fmt.Errorf("namen lezen: %w", err)
+	}
+	var key id.ID
+	var label string
+	_, err = pgx.ForEachRow(rows, []any{&key, &label}, func() error {
+		out[key] = label
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("namen lezen: %w", err)
+	}
+	return out, nil
+}
+
+// ItemLibraries geeft per bestaand item zijn bibliotheek, in één query.
+func (s *Store) ItemLibraries(ctx context.Context, ids []id.ID) (map[id.ID]id.ID, error) {
+	out := map[id.ID]id.ID{}
+	rows, err := s.pool.Query(ctx, `SELECT id, library_id FROM media_items WHERE id = ANY($1)`, ids)
+	if err != nil {
+		return nil, fmt.Errorf("bibliotheken van items lezen: %w", err)
+	}
+	var item, library id.ID
+	_, err = pgx.ForEachRow(rows, []any{&item, &library}, func() error {
+		out[item] = library
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("bibliotheken van items lezen: %w", err)
+	}
+	return out, nil
 }
 
 // UserPermissions geeft de bibliotheekrechten van een gebruiker.
