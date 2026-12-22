@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:pleya/widgets/app_icon.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../../../automation/automation_ids.dart';
+import '../../../automation/automation_node.dart';
 import '../../../focus/dpad_navigator.dart';
 import '../../../focus/focusable_button.dart';
 import '../../../focus/focusable_wrapper.dart';
@@ -15,6 +17,9 @@ import '../../../utils/formatters.dart';
 
 /// Reusable widget for adjusting sync offsets (audio or subtitle)
 class SyncOffsetControl extends StatefulWidget {
+  /// The buttons and the value of the compact row, without margins or slider.
+  static const double compactMinWidth = 208;
+
   final Player player;
   final String propertyName; // 'audio-delay' or 'sub-delay'
   final int initialOffset;
@@ -23,6 +28,10 @@ class SyncOffsetControl extends StatefulWidget {
 
   /// When true, renders as a compact single-row layout for use in a top bar.
   final bool compact;
+
+  /// When true, renders the value with its buttons over the slider, for a bar
+  /// on an iPhone. Touch targets are 48 and the buttons say what they do.
+  final bool stacked;
 
   /// Focus node for the reset button (compact mode). When provided from the
   /// parent, allows the close button's left-press to focus the reset button.
@@ -44,6 +53,7 @@ class SyncOffsetControl extends StatefulWidget {
     required this.labelText,
     required this.onOffsetChanged,
     this.compact = false,
+    this.stacked = false,
     this.resetFocusNode,
     this.closeFocusNode,
     this.sliderFocusNode,
@@ -61,6 +71,7 @@ class _SyncOffsetControlState extends State<SyncOffsetControl> {
   static const double _absoluteMax = 60_000;
   static const double _tapStep = 100; // 100ms per tap
   static const double _longPressStep = 1000; // 1s per long-press tick
+  static const double _minSliderWidth = 48;
   static const int _sliderDivisions = 1200; // 100ms steps for ±60s range
 
   late double _currentOffset;
@@ -189,7 +200,71 @@ class _SyncOffsetControlState extends State<SyncOffsetControl> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.stacked) return _buildStacked(context);
     return widget.compact ? _buildCompact(context) : _buildFull(context);
+  }
+
+  Widget _buildStacked(BuildContext context) {
+    Widget labelled(String label, Widget child) => Semantics(button: true, label: label, child: child);
+    return Column(
+      mainAxisSize: .min,
+      children: [
+        Row(
+          children: [
+            labelled(
+              t.videoControls.minusTime(amount: '100', unit: '\u00A0ms'),
+              _buildStepButton(
+                icon: Symbols.remove_rounded,
+                onTap: _decrementOffset,
+                onLongPressStart: _startLongPressDecrement,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  formatPhoneSyncOffset(_currentOffset),
+                  style: const TextStyle(fontSize: 20, fontWeight: .bold),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            labelled(
+              t.videoControls.addTime(amount: '100', unit: '\u00A0ms'),
+              AutomationNode(
+                id: AutomationIds.playerSyncBarIncrease,
+                role: 'button',
+                child: _buildStepButton(
+                  icon: Symbols.add_rounded,
+                  onTap: _incrementOffset,
+                  onLongPressStart: _startLongPressIncrement,
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: t.videoControls.resetToZero,
+              icon: const AppIcon(Symbols.restart_alt_rounded, fill: 1),
+              onPressed: _currentOffset != 0 ? _resetOffset : null,
+            ),
+          ],
+        ),
+        SliderTheme(
+          data: SliderTheme.of(context).copyWith(tickMarkShape: SliderTickMarkShape.noTickMark),
+          child: Slider(
+            value: _currentOffset.clamp(_sliderMin, _sliderMax),
+            min: _sliderMin,
+            max: _sliderMax,
+            divisions: _sliderDivisions,
+            activeColor: Theme.of(context).colorScheme.primary,
+            inactiveColor: Theme.of(context).colorScheme.outlineVariant,
+            semanticFormatterCallback: formatPhoneSyncOffset,
+            onChanged: (value) => setState(() => _currentOffset = value),
+            onChangeEnd: _applyOffset,
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _buildCompactStepButton({
@@ -223,85 +298,97 @@ class _SyncOffsetControlState extends State<SyncOffsetControl> {
   Widget _buildCompact(BuildContext context) {
     final sliderValue = _currentOffset.clamp(_sliderMin, _sliderMax);
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(
-        children: [
-          _buildCompactStepButton(
-            icon: Symbols.remove_rounded,
-            onTap: _decrementOffset,
-            onLongPressStart: _startLongPressDecrement,
-          ),
-          Expanded(
-            child: Focus(
-              onKeyEvent: (node, event) {
-                // Select/enter on the slider jumps focus to the close button
-                if (event.logicalKey.isSelectKey && event is KeyDownEvent) {
-                  widget.closeFocusNode?.requestFocus();
-                  return KeyEventResult.handled;
-                }
-                return KeyEventResult.ignored;
-              },
-              canRequestFocus: false,
-              child: SliderTheme(
-                data: SliderTheme.of(context).copyWith(tickMarkShape: SliderTickMarkShape.noTickMark),
-                child: Slider(
-                  focusNode: widget.sliderFocusNode,
-                  value: sliderValue,
-                  min: _sliderMin,
-                  max: _sliderMax,
-                  divisions: _sliderDivisions,
-                  activeColor: Theme.of(context).colorScheme.primary,
-                  inactiveColor: Theme.of(context).colorScheme.outlineVariant,
-                  onChanged: (value) {
-                    setState(() {
-                      _currentOffset = value;
-                    });
-                  },
-                  onChangeEnd: (value) {
-                    _applyOffset(value);
-                  },
+    return LayoutBuilder(
+      builder: (context, constraints) => Padding(
+        padding: EdgeInsets.symmetric(
+          // On a narrow phone the margins go before the buttons run out of room.
+          horizontal: ((constraints.maxWidth - SyncOffsetControl.compactMinWidth) / 2).clamp(0, 16),
+          vertical: 8,
+        ),
+        child: Row(
+          children: [
+            _buildCompactStepButton(
+              icon: Symbols.remove_rounded,
+              onTap: _decrementOffset,
+              onLongPressStart: _startLongPressDecrement,
+            ),
+            Expanded(
+              child: Focus(
+                onKeyEvent: (node, event) {
+                  // Select/enter on the slider jumps focus to the close button
+                  if (event.logicalKey.isSelectKey && event is KeyDownEvent) {
+                    widget.closeFocusNode?.requestFocus();
+                    return KeyEventResult.handled;
+                  }
+                  return KeyEventResult.ignored;
+                },
+                canRequestFocus: false,
+                child: LayoutBuilder(
+                  // Squeezed to nothing it still paints its thumb and track,
+                  // over the button next to it.
+                  builder: (context, slider) => slider.maxWidth < _minSliderWidth
+                      ? const SizedBox.shrink()
+                      : SliderTheme(
+                          data: SliderTheme.of(context).copyWith(tickMarkShape: SliderTickMarkShape.noTickMark),
+                          child: Slider(
+                            focusNode: widget.sliderFocusNode,
+                            value: sliderValue,
+                            min: _sliderMin,
+                            max: _sliderMax,
+                            divisions: _sliderDivisions,
+                            activeColor: Theme.of(context).colorScheme.primary,
+                            inactiveColor: Theme.of(context).colorScheme.outlineVariant,
+                            onChanged: (value) {
+                              setState(() {
+                                _currentOffset = value;
+                              });
+                            },
+                            onChangeEnd: (value) {
+                              _applyOffset(value);
+                            },
+                          ),
+                        ),
                 ),
               ),
             ),
-          ),
-          _buildCompactStepButton(
-            icon: Symbols.add_rounded,
-            onTap: _incrementOffset,
-            onLongPressStart: _startLongPressIncrement,
-          ),
-          const SizedBox(width: 12),
-          SizedBox(
-            width: 80,
-            child: Text(
-              formatSyncOffset(_currentOffset),
-              style: const TextStyle(fontSize: 16, fontWeight: .bold),
-              textAlign: TextAlign.center,
+            _buildCompactStepButton(
+              icon: Symbols.add_rounded,
+              onTap: _incrementOffset,
+              onLongPressStart: _startLongPressIncrement,
             ),
-          ),
-          const SizedBox(width: 8),
-          FocusableWrapper(
-            focusNode: widget.resetFocusNode,
-            onSelect: _currentOffset != 0 ? _resetOffset : null,
-            borderRadius: 18,
-            autoScroll: false,
-            mode: FocusIndicatorMode.fill,
-            child: GestureDetector(
-              onTap: _currentOffset != 0 ? _resetOffset : null,
-              child: Container(
-                width: 36,
-                height: 36,
-                alignment: .center,
-                child: AppIcon(
-                  Symbols.restart_alt_rounded,
-                  fill: 1,
-                  color: _currentOffset != 0 ? tokens(context).text : tokens(context).textMuted,
-                  size: 22,
+            const SizedBox(width: 12),
+            SizedBox(
+              width: 80,
+              child: Text(
+                formatSyncOffset(_currentOffset),
+                style: const TextStyle(fontSize: 16, fontWeight: .bold),
+                textAlign: TextAlign.center,
+              ),
+            ),
+            const SizedBox(width: 8),
+            FocusableWrapper(
+              focusNode: widget.resetFocusNode,
+              onSelect: _currentOffset != 0 ? _resetOffset : null,
+              borderRadius: 18,
+              autoScroll: false,
+              mode: FocusIndicatorMode.fill,
+              child: GestureDetector(
+                onTap: _currentOffset != 0 ? _resetOffset : null,
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  alignment: .center,
+                  child: AppIcon(
+                    Symbols.restart_alt_rounded,
+                    fill: 1,
+                    color: _currentOffset != 0 ? tokens(context).text : tokens(context).textMuted,
+                    size: 22,
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

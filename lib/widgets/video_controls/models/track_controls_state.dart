@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../../media/media_item.dart';
 import '../../../media/media_version.dart';
@@ -88,6 +88,14 @@ class TrackControlsState {
   /// that is neither live, downloaded nor a local file.
   final bool canHandoff;
 
+  /// False while the player opens or reloads a source: until the first frame
+  /// the track lists still belong to the previous one. Null means no such wait.
+  final ValueListenable<bool>? hasFirstFrame;
+
+  /// Tells the player the iPhone tracks panel (or the delay bar it opens) is up,
+  /// so its controls stay for as long as that is the case.
+  final ValueChanged<bool>? onTracksPanelOpenChanged;
+
   const TrackControlsState({
     this.availableVersions = const [],
     this.selectedMediaIndex = 0,
@@ -145,10 +153,40 @@ class TrackControlsState {
     this.onSubtitleDownloaded,
     this.subtitleSearchSupported = true,
     this.canHandoff = false,
+    this.hasFirstFrame,
+    this.onTracksPanelOpenChanged,
   });
 
   /// The caller supplies source tracks and a callback only after capability/rights gating.
   bool get canUseSourceSubtitles => sourceSubtitleTracks.isNotEmpty && onSwitchSubtitleStreamId != null;
+
+  /// Whether there is a version or quality to choose.
+  bool get canChooseVersionQuality =>
+      (availableVersions.length > 1 || serverSupportsTranscoding) &&
+      (onSwitchVersion != null || onSwitchQualityPreset != null);
+
+  /// The server audio stream that plays: the user's choice while it exists,
+  /// else the one the server marks as selected.
+  int? get effectiveAudioStreamId {
+    final explicit = selectedAudioStreamId;
+    if (explicit != null && sourceAudioTracks.any((track) => track.id == explicit)) return explicit;
+    for (final track in sourceAudioTracks) {
+      if (track.selected) return track.id;
+    }
+    return null;
+  }
+
+  /// Same for the server subtitle stream; 0 is off.
+  int get effectiveSubtitleStreamId {
+    final explicit = selectedSubtitleStreamId;
+    if (explicit != null && (explicit == 0 || sourceSubtitleTracks.any((track) => track.id == explicit))) {
+      return explicit;
+    }
+    for (final track in sourceSubtitleTracks) {
+      if (track.selected) return track.id;
+    }
+    return 0;
+  }
 
   /// Use the server's audio streams when playback needs a source reload, or
   /// when the native player did not expose every embedded track. The latter

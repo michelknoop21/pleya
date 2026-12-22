@@ -162,7 +162,20 @@ extension _PlexVideoControlsTrackMethods on _PlexVideoControlsState {
           !widget.isOfflinePlayback &&
           widget.metadata.serverId != null &&
           widget.metadata.backend != MediaBackend.local,
+      hasFirstFrame: widget.hasFirstFrame,
+      onTracksPanelOpenChanged: _holdForTracksPanel,
     );
+  }
+
+  /// Any play, first-frame or pointer event restarts the hide timer, so a
+  /// one-off cancel is not enough while the panel is up. A hold is.
+  void _holdForTracksPanel(bool open) {
+    if (!mounted) return;
+    if (open) {
+      widget.chromeController.hold(PlayerChromeHold.tracksPanel);
+    } else {
+      widget.chromeController.release(PlayerChromeHold.tracksPanel);
+    }
   }
 
   /// See [canOfferSubtitleSearch].

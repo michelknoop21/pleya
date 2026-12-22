@@ -638,6 +638,7 @@ class _TranslationsVideoControlsPl extends TranslationsVideoControlsEn {
 	@override String get unmuteButton => 'Wyłącz wyciszenie';
 	@override String get settingsButton => 'Ustawienia odtwarzania';
 	@override String get tracksButton => 'Audio i napisy';
+	@override late final _TranslationsVideoControlsTracksPanelPl tracksPanel = _TranslationsVideoControlsTracksPanelPl._(_root);
 	@override String get chaptersButton => 'Rozdziały';
 	@override String get versionsButton => 'Wersje wideo';
 	@override String get versionQualityButton => 'Wersja i jakość';
@@ -1425,8 +1426,8 @@ class _TranslationsVideoSettingsPl extends TranslationsVideoSettingsEn {
 	@override String get playbackSpeed => 'Prędkość odtwarzania';
 	@override String get zoom => 'Zoom';
 	@override String get sleepTimer => 'Wyłącznik czasowy';
-	@override String get audioSync => 'Synchronizacja audio';
-	@override String get subtitleSync => 'Synchronizacja napisów';
+	@override String get audioSync => 'Opóźnienie audio';
+	@override String get subtitleSync => 'Opóźnienie napisów';
 	@override String get hdr => 'HDR';
 	@override String get audioOutput => 'Wyjście audio';
 	@override String get performanceOverlay => 'Nakładka wydajności';
@@ -1988,6 +1989,25 @@ class _TranslationsHotkeysActionsPl extends TranslationsHotkeysActionsEn {
 	@override String get shaderToggle => 'Przełącz shadery';
 	@override String get skipMarker => 'Pomiń intro/napisy końcowe';
 	@override String get screenshot => 'Zrób zrzut ekranu';
+}
+
+// Path: videoControls.tracksPanel
+class _TranslationsVideoControlsTracksPanelPl extends TranslationsVideoControlsTracksPanelEn {
+	_TranslationsVideoControlsTracksPanelPl._(TranslationsPl root) : this._root = root, super.internal(root);
+
+	final TranslationsPl _root; // ignore: unused_field
+
+	// Translations
+	@override String get button => 'Audio, napisy i jakość';
+	@override String get size => 'Rozmiar';
+	@override String get sizeExtraSmall => 'Bardzo mały';
+	@override String get sizeSmall => 'Mały';
+	@override String get sizeMedium => 'Średni';
+	@override String get sizeLarge => 'Duży';
+	@override String get sizeExtraLarge => 'Bardzo duży';
+	@override String get delay => 'Opóźnienie';
+	@override String get originalOnly => 'To źródło odtwarza tylko w oryginalnej jakości';
+	@override String get loading => 'Wczytywanie ścieżek';
 }
 
 // Path: videoControls.pipErrors
@@ -2798,6 +2818,16 @@ extension on TranslationsPl {
 			'videoControls.unmuteButton' => 'Wyłącz wyciszenie',
 			'videoControls.settingsButton' => 'Ustawienia odtwarzania',
 			'videoControls.tracksButton' => 'Audio i napisy',
+			'videoControls.tracksPanel.button' => 'Audio, napisy i jakość',
+			'videoControls.tracksPanel.size' => 'Rozmiar',
+			'videoControls.tracksPanel.sizeExtraSmall' => 'Bardzo mały',
+			'videoControls.tracksPanel.sizeSmall' => 'Mały',
+			'videoControls.tracksPanel.sizeMedium' => 'Średni',
+			'videoControls.tracksPanel.sizeLarge' => 'Duży',
+			'videoControls.tracksPanel.sizeExtraLarge' => 'Bardzo duży',
+			'videoControls.tracksPanel.delay' => 'Opóźnienie',
+			'videoControls.tracksPanel.originalOnly' => 'To źródło odtwarza tylko w oryginalnej jakości',
+			'videoControls.tracksPanel.loading' => 'Wczytywanie ścieżek',
 			'videoControls.chaptersButton' => 'Rozdziały',
 			'videoControls.versionsButton' => 'Wersje wideo',
 			'videoControls.versionQualityButton' => 'Wersja i jakość',
@@ -2864,6 +2894,8 @@ extension on TranslationsPl {
 			'messages.noProfilesAvailable' => 'Brak dostępnych profili',
 			'messages.contactAdminForProfiles' => 'Skontaktuj się z administratorem serwera, aby dodać profile',
 			'messages.unableToDetermineLibrarySection' => 'Nie można określić sekcji biblioteki dla tego elementu',
+			_ => null,
+		} ?? switch (path) {
 			'messages.logsCleared' => 'Logi wyczyszczone',
 			'messages.logsCopied' => 'Logi skopiowane do schowka',
 			'messages.noLogsAvailable' => 'Brak dostępnych logów',
@@ -2874,8 +2906,6 @@ extension on TranslationsPl {
 			'messages.metadataRefreshStarted' => ({required Object title}) => 'Rozpoczęto odświeżanie metadanych "${title}"',
 			'messages.metadataRefreshFailed' => 'Nie udało się odświeżyć metadanych',
 			'messages.logoutConfirm' => 'Czy na pewno chcesz się wylogować?',
-			_ => null,
-		} ?? switch (path) {
 			'messages.noSeasonsFound' => 'Nie znaleziono sezonów',
 			'messages.seasonsLoadFailed' => 'Nie udało się załadować sezonów',
 			'messages.noEpisodesFound' => 'Nie znaleziono odcinków w pierwszym sezonie',
@@ -3378,6 +3408,8 @@ extension on TranslationsPl {
 			'shaders.mode' => 'Tryb',
 			'shaders.importShader' => 'Importuj shader',
 			'shaders.customShaderDescription' => 'Niestandardowy shader GLSL',
+			_ => null,
+		} ?? switch (path) {
 			'shaders.shaderImported' => 'Shader zaimportowany',
 			'shaders.shaderImportFailed' => 'Nie udało się zaimportować shadera',
 			'shaders.deleteShader' => 'Usuń shader',
@@ -3388,8 +3420,6 @@ extension on TranslationsPl {
 			'companionRemote.session.startingServer' => 'Uruchamianie serwera zdalnego...',
 			'companionRemote.session.failedToCreate' => 'Nie udało się uruchomić serwera zdalnego:',
 			'companionRemote.session.hostAddress' => 'Adres hosta',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.session.connected' => 'Połączono',
 			'companionRemote.session.serverRunning' => 'Serwer zdalny aktywny',
 			'companionRemote.session.serverStopped' => 'Serwer zdalny zatrzymany',
@@ -3450,8 +3480,8 @@ extension on TranslationsPl {
 			'videoSettings.playbackSpeed' => 'Prędkość odtwarzania',
 			'videoSettings.zoom' => 'Zoom',
 			'videoSettings.sleepTimer' => 'Wyłącznik czasowy',
-			'videoSettings.audioSync' => 'Synchronizacja audio',
-			'videoSettings.subtitleSync' => 'Synchronizacja napisów',
+			'videoSettings.audioSync' => 'Opóźnienie audio',
+			'videoSettings.subtitleSync' => 'Opóźnienie napisów',
 			'videoSettings.hdr' => 'HDR',
 			'videoSettings.audioOutput' => 'Wyjście audio',
 			'videoSettings.performanceOverlay' => 'Nakładka wydajności',

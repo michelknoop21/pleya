@@ -638,6 +638,7 @@ class _TranslationsVideoControlsKo extends TranslationsVideoControlsEn {
 	@override String get unmuteButton => '음소거 해제';
 	@override String get settingsButton => '재생 설정';
 	@override String get tracksButton => '오디오 및 자막';
+	@override late final _TranslationsVideoControlsTracksPanelKo tracksPanel = _TranslationsVideoControlsTracksPanelKo._(_root);
 	@override String get chaptersButton => '챕터';
 	@override String get versionsButton => '동영상 버전';
 	@override String get versionQualityButton => '버전 및 화질';
@@ -1425,8 +1426,8 @@ class _TranslationsVideoSettingsKo extends TranslationsVideoSettingsEn {
 	@override String get playbackSpeed => '재생 속도';
 	@override String get zoom => '확대/축소';
 	@override String get sleepTimer => '취침 타이머';
-	@override String get audioSync => '오디오 동기화';
-	@override String get subtitleSync => '자막 동기화';
+	@override String get audioSync => '오디오 지연';
+	@override String get subtitleSync => '자막 지연';
 	@override String get hdr => 'HDR';
 	@override String get audioOutput => '오디오 출력';
 	@override String get performanceOverlay => '성능 오버레이';
@@ -1988,6 +1989,25 @@ class _TranslationsHotkeysActionsKo extends TranslationsHotkeysActionsEn {
 	@override String get shaderToggle => '셰이더 전환';
 	@override String get skipMarker => '인트로/크레딧 건너뛰기';
 	@override String get screenshot => '스크린샷 찍기';
+}
+
+// Path: videoControls.tracksPanel
+class _TranslationsVideoControlsTracksPanelKo extends TranslationsVideoControlsTracksPanelEn {
+	_TranslationsVideoControlsTracksPanelKo._(TranslationsKo root) : this._root = root, super.internal(root);
+
+	final TranslationsKo _root; // ignore: unused_field
+
+	// Translations
+	@override String get button => '오디오, 자막 및 화질';
+	@override String get size => '크기';
+	@override String get sizeExtraSmall => '아주 작게';
+	@override String get sizeSmall => '작게';
+	@override String get sizeMedium => '보통';
+	@override String get sizeLarge => '크게';
+	@override String get sizeExtraLarge => '아주 크게';
+	@override String get delay => '지연';
+	@override String get originalOnly => '이 소스는 원본 화질로만 재생됩니다';
+	@override String get loading => '트랙 불러오는 중';
 }
 
 // Path: videoControls.pipErrors
@@ -2798,6 +2818,16 @@ extension on TranslationsKo {
 			'videoControls.unmuteButton' => '음소거 해제',
 			'videoControls.settingsButton' => '재생 설정',
 			'videoControls.tracksButton' => '오디오 및 자막',
+			'videoControls.tracksPanel.button' => '오디오, 자막 및 화질',
+			'videoControls.tracksPanel.size' => '크기',
+			'videoControls.tracksPanel.sizeExtraSmall' => '아주 작게',
+			'videoControls.tracksPanel.sizeSmall' => '작게',
+			'videoControls.tracksPanel.sizeMedium' => '보통',
+			'videoControls.tracksPanel.sizeLarge' => '크게',
+			'videoControls.tracksPanel.sizeExtraLarge' => '아주 크게',
+			'videoControls.tracksPanel.delay' => '지연',
+			'videoControls.tracksPanel.originalOnly' => '이 소스는 원본 화질로만 재생됩니다',
+			'videoControls.tracksPanel.loading' => '트랙 불러오는 중',
 			'videoControls.chaptersButton' => '챕터',
 			'videoControls.versionsButton' => '동영상 버전',
 			'videoControls.versionQualityButton' => '버전 및 화질',
@@ -2864,6 +2894,8 @@ extension on TranslationsKo {
 			'messages.noProfilesAvailable' => '사용 가능한 프로필이 없습니다',
 			'messages.contactAdminForProfiles' => '프로필을 추가하려면 서버 관리자에게 문의하세요',
 			'messages.unableToDetermineLibrarySection' => '이 항목의 라이브러리 섹션을 확인할 수 없습니다',
+			_ => null,
+		} ?? switch (path) {
 			'messages.logsCleared' => '로그가 삭제 되었습니다',
 			'messages.logsCopied' => '로그가 클립보드에 복사 되었습니다',
 			'messages.noLogsAvailable' => '사용 가능한 로그가 없습니다',
@@ -2874,8 +2906,6 @@ extension on TranslationsKo {
 			'messages.metadataRefreshStarted' => ({required Object title}) => '"${title}" 메타데이터 새로고침 시작됨',
 			'messages.metadataRefreshFailed' => '메타데이터 새로고침 실패',
 			'messages.logoutConfirm' => '로그아웃 하시겠습니까?',
-			_ => null,
-		} ?? switch (path) {
 			'messages.noSeasonsFound' => '시즌을 찾을 수 없음',
 			'messages.seasonsLoadFailed' => '시즌을 불러오지 못했습니다',
 			'messages.noEpisodesFound' => '시즌 1에서 에피소드를 찾을 수 없습니다',
@@ -3378,6 +3408,8 @@ extension on TranslationsKo {
 			'shaders.mode' => '모드',
 			'shaders.importShader' => '셰이더 가져오기',
 			'shaders.customShaderDescription' => '사용자 정의 GLSL 셰이더',
+			_ => null,
+		} ?? switch (path) {
 			'shaders.shaderImported' => '셰이더를 가져왔습니다',
 			'shaders.shaderImportFailed' => '셰이더 가져오기 실패',
 			'shaders.deleteShader' => '셰이더 삭제',
@@ -3388,8 +3420,6 @@ extension on TranslationsKo {
 			'companionRemote.session.startingServer' => '원격 서버 시작 중...',
 			'companionRemote.session.failedToCreate' => '원격 서버를 시작하지 못했습니다:',
 			'companionRemote.session.hostAddress' => '호스트 주소',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.session.connected' => '연결됨',
 			'companionRemote.session.serverRunning' => '원격 서버 활성',
 			'companionRemote.session.serverStopped' => '원격 서버 중지됨',
@@ -3450,8 +3480,8 @@ extension on TranslationsKo {
 			'videoSettings.playbackSpeed' => '재생 속도',
 			'videoSettings.zoom' => '확대/축소',
 			'videoSettings.sleepTimer' => '취침 타이머',
-			'videoSettings.audioSync' => '오디오 동기화',
-			'videoSettings.subtitleSync' => '자막 동기화',
+			'videoSettings.audioSync' => '오디오 지연',
+			'videoSettings.subtitleSync' => '자막 지연',
 			'videoSettings.hdr' => 'HDR',
 			'videoSettings.audioOutput' => '오디오 출력',
 			'videoSettings.performanceOverlay' => '성능 오버레이',

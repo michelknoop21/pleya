@@ -4,6 +4,27 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-22] iPhone-speler: één paneel voor ondertitels, audio en kwaliteit
+
+Keuze 5 van de UI-herziening van december (scherm I8), Roadmap A-10, branch
+`claude/speler-sporenpaneel`. Rij 20 in het iOS-register blijft open.
+
+- Eén knop opent één paneel met drie tabs. Tekstgrootte, vertraging en ondertitels zoeken staan erin;
+  tekstgrootte zat op de telefoon alleen in Instellingen. Een lange lijst vervaagt aan de rand waar
+  hij verder loopt.
+- Kiezen doet hetzelfde als voorheen: dezelfde spelersaanroepen en opgeslagen voorkeuren, ook offline.
+  Een enkel audiospoor staat er nu bij als wat er speelt; te kiezen was het ook eerder niet.
+- De bediening blijft staan zolang het paneel of de vertragingsbalk open is. Tijdens het wisselen van
+  bron tonen de sporenlijsten dat ze laden. Kwaliteit en versie blijven dan te kiezen, ook als het
+  eerste beeld uitblijft. Picture-in-picture sluit het paneel, de balk en de afspeelinstellingen.
+- De vertragingsbalk past nu op een iPhone in portret, en een lange versienaam drukt de titel in de
+  afspeelinstellingen op de iPhone niet meer weg.
+- "Ondertitel synchronisatie" heet nu "Ondertitelvertraging", en in alle talen gebruikt de titel
+  hetzelfde woord als de rij Vertraging. Dat geldt ook op de andere platforms en in Instellingen. Op de
+  iPhone staat er "0 ms" en "+100 ms", met spatie.
+- Op een smalle Android-telefoon loopt de vertragingsbalk niet meer over; de titel geeft mee.
+- iPad, Android-telefoon, desktop en tv houden verder hun eigen sheets en paneel.
+
 ## [2026-12-22] Detailknoppen: één notatie en de reviewpunten
 
 Vervolg op schermkeuze 3 en 10, Roadmap A-05 en A-25, branch `claude/detail-knoppen`.
