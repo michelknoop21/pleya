@@ -1,10 +1,14 @@
+import 'package:flutter/widgets.dart';
+
 import '../navigation/navigation_tabs.dart';
 
 /// `POST /v1/open`'s only way to move the app to a nav tab: a hook
 /// `MainScreen` registers under `kPleyaVerify`, calling the exact same
 /// `_selectTab` its own tab bar calls — not a second, parallel navigation
-/// path. Same register/unregister-by-identity shape as
-/// `ProfileNavigationRegistry.attachNavigator`/`detachNavigator`.
+/// path. Same register/unregister-your-own shape as
+/// `ProfileNavigationRegistry.attachNavigator`/`detachNavigator`, but compared
+/// with `==`: a method tear-off is a new object on every evaluation, so
+/// `identical` never matched and a disposed screen kept its hook.
 class AutomationNavigationHooks {
   AutomationNavigationHooks._();
 
@@ -17,7 +21,7 @@ class AutomationNavigationHooks {
   }
 
   void unregisterSelectTab(bool Function(NavigationTabId tab) selectTab) {
-    if (identical(_selectTab, selectTab)) _selectTab = null;
+    if (_selectTab == selectTab) _selectTab = null;
   }
 
   /// `null` when no `MainScreen` is mounted to drive — the caller (`/v1/open`)
@@ -39,20 +43,42 @@ class AutomationNavigationHooks {
   /// harmless no-op rather than a crash on an unmountable widget.
   void Function()? _firstProfileHandoff;
 
+  /// A sign-in that finished before `AuthScreen` existed. `SetupScreen` reads
+  /// the connections once; when that read is still empty it replaces itself
+  /// with `AuthScreen`, which registers here only once its first frame builds.
+  /// A sign-in completing in between has no hook to call and nothing else in
+  /// the app looks again, so the request waits for the screen instead.
+  bool _handoffPending = false;
+
   void registerFirstProfileHandoff(void Function() handoff) {
     _firstProfileHandoff = handoff;
+    if (!_handoffPending) return;
+    // Registration happens in `initState`, where the navigator is locked.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_handoffPending || _firstProfileHandoff != handoff) return;
+      _handoffPending = false;
+      handoff();
+    });
   }
 
   void unregisterFirstProfileHandoff(void Function() handoff) {
-    if (identical(_firstProfileHandoff, handoff)) _firstProfileHandoff = null;
+    if (_firstProfileHandoff == handoff) _firstProfileHandoff = null;
   }
 
-  /// `false` when no screen registered a handoff — `/v1/signin` still
-  /// reports its own success/failure independently of this.
+  /// Runs the registered handoff, or keeps it for the next screen that
+  /// registers one. `false` means it is still waiting.
   bool handoffToFirstProfile() {
     final hook = _firstProfileHandoff;
-    if (hook == null) return false;
+    if (hook == null) {
+      _handoffPending = true;
+      return false;
+    }
     hook();
     return true;
   }
+
+  /// A profile session mounted, so the app got there on its own: `SetupScreen`
+  /// saw the new connection and went straight to it. Without this a kept
+  /// handoff would fire on the `AuthScreen` of a later sign-out.
+  void cancelPendingHandoff() => _handoffPending = false;
 }

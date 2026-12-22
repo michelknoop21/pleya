@@ -12,7 +12,8 @@ Wat jij doet, als de sessie erom vraagt:
    je het adres. Je logt daar eerst in; de inloggegevens lees je zelf in je eigen terminal, niet in de
    chat. Bij het verwijderen van de testlijst vraagt het scherm twee keer om akkoord. Daarna open je nog
    één pagina en zeg je wat er staat.
-2. **Twee knoppen op je echte server:** een back-up maken en de hersteltest starten.
+2. **Twee knoppen op je echte server:** een back-up maken en de hersteltest starten. Vlak voor de
+   uitrol vraagt de sessie nog één keer je akkoord.
 3. **Even kijken** naar de Apple TV, en of Pleya Web en de app na de uitrol normaal werken.
 
 Gaat het op productie mis en kost teruggaan gegevens van na de back-up, dan vraagt de sessie het jou
@@ -391,8 +392,10 @@ Alleen als stap 2, 3 en 4 volledig geslaagd zijn. Op productie draai je geen pro
 4. Maak naast de gewone back-ups een map met modus 700 op de NAS, met een kopie van die tar, `.env`, de
    composebestanden en `data/config`, met behoud van rechten. Toon de inhoud niet.
 5. Doe de controle uit stap 2.6 opnieuw. Na TestFlight staat er een commit met het buildnummer bovenop de
-   vaste SHA; dat mag, zolang `pleya_server` en `pleya_web` gelijk zijn. Zeg in één zin dat je begint en dat
-   de server even weg is. Rol uit met de map die je in stap 2.1 voor productie vond:
+   vaste SHA; dat mag, zolang `pleya_server` en `pleya_web` gelijk zijn. Vraag mij
+   nu uitdrukkelijk om akkoord, zeg erbij dat de server even weg is, en wacht op mijn antwoord. Zonder ja
+   rol je niet uit. Duurde het antwoord langer dan een uur, kijk dan opnieuw of er iemand kijkt en of de
+   back-up van vandaag is. Rol daarna uit met de map die je in stap 2.1 voor productie vond:
 
    ```sh
    cd pleya_server && PLEYA_INSTANCE=prod PLEYA_DEPLOY_ROOT=<bovenliggende map uit stap 2.1> sh deploy-nas.sh

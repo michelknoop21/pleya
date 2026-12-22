@@ -5,12 +5,16 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pleya/automation/automation_ids.dart';
+import 'package:pleya/automation/automation_navigation_hooks.dart';
 import 'package:pleya/automation/automation_profile_seed.dart';
 import 'package:pleya/automation/automation_signin.dart';
+import 'package:pleya/automation/pleya_verify.dart';
 import 'package:pleya/connection/connection_registry.dart';
 import 'package:pleya/database/app_database.dart';
-import 'package:pleya/main.dart' show rootNavigatorKey;
+import 'package:pleya/i18n/strings.g.dart';
+import 'package:pleya/main.dart' show SetupScreen, rootNavigatorKey;
 import 'package:pleya/navigation/profile_navigation_scope.dart';
+import 'package:pleya/navigation/profile_session_screen.dart';
 import 'package:pleya/profiles/active_profile_binder.dart';
 import 'package:pleya/profiles/active_profile_provider.dart';
 import 'package:pleya/profiles/plex_home_service.dart';
@@ -19,6 +23,7 @@ import 'package:pleya/profiles/profile_connection_registry.dart';
 import 'package:pleya/profiles/profile_registry.dart';
 import 'package:pleya/providers/multi_server_provider.dart';
 import 'package:pleya/providers/seerr_provider.dart';
+import 'package:pleya/screens/auth_screen.dart';
 import 'package:pleya/services/data_aggregation_service.dart';
 import 'package:pleya/services/multi_server_manager.dart';
 import 'package:pleya/services/seerr/seerr_constants.dart';
@@ -136,6 +141,50 @@ class _FakeConnectivityPlatform extends ConnectivityPlatform {
   Stream<List<ConnectivityResult>> get onConnectivityChanged => const Stream.empty();
 }
 
+/// `AuthScreen`'s side of the handoff contract without the screen: register in
+/// `initState`, unregister in `dispose`, replace itself when asked. The real
+/// one only registers in a `PLEYA_VERIFY` build.
+class _HandoffScreen extends StatefulWidget {
+  const _HandoffScreen();
+
+  @override
+  State<_HandoffScreen> createState() => _HandoffScreenState();
+}
+
+class _HandoffScreenState extends State<_HandoffScreen> {
+  @override
+  void initState() {
+    super.initState();
+    AutomationNavigationHooks.instance.registerFirstProfileHandoff(_handoff);
+  }
+
+  void _handoff() {
+    if (!mounted) return;
+    Navigator.pushReplacement(context, MaterialPageRoute<void>(builder: (_) => const Text('profile session')));
+  }
+
+  @override
+  void dispose() {
+    AutomationNavigationHooks.instance.unregisterFirstProfileHandoff(_handoff);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => const Text('auth');
+}
+
+/// The page widget of every route that replaced another one, read from the
+/// route itself so the page never has to build.
+class _ReplacedPages extends NavigatorObserver {
+  final List<Widget> pages = [];
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    const animation = AlwaysStoppedAnimation<double>(1);
+    pages.add((newRoute! as PageRoute<dynamic>).buildPage(navigator!.context, animation, animation));
+  }
+}
+
 void main() {
   late AppDatabase db;
   late ConnectionRegistry connections;
@@ -191,6 +240,7 @@ void main() {
   });
 
   tearDown(() async {
+    AutomationNavigationHooks.instance.cancelPendingHandoff();
     await fixtureAdapter.stop();
     binder.dispose();
     multiServerProvider.dispose();
@@ -271,6 +321,99 @@ void main() {
     expect(openAfter['ok'], isFalse);
     expect(openAfter['error'], contains('timeout'), reason: openAfter.toString());
     expect(profileNavigationRegistry.navigator, isNotNull);
+  });
+
+  Widget withProviders(Widget app) => MultiProvider(
+    providers: [
+      Provider<ConnectionRegistry>.value(value: connections),
+      Provider<ProfileRegistry>.value(value: profiles),
+      Provider<ProfileConnectionRegistry>.value(value: profileConnections),
+      ChangeNotifierProvider<ActiveProfileProvider>.value(value: activeProfile),
+      ChangeNotifierProvider<MultiServerProvider>.value(value: multiServerProvider),
+      Provider<ActiveProfileBinder>.value(value: binder),
+    ],
+    child: app,
+  );
+
+  Future<void> signIn(WidgetTester tester) async {
+    late Map<String, Object?> result;
+    await tester.runAsync(() async {
+      result = await handleAutomationSignIn({
+        'base_url': 'http://127.0.0.1:${fixtureAdapter.port}',
+        'username': 'verify-owner',
+        'password': 'verify-password',
+        'setup_code': fakeServer.setupCode,
+      });
+    });
+    expect(result['ok'], isTrue, reason: result.toString());
+  }
+
+  group('sign-in against the first route', () {
+    Future<void> pumpStart(WidgetTester tester, Widget home) async {
+      await tester.pumpWidget(withProviders(MaterialApp(navigatorKey: rootNavigatorKey, home: home)));
+    }
+
+    void showAuth() =>
+        rootNavigatorKey.currentState!.pushReplacement(MaterialPageRoute<void>(builder: (_) => const _HandoffScreen()));
+
+    testWidgets('a sign-in that finishes before the auth screen builds still leaves it', (tester) async {
+      await pumpStart(tester, const Text('setup'));
+      await signIn(tester);
+      showAuth();
+      await tester.pumpAndSettle();
+
+      expect(find.text('profile session'), findsOneWidget);
+      expect(find.text('auth'), findsNothing);
+    });
+
+    testWidgets('a sign-in with the auth screen in place leaves it once', (tester) async {
+      await pumpStart(tester, const _HandoffScreen());
+      await signIn(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('profile session'), findsOneWidget);
+
+      showAuth();
+      await tester.pumpAndSettle();
+      expect(find.text('auth'), findsOneWidget);
+    });
+
+    testWidgets('a session that is already mounted leaves nothing for a later sign-out', (tester) async {
+      await pumpStart(tester, const _TestProfileNavigator());
+      await signIn(tester);
+
+      showAuth();
+      await tester.pumpAndSettle();
+      expect(find.text('auth'), findsOneWidget);
+    });
+
+    // The order from the failed CI run, on the real screens: SetupScreen has
+    // read an empty connection list and asked for AuthScreen, the sign-in
+    // completes, and only then does a frame build AuthScreen. No frame runs
+    // here without a pump, so the order is fixed.
+    testWidgets('SetupScreen on its way to AuthScreen when the sign-in completes', (tester) async {
+      final replaced = _ReplacedPages();
+      final app = withProviders(
+        TranslationProvider(
+          child: MaterialApp(navigatorKey: rootNavigatorKey, navigatorObservers: [replaced], home: const SetupScreen()),
+        ),
+      );
+      // Mounted on the real event loop: the database work SetupScreen starts
+      // in `initState` would otherwise stay on the test's fake clock.
+      await tester.runAsync(() async {
+        await tester.pumpWidget(app);
+        while (replaced.pages.isEmpty) {
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+        }
+      });
+      expect(replaced.pages.single, isA<AuthScreen>());
+      expect(find.byType(AuthScreen, skipOffstage: false), findsNothing);
+
+      await signIn(tester);
+      await tester.pump();
+      expect(replaced.pages.last, isA<ProfileSessionScreen>());
+
+      await tester.pumpWidget(const SizedBox());
+    }, skip: !kPleyaVerify);
   });
 
   testWidgets('seed_seerr waits for the first profile session to mount after sign-in', (tester) async {

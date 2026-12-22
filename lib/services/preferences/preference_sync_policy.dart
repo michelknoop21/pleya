@@ -528,6 +528,10 @@ class PreferenceSyncPolicyRegistry {
     'buffer_size_migrated_to_auto': _runtimeCache,
     'download_paths_normalized_version': _runtimeCache,
     'pleya_legacy_prefs_migrated_v1': _runtimeCache,
+    // tvOS: marks the device-only keychain copy of the sign-in as unusable
+    // while the database is changing. Describes this device's keychain, holds
+    // no secret; syncing or exporting it would be meaningless.
+    'tvos_login_backup_blocked_v1': _runtimeCache,
     // Bookkeeping the registry never had an answer for, found by the guard in
     // `preference_sync_policy_test.dart` once it started reading the key
     // constants in `StorageService` and friends as well (ROW1d). A "have we
