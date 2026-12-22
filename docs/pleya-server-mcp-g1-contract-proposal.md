@@ -465,6 +465,20 @@ stilletjes breekt:
   bibliotheek waar hij geen recht op heeft. De gewone route geeft in beide gevallen 404. Er lekt
   geen titel of andere waarde, alleen het bestaan van een id dat hij al moet kennen.
   Mogelijke fix: voor een onleesbaar item alleen het id in de revisie binden. Niet gebouwd.
+- Bekende restpunten uit de laatste herreview (22 december 2026), geen van drie gebouwd:
+  - Een beheertoken dat via REST een ingetrokken sessie van een ander intrekt, krijgt
+    `403 operation.approval_required`; een onbekend id geeft 404. Een beheerder die het id al kent,
+    ziet zo dat die sessie bestaan heeft. Hetzelfde patroon geldt voor `updateCollection` op een
+    privécollectie.
+  - Bij `createCollection` geeft `"shared_with":[ ]` met een spatie een beheerder met een sessie 400 bij het voorbereiden,
+    terwijl de gewone route die body aanneemt. De herklassering vergelijkt ruwe bytes.
+  - Er is geen grens op het aantal operations per gebruiker en verlopen operations worden niet
+    opgeruimd. Eén operation is wel begrensd (256 KiB). Voorstel voor het vervolg: verlopen en
+    afgeronde operations na een vaste termijn opruimen, met behoud van de auditregel.
+- Open vraag buiten G1 (review van #742): een leestoken kan via REST favorieten, waarderingen,
+  spoorvoorkeuren, kijkstatus en downloads van het eigen account wijzigen en eigen sessies
+  intrekken, omdat die routes niet achter `ownDataWrite` staan. Dat gedrag bestond al vóór G1.
+  Strenger maken verandert bestaand gedrag en vraagt dus een eigen besluit.
 
 ## 10. MCP
 
@@ -481,7 +495,7 @@ stilletjes breekt:
 ## 11. Migraties
 
 Voorwaarts en nieuw. Bestaande migraties blijven ongewijzigd (checksums in `internal/migrate`). De
-nummers zijn voorlopig en volgen op `0038`.
+nummers volgen op `0038` en staan zo op main sinds #738.
 
 - `0039_management_operations.sql`: `management_operations` (id, capability, class, state,
   actor_user_id, actor_via, credential_id, params jsonb, params_hash, preview jsonb,
