@@ -1362,6 +1362,7 @@
     "connectedAs": "Forbundet som @${username}",
     "disconnectConfirm": "Frakobl Trakt-konto?",
     "disconnectConfirmBody": "Pleya stopper med at sende hændelser til Trakt. Du kan tilslutte igen når som helst.",
+    "disconnectUnconfirmed": "Afbrudt i Pleya, men Trakt bekræftede det ikke. Fjern om nødvendigt Pleya i dine Trakt-indstillinger.",
     "scrobble": "Realtids-scrobbling",
     "scrobbleDescription": "Send afspil-, pause- og stop-begivenheder til Trakt under afspilning.",
     "watchedSync": "Synkroniser sét-status",

@@ -118,7 +118,6 @@ void main() {
       int cap = 250,
       List<int>? pages,
       http.Response? Function(int page)? on,
-      int Function(int page)? totalAt,
     }) => (r) async {
       final page = int.parse(r.url.queryParameters['page'] ?? '1');
       final asked = int.parse(r.url.queryParameters['limit'] ?? '100');
@@ -126,18 +125,17 @@ void main() {
       pages?.add(page);
       final override = on?.call(page);
       if (override != null) return override;
-      final count = totalAt?.call(page) ?? total;
       return http.Response(
         json.encode([
-          for (var i = (page - 1) * size; i < page * size && i < count; i++)
+          for (var i = (page - 1) * size; i < page * size && i < total; i++)
             {..._movie('T$i', 2000, tmdb: i + 1), 'rating': 7},
         ]),
         200,
         headers: {
           'x-pagination-page': '$page',
           'x-pagination-limit': '$size',
-          'x-pagination-page-count': '${(count / size).ceil()}',
-          'x-pagination-item-count': '$count',
+          'x-pagination-page-count': '${(total / size).ceil()}',
+          'x-pagination-item-count': '$total',
         },
       );
     };
@@ -183,10 +181,30 @@ void main() {
       });
     }
 
-    test('a list that changes while it is read throws', () async {
-      final client = _client(trakt(251, totalAt: (page) => page == 1 ? 251 : 252));
-      await expectLater(client.getWatched(shows: false), throwsA(isA<TrackerApiException>()));
+    test('an older total on an earlier page does not make a complete list unreadable', () async {
+      final whole = trakt(501);
+      final client = _client((r) async {
+        final res = await whole(r);
+        if (r.url.queryParameters['page'] == '3') return res;
+        return http.Response(res.body, 200, headers: {...res.headers, 'x-pagination-item-count': '498'});
+      });
+      expect(await client.getRatings('movies'), hasLength(501));
       client.dispose();
+    });
+
+    test('fewer entries than the last page counts is not a complete list', () async {
+      for (final (total, headers) in [
+        (1, {'x-pagination-page-count': '1', 'x-pagination-item-count': '900'}),
+        (251, {'x-pagination-item-count': '252'}),
+      ]) {
+        final part = trakt(total);
+        final client = _client((r) async {
+          final res = await part(r);
+          return http.Response(res.body, 200, headers: {...res.headers, ...headers});
+        });
+        await expectLater(client.getRatings('movies'), throwsA(isA<TrackerApiException>()));
+        client.dispose();
+      }
     });
 
     test('a page count beyond the ceiling stops after the first page', () async {

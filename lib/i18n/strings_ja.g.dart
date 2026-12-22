@@ -1633,6 +1633,7 @@ class _TranslationsTraktJa extends TranslationsTraktEn {
 	@override String connectedAs({required Object username}) => '@${username} として接続済み';
 	@override String get disconnectConfirm => 'Trakt アカウントを切断しますか?';
 	@override String get disconnectConfirmBody => 'PleyaはTraktへのイベント送信を停止します。いつでも再接続できます。';
+	@override String get disconnectUnconfirmed => 'Pleyaでは切断しましたが、Traktの確認が取れませんでした。必要に応じてTraktの設定からPleyaを削除してください。';
 	@override String get scrobble => 'リアルタイムのスクロブル';
 	@override String get scrobbleDescription => '再生中に再生・一時停止・停止イベントを Trakt に送信します。';
 	@override String get watchedSync => '視聴済みステータスを同期';
@@ -3643,6 +3644,7 @@ extension on TranslationsJa {
 			'trakt.connectedAs' => ({required Object username}) => '@${username} として接続済み',
 			'trakt.disconnectConfirm' => 'Trakt アカウントを切断しますか?',
 			'trakt.disconnectConfirmBody' => 'PleyaはTraktへのイベント送信を停止します。いつでも再接続できます。',
+			'trakt.disconnectUnconfirmed' => 'Pleyaでは切断しましたが、Traktの確認が取れませんでした。必要に応じてTraktの設定からPleyaを削除してください。',
 			'trakt.scrobble' => 'リアルタイムのスクロブル',
 			'trakt.scrobbleDescription' => '再生中に再生・一時停止・停止イベントを Trakt に送信します。',
 			'trakt.watchedSync' => '視聴済みステータスを同期',

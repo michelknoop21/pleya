@@ -1633,6 +1633,7 @@ class _TranslationsTraktNb extends TranslationsTraktEn {
 	@override String connectedAs({required Object username}) => 'Tilkoblet som @${username}';
 	@override String get disconnectConfirm => 'Koble fra Trakt-konto?';
 	@override String get disconnectConfirmBody => 'Pleya slutter å sende hendelser til Trakt. Du kan koble til igjen når som helst.';
+	@override String get disconnectUnconfirmed => 'Koblet fra i Pleya, men Trakt bekreftet det ikke. Fjern om nødvendig Pleya i Trakt-innstillingene dine.';
 	@override String get scrobble => 'Sanntids-scrobbling';
 	@override String get scrobbleDescription => 'Send avspillings-, pause- og stopphendelser til Trakt under avspilling.';
 	@override String get watchedSync => 'Synkroniser sett-status';
@@ -3643,6 +3644,7 @@ extension on TranslationsNb {
 			'trakt.connectedAs' => ({required Object username}) => 'Tilkoblet som @${username}',
 			'trakt.disconnectConfirm' => 'Koble fra Trakt-konto?',
 			'trakt.disconnectConfirmBody' => 'Pleya slutter å sende hendelser til Trakt. Du kan koble til igjen når som helst.',
+			'trakt.disconnectUnconfirmed' => 'Koblet fra i Pleya, men Trakt bekreftet det ikke. Fjern om nødvendig Pleya i Trakt-innstillingene dine.',
 			'trakt.scrobble' => 'Sanntids-scrobbling',
 			'trakt.scrobbleDescription' => 'Send avspillings-, pause- og stopphendelser til Trakt under avspilling.',
 			'trakt.watchedSync' => 'Synkroniser sett-status',

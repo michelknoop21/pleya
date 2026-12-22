@@ -67,6 +67,16 @@ class TrackerAccountStore {
   Future<void> save(String userUuid, TrackerSession session) =>
       _serial(() => _save(_scopedKey(userUuid), session.encode()));
 
+  /// Saves [session] only while the stored one still carries [refreshToken].
+  /// False when it does not: disconnected or linked again in the meantime.
+  Future<bool> replace(String userUuid, {required String refreshToken, required TrackerSession session}) =>
+      _serial(() async {
+        final key = _scopedKey(userUuid);
+        if ((await _load(key))?.refreshToken != refreshToken) return false;
+        await _save(key, session.encode());
+        return true;
+      });
+
   Future<void> clear(String userUuid) => _serial(() => _clear(_scopedKey(userUuid)));
 
   Future<TrackerSession?> _load(String key) async {

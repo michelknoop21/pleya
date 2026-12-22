@@ -1633,6 +1633,7 @@ class _TranslationsTraktDe extends TranslationsTraktEn {
 	@override String connectedAs({required Object username}) => 'Verbunden als @${username}';
 	@override String get disconnectConfirm => 'Trakt-Konto trennen?';
 	@override String get disconnectConfirmBody => 'Pleya sendet keine Ereignisse mehr an Trakt. Du kannst jederzeit erneut verbinden.';
+	@override String get disconnectUnconfirmed => 'In Pleya getrennt, aber Trakt hat es nicht bestätigt. Entferne Pleya bei Bedarf in deinen Trakt-Einstellungen.';
 	@override String get scrobble => 'Echtzeit-Scrobbling';
 	@override String get scrobbleDescription => 'Sende Play-, Pause- und Stopp-Ereignisse während der Wiedergabe an Trakt.';
 	@override String get watchedSync => 'Gesehen-Status synchronisieren';
@@ -3643,6 +3644,7 @@ extension on TranslationsDe {
 			'trakt.connectedAs' => ({required Object username}) => 'Verbunden als @${username}',
 			'trakt.disconnectConfirm' => 'Trakt-Konto trennen?',
 			'trakt.disconnectConfirmBody' => 'Pleya sendet keine Ereignisse mehr an Trakt. Du kannst jederzeit erneut verbinden.',
+			'trakt.disconnectUnconfirmed' => 'In Pleya getrennt, aber Trakt hat es nicht bestätigt. Entferne Pleya bei Bedarf in deinen Trakt-Einstellungen.',
 			'trakt.scrobble' => 'Echtzeit-Scrobbling',
 			'trakt.scrobbleDescription' => 'Sende Play-, Pause- und Stopp-Ereignisse während der Wiedergabe an Trakt.',
 			'trakt.watchedSync' => 'Gesehen-Status synchronisieren',

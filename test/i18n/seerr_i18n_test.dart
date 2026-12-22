@@ -32,6 +32,17 @@ void main() {
     }
   });
 
+  test('the note that Trakt did not confirm a disconnect is translated in every language', () {
+    final texts = {
+      for (final f in Directory('lib/i18n').listSync().whereType<File>())
+        if (f.path.endsWith('.i18n.json'))
+          f.path: ((jsonDecode(f.readAsStringSync()) as Map)['trakt'] as Map)['disconnectUnconfirmed'],
+    };
+    expect(texts, hasLength(16));
+    expect(texts.values, everyElement(allOf(isNotNull, contains('Trakt'), contains('Pleya'))));
+    expect(texts.values.toSet(), hasLength(16));
+  });
+
   test('the request search placeholder is actually translated', () {
     final en = seerrSection('en');
     final nl = seerrSection('nl');

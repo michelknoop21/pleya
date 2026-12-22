@@ -60,6 +60,48 @@ void main() {
     service.dispose();
   });
 
+  test('a device-code answer that breaks off does not end up in the error', () async {
+    final service = _service((_) async => http.Response('{"device_code":"SECRET","user_code":"UC","verif', 200));
+    await expectLater(
+      service.createDeviceCode(),
+      throwsA(isA<FormatException>().having((e) => '$e', 'text', isNot(contains('SECRET')))),
+    );
+    service.dispose();
+  });
+
+  test('the activation address is https on trakt.tv, or the fixed one', () async {
+    const fixed = 'https://auth.trakt.tv/activate';
+    for (final (answered, shown) in <(Object?, String)>[
+      ('https://trakt.tv/activate', 'https://trakt.tv/activate'),
+      ('https://auth.trakt.tv/activate', fixed),
+      ('http://trakt.tv/activate', fixed),
+      ('http://evil.example/x?', fixed),
+      ('https://evil.example/activate', fixed),
+      ('https://eviltrakt.tv/activate', fixed),
+      ('https://trakt.tv.evil.example/activate', fixed),
+      ('https://trakt.tv@evil.example/activate', fixed),
+      ('https://[', fixed),
+      (null, fixed),
+    ]) {
+      final service = _service(
+        (_) async => http.Response(
+          json.encode({
+            'device_code': 'dc',
+            'user_code': 'UC',
+            'verification_url': answered,
+            'expires_in': 600,
+            'interval': 5,
+          }),
+          200,
+        ),
+      );
+      final code = await service.createDeviceCode();
+      expect(code.verificationUrl, shown, reason: '$answered');
+      expect(code.verificationUrlComplete, '$shown/UC');
+      service.dispose();
+    }
+  });
+
   test('a refused or odd answer is reported by status and error code, never by body', () async {
     MemoryLogOutput.clearLogs();
     for (final status in [400, 401, 201]) {

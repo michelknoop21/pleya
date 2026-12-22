@@ -41,8 +41,8 @@ class TraktAuthService extends DeviceCodeAuthServiceBase {
       throw DeviceCodeAuthFlowException('Trakt device code request failed: ${_refusal(res)}');
     }
 
-    final body = json.decode(res.body) as Map<String, dynamic>;
-    final verificationUrl = body['verification_url'] as String;
+    final body = decodeTraktTokens(res.body);
+    final verificationUrl = traktActivateUrl(body['verification_url']);
     final userCode = body['user_code'] as String;
     return DeviceCode(
       deviceCode: body['device_code'] as String,

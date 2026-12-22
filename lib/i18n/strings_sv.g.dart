@@ -1633,6 +1633,7 @@ class _TranslationsTraktSv extends TranslationsTraktEn {
 	@override String connectedAs({required Object username}) => 'Ansluten som @${username}';
 	@override String get disconnectConfirm => 'Koppla från Trakt-konto?';
 	@override String get disconnectConfirmBody => 'Pleya slutar skicka händelser till Trakt. Du kan återansluta när som helst.';
+	@override String get disconnectUnconfirmed => 'Frånkopplad i Pleya, men Trakt bekräftade det inte. Ta vid behov bort Pleya i dina Trakt-inställningar.';
 	@override String get scrobble => 'Realtids-scrobbling';
 	@override String get scrobbleDescription => 'Skicka uppspelnings-, paus- och stopphändelser till Trakt under uppspelning.';
 	@override String get watchedSync => 'Synkronisera tittad-status';
@@ -3643,6 +3644,7 @@ extension on TranslationsSv {
 			'trakt.connectedAs' => ({required Object username}) => 'Ansluten som @${username}',
 			'trakt.disconnectConfirm' => 'Koppla från Trakt-konto?',
 			'trakt.disconnectConfirmBody' => 'Pleya slutar skicka händelser till Trakt. Du kan återansluta när som helst.',
+			'trakt.disconnectUnconfirmed' => 'Frånkopplad i Pleya, men Trakt bekräftade det inte. Ta vid behov bort Pleya i dina Trakt-inställningar.',
 			'trakt.scrobble' => 'Realtids-scrobbling',
 			'trakt.scrobbleDescription' => 'Skicka uppspelnings-, paus- och stopphändelser till Trakt under uppspelning.',
 			'trakt.watchedSync' => 'Synkronisera tittad-status',

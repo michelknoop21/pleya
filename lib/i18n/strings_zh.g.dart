@@ -1633,6 +1633,7 @@ class _TranslationsTraktZh extends TranslationsTraktEn {
 	@override String connectedAs({required Object username}) => '已以 @${username} 身份连接';
 	@override String get disconnectConfirm => '断开 Trakt 账户？';
 	@override String get disconnectConfirmBody => 'Pleya 将停止向 Trakt 发送事件。你可随时重新连接。';
+	@override String get disconnectUnconfirmed => '已在 Pleya 中断开连接，但 Trakt 未确认。如有需要，请在 Trakt 设置中移除 Pleya。';
 	@override String get scrobble => '实时 Scrobble';
 	@override String get scrobbleDescription => '在播放时向 Trakt 发送播放、暂停和停止事件。';
 	@override String get watchedSync => '同步已观看状态';
@@ -3643,6 +3644,7 @@ extension on TranslationsZh {
 			'trakt.connectedAs' => ({required Object username}) => '已以 @${username} 身份连接',
 			'trakt.disconnectConfirm' => '断开 Trakt 账户？',
 			'trakt.disconnectConfirmBody' => 'Pleya 将停止向 Trakt 发送事件。你可随时重新连接。',
+			'trakt.disconnectUnconfirmed' => '已在 Pleya 中断开连接，但 Trakt 未确认。如有需要，请在 Trakt 设置中移除 Pleya。',
 			'trakt.scrobble' => '实时 Scrobble',
 			'trakt.scrobbleDescription' => '在播放时向 Trakt 发送播放、暂停和停止事件。',
 			'trakt.watchedSync' => '同步已观看状态',

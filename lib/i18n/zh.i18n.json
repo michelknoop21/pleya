@@ -1362,6 +1362,7 @@
     "connectedAs": "已以 @${username} 身份连接",
     "disconnectConfirm": "断开 Trakt 账户？",
     "disconnectConfirmBody": "Pleya 将停止向 Trakt 发送事件。你可随时重新连接。",
+    "disconnectUnconfirmed": "已在 Pleya 中断开连接，但 Trakt 未确认。如有需要，请在 Trakt 设置中移除 Pleya。",
     "scrobble": "实时 Scrobble",
     "scrobbleDescription": "在播放时向 Trakt 发送播放、暂停和停止事件。",
     "watchedSync": "同步已观看状态",

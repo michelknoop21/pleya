@@ -1362,6 +1362,7 @@
     "connectedAs": "Подключено как @${username}",
     "disconnectConfirm": "Отключить аккаунт Trakt?",
     "disconnectConfirmBody": "Pleya перестанет отправлять события в Trakt. Можно подключить снова в любое время.",
+    "disconnectUnconfirmed": "Отключено в Pleya, но Trakt это не подтвердил. При необходимости удалите Pleya в настройках Trakt.",
     "scrobble": "Скробблинг в реальном времени",
     "scrobbleDescription": "Отправлять события воспроизведения, паузы и остановки в Trakt во время просмотра.",
     "watchedSync": "Синхронизация статуса просмотра",

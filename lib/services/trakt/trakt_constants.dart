@@ -33,6 +33,9 @@ class TraktConstants {
   /// (https://developer.trakt.tv/docs/authentication-oauth).
   static const String authBase = 'https://auth.trakt.tv';
 
+  /// Where a user types the code, when Trakt answers without a usable address.
+  static const String activateUrl = '$authBase/activate';
+
   static const String deviceCodeUrl = '$authBase/oauth/device/code';
   static const String deviceTokenUrl = '$authBase/oauth/device/token';
   static const String tokenUrl = '$authBase/oauth/token';
@@ -73,14 +76,23 @@ String? traktOAuthError(String body) {
   }
 }
 
-/// The token answer of an OAuth route. Its own error, because the message of a
-/// [FormatException] from `json.decode` quotes the text it choked on.
+/// The answer of an OAuth route that holds a token or a device code. Its own
+/// error, because the message of a [FormatException] from `json.decode` quotes
+/// the text it choked on.
 Map<String, dynamic> decodeTraktTokens(String body) {
   try {
     return json.decode(body) as Map<String, dynamic>;
   } catch (_) {
-    throw const FormatException('Trakt: unreadable token answer');
+    throw const FormatException('Trakt: unreadable OAuth answer');
   }
+}
+
+/// The activation address of a device-code answer, or the fixed one when it is
+/// not https on trakt.tv: the app opens it in the browser.
+String traktActivateUrl(Object? answered) {
+  final uri = answered is String ? Uri.tryParse(answered) : null;
+  final trusted = uri != null && uri.scheme == 'https' && (uri.host == 'trakt.tv' || uri.host.endsWith('.trakt.tv'));
+  return trusted ? '$uri' : TraktConstants.activateUrl;
 }
 
 /// Build a `SharedPreferences` key scoped to the given Plex profile UUID.

@@ -1362,6 +1362,7 @@
     "connectedAs": "Połączono jako @${username}",
     "disconnectConfirm": "Rozłączyć konto Trakt?",
     "disconnectConfirmBody": "Pleya przestanie wysyłać zdarzenia do Trakt. Możesz połączyć ponownie w dowolnym momencie.",
+    "disconnectUnconfirmed": "Rozłączono w Pleya, ale Trakt tego nie potwierdził. W razie potrzeby usuń Pleya w ustawieniach Trakt.",
     "scrobble": "Scrobbling w czasie rzeczywistym",
     "scrobbleDescription": "Wysyłaj zdarzenia odtwarzania, pauzy i zatrzymania do Trakt podczas odtwarzania.",
     "watchedSync": "Synchronizuj status obejrzane",

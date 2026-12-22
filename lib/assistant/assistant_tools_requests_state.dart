@@ -30,9 +30,10 @@ Future<T> _requestRead<T>(AssistantToolContext ctx, SeerrClient client, Future<T
   return value;
 }
 
-/// Seerr's 1 is a real no-request state; a field we could not decode is not.
+/// Seerr's 1 is a real no-request state, and 7 (deleted) can be requested
+/// again; a field we could not decode is neither.
 String _observedRequestStatus(Object? raw) => switch (raw) {
-  1 => 'not_requested',
+  1 || SeerrConstants.deletedMediaStatus => 'not_requested',
   2 => 'pending',
   3 => 'processing',
   4 => 'partially_available',

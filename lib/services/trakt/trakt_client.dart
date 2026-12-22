@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../../models/trakt/trakt_scrobble_request.dart';
@@ -39,8 +40,23 @@ class TraktClient {
   static const Set<int> _refusedRefreshStatuses = {400, 401, 403, 404, 410};
   static final Map<String, Future<TrackerSession>> _refreshesByToken = {};
 
+  /// How long no token request is made after a refresh that failed without
+  /// ending the session. Without it every call to Trakt costs token requests
+  /// for as long as the failure lasts.
+  static const Duration _refreshPause = Duration(seconds: 30);
+  static const Duration _maxRefreshPause = Duration(minutes: 15);
+
+  /// Per refresh token, like [_refreshesByToken]: the scrobble and the sync
+  /// client share one session.
+  static final Map<String, DateTime> _refreshPausedUntil = {};
+
+  @visibleForTesting
+  static void debugResetRefreshPause() => _refreshPausedUntil.clear();
+
   TrackerSession _session;
   final TrackerHttpClient _http;
+  Future<void>? _ownRefresh;
+  bool _disposed = false;
 
   /// Fired when refresh fails permanently (e.g. `invalid_grant`). The provider
   /// uses this to clear the stored session and notify the UI.
@@ -64,7 +80,13 @@ class TraktClient {
     _session = session;
   }
 
-  void dispose() => _http.dispose();
+  /// A refresh on the wire is allowed to finish: Trakt has then already spent
+  /// the old refresh token, and only the answer holds the new one.
+  void dispose() {
+    _disposed = true;
+    final running = _ownRefresh;
+    running == null ? _http.dispose() : unawaited(running.whenComplete(_http.dispose));
+  }
 
   Future<TraktUser> getUserSettings() async {
     final res = await _request('GET', '/users/settings');
@@ -113,8 +135,9 @@ class TraktClient {
   /// Reads a list route to its last page (https://developer.trakt.tv/docs/pagination).
   ///
   /// The whole list or an error, never a part: a page that fails, is empty
-  /// before the end or is not a list throws, and so does a list whose total
-  /// changed while it was read, because entries then moved between the pages.
+  /// before the end or is not a list throws, and so does a list with another
+  /// number of entries than the last page counts. The counts of earlier pages
+  /// are not compared: Trakt may answer those from an older cache.
   ///
   /// The end comes from the page count Trakt answers with, not from the
   /// requested limit, which it may lower. Without that header the route may
@@ -122,7 +145,6 @@ class TraktClient {
   Future<List<dynamic>> _readAll(String path, {String? extended}) async {
     final all = <dynamic>[];
     String? previousBody;
-    int? total;
     for (var page = 1; page <= _maxPages; page++) {
       final query = {'extended': ?extended, 'page': '$page', 'limit': '$_pageSize'};
       final res = await _response('GET', '$path?${Uri(queryParameters: query).query}');
@@ -131,17 +153,19 @@ class TraktClient {
 
       final pageCount = int.tryParse(res.headers['x-pagination-page-count'] ?? '');
       final itemCount = int.tryParse(res.headers['x-pagination-item-count'] ?? '');
-      if (page > 1 && itemCount != total) throw _unreadable('list changed while it was read');
-      total = itemCount;
-
       if (pageCount == null) {
         if (items.isEmpty || res.body == previousBody) return all;
       } else {
         if (pageCount > _maxPages) throw _unreadable('more than $_maxPages pages');
         if (items.isEmpty && page < pageCount) throw _unreadable('empty page $page of $pageCount');
-        if (page >= pageCount) return all..addAll(items);
       }
       all.addAll(items);
+      if (pageCount != null && page >= pageCount) {
+        if (itemCount != null && itemCount != all.length) {
+          throw _unreadable('read ${all.length} of $itemCount entries');
+        }
+        return all;
+      }
       previousBody = res.body;
     }
     throw _unreadable('more than $_maxPages pages');
@@ -202,21 +226,56 @@ class TraktClient {
       }
     }
 
+    final pausedUntil = _refreshPausedUntil[refreshToken];
+    if (pausedUntil != null && DateTime.now().isBefore(pausedUntil)) {
+      throw const TrackerAuthException(service: TrackerService.trakt, message: 'Refresh paused after a failure');
+    }
+
     late final Future<TrackerSession> refresh;
-    refresh = _doRefresh(refreshToken).whenComplete(() {
+    refresh = _pausingOnFailure(refreshToken).whenComplete(() {
       if (identical(_refreshesByToken[refreshToken], refresh)) {
         _refreshesByToken.remove(refreshToken);
       }
     });
     _refreshesByToken[refreshToken] = refresh;
+    final own = refresh.then<void>((_) {}, onError: (_) {});
+    _ownRefresh = own;
+    unawaited(
+      own.whenComplete(() {
+        if (identical(_ownRefresh, own)) _ownRefresh = null;
+      }),
+    );
     return refresh;
+  }
+
+  Future<TrackerSession> _pausingOnFailure(String refreshToken) async {
+    _refreshPausedUntil.remove(refreshToken);
+    try {
+      return await _doRefresh(refreshToken);
+    } catch (e) {
+      if (e is! TrackerAuthException || !e.isPermanent) _pauseRefresh(refreshToken);
+      rethrow;
+    }
+  }
+
+  /// [answer] may ask for a longer pause with a `Retry-After`.
+  static void _pauseRefresh(String refreshToken, [http.Response? answer]) {
+    final asked = Duration(seconds: int.tryParse(answer?.headers['retry-after'] ?? '') ?? 0);
+    final pause = asked < _refreshPause ? _refreshPause : (asked > _maxRefreshPause ? _maxRefreshPause : asked);
+    final until = DateTime.now().add(pause);
+    final current = _refreshPausedUntil[refreshToken];
+    if (current == null || until.isAfter(current)) _refreshPausedUntil[refreshToken] = until;
   }
 
   /// Refreshes at `auth.trakt.tv`, the documented address. A link made before
   /// the move got its refresh token from the API host, and Trakt does not say
   /// whether the new address knows it. So a token refused there is offered once
-  /// to the host that issued it, and the session only ends when both turn it
-  /// down.
+  /// to the host that issued it.
+  ///
+  /// `invalid_grant` from the new address is final: Trakt then asks for a new
+  /// link. Only a success of the old address saves the session; any other
+  /// answer ends it, whatever that route became. A failure that says nothing
+  /// about the token ([_isTransient], or no answer) keeps the session.
   ///
   /// A refresh token works once, so the second offer is made only after an
   /// answer that says no exchange took place. A timeout, a lost connection, a
@@ -236,14 +295,11 @@ class TraktClient {
       if (legacy.statusCode == 200) return _adoptRefreshed(legacy);
       if (_session.refreshToken != refreshToken) return _keepNewerSession(legacy);
       appLogger.w('Trakt: previous address refused too (${_describe(legacy)})');
-      final legacyRefused = switch (legacy.statusCode) {
-        400 || 401 => traktOAuthError(legacy.body) == 'invalid_grant',
-        // The old route is gone: the verdict of the new address stands.
-        404 || 410 => true,
-        _ => false,
-      };
-      isPermanent = refused && _permanentRefreshFailureStatuses.contains(res.statusCode) && legacyRefused;
+      if (legacy.statusCode == 429) _pauseRefresh(refreshToken, legacy);
+      isPermanent =
+          refused && _permanentRefreshFailureStatuses.contains(res.statusCode) && !_isTransient(legacy.statusCode);
     }
+    if (res.statusCode == 429) _pauseRefresh(refreshToken, res);
 
     if (isPermanent) {
       appLogger.w('Trakt: refresh failed permanently, session invalidated');
@@ -258,6 +314,8 @@ class TraktClient {
       isPermanent: isPermanent,
     );
   }
+
+  static bool _isTransient(int status) => status == 408 || status == 429 || status >= 500;
 
   Future<http.Response> _postRefresh(String url, String refreshToken) => _http.sendJson(
     'POST',
@@ -292,10 +350,11 @@ class TraktClient {
   /// Status and error code; the body itself is never logged.
   static String _describe(http.Response res) => 'HTTP ${res.statusCode} ${traktOAuthError(res.body) ?? ''}'.trim();
 
-  /// Revoke the access token at Trakt. Best-effort; swallows network errors.
-  Future<void> revoke() async {
+  /// Revokes the access token at Trakt. True only when Trakt confirmed it;
+  /// never throws.
+  Future<bool> revoke() async {
     try {
-      await _http.sendJson(
+      final res = await _http.sendJson(
         'POST',
         Uri.parse(TraktConstants.revokeUrl),
         headers: TraktConstants.headers(),
@@ -305,9 +364,12 @@ class TraktClient {
         allowedMethods: const {'POST'},
         followRedirects: false,
       );
+      if (res.statusCode == 200) return true;
+      appLogger.w('Trakt: revoke not confirmed (${_describe(res)})');
     } catch (e) {
-      appLogger.d('Trakt: revoke failed (non-fatal)', error: e);
+      appLogger.w('Trakt: revoke not confirmed', error: e);
     }
+    return false;
   }
 
   /// Send an authenticated request, refreshing on 401 and retrying once.
@@ -354,6 +416,7 @@ class TraktClient {
   }
 
   Future<http.Response> _send(String method, String path, {Map<String, dynamic>? body}) async {
+    if (_disposed) throw http.ClientException('TraktClient is disposed');
     final uri = Uri.parse('${TraktConstants.apiBase}$path');
     final headers = TraktConstants.headers(accessToken: _session.accessToken);
     return _http.sendJson(

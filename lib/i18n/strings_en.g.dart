@@ -5708,6 +5708,9 @@ class TranslationsTraktEn {
 	/// en: 'Pleya will stop sending events to Trakt. You can reconnect any time.'
 	String get disconnectConfirmBody => 'Pleya will stop sending events to Trakt. You can reconnect any time.';
 
+	/// en: 'Disconnected in Pleya, but Trakt did not confirm it. If needed, remove Pleya in your Trakt settings.'
+	String get disconnectUnconfirmed => 'Disconnected in Pleya, but Trakt did not confirm it. If needed, remove Pleya in your Trakt settings.';
+
 	/// en: 'Real-time scrobbling'
 	String get scrobble => 'Real-time scrobbling';
 
@@ -12885,6 +12888,7 @@ extension on Translations {
 			'trakt.connectedAs' => ({required Object username}) => 'Connected as @${username}',
 			'trakt.disconnectConfirm' => 'Disconnect Trakt account?',
 			'trakt.disconnectConfirmBody' => 'Pleya will stop sending events to Trakt. You can reconnect any time.',
+			'trakt.disconnectUnconfirmed' => 'Disconnected in Pleya, but Trakt did not confirm it. If needed, remove Pleya in your Trakt settings.',
 			'trakt.scrobble' => 'Real-time scrobbling',
 			'trakt.scrobbleDescription' => 'Send play, pause, and stop events to Trakt during playback.',
 			'trakt.watchedSync' => 'Sync watched status',
@@ -13003,9 +13007,9 @@ extension on Translations {
 			'pleyaShare.pairCodeHint' => 'Enter this code on the other device. The code changes after each successful pairing.',
 			'pleyaShare.regenerateCode' => 'New code',
 			'pleyaShare.pairedDevices' => 'Paired devices',
-			'pleyaShare.noGuests' => 'No devices paired yet',
 			_ => null,
 		} ?? switch (path) {
+			'pleyaShare.noGuests' => 'No devices paired yet',
 			'pleyaShare.revokeGuest' => 'Remove device',
 			'pleyaShare.joinTitle' => 'Connect to Pleya Share',
 			'pleyaShare.joinDescription' => 'Pick a host found on your network or enter its address, then type the 6-digit code shown on that device.',
@@ -13517,9 +13521,9 @@ extension on Translations {
 			'assistant.memory.sync.account' => 'Choose your own Pleya Server account',
 			'assistant.memory.sync.noAccount' => 'No eligible Pleya Server account is connected. Sign in to an updated server with your own account.',
 			'assistant.memory.sync.preview' => ({required Object account}) => 'Share these memories with ${account}',
-			'assistant.memory.sync.previewNote' => 'Existing server memories are retained. Household memories stay on this device. Only selected memories will be shared.',
 			_ => null,
 		} ?? switch (path) {
+			'assistant.memory.sync.previewNote' => 'Existing server memories are retained. Household memories stay on this device. Only selected memories will be shared.',
 			'assistant.memory.sync.connect' => 'Confirm and sync',
 			'assistant.memory.sync.refresh' => 'Sync now',
 			'assistant.memory.sync.disconnect' => 'Disconnect',
@@ -14031,9 +14035,9 @@ extension on Translations {
 			'seerrIssues.loadMore' => 'Load more',
 			'seerrIssues.video' => 'Video',
 			'seerrIssues.audio' => 'Audio',
-			'seerrIssues.subtitles' => 'Subtitles',
 			_ => null,
 		} ?? switch (path) {
+			'seerrIssues.subtitles' => 'Subtitles',
 			'seerrIssues.other' => 'Other',
 			'seerrIssues.seasonNumber' => ({required Object number}) => 'Season ${number}',
 			'seerrIssues.episodeNumber' => ({required Object number}) => 'Episode ${number}',

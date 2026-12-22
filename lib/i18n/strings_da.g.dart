@@ -1633,6 +1633,7 @@ class _TranslationsTraktDa extends TranslationsTraktEn {
 	@override String connectedAs({required Object username}) => 'Forbundet som @${username}';
 	@override String get disconnectConfirm => 'Frakobl Trakt-konto?';
 	@override String get disconnectConfirmBody => 'Pleya stopper med at sende hændelser til Trakt. Du kan tilslutte igen når som helst.';
+	@override String get disconnectUnconfirmed => 'Afbrudt i Pleya, men Trakt bekræftede det ikke. Fjern om nødvendigt Pleya i dine Trakt-indstillinger.';
 	@override String get scrobble => 'Realtids-scrobbling';
 	@override String get scrobbleDescription => 'Send afspil-, pause- og stop-begivenheder til Trakt under afspilning.';
 	@override String get watchedSync => 'Synkroniser sét-status';
@@ -3643,6 +3644,7 @@ extension on TranslationsDa {
 			'trakt.connectedAs' => ({required Object username}) => 'Forbundet som @${username}',
 			'trakt.disconnectConfirm' => 'Frakobl Trakt-konto?',
 			'trakt.disconnectConfirmBody' => 'Pleya stopper med at sende hændelser til Trakt. Du kan tilslutte igen når som helst.',
+			'trakt.disconnectUnconfirmed' => 'Afbrudt i Pleya, men Trakt bekræftede det ikke. Fjern om nødvendigt Pleya i dine Trakt-indstillinger.',
 			'trakt.scrobble' => 'Realtids-scrobbling',
 			'trakt.scrobbleDescription' => 'Send afspil-, pause- og stop-begivenheder til Trakt under afspilning.',
 			'trakt.watchedSync' => 'Synkroniser sét-status',

@@ -8,16 +8,24 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 
 Roadmap BP-07 en A-21, onderdeel van A-26, branch `claude/trakt-2027`.
 
-- Inloggen bij Trakt, de sessie verversen en loskoppelen lopen via `auth.trakt.tv`; het oude adres stopt
-  op 1 februari 2027. Een bestaande koppeling blijft staan: weigert het nieuwe adres haar token, dan
-  probeert Pleya één keer het oude. Of dat bij een echte oude koppeling nodig is, is nog niet gemeten.
+- Inloggen bij Trakt, de sessie verversen en loskoppelen lopen via `auth.trakt.tv`. Trakt handhaaft dat
+  vanaf 1 februari 2027; daarna kan inloggen via het oude adres mislukken. Weigert het nieuwe adres het
+  token van een bestaande koppeling, dan probeert Pleya één keer het oude. Lukt dat ook niet, dan vraagt
+  Pleya opnieuw te koppelen. Bij een storing blijft de koppeling staan en wacht Pleya 30 seconden tot de
+  volgende poging. Of een echte oude koppeling dit nodig heeft, is nog niet gemeten.
+- Loskoppelen wist de koppeling eerst op het toestel en trekt haar daarna pas in bij Trakt. Een herstart
+  of profielwissel brengt haar dus niet terug. Bevestigt Trakt het intrekken niet, dan zegt Pleya dat.
+- Wissel je van profiel terwijl Trakt de sessie ververst, dan blijft de nieuwe sessie bewaard voor het
+  profiel waar ze bij hoort.
 - Antwoorden van de inlogroutes komen niet meer in het logboek, alleen de status en de foutcode, en een
-  tokenverzoek volgt geen doorverwijzing naar een ander adres.
+  tokenverzoek volgt geen doorverwijzing naar een ander adres. De activeringspagina opent alleen op
+  trakt.tv.
 - "Gezien" en cijfers van Trakt lezen nu de hele lijst in plaats van de eerste pagina. Mislukt er
   onderweg iets, dan telt de laatste goede lijst, nooit een halve.
 - Trakt en Simkl krijgen de appnaam en versie mee, verder niets over de gebruiker of het toestel.
-- Een titel op de blokkeerlijst van Seerr heet "Geblokkeerd", in alle 16 talen, en heeft geen
-  aanvraagknop meer. Ook Big P stelt hem niet voor als aanvraag.
+- Een titel op de blokkeerlijst van Jellyseerr of Seerr (versie 2 en hoger) heet "Geblokkeerd", in alle
+  16 talen, en heeft geen aanvraagknop meer. Ook Big P stelt hem niet voor als aanvraag. Bij Overseerr
+  betekent dezelfde code "verwijderd": die titel blijft aan te vragen.
 
 ## [2026-12-22] iPhone-speler: één paneel voor ondertitels, audio en kwaliteit
 

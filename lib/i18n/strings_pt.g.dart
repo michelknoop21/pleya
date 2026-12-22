@@ -1633,6 +1633,7 @@ class _TranslationsTraktPt extends TranslationsTraktEn {
 	@override String connectedAs({required Object username}) => 'Conectado como @${username}';
 	@override String get disconnectConfirm => 'Desconectar conta do Trakt?';
 	@override String get disconnectConfirmBody => 'Pleya deixará de enviar eventos ao Trakt. Você pode reconectar quando quiser.';
+	@override String get disconnectUnconfirmed => 'Desconectado no Pleya, mas o Trakt não confirmou. Se necessário, remova o Pleya nas configurações do Trakt.';
 	@override String get scrobble => 'Scrobbling em tempo real';
 	@override String get scrobbleDescription => 'Envia eventos de reprodução, pausa e parada ao Trakt durante a exibição.';
 	@override String get watchedSync => 'Sincronizar status de assistido';
@@ -3643,6 +3644,7 @@ extension on TranslationsPt {
 			'trakt.connectedAs' => ({required Object username}) => 'Conectado como @${username}',
 			'trakt.disconnectConfirm' => 'Desconectar conta do Trakt?',
 			'trakt.disconnectConfirmBody' => 'Pleya deixará de enviar eventos ao Trakt. Você pode reconectar quando quiser.',
+			'trakt.disconnectUnconfirmed' => 'Desconectado no Pleya, mas o Trakt não confirmou. Se necessário, remova o Pleya nas configurações do Trakt.',
 			'trakt.scrobble' => 'Scrobbling em tempo real',
 			'trakt.scrobbleDescription' => 'Envia eventos de reprodução, pausa e parada ao Trakt durante a exibição.',
 			'trakt.watchedSync' => 'Sincronizar status de assistido',

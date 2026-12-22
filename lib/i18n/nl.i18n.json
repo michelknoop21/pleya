@@ -1833,6 +1833,7 @@
     "connectedAs": "Verbonden als @${username}",
     "disconnectConfirm": "Trakt-account loskoppelen?",
     "disconnectConfirmBody": "Pleya stopt met gebeurtenissen naar Trakt sturen. Je kunt altijd opnieuw verbinden.",
+    "disconnectUnconfirmed": "Losgekoppeld in Pleya, maar Trakt heeft dat niet bevestigd. Verwijder Pleya zo nodig in je Trakt-instellingen.",
     "scrobble": "Realtime scrobbling",
     "scrobbleDescription": "Verstuur play-, pauze- en stopgebeurtenissen tijdens afspelen naar Trakt.",
     "watchedSync": "Bekeken-status synchroniseren",

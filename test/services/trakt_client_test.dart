@@ -28,6 +28,19 @@ TrackerSession _session({
   );
 }
 
+class _ClosableClient extends http.BaseClient {
+  _ClosableClient(Future<http.Response> Function(http.Request) handler) : _inner = MockClient(handler);
+
+  final MockClient _inner;
+  bool closed = false;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) => _inner.send(request);
+
+  @override
+  void close() => closed = true;
+}
+
 String _tokenBody({String accessToken = 'access-new', String refreshToken = 'refresh-new'}) {
   return json.encode({
     'access_token': accessToken,
@@ -225,6 +238,8 @@ void main() {
     });
   });
 
+  setUp(TraktClient.debugResetRefreshPause);
+
   group('TraktClient OAuth addresses', () {
     const invalidGrant = '{"error":"invalid_grant","error_description":"session not found"}';
 
@@ -277,8 +292,14 @@ void main() {
       });
     }
 
-    for (final old in [(400, invalidGrant), (404, ''), (410, '')]) {
-      test('the session ends when both addresses are done with it (old: ${old.$1})', () async {
+    for (final old in [
+      (400, invalidGrant),
+      (400, '{"error":"invalid_request"}'),
+      (400, '{"error":"unsupported_grant_type"}'),
+      (401, '{"error":"invalid_client"}'),
+      for (final status in [301, 302, 307, 308, 403, 404, 405, 410, 421, 426, 451]) (status, ''),
+    ]) {
+      test('invalid_grant ends the session unless the old address succeeds (old: $old)', () async {
         final (client, asked, _, invalidated) = build({
           'auth.trakt.tv': (_) => http.Response(invalidGrant, 400),
           'api.trakt.tv': (_) => http.Response(old.$2, old.$1),
@@ -290,8 +311,8 @@ void main() {
       });
     }
 
-    for (final old in [500, 429, 403]) {
-      test('an undecided old address ($old) keeps the session', () async {
+    for (final old in [408, 429, 500, 502, 503]) {
+      test('a passing failure of the old address ($old) keeps the session', () async {
         final (client, _, _, invalidated) = build({
           'auth.trakt.tv': (_) => http.Response(invalidGrant, 400),
           'api.trakt.tv': (_) => http.Response('', old),
@@ -312,7 +333,7 @@ void main() {
       client.dispose();
     });
 
-    for (final status in [500, 502, 429, 307]) {
+    for (final status in [500, 502, 429, 408, 307]) {
       test('a $status is not offered to a second address: the exchange may have happened', () async {
         final (client, asked, _, invalidated) = build({
           'auth.trakt.tv': (_) => http.Response('', status, headers: {'location': 'https://example.invalid/'}),
@@ -330,6 +351,104 @@ void main() {
       expect(asked, ['auth.trakt.tv/oauth/token']);
       expect(invalidated(), 0);
       client.dispose();
+    });
+
+    test('no answer of the old address keeps the session', () async {
+      final (client, _, _, invalidated) = build({
+        'auth.trakt.tv': (_) => http.Response(invalidGrant, 400),
+        'api.trakt.tv': (_) => throw http.ClientException('gone'),
+      });
+      await expectLater(client.refresh(), throwsA(isA<http.ClientException>()));
+      expect(invalidated(), 0);
+      client.dispose();
+    });
+
+    for (final (name, fail) in <(String, FutureOr<http.Response> Function())>[
+      ('a 503', () => http.Response('', 503)),
+      ('a lost connection', () => throw http.ClientException('gone')),
+    ]) {
+      test('five calls while the old address gives $name cost one refresh, for both clients', () async {
+        var posts = 0;
+        var ended = 0;
+        Future<http.Response> answer(http.Request r) async {
+          if (r.url.path != '/oauth/token') return http.Response('', 401);
+          posts++;
+          return r.url.host == 'auth.trakt.tv' ? http.Response(invalidGrant, 400) : await fail();
+        }
+
+        final clients = [
+          for (var i = 0; i < 2; i++)
+            TraktClient(_session(), onSessionInvalidated: () => ended++, httpClient: MockClient(answer)),
+        ];
+        for (var i = 0; i < 5; i++) {
+          await expectLater(clients[i % 2].getUserSettings(), throwsA(isA<Exception>()));
+        }
+        expect(ended, 0);
+        expect(posts, 2, reason: 'one offer to each address');
+
+        TraktClient.debugResetRefreshPause();
+        await expectLater(clients.first.getUserSettings(), throwsA(isA<Exception>()));
+        expect(posts, 4, reason: 'after the pause it is tried again');
+        for (final client in clients) {
+          client.dispose();
+        }
+      });
+    }
+
+    test('a session renewed during the call to the old address is not ended', () async {
+      late final TraktClient client;
+      final (built, _, _, invalidated) = build({
+        'auth.trakt.tv': (_) => http.Response(invalidGrant, 400),
+        'api.trakt.tv': (_) {
+          client.updateSession(_session(accessToken: 'access-2', refreshToken: 'refresh-2'));
+          return http.Response(invalidGrant, 400);
+        },
+      });
+      client = built;
+      expect((await client.refresh()).refreshToken, 'refresh-2');
+      expect(invalidated(), 0);
+      client.dispose();
+    });
+
+    test('a disposed client still hands over the pair of a refresh on the wire, and asks nothing else', () async {
+      final gate = Completer<void>();
+      final sent = Completer<void>();
+      final updates = <TrackerSession>[];
+      final asked = <String>[];
+      final inner = _ClosableClient((r) async {
+        asked.add(r.url.path);
+        sent.complete();
+        await gate.future;
+        return http.Response(_tokenBody(), 200);
+      });
+      final client = TraktClient(
+        _session(),
+        onSessionInvalidated: () {},
+        onSessionUpdated: updates.add,
+        httpClient: inner,
+      );
+      final call = expectLater(client.getUserSettings(), throwsA(isA<http.ClientException>()));
+      await sent.future;
+      client.dispose();
+      expect(inner.closed, isFalse);
+      gate.complete();
+      await call;
+      expect(updates.single.refreshToken, 'refresh-new');
+      expect(asked, ['/oauth/token']);
+      expect(inner.closed, isTrue);
+    });
+
+    test('revoke tells whether Trakt confirmed it', () async {
+      for (final (answer, confirmed) in <(http.Response Function(), bool)>[
+        (() => http.Response('', 200), true),
+        (() => http.Response('', 401), false),
+        (() => http.Response('', 503), false),
+        (() => throw http.ClientException('gone'), false),
+      ]) {
+        final (client, _, _, _) = build({'auth.trakt.tv': (_) => answer()});
+        expect(await client.revoke(), confirmed);
+        client.dispose();
+      }
     });
 
     test('a session that was renewed meanwhile is not refreshed at the old address', () async {
