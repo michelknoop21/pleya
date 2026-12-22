@@ -8,7 +8,7 @@ name: CI - Server en Web
 # draaiende server) blijven bewust lokaal en bij de release, want die vragen
 # een stack en niet een runner.
 #
-# Beide jobs houden een vaste checknaam en draaien ook als `changes` zelf
+# Alle jobs houden een vaste checknaam en draaien ook als `changes` zelf
 # faalt (`if: !cancelled()`), het paths-filter zit binnenin. Alleen een
 # geannuleerde run slaat ze over: met `always()` overleefden ze de annulering
 # door een nieuwe push en draaiden ze, omdat `changes` dan geen succes meldt,
@@ -48,13 +48,14 @@ jobs:
     outputs:
       server: ${{ steps.filter.outputs.server }}
       web: ${{ steps.filter.outputs.web }}
+      relay: ${{ steps.filter.outputs.relay }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - name: Welke van de twee is geraakt?
+      - name: Welke onderdelen zijn geraakt?
         id: filter
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
@@ -99,6 +100,14 @@ jobs:
             echo "web=true" >> "$GITHUB_OUTPUT"
           else
             echo "web=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          # De relay achter ice.pleya.app: een eigen Go-module in server/, los
+          # van pleya_server/.
+          if match '^(server/|scripts/ci_changed_files\.sh$|\.github/workflows/server-web\.yml$)'; then
+            echo "relay=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "relay=false" >> "$GITHUB_OUTPUT"
           fi
           cat "$GITHUB_OUTPUT"
 
@@ -202,3 +211,56 @@ jobs:
       - if: ${{ needs.changes.result == 'success' && needs.changes.outputs.web == 'false' }}
         name: Niets te draaien
         run: echo "pleya_web en het protocol zijn niet geraakt."
+
+  relay:
+    name: Relay
+    needs: changes
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - if: ${{ needs.changes.result != 'success' || needs.changes.outputs.relay != 'false' }}
+        name: Checkout code
+        uses: actions/checkout@v7
+
+      - if: ${{ needs.changes.result != 'success' || needs.changes.outputs.relay != 'false' }}
+        name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+
+      # Anders test deze job op een andere Go dan de container die op de NAS
+      # gebouwd wordt.
+      - if: ${{ needs.changes.result != 'success' || needs.changes.outputs.relay != 'false' }}
+        name: Go-versie gelijk aan de Dockerfile
+        working-directory: server
+        run: |
+          set -euo pipefail
+          mod="$(sed -n 's/^go //p' go.mod)"
+          image="$(sed -nE 's/^FROM golang:([0-9.]+)-.*@sha256:.*/\1/p' Dockerfile)"
+          echo "go.mod: $mod, Dockerfile: $image"
+          if [ -z "$mod" ] || [ "$mod" != "$image" ]; then
+            echo "::error::server/go.mod en server/Dockerfile noemen niet dezelfde Go-versie, of het beeld staat niet op een digest"
+            exit 1
+          fi
+
+      - if: ${{ needs.changes.result != 'success' || needs.changes.outputs.relay != 'false' }}
+        name: go vet
+        working-directory: server
+        run: go vet ./...
+
+      - if: ${{ needs.changes.result != 'success' || needs.changes.outputs.relay != 'false' }}
+        name: go build
+        working-directory: server
+        run: CGO_ENABLED=0 go build -o /dev/null .
+
+      # De tests draaien op loopback en raken ice.pleya.app niet.
+      - if: ${{ needs.changes.result != 'success' || needs.changes.outputs.relay != 'false' }}
+        name: go test
+        working-directory: server
+        run: go test -race ./...
+
+      - if: ${{ needs.changes.result == 'success' && needs.changes.outputs.relay == 'false' }}
+        name: Niets te draaien
+        run: echo "server is niet geraakt."

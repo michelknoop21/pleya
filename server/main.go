@@ -1424,15 +1424,9 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func main() {
-	addr := flag.String("addr", ":8080", "Listen address")
-	logDir := flag.String("log-dir", "/data/logs", "Directory for log file storage")
-	posterDir := flag.String("poster-dir", "/data/posters", "Directory for Discord poster storage")
-	stateFile := flag.String("state-file", "/data/rooms.json", "Path to room snapshot file")
-	flag.Parse()
-
-	srv := newServer(*logDir, *stateFile, *posterDir)
-
+// newMux is de volledige routetabel. Los van main, zodat de tests dezelfde
+// tabel gebruiken als de draaiende relay.
+func newMux(srv *Server) *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/relay", srv.handleWS)
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
@@ -1444,8 +1438,19 @@ func main() {
 	mux.HandleFunc("/posters", srv.handlePostPosters)
 	mux.HandleFunc("/posters/", srv.handleGetPosters)
 	registerOAuthRoutes(mux, srv.oauth)
+	return mux
+}
 
-	httpSrv := &http.Server{Addr: *addr, Handler: mux}
+func main() {
+	addr := flag.String("addr", ":8080", "Listen address")
+	logDir := flag.String("log-dir", "/data/logs", "Directory for log file storage")
+	posterDir := flag.String("poster-dir", "/data/posters", "Directory for Discord poster storage")
+	stateFile := flag.String("state-file", "/data/rooms.json", "Path to room snapshot file")
+	flag.Parse()
+
+	srv := newServer(*logDir, *stateFile, *posterDir)
+
+	httpSrv := &http.Server{Addr: *addr, Handler: newMux(srv)}
 
 	serveErr := make(chan error, 1)
 	go func() {
