@@ -51,7 +51,14 @@ Alle films/series.
 | 14 | Seerr-beschikbaarheid filtert alleen de geladen pagina's | `seerr_discover_screen.dart:754-758` |
 | 15 | "Afgewezen" bij aanvragen wordt aangeboden en geeft altijd "niet ondersteund" | `seerr_requests_screen.dart:270-278` |
 
-Eerst live meten, dan pas wijzigen: of Plex in Alle films/series de genrenaam of het id verwacht
+Stand op 22 december 2026, alles als concept-PR en niet gemerged:
+
+- Punt 1, 2 en 12 (de sortering; het ontbrekende sorteermenu niet) staan in #768, samen met een labelfilter op Pleya Server dat op dezelfde manier wegviel als de jaarfilter.
+- Punt 4, 7 en 8 staan in #770.
+- Punt 5 en 6 zijn geen fout maar een vastgelegde keuze: de code zegt bij `initialFilterOverride` dat een bewuste wijziging tijdens zo'n bezoek wordt bewaard "like any other". Ze zijn daarom keuze F10 geworden.
+- Punt 13 wacht op een meting: de samenvoeging gaat ervan uit dat elke server in dezelfde volgorde aanlevert als de sleutel van de client. Wie de sleutel wijzigt zonder te weten hoe Plex en Jellyfin "Élite" sorteren, verplaatst de fout.
+
+Eerst live meten, dan pas wijzigen: hoe Plex, Jellyfin en Emby een titel met accenten en een niet-Latijnse titel sorteren (punt 13); welke waarde de bibliotheek-filtersheet voor een Plex-genre bewaart, id of naam (punt 3); of Plex in Alle films/series de genrenaam of het id verwacht
 (de bibliotheek stuurt het id, de samengevoegde catalogus de naam), en of Jellyfin en Emby de
 audiotaalfilter uitvoeren.
 
@@ -68,6 +75,7 @@ audiotaalfilter uitvoeren.
 | F7 | Zoeken binnen lange waardelijsten (acteur, regisseur, jaar, genre)? | Ja, vanaf twintig waarden |
 | F8 | Kijklijst, Seerr en hub onthouden hun keuze per profiel? | Ja voor kijklijst en Seerr; een hub niet |
 | F9 | iPad en desktop krijgen het samengevoegde Alle films/series? | Ja, dat is unified-first; het is wel een eigen stuk werk |
+| F10 | Een bibliotheek op tv of "Alle" van een eigen Home-rij opent Alle films/series met een tijdelijke filter. Nu wordt een wijziging tijdens dat bezoek je vaste keuze, met de bibliotheekbeperking erbij, en "Filters wissen" heft ook die beperking op. Moet dat zo blijven? | Nee. Wijzigingen tijdens zo'n bezoek gelden voor dat bezoek, en wissen brengt je terug naar de filter waarmee je binnenkwam |
 
 ## Fase 3: wat Plex heeft en Pleya niet
 
@@ -87,8 +95,8 @@ audiotaalfilter uitvoeren.
 
 ## Volgorde
 
-1. Fase 1 in drie branches: logica (1, 2, 3, 10, 11, 13), bibliotheek en hub (4, 7, 8, 9, 12), en
-   de catalogusstate (5, 6). Seerr (14, 15) apart onder A-21. Elke fout krijgt eerst een test die
+1. Fase 1 in twee branches: logica (1, 2, 3, 10, 11, 12, 13) en bibliotheek en hub (4, 7, 8, 9).
+   De catalogusstate (5, 6) volgt na keuze F10. Seerr (14, 15) apart onder A-21. Elke fout krijgt eerst een test die
    hem reproduceert.
 2. De twee live metingen.
 3. Fase 2 na Michels keuzes, met een voorstel in beeld voor telefoon, iPad en tv.
