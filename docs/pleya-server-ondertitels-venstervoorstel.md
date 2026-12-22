@@ -240,6 +240,10 @@ wachtzin blijft het weg (`pleya_server/internal/backup/archive.go:67-69`,
 Eén bestand `/config/opensubtitles.key`, rechten 0600, met alleen de API-sleutel. Atomair
 geschreven (tijdelijk bestand, dan hernoemen), zoals de ondertekensleutel.
 
+De indeling is een JSON-object met een versie en benoemde velden: `{"version": 1, "api_key": "..."}`.
+De lezer negeert velden die hij niet kent. Variant B (hoofdstuk 9) kan er zo later een veld voor het
+token naast zetten zonder het bestand om te zetten, en een oudere binary leest zo'n bestand nog.
+
 - Het valt door naam en rechten onder `isSecret`. In een back-up gaat het versleuteld mee of
   blijft het weg. Er is geen nieuwe back-upcode nodig.
 - Het staat niet in de database, niet in `server_settings` en niet in een omgevingsvariabele. Het
@@ -448,8 +452,8 @@ nieuwe codes. Bestaande codes houden hun betekenis en bestaande routes krijgen g
 | 409 | `subtitles.no_match` | nee | Geen bevestigde match of geen afleveringsnummer |
 | 409 | `subtitles.result_expired` | nee | `file_id` hoort niet bij een onthouden zoekresultaat voor deze titel. Opnieuw zoeken helpt |
 | 429 | `subtitles.limit_reached` | ja | Met `Retry-After` en `details.scope`: `server` (eigen daglimiet), `provider` (quotum van de dienst) of `rate` (snelheidsgrens). Bij de eerste twee ook `details.reset_at` |
-| 503 | `subtitles.provider_unavailable` | ja | Tijdslimiet, storing, of een geweigerd adres of redirect |
-| 502 | `subtitles.file_rejected` | nee | Het opgehaalde bestand haalt de controle uit 6.2 niet. Herhalen kost quotum en helpt niet |
+| 503 | `subtitles.provider_unavailable` | ja | Tijdslimiet of storing bij de dienst |
+| 502 | `subtitles.file_rejected` | nee | Een link, adres of redirect is geweigerd (6.1), of het opgehaalde bestand haalt de controle uit 6.2 niet. De ophaalactie is dan al geteld; herhalen kost quotum en helpt niet. De code komt in `last_error` |
 | 507 | `storage.full` (bestaand) | nee | De totaalgrens of de schijf is vol |
 
 `503` en herhaalbaar volgt de bestaande `library.artwork_source_unavailable`
@@ -504,7 +508,8 @@ Er zijn twee gescheiden HTTP-clients. Ze delen geen transport, geen cookies en g
   `Authorization`, `WWW-Authenticate` en cookies weg. `Api-Key` reist dus mee, hoe hij ook gezet
   is. Daarom weigert de API-client elke redirect naar een andere host.
 - **Geen redirect van de ene lijst naar de andere.** Een API-antwoord dat doorverwijst naar de
-  bestandshost of waar dan ook is `subtitles.provider_unavailable`.
+  bestandshost of waar dan ook is `subtitles.file_rejected`: niet herhaalbaar, en zichtbaar in
+  `last_error`. Hetzelfde geldt voor een geweigerde `link` en een geweigerd adres.
 - **De enige overgang tussen de twee is uitdrukkelijk.** De server leest `link` uit de JSON van
   `POST /download`, ontleedt hem en geeft hem als nieuwe aanvraag aan de bestandsclient. Dat is
   geen HTTP-redirect. De link wordt nooit bewaard, gelogd of aan een client gegeven.
@@ -544,17 +549,22 @@ De server bewaart nooit de ontvangen bytes. Hij ontleedt het bestand en schrijft
 
 **Ontleden en opnieuw schrijven:**
 
-- Alleen blokken met een geldige tijdregel (`uu:mm:ss,mmm --> uu:mm:ss,mmm`) tellen. Eindtijd na
-  begintijd, hoogstens 60 seconden per blok, geen tijdcode boven 24 uur. Alles na de eindtijd op de
-  tijdregel (positiecoördinaten) valt weg.
-- Hoogstens 10.000 blokken, 4 regels per blok en 200 tekens per regel. Een bestand daarboven wordt
-  geweigerd, niet afgekapt.
+- Alleen blokken met een geldige tijdregel (`uu:mm:ss,mmm --> uu:mm:ss,mmm`) tellen. Een blok met
+  een eindtijd voor of gelijk aan de begintijd, of met een tijdcode boven 24 uur, wordt weggelaten.
+  Alles na de eindtijd op de tijdregel (positiecoördinaten) valt weg.
+- Een los blok dat een grens overschrijdt weigert niet het hele bestand; de ophaalactie is dan al
+  geteld. Een blok langer dan 60 seconden wordt ingekort tot 60 seconden. Een regel langer dan 200
+  tekens wordt afgekapt op 200. Regels na de vierde in een blok vallen weg.
+- Geweigerd wordt alleen op het totaal: meer dan 10.000 blokken, of geen blok over.
 - **Alle opmaak eruit.** Elke tag tussen `<` en `>` valt weg, ook `<i>`, `<b>` en `<font ...>`.
   Elk blok tussen `{` en `}` valt weg, ook `{\an8}` en andere ASS-codes. Een losse backslash-code
-  (`\N`, `\h`) wordt een spatie. Stuurtekens (C0 en C1 behalve het regeleinde) en
-  richtingstekens (bidi-overrides) vallen weg. Een blok zonder overgebleven tekst vervalt.
+  (`\N`, `\h`) wordt een spatie. Daarna valt elk overgebleven teken `<`, `>`, `{`, `}` en elke
+  backslash weg, ook ongepaard (`<font` zonder sluiting, `{\an8` zonder accolade). De eis is het
+  resultaat: deze tekens komen in het bewaarde bestand niet voor. Stuurtekens (C0 en C1 behalve
+  het regeleinde) en richtingstekens (bidi-overrides) vallen weg. Een blok zonder overgebleven
+  tekst vervalt.
 - De uitvoer is vast: UTF-8 zonder BOM, regeleinde LF, eigen doorlopende volgnummers, tijdcodes in
-  de eigen notatie, tekstregels. Minder dan één blok over: geweigerd.
+  de eigen notatie, tekstregels.
 
 Kaal is een keuze. Cursief gaat verloren. Daar staat tegenover dat er geen witte lijst is om te
 omzeilen: ffmpeg en mpv vertalen `<font face/size/color>` en `{\...}` uit een SRT naar
@@ -615,9 +625,9 @@ Elke controle is een test die rood staat zonder de maatregel.
 | 10 | Een JSON-antwoord van meer dan 1 MiB wordt afgebroken |
 | 11 | Een bestand van 1 MiB plus één byte wordt geweigerd; een gzip-gecodeerd antwoord dat tot 1 GiB uitpakt stopt bij de grens en bewaart niets |
 | 12 | Een zip, een gzip-bestand, een binair bestand, ongeldige UTF-8 en een tekst zonder tijdcodes worden elk geweigerd |
-| 13 | Een vijandig SRT met `<font size="9999" face="x\fs500">`, `{\an8}`, `{\p1}`, `\N`, stuurtekens en bidi-tekens levert een bewaard bestand waarin `<`, `{` en backslash niet voorkomen |
-| 14 | Elk van deze wordt geweigerd: 10.001 blokken, 5 regels in een blok, een regel van 201 tekens, eindtijd voor begintijd, een blok van 61 seconden, een tijdcode boven 24 uur |
-| 15 | Burn-in: een omzetting met het bewaarde resultaat van het bestand uit 13, en met een bestand precies op elke grens uit 14, rondt af binnen de bestaande tijdslimiet. Draait in de testimage met de gepinde ffmpeg |
+| 13 | Een vijandig SRT met `<font size="9999" face="x\fs500">`, `{\an8}`, `{\p1}`, `\N`, een ongepaarde `<font` en een ongepaarde `{\an8`, stuurtekens en bidi-tekens levert een bewaard bestand waarin `<`, `>`, `{`, `}` en backslash niet voorkomen |
+| 14 | Geweigerd met `subtitles.file_rejected`: 10.001 blokken, en een bestand waarvan geen blok overblijft. Niet geweigerd maar gecorrigeerd in het bewaarde bestand: een blok van 61 seconden eindigt na 60 seconden, een regel van 201 tekens telt er 200, een vijfde regel ontbreekt, een blok met eindtijd voor begintijd of een tijdcode boven 24 uur ontbreekt. De test faalt als zo'n bestand wordt geweigerd of ongewijzigd wordt bewaard |
+| 15 | Burn-in: een omzetting met het bewaarde resultaat van het bestand uit 13, en met een bestand precies op elke grens uit 6.2 (10.000 blokken, 4 regels, 200 tekens, 60 seconden), rondt af binnen de bestaande tijdslimiet. Draait in de testimage met de gepinde ffmpeg |
 | 16 | Burn-in en levering weigeren een bestand waarvan de `sha256` niet meer klopt |
 | 17 | Een antwoord met `file_name` `../../config/token-signing.key`, met een absoluut pad en met een `Content-Disposition` levert een bestand met een eigen UUID-naam in `/config/subtitles`, en niets daarbuiten |
 | 18 | Een dienst die nooit antwoordt, en een die het bestand druppelt, breken af binnen de tijdslimiet |
@@ -704,7 +714,7 @@ B is een eigen venster met een eigen voorstel en review. Het voegt alleen toe:
 | Uitloggen | `DELETE /subtitle-provider/session`: token wissen en uitloggen bij de dienst |
 | Status | Nieuw optioneel veld `account_state` op `SubtitleProviderStatus`: `none`, `active`, `expired`, unknown-safe |
 | Hosts | `vip-api.opensubtitles.com` op de lijst van de API-client. `base_url` uit het inlogantwoord telt alleen als het exact een naam op die lijst is |
-| Opslag | Het token in hetzelfde sleutelbestand |
+| Opslag | Het token als extra veld in hetzelfde sleutelbestand; de indeling uit 4.2 verdraagt dat zonder omzetting |
 
 Gedrag in B:
 
@@ -728,7 +738,7 @@ een proef met Michels account. Dat is geen werk voor de bouw van A.
 
 ## 10. Wat van Michel nodig is
 
-Beide rijen staan in [`VOOR-MICHEL.md`](plans/2026-12-21-pleya-afmaken/VOOR-MICHEL.md).
+De drie rijen staan in [`VOOR-MICHEL.md`](plans/2026-12-21-pleya-afmaken/VOOR-MICHEL.md).
 
 1. **Een API-sleutel van OpenSubtitles.** Hij maakt een account op opensubtitles.com, maakt in
    zijn profiel een sleutel aan (een "consumer") en voert die zelf in het beheer van de server in,
