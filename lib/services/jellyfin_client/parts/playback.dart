@@ -437,6 +437,7 @@ mixin _JellyfinPlaybackMethods on MediaServerCacheMixin {
       width: width,
       sheetIndex: sheetIndex,
       mediaSourceId: mediaSourceId,
+      isEmby: connection.isEmby,
     );
   }
 

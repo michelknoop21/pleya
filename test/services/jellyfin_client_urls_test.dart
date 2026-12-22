@@ -1519,14 +1519,16 @@ void main() {
       expect(uri.queryParameters['api_key'], 'tok-abc');
     });
 
-    test('buildTrickplayTileUrl wires width, sheet index, api_key, and DeviceId', () {
+    test('buildTrickplayTileUrl wires width, sheet index, ApiKey, and DeviceId', () {
       final url = client.buildTrickplayTileUrl('item-99', 320, 4);
       final uri = Uri.parse(url);
 
       expect(uri.scheme, 'https');
       expect(uri.host, 'jf.example.com');
       expect(uri.path, '/Videos/item-99/Trickplay/320/4.jpg');
-      expect(uri.queryParameters['api_key'], 'tok-abc');
+      // Jellyfin 12 answers `api_key` with a 401 on this route by default.
+      expect(uri.queryParameters['ApiKey'], 'tok-abc');
+      expect(uri.queryParameters.containsKey('api_key'), isFalse);
       expect(uri.queryParameters['DeviceId'], 'dev-xyz');
       expect(uri.queryParameters.containsKey('MediaSourceId'), isFalse);
     });
@@ -3710,6 +3712,18 @@ void main() {
       isEmby: true,
       createdAt: DateTime.fromMillisecondsSinceEpoch(0),
     );
+
+    test('buildTrickplayTileUrl keeps api_key: Emby answers ApiKey with a 401', () {
+      final scoped = JellyfinClient.forTesting(
+        connection: emby,
+        httpClient: MockClient((_) async => http.Response('{}', 200)),
+      );
+      addTearDown(scoped.close);
+
+      final params = Uri.parse(scoped.buildTrickplayTileUrl('item-99', 320, 0)).queryParameters;
+      expect(params['api_key'], 'tok-abc');
+      expect(params.containsKey('ApiKey'), isFalse);
+    });
 
     test('user-scoped routes use the /Users/{id} form Emby still serves', () async {
       final captured = <Uri>[];
