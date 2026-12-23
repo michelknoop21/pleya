@@ -54,6 +54,10 @@ ALLOW_MERGES=(
   "0b9699ec0c6e174a9f03fe52ad633149d61addf8 docs/RELEASES.md # gegenereerd blok, daarna opnieuw gegenereerd met gen_release_notes.sh"
   "0b9699ec0c6e174a9f03fe52ad633149d61addf8 docs/CHANGELOG.md # entries uit d4af0122 hersteld in 778315dc"
   "0b9699ec0c6e174a9f03fe52ad633149d61addf8 STATUS.md # secties uit d4af0122 hersteld in 778315dc"
+  # Gestapelde PR, geen verlies: main kreeg deze masterlijst uit #777 (2db0a39ae, blob
+  # f0f82f58c, byte-identiek op main) en die commit is een voorouder van deze branch. De
+  # merge heeft twee merge-bases; de controle rekent met de oudste en ziet daardoor twee kanten.
+  "a8f8067b72024141394569de5371e35c4afc4f9c docs/PLEYA-SERVER-MASTERLIST.md # vals alarm bij gestapelde PR #780, main-kant is #777 en zat al in de branch"
 )
 
 PASS=0
