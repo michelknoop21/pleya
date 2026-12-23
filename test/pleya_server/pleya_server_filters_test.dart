@@ -114,6 +114,21 @@ void main() {
       expect(server.requests.any((r) => r.contains('year=82')), isFalse);
     });
 
+    // A decade with a year outside it reaches the client as year 0.
+    test('years that cannot go on the wire answer nothing, not the whole library', () async {
+      client = await connected();
+      final before = server.requests.length;
+      expect(await titles(const LibraryQuery(years: [0])), isEmpty);
+      expect(server.requests.length, before, reason: 'no request should go out at all');
+    });
+
+    test('a label filter, which the server does not have, answers nothing', () async {
+      client = await connected();
+      final before = server.requests.length;
+      expect(await titles(const LibraryQuery(tags: ['kids'])), isEmpty);
+      expect(server.requests.length, before);
+    });
+
     test('a cursor for one filter set is not reused for another', () async {
       client = await connected();
       await client.fetchLibraryPagedContent('lib-films', query: const LibraryQuery(limit: 1, genres: ['sci-fi']));
