@@ -28,7 +28,7 @@ Eén onafhankelijke ronde op de exacte diff: geen Critical, vijf Important. Verw
 - Een opgeslagen HDR of Regisseur draaide bij elke opening eerst ongefilterd. Het antwoord wordt nu bewaard, en zonder bewaard antwoord wacht de pagina er hooguit drie seconden op.
 - De regel onder de chips noemde de nieuwe keuzes niet.
 - De wizard voor eigen rijen kon sorteervelden opslaan die de rijlader zonder navraag naar een Plex-server stuurt. De wizard houdt nu zijn vijf velden.
-- Besluit DEC-XXX (één aanbod) en registerrij 04 zijn bijgewerkt.
+- Besluit DEC-218 (één aanbod) en registerrij 04 zijn bijgewerkt.
 
 Deze fixronde is niet opnieuw nagelezen.
 

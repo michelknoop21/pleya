@@ -64,7 +64,7 @@ audiotaalfilter uitvoeren.
 
 ## Fase 2: één bediening (keuzes voor Michel)
 
-Gekozen door Michel op 22 december 2026, volgens de aanbeveling: F1, F2, F3 en F10. F10 is gebouwd in concept-PR #772 (besluit DEC-XXX, catalogusbezoek). F4 tot en met F9 staan nog open.
+Gekozen door Michel op 22 december 2026, volgens de aanbeveling: F1, F2, F3 en F10. F10 is gebouwd in concept-PR #772 (besluit DEC-217, catalogusbezoek). F4 tot en met F9 staan nog open.
 
 | # | Vraag | Aanbeveling |
 | --- | --- | --- |
