@@ -39,6 +39,8 @@ const (
 	// wordt nooit door de artworkladder verkleind (die levert JPEG), dus de maat
 	// van de provider is de maat op de lijn.
 	logoSize = "w500"
+	// Een logo gaat ongewijzigd naar de client; 500 breed past ruim hierin.
+	maxLogoBytes = 1 << 20
 )
 
 // ErrRateLimited meldt een 429 van de provider met het gevraagde wachten.
@@ -245,7 +247,14 @@ func (c *TMDB) Search(ctx context.Context, kind, title string, year *int) ([]Sea
 	return out, nil
 }
 
+// tmdbDetails is het detailantwoord: de velden die de match dragen
+// (tmdbDetailsCore) en de gegevens van golf 2 (tmdbFacts).
 type tmdbDetails struct {
+	tmdbDetailsCore
+	tmdbFacts
+}
+
+type tmdbDetailsCore struct {
 	// ID is het nummer waarover het antwoord gaat. Alleen een antwoord dat het
 	// gevraagde nummer noemt levert de gegevens van tmdb_facts.go.
 	ID           int    `json:"id"`
@@ -269,7 +278,21 @@ type tmdbDetails struct {
 			Rating  string `json:"rating"`
 		} `json:"results"`
 	} `json:"content_ratings"`
-	tmdbFacts
+}
+
+// UnmarshalJSON leest de velden van golf 2 apart van de rest. Wijkt daar één
+// type af van wat tmdb_facts.go verwacht, dan kost dat alleen die gegevens: de
+// match, de samenvatting en de afbeeldingen blijven werken.
+func (d *tmdbDetails) UnmarshalJSON(raw []byte) error {
+	*d = tmdbDetails{}
+	if err := json.Unmarshal(raw, &d.tmdbDetailsCore); err != nil {
+		return err
+	}
+	var facts tmdbFacts
+	if err := json.Unmarshal(raw, &facts); err == nil {
+		d.tmdbFacts = facts
+	}
+	return nil
 }
 
 // ratingCountries is de voorkeursvolgorde voor de kijkwijzer: eerst het land van
@@ -365,7 +388,11 @@ func (c *TMDB) Image(ctx context.Context, kind, ref string) ([]byte, string, err
 	if !strings.HasPrefix(ref, "/") || strings.Contains(ref, "..") || strings.ContainsAny(ref, "?#\\") {
 		return nil, "", errors.New("onbruikbare afbeeldingsverwijzing")
 	}
-	body, ctype, err := c.get(ctx, c.image, "/"+size+ref, nil, "image/*", maxImageBytes)
+	limit := int64(maxImageBytes)
+	if kind == "logo" {
+		limit = maxLogoBytes
+	}
+	body, ctype, err := c.get(ctx, c.image, "/"+size+ref, nil, "image/*", limit)
 	if err != nil {
 		return nil, "", err
 	}

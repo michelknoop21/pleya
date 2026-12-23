@@ -1031,8 +1031,10 @@ Regels:
 1. **Alles hoort bij de toegepaste match.** `audience_rating`, `tagline`, `original_title`,
    `studios`, `countries`, `artwork.logo_id` en de sleutels `imdb` en `tvdb` staan alleen op
    `kind: movie` en `kind: show`, en alleen zolang de match waaronder de server ze ophaalde de
-   toegepaste is (`applied_external_ids`, 9.4b). Kiest de beheerder een andere titel of wijst hij de
-   match af, dan zijn ze meteen weg, niet pas na de volgende ronde.
+   toegepaste is (`applied_external_ids`, 9.4b). Kiest de beheerder een andere titel, dan zijn ze
+   meteen weg, niet pas na de volgende ronde; alleen het logo blijft, net als de poster en
+   `applied_external_ids`, tot de ronde de nieuwe match publiceert. Wijst hij de match af, dan is
+   alles meteen weg, ook het logo.
 2. **De waarden zijn die van de laatste geslaagde metadataronde.** De server ververst ze niet op een
    vast ritme; een cijfer kan dus achterlopen op de catalogus. Mislukt een verversing, dan zijn de
    velden van regel 1 behalve het logo `null` tot de volgende geslaagde ronde, terwijl
@@ -1051,7 +1053,12 @@ Regels:
    komt via `GET /artwork/{artwork_id}` met dezelfde rechten als een poster, en nooit op maat
    (hoofdstuk 11). De server kiest het logo in zijn eigen taal, anders het Engelse, anders een
    zonder taal. Zonder logo toont een client de titel als tekst.
-6. **Personen.** Komt `people` van TMDB, dan draagt een persoon `external_ids.tmdb`: een
+6. **Personen.** Cast en makers komen uit de `.nfo` waar een `.nfo` ze levert; TMDB vult `people`
+   alleen voor een titel zonder `.nfo` of met een `.nfo` zonder cast en makers
+   ([DEC-153](DECISIONS.md) punt 3 geldt ongewijzigd). De cast van een titel met een `.nfo`-cast
+   verandert door dit voorstel dus niet. Een lijst van TMDB gaat alleen mee op het detail
+   (`GET /items/{item_id}`); in een lijst van items is `people` dan `null`, zoals het vóór dit
+   voorstel was. Komt `people` van TMDB, dan draagt een persoon `external_ids.tmdb`: een
    persoonsnummer, een andere reeks dan die van titels. Een naam uit een `.nfo` of uit een
    handmatig bewerkte lijst heeft geen nummer, en de server zoekt er geen bij op naam. De lijst
    bevat hooguit twintig acteurs en per andere rol hooguit vijf namen. De rol `producer` is nieuw;
@@ -1125,8 +1132,8 @@ mediabestanden op schijf staan. Providers komen in PS-7, en een client hoort tot
 plaatshouder te tonen.
 
 Een titellogo (`artwork.logo_id`, 9.4d) wordt nooit op maat geleverd: een afgeleide maat is JPEG en
-zou de doorzichtige achtergrond vullen. Met of zonder `width` is het antwoord het origineel, hooguit
-500 pixels breed, met het type van de bron.
+zou de doorzichtige achtergrond vullen. Met of zonder `width` is het antwoord het origineel, bij de
+bron opgevraagd op 500 pixels breed en hooguit 1 MiB groot, met het type van de bron.
 
 ---
 

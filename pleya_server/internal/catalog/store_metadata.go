@@ -344,10 +344,11 @@ func applyMetadata(ctx context.Context, tx pgx.Tx, itemID id.ID, provider string
 
 	// Een veld is schrijfbaar als niemand het zette, of als de nieuwe bron minstens
 	// even zwaar weegt als de huidige. Rang: handmatig, dan een provider in de
-	// servertaal, dan een sidecar (DEC-153).
+	// servertaal, dan een sidecar (DEC-153); voor cast en makers gaat de sidecar
+	// vóór de provider (fieldRank).
 	free := func(field string) bool {
 		src, set := sources[field]
-		return !set || sourceRank(provider) >= sourceRank(src)
+		return !set || fieldRank(field, provider) >= fieldRank(field, src)
 	}
 
 	if d.Summary != "" && free("summary") {
@@ -410,6 +411,16 @@ func sourceRank(src string) int {
 	default:
 		return 20
 	}
+}
+
+// fieldRank is sourceRank per veld. Eén uitzondering: cast en makers komen uit
+// de .nfo waar een .nfo ze levert (DEC-153 punt 3), dus voor people gaat de
+// sidecar vóór de provider. De provider vult people alleen als geen .nfo dat deed.
+func fieldRank(field, src string) int {
+	if field == "people" && src == SourceNFO {
+		return 30
+	}
+	return sourceRank(src)
 }
 
 // attachMetadata leest beschrijving, artwork en identiteitsbewijs in één

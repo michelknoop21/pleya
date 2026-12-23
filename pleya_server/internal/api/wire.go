@@ -742,11 +742,27 @@ func mapPage(p catalog.Page, total *int) ItemPage {
 		TotalEstimate: total,
 	}
 	for _, it := range p.Items {
-		out.Items = append(out.Items, mapItem(it))
+		out.Items = append(out.Items, mapListItem(it))
 	}
 	if p.NextCursor != "" {
 		c := p.NextCursor
 		out.NextCursor = &c
+	}
+	return out
+}
+
+// mapListItem is mapItem voor een item in een lijst. Een castlijst die van de
+// provider komt (herkenbaar aan een persoonsnummer) gaat alleen op het detail
+// mee: tot twintig acteurs en vijftien makers per titel zou elke lijstpagina
+// honderden kilobytes groter maken dan ze was. Een lijst uit een .nfo of van de
+// beheerder gaat mee zoals altijd.
+func mapListItem(it catalog.Item) Item {
+	out := mapItem(it)
+	for _, p := range it.People {
+		if p.TMDBID > 0 {
+			out.People = nil
+			break
+		}
 	}
 	return out
 }

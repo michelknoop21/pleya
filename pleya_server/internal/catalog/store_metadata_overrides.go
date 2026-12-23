@@ -244,7 +244,12 @@ func (s *Store) DeleteMetadataOverride(ctx context.Context, itemID id.ID, field 
 	}
 	source := ""
 	var value json.RawMessage
-	for _, src := range []string{ProviderTMDB, SourceNFO, "scanner"} {
+	order := []string{ProviderTMDB, SourceNFO, "scanner"}
+	if field == "people" {
+		// Cast en makers: de .nfo gaat vóór de provider (fieldRank).
+		order = []string{SourceNFO, ProviderTMDB, "scanner"}
+	}
+	for _, src := range order {
 		v, known := layers[src][field]
 		if !known {
 			continue

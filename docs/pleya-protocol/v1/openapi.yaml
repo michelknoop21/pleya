@@ -3472,7 +3472,7 @@ paths:
 
         De lijst bevat alleen titels uit bibliotheken die de aanvrager mag
         zien. Gewone itemobjecten, gesorteerd op titel; de rol van de persoon
-        staat in `people` van elk item. Een nummer dat in geen zichtbare titel
+        staat in `people` op het detail van elk item. Een nummer dat in geen zichtbare titel
         voorkomt geeft een lege lijst en geen 404: het antwoord zegt niet of
         de persoon voorkomt in een bibliotheek die de aanvrager niet ziet. De
         route levert geen biografie, geboortedatum of portret.
@@ -3481,7 +3481,7 @@ paths:
           in: path
           required: true
           description: "Het persoonsnummer als `tmdb:<getal>`. Een andere vorm is een 404."
-          schema: { type: string, pattern: "^tmdb:[1-9][0-9]{0,9}$" }
+          schema: { type: string, pattern: "^tmdb:[1-9][0-9]{0,8}$" }
         - $ref: "#/components/parameters/Limit"
         - $ref: "#/components/parameters/Cursor"
       responses:
@@ -3745,7 +3745,8 @@ paths:
 
         Een titellogo (`artwork.logo_id`) wordt nooit op maat geleverd: een
         trede is JPEG en zou de doorzichtige achtergrond vullen. Met of zonder
-        `width` is het antwoord het origineel, hooguit 500 pixels breed, met
+        `width` is het antwoord het origineel, bij de bron opgevraagd op 500
+        pixels breed en hooguit 1 MiB groot, met
         het type van de bron (in de regel `image/png`).
 
         Onder `capabilities.push_rich_content` accepteert deze route naast het
@@ -5980,8 +5981,13 @@ components:
             Cast en crew in de volgorde van de bron. Een persoon is een naam met
             een rol; sommige dragen daarnaast een nummer bij een externe
             catalogus (`Person.external_ids`). Een client laat een persoon met
-            een onbekende rol weg. Komt de lijst van TMDB, dan bevat ze hooguit
-            twintig acteurs en per andere rol hooguit vijf namen.
+            een onbekende rol weg. De lijst komt uit de `.nfo` van de titel als
+            die cast of makers noemt; alleen anders vult de server haar uit de
+            toegepaste TMDB-match. Komt de lijst van TMDB, dan bevat ze hooguit
+            twintig acteurs en per andere rol hooguit vijf namen, en gaat ze
+            alleen mee op het detail (`GET /items/{item_id}`): in een lijst van
+            items is `people` dan `null`. Een lijst uit een `.nfo` of van de
+            beheerder gaat overal mee.
         duration_ms:
           oneOf:
             - { $ref: "#/components/schemas/DurationMs" }

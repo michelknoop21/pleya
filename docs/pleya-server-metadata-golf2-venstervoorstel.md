@@ -23,17 +23,19 @@ Stand vóór dit voorstel (`pleya_server/internal/metadata/`, regelnummers van d
 
 | Aanvraag | Waar | Wat hij bewaarde |
 | --- | --- | --- |
-| `GET /search/movie` of `/search/tv` | `tmdb.go:213` `Search` | het nummer van de treffer; de alternatieven voor de beheerder |
-| `GET /movie/{id}` of `/tv/{id}` met `append_to_response` | `tmdb.go:288` `Details` | samenvatting, genres, kijkwijzer, verwijzing naar poster en achtergrond |
+| `GET /search/movie` of `/search/tv` | `tmdb.go:215` `Search` | het nummer van de treffer; de alternatieven voor de beheerder |
+| `GET /movie/{id}` of `/tv/{id}` met `append_to_response` | `tmdb.go:311` `Details` | samenvatting, genres, kijkwijzer, verwijzing naar poster en achtergrond |
 | `GET /tv/{id}/season/{n}`, één per seizoen | `tmdb_episodes.go:38` `SeasonEpisodes` | titel, tekst, still, nummer en uitzenddatum per aflevering |
 | `GET /movie/{id}/images` | `tmdb_images.go:27` `Images` | niets; alleen op verzoek van de beheerder in het artworkscherm |
-| afbeelding van het beeldadres van TMDB | `tmdb.go:354` `Image` | poster, achtergrond en still in de artworkcache (`provider_artwork`) |
+| afbeelding van het beeldadres van TMDB | `tmdb.go:377` `Image` | poster, achtergrond en still in de artworkcache (`provider_artwork`) |
 
-Personen kwamen tot nu toe alleen uit een `.nfo`; TMDB leverde er geen.
+Personen kwamen tot nu toe alleen uit een `.nfo`; TMDB leverde er geen. Dat blijft de regel waar
+een `.nfo` cast of makers noemt ([DEC-153](DECISIONS.md) punt 3 geldt ongewijzigd): TMDB vult
+`people` alleen voor een titel zonder `.nfo`, of met een `.nfo` zonder cast en makers.
 
 **Wat dit voorstel extra vraagt.** Alle gegevens van hoofdstuk 3 zitten in het antwoord op de ene
 detailaanvraag die de ronde toch al deed, zodra `append_to_response` vier onderdelen meevraagt
-(`credits`, `images`, `external_ids`, `recommendations`; `tmdb_facts.go:14`, `tmdb.go:297`). Het
+(`credits`, `images`, `external_ids`, `recommendations`; `tmdb_facts.go:14`, `tmdb.go:320`). Het
 antwoord wordt groter en blijft onder de bestaande grens van 2 MiB.
 
 | Gegeven | Extra aanvraag |
@@ -48,8 +50,10 @@ antwoord wordt groter en blijft onder de bestaande grens van 2 MiB.
 
 ## 3. De wijziging
 
-Uitsluitend toevoegend: nieuwe optionele velden, twee nieuwe routes onder een capability, één
-nieuwe enumwaarde in een open enum. `null` en afwezig betekenen overal "onbekend".
+Uitsluitend toevoegend: nieuwe optionele velden, twee nieuwe routes onder een capability, en de
+waarde `producer` in twee enums: de open antwoord-enum `PersonRole`, en de gesloten aanvraag-enum
+`MetadataOverridePerson.role` (een server mag daar meer aannemen; een oudere webbundel kan een lijst
+met een producent niet opnieuw opslaan). `null` en afwezig betekenen overal "onbekend".
 
 | Veld of route | Vorm | Herkomst | `null` of afwezig betekent |
 | --- | --- | --- | --- |
@@ -61,7 +65,7 @@ nieuwe enumwaarde in een open enum. `null` en afwezig betekenen overal "onbekend
 | `Artwork.logo_id` | id voor `GET /artwork/{artwork_id}` | `images.logos`: taal van de server, anders Engels, anders taalloos; alleen rasterbeelden | de server heeft geen logo |
 | `ExternalIds.imdb` | `tt` plus cijfers | `external_ids.imdb_id` van TMDB | onbekend; zie de eerlijkheidsregel hieronder |
 | `ExternalIds.tvdb` | geheel getal | `external_ids.tvdb_id` van TMDB (alleen series) | onbekend |
-| `Person.external_ids` | `{ tmdb }`, een persoonsnummer | `credits` van de toegepaste match | de naam komt uit een `.nfo` of een handmatige lijst; geen persoonspagina |
+| `Person.external_ids` | `{ tmdb }`, een persoonsnummer | `credits` van de toegepaste match, alleen als geen `.nfo` de cast levert; alleen op het detail, in lijsten is zo'n `people` `null` | de naam komt uit een `.nfo` of een handmatige lijst; geen persoonspagina |
 | `PersonRole` waarde `producer` | open enum | crew met de functie "Producer" | n.v.t.; een client die de rol niet kent laat de persoon weg |
 | `GET /items/{item_id}/related` | pagina items | zie hoofdstuk 5 | lege lijst: geen match, geen aanbevelingen of geen treffers |
 | `GET /people/{person}/items` | pagina items, `person` is `tmdb:<getal>` | `people` van de eigen titels | lege lijst: geen zichtbare titel met dat nummer |
@@ -95,7 +99,9 @@ eigen cache. Het logo volgt precies dat pad: soort `logo` in `provider_artwork` 
 verruimt alleen de toegestane soorten), dezelfde rechtencontrole op de bibliotheek van het item,
 nooit een TMDB-adres naar de client. Eén verschil: een logo wordt niet op maat geleverd, want een
 afgeleide maat is JPEG en zou de doorzichtige achtergrond vullen. De server haalt het op 500 pixels
-breed en levert het ongewijzigd. Een vectorlogo (SVG) neemt de server niet aan.
+breed, neemt hooguit 1 MiB aan en levert het ongewijzigd. Mislukt het ophalen, dan komt het logo
+pas bij de volgende verversing van de titel opnieuw aan bod; het zet de titel niet zelf terug in de
+rij. Een vectorlogo (SVG) neemt de server niet aan.
 
 ## 5. Verwante titels: de keuze
 
@@ -143,11 +149,17 @@ aanbevelingen.
 - De gegevens staan in de bestaande kandidaatrij per titel (`metadata_candidates.details`), naast
   wat de ronde daar al bewaarde. De leeskant geeft ze alleen door als die rij de toegepaste match
   beschrijft (`store_metadata_facts.go:36`). Daardoor zijn ze na een andere keuze of een afwijzing
-  meteen weg, zonder aparte opruimstap.
-- Personen lopen door de bestaande veldlaag van `people`, met dezelfde voorrang en sloten als de
-  andere bewerkbare velden. Gevolg: de cast van TMDB gaat vóór namen uit een `.nfo`, zoals de
-  samenvatting van TMDB dat al deed; een handmatige lijst van de beheerder gaat vóór alles en
-  draagt geen persoonsnummers.
+  meteen weg, zonder aparte opruimstap. Het logo volgt de poster: het blijft na een andere keuze tot
+  de ronde de nieuwe match publiceert, en is na een afwijzing meteen weg.
+- Personen lopen door de bestaande veldlaag van `people`, met één eigen voorrangsregel: voor cast
+  en makers gaat de `.nfo` vóór TMDB (DEC-153 punt 3). Noemt de `.nfo` van een titel ook maar één
+  persoon, dan is de hele lijst die van de `.nfo` en vult TMDB niets aan; er is geen mengvorm per
+  persoon. Een handmatige lijst van de beheerder gaat vóór alles. Alleen een lijst van TMDB draagt
+  persoonsnummers.
+- Een lijst van TMDB gaat alleen op het detail mee. In lijsten van items blijft `people` voor die
+  titels `null`, zoals vóór dit voorstel: anders groeit elke pagina met tot ruim 3 kB per titel.
+- De nieuwe velden worden apart van de bestaande ingelezen: wijkt één type in het antwoord van TMDB
+  af, dan kost dat alleen de nieuwe gegevens en blijft de match werken.
 - Bestaande titels: de ronde krijgt een nieuw rondenummer (6), waardoor elke gematchte film en
   serie één keer opnieuw langs komt, in de bestaande hervatbare ronde (vijftig per keer, met de
   bestaande pauzes en de stop na vijf fouten op rij). Per titel is dat één detailaanvraag en hooguit
@@ -160,8 +172,10 @@ aanbevelingen.
    en de cast blijven. Het contract zegt dat. De oorzaak is de keuze om geen bewijs te tonen zonder
    rij die zegt onder welk nummer het is opgehaald.
 2. **Eenmalige golf over de hele catalogus** na de update, zie hoofdstuk 8.
-3. **De cast van een bestaande titel verandert**: waar een `.nfo` de namen gaf, komen na de naloop
-   die van TMDB.
+3. **Geen persoonsnummers bij een `.nfo`-cast.** De cast van een titel met een `.nfo`-cast verandert
+   niet, en draagt dus geen nummers: zo'n titel staat op geen persoonspagina. Een titel zonder
+   `.nfo`-cast krijgt na de naloop de cast van TMDB. Haalt iemand de cast later uit de `.nfo`, dan
+   blijft de oude lijst staan zoals dat nu al gaat; TMDB vult dan niet vanzelf aan.
 4. **Persoonsroute zonder index.** De opzoeking op persoonsnummer leest de `people` van alle films
    en series binnen bereik. Voor een huishoudcatalogus is dat verwaarloosbaar; een index kan later
    zonder contractwijziging.

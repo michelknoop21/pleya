@@ -213,3 +213,45 @@ func TestLogoIsFetchedAtItsFixedSize(t *testing.T) {
 		t.Fatalf("logo opgehaald op %q: %v", path, err)
 	}
 }
+
+// Wijkt één type in de nieuwe velden af van wat de client verwacht, dan kost
+// dat alleen die gegevens: de match, de samenvatting en de poster blijven.
+func TestAnUnexpectedTypeInTheNewFieldsDoesNotBreakTheMatch(t *testing.T) {
+	var calls atomic.Int32
+	srv := factsServer(t, map[string]string{
+		"/tv/1396":  `{"id":1396,"overview":"Tekst","poster_path":"/p.jpg","vote_average":8.9,"vote_count":14000,"external_ids":{"tvdb_id":"81189"}}`,
+		"/movie/11": `{"id":11,"overview":"Tekst","poster_path":"/p.jpg","vote_average":"8.2","credits":{"cast":{"onverwacht":true}}}`,
+		"/movie/12": `{"id":12,"overview":["geen tekst"]}`,
+	}, &calls, nil)
+	c := fastClient(t, srv.URL, srv.URL)
+	for kind, n := range map[string]int{"show": 1396, "movie": 11} {
+		d, err := c.Details(context.Background(), kind, n)
+		if err != nil {
+			t.Fatalf("%s %d: de match brak op een nieuw veld: %v", kind, n, err)
+		}
+		if d.Summary != "Tekst" || d.PosterRef != "/p.jpg" || d.Facts != nil || len(d.People) != 0 {
+			t.Errorf("%s %d: %+v", kind, n, d)
+		}
+	}
+	// Een afwijkend type in een bestaand veld blijft een fout, zoals het was.
+	if _, err := c.Details(context.Background(), "movie", 12); err == nil {
+		t.Error("een onleesbaar bestaand veld hoort een fout te blijven")
+	}
+}
+
+// Een logo gaat ongewijzigd naar de client en krijgt daarom een lagere grens
+// dan een poster.
+func TestLogoHasItsOwnSizeLimit(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "image/png")
+		_, _ = w.Write(make([]byte, maxLogoBytes+1))
+	}))
+	defer srv.Close()
+	c := fastClient(t, srv.URL, srv.URL)
+	if _, _, err := c.Image(context.Background(), "logo", "/logo.png"); err == nil {
+		t.Fatal("een logo boven de grens hoort geweigerd te worden")
+	}
+	if _, _, err := c.Image(context.Background(), "poster", "/poster.png"); err != nil {
+		t.Fatalf("dezelfde bytes als poster horen te passen: %v", err)
+	}
+}

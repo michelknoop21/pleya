@@ -307,8 +307,12 @@ func (r *Runner) one(ctx context.Context, t catalog.MetadataTarget, st *RoundSta
 		if err != nil {
 			r.log.Warn("afbeelding ophalen mislukt",
 				slog.String("title", t.Title), slog.String("kind", a.kind), slog.String("error", err.Error()))
-			next := time.Now().Add(r.retryArtwork)
-			retry = &next
+			// Een logo is versiering: het komt bij de volgende verversing van
+			// de titel opnieuw aan bod en zet de titel niet zelf terug in de rij.
+			if a.kind != "logo" {
+				next := time.Now().Add(r.retryArtwork)
+				retry = &next
+			}
 			continue
 		}
 		if saved != nil {

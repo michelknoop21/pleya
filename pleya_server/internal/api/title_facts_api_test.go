@@ -118,6 +118,27 @@ func TestTitleFactsReachTheWireOnlyForThoseWhoMaySeeTheItem(t *testing.T) {
 		t.Fatal("geen logo_id")
 	}
 
+	// Een castlijst van de provider gaat alleen op het detail mee: in een lijst
+	// is people null, zoals het vóór deze velden was. Een lijst uit een .nfo
+	// gaat overal mee.
+	if err := e.store.ApplyMetadata(ctx, id.MustParse(grease), catalog.SourceNFO, catalog.MetadataDetails{People: []catalog.Person{{Name: "Uit De Nfo", Role: "actor"}}}); err != nil {
+		t.Fatal(err)
+	}
+	var films api.ItemPage
+	e.getJSON("/pleya/v1/libraries/"+e.libraryID("movies")+"/items", "ItemPage", http.StatusOK, &films)
+	for _, it := range films.Items {
+		switch it.ID {
+		case matrix:
+			if it.People != nil || it.AudienceRating == nil {
+				t.Fatalf("lijst: de providercast hoort weg te blijven en de rest mee te gaan: %+v", it)
+			}
+		case grease:
+			if len(it.People) != 1 || it.People[0].Name != "Uit De Nfo" {
+				t.Fatalf("lijst: de cast uit de .nfo hoort mee te gaan: %+v", it.People)
+			}
+		}
+	}
+
 	// Een titel zonder de gegevens stuurt null, en geen lege imdb- of tvdb-sleutel.
 	rec := e.do(http.MethodGet, "/pleya/v1/items/"+grease, nil)
 	for _, want := range []string{`"audience_rating":null`, `"tagline":null`, `"studios":null`, `"countries":null`, `"logo_id":null`, `"applied_external_ids":{"tmdb":621}`} {

@@ -40,7 +40,7 @@ func (s *Server) handleRelatedItems(w http.ResponseWriter, r *http.Request) {
 
 // personPattern is de vorm van het persoonsnummer in het pad: de provider en
 // zijn nummer, zoals de filterparameter external_id dat voor een titel doet.
-var personPattern = regexp.MustCompile(`^tmdb:([1-9][0-9]{0,9})$`)
+var personPattern = regexp.MustCompile(`^tmdb:([1-9][0-9]{0,8})$`)
 
 // handlePersonItems geeft de films en series waar één persoon in de cast of
 // crew staat. Een onbekend nummer is een lege lijst en geen 404: de route zegt
@@ -52,7 +52,7 @@ func (s *Server) handlePersonItems(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	number, err := strconv.Atoi(m[1])
-	if err != nil || number > 1<<31-1 {
+	if err != nil {
 		writeError(w, s.log, CodeNotFound, "not found", nil)
 		return
 	}
