@@ -68,8 +68,12 @@ Besluit Michel, 23 december 2026 ("Beide laten vervallen"),
 [DEC-XXX (proeven vervallen)](DECISIONS.md#dec-xxx-proeven-vervallen). De tekst hierboven blijft
 staan zoals hij op 21 december is besloten; dit vult hem aan.
 
-- Punt 2 van hoofdstuk 4 vervalt: S16 eist geen proef met een echte externe MCP-client meer. In de
-  Mac-ronde van bundel 1 is de proef op verzoek overgeslagen
+Michel koos dat de proef met een echte MCP-client niet meer gedaan wordt. Over de sluiting van S16
+zei de gekozen optie niets. De punten hieronder zijn daarom de gevolgtrekking van de regie voor deze
+deviation, niet apart door hem bevestigd; hij kan ze terugdraaien.
+
+- Punt 2 van hoofdstuk 4 houdt de sluiting van S16 niet meer tegen: S16 eist geen proef met een
+  echte externe MCP-client meer. In de Mac-ronde van bundel 1 is de proef op verzoek overgeslagen
   ([bewijs](qa/2026-12-23-bundel-1-g1.md)).
 - S16 sluit dan op punt 1 (G1 gebouwd volgens het contractvoorstel, met de negatieve controles
   daaruit), op wat de rijen S16.1 tot en met S16.6 in de masterlijst zelf nog open hebben, en op de

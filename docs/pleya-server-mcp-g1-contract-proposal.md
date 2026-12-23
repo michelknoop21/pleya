@@ -26,6 +26,13 @@ uitsluitend `400 session.invalid` op `PUT /users/{id}/permissions` bij een dubbe
    niet gereconstrueerd zolang er geen concrete behoefte is (zie de
    [deviation](pleya-server-s16-scope-deviation.md)).
 
+Aanvulling 23 december 2026 bij punt 6: de MCP-clientproef vervalt op besluit van Michel
+([DEC-XXX (proeven vervallen)](DECISIONS.md#dec-xxx-proeven-vervallen)). Dat ze de sluiting van S16
+daarmee niet meer tegenhoudt is een gevolgtrekking van de regie, niet apart door hem bevestigd; zie
+de [aanvulling in de deviation](pleya-server-s16-scope-deviation.md#aanvulling-23-december-2026-de-clientproef-vervalt).
+Waar dit document hieronder de proef als voorwaarde voor de sluiting noemt (keuze 2 in hoofdstuk 12
+en hoofdstuk 14), geldt deze aanvulling.
+
 ## 1. Dreigingsmodel en uitgangspunt
 
 G1 beschermt tegen één ding: een agent die met **zijn eigen credential**, een API-token, een
@@ -555,6 +562,8 @@ Proeven voor upgrade, migratie en rollback draaien alleen op geïsoleerde data
    `secure_context_required` voor C zonder HTTPS-route en de assertiecontrole met fixtures
    (besluit 5), met negatieve controles 1 tot en met 4 en 10 tot en met 12 groen, plus de
    regressietests bij 3 en 14 die laten zien dat menselijke routes blijven werken.
+   Aanvulling 23 december 2026: de MCP-clientproef vervalt, zie de aanvulling onder de besluiten
+   bovenaan dit document.
 
 ## 13. Negatieve controles
 
@@ -593,6 +602,9 @@ S16 mag sluiten zodra A, A2 en B af zijn en de MCP-clientproef slaagt, met als b
 S16.3 alleen de HTTPS-keten van klasse C (keuze 2, Michel, 21 december 2026). De gate,
 de weigeringen voor API-tokens, de laatste-beheerderregel, `secure_context_required` en de
 assertiecontrole met fixtures horen bij de sluiting (hoofdstuk 12).
+
+Aanvulling 23 december 2026: de MCP-clientproef vervalt, zie de aanvulling onder de besluiten
+bovenaan dit document. De eis voor klasse C hierboven verandert niet.
 
 ## 15. Wat dit voorstel niet doet
 

@@ -63,11 +63,12 @@ kort en in gewone taal.
   uitdrukkelijke ja in deze sessie. Dat geldt voor stap 1a en voor stap 10, elk apart.
 - Mislukt een stap: stop, zet terug wat je veranderde, en meld wat er misging. Niet doorduwen, geen
   controle uitzetten, geen test overslaan, geen tweede uitrol op productie. Voor de servers bepaalt de
-  beslisboom in stap 3 wat je terugzet; begin daar altijd met alleen lezen. Een mislukte app-build houdt
-  productie niet tegen; een mislukte serverstap wel.
+  beslisboom in stap 3 wat je terugzet (in stap 1a: punt 6 daar); begin altijd met alleen lezen. Een
+  mislukte app-build houdt productie niet tegen; een mislukte serverstap wel.
 - Volledig terugzetten (tak C) is niet geoefend: de echte wissel van de database is op 23 december 2026
   op mijn besluit vervallen. Geoefend zijn tak B en het laden en vergelijken van de back-up. Kom je op
-  productie in tak C uit, dan stop je en vraag je het mij. Je improviseert niet.
+  productie in tak C uit, dan stop je en vraag je het mij, ook als de server helemaal niet werkt. Je
+  improviseert niet.
 - Laat een server nooit uit staan. Elke stap die hem stopt, eindigt met een draaiende server, restartpolicy
   `unless-stopped` en een groene `readyz`. De enige uitzondering is productie in tak C terwijl je op mijn
   antwoord wacht: meld dan meteen en als eerste dat de server weg is.
@@ -139,8 +140,9 @@ kort en in gewone taal.
 
 ## 1a. Eerst: op welk schema staat productie?
 
-Dit is een regel van de regie bij mijn besluit van 23 december 2026 om de server-PR's te mergen zonder
-op de productie-uitrol van bundel 1 te wachten. Productie gaat niet in één keer van schema 38 naar 42:
+Deze controle hoort bij mijn besluit van 23 december 2026 om de server-PR's te mergen zonder op de
+productie-uitrol van bundel 1 te wachten: staat productie nog op de oude versie, dan eerst bundel 1 op
+productie afmaken. Productie gaat niet in één keer van schema 38 naar 42:
 elke stap op productie is dezelfde stap die eerst op de testserver is gedaan, en de beslisboom van B1
 (38 naar 40) en die van stap 3 hier (40 naar 42) blijven dan elk kloppen.
 
@@ -155,26 +157,41 @@ elke stap op productie is dezelfde stap die eerst op de testserver is gedaan, en
    23 december 2026 vervallen: de proef met een MCP-client (B1 stap 4) en de echte wissel van de database
    (B1 tak C). Haal die hier niet in. De openingszin van B1 stap 6 lees je daarom als: B1 stap 2, tak B
    en het laden en vergelijken van de back-up zijn geslaagd.
-3. Neem de bron-SHA van bundel 1 uit dat rapport. Maak daarvoor een eigen schone worktree, los van de
-   release-worktree van stap 1.9. Controleer dat `0040` daar de hoogste migratie is in
-   `pleya_server/internal/migrate/sql`. Rol voor deze stap nooit uit vanaf de vaste SHA van stap 1.3:
-   die migreert naar 42.
+3. Neem de bron-SHA van bundel 1 uit dat rapport (de regel "Bron"). In deze stap heet die de B1-SHA.
+   Het is niet de vaste SHA van stap 1.3: die is van bundel 2 en migreert naar 42. Maak voor de B1-SHA
+   een eigen schone worktree, los van de release-worktree van stap 1.9. Controleer dat `0040` daar de
+   hoogste migratie is in `pleya_server/internal/migrate/sql`. Rol in deze stap alleen uit vanuit die
+   worktree.
 4. Draai `pleya_server/scripts/chain-smoke.sh` op de testserver, die nog op schema 40 staat. De laatste
    regel moet `KETEN: alles groen` zijn. Zo niet: stop, productie blijft op 38.
-5. Doe B1 stap 6, punt 1 tot en met 8, met de worktree van punt 3 als bron: de beginmeting (schema 38),
-   mijn verse back-up met een geslaagde hersteltest, de kopie in een eigen map, mijn uitdrukkelijke ja,
-   de uitrol met `PLEYA_INSTANCE=prod`, en de controles achteraf (schema 40). Bewaar de draaiende image
-   hier als `pleya-server-terugweg:prod-b1-<datum>` en geef de map met de kopie een eigen naam, zodat
-   stap 10 ze niet overschrijft. Zeg bij het vragen om akkoord erbij dat volledig terugzetten niet
-   geoefend is. Zonder back-up van vandaag met hersteltest `ok`, of zonder mijn ja: geen uitrol.
-6. Gaat het mis, begin dan met alleen lezen en gebruik de beslisboom van B1 stap 3, met de nummers van
-   B1 (38 is niet gemigreerd, 39 of 40 is gemigreerd). Tak B doe je zelf. Kom je in tak C uit, dan stop
-   je: verander niets, vertel me wat je las en wat teruggaan kost, en wacht. Pas na mijn ja volg je de
-   punten van B1 tak C, precies zoals ze er staan. Na een terugweg stopt de hele ronde; bundel 2 gaat
-   dan niet door.
+5. Doe B1 stap 6, punt 1 tot en met 6 en punt 8, vanuit de worktree van punt 3: de beginmeting
+   (schema 38), mijn verse back-up met een geslaagde hersteltest, de kopie in een eigen map, mijn
+   uitdrukkelijke ja, de uitrol met `PLEYA_INSTANCE=prod`, en de controles achteraf (schema 40). B1 punt
+   7 doe je niet; daarvoor geldt punt 6 hieronder. Waar B1 stap 6 `<sha>` of "de vaste SHA" zegt, is dat
+   hier de B1-SHA. De draaiende image bewaar je onder de naam die B1 gebruikt,
+   `pleya-server-terugweg:prod-<datum>`: dat is de image waar tak B naar grijpt. Geef de map met de
+   kopie een naam met `b1` erin, zodat stap 10 hem niet overschrijft. Zeg bij het vragen om akkoord
+   erbij dat volledig terugzetten niet geoefend is. Zonder back-up van vandaag met hersteltest `ok`, of
+   zonder mijn ja: geen uitrol.
+6. Gaat het mis, begin dan met alleen lezen en gebruik de tabel van B1 stap 3, met de nummers van B1
+   (38 is niet gemigreerd, 39 of 40 is gemigreerd) en de image `pleya-server-terugweg:prod-<datum>` uit
+   punt 5.
+   - Tak A, wachten en D: zoals B1.
+   - Tak B (schema 38): doe je zelf, zoals B1.
+   - Tak C (schema 39 of 40, en de server wordt niet gereed of mist gegevens): stop, ook als de server
+     helemaal niet werkt. Verander niets, meld als eerste of de server weg is, vertel me wat je las en
+     wat teruggaan kost, en wacht. De zin in B1 stap 3 "Alleen als hij helemaal niet werkt, ga je meteen
+     terug" en de zin in B1 stap 6.7 "tenzij de server helemaal niet werkt" gelden hier niet: de wissel
+     van de database is niet geoefend. Pas na mijn ja in deze sessie volg je de punten van B1 tak C,
+     precies zoals ze er staan, met één toevoeging: draai na het vergelijken in `pleya_terug` een
+     `ANALYZE;`, zoals tak C punt 4 in stap 3 van deze prompt. Wijkt iets af: stop opnieuw en vraag het.
+   - Na tak B of C stopt de hele ronde. Bundel 2 gaat dan niet door en je rolt niet opnieuw uit.
 7. Is de uitrol geslaagd, vraag mij dan of Pleya Web en de app normaal werken en zet de uitkomst in het
-   rapport van stap 12, onder een eigen kop "Bundel 1 op productie". Ga dan naar stap 2. De back-up van
-   deze stap telt niet voor stap 10: daar is een nieuwe nodig, van na deze uitrol.
+   rapport van stap 12, onder een eigen kop "Bundel 1 op productie". Geef de bewaarde image een tweede
+   naam, `docker tag pleya-server-terugweg:prod-<datum> pleya-server-terugweg:prod-b1-<datum>`: stap 10
+   gebruikt `prod-<datum>` opnieuw voor de image van dat moment, en zo blijft de oude bewaard. Ga dan
+   naar stap 2. De back-up van deze stap telt niet voor stap 10: daar is een nieuwe nodig, van na deze
+   uitrol.
 
 ## 2. Testserver bijwerken
 

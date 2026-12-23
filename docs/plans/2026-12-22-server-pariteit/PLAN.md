@@ -32,10 +32,10 @@ Een volgorde van de regie, geen besluit van Michel: server- en webwerk uit dit p
 gemerged na de lopende Mac-ronde van bundel 1, omdat wat daarin nog niet is uitgerold er eerst in
 moet. Michel besloot op 23 december 2026 anders ("Nu mergen"): de server-PR's worden gemerged
 zodra review en controles akkoord zijn, zonder op de productie-uitrol van bundel 1 te wachten.
-Mergen rolt niets uit; uitrollen blijft in een Mac-ronde gebeuren. Regel van de regie daarbij, niet
-van Michel: de prompt van bundel 2 controleert vooraan op welke versie productie staat, en staat
-die nog op de versie van vóór bundel 1, dan wordt eerst bundel 1 op productie afgemaakt
-([besluit](../../DECISIONS.md#dec-xxx-proeven-vervallen), onder "Volgorde").
+Mergen rolt niets uit; uitrollen blijft in een Mac-ronde gebeuren. In de optie die hij koos stond
+ook de controle vooraan in de prompt van bundel 2: staat productie nog op de oude versie, dan eerst
+bundel 1 op productie afmaken. Die controle hoort bij zijn keuze; hoe de prompt haar uitvoert is
+uitwerking van de regie ([besluit](../../DECISIONS.md#dec-xxx-proeven-vervallen), onder "Volgorde").
 
 ## Wat "af" betekent
 
