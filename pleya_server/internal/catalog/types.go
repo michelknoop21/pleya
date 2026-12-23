@@ -137,14 +137,15 @@ type Item struct {
 
 	// Afgeleid en niet opgeslagen. Ze staan hier omdat het wire-type ze draagt
 	// en de leeslaag ze per pagina in één keer ophaalt.
-	DurationMs          *int64
-	ChildCount          *int
-	EpisodeCount        *int
-	WatchedEpisodeCount *int
-	PosterID            *id.ID
-	BackdropID          *id.ID
-	LogoID              *id.ID
-	Versions            []Version
+	// Het aantal gekeken afleveringen staat hier niet: dat verschilt per
+	// gebruiker en de catalogus kent geen aanvrager, zie WatchedEpisodeCounts.
+	DurationMs   *int64
+	ChildCount   *int
+	EpisodeCount *int
+	PosterID     *id.ID
+	BackdropID   *id.ID
+	LogoID       *id.ID
+	Versions     []Version
 }
 
 // EpisodeBasisPosition: nummer en datum zijn afgeleid van de plek van de
