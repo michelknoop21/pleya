@@ -129,6 +129,13 @@ class TvCatalogFilterModel extends ChangeNotifier {
 
   void clearAll() => _setDraft(UnifiedCatalogFilterSelection.empty);
 
+  /// Sets the quick choice in the draft, for a surface that applies with a
+  /// button instead of at once.
+  void chooseQuickFilter(LibraryQuickFilter filter) => _setDraft(_draft.withQuickFilter(filter));
+
+  /// The same for a boolean the servers list.
+  void chooseExtraFilter(String key) => _setDraft(_draft.withExtraFilter(key));
+
   void _setDraft(UnifiedCatalogFilterSelection next) {
     _draft = next;
     notifyListeners();

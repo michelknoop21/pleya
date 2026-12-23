@@ -1,3 +1,4 @@
+import '../../media/client_library_sort.dart';
 import '../../media/media_identity.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -250,32 +251,11 @@ class PleyaShareClient implements MediaServerClient, ServerMatchableClient {
       final p = prefix.toLowerCase();
       filtered = filtered.where((item) => (item.title ?? '').toLowerCase().startsWith(p)).toList();
     }
-    final sorted = _applySort(filtered, query);
+    final sorted = sortLibraryOnClient(filtered, query.sort);
     final total = sorted.length;
     final offset = query.offset.clamp(0, total);
     final paged = sorted.skip(offset).take(query.limit).toList();
     return LibraryPage(items: paged, totalCount: total, offset: offset);
-  }
-
-  List<MediaItem> _applySort(List<MediaItem> items, LibraryQuery query) {
-    final sorted = List<MediaItem>.from(items);
-    final sort = query.sort;
-    if (sort == null) return sorted;
-    final descending = sort.direction == LibrarySortDirection.descending;
-    int compare(MediaItem a, MediaItem b) {
-      final result = switch (sort.field) {
-        'addedAt' => (a.addedAt ?? 0).compareTo(b.addedAt ?? 0),
-        'year' => (a.year ?? 0).compareTo(b.year ?? 0),
-        'lastViewedAt' => (a.lastViewedAt ?? 0).compareTo(b.lastViewedAt ?? 0),
-        'rating' => (a.rating ?? 0).compareTo(b.rating ?? 0),
-        'viewCount' => (a.viewCount ?? 0).compareTo(b.viewCount ?? 0),
-        _ => (a.title ?? '').compareTo(b.title ?? ''),
-      };
-      return descending ? -result : result;
-    }
-
-    sorted.sort(compare);
-    return sorted;
   }
 
   @override

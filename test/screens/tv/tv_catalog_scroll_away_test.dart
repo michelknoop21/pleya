@@ -42,6 +42,7 @@ import 'package:pleya/theme/mono_theme.dart';
 import 'package:pleya/utils/external_ids.dart';
 import 'package:pleya/utils/media_server_http_client.dart';
 import 'package:pleya/utils/platform_detector.dart';
+import 'package:pleya/widgets/tv/tv_catalog_side_panel.dart';
 import 'package:pleya/widgets/tv/tv_catalog_card_grid.dart';
 import 'package:pleya/widgets/tv/tv_catalog_header_bar.dart';
 import 'package:pleya/widgets/tv/tv_scroll_away_page.dart';
@@ -337,6 +338,9 @@ void main() {
       .opacity
       .value;
   FocusNode? primary() => FocusManager.instance.primaryFocus;
+
+  /// Whether the remote is on a row of the side panel.
+  bool inPanel() => primary()?.context?.findAncestorWidgetOfExactType<TvCatalogSidePanel>() != null;
   String cardLabel(int index) => 'TvUnifiedCard(${catalog.snapshot.groups[index].groupId})';
 
   /// The bar is fully above the window.
@@ -411,28 +415,26 @@ void main() {
     expectShown(tester);
   });
 
-  testWidgets('the rail opens without moving the page, and UP out of it shows the bar before the ring lands', (
-    tester,
-  ) async {
+  // F1 (22 December 2026): the controls are the side panel over the grid. It
+  // cannot be left upwards, so the bar stays where it was until it is closed.
+  testWidgets('the panel opens and closes without moving the page', (tester) async {
     await pump(tester);
     await openCatalog(tester);
     await press(tester, LogicalKeyboardKey.arrowDown);
     expectFolded(tester);
 
     await press(tester, LogicalKeyboardKey.arrowLeft);
-    expect(primary()?.debugLabel, 'TvCatalogRailSources');
+    expect(inPanel(), isTrue);
     expectFolded(tester);
 
     await press(tester, LogicalKeyboardKey.arrowUp);
-    expect(hostKey.currentState!.isNavFocused, isTrue);
-    expect(primary(), hostKey.currentState!.navNodes.get(coordinator.active.focusKey));
-    expectShown(tester);
-
-    // DOWN goes back into the page, onto the card it was left on, and the
-    // page folds away again because that card is past the first row.
-    await press(tester, LogicalKeyboardKey.arrowDown);
+    expect(inPanel(), isTrue, reason: 'UP at the top of the panel goes nowhere');
     expect(hostKey.currentState!.isNavFocused, isFalse);
-    expect(barHidden(tester), isTrue);
+    expectFolded(tester);
+
+    await press(tester, LogicalKeyboardKey.arrowRight);
+    expect(inPanel(), isFalse);
+    expectFolded(tester);
   });
 
   testWidgets('glides: leaving takes longer than returning, and nothing jumps on the first frame', (tester) async {
@@ -486,17 +488,17 @@ void main() {
     await openCatalog(tester);
     await press(tester, LogicalKeyboardKey.arrowDown);
     await press(tester, LogicalKeyboardKey.arrowLeft);
-    expect(primary()?.debugLabel, 'TvCatalogRailSources');
+    expect(inPanel(), isTrue);
     expectFolded(tester);
 
-    // The ring stays in the rail, so nothing moves the focus into the bar:
+    // The ring stays in the panel, so nothing moves the focus into the bar:
     // only the page's own flag can bring it back.
     client.items.clear();
     await catalog.refresh();
     await tester.pumpAndSettle();
 
     expect(find.byType(TvCatalogCardGrid), findsNothing, reason: 'the empty state replaced the grid');
-    expect(primary()?.debugLabel, 'TvCatalogRailSources');
+    expect(inPanel(), isTrue);
     expect(hostKey.currentState!.isNavFocused, isFalse);
     expect(navRect(tester).top, 0, reason: 'nothing to be past, so the bar is back');
     expect(headerOpacity(tester), 1);
@@ -669,27 +671,6 @@ void main() {
     expect(early, lessThan(pitch * 0.8), reason: 'and is on its way, not already there');
     await tester.pumpAndSettle();
     expect(scrollOffset(tester), closeTo(pitch, 0.5), reason: 'it ends exactly one row further');
-  });
-
-  testWidgets('UP out of the rail into the bar brings the first row back whole under the heading', (tester) async {
-    await growCatalog();
-    await pump(tester);
-    await openCatalog(tester);
-    for (var i = 0; i < 4; i++) {
-      await press(tester, LogicalKeyboardKey.arrowDown);
-    }
-    expect(scrollOffset(tester), greaterThan(0), reason: 'the grid really scrolled');
-    await press(tester, LogicalKeyboardKey.arrowLeft);
-    expect(primary()?.debugLabel, 'TvCatalogRailSources');
-
-    await press(tester, LogicalKeyboardKey.arrowUp);
-
-    expect(hostKey.currentState!.isNavFocused, isTrue);
-    expectShown(tester);
-    expect(scrollOffset(tester), 0, reason: 'the page is back at its top together with the heading');
-    final first = cardRect(tester, 0);
-    expect(first.top, greaterThanOrEqualTo(headerRect(tester).bottom), reason: 'poster not under the heading');
-    expect(first.bottom, lessThanOrEqualTo(_window.height), reason: 'title and year on screen');
   });
 
   testWidgets('UP onto the first row puts it whole under the returning heading', (tester) async {

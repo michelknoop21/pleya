@@ -97,8 +97,9 @@ int frameBudgetMicros(double refreshRate) =>
 /// budget= is the frame time the missed counts were held against. scan= is the
 /// state when the batch arrives, about once a second; posterPath
 /// counts the local poster lookups the cards made since the previous line, and
-/// cards the TV catalog cards that were built in that time: only the TV card
-/// counts itself, so cards= stays 0 on a phone, tablet or desktop. rss is current/peak
+/// cards the catalog cards that were built in that time: the TV card,
+/// `MediaCard` and `MobileMediaCard`, so the count reads on TV, desktop and
+/// phone. Cards outside those three are not counted. rss is current/peak
 /// process memory, so a peak between two scan lines can be placed in time.
 String frameTimingLine(FrameTimingSummary summary, {int budgetMicros = 16667}) {
   final line =

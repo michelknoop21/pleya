@@ -20,6 +20,7 @@ import 'automation_input.dart';
 import 'automation_overlay.dart';
 import 'automation_profile_seed.dart';
 import 'automation_focus_log.dart';
+import 'automation_frame_stats.dart';
 import 'automation_registry.dart';
 import 'automation_route_state.dart';
 import 'automation_screen.dart';
@@ -233,6 +234,8 @@ class AutomationServer {
           'port': port,
           'booted': true,
           'bootedAt': _bootedAt.toIso8601String(),
+          // Read only: this answer must not request a frame.
+          'frames': AutomationFrameStats.instance.snapshot(),
         });
       case '/v1/ui_tree':
         await _respondJson(request, AutomationRegistry.instance.snapshot());

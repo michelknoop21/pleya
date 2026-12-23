@@ -1,3 +1,4 @@
+import '../media/client_library_sort.dart';
 import '../media/media_identity.dart';
 import '../providers/discover_refresh_policy.dart';
 import 'dart:async';
@@ -289,7 +290,7 @@ class LocalFolderClient implements ServerMatchableClient, MediaServerClient {
   }) async {
     final items = await _scanLibrary(libraryId);
     final filtered = _applyFilters(items, query);
-    final sorted = _applySort(filtered, query);
+    final sorted = sortLibraryOnClient(filtered, query.sort);
     final total = sorted.length;
     final offset = query.offset.clamp(0, total > 0 ? total : 1);
     final limit = query.limit;
@@ -1387,46 +1388,6 @@ class LocalFolderClient implements ServerMatchableClient, MediaServerClient {
     }
 
     return filtered;
-  }
-
-  List<MediaItem> _applySort(List<MediaItem> items, LibraryQuery query) {
-    final sorted = List<MediaItem>.from(items);
-    final sort = query.sort;
-
-    if (sort == null) return sorted;
-
-    final field = sort.field;
-    final descending = sort.direction == LibrarySortDirection.descending;
-
-    int compare(MediaItem a, MediaItem b) {
-      int result;
-      switch (field) {
-        case 'title':
-          result = (a.title ?? '').compareTo(b.title ?? '');
-          break;
-        case 'addedAt':
-          result = (a.addedAt ?? 0).compareTo(b.addedAt ?? 0);
-          break;
-        case 'year':
-          result = (a.year ?? 0).compareTo(b.year ?? 0);
-          break;
-        case 'lastViewedAt':
-          result = (a.lastViewedAt ?? 0).compareTo(b.lastViewedAt ?? 0);
-          break;
-        case 'rating':
-          result = (a.rating ?? 0).compareTo(b.rating ?? 0);
-          break;
-        case 'viewCount':
-          result = (a.viewCount ?? 0).compareTo(b.viewCount ?? 0);
-          break;
-        default:
-          result = (a.title ?? '').compareTo(b.title ?? '');
-      }
-      return descending ? -result : result;
-    }
-
-    sorted.sort(compare);
-    return sorted;
   }
 
   // ---------------------------------------------------------------------------

@@ -15,21 +15,27 @@ int? plexSelfAccountId(String? profileId, PlexHomeService homeService) =>
 /// [plexSelfAccountId] against a snapshot of the Home users per connection.
 ///
 /// A Plex Home profile carries the home user's uuid in its own id, which
-/// resolves exactly. Anything else (a local profile bound to a Plex account, or
-/// no profile picker in use at all) is signed in as the account itself, and the
-/// account is the admin entry in its own Home list. Without that fallback the
-/// signed-in admin was never recognised outside Plex Home, so their own stream
-/// showed up as somebody else watching.
+/// resolves exactly.
 ///
-/// The fallback only speaks with a single Plex account connected. With two
-/// there is nothing to say which one the caller means, and naming the wrong
-/// person as "you" would hide a stream that is genuinely news.
+/// A local profile is nobody on Plex. It only reaches Plex through a borrowed
+/// join row, and a borrowed login is another person's (DEC-132): answering the
+/// admin, or the Home user the row names, hands that person's Tautulli history
+/// to this profile as its own (DEC-062).
+///
+/// With no profile at all (no picker in use) the app is signed in as the
+/// account itself, and the account is the admin entry in its own Home list.
+/// Without that fallback the signed-in admin was never recognised outside Plex
+/// Home, so their own stream showed up as somebody else watching. It only
+/// speaks with a single Plex account connected. With two there is nothing to
+/// say which one the caller means, and naming the wrong person as "you" would
+/// hide a stream that is genuinely news.
 int? plexSelfAccountIdIn(String? profileId, Map<String, List<PlexHomeUser>> homeUsers) {
   final parsed = profileId == null ? null : parsePlexHomeProfileId(profileId);
   if (parsed != null) {
     final users = homeUsers[parsed.accountConnectionId];
     return users?.where((u) => u.uuid == parsed.homeUserUuid).firstOrNull?.id;
   }
+  if (profileId != null) return null;
 
   final accounts = homeUsers.values.toList();
   if (accounts.length != 1) return null;

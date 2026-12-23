@@ -10,15 +10,10 @@ import 'package:pleya/theme/mono_tokens.dart';
 import 'package:pleya/utils/platform_detector.dart';
 import 'package:pleya/widgets/overlay_sheet.dart';
 import 'package:pleya/widgets/tv/tv_catalog_filter_panel.dart';
-import 'package:pleya/focus/focus_theme.dart';
-import 'package:pleya/utils/layout_constants.dart';
-import 'package:pleya/widgets/tv/tv_catalog_filter_rail.dart';
 import 'package:pleya/widgets/tv/tv_catalog_header_bar.dart';
 import 'package:pleya/widgets/tv/tv_catalog_selection_tags.dart';
-import 'package:pleya/widgets/tv/tv_unified_layout.dart';
 import 'package:pleya/widgets/tv/tv_catalog_sort_panel.dart';
 import 'package:pleya/widgets/tv/tv_unified_media_grid.dart';
-import 'package:material_symbols_icons/symbols.dart';
 
 import 'package:pleya/media/ids.dart';
 import 'package:pleya/media/library_filter_result.dart';
@@ -151,7 +146,6 @@ Widget _shell(Widget child) {
 Widget _page({
   required List<UnifiedMediaGroup> groups,
   List<TvCatalogSelectionTag>? tags,
-  List<FocusNode>? railNodes,
   String? title,
   bool isComplete = false,
   bool isLoadingMore = false,
@@ -162,83 +156,16 @@ Widget _page({
   return Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      TvCatalogHeaderBar(
-        title: title ?? t.unifiedCatalog.moviesTitle,
-        // The open rail carries the tags itself, so the heading gives them up
-        // \u2014 the same swap `TvUnifiedCatalogScreen.build` makes.
-        tags: railNodes == null ? selection : const [],
-      ),
+      TvCatalogHeaderBar(title: title ?? t.unifiedCatalog.moviesTitle, tags: selection),
       Expanded(
-        child: Builder(
-          builder: (context) {
-            final scale = TvLayoutConstants.scaleOf(context);
-            final width = MediaQuery.sizeOf(context).width;
-            final leading = railNodes == null
-                ? 0.0
-                : width * ((TvCatalogLayout.railWidth + TvCatalogLayout.railGridGap) / TvCatalogGrid.referenceWidth);
-            final grid = TvCatalogGrid.forWidth(width, scale: scale, reservedLeading: leading);
-            final top = TvCatalogGrid.focusHeadroom(
-              cardHeight: TvCatalogLayout.cardHeight(grid.cardWidth, scale),
-              focusScale: FocusTheme.fullCardFocusScale,
-            );
-            return Stack(
-              children: [
-                Positioned.fill(
-                  child: _grid(
-                    groups: groups,
-                    controller: controller,
-                    isComplete: isComplete,
-                    isLoadingMore: isLoadingMore,
-                    failedLibraries: failedLibraries,
-                    reservedLeading: leading,
-                  ),
-                ),
-                if (railNodes == null)
-                  Positioned(
-                    left: 0,
-                    top: top,
-                    bottom: 0,
-                    width: grid.inset,
-                    child: IgnorePointer(child: TvCatalogFilterRailStrip(scale: scale)),
-                  )
-                else
-                  Positioned(
-                    left: grid.inset,
-                    top: top,
-                    width: width * (TvCatalogLayout.railWidth / TvCatalogGrid.referenceWidth),
-                    child: TvCatalogFilterRailPanel(
-                      scale: scale,
-                      tags: selection,
-                      onClear: () {},
-                      clearFocusNode: railNodes[3],
-                      rows: [
-                        TvCatalogFilterRailRow(
-                          icon: Symbols.dns_rounded,
-                          label: t.unifiedCatalog.rail.sources,
-                          value: t.unifiedCatalog.sources(count: 2),
-                          focusNode: railNodes[0],
-                          onPressed: () {},
-                        ),
-                        TvCatalogFilterRailRow(
-                          icon: Symbols.filter_list_rounded,
-                          label: t.unifiedCatalog.filters.title,
-                          value: t.unifiedCatalog.rail.filtersActive(count: 2),
-                          focusNode: railNodes[1],
-                          onPressed: () {},
-                        ),
-                        TvCatalogFilterRailRow(
-                          icon: Symbols.swap_vert_rounded,
-                          label: t.unifiedCatalog.sort.title,
-                          value: sortLabel(UnifiedCatalogSort.titleAsc),
-                          focusNode: railNodes[2],
-                          onPressed: () {},
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            );
-          },
+        // The controls are a panel over the grid since F1 (22 December 2026);
+        // closed, nothing of them stands on the page.
+        child: _grid(
+          groups: groups,
+          controller: controller,
+          isComplete: isComplete,
+          isLoadingMore: isLoadingMore,
+          failedLibraries: failedLibraries,
         ),
       ),
     ],
@@ -250,13 +177,11 @@ Widget _grid({
   required bool isComplete,
   required bool isLoadingMore,
   required int failedLibraries,
-  required double reservedLeading,
   ScrollController? controller,
 }) => TvUnifiedMediaGrid(
   clientFor: (id) => CatalogArtworkClient(ServerId(id)),
   precache: (_, _) async {},
   controller: controller,
-  reservedLeading: reservedLeading,
   groups: groups,
   onActivate: (_) {},
   hasMore: !isComplete,
@@ -281,17 +206,6 @@ void main() {
     TvDetectionService.debugSetAppleTVOverride(null);
     TvGoldenArtwork.remove();
   });
-
-  /// The four focus nodes an open rail needs: three rows and Wissen.
-  List<FocusNode> railNodes(WidgetTester tester) {
-    final list = [for (var i = 0; i < 4; i++) FocusNode(debugLabel: 'rail$i')];
-    addTearDown(() {
-      for (final node in list) {
-        node.dispose();
-      }
-    });
-    return list;
-  }
 
   // The page as it is nine times out of ten. Nothing is focused, so the only
   // things carrying the picture are the grid rhythm, the card proportions and
@@ -318,32 +232,6 @@ void main() {
     Focus.of(tester.element(find.text('Inside Out 2'))).requestFocus();
     await tester.pumpAndSettle();
     await expectMatchesGolden(find.byType(MaterialApp), 'tv_catalog_films_card_focused');
-  });
-
-  // CAT5's other end of the traversal: the rail open over a re-columned grid,
-  // which is the state the whole of DEC-093 is about. Five columns instead of
-  // six, the panel standing on the page inset, and the selection said twice \u2014 as
-  // rows and as tags \u2014 because once the rail is open both live in it.
-  testWidgets('films, the rail open with filters active', (tester) async {
-    setGoldenSurfaceSize(tester);
-    final rail = railNodes(tester);
-    await tester.pumpWidget(
-      _shell(
-        _page(
-          groups: tvGoldenCatalog(),
-          railNodes: rail,
-          tags: const [
-            TvCatalogSelectionTag('Niet bekeken'),
-            TvCatalogSelectionTag('Sciencefiction'),
-            TvCatalogSelectionTag('Titel A\u2013Z', muted: true),
-          ],
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    rail[0].requestFocus();
-    await tester.pumpAndSettle();
-    await expectMatchesGolden(find.byType(MaterialApp), 'tv_catalog_films_rail_open');
   });
 
   // Hoofdstuk 10.7 and 29 together: an exhausted catalog states its exact

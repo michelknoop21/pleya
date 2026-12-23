@@ -12,6 +12,7 @@ import 'package:pleya/media/unified/unified_watch_state.dart';
 import 'package:pleya/providers/multi_server_provider.dart';
 import 'package:pleya/providers/local_library_provider.dart';
 import 'package:pleya/services/local_library/local_library_store.dart';
+import 'package:pleya/services/local_library/scan_diagnostics.dart';
 import 'package:pleya/media/media_library.dart';
 import 'package:pleya/widgets/optimized_media_image.dart';
 import 'package:pleya/services/multi_server_manager.dart';
@@ -108,6 +109,15 @@ void main() {
     );
     await tester.pump();
   }
+
+  testWidgets('a mobile card counts its build for the frame timing log', (tester) async {
+    ScanDiagnostics.cardBuilds = 0;
+    addTearDown(() => ScanDiagnostics.cardBuilds = 0);
+
+    await pump(tester, MobileMediaCard(group: group(item()), shape: MobileCardShape.portrait, width: 120));
+
+    expect(ScanDiagnostics.cardBuilds, greaterThanOrEqualTo(1));
+  });
 
   testWidgets('cold offline card reads a persisted poster without a server client', (tester) async {
     final (root, store, changes, local, cached) = (await tester.runAsync(() async {

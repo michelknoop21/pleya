@@ -4,6 +4,7 @@ import '../media/ids.dart';
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
+import '../media/hub_item_sort.dart';
 import '../media/library_menu_definition.dart';
 import '../media/library_query.dart';
 import '../media/media_backend.dart';
@@ -156,9 +157,12 @@ class _HubDetailScreenState extends State<HubDetailScreen>
         appLogger.d('Loading sorts for section: $sectionId');
 
         final client = context.tryGetMediaClientForServer(ServerId(serverId));
+        // The hub is ordered here, so only what this screen can order is offered.
         final sorts = client == null
             ? const <MediaSort>[]
-            : libraryMenuOrderedSorts(await client.fetchSortOptions('$sectionId'), backend: client.backend);
+            : hubSupportedSorts(
+                libraryMenuOrderedSorts(await client.fetchSortOptions('$sectionId'), backend: client.backend),
+              );
 
         appLogger.d('Loaded ${sorts.length} sorts');
 
@@ -192,37 +196,9 @@ class _HubDetailScreenState extends State<HubDetailScreen>
   }
 
   void _applySort() {
+    final sort = _selectedSort;
     setState(() {
-      _filteredItems = List.from(_items);
-
-      // Apply sorting
-      if (_selectedSort != null) {
-        final sortKey = _selectedSort!.key;
-        _filteredItems.sort((a, b) {
-          int comparison = 0;
-
-          switch (sortKey) {
-            case 'titleSort':
-            case 'title':
-              comparison = (a.title ?? '').compareTo(b.title ?? '');
-              break;
-            case 'addedAt':
-              comparison = (a.addedAt ?? 0).compareTo(b.addedAt ?? 0);
-              break;
-            case 'originallyAvailableAt':
-            case 'year':
-              comparison = (a.year ?? 0).compareTo(b.year ?? 0);
-              break;
-            case 'rating':
-              comparison = (a.rating ?? 0).compareTo(b.rating ?? 0);
-              break;
-            default:
-              comparison = (a.title ?? '').compareTo(b.title ?? '');
-          }
-
-          return _isSortDescending ? -comparison : comparison;
-        });
-      }
+      _filteredItems = sort == null ? List.of(_items) : sortHubItems(_items, sort.key, descending: _isSortDescending);
     });
   }
 
