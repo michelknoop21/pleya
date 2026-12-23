@@ -47,18 +47,108 @@ Nothing user-facing since the last published build.
   it was feeding rather than letting it run to the end of the file. Measured at under half a
   second on the test rig, against a documented ceiling of two seconds.
 
-## 2.8.1 · build 472 · 23 December 2026 · iPhone, iPad en Apple TV
+## 2.8.1 · build 472 · 23 December 2026 · iPhone, iPad and Apple TV
 
 <!-- commit: cae7a77d562adcd6f24f6c802b776ab7beb1093a -->
 
-Beschikbaar voor interne TestFlight-testers op iOS en tvOS.
+Available to internal TestFlight testers on iPhone, iPad and Apple TV.
+
+### New
+
+- **One panel for subtitles, audio and quality in the iPhone player.** The tracks button opens a
+  panel with three tabs. Subtitle size, the delays and subtitle search are in it, and the quality
+  row in the playback settings opens the same panel. iPad and Apple TV keep their own panels.
+- **Filters and sorting on iPhone offer what the Apple TV side panel offers** in All Movies and
+  All Series. Sorting lists thirteen fields, and choosing the current one again reverses the
+  direction. The filter sheet has the quick choices, a decade row and a row for each category
+  your servers list.
+- **Several values in one filter category of a library.** Two genres now means either of them.
+  The sheet stays on the list of values while you tap, and the grid behind it reloads as you go.
+- **One side panel on every catalogue page of Apple TV.** A single library opened from Libraries,
+  offline Movies and Series, and "All" from one of your own Home rows now show the side panel
+  over the grid, like All Movies. The rail of three rows with the older filter and sort panels
+  is gone from those pages.
+
+### Improved
+
+- **The iPhone detail page has five actions under the main button**: Watchlist, Trailer, Watched,
+  Download and More. Rate moved into More. The main button names the time left, and the source
+  is a row next to audio and subtitles when a title has more than one.
+- **The Apple TV detail page has four buttons.** The main button names the episode and the time
+  left, with Play from Beginning, Watchlist and More next to it. Watched and Rate are in More.
+  Picture, sound, subtitles and source sit on one line under the buttons.
+- **The iPhone profile picker and the screen while a profile loads are redrawn.** The picker has
+  the Pleya logo above "Who's watching?", square tiles, an Add tile of the same size and the PIN
+  marker inside the tile. The loading screen shows the picture and name of the profile you chose.
+  Both are readable in the light theme.
+- **Fewer confirmation messages.** Pleya no longer confirms what you can already see where you
+  tapped: marking a title on its detail page, the watchlist button, a download you resume,
+  restart or delete, and the download of a single film or episode. On Apple TV this covers the
+  watchlist button. Errors, offline messages and results that are not on screen still get a
+  message.
+- **A visit to All Movies or All Series stores nothing.** When you open the catalogue on one
+  library, or from "All" on one of your own Home rows, a filter or sort you change applies to
+  that visit only. Clearing takes you back to the filter you came in with.
+- **Episodes of a series on more than one server are matched on more than their number.** Pleya
+  first looks at the IMDb, TMDB and TVDB numbers and the air date, and only then at season and
+  episode number, so watched state, resume position and playback do not land on a different
+  episode when servers number a series differently. The same file on two servers also counts as
+  the same episode. Where there is nothing else to go on, the number decides, as before.
+- **Trakt sign-in moved to Trakt's new address**, and the watched and rating lists are read to
+  the last page instead of the first hundred entries. Disconnecting removes the link on your
+  device first. This only applies to a build that has Trakt sign-in switched on.
+
+### Fixed
+
+- **iPhone XR and iPhone 11 get the iPhone layout.** They were shown the iPad layout. On these
+  phones the app now stays in portrait outside the player, and the Liquid Glass setting appears
+  (off by default), as on other iPhones.
+- **Apple TV keeps you signed in when the system clears the app's cache.** tvOS may empty the
+  folder that holds your sign-ins, which sent you back to the QR sign-in. Pleya now keeps a copy
+  in the keychain of that Apple TV and restores it. After reinstalling the app you sign in again.
+- **Text subtitles that were converted on the way to the player follow the subtitle size you
+  chose.** They were always drawn at one size, and smaller on a widescreen film. Subtitles with
+  their own styling stay as their maker made them.
+- **Watch history stays with the right person** on a device with more than one profile. A profile
+  that uses another profile's Jellyfin or Emby sign-in no longer imports that history as its own,
+  and a local profile no longer imports the Tautulli history of the Plex account holder.
+- **Preview pictures while scrubbing work again on Jellyfin 12.** Emby lists now carry year,
+  ratings and watch date, so Continue Watching sorts by when you watched, and direct play is
+  reported as direct play.
+- **Downloads and sync rules on Jellyfin and Emby include collections inside a collection.** An
+  existing sync rule picks them up after you remove it and switch it on again.
+- **A blocklisted title in Requests says "Blocklisted" and has no request button.** Pleya used to
+  offer a request the server always refused. This applies to Jellyseerr and Seerr 2 or later.
+- **A series with a different title on each server is one card in Continue Watching.** A card
+  keeps its place when a server comes online or drops out, and the row no longer reloads on every
+  progress update during playback.
+- **Apple TV: More info in Continue Watching opens the title** on the right episode instead of
+  playing it. When a card disappears from a Home row, focus moves to the same title or the card
+  next to it, and Home no longer takes focus back from another page.
+- **A series with no episodes yet no longer shows as watched.**
+- **A hidden library no longer opens the whole catalogue.** Apple TV does not offer "Open in All
+  Movies" for a library that is hidden, and one of your own Home rows on a library you hide
+  counts as empty straight away.
+- **The library quick picker on iPhone opens the library you picked.**
+- **A filter that matches nothing shows nothing, not the whole library.** That went wrong on a
+  Pleya Server for a decade combined with a year outside it, and for a label filter. A library
+  with no match now says "Nothing matches these filters" and offers Clear filters, instead of
+  saying the library is empty.
+- **A sort you cleared in a library stays cleared.** "See all" on a row only offers the sorts it
+  can carry out, and a local folder and Pleya Share sort titles the way the catalogue does.
+- **Big P says so when a check stopped at its limit.**
 
 ### Notes
 
-- Meldingen: controleer of je minder bevestigingen krijgt bij markeren, kijklijst en downloaden.
-- iPhone: probeer de filters en sortering bij Alle films en Alle series. Het aanbod is nu hetzelfde als op Apple TV.
-- Bibliotheek: selecteer meerdere waarden binnen één filtercategorie.
-- Apple TV: open één bibliotheek vanaf Bibliotheken, offline Films en Series, en Alle van een eigen rij. Het zijpaneel verschijnt over het raster. Het streepje links is weg.
+Worth checking on hardware:
+
+- Messages: check that you get fewer confirmations when marking a title, using the watchlist and
+  downloading.
+- iPhone: try the filters and sorting in All Movies and All Series. They offer the same as on
+  Apple TV.
+- Library: select several values within one filter category.
+- Apple TV: open one library from Libraries, offline Movies and Series, and "All" from one of
+  your own Home rows. The side panel appears over the grid, and the bar on the left is gone.
 
 ## 2.8.1 · build 471 · 21 December 2026 · iPhone, iPad and Apple TV
 
