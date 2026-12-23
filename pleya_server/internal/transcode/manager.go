@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -100,9 +101,15 @@ type Options struct {
 	SubtitleGrace time.Duration
 	// SubtitleCacheBytes begrenst de map met uitgepakte sporen (standaard 512 MiB).
 	SubtitleCacheBytes int64
-	// QuotaBytes begrenst de hele map; 0 betekent geen grens. Zie makeRoom en
-	// enforceQuota.
+	// QuotaBytes is de grens waarboven er geen nieuwe sessie begint; 0 betekent
+	// geen grens. Een lopende sessie stopt er niet om. Zie makeRoom.
 	QuotaBytes int64
+	// FreeSpace meet de vrije en de totale ruimte van de schijf onder de
+	// transcodemap; de server geeft DiskFree. Hiermee stopt een lopende sessie
+	// als de schijf bijna vol is en begint er dan niets nieuws (guardDisk,
+	// makeRoom). Zonder (nil) is er geen bewaking van de schijf: dat is voor
+	// tests die er niet over gaan.
+	FreeSpace  func(dir string) (free, total uint64, err error)
 	HW         HWAccel
 	RenderNode string
 	// HWReason zegt waarom er geen hardwareversnelling is, voor beheer.
@@ -120,8 +127,15 @@ type Manager struct {
 	subtitleFailed map[string]time.Time
 	subtitles      subtitleWork
 	closed         bool
-	stop           chan struct{}
-	wg             sync.WaitGroup
+	// guard houdt één ronde van guardDisk tegelijk; lastSize en measureFailed
+	// zijn van die ronde.
+	guard         sync.Mutex
+	lastSize      map[id.ID]int64
+	measureFailed bool
+	// guardHeld laat een test de ronden zelf draaien; de server zet hem nooit.
+	guardHeld atomic.Bool
+	stop      chan struct{}
+	wg        sync.WaitGroup
 
 	// subtitleCache houdt een cachehit en een opruimronde uit elkaar: wat een hit
 	// net teruggaf is vers en wordt dus niet meer verwijderd.
@@ -519,7 +533,9 @@ func (m *Manager) janitor() {
 					_ = m.end(s.ID, StateStopped)
 				}
 			}
-			m.enforceQuota()
+			if !m.guardHeld.Load() {
+				m.guardDisk()
+			}
 		}
 	}
 }

@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -16,6 +18,7 @@ import (
 	"github.com/edde746/plezy/pleya_server/internal/metadata"
 	"github.com/edde746/plezy/pleya_server/internal/mounts"
 	"github.com/edde746/plezy/pleya_server/internal/scanner"
+	"github.com/edde746/plezy/pleya_server/internal/transcode"
 )
 
 // ensureSetupCode drukt een verse setupcode af zolang er geen eigenaar is.
@@ -185,11 +188,39 @@ func warnRootsOutsideMounts(ctx context.Context, store *catalog.Store, cfg *conf
 			continue
 		}
 		refused++
-		log.Warn("bibliotheekroot ligt niet binnen een mediamap of is zelf een koppeling; de server opent er niets uit. "+
-			"Zet de map in PLEYA_SERVER_MEDIA_DIRS of wijs de bibliotheek een root binnen een mediamap toe",
+		// Twee gevallen met elk hun eigen oplossing: de root staat zelf als
+		// mediamap opgegeven en is een koppeling, of hij valt onder geen enkele
+		// mediamap.
+		msg := "bibliotheekroot ligt niet binnen een mediamap; de server opent er niets uit. " +
+			"Zet de map of de map erboven in PLEYA_SERVER_MEDIA_DIRS, of wijs de bibliotheek een root binnen een mediamap toe"
+		if slices.ContainsFunc(cfg.MediaDirs, func(dir string) bool { return filepath.Clean(dir) == filepath.Clean(loc.RootPath) }) {
+			msg = "bibliotheekroot is zelf een mediamap en is een koppeling; de server opent er niets uit. " +
+				"Geef het echte pad op als root, of zet de map erboven in PLEYA_SERVER_MEDIA_DIRS"
+		}
+		log.Warn(msg,
 			slog.String("library", loc.LibraryTitle),
 			slog.String("root", loc.RootPath),
 			slog.Any("media_dirs", cfg.MediaDirs))
 	}
 	return refused
+}
+
+// transcodeOptions zijn de grenzen van de omzetter uit de configuratie: het
+// aantal sessies, het quotum voor nieuwe sessies en de bewaking van de schijf.
+// Apart van main, zodat een test ziet dat de schijfbewaking aan staat.
+func transcodeOptions(cfg *config.Config) transcode.Options {
+	return transcode.Options{
+		FFmpegPath: cfg.FFmpegPath, FFprobePath: cfg.FFprobePath, Dir: cfg.TranscodeDir,
+		Max: cfg.TranscodeMaxSessions, QuotaBytes: cfg.TranscodeQuotaBytes, FreeSpace: transcode.DiskFree,
+	}
+}
+
+// rootRefused zegt of de server uit deze root niets opent (zie mediafile).
+func rootRefused(cfg *config.Config, root string) bool {
+	r, err := mediafile.Source{Mounts: cfg.MediaDirs, Root: root}.OpenRoot()
+	if err == nil {
+		r.Close()
+		return false
+	}
+	return mediafile.Refused(err)
 }

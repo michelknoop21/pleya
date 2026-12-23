@@ -2,12 +2,14 @@ package api_test
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -452,5 +454,61 @@ func TestPlanAboveTheTranscodeQuotaIsStorageFull(t *testing.T) {
 	}
 	if plan, _ := e.planFor(map[string]any{"item_id": movie.ID, "capabilities": capsWire("h264")}, http.StatusOK); plan.SessionID != nil {
 		t.Errorf("verwacht direct play: %+v", plan)
+	}
+}
+
+// K rij 24: is de schijf van de omzetmap bijna vol, dan begint er geen
+// omzetting. Dat is dezelfde 507 storage.full als aan het quotum; direct play
+// blijft werken. Een meting die faalt geeft hetzelfde antwoord.
+func TestPlanOnAnAlmostFullDiskIsStorageFull(t *testing.T) {
+	dir := t.TempDir()
+	stub := filepath.Join(dir, "ffmpeg")
+	if err := os.WriteFile(stub, []byte(stubFFmpeg), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	const total = 200 << 30
+	var mu sync.Mutex
+	free, failing := uint64(total/2), error(nil)
+	set := func(f uint64, err error) {
+		mu.Lock()
+		defer mu.Unlock()
+		free, failing = f, err
+	}
+	m, err := transcode.New(transcode.Options{FFmpegPath: stub, Dir: filepath.Join(dir, "work"), Max: 4,
+		IdleTimeout: time.Minute, StartTimeout: 10 * time.Second,
+		FreeSpace: func(string) (uint64, uint64, error) {
+			mu.Lock()
+			defer mu.Unlock()
+			return free, total, failing
+		}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(m.Close)
+	e := newEnv(t, func(o *api.Options) { o.Transcode = m })
+	e.setup(e.putSetupCode())
+	movie := e.findMovie("Grease")
+
+	for name, change := range map[string]func(){
+		"bijna vol":         func() { set(2*transcode.DiskFloor(total)-1, nil) },
+		"meting mislukt":    func() { set(0, errors.New("statfs mislukt")) },
+		"onder de bodem":    func() { set(transcode.DiskFloor(total)-1, nil) },
+		"niets meer vrij":   func() { set(0, nil) },
+		"meting weer stuk ": func() { set(total, errors.New("statfs mislukt")) },
+	} {
+		change()
+		_, rec := e.planFor(map[string]any{"item_id": movie.ID, "capabilities": vp9Only()}, http.StatusInsufficientStorage)
+		e.expectCode(rec, api.CodeStorageFull)
+		if got := len(m.List()); got != 0 {
+			t.Fatalf("%s: %d sessies na een weigering", name, got)
+		}
+		if plan, _ := e.planFor(map[string]any{"item_id": movie.ID, "capabilities": capsWire("h264")}, http.StatusOK); plan.SessionID != nil {
+			t.Errorf("%s: verwacht direct play: %+v", name, plan)
+		}
+	}
+	// Met ruimte begint een omzetting gewoon.
+	set(total/2, nil)
+	if plan := e.transcodePlan(movie.ID); plan.SessionID == nil {
+		t.Fatal("met ruimte hoort er een sessie te beginnen")
 	}
 }

@@ -93,7 +93,7 @@ func (s *Server) startTranscode(w http.ResponseWriter, r *http.Request, plan pla
 		writeError(w, s.log, CodeTranscodeBusy, "all transcode sessions are in use", nil)
 		return nil, false
 	case errors.Is(err, transcode.ErrFull):
-		writeError(w, s.log, CodeStorageFull, "the transcode directory is at its quota", nil)
+		writeError(w, s.log, CodeStorageFull, "there is no room for a new transcode session", nil)
 		return nil, false
 	case errors.Is(err, transcode.ErrStopped):
 		writeError(w, s.log, CodeTranscodeFailed, "the playback session was stopped while it started", nil)

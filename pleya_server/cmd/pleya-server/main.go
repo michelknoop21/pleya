@@ -596,10 +596,9 @@ func startTranscoder(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool
 	} else {
 		startup.Info("omzetten met hardwareversnelling", slog.String("accel", string(hw.Accel)), slog.String("node", hw.Node))
 	}
-	m, err := transcode.New(transcode.Options{
-		FFmpegPath: cfg.FFmpegPath, FFprobePath: cfg.FFprobePath, Dir: cfg.TranscodeDir, Max: cfg.TranscodeMaxSessions, QuotaBytes: cfg.TranscodeQuotaBytes,
-		HW: hw.Accel, RenderNode: hw.Node, HWReason: hw.Reason, Recorder: transcode.NewStore(pool), Log: log,
-	})
+	o := transcodeOptions(cfg)
+	o.HW, o.RenderNode, o.HWReason, o.Recorder, o.Log = hw.Accel, hw.Node, hw.Reason, transcode.NewStore(pool), log
+	m, err := transcode.New(o)
 	if err != nil {
 		startup.Warn("omzetten staat uit", slog.String("error", err.Error()))
 		return nil
