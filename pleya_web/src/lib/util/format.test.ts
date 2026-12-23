@@ -137,6 +137,8 @@ describe('gezien', () => {
   it('noemt een serie gezien als elke aflevering gezien is, en een lege serie niet', () => {
     expect(isWatched(item({ kind: 'show', episode_count: 8, watched_episode_count: 8 }))).toBe(true);
     expect(isWatched(item({ kind: 'show', episode_count: 8, watched_episode_count: 7 }))).toBe(false);
+    expect(isWatched(item({ kind: 'show', episode_count: 8, watched_episode_count: 9 }))).toBe(true);
+    expect(isWatched(item({ kind: 'show', episode_count: 8, watched_episode_count: null }))).toBe(false);
     expect(isWatched(item({ kind: 'show', episode_count: 0, watched_episode_count: 0 }))).toBe(false);
   });
 });

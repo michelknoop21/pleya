@@ -22,6 +22,17 @@ void main() {
 
   String read(String relative) => File('${dir.path}/$relative').readAsStringSync();
 
+  test('stall-diagnosis.txt redacts what a stack sample can quote', () {
+    EvidenceBundle(dir).writeStallDiagnosis(
+      'Call graph:\n  12 -[Loader fetch:] https://media.example.com/library?X-Plex-Token=sk-real-secret-value\n',
+    );
+
+    final text = read('stall-diagnosis.txt');
+    expect(text, contains('Call graph:'));
+    expect(text, isNot(contains('sk-real-secret-value')));
+    expect(text, contains('[REDACTED]'));
+  });
+
   test('app.log redacts credentials, including ones nested inside an entry', () {
     EvidenceBundle(dir).writeAppLog([
       {'level': 'info', 'message': 'GET https://media.example.com/library?X-Plex-Token=sk-real-secret-value'},

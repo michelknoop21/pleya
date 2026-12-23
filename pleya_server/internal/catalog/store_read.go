@@ -207,7 +207,7 @@ func (s *Store) itemPageRead(ctx context.Context, reader itemReader, sql string,
 		page.Items = page.Items[:limit]
 	}
 
-	if err := s.hydrateRead(ctx, reader, page.Items, ordinary, ordinary); err != nil {
+	if err := s.hydrateRead(ctx, reader, page.Items, ordinary); err != nil {
 		return Page{}, err
 	}
 	return page, nil
@@ -252,7 +252,7 @@ func (s *Store) Item(ctx context.Context, itemID id.ID) (Item, error) {
 	}
 
 	items := []Item{it}
-	if err := s.hydrateRead(ctx, s.pool, items, false, true); err != nil {
+	if err := s.hydrateRead(ctx, s.pool, items, false); err != nil {
 		return it, err
 	}
 	return items[0], nil
@@ -260,10 +260,10 @@ func (s *Store) Item(ctx context.Context, itemID id.ID) (Item, error) {
 
 // hydrate vult versies, sporen, artwork en de afgeleide aantallen aan.
 func (s *Store) hydrate(ctx context.Context, items []Item) error {
-	return s.hydrateRead(ctx, s.pool, items, false, false)
+	return s.hydrateRead(ctx, s.pool, items, false)
 }
 
-func (s *Store) hydrateRead(ctx context.Context, reader itemReader, items []Item, ordinary, ordinaryCounts bool) error {
+func (s *Store) hydrateRead(ctx context.Context, reader itemReader, items []Item, ordinary bool) error {
 	if len(items) == 0 {
 		return nil
 	}
@@ -281,7 +281,7 @@ func (s *Store) hydrateRead(ctx context.Context, reader itemReader, items []Item
 	if err := s.attachMetadata(ctx, reader, ids, byID); err != nil {
 		return err
 	}
-	return s.attachCounts(ctx, reader, ids, byID, ordinaryCounts)
+	return s.attachCounts(ctx, reader, byID)
 }
 
 func (s *Store) attachVersions(ctx context.Context, reader itemReader, ids []id.ID, byID map[id.ID]*Item, ordinary bool) error {
@@ -292,6 +292,8 @@ func (s *Store) attachVersions(ctx context.Context, reader itemReader, ids []id.
 	rows, err := reader.Query(ctx, `
 		SELECT v.id, v.item_id, v.container, v.duration_ms, coalesce(v.edition, ''), v.bitrate_bps,
 		       (SELECT count(*) FROM media_files f
+		         WHERE f.version_id = v.id AND f.role = 'media' AND f.missing_since IS NULL),
+		       (SELECT coalesce(sum(f.size_bytes), 0)::bigint FROM media_files f
 		         WHERE f.version_id = v.id AND f.role = 'media' AND f.missing_since IS NULL),
 		       NOT (`+ordinaryVersionSQL+`)
 		FROM media_versions v
@@ -308,7 +310,7 @@ func (s *Store) attachVersions(ctx context.Context, reader itemReader, ids []id.
 		var v Version
 		var fileCount int64
 		if err := rows.Scan(&v.ID, &v.ItemID, &v.Container, &v.DurationMs, &v.Edition,
-			&v.BitrateBps, &fileCount, &v.AuxiliaryOnly); err != nil {
+			&v.BitrateBps, &fileCount, &v.SizeBytes, &v.AuxiliaryOnly); err != nil {
 			rows.Close()
 			return err
 		}
@@ -382,74 +384,111 @@ func (s *Store) attachVersions(ctx context.Context, reader itemReader, ids []id.
 	return streamRows.Err()
 }
 
-func (s *Store) attachCounts(ctx context.Context, reader itemReader, ids []id.ID, byID map[id.ID]*Item, ordinary bool) error {
-	childFilter, episodeFilter := "", ""
-	if ordinary {
-		childFilter = " AND " + ordinaryItemSQL("child")
-		episodeFilter = " AND " + ordinaryItemSQL("episode")
-		for _, item := range byID {
-			zero := 0
-			if item.Kind == "show" || item.Kind == "season" {
-				item.ChildCount = &zero
-			}
-			if item.Kind == "show" {
-				item.EpisodeCount = &zero
-				item.WatchedEpisodeCount = &zero
-			}
+// attachCounts zet child_count en episode_count. Dezelfde telling op elke route,
+// ook waar een lijst bonusmateriaal zelf wel toont: een serie telt hetzelfde in
+// favorieten als in haar detail.
+func (s *Store) attachCounts(ctx context.Context, reader itemReader, byID map[id.ID]*Item) error {
+	parents := []id.ID{}
+	for itemID, item := range byID {
+		zero, zeroEpisodes := 0, 0
+		switch item.Kind {
+		case "show":
+			item.EpisodeCount = &zeroEpisodes
+		case "season":
+		default:
+			continue
 		}
+		item.ChildCount = &zero
+		parents = append(parents, itemID)
 	}
-	rows, err := reader.Query(ctx, `
-		SELECT parent_id, count(*) FROM media_items child
-		WHERE parent_id = ANY($1)`+childFilter+` GROUP BY parent_id`, ids)
+	seasons, err := seasonCounts(ctx, reader, parents, nil)
 	if err != nil {
-		return fmt.Errorf("aantallen lezen: %w", err)
-	}
-	for rows.Next() {
-		var parent id.ID
-		var n int64
-		if err := rows.Scan(&parent, &n); err != nil {
-			rows.Close()
-			return err
-		}
-		if item := byID[parent]; item != nil {
-			c := int(n)
-			item.ChildCount = &c
-		}
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
 		return err
 	}
+	for _, c := range seasons {
+		if season := byID[c.season]; season != nil {
+			*season.ChildCount = c.episodes
+		}
+		if show := byID[c.show]; show != nil {
+			*show.EpisodeCount += c.episodes
+			if c.ordinary {
+				*show.ChildCount++
+			}
+		}
+	}
+	return nil
+}
 
-	// Afleveringen van een serie hangen een niveau dieper: serie, seizoen,
-	// aflevering. episode_count telt dus over twee stappen.
-	epRows, err := reader.Query(ctx, `
-		SELECT season.parent_id, count(*)
-		FROM media_items episode
-		JOIN media_items season ON season.id = episode.parent_id
-		WHERE episode.kind = 'episode' AND season.parent_id = ANY($1)`+episodeFilter+`
-		GROUP BY season.parent_id`, ids)
+// WatchedEpisodeCounts telt per serie hoeveel afleveringen subject gezien heeft,
+// in één query voor de hele groep. Een serie zonder gekeken aflevering ontbreekt
+// in het antwoord. De telling komt uit seasonCounts, net als episode_count: wat
+// daar een aflevering is, is het hier ook. Het recht op de serie heeft de
+// aanroeper al getoetst.
+func (s *Store) WatchedEpisodeCounts(ctx context.Context, subject id.ID, shows []id.ID) (map[id.ID]int, error) {
+	seasons, err := seasonCounts(ctx, s.pool, shows, &subject)
 	if err != nil {
-		return fmt.Errorf("afleveringen tellen: %w", err)
+		return nil, err
 	}
-	defer epRows.Close()
+	out := map[id.ID]int{}
+	for _, c := range seasons {
+		if c.episodes > 0 {
+			out[c.show] += c.episodes
+		}
+	}
+	return out, nil
+}
 
-	for epRows.Next() {
-		var show id.ID
-		var n int64
-		if err := epRows.Scan(&show, &n); err != nil {
-			return err
-		}
-		if item := byID[show]; item != nil && item.Kind == "show" {
-			c := int(n)
-			item.EpisodeCount = &c
-			// Er is in PS-2 geen kijkstatus, dus niets is gekeken. Nul is hier
-			// het feitelijke antwoord en niet een plaatshouder.
-			zero := 0
-			item.WatchedEpisodeCount = &zero
-		}
+// seasonCount is één seizoen met zijn aantal afleveringen.
+type seasonCount struct {
+	season, show id.ID
+	// ordinary is de regel van ordinaryItemSQL voor het seizoen zelf.
+	ordinary bool
+	episodes int
+}
+
+// seasonCounts is de enige telling achter child_count, episode_count en
+// watched_episode_count. Een aflevering telt niet als er alleen bonusmateriaal
+// is, één keer bij meer versies, en alleen in de bibliotheek van de serie.
+// parents zijn series, seizoenen of allebei. Met een subject tellen alleen de
+// afleveringen die deze gebruiker gezien heeft.
+//
+// Het bonusfilter leest de bestanden per aflevering van deze series. Met
+// ordinaryItemSQL zou Postgres voor één serie de hele bibliotheek doorlopen.
+// OFFSET 0 en de kijkstatus als losse opzoeking houden de volgorde vast (seizoen,
+// aflevering, bestand), ook zonder tabelstatistieken.
+func seasonCounts(ctx context.Context, reader itemReader, parents []id.ID, subject *id.ID) ([]seasonCount, error) {
+	if len(parents) == 0 {
+		return nil, nil
 	}
-	return epRows.Err()
+	watched, args := "", []any{parents}
+	if subject != nil {
+		watched = "AND (SELECT w.watched FROM watch_states w WHERE w.item_id = episode.id AND w.subject = $2)"
+		args = append(args, *subject)
+	}
+	rows, err := reader.Query(ctx, `
+		SELECT season.id, season.parent_id, coalesce(bool_or(media.ordinary), true),
+		       count(episode.id) FILTER (WHERE coalesce(media.ordinary, true))
+		FROM media_items season
+		JOIN media_items show ON show.id = season.parent_id AND show.kind = 'show'
+		  AND show.library_id = season.library_id
+		LEFT JOIN LATERAL (SELECT e.id, e.kind, e.library_id FROM media_items e
+			WHERE e.parent_id = season.id OFFSET 0) episode
+		  ON episode.kind = 'episode' AND episode.library_id = season.library_id `+watched+`
+		LEFT JOIN LATERAL (`+episodeOrdinarySQL+`) media ON true
+		WHERE season.kind = 'season' AND (season.id = ANY($1) OR season.parent_id = ANY($1))
+		GROUP BY season.id`, args...)
+	if err != nil {
+		return nil, fmt.Errorf("afleveringen tellen: %w", err)
+	}
+	counts, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (seasonCount, error) {
+		var c seasonCount
+		err := row.Scan(&c.season, &c.show, &c.ordinary, &c.episodes)
+		return c, err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("afleveringen tellen: %w", err)
+	}
+	return counts, nil
 }
 
 // Count telt de items die aan de voorwaarden van q voldoen (filters inbegrepen),

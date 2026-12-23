@@ -11,6 +11,8 @@ import type { Capabilities } from '../api/types';
 const caps: Capabilities = {
   external_id_lookup: false,
   applied_external_identity: false,
+  related_items: false,
+  person_items: false,
   metadata_match_status: false,
   metadata_search: false,
   metadata_overrides: false,

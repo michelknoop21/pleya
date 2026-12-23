@@ -103,6 +103,16 @@
       "note": "aflevering met parent_id en index"
     },
     {
+      "file": "item_episode_with_facts.json",
+      "schema": "Item",
+      "note": "aflevering met eigen TMDB-nummer, uitzenddatum, bestandsgrootte, bitrate en HDR-velden"
+    },
+    {
+      "file": "item_movie_with_provider_facts.json",
+      "schema": "Item",
+      "note": "film met publiekscijfer, tagline, studio's, landen, IMDb-nummer, titellogo en persoonsnummers"
+    },
+    {
       "file": "library_items_page.json",
       "schema": "ItemPage",
       "note": "met vervolgcursor"

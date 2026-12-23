@@ -120,21 +120,48 @@ type Item struct {
 	// AppliedExternalIDs bewijst uitsluitend daadwerkelijk gepubliceerde metadata.
 	AppliedExternalIDs ExternalIDs
 
+	// EpisodeExternalIDs en AirDate zijn het eigen providernummer en de
+	// uitzenddatum van een aflevering (migratie 0041). Alleen gevuld zolang de
+	// toegepaste match van de serie en de nummers van het item dezelfde zijn als
+	// toen ze werden opgehaald; anders leeg, en leeg is onbekend.
+	EpisodeExternalIDs ExternalIDs
+	AirDate            *string
+	// EpisodeFactsBasis zegt waarop die twee berusten, en is leeg zonder een van
+	// beide. Nu alleen EpisodeBasisPosition.
+	EpisodeFactsBasis string
+
+	// Facts zijn de providergegevens van de toegepaste match van een film of
+	// serie (ProviderFacts); nil zolang die er niet zijn of de match intussen
+	// een andere is.
+	Facts *ProviderFacts
+
 	// Afgeleid en niet opgeslagen. Ze staan hier omdat het wire-type ze draagt
 	// en de leeslaag ze per pagina in één keer ophaalt.
-	DurationMs          *int64
-	ChildCount          *int
-	EpisodeCount        *int
-	WatchedEpisodeCount *int
-	PosterID            *id.ID
-	BackdropID          *id.ID
-	Versions            []Version
+	// Het aantal gekeken afleveringen staat hier niet: dat verschilt per
+	// gebruiker en de catalogus kent geen aanvrager, zie WatchedEpisodeCounts.
+	DurationMs   *int64
+	ChildCount   *int
+	EpisodeCount *int
+	PosterID     *id.ID
+	BackdropID   *id.ID
+	LogoID       *id.ID
+	Versions     []Version
 }
+
+// EpisodeBasisPosition: nummer en datum zijn afgeleid van de plek van de
+// aflevering (seizoen en nummer op schijf) in de lijst van de provider. Niets
+// van het bestand zelf is ermee vergeleken.
+const EpisodeBasisPosition = "position"
 
 // ExternalIDs zijn nummers bij externe catalogi, per provider. Nu alleen TMDB:
 // dat is de enige bron die de server zelf vastlegt (metadata_candidates).
 type ExternalIDs struct {
 	TMDB *int
+	// IMDB en TVDB zijn de nummers die TMDB bij de toegepaste match opgeeft
+	// (ProviderFacts). Overgenomen, niet zelf bij die catalogi nagegaan, en
+	// nooit zonder TMDB ernaast.
+	IMDB *string
+	TVDB *int
 }
 
 // IsZero zegt of er geen enkel nummer is.
@@ -149,7 +176,10 @@ type Version struct {
 	Edition    string
 	BitrateBps *int64
 	FileCount  int
-	Streams    []Stream
+	// SizeBytes is de som van de aanwezige mediabestanden van de versie, dezelfde
+	// bestanden die FileCount telt.
+	SizeBytes int64
+	Streams   []Stream
 	// Internal source eligibility; never a wire field or an authorization rule.
 	AuxiliaryOnly bool
 }

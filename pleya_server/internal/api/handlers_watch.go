@@ -299,6 +299,36 @@ func (s *Server) hydrateItems(r *http.Request, items []Item) {
 			items[i].UserState = mapUserState(st)
 		}
 	}
+	s.hydrateWatchedEpisodes(r, items, userID)
+}
+
+// hydrateWatchedEpisodes zet op elke serie hoeveel afleveringen de aanvrager
+// gezien heeft, in één query voor de hele groep. Mislukt de telling, dan blijft
+// het veld null: nul zou beweren dat er niets gekeken is.
+func (s *Server) hydrateWatchedEpisodes(r *http.Request, items []Item, userID id.ID) {
+	shows := []id.ID{}
+	at := map[int]id.ID{}
+	for i, it := range items {
+		if it.Kind != "show" {
+			continue
+		}
+		if parsed, err := id.Parse(it.ID); err == nil {
+			shows = append(shows, parsed)
+			at[i] = parsed
+		}
+	}
+	if len(shows) == 0 {
+		return
+	}
+	counts, err := s.opts.Catalog.WatchedEpisodeCounts(r.Context(), userID, shows)
+	if err != nil {
+		s.log.Warn("gekeken afleveringen tellen mislukt", slog.String("error", err.Error()))
+		return
+	}
+	for i, show := range at {
+		n := counts[show]
+		items[i].WatchedEpisodeCount = &n
+	}
 }
 
 // hydratePage is hydrateItems voor een pagina.

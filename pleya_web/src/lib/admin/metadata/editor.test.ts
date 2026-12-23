@@ -24,6 +24,10 @@ describe('typed metadata edits', () => {
   it('checks people roles and names and the full body byte limit', () => {
     const draft = metadataDraft(metadataFixture()); draft.people = [{ name: '', role: 'producer', character: '' }];
     expect(metadataPatch(draft, { people: true }).invalid).toContain('people');
+    draft.people = [{ name: 'A', role: 'producer', character: '' }];
+    expect(metadataPatch(draft, { people: true })).toMatchObject({ invalid: [], body: { people: [{ name: 'A', role: 'producer' }] } });
+    draft.people = [{ name: 'A', role: 'composer', character: '' }];
+    expect(metadataPatch(draft, { people: true }).invalid).toContain('people');
     draft.summary = 'é'.repeat(5000);
     expect(metadataPatch(draft, { summary: true }).tooLarge).toBe(true);
   });

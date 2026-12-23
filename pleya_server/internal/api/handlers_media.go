@@ -105,7 +105,9 @@ func (s *Server) serveArtworkFile(w http.ResponseWriter, r *http.Request, file c
 	// De trede staat vast vóór de If-None-Match-controle; gemaakt wordt hij pas
 	// als er bytes geleverd moeten worden.
 	step := 0
-	if width, err := strconv.Atoi(r.URL.Query().Get("width")); err == nil && width >= 1 && width <= 4096 {
+	// Een titellogo heeft een doorzichtige achtergrond en een trede is altijd
+	// JPEG: een logo gaat daarom nooit de ladder op.
+	if width, err := strconv.Atoi(r.URL.Query().Get("width")); err == nil && width >= 1 && width <= 4096 && file.Kind != "logo" {
 		step = s.opts.Artwork.Plan(file.AbsPath, file.Kind, width)
 	}
 	etagFor := func(step int) string {

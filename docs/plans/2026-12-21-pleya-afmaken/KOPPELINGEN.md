@@ -48,6 +48,26 @@ meegeeft (vraagt een protocolveld). Bij onbekend bewijs blijft Pleya op nummer k
 het afspelen van specials: strenger kost gewone series zonder nummers hun gedeelde kijkstatus. Zo wordt
 het gebouwd, met een aanvulling op DEC-215; Michel kan het terugdraaien ([VOOR-MICHEL](VOOR-MICHEL.md)).
 
+Open vervolgpunt voor de aansluiting op Pleya Server (22 december 2026): de server geeft het nummer en
+de datum per aflevering straks mee met `episode_facts_basis: position`, afgeleid van de plek en niet
+waargenomen ([venstervoorstel](../../pleya-server-afleveringsgegevens-venstervoorstel.md), hoofdstuk
+4). De app moet aan de eis daar voldoen, waaronder: zonder afdruk beslist een `position`-nummer nooit
+"anders" tegen een gelijk afleveringsnummer.
+
+Gebouwd op 23 december 2026 (branch `claude/app-server-afleveringsgegevens`): de app leest het nummer,
+de datum en de basis en weegt ze niet. Een nummer dat overeenkomt zou in de volgorde van drie servers
+boven "hetzelfde bestand" komen en zo het gelijke nummer van de derde server wegduwen; elke lezer van
+een datum beslist alleen "anders" of "verplaatst". Pleya Server koppelt daarom op grootte en duur (de
+regel "hetzelfde bestand", ook bij Specials) en verder op het afleveringsnummer, zoals voorheen. Open:
+een eigen rang voor een positienummer onder "hetzelfde bestand", als dat de moeite blijkt.
+
+Tweede vervolgpunt voor de aansluiting op Pleya Server (23 december 2026): een castlijst die de
+server van TMDB heeft gaat alleen op het detail mee
+([venstervoorstel metadata golf 2](../../pleya-server-metadata-golf2-venstervoorstel.md), hoofdstuk
+8). `people: null` op een item uit een lijst betekent "niet meegeleverd" en niet "geen cast". De app
+haalt voor de cast het detail op en overschrijft een eerder opgehaald detail nooit met een
+lijstitem.
+
 ## De andere koppelingen
 
 | Koppeling | Wat er speelt | Wanneer | Wat er gebeurt |

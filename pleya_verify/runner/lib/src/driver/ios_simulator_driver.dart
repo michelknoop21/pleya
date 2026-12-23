@@ -7,6 +7,7 @@ import '../transport/verify_client.dart';
 import 'instance_discovery.dart';
 import 'screenshot_probe.dart';
 import 'verification_driver.dart';
+import 'app_stall_diagnosis.dart';
 import 'bounded_process.dart';
 import 'simulator_boot.dart';
 import 'ios_bundle_runpaths.dart';
@@ -38,7 +39,7 @@ import 'ios_bundle_runpaths.dart';
 /// `/v1/input/*` is a faithful enough stand-in for a tap. [screenshot] still
 /// always goes through `simctl io … screenshot`, the [C5] authoritative
 /// capture, never `/v1/screenshot`.
-class IosSimulatorDriver implements VerificationDriver {
+class IosSimulatorDriver implements VerificationDriver, AppStallDiagnosing {
   final Directory repoRoot;
   final String verifyBundleId;
 
@@ -113,6 +114,13 @@ class IosSimulatorDriver implements VerificationDriver {
 
   @override
   List<String> get driverLog => List.unmodifiable(_driverLog);
+
+  @override
+  Future<String> diagnoseAppStall() async {
+    final pid = _instance?.pid;
+    if (pid == null) throw StateError('no app process to diagnose: the instance announced no pid');
+    return appStallDiagnosis(pid: pid, run: _run, log: _log);
+  }
 
   @override
   Future<DriverDoctorReport> doctor() async {

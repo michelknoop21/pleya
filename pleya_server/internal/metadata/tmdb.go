@@ -35,6 +35,12 @@ const (
 
 	posterSize   = "w780"
 	backdropSize = "w1280"
+	// logoSize: een titellogo is een PNG met een doorzichtige achtergrond en
+	// wordt nooit door de artworkladder verkleind (die levert JPEG), dus de maat
+	// van de provider is de maat op de lijn.
+	logoSize = "w500"
+	// Een logo gaat ongewijzigd naar de client; 500 breed past ruim hierin.
+	maxLogoBytes = 1 << 20
 )
 
 // ErrRateLimited meldt een 429 van de provider met het gevraagde wachten.
@@ -241,7 +247,19 @@ func (c *TMDB) Search(ctx context.Context, kind, title string, year *int) ([]Sea
 	return out, nil
 }
 
+// tmdbDetails is het detailantwoord: de velden die de match dragen
+// (tmdbDetailsCore) en de gegevens van golf 2 (tmdbFacts).
 type tmdbDetails struct {
+	tmdbDetailsCore
+	tmdbFacts
+	// factsUnread: de velden van tmdbFacts waren in dit antwoord onleesbaar.
+	factsUnread bool
+}
+
+type tmdbDetailsCore struct {
+	// ID is het nummer waarover het antwoord gaat. Alleen een antwoord dat het
+	// gevraagde nummer noemt levert de gegevens van tmdb_facts.go.
+	ID           int    `json:"id"`
 	Overview     string `json:"overview"`
 	PosterPath   string `json:"poster_path"`
 	BackdropPath string `json:"backdrop_path"`
@@ -264,6 +282,23 @@ type tmdbDetails struct {
 	} `json:"content_ratings"`
 }
 
+// UnmarshalJSON leest de velden van golf 2 apart van de rest. Wijkt daar één
+// type af van wat tmdb_facts.go verwacht, dan kost dat alleen die gegevens: de
+// match, de samenvatting en de afbeeldingen blijven werken.
+func (d *tmdbDetails) UnmarshalJSON(raw []byte) error {
+	*d = tmdbDetails{}
+	if err := json.Unmarshal(raw, &d.tmdbDetailsCore); err != nil {
+		return err
+	}
+	var facts tmdbFacts
+	if err := json.Unmarshal(raw, &facts); err != nil {
+		d.factsUnread = true
+		return nil
+	}
+	d.tmdbFacts = facts
+	return nil
+}
+
 // ratingCountries is de voorkeursvolgorde voor de kijkwijzer: eerst het land van
 // de taal, dan de Amerikaanse.
 func (c *TMDB) ratingCountries() []string {
@@ -284,8 +319,14 @@ func (c *TMDB) Details(ctx context.Context, kind string, tmdbID int) (catalog.Me
 	}
 	var d tmdbDetails
 	path := fmt.Sprintf("/%s/%d", tmdbKind(kind), tmdbID)
-	if err := c.getJSON(ctx, path, url.Values{"language": {c.language}, "append_to_response": {extra}}, &d); err != nil {
+	// Cast, logo, externe nummers en aanbevelingen rijden mee in deze ene
+	// aanvraag (append_to_response); er komt geen aanvraag per titel bij.
+	q := url.Values{"language": {c.language}, "append_to_response": {extra + factsAppend}, "include_image_language": {c.logoLanguages()}}
+	if err := c.getJSON(ctx, path, q, &d); err != nil {
 		return catalog.MetadataDetails{}, err
+	}
+	if d.ID != 0 && d.ID != tmdbID {
+		return catalog.MetadataDetails{}, errors.New("provider antwoordde voor een andere titel")
 	}
 
 	out := catalog.MetadataDetails{
@@ -302,6 +343,11 @@ func (c *TMDB) Details(ctx context.Context, kind string, tmdbID int) (catalog.Me
 		if out.ContentRating = rating(&d, country); out.ContentRating != "" {
 			break
 		}
+	}
+
+	out.FactsUnread = d.factsUnread
+	if d.ID == tmdbID {
+		c.facts(kind, &d, &out)
 	}
 
 	if out.Summary == "" && !strings.HasPrefix(c.language, "en") {
@@ -340,12 +386,18 @@ func (c *TMDB) Image(ctx context.Context, kind, ref string) ([]byte, string, err
 		size = backdropSize
 	case "still":
 		size = stillSize
+	case "logo":
+		size = logoSize
 	}
 	// ref komt van de provider; alleen een eenvoudig pad is toegestaan.
 	if !strings.HasPrefix(ref, "/") || strings.Contains(ref, "..") || strings.ContainsAny(ref, "?#\\") {
 		return nil, "", errors.New("onbruikbare afbeeldingsverwijzing")
 	}
-	body, ctype, err := c.get(ctx, c.image, "/"+size+ref, nil, "image/*", maxImageBytes)
+	limit := int64(maxImageBytes)
+	if kind == "logo" {
+		limit = maxLogoBytes
+	}
+	body, ctype, err := c.get(ctx, c.image, "/"+size+ref, nil, "image/*", limit)
 	if err != nil {
 		return nil, "", err
 	}
