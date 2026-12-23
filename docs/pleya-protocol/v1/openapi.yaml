@@ -5619,6 +5619,27 @@ components:
         Er mag binnen v1 een soort bij komen. Een client die de soort niet kent
         toont het item niet, en faalt niet.
 
+    EpisodeFactsBasis:
+      type: string
+      enum: [position]
+      x-unknown-safe: true
+      description: |
+        Hoe de server aan het nummer en de datum van een aflevering komt.
+
+        `position`: afgeleid van de plek. De server zocht bij de provider het
+        seizoen- en afleveringsnummer op dat het bestand op schijf draagt, en
+        nam het nummer en de datum van de aflevering die de provider daar heeft
+        staan. Niets van het bestand zelf is vergeleken. Dat is een aanname (de
+        bestanden volgen de indeling en de volgorde van de provider) en geen
+        waarneming: bij een andere volgorde binnen hetzelfde aantal
+        afleveringen, zoals dvd-volgorde, hoort het nummer bij een andere
+        aflevering. Een client weegt een `position`-nummer en -datum daarom
+        lager dan een afdruk van de inhoud (speelduur, bestandsgrootte), en laat
+        ze nooit "anders" beslissen tegen een afdruk die gelijk is.
+
+        Er mag binnen v1 een sterkere herkomst bij komen. Een client behandelt
+        een waarde die hij niet kent als `position`.
+
     Artwork:
       type: object
       description: Ids van beschikbare afbeeldingen. Null wanneer er geen is.
@@ -5644,6 +5665,20 @@ components:
         height: { type: [integer, "null"] }
         bit_depth: { type: [integer, "null"] }
         frame_rate: { type: [number, "null"] }
+        color_transfer:
+          type: [string, "null"]
+          description: |
+            De overdrachtsfunctie zoals ffprobe hem las, ongewijzigd (`smpte2084`
+            is HDR10, `arib-std-b67` is HLG, `bt709` is SDR). Vrije tekst en geen
+            enum: een client die een waarde niet kent behandelt hem als onbekend.
+            `null` of afwezig is onbekend, niet "SDR".
+        dovi_profile:
+          type: [integer, "null"]
+          minimum: 0
+          description: |
+            Het Dolby Vision-profiel uit het configuratierecord van het spoor.
+            `null` of afwezig zegt dat de server geen record las, niet dat het
+            spoor geen Dolby Vision is.
 
     AudioStream:
       type: object
@@ -5707,6 +5742,21 @@ components:
         edition:
           type: [string, "null"]
           description: Bijvoorbeeld "Director's Cut". Onderscheidt twee snedes van dezelfde titel.
+        size_bytes:
+          type: [integer, "null"]
+          minimum: 1
+          description: |
+            De som in bytes van de mediabestanden van deze versie, dezelfde
+            bestanden die `file_count` telt. Bij `file_count` 1 is dat de
+            grootte van het ene bestand. `null` of afwezig als de server de
+            grootte niet kent of de som nul is; een client vergelijkt alleen
+            een aanwezige waarde.
+        bitrate_bps:
+          type: [integer, "null"]
+          minimum: 0
+          description: |
+            De bitrate van de container in bits per seconde zoals de server hem
+            las. `null` of afwezig als de container er geen noemt.
         video_streams:
           type: array
           items: { $ref: "#/components/schemas/VideoStream" }
@@ -5841,6 +5891,43 @@ components:
             Oude matched/manual/details zonder echte publicatie blijven onbekend.
             Pending/failed bewaart eerder applied bewijs; reject verwijdert het.
             Null/afwezig/ongeldig is onbekend, geen intentie- of afwezigheidsbewijs.
+        episode_external_ids:
+          oneOf:
+            - { $ref: "#/components/schemas/ExternalIds" }
+            - { type: "null" }
+          description: |
+            Het providernummer van de aflevering die de provider op de plek van
+            dit item heeft staan, niet het nummer van de serie. Alleen op
+            `kind: episode`. De server leidt het af en neemt het niet waar:
+            `episode_facts_basis` zegt waarvan. Alleen als de serie een
+            toegepaste match heeft (`applied_external_ids` van de serie) en de
+            provider onder die serie precies één aflevering kent op het seizoen-
+            en afleveringsnummer van dit item. Niet bij seizoen 0, niet bij een
+            bestand met meer dan één aflevering en niet in een seizoen waarvan
+            de indeling op schijf afwijkt van die van de provider. `null` of
+            afwezig is "onbekend", nooit "bestaat niet". Het veld staat los van
+            `external_ids` en `applied_external_ids`, die op een aflevering leeg
+            blijven, en de filterparameter `external_id` zoekt er niet in.
+        air_date:
+          type: [string, "null"]
+          format: date
+          description: |
+            De eerste uitzenddatum als kalenderdatum (`2008-01-27`), zonder tijd
+            en zonder tijdzone, van de aflevering die de provider op de plek van
+            dit item heeft staan. Uit hetzelfde, op nummer gekozen
+            provider-antwoord als `episode_external_ids` en onder dezelfde
+            voorwaarden. De datum is dus geen onafhankelijk bewijs naast het
+            nummer: staat het bestand op een andere plek dan de provider
+            aanneemt, dan zijn beide even fout. `null` of afwezig is onbekend.
+        episode_facts_basis:
+          oneOf:
+            - { $ref: "#/components/schemas/EpisodeFactsBasis" }
+            - { type: "null" }
+          description: |
+            Waarop `episode_external_ids` en `air_date` van dit item berusten.
+            Aanwezig zodra een van beide aanwezig is, anders `null` of afwezig.
+            Een client die het veld mist, `null` leest of de waarde niet kent,
+            behandelt nummer en datum als de zwakste soort (`position`).
         favorite:
           type: boolean
           description: |

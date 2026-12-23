@@ -100,8 +100,14 @@ func (s *Store) CommitMetadata(ctx context.Context, target MetadataTarget, c Met
 		if err := reconcileProviderArtwork(ctx, tx, target.ID, c.Provider, *details); err != nil {
 			return err
 		}
-		if err := publishEpisodes(ctx, tx, c.Provider, episodes); err != nil {
-			return err
+		// Alleen een serie heeft afleveringen. Een film raakt de afleveringskolommen
+		// niet aan: dat scheelt een schrijfpoging per film, en de back-uprepetities
+		// publiceren en verwerpen een film op schema 32, waar de kolom van 0041 nog
+		// niet bestaat.
+		if target.Kind == "show" || len(episodes) > 0 {
+			if err := publishEpisodes(ctx, tx, target.ID, c.Provider, c.ExternalID, episodes); err != nil {
+				return err
+			}
 		}
 	}
 	if err := saveCandidate(ctx, tx, c); err != nil {

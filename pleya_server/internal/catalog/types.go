@@ -120,6 +120,16 @@ type Item struct {
 	// AppliedExternalIDs bewijst uitsluitend daadwerkelijk gepubliceerde metadata.
 	AppliedExternalIDs ExternalIDs
 
+	// EpisodeExternalIDs en AirDate zijn het eigen providernummer en de
+	// uitzenddatum van een aflevering (migratie 0041). Alleen gevuld zolang de
+	// toegepaste match van de serie en de nummers van het item dezelfde zijn als
+	// toen ze werden opgehaald; anders leeg, en leeg is onbekend.
+	EpisodeExternalIDs ExternalIDs
+	AirDate            *string
+	// EpisodeFactsBasis zegt waarop die twee berusten, en is leeg zonder een van
+	// beide. Nu alleen EpisodeBasisPosition.
+	EpisodeFactsBasis string
+
 	// Afgeleid en niet opgeslagen. Ze staan hier omdat het wire-type ze draagt
 	// en de leeslaag ze per pagina in één keer ophaalt.
 	DurationMs          *int64
@@ -130,6 +140,11 @@ type Item struct {
 	BackdropID          *id.ID
 	Versions            []Version
 }
+
+// EpisodeBasisPosition: nummer en datum zijn afgeleid van de plek van de
+// aflevering (seizoen en nummer op schijf) in de lijst van de provider. Niets
+// van het bestand zelf is ermee vergeleken.
+const EpisodeBasisPosition = "position"
 
 // ExternalIDs zijn nummers bij externe catalogi, per provider. Nu alleen TMDB:
 // dat is de enige bron die de server zelf vastlegt (metadata_candidates).
@@ -149,7 +164,10 @@ type Version struct {
 	Edition    string
 	BitrateBps *int64
 	FileCount  int
-	Streams    []Stream
+	// SizeBytes is de som van de aanwezige mediabestanden van de versie, dezelfde
+	// bestanden die FileCount telt.
+	SizeBytes int64
+	Streams   []Stream
 	// Internal source eligibility; never a wire field or an authorization rule.
 	AuxiliaryOnly bool
 }

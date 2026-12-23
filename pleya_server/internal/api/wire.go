@@ -369,6 +369,12 @@ type VideoStream struct {
 	Height    *int     `json:"height"`
 	BitDepth  *int     `json:"bit_depth"`
 	FrameRate *float64 `json:"frame_rate"`
+
+	// ColorTransfer en DoviProfile zijn rauw zoals ffprobe ze gaf: de
+	// overdrachtsfunctie (smpte2084 is HDR10, arib-std-b67 is HLG) en het Dolby
+	// Vision-profiel. Null is onbekend, niet "SDR".
+	ColorTransfer *string `json:"color_transfer"`
+	DoviProfile   *int    `json:"dovi_profile"`
 }
 
 // AudioStream is één audiospoor.
@@ -409,6 +415,12 @@ type Version struct {
 	VideoStreams    []VideoStream    `json:"video_streams"`
 	AudioStreams    []AudioStream    `json:"audio_streams"`
 	SubtitleStreams []SubtitleStream `json:"subtitle_streams"`
+
+	// SizeBytes is de som van de aanwezige mediabestanden van de versie, dezelfde
+	// bestanden die FileCount telt; null als die som nul is.
+	SizeBytes *int64 `json:"size_bytes"`
+	// BitrateBps is de bitrate van de container zoals ffprobe hem gaf, of null.
+	BitrateBps *int64 `json:"bitrate_bps"`
 }
 
 // UserState is de leeskant van kijkstatus.
@@ -497,6 +509,13 @@ type Item struct {
 	ExternalIDs *ExternalIDs `json:"external_ids"`
 	// AppliedExternalIDs is publicatiebewijs, ook tijdens een nieuwe pending/failure.
 	AppliedExternalIDs *ExternalIDs `json:"applied_external_ids"`
+	// EpisodeExternalIDs en AirDate: het eigen providernummer en de uitzenddatum
+	// van een aflevering, alleen onder een toegepaste serie-match; anders null.
+	EpisodeExternalIDs *ExternalIDs `json:"episode_external_ids"`
+	AirDate            *string      `json:"air_date"`
+	// EpisodeFactsBasis zegt waarop die twee berusten ("position": afgeleid van
+	// seizoen en nummer, niet waargenomen aan het bestand); null zonder een van beide.
+	EpisodeFactsBasis *string `json:"episode_facts_basis"`
 
 	// Favorite en Rating zijn de aantekeningen van de aanvrager bij dit item
 	// (S20). Ze staan los van user_state: een favoriet die nooit is gekeken heeft
@@ -570,6 +589,9 @@ func mapItem(it catalog.Item) Item {
 		WatchedEpisodeCount: it.WatchedEpisodeCount,
 		ExternalIDs:         mapExternalIDs(it.ExternalIDs),
 		AppliedExternalIDs:  mapExternalIDs(it.AppliedExternalIDs),
+		EpisodeExternalIDs:  mapExternalIDs(it.EpisodeExternalIDs),
+		AirDate:             it.AirDate,
+		EpisodeFactsBasis:   optString(it.EpisodeFactsBasis),
 		Artwork: Artwork{
 			PosterID:   optID(it.PosterID),
 			BackdropID: optID(it.BackdropID),
@@ -592,6 +614,8 @@ func mapVersion(v catalog.Version) Version {
 		Container:       v.Container,
 		DurationMs:      v.DurationMs,
 		FileCount:       v.FileCount,
+		SizeBytes:       optSize(v.SizeBytes),
+		BitrateBps:      v.BitrateBps,
 		Edition:         optString(v.Edition),
 		VideoStreams:    []VideoStream{},
 		AudioStreams:    []AudioStream{},
@@ -610,6 +634,9 @@ func mapVersion(v catalog.Version) Version {
 				Height:    st.Height,
 				BitDepth:  st.BitDepth,
 				FrameRate: st.FrameRate,
+
+				ColorTransfer: optString(st.ColorTransfer),
+				DoviProfile:   st.DoviProfile,
 			})
 		case "audio":
 			out.AudioStreams = append(out.AudioStreams, AudioStream{
@@ -669,6 +696,15 @@ func mapPage(p catalog.Page, total *int) ItemPage {
 // de specificatie voorschrijft.
 func formatTime(t time.Time) string {
 	return t.UTC().Format("2006-01-02T15:04:05Z")
+}
+
+// optSize: nul bytes is geen grootte waar een client iets mee kan vergelijken
+// (een leeg bestand, of een versie waarvan niets aanwezig is), dus null.
+func optSize(v int64) *int64 {
+	if v <= 0 {
+		return nil
+	}
+	return &v
 }
 
 func optString(v string) *string {

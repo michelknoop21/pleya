@@ -48,6 +48,12 @@ meegeeft (vraagt een protocolveld). Bij onbekend bewijs blijft Pleya op nummer k
 het afspelen van specials: strenger kost gewone series zonder nummers hun gedeelde kijkstatus. Zo wordt
 het gebouwd, met een aanvulling op DEC-215; Michel kan het terugdraaien ([VOOR-MICHEL](VOOR-MICHEL.md)).
 
+Open vervolgpunt voor de aansluiting op Pleya Server (22 december 2026): de server geeft het nummer en
+de datum per aflevering straks mee met `episode_facts_basis: position`, afgeleid van de plek en niet
+waargenomen ([venstervoorstel](../../pleya-server-afleveringsgegevens-venstervoorstel.md), hoofdstuk
+4). De app moet aan de eis daar voldoen, waaronder: zonder afdruk beslist een `position`-nummer nooit
+"anders" tegen een gelijk afleveringsnummer.
+
 ## De andere koppelingen
 
 | Koppeling | Wat er speelt | Wanneer | Wat er gebeurt |

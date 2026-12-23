@@ -168,7 +168,7 @@ func (s *Store) MetadataDueAfter(ctx context.Context, provider string, pass int,
 		           OR (c.state <> 'rejected'
 		               AND c.state <> 'ambiguous'
 		               AND (c.next_attempt_at IS NULL OR c.next_attempt_at <= now())
-		               AND (c.pass < $4
+		               AND ((c.pass < $4 AND (i.kind = 'show' OR c.pass < $8))
 		                    OR (c.state = 'matched' AND c.application_state = 'unknown'
 		                        AND c.applied_provider IS NULL)
 		                    OR (c.state IN ('unmatched', 'failed', 'matched')
@@ -182,7 +182,7 @@ func (s *Store) MetadataDueAfter(ctx context.Context, provider string, pass int,
 		  AND NOT (i.id = ANY($3))
 		  AND ($6::timestamptz IS NULL OR (i.added_at,i.id)>($6,$7::uuid))
 		ORDER BY i.added_at, i.id
-		LIMIT $2`, provider, limit, exclude, pass, sidecarRecheck, afterTime, afterID)
+		LIMIT $2`, provider, limit, exclude, pass, sidecarRecheck, afterTime, afterID, metadataPassAllKinds)
 	if err != nil {
 		return nil, fmt.Errorf("metadata-werk lezen: %w", err)
 	}
@@ -198,6 +198,14 @@ func (s *Store) MetadataDueAfter(ctx context.Context, provider string, pass int,
 	}
 	return out, rows.Err()
 }
+
+// metadataPassAllKinds is de laatste ronde die films en series allebei opnieuw aan
+// de beurt zette. Een hogere ronde brengt alleen iets voor series (5: nummer en
+// uitzenddatum per aflevering), dus een film die al op deze ronde staat wordt er
+// niet voor nagelopen: dat scheelt één provideraanvraag per film in de
+// bibliotheek. Wie een ronde toevoegt die ook films raakt, zet deze waarde gelijk
+// aan die ronde.
+const metadataPassAllKinds = 4
 
 // sidecarRecheck is hoe lang een item zonder provider met rust gelaten wordt.
 const sidecarRecheck = 7 * 24 * time.Hour
@@ -373,9 +381,12 @@ func (s *Store) attachMetadata(ctx context.Context, reader itemReader, ids []id.
 	rows, err := reader.Query(ctx, `
         SELECT i.id, i.summary, i.content_rating, i.genres, i.people,
                art.poster, art.backdrop, c.state, c.provider, c.external_id,
-               c.applied_provider, c.applied_external_id
+               c.applied_provider, c.applied_external_id,
+               CASE WHEN `+episodeFactsGuardSQL("i", "ps", "pc")+` THEN i.provider_episode END
         FROM media_items i
         LEFT JOIN metadata_candidates c ON c.item_id=i.id AND i.kind IN ('movie','show')
+        LEFT JOIN media_items ps ON ps.id=i.parent_id AND i.kind='episode' AND i.provider_episode IS NOT NULL
+        LEFT JOIN metadata_candidates pc ON pc.item_id=ps.parent_id
         LEFT JOIN LATERAL (
             SELECT (array_agg(a.id ORDER BY a.priority,a.name_rank,a.path,a.provider,a.id)
                         FILTER (WHERE a.kind='poster'))[1] AS poster,
@@ -401,9 +412,9 @@ func (s *Store) attachMetadata(ctx context.Context, reader itemReader, ids []id.
 		var summary, rating, state, provider, external, appliedProvider, applied *string
 		var poster, backdrop *id.ID
 		var genres []string
-		var rawPeople []byte
+		var rawPeople, rawEpisode []byte
 		if err := rows.Scan(&itemID, &summary, &rating, &genres, &rawPeople, &poster, &backdrop,
-			&state, &provider, &external, &appliedProvider, &applied); err != nil {
+			&state, &provider, &external, &appliedProvider, &applied, &rawEpisode); err != nil {
 			return err
 		}
 		if it := byID[itemID]; it != nil {
@@ -420,6 +431,11 @@ func (s *Store) attachMetadata(ctx context.Context, reader itemReader, ids []id.
 			}
 			if applied != nil && canonicalMetadataID(*applied) {
 				it.AppliedExternalIDs = metadataExternalIDs(appliedProvider, applied)
+			}
+			it.EpisodeExternalIDs, it.AirDate = episodeFactsWire(rawEpisode)
+			it.EpisodeFactsBasis = ""
+			if !it.EpisodeExternalIDs.IsZero() || it.AirDate != nil {
+				it.EpisodeFactsBasis = EpisodeBasisPosition
 			}
 		}
 	}
