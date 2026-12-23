@@ -429,15 +429,20 @@ verandert.
 5. **Standaardbron.** Zoek vooraf in de code op welke server de app kiest als dezelfde film op twee
    servers staat (begin bij `lib/services/unified_catalog/unified_title_playback.dart`) en schrijf op
    welke je verwacht, en waarom, voor een film die op Plex en op de testserver hetzelfde bestand is.
-   Vraag mij dan, zonder dat ik iets kies: welke server staat voorgeselecteerd. Is dat de testserver, of
-   kies ik de testserver, dan start ik de film en zeg ik van welke server hij speelt. Van Plex start ik
-   hier niets: afspelen schrijft voortgang naar mijn echte Plex. Wijkt de voorgeselecteerde af van je
+   Vraag mij dan, zonder dat ik iets kies of start: welke server staat voorgeselecteerd. Ik speel hier
+   niets af, ook niet van de testserver: de app draagt een positie zelf over naar de andere bronnen van
+   dezelfde titel (`lib/services/unified_catalog/unified_progress_mirror.dart`), dus ook naar mijn echte
+   Plex. Van welke server de film echt speelt komt uit stap 11.3. Wijkt de voorgeselecteerde af van je
    verwachting: productie gaat niet door tot ik zeg dat het goed is.
 6. **Afleveringen koppelen, zonder iets te schrijven.** Met de serie uit stap 6. Niemand markeert iets
-   als gezien of ongezien, ook ik niet, en er wordt niets afgespeeld van Plex.
+   als gezien of ongezien, ook ik niet, en er wordt niets afgespeeld.
    - In de app: ik open de bronkeuze van drie gewone afleveringen en van één Special. Vraag per
      aflevering: staan beide servers erbij, en tonen ze dezelfde grootte en duur. Leg alleen aantallen en
-     ja of nee vast, geen titels.
+     ja of nee vast, geen titels. Dat de bronkeuze grootte en duur per server toont is een aanname; het
+     is niet op een scherm gezien. Staan ze er niet, dan is "beide servers bij één aflevering" het bewijs
+     uit de app en komt de gelijkheid uit de antwoorden van de testserver (stap 6.2 en 6.4); noteer het
+     zo. Staan ook de twee servers niet bij één aflevering en is er geen lezend bewijs, dan is het
+     "koppeling niet bewezen".
    - Staan er twee losse afleveringen in plaats van één met twee bronnen, of hoort een bron bij een
      andere aflevering: stop, productie gaat niet door.
    - Kon de app niet (punt 3): bewijs het lezend. Neem voor dezelfde vier afleveringen de grootte en de
@@ -506,7 +511,8 @@ akkoord) blijft een stop.
    `claude/server-mediabestanden` en `claude/server-gekeken-telling` meegaat zonder eigen proef, hoe lang
    de server weg is, en dat teruggaan na de migratie alles van na de back-up kost. Vraag om akkoord en
    wacht. Zonder ja rol je niet uit. Duurde het antwoord langer dan een uur, kijk dan opnieuw of er
-   iemand kijkt en of de back-up van vandaag is. Daarna, met de bovenliggende map die je in stap 2.1 voor productie vond:
+   iemand kijkt en of de back-up van vandaag is. Daarna, met de bovenliggende map die je in stap 2.1 voor
+   productie vond:
 
    ```sh
    cd pleya_server && PLEYA_INSTANCE=prod PLEYA_DEPLOY_ROOT=<bovenliggende map> sh deploy-nas.sh
@@ -546,8 +552,10 @@ builds uit stap 7; jij vraagt en schrijft op.
    bewaar het log buiten de repo.
 3. **Standaardbron en bronkeuze op iPhone en Apple TV.** Dezelfde vraag als stap 8.5, zonder iets te
    kiezen: welke server staat voorgeselecteerd bij een film die op Plex en op Pleya Server staat, en van
-   welke start hij. Vergelijk met je verwachting. Laat mij ook de bronkeuze van één aflevering en één
-   Special uit stap 8.6 openen: beide servers, gelijke grootte en duur. Alleen kijken.
+   welke start hij. Vergelijk met je verwachting. Afspelen zet hier voortgang op beide servers, zoals
+   altijd. Op productie en op mijn eigen Plex is dat gewoon gebruik, en ik doe het zelf; jij start
+   niets. Laat mij ook de bronkeuze van één aflevering en één Special uit stap 8.6 openen: beide servers,
+   gelijke grootte en duur. Alleen kijken.
 4. Zet per punt een rij in een nieuwe lijst "Toestelcontroles van bundel 2" in
    `docs/unified-2026-closure.md`, op de bewijsbranch, met toestel, wat ik zag, datum en buildnummer. Wat
    ik niet bekeken heb blijft HARDWARE OPEN. Vink geen registerrijen af.
