@@ -400,6 +400,37 @@ void main() {
       expect(video(const {'dovi_profile': null, 'color_transfer': 'arib-std-b67'}).hdr, isTrue);
       final sdr = video(const {'dovi_profile': null, 'color_transfer': 'bt709'});
       expect((sdr.hdr, sdr.dolbyVision), (false, false));
+      expect(video(const {'dovi_profile': null, 'color_transfer': 'SMPTE2084'}).hdr, isTrue);
+      // A wide gamut is not a high range: these two transfers are SDR, as the
+      // server's own planner has it.
+      for (final transfer in ['bt2020-10', 'bt2020-12']) {
+        final wide = video({'dovi_profile': null, 'color_transfer': transfer});
+        expect((wide.hdr, wide.dolbyVision), (false, false), reason: transfer);
+        final labels = buildMediaQualityLabels(
+          map(
+            facts(const {}, {
+              'video_streams': [
+                {
+                  'id': 'v',
+                  'index': 0,
+                  'codec': 'hevc',
+                  'width': 3840,
+                  'height': 2160,
+                  'bit_depth': 10,
+                  'color_transfer': transfer,
+                },
+              ],
+            }),
+          ),
+          audio: false,
+        );
+        expect(labels, ['4K'], reason: transfer);
+      }
+      // Dolby Vision profile 5 carries no transfer of its own and is HDR.
+      final profile5 = video(const {'dovi_profile': 5, 'color_transfer': null});
+      expect((profile5.hdr, profile5.dolbyVision, profile5.dolbyVisionProfile), (true, true, 5));
+      final noProfile = video(const {'dovi_profile': 0, 'color_transfer': 'bt709'});
+      expect((noProfile.hdr, noProfile.dolbyVision, noProfile.dolbyVisionProfile), (false, false, null));
       // Ten bits without a transfer is not an HDR verdict.
       final unknown = video(const {'dovi_profile': null, 'color_transfer': null});
       expect((unknown.hdr, unknown.dolbyVision), (false, false));

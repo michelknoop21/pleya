@@ -1,5 +1,4 @@
 import '../media/media_backend.dart';
-import '../media/media_display_criteria.dart';
 import '../media/media_item.dart';
 import '../media/media_kind.dart';
 import '../media/media_library.dart';
@@ -391,11 +390,15 @@ class PleyaServerMappers {
       if (stream.format != null) _subtitleStream(stream),
   ];
 
+  /// The transfer functions that are HDR: PQ and HLG, the two the server's own
+  /// planner counts (`IsHDRTransfer` in `pleya_server/internal/playback`).
+  /// Compared whole: `bt2020-10` and `bt2020-12` are SDR with a wide gamut.
+  static const _hdrTransfers = {'smpte2084', 'arib-std-b67'};
+
   /// HDR and Dolby Vision come from what the server read in the file
-  /// (`color_transfer`, `dovi_profile`), weighed the way the Plex and Jellyfin
-  /// mappers weigh the same two values. A server that predates the fields sends
-  /// neither, and then nothing is claimed: `bit_depth` and a codec profile are
-  /// no HDR verdict.
+  /// (`color_transfer`, `dovi_profile`). A server that predates the fields
+  /// sends neither, and then nothing is claimed: `bit_depth` and a codec
+  /// profile are no HDR verdict.
   static MediaStream _videoStream(PleyaVideoStream wire) {
     final dolbyVision = (wire.doviProfile ?? 0) > 0;
     return MediaStream(
@@ -405,7 +408,7 @@ class PleyaServerMappers {
       codec: wire.codec,
       profile: wire.profile,
       frameRate: wire.frameRate,
-      hdr: dolbyVision || MediaDisplayCriteria(transfer: wire.colorTransfer).isHdr,
+      hdr: dolbyVision || _hdrTransfers.contains(wire.colorTransfer?.toLowerCase()),
       dolbyVision: dolbyVision,
       dolbyVisionProfile: dolbyVision ? wire.doviProfile : null,
     );
