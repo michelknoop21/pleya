@@ -80,7 +80,7 @@ void main() {
   // F-TV1: on TV every row/panel dimension in
   // this dialog used to be a raw literal, so only the global 1.85x wrapper
   // touched it and it rendered ~18% roomier than the tokened TV panels
-  // (TvCatalogSortPanel/TvCatalogFilterPanel) at the same nominal size.
+  // (the catalog's sort and filter panels of the time) at the same nominal size.
   testWidgets('on TV, the panel and its rows scale with TvLayoutConstants.scaleOf', (tester) async {
     TvDetectionService.debugSetAppleTVOverride(true);
     tester.view.devicePixelRatio = 1.0;

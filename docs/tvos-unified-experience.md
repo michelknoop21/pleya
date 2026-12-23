@@ -2130,7 +2130,7 @@ lib/screens/tv/tv_movies_screen.dart
 lib/screens/tv/tv_series_screen.dart
 lib/widgets/tv/tv_unified_media_grid.dart
 lib/widgets/tv/tv_unified_media_card.dart
-lib/widgets/tv/tv_catalog_filter_panel.dart
+lib/widgets/tv/tv_catalog_filter_panel.dart (verwijderd op 23 december 2026, F1; zie tv_catalog_side_panel.dart)
 lib/widgets/tv/tv_catalog_sort_panel.dart
 ```
 

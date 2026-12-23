@@ -6220,7 +6220,7 @@ Voorheen DEC-XXX (refresh-pogingskenmerk) in broncommentaar en contractmetadata.
 **Context:** Alle films en Alle series hadden op de telefoon negen vaste sorteringen en zes filtercategorieën; het tv-zijpaneel had dertien sorteervelden, snelle keuzes, decennium en de categorieën die de servers zelf noemen. Dezelfde bibliotheek gaf zo per toestel een ander antwoord op "waarop kan ik filteren".
 **Decision:** Beide schermen tonen het aanbod van `lib/media/library_menu_definition.dart`, versmald tot wat elke deelnemende bron uitvoert (DEC-170) en tot wat de Plex-bibliotheken zelf noemen. Op de telefoon staan de snelle keuzes onder Status. Het gekozen sorteerveld nog eens kiezen draait de richting om.
 **Afgewezen:** de negen benoemde sorteringen aanvullen tot vierentwintig rijen: te lang voor een telefoon, en een tweede lijst naast die van tv.
-**Consequences:** De wizard voor eigen rijen houdt de vijf sorteervelden die hij had, omdat de rijlader de servers niet vraagt wat ze noemen. De drie tv-routes buiten Films en Series gebruikten nog het oude paneel; zie DEC-XXX (één bediening op tv). De tv-wizard voor eigen rijen gebruikt het nog. De rail heet nog "Status"; een ander woord hoort bij keuze F5.
+**Consequences:** De wizard voor eigen rijen houdt de vijf sorteervelden die hij had, omdat de rijlader de servers niet vraagt wat ze noemen. De drie tv-routes buiten Films en Series gebruikten nog het oude paneel; zie DEC-XXX (één bediening op tv). De tv-wizard voor eigen rijen gebruikte het bij dit besluit nog (sinds 23 december 2026 niet meer, zie Consequences). De rail heet nog "Status"; een ander woord hoort bij keuze F5.
 
 ## DEC-XXX: Elke tv-route van de catalogus heeft het zijpaneel over het raster
 

@@ -501,13 +501,18 @@ class TvCatalogSidePanelState extends State<TvCatalogSidePanel> {
           options: options,
           scale: scale,
           note: note,
-          initialIndex: _initialIndex,
+          initialIndex: _entryRow ?? _initialIndex,
           entryFocusNode: _onEntryPage ? widget.entryFocusNode : null,
           onBack: _back,
-          onExitLeft: _page == _Page.overview ? _edge : null,
+          // LEFT on the page the panel opened on is an edge: on the catalog the
+          // navigation rail is behind it, and in a sheet it would close the page
+          // and drop the draft.
+          onExitLeft: _page == _rootPage ? _edge : null,
           onExitUp: _edge,
           onExitDown: _edge,
-          onExitRight: widget.onClose,
+          // RIGHT closes the panel over the grid (DEC, CAT-F1). A page of a sheet
+          // has no grid to return to, and closing would drop a draft unasked.
+          onExitRight: widget.entry == TvCatalogSidePanelEntry.overview ? widget.onClose : _edge,
           footer: _page == _Page.overview && widget.tags.isNotEmpty
               ? Padding(
                   padding: EdgeInsets.only(top: TvCatalogFullBleedLayout.sheetTagsTopGap * scale),
@@ -524,14 +529,23 @@ class TvCatalogSidePanelState extends State<TvCatalogSidePanel> {
   void _edge() {}
 
   /// Still on the page the panel opened on, never having left it.
-  bool get _onEntryPage =>
-      !_leftEntryPage &&
-      _page ==
-          switch (widget.entry) {
-            TvCatalogSidePanelEntry.overview => _Page.overview,
-            TvCatalogSidePanelEntry.sort => _Page.sort,
-            TvCatalogSidePanelEntry.filters => _Page.categories,
-          };
+  bool get _onEntryPage => !_leftEntryPage && _page == _rootPage;
+
+  /// The page the panel opened on, which has nothing behind it.
+  _Page get _rootPage => switch (widget.entry) {
+    TvCatalogSidePanelEntry.overview => _Page.overview,
+    TvCatalogSidePanelEntry.sort => _Page.sort,
+    TvCatalogSidePanelEntry.filters => _Page.categories,
+  };
+
+  /// The row a filter entry opens on, worked out on every build while the
+  /// page has not been left. The list changes under it: Audio language and
+  /// Age rating hold a row while the values load and lose it when no server
+  /// names any, and an index taken once would then point one or two rows past
+  /// the category asked for, onto Clear all at worst.
+  int? get _entryRow => _onEntryPage && widget.entry == TvCatalogSidePanelEntry.filters
+      ? _categoriesIndexFor(widget.entrySection ?? TvCatalogFilterSection.status)
+      : null;
 
   bool _leftEntryPage = false;
 

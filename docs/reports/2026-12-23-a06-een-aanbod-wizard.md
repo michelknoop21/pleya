@@ -19,16 +19,44 @@ Geen wijziging in query, filters of opslag. De wizard gebruikt hetzelfde `TvCata
 
 ## Bewijs
 
-- Gerichte tv-testset: zie de PR voor de laatste uitslag.
+- `flutter test test/screens/tv test/widgets/tv test/goldens test/screens/watchlist_screen_test.dart test/widgets/option_picker_dialog_test.dart test/widgets/mobile`: zie de uitslag in de PR-beschrijving, bijgewerkt na de fixronde.
+- `test/widgets/tv/tv_catalog_side_panel_page_test.dart`: zes tests voor de pagina (beginrij, RIGHT en LEFT, aanvinken en toepassen, terug, "geen waarden"). Negatieve controle: drie worden rood tegen de code van vóór de fixronde.
 - Negatieve controle: de wizardtest voor de vijf velden wordt rood zonder de versmalling in `_openSort`.
-- Zes referentiebeelden opnieuw gemaakt en bekeken: pilrijen zonder kaders, focus op de gekozen rij.
 - Gate groen op native format na (`swift-format` ontbreekt in de cloudomgeving).
+
+## Beelden
+
+Testbeelden op 1038x584, niet van een toestel. Alle zes na de fixronde opnieuw bekeken.
+
+| Scherm | Bestand |
+| --- | --- |
+| Sorteerpagina, focus op het gekozen veld | `test/goldens/tv_catalog_sort_panel.png` |
+| Filterpagina, alle categorieën | `test/goldens/tv_catalog_filter_panel_available.png` |
+| Filterpagina, categorieën weggelaten met toelichting | `test/goldens/tv_catalog_filter_panel_suppressed.png` |
+| Filterpagina, tellers bij Servers en Bibliotheken, focus op Servers | `test/goldens/tv_catalog_filter_panel_multi.png` |
+| Categorie Bibliotheken geopend | `test/goldens/tv_catalog_filter_panel_libraries.png` |
+| Categorie met waarden | `test/goldens/tv_catalog_filter_panel_values.png` |
+
+## Review
+
+Onafhankelijke review: geen Critical, vier Important, alle vier verwerkt.
+
+1. De beginrij stond na het laden één of twee rijen te laag (op "Alles wissen" in het slechtste geval). De rij wordt nu bij elke opbouw uit de categorie afgeleid zolang de pagina niet verlaten is.
+2. RIGHT en LEFT sloten de pagina en gooiden het concept weg. Op een pagina van een venster zijn ze nu een rand.
+3. Het beeld van Bibliotheken toonde geen paneel; de test opent nu de categorie en eist dat het paneel er staat.
+4. D-pad-tests voor de pagina toegevoegd; J14 in de randgevallenmatrix bijgewerkt.
+
+Niet verwerkt: het vermoeden dat een categorie die leeg opent tijdens het laden de focus kwijtraakt als de waarden binnenkomen (bestaande gedeelde code, niet gereproduceerd).
 
 ## Niet gedaan
 
 - Pleya Verify en een run op Apple TV of Android TV: deze omgeving heeft geen simulator.
-- De drie regels `someUnavailable`, `noValues` en `loading` worden nu via het model getoetst; alleen `someUnavailable` staat ook op een referentiebeeld.
+- De regel "laden" heeft geen test meer; "niet beschikbaar" staat alleen op een referentiebeeld.
 - Tests van de oude tweezone-opmaak (scrollen, vervagen, zonegrootte, LEFT/RIGHT tussen zones) zijn vervallen met het venster.
+
+## Gedrag dat anders is dan in het oude venster
+
+- Een snelle keuze onder Status past direct toe en sluit de pagina; in het oude venster zat Status achter Toepassen.
 
 ## Open
 
