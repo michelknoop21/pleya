@@ -13,7 +13,7 @@ is daarom aanvalsgericht gereviewd
 [besluit](DECISIONS.md#dec-xxx-server-pariteit)): het vensteroordeel was in elke ronde venster open;
 de code is in aparte rondes beoordeeld en heeft een eigen oordeel. Al het overige protocol blijft bevroren. De branch
 `claude/server-metadata-golf2` (draft-PR #780) bevat de contractdiff en de servercode, gestapeld op
-`claude/server-afleveringsgegevens`. **De merge wacht op de Mac-ronde.** De app (`lib/`) is niet
+`claude/server-afleveringsgegevens`. **De merge wacht niet meer op de Mac-ronde (besluit van Michel, 23 december 2026); uitrollen gebeurt in een Mac-ronde.** De app (`lib/`) is niet
 aangeraakt. Geen NAS-uitrol of release door dit document.
 
 ## 1. Aanleiding
