@@ -244,7 +244,6 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
       if (!mounted) return;
 
       if (success) {
-        showSuccessSnackBar(context, t.collections.deleted);
         // `true` is the caller's "the list you came from is stale now" signal
         // (`MediaNavigationResult.listRefreshNeeded`). It has to reach that
         // caller through whichever mechanism opened this screen, so PB-1's
@@ -331,7 +330,6 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
       if (success) {
         final index = loadedItems.entries.firstWhere((e) => e.value.id == item.id).key;
         setState(() => removeLoadedItemAndShift(index));
-        showSuccessSnackBar(context, t.collections.removedFromCollection);
       } else {
         showErrorSnackBar(context, t.collections.removeFromCollectionFailed);
       }
