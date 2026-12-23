@@ -80,7 +80,6 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> with Controll
     await context.read<ProfileRegistry>().upsert(updated);
     if (!mounted) return;
     setState(() => _profile = updated);
-    showSuccessSnackBar(context, t.profiles.profileRenamed);
   }
 
   Future<void> _setPin() async {

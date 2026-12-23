@@ -430,6 +430,9 @@ test/commit.
 Body: `{"display_name": "...", "pin": "1234"}`. `pin` is optioneel en bestaat
 uit precies vier cijfers; alleen de hash wordt opgeslagen. Voegt een tweede
 lokaal profiel toe dat elke verbinding van het actieve profiel leent, en laat het actieve profiel actief.
+Elke gekopieerde rij is geleend (`borrowed`), ook die van Pleya Server: het tweede profiel heeft dus
+geen eigenaars- of beheerrechten. De app zelf leent een Pleya Server-verbinding nooit uit; de fixture
+heeft geen andere.
 Dezelfde toestand als Profiel toevoegen plus Verbinding lenen, zonder een naam
 op het Apple TV-toetsenbord te typen. Voor scenario's die twee profielen op
 dezelfde server nodig hebben (zoekgeschiedenis per profiel).

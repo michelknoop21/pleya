@@ -47,9 +47,9 @@ enum UnifiedCatalogSort {
   final UnifiedCatalogSortField field;
   final LibrarySortDirection direction;
 
-  /// The sorts a list of named directions offers (the phone's sheet, the Home
-  /// row wizard). Only the full-bleed catalog's page has the room for every
-  /// field, with one row and an arrow each.
+  /// The sorts a list of named directions offers: the TV sort panel and the
+  /// Home row wizards. The catalog pages show every field instead, with one
+  /// row and an arrow each.
   static const List<UnifiedCatalogSort> named = [
     titleAsc,
     titleDesc,

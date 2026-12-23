@@ -166,16 +166,18 @@ void main() {
       expect(admin.activeProfileId, isNot(kid.activeProfileId));
     });
 
-    test('a single non-Home Plex account resolves to its admin entry', () {
-      final target =
+    test('a local profile imports nothing: the admin\'s history is not its own', () {
+      expect(
+        _refusal(
           _resolve(
-                profileId: 'local-profile',
-                homeUsers: {
-                  'conn1': [_user(id: 99, uuid: 'z', admin: true)],
-                },
-              )
-              as TautulliImportTarget;
-      expect(target.userId, 99);
+            profileId: 'local-profile',
+            homeUsers: {
+              'conn1': [_user(id: 99, uuid: 'z', admin: true)],
+            },
+          ),
+        ),
+        TautulliImportRefusalReason.ambiguousUser,
+      );
     });
 
     test('an explicit policy of true resolves like the default', () {

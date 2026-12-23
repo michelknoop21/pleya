@@ -418,8 +418,14 @@ void main() {
   });
 
   group('ownJellyfinHistoryImporters', () {
-    ProfileConnection row(String profileId, String connectionId) =>
-        ProfileConnection(profileId: profileId, connectionId: connectionId, userIdentifier: 'u');
+    var borrowedConnections = const <String>{};
+    setUp(() => borrowedConnections = const {});
+    ProfileConnection row(String profileId, String connectionId) => ProfileConnection(
+      profileId: profileId,
+      connectionId: connectionId,
+      userIdentifier: 'u',
+      borrowed: profileId == _profile && borrowedConnections.contains(connectionId),
+    );
 
     Future<List<JellyfinHistoryImporter>> build({
       required Map<String, List<String>> profilesByConnection,
@@ -458,6 +464,20 @@ void main() {
         await build(
           profilesByConnection: {
             'c1': [_profile, 'profile-b'],
+          },
+        ),
+        isEmpty,
+      );
+    });
+
+    test('a borrowed connection imports nothing once the lender is gone', () async {
+      // The lender removed the connection or their profile: the borrower is the
+      // only row left, and the Jellyfin user behind it is still the lender's.
+      borrowedConnections = const {'c1'};
+      expect(
+        await build(
+          profilesByConnection: {
+            'c1': [_profile],
           },
         ),
         isEmpty,
@@ -512,14 +532,19 @@ void main() {
     });
   });
   group('sharedJellyfinServerIds', () {
-    ProfileConnection row(String profileId, String connectionId) =>
-        ProfileConnection(profileId: profileId, connectionId: connectionId, userIdentifier: 'u');
+    ProfileConnection row(String profileId, String connectionId) => ProfileConnection(
+      profileId: profileId,
+      connectionId: connectionId,
+      userIdentifier: 'u',
+      borrowed: connectionId == 'c-borrowed',
+    );
     const byConnection = {
       'c-shared': ['profile-a', 'profile-b'],
       'c-own': ['profile-c'],
       'c-plex': ['profile-a', 'profile-b'],
+      'c-borrowed': ['profile-d'],
     };
-    const jellyfinServer = {'c-shared': 'jf-shared', 'c-own': 'jf-own'};
+    const jellyfinServer = {'c-shared': 'jf-shared', 'c-own': 'jf-own', 'c-borrowed': 'jf-borrowed'};
 
     Future<Set<String>> sharedFor(String profileId) => sharedJellyfinServerIds(
       profileId: profileId,
@@ -543,6 +568,10 @@ void main() {
 
     test('an own Jellyfin connection and a shared non-Jellyfin connection are not listed', () async {
       expect(await sharedFor('profile-c'), isEmpty);
+    });
+
+    test('a borrowed connection is listed even when the borrower is the only profile on it', () async {
+      expect(await sharedFor('profile-d'), {'jf-borrowed'});
     });
   });
 }

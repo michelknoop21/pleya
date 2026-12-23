@@ -34,6 +34,7 @@ import 'package:pleya/utils/external_ids.dart';
 import 'package:pleya/utils/media_server_http_client.dart';
 import 'package:pleya/utils/platform_detector.dart';
 import 'package:pleya/widgets/overlay_sheet.dart';
+import 'package:pleya/widgets/tv/tv_catalog_side_panel.dart';
 import 'package:pleya/widgets/tv/tv_catalog_header_bar.dart';
 import 'package:pleya/widgets/tv/tv_catalog_selection_tags.dart';
 import 'package:pleya/widgets/tv/tv_catalog_skeleton_grid.dart';
@@ -394,6 +395,22 @@ void main() {
     expect(find.text(t.unifiedCatalog.states.filterEmptyTitle), findsOneWidget);
     expect(find.text(t.unifiedCatalog.states.clearFilters), findsOneWidget);
     await expectMatchesGolden(find.byType(MaterialApp), 'tv_catalog_state_filter_empty');
+
+    // F1 (22 December 2026): the side panel on a route that has its heading,
+    // as a single library or "All" of a custom row shows it. LEFT off the
+    // state's own action is the way in when there is no grid. In this test
+    // rather than one of its own: a second test here that stores a filter
+    // never finishes its first settle.
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pumpAndSettle();
+
+    final panel = tester.getRect(find.byType(TvCatalogSidePanel));
+    final heading = tester.getRect(find.byType(TvCatalogHeaderBar));
+    final window = tester.getRect(find.byType(MaterialApp));
+    expect(panel.top, greaterThanOrEqualTo(heading.bottom - 0.5), reason: 'the panel stands under the heading');
+    expect(panel.left, greaterThanOrEqualTo(0));
+    expect(panel.bottom, lessThanOrEqualTo(window.bottom + 0.5), reason: 'and inside the window');
+    await expectMatchesGolden(find.byType(MaterialApp), 'tv_catalog_side_panel_under_heading');
   });
 
   // The other half of hoofdstuk 29: nothing loaded and the load failed. Not a

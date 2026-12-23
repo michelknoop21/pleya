@@ -123,7 +123,7 @@ extension _MobileMediaDetailInfo on _MediaDetailScreenState {
             label: t.detailActions.watchlist,
             semanticLabel: onWatchlist ? t.watchlist.remove : t.watchlist.add,
             active: onWatchlist,
-            onTap: () => unawaited(WatchlistUiActions.toggle(context, metadata)),
+            onTap: () => unawaited(WatchlistUiActions.toggle(context, metadata, announce: false)),
           ),
         if (trailer != null)
           DetailActionItem(

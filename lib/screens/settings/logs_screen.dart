@@ -179,7 +179,6 @@ class _LogsScreenState extends State<LogsScreen> with MountedSetStateMixin {
       MemoryLogOutput.clearLogs();
       _logs = [];
     });
-    showSuccessSnackBar(context, t.messages.logsCleared);
   }
 
   String _formatAllLogs() {
