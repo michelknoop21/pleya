@@ -30,7 +30,8 @@ Wat al eerder besloten is en blijft gelden:
 
 Een volgorde van de regie, geen besluit van Michel: server- en webwerk uit dit plan wordt pas
 gemerged na de lopende Mac-ronde van bundel 1, omdat wat daarin nog niet is uitgerold er eerst in
-moet.
+moet. Michel besloot op 23 december 2026 anders: mergen mag zodra review en controles akkoord
+zijn; uitrollen blijft in een Mac-ronde gebeuren, en productie eerst op de versie van bundel 1.
 
 ## Wat "af" betekent
 

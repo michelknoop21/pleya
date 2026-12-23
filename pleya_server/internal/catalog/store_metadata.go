@@ -69,11 +69,46 @@ type Alternative struct {
 	Year       int    `json:"year,omitempty"`
 }
 
-// Person is een acteur, regisseur of schrijver bij een item.
+// Person is een acteur, regisseur, schrijver of producent bij een item.
 type Person struct {
 	Name      string `json:"name"`
 	Role      string `json:"role"`
 	Character string `json:"character,omitempty"`
+	// TMDBID is het persoonsnummer bij TMDB. Alleen de providerronde zet het;
+	// een persoon uit een .nfo of een handmatige lijst heeft er geen.
+	TMDBID int `json:"tmdb_id,omitempty"`
+	// ProfileRef is de portretverwijzing van de provider. Bewaard, nooit op de
+	// lijn: ophalen is één afbeeldingsaanvraag per persoon en is niet gebouwd.
+	ProfileRef string `json:"profile_ref,omitempty"`
+}
+
+// ProviderFacts is wat de provider over een titel weet buiten de bewerkbare
+// velden: publiekscijfer, tagline, originele titel, studio's, landen, de
+// nummers bij andere catalogi en de titels die de provider erbij aanbeveelt.
+//
+// Ze staan in metadata_candidates.details, in dezelfde rij als het nummer
+// waaronder ze zijn opgehaald, en gaan alleen de lijn op zolang dat nummer de
+// toegepaste match is (providerFactsGuardSQL). Leeg is onbekend.
+type ProviderFacts struct {
+	// Rating is het publiekscijfer van 0 tot 10 met één decimaal, Votes het
+	// aantal stemmen erachter. Beide of geen van beide.
+	Rating        float64  `json:"rating,omitempty"`
+	Votes         int      `json:"votes,omitempty"`
+	Tagline       string   `json:"tagline,omitempty"`
+	OriginalTitle string   `json:"original_title,omitempty"`
+	Studios       []string `json:"studios,omitempty"`
+	// Countries zijn ISO 3166-1 alpha-2-codes.
+	Countries []string `json:"countries,omitempty"`
+	IMDB      string   `json:"imdb,omitempty"`
+	TVDB      int      `json:"tvdb,omitempty"`
+	// Related zijn providernummers van dezelfde soort als de titel zelf.
+	Related []int `json:"related,omitempty"`
+}
+
+// IsZero zegt of de provider niets van dit alles gaf.
+func (f ProviderFacts) IsZero() bool {
+	return f.Rating == 0 && f.Votes == 0 && f.Tagline == "" && f.OriginalTitle == "" &&
+		len(f.Studios) == 0 && len(f.Countries) == 0 && f.IMDB == "" && f.TVDB == 0 && len(f.Related) == 0
 }
 
 // MetadataDetails is wat een provider over één titel weet, in onze eigen vorm.
@@ -87,6 +122,14 @@ type MetadataDetails struct {
 	Alternatives []Alternative `json:"alternatives,omitempty"`
 	PosterRef    string        `json:"poster_ref,omitempty"`
 	BackdropRef  string        `json:"backdrop_ref,omitempty"`
+	// LogoRef is het titellogo; Facts zie ProviderFacts.
+	LogoRef string         `json:"logo_ref,omitempty"`
+	Facts   *ProviderFacts `json:"facts,omitempty"`
+	// FactsUnread zegt dat de provider cast, logo en Facts van dit antwoord niet
+	// kon lezen. Leeg is dan onbekend en geen bewijs van afwezigheid: de
+	// publicatie laat de geplaatste providercast en het logo staan, mits ze van
+	// dezelfde toegepaste match zijn.
+	FactsUnread bool `json:"-"`
 	// Episodes zijn de afleveringen van een serie die met deze poging mee
 	// gepubliceerd worden. Alleen publicatie, nooit opgeslagen in de kandidaat.
 	Episodes []EpisodeMetadata `json:"-"`
@@ -200,12 +243,13 @@ func (s *Store) MetadataDueAfter(ctx context.Context, provider string, pass int,
 }
 
 // metadataPassAllKinds is de laatste ronde die films en series allebei opnieuw aan
-// de beurt zette. Een hogere ronde brengt alleen iets voor series (5: nummer en
-// uitzenddatum per aflevering), dus een film die al op deze ronde staat wordt er
-// niet voor nagelopen: dat scheelt één provideraanvraag per film in de
-// bibliotheek. Wie een ronde toevoegt die ook films raakt, zet deze waarde gelijk
-// aan die ronde.
-const metadataPassAllKinds = 4
+// de beurt zette: 6, de providergegevens van golf 2 (ProviderFacts, cast met
+// persoonsnummers, titellogo). Een hogere ronde die alleen iets voor series
+// brengt (zoals 5 dat deed: nummer en uitzenddatum per aflevering) loopt een film
+// die al op deze ronde staat niet na: dat scheelt één provideraanvraag per film
+// in de bibliotheek. Wie een ronde toevoegt die ook films raakt, zet deze waarde
+// gelijk aan die ronde.
+const metadataPassAllKinds = 6
 
 // sidecarRecheck is hoe lang een item zonder provider met rust gelaten wordt.
 const sidecarRecheck = 7 * 24 * time.Hour
@@ -305,10 +349,11 @@ func applyMetadata(ctx context.Context, tx pgx.Tx, itemID id.ID, provider string
 
 	// Een veld is schrijfbaar als niemand het zette, of als de nieuwe bron minstens
 	// even zwaar weegt als de huidige. Rang: handmatig, dan een provider in de
-	// servertaal, dan een sidecar (DEC-153).
+	// servertaal, dan een sidecar (DEC-153); voor cast en makers gaat de sidecar
+	// vóór de provider (fieldRank).
 	free := func(field string) bool {
 		src, set := sources[field]
-		return !set || sourceRank(provider) >= sourceRank(src)
+		return !set || fieldRank(field, provider) >= fieldRank(field, src)
 	}
 
 	if d.Summary != "" && free("summary") {
@@ -373,6 +418,16 @@ func sourceRank(src string) int {
 	}
 }
 
+// fieldRank is sourceRank per veld. Eén uitzondering: cast en makers komen uit
+// de .nfo waar een .nfo ze levert (DEC-153 punt 3), dus voor people gaat de
+// sidecar vóór de provider. De provider vult people alleen als geen .nfo dat deed.
+func fieldRank(field, src string) int {
+	if field == "people" && src == SourceNFO {
+		return 30
+	}
+	return sourceRank(src)
+}
+
 // attachMetadata leest beschrijving, artwork en identiteitsbewijs in één
 // SQL-snapshot. Een publicatie tussen losse reads mag nooit A-velden met B-id
 // vormen. De lokale afbeelding wint per rol; binnen de lokale bestanden gaat
@@ -382,7 +437,8 @@ func (s *Store) attachMetadata(ctx context.Context, reader itemReader, ids []id.
         SELECT i.id, i.summary, i.content_rating, i.genres, i.people,
                art.poster, art.backdrop, c.state, c.provider, c.external_id,
                c.applied_provider, c.applied_external_id,
-               CASE WHEN `+episodeFactsGuardSQL("i", "ps", "pc")+` THEN i.provider_episode END
+               CASE WHEN `+episodeFactsGuardSQL("i", "ps", "pc")+` THEN i.provider_episode END,
+               art.logo, CASE WHEN `+providerFactsGuardSQL("c")+` THEN c.details->'facts' END
         FROM media_items i
         LEFT JOIN metadata_candidates c ON c.item_id=i.id AND i.kind IN ('movie','show')
         LEFT JOIN media_items ps ON ps.id=i.parent_id AND i.kind='episode' AND i.provider_episode IS NOT NULL
@@ -391,7 +447,9 @@ func (s *Store) attachMetadata(ctx context.Context, reader itemReader, ids []id.
             SELECT (array_agg(a.id ORDER BY a.priority,a.name_rank,a.path,a.provider,a.id)
                         FILTER (WHERE a.kind='poster'))[1] AS poster,
                    (array_agg(a.id ORDER BY a.priority,a.name_rank,a.path,a.provider,a.id)
-                        FILTER (WHERE a.kind='backdrop'))[1] AS backdrop
+                        FILTER (WHERE a.kind='backdrop'))[1] AS backdrop,
+                   (array_agg(a.id ORDER BY a.priority,a.name_rank,a.path,a.provider,a.id)
+                        FILTER (WHERE a.kind='logo'))[1] AS logo
             FROM (
                 SELECT pin.id,pin.kind,-1 AS priority,0 AS name_rank,''::text AS path,''::text AS provider
                 FROM artwork_pins pin WHERE pin.item_id=i.id
@@ -410,16 +468,16 @@ func (s *Store) attachMetadata(ctx context.Context, reader itemReader, ids []id.
 	for rows.Next() {
 		var itemID id.ID
 		var summary, rating, state, provider, external, appliedProvider, applied *string
-		var poster, backdrop *id.ID
+		var poster, backdrop, logo *id.ID
 		var genres []string
-		var rawPeople, rawEpisode []byte
+		var rawPeople, rawEpisode, rawFacts []byte
 		if err := rows.Scan(&itemID, &summary, &rating, &genres, &rawPeople, &poster, &backdrop,
-			&state, &provider, &external, &appliedProvider, &applied, &rawEpisode); err != nil {
+			&state, &provider, &external, &appliedProvider, &applied, &rawEpisode, &logo, &rawFacts); err != nil {
 			return err
 		}
 		if it := byID[itemID]; it != nil {
 			it.Summary, it.ContentRating, it.Genres = summary, rating, genres
-			it.PosterID, it.BackdropID = poster, backdrop
+			it.PosterID, it.BackdropID, it.LogoID = poster, backdrop, logo
 			it.People = nil
 			if len(rawPeople) > 0 {
 				_ = json.Unmarshal(rawPeople, &it.People)
@@ -431,6 +489,14 @@ func (s *Store) attachMetadata(ctx context.Context, reader itemReader, ids []id.
 			}
 			if applied != nil && canonicalMetadataID(*applied) {
 				it.AppliedExternalIDs = metadataExternalIDs(appliedProvider, applied)
+			}
+			// De nummers bij andere catalogi horen bij dezelfde toegepaste match
+			// als het TMDB-nummer en staan er daarom alleen naast, nooit los.
+			if it.Facts = providerFactsWire(rawFacts); it.Facts != nil && !it.AppliedExternalIDs.IsZero() {
+				it.AppliedExternalIDs.IMDB, it.AppliedExternalIDs.TVDB = it.Facts.externalIDs()
+				if !it.ExternalIDs.IsZero() {
+					it.ExternalIDs.IMDB, it.ExternalIDs.TVDB = it.Facts.externalIDs()
+				}
 			}
 			it.EpisodeExternalIDs, it.AirDate = episodeFactsWire(rawEpisode)
 			it.EpisodeFactsBasis = ""

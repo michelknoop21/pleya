@@ -54,6 +54,13 @@ waargenomen ([venstervoorstel](../../pleya-server-afleveringsgegevens-venstervoo
 4). De app moet aan de eis daar voldoen, waaronder: zonder afdruk beslist een `position`-nummer nooit
 "anders" tegen een gelijk afleveringsnummer.
 
+Tweede vervolgpunt voor de aansluiting op Pleya Server (23 december 2026): een castlijst die de
+server van TMDB heeft gaat alleen op het detail mee
+([venstervoorstel metadata golf 2](../../pleya-server-metadata-golf2-venstervoorstel.md), hoofdstuk
+8). `people: null` op een item uit een lijst betekent "niet meegeleverd" en niet "geen cast". De app
+haalt voor de cast het detail op en overschrijft een eerder opgehaald detail nooit met een
+lijstitem.
+
 ## De andere koppelingen
 
 | Koppeling | Wat er speelt | Wanneer | Wat er gebeurt |

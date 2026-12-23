@@ -616,6 +616,14 @@ func matrixProbes() []matrixProbe {
 		{row: 74, name: "GET /items/{id}/activity", method: http.MethodGet,
 			path: func(f *matrixFixture) string { return "/pleya/v1/items/" + f.itemID + "/activity" },
 			body: noBody, ok: http.StatusOK, expect: everyRole()},
+		// Regel 114 en 115: verwante titels en de titels van één persoon (9.4d).
+		// Elke rol krijgt antwoord; wat erin staat is per profiel begrensd, en dat
+		// bewijst title_facts_api_test.go.
+		{row: 114, name: "GET /items/{id}/related", method: http.MethodGet,
+			path: func(f *matrixFixture) string { return "/pleya/v1/items/" + f.itemID + "/related" },
+			body: noBody, ok: http.StatusOK, expect: everyRole()},
+		{row: 115, name: "GET /people/{person}/items", method: http.MethodGet,
+			path: fixedPath("/pleya/v1/people/tmdb:6384/items"), body: noBody, ok: http.StatusOK, expect: everyRole()},
 		{row: 75, name: "GET /users/me/activity-sharing", method: http.MethodGet,
 			path: fixedPath("/pleya/v1/users/me/activity-sharing"), body: noBody, ok: http.StatusOK, expect: everyRole()},
 		{row: 76, name: "PUT /users/me/activity-sharing", method: http.MethodPut,

@@ -130,6 +130,11 @@ type Item struct {
 	// beide. Nu alleen EpisodeBasisPosition.
 	EpisodeFactsBasis string
 
+	// Facts zijn de providergegevens van de toegepaste match van een film of
+	// serie (ProviderFacts); nil zolang die er niet zijn of de match intussen
+	// een andere is.
+	Facts *ProviderFacts
+
 	// Afgeleid en niet opgeslagen. Ze staan hier omdat het wire-type ze draagt
 	// en de leeslaag ze per pagina in één keer ophaalt.
 	DurationMs          *int64
@@ -138,6 +143,7 @@ type Item struct {
 	WatchedEpisodeCount *int
 	PosterID            *id.ID
 	BackdropID          *id.ID
+	LogoID              *id.ID
 	Versions            []Version
 }
 
@@ -150,6 +156,11 @@ const EpisodeBasisPosition = "position"
 // dat is de enige bron die de server zelf vastlegt (metadata_candidates).
 type ExternalIDs struct {
 	TMDB *int
+	// IMDB en TVDB zijn de nummers die TMDB bij de toegepaste match opgeeft
+	// (ProviderFacts). Overgenomen, niet zelf bij die catalogi nagegaan, en
+	// nooit zonder TMDB ernaast.
+	IMDB *string
+	TVDB *int
 }
 
 // IsZero zegt of er geen enkel nummer is.

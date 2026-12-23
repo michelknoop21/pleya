@@ -76,7 +76,7 @@ func readArtworkState(ctx context.Context, reader itemReader, itemID id.ID) (Art
 	rows, err := reader.Query(ctx, `WITH sources AS (
  SELECT artwork_kind AS kind,'local' AS source,id AS artwork_id,id AS file_id,NULL::text AS ref,generation,''::text AS sha FROM media_files
  WHERE item_id=$1 AND role='artwork' AND missing_since IS NULL AND artwork_kind IN ('poster','backdrop')
- UNION ALL SELECT kind,provider,id,NULL,source_ref,generation,sha256 FROM provider_artwork WHERE item_id=$1 AND provider='tmdb'
+ UNION ALL SELECT kind,provider,id,NULL,source_ref,generation,sha256 FROM provider_artwork WHERE item_id=$1 AND provider='tmdb' AND kind IN ('poster','backdrop')
  ), bounded AS (SELECT *,row_number() OVER(PARTITION BY kind ORDER BY source,artwork_id) AS rank FROM sources)
  SELECT kind,source,artwork_id,file_id,ref,generation,sha FROM bounded WHERE rank<=20 ORDER BY kind,source,artwork_id`, itemID)
 	if err != nil {
