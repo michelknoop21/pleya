@@ -137,6 +137,140 @@ set +e; out="$(scripts/check_authority_merge.sh "$BASE_COMMIT" 2>&1)"; rc=$?; se
 check "een nieuwe merge met hetzelfde pad valt niet onder de uitzondering" "$rc" "1"
 check "en faalt op beide bestanden" "$(printf '%s' "$out" | grep -c 'FAIL  \(CLAUDE\|STATUS\).md is byte-identiek')" "2"
 
+# Geval 6 tot en met 9: een kruisende geschiedenis met twee merge-bases, zoals bij
+# een gestapelde PR. Branch `a` wijzigt CLAUDE.md, branch `b` bouwt op `a` en heeft
+# daarnaast een commit van main in zich, en main mergt `a`. Daarna zijn de commit van
+# `a` (CLAUDE.md met de regel van a) en de commit van main (CLAUDE.md nog de basis)
+# allebei merge-base van main en `b`.
+#
+# `git merge-base` zonder `--all` geeft er één, en welke hangt van de commitdatums
+# af. Daarom draait elk geval twee keer, met de datums van die twee commits
+# omgewisseld: in een van de twee standen krijgt een controle die maar één
+# merge-base bekijkt de verkeerde.
+commit_op() { GIT_AUTHOR_DATE="$1" GIT_COMMITTER_DATE="$1" git commit -qm "$2"; }
+setup_kruis() {
+  local d_main d_a
+  if [ "$1" = "main-eerst" ]; then d_main='2026-01-02T00:00:00Z'; d_a='2026-01-03T00:00:00Z'
+  else d_main='2026-01-03T00:00:00Z'; d_a='2026-01-02T00:00:00Z'; fi
+  rm -rf "$TMP/repo"; mkdir -p "$TMP/repo/scripts"; cd "$TMP/repo"
+  git init -q -b main
+  git config user.email t@t; git config user.name t
+  cp "$GATE" scripts/check_authority_merge.sh
+  printf 'basis\n' > CLAUDE.md
+  git add -A && commit_op '2026-01-01T00:00:00Z' base
+  BASE_COMMIT="$(git rev-parse HEAD)"
+
+  git checkout -q -b a
+  printf 'basis\nvan a\n' > CLAUDE.md
+  git add -A && commit_op "$d_a" 'a wijzigt de authority'
+
+  git checkout -q main
+  printf 'los\n' > los.txt
+  git add -A && commit_op "$d_main" 'main gaat verder'
+
+  git checkout -q -b b a
+  git merge -q --no-ff main -m 'b haalt main binnen'
+  printf 'basis\nvan a\nvan b\n' > CLAUDE.md
+  git add -A && git commit -qm 'b bouwt op a'
+
+  git checkout -q main
+  git merge -q --no-ff a -m 'main mergt a'
+}
+gate_rc() {
+  set +e; out="$(scripts/check_authority_merge.sh "$BASE_COMMIT" 2>&1)"; rc=$?; set -e
+}
+laatste_merge() { printf '%s\n' "$out" | awk '/^==> merge /{blok=""} {blok=blok $0 "\n"} END{printf "%s", blok}'; }
+
+for stand in main-eerst a-eerst; do
+  # Geval 6: de gestapelde PR zonder verlies. Main heeft CLAUDE.md precies zoals `a`
+  # hem achterliet, en dat zit al in `b`. De merge van main in `b` houdt de versie
+  # van `b`, en dat is goed: main bracht niets nieuws.
+  setup_kruis "$stand"
+  git checkout -q b
+  git merge -q --no-ff main -m 'b haalt main opnieuw binnen'
+  check "[$stand] de opzet heeft twee merge-bases" "$(git merge-base --all HEAD^1 HEAD^2 | wc -l | tr -d ' ')" "2"
+  check "[$stand] het resultaat is de versie van b" "$(git rev-parse HEAD:CLAUDE.md)" "$(git rev-parse HEAD^1:CLAUDE.md)"
+  gate_rc
+  check "[$stand] een gestapelde PR zonder verlies is groen" "$rc" "0"
+  check "[$stand] en valt in de skip" "$(laatste_merge | grep -c 'CLAUDE.md (maar één kant')" "1"
+
+  # Geval 7: dezelfde kruising, maar main bracht daarna wél iets nieuws en de merge
+  # kiest de versie van `b` in zijn geheel. Dat is de fout die de poort moet vangen.
+  setup_kruis "$stand"
+  printf 'basis\nvan a\nnieuw op main\n' > CLAUDE.md
+  git commit -qam 'main brengt iets nieuws'
+  git checkout -q b
+  git merge -q main --no-commit 2>/dev/null || true
+  git show b:CLAUDE.md > CLAUDE.md
+  git add -A && git commit -qm 'b kiest zijn eigen versie'
+  check "[$stand] de opzet heeft twee merge-bases" "$(git merge-base --all HEAD^1 HEAD^2 | wc -l | tr -d ' ')" "2"
+  gate_rc
+  check "[$stand] een weggegooide kant bij een kruising is rood" "$rc" "1"
+  check "[$stand] en noemt het bestand" "$(laatste_merge | grep -c 'FAIL  CLAUDE.md is byte-identiek')" "1"
+
+  # Geval 8: het gat in de ruimere regel "een ouder gelijk aan een merge-base is
+  # genoeg". `b` zet CLAUDE.md terug naar de basis, en dat is de versie van een van de
+  # twee merge-bases. Main bracht iets nieuws, de merge kiest `b`, het nieuwe is weg.
+  # De ouder die gelijk is aan een merge-base is hier de GEKOZEN ouder, niet de
+  # weggelaten ouder, en dus is dit rood.
+  setup_kruis "$stand"
+  printf 'basis\nvan a\nnieuw op main\n' > CLAUDE.md
+  git commit -qam 'main brengt iets nieuws'
+  git checkout -q b
+  printf 'basis\n' > CLAUDE.md
+  git commit -qam 'b zet de authority terug'
+  git merge -q main --no-commit 2>/dev/null || true
+  git show b:CLAUDE.md > CLAUDE.md
+  git add -A && git commit -qm 'b kiest zijn teruggezette versie'
+  check "[$stand] de gekozen versie is die van een merge-base" "$(git rev-parse HEAD:CLAUDE.md)" "$(git rev-parse "$BASE_COMMIT":CLAUDE.md)"
+  gate_rc
+  check "[$stand] terugzetten naar een merge-base en dan kiezen is rood" "$rc" "1"
+  check "[$stand] en noemt het bestand" "$(laatste_merge | grep -c 'FAIL  CLAUDE.md is byte-identiek')" "1"
+done
+
+# Geval 9: hetzelfde gat met één merge-base. Alleen de zijtak wijzigde CLAUDE.md, en
+# de merge houdt toch de ongewijzigde versie van main: het werk van de zijtak is weg.
+setup
+git checkout -q -b alleen-zijtak "$BASE_COMMIT"
+printf 'basis\nalleen de zijtak\n' > CLAUDE.md
+git commit -qam 'zijtak wijzigt'
+git checkout -q -b doel "$BASE_COMMIT"
+printf 'los\n' > los.txt
+git add -A && git commit -qm 'doel gaat verder zonder de authority te raken'
+git merge -q alleen-zijtak --no-commit 2>/dev/null || true
+git show "$BASE_COMMIT":CLAUDE.md > CLAUDE.md
+git add -A && git commit -qm 'merge die het werk van de zijtak weglaat'
+gate_rc
+check "een merge die de enige wijziging weglaat is rood" "$rc" "1"
+check "en noemt het bestand" "$(printf '%s' "$out" | grep -c 'FAIL  CLAUDE.md is byte-identiek')" "1"
+
+# Geval 10: beide kanten maakten byte-voor-byte dezelfde wijziging. Er valt niets
+# te kiezen en er kan niets wegvallen, dus dit is geen alarm.
+setup
+git checkout -q zijtak
+git show main:CLAUDE.md > CLAUDE.md
+git commit -qam 'zijtak maakt dezelfde wijziging als main'
+git checkout -q main
+git merge -q --no-ff zijtak -m 'merge van twee gelijke kanten'
+gate_rc
+check "twee kanten met dezelfde versie zijn groen" "$rc" "0"
+check "en vallen in de skip" "$(printf '%s' "$out" | grep -c 'CLAUDE.md (beide kanten hebben dezelfde versie)')" "1"
+
+# Geval 11: de zijtak verwijderde de authority en de merge laat hem staan. Dat is
+# precies wat geval 3 eist, en mag dus niet als "de andere kant is weggegooid" tellen.
+setup
+git checkout -q -b verwijderaar "$BASE_COMMIT"
+git rm -q CLAUDE.md
+git commit -qm 'zijtak verwijdert de authority'
+git checkout -q -b behouder "$BASE_COMMIT"
+printf 'los\n' > los.txt
+git add -A && git commit -qm 'behouder gaat verder zonder de authority te raken'
+git merge -q verwijderaar --no-commit 2>/dev/null || true
+git show "$BASE_COMMIT":CLAUDE.md > CLAUDE.md
+git add -A && git commit -qm 'merge die de authority laat staan'
+gate_rc
+check "een merge die een verwijderde authority laat staan is groen" "$rc" "0"
+
 echo
 [ "$FAILED" = 0 ] && { echo "alle controles groen"; exit 0; }
 echo "er faalde een controle"; exit 1
