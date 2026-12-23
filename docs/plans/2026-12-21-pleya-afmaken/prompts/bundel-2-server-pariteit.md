@@ -2,8 +2,8 @@
 
 **Voorwaarde: pas gebruiken als #777, #780 en #782 gemerged zijn, plus de PR's van de branches
 `claude/server-mediabestanden` en `claude/server-gekeken-telling`.** De sessie controleert dat zelf en
-stopt anders. Stand op 23 december 2026: #777, #780 en #782 staan op `main`; de kijktelling (#788) staat
-nog open en de mediabestanden hebben nog geen PR (in beveiligingsreview).
+stopt anders. Stand op 23 december 2026: #777, #780, #782 en de kijktelling (#788) staan op `main`; de
+mediabestanden hebben nog geen PR (in beveiligingsreview).
 
 Bundel 1 is op je echte server nog niet uitgerold (stand 23 december 2026). De sessie kijkt eerst op
 welke versie je echte server staat. Staat die nog op de versie van vóór bundel 1, dan maakt ze eerst
@@ -111,7 +111,7 @@ kort en in gewone taal.
    gemergede PR zijn. Dat zijn de vaste vijf. Elk moet `MERGED` zijn en zijn mergecommit moet in `main`
    zitten (`git merge-base --is-ancestor`). Controleer hetzelfde voor `00544fa92` (#774, de
    ondertitelfix). Ontbreekt er één: stop en zeg welke. Bij het schrijven, op 23 december 2026, stonden
-   #777, #780 en #782 op `main`, stond de kijktelling open als #788 en had
+   #777, #780, #782 en #788 (`claude/server-gekeken-telling`) op `main` en had
    `claude/server-mediabestanden` nog geen PR. Ga daar niet van uit: kijk zelf wat er nu op `main` staat.
 3. Neem de kop van `main` als vaste SHA voor de hele ronde en noteer hem. Kijk met
    `gh run list --repo michelknoop21/pleya --commit <sha>` naar `CI - Sanity Checks`,

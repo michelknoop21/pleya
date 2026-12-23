@@ -6,12 +6,18 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/edde746/plezy/pleya_server/internal/id"
 	"github.com/edde746/plezy/pleya_server/internal/migrate"
 	"github.com/edde746/plezy/pleya_server/internal/testsupport"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func TestAuxiliaryQueryPlansDoNotRepeatFullMediaScans(t *testing.T) {
+// planLibrary vult een bibliotheek met 100 series van een seizoen en tien
+// afleveringen, waarvan de laatste bonusmateriaal is. Er zijn nog geen
+// tabelstatistieken.
+func planLibrary(t *testing.T) (*pgxpool.Pool, *Store, []Library) {
+	t.Helper()
 	pool := testsupport.Pool(t)
 	ctx := context.Background()
 	if _, err := migrate.Run(ctx, pool, nil); err != nil {
@@ -44,6 +50,12 @@ func TestAuxiliaryQueryPlansDoNotRepeatFullMediaScans(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	return pool, store, libs
+}
+
+func TestAuxiliaryQueryPlansDoNotRepeatFullMediaScans(t *testing.T) {
+	pool, _, libs := planLibrary(t)
+	ctx := context.Background()
 	if _, err := pool.Exec(ctx, "ANALYZE"); err != nil {
 		t.Fatal(err)
 	}
@@ -97,4 +109,88 @@ type auxiliaryQueryPlanNode struct {
 	Rows     float64                  `json:"Actual Rows"`
 	Removed  float64                  `json:"Rows Removed by Filter"`
 	Children []auxiliaryQueryPlanNode `json:"Plans"`
+}
+
+// explainReader legt van elke query vast hoeveel rijen Postgres er in de
+// tabellen voor leest.
+type explainReader struct {
+	*pgxpool.Pool
+	read float64
+}
+
+func (r *explainReader) Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error) {
+	var raw []byte
+	if err := r.Pool.QueryRow(ctx, "EXPLAIN (ANALYZE, FORMAT JSON) "+sql, args...).Scan(&raw); err != nil {
+		return nil, err
+	}
+	var plans []struct{ Plan auxiliaryQueryPlanNode }
+	if err := json.Unmarshal(raw, &plans); err != nil {
+		return nil, err
+	}
+	var add func(auxiliaryQueryPlanNode)
+	add = func(node auxiliaryQueryPlanNode) {
+		if node.Relation != "" {
+			r.read += (node.Rows + node.Removed) * node.Loops
+		}
+		for _, child := range node.Children {
+			add(child)
+		}
+	}
+	add(plans[0].Plan)
+	return r.Pool.Query(ctx, sql, args...)
+}
+
+// Vlak na een restore of een nieuwe Postgres-versie zijn er geen statistieken.
+// De telling mag dan niet voor elke aflevering de hele bibliotheek lezen.
+func TestSeasonCountsStayBoundedWithoutStatistics(t *testing.T) {
+	pool, _, _ := planLibrary(t)
+	ctx := context.Background()
+	user := id.New()
+	if _, err := pool.Exec(ctx, `
+		ALTER TABLE media_items SET (autovacuum_enabled = off);
+		ALTER TABLE media_versions SET (autovacuum_enabled = off);
+		ALTER TABLE media_files SET (autovacuum_enabled = off);
+		ALTER TABLE watch_states SET (autovacuum_enabled = off)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO users(id,username,password_hash,role) VALUES($1,'plan','x','owner')`, user); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO watch_states(subject,item_id,watched) SELECT $1,id,item_index%2=0 FROM media_items WHERE kind='episode'`, user); err != nil {
+		t.Fatal(err)
+	}
+	var analyzed bool
+	if err := pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM pg_stats WHERE schemaname=current_schema() AND tablename='media_files')`).Scan(&analyzed); err != nil || analyzed {
+		t.Fatalf("de test vraagt tabellen zonder statistieken: %v %v", analyzed, err)
+	}
+	rows, err := pool.Query(ctx, `SELECT id FROM media_items WHERE kind='show' ORDER BY title LIMIT 48`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	shows, err := pgx.CollectRows(rows, pgx.RowTo[id.ID])
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		name    string
+		subject *id.ID
+		want    int
+	}{{"totaal", nil, 9}, {"gekeken", &user, 4}} {
+		reader := &explainReader{Pool: pool}
+		counts, err := seasonCounts(ctx, reader, shows, c.subject)
+		if err != nil || len(counts) != len(shows) {
+			t.Fatalf("%s: %d seizoenen, %v", c.name, len(counts), err)
+		}
+		for _, got := range counts {
+			if got.episodes != c.want {
+				t.Fatalf("%s: %d afleveringen, wil %d", c.name, got.episodes, c.want)
+			}
+		}
+		// 480 afleveringen, elk met hooguit een handvol rijen.
+		if limit := 480.0 * 10; reader.read > limit {
+			t.Errorf("%s leest %.0f rijen, hooguit %.0f", c.name, reader.read, limit)
+		} else {
+			t.Logf("%s leest %.0f rijen", c.name, reader.read)
+		}
+	}
 }
