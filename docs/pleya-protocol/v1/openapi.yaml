@@ -5987,7 +5987,10 @@ components:
             twintig acteurs en per andere rol hooguit vijf namen, en gaat ze
             alleen mee op het detail (`GET /items/{item_id}`): in een lijst van
             items is `people` dan `null`. Een lijst uit een `.nfo` of van de
-            beheerder gaat overal mee.
+            beheerder gaat overal mee. `null` in een lijst betekent dus "niet
+            meegeleverd" en niet "geen cast": alleen het detail is daarover
+            gezaghebbend, en een client overschrijft een detail nooit met een
+            lijstitem.
         duration_ms:
           oneOf:
             - { $ref: "#/components/schemas/DurationMs" }

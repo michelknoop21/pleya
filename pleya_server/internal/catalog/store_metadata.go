@@ -125,6 +125,10 @@ type MetadataDetails struct {
 	// LogoRef is het titellogo; Facts zie ProviderFacts.
 	LogoRef string         `json:"logo_ref,omitempty"`
 	Facts   *ProviderFacts `json:"facts,omitempty"`
+	// FactsUnread zegt dat de provider cast, logo en Facts van dit antwoord niet
+	// kon lezen. Leeg is dan onbekend en geen bewijs van afwezigheid: de
+	// publicatie laat de geplaatste providercast en het logo staan.
+	FactsUnread bool `json:"-"`
 	// Episodes zijn de afleveringen van een serie die met deze poging mee
 	// gepubliceerd worden. Alleen publicatie, nooit opgeslagen in de kandidaat.
 	Episodes []EpisodeMetadata `json:"-"`

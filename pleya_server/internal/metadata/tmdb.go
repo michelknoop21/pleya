@@ -252,6 +252,8 @@ func (c *TMDB) Search(ctx context.Context, kind, title string, year *int) ([]Sea
 type tmdbDetails struct {
 	tmdbDetailsCore
 	tmdbFacts
+	// factsUnread: de velden van tmdbFacts waren in dit antwoord onleesbaar.
+	factsUnread bool
 }
 
 type tmdbDetailsCore struct {
@@ -289,9 +291,11 @@ func (d *tmdbDetails) UnmarshalJSON(raw []byte) error {
 		return err
 	}
 	var facts tmdbFacts
-	if err := json.Unmarshal(raw, &facts); err == nil {
-		d.tmdbFacts = facts
+	if err := json.Unmarshal(raw, &facts); err != nil {
+		d.factsUnread = true
+		return nil
 	}
+	d.tmdbFacts = facts
 	return nil
 }
 
@@ -341,6 +345,7 @@ func (c *TMDB) Details(ctx context.Context, kind string, tmdbID int) (catalog.Me
 		}
 	}
 
+	out.FactsUnread = d.factsUnread
 	if d.ID == tmdbID {
 		c.facts(kind, &d, &out)
 	}

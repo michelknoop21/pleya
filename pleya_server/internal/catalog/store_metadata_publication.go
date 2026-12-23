@@ -34,7 +34,8 @@ func clearMissingProviderFields(ctx context.Context, tx pgx.Tx, target MetadataT
 	}
 	missing := map[string]bool{
 		"summary": d.Summary == "", "genres": len(d.Genres) == 0,
-		"content_rating": d.ContentRating == "", "people": len(d.People) == 0,
+		// Onleesbare cast is onbekend, geen bewijs dat de titel er geen heeft.
+		"content_rating": d.ContentRating == "", "people": len(d.People) == 0 && !d.FactsUnread,
 	}
 	for field, empty := range missing {
 		owned := sources[field] == provider && provider != ""
@@ -74,7 +75,7 @@ func reconcileProviderArtwork(ctx context.Context, tx pgx.Tx, itemID id.ID, prov
 	    WHERE item_id=$1 AND provider=$2
 	      AND ((kind='poster' AND ($3='' OR source_ref IS DISTINCT FROM $3))
 	        OR (kind='backdrop' AND ($4='' OR source_ref IS DISTINCT FROM $4))
-	        OR (kind='logo' AND ($5='' OR source_ref IS DISTINCT FROM $5)))`,
-		itemID, provider, d.PosterRef, d.BackdropRef, d.LogoRef)
+	        OR (kind='logo' AND NOT $6 AND ($5='' OR source_ref IS DISTINCT FROM $5)))`,
+		itemID, provider, d.PosterRef, d.BackdropRef, d.LogoRef, d.FactsUnread)
 	return err
 }

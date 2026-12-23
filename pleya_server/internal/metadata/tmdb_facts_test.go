@@ -229,7 +229,7 @@ func TestAnUnexpectedTypeInTheNewFieldsDoesNotBreakTheMatch(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s %d: de match brak op een nieuw veld: %v", kind, n, err)
 		}
-		if d.Summary != "Tekst" || d.PosterRef != "/p.jpg" || d.Facts != nil || len(d.People) != 0 {
+		if d.Summary != "Tekst" || d.PosterRef != "/p.jpg" || d.Facts != nil || len(d.People) != 0 || !d.FactsUnread {
 			t.Errorf("%s %d: %+v", kind, n, d)
 		}
 	}

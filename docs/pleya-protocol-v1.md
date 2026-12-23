@@ -1010,8 +1010,8 @@ Regels:
 
 Roadmap: C-08 (S28.3 tot en met S28.9). Beschreven in
 [het venstervoorstel metadata golf 2](pleya-server-metadata-golf2-venstervoorstel.md); de status van
-het venster staat in de masterlijst. Alle velden zijn nieuwe optionele antwoordvelden (regel 1,
-hoofdstuk 3): `null` en afwezig betekenen allebei "onbekend". De twee nieuwe routes hebben elk een
+het venster staat sinds 23 december 2026 in de masterlijst als geopend. Alle velden zijn nieuwe
+optionele antwoordvelden (regel 1, hoofdstuk 3): `null` en afwezig betekenen allebei "onbekend". De twee nieuwe routes hebben elk een
 capabilityvlag.
 
 ```json
@@ -1058,7 +1058,9 @@ Regels:
    ([DEC-153](DECISIONS.md) punt 3 geldt ongewijzigd). De cast van een titel met een `.nfo`-cast
    verandert door dit voorstel dus niet. Een lijst van TMDB gaat alleen mee op het detail
    (`GET /items/{item_id}`); in een lijst van items is `people` dan `null`, zoals het vóór dit
-   voorstel was. Komt `people` van TMDB, dan draagt een persoon `external_ids.tmdb`: een
+   voorstel was. `people: null` in een lijst betekent "niet meegeleverd" en niet "geen cast": alleen
+   het detail is daarover gezaghebbend, en een client overschrijft een detail nooit met een
+   lijstitem. Komt `people` van TMDB, dan draagt een persoon `external_ids.tmdb`: een
    persoonsnummer, een andere reeks dan die van titels. Een naam uit een `.nfo` of uit een
    handmatig bewerkte lijst heeft geen nummer, en de server zoekt er geen bij op naam. De lijst
    bevat hooguit twintig acteurs en per andere rol hooguit vijf namen. De rol `producer` is nieuw;

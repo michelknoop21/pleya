@@ -4,12 +4,17 @@ Roadmap: C-08 (S28.3 tot en met S28.9). Geraakt pakket: de app-aansluiting van g
 schermen), het vervolg.
 Register: regels S28.3 tot en met S28.9 in [de masterlijst](PLEYA-SERVER-MASTERLIST.md).
 
-**Status: voorgesteld.** Er is geen venster open. De regie opent het na review; deze golf raakt
-rechten en krijgt daarom een eigen aanvalsgerichte review
+**Status: het venster voor precies dit voorstel is open** (23 december 2026, geopend door de regie
+volgens punt 2 van het [mandaatbesluit](DECISIONS.md#dec-xxx-mandaat-zelfstandig-afronden), niet
+door Michel persoonlijk; vastgelegd in de masterlijst, sectie "Scoped venster metadata golf 2").
+Scope uitsluitend de velden en routes uit hoofdstuk 3, zuiver toevoegend. Deze golf raakt rechten en
+is daarom aanvalsgericht gereviewd in twee rondes
 ([pariteitsplan](plans/2026-12-22-server-pariteit/PLAN.md), golf 2;
-[besluit](DECISIONS.md#dec-xxx-server-pariteit)). De branch `claude/server-metadata-golf2` bevat de
-contractdiff en de servercode, gestapeld op `claude/server-afleveringsgegevens`. De app (`lib/`) is
-niet aangeraakt. Geen NAS-uitrol of release door dit document.
+[besluit](DECISIONS.md#dec-xxx-server-pariteit)): de eerste gaf venster open en code nee, de tweede
+venster open en code akkoord. Al het overige protocol blijft bevroren. De branch
+`claude/server-metadata-golf2` (draft-PR #780) bevat de contractdiff en de servercode, gestapeld op
+`claude/server-afleveringsgegevens`. **De merge wacht op de Mac-ronde.** De app (`lib/`) is niet
+aangeraakt. Geen NAS-uitrol of release door dit document.
 
 ## 1. Aanleiding
 
@@ -158,8 +163,11 @@ aanbevelingen.
   persoonsnummers.
 - Een lijst van TMDB gaat alleen op het detail mee. In lijsten van items blijft `people` voor die
   titels `null`, zoals vóór dit voorstel: anders groeit elke pagina met tot ruim 3 kB per titel.
+  `people: null` in een lijst betekent dus "niet meegeleverd" en niet "geen cast": alleen het detail
+  is daarover gezaghebbend, en een client overschrijft een detail nooit met een lijstitem.
 - De nieuwe velden worden apart van de bestaande ingelezen: wijkt één type in het antwoord van TMDB
-  af, dan kost dat alleen de nieuwe gegevens en blijft de match werken.
+  af, dan kost dat alleen de nieuwe gegevens en blijft de match werken. Wat een eerdere ronde aan
+  cast en logo plaatste blijft dan staan: onleesbaar is onbekend, geen bewijs van afwezigheid.
 - Bestaande titels: de ronde krijgt een nieuw rondenummer (6), waardoor elke gematchte film en
   serie één keer opnieuw langs komt, in de bestaande hervatbare ronde (vijftig per keer, met de
   bestaande pauzes en de stop na vijf fouten op rij). Per titel is dat één detailaanvraag en hooguit

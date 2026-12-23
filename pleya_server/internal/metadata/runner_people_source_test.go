@@ -152,3 +152,39 @@ func TestAFailingLogoDoesNotRequeueTheTitle(t *testing.T) {
 		t.Fatalf("herhaling gepland: %v, facts %v, logo %v", planned, it.Facts != nil, it.LogoID)
 	}
 }
+
+// Kon de provider de nieuwe velden van een antwoord niet lezen (een afwijkend
+// type), dan is dat geen bewijs dat de titel geen cast of logo meer heeft: wat
+// een eerdere ronde plaatste blijft staan tot een ronde die ze wel kon lezen.
+func TestUnreadableNewFieldsKeepThePublishedCastAndLogo(t *testing.T) {
+	f := newTitleFixture(t)
+	film := f.title(t, "films", "movie", "The Matrix", "603")
+	p := &titleProvider{details: map[int]catalog.MetadataDetails{603: matrix()}}
+	f.round(t, p)
+	before := f.item(t, film)
+	if len(before.People) != 2 || before.LogoID == nil {
+		t.Fatalf("uitgangspunt: %+v", before)
+	}
+
+	// Hetzelfde antwoord, maar de nieuwe velden waren onleesbaar.
+	p.details[603] = catalog.MetadataDetails{Summary: "Nieuwe tekst", FactsUnread: true}
+	f.exec(t, `UPDATE metadata_candidates SET next_attempt_at = now() - interval '1 minute' WHERE item_id = $1`, film)
+	if st := f.round(t, p); st.Matched != 1 {
+		t.Fatalf("ronde: %+v", st)
+	}
+	after := f.item(t, film)
+	if after.Summary == nil || *after.Summary != "Nieuwe tekst" {
+		t.Fatalf("de leesbare velden horen wel ververst te zijn: %v", after.Summary)
+	}
+	if !reflect.DeepEqual(after.People, before.People) || after.LogoID == nil || *after.LogoID != *before.LogoID {
+		t.Fatalf("cast of logo is opgeruimd op een onleesbaar antwoord: %+v logo %v", after.People, after.LogoID)
+	}
+
+	// Een leesbaar antwoord zonder cast en logo ruimt ze wel op.
+	p.details[603] = catalog.MetadataDetails{Summary: "Nieuwe tekst"}
+	f.exec(t, `UPDATE metadata_candidates SET next_attempt_at = now() - interval '1 minute' WHERE item_id = $1`, film)
+	f.round(t, p)
+	if it := f.item(t, film); len(it.People) != 0 || it.LogoID != nil {
+		t.Fatalf("een leesbaar antwoord zonder cast en logo hoort ze weg te halen: %+v logo %v", it.People, it.LogoID)
+	}
+}

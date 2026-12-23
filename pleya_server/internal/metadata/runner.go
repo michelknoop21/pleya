@@ -281,6 +281,9 @@ func (r *Runner) one(ctx context.Context, t catalog.MetadataTarget, st *RoundSta
 	if err != nil {
 		return err
 	}
+	if details.FactsUnread {
+		r.log.Warn("nieuwe providervelden onleesbaar; geplaatste cast en logo blijven staan", slog.String("title", t.Title))
+	}
 	// Afbeeldingen zijn een bonus op de tekst: een mislukte download maakt de
 	// match niet ongedaan, maar zet het item over een uur opnieuw aan de beurt.
 	hasPoster, hasBackdrop, err := r.store.LocalArtwork(ctx, t.ID)
