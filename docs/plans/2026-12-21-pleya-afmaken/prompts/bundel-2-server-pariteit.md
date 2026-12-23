@@ -11,11 +11,17 @@ Wat jij doet, als de sessie erom vraagt:
 
 1. **Twee knoppen op je echte server:** een back-up maken en de hersteltest starten. Duurt de ronde
    langer dan een dag, dan vlak voor de uitrol nog een keer.
-2. **Drie keer ja of nee:** mag een kopie van die back-up naar de testserver om de migraties te proeven,
-   mag de sessie voor één serie in Plex kijken, en mag de echte server bijgewerkt worden.
-3. **Kijken.** Op de Apple TV naar ondertitels in drie groottes (ongeveer een kwartier). Na de uitrol op
-   iPhone, Apple TV en Mac naar de nieuwe labels bij een titel van Pleya Server, en één 4K-film op de
-   Apple TV. Je zegt wat je ziet; de sessie schrijft het op.
+2. **Twee keer ja of nee:** mag een kopie van die back-up naar de testserver om de migraties te proeven,
+   en mag de echte server bijgewerkt worden. Zeg je nee op de kopie, dan gaat de echte server niet mee.
+3. **Plex, als je wilt.** Voor de vergelijking met Plex zet je zelf een bestand met je Plex-token klaar,
+   buiten de repo, en haal je het daarna weg. De sessie vraagt er niet om en zoekt er niet naar. Doe je
+   het niet, dan vergelijkt ze alleen met de bestanden op de NAS.
+4. **Kijken op de Mac, vóór de uitrol.** De Mac-app tegen de testserver: de nieuwe labels, welke server
+   start, en of een aflevering op Plex en Pleya Server dezelfde is. Je markeert daarbij twee afleveringen
+   als gezien en zet ze terug.
+5. **Kijken op de Apple TV.** Ondertitels in drie groottes (ongeveer een kwartier).
+6. **Kijken na de uitrol.** Op iPhone en Apple TV de labels bij een titel van Pleya Server, en één
+   4K-film op de Apple TV. Alleen kijken; je verandert niets.
 
 Gaat het op productie mis en kost teruggaan gegevens van na de back-up, dan vraagt de sessie het jou
 eerst. Alleen als de server helemaal niet werkt, zet hij hem zonder vragen terug.
@@ -27,35 +33,48 @@ Je bent de lokale sessie op mijn Mac voor bundel 2 van het plan Pleya afmaken. J
 `AGENTS.md`, `docs/agents/heavy-work.md`, `docs/agents/build-and-brand.md`, `docs/agents/server.md`,
 `docs/pleya-server-operator-backup.md` (Hersteltest, Terugzetten en Upgraden), `pleya_server/README.md`
 (Testinstance), `docs/pleya-server-afleveringsgegevens-venstervoorstel.md` en
-`docs/pleya-server-metadata-golf2-venstervoorstel.md`. Lees ook de prompt van bundel 1,
-`docs/plans/2026-12-21-pleya-afmaken/prompts/bundel-1-g1-en-app-fixes.md`: stap 2 (testserver), stap 3
-(de terugweg) en stap 5 (builds) gelden hier ook, met andere nummers. Schrijf in het Nederlands, kort en
+`docs/pleya-server-metadata-golf2-venstervoorstel.md`. De prompt van bundel 1,
+`docs/plans/2026-12-21-pleya-afmaken/prompts/bundel-1-g1-en-app-fixes.md`, noem ik hieronder B1. Ik
+verwijs er alleen naar voor handelingen die hier precies gelijk zijn. De terugweg staat hier volledig;
+gebruik daarvoor niet die van B1, want de schemanummers zijn anders. Schrijf in het Nederlands, kort en
 in gewone taal.
 
 ## Regels voor de hele ronde
 
-- Volgorde: voorbereiding, testserver, TMDB, afleveringsgegevens, builds, ondertitels, productie,
-  toestellen, rapport. Productie alleen als alles op de testserver geslaagd is.
+- Volgorde: voorbereiding, testserver, terugweg oefenen, TMDB, migraties op een kopie,
+  afleveringsgegevens, builds, de Mac tegen de testserver, ondertitels, productie, toestellen, rapport.
+  Productie alleen als alles daarvoor geslaagd is.
 - Mislukt een stap: stop, zet terug wat je veranderde, en meld wat er misging. Niet doorduwen, geen
   controle uitzetten, geen test overslaan, geen tweede uitrol op productie. Voor de servers bepaalt de
-  beslisboom uit stap 3 van bundel 1 wat je terugzet; begin daar altijd met alleen lezen. Een mislukte
-  app-build houdt productie niet tegen; een mislukte serverstap wel.
+  beslisboom in stap 3 wat je terugzet; begin daar altijd met alleen lezen. Een mislukte app-build houdt
+  productie niet tegen; een mislukte serverstap wel.
 - Laat een server nooit uit staan. Elke stap die hem stopt, eindigt met een draaiende server, restartpolicy
   `unless-stopped` en een groene `readyz`.
 - In chat, uitvoer, log, commit, rapport en PR komen nooit: tokens, wachtwoorden, de inhoud van `.env`,
-  adressen (IP of hostnaam), bestandspaden van media, en titels van films, series of bibliotheken. Het
-  serverlog noemt titels: neem er geen regels uit over, alleen aantallen en tijden. Een steekproef noem
-  je "film 1" tot en met "film 10".
-- De NAS-regels van bundel 1 gelden: geen volledige `docker inspect`, geen `docker compose config`, geen
-  `env` in een container, nooit `set -x` in een script dat inloggegevens leest.
+  adressen (IP of hostnaam), bestandspaden, en titels van films, series of bibliotheken. Zo houd je dat
+  vol:
+  - verwerk antwoorden van de API en logregels op de NAS zelf (`jq`, `grep -c`, `sha256sum`) en haal
+    alleen aantallen, tijden, hashes en id's naar de Mac;
+  - kies titels op id, nooit op naam. Moet ik weten welke titel het is, geef me dan de link in Pleya Web
+    op de testserver en laat mij kijken;
+  - volg het log met tellingen per soort regel, niet met de regels zelf. Drukt `deploy-nas.sh` bij een
+    fout zelf logregels af, neem ze dan nergens over;
+  - de zin uit B1 "noem het gevonden pad van productie in je rapport" geldt hier niet.
+- Jij zoekt nergens zelf naar een inlog of token van mij: niet in de sleutelhanger, niet in de gegevens
+  van een app, niet in bestanden. Je vraagt mij ook niet om er een te plakken. Je gebruikt alleen wat ik
+  in deze sessie zelf klaarzet. De testinloggegevens blijven op de NAS.
+- Op de NAS: geen volledige `docker inspect`, geen `docker compose config`, geen `env` in een container,
+  nooit `set -x` in een script dat inloggegevens leest. Gebruik `docker inspect --format` met alleen de
+  velden die je nodig hebt. `docker` staat in `/usr/local/bin`.
 - Op productie draai je geen proeven: geen `chain-smoke.sh`, geen match afwijzen of wijzigen, geen
-  steekproef die iets schrijft.
+  steekproef of toestelproef die iets schrijft. Na de uitrol wordt daar alleen gelezen en gekeken.
 - Zwaar werk op de Mac loopt via de wachtrij: `scripts/pleya-heavy status`, en
   `scripts/pleya-heavy run --label <naam> -- ...`. Wacht op ander werk; breek niets af.
 - Klopt een pad, veld of naam hieronder niet met de repo of de NAS, zoek het dan uit in de repo. Kom je
   er niet uit, stop dan en vraag het. Niet raden.
 - Niets mergen, geen `--admin`, geen App Review, `/update-docs` niet draaien.
-- Houd tijdens de ronde het rapport bij (stap 9), zodat een afgebroken sessie verder kan.
+- Houd tijdens de ronde het rapport bij (stap 12), zodat een afgebroken sessie verder kan. Zet er ook in
+  wat er tijdelijk op de NAS staat en nog weg moet.
 
 ## 1. Voorbereiding
 
@@ -64,9 +83,10 @@ in gewone taal.
 2. Controleer wat er op `main` moet staan. Voor #777, #780 en #782:
    `gh pr view <nummer> --repo michelknoop21/pleya --json state,mergeCommit`. Voor de twee branches:
    `gh pr list --repo michelknoop21/pleya --head <branch> --state all --json number,state,mergeCommit`
-   met `claude/server-mediabestanden` en `claude/server-gekeken-telling`. Alle vijf moeten `MERGED` zijn
-   en hun mergecommit moet in `main` zitten (`git merge-base --is-ancestor`). Controleer hetzelfde voor
-   `00544fa92` (#774, de ondertitelfix). Ontbreekt er één: stop en zeg welke.
+   met `claude/server-mediabestanden` en `claude/server-gekeken-telling`; per branch moet er minstens één
+   gemergede PR zijn. Dat zijn de vaste vijf. Elk moet `MERGED` zijn en zijn mergecommit moet in `main`
+   zitten (`git merge-base --is-ancestor`). Controleer hetzelfde voor `00544fa92` (#774, de
+   ondertitelfix). Ontbreekt er één: stop en zeg welke.
 3. Neem de kop van `main` als vaste SHA voor de hele ronde en noteer hem. Kijk met
    `gh run list --repo michelknoop21/pleya --commit <sha>` naar `CI - Sanity Checks`,
    `CI - Server en Web` en `Pleya Verify`: alle drie groen. Loopt er nog een, wacht dan. Rood is stoppen;
@@ -76,32 +96,42 @@ in gewone taal.
 5. Zoek in dat rapport de bron-SHA en het nummer van de build van bundel 1. Maak de lijst van deze
    bundel: `git log --first-parent --oneline <bron bundel 1>..<sha>`. Bepaal per PR uit de gewijzigde
    bestanden welke platforms geraakt zijn. Alleen wat in deze lijst staat telt mee.
-6. Controleer dat `0042` de hoogste migratie is in `pleya_server/internal/migrate/sql`. Staat er een
-   hogere, lees dan wat ze doet, meld het mij en ga pas verder na mijn ja. Overal waar hieronder 42 staat
-   geldt dan dat nummer.
-7. Gebruik een schone, aparte release-worktree op een eigen branch vanaf de vaste SHA (kijk eerst met
-   `git worktree list` of er al een schone is). Verder zoals stap 1.5 tot en met 1.7 van bundel 1:
-   wachtrij, schijfruimte met `scripts/prune_old_builds.sh --dry-run`, `gh auth status --hostname
-   github.com`, `scripts/check_flutter_version.sh`, `ssh -o BatchMode=yes synology true` en `.env`.
+6. **Een extra PR die de server raakt, gaat niet zomaar mee.** Dat is elke PR in de lijst buiten de vaste
+   vijf die iets wijzigt in `pleya_server` of `pleya_web`, of een migratie meebrengt. Kies dan de laatste
+   commit van `main` van vóór die PR als vaste SHA, als de vaste vijf en #774 daar allemaal in zitten, doe
+   punt 3 en 5 daarvoor opnieuw en meld wat er niet meegaat. Kan dat niet: stop en meld het.
+7. Controleer dat `0042` de hoogste migratie is in `pleya_server/internal/migrate/sql`. Staat er een
+   hogere: stop en meld het. De terugweg hieronder is geschreven voor schema 40 naar 42.
+8. De twee branches uit punt 2 hebben hier geen eigen proef. Voor hen geldt alleen: ze staan op `main`,
+   de drie controles uit punt 3 zijn groen op de vaste SHA, en `chain-smoke.sh` is groen op de testserver
+   (stap 2). Ontbreekt een van die drie: stop.
+9. Gebruik een schone, aparte release-worktree op een eigen branch vanaf de vaste SHA (kijk eerst met
+   `git worktree list` of er al een schone is). Verder zoals B1, stap 1.5 tot en met 1.7: wachtrij,
+   schijfruimte met `scripts/prune_old_builds.sh --dry-run`, `gh auth status --hostname github.com`,
+   `scripts/check_flutter_version.sh`, `ssh -o BatchMode=yes synology true` en `.env`.
 
-## 2. Testserver: back-up, uitrol en migraties
+## 2. Testserver bijwerken
 
 **Let op: zonder `PLEYA_INSTANCE=test` is productie het doel van `deploy-nas.sh`.** Schrijf de variabele
 op dezelfde regel als de opdracht.
 
-1. Stel vast waar de servers draaien en meet de beginstand, zoals stap 2.1 en 2.2 van bundel 1. Verwacht
-   op test en op productie schema 40. Staat de test al op 41 of 42, dan is de oude image niet meer
-   bruikbaar voor de terugweg: stop en meld het.
-2. Bewaar de draaiende image als `pleya-server-terugweg:test-<datum>` en controleer de ruimte op de NAS
-   (stap 2.3 en 2.4 van bundel 1).
-3. **De terugweg.** De beslisboom en de takken A tot en met D uit stap 3 van bundel 1 gelden hier, met
-   schema 40 waar daar 38 staat en 41 of 42 waar daar 39 of 40 staat. De back-up voor tak C is de
-   `upgrade`-back-up met `schema_version` 40. Oefen tak B nu, vóór de uitrol, en tak C na punt 5, zoals
-   bundel 1 dat deed (stap 2.5 en "Oefenen op de testserver"). Zonder geslaagde oefening gaat productie
-   niet door.
-4. Doe eerst de voormeting van de cast uit stap 3. Rol dan uit vanuit de release-worktree, na de controle
-   uit stap 2.6 van bundel 1 (`git status --short` leeg, `git diff --quiet <sha> -- pleya_server pleya_web`
-   geeft 0):
+1. Stel vast waar de servers draaien, zoals B1 stap 2.1 (labels, image, health, restartpolicy), zonder het
+   pad in het rapport. De test moet in `/volume1/docker/pleya-server-test` staan. Zo niet: stop.
+2. Meet op de testdatabase (`docker exec pleya-server-test-db psql -U pleya -d pleya`) de hoogste
+   `version` in `schema_migrations` en de aantallen in `users`, `libraries`, `media_items` en
+   `watch_states`, en het aantal titels zonder ouder (`parent_id IS NULL`). Meet hetzelfde alleen-lezen op
+   `pleya-server-db`. Verwacht op beide schema 40. Staat de test al op 41 of 42, dan is de oude image niet
+   meer bruikbaar voor de terugweg: stop en meld het. Staat productie niet op 40: stop.
+3. Bewaar de draaiende image: `docker tag <image-id> pleya-server-terugweg:test-<datum>`. Vergelijk
+   `git diff --stat <bron bundel 1> <sha> -- 'pleya_server/compose*.yaml' pleya_server/Dockerfile`. Is dat
+   niet leeg, bewaar dan de composebestanden die nu op de NAS staan en gebruik die in tak B en C.
+4. Controleer met `df -h` op de NAS dat er ruimte is voor minstens vier keer de grootte van de
+   productiedatabase (`pg_database_size`), niet alleen van de testdatabase. Stap 5 zet er een kopie neer.
+5. Oefen eerst **tak B** uit stap 3 op deze testserver: hij staat nog op schema 40, dus start hem opnieuw
+   met het extra composebestand en de image van punt 3. Lukt dat niet, dan werkt de kleinste terugweg
+   niet: breng de test terug met de gewone composebestanden en stop.
+6. Doe de voormeting van de cast uit stap 4. Kijk dan of de worktree nog klopt: `git status --short` is
+   leeg en `git diff --quiet <sha> -- pleya_server pleya_web` geeft 0. Rol uit vanuit de release-worktree:
 
    ```sh
    cd pleya_server && PLEYA_INSTANCE=test sh deploy-nas.sh
@@ -110,66 +140,180 @@ op dezelfde regel als de opdracht.
    Het einde moet `klaar (testinstance)` zeggen. Controleer schema 42, dezelfde aantallen gebruikers,
    bibliotheken en kijkstatussen als vooraf, en in `backups` een rij met `trigger` `upgrade`, `status`
    `ok` en `schema_version` 40. Noteer hoe lang de server weg was. Stopt het script met een fout, volg dan
-   de beslisboom.
-5. Draai `pleya_server/scripts/chain-smoke.sh`. De laatste regel moet `KETEN: alles groen` zijn.
-6. **De migraties op een kopie van de echte database.** De testdatabase is klein. De hersteltest van de
-   server zet een back-up in een tijdelijke database, draait daar de migraties van de draaiende versie
-   overheen en telt na (`pleya_server/internal/backup/verify.go`). Zo gaat het:
-   - Vraag mij: open Pleya Web op de echte server, `/admin/diagnostics/maintenance`, klik op **Nu een
-     back-up maken**, wacht tot hij klaar is en klik bij die back-up op **Hersteltest**. Controleer
-     daarna alleen-lezen in `backups` en `backup_restore_tests` van productie: `trigger` `manual`, van
-     vandaag, beide `status` `ok`, `titles_found` gelijk aan `titles_expected`. Dit is ook de verse
-     back-up voor stap 7, als die dezelfde dag volgt.
-   - Vraag mij of een kopie van die back-up naar de testserver mag. Zonder ja sla je dit punt over en
-     noteer je het als niet kunnen verifiëren.
-   - Kopieer de tar naar de back-upmap van de test, met modus 600 en dezelfde eigenaar als de bestanden
-     die er al staan. Herstart `pleya-server-test` en wacht op `readyz`. De server neemt bij het opstarten
-     elke tar met een leesbaar manifest op in zijn lijst (`Sync` in
-     `pleya_server/internal/backup/create.go`).
-   - Start op de NAS, met de testinlog, `POST /backups/<id>/verify` en wacht op `last_restore_test`. Hoe
-     je dat veilig doet staat in `pleya_server/scripts/offsite-restore-test.sh`; neem de manier van
-     inloggen over uit stap 4.2 van bundel 1, niet uit dat script.
-   - Goed is: `status` `ok`, `schema_from` 40, `schema_to` 42, `titles_found` gelijk aan
-     `titles_expected`. Noteer de duur (`finished_at` min `started_at`; dat is laden plus migreren) en de
-     uitkomst. Mislukt het: productie gaat niet door.
-   - Haal de kopie daarna weg uit de back-upmap van de test en herstart de testserver; de rij staat dan op
-     `missing` en dat klopt. Draai `offsite-restore-test.sh` niet zolang de kopie er staat: dat script
-     wist alle tars in die map.
+   de beslisboom in stap 3: het wacht maar ongeveer een minuut op `readyz`, en de back-up of migratie kan
+   dan nog lopen.
+7. Draai `pleya_server/scripts/chain-smoke.sh`. De laatste regel moet `KETEN: alles groen` zijn.
+8. Kopieer de upgrade-back-up (schema 40) uit de back-upmap van de test naar een eigen map met modus 700
+   op de NAS. Die gebruik je in de oefening van tak C.
 
-## 3. Echte TMDB op de testserver
+## 3. De terugweg: beslisboom en oefening
 
-De ronde begint vanzelf als de nieuwe server opstart en loopt elke gematchte film en serie één keer na.
-Leg daarom vóór de uitrol in stap 2.4 al vast, met de testinlog op de NAS:
+De migraties 0041 en 0042 voegen een kolom toe en verruimen een controle. Een oude server start daarna
+niet meer op deze database: hij weigert een schema dat nieuwer is dan hijzelf. Is er al gemigreerd, dan
+kan terug alleen met de back-up van vóór de upgrade plus de oude image, en dan is alles van na die
+back-up weg. Is er niet gemigreerd, dan is de oude image genoeg.
+
+**In deze bundel is schema 40 de oude stand: niet gemigreerd. Schema 41 of 42 is gemigreerd.**
+
+**Eerst alleen lezen.** Welke image draait de servercontainer (`{{.Image}}`), draait hij
+(`{{.State.Status}}`, `{{.RestartCount}}`), wat zegt `readyz`, wat zegt het log, en welk schema heeft de
+database. Is de databasecontainer zelf gestopt: alleen `docker start` en opnieuw lezen. Bestaat de
+servercontainer niet meer maar de database wel: schema 40 is tak B, schema 41 of 42 is tak C, en
+`docker stop` en `docker start` van die container sla je over. Lukt lezen echt niet: niets aanraken,
+melden en vragen.
+
+| Wat je ziet | Wat je doet |
+|---|---|
+| **A.** De oude container draait nog, schema 40 | De uitrol is niet begonnen. Niets terugzetten. |
+| **Wachten.** Nieuwe container, het log laat zien dat de back-up of migratie loopt en er is geen fout | Elke 30 seconden opnieuw kijken, hooguit 30 minuten. Niet stoppen of herstarten. Loopt het dan nog: mij vragen. |
+| **Nog even wachten.** Schema 42, de container draait, geen fout en geen herstarts, maar nog niet gereed | Nog vijf minuten blijven kijken. Pas daarna is het tak C. |
+| **B.** Schema 40, en de server is niet gereed of herstart steeds | Alleen de oude image terug. De database blijft zoals hij is. |
+| **C.** Schema 41 of 42, en de server wordt niet gereed of mist gegevens | Volledige terugweg. |
+| **D.** De server is gereed en de gegevens kloppen, maar er is iets anders: een fout in het log, een metadataronde die `onvolledig` eindigt, `web.pleya.app` onbereikbaar, de tunnel hangt niet | Niets terugzetten. Melden wat je ziet en mij laten kiezen. Voor de tunnel: `pleya_server/README.md`. |
+
+"Mist gegevens" betekent: minder gebruikers, bibliotheken of kijkstatussen dan vooraf. Een paar titels
+verschil na de scan bij het opstarten is tak D.
+
+**Eerst vragen.** Tak C gooit weg wat er na de back-up veranderde: kijkstatus, instellingen, nieuwe
+gebruikers. Werkt de server nog en mist hij alleen gegevens, laat hem dan draaien, vertel me wat er weg
+is en wat er door teruggaan bij komt, en wacht op mijn antwoord. Alleen als hij helemaal niet werkt, ga
+je meteen terug.
+
+**Elke tak eindigt zo:** de server draait, `readyz` is groen, het schema past bij de image (oude image:
+40), de policy is `unless-stopped`, en je meldt welke tak het was. Buiten de oefening stop je daarna met
+de ronde. Lukt groen niet, dan heeft niemand een server: meld dat meteen en als eerste.
+
+**Meld na tak B of C ook dit:** de nieuwe code staat nog klaar op de NAS. Een gewone `docker compose up`
+start de nieuwe versie en migreert opnieuw. Niemand mag dat dus draaien zonder het extra composebestand
+uit tak B. Bewaar dat bestand.
+
+`SRV` is de servercontainer, `DB` de databasecontainer, `TAR` de upgrade-back-up met `schema_version` 40.
+`W` is een lege map met modus 700 op `/volume1`, naast de map van de instance. Nooit onder `/tmp`: die is
+op de NAS te klein.
+
+**Tak B, alleen de oude image.**
+
+1. `docker stop $SRV`. Lees het schema nog een keer. Is het nu 41 of 42, dan heeft hij net nog
+   gemigreerd: `docker start $SRV` en begin opnieuw bij het lezen.
+2. Zet in `W` een klein extra composebestand:
+
+   ```yaml
+   services:
+     pleya-server:
+       image: pleya-server-terugweg:<test of prod>-<datum>
+   ```
+
+   Voer dit uit in de map van de instance, met dezelfde composebestanden als de uitrol (het label
+   `com.docker.compose.project.config_files` uit stap 2.1) en dit bestand erachter:
+   `docker compose -f ... -f "$W/<bestand>" up -d --no-build --no-deps --pull never pleya-server`.
+3. Controleer het einde hierboven, met schema 40 en de oude image.
+
+**Tak C, volledig terug.** Laad de back-up eerst naast de draaiende database. Gaat dat mis, dan is er nog
+niets veranderd.
+
+1. Controleer of er al een database `pleya_terug` of `pleya_na_upgrade` bestaat (dat kan van bundel 1
+   zijn). Zo ja: niet wissen, maar gebruik hieronder overal een naam met de datum erachter, en meld het.
+2. Haal `manifest.json` en `database.sql.gz` uit `TAR` naar `W`. Controleer `schema_version` 40 en
+   `gzip -t`, en pak dan uit naar `$W/database.sql`. Doe dat in een losse stap: breekt uitpakken in een
+   pijp af, dan bewaart `psql` toch een halve database.
+3. Laad in een nieuwe database:
+
+   ```sh
+   docker exec $DB psql -U pleya -d postgres -v ON_ERROR_STOP=1 \
+     -c 'CREATE DATABASE pleya_terug OWNER pleya TEMPLATE template0'
+   { echo 'DROP SCHEMA IF EXISTS public CASCADE;'
+     cat "$W/database.sql"
+     echo 'UPDATE public.assistant_memory_states SET epoch = gen_random_uuid();'
+   } | docker exec -i $DB psql -U pleya -d pleya_terug --no-psqlrc --quiet \
+     --single-transaction --set=ON_ERROR_STOP=1 --output=/dev/null
+   ```
+
+   De eerste en laatste regel van de invoer doet de server bij een gewone restore ook
+   (`pleya_server/internal/backup/pg.go`). Zag je de exitcode 0 van deze opdracht niet zelf, bijvoorbeeld
+   omdat de verbinding wegviel, verwijder dan `pleya_terug` en begin opnieuw bij dit punt.
+4. Controleer in `pleya_terug` schema 40 en vergelijk `users`, `libraries` en `watch_states` met `counts`
+   in het manifest. Vergelijk `counts.titles` alleen met titels zonder ouder, niet met heel `media_items`.
+5. **Mislukt punt 2, 3 of 4:** verwijder `pleya_terug` en laat de container en `pleya` met rust. Is er nog
+   een tweede goede back-up van schema 40 (op productie mijn handmatige back-up uit stap 10.2), probeer
+   het daar één keer mee. Mislukt ook die: `docker start $SRV`, controleer policy en `readyz`, en meld
+   het. Er is dan niets verloren.
+6. Is het laden goed: `docker stop $SRV` en wissel de namen in één transactie:
+
+   ```sh
+   docker exec $DB psql -U pleya -d postgres --single-transaction -v ON_ERROR_STOP=1 \
+     -c 'ALTER DATABASE pleya RENAME TO pleya_na_upgrade' \
+     -c 'ALTER DATABASE pleya_terug RENAME TO pleya'
+   ```
+
+   Mislukt dit: er is niets gewisseld. `docker start $SRV`, controleer policy en `readyz`, en meld het.
+7. Start de oude image zoals in tak B, punt 2, en controleer het einde met schema 40.
+8. Wordt de oude image niet gereed, lees dan het log. Werkte de nieuwe server hiervoor nog wel, stop dan
+   de container, wissel de namen terug (`pleya` naar `pleya_terug`, `pleya_na_upgrade` naar `pleya`) en
+   start de nieuwe image met de gewone composebestanden, zonder het extra bestand en met dezelfde
+   vlaggen. Werkte de nieuwe ook niet, laat de oude image dan aan staan en meld het meteen.
+
+Na tak C moeten toestellen die na de upgrade hun inlog vernieuwden waarschijnlijk opnieuw inloggen, en
+meldingen op de telefoon kunnen stil blijven tot de app zich opnieuw aanmeldt. Zeg dat erbij. Wis
+`$W/database.sql` als je klaar bent. Laat `pleya_na_upgrade` op productie staan: daar staan de
+wijzigingen van na de back-up nog in.
+
+**Oefenen op de testserver.** Zonder geslaagde oefening gaat productie niet door. Tak B deed je in
+stap 2.5. Doe nu tak C op de testserver, die op schema 42 staat, met de kopie uit stap 2.8:
+
+1. Laat het laden één keer mislukken: zet `SELECT 1/0;` als extra laatste regel in de invoer van punt 3.
+   `psql` moet een fout geven, `pleya_terug` moet leeg blijven, en `readyz` op `127.0.0.1:8833` moet de
+   hele tijd groen zijn. Verwijder `pleya_terug` weer.
+2. Doe dan tak C helemaal, punt 1 tot en met 7. Noteer hoe lang de server weg was.
+3. Rol de testserver opnieuw uit met `PLEYA_INSTANCE=test` (stap 2.6, zonder de voormeting) en draai
+   `chain-smoke.sh` nog eens. **Noteer het tijdstip van deze tweede uitrol: daar begint de meting van
+   stap 4.** Is alles groen, verwijder dan op de testserver `pleya_na_upgrade`.
+
+Tak A, wachten en D oefen je niet; daar verander je niets.
+
+## 4. Echte TMDB op de testserver
+
+De metadataronde begint vanzelf als de nieuwe server opstart en loopt elke gematchte film en serie één
+keer na. De ronde na de eerste uitrol (stap 2.6) is door de oefening van tak C weggegooid en telt niet.
+Je meet de ronde na de tweede uitrol (stap 3, oefening punt 3). Herstart de testserver niet tot die
+ronde klaar is.
+
+**Voormeting, vóór de eerste uitrol (stap 2.6),** met de testinlog op de NAS:
 
 - van twee titels mét cast (die komt tot nu toe alleen uit een `.nfo`) een hash van `people` op het
-  detail (`GET /items/<id>`);
-- twee titels zonder cast.
+  detail (`GET /items/<id>`), en hun id;
+- de id's van twee titels zonder cast.
 
-Na de uitrol:
+Na de tweede uitrol:
 
-1. Volg het log van `pleya-server-test`. `metadata-ronde klaar` is het einde van een ronde,
-   `metadata-ronde onvolledig` betekent dat hij stopte na fouten, `provider vraagt te wachten` is een
-   begrenzing door TMDB. Zoek in `pleya_server/internal/metadata/runner.go` op hoe je ziet dat geen titel
-   meer aan de beurt is (het rondenummer in `metadata_candidates.pass`).
-2. Noteer: de duur van uitrol tot klaar, het aantal keren `provider vraagt te wachten`, het aantal
-   mislukte titels, en het aantal aanvragen. De server telt aanvragen niet zelf. Reken het uit: per film
-   één detailaanvraag en hooguit één logo, per serie één detailaanvraag, één per seizoen en hooguit één
-   logo. Zet erbij dat het een berekening is. Stopt de ronde door begrenzing en komt hij binnen een uur
-   niet vanzelf verder: meld het en ga niet naar productie.
-3. Steekproef op 10 films en 10 series met een toegepaste match, uit verschillende bibliotheken. Lees per
-   titel het detail en tel per onderdeel hoeveel van de tien het hebben: publiekscijfer
-   (`audience_rating`), titellogo (`artwork.logo_id`, en de afbeelding komt echt terug via `GET
-   /artwork/<id>`), studio (`studios`), tagline, verwante titels (`GET /items/<id>/related`), IMDb-nummer
-   en bij series het TVDB-nummer (`external_ids`). Leeg is niet meteen fout: TMDB heeft niet alles, en
-   verwante titels zijn alleen titels uit de eigen bibliotheek. Fout is een onderdeel dat bij alle tien
-   ontbreekt, of een logo-id zonder afbeelding. In het rapport alleen de aantallen.
+1. Tel in het log van `pleya-server-test` de regels `metadata-ronde klaar` (einde van een ronde),
+   `metadata-ronde onvolledig` (gestopt na fouten) en `provider vraagt te wachten` (begrenzing door
+   TMDB). Zoek in `pleya_server/internal/metadata/runner.go` op hoe je ziet dat geen titel meer aan de
+   beurt is (het rondenummer in `metadata_candidates.pass`).
+2. Noteer: de duur van de tweede uitrol tot klaar, het aantal keren `provider vraagt te wachten`, het
+   aantal mislukte titels, en het aantal aanvragen. De server telt aanvragen niet zelf. Reken het uit:
+   per film één detailaanvraag en hooguit één logo, per serie één detailaanvraag, één per seizoen en
+   hooguit één logo. Zet erbij dat het een berekening is. Stopt de ronde door begrenzing en komt hij
+   binnen een uur niet vanzelf verder: meld het en ga niet naar productie.
+3. Steekproef op 10 films en 10 series met een toegepaste match, uit verschillende bibliotheken, gekozen
+   op id. Lees per titel het detail en tel per onderdeel hoeveel van de tien het hebben: publiekscijfer
+   (`audience_rating`), titellogo (`artwork.logo_id`, en de afbeelding komt echt terug via
+   `GET /artwork/<id>`), studio (`studios`), tagline, originele titel (`original_title`), landen
+   (`countries`), verwante titels (`GET /items/<id>/related`), IMDb-nummer en bij series het TVDB-nummer
+   (`external_ids`). Leeg is niet meteen fout: TMDB heeft niet alles, en verwante titels zijn alleen
+   titels uit de eigen bibliotheek. Fout is een onderdeel dat bij alle tien ontbreekt, of een logo-id
+   zonder afbeelding. In het rapport alleen de aantallen.
 4. Cast (DEC-153 punt 3). De twee titels met `.nfo`-cast: de hash van `people` is gelijk aan die van
    vooraf en geen persoon heeft `external_ids`. De twee titels zonder cast: het detail heeft nu `people`
    met een `external_ids.tmdb` per persoon. Verandert een `.nfo`-cast: stop, productie gaat niet door.
-5. Match afwijzen en wijzigen, alleen op de testserver. Kies twee titels zonder `.nfo`-cast die nu cast
-   en een logo van TMDB hebben, en noteer buiten het rapport hun huidige match. Het scherm staat in
-   Pleya Web onder `/admin/metadata/match`; via de API is het `DELETE` en `PUT
-   /items/<id>/metadata-match`, en `GET` op hetzelfde pad geeft de stand.
+5. Titels van één persoon (S28.6). Neem een persoonsnummer uit punt 4 en vraag
+   `GET /people/tmdb:<nummer>/items`. Met de testeigenaar: minstens de titel waar je het nummer vond.
+   Heeft de testserver een gebruiker die niet bij elke bibliotheek mag, vraag het dan ook als die
+   gebruiker voor een persoon uit een bibliotheek waar hij niet bij mag: een lege lijst, geen `404`. Is
+   er zo'n gebruiker niet, maak er dan geen aan en noteer dit deel als niet kunnen verifiëren.
+6. Match afwijzen en wijzigen, alleen op de testserver. Kies op id twee titels zonder `.nfo`-cast die nu
+   cast en een logo van TMDB hebben, en bewaar hun huidige match op de NAS, buiten het rapport. Het
+   scherm staat in Pleya Web onder `/admin/metadata/match`; via de API is het `DELETE` en
+   `PUT /items/<id>/metadata-match`, en `GET` op hetzelfde pad geeft de stand.
    - Wijs bij de eerste de match af. Meteen daarna heeft het detail geen cast, geen `logo_id`, geen
      cijfer, geen tagline en geen studio meer.
    - Kies bij de tweede een andere titel. Zodra de stand `applied` is, zijn cast en logo die van de
@@ -177,28 +321,68 @@ Na de uitrol:
      oude logo er nog staan; noteer hoe lang dat duurde.
    - Zet beide titels terug op hun oude match en controleer dat cast en logo terugkomen.
 
-## 4. Afleveringsgegevens: Plex naast Pleya Server
+Castfoto's (S28.5) zijn niet gebouwd. Die rij in de masterlijst blijft zoals hij is.
 
-1. Kies één serie die op Plex en op de testserver staat, met minstens één Special. Lees van de testserver
-   per aflevering de grootte (`size_bytes` van de versie) en de duur (`duration_ms`), en noteer hoeveel
-   afleveringen een `air_date` en een `episode_external_ids` hebben. Specials horen die twee niet te
-   hebben.
-2. Voor dezelfde gegevens uit Plex is mijn Plex-inlog nodig. Vraag het mij eerst. Het token komt nooit in
-   chat, uitvoer of een bestand in de repo. Zeg ik nee, vergelijk de grootte dan met het bestand op de
-   NAS en noteer de vergelijking met Plex als niet kunnen verifiëren.
-3. Vergelijk per aflevering. In het rapport alleen: aantal afleveringen, aantal met gelijke grootte,
+## 5. De migraties op een kopie van de echte database
+
+De testdatabase is klein. De hersteltest van de server zet een back-up in een tijdelijke database, draait
+daar de migraties van de draaiende versie overheen en telt na (`pleya_server/internal/backup/verify.go`).
+Doe dit pas als de ronde van stap 4 klaar is, want dit punt herstart de testserver twee keer.
+
+1. Vraag mij: open Pleya Web op de echte server, `/admin/diagnostics/maintenance`, klik op **Nu een
+   back-up maken**, wacht tot hij klaar is en klik bij die back-up op **Hersteltest**. Controleer daarna
+   alleen-lezen in `backups` en `backup_restore_tests` van productie: `trigger` `manual`, van vandaag,
+   beide `status` `ok`, `titles_found` gelijk aan `titles_expected`, en de tar staat echt in de
+   back-upmap. Waar die map is lees je uit de `.env` van productie met alleen de sleutel
+   `PLEYA_SERVER_BACKUP_HOST` (zoals `pleya_server/deploy-nas.sh` dat doet; ontbreekt ze, dan is het
+   `data/backups` in de map van de instance); toon de rest van het bestand niet. Is een van deze niet
+   waar: stop. Dit is ook de verse back-up voor stap 10, als die dezelfde dag volgt.
+2. Vraag mij of een kopie van die back-up naar de testserver mag. Er zit de hele echte database in.
+   **Zeg ik nee, dan gaat productie niet door:** ga verder met de stappen 6 tot en met 9, sla stap 10 en
+   11 over, en meld in het rapport en aan mij dat het bewijs van de migraties op echte gegevens
+   ontbreekt.
+3. Controleer de ruimte opnieuw (stap 2.4): de tar plus een tijdelijke database van productiegrootte.
+4. Kopieer de tar naar de back-upmap van de test, met modus 600 en dezelfde eigenaar als de bestanden die
+   er al staan. Zet meteen in het lopende rapport dat de kopie er staat en nog weg moet. Herstart
+   `pleya-server-test` en wacht op `readyz`. De server neemt bij het opstarten elke tar met een leesbaar
+   manifest op in zijn lijst (`Sync` in `pleya_server/internal/backup/create.go`).
+5. Start op de NAS, met de testinlog, `POST /backups/<id>/verify` en wacht op `last_restore_test`. De
+   vorm van de aanvragen staat in `pleya_server/scripts/offsite-restore-test.sh`. Neem de manier van
+   inloggen daar niet uit over: die zet het wachtwoord in de proceslijst. Laat `jq` het bestand met de
+   testinloggegevens zelf lezen en geef aanvraag en header aan `curl` met `-d @bestand` en `-H @bestand`
+   (`umask 077`, wissen bij het einde), zoals B1 stap 4.2.
+6. Goed is: `status` `ok`, `schema_from` 40, `schema_to` 42, `titles_found` gelijk aan `titles_expected`.
+   Noteer de duur (`finished_at` min `started_at`; dat is laden plus migreren) en de uitkomst. Mislukt
+   het: productie gaat niet door.
+7. Haal de kopie weg uit de back-upmap van de test en herstart de testserver; de rij staat dan op
+   `missing` en dat klopt. Controleer dat er in `pleya-server-test-db` geen database meer is waarvan de
+   naam met `pleya_restoretest_` begint; de server ruimt die bij het opstarten niet zelf op. Staat er
+   nog een: meld het en vraag het mij. Draai `offsite-restore-test.sh` niet zolang de kopie er staat: dat
+   script wist alle tars in die map.
+
+## 6. Afleveringsgegevens: Plex naast Pleya Server
+
+1. Zoek op de testserver de series met een seizoen 0 en geef mij hun links in Pleya Web (via de tunnel
+   uit stap 8.1). Ik kijk welke ook op Plex staat en zeg welk nummer uit je lijst het wordt.
+2. Lees van de testserver per aflevering de grootte (`size_bytes` van de versie) en de duur
+   (`duration_ms`), en tel hoeveel afleveringen een `air_date` en een `episode_external_ids` hebben.
+   Specials (seizoen 0) horen die twee niet te hebben.
+3. Plex. Je zoekt niet naar mijn Plex-inlog en vraagt er niet om. Zeg alleen dat je bij dit punt bent.
+   Zet ik zelf een bestand met modus 600 buiten de repo klaar en zeg ik waar het staat, lees het dan
+   alleen binnen een opdracht, toon het nergens, en herinner mij eraan het weg te halen als je klaar
+   bent. Zet ik niets klaar, vergelijk de grootte dan met het bestand op de NAS en noteer de vergelijking
+   met Plex als niet kunnen verifiëren.
+4. Vergelijk per aflevering. In het rapport alleen: aantal afleveringen, aantal met gelijke grootte,
    aantal met gelijke duur (binnen een seconde), aantal ongelijk, en hetzelfde apart voor de Specials.
-   Geen titels, geen paden.
-4. Of de app de afleveringen koppelt zie je pas op een toestel: stap 8.
 
-## 5. Builds
+## 7. Builds
 
-Zoals stap 5.2 tot en met 5.4 van bundel 1, vanaf de vaste SHA en alleen voor de platforms uit stap 1.5.
+Zoals B1 stap 5.2 tot en met 5.4, vanaf de vaste SHA en alleen voor de platforms uit stap 1.5.
 
 1. **TestFlight.** `scripts/testflight_release.sh beta platforms:<lijst>` vanuit de schone
    release-worktree, zodat alle platforms één buildnummer krijgen. Noteer nummer, SHA en uitkomst per
    platform.
-2. **Notities.** Schrijf op de bewijsbranch uit stap 9 een sectie voor de nieuwe build in
+2. **Notities.** Schrijf op de bewijsbranch uit stap 12 een sectie voor de nieuwe build in
    `docs/RELEASES.md`, in het Engels en in de vorm van de bestaande secties, en zet ze per gelukt
    platform op de build met `fastlane notes build:<nummer> platform:<ios, appletvos of osx>`.
 3. **Apple TV.** Volg de skill `pleya-tvbuild` (`.claude/skills/pleya-tvbuild/SKILL.md`) vanaf dezelfde
@@ -206,95 +390,149 @@ Zoals stap 5.2 tot en met 5.4 van bundel 1, vanaf de vaste SHA en alleen voor de
    `xcodebuild`. Doe de controles achteraf uit de skill. Vraag mij of Home normaal laadt en ik nog
    ingelogd ben.
 
-## 6. Ondertitels op de Apple TV
+## 8. De Mac tegen de testserver, vóór productie
+
+De testserver luistert alleen op de NAS zelf. De Mac komt er toch bij, via de omweg die B1 in stap 4.1
+gebruikte. Zo bewijs je de servervelden, de labels, de bronkeuze en de koppeling vóór de echte server
+verandert.
+
+1. `pleya_web/scripts/nas-tunnel.ts` **wijst vast naar poort 8832, dus naar productie.** Maak een kopie
+   buiten de repo, vervang daarin elke `8832` door `8833` (controleer met `grep`; de standaardpoort wordt
+   dan 18833) en start de kopie met `bun run`. Bewijs dat je op de test zit: het server-ID (`server.id`)
+   in `/pleya/v1/info` via `http://127.0.0.1:18833` is gelijk aan dat van poort 8833 op de NAS en anders
+   dan dat van 8832.
+2. **Pleya Web.** Laat mij `http://127.0.0.1:18833` openen en inloggen (de inloggegevens lees ik zelf in
+   een eigen terminal). Ik bekijk één film en één serie uit de steekproef: cijfer, logo, studio, tagline
+   en verwante titels. Schrijf op wat ik zie.
+3. **De Mac-app.** De app neemt een `http`-adres aan (`lib/services/pleya_server_auth_service.dart`,
+   scherm `lib/screens/settings/add_pleya_server_screen.dart`); dat is uit de code gelezen en nog nooit
+   zo gedaan. Gebruik niet mijn eigen app-gegevens: start de Mac-app van de vaste SHA als
+   Verify-installatie (`nl.michelknoop.pleya.verify`, zie `docs/testing/pleya-verify-for-agents.md`) of
+   met een leeg profiel. Ik voeg daar zelf de testserver toe op `http://127.0.0.1:18833`, en mijn
+   Plex-server. Lukt het starten of het toevoegen niet: verzin geen omweg, noteer wat er gebeurde, en
+   beperk deze stap tot punt 2 en de API-antwoorden uit stap 4 en 6. De punten 4 tot en met 6 zijn dan
+   niet kunnen verifiëren, en dat zeg je mij uitdrukkelijk vóór het akkoord in stap 10.
+4. **Labels.** Bij een titel van de testserver met HDR en een met Dolby Vision: het HDR- of DV-label, de
+   bitrate en de grootte op de titelpagina, in de bronkeuze, in de versiekeuze en op de afleveringskaart.
+5. **Standaardbron.** Zoek vooraf in de code op welke server de app kiest als dezelfde film op twee
+   servers staat (begin bij `lib/services/unified_catalog/unified_title_playback.dart`) en schrijf op
+   welke je verwacht, en waarom, voor een film die op Plex en op de testserver hetzelfde bestand is.
+   Vraag mij dan, zonder dat ik iets kies: welke server staat voorgeselecteerd, en van welke start de
+   film. Laat mij daarna de andere kiezen en kijken of hij daarvan start. Wijkt de voorgeselecteerde af
+   van je verwachting: productie gaat niet door tot ik zeg dat het goed is.
+6. **Afleveringen koppelen.** Met de serie uit stap 6. Dit schrijft één kijkstatus naar mijn echte Plex;
+   vraag mij eerst of dat mag en laat mij het zelf doen. Ik markeer een gewone aflevering op de
+   testserver als gezien en kijk of dezelfde aflevering op Plex meegaat, en geen andere. Ik start een
+   aflevering, kies de andere server en speel hem nog eens: het moet dezelfde zijn. Hetzelfde met een
+   Special. Daarna zet ik alles terug op ongezien. Gaat "gezien" naar een andere aflevering: stop,
+   productie gaat niet door.
+7. Stop de tunnel en laat mij de testserver uit de app halen.
+
+## 9. Ondertitels op de Apple TV
 
 Dit hoort bij de ondertitelfix (#774) en heeft de nieuwe server niet nodig. De rij is
 `PLR-SUBKIND-1222` in `docs/tvos-fysieke-correctieronde.md`; lees daar wat goed en fout is.
 
-Ik kijk, jij vraagt en schrijft op. Drie titels: één met een los SRT-spoor, één met een ASS-spoor, en één
-met een ingebed tekstspoor. Welk soort spoor het is staat in het paneel Audio en ondertitels. Per titel
-de standen Klein, Middel en Groot (de app noemt de middelste Middel), eerst op gewoon beeld, dan
-beeldvullend, dan na zoomen. Vraag per combinatie:
+Ik kijk, jij vraagt en schrijft op. Vier soorten titels:
+
+- een los SRT-spoor;
+- een ingebed tekstspoor;
+- een ASS-spoor dat van een SRT gemaakt is (een omzetting door FFmpeg of door een server). Dit is het
+  herstelde geval: het hoort de gekozen stand nu te volgen. De rij zegt hoe je zo'n bestand maakt;
+- een ASS-spoor met eigen opmaak, zoals bij anime. Dat volgt de stand bewust niet; dat is geen fout.
+
+Welk soort spoor het is staat in het paneel Audio en ondertitels. Per titel de standen Klein, Middel en
+Groot (de app noemt de middelste Middel), eerst op gewoon beeld, dan beeldvullend, dan na zoomen. Vraag
+per combinatie:
 
 - volgt de tekst de gekozen stand;
 - blijft de grootte gelijk tijdens het afspelen, ook na spoelen en na een andere stand van het beeld;
 - is de tekst bij dezelfde stand even groot als bij de vorige titel.
 
-Noteer per titel het soort spoor en mijn antwoord, zonder titel. Wijkt iets af, bewaar dan het
-spelerlog buiten de repo. Vink de registerrij niet af; zet alleen de uitkomst met datum en buildnummer in
-het rapport.
+Noteer per titel het soort spoor en mijn antwoord, zonder titel. Heb ik een van de vier soorten niet,
+noteer die dan als niet bekeken. Wijkt iets af, bewaar dan het spelerlog buiten de repo. Vink de
+registerrij niet af; zet alleen de uitkomst met datum en buildnummer in het rapport.
 
-## 7. Productie
+## 10. Productie
 
-Alleen als stap 2, 3 en 4 volledig geslaagd zijn, beide takken van de terugweg geoefend zijn, en ik in
-deze sessie uitdrukkelijk ja zeg.
+Alleen als de stappen 2 tot en met 6 en stap 8 geslaagd zijn, beide takken van de terugweg geoefend
+zijn, de hersteltest op de kopie (stap 5) `ok` gaf, en ik in deze sessie uitdrukkelijk ja zeg. Zei ik in
+stap 5 nee tegen de kopie: geen productie.
 
 1. Meet de beginstand op `pleya-server-db` met alleen leesopdrachten. Verwacht schema 40. Bewaar de
    draaiende image als `pleya-server-terugweg:prod-<datum>`. Controleer de ruimte op de NAS.
-2. De back-up uit stap 2.6 telt als hij van vandaag is en de hersteltest `ok` is. Anders vraag je mij om
-   een nieuwe, met dezelfde twee knoppen, en controleer je hem opnieuw. Vraag meteen of er iemand kijkt.
-   Zo ja, wacht met uitrollen.
-3. Maak de map met kopieën uit stap 6.4 van bundel 1 (tar, `.env`, composebestanden, `data/config`,
-   modus 700). Toon de inhoud niet.
-4. Doe de controle uit stap 2.4 opnieuw. Vertel mij dan in drie regels: wat de testronde opleverde, hoe
-   lang de server weg is, en dat teruggaan na de migratie alles van na de back-up kost. Vraag om
-   akkoord en wacht. Zonder ja rol je niet uit. Daarna:
+2. De back-up uit stap 5.1 telt als hij van vandaag is, de hersteltest `ok` is en de tar er nog staat.
+   Anders vraag je mij om een nieuwe, met dezelfde twee knoppen, en controleer je hem opnieuw zoals in
+   stap 5.1. Vraag meteen of er iemand kijkt. Zo ja, wacht met uitrollen.
+3. Maak naast de gewone back-ups een map met modus 700 op de NAS, met een kopie van die tar, `.env`, de
+   composebestanden en `data/config`, met behoud van rechten. Toon de inhoud niet.
+4. Kijk of de worktree nog klopt: `git status --short` is leeg en
+   `git diff --quiet <sha> -- pleya_server pleya_web` geeft 0. Na TestFlight staat er een commit met het
+   buildnummer bovenop de vaste SHA; dat mag, zolang `pleya_server` en `pleya_web` gelijk zijn. Vertel
+   mij dan: wat de testronde opleverde en wat niet te verifiëren was, hoe lang de server weg is, en dat
+   teruggaan na de migratie alles van na de back-up kost. Vraag om akkoord en wacht. Zonder ja rol je
+   niet uit. Duurde het antwoord langer dan een uur, kijk dan opnieuw of er iemand kijkt en of de back-up
+   van vandaag is. Daarna, met de bovenliggende map die je in stap 2.1 voor productie vond:
 
    ```sh
-   cd pleya_server && PLEYA_INSTANCE=prod PLEYA_DEPLOY_ROOT=<bovenliggende map uit stap 2.1> sh deploy-nas.sh
+   cd pleya_server && PLEYA_INSTANCE=prod PLEYA_DEPLOY_ROOT=<bovenliggende map> sh deploy-nas.sh
    ```
 
-5. Controleer zoals stap 6.6 van bundel 1, met schema 42: `readyz`, aantallen niet lager dan vooraf, een
-   nieuwe `upgrade`-back-up met `status` `ok`, container `healthy`, policy `unless-stopped`, het log, de
-   tunnelregel, en het antwoord van `web.pleya.app/pleya/v1/info`. Vraag mij of Pleya Web en de app
-   normaal werken.
-6. De metadataronde loopt nu over de echte catalogus. Volg het log zoals in stap 3.1 en noteer duur,
+5. Controleer: `readyz` op 8832, schema 42, `users`, `libraries` en `watch_states` niet lager dan vooraf,
+   `media_items` ongeveer gelijk, een nieuwe `upgrade`-back-up met `status` `ok` en `schema_version` 40,
+   container `healthy`, policy `unless-stopped`, het aantal foutregels in het log, en de regel dat
+   `pleya-tunnel` aan `pleya-server_default` hangt. `https://web.pleya.app/pleya/v1/info` moet antwoorden.
+   Vraag mij of Pleya Web en de app normaal werken.
+6. De metadataronde loopt nu over de echte catalogus. Tel het log zoals in stap 4.1 en noteer duur,
    aantal keren wachten en aantal mislukte titels. Tot de ronde klaar is zijn de nieuwe velden leeg; dat
-   is geen fout.
+   is geen fout. Eindigt de ronde `onvolledig`, dan is dat tak D: niets terugzetten, melden, en mij laten
+   kiezen.
 7. Stopt het script met een fout, of klopt iets uit punt 5 niet: zet niet meteen iets terug. Ga naar de
-   beslisboom, begin met alleen lezen en volg de tak die past, met `pleya-server`, `pleya-server-db`,
-   poort 8832 en `prod-<datum>`. Bij verlies van gegevens vraag je het mij eerst, tenzij de server
-   helemaal niet werkt. Rol daarna niet opnieuw uit.
-8. Laat de oude image, de map uit punt 3 en de back-ups staan.
+   beslisboom in stap 3 van deze prompt, begin met alleen lezen en volg de tak die past. Onthoud: schema
+   40 is hier niet gemigreerd en dus tak B; schema 41 of 42 is tak C. Gebruik `pleya-server`,
+   `pleya-server-db`, poort 8832, `prod-<datum>` en voor tak C de nieuwste `upgrade`-back-up met schema
+   40; is die er niet, dan de kopie uit punt 3. Bij verlies van gegevens vraag je het mij eerst, tenzij de
+   server helemaal niet werkt. Rol daarna niet opnieuw uit.
+8. Laat na een geslaagde uitrol de oude image, de map uit punt 3 en de back-ups staan. Na een terugweg
+   blijft ook `pleya_na_upgrade` staan.
 
-## 8. Toestellen: wat in de cloud niet kon
+## 11. Toestellen na de uitrol: alleen kijken
 
-De testserver luistert alleen op de NAS zelf, dus iPhone en Apple TV zien de nieuwe velden pas na stap 7.
-Wacht tot de ronde uit stap 7.6 klaar is. Ging productie niet door, noteer dit hele blok dan als niet
-kunnen verifiëren. Ik kijk op iPhone, Apple TV en Mac met de builds uit stap 5; jij vraagt en schrijft op.
+Wat een echte iPhone of Apple TV vraagt kan pas nu. Hier wordt niets veranderd: geen match, geen
+instelling, en ik markeer niets als gezien of ongezien voor een proef. Wacht tot de ronde uit stap 10.6
+klaar is. Ging productie niet door, noteer dit hele blok dan als niet kunnen verifiëren. Ik kijk met de
+builds uit stap 7; jij vraagt en schrijft op.
 
-1. **Labels.** Bij een titel van Pleya Server met HDR en een met Dolby Vision: het HDR- of DV-label, de
-   bitrate en de grootte op de titelpagina, in de bronkeuze, in de versiekeuze en op de afleveringskaart.
-   Op alle drie de toestellen. Op de Apple TV ook: is er tekst afgekapt of over elkaar heen.
+1. **Labels op iPhone en Apple TV.** Dezelfde plekken als stap 8.4, bij een titel van Pleya Server met
+   HDR en een met Dolby Vision. Op de Apple TV ook: is er tekst afgekapt of staat er iets over elkaar.
 2. **4K boven 40 Mbps.** Eén 4K-bestand van Pleya Server boven 40 Mbps op de Apple TV, eerst direct en
    dan als remux. Zoek in de speler uit hoe je dat kiest; kom je er niet uit, vraag het. Noteer of het
    start, of het blijft spelen na tien minuten en na spoelen, en het geheugengebruik. Hoe dat gemeten
    wordt staat bij `PLR12-FOOTPRINT` in `docs/tvos-fysieke-correctieronde.md`. Stopt de app vanzelf,
-   bewaar het log.
-3. **Welke server.** Een film die op Plex en op Pleya Server staat: start hij van de server die de
-   bronkeuze aangeeft, en na wisselen van de andere.
-4. **Afleveringen koppelen.** De serie uit stap 4: markeer een aflevering op de ene server als gezien en
-   kijk of de andere meegaat. Start een aflevering, kies de andere server en speel hem nog eens: het moet
-   dezelfde zijn. Doe hetzelfde met een Special.
-5. Zet per punt een rij in een nieuwe lijst "Toestelcontroles van bundel 2" in
+   bewaar het log buiten de repo.
+3. **Standaardbron op iPhone en Apple TV.** Dezelfde vraag als stap 8.5, zonder iets te kiezen: welke
+   server staat voorgeselecteerd bij een film die op Plex en op Pleya Server staat, en van welke start
+   hij. Vergelijk met je verwachting.
+4. Zet per punt een rij in een nieuwe lijst "Toestelcontroles van bundel 2" in
    `docs/unified-2026-closure.md`, op de bewijsbranch, met toestel, wat ik zag, datum en buildnummer. Wat
    ik niet bekeken heb blijft HARDWARE OPEN. Vink geen registerrijen af.
 
-## 9. Bewijs en afsluiting
+## 12. Bewijs en afsluiting
 
 1. Maak een aparte worktree met een eigen branch vanaf `main` en schrijf `docs/qa/<datum>-bundel-2.md`,
-   hooguit twee pagina's. Per stap één van drie woorden, met wat erbij hoort:
+   hooguit twee pagina's. Per onderdeel van elke stap (niet per stap) één van drie, met wat erbij hoort:
    - **geautomatiseerd getest**: een script of opdracht gaf de uitkomst;
-   - **echt afgespeeld of bekeken**: ik of jij zag het op een toestel of scherm;
+   - **echt afgespeeld of bekeken**: ik zag het op een toestel of scherm, met welk toestel;
    - **niet kunnen verifiëren**: met de reden.
    Verder: de vaste SHA, buildnummers per platform, schema en aantallen voor en na op test en productie,
    de duur en uitkomst van de migraties op de kopie, de cijfers van de metadataronde, de aantallen van de
-   steekproef en van de afleveringsvergelijking, en de geoefende takken van de terugweg. Controleer het
-   rapport voor de commit op tokens, adressen, paden en titels.
+   steekproef en van de afleveringsvergelijking, de verwachte en de geziene standaardbron, en de
+   geoefende takken van de terugweg. Controleer het rapport voor de commit op tokens, adressen, paden en
+   titels, en controleer dat er op de NAS niets tijdelijks meer staat.
 2. Zet `pubspec.yaml` op die branch op het hoogste gebruikte buildnummer
    (`scripts/bump_build_number.sh --to <nummer>`). Werk de rijen S28.1 tot en met S28.9 in
    `docs/PLEYA-SERVER-MASTERLIST.md` alleen bij met wat je echt gezien hebt, en verwijs naar het rapport.
-   Draai `scripts/masterlist_counts.sh --check`.
+   S28.5 blijft zoals hij is. Draai `scripts/masterlist_counts.sh --check`.
 3. Open een **draft-PR** naar `main` op GitHub, met `Roadmap: C-08, A-26, A-12`. Niet mergen.
 4. Vertel me in gewone taal: wat er nu draait op test, op productie en op de toestellen, wat ik nog moet
    bekijken, en wat niet gelukt is.
