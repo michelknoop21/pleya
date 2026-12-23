@@ -6200,10 +6200,10 @@ Voorheen DEC-XXX (refresh-pogingskenmerk) in broncommentaar en contractmetadata.
 **Afgewezen:** (a) de gaten in de app blijven opvangen: elke omweg is eigen code per gat en werkt alleen als een tweede server dezelfde titel heeft. (b) Alles in één venster: te groot om te reviewen en het houdt golf 1 op. (c) Ook de vijf productkeuzes meteen bouwen: dat zijn keuzes over scope en kosten, niet over ontbrekende gegevens. (d) De app rechtstreeks met OpenSubtitles laten praten: dan staat de sleutel op elk toestel.
 **Consequences:** vijftien nieuwe taken in de masterlijst (S28.1 tot en met S28.15). De replacement matrix krijgt een aantekening bij de gaten die nu een taak hebben; de tellingen daar zijn niet opnieuw gemaakt. **Unified impact:** de app-wijzigingen zitten in de Pleya Server-koppeling en gebruiken bestaande schermen; Plex, Jellyfin, lokaal en Pleya Share veranderen niet. Meer bewezen nummers (per aflevering, IMDb, TVDB) voeden de gedeelde koppeling tussen servers; die wijzigingen krijgen de volle review van gedeelde logica.
 
-## DEC-XXX: Een bezoek aan de catalogus bewaart niets
+## DEC-217: Een bezoek aan de catalogus bewaart niets
 
 **Date:** 2026-12-22
-**Status:** accepted (Michel, 22 december 2026: keuze F10 in `docs/plans/2026-12-22-filters-en-sortering/PLAN.md`, volgens de aanbeveling); geldt met de merge van PR #772. Het nummer volgt bij de merge (AGENTS.md); tot dan heet dit besluit in verwijzingen DEC-XXX (catalogusbezoek).
+**Status:** accepted (Michel, 22 december 2026: keuze F10 in `docs/plans/2026-12-22-filters-en-sortering/PLAN.md`, volgens de aanbeveling); geldt met de merge van PR #772.
 **Roadmap:** A-06. Vervangt het deel van Michels besluit van 6 september 2026 (register ROW1c) dat een bewuste wijziging tijdens zo'n bezoek wordt opgeslagen.
 **Context:** Alle films/series opent soms op een meegegeven filter: één bibliotheek vanaf de tv-pagina Bibliotheken, of "Alle" van een eigen Home-rij. Een wijziging tijdens dat bezoek werd de vaste keuze voor de hele catalogus, met de bibliotheekbeperking erbij. Wie daarna Alle films opende zag één bibliotheek. "Filters wissen" hief tijdens het bezoek ook de beperking op waarmee je binnenkwam.
 **Decision:** Een opening op een meegegeven filter is een bezoek. Wat de kijker tijdens een bezoek wijzigt, sortering of filter, geldt voor dat bezoek en wordt niet opgeslagen. Wissen keert terug naar de filter van binnenkomst, zonder een bron die sindsdien verdwenen is. De wisknop en de lege staat voor filters verschijnen pas als de kijker zelf iets heeft toegevoegd.
@@ -6212,22 +6212,22 @@ Voorheen DEC-XXX (refresh-pogingskenmerk) in broncommentaar en contractmetadata.
 
 
 
-## DEC-XXX: De telefoon biedt in de catalogus aan wat het tv-zijpaneel aanbiedt
+## DEC-218: De telefoon biedt in de catalogus aan wat het tv-zijpaneel aanbiedt
 
 **Date:** 2026-12-22
-**Status:** accepted (Michel, 22 december 2026: keuze F1 in `docs/plans/2026-12-22-filters-en-sortering/PLAN.md`, volgens de aanbeveling; dat plan staat in PR #758); geldt met de merge van PR #776. Het nummer volgt bij de merge (AGENTS.md); tot dan heet dit besluit in verwijzingen DEC-XXX (één aanbod).
+**Status:** accepted (Michel, 22 december 2026: keuze F1 in `docs/plans/2026-12-22-filters-en-sortering/PLAN.md`, volgens de aanbeveling; dat plan staat in PR #758); geldt met de merge van PR #776.
 **Roadmap:** A-06. Wijzigt de inhoud van het bevroren iPhone-beeld `04-filters-sheet.png` en van de sorteersheet: de vorm (rail links, keuzes rechts, Toepassen) blijft, het aanbod niet.
 **Context:** Alle films en Alle series hadden op de telefoon negen vaste sorteringen en zes filtercategorieën; het tv-zijpaneel had dertien sorteervelden, snelle keuzes, decennium en de categorieën die de servers zelf noemen. Dezelfde bibliotheek gaf zo per toestel een ander antwoord op "waarop kan ik filteren".
 **Decision:** Beide schermen tonen het aanbod van `lib/media/library_menu_definition.dart`, versmald tot wat elke deelnemende bron uitvoert (DEC-170) en tot wat de Plex-bibliotheken zelf noemen. Op de telefoon staan de snelle keuzes onder Status. Het gekozen sorteerveld nog eens kiezen draait de richting om.
 **Afgewezen:** de negen benoemde sorteringen aanvullen tot vierentwintig rijen: te lang voor een telefoon, en een tweede lijst naast die van tv.
-**Consequences:** De wizard voor eigen rijen houdt de vijf sorteervelden die hij had, omdat de rijlader de servers niet vraagt wat ze noemen. De drie tv-routes buiten Films en Series gebruikten nog het oude paneel; zie DEC-XXX (één bediening op tv). De tv-wizard voor eigen rijen gebruikt het nog. De rail heet nog "Status"; een ander woord hoort bij keuze F5.
+**Consequences:** De wizard voor eigen rijen houdt de vijf sorteervelden die hij had, omdat de rijlader de servers niet vraagt wat ze noemen. De drie tv-routes buiten Films en Series gebruikten nog het oude paneel; zie DEC-219 (één bediening op tv). De tv-wizard voor eigen rijen gebruikt het nog. De rail heet nog "Status"; een ander woord hoort bij keuze F5.
 
-## DEC-XXX: Elke tv-route van de catalogus heeft het zijpaneel over het raster
+## DEC-219: Elke tv-route van de catalogus heeft het zijpaneel over het raster
 
 **Date:** 2026-12-22
-**Status:** accepted (Michel, 22 december 2026: keuze F1, en zijn antwoord "A" op de vraag of deze routes dezelfde pagina krijgen als Films en Series of alleen dezelfde inhoud); geldt met de merge van de PR van branch `a06-een-aanbod-tv`. Het nummer volgt bij de merge (AGENTS.md); tot dan heet dit besluit in verwijzingen DEC-XXX (één bediening op tv).
+**Status:** accepted (Michel, 22 december 2026: keuze F1, en zijn antwoord "A" op de vraag of deze routes dezelfde pagina krijgen als Films en Series of alleen dezelfde inhoud); geldt met de merge van de PR van branch `a06-een-aanbod-tv`.
 **Roadmap:** A-06. Wijzigt CAT5 (DEC-093) voor deze routes: de rail naast het raster met Bronnen, Filters en Sortering vervalt.
 **Context:** Films en Series vanuit de shell hadden het zijpaneel over het raster. Offline Films en Series, één bibliotheek vanaf Bibliotheken en "Alle" van een eigen rij hadden een rail van drie rijen die de oudere filter- en sorteerpanelen opende. Dat waren twee bedieningen voor hetzelfde werk, met een verschillend aanbod.
 **Decision:** `TvUnifiedCatalogScreen` toont op elke route `TvCatalogSidePanel` over het raster. LEFT vanaf kolom 0 opent het, RIGHT of Menu sluit het, een keuze sluit het en zet de focus op de eerste kaart. Het raster verliest geen kolom. De kop en de uitgang omhoog vanaf de eerste rij van het raster blijven per route zoals ze waren.
 **Afgewezen:** variant B, de rail laten staan en het paneel erachter hetzelfde aanbod geven: dan blijven er twee vormen bestaan, terwijl F1 het oude paneel laat vervallen.
-**Consequences:** Het paneel is omhoog niet te verlaten, dus UP vanaf de eerste rij van de bediening gaat niet meer naar de bovenbalk. Het railstreepje links op deze routes is weg. Na een keuze staat de focus op een kaart en niet meer op de rij die het paneel opende (E13 vervalt voor deze routes). Tijdens een bezoek op een meegegeven filter biedt het paneel geen "Filters wissen" aan (DEC-XXX, een bezoek bewaart niets). De tv-wizard voor eigen rijen houdt het oude paneel, en de kijklijst en Seerr houden hun rail: dat zijn andere oppervlakken.
+**Consequences:** Het paneel is omhoog niet te verlaten, dus UP vanaf de eerste rij van de bediening gaat niet meer naar de bovenbalk. Het railstreepje links op deze routes is weg. Na een keuze staat de focus op een kaart en niet meer op de rij die het paneel opende (E13 vervalt voor deze routes). Tijdens een bezoek op een meegegeven filter biedt het paneel geen "Filters wissen" aan (DEC-217, een bezoek bewaart niets). De tv-wizard voor eigen rijen houdt het oude paneel, en de kijklijst en Seerr houden hun rail: dat zijn andere oppervlakken.

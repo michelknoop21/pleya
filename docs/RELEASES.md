@@ -47,6 +47,19 @@ Nothing user-facing since the last published build.
   it was feeding rather than letting it run to the end of the file. Measured at under half a
   second on the test rig, against a documented ceiling of two seconds.
 
+## 2.8.1 · build 472 · 23 December 2026 · iPhone, iPad en Apple TV
+
+<!-- commit: cae7a77d562adcd6f24f6c802b776ab7beb1093a -->
+
+Beschikbaar voor interne TestFlight-testers op iOS en tvOS.
+
+### Notes
+
+- Meldingen: controleer of je minder bevestigingen krijgt bij markeren, kijklijst en downloaden.
+- iPhone: probeer de filters en sortering bij Alle films en Alle series. Het aanbod is nu hetzelfde als op Apple TV.
+- Bibliotheek: selecteer meerdere waarden binnen één filtercategorie.
+- Apple TV: open één bibliotheek vanaf Bibliotheken, offline Films en Series, en Alle van een eigen rij. Het zijpaneel verschijnt over het raster. Het streepje links is weg.
+
 ## 2.8.1 · build 468 · 8 December 2026 · iPhone, iPad, Apple TV and Mac
 
 <!-- commit: 4c4d5b2e21397fca73af8e3ea50517c432854744 -->
