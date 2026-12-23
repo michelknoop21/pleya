@@ -47,6 +47,31 @@ Nothing user-facing since the last published build.
   it was feeding rather than letting it run to the end of the file. Measured at under half a
   second on the test rig, against a documented ceiling of two seconds.
 
+## 2.8.1 · build 471 · 21 December 2026 · iPhone, iPad and Apple TV
+
+<!-- commit: 7739bb64b0c7b08e39022a0cfb0dfb6d89b46023 -->
+
+Available to internal TestFlight testers on iPhone, iPad and Apple TV. (#722, #723, #724)
+
+### Fixed
+
+- **Apple TV subtitle size stays consistent when changing the picture fit or zoom.**
+- **Pleya Fly reconnects after Apple TV wakes from sleep.** The iPhone should discover the TV again
+  and show the Fly card.
+- **Pleya Server sign-in handles rejected sessions and refresh attempts more clearly.** A rejected
+  session offers a new sign-in, with the server and account filled in. The paired server update
+  records a refresh-attempt identifier for troubleshooting.
+
+### Notes
+
+Worth checking on hardware:
+
+- Apple TV: sign in to Pleya Server again once, leave the TV asleep overnight, then open Pleya.
+  It should not ask for another sign-in.
+- Check the chosen subtitle size at normal fit and zoomed picture size.
+- After the Apple TV sleeps, open Pleya Fly on iPhone and check that the TV and Fly card appear.
+- If a sign-in fails again, note the time and share the device log ID with the developer privately.
+
 ## 2.8.1 · build 468 · 8 December 2026 · iPhone, iPad, Apple TV and Mac
 
 <!-- commit: 4c4d5b2e21397fca73af8e3ea50517c432854744 -->

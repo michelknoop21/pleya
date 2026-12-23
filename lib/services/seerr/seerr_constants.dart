@@ -20,6 +20,12 @@ class SeerrConstants {
   /// How long a 404 on the issue route counts as "this server has no issues".
   static const Duration issueProbeTtl = Duration(minutes: 3);
 
+  /// `MediaStatus.DELETED` in Jellyseerr and Seerr; Overseerr numbers it 6.
+  static const int deletedMediaStatus = 7;
+
+  /// Jellyseerr 2.0 brought the blocklist; Overseerr ended at 1.35.
+  static const int firstMajorWithBlocklist = 2;
+
   /// TMDB poster size used across request/discover surfaces.
   static const String tmdbImageBase = 'https://image.tmdb.org/t/p/w342';
 
@@ -80,7 +86,13 @@ enum SeerrMediaStatus {
   pending(2),
   processing(3),
   partiallyAvailable(4),
-  available(5);
+  available(5),
+
+  /// Put on the blocklist by a Seerr admin: the server refuses every request
+  /// for it. Overseerr numbers "deleted" as 6 instead, so `SeerrClient` turns
+  /// that into [SeerrConstants.deletedMediaStatus] before anything reads it.
+  /// Deleted stays [unknown]: both servers take a new request for it.
+  blocklisted(6);
 
   final int value;
   const SeerrMediaStatus(this.value);

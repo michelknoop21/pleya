@@ -96,6 +96,8 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsTvMyPleyaFr tvMyPleya = _TranslationsTvMyPleyaFr._(_root);
 	@override late final _TranslationsTvContextMenuFr tvContextMenu = _TranslationsTvContextMenuFr._(_root);
 	@override late final _TranslationsSettingsStudioFr settingsStudio = _TranslationsSettingsStudioFr._(_root);
+	@override late final _TranslationsSeerrFr seerr = _TranslationsSeerrFr._(_root);
+	@override late final _TranslationsAssistantFr assistant = _TranslationsAssistantFr._(_root);
 }
 
 // Path: app
@@ -1632,6 +1634,7 @@ class _TranslationsTraktFr extends TranslationsTraktEn {
 	@override String connectedAs({required Object username}) => 'Connecté en tant que @${username}';
 	@override String get disconnectConfirm => 'Déconnecter le compte Trakt ?';
 	@override String get disconnectConfirmBody => 'Pleya cessera d\'envoyer des événements à Trakt. Vous pouvez reconnecter à tout moment.';
+	@override String get disconnectUnconfirmed => 'Déconnecté dans Pleya, mais Trakt ne l\'a pas confirmé. Si besoin, supprimez Pleya dans vos paramètres Trakt.';
 	@override String get scrobble => 'Scrobbling en temps réel';
 	@override String get scrobbleDescription => 'Envoyer les événements de lecture, pause et arrêt à Trakt pendant la lecture.';
 	@override String get watchedSync => 'Synchroniser le statut « vu »';
@@ -1940,6 +1943,26 @@ class _TranslationsSettingsStudioFr extends TranslationsSettingsStudioEn {
 	@override String get controls => 'Commandes';
 	@override String get diagnostics => 'Diagnostic';
 	@override String get activeProfile => 'Profil actif';
+}
+
+// Path: seerr
+class _TranslationsSeerrFr extends TranslationsSeerrEn {
+	_TranslationsSeerrFr._(TranslationsFr root) : this._root = root, super.internal(root);
+
+	final TranslationsFr _root; // ignore: unused_field
+
+	// Translations
+	@override String get blocklisted => 'Bloqué';
+}
+
+// Path: assistant
+class _TranslationsAssistantFr extends TranslationsAssistantEn {
+	_TranslationsAssistantFr._(TranslationsFr root) : this._root = root, super.internal(root);
+
+	final TranslationsFr _root; // ignore: unused_field
+
+	// Translations
+	@override late final _TranslationsAssistantEndsFr ends = _TranslationsAssistantEndsFr._(_root);
 }
 
 // Path: search.filters
@@ -2359,6 +2382,16 @@ class _TranslationsTvMyPleyaSemanticsFr extends TranslationsTvMyPleyaSemanticsEn
 	// Translations
 	@override String tile({required Object title, required Object subtitle}) => '${title}. ${subtitle}';
 	@override String tileWithCount({required Object title, required Object subtitle, required Object count}) => '${title}. ${subtitle}. ${count}';
+}
+
+// Path: assistant.ends
+class _TranslationsAssistantEndsFr extends TranslationsAssistantEndsEn {
+	_TranslationsAssistantEndsFr._(TranslationsFr root) : this._root = root, super.internal(root);
+
+	final TranslationsFr _root; // ignore: unused_field
+
+	// Translations
+	@override String get checkLimit => 'La vérification a atteint sa limite avant d\'avoir tout parcouru. Demandez une partie plus petite de la bibliothèque.';
 }
 
 // Path: unifiedCatalog.discovery.semantics
@@ -3632,6 +3665,7 @@ extension on TranslationsFr {
 			'trakt.connectedAs' => ({required Object username}) => 'Connecté en tant que @${username}',
 			'trakt.disconnectConfirm' => 'Déconnecter le compte Trakt ?',
 			'trakt.disconnectConfirmBody' => 'Pleya cessera d\'envoyer des événements à Trakt. Vous pouvez reconnecter à tout moment.',
+			'trakt.disconnectUnconfirmed' => 'Déconnecté dans Pleya, mais Trakt ne l\'a pas confirmé. Si besoin, supprimez Pleya dans vos paramètres Trakt.',
 			'trakt.scrobble' => 'Scrobbling en temps réel',
 			'trakt.scrobbleDescription' => 'Envoyer les événements de lecture, pause et arrêt à Trakt pendant la lecture.',
 			'trakt.watchedSync' => 'Synchroniser le statut « vu »',
@@ -3909,6 +3943,8 @@ extension on TranslationsFr {
 			'settingsStudio.controls' => 'Commandes',
 			'settingsStudio.diagnostics' => 'Diagnostic',
 			'settingsStudio.activeProfile' => 'Profil actif',
+			'seerr.blocklisted' => 'Bloqué',
+			'assistant.ends.checkLimit' => 'La vérification a atteint sa limite avant d\'avoir tout parcouru. Demandez une partie plus petite de la bibliothèque.',
 			_ => null,
 		};
 	}

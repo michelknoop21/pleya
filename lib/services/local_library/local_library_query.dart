@@ -11,13 +11,15 @@ List<MediaItem>? queryLocalLibrary(List<MediaItem> items, LibraryQuery query) {
   final field = UnifiedCatalogSortField.values.where((f) => f.libraryQueryField == sortField).firstOrNull;
   if (field == null) return null;
   final needle = query.search?.trim().toLowerCase() ?? '';
+  // Values of one field are alternatives, as on every server: Action or
+  // Drama, not Action and Drama.
   bool any(List<String>? selected, List<String>? actual) =>
       selected == null ||
       selected.isEmpty ||
-      selected.every((s) => actual?.any((a) => a.toLowerCase() == s.toLowerCase()) ?? false);
+      selected.any((s) => actual?.any((a) => a.toLowerCase() == s.toLowerCase()) ?? false);
   final result = items.where((item) {
     if (query.kind != null && item.kind != query.kind) return false;
-    final watched = (item.viewCount ?? 0) > 0 || ((item.leafCount ?? 0) > 0 && item.viewedLeafCount == item.leafCount);
+    final watched = item.isWatched;
     if (!query.includeWatched && watched || query.watchedOnly && !watched) return false;
     if (query.inProgressOnly && ((item.viewOffsetMs ?? 0) <= 0 || watched)) return false;
     if (needle.isNotEmpty && !item.displayTitle.toLowerCase().contains(needle)) return false;

@@ -87,6 +87,7 @@ export const webMatchNl = {
   "admin.metadata.editor.actor": "Acteur",
   "admin.metadata.editor.director": "Regisseur",
   "admin.metadata.editor.writer": "Schrijver",
+  "admin.metadata.editor.producer": "Producent",
   "admin.match.search.title": "Titel",
   "admin.match.search.year": "Jaar (optioneel)",
   "admin.match.search.submit": "Zoeken",

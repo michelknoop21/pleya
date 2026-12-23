@@ -1861,6 +1861,7 @@
     "partiallyAvailable": "Partially available",
     "available": "Available",
     "alreadyRequested": "Already requested",
+    "blocklisted": "Blocklisted",
     "pending": "Pending",
     "approved": "Approved",
     "declined": "Declined",
@@ -2099,6 +2100,7 @@
     "connectedAs": "Connected as @${username}",
     "disconnectConfirm": "Disconnect Trakt account?",
     "disconnectConfirmBody": "Pleya will stop sending events to Trakt. You can reconnect any time.",
+    "disconnectUnconfirmed": "Disconnected in Pleya, but Trakt did not confirm it. If needed, remove Pleya in your Trakt settings.",
     "scrobble": "Real-time scrobbling",
     "scrobbleDescription": "Send play, pause, and stop events to Trakt during playback.",
     "watchedSync": "Sync watched status",
@@ -3108,7 +3110,8 @@
       "unknownLibrary": "I do not know that library.",
       "operationUnavailable": "This command could not be carried out with the available server functions.",
       "permissionDenied": "You do not have permission for this administration command on the server.",
-      "malformedToolCall": "Something went wrong while looking that up. Please try again."
+      "malformedToolCall": "Something went wrong while looking that up. Please try again.",
+      "checkLimit": "The check reached its limit before it covered everything. Ask about a smaller part of the library."
     },
     "summonHint": "Hold Play/Pause to call Big P",
     "contextAction": "Ask Big P",

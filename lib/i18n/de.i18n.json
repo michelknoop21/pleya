@@ -1362,6 +1362,7 @@
     "connectedAs": "Verbunden als @${username}",
     "disconnectConfirm": "Trakt-Konto trennen?",
     "disconnectConfirmBody": "Pleya sendet keine Ereignisse mehr an Trakt. Du kannst jederzeit erneut verbinden.",
+    "disconnectUnconfirmed": "In Pleya getrennt, aber Trakt hat es nicht bestätigt. Entferne Pleya bei Bedarf in deinen Trakt-Einstellungen.",
     "scrobble": "Echtzeit-Scrobbling",
     "scrobbleDescription": "Sende Play-, Pause- und Stopp-Ereignisse während der Wiedergabe an Trakt.",
     "watchedSync": "Gesehen-Status synchronisieren",
@@ -1683,5 +1684,13 @@
     "controls": "Steuerung",
     "diagnostics": "Diagnose",
     "activeProfile": "Aktives Profil"
+  },
+  "seerr": {
+    "blocklisted": "Gesperrt"
+  },
+  "assistant": {
+    "ends": {
+      "checkLimit": "Die Prüfung hat ihr Limit erreicht, bevor alles geprüft war. Frag nach einem kleineren Teil der Bibliothek."
+    }
   }
 }

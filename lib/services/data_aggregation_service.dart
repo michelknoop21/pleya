@@ -7,8 +7,11 @@ import '../media/media_kind.dart';
 import '../media/media_library.dart';
 import '../media/media_server_client.dart';
 import '../media/unified/identity_evidence.dart';
+import '../media/unified/unified_media_group.dart';
 import '../media/unified/unified_media_source.dart';
+import '../services/unified_catalog/continue_watching_card_ids.dart';
 import '../services/unified_catalog/grouping_service.dart';
+import '../services/unified_catalog/identity_lookup_cache.dart';
 import '../services/unified_catalog/identity_resolver.dart';
 import '../utils/stored_identity_trust.dart';
 import '../utils/app_logger.dart';
@@ -57,6 +60,10 @@ class DataAggregationService {
   /// The clock the release window is measured against. A seam for tests;
   /// production is `DateTime.now`.
   final DateTime Function() _now;
+
+  /// Handed to the Home projection, so a card stays the same card there when
+  /// this service answers with another server's copy of it.
+  final continueWatchingCardIds = ContinueWatchingCardIds();
 
   /// How old a release may be and still count as "recent uitgebracht" for
   /// the Home hero and the row of the same name (DEC-097, 5 September 2026:
@@ -154,7 +161,9 @@ class DataAggregationService {
     // so per-server and cross-server ordering can't drift apart.
     filteredOnDeck.sort(_compareContinueWatchingRecency);
 
-    filteredOnDeck = await _deduplicateContinueWatching(filteredOnDeck);
+    // A few servers' own list is not the row: a card id fixed on it would
+    // compete with the card already on screen once the two are merged.
+    filteredOnDeck = await _deduplicateContinueWatching(filteredOnDeck, isWholeRow: serverIds == null);
 
     // The recency sort above only decides which source represents a title.
     // The order of the list is the Verder kijken order: last watched, new
@@ -329,7 +338,7 @@ class DataAggregationService {
   /// title+year alone (see `continueWatchingBucketKey`'s doc comment) — that
   /// bucket key only ever decides which items are worth an external-id fetch,
   /// same as before.
-  Future<List<MediaItem>> _deduplicateContinueWatching(List<MediaItem> items) async {
+  Future<List<MediaItem>> _deduplicateContinueWatching(List<MediaItem> items, {bool isWholeRow = true}) async {
     if (items.length < 2) return items.where(isContinueWatchingEligible).toList();
 
     // Even unique title buckets can share a carried ID or exact episode GUID.
@@ -339,11 +348,9 @@ class DataAggregationService {
         item,
         item.serverId == null ? null : _serverManager.getClient(ServerId(item.serverId!)),
       ),
-      fetchExternalIds: (serverId, targetId) async {
+      fetchExternalIds: withinRowBudget((serverId, targetId) async {
         try {
-          final client = _serverManager.getClient(ServerId(serverId));
-          if (client == null) throw StateError('No online client for server $serverId');
-          return await client.fetchExternalIds(targetId);
+          return await fetchExternalIdsForIdentity(_serverManager, serverId, targetId);
         } catch (e, stackTrace) {
           appLogger.d(
             'Failed to resolve Continue Watching identity for $serverId:$targetId',
@@ -352,14 +359,15 @@ class DataAggregationService {
           );
           rethrow;
         }
-      },
+      }, now: _now),
     );
+    final lookupKeys = continueWatchingLookupKeys(items);
     final resolvables = [
-      for (final item in items)
+      for (final (i, item) in items.indexed)
         ResolvableItem(
           item: item,
           scope: continueWatchingScope(item) ?? '',
-          bucketKeyOverride: continueWatchingBucketKey(item),
+          bucketKeyOverride: lookupKeys[i],
           externalIdTarget: _hasOnlineClient(item) ? continueWatchingExternalIdTarget(item) : null,
           // An episode/season row's external ids are fetched from its
           // *series*, so they are narrowed to the exact row before they
@@ -394,13 +402,18 @@ class DataAggregationService {
       evidenceBySourceKey[source.sourceKey] = evidence[i];
       candidates.add(GroupingCandidate(source: source, evidence: evidence[i]));
     }
+    final droppedInto = <UnifiedMediaGroup, List<UnifiedMediaGroup>>{};
     final groups = oneContinueWatchingCardPerSeries(
       groupUnifiedMediaSources(
         candidates,
         allowWeakFallback: false,
       ).where((group) => isContinueWatchingEligible(continueWatchingItemOf(group))).toList(),
       evidenceBySourceKey,
+      droppedInto: droppedInto,
     );
+    // This method returns one source per card; what else belongs to the card
+    // is known only here.
+    if (isWholeRow) withContinueWatchingCardIds(groups, continueWatchingCardIds, droppedInto: droppedInto);
 
     // Keep group order stable, but return the same concrete watch-state holder
     // that passed eligibility. An artwork/first source may be a completed copy

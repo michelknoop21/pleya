@@ -985,6 +985,30 @@ void main() {
       expect(episodeRowWatched(tester, 'Episode S1E2'), isTrue);
     });
 
+    testWidgets('a season marked episode by episode refetches once, after the last one', (tester) async {
+      final show = buildShow();
+      final season = buildSeason(show, 1);
+      final episodes = [buildEpisode(show, season, 1), buildEpisode(show, season, 2)];
+      final client = _FakeMediaServerClient(
+        show: show,
+        childrenByParent: {
+          show.id: [season],
+          season.id: episodes,
+        },
+      );
+      await pumpPhoneDetail(tester, client, show);
+      final before = client.onDeckCalls;
+
+      for (final episode in episodes) {
+        await emit(tester, () => WatchStateNotifier().notifyWatched(item: episode, moreToCome: true));
+      }
+      expect(episodeRowWatched(tester, 'Episode S1E2'), isTrue, reason: 'it does show at once');
+      expect(client.onDeckCalls, before);
+
+      await emit(tester, () => WatchStateNotifier().notifyWatched(item: episodes.last));
+      expect(client.onDeckCalls, before + 1);
+    });
+
     testWidgets('container mark overrides an older per-episode patch', (tester) async {
       final show = buildShow();
       final season1 = buildSeason(show, 1);
@@ -4589,6 +4613,7 @@ class _FakeMediaServerClient implements MediaServerClient {
   final MediaFileInfo? fileInfo;
   final childrenPageCalls = <({String parentId, int? start, int? size})>[];
   final fetchItemCalls = <String>[];
+  int onDeckCalls = 0;
 
   _FakeMediaServerClient({
     required this.show,
@@ -4664,6 +4689,7 @@ class _FakeMediaServerClient implements MediaServerClient {
 
   @override
   Future<({MediaItem? item, MediaItem? onDeckEpisode})> fetchItemWithOnDeck(String id) async {
+    onDeckCalls++;
     return (item: show, onDeckEpisode: onDeck);
   }
 

@@ -5,6 +5,9 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:pleya/assistant/assistant_account_key.dart';
+import 'package:pleya/assistant/current_user_binding.dart';
+import 'package:pleya/assistant/current_user_context.dart';
 import 'package:pleya/connection/connection.dart';
 import 'package:pleya/database/app_database.dart';
 import 'package:pleya/exceptions/media_server_exceptions.dart';
@@ -515,6 +518,17 @@ void main() {
       expect(m.canManageServerMetadata(ServerId('server-1')), isFalse);
       // Read-side probe keeps its own boundary.
       expect(m.isOwnerOrAdmin(ServerId('server-1')), isTrue);
+    });
+
+    // Big P calls the server's owner, account 1, "me". A borrowed row or a
+    // non-admin Home member sees the server as owned and is not that person.
+    test('a restricted Plex account is not the server owner for Big P', () async {
+      final m = await plexManager(owned: true);
+      const provider = AssistantAccountProvider.plexServer;
+      CurrentUserContext me() => currentUserContextFor(m, profileId: null, plexHome: const {});
+      expect(me().on('server-1', provider).key, const AssistantAccountKey(provider, '1', serverId: 'server-1'));
+      m.setServerAuthorityRestrictions(plexAccountClientIds: {'account-client'});
+      expect(me().on('server-1', provider).unknown, AssistantSelfUnknown.notOwner);
     });
 
     test('restrictions are replaced, not accumulated, unless asked', () async {

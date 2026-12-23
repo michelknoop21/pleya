@@ -96,6 +96,8 @@ class TranslationsZh extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsTvMyPleyaZh tvMyPleya = _TranslationsTvMyPleyaZh._(_root);
 	@override late final _TranslationsTvContextMenuZh tvContextMenu = _TranslationsTvContextMenuZh._(_root);
 	@override late final _TranslationsSettingsStudioZh settingsStudio = _TranslationsSettingsStudioZh._(_root);
+	@override late final _TranslationsSeerrZh seerr = _TranslationsSeerrZh._(_root);
+	@override late final _TranslationsAssistantZh assistant = _TranslationsAssistantZh._(_root);
 }
 
 // Path: app
@@ -1632,6 +1634,7 @@ class _TranslationsTraktZh extends TranslationsTraktEn {
 	@override String connectedAs({required Object username}) => '已以 @${username} 身份连接';
 	@override String get disconnectConfirm => '断开 Trakt 账户？';
 	@override String get disconnectConfirmBody => 'Pleya 将停止向 Trakt 发送事件。你可随时重新连接。';
+	@override String get disconnectUnconfirmed => '已在 Pleya 中断开连接，但 Trakt 未确认。如有需要，请在 Trakt 设置中移除 Pleya。';
 	@override String get scrobble => '实时 Scrobble';
 	@override String get scrobbleDescription => '在播放时向 Trakt 发送播放、暂停和停止事件。';
 	@override String get watchedSync => '同步已观看状态';
@@ -1940,6 +1943,26 @@ class _TranslationsSettingsStudioZh extends TranslationsSettingsStudioEn {
 	@override String get controls => '控制';
 	@override String get diagnostics => '诊断';
 	@override String get activeProfile => '当前资料';
+}
+
+// Path: seerr
+class _TranslationsSeerrZh extends TranslationsSeerrEn {
+	_TranslationsSeerrZh._(TranslationsZh root) : this._root = root, super.internal(root);
+
+	final TranslationsZh _root; // ignore: unused_field
+
+	// Translations
+	@override String get blocklisted => '已屏蔽';
+}
+
+// Path: assistant
+class _TranslationsAssistantZh extends TranslationsAssistantEn {
+	_TranslationsAssistantZh._(TranslationsZh root) : this._root = root, super.internal(root);
+
+	final TranslationsZh _root; // ignore: unused_field
+
+	// Translations
+	@override late final _TranslationsAssistantEndsZh ends = _TranslationsAssistantEndsZh._(_root);
 }
 
 // Path: search.filters
@@ -2359,6 +2382,16 @@ class _TranslationsTvMyPleyaSemanticsZh extends TranslationsTvMyPleyaSemanticsEn
 	// Translations
 	@override String tile({required Object title, required Object subtitle}) => '${title}. ${subtitle}';
 	@override String tileWithCount({required Object title, required Object subtitle, required Object count}) => '${title}. ${subtitle}. ${count}';
+}
+
+// Path: assistant.ends
+class _TranslationsAssistantEndsZh extends TranslationsAssistantEndsEn {
+	_TranslationsAssistantEndsZh._(TranslationsZh root) : this._root = root, super.internal(root);
+
+	final TranslationsZh _root; // ignore: unused_field
+
+	// Translations
+	@override String get checkLimit => '检查在覆盖全部内容之前已达到上限。请缩小媒体库范围后再问。';
 }
 
 // Path: unifiedCatalog.discovery.semantics
@@ -3632,6 +3665,7 @@ extension on TranslationsZh {
 			'trakt.connectedAs' => ({required Object username}) => '已以 @${username} 身份连接',
 			'trakt.disconnectConfirm' => '断开 Trakt 账户？',
 			'trakt.disconnectConfirmBody' => 'Pleya 将停止向 Trakt 发送事件。你可随时重新连接。',
+			'trakt.disconnectUnconfirmed' => '已在 Pleya 中断开连接，但 Trakt 未确认。如有需要，请在 Trakt 设置中移除 Pleya。',
 			'trakt.scrobble' => '实时 Scrobble',
 			'trakt.scrobbleDescription' => '在播放时向 Trakt 发送播放、暂停和停止事件。',
 			'trakt.watchedSync' => '同步已观看状态',
@@ -3909,6 +3943,8 @@ extension on TranslationsZh {
 			'settingsStudio.controls' => '控制',
 			'settingsStudio.diagnostics' => '诊断',
 			'settingsStudio.activeProfile' => '当前资料',
+			'seerr.blocklisted' => '已屏蔽',
+			'assistant.ends.checkLimit' => '检查在覆盖全部内容之前已达到上限。请缩小媒体库范围后再问。',
 			_ => null,
 		};
 	}

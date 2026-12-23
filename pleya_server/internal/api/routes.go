@@ -216,6 +216,8 @@ func (s *Server) routeTable() []route {
 		{"DELETE " + p + "/transcode-sessions/{session_id}", s.authenticated(s.gate("stopTranscodeSession", s.handleStopTranscodeSession))},
 		{"GET " + p + "/items/{item_id}", s.authenticated(s.handleItem)},
 		{"GET " + p + "/items/{item_id}/children", s.authenticated(s.handleChildren)},
+		{"GET " + p + "/items/{item_id}/related", s.authenticated(s.handleRelatedItems)},
+		{"GET " + p + "/people/{person}/items", s.authenticated(s.handlePersonItems)},
 		// Wie in het huishouden dit item keek (matrixregel 74).
 		{"GET " + p + "/items/{item_id}/activity", s.authenticated(s.handleItemActivity)},
 		{"GET " + p + "/search", s.authenticated(s.handleSearch)},

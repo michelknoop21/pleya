@@ -1362,6 +1362,7 @@
     "connectedAs": "Conectado como @${username}",
     "disconnectConfirm": "Desconectar conta do Trakt?",
     "disconnectConfirmBody": "Pleya deixará de enviar eventos ao Trakt. Você pode reconectar quando quiser.",
+    "disconnectUnconfirmed": "Desconectado no Pleya, mas o Trakt não confirmou. Se necessário, remova o Pleya nas configurações do Trakt.",
     "scrobble": "Scrobbling em tempo real",
     "scrobbleDescription": "Envia eventos de reprodução, pausa e parada ao Trakt durante a exibição.",
     "watchedSync": "Sincronizar status de assistido",
@@ -1683,5 +1684,13 @@
     "controls": "Controles",
     "diagnostics": "Diagnóstico",
     "activeProfile": "Perfil ativo"
+  },
+  "seerr": {
+    "blocklisted": "Bloqueado"
+  },
+  "assistant": {
+    "ends": {
+      "checkLimit": "A verificação atingiu o limite antes de cobrir tudo. Pergunte sobre uma parte menor da biblioteca."
+    }
   }
 }

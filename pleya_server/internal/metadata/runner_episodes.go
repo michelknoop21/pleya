@@ -10,6 +10,7 @@ import (
 
 	"github.com/edde746/plezy/pleya_server/internal/catalog"
 	"github.com/edde746/plezy/pleya_server/internal/id"
+	"github.com/edde746/plezy/pleya_server/internal/nameparse"
 )
 
 // episodeStore en episodeProvider zijn optioneel: een store of provider zonder
@@ -23,8 +24,8 @@ type episodeProvider interface {
 	SeasonEpisodes(ctx context.Context, showID, season int) ([]SeasonEpisode, error)
 }
 
-// showEpisodes haalt bij een gematchte serie per seizoen de stills en titels van
-// haar afleveringen. Alle provider-I/O gebeurt hier, vóór de publicatie; die
+// showEpisodes haalt bij een gematchte serie per seizoen de stills, titels, eigen
+// providernummers en uitzenddatums van haar afleveringen. Alle provider-I/O gebeurt hier, vóór de publicatie; die
 // loopt onder de itemlock en generatieguard van de serie (CommitMetadata).
 //
 // Een aflevering met een eigen -thumb.jpg of pin krijgt geen providerstill. Een
@@ -75,12 +76,25 @@ func (r *Runner) showEpisodes(ctx context.Context, t catalog.MetadataTarget, tmd
 		}
 		// Een seizoen dat de provider niet kent, heeft daar ook geen stills.
 		byNumber := map[int]SeasonEpisode{}
+		known := map[int]int{}
 		for _, g := range got {
 			byNumber[g.Number] = g
+			known[g.Number]++
+		}
+		local := map[int]int{}
+		for _, e := range eps {
+			local[e.Number]++
+		}
+		proven := seasonProven(season, eps, known)
+		if !proven && season > 0 {
+			later(r.retryUnmatch)
 		}
 		for _, e := range eps {
 			found := byNumber[e.Number]
-			u := catalog.EpisodeMetadata{ItemID: e.ID, PreviousTitle: e.Title}
+			u := catalog.EpisodeMetadata{ItemID: e.ID, PreviousTitle: e.Title, Season: season, Number: e.Number, MediaKey: e.MediaKey}
+			if proven && known[e.Number] == 1 && local[e.Number] == 1 && pathsProve(e.MediaPaths) {
+				u.ProviderID, u.AirDate = found.ID, found.AirDate
+			}
 			if titleCorrectable(e) && found.Name != "" && !placeholderEpisodeTitle(found.Name, e.Number) {
 				u.Title = found.Name
 			} else if titleCorrectable(e) && placeholderEpisodeTitle(e.Title, e.Number) {
@@ -106,6 +120,48 @@ func (r *Runner) showEpisodes(ctx context.Context, t catalog.MetadataTarget, tmd
 		}
 	}
 	return out, prepared, retry
+}
+
+// seasonProven zegt of de indeling van een seizoen op schijf die van de provider
+// is, voor zover de nummers dat kunnen bewijzen. Het eigen nummer en de
+// uitzenddatum van een aflevering komen alleen uit een bewezen seizoen:
+//
+//   - Seizoen 0 (specials) nooit: de nummering daarvan verschilt per catalogus en
+//     per verzamelaar, en een nummer alleen bewijst er niets.
+//   - Elke genummerde aflevering op schijf moet bij de provider in dit seizoen
+//     bestaan. Eén nummer dat de provider niet kent (doorlopende nummering, een
+//     seizoen dat op schijf anders is geknipt) maakt de indeling van het hele
+//     seizoen onbewezen, ook voor de nummers die wel bestaan. Dat geldt ook voor
+//     een seizoen dat de provider helemaal niet kent.
+//
+// Een andere volgorde binnen hetzelfde aantal (dvd-volgorde) is aan nummers niet
+// te zien en valt buiten wat deze regel bewijst.
+func seasonProven(season int, eps []catalog.ShowEpisode, known map[int]int) bool {
+	if season <= 0 || len(known) == 0 {
+		return false
+	}
+	for _, e := range eps {
+		if known[e.Number] == 0 {
+			return false
+		}
+	}
+	return true
+}
+
+// pathsProve: elk aanwezig mediabestand van de aflevering noemt seizoen en nummer
+// zelf en bevat precies één aflevering. Een dubbele aflevering (S01E01E02) staat
+// in de catalogus onder haar eerste nummer; het nummer van de provider voor die
+// ene aflevering zou het bestand voor de helft beschrijven.
+func pathsProve(paths []string) bool {
+	if len(paths) == 0 {
+		return false
+	}
+	for _, p := range paths {
+		if proof := nameparse.ProveEpisode(p); !proof.Explicit || proof.Multi {
+			return false
+		}
+	}
+	return true
 }
 
 // titleCorrectable: een handmatige titel blijft altijd staan (S22.5). Een titel

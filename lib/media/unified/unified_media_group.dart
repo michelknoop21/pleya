@@ -145,6 +145,17 @@ class UnifiedMediaGroup {
     );
   }
 
+  /// This group under another [groupId], for a row that hands out its own ids.
+  UnifiedMediaGroup withGroupId(String groupId) => groupId == this.groupId
+      ? this
+      : UnifiedMediaGroup(
+          groupId: groupId,
+          identity: identity,
+          sources: sources,
+          representativeSourceKey: representativeSourceKey,
+          watchState: watchState,
+        );
+
   bool get hasMultipleSources => sources.length > 1;
 
   @override

@@ -14,6 +14,7 @@ import 'package:pleya/media/media_library.dart';
 import 'package:pleya/media/media_role.dart';
 import 'package:pleya/media/media_version.dart';
 import 'package:pleya/media/media_server_client.dart';
+import 'package:pleya/services/local_library/local_library_query.dart';
 import 'package:pleya/services/local_library/local_library_store.dart';
 import 'package:pleya/services/local_library/local_library_sync.dart';
 import 'package:pleya/utils/media_server_http_client.dart';
@@ -135,6 +136,35 @@ void main() {
     client = Client();
   });
   tearDown(() async => root.delete(recursive: true));
+
+  group('a rescan with the same updatedAt refreshes the episode total with the watched count', () {
+    MediaItem show(int? leaves, int? viewed, {int plays = 1}) => film(
+      'serie',
+    ).copyWith(kind: MediaKind.show, updatedAt: 5, viewCount: plays, leafCount: leaves, viewedLeafCount: viewed);
+    for (final (name, before, after, stored, watched) in [
+      ('an episode removed', show(10, 10), show(9, 9), (9, 9), true),
+      ('the first episodes arrive', show(0, 0), show(2, 2), (2, 2), true),
+      ('a new episode', show(10, 10), show(11, 10), (11, 10), false),
+      ('watched past the total', show(10, 9), show(10, 11), (10, 11), true),
+      ('a list without a total keeps the known one', show(10, 9), show(null, 10), (10, 10), true),
+      ('a list without counts falls back to the plays', show(10, 9), show(null, null), (10, null), true),
+    ]) {
+      test(name, () async {
+        const shows = MediaLibrary(id: 'shows', backend: .plex, title: 'S', kind: MediaKind.show, serverId: 'one');
+        client.rows = [before];
+        await LocalLibrarySync(store: store).syncLibrary(shows, client);
+        final asked = client.itemsAsked.length;
+        client.rows = [after];
+        await LocalLibrarySync(store: store).syncLibrary(shows, client);
+        expect(client.itemsAsked, hasLength(asked), reason: 'the stored row is kept, no detail is read');
+
+        final rows = store.libraryItems(shows.globalKey).toList();
+        expect((rows.single.leafCount, rows.single.viewedLeafCount), stored);
+        expect(queryLocalLibrary(rows, const LibraryQuery(watchedOnly: true)), hasLength(watched ? 1 : 0));
+        expect(queryLocalLibrary(rows, const LibraryQuery(includeWatched: false)), hasLength(watched ? 0 : 1));
+      });
+    }
+  });
 
   test('unverified children preserve descendants; confirmed empty children remove them', () async {
     final shows = library.copyWith(kind: MediaKind.show);

@@ -16,6 +16,7 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:collection/collection.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -23,12 +24,14 @@ import 'package:pleya/database/app_database.dart';
 import 'package:pleya/media/library_query.dart';
 import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
+import 'package:pleya/metadata_edit/jellyfin_metadata_edit_adapter.dart';
 import 'package:pleya/models/transcode_quality_preset.dart';
 import 'package:pleya/services/jellyfin_api_cache.dart';
 import 'package:pleya/services/jellyfin_auth_header.dart';
 import 'package:pleya/services/jellyfin_auth_service.dart';
 import 'package:pleya/services/jellyfin_client.dart';
 import 'package:pleya/services/playback_initialization_types.dart';
+import 'package:pleya/services/playlist_items_loader.dart';
 
 class _LoggingClient extends http.BaseClient {
   _LoggingClient(this.headers);
@@ -141,6 +144,8 @@ void main() {
     final movie = page?.items.firstOrNull;
     check('a movie', movie != null);
     if (movie == null) fail(errors.join('\n'));
+    // Emby leaves these out of a list unless asked (see `_embyListFields`).
+    check('a list row has its year', page!.items.any((i) => i.year != null));
 
     final filters = await step('fetchLibraryFiltersWithValues', () => client.fetchLibraryFiltersWithValues(movies.id));
     check('year filter offered', filters?.filters.any((f) => f.filter == 'year') ?? false);
@@ -182,6 +187,20 @@ void main() {
       ),
     );
     check('direct play url', direct?.videoUrl != null && !direct!.isTranscoding);
+    check('reported as DirectPlay (${direct?.playMethod})', direct?.playMethod == 'DirectPlay');
+    // Only when the library has scrub previews. Jellyfin 12 needs `ApiKey` here.
+    final trickplay = direct?.mediaInfo?.trickplayByWidth;
+    if (!expectEmby && trickplay != null && trickplay.isNotEmpty) {
+      final tile = client.buildTrickplayTileUrl(
+        movie.id,
+        trickplay.keys.first,
+        0,
+        mediaSourceId: direct?.mediaInfo?.mediaSourceId,
+      );
+      // Without the client's headers, the way the player asks for it.
+      final res = await http.get(Uri.parse(tile));
+      check('scrub preview serves (${res.statusCode})', res.statusCode == 200);
+    }
     check('external subtitle listed', direct?.externalSubtitles.isNotEmpty ?? false);
     if (direct?.videoUrl != null) {
       final res = await net.send(http.Request('GET', Uri.parse(direct!.videoUrl!))..headers['Range'] = 'bytes=0-1023');
@@ -222,6 +241,7 @@ void main() {
     );
     final resume = await step('fetchContinueWatching', client.fetchContinueWatching);
     check('movie is resumable', resume?.any((i) => i.id == movie.id) ?? false);
+    check('resume row has its date', resume?.every((i) => i.lastViewedAt != null) ?? false);
     final resumed = await step('fetchItem after progress', () => client.fetchItem(movie.id));
     check('resume offset stored (${resumed?.viewOffsetMs})', (resumed?.viewOffsetMs ?? 0) > 110000);
     check('Continue Watching removal only on Emby', client.capabilities.continueWatchingRemoval == expectEmby);
@@ -241,16 +261,23 @@ void main() {
     check('favorite listed', favs?.items.any((i) => i.id == movie.id) ?? false);
     await step('setFavorite off', () => client.setFavorite(movie, false));
 
-    // Metadata editing (admin): read, write back with a changed overview, images.
-    final raw = await step('fetchEditableMetadataItem', () => client.fetchEditableMetadataItem(movie.id));
-    if (raw != null) {
-      await step(
-        'updateMetadataItem',
-        () => client.updateMetadataItem(movie.id, {...raw, 'Overview': 'Pleya live edit'}),
-      );
+    // Metadata editing (admin), through the adapter the edit screen uses: the
+    // server cannot read every field it sends, so the raw item does not go back.
+    final adapter = JellyfinMetadataEditAdapter(client);
+    final draft = await step('load metadata draft', () => adapter.load(movie));
+    if (draft != null) {
+      final before = draft.extras['raw'] as Map<String, dynamic>;
+      final overview = draft.values['summary'];
+      draft.values['summary'] = 'Pleya live edit';
+      check('metadata saved', await step('save metadata', () => adapter.save(draft)) ?? false);
       final edited = await client.fetchEditableMetadataItem(movie.id);
       check('overview saved', edited?['Overview'] == 'Pleya live edit');
-      await step('restore overview', () => client.updateMetadataItem(movie.id, raw));
+      for (final field in ['Trickplay', 'Chapters', 'People', 'ProviderIds', 'LockedFields', 'LockData', 'Genres']) {
+        final kept = const DeepCollectionEquality.unordered().equals(edited?[field], before[field]);
+        check('$field kept (${jsonEncode(before[field]).length} chars)', kept);
+      }
+      draft.values['summary'] = overview;
+      await step('restore overview', () => adapter.save(draft));
     }
     // A 1x1 PNG, uploaded raw the way JellyfinMetadataEditAdapter does.
     final png = base64Decode(
@@ -282,6 +309,9 @@ void main() {
     );
     if (collectionId != null) {
       await step('fetchCollections', () => client.fetchCollections(movies.id));
+      final outer = MediaItem(id: collectionId, backend: movie.backend, kind: MediaKind.collection);
+      final titles = await step('fetchSubCollectionItems', () => fetchSubCollectionItems(client, outer));
+      check('a collection opens into its films', titles?.map((i) => i.id).join() == movie.id);
       await step('removeFromCollection', () => client.removeFromCollection(collectionId: collectionId, item: movie));
       await step(
         'deleteCollection',

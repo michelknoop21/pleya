@@ -18,10 +18,12 @@ import '../services/download_artwork_service.dart';
 import '../services/download_storage_service.dart';
 import '../services/multi_server_manager.dart';
 import '../services/offline_mode_source.dart';
+import '../services/playlist_items_loader.dart';
 import '../services/watch_state_resolver.dart';
 import '../media/media_server_client.dart';
 import '../services/sync_rule_executor.dart';
 import '../utils/app_logger.dart';
+import '../utils/content_utils.dart';
 import '../utils/deletion_notifier.dart';
 import '../media/episode_collection.dart';
 import '../utils/global_key_utils.dart';
@@ -913,8 +915,9 @@ class DownloadProvider extends ChangeNotifier with DisposableChangeNotifierMixin
   /// Queue every playable item from a collection/playlist for download.
   ///
   /// Movies and episodes are queued directly. Shows and seasons are expanded
-  /// into their episodes (when [expandShows] is true). Music items, nested
-  /// collections/playlists, and unknown types are skipped.
+  /// into their episodes (when [expandShows] is true), nested collections into
+  /// their titles. A title that comes by twice is still one download. Music items,
+  /// playlists, and unknown types are skipped.
   Future<int> queueListDownload(
     List<MediaItem> items,
     MediaServerClient client, {
@@ -954,8 +957,12 @@ class DownloadProvider extends ChangeNotifier with DisposableChangeNotifierMixin
         for (final ep in episodes) {
           await queueItem(ep);
         }
+      } else if (item.kind == MediaKind.collection) {
+        for (final nested in await fetchSubCollectionItems(client, item)) {
+          await queueItem(nested);
+        }
       } else {
-        // Skip music, clips, nested collections/playlists, unknown types.
+        // Skip music, clips, playlists, unknown types.
         continue;
       }
     }
@@ -1580,6 +1587,9 @@ class DownloadProvider extends ChangeNotifier with DisposableChangeNotifierMixin
     final profileId = _requireActiveProfileId();
     final publicGlobalKey = buildGlobalKey(ServerId(serverId), ratingKey);
     final scopedGlobalKey = syncRuleKeyFor(ServerId(serverId), ratingKey, profileId: profileId);
+    if (targetType == ContentTypes.collection || targetType == ContentTypes.playlist) {
+      await SyncRuleExecutor.includeNestedCollections(scopedGlobalKey);
+    }
     await _database.insertSyncRule(
       profileId: profileId,
       serverId: serverId,

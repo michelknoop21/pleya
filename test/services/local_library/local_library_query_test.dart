@@ -25,6 +25,10 @@ void main() {
     expect(result?.map((i) => i.id), ['dune']);
     expect(queryLocalLibrary(rows, const LibraryQuery(includeWatched: false))?.map((i) => i.id), ['comedy', 'dune']);
   });
+  test('two genres are alternatives, as they are on a server', () {
+    final result = queryLocalLibrary(rows, const LibraryQuery(genres: ['Science Fiction', 'Comedy']));
+    expect(result?.map((i) => i.id).toSet(), {'arrival', 'dune', 'comedy'});
+  });
   test('unsupported predicates never return an unfiltered library as a match', () {
     expect(queryLocalLibrary(rows, const LibraryQuery(favoritesOnly: true)), isNull);
     expect(queryLocalLibrary(rows, const LibraryQuery(audioLanguages: ['nl'])), isNull);
