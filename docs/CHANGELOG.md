@@ -7,6 +7,7 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 ## [2026-12-23] Unified: Pleya Server doet mee aan de koppeling van afleveringen
 
 - Roadmap A-26, branch `claude/app-server-afleveringsgegevens` (gestapeld op `claude/server-afleveringsgegevens`): de app leest de zeven velden uit [specificatie 9.4c](pleya-protocol-v1.md); grootte en duur van Pleya Server voeden de regel "hetzelfde bestand", bitrate, HDR en Dolby Vision vullen de bestaande velden, en het nummer en de datum die de server van de plek afleidt worden gelezen maar niet gewogen, zodat ze nooit "anders" beslissen tegen een gelijk afleveringsnummer. Een server zonder de velden gedraagt zich als voorheen. Niet op een echte server gemeten.
+- Merkbaar: dezelfde Special kan nu ook tussen Pleya Server en een andere server wisselen als beide hetzelfde bestand hebben; HDR staat er alleen bij `smpte2084` en `arib-std-b67`, niet bij `bt2020-10` of `bt2020-12`; Pleya Server telt met de bitrate even volledig als Plex, dus bij verder gelijke bronnen zonder onthouden keuze of voortgang kan de standaardbron verschuiven (bedoeld, hoofdstuk 4.7); bij direct afspelen volgt de ringbuffer de bitrate zoals bij Plex. Open: bij een HLS-levering als remux of direct stream geldt die grotere buffer ook, zonder nut.
 
 ## [2026-12-22] Unified: hetzelfde bestand op twee servers is dezelfde aflevering
 

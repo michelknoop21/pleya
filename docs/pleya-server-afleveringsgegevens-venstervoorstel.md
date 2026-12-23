@@ -170,7 +170,10 @@ Meerdere versies van één aflevering zijn één item met één nummer; `size_by
 
 ## 8. Buiten dit voorstel
 
-- De Flutter-app (`lib/`) leest de velden nog niet; dat is het vervolg onder A-26.
+- De Flutter-app (`lib/`): het vervolg onder A-26 staat op branch `claude/app-server-afleveringsgegevens`.
+  De app leest alle zeven velden. Grootte, bitrate, `color_transfer` en `dovi_profile` gebruikt hij;
+  nummer, datum en basis leest hij en weegt hij niet, zodat aan de eis uit hoofdstuk 4 is voldaan
+  doordat een positiefeit nergens meebeslist.
 - De volledige premièredatum uit een `.nfo` (`premiered`, nu alleen het jaar): vraagt een nieuwe
   kolom door de veldlagen van de metadata (bron, override, afwijzen) en een herlezing van alle
   sidecars. Dat is meer dan een leesveld en blijft een eigen vervolg.

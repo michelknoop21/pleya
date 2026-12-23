@@ -54,6 +54,13 @@ waargenomen ([venstervoorstel](../../pleya-server-afleveringsgegevens-venstervoo
 4). De app moet aan de eis daar voldoen, waaronder: zonder afdruk beslist een `position`-nummer nooit
 "anders" tegen een gelijk afleveringsnummer.
 
+Gebouwd op 23 december 2026 (branch `claude/app-server-afleveringsgegevens`): de app leest het nummer,
+de datum en de basis en weegt ze niet. Een nummer dat overeenkomt zou in de volgorde van drie servers
+boven "hetzelfde bestand" komen en zo het gelijke nummer van de derde server wegduwen; elke lezer van
+een datum beslist alleen "anders" of "verplaatst". Pleya Server koppelt daarom op grootte en duur (de
+regel "hetzelfde bestand", ook bij Specials) en verder op het afleveringsnummer, zoals voorheen. Open:
+een eigen rang voor een positienummer onder "hetzelfde bestand", als dat de moeite blijkt.
+
 ## De andere koppelingen
 
 | Koppeling | Wat er speelt | Wanneer | Wat er gebeurt |
