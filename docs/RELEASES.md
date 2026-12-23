@@ -95,7 +95,7 @@ Available to internal TestFlight testers on iPhone, iPad and Apple TV.
   episode when servers number a series differently. The same file on two servers also counts as
   the same episode. Where there is nothing else to go on, the number decides, as before.
 - **Trakt sign-in moved to Trakt's new address**, and the watched and rating lists are read to
-  the last page instead of the first hundred entries. Disconnecting removes the link on your
+  the last page instead of only the first. Disconnecting removes the link on your
   device first. This only applies to a build that has Trakt sign-in switched on.
 
 ### Fixed
@@ -149,6 +149,9 @@ Worth checking on hardware:
 - Library: select several values within one filter category.
 - Apple TV: open one library from Libraries, offline Movies and Series, and "All" from one of
   your own Home rows. The side panel appears over the grid, and the bar on the left is gone.
+- Apple TV: use the app as usual for a few days. You should stay signed in to your servers.
+- Not yet checked on a device: staying signed in after tvOS clears the app's cache (tvOS decides
+  when that happens, so it cannot be forced), and the subtitle size of converted text subtitles.
 
 ## 2.8.1 · build 471 · 21 December 2026 · iPhone, iPad and Apple TV
 
