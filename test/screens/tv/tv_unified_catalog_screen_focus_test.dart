@@ -20,6 +20,9 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pleya/widgets/tv/tv_catalog_side_panel.dart';
+import 'package:pleya/services/unified_catalog/unified_catalog_query.dart';
+import 'package:pleya/media/library_menu_definition.dart';
 import 'package:pleya/focus/dpad_navigator.dart';
 import 'package:pleya/focus/input_mode_tracker.dart';
 import 'package:pleya/i18n/strings.g.dart';
@@ -39,14 +42,12 @@ import 'package:pleya/screens/tv/tv_unified_catalog_screen.dart';
 import 'package:pleya/services/data_aggregation_service.dart';
 import 'package:pleya/services/multi_server_manager.dart';
 import 'package:pleya/services/settings_service.dart';
-import 'package:pleya/services/unified_catalog/unified_catalog_filters.dart';
 import 'package:pleya/theme/mono_theme.dart';
 import 'package:pleya/theme/mono_tokens.dart';
 import 'package:pleya/utils/external_ids.dart';
 import 'package:pleya/utils/media_server_http_client.dart';
 import 'package:pleya/utils/platform_detector.dart';
 import 'package:pleya/widgets/overlay_sheet.dart';
-import 'package:pleya/widgets/tv/tv_catalog_sort_panel.dart';
 import 'package:provider/provider.dart';
 
 import '../../test_helpers/golden.dart';
@@ -146,7 +147,10 @@ void main() {
   });
   tearDownAll(() => TvDetectionService.debugSetAppleTVOverride(null));
 
-  testWidgets('E13: choosing a sort returns focus to the Sortering row of the rail, never to a grid card', (
+  // E13 pinned that the focus went back to the rail row that opened the sort
+  // panel. Since F1 (22 December 2026) this route has the side panel of Alle
+  // films, where a choice closes the panel and starts the new order at its top.
+  testWidgets('choosing a sort in the side panel closes it and lands on the first card of the new order', (
     tester,
   ) async {
     resetSharedPreferencesForTest();
@@ -205,7 +209,7 @@ void main() {
     await tester.pump();
     expect(cardNode.hasPrimaryFocus, isTrue);
 
-    // LEFT off column 0 opens CAT5's rail, and two DOWNs reach Sortering,
+    // LEFT off column 0 opens the side panel, and two DOWNs reach Sortering,
     // the route a viewer actually takes, rather than a poked focus node.
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     await tester.pumpAndSettle();
@@ -213,37 +217,27 @@ void main() {
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pumpAndSettle();
-    expect(FocusManager.instance.primaryFocus?.debugLabel, 'TvCatalogRailSort');
 
     SelectKeyUpSuppressor.clearSuppression();
     await tester.sendKeyDownEvent(LogicalKeyboardKey.select);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
-    expect(find.text(sortLabel(UnifiedCatalogSort.recentlyAdded)), findsOneWidget, reason: 'the sort panel is open');
+    final added = librarySortFieldLabel(UnifiedCatalogSortField.addedAt);
+    expect(find.text(added), findsOneWidget, reason: 'the sort page of the panel is open');
 
-    final optionFocus = Focus.maybeOf(
-      tester.element(find.text(sortLabel(UnifiedCatalogSort.recentlyAdded))),
-      scopeOk: true,
-    )!;
-    optionFocus.requestFocus();
+    Focus.maybeOf(tester.element(find.text(added)), scopeOk: true)!.requestFocus();
     await tester.pump();
     SelectKeyUpSuppressor.clearSuppression();
     await tester.sendKeyDownEvent(LogicalKeyboardKey.select);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
 
-    expect(
-      find.byType(TvCatalogSortPanel),
-      findsNothing,
-      reason: 'the panel itself is gone, so the rail may now legitimately show the new sort as its own value',
-    );
-    // The catalog is one long list that keeps loading, so the card the viewer
-    // stood on usually comes back after the re-sort; the focus must still not
-    // follow it into the grid.
+    expect(catalog.query.sortField, UnifiedCatalogSortField.addedAt);
+    expect(find.byType(TvCatalogSidePanel), findsNothing, reason: 'a choice closes the panel');
     expect(
       FocusManager.instance.primaryFocus?.debugLabel,
-      'TvCatalogRailSort',
-      reason: 'hoofdstuk 7.6: the row that opened the panel gets focus back, not the grid card focus was on before',
+      'TvUnifiedCard(${catalog.snapshot.groups.first.groupId})',
+      reason: 'and the ring is on the first card of the new order, as on Alle films',
     );
   });
 

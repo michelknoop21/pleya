@@ -11,8 +11,11 @@
 /// question, and not this suite's to prove — see the note at the bottom.
 library;
 
+import 'package:pleya/widgets/tv/tv_unified_media_grid.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pleya/widgets/tv/tv_catalog_side_panel.dart';
 import 'package:pleya/focus/input_mode_tracker.dart';
 import 'package:pleya/i18n/strings.g.dart';
 import 'package:pleya/media/media_backend.dart';
@@ -178,6 +181,83 @@ void main() {
       afterVisit.sort,
       UnifiedCatalogSort.titleAsc,
       reason: 'leaving the screen must not have overwritten what an ordinary visit already had stored',
+    );
+  });
+
+  // F1 put the side panel on this route; F10 says a visit on a carried filter
+  // has nothing to clear while it stands on that filter.
+  testWidgets('the side panel offers no Wissen while a visit stands on the filter it opened on', (tester) async {
+    resetSharedPreferencesForTest();
+    SettingsService.resetForTesting();
+    await SettingsService.getInstance();
+    LocaleSettings.setLocaleSync(AppLocale.en);
+
+    final built = await _buildCatalog();
+    addTearDown(built.catalog.dispose);
+    addTearDown(built.multiServer.dispose);
+
+    setGoldenSurfaceSize(tester);
+    await tester.pumpWidget(
+      ChangeNotifierProvider<MultiServerProvider>.value(
+        value: built.multiServer,
+        child: _shell(
+          TvUnifiedCatalogScreen(
+            catalog: built.catalog,
+            title: t.unifiedCatalog.moviesTitle,
+            initialFilterOverride: const UnifiedCatalogPreferences(
+              filters: UnifiedCatalogFilterSelection(watchState: UnifiedWatchFilter.unwatched),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    tester.state<TvUnifiedMediaGridState>(find.byType(TvUnifiedMediaGrid)).focusGrid();
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pumpAndSettle();
+    expect(find.byType(TvCatalogSidePanel), findsOneWidget);
+    expect(find.text(t.unifiedCatalog.rail.sources), findsOneWidget, reason: 'sanity: the overview is up');
+    expect(find.text(t.unifiedCatalog.states.clearFilters), findsNothing);
+  });
+
+  testWidgets('the side panel does offer Wissen on an ordinary page with a stored filter', (tester) async {
+    resetSharedPreferencesForTest();
+    SettingsService.resetForTesting();
+    await SettingsService.getInstance();
+    LocaleSettings.setLocaleSync(AppLocale.en);
+    // The store's write lock is static: a write an earlier test left pending
+    // under fake async would hold this one for ever.
+    UnifiedCatalogQueryStore.resetForTesting();
+    await UnifiedCatalogQueryStore.write(
+      MediaKind.movie,
+      const UnifiedCatalogPreferences(filters: UnifiedCatalogFilterSelection(genres: {'Drama'})),
+    );
+
+    final built = await _buildCatalog();
+    addTearDown(built.catalog.dispose);
+    addTearDown(built.multiServer.dispose);
+
+    setGoldenSurfaceSize(tester);
+    await tester.pumpWidget(
+      ChangeNotifierProvider<MultiServerProvider>.value(
+        value: built.multiServer,
+        child: _shell(TvUnifiedCatalogScreen(catalog: built.catalog, title: t.unifiedCatalog.moviesTitle)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    if (find.byType(TvUnifiedMediaGrid).evaluate().isNotEmpty) {
+      tester.state<TvUnifiedMediaGridState>(find.byType(TvUnifiedMediaGrid)).focusGrid();
+      await tester.pumpAndSettle();
+    }
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TvCatalogSidePanel), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(TvCatalogSidePanel), matching: find.text(t.unifiedCatalog.states.clearFilters)),
+      findsOneWidget,
     );
   });
 
