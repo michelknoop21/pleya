@@ -14,6 +14,7 @@ import 'package:pleya/screens/settings/logs_screen.dart';
 import 'package:pleya/utils/app_logger.dart';
 import 'package:pleya/utils/log_upload.dart';
 import 'package:pleya/utils/media_server_http_client.dart';
+import 'package:pleya/widgets/notice/notice_controller.dart';
 
 import '../test_helpers/notice_layer.dart';
 
@@ -131,6 +132,19 @@ void main() {
     final built = tester.widgetList(find.byType(SelectableText)).length;
     expect(built, greaterThan(0), reason: 'the visible entries should render');
     expect(built, lessThan(100), reason: 'a lazy list must not build all 400 entries up front; got $built');
+  });
+
+  // The emptied list is the confirmation; a notice on top said it twice.
+  testWidgets('clearing the logs empties the list without a notice', (tester) async {
+    appLogger.i('one line');
+    await pumpLogs(tester);
+    expect(find.byType(SelectableText), findsWidgets);
+
+    await tester.tap(find.byTooltip(t.logs.clearLogs));
+    await tester.pump();
+
+    expect(find.text(t.messages.noLogsAvailable), findsOneWidget);
+    expect(noticeController.visible, isEmpty);
   });
 
   testWidgets('shows the empty state when nothing has been logged', (tester) async {

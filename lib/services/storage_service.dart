@@ -191,6 +191,9 @@ class StorageService extends BaseSharedPreferencesService {
     await _setJsonMap('$_userPrefix$_prefixLibrarySort$sectionId', sortData);
   }
 
+  /// Forgets the chosen sort of one library, for the active profile.
+  Future<void> clearLibrarySort(String sectionId) => _removePreference('$_userPrefix$_prefixLibrarySort$sectionId');
+
   Map<String, dynamic>? getLibrarySort(String sectionId) {
     final baseKey = '$_prefixLibrarySort$sectionId';
     final scopedKey = '$_userPrefix$baseKey';

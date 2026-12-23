@@ -7,6 +7,10 @@
 /// `MobileSourcePickerSheet`'s presentation: `OverlaySheetController.show`
 /// rather than `showAdaptive`, because this sheet only ever opens from
 /// `MobileCatalogScreen`, which is itself phone-only (DEC-104).
+///
+/// The rows are the fields of `library_menu_definition.dart`, the list the TV
+/// side panel shows (owner decision F1, 22 December 2026): a field starts in
+/// its own direction, and choosing the current one turns it round.
 library;
 
 import 'package:flutter/material.dart';
@@ -21,6 +25,8 @@ import '../app_icon.dart';
 import '../bottom_sheet_header.dart';
 import '../focusable_list_tile.dart';
 import '../overlay_sheet.dart';
+import '../tv/tv_catalog_sort_fields.dart';
+import '../tv/tv_catalog_sort_panel.dart' show sortLabel;
 
 Future<UnifiedCatalogSort?> showMobileCatalogSortSheet(
   BuildContext context, {
@@ -62,24 +68,26 @@ class MobileCatalogSortSheet extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    for (final option in UnifiedCatalogSort.named.where(
-                      (sort) => capabilities.supportsSort(sort.field),
-                    ))
+                    for (final field in librarySortMenu.where(capabilities.supportsSort))
                       AutomationNode(
                         id: AutomationIds.sheetCatalogSortOption,
-                        instance: option.name,
+                        instance: field.name,
                         role: 'list.item',
                         child: FocusableListTile(
-                          autofocus: option == current,
-                          selected: option == current,
+                          autofocus: field == current.field,
+                          selected: field == current.field,
                           leading: AppIcon(
-                            option == current
+                            field == current.field
                                 ? Symbols.radio_button_checked_rounded
                                 : Symbols.radio_button_unchecked_rounded,
                             fill: 1,
                           ),
-                          title: Text(mobileCatalogSortLabel(option)),
-                          onTap: () => onChosen(option),
+                          title: Text(librarySortFieldLabel(field)),
+                          // The way it runs now; choosing the row again turns it round.
+                          trailing: field == current.field && tvCatalogDirectionIcon(current) != null
+                              ? AppIcon(tvCatalogDirectionIcon(current)!, fill: 1)
+                              : null,
+                          onTap: () => onChosen(tvCatalogSortAfterChoosing(current, field)),
                         ),
                       ),
                   ],
@@ -94,15 +102,4 @@ class MobileCatalogSortSheet extends StatelessWidget {
   }
 }
 
-String mobileCatalogSortLabel(UnifiedCatalogSort sort) => switch (sort) {
-  UnifiedCatalogSort.titleAsc => t.unifiedCatalog.sort.titleAsc,
-  UnifiedCatalogSort.titleDesc => t.unifiedCatalog.sort.titleDesc,
-  UnifiedCatalogSort.recentlyAdded => t.unifiedCatalog.sort.recentlyAdded,
-  UnifiedCatalogSort.oldestAdded => t.unifiedCatalog.sort.oldestAdded,
-  UnifiedCatalogSort.newestRelease => t.unifiedCatalog.sort.newestRelease,
-  UnifiedCatalogSort.oldestRelease => t.unifiedCatalog.sort.oldestRelease,
-  UnifiedCatalogSort.yearNewest => t.unifiedCatalog.sort.yearNewest,
-  UnifiedCatalogSort.yearOldest => t.unifiedCatalog.sort.yearOldest,
-  UnifiedCatalogSort.recentlyWatched => t.unifiedCatalog.sort.recentlyWatched,
-  _ => librarySortFieldLabel(sort.field),
-};
+String mobileCatalogSortLabel(UnifiedCatalogSort sort) => sortLabel(sort);

@@ -290,6 +290,41 @@ Future<void> applySubtitleFontSize(Player player, SettingsService settings) asyn
   await applyNativeSubtitleStyle(player, settings);
 }
 
+/// Writes the user's own mpv configuration to [player], after starting the
+/// coordinator that makes text FFmpeg turned into ASS follow the chosen size
+/// like SRT.
+///
+/// The coordinator starts from the `sub-ass-override` the player screen wrote
+/// just before, and stays out when [customMpvConfig] owns that option: then
+/// the user's line is the last write and holds for every track.
+/// [onCoordinator] gets the coordinator (or null) before the first write, so
+/// the caller can dispose it even when it goes away during the writes.
+@visibleForTesting
+Future<void> applyCustomMpvConfigWithSubtitleOverride({
+  required Player player,
+  required String configuredAssOverride,
+  required Map<String, String> customMpvConfig,
+  required void Function(SubtitleOverrideCoordinator? coordinator) onCoordinator,
+  bool? layerScaled,
+}) async {
+  onCoordinator(
+    SubtitleOverrideCoordinator.startUnlessUserOwned(
+      player: player,
+      configuredOverride: configuredAssOverride,
+      customMpvConfig: customMpvConfig,
+      layerScaled: layerScaled,
+    ),
+  );
+  for (final entry in customMpvConfig.entries) {
+    try {
+      await player.setProperty(entry.key, entry.value);
+      appLogger.d('Applied custom MPV property: ${entry.key}=${entry.value}');
+    } catch (e) {
+      appLogger.w('Failed to set MPV property ${entry.key}', error: e);
+    }
+  }
+}
+
 /// Demuxer limits for Apple TV in auto buffer mode ([bufferSizeMB] `0`),
 /// empty elsewhere and for an explicit buffer size, which the user chose.
 ///
@@ -1287,23 +1322,13 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
       }
 
       final customMpvConfig = SettingsService.parseMpvConfigText(settingsService.read(SettingsService.mpvConfigText));
-      // Text that FFmpeg turned into ASS follows the chosen size like SRT. The
-      // coordinator starts from the value written above, and stays out when
-      // the user's own mpv configuration below owns `sub-ass-override`.
       _subtitleOverride?.dispose();
-      _subtitleOverride = SubtitleOverrideCoordinator.startUnlessUserOwned(
+      await applyCustomMpvConfigWithSubtitleOverride(
         player: currentPlayer,
-        configuredOverride: configuredAssOverride,
+        configuredAssOverride: configuredAssOverride,
         customMpvConfig: customMpvConfig,
+        onCoordinator: (coordinator) => _subtitleOverride = coordinator,
       );
-      for (final entry in customMpvConfig.entries) {
-        try {
-          await currentPlayer.setProperty(entry.key, entry.value);
-          appLogger.d('Applied custom MPV property: ${entry.key}=${entry.value}');
-        } catch (e) {
-          appLogger.w('Failed to set MPV property ${entry.key}', error: e);
-        }
-      }
 
       // Unity, always. A boost above it is a gain stage in the loudness chain
       // (`AudioLoudness.boostPercent`), where the limiter can still see it;

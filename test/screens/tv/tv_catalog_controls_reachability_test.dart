@@ -77,7 +77,7 @@ import 'package:pleya/theme/mono_theme.dart';
 import 'package:pleya/utils/external_ids.dart';
 import 'package:pleya/utils/media_server_http_client.dart';
 import 'package:pleya/utils/platform_detector.dart';
-import 'package:pleya/widgets/tv/tv_catalog_filter_rail.dart';
+import 'package:pleya/widgets/tv/tv_catalog_side_panel.dart';
 import 'package:pleya/widgets/tv/tv_unified_media_grid.dart';
 import 'package:provider/provider.dart';
 
@@ -332,8 +332,13 @@ void main() {
     expect(focusedLabel(), startsWith('TvUnifiedCard('), reason: 'DOWN into a cold catalog should reach the grid');
   });
 
-  testWidgets('CAT5: after the rail was open and the viewer left upwards, DOWN out of the bar lands in the '
-      'content again', (tester) async {
+  // The rail this test was written for could be left upwards, straight into the
+  // bar. Since F1 (22 December 2026) the controls are the side panel, which is
+  // closed first; what stays is that the content scope must not remember a row
+  // the closed panel took with it.
+  testWidgets('after the panel was open and closed, UP reaches the bar and DOWN lands in the content again', (
+    tester,
+  ) async {
     final coordinator = TvNavigationCoordinator()..updateConditions(const TvNavConditions(hasLiveTv: false));
     addTearDown(coordinator.dispose);
 
@@ -342,30 +347,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(focusedLabel(), startsWith('TvUnifiedCard('));
 
-    // LEFT off column 0 opens the rail, the one route to the controls now.
+    // LEFT off column 0 opens the panel, the one route to the controls.
     await press(tester, LogicalKeyboardKey.arrowLeft);
-    expect(find.byKey(tvCatalogFilterRailKey), findsOneWidget);
-    expect(focusedLabel(), 'TvCatalogRailSources');
+    expect(find.byType(TvCatalogSidePanel), findsOneWidget);
+    expect(focusedLabel(), isNot(startsWith('TvUnifiedCard(')), reason: 'the ring is in the panel');
 
-    // UP out of the rail: the rail closes and the bar takes the ring. What the
-    // content scope now remembers as its focused child is a node that has been
-    // disposed along with the panel.
+    await press(tester, LogicalKeyboardKey.arrowRight);
+    expect(find.byType(TvCatalogSidePanel), findsNothing);
+    expect(focusedLabel(), startsWith('TvUnifiedCard('));
+
     await press(tester, LogicalKeyboardKey.arrowUp);
-    expect(
-      focusedLabel(),
-      'tvNav_${TvDestinationId.movies.name}',
-      reason: 'UP out of the rail hands focus to the bar item for the active destination',
-    );
-    expect(find.byKey(tvCatalogFilterRailKey), findsNothing);
+    expect(focusedLabel(), 'tvNav_${TvDestinationId.movies.name}', reason: 'UP off the first row reaches the bar');
 
-    // The press CAT4 was about, on the mechanism CAT4 was about:
-    // `SidebarFocusCoordinator.focusContent`'s `restorePreviousFocus` branch,
-    // with a stale remembered child underneath it.
     await press(tester, LogicalKeyboardKey.arrowDown);
     expect(
       focusedLabel(),
       startsWith('TvUnifiedCard('),
-      reason: 'DOWN out of the bar must land in the catalog, not on a node the rail took with it',
+      reason: 'DOWN out of the bar must land in the catalog, not on a node the panel took with it',
     );
   });
 }
