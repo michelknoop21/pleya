@@ -283,6 +283,7 @@ void main() {
     Map<String, ExternalIds> externalIds = const {},
     List<SingleChildWidget> Function()? extraProviders,
     Future<void> Function()? beforePump,
+    Widget home = const TvContentFeed(),
   }) async {
     resetSharedPreferencesForTest();
     SettingsService.resetForTesting();
@@ -342,7 +343,7 @@ void main() {
           child: MaterialApp(
             debugShowCheckedModeBanner: false,
             theme: monoTheme(dark: true),
-            home: InputModeTracker(child: Scaffold(body: const TvContentFeed())),
+            home: InputModeTracker(child: Scaffold(body: home)),
           ),
         ),
       ),
@@ -1678,6 +1679,88 @@ void main() {
       expect(feed.restoreTvFocus(TvFocusRestoreTarget(itemId: old, containerId: row)), isTrue);
       await tester.pumpAndSettle();
       expectRingOn(tester, 'd');
+    });
+
+    // A page that is still loading has nothing to focus, so the focus is on
+    // its scope and not on a control.
+    for (final (name, left) in [
+      ('one card', ['a', 'c']),
+      ('the whole row', <String>[]),
+    ]) {
+      for (final material in [true, false]) {
+        for (final frames in [0, 1, 3, 40]) {
+          testWidgets('a page with nothing to focus (material $material, $frames frames) keeps it: $name leaves', (
+            tester,
+          ) async {
+            await boot(tester, latestMovies: twoRecentFilms(), onDeck: [a, b, c]);
+            await stand(tester, 'b');
+            final feed = tester.element(find.byType(TvContentFeed));
+            unawaited(
+              Navigator.of(feed).push(
+                material
+                    ? MaterialPageRoute<void>(builder: (_) => const Text('loading'))
+                    : PageRouteBuilder<void>(opaque: false, pageBuilder: (_, _, _) => const Text('loading')),
+              ),
+            );
+            for (var i = 0; i < frames; i++) {
+              await tester.pump(const Duration(milliseconds: 16));
+            }
+            await refresh(tester, [
+              for (final item in [a, b, c])
+                if (left.contains(item.id)) item,
+            ]);
+            final focus = FocusManager.instance.primaryFocus;
+            expect(focus is FocusScopeNode, isTrue, reason: 'no control in Home took it: $focus');
+          });
+        }
+      }
+    }
+
+    // What a nested page does to Home (`TvNestedSurface`), in one route.
+    testWidgets('a nested page over Home keeps the focus: nothing is handed on, not even to the navigation', (
+      tester,
+    ) async {
+      final covered = ValueNotifier(false);
+      addTearDown(covered.dispose);
+      var toNavigation = 0;
+      await boot(
+        tester,
+        onDeck: [a],
+        home: ValueListenableBuilder(
+          valueListenable: covered,
+          builder: (_, value, child) => ExcludeFocus(excluding: value, child: child!),
+          child: TvContentFeed(onNavigateUp: () => toNavigation++),
+        ),
+      );
+      await stand(tester, 'a');
+      aggregation.onDeck = const [];
+      await discover.refreshContinueWatching();
+      covered.value = true;
+      for (var i = 0; i < 80; i++) {
+        await Future<void>.value();
+      }
+      await tester.pumpAndSettle();
+      expect(find.byType(TvDiscoveryRail), findsNothing);
+      expect(toNavigation, 0);
+    });
+
+    testWidgets('the last row leaves: the ring goes to the navigation, not to a control that is gone', (tester) async {
+      final nav = FocusNode(debugLabel: 'nav');
+      addTearDown(nav.dispose);
+      await boot(
+        tester,
+        onDeck: [a],
+        home: Column(
+          children: [
+            Focus(focusNode: nav, child: const SizedBox(width: 10, height: 10)),
+            Expanded(child: TvContentFeed(onNavigateUp: nav.requestFocus)),
+          ],
+        ),
+      );
+      await stand(tester, 'a');
+      await refresh(tester, const []);
+      expect(find.byType(TvDiscoveryRail), findsNothing);
+      expect(nav.hasPrimaryFocus, isTrue, reason: '${FocusManager.instance.primaryFocus}');
     });
   });
 

@@ -77,6 +77,7 @@ import '../services/offline_watch_sync_service.dart';
 import '../services/opened_file.dart';
 import '../services/display_mode_service.dart';
 import '../services/audio_output_coordinator.dart';
+import '../services/subtitle_override_coordinator.dart';
 import '../services/loudness/loudness_planner.dart';
 import '../services/settings_service.dart';
 import '../services/sleep_timer_service.dart';
@@ -287,6 +288,41 @@ Future<void> applyNativeSubtitleStyle(Player player, SettingsService settings) {
 Future<void> applySubtitleFontSize(Player player, SettingsService settings) async {
   await player.setProperty('sub-font-size', settings.read(SettingsService.subtitleFontSize).toString());
   await applyNativeSubtitleStyle(player, settings);
+}
+
+/// Writes the user's own mpv configuration to [player], after starting the
+/// coordinator that makes text FFmpeg turned into ASS follow the chosen size
+/// like SRT.
+///
+/// The coordinator starts from the `sub-ass-override` the player screen wrote
+/// just before, and stays out when [customMpvConfig] owns that option: then
+/// the user's line is the last write and holds for every track.
+/// [onCoordinator] gets the coordinator (or null) before the first write, so
+/// the caller can dispose it even when it goes away during the writes.
+@visibleForTesting
+Future<void> applyCustomMpvConfigWithSubtitleOverride({
+  required Player player,
+  required String configuredAssOverride,
+  required Map<String, String> customMpvConfig,
+  required void Function(SubtitleOverrideCoordinator? coordinator) onCoordinator,
+  bool? layerScaled,
+}) async {
+  onCoordinator(
+    SubtitleOverrideCoordinator.startUnlessUserOwned(
+      player: player,
+      configuredOverride: configuredAssOverride,
+      customMpvConfig: customMpvConfig,
+      layerScaled: layerScaled,
+    ),
+  );
+  for (final entry in customMpvConfig.entries) {
+    try {
+      await player.setProperty(entry.key, entry.value);
+      appLogger.d('Applied custom MPV property: ${entry.key}=${entry.value}');
+    } catch (e) {
+      appLogger.w('Failed to set MPV property ${entry.key}', error: e);
+    }
+  }
 }
 
 /// Demuxer limits for Apple TV in auto buffer mode ([bufferSizeMB] `0`),
@@ -564,6 +600,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
   StreamSubscription<void>? _backendSwitchedSubscription;
   TrackManager? _trackManager;
   AudioOutputCoordinator? _audioOutput;
+  SubtitleOverrideCoordinator? _subtitleOverride;
   StreamSubscription<PlayerLog>? _logSubscription;
   StreamSubscription<void>? _sleepTimerSubscription;
   StreamSubscription<bool>? _mediaControlsPlayingSubscription;
@@ -1167,10 +1204,11 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
       if (settingsService.read(SettingsService.subtitleBackgroundOpacity) > 0) {
         await currentPlayer.setProperty('sub-border-style', 'background-box');
       }
+      final configuredAssOverride = settingsService.read(SettingsService.subAssOverride).name;
       await currentPlayer.setProperty(
         'sub-ass-override',
         VideoFilterManager.subtitleAssOverrideForPlayer(
-          settingsService.read(SettingsService.subAssOverride).name,
+          configuredAssOverride,
           layerScaled: VideoFilterManager.platformScalesVideoLayer,
         ),
       );
@@ -1284,14 +1322,13 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
       }
 
       final customMpvConfig = SettingsService.parseMpvConfigText(settingsService.read(SettingsService.mpvConfigText));
-      for (final entry in customMpvConfig.entries) {
-        try {
-          await currentPlayer.setProperty(entry.key, entry.value);
-          appLogger.d('Applied custom MPV property: ${entry.key}=${entry.value}');
-        } catch (e) {
-          appLogger.w('Failed to set MPV property ${entry.key}', error: e);
-        }
-      }
+      _subtitleOverride?.dispose();
+      await applyCustomMpvConfigWithSubtitleOverride(
+        player: currentPlayer,
+        configuredAssOverride: configuredAssOverride,
+        customMpvConfig: customMpvConfig,
+        onCoordinator: (coordinator) => _subtitleOverride = coordinator,
+      );
 
       // Unity, always. A boost above it is a gain stage in the loudness chain
       // (`AudioLoudness.boostPercent`), where the limiter can still see it;
@@ -1582,6 +1619,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
     _bufferingSubscription?.cancel();
     _trackManager?.dispose();
     _audioOutput?.dispose();
+    _subtitleOverride?.dispose();
     _positionSubscription?.cancel();
     _playbackRestartSubscription?.cancel();
     _backendSwitchedSubscription?.cancel();

@@ -30,6 +30,30 @@ String? provingGuid(String? guid) {
   return guid!.trim().toLowerCase().startsWith('local://') ? null : guid.trim();
 }
 
+/// A copy of an episode, a season or a series, and the episode list of its
+/// server.
+typedef ListedCopy = ({MediaItem item, SourceEpisodes? list});
+
+/// The copies one mark reaches, in the order they were picked. Whoever picks
+/// the next one compares it with those before it and adds it in one go: two
+/// that contradict each other must not both get the mark.
+extension ReachedCopies on List<ListedCopy> {
+  /// What was picked before [item], or everything when it is not in here yet.
+  Iterable<ListedCopy> before(MediaItem item) => takeWhile((c) => c.item.globalKey != item.globalKey);
+
+  void pick(MediaItem item, SourceEpisodes? list) {
+    if (every((c) => c.item.globalKey != item.globalKey)) add((item: item, list: list));
+  }
+
+  /// Whether [item] can be the episode the ones before it are.
+  bool fitsEpisode(MediaItem item, SourceEpisodes? list) =>
+      before(item).every((c) => SourceEpisodes.match(c.item, c.list, item, list) != EpisodeMatch.different);
+
+  /// Whether the seasons in [list], of [item], are numbered like those before.
+  bool fitsNumbering(MediaItem item, SourceEpisodes list) =>
+      before(item).every((c) => c.list?.numberedLike(list) ?? true);
+}
+
 /// Decides whether two sources are one title, on a shared guid or provider
 /// number. Reads what a source does not carry itself, once per source, from a
 /// server [clientFor] hands out.
@@ -60,13 +84,23 @@ class UnifiedCopyProof {
   /// episode lists. Null when either does not answer: nothing is marked on a
   /// guess, and the viewer can be told it was not.
   Future<bool?> numberedAlike(UnifiedMediaSource a, UnifiedMediaSource b, SourceEpisodeIndex index) async {
-    Future<SourceEpisodes?> read(UnifiedMediaSource source) async {
-      final client = clientFor(source.serverId);
-      return client == null ? index.loaded(source) : index.of(source, client);
-    }
-
-    final (mine, theirs) = await (read(a), read(b)).wait;
+    final (mine, theirs) = await (_listOf(a, index), _listOf(b, index)).wait;
     return mine == null || theirs == null ? null : mine.numberedLike(theirs);
+  }
+
+  /// Whether the episode groups [a] and [b] are one episode. Reads the episode
+  /// lists only when the two rows do not decide it: they can show that the
+  /// number moved. A list that does not answer leaves the number as it stands.
+  Future<EpisodeMatch> matchEpisode(UnifiedMediaSource a, UnifiedMediaSource b, SourceEpisodeIndex index) async {
+    final match = matchEpisodes(a.item, b.item);
+    if (match != EpisodeMatch.unknown) return match;
+    final (mine, theirs) = await (_listOf(a, index), _listOf(b, index)).wait;
+    return SourceEpisodes.match(a.item, mine, b.item, theirs);
+  }
+
+  Future<SourceEpisodes?> _listOf(UnifiedMediaSource source, SourceEpisodeIndex index) async {
+    final client = clientFor(source.serverId);
+    return client == null ? index.loaded(source) : index.of(source, client);
   }
 
   /// An episode's guid names that episode, and each server has its own.
@@ -95,6 +129,28 @@ class UnifiedCopyProof {
       return null;
     }
   }
+}
+
+/// What a mark on a season reaches of [season], its copy on the server of
+/// [theirs]: the season, or only the episodes [mine] holds as well. Leaves out
+/// what contradicts one of [others], the copies this mark already reaches.
+/// Nothing when a list is missing: that is no proof that all of it is shared.
+List<MediaItem> sharedPartOfSeason(
+  MediaItem season,
+  SourceEpisodes? mine,
+  SourceEpisodes? theirs, {
+  Iterable<ListedCopy> others = const [],
+}) {
+  final number = season.index;
+  if (number == null || mine == null || theirs == null) return const [];
+  final part = theirs.sharedOfSeason(number, mine);
+  final episodes = part ?? [...theirs.all.where((e) => e.parentIndex == number)];
+  final fitting = [
+    for (final other in others)
+      if (other.list case final list?) {for (final e in theirs.beside(list)) e.id},
+  ];
+  final kept = [...episodes.where((e) => episodeCoordinateOf(e) == null || fitting.every((ids) => ids.contains(e.id)))];
+  return part == null && kept.length == episodes.length ? [season] : kept;
 }
 
 /// The seasons of [copy] that [show] holds too, Specials left out. Empty when

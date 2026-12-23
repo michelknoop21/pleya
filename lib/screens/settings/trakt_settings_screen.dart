@@ -10,6 +10,7 @@ import '../../services/trackers/tracker_constants.dart';
 import '../../services/trakt/trakt_scrobble_service.dart';
 import '../../services/trakt/trakt_sync_service.dart';
 import '../../utils/dialogs.dart';
+import '../../utils/snackbar_helper.dart';
 import '../../widgets/device_code_dialog.dart';
 import '../../widgets/settings_page.dart';
 import 'tracker_account_settings_body.dart';
@@ -62,7 +63,7 @@ class TraktSettingsScreen extends StatelessWidget {
       isDestructive: true,
     );
     if (!confirmed) return;
-    await account.disconnect();
+    if (!await account.disconnect()) showMainSnackBar(t.trakt.disconnectUnconfirmed);
     // build()'s post-frame handler pops the screen once the provider rebuilds
     // with isConnected == false — don't pop here too.
   }

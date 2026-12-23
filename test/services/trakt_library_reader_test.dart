@@ -62,8 +62,8 @@ void main() {
       });
       await client.getWatched(shows: true);
       await client.getWatched(shows: false);
-      expect(paths[0], contains('/sync/watched/shows?extended=noseasons'));
-      expect(paths[1], endsWith('/sync/watched/movies'));
+      expect(paths[0], endsWith('/sync/watched/shows?extended=noseasons&page=1&limit=250'));
+      expect(paths[1], contains('/sync/watched/movies?page=1&limit=250'));
       client.dispose();
     });
 
@@ -93,6 +93,7 @@ void main() {
       final client = _client((r) async => http.Response('<html>blocked</html>', 200));
       await expectLater(client.getWatched(shows: false), throwsA(isA<TrackerApiException>()));
       await expectLater(client.getWatchlist(shows: true), throwsA(isA<TrackerApiException>()));
+      await expectLater(client.getRatings('movies'), throwsA(isA<TrackerApiException>()));
       client.dispose();
     });
 
@@ -105,6 +106,150 @@ void main() {
       await client.getWatchlist(shows: false, limit: 20);
       expect(uri.path, '/sync/watchlist/movies/added/desc');
       expect(uri.queryParameters['limit'], '20');
+      client.dispose();
+    });
+  });
+
+  group('TraktClient reads every page', () {
+    /// Trakt as documented: [cap] is the page size it lowers the asked limit
+    /// to, and the headers carry the counts.
+    Future<http.Response> Function(http.Request) trakt(
+      int total, {
+      int cap = 250,
+      List<int>? pages,
+      http.Response? Function(int page)? on,
+    }) => (r) async {
+      final page = int.parse(r.url.queryParameters['page'] ?? '1');
+      final asked = int.parse(r.url.queryParameters['limit'] ?? '100');
+      final size = asked < cap ? asked : cap;
+      pages?.add(page);
+      final override = on?.call(page);
+      if (override != null) return override;
+      return http.Response(
+        json.encode([
+          for (var i = (page - 1) * size; i < page * size && i < total; i++)
+            {..._movie('T$i', 2000, tmdb: i + 1), 'rating': 7},
+        ]),
+        200,
+        headers: {
+          'x-pagination-page': '$page',
+          'x-pagination-limit': '$size',
+          'x-pagination-page-count': '${(total / size).ceil()}',
+          'x-pagination-item-count': '$total',
+        },
+      );
+    };
+
+    for (final (total, cap, expected) in [
+      (0, 250, [1]),
+      (101, 250, [1]),
+      (101, 100, [1, 2]),
+      (250, 250, [1]),
+      (251, 250, [1, 2]),
+      (251, 100, [1, 2, 3]),
+    ]) {
+      test('$total items at a page size of $cap', () async {
+        final watched = <int>[];
+        final ratings = <int>[];
+        final a = _client(trakt(total, cap: cap, pages: watched));
+        final b = _client(trakt(total, cap: cap, pages: ratings));
+        expect({for (final t in await a.getWatched(shows: false)) t.ids.tmdb}, {for (var i = 1; i <= total; i++) i});
+        expect(await b.getRatings('movies'), hasLength(total));
+        expect(watched, expected);
+        expect(ratings, expected);
+        a.dispose();
+        b.dispose();
+      });
+    }
+
+    for (final (name, broken) in [
+      ('a server error', http.Response('boom', 500)),
+      ('a rate limit', http.Response('', 429, headers: {'retry-after': '10'})),
+      ('a block page', http.Response('<html>', 200)),
+      (
+        'an empty page',
+        http.Response('[]', 200, headers: {'x-pagination-page-count': '3', 'x-pagination-item-count': '600'}),
+      ),
+    ]) {
+      test('$name halfway throws and asks no further page', () async {
+        final pages = <int>[];
+        final client = _client(trakt(600, pages: pages, on: (page) => page == 2 ? broken : null));
+        await expectLater(client.getWatched(shows: false), throwsA(isA<Exception>()));
+        await expectLater(client.getRatings('movies'), throwsA(isA<Exception>()));
+        expect(pages, [1, 2, 1, 2]);
+        client.dispose();
+      });
+    }
+
+    test('an older total on an earlier page does not make a complete list unreadable', () async {
+      final whole = trakt(501);
+      final client = _client((r) async {
+        final res = await whole(r);
+        if (r.url.queryParameters['page'] == '3') return res;
+        return http.Response(res.body, 200, headers: {...res.headers, 'x-pagination-item-count': '498'});
+      });
+      expect(await client.getRatings('movies'), hasLength(501));
+      client.dispose();
+    });
+
+    test('fewer entries than the last page counts is not a complete list', () async {
+      for (final (total, headers) in [
+        (1, {'x-pagination-page-count': '1', 'x-pagination-item-count': '900'}),
+        (251, {'x-pagination-item-count': '252'}),
+      ]) {
+        final part = trakt(total);
+        final client = _client((r) async {
+          final res = await part(r);
+          return http.Response(res.body, 200, headers: {...res.headers, ...headers});
+        });
+        await expectLater(client.getRatings('movies'), throwsA(isA<TrackerApiException>()));
+        client.dispose();
+      }
+    });
+
+    test('a page count beyond the ceiling stops after the first page', () async {
+      final pages = <int>[];
+      final client = _client(trakt(1000000, pages: pages));
+      await expectLater(client.getRatings('movies'), throwsA(isA<TrackerApiException>()));
+      expect(pages, [1]);
+      client.dispose();
+    });
+
+    test('a route that ignores the parameters is read once, without duplicates', () async {
+      final whole = json.encode([for (var i = 1; i <= 251; i++) _movie('T$i', 2000, tmdb: i)]);
+      final client = _client((r) async => http.Response(whole, 200));
+      expect(await client.getRatings('movies'), hasLength(251));
+      client.dispose();
+    });
+
+    test('pages without headers are read until one is empty, and not forever', () async {
+      var asked = 0;
+      var last = 3;
+      final client = _client((r) async {
+        asked++;
+        final page = int.parse(r.url.queryParameters['page']!);
+        return http.Response(json.encode(page > last ? [] : [_movie('T$page', 2000, tmdb: page)]), 200);
+      });
+      expect(await client.getRatings('movies'), hasLength(3));
+      expect(asked, 4);
+      asked = 0;
+      last = 1 << 30;
+      await expectLater(client.getRatings('movies'), throwsA(isA<TrackerApiException>()));
+      expect(asked, 100);
+      client.dispose();
+    });
+
+    test('the reader keeps its last good list when a later page fails', () async {
+      var failing = false;
+      var clock = DateTime(2026, 12, 22, 12);
+      final client = _client(trakt(251, on: (page) => failing && page == 2 ? http.Response('boom', 500) : null));
+      final reader = TraktLibraryReader(clientOf: () => client, userOf: () => 'u1', now: () => clock);
+      expect((await reader.seen(expectUser: 'u1'))!.movies, hasLength(251));
+      failing = true;
+      clock = clock.add(const Duration(minutes: 20));
+      expect((await reader.seen(expectUser: 'u1'))!.movies, hasLength(251));
+      reader.reset();
+      expect(await reader.seen(expectUser: 'u1'), isNull);
       client.dispose();
     });
   });
@@ -125,7 +270,11 @@ void main() {
       client = _client((r) async {
         calls++;
         if (failing) return http.Response('boom', 500);
-        return http.Response(json.encode([_movie('Dune', 2021, imdb: 'tt1160419')]), 200);
+        return http.Response(
+          json.encode([_movie('Dune', 2021, imdb: 'tt1160419')]),
+          200,
+          headers: {'x-pagination-page-count': '1', 'x-pagination-item-count': '1'},
+        );
       });
       reader = TraktLibraryReader(clientOf: () => client, userOf: () => user, now: () => clock);
     });

@@ -600,6 +600,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     setStateIfMounted(() {});
 
     if (event.changeType == WatchStateChangeType.progressUpdate && event.isNowWatched != true) return;
+    if (event.moreToCome) return;
 
     if (widget.isOffline) {
       if (_metadata.isShow) {

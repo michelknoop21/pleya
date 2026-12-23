@@ -1362,6 +1362,7 @@
     "connectedAs": "Conectado como @${username}",
     "disconnectConfirm": "¿Desconectar cuenta de Trakt?",
     "disconnectConfirmBody": "Pleya dejará de enviar eventos a Trakt. Puedes reconectar cuando quieras.",
+    "disconnectUnconfirmed": "Desconectado en Pleya, pero Trakt no lo confirmó. Si hace falta, elimina Pleya en los ajustes de Trakt.",
     "scrobble": "Scrobbling en tiempo real",
     "scrobbleDescription": "Enviar eventos de reproducción, pausa y parada a Trakt durante la reproducción.",
     "watchedSync": "Sincronizar estado de visto",
@@ -1683,6 +1684,9 @@
     "controls": "Controles",
     "diagnostics": "Diagnóstico",
     "activeProfile": "Perfil activo"
+  },
+  "seerr": {
+    "blocklisted": "Bloqueado"
   },
   "assistant": {
     "ends": {

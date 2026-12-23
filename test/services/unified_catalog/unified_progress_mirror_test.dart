@@ -9,7 +9,9 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pleya/database/app_database.dart';
 import 'package:pleya/media/ids.dart';
+import 'package:pleya/media/media_backend.dart';
 import 'package:pleya/media/media_item.dart';
+import 'package:pleya/media/media_kind.dart';
 import 'package:pleya/media/unified/canonical_media_identity.dart';
 import 'package:pleya/media/unified/source_coverage_state.dart';
 import 'package:pleya/media/unified/unified_media_source.dart';
@@ -17,6 +19,7 @@ import 'package:pleya/media/unified/unified_route_context.dart';
 import 'package:pleya/services/multi_server_manager.dart';
 import 'package:pleya/services/offline_watch_sync_service.dart';
 import 'package:pleya/services/plex_api_cache.dart';
+import 'package:pleya/services/unified_catalog/unified_copy_proof.dart';
 import 'package:pleya/services/unified_catalog/unified_progress_mirror.dart';
 import 'package:pleya/services/unified_catalog/unified_title_playback.dart';
 import 'package:pleya/utils/external_ids.dart';
@@ -91,6 +94,38 @@ void main() {
 
     expect(other.positions, [50 * 60000]);
     expect(await queue.getPendingSyncCount(), 0, reason: 'a write that landed leaves no row');
+  });
+
+  // The page knew b, the lookup finds c. What plays says nothing about itself,
+  // and the other two prove that they have another episode at this number.
+  test('two rounds do not bring one position to two different episodes', () async {
+    final (b, c) = (MirrorServer('other'), MirrorServer('third'));
+    manager
+      ..debugRegisterClientForTesting(b)
+      ..debugRegisterClientForTesting(c);
+    MediaItem episode(String server, [int? tmdb]) => MediaItem(
+      id: 'film',
+      backend: MediaBackend.jellyfin,
+      kind: MediaKind.episode,
+      serverId: server,
+      parentIndex: 1,
+      index: 1,
+      durationMs: 7200000,
+      raw: {
+        if (tmdb != null) 'ProviderIds': {'Tmdb': '$tmdb'},
+      },
+    );
+    final played = episode('playing');
+
+    await UnifiedProgressMirror(
+      queue: queue,
+      playing: played,
+      known: mirror([played, episode('other', 1)], playing: 'playing').known,
+      find: () async => mirror([played, episode('third', 2)], playing: 'playing').known,
+    ).write(const Duration(minutes: 50), const Duration(hours: 2), watched: false);
+
+    expect(b.positions, [50 * 60000]);
+    expect(c.positions, isEmpty);
   });
 
   test('a source that is not reachable keeps the write for when it is back', () async {
@@ -290,7 +325,7 @@ void main() {
 
 class _ThrowingTitle implements UnifiedTitlePlayback {
   @override
-  Future<List<MediaItem>> copiesOf(MediaItem item) async => throw StateError('no lists');
+  Future<List<MediaItem>> copiesOf(MediaItem item, {List<ListedCopy>? reached}) async => throw StateError('no lists');
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

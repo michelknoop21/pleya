@@ -176,7 +176,8 @@ class _LibraryBrowseTabState extends BaseLibraryTabState<MediaItem, LibraryBrows
 
   @override
   void onWatchStateChanged(WatchStateEvent event) {
-    if (event.changeType == WatchStateChangeType.progressUpdate ||
+    if (event.moreToCome ||
+        event.changeType == WatchStateChangeType.progressUpdate ||
         event.changeType == WatchStateChangeType.removedFromContinueWatching) {
       return;
     }
