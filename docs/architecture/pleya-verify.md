@@ -99,7 +99,11 @@ Elke run schrijft een evidencebundel naar `.build/pleya-verify/<run-id>/`
 (`pleya_verify/runner/lib/src/engine/evidence_bundle.dart`): `manifest.json`, `report.md`,
 `scenario.resolved.yaml` (de scenario-tekst zoals daadwerkelijk uitgevoerd, na
 placeholder-resolutie), `focus-trace.json`, `app.log`, `driver.log`, `fixture/requests.jsonl`,
-plus `screenshots/*.png` en `ui-tree/*.json` per `snapshot:`-stap. Alles wat naar de bundel
+plus `screenshots/*.png` en `ui-tree/*.json` per `snapshot:`-stap. Kreeg een poll van `wait_until`
+binnen de clientdeadline geen antwoord van de app, dan staat er ook `stall-diagnosis.txt` in
+(processtatus en een stackmonster van het app-proces, alleen macOS en de iOS-simulator, zie
+`pleya_verify/runner/lib/src/driver/app_stall_diagnosis.dart`) en draagt de stap in het manifest
+`app_silence_ms`. Alles wat naar de bundel
 geschreven wordt loopt door dezelfde redactie als de app zelf (`LogRedactionManager.redact()` aan
 de appkant, een geport equivalent aan de runnerkant, gedeelde testvectoren in
 `pleya_verify/redact/SPEC.md`), zodat een bundel die ooit gedeeld wordt geen sessietoken of

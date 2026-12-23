@@ -193,6 +193,30 @@ class FakeDriver implements VerificationDriver {
       tapPoints.add((x: x, y: y, holdMs: hold?.inMilliseconds));
 }
 
+/// A [FakeDriver] that can describe its app process, the way the macOS and
+/// iOS simulator drivers do with `ps` and `sample`.
+class DiagnosingDriver extends FakeDriver implements AppStallDiagnosing {
+  DiagnosingDriver({
+    super.readyScreens,
+    super.failWaitUntil,
+    super.stalledScreenPolls,
+    this.diagnosisThrows = false,
+    this.diagnosisTakes = Duration.zero,
+  });
+
+  final bool diagnosisThrows;
+  final Duration diagnosisTakes;
+  int diagnoses = 0;
+
+  @override
+  Future<String> diagnoseAppStall() async {
+    diagnoses++;
+    await Future<void>.delayed(diagnosisTakes);
+    if (diagnosisThrows) throw StateError('sample: cannot examine process 4242');
+    return 'Call graph:\n  2400 Thread_1  DispatchQueue_1: com.apple.main-thread\n';
+  }
+}
+
 /// A row of focusables and a remote that moves through it, so the walk
 /// dispatch can be proven without a simulator.
 ///
@@ -602,6 +626,119 @@ void main() {
     expect(result.passed, isFalse);
     expect(result.failureMessage, contains('wait_until timed out after 300ms'));
     expect(result.failureMessage, contains('GET /v1/screens did not answer'));
+  });
+
+  group('app stall diagnosis (A-01)', () {
+    Future<ScenarioRunResult> run(FakeDriver driver, String steps) {
+      final source = 'name: fixture.stall_diagnosis\ntarget: macos\nsteps:\n$steps';
+      return runScenario(
+        scenario: parseScenarioString(source, sourcePath: 'inline.yaml'),
+        scenarioSource: source,
+        driver: driver,
+        repoRoot: repoRoot,
+      );
+    }
+
+    File diagnosisFile(ScenarioRunResult result) => File('${result.bundleDir.path}/stall-diagnosis.txt');
+    String driverLogOf(ScenarioRunResult result) => File('${result.bundleDir.path}/driver.log').readAsStringSync();
+    Map<String, Object?> firstStep(ScenarioRunResult result) {
+      final manifest = jsonDecode(File('${result.bundleDir.path}/manifest.json').readAsStringSync()) as Map;
+      return ((manifest['steps'] as List).first as Map).cast<String, Object?>();
+    }
+
+    test('a poll that ran into the client deadline is diagnosed exactly once and the run still passes', () async {
+      final driver = DiagnosingDriver(stalledScreenPolls: 3);
+      final result = await run(driver, '  - wait_until: {id: screen.main, timeout: 2000}\n');
+
+      expect(result.passed, isTrue, reason: result.failureMessage);
+      expect(driver.diagnoses, 1);
+      expect(diagnosisFile(result).readAsStringSync(), contains('com.apple.main-thread'));
+      expect(driverLogOf(result), contains('stall diagnosis: written to stall-diagnosis.txt'));
+      // The measured silence, also in a run that passed: three polls and the
+      // two pauses of 150 ms between them.
+      expect(firstStep(result)['app_silence_ms'], greaterThanOrEqualTo(300));
+      expect(firstStep(result)['app_silence_ended'], isTrue);
+      expect(driverLogOf(result), contains('the app did not answer for'));
+    });
+
+    test('an ordinary mismatch is not diagnosed', () async {
+      final driver = DiagnosingDriver(readyScreens: const {}, failWaitUntil: true);
+      final result = await run(driver, '  - wait_until: {id: screen.main, timeout: 300}\n');
+
+      expect(result.passed, isFalse);
+      expect(result.failureMessage, contains('wait_until timed out after 300ms'));
+      expect(driver.diagnoses, 0);
+      expect(diagnosisFile(result).existsSync(), isFalse);
+      expect(firstStep(result).containsKey('app_silence_ms'), isFalse);
+      expect(driverLogOf(result), isNot(contains('stall diagnosis')));
+    });
+
+    test('a wait that only ever stalls fails with the same message and one diagnosis', () async {
+      final driver = DiagnosingDriver(stalledScreenPolls: 1 << 20);
+      final result = await run(driver, '  - wait_until: {id: screen.main, timeout: 300}\n');
+
+      expect(result.passed, isFalse);
+      expect(
+        result.failureMessage,
+        'Bad state: wait_until timed out after 300ms: {id: screen.main, timeout: 300} '
+        '(last: VerifyClientTimeoutException: GET /v1/screens did not answer within 0:00:10.000000)',
+      );
+      expect(driver.diagnoses, 1);
+      expect(diagnosisFile(result).existsSync(), isTrue);
+      expect(firstStep(result)['app_silence_ms'], greaterThanOrEqualTo(300));
+      expect(firstStep(result)['app_silence_ended'], isFalse);
+      expect(driverLogOf(result), contains('was still silent when the step ended'));
+    });
+
+    test('one diagnosis per scenario, however many waits stall', () async {
+      final driver = DiagnosingDriver(stalledScreenPolls: 1);
+      driver.onPress = (_, _) => driver.stalledScreenPolls = 1;
+      final result = await run(
+        driver,
+        '  - wait_until: {id: screen.main, timeout: 2000}\n'
+        '  - press: select\n'
+        '  - wait_until: {id: screen.main, timeout: 2000}\n',
+      );
+
+      expect(result.passed, isTrue, reason: result.failureMessage);
+      expect(driver.stalledScreenPolls, 0, reason: 'the second wait has to have stalled too');
+      expect(driver.diagnoses, 1);
+    });
+
+    test('a diagnosis that throws is logged and changes neither a pass nor a failure', () async {
+      final passing = DiagnosingDriver(stalledScreenPolls: 1, diagnosisThrows: true);
+      final passed = await run(passing, '  - wait_until: {id: screen.main, timeout: 2000}\n');
+      expect(passed.passed, isTrue, reason: passed.failureMessage);
+      expect(passing.diagnoses, 1);
+      expect(diagnosisFile(passed).existsSync(), isFalse);
+      expect(driverLogOf(passed), contains('stall diagnosis: failed and ignored'));
+      expect(driverLogOf(passed), contains('cannot examine process 4242'));
+
+      final failing = DiagnosingDriver(stalledScreenPolls: 1 << 20, diagnosisThrows: true);
+      final failed = await run(failing, '  - wait_until: {id: screen.main, timeout: 300}\n');
+      expect(failed.passed, isFalse);
+      expect(failed.failureMessage, startsWith('Bad state: wait_until timed out after 300ms'));
+      expect(failed.failureMessage, isNot(contains('cannot examine process')));
+    });
+
+    test('a slow diagnosis does not use up the budget of the wait', () async {
+      // One stalled poll, then the app answers. The diagnosis takes longer
+      // than the whole timeout: a wait that sat behind it would be past its
+      // deadline before the second poll.
+      final driver = DiagnosingDriver(stalledScreenPolls: 1, diagnosisTakes: const Duration(milliseconds: 900));
+      final result = await run(driver, '  - wait_until: {id: screen.main, timeout: 500}\n');
+
+      expect(result.passed, isTrue, reason: result.failureMessage);
+      expect(diagnosisFile(result).existsSync(), isTrue, reason: 'the step waits for the diagnosis before it ends');
+    });
+
+    test('a driver without the capability is left alone and the outcome stands', () async {
+      final result = await run(FakeDriver(stalledScreenPolls: 1), '  - wait_until: {id: screen.main, timeout: 2000}\n');
+
+      expect(result.passed, isTrue, reason: result.failureMessage);
+      expect(diagnosisFile(result).existsSync(), isFalse);
+      expect(driverLogOf(result), contains('stall diagnosis: not available for target macos'));
+    });
   });
 
   test('wait_until with state waits for that state, not only for the node (VERIFY-WAIT1)', () async {

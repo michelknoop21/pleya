@@ -57,7 +57,11 @@ dart run bin/verify.dart run ../scenarios/<name>.yaml --json
   a `wait_until` timed out. `bundle_dir` points at the evidence bundle
   (`.build/pleya-verify/<run-id>/`): `report.md`, `manifest.json`, `scenario.resolved.yaml`,
   `focus-trace.json`, `app.log`, `driver.log`, `fixture/requests.jsonl`, plus `screenshots/*.png`
-  and `ui-tree/*.json` per `snapshot:` step.
+  and `ui-tree/*.json` per `snapshot:` step. When a `wait_until` poll got no answer from the app
+  within the client deadline, the bundle also has `stall-diagnosis.txt` (process state and a stack
+  sample of the app, macOS and iOS simulator only) and the step in `manifest.json` carries
+  `app_silence_ms`. That file is evidence about the app, never a verdict; its absence means no such
+  stall was seen.
   Read the bundle before concluding anything; a `FAILED` result without opening `report.md` and the
   relevant screenshot is a guess, not a finding.
 - `ERROR`: the scenario never ran (missing file, parse/validation error, no driver for that
