@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:pleya_verify_runner/src/driver/instance_discovery.dart';
 import 'package:pleya_verify_runner/src/driver/verification_driver.dart';
 import 'package:pleya_verify_runner/src/engine/run_scenario.dart';
@@ -206,6 +209,22 @@ class DiagnosingDriver extends FakeDriver implements AppStallDiagnosing {
 
   final bool diagnosisThrows;
   final Duration diagnosisTakes;
+
+  /// What the app's `/v1/health` answers, call by call; the last one repeats.
+  /// Null means no client at all, as in [FakeDriver].
+  List<Future<http.Response> Function()>? health;
+  int healthCalls = 0;
+
+  @override
+  VerifyClient? get client {
+    final answers = health;
+    if (answers == null) return null;
+    return VerifyClient(
+      baseUri: Uri.parse('http://127.0.0.1:47319'),
+      httpClient: MockClient((_) => answers[healthCalls++ < answers.length ? healthCalls - 1 : answers.length - 1]()),
+    );
+  }
+
   int diagnoses = 0;
   bool diagnosisDone = false;
 
@@ -769,6 +788,124 @@ void main() {
       expect(result.passed, isTrue, reason: result.failureMessage);
       expect(diagnosisFile(result).existsSync(), isFalse);
       expect(driverLogOf(result), contains('stall diagnosis: not available for target macos'));
+    });
+  });
+
+  group('app frame stats on a failed wait_until (A-01)', () {
+    Future<http.Response> Function() healthWith(Map<String, Object?>? frames) =>
+        () async =>
+            http.Response(jsonEncode({'protocolVersion': 1, 'port': 47319, 'booted': true, 'frames': ?frames}), 200);
+    Map<String, Object?> frames(int built, {bool scheduled = false, bool enabled = true, String state = 'resumed'}) => {
+      'available': true,
+      'built': built,
+      'rasterized': built - 6,
+      'lifecycleState': state,
+      'framesEnabled': enabled,
+      'hasScheduledFrame': scheduled,
+    };
+
+    Future<ScenarioRunResult> run(FakeDriver driver, {int timeout = 300}) {
+      final source =
+          'name: fixture.frames\ntarget: macos\nsteps:\n  - wait_until: {id: screen.main, timeout: $timeout}\n';
+      return runScenario(
+        scenario: parseScenarioString(source, sourcePath: 'inline.yaml'),
+        scenarioSource: source,
+        driver: driver,
+        repoRoot: repoRoot,
+      );
+    }
+
+    Map<String, Object?> firstStep(ScenarioRunResult result) {
+      final manifest = jsonDecode(File('${result.bundleDir.path}/manifest.json').readAsStringSync()) as Map;
+      return ((manifest['steps'] as List).first as Map).cast<String, Object?>();
+    }
+
+    const plainFailure = 'Bad state: wait_until timed out after 300ms: {id: screen.main, timeout: 300}';
+
+    test('an app that answered but drew nothing: both readings in the message and the manifest, one sample', () async {
+      final driver = DiagnosingDriver(readyScreens: const {}, failWaitUntil: true)
+        ..health = [healthWith(frames(812)), healthWith(frames(812, scheduled: true))];
+      final result = await run(driver);
+
+      expect(result.passed, isFalse);
+      expect(
+        result.failureMessage,
+        '$plainFailure [app frames: built 812 -> 812, rasterized 806 -> 806, lifecycle resumed -> resumed, '
+        'framesEnabled true -> true, hasScheduledFrame false -> true]',
+      );
+      final recorded = firstStep(result)['app_frames'] as Map;
+      expect((recorded['start'] as Map)['built'], 812);
+      expect((recorded['end'] as Map)['hasScheduledFrame'], isTrue);
+      expect(driver.diagnoses, 1, reason: 'a frame was wanted and none was built: that is worth a sample');
+      expect(File('${result.bundleDir.path}/stall-diagnosis.txt').existsSync(), isTrue);
+    });
+
+    test('frames switched off by the platform also counts as standing still', () async {
+      final driver = DiagnosingDriver(readyScreens: const {}, failWaitUntil: true)
+        ..health = [healthWith(frames(40, enabled: false, state: 'paused'))];
+      final result = await run(driver);
+
+      expect(result.failureMessage, contains('lifecycle paused -> paused, framesEnabled false -> false'));
+      expect(driver.diagnoses, 1);
+    });
+
+    test('an app that kept drawing is reported and not sampled', () async {
+      final driver = DiagnosingDriver(readyScreens: const {}, failWaitUntil: true)
+        ..health = [healthWith(frames(812)), healthWith(frames(1290, scheduled: true))];
+      final result = await run(driver);
+
+      expect(result.passed, isFalse);
+      expect(result.failureMessage, contains('built 812 -> 1290'));
+      expect(driver.diagnoses, 0);
+    });
+
+    test('an idle app that wanted no frame is reported and not sampled', () async {
+      final driver = DiagnosingDriver(readyScreens: const {}, failWaitUntil: true)..health = [healthWith(frames(812))];
+      final result = await run(driver);
+
+      expect(result.failureMessage, contains('built 812 -> 812'));
+      expect(result.failureMessage, contains('hasScheduledFrame false -> false'));
+      expect(driver.diagnoses, 0);
+    });
+
+    test('an app without the field fails with the message it always had', () async {
+      final driver = DiagnosingDriver(readyScreens: const {}, failWaitUntil: true)..health = [healthWith(null)];
+      final result = await run(driver);
+
+      expect(result.failureMessage, plainFailure);
+      expect(firstStep(result).containsKey('app_frames'), isFalse);
+      expect(driver.diagnoses, 0);
+    });
+
+    test('a health call that fails is swallowed and the failure stands as it was', () async {
+      final driver = DiagnosingDriver(readyScreens: const {}, failWaitUntil: true)
+        ..health = [() async => throw const SocketException('Connection refused')];
+      final result = await run(driver);
+
+      expect(result.passed, isFalse);
+      expect(result.failureMessage, plainFailure);
+      expect(driver.healthCalls, 2, reason: 'asked at the start and at the end');
+    });
+
+    test('one reading missing is named as that', () async {
+      final driver = DiagnosingDriver(readyScreens: const {}, failWaitUntil: true)
+        ..health = [() async => throw const SocketException('Connection refused'), healthWith(frames(9))];
+      final result = await run(driver);
+
+      expect(result.failureMessage, contains('built n/a -> 9'));
+      expect(driver.diagnoses, 0, reason: 'one reading cannot show that nothing was drawn');
+    });
+
+    test('a wait that passes neither waits for the health call nor changes', () async {
+      // The health call never answers. A wait that sat behind it would not
+      // finish inside its own timeout, let alone in the time asserted here.
+      final driver = DiagnosingDriver()..health = [() => Completer<http.Response>().future];
+      final watch = Stopwatch()..start();
+      final result = await run(driver, timeout: 500);
+
+      expect(result.passed, isTrue, reason: result.failureMessage);
+      expect(watch.elapsedMilliseconds, lessThan(1500));
+      expect(firstStep(result).containsKey('app_frames'), isFalse);
     });
   });
 

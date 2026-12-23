@@ -106,7 +106,13 @@ binnen de clientdeadline geen antwoord van de app, dan staat er ook `stall-diagn
 `app_silence_ms`. Ontbreekt het bestand, dan bewijst dat niets: tvOS heeft geen diagnose, een
 diagnose kan mislukken, en een stilte buiten `wait_until` of korter dan de clientdeadline wordt
 niet bemonsterd. De diagnose loopt naast de stappen na de wait; alleen het einde van de run wacht
-erop, hooguit ongeveer 40 s. Alles wat naar de bundel
+erop, hooguit ongeveer 40 s. Mislukt een `wait_until`, dan leest de runner aan het begin en het
+eind van die wait het veld `frames` van `/v1/health` (frameteller, `lifecycleState`,
+`framesEnabled`, `hasScheduledFrame`; app-kant in `lib/automation/automation_frame_stats.dart`, die
+alleen meet en zelf nooit een frame aanvraagt) en zet beide standen in de foutmelding en als
+`app_frames` op de stap in het manifest. Stond de teller stil terwijl er een frame was aangevraagd
+of frames uitstonden, dan volgt ook het stackmonster. De uitkomst en het budget van de wait
+veranderen er niet door; een app zonder het veld geeft de oude melding. Alles wat naar de bundel
 geschreven wordt loopt door dezelfde redactie als de app zelf (`LogRedactionManager.redact()` aan
 de appkant, een geport equivalent aan de runnerkant, gedeelde testvectoren in
 `pleya_verify/redact/SPEC.md`), zodat een bundel die ooit gedeeld wordt geen sessietoken of

@@ -68,6 +68,17 @@ dart run bin/verify.dart run ../scenarios/<name>.yaml --json
   runs beside the steps that follow the wait and only the end of the run waits for it (up to about
   40 s), so those steps run against an app that is being sampled. Dart frames in the sample have
   no names (debug build); a thread held in a native call does show that call.
+  A `wait_until` that failed also says what the app drew while the runner waited, at the end of its
+  failure message and as `app_frames` (`start`, `end`) on the step in the manifest:
+  `[app frames: built 812 -> 812, rasterized 806 -> 806, lifecycle resumed -> resumed,
+  framesEnabled true -> true, hasScheduledFrame false -> true]`. Read it before calling a screen
+  slow. `built` unchanged with `hasScheduledFrame true` means the app asked for a frame and got
+  none (vsync or raster, not app logic); `framesEnabled false` means the platform had the app in
+  the background; `built` unchanged with no frame scheduled is an idle app, which is normal; a
+  rising count means the app was drawing and the screen really was not ready. In the first two
+  cases the runner also takes the stack sample described above. The values come from the `frames`
+  field of `/v1/health`; a missing reading shows as `n/a`, and an app without the field leaves the
+  message as it was, which says nothing either way.
   Read the bundle before concluding anything; a `FAILED` result without opening `report.md` and the
   relevant screenshot is a guess, not a finding.
 - `ERROR`: the scenario never ran (missing file, parse/validation error, no driver for that

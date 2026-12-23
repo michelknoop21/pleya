@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -828,6 +829,51 @@ class _AppStallProbe {
   Future<void> settle() async => _running;
 }
 
+/// Ceiling for the one `/v1/health` call that reads the app's frame stats.
+/// Shorter than the client's own: it is asked beside a wait and after one
+/// that already failed, and an app that does not answer it is exactly the
+/// case the stall diagnosis covers.
+const Duration _frameStatsTimeout = Duration(seconds: 3);
+
+/// The `frames` field of the app's `/v1/health`, or null when there is none
+/// to be had: no launched app, an app from before the field existed, a call
+/// that failed or did not answer in time. Never throws, and null is never a
+/// verdict.
+Future<Map<String, Object?>?> _appFrameStats(VerificationDriver driver) async {
+  try {
+    final client = driver.client;
+    if (client == null) return null;
+    final health = await client.health().timeout(_frameStatsTimeout);
+    final frames = health['frames'];
+    return frames is Map ? frames.cast<String, Object?>() : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Whether the app wanted to draw and did not: no frame built between the two
+/// readings while a frame was scheduled, or while the platform had frames
+/// switched off. An idle app that needs no frame also builds none; that is
+/// not standing still, so the count alone does not decide.
+bool framesStoodStill(Map<String, Object?>? start, Map<String, Object?>? end) {
+  if (start == null || end == null) return false;
+  final before = start['built'];
+  final after = end['built'];
+  if (before is! int || after is! int || after != before) return false;
+  return end['hasScheduledFrame'] == true || end['framesEnabled'] == false;
+}
+
+/// The frame stats at the start and the end of a failed wait, as the tail of
+/// its failure message. Empty when neither reading exists, so a run against
+/// an app without the field reads as it always did.
+String describeFrameStats(Map<String, Object?>? start, Map<String, Object?>? end) {
+  if (start == null && end == null) return '';
+  String pair(String key) => '${start == null ? 'n/a' : start[key]} -> ${end == null ? 'n/a' : end[key]}';
+  return ' [app frames: built ${pair('built')}, rasterized ${pair('rasterized')}, '
+      'lifecycle ${pair('lifecycleState')}, framesEnabled ${pair('framesEnabled')}, '
+      'hasScheduledFrame ${pair('hasScheduledFrame')}]';
+}
+
 Future<void> _dispatchWaitUntil(
   ScenarioStep step,
   VerificationDriver driver,
@@ -838,6 +884,9 @@ Future<void> _dispatchWaitUntil(
   final timeoutMs = (args['timeout'] as num).toInt();
   final deadline = DateTime.now().add(Duration(milliseconds: timeoutMs));
   String? lastMismatch;
+  // Asked beside the first poll and read only if the wait fails: no poll and
+  // no passing wait ever waits for it.
+  final framesAtStart = _appFrameStats(driver);
 
   Future<bool> predicate() async {
     if (args['focused'] case final String id) return (await _focusedIds(driver)).contains(id);
@@ -894,8 +943,18 @@ Future<void> _dispatchWaitUntil(
       }
       await Future<void>.delayed(const Duration(milliseconds: 150));
     }
+    // The wait has failed; what follows only describes the failure. Did the
+    // app draw anything while the runner waited? An app that answers every
+    // poll and draws no frame looks like a slow screen in every other field.
+    final framesBefore = await framesAtStart;
+    final framesAfter = await _appFrameStats(driver);
+    if (framesBefore != null || framesAfter != null) {
+      record['app_frames'] = {'start': framesBefore, 'end': framesAfter};
+    }
+    if (framesStoodStill(framesBefore, framesAfter)) stallProbe.start(step);
     throw StateError(
-      'wait_until timed out after ${timeoutMs}ms: $args${lastMismatch == null ? '' : ' (last: $lastMismatch)'}',
+      'wait_until timed out after ${timeoutMs}ms: $args${lastMismatch == null ? '' : ' (last: $lastMismatch)'}'
+      '${describeFrameStats(framesBefore, framesAfter)}',
     );
   } finally {
     final stillSilent = silentSinceMs != null;
