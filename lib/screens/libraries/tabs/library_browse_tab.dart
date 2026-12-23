@@ -59,6 +59,7 @@ import '../sort_bottom_sheet.dart';
 import '../../../widgets/app_icon.dart';
 import '../../../widgets/focusable_list_tile.dart';
 import '../content_state_builder.dart';
+import '../../../media/library_filter_values.dart';
 import '../../../widgets/state_view.dart';
 import '../../../services/storage_service.dart';
 import '../../../services/settings_service.dart';
@@ -776,6 +777,12 @@ class _LibraryBrowseTabState extends BaseLibraryTabState<MediaItem, LibraryBrows
       }
 
       // Notify parent
+      if (!preserveFocus) {
+        _focusOwedAfterFilterSheet = false;
+      } else if (_focusOwedAfterFilterSheet && !_filterSheetOpen) {
+        // The sheet closed while this load was still out.
+        _filterSheetClosed();
+      }
       if (!preserveFocus && widget.onDataLoaded != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           widget.onDataLoaded!();
@@ -1074,17 +1081,41 @@ class _LibraryBrowseTabState extends BaseLibraryTabState<MediaItem, LibraryBrows
       // map for Plex libraries falls through to lazy `getFilterValues`.
       cachedValues: _jellyfinFilterValues.isEmpty ? null : _jellyfinFilterValues,
       onFiltersChanged: _applyFilters,
+      // A value ticked in a category: the sheet stays open for the next one,
+      // so the grid reloads behind it without taking the focus.
+      onFiltersChangedWhileOpen: (filters) => _applyFilters(filters, sheetOpen: true),
+      onClosed: _filterSheetClosed,
     );
   }
 
-  Future<void> _applyFilters(Map<String, String> filters) async {
+  /// Set while a value ticked in the open filter sheet has reloaded the grid
+  /// without the focus pass a filter change normally ends with.
+  bool _focusOwedAfterFilterSheet = false;
+  bool _filterSheetOpen = false;
+
+  /// The sheet is gone: the grid takes the focus a filter change gives it, now
+  /// or when the load that is still running lands.
+  void _filterSheetClosed() {
+    _filterSheetOpen = false;
+    if (!_focusOwedAfterFilterSheet || isLoading) return;
+    _focusOwedAfterFilterSheet = false;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onDataLoaded?.call();
+    });
+  }
+
+  Future<void> _applyFilters(Map<String, String> filters, {bool sheetOpen = false}) async {
     setState(() {
       _selectedFilters = Map.of(filters);
     });
+    if (sheetOpen) {
+      _focusOwedAfterFilterSheet = true;
+      _filterSheetOpen = true;
+    }
 
     // Load before saving: the load raises the loading state in this same frame,
     // so the screen never shows "empty" for a filter set it has not asked yet.
-    unawaited(_loadItems());
+    unawaited(_loadItems(preserveFocus: sheetOpen));
     unawaited(_loadFirstCharacters());
 
     final storage = await StorageService.getInstance();
@@ -1352,7 +1383,8 @@ class _LibraryBrowseTabState extends BaseLibraryTabState<MediaItem, LibraryBrows
   /// a list that is not on screen any more.
   Future<void> _loadFirstCharacters({int? requestId}) async {
     final currentRequestId = requestId ?? ++_firstCharactersRequestId;
-    final filterParams = Map<String, String>.from(_selectedFilters);
+    // This map goes to Plex as it is, so several values become Plex's comma.
+    final filterParams = libraryFiltersForPlexWire(_selectedFilters);
     final typeId = _getGroupingTypeId();
     _firstCharactersAbort?.abort();
     final abort = _firstCharactersAbort = AbortController();
