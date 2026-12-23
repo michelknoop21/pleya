@@ -150,7 +150,12 @@ class HomeRowDraft extends ChangeNotifier {
       (
         key: 'year',
         label: rows.year,
-        value: filters.years.isEmpty ? rows.allYears : (filters.years.toList()..sort()).join(', '),
+        value: filters.years.isEmpty && filters.decades.isEmpty
+            ? rows.allYears
+            : [
+                for (final year in filters.years.toList()..sort()) '$year',
+                for (final decade in filters.decades.toList()..sort()) '${decade}s',
+              ].join(', '),
       ),
       (
         key: 'sources',

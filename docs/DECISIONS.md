@@ -6209,3 +6209,15 @@ Voorheen DEC-XXX (refresh-pogingskenmerk) in broncommentaar en contractmetadata.
 **Decision:** Een opening op een meegegeven filter is een bezoek. Wat de kijker tijdens een bezoek wijzigt, sortering of filter, geldt voor dat bezoek en wordt niet opgeslagen. Wissen keert terug naar de filter van binnenkomst, zonder een bron die sindsdien verdwenen is. De wisknop en de lege staat voor filters verschijnen pas als de kijker zelf iets heeft toegevoegd.
 **Afgewezen:** de beperking van binnenkomst vastzetten zodat ze niet uit te vinken is: dan kan een bezoek aan een Home-rij nooit verbreed worden.
 **Consequences:** Binnen een bezoek op een filter is "geen filters" niet te bereiken; daarvoor opent de kijker het gewone Alle films. Alleen de bibliotheek van binnenkomst uitvinken verandert niets, omdat een lege keuze en wissen voor het scherm hetzelfde zijn; samen met een andere keuze vervalt de beperking wel. De tellers tonen de filter van binnenkomst als actief terwijl er geen wisknop staat.
+
+
+
+## DEC-XXX: De telefoon biedt in de catalogus aan wat het tv-zijpaneel aanbiedt
+
+**Date:** 2026-12-22
+**Status:** accepted (Michel, 22 december 2026: keuze F1 in `docs/plans/2026-12-22-filters-en-sortering/PLAN.md`, volgens de aanbeveling; dat plan staat in PR #758); geldt met de merge van PR #776. Het nummer volgt bij de merge (AGENTS.md); tot dan heet dit besluit in verwijzingen DEC-XXX (één aanbod).
+**Roadmap:** A-06. Wijzigt de inhoud van het bevroren iPhone-beeld `04-filters-sheet.png` en van de sorteersheet: de vorm (rail links, keuzes rechts, Toepassen) blijft, het aanbod niet.
+**Context:** Alle films en Alle series hadden op de telefoon negen vaste sorteringen en zes filtercategorieën; het tv-zijpaneel had dertien sorteervelden, snelle keuzes, decennium en de categorieën die de servers zelf noemen. Dezelfde bibliotheek gaf zo per toestel een ander antwoord op "waarop kan ik filteren".
+**Decision:** Beide schermen tonen het aanbod van `lib/media/library_menu_definition.dart`, versmald tot wat elke deelnemende bron uitvoert (DEC-170) en tot wat de Plex-bibliotheken zelf noemen. Op de telefoon staan de snelle keuzes onder Status. Het gekozen sorteerveld nog eens kiezen draait de richting om.
+**Afgewezen:** de negen benoemde sorteringen aanvullen tot vierentwintig rijen: te lang voor een telefoon, en een tweede lijst naast die van tv.
+**Consequences:** De wizard voor eigen rijen houdt de vijf sorteervelden die hij had, omdat de rijlader de servers niet vraagt wat ze noemen. De drie tv-routes buiten Films en Series en de tv-wizard gebruiken nog het oude paneel; dat is deel 2. De rail heet nog "Status"; een ander woord hoort bij keuze F5.
