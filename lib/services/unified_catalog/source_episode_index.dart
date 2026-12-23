@@ -179,11 +179,13 @@ class SourceEpisodes {
     return _holdsSameFile(a, b, theirsIn) ? EpisodeMatch.same : EpisodeMatch.unknown;
   }
 
-  /// How many rows here hold a file of a size, in bytes.
+  /// How many rows here hold a file of a size, in bytes. A row counts whether
+  /// or not its running time is known: the size alone makes it a second
+  /// candidate for that file.
   late final Map<int, int> _rowsBySize = () {
     final rows = <int, int>{};
     for (final item in _rows) {
-      for (final size in {for (final file in _filesOf(item)) file.size}) {
+      for (final size in _sizesOf(item).toSet()) {
         rows.update(size, (n) => n + 1, ifAbsent: () => 1);
       }
     }
@@ -210,6 +212,16 @@ class SourceEpisodes {
       final size = version.parts.single.sizeBytes ?? 0;
       final ms = version.parts.single.durationMs ?? episode.durationMs ?? 0;
       if (size > 0 && ms > 0) yield (size: size, ms: ms);
+    }
+  }
+
+  /// The sizes of the files of [episode], with or without a running time. A
+  /// version in several parts is left out, as in [_filesOf].
+  static Iterable<int> _sizesOf(MediaItem episode) sync* {
+    for (final version in episode.mediaVersions ?? const <MediaVersion>[]) {
+      if (version.parts.length != 1) continue;
+      final size = version.parts.single.sizeBytes ?? 0;
+      if (size > 0) yield size;
     }
   }
 

@@ -122,6 +122,35 @@ void main() {
       expect(_at(mine, theirs, 1), _unknown);
     });
 
+    test('names no episode when the second row of that size has no running time', () {
+      // A row whose running time the server does not give still shows the
+      // file a second time: the size alone makes it a second candidate.
+      final twice = SourceEpisodes([_ep('a', 1, _ms(44), size: 1000000007), _ep('a', 2, null, size: 1000000007)]);
+      final once = SourceEpisodes([_ep('b', 1, _ms(44), size: 1000000007)]);
+      expect(_at(twice, once, 1), _unknown);
+      expect(_at(once, twice, 1), _unknown);
+    });
+
+    test('leaves out a version in several parts', () {
+      // The size of such a version is spread over its parts, so one part of
+      // it is not the file another server holds whole.
+      MediaItem split(String server) => _ep(server, 1, _ms(88)).copyWith(
+        mediaVersions: [
+          MediaVersion(
+            id: 'v',
+            parts: [
+              MediaPart(id: 'p1', sizeBytes: 1000000007, durationMs: _ms(44)),
+              MediaPart(id: 'p2', sizeBytes: 900000001, durationMs: _ms(44)),
+            ],
+          ),
+        ],
+      );
+      final whole = SourceEpisodes([_ep('b', 1, _ms(44), size: 1000000007)]);
+      expect(_at(SourceEpisodes([split('a')]), whole, 1), _unknown);
+      expect(_at(whole, SourceEpisodes([split('a')]), 1), _unknown);
+      expect(_at(SourceEpisodes([split('a')]), SourceEpisodes([split('b')]), 1), _unknown);
+    });
+
     test('proves a Special, which a number alone does not', () {
       final mine = SourceEpisodes([
         _ep('a', 1, _ms(12, 1.5), season: 0, size: 300000001),
@@ -193,6 +222,7 @@ void main() {
       var marks = 0;
       var changed = 0;
       var gained = 0;
+      var doubleFileRows = 0;
       for (var i = 0; i < 1500; i++) {
         final count = 3 + random.nextInt(14);
         final inSeason = i % 4 == 0 ? 0 : 1;
@@ -222,17 +252,22 @@ void main() {
           final backend = server == 0 ? MediaBackend.plex : MediaBackend.jellyfin;
           // The half of a season this server lacks starts at another number.
           final from = (shape + server) % 6 == 4 && server == 2 ? count ~/ 2 + 1 : 1;
+          // Plex shows a file with two episodes on two rows: the second row
+          // then carries the size and the running time of the first.
+          final inDoubleFile = [
+            for (var n = 0; n < episodes.length; n++) server == 0 && n.isOdd && random.nextInt(8) == 0,
+          ];
+          doubleFileRows += inDoubleFile.where((double) => double).length;
           final rows = [
             for (final (n, e) in episodes.indexed)
               _ep(
                 's$server',
                 from + n,
-                ms[e] + random.nextInt(900),
+                ms[inDoubleFile[n] ? episodes[n - 1] : e] + random.nextInt(900),
                 season: inSeason,
-                // Most hold the same file, some another one, and Plex shows a
-                // file with two episodes on two rows.
-                size: random.nextInt(10) < 7
-                    ? size[server == 0 && n.isOdd && random.nextInt(8) == 0 ? episodes[n - 1] : e]
+                // Most hold the same file, some another one.
+                size: inDoubleFile[n] || inDoubleFile.elementAtOrNull(n + 1) == true || random.nextInt(10) < 7
+                    ? size[inDoubleFile[n] ? episodes[n - 1] : e]
                     : size[e] + 1 + server,
                 tmdb: ids && random.nextInt(6) > 0 ? 100 + e : null,
                 backend: backend,
@@ -300,6 +335,11 @@ void main() {
       );
       expect(marks, greaterThan(50000));
       expect(gained, greaterThan(0), reason: 'the rule did nothing at all in these seasons');
+      expect(
+        doubleFileRows,
+        greaterThan(100),
+        reason: 'no file stood on two rows, so nothing asked for one row per list',
+      );
       expect(watch.elapsed, lessThan(const Duration(seconds: 60)));
     });
   });
