@@ -4,6 +4,10 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-23] Unified: Pleya Server doet mee aan de koppeling van afleveringen
+
+- Roadmap A-26, branch `claude/app-server-afleveringsgegevens` (gestapeld op `claude/server-afleveringsgegevens`): de app leest de zeven velden uit [specificatie 9.4c](pleya-protocol-v1.md); grootte en duur van Pleya Server voeden de regel "hetzelfde bestand", bitrate, HDR en Dolby Vision vullen de bestaande velden, en het nummer en de datum die de server van de plek afleidt worden gelezen maar niet gewogen, zodat ze nooit "anders" beslissen tegen een gelijk afleveringsnummer. Een server zonder de velden gedraagt zich als voorheen. Niet op een echte server gemeten.
+
 ## [2026-12-22] Unified: hetzelfde bestand op twee servers is dezelfde aflevering
 
 DEC-XXX (Hetzelfde bestand is dezelfde aflevering; op speelduur alleen wordt niets beslist), Roadmap

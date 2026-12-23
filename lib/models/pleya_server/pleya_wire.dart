@@ -81,6 +81,21 @@ enum PleyaItemKind {
   };
 }
 
+/// `EpisodeFactsBasis`, unknown-safe: what an episode's provider number and air
+/// date rest on (specificatie 9.4c). Null covers absent, `null` and a value this
+/// build does not know, and the contract weighs all three as [position], the
+/// weakest kind. So nothing may read null as "better than position".
+enum PleyaEpisodeFactsBasis {
+  /// Taken from the provider's episode at this item's season and episode
+  /// number. Nothing of the file was compared.
+  position;
+
+  static PleyaEpisodeFactsBasis? tryParse(String? raw) => switch (raw) {
+    'position' => PleyaEpisodeFactsBasis.position,
+    _ => null,
+  };
+}
+
 /// `SubtitleStream.format`, unknown-safe. Null means a format this build cannot
 /// offer; the caller leaves that track out of the picker rather than failing.
 enum PleyaSubtitleFormat {
