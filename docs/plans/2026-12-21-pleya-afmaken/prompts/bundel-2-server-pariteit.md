@@ -11,14 +11,17 @@ Wat jij doet, als de sessie erom vraagt:
 
 1. **Twee knoppen op je echte server:** een back-up maken en de hersteltest starten. Duurt de ronde
    langer dan een dag, dan vlak voor de uitrol nog een keer.
-2. **Twee keer ja of nee:** mag een kopie van die back-up naar de testserver om de migraties te proeven,
-   en mag de echte server bijgewerkt worden. Zeg je nee op de kopie, dan gaat de echte server niet mee.
+2. **Ja of nee, een paar keer.** Mag een kopie van die back-up naar de testserver om de migraties te
+   proeven (bij nee gaat de echte server niet mee), en mag de echte server bijgewerkt worden. Mogelijk
+   ook: is een andere standaardbron dan verwacht goed, en mag de uitrol door als de app niet tegen de
+   testserver kon kijken.
 3. **Plex, als je wilt.** Voor de vergelijking met Plex zet je zelf een bestand met je Plex-token klaar,
-   buiten de repo, en haal je het daarna weg. De sessie vraagt er niet om en zoekt er niet naar. Doe je
-   het niet, dan vergelijkt ze alleen met de bestanden op de NAS.
+   buiten de repo, en haal je het daarna weg. De sessie vraagt er niet om, zoekt er niet naar en leest er
+   alleen mee. Doe je het niet, dan vergelijkt ze alleen met de bestanden op de NAS.
 4. **Kijken op de Mac, vóór de uitrol.** De Mac-app tegen de testserver: de nieuwe labels, welke server
-   start, en of een aflevering op Plex en Pleya Server dezelfde is. Je markeert daarbij twee afleveringen
-   als gezien en zet ze terug.
+   voorgeselecteerd staat, en of een aflevering op Plex en Pleya Server als dezelfde getoond wordt. Je
+   logt daar zelf in bij Plex en haalt die verbinding na afloop zelf weer weg. Je markeert niets en
+   speelt niets af van Plex.
 5. **Kijken op de Apple TV.** Ondertitels in drie groottes (ongeveer een kwartier).
 6. **Kijken na de uitrol.** Op iPhone en Apple TV de labels bij een titel van Pleya Server, en één
    4K-film op de Apple TV. Alleen kijken; je verandert niets.
@@ -51,8 +54,9 @@ in gewone taal.
 - Laat een server nooit uit staan. Elke stap die hem stopt, eindigt met een draaiende server, restartpolicy
   `unless-stopped` en een groene `readyz`.
 - In chat, uitvoer, log, commit, rapport en PR komen nooit: tokens, wachtwoorden, de inhoud van `.env`,
-  adressen (IP of hostnaam), bestandspaden, en titels van films, series of bibliotheken. Zo houd je dat
-  vol:
+  en titels van films, series of bibliotheken. In rapport, commit en PR komen ook geen echte adressen
+  (IP of hostnaam) en geen paden van media of van productie. Het lokale adres van de tunnel
+  (`127.0.0.1`) en de paden uit deze prompt mag je in de sessie gewoon gebruiken. Zo houd je dat vol:
   - verwerk antwoorden van de API en logregels op de NAS zelf (`jq`, `grep -c`, `sha256sum`) en haal
     alleen aantallen, tijden, hashes en id's naar de Mac;
   - kies titels op id, nooit op naam. Moet ik weten welke titel het is, geef me dan de link in Pleya Web
@@ -233,6 +237,10 @@ niets veranderd.
    omdat de verbinding wegviel, verwijder dan `pleya_terug` en begin opnieuw bij dit punt.
 4. Controleer in `pleya_terug` schema 40 en vergelijk `users`, `libraries` en `watch_states` met `counts`
    in het manifest. Vergelijk `counts.titles` alleen met titels zonder ouder, niet met heel `media_items`.
+   Draai daarna in `pleya_terug` een `ANALYZE;` met `psql`. Een dump neemt de tabelstatistieken niet mee,
+   en zonder is een grote bibliotheek na de terugweg traag. De server doet dit na een gewone restore ook
+   (`refreshStatistics` in `pleya_server/internal/backup/restore.go`). Mislukt alleen dit, dan is dat een
+   waarschuwing: meld het en ga door.
 5. **Mislukt punt 2, 3 of 4:** verwijder `pleya_terug` en laat de container en `pleya` met rust. Is er nog
    een tweede goede back-up van schema 40 (op productie mijn handmatige back-up uit stap 10.2), probeer
    het daar één keer mee. Mislukt ook die: `docker start $SRV`, controleer policy en `readyz`, en meld
@@ -362,16 +370,18 @@ Doe dit pas als de ronde van stap 4 klaar is, want dit punt herstart de testserv
 
 ## 6. Afleveringsgegevens: Plex naast Pleya Server
 
-1. Zoek op de testserver de series met een seizoen 0 en geef mij hun links in Pleya Web (via de tunnel
-   uit stap 8.1). Ik kijk welke ook op Plex staat en zeg welk nummer uit je lijst het wordt.
+1. Start hier al de tunnel naar de testserver, zoals stap 8.1 beschrijft, met het bewijs dat je op de
+   test zit. Zoek op de testserver de series met een seizoen 0 en geef mij hun links in Pleya Web via die
+   tunnel. Ik kijk welke ook op Plex staat en zeg welk nummer uit je lijst het wordt.
 2. Lees van de testserver per aflevering de grootte (`size_bytes` van de versie) en de duur
    (`duration_ms`), en tel hoeveel afleveringen een `air_date` en een `episode_external_ids` hebben.
    Specials (seizoen 0) horen die twee niet te hebben.
 3. Plex. Je zoekt niet naar mijn Plex-inlog en vraagt er niet om. Zeg alleen dat je bij dit punt bent.
    Zet ik zelf een bestand met modus 600 buiten de repo klaar en zeg ik waar het staat, lees het dan
    alleen binnen een opdracht, toon het nergens, en herinner mij eraan het weg te halen als je klaar
-   bent. Zet ik niets klaar, vergelijk de grootte dan met het bestand op de NAS en noteer de vergelijking
-   met Plex als niet kunnen verifiëren.
+   bent. Met dat bestand doe je alleen leesaanvragen, en alleen voor deze ene serie. Zet ik niets klaar,
+   vergelijk de grootte dan met het bestand op de NAS en noteer de vergelijking met Plex als niet kunnen
+   verifiëren.
 4. Vergelijk per aflevering. In het rapport alleen: aantal afleveringen, aantal met gelijke grootte,
    aantal met gelijke duur (binnen een seconde), aantal ongelijk, en hetzelfde apart voor de Specials.
 
@@ -408,25 +418,38 @@ verandert.
    scherm `lib/screens/settings/add_pleya_server_screen.dart`); dat is uit de code gelezen en nog nooit
    zo gedaan. Gebruik niet mijn eigen app-gegevens: start de Mac-app van de vaste SHA als
    Verify-installatie (`nl.michelknoop.pleya.verify`, zie `docs/testing/pleya-verify-for-agents.md`) of
-   met een leeg profiel. Ik voeg daar zelf de testserver toe op `http://127.0.0.1:18833`, en mijn
-   Plex-server. Lukt het starten of het toevoegen niet: verzin geen omweg, noteer wat er gebeurde, en
-   beperk deze stap tot punt 2 en de API-antwoorden uit stap 4 en 6. De punten 4 tot en met 6 zijn dan
-   niet kunnen verifiëren, en dat zeg je mij uitdrukkelijk vóór het akkoord in stap 10.
+   met een leeg profiel. Ik voeg daar zelf de testserver toe op `http://127.0.0.1:18833`. Bij Plex log ik
+   zelf in, in de app. Dat is mijn eigen handeling: jij ziet, leest en bewaart daar niets van, ook niet
+   uit de opslag van die installatie, en je noemt het zo in het rapport. Lukt het starten of toevoegen op
+   de Mac niet, probeer het dan één keer met de Verify-installatie op de iOS-simulator, op dezelfde
+   tunnel. Lukt ook dat niet: verzin geen omweg, noteer wat er gebeurde, sla punt 4 en 5 over en doe
+   punt 6 op de lezende manier die daar staat.
 4. **Labels.** Bij een titel van de testserver met HDR en een met Dolby Vision: het HDR- of DV-label, de
    bitrate en de grootte op de titelpagina, in de bronkeuze, in de versiekeuze en op de afleveringskaart.
 5. **Standaardbron.** Zoek vooraf in de code op welke server de app kiest als dezelfde film op twee
    servers staat (begin bij `lib/services/unified_catalog/unified_title_playback.dart`) en schrijf op
    welke je verwacht, en waarom, voor een film die op Plex en op de testserver hetzelfde bestand is.
-   Vraag mij dan, zonder dat ik iets kies: welke server staat voorgeselecteerd, en van welke start de
-   film. Laat mij daarna de andere kiezen en kijken of hij daarvan start. Wijkt de voorgeselecteerde af
-   van je verwachting: productie gaat niet door tot ik zeg dat het goed is.
-6. **Afleveringen koppelen.** Met de serie uit stap 6. Dit schrijft één kijkstatus naar mijn echte Plex;
-   vraag mij eerst of dat mag en laat mij het zelf doen. Ik markeer een gewone aflevering op de
-   testserver als gezien en kijk of dezelfde aflevering op Plex meegaat, en geen andere. Ik start een
-   aflevering, kies de andere server en speel hem nog eens: het moet dezelfde zijn. Hetzelfde met een
-   Special. Daarna zet ik alles terug op ongezien. Gaat "gezien" naar een andere aflevering: stop,
-   productie gaat niet door.
-7. Stop de tunnel en laat mij de testserver uit de app halen.
+   Vraag mij dan, zonder dat ik iets kies: welke server staat voorgeselecteerd. Is dat de testserver, of
+   kies ik de testserver, dan start ik de film en zeg ik van welke server hij speelt. Van Plex start ik
+   hier niets: afspelen schrijft voortgang naar mijn echte Plex. Wijkt de voorgeselecteerde af van je
+   verwachting: productie gaat niet door tot ik zeg dat het goed is.
+6. **Afleveringen koppelen, zonder iets te schrijven.** Met de serie uit stap 6. Niemand markeert iets
+   als gezien of ongezien, ook ik niet, en er wordt niets afgespeeld van Plex.
+   - In de app: ik open de bronkeuze van drie gewone afleveringen en van één Special. Vraag per
+     aflevering: staan beide servers erbij, en tonen ze dezelfde grootte en duur. Leg alleen aantallen en
+     ja of nee vast, geen titels.
+   - Staan er twee losse afleveringen in plaats van één met twee bronnen, of hoort een bron bij een
+     andere aflevering: stop, productie gaat niet door.
+   - Kon de app niet (punt 3): bewijs het lezend. Neem voor dezelfde vier afleveringen de grootte en de
+     duur uit het antwoord van de testserver (stap 6.2) en vraag mij wat mijn gewone app bij dezelfde
+     aflevering op Plex laat zien. Gelijk is ja. Dit bewijst dat de gegevens gelijk zijn, niet dat de app
+     koppelt; zet dat er zo bij.
+   - Lukt ook dat niet, dan staat in het rapport letterlijk "koppeling niet bewezen" en beslis ik in
+     stap 10.
+7. Stop de tunnel. Laat mij in die installatie de testserver verwijderen en mij afmelden bij Plex, of het
+   profiel wissen. Vraag mij te bevestigen dat de lijst met servers daar leeg is. Dit is mijn eigen
+   handeling; noem haar zo in het rapport. Zolang ik dat niet bevestigd heb, staat in het lopende rapport
+   dat er nog een Plex-inlog in de Verify-installatie staat.
 
 ## 9. Ondertitels op de Apple TV
 
@@ -455,9 +478,19 @@ registerrij niet af; zet alleen de uitkomst met datum en buildnummer in het rapp
 
 ## 10. Productie
 
-Alleen als de stappen 2 tot en met 6 en stap 8 geslaagd zijn, beide takken van de terugweg geoefend
-zijn, de hersteltest op de kopie (stap 5) `ok` gaf, en ik in deze sessie uitdrukkelijk ja zeg. Zei ik in
-stap 5 nee tegen de kopie: geen productie.
+Alleen als de stappen 2 tot en met 6 geslaagd zijn, beide takken van de terugweg geoefend zijn, de
+hersteltest op de kopie (stap 5) `ok` gaf, en ik in deze sessie uitdrukkelijk ja zeg. Zei ik in stap 5
+nee tegen de kopie: geen productie.
+
+Voor stap 8 geldt één van twee:
+
+- het appbewijs is geslaagd: labels, standaardbron en koppeling in de app tegen de testserver; of
+- het appbewijs ontbreekt geheel of deels. Dan zeg je mij dat uitdrukkelijk, apart van het akkoord in
+  punt 4: wat ontbreekt, en of de koppeling lezend bewezen is of "koppeling niet bewezen". Pas na mijn ja
+  daarop ga je verder. Wat ontbreekt komt als open rij in de lijst van stap 11.4.
+
+Een stop uit stap 8 (een bron bij een andere aflevering, een onverwachte standaardbron zonder mijn
+akkoord) blijft een stop.
 
 1. Meet de beginstand op `pleya-server-db` met alleen leesopdrachten. Verwacht schema 40. Bewaar de
    draaiende image als `pleya-server-terugweg:prod-<datum>`. Controleer de ruimte op de NAS.
@@ -469,9 +502,10 @@ stap 5 nee tegen de kopie: geen productie.
 4. Kijk of de worktree nog klopt: `git status --short` is leeg en
    `git diff --quiet <sha> -- pleya_server pleya_web` geeft 0. Na TestFlight staat er een commit met het
    buildnummer bovenop de vaste SHA; dat mag, zolang `pleya_server` en `pleya_web` gelijk zijn. Vertel
-   mij dan: wat de testronde opleverde en wat niet te verifiëren was, hoe lang de server weg is, en dat
-   teruggaan na de migratie alles van na de back-up kost. Vraag om akkoord en wacht. Zonder ja rol je
-   niet uit. Duurde het antwoord langer dan een uur, kijk dan opnieuw of er iemand kijkt en of de back-up
+   mij dan: wat de testronde opleverde en wat niet te verifiëren was, dat het werk van
+   `claude/server-mediabestanden` en `claude/server-gekeken-telling` meegaat zonder eigen proef, hoe lang
+   de server weg is, en dat teruggaan na de migratie alles van na de back-up kost. Vraag om akkoord en
+   wacht. Zonder ja rol je niet uit. Duurde het antwoord langer dan een uur, kijk dan opnieuw of er iemand kijkt en of de back-up
    van vandaag is. Daarna, met de bovenliggende map die je in stap 2.1 voor productie vond:
 
    ```sh
@@ -510,9 +544,10 @@ builds uit stap 7; jij vraagt en schrijft op.
    start, of het blijft spelen na tien minuten en na spoelen, en het geheugengebruik. Hoe dat gemeten
    wordt staat bij `PLR12-FOOTPRINT` in `docs/tvos-fysieke-correctieronde.md`. Stopt de app vanzelf,
    bewaar het log buiten de repo.
-3. **Standaardbron op iPhone en Apple TV.** Dezelfde vraag als stap 8.5, zonder iets te kiezen: welke
-   server staat voorgeselecteerd bij een film die op Plex en op Pleya Server staat, en van welke start
-   hij. Vergelijk met je verwachting.
+3. **Standaardbron en bronkeuze op iPhone en Apple TV.** Dezelfde vraag als stap 8.5, zonder iets te
+   kiezen: welke server staat voorgeselecteerd bij een film die op Plex en op Pleya Server staat, en van
+   welke start hij. Vergelijk met je verwachting. Laat mij ook de bronkeuze van één aflevering en één
+   Special uit stap 8.6 openen: beide servers, gelijke grootte en duur. Alleen kijken.
 4. Zet per punt een rij in een nieuwe lijst "Toestelcontroles van bundel 2" in
    `docs/unified-2026-closure.md`, op de bewijsbranch, met toestel, wat ik zag, datum en buildnummer. Wat
    ik niet bekeken heb blijft HARDWARE OPEN. Vink geen registerrijen af.
@@ -526,8 +561,9 @@ builds uit stap 7; jij vraagt en schrijft op.
    - **niet kunnen verifiëren**: met de reden.
    Verder: de vaste SHA, buildnummers per platform, schema en aantallen voor en na op test en productie,
    de duur en uitkomst van de migraties op de kopie, de cijfers van de metadataronde, de aantallen van de
-   steekproef en van de afleveringsvergelijking, de verwachte en de geziene standaardbron, en de
-   geoefende takken van de terugweg. Controleer het rapport voor de commit op tokens, adressen, paden en
+   steekproef en van de afleveringsvergelijking, de verwachte en de geziene standaardbron, de
+   geoefende takken van de terugweg, en wat ik zelf deed (inloggen bij Plex in de Verify-installatie en
+   die verbinding weer weghalen). Controleer het rapport voor de commit op tokens, adressen, paden en
    titels, en controleer dat er op de NAS niets tijdelijks meer staat.
 2. Zet `pubspec.yaml` op die branch op het hoogste gebruikte buildnummer
    (`scripts/bump_build_number.sh --to <nummer>`). Werk de rijen S28.1 tot en met S28.9 in
