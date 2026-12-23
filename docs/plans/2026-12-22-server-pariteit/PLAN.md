@@ -30,8 +30,12 @@ Wat al eerder besloten is en blijft gelden:
 
 Een volgorde van de regie, geen besluit van Michel: server- en webwerk uit dit plan wordt pas
 gemerged na de lopende Mac-ronde van bundel 1, omdat wat daarin nog niet is uitgerold er eerst in
-moet. Michel besloot op 23 december 2026 anders: mergen mag zodra review en controles akkoord
-zijn; uitrollen blijft in een Mac-ronde gebeuren, en productie eerst op de versie van bundel 1.
+moet. Michel besloot op 23 december 2026 anders ("Nu mergen"): de server-PR's worden gemerged
+zodra review en controles akkoord zijn, zonder op de productie-uitrol van bundel 1 te wachten.
+Mergen rolt niets uit; uitrollen blijft in een Mac-ronde gebeuren. Regel van de regie daarbij, niet
+van Michel: de prompt van bundel 2 controleert vooraan op welke versie productie staat, en staat
+die nog op de versie van vóór bundel 1, dan wordt eerst bundel 1 op productie afgemaakt
+([besluit](../../DECISIONS.md#dec-xxx-proeven-vervallen), onder "Volgorde").
 
 ## Wat "af" betekent
 
