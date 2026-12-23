@@ -17,6 +17,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../focus/focusable_wrapper.dart';
 import '../../i18n/strings.g.dart';
 import '../../services/unified_catalog/unified_catalog_filters.dart';
+import '../../services/unified_catalog/unified_catalog_query.dart';
 import '../../theme/mono_tokens.dart';
 import '../../utils/layout_constants.dart';
 import '../overlay_sheet.dart';
@@ -103,8 +104,19 @@ class TvCatalogSortPanel extends StatefulWidget {
 }
 
 class _TvCatalogSortPanelState extends State<TvCatalogSortPanel> {
-  List<UnifiedCatalogSort> get _options =>
-      UnifiedCatalogSort.named.where((sort) => widget.capabilities.supportsSort(sort.field)).toList();
+  /// The fields of the shared menu that every source can run, as everywhere
+  /// since F1 (22 December 2026): one row per field, and the row in force
+  /// carries the direction. Until then this panel listed the named sorts, two
+  /// rows per field.
+  List<UnifiedCatalogSortField> get _options => tvCatalogSortFields.where(widget.capabilities.supportsSort).toList();
+
+  /// Where the panel opens: the field in force, or the first row when the
+  /// sources cannot run it.
+  UnifiedCatalogSortField? get _focusField {
+    final options = _options;
+    if (options.contains(widget.selected.field)) return widget.selected.field;
+    return options.isEmpty ? null : options.first;
+  }
 
   @override
   void dispose() {
@@ -141,14 +153,17 @@ class _TvCatalogSortPanelState extends State<TvCatalogSortPanel> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    for (final (i, sort) in _options.indexed) ...[
+                    for (final (i, field) in _options.indexed) ...[
                       if (i > 0) SizedBox(height: TvCatalogLayout.optionRowGap * scale),
                       TvCatalogOptionRow(
-                        label: sortLabel(sort),
-                        isSelected: sort == widget.selected,
+                        label: tvCatalogSortFieldLabel(field),
+                        isSelected: field == widget.selected.field,
+                        // The arrow says which way; choosing the row again
+                        // turns it over ([tvCatalogSortAfterChoosing]).
+                        trailingIcon: field == widget.selected.field ? tvCatalogDirectionIcon(widget.selected) : null,
                         scale: scale,
-                        focusNode: sort == widget.selected ? widget.initialFocusNode : null,
-                        onPressed: () => widget.onSelect(sort),
+                        focusNode: _focusField == field ? widget.initialFocusNode : null,
+                        onPressed: () => widget.onSelect(tvCatalogSortAfterChoosing(widget.selected, field)),
                       ),
                     ],
                   ],
@@ -189,6 +204,7 @@ class TvCatalogOptionRow extends StatefulWidget {
     required this.onPressed,
     this.secondary,
     this.leadingIcon,
+    this.trailingIcon,
     this.enabled = true,
     this.focusNode,
     this.onNavigateUp,
@@ -224,6 +240,10 @@ class TvCatalogOptionRow extends StatefulWidget {
   /// zou daar een tweede statusas suggereren die er niet is. Default null, dus
   /// die twee aanroepers blijven letterlijk gelijk.
   final IconData? leadingIcon;
+
+  /// Drawn in place of the tick on a selected row, for a row whose selection
+  /// has a direction.
+  final IconData? trailingIcon;
 
   final bool isSelected;
   final bool enabled;
@@ -335,7 +355,7 @@ class _TvCatalogOptionRowState extends State<TvCatalogOptionRow> {
             ),
             if (isSelected)
               Icon(
-                Symbols.check_rounded,
+                widget.trailingIcon ?? Symbols.check_rounded,
                 size: TvSourcePickerLayout.rowPrimaryFontSize * scale * 1.15,
                 // White, not the accent. Hoofdstuk 34 keeps red and amber for
                 // progress, status and brand moments; "this option is on" is

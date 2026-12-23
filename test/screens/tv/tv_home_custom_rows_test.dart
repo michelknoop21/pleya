@@ -26,6 +26,8 @@ library;
 
 import 'dart:convert';
 import 'dart:async';
+import 'package:pleya/services/unified_catalog/unified_catalog_query.dart';
+import 'package:pleya/widgets/tv/tv_catalog_sort_fields.dart';
 import 'package:pleya/services/unified_catalog/home_custom_row_loader.dart';
 import 'package:pleya/widgets/tv/tv_panel_primitives.dart';
 
@@ -1368,6 +1370,38 @@ void main() {
     expect(layout.customRows.single.sort, UnifiedCatalogSort.titleDesc);
     expect(find.byKey(tvHomeCustomizePanelKey), findsNothing);
   });
+  // F1 (22 December 2026): the wizard's sort step lists fields, as every other
+  // sort list does, and only the fields the row loader can run without asking
+  // a server what it offers.
+  testWidgets('the sort step lists the five fields of a row, and the same row again turns the direction', (
+    tester,
+  ) async {
+    await boot(tester, overlayHost: true);
+    await openPanel(tester);
+    await activateByLabel(tester, t.unifiedCatalog.homeRows.newRow);
+    await activateByLabel(tester, t.unifiedCatalog.homeRows.next);
+    await activateByLabel(tester, t.unifiedCatalog.homeRows.sorting);
+
+    final panel = find.byType(TvCatalogSortPanel);
+    final named = {for (final sort in UnifiedCatalogSort.named) sort.field};
+    for (final field in tvCatalogSortFields) {
+      final offered = find.descendant(of: panel, matching: find.text(tvCatalogSortFieldLabel(field)));
+      if (!named.contains(field)) expect(offered, findsNothing, reason: '${field.name} is not a field a row can run');
+    }
+    final title = tvCatalogSortFieldLabel(UnifiedCatalogSortField.title);
+    expect(find.descendant(of: panel, matching: find.text(title)), findsOneWidget);
+    expect(
+      find.descendant(of: panel, matching: find.byType(TvCatalogOptionRow)).evaluate().length,
+      lessThanOrEqualTo(5),
+    );
+
+    // The row in force is Title A-Z; choosing it again turns it over.
+    await activateByLabel(tester, title);
+    await activateByLabel(tester, t.unifiedCatalog.homeRows.next);
+    await activateByLabel(tester, t.unifiedCatalog.homeRows.addRow);
+    expect(layout.customRows.single.sort, UnifiedCatalogSort.titleDesc);
+  });
+
   testWidgets('HOST1 context-menu creation focuses the new first card', (tester) async {
     await boot(tester, overlayHost: true);
 

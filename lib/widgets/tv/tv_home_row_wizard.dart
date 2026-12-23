@@ -38,6 +38,7 @@ import '../../media/media_server_client.dart';
 import '../../services/unified_catalog/home_custom_row.dart';
 import '../../services/unified_catalog/home_custom_row_loader.dart';
 import '../../services/unified_catalog/home_row_draft.dart';
+import '../../services/unified_catalog/library_menu_support.dart';
 import '../../services/unified_catalog/source_cursor.dart';
 import '../../services/unified_catalog/unified_catalog_filters.dart';
 import '../../theme/mono_tokens.dart';
@@ -185,7 +186,15 @@ class _TvHomeRowWizardState extends State<TvHomeRowWizard> {
 
   /// The sort the row runs on, which the saved one need not be: see
   /// [UnifiedCatalogPreferences.effectiveSort].
-  UnifiedCatalogSort get _effectiveSort => _preferences.effectiveSort(_capabilities);
+  UnifiedCatalogSort get _effectiveSort => _preferences.effectiveSort(_sortCapabilities);
+
+  /// Kept to the fields of the named sorts, as the phone's wizard does: the
+  /// row loader runs on the static table and never asks a Plex library what it
+  /// lists, so a field only a live answer can vouch for would be sent to a
+  /// server that may not know it.
+  UnifiedFilterCapabilities get _sortCapabilities => _capabilities.narrowedTo(
+    LibraryMenuSupport(sortFields: {for (final sort in UnifiedCatalogSort.named) sort.field}),
+  );
 
   void _goTo(_Step step) => _d.goTo(step);
 
@@ -215,7 +224,7 @@ class _TvHomeRowWizardState extends State<TvHomeRowWizard> {
     final next = await showTvCatalogSortPanel(
       context,
       selected: _effectiveSort,
-      capabilities: _capabilities,
+      capabilities: _sortCapabilities,
       asSubpage: true,
     );
     if (next == null || !mounted) return;
@@ -403,7 +412,7 @@ class _TvHomeRowWizardState extends State<TvHomeRowWizard> {
     // The words come from the draft, the same five lines the phone wizard
     // shows; what is TV's own is the icon and the panel each line opens.
     final rows = [
-      for (final line in _d.filterLines(sortLabel, capabilities: _capabilities))
+      for (final line in _d.filterLines(sortLabel, capabilities: _sortCapabilities))
         (
           icon: switch (line.key) {
             'status' => Symbols.visibility_rounded,

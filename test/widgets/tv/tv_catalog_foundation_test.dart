@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:pleya/services/unified_catalog/unified_catalog_query.dart';
+import 'package:pleya/widgets/tv/tv_catalog_sort_fields.dart';
 import 'package:pleya/focus/dpad_navigator.dart';
 import 'package:pleya/focus/input_mode_tracker.dart';
 import 'package:pleya/i18n/strings.g.dart';
@@ -260,7 +262,9 @@ void main() {
 
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
-      await _activateByLabel(tester, t.unifiedCatalog.sort.recentlyAdded);
+      // One row per field since F1 (22 December 2026); a field starts in its
+      // own direction.
+      await _activateByLabel(tester, tvCatalogSortFieldLabel(UnifiedCatalogSortField.addedAt));
 
       expect(chosen, UnifiedCatalogSort.recentlyAdded);
       expect(launcher.hasPrimaryFocus, isTrue);
@@ -699,7 +703,15 @@ void main() {
         .widgetList(
           find.descendant(
             of: find.ancestor(of: find.text(label), matching: find.byType(TvCatalogOptionRow)),
-            matching: find.byIcon(Symbols.check_rounded),
+            // The tick, or the direction arrow that stands in its place on a
+            // sort that can be turned over.
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is Icon &&
+                  (widget.icon == Symbols.check_rounded ||
+                      widget.icon == Symbols.arrow_downward_rounded ||
+                      widget.icon == Symbols.arrow_upward_rounded),
+            ),
           ),
         )
         .isNotEmpty;
@@ -714,6 +726,7 @@ void main() {
         .hasPrimaryFocus;
 
     testWidgets('the selected row keeps its checkmark after focus moves away from it', (tester) async {
+      final capabilities = unifiedFilterCapabilitiesFor(const [MediaBackend.plex]);
       await tester.pumpWidget(
         _shell(
           (context) => ElevatedButton(
@@ -731,29 +744,27 @@ void main() {
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
 
+      final selectedRow = tvCatalogSortFieldLabel(UnifiedCatalogSortField.title);
+      final otherRow = tvCatalogSortFieldLabel(tvCatalogSortFields.where(capabilities.supportsSort).elementAt(1));
       expect(
-        hasCheckmark(tester, sortLabel(UnifiedCatalogSort.titleAsc)),
+        hasCheckmark(tester, selectedRow),
         isTrue,
         reason: 'the selected row starts focused too — both signals present at once',
       );
-      expect(hasCheckmark(tester, sortLabel(UnifiedCatalogSort.titleDesc)), isFalse);
+      expect(hasCheckmark(tester, otherRow), isFalse);
 
       // Move the remote off the selected row, onto a plain, unselected one.
       await _press(tester, LogicalKeyboardKey.arrowDown);
 
       expect(
-        rowHasFocus(tester, sortLabel(UnifiedCatalogSort.titleDesc)),
+        rowHasFocus(tester, otherRow),
         isTrue,
         reason: 'the press has to have actually moved focus, or the checkmark assertions below prove nothing',
       );
 
+      expect(hasCheckmark(tester, selectedRow), isTrue, reason: 'losing focus must not read as losing the selection');
       expect(
-        hasCheckmark(tester, sortLabel(UnifiedCatalogSort.titleAsc)),
-        isTrue,
-        reason: 'losing focus must not read as losing the selection',
-      );
-      expect(
-        hasCheckmark(tester, sortLabel(UnifiedCatalogSort.titleDesc)),
+        hasCheckmark(tester, otherRow),
         isFalse,
         reason: 'gaining focus must not read as gaining a selection nobody chose',
       );
