@@ -2,8 +2,8 @@
 /// the values the servers offer, and which categories this source set can
 /// execute.
 ///
-/// Lifted out of `tv_catalog_filter_panel.dart` unchanged when A-06c needed the
-/// same session in a side panel. Two drawings of one session have to agree on
+/// Lifted out of the centred filter panel unchanged when A-06c needed the same
+/// session in a side panel; that panel is gone since F1 (22 December 2026). Two drawings of one session have to agree on
 /// what a category is called, what is left out of the rail and when a choice
 /// counts, and two copies of that rule would drift.
 ///

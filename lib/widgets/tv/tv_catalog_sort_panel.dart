@@ -1,14 +1,9 @@
-/// The sort panel of hoofdstuk 10.5, in the fase-4 panel language.
+/// The labels of the named sorts, and the option row of the centred tv sheets.
 ///
-/// A single column of the named sorts, one focus stop each, with the current one
-/// marked. Choosing applies immediately and closes, unlike the filter panel,
-/// which batches behind Apply.
-///
-/// The asymmetry is deliberate and comes from hoofdstuk 10.6's own reason for
-/// batching filters: "zodat de grid niet na elke remote-klik herlaadt en focus
-/// steelt". A sort is one choice out of a short list, so there is no second click to
-/// protect against; making the user press Apply after picking one radio option
-/// would add a step to the most common adjustment on the page.
+/// Until F1 (22 December 2026) this file also held a sort panel of its own, a
+/// column of the named sorts. Sorting is now one page of [TvCatalogSidePanel],
+/// on the catalog and in the wizard for custom rows alike; what stays here is
+/// what the other sheets still use.
 library;
 
 import 'package:flutter/material.dart';
@@ -18,11 +13,7 @@ import '../../focus/focusable_wrapper.dart';
 import '../../i18n/strings.g.dart';
 import '../../services/unified_catalog/unified_catalog_filters.dart';
 import '../../theme/mono_tokens.dart';
-import '../../utils/layout_constants.dart';
-import '../overlay_sheet.dart';
-import '../overlay_sheet_geometry.dart';
 import 'tv_catalog_sort_fields.dart';
-import 'tv_panel_primitives.dart';
 import 'tv_unified_layout.dart';
 
 /// The label for one sort, from the single translated set.
@@ -44,132 +35,9 @@ String sortLabel(UnifiedCatalogSort sort) => switch (sort) {
   _ => tvCatalogSortFieldLabel(sort.field),
 };
 
-/// Opens the panel and returns the chosen sort, or null on Menu/Back/Close.
-///
-/// `restoreLauncherFocus` is what returns focus to the header action that
-/// opened it — the shared mechanism fase 5A lifted out of the source picker, so
-/// there is one focus-restore contract on this platform and not three.
-Future<UnifiedCatalogSort?> showTvCatalogSortPanel(
-  BuildContext context, {
-  required UnifiedCatalogSort selected,
-  required UnifiedFilterCapabilities capabilities,
-  bool asSubpage = false,
-}) {
-  final initialFocusNode = FocusNode(debugLabel: 'TvCatalogSortInitialFocus');
-  return OverlaySheetController.showAdaptive<UnifiedCatalogSort>(
-    context,
-    presentation: OverlaySheetPresentation.panel,
-    initialFocusNode: initialFocusNode,
-    restoreLauncherFocus: true,
-    asSubpage: asSubpage,
-    builder: (sheetContext) => TvCatalogSortPanel(
-      selected: selected,
-      capabilities: capabilities,
-      initialFocusNode: initialFocusNode,
-      onSelect: (sort) => asSubpage
-          ? OverlaySheetController.popAdaptive(sheetContext, sort)
-          : OverlaySheetController.closeAdaptive(sheetContext, sort),
-      onClose: () => asSubpage
-          ? OverlaySheetController.popAdaptive(sheetContext, null)
-          : OverlaySheetController.closeAdaptive(sheetContext, null),
-    ),
-  );
-}
-
-class TvCatalogSortPanel extends StatefulWidget {
-  const TvCatalogSortPanel({
-    super.key,
-    required this.selected,
-    required this.capabilities,
-    required this.onSelect,
-    required this.onClose,
-    this.initialFocusNode,
-  });
-
-  final UnifiedCatalogSort selected;
-
-  /// What every source taking part can run. The rest is not offered.
-  final UnifiedFilterCapabilities capabilities;
-  final ValueChanged<UnifiedCatalogSort> onSelect;
-  final VoidCallback onClose;
-
-  /// Focused by the overlay host on open. Carried by the row that is already
-  /// selected, so the panel opens on the answer the user currently has rather
-  /// than at the top of a list they have to walk down.
-  final FocusNode? initialFocusNode;
-
-  @override
-  State<TvCatalogSortPanel> createState() => _TvCatalogSortPanelState();
-}
-
-class _TvCatalogSortPanelState extends State<TvCatalogSortPanel> {
-  List<UnifiedCatalogSort> get _options =>
-      UnifiedCatalogSort.named.where((sort) => widget.capabilities.supportsSort(sort.field)).toList();
-
-  @override
-  void dispose() {
-    widget.initialFocusNode?.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final mono = tokens(context);
-    final scale = TvLayoutConstants.scaleOf(context);
-    final radius = tvPanelBorderRadius(MediaQuery.sizeOf(context));
-
-    return DecoratedBox(
-      decoration: tvPanelDecoration(mono, radius),
-      child: Padding(
-        padding: EdgeInsets.all(TvSourcePickerLayout.panelPadding * scale),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              t.unifiedCatalog.sort.title,
-              style: TextStyle(
-                fontSize: TvSourcePickerLayout.titleFontSize * scale,
-                fontWeight: FontWeight.w700,
-                color: mono.text,
-                letterSpacing: -0.3,
-              ),
-            ),
-            SizedBox(height: TvSourcePickerLayout.sectionGap * scale),
-            Flexible(
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final (i, sort) in _options.indexed) ...[
-                      if (i > 0) SizedBox(height: TvCatalogLayout.optionRowGap * scale),
-                      TvCatalogOptionRow(
-                        label: sortLabel(sort),
-                        isSelected: sort == widget.selected,
-                        scale: scale,
-                        focusNode: sort == widget.selected ? widget.initialFocusNode : null,
-                        onPressed: () => widget.onSelect(sort),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-            SizedBox(height: TvSourcePickerLayout.footerGap * scale),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [TvPanelButton(scale: scale, label: t.common.close, onPressed: widget.onClose, primary: false)],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// One selectable row in a TV panel: a label, and a mark when it is chosen.
 ///
-/// Shared by the sort and the filter panel because a "chosen" state has to look
+/// Shared by the centred tv sheets because a "chosen" state has to look
 /// the same in both, and because [DEC-053] is specifically about this: in
 /// `monoTheme` a bare Material control with a selection state is invisible —
 /// `secondaryContainer`, `primaryContainer` and `surfaceContainerHighest` all
@@ -203,7 +71,7 @@ class TvCatalogOptionRow extends StatefulWidget {
   /// What a screen reader announces instead of [label].
   ///
   /// Optional, and defaulting to [label] on purpose: this row is shared by the
-  /// sort panel, the filter panel and the hoofdstuk-23 context menu, and only
+  /// centred sheets and the hoofdstuk-23 context menu, and only
   /// the last of those needs to say anything else. The context menu passes the
   /// action's position and the count with it (J8) — VoiceOver on tvOS does not
   /// announce a row's place inside a `ListView.separated` on its own, so
@@ -233,8 +101,8 @@ class TvCatalogOptionRow extends StatefulWidget {
   final VoidCallback? onNavigateUp;
   final VoidCallback? onNavigateDown;
 
-  /// Sideways exits. The sort panel is one column and leaves both null; the
-  /// filter panel is two zones and uses LEFT to hand focus back to its category
+  /// Sideways exits. A one-column sheet leaves both null; a sheet with two
+  /// zones uses LEFT to hand focus back to its category
   /// rail, which is the only way out of the options column on a remote.
   final VoidCallback? onNavigateLeft;
   final VoidCallback? onNavigateRight;

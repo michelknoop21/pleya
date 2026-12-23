@@ -9,10 +9,10 @@ import 'package:pleya/theme/mono_theme.dart';
 import 'package:pleya/theme/mono_tokens.dart';
 import 'package:pleya/utils/platform_detector.dart';
 import 'package:pleya/widgets/overlay_sheet.dart';
-import 'package:pleya/widgets/tv/tv_catalog_filter_panel.dart';
+import 'package:pleya/widgets/tv/tv_catalog_filter_model.dart';
+import 'package:pleya/widgets/tv/tv_catalog_side_panel.dart';
 import 'package:pleya/widgets/tv/tv_catalog_header_bar.dart';
 import 'package:pleya/widgets/tv/tv_catalog_selection_tags.dart';
-import 'package:pleya/widgets/tv/tv_catalog_sort_panel.dart';
 import 'package:pleya/widgets/tv/tv_unified_media_grid.dart';
 
 import 'package:pleya/media/ids.dart';
@@ -299,7 +299,7 @@ void main() {
               _page(groups: tvGoldenCatalog()),
               Center(
                 child: ElevatedButton(
-                  onPressed: () => showTvCatalogSortPanel(
+                  onPressed: () => showTvCatalogSortPage(
                     context,
                     selected: UnifiedCatalogSort.recentlyAdded,
                     capabilities: unifiedFilterCapabilitiesFor(tvGoldenLibraries.map((l) => l.backend)),
@@ -331,12 +331,12 @@ void main() {
               _page(groups: tvGoldenCatalog()),
               Center(
                 child: ElevatedButton(
-                  onPressed: () => showTvCatalogFilterPanel(
+                  onPressed: () => showTvCatalogFilterPage(
                     context,
                     selection: const UnifiedCatalogFilterSelection(serverIds: {'nas'}),
                     capabilities: unifiedFilterCapabilitiesFor(tvGoldenLibraries.map((l) => l.backend)),
                     libraries: tvGoldenLibraries,
-                    initialSection: TvCatalogFilterSection.servers,
+                    section: TvCatalogFilterSection.servers,
                     clientFor: (_) => null,
                   ),
                   child: const Text('open'),
@@ -365,12 +365,12 @@ void main() {
               _page(groups: tvGoldenCatalog()),
               Center(
                 child: ElevatedButton(
-                  onPressed: () => showTvCatalogFilterPanel(
+                  onPressed: () => showTvCatalogFilterPage(
                     context,
                     selection: const UnifiedCatalogFilterSelection(watchState: UnifiedWatchFilter.unwatched),
                     capabilities: unifiedFilterCapabilitiesFor(supported.map((l) => l.backend)),
                     libraries: supported,
-                    initialSection: TvCatalogFilterSection.status,
+                    section: TvCatalogFilterSection.status,
                     clientFor: (_) => null,
                   ),
                   child: const Text('open'),
@@ -386,13 +386,9 @@ void main() {
     await expectMatchesGolden(find.byType(MaterialApp), 'tv_catalog_filter_panel_available');
   });
 
-  // The Libraries category, with the focus moved into the options column.
-  //
-  // This is the picture the rail exists to be judged on: the white ring is on
-  // the right, so the only thing still saying which list is on screen is the
-  // active category's own fill. An earlier build had that fill at 0.10 and the
-  // rail went blank here.
-  testWidgets('filter panel, libraries category with focus in the options', (tester) async {
+  // The Libraries category opened from the filter page: its values, the server
+  // beside each name, and the tick on the one chosen.
+  testWidgets('filter page, libraries category opened', (tester) async {
     setGoldenSurfaceSize(tester);
     final supported = tvGoldenLibraries.take(2).toList();
     await tester.pumpWidget(
@@ -403,12 +399,12 @@ void main() {
               _page(groups: tvGoldenCatalog()),
               Center(
                 child: ElevatedButton(
-                  onPressed: () => showTvCatalogFilterPanel(
+                  onPressed: () => showTvCatalogFilterPage(
                     context,
                     selection: const UnifiedCatalogFilterSelection(libraryKeys: {'attic:2'}),
                     capabilities: unifiedFilterCapabilitiesFor(supported.map((l) => l.backend)),
                     libraries: supported,
-                    initialSection: TvCatalogFilterSection.libraries,
+                    section: TvCatalogFilterSection.libraries,
                     clientFor: (_) => null,
                   ),
                   child: const Text('open'),
@@ -421,10 +417,11 @@ void main() {
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    // RIGHT out of the rail is the production gesture into the options column.
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowRight);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowRight);
+    // The page opens with the ring on Libraries; Select opens its values.
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
+    expect(find.byType(TvCatalogSidePanel), findsOneWidget, reason: 'the picture is of the page, not of the catalog');
     await expectMatchesGolden(find.byType(MaterialApp), 'tv_catalog_filter_panel_libraries');
   });
 
@@ -442,7 +439,7 @@ void main() {
               _page(groups: tvGoldenCatalog()),
               Center(
                 child: ElevatedButton(
-                  onPressed: () => showTvCatalogFilterPanel(
+                  onPressed: () => showTvCatalogFilterPage(
                     context,
                     selection: const UnifiedCatalogFilterSelection(
                       serverIds: {'nas', 'attic'},
@@ -451,7 +448,7 @@ void main() {
                     ),
                     capabilities: unifiedFilterCapabilitiesFor(supported.map((l) => l.backend)),
                     libraries: supported,
-                    initialSection: TvCatalogFilterSection.servers,
+                    section: TvCatalogFilterSection.servers,
                     clientFor: (_) => null,
                   ),
                   child: const Text('open'),
@@ -534,10 +531,6 @@ void main() {
   // filter golden deliberately does not show: `clientFor` returns null there,
   // so Genre and Year are empty and the right zone says so.
   //
-  // This is where the two-zone split earns itself. Ten genres is more than fits
-  // beside a five-row rail, so the options column scrolls on its own while the
-  // rail stays put — the stacked version had to scroll the whole panel, taking
-  // the categories off screen with it.
   testWidgets('filter panel, a category with values', (tester) async {
     setGoldenSurfaceSize(tester);
     final supported = tvGoldenLibraries.take(2).toList();
@@ -550,12 +543,12 @@ void main() {
               _page(groups: tvGoldenCatalog()),
               Center(
                 child: ElevatedButton(
-                  onPressed: () => showTvCatalogFilterPanel(
+                  onPressed: () => showTvCatalogFilterPage(
                     context,
                     selection: const UnifiedCatalogFilterSelection(genres: {'Animation', 'Documentary'}),
                     capabilities: unifiedFilterCapabilitiesFor(supported.map((l) => l.backend)),
                     libraries: supported,
-                    initialSection: TvCatalogFilterSection.genre,
+                    section: TvCatalogFilterSection.genre,
                     clientFor: (_) => client,
                   ),
                   child: const Text('open'),

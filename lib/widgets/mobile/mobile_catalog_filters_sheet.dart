@@ -6,8 +6,7 @@
 /// categories on the left (Status, Genre, Jaar, Servers, Bibliotheken, each
 /// present only when the participating backends can execute it), and the
 /// active category's choices on the right. The TV sheet this is modelled on
-/// (`tv_catalog_filter_panel.dart`, read via `git show origin/main:...`, it
-/// does not exist on this branch) took the same two-zone shape for the same
+/// (`tv_catalog_filter_panel.dart`, removed with F1 on 22 December 2026) took the same two-zone shape for the same
 /// reason a stacked list gives: on a 393pt-wide phone a heading-per-section
 /// column is even more awkward than on a ten-foot screen, and an unavailable
 /// category simply has no row rather than a greyed-out apology.
