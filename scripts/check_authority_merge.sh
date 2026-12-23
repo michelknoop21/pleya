@@ -22,10 +22,24 @@
 # De regel vraagt bewust naar de WEGGELATEN ouder, niet naar "een van de ouders is
 # gelijk aan een merge-base". Die ruimere regel laat een verlies door: een kant die
 # het bestand terugzet naar een oude merge-base-versie, en een merge die daarna die
-# kant kiest, gooit het nieuwe werk van de andere kant weg zonder alarm. Een versie
-# die al in een merge-base staat is een voorouder van beide kanten; de gekozen kant
-# heeft hem dus al in zijn geschiedenis en is ervan afgeweken in een eerdere stap,
-# die deze poort zelf beoordeelde als het een merge was.
+# kant kiest, gooit het nieuwe werk van de andere kant weg zonder alarm.
+#
+# "Staat in een merge-base" is alleen op zichzelf genoeg wanneer alle merge-bases
+# dezelfde versie van het bestand hebben. Hebben ze verschillende versies, dan kan
+# de weggelaten kant bewust van de nieuwere naar de oudere zijn teruggegaan: main
+# draait een gemergde PR terug met `git revert`, en de gestapelde branch haalt main
+# binnen met `--ours`. Dat terugdraaien is een wijziging die git gewoon meemergt.
+# In dat geval vraagt de controle git zelf wat de merge oplevert
+# (`git merge-tree --write-tree`) en eist dat het resultaat daaraan gelijk is. Een
+# conflict in het bestand telt als ongelijk. Kent de git-versie dat commando niet
+# (ouder dan 2.38), dan stopt de controle met exit 2 in plaats van groen te geven.
+#
+# Vergeleken met de controle tegen één merge-base is deze regel op twee punten
+# ruimer: de gestapelde PR hierboven, en twee ouders met dezelfde versie. Hij is op
+# één punt strenger: een merge die de enige wijziging van de andere kant weglaat.
+#
+# De controle heeft de volledige geschiedenis nodig. Vindt git voor een merge geen
+# merge-base in een ondiepe clone, of faalt git, dan stopt hij met exit 2.
 #
 # Dit is geen stijlregel maar een feitencontrole, en hij geneest vanzelf: zodra de
 # merge alsnog goed is opgelost, is het bestand van beide ouders verschillend.
@@ -101,18 +115,47 @@ fi
 # `--verify --quiet` zwijgt en faalt wel meteen.
 blob() { git rev-parse --verify --quiet "$1:$2" || echo "-"; }
 
-# Bracht een ouder niets nieuws? Dat is zo wanneer zijn versie van het bestand al in
-# een merge-base staat, of wanneer hij het bestand niet heeft. Het tweede geval is een
-# kant die de authority verwijderde: de merge die hem laat staan is juist wat de
-# verwijderingscontrole hieronder eist.
+# Staat deze versie van het bestand in een merge-base?
 base_blobs=()
-niets_nieuws() {
+staat_in_base() {
   local x
-  [ "$1" != "-" ] || return 0
   for x in ${base_blobs[@]+"${base_blobs[@]}"}; do
     [ "$x" != "$1" ] || return 0
   done
   return 1
+}
+
+# De tree die git zelf van de twee ouders maakt, één keer per merge berekend. Exit 1
+# van merge-tree betekent conflicten; de tree staat dan nog steeds op de eerste regel
+# en een bestand met een conflict heeft er markers in. Elke andere fout, of een eerste
+# regel die geen object-id is, stopt de controle: liever geen uitslag dan een groene.
+AUTO_TREE=""
+automerge_tree() {
+  local out rc
+  [ -z "$AUTO_TREE" ] || return 0
+  if out="$(git merge-tree --write-tree "$P1" "$P2" 2>/dev/null)"; then rc=0; else rc=$?; fi
+  AUTO_TREE="${out%%$'\n'*}"
+  if [ "$rc" -gt 1 ] || ! printf '%s' "$AUTO_TREE" | grep -Eq '^[0-9a-f]{40,64}$'; then
+    echo "git merge-tree --write-tree faalde voor merge $MERGE (exit $rc)." >&2
+    echo "De controle heeft git 2.38 of nieuwer nodig; zonder dit antwoord is er geen uitslag." >&2
+    exit 2
+  fi
+}
+
+# Bracht de weggelaten ouder niets nieuws?
+# - Hij heeft het bestand niet: die kant verwijderde de authority, en de merge die
+#   hem laat staan is juist wat de verwijderingscontrole hieronder eist.
+# - Zijn versie staat in geen merge-base: hij bracht iets nieuws.
+# - Zijn versie staat in een merge-base en alle merge-bases hebben dezelfde versie:
+#   hij raakte het bestand niet aan.
+# - Zijn versie staat in een merge-base maar de merge-bases verschillen: dan kan hij
+#   bewust zijn teruggegaan naar de oudere. Alleen gits eigen merge beslist dat.
+niets_nieuws() {
+  [ "$1" != "-" ] || return 0
+  staat_in_base "$1" || return 1
+  [ "$bases_verschillen" = true ] || return 0
+  automerge_tree
+  [ "$(blob "$AUTO_TREE" "$f")" = "$b_now" ]
 }
 
 MERGES=0
@@ -126,10 +169,24 @@ while IFS= read -r MERGE; do
     continue
   fi
   # Alle merge-bases: bij een kruisende geschiedenis zijn het er meer dan één.
+  # Exit 1 betekent: geen merge-base. In een ondiepe clone is dat afgekapte
+  # geschiedenis en geen antwoord; in een volledige clone zijn het twee
+  # geschiedenissen zonder gemeenschappelijke voorouder.
+  if mb_out="$(git merge-base --all "$P1" "$P2")"; then mb_rc=0; else mb_rc=$?; fi
+  if [ "$mb_rc" -gt 1 ]; then
+    echo "git merge-base faalde voor merge $MERGE (exit $mb_rc); geen uitslag." >&2
+    exit 2
+  fi
+  if [ -z "$mb_out" ] && [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+    echo "geen merge-base voor merge $MERGE in een ondiepe clone." >&2
+    echo "Haal de volledige geschiedenis op (git fetch --unshallow) en draai opnieuw." >&2
+    exit 2
+  fi
   BASES=()
   while IFS= read -r b; do
     [ -n "$b" ] && BASES+=("$b")
-  done < <(git merge-base --all "$P1" "$P2" || true)
+  done <<<"$mb_out"
+  AUTO_TREE=""
 
   echo "==> merge $(git rev-parse --short "$MERGE") ($(git rev-parse --short "$P1") + $(git rev-parse --short "$P2"))"
 
@@ -156,8 +213,10 @@ while IFS= read -r MERGE; do
     # merge-base, dan telt "-" mee als versie.
     base_blobs=()
     in_base=false
+    bases_verschillen=false
     for b in ${BASES[@]+"${BASES[@]}"}; do
       bb="$(blob "$b" "$f")"
+      [ "${#base_blobs[@]}" -eq 0 ] || [ "$bb" = "${base_blobs[0]}" ] || bases_verschillen=true
       base_blobs+=("$bb")
       [ "$bb" = "-" ] || in_base=true
     done
@@ -173,11 +232,19 @@ while IFS= read -r MERGE; do
       continue
     fi
 
+    # Twee geschiedenissen zonder gemeenschappelijke voorouder: er is geen gedeelde
+    # versie om tegen te mergen. Zelfde behandeling als een bestand dat beide kanten
+    # los van elkaar toevoegden, met een eigen tekst zodat het in een log opvalt.
+    if [ "${#BASES[@]}" -eq 0 ]; then
+      skip "$f (geen gemeenschappelijke voorouder)"
+      continue
+    fi
+
     # Stond het bestand in geen enkele merge-base, dan is er geen gedeelde versie
     # om tegen te mergen: het bestaat maar aan één kant, of beide kanten voegden
     # het los van elkaar toe.
     if [ "$in_base" = false ]; then
-      skip "$f (maar één kant wijzigde hem)"
+      skip "$f (stond in geen merge-base)"
       continue
     fi
 
@@ -188,21 +255,29 @@ while IFS= read -r MERGE; do
     fi
 
     # Het resultaat is één ouder in zijn geheel. Dat is alleen goed wanneer de
-    # weggelaten ouder niets nieuws bracht: zijn versie staat al in een merge-base.
+    # weggelaten ouder niets nieuws bracht.
     if [ "$b_now" = "$b_p1" ]; then
-      if niets_nieuws "$b_p2"; then
-        skip "$f (maar één kant wijzigde hem)"
-      else
-        fail "$f is byte-identiek aan $(git rev-parse --short "$P1"), terwijl $(git rev-parse --short "$P2") hem ook wijzigde"
-      fi
+      gekozen="$P1"; weg="$P2"; b_weg="$b_p2"
     elif [ "$b_now" = "$b_p2" ]; then
-      if niets_nieuws "$b_p1"; then
-        skip "$f (maar één kant wijzigde hem)"
+      gekozen="$P2"; weg="$P1"; b_weg="$b_p1"
+    else
+      gekozen=""
+    fi
+    if [ -n "$gekozen" ]; then
+      if niets_nieuws "$b_weg"; then
+        if [ "$b_weg" = "-" ]; then
+          skip "$f (de andere kant verwijderde hem, de merge laat hem staan)"
+        else
+          skip "$f (maar één kant wijzigde hem)"
+        fi
       else
-        fail "$f is byte-identiek aan $(git rev-parse --short "$P2"), terwijl $(git rev-parse --short "$P1") hem ook wijzigde"
+        fail "$f is byte-identiek aan $(git rev-parse --short "$gekozen"), terwijl $(git rev-parse --short "$weg") hem ook wijzigde"
       fi
-    elif niets_nieuws "$b_p1" || niets_nieuws "$b_p2"; then
-      skip "$f (maar één kant wijzigde hem)"
+    # Het resultaat is aan geen van beide ouders gelijk. Dat is geen vingerafdruk van
+    # kiezen; de tekst zegt alleen of het een tweezijdige merge was. Bewust niet
+    # gecontroleerd: een resultaat dat van beide afwijkt en toch een kant mist.
+    elif [ "$b_p1" = "-" ] || [ "$b_p2" = "-" ] || staat_in_base "$b_p1" || staat_in_base "$b_p2"; then
+      skip "$f (eigen versie in de merge, maar één kant wijzigde hem)"
     else
       pass "$f draagt beide kanten"
     fi
@@ -218,8 +293,10 @@ echo
 if [ "$FAIL" -gt 0 ]; then
   cat >&2 <<'EOF'
 Een authority-bestand is gelijk aan één merge-ouder terwijl de andere ouder het
-ook wijzigde (zijn versie staat in geen enkele merge-base). Dat is de vingerafdruk van `git checkout --ours/--theirs` op
-bestandsniveau: het hele bestand van één kant, en de andere kant stil weg.
+ook wijzigde: zijn versie staat in geen enkele merge-base, of de merge-bases
+verschillen en gits eigen merge levert iets anders op. Dat is de vingerafdruk
+van `git checkout --ours/--theirs` op bestandsniveau: het hele bestand van één
+kant, en de andere kant stil weg.
 
 Los het op als echte driewegmerge:
 
