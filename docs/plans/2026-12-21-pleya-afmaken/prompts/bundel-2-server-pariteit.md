@@ -505,8 +505,8 @@ akkoord) blijft een stop.
    mij dan: wat de testronde opleverde en wat niet te verifiëren was, dat het werk van
    `claude/server-mediabestanden` en `claude/server-gekeken-telling` meegaat zonder eigen proef, hoe lang
    de server weg is, en dat teruggaan na de migratie alles van na de back-up kost. Vraag om akkoord en
-   wacht. Zonder ja rol je niet uit. Duurde het antwoord langer dan een uur, kijk dan opnieuw of er iemand kijkt en of de back-up
-   van vandaag is. Daarna, met de bovenliggende map die je in stap 2.1 voor productie vond:
+   wacht. Zonder ja rol je niet uit. Duurde het antwoord langer dan een uur, kijk dan opnieuw of er
+   iemand kijkt en of de back-up van vandaag is. Daarna, met de bovenliggende map die je in stap 2.1 voor productie vond:
 
    ```sh
    cd pleya_server && PLEYA_INSTANCE=prod PLEYA_DEPLOY_ROOT=<bovenliggende map> sh deploy-nas.sh
