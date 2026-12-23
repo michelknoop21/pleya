@@ -132,7 +132,7 @@ Future<ProcessResult> timedSimctl(
 /// what the diagnosis lines of [launchApp] are for.
 ///
 /// The worst case of one [launchApp] is this ceiling, three diagnosis commands
-/// of [_launchDiagnosisTimeout], a terminate of [_launchTerminateTimeout] and
+/// of [diagnosisCommandTimeout], a terminate of [_launchTerminateTimeout] and
 /// this ceiling again: about ten minutes, against three before. The macOS job
 /// has thirty for its build and both scenarios.
 const Duration simulatorLaunchTimeout = Duration(minutes: 4);
@@ -144,9 +144,10 @@ const Duration simulatorLaunchTimeout = Duration(minutes: 4);
 /// so a runner that gets slower still shows up in driver.log.
 const Duration simulatorHealthTimeout = Duration(seconds: 60);
 
-/// Ceiling for each of the diagnosis commands [launchApp] runs after a launch
-/// that timed out. They must not turn a slow simulator into a longer wait.
-const Duration _launchDiagnosisTimeout = Duration(seconds: 20);
+/// Ceiling for each diagnosis command: the ones [launchApp] runs after a launch
+/// that timed out, and the ones of `app_stall_diagnosis.dart`. They must not
+/// turn a slow simulator into a longer wait.
+const Duration diagnosisCommandTimeout = Duration(seconds: 20);
 
 /// Ceiling for the terminate that precedes the retry. In the runs that failed it
 /// took 23 and 49 s, so a minute is room; it is not allowed three.
@@ -207,12 +208,12 @@ Future<void> _logLaunchDiagnosis({
   ];
   for (final command in commands) {
     try {
-      final result = await run(command.first, command.sublist(1), timeout: _launchDiagnosisTimeout);
+      final result = await run(command.first, command.sublist(1), timeout: diagnosisCommandTimeout);
       final lines = result.stdout.toString().trimRight().split('\n');
       log('launch diagnosis: ${command.join(' ')} (exit ${result.exitCode}, ${lines.length} lines)');
       lines.take(_launchDiagnosisLines).forEach((line) => log('  $line'));
     } on ProcessTimeoutException {
-      log('launch diagnosis: ${command.join(' ')} did not answer within $_launchDiagnosisTimeout');
+      log('launch diagnosis: ${command.join(' ')} did not answer within $diagnosisCommandTimeout');
     } on Exception catch (e) {
       log('launch diagnosis: ${command.join(' ')} could not be run ($e)');
     }

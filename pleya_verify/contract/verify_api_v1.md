@@ -67,9 +67,25 @@ Geen parameters. 200 met JSON:
   "platform": "<TargetPlatform.name>",
   "port": 47317,
   "booted": true,
-  "bootedAt": "<ISO8601>"
+  "bootedAt": "<ISO8601>",
+  "frames": {
+    "available": true,
+    "built": 812,
+    "rasterized": 806,
+    "lifecycleState": "resumed",
+    "framesEnabled": true,
+    "hasScheduledFrame": false
+  }
 }
 ```
+
+`frames` is alleen diagnose en optioneel: een runner die het veld niet kent negeert het, en een
+runner die het verwacht maar niet krijgt (oudere app) behandelt het als onbekend, nooit als fout.
+`built` telt de frames waarvoor het framework sinds de start van de verify-server heeft gebouwd,
+`rasterized` de frames die de engine als getekend meldde (komt in batches en loopt dus iets achter).
+`lifecycleState` (`null` zolang het platform er geen meldde), `framesEnabled` en `hasScheduledFrame`
+zijn de waarden van de scheduler. `available` is `false` zolang de teller niet gestart is; het zegt niet of het
+registreren bij de binding gelukt is (de app maakt de binding altijd eerder aan). Het antwoord vraagt zelf geen frame aan.
 
 Triggert geen events.
 
