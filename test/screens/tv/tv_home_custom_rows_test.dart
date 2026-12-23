@@ -26,6 +26,8 @@ library;
 
 import 'dart:convert';
 import 'dart:async';
+import 'package:pleya/widgets/tv/tv_catalog_filter_rail_rows.dart';
+import 'package:pleya/widgets/tv/tv_catalog_side_panel.dart';
 import 'package:pleya/services/unified_catalog/unified_catalog_query.dart';
 import 'package:pleya/widgets/tv/tv_catalog_sort_fields.dart';
 import 'package:pleya/services/unified_catalog/home_custom_row_loader.dart';
@@ -71,8 +73,6 @@ import 'package:pleya/widgets/tv/tv_home_customize_panel.dart';
 import 'package:pleya/widgets/tv/tv_home_row_tiles.dart';
 import 'package:pleya/widgets/tv/tv_home_row_wizard.dart';
 import 'package:pleya/widgets/overlay_sheet.dart';
-import 'package:pleya/widgets/tv/tv_catalog_filter_panel.dart';
-import 'package:pleya/widgets/tv/tv_catalog_sort_panel.dart';
 import 'package:provider/provider.dart';
 
 import '../../test_helpers/golden.dart';
@@ -1355,13 +1355,16 @@ void main() {
     await activateByLabel(tester, t.unifiedCatalog.homeRows.next);
     final wizard = tester.state(find.byKey(tvHomeRowWizardKey));
     await activateByLabel(tester, t.unifiedCatalog.homeRows.status);
-    final filters = tester.widget<TvCatalogFilterPanel>(find.byType(TvCatalogFilterPanel));
-    filters.onApply(filters.selection);
+    final filters = tester.widget<TvCatalogSidePanel>(find.byType(TvCatalogSidePanel));
+    expect(filters.entry, TvCatalogSidePanelEntry.filters);
+    filters.onApplyFilters(filters.selection);
     await tester.pumpAndSettle();
     expect(tester.state(find.byKey(tvHomeRowWizardKey)), same(wizard));
     expect(nodeLabelled(tester, 'TvHomeRowWizard.filter.status').hasPrimaryFocus, isTrue);
     await activateByLabel(tester, t.unifiedCatalog.homeRows.sorting);
-    tester.widget<TvCatalogSortPanel>(find.byType(TvCatalogSortPanel)).onSelect(UnifiedCatalogSort.titleDesc);
+    final sortPage = tester.widget<TvCatalogSidePanel>(find.byType(TvCatalogSidePanel));
+    expect(sortPage.entry, TvCatalogSidePanelEntry.sort);
+    sortPage.onChooseSort(UnifiedCatalogSort.titleDesc);
     await tester.pumpAndSettle();
     expect(tester.state(find.byKey(tvHomeRowWizardKey)), same(wizard));
     expect(nodeLabelled(tester, 'TvHomeRowWizard.filter.sort').hasPrimaryFocus, isTrue);
@@ -1382,7 +1385,7 @@ void main() {
     await activateByLabel(tester, t.unifiedCatalog.homeRows.next);
     await activateByLabel(tester, t.unifiedCatalog.homeRows.sorting);
 
-    final panel = find.byType(TvCatalogSortPanel);
+    final panel = find.byType(TvCatalogSidePanel);
     final named = {for (final sort in UnifiedCatalogSort.named) sort.field};
     for (final field in tvCatalogSortFields) {
       final offered = find.descendant(of: panel, matching: find.text(tvCatalogSortFieldLabel(field)));
@@ -1391,7 +1394,7 @@ void main() {
     final title = tvCatalogSortFieldLabel(UnifiedCatalogSortField.title);
     expect(find.descendant(of: panel, matching: find.text(title)), findsOneWidget);
     expect(
-      find.descendant(of: panel, matching: find.byType(TvCatalogOptionRow)).evaluate().length,
+      find.descendant(of: panel, matching: find.byType(TvCatalogRailSheetRow)).evaluate().length,
       lessThanOrEqualTo(5),
     );
 

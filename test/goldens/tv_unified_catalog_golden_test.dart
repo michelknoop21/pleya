@@ -9,10 +9,10 @@ import 'package:pleya/theme/mono_theme.dart';
 import 'package:pleya/theme/mono_tokens.dart';
 import 'package:pleya/utils/platform_detector.dart';
 import 'package:pleya/widgets/overlay_sheet.dart';
-import 'package:pleya/widgets/tv/tv_catalog_filter_panel.dart';
+import 'package:pleya/widgets/tv/tv_catalog_filter_model.dart';
+import 'package:pleya/widgets/tv/tv_catalog_side_panel.dart';
 import 'package:pleya/widgets/tv/tv_catalog_header_bar.dart';
 import 'package:pleya/widgets/tv/tv_catalog_selection_tags.dart';
-import 'package:pleya/widgets/tv/tv_catalog_sort_panel.dart';
 import 'package:pleya/widgets/tv/tv_unified_media_grid.dart';
 
 import 'package:pleya/media/ids.dart';
@@ -299,7 +299,7 @@ void main() {
               _page(groups: tvGoldenCatalog()),
               Center(
                 child: ElevatedButton(
-                  onPressed: () => showTvCatalogSortPanel(
+                  onPressed: () => showTvCatalogSortPage(
                     context,
                     selected: UnifiedCatalogSort.recentlyAdded,
                     capabilities: unifiedFilterCapabilitiesFor(tvGoldenLibraries.map((l) => l.backend)),
@@ -331,12 +331,12 @@ void main() {
               _page(groups: tvGoldenCatalog()),
               Center(
                 child: ElevatedButton(
-                  onPressed: () => showTvCatalogFilterPanel(
+                  onPressed: () => showTvCatalogFilterPage(
                     context,
                     selection: const UnifiedCatalogFilterSelection(serverIds: {'nas'}),
                     capabilities: unifiedFilterCapabilitiesFor(tvGoldenLibraries.map((l) => l.backend)),
                     libraries: tvGoldenLibraries,
-                    initialSection: TvCatalogFilterSection.servers,
+                    section: TvCatalogFilterSection.servers,
                     clientFor: (_) => null,
                   ),
                   child: const Text('open'),
@@ -365,12 +365,12 @@ void main() {
               _page(groups: tvGoldenCatalog()),
               Center(
                 child: ElevatedButton(
-                  onPressed: () => showTvCatalogFilterPanel(
+                  onPressed: () => showTvCatalogFilterPage(
                     context,
                     selection: const UnifiedCatalogFilterSelection(watchState: UnifiedWatchFilter.unwatched),
                     capabilities: unifiedFilterCapabilitiesFor(supported.map((l) => l.backend)),
                     libraries: supported,
-                    initialSection: TvCatalogFilterSection.status,
+                    section: TvCatalogFilterSection.status,
                     clientFor: (_) => null,
                   ),
                   child: const Text('open'),
@@ -403,12 +403,12 @@ void main() {
               _page(groups: tvGoldenCatalog()),
               Center(
                 child: ElevatedButton(
-                  onPressed: () => showTvCatalogFilterPanel(
+                  onPressed: () => showTvCatalogFilterPage(
                     context,
                     selection: const UnifiedCatalogFilterSelection(libraryKeys: {'attic:2'}),
                     capabilities: unifiedFilterCapabilitiesFor(supported.map((l) => l.backend)),
                     libraries: supported,
-                    initialSection: TvCatalogFilterSection.libraries,
+                    section: TvCatalogFilterSection.libraries,
                     clientFor: (_) => null,
                   ),
                   child: const Text('open'),
@@ -442,7 +442,7 @@ void main() {
               _page(groups: tvGoldenCatalog()),
               Center(
                 child: ElevatedButton(
-                  onPressed: () => showTvCatalogFilterPanel(
+                  onPressed: () => showTvCatalogFilterPage(
                     context,
                     selection: const UnifiedCatalogFilterSelection(
                       serverIds: {'nas', 'attic'},
@@ -451,7 +451,7 @@ void main() {
                     ),
                     capabilities: unifiedFilterCapabilitiesFor(supported.map((l) => l.backend)),
                     libraries: supported,
-                    initialSection: TvCatalogFilterSection.servers,
+                    section: TvCatalogFilterSection.servers,
                     clientFor: (_) => null,
                   ),
                   child: const Text('open'),
@@ -550,12 +550,12 @@ void main() {
               _page(groups: tvGoldenCatalog()),
               Center(
                 child: ElevatedButton(
-                  onPressed: () => showTvCatalogFilterPanel(
+                  onPressed: () => showTvCatalogFilterPage(
                     context,
                     selection: const UnifiedCatalogFilterSelection(genres: {'Animation', 'Documentary'}),
                     capabilities: unifiedFilterCapabilitiesFor(supported.map((l) => l.backend)),
                     libraries: supported,
-                    initialSection: TvCatalogFilterSection.genre,
+                    section: TvCatalogFilterSection.genre,
                     clientFor: (_) => client,
                   ),
                   child: const Text('open'),

@@ -9,14 +9,15 @@
 /// catalogue up once knows this screen. A step of its own would have been a
 /// press and a page for one radio list.
 ///
-/// ## The filter step opens the catalogue's own panels
+/// ## The filter step opens the catalogue's own pages
 ///
-/// Status, Genre, Year and Sources open `showTvCatalogFilterPanel` on the
-/// matching section, and Sorting opens `showTvCatalogSortPanel`. Not a copy of
-/// them: a second genre list would drift from the first on its first bug fix,
-/// and hoofdstuk 12's "geen tweede projectie-architectuur" has an interface
-/// twin. What this file owns is the five lines that say what is currently set,
-/// which is the shape mockup 28 D2 gave the catalogue's own rail.
+/// Status, Genre, Year and Sources open the filter page of
+/// [TvCatalogSidePanel] with the ring on the matching row, and Sorting opens
+/// its sort page (F1, 22 December 2026; until then they opened a centred
+/// filter panel and a sort panel of their own). Not a copy: a second genre
+/// list would drift from the first on its first bug fix, and hoofdstuk 12's
+/// "geen tweede projectie-architectuur" has an interface twin. What this file
+/// owns is the five lines that say what is currently set.
 ///
 /// ## The preview is a real query
 ///
@@ -46,8 +47,9 @@ import '../../utils/home_custom_row_labels.dart';
 import '../../utils/layout_constants.dart';
 import '../overlay_sheet.dart';
 import '../overlay_sheet_geometry.dart';
-import 'tv_catalog_filter_panel.dart';
+import 'tv_catalog_filter_model.dart';
 import 'tv_catalog_selection_tags.dart';
+import 'tv_catalog_side_panel.dart';
 import 'tv_catalog_sort_panel.dart';
 import 'tv_home_row_wizard_parts.dart';
 import 'tv_panel_primitives.dart';
@@ -207,13 +209,12 @@ class _TvHomeRowWizardState extends State<TvHomeRowWizard> {
   }
 
   Future<void> _openFilters(TvCatalogFilterSection section) async {
-    final next = await showTvCatalogFilterPanel(
+    final next = await showTvCatalogFilterPage(
       context,
       selection: _preferences.filters,
       capabilities: _capabilities,
       libraries: _libraries,
-      initialSection: section,
-      asSubpage: true,
+      section: section,
       clientFor: (serverId) => widget.clientFor?.call(serverId),
     );
     if (next == null || !mounted) return;
@@ -221,12 +222,7 @@ class _TvHomeRowWizardState extends State<TvHomeRowWizard> {
   }
 
   Future<void> _openSort() async {
-    final next = await showTvCatalogSortPanel(
-      context,
-      selected: _effectiveSort,
-      capabilities: _sortCapabilities,
-      asSubpage: true,
-    );
+    final next = await showTvCatalogSortPage(context, selected: _effectiveSort, capabilities: _sortCapabilities);
     if (next == null || !mounted) return;
     _d.setSort(next);
   }

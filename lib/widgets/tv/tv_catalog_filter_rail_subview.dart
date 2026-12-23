@@ -22,9 +22,9 @@ const Key tvCatalogFilterRailSubviewKey = ValueKey('tvCatalogFilterRailSubview')
 /// ([DEC-108](../../../docs/DECISIONS.md#dec-108) (4), mockup 35 D).
 ///
 /// It replaces the panel in place rather than opening an overlay over it, and
-/// that is the whole point of the shape. On the catalog a rail row opens
-/// `showTvCatalogFilterPanel`, a sheet in front of the page, because that panel
-/// is two zones wide and carries a multi-select behind an Apply. A kijklijst's
+/// that is the whole point of the shape. When this was written a rail row on
+/// the catalog opened a centred sheet in front of the page, two zones wide
+/// with a multi-select behind an Apply (gone since F1). A kijklijst's
 /// Soort and an aanvraag's Status are one column of radio options; putting
 /// those behind an overlay costs a focus hand-off out of the rail and back into
 /// it, for a list that already fits where the rail stands.
@@ -57,11 +57,17 @@ class TvCatalogFilterRailSubview extends StatefulWidget {
     this.initialIndex,
     this.footer,
     this.onExitLeft,
+    this.entryFocusNode,
   });
 
   /// LEFT, where it differs from [onBack]: on a first page there is no layer to
   /// go back to, so LEFT stays and only Menu leaves.
   final VoidCallback? onExitLeft;
+
+  /// A node the caller owns, worn by the row this view opens on. For a view
+  /// inside an overlay sheet: the sheet focuses the node it was given once the
+  /// page is laid out, and without one it takes the top row.
+  final FocusNode? entryFocusNode;
 
   /// A-06c: the look of the side panel over a full-bleed catalog. The title is
   /// a heading instead of a back row, the rows are pills that turn white under
@@ -153,22 +159,34 @@ class TvCatalogFilterRailSubviewState extends State<TvCatalogFilterRailSubview> 
   /// is what makes the subview a place the rail can hand the focus to.
   void focusSelected() {
     if (!mounted) return;
-    final index = widget.initialIndex ?? widget.options.indexWhere((option) => option.isSelected);
-    final node = index >= 0 && index < _optionFocus.length ? _optionFocus[index] : _optionFocus.firstOrNull;
+    final index = _entryIndex;
+    final node = index < _optionFocus.length ? _nodeAt(index) : null;
     final target = node ?? _backFocus;
     if (target.canRequestFocus) target.requestFocus();
   }
 
+  /// The row the view opens on: the one asked for, else the answer in force,
+  /// else the first.
+  int get _entryIndex {
+    final wanted = widget.initialIndex ?? widget.options.indexWhere((option) => option.isSelected);
+    return wanted >= 0 && wanted < widget.options.length ? wanted : 0;
+  }
+
+  FocusNode _nodeAt(int index) {
+    final entry = widget.entryFocusNode;
+    return entry != null && index == _entryIndex ? entry : _optionFocus[index];
+  }
+
   void _focusOption(int index) {
     if (index < 0 || index >= _optionFocus.length) return;
-    final node = _optionFocus[index];
+    final node = _nodeAt(index);
     if (node.canRequestFocus) node.requestFocus();
   }
 
   Widget _option(int i) {
     final options = widget.options;
     final option = options[i];
-    final node = _optionFocus[i];
+    final node = _nodeAt(i);
     VoidCallback? up() {
       if (i > 0) return () => _focusOption(i - 1);
       return widget.sheet ? widget.onExitUp : () => _backFocus.requestFocus();

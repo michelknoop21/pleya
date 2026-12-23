@@ -39,7 +39,6 @@ import 'package:pleya/widgets/tv/tv_unified_layout.dart';
 import 'package:pleya/widgets/tv/tv_catalog_card.dart';
 import 'package:pleya/widgets/tv/tv_catalog_filter_rail.dart';
 import 'package:pleya/widgets/tv/tv_catalog_header_bar.dart';
-import 'package:pleya/widgets/tv/tv_catalog_sort_panel.dart';
 import 'package:pleya/widgets/tv/tv_watchlist_card.dart';
 import 'package:pleya/widgets/watchlist_card.dart';
 
@@ -1064,11 +1063,6 @@ void main() {
 
         expect(find.byKey(tvCatalogFilterRailSubviewKey), findsOneWidget);
         expect(find.byKey(tvCatalogFilterRailKey), findsNothing, reason: 'in place, not over');
-        expect(
-          find.byType(TvCatalogSortPanel),
-          findsNothing,
-          reason: 'nothing opens over the page: the rail answers in the space it already occupies',
-        );
 
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.pumpAndSettle();

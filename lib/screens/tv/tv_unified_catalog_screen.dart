@@ -784,8 +784,7 @@ class _TvUnifiedCatalogScreenState extends State<TvUnifiedCatalogScreen> impleme
   /// rail standing open with the ring on a card is a page the remote cannot
   /// leave: this is the only LEFT the card offers. And it has to do it
   /// synchronously, because without a `setState` nothing schedules a frame, so
-  /// a post-frame callback would simply never run, the same trap
-  /// `TvCatalogFilterPanel._enterOptions` documents. The nodes are attached
+  /// a post-frame callback would simply never run. The nodes are attached
   /// already, which is what makes that safe here and not on the opening path.
   void _openRail() {
     if (_railExpanded) {

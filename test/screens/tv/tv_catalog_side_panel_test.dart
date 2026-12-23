@@ -16,7 +16,6 @@ import 'package:pleya/services/unified_catalog/unified_catalog_query.dart';
 import 'package:pleya/services/unified_catalog/unified_catalog_query_store.dart';
 import 'package:pleya/theme/mono_tokens.dart';
 import 'package:pleya/widgets/tv/tv_catalog_empty_state.dart';
-import 'package:pleya/widgets/tv/tv_catalog_filter_panel.dart';
 import 'package:pleya/widgets/tv/tv_catalog_rail_scaffold.dart';
 import 'package:pleya/utils/home_custom_row_labels.dart';
 import 'package:pleya/widgets/tv/tv_catalog_selection_tags.dart';
@@ -204,7 +203,6 @@ void main() {
     await h.press(tester, _down);
     await h.press(tester, _down);
     await h.press(tester, _select);
-    expect(find.byType(TvCatalogSortPanel), findsNothing, reason: 'no centred modal');
 
     for (var i = 0; i < librarySortMenu.indexOf(UnifiedCatalogSortField.addedAt); i++) {
       await h.press(tester, _down);
@@ -403,7 +401,6 @@ void main() {
     await h.press(tester, _left);
     await h.press(tester, _down);
     await h.press(tester, _select);
-    expect(find.byType(TvCatalogFilterPanel), findsNothing, reason: 'no centred modal');
     expect(_focusedRow(), contains('TvCatalogRailSubviewOption0'), reason: 'on Alles');
 
     // Alles, Ongekeken: Plex listed no media filter here.

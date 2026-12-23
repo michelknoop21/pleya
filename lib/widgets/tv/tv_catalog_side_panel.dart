@@ -31,6 +31,9 @@ import '../../media/media_server_client.dart';
 import '../../services/unified_catalog/source_cursor.dart';
 import '../../services/unified_catalog/unified_catalog_filters.dart';
 import '../../theme/mono_tokens.dart';
+import '../../utils/layout_constants.dart';
+import '../overlay_sheet.dart';
+import '../overlay_sheet_geometry.dart';
 import 'tv_catalog_filter_model.dart';
 import 'tv_catalog_filter_rail.dart';
 import 'tv_catalog_jump_index.dart';
@@ -41,6 +44,85 @@ import 'tv_panel_primitives.dart';
 import 'tv_unified_layout.dart';
 
 enum _Page { overview, sort, categories, category, jump }
+
+/// Where the panel opens. The catalog opens on the overview; the wizard for
+/// custom rows opens straight on the page its line asks for, and going back
+/// from that page closes the panel.
+enum TvCatalogSidePanelEntry { overview, sort, filters }
+
+/// Opens the sort page of the side panel as a page of the sheet that is open,
+/// and returns the sort chosen, or null. For a caller that is itself a sheet,
+/// such as the wizard for custom rows.
+Future<UnifiedCatalogSort?> showTvCatalogSortPage(
+  BuildContext context, {
+  required UnifiedCatalogSort selected,
+  required UnifiedFilterCapabilities capabilities,
+}) {
+  final entryFocus = FocusNode(debugLabel: 'TvCatalogSidePanelEntry');
+  return OverlaySheetController.showAdaptive<UnifiedCatalogSort>(
+    context,
+    presentation: OverlaySheetPresentation.panel,
+    initialFocusNode: entryFocus,
+    restoreLauncherFocus: true,
+    asSubpage: true,
+    builder: (sheetContext) => TvCatalogSidePanel(
+      scale: TvLayoutConstants.scaleOf(sheetContext),
+      surface: 'page',
+      entry: TvCatalogSidePanelEntry.sort,
+      entryFocusNode: entryFocus,
+      selection: UnifiedCatalogFilterSelection.empty,
+      capabilities: capabilities,
+      libraries: const [],
+      clientFor: (_) => null,
+      sort: selected,
+      sourcesValue: '',
+      filtersValue: '',
+      tags: const [],
+      onChooseSort: (sort) => OverlaySheetController.popAdaptive(sheetContext, sort),
+      onApplyFilters: (_) {},
+      onClose: () => OverlaySheetController.popAdaptive(sheetContext, null),
+    ),
+  ).whenComplete(entryFocus.dispose);
+}
+
+/// Opens the filter page of the side panel as a page of the sheet that is
+/// open, with the ring on [section], and returns the selection applied, or
+/// null.
+Future<UnifiedCatalogFilterSelection?> showTvCatalogFilterPage(
+  BuildContext context, {
+  required UnifiedCatalogFilterSelection selection,
+  required UnifiedFilterCapabilities capabilities,
+  required List<CatalogLibrary> libraries,
+  required TvCatalogFilterSection section,
+  required MediaServerClient? Function(String serverId) clientFor,
+}) {
+  final entryFocus = FocusNode(debugLabel: 'TvCatalogSidePanelEntry');
+  return OverlaySheetController.showAdaptive<UnifiedCatalogFilterSelection>(
+    context,
+    presentation: OverlaySheetPresentation.panel,
+    initialFocusNode: entryFocus,
+    restoreLauncherFocus: true,
+    asSubpage: true,
+    builder: (sheetContext) => TvCatalogSidePanel(
+      scale: TvLayoutConstants.scaleOf(sheetContext),
+      surface: 'page',
+      entry: TvCatalogSidePanelEntry.filters,
+      entryFocusNode: entryFocus,
+      entrySection: section,
+      selection: selection,
+      capabilities: capabilities,
+      libraries: libraries,
+      clientFor: clientFor,
+      sort: UnifiedCatalogSort.titleAsc,
+      sourcesValue: '',
+      filtersValue: '',
+      tags: const [],
+      onChooseSort: (_) {},
+      onApplyFilters: (next) => OverlaySheetController.popAdaptive(sheetContext, next),
+      onClose: () => OverlaySheetController.popAdaptive(sheetContext, null),
+    ),
+  ).whenComplete(entryFocus.dispose);
+}
 
 class TvCatalogSidePanel extends StatefulWidget {
   const TvCatalogSidePanel({
@@ -60,9 +142,22 @@ class TvCatalogSidePanel extends StatefulWidget {
     required this.onClose,
     this.canClear,
     this.onJump,
+    this.entry = TvCatalogSidePanelEntry.overview,
+    this.entrySection,
+    this.entryFocusNode,
   });
 
   final double scale;
+
+  /// The page the panel opens on.
+  final TvCatalogSidePanelEntry entry;
+
+  /// With [TvCatalogSidePanelEntry.filters]: the category the ring starts on.
+  final TvCatalogFilterSection? entrySection;
+
+  /// Worn by the row the entry page opens on, for a host that focuses a node
+  /// of its own choosing (an overlay sheet). The caller owns it.
+  final FocusNode? entryFocusNode;
 
   /// `movies` or `series`, for the `tv.catalog.rail.row[...]` ids.
   final String surface;
@@ -125,6 +220,29 @@ class TvCatalogSidePanelState extends State<TvCatalogSidePanel> {
   void initState() {
     super.initState();
     _model.addListener(_onModelChanged);
+    switch (widget.entry) {
+      case TvCatalogSidePanelEntry.overview:
+        break;
+      case TvCatalogSidePanelEntry.sort:
+        _page = _Page.sort;
+        _initialIndex = null;
+      case TvCatalogSidePanelEntry.filters:
+        if (widget.capabilities.supportsMetadataFilters) {
+          _optionsRequested = true;
+          unawaited(_model.loadOptions());
+        }
+        _page = _Page.categories;
+        _initialIndex = _categoriesIndexFor(widget.entrySection ?? TvCatalogFilterSection.status);
+    }
+  }
+
+  /// The row of the filter page that stands for [wanted]: its category, or the
+  /// quick choice in force when the page has no such category (Status).
+  int _categoriesIndexFor(TvCatalogFilterSection wanted) {
+    final quick = _model.quickFilters;
+    final quickCount = quick.length + _model.extraQuickFilters.length;
+    final section = _model.menuSections.indexOf(wanted);
+    return section >= 0 ? quickCount + section : quick.indexOf(_model.draft.quickFilter).clamp(0, quickCount);
   }
 
   @override
@@ -151,6 +269,7 @@ class TvCatalogSidePanelState extends State<TvCatalogSidePanel> {
 
   void _show(_Page page, {int? initialIndex, TvCatalogFilterSection? section}) {
     setState(() {
+      _leftEntryPage = true;
       _page = page;
       _initialIndex = initialIndex;
       if (section != null) _section = section;
@@ -163,13 +282,7 @@ class TvCatalogSidePanelState extends State<TvCatalogSidePanel> {
       _optionsRequested = true;
       unawaited(_model.loadOptions());
     }
-    final quick = _model.quickFilters;
-    final quickCount = quick.length + _model.extraQuickFilters.length;
-    final section = _model.menuSections.indexOf(wanted);
-    _show(
-      _Page.categories,
-      initialIndex: section >= 0 ? quickCount + section : quick.indexOf(_model.draft.quickFilter).clamp(0, quickCount),
-    );
+    _show(_Page.categories, initialIndex: _categoriesIndexFor(wanted));
   }
 
   /// Menu and LEFT: one page up, and off the overview only with Menu.
@@ -190,7 +303,12 @@ class TvCatalogSidePanelState extends State<TvCatalogSidePanel> {
       case _Page.sort:
       case _Page.categories:
       case _Page.jump:
-        _show(_Page.overview, initialIndex: _overviewRow);
+        // Opened straight on this page: there is no overview behind it.
+        if (widget.entry != TvCatalogSidePanelEntry.overview) {
+          widget.onClose();
+        } else {
+          _show(_Page.overview, initialIndex: _overviewRow);
+        }
     }
   }
 
@@ -384,6 +502,7 @@ class TvCatalogSidePanelState extends State<TvCatalogSidePanel> {
           scale: scale,
           note: note,
           initialIndex: _initialIndex,
+          entryFocusNode: _onEntryPage ? widget.entryFocusNode : null,
           onBack: _back,
           onExitLeft: _page == _Page.overview ? _edge : null,
           onExitUp: _edge,
@@ -403,6 +522,18 @@ class TvCatalogSidePanelState extends State<TvCatalogSidePanel> {
   /// UP and DOWN off the ends: nothing. Explicit, because a null handler falls
   /// through to directional traversal, which finds the grid under the panel.
   void _edge() {}
+
+  /// Still on the page the panel opened on, never having left it.
+  bool get _onEntryPage =>
+      !_leftEntryPage &&
+      _page ==
+          switch (widget.entry) {
+            TvCatalogSidePanelEntry.overview => _Page.overview,
+            TvCatalogSidePanelEntry.sort => _Page.sort,
+            TvCatalogSidePanelEntry.filters => _Page.categories,
+          };
+
+  bool _leftEntryPage = false;
 
   /// A page is a new question: new rows, opened on its own row. So each page
   /// gets a key of its own, and [focusEntry] reaches the one on screen.
