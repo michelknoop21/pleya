@@ -57,6 +57,8 @@ class PleyaVideoStream {
     this.height,
     this.bitDepth,
     this.frameRate,
+    this.colorTransfer,
+    this.doviProfile,
   });
 
   final String id;
@@ -68,6 +70,13 @@ class PleyaVideoStream {
   final int? bitDepth;
   final double? frameRate;
 
+  /// The transfer function as ffprobe read it (`smpte2084`, `arib-std-b67`,
+  /// `bt709`). Free text; null on a server that predates the field.
+  final String? colorTransfer;
+
+  /// The Dolby Vision profile out of the configuration record, null without one.
+  final int? doviProfile;
+
   factory PleyaVideoStream.fromJson(Map<String, dynamic> json) => PleyaVideoStream(
     id: str(json, 'id'),
     index: integer(json, 'index'),
@@ -77,6 +86,8 @@ class PleyaVideoStream {
     height: integerOrNull(json, 'height'),
     bitDepth: integerOrNull(json, 'bit_depth'),
     frameRate: doubleOrNull(json, 'frame_rate'),
+    colorTransfer: strOrNull(json, 'color_transfer'),
+    doviProfile: _atLeast(integerOrNull(json, 'dovi_profile'), 0),
   );
 }
 
@@ -175,6 +186,8 @@ class PleyaVersion {
     required this.durationMs,
     required this.fileCount,
     this.edition,
+    this.sizeBytes,
+    this.bitrateBps,
     this.videoStreams = const [],
     this.audioStreams = const [],
     this.subtitleStreams = const [],
@@ -191,6 +204,13 @@ class PleyaVersion {
   /// For example "Director's Cut". Distinguishes two cuts of one title.
   final String? edition;
 
+  /// The sum of the media files [fileCount] counts. Null is unknown: a server
+  /// that predates the field, or a sum of nothing.
+  final int? sizeBytes;
+
+  /// Bitrate of the container, in bits per second. Null is unknown.
+  final int? bitrateBps;
+
   final List<PleyaVideoStream> videoStreams;
   final List<PleyaAudioStream> audioStreams;
   final List<PleyaSubtitleStream> subtitleStreams;
@@ -201,6 +221,8 @@ class PleyaVersion {
     durationMs: integer(json, 'duration_ms'),
     fileCount: integer(json, 'file_count'),
     edition: strOrNull(json, 'edition'),
+    sizeBytes: _atLeast(integerOrNull(json, 'size_bytes'), 1),
+    bitrateBps: _atLeast(integerOrNull(json, 'bitrate_bps'), 1),
     videoStreams: [for (final s in objectList(json['video_streams'], 'video_streams')) PleyaVideoStream.fromJson(s)],
     audioStreams: [for (final s in objectList(json['audio_streams'], 'audio_streams')) PleyaAudioStream.fromJson(s)],
     subtitleStreams: [
@@ -348,6 +370,9 @@ class PleyaItem {
     this.externalIdsReported = false,
     this.appliedExternalIds = PleyaExternalIds.none,
     this.appliedExternalIdsReported = false,
+    this.episodeExternalIds = PleyaExternalIds.none,
+    this.airDate,
+    this.episodeFactsBasis,
     this.artwork = PleyaArtwork.none,
     this.versions = const [],
     this.userState,
@@ -400,6 +425,18 @@ class PleyaItem {
   /// Only a well formed non-null applied object is evidence, never intent.
   final PleyaExternalIds appliedExternalIds;
   final bool appliedExternalIdsReported;
+
+  /// The provider number of the episode the provider has at this item's place.
+  /// Only on an episode; empty everywhere else and on an older server. What it
+  /// is worth is in [episodeFactsBasis].
+  final PleyaExternalIds episodeExternalIds;
+
+  /// First air date of that same episode as `YYYY-MM-DD`, null when unknown.
+  final String? airDate;
+
+  /// What [episodeExternalIds] and [airDate] rest on. Null weighs as
+  /// [PleyaEpisodeFactsBasis.position].
+  final PleyaEpisodeFactsBasis? episodeFactsBasis;
   final PleyaArtwork artwork;
   final List<PleyaVersion> versions;
   final PleyaUserState? userState;
@@ -411,9 +448,11 @@ class PleyaItem {
     final userState = json['user_state'];
     final externalIds = json['external_ids'];
     final appliedIds = json['applied_external_ids'];
+    final kind = PleyaItemKind.tryParse(strOrNull(json, 'kind'));
+    final episodeIds = kind == PleyaItemKind.episode ? json['episode_external_ids'] : null;
     return PleyaItem(
       id: str(json, 'id'),
-      kind: PleyaItemKind.tryParse(strOrNull(json, 'kind')),
+      kind: kind,
       title: str(json, 'title'),
       addedAt: timestamp(json, 'added_at'),
       favorite: json['favorite'] == null ? false : boolean(json, 'favorite'),
@@ -436,11 +475,31 @@ class PleyaItem {
           ? PleyaExternalIds.fromJson(appliedIds)
           : PleyaExternalIds.none,
       appliedExternalIdsReported: appliedIds is Map<String, dynamic> && PleyaExternalIds.isWellFormed(appliedIds),
+      // A broken value is no evidence, and no reason to lose the episode.
+      episodeExternalIds: episodeIds is Map<String, dynamic> && PleyaExternalIds.isWellFormed(episodeIds)
+          ? PleyaExternalIds.fromJson(episodeIds)
+          : PleyaExternalIds.none,
+      airDate: kind == PleyaItemKind.episode ? _calendarDateOrNull(json['air_date']) : null,
+      episodeFactsBasis: PleyaEpisodeFactsBasis.tryParse(strOrNull(json, 'episode_facts_basis')),
       artwork: artwork is Map<String, dynamic> ? PleyaArtwork.fromJson(artwork) : PleyaArtwork.none,
       versions: [for (final v in objectList(json['versions'], 'versions')) PleyaVersion.fromJson(v)],
       userState: userState is Map<String, dynamic> ? PleyaUserState.fromJson(userState) : null,
     );
   }
+}
+
+/// [value] when it is at least [min]. An optional number below what the contract
+/// allows is unknown, not a fact.
+int? _atLeast(int? value, int min) => value != null && value >= min ? value : null;
+
+final _calendarDate = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+
+/// A `date` of the contract: a calendar day that exists, without time or zone.
+String? _calendarDateOrNull(Object? raw) {
+  if (raw is! String || !_calendarDate.hasMatch(raw)) return null;
+  final parsed = DateTime.tryParse('${raw}T00:00:00Z');
+  // DateTime rolls 2006-02-30 over into March instead of refusing it.
+  return parsed != null && parsed.toIso8601String().startsWith(raw) ? raw : null;
 }
 
 /// `ItemPage`: a page of items plus the cursor for the next one.
