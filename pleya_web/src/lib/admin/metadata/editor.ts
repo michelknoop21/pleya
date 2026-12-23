@@ -1,6 +1,9 @@
 import type { MetadataFields, MetadataOverrideField, MetadataOverridesRequest } from '../../api/types';
 
 export const EDITABLE_FIELDS = ['title', 'year', 'summary', 'genres', 'content_rating', 'people'] as const satisfies readonly MetadataOverrideField[];
+/** De rollen die de server in een handmatige lijst aanneemt (MetadataOverridePerson.role). */
+export const PERSON_ROLES = ['actor', 'director', 'writer', 'producer'] as const;
+type PersonRole = (typeof PERSON_ROLES)[number];
 export type PersonDraft = { name: string; role: string; character: string };
 export type MetadataDraft = { title: string; year: string; summary: string; genres: string; content_rating: string; people: PersonDraft[] };
 export type DirtyFields = Partial<Record<MetadataOverrideField, boolean>>;
@@ -33,8 +36,8 @@ export function metadataPatch(draft: MetadataDraft, dirty: DirtyFields): { body:
     if (body.genres.length > 50 || body.genres.some(value => length(value) > 100)) invalid.push('genres');
   }
   if (dirty.people) {
-    if (draft.people.length > 100 || draft.people.some(person => !person.name.trim() || length(person.name) > 200 || length(person.character) > 200 || !['actor', 'director', 'writer'].includes(person.role))) invalid.push('people');
-    body.people = draft.people.map(person => ({ name: person.name, role: person.role as 'actor' | 'director' | 'writer', ...(person.character ? { character: person.character } : {}) }));
+    if (draft.people.length > 100 || draft.people.some(person => !person.name.trim() || length(person.name) > 200 || length(person.character) > 200 || !PERSON_ROLES.includes(person.role as PersonRole))) invalid.push('people');
+    body.people = draft.people.map(person => ({ name: person.name, role: person.role as PersonRole, ...(person.character ? { character: person.character } : {}) }));
   }
   return { body, invalid, tooLarge: new TextEncoder().encode(JSON.stringify(body)).length > 8192 };
 }

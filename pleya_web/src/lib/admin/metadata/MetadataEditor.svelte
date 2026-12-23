@@ -13,7 +13,7 @@
   import AdminPageHead from '../AdminPageHead.svelte';
   import MetadataFieldFrame from './MetadataFieldFrame.svelte';
   import ArtworkEditor from './ArtworkEditor.svelte';
-  import { metadataDraft, metadataPatch, type DirtyFields, type MetadataDraft } from './editor';
+  import { PERSON_ROLES, metadataDraft, metadataPatch, type DirtyFields, type MetadataDraft } from './editor';
 
   let { itemId }: { itemId: string } = $props();
   let data = $state<MetadataFields | null>(null);
@@ -130,7 +130,7 @@
             {#each draft.people as person, index (index)}
               <div class="person">
                 <Field label={t('admin.metadata.editor.name', { number: index + 1 })} value={person.name} maxlength={200} disabled={busy} oninput={value => { person.name = value; edit('people'); }} />
-                <Select label={t('admin.metadata.editor.role', { number: index + 1 })} value={person.role} disabled={busy} options={[...(['actor','director','writer'].includes(person.role) ? [] : [{ value: person.role, label: t('admin.metadata.editor.unknownRole') }]), ...(['actor', 'director', 'writer'] as const).map(role => ({ value: role, label: t(`admin.metadata.editor.${role}`) }))]} onchange={value => { person.role = value; edit('people'); }} />
+                <Select label={t('admin.metadata.editor.role', { number: index + 1 })} value={person.role} disabled={busy} options={[...((PERSON_ROLES as readonly string[]).includes(person.role) ? [] : [{ value: person.role, label: t('admin.metadata.editor.unknownRole') }]), ...PERSON_ROLES.map(role => ({ value: role, label: t(`admin.metadata.editor.${role}`) }))]} onchange={value => { person.role = value; edit('people'); }} />
                 <Field label={t('admin.metadata.editor.character', { number: index + 1 })} value={person.character} maxlength={200} disabled={busy} oninput={value => { person.character = value; edit('people'); }} />
                 <button type="button" class="text-action remove" disabled={busy} onclick={() => { draft!.people.splice(index, 1); edit('people'); }}>{t('admin.metadata.editor.removePerson', { number: index + 1 })}</button>
               </div>

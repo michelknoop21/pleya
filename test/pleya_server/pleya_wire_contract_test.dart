@@ -282,8 +282,8 @@ void main() {
       );
     });
 
-    test('covers the 176 fixtures the contract ships', () {
-      expect(fixtures, hasLength(176));
+    test('covers the 177 fixtures the contract ships', () {
+      expect(fixtures, hasLength(177));
     });
 
     for (final fixture in fixtures) {

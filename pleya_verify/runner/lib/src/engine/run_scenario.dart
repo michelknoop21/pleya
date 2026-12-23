@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -81,6 +82,7 @@ Future<ScenarioRunResult> runScenario({
   FixtureServerHandle? fixtureSecond;
   VerifyInstance? instance;
   String? snapshotHash;
+  final stallProbe = _AppStallProbe(driver, bundle);
 
   Object resolvePlaceholders(
     Object? value,
@@ -291,7 +293,7 @@ Future<ScenarioRunResult> runScenario({
             throw StateError('open "$screen" failed: ${result['error']} (full response: $result)');
           }
         case 'wait_until':
-          await _dispatchWaitUntil(step, driver);
+          await _dispatchWaitUntil(step, driver, stallProbe, record);
         case 'assert':
           // `{{fixture_id:kind/slug}}` is as legitimate inside an assert's
           // `state:`/binary-predicate values as it is inside `fixture_mutate`
@@ -475,6 +477,9 @@ Future<ScenarioRunResult> runScenario({
       bundle.writeFocusTrace(const []);
       bundle.writeAppLog(const []);
     }
+    // Before the teardown: the sample is of the process the scenario ran
+    // against, and the bundle is not written while a diagnosis still is.
+    await stallProbe.settle();
     if (launchAttempted) {
       try {
         await driver.terminate();
@@ -535,6 +540,7 @@ Future<ScenarioRunResult> runScenario({
   bundle.writeResolvedScenario(scenarioSource);
   bundle.writeDriverLog([
     ...driver.driverLog,
+    ...stallProbe.log,
     if (fixture != null) ...fixture.diagnostics.map((event) => '[fixture-diagnostic] ${jsonEncode(event)}'),
   ]);
 
@@ -771,11 +777,116 @@ VerifyClient _requireClient(VerificationDriver driver, String verb) {
   return client;
 }
 
-Future<void> _dispatchWaitUntil(ScenarioStep step, VerificationDriver driver) async {
+/// Captures, once per scenario, what the app process is doing while it does
+/// not answer: the driver's [AppStallDiagnosing.diagnoseAppStall] into
+/// `stall-diagnosis.txt` of the bundle.
+///
+/// It is evidence and nothing else. It runs beside the scenario and no poll
+/// and no step waits for it, so neither the timeout of the wait that asked for
+/// it nor the moment a later step starts moves; it is not a poll and cannot
+/// satisfy one; and a diagnosis that throws is a line in the driver log, not a
+/// verdict. Only the end of the run waits for it ([settle], before the app is
+/// terminated), by at most the ceilings of the driver's commands.
+///
+/// What it does cost: the app is being sampled while the steps after the wait
+/// run. `sample` stops the process briefly for each sample and its analysis
+/// uses CPU on the host, in a run where the app already failed to answer for
+/// ten seconds. How much that slows a recovering app is not measured.
+class _AppStallProbe {
+  _AppStallProbe(this._driver, this._bundle);
+
+  final VerificationDriver _driver;
+  final EvidenceBundle _bundle;
+  Future<void>? _running;
+
+  /// Lines for `driver.log`: what was captured, or why nothing was.
+  final List<String> log = [];
+
+  /// Starts the one diagnosis of this scenario; a later call does nothing.
+  void start(ScenarioStep step) {
+    if (_running != null) return;
+    final Object driver = _driver;
+    if (driver is! AppStallDiagnosing) {
+      log.add('stall diagnosis: not available for target ${_driver.target} (wait_until, line ${step.line})');
+      _running = Future<void>.value();
+      return;
+    }
+    _running = () async {
+      final watch = Stopwatch()..start();
+      try {
+        _bundle.writeStallDiagnosis(await driver.diagnoseAppStall());
+        log.add(
+          'stall diagnosis: written to stall-diagnosis.txt in ${watch.elapsedMilliseconds} ms '
+          '(wait_until, line ${step.line})',
+        );
+      } catch (e) {
+        log.add('stall diagnosis: failed and ignored after ${watch.elapsedMilliseconds} ms: ${redact('$e')}');
+      }
+    }();
+  }
+
+  /// Completes when a started diagnosis has finished. Never throws.
+  Future<void> settle() async => _running;
+}
+
+/// Ceiling for the one `/v1/health` call that reads the app's frame stats.
+/// Shorter than the client's own: it is asked beside a wait and after one
+/// that already failed, and an app that does not answer it is exactly the
+/// case the stall diagnosis covers.
+const Duration _frameStatsTimeout = Duration(seconds: 3);
+
+/// The `frames` field of the app's `/v1/health`, or null when there is none
+/// to be had: no launched app, an app from before the field existed, a call
+/// that failed or did not answer in time. Never throws, and null is never a
+/// verdict.
+Future<Map<String, Object?>?> _appFrameStats(VerificationDriver driver) async {
+  try {
+    final client = driver.client;
+    if (client == null) return null;
+    final health = await client.health().timeout(_frameStatsTimeout);
+    final frames = health['frames'];
+    return frames is Map ? frames.cast<String, Object?>() : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Whether the app wanted to draw and did not: no frame built between the two
+/// readings while a frame was scheduled, or while the platform had frames
+/// switched off. An idle app that needs no frame also builds none; that is
+/// not standing still, so the count alone does not decide.
+bool framesStoodStill(Map<String, Object?>? start, Map<String, Object?>? end) {
+  if (start == null || end == null) return false;
+  final before = start['built'];
+  final after = end['built'];
+  if (before is! int || after is! int || after != before) return false;
+  return end['hasScheduledFrame'] == true || end['framesEnabled'] == false;
+}
+
+/// The frame stats at the start and the end of a failed wait, as the tail of
+/// its failure message. Empty when neither reading exists, so a run against
+/// an app without the field reads as it always did.
+String describeFrameStats(Map<String, Object?>? start, Map<String, Object?>? end) {
+  if (start == null && end == null) return '';
+  String pair(String key) => '${start == null ? 'n/a' : start[key]} -> ${end == null ? 'n/a' : end[key]}';
+  return ' [app frames: built ${pair('built')}, rasterized ${pair('rasterized')}, '
+      'lifecycle ${pair('lifecycleState')}, framesEnabled ${pair('framesEnabled')}, '
+      'hasScheduledFrame ${pair('hasScheduledFrame')}]';
+}
+
+Future<void> _dispatchWaitUntil(
+  ScenarioStep step,
+  VerificationDriver driver,
+  _AppStallProbe stallProbe,
+  Map<String, Object?> record,
+) async {
   final args = step.args as Map<String, Object?>;
   final timeoutMs = (args['timeout'] as num).toInt();
   final deadline = DateTime.now().add(Duration(milliseconds: timeoutMs));
   String? lastMismatch;
+  // Asked beside the first poll and read only if the wait fails: no poll and
+  // no passing wait ever waits for it.
+  final framesAtStart = _appFrameStats(driver);
 
   Future<bool> predicate() async {
     if (args['focused'] case final String id) return (await _focusedIds(driver)).contains(id);
@@ -802,22 +913,63 @@ Future<void> _dispatchWaitUntil(ScenarioStep step, VerificationDriver driver) as
     throw ArgumentError('wait_until needs a "focused", "id" or "event" field: $args');
   }
 
-  while (DateTime.now().isBefore(deadline)) {
-    // One poll that outlives the client's own deadline is a stalled app on
-    // a starved simulator (CI, 16 Oct: 130 s `simctl launch`, 37 s between
-    // two app log lines), not an answer. It counts as "not yet", so the step
-    // keeps the rest of its own timeout; a stall that lasts past it fails
-    // below with the stall named.
-    try {
-      if (await predicate()) return;
-    } on VerifyClientTimeoutException catch (e) {
-      lastMismatch = e.toString();
+  // How long the app did not answer at all during this step: from the start
+  // of the first poll that ran into the client's deadline until the next poll
+  // that got an answer. Measured so a real stall stays visible in the manifest
+  // and the driver log, also in a run that went on to pass.
+  final clock = Stopwatch()..start();
+  int? silentSinceMs;
+  var silenceMs = 0;
+
+  try {
+    while (DateTime.now().isBefore(deadline)) {
+      // One poll that outlives the client's own deadline is a stalled app on
+      // a starved simulator (CI, 16 Oct: 130 s `simctl launch`, 37 s between
+      // two app log lines), not an answer. It counts as "not yet", so the step
+      // keeps the rest of its own timeout; a stall that lasts past it fails
+      // below with the stall named.
+      final pollStartedMs = clock.elapsedMilliseconds;
+      try {
+        final ready = await predicate();
+        if (silentSinceMs != null) {
+          silenceMs += clock.elapsedMilliseconds - silentSinceMs;
+          silentSinceMs = null;
+        }
+        if (ready) return;
+      } on VerifyClientTimeoutException catch (e) {
+        lastMismatch = e.toString();
+        silentSinceMs ??= pollStartedMs;
+        stallProbe.start(step);
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 150));
     }
-    await Future<void>.delayed(const Duration(milliseconds: 150));
+    // The wait has failed; what follows only describes the failure. Did the
+    // app draw anything while the runner waited? An app that answers every
+    // poll and draws no frame looks like a slow screen in every other field.
+    final framesBefore = await framesAtStart;
+    final framesAfter = await _appFrameStats(driver);
+    if (framesBefore != null || framesAfter != null) {
+      record['app_frames'] = {'start': framesBefore, 'end': framesAfter};
+    }
+    if (framesStoodStill(framesBefore, framesAfter)) stallProbe.start(step);
+    throw StateError(
+      'wait_until timed out after ${timeoutMs}ms: $args${lastMismatch == null ? '' : ' (last: $lastMismatch)'}'
+      '${describeFrameStats(framesBefore, framesAfter)}',
+    );
+  } finally {
+    final stillSilent = silentSinceMs != null;
+    if (silentSinceMs != null) {
+      silenceMs += clock.elapsedMilliseconds - silentSinceMs;
+    }
+    if (silenceMs > 0 || stillSilent) {
+      record['app_silence_ms'] = silenceMs;
+      record['app_silence_ended'] = !stillSilent;
+      stallProbe.log.add(
+        'wait_until (line ${step.line}): the app did not answer for $silenceMs ms'
+        '${stillSilent ? ' and was still silent when the step ended' : ''}',
+      );
+    }
   }
-  throw StateError(
-    'wait_until timed out after ${timeoutMs}ms: $args${lastMismatch == null ? '' : ' (last: $lastMismatch)'}',
-  );
 }
 
 /// Presence first, then any geometry and/or `state`/`focused` predicates the

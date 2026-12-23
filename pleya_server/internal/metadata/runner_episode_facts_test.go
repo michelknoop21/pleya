@@ -447,14 +447,14 @@ func TestStoredFactsAreNoProofUnderAnotherMatchOrNumber(t *testing.T) {
 	f.want(t, "waarde hersteld", e2, 102, "2020-01-12")
 }
 
-// Bestaande bibliotheken: ronde 5 loopt gematchte series één keer na en films niet.
-func TestPassFiveRevisitsShowsOnceAndLeavesMoviesAlone(t *testing.T) {
+// Bestaande bibliotheken: een serie die nog op een oudere ronde staat wordt één
+// keer nagelopen. (Dat ronde 6 ook films naloopt staat in runner_title_facts_test.go.)
+func TestOlderPassRevisitsAShowOnce(t *testing.T) {
 	f := newFactsFixture(t)
 	e1 := f.episode(t, 1, 1)
-	movie := f.resolve(t, nil, "movie", "alien", "Alien", nil)
-	// De stand van een bibliotheek die op de vorige versie draaide: serie en film
+	// De stand van een bibliotheek die op een oudere versie draaide: de serie
 	// gematcht en toegepast op ronde 4, geen herhaling gepland.
-	for item, ext := range map[id.ID]string{f.show: "10", movie: "20"} {
+	for item, ext := range map[id.ID]string{f.show: "10"} {
 		f.exec(t, `INSERT INTO metadata_candidates (item_id, provider, state, external_id, manual, attempts, pass,
 			applied_provider, applied_external_id, application_state, last_attempt_at)
 			VALUES ($1, 'tmdb', 'matched', $2, false, 1, 4, 'tmdb', $2, 'applied', now())`, item, ext)
@@ -484,11 +484,6 @@ func TestPassFiveRevisitsShowsOnceAndLeavesMoviesAlone(t *testing.T) {
 	// Daarna is de serie klaar: geen tweede naloop.
 	if due := titles(); len(due) != 0 {
 		t.Fatalf("de serie hoort na één naloop met rust gelaten te worden: %v", due)
-	}
-	// Een film die nog op een oudere ronde staat, komt wel.
-	f.exec(t, `UPDATE metadata_candidates SET pass = 3 WHERE item_id = $1`, movie)
-	if due := titles(); len(due) != 1 || due[0] != movie {
-		t.Fatalf("een film van vóór ronde 4 hoort aan de beurt te blijven: %v", due)
 	}
 }
 

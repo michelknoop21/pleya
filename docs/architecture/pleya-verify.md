@@ -99,7 +99,20 @@ Elke run schrijft een evidencebundel naar `.build/pleya-verify/<run-id>/`
 (`pleya_verify/runner/lib/src/engine/evidence_bundle.dart`): `manifest.json`, `report.md`,
 `scenario.resolved.yaml` (de scenario-tekst zoals daadwerkelijk uitgevoerd, na
 placeholder-resolutie), `focus-trace.json`, `app.log`, `driver.log`, `fixture/requests.jsonl`,
-plus `screenshots/*.png` en `ui-tree/*.json` per `snapshot:`-stap. Alles wat naar de bundel
+plus `screenshots/*.png` en `ui-tree/*.json` per `snapshot:`-stap. Kreeg een poll van `wait_until`
+binnen de clientdeadline geen antwoord van de app, dan staat er ook `stall-diagnosis.txt` in
+(processtatus en een stackmonster van het app-proces, alleen macOS en de iOS-simulator, zie
+`pleya_verify/runner/lib/src/driver/app_stall_diagnosis.dart`) en draagt de stap in het manifest
+`app_silence_ms`. Ontbreekt het bestand, dan bewijst dat niets: tvOS heeft geen diagnose, een
+diagnose kan mislukken, en een stilte buiten `wait_until` of korter dan de clientdeadline wordt
+niet bemonsterd. De diagnose loopt naast de stappen na de wait; alleen het einde van de run wacht
+erop, hooguit ongeveer 40 s. Mislukt een `wait_until`, dan leest de runner aan het begin en het
+eind van die wait het veld `frames` van `/v1/health` (frameteller, `lifecycleState`,
+`framesEnabled`, `hasScheduledFrame`; app-kant in `lib/automation/automation_frame_stats.dart`, die
+alleen meet en zelf nooit een frame aanvraagt) en zet beide standen in de foutmelding en als
+`app_frames` op de stap in het manifest. Stond de teller stil terwijl er een frame was aangevraagd
+of frames uitstonden, dan volgt ook het stackmonster. De uitkomst en het budget van de wait
+veranderen er niet door; een app zonder het veld geeft de oude melding. Alles wat naar de bundel
 geschreven wordt loopt door dezelfde redactie als de app zelf (`LogRedactionManager.redact()` aan
 de appkant, een geport equivalent aan de runnerkant, gedeelde testvectoren in
 `pleya_verify/redact/SPEC.md`), zodat een bundel die ooit gedeeld wordt geen sessietoken of

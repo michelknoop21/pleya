@@ -61,6 +61,13 @@ een datum beslist alleen "anders" of "verplaatst". Pleya Server koppelt daarom o
 regel "hetzelfde bestand", ook bij Specials) en verder op het afleveringsnummer, zoals voorheen. Open:
 een eigen rang voor een positienummer onder "hetzelfde bestand", als dat de moeite blijkt.
 
+Tweede vervolgpunt voor de aansluiting op Pleya Server (23 december 2026): een castlijst die de
+server van TMDB heeft gaat alleen op het detail mee
+([venstervoorstel metadata golf 2](../../pleya-server-metadata-golf2-venstervoorstel.md), hoofdstuk
+8). `people: null` op een item uit een lijst betekent "niet meegeleverd" en niet "geen cast". De app
+haalt voor de cast het detail op en overschrijft een eerder opgehaald detail nooit met een
+lijstitem.
+
 ## De andere koppelingen
 
 | Koppeling | Wat er speelt | Wanneer | Wat er gebeurt |
