@@ -6225,7 +6225,7 @@ Voorheen DEC-XXX (refresh-pogingskenmerk) in broncommentaar en contractmetadata.
 ## DEC-219: Elke tv-route van de catalogus heeft het zijpaneel over het raster
 
 **Date:** 2026-12-22
-**Status:** accepted (Michel, 22 december 2026: keuze F1, en zijn antwoord "A" op de vraag of deze routes dezelfde pagina krijgen als Films en Series of alleen dezelfde inhoud); geldt met de merge van de PR van branch `a06-een-aanbod-tv`.
+**Status:** accepted (Michel, 22 december 2026: keuze F1, en zijn antwoord "A" op de vraag of deze routes dezelfde pagina krijgen als Films en Series of alleen dezelfde inhoud); geldt met de merge van PR #778 (branch `a06-een-aanbod-tv`).
 **Roadmap:** A-06. Wijzigt CAT5 (DEC-093) voor deze routes: de rail naast het raster met Bronnen, Filters en Sortering vervalt.
 **Context:** Films en Series vanuit de shell hadden het zijpaneel over het raster. Offline Films en Series, één bibliotheek vanaf Bibliotheken en "Alle" van een eigen rij hadden een rail van drie rijen die de oudere filter- en sorteerpanelen opende. Dat waren twee bedieningen voor hetzelfde werk, met een verschillend aanbod.
 **Decision:** `TvUnifiedCatalogScreen` toont op elke route `TvCatalogSidePanel` over het raster. LEFT vanaf kolom 0 opent het, RIGHT of Menu sluit het, een keuze sluit het en zet de focus op de eerste kaart. Het raster verliest geen kolom. De kop en de uitgang omhoog vanaf de eerste rij van het raster blijven per route zoals ze waren.
