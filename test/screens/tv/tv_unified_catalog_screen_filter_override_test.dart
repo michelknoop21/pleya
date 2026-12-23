@@ -338,11 +338,8 @@ void main() {
     expect(notifications, 6);
   });
 
-  // A deliberate sort change made while viewing an override is not this
-  // suite's to prove: `_updatePreferences` (the code that writes it) is
-  // unchanged by ROW1c — only `_restorePreferences`'s initial read is. The
-  // one attempt at a widget test for it here foundered on `_updatePreferences`
-  // firing the store write with `unawaited`, which the fake test zone's own
-  // pumping does not reliably wait out; that is a test-harness gap, not a
-  // product one.
+  // A change made while viewing an override is no longer stored (ROW1c-2).
+  // The rule is proven in `catalog_visit_test.dart` and on the phone screen in
+  // `mobile_catalog_screen_override_test.dart`; this TV suite has no test that
+  // drives the rail to a choice.
 }
