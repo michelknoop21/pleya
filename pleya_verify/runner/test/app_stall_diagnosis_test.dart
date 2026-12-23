@@ -5,7 +5,7 @@ import 'package:pleya_verify_runner/src/driver/bounded_process.dart';
 import 'package:pleya_verify_runner/src/driver/simulator_boot.dart';
 import 'package:test/test.dart';
 
-enum Tool { answers, timesOut, missing, refused }
+enum Tool { answers, timesOut, missing, refused, unreadableReport }
 
 /// `ps` and `sample` of the host, as far as the diagnosis uses them. `sample`
 /// writes its report to the file named after `-file`, like the real one.
@@ -28,6 +28,10 @@ class FakeHost {
         throw ProcessException(executable, args, 'No such file or directory', 2);
       case Tool.refused:
         return ProcessResult(1, 1, '', 'sample cannot examine process 4242 because it is not permitted');
+      case Tool.unreadableReport:
+        // A report cut off in the middle of a character: decoding it fails.
+        File(args[args.indexOf('-file') + 1]).writeAsBytesSync([0x43, 0x61, 0xE2, 0x82]);
+        return ProcessResult(1, 0, 'Sampling process 4242\n', '');
       case Tool.answers:
         if (executable == 'ps') {
           return ProcessResult(
@@ -61,6 +65,7 @@ void main() {
     expect(host.calls.map((c) => c.first), ['ps', 'sample']);
     expect(host.calls[0], containsAllInOrder(['-p', '4242']));
     expect(host.calls[1].sublist(0, 3), ['sample', '4242', '$stallSampleSeconds']);
+    expect(host.calls[1], isNot(contains('-mayDie')), reason: 'it delays the start of the sampling');
     expect(host.ceilings['ps'], diagnosisCommandTimeout);
     expect(host.ceilings['sample'], diagnosisCommandTimeout);
     expect(diagnosisCommandTimeout, lessThan(defaultProcessTimeout));
@@ -78,6 +83,15 @@ void main() {
     expect(text, contains('99.8'));
     expect(text, contains('[exit 1'));
     expect(text, contains('not permitted'));
+  });
+
+  test('a report that cannot be read is named as that, not as a sample that could not run', () async {
+    final log = <String>[];
+    final text = await diagnose(FakeHost(sample: Tool.unreadableReport), log);
+
+    expect(text, contains('the report of sample could not be read'));
+    expect(text, isNot(contains('could not be run')));
+    expect(log.last, contains('the report of sample could not be read'));
   });
 
   for (final broken in [Tool.timesOut, Tool.missing]) {

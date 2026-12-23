@@ -476,6 +476,9 @@ Future<ScenarioRunResult> runScenario({
       bundle.writeFocusTrace(const []);
       bundle.writeAppLog(const []);
     }
+    // Before the teardown: the sample is of the process the scenario ran
+    // against, and the bundle is not written while a diagnosis still is.
+    await stallProbe.settle();
     if (launchAttempted) {
       try {
         await driver.terminate();
@@ -777,10 +780,17 @@ VerifyClient _requireClient(VerificationDriver driver, String verb) {
 /// not answer: the driver's [AppStallDiagnosing.diagnoseAppStall] into
 /// `stall-diagnosis.txt` of the bundle.
 ///
-/// It is evidence and nothing else. It runs beside the polling that asked for
-/// it and is never awaited by a poll, so the step's own timeout is neither
-/// longer nor shorter for it; it is not a poll and cannot satisfy one; and a
-/// diagnosis that throws is a line in the driver log, not a verdict.
+/// It is evidence and nothing else. It runs beside the scenario and no poll
+/// and no step waits for it, so neither the timeout of the wait that asked for
+/// it nor the moment a later step starts moves; it is not a poll and cannot
+/// satisfy one; and a diagnosis that throws is a line in the driver log, not a
+/// verdict. Only the end of the run waits for it ([settle], before the app is
+/// terminated), by at most the ceilings of the driver's commands.
+///
+/// What it does cost: the app is being sampled while the steps after the wait
+/// run. `sample` stops the process briefly for each sample and its analysis
+/// uses CPU on the host, in a run where the app already failed to answer for
+/// ten seconds. How much that slows a recovering app is not measured.
 class _AppStallProbe {
   _AppStallProbe(this._driver, this._bundle);
 
@@ -900,9 +910,6 @@ Future<void> _dispatchWaitUntil(
         '${stillSilent ? ' and was still silent when the step ended' : ''}',
       );
     }
-    // Before the next step or the teardown touches the app: the sample has to
-    // be of the process this step was waiting on.
-    await stallProbe.settle();
   }
 }
 

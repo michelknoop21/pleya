@@ -58,10 +58,16 @@ dart run bin/verify.dart run ../scenarios/<name>.yaml --json
   (`.build/pleya-verify/<run-id>/`): `report.md`, `manifest.json`, `scenario.resolved.yaml`,
   `focus-trace.json`, `app.log`, `driver.log`, `fixture/requests.jsonl`, plus `screenshots/*.png`
   and `ui-tree/*.json` per `snapshot:` step. When a `wait_until` poll got no answer from the app
-  within the client deadline, the bundle also has `stall-diagnosis.txt` (process state and a stack
-  sample of the app, macOS and iOS simulator only) and the step in `manifest.json` carries
-  `app_silence_ms`. That file is evidence about the app, never a verdict; its absence means no such
-  stall was seen.
+  within the client deadline, the bundle can also have `stall-diagnosis.txt` (process state and a
+  stack sample of the app, macOS and iOS simulator only) and the step in `manifest.json` carries
+  `app_silence_ms`. That file is evidence about the app, never a verdict. Its absence proves
+  nothing: there is none on tvOS, none when the diagnosis itself failed, and none for an app that
+  stalled in another step than `wait_until` or for less than the client deadline. Read
+  `app_silence_ms` in the manifest, the `stall diagnosis:` lines in `driver.log` and the gaps
+  between timestamps in `app.log` before concluding that an app did or did not freeze. The sample
+  runs beside the steps that follow the wait and only the end of the run waits for it (up to about
+  40 s), so those steps run against an app that is being sampled. Dart frames in the sample have
+  no names (debug build); a thread held in a native call does show that call.
   Read the bundle before concluding anything; a `FAILED` result without opening `report.md` and the
   relevant screenshot is a guess, not a finding.
 - `ERROR`: the scenario never ran (missing file, parse/validation error, no driver for that

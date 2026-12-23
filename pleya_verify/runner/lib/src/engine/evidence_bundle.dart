@@ -54,9 +54,11 @@ class EvidenceBundle {
 
   /// What the app process was doing while it did not answer (a process state
   /// line and a stack sample; see `app_stall_diagnosis.dart`). Only written
-  /// when a `wait_until` poll ran into the client's deadline, so its absence
-  /// means no such stall was seen. Redacted like the logs: a stack can quote a
-  /// path or a URL.
+  /// when a `wait_until` poll ran into the client's deadline and the driver
+  /// could diagnose. Its absence proves nothing: tvOS has no diagnosis, a
+  /// diagnosis can fail, and an app that stalls in another step or for less
+  /// than the client's deadline is never sampled. Redacted like the logs: a
+  /// stack can quote a path or a URL.
   void writeStallDiagnosis(String text) => File('${dir.path}/stall-diagnosis.txt').writeAsStringSync(redact(text));
 
   /// Empty when the scenario never talked to a fixture server — still

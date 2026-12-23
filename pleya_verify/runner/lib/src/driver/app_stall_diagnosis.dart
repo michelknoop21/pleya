@@ -11,6 +11,12 @@ import 'simulator_boot.dart';
 // long, not which call held the thread. A stack sample taken during the
 // silence is what names it.
 //
+// What to expect of the sample: the Verify build is a debug build, so Dart
+// code is JIT-compiled and its frames have no names (`???`). A thread held in
+// a native call shows that call; a thread busy in Dart code only shows that
+// it is busy. The redaction of the bundle runs over the text as well and can
+// blank part of a line that looks like a header or an address.
+//
 // An app on the iOS simulator is a process of the host, with the pid it
 // writes to `instance.json`, so the same two host commands serve the macOS
 // app and the simulator.
@@ -40,7 +46,9 @@ Future<String> appStallDiagnosis({
     // STAT tells a stopped process (T) from a running one; %CPU tells a busy
     // thread from one that waits.
     ['ps', '-o', 'pid,stat,etime,pcpu,time,comm', '-p', '$pid'],
-    ['sample', '$pid', '$stallSampleSeconds', '-mayDie', '-file', sampleFile.path],
+    // No `-mayDie`: it reads the symbols before the sampling starts, and the
+    // silence this is after may be over by then.
+    ['sample', '$pid', '$stallSampleSeconds', '-file', sampleFile.path],
   ];
   try {
     for (final command in commands) {
@@ -54,7 +62,14 @@ Future<String> appStallDiagnosis({
         out.writeln(result.stdout.toString().trimRight());
         final stderr = result.stderr.toString().trimRight();
         if (stderr.isNotEmpty) out.writeln('stderr: $stderr');
-        if (command.first == 'sample' && sampleFile.existsSync()) out.writeln(sampleFile.readAsStringSync());
+        if (command.first == 'sample' && sampleFile.existsSync()) {
+          try {
+            out.writeln(sampleFile.readAsStringSync());
+          } on FileSystemException catch (e) {
+            log('stall diagnosis: the report of sample could not be read ($e)');
+            out.writeln('[the report of sample could not be read: $e]');
+          }
+        }
       } on ProcessTimeoutException {
         log('stall diagnosis: $line did not answer within $diagnosisCommandTimeout');
         out.writeln('[did not answer within $diagnosisCommandTimeout]');

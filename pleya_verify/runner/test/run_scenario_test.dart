@@ -207,11 +207,22 @@ class DiagnosingDriver extends FakeDriver implements AppStallDiagnosing {
   final bool diagnosisThrows;
   final Duration diagnosisTakes;
   int diagnoses = 0;
+  bool diagnosisDone = false;
+
+  /// Whether the diagnosis had finished when the app was terminated.
+  bool? diagnosisDoneAtTerminate;
+
+  @override
+  Future<void> terminate() async {
+    diagnosisDoneAtTerminate = diagnosisDone;
+    await super.terminate();
+  }
 
   @override
   Future<String> diagnoseAppStall() async {
     diagnoses++;
     await Future<void>.delayed(diagnosisTakes);
+    diagnosisDone = true;
     if (diagnosisThrows) throw StateError('sample: cannot examine process 4242');
     return 'Call graph:\n  2400 Thread_1  DispatchQueue_1: com.apple.main-thread\n';
   }
@@ -729,7 +740,27 @@ void main() {
       final result = await run(driver, '  - wait_until: {id: screen.main, timeout: 500}\n');
 
       expect(result.passed, isTrue, reason: result.failureMessage);
-      expect(diagnosisFile(result).existsSync(), isTrue, reason: 'the step waits for the diagnosis before it ends');
+      expect(diagnosisFile(result).existsSync(), isTrue, reason: 'the run waits for the diagnosis before it ends');
+    });
+
+    test('the next step does not wait for the diagnosis, the teardown does', () async {
+      // Longer than everything the run does after the wait, so only a
+      // teardown that waits can find it finished.
+      final driver = DiagnosingDriver(stalledScreenPolls: 1, diagnosisTakes: const Duration(seconds: 3));
+      bool? doneAtNextStep;
+      driver.onPress = (_, _) => doneAtNextStep = driver.diagnosisDone;
+      final result = await run(
+        driver,
+        '  - reset_app\n  - launch\n'
+        '  - wait_until: {id: screen.main, timeout: 2000}\n'
+        '  - press: select\n',
+      );
+
+      expect(result.passed, isTrue, reason: result.failureMessage);
+      expect(doneAtNextStep, isFalse, reason: 'the step after the wait started while the diagnosis still ran');
+      expect(driver.diagnosisDoneAtTerminate, isTrue, reason: 'the app is terminated only after the diagnosis');
+      expect(diagnosisFile(result).existsSync(), isTrue);
+      expect(driverLogOf(result), contains('stall diagnosis: written to stall-diagnosis.txt'));
     });
 
     test('a driver without the capability is left alone and the outcome stands', () async {

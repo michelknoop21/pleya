@@ -103,7 +103,10 @@ plus `screenshots/*.png` en `ui-tree/*.json` per `snapshot:`-stap. Kreeg een pol
 binnen de clientdeadline geen antwoord van de app, dan staat er ook `stall-diagnosis.txt` in
 (processtatus en een stackmonster van het app-proces, alleen macOS en de iOS-simulator, zie
 `pleya_verify/runner/lib/src/driver/app_stall_diagnosis.dart`) en draagt de stap in het manifest
-`app_silence_ms`. Alles wat naar de bundel
+`app_silence_ms`. Ontbreekt het bestand, dan bewijst dat niets: tvOS heeft geen diagnose, een
+diagnose kan mislukken, en een stilte buiten `wait_until` of korter dan de clientdeadline wordt
+niet bemonsterd. De diagnose loopt naast de stappen na de wait; alleen het einde van de run wacht
+erop, hooguit ongeveer 40 s. Alles wat naar de bundel
 geschreven wordt loopt door dezelfde redactie als de app zelf (`LogRedactionManager.redact()` aan
 de appkant, een geport equivalent aan de runnerkant, gedeelde testvectoren in
 `pleya_verify/redact/SPEC.md`), zodat een bundel die ooit gedeeld wordt geen sessietoken of
