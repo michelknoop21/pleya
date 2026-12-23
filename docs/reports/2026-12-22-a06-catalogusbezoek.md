@@ -25,7 +25,7 @@ Eén onafhankelijke ronde op de exacte diff: geen Critical. Verwerkt:
 
 - Wissen keert terug naar de binnenkomstfilter zoals die na het snoeien staat, zodat een verdwenen bibliotheek niet terugkomt.
 - De lege staat op de telefoon volgt weer dezelfde dubbele voorwaarde als tv; de eerste versie veranderde hem ook voor de gewone opening.
-- Het tv-register (ROW1c, nieuwe rij ROW1c-2) en `docs/DECISIONS.md` (DEC-XXX, catalogusbezoek) beschrijven het nieuwe besluit.
+- Het tv-register (ROW1c, nieuwe rij ROW1c-2) en `docs/DECISIONS.md` (DEC-217, catalogusbezoek) beschrijven het nieuwe besluit.
 - Verouderd commentaar in het tv-scherm en de tv-test is bijgewerkt.
 
 Deze fixronde is niet opnieuw nagelezen.

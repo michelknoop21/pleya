@@ -197,7 +197,7 @@ Release-configuratie met de compile-time flags, en de archive.
 
 <a id="toestelcontroles-bundel-1"></a>
 
-### Toestelcontroles van bundel 1 (21 en 22 december 2026)
+### Toestelcontroles van bundel 1 (21 tot en met 23 december 2026)
 
 De onderstaande wijzigingen zijn gemerged in broncommit `cae7a77d5` voor TestFlight-build 472 op iOS en tvOS. Elke rij blijft **HARDWARE OPEN**. Mac-hardwarecontroles wachten op een passende Mac-build; er is geen private tvOS-build gemaakt. Rijen met een bestaande, niet in deze build opgeloste fout blijven restwerk. Deze lijst hoort bij A-22 en gaat mee in de acceptatieronde. De uitkomst komt met
 datum en buildnummer in de rij; de status in het register of de roadmap volgt daarna.
