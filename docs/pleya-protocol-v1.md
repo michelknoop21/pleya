@@ -915,8 +915,9 @@ Regels:
    seizoennummer plus afleveringsnummer (`index` en het `index` van het seizoen). Een client die een
    aflevering wil herkennen vraagt de serie.
 5. Opzoeken op nummer kan met de filterparameter `external_id=tmdb:<getal>` van 9.3, onder `capabilities.external_id_lookup`. Een client die de vlag niet ziet, vraagt het niet en weet dan alleen dat hij het niet kan controleren.
-6. Een nieuwe provider (`imdb`, `tvdb`) komt als nieuwe optionele sleutel in hetzelfde object.
-   Daarvoor is nu geen serverbron; de sleutels bestaan dus nog niet.
+6. Een nieuwe provider komt als nieuwe optionele sleutel in hetzelfde object. `imdb` en `tvdb`
+   bestaan sinds het voorstel van 9.4d; ze zijn overgenomen van TMDB en niet zelf nagegaan, en
+   `external_id` van 9.3 zoekt er niet op. De regels staan in 9.4d.
 
 ### 9.4b Toegepaste providermetadata en matchstatus
 
@@ -1005,6 +1006,76 @@ Regels:
    `VideoStream.dovi_profile` zijn wat de server bij het scannen las, ongewijzigd; `color_transfer`
    is vrije tekst.
 
+### 9.4d Publiekscijfer, titellogo, personen, studio's en verwante titels
+
+Roadmap: C-08 (S28.3 tot en met S28.9). Beschreven in
+[het venstervoorstel metadata golf 2](pleya-server-metadata-golf2-venstervoorstel.md); de status van
+het venster staat in de masterlijst. Alle velden zijn nieuwe optionele antwoordvelden (regel 1,
+hoofdstuk 3): `null` en afwezig betekenen allebei "onbekend". De twee nieuwe routes hebben elk een
+capabilityvlag.
+
+```json
+{ "kind": "movie",
+  "external_ids": { "tmdb": 603, "imdb": "tt0133093" },
+  "applied_external_ids": { "tmdb": 603, "imdb": "tt0133093" },
+  "audience_rating": { "value": 8.2, "votes": 26100, "source": "tmdb" },
+  "tagline": "Welkom in de echte wereld.", "original_title": "The Matrix",
+  "studios": ["Warner Bros. Pictures"], "countries": ["US"],
+  "people": [{ "name": "Keanu Reeves", "role": "actor", "character": "Neo",
+               "external_ids": { "tmdb": 6384 } }],
+  "artwork": { "poster_id": "…", "backdrop_id": "…", "logo_id": "…" } }
+```
+
+Regels:
+
+1. **Alles hoort bij de toegepaste match.** `audience_rating`, `tagline`, `original_title`,
+   `studios`, `countries`, `artwork.logo_id` en de sleutels `imdb` en `tvdb` staan alleen op
+   `kind: movie` en `kind: show`, en alleen zolang de match waaronder de server ze ophaalde de
+   toegepaste is (`applied_external_ids`, 9.4b). Kiest de beheerder een andere titel of wijst hij de
+   match af, dan zijn ze meteen weg, niet pas na de volgende ronde.
+2. **De waarden zijn die van de laatste geslaagde metadataronde.** De server ververst ze niet op een
+   vast ritme; een cijfer kan dus achterlopen op de catalogus. Mislukt een verversing, dan zijn de
+   velden van regel 1 behalve het logo `null` tot de volgende geslaagde ronde, terwijl
+   `applied_external_ids.tmdb` blijft staan. Een client leest `null` hier nooit als "is ingetrokken".
+3. **`audience_rating` is een publiekscijfer en geen oordeel van critici.** De server heeft geen
+   bron voor recensies en stuurt daar geen veld voor. `value` loopt tot en met 10 op één decimaal,
+   `votes` is minstens 1 (zonder stemmen geen cijfer) en `source` zegt waar het vandaan komt; nu
+   alleen `tmdb`. Het staat los van `rating`, de waardering van de aanvrager zelf (14a).
+4. **`imdb` en `tvdb` zijn overgenomen, niet nagegaan.** De server leest ze uit het record van TMDB
+   voor de toegepaste match en controleert ze niet bij IMDb of TheTVDB. Ze staan alleen naast
+   `tmdb`, in `external_ids` en in `applied_external_ids`, en ontbreken als de bron ze niet geeft.
+   Een client mag ze gebruiken om een titel bij een andere bron te herkennen, met het gewicht van
+   een koppeling die een derde legde. De filters `external_id` en `applied_external_id` zoeken er
+   niet op.
+5. **Het titellogo** (`artwork.logo_id`) is een afbeelding met een doorzichtige achtergrond. Het
+   komt via `GET /artwork/{artwork_id}` met dezelfde rechten als een poster, en nooit op maat
+   (hoofdstuk 11). De server kiest het logo in zijn eigen taal, anders het Engelse, anders een
+   zonder taal. Zonder logo toont een client de titel als tekst.
+6. **Personen.** Komt `people` van TMDB, dan draagt een persoon `external_ids.tmdb`: een
+   persoonsnummer, een andere reeks dan die van titels. Een naam uit een `.nfo` of uit een
+   handmatig bewerkte lijst heeft geen nummer, en de server zoekt er geen bij op naam. De lijst
+   bevat hooguit twintig acteurs en per andere rol hooguit vijf namen. De rol `producer` is nieuw;
+   een client die hem niet kent laat de persoon weg, zoals elke onbekende rol. Bij een serie is de
+   lijst die van het serierecord van TMDB, niet de som over alle seizoenen. Er is geen portret, geen
+   biografie en geen geboortedatum: zie het voorstel voor de reden.
+7. **`GET /pleya/v1/people/{person}/items`** (klasse `authenticated`, gepagineerd, onder
+   `capabilities.person_items`). `person` is `tmdb:<getal>` uit `Person.external_ids`; elke andere
+   vorm is `404`. Het antwoord is een pagina gewone items: de films en series waarin die persoon
+   met dat nummer in `people` staat, gesorteerd op titel, en alleen uit bibliotheken die de
+   aanvrager mag zien. Een nummer zonder zichtbare titels is een lege lijst en geen `404`: het
+   antwoord zegt niet of de persoon voorkomt in een bibliotheek die de aanvrager niet ziet.
+8. **`GET /pleya/v1/items/{item_id}/related`** (klasse `authenticated`, gepagineerd, onder
+   `capabilities.related_items`). Een item buiten de bibliotheken van de aanvrager is `404` zoals
+   overal. Het antwoord is een pagina gewone items uit de eigen catalogus: titels van dezelfde soort
+   waarvan het toegepaste TMDB-nummer voorkomt in de aanbevelingen die TMDB bij de toegepaste match
+   van dit item geeft (hooguit de eerste twintig). Er wordt niet op titel, genre of persoon
+   vergeleken, en de server stuurt geen titels die hij niet heeft. De lijst is gesorteerd op titel;
+   de volgorde van TMDB gaat niet mee. Alleen titels uit bibliotheken die de aanvrager mag zien;
+   wat daarbuiten valt komt niet voor, ook niet als aantal. Geen match, geen aanbevelingen of geen
+   treffers: een lege lijst.
+9. Geen van deze velden draagt een pad, een bestandsnaam of een adres bij een provider. Een
+   afbeelding gaat altijd via `artwork_id`.
+
 ### 9.5 `GET /pleya/v1/items/{item_id}/children`
 
 Klasse: **`authenticated`**. Gepagineerd. Seizoenen van een serie, afleveringen van een seizoen.
@@ -1052,6 +1123,10 @@ Het antwoord is de afbeelding zelf, met `Content-Type`, een sterke `ETag` en een
 toestand en geen storing: in deze versie levert de server uitsluitend afbeeldingen die naast de
 mediabestanden op schijf staan. Providers komen in PS-7, en een client hoort tot die tijd een nette
 plaatshouder te tonen.
+
+Een titellogo (`artwork.logo_id`, 9.4d) wordt nooit op maat geleverd: een afgeleide maat is JPEG en
+zou de doorzichtige achtergrond vullen. Met of zonder `width` is het antwoord het origineel, hooguit
+500 pixels breed, met het type van de bron.
 
 ---
 
@@ -1882,6 +1957,8 @@ regel erbij en sluit niet zonder (K.3 van het securityplan).
 | 111 | `POST /items/{id}/refresh-metadata` | een providerronde over één titel | klasse `admin`, `404` voor de rest; afgewezen en onbesliste titels blijven buiten (17f, DEC-210) |
 | 112 | `DELETE /items/{id}` | bestanden van de opslag wissen | klasse `admin` én recht `manage` op de bibliotheek: buiten zicht `404`, zichtbaar maar geen owner of admin met `manage` `403` `library.delete_not_permitted`; een API-token `403` `auth.scope_insufficient`; standaard uit (17h, DEC-212) |
 | 113 | `POST /auth/refresh` met `attempt_id` | een ingetrokken of doorgegane sessie terughalen met een oud refreshtoken | klasse `public`, dus geen rol; de beslissing is het bewijs. Buiten het respijtvenster alleen een nieuw paar als het kenmerk gelijk is aan dat van de rotatie, de opvolger nooit is aangeboden, de sessie niet is ingetrokken en het oude token niet verlopen is; anders `auth.refresh_token_reused` zoals zonder het veld. In cookiemodus `auth.token_invalid` zonder rotatie (17d.6, DEC-204) |
+| 114 | `GET /items/{id}/related` | titels uit een bibliotheek buiten bereik, via de aanbevelingen bij een titel | klasse `authenticated` en elke rol; item buiten bereik `404` zoals regel 3; de lijst bevat alleen titels uit bibliotheken van de aanvrager (9.4d) |
+| 115 | `GET /people/{person}/items` | of een persoon voorkomt in een bibliotheek buiten bereik | klasse `authenticated` en elke rol; alleen titels uit bibliotheken van de aanvrager; geen treffers is een lege lijst, nooit `404` (9.4d) |
 
 
 **Regel 27 is de eerste regel op een `public`-endpoint, en daarom heeft hij een andere vorm dan de
@@ -2957,6 +3034,8 @@ bestanden weg zijn, laat de catalogus niet half staan.
 | `POST /pleya/v1/playlists/{id}/items` | `authenticated` | nee |
 | `DELETE /pleya/v1/playlists/{id}/items/{item_id}` | `authenticated` | nee |
 | `GET /pleya/v1/items/{id}/activity` | `authenticated` | nee |
+| `GET /pleya/v1/items/{id}/related` | `authenticated` | ja |
+| `GET /pleya/v1/people/{person}/items` | `authenticated` | ja |
 | `GET /pleya/v1/users/me/activity-sharing` | `authenticated` | nee |
 | `PUT /pleya/v1/users/me/activity-sharing` | `authenticated` | nee |
 | `POST /pleya/v1/companion/ticket` | `authenticated`, altijd zichzelf | nee |

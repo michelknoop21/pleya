@@ -2548,6 +2548,51 @@
     }
   },
   {
+    "name": "listPersonItems",
+    "method": "GET",
+    "path": "/people/{person}/items",
+    "kind": "read",
+    "destructive": false,
+    "description": "Alleen onder `capabilities.person_items`. Levert de films en series\nwaar deze persoon in de cast of crew staat, op het persoonsnummer uit\n`Person.external_ids`. Alleen een persoon die uit de toegepaste\nTMDB-match van een titel komt telt mee; er wordt niet op naam gezocht,\ndus een naamgenoot en dezelfde naam uit een `.nfo` staan er niet in.\n\nDe lijst bevat alleen titels uit bibliotheken die de aanvrager mag\nzien. Gewone itemobjecten, gesorteerd op titel; de rol van de persoon\nstaat in `people` van elk item. Een nummer dat in geen zichtbare titel\nvoorkomt geeft een lege lijst en geen 404: het antwoord zegt niet of\nde persoon voorkomt in een bibliotheek die de aanvrager niet ziet. De\nroute levert geen biografie, geboortedatum of portret.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "person": {
+              "type": "string",
+              "pattern": "^tmdb:[1-9][0-9]{0,9}$"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "person"
+          ]
+        },
+        "query": {
+          "type": "object",
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            },
+            "cursor": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path"
+      ]
+    }
+  },
+  {
     "name": "listPlaylistItems",
     "method": "GET",
     "path": "/playlists/{playlist_id}/items",
@@ -2666,6 +2711,57 @@
         }
       },
       "additionalProperties": false
+    }
+  },
+  {
+    "name": "listRelatedItems",
+    "method": "GET",
+    "path": "/items/{item_id}/related",
+    "kind": "read",
+    "destructive": false,
+    "description": "Alleen onder `capabilities.related_items`. Levert de films of series\nuit de catalogus van deze server die TMDB bij deze titel aanbeveelt.\nEen titel staat in de lijst als aan alles is voldaan: deze titel heeft\neen toegepaste TMDB-match, TMDB noemt bij die match een nummer in zijn\nlijst van aanbevelingen (hooguit de eerste twintig), en een andere titel\nvan dezelfde soort heeft precies dat nummer als eigen toegepaste match.\nEr wordt niet op titel, genre of persoon vergeleken, en de server\nstuurt geen titels die hij niet heeft.\n\nDe lijst bevat alleen titels uit bibliotheken die de aanvrager mag\nzien; een titel in een andere bibliotheek komt niet voor, ook niet als\naantal. Gewone itemobjecten, gesorteerd op titel: de volgorde van TMDB\ngaat niet mee. Een titel zonder match, zonder aanbevelingen of zonder\ntreffers in de catalogus geeft een lege lijst en geen fout; een seizoen\nof aflevering ook. De lijst is die van de laatste geslaagde\nmetadataronde.\n",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object",
+          "properties": {
+            "item_id": {
+              "$ref": "#/$defs/Id"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "item_id"
+          ]
+        },
+        "query": {
+          "type": "object",
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            },
+            "cursor": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path"
+      ],
+      "$defs": {
+        "Id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Ondoorzichtig voor de client. Er mag niets uit worden afgeleid, ook niet\nwanneer het op iets herkenbaars lijkt. Een pad is nooit een id.\n"
+        }
+      }
     }
   },
   {
@@ -4161,7 +4257,8 @@
               "enum": [
                 "actor",
                 "director",
-                "writer"
+                "writer",
+                "producer"
               ],
               "x-unknown-safe": false
             },

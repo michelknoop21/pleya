@@ -85,7 +85,7 @@ func ValidateMetadataOverrides(fields map[string]json.RawMessage) error {
 					var text string
 					if k == "role" {
 						var role string
-						if json.Unmarshal(r, &role) != nil || (role != "actor" && role != "director" && role != "writer") {
+						if json.Unmarshal(r, &role) != nil || (role != "actor" && role != "director" && role != "writer" && role != "producer") {
 							return ErrInvalidOverride
 						}
 					}

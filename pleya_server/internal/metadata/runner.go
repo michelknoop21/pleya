@@ -41,9 +41,12 @@ type Provider interface {
 // nooit vóór een geplande retry. 2: .nfo als bron. 3: alternatieven bij
 // titels die niet matchen, en handmatige keuzes (M2b). 4: stills en titels van
 // afleveringen bij een gematchte serie (S22.4). 5: eigen providernummer en
-// uitzenddatum per aflevering (migratie 0041); deze ronde raakt alleen series,
-// zie catalog.metadataPassAllKinds.
-const currentPass = 5
+// uitzenddatum per aflevering (migratie 0041); die ronde raakte alleen series.
+// 6: publiekscijfer, tagline, originele titel, studio's, landen, IMDb- en
+// TVDB-nummer, aanbevolen titels, cast met persoonsnummers en het titellogo
+// (golf 2 van het pariteitsplan); deze ronde raakt films en series, zie
+// catalog.metadataPassAllKinds.
+const currentPass = 6
 
 // maxAlternatives is het aantal zoektreffers dat een beheerder te zien krijgt.
 const maxAlternatives = 5
@@ -293,6 +296,9 @@ func (r *Runner) one(ctx context.Context, t catalog.MetadataTarget, st *RoundSta
 	}{
 		{"poster", details.PosterRef, hasPoster},
 		{"backdrop", details.BackdropRef, hasBackdrop},
+		// Een titellogo naast de media kent de scanner niet; de provider is de
+		// enige bron. Eén afbeelding per titel, in dezelfde ronde als de poster.
+		{"logo", details.LogoRef, false},
 	} {
 		if a.ref == "" || a.local {
 			continue

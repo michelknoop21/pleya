@@ -85,7 +85,11 @@ type Capabilities struct {
 	// ExternalIDLookup (unified). Aan zodra /libraries/{id}/items de parameter
 	// external_id kent en Item.external_ids bestaat. Een server zonder de vlag
 	// negeert de parameter stil en levert de hele bibliotheek.
-	ExternalIDLookup        bool `json:"external_id_lookup"`
+	ExternalIDLookup bool `json:"external_id_lookup"`
+	// RelatedItems en PersonItems (golf 2 van het pariteitsplan): de leesroutes
+	// GET /items/{item_id}/related en GET /people/{person}/items bestaan.
+	RelatedItems            bool `json:"related_items"`
+	PersonItems             bool `json:"person_items"`
 	AppliedExternalIdentity bool `json:"applied_external_identity"`
 	ArtworkChoices          bool `json:"artwork_choices"`
 	MetadataOverrides       bool `json:"metadata_overrides"`
@@ -357,6 +361,8 @@ type DeleteLibraryRequest struct {
 type Artwork struct {
 	PosterID   *string `json:"poster_id"`
 	BackdropID *string `json:"backdrop_id"`
+	// LogoID is het titellogo van de toegepaste providermatch; null zonder.
+	LogoID *string `json:"logo_id"`
 }
 
 // VideoStream is één videospoor.
@@ -517,6 +523,16 @@ type Item struct {
 	// seizoen en nummer, niet waargenomen aan het bestand); null zonder een van beide.
 	EpisodeFactsBasis *string `json:"episode_facts_basis"`
 
+	// De providergegevens van golf 2 (S28.3 tot S28.7): alleen op een film of
+	// serie, alleen zolang de match waaronder ze zijn opgehaald de toegepaste
+	// is; anders null. AudienceRating is een publiekscijfer, geen oordeel van
+	// critici, en staat los van Rating (de waardering van de aanvrager).
+	AudienceRating *AudienceRating `json:"audience_rating"`
+	Tagline        *string         `json:"tagline"`
+	OriginalTitle  *string         `json:"original_title"`
+	Studios        []string        `json:"studios"`
+	Countries      []string        `json:"countries"`
+
 	// Favorite en Rating zijn de aantekeningen van de aanvrager bij dit item
 	// (S20). Ze staan los van user_state: een favoriet die nooit is gekeken heeft
 	// geen kijkstatus, en null betekent daar "nooit geopend".
@@ -527,16 +543,28 @@ type Item struct {
 	UserState *UserState `json:"user_state"`
 }
 
-// ExternalIDs zijn de nummers bij externe catalogi. Nu alleen TMDB.
+// ExternalIDs zijn de nummers bij externe catalogi. IMDB en TVDB staan er
+// alleen naast een TMDB-nummer en alleen als TMDB ze bij die titel opgeeft; de
+// sleutels ontbreken anders, zodat een antwoord zonder die nummers byte voor
+// byte is wat het was.
 type ExternalIDs struct {
-	TMDB *int `json:"tmdb"`
+	TMDB *int    `json:"tmdb"`
+	IMDB *string `json:"imdb,omitempty"`
+	TVDB *int    `json:"tvdb,omitempty"`
 }
 
 func mapExternalIDs(in catalog.ExternalIDs) *ExternalIDs {
 	if in.IsZero() {
 		return nil
 	}
-	return &ExternalIDs{TMDB: in.TMDB}
+	return &ExternalIDs{TMDB: in.TMDB, IMDB: in.IMDB, TVDB: in.TVDB}
+}
+
+// AudienceRating is het publiekscijfer van een externe catalogus.
+type AudienceRating struct {
+	Value  float64 `json:"value"`
+	Votes  int     `json:"votes"`
+	Source string  `json:"source"`
 }
 
 // Person is één persoon bij een item (B4).
@@ -544,17 +572,45 @@ type Person struct {
 	Name      string  `json:"name"`
 	Role      string  `json:"role"`
 	Character *string `json:"character"`
+	// ExternalIDs is het persoonsnummer bij de provider, voor
+	// GET /people/{person}/items; null bij een naam zonder nummer.
+	ExternalIDs *ExternalIDs `json:"external_ids"`
 }
 
+// mapPeople is de enige weg van het opgeslagen persoonsrecord naar de lijn: de
+// portretverwijzing van de provider gaat hier niet mee.
 func mapPeople(in []catalog.Person) []Person {
 	if len(in) == 0 {
 		return nil
 	}
 	out := make([]Person, 0, len(in))
 	for _, p := range in {
-		out = append(out, Person{Name: p.Name, Role: p.Role, Character: optString(p.Character)})
+		person := Person{Name: p.Name, Role: p.Role, Character: optString(p.Character)}
+		if p.TMDBID > 0 {
+			n := p.TMDBID
+			person.ExternalIDs = &ExternalIDs{TMDB: &n}
+		}
+		out = append(out, person)
 	}
 	return out
+}
+
+// mapProviderFacts zet de providergegevens van de toegepaste match op het item.
+func mapProviderFacts(out *Item, f *catalog.ProviderFacts) {
+	if f == nil {
+		return
+	}
+	if f.Votes > 0 && f.Rating > 0 {
+		out.AudienceRating = &AudienceRating{Value: f.Rating, Votes: f.Votes, Source: catalog.ProviderTMDB}
+	}
+	out.Tagline = optString(f.Tagline)
+	out.OriginalTitle = optString(f.OriginalTitle)
+	if len(f.Studios) > 0 {
+		out.Studios = f.Studios
+	}
+	if len(f.Countries) > 0 {
+		out.Countries = f.Countries
+	}
 }
 
 // ItemPage is een pagina items.
@@ -595,12 +651,15 @@ func mapItem(it catalog.Item) Item {
 		Artwork: Artwork{
 			PosterID:   optID(it.PosterID),
 			BackdropID: optID(it.BackdropID),
+			LogoID:     optID(it.LogoID),
 		},
 		Versions: make([]Version, 0, len(it.Versions)),
 		// Er is in PS-2 geen kijkstatus. Een item dat de identiteit nooit heeft
 		// aangeraakt draagt user_state: null, en dat is elk item.
 		UserState: nil,
 	}
+
+	mapProviderFacts(&out, it.Facts)
 
 	for _, v := range it.Versions {
 		out.Versions = append(out.Versions, mapVersion(v))

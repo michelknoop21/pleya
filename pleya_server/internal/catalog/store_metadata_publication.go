@@ -73,7 +73,8 @@ func reconcileProviderArtwork(ctx context.Context, tx pgx.Tx, itemID id.ID, prov
 	_, err := tx.Exec(ctx, `DELETE FROM provider_artwork
 	    WHERE item_id=$1 AND provider=$2
 	      AND ((kind='poster' AND ($3='' OR source_ref IS DISTINCT FROM $3))
-	        OR (kind='backdrop' AND ($4='' OR source_ref IS DISTINCT FROM $4)))`,
-		itemID, provider, d.PosterRef, d.BackdropRef)
+	        OR (kind='backdrop' AND ($4='' OR source_ref IS DISTINCT FROM $4))
+	        OR (kind='logo' AND ($5='' OR source_ref IS DISTINCT FROM $5)))`,
+		itemID, provider, d.PosterRef, d.BackdropRef, d.LogoRef)
 	return err
 }
