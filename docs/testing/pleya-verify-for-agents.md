@@ -73,7 +73,8 @@ dart run bin/verify.dart run ../scenarios/<name>.yaml --json
   `[app frames: built 812 -> 812, rasterized 806 -> 806, lifecycle resumed -> resumed,
   framesEnabled true -> true, hasScheduledFrame false -> true]`. Read it before calling a screen
   slow. `built` unchanged with `hasScheduledFrame true` means the app asked for a frame and got
-  none (vsync or raster, not app logic); `framesEnabled false` means the platform had the app in
+  none (not Dart code of the app, but a native call can still hold the thread; the stack sample
+  says where); `framesEnabled false` means the platform had the app in
   the background; `built` unchanged with no frame scheduled is an idle app, which is normal; a
   rising count means the app was drawing and the screen really was not ready. In the first two
   cases the runner also takes the stack sample described above. The values come from the `frames`
