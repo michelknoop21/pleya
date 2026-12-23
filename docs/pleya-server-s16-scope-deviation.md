@@ -61,3 +61,27 @@ is, en dan als nieuw voorstel met eigen scope.
 
 Uitgesteld, niet geschrapt: gebruikers aanmaken en API-tokens uitgeven via MCP blijven
 "voorlopig" buiten MCP (Michel). Ze komen terug als nieuw voorstel wanneer er behoefte is.
+
+## Aanvulling 23 december 2026: de clientproef vervalt
+
+Besluit Michel, 23 december 2026 ("Beide laten vervallen"),
+[DEC-XXX (proeven vervallen)](DECISIONS.md#dec-xxx-proeven-vervallen). De tekst hierboven blijft
+staan zoals hij op 21 december is besloten; dit vult hem aan.
+
+Michel koos dat de proef met een echte MCP-client niet meer gedaan wordt. Over de sluiting van S16
+zei de gekozen optie niets. De punten hieronder zijn daarom de gevolgtrekking van de regie voor deze
+deviation, niet apart door hem bevestigd; hij kan ze terugdraaien.
+
+- Punt 2 van hoofdstuk 4 houdt de sluiting van S16 niet meer tegen: S16 eist geen proef met een
+  echte externe MCP-client meer. In de Mac-ronde van bundel 1 is de proef op verzoek overgeslagen
+  ([bewijs](qa/2026-12-23-bundel-1-g1.md)).
+- S16 sluit dan op punt 1 (G1 gebouwd volgens het contractvoorstel, met de negatieve controles
+  daaruit), op wat de rijen S16.1 tot en met S16.6 in de masterlijst zelf nog open hebben, en op de
+  Roadmap Drift Check uit hoofdstuk 5. Dit besluit zet geen rij op gereed.
+- Als benoemde rest blijven: bij S16.6 dat voorbereiden, goedkeuren en de uitvoering in de audit
+  niet met een echte client op de testinstance zijn aangetoond; bij S16.3 klasse C over HTTPS
+  (punt 3 van hoofdstuk 4, ongewijzigd), met de echte passkey op iPhone en Mac en Michels keuze over
+  passkey verwijderen.
+- Hoofdstuk 6 wordt daarmee: alle vier de clientproeven vervallen.
+- Terug te draaien door de proef alsnog op de testinstance te doen; de stappen staan in de
+  [prompt van bundel 1](plans/2026-12-21-pleya-afmaken/prompts/bundel-1-g1-en-app-fixes.md), stap 4.

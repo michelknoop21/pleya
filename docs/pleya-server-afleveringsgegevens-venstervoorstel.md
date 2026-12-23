@@ -9,10 +9,11 @@ door Michel persoonlijk; vastgelegd in de masterlijst, sectie "Scoped venster af
 Scope uitsluitend de zeven optionele antwoordvelden uit hoofdstuk 3, zuiver toevoegend. Het voorstel
 is aanvalsgericht gereviewd in twee rondes: de eerste wees het af (vier belangrijke punten), de
 tweede gaf venster open en code akkoord op de herziene versie. Al het overige protocol blijft
-bevroren. De branch `claude/server-afleveringsgegevens` (draft-PR #777) bevat de contractdiff en de
-servercode. **De merge wacht op de lopende Mac-ronde van bundel 1**
-([pariteitsplan](plans/2026-12-22-server-pariteit/PLAN.md), volgorde van de regie). Geen NAS-uitrol
-of release door dit document.
+bevroren. De branch `claude/server-afleveringsgegevens` (#777) bevat de contractdiff en de
+servercode en is op 23 december 2026 gemerged, na het besluit van Michel van die dag om niet op de
+productie-uitrol van bundel 1 te wachten. **Niet uitgerold; uitrollen gebeurt in een Mac-ronde**
+([pariteitsplan](plans/2026-12-22-server-pariteit/PLAN.md)). Geen NAS-uitrol of release door dit
+document.
 
 ## 1. Aanleiding
 
