@@ -17,7 +17,9 @@
 /// **Where the remote goes.** RIGHT closes from anywhere and returns the ring to
 /// the card it came from. Menu and LEFT go back one page, and Menu on the
 /// overview closes. Choosing closes the panel too, and the screen puts the ring
-/// on the first card: the choice changed the wall, so there is nothing to go
+/// on the first card (as a page of a sheet, see [TvCatalogSidePanelEntry],
+/// RIGHT and LEFT are an edge and only Menu closes, because closing there
+/// would drop a draft unasked): the choice changed the wall, so there is nothing to go
 /// back to. DEC-170 replaces CAT17's "focus stays on the rail" on this route.
 library;
 
@@ -524,7 +526,8 @@ class TvCatalogSidePanelState extends State<TvCatalogSidePanel> {
     );
   }
 
-  /// UP and DOWN off the ends: nothing. Explicit, because a null handler falls
+  /// UP and DOWN off the ends, and RIGHT and LEFT where they must not close:
+  /// nothing. Explicit, because a null handler falls
   /// through to directional traversal, which finds the grid under the panel.
   void _edge() {}
 

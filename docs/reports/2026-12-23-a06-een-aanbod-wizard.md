@@ -20,7 +20,7 @@ Geen wijziging in query, filters of opslag. De wizard gebruikt hetzelfde `TvCata
 ## Bewijs
 
 - `flutter test test/screens/tv test/widgets/tv test/goldens test/screens/watchlist_screen_test.dart test/widgets/option_picker_dialog_test.dart test/widgets/mobile`: zie de uitslag in de PR-beschrijving, bijgewerkt na de fixronde.
-- `test/widgets/tv/tv_catalog_side_panel_page_test.dart`: zes tests voor de pagina (beginrij, RIGHT en LEFT, aanvinken en toepassen, terug, "geen waarden"). Negatieve controle: drie worden rood tegen de code van vóór de fixronde.
+- `test/widgets/tv/tv_catalog_side_panel_page_test.dart`: acht tests voor de pagina (beginrij, RIGHT en LEFT, aanvinken en toepassen, terug, "geen waarden"). Negatieve controle: drie worden rood tegen de code van vóór de fixronde.
 - Negatieve controle: de wizardtest voor de vijf velden wordt rood zonder de versmalling in `_openSort`.
 - Gate groen op native format na (`swift-format` ontbreekt in de cloudomgeving).
 
@@ -45,6 +45,8 @@ Onafhankelijke review: geen Critical, vier Important, alle vier verwerkt.
 2. RIGHT en LEFT sloten de pagina en gooiden het concept weg. Op een pagina van een venster zijn ze nu een rand.
 3. Het beeld van Bibliotheken toonde geen paneel; de test opent nu de categorie en eist dat het paneel er staat.
 4. D-pad-tests voor de pagina toegevoegd; J14 in de randgevallenmatrix bijgewerkt.
+
+Controle van de fixronde door een nieuwe stoel: geen Critical, één Important (de test voor de beginrij legde de volgorde op een toestel niet vast; nu een test met een server die pas antwoordt nadat de focus staat) en kleine punten, verwerkt. Twee open risico's staan in registerrij CAT-F1b.
 
 Niet verwerkt: het vermoeden dat een categorie die leeg opent tijdens het laden de focus kwijtraakt als de waarden binnenkomen (bestaande gedeelde code, niet gereproduceerd).
 
