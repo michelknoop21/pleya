@@ -31,7 +31,8 @@ class AssistantSelfSource {
   final String serverId;
   final MediaBackend backend;
 
-  /// Plex: the signed-in account owns the server.
+  /// Plex: the active profile is the server's owner (the owner rule, so not
+  /// through a borrowed row and not a non-admin Home member).
   final bool plexOwner;
 
   /// Plex: the plex.tv account id of the active profile (Tautulli's id space),

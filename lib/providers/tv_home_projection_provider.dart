@@ -88,6 +88,7 @@ class TvHomeProjectionProvider extends ChangeNotifier with DisposableChangeNotif
        _service = HomeProjectionService(
          fetchExternalIds: externalIdsFetcherFor(multiServer),
          trustStoredIdentity: storedIdentityTrustFor(multiServer),
+         cardIds: multiServer.aggregationService.continueWatchingCardIds,
        ),
        _featuredSelector = featuredSelector {
     _discover.addListener(_onDiscoverChanged);
@@ -229,6 +230,9 @@ class TvHomeProjectionProvider extends ChangeNotifier with DisposableChangeNotif
   List<MediaItem>? get projectedLatestMovies => _lastLatestMovies;
 
   bool get isProjecting => _projecting;
+
+  /// The Verder kijken card that [groupId] was folded into, if any.
+  String? continueWatchingSuccessorOf(String groupId) => _service.continueWatchingSuccessorOf(groupId);
 
   /// The group whose sources include [item], matched on `globalKey`, across
   /// every group this projection produced — CW and hubs included, not only

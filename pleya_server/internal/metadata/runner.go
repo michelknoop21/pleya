@@ -40,8 +40,13 @@ type Provider interface {
 // geschikte items één keer opnieuw aan de beurt: geen rejected/ambiguous en
 // nooit vóór een geplande retry. 2: .nfo als bron. 3: alternatieven bij
 // titels die niet matchen, en handmatige keuzes (M2b). 4: stills en titels van
-// afleveringen bij een gematchte serie (S22.4).
-const currentPass = 4
+// afleveringen bij een gematchte serie (S22.4). 5: eigen providernummer en
+// uitzenddatum per aflevering (migratie 0041); die ronde raakte alleen series.
+// 6: publiekscijfer, tagline, originele titel, studio's, landen, IMDb- en
+// TVDB-nummer, aanbevolen titels, cast met persoonsnummers en het titellogo
+// (golf 2 van het pariteitsplan); deze ronde raakt films en series, zie
+// catalog.metadataPassAllKinds.
+const currentPass = 6
 
 // maxAlternatives is het aantal zoektreffers dat een beheerder te zien krijgt.
 const maxAlternatives = 5
@@ -108,6 +113,18 @@ func (r *Runner) Round(ctx context.Context) (RoundStats, error) {
 	if r.provider != nil {
 		if err := r.repairCache(ctx); err != nil {
 			r.log.Warn("cache nalopen mislukt", slog.String("error", err.Error()))
+		}
+	}
+
+	// Een aflevering waarvan het bestand of het nummer is gewijzigd, brengt haar
+	// serie terug in deze ronde. Alleen bij een provider die afleveringen kent.
+	if _, ok := r.provider.(episodeProvider); ok {
+		if stale, ok := r.store.(interface {
+			RequeueShowsWithStaleEpisodeFacts(context.Context) (int64, error)
+		}); ok {
+			if _, err := stale.RequeueShowsWithStaleEpisodeFacts(ctx); err != nil {
+				r.log.Warn("series met gewijzigde afleveringen terugzetten mislukt", slog.String("error", err.Error()))
+			}
 		}
 	}
 
@@ -264,6 +281,9 @@ func (r *Runner) one(ctx context.Context, t catalog.MetadataTarget, st *RoundSta
 	if err != nil {
 		return err
 	}
+	if details.FactsUnread {
+		r.log.Warn("nieuwe providervelden onleesbaar; geplaatste cast en logo blijven staan", slog.String("title", t.Title))
+	}
 	// Afbeeldingen zijn een bonus op de tekst: een mislukte download maakt de
 	// match niet ongedaan, maar zet het item over een uur opnieuw aan de beurt.
 	hasPoster, hasBackdrop, err := r.store.LocalArtwork(ctx, t.ID)
@@ -279,6 +299,9 @@ func (r *Runner) one(ctx context.Context, t catalog.MetadataTarget, st *RoundSta
 	}{
 		{"poster", details.PosterRef, hasPoster},
 		{"backdrop", details.BackdropRef, hasBackdrop},
+		// Een titellogo naast de media kent de scanner niet; de provider is de
+		// enige bron. Eén afbeelding per titel, in dezelfde ronde als de poster.
+		{"logo", details.LogoRef, false},
 	} {
 		if a.ref == "" || a.local {
 			continue
@@ -287,8 +310,12 @@ func (r *Runner) one(ctx context.Context, t catalog.MetadataTarget, st *RoundSta
 		if err != nil {
 			r.log.Warn("afbeelding ophalen mislukt",
 				slog.String("title", t.Title), slog.String("kind", a.kind), slog.String("error", err.Error()))
-			next := time.Now().Add(r.retryArtwork)
-			retry = &next
+			// Een logo is versiering: het komt bij de volgende verversing van
+			// de titel opnieuw aan bod en zet de titel niet zelf terug in de rij.
+			if a.kind != "logo" {
+				next := time.Now().Add(r.retryArtwork)
+				retry = &next
+			}
 			continue
 		}
 		if saved != nil {

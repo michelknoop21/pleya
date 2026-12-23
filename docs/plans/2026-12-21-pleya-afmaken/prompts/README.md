@@ -4,3 +4,8 @@ Per bundel één bestand met de prompt die Michel in een Claude Code-sessie op z
 die sessie zelfstandig mag staat in het
 [mandaatbesluit](../../../DECISIONS.md#dec-xxx-mandaat-zelfstandig-afronden), punt 3. De sessie
 schrijft haar bewijs naar `docs/qa/` op een eigen branch en opent een PR.
+
+| Bundel | Prompt | Plakken als |
+| --- | --- | --- |
+| 1. G1 en de app-fixes van 21 en 22 december | [`bundel-1-g1-en-app-fixes.md`](bundel-1-g1-en-app-fixes.md) | PR #745 gemerged is |
+| 2. Gegevens van Pleya Server in de app, en de ondertitelgrootte | [`bundel-2-server-pariteit.md`](bundel-2-server-pariteit.md) | bundel 1 klaar is en #777, #780 en #782 gemerged zijn, plus de PR's van `claude/server-mediabestanden` en `claude/server-gekeken-telling` |

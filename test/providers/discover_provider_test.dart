@@ -80,6 +80,9 @@ class _FakeAggregationService extends DataAggregationService {
   Set<String>? onDeckSucceededServerIds;
   Set<String>? hubSucceededServerIds;
   List<MediaItem> Function() onDeckResult = () => const [];
+
+  /// Holds an answer back after its content is settled.
+  Future<void> Function()? onDeckGate;
   List<MediaHub> Function() hubsResult = () => const [];
 
   @override
@@ -91,6 +94,7 @@ class _FakeAggregationService extends DataAggregationService {
     onDeckCalls++;
     lastOnDeckServerIds = serverIds;
     final items = onDeckResult();
+    await onDeckGate?.call();
     return (
       items: limit != null && items.length > limit ? items.sublist(0, limit) : items,
       succeededServerIds: onDeckSucceededServerIds ?? serverIds ?? const {'server_1'},
@@ -544,6 +548,24 @@ void main() {
     expect(provider.hubs.map((h) => h.id), ['keep']);
   });
 
+  test('a running play refetches Verder kijken on its first and last report, not on each one', () async {
+    aggregation.onDeckResult = () => [_item('ep-1')];
+    await provider.load();
+    final before = aggregation.onDeckCalls;
+
+    Future<void> report(int offset, {bool isFinal = false}) async {
+      WatchStateNotifier().notifyProgress(item: _item('ep-1'), viewOffset: offset, duration: 100000, isFinal: isFinal);
+      await pumpEventQueue();
+    }
+
+    for (final offset in [1000, 2000, 3000, 4000]) {
+      await report(offset);
+    }
+    expect(aggregation.onDeckCalls - before, 1, reason: 'the start of the play');
+    await report(5000, isFinal: true);
+    expect(aggregation.onDeckCalls - before, 2, reason: 'the end of the play');
+  });
+
   test('watch event refreshes continue watching with one call and zero hub refetches', () async {
     aggregation.onDeckResult = () => [_item('ep-1', parentId: 'season-1')];
     aggregation.hubsResult = () => [_hub('hub-1')];
@@ -556,6 +578,50 @@ void main() {
 
     expect(aggregation.onDeckCalls, onDeckCallsBefore + 1);
     expect(aggregation.hubCalls, hubCallsBefore);
+  });
+
+  test('a season marked episode by episode is one refresh, after the last one', () async {
+    aggregation.onDeckResult = () => [_item('ep-1', parentId: 'season-1')];
+    await provider.load();
+    final before = aggregation.onDeckCalls;
+    void mark(int n, {required bool watched, required bool moreToCome}) => WatchStateNotifier().notifyWatched(
+      item: _item('ep-$n', parentId: 'season-1'),
+      isNowWatched: watched,
+      isCopy: true,
+      moreToCome: moreToCome,
+    );
+
+    for (final (round, watched) in [true, false].indexed) {
+      for (var n = 1; n <= 24; n++) {
+        mark(n, watched: watched, moreToCome: true);
+        await pumpEventQueue();
+      }
+      expect(aggregation.onDeckCalls, before + round);
+
+      aggregation.onDeckResult = () => [_item('after-$round', parentId: 'season-1')];
+      mark(24, watched: watched, moreToCome: false);
+      await pumpEventQueue();
+      expect(aggregation.onDeckCalls, before + round + 1);
+      expect(provider.onDeck.single.id, 'after-$round');
+    }
+  });
+
+  test('a refresh that answers late does not undo a newer one', () async {
+    aggregation.onDeckResult = () => [_item('ep-1', parentId: 'season-1')];
+    await provider.load();
+    final slow = Completer<void>();
+    aggregation.onDeckGate = () => slow.future;
+    aggregation.onDeckResult = () => [_item('old')];
+    final older = provider.refreshContinueWatching();
+    await pumpEventQueue();
+    aggregation.onDeckGate = null;
+    aggregation.onDeckResult = () => [_item('new')];
+
+    await provider.refreshContinueWatching();
+    slow.complete();
+    await older;
+
+    expect(provider.onDeck.single.id, 'new');
   });
 
   test('removal event drops the row immediately, then refreshes in background', () async {
@@ -723,6 +789,32 @@ void main() {
     await binderProvider.load();
     expect(binderProvider.isLoading, isFalse);
     expect(binderProvider.errorMessage, isNotNull);
+  });
+
+  test('updateItem preserves Continue Watching membership when metadata has no row context', () async {
+    aggregation.onDeckResult = () => [
+      _item('resume').copyWith(continueWatchingKind: ContinueWatchingKind.resume),
+      _item('next').copyWith(continueWatchingKind: ContinueWatchingKind.nextUp),
+    ];
+    await provider.load();
+    for (final id in ['resume', 'next']) {
+      client.itemResult = _item(id).copyWith(title: 'refreshed $id', viewOffsetMs: 1200);
+      await provider.updateItem(id, serverId: 'server_1');
+    }
+    expect(provider.onDeck.map((item) => item.continueWatchingKind), [
+      ContinueWatchingKind.resume,
+      ContinueWatchingKind.nextUp,
+    ]);
+    expect(provider.onDeck.map((item) => item.title), ['refreshed resume', 'refreshed next']);
+    expect(provider.onDeck.map((item) => item.viewOffsetMs), [1200, 1200]);
+  });
+
+  test('updateItem accepts explicit refreshed Continue Watching membership', () async {
+    aggregation.onDeckResult = () => [_item('episode').copyWith(continueWatchingKind: ContinueWatchingKind.nextUp)];
+    await provider.load();
+    client.itemResult = _item('episode').copyWith(continueWatchingKind: ContinueWatchingKind.resume);
+    await provider.updateItem('episode', serverId: 'server_1');
+    expect(provider.onDeck.single.continueWatchingKind, ContinueWatchingKind.resume);
   });
 
   test('updateItem refetches one item and swaps it in place', () async {

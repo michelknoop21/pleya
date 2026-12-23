@@ -30,71 +30,87 @@ List<Map<String, dynamic>> _itemsArray(Object? data) {
   return const [];
 }
 
-/// Slim field set for grid/list browsing — what the card UI actually
-/// renders (title, year, watched badge, episode count for series).
-///
-/// The real Jellyfin web client + Findroid skip explicit `Fields` for
-/// list calls; we ask for the minimum extras needed to drive the
-/// MediaItem mapper:
-///  - `RecursiveItemCount`/`ChildCount` for series leaf count
-///  - `UserData` is included in defaults but pinned for safety
-///  - `PremiereDate` for sort-by-release-date and episode metadata
-///  - `OriginalTitle`/`SortName` for sort + alphabetised display
-///  - `Overview` so list rows can show their description
-///  - `DateCreated`, which the server leaves out unless asked: without it a
-///    catalog sorted on date added cannot place a Jellyfin title against a Plex
-///    one, and has no date to show under the poster
-///
-/// Heavier fields (`MediaSources`, `People`, `Genres`, `Tags`, `Studios`,
-/// `Taglines`, `Chapters`) stay in [_detailFields] — together
-/// they added seconds to large-library pages on small home servers.
-///
-/// `ProviderIds` is the exception among the identity fields: it is a small map
-/// (three short strings) and it lets unified grouping recognise the same title
-/// on another server without one detail request per title.
-const _browseFields =
-    'RecursiveItemCount,ChildCount,UserData,PremiereDate,DateCreated,OriginalTitle,SortName,Overview,ProviderIds';
-
-/// Existing episode-row requests can show Plex-style quality labels when the
-/// response includes `MediaSources`. Keep this off broad library/search/latest
-/// queries because it is the heaviest item field Jellyfin returns.
-const _episodeRowFields = '$_browseFields,MediaSources';
-
-/// Candidate pool and Similar: genres and studio, so a Jellyfin candidate can
-/// fill a genre row and be scored on taste. `People` stays out for cost; person
-/// rows on a Jellyfin-only profile are deferred (recommendations register).
-const _poolFields = '$_browseFields,Genres,Studios';
-
-/// Watch-history import: the taste features (genres, cast, director, studio)
-/// come along on the page, so a film costs no separate item lookup. Only the
-/// background history sync asks for these, never a visible list.
-const _historyFields = '$_browseFields,Genres,People,Studios';
-
-/// Folder-tree field set for MEDIA children. The tree renders
-/// title/thumb/watch state plus default dto fields (year, runtime, ratings);
-/// it deliberately skips `RecursiveItemCount`/`ChildCount` — per-item COUNT
-/// queries the server runs for every folder/series row, which made large
-/// folder listings very slow — and `Overview`, which the tree never shows.
-/// Jellyfin web's folder view requests none of them either. The unwatched
-/// badge survives via `UserData.UnplayedItemCount`
-/// ([MediaItem.unwatchedCount] fallback).
-const _folderBrowseFields = 'UserData,PremiereDate,OriginalTitle,SortName';
-
 /// Folder-tree field set for FILESYSTEM FOLDER children, which render only
 /// their name. Queried with `EnableUserData=false`: user data on a folder dto
 /// makes the server compute a recursive unplayed count per folder, by far the
 /// dominant cost of folder browsing (see [_fetchFolderChildren]).
 const _folderRowFields = 'SortName';
 
-/// Even slimmer set used by [fetchClientSideEpisodeQueue]. Queue rows
-/// only need title, thumbnail (`ImageTags['Primary']`), season/episode
-/// index, watched state, and the air date that drives the watch order.
-/// Title + indices come back without any `Fields` request; we ask for
-/// `UserData` (watched indicator) and `PremiereDate` (air-date sort, so
-/// Specials interleave — see [compareEpisodesByWatchOrder]). Drops
-/// `Overview` etc. so even a thousand-episode shounen show fits in one
-/// response.
-const _queueFields = 'UserData,PremiereDate';
+/// What Jellyfin puts on every list row by itself and Emby (4.10.3 and
+/// 4.11.0.27) only sends when asked: the year and the ratings a catalog sorts,
+/// filters and groups on, and the last-played date that orders Continue
+/// Watching. Without that date the play count says 0 as well.
+const _embyListFields =
+    'ProductionYear,OfficialRating,CommunityRating,CriticRating,UserDataLastPlayedDate,UserDataPlayCount';
+
+/// The `Fields` value of every media list. A list that names its own fields
+/// goes through [_listFields], or Emby leaves the row half empty.
+mixin _JellyfinListFields {
+  JellyfinConnection get connection;
+
+  String _listFields(String fields) => connection.isEmby ? '$fields,$_embyListFields' : fields;
+
+  /// Slim field set for grid/list browsing — what the card UI actually
+  /// renders (title, year, watched badge, episode count for series).
+  ///
+  /// The real Jellyfin web client + Findroid skip explicit `Fields` for
+  /// list calls; we ask for the minimum extras needed to drive the
+  /// MediaItem mapper:
+  ///  - `RecursiveItemCount`/`ChildCount` for series leaf count
+  ///  - `UserData` is included in defaults but pinned for safety
+  ///  - `PremiereDate` for sort-by-release-date and episode metadata
+  ///  - `OriginalTitle`/`SortName` for sort + alphabetised display
+  ///  - `Overview` so list rows can show their description
+  ///  - `DateCreated`, which the server leaves out unless asked: without it a
+  ///    catalog sorted on date added cannot place a Jellyfin title against a Plex
+  ///    one, and has no date to show under the poster
+  ///
+  /// Heavier fields (`MediaSources`, `People`, `Genres`, `Tags`, `Studios`,
+  /// `Taglines`, `Chapters`) stay in [_detailFields] — together
+  /// they added seconds to large-library pages on small home servers.
+  ///
+  /// `ProviderIds` is the exception among the identity fields: it is a small map
+  /// (three short strings) and it lets unified grouping recognise the same title
+  /// on another server without one detail request per title.
+  String get _browseFields => _listFields(
+    'RecursiveItemCount,ChildCount,UserData,PremiereDate,DateCreated,OriginalTitle,SortName,Overview,ProviderIds',
+  );
+
+  /// Existing episode-row requests can show Plex-style quality labels when the
+  /// response includes `MediaSources`. Keep this off broad library/search/latest
+  /// queries because it is the heaviest item field Jellyfin returns.
+  String get _episodeRowFields => '$_browseFields,MediaSources';
+
+  /// Candidate pool and Similar: genres and studio, so a Jellyfin candidate can
+  /// fill a genre row and be scored on taste. `People` stays out for cost; person
+  /// rows on a Jellyfin-only profile are deferred (recommendations register).
+  String get _poolFields => '$_browseFields,Genres,Studios';
+
+  /// Watch-history import: the taste features (genres, cast, director, studio)
+  /// come along on the page, so a film costs no separate item lookup. Only the
+  /// background history sync asks for these, never a visible list.
+  String get _historyFields => '$_browseFields,Genres,People,Studios';
+
+  /// Folder-tree field set for MEDIA children. The tree renders
+  /// title/thumb/watch state plus default dto fields (year, runtime, ratings);
+  /// it deliberately skips `RecursiveItemCount`/`ChildCount` — per-item COUNT
+  /// queries the server runs for every folder/series row, which made large
+  /// folder listings very slow — and `Overview`, which the tree never shows.
+  /// Jellyfin web's folder view requests none of them either. The unwatched
+  /// badge survives via `UserData.UnplayedItemCount`
+  /// ([MediaItem.unwatchedCount] fallback).
+  String get _folderBrowseFields => _listFields('UserData,PremiereDate,OriginalTitle,SortName');
+
+  /// Even slimmer set used by [fetchClientSideEpisodeQueue]. Queue rows
+  /// only need title, thumbnail (`ImageTags['Primary']`), season/episode
+  /// index, watched state, and the air date that drives the watch order.
+  /// Title + indices come back without any `Fields` request; we ask for
+  /// `UserData` (watched indicator) and `PremiereDate` (air-date sort, so
+  /// Specials interleave — see [compareEpisodesByWatchOrder]). Drops
+  /// `Overview` etc. so even a thousand-episode shounen show fits in one
+  /// response.
+  String get _queueFields => _listFields('UserData,PremiereDate');
+}
 
 /// Page size for [fetchClientSideEpisodeQueue]. Keeps each server response
 /// bounded while still returning the full series queue.
@@ -156,10 +172,9 @@ const _detailFields =
     // any extra round-trip.
     'ProviderIds';
 
-mixin _JellyfinBrowseMethods on MediaServerCacheMixin {
+mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
   void assertCanManageServerMetadata();
 
-  JellyfinConnection get connection;
   FailoverHttpClient get _http;
   MediaItem? _mapItem(Map<String, dynamic> json);
   List<MediaItem> _mapItems(Iterable<Map<String, dynamic>> items);

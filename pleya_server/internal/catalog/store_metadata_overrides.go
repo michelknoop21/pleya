@@ -85,7 +85,7 @@ func ValidateMetadataOverrides(fields map[string]json.RawMessage) error {
 					var text string
 					if k == "role" {
 						var role string
-						if json.Unmarshal(r, &role) != nil || (role != "actor" && role != "director" && role != "writer") {
+						if json.Unmarshal(r, &role) != nil || (role != "actor" && role != "director" && role != "writer" && role != "producer") {
 							return ErrInvalidOverride
 						}
 					}
@@ -244,7 +244,12 @@ func (s *Store) DeleteMetadataOverride(ctx context.Context, itemID id.ID, field 
 	}
 	source := ""
 	var value json.RawMessage
-	for _, src := range []string{ProviderTMDB, SourceNFO, "scanner"} {
+	order := []string{ProviderTMDB, SourceNFO, "scanner"}
+	if field == "people" {
+		// Cast en makers: de .nfo gaat vóór de provider (fieldRank).
+		order = []string{SourceNFO, ProviderTMDB, "scanner"}
+	}
+	for _, src := range order {
 		v, known := layers[src][field]
 		if !known {
 			continue

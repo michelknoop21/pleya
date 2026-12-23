@@ -46,14 +46,22 @@ FILES=(
 ALLOW=()
 
 # Uitzonderingen voor één historische merge, als "<volledige merge-sha> <pad> # reden".
-# Alleen voor een merge die al fout was en waarvan het verlies later is hersteld;
-# de volledige sha zorgt dat een nieuwe merge met hetzelfde bestand nooit meelift.
+# Twee soorten, geen andere:
+# 1. Een merge die al fout was en waarvan het verlies later is hersteld.
+# 2. Vals alarm bij een gestapelde PR: het bestand is aan de ene kant byte-identiek aan
+#    een merge-base die voorouder is van de andere kant, dus die kant bracht niets nieuws.
+#    Alleen met de sha's en de blob in het commentaar, en na een onafhankelijke review.
+# De volledige sha zorgt dat een nieuwe merge met hetzelfde bestand nooit meelift.
 ALLOW_MERGES=(
   "4e78b16003cf1e10e33c43dc6e76d442766be5a0 CLAUDE.md # --ours, driewegmerge hersteld in b020d648"
   "4e78b16003cf1e10e33c43dc6e76d442766be5a0 docs/RELEASES.md # --ours, opnieuw gegenereerd in b020d648"
   "0b9699ec0c6e174a9f03fe52ad633149d61addf8 docs/RELEASES.md # gegenereerd blok, daarna opnieuw gegenereerd met gen_release_notes.sh"
   "0b9699ec0c6e174a9f03fe52ad633149d61addf8 docs/CHANGELOG.md # entries uit d4af0122 hersteld in 778315dc"
   "0b9699ec0c6e174a9f03fe52ad633149d61addf8 STATUS.md # secties uit d4af0122 hersteld in 778315dc"
+  # Gestapelde PR, geen verlies: main kreeg deze masterlijst uit #777 (2db0a39ae, blob
+  # f0f82f58c, byte-identiek op main) en die commit is een voorouder van deze branch. De
+  # merge heeft twee merge-bases; de controle rekent met een van de twee en ziet daardoor twee kanten.
+  "a8f8067b72024141394569de5371e35c4afc4f9c docs/PLEYA-SERVER-MASTERLIST.md # vals alarm bij gestapelde PR #780, main-kant is #777 en zat al in de branch"
 )
 
 PASS=0

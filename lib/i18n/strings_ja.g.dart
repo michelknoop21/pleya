@@ -96,6 +96,8 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsTvMyPleyaJa tvMyPleya = _TranslationsTvMyPleyaJa._(_root);
 	@override late final _TranslationsTvContextMenuJa tvContextMenu = _TranslationsTvContextMenuJa._(_root);
 	@override late final _TranslationsSettingsStudioJa settingsStudio = _TranslationsSettingsStudioJa._(_root);
+	@override late final _TranslationsSeerrJa seerr = _TranslationsSeerrJa._(_root);
+	@override late final _TranslationsAssistantJa assistant = _TranslationsAssistantJa._(_root);
 }
 
 // Path: app
@@ -1632,6 +1634,7 @@ class _TranslationsTraktJa extends TranslationsTraktEn {
 	@override String connectedAs({required Object username}) => '@${username} として接続済み';
 	@override String get disconnectConfirm => 'Trakt アカウントを切断しますか?';
 	@override String get disconnectConfirmBody => 'PleyaはTraktへのイベント送信を停止します。いつでも再接続できます。';
+	@override String get disconnectUnconfirmed => 'Pleyaでは切断しましたが、Traktの確認が取れませんでした。必要に応じてTraktの設定からPleyaを削除してください。';
 	@override String get scrobble => 'リアルタイムのスクロブル';
 	@override String get scrobbleDescription => '再生中に再生・一時停止・停止イベントを Trakt に送信します。';
 	@override String get watchedSync => '視聴済みステータスを同期';
@@ -1940,6 +1943,26 @@ class _TranslationsSettingsStudioJa extends TranslationsSettingsStudioEn {
 	@override String get controls => '操作';
 	@override String get diagnostics => '診断';
 	@override String get activeProfile => '使用中のプロフィール';
+}
+
+// Path: seerr
+class _TranslationsSeerrJa extends TranslationsSeerrEn {
+	_TranslationsSeerrJa._(TranslationsJa root) : this._root = root, super.internal(root);
+
+	final TranslationsJa _root; // ignore: unused_field
+
+	// Translations
+	@override String get blocklisted => 'ブロック中';
+}
+
+// Path: assistant
+class _TranslationsAssistantJa extends TranslationsAssistantEn {
+	_TranslationsAssistantJa._(TranslationsJa root) : this._root = root, super.internal(root);
+
+	final TranslationsJa _root; // ignore: unused_field
+
+	// Translations
+	@override late final _TranslationsAssistantEndsJa ends = _TranslationsAssistantEndsJa._(_root);
 }
 
 // Path: search.filters
@@ -2359,6 +2382,16 @@ class _TranslationsTvMyPleyaSemanticsJa extends TranslationsTvMyPleyaSemanticsEn
 	// Translations
 	@override String tile({required Object title, required Object subtitle}) => '${title}. ${subtitle}';
 	@override String tileWithCount({required Object title, required Object subtitle, required Object count}) => '${title}. ${subtitle}. ${count}';
+}
+
+// Path: assistant.ends
+class _TranslationsAssistantEndsJa extends TranslationsAssistantEndsEn {
+	_TranslationsAssistantEndsJa._(TranslationsJa root) : this._root = root, super.internal(root);
+
+	final TranslationsJa _root; // ignore: unused_field
+
+	// Translations
+	@override String get checkLimit => 'すべてを確認する前にチェックが上限に達しました。ライブラリの範囲を絞って質問してください。';
 }
 
 // Path: unifiedCatalog.discovery.semantics
@@ -3632,6 +3665,7 @@ extension on TranslationsJa {
 			'trakt.connectedAs' => ({required Object username}) => '@${username} として接続済み',
 			'trakt.disconnectConfirm' => 'Trakt アカウントを切断しますか?',
 			'trakt.disconnectConfirmBody' => 'PleyaはTraktへのイベント送信を停止します。いつでも再接続できます。',
+			'trakt.disconnectUnconfirmed' => 'Pleyaでは切断しましたが、Traktの確認が取れませんでした。必要に応じてTraktの設定からPleyaを削除してください。',
 			'trakt.scrobble' => 'リアルタイムのスクロブル',
 			'trakt.scrobbleDescription' => '再生中に再生・一時停止・停止イベントを Trakt に送信します。',
 			'trakt.watchedSync' => '視聴済みステータスを同期',
@@ -3909,6 +3943,8 @@ extension on TranslationsJa {
 			'settingsStudio.controls' => '操作',
 			'settingsStudio.diagnostics' => '診断',
 			'settingsStudio.activeProfile' => '使用中のプロフィール',
+			'seerr.blocklisted' => 'ブロック中',
+			'assistant.ends.checkLimit' => 'すべてを確認する前にチェックが上限に達しました。ライブラリの範囲を絞って質問してください。',
 			_ => null,
 		};
 	}

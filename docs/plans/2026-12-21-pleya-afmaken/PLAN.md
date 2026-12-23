@@ -5,7 +5,8 @@ Datum: 21 december 2026. Status: voorstel van een volgorde.
 **`docs/ROADMAP.md` blijft de autoriteit.** Tot stap 0 gemerged is gelden de roadmap en haar
 WIP-regel ongewijzigd. Dit plan wijzigt zelf geen volgorde, prioriteit of status; het beschrijft
 wat de roadmapdiff van stap 0 moet bevatten en hoe het werk daarna loopt. De registers blijven
-de status dragen. Het plan maakt geen nieuw werkpakket.
+de status dragen. Het plan maakt zelf geen nieuw werkpakket; A-26 is op 22 december met een eigen
+roadmapdiff toegevoegd.
 
 ## Keuzes van Michel (21 december 2026)
 
@@ -103,6 +104,11 @@ Michel delegeerde deze besluiten op 21 december 2026 ([mandaatbesluit](../../DEC
   securitymatrix K.2 (S15.3). #728 en #729 zijn op 21 december gemerged.
 - **Regie:** de besluitenlijst, en de prompt voor NAS-bewijs van wat al gebouwd is.
 
+Toegevoegd op 22 december 2026 in opdracht van Michel: **A-26, de koppelingen** (Plex, Jellyfin, Emby,
+Trakt en de andere diensten). De afleveringskoppeling en de geneste collecties lopen naast A-02,
+de rest komt vóór fase 2; zie
+[KOPPELINGEN.md](KOPPELINGEN.md).
+
 ## Fase 2: het resterende bouwwerk
 
 - **App:**
@@ -173,6 +179,45 @@ stand op de Apple TV, zodat grove fouten opvallen bij gewoon gebruik. Dat is gee
 - Reviews per bundel volgens AGENTS.md; security-branches houden hun eigen adversariële review.
 - Geen protocolwijziging zonder open venster (door Michel, of volgens het mandaatbesluit). Voor wat tests en tooling mogen raken geldt
   AGENTS.md (Always retain) ongewijzigd.
+
+### Aanvulling, 22 december 2026
+
+Na een terugblik op de sessie van 21 en 22 december zei Michel "Is goed" op vier punten. Die staan
+hieronder onder "Akkoord van Michel". Wat onder "Uitwerking van de regie" staat is de invulling
+daarvan; Michel heeft die niet apart gezien en kan haar terugdraaien. AGENTS.md blijft boven dit
+plan staan.
+
+**Akkoord van Michel**
+
+1. Fouten die al bestonden gaan naar een lijst voor na de release, tenzij hij er last van heeft.
+2. Eerst de open PR's dicht, daarna nieuw werk.
+3. Pas melden als de review binnen is.
+4. Alle open vragen in [VOOR-MICHEL.md](VOOR-MICHEL.md).
+
+**Uitwerking van de regie**
+
+- **Bij punt 1.** Het gaat alleen om bevindingen buiten de diff van de branch: code die de branch
+  niet wijzigt en niet erger maakt. Voor alles binnen de diff geldt "Fix and close" uit AGENTS.md
+  ongewijzigd. Een bevinding buiten de diff wordt toch nu opgelost als Michel er last van heeft of
+  erom vroeg, als zij security, safety, data-integriteit of een projectinvariant raakt, als zij
+  een releasegate of een open roadmap-werkpakket blokkeert, of als de branch in zijn besluit of
+  changelog belooft dat de fout weg is. De rest krijgt een regel "na release" in het register van
+  zijn domein; heeft het domein geen register, dan in
+  [`docs/unified-2026-closure.md`](../../unified-2026-closure.md).
+- **Bij punt 2.** Een stroom begint geen nieuwe bouwbranch zolang die stroom zelf een PR heeft die
+  op een fixronde of review wacht. Dat is de WIP-regel uit de roadmap (Roadmap rules), niet een
+  nieuwe grens; het maximum blijft drie stromen.
+- **Bij punt 3.** Wat een bouwer over zijn eigen werk zegt heet tegenover Michel "gebouwd, nog niet
+  nagekeken" tot een onafhankelijke review het bevestigt. Per bundel krijgt hij één verslag.
+- **Opdrachten aan bouwers** noemen vooraf de lastige gevallen die de reviewer zal proberen. De
+  testomvang blijft die van AGENTS.md: gerichte tests, en breder zodra de wijziging gedeelde code
+  raakt of gerichte tests breekt.
+
+**Vaste afspraak (Michel, 22 december 2026).** Mist Pleya Server gegevens die Plex of Jellyfin
+wel aan de app leveren, dan wordt de server uitgebreid. Een omweg in de app is hooguit een
+terugval voor een oudere server.
+Het totaalplan daarvoor staat in het
+[plan server-pariteit](../2026-12-22-server-pariteit/PLAN.md) (roadmap C-08).
 
 ## Klaar is
 

@@ -124,12 +124,19 @@ const String _sqlImportedInteractionUniqueIndex =
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase() : super(_openConnection());
+  /// [interceptor] wraps every statement (tvOS: the sign-in copy's write
+  /// gate); [onCreated] runs only when this open created the database file,
+  /// before any other query sees it (tvOS: restoring that copy).
+  AppDatabase({QueryInterceptor? interceptor, Future<void> Function()? onCreated})
+    : _onCreated = onCreated,
+      super(interceptor == null ? _openConnection() : _openConnection().interceptWith(interceptor));
 
   /// Test-only constructor — inject an in-memory [QueryExecutor]
   /// (e.g. `NativeDatabase.memory()`) so tests don't touch real disk.
   @visibleForTesting
-  AppDatabase.forTesting(super.e);
+  AppDatabase.forTesting(super.e, {Future<void> Function()? onCreated}) : _onCreated = onCreated;
+
+  final Future<void> Function()? _onCreated;
 
   @override
   int get schemaVersion => 23;
@@ -145,6 +152,14 @@ class AppDatabase extends _$AppDatabase {
       // through `_openConnection`.
       beforeOpen: (details) async {
         await customStatement('PRAGMA foreign_keys = ON');
+        final onCreated = _onCreated;
+        if (details.wasCreated && onCreated != null) {
+          // Drift sets user_version only after beforeOpen, to this same value.
+          // The hook can wait seconds on the keychain; a kill then must not
+          // leave created tables at version 0, which no later open survives.
+          await customStatement('PRAGMA user_version = $schemaVersion');
+          await onCreated();
+        }
       },
       onCreate: (Migrator m) async {
         await m.createAll();

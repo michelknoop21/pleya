@@ -7,6 +7,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pleya/media/library_filter_values.dart';
 import 'package:pleya/i18n/strings.g.dart';
 import 'package:pleya/media/library_menu_definition.dart';
 import 'package:pleya/media/media_filter.dart';
@@ -48,9 +49,13 @@ final _genres = {
 void main() {
   late BuildContext screen;
   Map<String, String>? applied;
+  Map<String, String>? appliedWhileOpen;
+  var closed = 0;
 
   setUp(() {
     applied = null;
+    appliedWhileOpen = null;
+    closed = 0;
     LocaleSettings.setLocaleSync(AppLocale.en);
   });
 
@@ -59,6 +64,7 @@ void main() {
     List<MediaFilter>? filters,
     Map<String, String> selected = const {},
     bool phoneStyle = true,
+    bool separateWhileOpen = false,
     double bottomInset = 0,
   }) async {
     tester.view.physicalSize = const Size(402, 874);
@@ -91,6 +97,8 @@ void main() {
           filters: filters ?? libraryMenuOrderedFilters(_server),
           selectedFilters: Map.of(selected),
           onFiltersChanged: (value) => applied = Map.of(value),
+          onFiltersChangedWhileOpen: separateWhileOpen ? (value) => appliedWhileOpen = Map.of(value) : null,
+          onClosed: () => closed++,
           serverId: 's1',
           libraryKey: 's1:1',
           cachedValues: _genres,
@@ -252,6 +260,26 @@ void main() {
       expect(value.style?.color, tokens(tester.element(find.text('Drama'))).accent);
     });
 
+    testWidgets('a second value joins the first, and the sheet stays on the list', (tester) async {
+      await open(tester);
+      await tester.tap(find.text(t.unifiedCatalog.filters.genre));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Drama'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LibraryPhoneFilterValues), findsOneWidget, reason: 'still on the values');
+      await tester.tap(find.text('Action'));
+      await tester.pumpAndSettle();
+
+      expect(libraryFilterValues(applied?['genre']), ['18', '28']);
+      expect(ticked(tester, 'Drama'), isTrue);
+      expect(ticked(tester, 'Action'), isTrue);
+      expect(ticked(tester, t.libraries.all), isFalse);
+
+      await tester.tap(find.text('Drama'));
+      await tester.pumpAndSettle();
+      expect(applied, {'genre': '28'}, reason: 'a second tap takes a value out');
+    });
+
     testWidgets('its first row takes the category off again', (tester) async {
       await open(tester, selected: {'genre': '18'});
       await tester.tap(find.text(t.unifiedCatalog.filters.genre));
@@ -261,6 +289,38 @@ void main() {
       await tester.pumpAndSettle();
       expect(applied, isEmpty);
     });
+  });
+
+  testWidgets('a value reports through the while-open callback, a quick choice through the closing one', (
+    tester,
+  ) async {
+    await open(tester, separateWhileOpen: true);
+    await tester.tap(find.text(t.unifiedCatalog.filters.genre));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Drama'));
+    await tester.pumpAndSettle();
+    expect(appliedWhileOpen, {'genre': '18'});
+    expect(applied, isNull, reason: 'the closing callback has not been used');
+    expect(closed, 0);
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(t.unifiedCatalog.filters.quick.hdr));
+    await tester.pumpAndSettle();
+    expect(applied?['hdr'], '1');
+    expect(closed, 1, reason: 'a quick choice closes the sheet, and says so once');
+  });
+
+  testWidgets('iPad and desktop: two values in a category, and the list stays', (tester) async {
+    await open(tester, phoneStyle: false);
+    await tester.tap(find.text(t.unifiedCatalog.filters.genre));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Drama'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Action'));
+    await tester.pumpAndSettle();
+    expect(libraryFilterValues(applied?['genre']), ['18', '28']);
+    expect(find.text('Drama'), findsOneWidget, reason: 'still on the values');
   });
 
   testWidgets('NEGATIVE CONTROL: iPad and desktop keep their switches', (tester) async {

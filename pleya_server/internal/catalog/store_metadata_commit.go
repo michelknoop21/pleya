@@ -79,6 +79,21 @@ func (s *Store) CommitMetadata(ctx context.Context, target MetadataTarget, c Met
 			return err
 		}
 	}
+	if details != nil && details.FactsUnread {
+		// Onleesbaar bewaart alleen wat bij dezelfde match hoort: onder een andere
+		// keuze zijn de geplaatste cast en het logo van een andere titel.
+		var same bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM metadata_candidates
+		    WHERE item_id = $1 AND applied_provider = $2 AND applied_external_id = $3)`,
+			target.ID, c.Provider, c.ExternalID).Scan(&same); err != nil {
+			return err
+		}
+		if !same {
+			d := *details
+			d.FactsUnread = false
+			details = &d
+		}
+	}
 	if details != nil {
 		if err := clearMissingProviderFields(ctx, tx, target, c.Provider, *details); err != nil {
 			return err
@@ -101,8 +116,14 @@ func (s *Store) CommitMetadata(ctx context.Context, target MetadataTarget, c Met
 		if err := reconcileProviderArtwork(ctx, tx, target.ID, c.Provider, *details); err != nil {
 			return err
 		}
-		if err := publishEpisodes(ctx, tx, c.Provider, episodes); err != nil {
-			return err
+		// Alleen een serie heeft afleveringen. Een film raakt de afleveringskolommen
+		// niet aan: dat scheelt een schrijfpoging per film, en de back-uprepetities
+		// publiceren en verwerpen een film op schema 32, waar de kolom van 0041 nog
+		// niet bestaat.
+		if target.Kind == "show" || len(episodes) > 0 {
+			if err := publishEpisodes(ctx, tx, target.ID, c.Provider, c.ExternalID, episodes); err != nil {
+				return err
+			}
 		}
 	}
 	if err := saveCandidate(ctx, tx, c); err != nil {
