@@ -100,7 +100,8 @@ type Options struct {
 	SubtitleGrace time.Duration
 	// SubtitleCacheBytes begrenst de map met uitgepakte sporen (standaard 512 MiB).
 	SubtitleCacheBytes int64
-	// QuotaBytes begrenst de hele map; 0 betekent geen grens. Zie makeRoom.
+	// QuotaBytes begrenst de hele map; 0 betekent geen grens. Zie makeRoom en
+	// enforceQuota.
 	QuotaBytes int64
 	HW         HWAccel
 	RenderNode string
@@ -131,7 +132,8 @@ type running struct {
 	s      Session
 	cancel context.CancelFunc
 	done   chan struct{}
-	reason State // gezet door Stop, voor wat de wachter erna meldt
+	reason State  // gezet door Stop, voor wat de wachter erna meldt
+	why    string // de tekst bij reason, voor beheer
 }
 
 // New maakt een Manager en ruimt wat een vorige run achterliet op.
@@ -204,6 +206,11 @@ func (m *Manager) HW() HWAccel { return m.o.HW }
 // omzetting met hardwareversnelling, dan probeert hij het één keer in software:
 // een bron die de GPU niet aankan hoort geen gebroken afspeelpoging op te leveren.
 func (m *Manager) Start(ctx context.Context, p Params) (Session, error) {
+	// Eerst de sessiegrens: die kost niets. De map tellen is een wandeling over
+	// alle segmenten en hoort niet bij elke aanvraag die toch geweigerd wordt.
+	if m.full() {
+		return Session{}, ErrBusy
+	}
 	if err := m.makeRoom(); err != nil {
 		return Session{}, err
 	}
@@ -213,6 +220,13 @@ func (m *Manager) Start(ctx context.Context, p Params) (Session, error) {
 		return m.startWith(ctx, p, HWNone)
 	}
 	return sess, err
+}
+
+// full zegt of er geen sessie meer bij kan.
+func (m *Manager) full() bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.closed || m.o.Max <= 0 || len(m.sessions) >= m.o.Max
 }
 
 func (m *Manager) startWith(ctx context.Context, p Params, hw HWAccel) (Session, error) {
@@ -356,7 +370,7 @@ func (m *Manager) wait(r *running, cmd *exec.Cmd, stderr *tailBuffer) {
 	text := ""
 	switch {
 	case r.reason != "":
-		state = r.reason
+		state, text = r.reason, r.why
 	case err != nil:
 		state = StateFailed
 		text = strings.TrimSpace(stderr.String())
@@ -454,7 +468,9 @@ func (m *Manager) Touch(sid id.ID) bool {
 // ErrNotFound; stoppen is dus niet idempotent op id, wel op effect.
 func (m *Manager) Stop(sid id.ID) error { return m.end(sid, StateStopped) }
 
-func (m *Manager) end(sid id.ID, reason State) error {
+func (m *Manager) end(sid id.ID, reason State) error { return m.endWith(sid, reason, "") }
+
+func (m *Manager) endWith(sid id.ID, reason State, why string) error {
 	m.mu.Lock()
 	r, ok := m.sessions[sid]
 	if !ok {
@@ -463,7 +479,7 @@ func (m *Manager) end(sid id.ID, reason State) error {
 	}
 	delete(m.sessions, sid)
 	if r.reason == "" {
-		r.reason = reason
+		r.reason, r.why = reason, why
 	}
 	m.mu.Unlock()
 	r.cancel()
@@ -503,6 +519,7 @@ func (m *Manager) janitor() {
 					_ = m.end(s.ID, StateStopped)
 				}
 			}
+			m.enforceQuota()
 		}
 	}
 }

@@ -39,14 +39,44 @@ func TestEveryScannedExtensionHasAFormat(t *testing.T) {
 	}
 }
 
-// Elke aanroep die een geopend bestand doorgeeft, geeft ook de begrenzing mee.
-func TestEveryInputIsLimitedToKnownFormats(t *testing.T) {
+// programStarts is elke plek in de server die een ander programma start, met
+// het aantal starts in dat bestand dat een bestand van de mediashare meekrijgt.
+// De overige starts in die bestanden lezen geen media: een versievraag, de proef
+// op hardwareversnelling, de meting van de eigen sessiemap en de back-up.
+var programStarts = map[string]struct{ starts, withMedia int }{
+	"../artwork/cache_io_other.go": {1, 1},
+	"../artwork/cache_io_unix.go":  {1, 1},
+	"../backup/pg.go":              {2, 0}, // pg_dump en psql
+	"../ffprobe/ffprobe.go":        {2, 1}, // plus -version
+	"../loudness/measure.go":       {1, 1},
+	"../loudness/metadata.go":      {1, 1},
+	"../testsupport/media.go":      {2, 0}, // maakt testmedia
+	"../transcode/hwaccel.go":      {2, 0}, // -hwaccels en een proef op een testbeeld
+	"../transcode/manager.go":      {2, 1}, // plus de starttijd uit de eigen sessiemap
+	"../transcode/subtitles.go":    {2, 2},
+}
+
+// Elke start van een ander programma is bekend, en elke start die een geopend
+// mediabestand doorgeeft, geeft ook de formaatbegrenzing mee.
+//
+// De test leest de broncode en telt: hij bewijst dat er geen start bij is
+// gekomen zonder dat iemand hier heeft vastgelegd of die media leest, en dat
+// mediafile.Input en mediafile.FormatArgs per pakket in gelijke aantallen
+// voorkomen. Dat een bepaalde aanroep de juiste begrenzing voor zijn bestand
+// kiest, bewijzen de tests op echte bestanden hieronder en de argumenttests van
+// de pakketten zelf.
+func TestEveryProgramStartIsKnownAndEveryMediaInputIsLimited(t *testing.T) {
 	inputs, limits := map[string]int{}, map[string]int{}
 	files, err := filepath.Glob("../*/*.go")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range files {
+	cmd, err := filepath.Glob("../../cmd/*/*.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]bool{}
+	for _, name := range append(files, cmd...) {
 		if strings.HasSuffix(name, "_test.go") {
 			continue
 		}
@@ -54,8 +84,27 @@ func TestEveryInputIsLimitedToKnownFormats(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		inputs[filepath.Dir(name)] += strings.Count(string(raw), "mediafile.Input(")
-		limits[filepath.Dir(name)] += strings.Count(string(raw), "mediafile.FormatArgs(")
+		src := string(raw)
+		starts := strings.Count(src, "exec.Command(") + strings.Count(src, "exec.CommandContext(")
+		withMedia := strings.Count(src, "mediafile.Input(")
+		if strings.Contains(src, "exec.Cmd{") {
+			t.Errorf("%s bouwt een exec.Cmd met de hand; dat telt deze test niet", name)
+		}
+		if want, known := programStarts[name]; starts > 0 || withMedia > 0 || known {
+			seen[name] = true
+			if !known || want.starts != starts || want.withMedia != withMedia {
+				t.Errorf("%s: %d programmastarts waarvan %d met een mediabestand, vastgelegd is %+v. "+
+					"Leest de nieuwe start media, geef het bestand dan door met mediafile.Input en mediafile.FormatArgs; werk daarna programStarts bij.",
+					name, starts, withMedia, want)
+			}
+		}
+		inputs[filepath.Dir(name)] += withMedia
+		limits[filepath.Dir(name)] += strings.Count(src, "mediafile.FormatArgs(")
+	}
+	for name := range programStarts {
+		if !seen[name] {
+			t.Errorf("%s staat in programStarts maar bestaat niet meer", name)
+		}
 	}
 	if inputs["../transcode"] == 0 {
 		t.Fatal("geen enkele aanroep gevonden; deze test kijkt op de verkeerde plek")

@@ -261,17 +261,29 @@ func (s *Server) handleRestoreBackup(w http.ResponseWriter, r *http.Request) {
 		writeInternal(w, s.log, err)
 		return
 	} else if busy {
+		s.auditEvent(r, auditRestoreBackup, backupID.String(), audit.OutcomeDenied,
+			map[string]any{"reason": "busy"})
 		s.writeBackupError(w, backup.ErrBusy)
 		return
 	}
 	plan, err := svc.PrepareRestore(r.Context(), backupID)
 	if err != nil {
+		s.auditEvent(r, auditRestoreBackup, backupID.String(), audit.OutcomeFailed,
+			map[string]any{"reason": "prepare_failed"})
 		s.writeBackupError(w, err)
 		return
 	}
 
 	s.maintenance.Store(true)
-	s.log.Warn("onderhoudsmodus aan: restore van een back-up", "backup", backupID.String())
+	// De auditregel komt pas na afloop (zie auditRestore). Deze logregel staat
+	// er al voor de restore begint en noemt wie hem startte: valt de server
+	// halverwege uit, dan is dit het spoor.
+	actor, session := "", ""
+	if claims, ok := claimsFromContext(r.Context()); ok {
+		actor, session = claims.Subject, claims.Sid
+	}
+	s.log.Warn("onderhoudsmodus aan: restore van een back-up",
+		"backup", backupID.String(), "actor_user_id", actor, "actor_session_id", session)
 	writeJSON(w, http.StatusAccepted, backupWire(rec))
 
 	go func() {

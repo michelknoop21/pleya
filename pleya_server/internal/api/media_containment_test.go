@@ -13,6 +13,7 @@ import (
 	"github.com/edde746/plezy/pleya_server/internal/api"
 	"github.com/edde746/plezy/pleya_server/internal/catalog"
 	"github.com/edde746/plezy/pleya_server/internal/ffprobe"
+	"github.com/edde746/plezy/pleya_server/internal/id"
 	"github.com/edde746/plezy/pleya_server/internal/testsupport"
 	"github.com/edde746/plezy/pleya_server/internal/transcode"
 )
@@ -259,6 +260,126 @@ func TestLinkedLibraryRootMustStayInTheMount(t *testing.T) {
 		e.expectCode(rec, api.CodeStorageRootNotOffered)
 		if strings.Contains(rec.Body.String(), outside) {
 			t.Errorf("het antwoord noemt het doel: %s", rec.Body.String())
+		}
+	}
+}
+
+// Een afbeelding van een provider komt uit de cachemap en nergens anders
+// vandaan, ook als de rij in de database iets anders zegt. Dat geldt voor elke
+// soort, het titellogo inbegrepen.
+func TestProviderArtworkStaysInsideTheCache(t *testing.T) {
+	base := t.TempDir()
+	cache, beside := filepath.Join(base, "cache"), filepath.Join(base, "config")
+	for _, dir := range []string{filepath.Join(cache, "artwork", "sub"), beside} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const secret = "NIET-VOOR-DE-CLIENT"
+	testsupport.WriteFile(t, filepath.Join(beside, "geheim.jpg"), secret)
+	testsupport.WriteFile(t, filepath.Join(cache, "artwork", "sub", "dieper.jpg"), secret)
+	testsupport.MakeImage(t, filepath.Join(cache, "artwork", "echt.jpg"), 40, 60)
+	if err := os.Symlink(filepath.Join(beside, "geheim.jpg"), filepath.Join(cache, "artwork", "koppeling.jpg")); err != nil {
+		t.Fatal(err)
+	}
+
+	e := newEnv(t, withCacheDir(cache))
+	e.setup(e.putSetupCode())
+	grease := e.findMovie("Grease")
+	get := func(kind, name string) *httptest.ResponseRecorder {
+		t.Helper()
+		art := id.New()
+		if _, err := e.pool.Exec(context.Background(), `DELETE FROM provider_artwork WHERE item_id = $1 AND kind = $2`, grease.ID, kind); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := e.pool.Exec(context.Background(), `
+			INSERT INTO provider_artwork (id, item_id, kind, provider, source_ref, file_name, sha256)
+			VALUES ($1, $2, $3, 'tmdb', '/x.jpg', $4, 'x')`, art, grease.ID, kind, name); err != nil {
+			t.Fatal(err)
+		}
+		return e.do(http.MethodGet, "/pleya/v1/artwork/"+art.String(), nil)
+	}
+
+	for _, kind := range []string{"poster", "backdrop", "logo"} {
+		if rec := get(kind, "echt.jpg"); rec.Code != http.StatusOK {
+			t.Fatalf("%s: een gewone cachenaam hoort te leveren: %d %s", kind, rec.Code, rec.Body.String())
+		}
+		for _, name := range []string{
+			"../../config/geheim.jpg",
+			filepath.Join(beside, "geheim.jpg"),
+			"sub/dieper.jpg",
+			"sub/../../../config/geheim.jpg",
+			"..",
+			"",
+		} {
+			rec := get(kind, name)
+			if rec.Code != http.StatusNotFound || strings.Contains(rec.Body.String(), secret) {
+				t.Errorf("%s met naam %q: %d %s", kind, name, rec.Code, rec.Body.String())
+			}
+		}
+		// Een kale naam die als koppeling de cachemap verlaat levert ook niets.
+		rec := get(kind, "koppeling.jpg")
+		if rec.Code == http.StatusOK || strings.Contains(rec.Body.String(), secret) || strings.Contains(rec.Body.String(), beside) {
+			t.Errorf("%s via een koppeling in de cachemap: %d %s", kind, rec.Code, rec.Body.String())
+		}
+	}
+}
+
+// Wie een bibliotheek niet mag zien, hoort ook niet dat een versie daarin
+// bestaat: een versie uit meer bestanden antwoordt voor hem hetzelfde als een
+// versie die er niet is. Wie de bibliotheek wel mag zien, krijgt de echte reden.
+func TestMultifileVersionIsNotFoundWithoutLibraryAccess(t *testing.T) {
+	e := newEnv(t)
+	e.setup(e.putSetupCode())
+	version := e.findMovie("Grease").Versions[0]
+	if _, err := e.pool.Exec(context.Background(), `
+		INSERT INTO media_files (id, storage_location_id, item_id, version_id, role, relative_path, size_bytes, mtime_unix, generation, part_index)
+		SELECT $1, storage_location_id, item_id, version_id, role, relative_path || '.cd2', size_bytes, mtime_unix, generation, 2
+		FROM media_files WHERE version_id = $2 AND role = 'media' LIMIT 1`, id.New(), version.ID); err != nil {
+		t.Fatal(err)
+	}
+	if rec := e.do(http.MethodGet, "/pleya/v1/stream/"+version.ID, nil); rec.Code != http.StatusConflict {
+		t.Fatalf("met recht hoort de reden te komen: %d %s", rec.Code, rec.Body.String())
+	} else {
+		e.expectCode(rec, api.CodeVersionMultifile)
+	}
+
+	outsider := asUser(e.tokenFor(e.createUser("member", "buitenstaander")))
+	existing := e.do(http.MethodGet, "/pleya/v1/stream/"+version.ID, nil, outsider)
+	missing := e.do(http.MethodGet, "/pleya/v1/stream/"+id.New().String(), nil, outsider)
+	if existing.Code != http.StatusNotFound || missing.Code != http.StatusNotFound {
+		t.Fatalf("zonder recht: bestaand %d %s, ontbrekend %d", existing.Code, existing.Body.String(), missing.Code)
+	}
+	if existing.Body.String() != missing.Body.String() {
+		t.Errorf("de antwoorden verschillen:\n%s\n%s", existing.Body.String(), missing.Body.String())
+	}
+}
+
+// Een bestandsrij is geen bewijs: een pad in de database dat uit de
+// bibliotheekroot klimt, levert over de API niets, ook niet aan de eigenaar.
+func TestDatabaseRowThatClimbsOutOfTheRootServesNothing(t *testing.T) {
+	e := newEnv(t)
+	e.setup(e.putSetupCode())
+	film, _ := e.moviePath("Grease")
+	const secret = "NIET-VOOR-DE-CLIENT"
+	testsupport.WriteFile(t, filepath.Join(e.root, "naast.mkv"), secret)
+	outside := filepath.Join(t.TempDir(), "buiten.mkv")
+	testsupport.WriteFile(t, outside, secret)
+
+	if rec := e.do(http.MethodGet, "/pleya/v1/stream/"+film.Versions[0].ID, nil); rec.Code != http.StatusOK {
+		t.Fatalf("de gewone rij hoort te leveren: %d", rec.Code)
+	}
+	for _, rel := range []string{"../naast.mkv", "Grease (1978)/../../naast.mkv", outside, "../../../../../../../.." + outside} {
+		if _, err := e.pool.Exec(context.Background(),
+			`UPDATE media_files SET relative_path = $2 WHERE version_id = $1 AND role = 'media'`, film.Versions[0].ID, rel); err != nil {
+			t.Fatal(err)
+		}
+		rec := e.do(http.MethodGet, "/pleya/v1/stream/"+film.Versions[0].ID, nil)
+		if rec.Code == http.StatusOK || rec.Code == http.StatusPartialContent || strings.Contains(rec.Body.String(), secret) {
+			t.Errorf("rij met pad %q: %d %.80s", rel, rec.Code, rec.Body.String())
+		}
+		if strings.Contains(rec.Body.String(), filepath.Dir(outside)) {
+			t.Errorf("het antwoord op %q noemt het doel: %s", rel, rec.Body.String())
 		}
 	}
 }

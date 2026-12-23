@@ -188,6 +188,7 @@ func run() int {
 		startup.Error("bibliotheken voor scanplanning lezen", slog.String("error", err.Error()))
 		return config.ExitConfig
 	}
+	warnRootsOutsideMounts(ctx, catalogStore, cfg, startup)
 
 	prober := ffprobe.New(cfg.FFprobePath, cfg.FFprobeTimeout)
 	var ffprobeStatus api.FFprobeStatus
@@ -202,13 +203,7 @@ func run() int {
 		startup.Info("ffprobe gereed", slog.String("version", ffprobeVersion))
 	}
 
-	sc := scanner.New(scanner.Options{
-		Store:       catalogStore,
-		Prober:      prober,
-		Mounts:      cfg.MediaDirs,
-		Logger:      logging.Component(log, "scanner"),
-		Concurrency: cfg.JobWorkers,
-	})
+	sc := scanner.New(scannerOptions(cfg, catalogStore, prober, logging.Component(log, "scanner")))
 
 	runner := jobs.New(jobs.Options{
 		Pool:     pool,
@@ -284,7 +279,7 @@ func run() int {
 		metadataName = metadata.ProviderTMDB
 	}
 	mdRunner := metadata.NewRunner(catalogStore, metadataProvider,
-		metadataName, cfg.CacheDir, logging.Component(log, "metadata")).WithSidecar(metadata.FSSidecar{Mounts: cfg.MediaDirs})
+		metadataName, cfg.CacheDir, logging.Component(log, "metadata")).WithSidecar(mediaSidecar(cfg))
 	go func() { defer workers.Done(); mdRunner.Run(workCtx, scanned, 6*time.Hour) }()
 	startup.Info("metadata-bron aan", slog.String("provider", metadataName), slog.String("language", cfg.MetadataLanguage))
 	go func() { defer workers.Done(); runner.Run(workCtx) }()

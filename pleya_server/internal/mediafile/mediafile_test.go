@@ -223,3 +223,83 @@ func TestSwappingWhileOpening(t *testing.T) {
 		}
 	}
 }
+
+// Is de root zelf de mount, dan ligt er geen grens meer boven: hij mag dan geen
+// koppeling zijn, ook niet een die pas na het instellen is neergezet.
+func TestRootThatIsTheMountMayNotBeALink(t *testing.T) {
+	s := newShare(t)
+	own := []string{s.root}
+	if f, err := (mediafile.Source{Mounts: own, Root: s.root, Rel: "Film/film.mkv"}).Open(); err != nil {
+		t.Fatalf("een gewone map als root en mount hoort te werken: %v", err)
+	} else {
+		f.Close()
+	}
+
+	if err := os.Rename(s.root, s.root+".echt"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(s.outside, s.root); err != nil {
+		t.Fatal(err)
+	}
+	src := mediafile.Source{Mounts: own, Root: s.root, Rel: "geheim"}
+	f, err := src.Open()
+	if err == nil {
+		f.Close()
+	}
+	if !errors.Is(err, mediafile.ErrOutside) || !mediafile.Refused(err) {
+		t.Fatalf("een root die als koppeling zijn eigen mount is gaf %v", err)
+	}
+	if strings.Contains(err.Error(), s.outside) {
+		t.Errorf("de melding noemt het doel: %v", err)
+	}
+	if r, err := src.OpenRoot(); err == nil {
+		r.Close()
+		t.Error("OpenRoot opende een root die een koppeling is")
+	}
+	// Ook een koppeling naar een map binnen dezelfde share is geen eigen keuze
+	// van de beheerder meer.
+	if err := os.Remove(s.root); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(s.mount, "series"), s.root); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := (mediafile.Source{Mounts: own, Root: s.root, Rel: "serie.mkv"}).Open(); !errors.Is(err, mediafile.ErrOutside) {
+		t.Errorf("een root die naar een andere bibliotheek wijst gaf %v", err)
+	}
+}
+
+// Een root die onder geen enkele mount valt wordt geweigerd en niet stil
+// zonder grens geopend.
+func TestRootOutsideEveryMountIsRefused(t *testing.T) {
+	s := newShare(t)
+	for name, src := range map[string]mediafile.Source{
+		"buiten de mount":       {Mounts: []string{s.mount}, Root: s.outside, Rel: "geheim"},
+		"naast de mount":        {Mounts: []string{s.root}, Root: filepath.Join(s.mount, "series"), Rel: "serie.mkv"},
+		"voorvoegsel van mount": {Mounts: []string{s.mount}, Root: s.mount + "-kopie", Rel: "x"},
+		"boven de mount":        {Mounts: []string{s.root}, Root: s.mount, Rel: "series/serie.mkv"},
+	} {
+		f, err := src.Open()
+		if err == nil {
+			f.Close()
+		}
+		if !errors.Is(err, mediafile.ErrOutside) || !mediafile.Refused(err) {
+			t.Errorf("%s: kreeg %v", name, err)
+		}
+		if r, err := src.OpenRoot(); err == nil {
+			r.Close()
+			t.Errorf("%s: OpenRoot opende de root", name)
+		}
+	}
+	// Een mount die de beheerder als koppeling opgaf dekt ook de root onder de
+	// echte naam.
+	alias := filepath.Join(s.base, "alias")
+	if err := os.Symlink(s.mount, alias); err != nil {
+		t.Fatal(err)
+	}
+	if f, err := (mediafile.Source{Mounts: []string{alias}, Root: s.root, Rel: "Film/film.mkv"}).Open(); err != nil {
+		t.Errorf("root onder de echte naam van de mount: %v", err)
+	} else {
+		f.Close()
+	}
+}

@@ -18,6 +18,11 @@ import (
 // Linux zijn atime vooruit als die ouder is dan zijn mtime (relatime). Blijft de
 // atime oud, dan heeft niemand het pad opgezocht. De controle onderaan bewijst op
 // dezelfde symlink dat een stat hier wel een spoor achterlaat.
+//
+// Wat dit dekt zijn roots die tekstueel buiten de mounts liggen: die worden
+// geweigerd voordat er iets op schijf wordt opgezocht. Een root binnen een mount
+// die als koppeling naar buiten wijst wordt wel bekeken, via os.Root, en dan
+// geweigerd; dat staat in TestLinkedLibraryRootMustStayInTheMount.
 func TestRefusedRootIsNeverLookedUpOnDisk(t *testing.T) {
 	e := newEnv(t)
 	e.setup(e.putSetupCode())
@@ -68,6 +73,13 @@ func TestRefusedRootIsNeverLookedUpOnDisk(t *testing.T) {
 
 	_, _ = os.Stat(link + "/films")
 	if !lookedUp() {
-		t.Skip("dit bestandssysteem houdt geen atime bij (noatime); de meting zegt hier niets")
+		// Zonder atime (noatime) zegt de meting hierboven niets. Op een eigen
+		// machine is dat overslaan; in CI zou de rij dan stil onbewezen blijven,
+		// dus daar is het een fout.
+		const msg = "dit bestandssysteem houdt geen atime bij (noatime); de meting zegt hier niets"
+		if os.Getenv("CI") != "" {
+			t.Fatal(msg + ", en in CI mag deze test niet overgeslagen worden")
+		}
+		t.Skip(msg)
 	}
 }

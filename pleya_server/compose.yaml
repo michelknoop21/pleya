@@ -47,7 +47,8 @@ services:
       # De mounts die de beheerder als opslagroot mag kiezen, kommagescheiden. Zonder
       # waarde volgen ze uit PLEYA_SERVER_LIBRARIES en anders is het /media/library.
       # Zet hem zodra de bibliotheken in de database staan: de lijst bepaalt welke
-      # paden een nieuwe of aangepaste bibliotheek mag gebruiken.
+      # paden een nieuwe of aangepaste bibliotheek mag gebruiken, en een root die
+      # er niet onder valt wordt ook niet gelezen (zie .env.example).
       PLEYA_SERVER_MEDIA_DIRS: ${PLEYA_SERVER_MEDIA_DIRS:-}
 
       # Per root: mag de goedkope laag van de scanner op inodes bouwen. Zonder

@@ -42,8 +42,9 @@ type Config struct {
 	// is het render-device voor hardwareversnelling; onvindbaar betekent software.
 	TranscodeMaxSessions int
 	TranscodeRenderNode  string
-	// TranscodeQuotaBytes begrenst de transcodemap (VRAGENLIJST 39): erboven
-	// begint er geen nieuwe omzetting. Lopende sessies blijven altijd staan.
+	// TranscodeQuotaBytes begrenst de transcodemap (VRAGENLIJST 39): aan het
+	// quotum begint er geen nieuwe omzetting, en komt de map tijdens het
+	// omzetten erboven, dan stopt de grootste sessie (transcode/quota.go).
 	TranscodeQuotaBytes int64
 	MediaDirs           []string
 	LogLevel            slog.Level

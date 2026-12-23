@@ -12,7 +12,10 @@ import (
 	"github.com/edde746/plezy/pleya_server/internal/auth"
 	"github.com/edde746/plezy/pleya_server/internal/catalog"
 	"github.com/edde746/plezy/pleya_server/internal/config"
+	"github.com/edde746/plezy/pleya_server/internal/mediafile"
+	"github.com/edde746/plezy/pleya_server/internal/metadata"
 	"github.com/edde746/plezy/pleya_server/internal/mounts"
+	"github.com/edde746/plezy/pleya_server/internal/scanner"
 )
 
 // ensureSetupCode drukt een verse setupcode af zolang er geen eigenaar is.
@@ -135,7 +138,58 @@ func syncLibraries(ctx context.Context, store *catalog.Store, cfg *config.Config
 	return libs, nil
 }
 
+// De drie lezers van de mediashare (catalogus, scanner en .nfo) krijgen hun
+// grens hier en nergens anders: openStores, scannerOptions en mediaSidecar.
+// TestEveryMediaReaderGetsTheMounts bewaakt dat geen van de drie hem kwijtraakt.
+
 // openStores bundelt de twee opslaglagen rond dezelfde pool.
 func openStores(pool *pgxpool.Pool, cfg *config.Config) (*catalog.Store, *auth.Store) {
 	return catalog.NewStore(pool).WithMounts(cfg.MediaDirs), auth.NewStore(pool)
+}
+
+// scannerOptions zijn de opties van de scanner die main start.
+func scannerOptions(cfg *config.Config, store *catalog.Store, prober scanner.Prober, log *slog.Logger) scanner.Options {
+	return scanner.Options{
+		Store:       store,
+		Prober:      prober,
+		Mounts:      cfg.MediaDirs,
+		Logger:      log,
+		Concurrency: cfg.JobWorkers,
+	}
+}
+
+// mediaSidecar leest de .nfo-bestanden naast de media.
+func mediaSidecar(cfg *config.Config) metadata.FSSidecar {
+	return metadata.FSSidecar{Mounts: cfg.MediaDirs}
+}
+
+// warnRootsOutsideMounts meldt bij het opstarten elke bibliotheekroot die de
+// server niet zal openen: een root buiten de mediamappen, of een root die zelf
+// de mediamap is en een koppeling blijkt. Zonder deze regel ziet de beheerder
+// alleen een bibliotheek waar niets meer uit speelt. Een root die er nu niet is
+// (een share die niet gemount is) hoort hier niet bij.
+func warnRootsOutsideMounts(ctx context.Context, store *catalog.Store, cfg *config.Config, log *slog.Logger) int {
+	locations, err := store.AllStorageLocations(ctx)
+	if err != nil {
+		log.Warn("bibliotheekroots niet te controleren tegen de mediamappen", slog.String("error", err.Error()))
+		return 0
+	}
+	refused := 0
+	for _, loc := range locations {
+		r, err := mediafile.Source{Mounts: cfg.MediaDirs, Root: loc.RootPath}.OpenRoot()
+		if err == nil {
+			r.Close()
+			continue
+		}
+		if !mediafile.Refused(err) {
+			continue
+		}
+		refused++
+		log.Warn("bibliotheekroot ligt niet binnen een mediamap of is zelf een koppeling; de server opent er niets uit. "+
+			"Zet de map in PLEYA_SERVER_MEDIA_DIRS of wijs de bibliotheek een root binnen een mediamap toe",
+			slog.String("library", loc.LibraryTitle),
+			slog.String("root", loc.RootPath),
+			slog.Any("media_dirs", cfg.MediaDirs))
+	}
+	return refused
 }

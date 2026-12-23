@@ -6,6 +6,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"path/filepath"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 
@@ -87,6 +89,14 @@ func (s *Store) LocalArtwork(ctx context.Context, itemID id.ID) (poster, backdro
 	return poster, backdrop, err
 }
 
+// CacheFileName zegt of name een bestandsnaam is zoals de server ze zelf in een
+// cachemap zet: één naam, zonder map ervoor. Wie een naam uit de database
+// gebruikt om een cachebestand te openen of te verwijderen, toetst hem hiermee.
+func CacheFileName(name string) bool {
+	return name != "" && name != "." && name != ".." &&
+		!strings.ContainsAny(name, "/\\\x00") && filepath.Base(name) == name && filepath.IsLocal(name)
+}
+
 // ProviderArtworkFile zoekt een gecachede afbeelding op id. cacheDir komt van de
 // aanroeper, want de store kent de configuratie niet.
 func (s *Store) ProviderArtworkFile(ctx context.Context, artworkID id.ID, cacheDir string) (FileOnDisk, id.ID, error) {
@@ -103,7 +113,13 @@ func (s *Store) ProviderArtworkFile(ctx context.Context, artworkID id.ID, cacheD
 	if err != nil {
 		return f, id.Nil, err
 	}
-	f.Source = mediafile.Local(cacheDir + "/artwork/" + name)
+	// De naam komt uit de database en niet uit deze aanvraag, maar een rij is
+	// geen bewijs: alleen een kale bestandsnaam telt, en de cachemap is de root
+	// waarbinnen hij geopend wordt.
+	if !CacheFileName(name) {
+		return f, id.Nil, ErrNotFound
+	}
+	f.Source = mediafile.Source{Root: filepath.Join(cacheDir, "artwork"), Rel: name}
 	f.Role = RoleArtwork
 	return f, libraryID, nil
 }

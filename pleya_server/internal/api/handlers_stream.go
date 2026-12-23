@@ -52,6 +52,11 @@ func (s *Server) handleStream(w http.ResponseWriter, r *http.Request, versionSco
 	file, libraryID, err := s.opts.Catalog.StreamFile(r.Context(), versionID)
 	if err != nil {
 		if errors.Is(err, catalog.ErrVersionMultifile) {
+			// Eerst het recht: wie de bibliotheek niet mag zien, hoort ook niet
+			// dat deze versie bestaat.
+			if versionScope == nil && !s.authorizeLibrary(w, r, libraryID) {
+				return
+			}
 			writeError(w, s.log, CodeVersionMultifile, "this version consists of more than one file",
 				map[string]any{"version_id": versionID.String()})
 			return

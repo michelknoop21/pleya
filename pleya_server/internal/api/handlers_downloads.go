@@ -262,6 +262,9 @@ func (s *Server) handleDownloadFile(w http.ResponseWriter, r *http.Request) {
 	file, libraryID, err := s.opts.Catalog.StreamFile(r.Context(), d.VersionID)
 	if err != nil {
 		if errors.Is(err, catalog.ErrVersionMultifile) {
+			if !s.authorizeDownload(w, r, user, libraryID) {
+				return
+			}
 			writeError(w, s.log, CodeVersionMultifile, "this version consists of more than one file", nil)
 			return
 		}

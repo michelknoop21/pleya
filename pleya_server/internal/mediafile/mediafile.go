@@ -42,14 +42,19 @@ func Refused(err error) bool { return errors.Is(err, ErrOutside) || errors.Is(er
 // Source wijst één bestand aan als (root, pad daarbinnen).
 type Source struct {
 	// Mounts zijn de mediamappen die de beheerder aan de server gaf. Een
-	// bibliotheekroot die daarin ligt, mag er ook als koppeling niet uit wijzen.
-	// De mount zelf is de keuze van de beheerder en mag wel een koppeling zijn.
+	// bibliotheekroot moet in een ervan liggen en mag er ook als koppeling niet
+	// uit wijzen. Een mount boven de root is de keuze van de beheerder en mag
+	// wel een koppeling zijn; een root die zelf de mount is, mag dat niet.
+	// Zonder mounts is er geen grens boven de root: dat is alleen voor bestanden
+	// van de server zelf en voor tests.
 	Mounts []string
 	Root   string
 	Rel    string
 }
 
 // Local wijst een bestand aan dat de server zelf schreef, zoals een cachebestand.
+// Het begrenst niets: de hele naam moet van de server zelf komen. Een naam uit
+// de database of uit een aanvraag hoort in Rel van een Source met een vaste Root.
 func Local(name string) Source {
 	return Source{Root: filepath.Dir(name), Rel: filepath.Base(name)}
 }
@@ -87,20 +92,36 @@ type Root struct {
 }
 
 // OpenRoot opent de root zelf.
+//
+// Met mounts faalt hij dicht: een root die onder geen enkele mount valt wordt
+// geweigerd, en een root die zelf de mount is mag geen koppeling zijn. Alleen
+// een Source zonder mounts (een bestand van de server zelf, of een test) wordt
+// op naam geopend.
 func (s Source) OpenRoot() (*Root, error) {
 	root := filepath.Clean(s.Root)
-	mount := ""
-	for _, m := range s.Mounts {
-		if m = filepath.Clean(m); within(m, root) && len(m) > len(mount) {
-			mount = m
-		}
-	}
-	if mount == "" || mount == root {
+	if len(s.Mounts) == 0 {
 		r, err := os.OpenRoot(root)
 		if err != nil {
 			return nil, err
 		}
 		return &Root{r: r, names: rootNames(root)}, nil
+	}
+
+	// De mount is de keuze van de beheerder: een root mag er ook onder zijn
+	// echte naam in liggen.
+	mount := ""
+	for _, m := range s.Mounts {
+		for _, name := range rootNames(filepath.Clean(m)) {
+			if within(name, root) && len(name) > len(mount) {
+				mount = name
+			}
+		}
+	}
+	if mount == "" {
+		return nil, refuse(root, ErrOutside)
+	}
+	if mount == root {
+		return openMountAsRoot(root)
 	}
 
 	outer, err := os.OpenRoot(mount)
@@ -122,6 +143,30 @@ func (s Source) OpenRoot() (*Root, error) {
 		return nil, wrap(root, err)
 	}
 	return &Root{r: inner, names: rootNames(root)}, nil
+}
+
+// openMountAsRoot opent een root die zelf de mount is. Boven hem ligt geen
+// grens meer, dus mag hij zelf geen koppeling zijn: anders bepaalt wie die map
+// kan vervangen waar de bibliotheek begint. De vergelijking na het openen sluit
+// uit dat de map tussen de controle en het openen is verwisseld.
+func openMountAsRoot(root string) (*Root, error) {
+	before, err := os.Lstat(root)
+	if err != nil {
+		return nil, err
+	}
+	if !before.IsDir() {
+		return nil, refuse(root, ErrOutside)
+	}
+	r, err := os.OpenRoot(root)
+	if err != nil {
+		return nil, err
+	}
+	after, err := r.Stat(".")
+	if err != nil || !os.SameFile(before, after) {
+		r.Close()
+		return nil, refuse(root, ErrOutside)
+	}
+	return &Root{r: r, names: rootNames(root)}, nil
 }
 
 // Close sluit de root; bestanden die eruit geopend zijn blijven bruikbaar.
@@ -189,8 +234,10 @@ func (r *Root) Stat(rel string) (fs.FileInfo, error) {
 // Input geeft de geopende bron door aan een programma en levert de naam waaronder
 // dat programma hem opent. Het pad gaat niet mee: ffmpeg zou het zelf opnieuw
 // opzoeken, en dan is elke controle hiervoor weer waardeloos. Via de descriptor
-// opent het programma precies het bestand dat hier geopend is, met een eigen
-// leespositie. De aanroeper sluit f na cmd.Start.
+// opent het programma precies het bestand dat hier geopend is. Op Linux
+// (/proc/self/fd) krijgt het een eigen leespositie; elders (/dev/fd) is het
+// dezelfde descriptor en deelt het de leespositie met de aanroeper. De
+// aanroeper sluit f na cmd.Start.
 func Input(cmd *exec.Cmd, f *os.File) string {
 	cmd.ExtraFiles = append(cmd.ExtraFiles, f)
 	return inputName(len(cmd.ExtraFiles) - 1)
@@ -271,6 +318,9 @@ func rootNames(root string) []string {
 	return names
 }
 
+// within rekent met "/": op Windows valt daardoor alleen een root die zelf de
+// mount is binnen een mount, en wordt al het andere geweigerd. Windows wordt
+// niet ondersteund; dicht falen is daar de bedoeling.
 func within(dir, name string) bool {
 	return name == dir || strings.HasPrefix(name, strings.TrimSuffix(dir, "/")+"/")
 }

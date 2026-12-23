@@ -2,6 +2,7 @@ package metadata
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -212,5 +213,88 @@ func TestLongAlternativesAndSidecarTextAreClipped(t *testing.T) {
 	}
 	if summary != 20000 || people != 100 || name != 200 || character != 200 {
 		t.Errorf(".nfo: samenvatting %d, personen %d, naam %d, personage %d", summary, people, name, character)
+	}
+}
+
+// K rij 27 voor de gegevens van golf 2: tagline, originele titel, studio's en de
+// mensen komen uit hetzelfde antwoord als de samenvatting en lopen door dezelfde
+// grenzen. Eén teken dat de database niet opslaat mag de publicatie van een
+// titel niet tegenhouden: het valt weg en de rest komt aan.
+func TestUnstorableTextInProviderFactsDoesNotBlockTheTitle(t *testing.T) {
+	const rest = `"id":7,"overview":"Tekst","vote_average":7.1,"vote_count":10`
+	for name, details := range map[string]string{
+		"tagline":         `{` + rest + `,"tagline":"voor\u0000na"}`,
+		"originele titel": `{` + rest + `,"original_title":"voor\u0000na"}`,
+		"studio":          `{` + rest + `,"production_companies":[{"name":"voor\u0000na"}]}`,
+		"acteur en rol":   `{` + rest + `,"credits":{"cast":[{"id":3,"name":"voor\u0000na","character":"voor\u0000na"}]}}`,
+		"alles tegelijk": `{` + rest + `,"tagline":"voor\u0000na","original_title":"voor\u0000na",
+			"production_companies":[{"name":"voor\u0000na"}],
+			"credits":{"cast":[{"id":3,"name":"voor\u0000na","character":"voor\u0000na"}]}}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			store, ctx, pool, item, dir, _ := publicationFixture(t)
+			client, _, _ := fakeTMDB(t, "application/json", `{"results":[{"id":7,"title":"Fixture"}]}`, "application/json", details)
+			if st, err := testRunner(store, client, dir).Round(ctx); err != nil || st.Matched != 1 || st.Failed != 0 {
+				t.Fatalf("ronde: %+v %v", st, err)
+			}
+			var state, stored, people string
+			if err := pool.QueryRow(ctx, `
+				SELECT c.state, coalesce(c.details::text, ''), coalesce(m.people::text, '')
+				FROM metadata_candidates c JOIN media_items m ON m.id = c.item_id WHERE c.item_id = $1`, item).
+				Scan(&state, &stored, &people); err != nil {
+				t.Fatal(err)
+			}
+			if state != catalog.CandidateMatched {
+				t.Fatalf("kandidaat staat op %s", state)
+			}
+			if !strings.Contains(stored+people, "voorna") {
+				t.Errorf("de tekst om het teken heen is niet aangekomen: %.300s %.200s", stored, people)
+			}
+			if !strings.Contains(stored, `"rating": 7.1`) {
+				t.Errorf("de rest van de gegevens is niet aangekomen: %.300s", stored)
+			}
+		})
+	}
+}
+
+// De opslaglaag is de grens, niet de provideradapter: ook details die een
+// andere weg nemen dan de adapter komen begrensd in de database.
+func TestProviderFactsAreLimitedAtTheStore(t *testing.T) {
+	store, ctx, pool, item, _, _ := publicationFixture(t)
+	long := strings.Repeat("é", 60000)
+	studios := make([]string, 300)
+	related := make([]int, 300)
+	for i := range studios {
+		studios[i], related[i] = "studio "+strconv.Itoa(i)+long, i+1
+	}
+	d := catalog.MetadataDetails{Summary: "Tekst", LogoRef: "/" + long, Facts: &catalog.ProviderFacts{
+		Rating: 99, Votes: 1, Tagline: long, OriginalTitle: long, Studios: studios,
+		Countries: []string{"NL", "nederland", long}, IMDB: long, TVDB: -1, Related: related,
+	}, People: []catalog.Person{{Name: "Iemand", Role: "actor", TMDBID: -5, ProfileRef: "/" + long}}}
+	if err := store.SaveCandidate(ctx, catalog.MetadataCandidate{ItemID: item, Provider: ProviderTMDB,
+		State: catalog.CandidateMatched, ExternalID: "7", Details: &d}); err != nil {
+		t.Fatal(err)
+	}
+	var size int
+	var raw []byte
+	if err := pool.QueryRow(ctx, `SELECT length(details::text), details FROM metadata_candidates WHERE item_id = $1`, item).Scan(&size, &raw); err != nil {
+		t.Fatal(err)
+	}
+	var got catalog.MetadataDetails
+	if err := json.Unmarshal(raw, &got); err != nil {
+		t.Fatal(err)
+	}
+	f := got.Facts
+	if size > 40000 || f == nil {
+		t.Fatalf("de kandidaat draagt %d tekens, gegevens %+v", size, f)
+	}
+	if got.LogoRef != "" || got.People[0].ProfileRef != "" || got.People[0].TMDBID != 0 {
+		t.Errorf("verwijzingen: logo %d tekens, portret %d tekens, nummer %d", len(got.LogoRef), len(got.People[0].ProfileRef), got.People[0].TMDBID)
+	}
+	if f.Rating != 0 || f.Votes != 0 || f.IMDB != "" || f.TVDB != 0 || len(f.Countries) != 1 || f.Countries[0] != "NL" {
+		t.Errorf("vormen: %v %v %q %v %v", f.Rating, f.Votes, f.IMDB, f.TVDB, f.Countries)
+	}
+	if len([]rune(f.Tagline)) != 500 || len([]rune(f.OriginalTitle)) != 500 || len(f.Studios) != 50 || len([]rune(f.Studios[0])) != 200 || len(f.Related) != 50 {
+		t.Errorf("lengtes: tagline %d, titel %d, studio's %d, verwant %d", len([]rune(f.Tagline)), len([]rune(f.OriginalTitle)), len(f.Studios), len(f.Related))
 	}
 }

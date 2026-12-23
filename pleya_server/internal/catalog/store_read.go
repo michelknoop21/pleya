@@ -619,7 +619,7 @@ var ErrVersionMultifile = errors.New("versie bestaat uit meer dan een bestand")
 //
 // Alleen `role = 'media'` en alleen deel nul: direct play accepteert in v1
 // uitsluitend `file_count == 1`. Een versie met meer delen levert
-// ErrVersionMultifile, en een versie waarvan het bestand als verdwenen
+// ErrVersionMultifile samen met haar bibliotheek, en een versie waarvan het bestand als verdwenen
 // gemarkeerd staat levert ErrNotFound, want de catalogus kent hem wel maar er
 // zijn geen bytes.
 func (s *Store) StreamFile(ctx context.Context, versionID id.ID) (FileOnDisk, id.ID, error) {
@@ -636,7 +636,13 @@ func (s *Store) StreamFile(ctx context.Context, versionID id.ID) (FileOnDisk, id
 	case parts == 0:
 		return f, id.Nil, ErrNotFound
 	case parts > 1:
-		return f, id.Nil, ErrVersionMultifile
+		// Met de bibliotheek erbij: de aanroeper toetst eerst het recht, en
+		// zegt pas daarna dat de versie uit meer bestanden bestaat.
+		libraryID, err := s.VersionLibrary(ctx, versionID)
+		if err != nil {
+			return f, id.Nil, err
+		}
+		return f, libraryID, ErrVersionMultifile
 	}
 
 	var libraryID id.ID

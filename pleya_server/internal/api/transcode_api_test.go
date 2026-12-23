@@ -409,16 +409,18 @@ func TestExplicitSelectionsReachTheSessionAndResponse(t *testing.T) {
 	}
 }
 
-// K rij 24: boven het quotum is het antwoord storage.full. Direct play schrijft
-// niets en blijft werken.
+// K rij 24: aan het quotum begint er geen omzetting, en dat is 507 storage.full
+// en geen mislukte omzetting. Direct play raakt de omzetmap niet en blijft werken.
 func TestPlanAboveTheTranscodeQuotaIsStorageFull(t *testing.T) {
 	dir := t.TempDir()
 	stub := filepath.Join(dir, "ffmpeg")
 	if err := os.WriteFile(stub, []byte(stubFFmpeg), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	m, err := transcode.New(transcode.Options{FFmpegPath: stub, Dir: filepath.Join(dir, "work"), Max: 4,
-		IdleTimeout: time.Minute, StartTimeout: 10 * time.Second, QuotaBytes: 1})
+	work := filepath.Join(dir, "work")
+	const quota = 1_000_000
+	m, err := transcode.New(transcode.Options{FFmpegPath: stub, Dir: work, Max: 4,
+		IdleTimeout: time.Minute, StartTimeout: 10 * time.Second, QuotaBytes: quota})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -426,12 +428,27 @@ func TestPlanAboveTheTranscodeQuotaIsStorageFull(t *testing.T) {
 	e := newEnv(t, func(o *api.Options) { o.Transcode = m })
 	e.setup(e.putSetupCode())
 	movie := e.findMovie("Grease")
-	running := e.transcodePlan(movie.ID)
+	// Onder het quotum begint een omzetting gewoon.
+	first := e.transcodePlan(movie.ID)
+	if got := e.do(http.MethodGet, first.StreamURL, nil); got.Code != http.StatusOK {
+		t.Fatalf("de sessie onder het quotum gaf %d", got.Code)
+	}
+	if err := m.Stop(mustID(t, *first.SessionID)); err != nil {
+		t.Fatal(err)
+	}
 
+	// Een ondertitel die net is uitgedeeld wijkt niet, dus de map zit vol.
+	full := filepath.Join(work, "subtitles", "vers.srt")
+	if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(full, make([]byte, quota), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	_, rec := e.planFor(map[string]any{"item_id": movie.ID, "capabilities": vp9Only()}, http.StatusInsufficientStorage)
 	e.expectCode(rec, api.CodeStorageFull)
-	if got := e.do(http.MethodGet, running.StreamURL, nil); got.Code != http.StatusOK {
-		t.Errorf("de lopende sessie gaf %d", got.Code)
+	if got := len(m.List()); got != 0 {
+		t.Errorf("%d sessies na een weigering", got)
 	}
 	if plan, _ := e.planFor(map[string]any{"item_id": movie.ID, "capabilities": capsWire("h264")}, http.StatusOK); plan.SessionID != nil {
 		t.Errorf("verwacht direct play: %+v", plan)
