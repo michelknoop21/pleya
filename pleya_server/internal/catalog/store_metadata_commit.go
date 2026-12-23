@@ -78,6 +78,21 @@ func (s *Store) CommitMetadata(ctx context.Context, target MetadataTarget, c Met
 			return err
 		}
 	}
+	if details != nil && details.FactsUnread {
+		// Onleesbaar bewaart alleen wat bij dezelfde match hoort: onder een andere
+		// keuze zijn de geplaatste cast en het logo van een andere titel.
+		var same bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM metadata_candidates
+		    WHERE item_id = $1 AND applied_provider = $2 AND applied_external_id = $3)`,
+			target.ID, c.Provider, c.ExternalID).Scan(&same); err != nil {
+			return err
+		}
+		if !same {
+			d := *details
+			d.FactsUnread = false
+			details = &d
+		}
+	}
 	if details != nil {
 		if err := clearMissingProviderFields(ctx, tx, target, c.Provider, *details); err != nil {
 			return err

@@ -188,3 +188,55 @@ func TestUnreadableNewFieldsKeepThePublishedCastAndLogo(t *testing.T) {
 		t.Fatalf("een leesbaar antwoord zonder cast en logo hoort ze weg te halen: %+v logo %v", it.People, it.LogoID)
 	}
 }
+
+// Een andere keuze met een onleesbaar antwoord laat niets van de vorige titel
+// staan: cast, persoonsnummers en logo horen bij de toegepaste match.
+func TestUnreadableNewFieldsDoNotKeepThePreviousMatch(t *testing.T) {
+	f := newTitleFixture(t)
+	film := f.title(t, "films", "movie", "The Matrix", "603")
+	p := &titleProvider{details: map[int]catalog.MetadataDetails{
+		603: matrix(), 604: {Summary: "Andere film", FactsUnread: true},
+	}}
+	f.round(t, p)
+	if before := f.item(t, film); len(before.People) != 2 || before.LogoID == nil {
+		t.Fatalf("uitgangspunt: %+v", before)
+	}
+	person := 6384
+	byPerson := catalog.Query{Kinds: []string{"movie"}, Filters: catalog.Filters{PersonTMDB: &person}}
+	if got := f.titles(t, byPerson); len(got) != 1 {
+		t.Fatalf("uitgangspunt persoonsroute: %v", got)
+	}
+
+	f.match(t, film, "604")
+	f.round(t, p)
+	it := f.item(t, film)
+	if it.AppliedExternalIDs.TMDB == nil || *it.AppliedExternalIDs.TMDB != 604 {
+		t.Fatalf("de nieuwe match hoort toegepast te zijn: %+v", it.AppliedExternalIDs)
+	}
+	if len(it.People) != 0 || it.LogoID != nil {
+		t.Fatalf("cast of logo van de vorige match staat onder de nieuwe: %+v logo %v", it.People, it.LogoID)
+	}
+	if got := f.titles(t, byPerson); len(got) != 0 {
+		t.Fatalf("de persoonsroute geeft de titel nog op de vorige match: %v", got)
+	}
+}
+
+// Afwijzen ruimt ook op wat een onleesbaar antwoord liet staan.
+func TestRejectingClearsWhatAnUnreadableAnswerKept(t *testing.T) {
+	f := newTitleFixture(t)
+	film := f.title(t, "films", "movie", "The Matrix", "603")
+	p := &titleProvider{details: map[int]catalog.MetadataDetails{603: matrix()}}
+	f.round(t, p)
+	p.details[603] = catalog.MetadataDetails{Summary: "Nieuwe tekst", FactsUnread: true}
+	f.exec(t, `UPDATE metadata_candidates SET next_attempt_at = now() - interval '1 minute' WHERE item_id = $1`, film)
+	f.round(t, p)
+	if it := f.item(t, film); len(it.People) != 2 || it.LogoID == nil {
+		t.Fatalf("uitgangspunt: %+v logo %v", it.People, it.LogoID)
+	}
+	if _, err := f.store.RejectMatch(f.ctx, film, ProviderTMDB); err != nil {
+		t.Fatal(err)
+	}
+	if it := f.item(t, film); len(it.People) != 0 || it.LogoID != nil {
+		t.Fatalf("na afwijzen staat er nog cast of logo: %+v logo %v", it.People, it.LogoID)
+	}
+}

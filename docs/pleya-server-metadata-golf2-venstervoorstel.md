@@ -8,10 +8,10 @@ Register: regels S28.3 tot en met S28.9 in [de masterlijst](PLEYA-SERVER-MASTERL
 volgens punt 2 van het [mandaatbesluit](DECISIONS.md#dec-xxx-mandaat-zelfstandig-afronden), niet
 door Michel persoonlijk; vastgelegd in de masterlijst, sectie "Scoped venster metadata golf 2").
 Scope uitsluitend de velden en routes uit hoofdstuk 3, zuiver toevoegend. Deze golf raakt rechten en
-is daarom aanvalsgericht gereviewd in twee rondes
+is daarom aanvalsgericht gereviewd
 ([pariteitsplan](plans/2026-12-22-server-pariteit/PLAN.md), golf 2;
-[besluit](DECISIONS.md#dec-xxx-server-pariteit)): de eerste gaf venster open en code nee, de tweede
-venster open en code akkoord. Al het overige protocol blijft bevroren. De branch
+[besluit](DECISIONS.md#dec-xxx-server-pariteit)): het vensteroordeel was in elke ronde venster open;
+de code is in aparte rondes beoordeeld en heeft een eigen oordeel. Al het overige protocol blijft bevroren. De branch
 `claude/server-metadata-golf2` (draft-PR #780) bevat de contractdiff en de servercode, gestapeld op
 `claude/server-afleveringsgegevens`. **De merge wacht op de Mac-ronde.** De app (`lib/`) is niet
 aangeraakt. Geen NAS-uitrol of release door dit document.
