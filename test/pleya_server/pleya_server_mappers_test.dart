@@ -2,13 +2,16 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pleya/media/episode_collection.dart';
 import 'package:pleya/media/media_backend.dart';
 import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
 import 'package:pleya/media/media_stream.dart';
+import 'package:pleya/models/pleya_server/pleya_wire.dart';
 import 'package:pleya/models/pleya_server/pleya_wire_library.dart';
 import 'package:pleya/services/pleya_server_mappers.dart';
 import 'package:pleya/services/settings_service.dart' show EpisodePosterMode;
+import 'package:pleya/utils/media_quality_labels.dart';
 
 /// The mapper is the backend boundary: above it nothing knows Pleya Protocol,
 /// below it nothing knows the app's model. These tests read the same fixtures
@@ -289,6 +292,182 @@ void main() {
     test('round-trip an id', () {
       expect(PleyaServerMappers.artworkIdFromPath(PleyaServerMappers.artworkPath('art-1')), 'art-1');
       expect(PleyaServerMappers.subtitleIdFromPath(PleyaServerMappers.subtitlePath('sub-1')), 'sub-1');
+    });
+  });
+
+  // Specificatie 9.4c: seven optional answer fields. `item_episode_with_facts`
+  // is `item_episode` plus those fields, so the pair is a server with and a
+  // server without them.
+  group('episode facts, file size and picture traits', () {
+    Map<String, dynamic> facts([Map<String, dynamic> item = const {}, Map<String, dynamic> version = const {}]) {
+      final json = load('item_episode_with_facts.json');
+      final first = {...(json['versions'] as List).single as Map<String, dynamic>, ...version};
+      return {
+        ...json,
+        ...item,
+        'versions': [first],
+      };
+    }
+
+    MediaItem map(Map<String, dynamic> json) =>
+        PleyaServerMappers.mediaItem(PleyaItem.fromJson(json), serverId: serverId, serverName: 'Zolder');
+
+    test('the wire model reads all seven', () {
+      final wire = PleyaItem.fromJson(load('item_episode_with_facts.json'));
+      expect(wire.episodeExternalIds.tmdb, 62632);
+      expect(wire.airDate, '2006-11-20');
+      expect(wire.episodeFactsBasis, PleyaEpisodeFactsBasis.position);
+      expect(wire.versions.single.sizeBytes, 1482915840);
+      expect(wire.versions.single.bitrateBps, 8987000);
+      expect(wire.versions.single.videoStreams.single.colorTransfer, 'smpte2084');
+      expect(wire.versions.single.videoStreams.single.doviProfile, 8);
+    });
+
+    test('a number and a date from the place are read and not carried as proof of the episode', () {
+      // The episode match reads both as proof, also against an equal episode
+      // number, which a fact from the place may never be.
+      final episode = mapFixture('item_episode_with_facts.json');
+      expect(episode.raw, {'favorite': false});
+      expect(episodeNumbersOf(episode), isEmpty);
+      expect(episode.originallyAvailableAt, isNull);
+      expect(airDateOf(episode), isNull);
+    });
+
+    test('a basis this build does not know, or none, weighs as the place', () {
+      for (final basis in ['duration_confirmed', null]) {
+        final wire = PleyaItem.fromJson(facts({'episode_facts_basis': basis}));
+        expect(wire.episodeFactsBasis, isNull, reason: '$basis');
+        expect(wire.episodeExternalIds.tmdb, 62632, reason: '$basis');
+        final episode = map(facts({'episode_facts_basis': basis}));
+        expect(episodeNumbersOf(episode), isEmpty, reason: '$basis');
+        expect(airDateOf(episode), isNull, reason: '$basis');
+      }
+      expect(episodeNumbersOf(map(facts()..remove('episode_facts_basis'))), isEmpty);
+    });
+
+    test('only an episode carries them, and a broken value is no value', () {
+      final movie = PleyaItem.fromJson(facts({'kind': 'movie'}));
+      expect((movie.episodeExternalIds.isEmpty, movie.airDate), (true, null));
+      for (final broken in [
+        {'tmdb': 0},
+        {'tmdb': '62632'},
+        'x',
+      ]) {
+        final wire = PleyaItem.fromJson(facts({'episode_external_ids': broken}));
+        expect(wire.episodeExternalIds.isEmpty, isTrue, reason: '$broken');
+      }
+      expect(PleyaItem.fromJson(facts({'air_date': '2006-02-30'})).airDate, isNull);
+      expect(PleyaItem.fromJson(facts({'air_date': '2006-11-20T00:00:00Z'})).airDate, isNull);
+      expect(PleyaItem.fromJson(facts({'air_date': 20061120})).airDate, isNull);
+    });
+
+    test('size and bitrate land where Plex and Jellyfin put theirs', () {
+      final version = mapFixture('item_episode_with_facts.json').mediaVersions!.single;
+      expect(version.parts.single.sizeBytes, 1482915840);
+      expect(version.parts.single.durationMs, 1320000);
+      expect(version.bitrate, 8987);
+    });
+
+    test('null and zero are unknown, and so is the sum over several files', () {
+      for (final unknown in [null, 0, -1]) {
+        final version = map(facts(const {}, {'size_bytes': unknown, 'bitrate_bps': unknown})).mediaVersions!.single;
+        expect(version.parts.single.sizeBytes, isNull, reason: '$unknown');
+        expect(version.bitrate, isNull, reason: '$unknown');
+      }
+      expect(map(facts(const {}, {'file_count': 2})).mediaVersions!.single.parts.single.sizeBytes, isNull);
+    });
+
+    test('HDR and Dolby Vision come from the transfer and the profile', () {
+      MediaStream video(Map<String, dynamic> stream) {
+        final json = facts();
+        final version = (json['versions'] as List).single as Map<String, dynamic>;
+        final first = {...(version['video_streams'] as List).single as Map<String, dynamic>, ...stream};
+        return map({
+          ...json,
+          'versions': [
+            {
+              ...version,
+              'video_streams': [first],
+            },
+          ],
+        }).mediaVersions!.single.parts.single.streams.firstWhere((s) => s.kind == MediaStreamKind.video);
+      }
+
+      final fixture = video(const {});
+      expect((fixture.hdr, fixture.dolbyVision, fixture.dolbyVisionProfile), (true, true, 8));
+      final hdr10 = video(const {'dovi_profile': null});
+      expect((hdr10.hdr, hdr10.dolbyVision, hdr10.dolbyVisionProfile), (true, false, null));
+      expect(video(const {'dovi_profile': null, 'color_transfer': 'arib-std-b67'}).hdr, isTrue);
+      final sdr = video(const {'dovi_profile': null, 'color_transfer': 'bt709'});
+      expect((sdr.hdr, sdr.dolbyVision), (false, false));
+      expect(video(const {'dovi_profile': null, 'color_transfer': 'SMPTE2084'}).hdr, isTrue);
+      // A wide gamut is not a high range: these two transfers are SDR, as the
+      // server's own planner has it.
+      for (final transfer in ['bt2020-10', 'bt2020-12']) {
+        final wide = video({'dovi_profile': null, 'color_transfer': transfer});
+        expect((wide.hdr, wide.dolbyVision), (false, false), reason: transfer);
+        final labels = buildMediaQualityLabels(
+          map(
+            facts(const {}, {
+              'video_streams': [
+                {
+                  'id': 'v',
+                  'index': 0,
+                  'codec': 'hevc',
+                  'width': 3840,
+                  'height': 2160,
+                  'bit_depth': 10,
+                  'color_transfer': transfer,
+                },
+              ],
+            }),
+          ),
+          audio: false,
+        );
+        expect(labels, ['4K'], reason: transfer);
+      }
+      // Dolby Vision profile 5 carries no transfer of its own and is HDR.
+      final profile5 = video(const {'dovi_profile': 5, 'color_transfer': null});
+      expect((profile5.hdr, profile5.dolbyVision, profile5.dolbyVisionProfile), (true, true, 5));
+      final noProfile = video(const {'dovi_profile': 0, 'color_transfer': 'bt709'});
+      expect((noProfile.hdr, noProfile.dolbyVision, noProfile.dolbyVisionProfile), (false, false, null));
+      // Ten bits without a transfer is not an HDR verdict.
+      final unknown = video(const {'dovi_profile': null, 'color_transfer': null});
+      expect((unknown.hdr, unknown.dolbyVision), (false, false));
+      expect(buildMediaQualityLabels(mapFixture('item_episode_with_facts.json'), audio: false), ['4K', 'DV P8']);
+    });
+
+    test('a server without the fields maps exactly as before', () {
+      final wire = PleyaItem.fromJson(load('item_episode.json'));
+      expect(wire.episodeExternalIds.isEmpty, isTrue);
+      expect((wire.airDate, wire.episodeFactsBasis), (null, null));
+      expect((wire.versions.single.sizeBytes, wire.versions.single.bitrateBps), (null, null));
+
+      final episode = mapFixture('item_episode.json');
+      expect(episode.raw, {'favorite': false});
+      expect(episode.originallyAvailableAt, isNull);
+      expect(episode.mediaVersions!.single.toJson(), {
+        'id': '0198f2b1-2222-7000-8000-000000000003',
+        'container': 'mkv',
+        'parts': [
+          {'id': '0198f2b1-2222-7000-8000-000000000003', 'container': 'mkv', 'durationMs': 1320000},
+        ],
+      });
+      // The same answer with the seven fields taken out again is that item.
+      final stripped = facts()
+        ..remove('episode_external_ids')
+        ..remove('air_date')
+        ..remove('episode_facts_basis');
+      final version = Map<String, dynamic>.of((stripped['versions'] as List).single as Map<String, dynamic>)
+        ..remove('size_bytes')
+        ..remove('bitrate_bps')
+        ..['video_streams'] = <Object>[];
+      final old = map({
+        ...stripped,
+        'versions': [version],
+        'user_state': load('item_episode.json')['user_state'],
+      });
+      expect(old.toJson(), episode.toJson());
     });
   });
 }
