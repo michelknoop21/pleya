@@ -47,7 +47,7 @@ func (e *env) moviePath(title string) (item api.Item, abs string) {
 	if err != nil {
 		e.t.Fatal(err)
 	}
-	return item, file.AbsPath
+	return item, file.Source.Path()
 }
 
 func mustID(t *testing.T, raw string) id.ID {

@@ -2,12 +2,14 @@ package api_test
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -40,13 +42,13 @@ exec sleep 3600
 
 // transcodeEnv is een omgeving met een omzetter die de stub gebruikt. De manager
 // komt mee terug voor tests die in de sessiemap willen kijken.
-func transcodeEnv(t *testing.T, max int) (*env, *transcode.Manager) {
+func transcodeEnv(t *testing.T, max int, opts ...envOption) (*env, *transcode.Manager) {
 	t.Helper()
-	return transcodeEnvHW(t, max, transcode.HWNone, "")
+	return transcodeEnvHW(t, max, transcode.HWNone, "", opts...)
 }
 
 // transcodeEnvHW kiest ook de hardwarestatus die de manager meldt.
-func transcodeEnvHW(t *testing.T, max int, hw transcode.HWAccel, reason string) (*env, *transcode.Manager) {
+func transcodeEnvHW(t *testing.T, max int, hw transcode.HWAccel, reason string, opts ...envOption) (*env, *transcode.Manager) {
 	t.Helper()
 	dir := t.TempDir()
 	stub := filepath.Join(dir, "ffmpeg")
@@ -62,7 +64,7 @@ func transcodeEnvHW(t *testing.T, max int, hw transcode.HWAccel, reason string) 
 		t.Fatal(err)
 	}
 	t.Cleanup(m.Close)
-	e := newEnv(t, func(o *api.Options) { o.Transcode = m })
+	e := newEnv(t, append([]envOption{func(o *api.Options) { o.Transcode = m }}, opts...)...)
 	e.setup(e.putSetupCode())
 	e.hasTranscoder = true
 	return e, m
@@ -406,5 +408,107 @@ func TestExplicitSelectionsReachTheSessionAndResponse(t *testing.T) {
 		"audio_stream_id": "01a159b2-221d-7000-b75d-cf3a0d1ba000"})
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("unknown audio: %d %s", rec.Code, rec.Body.String())
+	}
+}
+
+// K rij 24: aan het quotum begint er geen omzetting, en dat is 507 storage.full
+// en geen mislukte omzetting. Direct play raakt de omzetmap niet en blijft werken.
+func TestPlanAboveTheTranscodeQuotaIsStorageFull(t *testing.T) {
+	dir := t.TempDir()
+	stub := filepath.Join(dir, "ffmpeg")
+	if err := os.WriteFile(stub, []byte(stubFFmpeg), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	work := filepath.Join(dir, "work")
+	const quota = 1_000_000
+	m, err := transcode.New(transcode.Options{FFmpegPath: stub, Dir: work, Max: 4,
+		IdleTimeout: time.Minute, StartTimeout: 10 * time.Second, QuotaBytes: quota})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(m.Close)
+	e := newEnv(t, func(o *api.Options) { o.Transcode = m })
+	e.setup(e.putSetupCode())
+	movie := e.findMovie("Grease")
+	// Onder het quotum begint een omzetting gewoon.
+	first := e.transcodePlan(movie.ID)
+	if got := e.do(http.MethodGet, first.StreamURL, nil); got.Code != http.StatusOK {
+		t.Fatalf("de sessie onder het quotum gaf %d", got.Code)
+	}
+	if err := m.Stop(mustID(t, *first.SessionID)); err != nil {
+		t.Fatal(err)
+	}
+
+	// Een ondertitel die net is uitgedeeld wijkt niet, dus de map zit vol.
+	full := filepath.Join(work, "subtitles", "vers.srt")
+	if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(full, make([]byte, quota), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, rec := e.planFor(map[string]any{"item_id": movie.ID, "capabilities": vp9Only()}, http.StatusInsufficientStorage)
+	e.expectCode(rec, api.CodeStorageFull)
+	if got := len(m.List()); got != 0 {
+		t.Errorf("%d sessies na een weigering", got)
+	}
+	if plan, _ := e.planFor(map[string]any{"item_id": movie.ID, "capabilities": capsWire("h264")}, http.StatusOK); plan.SessionID != nil {
+		t.Errorf("verwacht direct play: %+v", plan)
+	}
+}
+
+// K rij 24: is de schijf van de omzetmap bijna vol, dan begint er geen
+// omzetting. Dat is dezelfde 507 storage.full als aan het quotum; direct play
+// blijft werken. Een meting die faalt geeft hetzelfde antwoord.
+func TestPlanOnAnAlmostFullDiskIsStorageFull(t *testing.T) {
+	dir := t.TempDir()
+	stub := filepath.Join(dir, "ffmpeg")
+	if err := os.WriteFile(stub, []byte(stubFFmpeg), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	const total = 200 << 30
+	var mu sync.Mutex
+	free, failing := uint64(total/2), error(nil)
+	set := func(f uint64, err error) {
+		mu.Lock()
+		defer mu.Unlock()
+		free, failing = f, err
+	}
+	m, err := transcode.New(transcode.Options{FFmpegPath: stub, Dir: filepath.Join(dir, "work"), Max: 4,
+		IdleTimeout: time.Minute, StartTimeout: 10 * time.Second,
+		FreeSpace: func(string) (uint64, uint64, error) {
+			mu.Lock()
+			defer mu.Unlock()
+			return free, total, failing
+		}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(m.Close)
+	e := newEnv(t, func(o *api.Options) { o.Transcode = m })
+	e.setup(e.putSetupCode())
+	movie := e.findMovie("Grease")
+
+	for name, change := range map[string]func(){
+		"bijna vol":         func() { set(2*transcode.DiskFloor(total)-1, nil) },
+		"meting mislukt":    func() { set(0, errors.New("statfs mislukt")) },
+		"onder de bodem":    func() { set(transcode.DiskFloor(total)-1, nil) },
+		"niets meer vrij":   func() { set(0, nil) },
+		"meting weer stuk ": func() { set(total, errors.New("statfs mislukt")) },
+	} {
+		change()
+		_, rec := e.planFor(map[string]any{"item_id": movie.ID, "capabilities": vp9Only()}, http.StatusInsufficientStorage)
+		e.expectCode(rec, api.CodeStorageFull)
+		if got := len(m.List()); got != 0 {
+			t.Fatalf("%s: %d sessies na een weigering", name, got)
+		}
+		if plan, _ := e.planFor(map[string]any{"item_id": movie.ID, "capabilities": capsWire("h264")}, http.StatusOK); plan.SessionID != nil {
+			t.Errorf("%s: verwacht direct play: %+v", name, plan)
+		}
+	}
+	// Met ruimte begint een omzetting gewoon.
+	set(total/2, nil)
+	if plan := e.transcodePlan(movie.ID); plan.SessionID == nil {
+		t.Fatal("met ruimte hoort er een sessie te beginnen")
 	}
 }

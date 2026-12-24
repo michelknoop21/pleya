@@ -63,6 +63,10 @@ type Entry struct {
 	Target    string
 	Outcome   Outcome
 	Detail    map[string]any
+	// KnownActorOnly laat gebruiker en sessie leeg als ze in deze database niet
+	// bestaan, in plaats van de regel te laten mislukken. Alleen voor een restore:
+	// daarna kan de aanvrager een onbekende zijn.
+	KnownActorOnly bool
 }
 
 // Record is een regel zoals hij teruggelezen wordt.
@@ -114,8 +118,11 @@ func (s *Store) Write(ctx context.Context, at time.Time, e Entry) error {
 
 	if _, err := s.pool.Exec(ctx, `
 		INSERT INTO admin_audit (id, at, user_id, session_id, source, operation, target, outcome, detail)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-		id.New(), at, e.UserID, e.SessionID, string(e.Source), e.Operation, target, string(e.Outcome), detail); err != nil {
+		VALUES ($1, $2,
+			CASE WHEN $10 THEN (SELECT id FROM users WHERE id = $3) ELSE $3 END,
+			CASE WHEN $10 THEN (SELECT id FROM sessions WHERE id = $4) ELSE $4 END,
+			$5, $6, $7, $8, $9)`,
+		id.New(), at, e.UserID, e.SessionID, string(e.Source), e.Operation, target, string(e.Outcome), detail, e.KnownActorOnly); err != nil {
 		return fmt.Errorf("auditregel schrijven: %w", err)
 	}
 	return nil

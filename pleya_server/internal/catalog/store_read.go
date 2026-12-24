@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/edde746/plezy/pleya_server/internal/id"
+	"github.com/edde746/plezy/pleya_server/internal/mediafile"
 )
 
 // Page is een pagina items met de positie voor de volgende.
@@ -517,9 +518,12 @@ func (s *Store) ItemCount(ctx context.Context, libraryID *id.ID, kinds []string)
 // FileOnDisk beschrijft waar een bestand staat, voor de endpoints die bytes
 // leveren.
 type FileOnDisk struct {
-	ID      id.ID
-	AbsPath string
-	Role    FileRole
+	ID   id.ID
+	Role FileRole
+
+	// Source wijst het bestand aan binnen zijn root. Openen kan alleen daarmee
+	// (package mediafile), nooit op een los pad.
+	Source mediafile.Source
 
 	// Generation loopt op zodra de scanner het bestand opnieuw heeft
 	// vastgelegd. Het id blijft daarbij staan: een bestand dat in plaats wordt
@@ -538,16 +542,16 @@ type FileOnDisk struct {
 // waar hij toe hoort (AC2, PS-9): artwork hangt altijd aan een item
 // (0002_catalog.sql), nooit rechtstreeks aan een versie.
 func (s *Store) ArtworkFile(ctx context.Context, artworkID id.ID) (FileOnDisk, id.ID, error) {
-	var f FileOnDisk
+	f := FileOnDisk{Source: mediafile.Source{Mounts: s.mounts}}
 	var libraryID id.ID
 	err := s.pool.QueryRow(ctx, `
-		SELECT f.id, l.root_path || '/' || f.relative_path, f.generation, i.library_id,
+		SELECT f.id, l.root_path, f.relative_path, f.generation, i.library_id,
 		       coalesce(f.artwork_kind, 'poster')
 		FROM media_files f
 		JOIN storage_locations l ON l.id = f.storage_location_id
 		JOIN media_items i ON i.id = f.item_id
 		WHERE f.id = $1 AND f.role = 'artwork' AND f.missing_since IS NULL`, artworkID).
-		Scan(&f.ID, &f.AbsPath, &f.Generation, &libraryID, &f.Kind)
+		Scan(&f.ID, &f.Source.Root, &f.Source.Rel, &f.Generation, &libraryID, &f.Kind)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return f, id.Nil, ErrNotFound
 	}
@@ -561,10 +565,10 @@ func (s *Store) ArtworkFile(ctx context.Context, artworkID id.ID) (FileOnDisk, i
 // Alleen externe sporen: een ingebed spoor heeft geen eigen bestand en wordt
 // tijdens het afspelen uit de container gehaald, wat PS-4 en verder is.
 func (s *Store) SubtitleFile(ctx context.Context, streamID id.ID) (FileOnDisk, id.ID, id.ID, error) {
-	var f FileOnDisk
+	f := FileOnDisk{Source: mediafile.Source{Mounts: s.mounts}}
 	var versionID, libraryID id.ID
 	err := s.pool.QueryRow(ctx, `
-		SELECT st.file_id, l.root_path || '/' || fl.relative_path, fl.generation,
+		SELECT st.file_id, l.root_path, fl.relative_path, fl.generation,
 		       coalesce(st.subtitle_format, ''), coalesce(st.language, ''), st.version_id, i.library_id
 		FROM media_streams st
 		JOIN media_files fl ON fl.id = st.file_id
@@ -572,7 +576,7 @@ func (s *Store) SubtitleFile(ctx context.Context, streamID id.ID) (FileOnDisk, i
 		JOIN media_versions v ON v.id = st.version_id
 		JOIN media_items i ON i.id = v.item_id
 		WHERE st.id = $1 AND st.is_external AND fl.missing_since IS NULL`, streamID).
-		Scan(&f.ID, &f.AbsPath, &f.Generation, &f.Format, &f.Language, &versionID, &libraryID)
+		Scan(&f.ID, &f.Source.Root, &f.Source.Rel, &f.Generation, &f.Format, &f.Language, &versionID, &libraryID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return f, id.Nil, id.Nil, ErrNotFound
 	}
@@ -582,11 +586,11 @@ func (s *Store) SubtitleFile(ctx context.Context, streamID id.ID) (FileOnDisk, i
 
 // EmbeddedSubtitleFile resolves only catalogued embedded subtitles, before extraction.
 func (s *Store) EmbeddedSubtitleFile(ctx context.Context, streamID id.ID) (FileOnDisk, id.ID, id.ID, int, error) {
-	var f FileOnDisk
+	f := FileOnDisk{Source: mediafile.Source{Mounts: s.mounts}}
 	var versionID, libraryID id.ID
 	var index int
 	err := s.pool.QueryRow(ctx, `
-  SELECT st.file_id, l.root_path || '/' || fl.relative_path, fl.generation,
+  SELECT st.file_id, l.root_path, fl.relative_path, fl.generation,
          coalesce(st.subtitle_format, ''), coalesce(st.language, ''), st.version_id, i.library_id, st.stream_index
   FROM media_streams st
   JOIN media_files fl ON fl.id = st.file_id
@@ -595,7 +599,7 @@ func (s *Store) EmbeddedSubtitleFile(ctx context.Context, streamID id.ID) (FileO
   JOIN media_items i ON i.id = v.item_id
   WHERE st.id = $1 AND st.kind = 'subtitle' AND NOT st.is_external
         AND st.stream_index IS NOT NULL AND fl.missing_since IS NULL`, streamID).
-		Scan(&f.ID, &f.AbsPath, &f.Generation, &f.Format, &f.Language, &versionID, &libraryID, &index)
+		Scan(&f.ID, &f.Source.Root, &f.Source.Rel, &f.Generation, &f.Format, &f.Language, &versionID, &libraryID, &index)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = ErrNotFound
 	}
@@ -615,11 +619,11 @@ var ErrVersionMultifile = errors.New("versie bestaat uit meer dan een bestand")
 //
 // Alleen `role = 'media'` en alleen deel nul: direct play accepteert in v1
 // uitsluitend `file_count == 1`. Een versie met meer delen levert
-// ErrVersionMultifile, en een versie waarvan het bestand als verdwenen
+// ErrVersionMultifile samen met haar bibliotheek, en een versie waarvan het bestand als verdwenen
 // gemarkeerd staat levert ErrNotFound, want de catalogus kent hem wel maar er
 // zijn geen bytes.
 func (s *Store) StreamFile(ctx context.Context, versionID id.ID) (FileOnDisk, id.ID, error) {
-	var f FileOnDisk
+	f := FileOnDisk{Source: mediafile.Source{Mounts: s.mounts}}
 	var parts int
 
 	err := s.pool.QueryRow(ctx, `
@@ -632,18 +636,24 @@ func (s *Store) StreamFile(ctx context.Context, versionID id.ID) (FileOnDisk, id
 	case parts == 0:
 		return f, id.Nil, ErrNotFound
 	case parts > 1:
-		return f, id.Nil, ErrVersionMultifile
+		// Met de bibliotheek erbij: de aanroeper toetst eerst het recht, en
+		// zegt pas daarna dat de versie uit meer bestanden bestaat.
+		libraryID, err := s.VersionLibrary(ctx, versionID)
+		if err != nil {
+			return f, id.Nil, err
+		}
+		return f, libraryID, ErrVersionMultifile
 	}
 
 	var libraryID id.ID
 	err = s.pool.QueryRow(ctx, `
-		SELECT f.id, l.root_path || '/' || f.relative_path, f.generation, i.library_id
+		SELECT f.id, l.root_path, f.relative_path, f.generation, i.library_id
 		FROM media_files f
 		JOIN storage_locations l ON l.id = f.storage_location_id
 		JOIN media_versions v ON v.id = f.version_id
 		JOIN media_items i ON i.id = v.item_id
 		WHERE f.version_id = $1 AND f.role = 'media' AND f.missing_since IS NULL`, versionID).
-		Scan(&f.ID, &f.AbsPath, &f.Generation, &libraryID)
+		Scan(&f.ID, &f.Source.Root, &f.Source.Rel, &f.Generation, &libraryID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return f, id.Nil, ErrNotFound
 	}

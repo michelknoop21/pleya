@@ -21,6 +21,7 @@ import (
 
 	"github.com/edde746/plezy/pleya_server/internal/catalog"
 	"github.com/edde746/plezy/pleya_server/internal/id"
+	"github.com/edde746/plezy/pleya_server/internal/mediafile"
 	"github.com/edde746/plezy/pleya_server/internal/metadata"
 )
 
@@ -125,11 +126,11 @@ func validatePinImage(data []byte, ext string) error {
 	return nil
 }
 
-func readPinFile(ctx context.Context, path string) ([]byte, string, error) {
+func readPinFile(ctx context.Context, src mediafile.Source) ([]byte, string, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, "", err
 	}
-	file, err := os.Open(path)
+	file, err := src.Open()
 	if err != nil {
 		return nil, "", ErrPinUnavailable
 	}
@@ -154,12 +155,12 @@ func readPinFile(ctx context.Context, path string) ([]byte, string, error) {
 
 // De body blijft binnen deze scope tot na de hash; pas daarna gaat het slot vrij.
 // Aanroepers krijgen uitsluitend een digest, geen volle buffer buiten de gate.
-func pinFileDigest(ctx context.Context, path string) (string, string, error) {
+func pinFileDigest(ctx context.Context, src mediafile.Source) (string, string, error) {
 	if err := acquirePinDecode(ctx); err != nil {
 		return "", "", err
 	}
 	defer releasePinDecode()
-	body, ext, err := readPinFile(ctx, path)
+	body, ext, err := readPinFile(ctx, src)
 	if err != nil {
 		return "", "", err
 	}
@@ -185,7 +186,7 @@ func (p *Pins) local(ctx context.Context, fileID id.ID, itemID id.ID, kind strin
 	if err != nil {
 		return nil, "", ErrPinUnavailable
 	}
-	return readPinFile(ctx, file.AbsPath)
+	return readPinFile(ctx, file.Source)
 }
 func (p *Pins) Choices(ctx context.Context, state catalog.ArtworkState) (PinChoices, error) {
 	return p.choices(ctx, state, true)
@@ -217,7 +218,7 @@ func (p *Pins) choices(ctx context.Context, state catalog.ArtworkState, recoverP
 			c := PinCandidate{Kind: source.Kind, Source: "local", ArtworkID: source.ArtworkID, FileID: source.FileID}
 			file, err := p.store.ArtworkSourceFile(ctx, *source.FileID, state.ItemID, source.Kind)
 			if err == nil {
-				c.SHA256, _, err = pinFileDigest(ctx, file.AbsPath)
+				c.SHA256, _, err = pinFileDigest(ctx, file.Source)
 			}
 			if ctx.Err() != nil {
 				return out, ctx.Err()
@@ -329,7 +330,7 @@ func (p *Pins) Prepare(ctx context.Context, state catalog.ArtworkState, selectio
 			} else {
 				if chosen.ArtworkID != nil {
 					if file, _, getErr := p.store.ProviderArtworkFile(ctx, *chosen.ArtworkID, p.cache); getErr == nil {
-						body, ext, err = readPinFile(ctx, file.AbsPath)
+						body, ext, err = readPinFile(ctx, file.Source)
 					}
 				}
 				if len(body) == 0 || err != nil {
@@ -432,13 +433,13 @@ func (p *Pins) Resolve(ctx context.Context, pin catalog.ArtworkPin) (catalog.Fil
 	if !p.Available() {
 		return catalog.FileOnDisk{}, ErrPinUnavailable
 	}
-	file := catalog.FileOnDisk{ID: pin.ID, AbsPath: p.cachePath(pin), Role: catalog.RoleArtwork, Generation: 1, Kind: pin.Kind}
+	file := catalog.FileOnDisk{ID: pin.ID, Source: mediafile.Local(p.cachePath(pin)), Role: catalog.RoleArtwork, Generation: 1, Kind: pin.Kind}
 	result := p.sf.DoChan(pin.ID.String(), func() (any, error) {
 		if err := acquirePinDecode(ctx); err != nil {
 			return nil, err
 		}
 		defer releasePinDecode()
-		if body, ext, err := readPinFile(ctx, file.AbsPath); err == nil && ext == pin.Extension && pinDigest(body) == pin.SHA256 {
+		if body, ext, err := readPinFile(ctx, file.Source); err == nil && ext == pin.Extension && pinDigest(body) == pin.SHA256 {
 			return nil, nil
 		}
 		if err := ctx.Err(); err != nil {
@@ -518,7 +519,7 @@ func (p *Pins) Trim(ctx context.Context) error {
 func (p *Pins) CachedStatus(ctx context.Context, pins []catalog.ArtworkPin) ([]PinStatus, error) {
 	out := make([]PinStatus, 0, len(pins))
 	for _, pin := range pins {
-		sum, ext, err := pinFileDigest(ctx, p.cachePath(pin))
+		sum, ext, err := pinFileDigest(ctx, mediafile.Local(p.cachePath(pin)))
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
 		}

@@ -11,20 +11,20 @@ import (
 	"github.com/edde746/plezy/pleya_server/internal/audit"
 	"github.com/edde746/plezy/pleya_server/internal/catalog"
 	"github.com/edde746/plezy/pleya_server/internal/config"
+	"github.com/edde746/plezy/pleya_server/internal/mediafile"
 )
 
 // CRUD op /libraries (S2.2, J.3 venster 2). Klasse admin, zoals elk
 // beheeroppervlak: requireAdmin schrijft de 404 die een niet-beheerder hoort te
 // zien, byte-gelijk aan die van een gebruiker die niet meer bestaat.
 //
-// Geen van de drie handlers raakt het bestandssysteem aan. CreateLibrary en
-// UpdateLibrary in internal/catalog blijven ongewijzigd sinds S2.2: zij
-// toetsen alleen structureel (geen overlap met een bestaande root of met een
-// andere root in dezelfde aanvraag). Sinds S2.3 komt daar hier, vóór de store
-// ooit wordt aangeroepen, de echte opsomming uit de mounts bij: rootOffered
-// hieronder toetst een root_path tegen s.opts.MediaRoots zonder het
-// bestandssysteem aan te raken (K rij 10 verbiedt zowel een bestandsbrowser als
-// een stat-aanroep op een door de client verzonnen pad).
+// De handlers lezen geen media. CreateLibrary en UpdateLibrary in
+// internal/catalog blijven ongewijzigd sinds S2.2: zij toetsen alleen
+// structureel (geen overlap met een bestaande root of met een andere root in
+// dezelfde aanvraag). Sinds S2.3 toetst rootProblem hieronder elk root_path
+// eerst als tekst tegen s.opts.MediaRoots. Alleen een pad dat daar doorkomt
+// wordt op schijf geopend, om een koppeling uit de mount te weigeren; op een pad
+// daarbuiten komt er geen stat-aanroep (K rij 10).
 
 func validLibraryKind(kind string) bool {
 	for _, k := range config.LibraryKinds {
@@ -44,11 +44,9 @@ func validLibraryKind(kind string) bool {
 // gelijkheid: een offered root dekt zichzelf en elke submap eronder.
 //
 // Geen normalisatie: `filepath.Clean(root) != root` verwerpt in één klap een
-// `../`, een dubbele slash en een spatie-genormaliseerde variant, zonder ooit
-// naar het bestandssysteem te kijken. Dat is ook waarom een symlink die
-// ergens anders naartoe wijst hier nooit doorkomt: de vergelijking is zuiver
-// tekstueel tegen een lijst die de operator zelf declareert, en resolvet nooit
-// wat de client instuurt.
+// `../`, een dubbele slash en een spatie-genormaliseerde variant. Een pad dat
+// tekstueel buiten de lijst valt wordt nooit op schijf opgezocht. Een pad dat
+// erbinnen valt wel, en een koppeling die de mount verlaat wordt dan geweigerd.
 func (s *Server) rootOffered(root string) bool { return s.rootProblem(root) == "" }
 
 // Oorzaken in details.reason van storage.root_not_offered. De code blijft
@@ -68,6 +66,15 @@ func (s *Server) rootProblem(root string) string {
 	}
 	for _, offered := range s.opts.MediaRoots {
 		if root == offered || strings.HasPrefix(root, strings.TrimSuffix(offered, "/")+"/") {
+			// Een koppeling onder de mount die eruit wijst levert toch niets op; de
+			// beheerder hoort dat hier. Dat hij nu niet te lezen is, telt niet.
+			opened, err := mediafile.Source{Mounts: s.opts.MediaRoots, Root: root}.OpenRoot()
+			if errors.Is(err, mediafile.ErrOutside) {
+				return rootReasonOutsideMounts
+			}
+			if err == nil {
+				opened.Close()
+			}
 			return ""
 		}
 	}

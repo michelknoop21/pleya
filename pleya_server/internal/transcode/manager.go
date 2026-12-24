@@ -14,10 +14,12 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
 	"github.com/edde746/plezy/pleya_server/internal/id"
+	"github.com/edde746/plezy/pleya_server/internal/mediafile"
 )
 
 // Fouten die een aanroeper op code afhandelt.
@@ -99,8 +101,17 @@ type Options struct {
 	SubtitleGrace time.Duration
 	// SubtitleCacheBytes begrenst de map met uitgepakte sporen (standaard 512 MiB).
 	SubtitleCacheBytes int64
-	HW                 HWAccel
-	RenderNode         string
+	// QuotaBytes is de grens waarboven er geen nieuwe sessie begint; 0 betekent
+	// geen grens. Een lopende sessie stopt er niet om. Zie makeRoom.
+	QuotaBytes int64
+	// FreeSpace meet de vrije en de totale ruimte van de schijf onder de
+	// transcodemap; de server geeft DiskFree. Hiermee stopt een lopende sessie
+	// als de schijf bijna vol is en begint er dan niets nieuws (guardDisk,
+	// makeRoom). Zonder (nil) is er geen bewaking van de schijf: dat is voor
+	// tests die er niet over gaan.
+	FreeSpace  func(dir string) (free, total uint64, err error)
+	HW         HWAccel
+	RenderNode string
 	// HWReason zegt waarom er geen hardwareversnelling is, voor beheer.
 	HWReason string
 	Recorder Recorder
@@ -116,8 +127,15 @@ type Manager struct {
 	subtitleFailed map[string]time.Time
 	subtitles      subtitleWork
 	closed         bool
-	stop           chan struct{}
-	wg             sync.WaitGroup
+	// guard houdt één ronde van guardDisk tegelijk; lastSize en measureFailed
+	// zijn van die ronde.
+	guard         sync.Mutex
+	lastSize      map[id.ID]int64
+	measureFailed bool
+	// guardHeld laat een test de ronden zelf draaien; de server zet hem nooit.
+	guardHeld atomic.Bool
+	stop      chan struct{}
+	wg        sync.WaitGroup
 
 	// subtitleCache houdt een cachehit en een opruimronde uit elkaar: wat een hit
 	// net teruggaf is vers en wordt dus niet meer verwijderd.
@@ -128,7 +146,8 @@ type running struct {
 	s      Session
 	cancel context.CancelFunc
 	done   chan struct{}
-	reason State // gezet door Stop, voor wat de wachter erna meldt
+	reason State  // gezet door Stop, voor wat de wachter erna meldt
+	why    string // de tekst bij reason, voor beheer
 }
 
 // New maakt een Manager en ruimt wat een vorige run achterliet op.
@@ -201,6 +220,14 @@ func (m *Manager) HW() HWAccel { return m.o.HW }
 // omzetting met hardwareversnelling, dan probeert hij het één keer in software:
 // een bron die de GPU niet aankan hoort geen gebroken afspeelpoging op te leveren.
 func (m *Manager) Start(ctx context.Context, p Params) (Session, error) {
+	// Eerst de sessiegrens: die kost niets. De map tellen is een wandeling over
+	// alle segmenten en hoort niet bij elke aanvraag die toch geweigerd wordt.
+	if m.full() {
+		return Session{}, ErrBusy
+	}
+	if err := m.makeRoom(); err != nil {
+		return Session{}, err
+	}
 	sess, err := m.startWith(ctx, p, m.o.HW)
 	if err != nil && errors.Is(err, ErrFailed) && !errors.Is(err, ErrStopped) && m.o.HW != HWNone && p.Job.Mode == ModeTranscode {
 		m.o.Log.Warn("omzetten met hardware mislukte, nieuwe poging in software", slog.String("error", err.Error()))
@@ -209,7 +236,26 @@ func (m *Manager) Start(ctx context.Context, p Params) (Session, error) {
 	return sess, err
 }
 
+// full zegt of er geen sessie meer bij kan.
+func (m *Manager) full() bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.closed || m.o.Max <= 0 || len(m.sessions) >= m.o.Max
+}
+
 func (m *Manager) startWith(ctx context.Context, p Params, hw HWAccel) (Session, error) {
+	// Vóór het slot: een trage NAS mag de andere sessies niet ophouden. ffmpeg
+	// erft de descriptor, dus hier kan hij na het starten dicht.
+	input, err := p.Job.Input.Open()
+	if err != nil {
+		return Session{}, fmt.Errorf("%w: bron openen: %w", ErrFailed, err)
+	}
+	defer input.Close()
+	if p.Job.SubtitlePath != "" {
+		if err := m.checkBurnSubtitle(ctx, p.Job.SubtitlePath); err != nil {
+			return Session{}, err
+		}
+	}
 	m.mu.Lock()
 	if m.closed {
 		m.mu.Unlock()
@@ -228,6 +274,7 @@ func (m *Manager) startWith(ctx context.Context, p Params, hw HWAccel) (Session,
 	job := p.Job
 	job.OutDir = dir
 	job.HW, job.RenderNode = hw, m.o.RenderNode
+	job.InputPath = mediafile.FirstInput()
 	args, err := BuildArgs(job)
 	if err != nil {
 		m.mu.Unlock()
@@ -247,6 +294,7 @@ func (m *Manager) startWith(ctx context.Context, p Params, hw HWAccel) (Session,
 	}
 	runCtx, cancel := context.WithCancel(context.Background())
 	cmd := exec.CommandContext(runCtx, m.o.FFmpegPath, args...)
+	mediafile.Input(cmd, input)
 	if job.SubtitlePath != "" {
 		cmd.Dir = dir
 		if !filepath.IsAbs(cmd.Path) {
@@ -336,7 +384,7 @@ func (m *Manager) wait(r *running, cmd *exec.Cmd, stderr *tailBuffer) {
 	text := ""
 	switch {
 	case r.reason != "":
-		state = r.reason
+		state, text = r.reason, r.why
 	case err != nil:
 		state = StateFailed
 		text = strings.TrimSpace(stderr.String())
@@ -434,7 +482,9 @@ func (m *Manager) Touch(sid id.ID) bool {
 // ErrNotFound; stoppen is dus niet idempotent op id, wel op effect.
 func (m *Manager) Stop(sid id.ID) error { return m.end(sid, StateStopped) }
 
-func (m *Manager) end(sid id.ID, reason State) error {
+func (m *Manager) end(sid id.ID, reason State) error { return m.endWith(sid, reason, "") }
+
+func (m *Manager) endWith(sid id.ID, reason State, why string) error {
 	m.mu.Lock()
 	r, ok := m.sessions[sid]
 	if !ok {
@@ -443,7 +493,7 @@ func (m *Manager) end(sid id.ID, reason State) error {
 	}
 	delete(m.sessions, sid)
 	if r.reason == "" {
-		r.reason = reason
+		r.reason, r.why = reason, why
 	}
 	m.mu.Unlock()
 	r.cancel()
@@ -482,6 +532,9 @@ func (m *Manager) janitor() {
 					m.o.Log.Info("transcodesessie verlopen", slog.String("session", s.ID.String()))
 					_ = m.end(s.ID, StateStopped)
 				}
+			}
+			if !m.guardHeld.Load() {
+				m.guardDisk()
 			}
 		}
 	}

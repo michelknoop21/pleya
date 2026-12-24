@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/edde746/plezy/pleya_server/internal/id"
+	"github.com/edde746/plezy/pleya_server/internal/mediafile"
 	"github.com/edde746/plezy/pleya_server/internal/transcode"
 )
 
@@ -42,7 +43,7 @@ func TestEmbeddedSubtitleExtractionCachesAndInvalidatesReplacedSource(t *testing
 		t.Fatal(err)
 	}
 	t.Cleanup(m.Close)
-	params := transcode.SubtitleParams{InputPath: input, StreamIndex: 2, Format: "srt", Generation: 1}
+	params := transcode.SubtitleParams{Input: mediafile.Local(input), StreamIndex: 2, Format: "srt", Generation: 1}
 	path, err := m.ExtractSubtitle(context.Background(), params)
 	if err != nil {
 		t.Fatal(err)
@@ -74,9 +75,9 @@ func TestEmbeddedSubtitleExtractionRejectsInvalidInputsAndCancellation(t *testin
 	}
 	t.Cleanup(m.Close)
 	for _, p := range []transcode.SubtitleParams{
-		{InputPath: input, StreamIndex: -1, Format: "srt"},
-		{InputPath: input, StreamIndex: 2, Format: "../srt"},
-		{InputPath: input, StreamIndex: 999, Format: "srt"},
+		{Input: mediafile.Local(input), StreamIndex: -1, Format: "srt"},
+		{Input: mediafile.Local(input), StreamIndex: 2, Format: "../srt"},
+		{Input: mediafile.Local(input), StreamIndex: 999, Format: "srt"},
 	} {
 		if _, err := m.ExtractSubtitle(context.Background(), p); err == nil {
 			t.Fatalf("accepted %+v", p)
@@ -84,7 +85,7 @@ func TestEmbeddedSubtitleExtractionRejectsInvalidInputsAndCancellation(t *testin
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, err := m.ExtractSubtitle(ctx, transcode.SubtitleParams{InputPath: input, StreamIndex: 2, Format: "srt"}); err == nil {
+	if _, err := m.ExtractSubtitle(ctx, transcode.SubtitleParams{Input: mediafile.Local(input), StreamIndex: 2, Format: "srt"}); err == nil {
 		t.Fatal("cancelled request extracted a subtitle")
 	}
 }
@@ -106,7 +107,7 @@ func TestEmbeddedSubtitleWorkerRejectsExtraWorkAndStopsOnClose(t *testing.T) {
 	}
 	t.Cleanup(m.Close)
 	done := make(chan error, 1)
-	p := transcode.SubtitleParams{InputPath: input, StreamIndex: 2, Format: "srt", Generation: 1}
+	p := transcode.SubtitleParams{Input: mediafile.Local(input), StreamIndex: 2, Format: "srt", Generation: 1}
 	go func() { _, err := m.ExtractSubtitle(context.Background(), p); done <- err }()
 	deadline := time.Now().Add(3 * time.Second)
 	for {
@@ -152,7 +153,7 @@ func TestEmbeddedSubtitleOutputBudgetLeavesNoTruncatedCacheEntry(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(m.Close)
-	if _, err := m.ExtractSubtitle(context.Background(), transcode.SubtitleParams{InputPath: input, StreamIndex: 2, Format: "srt"}); err == nil {
+	if _, err := m.ExtractSubtitle(context.Background(), transcode.SubtitleParams{Input: mediafile.Local(input), StreamIndex: 2, Format: "srt"}); err == nil {
 		t.Fatal("oversized subtitle was accepted")
 	}
 	files, err := os.ReadDir(filepath.Join(dir, "work", "subtitles"))
@@ -184,7 +185,7 @@ func TestBitmapSubtitleBudgetIsItsOwnRatherThanTheTextBudget(t *testing.T) {
 				t.Fatal(err)
 			}
 			t.Cleanup(m.Close)
-			path, err := m.ExtractSubtitle(context.Background(), transcode.SubtitleParams{InputPath: input, StreamIndex: 0, Format: "pgs"})
+			path, err := m.ExtractSubtitle(context.Background(), transcode.SubtitleParams{Input: mediafile.Local(input), StreamIndex: 0, Format: "pgs"})
 			if !tc.accepted {
 				if err == nil {
 					t.Fatal("oversized bitmap accepted")
@@ -254,7 +255,7 @@ func TestBitmapSubtitleExtractionAndBurnRendersAndClearsPixels(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(m.Close)
-	session, err := m.Start(context.Background(), transcode.Params{UserID: id.New(), VersionID: id.New(), Job: transcode.Job{InputPath: input, Mode: transcode.ModeTranscode, SubtitleBitmap: true, SubtitleStreamIndex: 1, MaxVideoBitrateKbps: 500, MaxHeight: 180}})
+	session, err := m.Start(context.Background(), transcode.Params{UserID: id.New(), VersionID: id.New(), Job: transcode.Job{Input: mediafile.Local(input), Mode: transcode.ModeTranscode, SubtitleBitmap: true, SubtitleStreamIndex: 1, MaxVideoBitrateKbps: 500, MaxHeight: 180}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -331,7 +332,7 @@ func TestSubtitleExtractionOutlivesItsRequestAndARepeatJoinsIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(m.Close)
-	p := transcode.SubtitleParams{InputPath: subtitleSource(t, dir), StreamIndex: 2, Format: "srt", Generation: 1}
+	p := transcode.SubtitleParams{Input: mediafile.Local(subtitleSource(t, dir)), StreamIndex: 2, Format: "srt", Generation: 1}
 	// The cancel stands in for a proxy that gives up on a silent request.
 	ctx, cancel := context.WithCancel(context.Background())
 	first := make(chan error, 1)
@@ -379,9 +380,9 @@ func TestSecondSubtitleTrackWaitsForTheWorkerWhileAFinishedTrackStaysReadable(t 
 	}
 	t.Cleanup(m.Close)
 	input := subtitleSource(t, dir)
-	done := transcode.SubtitleParams{InputPath: input, StreamIndex: 1, Format: "srt", Generation: 1}
-	running := transcode.SubtitleParams{InputPath: input, StreamIndex: 2, Format: "srt", Generation: 1}
-	second := transcode.SubtitleParams{InputPath: input, StreamIndex: 3, Format: "srt", Generation: 1}
+	done := transcode.SubtitleParams{Input: mediafile.Local(input), StreamIndex: 1, Format: "srt", Generation: 1}
+	running := transcode.SubtitleParams{Input: mediafile.Local(input), StreamIndex: 2, Format: "srt", Generation: 1}
+	second := transcode.SubtitleParams{Input: mediafile.Local(input), StreamIndex: 3, Format: "srt", Generation: 1}
 	if err := os.WriteFile(proceed, nil, 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -434,7 +435,7 @@ func TestClosingStopsTheExtractionWithoutLeavingAProcessOrAPartialFile(t *testin
 		t.Fatal(err)
 	}
 	t.Cleanup(m.Close)
-	p := transcode.SubtitleParams{InputPath: subtitleSource(t, dir), StreamIndex: 2, Format: "srt", Generation: 1}
+	p := transcode.SubtitleParams{Input: mediafile.Local(subtitleSource(t, dir)), StreamIndex: 2, Format: "srt", Generation: 1}
 	if _, err := m.ExtractSubtitle(context.Background(), p); !errors.Is(err, transcode.ErrBusy) {
 		t.Fatalf("detached extraction: %v", err)
 	}
@@ -478,7 +479,7 @@ func TestSubtitleExtractionTimeoutFailsAndTheRepeatHearsIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(m.Close)
-	p := transcode.SubtitleParams{InputPath: subtitleSource(t, dir), StreamIndex: 2, Format: "srt", Generation: 1}
+	p := transcode.SubtitleParams{Input: mediafile.Local(subtitleSource(t, dir)), StreamIndex: 2, Format: "srt", Generation: 1}
 	if _, err := m.ExtractSubtitle(context.Background(), p); !errors.Is(err, transcode.ErrBusy) {
 		t.Fatalf("detached extraction: %v", err)
 	}
@@ -494,5 +495,74 @@ func TestSubtitleExtractionTimeoutFailsAndTheRepeatHearsIt(t *testing.T) {
 	files, err := os.ReadDir(filepath.Join(dir, "work", "subtitles"))
 	if err != nil || len(files) != 0 {
 		t.Fatalf("partial files survived: %v %v", files, err)
+	}
+}
+
+// Een uitgepakt spoor neemt zijn kop letterlijk uit de media over. Begint die als
+// een lijst met verwijzingen, dan komt het spoor niet bij het inbrandfilter.
+func TestBurnRefusesASubtitleThatIsAReferenceList(t *testing.T) {
+	video := source(t)
+	dir := t.TempDir()
+	events := "[Script Info]\nScriptType: v4.00+\n\n[Events]\nFormat: Layer, Start, End, Style, Text\nDialogue: 0,0:00:00.00,0:00:05.00,Default,hallo\n"
+	m, err := transcode.New(transcode.Options{Dir: filepath.Join(dir, "work"), Max: 2, StartTimeout: 30 * time.Second, SubtitleWait: 30 * time.Second})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(m.Close)
+	for name, header := range map[string]string{"gewoon": "", "lijst": "#EXTM3U\n#EXT-X-TARGETDURATION:4\n#EXTINF:4,\nander.ts\n#EXT-X-ENDLIST\n"} {
+		ass, film := filepath.Join(dir, name+".ass"), filepath.Join(dir, name+".mkv")
+		if err := os.WriteFile(ass, []byte(header+events), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if out, err := exec.Command("ffmpeg", "-v", "error", "-y", "-i", video, "-f", "ass", "-i", ass, "-map", "0", "-map", "1:0", "-c", "copy", film).CombinedOutput(); err != nil {
+			t.Fatalf("mux: %v %s", err, out)
+		}
+		cached, err := m.ExtractSubtitle(context.Background(), transcode.SubtitleParams{User: id.New(), Input: mediafile.Local(film), StreamIndex: 2, Format: "ass"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if raw, err := os.ReadFile(cached); err != nil || !strings.HasPrefix(string(raw), header) {
+			t.Fatalf("%s: de kop kwam niet mee, dus deze test bewijst niets: %q %v", name, raw, err)
+		}
+		p := params(film, transcode.ModeTranscode)
+		p.Job.SubtitlePath = cached
+		_, err = m.Start(context.Background(), p)
+		if header == "" && err != nil {
+			t.Errorf("gewone ondertitel: %v", err)
+		}
+		if header != "" && (!errors.Is(err, transcode.ErrFailed) || !strings.Contains(err.Error(), "geen leesbare tekst")) {
+			t.Errorf("lijst als ondertitel: %v", err)
+		}
+	}
+}
+
+// Losse ondertitelbestanden gaan door dezelfde uitpakker als ingesloten sporen.
+func TestLooseSubtitleFilesAreReadInTheirOwnFormat(t *testing.T) {
+	if _, err := exec.LookPath("ffmpeg"); err != nil {
+		t.Skip("ffmpeg ontbreekt")
+	}
+	dir := t.TempDir()
+	srt := filepath.Join(dir, "bron.srt")
+	if err := os.WriteFile(srt, []byte("1\n00:00:01,000 --> 00:00:02,000\nhallo\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	m, err := transcode.New(transcode.Options{Dir: filepath.Join(dir, "work"), Max: 1, SubtitleWait: 30 * time.Second})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(m.Close)
+	for format, muxer := range map[string]string{"srt": "srt", "ass": "ass", "ssa": "ass", "vtt": "webvtt"} {
+		name := filepath.Join(dir, "los."+format)
+		if out, err := exec.Command("ffmpeg", "-v", "error", "-y", "-i", srt, "-f", muxer, name).CombinedOutput(); err != nil {
+			t.Fatalf("%v %s", err, out)
+		}
+		cached, err := m.ExtractSubtitle(context.Background(), transcode.SubtitleParams{User: id.New(), Input: mediafile.Local(name), Format: format})
+		if err != nil {
+			t.Errorf("%s: %v", format, err)
+			continue
+		}
+		if raw, _ := os.ReadFile(cached); !strings.Contains(string(raw), "hallo") {
+			t.Errorf("%s: %q", format, raw)
+		}
 	}
 }

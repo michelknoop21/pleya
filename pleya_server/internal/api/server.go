@@ -22,6 +22,7 @@ import (
 	"github.com/edde746/plezy/pleya_server/internal/id"
 	"github.com/edde746/plezy/pleya_server/internal/jobs"
 	"github.com/edde746/plezy/pleya_server/internal/logging"
+	"github.com/edde746/plezy/pleya_server/internal/mediafile"
 	"github.com/edde746/plezy/pleya_server/internal/memory"
 	"github.com/edde746/plezy/pleya_server/internal/metadata"
 	"github.com/edde746/plezy/pleya_server/internal/metrics"
@@ -72,7 +73,7 @@ type Options struct {
 	// omzetting, dan zegt een tweede analyse van de bron of het bestand stuk is
 	// of de omzetter. Nil maakt geen onderscheid.
 	Prober interface {
-		Probe(ctx context.Context, path string) (*ffprobe.Result, error)
+		Probe(ctx context.Context, src mediafile.Source) (*ffprobe.Result, error)
 	}
 
 	// Metrics telt de gekozen leveringswijze per afspeelplan (S24.3). Nil telt niet.

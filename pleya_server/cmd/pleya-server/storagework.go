@@ -27,6 +27,13 @@ func storageRecheckHandler(store *catalog.Store, cfg *config.Config, log *slog.L
 		}
 
 		for _, loc := range locations {
+			// Een root die de server niet opent, meet hij ook niet: de meting
+			// kijkt op naam en schrijft een proefbestand.
+			if rootRefused(cfg, loc.RootPath) {
+				log.Warn("root ligt niet binnen een mediamap of is zelf een koppeling; niet gemeten, bestaande meting behouden",
+					slog.String("root", loc.RootPath))
+				continue
+			}
 			info := mounts.Inspect(loc.RootPath)
 			if !info.Exists {
 				// Een tijdelijk losgekoppelde NAS-share is geen nieuwe meting. De

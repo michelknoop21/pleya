@@ -182,10 +182,11 @@ func TestSubtitleBurnUsesAControlledFilterFilename(t *testing.T) {
 }
 
 // Een aanvraag zonder startpositie geeft byte voor byte de argumenten van vóór
-// dat veld. De lijsten hieronder zijn uitgeschreven en niet afgeleid, zodat een
+// dat veld, met alleen de begrenzing van de formaten erbij. De lijsten hieronder zijn uitgeschreven en niet afgeleid, zodat een
 // wijziging aan het pad zonder startpositie hier zichtbaar wordt.
 func TestZonderStartpositieZijnDeArgumentenByteVoorByteGelijk(t *testing.T) {
 	kop := []string{"-nostdin", "-hide_banner", "-loglevel", "error", "-fflags", "+genpts",
+		"-format_whitelist", "asf,ass,avi,flv,matroska,mov,mpeg,mpegts,mpegvideo,ogg,srt",
 		"-i", "/media/Film (2020)/Film.mkv", "-map", "0:v:0", "-map", "0:a:0?", "-sn", "-dn"}
 	staart := []string{"-f", "hls", "-hls_time", "4", "-hls_playlist_type", "event", "-hls_segment_type", "fmp4",
 		"-hls_flags", "independent_segments+temp_file", "-hls_fmp4_init_filename", "init.mp4",

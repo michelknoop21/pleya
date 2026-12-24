@@ -15,6 +15,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/edde746/plezy/pleya_server/internal/mediafile"
 )
 
 const cacheAdminSupported = false
@@ -140,7 +142,7 @@ func (r *Resizer) StatsContext(ctx context.Context) (int64, int, error) {
 	return size, files, ctx.Err()
 }
 func (r *Resizer) PurgeContext(context.Context) error { return errCacheAdminUnsupported }
-func (r *Resizer) run(ctx context.Context, src string, dir *cacheDir, name string, step int) error {
+func (r *Resizer) run(ctx context.Context, src mediafile.Source, dir *cacheDir, name string, step int) error {
 	random := make([]byte, 16)
 	if _, err := rand.Read(random); err != nil {
 		return err
@@ -152,7 +154,15 @@ func (r *Resizer) run(ctx context.Context, src string, dir *cacheDir, name strin
 	}
 	defer tmp.Close()
 	defer dir.Remove(tmpName)
-	cmd := exec.CommandContext(ctx, r.ffmpeg, "-v", "error", "-i", src, "-vf", fmt.Sprintf("scale=%d:-2:flags=lanczos", step), "-frames:v", "1", "-q:v", r.quality, "-f", "image2pipe", "-vcodec", "mjpeg", "pipe:1")
+	input, err := src.Open()
+	if err != nil {
+		return err
+	}
+	defer input.Close()
+	args := append([]string{"-v", "error"}, mediafile.FormatArgs(src.Rel)...)
+	args = append(args, "-i", mediafile.FirstInput(), "-vf", fmt.Sprintf("scale=%d:-2:flags=lanczos", step), "-frames:v", "1", "-q:v", r.quality, "-f", "image2pipe", "-vcodec", "mjpeg", "pipe:1")
+	cmd := exec.CommandContext(ctx, r.ffmpeg, args...)
+	mediafile.Input(cmd, input)
 	cmd.Stdout = tmp
 	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("ffmpeg: %w", err)

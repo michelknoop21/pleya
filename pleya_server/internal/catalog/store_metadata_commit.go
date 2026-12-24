@@ -34,6 +34,7 @@ func (s *Store) CommitMetadata(ctx context.Context, target MetadataTarget, c Met
 	if c.ItemID != target.ID {
 		return errors.New("metadata-publicatie hoort niet bij het gelockte item")
 	}
+	details, sidecar = limitedDetails(details), limitedDetails(sidecar)
 	var episodes []EpisodeMetadata
 	if details != nil {
 		episodes = details.Episodes

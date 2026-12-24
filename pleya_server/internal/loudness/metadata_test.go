@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/edde746/plezy/pleya_server/internal/loudness"
+	"github.com/edde746/plezy/pleya_server/internal/mediafile"
 	"github.com/edde746/plezy/pleya_server/internal/testsupport"
 )
 
@@ -19,7 +20,7 @@ func newTagReader() *loudness.TagReader {
 // bestaat is hier geen probleem.
 func TestReadOpusR128RejectsNonOpusWithoutTouchingDisk(t *testing.T) {
 	r := newTagReader()
-	_, err := r.ReadOpusR128(context.Background(), "/does/not/exist.mkv", 0, "aac")
+	_, err := r.ReadOpusR128(context.Background(), mediafile.Local("/does/not/exist.mkv"), 0, "aac")
 
 	var measureErr *loudness.MeasureError
 	if !errors.As(err, &measureErr) || measureErr.Reason != loudness.ReasonCodecNotAllowlisted {
@@ -33,7 +34,7 @@ func TestReadOpusR128ParsesTheGainTag(t *testing.T) {
 	testsupport.MakeVideo(t, path, 1, "-c:a", "libopus", "-metadata:s:a:0", "R128_TRACK_GAIN=-512")
 
 	r := newTagReader()
-	res, err := r.ReadOpusR128(context.Background(), path, 1, "opus")
+	res, err := r.ReadOpusR128(context.Background(), mediafile.Local(path), 1, "opus")
 	if err != nil {
 		t.Fatalf("ReadOpusR128: %v", err)
 	}
@@ -51,7 +52,7 @@ func TestReadOpusR128MissingTagIsRejected(t *testing.T) {
 	testsupport.MakeVideo(t, path, 1, "-c:a", "libopus")
 
 	r := newTagReader()
-	_, err := r.ReadOpusR128(context.Background(), path, 1, "opus")
+	_, err := r.ReadOpusR128(context.Background(), mediafile.Local(path), 1, "opus")
 
 	var measureErr *loudness.MeasureError
 	if !errors.As(err, &measureErr) || measureErr.Reason != loudness.ReasonTagMissing {
@@ -65,7 +66,7 @@ func TestReadOpusR128UnparsableTagIsRejected(t *testing.T) {
 	testsupport.MakeVideo(t, path, 1, "-c:a", "libopus", "-metadata:s:a:0", "R128_TRACK_GAIN=niet-een-getal")
 
 	r := newTagReader()
-	_, err := r.ReadOpusR128(context.Background(), path, 1, "opus")
+	_, err := r.ReadOpusR128(context.Background(), mediafile.Local(path), 1, "opus")
 
 	var measureErr *loudness.MeasureError
 	if !errors.As(err, &measureErr) || measureErr.Reason != loudness.ReasonTagUnparsable {

@@ -354,7 +354,9 @@ func (r *Runner) one(ctx context.Context, t catalog.MetadataTarget, st *RoundSta
 		st.SidecarApplied++
 	}
 	for _, a := range prepared {
-		if a.previous != "" && a.previous != a.row.FileName {
+		// previous komt uit de database: alleen een kale bestandsnaam wijst
+		// naar een bestand in de cachemap.
+		if catalog.CacheFileName(a.previous) && a.previous != a.row.FileName {
 			_ = os.Remove(filepath.Join(r.cacheDir, "artwork", a.previous))
 		}
 	}

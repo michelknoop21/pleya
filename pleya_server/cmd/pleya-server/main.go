@@ -112,7 +112,7 @@ func run() int {
 	startup.Info("database geconfigureerd, verbinding wordt lui opgebouwd")
 
 	ready := &readiness{db: pool}
-	catalogStore, authStore := openStores(pool)
+	catalogStore, authStore := openStores(pool, cfg)
 	startedAt := time.Now().UTC()
 
 	// De ondertekensleutel leeft alleen in de eigen persistente /config, met
@@ -188,6 +188,7 @@ func run() int {
 		startup.Error("bibliotheken voor scanplanning lezen", slog.String("error", err.Error()))
 		return config.ExitConfig
 	}
+	warnRootsOutsideMounts(ctx, catalogStore, cfg, startup)
 
 	prober := ffprobe.New(cfg.FFprobePath, cfg.FFprobeTimeout)
 	var ffprobeStatus api.FFprobeStatus
@@ -202,12 +203,7 @@ func run() int {
 		startup.Info("ffprobe gereed", slog.String("version", ffprobeVersion))
 	}
 
-	sc := scanner.New(scanner.Options{
-		Store:       catalogStore,
-		Prober:      prober,
-		Logger:      logging.Component(log, "scanner"),
-		Concurrency: cfg.JobWorkers,
-	})
+	sc := scanner.New(scannerOptions(cfg, catalogStore, prober, logging.Component(log, "scanner")))
 
 	runner := jobs.New(jobs.Options{
 		Pool:     pool,
@@ -283,7 +279,7 @@ func run() int {
 		metadataName = metadata.ProviderTMDB
 	}
 	mdRunner := metadata.NewRunner(catalogStore, metadataProvider,
-		metadataName, cfg.CacheDir, logging.Component(log, "metadata")).WithSidecar(metadata.FSSidecar{})
+		metadataName, cfg.CacheDir, logging.Component(log, "metadata")).WithSidecar(mediaSidecar(cfg))
 	go func() { defer workers.Done(); mdRunner.Run(workCtx, scanned, 6*time.Hour) }()
 	startup.Info("metadata-bron aan", slog.String("provider", metadataName), slog.String("language", cfg.MetadataLanguage))
 	go func() { defer workers.Done(); runner.Run(workCtx) }()
@@ -600,10 +596,9 @@ func startTranscoder(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool
 	} else {
 		startup.Info("omzetten met hardwareversnelling", slog.String("accel", string(hw.Accel)), slog.String("node", hw.Node))
 	}
-	m, err := transcode.New(transcode.Options{
-		FFmpegPath: cfg.FFmpegPath, FFprobePath: cfg.FFprobePath, Dir: cfg.TranscodeDir, Max: cfg.TranscodeMaxSessions,
-		HW: hw.Accel, RenderNode: hw.Node, HWReason: hw.Reason, Recorder: transcode.NewStore(pool), Log: log,
-	})
+	o := transcodeOptions(cfg)
+	o.HW, o.RenderNode, o.HWReason, o.Recorder, o.Log = hw.Accel, hw.Node, hw.Reason, transcode.NewStore(pool), log
+	m, err := transcode.New(o)
 	if err != nil {
 		startup.Warn("omzetten staat uit", slog.String("error", err.Error()))
 		return nil

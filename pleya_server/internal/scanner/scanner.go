@@ -7,7 +7,7 @@ import (
 	"io/fs"
 	"log/slog"
 	"os"
-	"path"
+	"strings"
 	"sync"
 	"time"
 
@@ -15,12 +15,13 @@ import (
 	"github.com/edde746/plezy/pleya_server/internal/ffprobe"
 	"github.com/edde746/plezy/pleya_server/internal/id"
 	"github.com/edde746/plezy/pleya_server/internal/jobs"
+	"github.com/edde746/plezy/pleya_server/internal/mediafile"
 	"github.com/edde746/plezy/pleya_server/internal/nameparse"
 )
 
 // Prober is wat de scanner van ffprobe nodig heeft.
 type Prober interface {
-	Probe(ctx context.Context, path string) (*ffprobe.Result, error)
+	Probe(ctx context.Context, src mediafile.Source) (*ffprobe.Result, error)
 }
 
 // WalkFunc is de wandeling over één root, met dezelfde vorm als Walk.
@@ -36,6 +37,9 @@ type Options struct {
 	Prober      Prober
 	Logger      *slog.Logger
 	Concurrency int
+
+	// Mounts zijn de mediamappen van de beheerder; zie mediafile.Source.
+	Mounts []string
 
 	// Walk is de wandeling. Leeg betekent Walk uit dit pakket.
 	Walk WalkFunc
@@ -53,6 +57,12 @@ type Scanner struct {
 	concurrency   int
 	progressEvery time.Duration
 	walk          WalkFunc
+	mounts        []string
+}
+
+// source wijst een bestand van deze root aan.
+func (s *Scanner) source(root catalog.StorageLocation, rel string) mediafile.Source {
+	return mediafile.Source{Mounts: s.mounts, Root: root.RootPath, Rel: rel}
 }
 
 // New bouwt een scanner.
@@ -64,7 +74,9 @@ func New(opts Options) *Scanner {
 		opts.ProgressEvery = 5 * time.Second
 	}
 	if opts.Walk == nil {
-		opts.Walk = Walk
+		opts.Walk = func(ctx context.Context, root string, onEntry func(Entry) error, onProblem func(string, error)) error {
+			return walkIn(ctx, mediafile.Source{Mounts: opts.Mounts, Root: root}, onEntry, onProblem)
+		}
 	}
 	return &Scanner{
 		store:         opts.Store,
@@ -73,6 +85,7 @@ func New(opts Options) *Scanner {
 		concurrency:   opts.Concurrency,
 		progressEvery: opts.ProgressEvery,
 		walk:          opts.Walk,
+		mounts:        opts.Mounts,
 	}
 }
 
@@ -260,12 +273,26 @@ func (s *Scanner) scanRoot(ctx context.Context, lib catalog.Library, root catalo
 	// gemount is mag geen halve bibliotheek opruimen.
 	var entries []Entry
 	var walkProblems int64
+	var refused []string
 	walkErr := s.walk(ctx, root.RootPath, func(e Entry) error {
 		entries = append(entries, e)
 		stats.FilesSeen++
 		tracker.note(e.RelPath)
 		return nil
 	}, func(p string, err error) {
+		if mediafile.Refused(err) {
+			// Beleid en geen gat in de waarneming: het pad is gezien en wordt niet
+			// gelezen. De rij van een eerder bekend bestand blijft staan, met de
+			// kijkstatus eraan, zodat de beheerder het kan herstellen; openen wordt
+			// geweigerd zolang de koppeling er zo staat.
+			rel := strings.TrimPrefix(strings.TrimPrefix(p, root.RootPath), "/")
+			refused = append(refused, rel)
+			stats.Errors++
+			stats.LastError = err.Error()
+			log.Warn("pad overgeslagen: het wijst buiten de bibliotheek of is geen gewoon bestand",
+				slog.String("root", root.RootPath), slog.String("path", rel), slog.String("error", err.Error()))
+			return
+		}
 		walkProblems++
 		stats.WalkProblems++
 		stats.Errors++
@@ -345,7 +372,7 @@ func (s *Scanner) scanRoot(ctx context.Context, lib catalog.Library, root catalo
 			slog.Int64("walk_problems", walkProblems),
 			slog.Int("paths_seen", len(seenPaths)))
 	} else {
-		missing, err := s.store.MarkMissing(ctx, root.ID, seenPaths, time.Now().UTC())
+		missing, err := s.store.MarkMissing(ctx, root.ID, append(seenPaths, refused...), time.Now().UTC())
 		if err != nil {
 			return err
 		}
@@ -422,7 +449,7 @@ func (s *Scanner) judge(root catalog.StorageLocation, index *catalog.FileIndex, 
 		// waarlangs een hernoeming nog te herkennen is. Hij wordt daar toch al
 		// voor elk bestand berekend, dus dat kost niets extra.
 		if !root.InodeTrusted {
-			sig, hashed, err := Signature(path.Join(root.RootPath, e.RelPath), e.Size)
+			sig, hashed, err := Signature(s.source(root, e.RelPath), e.Size)
 			if err != nil {
 				return c, err
 			}
@@ -453,7 +480,7 @@ func (s *Scanner) judge(root catalog.StorageLocation, index *catalog.FileIndex, 
 	// Komt de hash overeen, dan is het bestand *waarschijnlijk* ongewijzigd, en
 	// dat woord is het hele punt van hoofdstuk 7.2.
 	if c.signature == "" {
-		sig, hashed, err := Signature(path.Join(root.RootPath, e.RelPath), e.Size)
+		sig, hashed, err := Signature(s.source(root, e.RelPath), e.Size)
 		if err != nil {
 			return c, err
 		}
@@ -566,8 +593,7 @@ func (s *Scanner) processMedia(ctx context.Context, lib catalog.Library, root ca
 		go func() {
 			defer wg.Done()
 			for i := range work {
-				abs := path.Join(root.RootPath, media[i].entry.RelPath)
-				res, err := s.prober.Probe(ctx, abs)
+				res, err := s.prober.Probe(ctx, s.source(root, media[i].entry.RelPath))
 				results[i] = probeResult{index: i, result: res, err: err}
 			}
 		}()
@@ -643,6 +669,13 @@ func (s *Scanner) processMedia(ctx context.Context, lib catalog.Library, root ca
 			stats.LastError = res.err.Error()
 			log.Warn("analyse mislukt",
 				slog.String("path", c.entry.RelPath), slog.String("error", res.err.Error()))
+			// Niet te openen zegt iets over de schijf of de rechten en niets over de
+			// inhoud. De rij en haar versie blijven staan; de volgende ronde probeert
+			// het opnieuw.
+			var openErr *fs.PathError
+			if errors.As(res.err, &openErr) {
+				continue
+			}
 			// De versie die dit bestand loslaat kan een gestapelde versie zijn
 			// waar nog een ander deel aan hangt. Die duur is de som van de delen
 			// en klopt dus niet meer; hem meenemen in touchedVersions laat de

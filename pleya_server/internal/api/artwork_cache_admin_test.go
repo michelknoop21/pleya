@@ -8,6 +8,7 @@ import (
 	"github.com/edde746/plezy/pleya_server/internal/artwork"
 	"github.com/edde746/plezy/pleya_server/internal/id"
 	"github.com/edde746/plezy/pleya_server/internal/jobs"
+	"github.com/edde746/plezy/pleya_server/internal/mediafile"
 	"github.com/edde746/plezy/pleya_server/internal/testsupport"
 	"image"
 	"image/png"
@@ -356,7 +357,7 @@ func TestArtworkCacheAdminRunningPurgeCancellationReleasesQueuedReaders(t *testi
 	testsupport.MakeImage(t, src, 1200, 1800)
 	made := make(chan error, 1)
 	go func() {
-		f, err := resize.Open(context.Background(), src, "019a0000-0000-7000-8000-000000000001_1", 480)
+		f, err := resize.Open(context.Background(), mediafile.Local(src), "019a0000-0000-7000-8000-000000000001_1", 480)
 		if f != nil {
 			f.Close()
 		}
