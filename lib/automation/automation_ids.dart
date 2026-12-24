@@ -284,6 +284,10 @@ class AutomationIds {
   /// which destination is on show.
   static const String screenMyPleya = 'screen.my_pleya';
 
+  /// The Companion Remote on the device that controls: finding a receiver, or
+  /// the buttons once connected.
+  static const String screenCompanionRemote = 'screen.companion_remote';
+
   /// One tile on the Mijn Pleya hub. Instanceable, suffixed with the
   /// `TvMyPleyaSection.name` it opens (`my_pleya.tile[watchlist]`) — a name
   /// rather than an index, because the tile order changes with what the
@@ -1101,6 +1105,7 @@ class AutomationIds {
     {'id': seerrSearchInbox, 'role': 'button', 'instanceable': false},
     {'id': seerrDiscoverFilter, 'role': 'button', 'instanceable': true},
     {'id': screenMyPleya, 'role': 'screen', 'instanceable': false},
+    {'id': screenCompanionRemote, 'role': 'screen', 'instanceable': false},
     {'id': myPleyaTile, 'role': 'grid.item', 'instanceable': true},
     {'id': myPleyaSection, 'role': 'region', 'instanceable': true},
     {'id': myPleyaSectionContent, 'role': 'region', 'instanceable': true},

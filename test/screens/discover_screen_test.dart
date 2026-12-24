@@ -326,6 +326,28 @@ void main() {
     });
   });
 
+  // AN-8 (DEC-230): Mijn Pleya has a Companion Remote row on a phone only. This
+  // is the other half: the Home header keeps the button on a tablet, so every
+  // handheld has exactly one entry.
+  group('Companion Remote button in the Home header', () {
+    for (final (name, size, ratio, expected) in [
+      ('tablet', const Size(1024, 1366), 2.0, findsOneWidget),
+      ('phone', const Size(390, 844), 3.0, findsNothing),
+    ]) {
+      testWidgets(
+        '$name: ${expected == findsNothing ? 'absent' : 'present'}',
+        variant: const TargetPlatformVariant({TargetPlatform.iOS, TargetPlatform.android}),
+        (tester) async {
+          TvDetectionService.debugSetAppleTVOverride(false);
+          final harness = await _pumpTvDiscoverScreen(tester, size: size, devicePixelRatio: ratio);
+          addTearDown(harness.disposeAll);
+          await tester.pump(const Duration(seconds: 1));
+          expect(find.byTooltip(t.companionRemote.title), expected);
+        },
+      );
+    }
+  });
+
   // Fase-0 baseline for Pleya Unified TV 2026 (docs/tvos-unified-experience.md
   // hoofdstuk 27): this group locks in the existing Home-focus traversal that
   // fase 0 must not change before any unified-catalog work begins. It asserts

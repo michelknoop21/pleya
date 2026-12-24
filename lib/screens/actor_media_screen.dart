@@ -6,14 +6,23 @@ import '../media/media_backend.dart';
 import '../media/media_item.dart';
 import '../media/media_kind.dart';
 import '../media/media_server_client.dart';
+import '../mixins/deletion_aware.dart';
 import '../mixins/paginated_item_loader.dart';
+import '../mixins/refreshable.dart';
+import '../navigation/tv/tv_content_route_registry.dart';
+import '../navigation/tv/tv_navigation_coordinator.dart';
+import '../services/settings_service.dart';
+import '../utils/deletion_notifier.dart';
 import '../utils/app_logger.dart';
 import '../utils/error_message_utils.dart';
 import '../utils/media_navigation_helper.dart';
 import '../utils/media_server_http_client.dart';
 import '../utils/platform_detector.dart';
 import '../utils/provider_extensions.dart';
+import '../utils/snackbar_helper.dart';
 import '../widgets/desktop_app_bar.dart';
+import '../widgets/settings_builder.dart';
+import '../widgets/tv/tv_person_credit_card.dart';
 import '../widgets/optimized_media_image.dart';
 import '../utils/media_image_helper.dart';
 import '../i18n/strings.g.dart';
@@ -22,6 +31,24 @@ import 'focusable_detail_screen_mixin.dart';
 import '../mixins/grid_focus_node_mixin.dart';
 import '../focus/focusable_action_bar.dart';
 import 'tv/tv_person_screen.dart';
+
+/// Opens a person inside the TV shell, or returns null when there is none, as
+/// [openTvContentRoute] does. [build] gets the key through which the shell puts
+/// the remote back on the title that was opened.
+Future<Object?>? openTvPersonRoute({
+  required String serverId,
+  required String personId,
+  required ActorMediaScreen Function(Key? key) build,
+  TvFocusRestoreTarget? restoreTarget,
+}) {
+  final screenKey = GlobalKey();
+  return openTvContentRoute(
+    id: 'tvPerson_${serverId}_$personId',
+    builder: (_) => build(screenKey),
+    restoreTarget: restoreTarget,
+    screenKey: screenKey,
+  );
+}
 
 /// Screen to browse all media featuring a specific actor.
 class ActorMediaScreen extends StatefulWidget {
@@ -52,7 +79,9 @@ class _ActorMediaScreenState extends BaseMediaListDetailScreen<ActorMediaScreen>
     with
         GridFocusNodeMixin<ActorMediaScreen>,
         FocusableDetailScreenMixin<ActorMediaScreen>,
-        PaginatedItemLoader<MediaItem, ActorMediaScreen> {
+        PaginatedItemLoader<MediaItem, ActorMediaScreen>,
+        DeletionAware<ActorMediaScreen>
+    implements FocusableTab, TvFocusRestoreHost {
   static const int _pageSize = 200;
 
   /// Tracked separately from [PaginatedItemLoader]'s private loading state,
@@ -60,6 +89,36 @@ class _ActorMediaScreenState extends BaseMediaListDetailScreen<ActorMediaScreen>
   /// is fire-and-forget, so this is reset from [onPageLoaded] rather than
   /// awaited.
   bool _isLoadingMoreOnTv = false;
+
+  /// Titles that left the list, so a page asked for before one did is noticed.
+  int _removals = 0;
+
+  final _tvPersonKey = GlobalKey<TvPersonScreenState>();
+
+  /// Both answer the TV shell, which asks them through the route's screen key.
+  @override
+  void focusActiveTabIfReady() => _tvPersonKey.currentState?.focusEntry();
+
+  @override
+  bool restoreTvFocus(TvFocusRestoreTarget target) => _tvPersonKey.currentState?.focusItem(target.itemId) ?? false;
+
+  /// A title deleted from its menu or its own page leaves the TV grid at once.
+  /// The other platforms keep what they had.
+  @override
+  Set<String>? get deletionIds =>
+      PlatformDetector.isTV() ? {for (final item in loadedItems.values) item.id} : const <String>{};
+
+  @override
+  String? get deletionServerId => widget.serverId;
+
+  @override
+  void onDeletionEvent(DeletionEvent event) {
+    if (event.isDownloadOnly) return;
+    final index = loadedItems.entries.where((entry) => entry.value.id == event.itemId).firstOrNull?.key;
+    if (index == null) return;
+    _removals++;
+    setState(() => removeLoadedItemAndShift(index));
+  }
 
   @override
   void onPageLoaded(int start, List<MediaItem> items) {
@@ -97,8 +156,14 @@ class _ActorMediaScreenState extends BaseMediaListDetailScreen<ActorMediaScreen>
   MediaServerClient get _mediaClient => context.getMediaClientForServer(ServerId(widget.serverId));
 
   @override
-  Future<LibraryPage<MediaItem>> fetchPage(int start, int size, AbortController? abort) {
-    return _mediaClient.fetchPersonMediaPage(widget.personId, start: start, size: size, abort: abort);
+  Future<LibraryPage<MediaItem>> fetchPage(int start, int size, AbortController? abort) async {
+    final client = _mediaClient;
+    while (true) {
+      final removals = _removals;
+      final page = await client.fetchPersonMediaPage(widget.personId, start: start, size: size, abort: abort);
+      // A title deleted meanwhile moved every later one up: read it again.
+      if (!mounted || removals == _removals) return page;
+    }
   }
 
   @override
@@ -201,6 +266,22 @@ class _ActorMediaScreenState extends BaseMediaListDetailScreen<ActorMediaScreen>
   @override
   Widget build(BuildContext context) {
     if (PlatformDetector.isAppleTV()) return _buildTvPerson(context);
+    if (PlatformDetector.isTV()) {
+      // Android TV keeps what its old page had: Volledige tv-kaarten, the new
+      // badge, the unwatched count and the full spoken label.
+      return SettingsBuilder(
+        prefs: const [SettingsService.tvFullCardLayout, SettingsService.showUnwatchedCount],
+        builder: (context) => _buildTvPerson(
+          context,
+          imageOnlyCards: SettingsService.instance.read(SettingsService.tvFullCardLayout),
+          markers: TvPersonCreditMarkers(
+            newBadge: true,
+            unwatchedCount: SettingsService.instance.read(SettingsService.showUnwatchedCount),
+            fullLabel: true,
+          ),
+        ),
+      );
+    }
 
     return buildDetailScaffold(
       slivers: [
@@ -222,13 +303,17 @@ class _ActorMediaScreenState extends BaseMediaListDetailScreen<ActorMediaScreen>
   /// for what it deliberately leaves out. This screen keeps owning the data
   /// (paginated filmography); only presentation moves to the TV widget, the
   /// same split MOC-24's `CollectionDetailScreen._buildTvCollection` uses.
-  Widget _buildTvPerson(BuildContext context) {
-    // PaginatedItemLoader only ever fetches sequentially here (initial page,
-    // then `_loadMoreOnTv` appending at the end), so `loadedItems` is dense
-    // from 0 and this is never sparse.
-    final loadedList = [for (var i = 0; i < loadedItems.length; i++) loadedItems[i]!];
+  Widget _buildTvPerson(
+    BuildContext context, {
+    bool imageOnlyCards = false,
+    TvPersonCreditMarkers markers = const TvPersonCreditMarkers(),
+  }) {
+    // Pages are fetched in order, so this is everything, except right after a
+    // delete during a fetch: that leaves a gap, which `_loadMoreOnTv` fills.
+    final loadedList = [for (var i = 0; i < _denseCount; i++) loadedItems[i]!];
 
     return TvPersonScreen(
+      key: _tvPersonKey,
       actorName: widget.actorName,
       actorThumb: widget.actorThumb,
       characterName: widget.characterName,
@@ -240,13 +325,38 @@ class _ActorMediaScreenState extends BaseMediaListDetailScreen<ActorMediaScreen>
       client: _mediaClient,
       onRetry: loadItems,
       onLoadMore: _loadMoreOnTv,
-      onSelectItem: (item) => navigateToMediaItem(context, item, onRefresh: updateItem),
+      onSelectItem: _openOnTv,
+      onRefreshItem: updateItem,
+      imageOnlyCards: imageOnlyCards,
+      markers: markers,
     );
   }
 
+  Future<void> _openOnTv(MediaItem item) async {
+    final result = await navigateToMediaItem(
+      context,
+      item,
+      onRefresh: updateItem,
+      restoreTarget: TvFocusRestoreTarget(itemId: item.id),
+    );
+    if (result == MediaNavigationResult.unsupported && mounted) {
+      showAppSnackBar(context, t.messages.musicNotSupported);
+    }
+  }
+
+  /// How many titles are loaded from the start without a gap.
+  int get _denseCount {
+    var count = 0;
+    while (loadedItems.containsKey(count)) {
+      count++;
+    }
+    return count;
+  }
+
   void _loadMoreOnTv() {
-    if (_isLoadingMoreOnTv || loadedItems.length >= totalSize) return;
+    final next = _denseCount;
+    if (_isLoadingMoreOnTv || next >= totalSize) return;
     setState(() => _isLoadingMoreOnTv = true);
-    ensureIndexLoaded(loadedItems.length, pageSize: _pageSize);
+    ensureIndexLoaded(next, pageSize: _pageSize);
   }
 }

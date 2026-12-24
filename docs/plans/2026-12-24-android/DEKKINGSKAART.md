@@ -40,7 +40,7 @@ Die tests zijn niet bewaard; de bouwer maakt ze opnieuw als blijvende test.
 
 | Nr | Scherm | Apple TV | Android TV | Waar | Oordeel | Nodig |
 | --- | --- | --- | --- | --- | --- | --- |
-| T1 | Persoon | `TvPersonScreen`, zonder titelmenu | oud raster met app-balk en titelmenu | `actor_media_screen.dart:203` | Android moet mee | eerst het titelmenu, dan de poort naar `isTV` |
+| T1 | Persoon | `TvPersonScreen`, met titelmenu | hetzelfde scherm, met Volledige tv-kaarten, de Nieuw-markering en het aantal ongezien | `actor_media_screen.dart` | gedaan in AN-6a (PR #810) | toestelcontrole op beide tv's |
 | T2 | Collectie | `TvCollectionScreen` | oude lijst met knoppen, ook downloaden en synchronisatieregel, en het titelmenu | `collection_detail_screen.dart:145,152,262` | Android moet mee | eerst Omlaag, knoppen en titelmenu (K10), dan de poort |
 | T3 | Eerste inlog | `TvAuthView`, twee rijen en QR | twee kolommen, met extra knop Gebruik browser | `auth_screen.dart:264,453,510,558` | Android moet mee | poort naar `isTV`; de knop Gebruik browser vervalt (K1) |
 | T4 | Speler: hoofdstuk- of wachtrijstrook met Intro overslaan | focus blijft op de strook, Rechts gaat naar de knop; **daarna kan ook hier de bediening vastlopen** | knop pakt de focus meteen; daarna hetzelfde vastlopen | `markers.dart:101,113,287,296`, `navigation.dart:65,69`, `desktop_video_controls.dart:920,1031,1066,1068,1213`, `player_corner_offset.dart:64,136`, `video_controls.dart:1100`, `video_player_screen.dart:646` | Android moet mee | poorten samen naar `isTV`, en de terugweg van de knop herstellen op beide tv's |
@@ -71,7 +71,7 @@ Persoon en Collectie (K10).
 
 | Nr | Pijltjes | Bestaande tests | Risico |
 | --- | --- | --- | --- |
-| T1 | Proef op 960 x 540: Omlaag, Rechts en Omlaag lopen goed door het raster. Los geopend staat de focus nog nergens tot de eerste druk. OK ingedrukt houden doet op het nieuwe scherm niets | `test/screens/tv/tv_person_screen_test.dart` (inhoud, geen pijltjes) | Android TV verliest het titelmenu, zie hieronder. Geen tvOS-kanaal |
+| T1 | Proef op 960 x 540: Omlaag, Rechts en Omlaag lopen goed door het raster. Sinds AN-6a staat de focus na het laden op de eerste titel en opent OK ingedrukt houden het titelmenu | `test/screens/tv/tv_person_focus_test.dart` (afstandsbediening, beide maten) | Niets verloren. Geen tvOS-kanaal |
 | T2 | **Klopt niet, ook niet op Apple TV.** Proef: Omlaag vanaf Afspelen of Shuffle doet niets, want `_focusGridEntry()` in `tv_collection_screen.dart` is leeg terwijl de knop de toets wel opeist | `test/screens/tv/tv_collection_screen_test.dart`, `test/screens/collection_detail_screen_authority_test.dart` (geen pijltjes van knop naar raster) | Android TV verliest downloaden, de synchronisatieregel en het titelmenu; het nieuwe scherm kent die niet |
 | T3 | werkt in beide vormen | `test/screens/auth_screen_test.dart`, `test/screens/tv/tv_auth_view_test.dart`, `test/focus/secondary_action_focus_evidence_test.dart` | geen tvOS-kanaal. Proef: past op 960 x 540, maar loopt 65 pixels over bij tekstgrootte 1,3 |
 | T4 | Proef, beide tv's: staat de focus op de knop, dan zet Links, Omhoog of Rechts hem op de spelerlaag (`_releaseSkipMarkerFocus`, `markers.dart:301`). OK en alle pijlen doen dan niets; alleen Terug werkt nog. Direct op OK drukken gaat goed. **Apple TV heeft deze fout nu ook** | `test/widgets/video_controls/tv_skip_focus_test.dart`, alleen Apple TV en zonder deze terugweg; twee van de tien gevallen falen in Android TV-stand | alleen de poorten omzetten maakt de fout zeldzamer, niet weg. `desktop_video_controls.dart:920` moet mee: zonder die maat eindigt de knop op 960 x 540 twee punten boven de tijdlijn (gemeten in de review) |
@@ -88,7 +88,7 @@ beoordelen, downloaden en een externe speler, elk als de bron het kan.
 
 | Scherm | Nieuw scherm, nu op Apple TV | Bedoeld? | Voorstel |
 | --- | --- | --- | --- |
-| Persoon | geen menu; de kaart kan het aan, maar `tv_person_screen.dart` geeft niets mee | Nee, geen besluit gevonden. Het scherm somt op wat het bewust weglaat en noemt het menu niet; PB-14 en MOC-25 ook niet | gemis: herstellen op beide tv's (K9), in AN-6a |
+| Persoon | had geen menu; sinds AN-6a het bestaande titelmenu | Nee, geen besluit gevonden. Het scherm somt op wat het bewust weglaat en noemt het menu niet; PB-14 en MOC-25 ook niet | gemis: hersteld op beide tv's (K9), in AN-6a |
 | Collectie | alleen Verwijderen uit collectie, en alleen met beheerrecht | Deels. `tv_collection_item_card.dart` noemt het de enige actie die het contract houdt. PB-13 noemt die actie wel, maar sluit de andere niet uit | volledig menu op beide tv's (K10), in AN-6d |
 
 De tv-spec (hoofdstuk 23) laat bekeken, kijklijst en beoordelen in het titelmenu toe en maakt voor deze
@@ -199,6 +199,9 @@ toestellen gooien zulke pakketten dan weg.
 **Plek:** een rij naast Samen kijken in Mijn Pleya (`my_pleya_screen.dart:228`), op de
 Android-telefoon en de iPhone (K4). Tablet en iPad houden hun ingang in de oude startpagina. Op een TV zou die rij de omgekeerde rol openen; dat is eerder bewust niet gedaan (DECISIONS,
 "Pleya Remote is bewust níet meeverhuisd").
+
+**Stand:** gebouwd op 24 december 2026. De rij volgt `isPhone`, dezelfde grens als de startpagina, dus elk
+toestel in de hand heeft precies één ingang (`my_pleya_screen_test.dart`, `discover_screen_test.dart`). Nog niet op een toestel gezien.
 
 ## Bouwlijst
 

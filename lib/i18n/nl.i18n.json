@@ -107,7 +107,10 @@
     "skipVersion": "Deze versie overslaan",
     "viewRelease": "Bekijk release",
     "latestVersion": "Je hebt de nieuwste versie",
-    "checkFailed": "Kon niet controleren op updates"
+    "checkFailed": "Kon niet controleren op updates",
+    "downloadHint": "Ga in een browser naar ${address} en installeer de nieuwe versie over deze heen.",
+    "openDownloadPage": "Naar de downloadpagina",
+    "openDownloadPageFailed": "De pagina ging niet open. Ga zelf in een browser naar ${address}."
   },
   "settings": {
     "privacy": "Privacy",
@@ -1548,6 +1551,7 @@
   },
   "companionRemote": {
     "title": "Afstandsbediening",
+    "myPleyaSubtitle": "Bedien een tv of computer",
     "connectedTo": "Verbonden met ${name}",
     "unknownDevice": "Onbekend apparaat",
     "session": {
