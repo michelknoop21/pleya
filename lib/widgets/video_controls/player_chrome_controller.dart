@@ -60,7 +60,7 @@ class PlayerChromeController extends ChangeNotifier implements ValueListenable<b
     notifyListeners();
   }
 
-  /// Clearance above the normal Apple TV timeline/transport, excluding the
+  /// Clearance above the normal TV timeline/transport, excluding the
   /// adjacent title block. Kept separate from subtitle placement.
   double? get appleTvPromptClearance => _appleTvPromptClearance;
 

@@ -185,7 +185,7 @@ extension _VideoPlayerPlaybackPromptMethods on VideoPlayerScreenState {
 
     if (isKeyboardMode) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _showStillWatchingPrompt && !_appleTvContentStripOpen) {
+        if (mounted && _showStillWatchingPrompt && !_tvContentStripOpen) {
           _stillWatchingContinueFocusNode.requestFocus();
         }
       });
@@ -255,7 +255,7 @@ extension _VideoPlayerPlaybackPromptMethods on VideoPlayerScreenState {
 
   void _unfocusPlayerCardButton(FocusNode node) {
     node.unfocus(
-      disposition: _appleTvContentStripOpen ? UnfocusDisposition.previouslyFocusedChild : UnfocusDisposition.scope,
+      disposition: _tvContentStripOpen ? UnfocusDisposition.previouslyFocusedChild : UnfocusDisposition.scope,
     );
   }
 
