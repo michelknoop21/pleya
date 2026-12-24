@@ -371,7 +371,9 @@ De client is een aparte `claude -p`, niet jijzelf. Hij krijgt alleen een API-tok
    `fastlane notes build:471 platform:appletvos`. Build 471 bestaat niet voor de Mac; zonder `platform:` wacht
    de lane daar een half uur op en eindigt hij rood. Voor de nieuwe build hetzelfde, alleen voor de platforms
    die gelukt zijn (`ios`, `appletvos`, `osx`).
-4. **Apple TV.** Volg de skill `pleya-tvbuild` (`.claude/skills/pleya-tvbuild/SKILL.md`) vanaf dezelfde bron,
+4. **Apple TV.** *Noot van 24 december 2026: dit punt is geschiedenis en geldt niet meer. Toestelbuilds
+   gaan alleen nog via TestFlight (`docs/DECISIONS.md`, anker
+   `dec-xxx-altijd-testflight-en-ronde-zonder-michel`); doe het niet.* Volg de skill `pleya-tvbuild` (`.claude/skills/pleya-tvbuild/SKILL.md`) vanaf dezelfde bron,
    met een eigen, hoger buildnummer. Zet `scripts/pleya-heavy run --label tvbuild --` voor de `xcodebuild`.
    Doe de controles achteraf uit de skill. Vraag mij dan: open de app, kijk of Home normaal laadt en je nog
    ingelogd bent. Dat is geen acceptatie; vink geen registerrijen af.
