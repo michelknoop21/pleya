@@ -2109,6 +2109,7 @@ class _MainScreenState extends State<MainScreen>
     if (_isOverlaySheetOpen == open) return;
     _isOverlaySheetOpen = open;
     _updateTvosMenuPassthrough();
+    if (!open) WidgetsBinding.instance.addPostFrameCallback((_) => _offerPendingAndroidUpdate());
   }
 
   double _sideNavigationWidth(BuildContext context, {required bool alwaysExpanded}) {

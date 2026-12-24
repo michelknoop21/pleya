@@ -20,6 +20,7 @@ import 'package:pleya/utils/platform_detector.dart';
 import 'package:pleya/utils/video_player_route.dart';
 import 'package:pleya/widgets/dialog_action_button.dart';
 import 'package:pleya/widgets/notice/notice_controller.dart';
+import 'package:pleya/widgets/overlay_sheet.dart';
 
 import '../test_helpers/prefs.dart';
 import '../test_helpers/tv_main_screen_harness.dart';
@@ -161,6 +162,28 @@ void main() {
     await answerWith(tester, h, newer);
     expect(notice, findsNothing);
     expect(find.text(t.update.available, skipOffstage: false), findsNothing);
+    await finish(tester, h);
+  });
+
+  testWidgets('nor an open side panel: it shows once that closes', (tester) async {
+    final h = await pumpTvMainScreen(tester);
+    final host = tester
+        .widgetList<OverlaySheetHost>(find.byType(OverlaySheetHost))
+        .firstWhere((host) => host.onOpenChanged != null);
+    final panel = OverlaySheetController.of(tester.element(find.byWidget(host.child)));
+    unawaited(panel.show<void>(builder: (_) => const Text('paneel')));
+    await h.settle();
+    await answerWith(tester, h, newer);
+    expect(find.text('paneel'), findsOneWidget);
+    expect(notice, findsNothing);
+
+    panel.close();
+    await h.settle();
+    await tester.pump(const Duration(seconds: 1));
+    await h.settle();
+    expect(find.text('paneel'), findsNothing);
+    await h.settle();
+    expect(notice, findsOneWidget);
     await finish(tester, h);
   });
 

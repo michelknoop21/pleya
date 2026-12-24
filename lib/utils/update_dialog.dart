@@ -72,7 +72,7 @@ Future<void> showUpdateAvailableDialog(
             onPressed: () async {
               final url = Uri.parse(releaseUrl);
               if (downloadAddress != null) {
-                if (await _launched(url)) {
+                if (await openInBrowser(url)) {
                   if (dialogContext.mounted) Navigator.pop(dialogContext);
                 } else {
                   openFailed.value = true;
@@ -94,7 +94,8 @@ Future<void> showUpdateAvailableDialog(
   );
 }
 
-Future<bool> _launched(Uri url) async {
+/// Whether [url] opened. Without a browser, as on many a TV, Android throws.
+Future<bool> openInBrowser(Uri url) async {
   try {
     return await canLaunchUrl(url) && await launchUrl(url, mode: LaunchMode.externalApplication);
   } catch (_) {
