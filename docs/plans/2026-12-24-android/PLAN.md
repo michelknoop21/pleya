@@ -128,8 +128,10 @@ instellingen kwijt. Het oude bestand terugzetten op de pagina helpt alleen wie n
 - **Reden:** alle uitgaven sinds oktober gingen alleen naar Apple; Android heeft geen actuele build.
 - **Stroom:** app. De roadmap staat per stroom één bouwklus tegelijk toe, dus de punten gaan na
   elkaar. De eerste is AN-13, dan fase 1, 3 en 2.
-- **Wat ervoor wijkt:** de volgende pakketten van de app-stroom (A-03, A-04 en de speler) schuiven
-  op tot fase 1 tot en met 3 klaar zijn. Akkoord op dit plan is akkoord op die volgorde.
+- **Wat ervoor wijkt:** de speler (A-11 en A-12) en de restpunten van A-09 schuiven op tot fase 1
+  tot en met 3 klaar zijn. A-03 en A-04 zijn al gemerged. Het bewijs dat voor A-02 nog open staat
+  loopt gewoon door en gaat voor als het een fout oplevert, net als elke hotfix. Akkoord op dit plan
+  is akkoord op die volgorde.
 - **Afhankelijk van:** niets van Pleya Server, dus niet van bundel 2 of 3. Wel van het sleutelbestand.
 - **Verhouding tot REG-01:** AN-13 vult de rijen voor Android en Android TV; de rest van REG-01 blijft.
 
