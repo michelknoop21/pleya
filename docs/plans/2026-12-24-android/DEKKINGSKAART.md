@@ -226,6 +226,9 @@ die Apple TV raakt geldt:
 
 AN-6b raakt de speler, die in de roadmap als A-11/A-12 na dit plan komt. Hij staat hier omdat T4 de
 bediening laat vastlopen; de rest van de speler (T5 en T6) blijft daar.
+Stand 24 december 2026: gebouwd en met widgettests getoetst op beide tv's, nog niet op een toestel gezien;
+zie `PLR-SKIPSTRIP-1224` in de tvOS-correctieronde. Een vierde fout, dezelfde knop met alleen de balk in
+beeld, staat daar open als `PLR-SKIPBAR-1224` en wacht op Michel.
 
 ## Keuzes van Michel
 
