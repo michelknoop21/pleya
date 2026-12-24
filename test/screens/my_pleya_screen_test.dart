@@ -16,6 +16,7 @@ import 'package:pleya/profiles/profile_avatar.dart';
 import 'package:pleya/providers/offline_mode_provider.dart';
 import 'package:pleya/providers/seerr_provider.dart';
 import 'package:pleya/providers/watchlist_provider.dart';
+import 'package:pleya/screens/companion_remote/mobile_remote_screen.dart';
 import 'package:pleya/screens/my_pleya_screen.dart';
 import 'package:pleya/screens/profile/profile_switch_screen.dart';
 import 'package:pleya/services/seerr/seerr_client.dart';
@@ -345,6 +346,72 @@ void main() {
       await pumpScreen(tester, seerr: _IssueSeerr(), theme: ios);
       await tester.pumpAndSettle();
       expect(find.text(t.pleyaNotifications.title), findsNothing);
+    });
+  });
+
+  // AN-8 (DEC-230): a phone opens MobileHomeScreen, which has no remote button.
+  // A tablet still has that button in its Home header (discover_screen_test).
+  group('Companion Remote entry', () {
+    final android = monoTheme(dark: true).copyWith(platform: TargetPlatform.android);
+    final ios = monoTheme(dark: true).copyWith(platform: TargetPlatform.iOS);
+
+    Future<void> pumpAt(WidgetTester tester, ThemeData theme, Size size, double ratio, {bool offline = false}) async {
+      tester.view.physicalSize = size * ratio;
+      tester.view.devicePixelRatio = ratio;
+      addTearDown(tester.view.reset);
+      await pumpScreen(tester, theme: theme, offline: offline);
+    }
+
+    tearDown(() {
+      TvDetectionService.debugSetTVOverride(null);
+      TvDetectionService.debugSetIPhoneHardwareOverride(null);
+    });
+
+    for (final (name, theme, size, ratio, iPhone) in [
+      ('Android phone', android, const Size(412, 915), 2.625, false),
+      // The diagonal used to call this one a tablet (AN-2).
+      ('Android phone at density 1.875', android, const Size(384, 853), 1.875, false),
+      ('iPhone', ios, const Size(390, 844), 3.0, true),
+      ('iPhone at 2x', ios, const Size(414, 896), 2.0, true),
+    ]) {
+      testWidgets('$name: a row below Samen kijken opens the existing remote', (tester) async {
+        TvDetectionService.debugSetIPhoneHardwareOverride(iPhone);
+        await pumpAt(tester, theme, size, ratio);
+
+        final row = find.text(t.companionRemote.title);
+        expect(row, findsOneWidget);
+        expect(find.text(t.companionRemote.myPleyaSubtitle), findsOneWidget);
+        await tester.ensureVisible(row);
+        await tester.pumpAndSettle();
+        expect(tester.getTopLeft(row).dy, greaterThan(tester.getTopLeft(find.text(t.myPleya.watchTogether)).dy));
+
+        routes.pushed.clear();
+        await tester.tap(row);
+        expect(pushedScreen(tester), isA<MobileRemoteScreen>());
+      });
+    }
+
+    testWidgets('offline it stays, like Samen kijken', (tester) async {
+      await pumpAt(tester, android, const Size(412, 915), 2.625, offline: true);
+      expect(find.text(t.companionRemote.title), findsOneWidget);
+    });
+
+    for (final (name, theme, size, ratio) in [
+      ('Android tablet', android, const Size(800, 1280), 2.0),
+      ('iPad', ios, const Size(1024, 1366), 2.0),
+    ]) {
+      testWidgets('$name: no second entry beside the one on Home', (tester) async {
+        await pumpAt(tester, theme, size, ratio);
+        expect(find.text(t.myPleya.watchTogether), findsOneWidget);
+        expect(find.text(t.companionRemote.title), findsNothing);
+      });
+    }
+
+    testWidgets('a TV gets no row: it is the receiver, not the remote', (tester) async {
+      TvDetectionService.debugSetTVOverride(true);
+      await pumpAt(tester, android, const Size(960, 540), 2);
+      expect(find.text(t.myPleya.watchTogether), findsOneWidget);
+      expect(find.text(t.companionRemote.title), findsNothing);
     });
   });
 

@@ -197,6 +197,9 @@ toestellen gooien zulke pakketten dan weg.
 Android-telefoon en de iPhone (K4). Tablet en iPad houden hun ingang in de oude startpagina. Op een TV zou die rij de omgekeerde rol openen; dat is eerder bewust niet gedaan (DECISIONS,
 "Pleya Remote is bewust níet meeverhuisd").
 
+**Stand:** gebouwd op 24 december 2026. De rij volgt `isPhone`, dezelfde grens als de startpagina, dus elk
+toestel in de hand heeft precies één ingang (`my_pleya_screen_test.dart`, `discover_screen_test.dart`). Nog niet op een toestel gezien.
+
 ## Bouwlijst
 
 Eén PR per regel, in deze volgorde. Overal: een test in Android TV- of Android-stand die zonder de
