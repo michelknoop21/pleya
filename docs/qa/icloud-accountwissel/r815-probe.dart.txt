@@ -1,0 +1,114 @@
+import 'dart:async';
+import 'dart:convert';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pleya/profiles/profile.dart';
+import 'package:pleya/services/settings_service.dart';
+import 'package:pleya/services/preferences/preference_mutation.dart';
+import 'package:pleya/services/preferences/preference_reconcile_scheduler.dart';
+import 'package:pleya/services/preferences/preference_sync_coordinator.dart';
+import 'package:pleya/services/preferences/preference_sync_status.dart';
+import 'package:pleya/services/preferences/preference_transport.dart';
+import '../../test_helpers/prefs.dart';
+import 'fake_transport.dart';
+
+class T extends FakeTransport {
+  Completer<void>? gate;
+  @override
+  Future<bool> isAvailable() async {
+    final a = available; // answer fixed when asked
+    await gate?.future;
+    return a;
+  }
+}
+
+String rec(String type, Object v, int t, String d) => json.encode({'type': type, 'value': v, 't': t, 'd': d});
+Object? val(T t, String k) => (json.decode(t.store[k]!) as Map)['value'];
+const lang = 'pleya_profile_language_preferences';
+const s1 = 'plex-home-plex.e434272903092b4e-f870c16b61268c50';
+const s2 = 'plex-home-plex.e434272903092b4e-a870c16b61268c51';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late SettingsService settings;
+  late T t;
+  var on = true;
+  Future<PreferenceSyncCoordinator> build({bool refresh = true}) async {
+    resetSharedPreferencesForTest();
+    SettingsService.resetForTesting();
+    on = true;
+    settings = await SettingsService.getInstance();
+    t = T();
+    final c = PreferenceSyncCoordinator(
+      prefs: settings.prefs,
+      activeProfileId: () => plexHomeProfileId(accountConnectionId: 'conn', homeUserUuid: '6f1d2b3c-4e5a-4b7c-8d9e-0f1a2b3c4d5e'),
+      enabled: () => on, deviceId: 'mac', transport: t);
+    if (refresh) await c.refreshAvailability();
+    return c;
+  }
+  const change = RemotePreferenceChange(reason: RemoteChangeReason.accountChanged);
+
+  test('P1 plain setting edited while the account change waits', () async {
+    final c = await build();
+    final k = c.cloudKeyFor('subtitle_font_size')!;
+    t.store[k] = rec('int', 30, 1000, 'other');
+    t.gate = Completer();
+    final h = c.handleRemoteChange(change);
+    await settings.prefs.setInt('subtitle_font_size', 47);
+    await c.apply(PreferenceMutation.set('subtitle_font_size', 47));
+    t.gate!.complete();
+    await h;
+    print('RESULT P1 local=${settings.prefs.getInt('subtitle_font_size')} store=${val(t, k)}');
+    expect(settings.prefs.getInt('subtitle_font_size'), 47);
+  });
+
+  test('P2 merge send queued behind a waiting turn, then account change', () async {
+    final c = await build();
+    final k = c.cloudKeyFor(lang)!;
+    final a = json.encode({s1: {'audio': 'nl', 'u': 5000}});
+    await settings.prefs.setString(lang, a);
+    await c.apply(PreferenceMutation.set(lang, a));
+    t.gate = Completer();
+    final fg = c.requestReconcile(ReconcileTrigger.foreground);
+    await pumpEventQueue();
+    final edited = json.encode({s1: {'audio': 'nl', 'u': 5000}, s2: {'audio': 'de', 'u': 6000}});
+    await settings.prefs.setString(lang, edited);
+    final send = c.apply(PreferenceMutation.set(lang, edited)); // passes the gate, queued
+    await pumpEventQueue();
+    t.store..clear()..[k] = rec('string', json.encode({s1: {'audio': 'en', 'u': 1000}}), 1000, 'other');
+    final h = c.handleRemoteChange(change);
+    t.gate!.complete();
+    await fg; await send; await h; await pumpEventQueue();
+    print('RESULT P2 store=${val(t, k)} local=${settings.prefs.getString(lang)}');
+    expect((json.decode(val(t, k)! as String) as Map)[s1], {'audio': 'en', 'u': 1000});
+  });
+
+  test('P3 switched on, answer not in: status disabled lets a write through as ready', () async {
+    final c = await build(refresh: false);
+    t..available = false..gate = Completer();
+    final asking = c.refreshAvailability();
+    await settings.prefs.setInt('subtitle_font_size', 47);
+    await c.apply(PreferenceMutation.set('subtitle_font_size', 47));
+    print('RESULT P3 writes=${t.writes} av=${c.status.value.availability} last=${c.status.value.lastSuccess != null}');
+    final w = t.writes.length;
+    t.gate!.complete(); await asking;
+    expect(w, 0);
+  });
+
+  test('P4 account turn times out, sends stay held until the next trigger', () async {
+    final c = await build();
+    c.turnTimeout = const Duration(milliseconds: 50);
+    final k = c.cloudKeyFor('subtitle_font_size')!;
+    t.store[k] = rec('int', 30, 1000, 'other');
+    // first question fast, second (inside the turn) hangs
+    final h = c.handleRemoteChange(change);
+    t.gate = Completer();
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    t.gate!.complete(); await h; t.gate = null;
+    await settings.prefs.setInt('subtitle_font_size', 47);
+    await c.apply(PreferenceMutation.set('subtitle_font_size', 47));
+    print('RESULT P4 status=${c.status.value.availability} store=${val(t, k)}');
+    await c.requestReconcile(ReconcileTrigger.foreground);
+    print('RESULT P4 after foreground local=${settings.prefs.getInt('subtitle_font_size')} store=${val(t, k)}');
+    expect(settings.prefs.getInt('subtitle_font_size'), 47);
+  });
+}

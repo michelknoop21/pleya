@@ -1,0 +1,34 @@
+diff --git a/lib/services/preferences/preference_sync_coordinator.dart b/lib/services/preferences/preference_sync_coordinator.dart
+index 1d12330d6..d4231ff40 100644
+--- a/lib/services/preferences/preference_sync_coordinator.dart
++++ b/lib/services/preferences/preference_sync_coordinator.dart
+@@ -162,7 +162,7 @@ class PreferenceSyncCoordinator {
+     final stampKey = _keys.stampKeyFor(baseKey);
+     if (mutation.stampsUserChange && PreferenceSyncPolicyRegistry.maySync(baseKey)) {
+       _revisionStore.stampUserChange(stampKey, removed: mutation.operation == PreferenceOperation.remove);
+-      if (_accountChangePending) _accountChange.chosen.add(stampKey);
++      if (_accountChangePending && !_signedOut) _accountChange.chosen.add(stampKey);
+     }
+ 
+     if (!_enabled()) return;
+@@ -365,6 +365,7 @@ class PreferenceSyncCoordinator {
+   /// Counts account changes, so work that started before one can tell, also
+   /// when the change was handled in the meantime or was followed by another.
+   int _accountGeneration = 0;
++  bool _signedOut = false;
+ 
+   /// The open change. One switch can be announced twice, by the account and by
+   /// the store, so another announcement while it is open keeps what was chosen
+@@ -458,6 +459,12 @@ class PreferenceSyncCoordinator {
+       _setStatus(status.value.switchedOff());
+       return;
+     }
++    if (!available) {
++      _signedOut = true;
++    } else if (_signedOut) {
++      _signedOut = false;
++      if (_accountChangePending) _accountChange = (at: DateTime.now().millisecondsSinceEpoch, chosen: {});
++    }
+     _setStatus(
+       status.value.copyWith(
+         availability: available ? PreferenceSyncAvailability.ready : PreferenceSyncAvailability.unavailable,

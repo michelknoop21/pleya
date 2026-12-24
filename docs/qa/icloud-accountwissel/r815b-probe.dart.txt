@@ -1,0 +1,155 @@
+import 'dart:async';
+import 'dart:convert';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pleya/profiles/profile.dart';
+import 'package:pleya/services/settings_service.dart';
+import 'package:pleya/services/preferences/preference_mutation.dart';
+import 'package:pleya/services/preferences/preference_reconcile_scheduler.dart';
+import 'package:pleya/services/preferences/preference_sync_coordinator.dart';
+import 'package:pleya/services/preferences/preference_transport.dart';
+import '../../test_helpers/prefs.dart';
+import 'fake_transport.dart';
+
+class T extends FakeTransport {
+  Completer<void>? gate;
+  int asked = 0;
+  @override
+  Future<bool> isAvailable() async { asked++; final a = available; await gate?.future; return a; }
+}
+String rec(String type, Object v, int t, String d) => json.encode({'type': type, 'value': v, 't': t, 'd': d});
+const sub = 'subtitle_font_size', seek = 'seek_time_small';
+const change = RemotePreferenceChange(reason: RemoteChangeReason.accountChanged);
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late SettingsService settings;
+  late T t;
+  late PreferenceSyncCoordinator c;
+  var on = true;
+  Object? val(String k) => t.store[k] == null ? null : (json.decode(t.store[k]!) as Map)['value'];
+  Future<void> build() async {
+    resetSharedPreferencesForTest();
+    SettingsService.resetForTesting();
+    on = true;
+    settings = await SettingsService.getInstance();
+    t = T();
+    c = PreferenceSyncCoordinator(prefs: settings.prefs,
+      activeProfileId: () => plexHomeProfileId(accountConnectionId: 'conn', homeUserUuid: '6f1d2b3c-4e5a-4b7c-8d9e-0f1a2b3c4d5e'),
+      enabled: () => on, deviceId: 'mac', transport: t, isServerIdPortable: (id) => id == 'plex');
+    await c.refreshAvailability();
+  }
+  Future<void> choose(String k, Object v) async {
+    if (v is int) await settings.prefs.setInt(k, v);
+    if (v is String) await settings.prefs.setString(k, v);
+    await c.apply(PreferenceMutation.set(k, v));
+  }
+  void sw(Map<String, String> m) => t.store..clear()..addAll(m);
+  String k(String b) => c.cloudKeyFor(b)!;
+  void show(String n) => print('RESULT $n sub=${settings.prefs.getInt(sub)}/${val(k(sub))} seek=${settings.prefs.getInt(seek)}/${val(k(seek))} status=${c.status.value.state}');
+
+  for (final how in ['foreground first', 'initialSync first', 'accountChanged first']) {
+    test('S sign-out, choice while signed out, sign in to B: $how', () async {
+      await build();
+      await choose(sub, 35);
+      t.available = false;
+      await c.handleRemoteChange(change); // signed out
+      await choose(sub, 47);
+      t.available = true;
+      sw({k(sub): rec('int', 30, 1000, 'other')});
+      if (how.startsWith('fore')) await c.requestReconcile(ReconcileTrigger.foreground);
+      if (how.startsWith('init')) await c.handleRemoteChange(RemotePreferenceChange(reason: RemoteChangeReason.initialSync, changedKeys: [k(sub)]));
+      await c.handleRemoteChange(change);
+      show('S $how');
+      expect(val(k(sub)), 30);
+    });
+  }
+
+  test('S hidden list signed out, sign in to B via foreground', () async {
+    await build();
+    final l = 'user_${c.activeUserScope}_hidden_libraries';
+    await choose(l, json.encode(['plex:1']));
+    t.available = false; await c.handleRemoteChange(change);
+    await choose(l, json.encode(['plex:1', 'plex:2']));
+    t.available = true; sw({k(l): rec('string', json.encode(['plex:9']), 1000, 'other')});
+    await c.requestReconcile(ReconcileTrigger.foreground); await c.handleRemoteChange(change);
+    print('RESULT S hidden store=${val(k(l))}');
+    expect(val(k(l)), json.encode(['plex:9']));
+  });
+
+  test('ABA before/during/after', () async {
+    await build();
+    await choose(sub, 35); await choose(seek, 15);
+    final a = Map.of(t.store);
+    final b = {k(sub): rec('int', 30, 1000, 'other'), k(seek): rec('int', 5, 1000, 'other')};
+    sw(b); t.gate = Completer();
+    final h = c.handleRemoteChange(change); await pumpEventQueue();
+    await choose(sub, 47);
+    t.gate!.complete(); t.gate = null; await h;
+    show('ABA in B'); expect([val(k(sub)), val(k(seek))], [47, 5]);
+    sw(a); t.gate = Completer();
+    final h2 = c.handleRemoteChange(change); await pumpEventQueue();
+    t.gate!.complete(); t.gate = null; await h2;
+    show('ABA back in A'); expect([val(k(sub)), val(k(seek)), settings.prefs.getInt(sub)], [35, 15, 35]);
+    await choose(sub, 60); expect(val(k(sub)), 60);
+  });
+
+  test('double event, off/on while waiting, sends flow again', () async {
+    await build();
+    await choose(sub, 35);
+    sw({k(sub): rec('int', 30, 1000, 'other')});
+    t.gate = Completer();
+    final h1 = c.handleRemoteChange(change), h2 = c.handleRemoteChange(change);
+    await pumpEventQueue();
+    on = false; await c.refreshAvailability();
+    on = true;
+    final e = c.refreshAvailability().then((_) => c.requestReconcile(ReconcileTrigger.enabled));
+    t.gate!.complete(); t.gate = null;
+    await Future.wait([h1, h2, e]); await pumpEventQueue();
+    show('off/on'); expect(settings.prefs.getInt(sub), 30);
+    await choose(sub, 48); expect(val(k(sub)), 48);
+  });
+
+  test('second switch while the first is being read', () async {
+    await build();
+    await choose(sub, 35);
+    sw({k(sub): rec('int', 30, 1000, 'other')});
+    final h1 = c.handleRemoteChange(change);
+    await Future<void>.delayed(Duration.zero);
+    sw({k(sub): rec('int', 22, 1000, 'other')});
+    final h2 = c.handleRemoteChange(change);
+    await Future.wait([h1, h2]); await pumpEventQueue();
+    show('2nd'); expect([settings.prefs.getInt(sub), val(k(sub))], [22, 22]);
+    await choose(sub, 48); expect(val(k(sub)), 48);
+  });
+
+  test('read failure, then foreground recovers', () async {
+    await build();
+    sw({k(sub): rec('int', 30, 1000, 'other')});
+    t.failReadAll = true; await c.handleRemoteChange(change);
+    await choose(sub, 47); expect(val(k(sub)), 30);
+    t.failReadAll = false; await c.requestReconcile(ReconcileTrigger.foreground);
+    show('read'); expect([settings.prefs.getInt(sub), val(k(sub))], [47, 47]);
+  });
+
+  test('hidden libraries: A old hides, choice in window, B', () async {
+    await build();
+    final l = 'user_${c.activeUserScope}_hidden_libraries';
+    await choose(l, json.encode(['plex:1']));
+    sw({k(l): rec('string', json.encode(['plex:9', 'x:3']), 1000, 'other')});
+    t.gate = Completer(); final h = c.handleRemoteChange(change); await pumpEventQueue();
+    await choose(l, json.encode(['plex:1', 'plex:2']));
+    t.gate!.complete(); t.gate = null; await h; await pumpEventQueue();
+    print('RESULT hidden store=${val(k(l))} local=${settings.prefs.getString(l)}');
+  });
+
+  test('ordinary: calls and result', () async {
+    await build();
+    sw({k(sub): rec('int', 30, 1000, 'other')});
+    t.asked = 0; t.writes.clear();
+    await c.requestReconcile(ReconcileTrigger.boot);
+    await choose(sub, 44);
+    await choose('pleya_profile_language_preferences', json.encode({'plex-home-plex.e434272903092b4e-f870c16b61268c50': {'audio': 'nl', 'u': 5000}}));
+    await c.requestReconcile(ReconcileTrigger.foreground);
+    print('RESULT gewoon asked=${t.asked} writes=${t.writes.length} ${t.writes} sub=${val(k(sub))} ${c.status.value.state}');
+  });
+}
