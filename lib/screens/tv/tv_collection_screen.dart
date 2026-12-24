@@ -12,7 +12,8 @@
 ///   exists as functionality anywhere in the app today, on any platform, and
 ///   PB-13's contract text only requires what already exists: Afspelen,
 ///   Willekeurig, verwijderen, item verwijderen, laden/fout/opnieuw proberen,
-///   de lege staat, paginering.
+///   de lege staat, paginering. Downloading joins them on Android TV, and the
+///   title menu on both TVs (DEC-230).
 /// * **The sort chips ("Collectievolgorde", "Jaar", "Titel").**
 ///   `MediaServerClient.fetchCollectionPage` has no sort parameter on either
 ///   backend — adding one is a separate, larger piece of work, not the
@@ -30,11 +31,15 @@ import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../i18n/strings.g.dart';
+import '../../focus/focusable_action_bar.dart';
+import '../../focus/lost_focus.dart';
 import '../../media/media_item.dart';
 import '../../media/media_server_client.dart';
 import '../../navigation/main_screen_scope.dart';
+import '../../providers/watch_state_store.dart';
 import '../../theme/mono_tokens.dart';
 import '../../utils/layout_constants.dart';
+import '../../widgets/media_context_menu.dart';
 import '../../widgets/tv/tv_catalog_card_grid.dart';
 import '../../widgets/tv/tv_catalog_empty_state.dart';
 import '../../widgets/tv/tv_catalog_skeleton_grid.dart';
@@ -60,7 +65,11 @@ class TvCollectionScreen extends StatefulWidget {
     required this.onShuffle,
     required this.onSelectItem,
     this.onDelete,
-    this.onRemoveItem,
+    this.downloadActions = const [],
+    this.menuCollectionId,
+    this.onRemovedItem,
+    this.onRefreshItem,
+    this.cardExtras,
   });
 
   final MediaItem collection;
@@ -89,10 +98,23 @@ class TvCollectionScreen extends StatefulWidget {
   final VoidCallback onShuffle;
   final ValueChanged<MediaItem> onSelectItem;
 
-  /// Delete the collection and remove one item from it. Collections are
-  /// canonical server data: null (no owner rights) draws neither action.
+  /// Delete the collection, and the id that puts "remove from collection" in a
+  /// title's menu. Collections are canonical server data: null (no owner
+  /// rights) draws neither action.
   final VoidCallback? onDelete;
-  final ValueChanged<MediaItem>? onRemoveItem;
+  final String? menuCollectionId;
+
+  /// The buttons for downloading the collection and its sync rule, drawn
+  /// between Willekeurig and Verwijderen. Empty on Apple TV.
+  final List<FocusableAction> downloadActions;
+
+  /// A title was taken out of the collection from its menu.
+  final ValueChanged<MediaItem>? onRemovedItem;
+
+  /// Reads one title again after its menu changed it.
+  final ValueChanged<String>? onRefreshItem;
+
+  final TvCollectionCardExtras? cardExtras;
 
   @override
   State<TvCollectionScreen> createState() => TvCollectionScreenState();
@@ -101,14 +123,22 @@ class TvCollectionScreen extends StatefulWidget {
 class TvCollectionScreenState extends State<TvCollectionScreen> {
   final _gridKey = GlobalKey<TvCatalogCardGridState>();
   final FocusNode _playFocusNode = FocusNode(debugLabel: 'tvCollection_play');
-  final FocusNode _shuffleFocusNode = FocusNode(debugLabel: 'tvCollection_shuffle');
-  final FocusNode _deleteFocusNode = FocusNode(debugLabel: 'tvCollection_delete');
+
+  @override
+  void didUpdateWidget(TvCollectionScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // A button that leaves (Downloaden once there is a sync rule, the rule's
+    // own once it is removed, lost owner rights) takes the focus with it.
+    final labels = {for (final action in widget.downloadActions) action.tooltip};
+    if (oldWidget.downloadActions.any((action) => !labels.contains(action.tooltip)) ||
+        (widget.onDelete == null && oldWidget.onDelete != null)) {
+      rescueLostFocus(this, _focusActionRow);
+    }
+  }
 
   @override
   void dispose() {
     _playFocusNode.dispose();
-    _shuffleFocusNode.dispose();
-    _deleteFocusNode.dispose();
     super.dispose();
   }
 
@@ -139,11 +169,14 @@ class TvCollectionScreenState extends State<TvCollectionScreen> {
                 totalSize: widget.totalSize,
                 scale: scale,
                 playFocusNode: _playFocusNode,
-                shuffleFocusNode: _shuffleFocusNode,
-                deleteFocusNode: _deleteFocusNode,
+                actions: [
+                  (label: t.common.shuffle, icon: Symbols.shuffle_rounded, onPressed: widget.onShuffle),
+                  for (final action in widget.downloadActions)
+                    (label: action.tooltip!, icon: action.icon, onPressed: action.onPressed!),
+                  if (widget.onDelete case final delete?)
+                    (label: t.common.delete, icon: Symbols.delete_rounded, onPressed: delete),
+                ],
                 onPlay: widget.onPlay,
-                onShuffle: widget.onShuffle,
-                onDelete: widget.onDelete,
                 onNavigateUp: _focusTopNavigation,
                 onNavigateDown: widget.items.isEmpty ? null : _focusGridEntry,
               ),
@@ -194,7 +227,9 @@ class TvCollectionScreenState extends State<TvCollectionScreen> {
       // A-06b: two whole rows with room around them (Michel, build 396).
       fitTwoRows: true,
       itemIds: [for (final item in widget.items) item.id],
-      cardHeight: (cardWidth) => TvCatalogLayout.cardHeight(cardWidth, scale),
+      cardHeight: (cardWidth) => widget.cardExtras?.imageOnly ?? false
+          ? TvCatalogLayout.posterOnlyCardHeight(cardWidth, scale)
+          : TvCatalogLayout.cardHeight(cardWidth, scale),
       hasMore: widget.items.length < widget.totalSize,
       isLoadingMore: widget.isLoadingMore,
       onLoadMore: widget.onLoadMore,
@@ -202,32 +237,67 @@ class TvCollectionScreenState extends State<TvCollectionScreen> {
       nodeDebugLabel: 'TvCollectionItem',
       itemBuilder: (context, cell) {
         final item = widget.items[cell.index];
-        return TvCollectionItemCard(
-          key: ValueKey(item.id),
-          item: item,
-          position: cell.index + 1,
-          width: cell.width,
-          client: widget.client,
-          onSelect: () => widget.onSelectItem(item),
-          onRemove: switch (widget.onRemoveItem) {
-            final remove? => () => remove(item),
-            null => null,
-          },
-          focusNode: cell.focusNode,
-          onFocusChange: cell.onFocusChange,
-          onNavigateUp: cell.onNavigateUp,
-          onNavigateDown: cell.onNavigateDown,
-          onNavigateLeft: cell.onNavigateLeft,
-          onNavigateRight: cell.onNavigateRight,
-        );
+        return _CollectionTitle(key: ValueKey(item.id), item: item, cell: cell, screen: widget);
       },
     );
   }
 }
 
+/// One title with the app's own title menu on a held Select. The menu decides
+/// per source and per platform what it offers.
+class _CollectionTitle extends StatefulWidget {
+  const _CollectionTitle({super.key, required this.item, required this.cell, required this.screen});
+
+  final MediaItem item;
+  final TvCatalogGridCell cell;
+  final TvCollectionScreen screen;
+
+  @override
+  State<_CollectionTitle> createState() => _CollectionTitleState();
+}
+
+class _CollectionTitleState extends State<_CollectionTitle> {
+  final _menuKey = GlobalKey<MediaContextMenuState>();
+
+  @override
+  Widget build(BuildContext context) {
+    // A mark that waits for its server is not in the list yet, so the card
+    // reads the session's newest watch state, as its menu does.
+    final item = context.withFreshWatchState(widget.item);
+    final cell = widget.cell;
+    final screen = widget.screen;
+    return MediaContextMenu(
+      key: _menuKey,
+      item: item,
+      collectionId: screen.menuCollectionId,
+      onRemovedFromCollection: () => screen.onRemovedItem?.call(item),
+      onRefresh: screen.onRefreshItem,
+      // A delete that left files behind: the title is still there, read it again.
+      onListRefresh: () => screen.onRefreshItem?.call(item.id),
+      child: TvCollectionItemCard(
+        item: item,
+        position: cell.index + 1,
+        width: cell.width,
+        client: screen.client,
+        extras: screen.cardExtras,
+        onSelect: () => screen.onSelectItem(item),
+        onContextMenu: () => _menuKey.currentState?.showContextMenu(context),
+        focusNode: cell.focusNode,
+        onFocusChange: cell.onFocusChange,
+        onNavigateUp: cell.onNavigateUp,
+        onNavigateDown: cell.onNavigateDown,
+        onNavigateLeft: cell.onNavigateLeft,
+        onNavigateRight: cell.onNavigateRight,
+      ),
+    );
+  }
+}
+
+typedef _HeroAction = ({String label, IconData icon, VoidCallback onPressed});
+
 /// The backdrop, breadcrumb, title, description and action row — everything
 /// above "In deze collectie".
-class _CollectionHero extends StatelessWidget {
+class _CollectionHero extends StatefulWidget {
   const _CollectionHero({
     required this.collection,
     required this.size,
@@ -236,12 +306,9 @@ class _CollectionHero extends StatelessWidget {
     required this.totalSize,
     required this.scale,
     required this.playFocusNode,
-    required this.shuffleFocusNode,
-    required this.deleteFocusNode,
+    required this.actions,
     required this.onPlay,
-    required this.onShuffle,
     required this.onNavigateUp,
-    this.onDelete,
     required this.onNavigateDown,
   });
 
@@ -252,16 +319,47 @@ class _CollectionHero extends StatelessWidget {
   final int totalSize;
   final double scale;
   final FocusNode playFocusNode;
-  final FocusNode shuffleFocusNode;
-  final FocusNode deleteFocusNode;
+
+  /// The buttons after Afspelen, in the order Right walks them.
+  final List<_HeroAction> actions;
   final VoidCallback onPlay;
-  final VoidCallback onShuffle;
-  final VoidCallback? onDelete;
   final VoidCallback onNavigateUp;
   final VoidCallback? onNavigateDown;
 
   @override
+  State<_CollectionHero> createState() => _CollectionHeroState();
+}
+
+class _CollectionHeroState extends State<_CollectionHero> {
+  /// By label, so a button that stays keeps its node when another one leaves.
+  final _actionNodes = <String, FocusNode>{};
+
+  FocusNode _nodeFor(String label) =>
+      _actionNodes.putIfAbsent(label, () => FocusNode(debugLabel: 'tvCollection_$label'));
+
+  @override
+  void dispose() {
+    for (final node in _actionNodes.values) {
+      node.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final _CollectionHero(
+      :collection,
+      :size,
+      :client,
+      :backendLabel,
+      :totalSize,
+      :scale,
+      :playFocusNode,
+      :actions,
+      :onPlay,
+      :onNavigateUp,
+      :onNavigateDown,
+    ) = widget;
     final tk = tokens(context);
     final inset = TvDiscoveryLayout.pageInset * scale;
     final genre = (collection.genres ?? const <String>[]).firstOrNull;
@@ -272,6 +370,11 @@ class _CollectionHero extends StatelessWidget {
       if (collection.libraryTitle != null) collection.libraryTitle!,
     ].join('  ·  ');
     final metaLine = [titleCount, ?genre].join('  ·  ');
+    final stops = <_HeroAction>[
+      (label: t.common.play, icon: Symbols.play_arrow_rounded, onPressed: onPlay),
+      ...actions,
+    ];
+    final nodes = [playFocusNode, for (final action in actions) _nodeFor(action.label)];
 
     return Stack(
       fit: StackFit.expand,
@@ -289,83 +392,71 @@ class _CollectionHero extends StatelessWidget {
         ),
         Positioned(
           left: inset,
-          right: size.width * 0.38,
+          // The buttons get the whole width: with a sync rule there are five.
+          right: inset,
           bottom: 28 * scale,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                breadcrumb,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 14 * scale,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.1,
-                  color: tk.text.withValues(alpha: 0.72),
+              Padding(
+                padding: EdgeInsets.only(right: size.width * 0.38 - inset),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      breadcrumb,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14 * scale,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.1,
+                        color: tk.text.withValues(alpha: 0.72),
+                      ),
+                    ),
+                    SizedBox(height: 8 * scale),
+                    Text(
+                      collection.displayTitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 40 * scale, fontWeight: FontWeight.w800, color: tk.text),
+                    ),
+                    SizedBox(height: 8 * scale),
+                    Text(
+                      metaLine,
+                      style: TextStyle(fontSize: 16 * scale, color: tk.text.withValues(alpha: 0.72)),
+                    ),
+                    if ((collection.summary ?? '').isNotEmpty) ...[
+                      SizedBox(height: 10 * scale),
+                      Text(
+                        collection.summary!,
+                        // Five buttons take two rows, and the name must stay below the bar.
+                        maxLines: stops.length > 4 ? 1 : 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 15 * scale, height: 1.35, color: tk.text.withValues(alpha: 0.85)),
+                      ),
+                    ],
+                  ],
                 ),
               ),
-              SizedBox(height: 8 * scale),
-              Text(
-                collection.displayTitle,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 40 * scale, fontWeight: FontWeight.w800, color: tk.text),
-              ),
-              SizedBox(height: 8 * scale),
-              Text(
-                metaLine,
-                style: TextStyle(fontSize: 16 * scale, color: tk.text.withValues(alpha: 0.72)),
-              ),
-              if ((collection.summary ?? '').isNotEmpty) ...[
-                SizedBox(height: 10 * scale),
-                Text(
-                  collection.summary!,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 15 * scale, height: 1.35, color: tk.text.withValues(alpha: 0.85)),
-                ),
-              ],
               SizedBox(height: 20 * scale),
               Wrap(
                 spacing: 12 * scale,
                 runSpacing: 12 * scale,
                 children: [
-                  TvPanelButton(
-                    scale: scale,
-                    label: t.common.play,
-                    icon: Symbols.play_arrow_rounded,
-                    primary: true,
-                    autofocus: true,
-                    focusNode: playFocusNode,
-                    onPressed: onPlay,
-                    onNavigateUp: onNavigateUp,
-                    onNavigateRight: () => shuffleFocusNode.requestFocus(),
-                    onNavigateDown: onNavigateDown,
-                  ),
-                  TvPanelButton(
-                    scale: scale,
-                    label: t.common.shuffle,
-                    icon: Symbols.shuffle_rounded,
-                    primary: false,
-                    focusNode: shuffleFocusNode,
-                    onPressed: onShuffle,
-                    onNavigateUp: onNavigateUp,
-                    onNavigateLeft: () => playFocusNode.requestFocus(),
-                    onNavigateRight: onDelete == null ? null : () => deleteFocusNode.requestFocus(),
-                    onNavigateDown: onNavigateDown,
-                  ),
-                  if (onDelete case final delete?)
+                  for (var i = 0; i < stops.length; i++)
                     TvPanelButton(
                       scale: scale,
-                      label: t.common.delete,
-                      icon: Symbols.delete_rounded,
-                      primary: false,
-                      focusNode: deleteFocusNode,
-                      onPressed: delete,
+                      label: stops[i].label,
+                      icon: stops[i].icon,
+                      primary: i == 0,
+                      autofocus: i == 0,
+                      focusNode: nodes[i],
+                      onPressed: stops[i].onPressed,
                       onNavigateUp: onNavigateUp,
-                      onNavigateLeft: () => shuffleFocusNode.requestFocus(),
+                      onNavigateLeft: i == 0 ? null : nodes[i - 1].requestFocus,
+                      onNavigateRight: i == stops.length - 1 ? null : nodes[i + 1].requestFocus,
                       onNavigateDown: onNavigateDown,
                     ),
                 ],

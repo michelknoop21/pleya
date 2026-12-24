@@ -981,6 +981,29 @@ IconData _mediaPosterFallbackIcon(MediaItem item) {
   return Symbols.movie_rounded;
 }
 
+/// The poster this card draws for [item], for a TV card of its own shape: the
+/// same picture, episode setting, spoiler blur and fallbacks.
+Widget mediaCardPosterImage(BuildContext context, MediaItem item) => _buildPosterImage(context, item);
+
+/// The line this card draws under the title, as text for a TV card, or null
+/// when it is only the year.
+String? mediaCardSubtitleText(BuildContext context, MediaItem item) {
+  if (item.kind == MediaKind.collection) {
+    final count = item.childCount ?? item.leafCount ?? 0;
+    return count > 0 ? t.playlists.itemCount(count: count) : null;
+  }
+  if (item.isEpisode && item.parentIndex != null) {
+    final (season, episode) = EpisodeCodeScope.codeFor(context, item);
+    final code = SettingsService.instance.read(SettingsService.showEpisodeNumberOnCards) ? '$season$episode' : season;
+    return '$code · ${item.displaySubtitle ?? item.displayTitle}';
+  }
+  final subtitle = item.displaySubtitle ?? item.parentTitle;
+  if (subtitle != null) return subtitle;
+  final edition = item.editionTitle;
+  if (edition == null) return null;
+  return item.year == null ? edition : '${item.year} · $edition';
+}
+
 Widget _buildPosterImage(
   BuildContext context,
   Object item, {

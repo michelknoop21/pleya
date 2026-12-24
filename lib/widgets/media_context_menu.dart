@@ -113,6 +113,10 @@ class MediaContextMenu extends StatefulWidget {
   final bool isInContinueWatching;
   final String? collectionId; // The collection ID if displaying within a collection
 
+  /// Runs instead of [onListRefresh] after the title was taken out of
+  /// [collectionId], for a list that drops the one card and keeps its place.
+  final VoidCallback? onRemovedFromCollection;
+
   /// Every membership of this title, as `serverId:itemId` keys, when the
   /// surface that built this menu happens to know them.
   ///
@@ -140,6 +144,7 @@ class MediaContextMenu extends StatefulWidget {
     required this.child,
     this.isInContinueWatching = false,
     this.collectionId,
+    this.onRemovedFromCollection,
     this.siblingSourceKeys,
   });
 

@@ -1,9 +1,6 @@
 /// The collection page with only a remote, in the real TV shell on both TV
 /// canvases (A-27 AN-6c): from the buttons into the grid and back, the title
 /// that was opened, and the states without titles.
-///
-/// Android TV still opens the old page (the gate moves in AN-6d), so its half
-/// drives [TvCollectionScreen] itself and guards the old page separately.
 library;
 
 import 'dart:async';
@@ -26,7 +23,6 @@ import 'package:pleya/services/settings_service.dart';
 import 'package:pleya/utils/media_navigation_helper.dart';
 import 'package:pleya/utils/media_server_http_client.dart';
 import 'package:pleya/utils/platform_detector.dart';
-import 'package:pleya/widgets/focusable_media_card.dart';
 import 'package:pleya/widgets/tv/tv_catalog_empty_state.dart';
 import 'package:pleya/widgets/tv/tv_collection_item_card.dart';
 import 'package:pleya/widgets/tv/tv_panel_primitives.dart';
@@ -123,7 +119,7 @@ class _HostState extends State<_Host> {
     onShuffle: () => log.add('shuffle'),
     onDelete: () => log.add('delete'),
     onSelectItem: (item) => log.add('open ${item.title}'),
-    onRemoveItem: (item) => setState(() => items.remove(item)),
+    onRemovedItem: (item) => setState(() => items.remove(item)),
   );
 }
 
@@ -255,7 +251,7 @@ void main() {
         await rig.shell.dispose(tester);
       });
 
-      testWidgets('een titel: OK ingedrukt verwijdert, de focus gaat naar Afspelen', (tester) async {
+      testWidgets('een titel verdwijnt: de focus gaat naar Afspelen', (tester) async {
         final rig = await _shell(tester, tv.size);
         rig.openHost(1);
         await rig.settle();
@@ -263,7 +259,9 @@ void main() {
         expect(rig.title, 'Film 0');
         await rig.press(LogicalKeyboardKey.arrowDown);
         expect(rig.title, 'Film 0');
-        await rig.holdSelect();
+        final screen = tester.widget<TvCollectionScreen>(find.byType(TvCollectionScreen));
+        screen.onRemovedItem!(screen.items.single);
+        await rig.settle();
         expect(find.byType(TvCollectionItemCard), findsNothing);
         expect(rig.button, t.common.play);
         await rig.press(LogicalKeyboardKey.arrowDown);
@@ -326,24 +324,26 @@ void main() {
       TvDetectionService.debugSetTVOverride(null);
     });
 
-    testWidgets('Apple TV: een titel openen en Terug zet de focus op dezelfde titel', (tester) async {
-      TvDetectionService.debugSetAppleTVOverride(true);
-      final rig = await _shell(tester, _tvs[0].size, titles: 12);
-      rig.openReal();
-      await rig.settle();
-      expect(rig.button, t.common.play);
-      await rig.press(LogicalKeyboardKey.arrowDown);
-      await rig.press(LogicalKeyboardKey.arrowRight);
-      expect(rig.title, 'Film 1');
-      await rig.press(LogicalKeyboardKey.select);
-      expect(find.byType(MediaDetailScreen), findsOneWidget);
-      await rig.press(LogicalKeyboardKey.escape);
-      expect(find.byType(MediaDetailScreen), findsNothing);
-      expect(rig.title, 'Film 1');
-      await rig.press(LogicalKeyboardKey.escape);
-      expect(find.byType(CollectionDetailScreen), findsNothing);
-      await rig.shell.dispose(tester);
-    });
+    for (final tv in _tvs) {
+      testWidgets('${tv.name}: een titel openen en Terug zet de focus op dezelfde titel', (tester) async {
+        TvDetectionService.debugSetAppleTVOverride(tv.apple);
+        final rig = await _shell(tester, tv.size, titles: 12);
+        rig.openReal();
+        await rig.settle();
+        expect(rig.button, t.common.play);
+        await rig.press(LogicalKeyboardKey.arrowDown);
+        await rig.press(LogicalKeyboardKey.arrowRight);
+        expect(rig.title, 'Film 1');
+        await rig.press(LogicalKeyboardKey.select);
+        expect(find.byType(MediaDetailScreen), findsOneWidget);
+        await rig.press(LogicalKeyboardKey.escape);
+        expect(find.byType(MediaDetailScreen), findsNothing);
+        expect(rig.title, 'Film 1');
+        await rig.press(LogicalKeyboardKey.escape);
+        expect(find.byType(CollectionDetailScreen), findsNothing);
+        await rig.shell.dispose(tester);
+      });
+    }
 
     for (final tv in _tvs) {
       for (final ms in [0, 100, 300, 1000]) {
@@ -357,15 +357,9 @@ void main() {
           await rig.settle();
           await tester.pump(Duration(milliseconds: ms));
           await rig.settle();
-          String? title() =>
-              rig.title ??
-              switch (rig._focus?.findAncestorWidgetOfExactType<FocusableMediaCard>()?.item) {
-                final MediaItem item => item.title,
-                _ => null,
-              };
-          if (tv.apple) expect(rig.button, t.common.play);
-          if (title() == null) await rig.press(LogicalKeyboardKey.arrowDown);
-          expect(title(), 'Film 0');
+          expect(rig.button, t.common.play);
+          await rig.press(LogicalKeyboardKey.arrowDown);
+          expect(rig.title, 'Film 0');
           await rig.press(LogicalKeyboardKey.select);
           expect(find.byType(MediaDetailScreen), findsOneWidget);
           await rig.shell.dispose(tester);
@@ -373,54 +367,31 @@ void main() {
       }
     }
 
-    testWidgets('Apple TV: Opnieuw proberen, eerst weer mislukt en dan geladen, houdt de bediening', (tester) async {
-      TvDetectionService.debugSetAppleTVOverride(true);
-      final rig = await _shell(tester, _tvs[0].size, titles: 12);
-      rig.client
-        ..offline = true
-        ..latency = const Duration(milliseconds: 200);
-      rig.openReal();
-      await rig.settle();
-      expect(rig.button, t.common.play);
-      await rig.press(LogicalKeyboardKey.arrowDown);
-      expect(rig.onRetry, isTrue);
-      await rig.press(LogicalKeyboardKey.select);
-      expect(rig.onRetry || rig.button != null, isTrue, reason: 'weer mislukt: de focus staat op een knop');
-      if (!rig.onRetry) await rig.press(LogicalKeyboardKey.arrowDown);
-      expect(rig.onRetry, isTrue);
-      rig.client.offline = false;
-      await rig.press(LogicalKeyboardKey.select);
-      expect(rig.title ?? rig.button, isNotNull, reason: 'geladen: de focus staat ergens');
-      await rig.press(LogicalKeyboardKey.arrowDown);
-      expect(rig.title, isNotNull);
-      await rig.shell.dispose(tester);
-    });
-
-    testWidgets('Android TV houdt het oude scherm: knoppen, raster, titel en Terug', (tester) async {
-      TvDetectionService.debugSetAppleTVOverride(false);
-      final rig = await _shell(tester, _tvs[1].size, titles: 12);
-      String? title() {
-        final item = rig._focus?.findAncestorWidgetOfExactType<FocusableMediaCard>()?.item;
-        return item is MediaItem ? item.title : null;
-      }
-
-      rig.openReal();
-      await rig.settle();
-      expect(find.byType(TvCollectionScreen), findsNothing);
-      expect(title(), 'Film 0');
-      await rig.press(LogicalKeyboardKey.arrowUp);
-      expect(title(), isNull);
-      await rig.press(LogicalKeyboardKey.arrowDown);
-      expect(title(), 'Film 0');
-      await rig.press(LogicalKeyboardKey.arrowRight);
-      await rig.press(LogicalKeyboardKey.select);
-      expect(find.byType(MediaDetailScreen), findsOneWidget);
-      await rig.press(LogicalKeyboardKey.escape);
-      expect(find.byType(MediaDetailScreen), findsNothing);
-      // The old page comes back on its buttons; Down is the title again.
-      await rig.press(LogicalKeyboardKey.arrowDown);
-      expect(title(), 'Film 1');
-      await rig.shell.dispose(tester);
-    });
+    for (final tv in _tvs) {
+      testWidgets('${tv.name}: Opnieuw proberen, eerst weer mislukt en dan geladen, houdt de bediening', (
+        tester,
+      ) async {
+        TvDetectionService.debugSetAppleTVOverride(tv.apple);
+        final rig = await _shell(tester, tv.size, titles: 12);
+        rig.client
+          ..offline = true
+          ..latency = const Duration(milliseconds: 200);
+        rig.openReal();
+        await rig.settle();
+        expect(rig.button, t.common.play);
+        await rig.press(LogicalKeyboardKey.arrowDown);
+        expect(rig.onRetry, isTrue);
+        await rig.press(LogicalKeyboardKey.select);
+        expect(rig.onRetry || rig.button != null, isTrue, reason: 'weer mislukt: de focus staat op een knop');
+        if (!rig.onRetry) await rig.press(LogicalKeyboardKey.arrowDown);
+        expect(rig.onRetry, isTrue);
+        rig.client.offline = false;
+        await rig.press(LogicalKeyboardKey.select);
+        expect(rig.title ?? rig.button, isNotNull, reason: 'geladen: de focus staat ergens');
+        await rig.press(LogicalKeyboardKey.arrowDown);
+        expect(rig.title, isNotNull);
+        await rig.shell.dispose(tester);
+      });
+    }
   });
 }

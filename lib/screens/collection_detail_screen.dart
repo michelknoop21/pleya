@@ -6,11 +6,13 @@ import 'package:provider/provider.dart';
 import '../focus/focusable_action_bar.dart';
 import '../media/library_query.dart';
 import '../media/media_item.dart';
+import '../mixins/deletion_aware.dart';
 import '../mixins/paginated_item_loader.dart';
 import '../navigation/tv/tv_navigation_coordinator.dart';
 import '../providers/download_provider.dart';
 import '../providers/multi_server_provider.dart';
 import '../utils/app_logger.dart';
+import '../utils/deletion_notifier.dart';
 import '../utils/dialogs.dart';
 import '../utils/download_utils.dart';
 import '../utils/media_navigation_helper.dart';
@@ -18,6 +20,8 @@ import '../utils/platform_detector.dart';
 import '../utils/media_server_http_client.dart';
 import '../utils/snackbar_helper.dart';
 import '../widgets/desktop_app_bar.dart';
+import '../widgets/settings_builder.dart';
+import '../widgets/tv/tv_collection_item_card.dart' show TvCollectionCardExtras;
 import '../widgets/notice/notice_controller.dart';
 import '../media/unified/source_row_descriptor.dart' show backendDisplayLabel;
 import '../i18n/strings.g.dart';
@@ -25,6 +29,7 @@ import 'base_media_list_detail_screen.dart';
 import 'focusable_detail_screen_mixin.dart';
 import '../mixins/grid_focus_node_mixin.dart';
 import '../services/playlist_items_loader.dart';
+import '../services/settings_service.dart';
 import 'tv/tv_collection_screen.dart';
 import '../utils/error_message_utils.dart';
 
@@ -42,7 +47,8 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
     with
         GridFocusNodeMixin<CollectionDetailScreen>,
         FocusableDetailScreenMixin<CollectionDetailScreen>,
-        PaginatedItemLoader<MediaItem, CollectionDetailScreen>
+        PaginatedItemLoader<MediaItem, CollectionDetailScreen>,
+        DeletionAware<CollectionDetailScreen>
     implements TvFocusRestoreHost {
   static const int _pageSize = 200;
 
@@ -51,12 +57,29 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
   /// [onPageLoaded] rather than awaited.
   bool _isLoadingMoreOnTv = false;
 
+  /// Titles that left the list, so a page asked for before one did is noticed.
+  int _removals = 0;
+
   final _tvCollectionKey = GlobalKey<TvCollectionScreenState>();
 
   /// Back from a title opened in the TV grid. False on the other layout, which
   /// restores its own focus.
   @override
   bool restoreTvFocus(TvFocusRestoreTarget target) => _tvCollectionKey.currentState?.focusItem(target.itemId) ?? false;
+
+  /// A title deleted from its menu or its own page leaves the TV grid at once.
+  /// The other platforms keep what they had.
+  @override
+  Set<String>? get deletionIds =>
+      PlatformDetector.isTV() ? {for (final item in loadedItems.values) item.id} : const <String>{};
+
+  @override
+  String? get deletionServerId => itemServerId;
+
+  @override
+  void onDeletionEvent(DeletionEvent event) {
+    if (!event.isDownloadOnly) _dropTitle(event.itemId);
+  }
 
   @override
   void onPageLoaded(int start, List<MediaItem> items) {
@@ -86,15 +109,21 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
   }
 
   @override
-  Future<LibraryPage<MediaItem>> fetchPage(int start, int size, AbortController? abort) {
-    return mediaClient.fetchCollectionPage(
-      widget.collection.id,
-      start: start,
-      size: size,
-      abort: abort,
-      libraryId: widget.collection.libraryId,
-      libraryTitle: widget.collection.libraryTitle,
-    );
+  Future<LibraryPage<MediaItem>> fetchPage(int start, int size, AbortController? abort) async {
+    final client = mediaClient;
+    while (true) {
+      final removals = _removals;
+      final page = await client.fetchCollectionPage(
+        widget.collection.id,
+        start: start,
+        size: size,
+        abort: abort,
+        libraryId: widget.collection.libraryId,
+        libraryTitle: widget.collection.libraryTitle,
+      );
+      // A title that left meanwhile moved every later one up: read it again.
+      if (!mounted || removals == _removals) return page;
+    }
   }
 
   @override
@@ -141,35 +170,43 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
 
   @override
   List<FocusableAction> getAppBarActions() {
-    final ruleKey = _collectionSyncRuleKey();
-    // Select the specific bool we care about so unrelated DownloadProvider
-    // ticks (e.g. active download progress) don't rebuild the app bar.
-    final hasRule = context.select<DownloadProvider, bool>((p) => p.hasSyncRule(ruleKey));
-
     return [
       if (hasItems) ...[
         FocusableAction(icon: Symbols.play_arrow_rounded, tooltip: t.common.play, onPressed: playItems),
         FocusableAction(icon: Symbols.shuffle_rounded, tooltip: t.common.shuffle, onPressed: shufflePlayItems),
       ],
-      if (!PlatformDetector.isAppleTV())
-        FocusableAction(
-          icon: hasRule ? Symbols.sync_rounded : Symbols.download_rounded,
-          tooltip: hasRule ? t.downloads.manageSyncRule : t.downloads.downloadNow,
-          onPressed: hasRule ? _manageCollectionSyncRule : _downloadCollection,
-          iconColor: hasRule ? Colors.teal : null,
-        ),
-      if (!PlatformDetector.isAppleTV() && hasRule)
-        FocusableAction(
-          icon: Symbols.sync_disabled_rounded,
-          tooltip: t.downloads.removeSyncRule,
-          onPressed: _removeCollectionSyncRule,
-        ),
+      ..._downloadActions(),
       if (_canManageCollection)
         FocusableAction(
           icon: Symbols.delete_rounded,
           tooltip: t.common.delete,
           onPressed: _deleteCollection,
           iconColor: Colors.red,
+        ),
+    ];
+  }
+
+  /// Download the collection, or manage and remove its sync rule. Apple TV has
+  /// no storage of its own for either.
+  List<FocusableAction> _downloadActions() {
+    if (PlatformDetector.isAppleTV()) return const [];
+    final ruleKey = _collectionSyncRuleKey();
+    // Select the specific bool we care about so unrelated DownloadProvider
+    // ticks (e.g. active download progress) don't rebuild the app bar.
+    final hasRule = context.select<DownloadProvider, bool>((p) => p.hasSyncRule(ruleKey));
+
+    return [
+      FocusableAction(
+        icon: hasRule ? Symbols.sync_rounded : Symbols.download_rounded,
+        tooltip: hasRule ? t.downloads.manageSyncRule : t.downloads.downloadNow,
+        onPressed: hasRule ? _manageCollectionSyncRule : _downloadCollection,
+        iconColor: hasRule ? Colors.teal : null,
+      ),
+      if (hasRule)
+        FocusableAction(
+          icon: Symbols.sync_disabled_rounded,
+          tooltip: t.downloads.removeSyncRule,
+          onPressed: _removeCollectionSyncRule,
         ),
     ];
   }
@@ -268,7 +305,29 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
 
   @override
   Widget build(BuildContext context) {
-    if (PlatformDetector.isAppleTV()) return _buildTvCollection(context);
+    if (PlatformDetector.isTV()) {
+      final canManage = _canManageCollection;
+      final downloadActions = _downloadActions();
+      if (PlatformDetector.isAppleTV()) return _buildTvCollection(canManage, downloadActions);
+      // Android TV keeps what its old page did with these settings.
+      return SettingsBuilder(
+        prefs: const [
+          SettingsService.tvFullCardLayout,
+          SettingsService.showUnwatchedCount,
+          SettingsService.episodePosterMode,
+          SettingsService.showEpisodeNumberOnCards,
+          SettingsService.hideSpoilers,
+        ],
+        builder: (_) => _buildTvCollection(
+          canManage,
+          downloadActions,
+          cardExtras: TvCollectionCardExtras(
+            imageOnly: SettingsService.instance.read(SettingsService.tvFullCardLayout),
+            unwatchedCount: SettingsService.instance.read(SettingsService.showUnwatchedCount),
+          ),
+        ),
+      );
+    }
 
     return buildDetailScaffold(
       slivers: [
@@ -293,13 +352,15 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
   /// This screen keeps owning the data and the actions; only presentation
   /// moves to the TV widget, the same split `MediaDetailScreen` uses for its
   /// own `_buildTvDetailScreen`.
-  Widget _buildTvCollection(BuildContext context) {
-    // PaginatedItemLoader only ever fetches sequentially here (initial page,
-    // then `_loadMoreOnTv` appending at the end), so `loadedItems` is dense
-    // from 0 and this is never sparse.
-    final loadedList = [for (var i = 0; i < loadedItems.length; i++) loadedItems[i]!];
+  Widget _buildTvCollection(
+    bool canManage,
+    List<FocusableAction> downloadActions, {
+    TvCollectionCardExtras? cardExtras,
+  }) {
+    // Pages are fetched in order, so this is everything, except right after a
+    // title left during a fetch: that leaves a gap, which `_loadMoreOnTv` fills.
+    final loadedList = [for (var i = 0; i < _denseCount; i++) loadedItems[i]!];
 
-    final canManage = _canManageCollection;
     return TvCollectionScreen(
       key: _tvCollectionKey,
       collection: widget.collection,
@@ -315,42 +376,55 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
       onPlay: playItems,
       onShuffle: shufflePlayItems,
       onDelete: canManage ? _deleteCollection : null,
-      onSelectItem: (item) => navigateToMediaItem(
-        context,
-        item,
-        onRefresh: updateItem,
-        restoreTarget: TvFocusRestoreTarget(itemId: item.id),
-      ),
-      onRemoveItem: canManage ? _removeItemOnTv : null,
+      downloadActions: downloadActions,
+      onSelectItem: _openOnTv,
+      menuCollectionId: canManage ? widget.collection.id : null,
+      onRemovedItem: (item) => _dropTitle(item.id),
+      onRefreshItem: updateItem,
+      cardExtras: cardExtras,
     );
+  }
+
+  Future<void> _openOnTv(MediaItem item) async {
+    final result = await navigateToMediaItem(
+      context,
+      item,
+      onRefresh: updateItem,
+      restoreTarget: TvFocusRestoreTarget(itemId: item.id),
+    );
+    if (!mounted) return;
+    switch (result) {
+      case MediaNavigationResult.unsupported:
+        showAppSnackBar(context, t.messages.musicNotSupported);
+      // A collection inside this one was deleted on its own page.
+      case MediaNavigationResult.listRefreshNeeded:
+        _dropTitle(item.id);
+      case MediaNavigationResult.navigated:
+      case MediaNavigationResult.librarySelected:
+        break;
+    }
+  }
+
+  /// How many titles are loaded from the start without a gap.
+  int get _denseCount {
+    var count = 0;
+    while (loadedItems.containsKey(count)) {
+      count++;
+    }
+    return count;
   }
 
   void _loadMoreOnTv() {
-    if (_isLoadingMoreOnTv || loadedItems.length >= totalSize) return;
+    final next = _denseCount;
+    if (_isLoadingMoreOnTv || next >= totalSize) return;
     setState(() => _isLoadingMoreOnTv = true);
-    ensureIndexLoaded(loadedItems.length, pageSize: _pageSize);
+    ensureIndexLoaded(next, pageSize: _pageSize);
   }
 
-  Future<void> _removeItemOnTv(MediaItem item) async {
-    final confirmed = await showDeleteConfirmation(
-      context,
-      title: t.collections.removeFromCollection,
-      message: t.collections.removeFromCollectionConfirm(title: item.displayTitle),
-    );
-    if (!confirmed || !mounted) return;
-
-    try {
-      final success = await mediaClient.removeFromCollection(collectionId: widget.collection.id, item: item);
-      if (!mounted) return;
-      if (success) {
-        final index = loadedItems.entries.firstWhere((e) => e.value.id == item.id).key;
-        setState(() => removeLoadedItemAndShift(index));
-      } else {
-        showErrorSnackBar(context, t.collections.removeFromCollectionFailed);
-      }
-    } catch (e) {
-      appLogger.e('Failed to remove item from collection', error: e);
-      if (mounted) showErrorSnackBar(context, t.collections.removeFromCollectionFailed);
-    }
+  void _dropTitle(String itemId) {
+    final index = loadedItems.entries.where((entry) => entry.value.id == itemId).firstOrNull?.key;
+    if (index == null) return;
+    _removals++;
+    setState(() => removeLoadedItemAndShift(index));
   }
 }
