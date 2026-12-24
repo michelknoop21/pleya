@@ -47,6 +47,36 @@ Nothing user-facing since the last published build.
   it was feeding rather than letting it run to the end of the file. Measured at under half a
   second on the test rig, against a documented ceiling of two seconds.
 
+## 2.8.1 · build 473 · 24 December 2026 · iPhone, iPad, Apple TV and Mac
+
+<!-- commit: 45867a77ac989d80937e1b1bdefb0dacbc2fee19 -->
+
+Available to internal TestFlight testers on iPhone, iPad, Apple TV and Mac.
+
+### Improved
+
+- **Pleya Server episodes now carry more evidence for source switching.** The app reads
+  file size and duration, so the same file can be recognised across servers when episode
+  identity is otherwise uncertain, including Specials. Identifiers and dates inferred from
+  a series match do not overrule stronger episode evidence.
+- **More accurate video information from Pleya Server.** The app reads bitrate, HDR and
+  Dolby Vision details from versions and uses bitrate in source selection and buffering.
+  A server that does not provide the new fields behaves as before.
+
+### Notes
+
+- The associated server update adds richer title metadata, logos, related titles,
+  episode facts, per-user watched episode counts and safer media-file access. These
+  server-side changes require a compatible updated Pleya Server. The app build does not
+  automatically update your server.
+- Try a Pleya Server title with multiple versions or sources. Check the video labels,
+  bitrate and file size where they are displayed, the preselected source, and whether
+  the same episode or Special is shown with both servers. Do not mark anything watched
+  or play a duplicated title just to test linking.
+- On Apple TV, try a normal text subtitle and a text subtitle converted to ASS at Small,
+  Medium and Large, including full screen and zoom. Intentionally styled ASS subtitles
+  retain their own styling. Physical device verification is still open.
+
 ## 2.8.1 · build 472 · 23 December 2026 · iPhone, iPad and Apple TV
 
 <!-- commit: cae7a77d562adcd6f24f6c802b776ab7beb1093a -->
