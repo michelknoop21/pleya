@@ -3274,7 +3274,7 @@ class _TranslationsCompanionRemotePairingNl extends TranslationsCompanionRemoteP
 	final TranslationsNl _root; // ignore: unused_field
 
 	// Translations
-	@override String get discoveryDescription => 'Pleya-apparaten met hetzelfde Plex-account verschijnen hier';
+	@override String get discoveryDescription => 'Pleya-apparaten met hetzelfde account bij Plex, Jellyfin of Pleya Server verschijnen hier';
 	@override String get hostAddressHint => '192.168.1.100:48632';
 	@override String get connecting => 'Verbinden...';
 	@override String get searchingForDevices => 'Apparaten zoeken...';
@@ -3282,12 +3282,12 @@ class _TranslationsCompanionRemotePairingNl extends TranslationsCompanionRemoteP
 	@override String get noDevicesHint => 'Open Pleya op een Apple TV of computer en gebruik dezelfde wifi';
 	@override String get availableDevices => 'Beschikbare apparaten';
 	@override String get manualConnection => 'Handmatige verbinding';
-	@override String get cryptoInitFailed => 'Kon beveiligde verbinding niet starten. Log eerst in bij Plex.';
+	@override String get cryptoInitFailed => 'Kon geen beveiligde verbinding starten. Dit profiel heeft een account bij Plex, Jellyfin of Pleya Server nodig. Een Pleya Server moet ook bereikbaar zijn.';
 	@override String get validationHostRequired => 'Voer het hostadres in';
 	@override String get validationHostFormat => 'Formaat moet IP:poort zijn (bijv. 192.168.1.100:48632)';
 	@override String get connectionTimedOut => 'Verbinding verlopen. Gebruik hetzelfde netwerk op beide apparaten.';
 	@override String get sessionNotFound => 'Apparaat niet gevonden. Zorg dat Pleya op de host draait.';
-	@override String get authFailed => 'Authenticatie mislukt. Beide apparaten hebben hetzelfde Plex-account nodig.';
+	@override String get authFailed => 'Aanmelden is niet gelukt. Gebruik op beide apparaten hetzelfde account bij Plex, Jellyfin of Pleya Server.';
 	@override String get failedToConnect => 'Kan niet verbinden';
 }
 
@@ -6246,7 +6246,7 @@ extension on TranslationsNl {
 			'companionRemote.session.startServer' => 'Server starten',
 			'companionRemote.session.stopServer' => 'Server stoppen',
 			'companionRemote.session.minimize' => 'Minimaliseren',
-			'companionRemote.pairing.discoveryDescription' => 'Pleya-apparaten met hetzelfde Plex-account verschijnen hier',
+			'companionRemote.pairing.discoveryDescription' => 'Pleya-apparaten met hetzelfde account bij Plex, Jellyfin of Pleya Server verschijnen hier',
 			'companionRemote.pairing.hostAddressHint' => '192.168.1.100:48632',
 			'companionRemote.pairing.connecting' => 'Verbinden...',
 			'companionRemote.pairing.searchingForDevices' => 'Apparaten zoeken...',
@@ -6254,12 +6254,12 @@ extension on TranslationsNl {
 			'companionRemote.pairing.noDevicesHint' => 'Open Pleya op een Apple TV of computer en gebruik dezelfde wifi',
 			'companionRemote.pairing.availableDevices' => 'Beschikbare apparaten',
 			'companionRemote.pairing.manualConnection' => 'Handmatige verbinding',
-			'companionRemote.pairing.cryptoInitFailed' => 'Kon beveiligde verbinding niet starten. Log eerst in bij Plex.',
+			'companionRemote.pairing.cryptoInitFailed' => 'Kon geen beveiligde verbinding starten. Dit profiel heeft een account bij Plex, Jellyfin of Pleya Server nodig. Een Pleya Server moet ook bereikbaar zijn.',
 			'companionRemote.pairing.validationHostRequired' => 'Voer het hostadres in',
 			'companionRemote.pairing.validationHostFormat' => 'Formaat moet IP:poort zijn (bijv. 192.168.1.100:48632)',
 			'companionRemote.pairing.connectionTimedOut' => 'Verbinding verlopen. Gebruik hetzelfde netwerk op beide apparaten.',
 			'companionRemote.pairing.sessionNotFound' => 'Apparaat niet gevonden. Zorg dat Pleya op de host draait.',
-			'companionRemote.pairing.authFailed' => 'Authenticatie mislukt. Beide apparaten hebben hetzelfde Plex-account nodig.',
+			'companionRemote.pairing.authFailed' => 'Aanmelden is niet gelukt. Gebruik op beide apparaten hetzelfde account bij Plex, Jellyfin of Pleya Server.',
 			'companionRemote.pairing.failedToConnect' => 'Kan niet verbinden',
 			'companionRemote.remote.disconnectConfirm' => 'Wil je de verbinding met de externe sessie verbreken?',
 			'companionRemote.remote.reconnecting' => 'Opnieuw verbinden...',

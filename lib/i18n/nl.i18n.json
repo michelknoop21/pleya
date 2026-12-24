@@ -1569,7 +1569,7 @@
       "minimize": "Minimaliseren"
     },
     "pairing": {
-      "discoveryDescription": "Pleya-apparaten met hetzelfde Plex-account verschijnen hier",
+      "discoveryDescription": "Pleya-apparaten met hetzelfde account bij Plex, Jellyfin of Pleya Server verschijnen hier",
       "hostAddressHint": "192.168.1.100:48632",
       "connecting": "Verbinden...",
       "searchingForDevices": "Apparaten zoeken...",
@@ -1577,12 +1577,12 @@
       "noDevicesHint": "Open Pleya op een Apple TV of computer en gebruik dezelfde wifi",
       "availableDevices": "Beschikbare apparaten",
       "manualConnection": "Handmatige verbinding",
-      "cryptoInitFailed": "Kon beveiligde verbinding niet starten. Log eerst in bij Plex.",
+      "cryptoInitFailed": "Kon geen beveiligde verbinding starten. Dit profiel heeft een account bij Plex, Jellyfin of Pleya Server nodig. Een Pleya Server moet ook bereikbaar zijn.",
       "validationHostRequired": "Voer het hostadres in",
       "validationHostFormat": "Formaat moet IP:poort zijn (bijv. 192.168.1.100:48632)",
       "connectionTimedOut": "Verbinding verlopen. Gebruik hetzelfde netwerk op beide apparaten.",
       "sessionNotFound": "Apparaat niet gevonden. Zorg dat Pleya op de host draait.",
-      "authFailed": "Authenticatie mislukt. Beide apparaten hebben hetzelfde Plex-account nodig.",
+      "authFailed": "Aanmelden is niet gelukt. Gebruik op beide apparaten hetzelfde account bij Plex, Jellyfin of Pleya Server.",
       "failedToConnect": "Kan niet verbinden"
     },
     "remote": {
