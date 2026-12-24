@@ -1551,6 +1551,7 @@
   },
   "companionRemote": {
     "title": "Afstandsbediening",
+    "myPleyaSubtitle": "Bedien een tv of computer",
     "connectedTo": "Verbonden met ${name}",
     "unknownDevice": "Onbekend apparaat",
     "session": {
