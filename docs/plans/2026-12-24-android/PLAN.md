@@ -1,0 +1,146 @@
+# Plan: Android en Android TV bijwerken en uitleveren
+
+Roadmap: A-27. Opdracht van Michel, 24 december 2026: "Doe maar een plan om die helemaal bij
+tewerken tot aan de build op de afgesproken download locatie".
+
+**Stand van dit document:** goedgekeurd door Michel op 24 december 2026, ook de volgorde onder
+"Plaats in de roadmap". Gelezen op `main` `4e96d2cee`; bij het schrijven was er niets gebouwd en niets
+op een toestel gezien.
+
+## Doel
+
+Eén ondertekende APK met alles wat op `main` staat, voor Android TV, telefoon en tablet, op de
+bestaande plek: de niet-gelinkte pagina `pleya.app/install`. De knop daar gaat via
+`/get/android-tv` naar `pleya-latest.apk` op de NAS (`website/README.md`, "TV download and
+counter"). Wie de vorige versie heeft, installeert er overheen zonder gegevens te verliezen.
+
+Google Play en Amazon horen niet bij dit plan. De fastlane-lane in `android/fastlane/Fastfile`
+komt uit het oorspronkelijke project, gaat naar Play-productie en wordt niet gebruikt.
+
+## Waar we staan
+
+- De app-code is gedeeld. Van de nagelopen schermen volgt Android TV vaak de tvOS-vorm, de telefoon
+  de nieuwe telefoonschermen en de tablet nog de oude opbouw. Dat overzicht is niet volledig:
+  `isAppleTV()` staat op ruim honderd plekken, onder meer in de afspeellijst, het zoeken en de
+  bovenbalk. Hoeveel Android TV echt mist, zegt pas de dekkingskaart (AN-13).
+- CI bouwt een debug-APK. Een ondertekende release-APK en een Android-toestel zitten in geen enkele
+  controle. Pleya Verify kent geen Android.
+- De downloadpagina bestaat sinds 2 oktober 2026 en noemt een bestand van 245 MB. Welke versie er
+  nu staat en met welke sleutel, is vanuit de repo niet te zien.
+
+## Fase 1: klaarmaken om uit te geven (code, cloud)
+
+Alles wat moet kloppen voordat een build zin heeft. Elk punt met een test die zonder de fix faalt.
+
+| Nr | Wat | Waarom | Waar |
+| --- | --- | --- | --- |
+| AN-1 | Een release zonder sleutelbestand stopt met een duidelijke fout | Nu bouwt hij door zonder ondertekening; het commentaar belooft iets anders | `android/app/build.gradle.kts`, `buildTypes.release` |
+| AN-2 | Telefoons niet als tablet behandelen | De maat deelt door de schermdichtheid. Een toestel van 384 x 853 op 1,875 komt op 7,9 en krijgt de tabletopbouw. Op Android wordt de kortste zijde vanaf 600 de grens | `lib/utils/platform_detector.dart`, `isTablet` |
+| AN-3 | Zoeken met spraak zichtbaar op Android 11 en nieuwer | De app vraagt of er een spraakherkenner is, maar het manifest meldt die vraag niet aan. Waarschijnlijk blijft de knop daardoor weg | `AndroidManifest.xml`, `<queries>` |
+| AN-4 | Tokens niet mee in de Android-back-up | `allowBackup` staat niet uit. Beveiligingsgevoelig: eigen aanvalsgerichte review | `AndroidManifest.xml` |
+| AN-5 | Ondertitelgrootte na terugval van ExoPlayer naar mpv | De fix voor omgezette ondertitels werkt niet na een terugval. Een vermoeden uit de code: eerst reproduceren in een test, anders vervalt dit punt | `subtitle_override_coordinator.dart`, `player_android.dart` |
+| AN-6 | Schermen die Android TV mist gelijktrekken met Apple TV | Zeker zijn persoon, collectie en eerste inlog; de rest volgt uit de dekkingskaart, die dus eerst komt. Alleen openzetten waar het scherm met de afstandsbediening te bedienen is, met beeldbewijs volgens de UI-regels | `actor_media_screen.dart`, `collection_detail_screen.dart`, `auth_screen.dart` |
+| AN-7 | Knoppen die op Android niets kunnen, verbergen | Pleya Fly op Android TV zoekt alleen Apple-toestellen. Eerst nagaan of iets ervan werkt | `tv_video_tab.dart`, `track_chapter_controls.dart` |
+| AN-8 | Ingang voor Companion Remote op de telefoon | De enige gevonden ingang zit in de oude startpagina. Eerst nagaan of de functie op een Android-telefoon werkt | `discover_screen.dart` |
+
+## Fase 2: weten dat er een nieuwe versie is
+
+- AN-9: naast de APK komt een klein bestand met versie, buildnummer, grootte en SHA-256. De app
+  vergelijkt op buildnummer en verwijst naar de installatiepagina. De huidige controle kijkt naar
+  GitHub-releases, die er niet zijn, en vergelijkt geen buildnummers.
+- AN-10: de pagina toont versie, datum en grootte uit datzelfde bestand in plaats van een vast
+  getal, en noemt ook telefoon en tablet.
+- De melding werkt pas vanaf de eerste versie die deze controle bevat. Wie nu de oude app heeft,
+  krijgt er geen; die moet zelf naar de pagina.
+- Automatisch installeren vanuit de app hoort hier niet bij.
+
+## Fase 3: bewijs zonder toestel
+
+- AN-11: een CI-taak die een release-APK bouwt met een wegwerpsleutel, zodat releasefouten eerder
+  opvallen. Geen geheimen, geen upload.
+- AN-12: de vier bestaande Kotlin-tests in CI, en tests voor de Android-takken uit fase 1.
+- AN-13: dekkingskaart voor Android en Android TV per scherm. Dit is het Android-deel van REG-01 en
+  komt vóór AN-6.
+- AN-14: `.github/workflows/build.yml` kan ook een release-APK maken, met een sleutel uit GitHub en
+  één bestand per processortype. Die route levert niets aan de downloadpagina. Opschrijven in
+  `docs/release-baseline.md`, zodat niemand zo'n bestand daar neerzet.
+
+## Fase 4: bouwen en neerzetten (lokale sessie op de Mac)
+
+Een eigen prompt in deze map, geschreven zodra fase 1 en 2 gemerged zijn. In deze volgorde, en elke
+stap moet slagen voor de volgende begint:
+
+1. Van de APK die nu op de NAS staat, alleen lezen: pakket-id, versiecode, processortypen,
+   vingerafdruk van het certificaat en SHA-256. Staat er geen APK, of een met een testsleutel:
+   stoppen en melden.
+2. Nagaan of de sleutel op de Mac dezelfde vingerafdruk geeft. **Anders of afwezig: stoppen.** Geen
+   nieuwe sleutel maken; een andere sleutel dwingt iedereen de app te verwijderen. De sleutel en
+   wachtwoorden komen nooit in beeld, log of repo.
+3. Eén universele APK bouwen vanaf een vaste commit op `main`. Universeel, omdat er één bestand wordt
+   aangeboden en sommige tv-kastjes 32-bits zijn.
+4. **De gebouwde APK zelf** controleren, niet alleen het sleutelbestand: zelfde pakket-id, zelfde
+   vingerafdruk als de oude, en een hogere versiecode. Een oude APK per processortype kan een
+   duizendtal hoger genummerd zijn. Klopt een van de drie niet: stoppen.
+5. Op een emulator voor telefoon en voor Android TV: schoon installeren, en over de oude APK heen
+   bijwerken met behoud van instellingen. Starten, bladeren met de pijltjes, een testfilm uit een
+   testbron. Geen inlog van Michel. Past de oude APK niet op het processortype van de emulator, dan
+   staat het bijwerken open voor fase 5.
+6. Uploaden als `pleya-kandidaat-<buildnummer>.apk` naast de huidige, en de SHA-256 op de NAS
+   controleren. `pleya-latest.apk` blijft de oude.
+
+## Fase 5: proef door Michel, daarna openzetten
+
+**Waarom eerst een proef.** Android installeert geen lagere versie over een hogere. Wie een slechte
+versie heeft binnengehaald, kan alleen terug door de app te verwijderen en raakt dan zijn inlog en
+instellingen kwijt. Het oude bestand terugzetten op de pagina helpt alleen wie nog niet bijwerkte.
+
+1. Michel installeert de kandidaat op één Android TV en één telefoon over de oude versie heen, en
+   kijkt of hij ingelogd blijft en een film speelt. Dat is het enige wat vóór het openzetten nodig is.
+2. Daarna leest de sessie de drie gegevens uit fase 4 stap 4 en de SHA-256 opnieuw, bewaart de oude
+   APK onder een eigen naam en wisselt de naam. Ze downloadt via de gewone knop en vergelijkt.
+3. Versie en resultaat vastleggen in `docs/RELEASES.md` en `docs/qa/`.
+4. De uitgebreide ronde hoort bij de grote acceptatieronde: 4K, HDR, een omgezette film, ondertitels
+   in drie groottes, de terugknop en een download. Tot dan heet de build een testversie, zoals de
+   pagina nu ook zegt.
+
+## Bewust niet in dit plan
+
+- **Meldingen op Android.** Er is niets voor gebouwd. Het vraagt een Google-dienst of een open
+  alternatief, een uitbreiding van Pleya Server en een account van Michel. Eigen besluit.
+- **Casten naar Chromecast.** Bestaat niet in Pleya; nieuwe functie.
+- **Tablet-startpagina en het nieuwe spelerpaneel, de nieuwe profielkeuze en de Studio-kop op de
+  Android-telefoon.** De functies werken; de vormgeving is op iPhone gericht en vraagt een
+  ontwerpkeuze.
+- **Vloeibaar glas, AirPlay, iCloud, Top Shelf en Big P** blijven Apple.
+- **Doorspoelen naar het hervatpunt bij omgezette films.** Wacht op een meting op een toestel
+  (S18.3-START).
+
+## Risico's
+
+- **De sleutel is onvindbaar of anders.** Dan kan er geen bijwerking uit. Dat is het eerste wat de
+  Mac-sessie nagaat, voordat er iets wordt gebouwd.
+- **De downloadlink is niet geheim.** Het volledige pad staat in deze openbare repo
+  (`website/download_counter.py`), en `/get/android-tv` verwijst er voor iedereen naar door. De
+  pagina is dus alleen niet-gelinkt. Voorstel: dat zo accepteren en het niet langer geheim noemen.
+- **Er komen geen crashrapporten binnen.** Fouten bij testers zien we alleen als zij ze melden.
+
+## Plaats in de roadmap
+
+- **Reden:** alle uitgaven sinds oktober gingen alleen naar Apple; Android heeft geen actuele build.
+- **Stroom:** app. De roadmap staat per stroom één bouwklus tegelijk toe, dus de punten gaan na
+  elkaar. De eerste is AN-13, dan fase 1, 3 en 2.
+- **Wat ervoor wijkt:** de speler (A-11 en A-12) en de restpunten van A-09 schuiven op tot fase 1
+  tot en met 3 klaar zijn. A-03 en A-04 zijn al gemerged. Het bewijs dat voor A-02 nog open staat
+  loopt gewoon door en gaat voor als het een fout oplevert, net als elke hotfix. Michel ging op
+  24 december 2026 met die volgorde akkoord.
+- **Afhankelijk van:** niets van Pleya Server, dus niet van bundel 2 of 3. Wel van het sleutelbestand.
+- **Verhouding tot REG-01:** AN-13 vult de rijen voor Android en Android TV; de rest van REG-01 blijft.
+
+## Klaar
+
+Klaar als `pleya.app/install` de nieuwe APK geeft, die met dezelfde sleutel is ondertekend, op de
+twee toestellen van Michel over de oude heen is geïnstalleerd, en in `docs/RELEASES.md` staat. De
+uitgebreide toestelronde blijft daarna open.
+
+Unified impact: AN-2, AN-6 en AN-7 raken gedeelde schermen; iOS en tvOS mogen niet veranderen en
+houden hun bestaande tests.
