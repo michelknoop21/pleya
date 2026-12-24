@@ -1,4 +1,5 @@
-/// MOC-25 (PB-14): the TV-native person surface (mockup 25).
+/// MOC-25 (PB-14): the TV-native person surface (mockup 25). Apple TV and
+/// Android TV both draw it (A-27, DEC-230).
 ///
 /// Presentational only — see `actor_media_screen.dart` for the state this
 /// renders (paginated filmography) and for why the split mirrors
@@ -42,13 +43,17 @@ library;
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter/material.dart';
 
+import '../../focus/key_event_utils.dart';
+import '../../focus/lost_focus.dart';
 import '../../i18n/strings.g.dart';
 import '../../media/media_item.dart';
 import '../../media/media_server_client.dart';
 import '../../navigation/main_screen_scope.dart';
+import '../../providers/watch_state_store.dart';
 import '../../theme/mono_tokens.dart';
 import '../../utils/layout_constants.dart';
 import '../../utils/media_image_helper.dart';
+import '../../widgets/media_context_menu.dart';
 import '../../widgets/optimized_media_image.dart';
 import '../../widgets/tv/tv_catalog_card_grid.dart';
 import '../../widgets/tv/tv_catalog_empty_state.dart';
@@ -71,6 +76,8 @@ class TvPersonScreen extends StatefulWidget {
     required this.onRetry,
     required this.onLoadMore,
     required this.onSelectItem,
+    this.onRefreshItem,
+    this.imageOnlyCards = false,
   });
 
   final String actorName;
@@ -94,11 +101,58 @@ class TvPersonScreen extends StatefulWidget {
   final VoidCallback onLoadMore;
   final ValueChanged<MediaItem> onSelectItem;
 
+  /// Reads one title again after its menu changed it, by [MediaItem.id].
+  final ValueChanged<String>? onRefreshItem;
+
+  /// Volledige tv-kaarten, an Android TV setting: posters without text.
+  final bool imageOnlyCards;
+
   @override
-  State<TvPersonScreen> createState() => _TvPersonScreenState();
+  State<TvPersonScreen> createState() => TvPersonScreenState();
 }
 
-class _TvPersonScreenState extends State<TvPersonScreen> {
+class TvPersonScreenState extends State<TvPersonScreen> {
+  final _gridKey = GlobalKey<TvCatalogCardGridState>();
+  final _retryFocusNode = FocusNode(debugLabel: 'tvPerson_retry');
+
+  /// Holds the remote while there is nothing to press: loading, or a person
+  /// without titles. Without it no key reaches this screen and only Back works.
+  final _restFocusNode = FocusNode(debugLabel: 'tvPerson_rest');
+
+  bool get _hasTarget => widget.errorMessage != null || widget.items.isNotEmpty;
+
+  @override
+  void didUpdateWidget(TvPersonScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // The body was swapped (loaded, failed, retried, last title deleted), and
+    // with it the control that held the focus.
+    if ((oldWidget.errorMessage != null) != (widget.errorMessage != null) ||
+        oldWidget.items.isEmpty != widget.items.isEmpty) {
+      rescueLostFocus(this, focusEntry);
+    }
+  }
+
+  @override
+  void dispose() {
+    _retryFocusNode.dispose();
+    _restFocusNode.dispose();
+    super.dispose();
+  }
+
+  /// The title the remote was last on, else the first one.
+  void focusEntry() {
+    if (widget.errorMessage != null) {
+      _retryFocusNode.requestFocus();
+    } else if (widget.items.isNotEmpty) {
+      _gridKey.currentState?.focusGrid();
+    } else {
+      _restFocusNode.requestFocus();
+    }
+  }
+
+  /// Back from the title [itemId]: false when it left the list meanwhile.
+  bool focusItem(String itemId) => _gridKey.currentState?.focusItem(itemId) ?? false;
+
   void _focusTopNavigation() => MainScreenFocusScope.of(context, listen: false)?.focusSidebar();
 
   Widget _buildBody(double scale) {
@@ -108,6 +162,8 @@ class _TvPersonScreenState extends State<TvPersonScreen> {
         body: widget.errorMessage!,
         actionLabel: t.common.retry,
         onAction: widget.onRetry,
+        onActionFocusNode: _retryFocusNode,
+        onActionNavigateUp: _focusTopNavigation,
       );
     }
 
@@ -120,10 +176,13 @@ class _TvPersonScreenState extends State<TvPersonScreen> {
     }
 
     return TvCatalogCardGrid(
+      key: _gridKey,
       // A-06b: two whole rows with room around them (Michel, build 396).
       fitTwoRows: true,
       itemIds: [for (final item in widget.items) item.id],
-      cardHeight: (cardWidth) => TvCatalogLayout.cardHeight(cardWidth, scale),
+      cardHeight: (cardWidth) => widget.imageOnlyCards
+          ? TvCatalogLayout.posterOnlyCardHeight(cardWidth, scale)
+          : TvCatalogLayout.cardHeight(cardWidth, scale),
       hasMore: widget.items.length < widget.totalSize,
       isLoadingMore: widget.isLoadingMore,
       onLoadMore: widget.onLoadMore,
@@ -131,18 +190,14 @@ class _TvPersonScreenState extends State<TvPersonScreen> {
       nodeDebugLabel: 'TvPersonCredit',
       itemBuilder: (context, cell) {
         final item = widget.items[cell.index];
-        return TvPersonCreditCard(
+        return _PersonCredit(
           key: ValueKey(item.id),
           item: item,
-          width: cell.width,
+          cell: cell,
           client: widget.client,
+          imageOnly: widget.imageOnlyCards,
           onSelect: () => widget.onSelectItem(item),
-          focusNode: cell.focusNode,
-          onFocusChange: cell.onFocusChange,
-          onNavigateUp: cell.onNavigateUp,
-          onNavigateDown: cell.onNavigateDown,
-          onNavigateLeft: cell.onNavigateLeft,
-          onNavigateRight: cell.onNavigateRight,
+          onRefresh: widget.onRefreshItem,
         );
       },
     );
@@ -205,8 +260,73 @@ class _TvPersonScreenState extends State<TvPersonScreen> {
           ),
         ),
         SizedBox(height: 28 * scale),
-        Expanded(child: _buildBody(scale)),
+        Expanded(
+          child: Focus(
+            focusNode: _restFocusNode,
+            canRequestFocus: !_hasTarget,
+            onKeyEvent: (node, event) =>
+                node.hasPrimaryFocus ? dpadKeyHandler(onUp: _focusTopNavigation)(node, event) : KeyEventResult.ignored,
+            child: _buildBody(scale),
+          ),
+        ),
       ],
+    );
+  }
+}
+
+/// One title with the app's own title menu on a held Select, as on the detail
+/// page's rows. The menu decides per source and per platform what it offers.
+class _PersonCredit extends StatefulWidget {
+  const _PersonCredit({
+    super.key,
+    required this.item,
+    required this.cell,
+    required this.client,
+    required this.imageOnly,
+    required this.onSelect,
+    required this.onRefresh,
+  });
+
+  final MediaItem item;
+  final TvCatalogGridCell cell;
+  final MediaServerClient? client;
+  final bool imageOnly;
+  final VoidCallback onSelect;
+  final ValueChanged<String>? onRefresh;
+
+  @override
+  State<_PersonCredit> createState() => _PersonCreditState();
+}
+
+class _PersonCreditState extends State<_PersonCredit> {
+  final _menuKey = GlobalKey<MediaContextMenuState>();
+
+  @override
+  Widget build(BuildContext context) {
+    // A mark that waits for its server is not in the list yet, so the card
+    // reads the session's newest watch state, as its menu does.
+    final item = context.withFreshWatchState(widget.item);
+    final cell = widget.cell;
+    return MediaContextMenu(
+      key: _menuKey,
+      item: item,
+      onRefresh: widget.onRefresh,
+      // A delete that left files behind: the title is still there, read it again.
+      onListRefresh: () => widget.onRefresh?.call(item.id),
+      child: TvPersonCreditCard(
+        item: item,
+        width: cell.width,
+        client: widget.client,
+        imageOnly: widget.imageOnly,
+        onSelect: widget.onSelect,
+        onContextMenu: () => _menuKey.currentState?.showContextMenu(context),
+        focusNode: cell.focusNode,
+        onFocusChange: cell.onFocusChange,
+        onNavigateUp: cell.onNavigateUp,
+        onNavigateDown: cell.onNavigateDown,
+        onNavigateLeft: cell.onNavigateLeft,
+        onNavigateRight: cell.onNavigateRight,
+      ),
     );
   }
 }

@@ -39,6 +39,7 @@ class TvPersonCreditCard extends StatelessWidget {
     this.titleLines = 2,
     this.autoScroll = true,
     this.centerFooter = false,
+    this.imageOnly = false,
   });
 
   final MediaItem item;
@@ -57,6 +58,10 @@ class TvPersonCreditCard extends StatelessWidget {
   final int titleLines;
   final bool autoScroll;
   final bool centerFooter;
+
+  /// Volledige tv-kaarten: the poster with its markers and no text under it.
+  /// Its height is [TvCatalogLayout.posterOnlyCardHeight].
+  final bool imageOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -79,6 +84,7 @@ class TvPersonCreditCard extends StatelessWidget {
       titleLines: titleLines,
       autoScroll: autoScroll,
       centerFooter: centerFooter,
+      overlay: imageOnly ? const SizedBox.shrink() : null,
       onSelect: onSelect,
       onContextMenu: onContextMenu,
       focusNode: focusNode,
