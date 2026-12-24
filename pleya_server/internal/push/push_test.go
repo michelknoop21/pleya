@@ -51,7 +51,7 @@ func TestDeliveryRequiresOptInAnActiveSessionAndLibraryAccess(t *testing.T) {
 		}
 		if r.Method != http.MethodPost || r.ProtoMajor != 2 || r.URL.Path != "/3/device/aabb" ||
 			r.Header.Get("apns-topic") != bundleID || r.Header.Get("apns-push-type") != "alert" ||
-			r.Header.Get("apns-collapse-id") == "" || r.Header.Get("apns-id") == "" || r.Header.Get("apns-expiration") != "0" ||
+			r.Header.Get("apns-collapse-id") == "" || r.Header.Get("apns-id") == "" || r.Header.Get("apns-priority") != "10" ||
 			!strings.HasPrefix(r.Header.Get("Authorization"), "bearer ") ||
 			json.NewDecoder(r.Body).Decode(&payload) != nil || payload.APS.Alert.Body != "Er staat iets nieuws in je bibliotheek." {
 			t.Error("invalid APNs request")

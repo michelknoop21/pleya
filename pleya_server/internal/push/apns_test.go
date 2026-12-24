@@ -152,3 +152,39 @@ func TestAnInvalidProviderTokenIsResignedAtMostEveryTwentyMinutes(t *testing.T) 
 		t.Fatalf("%d distinct provider tokens in 25 minutes, want 2", len(distinct))
 	}
 }
+
+func TestAlertIsSentAtOnceAndKeptByAppleForOneHour(t *testing.T) {
+	var headers http.Header
+	apns := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		headers = r.Header.Clone()
+		w.WriteHeader(http.StatusOK)
+	}))
+	apns.EnableHTTP2 = true
+	apns.StartTLS()
+	defer apns.Close()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	clock := time.Date(2026, 12, 24, 12, 0, 0, 0, time.UTC)
+	a := &APNs{key: key, topic: bundleID, environment: "sandbox", host: apns.URL, client: apns.Client(),
+		now: func() time.Time { return clock }}
+	if got, _, _ := a.send(context.Background(), "aabb", "en", "n", "installation", ""); got != accepted {
+		t.Fatalf("outcome %d, want accepted", got)
+	}
+	if got := headers.Get("apns-push-type"); got != "alert" {
+		t.Fatalf("apns-push-type %q, want alert", got)
+	}
+	// 10 is Apple's value for immediate delivery; 5 waits for the device.
+	if got := headers.Get("apns-priority"); got != "10" {
+		t.Fatalf("apns-priority %q, want 10", got)
+	}
+	// One hour after the send, in Unix seconds: 2026-12-24T13:00:00Z.
+	if got := headers.Get("apns-expiration"); got != "1798117200" {
+		t.Fatalf("apns-expiration %q, want 1798117200 (one hour after the send)", got)
+	}
+	// The stored alert is the one a later alert for this installation merges with.
+	if got := headers.Get("apns-collapse-id"); got != "installation" {
+		t.Fatalf("apns-collapse-id %q, want the installation id", got)
+	}
+}
