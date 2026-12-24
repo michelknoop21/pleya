@@ -110,15 +110,22 @@ void main() {
         expect(fake.calls.where((c) => c.path.startsWith('/issue')), isEmpty);
       });
 
-      testWidgets('not on a desktop, nor in the iOS app on a Mac', (tester) async {
+      testWidgets('not on a desktop', (tester) async {
         for (final platform in [TargetPlatform.macOS, TargetPlatform.windows, TargetPlatform.linux]) {
           await open(tester, permissions: allRights, platform: platform);
           expect(tile(tester, 'all').count, 9);
           expect(issues, findsNothing, reason: platform.name);
         }
+      });
+
+      // On its own: after another platform's screen the theme is still animating,
+      // so the Mac check would never be reached and the test would prove nothing.
+      testWidgets('not in the iOS app on a Mac, and nothing is asked', (tester) async {
         TvDetectionService.debugSetIOSAppOnMacOverride(true);
         await open(tester, permissions: allRights, platform: TargetPlatform.iOS);
+        expect(tile(tester, 'all').count, 9);
         expect(issues, findsNothing);
+        expect(fake.calls.where((c) => c.path.startsWith('/issue')), isEmpty);
       });
     });
 
