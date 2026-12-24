@@ -172,6 +172,9 @@ Er werkt vandaag geen betrouwbare route, wel een knop.
 **Doen:** verbergen op Android TV met één voorwaarde in `canHandoff`, zodat knop en rij samen gaan.
 `test/widgets/video_controls/pleya_fly_button_test.dart` gebruikt Apple TV en blijft ongewijzigd groen.
 
+**Stand:** gebouwd op 24 december 2026, getoetst in `tv_pleya_fly_platform_test.dart` (knop en rij, beide tv's).
+Nog niet op een Android TV gezien.
+
 ## AN-8: Companion Remote op de Android-telefoon
 
 In de code zit geen Apple-poort die de telefoon als afstandsbediening tegenhoudt. Wat ontbreekt is de
