@@ -6316,3 +6316,28 @@ Voorheen DEC-XXX (refresh-pogingskenmerk) in broncommentaar en contractmetadata.
 - Tijdens de hersteltest staat een kopie van de volledige database van de echte server op de testserver, met alles wat daarin staat. Blijft de sessie halverwege steken, dan staat die kopie er nog tot iemand haar weghaalt; het verslag zegt dat dan.
 - Bundel 3 komt in de regel een dag later dan bundel 2 op de echte server.
 - `docs/DECISIONS.md` (dit besluit en de verwijzing in het mandaat), de prompts in `docs/plans/2026-12-21-pleya-afmaken/prompts/` (bundel 1 met een noot, bundel 2 stap 7.3, de nieuwe prompt `bundel-2-en-3-zonder-michel.md`), `PLAN.md`, `VOOR-MICHEL.md`, `docs/DESIGN-INDEX.md`, en de skills `pleya-tvbuild`, `pleya-verify` en `tvos-remote-input`.
+
+<a id="dec-xxx-android-vier-keuzes"></a>
+
+## DEC-XXX: Android bijwerken, vier keuzes: inlog, Companion Remote, titelmenu en drie fouten ook op Apple TV
+
+**Date:** 2026-12-24
+**Status:** accepted (Michel, 24 december 2026, vier antwoorden op de vraagkaart, hier letterlijk): (a) K1, mag de knop Gebruik browser weg op het nieuwe inlogscherm van Android TV: "Ja, weg (Recommended)"; (b) K9, mogen drie fouten die ook op Apple TV zitten meteen op beide tv's worden hersteld, terwijl het goedgekeurde plan zei dat Apple TV niet verandert: "Ja, op beide tv's (Recommended)"; (c) K4, de rij voor de afstandsbediening in Mijn Pleya ook op de iPhone: "Ja, ook iPhone (Recommended)"; (d) K10, wat lang op OK drukken doet bij een titel in een collectie op tv: "Volledig menu, beide (Recommended)". Punt 5 is uitwerking van de regie en niet door hem bevestigd. Het nummer volgt bij de merge (AGENTS.md); tot dan heet dit besluit in verwijzingen DEC-XXX (Android, vier keuzes).
+**Roadmap:** A-27 (AN-6 en AN-8). Wijzigt de zin over iOS en tvOS in [het Android-plan](plans/2026-12-24-android/PLAN.md).
+**Context:** De [dekkingskaart](plans/2026-12-24-android/DEKKINGSKAART.md) vergelijkt Android met Apple per scherm. Ze vond drie fouten die ook op Apple TV zitten, en acties die Android TV zou verliezen als het de nieuwe tv-schermen krijgt.
+**Decision:**
+
+1. **Eerste inlog op Android TV (K1).** Android TV krijgt het inlogscherm van Apple TV, met een QR-code en een code om over te typen. De knop Gebruik browser vervalt daar.
+2. **Drie fouten ook op Apple TV (K9).** Precies deze: de speler loopt vast bij Intro overslaan als de hoofdstukken open staan; Omlaag vanaf Afspelen of Shuffle doet niets in Collectie; bij Persoon ontbreekt het menu van lang op OK. Ze gaan op Apple TV mee met de volgende TestFlight-build. Een vierde fout valt hier niet onder.
+3. **Companion Remote (K4).** Mijn Pleya krijgt een rij Companion Remote op de Android-telefoon en op de iPhone.
+4. **Titelmenu in Collectie (K10).** Lang op OK opent op Android TV en Apple TV het volledige menu, met Verwijderen uit collectie als regel erin. Aan Michel voorgelegd gevolg: de instellingen lijstweergave en dichtheid gelden op Persoon en Collectie op Android TV dan niet meer, net als nu op Apple TV.
+5. **Volledige tv-kaarten blijft werken op Android TV.** Die instelling (`tvFullCardLayout`) is Michel niet voorgelegd. Het nieuwe scherm van Persoon en van Collectie moet haar op Android TV dus blijven volgen. Kan dat niet zonder onevenredig werk, dan gaat de vraag eerst terug naar Michel en blijft het oude scherm staan.
+
+**Consequences:**
+
+- AN-6a, AN-6b, AN-6c en AN-6d veranderen Apple TV. Elke zulke PR begint met een regel in `docs/tvos-fysieke-correctieronde.md` en levert tvOS-bewijs. Downloaden blijft op Apple TV weg.
+- Wie op Android TV Persoon of Collectie als lijst of met een eigen dichtheid gebruikte, ziet daar straks het vaste raster.
+- De test in `test/focus/secondary_action_focus_evidence_test.dart` die Gebruik browser op Android TV verwacht, verandert mee.
+- Unified impact: gedeelde schermen voor alle bronnen; het titelmenu toont per bron wat die kan. Geen wijziging aan een protocol of server.
+
+**Blijft open:** K2, K3, K5, K6, K7 en K8 in de dekkingskaart zijn niet voorgelegd. Ze staan daar met een aanbeveling voor later en houden dit werk niet op. Niets van dit besluit is al gebouwd of op een toestel gezien.
