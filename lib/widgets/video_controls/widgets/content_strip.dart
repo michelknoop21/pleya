@@ -126,17 +126,33 @@ class ContentStripState extends State<ContentStrip> {
   /// Request focus on the current chapter or queue item (called by parent when strip appears).
   void requestInitialFocus() {
     if (_activeTab == _StripTab.chapters && _chapterFocusNodes.isNotEmpty) {
-      final currentIndex = _getCurrentChapterIndex();
-      final idx = (currentIndex ?? 0).clamp(0, _chapterFocusNodes.length - 1);
-      _chapterFocusNodes[idx].requestFocus();
-      _scrollToFocusedNode(_chapterFocusNodes[idx]);
+      _focusItem(_getCurrentChapterIndex() ?? 0, _chapterFocusNodes, _chapterScrollController, _chapterItemKeys);
     } else if (_activeTab == _StripTab.queue && _queueFocusNodes.isNotEmpty) {
-      final currentIndex = _getCurrentQueueIndex();
-      final idx = (currentIndex ?? 0).clamp(0, _queueFocusNodes.length - 1);
-      _queueFocusNodes[idx].requestFocus();
-      _scrollToFocusedNode(_queueFocusNodes[idx]);
+      _focusItem(_getCurrentQueueIndex() ?? 0, _queueFocusNodes, _queueScrollController, _queueItemKeys);
+    } else if (PlatformDetector.isTV()) {
+      // Nothing left on this page: an empty strip would hold the remote.
+      widget.onNavigateUp?.call();
     }
   }
+
+  void _focusItem(int current, List<FocusNode> nodes, ScrollController controller, Map<int, GlobalKey> keys) {
+    final index = current.clamp(0, nodes.length - 1);
+    final node = nodes[index];
+    node.requestFocus();
+    if (node.context?.mounted ?? false) {
+      _scrollToFocusedNode(node);
+    } else if (PlatformDetector.isTV()) {
+      // Scrolled away, so not built. It takes the focus once the scroll builds it.
+      _autoScrollTo(controller, keys, index, isTablet: true, isCurrent: () => node.hasFocus || !_anyFocused(nodes));
+    }
+  }
+
+  bool _anyFocused(List<FocusNode> nodes) => nodes.any((node) => node.hasFocus);
+
+  /// Whether the strip may recentre on what plays. Not while a TV viewer stands
+  /// in it: they are browsing, and the scroll would drop the item under focus,
+  /// after which only Back still worked. Opening the strip recentres it again.
+  bool _mayRecentre(List<FocusNode> nodes) => !PlatformDetector.isTV() || !_anyFocused(nodes);
 
   /// Focus back into a strip that is already open. The item last left wins; when
   /// it is not built, the current item, and else any item on screen. The list is
@@ -190,11 +206,19 @@ class ContentStripState extends State<ContentStrip> {
   }
 
   void _ensureFocusNodes(List<FocusNode> nodes, int count, String prefix) {
+    // Another episode brings another list. When the item under focus goes with
+    // the old one, the strip has to give the remote a new place.
+    final losesFocus = PlatformDetector.isTV() && nodes.skip(count).any((node) => node.hasFocus);
     while (nodes.length < count) {
       nodes.add(FocusNode(debugLabel: '$prefix${nodes.length}'));
     }
     while (nodes.length > count) {
       nodes.removeLast().dispose();
+    }
+    if (losesFocus) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) requestInitialFocus();
+      });
     }
   }
 

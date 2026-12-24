@@ -107,7 +107,9 @@ void main() {
         });
       }
 
-      testWidgets('Down returns to the strip, and so does a marker that ends under focus', (tester) async {
+      testWidgets('Down returns to the strip, and a marker that ends under focus lands on the current chapter', (
+        tester,
+      ) async {
         final rig = await _pumpOnSkipButton(tester, canvas: canvas);
         await _press(tester, LogicalKeyboardKey.arrowDown);
         expect(_focusLabel(), 'ChapterFocus1');
@@ -119,7 +121,9 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.byType(SkipMarkerButton), findsNothing);
-        expect(_focusLabel(), 'ChapterFocus1');
+        // Not the chapter beside the button: playback moved on by itself, and the
+        // strip recentres on what plays, so on a long strip that chapter goes.
+        expect(_focusLabel(), 'ChapterFocus0');
         expect(rig.chrome.contentStripVisible, isTrue);
       });
 
@@ -163,15 +167,47 @@ void main() {
         expect(_focusLabel(), 'ChapterFocus0', reason: 'the last chapter is no longer built');
       });
 
-      testWidgets('a strip longer than the screen keeps focus when the intro is skipped', (tester) async {
+      for (final count in [6, 8, 12]) {
+        for (final how in ['OK', 'the marker ending']) {
+          testWidgets('$count chapters: $how lands on the chapter that plays, and the remote works', (tester) async {
+            final chapters = _longStrip.take(count).toList();
+            final rig = await _pumpOnSkipButton(tester, canvas: canvas, chapters: chapters);
+            if (how == 'OK') {
+              await _press(tester, LogicalKeyboardKey.select);
+              expect(rig.player.commandLog, contains('seek:90000'));
+            } else {
+              rig.player.setPosition(const Duration(seconds: 91));
+              await tester.pumpAndSettle();
+            }
+            expect(find.byType(SkipMarkerButton), findsNothing);
+            expect(_focusLabel(), 'ChapterFocus1');
+            await _press(tester, LogicalKeyboardKey.arrowLeft);
+            expect(_focusLabel(), 'ChapterFocus0');
+            await _press(tester, LogicalKeyboardKey.arrowRight);
+            await _press(tester, LogicalKeyboardKey.arrowRight);
+            expect(_focusLabel(), 'ChapterFocus2');
+            await _press(tester, LogicalKeyboardKey.select);
+            expect(rig.player.commandLog, contains('seek:120000'));
+            expect(_focusLabel(), 'ChapterFocus2');
+            await _press(tester, LogicalKeyboardKey.arrowUp);
+            expect(rig.chrome.contentStripVisible, isFalse);
+            expect(_focusLabel(), 'PlayPause');
+            rig.chrome.cancelAutoHide();
+          });
+        }
+      }
+
+      testWidgets('a chapter boundary passed while browsing does not cost the focus after the skip', (tester) async {
         final rig = await _pumpOnSkipButton(tester, canvas: canvas, chapters: _longStrip);
-        await _press(tester, LogicalKeyboardKey.select);
-        expect(rig.player.commandLog, contains('seek:90000'));
-        expect(find.byType(SkipMarkerButton), findsNothing);
-        expect(_focusLabel(), startsWith('ChapterFocus'));
-        final before = _focusLabel();
         await _press(tester, LogicalKeyboardKey.arrowLeft);
-        expect(_focusLabel(), allOf(startsWith('ChapterFocus'), isNot(before)));
+        expect(_focusLabel(), 'ChapterFocus11');
+        rig.player.setPosition(const Duration(seconds: 61));
+        await tester.pumpAndSettle();
+        expect(_focusLabel(), 'ChapterFocus11');
+        await _press(tester, LogicalKeyboardKey.arrowRight);
+        expect(_focusLabel(), _skipLabel);
+        await _press(tester, LogicalKeyboardKey.select);
+        expect(_focusLabel(), 'ChapterFocus1');
       });
 
       testWidgets('leaving the button returns to an open queue strip', (tester) async {

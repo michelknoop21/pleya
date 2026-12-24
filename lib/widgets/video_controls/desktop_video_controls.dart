@@ -298,6 +298,10 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
   /// Open the content strip from outside this widget (remote down-press).
   void showContentStrip({bool preferQueueTab = false}) => _showContentStrip(preferQueueTab: preferQueueTab);
 
+  /// Focus back into the open strip from the prompt beside it, on the item it
+  /// was left from.
+  void returnToContentStrip() => _contentStripKey.currentState?.returnFocus();
+
   @override
   void initState() {
     super.initState();
@@ -353,13 +357,39 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
   }
 
   /// Request focus on the play/pause button (called when controls shown via keyboard)
-  void requestPlayPauseFocus() {
-    _playPauseFocusNode.requestFocus();
-  }
+  void requestPlayPauseFocus() => _requestBarFocus(_playPauseFocusNode);
 
   /// Request focus on the timeline (called when controls shown via LEFT/RIGHT)
-  void requestTimelineFocus() {
-    _timelineFocusNode.requestFocus();
+  void requestTimelineFocus() => _requestBarFocus(_timelineFocusNode);
+
+  /// Focus on [wanted], or on a TV on the nearest part of the bar that takes it.
+  /// Without this a request that lands nowhere leaves focus on the player root,
+  /// which swallows every arrow while the bar is up: live TV without a buffer
+  /// has no timeline, and a Watch Together guest without control has neither a
+  /// working timeline nor a play button.
+  void _requestBarFocus(FocusNode wanted) {
+    if (!PlatformDetector.isTV() || _takesFocus(wanted)) {
+      wanted.requestFocus();
+      return;
+    }
+    final fallbacks = [_playPauseFocusNode, ..._buttonFocusNodes, ..._trackControlFocusNodes];
+    // Nothing built yet: the wanted node takes focus as soon as it is.
+    fallbacks.firstWhere(_takesFocus, orElse: () => wanted).requestFocus();
+  }
+
+  /// Built, enabled, and for the timeline: listening to the remote.
+  bool _takesFocus(FocusNode node) =>
+      (node.context?.mounted ?? false) && node.canRequestFocus && (node != _timelineFocusNode || _canControl);
+
+  /// UP from the row under the timeline. On a TV without a usable timeline it
+  /// goes straight to the prompt above it, or stays.
+  void _navigateUpFromRow() {
+    if (PlatformDetector.isTV() && !_takesFocus(_timelineFocusNode)) {
+      widget.stripPromptFocusNode?.requestFocus();
+    } else {
+      _timelineFocusNode.requestFocus();
+    }
+    widget.onFocusActivity?.call();
   }
 
   /// Get focus node for volume control
@@ -445,7 +475,7 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
     if (!widget.useDpadNavigation || !_hasStripContent) return;
     if (_contentStripVisible) {
       // Already visible - focus back into it
-      _contentStripKey.currentState?.returnFocus();
+      _contentStripKey.currentState?.requestInitialFocus();
       return;
     }
 
@@ -472,11 +502,7 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final target = _lastFocusedButtonNode;
-      if (target != null && target.context != null) {
-        target.requestFocus();
-      } else {
-        _playPauseFocusNode.requestFocus();
-      }
+      _requestBarFocus(target != null && target.context != null ? target : _playPauseFocusNode);
       widget.onFocusActivity?.call();
     });
   }
@@ -506,8 +532,7 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
     }
 
     if (key == LogicalKeyboardKey.arrowUp) {
-      _timelineFocusNode.requestFocus();
-      widget.onFocusActivity?.call();
+      _navigateUpFromRow();
       return KeyEventResult.handled;
     }
 
@@ -1461,10 +1486,7 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
                   focusNodes: _trackControlFocusNodes,
                   onFocusChange: _onFocusChange,
                   onNavigateLeft: navigateFromTrackToVolume,
-                  onNavigateUp: () {
-                    _timelineFocusNode.requestFocus();
-                    widget.onFocusActivity?.call();
-                  },
+                  onNavigateUp: _navigateUpFromRow,
                   onNavigateDown: () {
                     if (widget.useDpadNavigation && _hasStripContent) {
                       _showContentStrip();

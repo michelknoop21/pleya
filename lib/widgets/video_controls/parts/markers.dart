@@ -108,7 +108,9 @@ extension _PlexVideoControlsMarkerMethods on _PlexVideoControlsState {
   bool get _tvContentStripOpen => PlatformDetector.isTV() && widget.chromeController.contentStripVisible;
 
   /// The skip button is going away under focus: hand focus to a place that
-  /// exists, the way the controls hide does, unless another layer has it.
+  /// exists, the way the controls hide does, unless another layer has it. In an
+  /// open strip that is the chapter that plays, not the one beside the button:
+  /// a skip moves playback, and the strip scrolls along with it.
   void _restoreFocusFromSkipMarker() {
     if (!_skipMarkerFocusNode.hasFocus) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -289,7 +291,7 @@ extension _PlexVideoControlsMarkerMethods on _PlexVideoControlsState {
         // Play/pause only exists while the controls are up; otherwise open them
         // so DOWN still lands somewhere.
         if (_tvContentStripOpen) {
-          _desktopControlsKey.currentState?.showContentStrip();
+          _desktopControlsKey.currentState?.returnToContentStrip();
         } else if (_showControls) {
           _desktopControlsKey.currentState?.requestPlayPauseFocus();
         } else {
@@ -301,14 +303,16 @@ extension _PlexVideoControlsMarkerMethods on _PlexVideoControlsState {
     );
   }
 
-  /// Hand focus back so the skip button is not a dead end: to an open strip on a
-  /// TV, else to the player root. The root swallows every arrow while the chrome
-  /// is up, so beside the strip it would be a dead end itself (AN-6b).
+  /// Hand focus back so the skip button is not a dead end. On a TV that is the
+  /// open strip or the visible bar: the player root swallows every arrow while
+  /// the chrome is up, so it would be a dead end itself (AN-6b).
   void _releaseSkipMarkerFocus() {
     if (_tvContentStripOpen) {
-      _desktopControlsKey.currentState?.showContentStrip();
-      return;
+      _desktopControlsKey.currentState?.returnToContentStrip();
+    } else if (PlatformDetector.isTV() && _showControls) {
+      _desktopControlsKey.currentState?.requestPlayPauseFocus();
+    } else {
+      _focusNode.requestFocus();
     }
-    _focusNode.requestFocus();
   }
 }

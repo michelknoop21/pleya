@@ -13,6 +13,7 @@ import 'package:pleya/media/media_kind.dart';
 import 'package:pleya/providers/multi_server_provider.dart';
 import 'package:pleya/providers/playback_state_provider.dart';
 import 'package:pleya/providers/shader_provider.dart';
+import 'package:pleya/screens/video_player/widgets/player_prompt_overlays.dart';
 import 'package:pleya/services/apple_tv_remote_touch_service.dart';
 import 'package:pleya/services/data_aggregation_service.dart';
 import 'package:pleya/services/multi_server_manager.dart';
@@ -55,10 +56,16 @@ class SwipeDownTouch extends AppleTvRemoteTouchService {
 }
 
 class ControlsPlayer extends FakeSyncPlayer {
-  ControlsPlayer({super.playing, super.position, super.duration, this.subtitle});
+  // A real player reports every move: the strip and the skip marker follow it.
+  ControlsPlayer({super.playing, super.position, super.duration, this.subtitle}) {
+    reportsPosition = true;
+  }
+
   final SubtitleTrack? subtitle;
   @override
   PlayerState get state => super.state.copyWith(track: TrackSelection(subtitle: subtitle));
+  @override
+  Future<void> playOrPause() => state.playing ? pause() : play();
   @override
   Future<void> setProperty(String name, String value) async {
     commandLog.add('$name=$value');
@@ -86,6 +93,30 @@ void setUpTvPlayerEnvironment({bool appleTv = true}) {
   });
 }
 
+/// The real "Still watching?" card over the player, wired as the screen does it.
+class StillWatchingCard {
+  final visible = ValueNotifier(false);
+  final pause = FocusNode(debugLabel: 'StillWatchingPause');
+  final resume = FocusNode(debugLabel: 'StillWatchingContinue');
+  int resumed = 0;
+
+  Widget build(PlayerChromeController chrome) => VideoPlayerStillWatchingOverlay(
+    visible: visible.value,
+    countdown: 30,
+    pauseFocusNode: pause,
+    continueFocusNode: resume,
+    chromeController: chrome,
+    onPause: () {},
+    onContinue: () => resumed++,
+  );
+
+  void dispose() {
+    visible.dispose();
+    pause.dispose();
+    resume.dispose();
+  }
+}
+
 class TvPlayerRig {
   TvPlayerRig(this.chrome, this.player);
   final PlayerChromeController chrome;
@@ -109,10 +140,13 @@ Future<TvPlayerRig> pumpTvPlayer(
   ValueChanged<bool>? onSheetOpenChanged,
   FocusNode? playNextFocusNode,
   FocusNode? cornerCardEntryFocusNode,
+  StillWatchingCard? stillWatching,
   ValueNotifier<bool>? subtitleVisibility,
   SubtitleTrack? subtitle,
   Size canvas = const Size(1920, 1080),
   String title = 'Titel',
+  bool canControl = true,
+  bool isLive = false,
 }) async {
   final player = ControlsPlayer(
     playing: playing,
@@ -152,32 +186,40 @@ Future<TvPlayerRig> pumpTvPlayer(
             onOpenChanged: onSheetOpenChanged,
             child: Material(
               type: MaterialType.transparency,
-              child: Stack(
-                children: [
-                  // Stands in for the Play Next card, which owns [playNextFocusNode].
-                  if (playNextFocusNode != null)
-                    Focus(focusNode: playNextFocusNode, child: const SizedBox(width: 10, height: 10)),
-                  // Stands in for the corner card beside the skip button.
-                  if (cornerCardEntryFocusNode != null)
-                    Focus(focusNode: cornerCardEntryFocusNode, child: const SizedBox(width: 10, height: 10)),
-                  PlexVideoControls(
-                    player: player,
-                    subtitleVisibility: subtitleVisibility,
-                    metadata: MediaItem(
-                      id: '1',
-                      backend: MediaBackend.plex,
-                      kind: kind,
-                      serverId: serverId,
-                      title: title,
+              child: ListenableBuilder(
+                listenable: stillWatching?.visible ?? ValueNotifier(false),
+                builder: (_, _) => Stack(
+                  children: [
+                    // Stands in for the Play Next card, which owns [playNextFocusNode].
+                    if (playNextFocusNode != null)
+                      Focus(focusNode: playNextFocusNode, child: const SizedBox(width: 10, height: 10)),
+                    // Stands in for the corner card beside the skip button.
+                    if (cornerCardEntryFocusNode != null)
+                      Focus(focusNode: cornerCardEntryFocusNode, child: const SizedBox(width: 10, height: 10)),
+                    PlexVideoControls(
+                      player: player,
+                      subtitleVisibility: subtitleVisibility,
+                      metadata: MediaItem(
+                        id: '1',
+                        backend: MediaBackend.plex,
+                        kind: kind,
+                        serverId: serverId,
+                        title: title,
+                      ),
+                      toastController: toast,
+                      chromeController: chrome,
+                      onNext: null,
+                      canControl: canControl,
+                      isLive: isLive,
+                      onPrevious: null,
+                      playNextFocusNode: playNextFocusNode,
+                      cornerCardEntryFocusNode: (stillWatching?.visible.value ?? false)
+                          ? stillWatching!.resume
+                          : cornerCardEntryFocusNode,
                     ),
-                    toastController: toast,
-                    chromeController: chrome,
-                    onNext: null,
-                    onPrevious: null,
-                    playNextFocusNode: playNextFocusNode,
-                    cornerCardEntryFocusNode: cornerCardEntryFocusNode,
-                  ),
-                ],
+                    if (stillWatching != null) stillWatching.build(chrome),
+                  ],
+                ),
               ),
             ),
           ),
