@@ -95,6 +95,7 @@ Future<TvPlayerRig> pumpTvPlayer(
   bool visible = false,
   bool playing = false,
   MediaKind kind = MediaKind.movie,
+  String? serverId,
   Duration position = const Duration(minutes: 3),
   ValueChanged<bool>? onSheetOpenChanged,
   FocusNode? playNextFocusNode,
@@ -147,7 +148,13 @@ Future<TvPlayerRig> pumpTvPlayer(
                   PlexVideoControls(
                     player: player,
                     subtitleVisibility: subtitleVisibility,
-                    metadata: MediaItem(id: '1', backend: MediaBackend.plex, kind: kind, title: 'Titel'),
+                    metadata: MediaItem(
+                      id: '1',
+                      backend: MediaBackend.plex,
+                      kind: kind,
+                      serverId: serverId,
+                      title: 'Titel',
+                    ),
                     toastController: toast,
                     chromeController: chrome,
                     onNext: null,

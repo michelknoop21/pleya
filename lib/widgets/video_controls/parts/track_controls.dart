@@ -157,7 +157,10 @@ extension _PlexVideoControlsTrackMethods on _PlexVideoControlsState {
       mediaTitle: widget.metadata.title,
       onSubtitleDownloaded: _onSubtitleDownloaded,
       subtitleSearchSupported: _canOfferSubtitleSearch(),
+      // Android TV has no working fly (AN-7): it only lists iPhones and iPads,
+      // and those answer an Apple TV only. One gate for the button and the row.
       canHandoff:
+          (!PlatformDetector.isTV() || PlatformDetector.isAppleTV()) &&
           !widget.isLive &&
           !widget.isOfflinePlayback &&
           widget.metadata.serverId != null &&
