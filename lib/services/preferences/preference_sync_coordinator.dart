@@ -165,6 +165,9 @@ class PreferenceSyncCoordinator {
     }
 
     if (!_enabled()) return;
+    // The stamps and map entries still belong to the previous account. Until a
+    // turn has read the new store, a merged send would write them over it.
+    if (_accountChangePending) return;
     final transport = _transport;
     if (transport == null) return;
     final availability = status.value.availability;
@@ -390,6 +393,11 @@ class PreferenceSyncCoordinator {
       return;
     }
     final available = await _transport?.isAvailable() ?? false;
+    // The answer can take seconds. Switched off meanwhile: off stays off.
+    if (!_enabled()) {
+      _setStatus(status.value.switchedOff());
+      return;
+    }
     _setStatus(
       status.value.copyWith(
         availability: available ? PreferenceSyncAvailability.ready : PreferenceSyncAvailability.unavailable,

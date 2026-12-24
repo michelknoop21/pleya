@@ -13,6 +13,10 @@ final class ICloudKvsPlugin: NSObject, FlutterPlugin {
   private static let channelName = "com.pleya/icloud_kvs"
   private static let eventChannelName = "com.pleya/icloud_kvs/events"
 
+  /// Serial, so concurrent questions are answered in the order they were asked
+  /// and an answer from before an account change never lands after a newer one.
+  private static let identityQueue = DispatchQueue(label: "com.pleya.icloud-identity", qos: .userInitiated)
+
   private let store = NSUbiquitousKeyValueStore.default
   private var eventSink: FlutterEventSink?
 
@@ -69,7 +73,17 @@ final class ICloudKvsPlugin: NSObject, FlutterPlugin {
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
     switch call.method {
     case "isAvailable":
-      result(Self.isKvsAvailable)
+      #if os(tvOS)
+        result(Self.isKvsAvailable)
+      #else
+        // Apple calls the token "relatively fast", but reading it waits on the
+        // iCloud daemon, and on a loaded device that held the main thread, and
+        // Dart with it, for seconds. Asked off the main thread, answered on it.
+        Self.identityQueue.async {
+          let available = Self.isKvsAvailable
+          DispatchQueue.main.async { result(available) }
+        }
+      #endif
     case "getAll":
       var out: [String: String] = [:]
       for (key, value) in store.dictionaryRepresentation {
