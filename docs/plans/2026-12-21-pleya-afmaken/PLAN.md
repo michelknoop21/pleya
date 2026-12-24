@@ -150,8 +150,10 @@ Eén ronde, voorbereid als één lokale prompt en één checklist per toestel.
 
 Eerlijk over het risico van deze keuze: fouten die alleen op een toestel zichtbaar zijn komen pas
 hier boven water, en bij rond de 200 open tv-rijen zal de fixronde niet klein zijn. Tegenwicht
-zonder de keuze te verlaten: na elke bundel zet een private tvOS-build (skill `pleya-tvbuild`) de
-stand op de Apple TV, zodat grove fouten opvallen bij gewoon gebruik. Dat is geen acceptatie.
+zonder de keuze te verlaten: na elke bundel komt de stand via een TestFlight-build op de Apple TV,
+zodat grove fouten opvallen bij gewoon gebruik. Dat is geen acceptatie. Tot 24 december 2026 stond
+hier een private tvOS-build; die is vervallen
+([besluit](../../DECISIONS.md#dec-xxx-altijd-testflight-en-ronde-zonder-michel)).
 
 ## Fase 4: release van de app
 

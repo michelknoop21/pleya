@@ -237,9 +237,10 @@ Vijf rijen uit het edge-caseregister die geen enkele test kan afsluiten: J2 4K-o
 J4 overscan, J8 VoiceOver, J9 Reduce Motion en I17 de Android TV-terugknop. Ze horen bij de
 hardware-eindronde uit de closure. Zie [qa/tvos-unified-edge-cases.md](qa/tvos-unified-edge-cases.md).
 
-`/pleya-tvbuild` zet een build van een gekozen SHA rechtstreeks op de gepairde Apple TV,
-buiten App Store Connect om. Dat is de route naar dat bewijs, en de hardware-eindronde uit de
-closure gebruikt hem voor de finale kandidaat.
+De route naar dat bewijs is een TestFlight-build op de Apple TV; de hardware-eindronde uit de
+closure gebruikt die voor de finale kandidaat. Tot 24 december 2026 was dat een private build
+rechtstreeks op het toestel; die route is vervallen
+([besluit](DECISIONS.md#dec-xxx-altijd-testflight-en-ronde-zonder-michel)).
 
 ---
 

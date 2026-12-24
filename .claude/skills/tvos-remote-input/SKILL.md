@@ -97,9 +97,9 @@ uitkomsten in de correctieronde.
 
 ## 5. Dan pas het toestel
 
-`/pleya-tvbuild` met een eigen buildnummer. Verwijder `Runner.app` uit
-`build/tvbuild/Build/Products/Release-appletvos/` vóór een rebuild, anders blijft
-`CFBundleVersion` oud en weigert de installatie op de TopShelf-signature. Vraag Michel om een
+Een TestFlight-build met een eigen buildnummer (`docs/TESTFLIGHT.md`); de private build via
+`/pleya-tvbuild` is sinds 24 december 2026 vervallen (`docs/DECISIONS.md`, anker
+`dec-xxx-altijd-testflight-en-ronde-zonder-michel`). Vraag Michel om een
 log met de debug-pref aan, en draai stap 2 erop voordat je iets concludeert.
 
 ## Wat er staat en wat niet

@@ -34,4 +34,5 @@ assertie losser maken om groen te krijgen is geen fix.
 
 Geen simulator of geen macOS-runner (zoals in een cloudsessie): zeg precies welk bewijs
 ontbreekt en meld het werk niet als geverifieerd. Hardwaregedrag op de Apple TV vraagt een
-toestelrun (`/pleya-tvbuild`).
+toestelrun met een TestFlight-build (`docs/TESTFLIGHT.md`); een private build rechtstreeks op het
+toestel is vervallen.
