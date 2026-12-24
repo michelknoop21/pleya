@@ -10,10 +10,6 @@ const _androidFeatureLeanback = 'android.software.leanback';
 const _androidFeatureFireTv = 'amazon.hardware.fire_tv';
 const _androidFeatureTouchscreen = 'android.hardware.touchscreen';
 
-/// Android's own line between a phone and a tablet: the `sw600dp` resource
-/// qualifier.
-const _androidTabletShortestSide = 600.0;
-
 class AndroidTvFeatureDetection {
   final bool isTv;
   final List<String> reasons;
@@ -199,6 +195,10 @@ class TvDetectionService {
 }
 
 class PlatformDetector {
+  /// Android's own line between a phone and a tablet: the `sw600dp` resource
+  /// qualifier.
+  static const androidTabletShortestSide = 600.0;
+
   static bool isTV() {
     return TvDetectionService.isTVSync();
   }
@@ -287,7 +287,7 @@ class PlatformDetector {
     // The theme's platform and not `Platform.isAndroid`: the same source as
     // [isMobile], and the one a widget test can set.
     if (Theme.of(context).platform == TargetPlatform.android && !isTV()) {
-      return size.shortestSide >= _androidTabletShortestSide;
+      return size.shortestSide >= androidTabletShortestSide;
     }
 
     final diagonal = sqrt(size.width * size.width + size.height * size.height);
