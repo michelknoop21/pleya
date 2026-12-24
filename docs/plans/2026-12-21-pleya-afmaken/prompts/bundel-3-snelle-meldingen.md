@@ -23,7 +23,7 @@ Wat jij doet, als de sessie erom vraagt:
    het kopiëren klaar was, wanneer de melding op je iPhone kwam en of er een titel en een poster bij
    stonden. Neem iets wat je toch wilde toevoegen: het komt gewoon in je bibliotheek.
 4. **Nog een keer, met je iPhone een paar minuten in vliegtuigstand.** Je zet een tweede bestand neer,
-   wacht tot de sessie zegt dat de scan klaar is, zet de vliegtuigstand uit en zegt of de melding
+   wacht tot de sessie zegt dat de melding verstuurd is, zet de vliegtuigstand dan pas uit en zegt of de melding
    alsnog komt.
 
 Gaat het op je echte server mis, dan zet de sessie zelf de vorige versie terug. Dat kan hier zonder
@@ -51,8 +51,10 @@ voor. Schrijf in het Nederlands, kort en in gewone taal.
   container en geen `set -x`.
 - In chat, uitvoer, log, commit, rapport en PR komen nooit: tokens, wachtwoorden, de inhoud van `.env`,
   titels van films of series, namen van bibliotheken, bestandsnamen, paden van media of van productie,
-  en echte adressen. De logregels van deze ronde dragen de naam van een bibliotheek: tel ze en neem
-  alleen tijdstippen en getallen over. Vergelijk en tel op de NAS zelf.
+  en echte adressen. De logregels van deze ronde dragen de naam van een bibliotheek (het veld
+  `library`), en een foutmelding van `find` draagt een pad. Toon zulke regels nooit: tel ze, of haal
+  er op de NAS alleen de velden uit die hieronder genoemd staan. Het log is JSON, `jq` staat op de NAS.
+  Vergelijk en tel op de NAS zelf.
 - Aan de mediamappen verander je niets: niets neerzetten, verplaatsen, hernoemen of wissen. Het
   bestand voor de proef zet ik er zelf neer.
 - Je verandert geen systeemwaarde van de NAS, ook niet tijdelijk. Geen `sysctl`, geen opstarttaak.
@@ -96,16 +98,23 @@ per gebruiker. Je haalt alleen getallen en ja of nee naar de Mac.
 
    ```sh
    find <mediamap> -type d \( -name '@eaDir' -o -name '#recycle' -o -name '#snapshot' -o -name '.*' \) \
-     -prune -o -type d -print | wc -l
+     -prune -o -type d -print 2>/dev/null | wc -l
+   find <mediamap> -type d \( -name '@eaDir' -o -name '#recycle' -o -name '#snapshot' -o -name '.*' \) \
+     -prune -o -type d -print 2>&1 >/dev/null | wc -l
    ```
 
-   Tel de mediamappen op. Dit loopt de hele bibliotheek door en kan lang duren; breek het niet af.
-   Geeft het leesfouten, tel die dan ook en meld ze.
+   De eerste telt de mappen, de tweede de leesfouten. Beide geven alleen een getal: een foutmelding
+   van `find` draagt een pad en mag niet naar de Mac. Tel de mediamappen op en meld het aantal
+   leesfouten als dat niet 0 is. Dit loopt de hele bibliotheek door en kan lang duren; breek het niet
+   af. De telling is een bovengrens: de server bewaakt alleen de mappen van bibliotheken, slaat nog
+   een paar soorten mappen over, en bewaakt een bibliotheek niet als haar geplande scan uit staat.
 3. **Test en productie tellen op.** Ze lezen dezelfde mediamappen. Lees van beide servercontainers de
    gebruiker (`{{.Config.User}}`). Is die gelijk, dan is het nodige aantal twee keer de telling van
    punt 2. Anders is het één keer per gebruiker.
-4. **Oordeel.** Blijft het nodige aantal onder ongeveer 80% van de limiet: door. Komt het daarboven
-   of erover: stop en vraag het mij, met de twee getallen. Je verhoogt de limiet niet zelf. De uitweg
+4. **Oordeel.** Blijft het nodige aantal onder ongeveer 80% van de limiet: door. Die 80% is een marge
+   die deze prompt kiest, omdat je niet meet wat die gebruiker verder bewaakt. De server zelf kent
+   geen drempel: bij een volle limiet valt hij terug op de geplande scan. Komt het daarboven of
+   erover: stop en vraag het mij, met de twee getallen, en zeg erbij dat het een marge is. Je verhoogt de limiet niet zelf. De uitweg
    die niets aan de NAS verandert is `PLEYA_SERVER_SCAN_WATCH=false` in de `.env` van een instance:
    dan bewaakt die server niets en blijft alleen de geplande scan. Leg me voor: de limiet laten
    verhogen (dat doe ik zelf, en op Synology overleeft het een herstart alleen met een opstarttaak),
@@ -123,18 +132,21 @@ per gebruiker. Je haalt alleen getallen en ja of nee naar de Mac.
 
 **Let op: zonder `PLEYA_INSTANCE=test` is productie het doel van `deploy-nas.sh`.**
 
-1. Bewaar de draaiende image als `pleya-server-terugweg:test-<datum>` en de composebestanden die nu
-   op de NAS staan, zoals B2 stap 2.3. `compose.yaml` is sinds bundel 2 gewijzigd (de nieuwe
-   instelling), dus die kopie is nodig voor de terugweg.
-2. Kijk of de worktree nog klopt (B2 stap 2.6) en rol uit vanuit de release-worktree:
+1. Bewaar de draaiende image als `pleya-server-terugweg:test-<datum>`, zoals B2 stap 2.3. Bewaar ook
+   een kopie van de composebestanden die nu op de NAS staan, als reserve. De terugweg heeft ze niet
+   nodig: `compose.yaml` geeft sinds bundel 2 alleen een variabele meer door
+   (`PLEYA_SERVER_SCAN_WATCH`), en de vorige image leest die niet.
+2. Kijk of de worktree nog klopt (B2 stap 2.6). Kijk dan in welke map de testserver staat (stap 1.5).
+   `deploy-nas.sh` kent twee bovenliggende mappen en neemt zonder `PLEYA_DEPLOY_ROOT` de eerste
+   (lees ze in het script). Staat de testserver in de andere, zet dan
+   `PLEYA_DEPLOY_ROOT=<bovenliggende map>` op dezelfde regel, zoals bij productie in stap 6.3. Staat
+   hij in geen van de twee: stop en vraag het mij. Rol uit vanuit de release-worktree:
 
    ```sh
    cd pleya_server && PLEYA_INSTANCE=test sh deploy-nas.sh
    ```
 
-   Wijst het script bij de testserver naar een andere map dan waar hij staat, gebruik dan dezelfde
-   aanroep als bij bundel 2 (het verslag `docs/qa/2026-12-24-bundel-2.md`, als dat op `main` staat) en
-   anders vraag je het mij. Het einde moet `klaar (testinstance)` zeggen. Noteer het tijdstip.
+   Het einde moet `klaar (testinstance)` zeggen. Noteer het tijdstip.
 3. Controleer: `readyz` groen, schema nog steeds 42, dezelfde aantallen gebruikers, bibliotheken en
    kijkstatussen, container `healthy`, policy `unless-stopped`, geen herstarts. Er komt geen nieuwe
    `upgrade`-back-up: die maakt de server alleen vóór een migratie.
@@ -155,9 +167,14 @@ De terugweg is alleen: de vorige image en de vorige composebestanden terug.
 2. De oude container draait nog: er is niets begonnen, niets terugzetten.
 3. De nieuwe server is gereed en de gegevens kloppen, maar er is iets anders (een fout in het log, de
    waarschuwing van stap 5.2): niets terugzetten. Melden en mij laten kiezen.
-4. De nieuwe server wordt niet gereed of herstart steeds: volg B2 tak B, punt 2 en 3, met de image en
-   de composebestanden uit stap 3.1 of 6.1 van deze prompt, en lees overal 42 waar daar 40 staat. De
-   schemacontrole van tak B punt 1 vervalt, op punt 1 hierboven na.
+4. De nieuwe server wordt niet gereed of herstart steeds: volg B2 tak B, punt 2 en 3, precies zoals
+   daar staat: in de map van de instance, met de composebestanden van de instance (het label
+   `com.docker.compose.project.config_files`) en het extra bestand met de bewaarde image uit stap 3.1
+   of 6.1 erachter. Lees overal 42 waar daar 40 staat. De schemacontrole van tak B punt 1 vervalt, op
+   punt 1 hierboven na. De bewaarde kopie van de composebestanden gebruik je hierbij niet. Geef haar
+   nooit met `-f` mee vanuit een andere map: Compose zoekt de `.env` dan daar, vindt hem niet en valt
+   terug op standaardnamen. Denk je dat de oude composebestanden toch nodig zijn, vraag het mij; na
+   mijn ja kopieer je ze terug naar de map van de instance.
 5. Het einde is dat van B2 ("Elke tak eindigt zo"), met schema 42. Lukt dat niet, dan heeft niemand
    een server: meld dat meteen en als eerste, en vraag het mij. B2 tak C gebruik je hier niet.
 6. Meld na een terugweg dat de nieuwe code nog klaarstaat op de NAS en dat een gewone
@@ -170,7 +187,8 @@ Tel in het log van de servercontainer, vanaf het tijdstip van de uitrol
 
 1. `bibliotheekmappen worden bewaakt op nieuwe bestanden`: verwacht minstens 1. De regel draagt
    `roots` en `watches`; neem die twee getallen over en vergelijk `watches` met de telling van stap
-   2.2. De regel komt pas als de eerste wandeling door de mappen klaar is. Noteer hoe lang dat na de
+   2.2. Lager dan de telling is gewoon, want de telling is een bovengrens. Alleen hoger is een
+   melding waard. De regel komt pas als de eerste wandeling door de mappen klaar is. Noteer hoe lang dat na de
    start duurde. Kijk tot tien minuten; is hij er dan nog niet en is er geen waarschuwing, meld het.
 2. `direct scannen bij nieuwe bestanden staat uit; de geplande scan blijft werken`: verwacht 0. Staat
    hij er, dan is de server teruggevallen op de geplande scan en blijft dat zo tot een herstart. Neem
@@ -190,12 +208,14 @@ in deze sessie uitdrukkelijk ja zeg.
    stap 2 opnieuw: de testserver bewaakt nu al, dus het oordeel van stap 2.4 gaat over wat er voor
    productie bij komt.
 2. Vraag mij: open Pleya Web op de echte server, `/admin/diagnostics/maintenance`, maak een back-up
-   en start de hersteltest. Controleer hem zoals B2 stap 5.1, met `schema_from` en `schema_to`
-   allebei 42. Vraag of er iemand kijkt. Zo ja, wacht.
+   en start de hersteltest. Controleer hem zoals B2 stap 5.1, en lees daarbij ook `schema_from` en
+   `schema_to` in `backup_restore_tests`: allebei 42. Vraag of er iemand kijkt. Zo ja, wacht.
 3. Vertel mij: wat de testserver liet zien (de getallen van stap 2 en 5), wat er naast #796 en #797
    meegaat, dat er geen migratie is en teruggaan dus niets kost, hoe lang de server weg is, en wat
-   niet te verifiëren was. Vraag om akkoord en wacht. Zonder ja rol je niet uit. Daarna, met de map die
-   je in stap 1.5 voor productie vond:
+   niet te verifiëren was. Vraag om akkoord en wacht. Zonder ja rol je niet uit. Duurde het antwoord
+   langer dan een uur, kijk dan opnieuw of er iemand kijkt en of de back-up van vandaag is (de
+   uurregel van B2 stap 10.4). Controleer vlak voor de uitrol de worktree opnieuw, zoals B2 stap 2.6.
+   Daarna, met de map die je in stap 1.5 voor productie vond:
 
    ```sh
    cd pleya_server && PLEYA_INSTANCE=prod PLEYA_DEPLOY_ROOT=<bovenliggende map> sh deploy-nas.sh
@@ -211,18 +231,30 @@ in deze sessie uitdrukkelijk ja zeg.
 Jij zet niets in een bibliotheek en start niets. Ik doe het; jij meet en schrijft op. De testserver
 leest dezelfde mappen en ziet het bestand dus ook. Tel bij beide servers mee, apart.
 
+Tel vooraf, alleen lezend, de rijen in `push_installations` op de testdatabase; alleen het aantal. Is
+dat meer dan 0, zet dan in het rapport dat een melding ook van de testserver kan zijn.
+
+De server verstuurt meldingen in een ronde van een halve minuut, na een geslaagde scan, en logt een
+geslaagde verzending niet. Of er nog iets te versturen ligt lees je zo, alleen lezend, op
+`pleya-server-db` (en op de testdatabase als daar aanmeldingen zijn):
+`SELECT count(*) FROM push_deliveries WHERE NOT finished AND expires_at > now()`. Lees dat getal vóór
+elke proef als beginstand; er kunnen rijen staan die de server niet verstuurt.
+
 **Proef 1: hoe snel komt de melding.**
 
 1. Vraag mij één nieuw videobestand in een bibliotheek te zetten, zoals ik dat altijd doe, en te
    zeggen op welk tijdstip het kopiëren klaar was.
 2. Lees in het log het tijdstip van de eerste regel `scan ingepland` met `reason` `nieuw bestand` na
-   dat moment, en van de regel `scan klaar` die erop volgt, met `files_new`. Alleen tijdstippen en
-   getallen. Verwacht: ingepland ongeveer een halve minuut na het einde van het kopiëren.
+   dat moment, en van de regel `scan klaar` die erop volgt, met `files_new`. Haal op de NAS alleen
+   `time`, `reason` en `files_new` uit die regels (bijvoorbeeld met `jq -r`) en toon de regels zelf
+   niet: ze dragen `library`. Verwacht: ingepland ongeveer een halve minuut na het einde van het
+   kopiëren, en de melding tot een halve minuut na `scan klaar`, plus de tijd van Apple.
 3. Vraag mij wanneer de melding op mijn iPhone kwam, en of er een titel en een poster bij stonden.
 4. Noteer drie tijden vanaf het einde van het kopiëren: tot ingepland, tot scan klaar, tot de melding.
    Tel ook de regels `APNs delivery unsuccessful` sinds de uitrol; verwacht 0.
-5. Komt er binnen vijf minuten geen `scan ingepland`: kijk naar stap 5.1 en 5.2 en naar stap 2.5, en
-   meld wat je ziet. Wacht dan niet op de geplande scan, tenzij ik dat wil. Komt de scan wel en de
+5. Komt er binnen vijf minuten geen `scan ingepland`: kijk naar stap 5.1 en 5.2, naar stap 2.5, en of
+   de geplande scan van die bibliotheek uit staat (dan bewaakt de server haar niet), en meld wat je
+   ziet. Wacht dan niet op de geplande scan, tenzij ik dat wil. Komt de scan wel en de
    melding niet: meld het, met de telling van punt 4. Dat is geen reden voor de terugweg.
 6. Duurde het kopiëren lang of viel het stil, noteer dan of de melding kwam voordat het kopiëren
    klaar was. Dat kan en staat in de README; meld het alleen.
@@ -231,8 +263,12 @@ leest dezelfde mappen en ziet het bestand dus ook. Tel bij beide servers mee, ap
 
 1. Vraag mij de iPhone in vliegtuigstand te zetten (wifi ook uit) en dan een tweede videobestand neer
    te zetten.
-2. Wacht op `scan klaar` zoals in proef 1 en zeg het mij. Vraag mij dan de vliegtuigstand uit te
-   zetten en noteer het tijdstip.
+2. Wacht op `scan klaar` zoals in proef 1. De melding is dan nog niet weg. Wacht daarna minstens twee
+   minuten, en lees het getal van hierboven: pas als het terug is op de beginstand van vóór deze proef
+   ligt de melding bij Apple. Tussendoor mag het hoger zijn. Is het na vijf minuten nog niet terug,
+   meld het dan en noteer deze proef als niet zeker verzonden. Vraag mij pas daarna de vliegtuigstand
+   uit te zetten en noteer het tijdstip. Zet ik haar eerder uit, dan bewijst de proef de bewaartijd
+   niet: noteer dat zo.
 3. Vraag of de melding alsnog kwam, hoeveel later, en of er een titel en een poster bij stonden.
    Verwacht: ze komt, zolang er minder dan een uur zat tussen verzenden en weer bereikbaar zijn. Duurde
    het langer dan een kwartier, dan hoort de poster te ontbreken; dat is zo gekozen.
