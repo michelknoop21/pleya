@@ -4,10 +4,10 @@
 #   scripts/check_release_apk.sh <apk> [sha256-vingerafdruk van het certificaat]
 #
 # Pakket-id, geen debugbuild, geldige ondertekening (en niet met de
-# debugsleutel), en per processortype de Flutter-engine en de app-code. Met een
-# vingerafdruk moet het certificaat precies dat zijn; dubbele punten en
+# debugsleutel), niets van de app in back-up of toesteloverdracht, en per
+# processortype de Flutter-engine en de app-code. Met een vingerafdruk moet het certificaat precies dat zijn; dubbele punten en
 # hoofdletters maken niet uit. Leest alleen; vraagt de Android build-tools
-# (ANDROID_HOME) en Java.
+# (ANDROID_HOME), Java en python3.
 set -euo pipefail
 
 PACKAGE=nl.michelknoop.pleya
@@ -45,6 +45,14 @@ if signing="$("$tools/apksigner" verify --print-certs "$apk" 2>&1)"; then
   fi
 else
   fail "niet geldig ondertekend: $signing"
+fi
+
+# Uit de APK zelf: een bibliotheek of buildvariant kan de regels uit de bronmap
+# vervangen of er een variant naast zetten.
+if backup="$("$(dirname "$0")/check_android_backup.py" --apk "$tools/aapt2" "$apk" 2>&1)"; then
+  ok "niets van de app in back-up of toesteloverdracht"
+else
+  fail "back-upregels: $backup"
 fi
 
 files="$(unzip -Z1 "$apk")"

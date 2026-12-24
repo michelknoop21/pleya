@@ -92,7 +92,7 @@ jobs:
           # afhankelijkheden raakt; Dart-code valt erbuiten, want die compileert
           # al in de debugbouw en de analyse. Een push op main draait alles,
           # dus een Dart-wijziging die alleen in release breekt valt daar op.
-          if match '^(android/|plugins/|third_party/|pubspec\.(yaml|lock)$|\.fvmrc$|scripts/(android_signing_gate_test|check_release_apk|ci_changed_files)\.sh$|\.github/workflows/(ci|build)\.yml$)'; then
+          if match '^(android/|plugins/|third_party/|pubspec\.(yaml|lock)$|\.fvmrc$|scripts/(android_signing_gate_test|android_backup_apk_test|check_release_apk|ci_changed_files)\.sh$|scripts/check_android_backup\.py$|\.github/workflows/(ci|build)\.yml$)'; then
             echo "android=true" >> "$GITHUB_OUTPUT"
           else
             echo "android=false" >> "$GITHUB_OUTPUT"
@@ -476,6 +476,10 @@ jobs:
       - if: ${{ env.RUN_ANDROID != 'false' }}
         name: A release without a key must stop
         run: scripts/android_signing_gate_test.sh
+
+      - if: ${{ env.RUN_ANDROID != 'false' }}
+        name: An APK with wrong backup rules must be refused
+        run: scripts/android_backup_apk_test.sh
 
       - if: ${{ env.RUN_ANDROID != 'false' }}
         name: Create a throwaway key

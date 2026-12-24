@@ -78,4 +78,73 @@ void main() {
     expect(result.exitCode, 1);
     expect(result.stdout, contains('<device-transfer> bevat een <include>'));
   });
+
+  // Android wijst deze regels af, en dan gelden ze niet.
+  test('an unknown element in a section is refused', () {
+    final result = checkChanged(from: '<device-transfer>', to: '<device-transfer><excludes domain="file" path="." />');
+    expect(result.exitCode, 1);
+    expect(result.stdout, contains('<device-transfer> bevat een <excludes>, alleen <exclude> mag'));
+  });
+
+  test('an extra attribute on an exclude is refused', () {
+    final result = checkChanged(from: 'domain="file"', to: 'requireFlags="clientSideEncryption" domain="file"');
+    expect(result.exitCode, 1);
+    expect(result.stdout, contains('<exclude> moet precies domain en path hebben'));
+  });
+
+  test('an unknown section is refused, also when the known ones are right', () {
+    final result = checkChanged(
+      from: '</data-extraction-rules>',
+      to:
+          '<cross-platform-transfer platform="ios"><include domain="file" path="." />'
+          '</cross-platform-transfer></data-extraction-rules>',
+    );
+    expect(result.exitCode, 1);
+    expect(result.stdout, contains('onbekende sectie <cross-platform-transfer>'));
+  });
+
+  test('a missing cloud-backup section is refused', () {
+    final result = checkChanged(from: RegExp(r'<cloud-backup>.*</cloud-backup>', dotAll: true), to: '');
+    expect(result.exitCode, 1);
+    expect(result.stdout, contains('<cloud-backup> staat er 0 keer in'));
+  });
+
+  test('an exclude for only part of a location is refused', () {
+    final result = checkChanged(
+      from: '<exclude domain="file" path="." />',
+      to: '<exclude domain="file" path="logs" />',
+    );
+    expect(result.exitCode, 1);
+    expect(result.stdout, contains("pad 'logs' bij file"));
+    expect(result.stdout, contains('<cloud-backup> sluit niet uit: file'));
+  });
+
+  test('an unknown storage location is refused', () {
+    final result = checkChanged(from: '<cloud-backup>', to: '<cloud-backup><exclude domain="files" path="." />');
+    expect(result.exitCode, 1);
+    expect(result.stdout, contains("onbekend domein 'files'"));
+  });
+
+  test('a custom backup agent is refused', () {
+    final result = checkChanged(
+      file: _manifest,
+      from: 'android:allowBackup=',
+      to: 'android:backupAgent=".Agent" android:allowBackup=',
+    );
+    expect(result.exitCode, 1);
+    expect(result.stdout, contains('er is een backupAgent ingesteld'));
+  });
+
+  test('broken XML gives a normal refusal', () {
+    for (final to in ['', '<data-extraction-rules><cloud-backup>']) {
+      final result = checkChanged(from: RegExp(r'^.*$', dotAll: true), to: to);
+      expect(result.exitCode, 1);
+      expect(result.stdout, contains('data_extraction_rules.xml is niet te lezen'));
+      expect(result.stderr, isEmpty);
+    }
+    final manifest = checkChanged(file: _manifest, from: '</manifest>', to: '');
+    expect(manifest.exitCode, 1);
+    expect(manifest.stdout, contains('AndroidManifest.xml is niet te lezen'));
+    expect(manifest.stderr, isEmpty);
+  });
 }
