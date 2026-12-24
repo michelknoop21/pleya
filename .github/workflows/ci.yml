@@ -46,6 +46,7 @@ jobs:
       contents: read
     outputs:
       flutter: ${{ steps.filter.outputs.flutter }}
+      android: ${{ steps.filter.outputs.android }}
       server: ${{ steps.filter.outputs.server }}
     steps:
       - name: Checkout code
@@ -85,6 +86,16 @@ jobs:
             echo "flutter=true" >> "$GITHUB_OUTPUT"
           else
             echo "flutter=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          # Android-release-APK. Alleen wat de Android-build of haar
+          # afhankelijkheden raakt; Dart-code valt erbuiten, want die compileert
+          # al in de debugbouw en de analyse. Een push op main draait alles,
+          # dus een Dart-wijziging die alleen in release breekt valt daar op.
+          if match '^(android/|plugins/|third_party/|pubspec\.(yaml|lock)$|\.fvmrc$|scripts/(android_signing_gate_test|check_release_apk|ci_changed_files)\.sh$|\.github/workflows/(ci|build)\.yml$)'; then
+            echo "android=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "android=false" >> "$GITHUB_OUTPUT"
           fi
 
           # Go-databasejob. Naast de module zelf lezen de Go-tests twee
@@ -307,10 +318,9 @@ jobs:
 
   # Bewijst dat de Android-toolchain (AGP, Kotlin, Gradle) en de plugins samen
   # een app bouwen. De rest van deze workflow draait alleen Dart: analyze en
-  # tests zien een te lage AGP of Kotlin voor een plugin niet, en de release-
-  # build in build.yml heeft een keystore nodig en maakt een draft-release.
-  # Debug-APK, geen secrets, geen upload. Zonder key.properties tekent Gradle
-  # met de debugsleutel (android/app/build.gradle.kts).
+  # tests zien een te lage AGP of Kotlin voor een plugin niet. Debug-APK, geen
+  # secrets, geen upload; een debugbuild tekent met de debugsleutel. De
+  # Kotlin-unittests draaien hier mee, omdat de debugklassen er dan al zijn.
   android-debug:
     name: Android Debug APK
     needs: changes
@@ -371,9 +381,118 @@ jobs:
         name: Build debug APK
         run: flutter build apk --debug
 
+      - if: ${{ env.RUN_FLUTTER != 'false' }}
+        name: Kotlin unit tests
+        run: |
+          (cd android && ./gradlew --console=plain :app:testDebugUnitTest :libass:testDebugUnitTest)
+          # Gradle is ook groen als er geen enkele test gevonden is.
+          for module in app libass; do
+            python3 - "build/$module/test-results/testDebugUnitTest" <<'PY'
+          import glob, sys, xml.etree.ElementTree as ET
+          suites = [ET.parse(f).getroot() for f in sorted(glob.glob(sys.argv[1] + "/*.xml"))]
+          for s in suites:
+              print(s.get("name"), "tests:", s.get("tests"), "overgeslagen:", s.get("skipped"))
+          if not sum(int(s.get("tests")) for s in suites):
+              sys.exit("geen tests gedraaid in " + sys.argv[1])
+          PY
+          done
+
       - if: ${{ env.RUN_FLUTTER == 'false' }}
         name: Niets te draaien
         run: echo "Deze verandering raakt de app niet, dus ook de Android-build niet."
+
+  # Bouwt de universele release-APK zoals die ook uitgegeven wordt, met een
+  # sleutel die in deze job ontstaat en erin verdwijnt: geen secrets, geen
+  # upload. Vindt wat alleen in release breekt (AOT, R8, de sleutelcontrole).
+  android-release:
+    name: Android Release APK
+    needs: changes
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      # Valt open, zoals bij Unit Tests: alleen een geslaagde `changes` met
+      # expliciet "false" slaat het werk over.
+      RUN_ANDROID: ${{ needs.changes.result != 'success' || needs.changes.outputs.android != 'false' }}
+    steps:
+      - if: ${{ env.RUN_ANDROID != 'false' }}
+        name: Checkout code
+        uses: actions/checkout@v7
+
+      - if: ${{ env.RUN_ANDROID != 'false' }}
+        name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - if: ${{ env.RUN_ANDROID != 'false' }}
+        name: Setup Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: "stable"
+          flutter-version-file: .fvmrc
+          cache: true
+          pub-cache: false
+
+      # Alleen lezen: `Android Debug APK` vult beide caches onder deze sleutels.
+      - if: ${{ env.RUN_ANDROID != 'false' }}
+        name: Restore Pub dependencies
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.pub-cache
+          key: ${{ runner.os }}-pub-v3-${{ hashFiles('**/pubspec.yaml', '**/pubspec.lock') }}
+
+      - if: ${{ env.RUN_ANDROID != 'false' }}
+        name: Restore Gradle
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      - if: ${{ env.RUN_ANDROID != 'false' }}
+        name: Install dependencies
+        run: flutter pub get --enforce-lockfile
+
+      - if: ${{ env.RUN_ANDROID != 'false' }}
+        name: A release without a key must stop
+        run: scripts/android_signing_gate_test.sh
+
+      - if: ${{ env.RUN_ANDROID != 'false' }}
+        name: Create a throwaway key
+        run: |
+          set -euo pipefail
+          store="$RUNNER_TEMP/wegwerp.jks"
+          pass="$(openssl rand -hex 24)"
+          echo "::add-mask::$pass"
+          keytool -genkeypair -keystore "$store" -storetype PKCS12 -alias wegwerp \
+            -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Pleya CI wegwerpsleutel" \
+            -storepass "$pass" -keypass "$pass"
+          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=wegwerp\nstoreFile=%s\n' \
+            "$pass" "$pass" "$store" > android/key.properties
+          fingerprint="$(keytool -list -v -keystore "$store" -storepass "$pass" -alias wegwerp \
+            | sed -n 's/.*SHA256: *\([0-9A-F:]*\)$/\1/p')"
+          test -n "$fingerprint"
+          echo "CERT_SHA256=$fingerprint" >> "$GITHUB_ENV"
+
+      - if: ${{ env.RUN_ANDROID != 'false' }}
+        name: Build release APK
+        run: flutter build apk --release
+
+      - if: ${{ env.RUN_ANDROID != 'false' }}
+        name: Check the built APK
+        run: scripts/check_release_apk.sh build/app/outputs/flutter-apk/app-release.apk "$CERT_SHA256"
+
+      - if: ${{ env.RUN_ANDROID == 'false' }}
+        name: Niets te draaien
+        run: echo "Deze verandering raakt de Android-build niet."
 
   pleya-server:
     name: Pleya Server (Go, database)
