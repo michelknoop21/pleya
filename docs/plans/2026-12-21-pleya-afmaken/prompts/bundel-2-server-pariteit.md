@@ -2,8 +2,8 @@
 
 **Voorwaarde: pas gebruiken als #777, #780 en #782 gemerged zijn, plus de PR's van de branches
 `claude/server-mediabestanden` (#791) en `claude/server-gekeken-telling` (#788).** De sessie controleert
-dat zelf en stopt anders. Stand op 24 december 2026: #777, #780, #782 en de kijktelling (#788) staan op
-`main`; de mediabestanden zijn PR #791, nagekeken, en wachten op groene controles en de merge.
+dat zelf en stopt anders. Stand op 24 december 2026: #777, #780, #782, de kijktelling (#788) en de
+mediabestanden (#791) staan op `main`.
 
 Bundel 1 is op je echte server nog niet uitgerold (stand 23 december 2026). De sessie kijkt eerst op
 welke versie je echte server staat. Staat die nog op de versie van vóór bundel 1, dan maakt ze eerst
@@ -171,7 +171,8 @@ elke stap op productie is dezelfde stap die eerst op de testserver is gedaan, en
    hoogste migratie is in `pleya_server/internal/migrate/sql`. Rol in deze stap alleen uit vanuit die
    worktree.
 4. Draai `pleya_server/scripts/chain-smoke.sh` op de testserver, die nog op schema 40 staat. De laatste
-   regel moet `KETEN: alles groen` zijn. Zo niet: stop, productie blijft op 38.
+   regel moet `KETEN: alles groen` zijn. Zo niet: stop, productie blijft op 38. Stuur de uitvoer naar
+   een bestand zoals stap 2.7 beschrijft.
 5. Doe B1 stap 6, punt 1 tot en met 6 en punt 8, vanuit de worktree van punt 3: de beginmeting
    (schema 38), mijn verse back-up met een geslaagde hersteltest, de kopie in een eigen map, mijn
    uitdrukkelijke ja, de uitrol met `PLEYA_INSTANCE=prod`, en de controles achteraf (schema 40). B1 punt
