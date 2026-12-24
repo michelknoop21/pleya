@@ -212,7 +212,10 @@ geen Android; beeld komt dus uit widgettests of een emulator, en dat staat zo in
   in Collectie (AN-6c). Ze gaan op Apple TV mee met de volgende TestFlight-build.
 - K10: het volledige titelmenu in Collectie (AN-6d).
 
-Verder verandert Apple TV niet; een nieuwe fout op beide tv's gaat eerst terug naar Michel. Voor elke PR
+- Aanvulling op K9: elke plek waar de bediening vastloopt wordt op beide tv's hersteld en achteraf gemeld
+  ([DEC-230, aanvulling](../../DECISIONS.md#dec-xxx-android-vier-keuzes)). Gevonden in de speler: zie bij AN-6b.
+
+Verder verandert Apple TV niet; een andere fout of een vormkeuze gaat eerst terug naar Michel. Voor elke PR
 die Apple TV raakt geldt:
 
 - lees eerst `docs/tvos-fysieke-correctieronde.md` en zet de fout daar als regel in de tabel **voordat**
@@ -232,6 +235,15 @@ die Apple TV raakt geldt:
 
 AN-6b raakt de speler, die in de roadmap als A-11/A-12 na dit plan komt. Hij staat hier omdat T4 de
 bediening laat vastlopen; de rest van de speler (T5 en T6) blijft daar.
+Stand 24 december 2026: gebouwd en met widgettests getoetst op beide tv's, nog niet op een toestel gezien;
+zie `PLR-SKIPSTRIP-1224` in de tvOS-correctieronde. Onder de aanvulling op K9 gaan in dezelfde PR zes
+andere plekken mee waar de speler vastliep, op beide tv's: `PLR-SKIPBAR-1224`, `PLR-STRIPSCROLL-1224`,
+`PLR-STILLSTRIP-1224`, `PLR-STRIPSWAP-1224`, `PLR-NOTIMELINE-1224` en `PLR-CONTROLLOST-1224`.
+Zonder bedienrecht bij Samen kijken gaat de strook met hoofdstukken en wachtrij op beide tv's niet open.
+
+Gevolg van T4 op Android TV, gelijk aan Apple TV: begint de intro terwijl de balk in beeld is, dan pakt
+Intro overslaan de focus niet, en de knop verdwijnt samen met de balk. Vroeger pakte hij de focus en
+bleef hij staan. Haalt de kijker de balk terug, dan is de knop er weer zolang de intro duurt.
 
 ## Keuzes van Michel
 
@@ -244,7 +256,7 @@ wacht nog op een keuze.
 | --- | --- | --- | --- |
 | K1 | Mag Gebruik browser weg bij de eerste inlog op Android TV? | "Ja, weg" | AN-6f |
 | K4 | Rij Companion Remote ook op de iPhone? | "Ja, ook iPhone" | AN-8, op Android-telefoon en iPhone |
-| K9 | Drie genoemde fouten ook op Apple TV herstellen? | "Ja, op beide tv's" | AN-6a, AN-6b, AN-6c |
+| K9 | Drie genoemde fouten ook op Apple TV herstellen? | "Ja, op beide tv's"; later die dag ook voor andere plekken waar de bediening vastloopt: "Ja, en ook zulke fouten" | AN-6a, AN-6b, AN-6c |
 | K10 | Titelmenu in Collectie volledig, of alleen Verwijderen uit collectie? | "Volledig menu, beide" | AN-6d; lijstweergave en dichtheid gelden op Persoon en Collectie op Android TV niet meer, net als op Apple TV |
 
 ### Later, met aanbeveling
