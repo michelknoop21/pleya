@@ -848,8 +848,13 @@ voorvertoning** (Instellingen, Berichtgeving). De poster komt van deze server me
 een artworktoken dat één afbeelding opent en na hooguit 15 minuten vervalt;
 binnen die tijd weigert de server het zodra de sessie is ingetrokken (DEC-202). De server probeert tijdelijke bezorgfouten hoogstens 24 uur opnieuw; een door
 Apple geweigerd of verlopen providertoken telt als tijdelijk en wordt opnieuw
-ondertekend. Apple
-bewaart de alert niet voor een onbereikbaar toestel. Titels die in dezelfde
+ondertekend. De alert gaat
+met hoge prioriteit naar Apple. Apple bewaart hem hooguit een uur voor een
+onbereikbaar toestel (DEC-XXX (bewaartijd push) in `docs/DECISIONS.md`); na een
+opt-out of een ingetrokken sessie kan binnen dat uur nog één eerder verstuurde
+melding nakomen, met titel als het toestel de sleutel nog heeft en zonder
+poster. Een melding die later dan een kwartier aankomt toont de titel zonder
+poster. Apple bewaart een alert nooit langer dan de 24 uur van de wachtrij. Titels die in dezelfde
 scanronde binnenkomen, zoals een heel seizoen, worden één melding per toestel.
 Een APNs-token hoort bij één account: meldt een ander account op een gedeelde
 iPad zich met hetzelfde toestel aan, dan vervalt de oude registratie.

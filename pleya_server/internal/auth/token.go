@@ -33,8 +33,10 @@ const (
 // ArtworkTokenTTL houdt het artworktoken korter dan het intrekkingsregister
 // een ingetrokken sessie onthoudt (DefaultRevocationRetention). Een langer
 // token zou na een opruimronde of een herstart weer werken. De extensie haalt
-// de poster binnen seconden op en APNs bewaart de melding niet, dus een
-// kwartier is ruim.
+// de poster binnen seconden na aankomst op. Apple mag een melding hooguit een
+// uur bewaren voor een onbereikbaar toestel (apnsRetention in internal/push);
+// komt zij later dan een kwartier aan, dan toont zij de titel zonder poster.
+// Dat is een keuze van de eigenaar van 24 december 2026, geen vergissing.
 const ArtworkTokenTTL = 15 * time.Minute
 
 // tokenPrefix maakt het formaat herkenbaar en versienbaar. Een token uit een
