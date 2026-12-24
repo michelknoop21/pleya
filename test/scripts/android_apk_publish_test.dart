@@ -16,15 +16,18 @@ void main() {
   late Directory downloads;
   late Directory inbox;
   late Directory folder;
+  late Directory archive;
 
   File inFolder(String name) => File('${folder.path}/$name');
   File live() => File('${downloads.path}/android-version.json');
+  File inArchive(String name) => File('${archive.path}/$name');
   File latest() => inFolder('pleya-latest.apk');
 
   setUp(() {
     sandbox = Directory.systemTemp.createTempSync('apk-publish');
     downloads = Directory('${sandbox.path}/downloads')..createSync();
     inbox = Directory('${sandbox.path}/inbox')..createSync();
+    archive = Directory('${sandbox.path}/archief');
     folder = Directory('${downloads.path}/geheime-map')..createSync();
     latest().writeAsStringSync('oude apk');
   });
@@ -38,6 +41,7 @@ void main() {
       environment: {
         'PLEYA_DOWNLOADS': downloads.path,
         'PLEYA_INBOX': inbox.path,
+        'PLEYA_ARCHIVE': archive.path,
         'ANDROID_HOME': ?androidHome,
         if (path != null) 'PATH': '$path:${Platform.environment['PATH']}',
       },
@@ -86,10 +90,19 @@ void main() {
     expect(result.code, 0, reason: result.output);
   }
 
-  Future<void> publish(int code) async {
-    await upload(code);
+  Future<void> stage(int code, {String content = 'nieuwe apk'}) async {
+    await upload(code, content: content);
     await ok(['klaarzetten', '$code']);
-    await ok(['openzetten', '$code']);
+  }
+
+  /// The APK that was there before the script is 470; only the first run is told.
+  Future<void> publish(int code) async {
+    await stage(code);
+    await ok([
+      'openzetten',
+      '$code',
+      if (!archive.existsSync() || archive.listSync().every((f) => f.path.contains('bezig'))) ...['--huidig', '470'],
+    ]);
   }
 
   /// The rule, checked the way the app and a downloader would see it.
@@ -128,7 +141,8 @@ void main() {
     expect(release.versionCode, 471);
     expect(release.versionName, '2.8.1');
     expect(DateTime.now().difference(release.published).inMinutes, 0);
-    expect(inFolder('pleya-vorige.apk').readAsStringSync(), 'oude apk');
+    expect(inArchive('pleya-470.apk').readAsStringSync(), 'oude apk');
+    expect(folder.listSync(), hasLength(1), reason: 'old APKs are not on the site');
     expect(inFolder('pleya-kandidaat-471.apk').existsSync(), isFalse);
     expect(live().statSync().modeString(), 'rw-r--r--');
     expect(latest().statSync().modeString(), 'rw-r--r--');
@@ -139,7 +153,7 @@ void main() {
   // Every external command the swap uses fails in turn, before and after it
   // did its work, as a broken connection would. Whatever is left must be
   // either consistent or without a version file, and a second run finishes.
-  for (final command in ['cp', 'ln', 'rm', 'mv', 'chmod', 'date']) {
+  for (final command in ['cp', 'rm', 'mv', 'chmod', 'date']) {
     for (final after in [false, true]) {
       test('stopping ${after ? 'after' : 'at'} each $command never leaves the two apart', () async {
         await publish(471);
@@ -147,7 +161,7 @@ void main() {
         final real = (Process.runSync('sh', ['-c', 'command -v $command']).stdout as String).trim();
         final counter = File('${sandbox.path}/teller');
         var code = 471;
-        for (var nth = 1; nth <= 4; nth++) {
+        for (var nth = 1; nth <= 9; nth++) {
           code++;
           await upload(code);
           await ok(['klaarzetten', '$code']);
@@ -162,6 +176,8 @@ void main() {
           if (nth == 1) expect(result.code, isNot(0), reason: '$command was reached');
           expectConsistent();
           expect(latest().existsSync(), isTrue);
+          expect(inArchive('pleya-470.apk').readAsStringSync(), 'oude apk');
+          expect(inArchive('pleya-${code - 1}.apk').readAsStringSync(), 'nieuwe apk ${code - 1}');
           if (result.code != 0) await ok(['openzetten', '$code']);
           expect(announced(), code);
           expectConsistent();
@@ -170,31 +186,195 @@ void main() {
     }
   }
 
-  test('going back hands out the previous APK, with its own version file', () async {
+  test('an interrupted going back is finished by the same command', () async {
     await publish(471);
     await publish(472);
-    await ok(['terugzetten']);
-    expect(announced(), 471);
-    expect(inFolder('pleya-teruggetrokken.apk').readAsStringSync(), 'nieuwe apk 472');
-    expectConsistent();
+    final bin = Directory('${sandbox.path}/bin')..createSync();
+    final real = (Process.runSync('sh', ['-c', 'command -v mv']).stdout as String).trim();
+    final stub = File('${bin.path}/mv');
+    var stopped = 0;
+    for (var nth = 1; nth <= 4; nth++) {
+      final counter = File('${sandbox.path}/teller')..writeAsStringSync('');
+      stub.writeAsStringSync(
+        '#!/bin/sh\nprintf x >>"${counter.path}"\n$real "\$@"\n'
+        '[ "\$(wc -c <"${counter.path}" | tr -d " ")" -ne $nth ] || kill -9 \$PPID\n',
+      );
+      Process.runSync('chmod', ['+x', stub.path]);
+      final result = await run(['terugzetten', nth.isOdd ? '471' : '472'], path: bin.path);
+      expectConsistent();
+      if (result.code != 0) stopped++;
+      await ok(['terugzetten', nth.isOdd ? '471' : '472']);
+      expect(announced(), nth.isOdd ? 471 : 472);
+    }
+    expect(stopped, greaterThanOrEqualTo(2));
   });
 
-  test('going back to an APK without a version file announces nothing', () async {
-    await publish(471);
-    await ok(['terugzetten']);
-    expect(latest().readAsStringSync(), 'oude apk');
-    expect(live().existsSync(), isFalse);
+  group('the way back', () {
+    test('two bad releases in a row leave the last good one within reach', () async {
+      await publish(471);
+      await publish(472);
+      await ok(['terugzetten', '471']);
+      expect(announced(), 471);
+      expectConsistent();
+      await ok(['terugzetten', '470']);
+      expect(latest().readAsStringSync(), 'oude apk');
+      expect(live().existsSync(), isFalse, reason: 'its version name is not known');
+      await ok(['terugzetten', '472']);
+      expect(announced(), 472);
+      expectConsistent();
+    });
+
+    test('interrupted, damaged and uploaded again, every old APK is still there', () async {
+      await publish(471);
+      // The swap was done, the version file was not, and the APK went bad.
+      live().deleteSync();
+      latest().writeAsStringSync('nieuwe apk 4');
+      await stage(471);
+      await ok(['openzetten', '471']);
+      expect(announced(), 471);
+      expectConsistent();
+      expect(inArchive('pleya-470.apk').readAsStringSync(), 'oude apk');
+      expect(inArchive('pleya-471.apk').readAsStringSync(), 'nieuwe apk 471');
+      expect(
+        archive.listSync().whereType<File>().where((f) => f.path.contains('onbekend')).single.readAsStringSync(),
+        'nieuwe apk 4',
+      );
+      await ok(['terugzetten', '470']);
+      expect(latest().readAsStringSync(), 'oude apk');
+    });
+
+    test('runs at the same time never lose an APK', () async {
+      await publish(471);
+      for (var code = 472; code < 492; code += 2) {
+        await stage(code);
+        await stage(code + 1);
+        await Future.wait([
+          run(['openzetten', '$code']),
+          run(['openzetten', '${code + 1}']),
+          run(['terugzetten', '470']),
+        ]);
+        expect(inArchive('pleya-470.apk').readAsStringSync(), 'oude apk');
+        expect(inArchive('pleya-471.apk').readAsStringSync(), 'nieuwe apk 471');
+        if (live().existsSync()) expectConsistent();
+        await stage(code + 1);
+        await ok(['openzetten', '${code + 1}']);
+        expect(announced(), code + 1);
+        expectConsistent();
+      }
+    });
+
+    test('a run that is busy keeps others out; the mark of a dead one does not', () async {
+      await publish(471);
+      await stage(472);
+      final other = await Process.start('sh', ['-c', 'read wacht; :', 'sh', 'openzetten']);
+      final mark = inArchive('bezig.${other.pid}')..writeAsStringSync('');
+      for (final arguments in [
+        ['openzetten', '472'],
+        ['terugzetten', '470'],
+        ['klaarzetten', '472'],
+      ]) {
+        await refused(arguments, 'loopt al een andere run');
+      }
+      expect(announced(), 471);
+
+      other.kill(ProcessSignal.sigkill);
+      await other.exitCode;
+      expect(mark.existsSync(), isTrue);
+      // A number that was given to something else since then. Only /proc can tell.
+      if (Platform.isLinux) inArchive('bezig.$pid').writeAsStringSync('');
+      await ok(['openzetten', '472']);
+      expect(announced(), 472);
+    });
+
+    test('two APKs with one number are both kept', () async {
+      inFolder('pleya-latest.apk').writeAsStringSync('oude apk');
+      archive.createSync();
+      inArchive('pleya-470.apk').writeAsStringSync('een andere 470');
+      await stage(471);
+      await ok(['openzetten', '471', '--huidig', '470']);
+      expect(inArchive('pleya-470.apk').readAsStringSync(), 'een andere 470');
+      final second = archive
+          .listSync()
+          .whereType<File>()
+          .map((f) => f.uri.pathSegments.last)
+          .firstWhere((name) => RegExp(r'^pleya-470-[0-9a-f]{12}\.apk$').hasMatch(name));
+      expect(inArchive(second).readAsStringSync(), 'oude apk');
+      await ok(['terugzetten', second.substring('pleya-'.length, second.length - '.apk'.length)]);
+      expect(latest().readAsStringSync(), 'oude apk');
+    });
+
+    test('cleaned up: the number still counts, the APK is no longer offered', () async {
+      await publish(471);
+      await publish(472);
+      inArchive('pleya-471.apk').deleteSync();
+      await refused(['terugzetten', '471'], 'opgeruimd');
+      expect(announced(), 472);
+      expectConsistent();
+      await refused(['terugzetten'], 'APK opgeruimd');
+      await refused(['terugzetten', '400'], 'niet in het archief');
+      await refused(['terugzetten', '../471'], 'geef de versie');
+    });
+
+    test('a damaged archive copy is not handed out', () async {
+      await publish(471);
+      await publish(472);
+      inArchive('pleya-471.apk').writeAsStringSync('stuk');
+      await refused(['terugzetten', '471'], 'beschadigd');
+      expect(announced(), 472);
+      expectConsistent();
+    });
+  });
+
+  group('without a usable version file', () {
+    for (final broken in [false, true]) {
+      test('(${broken ? 'broken' : 'missing'}) the highest number still counts', () async {
+        await publish(472);
+        broken ? live().writeAsStringSync('{"versionCode": 9') : live().deleteSync();
+        await stage(460);
+        await refused(['openzetten', '460'], '472 is al uitgedeeld');
+        expect(latest().readAsStringSync(), 'nieuwe apk 472');
+        await publish(473);
+        expect(announced(), 473);
+        expectConsistent();
+      });
+    }
+
+    test('a broken one is repaired by opening up again, or by going back', () async {
+      await publish(471);
+      await publish(472);
+      live().writeAsStringSync('kapot');
+      await ok(['openzetten', '472']);
+      expect(announced(), 472);
+      live().writeAsStringSync('kapot');
+      await ok(['terugzetten', '471']);
+      expect(announced(), 471);
+      expectConsistent();
+    });
+
+    test('the very first time it asks for the current number', () async {
+      await stage(471);
+      await refused(['openzetten', '471'], '--huidig');
+      expect(latest().readAsStringSync(), 'oude apk');
+      await refused(['openzetten', '471', '--huidig', '471'], 'lager nummer');
+      expect(latest().readAsStringSync(), 'oude apk');
+    });
+
+    test('and refuses a candidate below it', () async {
+      await stage(471);
+      await refused(['openzetten', '471', '--huidig', '2470'], 'lager nummer');
+      expect(inArchive('pleya-2470.json').existsSync(), isFalse, reason: 'a typing error may not stick');
+      expect(latest().readAsStringSync(), 'oude apk');
+      expect(live().existsSync(), isFalse);
+    });
   });
 
   group('refuses', () {
     test('a number that is not higher', () async {
       await publish(471);
-      await upload(471);
-      await ok(['klaarzetten', '471']);
-      await refused(['openzetten', '471'], 'hoger nummer');
-      await upload(470);
-      await ok(['klaarzetten', '470']);
-      await refused(['openzetten', '470'], 'hoger nummer');
+      await stage(471, content: 'andere apk');
+      await refused(['openzetten', '471'], 'andere inhoud');
+      await stage(469);
+      await refused(['openzetten', '469'], 'hoger nummer');
       expect(announced(), 471);
       expectConsistent();
     });
@@ -220,6 +400,7 @@ void main() {
       await refused(['openzetten', '471'], 'ontbreekt');
       await refused(['openzetten', '../471'], 'buildnummer');
       await refused(['openzetten'], 'buildnummer');
+      await refused(['openzetten', '471', '--dwing'], 'onbekende optie');
       await refused(['weg'], 'onbekende opdracht');
       expect(latest().readAsStringSync(), 'oude apk');
     });

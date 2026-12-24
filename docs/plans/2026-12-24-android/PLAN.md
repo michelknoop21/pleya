@@ -102,8 +102,9 @@ instellingen kwijt. Het oude bestand terugzetten op de pagina helpt alleen wie n
    kijkt of hij ingelogd blijft en een film speelt. Dat is het enige wat vóór het openzetten nodig is.
 2. Daarna leest de sessie de drie gegevens uit fase 4 stap 4 en de SHA-256 opnieuw, zet de
    site met de regel voor het versiebestand live als dat nog niet zo is, en draait
-   `scripts/android_apk_publish.sh openzetten <buildnummer>`. Dat bewaart de oude APK, wisselt de naam
-   en schrijft daarna pas het versiebestand. Nooit met de hand hernoemen. Ze downloadt via de gewone
+   `scripts/android_apk_publish.sh openzetten <buildnummer> --huidig <versiecode van de oude APK>`.
+   Dat bewaart de oude APK in het archief buiten de site, wisselt de naam en schrijft daarna pas het
+   versiebestand. Nooit met de hand hernoemen. Ze downloadt via de gewone
    knop en vergelijkt.
 3. Versie en resultaat vastleggen in `docs/RELEASES.md` en `docs/qa/`.
 4. De uitgebreide ronde hoort bij de grote acceptatieronde: 4K, HDR, een omgezette film, ondertitels
