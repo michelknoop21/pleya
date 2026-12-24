@@ -460,6 +460,15 @@ class TranslationsUpdateEn {
 
 	/// en: 'Failed to check for updates'
 	String get checkFailed => 'Failed to check for updates';
+
+	/// en: 'Go to ${address} in a browser and install the new version over this one.'
+	String downloadHint({required Object address}) => 'Go to ${address} in a browser and install the new version over this one.';
+
+	/// en: 'Open Download Page'
+	String get openDownloadPage => 'Open Download Page';
+
+	/// en: 'Could not open the page. Go to ${address} in a browser yourself.'
+	String openDownloadPageFailed({required Object address}) => 'Could not open the page. Go to ${address} in a browser yourself.';
 }
 
 // Path: settings
@@ -11057,6 +11066,9 @@ extension on Translations {
 			'update.viewRelease' => 'View Release',
 			'update.latestVersion' => 'You are on the latest version',
 			'update.checkFailed' => 'Failed to check for updates',
+			'update.downloadHint' => ({required Object address}) => 'Go to ${address} in a browser and install the new version over this one.',
+			'update.openDownloadPage' => 'Open Download Page',
+			'update.openDownloadPageFailed' => ({required Object address}) => 'Could not open the page. Go to ${address} in a browser yourself.',
 			'settings.privacy' => 'Privacy',
 			'settings.showTraktDiscussions' => 'Show discussions from Trakt',
 			'settings.shareActivity' => 'Share my activity',
@@ -11468,11 +11480,11 @@ extension on Translations {
 			'rateSheet.saved' => 'Saved',
 			'rateSheet.notAvailable' => 'No match found',
 			'rateSheet.noConnectedTrackers' => 'Connect a tracker in Settings to rate there.',
+			_ => null,
+		} ?? switch (path) {
 			'accessibility.scrollCrown' => 'Scroll through the page',
 			'accessibility.mediaCardMovie' => ({required Object title}) => '${title}, movie',
 			'accessibility.mediaCardShow' => ({required Object title}) => '${title}, TV show',
-			_ => null,
-		} ?? switch (path) {
 			'accessibility.mediaCardEpisode' => ({required Object title, required Object episodeInfo}) => '${title}, ${episodeInfo}',
 			'accessibility.mediaCardSeason' => ({required Object title, required Object seasonInfo}) => '${title}, ${seasonInfo}',
 			'accessibility.mediaCardWatched' => 'watched',
@@ -11982,11 +11994,11 @@ extension on Translations {
 			'libraries.groupings.episodes' => 'Episodes',
 			'libraries.groupings.folders' => 'Folders',
 			'libraries.filterCategories.genre' => 'Genre',
+			_ => null,
+		} ?? switch (path) {
 			'libraries.filterCategories.audioLanguage' => 'Audio language',
 			'libraries.filterCategories.year' => 'Year',
 			'libraries.filterCategories.contentRating' => 'Content Rating',
-			_ => null,
-		} ?? switch (path) {
 			'libraries.filterCategories.tag' => 'Tag',
 			'libraries.filterCategories.unwatched' => 'Unwatched',
 			'libraries.filterCategories.resolution' => 'Resolution',
@@ -12496,11 +12508,11 @@ extension on Translations {
 			'performanceOverlay.audioOutFormat' => 'Out Format',
 			'performanceOverlay.audioRequested' => 'Requested',
 			'performanceOverlay.audioActual' => 'Actual',
+			_ => null,
+		} ?? switch (path) {
 			'performanceOverlay.audioMeasuring' => 'measuring…',
 			'performanceOverlay.audioBitstream' => 'bitstream',
 			'performanceOverlay.audioFellBack' => 'fell back',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.audioFilters' => 'Filters',
 			'performanceOverlay.audioFiltersNone' => 'none',
 			'performanceOverlay.volume' => 'Volume',
@@ -13010,11 +13022,11 @@ extension on Translations {
 			'pleyaShare.howItWorksBody' => 'One device is the server: it shares its local folders. Other Pleya devices pair once with the QR code or the 6-digit code and can then browse, stream, and download from it.\n\n• On newer devices (iOS 26+, most Android phones) devices also find each other directly via Wi-Fi Aware, with no hotspot or router at all.\n• Works over Wi-Fi, a personal hotspot, or a cable: ethernet adapters, or USB-C with USB tethering enabled on the host (Android, or iPhone to a computer). Direct iPhone-to-iPad over USB is not supported by iOS. No internet needed.\n• Paired devices reconnect automatically — pairing is needed only once.\n• Watch progress and artwork sync with your Plex or Jellyfin account when available.',
 			'pleyaShare.hostToggle' => 'Share local folders',
 			'pleyaShare.noLocalFolders' => 'Add a local folder first — there is nothing to share yet.',
+			_ => null,
+		} ?? switch (path) {
 			'pleyaShare.pairCodeLabel' => 'Pairing code',
 			'pleyaShare.pairCodeHint' => 'Enter this code on the other device. The code changes after each successful pairing.',
 			'pleyaShare.regenerateCode' => 'New code',
-			_ => null,
-		} ?? switch (path) {
 			'pleyaShare.pairedDevices' => 'Paired devices',
 			'pleyaShare.noGuests' => 'No devices paired yet',
 			'pleyaShare.revokeGuest' => 'Remove device',
@@ -13524,11 +13536,11 @@ extension on Translations {
 			'assistant.memory.sync.unavailable' => 'Server unavailable or account not permitted',
 			'assistant.memory.sync.error' => 'Sync failed. Your local memories are retained.',
 			'assistant.memory.sync.conflict' => 'Changes need your choice',
+			_ => null,
+		} ?? switch (path) {
 			'assistant.memory.sync.quarantine' => 'Server memory changed after a reset or restore. Review before using it.',
 			'assistant.memory.sync.account' => 'Choose your own Pleya Server account',
 			'assistant.memory.sync.noAccount' => 'No eligible Pleya Server account is connected. Sign in to an updated server with your own account.',
-			_ => null,
-		} ?? switch (path) {
 			'assistant.memory.sync.preview' => ({required Object account}) => 'Share these memories with ${account}',
 			'assistant.memory.sync.previewNote' => 'Existing server memories are retained. Household memories stay on this device. Only selected memories will be shared.',
 			'assistant.memory.sync.connect' => 'Confirm and sync',
@@ -14038,11 +14050,11 @@ extension on Translations {
 			'seerrIssues.subtitle' => 'Problems reported with films and series',
 			'seerrIssues.open' => 'Open',
 			'seerrIssues.resolved' => 'Resolved',
+			_ => null,
+		} ?? switch (path) {
 			'seerrIssues.mine' => 'My reports',
 			'seerrIssues.empty' => 'No reports in this view.',
 			'seerrIssues.loadMore' => 'Load more',
-			_ => null,
-		} ?? switch (path) {
 			'seerrIssues.video' => 'Video',
 			'seerrIssues.audio' => 'Audio',
 			'seerrIssues.subtitles' => 'Subtitles',

@@ -107,7 +107,10 @@
     "skipVersion": "Skip This Version",
     "viewRelease": "View Release",
     "latestVersion": "You are on the latest version",
-    "checkFailed": "Failed to check for updates"
+    "checkFailed": "Failed to check for updates",
+    "downloadHint": "Go to ${address} in a browser and install the new version over this one.",
+    "openDownloadPage": "Open Download Page",
+    "openDownloadPageFailed": "Could not open the page. Go to ${address} in a browser yourself."
   },
   "settings": {
     "privacy": "Privacy",

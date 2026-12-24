@@ -263,6 +263,9 @@ class _TranslationsUpdateNl extends TranslationsUpdateEn {
 	@override String get viewRelease => 'Bekijk release';
 	@override String get latestVersion => 'Je hebt de nieuwste versie';
 	@override String get checkFailed => 'Kon niet controleren op updates';
+	@override String downloadHint({required Object address}) => 'Ga in een browser naar ${address} en installeer de nieuwe versie over deze heen.';
+	@override String get openDownloadPage => 'Naar de downloadpagina';
+	@override String openDownloadPageFailed({required Object address}) => 'De pagina ging niet open. Ga zelf in een browser naar ${address}.';
 }
 
 // Path: settings
@@ -4902,6 +4905,9 @@ extension on TranslationsNl {
 			'update.viewRelease' => 'Bekijk release',
 			'update.latestVersion' => 'Je hebt de nieuwste versie',
 			'update.checkFailed' => 'Kon niet controleren op updates',
+			'update.downloadHint' => ({required Object address}) => 'Ga in een browser naar ${address} en installeer de nieuwe versie over deze heen.',
+			'update.openDownloadPage' => 'Naar de downloadpagina',
+			'update.openDownloadPageFailed' => ({required Object address}) => 'De pagina ging niet open. Ga zelf in een browser naar ${address}.',
 			'settings.privacy' => 'Privacy',
 			'settings.showTraktDiscussions' => 'Discussies van Trakt tonen',
 			'settings.shareActivity' => 'Mijn activiteit delen',
@@ -5313,11 +5319,11 @@ extension on TranslationsNl {
 			'rateSheet.saved' => 'Opgeslagen',
 			'rateSheet.notAvailable' => 'Geen match gevonden',
 			'rateSheet.noConnectedTrackers' => 'Verbind een tracker in Instellingen om daar te beoordelen.',
+			_ => null,
+		} ?? switch (path) {
 			'accessibility.scrollCrown' => 'Door de pagina scrollen',
 			'accessibility.mediaCardMovie' => ({required Object title}) => '${title}, film',
 			'accessibility.mediaCardShow' => ({required Object title}) => '${title}, TV-serie',
-			_ => null,
-		} ?? switch (path) {
 			'accessibility.mediaCardEpisode' => ({required Object title, required Object episodeInfo}) => '${title}, ${episodeInfo}',
 			'accessibility.mediaCardSeason' => ({required Object title, required Object seasonInfo}) => '${title}, ${seasonInfo}',
 			'accessibility.mediaCardWatched' => 'bekeken',
@@ -5827,11 +5833,11 @@ extension on TranslationsNl {
 			'libraries.groupings.episodes' => 'Afleveringen',
 			'libraries.groupings.folders' => 'Mappen',
 			'libraries.filterCategories.genre' => 'Genre',
+			_ => null,
+		} ?? switch (path) {
 			'libraries.filterCategories.audioLanguage' => 'Audiotaal',
 			'libraries.filterCategories.year' => 'Jaar',
 			'libraries.filterCategories.contentRating' => 'Leeftijdsclassificatie',
-			_ => null,
-		} ?? switch (path) {
 			'libraries.filterCategories.tag' => 'Tag',
 			'libraries.filterCategories.unwatched' => 'Onbekeken',
 			'libraries.filterCategories.resolution' => 'Resolutie',
@@ -6341,11 +6347,11 @@ extension on TranslationsNl {
 			'performanceOverlay.audioOutFormat' => 'Uitvoerformaat',
 			'performanceOverlay.audioRequested' => 'Gevraagd',
 			'performanceOverlay.audioActual' => 'Werkelijk',
+			_ => null,
+		} ?? switch (path) {
 			'performanceOverlay.audioMeasuring' => 'meten…',
 			'performanceOverlay.audioBitstream' => 'bitstream',
 			'performanceOverlay.audioFellBack' => 'terugval',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.audioFilters' => 'Filters',
 			'performanceOverlay.audioFiltersNone' => 'geen',
 			'performanceOverlay.volume' => 'Volume',
@@ -6855,11 +6861,11 @@ extension on TranslationsNl {
 			'tautulli.disconnect' => 'Ontkoppelen',
 			'tautulli.disconnectConfirm' => 'Tautulli ontkoppelen?',
 			'tautulli.disconnectConfirmBody' => 'Pleya vergeet het adres en het token. Kijkers, statistieken en live activiteit verdwijnen tot je opnieuw koppelt.',
+			_ => null,
+		} ?? switch (path) {
 			'tautulli.setupOnDesktopNote' => 'Makkelijker op je telefoon of computer: het adres en het token typen lastig met een afstandsbediening.',
 			'tautulli.errorNetwork' => 'Tautulli niet bereikbaar. Controleer het adres en of hij vanaf dit toestel te bereiken is.',
 			'tautulli.errorAuth' => 'Tautulli weigert deze sleutel.',
-			_ => null,
-		} ?? switch (path) {
 			'tautulli.errorTokenExpired' => 'Tautulli weigert dit token. Een apparaat-token is maar vijf minuten geldig, dus maak een nieuwe aan en probeer opnieuw.',
 			'tautulli.errorModeMismatch' => 'Tautulli weigert dit token, en het lijkt op je permanente API-sleutel in plaats van op een apparaat-token. Zet hierboven om naar API-sleutel, of registreer een apparaat in Tautulli en plak dat token.',
 			'tautulli.errorUrlRequired' => 'Vul het adres van je Tautulli-server in.',
@@ -7369,11 +7375,11 @@ extension on TranslationsNl {
 			'assistant.memory.sync.unavailable' => 'Server onbereikbaar of account niet toegestaan',
 			'assistant.memory.sync.error' => 'Synchronisatie mislukt. Je lokale herinneringen blijven bewaard.',
 			'assistant.memory.sync.conflict' => 'Wijzigingen vragen om jouw keuze',
+			_ => null,
+		} ?? switch (path) {
 			'assistant.memory.sync.quarantine' => 'Het servergeheugen is gewijzigd na wissen of herstel. Controleer het voor gebruik.',
 			'assistant.memory.sync.account' => 'Kies je eigen Pleya Server-account',
 			'assistant.memory.sync.noAccount' => 'Er is geen geschikt Pleya Server-account gekoppeld. Meld je met je eigen account aan op een bijgewerkte server.',
-			_ => null,
-		} ?? switch (path) {
 			'assistant.memory.sync.preview' => ({required Object account}) => 'Deze herinneringen delen met ${account}',
 			'assistant.memory.sync.previewNote' => 'Bestaande serverherinneringen blijven bewaard. Gezinsherinneringen blijven op dit apparaat. Alleen geselecteerde herinneringen worden gedeeld.',
 			'assistant.memory.sync.connect' => 'Bevestigen en synchroniseren',
@@ -7883,11 +7889,11 @@ extension on TranslationsNl {
 			'seerrIssues.subtitle' => 'Gemelde problemen met films en series',
 			'seerrIssues.open' => 'Open',
 			'seerrIssues.resolved' => 'Opgelost',
+			_ => null,
+		} ?? switch (path) {
 			'seerrIssues.mine' => 'Mijn meldingen',
 			'seerrIssues.empty' => 'Geen meldingen in dit overzicht.',
 			'seerrIssues.loadMore' => 'Meer laden',
-			_ => null,
-		} ?? switch (path) {
 			'seerrIssues.video' => 'Beeld',
 			'seerrIssues.audio' => 'Geluid',
 			'seerrIssues.subtitles' => 'Ondertiteling',
