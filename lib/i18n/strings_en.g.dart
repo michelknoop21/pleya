@@ -4380,6 +4380,9 @@ class TranslationsCompanionRemoteEn {
 	/// en: 'Companion Remote'
 	String get title => 'Companion Remote';
 
+	/// en: 'Control a TV or computer'
+	String get myPleyaSubtitle => 'Control a TV or computer';
+
 	/// en: 'Connected to ${name}'
 	String connectedTo({required Object name}) => 'Connected to ${name}';
 
@@ -12377,6 +12380,7 @@ extension on Translations {
 			'shaders.deleteShader' => 'Delete Shader',
 			'shaders.deleteShaderConfirm' => ({required Object name}) => 'Delete "${name}"?',
 			'companionRemote.title' => 'Companion Remote',
+			'companionRemote.myPleyaSubtitle' => 'Control a TV or computer',
 			'companionRemote.connectedTo' => ({required Object name}) => 'Connected to ${name}',
 			'companionRemote.unknownDevice' => 'Unknown Device',
 			'companionRemote.session.startingServer' => 'Starting remote server...',
@@ -12495,9 +12499,9 @@ extension on Translations {
 			'performanceOverlay.audioMeasuring' => 'measuring…',
 			'performanceOverlay.audioBitstream' => 'bitstream',
 			'performanceOverlay.audioFellBack' => 'fell back',
-			'performanceOverlay.audioFilters' => 'Filters',
 			_ => null,
 		} ?? switch (path) {
+			'performanceOverlay.audioFilters' => 'Filters',
 			'performanceOverlay.audioFiltersNone' => 'none',
 			'performanceOverlay.volume' => 'Volume',
 			'performanceOverlay.pixelFormat' => 'Pixel Fmt',
@@ -13009,9 +13013,9 @@ extension on Translations {
 			'pleyaShare.pairCodeLabel' => 'Pairing code',
 			'pleyaShare.pairCodeHint' => 'Enter this code on the other device. The code changes after each successful pairing.',
 			'pleyaShare.regenerateCode' => 'New code',
-			'pleyaShare.pairedDevices' => 'Paired devices',
 			_ => null,
 		} ?? switch (path) {
+			'pleyaShare.pairedDevices' => 'Paired devices',
 			'pleyaShare.noGuests' => 'No devices paired yet',
 			'pleyaShare.revokeGuest' => 'Remove device',
 			'pleyaShare.joinTitle' => 'Connect to Pleya Share',
@@ -13523,9 +13527,9 @@ extension on Translations {
 			'assistant.memory.sync.quarantine' => 'Server memory changed after a reset or restore. Review before using it.',
 			'assistant.memory.sync.account' => 'Choose your own Pleya Server account',
 			'assistant.memory.sync.noAccount' => 'No eligible Pleya Server account is connected. Sign in to an updated server with your own account.',
-			'assistant.memory.sync.preview' => ({required Object account}) => 'Share these memories with ${account}',
 			_ => null,
 		} ?? switch (path) {
+			'assistant.memory.sync.preview' => ({required Object account}) => 'Share these memories with ${account}',
 			'assistant.memory.sync.previewNote' => 'Existing server memories are retained. Household memories stay on this device. Only selected memories will be shared.',
 			'assistant.memory.sync.connect' => 'Confirm and sync',
 			'assistant.memory.sync.refresh' => 'Sync now',
@@ -14037,9 +14041,9 @@ extension on Translations {
 			'seerrIssues.mine' => 'My reports',
 			'seerrIssues.empty' => 'No reports in this view.',
 			'seerrIssues.loadMore' => 'Load more',
-			'seerrIssues.video' => 'Video',
 			_ => null,
 		} ?? switch (path) {
+			'seerrIssues.video' => 'Video',
 			'seerrIssues.audio' => 'Audio',
 			'seerrIssues.subtitles' => 'Subtitles',
 			'seerrIssues.other' => 'Other',

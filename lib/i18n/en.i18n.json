@@ -1548,6 +1548,7 @@
   },
   "companionRemote": {
     "title": "Companion Remote",
+    "myPleyaSubtitle": "Control a TV or computer",
     "connectedTo": "Connected to ${name}",
     "unknownDevice": "Unknown Device",
     "session": {

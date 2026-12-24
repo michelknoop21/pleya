@@ -35,3 +35,13 @@ steps:
   - assert: {id: "my_pleya.tile[downloads]", insideViewport: true, minimumTapTarget: 44}
   - assert: {id: "my_pleya.tile[libraries]", insideViewport: true, minimumTapTarget: 44}
   - snapshot: mypleya-northstar
+  # AN-8 (DEC-230): the row is the phone's one way to the Companion Remote.
+  - drag: {startX: 187, startY: 500, endX: 187, endY: 150, durationMs: 400}
+  - settle: 1000
+  - assert: {id: "my_pleya.tile[companionRemote]", insideViewport: true, minimumTapTarget: 44}
+  - assert: {id: "my_pleya.tile[companionRemote]", below: "my_pleya.tile[watchTogether]"}
+  - snapshot: mypleya-pleya-rows
+  - tap: {id: "my_pleya.tile[companionRemote]"}
+  - wait_until: {id: screen.companion_remote, timeout: 10000}
+  - settle: 1000
+  - snapshot: companion-remote

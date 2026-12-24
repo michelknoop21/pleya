@@ -1811,6 +1811,7 @@ class _TranslationsCompanionRemoteNl extends TranslationsCompanionRemoteEn {
 
 	// Translations
 	@override String get title => 'Afstandsbediening';
+	@override String get myPleyaSubtitle => 'Bedien een tv of computer';
 	@override String connectedTo({required Object name}) => 'Verbonden met ${name}';
 	@override String get unknownDevice => 'Onbekend apparaat';
 	@override late final _TranslationsCompanionRemoteSessionNl session = _TranslationsCompanionRemoteSessionNl._(_root);
@@ -6224,6 +6225,7 @@ extension on TranslationsNl {
 			'shaders.deleteShader' => 'Shader verwijderen',
 			'shaders.deleteShaderConfirm' => ({required Object name}) => '"${name}" verwijderen?',
 			'companionRemote.title' => 'Afstandsbediening',
+			'companionRemote.myPleyaSubtitle' => 'Bedien een tv of computer',
 			'companionRemote.connectedTo' => ({required Object name}) => 'Verbonden met ${name}',
 			'companionRemote.unknownDevice' => 'Onbekend apparaat',
 			'companionRemote.session.startingServer' => 'Externe server starten...',
@@ -6342,9 +6344,9 @@ extension on TranslationsNl {
 			'performanceOverlay.audioMeasuring' => 'meten…',
 			'performanceOverlay.audioBitstream' => 'bitstream',
 			'performanceOverlay.audioFellBack' => 'terugval',
-			'performanceOverlay.audioFilters' => 'Filters',
 			_ => null,
 		} ?? switch (path) {
+			'performanceOverlay.audioFilters' => 'Filters',
 			'performanceOverlay.audioFiltersNone' => 'geen',
 			'performanceOverlay.volume' => 'Volume',
 			'performanceOverlay.pixelFormat' => 'Pixelformaat',
@@ -6856,9 +6858,9 @@ extension on TranslationsNl {
 			'tautulli.setupOnDesktopNote' => 'Makkelijker op je telefoon of computer: het adres en het token typen lastig met een afstandsbediening.',
 			'tautulli.errorNetwork' => 'Tautulli niet bereikbaar. Controleer het adres en of hij vanaf dit toestel te bereiken is.',
 			'tautulli.errorAuth' => 'Tautulli weigert deze sleutel.',
-			'tautulli.errorTokenExpired' => 'Tautulli weigert dit token. Een apparaat-token is maar vijf minuten geldig, dus maak een nieuwe aan en probeer opnieuw.',
 			_ => null,
 		} ?? switch (path) {
+			'tautulli.errorTokenExpired' => 'Tautulli weigert dit token. Een apparaat-token is maar vijf minuten geldig, dus maak een nieuwe aan en probeer opnieuw.',
 			'tautulli.errorModeMismatch' => 'Tautulli weigert dit token, en het lijkt op je permanente API-sleutel in plaats van op een apparaat-token. Zet hierboven om naar API-sleutel, of registreer een apparaat in Tautulli en plak dat token.',
 			'tautulli.errorUrlRequired' => 'Vul het adres van je Tautulli-server in.',
 			'tautulli.errorTokenRequired' => 'Vul een token in.',
@@ -7370,9 +7372,9 @@ extension on TranslationsNl {
 			'assistant.memory.sync.quarantine' => 'Het servergeheugen is gewijzigd na wissen of herstel. Controleer het voor gebruik.',
 			'assistant.memory.sync.account' => 'Kies je eigen Pleya Server-account',
 			'assistant.memory.sync.noAccount' => 'Er is geen geschikt Pleya Server-account gekoppeld. Meld je met je eigen account aan op een bijgewerkte server.',
-			'assistant.memory.sync.preview' => ({required Object account}) => 'Deze herinneringen delen met ${account}',
 			_ => null,
 		} ?? switch (path) {
+			'assistant.memory.sync.preview' => ({required Object account}) => 'Deze herinneringen delen met ${account}',
 			'assistant.memory.sync.previewNote' => 'Bestaande serverherinneringen blijven bewaard. Gezinsherinneringen blijven op dit apparaat. Alleen geselecteerde herinneringen worden gedeeld.',
 			'assistant.memory.sync.connect' => 'Bevestigen en synchroniseren',
 			'assistant.memory.sync.refresh' => 'Nu synchroniseren',
@@ -7884,9 +7886,9 @@ extension on TranslationsNl {
 			'seerrIssues.mine' => 'Mijn meldingen',
 			'seerrIssues.empty' => 'Geen meldingen in dit overzicht.',
 			'seerrIssues.loadMore' => 'Meer laden',
-			'seerrIssues.video' => 'Beeld',
 			_ => null,
 		} ?? switch (path) {
+			'seerrIssues.video' => 'Beeld',
 			'seerrIssues.audio' => 'Geluid',
 			'seerrIssues.subtitles' => 'Ondertiteling',
 			'seerrIssues.other' => 'Overig',
