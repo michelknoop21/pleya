@@ -89,7 +89,7 @@ The answer can therefore arrive seconds later while the app keeps running. On th
 - not answered yet is `unknown`, also right after switching sync on: changes are stamped, not sent;
 - switched off while waiting stays off, whatever the answer turns out to be.
 
-An account change is handled as before. A slow answer does widen a gap that was already there: see F3
+An account change is handled as before. A slow answer does widen a gap that was already there: see F7
 in `docs/icloud-sync-repair-register.md`.
 
 Covered by `test/services/preferences/late_availability_test.dart`. Reading and writing the store itself
