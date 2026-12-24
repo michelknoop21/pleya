@@ -80,7 +80,11 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 100));
     expect(c.status.value.errorCategory, 'timeout');
 
-    transport.availabilityGate!.complete();
+    // The late answer also resumes the open account change in a new turn. Keep
+    // that one waiting, so what follows is about the late turn alone.
+    final late = transport.availabilityGate!;
+    transport.availabilityGate = Completer<void>();
+    late.complete();
     await pumpEventQueue();
 
     expect(c.localRevision('subtitle_font_size'), isNotNull, reason: 'the late turn is not the current one');
@@ -89,6 +93,7 @@ void main() {
     // The account change is still pending, so the next turn of any kind runs
     // it. The new account's store holds an older value from another device:
     // with the previous account's stamp kept, this device's 44 would win.
+    transport.availabilityGate!.complete();
     transport.availabilityGate = null;
     transport.gate.complete();
     c.turnTimeout = const Duration(seconds: 30);

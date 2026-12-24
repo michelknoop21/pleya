@@ -81,8 +81,12 @@ enum ThreadCheck {
     Lookup.mayAnswer.signal()
     Lookup.mayAnswer.signal()
     pumpMain { answers.count == 2 }
+    // Flutter allows one reply per call, so keep listening for a late second one.
+    let quiet = Date().addingTimeInterval(1)
+    pumpMain { answers.count > 2 || Date() > quiet }
+    check(answers.count <= 2, "a question was answered twice")
     check(answers == [true, false], "answers lost or out of order: \(answers)")
     check(Lookup.threads == [false, false], "a lookup ran on the main thread")
-    print("OK: looked up off the main thread, answered on it, in order")
+    print("OK: looked up off the main thread, answered on it, in order, once")
   }
 }

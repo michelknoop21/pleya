@@ -28,7 +28,8 @@ class PreferenceSingleSend {
   void _setStatus(PreferenceSyncStatus next) => _status.value = next;
 
   /// One value to the store, merged with what the store holds when the family
-  /// asks for it ([readFirst]).
+  /// asks for it ([readFirst]). [proceed] is asked after that read: false means
+  /// the store now belongs to another account, so nothing is written.
   Future<void> send(
     PreferenceTransport transport,
     String baseKey,
@@ -36,12 +37,17 @@ class PreferenceSingleSend {
     String stampKey,
     Object? value, {
     required bool readFirst,
+    bool Function()? proceed,
   }) async {
     // A failed read is not an empty store, so the write is held back rather
     // than pushed over entries this device cannot account for.
     Object? remoteValue;
     if (readFirst) {
       final all = await transport.readAll();
+      if (proceed != null && !proceed()) {
+        _setStatus(_current.copyWith(activity: PreferenceSyncActivity.idle));
+        return;
+      }
       if (all == null) {
         _setStatus(_current.countingSkipped(1).raise(PreferenceSyncHealth.warning));
         appLogger.w('preference sync: held back ${_category(baseKey)}, the store could not be read');

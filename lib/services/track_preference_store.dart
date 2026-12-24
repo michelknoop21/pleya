@@ -510,8 +510,23 @@ class TrackPreferenceStore {
       inbound: (local, remote) => _mergeIntentBeforeCache(local, remote, shared.inbound),
       outbound: (local, remote) => _mergeIntentBeforeCache(local, remote, shared.outbound!),
       removed: shared.removed,
-      adoptStore: (local, remote) => _cappedRaw(shared.adoptStore!(local, remote)),
+      adoptStore: (local, remote, since) =>
+          _cappedRaw(shared.adoptStore!(_withoutSharedReads(local, remote), remote, since)),
     );
+  }
+
+  /// [local] without the cached reads (`sr`) that [remote] also holds. A read
+  /// is not a choice, however recent, so another account's entry replaces it.
+  static Object? _withoutSharedReads(Object? local, Object? remote) {
+    final mine = decodeStringMap(local);
+    final theirs = decodeStringMap(remote);
+    if (mine == null || theirs == null) return local;
+    bool isSharedRead(String key, Object? entry) =>
+        entry is Map &&
+        entry['sr'] == true &&
+        theirs.containsKey(key) &&
+        PreferenceSyncScope.isPortableProfileScope(profileScopeOfMapKey(key));
+    return json.encode(mine..removeWhere(isSharedRead));
   }
 
   // A later read is not a later user action, including cached deletions.
