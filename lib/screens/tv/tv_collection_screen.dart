@@ -32,7 +32,6 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../i18n/strings.g.dart';
 import '../../focus/focusable_action_bar.dart';
-import '../../focus/lost_focus.dart';
 import '../../media/media_item.dart';
 import '../../media/media_server_client.dart';
 import '../../navigation/main_screen_scope.dart';
@@ -123,18 +122,6 @@ class TvCollectionScreen extends StatefulWidget {
 class TvCollectionScreenState extends State<TvCollectionScreen> {
   final _gridKey = GlobalKey<TvCatalogCardGridState>();
   final FocusNode _playFocusNode = FocusNode(debugLabel: 'tvCollection_play');
-
-  @override
-  void didUpdateWidget(TvCollectionScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    // A button that leaves (Downloaden once there is a sync rule, the rule's
-    // own once it is removed, lost owner rights) takes the focus with it.
-    final labels = {for (final action in widget.downloadActions) action.tooltip};
-    if (oldWidget.downloadActions.any((action) => !labels.contains(action.tooltip)) ||
-        (widget.onDelete == null && oldWidget.onDelete != null)) {
-      rescueLostFocus(this, _focusActionRow);
-    }
-  }
 
   @override
   void dispose() {
