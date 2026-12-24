@@ -49,11 +49,10 @@ class PreferenceMergeFamily {
   final Object? Function(Object? local)? removed;
 
   /// The store of another iCloud account arrived. Returns what this device
-  /// should store: the store's entries win, entries it lacks stay, and so do
-  /// newer ones chosen here at or after `since`, when the account changed.
-  /// Null when [inbound] already does that, or when the family has no
-  /// per-entry order to reset.
-  final Object? Function(Object? local, Object? remote, int since)? adoptStore;
+  /// should store: the store's entries win, entries it lacks stay. Null when
+  /// [inbound] already does that, or when the family has no per-entry order
+  /// to reset.
+  final PreferenceValueMerge? adoptStore;
 
   bool get mergesOutgoing => outbound != null;
 }
@@ -174,17 +173,13 @@ PreferenceMergeFamily buildProfileKeyedMapFamily() => PreferenceMergeFamily(
     return keep.isEmpty ? null : json.encode(keep);
   },
   // Another account's `u` means nothing against this device's history, so an
-  // entry it holds replaces this device's regardless of the timestamps. An
-  // entry chosen since the change belongs to the new account and is compared.
-  adoptStore: (local, remote, since) {
+  // entry it holds replaces this device's regardless of the timestamps.
+  adoptStore: (local, remote) {
     final theirs = decodeStringMap(remote);
     if (theirs == null) return local;
     final merged = decodeStringMap(local) ?? <String, dynamic>{};
     for (final e in theirs.entries) {
-      if (!_isPortableMapKey(e.key)) continue;
-      final mine = merged[e.key];
-      final chosenAt = mine is Map ? mine['u'] ?? mine['updatedAt'] : null;
-      merged[e.key] = chosenAt is num && chosenAt >= since ? _newerEntry(e.value, mine) : e.value;
+      if (_isPortableMapKey(e.key)) merged[e.key] = e.value;
     }
     return _canonical(merged..removeWhere((_, v) => _isExpiredTombstone(v)));
   },

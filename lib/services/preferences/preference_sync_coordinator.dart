@@ -162,14 +162,9 @@ class PreferenceSyncCoordinator {
     final stampKey = _keys.stampKeyFor(baseKey);
     if (mutation.stampsUserChange && PreferenceSyncPolicyRegistry.maySync(baseKey)) {
       _revisionStore.stampUserChange(stampKey, removed: mutation.operation == PreferenceOperation.remove);
-      if (_accountChangePending) _accountChange.chosen.add(stampKey);
     }
 
     if (!_enabled()) return;
-    // Older stamps and map entries still belong to the previous account. Until
-    // a turn has read the new store, a merged send would write them over it.
-    // This change is stamped and noted, so that turn's reconcile carries it.
-    if (_accountChangePending) return;
     final transport = _transport;
     if (transport == null) return;
     final availability = status.value.availability;
@@ -205,21 +200,8 @@ class PreferenceSyncCoordinator {
       // read, so it takes a turn: a reconcile or a remote batch in between
       // would change the store under it.
       if (_keys.merges.familyFor(baseKey)?.mergesOutgoing ?? false) {
-        // The account can change while this waits for its turn, and be handled
-        // before it. The value then predates the change: the turn that handled
-        // it has read the new store and pushed what that store lacked.
-        final account = _accountGeneration;
-        bool sameAccount() => account == _accountGeneration;
         await _exclusively(
-          () => _singleSend.send(
-            transport,
-            baseKey,
-            cloudKey,
-            stampKey,
-            mutation.value,
-            readFirst: true,
-            proceed: sameAccount,
-          ),
+          () => _singleSend.send(transport, baseKey, cloudKey, stampKey, mutation.value, readFirst: true),
         );
       } else {
         await _singleSend.send(transport, baseKey, cloudKey, stampKey, mutation.value, readFirst: false);
@@ -269,10 +251,9 @@ class PreferenceSyncCoordinator {
     return PreferenceRevision(value: value, updatedAt: at, deviceId: device, deleted: deleted);
   }
 
-  /// Forget every stamp but those in [keep]. Used when the account under the
-  /// store changes (the stamps describe edits against another account's
-  /// history, except the ones made since) and by tests.
-  Future<void> clearRevisions({Set<String> keep = const {}}) => _revisionStore.clear(keep: keep);
+  /// Forget every stamp. Used when the account under the store changes (the
+  /// stamps describe edits against another account's history) and by tests.
+  Future<void> clearRevisions() => _revisionStore.clear();
 
   // ---- Reconciliation lifecycle ---------------------------------------------
 
@@ -303,8 +284,7 @@ class PreferenceSyncCoordinator {
     // instead if that ever shows up.
     final run = _turn.then((_) {
       _turnGeneration++;
-      final work = body();
-      return work.timeout(
+      return body().timeout(
         turnTimeout,
         onTimeout: () {
           // The abandoned turn is no longer current: whatever it does when it
@@ -312,14 +292,6 @@ class PreferenceSyncCoordinator {
           _turnGeneration++;
           _setStatus(status.value.raise(PreferenceSyncHealth.error, errorCategory: 'timeout'));
           appLogger.w('preference sync: a sync turn did not finish in time');
-          // Sends are held while an account change is open. The late answer
-          // shows the transport responds again, so pick the change up then:
-          // no polling, and nothing to do for as long as iCloud stays silent.
-          void resume(Object? _) {
-            if (_accountChangePending && _enabled()) unawaited(requestReconcile(ReconcileTrigger.accountChanged));
-          }
-
-          unawaited(work.then<void>(resume, onError: resume));
         },
       );
     });
@@ -342,13 +314,7 @@ class PreferenceSyncCoordinator {
 
   /// Ask for a reconciliation. Overlapping requests collapse; see
   /// [PreferenceReconcileScheduler].
-  Future<void> requestReconcile(ReconcileTrigger trigger) {
-    if (trigger == ReconcileTrigger.accountChanged && !_accountChangePending) {
-      _noteAccountChange();
-      _accountChangePending = true;
-    }
-    return _scheduler.request(trigger);
-  }
+  Future<void> requestReconcile(ReconcileTrigger trigger) => _scheduler.request(trigger);
 
   /// What each trigger actually needs doing.
   ///
@@ -362,30 +328,12 @@ class PreferenceSyncCoordinator {
   /// loses it; persist it in prefs if that shows up.
   bool _accountChangePending = false;
 
-  /// Counts account changes, so work that started before one can tell, also
-  /// when the change was handled in the meantime or was followed by another.
-  int _accountGeneration = 0;
-
-  /// The open change. One switch can be announced twice, by the account and by
-  /// the store, so another announcement while it is open keeps what was chosen
-  /// since the first: no account has had that yet. Not once iCloud turned out
-  /// to be signed out, because then the store wins from what was chosen.
-  PreferenceAccountChange _accountChange = (at: 0, chosen: {});
-
-  void _noteAccountChange() {
-    _accountGeneration++;
-    if (_accountChangePending && status.value.availability != PreferenceSyncAvailability.unavailable) return;
-    _accountChange = (at: DateTime.now().millisecondsSinceEpoch, chosen: {});
-  }
-
   Future<void> _runReconcile(Set<ReconcileTrigger> triggers) async {
-    // Still the current turn and account, and sync still on. Taken before the
-    // first await: a turn that hangs in the availability check and answers
-    // after its timeout must not clear stamps or act on a snapshot beside the
-    // next turn.
+    // Still the current turn, and sync still on. Taken before the first await:
+    // a turn that hangs in the availability check and answers after its
+    // timeout must not clear stamps or act on a snapshot beside the next turn.
     final generation = _turnGeneration;
-    final account = _accountGeneration;
-    bool current() => generation == _turnGeneration && account == _accountGeneration && _enabled();
+    bool current() => generation == _turnGeneration && _enabled();
 
     // One gate for every trigger. `disabled` means the toggle is off (no
     // channel call is made to find that out), `unavailable` means nobody is
@@ -393,11 +341,12 @@ class PreferenceSyncCoordinator {
     // each case the status has to say so before this pass pretends to have
     // sent anything. The enable path writes the toggle first, and import and
     // reset only call in through `pushAllIfEnabled`.
+    if (triggers.contains(ReconcileTrigger.accountChanged)) _accountChangePending = true;
     await refreshAvailability();
     if (status.value.availability != PreferenceSyncAvailability.ready || !current()) return;
-    // Pending until a current turn has taken over the new store: a turn that
-    // timed out, stopped or could not read leaves it set, and the next
-    // reconcile of any kind runs the account change.
+    // Pending until a current turn has cleared the stamps: a turn that timed
+    // out or stopped before this point leaves it set, and the next reconcile of
+    // any kind runs the account change instead of keeping the old stamps.
     final storeWins = _accountChangePending;
     if (storeWins) {
       // Strict read-first (B9). The stamps describe this device's edits against
@@ -406,28 +355,18 @@ class PreferenceSyncCoordinator {
       // new one as "newer". The engine has no account identity: a store holding
       // records this device wrote proves nothing (A, B, A would carry B's
       // stamps into A), so every account change reads first. Local values stay;
-      // the store wins what it holds, per map entry too. Only what the user
-      // chose since the change keeps its stamp: that was a choice for this one.
-      await clearRevisions(keep: _accountChange.chosen);
+      // the store wins what it holds, per map entry too.
+      await clearRevisions();
       await PreferenceLegacyBootstrap.reset(_prefs);
       if (!current()) return;
+      _accountChangePending = false;
     }
     final needsBootstrap =
         triggers.contains(ReconcileTrigger.boot) || triggers.contains(ReconcileTrigger.enabled) || storeWins;
     final localIsTheSource = triggers.every((t) => t == ReconcileTrigger.imported || t == ReconcileTrigger.reset);
 
     if (needsBootstrap) await bootstrapFromLegacyV1(proceed: current);
-    if (storeWins) {
-      final applied = await applyAllRemote(proceed: current, accountChange: _accountChange);
-      if (!current()) return;
-      if (!applied) {
-        _setStatus(status.value.raise(PreferenceSyncHealth.error, errorCategory: 'readFailed'));
-        return;
-      }
-      _accountChangePending = false;
-    } else if (!localIsTheSource) {
-      await applyAllRemote(proceed: current);
-    }
+    if (!localIsTheSource) await applyAllRemote(proceed: current, storeWins: storeWins);
     await _reconciler.reconcile(proceed: current);
   }
 
@@ -486,16 +425,13 @@ class PreferenceSyncCoordinator {
         appLogger.w('preference sync: transport quota exceeded');
         _setStatus(status.value.raise(PreferenceSyncHealth.quota));
       case RemoteChangeReason.accountChanged:
-        _noteAccountChange();
         _accountChangePending = true;
         // The account under the store changed, or went away. Re-ask whether
         // there is a store to talk to at all before deciding this is a sync:
         // signing out is not an error, and reporting it as one sends the user
         // looking for a problem in the app.
         await refreshAvailability();
-        // Not when another turn handled it meanwhile: that would open it again
-        // and drop the stamps of what was chosen since.
-        if (_accountChangePending && status.value.availability == PreferenceSyncAvailability.ready) {
+        if (status.value.availability == PreferenceSyncAvailability.ready) {
           await requestReconcile(ReconcileTrigger.accountChanged);
         }
       case RemoteChangeReason.serverChange:
@@ -511,12 +447,11 @@ class PreferenceSyncCoordinator {
   Future<void> handleRemoteChange(RemotePreferenceChange change) => _onRemoteChange(change);
 
   /// Apply everything in the store. [proceed] is asked after the read; see
-  /// [PreferenceReconciler.reconcile]. False when the store could not be read.
-  Future<bool> applyAllRemote({bool Function()? proceed, PreferenceAccountChange? accountChange}) async {
+  /// [PreferenceReconciler.reconcile].
+  Future<void> applyAllRemote({bool Function()? proceed, bool storeWins = false}) async {
     final all = await _transport?.readAll();
-    if (all == null || (proceed != null && !proceed())) return false;
-    if (all.isNotEmpty) await _remoteApply.applyEntries(all, accountChange: accountChange);
-    return true;
+    if (proceed != null && !proceed()) return;
+    if (all != null && all.isNotEmpty) await _remoteApply.applyEntries(all, storeWins: storeWins);
   }
 
   /// Apply the keys a remote event named. Queued behind a running reconcile.

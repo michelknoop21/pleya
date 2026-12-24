@@ -15,10 +15,6 @@ import 'preference_sync_scope.dart';
 import 'preference_sync_status.dart';
 import 'preference_transport.dart';
 
-/// An iCloud account change: when this device saw it, and the stamp keys of
-/// what the user chose since. Those choices belong to the new account.
-typedef PreferenceAccountChange = ({int at, Set<String> chosen});
-
 /// Remote to local: applies transport records to local prefs, and runs the
 /// one-time v1 import. Knows nothing about scheduling; the coordinator decides
 /// when a batch runs.
@@ -51,12 +47,10 @@ class PreferenceRemoteApply {
 
   /// Apply transport entries to local prefs. A null value is a removal.
   ///
-  /// [accountChange] is set on the first read of another iCloud account's
-  /// store: a merge family with [PreferenceMergeFamily.adoptStore] takes the
-  /// store's entries over this device's instead of merging them by timestamp.
-  /// One without can only take the whole value, so there a choice made since
-  /// the change is ordered by stamp, like a plain value.
-  Future<void> applyEntries(Map<String, String?> entries, {PreferenceAccountChange? accountChange}) async {
+  /// [storeWins] is the first read of another iCloud account's store: a merge
+  /// family with [PreferenceMergeFamily.adoptStore] takes the store's entries
+  /// over this device's instead of merging them by timestamp.
+  Future<void> applyEntries(Map<String, String?> entries, {bool storeWins = false}) async {
     var changed = 0;
     var skipped = 0;
     final stale = <PreferenceRefreshFamily>{};
@@ -153,9 +147,7 @@ class PreferenceRemoteApply {
       // on either side is not a value to merge: an incoming one has to be
       // newer than this device's change, and a live record has to be newer
       // than this device's own removal, or the two flip back and forth.
-      final chosenSince =
-          family?.adoptStore == null && accountChange != null && accountChange.chosen.contains(stampKey);
-      final stampDecides = family == null || record.stamp.deleted || local.deleted || chosenSince;
+      final stampDecides = family == null || record.stamp.deleted || local.deleted;
       if (stampDecides && !remoteStampWins(record.stamp, local)) {
         skipped++;
         continue; // this device's change is newer, or the same
@@ -180,15 +172,13 @@ class PreferenceRemoteApply {
         continue;
       }
       var value = record.value;
-      final adoptStore = accountChange == null ? null : family?.adoptStore;
-      if (adoptStore != null) {
-        value = adoptStore(_prefs.get(targetKey), value, accountChange!.at);
-      } else if (family != null) {
+      final inbound = storeWins ? (family?.adoptStore ?? family?.inbound) : family?.inbound;
+      if (inbound != null) {
         // Not a replacement. What the family does with the two sides is the
         // family's business; for the server-scoped lists it keeps what the
         // sender never saw, because treating that absence as a removal would
         // wipe this device's local-folder libraries on every remote change.
-        value = family.inbound(_prefs.get(targetKey), value);
+        value = inbound(_prefs.get(targetKey), value);
       }
       final ok = await SettingsExportService.writeTyped(_prefs, targetKey, record.type, value);
       if (ok) {

@@ -106,11 +106,8 @@ class PreferenceRevisionStore {
     await _prefs.setString(storeKey, json.encode(revisions));
   }
 
-  /// Forget every stamp, except those of the stamp keys in [keep].
-  Future<void> clear({Set<String> keep = const {}}) async {
-    final kept = all()..removeWhere((key, _) => !keep.contains(key));
-    await _prefs.setString(storeKey, json.encode(kept));
-  }
+  /// Forget every stamp.
+  Future<void> clear() => _prefs.remove(storeKey);
 }
 
 /// Whether a remote record replaces what this device holds.

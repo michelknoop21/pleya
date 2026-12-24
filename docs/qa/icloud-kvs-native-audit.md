@@ -87,10 +87,10 @@ checks the iOS and macOS sources on the macOS runner of Pleya Verify; not observ
 The answer can therefore arrive seconds later while the app keeps running. On the Dart side:
 
 - not answered yet is `unknown`, also right after switching sync on: changes are stamped, not sent;
-- from an account change until a turn has read the new store, nothing is sent. What the user chose
-  since the change keeps its stamp and goes to the new account; older stamps are dropped;
-- work that started before an account change writes nothing after it;
-- a turn that timed out during an account change is repeated once its late answer arrives.
+- switched off while waiting stays off, whatever the answer turns out to be.
+
+An account change is handled as before. A slow answer does widen a gap that was already there: see F3
+in `docs/icloud-sync-repair-register.md`.
 
 Covered by `test/services/preferences/late_availability_test.dart`. Reading and writing the store itself
 (`synchronize`, `dictionaryRepresentation`, `set`, `removeObject`) is still on the main thread.
