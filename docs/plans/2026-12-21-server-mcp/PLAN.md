@@ -171,7 +171,7 @@ ronde daar en een verse, geverifieerde back-up.
 
 Aanvulling 23 december 2026: de proef met een echte MCP-client uit besluit 3 en stap 4 vervalt op
 besluit van Michel ("Beide laten vervallen",
-[DEC-XXX (proeven vervallen)](../../DECISIONS.md#dec-xxx-proeven-vervallen)). Dat de proef de
+[DEC-227 (proeven vervallen)](../../DECISIONS.md#dec-xxx-proeven-vervallen)). Dat de proef de
 sluiting van S16 daarmee niet meer tegenhoudt en als benoemde rest bij S16.6 blijft staan, is een
 gevolgtrekking van de regie, niet apart door hem bevestigd. De rest van stap 4 en de besluiten
 hierboven blijven gelden.

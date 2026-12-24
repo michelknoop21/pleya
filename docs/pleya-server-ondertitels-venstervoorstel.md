@@ -1,7 +1,7 @@
 # Voorstel: protocolvenster voor ondertitels zoeken en ophalen (OpenSubtitles)
 
 Roadmap: C-08 (S28.15). Golf 4 uit het [plan server-pariteit](plans/2026-12-22-server-pariteit/PLAN.md),
-onder [DEC-XXX (server-pariteit)](DECISIONS.md#dec-xxx-server-pariteit), punt 5.
+onder [DEC-226 (server-pariteit)](DECISIONS.md#dec-xxx-server-pariteit), punt 5.
 
 **Status: voorgesteld.** Er is geen venster open. Dit document wijzigt
 `docs/pleya-protocol/v1/openapi.yaml` niet en bevat geen code. Het venster gaat open volgens punt 2

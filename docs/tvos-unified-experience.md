@@ -888,7 +888,7 @@ Dit voorkomt duizenden losse metadatarequests bij een grote catalogus.
 
 Verder kijken wijkt hiervan af: komt een soort (film, serie, seizoen, aflevering) van meer dan één
 server, dan worden de nummers van al die items opgezocht, ook als de titels verschillen. Een
-sessiecache en een tijdgrens houden dat betaalbaar (DEC-XXX, De titel beslist in de gedeelde
+sessiecache en een tijdgrens houden dat betaalbaar (DEC-224, De titel beslist in de gedeelde
 identiteitsketen niet meer of twee kopieën vergeleken worden).
 
 ### 11.3 Identity tokens
@@ -970,7 +970,7 @@ afleveringen met ver uiteenlopende datums komen niet op één kaart, tenzij bewe
 Ook binnen een gelijk seizoen kan één nummer twee afleveringen zijn. `matchEpisodes` vergelijkt daarom
 de nummers van de aflevering zelf en dan de datums, en `SourceEpisodes.match` ziet in de lijsten of een
 aflevering daar onder een ander nummer staat. Is het een andere, dan doet die bron voor die aflevering
-niet mee; is er geen bewijs, dan geldt het nummer. Zie DEC-XXX (Een aflevering koppelt op haar eigen
+niet mee; is er geen bewijs, dan geldt het nummer. Zie DEC-220 (Een aflevering koppelt op haar eigen
 bewijs, het nummer is de terugval).
 
 ### 11.9 Stable group IDs

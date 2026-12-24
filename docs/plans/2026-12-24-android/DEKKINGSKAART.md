@@ -231,7 +231,7 @@ bediening laat vastlopen; de rest van de speler (T5 en T6) blijft daar.
 
 ### Besloten op 24 december 2026
 
-Vastgelegd in [DEC-XXX (Android, vier keuzes)](../../DECISIONS.md#dec-xxx-android-vier-keuzes). Geen onderdeel van de bouwlijst
+Vastgelegd in [DEC-230 (Android, vier keuzes)](../../DECISIONS.md#dec-xxx-android-vier-keuzes). Geen onderdeel van de bouwlijst
 wacht nog op een keuze.
 
 | Nr | Vraag | Antwoord | Gevolg |

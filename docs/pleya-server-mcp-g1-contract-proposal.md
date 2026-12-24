@@ -27,7 +27,7 @@ uitsluitend `400 session.invalid` op `PUT /users/{id}/permissions` bij een dubbe
    [deviation](pleya-server-s16-scope-deviation.md)).
 
 Aanvulling 23 december 2026 bij punt 6: de MCP-clientproef vervalt op besluit van Michel
-([DEC-XXX (proeven vervallen)](DECISIONS.md#dec-xxx-proeven-vervallen)). Dat ze de sluiting van S16
+([DEC-227 (proeven vervallen)](DECISIONS.md#dec-xxx-proeven-vervallen)). Dat ze de sluiting van S16
 daarmee niet meer tegenhoudt is een gevolgtrekking van de regie, niet apart door hem bevestigd; zie
 de [aanvulling in de deviation](pleya-server-s16-scope-deviation.md#aanvulling-23-december-2026-de-clientproef-vervalt).
 Waar dit document hieronder de proef als voorwaarde voor de sluiting noemt (keuze 2 in hoofdstuk 12
