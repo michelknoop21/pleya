@@ -10,6 +10,10 @@ const _androidFeatureLeanback = 'android.software.leanback';
 const _androidFeatureFireTv = 'amazon.hardware.fire_tv';
 const _androidFeatureTouchscreen = 'android.hardware.touchscreen';
 
+/// Android's own line between a phone and a tablet: the `sw600dp` resource
+/// qualifier.
+const _androidTabletShortestSide = 600.0;
+
 class AndroidTvFeatureDetection {
   final bool isTv;
   final List<String> reasons;
@@ -263,9 +267,16 @@ class PlatformDetector {
     return !isAppleTV() && !isTV() && (Platform.isAndroid || Platform.isIOS || Platform.isMacOS);
   }
 
-  /// Detects if the device is likely a tablet based on screen size
-  /// Uses diagonal screen size to determine if device is a tablet
+  /// Detects if the device is likely a tablet based on screen size.
   ///
+  /// Android goes by the window's shortest side in logical pixels. That side
+  /// does not move on rotation; it does on a fold or in split screen, so an
+  /// unfolded device is a tablet and a tablet's narrow split window a phone.
+  /// The diagonal below divides by the pixel ratio and called a 384x853 phone
+  /// at 1.875 a tablet. Android TV, and a device with force-TV on, keep the
+  /// diagonal.
+  ///
+  /// Every other platform uses the diagonal.
   /// An iPhone never is, and only the device can say so: dividing by the pixel
   /// ratio makes the 2x iPhone XR and 11 (414x896) measure 7.8 "inches", and a
   /// Split View iPad window can have that same size and ratio.
@@ -273,6 +284,12 @@ class PlatformDetector {
     if (TvDetectionService.isIPhoneHardwareSync()) return false;
 
     final size = MediaQuery.sizeOf(context);
+    // The theme's platform and not `Platform.isAndroid`: the same source as
+    // [isMobile], and the one a widget test can set.
+    if (Theme.of(context).platform == TargetPlatform.android && !isTV()) {
+      return size.shortestSide >= _androidTabletShortestSide;
+    }
+
     final diagonal = sqrt(size.width * size.width + size.height * size.height);
     final devicePixelRatio = MediaQuery.devicePixelRatioOf(context);
 
