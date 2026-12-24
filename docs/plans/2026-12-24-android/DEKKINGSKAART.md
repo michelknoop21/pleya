@@ -109,14 +109,14 @@ De nieuwe schermen volgen ook drie weergave-instellingen niet; het oude raster w
 | H1 | Home, Films en Series, telefoon | `MobileHomeScreen` | hetzelfde scherm | `discover_screen.dart:1408` | gelijk | niets |
 | H2 | Uitsnede van posters op gezicht | Vision | midden van het beeld | `mobile_home_screen.dart:101`, `mobile_poster_hero.dart:110`, `settings_studio_header.dart:351` | bewust Apple | niets; kanaal bestaat alleen op iOS |
 | H3 | Home, tablet | eigen iPad-hero (DEC-193) | oude hero | `discover_screen.dart:296,415,1428,1438,1617,1807`, `home_hero_layout.dart:426`, `home_hero_artwork.dart:389` | ontwerpkeuze | K7 |
-| H4 | Mijn Pleya: Aanvragen beheren en Seerr-meldingen | rijen zichtbaar met de juiste rechten | rijen ontbreken | `my_pleya_screen.dart:136` | Android moet mee | nieuwe voorwaarde, zie onder; rechten blijven gelden |
-| H5 | Aantallen meldingen bij aanvragen | zichtbaar | ontbreken | `seerr_requests_screen.dart:531` | Android moet mee | samen met H4 |
+| H4 | Mijn Pleya: Aanvragen beheren en Seerr-meldingen | rijen zichtbaar met de juiste rechten | gelijk | `my_pleya_screen.dart:136` | gedaan in AN-6e (PR #816) | niets; voorwaarde staat onder de tabel |
+| H5 | Aantallen meldingen bij aanvragen | zichtbaar | gelijk | `seerr_requests_screen.dart:531` | gedaan in AN-6e (PR #816) | niets |
 | H6 | Mijn Pleya: Notificaties, en push | aanwezig | ontbreekt | `my_pleya_screen.dart:139`, `profile_session_screen.dart:641`, `pleya_push_notifications.dart:275` | bewust Apple | niets; buiten het plan, er is geen Android-dienst |
 | H7 | Compacte Seerr-lijst en kop | telefoonvorm | gewone vorm | `seerr_phone.dart:10`, `seerr_issues_screen.dart:507` | ontwerpkeuze | K7 |
 | H8 | Profielkeuze en wisselscherm | northstar 16 (DEC-090) | ronde tegels | `profile_switch_screen.dart:380`, `profile_switching_overlay.dart:67` | ontwerpkeuze | K7 |
 | H9 | Kop van Instellingen | Studio (A-24) | gewone titel | `settings_studio_style.dart:59` | ontwerpkeuze | K7 |
 | H10 | Spelerpaneel en filmkader | nieuw paneel, knoppen rond het beeld | oude panelen, knoppen in beeld | `track_chapter_controls.dart:224`, `video_controls.dart:862`, `player_corner_offset.dart:61` | ontwerpkeuze | K7 |
-| H11 | Companion Remote | alleen iPad heeft een ingang | alleen tablet heeft een ingang | `discover_screen.dart:1282,1300` | Android moet mee | rij in Mijn Pleya, zie AN-8 |
+| H11 | Companion Remote | iPad op Home, iPhone in Mijn Pleya | tablet op Home, telefoon in Mijn Pleya | `discover_screen.dart:1282,1300` | gedaan in AN-8 (PR #814) | toestelproef: vindt een Android-telefoon een ontvanger? |
 | H12 | Pleya Fly ontvangen en Meenemen | aanwezig | ontbreekt | `pleya_fly_receive.dart:24`, `settings_service.dart:613` | ontwerpkeuze | K3 |
 | H13 | Terugvegen | iOS-gebaar | terugknop en gebaar via `onPopInvoked` | `focusable_detail_screen_mixin.dart:134`, `home_customize_screen.dart:67`, `home_row_wizard_page.dart:44`, `mobile_catalog_screen.dart:619`, `hub_detail_screen.dart:549`, `mobile_libraries_screen.dart:167`, `seerr_media_detail_screen.dart:390`, `mpv_config_screen.dart:97`, `playlist_detail_screen.dart:712` | gelijk | niets; de animatie van Android zelf alleen op een toestel te zien |
 | H14 | Tik op statusbalk naar boven | aanwezig | ontbreekt | `ios_status_bar_tap_scroll_to_top.dart:43,52` | bewust Apple | niets; iOS-gewoonte |
