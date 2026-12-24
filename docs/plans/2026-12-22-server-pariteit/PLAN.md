@@ -1,7 +1,7 @@
 # Plan: Pleya Server gelijk met Plex en Jellyfin
 
 Roadmap: C-08. Datum: 22 december 2026. Besluit:
-[DEC-XXX (server-pariteit)](../../DECISIONS.md#dec-xxx-server-pariteit).
+[DEC-226 (server-pariteit)](../../DECISIONS.md#dec-xxx-server-pariteit).
 
 De volgorde staat in [`docs/ROADMAP.md`](../../ROADMAP.md), de stand per taak in
 [`docs/PLEYA-SERVER-MASTERLIST.md`](../../PLEYA-SERVER-MASTERLIST.md) (slice S28). Dit plan houdt

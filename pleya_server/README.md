@@ -850,7 +850,7 @@ binnen die tijd weigert de server het zodra de sessie is ingetrokken (DEC-202). 
 Apple geweigerd of verlopen providertoken telt als tijdelijk en wordt opnieuw
 ondertekend. De alert gaat
 met hoge prioriteit naar Apple. Apple bewaart hem hooguit een uur voor een
-onbereikbaar toestel (DEC-XXX (bewaartijd push) in `docs/DECISIONS.md`); na een
+onbereikbaar toestel (DEC-228 (bewaartijd push) in `docs/DECISIONS.md`); na een
 opt-out of een ingetrokken sessie kan binnen dat uur nog één eerder verstuurde
 melding nakomen, met titel als het toestel de sleutel nog heeft en zonder
 poster. Een melding die later dan een kwartier aankomt toont de titel zonder

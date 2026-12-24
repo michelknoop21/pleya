@@ -467,7 +467,7 @@ echte offsets, afspeellijst herordenen, hoofdstukken, uit Verder kijken halen, d
 uitgekeken, een sessie beëindigen, opslagstatus, en de vier realtime-capabilities.
 
 **Aanvulling 22 december 2026.** Michel besloot dat Pleya Server wordt uitgebreid waar hij gegevens
-mist die Plex of Jellyfin wel leveren ([DEC-XXX (server-pariteit)](DECISIONS.md#dec-xxx-server-pariteit),
+mist die Plex of Jellyfin wel leveren ([DEC-226 (server-pariteit)](DECISIONS.md#dec-xxx-server-pariteit),
 roadmap C-08). Deze gaten hebben daarmee een taak in slice S28 van de masterlijst: beoordelingen
 (G10, gedeeltelijk: alleen het publiekscijfer, S28.3), verwante titels (S28.8), hoofdstukken (S28.10), de alfabetische sprongbalk (S28.12) en
 de mappenhiërarchie (S28.13). De regels in hoofdstuk 5 en de tellingen in dit hoofdstuk en in 9.1
@@ -502,7 +502,7 @@ replacement-release mag er geen enkele onbekende meer op deze lijst staan.
 | B11 | Plex-kijklijst | favorieten per gebruiker dekken het lokale deel (B); de "nog niet in je bibliotheek"-kant blijft een Plex-accountfunctie en verdwijnt bij Plex-off | vóór de replacement-release |
 
 **Aanvulling 22 december 2026.** Twee besluiten zijn genomen
-([DEC-XXX (server-pariteit)](DECISIONS.md#dec-xxx-server-pariteit)): B8 met optie A (de server
+([DEC-226 (server-pariteit)](DECISIONS.md#dec-xxx-server-pariteit)): B8 met optie A (de server
 bemiddelt naar OpenSubtitles, taak S28.15; alleen de beheerder zoekt) en B6 met optie A (zelf
 genereren, taak S28.11) met een schakelaar per bibliotheek die standaard uit staat. Voor "alleen de
 beheerder" is de bron Michels "Akkoord" van 22 december 2026. Voor B6 zei hij "Akkoord" op het

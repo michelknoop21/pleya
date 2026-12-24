@@ -11,7 +11,7 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 
 ## [2026-12-22] Unified: hetzelfde bestand op twee servers is dezelfde aflevering
 
-DEC-XXX (Hetzelfde bestand is dezelfde aflevering; op speelduur alleen wordt niets beslist), Roadmap
+DEC-221 (Hetzelfde bestand is dezelfde aflevering; op speelduur alleen wordt niets beslist), Roadmap
 A-07 onder A-26, branch `claude/aflevering-afdruk`. Twee reviewrondes; niet op een echte server gemeten.
 
 - Zeggen nummers en datums niets over twee afleveringen op hetzelfde nummer, en hebben beide servers
@@ -56,7 +56,7 @@ verschillen vaak in grootte tijdens het afspelen.
 
 ## [2026-12-22] Unified: een afleveringsnummer koppelt niet meer op eigen houtje
 
-Punt 1 van de compatibiliteitsmonitor van december, DEC-XXX (Een aflevering koppelt op haar eigen
+Punt 1 van de compatibiliteitsmonitor van december, DEC-220 (Een aflevering koppelt op haar eigen
 bewijs, het nummer is de terugval), Roadmap A-07 onder A-26, branch `claude/afleveringskoppeling`.
 Gevonden met tests, niet op echte servers.
 
@@ -171,7 +171,7 @@ Roadmap BP-09, BP-DOCTOR-LIMIT, branch `claude/oude-fixes-1`. Overgenomen uit PR
 
 ## [2026-12-22] Unified: één kaart als een serie per server anders heet
 
-Roadmap A-07, FOLLOWUP-1110-CW, DEC-XXX (De titel beslist in de gedeelde identiteitsketen niet meer
+Roadmap A-07, FOLLOWUP-1110-CW, DEC-224 (De titel beslist in de gedeelde identiteitsketen niet meer
 of twee kopieën vergeleken worden), branch `claude/oude-fixes-1`. Overgenomen uit PR #663.
 
 - "La Casa de Papel" op de ene server en "Money Heist" op de andere is één kaart in Verder kijken

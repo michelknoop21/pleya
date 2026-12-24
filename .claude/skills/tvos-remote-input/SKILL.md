@@ -98,7 +98,7 @@ uitkomsten in de correctieronde.
 ## 5. Dan pas het toestel
 
 Een TestFlight-build met een eigen buildnummer (`docs/TESTFLIGHT.md`); de private build via
-`/pleya-tvbuild` is sinds 24 december 2026 vervallen (`docs/DECISIONS.md`, anker
+`/pleya-tvbuild` is sinds 24 december 2026 vervallen (`docs/DECISIONS.md`, DEC-229, anker
 `dec-xxx-altijd-testflight-en-ronde-zonder-michel`). Vraag Michel om een
 log met de debug-pref aan, en draai stap 2 erop voordat je iets concludeert.
 
