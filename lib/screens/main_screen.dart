@@ -42,6 +42,7 @@ import 'package:window_manager/window_manager.dart';
 import '../i18n/strings.g.dart';
 import '../services/app_exit_service.dart';
 import '../services/tvos_system_navigation_service.dart';
+import '../services/android_update_check.dart';
 import '../services/update_service.dart';
 import '../utils/app_logger.dart';
 import '../utils/haptics.dart';
@@ -553,6 +554,7 @@ class _MainScreenState extends State<MainScreen>
 
   /// Prevents double-pushing the profile selection screen
   bool _isShowingProfileSelection = false;
+  Map<String, dynamic>? _pendingAndroidUpdate;
 
   late List<Widget> _screens;
   final GlobalKey<State<DiscoverScreen>> _discoverKey = GlobalKey();
@@ -1077,11 +1079,26 @@ class _MainScreenState extends State<MainScreen>
       final updateInfo = await UpdateService.checkForUpdatesOnStartup();
 
       if (updateInfo != null && updateInfo['hasUpdate'] == true && mounted) {
+        if (AndroidUpdateCheck.isEnabled) {
+          _pendingAndroidUpdate = updateInfo;
+          _offerPendingAndroidUpdate();
+          return;
+        }
         await _showUpdateDialog(updateInfo);
       }
     } catch (e) {
       appLogger.e('Error checking for updates', error: e);
     }
+  }
+
+  /// Shows the waiting Android notice, but only with this screen in view: the
+  /// answer can come in after a film has started. [didPopNext] tries again.
+  void _offerPendingAndroidUpdate() {
+    final updateInfo = _pendingAndroidUpdate;
+    if (updateInfo == null || !mounted || _isShowingProfileSelection || _isOverlaySheetOpen) return;
+    if (ModalRoute.of(context)?.isCurrent != true || isCoveredByOuterRoute(context)) return;
+    _pendingAndroidUpdate = null;
+    unawaited(_showUpdateDialog(updateInfo));
   }
 
   Future<void> _showUpdateDialog(Map<String, dynamic> updateInfo) => showUpdateAvailableDialog(
@@ -2092,6 +2109,7 @@ class _MainScreenState extends State<MainScreen>
     if (_isOverlaySheetOpen == open) return;
     _isOverlaySheetOpen = open;
     _updateTvosMenuPassthrough();
+    if (!open) WidgetsBinding.instance.addPostFrameCallback((_) => _offerPendingAndroidUpdate());
   }
 
   double _sideNavigationWidth(BuildContext context, {required bool alwaysExpanded}) {
@@ -2358,6 +2376,7 @@ class _MainScreenState extends State<MainScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _suppressBackAfterPop = false;
+        _offerPendingAndroidUpdate();
       });
     });
 
