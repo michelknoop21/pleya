@@ -13,12 +13,12 @@ final class ICloudKvsPlugin: NSObject, FlutterPlugin {
   private static let channelName = "com.pleya/icloud_kvs"
   private static let eventChannelName = "com.pleya/icloud_kvs/events"
 
+  private let store = NSUbiquitousKeyValueStore.default
+  private var eventSink: FlutterEventSink?
+
   /// Serial, so concurrent questions are answered in the order they were asked
   /// and an answer from before an account change never lands after a newer one.
   private static let identityQueue = DispatchQueue(label: "com.pleya.icloud-identity", qos: .userInitiated)
-
-  private let store = NSUbiquitousKeyValueStore.default
-  private var eventSink: FlutterEventSink?
 
   /// Whether the key-value store can be used at all.
   ///
