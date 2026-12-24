@@ -2,8 +2,8 @@
 
 **Voorwaarde: pas gebruiken als #777, #780 en #782 gemerged zijn, plus de PR's van de branches
 `claude/server-mediabestanden` (#791) en `claude/server-gekeken-telling` (#788).** De sessie controleert
-dat zelf en stopt anders. Stand op 24 december 2026: #777, #780, #782 en de kijktelling (#788) staan op
-`main`; de mediabestanden zijn PR #791, nagekeken, en wachten op groene controles en de merge.
+dat zelf en stopt anders. Stand op 24 december 2026: #777, #780, #782, de kijktelling (#788) en de
+mediabestanden (#791) staan op `main`.
 
 Bundel 1 is op je echte server nog niet uitgerold (stand 23 december 2026). De sessie kijkt eerst op
 welke versie je echte server staat. Staat die nog op de versie van vóór bundel 1, dan maakt ze eerst
@@ -118,9 +118,8 @@ kort en in gewone taal.
    zitten (`git merge-base --is-ancestor`). Voor `claude/server-mediabestanden` is dat #791: staat de
    merge van #791 niet op `main`, stop. Controleer hetzelfde voor `00544fa92` (#774, de
    ondertitelfix). Ontbreekt er één: stop en zeg welke. Bij het schrijven, op 24 december 2026, stonden
-   #777, #780, #782 en #788 (`claude/server-gekeken-telling`) op `main` en was #791
-   (`claude/server-mediabestanden`) nagekeken maar nog niet gemerged: hij wachtte op groene controles.
-   Ga daar niet van uit: kijk zelf wat er nu op `main` staat.
+   #777, #780, #782, #788 (`claude/server-gekeken-telling`) en #791 (`claude/server-mediabestanden`)
+   op `main`. Ga daar niet van uit: kijk zelf wat er nu op `main` staat.
 3. Neem de kop van `main` als vaste SHA voor de hele ronde en noteer hem. Kijk met
    `gh run list --repo michelknoop21/pleya --commit <sha>` naar `CI - Sanity Checks`,
    `CI - Server en Web` en `Pleya Verify`: alle drie groen. Loopt er nog een, wacht dan. Rood is stoppen;
@@ -171,7 +170,8 @@ elke stap op productie is dezelfde stap die eerst op de testserver is gedaan, en
    hoogste migratie is in `pleya_server/internal/migrate/sql`. Rol in deze stap alleen uit vanuit die
    worktree.
 4. Draai `pleya_server/scripts/chain-smoke.sh` op de testserver, die nog op schema 40 staat. De laatste
-   regel moet `KETEN: alles groen` zijn. Zo niet: stop, productie blijft op 38.
+   regel moet `KETEN: alles groen` zijn. Zo niet: stop, productie blijft op 38. Stuur de uitvoer naar
+   een bestand zoals stap 2.7 beschrijft.
 5. Doe B1 stap 6, punt 1 tot en met 6 en punt 8, vanuit de worktree van punt 3: de beginmeting
    (schema 38), mijn verse back-up met een geslaagde hersteltest, de kopie in een eigen map, mijn
    uitdrukkelijke ja, de uitrol met `PLEYA_INSTANCE=prod`, en de controles achteraf (schema 40). B1 punt
@@ -253,7 +253,7 @@ Aan die limiet begint geen nieuwe omzetting; een omzetting die al loopt stopt er
 hieronder staat doe je twee keer: eerst voor de testserver (stap 2.6 en 2.7), later voor productie
 (stap 10.1 en 10.5). De achtergrond staat in `docs/qa/2026-12-22-server-k2-matrix.md`, onder de
 secties B1 en A2 van die matrix (niet de prompt van bundel 1, die hier ook B1 heet), en in
-`pleya_server/.env.example`; beide komen met #791 op `main`.
+`pleya_server/.env.example`; beide staan sinds #791 op `main`.
 
 **Alles hier valt onder de regel over bewijs.** Een bibliotheekroot, een mediamap, de naam van een
 bibliotheek en een adres komen niet in chat, rapport, commit of PR. De logregels van punt 5 dragen de
