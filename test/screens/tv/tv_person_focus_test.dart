@@ -6,13 +6,16 @@ library;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pleya/i18n/strings.g.dart';
+import 'package:pleya/media/ids.dart';
 import 'package:pleya/media/library_query.dart';
 import 'package:pleya/media/media_backend.dart';
 import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
+import 'package:pleya/media/server_administration.dart';
 import 'package:pleya/providers/multi_server_provider.dart';
 import 'package:pleya/screens/actor_media_screen.dart';
 import 'package:pleya/screens/media_detail_screen.dart';
@@ -24,9 +27,12 @@ import 'package:pleya/utils/media_server_http_client.dart';
 import 'package:pleya/utils/platform_detector.dart';
 import 'package:pleya/utils/watch_state_notifier.dart';
 import 'package:pleya/widgets/app_menu.dart';
+import 'package:pleya/widgets/new_content_badge.dart';
 import 'package:pleya/widgets/tv/tv_catalog_card.dart';
+import 'package:pleya/widgets/tv/tv_catalog_card_grid.dart';
 import 'package:pleya/widgets/tv/tv_catalog_empty_state.dart';
 import 'package:pleya/widgets/tv/tv_person_credit_card.dart';
+import 'package:pleya/widgets/unwatched_count_badge.dart';
 import 'package:provider/provider.dart';
 
 import '../../test_helpers/media_menu_harness.dart';
@@ -48,11 +54,29 @@ MediaItem _film(int i, {bool watched = false}) => MediaItem(
   viewCount: watched ? 1 : 0,
 );
 
-class _PersonClient extends MenuFakeClient {
+/// Ten episodes of which three were seen, added yesterday.
+MediaItem _newShow() => MediaItem(
+  id: 'show-0',
+  backend: MediaBackend.plex,
+  kind: MediaKind.show,
+  title: 'Serie nieuw',
+  serverId: 'server-1',
+  addedAt: DateTime.now().subtract(const Duration(days: 1)).millisecondsSinceEpoch ~/ 1000,
+  leafCount: 10,
+  viewedLeafCount: 3,
+);
+
+class _PersonClient extends MenuFakeClient implements MediaDeletionGate {
   _PersonClient(int count) : films = [for (var i = 0; i < count; i++) _film(i)];
 
   final List<MediaItem> films;
   final deleted = <String>[];
+
+  @override
+  bool get supportsMediaDeletion => true;
+
+  /// How long a page takes to arrive.
+  Duration latency = Duration.zero;
 
   /// Every fetch fails while this is set.
   bool offline = false;
@@ -67,6 +91,7 @@ class _PersonClient extends MenuFakeClient {
     int? size,
     AbortController? abort,
   }) async {
+    if (latency > Duration.zero) await Future<void>.delayed(latency);
     if (offline) throw Exception('server unreachable');
     final from = start ?? 0;
     final page = LibraryPage(items: films.skip(from).take(size ?? films.length).toList(), totalCount: films.length);
@@ -158,13 +183,20 @@ Future<_Rig> _open(
   required int titles,
   double textScale = 1,
   bool offline = false,
+  Duration latency = Duration.zero,
+  MediaItem? first,
 }) async {
   tester.platformDispatcher.textScaleFactorTestValue = textScale;
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   final shell = await pumpTvMainScreen(tester, size: size);
-  final client = _PersonClient(titles)..offline = offline;
+  final client = _PersonClient(titles)
+    ..offline = offline
+    ..latency = latency;
+  if (first != null) client.films[0] = first;
   final servers = Provider.of<MultiServerProvider>(tester.element(find.byType(TvRootShell)), listen: false);
   servers.serverManager.debugRegisterClientForTesting(client);
+  // An owner, so the menu offers the delete.
+  servers.serverManager.debugMarkAdministeredForTesting(ServerId('server-1'));
   final rig = _Rig(tester, shell, client);
   // Into the page first, as a viewer who opens a person from a cast row is.
   shell.shell.onFocusContent(restorePreviousFocus: false);
@@ -342,6 +374,105 @@ void main() {
         await rig.shell.dispose(tester);
       });
 
+      for (final ms in [0, 100, 300, 1000]) {
+        testWidgets('antwoord na $ms ms: de eerste titel heeft de focus en OK opent hem', (tester) async {
+          final rig = await _open(
+            tester,
+            size: tv.size,
+            titles: 12,
+            latency: Duration(milliseconds: ms),
+          );
+          await rig.settle();
+          expect(rig.focusedTitle, 'Film 0');
+          await rig.press(LogicalKeyboardKey.select);
+          expect(find.byType(MediaDetailScreen), findsOneWidget);
+          await rig.shell.dispose(tester);
+        });
+      }
+
+      testWidgets('traag: wie al op de balk staat, blijft daar als de titels komen', (tester) async {
+        final rig = await _open(tester, size: tv.size, titles: 12, latency: const Duration(seconds: 2));
+        await rig.press(LogicalKeyboardKey.arrowUp);
+        expect(rig.onBar, isTrue);
+        await tester.pump(const Duration(seconds: 2));
+        await rig.settle();
+        expect(find.byType(TvPersonCreditCard), findsWidgets);
+        expect(rig.onBar, isTrue);
+        await rig.press(LogicalKeyboardKey.arrowDown);
+        expect(rig.focusedTitle, 'Film 0');
+        await rig.shell.dispose(tester);
+      });
+
+      testWidgets('verwijderen via het menu haalt de titel weg, met focus op de buurtitel', (tester) async {
+        final rig = await _open(tester, size: tv.size, titles: 12);
+        await rig.press(LogicalKeyboardKey.arrowRight);
+        await rig.holdSelect();
+        await rig.choose(t.mediaMenu.deleteFromServer);
+        expect(rig.client.deleted, isEmpty, reason: 'eerst de bevestiging');
+        // The dialog starts on Annuleren; the delete is one step to the right.
+        await rig.press(LogicalKeyboardKey.arrowRight);
+        await rig.press(LogicalKeyboardKey.select);
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+        await rig.settle();
+        expect(rig.client.deleted, ['film-1']);
+        expect(find.widgetWithText(TvPersonCreditCard, 'Film 1'), findsNothing);
+        expect(rig.focusedTitle, 'Film 2');
+        await tester.pump(const Duration(seconds: 5));
+        await rig.shell.dispose(tester);
+      });
+
+      testWidgets('menu bij tekstgrootte 1,3: elke regel staat er heel', (tester) async {
+        await tester.runAsync(() async {
+          final inter = FontLoader('Inter');
+          for (final weight in ['Regular', 'Medium', 'Bold']) {
+            inter.addFont(rootBundle.load('assets/fonts/Inter-$weight.otf'));
+          }
+          await inter.load();
+        });
+        final rig = await _open(tester, size: tv.size, titles: 12, textScale: 1.3);
+        // Dutch from here on only: the shell has no Scaffold here, so its top
+        // bar is drawn in the wide test font and would not fit.
+        await tester.runAsync(() => LocaleSettings.setLocale(AppLocale.nl));
+        addTearDown(() => LocaleSettings.setLocaleSync(AppLocale.en));
+        await rig.holdSelect();
+        expect(rig.row('Markeer als gekeken'), findsOneWidget);
+        final rows = find.descendant(of: find.byType(AppMenuItemTile<String>), matching: find.byType(RichText));
+        for (final row in rows.evaluate()) {
+          final paragraph = row.renderObject! as RenderParagraph;
+          expect(paragraph.didExceedMaxLines, isFalse, reason: paragraph.text.toPlainText());
+        }
+        await rig.press(LogicalKeyboardKey.escape);
+        await rig.shell.dispose(tester);
+      });
+
+      testWidgets(
+        'nieuwe serie: badge, aantal ongezien en voorleeslabel ${tv.apple ? 'ongewijzigd' : 'als voorheen'}',
+        (tester) async {
+          final settings = await SettingsService.getInstance();
+          final rig = await _open(tester, size: tv.size, titles: 3, first: _newShow());
+          final kept = tv.apple ? findsNothing : findsOneWidget;
+          for (final full in [false, true]) {
+            await settings.write(SettingsService.tvFullCardLayout, full);
+            await rig.settle();
+            final dots = find.byType(NewContentDot).evaluate().where((e) => e.size!.width > 0);
+            expect(dots.length, tv.apple ? 0 : 1);
+            final count = find.widgetWithText(UnwatchedCountBadge, '7');
+            expect(count, kept);
+            if (!tv.apple) {
+              final dot = tester.getRect(find.byWidget(dots.single.widget));
+              expect(dot.overlaps(tester.getRect(count)), isFalse);
+            }
+          }
+          await settings.write(SettingsService.showUnwatchedCount, false);
+          await rig.settle();
+          expect(find.byType(UnwatchedCountBadge), findsNothing);
+          String label(int i) => tester.widget<TvCatalogCard>(find.byType(TvCatalogCard).at(i)).semanticLabel!;
+          expect(label(0), tv.apple ? 'Serie nieuw' : 'Serie nieuw, TV show, unwatched');
+          expect(label(1), tv.apple ? 'Film 1' : 'Film 1, movie, unwatched');
+          await rig.shell.dispose(tester);
+        },
+      );
+
       testWidgets('laden mislukt: Opnieuw heeft de focus, haalt de balk, en laadt de titels', (tester) async {
         final rig = await _open(tester, size: tv.size, titles: 12, offline: true);
         bool onRetry() =>
@@ -400,6 +531,12 @@ void main() {
         final rig = await _open(tester, size: tv.size, titles: 12);
         final titles = find.descendant(of: find.byType(TvCatalogCard), matching: find.text('Film 0'));
         expect(titles, tv.apple ? findsOneWidget : findsNothing);
+        if (!tv.apple) {
+          // The grid scrolls and keeps room for the focused card by this height.
+          final card = tester.getSize(find.byType(TvPersonCreditCard).at(1));
+          final grid = tester.widget<TvCatalogCardGrid>(find.byType(TvCatalogCardGrid));
+          expect(grid.cardHeight(card.width), closeTo(card.height, 0.5));
+        }
         expect(rig.focusedTitle, 'Film 0');
         await rig.press(LogicalKeyboardKey.arrowRight);
         await rig.press(LogicalKeyboardKey.arrowDown);

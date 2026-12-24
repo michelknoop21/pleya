@@ -15,9 +15,13 @@ import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../media/media_item.dart';
+import '../../media/media_kind.dart';
 import '../../media/media_server_client.dart';
 import '../../utils/layout_constants.dart';
+import '../media_card.dart' show mediaCardSemanticLabel;
+import '../new_content_badge.dart';
 import '../optimized_media_image.dart';
+import '../unwatched_count_badge.dart';
 import 'tv_catalog_card.dart';
 import 'tv_catalog_meta.dart';
 
@@ -40,6 +44,7 @@ class TvPersonCreditCard extends StatelessWidget {
     this.autoScroll = true,
     this.centerFooter = false,
     this.imageOnly = false,
+    this.markers = const TvPersonCreditMarkers(),
   });
 
   final MediaItem item;
@@ -63,9 +68,14 @@ class TvPersonCreditCard extends StatelessWidget {
   /// Its height is [TvCatalogLayout.posterOnlyCardHeight].
   final bool imageOnly;
 
+  /// What the card says beyond the watched tick and the progress bar.
+  final TvPersonCreditMarkers markers;
+
   @override
   Widget build(BuildContext context) {
     final scale = TvLayoutConstants.scaleOf(context);
+    final counts = markers.unwatchedCount && (item.kind == MediaKind.show || item.kind == MediaKind.season);
+    final unwatched = counts ? item.unwatchedCount ?? 0 : 0;
 
     return TvCatalogCard(
       width: width,
@@ -77,7 +87,14 @@ class TvPersonCreditCard extends StatelessWidget {
           fallbackIcon: Symbols.movie_rounded,
         ),
       ),
-      topRightMarker: item.isWatched ? TvCatalogWatchedBadge(scale: scale) : null,
+      // The TV form of the new badge (DEC-095), in its own corner: the pill
+      // would run under the count on a card this narrow.
+      topLeftMarker: markers.newBadge ? NewContentDot(item: item, scale: scale) : null,
+      topRightMarker: item.isWatched
+          ? TvCatalogWatchedBadge(scale: scale)
+          : unwatched > 0
+          ? UnwatchedCountBadge(count: unwatched)
+          : null,
       progressFraction: _progressFraction(item),
       title: item.displayTitle,
       meta: tvCatalogMetaLine(item),
@@ -93,7 +110,7 @@ class TvPersonCreditCard extends StatelessWidget {
       onNavigateDown: onNavigateDown,
       onNavigateLeft: onNavigateLeft,
       onNavigateRight: onNavigateRight,
-      semanticLabel: item.displayTitle,
+      semanticLabel: markers.fullLabel ? mediaCardSemanticLabel(context, item) : item.displayTitle,
       onFocusChange: onFocusChange,
     );
   }
@@ -107,4 +124,18 @@ double? _progressFraction(MediaItem item) {
   if (offset == null || offset <= 0) return null;
   if (duration == null || duration <= 0) return null;
   return (offset / duration).clamp(0.0, 1.0);
+}
+
+/// The marks Android TV had on these cards before it got this one (A-27), and
+/// keeps. All off on Apple TV, where the card never drew them.
+class TvPersonCreditMarkers {
+  const TvPersonCreditMarkers({this.newBadge = false, this.unwatchedCount = false, this.fullLabel = false});
+
+  final bool newBadge;
+
+  /// Unwatched episodes of a series or season.
+  final bool unwatchedCount;
+
+  /// The kind and watch state in the screen reader label.
+  final bool fullLabel;
 }

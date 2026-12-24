@@ -22,6 +22,7 @@ import '../utils/provider_extensions.dart';
 import '../utils/snackbar_helper.dart';
 import '../widgets/desktop_app_bar.dart';
 import '../widgets/settings_builder.dart';
+import '../widgets/tv/tv_person_credit_card.dart';
 import '../widgets/optimized_media_image.dart';
 import '../utils/media_image_helper.dart';
 import '../i18n/strings.g.dart';
@@ -266,11 +267,19 @@ class _ActorMediaScreenState extends BaseMediaListDetailScreen<ActorMediaScreen>
   Widget build(BuildContext context) {
     if (PlatformDetector.isAppleTV()) return _buildTvPerson(context);
     if (PlatformDetector.isTV()) {
-      // Volledige tv-kaarten is followed here on Android TV only (DEC-230 punt 5).
+      // Android TV keeps what its old page had: Volledige tv-kaarten, the new
+      // badge, the unwatched count and the full spoken label.
       return SettingsBuilder(
-        prefs: const [SettingsService.tvFullCardLayout],
-        builder: (context) =>
-            _buildTvPerson(context, imageOnlyCards: SettingsService.instance.read(SettingsService.tvFullCardLayout)),
+        prefs: const [SettingsService.tvFullCardLayout, SettingsService.showUnwatchedCount],
+        builder: (context) => _buildTvPerson(
+          context,
+          imageOnlyCards: SettingsService.instance.read(SettingsService.tvFullCardLayout),
+          markers: TvPersonCreditMarkers(
+            newBadge: true,
+            unwatchedCount: SettingsService.instance.read(SettingsService.showUnwatchedCount),
+            fullLabel: true,
+          ),
+        ),
       );
     }
 
@@ -294,7 +303,11 @@ class _ActorMediaScreenState extends BaseMediaListDetailScreen<ActorMediaScreen>
   /// for what it deliberately leaves out. This screen keeps owning the data
   /// (paginated filmography); only presentation moves to the TV widget, the
   /// same split MOC-24's `CollectionDetailScreen._buildTvCollection` uses.
-  Widget _buildTvPerson(BuildContext context, {bool imageOnlyCards = false}) {
+  Widget _buildTvPerson(
+    BuildContext context, {
+    bool imageOnlyCards = false,
+    TvPersonCreditMarkers markers = const TvPersonCreditMarkers(),
+  }) {
     // Pages are fetched in order, so this is everything, except right after a
     // delete during a fetch: that leaves a gap, which `_loadMoreOnTv` fills.
     final loadedList = [for (var i = 0; i < _denseCount; i++) loadedItems[i]!];
@@ -315,6 +328,7 @@ class _ActorMediaScreenState extends BaseMediaListDetailScreen<ActorMediaScreen>
       onSelectItem: _openOnTv,
       onRefreshItem: updateItem,
       imageOnlyCards: imageOnlyCards,
+      markers: markers,
     );
   }
 

@@ -78,6 +78,7 @@ class TvPersonScreen extends StatefulWidget {
     required this.onSelectItem,
     this.onRefreshItem,
     this.imageOnlyCards = false,
+    this.markers = const TvPersonCreditMarkers(),
   });
 
   final String actorName;
@@ -107,6 +108,8 @@ class TvPersonScreen extends StatefulWidget {
   /// Volledige tv-kaarten, an Android TV setting: posters without text.
   final bool imageOnlyCards;
 
+  final TvPersonCreditMarkers markers;
+
   @override
   State<TvPersonScreen> createState() => TvPersonScreenState();
 }
@@ -128,7 +131,8 @@ class TvPersonScreenState extends State<TvPersonScreen> {
     // with it the control that held the focus.
     if ((oldWidget.errorMessage != null) != (widget.errorMessage != null) ||
         oldWidget.items.isEmpty != widget.items.isEmpty) {
-      rescueLostFocus(this, focusEntry);
+      // The rest point still holds the focus here, but can no longer keep it.
+      rescueLostFocus(this, focusEntry, lost: _restFocusNode);
     }
   }
 
@@ -196,6 +200,7 @@ class TvPersonScreenState extends State<TvPersonScreen> {
           cell: cell,
           client: widget.client,
           imageOnly: widget.imageOnlyCards,
+          markers: widget.markers,
           onSelect: () => widget.onSelectItem(item),
           onRefresh: widget.onRefreshItem,
         );
@@ -283,6 +288,7 @@ class _PersonCredit extends StatefulWidget {
     required this.cell,
     required this.client,
     required this.imageOnly,
+    required this.markers,
     required this.onSelect,
     required this.onRefresh,
   });
@@ -291,6 +297,7 @@ class _PersonCredit extends StatefulWidget {
   final TvCatalogGridCell cell;
   final MediaServerClient? client;
   final bool imageOnly;
+  final TvPersonCreditMarkers markers;
   final VoidCallback onSelect;
   final ValueChanged<String>? onRefresh;
 
@@ -318,6 +325,7 @@ class _PersonCreditState extends State<_PersonCredit> {
         width: cell.width,
         client: widget.client,
         imageOnly: widget.imageOnly,
+        markers: widget.markers,
         onSelect: widget.onSelect,
         onContextMenu: () => _menuKey.currentState?.showContextMenu(context),
         focusNode: cell.focusNode,
