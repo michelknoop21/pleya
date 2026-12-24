@@ -342,10 +342,12 @@ Future<MediaNavigationResult> navigateToMediaItem(
       // PB-1/SYS-1b: collection (mockup 24) keeps the top navigation, so on TV
       // it opens inside the shell. `openTvContentRoute` answers null off TV and
       // wherever no shell is listening, which is the signal to push as before.
+      final screenKey = GlobalKey();
       final nested = openTvContentRoute(
         id: 'tvCollection_${mi.globalKey}',
         restoreTarget: restoreTarget,
-        builder: (_) => CollectionDetailScreen(collection: mi),
+        screenKey: screenKey,
+        builder: (_) => CollectionDetailScreen(key: screenKey, collection: mi),
       );
       final result = nested == null
           ? await Navigator.push<bool>(
