@@ -1,9 +1,9 @@
 # Bundel 2: gegevens van Pleya Server in de app, en de ondertitelgrootte
 
 **Voorwaarde: pas gebruiken als #777, #780 en #782 gemerged zijn, plus de PR's van de branches
-`claude/server-mediabestanden` en `claude/server-gekeken-telling`.** De sessie controleert dat zelf en
-stopt anders. Stand op 23 december 2026: #777, #780, #782 en de kijktelling (#788) staan op `main`; de
-mediabestanden hebben nog geen PR (in beveiligingsreview).
+`claude/server-mediabestanden` (#791) en `claude/server-gekeken-telling` (#788).** De sessie controleert
+dat zelf en stopt anders. Stand op 24 december 2026: #777, #780, #782 en de kijktelling (#788) staan op
+`main`; de mediabestanden zijn PR #791, nagekeken, en wachten op groene controles en de merge.
 
 Bundel 1 is op je echte server nog niet uitgerold (stand 23 december 2026). De sessie kijkt eerst op
 welke versie je echte server staat. Staat die nog op de versie van vóór bundel 1, dan maakt ze eerst
@@ -32,6 +32,10 @@ Wat jij doet, als de sessie erom vraagt:
 5. **Kijken op de Apple TV.** Ondertitels in drie groottes (ongeveer een kwartier).
 6. **Kijken na de uitrol.** Op iPhone en Apple TV de labels bij een titel van Pleya Server, en één
    4K-film op de Apple TV. Alleen kijken; je verandert niets.
+7. **Afspelen na de uitrol.** Uit elke bibliotheek van je echte server één titel starten, en één titel
+   in een lagere kwaliteit, zodat de server hem omzet. De sessie vraagt erom en schrijft op wat je zag.
+   Mogelijk ook een ja of nee: klopt de instelling van de mediamappen niet, of is er te weinig ruimte op
+   de schijf van de omzetmap, dan vraagt de sessie het jou en verandert of wist ze zelf niets.
 
 Gaat het op productie mis voordat de database is bijgewerkt, dan zet de sessie zelf de oude versie
 terug; dat is geoefend. Gaat het mis nadat de database is bijgewerkt, dan stopt de sessie en vraagt ze
@@ -58,7 +62,8 @@ kort en in gewone taal.
 
 - Volgorde: voorbereiding, zo nodig eerst bundel 1 op productie (stap 1a), testserver, terugweg oefenen,
   TMDB, migraties op een kopie, afleveringsgegevens, builds, de Mac tegen de testserver, ondertitels,
-  productie, toestellen, rapport. Productie alleen als alles daarvoor geslaagd is.
+  productie, toestellen, rapport. Productie alleen als alles daarvoor geslaagd is. De controles van
+  stap 2a horen bij elke uitrol van bundel 2: bij de testserver in stap 2 en bij productie in stap 10.
 - Productie raak je nooit aan zonder een verse back-up met een geslaagde hersteltest en zonder mijn
   uitdrukkelijke ja in deze sessie. Dat geldt voor stap 1a en voor stap 10, elk apart.
 - Mislukt een stap: stop, zet terug wat je veranderde, en meld wat er misging. Niet doorduwen, geen
@@ -110,10 +115,12 @@ kort en in gewone taal.
    `gh pr list --repo michelknoop21/pleya --head <branch> --state all --json number,state,mergeCommit`
    met `claude/server-mediabestanden` en `claude/server-gekeken-telling`; per branch moet er minstens één
    gemergede PR zijn. Dat zijn de vaste vijf. Elk moet `MERGED` zijn en zijn mergecommit moet in `main`
-   zitten (`git merge-base --is-ancestor`). Controleer hetzelfde voor `00544fa92` (#774, de
-   ondertitelfix). Ontbreekt er één: stop en zeg welke. Bij het schrijven, op 23 december 2026, stonden
-   #777, #780, #782 en #788 (`claude/server-gekeken-telling`) op `main` en had
-   `claude/server-mediabestanden` nog geen PR. Ga daar niet van uit: kijk zelf wat er nu op `main` staat.
+   zitten (`git merge-base --is-ancestor`). Voor `claude/server-mediabestanden` is dat #791: staat de
+   merge van #791 niet op `main`, stop. Controleer hetzelfde voor `00544fa92` (#774, de
+   ondertitelfix). Ontbreekt er één: stop en zeg welke. Bij het schrijven, op 24 december 2026, stonden
+   #777, #780, #782 en #788 (`claude/server-gekeken-telling`) op `main` en was #791
+   (`claude/server-mediabestanden`) nagekeken maar nog niet gemerged: hij wachtte op groene controles.
+   Ga daar niet van uit: kijk zelf wat er nu op `main` staat.
 3. Neem de kop van `main` als vaste SHA voor de hele ronde en noteer hem. Kijk met
    `gh run list --repo michelknoop21/pleya --commit <sha>` naar `CI - Sanity Checks`,
    `CI - Server en Web` en `Pleya Verify`: alle drie groen. Loopt er nog een, wacht dan. Rood is stoppen;
@@ -132,7 +139,8 @@ kort en in gewone taal.
    hogere: stop en meld het. De terugweg hieronder is geschreven voor schema 40 naar 42.
 8. De twee branches uit punt 2 hebben hier geen eigen proef. Voor hen geldt alleen: ze staan op `main`,
    de drie controles uit punt 3 zijn groen op de vaste SHA, en `chain-smoke.sh` is groen op de testserver
-   (stap 2). Ontbreekt een van die drie: stop.
+   (stap 2). Ontbreekt een van die drie: stop. Voor #791 komen daar de controles van stap 2a bij, vóór
+   en na elke uitrol.
 9. Gebruik een schone, aparte release-worktree op een eigen branch vanaf de vaste SHA (kijk eerst met
    `git worktree list` of er al een schone is). Verder zoals B1, stap 1.5 tot en met 1.7: wachtrij,
    schijfruimte met `scripts/prune_old_builds.sh --dry-run`, `gh auth status --hostname github.com`,
@@ -214,7 +222,8 @@ op dezelfde regel als de opdracht.
 5. Oefen eerst **tak B** uit stap 3 op deze testserver: hij staat nog op schema 40, dus start hem opnieuw
    met het extra composebestand en de image van punt 3. Lukt dat niet, dan werkt de kleinste terugweg
    niet: breng de test terug met de gewone composebestanden en stop.
-6. Doe de voormeting van de cast uit stap 4. Kijk dan of de worktree nog klopt: `git status --short` is
+6. Doe de voormeting van de cast uit stap 4 en de controles vóór de uitrol uit stap 2a (punt 1 tot en
+   met 4) voor de testserver. Kijk dan of de worktree nog klopt: `git status --short` is
    leeg en `git diff --quiet <sha> -- pleya_server pleya_web` geeft 0. Rol uit vanuit de release-worktree:
 
    ```sh
@@ -227,9 +236,111 @@ op dezelfde regel als de opdracht.
    uitrol: daar begint de meting van stap 4.** Stopt het script met een fout, volg dan
    de beslisboom in stap 3: het wacht maar ongeveer een minuut op `readyz`, en de back-up of migratie kan
    dan nog lopen.
-7. Draai `pleya_server/scripts/chain-smoke.sh`. De laatste regel moet `KETEN: alles groen` zijn.
+7. Draai `pleya_server/scripts/chain-smoke.sh`. De laatste regel moet `KETEN: alles groen` zijn. Het
+   script drukt namen van bibliotheken en titels af en zijn uitvoer komt via `ssh` op de Mac. Stuur
+   die daarom naar een bestand buiten de repo met modus 600 (`umask 077`), toon alleen de laatste regel
+   en het aantal regels dat met `FAIL` begint, en wis het bestand. Dat geldt ook in stap 1a.4. Doe
+   daarna de controles na de uitrol uit stap 2a (punt 5 tot en met 7) voor de testserver.
 8. Kopieer de upgrade-back-up (schema 40) uit de back-upmap van de test naar een eigen map met modus 700
    op de NAS. Die gebruik je in de oefening van stap 3 (laden en vergelijken).
+
+## 2a. De mediabestanden (#791): controles vóór en na elke uitrol
+
+#791 verandert wat de server van de mediashare leest en hoe hij de schijf van de omzetmap bewaakt. Er
+komt geen migratie en geen nieuwe map bij. Er komt één instelling bij, die je niet hoeft te zetten:
+`PLEYA_SERVER_TRANSCODE_QUOTA_GB`, de limiet van de omzetmap, standaard 20 GB (2 tot en met 10000).
+Aan die limiet begint geen nieuwe omzetting; een omzetting die al loopt stopt er niet door. Wat
+hieronder staat doe je twee keer: eerst voor de testserver (stap 2.6 en 2.7), later voor productie
+(stap 10.1 en 10.5). De achtergrond staat in `docs/qa/2026-12-22-server-k2-matrix.md`, onder de
+secties B1 en A2 van die matrix (niet de prompt van bundel 1, die hier ook B1 heet), en in
+`pleya_server/.env.example`; beide komen met #791 op `main`.
+
+**Alles hier valt onder de regel over bewijs.** Een bibliotheekroot, een mediamap, de naam van een
+bibliotheek en een adres komen niet in chat, rapport, commit of PR. De logregels van punt 5 dragen de
+naam van de bibliotheek en het pad van de root: tel ze, neem ze niet over. Vergelijk op de NAS zelf en
+haal alleen aantallen, percentages en ja of nee naar de Mac.
+
+**Vóór de uitrol, alleen lezen.** Je verandert hier niets.
+
+1. **Elke bibliotheekroot ligt binnen een mediamap.** De roots staan in de database
+   (`SELECT root_path FROM storage_locations`). De mediamappen zijn de paden in
+   `PLEYA_SERVER_MEDIA_DIRS` in de `.env` van die instance, gescheiden door komma's. Is die variabele
+   leeg of afwezig, dan zijn het de roots uit `PLEYA_SERVER_LIBRARIES`; is die ook leeg, dan is het
+   `/media/library`. Het zijn paden zoals de container ze ziet. Een root telt als hij gelijk is aan een
+   mediamap of eronder ligt. Noteer: het aantal roots, het aantal binnen een mediamap en het aantal
+   erbuiten. Is er één erbuiten: stop vóór de uitrol en vraag het mij, met alleen de aantallen. Op
+   productie verander je de instelling niet zonder mijn ja. Ligt een
+   root dieper dan het koppelpunt van de share (in de container `/media/library` of `/media/library2`)
+   en staat `PLEYA_SERVER_MEDIA_DIRS` niet op dat koppelpunt, noteer dat dan en meld het mij;
+   `.env.example` raadt het koppelpunt aan.
+2. **Een root die zelf een mediamap is, is geen symbolische koppeling.** Controleer voor elke root die
+   gelijk is aan een mediamap (zonder `PLEYA_SERVER_MEDIA_DIRS` is dat elke root uit
+   `PLEYA_SERVER_LIBRARIES`) in de servercontainer `test -L <pad>`. Noteer het aantal dat een koppeling
+   is. Is dat niet 0: stop vóór de uitrol en vraag het mij, met alleen de aantallen. Op productie
+   verander je de instelling niet zonder mijn ja.
+3. **Koppelingen die een bibliotheek verlaten.** Draai de leesopdracht die in de matrix staat, sectie
+   "B1. Mediabestanden blijven binnen hun bibliotheek" (niet de prompt van bundel 1), alinea "Vóór de
+   uitrol, koppelingen", op de NAS, met de echte mediamap en de map van elke bibliotheek van die
+   instance. Vang de uitvoer op de NAS op en tel alleen per soort: `BUITEN`, `KAPOT`, `VOLLEDIG`,
+   `MAP binnen` en `MAP BUITEN`. Wat de soorten betekenen staat in de matrix. Is `BUITEN` of
+   `MAP BUITEN` op productie niet 0, dan valt er na de uitrol iets weg: stop en vraag het mij, met de
+   aantallen. Op de testserver noteer je de aantallen en ga je door. Geeft de opdracht leesfouten, tel
+   die dan ook. Is dat op productie niet 0: meld het mij als niet volledig te verifiëren en vraag of de
+   uitrol door mag. De opdracht loopt de hele bibliotheek door en kan lang duren; breek hem niet af.
+   Wis het opgevangen bestand.
+4. **Vrije ruimte op de schijf van de omzetmap.** In de container is dat `/transcode`
+   (`docker exec <container> df -k /transcode`). Reken de ondergrens uit: 5% van de grootte van die
+   schijf, minstens 1 GiB en hooguit 5 GiB. Onder de ondergrens stopt de server het omzetten. Een nieuwe
+   omzetting begint pas als er meer dan het dubbele vrij is (dat dubbele is hooguit 10 GiB); daaronder
+   werkt alleen direct afspelen. Is er vóór de uitrol minder vrij dan het dubbele van de ondergrens:
+   stop en vraag het mij. Ruim niets op en verplaats niets op eigen gezag, ook geen oude omzettingen, back-ups of
+   images. Noteer verder ja of nee: staat de omzetmap op dezelfde schijf als de database of de
+   back-ups. Meet voor productie opnieuw vlak voor stap 10.4; de kopie uit stap 5 kan de ruimte
+   veranderd hebben.
+
+**Na de uitrol.**
+
+5. **Het opstartlog.** Tel in het log van de servercontainer, vanaf het tijdstip van de uitrol
+   (`docker logs --since <tijdstip> <container> 2>&1 | grep -c '<tekst>'`), de regels met elk van deze
+   teksten. Verwacht overal 0.
+   - `bibliotheekroot ligt niet binnen een mediamap; de server opent er niets uit.`
+   - `bibliotheekroot is zelf een mediamap en is een koppeling; de server opent er niets uit.`
+   - `bibliotheekroots niet te controleren tegen de mediamappen`
+   - `schijf van de transcodemap is bijna vol`
+   - `vrije ruimte van de transcodemap niet te meten`
+
+   Is een van de eerste twee niet 0, ga dan naar "Toont een bibliotheek niets meer". Is de derde niet
+   0, dan heeft de server de roots niet kunnen controleren: meld het en ga pas door als punt 6 goed is.
+   Is een van de laatste twee niet 0: meet punt 4 opnieuw en meld het mij.
+6. **Eén titel per bibliotheek speelt.** Op de testserver: `chain-smoke.sh` (stap 2.7) speelt één film
+   direct af. Vraag daarnaast voor elke andere bibliotheek één titel op id een afspeelplan en de eerste
+   bytes van de stream, zoals het script dat doet (plan, dan een Range op de stream; goed is 206). Op
+   productie start jij niets: vraag mij uit elke bibliotheek één titel te starten in Pleya Web of de
+   app en te zeggen of hij speelt. Dat is gewoon gebruik. Noteer per bibliotheek alleen ja of nee, met
+   een volgnummer en zonder naam.
+7. **Eén omzetting loopt.** Op de testserver doet `chain-smoke.sh` dat (stap 7 van dat script): groen
+   is genoeg. Op productie vraag je mij één titel te starten in een kwaliteit die omzetten vraagt, en
+   lees je mee in `transcode_sessions`: een nieuwe rij met `state` `running` en later `finished` of
+   `stopped`. `failed` is niet goed: meld het. Krijg ik de melding dat er geen ruimte is (507
+   `storage.full`), meet dan punt 4 opnieuw en de grootte van de omzetmap
+   (`docker exec <container> du -sk /transcode`) tegen de limiet (20 GB, of de waarde van
+   `PLEYA_SERVER_TRANSCODE_QUOTA_GB` in `.env`; 1 GB is hier 1.000.000.000 bytes), en meld mij welke
+   van de twee het is; wis niets. Speel ik in punt 6 of 7 niets af, noteer dat deel dan als niet
+   kunnen verifiëren; start zelf niets op productie.
+
+**Toont een bibliotheek niets meer, of speelt er niets meer uit.** Begin met alleen lezen: de tellingen
+van punt 5 en de vergelijking van punt 1. Er is niets verloren: de titels en de kijkstatus blijven in
+de database staan, de server leest die root alleen niet tot de instelling klopt. Het herstel is de
+instelling van de mediamappen (`PLEYA_SERVER_MEDIA_DIRS` in `.env`, of de root van de bibliotheek) en
+daarna de server opnieuw starten. Dat is een wijziging in de configuratie van de server.
+
+- Op de testserver mag je dat zelf doen. Leg vast wat je veranderde (welke variabele, en "gezet op het
+  koppelpunt" of iets dergelijks, zonder het pad), start de server opnieuw, controleer `readyz` en
+  doe punt 5 en 6 opnieuw. Neem de uitkomst mee naar punt 1 voor productie.
+- Op productie verander je niets zonder mijn ja. Meld meteen wat je zag (welke telling, hoeveel
+  bibliotheken) en wat je voorstelt, en wacht. Na mijn ja: de wijziging, de server opnieuw starten,
+  `readyz`, en punt 5 en 6 opnieuw.
+- Dit is geen reden voor de terugweg uit stap 3. Zet niets terug, tenzij ik dat kies.
 
 ## 3. De terugweg: beslisboom en oefening
 
@@ -587,7 +698,9 @@ Een stop uit stap 8 (een bron bij een andere aflevering, een onverwachte standaa
 akkoord) blijft een stop.
 
 1. Meet de beginstand op `pleya-server-db` met alleen leesopdrachten. Verwacht schema 40. Bewaar de
-   draaiende image als `pleya-server-terugweg:prod-<datum>`. Controleer de ruimte op de NAS.
+   draaiende image als `pleya-server-terugweg:prod-<datum>`. Controleer de ruimte op de NAS. Doe de
+   controles vóór de uitrol uit stap 2a (punt 1 tot en met 4) voor productie, alleen lezend. Een stop
+   daar is een stop hier.
 2. De back-up uit stap 5.1 telt als hij van vandaag is, de hersteltest `ok` is en de tar er nog staat.
    Anders vraag je mij om een nieuwe, met dezelfde twee knoppen, en controleer je hem opnieuw zoals in
    stap 5.1. Vraag meteen of er iemand kijkt. Zo ja, wacht met uitrollen.
@@ -597,7 +710,10 @@ akkoord) blijft een stop.
    `git diff --quiet <sha> -- pleya_server pleya_web` geeft 0. Na TestFlight staat er een commit met het
    buildnummer bovenop de vaste SHA; dat mag, zolang `pleya_server` en `pleya_web` gelijk zijn. Vertel
    mij dan: wat de testronde opleverde en wat niet te verifiëren was, dat het werk van
-   `claude/server-mediabestanden` en `claude/server-gekeken-telling` meegaat zonder eigen proef, hoe lang
+   `claude/server-mediabestanden` en `claude/server-gekeken-telling` meegaat zonder eigen proef (voor de
+   mediabestanden alleen de controles van stap 2a, met de uitkomst voor productie erbij), dat er met
+   #791 voor het eerst een limiet op de omzetmap geldt (`PLEYA_SERVER_TRANSCODE_QUOTA_GB`, standaard
+   20 GB: aan die limiet begint geen nieuwe omzetting, wat al loopt stopt er niet door), hoe lang
    de server weg is, dat teruggaan na de migratie alles van na de back-up kost, en dat volledig
    terugzetten niet geoefend is: mislukt de uitrol na de migratie, dan stop je en vraag je het mij.
    Vraag om akkoord en wacht. Zonder ja rol je niet uit. Duurde het antwoord langer dan een uur, kijk dan opnieuw of er
@@ -612,7 +728,8 @@ akkoord) blijft een stop.
    `media_items` ongeveer gelijk, een nieuwe `upgrade`-back-up met `status` `ok` en `schema_version` 40,
    container `healthy`, policy `unless-stopped`, het aantal foutregels in het log, en de regel dat
    `pleya-tunnel` aan `pleya-server_default` hangt. `https://web.pleya.app/pleya/v1/info` moet antwoorden.
-   Vraag mij of Pleya Web en de app normaal werken.
+   Vraag mij of Pleya Web en de app normaal werken. Doe daarna de controles na de uitrol uit stap 2a
+   (punt 5 tot en met 7) voor productie; afspelen doe ik, jij leest mee.
 6. De metadataronde loopt nu over de echte catalogus. Tel het log zoals in stap 4.1 en noteer duur,
    aantal keren wachten en aantal mislukte titels. Tot de ronde klaar is zijn de nieuwe velden leeg; dat
    is geen fout. Eindigt de ronde `onvolledig`, dan is dat tak D: niets terugzetten, melden, en mij laten
@@ -660,7 +777,8 @@ builds uit stap 7; jij vraagt en schrijft op.
    - **niet kunnen verifiëren**: met de reden.
    Verder: de vaste SHA, buildnummers per platform, schema en aantallen voor en na op test en productie,
    de duur en uitkomst van de migraties op de kopie, de cijfers van de metadataronde, de aantallen van de
-   steekproef en van de afleveringsvergelijking, de verwachte en de geziene standaardbron, wat van de
+   steekproef en van de afleveringsvergelijking, de tellingen van stap 2a voor test en productie
+   (aantallen, de vrije ruimte als percentage en ja of nee; geen paden, namen of adressen), de verwachte en de geziene standaardbron, wat van de
    terugweg geoefend is en wat niet, de uitkomst van stap 1a als die nodig was, en wat ik zelf deed (inloggen bij Plex in de Verify-installatie en
    die verbinding weer weghalen). Controleer het rapport voor de commit op tokens, adressen, paden en
    titels, en controleer dat er op de NAS niets tijdelijks meer staat.
