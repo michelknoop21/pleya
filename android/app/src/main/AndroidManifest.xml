@@ -40,6 +40,8 @@
         android:label="Pleya"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:banner="@drawable/tv_banner"
         android:appCategory="video"
         android:largeHeap="true"
