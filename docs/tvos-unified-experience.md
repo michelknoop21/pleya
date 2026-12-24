@@ -2424,12 +2424,12 @@ bundel- en repositoryhardening is en geen resterend productgedrag.
   worden nergens getekend: `pleya_lettering.png` (~0,7 MB) en `pleya_mark.png` (~1,3 MB) zijn
   generatorinvoer, en `pleya_wordmark.png` (~0,6 MB) bestaat voor consumenten buiten de app, zoals de
   site. Samen zo'n 2,6 MB die op iedere target meereist zonder ooit gelezen te worden.
-  [DEC-076](../DECISIONS.md#dec-076) benoemt dat voor de mark al en laat het bewust staan.
+  [DEC-076](DECISIONS.md#dec-076) benoemt dat voor de mark al en laat het bewust staan.
   Bij het oppakken: de broninvoer uit de runtime-assetboom halen (bijvoorbeeld naar
   `tools/branding/sources/`), de generator meeverhuizen, en **bewijzen** dat de gebouwde bundel ze
   niet meer bevat. Voorwaarde: geen enkele visuele uitvoer verandert — de gegenereerde assets blijven
   pixel voor pixel gelijk, wat met `gen_brand_assets.py` te controleren is omdat die alleen schrijft
-  als de tekening verandert ([DEC-079](../DECISIONS.md#dec-079)).
+  als de tekening verandert ([DEC-079](DECISIONS.md#dec-079)).
 
 ---
 
