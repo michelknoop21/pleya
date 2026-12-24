@@ -76,7 +76,9 @@ stap moet slagen voor de volgende begint:
 2. Nagaan of de sleutel op de Mac dezelfde vingerafdruk geeft. **Anders of afwezig: stoppen.** Geen
    nieuwe sleutel maken; een andere sleutel dwingt iedereen de app te verwijderen. De sleutel en
    wachtwoorden komen nooit in beeld, log of repo.
-3. Eén universele APK bouwen vanaf een vaste commit op `main`. Universeel, omdat er één bestand wordt
+3. Eén universele APK bouwen vanaf een vaste commit op `main`, met
+   `--dart-define=ENABLE_ANDROID_UPDATE_CHECK=true`. Zonder die vlag meldt deze versie later nooit dat
+   er een nieuwe is. Universeel, omdat er één bestand wordt
    aangeboden en sommige tv-kastjes 32-bits zijn.
 4. **De gebouwde APK zelf** controleren, niet alleen het sleutelbestand: zelfde pakket-id, zelfde
    vingerafdruk als de oude, en een hogere versiecode. Een oude APK per processortype kan een
@@ -85,8 +87,10 @@ stap moet slagen voor de volgende begint:
    bijwerken met behoud van instellingen. Starten, bladeren met de pijltjes, een testfilm uit een
    testbron. Geen inlog van Michel. Past de oude APK niet op het processortype van de emulator, dan
    staat het bijwerken open voor fase 5.
-6. Uploaden als `pleya-kandidaat-<buildnummer>.apk` naast de huidige, en de SHA-256 op de NAS
-   controleren. `pleya-latest.apk` blijft de oude.
+6. Klaarzetten als `pleya-kandidaat-<buildnummer>.apk` naast de huidige met
+   `scripts/android_apk_publish.sh` (`voorbereiden`, uploaden, `klaarzetten`; zie
+   [`website/README.md`](../../../website/README.md#android-version-file)). Dat controleert de SHA-256
+   op de NAS. `pleya-latest.apk` blijft de oude en niemand krijgt een melding.
 
 ## Fase 5: proef door Michel, daarna openzetten
 
@@ -96,8 +100,12 @@ instellingen kwijt. Het oude bestand terugzetten op de pagina helpt alleen wie n
 
 1. Michel installeert de kandidaat op één Android TV en één telefoon over de oude versie heen, en
    kijkt of hij ingelogd blijft en een film speelt. Dat is het enige wat vóór het openzetten nodig is.
-2. Daarna leest de sessie de drie gegevens uit fase 4 stap 4 en de SHA-256 opnieuw, bewaart de oude
-   APK onder een eigen naam en wisselt de naam. Ze downloadt via de gewone knop en vergelijkt.
+2. Daarna leest de sessie de drie gegevens uit fase 4 stap 4 en de SHA-256 opnieuw, zet de
+   site met de regel voor het versiebestand live als dat nog niet zo is, en draait
+   `scripts/android_apk_publish.sh openzetten <buildnummer> --huidig <versiecode van de oude APK>`.
+   Dat bewaart de oude APK in het archief buiten de site, wisselt de naam en schrijft daarna pas het
+   versiebestand. Nooit met de hand hernoemen. Ze downloadt via de gewone
+   knop en vergelijkt.
 3. Versie en resultaat vastleggen in `docs/RELEASES.md` en `docs/qa/`.
 4. De uitgebreide ronde hoort bij de grote acceptatieronde: 4K, HDR, een omgezette film, ondertitels
    in drie groottes, de terugknop en een download. Tot dan heet de build een testversie, zoals de
