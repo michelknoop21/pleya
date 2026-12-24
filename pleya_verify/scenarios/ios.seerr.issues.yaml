@@ -14,6 +14,9 @@ steps:
   - wait_until: {id: screen.my_pleya, timeout: 15000}
   - settle: 1000
   - wait_until: {id: "my_pleya.tile[seerrIssues]", timeout: 10000}
+  # AN-6e opened these two rows on Android; the iPhone keeps its three, in this order.
+  - assert: {id: "my_pleya.tile[manageRequests]", insideViewport: true, minimumTapTarget: 44, above: "my_pleya.tile[seerrIssues]"}
+  - assert: {id: "my_pleya.tile[notifications]", above: "my_pleya.tile[manageRequests]"}
   - assert: {id: "my_pleya.tile[seerrIssues]", insideViewport: true}
   - snapshot: 00-my-pleya
   - tap: {id: "my_pleya.tile[seerrIssues]"}

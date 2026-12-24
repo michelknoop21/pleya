@@ -19,6 +19,8 @@ import 'package:pleya/providers/watchlist_provider.dart';
 import 'package:pleya/screens/companion_remote/mobile_remote_screen.dart';
 import 'package:pleya/screens/my_pleya_screen.dart';
 import 'package:pleya/screens/profile/profile_switch_screen.dart';
+import 'package:pleya/screens/seerr/seerr_issues_screen.dart';
+import 'package:pleya/screens/seerr/seerr_requests_screen.dart';
 import 'package:pleya/services/seerr/seerr_client.dart';
 import 'package:pleya/services/seerr/seerr_constants.dart';
 import 'package:pleya/services/seerr/seerr_session.dart';
@@ -74,7 +76,9 @@ class _RouteRecorder extends NavigatorObserver {
 Profile _profile(String name) => Profile.local(id: name, displayName: name, createdAt: DateTime.utc(2026, 8, 17));
 
 class _ManagerSeerr extends _IssueSeerr {
-  bool manage = false;
+  _ManagerSeerr({this.manage = false, super.permissions});
+
+  bool manage;
 
   @override
   bool get canManageRequests => manage;
@@ -91,16 +95,17 @@ class _Status {
 }
 
 class _IssueSeerr extends ConfiguredSeerrDouble {
-  _IssueSeerr({int issueStatus = 200, bool throwOnProbe = false}) : this._(_Status(issueStatus), throwOnProbe);
+  _IssueSeerr({int issueStatus = 200, bool throwOnProbe = false, int permissions = SeerrPermission.manageIssues})
+    : this._(_Status(issueStatus), throwOnProbe, permissions);
 
-  _IssueSeerr._(this.status, bool throwOnProbe)
+  _IssueSeerr._(this.status, bool throwOnProbe, int permissions)
     : _client = SeerrClient(
         SeerrSession(
           baseUrl: 'https://seerr.example',
           authMode: SeerrAuthMode.local,
           cookie: 'connect.sid=fixture',
           userId: 7,
-          permissions: SeerrPermission.manageIssues,
+          permissions: permissions,
         ),
         issueProbeTtl: Duration.zero,
         httpClient: MockClient((_) async {
@@ -300,6 +305,117 @@ void main() {
       await pumpScreen(tester, seerr: _IssueSeerr(), theme: ios);
       await tester.pumpAndSettle();
       expect(find.text(t.seerrIssues.title), findsNothing);
+    });
+  });
+
+  // AN-6e: the two Seerr rows follow the rights on every phone and tablet, and
+  // nothing else moves with them.
+  group('Seerr rows per platform', () {
+    ThemeData on(TargetPlatform platform) => monoTheme(dark: true).copyWith(platform: platform);
+    final manage = find.text(t.pleyaNotifications.manageRequestsTitle);
+    final issues = find.text(t.seerrIssues.title);
+    final notifications = find.text(t.pleyaNotifications.title);
+
+    tearDown(() {
+      TvDetectionService.debugSetIOSAppOnMacOverride(null);
+      TvDetectionService.debugSetTVOverride(null);
+      TvDetectionService.debugSetAppleTVOverride(null);
+    });
+
+    Future<void> pumpAt(
+      WidgetTester tester,
+      TargetPlatform platform, {
+      SeerrProvider? seerr,
+      Size size = const Size(412, 2400),
+      bool offline = false,
+    }) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpScreen(tester, seerr: seerr ?? _ManagerSeerr(manage: true), theme: on(platform), offline: offline);
+      await tester.pumpAndSettle();
+    }
+
+    for (final (name, size) in [('phone', const Size(412, 2400)), ('tablet', const Size(800, 2400))]) {
+      testWidgets('Android $name: a manager gets both rows, and Aanvragen beheren opens what waits', (tester) async {
+        await pumpAt(tester, TargetPlatform.android, size: size);
+        expect(tester.getTopLeft(issues).dy, greaterThan(tester.getTopLeft(manage).dy));
+        expect(notifications, findsNothing, reason: 'push does not exist on Android');
+
+        routes.pushed.clear();
+        await tester.tap(manage);
+        expect(
+          pushedScreen(tester),
+          isA<SeerrRequestsScreen>().having((s) => s.reviewPending, 'reviewPending', isTrue),
+        );
+      });
+
+      testWidgets('Android $name: Meldingen opens the reports of this account', (tester) async {
+        final seerr = _ManagerSeerr(manage: true);
+        await pumpAt(tester, TargetPlatform.android, seerr: seerr, size: size);
+        routes.pushed.clear();
+        await tester.tap(issues);
+        expect(pushedScreen(tester), isA<SeerrIssuesScreen>().having((s) => s.client, 'client', same(seerr.client)));
+      });
+    }
+
+    for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+      testWidgets('${platform.name}: a right shows its own row and no other', (tester) async {
+        await pumpAt(tester, platform, seerr: _IssueSeerr(permissions: SeerrPermission.request));
+        expect(manage, findsNothing);
+        expect(issues, findsNothing, reason: 'a requester without issue rights');
+
+        await pumpAt(tester, platform, seerr: _IssueSeerr(permissions: SeerrPermission.createIssues));
+        expect(manage, findsNothing);
+        expect(issues, findsOneWidget, reason: 'a requester who may report sees their own reports');
+
+        await pumpAt(tester, platform, seerr: _ManagerSeerr(manage: true, permissions: SeerrPermission.manageRequests));
+        expect(manage, findsOneWidget);
+        expect(issues, findsNothing);
+      });
+    }
+
+    testWidgets('Android: gone offline, and no Meldingen on a server without issue routes', (tester) async {
+      await pumpAt(tester, TargetPlatform.android, offline: true);
+      expect(manage, findsNothing);
+      expect(issues, findsNothing);
+
+      await pumpAt(tester, TargetPlatform.android, seerr: _IssueSeerr(issueStatus: 404));
+      expect(issues, findsNothing);
+    });
+
+    testWidgets('iPhone and iPad keep all three rows', (tester) async {
+      for (final size in [const Size(390, 2400), const Size(1024, 2400)]) {
+        await pumpAt(tester, TargetPlatform.iOS, size: size);
+        expect(manage, findsOneWidget);
+        expect(issues, findsOneWidget);
+        expect(notifications, findsOneWidget);
+      }
+    });
+
+    testWidgets('the iOS app on a Mac keeps Aanvragen beheren alone', (tester) async {
+      TvDetectionService.debugSetIOSAppOnMacOverride(true);
+      await pumpAt(tester, TargetPlatform.iOS);
+      expect(manage, findsOneWidget);
+      expect(issues, findsNothing);
+      expect(notifications, findsNothing);
+    });
+
+    testWidgets('desktop and both TVs get none of them', (tester) async {
+      Future<void> none(TargetPlatform platform) async {
+        await pumpAt(tester, platform);
+        expect(manage, findsNothing);
+        expect(issues, findsNothing);
+        expect(notifications, findsNothing);
+      }
+
+      await none(TargetPlatform.macOS);
+      await none(TargetPlatform.windows);
+      await none(TargetPlatform.linux);
+      TvDetectionService.debugSetTVOverride(true);
+      await none(TargetPlatform.android);
+      TvDetectionService.debugSetAppleTVOverride(true);
+      await none(TargetPlatform.iOS);
     });
   });
 

@@ -69,8 +69,9 @@ keyboard, which you drive with the D-pad.
 ## Companion Remote
 
 Your phone can drive the app on a TV or a computer over the same network. Open **Companion
-Remote** from the phone icon on the home screen and pick the device. Useful when the title
-you want is easier to type on a phone than to spell out with a D-pad.
+Remote** from **My Pleya** on a phone, or from the phone icon on the home screen of a tablet,
+and pick the device. Useful when the title you want is easier to type on a phone than to spell
+out with a D-pad.
 
 ## Forcing the TV interface
 
