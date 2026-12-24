@@ -88,9 +88,9 @@ class TvMainScreenHarness {
   }
 }
 
-Future<TvMainScreenHarness> pumpTvMainScreen(WidgetTester tester) async {
+Future<TvMainScreenHarness> pumpTvMainScreen(WidgetTester tester, {Size size = const Size(1920, 1080)}) async {
   tester.view.devicePixelRatio = 1.0;
-  tester.view.physicalSize = const Size(1920, 1080);
+  tester.view.physicalSize = size;
   addTearDown(() {
     tester.view.resetDevicePixelRatio();
     tester.view.resetPhysicalSize();
