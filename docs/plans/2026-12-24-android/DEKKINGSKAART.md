@@ -1,0 +1,202 @@
+# Dekkingskaart Android en Android TV
+
+Roadmap: A-27 (AN-13) en REG-01, alleen het Android-deel. Hoort bij [het plan](PLAN.md).
+Gelezen op 24 december 2026 op commit `c2d738df6`. Er is niets op een Android-toestel gezien.
+
+## Zo lees je dit
+
+De kaart loopt alle poorten in `lib/` na die Apple apart nemen: `isAppleTV`, `isHandheldIOS`,
+`isIPhone`, `isIPad`, `Platform.isIOS` en `TargetPlatform.iOS`. Regels met een eigen Android-tak
+zijn meegelezen waar ze hetzelfde scherm raken. Bestandsnamen staan zonder map; elke genoemde naam
+is uniek onder `lib/`. Regelnummers schuiven; zoek bij twijfel op de poort zelf. De
+poorten zelf staan in `platform_detector.dart`.
+
+| Oordeel | Betekenis |
+| --- | --- |
+| gelijk | Android krijgt hetzelfde of heeft een eigen, werkende route |
+| Android moet mee | de poort hoort `isTV` of een capability te zijn |
+| bewust Apple | platformreden of besluit |
+| ontwerpkeuze | keuze voor Michel, zie onderaan |
+| onbekend | alleen op een toestel te zien |
+
+`isTV()` is Android TV en Apple TV samen, `isPhone()` ook een Android-telefoon. In een widgettest zet
+`TvDetectionService.debugSetTVOverride(true)` Android TV aan en `debugSetAppleTVOverride(true)` Apple TV.
+
+**Proef** betekent: op 24 december 2026 met een tijdelijke widgettest in Android TV-stand uitgevoerd.
+Die tests zijn niet bewaard; de bouwer maakt ze opnieuw als blijvende test.
+
+## Tellingen
+
+| Oordeel | Android TV | Telefoon en tablet | Techniek | Samen |
+| --- | --- | --- | --- | --- |
+| gelijk | 2 | 4 | 5 | 11 |
+| Android moet mee | 5 | 3 | 0 | 8 |
+| bewust Apple | 6 | 4 | 8 | 18 |
+| ontwerpkeuze | 3 | 8 | 0 | 11 |
+| onbekend | 3 | 0 | 0 | 3 |
+| **Rijen** | 19 | 19 | 13 | 51 |
+
+## 1. Android TV
+
+| Nr | Scherm | Apple TV | Android TV | Waar | Oordeel | Nodig |
+| --- | --- | --- | --- | --- | --- | --- |
+| T1 | Persoon | `TvPersonScreen` | oud raster met app-balk | `actor_media_screen.dart:203` | Android moet mee | poort naar `isTV` |
+| T2 | Collectie | `TvCollectionScreen` | oude lijst met knoppen, ook downloaden en synchronisatieregel | `collection_detail_screen.dart:145,152,262` | Android moet mee | eerst T2-stappen hieronder, dan de poort |
+| T3 | Eerste inlog | `TvAuthView`, twee rijen en QR | twee kolommen, met extra knop Gebruik browser | `auth_screen.dart:264,453,510,558` | ontwerpkeuze | K1 |
+| T4 | Speler: hoofdstuk- of wachtrijstrook met Intro overslaan | focus blijft op de strook, Rechts gaat naar de knop | knop pakt de focus; daarna kan de bediening vastlopen | `markers.dart:101,113,287,296`, `navigation.dart:65,69`, `desktop_video_controls.dart:1031,1066,1068,1213`, `player_corner_offset.dart:64,136`, `video_controls.dart:1100`, `video_player_screen.dart:646` | Android moet mee | poorten samen naar `isTV` |
+| T5 | Speler: balk tijdens pauze | blijft staan | verdwijnt na de gewone wachttijd | `video_controls.dart:715` | Android moet mee | poort naar `isTV` |
+| T6 | Speler: kleinere verschillen | titel boven het beeld bij ondertitels, bevestigde spoelactie speelt altijd verder, geen hoofdstukstreepjes, geen instelknop | titel in beeld, pauze blijft pauze, streepjes instelbaar, instelknop zichtbaar | `desktop_video_controls.dart:670,933`, `timeline_slider.dart:422`, `playback_settings_screen.dart:113,159`, `track_chapter_controls.dart:256` | ontwerpkeuze | K5 |
+| T7 | Speler: Pleya Fly | zoekt iPhones en iPads | knop en rij zichtbaar, zoekt dezelfde Apple-toestellen | `track_chapter_controls.dart:474`, `tv_video_tab.dart:372` | Android moet mee | verbergen, zie AN-7 |
+| T8 | Speler: veeg, touchpad en Omlaag | veeg opent paneel, klik opent strook | Omlaag opent paneel | `key_events.dart:23,27,337`, `desktop_video_controls.dart:517,530,607,618,773,843` | bewust Apple | niets; Siri Remote heeft een aanraakvlak |
+| T9 | Bovenbalk, uiterlijk | één schuivende capsule | gevulde pil met ring | `tv_top_nav_item.dart:76`, `tv_top_navigation.dart:137-191,384,419` | ontwerpkeuze | K6 |
+| T10 | Bovenbalk, focus en pagina wisselen | wisselt bij focus | zelfde regel (DEC-194 punt 5), eigen route | `main_screen.dart:2006` | gelijk | niets |
+| T11 | Terugknop en afsluiten | Menu via de tvOS-engine | nog eens drukken om af te sluiten | `key_event_utils.dart:74,222`, `main_screen.dart:313-321,433-438,2107,2122,2209,2247,2254`, `media_detail_screen.dart:917`, `app_exit_service.dart:16`, `tvos_system_navigation_service.dart:67` | bewust Apple | niets; eigen Android-route bestaat |
+| T12 | Tekst invoeren en spraak | toetsenbord van tvOS | eigen toetsenbord en microfoon | `search_screen.dart:212,259,1116,1150`, `focusable_text_field.dart:54,759,820`, `speech_search_service.dart:74,109` | bewust Apple | niets; `docs/tvos-unified-experience.md` §16.3. Microfoon zichtbaar maken is AN-3 |
+| T13 | Zoeken: Omlaag vanuit het veld | altijd naar het eerste resultaat | Flutter kiest op ligging | `search_screen.dart:859` | onbekend | op toestel: komt Omlaag bij de resultaten? |
+| T14 | Downloads | nergens (geen gebruikersopslag op tvOS, hoofdstuk 18.3) | in balk, detail, menu's en Mijn Pleya | `navigation_tabs.dart:264`, `detail_actions.dart:91`, `mobile_detail_info.dart:89`, `playlist_detail_screen.dart:88,95`, `library_home_settings_screen.dart:67`, `download_status_icon.dart:58`, `menu_actions.dart:81`, `menu_item_rows.dart:234`, `side_navigation_rail.dart:375`, `tv_my_pleya_screen.dart:153`, `tv_my_pleya_dock.dart:24` | bewust Apple | niets |
+| T15 | Schaal van de interface | 1,85 (DEC-028, DEC-139) | dichtheid van het toestel zelf | `main.dart:1117` | bewust Apple | niets; elke TV-poort wel testen op 960 x 540 |
+| T16 | Vervaging achter het spelerpaneel | uit, om geheugen | aan | `tv_panel_card.dart:57` | onbekend | op een zwak kastje: hapert het paneel? |
+| T17 | Rij op het startscherm van het toestel | Top Shelf | Watch Next | `system_shelf_service.dart:83`, `main_screen.dart:1145` | gelijk | niets |
+| T18 | Big P: knop en bevestigen | lang op Play/Pause; code via tvOS | geen snelknop; eigen dialoog | `tv_assistant_summon.dart:127`, `tv_assistant_confirm_flow.dart:128` | bewust Apple | niets; Big P valt buiten het plan |
+| T19 | Mediaknoppen bij live tv | ook bij live tv | alleen bij gewone titels | `playback_services.dart:340,372,397,446`, `media_controls.dart:110` | onbekend | op toestel: doet Play/Pause van de afstandsbediening het bij live tv? |
+
+De afspeellijst heeft op geen van beide TV's een eigen TV-scherm (`playlist_detail_screen.dart`).
+Dat is geen Android-achterstand en hoort niet bij AN-6.
+
+### Openzetten: bediening, tests en risico
+
+| Nr | Pijltjes | Bestaande tests | Risico |
+| --- | --- | --- | --- |
+| T1 | Proef op 960 x 540: Omlaag, Rechts en Omlaag lopen goed door het raster. Los geopend staat de focus nog nergens tot de eerste druk | `test/screens/tv/tv_person_screen_test.dart` (inhoud, geen pijltjes) | klein; geen tvOS-kanaal |
+| T2 | **Klopt niet, ook niet op Apple TV.** Proef: Omlaag vanaf Afspelen of Shuffle doet niets, want `_focusGridEntry()` in `tv_collection_screen.dart` is leeg terwijl de knop de toets wel opeist | `test/screens/tv/tv_collection_screen_test.dart`, `test/screens/collection_detail_screen_authority_test.dart` (geen pijltjes van knop naar raster) | Android TV verliest downloaden en de synchronisatieregel; het nieuwe scherm kent die niet |
+| T3 | werkt in beide vormen | `test/screens/auth_screen_test.dart`, `test/screens/tv/tv_auth_view_test.dart`, `test/focus/secondary_action_focus_evidence_test.dart` | geen tvOS-kanaal. Proef: past op 960 x 540, maar loopt 65 pixels over bij tekstgrootte 1,3 |
+| T4 | Proef: met de strook open pakt de knop de focus. Na Rechts staat die op de spelerlaag en doen OK, Omlaag en Omhoog niets meer. Direct op OK drukken gaat wel goed | `test/widgets/video_controls/tv_skip_focus_test.dart`, alleen Apple TV; twee van de tien gevallen falen in Android TV-stand | klein; `video_player_screen.dart:646` en de hoekkaart moeten in dezelfde PR mee |
+| T5 | niet van toepassing | `test/widgets/player_chrome_controller_test.dart` | klein; let op inbranden op oled, zoals nu op Apple TV |
+
+Het tweede falende geval bij T4 is een marker die de focus van zichtbare knoppen overneemt. De code
+noemt dat voor andere TV's bestaand gedrag (`markers.dart:100`). Bij T4 gaat dat mee naar het
+Apple-gedrag.
+
+## 2. Android-telefoon en -tablet
+
+| Nr | Scherm | iPhone of iPad | Android | Waar | Oordeel | Nodig |
+| --- | --- | --- | --- | --- | --- | --- |
+| H1 | Home, Films en Series, telefoon | `MobileHomeScreen` | hetzelfde scherm | `discover_screen.dart:1408` | gelijk | niets |
+| H2 | Uitsnede van posters op gezicht | Vision | midden van het beeld | `mobile_home_screen.dart:101`, `mobile_poster_hero.dart:110`, `settings_studio_header.dart:351` | bewust Apple | niets; kanaal bestaat alleen op iOS |
+| H3 | Home, tablet | eigen iPad-hero (DEC-193) | oude hero | `discover_screen.dart:296,415,1428,1438,1617,1807`, `home_hero_layout.dart:426`, `home_hero_artwork.dart:389` | ontwerpkeuze | K7 |
+| H4 | Mijn Pleya: Aanvragen beheren en Seerr-meldingen | rijen zichtbaar met de juiste rechten | rijen ontbreken | `my_pleya_screen.dart:136` | Android moet mee | poort weg; rechten blijven de voorwaarde |
+| H5 | Aantallen meldingen bij aanvragen | zichtbaar | ontbreken | `seerr_requests_screen.dart:531` | Android moet mee | samen met H4 |
+| H6 | Mijn Pleya: Notificaties, en push | aanwezig | ontbreekt | `my_pleya_screen.dart:139`, `profile_session_screen.dart:641`, `pleya_push_notifications.dart:275` | bewust Apple | niets; buiten het plan, er is geen Android-dienst |
+| H7 | Compacte Seerr-lijst en kop | telefoonvorm | gewone vorm | `seerr_phone.dart:10`, `seerr_issues_screen.dart:507` | ontwerpkeuze | K7 |
+| H8 | Profielkeuze en wisselscherm | northstar 16 (DEC-090) | ronde tegels | `profile_switch_screen.dart:380`, `profile_switching_overlay.dart:67` | ontwerpkeuze | K7 |
+| H9 | Kop van Instellingen | Studio (A-24) | gewone titel | `settings_studio_style.dart:59` | ontwerpkeuze | K7 |
+| H10 | Spelerpaneel en filmkader | nieuw paneel, knoppen rond het beeld | oude panelen, knoppen in beeld | `track_chapter_controls.dart:224`, `video_controls.dart:862`, `player_corner_offset.dart:61` | ontwerpkeuze | K7 |
+| H11 | Companion Remote | alleen iPad heeft een ingang | alleen tablet heeft een ingang | `discover_screen.dart:1282,1300` | Android moet mee | rij in Mijn Pleya, zie AN-8 |
+| H12 | Pleya Fly ontvangen en Meenemen | aanwezig | ontbreekt | `pleya_fly_receive.dart:24`, `settings_service.dart:613` | ontwerpkeuze | K3 |
+| H13 | Terugvegen | iOS-gebaar | terugknop en gebaar via `onPopInvoked` | `focusable_detail_screen_mixin.dart:134`, `home_customize_screen.dart:67`, `home_row_wizard_page.dart:44`, `mobile_catalog_screen.dart:619`, `hub_detail_screen.dart:549`, `mobile_libraries_screen.dart:167`, `seerr_media_detail_screen.dart:390`, `mpv_config_screen.dart:97`, `playlist_detail_screen.dart:712` | gelijk | niets; de animatie van Android zelf alleen op een toestel te zien |
+| H14 | Tik op statusbalk naar boven | aanwezig | ontbreekt | `ios_status_bar_tap_scroll_to_top.dart:43,52` | bewust Apple | niets; iOS-gewoonte |
+| H15 | Snelscrollkroon | draait vast mee | eigen beweging | `scroll_crown.dart:147` | ontwerpkeuze | K7 |
+| H16 | Contextmenu's, mappenboom, verversen bij terugkeer, knoppen verbergen | mobiele vorm | dezelfde vorm | `media_context_menu.dart:228`, `folder_tree_item.dart:152`, `discover_screen.dart:711`, `main_screen.dart:1571`, `visibility.dart:51`, `main.dart:220` | gelijk | niets |
+| H17 | Downloadlocatie kiezen | verborgen | zichtbaar | `downloads_settings_screen.dart:43` | gelijk | niets; Android kan meer |
+| H18 | Big P-instellingen | iPhone en iPad | ontbreekt | `profile_session_screen.dart:668` | bewust Apple | niets; buiten het plan |
+| H19 | Geluid door in de achtergrond | speelt door | pauzeert | `lifecycle.dart:139`, `video_player_screen.dart:969`, `playback_services.dart:542` | ontwerpkeuze | K8 |
+
+Welke telefoons nu ten onrechte de tabletvorm krijgen, lost AN-2 op. Tot die fix geldt voor hen
+kolom Android-tablet.
+
+## 3. Techniek onder de schermen
+
+| Nr | Onderdeel | Waar | Oordeel | Reden |
+| --- | --- | --- | --- | --- |
+| P1 | Liquid Glass | `glass_settings.dart:28,37` | bewust Apple | DEC-122 (Liquid Glass) |
+| P2 | AirPlay, iCloud, sleutelhanger, beveiligde map | `airplay_service.dart:20`, `settings_screen.dart:144`, `icloud_kvs_transport.dart:40`, `pleya_keychain.dart:34`, `secure_folder_service.dart:21` | bewust Apple | Apple-diensten; Android bewaart tokens via de kluis van de app |
+| P3 | Videolaag, HDR- en Dolby Vision-eigenschappen, beeldschermwissel | `player_native.dart:47,222,378-475`, `player.dart:398`, `video_player_screen.dart:269,337,1114-1128,1226-1247,1303,1723,1936`, `playback_open.dart:137`, `build.dart:334`, `video_filter_manager.dart:103`, `playback_rows.dart:241` | bewust Apple | andere speler; Android heeft ExoPlayer en eigen mpv-takken |
+| P4 | HDR-schakelaar | `video_settings_sheet.dart:614`, `tv_video_tab.dart:99` | bewust Apple | Android kent de mpv-eigenschap niet |
+| P5 | Verbeterfilters en sfeerlicht | `shader_service.dart:25`, `ambient_lighting_service.dart:40` | gelijk | juist op iOS uit |
+| P6 | Audiosessie, systeembediening | `apple_audio_session_service.dart:163`, `audio_output_coordinator.dart:443,461`, `media_controls_manager.dart:137` | bewust Apple | Apple-audiosessie |
+| P7 | Beeld in beeld | `pip_service.dart:11`, `video_pip_manager.dart:73`, `settings_service.dart:180`, `video_player_screen.dart:718` | gelijk | alle drie de platformen; TV uit |
+| P8 | Dvd-schijven, ondertitelresolutie, externe spelers | `disc_source.dart:54`, `subtitle_styling_screen.dart:59`, `video_settings_sheet.dart:252`, `external_player_models.dart:229,232,273` | gelijk | Android heeft een eigen tak of meer keuze |
+| P9 | Databasepad, offline sync, Pleya Share, resume-proef, vensterrand, downloadmap, logs | `app_database.dart`, `offline_watch_sync_service.dart`, `pleya_share_foreground.dart:18`, `pleya_share_host_service.dart:207,235`, `pleya_share_device_name.dart:14`, `pleya_share_host_screen.dart:185`, `resume_probe_cooldown.dart`, `desktop_window_padding.dart`, `download_storage_service.dart`, `logs_screen.dart:142` | gelijk | iOS en Android samen of naast elkaar genoemd |
+| P10 | tvOS-databasekopie, aanwijzerbewaking, touchdienst, http-client | `main.dart:112,130,302,561`, `platform_http_client_io.dart:58-69` | bewust Apple | herstelt iOS- of tvOS-gedrag |
+| P11 | Openen vanuit Bestanden | `opened_file_service.dart:18` | bewust Apple | roadmapafwijking van 11 oktober 2026 |
+| P12 | Paginaovergang, rustige intro, aantal gelijktijdige synchronisaties | `mono_theme.dart:99`, `intro_splash.dart:73`, `sync_run.dart:112` | gelijk | elk platform zijn eigen waarde |
+| P13 | Automatisering voor Pleya Verify | `automation_server.dart:325`, `automation_ids.dart:102` | bewust Apple | Pleya Verify kent geen Android; geen appfunctie |
+
+## AN-7: Pleya Fly op Android TV
+
+Er werkt vandaag geen betrouwbare route, wel een knop.
+
+- De knop staat er voor elke TV (`track_chapter_controls.dart:474`); de rij in het paneel volgt
+  `canHandoff` (`track_controls.dart:160`).
+- De TV toont alleen ontvangers die zich als iOS melden (`pleya_fly_receive.dart:18-27`).
+- Een iPhone antwoordt alleen op een oproep van een Apple TV (`lan_discovery_service.dart:341`).
+  Android TV meldt zich als Android (`companion_remote_provider.dart:146`).
+- De andere kant op toont de iPhone alleen Apple TV's (`playback_handoff_sheet.dart:102`,
+  `fly_follow_puller.dart:189`).
+- Komt de eigen oproep van een iPhone toch binnen, dan zou het kunnen werken. De code noemt die
+  oproep onbetrouwbaar. Dat blijft onbekend zonder toestel.
+
+**Doen:** verbergen op Android TV met één voorwaarde in `canHandoff`, zodat knop en rij samen gaan.
+`test/widgets/video_controls/pleya_fly_button_test.dart` gebruikt Apple TV en blijft ongewijzigd groen.
+
+## AN-8: Companion Remote op de Android-telefoon
+
+In de code zit geen Apple-poort die de telefoon als afstandsbediening tegenhoudt. Wat ontbreekt is de
+ingang: `MobileRemoteScreen` opent alleen vanuit de oude startpagina (`discover_screen.dart:1282,1300`),
+en telefoons krijgen `MobileHomeScreen`. **Dat geldt ook voor de iPhone.**
+
+Voorwaarden om te werken:
+
+1. Een actief profiel met een identiteit: Plex Home, Jellyfin of een ticket van Pleya Server (DEC-207).
+   Anders toont `discovery_view.dart` een melding.
+2. Telefoon en ontvanger op hetzelfde netwerk. Vinden gaat met een UDP-oproep op poort 48633; adres
+   zelf invullen kan ook.
+3. Een ontvanger die luistert. Desktop en Apple TV staan standaard aan, **Android TV standaard uit**
+   (`settings_service.dart:601`); de schakelaar staat bij Afspelen (`playback_rows.dart:70`).
+
+Onbekend: of een Android-telefoon de oproep ontvangt. De app vraagt geen `MulticastLock`, en sommige
+toestellen gooien zulke pakketten dan weg.
+
+**Plek:** een rij naast Samen kijken in Mijn Pleya (`my_pleya_screen.dart:228`), alleen op telefoon en
+tablet. Op een TV zou die rij de omgekeerde rol openen; dat is eerder bewust niet gedaan (DECISIONS,
+"Pleya Remote is bewust níet meeverhuisd").
+
+## Bouwlijst
+
+Eén PR per regel, in deze volgorde. Overal: een test in Android TV- of Android-stand die zonder de
+wijziging faalt, bestaande iOS- en tvOS-tests ongewijzigd groen, en beeldbewijs. Pleya Verify kent
+geen Android; beeld komt dus uit widgettests of een emulator, en dat staat zo in de PR.
+
+| Volgorde | Punt | Inhoud | Klaar als |
+| --- | --- | --- | --- |
+| 1 | AN-7 | Pleya Fly verbergen op Android TV (T7) | knop en rij weg op Android TV, aanwezig op Apple TV |
+| 2 | AN-6a | Persoon naar `isTV` (T1) | pijltjestest van opening tot raster en terug naar de balk |
+| 3 | AN-6b | Speler: strook en overslaanknop naar `isTV` (T4), met de balk bij pauze (T5) | `tv_skip_focus_test` slaagt in beide TV-standen |
+| 4 | AN-6c | Collectie: Omlaag naar het raster herstellen, ook voor Apple TV (T2) | rode test eerst, daarna groen op beide TV's |
+| 5 | AN-6d | Collectie: downloaden en synchronisatieregel als optionele acties, dan de poort open (T2) | Android TV verliest geen actie, Apple TV krijgt er geen bij |
+| 6 | AN-6e | Aanvragen beheren en Seerr-meldingen op Android (H4, H5) | rijen volgen de rechten; geen Notificaties op Android |
+| 7 | AN-8 | Rij Companion Remote in Mijn Pleya (H11) | opent `MobileRemoteScreen` op iPhone en Android, niet op TV |
+| 8 | AN-6f | Eerste inlog (T3), na K1 | past op 960 x 540 bij tekstgrootte 1,0 en 1,3 |
+
+AN-6b raakt de speler, die in de roadmap als A-11/A-12 na dit plan komt. Hij staat hier omdat T4 de
+bediening kan laten vastlopen; de rest van de speler (T6) blijft daar.
+
+## Ontwerpkeuzes voor Michel
+
+| Nr | Keuze | Aanbeveling |
+| --- | --- | --- |
+| K1 | Eerste inlog op Android TV: het nieuwe scherm heeft geen knop Gebruik browser. Laten vervallen of als derde rij houden? | Vervallen. De QR-code leidt naar dezelfde inlog op de telefoon. Aanname: op een tv is vaak geen bruikbare browser |
+| K2 | Android TV standaard laten luisteren als ontvanger van Companion Remote? | Nu uit laten. Na een geslaagde toestelproef aanzetten, net als Apple TV |
+| K3 | Pleya Fly echt maken voor Android TV, telefoon en tablet? | Nu niet. Eigen werkpakket: het protocol moet Android herkennen, beide kanten op |
+| K4 | Rij Companion Remote ook op de iPhone? | Ja, zelfde rij; de iPhone mist hem nu ook |
+| K5 | Kleinere spelerverschillen op Android TV (T6) | Bij A-11/A-12 beslissen, niet in dit plan |
+| K6 | Schuivende capsule in de bovenbalk van Android TV | Zo laten. De huidige pil werkt en is getest; het uitlezen van Verminder doorzichtigheid bestaat alleen op tvOS |
+| K7 | iPhone- en iPad-vormgeving op Android: tablet-Home, Seerr-lijst, profielkeuze, Studio-kop, spelerpaneel, snelscrollkroon | Zo laten voor deze uitgave, zoals het plan voor de meeste al zegt. Later per scherm kiezen |
+| K8 | Geluid door laten spelen in de achtergrond op Android | Nu niet. Het is een nieuwe functie en vraagt een voorgronddienst |
+
+## Wat alleen een toestel kan zeggen
+
+- T13 Omlaag in Zoeken, T16 vloeiendheid van het spelerpaneel, T19 mediaknoppen bij live tv.
+- Of een Android-telefoon ontvangers vindt (AN-8).
+- Leesbaarheid en afsnijding op echte TV's: 960 x 540 is een aanname voor de gangbare dichtheid.
+- De terug-animatie van recente Android-versies (H13).
