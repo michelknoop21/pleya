@@ -389,6 +389,12 @@ class TvCatalogLayout {
     return posterBlock + footer;
   }
 
+  /// A 2:3 card that is its artwork alone: Volledige tv-kaarten on Android TV.
+  static double posterOnlyCardHeight(double cardWidth, double scale) {
+    final inset = cardContentInset(scale);
+    return (cardWidth - inset * 2) / posterAspectRatio + inset * 2;
+  }
+
   /// A 16:9 card with its text on the artwork (Verder kijken): the artwork
   /// block and nothing under it.
   static double wideCardHeight(double cardWidth, double scale) {

@@ -12,7 +12,6 @@ import '../automation/automation_node.dart';
 import '../automation/automation_screen.dart';
 import '../automation/pleya_verify.dart';
 import '../navigation/profile_navigation_scope.dart';
-import '../navigation/tv/tv_content_route_registry.dart';
 import '../navigation/tv/tv_navigation_coordinator.dart';
 import '../navigation/tv/tv_nested_surface.dart';
 import 'tv/tv_root_shell.dart';
@@ -1486,7 +1485,8 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     if (personId == null || _metadata.serverId == null) return;
 
     final serverId = _metadata.serverId!;
-    ActorMediaScreen buildPerson(BuildContext _) => ActorMediaScreen(
+    ActorMediaScreen buildPerson(Key? key) => ActorMediaScreen(
+      key: key,
       actorName: actor.tag,
       personId: personId,
       actorThumb: actor.thumbPath,
@@ -1500,14 +1500,15 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     // opens inside the shell. The id is the person on their server and not the
     // title they were reached through — the same actor opened twice from the
     // same page is one screen, and a re-push of it needs one Back.
-    final nested = openTvContentRoute(
-      id: 'tvPerson_${serverId}_$personId',
-      builder: buildPerson,
+    final nested = openTvPersonRoute(
+      serverId: serverId,
+      personId: personId,
+      build: buildPerson,
       restoreTarget: restoreTarget,
     );
     if (nested != null) return;
 
-    Navigator.push(context, MaterialPageRoute(builder: buildPerson));
+    Navigator.push(context, MaterialPageRoute(builder: (_) => buildPerson(null)));
   }
 
   /// Resolve version selection for download using shared utility.

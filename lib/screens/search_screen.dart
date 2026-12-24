@@ -64,7 +64,6 @@ import 'tv/tv_search_pill.dart';
 import 'tv/tv_search_view.dart';
 import 'seerr/seerr_discover_screen.dart';
 import '../media/media_server_client.dart';
-import '../navigation/tv/tv_content_route_registry.dart';
 import '../services/search_recency_store.dart';
 import '../services/search_recents.dart';
 import '../utils/media_navigation_helper.dart';
@@ -1079,7 +1078,8 @@ class _SearchScreenState extends State<SearchScreen>
   void _openPerson(MediaItem person) {
     final serverId = person.serverId;
     if (serverId == null) return;
-    ActorMediaScreen buildPerson(BuildContext _) => ActorMediaScreen(
+    ActorMediaScreen buildPerson(Key? key) => ActorMediaScreen(
+      key: key,
       actorName: person.displayTitle,
       personId: person.id,
       actorThumb: person.thumbPath,
@@ -1087,8 +1087,8 @@ class _SearchScreenState extends State<SearchScreen>
       serverName: person.serverName,
       backend: person.backend,
     );
-    if (openTvContentRoute(id: 'tvPerson_${serverId}_${person.id}', builder: buildPerson) != null) return;
-    Navigator.push(context, MaterialPageRoute(builder: buildPerson));
+    if (openTvPersonRoute(serverId: serverId, personId: person.id, build: buildPerson) != null) return;
+    Navigator.push(context, MaterialPageRoute(builder: (_) => buildPerson(null)));
   }
 
   /// Empties the row at rest. It also clears the query chips, because on this
