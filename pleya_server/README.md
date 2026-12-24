@@ -433,24 +433,42 @@ curl -s -X POST -H "Authorization: Bearer $A" $B/jobs/<job_id>/retry
 ### Direct scannen bij een nieuw bestand
 
 Naast de periodieke ronde (`PLEYA_SERVER_SCAN_INTERVAL`) bewaakt de server de bibliotheekmappen met
-inotify. Komt er een videobestand bij, of een map met een videobestand erin, dan zet hij een halve
-minuut nadat het schrijven is gestopt een scan van die bibliotheek in de wachtrij; wordt er zonder
-pauze geschreven, dan uiterlijk na tien minuten. Het is dezelfde scanjob als de periodieke ronde, dus
-er loopt nooit een tweede scan van dezelfde bibliotheek naast. De melding "Nieuw: titel" volgt op die
-scan. `PLEYA_SERVER_SCAN_WATCH=false` zet het uit. Een bibliotheek waarvan de periodieke ronde uit
+inotify. Komt er een videobestand bij, of een map met een videobestand erin, dan zet hij een scan van
+die bibliotheek in de wachtrij zodra er een halve minuut lang niets meer geschreven is. Het is
+dezelfde scanjob als de periodieke ronde, dus er loopt nooit een tweede scan van dezelfde bibliotheek
+naast. De melding "Nieuw: titel" volgt op die scan. Een bibliotheek waarvan de periodieke ronde uit
 staat wordt niet bewaakt.
 
-De periodieke ronde blijft nodig en is het vangnet:
+Er is geen bovengrens op het wachten. Een map waarin onafgebroken geschreven wordt (een opname die de
+hele avond groeit) krijgt geen scan van de wachter en wacht op de periodieke ronde. Dat is een keuze:
+de scanner ziet niet of een bestand af is, en een half gekopieerde MKV komt als gewone titel in de
+catalogus, met een melding erbij. Wat daarvan overblijft: een kopie die langer dan een halve minuut
+stilvalt en daarna verdergaat kan nog steeds een scan van een onaf bestand geven, net als de
+periodieke ronde dat altijd al kon als ze midden in een kopie viel. De volgende ronde ziet het
+gewijzigde bestand en leest het opnieuw.
 
-- inotify kost één watch per map. De kernel begrenst dat per gebruiker met
-  `fs.inotify.max_user_watches`; die limiet is van de NAS en niet van de container. Is hij bereikt,
-  dan geeft de server zijn watches vrij, schrijft hij één waarschuwing ("direct scannen bij nieuwe
-  bestanden staat uit") en werkt hij verder op de periodieke ronde. Kijken en verhogen doet u op de
-  NAS zelf: `cat /proc/sys/fs/inotify/max_user_watches` en `sysctl fs.inotify.max_user_watches=...`.
-- Een map op een netwerkshare (NFS, SMB) geeft geen meldingen, en dat is niet te zien: de server
-  bewaakt de map en hoort niets.
-- Bij het opzetten staat in de log hoeveel roots en watches er liggen ("bibliotheekmappen worden
-  bewaakt op nieuwe bestanden"). Dit is niet op een NAS gemeten.
+`PLEYA_SERVER_SCAN_WATCH` staat standaard aan; `false` zet het uit. Controleer vóór een uitrol:
+
+- **Het aantal mappen tegen de limiet van de NAS.** inotify kost één watch per map. De kernel begrenst
+  dat per gebruiker met `fs.inotify.max_user_watches`; die limiet is van de NAS en niet van de
+  container. Tel de mappen in alle bibliotheken (`find <mediamap> -type d | wc -l`, zonder `@eaDir`)
+  en vergelijk met `cat /proc/sys/fs/inotify/max_user_watches`. Verhogen kan met
+  `sysctl fs.inotify.max_user_watches=...`; op Synology overleeft dat een herstart alleen met een
+  opstarttaak.
+- **Test en productie tellen op.** Draaien twee instances onder dezelfde gebruiker (`PLEYA_UID`) en
+  lezen ze dezelfde mediamappen, dan gebruiken ze samen twee keer zoveel watches uit hetzelfde
+  quotum, naast alles wat die gebruiker verder bewaakt.
+- **Een netwerkshare geeft geen seintjes.** Staat een mediamap op NFS of SMB, dan bewaakt de server
+  haar en hoort hij niets. Dat is niet te zien; daar blijft alleen de periodieke ronde.
+
+De periodieke ronde blijft dus nodig en is het vangnet. Zo ziet de terugval eruit: lukt het bewaken
+niet (limiet bereikt, geen inotify), dan geeft de server al zijn watches vrij, schrijft hij één
+waarschuwing ("direct scannen bij nieuwe bestanden staat uit; de geplande scan blijft werken", met de
+reden) en werkt hij verder op de periodieke ronde. Dat blijft zo tot een herstart, ook als de limiet
+pas later bij een nieuwe map bereikt wordt. Lukt het wel, dan staat bij het opzetten in de log
+hoeveel roots en watches er liggen ("bibliotheekmappen worden bewaakt op nieuwe bestanden"), en bij
+elke ronde van de wachter "scan ingepland" met `reason` "nieuw bestand". Dit is niet op een NAS
+gemeten.
 
 ### Titels met hun bestanden verwijderen
 

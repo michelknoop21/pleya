@@ -147,7 +147,6 @@ func start(t *testing.T, ctx context.Context, src *fakeSource, tr *triggers, roo
 		Trigger: tr.trigger,
 		Log:     log,
 		Quiet:   30 * time.Second,
-		MaxWait: 5 * time.Minute,
 		Refresh: time.Hour,
 		open:    func() (source, error) { return src, nil },
 	})
@@ -223,8 +222,11 @@ func TestManyEventsGiveOneScan(t *testing.T) {
 	})
 }
 
-// De bovengrens: waar altijd geschreven wordt komt de scan toch.
-func TestConstantWritingStillScansAtTheUpperBound(t *testing.T) {
+// Er is geen bovengrens. Een bestand waaraan twee uur lang geschreven wordt
+// (een lange kopie, een opname) geeft al die tijd geen scan: de scanner keurt
+// een half bestand goed en de melding zou voor een onaf bestand uitgaan. Pas
+// als het stil is volgt er één.
+func TestWritingForHoursGivesNoScanUntilItStops(t *testing.T) {
 	root, _ := library(t)
 	synctest.Test(t, func(t *testing.T) {
 		ctx, cancel := context.WithCancel(t.Context())
@@ -234,16 +236,22 @@ func TestConstantWritingStillScansAtTheUpperBound(t *testing.T) {
 
 		name := filepath.Join(root, "Opname.ts")
 		began := time.Now()
-		for range 40 {
+		for range 720 {
 			src.events <- fsnotify.Event{Name: name, Op: fsnotify.Write}
 			time.Sleep(10 * time.Second)
 		}
 		synctest.Wait()
-		if n := tr.count(); n != 1 {
-			t.Fatalf("verwacht één scan op de bovengrens binnen 400s schrijven, kreeg %d", n)
+		if n := tr.count(); n != 0 {
+			t.Fatalf("twee uur schrijven gaf %d scans terwijl het bestand nog groeide", n)
 		}
-		if got := tr.at[0].Sub(began); got != 5*time.Minute {
-			t.Fatalf("scan na %s, verwacht op de bovengrens van 5m", got)
+		time.Sleep(time.Hour)
+		synctest.Wait()
+		if n := tr.count(); n != 1 {
+			t.Fatalf("verwacht precies één scan nadat het schrijven stopte, kreeg %d", n)
+		}
+		// Het laatste event viel op 7190 s; 30 s later is de rustperiode om.
+		if got := tr.at[0].Sub(began); got != 7220*time.Second {
+			t.Fatalf("scan na %s, verwacht 30s na het laatste event (2h0m20s)", got)
 		}
 	})
 }
@@ -571,6 +579,170 @@ func TestLostRootWatchComesBack(t *testing.T) {
 	})
 }
 
+// Na een overflow worden de mappen opnieuw afgelopen: een map die in de
+// gemiste events is aangemaakt krijgt alsnog een watch.
+func TestOverflowWalksTheTreeAgain(t *testing.T) {
+	root, _ := library(t)
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		src, tr := newFake(), &triggers{accept: true}
+		start(t, ctx, src, tr, root, nil)
+
+		gemist := filepath.Join(root, "Gemist")
+		if err := os.Mkdir(gemist, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		src.errors <- fsnotify.ErrEventOverflow
+		synctest.Wait()
+		if !src.watched(gemist) {
+			t.Fatal("een map uit de gemiste events kreeg na de overflow geen watch")
+		}
+	})
+}
+
+// Wordt een map tussen de watch en het lezen verwisseld voor een koppeling de
+// bibliotheek uit, dan weigert het lezen en mag de watch niet blijven liggen.
+func TestWatchIsDroppedWhenTheDirectoryTurnsOutToLeaveTheRoot(t *testing.T) {
+	root, outside := library(t)
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		src, tr := newFake(), &triggers{accept: true}
+		start(t, ctx, src, tr, root, nil)
+
+		wissel := filepath.Join(root, "Wissel")
+		if err := os.Mkdir(wissel, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(outside, "Buiten (2001).mkv"), []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		src.mu.Lock()
+		src.addErr = func(path string) error {
+			if path == wissel {
+				if err := os.Remove(wissel); err != nil {
+					t.Error(err)
+				}
+				if err := os.Symlink(outside, wissel); err != nil {
+					t.Error(err)
+				}
+			}
+			return nil
+		}
+		src.mu.Unlock()
+		src.events <- fsnotify.Event{Name: wissel, Op: fsnotify.Create}
+		time.Sleep(time.Minute)
+		synctest.Wait()
+		if src.watched(wissel) {
+			t.Fatal("er ligt een watch op een pad dat de bibliotheek verlaat")
+		}
+		if n := tr.count(); n != 0 {
+			t.Fatalf("een map buiten de bibliotheek gaf %d scans", n)
+		}
+	})
+}
+
+// Hernoemen en verplaatsen met echte inotify; de nep-bron kent het gedrag van
+// de kernel en van fsnotify op dit punt niet. Een hernoemde map moet bewaakt
+// blijven, en een map die de bibliotheek uit gaat mag geen watches houden.
+func TestRealInotifyRenamedAndMovedDirectories(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("inotify is er alleen op Linux")
+	}
+	root, outside := library(t)
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	tr := &triggers{accept: true}
+	var buf syncBuffer
+	var real source
+	opened := make(chan struct{})
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		Run(ctx, Options{
+			Mounts:  []string{root},
+			Roots:   func(context.Context) ([]Root, error) { return []Root{{Library: "films", Path: root}}, nil },
+			Trigger: tr.trigger,
+			Log:     slog.New(slog.NewJSONHandler(&buf, nil)),
+			Quiet:   100 * time.Millisecond,
+			// Geen verversing tijdens de test: wat er ligt komt van de events.
+			Refresh: time.Hour,
+			open: func() (source, error) {
+				defer close(opened)
+				var err error
+				real, err = openFsnotify()
+				return real, err
+			},
+		})
+	}()
+	<-opened
+	waitForWatches(t, &buf)
+	settle := func() { time.Sleep(400 * time.Millisecond) }
+	watchedUnder := func(dir string) (list []string) {
+		for _, path := range real.WatchList() {
+			if _, ok := within(dir, path); ok {
+				list = append(list, path)
+			}
+		}
+		return list
+	}
+
+	// Hernoemen binnen de bibliotheek.
+	renamed := filepath.Join(root, "Serie (2020)")
+	if err := os.Rename(filepath.Join(root, "Serie"), renamed); err != nil {
+		t.Fatal(err)
+	}
+	settle()
+	if n := tr.count(); n != 0 {
+		t.Fatalf("een hernoemde map zonder media gaf %d scans", n)
+	}
+	if got := watchedUnder(filepath.Join(root, "Serie")); len(got) != 0 {
+		t.Fatalf("er liggen nog watches onder de oude naam: %d", len(got))
+	}
+	if got := watchedUnder(renamed); len(got) != 2 {
+		t.Fatalf("de hernoemde map en haar seizoensmap horen bewaakt te zijn, kreeg %d watches", len(got))
+	}
+	// Een nieuw bestand direct in de hernoemde map, en een nieuwe seizoensmap.
+	if err := os.WriteFile(filepath.Join(renamed, "Serie S00E01.mkv"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, "de scan na een bestand in de hernoemde map", func() bool { return tr.count() == 1 })
+	settle()
+	season := filepath.Join(renamed, "Season 02")
+	if err := os.Mkdir(season, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(50 * time.Millisecond)
+	if err := os.WriteFile(filepath.Join(season, "Serie S02E01.mkv"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, "de scan na een nieuwe seizoensmap in de hernoemde map", func() bool { return tr.count() == 2 })
+	settle()
+
+	// De bibliotheek uit. Daarna mag er buiten niets meer bewaakt worden.
+	moved := filepath.Join(outside, "Serie (2020)")
+	if err := os.Rename(renamed, moved); err != nil {
+		t.Fatal(err)
+	}
+	settle()
+	before := tr.count()
+	if err := os.WriteFile(filepath.Join(moved, "Season 01", "Serie S01E01.mkv"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	settle()
+	if n := tr.count(); n != before {
+		t.Fatalf("een bestand buiten de bibliotheek gaf %d scans", n-before)
+	}
+	for _, path := range real.WatchList() {
+		if _, ok := within(root, path); !ok {
+			t.Fatal("er ligt een watch buiten de bibliotheek")
+		}
+	}
+	cancel()
+	<-done
+}
+
 // De echte keten op Linux: inotify via fsnotify, een echte map en korte tijden.
 // Dit bewijst wat de nep hierboven aanneemt: dat een nieuw bestand in een
 // submap werkelijk een event geeft dat tot één scan leidt.
@@ -592,13 +764,9 @@ func TestRealInotifyOnANewFileInASubdirectory(t *testing.T) {
 			Trigger: tr.trigger,
 			Log:     slog.New(slog.NewJSONHandler(&buf, nil)),
 			Quiet:   100 * time.Millisecond,
-			MaxWait: 2 * time.Second,
 		})
 	}()
-	waitFor(t, "de watches", func() bool { return strings.Contains(buf.String(), "worden bewaakt") })
-	if strings.Contains(buf.String(), "staat uit") {
-		t.Skipf("inotify is hier niet beschikbaar: %s", buf.String())
-	}
+	waitForWatches(t, &buf)
 
 	// Niet-media eerst: dat mag niets doen.
 	if err := os.WriteFile(filepath.Join(root, "Serie", "tvshow.nfo"), []byte("x"), 0o644); err != nil {
@@ -651,6 +819,18 @@ func (b *syncBuffer) String() string {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	return b.buf.String()
+}
+
+// waitForWatches wacht tot de wachter zijn watches heeft gelegd, en slaat de
+// test over als inotify hier niet werkt (geen instances of watches meer over).
+func waitForWatches(t *testing.T, buf *syncBuffer) {
+	t.Helper()
+	waitFor(t, "de watches", func() bool {
+		return strings.Contains(buf.String(), "worden bewaakt") || strings.Contains(buf.String(), "staat uit")
+	})
+	if strings.Contains(buf.String(), "staat uit") {
+		t.Skipf("inotify is hier niet beschikbaar: %s", buf.String())
+	}
 }
 
 func waitFor(t *testing.T, what string, ok func() bool) {

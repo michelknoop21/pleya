@@ -37,11 +37,11 @@ import (
 const (
 	// DefaultQuiet is hoe lang het stil moet zijn voordat de scan start. Een
 	// bestand dat gekopieerd wordt geeft bij elke schrijfactie een event; pas als
-	// die ophouden is er iets om te scannen.
+	// die ophouden is er iets om te scannen. Er is bewust geen bovengrens: de
+	// scanner keurt een half gekopieerde MKV goed, dus een scan midden in een
+	// kopie geeft een titel (en een melding) voor een onaf bestand. Een map
+	// waarin onafgebroken geschreven wordt wacht op de geplande ronde.
 	DefaultQuiet = 30 * time.Second
-	// DefaultMaxWait is de bovengrens: een map waarin altijd iets geschreven
-	// wordt mag een nieuw bestand ernaast niet eindeloos tegenhouden.
-	DefaultMaxWait = 10 * time.Minute
 	// DefaultRefresh is hoe vaak de lijst met roots opnieuw gelezen wordt, voor
 	// een bibliotheek die via de API is toegevoegd, gewijzigd of verwijderd.
 	DefaultRefresh = time.Minute
@@ -69,7 +69,6 @@ type Options struct {
 	Log     *slog.Logger
 
 	Quiet   time.Duration
-	MaxWait time.Duration
 	Refresh time.Duration
 
 	// open is de naad voor tests; leeg betekent fsnotify.
@@ -99,14 +98,13 @@ func openFsnotify() (source, error) {
 	return fsnotifySource{w}, nil
 }
 
-// pending is een bibliotheek waarin iets veranderd is en die nog geen scan kreeg.
-type pending struct{ first, last time.Time }
-
 type watcher struct {
-	opts    Options
-	src     source
-	roots   map[string]string // rootpad naar bibliotheek
-	pending map[string]*pending
+	opts  Options
+	src   source
+	roots map[string]string // rootpad naar bibliotheek
+	// pending: per bibliotheek het laatste moment waarop er iets veranderde en
+	// waarvoor nog geen scan is aangevraagd.
+	pending map[string]time.Time
 	resync  bool
 }
 
@@ -116,9 +114,6 @@ type watcher struct {
 func Run(ctx context.Context, opts Options) {
 	if opts.Quiet <= 0 {
 		opts.Quiet = DefaultQuiet
-	}
-	if opts.MaxWait < opts.Quiet {
-		opts.MaxWait = max(DefaultMaxWait, opts.Quiet)
 	}
 	if opts.Refresh <= 0 {
 		opts.Refresh = DefaultRefresh
@@ -137,7 +132,7 @@ func Run(ctx context.Context, opts Options) {
 	}
 	defer src.Close()
 
-	w := &watcher{opts: opts, src: src, roots: map[string]string{}, pending: map[string]*pending{}}
+	w := &watcher{opts: opts, src: src, roots: map[string]string{}, pending: map[string]time.Time{}}
 	refresh := time.NewTimer(0)
 	defer refresh.Stop()
 	fire := time.NewTimer(time.Hour)
@@ -340,6 +335,14 @@ func (w *watcher) removeTree(root string) {
 // handle verwerkt één event. Alleen een nieuw of beschreven mediabestand, of een
 // nieuwe map met een mediabestand erin, telt als wijziging.
 func (w *watcher) handle(ctx context.Context, ev fsnotify.Event) error {
+	// Een hernoemde of verplaatste map houdt in de kernel haar watches, en
+	// fsnotify kent ze nog onder het oude pad: de map zelf laat het daarna los,
+	// haar submappen niet. Daarom gaat de hele oude boom hier weg. Ligt de nieuwe
+	// naam binnen de bibliotheek, dan volgt er een Create en legt addTree verse
+	// watches; ligt hij erbuiten, dan blijft er niets achter.
+	if ev.Has(fsnotify.Rename) {
+		w.removeTree(ev.Name)
+	}
 	if !ev.Has(fsnotify.Create) && !ev.Has(fsnotify.Write) {
 		return nil
 	}
@@ -402,28 +405,12 @@ func isMedia(name string) bool {
 	return !strings.HasPrefix(name, ".") && nameparse.Classify(name) == nameparse.KindVideo
 }
 
-func (w *watcher) touch(lib string) {
-	now := time.Now()
-	p := w.pending[lib]
-	if p == nil {
-		p = &pending{first: now}
-		w.pending[lib] = p
-	}
-	p.last = now
-}
-
-func (w *watcher) due(p *pending) time.Time {
-	quiet, limit := p.last.Add(w.opts.Quiet), p.first.Add(w.opts.MaxWait)
-	if limit.Before(quiet) {
-		return limit
-	}
-	return quiet
-}
+func (w *watcher) touch(lib string) { w.pending[lib] = time.Now() }
 
 func (w *watcher) nextDue() (time.Duration, bool) {
 	var next time.Time
-	for _, p := range w.pending {
-		if at := w.due(p); next.IsZero() || at.Before(next) {
+	for _, last := range w.pending {
+		if at := last.Add(w.opts.Quiet); next.IsZero() || at.Before(next) {
 			next = at
 		}
 	}
@@ -436,8 +423,8 @@ func (w *watcher) nextDue() (time.Duration, bool) {
 // flush vraagt een scan aan voor elke bibliotheek waarvan de rustperiode om is.
 func (w *watcher) flush(ctx context.Context) {
 	now := time.Now()
-	for lib, p := range w.pending {
-		if w.due(p).After(now) {
+	for lib, last := range w.pending {
+		if last.Add(w.opts.Quiet).After(now) {
 			continue
 		}
 		if w.opts.Trigger(ctx, lib) {
@@ -445,6 +432,6 @@ func (w *watcher) flush(ctx context.Context) {
 			continue
 		}
 		// Er kon geen scan bij. Opnieuw wachten, vanaf nu.
-		p.first, p.last = now, now
+		w.pending[lib] = now
 	}
 }

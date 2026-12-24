@@ -60,7 +60,7 @@ func TestNewMediaFileQueuesOneScanJobForItsLibrary(t *testing.T) {
 
 	runner := jobs.New(jobs.Options{Pool: pool, Logger: log})
 	opts := watchOptions(runner, store, []string{base}, 0, log)
-	opts.Quiet, opts.MaxWait = 100*time.Millisecond, 2*time.Second
+	opts.Quiet = 100 * time.Millisecond
 
 	// De wachter is klaar met opzetten zodra zijn eerste Roots-aanroep terug is
 	// en de watches liggen; die volgorde is binnen één goroutine vast.
@@ -122,6 +122,23 @@ func TestNewMediaFileQueuesOneScanJobForItsLibrary(t *testing.T) {
 	if count != 1 || library != watched.ID.String() || trigger != "schedule" {
 		t.Fatalf("scanjobs=%d library=%q trigger=%q, verwacht één job voor %s met trigger schedule",
 			count, library, trigger, watched.ID)
+	}
+
+	// Die geweigerde aanvraag is niet vergeten: zodra de eerste job weg is
+	// (hier: verwijderd, alsof de scan klaar is) komt er alsnog een ronde voor
+	// het tweede bestand, dat de eerste scan gemist kan hebben.
+	if _, err := pool.Exec(ctx, `DELETE FROM jobs WHERE kind = $1`, api.JobScanLibrary); err != nil {
+		t.Fatal(err)
+	}
+	deadline = time.Now().Add(5 * time.Second)
+	for {
+		if n, _, _ := scanJobs(); n == 1 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("de geweigerde aanvraag is na het vrijkomen van de wachtrij niet herhaald")
+		}
+		time.Sleep(20 * time.Millisecond)
 	}
 	cancel()
 	<-done
