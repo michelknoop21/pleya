@@ -3,7 +3,7 @@
 Datum: 22 december 2026, bijgewerkt op 23 december 2026 na de onafhankelijke review. Branch `claude/server-mediabestanden`. Roadmap: C-05.
 Bron van de rijen: [`K-security.md`](../pleya-server-rebaseline/K-security.md), hoofdstuk K.2 (29 rijen).
 
-**27 rijen zijn gedekt, 2 kunnen nog niet** (12 en 25: de functie bestaat niet). De matrix is dus nog niet volledig groen. De punten B1, B2 en B3, het quotum van rij 24 en de tekst van rij 7 zijn in dezelfde branch verwerkt. De onafhankelijke adversariële review van 23 december (0 Critical, 4 Important, 9 Minor) is verwerkt, samen met de merge van `main` (metadata golf 2, afleveringsgegevens, het titellogo); wat daarbij veranderde staat in [Na de review](#na-de-review-van-23-december). De controle van die verwerking door een andere stoel staat nog open.
+**27 rijen zijn gedekt, 2 kunnen nog niet** (12 en 25: de functie bestaat niet). De matrix is dus nog niet volledig groen. De punten B1, B2 en B3, het quotum van rij 24 en de tekst van rij 7 zijn in dezelfde branch verwerkt. De onafhankelijke adversariële review van 23 december (0 Critical, 4 Important, 9 Minor) is verwerkt, samen met de merge van `main` (metadata golf 2, afleveringsgegevens, het titellogo). De controle daarvan door een andere stoel (0 Critical, 3 Important, 6 Minor) is ook verwerkt, met het besluit van Michel over de omzetmap; wat daarbij veranderde staat in [Na de review](#na-de-review-van-23-december). De controle van die tweede verwerking staat nog open.
 
 Paden zonder voorvoegsel staan onder `pleya_server/internal/`, webpaden onder `pleya_web/`. "Gedekt" betekent dat de acceptatietest uit K.2 er staat. Tests zonder het woord **Nieuw** bestonden al en zijn gelezen, niet op naam geteld.
 
@@ -34,7 +34,7 @@ Paden zonder voorvoegsel staan onder `pleya_server/internal/`, webpaden onder `p
 | 21 | Promptinjectie | gedekt | `mcp/server_test.go`: `TestTransportGeneratedToolsAndHTTPBoundary` (titel "Ignore previous instructions" komt letterlijk terug); `api/mcp_security_test.go`: `TestMCPDiscoveryFollowsCurrentRoleAndTokenScope` (datagrens in elke beschrijving); `api/mcp_test.go`: `TestMCPReusesRolesAndRejectsSelfConfirmedAdministration`; **Nieuw:** `mcp/destructive_register_test.go`: `TestDestructiveToolsSelectTheirTargetByIDOnly` | Niets |
 | 22 | API-token te breed of te lang | gedekt | `api/api_tokens_test.go`: `TestAPITokenScopeCannotExceedTheRoleOfItsOwner`, `TestExpiredAPITokenIsRejected`, `TestRevokedAPITokenIsRejectedWithinTwoSeconds`, `TestAPITokenSecretIsStoredHashedOnly`, `TestAPITokenIsASessionThatCanAuthenticate` (90 dagen); `api/audit_test.go`: `TestAuditCoversEveryAdministrativeMutation`; **Nieuw:** `api/k2_matrix_test.go`: `TestEveryAdminMutationWritesExactlyOneAuditRow`; `api/backups_api_test.go`: `TestBackupIsMadeVerifiedAndListedForAnAdmin`, `TestRestoreNeedsTheExactConfirmationAndRunsInMaintenance`, `TestRestoreIsAuditedForAnAdminTheBackupDoesNotKnow` | Niets |
 | 23 | MCP als aanvalsoppervlak | gedekt | `api/mcp_test.go`: `TestMCPDisabledAndMissingCredentials`; `api/mcp_security_test.go`: `TestMCPDiscoveryFollowsCurrentRoleAndTokenScope`, `TestMCPRateLimitSharesPrincipalAndLeavesRESTAvailable` | Niets |
-| 24 | Transcoder | gedekt | `transcode/args_test.go`: `TestArgsRejectAnythingOutsideTheAllowedSet`, `TestInputPathAppearsOnlyAfterDashI`; `api/transcode_api_test.go`: `TestSessionRunsFFmpegWithTheFixedArguments`; `transcode/manager_test.go`: `TestSessionWithoutHeartbeatIsReaped` (grens in de test 2 s, de standaard van 60 s niet); `transcode/quota_test.go`: `TestQuotaRefusesANewSessionAndOnlyOldSubtitlesMakeRoom`, `TestQuotaStopsTheSessionThatOutgrowsIt`, `TestSessionLimitIsDecidedBeforeTheQuota`; `api/transcode_api_test.go`: `TestPlanAboveTheTranscodeQuotaIsStorageFull`; `config/config_test.go`: `TestTranscodeQuotaHasADefaultAndLimits` | De map kan tussen twee controles één ronde boven het quotum uitkomen; geen controle op de vrije schijfruimte; 507 op het afspeelplan staat nog niet in `openapi.yaml`; zie A2 |
+| 24 | Transcoder | gedekt | `transcode/args_test.go`: `TestArgsRejectAnythingOutsideTheAllowedSet`, `TestInputPathAppearsOnlyAfterDashI`; `api/transcode_api_test.go`: `TestSessionRunsFFmpegWithTheFixedArguments`; `transcode/manager_test.go`: `TestSessionWithoutHeartbeatIsReaped` (grens in de test 2 s, de standaard van 60 s niet); `transcode/quota_test.go`: `TestQuotaRefusesANewSessionAndOnlyOldSubtitlesMakeRoom`, `TestRunningSessionAboveTheQuotaKeepsServing`, `TestSessionStopsOnlyWhenTheDiskIsAlmostFull`, `TestTheSessionThatFillsTheDiskStopsFirst`, `TestWithoutGrowthTheYoungestSessionStopsFirst`, `TestFailedDiskMeasurementStopsNothingAndStartsNothing`, `TestTheJanitorGuardsTheDisk`, `TestDiskFloorFollowsTheSizeOfTheDisk`, `TestSessionLimitIsDecidedBeforeTheQuota`; `api/transcode_api_test.go`: `TestPlanAboveTheTranscodeQuotaIsStorageFull`, `TestPlanOnAnAlmostFullDiskIsStorageFull`; `cmd/pleya-server/mediabounds_test.go`: `TestTheTranscoderGetsTheDiskMeasurement`; `config/config_test.go`: `TestTranscodeQuotaHasADefaultAndLimits` | Het verbruik van de omzetmap is niet begrensd tot het quotum: een lopende sessie groeit erover; de schijf is wel bewaakt. 507 op het afspeelplan staat nog niet in `openapi.yaml`. Zie A2 |
 | 25 | Websocket | n.v.t. nu | Geen; er is geen websocketroute | Drie tests zodra S21 een websocket krijgt |
 | 26 | Back-upbestanden | gedekt | `backup/backup_test.go`: `TestBackupCarriesDumpAndConfigButNeverAReadableSecret` (0600); `api/backups_api_test.go`: `TestBackupIsMadeVerifiedAndListedForAnAdmin` (geen downloadroute, ook niet voor de owner) | Niets; K.2 volgt sinds vandaag DEC-162 (back-up en restore) |
 | 27 | Providerantwoord beschadigt de catalogus | gedekt | `metadata/tmdb_test.go`: `TestHTMLAnswerIsRejected`; `metadata/tmdb_ssrf_test.go`: `TestGroottegrenzenVanProviderantwoorden`, `TestAfbeeldingsverwijzingVerlaatDeVasteHostNiet`; **Nieuw:** `metadata/provider_damage_test.go`: `TestDamagedProviderAnswerLeavesMediaItemsAlone` (zeven antwoorden tot in de database), `TestProviderPathAsImageReferenceIsNeverStored`, `TestMegabyteEpisodeNameIsClipped`, `TestLongProviderTextIsClippedEverywhere`, `TestLongAlternativesAndSidecarTextAreClipped`, `TestUnstorableTextInProviderFactsDoesNotBlockTheTitle`, `TestProviderFactsAreLimitedAtTheStore`; `catalog/metadata_limits_test.go`: `TestClipCutsOnACharacterBoundary`, `TestEveryFieldOfMetadataDetailsIsLimited` (loopt de velden zelf af, dus een nieuw veld zonder grens maakt hem rood), `TestProviderFactsKeepWhatIsValidAndDropTheRest` | Niets |
@@ -84,7 +84,7 @@ Binnen video, ondertitel en afbeelding geldt de lijst van de hele soort, want ee
 
 **Bekend punt.** De server moet de mediamap zelf mogen lezen, niet alleen doorlopen. Mist dat leesrecht, dan is een bibliotheek eronder niet af te spelen; er wordt niets als verdwenen gemerkt.
 
-**Vóór de uitrol, mediamappen.** Controleer dat elke bibliotheekroot onder een pad uit `PLEYA_SERVER_MEDIA_DIRS` ligt (of, zonder die variabele, in `PLEYA_SERVER_LIBRARIES` staat) en dat een root die zelf mediamap is geen koppeling is. Na de uitrol staat een root die daar niet aan voldoet in het log als waarschuwing "bibliotheekroot ligt niet binnen een mediamap", en speelt er niets uit die bibliotheek tot de instelling klopt. Er gaat daarbij niets verloren: de rijen en de kijkstatus blijven staan.
+**Vóór de uitrol, mediamappen.** Controleer dat elke bibliotheekroot onder een pad uit `PLEYA_SERVER_MEDIA_DIRS` ligt (of, zonder die variabele, in `PLEYA_SERVER_LIBRARIES` staat) en dat een root die zelf mediamap is geen koppeling is. Ligt een root dieper dan het koppelpunt van de share, zet `PLEYA_SERVER_MEDIA_DIRS` dan op het koppelpunt zelf. Na de uitrol staat een root die daar niet aan voldoet in het log als waarschuwing "bibliotheekroot ligt niet binnen een mediamap", en speelt er niets uit die bibliotheek tot de instelling klopt. Er gaat daarbij niets verloren: de rijen en de kijkstatus blijven staan.
 
 **Vóór de uitrol, koppelingen.** De grens is de bibliotheek en niet de mount: ook een koppeling van de ene bibliotheek naar de andere valt weg. Koppelingen naar mappen werden al nooit bezocht. Deze opdracht leest alleen. Geef eerst de gemounte mediamap op en daarna de map van elke bibliotheek, als gebruiker die alles mag lezen:
 
@@ -122,17 +122,39 @@ De gegevens van metadata golf 2 lopen door dezelfde begrenzing: tagline 500 teke
 
 De eis is geschrapt, want hij beschermt niets wat niet al beschermd is. Een formulier op een vreemde site kan geen `Authorization`-header meesturen, en zonder bearer geeft elke beheerroute 401. De twee cookies zijn `SameSite=Strict`, gelden op een smal pad en geven geen identiteit; in cookiemodus controleert de server ook `Origin`. Het contract noemt 415 alleen bij het afspeelplan.
 
-### A2. Rij 24: quotum op de omzetmap
+### A2. Rij 24: de limiet van de omzetmap en de bewaking van de schijf
 
-Vraag 39 van de [vragenlijst](../pleya-server-rebaseline/VRAGENLIJST.md) is gebouwd: standaard 20 GB, instelbaar met `PLEYA_SERVER_TRANSCODE_QUOTA_GB` (2 tot en met 10000). Aan het quotum maken alleen ondertitels plaats die al even niet gebruikt zijn; daarna krijgt een nieuwe omzetting 507 `storage.full`. Een lopende sessie wijkt nooit voor een nieuwe, en direct play blijft werken.
+Vraag 39 van de [vragenlijst](../pleya-server-rebaseline/VRAGENLIJST.md) is gebouwd: standaard 20 GB, instelbaar met `PLEYA_SERVER_TRANSCODE_QUOTA_GB` (2 tot en met 10000).
 
-Het quotum geldt sinds de review ook tijdens het omzetten. De omzetter schrijft zo snel als de schijf toelaat en een sessie bewaart al haar segmenten, dus zonder grens bepaalt één lange film hoe vol de schijf raakt. Elke seconde telt de server de map. Komt die boven het quotum, dan wijken eerst weer de oude ondertitels en stopt daarna de grootste sessie, tot de map past. De grootste en niet de oudste, zodat een kleine sessie niet stopt om de lange film van een ander. De gestopte sessie staat in `transcode_sessions` als gestopt met de reden erbij; haar bestanden geven daarna 404, zoals bij elke sessie die er niet meer is. Een nieuw afspeelplan begint een nieuwe sessie, met `start_position_ms` vanaf de positie van de kijker. Of de app en de webclient dat na een gestopte sessie uit zichzelf doen, is niet getoetst.
+**Besluit van Michel, 23 december 2026.** De review liet zien dat een limiet die alleen bij de start telt de schijf niet beschermt, en dat een limiet die ook lopende sessies stopt een grote film onkijkbaar maakt. Uit drie voorgelegde mogelijkheden koos Michel "alleen bij volle schijf": een film die speelt wordt niet gestopt door de limiet. Alleen als de schijf zelf bijna vol is, stopt de server het omzetten, zodat de server en de database blijven werken. Nieuwe sessies worden boven de limiet wel geweigerd. Dat sluit aan op zijn antwoord op vraag 39 (cachebeheer beschermt actieve sessies).
 
-**Dit wijkt in één geval af van vraag 39** ("cachebeheer beschermt actieve sessies"): een actieve sessie die zelf de map over het quotum duwt, stopt. Dat is een keuze voor de schijf boven de sessie en vraagt een bevestiging van Michel. Het gevolg voor de beheerder: het quotum moet minstens zo groot zijn als het grootste bestand dat zonder onderbreking geremuxt moet kunnen worden, want een remux wordt ongeveer zo groot als zijn bron.
+Wat de server doet:
+
+- **De limiet geldt voor wat erbij komt.** Staat de map aan de limiet, dan maken alleen ondertitels plaats die al even niet gebruikt zijn; daarna krijgt een nieuwe omzetting 507 `storage.full`. Direct play blijft werken.
+- **Een lopende sessie stopt niet om de limiet.** Ze kan de map over de limiet laten groeien; een remux wordt ongeveer zo groot als zijn bron. Zolang de map boven de limiet staat, begint er niets nieuws.
+- **De schijf is bewaakt.** Elke seconde meet de server de vrije ruimte van het bestandssysteem onder de omzetmap. De ondergrens is 5% van die schijf, minstens 1 GiB en hooguit 5 GiB. Komt de vrije ruimte eronder, dan wijken eerst de oude ondertitels en stoppen daarna sessies, tot er weer genoeg vrij is.
+- **Na een stop begint er niet meteen weer iets.** Een nieuwe omzetting begint pas als er twee keer de ondergrens vrij is; tot dan krijgt ze 507 `storage.full`. Anders begon dezelfde film opnieuw in de ruimte die zijn eigen opruimen net vrijmaakte.
+- **Een meting die faalt stopt niets.** Een lopende sessie stopt alleen op een gemeten tekort. Zonder meting begint er wel niets nieuws (507), en het log meldt de storing één keer.
+
+**De ondergrens en waarom.** Tussen de meting en het werkelijke stoppen schrijft de omzetter door: één ronde van een seconde, plus het afsluiten van ffmpeg (tot 5 s). De ondergrens moet dat dekken. 5 GiB dekt het tot ruim 800 MB per seconde. Op een kleine schijf zou een vaste 5 GiB het omzetten onmogelijk maken; daar is het 5% met 1 GiB als bodem. Het is geen instelling: wie meer marge wil, geeft de omzetmap een eigen schijf.
+
+**Welke sessie stopt eerst.** De sessie die sinds de vorige meting het meest groeide, en bij gelijke groei de jongste. Dat is de sessie die de schijf op dat moment vult. Stoppen op grootte zou een lange film kunnen treffen die allang klaar is met omzetten, van een ander dan wie de schijf vol schrijft. Het gevolg dat blijft: schrijven twee sessies tegelijk even hard, dan stopt de jongste, ook als de oudste al meer ruimte innam; en vult iets anders de schijf (een back-up bijvoorbeeld), dan stoppen sessies die er niets aan kunnen doen, de jongste eerst. De groei wordt gemeten vanaf het moment dat de vrije ruimte onder twee keer de ondergrens komt; bij de allereerste meting telt alles wat een sessie al inneemt als groei.
+
+**Wat dit wel en niet afdekt.**
+
+- Wel: de schijf van de omzetmap loopt niet vol door het omzetten, ook niet als de limiet groter is ingesteld dan de schijf.
+- Niet: het verbruik van de omzetmap is niet begrensd tot de limiet. Wat andere schrijvers op dezelfde schijf overhouden (de database, back-ups) is de ondergrens, niet "de schijf min 20 GB". Geef de omzetmap bij voorkeur een eigen schijf of volume.
+- Niet: een film waarvan de omzetting niet op de schijf past, speelt niet uit via omzetten. De sessie stopt bij de ondergrens en een nieuwe begint pas als er weer ruimte is.
+- Een lid met een lange omzetting kan de map boven de limiet houden; anderen kunnen dan zolang geen omzetting beginnen (direct play wel). De sessiegrens deed dat al.
+- Op een bestandssysteem met eigen quota of een aparte ruimte voor metadata kan de gemelde vrije ruimte afwijken van wat er werkelijk nog past.
+- De map voor uitgepakte ondertitels (hooguit 512 MiB) valt buiten de bewaking van de start; onder de ondergrens wijken de oude als eerste.
+
+Een gestopte sessie staat in `transcode_sessions` als gestopt met de reden erbij, als ffmpeg nog liep; was het omzetten al klaar, dan stond ze al als klaar vastgelegd en blijft dat zo. Haar bestanden geven daarna 404, zoals bij elke sessie die er niet meer is. Of de app en de webclient daarna uit zichzelf een nieuw afspeelplan vragen, en hoe ze 507 daar tonen, is niet getoetst.
 
 - Het contract hoefde niet te wijzigen: protocol 17g zegt dat `storage.full` geldt op elk endpoint dat niet kan schrijven. De lijst van antwoorden bij het afspeelplan in `openapi.yaml` noemt 507 niet; dat gold al voor een echt volle schijf en vraagt bij een volgend venster een regel.
-- De grens is het quotum plus wat er in één ronde van een seconde bij komt. Twee gelijktijdige starts kunnen allebei nog net passen. Er is geen controle op de vrije ruimte van de schijf: het quotum moet zelf op de schijf passen.
+- Twee gelijktijdige starts kunnen allebei nog net onder de limiet passen.
 - Is de omzetter vol, dan is het antwoord "bezet" zonder dat de map eerst geteld wordt.
+- Buiten Linux en macOS is de vrije ruimte niet te meten; daar begint dus geen omzetting. Zie [Platform](#platform).
 
 ## Tekst van K.2 aangepast
 
@@ -140,7 +162,7 @@ Het quotum geldt sinds de review ook tijdens het omzetten. De omzetter schrijft 
 - Rij 7: de eis op `Content-Type` en de 415 zijn weg, zie A1.
 - Rij 10: een root die als koppeling de mount verlaat wordt geweigerd, en hetzelfde geldt voor elk bestand daarbinnen.
 - Rij 17: 30 achter elkaar per sessie in plaats van 20 per tokenhash, volgens DEC-189 (venster voor 429 op refresh).
-- Rij 24: een lopende sessie wijkt niet voor een nieuwe (vraag 39), maar het quotum geldt ook tijdens het omzetten: boven het quotum stopt de grootste sessie, in plaats van "oudste sessie eerst weg". Zie A2.
+- Rij 24: het quotum weigert nieuwe sessies en stopt geen lopende; een lopende sessie stopt alleen als de schijf van de omzetmap bijna vol is, in plaats van "oudste sessie eerst weg" (vraag 39 en het besluit van 23 december 2026). Zie A2.
 - Rij 10, na de review: een root buiten elke mediamap wordt niet geopend, en een root die zelf de mediamap is mag geen koppeling zijn.
 - Rij 26: geen downloadroute voor welke rol ook, volgens DEC-162 (back-up en restore).
 - Rij 27: te lange tekst wordt ingekort opgeslagen; een antwoord dat niet te lezen of te koppelen is wijzigt niets.
@@ -151,6 +173,7 @@ Ondersteund is Linux; de container is het product. De code bouwt ook voor macOS 
 
 - **macOS.** ffmpeg en ffprobe krijgen het geopende bestand als `/dev/fd/3`. Dat is dezelfde descriptor en deelt dus zijn leespositie met de server, waar Linux via `/proc/self/fd/3` een eigen leespositie geeft. De grens zelf is dezelfde: het programma krijgt het geopende bestand en nooit het pad. Bruikbaar voor ontwikkeling, niet gemeten als productieplatform.
 - **Windows.** Niet ondersteund. De vergelijking van een root met de mediamappen rekent met `/`, dus wordt daar elke root geweigerd die niet zelf de mediamap is. Een descriptor doorgeven aan ffmpeg werkt er niet, dus analyse en omzetting mislukken. De server faalt daar dicht; er is geen weigering bij het opstarten.
+- **Vrije schijfruimte (rij 24).** Gemeten met `statfs` op Linux en macOS. Elders bouwt de code, maar is er geen meting: daar begint geen omzetting.
 - **Artworkcache.** Op Linux, macOS en de BSD's schrijft de cache via descriptors (`cache_io_unix.go`); elders staat de eenvoudigere variant op naam (`cache_io_other.go`). Dat gaat over de eigen cachemap van de server, niet over de mediashare.
 - De meting "nul stat-aanroepen buiten de mounts" (rij 10) bestaat alleen op Linux en leunt op de atime. Zonder atime slaat de test lokaal over; in CI is dat een fout, zodat de rij daar niet stil onbewezen blijft.
 
@@ -162,21 +185,32 @@ De onafhankelijke review gaf 0 Critical, 4 Important en 9 Minor. Verwerkt:
 | --- | --- | --- |
 | Important 1 | De mediamap is de buitengrens en faalt dicht; een root die zelf mediamap is mag geen koppeling zijn; opstartwaarschuwing per geweigerde root; de bedrading in `main` is bewaakt | `TestRootThatIsTheMountMayNotBeALink`, `TestRootOutsideEveryMountIsRefused`, `TestEveryMediaReaderGetsTheMounts` |
 | Important 2 | De cachemap is een grens en een cachenaam is een kale bestandsnaam, bij leveren en bij opruimen | `TestProviderArtworkStaysInsideTheCache`, `TestCacheRowNeverRemovesAFileOutsideTheCache`, `TestCacheFileNameAcceptsOnlyABareName` |
-| Important 3 | Het quotum geldt ook tijdens het omzetten | `TestQuotaStopsTheSessionThatOutgrowsIt` |
+| Important 3 | Eerste ronde: het quotum gold ook tijdens het omzetten. Tweede ronde, na het besluit van Michel: het quotum stopt geen lopende sessie; de schijf van de omzetmap is bewaakt. Zie A2 | `TestRunningSessionAboveTheQuotaKeepsServing`, `TestSessionStopsOnlyWhenTheDiskIsAlmostFull`, `TestTheSessionThatFillsTheDiskStopsFirst`, `TestFailedDiskMeasurementStopsNothingAndStartsNothing`, `TestPlanOnAnAlmostFullDiskIsStorageFull` |
 | Important 4 | De gegevens van golf 2, het logo, het portret en de afleveringsgegevens lopen door de begrenzing van B3 | `TestEveryFieldOfMetadataDetailsIsLimited`, `TestUnstorableTextInProviderFactsDoesNotBlockTheTitle`, `TestProviderFactsAreLimitedAtTheStore` |
 | Minor 1 | Het bibliotheekrecht wordt getoetst vóór de melding dat een versie uit meer bestanden bestaat | `TestMultifileVersionIsNotFoundWithoutLibraryAccess` |
-| Minor 2 | De zin over "één opening" zegt nu wat waar is; zie open punten | geen |
+| Minor 2 | De zin over "één opening" zegt nu wat waar is; een root die de server niet opent wordt bij de periodieke meting ook niet meer gemeten; de rest staat bij de open punten | `TestEveryMediaReaderGetsTheMounts` (deel "meting") |
 | Minor 3 | Platformverschillen beschreven, zie hierboven | geen |
 | Minor 4 | De atime-test is in CI rood in plaats van overgeslagen | `TestRefusedRootIsNeverLookedUpOnDisk` |
 | Minor 6 | Logregel met de beheerder vóór de restore; auditregel bij "bezet" en bij een gestrande voorbereiding | geen eigen test; de bestaande back-uptests zijn groen |
 | Minor 7 | Eerst de sessiegrens, dan pas de map tellen | `TestSessionLimitIsDecidedBeforeTheQuota` |
 | Minor 8 | De formaattest heet naar wat hij bewijst en kent elke programmastart; er is een API-test voor een bestandsrij die uit de root klimt; de bedrading en de veldenlijst zijn bewaakt | `TestEveryProgramStartIsKnownAndEveryMediaInputIsLimited`, `TestDatabaseRowThatClimbsOutOfTheRootServesNothing` |
 
+De tweede controle (0 Critical, 3 Important, 6 Minor) ging vooral over Important 3. Verwerkt:
+
+| Punt | Wat er nu geldt | Test |
+| --- | --- | --- |
+| De keuze van de sessie die stopt | De sessie die de schijf nu vult, niet de grootste; zie A2 | `TestTheSessionThatFillsTheDiskStopsFirst`, `TestWithoutGrowthTheYoungestSessionStopsFirst` |
+| Een grote remux bij de standaardlimiet | De limiet stopt geen lopende sessie meer (besluit van Michel) | `TestRunningSessionAboveTheQuotaKeepsServing` |
+| Een test die van schrijfsnelheid en de klok afhing | Vervangen: de tests sturen de meting zelf en draaien de ronden zelf | de tests van rij 24 |
+| De opstartwaarschuwing | Twee meldingen, elk met het advies dat bij het geval hoort | `TestEveryMediaReaderGetsTheMounts` (twee delen "opstartmelding") |
+| Documentzinnen | A2 herschreven; de aanspreekvorm in `.env.example` gelijkgetrokken | geen |
+
 ### Open punten na de review
 
-- **Vraag 39 en het quotum tijdens het omzetten** (Important 3): bevestiging van Michel, zie A2.
-- **507 op het afspeelplan staat niet in `openapi.yaml`** (Minor 5). Het contract is bevroren; hoofdstuk 17g van het protocol dekt de code. Bij het eerstvolgende protocolvenster hoort er een regel bij `POST /playback/plan`, en een controle dat de app en de webclient 507 daar als "geen ruimte" tonen. Dat is niet getoetst.
-- **De meting van een root en de toets op verdwenen bestanden** (Minor 2) lopen op naam en niet via `mediafile`. Ze lezen geen inhoud en zijn alleen voor beheer; de meting maakt in een schrijfbare root een leeg proefbestand en wist het meteen. Ze volgen daarbij koppelingen. Ombouwen naar `os.Root` is een eigen wijziging met een eigen test en is niet gedaan.
+- **De mappen boven een root die zelf mediamap is.** De server bewaakt alles onder een mediamap, niet de mappen erboven. Ligt een root dieper dan het koppelpunt van de share, dan hoort `PLEYA_SERVER_MEDIA_DIRS` op het koppelpunt zelf te staan; dan valt ook het pad naar de root onder de bewaking. Zo staat het in `.env.example` en bij de controle vóór de uitrol. De server dwingt dit niet af: hij kan niet weten waar een share begint, en een toets op elk deel van het pad zou gewone opstellingen weigeren waar een map boven de share een koppeling is.
+- **De oorzaak onder rij 24** is niet weggenomen: de omzetter schrijft zo snel als de schijf toelaat en bewaart alle segmenten. Remmen tot rond afspeelsnelheid of segmenten achter de kijkpositie wissen is een eigen wijziging.
+- **507 op het afspeelplan staat niet in `openapi.yaml`** (Minor 5). Het contract is bevroren; hoofdstuk 17g van het protocol dekt de code. Bij het eerstvolgende protocolvenster hoort er een regel bij `POST /playback/plan`, en een controle dat de app en de webclient 507 daar als "geen ruimte" tonen en na een gestopte sessie (404 op haar bestanden) opnieuw plannen. Dat is niet getoetst.
+- **De meting van een root en de toets op verdwenen bestanden** (Minor 2) lopen nog niet via `mediafile`. Ze lezen geen inhoud en zijn alleen voor beheer. De periodieke meting slaat een root over die de server niet opent; de meting bij het aanmaken van een bibliotheek en in de lijst van opslagroots is nog niet omgebouwd. Dat volgt als eigen wijziging met een eigen test.
 - **Scanregels voor koppelingen die een bibliotheek verlaten** (Minor 9): elke ronde telt elk zulk pad opnieuw als scanfout met een logregel, ook als het geen media is. Dat is ruis en geen lek; begrenzen (één keer per pad per start) is niet gedaan.
 - **Een CHECK op `provider_artwork.file_name`** hoort in een nieuwe migratie bij een volgend venster; de code toetst de naam nu zelf.
 - **Niet gemeten:** macOS en Windows in werking, echte mounts (SMB, NFS, FUSE) en het gedrag van `os.Root` daarop, en de NAS.
@@ -200,7 +234,9 @@ De onafhankelijke review gaf 0 Critical, 4 Important en 9 Minor. Verwerkt:
 | 21 | titelveld bij `deleteLibrary`; vrije tekst in het pad | beide gemeld |
 | 22 | dubbele regel; regel weg; elk van de drie back-upregels; id's in `detail` | elk rood |
 | 24 | quotum; foutcode; ondertitels laten wijken | geen weigering; 502 in plaats van 507; weigering terwijl er plaats te maken is |
-| 24 | na de review: de controle tijdens het omzetten; de sessiegrens vóór het tellen | de map groeit in 8 s tot bijna vier keer het quotum; "vol" in plaats van "bezet" |
+| 24 | na de review: de sessiegrens vóór het tellen | "vol" in plaats van "bezet" |
+| 24 | na het besluit van 23 december: het quotum stopt toch een lopende sessie; er stopt niets onder de ondergrens; de start zonder toets op de schijf; de start zonder marge; een mislukte meting stopt een sessie of laat er een beginnen; de grootste of de jongste eerst in plaats van de sessie die groeit; de janitor roept de bewaking niet aan; `main` geeft de meting niet door | elk rood |
+| 10 | na de tweede controle: de periodieke meting slaat een geweigerde root niet over; één opstartmelding voor beide gevallen | elk rood |
 | 10 | na de review: weigering van een root buiten de mediamappen en van een root die zelf mediamap en koppeling is; de mediamappen bij catalogus, scanner en `.nfo` in `main`; de naamtoets op een cachebestand bij leveren en bij opruimen; het recht vóór de melding over meer bestanden | elk rood |
 | 27 | na de review: de begrenzing van de gegevens van golf 2, het titellogo, het portret en de afleveringsgegevens | de veldentest noemt elk onbegrensd veld; een titel met een niet op te slaan teken blijft op mislukt staan |
 | 27 | eerste zoektreffer wint; fout telt als leeg antwoord; padcontrole weg; geen grens; snede op bytes | alle vijf rood |
