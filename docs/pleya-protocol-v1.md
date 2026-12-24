@@ -3249,7 +3249,7 @@ De alerttekst en de willekeurige aflever-ID bevatten geen titel of
 bibliotheeknaam. Een intrekking verwijdert wachtende afleveringen bij Pleya.
 De server laat APNs een niet-bezorgde alert hooguit een uur bewaren, en nooit
 langer dan de 24 uur waarin de server zelf een levering nog aanbiedt
-(DEC-XXX (bewaartijd push) in `docs/DECISIONS.md`).
+(DEC-228 (bewaartijd push) in `docs/DECISIONS.md`).
 Nieuwe titels die tegelijk klaarstaan gaan per registratie als één alert, en
 een latere alert vervangt de vorige op het toestel.
 Een opt-out of rechtenwijziging die binnenkomt terwijl de server een alert aan

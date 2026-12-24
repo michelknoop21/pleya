@@ -888,7 +888,7 @@ Dit voorkomt duizenden losse metadatarequests bij een grote catalogus.
 
 Verder kijken wijkt hiervan af: komt een soort (film, serie, seizoen, aflevering) van meer dan één
 server, dan worden de nummers van al die items opgezocht, ook als de titels verschillen. Een
-sessiecache en een tijdgrens houden dat betaalbaar (DEC-XXX, De titel beslist in de gedeelde
+sessiecache en een tijdgrens houden dat betaalbaar (DEC-224, De titel beslist in de gedeelde
 identiteitsketen niet meer of twee kopieën vergeleken worden).
 
 ### 11.3 Identity tokens
@@ -970,7 +970,7 @@ afleveringen met ver uiteenlopende datums komen niet op één kaart, tenzij bewe
 Ook binnen een gelijk seizoen kan één nummer twee afleveringen zijn. `matchEpisodes` vergelijkt daarom
 de nummers van de aflevering zelf en dan de datums, en `SourceEpisodes.match` ziet in de lijsten of een
 aflevering daar onder een ander nummer staat. Is het een andere, dan doet die bron voor die aflevering
-niet mee; is er geen bewijs, dan geldt het nummer. Zie DEC-XXX (Een aflevering koppelt op haar eigen
+niet mee; is er geen bewijs, dan geldt het nummer. Zie DEC-220 (Een aflevering koppelt op haar eigen
 bewijs, het nummer is de terugval).
 
 ### 11.9 Stable group IDs
@@ -2424,12 +2424,12 @@ bundel- en repositoryhardening is en geen resterend productgedrag.
   worden nergens getekend: `pleya_lettering.png` (~0,7 MB) en `pleya_mark.png` (~1,3 MB) zijn
   generatorinvoer, en `pleya_wordmark.png` (~0,6 MB) bestaat voor consumenten buiten de app, zoals de
   site. Samen zo'n 2,6 MB die op iedere target meereist zonder ooit gelezen te worden.
-  [DEC-076](../DECISIONS.md#dec-076) benoemt dat voor de mark al en laat het bewust staan.
+  [DEC-076](DECISIONS.md#dec-076) benoemt dat voor de mark al en laat het bewust staan.
   Bij het oppakken: de broninvoer uit de runtime-assetboom halen (bijvoorbeeld naar
   `tools/branding/sources/`), de generator meeverhuizen, en **bewijzen** dat de gebouwde bundel ze
   niet meer bevat. Voorwaarde: geen enkele visuele uitvoer verandert — de gegenereerde assets blijven
   pixel voor pixel gelijk, wat met `gen_brand_assets.py` te controleren is omdat die alleen schrijft
-  als de tekening verandert ([DEC-079](../DECISIONS.md#dec-079)).
+  als de tekening verandert ([DEC-079](DECISIONS.md#dec-079)).
 
 ---
 
