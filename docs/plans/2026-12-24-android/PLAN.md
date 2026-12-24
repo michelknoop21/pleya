@@ -3,8 +3,9 @@
 Roadmap: A-27. Opdracht van Michel, 24 december 2026: "Doe maar een plan om die helemaal bij
 tewerken tot aan de build op de afgesproken download locatie".
 
-**Stand van dit document:** voorstel. Bouwen begint na Michels akkoord. Gelezen op `main`
-`4e96d2cee`; er is niets gebouwd en niets op een toestel gezien.
+**Stand van dit document:** goedgekeurd door Michel op 24 december 2026, ook de volgorde onder
+"Plaats in de roadmap". Gelezen op `main` `4e96d2cee`; bij het schrijven was er niets gebouwd en niets
+op een toestel gezien.
 
 ## Doel
 
@@ -130,8 +131,8 @@ instellingen kwijt. Het oude bestand terugzetten op de pagina helpt alleen wie n
   elkaar. De eerste is AN-13, dan fase 1, 3 en 2.
 - **Wat ervoor wijkt:** de speler (A-11 en A-12) en de restpunten van A-09 schuiven op tot fase 1
   tot en met 3 klaar zijn. A-03 en A-04 zijn al gemerged. Het bewijs dat voor A-02 nog open staat
-  loopt gewoon door en gaat voor als het een fout oplevert, net als elke hotfix. Akkoord op dit plan
-  is akkoord op die volgorde.
+  loopt gewoon door en gaat voor als het een fout oplevert, net als elke hotfix. Michel ging op
+  24 december 2026 met die volgorde akkoord.
 - **Afhankelijk van:** niets van Pleya Server, dus niet van bundel 2 of 3. Wel van het sleutelbestand.
 - **Verhouding tot REG-01:** AN-13 vult de rijen voor Android en Android TV; de rest van REG-01 blijft.
 
