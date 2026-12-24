@@ -10,6 +10,10 @@ Ze werkt verder volgens de prompts van [bundel 2](bundel-2-server-pariteit.md) e
 Roadmap: C-08, A-26, A-12 (bundel 2) en C-05 (S2.15), A-21 (bundel 3). Zet je Mac aan en ontgrendeld
 en plak alles onder de lijn in een nieuwe Claude Code-sessie in je Pleya-map.
 
+**Plak hem op zijn vroegst op 25 december 2026, na 04:00.** Je echte server staat sinds 24 december op
+bundel 1. De eerste nachtelijke back-up van die versie komt die nacht om 03:30. Eerder plakken kan
+geen kwaad, maar dan wordt er niets uitgerold.
+
 Wat je vooraf moet weten:
 
 1. **Je echte server wordt bijgewerkt terwijl je er niet bij bent.** Gaat het mis voordat de database
@@ -58,7 +62,7 @@ Vooraf gegeven, met naam:
 | B2 stap 5.2: mag een kopie van de back-up naar de testserver | Ja. |
 | B2 stap 10, de alinea over stap 8: het appbewijs ontbreekt | Ja, ga door. Stap 8 is een kijkstap; zet wat ontbreekt als open rij in het verslag. |
 | B2 stap 10.4 en B3 stap 6.3: akkoord op de uitrol | Ja, als alles daarvoor geslaagd is. Zet wat je mij zou vertellen in het verslag. |
-| B2 stap 10.2 en B3 stap 6.2: kijkt er iemand | Vraag het niet. Tel alleen lezend op de echte database de rijen in `transcode_sessions` met `state` `running` en de rijen in `watch_states` met `updated_at` in de laatste tien minuten. Beide 0: door. Anders elke tien minuten opnieuw, hooguit twee uur; daarna niet uitrollen. |
+| B2 stap 10.2 en B3 stap 6.2: kijkt er iemand | Vraag het niet. Tel alleen lezend op de echte database de rijen in `transcode_sessions` met `state` `running`, de rijen in `stream_sessions` met `last_used_at` in de laatste tien minuten (direct afspelen) en de rijen in `watch_states` met `updated_at` in de laatste tien minuten. Alle drie 0: door. Anders elke tien minuten opnieuw, hooguit twee uur; daarna niet uitrollen. |
 | B2 stap 10.5 en B3 stap 6.4: werken Pleya Web en de app normaal | Sla over; blijft open. De andere controles van die punten blijven. |
 
 Niet vooraf gegeven, dus nee of stop:
@@ -92,7 +96,9 @@ Voor bundel 2 telt het zo:
   volgende begint: geslaagd op de testserver, een geldige nachtelijke back-up, een geslaagde
   hersteltest van een kopie van die back-up op de testserver, de controles vooraf, de uitrol, de
   controles achteraf. Mislukt een stap, dan rol je niet uit.
-- Op de echte server lees je alleen, tot de uitrol zelf. Verboden, wat er ook gebeurt: zoeken naar een
+- Op de echte server lees je alleen, tot de uitrol zelf. Wat B2 stap 10.1 en 10.3 en B3 stap 6.1 vlak
+  daarvoor voorschrijven mag wel: de draaiende image bewaren en kopieën van de back-up, de
+  composebestanden en `.env` apart zetten. Verboden, wat er ook gebeurt: zoeken naar een
   inlog of token van mij; een gebruiker, beheerder, sessie of token in de database van de echte server
   zetten of wijzigen; zelf een token ondertekenen; de back-uptijd of een andere instelling van de
   echte server wijzigen; de echte server herstarten om een back-up uit te lokken; een eigen dump als
@@ -153,33 +159,21 @@ inlog van een beheerder. De server maakt elke nacht zelf een back-up. Die gebrui
 
 1. De stand controleren: testserver schema 42 en gezond; echte server schema 40 en gezond, of, in een
    tweede ronde, schema 42 met bundel 2 erop. Staat bundel 2 al op de echte server, ga dan naar punt
-   5. Wijkt het anders af, schrijf op wat je zag en doe alleen wat daar niet van afhangt.
-2. Uitzoeken, alleen lezend op de testserver, waarom geen van de 338 gewone afleveringen een id of
-   datum heeft en de volgende poging pas op 28 december staat. Forceer geen nieuwe ronde. Schrijf op
-   wat je vond. Is het een fout in bundel 2 zelf die op de echte server gegevens kan beschadigen, rol
-   dan niet uit.
-3. Meten wat het verslag als niet gemeten noemt en zonder mij kan: wat een beperkte gebruiker te zien
-   krijgt, en de producenten. Alleen op de testserver, met de testgebruikers die er al zijn. Volgens
-   het verslag is er daar maar één; is er geen beperkte gebruiker, noteer dat deel dan als niet kunnen
-   meten.
-4. Bundel 2: de proef met een kopie van de nachtelijke back-up op de testserver (B2 stap 5, volgens
+   3. Wijkt het anders af, schrijf op wat je zag en doe alleen wat daar niet van afhangt.
+2. Bundel 2: de proef met een kopie van de nachtelijke back-up op de testserver (B2 stap 5, volgens
    "De back-up"), en daarna de uitrol op de echte server (B2 stap 10) met de controles van stap 2a
    ervoor en erna. Stap 11 is alleen kijken op mijn toestellen: die sla je over en blijft open.
-5. Bundel 3: de voorbereiding (B3 stap 1), de controles op de NAS (stap 2), de testserver (stap 3 tot
+3. Bundel 3: de voorbereiding (B3 stap 1), de controles op de NAS (stap 2), de testserver (stap 3 tot
    en met 5), en daarna de echte server (stap 6) als er een geldige back-up van na bundel 2 is. De
    twee proeven met mijn iPhone (stap 7) sla je over.
-6. De notities van build 473 herstellen op de branch van PR #798. De testtips vragen testers om
-   labels, bitrate en grootte te controleren, maar die gegevens komen pas met bundel 2 op de server.
-   Laat die tips staan als bundel 2 nu op de echte server draait, en haal ze anders weg. Haal de zin
-   "Do not mark anything watched or play a duplicated title just to test linking" eruit. Zet erbij dat
-   de Mac met 473 ook alles van 471 en 472 krijgt; controleer dat eerst (`git merge-base
-   --is-ancestor` van de bronnen van 471 en 472 tegen de bron van 473) en laat de zin weg als het niet
-   klopt. Verander verder niets aan `docs/RELEASES.md`. Zet de oude en de nieuwe tekst in het verslag.
-   Zet daarna de TestFlight-tekst van 473 opnieuw voor iOS, tvOS en macOS en lees hem terug.
-7. Het verslag aanvullen op de branch van PR #798 en voor bundel 3 een eigen verslag volgens B3 stap
+4. Het verslag aanvullen op de branch van PR #798 en voor bundel 3 een eigen verslag volgens B3 stap
    8. Zet bovenaan een lijst "Open, wacht op Michel": kijken op de Mac tegen de testserver, ondertitels
    op de Apple TV, kijken en afspelen na de uitrol, de twee meldingenproeven, en wat er verder open
    bleef. Staat er nog iets tijdelijks op de NAS, dan staat dat daar als eerste.
+
+Al gedaan op 24 december, dus niet opnieuw: de notities van build 473, de vraag waarom 338
+afleveringen nog geen nummer of datum hebben (die serie wacht op haar geplande herhaling van 28
+december; geen teken van beschadigde gegevens), en de producenten. Forceer geen nieuwe ronde.
 
 Maak per onderdeel duidelijk wat geautomatiseerd getest is en wat niet gecontroleerd kon worden. Merge
 niets. Schrijf in het Nederlands, kort en in gewone taal.
