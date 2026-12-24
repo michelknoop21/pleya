@@ -69,10 +69,9 @@ Available to internal TestFlight testers on iPhone, iPad, Apple TV and Mac.
   episode facts, per-user watched episode counts and safer media-file access. These
   server-side changes require a compatible updated Pleya Server. The app build does not
   automatically update your server.
-- Try a Pleya Server title with multiple versions or sources. Check the video labels,
-  bitrate and file size where they are displayed, the preselected source, and whether
-  the same episode or Special is shown with both servers. Do not mark anything watched
-  or play a duplicated title just to test linking.
+- The server update is not yet deployed to the production server. The new video labels,
+  bitrate, file-size and episode-linking checks require an updated Pleya Server.
+- On Mac, build 473 also includes all the changes from builds 471 and 472.
 - On Apple TV, try a normal text subtitle and a text subtitle converted to ASS at Small,
   Medium and Large, including full screen and zoom. Intentionally styled ASS subtitles
   retain their own styling. Physical device verification is still open.
