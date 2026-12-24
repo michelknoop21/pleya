@@ -24,8 +24,11 @@ import '../services/base_shared_preferences_service.dart';
 import '../services/pleya_push_notifications.dart';
 import '../services/seerr/seerr_client.dart';
 import '../services/seerr/seerr_constants.dart';
+import '../services/android_update_check.dart';
 import '../services/update_service.dart';
 import '../utils/app_logger.dart';
+import '../utils/snackbar_helper.dart';
+import '../utils/update_dialog.dart';
 import '../utils/global_key_utils.dart';
 import '../utils/media_navigation_helper.dart';
 import '../widgets/focused_scroll_scaffold.dart';
@@ -293,11 +296,20 @@ class _PleyaNotificationsScreenState extends State<PleyaNotificationsScreen> {
         at: date!,
         title: t.pleyaNotifications.version(version: update?['latestVersion'] as String? ?? ''),
         subtitle: _label(_Category.app),
-        open: uri?.scheme == 'https' && uri?.host == 'github.com'
-            ? () => unawaited(launchUrl(uri!, mode: LaunchMode.externalApplication))
-            : null,
+        open: switch (uri) {
+          final page? when page == AndroidUpdateCheck.installPage => () => unawaited(_openInstallPage(page)),
+          final page? when page.scheme == 'https' && page.host == 'github.com' => () => unawaited(
+            launchUrl(page, mode: LaunchMode.externalApplication),
+          ),
+          _ => null,
+        },
       ),
     ];
+  }
+
+  Future<void> _openInstallPage(Uri page) async {
+    if (await openInBrowser(page) || !mounted) return;
+    showErrorSnackBar(context, t.update.openDownloadPageFailed(address: '${page.host}${page.path}'));
   }
 
   Future<void> _load() async {
