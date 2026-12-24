@@ -142,5 +142,7 @@ Klaar als `pleya.app/install` de nieuwe APK geeft, die met dezelfde sleutel is o
 twee toestellen van Michel over de oude heen is geïnstalleerd, en in `docs/RELEASES.md` staat. De
 uitgebreide toestelronde blijft daarna open.
 
-Unified impact: AN-2, AN-6 en AN-7 raken gedeelde schermen; iOS en tvOS mogen niet veranderen en
-houden hun bestaande tests.
+Unified impact: AN-2, AN-6 en AN-7 raken gedeelde schermen; iOS en tvOS veranderen niet,
+behalve benoemde fouten die op beide tv's zitten, en houden hun bestaande tests. Die uitzondering is na
+het akkoord van 24 december toegevoegd en ligt als K9 in de [dekkingskaart](DEKKINGSKAART.md) nog bij
+Michel.

@@ -30,9 +30,9 @@ Die tests zijn niet bewaard; de bouwer maakt ze opnieuw als blijvende test.
 | Oordeel | Android TV | Telefoon en tablet | Techniek | Samen |
 | --- | --- | --- | --- | --- |
 | gelijk | 2 | 4 | 5 | 11 |
-| Android moet mee | 5 | 3 | 0 | 8 |
+| Android moet mee | 4 | 3 | 0 | 7 |
 | bewust Apple | 6 | 4 | 8 | 18 |
-| ontwerpkeuze | 3 | 8 | 0 | 11 |
+| ontwerpkeuze | 4 | 8 | 0 | 12 |
 | onbekend | 3 | 0 | 0 | 3 |
 | **Rijen** | 19 | 19 | 13 | 51 |
 
@@ -40,11 +40,11 @@ Die tests zijn niet bewaard; de bouwer maakt ze opnieuw als blijvende test.
 
 | Nr | Scherm | Apple TV | Android TV | Waar | Oordeel | Nodig |
 | --- | --- | --- | --- | --- | --- | --- |
-| T1 | Persoon | `TvPersonScreen` | oud raster met app-balk | `actor_media_screen.dart:203` | Android moet mee | poort naar `isTV` |
-| T2 | Collectie | `TvCollectionScreen` | oude lijst met knoppen, ook downloaden en synchronisatieregel | `collection_detail_screen.dart:145,152,262` | Android moet mee | eerst T2-stappen hieronder, dan de poort |
+| T1 | Persoon | `TvPersonScreen`, zonder titelmenu | oud raster met app-balk en titelmenu | `actor_media_screen.dart:203` | Android moet mee | eerst het titelmenu, dan de poort naar `isTV` |
+| T2 | Collectie | `TvCollectionScreen` | oude lijst met knoppen, ook downloaden en synchronisatieregel, en het titelmenu | `collection_detail_screen.dart:145,152,262` | Android moet mee | eerst Omlaag, knoppen en titelmenu (K10), dan de poort |
 | T3 | Eerste inlog | `TvAuthView`, twee rijen en QR | twee kolommen, met extra knop Gebruik browser | `auth_screen.dart:264,453,510,558` | ontwerpkeuze | K1 |
-| T4 | Speler: hoofdstuk- of wachtrijstrook met Intro overslaan | focus blijft op de strook, Rechts gaat naar de knop | knop pakt de focus; daarna kan de bediening vastlopen | `markers.dart:101,113,287,296`, `navigation.dart:65,69`, `desktop_video_controls.dart:1031,1066,1068,1213`, `player_corner_offset.dart:64,136`, `video_controls.dart:1100`, `video_player_screen.dart:646` | Android moet mee | poorten samen naar `isTV` |
-| T5 | Speler: balk tijdens pauze | blijft staan | verdwijnt na de gewone wachttijd | `video_controls.dart:715` | Android moet mee | poort naar `isTV` |
+| T4 | Speler: hoofdstuk- of wachtrijstrook met Intro overslaan | focus blijft op de strook, Rechts gaat naar de knop; **daarna kan ook hier de bediening vastlopen** | knop pakt de focus meteen; daarna hetzelfde vastlopen | `markers.dart:101,113,287,296`, `navigation.dart:65,69`, `desktop_video_controls.dart:920,1031,1066,1068,1213`, `player_corner_offset.dart:64,136`, `video_controls.dart:1100`, `video_player_screen.dart:646` | Android moet mee | poorten samen naar `isTV`, en de terugweg van de knop herstellen op beide tv's |
+| T5 | Speler: balk tijdens pauze | blijft staan | verdwijnt na de gewone wachttijd | `video_controls.dart:715` | ontwerpkeuze | K5 |
 | T6 | Speler: kleinere verschillen | titel boven het beeld bij ondertitels, bevestigde spoelactie speelt altijd verder, geen hoofdstukstreepjes, geen instelknop | titel in beeld, pauze blijft pauze, streepjes instelbaar, instelknop zichtbaar | `desktop_video_controls.dart:670,933`, `timeline_slider.dart:422`, `playback_settings_screen.dart:113,159`, `track_chapter_controls.dart:256` | ontwerpkeuze | K5 |
 | T7 | Speler: Pleya Fly | zoekt iPhones en iPads | knop en rij zichtbaar, zoekt dezelfde Apple-toestellen | `track_chapter_controls.dart:474`, `tv_video_tab.dart:372` | Android moet mee | verbergen, zie AN-7 |
 | T8 | Speler: veeg, touchpad en Omlaag | veeg opent paneel, klik opent strook | Omlaag opent paneel | `key_events.dart:23,27,337`, `desktop_video_controls.dart:517,530,607,618,773,843` | bewust Apple | niets; Siri Remote heeft een aanraakvlak |
@@ -65,17 +65,36 @@ Dat is geen Android-achterstand en hoort niet bij AN-6.
 
 ### Openzetten: bediening, tests en risico
 
+**Regel: een poort gaat pas open als Android TV niets kwijtraakt.** Alleen een keuze van Michel maakt
+daar een uitzondering op, zoals K1.
+
 | Nr | Pijltjes | Bestaande tests | Risico |
 | --- | --- | --- | --- |
-| T1 | Proef op 960 x 540: Omlaag, Rechts en Omlaag lopen goed door het raster. Los geopend staat de focus nog nergens tot de eerste druk | `test/screens/tv/tv_person_screen_test.dart` (inhoud, geen pijltjes) | klein; geen tvOS-kanaal |
-| T2 | **Klopt niet, ook niet op Apple TV.** Proef: Omlaag vanaf Afspelen of Shuffle doet niets, want `_focusGridEntry()` in `tv_collection_screen.dart` is leeg terwijl de knop de toets wel opeist | `test/screens/tv/tv_collection_screen_test.dart`, `test/screens/collection_detail_screen_authority_test.dart` (geen pijltjes van knop naar raster) | Android TV verliest downloaden en de synchronisatieregel; het nieuwe scherm kent die niet |
+| T1 | Proef op 960 x 540: Omlaag, Rechts en Omlaag lopen goed door het raster. Los geopend staat de focus nog nergens tot de eerste druk. OK ingedrukt houden doet op het nieuwe scherm niets | `test/screens/tv/tv_person_screen_test.dart` (inhoud, geen pijltjes) | Android TV verliest het titelmenu, zie hieronder. Geen tvOS-kanaal |
+| T2 | **Klopt niet, ook niet op Apple TV.** Proef: Omlaag vanaf Afspelen of Shuffle doet niets, want `_focusGridEntry()` in `tv_collection_screen.dart` is leeg terwijl de knop de toets wel opeist | `test/screens/tv/tv_collection_screen_test.dart`, `test/screens/collection_detail_screen_authority_test.dart` (geen pijltjes van knop naar raster) | Android TV verliest downloaden, de synchronisatieregel en het titelmenu; het nieuwe scherm kent die niet |
 | T3 | werkt in beide vormen | `test/screens/auth_screen_test.dart`, `test/screens/tv/tv_auth_view_test.dart`, `test/focus/secondary_action_focus_evidence_test.dart` | geen tvOS-kanaal. Proef: past op 960 x 540, maar loopt 65 pixels over bij tekstgrootte 1,3 |
-| T4 | Proef: met de strook open pakt de knop de focus. Na Rechts staat die op de spelerlaag en doen OK, Omlaag en Omhoog niets meer. Direct op OK drukken gaat wel goed | `test/widgets/video_controls/tv_skip_focus_test.dart`, alleen Apple TV; twee van de tien gevallen falen in Android TV-stand | klein; `video_player_screen.dart:646` en de hoekkaart moeten in dezelfde PR mee |
-| T5 | niet van toepassing | `test/widgets/player_chrome_controller_test.dart` | klein; let op inbranden op oled, zoals nu op Apple TV |
+| T4 | Proef, beide tv's: staat de focus op de knop, dan zet Links, Omhoog of Rechts hem op de spelerlaag (`_releaseSkipMarkerFocus`, `markers.dart:301`). OK en alle pijlen doen dan niets; alleen Terug werkt nog. Direct op OK drukken gaat goed. **Apple TV heeft deze fout nu ook** | `test/widgets/video_controls/tv_skip_focus_test.dart`, alleen Apple TV en zonder deze terugweg; twee van de tien gevallen falen in Android TV-stand | alleen de poorten omzetten maakt de fout zeldzamer, niet weg. `desktop_video_controls.dart:920` moet mee: zonder die maat eindigt de knop op 960 x 540 twee punten boven de tijdlijn (gemeten in de review) |
 
 Het tweede falende geval bij T4 is een marker die de focus van zichtbare knoppen overneemt. De code
 noemt dat voor andere TV's bestaand gedrag (`markers.dart:100`). Bij T4 gaat dat mee naar het
 Apple-gedrag.
+
+### Het titelmenu bij Persoon en Collectie
+
+OK ingedrukt houden op een titel opent op het oude scherm het volledige menu
+(`focusable_media_card.dart:136`): onder meer bekeken of niet bekeken, kijklijst, toevoegen aan,
+beoordelen, downloaden en een externe speler, elk als de bron het kan.
+
+| Scherm | Nieuw scherm, nu op Apple TV | Bedoeld? | Voorstel |
+| --- | --- | --- | --- |
+| Persoon | geen menu; de kaart kan het aan, maar `tv_person_screen.dart` geeft niets mee | Nee, geen besluit gevonden. Het scherm somt op wat het bewust weglaat en noemt het menu niet; PB-14 en MOC-25 ook niet | gemis: herstellen op beide tv's, in AN-6a |
+| Collectie | alleen Verwijderen uit collectie, en alleen met beheerrecht | Deels. `tv_collection_item_card.dart` noemt het de enige actie die het contract houdt. PB-13 noemt die actie wel, maar sluit de andere niet uit | keuze K10 |
+
+De tv-spec (hoofdstuk 23) laat bekeken, kijklijst en beoordelen in het titelmenu toe en maakt voor deze
+schermen geen uitzondering. Downloaden blijft op Apple TV weg.
+
+De nieuwe schermen volgen ook de instellingen lijstweergave en dichtheid niet; het oude raster wel
+(`focusable_detail_screen_mixin.dart:295`). Dat gaat mee in K10.
 
 ## 2. Android-telefoon en -tablet
 
@@ -84,7 +103,7 @@ Apple-gedrag.
 | H1 | Home, Films en Series, telefoon | `MobileHomeScreen` | hetzelfde scherm | `discover_screen.dart:1408` | gelijk | niets |
 | H2 | Uitsnede van posters op gezicht | Vision | midden van het beeld | `mobile_home_screen.dart:101`, `mobile_poster_hero.dart:110`, `settings_studio_header.dart:351` | bewust Apple | niets; kanaal bestaat alleen op iOS |
 | H3 | Home, tablet | eigen iPad-hero (DEC-193) | oude hero | `discover_screen.dart:296,415,1428,1438,1617,1807`, `home_hero_layout.dart:426`, `home_hero_artwork.dart:389` | ontwerpkeuze | K7 |
-| H4 | Mijn Pleya: Aanvragen beheren en Seerr-meldingen | rijen zichtbaar met de juiste rechten | rijen ontbreken | `my_pleya_screen.dart:136` | Android moet mee | poort weg; rechten blijven de voorwaarde |
+| H4 | Mijn Pleya: Aanvragen beheren en Seerr-meldingen | rijen zichtbaar met de juiste rechten | rijen ontbreken | `my_pleya_screen.dart:136` | Android moet mee | nieuwe voorwaarde, zie onder; rechten blijven gelden |
 | H5 | Aantallen meldingen bij aanvragen | zichtbaar | ontbreken | `seerr_requests_screen.dart:531` | Android moet mee | samen met H4 |
 | H6 | Mijn Pleya: Notificaties, en push | aanwezig | ontbreekt | `my_pleya_screen.dart:139`, `profile_session_screen.dart:641`, `pleya_push_notifications.dart:275` | bewust Apple | niets; buiten het plan, er is geen Android-dienst |
 | H7 | Compacte Seerr-lijst en kop | telefoonvorm | gewone vorm | `seerr_phone.dart:10`, `seerr_issues_screen.dart:507` | ontwerpkeuze | K7 |
@@ -100,6 +119,14 @@ Apple-gedrag.
 | H17 | Downloadlocatie kiezen | verborgen | zichtbaar | `downloads_settings_screen.dart:43` | gelijk | niets; Android kan meer |
 | H18 | Big P-instellingen | iPhone en iPad | ontbreekt | `profile_session_screen.dart:668` | bewust Apple | niets; buiten het plan |
 | H19 | Geluid door in de achtergrond | speelt door | pauzeert | `lifecycle.dart:139`, `video_player_screen.dart:969`, `playback_services.dart:542` | ontwerpkeuze | K8 |
+
+**Voorwaarde voor H4 en H5.** De poort vervalt niet, want ook desktop en de iOS-app op de Mac openen
+`seerr_requests_screen.dart`:
+
+- Seerr-meldingen, rij en aantallen: `PlatformDetector.isMobile(context)` en niet
+  `TvDetectionService.isIOSAppOnMacSync()`. Mac en desktop krijgen er zo niets bij.
+- Aanvragen beheren: `PlatformDetector.isMobile(context)`. De iOS-app op de Mac heeft die rij nu al.
+- Notificaties houdt zijn eigen iOS-voorwaarde.
 
 Welke telefoons nu ten onrechte de tabletvorm krijgen, lost AN-2 op. Tot die fix geldt voor hen
 kolom Android-tablet.
@@ -167,19 +194,27 @@ Eén PR per regel, in deze volgorde. Overal: een test in Android TV- of Android-
 wijziging faalt, bestaande iOS- en tvOS-tests ongewijzigd groen, en beeldbewijs. Pleya Verify kent
 geen Android; beeld komt dus uit widgettests of een emulator, en dat staat zo in de PR.
 
+**Ook Apple TV verandert** bij AN-6a, AN-6b en AN-6c, omdat de fout daar al in zit, en bij AN-6d als
+K10 ja is. Het goedgekeurde plan sloot dat uit; daarom ligt het als K9 bij Michel en wachten die
+wijzigingen aan Apple TV op zijn antwoord. Voor elke PR die Apple TV raakt geldt bovendien:
+
+- lees eerst `docs/tvos-fysieke-correctieronde.md` en zet de fout daar als regel in de tabel **voordat**
+  het werk begint, met oorzaak en eigenaar; na de merge komen status en SHA erbij;
+- lever ook tvOS-bewijs volgens `docs/agents/ui-and-tv.md`.
+
 | Volgorde | Punt | Inhoud | Klaar als |
 | --- | --- | --- | --- |
 | 1 | AN-7 | Pleya Fly verbergen op Android TV (T7) | knop en rij weg op Android TV, aanwezig op Apple TV |
-| 2 | AN-6a | Persoon naar `isTV` (T1) | pijltjestest van opening tot raster en terug naar de balk |
-| 3 | AN-6b | Speler: strook en overslaanknop naar `isTV` (T4), met de balk bij pauze (T5) | `tv_skip_focus_test` slaagt in beide TV-standen |
+| 2 | AN-6a | Persoon: titelmenu op beide tv's, daarna de poort naar `isTV` (T1), na K10 vanwege lijstweergave en dichtheid | OK ingedrukt houden opent het menu in beide TV-standen, met downloaden alleen op Android TV; pijltjestest van opening tot raster en terug naar de balk |
+| 3 | AN-6b | Speler: poorten van T4 naar `isTV`, ook `desktop_video_controls.dart:920`, en `_releaseSkipMarkerFocus` keert bij een open strook terug naar die strook, op beide tv's | rode test eerst voor Links, Omhoog en Rechts (zonder hoekkaart) vanaf de knop, in beide TV-standen: focus terug op de strook en de pijlen werken. `tv_skip_focus_test` slaagt in beide standen; de knop houdt op 960 x 540 dezelfde ruimte boven de tijdlijn als op Apple TV |
 | 4 | AN-6c | Collectie: Omlaag naar het raster herstellen, ook voor Apple TV (T2) | rode test eerst, daarna groen op beide TV's |
-| 5 | AN-6d | Collectie: downloaden en synchronisatieregel als optionele acties, dan de poort open (T2) | Android TV verliest geen actie, Apple TV krijgt er geen bij |
-| 6 | AN-6e | Aanvragen beheren en Seerr-meldingen op Android (H4, H5) | rijen volgen de rechten; geen Notificaties op Android |
-| 7 | AN-8 | Rij Companion Remote in Mijn Pleya (H11) | opent `MobileRemoteScreen` op iPhone en Android, niet op TV |
+| 5 | AN-6d | Collectie: downloaden, synchronisatieregel en titelmenu, daarna de poort open (T2), na K10 | Android TV verliest geen actie, ook niet per titel; Verwijderen uit collectie blijft met beheerrecht; Apple TV krijgt geen downloaden |
+| 6 | AN-6e | Aanvragen beheren en Seerr-meldingen op Android (H4, H5) | rijen volgen de rechten; geen Notificaties op Android; niets nieuws op desktop en in de iOS-app op de Mac |
+| 7 | AN-8 | Rij Companion Remote in Mijn Pleya (H11); op iPhone na K4 | opent `MobileRemoteScreen` op iPhone en Android, niet op TV |
 | 8 | AN-6f | Eerste inlog (T3), na K1 | past op 960 x 540 bij tekstgrootte 1,0 en 1,3 |
 
 AN-6b raakt de speler, die in de roadmap als A-11/A-12 na dit plan komt. Hij staat hier omdat T4 de
-bediening kan laten vastlopen; de rest van de speler (T6) blijft daar.
+bediening laat vastlopen; de rest van de speler (T5 en T6) blijft daar.
 
 ## Ontwerpkeuzes voor Michel
 
@@ -189,10 +224,12 @@ bediening kan laten vastlopen; de rest van de speler (T6) blijft daar.
 | K2 | Android TV standaard laten luisteren als ontvanger van Companion Remote? | Nu uit laten. Na een geslaagde toestelproef aanzetten, net als Apple TV |
 | K3 | Pleya Fly echt maken voor Android TV, telefoon en tablet? | Nu niet. Eigen werkpakket: het protocol moet Android herkennen, beide kanten op |
 | K4 | Rij Companion Remote ook op de iPhone? | Ja, zelfde rij; de iPhone mist hem nu ook |
-| K5 | Kleinere spelerverschillen op Android TV (T6) | Bij A-11/A-12 beslissen, niet in dit plan |
+| K5 | Kleinere spelerverschillen op Android TV (T6), en de balk laten staan tijdens pauze (T5) | Bij A-11/A-12 beslissen, niet in dit plan. Bij T5 meewegen dat een stilstaand beeld op oled kan inbranden |
 | K6 | Schuivende capsule in de bovenbalk van Android TV | Zo laten. De huidige pil werkt en is getest; het uitlezen van Verminder doorzichtigheid bestaat alleen op tvOS |
 | K7 | iPhone- en iPad-vormgeving op Android: tablet-Home, Seerr-lijst, profielkeuze, Studio-kop, spelerpaneel, snelscrollkroon | Zo laten voor deze uitgave, zoals het plan voor de meeste al zegt. Later per scherm kiezen |
 | K8 | Geluid door laten spelen in de achtergrond op Android | Nu niet. Het is een nieuwe functie en vraagt een voorgronddienst |
+| K9 | Mogen fouten die op beide tv's zitten ook op Apple TV worden hersteld? **Wijkt af van het goedgekeurde plan**, dat tvOS ongemoeid liet. Het gaat om het vastlopen bij Intro overslaan, Omlaag in Collectie en het titelmenu bij Persoon | Ja, meenemen. Het is dezelfde code; apart houden laat Apple TV met een bekende fout zitten |
+| K10 | Collectie op tv: het volledige titelmenu, of alleen Verwijderen uit collectie zoals nu op Apple TV? | Het volledige menu op beide tv's, met Verwijderen uit collectie als regel erin. De instellingen lijstweergave en dichtheid gelden op Persoon en Collectie dan niet meer, net als op Apple TV |
 
 ## Wat alleen een toestel kan zeggen
 
