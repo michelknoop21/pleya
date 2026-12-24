@@ -84,6 +84,7 @@ These are baseline tech debt, not regressions from this phase. They should be ad
 | `UPDATE_GITHUB_REPO` | Auto-update GitHub repo | empty | Desktop update check |
 | `UPDATE_FEED_URL` | Auto-update appcast URL | empty | Desktop update check |
 | `ENABLE_UPDATE_CHECK` | Enable update checking | `false` | Desktop update prompts |
+| `ENABLE_ANDROID_UPDATE_CHECK` | Android and Android TV report a newer APK on `pleya.app/install` | `false` | The APK for the install page; no effect on other platforms |
 | `DONATION_URL` | Donation link | empty | Donate tile in settings |
 | `ENABLE_DONATIONS` | Show donate tile | `false` | Donate tile visibility |
 | `SOURCE_REPO_URL` | GPL source link in About | empty | About screen source link |
@@ -136,9 +137,15 @@ Android and Android TV are handed out as one universal, signed APK on the unlist
 the release key:
 
 ```bash
-flutter build apk --release
+flutter build apk --release --dart-define=ENABLE_ANDROID_UPDATE_CHECK=true
 ```
 
+- `ENABLE_ANDROID_UPDATE_CHECK=true` lets this APK say that the install page has a newer build. It is
+  off by default and only this route sets it: builds from `build.yml` or a store must not point at
+  `pleya.app/install`.
+- Handing the APK out goes through `scripts/android_apk_publish.sh`, never by renaming files on the
+  NAS. It keeps the version file the app reads in step with the APK; see `website/README.md`,
+  "Android version file".
 - Signing comes from `android/key.properties` (`storeFile`, `storePassword`, `keyAlias`,
   `keyPassword`; not in git). Without a usable file the release stops before it compiles; there is no
   unsigned release and no fallback to the debug key. Debug builds and tests need no key.
