@@ -159,7 +159,7 @@ per gebruiker. Je haalt alleen getallen en ja of nee naar de Mac.
 ## 4. De terugweg
 
 Er is geen migratie. De vorige image start dus gewoon op dezelfde database, en er gaat niets verloren.
-De terugweg is alleen: de vorige image en de vorige composebestanden terug.
+De terugweg is alleen: de vorige image terug (punt 4 hieronder).
 
 1. Begin met alleen lezen, zoals B2 stap 3 ("Eerst alleen lezen"): image, status, herstarts, `readyz`,
    het aantal foutregels en het schema. Het schema moet 42 zijn. Is het hoger, dan is er toch
@@ -266,8 +266,10 @@ elke proef als beginstand; er kunnen rijen staan die de server niet verstuurt.
 2. Wacht op `scan klaar` zoals in proef 1. De melding is dan nog niet weg. Wacht daarna minstens twee
    minuten, en lees het getal van hierboven: pas als het terug is op de beginstand van vóór deze proef
    ligt de melding bij Apple. Tussendoor mag het hoger zijn. Is het na vijf minuten nog niet terug,
-   meld het dan en noteer deze proef als niet zeker verzonden. Vraag mij pas daarna de vliegtuigstand
-   uit te zetten en noteer het tijdstip. Zet ik haar eerder uit, dan bewijst de proef de bewaartijd
+   meld het dan en noteer deze proef als niet zeker verzonden. Tel daarna de regels
+   `APNs delivery unsuccessful` opnieuw: het getal staat ook terug op de beginstand als Apple de
+   melding definitief weigert. Is dat aantal hoger dan in proef 1, noteer deze proef dan als niet
+   verzonden en meld het. Vraag mij pas daarna de vliegtuigstand uit te zetten en noteer het tijdstip. Zet ik haar eerder uit, dan bewijst de proef de bewaartijd
    niet: noteer dat zo.
 3. Vraag of de melding alsnog kwam, hoeveel later, en of er een titel en een poster bij stonden.
    Verwacht: ze komt, zolang er minder dan een uur zat tussen verzenden en weer bereikbaar zijn. Duurde
