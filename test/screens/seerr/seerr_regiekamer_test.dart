@@ -11,7 +11,10 @@ import 'package:pleya/focus/focusable_button.dart';
 import 'package:pleya/i18n/strings.g.dart';
 import 'package:pleya/providers/seerr_provider.dart';
 import 'package:pleya/screens/seerr/seerr_requests_screen.dart';
+import 'package:pleya/services/seerr/seerr_constants.dart';
 import 'package:pleya/services/settings_service.dart';
+import 'package:pleya/theme/mono_theme.dart';
+import 'package:pleya/utils/platform_detector.dart';
 import 'package:pleya/widgets/seerr_cockpit_tiles.dart';
 import 'package:pleya/widgets/seerr_request_row.dart';
 
@@ -31,13 +34,24 @@ void main() {
     fake = FakeSeerr()..on('GET /request/count', {'total': 9, 'pending': 3, 'approved': 4, 'available': 2});
   });
 
-  Future<void> open(WidgetTester tester, {int permissions = seerrPermManage, Size size = const Size(430, 1600)}) async {
+  Future<void> open(
+    WidgetTester tester, {
+    int permissions = seerrPermManage,
+    Size size = const Size(430, 1600),
+    TargetPlatform? platform,
+  }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     provider = await seerrProvider(fake, permissions: permissions);
     addTearDown(provider.dispose);
-    await pumpSeerr(tester, provider, const SeerrRequestsScreen(), host: false);
+    await pumpSeerr(
+      tester,
+      provider,
+      const SeerrRequestsScreen(),
+      host: false,
+      theme: platform == null ? null : monoTheme(dark: true).copyWith(platform: platform),
+    );
     await seerrSettle(tester);
   }
 
@@ -55,9 +69,57 @@ void main() {
 
       expect(tile(tester, 'pending').count, 3);
       expect(tile(tester, 'approved').count, 4);
-      // Off an iPhone there is no Meldingen page to open, so no Meldingen tile.
+      // This manager may not see reports, so no Meldingen tile.
       expect(find.byWidgetPredicate((w) => w is SeerrCockpitTile && w.instance == 'issues'), findsNothing);
       expect(tile(tester, 'all').count, 9);
+    });
+
+    // AN-6e: the tile follows the row in Mijn Pleya, on every phone and tablet.
+    group('Meldingen', () {
+      const allRights = seerrPermManage | SeerrPermission.viewIssues;
+      final issues = find.byWidgetPredicate((w) => w is SeerrCockpitTile && w.instance == 'issues');
+
+      setUp(() {
+        fake
+          ..on('GET /request', seerrPage([seerrRequestJson(1)]))
+          ..on('GET /issue', {'pageInfo': {}, 'results': []})
+          ..on('GET /issue/count', {'total': 7, 'open': 5, 'closed': 2});
+      });
+      tearDown(() {
+        TvDetectionService.debugSetIOSAppOnMacOverride(null);
+        TvDetectionService.debugSetAppleTVOverride(null);
+      });
+
+      for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+        for (final (name, size) in [('phone', const Size(412, 1600)), ('tablet', const Size(1024, 1600))]) {
+          testWidgets('${platform.name} $name: the open reports are counted for who may see them all', (tester) async {
+            await open(tester, permissions: allRights, size: size, platform: platform);
+            expect(tile(tester, 'issues').count, 5);
+          });
+        }
+      }
+
+      testWidgets('Android: someone who may only report gets no tile and nothing is asked', (tester) async {
+        await open(
+          tester,
+          permissions: seerrPermManage | SeerrPermission.createIssues,
+          platform: TargetPlatform.android,
+        );
+        expect(tile(tester, 'all').count, 9);
+        expect(issues, findsNothing);
+        expect(fake.calls.where((c) => c.path.startsWith('/issue')), isEmpty);
+      });
+
+      testWidgets('not on a desktop, nor in the iOS app on a Mac', (tester) async {
+        for (final platform in [TargetPlatform.macOS, TargetPlatform.windows, TargetPlatform.linux]) {
+          await open(tester, permissions: allRights, platform: platform);
+          expect(tile(tester, 'all').count, 9);
+          expect(issues, findsNothing, reason: platform.name);
+        }
+        TvDetectionService.debugSetIOSAppOnMacOverride(true);
+        await open(tester, permissions: allRights, platform: TargetPlatform.iOS);
+        expect(issues, findsNothing);
+      });
     });
 
     testWidgets('a count that did not load is a dash, never a zero', (tester) async {

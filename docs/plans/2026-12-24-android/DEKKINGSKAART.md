@@ -134,6 +134,9 @@ De nieuwe schermen volgen ook drie weergave-instellingen niet; het oude raster w
 - Aanvragen beheren: `PlatformDetector.isMobile(context)`. De iOS-app op de Mac heeft die rij nu al.
 - Notificaties houdt zijn eigen iOS-voorwaarde.
 
+**Stand:** gebouwd op 24 december 2026, getoetst per platform en per recht in `my_pleya_screen_test.dart` en
+`seerr_regiekamer_test.dart`. Nog niet op een toestel gezien.
+
 Welke telefoons nu ten onrechte de tabletvorm krijgen, lost AN-2 op. Tot die fix geldt voor hen
 kolom Android-tablet.
 

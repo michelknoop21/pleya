@@ -133,10 +133,11 @@ class _MyPleyaScreenState extends State<MyPleyaScreen> with WidgetsBindingObserv
     final profile = active?.active;
     final seerr = context.watch<SeerrProvider?>();
     final issueClient = seerr?.client;
-    final handheldIOS = PlatformDetector.isHandheldIOS(context);
-    final showIssues = handheldIOS && !TvDetectionService.isIOSAppOnMacSync();
-    // Push needs an iPhone or iPad: the iOS app on a Mac gets no Notificaties.
-    final showNotifications = handheldIOS && !TvDetectionService.isIOSAppOnMacSync();
+    final mobile = PlatformDetector.isMobile(context);
+    final showIssues = mobile && !TvDetectionService.isIOSAppOnMacSync();
+    // Push needs an iPhone or iPad: Android has no push service, and the iOS
+    // app on a Mac gets no Notificaties.
+    final showNotifications = PlatformDetector.isHandheldIOS(context) && !TvDetectionService.isIOSAppOnMacSync();
     final isOffline = context.watch<OfflineModeProvider?>()?.isOffline ?? false;
     final watchlist = context.watch<WatchlistProvider?>();
     final downloads = context.watch<DownloadProvider?>();
@@ -204,7 +205,7 @@ class _MyPleyaScreenState extends State<MyPleyaScreen> with WidgetsBindingObserv
           subtitle: t.pleyaNotifications.subtitle,
           onTap: () => _push(PleyaNotificationsScreen(profileId: profile.id)),
         ),
-      if (handheldIOS && !isOffline && active?.isBinding == false && seerr?.canManageRequests == true)
+      if (mobile && !isOffline && active?.isBinding == false && seerr?.canManageRequests == true)
         _MyPleyaRow(
           instance: 'manageRequests',
           icon: Symbols.rule_rounded,
