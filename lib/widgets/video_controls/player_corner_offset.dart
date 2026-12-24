@@ -41,9 +41,9 @@ double appleTvStripPromptReserve(BuildContext context, {required bool paired}) =
 /// band at the bottom. With the chrome up they sit 10 above the bottom block
 /// that the controls measured; on iPhone and iPad that is the Filmbeeld block,
 /// so a card no longer lands on the footer buttons. Without a measurement
-/// each prompt keeps its own [shownFallback]. On Apple TV an open chapter or
+/// each prompt keeps its own [shownFallback]. On a TV an open chapter or
 /// queue strip leaves a trailing lane instead of lifting a prompt above it.
-/// With normal Apple TV chrome, clear only the timeline and transport; the
+/// With normal TV chrome, clear only the timeline and transport; the
 /// title uses the adjacent horizontal space.
 ///
 /// `maxWidth` keeps a prompt clear of the centred transport group on a
@@ -61,25 +61,19 @@ double appleTvStripPromptReserve(BuildContext context, {required bool paired}) =
   final filmFrame = PlatformDetector.isHandheldIOS(context) && !TvDetectionService.isIOSAppOnMacSync();
   final padding = MediaQuery.paddingOf(context);
 
-  final appleTv = PlatformDetector.isAppleTV();
   final laneWidth = appleTvPromptLaneWidth(context);
   final right = isTv
-      ? tvPageInset(context) + (appleTv && besideCornerCard ? laneWidth + appleTvStripPromptGap : 0)
+      ? tvPageInset(context) + (besideCornerCard ? laneWidth + appleTvStripPromptGap : 0)
       : 24.0 + (filmFrame ? padding.right : 0.0);
 
-  final appleTvStrip = appleTv && chrome.contentStripVisible;
-
   double bottom() {
-    if (appleTv) {
+    if (isTv) {
       final scale = TvHig.of(context);
       final safe = TvHig.titleSafeBottom * scale;
-      if (appleTvStrip || !controlsShown) return safe;
+      if (chrome.contentStripVisible || !controlsShown) return safe;
       return math.max(safe, chrome.appleTvPromptClearance ?? (200 * scale)) + 10;
     }
-    if (!controlsShown) {
-      if (isTv) return TvHig.titleSafeBottom * TvHig.of(context);
-      return 24.0 + (filmFrame ? padding.bottom : 0.0);
-    }
+    if (!controlsShown) return 24.0 + (filmFrame ? padding.bottom : 0.0);
     if (!isMobile || filmFrame) {
       final block = chrome.bottomChromeFraction * MediaQuery.sizeOf(context).height;
       if (block > 0) return block + 10;
@@ -88,7 +82,7 @@ double appleTvStripPromptReserve(BuildContext context, {required bool paired}) =
     return shownFallback ?? (isMobile ? 80.0 : 115.0);
   }
 
-  var maxWidth = appleTv ? (besideCornerCard ? appleTvSecondaryPromptWidth(context) : laneWidth) : double.infinity;
+  var maxWidth = isTv ? (besideCornerCard ? appleTvSecondaryPromptWidth(context) : laneWidth) : double.infinity;
   final size = MediaQuery.sizeOf(context);
   if (controlsShown && filmFrame && size.width > size.height) {
     const groupHalf = kFilmPlaySize / 2 + kFilmTransportGap + kFilmSkipSize;
@@ -133,7 +127,7 @@ class PlayerCornerPrompt extends StatelessWidget {
         constraints: BoxConstraints(maxWidth: limitWidth ? corner.maxWidth : double.infinity),
         child: child,
       );
-      if (!PlatformDetector.isAppleTV()) {
+      if (!PlatformDetector.isTV()) {
         return AnimatedPositioned(
           duration: duration,
           curve: Curves.easeInOut,

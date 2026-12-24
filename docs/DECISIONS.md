@@ -6481,7 +6481,7 @@ Voorheen DEC-XXX (refresh-pogingskenmerk) in broncommentaar en contractmetadata.
 **Decision:**
 
 1. **Eerste inlog op Android TV (K1).** Android TV krijgt het inlogscherm van Apple TV, met een QR-code en een code om over te typen. De knop Gebruik browser vervalt daar.
-2. **Drie fouten ook op Apple TV (K9).** Precies deze: de speler loopt vast bij Intro overslaan als de hoofdstukken open staan; Omlaag vanaf Afspelen of Shuffle doet niets in Collectie; bij Persoon ontbreekt het menu van lang op OK. Ze gaan op Apple TV mee met de volgende TestFlight-build. Een vierde fout valt hier niet onder.
+2. **Drie fouten ook op Apple TV (K9).** Precies deze: de speler loopt vast bij Intro overslaan als de hoofdstukken open staan; Omlaag vanaf Afspelen of Shuffle doet niets in Collectie; bij Persoon ontbreekt het menu van lang op OK. Ze gaan op Apple TV mee met de volgende TestFlight-build. Een vierde fout valt hier niet onder. *(Uitgebreid op 24 december 2026, zie de aanvulling onderaan.)*
 3. **Companion Remote (K4).** Mijn Pleya krijgt een rij Companion Remote op de Android-telefoon en op de iPhone. Op de iPhone komt die mee met de volgende TestFlight-build.
 4. **Titelmenu in Collectie (K10).** Lang op OK opent op Android TV en Apple TV het volledige menu, met Verwijderen uit collectie als regel erin. Aan Michel voorgelegd gevolg: de instellingen lijstweergave en dichtheid gelden op Persoon en Collectie op Android TV dan niet meer, net als nu op Apple TV.
 5. **Volledige tv-kaarten blijft werken op Android TV.** Die instelling (`tvFullCardLayout`) is Michel niet voorgelegd. Het nieuwe scherm van Persoon en van Collectie moet haar op Android TV dus blijven volgen. Kan dat niet zonder onevenredig werk, dan gaat de vraag eerst terug naar Michel en blijft het oude scherm staan.
@@ -6494,3 +6494,9 @@ Voorheen DEC-XXX (refresh-pogingskenmerk) in broncommentaar en contractmetadata.
 - Unified impact: gedeelde schermen voor alle bronnen; het titelmenu toont per bron wat die kan. Geen wijziging aan een protocol of server.
 
 **Blijft open:** K2, K3, K5, K6, K7 en K8 in de dekkingskaart zijn niet voorgelegd. Ze staan daar met een aanbeveling voor later en houden dit werk niet op. Niets van dit besluit is al gebouwd of op een toestel gezien.
+
+**Aanvulling op punt 2 (Michel, 24 december 2026):** bij het bouwen van AN-6b kwamen twee andere plekken boven waar de bediening in de speler vastloopt, op Apple TV en Android TV, en waar alleen Terug helpt. Op de vraag of die mee mochten, antwoordde Michel letterlijk: "Ja, en ook zulke fouten (Recommended)". De tekst van die optie: "Ik herstel beide op Apple TV en Android TV. Vind ik tijdens het Android-werk nog een plek waar de bediening vastloopt, dan herstel ik die ook op beide tv's en meld ik het achteraf. Vormkeuzes leg ik je nog steeds voor."
+
+- De twee plekken: Omhoog vanaf de tijdlijn naar Intro overslaan zonder open strook (`PLR-SKIPBAR-1224`), en een hoofdstukgrens die passeert terwijl de selectie op een ver hoofdstuk staat (`PLR-STRIPSCROLL-1224`).
+- Hiermee vervalt "Een vierde fout valt hier niet onder" uit punt 2, maar alleen voor plekken waar de bediening vastloopt. Een andere fout of een keuze over vorm of gedrag op Apple TV gaat nog steeds eerst naar Michel.
+- Elke zulke fout krijgt een regel in `docs/tvos-fysieke-correctieronde.md`. Wat onder dit akkoord extra is gevonden, staat daar.
