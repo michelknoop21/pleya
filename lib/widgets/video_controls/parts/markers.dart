@@ -97,11 +97,15 @@ extension _PlexVideoControlsMarkerMethods on _PlexVideoControlsState {
 
   bool get _isVideoFocusNeutral {
     if (_tvInfoPanelVisible) return false;
-    // Apple TV keeps focus on the visible bar; other TVs always focused the button.
-    if (_showControls && PlatformDetector.isAppleTV()) return false;
+    // The visible bar or strip keeps the focus it has. Only a TV asks this.
+    if (_showControls) return false;
     if (OverlaySheetController.maybeOf(context)?.isOpen ?? false) return false;
     return !AppleTvRemoteTouchService.instance.isScrubPanActive;
   }
+
+  /// The chapter or queue strip is open on a TV, where it is the only element of
+  /// the bar that can take focus.
+  bool get _tvContentStripOpen => PlatformDetector.isTV() && widget.chromeController.contentStripVisible;
 
   /// The skip button is going away under focus: hand focus to a place that
   /// exists, the way the controls hide does, unless another layer has it.
@@ -110,7 +114,7 @@ extension _PlexVideoControlsMarkerMethods on _PlexVideoControlsState {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _tvInfoPanelVisible) return;
       if (OverlaySheetController.maybeOf(context)?.isOpen ?? false) return;
-      if (PlatformDetector.isAppleTV() && widget.chromeController.contentStripVisible) {
+      if (_tvContentStripOpen) {
         _desktopControlsKey.currentState?.showContentStrip();
       } else if (_showControls) {
         _desktopControlsKey.currentState?.requestPlayPauseFocus();
@@ -284,7 +288,7 @@ extension _PlexVideoControlsMarkerMethods on _PlexVideoControlsState {
       onFocusDown: () {
         // Play/pause only exists while the controls are up; otherwise open them
         // so DOWN still lands somewhere.
-        if (PlatformDetector.isAppleTV() && widget.chromeController.contentStripVisible) {
+        if (_tvContentStripOpen) {
           _desktopControlsKey.currentState?.showContentStrip();
         } else if (_showControls) {
           _desktopControlsKey.currentState?.requestPlayPauseFocus();
@@ -293,12 +297,18 @@ extension _PlexVideoControlsMarkerMethods on _PlexVideoControlsState {
         }
       },
       onFocusExit: _releaseSkipMarkerFocus,
-      onFocusRight: PlatformDetector.isAppleTV() ? widget.cornerCardEntryFocusNode?.requestFocus : null,
+      onFocusRight: PlatformDetector.isTV() ? widget.cornerCardEntryFocusNode?.requestFocus : null,
     );
   }
 
-  /// Hand focus back to the player root so the skip button is not a dead end.
+  /// Hand focus back so the skip button is not a dead end: to an open strip on a
+  /// TV, else to the player root. The root swallows every arrow while the chrome
+  /// is up, so beside the strip it would be a dead end itself (AN-6b).
   void _releaseSkipMarkerFocus() {
+    if (_tvContentStripOpen) {
+      _desktopControlsKey.currentState?.showContentStrip();
+      return;
+    }
     _focusNode.requestFocus();
   }
 }

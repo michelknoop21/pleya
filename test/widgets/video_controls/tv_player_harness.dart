@@ -69,17 +69,21 @@ class ControlsPlayer extends FakeSyncPlayer {
 }
 
 /// Registers the setUp/tearDown a TV player test needs: English strings, clean
-/// prefs, and Apple TV detection.
-void setUpTvPlayerEnvironment() {
+/// prefs, and detection of an Apple TV, or of an Android TV without [appleTv].
+void setUpTvPlayerEnvironment({bool appleTv = true}) {
   setUp(() async {
     LocaleSettings.setLocaleSync(AppLocale.en);
     await initializeDateFormatting('en');
     resetSharedPreferencesForTest();
     SettingsService.resetForTesting();
     await SettingsService.getInstance();
-    TvDetectionService.debugSetAppleTVOverride(true);
+    TvDetectionService.debugSetAppleTVOverride(appleTv);
+    TvDetectionService.debugSetTVOverride(true);
   });
-  tearDown(() => TvDetectionService.debugSetAppleTVOverride(null));
+  tearDown(() {
+    TvDetectionService.debugSetAppleTVOverride(null);
+    TvDetectionService.debugSetTVOverride(null);
+  });
 }
 
 class TvPlayerRig {
@@ -88,7 +92,12 @@ class TvPlayerRig {
   final ControlsPlayer player;
 }
 
-/// Pumps [PlexVideoControls] on a 1920x1080 Apple TV canvas inside an overlay
+/// The logical canvas of a real set: 1920x1080 through the 1.85 scale on Apple
+/// TV, 960x540 on Android TV.
+const appleTvCanvas = Size(1920 / 1.85, 1080 / 1.85);
+const androidTvCanvas = Size(960, 540);
+
+/// Pumps [PlexVideoControls] on a [canvas] of logical pixels inside an overlay
 /// sheet host, with every provider the controls read.
 Future<TvPlayerRig> pumpTvPlayer(
   WidgetTester tester, {
@@ -98,8 +107,11 @@ Future<TvPlayerRig> pumpTvPlayer(
   Duration position = const Duration(minutes: 3),
   ValueChanged<bool>? onSheetOpenChanged,
   FocusNode? playNextFocusNode,
+  FocusNode? cornerCardEntryFocusNode,
   ValueNotifier<bool>? subtitleVisibility,
   SubtitleTrack? subtitle,
+  Size canvas = const Size(1920, 1080),
+  String title = 'Titel',
 }) async {
   final player = ControlsPlayer(
     playing: playing,
@@ -108,7 +120,7 @@ Future<TvPlayerRig> pumpTvPlayer(
     subtitle: subtitle,
   );
   addTearDown(player.dispose);
-  tester.view.physicalSize = const Size(1920, 1080);
+  tester.view.physicalSize = canvas;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   final chrome = PlayerChromeController(controlsVisible: visible);
@@ -144,15 +156,19 @@ Future<TvPlayerRig> pumpTvPlayer(
                   // Stands in for the Play Next card, which owns [playNextFocusNode].
                   if (playNextFocusNode != null)
                     Focus(focusNode: playNextFocusNode, child: const SizedBox(width: 10, height: 10)),
+                  // Stands in for the corner card beside the skip button.
+                  if (cornerCardEntryFocusNode != null)
+                    Focus(focusNode: cornerCardEntryFocusNode, child: const SizedBox(width: 10, height: 10)),
                   PlexVideoControls(
                     player: player,
                     subtitleVisibility: subtitleVisibility,
-                    metadata: MediaItem(id: '1', backend: MediaBackend.plex, kind: kind, title: 'Titel'),
+                    metadata: MediaItem(id: '1', backend: MediaBackend.plex, kind: kind, title: title),
                     toastController: toast,
                     chromeController: chrome,
                     onNext: null,
                     onPrevious: null,
                     playNextFocusNode: playNextFocusNode,
+                    cornerCardEntryFocusNode: cornerCardEntryFocusNode,
                   ),
                 ],
               ),

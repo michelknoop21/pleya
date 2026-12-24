@@ -95,6 +95,9 @@ class ContentStripState extends State<ContentStrip> {
   final List<FocusNode> _chapterFocusNodes = [];
   final List<FocusNode> _queueFocusNodes = [];
 
+  /// The item focus left the strip from, to the prompt beside it.
+  FocusNode? _leftNode;
+
   bool get _hasChapters => widget.chapters.isNotEmpty;
   bool get _hasQueue => widget.showQueueTab && widget.onQueueItemSelected != null;
   bool get _hasBothTabs => _hasChapters && _hasQueue;
@@ -132,6 +135,22 @@ class ContentStripState extends State<ContentStrip> {
       final idx = (currentIndex ?? 0).clamp(0, _queueFocusNodes.length - 1);
       _queueFocusNodes[idx].requestFocus();
       _scrollToFocusedNode(_queueFocusNodes[idx]);
+    }
+  }
+
+  /// Focus back into a strip that is already open. The item last left wins; when
+  /// it is not built, the current item, and else any item on screen. The list is
+  /// lazy: a focus request for an item scrolled out of it lands nowhere.
+  void returnFocus() {
+    final chaptersActive = _activeTab == _StripTab.chapters;
+    final nodes = chaptersActive ? _chapterFocusNodes : _queueFocusNodes;
+    final current = chaptersActive ? _getCurrentChapterIndex() : _getCurrentQueueIndex();
+    final candidates = [?_leftNode, if (current != null && current < nodes.length) nodes[current], ...nodes];
+    for (final node in candidates) {
+      if (!nodes.contains(node) || !(node.context?.mounted ?? false)) continue;
+      node.requestFocus();
+      _scrollToFocusedNode(node);
+      return;
     }
   }
 
@@ -227,6 +246,7 @@ class ContentStripState extends State<ContentStrip> {
         _scrollToFocusedNode(nodes[index + 1]);
         widget.onFocusActivity?.call();
       } else {
+        _leftNode = nodes[index];
         widget.onNavigateRightAtEnd?.call();
       }
       return KeyEventResult.handled;

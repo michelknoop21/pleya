@@ -444,8 +444,8 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
   void _showContentStrip({bool preferQueueTab = false}) {
     if (!widget.useDpadNavigation || !_hasStripContent) return;
     if (_contentStripVisible) {
-      // Already visible - focus into it
-      _contentStripKey.currentState?.requestInitialFocus();
+      // Already visible - focus back into it
+      _contentStripKey.currentState?.returnFocus();
       return;
     }
 
@@ -917,7 +917,7 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
       final total = context.size?.height ?? 0;
       final block = _bottomBlockKey.currentContext?.size?.height ?? 0;
       report(total > 0 ? block / total : 0);
-      if (PlatformDetector.isAppleTV()) {
+      if (PlatformDetector.isTV()) {
         // The title can share the prompt's band horizontally; the timeline and
         // transport stay below it. The title is in the header when subs are on.
         final title = _bottomTitleKey.currentContext?.size?.height ?? 0;
@@ -1028,7 +1028,7 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
                                 left: tvPageInset(context),
                                 right:
                                     tvPageInset(context) +
-                                    (PlatformDetector.isAppleTV() && widget.stripPromptFocusNode != null
+                                    (PlatformDetector.isTV() && widget.stripPromptFocusNode != null
                                         ? appleTvStripPromptReserve(context, paired: widget.reserveTwoStripPromptLanes)
                                         : 0),
                                 bottom: 8,
@@ -1063,9 +1063,9 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
                                     onSeekRequested: widget.onSeekRequested,
                                     onSeekCompleted: widget.onSeekCompleted,
                                     useFocusNavigation: true,
-                                    clipToViewport: PlatformDetector.isAppleTV() && widget.stripPromptFocusNode != null,
+                                    clipToViewport: PlatformDetector.isTV() && widget.stripPromptFocusNode != null,
                                     onNavigateUp: _onContentStripNavigateUp,
-                                    onNavigateRightAtEnd: PlatformDetector.isAppleTV()
+                                    onNavigateRightAtEnd: PlatformDetector.isTV()
                                         ? () {
                                             final prompt = widget.stripPromptFocusNode;
                                             if (prompt != null && prompt.context != null && prompt.canRequestFocus) {
@@ -1210,7 +1210,7 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
               key: _bottomTitleKey,
               padding: EdgeInsets.only(
                 bottom: 10,
-                right: PlatformDetector.isAppleTV() && widget.stripPromptFocusNode != null
+                right: PlatformDetector.isTV() && widget.stripPromptFocusNode != null
                     ? appleTvStripPromptReserve(context, paired: widget.reserveTwoStripPromptLanes)
                     : 0,
               ),

@@ -643,8 +643,8 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
   late final FocusNode _playNextConfirmFocusNode;
   bool _sheetOpen = false;
   // Play Next waits for the active player layer to release directional focus.
-  bool get _appleTvContentStripOpen => PlatformDetector.isAppleTV() && _chromeController.contentStripVisible;
-  bool get _playNextAutoFocusBlocked => _chromeController.tvInfoPanelOpen || _sheetOpen || _appleTvContentStripOpen;
+  bool get _tvContentStripOpen => PlatformDetector.isTV() && _chromeController.contentStripVisible;
+  bool get _playNextAutoFocusBlocked => _chromeController.tvInfoPanelOpen || _sheetOpen || _tvContentStripOpen;
   late final DeferredFocusGate _playNextFocusGate = DeferredFocusGate(
     isBlocked: () => _playNextAutoFocusBlocked,
     request: () => WidgetsBinding.instance.addPostFrameCallback((_) {

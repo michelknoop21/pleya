@@ -62,11 +62,11 @@ extension _PlexVideoControlsNavigationMethods on _PlexVideoControlsState {
         onBottomChromeFractionChanged: widget.chromeController.setBottomChromeFraction,
         subtitlesVisible: _subtitlesVisible,
         onAppleTvPromptClearanceChanged: widget.chromeController.setAppleTvPromptClearance,
-        stripPromptFocusNode: PlatformDetector.isAppleTV()
+        stripPromptFocusNode: PlatformDetector.isTV()
             ? (_isSkipMarkerButtonVisible ? _skipMarkerFocusNode : widget.cornerCardEntryFocusNode)
             : null,
         reserveTwoStripPromptLanes:
-            PlatformDetector.isAppleTV() && _isSkipMarkerButtonVisible && widget.cornerCardEntryFocusNode != null,
+            PlatformDetector.isTV() && _isSkipMarkerButtonVisible && widget.cornerCardEntryFocusNode != null,
       ),
     );
   }
