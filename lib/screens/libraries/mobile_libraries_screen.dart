@@ -233,11 +233,14 @@ class _MobileLibrariesScreenState extends State<MobileLibrariesScreen> implement
             if (allLibraries.isEmpty)
               SliverFillRemaining(
                 hasScrollBody: false,
-                child: loadError != null
+                child: librariesProvider.isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : loadError != null
                     ? ErrorStateWidget(
                         message: loadError,
                         icon: Symbols.error_outline_rounded,
                         onRetry: librariesProvider.refresh,
+                        retryLabel: t.common.retry,
                       )
                     : EmptyStateWidget(message: t.libraries.noLibrariesFound, icon: Symbols.video_library_rounded),
               )

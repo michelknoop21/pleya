@@ -47,8 +47,13 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
     final response = await _authorizedGet('/libraries');
     throwIfHttpError(response);
     try {
+      // A 200 without the list (a proxy's HTML page, an empty object) is no
+      // answer either: the server always sends `items`, also when it is empty.
       final data = response.data;
-      final libraries = PleyaLibrary.listFromJson(data is Map<String, dynamic> ? data : const {});
+      if (data is! Map<String, dynamic> || data['items'] == null) {
+        throw PleyaWireFormatException('/libraries has no list of items');
+      }
+      final libraries = PleyaLibrary.listFromJson(data);
       return [
         for (final library in libraries)
           // A kind this build does not know is hidden rather than shown as an

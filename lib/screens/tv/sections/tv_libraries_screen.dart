@@ -426,10 +426,13 @@ class TvLibrariesScreenState extends State<TvLibrariesScreen> implements Focusab
           onPressed: refresh,
         ),
         children: [
-          Text(
-            librariesProvider.errorMessage ?? t.libraries.noLibrariesFound,
-            style: TextStyle(color: tokens(context).textMuted),
-          ),
+          if (librariesProvider.isLoading)
+            const Center(child: CircularProgressIndicator())
+          else
+            Text(
+              librariesProvider.errorMessage ?? t.libraries.noLibrariesFound,
+              style: TextStyle(color: tokens(context).textMuted),
+            ),
         ],
       );
     }
