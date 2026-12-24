@@ -52,7 +52,7 @@ These are baseline tech debt, not regressions from this phase. They should be ad
 | Bundle ID (iOS) | `nl.michelknoop.pleya` | Set in `ios/Runner.xcodeproj/project.pbxproj` |
 | Bundle ID (tvOS) | `nl.michelknoop.pleya` + `nl.michelknoop.pleya.TopShelfExtension` | Set in `tvos/Runner.xcodeproj/project.pbxproj` |
 | Bundle ID (macOS) | `nl.michelknoop.pleya` | Set via `macos/Runner/Configs/AppInfo.xcconfig` |
-| Android applicationId | `nl.michelknoop.pleya` | Set in `android/app/build.gradle.kts:93` |
+| Android applicationId | `nl.michelknoop.pleya` | Set in `android/app/build.gradle.kts` |
 | App Group (tvOS) | `group.nl.michelknoop.pleya` | Set in `tvos/Runner/Runner.entitlements` |
 | App Group (iOS) | Not configured | `ios/Runner/Runner.entitlements` has no app-group entry |
 | App Group (macOS) | Not configured | `macos/Runner/Release.entitlements` has no app-group entry |
@@ -129,14 +129,33 @@ scripts/testflight_release.sh macos_beta
 
 Prerequisites: `.env` with ASC credentials, keychain partition-list set for macOS.
 
-### Android — Google Play / Amazon
+### Android: APK for the install page
 
-Build command needs verification — no Fastlane lane visible for Android in current `fastlane/Fastfile`.
+Android and Android TV are handed out as one universal, signed APK on the unlisted page
+`pleya.app/install` (`website/README.md`, "TV download and counter"). That APK is built locally with
+the release key:
 
 ```bash
 flutter build apk --release
-flutter build appbundle --release
 ```
+
+- Signing comes from `android/key.properties` (`storeFile`, `storePassword`, `keyAlias`,
+  `keyPassword`; not in git). Without a usable file the release stops before it compiles; there is no
+  unsigned release and no fallback to the debug key. Debug builds and tests need no key.
+- `scripts/check_release_apk.sh <apk> [certificate SHA-256]` checks the built file itself: package
+  id, signature and the three processor types. An update only installs over the previous version when
+  the certificate is the same and the version code is not lower.
+- CI builds the same universal APK with a throwaway key (`Android Release APK` in `ci.yml`). It is
+  never uploaded and cannot be handed out.
+
+**Two other routes exist. Neither delivers anything to the install page.**
+
+- `.github/workflows/build.yml` is a separate, manually started route with a key from the GitHub
+  secrets. It makes one APK per processor type (`--split-per-abi`), and Flutter raises the version
+  code of each by a thousands offset, so the universal APK cannot be installed over one of them. Do
+  not put its files on the install page.
+- `android/fastlane/Fastfile` comes from the original project. Its `release` lane publishes to
+  Google Play production and the Amazon Appstore. Pleya does not use it; do not run it.
 
 ### Desktop — GitHub releases
 
@@ -155,7 +174,7 @@ Auto-update requires `UPDATE_GITHUB_REPO` and `UPDATE_FEED_URL` defines.
 | New ASC app record for `nl.michelknoop.pleya` | Cannot upload to TestFlight/App Store without it | Michel |
 | App Group `group.nl.michelknoop.pleya` provisioning for iOS | Top Shelf / shared storage on iOS | Michel |
 | macOS sandbox playback verification | Unknown if mpv + networking work under sandbox | Michel — manual test needed |
-| Android release build verification | No Fastlane lane; build command not verified in this phase | Phase 4 |
+| Android release build verification | CI builds and checks a universal release APK with a throwaway key. Open: a build with the real key, checked against the certificate of the APK now on the install page | Roadmap A-27 |
 | `SOURCE_REPO_URL` and `PRIVACY_POLICY_URL` | Both have a Dart default (`about_screen.dart`: the repo and `https://pleya.app/privacy`), so the About links are not empty | none |
 | Tracker API keys not registered | Simkl/MAL features are dormant. Trakt needs only `TRAKT_CLIENT_ID`; a build that carries it shows the Trakt login, see "Trakt login release conditions" | Michel |
 | 27 pre-existing test failures | Not blocking release builds, but blocking confidence | Phase 3-4 |
