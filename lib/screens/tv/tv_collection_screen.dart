@@ -95,10 +95,11 @@ class TvCollectionScreen extends StatefulWidget {
   final ValueChanged<MediaItem>? onRemoveItem;
 
   @override
-  State<TvCollectionScreen> createState() => _TvCollectionScreenState();
+  State<TvCollectionScreen> createState() => TvCollectionScreenState();
 }
 
-class _TvCollectionScreenState extends State<TvCollectionScreen> {
+class TvCollectionScreenState extends State<TvCollectionScreen> {
+  final _gridKey = GlobalKey<TvCatalogCardGridState>();
   final FocusNode _playFocusNode = FocusNode(debugLabel: 'tvCollection_play');
   final FocusNode _shuffleFocusNode = FocusNode(debugLabel: 'tvCollection_shuffle');
   final FocusNode _deleteFocusNode = FocusNode(debugLabel: 'tvCollection_delete');
@@ -163,12 +164,12 @@ class _TvCollectionScreenState extends State<TvCollectionScreen> {
     );
   }
 
-  /// DOWN out of the action row lands on the first card rather than nowhere:
-  /// nothing here owns the grid's focus node directly (`TvCatalogCardGrid`
-  /// does, keyed by item id), so this only matters as a signal that a
-  /// listener could act on; the grid autofocuses its first card on mount by
-  /// the same contract every other catalog surface uses.
-  void _focusGridEntry() {}
+  /// DOWN out of the action row: the card the remote was last on, else the
+  /// first one. The button claims the key, so nothing else would move it.
+  void _focusGridEntry() => _gridKey.currentState?.focusGrid();
+
+  /// Back from the title [itemId]: false when it left the list meanwhile.
+  bool focusItem(String itemId) => _gridKey.currentState?.focusItem(itemId) ?? false;
 
   Widget _buildBody(double scale) {
     if (widget.errorMessage != null) {
@@ -189,6 +190,7 @@ class _TvCollectionScreenState extends State<TvCollectionScreen> {
     }
 
     return TvCatalogCardGrid(
+      key: _gridKey,
       // A-06b: two whole rows with room around them (Michel, build 396).
       fitTwoRows: true,
       itemIds: [for (final item in widget.items) item.id],

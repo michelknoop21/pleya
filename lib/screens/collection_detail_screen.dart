@@ -7,6 +7,7 @@ import '../focus/focusable_action_bar.dart';
 import '../media/library_query.dart';
 import '../media/media_item.dart';
 import '../mixins/paginated_item_loader.dart';
+import '../navigation/tv/tv_navigation_coordinator.dart';
 import '../providers/download_provider.dart';
 import '../providers/multi_server_provider.dart';
 import '../utils/app_logger.dart';
@@ -41,13 +42,21 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
     with
         GridFocusNodeMixin<CollectionDetailScreen>,
         FocusableDetailScreenMixin<CollectionDetailScreen>,
-        PaginatedItemLoader<MediaItem, CollectionDetailScreen> {
+        PaginatedItemLoader<MediaItem, CollectionDetailScreen>
+    implements TvFocusRestoreHost {
   static const int _pageSize = 200;
 
   /// Tracked separately from [PaginatedItemLoader]'s private loading state:
   /// `ensureIndexLoaded` is fire-and-forget, so this is reset from
   /// [onPageLoaded] rather than awaited.
   bool _isLoadingMoreOnTv = false;
+
+  final _tvCollectionKey = GlobalKey<TvCollectionScreenState>();
+
+  /// Back from a title opened in the TV grid. False on the other layout, which
+  /// restores its own focus.
+  @override
+  bool restoreTvFocus(TvFocusRestoreTarget target) => _tvCollectionKey.currentState?.focusItem(target.itemId) ?? false;
 
   @override
   void onPageLoaded(int start, List<MediaItem> items) {
@@ -292,6 +301,7 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
 
     final canManage = _canManageCollection;
     return TvCollectionScreen(
+      key: _tvCollectionKey,
       collection: widget.collection,
       items: loadedList,
       totalSize: totalSize,
@@ -305,7 +315,12 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
       onPlay: playItems,
       onShuffle: shufflePlayItems,
       onDelete: canManage ? _deleteCollection : null,
-      onSelectItem: (item) => navigateToMediaItem(context, item, onRefresh: updateItem),
+      onSelectItem: (item) => navigateToMediaItem(
+        context,
+        item,
+        onRefresh: updateItem,
+        restoreTarget: TvFocusRestoreTarget(itemId: item.id),
+      ),
       onRemoveItem: canManage ? _removeItemOnTv : null,
     );
   }
