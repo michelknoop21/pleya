@@ -236,7 +236,10 @@ op dezelfde regel als de opdracht.
    uitrol: daar begint de meting van stap 4.** Stopt het script met een fout, volg dan
    de beslisboom in stap 3: het wacht maar ongeveer een minuut op `readyz`, en de back-up of migratie kan
    dan nog lopen.
-7. Draai `pleya_server/scripts/chain-smoke.sh`. De laatste regel moet `KETEN: alles groen` zijn. Doe
+7. Draai `pleya_server/scripts/chain-smoke.sh`. De laatste regel moet `KETEN: alles groen` zijn. Het
+   script drukt namen van bibliotheken en titels af en zijn uitvoer komt via `ssh` op de Mac. Stuur
+   die daarom naar een bestand buiten de repo met modus 600 (`umask 077`), toon alleen de laatste regel
+   en het aantal regels dat met `FAIL` begint, en wis het bestand. Dat geldt ook in stap 1a.4. Doe
    daarna de controles na de uitrol uit stap 2a (punt 5 tot en met 7) voor de testserver.
 8. Kopieer de upgrade-back-up (schema 40) uit de back-upmap van de test naar een eigen map met modus 700
    op de NAS. Die gebruik je in de oefening van stap 3 (laden en vergelijken).
@@ -244,9 +247,12 @@ op dezelfde regel als de opdracht.
 ## 2a. De mediabestanden (#791): controles vóór en na elke uitrol
 
 #791 verandert wat de server van de mediashare leest en hoe hij de schijf van de omzetmap bewaakt. Er
-komt geen migratie, geen nieuwe map en geen nieuwe instelling bij. Wat hieronder staat doe je twee
-keer: eerst voor de testserver (stap 2.6 en 2.7), later voor productie (stap 10.1 en 10.5). De
-achtergrond staat in `docs/qa/2026-12-22-server-k2-matrix.md`, onder B1 en A2, en in
+komt geen migratie en geen nieuwe map bij. Er komt één instelling bij, die je niet hoeft te zetten:
+`PLEYA_SERVER_TRANSCODE_QUOTA_GB`, de limiet van de omzetmap, standaard 20 GB (2 tot en met 10000).
+Aan die limiet begint geen nieuwe omzetting; een omzetting die al loopt stopt er niet door. Wat
+hieronder staat doe je twee keer: eerst voor de testserver (stap 2.6 en 2.7), later voor productie
+(stap 10.1 en 10.5). De achtergrond staat in `docs/qa/2026-12-22-server-k2-matrix.md`, onder de
+secties B1 en A2 van die matrix (niet de prompt van bundel 1, die hier ook B1 heet), en in
 `pleya_server/.env.example`; beide komen met #791 op `main`.
 
 **Alles hier valt onder de regel over bewijs.** Een bibliotheekroot, een mediamap, de naam van een
@@ -262,26 +268,32 @@ haal alleen aantallen, percentages en ja of nee naar de Mac.
    leeg of afwezig, dan zijn het de roots uit `PLEYA_SERVER_LIBRARIES`; is die ook leeg, dan is het
    `/media/library`. Het zijn paden zoals de container ze ziet. Een root telt als hij gelijk is aan een
    mediamap of eronder ligt. Noteer: het aantal roots, het aantal binnen een mediamap en het aantal
-   erbuiten. Is er één erbuiten: stop vóór de uitrol en meld het mij, met alleen de aantallen. Ligt een
+   erbuiten. Is er één erbuiten: stop vóór de uitrol en vraag het mij, met alleen de aantallen. Op
+   productie verander je de instelling niet zonder mijn ja. Ligt een
    root dieper dan het koppelpunt van de share (in de container `/media/library` of `/media/library2`)
    en staat `PLEYA_SERVER_MEDIA_DIRS` niet op dat koppelpunt, noteer dat dan en meld het mij;
    `.env.example` raadt het koppelpunt aan.
-2. **Een root die zelf een mediamap is, is geen symbolische koppeling.** Zonder
-   `PLEYA_SERVER_MEDIA_DIRS` is elke root uit `PLEYA_SERVER_LIBRARIES` zelf een mediamap. Controleer per
-   zo'n root in de servercontainer `test -L <pad>`. Noteer het aantal dat een koppeling is. Is dat niet
-   0: stop vóór de uitrol en meld het mij.
-3. **Koppelingen die een bibliotheek verlaten.** Draai de leesopdracht uit de matrix (B1, "Vóór de
-   uitrol, koppelingen") op de NAS, met de echte mediamap en de map van elke bibliotheek van die
+2. **Een root die zelf een mediamap is, is geen symbolische koppeling.** Controleer voor elke root die
+   gelijk is aan een mediamap (zonder `PLEYA_SERVER_MEDIA_DIRS` is dat elke root uit
+   `PLEYA_SERVER_LIBRARIES`) in de servercontainer `test -L <pad>`. Noteer het aantal dat een koppeling
+   is. Is dat niet 0: stop vóór de uitrol en vraag het mij, met alleen de aantallen. Op productie
+   verander je de instelling niet zonder mijn ja.
+3. **Koppelingen die een bibliotheek verlaten.** Draai de leesopdracht die in de matrix staat, sectie
+   "B1. Mediabestanden blijven binnen hun bibliotheek" (niet de prompt van bundel 1), alinea "Vóór de
+   uitrol, koppelingen", op de NAS, met de echte mediamap en de map van elke bibliotheek van die
    instance. Vang de uitvoer op de NAS op en tel alleen per soort: `BUITEN`, `KAPOT`, `VOLLEDIG`,
    `MAP binnen` en `MAP BUITEN`. Wat de soorten betekenen staat in de matrix. Is `BUITEN` of
    `MAP BUITEN` op productie niet 0, dan valt er na de uitrol iets weg: stop en vraag het mij, met de
-   aantallen. Op de testserver noteer je de aantallen en ga je door. Wis het opgevangen bestand.
+   aantallen. Op de testserver noteer je de aantallen en ga je door. Geeft de opdracht leesfouten, tel
+   die dan ook. Is dat op productie niet 0: meld het mij als niet volledig te verifiëren en vraag of de
+   uitrol door mag. De opdracht loopt de hele bibliotheek door en kan lang duren; breek hem niet af.
+   Wis het opgevangen bestand.
 4. **Vrije ruimte op de schijf van de omzetmap.** In de container is dat `/transcode`
    (`docker exec <container> df -k /transcode`). Reken de ondergrens uit: 5% van de grootte van die
    schijf, minstens 1 GiB en hooguit 5 GiB. Onder de ondergrens stopt de server het omzetten. Een nieuwe
    omzetting begint pas als er meer dan het dubbele vrij is (dat dubbele is hooguit 10 GiB); daaronder
-   werkt alleen direct afspelen. Is er vóór de uitrol minder vrij dan het dubbele van de ondergrens: stop en vraag
-   het mij. Ruim niets op en verplaats niets op eigen gezag, ook geen oude omzettingen, back-ups of
+   werkt alleen direct afspelen. Is er vóór de uitrol minder vrij dan het dubbele van de ondergrens:
+   stop en vraag het mij. Ruim niets op en verplaats niets op eigen gezag, ook geen oude omzettingen, back-ups of
    images. Noteer verder ja of nee: staat de omzetmap op dezelfde schijf als de database of de
    back-ups. Meet voor productie opnieuw vlak voor stap 10.4; de kopie uit stap 5 kan de ruimte
    veranderd hebben.
@@ -309,8 +321,12 @@ haal alleen aantallen, percentages en ja of nee naar de Mac.
 7. **Eén omzetting loopt.** Op de testserver doet `chain-smoke.sh` dat (stap 7 van dat script): groen
    is genoeg. Op productie vraag je mij één titel te starten in een kwaliteit die omzetten vraagt, en
    lees je mee in `transcode_sessions`: een nieuwe rij met `state` `running` en later `finished` of
-   `stopped`. `failed` is niet goed: meld het. Krijg ik de melding dat er geen ruimte is (507 `storage.full`), meet dan
-   punt 4 opnieuw en meld het mij; wis niets.
+   `stopped`. `failed` is niet goed: meld het. Krijg ik de melding dat er geen ruimte is (507
+   `storage.full`), meet dan punt 4 opnieuw en de grootte van de omzetmap
+   (`docker exec <container> du -sk /transcode`) tegen de limiet (20 GB, of de waarde van
+   `PLEYA_SERVER_TRANSCODE_QUOTA_GB` in `.env`; 1 GB is hier 1.000.000.000 bytes), en meld mij welke
+   van de twee het is; wis niets. Speel ik in punt 6 of 7 niets af, noteer dat deel dan als niet
+   kunnen verifiëren; start zelf niets op productie.
 
 **Toont een bibliotheek niets meer, of speelt er niets meer uit.** Begin met alleen lezen: de tellingen
 van punt 5 en de vergelijking van punt 1. Er is niets verloren: de titels en de kijkstatus blijven in
@@ -695,7 +711,9 @@ akkoord) blijft een stop.
    buildnummer bovenop de vaste SHA; dat mag, zolang `pleya_server` en `pleya_web` gelijk zijn. Vertel
    mij dan: wat de testronde opleverde en wat niet te verifiëren was, dat het werk van
    `claude/server-mediabestanden` en `claude/server-gekeken-telling` meegaat zonder eigen proef (voor de
-   mediabestanden alleen de controles van stap 2a, met de uitkomst voor productie erbij), hoe lang
+   mediabestanden alleen de controles van stap 2a, met de uitkomst voor productie erbij), dat er met
+   #791 voor het eerst een limiet op de omzetmap geldt (`PLEYA_SERVER_TRANSCODE_QUOTA_GB`, standaard
+   20 GB: aan die limiet begint geen nieuwe omzetting, wat al loopt stopt er niet door), hoe lang
    de server weg is, dat teruggaan na de migratie alles van na de back-up kost, en dat volledig
    terugzetten niet geoefend is: mislukt de uitrol na de migratie, dan stop je en vraag je het mij.
    Vraag om akkoord en wacht. Zonder ja rol je niet uit. Duurde het antwoord langer dan een uur, kijk dan opnieuw of er
