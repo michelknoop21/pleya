@@ -683,7 +683,9 @@ class _AppMenuPopupState<T> extends State<_AppMenuPopup<T>> {
         longest = math.max(longest, entry.label?.length ?? 0);
       }
     }
-    return math.min(360, math.max(widget.minWidth, 96 + longest * 7.5));
+    // On TV the rows follow the system text size, so the panel does too.
+    final textScale = PlatformDetector.isTV() ? MediaQuery.textScalerOf(context).scale(14) / 14 : 1.0;
+    return math.min(360, math.max(widget.minWidth, 96 + longest * 7.5 * textScale));
   }
 }
 
