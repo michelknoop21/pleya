@@ -60,6 +60,22 @@ func TestMetricsAddrCanBeTurnedOffOrMoved(t *testing.T) {
 	}
 }
 
+// Direct scannen bij een nieuw bestand staat standaard aan: lukt het bewaken
+// niet, dan valt de server zelf terug op de periodieke ronde. Uitzetten kan.
+func TestScanWatchIsOnByDefaultAndCanBeTurnedOff(t *testing.T) {
+	def, err := Load(env(map[string]string{"DATABASE_URL": validDSN}))
+	if err != nil || !def.ScanWatch {
+		t.Fatalf("standaard: %v, %v", def.ScanWatch, err)
+	}
+	off, err := Load(env(map[string]string{"DATABASE_URL": validDSN, "PLEYA_SERVER_SCAN_WATCH": "false"}))
+	if err != nil || off.ScanWatch {
+		t.Fatalf("uit: %v, %v", off.ScanWatch, err)
+	}
+	if _, err := Load(env(map[string]string{"DATABASE_URL": validDSN, "PLEYA_SERVER_SCAN_WATCH": "soms"})); err == nil {
+		t.Fatal("een waarde die geen ja of nee is hoort geweigerd te worden")
+	}
+}
+
 // De databaseverbinding is de enige instelling zonder werkende default.
 func TestLoadMissingDatabaseURL(t *testing.T) {
 	for name, pairs := range map[string]map[string]string{

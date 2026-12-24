@@ -430,6 +430,28 @@ curl -s -X POST -H "Authorization: Bearer $A" $B/jobs/<job_id>/retry
 `job` is het achtste foutdomein. Na een mislukte probe van een bestand wacht de scanner volgens
 `probe_attempts` steeds langer voor hij het opnieuw probeert (`probeBackoff`).
 
+### Direct scannen bij een nieuw bestand
+
+Naast de periodieke ronde (`PLEYA_SERVER_SCAN_INTERVAL`) bewaakt de server de bibliotheekmappen met
+inotify. Komt er een videobestand bij, of een map met een videobestand erin, dan zet hij een halve
+minuut nadat het schrijven is gestopt een scan van die bibliotheek in de wachtrij; wordt er zonder
+pauze geschreven, dan uiterlijk na tien minuten. Het is dezelfde scanjob als de periodieke ronde, dus
+er loopt nooit een tweede scan van dezelfde bibliotheek naast. De melding "Nieuw: titel" volgt op die
+scan. `PLEYA_SERVER_SCAN_WATCH=false` zet het uit. Een bibliotheek waarvan de periodieke ronde uit
+staat wordt niet bewaakt.
+
+De periodieke ronde blijft nodig en is het vangnet:
+
+- inotify kost één watch per map. De kernel begrenst dat per gebruiker met
+  `fs.inotify.max_user_watches`; die limiet is van de NAS en niet van de container. Is hij bereikt,
+  dan geeft de server zijn watches vrij, schrijft hij één waarschuwing ("direct scannen bij nieuwe
+  bestanden staat uit") en werkt hij verder op de periodieke ronde. Kijken en verhogen doet u op de
+  NAS zelf: `cat /proc/sys/fs/inotify/max_user_watches` en `sysctl fs.inotify.max_user_watches=...`.
+- Een map op een netwerkshare (NFS, SMB) geeft geen meldingen, en dat is niet te zien: de server
+  bewaakt de map en hoort niets.
+- Bij het opzetten staat in de log hoeveel roots en watches er liggen ("bibliotheekmappen worden
+  bewaakt op nieuwe bestanden"). Dit is niet op een NAS gemeten.
+
 ### Titels met hun bestanden verwijderen
 
 Standaard kan Pleya Server geen bestand wissen: de mediamounts in `compose.yaml` staan op `:ro` en

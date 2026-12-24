@@ -36,6 +36,13 @@ var skipDirs = map[string]bool{
 	"system volume information": true,
 }
 
+// SkipDir zegt of de wandeling een map met deze naam overslaat. De wachter op
+// nieuwe bestanden (internal/fswatch) volgt dezelfde regel, zodat hij nooit een
+// map bewaakt die de scan niet bezoekt.
+func SkipDir(name string) bool {
+	return skipDirs[strings.ToLower(name)] || strings.HasPrefix(name, ".")
+}
+
 // Walk loopt één root af en geeft elk bruikbaar bestand terug.
 //
 // Fouten op losse mappen zijn geen scanfout: een map waar deze uid niet in mag
@@ -79,7 +86,7 @@ func walkIn(ctx context.Context, src mediafile.Source, onEntry func(Entry) error
 			name := d.Name()
 			rel := path.Join(dir, name)
 			if d.IsDir() {
-				if skipDirs[strings.ToLower(name)] || strings.HasPrefix(name, ".") {
+				if SkipDir(name) {
 					continue
 				}
 				if err := walk(rel); err != nil {
