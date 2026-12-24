@@ -230,11 +230,11 @@ extension _PlexVideoControlsVisibilityMethods on _PlexVideoControlsState {
   }
 
   /// Open the queue strip from a directional down-press on the remote.
-  /// No-op without a queue, so a press on a chapters-only item never flashes
+  /// No-op without a queue or without control, so a press never flashes
   /// the chrome for nothing.
   void _openQueueFromRemotePress() {
     final controls = _desktopControlsKey.currentState;
-    if (controls == null || !controls.hasQueueContent) return;
+    if (controls == null || !controls.canOpenQueue) return;
     // The strip only renders inside visible chrome.
     widget.chromeController.show();
     WidgetsBinding.instance.addPostFrameCallback((_) {

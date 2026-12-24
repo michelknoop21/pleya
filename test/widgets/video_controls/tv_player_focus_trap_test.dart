@@ -259,6 +259,172 @@ void main() {
         });
       }
 
+      LocalPlayQueue queueOf(int count) => LocalPlayQueue(
+        id: 'q',
+        backendId: 'plex',
+        currentIndex: 0,
+        items: [
+          for (var i = 0; i < count; i++)
+            MediaItem(id: '$i', backend: MediaBackend.plex, kind: MediaKind.episode, title: 'Aflevering $i'),
+        ],
+      );
+
+      Iterable<String> moves(TvPlayerRig rig) => rig.player.commandLog.where((c) => !c.contains('='));
+
+      for (final withQueue in [false, true]) {
+        testWidgets('PLR-GUESTSTRIP: a guest without control starts nothing from the strip, queue=$withQueue', (
+          tester,
+        ) async {
+          final rig = await pumpTvPlayer(tester, kind: MediaKind.episode, canvas: canvas, canControl: false);
+          _offer(tester, chapters: _chapters(12));
+          if (withQueue) {
+            Provider.of<PlaybackStateProvider>(
+              tester.element(find.byType(PlexVideoControls)),
+              listen: false,
+            ).setPlaybackFromLocalQueue(queueOf(3));
+          }
+          await tester.pumpAndSettle();
+          // Down on the hidden bar: the queue on Apple TV, the info panel on Android TV.
+          await _press(tester, LogicalKeyboardKey.arrowDown);
+          expect(rig.chrome.contentStripVisible, isFalse);
+          if (appleTv) {
+            expect(rig.chrome.controlsVisible, isFalse);
+          } else {
+            await _press(tester, LogicalKeyboardKey.escape);
+          }
+
+          await _press(tester, LogicalKeyboardKey.arrowUp);
+          expect(_focusLabel(), 'TrackControl0');
+          await _press(tester, LogicalKeyboardKey.arrowDown);
+          expect(rig.chrome.contentStripVisible, isFalse);
+          expect(_focusLabel(), 'TrackControl0');
+          // Neither may the buttons that open the same lists take their place.
+          expect(find.byTooltip('Chapters'), findsNothing);
+          expect(find.byTooltip('Queue'), findsNothing);
+          await _press(tester, LogicalKeyboardKey.arrowRight);
+          expect(_focusLabel(), 'TrackControl1', reason: 'audio and subtitles stay within reach');
+          expect(moves(rig), isEmpty);
+          rig.chrome.cancelAutoHide();
+        });
+
+        testWidgets('PLR-GUESTSTRIP: losing control closes the open strip, queue=$withQueue', (tester) async {
+          final control = ValueNotifier(true);
+          addTearDown(control.dispose);
+          final rig = await pumpTvPlayer(
+            tester,
+            kind: MediaKind.episode,
+            visible: true,
+            canvas: canvas,
+            control: control,
+          );
+          _offer(tester, chapters: _chapters(12));
+          if (withQueue) {
+            Provider.of<PlaybackStateProvider>(
+              tester.element(find.byType(PlexVideoControls)),
+              listen: false,
+            ).setPlaybackFromLocalQueue(queueOf(3));
+          }
+          await _openStrip(tester, queue: withQueue);
+          expect(_focusLabel(), startsWith(withQueue ? 'QueueFocus' : 'ChapterFocus'));
+
+          control.value = false;
+          await tester.pumpAndSettle();
+          expect(rig.chrome.contentStripVisible, isFalse);
+          expect(_focusLabel(), 'TrackControl0');
+          await _press(tester, LogicalKeyboardKey.arrowDown);
+          expect(rig.chrome.contentStripVisible, isFalse);
+          expect(moves(rig), isEmpty);
+
+          control.value = true;
+          await tester.pumpAndSettle();
+          await _press(tester, LogicalKeyboardKey.arrowDown);
+          expect(rig.chrome.contentStripVisible, isTrue, reason: 'with control back the strip opens again');
+          rig.chrome.cancelAutoHide();
+        });
+      }
+
+      testWidgets('PLR-GUESTSTRIP: the strip closes and Skip Intro keeps its focus', (tester) async {
+        final control = ValueNotifier(true);
+        addTearDown(control.dispose);
+        final rig = await pumpTvPlayer(
+          tester,
+          kind: MediaKind.episode,
+          position: const Duration(seconds: 30),
+          visible: true,
+          canvas: canvas,
+          control: control,
+        );
+        _offer(tester, chapters: _chapters(2));
+        await _openStrip(tester);
+        _offer(tester, chapters: _chapters(2), markers: _intro);
+        await tester.pumpAndSettle();
+        await _press(tester, LogicalKeyboardKey.arrowRight);
+        await _press(tester, LogicalKeyboardKey.arrowRight);
+        expect(_focusLabel(), _skipLabel);
+        control.value = false;
+        await tester.pumpAndSettle();
+        expect(rig.chrome.contentStripVisible, isFalse);
+        expect(_focusLabel(), _skipLabel);
+        await _press(tester, LogicalKeyboardKey.arrowLeft);
+        expect(_focusLabel(), 'TrackControl0');
+        rig.chrome.cancelAutoHide();
+      });
+
+      testWidgets('PLR-STRIPSWAP: an episode without chapters or marker, with focus on Skip Intro', (tester) async {
+        final rig = await pump(tester);
+        _offer(tester, chapters: _chapters(2));
+        await _openStrip(tester);
+        _offer(tester, chapters: _chapters(2), markers: _intro);
+        await tester.pumpAndSettle();
+        await _press(tester, LogicalKeyboardKey.arrowRight);
+        await _press(tester, LogicalKeyboardKey.arrowRight);
+        expect(_focusLabel(), _skipLabel);
+        _offer(tester);
+        await tester.pumpAndSettle();
+        expect(rig.chrome.contentStripVisible, isFalse);
+        expect(_focusLabel(), 'PlayPause');
+        await _press(tester, LogicalKeyboardKey.arrowRight);
+        expect(_focusLabel(), 'SkipForward');
+        await _press(tester, LogicalKeyboardKey.select);
+        expect(moves(rig), isNotEmpty);
+        rig.chrome.cancelAutoHide();
+      });
+
+      for (final (label, walk) in [
+        ('PlayPause', <LogicalKeyboardKey>[]),
+        ('SkipForward', [LogicalKeyboardKey.arrowRight]),
+        ('Timeline', [LogicalKeyboardKey.arrowUp]),
+      ]) {
+        testWidgets('PLR-CONTROLLOST: on $label the remote survives losing and regaining control', (tester) async {
+          final control = ValueNotifier(true);
+          addTearDown(control.dispose);
+          final rig = await pumpTvPlayer(tester, visible: true, canvas: canvas, control: control);
+          rig.chrome.show(focusTarget: PlayerChromeFocusTarget.playPause);
+          await tester.pumpAndSettle();
+          for (final key in walk) {
+            await _press(tester, key);
+          }
+          expect(_focusLabel(), label);
+
+          control.value = false;
+          await tester.pumpAndSettle();
+          expect(_focusLabel(), 'TrackControl0');
+          await _press(tester, LogicalKeyboardKey.arrowRight);
+          expect(_focusLabel(), 'TrackControl1');
+
+          control.value = true;
+          await tester.pumpAndSettle();
+          expect(_focusLabel(), 'TrackControl1', reason: 'getting control back does not move the remote');
+          await _press(tester, LogicalKeyboardKey.arrowUp);
+          expect(_focusLabel(), 'Timeline');
+          await _press(tester, LogicalKeyboardKey.arrowDown);
+          expect(_focusLabel(), 'PlayPause');
+          await _press(tester, LogicalKeyboardKey.select);
+          expect(rig.player.commandLog.last, 'play');
+          rig.chrome.cancelAutoHide();
+        });
+      }
+
       testWidgets('PLR-NOTIMELINE: a guest without control reaches Skip Intro and comes back', (tester) async {
         final rig = await pumpTvPlayer(
           tester,

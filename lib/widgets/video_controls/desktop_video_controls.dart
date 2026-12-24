@@ -292,8 +292,15 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
     return widget.chapters.isNotEmpty || hasQueueContent;
   }
 
+  /// Whether the content strip may open. Everything in it moves playback, so on
+  /// a TV it stays shut for a Watch Together guest without control.
+  bool get _canOpenStrip => _hasStripContent && (_canControl || !PlatformDetector.isTV());
+
   /// Whether the content strip has a queue to show (independent of chapters).
   bool get hasQueueContent => widget.showQueueTab && widget.onQueueItemSelected != null;
+
+  /// Whether a remote down-press may open the strip on the queue.
+  bool get canOpenQueue => hasQueueContent && _canOpenStrip;
 
   /// Open the content strip from outside this widget (remote down-press).
   void showContentStrip({bool preferQueueTab = false}) => _showContentStrip(preferQueueTab: preferQueueTab);
@@ -329,6 +336,29 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
       _nextItemFocusNode,
       _goToLiveFocusNode,
     ];
+  }
+
+  @override
+  void didUpdateWidget(DesktopVideoControls oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.trackControlsState.canControl && !_canControl && PlatformDetector.isTV()) _onControlLost();
+  }
+
+  /// A Watch Together guest lost control: the transport and the timeline stop
+  /// answering and the strip may no longer be used. Move the remote off them.
+  void _onControlLost() {
+    // Read before the children rebuild: a disabled button drops its focus.
+    final onTransport = _timelineFocusNode.hasFocus || _buttonFocusNodes.any((node) => node.hasFocus);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _canControl) return;
+      if (_contentStripVisible) {
+        // Beside the strip, on the skip button or a card, focus can stay.
+        final inStrip = _contentStripKey.currentState?.hasFocus ?? false;
+        inStrip ? _onContentStripNavigateUp() : hideContentStrip();
+      } else if (onTransport) {
+        requestPlayPauseFocus();
+      }
+    });
   }
 
   @override
@@ -472,7 +502,12 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
   }
 
   void _showContentStrip({bool preferQueueTab = false}) {
-    if (!widget.useDpadNavigation || !_hasStripContent) return;
+    if (PlatformDetector.isTV() && _contentStripVisible && !_canOpenStrip) {
+      // Another episode emptied the open strip: nothing in it can take focus.
+      _onContentStripNavigateUp();
+      return;
+    }
+    if (!widget.useDpadNavigation || !_canOpenStrip) return;
     if (_contentStripVisible) {
       // Already visible - focus back into it
       _contentStripKey.currentState?.requestInitialFocus();
@@ -538,7 +573,7 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
 
     if (key == LogicalKeyboardKey.arrowDown) {
       if (_maybeRedirectSwipeDownToInfoPanel(event)) return KeyEventResult.handled;
-      if (widget.useDpadNavigation && _hasStripContent) {
+      if (widget.useDpadNavigation && _canOpenStrip) {
         _showContentStrip(preferQueueTab: PlatformDetector.isAppleTV());
         return KeyEventResult.handled;
       }
@@ -1037,7 +1072,7 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
                                 ),
                                 _buildBottomControlsContent(context, hasFrame: true, showTitle: !titleAboveVideo),
                                 // Down arrow hint when strip content is available
-                                if (widget.useDpadNavigation && _hasStripContent)
+                                if (widget.useDpadNavigation && _canOpenStrip)
                                   const Positioned(
                                     left: 0,
                                     right: 0,
@@ -1488,7 +1523,7 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
                   onNavigateLeft: navigateFromTrackToVolume,
                   onNavigateUp: _navigateUpFromRow,
                   onNavigateDown: () {
-                    if (widget.useDpadNavigation && _hasStripContent) {
+                    if (widget.useDpadNavigation && _canOpenStrip) {
                       _showContentStrip();
                     }
                   },

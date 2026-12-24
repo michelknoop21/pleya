@@ -147,6 +147,9 @@ class ContentStripState extends State<ContentStrip> {
     }
   }
 
+  /// Whether the remote stands on an item of the strip.
+  bool get hasFocus => _anyFocused(_chapterFocusNodes) || _anyFocused(_queueFocusNodes);
+
   bool _anyFocused(List<FocusNode> nodes) => nodes.any((node) => node.hasFocus);
 
   /// Whether the strip may recentre on what plays. Not while a TV viewer stands

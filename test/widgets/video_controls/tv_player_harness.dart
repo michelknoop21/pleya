@@ -146,6 +146,7 @@ Future<TvPlayerRig> pumpTvPlayer(
   Size canvas = const Size(1920, 1080),
   String title = 'Titel',
   bool canControl = true,
+  ValueNotifier<bool>? control,
   bool isLive = false,
 }) async {
   final player = ControlsPlayer(
@@ -187,7 +188,7 @@ Future<TvPlayerRig> pumpTvPlayer(
             child: Material(
               type: MaterialType.transparency,
               child: ListenableBuilder(
-                listenable: stillWatching?.visible ?? ValueNotifier(false),
+                listenable: Listenable.merge([stillWatching?.visible, control]),
                 builder: (_, _) => Stack(
                   children: [
                     // Stands in for the Play Next card, which owns [playNextFocusNode].
@@ -209,7 +210,7 @@ Future<TvPlayerRig> pumpTvPlayer(
                       toastController: toast,
                       chromeController: chrome,
                       onNext: null,
-                      canControl: canControl,
+                      canControl: control?.value ?? canControl,
                       isLive: isLive,
                       onPrevious: null,
                       playNextFocusNode: playNextFocusNode,
