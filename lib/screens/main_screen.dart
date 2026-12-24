@@ -2891,7 +2891,7 @@ class _MainScreenState extends State<MainScreen>
                     .where((library) => !hiddenKeys.contains(library.globalKey))
                     .toList();
                 final emptyMessage = allLibraries.isEmpty
-                    ? t.libraries.noLibrariesFound
+                    ? librariesProvider.errorMessage ?? t.libraries.noLibrariesFound
                     : t.libraries.allLibrariesHidden;
 
                 return LibraryQuickPickerSheet(

@@ -1318,6 +1318,7 @@ class _LibrariesScreenState extends State<LibrariesScreen>
     final librariesProvider = context.watch<LibrariesProvider>();
     final allLibraries = librariesProvider.libraries;
     final isLoadingLibraries = librariesProvider.isLoading;
+    final errorMessage = _errorMessage ?? librariesProvider.errorMessage;
 
     // Watch for hidden libraries changes to trigger rebuild
     final hiddenLibrariesProvider = context.watch<HiddenLibrariesProvider>();
@@ -1455,10 +1456,10 @@ class _LibrariesScreenState extends State<LibrariesScreen>
     Widget body;
     if (isLoadingLibraries) {
       body = buildSimpleScroll(body: const Center(child: CircularProgressIndicator()));
-    } else if (_errorMessage != null && visibleLibraries.isEmpty && selectedLibrary == null) {
+    } else if (errorMessage != null && visibleLibraries.isEmpty && selectedLibrary == null) {
       body = buildSimpleScroll(
         body: ErrorStateWidget(
-          message: _errorMessage!,
+          message: errorMessage,
           icon: Symbols.error_outline_rounded,
           onRetry: () {
             final librariesProvider = context.read<LibrariesProvider>();

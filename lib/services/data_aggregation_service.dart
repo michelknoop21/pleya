@@ -97,16 +97,21 @@ class DataAggregationService {
   /// list. [succeededServerIds] lets callers tell a *failed* fetch apart from a
   /// server that genuinely has no libraries — both contribute nothing, so
   /// conflating them would let a transient failure be cached as "loaded" and
-  /// never retried.
-  Future<({List<MediaLibrary> libraries, Set<String> succeededServerIds})> getMediaLibrariesFromAllServers({
-    Set<String>? serverIds,
-  }) async {
+  /// never retried. [failures] holds the error per server that was asked and
+  /// did not answer; a server that was not online is in neither.
+  Future<({List<MediaLibrary> libraries, Set<String> succeededServerIds, Map<String, Object> failures})>
+  getMediaLibrariesFromAllServers({Set<String>? serverIds}) async {
     final clients = _clientsFor(serverIds);
     if (clients.isEmpty) {
       appLogger.w('No online servers available for fetching libraries (neutral)');
-      return (libraries: const <MediaLibrary>[], succeededServerIds: const <String>{});
+      return (
+        libraries: const <MediaLibrary>[],
+        succeededServerIds: const <String>{},
+        failures: const <String, Object>{},
+      );
     }
     final succeededServerIds = <String>{};
+    final failures = <String, Object>{};
     final futures = clients.entries.map((entry) async {
       try {
         final libraries = await entry.value.fetchLibraries();
@@ -114,11 +119,16 @@ class DataAggregationService {
         return libraries;
       } catch (e, stackTrace) {
         appLogger.e('Failed neutral library fetch from ${entry.key}', error: e, stackTrace: stackTrace);
+        failures[entry.key] = e;
         return <MediaLibrary>[];
       }
     });
     final results = await Future.wait(futures);
-    return (libraries: [for (final list in results) ...list], succeededServerIds: succeededServerIds);
+    return (
+      libraries: [for (final list in results) ...list],
+      succeededServerIds: succeededServerIds,
+      failures: failures,
+    );
   }
 
   /// Fetch "On Deck" (Continue Watching) from all servers and merge by recency.

@@ -396,7 +396,8 @@ class TvLibrariesScreenState extends State<TvLibrariesScreen> implements Focusab
 
   @override
   Widget build(BuildContext context) {
-    final libraries = context.watch<LibrariesProvider>().libraries;
+    final librariesProvider = context.watch<LibrariesProvider>();
+    final libraries = librariesProvider.libraries;
     final hiddenKeys = context.watch<HiddenLibrariesProvider>().hiddenLibraryKeys;
     final currentKeys = libraries.map((library) => library.globalKey).toSet();
     if (!setEquals(_knownKeys, currentKeys)) {
@@ -424,7 +425,12 @@ class TvLibrariesScreenState extends State<TvLibrariesScreen> implements Focusab
           automationInstance: 'libraries.refresh',
           onPressed: refresh,
         ),
-        children: [Text(t.libraries.noLibrariesFound, style: TextStyle(color: tokens(context).textMuted))],
+        children: [
+          Text(
+            librariesProvider.errorMessage ?? t.libraries.noLibrariesFound,
+            style: TextStyle(color: tokens(context).textMuted),
+          ),
+        ],
       );
     }
 

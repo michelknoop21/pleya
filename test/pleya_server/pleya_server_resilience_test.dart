@@ -38,8 +38,9 @@ void main() {
 
     // The server lost its key: every outstanding access token is now rejected.
     server.rejectCurrentAccessTokens = true;
-    final duringOutage = await client.fetchLibraries();
-    expect(duringOutage, isEmpty, reason: 'the retry also fails while the server rejects everything');
+    // The retry also fails while the server rejects everything, and that is an
+    // error: an empty list would read as a server without libraries.
+    await expectLater(client.fetchLibraries(), throwsA(isA<Exception>()));
 
     server.rejectCurrentAccessTokens = false;
     final after = await client.fetchLibraries();
@@ -51,7 +52,7 @@ void main() {
     await client.fetchLibraries();
     final before = server.requests.where((r) => r.endsWith('/libraries')).length;
     server.rejectCurrentAccessTokens = true;
-    await client.fetchLibraries();
+    await expectLater(client.fetchLibraries(), throwsA(isA<Exception>()));
     final attempts = server.requests.where((r) => r.endsWith('/libraries')).length - before;
     expect(attempts, 2, reason: 'one attempt plus exactly one retry');
   });
@@ -60,7 +61,7 @@ void main() {
     client = await connected();
     server.unreachable = true;
     expect(await client.checkHealth(), HealthStatus.offline);
-    expect(await client.fetchLibraries(), isEmpty);
+    await expectLater(client.fetchLibraries(), throwsA(isA<Exception>()));
     server.unreachable = false;
     expect(await client.checkHealth(), HealthStatus.online);
     expect(await client.fetchLibraries(), hasLength(1));

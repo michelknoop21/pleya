@@ -39,11 +39,16 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
   // Libraries
   // ---------------------------------------------------------------------------
 
+  /// Throws when the server gave no usable answer, like the Plex and Jellyfin
+  /// clients: an empty list means the server has no libraries, and a caller
+  /// that keeps the list must be able to tell the two apart.
   Future<List<MediaLibrary>> fetchLibraries() async {
-    final json = await _getJson('/libraries');
-    if (json == null) return const [];
+    if (isOfflineMode) return const [];
+    final response = await _authorizedGet('/libraries');
+    throwIfHttpError(response);
     try {
-      final libraries = PleyaLibrary.listFromJson(json);
+      final data = response.data;
+      final libraries = PleyaLibrary.listFromJson(data is Map<String, dynamic> ? data : const {});
       return [
         for (final library in libraries)
           // A kind this build does not know is hidden rather than shown as an
@@ -53,7 +58,7 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
       ];
     } on PleyaWireFormatException catch (e) {
       appLogger.w('PleyaServerClient: /libraries did not match the contract', error: e);
-      return const [];
+      rethrow;
     }
   }
 
