@@ -595,10 +595,10 @@ Zoals B1 stap 5.2 tot en met 5.4, vanaf de vaste SHA en alleen voor de platforms
 2. **Notities.** Schrijf op de bewijsbranch uit stap 12 een sectie voor de nieuwe build in
    `docs/RELEASES.md`, in het Engels en in de vorm van de bestaande secties, en zet ze per gelukt
    platform op de build met `fastlane notes build:<nummer> platform:<ios, appletvos of osx>`.
-3. **Apple TV.** Volg de skill `pleya-tvbuild` (`.claude/skills/pleya-tvbuild/SKILL.md`) vanaf dezelfde
-   bron, met een eigen, hoger buildnummer en `scripts/pleya-heavy run --label tvbuild --` voor de
-   `xcodebuild`. Doe de controles achteraf uit de skill. Vraag mij of Home normaal laadt en ik nog
-   ingelogd ben.
+3. **Apple TV.** Geen private build: toestelbuilds gaan alleen nog via TestFlight (mijn besluit van
+   24 december 2026, `docs/DECISIONS.md`, anker `dec-xxx-altijd-testflight-en-ronde-zonder-michel`). B1
+   stap 5.4 en de skill `pleya-tvbuild` gebruik je niet. De Apple TV krijgt de TestFlight-build van
+   punt 1. Vraag mij die te installeren en te zeggen of Home normaal laadt en ik nog ingelogd ben.
 
 ## 8. De Mac tegen de testserver, vóór productie
 

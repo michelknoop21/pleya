@@ -261,14 +261,15 @@ elke proef als beginstand; er kunnen rijen staan die de server niet verstuurt.
 
 **Proef 2: komt de melding alsnog na vliegtuigstand.**
 
-1. Vraag mij de iPhone in vliegtuigstand te zetten (wifi ook uit) en dan een tweede videobestand neer
-   te zetten.
+1. Tel eerst de regels `APNs delivery unsuccessful` sinds de uitrol en noteer het getal: dat is de
+   stand van vóór deze proef. Vraag mij dan de iPhone in vliegtuigstand te zetten (wifi ook uit) en
+   een tweede videobestand neer te zetten.
 2. Wacht op `scan klaar` zoals in proef 1. De melding is dan nog niet weg. Wacht daarna minstens twee
    minuten, en lees het getal van hierboven: pas als het terug is op de beginstand van vóór deze proef
    ligt de melding bij Apple. Tussendoor mag het hoger zijn. Is het na vijf minuten nog niet terug,
-   meld het dan en noteer deze proef als niet zeker verzonden. Tel daarna de regels
+   meld het dan en noteer deze proef als niet zeker verzonden. Tel in beide gevallen de regels
    `APNs delivery unsuccessful` opnieuw: het getal staat ook terug op de beginstand als Apple de
-   melding definitief weigert. Is dat aantal hoger dan in proef 1, noteer deze proef dan als niet
+   melding definitief weigert. Is dat aantal hoger dan vóór deze proef, noteer deze proef dan als niet
    verzonden en meld het. Vraag mij pas daarna de vliegtuigstand uit te zetten en noteer het tijdstip. Zet ik haar eerder uit, dan bewijst de proef de bewaartijd
    niet: noteer dat zo.
 3. Vraag of de melding alsnog kwam, hoeveel later, en of er een titel en een poster bij stonden.
