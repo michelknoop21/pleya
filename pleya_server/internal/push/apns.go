@@ -191,8 +191,9 @@ func payload(locale, notificationID, installation, sealed string) []byte {
 
 // send returns the outcome plus the HTTP status and Apple's reason for the log.
 // The installation id doubles as collapse id; sealed is the base64 rich content
-// or empty.
-func (a *APNs) send(ctx context.Context, device, locale, notificationID, installation, sealed string) (outcome, int, string) {
+// or empty. notAfter is when the queue itself gives up on this alert; the zero
+// time means no such bound.
+func (a *APNs) send(ctx context.Context, device, locale, notificationID, installation, sealed string, notAfter time.Time) (outcome, int, string) {
 	now := time.Now()
 	if a.now != nil {
 		now = a.now()
@@ -216,7 +217,12 @@ func (a *APNs) send(ctx context.Context, device, locale, notificationID, install
 	req.Header.Set("apns-collapse-id", installation)
 	// An alert Apple holds for an unreachable device can still arrive up to
 	// apnsRetention after an opt-out or a revoked session: it cannot be recalled.
-	req.Header.Set("apns-expiration", strconv.FormatInt(now.Add(apnsRetention).Unix(), 10))
+	// Apple does not hold it past the moment the queue would have dropped it.
+	expiration := now.Add(apnsRetention)
+	if !notAfter.IsZero() && notAfter.Before(expiration) {
+		expiration = notAfter
+	}
+	req.Header.Set("apns-expiration", strconv.FormatInt(expiration.Unix(), 10))
 	resp, err := a.client.Do(req)
 	if err != nil {
 		return retry, 0, ""
