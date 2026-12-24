@@ -143,7 +143,8 @@ flutter build apk --release
   `keyPassword`; not in git). Without a usable file the release stops before it compiles; there is no
   unsigned release and no fallback to the debug key. Debug builds and tests need no key.
 - `scripts/check_release_apk.sh <apk> [certificate SHA-256]` checks the built file itself: package
-  id, signature and the three processor types. An update only installs over the previous version when
+  id, signature, that no app data goes into an Android backup or device transfer, and the three
+  processor types. An update only installs over the previous version when
   the certificate is the same and the version code is not lower.
 - CI builds the same universal APK with a throwaway key (`Android Release APK` in `ci.yml`). It is
   never uploaded and cannot be handed out.

@@ -92,7 +92,7 @@ jobs:
           # afhankelijkheden raakt; Dart-code valt erbuiten, want die compileert
           # al in de debugbouw en de analyse. Een push op main draait alles,
           # dus een Dart-wijziging die alleen in release breekt valt daar op.
-          if match '^(android/|plugins/|third_party/|pubspec\.(yaml|lock)$|\.fvmrc$|scripts/(android_signing_gate_test|check_release_apk|ci_changed_files)\.sh$|\.github/workflows/(ci|build)\.yml$)'; then
+          if match '^(android/|plugins/|third_party/|pubspec\.(yaml|lock)$|\.fvmrc$|scripts/(android_signing_gate_test|android_backup_apk_test|check_release_apk|ci_changed_files)\.sh$|scripts/check_android_backup\.py$|\.github/workflows/(ci|build)\.yml$)'; then
             echo "android=true" >> "$GITHUB_OUTPUT"
           else
             echo "android=false" >> "$GITHUB_OUTPUT"
@@ -381,6 +381,18 @@ jobs:
         name: Build debug APK
         run: flutter build apk --debug
 
+      # Het samengevoegde manifest, dus met de bijdragen van plugins. Dat van de
+      # release-variant heeft geen sleutel en geen releasebuild nodig.
+      - if: ${{ env.RUN_FLUTTER != 'false' }}
+        name: Back-upregels in samengevoegde manifesten
+        run: |
+          set -euo pipefail
+          (cd android && ./gradlew :app:processDebugManifest :app:processReleaseManifest)
+          merged=build/app/intermediates/merged_manifests
+          scripts/check_android_backup.py \
+            "$merged/debug/processDebugManifest/AndroidManifest.xml" \
+            "$merged/release/processReleaseManifest/AndroidManifest.xml"
+
       - if: ${{ env.RUN_FLUTTER != 'false' }}
         name: Kotlin unit tests
         run: |
@@ -464,6 +476,10 @@ jobs:
       - if: ${{ env.RUN_ANDROID != 'false' }}
         name: A release without a key must stop
         run: scripts/android_signing_gate_test.sh
+
+      - if: ${{ env.RUN_ANDROID != 'false' }}
+        name: An APK with wrong backup rules must be refused
+        run: scripts/android_backup_apk_test.sh
 
       - if: ${{ env.RUN_ANDROID != 'false' }}
         name: Create a throwaway key
