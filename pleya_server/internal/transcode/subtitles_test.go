@@ -538,6 +538,9 @@ func TestBurnRefusesASubtitleThatIsAReferenceList(t *testing.T) {
 
 // Losse ondertitelbestanden gaan door dezelfde uitpakker als ingesloten sporen.
 func TestLooseSubtitleFilesAreReadInTheirOwnFormat(t *testing.T) {
+	if _, err := exec.LookPath("ffmpeg"); err != nil {
+		t.Skip("ffmpeg ontbreekt")
+	}
 	dir := t.TempDir()
 	srt := filepath.Join(dir, "bron.srt")
 	if err := os.WriteFile(srt, []byte("1\n00:00:01,000 --> 00:00:02,000\nhallo\n"), 0o600); err != nil {

@@ -268,6 +268,7 @@ func TestLinkedLibraryRootMustStayInTheMount(t *testing.T) {
 // vandaan, ook als de rij in de database iets anders zegt. Dat geldt voor elke
 // soort, het titellogo inbegrepen.
 func TestProviderArtworkStaysInsideTheCache(t *testing.T) {
+	testsupport.HasFFmpeg(t)
 	base := t.TempDir()
 	cache, beside := filepath.Join(base, "cache"), filepath.Join(base, "config")
 	for _, dir := range []string{filepath.Join(cache, "artwork", "sub"), beside} {
