@@ -345,6 +345,34 @@ void main() {
       await rig.shell.dispose(tester);
     });
 
+    for (final tv in _tvs) {
+      for (final ms in [0, 100, 300, 1000]) {
+        testWidgets('${tv.name}, antwoord na $ms ms: er heeft iets de focus en de titels zijn te bereiken', (
+          tester,
+        ) async {
+          TvDetectionService.debugSetAppleTVOverride(tv.apple);
+          final rig = await _shell(tester, tv.size, titles: 12);
+          rig.client.latency = Duration(milliseconds: ms);
+          rig.openReal();
+          await rig.settle();
+          await tester.pump(Duration(milliseconds: ms));
+          await rig.settle();
+          String? title() =>
+              rig.title ??
+              switch (rig._focus?.findAncestorWidgetOfExactType<FocusableMediaCard>()?.item) {
+                final MediaItem item => item.title,
+                _ => null,
+              };
+          if (tv.apple) expect(rig.button, t.common.play);
+          if (title() == null) await rig.press(LogicalKeyboardKey.arrowDown);
+          expect(title(), 'Film 0');
+          await rig.press(LogicalKeyboardKey.select);
+          expect(find.byType(MediaDetailScreen), findsOneWidget);
+          await rig.shell.dispose(tester);
+        });
+      }
+    }
+
     testWidgets('Apple TV: Opnieuw proberen, eerst weer mislukt en dan geladen, houdt de bediening', (tester) async {
       TvDetectionService.debugSetAppleTVOverride(true);
       final rig = await _shell(tester, _tvs[0].size, titles: 12);
