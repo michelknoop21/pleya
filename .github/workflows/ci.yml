@@ -371,6 +371,18 @@ jobs:
         name: Build debug APK
         run: flutter build apk --debug
 
+      # Het samengevoegde manifest, dus met de bijdragen van plugins. Dat van de
+      # release-variant heeft geen sleutel en geen releasebuild nodig.
+      - if: ${{ env.RUN_FLUTTER != 'false' }}
+        name: Back-upregels in samengevoegde manifesten
+        run: |
+          set -euo pipefail
+          (cd android && ./gradlew :app:processDebugManifest :app:processReleaseManifest)
+          merged=build/app/intermediates/merged_manifests
+          scripts/check_android_backup.py \
+            "$merged/debug/processDebugManifest/AndroidManifest.xml" \
+            "$merged/release/processReleaseManifest/AndroidManifest.xml"
+
       - if: ${{ env.RUN_FLUTTER == 'false' }}
         name: Niets te draaien
         run: echo "Deze verandering raakt de app niet, dus ook de Android-build niet."
