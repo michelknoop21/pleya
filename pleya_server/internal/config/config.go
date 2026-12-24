@@ -92,7 +92,11 @@ type Config struct {
 
 	ScanOnStart  bool
 	ScanInterval time.Duration
-	JobWorkers   int
+	// ScanWatch start een scan zodra er een mediabestand bij komt, naast de
+	// periodieke ronde. Kan de server de mappen niet bewaken, dan blijft alleen
+	// die ronde over.
+	ScanWatch  bool
+	JobWorkers int
 
 	// TMDBKey zet de metadata-provider aan (M2a). Een v4 read-token (begint met
 	// eyJ) gaat als Bearer, een v3-sleutel als api_key. Leeg betekent geen
@@ -345,6 +349,12 @@ func Load(getenv Getenv) (*Config, error) {
 		return nil, fmt.Errorf("PLEYA_SERVER_SCAN_ON_START: %w", err)
 	}
 	cfg.ScanOnStart = onStart
+
+	scanWatch, err := parseBool(valueOr(getenv, "PLEYA_SERVER_SCAN_WATCH", "true"))
+	if err != nil {
+		return nil, fmt.Errorf("PLEYA_SERVER_SCAN_WATCH: %w", err)
+	}
+	cfg.ScanWatch = scanWatch
 
 	allowDelete, err := parseBool(valueOr(getenv, "PLEYA_SERVER_ALLOW_MEDIA_DELETE", "false"))
 	if err != nil {

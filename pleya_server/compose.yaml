@@ -86,6 +86,9 @@ services:
 
       PLEYA_SERVER_SCAN_ON_START: ${PLEYA_SERVER_SCAN_ON_START:-true}
       PLEYA_SERVER_SCAN_INTERVAL: ${PLEYA_SERVER_SCAN_INTERVAL:-6h}
+      # Scan direct zodra er een mediabestand bij komt; de periodieke ronde blijft
+      # het vangnet.
+      PLEYA_SERVER_SCAN_WATCH: ${PLEYA_SERVER_SCAN_WATCH:-true}
       PLEYA_SERVER_JOB_WORKERS: ${PLEYA_SERVER_JOB_WORKERS:-2}
 
       # Metadata-provider (TMDB). Zonder sleutel draait er geen providerronde en

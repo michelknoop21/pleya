@@ -287,6 +287,13 @@ func run() int {
 		defer workers.Done()
 		schedule(workCtx, runner, catalogStore, cfg.ScanInterval, plan, logging.Component(log, "scanner"))
 	}()
+	if cfg.ScanWatch {
+		workers.Add(1)
+		go func() {
+			defer workers.Done()
+			watchLibraries(workCtx, runner, catalogStore, cfg.MediaDirs, cfg.ScanInterval, logging.Component(log, "scanner"))
+		}()
+	}
 	go func() {
 		defer workers.Done()
 		scheduleBackups(workCtx, backups, runner, cfg.Backup.Hour, cfg.Backup.Minute, logging.Component(log, "backup"))
