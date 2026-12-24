@@ -24,6 +24,7 @@ import '../services/base_shared_preferences_service.dart';
 import '../services/pleya_push_notifications.dart';
 import '../services/seerr/seerr_client.dart';
 import '../services/seerr/seerr_constants.dart';
+import '../services/android_update_check.dart';
 import '../services/update_service.dart';
 import '../utils/app_logger.dart';
 import '../utils/global_key_utils.dart';
@@ -293,7 +294,7 @@ class _PleyaNotificationsScreenState extends State<PleyaNotificationsScreen> {
         at: date!,
         title: t.pleyaNotifications.version(version: update?['latestVersion'] as String? ?? ''),
         subtitle: _label(_Category.app),
-        open: uri?.scheme == 'https' && uri?.host == 'github.com'
+        open: uri?.scheme == 'https' && (uri?.host == 'github.com' || uri == AndroidUpdateCheck.installPage)
             ? () => unawaited(launchUrl(uri!, mode: LaunchMode.externalApplication))
             : null,
       ),
