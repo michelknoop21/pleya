@@ -306,6 +306,9 @@ ids:
   - id: screen.my_pleya
     role: screen
     instanceable: false
+  - id: screen.companion_remote
+    role: screen
+    instanceable: false
   - id: my_pleya.tile
     role: grid.item
     instanceable: true
