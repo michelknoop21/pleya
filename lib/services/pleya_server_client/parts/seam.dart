@@ -37,6 +37,10 @@ mixin _PleyaServerRequests {
     return headers;
   }
 
+  /// GET a protocol path, retried once on a 401. A transport failure throws;
+  /// the caller judges the status.
+  Future<MediaServerResponse> _authorizedGet(String path);
+
   /// GET a protocol path and hand back its JSON object, or null.
   Future<Map<String, dynamic>?> _getJson(String path, {Map<String, dynamic>? queryParameters, Duration? timeout});
 
