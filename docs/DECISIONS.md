@@ -6329,7 +6329,7 @@ Voorheen DEC-XXX (refresh-pogingskenmerk) in broncommentaar en contractmetadata.
 
 1. **Eerste inlog op Android TV (K1).** Android TV krijgt het inlogscherm van Apple TV, met een QR-code en een code om over te typen. De knop Gebruik browser vervalt daar.
 2. **Drie fouten ook op Apple TV (K9).** Precies deze: de speler loopt vast bij Intro overslaan als de hoofdstukken open staan; Omlaag vanaf Afspelen of Shuffle doet niets in Collectie; bij Persoon ontbreekt het menu van lang op OK. Ze gaan op Apple TV mee met de volgende TestFlight-build. Een vierde fout valt hier niet onder.
-3. **Companion Remote (K4).** Mijn Pleya krijgt een rij Companion Remote op de Android-telefoon en op de iPhone.
+3. **Companion Remote (K4).** Mijn Pleya krijgt een rij Companion Remote op de Android-telefoon en op de iPhone. Op de iPhone komt die mee met de volgende TestFlight-build.
 4. **Titelmenu in Collectie (K10).** Lang op OK opent op Android TV en Apple TV het volledige menu, met Verwijderen uit collectie als regel erin. Aan Michel voorgelegd gevolg: de instellingen lijstweergave en dichtheid gelden op Persoon en Collectie op Android TV dan niet meer, net als nu op Apple TV.
 5. **Volledige tv-kaarten blijft werken op Android TV.** Die instelling (`tvFullCardLayout`) is Michel niet voorgelegd. Het nieuwe scherm van Persoon en van Collectie moet haar op Android TV dus blijven volgen. Kan dat niet zonder onevenredig werk, dan gaat de vraag eerst terug naar Michel en blijft het oude scherm staan.
 
