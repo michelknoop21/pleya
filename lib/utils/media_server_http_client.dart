@@ -343,7 +343,9 @@ class MediaServerHttpClient {
           statusCode: streamed.statusCode,
           responseData: body,
           requestUri: uri,
-          message: 'Failed to decode response body: $e',
+          // Not `$e` for bad JSON: that quotes the body, and a sign-in answer
+          // carries the token.
+          message: 'Failed to decode response body: ${e is FormatException ? e.message : e}',
         );
       }
       return MediaServerResponse(

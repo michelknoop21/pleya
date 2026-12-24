@@ -164,7 +164,7 @@ void main() {
                 children: [
                   Text('state:${scope.state.name}'),
                   ?scope.activeBody,
-                  TextButton(onPressed: scope.busy ? null : scope.startQr, child: const Text('Start QR')),
+                  TextButton(onPressed: scope.startQr, child: const Text('Start QR')),
                 ],
               ),
             ),
@@ -224,7 +224,7 @@ void main() {
                 children: [
                   Text('state:${scope.state.name}'),
                   ?scope.activeBody,
-                  TextButton(onPressed: scope.busy ? null : scope.startQr, child: const Text('Start QR')),
+                  TextButton(onPressed: scope.startQr, child: const Text('Start QR')),
                 ],
               ),
             ),
@@ -280,7 +280,7 @@ void main() {
                 children: [
                   Text('state:${scope.state.name}'),
                   ?scope.activeBody,
-                  TextButton(onPressed: scope.busy ? null : scope.startQr, child: const Text('Start QR')),
+                  TextButton(onPressed: scope.startQr, child: const Text('Start QR')),
                 ],
               ),
             ),
@@ -339,7 +339,7 @@ void main() {
                   ?scope.activeBody,
                   TextButton(
                     key: const Key('shell-start-qr'),
-                    onPressed: scope.busy ? null : scope.startQr,
+                    onPressed: scope.startQr,
                     child: const Text('Start QR'),
                   ),
                   TextButton(
