@@ -18,10 +18,16 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"time"
 )
 
 const bundleID = "nl.michelknoop.pleya"
+
+// apnsRetention is how long Apple may keep an alert for a device it cannot
+// reach (owner decision of 24 December 2026, see docs/DECISIONS.md). Apple
+// keeps one alert per app and device, and cannot be told to drop it.
+const apnsRetention = time.Hour
 
 var appleID = regexp.MustCompile("^[A-Z0-9]{10}$")
 
@@ -185,8 +191,9 @@ func payload(locale, notificationID, installation, sealed string) []byte {
 
 // send returns the outcome plus the HTTP status and Apple's reason for the log.
 // The installation id doubles as collapse id; sealed is the base64 rich content
-// or empty.
-func (a *APNs) send(ctx context.Context, device, locale, notificationID, installation, sealed string) (outcome, int, string) {
+// or empty. notAfter is when the queue itself gives up on this alert; the zero
+// time means no such bound.
+func (a *APNs) send(ctx context.Context, device, locale, notificationID, installation, sealed string, notAfter time.Time) (outcome, int, string) {
 	now := time.Now()
 	if a.now != nil {
 		now = a.now()
@@ -204,11 +211,18 @@ func (a *APNs) send(ctx context.Context, device, locale, notificationID, install
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("apns-topic", a.topic)
 	req.Header.Set("apns-push-type", "alert")
-	req.Header.Set("apns-priority", "5")
+	// 10 delivers a visible alert at once; 5 waits for the device's power budget.
+	req.Header.Set("apns-priority", "10")
 	req.Header.Set("apns-id", notificationID)
 	req.Header.Set("apns-collapse-id", installation)
-	// Apple must not retain an undelivered alert past a later opt-out.
-	req.Header.Set("apns-expiration", "0")
+	// An alert Apple holds for an unreachable device can still arrive up to
+	// apnsRetention after an opt-out or a revoked session: it cannot be recalled.
+	// Apple does not hold it past the moment the queue would have dropped it.
+	expiration := now.Add(apnsRetention)
+	if !notAfter.IsZero() && notAfter.Before(expiration) {
+		expiration = notAfter
+	}
+	req.Header.Set("apns-expiration", strconv.FormatInt(expiration.Unix(), 10))
 	resp, err := a.client.Do(req)
 	if err != nil {
 		return retry, 0, ""

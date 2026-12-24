@@ -180,7 +180,7 @@ func (s *Service) deliver(ctx context.Context, log *slog.Logger) (bool, error) {
 		return false, err
 	}
 	rows, err := s.pool.Query(ctx, `
-		SELECT d.id, d.item_id,
+		SELECT d.id, d.item_id, d.expires_at,
 		  coalesce(m.added_at > CASE m.kind WHEN 'movie' THEN p.movies_since WHEN 'episode' THEN p.episodes_since END,false)
 		  AND EXISTS (SELECT 1 FROM media_versions v JOIN media_files f ON f.version_id=v.id
 			WHERE v.item_id=m.id AND f.role='media' AND f.missing_since IS NULL)
@@ -198,10 +198,14 @@ func (s *Service) deliver(ctx context.Context, log *slog.Logger) (bool, error) {
 		return false, err
 	}
 	var due, eligible, items []id.ID
+	// The earliest expiry of the bundled items: no title in this alert may
+	// arrive later than the 24 hours its own queue row allows.
+	var notAfter time.Time
 	for rows.Next() {
 		var delivery, item id.ID
+		var expires time.Time
 		var ok bool
-		if err := rows.Scan(&delivery, &item, &ok); err != nil {
+		if err := rows.Scan(&delivery, &item, &expires, &ok); err != nil {
 			rows.Close()
 			return false, err
 		}
@@ -209,6 +213,9 @@ func (s *Service) deliver(ctx context.Context, log *slog.Logger) (bool, error) {
 		if ok {
 			eligible = append(eligible, delivery)
 			items = append(items, item)
+			if notAfter.IsZero() || expires.Before(notAfter) {
+				notAfter = expires
+			}
 		}
 	}
 	rows.Close()
@@ -219,10 +226,12 @@ func (s *Service) deliver(ctx context.Context, log *slog.Logger) (bool, error) {
 	if len(eligible) > 0 {
 		var status int
 		var reason string
-		// The first delivery id stays stable across retries, so APNs drops a
-		// duplicate after a lost ack; the collapse id replaces an older alert.
+		// The first delivery id stays stable across retries, so a repeat after
+		// a lost ack carries the same apns-id and collapse id. Apple documents
+		// that the collapse id merges it with the earlier alert, and nothing
+		// about dropping a repeated apns-id.
 		sealed := s.sealedContent(ctx, contentKey, locale, installation, user, session, eligible[0].String(), items)
-		result, status, reason = s.apns.send(ctx, token, locale, eligible[0].String(), installation.String(), sealed)
+		result, status, reason = s.apns.send(ctx, token, locale, eligible[0].String(), installation.String(), sealed, notAfter)
 		if result != accepted && result != invalidDevice {
 			log.Warn("APNs delivery unsuccessful", "status", status, "reason", reason)
 		}
