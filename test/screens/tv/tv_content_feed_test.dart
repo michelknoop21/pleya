@@ -305,7 +305,8 @@ Future<LocalLibraryProvider> _localCopyOf(MediaItem film, Directory root) async 
   return provider;
 }
 
-/// Records every player route and drops it again: a mounted one starts mpv.
+/// Records every player route and drops it again, because a mounted one starts
+/// mpv; with a stand-in for the player it stays.
 class _PlayerSpy extends NavigatorObserver {
   final pushed = <Route<dynamic>>[];
 
@@ -313,7 +314,7 @@ class _PlayerSpy extends NavigatorObserver {
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
     if (route.settings.name != kVideoPlayerRouteName) return;
     pushed.add(route);
-    scheduleMicrotask(() => route.navigator?.removeRoute(route));
+    if (debugVideoPlayerStandIn == null) scheduleMicrotask(() => route.navigator?.removeRoute(route));
   }
 }
 
@@ -1549,6 +1550,118 @@ void main() {
       await pumpRoute(tester);
       expect(players.pushed, isEmpty);
       expect(detail(tester).metadata.id, 'dune-nas');
+    });
+
+    /// Puts [items] in the row and the remote on the card at [index].
+    Future<void> bootCards(WidgetTester tester, List<MediaItem> items, {int index = 0}) async {
+      await bootRow(tester, items.first);
+      aggregation.onDeck = items;
+      await discover.load();
+      await pumpRoute(tester);
+      tileNode(tester, rows(tester).first.hub.groups[index].groupId).requestFocus();
+      await tester.pump();
+      SelectKeyUpSuppressor.clearSuppression();
+    }
+
+    // CW-FOCUS2: a title watched to the end leaves the row while the player is
+    // open. Episodes and Android TV run the same code.
+    MediaItem film(String id) => _film(id, title: 'Film $id').copyWith(viewOffsetMs: 600000);
+    MediaItem show(String id) => _episode(id, show: 'Show$id', season: 1, episode: 1);
+    for (final (name, appleTv, item) in [
+      ('a film', true, film),
+      ('an episode', true, show),
+      ('an episode on Android TV', false, show),
+    ]) {
+      for (final (what, ids, at, next) in [
+        ('first card', ['a', 'b', 'c'], 0, 'b'),
+        ('middle card', ['a', 'b', 'c'], 1, 'c'),
+        ('last card', ['a', 'b', 'c'], 2, 'b'),
+        ('only card', ['a'], 0, null),
+      ]) {
+        testWidgets('back from $name watched to the end, $what: the ring is on what is nearest', (tester) async {
+          if (!appleTv) {
+            TvDetectionService.debugSetAppleTVOverride(false);
+            TvDetectionService.debugSetTVOverride(true);
+            addTearDown(() {
+              TvDetectionService.debugSetTVOverride(null);
+              TvDetectionService.debugSetAppleTVOverride(true);
+            });
+          }
+          debugVideoPlayerStandIn = (_) => const Scaffold(body: Focus(autofocus: true, child: Text('PLAYER')));
+          addTearDown(() => debugVideoPlayerStandIn = null);
+          final items = [for (final id in ids) item(id)];
+          await bootCards(tester, items, index: at);
+          await press(tester, LogicalKeyboardKey.select);
+          await pumpRoute(tester);
+          expect(find.text('PLAYER'), findsOneWidget);
+
+          aggregation.onDeck = [...items]..removeAt(at);
+          await discover.load();
+          await pumpRoute(tester);
+          tester.state<NavigatorState>(find.byType(Navigator).first).pop(true);
+          await pumpRoute(tester);
+
+          expect(find.text('PLAYER'), findsNothing);
+          final row = rows(tester).first.hub.groups;
+          final expected = next == null
+              ? row.first.groupId
+              : row.firstWhere((g) => g.representativeSource.item.id == next).groupId;
+          expect(tileNode(tester, expected).hasPrimaryFocus, isTrue);
+          players.pushed.clear();
+          opened.clear();
+          await press(tester, LogicalKeyboardKey.select);
+          await pumpRoute(tester);
+          expect(players.pushed.length + opened.length, 1, reason: 'OK does something again');
+        });
+      }
+    }
+
+    testWidgets('back from a film that stays in the row: the ring is on its own card', (tester) async {
+      debugVideoPlayerStandIn = (_) => const Scaffold(body: Focus(autofocus: true, child: Text('PLAYER')));
+      addTearDown(() => debugVideoPlayerStandIn = null);
+      await bootCards(tester, [film('a'), film('b'), film('c')], index: 1);
+      final card = rows(tester).first.hub.groups[1].groupId;
+      await press(tester, LogicalKeyboardKey.select);
+      await pumpRoute(tester);
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop(true);
+      await pumpRoute(tester);
+      expect(tileNode(tester, card).hasPrimaryFocus, isTrue);
+    });
+
+    // One film on two servers: one card, two sources.
+    List<MediaItem> onTwoServers() => [
+      _film('dune-nas', title: 'Dune').copyWith(viewOffsetMs: 600000, guid: 'plex://movie/dune'),
+      _film('dune-attic', title: 'Dune', serverId: 'attic').copyWith(viewOffsetMs: 100000, guid: 'plex://movie/dune'),
+    ];
+
+    testWidgets('a film on two servers asks where to play', (tester) async {
+      await bootCards(tester, onTwoServers());
+      expect(rows(tester).first.hub.groups.single.sources, hasLength(2));
+      await press(tester, LogicalKeyboardKey.select);
+      await pumpRoute(tester);
+      expect(find.text(t.sourcePicker.playTitle), findsOneWidget);
+      expect(players.pushed, isEmpty);
+      expect(opened, isEmpty);
+    });
+
+    testWidgets('a film on two servers plays from the other one when its own is gone', (tester) async {
+      await bootCards(tester, onTwoServers());
+      final own = rows(tester).first.hub.groups.single.representativeSource;
+      manager.updateServerStatus(own.serverId, false);
+      await tester.pump();
+      await press(tester, LogicalKeyboardKey.select);
+      await pumpRoute(tester);
+      expect(opened, isEmpty);
+      expect(player(tester).metadata.id, own.item.id == 'dune-nas' ? 'dune-attic' : 'dune-nas');
+    });
+
+    testWidgets('with the setting "details" the picker asks for the page, not the player', (tester) async {
+      await bootCards(tester, onTwoServers());
+      await SettingsService.instance.write(SettingsService.continueWatchingAction, ContinueWatchingAction.details);
+      await press(tester, LogicalKeyboardKey.select);
+      await pumpRoute(tester);
+      expect(find.text(t.sourcePicker.detailsTitle), findsOneWidget);
+      expect(find.text(t.sourcePicker.playTitle), findsNothing);
     });
 
     testWidgets('a film outside Verder kijken still opens its page on a short Select', (tester) async {

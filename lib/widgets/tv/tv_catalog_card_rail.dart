@@ -273,6 +273,9 @@ class TvCatalogCardRailState extends State<TvCatalogCardRail> {
     return true;
   }
 
+  /// The card the remote is on now, or null while it is somewhere else.
+  String? get cardUnderRemote => _nodes.entries.where((entry) => entry.value.hasFocus).firstOrNull?.key;
+
   bool get hasFocusableCard => _nodes.values.any((node) => node.canRequestFocus);
 
   /// LAND4's destination for a vertical step that left column [column].

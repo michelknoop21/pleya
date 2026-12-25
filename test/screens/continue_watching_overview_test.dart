@@ -16,6 +16,7 @@ import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
 import 'package:pleya/media/media_server_client.dart';
 import 'package:pleya/media/server_capabilities.dart';
+import 'package:pleya/navigation/main_screen_scope.dart';
 import 'package:pleya/navigation/tv/tv_content_route_registry.dart';
 import 'package:pleya/navigation/tv/tv_navigation_coordinator.dart';
 import 'package:pleya/profiles/active_profile_provider.dart';
@@ -202,7 +203,8 @@ class _NoOfflineSync extends ChangeNotifier implements OfflineWatchSyncService {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// Records every player route and drops it again: a mounted one starts mpv.
+/// Records every player route and drops it again, because a mounted one starts
+/// mpv; with a stand-in for the player it stays.
 class _PlayerSpy extends NavigatorObserver {
   final pushed = <Route<dynamic>>[];
 
@@ -210,7 +212,7 @@ class _PlayerSpy extends NavigatorObserver {
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
     if (route.settings.name != kVideoPlayerRouteName) return;
     pushed.add(route);
-    scheduleMicrotask(() => route.navigator?.removeRoute(route));
+    if (debugVideoPlayerStandIn == null) scheduleMicrotask(() => route.navigator?.removeRoute(route));
   }
 }
 
@@ -385,7 +387,7 @@ void main() {
     expect(second.focusNode!.hasFocus, isTrue, reason: 'DOWN off Series hervatten lands on Films hervatten');
   });
 
-  testWidgets('TV: Back finds a card that went into another one, and the first card when it is gone', (tester) async {
+  testWidgets('TV: Back finds a card that went into another one, and the nearest band when it is gone', (tester) async {
     await pump(tester, const Scaffold(body: TvContinueWatchingScreen()), size: const Size(1038, 584));
     final aggregation = multiServer.aggregationService as _FakeAggregationService;
     String idOf(String itemId) =>
@@ -413,7 +415,7 @@ void main() {
     expect(node(1).hasFocus, isTrue, reason: 'the card it went into, in its own band');
     expect(screen.restoreTvFocus(TvFocusRestoreTarget(itemId: gone)), isTrue);
     await tester.pumpAndSettle();
-    expect(node(0).hasFocus, isTrue);
+    expect(node(1).hasFocus, isTrue, reason: 'Eerder begonnen is gone, the band above it is the nearest');
   });
 
   testWidgets('TV: More info opens the title, a short Select on a film starts playing', (tester) async {
@@ -493,6 +495,145 @@ void main() {
     expect(detail().metadata.id, 'The Bear-id');
     expect(detail().initialEpisodeId, 'e-resume');
     expect(opened.single.restoreTarget?.containerId, tvContinueWatchingSurface);
+  });
+
+  group('TV: a title watched to the end or hidden leaves the ring somewhere (CW-FOCUS2)', () {
+    var toNavigation = 0;
+    final filmTwo = _movie(
+      'f-two',
+      title: 'Dune',
+      viewOffsetMs: 40 * _minute,
+      lastViewedAt: _secondsAgo(const Duration(days: 3)),
+    );
+
+    Future<void> frames(WidgetTester tester) async {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    /// The overview with [items], the remote on the card of [on].
+    Future<void> open(WidgetTester tester, List<MediaItem> items, String on, {bool appleTv = true}) async {
+      TvDetectionService.debugSetAppleTVOverride(appleTv);
+      TvDetectionService.debugSetTVOverride(true);
+      addTearDown(() {
+        TvDetectionService.debugSetAppleTVOverride(null);
+        TvDetectionService.debugSetTVOverride(null);
+      });
+      addTearDown(SelectKeyUpSuppressor.clearSuppression);
+      debugVideoPlayerStandIn = (_) => const Scaffold(body: Focus(autofocus: true, child: Text('PLAYER')));
+      addTearDown(() => debugVideoPlayerStandIn = null);
+      final profile = _NoActiveProfile();
+      addTearDown(profile.dispose);
+      toNavigation = 0;
+      (multiServer.aggregationService as _FakeAggregationService).onDeck = items;
+      await pump(
+        tester,
+        MainScreenFocusScope(
+          focusSidebar: () => toNavigation++,
+          focusContent: () {},
+          isSidebarFocused: false,
+          sideNavigationWidth: 0,
+          child: const Scaffold(body: TvContinueWatchingScreen()),
+        ),
+        size: const Size(1038, 584),
+        profile: profile,
+      );
+      // Through the first card, as the remote walks: the scope then remembers
+      // one that must not get the ring back.
+      final cards = tester.widgetList<TvContinueWatchingCard>(find.byType(TvContinueWatchingCard)).toList();
+      cards.first.focusNode!.requestFocus();
+      await tester.pump();
+      cards.firstWhere((card) => card.group.representativeSource.item.id == on).focusNode!.requestFocus();
+      await tester.pump();
+      SelectKeyUpSuppressor.clearSuppression();
+    }
+
+    Future<void> leaves(WidgetTester tester, String id) async {
+      final aggregation = multiServer.aggregationService as _FakeAggregationService;
+      aggregation.onDeck = [
+        for (final item in aggregation.onDeck)
+          if (item.id != id) item,
+      ];
+      await tester.runAsync(discover.load);
+      await frames(tester);
+    }
+
+    String? onCard(WidgetTester tester) => tester
+        .widgetList<TvContinueWatchingCard>(find.byType(TvContinueWatchingCard))
+        .where((card) => card.focusNode!.hasPrimaryFocus)
+        .firstOrNull
+        ?.group
+        .representativeSource
+        .item
+        .id;
+
+    for (final (name, items, watched, next, appleTv) in [
+      ('a film: the next card of its band', [_onDeck[0], _onDeck[1], filmTwo], 'f-resume', 'f-two', true),
+      ('the last film of a band: the one before it', [_onDeck[0], _onDeck[1], filmTwo], 'f-two', 'f-resume', true),
+      ('the only film of its band: the band below', _onDeck, 'f-resume', 'e-next', true),
+      ('a film in the last band: the band above', _onDeck, 'f-old', 'e-next', true),
+      ('the only episode of its band: the band below', _onDeck, 'e-resume', 'f-resume', true),
+      ('the only episode of its band on Android TV', _onDeck, 'e-resume', 'f-resume', false),
+    ]) {
+      testWidgets('back from the player after $name', (tester) async {
+        await open(tester, items, watched, appleTv: appleTv);
+        expect(onCard(tester), watched);
+        await tester.sendKeyEvent(LogicalKeyboardKey.select);
+        await frames(tester);
+        expect(find.text('PLAYER'), findsOneWidget);
+        await leaves(tester, watched);
+        tester.state<NavigatorState>(find.byType(Navigator).first).pop(true);
+        await frames(tester);
+        expect(onCard(tester), next);
+      });
+    }
+
+    testWidgets('a film that stays keeps the ring on its own card', (tester) async {
+      await open(tester, [_onDeck[1], filmTwo], 'f-two');
+      await tester.sendKeyEvent(LogicalKeyboardKey.select);
+      await frames(tester);
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop(true);
+      await frames(tester);
+      expect(onCard(tester), 'f-two');
+    });
+
+    testWidgets('the band goes from under the remote after the player is closed', (tester) async {
+      await open(tester, _onDeck, 'f-resume');
+      await leaves(tester, 'f-resume');
+      expect(onCard(tester), 'e-next');
+    });
+
+    testWidgets('the last card goes: Hidden items when there are any', (tester) async {
+      await tester.runAsync(() => hidden.hide(_onDeck.last));
+      await open(tester, [_onDeck[1], _onDeck.last], 'f-resume');
+      await leaves(tester, 'f-resume');
+      expect(tester.widget<TvViewAllAction>(find.byType(TvViewAllAction)).focusNode!.hasPrimaryFocus, isTrue);
+      expect(toNavigation, 0);
+    });
+
+    testWidgets('the last card goes and the page is empty: the navigation', (tester) async {
+      await open(tester, [_onDeck[1]], 'f-resume');
+      await leaves(tester, 'f-resume');
+      expect(find.byType(TvContinueWatchingCard), findsNothing);
+      expect(toNavigation, 1);
+    });
+
+    testWidgets('hiding the only card of a band from its menu', (tester) async {
+      await open(tester, _onDeck, 'f-resume');
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.select);
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
+      await frames(tester);
+      expect(find.text(t.tvContextMenu.moreInfo), findsOneWidget);
+      await tester.runAsync(() => hidden.hide(_onDeck[1]));
+      await frames(tester);
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await frames(tester);
+      expect(find.text(t.tvContextMenu.moreInfo), findsNothing);
+      expect(onCard(tester), 'e-next');
+    });
   });
 
   Future<void> settle(WidgetTester tester) async {

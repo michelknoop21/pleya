@@ -36,6 +36,7 @@ import '../../providers/discover_provider.dart';
 import '../../providers/multi_server_provider.dart';
 import '../../providers/offline_mode_provider.dart';
 import '../../services/api_cache.dart';
+import '../../services/settings_service.dart';
 import '../../services/unified_catalog/source_resolver.dart';
 import '../../utils/continue_watching_order.dart' show continueWatchingItemOf;
 import '../../utils/platform_detector.dart';
@@ -92,7 +93,9 @@ mixin TvDiscoveryActivationMixin<T extends StatefulWidget> on State<T> {
   /// On Apple TV a film starts at its saved position (DEC-XXX). An episode
   /// keeps following Episode Action, and Android TV keeps opening the film
   /// page: the decision names Apple TV only. The page stays one long press
-  /// away, under "More info".
+  /// away, under "More info", and the Continue Watching setting "details"
+  /// still opens it. That one is read here too, so a source picker asks for
+  /// what really follows.
   ///
   /// A film with no reachable server keeps the details route, because that
   /// one opens a copy on this device or says which server is down.
@@ -104,6 +107,8 @@ mixin TvDiscoveryActivationMixin<T extends StatefulWidget> on State<T> {
     final plays =
         PlatformDetector.isAppleTV() &&
         continueWatchingItemOf(group).kind == MediaKind.movie &&
+        SettingsService.instanceOrNull?.read(SettingsService.continueWatchingAction) !=
+            ContinueWatchingAction.details &&
         group.sources.any((source) => unifiedSourceAvailability(source, _serverHealth()).isUsable);
     return activateDiscoveryGroup(
       group,

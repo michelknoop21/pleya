@@ -11,6 +11,8 @@ Roadmap A-11, CW-SELECT1, DEC-XXX (kort OK op een film in Verder kijken).
 - **Gewijzigd gedrag:** kort op OK drukken bij een film in Verder kijken start de film op de bewaarde plek, in de
   rij op Home en in "Alle N". Eerst opende dat de filmpagina.
 - De filmpagina staat onder OK ingedrukt houden, Meer info. Afleveringen veranderen niet.
+- Hersteld (CW-FOCUS2): kijk je een titel uit of verberg je hem, dan staat de selectie daarna op de volgende kaart,
+  of op wat er het dichtstbij staat. Eerst was er soms niets geselecteerd. Ook voor afleveringen en op Android TV.
 - Unified impact: alle backends, alleen Apple TV. Android TV opent nog de filmpagina. Geen protocol- of
   serverwijziging. Geen toestelbewijs.
 
