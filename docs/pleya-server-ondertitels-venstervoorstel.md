@@ -453,7 +453,7 @@ nieuwe codes. Bestaande codes houden hun betekenis en bestaande routes krijgen g
 | 409 | `subtitles.result_expired` | nee | `file_id` hoort niet bij een onthouden zoekresultaat voor deze titel. Opnieuw zoeken helpt |
 | 429 | `subtitles.limit_reached` | ja | Met `Retry-After` en `details.scope`: `server` (eigen daglimiet), `provider` (quotum van de dienst) of `rate` (snelheidsgrens). Bij de eerste twee ook `details.reset_at` |
 | 503 | `subtitles.provider_unavailable` | ja | Tijdslimiet of storing bij de dienst |
-| 502 | `subtitles.file_rejected` | nee | Een link, adres of redirect is geweigerd (6.1), of het opgehaalde bestand haalt de controle uit 6.2 niet. De ophaalactie is dan al geteld; herhalen kost quotum en helpt niet. De code komt in `last_error` |
+| 502 | `subtitles.file_rejected` | nee | Een link, adres of redirect is geweigerd (6.1), of het opgehaalde bestand haalt de controle uit 6.2 niet. Gaat het om de link of het bestand zelf, dan is de ophaalactie al geteld; herhalen kost quotum en helpt niet. Bij een weigering tijdens zoeken of de sleuteltoets is er niets geteld. De code komt in `last_error` |
 | 507 | `storage.full` (bestaand) | nee | De totaalgrens of de schijf is vol |
 
 `503` en herhaalbaar volgt de bestaande `library.artwork_source_unavailable`
@@ -617,11 +617,11 @@ Elke controle is een test die rood staat zonder de maatregel.
 | 2 | Een streamtoken en een browser-streamsessie van een beheerder krijgen op zoeken, ophalen en verwijderen geen toegang |
 | 3 | Een API-token met adminscope krijgt op `PUT` en `DELETE /subtitle-provider` `auth.scope_insufficient`; ophalen en verwijderen vragen een goedgekeurde operation |
 | 4 | Een foute sleutel wordt door de toets afgewezen, laat geen bestand achter en zet `subtitle_search` niet aan. De test faalt als de toets een aanroep gebruikt die zonder sleutel slaagt |
-| 5 | Een redirect van de API-host naar de bestandshost, naar een derde host, naar `http` of naar een privé-adres wordt geweigerd; de test faalt als de tweede host een aanvraag ontvangt |
+| 5 | Een redirect van de API-host naar de bestandshost, naar een derde host, naar `http` of naar een privé-adres wordt geweigerd met `subtitles.file_rejected`; de test faalt als de tweede host een aanvraag ontvangt |
 | 6 | De bestandshost en elke derde host ontvangen in geen enkel scenario de header `Api-Key`; de nagebootste hosts leggen elke ontvangen header vast |
-| 7 | Een redirect van de bestandshost naar een host buiten zijn lijst wordt geweigerd |
-| 8 | Een `link` in het antwoord wordt geweigerd bij: een andere host, een IP-adres, `http`, een andere poort, een gebruikersdeel (`https://www.opensubtitles.com@andere.host/`), een host die alleen als achtervoegsel klopt. Een afsluitende punt en hoofdletters leiden tot dezelfde exacte vergelijking |
-| 9 | Een API-host en een bestandshost die in DNS naar een privé-, loopback- of link-local-adres wijzen worden geweigerd (zonder proxy in de omgeving) |
+| 7 | Een redirect van de bestandshost naar een host buiten zijn lijst wordt geweigerd met `subtitles.file_rejected` |
+| 8 | Een `link` in het antwoord wordt geweigerd met `subtitles.file_rejected` bij: een andere host, een IP-adres, `http`, een andere poort, een gebruikersdeel (`https://www.opensubtitles.com@andere.host/`), een host die alleen als achtervoegsel klopt. Een afsluitende punt en hoofdletters leiden tot dezelfde exacte vergelijking |
+| 9 | Een API-host en een bestandshost die in DNS naar een privé-, loopback- of link-local-adres wijzen worden geweigerd met `subtitles.file_rejected` (zonder proxy in de omgeving) |
 | 10 | Een JSON-antwoord van meer dan 1 MiB wordt afgebroken |
 | 11 | Een bestand van 1 MiB plus één byte wordt geweigerd; een gzip-gecodeerd antwoord dat tot 1 GiB uitpakt stopt bij de grens en bewaart niets |
 | 12 | Een zip, een gzip-bestand, een binair bestand, ongeldige UTF-8 en een tekst zonder tijdcodes worden elk geweigerd |

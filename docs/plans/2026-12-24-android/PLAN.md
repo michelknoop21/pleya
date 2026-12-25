@@ -5,7 +5,35 @@ tewerken tot aan de build op de afgesproken download locatie".
 
 **Stand van dit document:** goedgekeurd door Michel op 24 december 2026, ook de volgorde onder
 "Plaats in de roadmap". Gelezen op `main` `4e96d2cee`; bij het schrijven was er niets gebouwd en niets
-op een toestel gezien.
+op een toestel gezien. Wat er sindsdien gemerged is staat onder "Stand van het werk"; de rest van dit
+document is het plan zoals het is goedgekeurd.
+
+## Stand van het werk
+
+Stand: 25 december 2026, `main` `a59a9e071`. Niets is op een toestel of emulator gezien, er is nog
+geen APK met de echte sleutel gebouwd en er is niets uitgegeven.
+
+| Punt | Stand |
+| --- | --- |
+| AN-1, AN-2, AN-3, AN-11, AN-12, AN-14 | gemerged in #805 |
+| AN-4 | gemerged in #809 |
+| AN-5 | open in #820 |
+| AN-6a (Persoon) | gemerged in #810 |
+| AN-6b (vastlopen in de speler) | gemerged in #808 |
+| AN-6c (Omlaag in Collectie) | gemerged in #812 |
+| AN-6d (Collectie op Android TV, titelmenu) | open in #818, wacht op keuze a in [VOOR-MICHEL](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md#eerst-dit) |
+| AN-6e (Aanvragen beheren, Seerr-meldingen) | gemerged in #816 |
+| AN-6f (eerste inlog) | open in #817, wacht op keuze b in [VOOR-MICHEL](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md#eerst-dit) |
+| AN-7 | gemerged in #807 |
+| AN-8 | gemerged in #814, vervolg (de telefoon hoort de ontvanger) in #819 |
+| AN-9, AN-10 | gemerged in #811; volgens die PR is er nog niets uitgerold |
+| AN-13 | gemerged in #804 |
+| Fase 4 | prompt klaar, wacht op #817, #818 en #820 |
+| Fase 5 | wacht op fase 4, op de proef van Michel en op zijn keuze over de privacypagina ([VOOR-MICHEL](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md)) |
+
+Twee fouten die bij dit werk opvielen maar niet van Android zijn, gingen apart: #813 (bibliotheken
+opnieuw laden) en #815 (iCloud niet op de hoofdthread), allebei A-01 en gemerged. Restpunten voor later
+staan in de [lijst voor na de release](../../unified-2026-closure.md#voor-na-de-release).
 
 ## Doel
 
@@ -38,7 +66,7 @@ Alles wat moet kloppen voordat een build zin heeft. Elk punt met een test die zo
 | AN-2 | Telefoons niet als tablet behandelen | De maat deelt door de schermdichtheid. Een toestel van 384 x 853 op 1,875 komt op 7,9 en krijgt de tabletopbouw. Op Android wordt de kortste zijde vanaf 600 de grens | `lib/utils/platform_detector.dart`, `isTablet` |
 | AN-3 | Zoeken met spraak zichtbaar op Android 11 en nieuwer | De app vraagt of er een spraakherkenner is, maar het manifest meldt die vraag niet aan. Waarschijnlijk blijft de knop daardoor weg | `AndroidManifest.xml`, `<queries>` |
 | AN-4 | Tokens niet mee in de Android-back-up | `allowBackup` staat niet uit. Beveiligingsgevoelig: eigen aanvalsgerichte review | `AndroidManifest.xml` |
-| AN-5 | Ondertitelgrootte na terugval van ExoPlayer naar mpv | De fix voor omgezette ondertitels werkt niet na een terugval. Een vermoeden uit de code: eerst reproduceren in een test, anders vervalt dit punt | `subtitle_override_coordinator.dart`, `player_android.dart` |
+| AN-5 | Ondertitelgrootte na terugval van ExoPlayer naar mpv | Nagebootst met rode tests en hersteld, ook bij ExoPlayer zelf: omgezette tekst volgt de gekozen grootte vanaf de start en na een terugval. Gelijk aan Apple (PLR-SUBKIND-1222) houdt ASS met eigen opmaak de grootte van de maker, tenzij ASS-overschrijving op Force of Strip staat; dat wijzigt het oude gedrag, waarbij die na een aanpassing tijdens het kijken meeschaalde. Open: toestelcontrole, en of gewone tekst op breedbeeld even groot moet zijn als op Apple (nu kleiner, [CHANGELOG](../../CHANGELOG.md)) | `player_android.dart`, `subtitle_override_coordinator.dart`, `ExoPlayerPlugin.kt`, `AssHandler.kt` |
 | AN-6 | Schermen die Android TV mist gelijktrekken met Apple TV | Zeker zijn persoon, collectie en eerste inlog; de rest volgt uit de dekkingskaart, die dus eerst komt. Alleen openzetten waar het scherm met de afstandsbediening te bedienen is, met beeldbewijs volgens de UI-regels | `actor_media_screen.dart`, `collection_detail_screen.dart`, `auth_screen.dart` |
 | AN-7 | Knoppen die op Android niets kunnen, verbergen | Pleya Fly op Android TV zoekt alleen Apple-toestellen. Eerst nagaan of iets ervan werkt | `tv_video_tab.dart`, `track_chapter_controls.dart` |
 | AN-8 | Ingang voor Companion Remote op de telefoon | De enige gevonden ingang zit in de oude startpagina. Eerst nagaan of de functie op een Android-telefoon werkt | `discover_screen.dart` |
@@ -67,8 +95,8 @@ Alles wat moet kloppen voordat een build zin heeft. Elk punt met een test die zo
 
 ## Fase 4: bouwen en neerzetten (lokale sessie op de Mac)
 
-Een eigen prompt in deze map, geschreven zodra fase 1 en 2 gemerged zijn. In deze volgorde, en elke
-stap moet slagen voor de volgende begint:
+De prompt is [`android-fase-4-zonder-michel.md`](../2026-12-21-pleya-afmaken/prompts/android-fase-4-zonder-michel.md),
+te gebruiken zodra #817, #818 en #820 op `main` staan. In deze volgorde, en elke stap moet slagen voor de volgende begint:
 
 1. Van de APK die nu op de NAS staat, alleen lezen: pakket-id, versiecode, processortypen,
    vingerafdruk van het certificaat en SHA-256. Staat er geen APK, of een met een testsleutel:
