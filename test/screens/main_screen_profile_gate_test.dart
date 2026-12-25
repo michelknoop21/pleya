@@ -162,6 +162,26 @@ void main() {
     await finish(h);
   });
 
+  for (final (who, other, opens) in [('the same profile', false, 1), ('another profile', true, 0)]) {
+    testWidgets('a link the app was started with, and $who chosen before it was read', (tester) async {
+      const channel = MethodChannel('com.pleya/system_shelf');
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(
+        channel,
+        (call) async => call.method == 'getInitialDeepLink' ? 'pleya_shelf_1' : null,
+      );
+      SystemShelfService.debugForceTopShelf = true;
+      addTearDown(() {
+        SystemShelfService.debugForceTopShelf = false;
+        messenger.setMockMethodCallHandler(channel, null);
+      });
+      final h = await pumpTvMainScreen(tester, otherProfiles: [kid], chosenAtStart: other ? kid : null);
+      await settle(h);
+      expect(shelfLookups(h), opens);
+      await finish(h);
+    });
+  }
+
   testWidgets('a shelf link opens at once when nothing is asked', (tester) async {
     final h = await pumpTvMainScreen(tester, otherProfiles: [kid]);
     SystemShelfService().onShelfItemTap!(const ShelfDeepLink('pleya_shelf_1'));

@@ -1110,6 +1110,14 @@ void main() {
       ]);
     });
 
+    test('every flow that adds a source looks at the proof again before it writes', () {
+      // The sign-in Verify does itself has nobody at the device to ask.
+      final writers = {...filesWith('persistAndBindConnection('), ...filesWith('recordBorrowedConnection(')}
+        ..removeAll(['lib/automation/automation_signin.dart', 'lib/screens/settings/connection_persistence.dart']);
+      expect(writers, hasLength(6));
+      expect(writers.difference(filesWith('mayStillManageProfile(').toSet()), isEmpty);
+    });
+
     test('the chooser in its launch form is always the one that is counted', () {
       expect(filesWith('requireSelection: true'), ['lib/screens/profile/profile_switch_screen.dart']);
     });
@@ -1312,8 +1320,20 @@ PlexAccountConnection _withServer(String id) => PlexAccountConnection(
   accountToken: _plexAccount.accountToken,
   clientIdentifier: _plexAccount.clientIdentifier,
   accountLabel: _plexAccount.accountLabel,
-  servers: [PlexServer(name: 'Plex', clientIdentifier: id, accessToken: 't', connections: const [], owned: true)],
+  servers: [
+    PlexServer(name: 'Plex', clientIdentifier: id, accessToken: 't', connections: [_address], owned: true),
+  ],
   createdAt: _plexAccount.createdAt,
+);
+
+final _address = PlexConnection(
+  protocol: 'https',
+  address: 'plex.invalid',
+  port: 32400,
+  uri: 'https://plex.invalid:32400',
+  local: false,
+  relay: false,
+  ipv6: false,
 );
 
 final _folder = LocalFolderConnection(

@@ -96,6 +96,8 @@ Future<TvMainScreenHarness> pumpTvMainScreen(
   MultiServerManager? serverManager,
   TransitionBuilder? builder,
   List<Profile> otherProfiles = const [],
+  // Chosen before this screen is there, as on a start without servers.
+  Profile? chosenAtStart,
 }) async {
   tester.view.devicePixelRatio = 1.0;
   tester.view.physicalSize = size;
@@ -134,6 +136,7 @@ Future<TvMainScreenHarness> pumpTvMainScreen(
       storage: storage,
     );
     await activeProfile.initialize();
+    if (chosenAtStart != null) await activeProfile.activate(chosenAtStart);
 
     final manager = serverManager ?? MultiServerManager();
     final multiServer = FakeTvMultiServer(manager, DataAggregationService(manager));

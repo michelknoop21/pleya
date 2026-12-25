@@ -31,7 +31,10 @@ import 'package:pleya/profiles/active_profile_provider.dart';
 import 'package:pleya/profiles/plex_home_service.dart';
 import 'package:pleya/media/ids.dart';
 import 'package:pleya/profiles/profile_connection_registry.dart';
+import 'package:pleya/profiles/profile.dart';
 import 'package:pleya/profiles/profile_registry.dart';
+import 'package:pleya/screens/profile/pin_entry_dialog.dart';
+import 'package:pleya/screens/settings/add_connection_screen.dart';
 import 'package:pleya/providers/multi_server_provider.dart';
 import 'package:pleya/screens/settings/add_pleya_server_screen.dart';
 import 'package:pleya/screens/tv/sections/tv_servers_page.dart';
@@ -184,6 +187,34 @@ void main() {
       // kale Navigator.push draws a new route over TvRootShell entirely and
       // takes the bar with it, which is exactly SYS-1's symptom.
       expect(find.byType(TvTopNavigation), findsOneWidget);
+    });
+
+    testWidgets('Add connection asks the PIN of a protected profile first', (tester) async {
+      await tester.runAsync(() async {
+        final profiles = ProfileRegistry(db);
+        final kid = Profile.local(
+          id: 'local-kid',
+          displayName: 'Kid',
+          pinHash: computePinHash('1234'),
+          createdAt: DateTime(2026),
+        );
+        await profiles.upsert(kid);
+        await activeProfile.initialize();
+        await activeProfile.activate(kid, pin: '1234');
+      });
+      await pumpInShell(tester);
+      final focus = Focus.maybeOf(tester.element(find.text(t.connections.addConnection)), scopeOk: true)!;
+      focus.requestFocus();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.select);
+      for (var i = 0; i < 10; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+        await tester.pump(const Duration(milliseconds: 60));
+      }
+      expect(find.byType(PinEntryDialog), findsOneWidget);
+      expect(find.byType(AddConnectionScreen), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 10));
     });
 
     testWidgets('opening Pleya Share keeps the TV shell mounted', (tester) async {
