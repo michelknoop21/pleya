@@ -823,6 +823,26 @@ void main() {
     });
   });
 
+  group('F2: a switch that ends late', () {
+    gateTest('leaves the launch chooser that came on top', (tester) async {
+      final w = await _World.pump(tester, profiles: [_owner], active: _owner.id, home: true);
+      unawaited(w.navigator.push(MaterialPageRoute<void>(builder: (_) => const ProfileSwitchScreen())));
+      await w.settle();
+      plex.hold = Completer<void>();
+      await tester.tap(find.text('Anna'));
+      await w.settle();
+      await w.enterPin('1111');
+      expect(find.byType(PinEntryDialog), findsNothing);
+      unawaited(w.navigator.push(ProfileSwitchScreen.gateRoute()));
+      await tester.pump(const Duration(seconds: 1));
+      plex.hold!.complete();
+      await w.settle();
+      expect(plex.switches, 1);
+      expect(ProfileSwitchScreen.gateOpen.value, isTrue);
+      expect(find.byType(ProfileSwitchScreen, skipOffstage: false), findsNWidgets(2));
+    });
+  });
+
   group('F3: an offline start', () {
     Future<void> requireOnOpen(WidgetTester tester) => tester.runAsync(() async {
       final settings = await SettingsService.getInstance();
@@ -955,6 +975,19 @@ void main() {
         expect(started, isEmpty);
         await w.enterPin('1111');
         expect(started, [true]);
+      });
+
+      gateTest('stays shut when plex.tv goes away after asking the PIN', (tester) async {
+        final w = await withAnna(tester);
+        await requireOnOpen(tester);
+        final started = await start(w);
+        await tester.tap(find.text('Anna'));
+        await w.settle();
+        expect(find.byType(PinEntryDialog), findsOneWidget);
+        plex.reachable = false;
+        await w.enterPin('2222');
+        expect(started, isEmpty);
+        expect(w.notices, [t.profiles.plexPinNeedsInternet]);
       });
 
       gateTest('is asked for once its PIN is known here, whatever the setting', (tester) async {
@@ -1120,6 +1153,15 @@ void main() {
         ..removeAll(['lib/automation/automation_signin.dart', 'lib/screens/settings/connection_persistence.dart']);
       expect(writers, hasLength(6));
       expect(writers.difference(filesWith('mayStillManageProfile(').toSet()), isEmpty);
+    });
+
+    test('the app starts offline through the choice of a profile', () {
+      final main = File('lib/main.dart').readAsStringSync();
+      final offline = main.substring(main.indexOf('Future<void> _enterOfflineMode('));
+      final asked = offline.indexOf('await chooseProfileBeforeOfflineStart(context);');
+      expect(asked, isNonNegative);
+      expect(asked, lessThan(offline.indexOf('ProfileSessionScreen(isOfflineMode: true')));
+      expect('isOfflineMode: true'.allMatches(main), hasLength(1));
     });
 
     test('the chooser in its launch form is always the one that is counted', () {

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -28,12 +29,16 @@ class PlexSwitchServer {
   /// Whether the server list of a new sign-in arrives.
   bool servesResources = true;
   int signOuts = 0;
+
+  /// Holds every answer back until it completes.
+  Completer<void>? hold;
   int switches = 0;
 
   PlexAuthService service() => PlexAuthService.forTesting(http: MediaServerHttpClient(client: MockClient(_answer)));
 
   Future<http.Response> _answer(http.Request request) async {
     requests++;
+    await hold?.future;
     if (!reachable) throw http.ClientException('no route to host');
     if (status != null) return http.Response('{}', status!, headers: _json);
     final segments = request.url.pathSegments;

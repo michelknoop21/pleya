@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pleya/connection/connection.dart';
@@ -105,6 +106,14 @@ void main() {
     await store.accepted(_account, _anna, '1234');
     await db.customStatement("UPDATE plex_pin_proofs SET proof = 'plain text'");
     expect(await store.state(_account, _anna), PlexPinProofState.closed);
+  });
+
+  test('a readable value that did not come out of the vault is not used', () async {
+    await store.accepted(_account, _anna, '1234');
+    final readable = await CredentialVault.reveal(await raw());
+    await db.update(db.plexPinProofs).write(PlexPinProofsCompanion(proof: Value(readable)));
+    expect(await store.state(_account, _anna), PlexPinProofState.closed);
+    expect(await store.check(_account, _anna, '1234'), PlexPinCheck.unavailable);
   });
 
   test('wrong entries wait, and the right PIN waits with them', () async {
