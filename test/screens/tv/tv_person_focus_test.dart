@@ -15,7 +15,9 @@ import 'package:pleya/media/library_query.dart';
 import 'package:pleya/media/media_backend.dart';
 import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
+import 'package:pleya/media/media_library.dart';
 import 'package:pleya/media/server_administration.dart';
+import 'package:pleya/providers/hidden_libraries_provider.dart';
 import 'package:pleya/providers/multi_server_provider.dart';
 import 'package:pleya/screens/actor_media_screen.dart';
 import 'package:pleya/screens/media_detail_screen.dart';
@@ -70,6 +72,13 @@ class _PersonClient extends MenuFakeClient implements MediaDeletionGate {
   _PersonClient(int count) : films = [for (var i = 0; i < count; i++) _film(i)];
 
   final List<MediaItem> films;
+
+  @override
+  Future<List<MediaLibrary>> fetchLibraries() async => [
+    for (final id in ['main', 'kids'])
+      MediaLibrary(id: id, backend: MediaBackend.plex, title: id, kind: MediaKind.movie, serverId: 'server-1'),
+  ];
+
   final deleted = <String>[];
 
   @override
@@ -185,6 +194,7 @@ Future<_Rig> _open(
   bool offline = false,
   Duration latency = Duration.zero,
   MediaItem? first,
+  bool hideEveryOther = false,
 }) async {
   tester.platformDispatcher.textScaleFactorTestValue = textScale;
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
@@ -197,6 +207,13 @@ Future<_Rig> _open(
   servers.serverManager.debugRegisterClientForTesting(client);
   // An owner, so the menu offers the delete.
   servers.serverManager.debugMarkAdministeredForTesting(ServerId('server-1'));
+  if (hideEveryOther) {
+    for (final (i, film) in client.films.indexed) {
+      client.films[i] = film.copyWith(libraryId: i.isEven ? 'kids' : 'main');
+    }
+    final hidden = Provider.of<HiddenLibrariesProvider>(tester.element(find.byType(TvRootShell)), listen: false);
+    await tester.runAsync(() => hidden.hideLibrary('server-1:kids'));
+  }
   final rig = _Rig(tester, shell, client);
   // Into the page first, as a viewer who opens a person from a cast row is.
   shell.shell.onFocusContent(restorePreviousFocus: false);
@@ -225,6 +242,19 @@ void main() {
       tearDown(() {
         TvDetectionService.debugSetAppleTVOverride(null);
         TvDetectionService.debugSetTVOverride(null);
+      });
+
+      testWidgets('een verborgen bibliotheek staat er niet tussen, en het aantal klopt', (tester) async {
+        final rig = await _open(tester, size: tv.size, titles: 450, hideEveryOther: true);
+        for (var i = 0; i < 5; i++) {
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+          await rig.settle();
+        }
+        final page = tester.widget<TvPersonScreen>(find.byType(TvPersonScreen));
+        expect(page.totalSize, 225);
+        expect(page.items.map((i) => i.id), [for (var i = 1; i < 450; i += 2) 'film-$i']);
+        expect(rig.focusedTitle, 'Film 1');
+        await rig.shell.dispose(tester);
       });
 
       for (final textScale in [1.0, 1.3]) {

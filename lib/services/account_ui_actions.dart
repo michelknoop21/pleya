@@ -96,7 +96,7 @@ class AccountUiActions {
     showLoadingDialog(context);
     var leaving = false;
     try {
-      await _clearEverything(
+      await clearEverything(
         navigator: navigator,
         userProfileProvider: userProfileProvider,
         multiServerProvider: multiServerProvider,
@@ -115,7 +115,8 @@ class AccountUiActions {
     }
   }
 
-  static Future<void> _clearEverything({
+  @visibleForTesting
+  static Future<void> clearEverything({
     required NavigatorState navigator,
     required UserProfileProvider userProfileProvider,
     required MultiServerProvider multiServerProvider,

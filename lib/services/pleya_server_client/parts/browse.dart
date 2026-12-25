@@ -597,6 +597,11 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
     return items.where((item) => item.kind == MediaKind.show).toList();
   }
 
+  Future<List<MediaItem>> fetchNewestInLibrary(String libraryId, {required MediaKind kind, required int limit}) async {
+    final page = await _hubPage(PleyaHubId.recentlyAdded, limit: limit, libraryId: libraryId);
+    return page.items.where((item) => item.kind == kind).toList();
+  }
+
   /// `continue_watching` and `next_up` merged by the same rule Jellyfin uses
   /// (DEC-144 fase 2); the home rows below still hand `next_up` over as its
   /// own row, unchanged.

@@ -61,6 +61,14 @@ mixin _PleyaServerUnsupportedMethods {
     AbortController? abort,
   }) async => const LibraryPage(items: [], totalCount: 0);
 
+  Future<LibraryPage<MediaItem>> fetchPersonMediaPageInLibrary(
+    String libraryId,
+    String personId, {
+    int? start,
+    int? size,
+    AbortController? abort,
+  }) async => const LibraryPage(items: [], totalCount: 0);
+
   /// Related titles need genres and people, which arrive in PS-7.
   Future<List<MediaHub>> fetchRelatedHubs(String id, {int count = 10}) async => const [];
 

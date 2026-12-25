@@ -189,7 +189,12 @@ class ContinueWatchingRow {
   }
 
   /// Drops what the profile may no longer see, without waiting for a refetch.
-  void keepWhere(bool Function(MediaItem item) test) => _set(_all.where(test).toList());
+  /// The launcher shelf follows at once too: the refetch may fail.
+  void keepWhere(bool Function(MediaItem item) test) {
+    _set(_all.where(test).toList());
+    _topShelfHero = List.unmodifiable(_topShelfHero.where(test));
+    unawaited(syncShelf());
+  }
 
   /// Titles hidden on this device and titles whose removal is still queued.
   List<MediaItem> _withoutHiddenAndQueued(List<MediaItem> items) {

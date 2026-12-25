@@ -752,6 +752,25 @@ abstract interface class PersonSearchClient {
   Future<List<MediaItem>> searchPeople(String query, {int limit = 100});
 }
 
+/// Optional capability for backends whose lists across all libraries do not say
+/// which library a title is in: Jellyfin and Emby name the parent folder, Pleya
+/// Server nothing. Asked per library they can. Every title comes back with
+/// [MediaItem.libraryId] set, and a failed request throws.
+abstract interface class LibraryScopedClient implements MediaServerClient {
+  /// What `fetchRecentlyAdded` (movies) or `fetchRecentlyAddedShows` (shows)
+  /// would list of this one library, newest first.
+  Future<List<MediaItem>> fetchNewestInLibrary(String libraryId, {required MediaKind kind, required int limit});
+
+  /// [fetchPersonMediaPage] for this one library.
+  Future<LibraryPage<MediaItem>> fetchPersonMediaPageInLibrary(
+    String libraryId,
+    String personId, {
+    int? start,
+    int? size,
+    AbortController? abort,
+  });
+}
+
 /// Optional capability for backends that say who in the household watched an
 /// item, read only under [ServerCapabilities.itemActivity]. A server without
 /// that flag has none of these routes.

@@ -6,6 +6,8 @@ import '../media/media_library.dart';
 import '../media/media_server_client.dart';
 import '../media/media_server_user_profile.dart';
 import '../services/plex_client.dart';
+import '../services/recommendations/library_visibility.dart';
+import '../services/recommendations/recommendation_service.dart';
 import '../i18n/strings.g.dart';
 import '../providers/hidden_libraries_provider.dart';
 import '../providers/multi_server_provider.dart';
@@ -78,6 +80,20 @@ extension ProviderExtensions on BuildContext {
     if (serverId == null) return null;
     final provider = Provider.of<MultiServerProvider>(this, listen: false);
     return provider.getClientForServer(serverId);
+  }
+
+  /// What the active profile may see of [client]'s titles. A list of a whole
+  /// server does not leave the libraries this profile hides out by itself.
+  Future<ProfileLibraryFilter> profileLibraryFilter(MediaServerClient client) async {
+    final hidden = Provider.of<HiddenLibrariesProvider?>(this, listen: false);
+    if (hidden != null &&
+        hidden.isInitialized &&
+        hiddenKeysOf(client.serverId.toString(), hidden.hiddenLibraryKeys).isEmpty) {
+      return ProfileLibraryFilter(hiddenKeys: const {}, listings: const {});
+    }
+    final recommendations = Provider.of<RecommendationService?>(this, listen: false);
+    if (recommendations != null) return recommendations.libraryFilter([client]);
+    return ProfileLibraryListings().filter([client], () async => await hidden?.loadedHiddenLibraryKeys() ?? const {});
   }
 
   /// Get a [MediaServerClient] for the given serverId. Throws when the

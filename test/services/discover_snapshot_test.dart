@@ -123,6 +123,14 @@ void main() {
     expect(await shown('p2'), isNull);
   });
 
+  test('a session that outlived its profile does not read what the same id saved later', () async {
+    final outlived = DiscoverSnapshotStore('p1');
+    await DiscoverSnapshotStore.deleteForProfile('p1');
+    await DiscoverSnapshotStore('p1').save(onDeck('later'));
+    expect(await outlived.load(), isNull);
+    expect(await shown('p1'), 'later');
+  });
+
   test('nothing is written once the profile is no longer the current one', () async {
     var current = true;
     final save = DiscoverSnapshotStore('p1').save(onDeck('one'), isCurrentProfile: () => current);

@@ -273,7 +273,7 @@ class _HubDetailScreenState extends State<HubDetailScreen>
         final page = client == null
             ? const LibraryPage<MediaItem>(items: [], totalCount: 0)
             : await client.fetchMoreHubItemsPage(widget.hub.id, start: 0, size: _pageSize);
-        items = _applySectionFilter(page.items);
+        items = client == null ? page.items : await _forThisProfile(client, page.items);
         totalCount = page.totalCount;
         loadedCount = page.items.length;
       } else {
@@ -318,9 +318,11 @@ class _HubDetailScreenState extends State<HubDetailScreen>
     }
 
     try {
-      final items = _applySectionFilter(await client.fetchMoreHubItems(widget.hub.id));
+      final fetched = await client.fetchMoreHubItems(widget.hub.id);
+      if (!mounted) return;
+      final items = await _forThisProfile(client, fetched);
       if (!mounted || generation != _loadGeneration) return;
-      if (items.isEmpty && _items.isNotEmpty) {
+      if (fetched.isEmpty && _items.isNotEmpty) {
         throw StateError('Hub continuation returned no items');
       }
       setState(() {
@@ -358,7 +360,8 @@ class _HubDetailScreenState extends State<HubDetailScreen>
         final page = await client.fetchMoreHubItemsPage(widget.hub.id, start: offset, size: _pageSize);
         if (!mounted || generation != _loadGeneration) return;
         if (page.items.isEmpty) break;
-        final items = _applySectionFilter(page.items);
+        final items = await _forThisProfile(client, page.items);
+        if (!mounted || generation != _loadGeneration) return;
         setState(() {
           _items.addAll(items);
           _filteredItems = List.of(_items);
@@ -401,6 +404,18 @@ class _HubDetailScreenState extends State<HubDetailScreen>
     final total = _continuationTotal;
     if (offset == null || total == null) return;
     unawaited(_loadRemainingHubPages(client, generation, offset, total));
+  }
+
+  /// [items] as [client] listed them, without what this profile hides.
+  ///
+  /// Only a server that makes up its own Home rows mixes libraries in one. The
+  /// rows of the others are asked per library, visible ones only, and their
+  /// titles do not always say which library that was.
+  Future<List<MediaItem>> _forThisProfile(MediaServerClient client, List<MediaItem> items) async {
+    final ofSection = _applySectionFilter(items);
+    if (!client.capabilities.richHubs) return ofSection.toList();
+    final filter = await context.profileLibraryFilter(client);
+    return ofSection.where(filter.admits).toList();
   }
 
   List<MediaItem> _applySectionFilter(List<MediaItem> items) {

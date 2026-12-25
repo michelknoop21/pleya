@@ -142,6 +142,7 @@ class PleyaServerClient
         ServerAuthorityGuard
     implements
         MediaServerClient,
+        LibraryScopedClient,
         FreshMediaItemClient,
         HouseholdActivityClient,
         CopyStateClient,

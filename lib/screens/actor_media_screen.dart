@@ -11,6 +11,7 @@ import '../mixins/paginated_item_loader.dart';
 import '../mixins/refreshable.dart';
 import '../navigation/tv/tv_content_route_registry.dart';
 import '../navigation/tv/tv_navigation_coordinator.dart';
+import '../services/recommendations/library_visibility.dart';
 import '../services/settings_service.dart';
 import '../utils/deletion_notifier.dart';
 import '../utils/app_logger.dart';
@@ -158,6 +159,14 @@ class _ActorMediaScreenState extends BaseMediaListDetailScreen<ActorMediaScreen>
   @override
   Future<LibraryPage<MediaItem>> fetchPage(int start, int size, AbortController? abort) async {
     final client = _mediaClient;
+    final serverId = client.serverId.toString();
+    final filter = await context.profileLibraryFilter(client);
+    if (hiddenKeysOf(serverId, filter.hiddenKeys).isNotEmpty) {
+      // Everything in one page: what is left out would be a gap in a page, and
+      // the total would count it.
+      final items = await fetchAdmittedPersonMedia(client, widget.personId, filter, abort: abort);
+      return LibraryPage(items: items.skip(start).toList(), totalCount: items.length, offset: start);
+    }
     while (true) {
       final removals = _removals;
       final page = await client.fetchPersonMediaPage(widget.personId, start: start, size: size, abort: abort);

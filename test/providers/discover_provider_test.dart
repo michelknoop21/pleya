@@ -1192,6 +1192,31 @@ void main() {
       expect(all, {'deck-main', 'new-main', 'show-main', 'hub-main'});
     });
 
+    test('hiding while a server that just connected answers keeps the library out', () async {
+      client.libraries = [library('main'), library('kids')];
+      libraries.initialize(aggregation);
+      await libraries.refresh();
+      final p = open('p1');
+      await p.load();
+
+      final gate = Completer<void>();
+      aggregation.onDeckResult = () => [film('deck-main', 'main'), film('deck-kids', 'kids')];
+      aggregation.hubsResult = () => [
+        _hub('hub', items: [film('hub-main', 'main'), film('hub-kids', 'kids')]),
+      ];
+      aggregation.onDeckGate = () => gate.future;
+      final all = <String>{};
+      p.addListener(() => all.addAll(shown(p)));
+      final delta = p.syncToOnlineServers({'server_1', 'server_2'});
+      await pumpEventQueue();
+      await hiddenLibraries.hideLibrary('server_1:kids');
+      aggregation.onDeckResult = () => throw StateError('offline');
+      gate.complete();
+      await delta;
+      await pumpEventQueue();
+      expect(all, {'deck-main', 'hub-main'});
+    });
+
     test('a refresh of Verder kijken from before the choice is not shown', () async {
       client.libraries = [library('main'), library('kids')];
       libraries.initialize(aggregation);
@@ -2153,6 +2178,25 @@ void main() {
         expect((item as Map)['imageUri'] as String, startsWith('file://'));
       }
       expect(args['carousel'].toString(), isNot(contains('s3cr3t')));
+    });
+
+    test('hiding a library takes it off the shelf, also when the reload fails', () async {
+      MediaItem at(String id, String library) => film(id).copyWith(libraryId: library);
+      client.libraries = [
+        for (final id in ['main', 'kids'])
+          MediaLibrary(id: id, backend: MediaBackend.plex, title: id, kind: MediaKind.movie, serverId: 'server_1'),
+      ];
+      libraries.initialize(aggregation);
+      await libraries.refresh();
+      aggregation.onDeckResult = () => [at('cw-main', 'main'), at('cw-kids', 'kids')];
+      await provider.load();
+      provider.setTopShelfHero([at('h-main', 'main'), at('h-kids', 'kids')]);
+      await syncWith(['h-main', 'h-kids', 'cw-main', 'cw-kids']);
+
+      aggregation.onDeckResult = () => throw StateError('offline');
+      await hiddenLibraries.hideLibrary('server_1:kids');
+      final args = await syncWith(['h-main', 'cw-main']);
+      expect(args['sections'].toString(), isNot(contains('cw-kids')));
     });
 
     // Build 360 on an Apple TV: the system refused the folder on every sync and
