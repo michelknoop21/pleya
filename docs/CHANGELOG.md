@@ -6,7 +6,7 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 
 ## [2026-12-25] Plex-inlog op tv: korte code naast de QR, en eerst een bevestiging
 
-Roadmap A-27, branch `claude/tv-plex-korte-code`, DEC-XXX (korte Plex-code op tv).
+Roadmap A-27, PR #826, DEC-231 (korte Plex-code op tv).
 
 - Apple TV en Android TV tonen bij Plex een QR-code met daarnaast een code van vier tekens voor `plex.tv/link`.
   Ook bij Plex-account toevoegen. Telefoon, tablet en desktop veranderen niet.

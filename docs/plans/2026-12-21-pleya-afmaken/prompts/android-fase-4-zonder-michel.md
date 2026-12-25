@@ -268,7 +268,8 @@ bijwerken. Lukt het toevoegen in de nieuwe app niet, dan is dat een fout: stop.
    en opnieuw inloggen.
 3. **Rondkijken.** Home, Films, een titel, Zoeken, Instellingen. Op tv alleen met de pijltjes, OK en
    Terug (opdracht G, met steeds een andere toets): er moet steeds iets geselecteerd zijn. Let op de eerste
-   inlog, Persoon en Collectie voor zover de testbron ze heeft.
+   inlog, Persoon en Collectie voor zover de testbron ze heeft. Kies je op tv bij de eerste inlog Plex, dan staan er een
+   echte code en QR van Plex in beeld: kies daarna Jellyfin, log er niet mee in en zet er geen beeld van in het verslag.
 4. **Een film starten.** De testfilm is een blauw vlak van 15 seconden zonder geluid. Goed: hij speelt,
    pauzeert, en Terug brengt je op de titel.
 5. **Geen melding.** Er staat nog geen versiebestand op de site, dus er mag geen melding van een nieuwe
