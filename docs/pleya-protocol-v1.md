@@ -222,7 +222,7 @@ Precies daarom staat er zo weinig in.
 `/users/me/activity-sharing` bestaan (14b). De twee komen samen onder één vlag: een server die
 activiteit toont zonder dat iemand zijn eigen deel kan regelen is geen geldige toestand.
 
-`capabilities.watch_state_copy` staat aan zodra de server `copy` op `WatchStateEvent` kent (14.1b, voorstel).
+`capabilities.watch_state_copy` staat aan zodra de server `copy` op `WatchStateEvent` kent (14.1b).
 
 `capabilities.users` staat aan zodra de server echte gebruikers kent (hoofdstuk 16);
 `capabilities.sessions` staat aan zodra hij device-scoped sessies kent (hoofdstuk 17) en dus
@@ -1424,8 +1424,7 @@ van dit endpoint.
 
 ### 14.1b Een kopie is geen kijkactie
 
-Voorstel DEC-206 (kopie zonder kijkactie), in afwachting van Michels besluit over protocolvenster en
-NAS-deploy. Aanwezig wanneer `capabilities.watch_state_copy` waar is. `WatchStateEvent` accepteert geen
+Volgens DEC-206 (kopie zonder kijkactie), besloten door Michel op 25 december 2026. Aanwezig wanneer `capabilities.watch_state_copy` waar is. `WatchStateEvent` accepteert geen
 onbekende velden, dus zonder die vlag stuurt een client het veld niet.
 
 Een app met dezelfde titel op twee bronnen zet de stand van de bron die speelde ook op de andere.

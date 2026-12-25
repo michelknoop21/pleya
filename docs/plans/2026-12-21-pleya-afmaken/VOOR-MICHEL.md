@@ -12,12 +12,12 @@ Stand: 25 december 2026.
 Vier delen, in de volgorde waarin je ze het handigst afhandelt:
 
 1. [Plakken op de Mac](#1-plakken-op-de-mac): twee prompts nu, één keer herhalen, één kleine.
-2. [Vragen](#2-vragen): antwoorden kan met alleen het nummer, bijvoorbeeld "V1 ja, V2 nee".
+2. [Vragen](#2-vragen): antwoorden kan met alleen het nummer, bijvoorbeeld "V4 ja, V5 nee".
    "Alles volgens advies, behalve ..." is ook goed.
 3. [Toestelronde](#3-toestelronde): kijken en proberen op je toestellen.
 4. [Buiten de code](#4-buiten-de-code): wat alleen jij kunt regelen.
 
-Heb je weinig tijd? Plak de twee prompts en beantwoord V2 en V20. Daar wacht het meeste op.
+Heb je weinig tijd? Plak de twee prompts en beantwoord V20. Daar wacht het meeste op.
 
 ## 1. Plakken op de Mac
 
@@ -62,20 +62,20 @@ dat na op de vaste plek in de projectmap en stopt als hij er niet is of niet pas
 
 ## 2. Vragen
 
-Zolang je niet antwoordt blijft alles zoals het nu is, tenzij er iets anders bij staat.
+Zolang je niet antwoordt blijft alles zoals het nu is, tenzij er iets anders bij staat. Een nummer dat ontbreekt
+(V1, V3 en V19) heb je op 25 december beantwoord.
 
 ### Ja of nee
 
 | # | Vraag | Advies | Wat er gebeurt |
 | --- | --- | --- | --- |
-| V2 | **Profielen en rechten (A-02).** Akkoord met de aanbevelingen bij [K1 tot en met K8](../2026-12-22-a-02-rechten/PLAN.md#keuzes-voor-michel)? Ze gaan over: wie een profiel beheert, een Plex Home-pincode offline, het kinderprofiel uitzetten, "profiel kiezen bij openen" uitzetten, opnameregels bij Live TV, een cijfer geven op andermans server, of een lokaal profiel op Plex als de geleende persoon telt, en de startrijen bij een geleende Plex-verbinding | Akkoord met alle acht aanbevelingen (bij K7 is dat: nee, zo laten). Noem de K's die je anders wilt | K1 en K2 zijn nodig voor de volgende stap van A-02 (de profielpoort). De andere zijn voor Live TV en vervolgpunten. Met K6 geef je een cijfer niet meer door aan kopieën op andermans server; dat herroept DEC-075 op dat punt |
-| V3 | **Verder kijken op Apple TV.** Moet kort Select op een film direct afspelen? Nu opent de filmpagina | Ja | Kleine aanpassing na PR #754 |
+| V2 | **Profielen en rechten (A-02).** K1 en K2 heb je beantwoord. Akkoord met de aanbevelingen bij [K3 tot en met K8](../2026-12-22-a-02-rechten/PLAN.md#keuzes-voor-michel)? Ze gaan over: het kinderprofiel uitzetten, "profiel kiezen bij openen" uitzetten, opnameregels bij Live TV, een cijfer geven op andermans server, of een lokaal profiel op Plex als de geleende persoon telt, en de startrijen bij een geleende Plex-verbinding | Akkoord met alle zes aanbevelingen (bij K7 is dat: nee, zo laten). Noem de K's die je anders wilt | Ze zijn voor Live TV en vervolgpunten van A-02 en houden de volgende stap niet op. Met K6 geef je een cijfer niet meer door aan kopieën op andermans server; dat herroept DEC-075 op dat punt |
 | V4 | **Filters en sortering.** Akkoord met de aanbevelingen bij [F4 tot en met F9](../2026-12-22-filters-en-sortering/PLAN.md#fase-2-één-bediening-keuzes-voor-michel)? Ze gaan over: richting en pijl, één woord per begrip, wegtikbare filters boven het raster, zoeken in lange lijsten, je keuze onthouden per profiel, en Alle films en series op iPad en desktop | Akkoord met alle zes aanbevelingen. Noem de F's die je anders wilt | F9 (iPad en desktop) is het meeste werk. Bij nee blijft dat deel zoals nu |
 | V5 | **Links van Tautulli en Aanvragen.** Mogen die, met de sleutel erin, via iCloud mee tussen je apparaten? | Ja, maar alleen via de iCloud-sleutelhanger en met een aangepaste tekst op de site | Dan hoef je ze niet per apparaat in te vullen. De rest van PR #623 wacht hierop |
 | V6 | **Oude PR's #534 en #469 sluiten?** In #534 is gebouwd dat de gekozen kaart op Apple TV links blijft staan en de rij eronderdoor schuift, ook bij de laatste kaart. #469 is alleen een meting | Ja, tenzij je dat gedrag van #534 wilt | De branches blijven staan. Maar het gedrag van #534 staat niet in de app en komt er dan niet. Wil je het later toch, dan is dat veel werk, want de code eromheen is sindsdien veranderd |
 | V7 | **Afleveringen zonder bewijs.** Kan Pleya niet zien of twee afleveringen dezelfde zijn, dan koppelt het op nummer. Zo laten? | Ja | Bij nee, dus strenger, verliezen veel gewone series hun gedeelde kijkstatus. Je antwoord bevestigt DEC-220 |
 | V8 | **Ondertitels bij breedbeeld op Android.** Bij een breedbeeldfilm (2,39:1) zijn gewone ondertitels op Android TV ongeveer een kwart kleiner dan op Apple TV; op een gedraaide telefoon scheelt het ongeveer 7%. Even groot maken? | Ja, op tv en een gedraaide telefoon, niet op een telefoon rechtop | Kleine aanpassing na de Android-uitgave. De sessie van P2 maakt er beelden van, dus wachten mag |
-| V9 | **Android, zes keuzes voor later** ([K2, K3 en K5 tot en met K8](../2026-12-24-android/DEKKINGSKAART.md#later-met-aanbeveling)). K2: Android TV standaard vindbaar als ontvanger voor de afstandsbediening. K3: Pleya Fly op Android. K5: kleine verschillen in de speler op Android TV, en de balk laten staan tijdens pauze. K6: de schuivende capsule in de bovenbalk. K7: de vormgeving van iPhone en iPad overnemen. K8: geluid laten doorspelen op de achtergrond. Akkoord om hier nu niets aan te doen? | Ja | Het blijft zoals nu en houdt de Android-uitgave niet op. K2 leggen we na een geslaagde proef (T9) opnieuw aan je voor; hij gaat niet vanzelf aan. K5 leggen we voor bij het werk aan de speler. K3 en K8 zouden eigen projecten zijn |
+| V9 | **Android, zes keuzes voor later** ([K2, K3 en K5 tot en met K8](../2026-12-24-android/DEKKINGSKAART.md#later-met-aanbeveling)). K2: Android TV standaard vindbaar als ontvanger voor de afstandsbediening. K3: Pleya Fly op Android. K5: kleine verschillen in de speler op Android TV, en de balk laten staan tijdens pauze. K6: de schuivende capsule in de bovenbalk. K7: de vormgeving van iPhone en iPad overnemen. K8: geluid laten doorspelen op de achtergrond. Akkoord om hier nu niets aan te doen? | Ja | Het blijft zoals nu en houdt de Android-uitgave niet op. K2 vraagt eerst een eigen proef met Android TV als ontvanger; T9 is dat niet, want daar luistert de Apple TV. Lukt die proef, dan leggen we K2 opnieuw aan je voor; hij gaat niet vanzelf aan. K5 leggen we voor bij het werk aan de speler. K3 en K8 zouden eigen projecten zijn |
 | V10 | **Server bijwerken.** Mag de bijgewerkte versie van Pleya Server uit het onderhoud ([A-26](KOPPELINGEN.md)) naar je echte server zodra hij klaar is? Voor de relay gaf je op 22 december al akkoord | Ja (advies van de regie) | Alleen na een geslaagde testronde, een verse back-up en een hersteltest, net als bij elke bundel. Je ja geldt voor deze ene versie. Bij nee vragen we het opnieuw als de versie er is |
 | V11 | **Pleya Server: intro en aftiteling overslaan.** Erbij? | Ja, als eigen pakket na de hoofdstukken, en eerst de hoofdstuknamen uit het bestand benutten | Punt 1 van het [plan server-pariteit](../2026-12-22-server-pariteit/PLAN.md) |
 | V12 | **Pleya Server: een rij trailers en extra's.** Erbij? | Ja, uit lokale extras-mappen | Punt 3 van hetzelfde plan |
@@ -85,7 +85,6 @@ Zolang je niet antwoordt blijft alles zoals het nu is, tenzij er iets anders bij
 | V16 | **Pleya Server: "meer van deze acteur".** Je besloot eerder dat acteurs en regisseurs uit je eigen .nfo-bestanden komen (DEC-153). Daardoor weet de server niet welke persoon bij TMDB bedoeld is, en werkt die pagina alleen voor titels zonder acteurs in de .nfo. Mogen we de namen uit de .nfo houden en er de gegevens van TMDB aan koppelen? | Ja, na de Mac-ronde | Bij ja vervangt het besluit DEC-153 punt 3 deels, en kunnen de persoonspagina en foto's van acteurs er komen (S28.5, S28.6). Bij nee blijft het zoals nu |
 | V17 | **Pleya Server: plaatjes bij het spoelen.** Je zei op 22 december "Akkoord"; wij lezen dat als ja, met een schakelaar die uit staat tot jij hem aanzet. Klopt dat? | Ja | Alleen antwoorden als je het anders bedoelde (S28.11) |
 | V18 | **Ondertitels zoeken op Pleya Server, ook voor andere profielen?** Nu alleen de beheerder, zoals bij Plex; dat bevestigde je op 22 december. Een gevonden ondertitel komt bij de titel voor iedereen en telt mee voor de limiet van jouw account | Voorlopig nee | Bij ja krijgt elk profiel een eigen daglimiet. Beter te beoordelen als de functie een tijd draait (golf 4 van hetzelfde plan) |
-| V19 | **Kopie is geen kijkactie (X6).** Kijk je iets op Plex, dan neemt Pleya Server je stand over zonder dat als kijkbeurt te tellen. Deze wijziging staat al in de server, zonder dat jij erover besliste. Mag hij blijven? | Ja; het gaat om kloppende gegevens ([BESLUITEN.md](BESLUITEN.md), punt 8) | Bij ja leggen we het vast ([DEC-206](../../DECISIONS.md#dec-206-voorstel-een-kopie-op-pleya-server-is-geen-kijkactie)). Bij nee halen we het eruit, eerst uit de code en daarna van je servers. Dan telt een film die je op Plex uitkeek op Pleya Server weer als kijkbeurt, en neemt Pleya Server de plek van een half gekeken film niet meer over. Het kwam op 2 november op `main` met PR #579. Dat je echte server het draait leiden we af uit de verslagen; het is niet op de server nagekeken |
 
 ### Kiezen
 
