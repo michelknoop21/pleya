@@ -101,6 +101,16 @@ ffmpeg zijn daarin niet meegenomen. Dit onderhoud hoort bij stroom 2 (server/web
   [`dependencies.md`](../../agents/dependencies.md), met een afspeelproef op een toestel. Nog niet begonnen.
 - `pleya_web`, `website`, fastlane en `scripts/requirements-brand.txt`: bijwerken; eerst nagaan wat er in
   een gebouwd product terechtkomt.
+- **De wekelijkse controle (`dependency-health.yml`) is van 2 november tot en met 21 december acht keer op rij
+  rood.** Uitgezocht op 25 december in de logs; nog niet opgelost. Er zijn twee oorzaken:
+  - De taak `report` wordt rood zodra er één kleine update klaarligt, en die lag er elke week. Hij draait
+    naast de taak die de updates verwerkt en wacht daar niet op.
+  - De taak `onderhoud` opende op 9 november PR #650 met vier pakketten. Alle controles waren groen, maar
+    `main` ging tijdens de run verder (#647), en dan merget de taak bewust niet. Zolang #650 open staat slaat
+    hij elke week over en wordt hij rood. Op 21 december lagen er vijftien kleine updates klaar.
+  - Vervolg: #650 bijwerken en mergen, of sluiten zodat de volgende run een nieuwe maakt. Daarna beslissen of de
+    taak bij een verschoven `main` zelf opnieuw mag proberen, en of `report` rood hoort te zijn voor updates die
+    `onderhoud` dezelfde ochtend verwerkt.
 
 De relay en de server live bijwerken voor A-26 is een productie-update en wacht op akkoord van Michel. Dat
 is strenger dan punt 3 van het mandaat; voor dit werk geldt zijn opdracht van 22 december.
