@@ -20,7 +20,7 @@ command = sys.argv[2]
 with open(os.environ['DEPLOY_TEST_LOG'], 'a') as log:
     log.write(json.dumps({'ssh': command}) + '\n')
 if command == 'test -e /dev/dri/renderD128':
-    sys.exit(1)
+    sys.exit(0 if os.environ['DEPLOY_TEST_RENDER'] == '1' else 1)
 if 'docker compose' in command and 'up -d --build' in command:
     open(os.environ['DEPLOY_TEST_STARTED'], 'w').close()
     sys.exit(0)
@@ -36,6 +36,27 @@ with open(os.environ['DEPLOY_TEST_LOG'], 'a') as log:
     log.write(json.dumps({'curl': sys.argv[-1]}) + '\n')
 sys.exit(0 if sys.argv[-1] == os.environ['DEPLOY_TEST_URL'] else 1)
 '''
+
+DOCKER_STUB = r'''#!/bin/sh
+case "$*" in
+  "compose "*" logs --no-color pleya-server") cat "$DEPLOY_TEST_SERVER_LOG" ;;
+  *) exit 91 ;;
+esac
+'''
+
+SOFTWARE = '{"level":"INFO","msg":"omzetten in software","component":"startup","reason":"testcodering mislukte: \\"va\\" weigert"}'
+HARDWARE = '{"level":"INFO","msg":"omzetten met hardwareversnelling","component":"startup","accel":"vaapi","node":"/dev/dri/renderD128"}'
+FAILED = '{"level":"WARN","msg":"omzetten met hardware mislukte, nieuwe poging in software","error":"x"}'
+OFF = '{"level":"WARN","msg":"omzetten staat uit: ffmpeg is niet bereikbaar","component":"startup","path":"ffmpeg"}'
+CONFIRMED = "de server zet om met hardwareversnelling (proefcodering geslaagd)"
+# naam: (render-device op de NAS, serverlog, verwachte regel)
+TRANSCODE_CASES = {
+    "hw_confirmed": (True, [SOFTWARE, HARDWARE, FAILED], CONFIRMED),
+    "hw_device_but_software": (True, [HARDWARE, SOFTWARE], '! de server zet om in SOFTWARE, terwijl de NAS een render-device heeft: testcodering mislukte: \\"va\\" weigert'),
+    "hw_no_device": (False, [SOFTWARE], "  de server zet om in software: testcodering mislukte"),
+    "hw_transcoding_off": (True, [OFF], "! omzetten staat uit"),
+    "hw_silent_log": (True, ['{"msg":"iets anders"}'], "! onbekend of de server hardwareversnelling gebruikt"),
+}
 
 TAR_STUB = r'''#!/usr/bin/env python3
 import os, subprocess, sys
@@ -65,7 +86,7 @@ class DeployEnvReadersTest(unittest.TestCase):
             ("missing_index", "prod", None, [], [], False),
             ("fresh_deploy", "prod", None, [], [], True),
             ("failed_extract_fresh", "prod", None, [], [], False),
-        ]
+        ] + [(name, "prod", None, [], [], True) for name in TRANSCODE_CASES]
         for name, instance, root, backups, ports, accepted in cases:
             with self.subTest(name=name), tempfile.TemporaryDirectory() as temporary:
                 work = Path(temporary)
@@ -110,17 +131,21 @@ class DeployEnvReadersTest(unittest.TestCase):
                 for tool, source in {"ssh": SSH_STUB, "curl": CURL_STUB,
                                      "tar": TAR_STUB,
                                      "sleep": "#!/bin/sh\nexit 0\n",
-                                     "docker": "#!/bin/sh\nexit 91\n"}.items():
+                                     "docker": DOCKER_STUB}.items():
                     target = binary / tool
                     target.write_text(source)
                     target.chmod(0o755)
                 log = work / "calls.jsonl"
+                render, server_log, transcode_line = TRANSCODE_CASES.get(name, (False, [], None))
+                (work / "server.log").write_text("".join("pleya-server  | " + line + "\n" for line in server_log))
                 env = dict(os.environ)
                 env.pop("PLEYA_DEPLOY_ROOT", None)
                 if root is not None:
                     env["PLEYA_DEPLOY_ROOT"] = root
                 env.update(PATH=str(binary) + os.pathsep + env["PATH"],
                            PLEYA_INSTANCE=instance,
+                           DEPLOY_TEST_RENDER="1" if render else "0",
+                           DEPLOY_TEST_SERVER_LOG=str(work / "server.log"),
                            DEPLOY_TEST_REMOTE=(root or "/volume1/docker") + "/" + leaf,
                            DEPLOY_TEST_LOCAL=str(remote),
                            DEPLOY_TEST_LOG=str(log), DEPLOY_TEST_BUILD=str(work / "built"),
@@ -131,6 +156,11 @@ class DeployEnvReadersTest(unittest.TestCase):
                 result = subprocess.run(["sh", str(server / "deploy-nas.sh")], env=env,
                                         capture_output=True, text=True, timeout=20)
                 self.assertEqual(result.returncode, 0 if accepted else 1, result.stdout + result.stderr)
+                if transcode_line:
+                    self.assertIn(transcode_line, result.stdout + result.stderr)
+                    if transcode_line != CONFIRMED:
+                        self.assertNotIn("hardwareversnelling aan", result.stdout)
+                        self.assertNotIn(CONFIRMED, result.stdout)
                 self.assertEqual((work / "built").exists(), accepted or name in
                                  ("failed_extract", "corrupt_upload", "missing_index", "failed_extract_fresh"))
                 self.assertEqual((work / "started").exists(), accepted)
