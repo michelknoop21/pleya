@@ -4,22 +4,28 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
-## [2026-12-25] Android: de gekozen ondertitelgrootte geldt ook voor ASS
+## [2026-12-25] Android: ondertitelgrootte bij ASS gelijk aan Apple
 
-Roadmap A-27 (AN-5), branch `claude/android-ondertitelgrootte`. Vervolg op PLR-SUBKIND-1222.
+Roadmap A-27 (AN-5), branch `claude/android-ondertitelgrootte`. Trekt de lijn van PLR-SUBKIND-1222 door
+naar ExoPlayer, de standaardspeler op Android.
 
-- Hersteld, ExoPlayer (de standaardspeler op Android): de app stuurt de grootte één keer per titel,
-  meestal voordat er een ASS-spoor gevonden is. Die waarde ging dan verloren. ASS begon dus bij elke
-  titel op de standaardgrootte en sprong pas mee zodra je de grootte tijdens het kijken aanpaste.
-  `AssHandler` onthoudt de waarde nu, net als de marges. Bij grootte 38 (standaard) verandert er niets.
-- Hersteld, na een terugval van ExoPlayer naar mpv: `PlayerAndroid` gaf de kop van het ondertitelspoor
-  niet door, dus tekst die als ASS binnenkomt bleef op een vaste grootte. Rechtstreeks mpv was al goed.
-- Gemeten met libass 0.17.1 op Linux, hoofdletterhoogte bij grootte 24, 38 en 60 op 1920x1080: was
-  altijd 37 px, nu 23, 37 en 59 px. Een regel met een eigen plek (`\pos`) houdt zijn grootte.
-- Verschil met Apple dat blijft: ASS met eigen opmaak volgt bij ExoPlayer de grootte wel, bij mpv niet.
+- Tekst die een server naar ASS heeft omgezet volgt in ExoPlayer vanaf de start de gekozen grootte, ook
+  bij de volgende titel. Eerst ging die waarde bij elke start verloren en sprong de tekst pas mee zodra
+  je de grootte tijdens het kijken aanpaste.
+- **Gewijzigd gedrag:** ASS met eigen opmaak houdt in ExoPlayer altijd de grootte van de maker. Tot nu toe
+  schaalde die mee na een wijziging tijdens het kijken. Wie dat wel wil, zet ASS-overschrijving op Force;
+  die instelling had in ExoPlayer nog geen effect. Strip laat de grootte ook volgen, net als bij mpv, maar
+  haalt in ExoPlayer de opmaak niet weg.
+- Na een terugval van ExoPlayer naar mpv gebeurt hetzelfde. Daar kreeg de app de kop van het spoor niet
+  te lezen, dus bleef omgezette tekst op een vaste grootte.
+- Eén herkenning: ExoPlayer geeft de kop van het gekozen spoor door en `SubtitleOverrideCoordinator`
+  beslist, net als bij mpv. Een eigen regel `sub-ass-override` in de mpv-configuratie wint ook hier.
+- Gemeten met libass 0.17.1 op Linux (de app levert de fork 0.18.1), omgezette tekst, hoofdletterhoogte
+  bij grootte 24, 38 en 60 op 1920x1080: was altijd 37 px, nu 23, 37 en 59 px.
 - Niet veranderd: ExoPlayer rekent gewone tekst en ASS uit de hoogte van het beeld, mpv gewone tekst uit
-  de hoogte van het scherm. Op een film van 2,39:1 is tekst op Android daardoor ongeveer een kwart
-  kleiner dan op 16:9. De code doet dat bewust; of het anders moet is een keuze voor Michel.
+  de hoogte van het scherm. Bij een film van 2,39:1 is tekst daardoor op een 16:9-tv ongeveer een kwart
+  kleiner dan bij 16:9, en op een gedraaide telefoon van 2400x1080 ongeveer 7%. De code doet dat bewust;
+  of het anders moet is een keuze voor Michel.
 - Unified impact: gedeelde speler op Android, geen backend- of bronpad. Geen toestelbewijs.
 
 ## [2026-12-23] Unified: Pleya Server doet mee aan de koppeling van afleveringen
