@@ -25,6 +25,8 @@ import 'package:provider/provider.dart';
 
 import '../../media/ids.dart';
 import '../../media/media_backend.dart';
+import '../../media/media_kind.dart';
+import '../../media/unified/source_availability.dart';
 import '../../media/unified/unified_media_group.dart';
 import '../../media/unified/unified_route_context.dart';
 import '../../navigation/tv/tv_navigation_coordinator.dart';
@@ -35,6 +37,8 @@ import '../../providers/multi_server_provider.dart';
 import '../../providers/offline_mode_provider.dart';
 import '../../services/api_cache.dart';
 import '../../services/unified_catalog/source_resolver.dart';
+import '../../utils/continue_watching_order.dart' show continueWatchingItemOf;
+import '../../utils/platform_detector.dart';
 import 'tv_media_source_picker_route.dart';
 import 'tv_unified_context_actions.dart';
 import 'tv_unified_context_menu.dart';
@@ -82,6 +86,39 @@ mixin TvDiscoveryActivationMixin<T extends StatefulWidget> on State<T> {
     );
   }
 
+  /// A short Select on a card in Verder kijken, on Home and in the full
+  /// overview.
+  ///
+  /// On Apple TV a film starts at its saved position (DEC-XXX). An episode
+  /// keeps following Episode Action, and Android TV keeps opening the film
+  /// page: the decision names Apple TV only. The page stays one long press
+  /// away, under "More info".
+  ///
+  /// A film with no reachable server keeps the details route, because that
+  /// one opens a copy on this device or says which server is down.
+  Future<void> activateContinueWatchingGroup(
+    UnifiedMediaGroup group, {
+    String? containerId,
+    VoidCallback? onManageServers,
+  }) {
+    final plays =
+        PlatformDetector.isAppleTV() &&
+        continueWatchingItemOf(group).kind == MediaKind.movie &&
+        group.sources.any((source) => unifiedSourceAvailability(source, _serverHealth()).isUsable);
+    return activateDiscoveryGroup(
+      group,
+      intent: plays ? UnifiedActivationIntent.play : UnifiedActivationIntent.details,
+      playDirectly: plays,
+      containerId: containerId,
+      onManageServers: onManageServers,
+    );
+  }
+
+  UnifiedServerHealth _serverHealth() {
+    final manager = context.read<MultiServerProvider>().serverManager;
+    return unifiedServerHealth(isOnline: manager.isServerOnline, authErrorServerIds: manager.authErrorServerIds);
+  }
+
   /// Hoofdstuk 23's "Bron wijzigen" menu action, on the same environment
   /// [activateDiscoveryGroup] builds — forces the picker open rather than
   /// letting a preferred server or a lone usable source skip it.
@@ -103,10 +140,7 @@ mixin TvDiscoveryActivationMixin<T extends StatefulWidget> on State<T> {
   UnifiedActivationEnvironment _buildEnvironment(UnifiedMediaGroup group, {VoidCallback? onManageServers}) {
     final multiServer = context.read<MultiServerProvider>();
     final manager = multiServer.serverManager;
-    final health = unifiedServerHealth(
-      isOnline: manager.isServerOnline,
-      authErrorServerIds: manager.authErrorServerIds,
-    );
+    final health = _serverHealth();
     return buildUnifiedActivationEnvironment(
       group: group,
       health: health,
@@ -140,11 +174,7 @@ mixin TvDiscoveryActivationMixin<T extends StatefulWidget> on State<T> {
     TvContextMenuExtraAction? extraAction,
     VoidCallback? onManageServers,
   }) async {
-    final manager = context.read<MultiServerProvider>().serverManager;
-    final health = unifiedServerHealth(
-      isOnline: manager.isServerOnline,
-      authErrorServerIds: manager.authErrorServerIds,
-    );
+    final health = _serverHealth();
     await showTvUnifiedContextMenu(
       context,
       group: group,

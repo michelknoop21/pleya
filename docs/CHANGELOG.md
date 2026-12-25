@@ -4,6 +4,16 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-25] Verder kijken op Apple TV: kort OK op een film speelt direct af
+
+Roadmap A-11, CW-SELECT1, DEC-XXX (kort OK op een film in Verder kijken).
+
+- **Gewijzigd gedrag:** kort op OK drukken bij een film in Verder kijken start de film op de bewaarde plek, in de
+  rij op Home en in "Alle N". Eerst opende dat de filmpagina.
+- De filmpagina staat onder OK ingedrukt houden, Meer info. Afleveringen veranderen niet.
+- Unified impact: alle backends, alleen Apple TV. Android TV opent nog de filmpagina. Geen protocol- of
+  serverwijziging. Geen toestelbewijs.
+
 ## [2026-12-25] Plex-inlog op tv: korte code naast de QR, en eerst een bevestiging
 
 Roadmap A-27, PR #826, DEC-231 (korte Plex-code op tv).

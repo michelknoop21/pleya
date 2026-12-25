@@ -6537,3 +6537,20 @@ Voorheen DEC-XXX (refresh-pogingskenmerk) in broncommentaar en contractmetadata.
 **Restrisico:** iemand kan een ander overhalen om de code van zíjn tv in te vullen en krijgt dan dat account. Dat hoort bij elke apparaatcode (RFC 8628, paragraaf 5.4) en een app kan het niet verhelpen. De tv noemt daarom alleen `plex.tv/link`. Het afgeschermde adres is een hulp bij het herkennen, geen bewijs.
 
 **Nog niet bewezen:** alles is getoetst met een nagebootste plex.tv. Pas een echte proefinlog laat zien dat beide wegen de tv inloggen, hoe lang een code geldig is en of het afmelden (`DELETE /api/v2/users/signout`, bekend uit python-plexapi, niet uit de documentatie van Plex) de token intrekt.
+
+<a id="dec-xxx-ok-op-een-film-in-verder-kijken-speelt-af"></a>
+
+## DEC-XXX: Kort OK op een film in Verder kijken speelt op Apple TV direct af
+
+**Date:** 2026-12-25
+**Status:** accepted (Michel, 25 december 2026, letterlijk antwoord "Vijf keer ja, ga door" op onder meer deze vraag: "mag kort op OK drukken bij een film [in Verder kijken op Apple TV] direct afspelen?")
+**Roadmap:** A-11.
+**Context:** Een film in Verder kijken opende op Apple TV zijn pagina; afspelen kostte een tweede druk. Een aflevering volgt de instelling Aflevering-actie, die standaard op afspelen staat.
+**Decision:** Kort op OK drukken bij een film in Verder kijken op Apple TV speelt die film direct af. Het gaat om Apple TV, om films en om Verder kijken, en om niets anders.
+**Consequences:**
+
+- Het geldt in de rij op Home en in "Alle N" van Verder kijken. De film begint op de bewaarde plek.
+- De filmpagina blijft bereikbaar: OK ingedrukt houden en dan Meer info.
+- Bestaande regels blijven gelden: de instelling voor Verder kijken op details opent de pagina, een titel met meer bruikbare bronnen zonder voorkeursserver vraagt eerst welke, en zonder bereikbare server verandert er niets.
+- Afleveringen veranderen niet.
+- Android TV deelt deze schermen maar is niet gevraagd en opent nog de filmpagina.

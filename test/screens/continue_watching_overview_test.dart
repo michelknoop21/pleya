@@ -2,6 +2,8 @@
 /// the same projected list, sectioned the same way, on iPhone, desktop and TV.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,6 +21,7 @@ import 'package:pleya/navigation/tv/tv_navigation_coordinator.dart';
 import 'package:pleya/profiles/active_profile_provider.dart';
 import 'package:pleya/providers/continue_watching_hidden_provider.dart';
 import 'package:pleya/providers/discover_provider.dart';
+import 'package:pleya/providers/download_provider.dart';
 import 'package:pleya/providers/hidden_libraries_provider.dart';
 import 'package:pleya/providers/home_layout_provider.dart';
 import 'package:pleya/providers/libraries_provider.dart';
@@ -28,11 +31,15 @@ import 'package:pleya/screens/home/mobile_continue_watching_screen.dart';
 import 'package:pleya/screens/hub_detail_screen.dart';
 import 'package:pleya/screens/media_detail_screen.dart';
 import 'package:pleya/screens/tv/tv_continue_watching_screen.dart';
+import 'package:pleya/screens/video_player_screen.dart';
 import 'package:pleya/services/data_aggregation_service.dart';
 import 'package:pleya/services/multi_server_manager.dart';
+import 'package:pleya/services/offline_watch_sync_service.dart';
 import 'package:pleya/services/settings_service.dart';
 import 'package:pleya/theme/mono_theme.dart';
 import 'package:pleya/utils/external_ids.dart';
+import 'package:pleya/utils/platform_detector.dart';
+import 'package:pleya/utils/video_player_navigation.dart';
 import 'package:pleya/widgets/media_markers.dart';
 import 'package:pleya/widgets/tv/tv_catalog_card.dart';
 import 'package:pleya/widgets/tv/tv_continue_watching_card.dart';
@@ -170,6 +177,9 @@ class _FakeClient implements MediaServerClient {
   Future<ExternalIds> fetchExternalIds(String itemId) async => const ExternalIds();
 
   @override
+  Future<MediaItem?> fetchItem(String id) async => null;
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
@@ -180,6 +190,28 @@ class _NoActiveProfile extends ChangeNotifier implements ActiveProfileProvider {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _NoDownloads extends ChangeNotifier implements DownloadProvider {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _NoOfflineSync extends ChangeNotifier implements OfflineWatchSyncService {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Records every player route and drops it again: a mounted one starts mpv.
+class _PlayerSpy extends NavigatorObserver {
+  final pushed = <Route<dynamic>>[];
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (route.settings.name != kVideoPlayerRouteName) return;
+    pushed.add(route);
+    scheduleMicrotask(() => route.navigator?.removeRoute(route));
+  }
 }
 
 void main() {
@@ -236,6 +268,7 @@ void main() {
     Widget screen, {
     Size size = const Size(393, 852),
     ActiveProfileProvider? profile,
+    List<NavigatorObserver> observers = const [],
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
@@ -249,8 +282,10 @@ void main() {
           ChangeNotifierProvider<TvHomeProjectionProvider>.value(value: homeProjection),
           ChangeNotifierProvider<ContinueWatchingHiddenProvider>.value(value: hidden),
           if (profile != null) ChangeNotifierProvider<ActiveProfileProvider>.value(value: profile),
+          ChangeNotifierProvider<DownloadProvider>(create: (_) => _NoDownloads()),
+          ChangeNotifierProvider<OfflineWatchSyncService>(create: (_) => _NoOfflineSync()),
         ],
-        child: MaterialApp(theme: monoTheme(dark: true), home: screen),
+        child: MaterialApp(theme: monoTheme(dark: true), navigatorObservers: observers, home: screen),
       ),
     );
     await tester.pump();
@@ -381,7 +416,10 @@ void main() {
     expect(node(0).hasFocus, isTrue);
   });
 
-  testWidgets('TV: More info opens the title, a short Select on a film does not start playing', (tester) async {
+  testWidgets('TV: More info opens the title, a short Select on a film starts playing', (tester) async {
+    TvDetectionService.debugSetAppleTVOverride(true);
+    addTearDown(() => TvDetectionService.debugSetAppleTVOverride(null));
+    final players = _PlayerSpy();
     final opened = <TvNestedRoute>[];
     Future<Object?> capture(TvNestedRoute route) async {
       opened.add(route);
@@ -398,6 +436,7 @@ void main() {
       const Scaffold(body: TvContinueWatchingScreen()),
       size: const Size(1038, 584),
       profile: profile,
+      observers: [players],
     );
     MediaDetailScreen detail() =>
         opened.single.builder(tester.element(find.byType(TvContinueWatchingScreen))) as MediaDetailScreen;
@@ -416,24 +455,41 @@ void main() {
       }
     }
 
-    // Films hervatten: Oppenheimer.
+    Future<void> openMoreInfo() async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.select);
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
+      await tester.pumpAndSettle();
+      expect(opened, isEmpty, reason: 'the long press only opens the menu');
+      Focus.maybeOf(tester.element(find.text(t.tvContextMenu.moreInfo)), scopeOk: true)!.requestFocus();
+      await tester.pump();
+      SelectKeyUpSuppressor.clearSuppression();
+      await select();
+    }
+
+    // Films hervatten: Oppenheimer plays at its saved position (DEC-XXX).
     await focusCard(1);
     await select();
-    expect(opened, hasLength(1), reason: 'a page, not the player');
+    expect(opened, isEmpty, reason: 'the player, not a page');
+    final played =
+        (players.pushed.single as PageRoute<dynamic>).buildPage(
+              tester.element(find.byType(TvContinueWatchingScreen)),
+              kAlwaysCompleteAnimation,
+              kAlwaysDismissedAnimation,
+            )
+            as VideoPlayerScreen;
+    expect(played.metadata.id, 'f-resume');
+    expect(played.metadata.viewOffsetMs, 30 * _minute);
+
+    // Held, its page is still there.
+    await focusCard(1);
+    await openMoreInfo();
     expect(detail().metadata.id, 'f-resume');
     opened.clear();
 
     // Series hervatten: The Bear, held for the menu.
     await focusCard(0);
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.select);
-    await tester.pump(const Duration(milliseconds: 600));
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
-    await tester.pumpAndSettle();
-    expect(opened, isEmpty, reason: 'the long press only opens the menu');
-    Focus.maybeOf(tester.element(find.text(t.tvContextMenu.moreInfo)), scopeOk: true)!.requestFocus();
-    await tester.pump();
-    SelectKeyUpSuppressor.clearSuppression();
-    await select();
+    await openMoreInfo();
     expect(detail().metadata.id, 'The Bear-id');
     expect(detail().initialEpisodeId, 'e-resume');
     expect(opened.single.restoreTarget?.containerId, tvContinueWatchingSurface);

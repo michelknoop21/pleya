@@ -342,6 +342,9 @@ class TvContentFeedState extends State<TvContentFeed>
     await activateDiscoveryGroup(group, onManageServers: widget.onManageServers, containerId: containerId);
   }
 
+  Future<void> _activateContinueWatching(UnifiedMediaGroup group, String containerId) =>
+      activateContinueWatchingGroup(group, containerId: containerId, onManageServers: widget.onManageServers);
+
   /// The row under the remote is gone (its last card was watched or hidden).
   void _focusNearRow(int index) {
     if (_rowStack.focusNear(index) || focusPrimary()) return;
@@ -652,7 +655,9 @@ class TvContentFeedState extends State<TvContentFeed>
                               successorOf: rows[i].hubId == continueWatchingHubId
                                   ? projection.continueWatchingSuccessorOf
                                   : null,
-                              onActivate: (group) => _activate(group, containerId: rows[i].hubId),
+                              onActivate: (group) => rows[i].hubId == continueWatchingHubId
+                                  ? _activateContinueWatching(group, rows[i].hubId)
+                                  : _activate(group, containerId: rows[i].hubId),
                               // No menu on a Nu op tv card: every action in
                               // it is about a library title.
                               onContextMenu: (group) => extraRows?.isLiveTv(group) ?? false
