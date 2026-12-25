@@ -250,7 +250,7 @@ die Apple TV raakt geldt:
 | 8 | AN-6f | Eerste inlog naar `isTV`, zonder Gebruik browser (T3, K1) | inloggen kan met QR-code en met code; `secondary_action_focus_evidence_test.dart` aangepast; past op 960 x 540 bij tekstgrootte 1,0 en 1,3 |
 
 **Stand 25 december 2026:** gemerged zijn AN-7 (#807), AN-6a (#810), AN-6b (#808), AN-6c (#812), AN-6e
-(#816) en AN-8 (#814). Open zijn AN-6d (#818), AN-6f (#817) en een vervolg op AN-8 (#819). De stand van
+(#816) en AN-8 (#814, vervolg #819). Open zijn AN-6d (#818) en AN-6f (#817). De stand van
 de andere punten staat in [het plan](PLAN.md#stand-van-het-werk).
 
 AN-6b raakt de speler, die in de roadmap als A-11/A-12 na dit plan komt. Hij staat hier omdat T4 de

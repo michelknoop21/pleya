@@ -1,7 +1,7 @@
 # Android fase 4 zonder jou: de nieuwe versie bouwen en klaarzetten
 
-**Gebruik deze prompt pas als #817, #818, #819 en #820 op `main` staan.** De sessie controleert dat zelf
-en stopt anders.
+**Gebruik deze prompt pas als #817, #818 en #820 op `main` staan.** #819 staat er al op. De sessie
+controleert ze alle vier en stopt als er een ontbreekt.
 
 De sessie bouwt één Android-app voor tv, telefoon en tablet, probeert hem op een nagebootste telefoon en
 tv, en zet hem klaar naast de versie die nu op je downloadpagina staat. Ze zet hem niet open: de knop op
@@ -46,7 +46,8 @@ counter" en "Android version file").
   Google Play), iets mergen, een release of tag maken.
 - Gebruik geen inlog van mij, ook niet op de emulator.
 - **Alleen emulators die je zelf startte.** Aan deze Mac kan mijn telefoon of tv hangen, ook via wifi.
-  Elke adb-opdracht heeft `-s <serienummer>` van jouw eigen emulator (zie stap 5). Elk ander toestel in
+  In elke adb-opdracht staat het nummer van jouw eigen emulator uitgeschreven, zoals `-s emulator-5580`
+  (zie stap 5). Nooit een variabele: is die leeg, dan kiest adb zelf het toestel dat er hangt. Elk ander toestel in
   `adb devices` raak je nooit aan: niets installeren, verwijderen, uitlezen of er een beeld van maken, en ook de
   verbinding laat je staan. Gebruik geen `flutter run` en geen `flutter install`. Weet je niet zeker welk
   toestel het is, stop dan.
@@ -136,11 +137,18 @@ counter" en "Android version file").
    later nooit dat er een nieuwe is. Ontbreekt `key.properties`, dan stopt de build zelf.
 
    De uitvoer gaat naar `build.log`, omdat Gradle bij een fout de plek van het sleutelbestand kan noemen.
-   Dat bestand blijft in de werkmap. Gaat het mis, lees het dan zo, en meld bij een fout over de sleutel
-   alleen dat de ondertekening niet lukt:
+   Dat bestand blijft in de werkmap. Gaat het mis, vraag dan eerst alleen op welke taak faalde:
 
    ```bash
-   grep -viE 'keystore|storefile|key\.properties|\.jks|\.p12|passw' <werkmap>/build.log | tail -40
+   grep -oE "Execution failed for task '[^']*'" <werkmap>/build.log
+   ```
+
+   Staat er `sign` of `package` in die naam (hoofdletters maken niet uit), of komt er geen naam uit: toon
+   niets uit het log en meld alleen dat de ondertekening of het inpakken niet lukt. Bij een andere taak mag
+   je het zo lezen:
+
+   ```bash
+   grep -viE 'keystore|storefile|from store|key\.properties|FileNotFound|\.jks|\.p12|\.pfx|passw|signing|alias' <werkmap>/build.log | tail -40
    ```
 
 3. Controleer de APK zelf:
@@ -165,12 +173,14 @@ blijft dat deel open; schrijf op welk deel en waarom.
 1. `adb devices`, voordat je iets start. Alles wat daar staat is niet van jou en blijf je van af, ook een
    emulator.
 2. Maak twee eigen avd's met een herkenbare naam, zoals `pleya-proef-telefoon` en `pleya-proef-tv`; gebruik
-   geen avd die er al was. Start er een op een vaste poort die daar niet in voorkomt, een even getal tussen 5554 en
-   5682: `emulator -avd <jouw avd> -port 5580`. Het serienummer is dan `emulator-5580`.
-3. Controleer het: `adb devices` toont dat nummer, en `adb -s emulator-5580 emu avd name` geeft de naam van
-   jouw avd. Klopt een van de twee niet: stop de proef en zet niets klaar.
-4. Zet `S=emulator-5580` in elke opdracht opnieuw; een nieuwe shell kent hem niet meer. Hieronder staat
-   overal `adb -s "$S"`. Draai nooit adb zonder `-s`, behalve `adb devices`.
+   geen avd die er al was. Start ze op een vaste poort: `emulator -avd pleya-proef-telefoon -port 5580` en
+   `emulator -avd pleya-proef-tv -port 5582`. Ze heten dan `emulator-5580` en `emulator-5582`. Stond een van die
+   twee al in de lijst van punt 1, kies dan een ander even getal tussen 5554 en 5682 en schrijf dat
+   hieronder overal in de plaats.
+3. Controleer het: `adb devices` toont het nummer, `adb -s emulator-5580 emu avd name` geeft
+   `pleya-proef-telefoon` en `adb -s emulator-5582 emu avd name` geeft `pleya-proef-tv`. Klopt er een niet: stop de
+   proef en zet niets klaar.
+4. Schrijf dat nummer in elke opdracht voluit. Alleen `adb devices` draai je zonder nummer.
 
 **Testbron.** Gebruik de nepserver van Pleya Verify, niet mijn servers. Hij onthoudt de inlog alleen
 zolang hij draait, dus laat hem de hele proef aan:
@@ -204,28 +214,71 @@ bijwerken. Lukt het toevoegen in de nieuwe app niet, dan is dat een fout: stop.
 
 **Op elke emulator:**
 
-1. **Bijwerken.** `adb -s "$S" install <werkmap>/oud.apk`, inloggen zoals hierboven, een instelling wijzigen die je straks
-   herkent, de app sluiten. Dan `adb -s "$S" install -r <werkmap>/nieuw.apk`. Goed: hij installeert zonder fout,
-   je bent nog ingelogd op beide servers, de instelling staat er nog en
-   `adb -s "$S" shell dumpsys package nl.michelknoop.pleya | grep versionCode` geeft het nieuwe nummer. Verwijder de app
-   nooit om een fout heen te werken: weigert Android het bijwerken, dan is dat de uitkomst en **stop je
-   de hele ronde**. Ook als de inlog of de instelling weg is: stop. Past de oude APK niet op het
-   processortype van de emulator, dan blijft het bijwerken open voor mijn proef.
-2. **Schoon.** Controleer `$S` nog een keer met `emu avd name`, want nu wis je de app. Dan
-   `adb -s "$S" uninstall nl.michelknoop.pleya`, `adb -s "$S" install <werkmap>/nieuw.apk`, en opnieuw inloggen.
+1. **Bijwerken.** Opdracht A, inloggen zoals hierboven, een instelling wijzigen die je straks herkent, en de
+   app sluiten. Dan opdracht B. Goed: hij installeert zonder fout, je bent nog ingelogd op beide servers, de
+   instelling staat er nog en opdracht C geeft het nieuwe nummer. Verwijder de app nooit om een fout heen
+   te werken: weigert Android het bijwerken, dan is dat de uitkomst en **stop je de hele ronde**. Ook als
+   de inlog of de instelling weg is: stop. Past de oude APK niet op het processortype van de emulator, dan
+   blijft het bijwerken open voor mijn proef.
+2. **Schoon.** Nu wis je de app. Eerst opdracht D: die moet de naam van jouw avd geven. Dan opdracht E en F,
+   en opnieuw inloggen.
 3. **Rondkijken.** Home, Films, een titel, Zoeken, Instellingen. Op tv alleen met de pijltjes, OK en
-   Terug (`adb -s "$S" shell input keyevent KEYCODE_DPAD_DOWN` en zo verder): er moet steeds iets geselecteerd
-   zijn. Let op de eerste inlog, Persoon en Collectie voor zover de testbron ze heeft.
+   Terug (opdracht G, met steeds een andere toets): er moet steeds iets geselecteerd zijn. Let op de eerste
+   inlog, Persoon en Collectie voor zover de testbron ze heeft.
 4. **Een film starten.** De testfilm is een blauw vlak van 15 seconden zonder geluid. Goed: hij speelt,
    pauzeert, en Terug brengt je op de titel.
 5. **Geen melding.** Er staat nog geen versiebestand op de site, dus er mag geen melding van een nieuwe
    versie komen.
-6. Maak beelden met `adb -s "$S" exec-out screencap -p > <bestand>.png` en bekijk ze zelf.
+6. **Beelden.** Opdracht H; bekijk ze zelf.
+
+De opdrachten voor de **telefoon**:
+
+```bash
+# A
+adb -s emulator-5580 install <werkmap>/oud.apk
+# B
+adb -s emulator-5580 install -r <werkmap>/nieuw.apk
+# C
+adb -s emulator-5580 shell dumpsys package nl.michelknoop.pleya | grep versionCode
+# D
+adb -s emulator-5580 emu avd name
+# E
+adb -s emulator-5580 uninstall nl.michelknoop.pleya
+# F
+adb -s emulator-5580 install <werkmap>/nieuw.apk
+# H
+adb -s emulator-5580 exec-out screencap -p > <bestand>.png
+# I, als je klaar bent
+adb -s emulator-5580 emu kill
+```
+
+De opdrachten voor de **tv**:
+
+```bash
+# A
+adb -s emulator-5582 install <werkmap>/oud.apk
+# B
+adb -s emulator-5582 install -r <werkmap>/nieuw.apk
+# C
+adb -s emulator-5582 shell dumpsys package nl.michelknoop.pleya | grep versionCode
+# D
+adb -s emulator-5582 emu avd name
+# E
+adb -s emulator-5582 uninstall nl.michelknoop.pleya
+# F
+adb -s emulator-5582 install <werkmap>/nieuw.apk
+# G
+adb -s emulator-5582 shell input keyevent KEYCODE_DPAD_DOWN
+# H
+adb -s emulator-5582 exec-out screencap -p > <bestand>.png
+# I, als je klaar bent
+adb -s emulator-5582 emu kill
+```
 
 Loopt de app vast, start hij niet, of kom je met de pijltjes ergens niet meer weg: stop en zet niets
 klaar. Een schoonheidsfout schrijf je op.
 
-Zet daarna de nepserver uit, en je eigen emulators met `adb -s "$S" emu kill`. Geen `adb kill-server` en geen
+Zet daarna de nepserver uit, en je eigen emulators met opdracht I. Geen `adb kill-server` en geen
 `adb disconnect`.
 
 ## 6. Wat een echt toestel vraagt
@@ -239,7 +292,7 @@ wat goed is:
    alleen met een echte telefoon. Android-telefoon en Apple TV op dezelfde wifi, Pleya open op allebei, met
    hetzelfde account. Op de telefoon: Mijn Pleya, Afstandsbediening. Goed: de Apple TV staat binnen tien
    seconden in de lijst, verbinden lukt en een paar knoppen doen wat ze zeggen. Blijft de lijst leeg:
-   Handmatige verbinding met het adres van de Apple TV. Werkt dat wel, dan ligt het aan het zoeken.
+   Handmatige verbinding met `<ip-adres van de Apple TV>:48632`; zonder de poort werkt het niet. Werkt dat wel, dan ligt het aan het zoeken.
 3. De grootte van ondertitels (#820), op de tv en de telefoon. Film met ondertitels starten, de grootte op
    Groot zetten, stoppen, en een andere film met ondertitels starten. Goed: die staan meteen groot. Doe het
    ook met een film met opgemaakte ondertitels (ASS); een bord of naam met een vaste plek in beeld mag even

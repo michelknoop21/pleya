@@ -10,7 +10,7 @@ document is het plan zoals het is goedgekeurd.
 
 ## Stand van het werk
 
-Stand: 25 december 2026, `main` `a51851c15`. Niets is op een toestel of emulator gezien, er is nog
+Stand: 25 december 2026, `main` `a59a9e071`. Niets is op een toestel of emulator gezien, er is nog
 geen APK met de echte sleutel gebouwd en er is niets uitgegeven.
 
 | Punt | Stand |
@@ -25,10 +25,10 @@ geen APK met de echte sleutel gebouwd en er is niets uitgegeven.
 | AN-6e (Aanvragen beheren, Seerr-meldingen) | gemerged in #816 |
 | AN-6f (eerste inlog) | open in #817, wacht op keuze b in [VOOR-MICHEL](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md#eerst-dit) |
 | AN-7 | gemerged in #807 |
-| AN-8 | gemerged in #814; vervolg open in #819 |
+| AN-8 | gemerged in #814, vervolg (de telefoon hoort de ontvanger) in #819 |
 | AN-9, AN-10 | gemerged in #811; volgens die PR is er nog niets uitgerold |
 | AN-13 | gemerged in #804 |
-| Fase 4 | prompt klaar, wacht op #817, #818, #819 en #820 |
+| Fase 4 | prompt klaar, wacht op #817, #818 en #820 |
 | Fase 5 | wacht op fase 4, op de proef van Michel en op zijn keuze over de privacypagina ([VOOR-MICHEL](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md)) |
 
 Twee fouten die bij dit werk opvielen maar niet van Android zijn, gingen apart: #813 (bibliotheken
@@ -96,7 +96,7 @@ Alles wat moet kloppen voordat een build zin heeft. Elk punt met een test die zo
 ## Fase 4: bouwen en neerzetten (lokale sessie op de Mac)
 
 De prompt is [`android-fase-4-zonder-michel.md`](../2026-12-21-pleya-afmaken/prompts/android-fase-4-zonder-michel.md),
-te gebruiken zodra #817, #818, #819 en #820 op `main` staan. In deze volgorde, en elke stap moet slagen voor de volgende begint:
+te gebruiken zodra #817, #818 en #820 op `main` staan. In deze volgorde, en elke stap moet slagen voor de volgende begint:
 
 1. Van de APK die nu op de NAS staat, alleen lezen: pakket-id, versiecode, processortypen,
    vingerafdruk van het certificaat en SHA-256. Staat er geen APK, of een met een testsleutel:
