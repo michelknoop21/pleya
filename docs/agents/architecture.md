@@ -11,7 +11,7 @@ Read only when the task touches this domain. Inline code paths are relative to t
 
 ## Server authority (owner rule)
 
-Only the owner of a server may change canonical metadata (metadata, artwork, match, collections, media deletes, library maintenance, subtitle downloads, cancelling server tasks). The single predicate is `MultiServerManager.canManageServerMetadata`; the UI hides these actions when it returns false, and every such client method calls `assertCanManageServerMetadata()` first, so an unwired or non-owner client refuses with a 403 before any request. Watch state, ratings, watchlist, playlists and per-user stream selection stay open to everyone.
+Only the owner of a server may change canonical metadata (metadata, artwork, match, collections, media deletes, library maintenance, subtitle downloads, cancelling server tasks). The single predicate is `MultiServerManager.canManageServerMetadata`; the UI hides these actions when it returns false, and every such client method calls `assertCanManageServerMetadata()` first, so an unwired or non-owner client refuses with a 403 before any request. Watch state, ratings, watchlist, playlists and per-user stream selection stay open to everyone. On Live TV, asking a Plex DVR to reload its guide is an owner action; a shared viewer manages their own recordings, as far as Plex allows it (managing recordings through a borrowed connection is product choice K5 in the A-02 plan).
 
 - Plex: `owned`, unless the active profile is a non-admin Home member or holds the account through a join row (join rows are always borrowed).
 - Jellyfin: `IsAdministrator` counts as owner (owner decision, 25 Sep 2026: Jellyfin has no owner role). A join row with `borrowed == true` never gets it.
