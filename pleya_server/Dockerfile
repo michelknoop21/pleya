@@ -7,7 +7,7 @@
 # in de image, en de Intel-mediastack die de DS920+ nodig heeft (libva,
 # intel-media-driver) is op glibc een pakket en op musl een project.
 
-FROM golang:1.26.12-bookworm@sha256:d82c8c8dab5c865232fec0667bc1d1e7796800739ec1cac0c9ba88dd744adeb0 AS build
+FROM golang:1.26.12-trixie@sha256:b2c8c53becd3d01a624909c470eb30447fd04bbdd6785b24dfc6ec9842f73045 AS build
 
 WORKDIR /src
 
@@ -37,17 +37,19 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
     -o /out/pleya-server ./cmd/pleya-server
 
 
-# pg_dump en psql voor de back-ups (S25). Uit dezelfde postgres-image, op
-# dezelfde digest, als de database in compose.yaml: een pg_dump moet minstens zo
-# nieuw zijn als de server die hij dumpt, en Debian bookworm levert versie 15
-# tegen een database op 18. Het PGDG-archief zou een tweede bron met een eigen
+# pg_dump en psql voor de back-ups (S25). Dezelfde PostgreSQL-versie als de
+# database in compose.yaml: een pg_dump moet minstens zo nieuw zijn als de
+# server die hij dumpt, en Debian trixie levert versie 17 tegen een database op
+# 18. Wel de trixie-variant van die image, want de binaries gebruiken de
+# bibliotheken van de runtime hieronder. De database zelf blijft op bookworm:
+# een andere glibc kan de sorteervolgorde van bestaande indexen veranderen.
+# Verhoog de twee samen. Het PGDG-archief zou een tweede bron met een eigen
 # sleutel en eigen pins zijn; deze laag is al gepind en al vertrouwd. Alleen de
-# twee binaries en libpq gaan mee, de rest van de image niet: gemeten op
-# linux/amd64 is dat 3,4 MiB (du -sx /, 575 668 naar 579 192 KiB).
-FROM postgres:18.7-bookworm@sha256:d010eedf02d9fddccef1645e12d6ea4154b2b412606e130bc2149740613fcbc0 AS pgclient
+# twee binaries en libpq gaan mee, de rest van de image niet.
+FROM postgres:18.7-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579 AS pgclient
 
 
-FROM debian:bookworm-slim@sha256:abd67ffcfa541b485a3dff59865ab629aa048a6c613e639d36e7456b0b229241
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 
 # ffmpeg op een exacte versie, want een mediaserver waarvan het gedrag afhangt
 # van de ffmpeg van het hostsysteem is niet reproduceerbaar. Dat is dezelfde
@@ -59,16 +61,16 @@ FROM debian:bookworm-slim@sha256:abd67ffcfa541b485a3dff59865ab629aa048a6c613e639
 # stil een andere ffmpeg mee te nemen. Bijwerken is dan het bewuste werk dat het
 # hoort te zijn: versie hier omhoog, image opnieuw bouwen, afspelen verifiëren.
 #
-# Dit kost fors aan omvang: de image gaat van 81 MB naar 543 MB, gemeten met
-# du -sx / op amd64. 159 MB daarvan is Mesa, LLVM, z3 en de DRI-drivers, die
+# Dit kost fors aan omvang: met alles erin is de image 564 MB, gemeten met
+# du -sx / op amd64. Een groot deel daarvan is Mesa, LLVM en z3, die
 # Pleya nergens voor gebruikt; ze komen mee via een keten van harde Depends
-# (ffprobe -> libavdevice59 -> libgl1 -> ... -> libLLVM-15), dus
+# (ffprobe -> libavdevice61 -> libgl1 -> ... -> libLLVM-19), dus
 # --no-install-recommends verandert er niets aan. Zelf bouwen met
 # --disable-avdevice haalt ze eruit; dat is niet gebeurd: PS-8 bleek geen eigen
 # ffmpeg-bouw nodig te hebben, want de distributie-ffmpeg kent VAAPI. De
 # drivers hieronder (iHD voor nieuwere, i965 voor oudere Intel-GPU's) en
 # vainfo voor diagnose komen er alleen bij. Zie DEC-044 en DEC-158.
-ARG FFMPEG_VERSION=7:5.1.9-0+deb12u1
+ARG FFMPEG_VERSION=7:7.1.6-0+deb13u1
 RUN apt-get update \
  && apt-get install --no-install-recommends -y \
       ca-certificates \
@@ -76,7 +78,7 @@ RUN apt-get update \
       intel-media-va-driver \
       i965-va-driver \
       vainfo \
-      libldap-2.5-0 libgssapi-krb5-2 libzstd1 liblz4-1 libreadline8 \
+      libldap2 libgssapi-krb5-2 libzstd1 liblz4-1 libreadline8t64 \
  && rm -rf /var/lib/apt/lists/* \
  && ffprobe -version | head -1
 

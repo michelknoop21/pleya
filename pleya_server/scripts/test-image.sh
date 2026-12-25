@@ -14,9 +14,9 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-GO_IMAGE="${GO_IMAGE_BASE:-golang:1.26.12-bookworm}"
-FFMPEG_VERSION="${FFMPEG_VERSION:-7:5.1.9-0+deb12u1}"
-PG_IMAGE="${PG_CLIENT_IMAGE:-postgres:18.7-bookworm@sha256:d010eedf02d9fddccef1645e12d6ea4154b2b412606e130bc2149740613fcbc0}"
+GO_IMAGE="${GO_IMAGE_BASE:-golang:1.26.12-trixie}"
+FFMPEG_VERSION="${FFMPEG_VERSION:-7:7.1.6-0+deb13u1}"
+PG_IMAGE="${PG_CLIENT_IMAGE:-postgres:18.7-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579}"
 TAG="${PLEYA_TEST_IMAGE:-pleya-server-test:go-ffmpeg}"
 
 docker build -t "$TAG" -f - . <<EOF
@@ -24,7 +24,7 @@ FROM ${PG_IMAGE} AS pgclient
 FROM ${GO_IMAGE}
 RUN apt-get update \
  && apt-get install --no-install-recommends -y "ffmpeg=${FFMPEG_VERSION}" \
-      libldap-2.5-0 libgssapi-krb5-2 libzstd1 liblz4-1 libreadline8 \
+      libldap2 libgssapi-krb5-2 libzstd1 liblz4-1 libreadline8t64 \
  && rm -rf /var/lib/apt/lists/*
 COPY --from=pgclient /usr/lib/postgresql/18/bin/pg_dump /usr/lib/postgresql/18/bin/psql /usr/local/bin/
 COPY --from=pgclient /usr/lib/*-linux-gnu/libpq.so.5* /usr/local/lib/

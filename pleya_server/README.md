@@ -632,34 +632,41 @@ basis onder de build vandaan wisselt is niet reproduceerbaar.
 
 | Onderdeel | Versie | Pin |
 | --- | --- | --- |
-| Go | 1.26.12 | `golang:1.26.12-bookworm@sha256:d82c8c8d…` |
-| Runtime | Debian bookworm-slim | `debian:bookworm-slim@sha256:abd67ffc…` |
+| Go | 1.26.12 | `golang:1.26.12-trixie@sha256:b2c8c53b…` |
+| Runtime | Debian trixie-slim | `debian:trixie-slim@sha256:faa19aad…` |
 | PostgreSQL | 18.7 | `postgres:18.7-bookworm@sha256:d010eedf…` |
-| ffmpeg en ffprobe | 5.1.9 | `ffmpeg=7:5.1.9-0+deb12u1` uit bookworm |
+| `pg_dump` en `psql` in de image | 18.7 | `postgres:18.7-trixie@sha256:5bf055c7…` |
+| ffmpeg en ffprobe | 7.1.6 | `ffmpeg=7:7.1.6-0+deb13u1` uit trixie |
 | pgx | v5.10.0 | via `go.sum` |
 | golang.org/x/crypto | v0.52.0 | via `go.sum`, voor Argon2id |
 
 Debian en geen Alpine, omdat [hoofdstuk 22](../docs/pleya-server-architecture.md#22-deployment-en-distributie)
 een gepinde ffmpeg in de image vraagt en de Intel-mediastack die de DS920+ nodig heeft op glibc een
-pakket is. Bookworm en geen trixie, omdat DSM op kernel 4.4.302 draait.
+pakket is. De runtime draait op trixie (Debian 13). DSM draait op kernel 4.4.302, dus een nieuwe basis
+gaat eerst langs de testinstance, met en zonder `/dev/dri`: op de NAS is trixie nog niet gemeten.
+
+De database blijft op bookworm. Een andere glibc kan de sorteervolgorde van bestaande tekstindexen
+veranderen, en dan vraagt een overstap een `REINDEX`. De client in de runtime heeft dezelfde
+PostgreSQL-versie, maar komt uit de trixie-variant, want hij gebruikt de bibliotheken van de runtime.
+Verhoog die twee dus altijd samen.
 
 **De ffmpeg-pin is hard.** Verdwijnt deze versie van de spiegel omdat er een beveiligingsupdate
 overheen is gegaan, dan faalt de build luid in plaats van stil een andere ffmpeg mee te nemen.
 Bijwerken is dan bewust werk: versie omhoog in de `Dockerfile`, opnieuw bouwen, afspelen verifiëren.
 
-**Dat kost fors aan omvang.** Gemeten met `du -sx /` in de amd64-image, de architectuur van de NAS:
-`debian:bookworm-slim` is 81 MB, met ffmpeg erin is het 543 MB, en 459 MB daarvan zijn gedeelde
-bibliotheken. Van die 459 MB is 159 MB Mesa, LLVM, z3 en de DRI-drivers, en die gebruikt Pleya
-nergens voor. Ze komen mee via een keten die van begin tot eind uit harde `Depends` bestaat, dus
-`--no-install-recommends` verandert er niets aan:
+**Dat kost fors aan omvang.** Gemeten met `du -sx /` in de amd64-image, de architectuur van de NAS: de
+volledige image is 564 MB, waar `debian:bookworm-slim` met ffmpeg 5.1 op 572 MB uitkwam. Daarvan is
+191 MB Mesa, LLVM en z3, en die gebruikt Pleya nergens voor. Ze komen mee via een keten die van begin tot
+eind uit harde `Depends` bestaat, dus `--no-install-recommends` verandert er niets aan:
 
 ```
-ffprobe → libavdevice59 → libgl1 → libglx0 → libglx-mesa0 → libgl1-mesa-dri → libLLVM-15 + libz3
+ffprobe → libavdevice61 → libgl1 → libglx0 → libglx-mesa0 → mesa-libgallium → libLLVM-19 → libz3
 ```
 
 `libavdevice` is de component voor opname- en weergaveapparaten: webcams, schermopname, SDL-uitvoer.
-Een mediaserver raakt hem niet aan, en Debian linkt hem toch mee in `ffprobe`. Zelf bouwen met
-`--disable-avdevice` zou rond 380 MB uitkomen, maar dan volgen wij de beveiligingswaarschuwingen van
+Een mediaserver heeft hem niet nodig, op `lavfi` na: de proefcodering bij het opstarten maakt daar haar
+testbeeld mee. Debian linkt hem mee in `ffprobe`. Een kale eigen bouw zou de image met meer dan de helft
+verkleinen, maar dan volgen wij de beveiligingswaarschuwingen van
 ffmpeg in plaats van Debian. Dat gebeurt bij PS-8, dat de ffmpeg-bouw hoe dan ook aanraakt voor
 QuickSync; zie [DEC-044](../docs/DECISIONS.md#dec-044). Een statische build van derden meeleveren is
 weer een andere afweging, want daar hoort een bronaanbod bij.
