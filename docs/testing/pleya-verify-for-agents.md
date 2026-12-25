@@ -68,6 +68,12 @@ dart run bin/verify.dart run ../scenarios/<name>.yaml --json
   runs beside the steps that follow the wait and only the end of the run waits for it (up to about
   40 s), so those steps run against an app that is being sampled. Dart frames in the sample have
   no names (debug build); a thread held in a native call does show that call.
+  On iOS, tvOS and macOS `app.log` itself names every time the main isolate stood still for two
+  seconds or more, in whichever step it happened: `[PleyaVerify] main isolate stood still for
+  8555 ms: cpu 250 ms, page-ins 5000, context switches 20 voluntary 1 involuntary`. CPU time close
+  to the gap means the app was computing; little CPU and many page-ins means it waited for the
+  disk; little of both means it waited for something else or was not scheduled. The counters cover
+  the whole process and the line does not name a call.
   A `wait_until` that failed also says what the app drew while the runner waited, at the end of its
   failure message and as `app_frames` (`start`, `end`) on the step in the manifest:
   `[app frames: built 812 -> 812, rasterized 806 -> 806, lifecycle resumed -> resumed,
