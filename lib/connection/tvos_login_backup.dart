@@ -311,11 +311,19 @@ class TvosLoginBackup {
     return json;
   }
 
+  /// The three copied tables have not changed since this schema, so an update
+  /// can still read the copy the previous version made. Raise it with the
+  /// first change to one of them.
+  static const _oldestReadableSchema = 23;
+
+  bool _readableSchema(Object? schema) =>
+      schema is int && schema >= _oldestReadableSchema && schema <= _db.schemaVersion;
+
   _Snapshot? _decode(String raw) {
     try {
       final json = jsonDecode(raw);
       if (json is! Map<String, dynamic>) return null;
-      if (json['v'] != formatVersion || json['db'] != _db.schemaVersion) return null;
+      if (json['v'] != formatVersion || !_readableSchema(json['db'])) return null;
       final kf = json['kf'];
       if (kf is! String || kf.isEmpty) return null;
       List<Map<String, dynamic>> list(String key) =>

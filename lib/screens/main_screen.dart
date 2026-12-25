@@ -1201,7 +1201,9 @@ class _MainScreenState extends State<MainScreen>
       final link = await systemShelf.getInitialDeepLink();
       if (link != null && mounted) {
         appLogger.d('System shelf initial deep link: ${link.contentId} (${link.action.name})');
-        unawaited(_handleShelfLink(link));
+        // Tapped before the app was there, so on the shelf of whoever was active
+        // then; the choice may already have been made.
+        unawaited(_handleShelfLink(link, tappedFor: context.read<ActiveProfileProvider?>()?.launchProfileId));
       }
     });
   }
@@ -1217,20 +1219,21 @@ class _MainScreenState extends State<MainScreen>
     final pending = _pendingShelfLink;
     if (pending == null || !mounted || _isBehindProfileChoice) return;
     _pendingShelfLink = null;
-    if (pending.profileId != null && pending.profileId != _activeProfileId) return;
-    unawaited(_handleShelfLink(pending.link));
+    unawaited(_handleShelfLink(pending.link, tappedFor: pending.profileId));
   }
 
   /// Handle a launcher shelf link: fetch the metadata, then resume playback or
-  /// open the detail page depending on the link's action.
-  Future<void> _handleShelfLink(ShelfDeepLink link) async {
+  /// open the detail page depending on the link's action. [tappedFor] is whose
+  /// shelf it was on, when that is not whoever is active now.
+  Future<void> _handleShelfLink(ShelfDeepLink link, {String? tappedFor}) async {
     if (!mounted) return;
-    final profileId = _activeProfileId;
+    final profileId = tappedFor ?? _activeProfileId;
     // The tap can arrive before the resume it causes.
     if (_isBehindProfileChoice || !_appInForeground) {
       _pendingShelfLink = (link: link, profileId: profileId);
       return;
     }
+    if (profileId != null && profileId != _activeProfileId) return;
 
     final contentId = link.contentId;
     final parsed = SystemShelfService.parseContentId(contentId);

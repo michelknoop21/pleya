@@ -164,6 +164,11 @@ class _ConnectionSourcesScreenState extends State<ConnectionSourcesScreen> {
   /// registry, so a changed address reaches the session through a rebind.
   Future<void> _edit(Profile profile, JellyfinConnection connection) async {
     if (!await mayManageProfile(context, profile) || !mounted) return;
+    // The address and sign-in are shared with every profile that has it.
+    final profiles = context.read<ActiveProfileProvider>().profiles;
+    if (!await mayChangeConnectionEverywhere(context, connection, profiles: profiles, except: profile.id) || !mounted) {
+      return;
+    }
     final changed = await Navigator.of(
       context,
     ).push<bool>(settingsStudioRoute<bool>(context, (_) => EditJellyfinConnectionScreen(connection: connection)));

@@ -10,6 +10,7 @@ import '../../services/secure_folder_service.dart';
 import '../../widgets/focused_scroll_scaffold.dart';
 import '../../connection/connection.dart';
 import '../../profiles/profile.dart';
+import '../../profiles/profile_management_gate.dart';
 import '../../profiles/active_profile_provider.dart';
 import '../../profiles/profile_connection.dart';
 import '../../providers/multi_server_provider.dart';
@@ -214,6 +215,7 @@ class _AddLocalFolderScreenState extends State<AddLocalFolderScreen> {
       // Altijd aan een profiel binden: een ongebonden lokale map is in het
       // profielbeheer onzichtbaar en zou daardoor niet te verwijderen zijn.
       final profile = widget.targetProfile ?? context.read<ActiveProfileProvider>().active;
+      if (!await mayStillManageProfile(context, profile) || !mounted) return;
       final bindToProfile = profile != null
           ? ProfileConnection(profileId: profile.id, connectionId: connection.id, userIdentifier: connection.id)
           : null;

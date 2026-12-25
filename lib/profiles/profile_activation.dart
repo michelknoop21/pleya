@@ -14,6 +14,7 @@ import 'active_profile_binder.dart';
 import 'active_profile_provider.dart';
 import 'plex_home_switch.dart';
 import 'plex_pin_proof_store.dart';
+import 'plex_reauth.dart';
 import 'profile.dart';
 import 'profile_connection.dart';
 import 'profile_connection_registry.dart';
@@ -57,7 +58,8 @@ void _showProfileSwitchFailure(BuildContext context, Profile profile, {String? m
 /// before this returns `false`, so a caller can tell that from any other
 /// failure (an activation that returned false, a failed save, [mayActivate]).
 /// [onPlexUnreachable] is called when nobody could check the PIN of a Plex Home
-/// profile: no plex.tv, and no PIN on file here.
+/// profile: no plex.tv, and no PIN on file here. [onPlexSignInExpired] is
+/// called when plex.tv wants the account itself to sign in again first.
 ///
 /// A protected Plex Home profile asks plex.tv. Without plex.tv the PIN it
 /// accepted here before decides ([PlexPinProofStore]). [offline] says the
@@ -71,6 +73,7 @@ Future<bool> activateProfileWithPin(
   String? verifiedPlexUserToken,
   void Function()? onPinCancelled,
   void Function()? onPlexUnreachable,
+  void Function(PlexAccountConnection account)? onPlexSignInExpired,
   bool offline = false,
 }) async {
   final active = context.read<ActiveProfileProvider>();
@@ -90,6 +93,7 @@ Future<bool> activateProfileWithPin(
           profile,
           onPinCancelled: onPinCancelled,
           onPlexUnreachable: onPlexUnreachable,
+          onPlexSignInExpired: onPlexSignInExpired,
           openWithoutProof: offline && active.activeId == profile.id,
         );
         if (!ok) return false;
@@ -142,16 +146,21 @@ Future<bool> switchProfileFromUi(BuildContext context, Profile profile, {bool of
   final network = context.read<OfflineModeProvider?>();
   var pinCancelled = false;
   var plexUnreachable = false;
+  PlexAccountConnection? expired;
   final ok = await activateProfileWithPin(
     context,
     profile,
     onPinCancelled: () => pinCancelled = true,
     onPlexUnreachable: () => plexUnreachable = true,
+    onPlexSignInExpired: (account) => expired = account,
     offline: offline || (network?.isOffline ?? false),
   );
   if (!context.mounted) return false;
   if (!ok) {
-    if (!pinCancelled) {
+    if (expired case final account?) {
+      // Signing in opens nobody: the profile is chosen again after it, PIN and all.
+      await offerPlexSignIn(context, account);
+    } else if (!pinCancelled) {
       _showProfileSwitchFailure(context, profile, message: plexUnreachable ? t.profiles.plexPinNeedsInternet : null);
     }
     return false;
@@ -187,6 +196,7 @@ Future<bool> _preVerifyPlexHomePin(
   Profile profile, {
   void Function()? onPinCancelled,
   void Function()? onPlexUnreachable,
+  void Function(PlexAccountConnection account)? onPlexSignInExpired,
   bool openWithoutProof = false,
 }) async {
   final parentId = profile.parentConnectionId;
@@ -241,6 +251,9 @@ Future<bool> _preVerifyPlexHomePin(
         return true;
       case PlexHomeSwitchStatus.unreachable:
         onPlexUnreachable?.call();
+        return false;
+      case PlexHomeSwitchStatus.signInExpired:
+        onPlexSignInExpired?.call(account);
         return false;
       case PlexHomeSwitchStatus.cancelled:
       case PlexHomeSwitchStatus.failed:

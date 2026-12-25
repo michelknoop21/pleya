@@ -55,6 +55,7 @@ Future<void> confirmAndRemoveProfileConnection(
     isDestructive: true,
   );
   if (!confirmed || !context.mounted) return;
+  if (await currentProfileManagePass(context, profile, pass) == null || !context.mounted) return;
   await context.read<DownloadProvider>().releaseDownloadsForProfileServers(
     profile.id,
     serverIdsForConnection(connection),

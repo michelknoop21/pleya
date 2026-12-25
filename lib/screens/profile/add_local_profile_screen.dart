@@ -7,6 +7,7 @@ import '../../focus/focusable_button.dart';
 import '../../i18n/strings.g.dart';
 import '../../mixins/controller_disposer_mixin.dart';
 import '../../profiles/profile.dart';
+import '../../profiles/profile_management_gate.dart';
 import '../../profiles/profile_registry.dart';
 import '../../utils/snackbar_helper.dart';
 import '../../widgets/app_icon.dart';
@@ -74,6 +75,7 @@ class _AddLocalProfileScreenState extends State<AddLocalProfileScreen> with Cont
     await registry.upsert(profile);
 
     if (!mounted) return;
+    profileJustCreated(context, profile);
     // Drop the user into the connection picker so they end up with at least
     // one connection. The picker offers both new sign-ins and borrowing from
     // existing profiles — empty borrow lists no longer trap the user.

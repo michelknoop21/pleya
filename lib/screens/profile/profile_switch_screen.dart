@@ -626,6 +626,7 @@ class _ProfileSwitchScreenState extends State<ProfileSwitchScreen> with MountedS
       confirmText: t.profiles.signOut,
     );
     if (!confirmed || !mounted) return;
+    if (!await maySignOutPlexAccount(context, parent, stillHeld: true) || !mounted) return;
 
     final active = context.read<ActiveProfileProvider>();
     final activeProfile = active.active;

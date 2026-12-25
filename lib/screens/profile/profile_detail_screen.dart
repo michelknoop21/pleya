@@ -55,8 +55,7 @@ class ProfileDetailScreen extends StatefulWidget {
   State<ProfileDetailScreen> createState() => _ProfileDetailScreenState();
 }
 
-class _ProfileDetailScreenState extends State<ProfileDetailScreen>
-    with ControllerDisposerMixin, WidgetsBindingObserver {
+class _ProfileDetailScreenState extends State<ProfileDetailScreen> with ControllerDisposerMixin {
   late final TextEditingController _nameController = createTextEditingController(text: widget.profile.displayName);
   final _nameFocusNode = FocusNode(debugLabel: 'ProfileDetail:Name');
   final _saveNameFocusNode = FocusNode(debugLabel: 'ProfileDetail:SaveName');
@@ -65,37 +64,26 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen>
   final _deleteProfileFocusNode = FocusNode(debugLabel: 'ProfileDetail:DeleteProfile');
   late Profile _profile;
 
-  /// The pass this page was opened with, until the app leaves the screen or
-  /// another profile becomes active: whoever is there next is asked again.
+  /// The pass this page was opened with, or the last one asked since.
   late ProfileManagePass? _pass = widget.pass;
-  late final String? _openedBy = context.read<ActiveProfileProvider?>()?.activeId;
 
   @override
   void initState() {
     super.initState();
     _profile = widget.profile;
-    _openedBy;
-    WidgetsBinding.instance.addObserver(this);
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) _pass = null;
-  }
-
-  /// The pass for the next change, asked again when the first one lapsed.
+  /// The pass for the next change, asked again when the last one lapsed.
   Future<ProfileManagePass?> _currentPass() async {
-    if (_openedBy != context.read<ActiveProfileProvider?>()?.activeId) _pass = null;
-    final pass = _pass ?? await requestProfileManagePass(context, _profile);
+    final pass = await currentProfileManagePass(context, _profile, _pass);
     if (!mounted) return null;
-    return pass;
+    return _pass = pass;
   }
 
   Future<bool> _mayChange() async => await _currentPass() != null;
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     _nameFocusNode.dispose();
     _saveNameFocusNode.dispose();
     _setPinFocusNode.dispose();
@@ -121,6 +109,8 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen>
       onMismatch: (ctx) => showErrorSnackBar(ctx, t.profiles.pinsDontMatch),
     );
     if (pin == null || !mounted) return;
+    // The app can have been left while the new PIN was being typed.
+    if (!await _mayChange() || !mounted) return;
     final profile = _profile;
     if (profile is! LocalProfile) return;
     final updated = profile.copyWith(pinHash: computePinHash(pin));
@@ -158,6 +148,11 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen>
 
   Future<void> _editConnection(Connection conn) async {
     if (conn is! JellyfinConnection || !await _mayChange() || !mounted) return;
+    // The address and sign-in are shared with every profile that has it.
+    final profiles = context.read<ActiveProfileProvider>().profiles;
+    if (!await mayChangeConnectionEverywhere(context, conn, profiles: profiles, except: _profile.id) || !mounted) {
+      return;
+    }
     final changed = await Navigator.of(
       context,
     ).push<bool>(MaterialPageRoute(builder: (_) => EditJellyfinConnectionScreen(connection: conn)));

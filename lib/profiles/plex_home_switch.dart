@@ -13,6 +13,10 @@ enum PlexHomeSwitchStatus {
   /// plex.tv could not be reached, so nobody checked the PIN.
   unreachable,
 
+  /// plex.tv no longer accepts the account's own sign-in (401), so nobody
+  /// checked the PIN. Signing in to that account again is the way out.
+  signInExpired,
+
   /// plex.tv could not be reached and the PIN matches the one it accepted on
   /// this device before. Proves the user; there is no new token.
   provenOffline,
@@ -71,7 +75,8 @@ Future<PlexHomeSwitchResult> switchPlexHomeUserWithPin({
     }
     try {
       final response = await auth.switchToUser(homeUserUuid, accountToken, pin: pin);
-      if (pin != null) await pinProofs.accepted(connectionId, homeUserUuid, pin);
+      // For a user without a PIN plex.tv takes any entry, so that proves nothing.
+      if (pin != null && response.protected) await pinProofs.accepted(connectionId, homeUserUuid, pin);
       return PlexHomeSwitchResult._(PlexHomeSwitchStatus.success, response.authToken);
     } on MediaServerHttpException catch (e) {
       if (e.statusCode == 403 && _isInvalidPin(e)) {
@@ -104,6 +109,10 @@ Future<PlexHomeSwitchResult> switchPlexHomeUserWithPin({
         }
         pin = null;
         continue;
+      }
+      if (e.statusCode == 401) {
+        appLogger.w('switchPlexHomeUserWithPin: the account has to sign in again');
+        return const PlexHomeSwitchResult._(PlexHomeSwitchStatus.signInExpired, null);
       }
       appLogger.e('switchPlexHomeUserWithPin failed${logLabel == null ? '' : ' for $logLabel'}', error: e);
       return const PlexHomeSwitchResult._(PlexHomeSwitchStatus.failed, null);

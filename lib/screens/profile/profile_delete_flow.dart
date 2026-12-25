@@ -52,6 +52,8 @@ Future<bool> confirmAndDeleteProfile(
     confirmAutomationId: AutomationIds.profileDeleteConfirm,
   );
   if (!confirmed || !context.mounted) return false;
+  // The question can have been left open: ask again if it was.
+  if (await currentProfileManagePass(context, profile, pass) == null || !context.mounted) return false;
 
   final navigator = Navigator.of(context, rootNavigator: true);
   try {

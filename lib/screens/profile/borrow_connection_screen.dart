@@ -9,6 +9,7 @@ import '../../connection/connection_registry.dart';
 import '../../focus/focusable_wrapper.dart';
 import '../../i18n/strings.g.dart';
 import '../../profiles/active_profile_binder.dart';
+import '../../profiles/profile_management_gate.dart';
 import '../../profiles/plex_home_service.dart';
 import '../../profiles/plex_home_switch.dart';
 import '../../profiles/profile.dart';
@@ -345,6 +346,7 @@ class _BorrowConnectionScreenState extends State<BorrowConnectionScreen> {
         }
         return;
       }
+      if (!mounted || !await mayStillManageProfile(context, widget.targetProfile)) return;
       await recordBorrowedConnection(
         pcRegistry,
         targetProfileId: widget.targetProfile.id,
@@ -373,6 +375,7 @@ class _BorrowConnectionScreenState extends State<BorrowConnectionScreen> {
   Future<void> _borrowJellyfin(_BorrowCandidate cand) async {
     final jelly = cand.connection as JellyfinConnection;
     final pcRegistry = context.read<ProfileConnectionRegistry>();
+    if (!await mayStillManageProfile(context, widget.targetProfile)) return;
     await recordBorrowedConnection(
       pcRegistry,
       targetProfileId: widget.targetProfile.id,

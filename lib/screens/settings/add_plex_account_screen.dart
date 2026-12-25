@@ -15,8 +15,10 @@ import '../../profiles/plex_home_service.dart';
 import '../../profiles/profile.dart';
 import '../../profiles/profile_connection.dart';
 import '../../profiles/profile_connection_registry.dart';
+import '../../profiles/profile_management_gate.dart';
 import '../../services/plex_auth_service.dart';
 import '../../utils/app_logger.dart';
+import '../../utils/log_redaction_manager.dart';
 import '../../media/media_backend.dart';
 import '../../widgets/backend_badge.dart';
 import '../../widgets/focused_scroll_scaffold.dart';
@@ -24,6 +26,7 @@ import '../auth/plex_pin_auth_flow.dart';
 import '../profile/borrow_connection_screen.dart';
 import 'async_form_state_mixin.dart';
 import 'connection_persistence.dart';
+import '../profile/profile_switch_screen.dart';
 import '../../widgets/settings/settings_studio_theme.dart';
 
 /// Whether [profile] already reaches the account behind [connectionId]:
@@ -52,19 +55,100 @@ class AddPlexAccountScreen extends StatefulWidget {
   /// profile access to one of them.
   final Profile? targetProfile;
 
+  /// When set, this page only renews the sign-in of that account. Any other
+  /// account is turned away, compared by the id plex.tv gave it and never by
+  /// name, and nothing on this device changes.
+  final PlexAccountConnection? renew;
+
   /// Lets a widget test answer for plex.tv. Production uses
   /// [PlexAuthService.create].
   @visibleForTesting
   final Future<PlexAuthService> Function()? authServiceFactory;
 
-  const AddPlexAccountScreen({super.key, this.targetProfile, this.authServiceFactory});
+  const AddPlexAccountScreen({super.key, this.targetProfile, this.renew, this.authServiceFactory});
 
   @override
   State<AddPlexAccountScreen> createState() => _AddPlexAccountScreenState();
 }
 
+class _OtherAccount implements Exception {
+  const _OtherAccount();
+}
+
 class _AddPlexAccountScreenState extends State<AddPlexAccountScreen> with AsyncFormStateMixin {
-  Future<void> _onTokenReceived(String token) async {
+  Future<void> _onTokenReceived(String token) =>
+      widget.renew == null ? _onNewAccount(token) : _onRenewed(token, widget.renew!);
+
+  /// [renew]: the row keeps its id, profiles and PINs on file; only the
+  /// sign-in and what comes with it is replaced.
+  Future<void> _onRenewed(String token, PlexAccountConnection account) async {
+    final connections = context.read<ConnectionRegistry>();
+    final plexHome = context.read<PlexHomeService>();
+    final completed = await runAsync<bool>(
+      () async {
+        final auth = await (widget.authServiceFactory ?? PlexAuthService.create)();
+        try {
+          final info = await auth.getUserInfo(token);
+          final uuid = (info['uuid'] as String?)?.trim() ?? '';
+          if (uuid.isEmpty || uuid != account.accountUuid) {
+            await _dropToken(auth, connections, plexHome, token, uuid);
+            throw const _OtherAccount();
+          }
+          final servers = await auth.fetchServers(token);
+          final stored = await connections.getPlexAccount(account.id);
+          if (!mounted || stored == null) return false;
+          final renewed = PlexAccountConnection(
+            id: stored.id,
+            accountToken: token,
+            clientIdentifier: auth.clientIdentifier,
+            accountLabel: stored.accountLabel,
+            servers: servers,
+            createdAt: stored.createdAt,
+            lastAuthenticatedAt: DateTime.now(),
+          );
+          await connections.updateIfExists(renewed);
+          await plexHome.refresh(renewed);
+          if (!mounted) return false;
+          // Behind a chooser nobody has been let in yet, so nothing is bound.
+          if (!ProfileSwitchScreen.gateOpen.value) await _rebindActiveIfUses(renewed.id);
+          if (!mounted) return false;
+          Navigator.of(context).pop(true);
+          return true;
+        } finally {
+          auth.dispose();
+        }
+      },
+      errorMapper: (e) => switch (e) {
+        _OtherAccount() => t.profiles.plexSignInOtherAccount(account: account.displayLabel),
+        _ => t.addServer.failedToRegisterAccount,
+      },
+    );
+    if (mounted && completed != true) throw StateError(errorText ?? t.addServer.failedToRegisterAccount);
+  }
+
+  /// Signs the sign-in of another account out again, unless this device
+  /// already uses that account.
+  Future<void> _dropToken(
+    PlexAuthService auth,
+    ConnectionRegistry connections,
+    PlexHomeService plexHome,
+    String token,
+    String uuid,
+  ) async {
+    LogRedactionManager.registerToken(token);
+    try {
+      final held = await connections.mayHoldPlexAccount(
+        token: token,
+        accountUuid: uuid.isEmpty ? null : uuid,
+        homeUserUuids: plexHome.userUuids,
+      );
+      if (!held) await auth.signOut(token);
+    } catch (e) {
+      appLogger.w('Plex sign-out of a refused account failed (${e.runtimeType})');
+    }
+  }
+
+  Future<void> _onNewAccount(String token) async {
     final completed = await runAsync<bool>(
       () async {
         // Pull the account label first so the row is human-readable. Falls
@@ -102,12 +186,13 @@ class _AddPlexAccountScreenState extends State<AddPlexAccountScreen> with AsyncF
             lastAuthenticatedAt: DateTime.now(),
           );
 
-          if (!mounted) return false;
+          final target = widget.targetProfile;
+          final changes = target ?? context.read<ActiveProfileProvider>().active;
+          if (!await mayStillManageProfile(context, changes) || !mounted) return false;
           // Persist the registry row. Binding is deliberately left to
           // ActiveProfileBinder below (global reauth) or the borrow flow
           // (profile-scoped add) so we never put the raw account token into
           // the active runtime session.
-          final target = widget.targetProfile;
           await persistAndBindConnection(
             context: context,
             connection: connection,
@@ -186,7 +271,7 @@ class _AddPlexAccountScreenState extends State<AddPlexAccountScreen> with AsyncF
     final connections = context.read<ConnectionRegistry>();
     final plexHome = context.read<PlexHomeService?>();
     return FocusedScrollScaffold(
-      title: Text(t.addServer.addPlexTitle),
+      title: Text(widget.renew == null ? t.addServer.addPlexTitle : t.connections.signInAgain),
       slivers: [
         SliverFillRemaining(
           hasScrollBody: false,
@@ -199,6 +284,14 @@ class _AddPlexAccountScreenState extends State<AddPlexAccountScreen> with AsyncF
                   mainAxisSize: .min,
                   crossAxisAlignment: .stretch,
                   children: [
+                    if (widget.renew case final account?) ...[
+                      Text(
+                        t.profiles.plexSignInAgainAs(account: account.displayLabel),
+                        style: theme.textTheme.bodyMedium,
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 24),
+                    ],
                     PlexPinAuthFlow(
                       onTokenReceived: _onTokenReceived,
                       authServiceFactory: widget.authServiceFactory,

@@ -12,6 +12,16 @@ import 'package:pleya/services/unified_catalog/source_preference_store.dart';
 import 'package:pleya/services/unified_catalog/unified_catalog_query_store.dart';
 import 'package:pleya/connection/connection.dart';
 import 'package:pleya/connection/connection_registry.dart';
+import 'package:pleya/media/ids.dart';
+import 'package:pleya/screens/profile/add_local_profile_screen.dart';
+import 'package:pleya/screens/profile/borrow_connection_screen.dart';
+import 'package:pleya/screens/settings/add_connection_screen.dart';
+import 'package:pleya/screens/settings/add_local_folder_screen.dart';
+import 'package:pleya/screens/settings/add_plex_account_screen.dart';
+import 'package:pleya/screens/settings/edit_jellyfin_connection_screen.dart';
+import 'package:pleya/screens/settings/pleya_share_host_screen.dart';
+import 'package:pleya/widgets/auth_error_banner.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:pleya/database/app_database.dart';
 import 'package:pleya/i18n/strings.g.dart';
 import 'package:pleya/main.dart' show chooseProfileBeforeOfflineStart;
@@ -29,6 +39,7 @@ import 'package:pleya/profiles/profile_registry.dart';
 import 'package:pleya/providers/download_provider.dart';
 import 'package:pleya/providers/multi_server_provider.dart';
 import 'package:pleya/screens/profile/pin_entry_dialog.dart';
+import 'package:pleya/screens/profile/profile_delete_flow.dart';
 import 'package:pleya/screens/profile/profile_detail_screen.dart';
 import 'package:pleya/screens/profile/profile_switch_screen.dart';
 import 'package:pleya/services/data_aggregation_service.dart';
@@ -206,18 +217,7 @@ void main() {
       await w.openManagement();
       await choose(w, 'Kid', t.profiles.manage);
       await w.enterPin('1234');
-
-      for (final state in [
-        AppLifecycleState.inactive,
-        AppLifecycleState.hidden,
-        AppLifecycleState.paused,
-        AppLifecycleState.hidden,
-        AppLifecycleState.inactive,
-        AppLifecycleState.resumed,
-      ]) {
-        tester.binding.handleAppLifecycleStateChanged(state);
-      }
-      await w.settle();
+      await w.leaveAndReturn();
 
       final page = find.byType(ProfileDetailScreen);
       await tester.scrollUntilVisible(
@@ -322,6 +322,411 @@ void main() {
       expect(w.active.activeId, isNull);
       expect(find.text(t.screens.whoIsWatching), findsOneWidget);
       expect(ProfileSwitchScreen.gateOpen.value, isTrue);
+    });
+  });
+
+  group('a Plex account whose sign-in expired', () {
+    Profile member(_World w, String uuid) => w.active.profiles.firstWhere((p) => p.plexHomeUserUuid == uuid);
+
+    // Offline start of the owner, whose PIN this device knows.
+    Future<(_World, List<bool>)> chooser(WidgetTester tester) async {
+      final w = await _World.pump(tester, profiles: const [], active: null, home: true);
+      await tester.runAsync(() async {
+        await w.active.activate(member(w, 'u-admin'));
+        await w.proofs.accepted(_account, 'u-admin', '9999');
+        await w.proofs.accepted(_account, 'u-anna', '1111');
+      });
+      plex.expiredToken = 'account-token';
+      final started = <bool>[];
+      unawaited(chooseProfileBeforeOfflineStart(w.context).then((_) => started.add(true)));
+      await w.settle();
+      return (w, started);
+    }
+
+    Future<void> openSignIn(_World w) async {
+      await w.tester.tap(find.text('Admin'));
+      await w.settle();
+      await w.enterPin('9999');
+      expect(find.text(t.profiles.plexSignInExpiredTitle), findsOneWidget);
+      await w.tester.tap(find.text(t.connections.signInAgain));
+      await w.settle();
+      expect(find.byType(AddPlexAccountScreen), findsOneWidget);
+    }
+
+    Future<void> expectPins(_World w) async {
+      for (final uuid in ['u-admin', 'u-anna']) {
+        expect(await w.tester.runAsync(() => w.proofs.state(_account, uuid)), PlexPinProofState.usable, reason: uuid);
+      }
+    }
+
+    gateTest('signs in again from the chooser, which stays and still asks the PIN', (tester) async {
+      final (w, started) = await chooser(tester);
+      await openSignIn(w);
+      plex.signsInAs = _account;
+      await w.signIn();
+
+      expect(await w.accountToken(), 'token-new');
+      expect(find.byType(AddPlexAccountScreen), findsNothing);
+      expect(find.text(t.screens.whoIsWatching), findsOneWidget);
+      expect(started, isEmpty);
+      expect(w.binderPrompts, 0, reason: 'nobody was let in yet, so nothing is bound');
+      await expectPins(w);
+
+      await tester.tap(find.text('Admin'));
+      await w.settle();
+      expect(find.byType(PinEntryDialog), findsOneWidget);
+      expect(started, isEmpty);
+      await w.enterPin('9999');
+      expect(started, [true]);
+    });
+
+    for (final (who, uuid, signedOut) in [
+      ('another account with the same name', 'someone-else', 1),
+      ('a member of the Home with an account of their own', 'u-anna', 0),
+      ('an account plex.tv gives no id for', null, 0),
+    ]) {
+      gateTest('turns away $who and changes nothing', (tester) async {
+        final (w, started) = await chooser(tester);
+        await openSignIn(w);
+        final before = await w.accountIds();
+        plex.signsInAs = uuid;
+        await w.signIn();
+
+        expect(find.textContaining(t.profiles.plexSignInOtherAccount(account: 'Plex')), findsWidgets);
+        expect(await w.accountToken(), 'account-token');
+        expect(await w.accountIds(), before);
+        // Only a sign-in this device does not use elsewhere is ended at Plex.
+        expect(plex.signOuts, signedOut);
+        expect(started, isEmpty);
+        await expectPins(w);
+      });
+    }
+
+    gateTest('changes nothing when the sign-in is given up or fails halfway', (tester) async {
+      final (w, started) = await chooser(tester);
+      await tester.tap(find.text('Admin'));
+      await w.settle();
+      await w.enterPin('9999');
+      await tester.tap(find.text(t.common.cancel));
+      await w.settle();
+      expect(find.byType(AddPlexAccountScreen), findsNothing);
+
+      await openSignIn(w);
+      plex
+        ..signsInAs = _account
+        ..servesResources = false;
+      await w.signIn();
+      expect(await w.accountToken(), 'account-token');
+      w.navigator.pop();
+      await w.settle();
+
+      expect(find.text(t.screens.whoIsWatching), findsOneWidget);
+      expect(started, isEmpty);
+      await expectPins(w);
+    });
+
+    gateTest('an account that was signed out meanwhile does not come back', (tester) async {
+      final (w, _) = await chooser(tester);
+      await openSignIn(w);
+      unawaited(w.connections.remove(_account));
+      await w.settle();
+      plex.signsInAs = _account;
+      await w.signIn();
+      expect(await w.accountIds(), isNot(contains(_account)));
+    });
+
+    gateTest('is offered where a PIN could not be checked', (tester) async {
+      final w = await _World.pump(tester, profiles: [_owner], active: _owner.id, home: true);
+      plex.expiredToken = 'account-token';
+      final results = <ProfileManagePass?>[];
+      unawaited(requestProfileManagePass(w.context, member(w, 'u-anna')).then(results.add));
+      await w.settle();
+      await w.enterPin('1111');
+      await tester.tap(find.text(t.connections.signInAgain));
+      await w.settle();
+      plex.signsInAs = _account;
+      await w.signIn();
+      expect(results, [null], reason: 'the sign-in is not the PIN of a member');
+      expect(await w.accountToken(), 'token-new');
+    });
+
+    gateTest('the sign-in bar leads there without a PIN, and only for that account', (tester) async {
+      final w = await _World.pump(tester, profiles: [_owner, _kid], active: null, home: true);
+      await tester.runAsync(() async {
+        await w.active.activate(member(w, 'u-admin'));
+        await w.connections.upsert(_withServer('plex-server'));
+      });
+      w.manager.debugMarkAuthErrorForTesting(ServerId('plex-server'));
+      await w.open(const Scaffold(body: AuthErrorBanner()));
+      await tester.tap(find.text(t.connections.signInAgain));
+      await w.settle();
+      expect(find.byType(PinEntryDialog), findsNothing);
+      final page = tester.widget<AddPlexAccountScreen>(find.byType(AddPlexAccountScreen));
+      expect(page.renew?.id, _account);
+
+      plex.signsInAs = _account;
+      await w.signIn();
+      expect(await w.accountToken(), 'token-new');
+      expect(w.binderPrompts, 1, reason: 'the session that is open is bound again, PIN and all');
+    });
+
+    gateTest('the sign-in bar asks the PIN for any other source', (tester) async {
+      final w = await _World.pump(tester, profiles: [_owner, _kid], active: _kid.id, home: true);
+      w.manager.debugMarkAuthErrorForTesting(ServerId('other-server'));
+      await w.open(const Scaffold(body: AuthErrorBanner()));
+      await tester.tap(find.text(t.connections.signInAgain));
+      await w.settle();
+      expect(find.byType(PinEntryDialog), findsOneWidget);
+      expect(find.byType(AddConnectionScreen), findsNothing);
+      await w.enterPin('1234');
+      expect(find.byType(AddConnectionScreen), findsOneWidget);
+    });
+  });
+
+  group('F1: a proof does not outlive its moment', () {
+    Finder inPage(Finder matching) => find.descendant(of: find.byType(ProfileDetailScreen), matching: matching);
+
+    Future<void> tapInPage(_World w, Finder target) async {
+      await w.tester.scrollUntilVisible(target, 200, scrollable: inPage(find.byType(Scrollable)).first);
+      await w.tester.tap(target);
+      await w.settle();
+    }
+
+    Future<_World> kidPage(WidgetTester tester) async {
+      final w = await _World.pump(tester, profiles: [_owner, _kid], active: _owner.id);
+      await w.openManagement();
+      await choose(w, 'Kid', t.profiles.manage);
+      await w.enterPin('1234');
+      return w;
+    }
+
+    Future<void> connectionMenu(_World w, String action) async {
+      await tapInPage(w, inPage(find.byIcon(Symbols.more_vert_rounded)).last);
+      await w.tester.tap(find.text(action).last);
+      await w.settle();
+    }
+
+    gateTest('another active profile ends it', (tester) async {
+      final w = await kidPage(tester);
+      await tester.runAsync(() => w.active.activate(_kid, pin: '1234'));
+      await w.settle();
+      await tapInPage(w, find.text(t.profiles.removePin));
+      expect(find.byType(PinEntryDialog), findsOneWidget);
+      expect((await w.profile(_kid.id))?.pinHash, isNotNull);
+    });
+
+    gateTest('changing the default connection, editing or adding one asks again', (tester) async {
+      final w = await kidPage(tester);
+      await tester.runAsync(
+        () => w.profileConnections.upsert(
+          ProfileConnection(profileId: _kid.id, connectionId: _folder.id, userIdentifier: _folder.id),
+        ),
+      );
+      await w.settle();
+      await w.leaveAndReturn();
+
+      for (final open in [
+        () => connectionMenu(w, t.profiles.makeDefault),
+        () => tapInPage(w, find.text(t.profiles.add)),
+      ]) {
+        await open();
+        expect(find.byType(PinEntryDialog), findsOneWidget);
+        await tester.tap(find.text(t.common.cancel));
+        await w.settle();
+      }
+      expect(find.byType(AddConnectionScreen), findsNothing);
+      final rows = await tester.runAsync(() => w.profileConnections.listForProfile(_kid.id));
+      expect(rows!.singleWhere((row) => row.isDefault).connectionId, _jellyfin.id);
+    });
+
+    gateTest('a delete question that was left open asks the PIN again', (tester) async {
+      final w = await _World.pump(tester, profiles: [_owner, _kid], active: _owner.id);
+      await w.openManagement();
+      await choose(w, 'Kid', t.profiles.delete);
+      await w.enterPin('1234');
+      await w.leaveAndReturn();
+      await tester.tap(find.text(t.common.delete).last);
+      await w.settle();
+      expect(find.byType(PinEntryDialog), findsOneWidget);
+      expect(await w.profileIds(), contains(_kid.id));
+      await w.enterPin('1234');
+      expect(await w.profileIds(), isNot(contains(_kid.id)));
+    });
+
+    gateTest('a remove question that was left open asks the PIN again', (tester) async {
+      final w = await kidPage(tester);
+      await connectionMenu(w, t.profiles.removeConnection);
+      await w.leaveAndReturn();
+      await tester.tap(find.text(t.profiles.removeConnection).last);
+      await w.settle();
+      expect(find.byType(PinEntryDialog), findsOneWidget);
+      expect(await tester.runAsync(() => w.profileConnections.listForProfile(_kid.id)), hasLength(1));
+    });
+
+    gateTest('a sign-out question that was left open asks the PIN again', (tester) async {
+      final w = await _World.pump(tester, profiles: [_owner], active: _owner.id, home: true);
+      await w.openManagement();
+      await choose(w, 'Guest', t.profiles.signOut);
+      await w.enterPin('9999');
+      await w.leaveAndReturn();
+      await tester.tap(find.text(t.profiles.signOut).last);
+      await w.settle();
+      expect(find.byType(PinEntryDialog), findsOneWidget);
+      expect(await w.accountIds(), contains(_account));
+    });
+
+    gateTest('a new PIN typed after leaving the app needs the old one first', (tester) async {
+      final w = await kidPage(tester);
+      await tapInPage(w, find.text(t.profiles.changePin));
+      await w.leaveAndReturn();
+      await w.enterPin('7777');
+      await w.enterPin('7777');
+      expect(verifyPin('1234', (await w.profile(_kid.id))!.pinHash!), isTrue);
+      expect(find.byType(PinEntryDialog), findsOneWidget);
+      await w.enterPin('1234');
+      expect(verifyPin('7777', (await w.profile(_kid.id))!.pinHash!), isTrue);
+    });
+
+    gateTest('a source is only bound while the proof holds', (tester) async {
+      final w = await kidPage(tester);
+      await w.active.initialize();
+      final results = <bool>[];
+      Future<void> ask() async {
+        unawaited(mayStillManageProfile(w.context, _kid).then(results.add));
+        await w.settle();
+      }
+
+      await ask();
+      expect(results, [true]);
+      await w.leaveAndReturn();
+      await ask();
+      expect(find.byType(PinEntryDialog), findsOneWidget);
+      await tester.tap(find.text(t.common.cancel));
+      await w.settle();
+      expect(results, [true, false]);
+    });
+
+    gateTest('borrowing for a profile asks again after leaving the app', (tester) async {
+      final w = await _World.pump(tester, profiles: [_owner, _kid], active: _owner.id);
+      await tester.runAsync(() => w.profileConnections.remove(_kid.id, _jellyfin.id));
+      await w.open(BorrowConnectionScreen(targetProfile: _kid));
+      await tester.tap(find.textContaining('Owner').last);
+      await w.settle();
+      expect(find.byType(PinEntryDialog), findsOneWidget);
+      expect(await tester.runAsync(() => w.profileConnections.listForProfile(_kid.id)), isEmpty);
+      await w.enterPin('1234');
+      expect(await tester.runAsync(() => w.profileConnections.listForProfile(_kid.id)), hasLength(1));
+    });
+
+    gateTest('whoever just made a profile with a PIN adds its first source without it', (tester) async {
+      final w = await _World.pump(tester, profiles: [_owner], active: _owner.id);
+      await w.open(const AddLocalProfileScreen());
+      await tester.enterText(find.byType(EditableText).first, 'New');
+      await tester.tap(find.text(t.profiles.setPin));
+      await w.settle();
+      await w.enterPin('5555');
+      await w.enterPin('5555');
+      await tester.tap(find.text(t.profiles.continueButton));
+      await w.settle();
+      final made = w.active.profiles.firstWhere((p) => p.displayName == 'New');
+      expect(made.isPinProtected, isTrue);
+      final results = <bool>[];
+      unawaited(mayStillManageProfile(w.context, made).then(results.add));
+      await w.settle();
+      expect(results, [true]);
+    });
+
+    gateTest('a proof for one profile does not delete another', (tester) async {
+      final w = await _World.pump(tester, profiles: [_owner, _kid], active: _owner.id);
+      final deleted = confirmAndDeleteProfile(
+        w.context,
+        profile: _kid,
+        pass: ProfileManagePass.forTesting(_owner.id),
+        title: 'title',
+        message: 'message',
+      );
+      await w.settle();
+      expect(find.text('title'), findsNothing);
+      expect(await deleted, isFalse);
+      expect(await w.profileIds(), contains(_kid.id));
+    });
+  });
+
+  group('F1: what several profiles share', () {
+    gateTest('editing a shared source asks every protected profile that has it', (tester) async {
+      final w = await _World.pump(tester, profiles: [_owner, _kid], active: _owner.id);
+      await w.openManagement();
+      await choose(w, 'Owner', t.profiles.manage);
+      final page = find.byType(ProfileDetailScreen);
+      final menu = find.descendant(of: page, matching: find.byIcon(Symbols.more_vert_rounded));
+      await tester.scrollUntilVisible(
+        menu.last,
+        200,
+        scrollable: find.descendant(of: page, matching: find.byType(Scrollable)).first,
+      );
+      Future<void> edit() async {
+        await tester.tap(menu.last);
+        await w.settle();
+        await tester.tap(find.text(t.common.edit).last);
+        await w.settle();
+      }
+
+      await edit();
+      expect(find.byType(EditJellyfinConnectionScreen), findsNothing);
+      expect(tester.widget<PinEntryDialog>(find.byType(PinEntryDialog)).userName, 'Kid');
+      await tester.tap(find.text(t.common.cancel));
+      await w.settle();
+      expect(find.byType(EditJellyfinConnectionScreen), findsNothing);
+      await edit();
+      await w.enterPin('1234');
+      expect(find.byType(EditJellyfinConnectionScreen), findsOneWidget);
+
+      // And right before saving, when the page was left open.
+      final results = <bool>[];
+      Future<void> save() async {
+        unawaited(
+          mayChangeConnectionEverywhere(
+            w.context,
+            _jellyfin,
+            profiles: w.active.profiles,
+            stillHeld: true,
+          ).then(results.add),
+        );
+        await w.settle();
+      }
+
+      await save();
+      expect(results, [true]);
+      await w.leaveAndReturn();
+      await save();
+      expect(find.byType(PinEntryDialog), findsOneWidget);
+    });
+
+    gateTest('sharing a folder from a protected profile asks its PIN', (tester) async {
+      final w = await _World.pump(tester, profiles: [_owner, _kid], active: _kid.id);
+      await w.open(const PleyaShareHostScreen());
+      final add = find.byIcon(Symbols.create_new_folder_rounded);
+      await tester.scrollUntilVisible(add, 200, scrollable: find.byType(Scrollable).first);
+      await tester.tap(add);
+      await w.settle();
+      expect(find.byType(PinEntryDialog), findsOneWidget);
+      expect(find.byType(AddLocalFolderScreen), findsNothing);
+      await w.enterPin('1234');
+      expect(find.byType(AddLocalFolderScreen), findsOneWidget);
+    });
+
+    gateTest('without a known admin a Home with a PIN cannot be signed out', (tester) async {
+      for (final (users, may) in [
+        ([_homeUser('u-anna', 'Anna', protected: true)], false),
+        ([_homeUser('u-anna', 'Anna')], true),
+      ]) {
+        final w = await _World.pump(tester, profiles: [_owner], active: _owner.id, home: true, homeUsers: users);
+        expect(await maySignOutPlexAccount(w.context, _plexAccount), may);
+        expect(w.notices, may ? isEmpty : [t.profiles.failedToVerifyPin]);
+        noticeController.debugReset();
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(const Duration(seconds: 30));
+      }
     });
   });
 
@@ -522,7 +927,7 @@ void main() {
         return w;
       }
 
-      gateTest('opens as before until its PIN was entered online once', (tester) async {
+      gateTest('without a PIN known here, the offline start is unchanged', (tester) async {
         final w = await withAnna(tester);
         plex.reachable = false;
         expect(await start(w), [true], reason: 'the setting is off');
@@ -620,7 +1025,22 @@ void main() {
       });
     }
 
-    for (final status in [401, 403, 429, 500]) {
+    test('plex.tv answering 401 means the account has to sign in, not that the PIN on file counts', () async {
+      await proofs.accepted(_account, 'u-anna', '1111');
+      plex.status = 401;
+      expect(await run(['1111']), PlexHomeSwitchStatus.signInExpired);
+      expect(await proofs.state(_account, 'u-anna'), PlexPinProofState.usable);
+    });
+
+    test('an entry for a user without a PIN at Plex is not kept', () async {
+      plex.pins['u-anna'] = null;
+      expect(await run(['4242']), PlexHomeSwitchStatus.success);
+      expect(await proofs.state(_account, 'u-anna'), PlexPinProofState.none);
+      plex.reachable = false;
+      expect(await run(['4242']), PlexHomeSwitchStatus.unreachable);
+    });
+
+    for (final status in [403, 429, 500]) {
       test('plex.tv answering $status is an answer: the PIN on file does not overrule it', () async {
         await proofs.accepted(_account, 'u-anna', '1111');
         plex.status = status;
@@ -718,6 +1138,10 @@ class _World {
   late final PlexHomeService plexHome;
   late final ActiveProfileProvider active;
   late final ActiveProfileBinder binder;
+  late final MultiServerManager manager;
+
+  /// How often the binder wanted the PIN of the active profile.
+  int binderPrompts = 0;
 
   PlexPinProofStore get proofs => profileConnections.plexPinProofs;
   NavigatorState get navigator => navigatorKey.currentState!;
@@ -738,7 +1162,6 @@ class _World {
   }) async {
     final w = _World._(tester, AppDatabase.forTesting(NativeDatabase.memory()), GlobalKey<NavigatorState>());
     late DownloadProvider downloads;
-    late MultiServerManager manager;
     late MultiServerProvider multiServer;
     late StorageService storage;
     await tester.runAsync(() async {
@@ -746,6 +1169,7 @@ class _World {
       // A connection besides the Plex account, so signing that out does not
       // end at the sign-in screen.
       await w.connections.upsert(_jellyfin);
+      await w.connections.upsert(_folder);
       if (home) await w.connections.upsert(_plexAccount);
       for (final profile in profiles) {
         await w.profiles.upsert(profile);
@@ -768,7 +1192,7 @@ class _World {
         storage: storage,
       );
       await w.active.initialize();
-      manager = MultiServerManager();
+      final manager = w.manager = MultiServerManager();
       multiServer = MultiServerProvider(manager, DataAggregationService(manager));
       w.binder = ActiveProfileBinder(
         activeProfile: w.active,
@@ -776,7 +1200,10 @@ class _World {
         profileConnections: w.profileConnections,
         serverManager: manager,
         multiServerProvider: multiServer,
-        pinPrompt: (_, {String? errorMessage}) async => null,
+        pinPrompt: (_, {String? errorMessage}) async {
+          w.binderPrompts++;
+          return null;
+        },
       );
       final downloadManager = DownloadManagerService(
         database: w.db,
@@ -818,7 +1245,7 @@ class _World {
         w.active.dispose();
         downloads.dispose();
         multiServer.dispose();
-        manager.dispose();
+        w.manager.dispose();
         await w.plexHome.dispose();
         await w.db.close();
       });
@@ -836,6 +1263,34 @@ class _World {
     }
   }
 
+  Future<void> leaveAndReturn() async {
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await settle();
+  }
+
+  Future<String?> accountToken() async =>
+      (await tester.runAsync(() => connections.getPlexAccount(_account)))?.accountToken;
+
+  /// Signs in on the open sign-in page, by the QR code.
+  Future<void> signIn() async {
+    await tester.tap(find.text(t.auth.showQRCode));
+    await settle(rounds: 60);
+  }
+
+  Future<void> open(Widget page) async {
+    unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => page)));
+    await settle();
+  }
+
   Future<void> openManagement() async {
     unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => const ProfileSwitchScreen())));
     await settle();
@@ -851,6 +1306,22 @@ class _World {
     await settle(rounds: 40);
   }
 }
+
+PlexAccountConnection _withServer(String id) => PlexAccountConnection(
+  id: _plexAccount.id,
+  accountToken: _plexAccount.accountToken,
+  clientIdentifier: _plexAccount.clientIdentifier,
+  accountLabel: _plexAccount.accountLabel,
+  servers: [PlexServer(name: 'Plex', clientIdentifier: id, accessToken: 't', connections: const [], owned: true)],
+  createdAt: _plexAccount.createdAt,
+);
+
+final _folder = LocalFolderConnection(
+  id: 'local-films',
+  directoryUri: '/media/films',
+  displayName: 'Films',
+  createdAt: DateTime(2026),
+);
 
 final _jellyfin = JellyfinConnection(
   id: 'jf-machine/dad',

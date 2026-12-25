@@ -211,6 +211,7 @@ class ConnectionsRemoval {
       isDestructive: true,
     );
     if (!confirmed || !context.mounted) return;
+    if (!await _mayRemove(context, server, stillHeld: true) || !context.mounted) return;
     await removeLocally(context, server);
   }
 
@@ -224,12 +225,18 @@ class ConnectionsRemoval {
       isDestructive: true,
     );
     if (!confirmed || !context.mounted) return;
+    if (!await _mayRemove(context, source, stillHeld: true) || !context.mounted) return;
     await removeLocally(context, source);
   }
 
   /// The removal takes the source from every profile that has it.
-  static Future<bool> _mayRemove(BuildContext context, Connection connection) =>
-      mayRemoveConnectionEverywhere(context, connection, profiles: context.read<ActiveProfileProvider>().profiles);
+  static Future<bool> _mayRemove(BuildContext context, Connection connection, {bool stillHeld = false}) =>
+      mayChangeConnectionEverywhere(
+        context,
+        connection,
+        profiles: context.read<ActiveProfileProvider>().profiles,
+        stillHeld: stillHeld,
+      );
 
   static Future<void> removeLocally(BuildContext context, Connection connection) async {
     final profileConnections = context.read<ProfileConnectionRegistry>();

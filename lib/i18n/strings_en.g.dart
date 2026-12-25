@@ -2484,6 +2484,18 @@ class TranslationsProfilesEn {
 	/// en: 'This PIN can only be checked with an internet connection. Try again when you're online.'
 	String get plexPinNeedsInternet => 'This PIN can only be checked with an internet connection. Try again when you\'re online.';
 
+	/// en: 'Plex sign-in expired'
+	String get plexSignInExpiredTitle => 'Plex sign-in expired';
+
+	/// en: 'Plex no longer accepts the sign-in of ${account}. Sign in again to that account, then choose your profile.'
+	String plexSignInExpiredMessage({required Object account}) => 'Plex no longer accepts the sign-in of ${account}. Sign in again to that account, then choose your profile.';
+
+	/// en: 'Sign in to ${account}.'
+	String plexSignInAgainAs({required Object account}) => 'Sign in to ${account}.';
+
+	/// en: 'Sign in with the account that is already connected here: ${account}. Nothing was changed.'
+	String plexSignInOtherAccount({required Object account}) => 'Sign in with the account that is already connected here: ${account}. Nothing was changed.';
+
 	/// en: 'Too many attempts. Try again in ${seconds} seconds.'
 	String tooManyPinAttempts({required Object seconds}) => 'Too many attempts. Try again in ${seconds} seconds.';
 
@@ -11815,6 +11827,10 @@ extension on Translations {
 			'profiles.borrowFailed' => 'Failed to borrow connection.',
 			'profiles.incorrectPin' => 'Incorrect PIN.',
 			'profiles.plexPinNeedsInternet' => 'This PIN can only be checked with an internet connection. Try again when you\'re online.',
+			'profiles.plexSignInExpiredTitle' => 'Plex sign-in expired',
+			'profiles.plexSignInExpiredMessage' => ({required Object account}) => 'Plex no longer accepts the sign-in of ${account}. Sign in again to that account, then choose your profile.',
+			'profiles.plexSignInAgainAs' => ({required Object account}) => 'Sign in to ${account}.',
+			'profiles.plexSignInOtherAccount' => ({required Object account}) => 'Sign in with the account that is already connected here: ${account}. Nothing was changed.',
 			'profiles.tooManyPinAttempts' => ({required Object seconds}) => 'Too many attempts. Try again in ${seconds} seconds.',
 			'profiles.incorrectPinTryAgain' => 'Incorrect PIN. Please try again.',
 			'profiles.sourceProfileMissingParentAccount' => 'Source profile is missing its parent account.',
@@ -12023,12 +12039,12 @@ extension on Translations {
 			'libraries.reorderIntro' => 'Use the arrows to change the order. It applies to the source picker and to Home.',
 			'libraries.filtersWithCount' => ({required Object count}) => 'Filters (${count})',
 			'libraries.noRecommendations' => 'No recommendations available',
+			_ => null,
+		} ?? switch (path) {
 			'libraries.noCollections' => 'No collections in this library',
 			'libraries.noFoldersFound' => 'No folders found',
 			'libraries.folders' => 'folders',
 			'libraries.tabs.recommended' => 'Recommended',
-			_ => null,
-		} ?? switch (path) {
 			'libraries.tabs.browse' => 'Browse',
 			'libraries.tabs.collections' => 'Collections',
 			'libraries.tabs.playlists' => 'Playlists',
@@ -12537,12 +12553,12 @@ extension on Translations {
 			'videoSettings.audioPassthroughUnavailable' => 'This output can\'t take a Dolby bitstream — switched to decoded audio.',
 			'performanceOverlay.color' => 'Color',
 			'performanceOverlay.performance' => 'Performance',
+			_ => null,
+		} ?? switch (path) {
 			'performanceOverlay.buffer' => 'Buffer',
 			'performanceOverlay.app' => 'App',
 			'performanceOverlay.decoder' => 'Decoder',
 			'performanceOverlay.rawDecoder' => 'Raw Decoder',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.tunneling' => 'Tunneling',
 			'performanceOverlay.aspect' => 'Aspect',
 			'performanceOverlay.rotation' => 'Rotation',
@@ -13051,12 +13067,12 @@ extension on Translations {
 			'addLocalFolder.typeTvShows' => 'TV Shows',
 			'addLocalFolder.typeMixed' => 'Mixed',
 			'addLocalFolder.directory' => 'Directory',
+			_ => null,
+		} ?? switch (path) {
 			'addLocalFolder.chooseDirectory' => 'Choose a directory…',
 			'addLocalFolder.nameLabel' => 'Display name',
 			'addLocalFolder.nameHint' => 'e.g. My Movies',
 			'addLocalFolder.save' => 'Add folder',
-			_ => null,
-		} ?? switch (path) {
 			'addLocalFolder.saveError' => 'Failed to add local folder',
 			'addLocalFolder.entriesFound' => ({required Object count}) => '${count} items found in folder',
 			'pleyaShare.cardTitle' => 'Pleya Share',
@@ -13565,12 +13581,12 @@ extension on Translations {
 			'assistant.memory.screen.codes.empty' => 'Type a sentence first.',
 			'assistant.memory.screen.codes.tooLong' => ({required Object max}) => 'Too long. A memory is one sentence of at most ${max} characters.',
 			'assistant.memory.screen.codes.notSingleLine' => 'A memory is one line.',
+			_ => null,
+		} ?? switch (path) {
 			'assistant.memory.screen.codes.controlCharacters' => 'This text holds characters that cannot be stored.',
 			'assistant.memory.screen.codes.ownedKidsAges' => 'Children\'s ages belong under Children\'s profile, not in the memory.',
 			'assistant.memory.screen.codes.ownedLanguage' => 'A language preference is set under Language & subtitles, not in the memory.',
 			'assistant.memory.screen.codes.limitReached' => 'The memory is full. Remove a memory first.',
-			_ => null,
-		} ?? switch (path) {
 			'assistant.memory.screen.codes.notFound' => 'This memory no longer exists.',
 			'assistant.memory.screen.codes.profileGone' => 'This profile was switched or removed. Nothing was changed.',
 			'assistant.memory.screen.codes.storageFailed' => 'Saving did not work. Nothing was changed.',
@@ -14079,12 +14095,12 @@ extension on Translations {
 			'settingsStudio.managePlex' => 'Manage Plex servers',
 			'settingsStudio.manageJellyfin' => 'Manage Jellyfin sources',
 			'settingsStudio.manageEmby' => 'Manage Emby sources',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.managePleyaServer' => 'Manage Pleya Server sources',
 			'settingsStudio.removeSource' => 'Disconnect or remove a source',
 			'settingsStudio.linkPlex' => 'Link a Plex account',
 			'settingsStudio.addJellyfin' => 'Add Jellyfin',
-			_ => null,
-		} ?? switch (path) {
 			'settingsStudio.addEmby' => 'Add Emby',
 			'settingsStudio.addPleyaServer' => 'Add Pleya Server',
 			'settingsStudio.tvFooterHint' => 'Menu: back · Select: open or switch',
