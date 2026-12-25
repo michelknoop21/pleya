@@ -1117,7 +1117,7 @@ Op een kopie kijkt niemand, dus een rij gebruikt nooit de start en stop van een 
 | Pleya Server zonder die vlag | Niet: elke weg voor een positie telt als kijkbeurt, dus de rij eindigt zonder verzoek | `mark_watched`, niet vlak na een schrijfactie | Geen rij in `play_history`. Een gekeken kopie blijft zoals hij is |
 
 Jellyfin vóór 10.9 kent de route niet: die rij eindigt op een 404. Op Pleya Server is een kopie geen
-kijkactie (voorstel DEC-206, kopie zonder kijkactie, in afwachting van Michels besluit). Met
+kijkactie (DEC-206, kopie zonder kijkactie). Met
 `capabilities.watch_state_copy` gaat er één melding met `copy: true`, en die verwerft niets. Zo'n
 server kent per titel één schrijver (DEC-049) en wijst een kopie af zolang een kijksessie de titel
 vasthoudt. Een positie vervalt dan, want die sessie is nieuwer. Een afgekeken stand blijft in de rij:
