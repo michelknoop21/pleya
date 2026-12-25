@@ -17,6 +17,7 @@ import 'package:pleya/media/media_kind.dart';
 import 'package:pleya/media/server_administration.dart';
 import 'package:pleya/providers/download_provider.dart';
 import 'package:pleya/screens/media_detail_screen.dart';
+import 'package:pleya/screens/tv/tv_collection_screen.dart';
 import 'package:pleya/screens/tv/tv_root_shell.dart';
 import 'package:pleya/services/settings_service.dart';
 import 'package:pleya/utils/content_utils.dart';
@@ -28,6 +29,7 @@ import 'package:pleya/utils/watch_state_notifier.dart';
 import 'package:pleya/widgets/app_menu.dart';
 import 'package:pleya/widgets/new_content_badge.dart';
 import 'package:pleya/widgets/notice/notice_controller.dart';
+import 'package:pleya/widgets/optimized_media_image.dart';
 import 'package:pleya/widgets/tv/tv_catalog_card.dart';
 import 'package:pleya/widgets/tv/tv_catalog_card_artwork.dart';
 import 'package:pleya/widgets/tv/tv_catalog_card_grid.dart';
@@ -89,6 +91,15 @@ MediaItem _episode() => MediaItem(
   serverId: 'server-1',
 );
 
+MediaItem _nested() => MediaItem(
+  id: 'col-2',
+  backend: MediaBackend.jellyfin,
+  kind: MediaKind.collection,
+  title: 'Binnenste',
+  serverId: 'server-1',
+  childCount: 3,
+);
+
 class _CollectionClient extends MenuFakeClient implements MediaDeletionGate {
   _CollectionClient(int count) : films = [for (var i = 0; i < count; i++) _film(i)];
 
@@ -100,8 +111,18 @@ class _CollectionClient extends MenuFakeClient implements MediaDeletionGate {
   @override
   bool get supportsMediaDeletion => true;
 
+  @override
+  String thumbnailUrl(String? path, {int? width, int? height}) => '';
+
   /// Holds back every page after the first until completed.
   Completer<void>? nextPageGate;
+
+  /// Holds back the answer to a removal the server already did.
+  Completer<void>? removeGate;
+
+  /// How many pages after the first still fail, and whether every page does.
+  int failNextPages = 0;
+  bool offline = false;
 
   @override
   Future<LibraryPage<MediaItem>> fetchCollectionPage(
@@ -114,6 +135,7 @@ class _CollectionClient extends MenuFakeClient implements MediaDeletionGate {
   }) async {
     pages++;
     final from = start ?? 0;
+    if (offline || (from > 0 && failNextPages-- > 0)) throw Exception('server unreachable');
     final page = LibraryPage(items: films.skip(from).take(size ?? films.length).toList(), totalCount: films.length);
     if (from > 0) await nextPageGate?.future;
     return page;
@@ -130,6 +152,14 @@ class _CollectionClient extends MenuFakeClient implements MediaDeletionGate {
   Future<bool> removeFromCollection({required String collectionId, required MediaItem item}) async {
     removed.add(item.id);
     films.removeWhere((f) => f.id == item.id);
+    await removeGate?.future;
+    return true;
+  }
+
+  @override
+  Future<bool> deleteCollection(MediaItem collection) async {
+    deleted.add(collection.id);
+    films.removeWhere((f) => f.id == collection.id);
     return true;
   }
 
@@ -175,6 +205,10 @@ class _Rig {
   bool get onBar => shell.shell.navFocusScope.hasFocus;
 
   List<String> get buttons => [for (final b in tester.widgetList<TvPanelButton>(find.byType(TvPanelButton))) b.label];
+
+  /// What the grid shows and what the page says there is.
+  List<String> get ids => tester.widget<TvCatalogCardGrid>(find.byType(TvCatalogCardGrid)).itemIds;
+  int get total => tester.widget<TvCollectionScreen>(find.byType(TvCollectionScreen)).totalSize;
 
   List<String?> get rows => [
     for (final e in tester.widgetList<AppMenuItemTile<String>>(find.byType(AppMenuItemTile<String>))) e.item.label,
@@ -225,6 +259,7 @@ Future<_Rig> _open(
   void Function(List<MediaItem> films)? edit,
   bool syncRule = false,
   String? summary,
+  bool offline = false,
 }) async {
   tester.platformDispatcher.textScaleFactorTestValue = textScale;
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
@@ -238,6 +273,7 @@ Future<_Rig> _open(
   );
   final client = _CollectionClient(titles);
   edit?.call(client.films);
+  client.offline = offline;
   manager.debugRegisterClientForTesting(client);
   final rig = _Rig(tester, shell, client);
   shell.shell.onFocusContent(restorePreviousFocus: false);
@@ -419,6 +455,193 @@ void main() {
           await rig.dispose();
         });
       }
+
+      testWidgets('verwijderen: de volgende pagina komt eerder binnen dan het antwoord, er mist geen titel', (
+        tester,
+      ) async {
+        final rig = await _open(tester, size: tv.size, titles: 230);
+        await rig.press(LogicalKeyboardKey.arrowDown);
+        rig.client.nextPageGate = Completer<void>();
+        while (rig.client.pages == 1) {
+          rig.client.removeGate = Completer<void>();
+          final index = rig.ids.indexOf('film-${rig.title!.split(' ').last}');
+          // The row before the one that asks for the next page.
+          if (index >= 168) break;
+          await rig.press(LogicalKeyboardKey.arrowDown);
+        }
+        expect(rig.client.pages, 1);
+        await rig.holdSelect();
+        await rig.choose(t.collections.removeFromCollection);
+        await rig.confirm();
+        expect(rig.client.removed, hasLength(1));
+        while (rig.client.pages == 1) {
+          await rig.press(LogicalKeyboardKey.arrowDown);
+        }
+        rig.client.nextPageGate!.complete();
+        rig.client.nextPageGate = null;
+        await rig.settle();
+        expect(rig.total, 229, reason: 'de pagina kent de verwijdering al');
+        final focused = rig.title;
+        rig.client.removeGate!.complete();
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+        await rig.settle();
+        expect(rig.title, focused, reason: 'opnieuw lezen verplaatst de focus niet');
+        for (var i = 0; i < 15; i++) {
+          await rig.press(LogicalKeyboardKey.arrowDown);
+        }
+        expect(rig.ids, [for (final film in rig.client.films) film.id]);
+        expect(rig.total, 229);
+        await rig.dispose();
+      });
+
+      testWidgets('201 titels, de tweede pagina mislukt en dan gaat er een weg: de laatste komt alsnog', (
+        tester,
+      ) async {
+        final rig = await _open(tester, size: tv.size, titles: 201);
+        rig.client.failNextPages = 100;
+        for (var i = 0; i < 45; i++) {
+          await rig.press(LogicalKeyboardKey.arrowDown);
+        }
+        expect(rig.ids, hasLength(200));
+        await rig.holdSelect();
+        await rig.choose(t.collections.removeFromCollection);
+        await rig.confirm();
+        rig.client.failNextPages = 0;
+        await tester.pump(const Duration(seconds: 20));
+        await rig.settle();
+        expect(rig.ids, [for (final film in rig.client.films) film.id]);
+        expect(rig.total, 200);
+        expect(tester.widget<TvCollectionScreen>(find.byType(TvCollectionScreen)).isLoadingMore, isFalse);
+        expect(rig.title, isNotNull);
+        await rig.dispose();
+      });
+
+      for (final own in [false, true]) {
+        testWidgets('geneste collectie weg via ${own ? 'haar eigen pagina' : 'het titelmenu'}: kaart en telling mee', (
+          tester,
+        ) async {
+          final rig = await _open(tester, size: tv.size, titles: 6, edit: (films) => films[1] = _nested());
+          await rig.press(LogicalKeyboardKey.arrowDown);
+          await rig.press(LogicalKeyboardKey.arrowRight);
+          expect(rig.title, 'Binnenste');
+          if (own) {
+            await rig.press(LogicalKeyboardKey.select);
+            for (var i = 0; i < 6 && rig.button != t.common.delete; i++) {
+              await rig.press(LogicalKeyboardKey.arrowRight);
+            }
+            expect(rig.button, t.common.delete);
+            await rig.press(LogicalKeyboardKey.select);
+          } else {
+            await rig.holdSelect();
+            await rig.choose(t.common.delete);
+          }
+          expect(rig.client.deleted, isEmpty, reason: 'eerst de bevestiging');
+          await rig.confirm();
+          expect(rig.client.deleted, ['col-2']);
+          expect(rig.ids, ['film-0', 'film-2', 'film-3', 'film-4', 'film-5']);
+          expect(rig.total, 5);
+          expect(rig.title, 'Film 2');
+          await rig.dispose();
+        });
+      }
+
+      for (final scale in [1.0, 1.3]) {
+        testWidgets('laden mislukt: Opnieuw proberen staat helemaal in beeld (tekst $scale)', (tester) async {
+          await tester.runAsync(() async {
+            await loadAppFontsForGoldens();
+            await LocaleSettings.setLocale(AppLocale.nl);
+          });
+          addTearDown(() => LocaleSettings.setLocaleSync(AppLocale.en));
+          final rig = await _open(tester, size: tv.size, titles: 12, offline: true, textScale: scale);
+          await rig.press(LogicalKeyboardKey.arrowDown);
+          expect(rig.button, t.common.retry);
+          final retry = tester.getRect(find.widgetWithText(TvPanelButton, t.common.retry));
+          expect(retry.bottom, lessThanOrEqualTo(tv.size.height));
+          rig.client.offline = false;
+          await rig.press(LogicalKeyboardKey.select);
+          expect(rig.ids, hasLength(12));
+          await rig.dispose();
+        });
+      }
+
+      testWidgets('bekeken en opnieuw begonnen: ${tv.apple ? 'vinkje en balk, ongewijzigd' : 'alleen de balk'}', (
+        tester,
+      ) async {
+        final rig = await _open(
+          tester,
+          size: tv.size,
+          titles: 3,
+          edit: (films) {
+            films[0] = films[0].copyWith(viewCount: 1, viewOffsetMs: 300000, durationMs: 1000000);
+            films[1] = films[1].copyWith(viewCount: 1);
+          },
+        );
+        final cards = find.byType(TvCollectionItemCard);
+        Finder check(int i) => find.descendant(of: cards.at(i), matching: find.byType(TvCatalogWatchedBadge));
+        TvCatalogCard card(int i) => tester.widget<TvCatalogCard>(find.byType(TvCatalogCard).at(i));
+        expect(check(0), tv.apple ? findsOneWidget : findsNothing);
+        expect(card(0).progressFraction, 0.3);
+        expect(check(1), findsOneWidget);
+        expect(card(1).progressFraction, isNull);
+        await rig.dispose();
+      });
+
+      testWidgets('seizoen half gezien: ${tv.apple ? 'geen balk, ongewijzigd' : 'balk met het geziene deel'}', (
+        tester,
+      ) async {
+        final rig = await _open(
+          tester,
+          size: tv.size,
+          titles: 3,
+          edit: (films) => films[0] = MediaItem(
+            id: 'season-0',
+            backend: MediaBackend.plex,
+            kind: MediaKind.season,
+            title: 'Seizoen 1',
+            serverId: 'server-1',
+            leafCount: 10,
+            viewedLeafCount: 4,
+          ),
+        );
+        expect(tester.widget<TvCatalogCard>(find.byType(TvCatalogCard).first).progressFraction, tv.apple ? null : 0.4);
+        await rig.dispose();
+      });
+
+      testWidgets(
+        'posterkeuze en spoilerbescherming voor een aflevering ${tv.apple ? 'ongewijzigd' : 'als voorheen'}',
+        (tester) async {
+          final settings = await SettingsService.getInstance();
+          final rig = await _open(
+            tester,
+            size: tv.size,
+            titles: 3,
+            edit: (films) => films[0] = _episode().copyWith(
+              thumbPath: '/aflevering',
+              parentThumbPath: '/seizoen',
+              grandparentThumbPath: '/serie',
+            ),
+          );
+          final first = find.byType(TvCollectionItemCard).first;
+          String? poster() => tester
+              .widget<OptimizedMediaImage>(find.descendant(of: first, matching: find.byType(OptimizedMediaImage)))
+              .imagePath;
+          final blur = find.descendant(of: first, matching: find.byType(ImageFiltered));
+          for (final (mode, path) in [
+            (EpisodePosterMode.seriesPoster, '/serie'),
+            (EpisodePosterMode.seasonPoster, '/seizoen'),
+            (EpisodePosterMode.episodeThumbnail, '/aflevering'),
+          ]) {
+            await settings.write(SettingsService.episodePosterMode, mode);
+            await rig.settle();
+            expect(poster(), tv.apple ? '/aflevering' : path);
+            expect(blur, findsNothing);
+          }
+          await settings.write(SettingsService.hideSpoilers, true);
+          await rig.settle();
+          expect(blur, tv.apple ? findsNothing : findsOneWidget);
+          await rig.dispose();
+        },
+      );
 
       for (final scale in [1.0, 1.3]) {
         for (final rule in [false, true]) {

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../media/collection_ownership.dart';
 import '../media/ids.dart';
@@ -57,9 +58,6 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
   /// [onPageLoaded] rather than awaited.
   bool _isLoadingMoreOnTv = false;
 
-  /// Titles that left the list, so a page asked for before one did is noticed.
-  int _removals = 0;
-
   final _tvCollectionKey = GlobalKey<TvCollectionScreenState>();
 
   /// Back from a title opened in the TV grid. False on the other layout, which
@@ -109,21 +107,15 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
   }
 
   @override
-  Future<LibraryPage<MediaItem>> fetchPage(int start, int size, AbortController? abort) async {
-    final client = mediaClient;
-    while (true) {
-      final removals = _removals;
-      final page = await client.fetchCollectionPage(
-        widget.collection.id,
-        start: start,
-        size: size,
-        abort: abort,
-        libraryId: widget.collection.libraryId,
-        libraryTitle: widget.collection.libraryTitle,
-      );
-      // A title that left meanwhile moved every later one up: read it again.
-      if (!mounted || removals == _removals) return page;
-    }
+  Future<LibraryPage<MediaItem>> fetchPage(int start, int size, AbortController? abort) {
+    return mediaClient.fetchCollectionPage(
+      widget.collection.id,
+      start: start,
+      size: size,
+      abort: abort,
+      libraryId: widget.collection.libraryId,
+      libraryTitle: widget.collection.libraryTitle,
+    );
   }
 
   @override
@@ -357,9 +349,9 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
     List<FocusableAction> downloadActions, {
     TvCollectionCardExtras? cardExtras,
   }) {
-    // Pages are fetched in order, so this is everything, except right after a
-    // title left during a fetch: that leaves a gap, which `_loadMoreOnTv` fills.
-    final loadedList = [for (var i = 0; i < _denseCount; i++) loadedItems[i]!];
+    // Pages are fetched in order and appended at the end, so `loadedItems` has
+    // no gaps.
+    final loadedList = [for (var i = 0; i < loadedItems.length; i++) loadedItems[i]!];
 
     return TvCollectionScreen(
       key: _tvCollectionKey,
@@ -399,32 +391,40 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
       // A collection inside this one was deleted on its own page.
       case MediaNavigationResult.listRefreshNeeded:
         _dropTitle(item.id);
+        WidgetsBinding.instance.addPostFrameCallback((_) => _tvCollectionKey.currentState?.focusNearRemoved());
       case MediaNavigationResult.navigated:
       case MediaNavigationResult.librarySelected:
         break;
     }
   }
 
-  /// How many titles are loaded from the start without a gap.
-  int get _denseCount {
-    var count = 0;
-    while (loadedItems.containsKey(count)) {
-      count++;
-    }
-    return count;
-  }
-
   void _loadMoreOnTv() {
-    final next = _denseCount;
-    if (_isLoadingMoreOnTv || next >= totalSize) return;
+    if (_isLoadingMoreOnTv || loadedItems.length >= totalSize) return;
     setState(() => _isLoadingMoreOnTv = true);
-    ensureIndexLoaded(next, pageSize: _pageSize);
+    ensureIndexLoaded(loadedItems.length, pageSize: _pageSize);
   }
 
   void _dropTitle(String itemId) {
     final index = loadedItems.entries.where((entry) => entry.value.id == itemId).firstOrNull?.key;
     if (index == null) return;
-    _removals++;
     setState(() => removeLoadedItemAndShift(index));
+    if (totalSize >= _pageSize) unawaited(_rereadOnTv());
+  }
+
+  /// A title that leaves moves every later one up a place, so in a list of
+  /// more than one page the pages no longer meet: one that was read around the
+  /// removal skips a title. Reading them again is the one answer that holds
+  /// whatever came first, also after a page that failed.
+  Future<void> _rereadOnTv() async {
+    setState(() => _isLoadingMoreOnTv = true);
+    try {
+      if (!await rereadPages(loadedItems.length, pageSize: _pageSize)) return;
+      setState(() => _isLoadingMoreOnTv = false);
+    } catch (e) {
+      appLogger.w('Could not read the collection again after a removal', error: e);
+      if (!mounted) return;
+      setState(() => _isLoadingMoreOnTv = false);
+      _loadMoreOnTv();
+    }
   }
 }

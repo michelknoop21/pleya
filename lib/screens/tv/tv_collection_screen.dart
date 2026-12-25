@@ -33,6 +33,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../i18n/strings.g.dart';
 import '../../focus/focusable_action_bar.dart';
 import '../../media/media_item.dart';
+import '../../media/media_kind.dart';
 import '../../media/media_server_client.dart';
 import '../../navigation/main_screen_scope.dart';
 import '../../providers/watch_state_store.dart';
@@ -191,13 +192,21 @@ class TvCollectionScreenState extends State<TvCollectionScreen> {
   /// Back from the title [itemId]: false when it left the list meanwhile.
   bool focusItem(String itemId) => _gridKey.currentState?.focusItem(itemId) ?? false;
 
+  /// The title that was opened left the list on its own page: the card that
+  /// took its place, or the buttons when it was the last one.
+  void focusNearRemoved() => widget.items.isEmpty ? _focusActionRow() : _focusGridEntry();
+
   Widget _buildBody(double scale) {
     if (widget.errorMessage != null) {
-      return TvCatalogEmptyState(
-        title: t.unifiedCatalog.states.errorTitle,
-        body: widget.errorMessage!,
-        actionLabel: t.common.retry,
-        onAction: widget.onRetry,
+      // Shrinks only where large text would push the button off the screen.
+      return FittedBox(
+        fit: BoxFit.scaleDown,
+        child: TvCatalogEmptyState(
+          title: t.unifiedCatalog.states.errorTitle,
+          body: widget.errorMessage!,
+          actionLabel: t.common.retry,
+          onAction: widget.onRetry,
+        ),
       );
     }
 
@@ -259,8 +268,11 @@ class _CollectionTitleState extends State<_CollectionTitle> {
       collectionId: screen.menuCollectionId,
       onRemovedFromCollection: () => screen.onRemovedItem?.call(item),
       onRefresh: screen.onRefreshItem,
-      // A delete that left files behind: the title is still there, read it again.
-      onListRefresh: () => screen.onRefreshItem?.call(item.id),
+      // A collection inside this one was deleted, which announces itself in no
+      // other way. Any other title: a delete that left files behind, so it is
+      // still there and gets read again.
+      onListRefresh: () =>
+          item.kind == MediaKind.collection ? screen.onRemovedItem?.call(item) : screen.onRefreshItem?.call(item.id),
       child: TvCollectionItemCard(
         item: item,
         position: cell.index + 1,

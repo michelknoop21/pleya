@@ -107,7 +107,8 @@ class TvCollectionItemCard extends StatelessWidget {
                 ),
               ],
             ),
-      topRightMarker: item.isWatched
+      // Seen before and playing again: the bar alone, as the old card had it.
+      topRightMarker: item.isWatched && (extras == null || !item.hasActiveProgress)
           ? TvCatalogWatchedBadge(scale: scale)
           : unwatched > 0
           ? UnwatchedCountBadge(count: unwatched)
