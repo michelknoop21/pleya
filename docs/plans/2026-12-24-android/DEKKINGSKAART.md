@@ -295,7 +295,7 @@ niet op; tot hij kiest blijft alles zoals het is.
 
 | Nr | Keuze | Aanbeveling |
 | --- | --- | --- |
-| K2 | Android TV standaard laten luisteren als ontvanger van Companion Remote? | Nu uit laten. Na een geslaagde toestelproef aanzetten, net als Apple TV |
+| K2 | Android TV standaard laten luisteren als ontvanger van Companion Remote? | Nu uit laten. Na een geslaagde eigen proef met Android TV als ontvanger opnieuw aan Michel voorleggen; dan aanzetten, net als Apple TV |
 | K3 | Pleya Fly echt maken voor Android TV, telefoon en tablet? | Nu niet. Eigen werkpakket: het protocol moet Android herkennen, beide kanten op |
 | K5 | Kleinere spelerverschillen op Android TV (T6), en de balk laten staan tijdens pauze (T5) | Bij A-11/A-12 beslissen, niet in dit plan. Bij T5 meewegen dat een stilstaand beeld op oled kan inbranden |
 | K6 | Schuivende capsule in de bovenbalk van Android TV | Zo laten. De huidige pil werkt en is getest; het uitlezen van Verminder doorzichtigheid bestaat alleen op tvOS |
