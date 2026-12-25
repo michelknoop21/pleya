@@ -27,6 +27,8 @@ Die tests zijn niet bewaard; de bouwer maakt ze opnieuw als blijvende test.
 
 ## Tellingen
 
+Zoals gelezen op 24 december 2026, voor er iets gebouwd was. De rijen hieronder zijn sindsdien bijgewerkt.
+
 | Oordeel | Android TV | Telefoon en tablet | Techniek | Samen |
 | --- | --- | --- | --- | --- |
 | gelijk | 2 | 4 | 5 | 11 |
@@ -43,10 +45,10 @@ Die tests zijn niet bewaard; de bouwer maakt ze opnieuw als blijvende test.
 | T1 | Persoon | `TvPersonScreen`, met titelmenu | hetzelfde scherm, met Volledige tv-kaarten, de Nieuw-markering en het aantal ongezien | `actor_media_screen.dart` | gedaan in AN-6a (PR #810) | toestelcontrole op beide tv's |
 | T2 | Collectie | `TvCollectionScreen` | oude lijst met knoppen, ook downloaden en synchronisatieregel, en het titelmenu | `collection_detail_screen.dart:145,152,262` | Android moet mee | eerst Omlaag, knoppen en titelmenu (K10), dan de poort |
 | T3 | Eerste inlog | `TvAuthView`, twee rijen en QR | twee kolommen, met extra knop Gebruik browser | `auth_screen.dart:264,453,510,558` | Android moet mee | poort naar `isTV`; de knop Gebruik browser vervalt (K1) |
-| T4 | Speler: hoofdstuk- of wachtrijstrook met Intro overslaan | focus blijft op de strook, Rechts gaat naar de knop; **daarna kan ook hier de bediening vastlopen** | knop pakt de focus meteen; daarna hetzelfde vastlopen | `markers.dart:101,113,287,296`, `navigation.dart:65,69`, `desktop_video_controls.dart:920,1031,1066,1068,1213`, `player_corner_offset.dart:64,136`, `video_controls.dart:1100`, `video_player_screen.dart:646` | Android moet mee | poorten samen naar `isTV`, en de terugweg van de knop herstellen op beide tv's |
+| T4 | Speler: hoofdstuk- of wachtrijstrook met Intro overslaan | focus blijft op de strook, Rechts gaat naar de knop en een pijl brengt je terug | hetzelfde | `markers.dart:101,113,287,296`, `navigation.dart:65,69`, `desktop_video_controls.dart:920,1031,1066,1068,1213`, `player_corner_offset.dart:64,136`, `video_controls.dart:1100`, `video_player_screen.dart:646` | gedaan in AN-6b (PR #808) | toestelcontrole op beide tv's |
 | T5 | Speler: balk tijdens pauze | blijft staan | verdwijnt na de gewone wachttijd | `video_controls.dart:715` | ontwerpkeuze | K5 |
 | T6 | Speler: kleinere verschillen | titel boven het beeld bij ondertitels, bevestigde spoelactie speelt altijd verder, geen hoofdstukstreepjes, geen instelknop | titel in beeld, pauze blijft pauze, streepjes instelbaar, instelknop zichtbaar | `desktop_video_controls.dart:670,933`, `timeline_slider.dart:422`, `playback_settings_screen.dart:113,159`, `track_chapter_controls.dart:256` | ontwerpkeuze | K5 |
-| T7 | Speler: Pleya Fly | zoekt iPhones en iPads | knop en rij zichtbaar, zoekt dezelfde Apple-toestellen | `track_chapter_controls.dart:474`, `tv_video_tab.dart:372` | Android moet mee | verbergen, zie AN-7 |
+| T7 | Speler: Pleya Fly | zoekt iPhones en iPads | knop en rij verborgen | `track_chapter_controls.dart:474`, `tv_video_tab.dart:372` | gedaan in AN-7 (PR #807) | toestelcontrole |
 | T8 | Speler: veeg, touchpad en Omlaag | veeg opent paneel, klik opent strook | Omlaag opent paneel | `key_events.dart:23,27,337`, `desktop_video_controls.dart:517,530,607,618,773,843` | bewust Apple | niets; Siri Remote heeft een aanraakvlak |
 | T9 | Bovenbalk, uiterlijk | één schuivende capsule | gevulde pil met ring | `tv_top_nav_item.dart:76`, `tv_top_navigation.dart:137-191,384,419` | ontwerpkeuze | K6 |
 | T10 | Bovenbalk, focus en pagina wisselen | wisselt bij focus | zelfde regel (DEC-194 punt 5), eigen route | `main_screen.dart:2006` | gelijk | niets |
@@ -236,9 +238,13 @@ die Apple TV raakt geldt:
 | 7 | AN-8 | Rij Companion Remote in Mijn Pleya (H11), op Android en iPhone (K4) | opent `MobileRemoteScreen` op iPhone en Android, niet op TV |
 | 8 | AN-6f | Eerste inlog naar `isTV`, zonder Gebruik browser (T3, K1) | inloggen kan met QR-code en met code; `secondary_action_focus_evidence_test.dart` aangepast; past op 960 x 540 bij tekstgrootte 1,0 en 1,3 |
 
+**Stand 25 december 2026:** gemerged zijn AN-7 (#807), AN-6a (#810), AN-6b (#808), AN-6c (#812), AN-6e
+(#816) en AN-8 (#814). Open zijn AN-6d (#818), AN-6f (#817) en een vervolg op AN-8 (#819). De stand van
+de andere punten staat in [het plan](PLAN.md#stand-van-het-werk).
+
 AN-6b raakt de speler, die in de roadmap als A-11/A-12 na dit plan komt. Hij staat hier omdat T4 de
 bediening laat vastlopen; de rest van de speler (T5 en T6) blijft daar.
-Stand 24 december 2026: gebouwd en met widgettests getoetst op beide tv's, nog niet op een toestel gezien;
+Stand 25 december 2026: gemerged in #808 en met widgettests getoetst op beide tv's, nog niet op een toestel gezien;
 zie `PLR-SKIPSTRIP-1224` in de tvOS-correctieronde. Onder de aanvulling op K9 gaan in dezelfde PR zes
 andere plekken mee waar de speler vastliep, op beide tv's: `PLR-SKIPBAR-1224`, `PLR-STRIPSCROLL-1224`,
 `PLR-STILLSTRIP-1224`, `PLR-STRIPSWAP-1224`, `PLR-NOTIMELINE-1224` en `PLR-CONTROLLOST-1224`.
