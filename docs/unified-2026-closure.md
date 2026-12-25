@@ -280,7 +280,7 @@ blijven voor andere wijzigingen en eindacceptatie gelden.
 
 ## Voor na de release
 
-Restpunten uit reviews van 23 en 24 december 2026 waarvoor geen eigen rij in een register staat (regel
+Restpunten uit reviews van 23 tot en met 25 december 2026 waarvoor geen eigen rij in een register staat (regel
 van [het afmaakplan](plans/2026-12-21-pleya-afmaken/PLAN.md), bij punt 1). Stand gelezen op `main`
 `a51851c15`. Ze houden de release niet tegen en niemand bouwt ze zonder werkpakket uit de roadmap.
 
@@ -303,4 +303,7 @@ iCloud-account, #815) in het [iCloud-register](icloud-sync-repair-register.md).
 | #813 | Een herhaling kan zelden zoekraken als de timer afgaat tijdens een volledige verversing (8 van 3000 in een stresstest). Het commentaar over 404 klopt niet voor een verwijderd account | `libraries_provider.dart` |
 | #816 | Vervalt het beheerrecht, dan blijven al geladen aanvragen zichtbaar tot je herlaadt | `seerr_requests_screen.dart` |
 | #816 | Bijschriften van tegels worden afgekapt op smalle telefoons | Mijn Pleya |
+| #818 | Collectie op tv, meer dan 200 titels: komt een pagina binnen vóór het antwoord op verwijderen en mislukt daarna ook het herlezen, dan ontbreekt er één titel tot je de collectie opnieuw opent | `collection_detail_screen.dart`, `_rereadOnTv` |
+| #818 | Collectie op tv, vanaf 200 titels: elke verwijdering leest alle geladen pagina's na elkaar opnieuw (7 verzoeken bij 1400 titels). Merkbaar bij heel grote collecties | `paginated_item_loader.dart`, `rereadPages` |
+| #818 | Collectie op tv: verdwijnt een film op zijn eigen pagina, dan staat de focus daarna op Afspelen in plaats van op de titel ernaast. Omlaag brengt je wel bij die titel | `collection_detail_screen.dart`, `_openOnTv` |
 | #817 | De inlog zegt "Meld je aan via je browser", ook waar een QR-code staat; de fouttekst is te donker. Ook op Apple TV, en van voor deze PR | `auth_screen.dart`, `tv_auth_view.dart`, `nl.i18n.json` |
