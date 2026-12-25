@@ -30,11 +30,18 @@ class _VideoPlayerRoute extends PageRouteBuilder<bool> {
 
 Route<dynamic>? _playerRoute;
 
+/// What a widget test shows on the player route instead of the real player,
+/// which would start mpv. Lets a test stay in the player and come back.
+@visibleForTesting
+WidgetBuilder? debugVideoPlayerStandIn;
+
 /// The route every built-in player is pushed as. It is registered here, so
 /// [activePlayerRoute] knows it, and [onPlayerRoute] gets the future that
 /// completes when the route is disposed.
 Route<bool> createVideoPlayerRoute({required WidgetBuilder builder, void Function(Future<void> gone)? onPlayerRoute}) {
-  final route = _VideoPlayerRoute(pageBuilder: (context, animation, secondaryAnimation) => builder(context));
+  final route = _VideoPlayerRoute(
+    pageBuilder: (context, animation, secondaryAnimation) => (debugVideoPlayerStandIn ?? builder)(context),
+  );
   _playerRoute = route;
   onPlayerRoute?.call(route.disposed);
   return route;

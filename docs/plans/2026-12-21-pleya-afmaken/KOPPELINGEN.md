@@ -98,7 +98,9 @@ ffmpeg zijn daarin niet meegenomen. Dit onderhoud hoort bij stroom 2 (server/web
   Go-suite. Uitrollen op de echte server pas na akkoord van Michel (V10 in [`VOOR-MICHEL.md`](VOOR-MICHEL.md)).
 - Speler in de app: de mediabibliotheken achter de speler (mpv, ffmpeg en de eigen forks daarvan) per platform
   nalopen en bijwerken. Elke stap volgt de regels voor afhankelijkheden in
-  [`dependencies.md`](../../agents/dependencies.md), met een afspeelproef op een toestel. Nog niet begonnen.
+  [`dependencies.md`](../../agents/dependencies.md), met een afspeelproef op een toestel. Linux: ffmpeg in
+  `linux/packaging/build-libmpv.sh` staat op de laatste patchversie (7.1.6); de afspeelproef op een echte
+  Linux-machine staat nog open. De andere platforms: nog niet begonnen.
 - `pleya_web`, `website`, fastlane en `scripts/requirements-brand.txt`: bijwerken; eerst nagaan wat er in
   een gebouwd product terechtkomt.
 - **De wekelijkse controle (`dependency-health.yml`) is van 2 november tot en met 21 december acht keer op rij

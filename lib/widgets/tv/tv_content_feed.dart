@@ -342,6 +342,24 @@ class TvContentFeedState extends State<TvContentFeed>
     await activateDiscoveryGroup(group, onManageServers: widget.onManageServers, containerId: containerId);
   }
 
+  Future<void> _activateContinueWatching(UnifiedMediaGroup group, String containerId) => _openFromCard(
+    group,
+    containerId,
+    () => activateContinueWatchingGroup(group, containerId: containerId, onManageServers: widget.onManageServers),
+  );
+
+  /// Opens the player or the menu from [group]. Its card can leave the row
+  /// meanwhile (watched to the end, hidden); the remote then goes to the next.
+  Future<void> _openFromCard(UnifiedMediaGroup group, String containerId, Future<void> Function() open) =>
+      rescueAfterReturn(
+        this,
+        open: open,
+        gone: () => !(_rowStack.keyFor(containerId).currentState?.hasGroup(group.groupId) ?? false),
+        move: () {
+          if (!restoreTvFocus(TvFocusRestoreTarget(itemId: group.groupId, containerId: containerId))) _focusNearRow(0);
+        },
+      );
+
   /// The row under the remote is gone (its last card was watched or hidden).
   void _focusNearRow(int index) {
     if (_rowStack.focusNear(index) || focusPrimary()) return;
@@ -389,8 +407,10 @@ class TvContentFeedState extends State<TvContentFeed>
     UnifiedMediaGroup group, {
     required bool isInContinueWatching,
     required String containerId,
-  }) async {
-    await openDiscoveryContextMenu(
+  }) => _openFromCard(
+    group,
+    containerId,
+    () => openDiscoveryContextMenu(
       group,
       isInContinueWatching: isInContinueWatching,
       containerId: containerId,
@@ -399,15 +419,8 @@ class TvContentFeedState extends State<TvContentFeed>
       // from any card on Home without walking past every row to the bottom
       // (DEC-100 (3)).
       extraAction: (label: t.unifiedCatalog.homeRows.customize, onSelected: _openCustomize),
-    );
-    // The menu hands the focus back to the card it opened on. A card that left
-    // the row meanwhile cannot take it.
-    if (!mounted) return;
-    rescueLostFocus(this, () {
-      if (_rowStack.keyFor(containerId).currentState?.hasGroup(group.groupId) ?? false) return;
-      if (!restoreTvFocus(TvFocusRestoreTarget(itemId: group.groupId, containerId: containerId))) _focusNearRow(0);
-    });
-  }
+    ),
+  );
 
   /// ROW1c: a viewer-defined row's own "Alle N" tile opens the complete
   /// catalog with that row's exact filter and sort already applied, for this
@@ -652,7 +665,9 @@ class TvContentFeedState extends State<TvContentFeed>
                               successorOf: rows[i].hubId == continueWatchingHubId
                                   ? projection.continueWatchingSuccessorOf
                                   : null,
-                              onActivate: (group) => _activate(group, containerId: rows[i].hubId),
+                              onActivate: (group) => rows[i].hubId == continueWatchingHubId
+                                  ? _activateContinueWatching(group, rows[i].hubId)
+                                  : _activate(group, containerId: rows[i].hubId),
                               // No menu on a Nu op tv card: every action in
                               // it is about a library title.
                               onContextMenu: (group) => extraRows?.isLiveTv(group) ?? false
