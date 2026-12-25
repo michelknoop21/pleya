@@ -66,7 +66,7 @@ class _RetainedPleya implements PleyaServerClient {
   @override
   bool canUseStoredExternalIds(MediaItem item) => hasAppliedExternalIds(item) || !applied;
   @override
-  Future<MediaItem?> fetchItem(String id) async {
+  Future<MediaItem?> fetchItem(String id, {bool orThrow = false}) async {
     detailCalls++;
     return row;
   }
