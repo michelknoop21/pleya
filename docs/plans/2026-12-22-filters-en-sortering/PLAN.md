@@ -1,6 +1,7 @@
 # Filters en sortering: overal volledig, logisch en gelijk
 
-Status: voorstel, 22 december 2026. Niet door Michel goedgekeurd en nog niet onafhankelijk nagelezen.
+Status: deels gebouwd. Michel koos op 22 december 2026 F1, F2, F3 en F10; F4 tot en met F9 en fase 3 zijn
+nog een voorstel. Wat gemerged is staat onder [Stand per branch](#stand-per-branch).
 Roadmap: A-06 (catalogus en filters) en A-13 (zoeken en filtergedrag met echte servers); de
 kijklijst en lijsten vallen onder A-08, Seerr onder A-21.
 
@@ -15,9 +16,9 @@ server geraadpleegd. Wat Plex biedt komt uit algemene kennis van Plex Web, niet 
 Fase 1 punt 1, 2 en 4 zijn door de schrijver zelf in de code nagelezen; de rest komt uit de
 leesrondes en wordt bij het bouwen eerst gereproduceerd in een test.
 
-## Stand
+## Stand vóór dit plan
 
-Er zijn vier bedieningen voor hetzelfde werk:
+Gelezen op `063a067db`, dus van vóór het werk hieronder. Er waren vier bedieningen voor hetzelfde werk:
 
 | Bediening | Waar | Aanbod |
 | --- | --- | --- |
@@ -51,11 +52,28 @@ Alle films/series.
 | 14 | Seerr-beschikbaarheid filtert alleen de geladen pagina's | `seerr_discover_screen.dart:754-758` |
 | 15 | "Afgewezen" bij aanvragen wordt aangeboden en geeft altijd "niet ondersteund" | `seerr_requests_screen.dart:270-278` |
 
-Stand op 22 december 2026, alles als concept-PR en niet gemerged:
+### Stand per branch
 
-- Punt 1, 2 en 12 (de sortering; het ontbrekende sorteermenu niet) staan in #768, samen met een labelfilter op Pleya Server dat op dezelfde manier wegviel als de jaarfilter.
-- Punt 4, 7 en 8 staan in #770.
-- Punt 5 en 6 waren geen fout maar een vastgelegde keuze (inmiddels vervangen via F10, #772): de code zegt bij `initialFilterOverride` dat een bewuste wijziging tijdens zo'n bezoek wordt bewaard "like any other". Ze zijn daarom keuze F10 geworden.
+Stand: 25 december 2026, `main` `ca18201cc`. Gemerged betekent niet geaccepteerd: de controles op een
+toestel staan in de [toestelcontroles van bundel 1](../../unified-2026-closure.md#toestelcontroles-bundel-1).
+
+| Onderdeel | PR | Stand |
+| --- | --- | --- |
+| Punt 1, 2 en de sortering uit 12, plus een labelfilter op Pleya Server dat op dezelfde manier wegviel als de jaarfilter | #768 | gemerged op 23 december (`6226c7186`) |
+| Punt 4, 7 en 8 | #770 | gemerged op 23 december (`457c529da`) |
+| F10, met punt 5 en 6 (DEC-217, catalogusbezoek) | #772 | gemerged op 23 december (`0c8fd9475`) |
+| F2 en een deel van F3, in de bibliotheek | #773 | gemerged op 23 december (`562d7bc99`) |
+| F1 op de telefoon (DEC-218) | #776 | gemerged op 23 december (`24adf12c9`) |
+| F1 op tv, het zijpaneel (DEC-219) | #778 | gemerged op 23 december (`887aae3e0`) |
+| F1, de wizard op tv | #785 | concept-PR, open |
+| Punt 3 en 13 | geen | wachten op de metingen hieronder |
+| Punt 9, 10, 11 en het ontbrekende sorteermenu uit 12 | geen | open |
+| Punt 14 en 15 (Seerr) | geen | open, onder A-21 |
+| De rest van F3: snelle keuzes sluiten in de bibliotheek nog de sheet | geen | open |
+| F4 tot en met F9 | geen | wachten op Michel |
+| Fase 3 | geen | niet begonnen |
+
+- Punt 5 en 6 waren geen fout maar een vastgelegde keuze: de code zei bij `initialFilterOverride` dat een bewuste wijziging tijdens zo'n bezoek wordt bewaard "like any other". Ze werden daarom keuze F10 en zijn daarmee vervangen.
 - Punt 13 wacht op een meting: de samenvoeging gaat ervan uit dat elke server in dezelfde volgorde aanlevert als de sleutel van de client. Wie de sleutel wijzigt zonder te weten hoe Plex en Jellyfin "Élite" sorteren, verplaatst de fout.
 
 Eerst live meten, dan pas wijzigen: hoe Plex, Jellyfin en Emby een titel met accenten en een niet-Latijnse titel sorteren (punt 13); welke waarde de bibliotheek-filtersheet voor een Plex-genre bewaart, id of naam (punt 3); of Plex in Alle films/series de genrenaam of het id verwacht
@@ -64,7 +82,7 @@ audiotaalfilter uitvoeren.
 
 ## Fase 2: één bediening (keuzes voor Michel)
 
-Gekozen door Michel op 22 december 2026, volgens de aanbeveling: F1, F2, F3 en F10. F10 is gebouwd in concept-PR #772 (besluit DEC-217, catalogusbezoek). F4 tot en met F9 staan nog open.
+Gekozen door Michel op 22 december 2026, volgens de aanbeveling: F1, F2, F3 en F10. Wat daarvan gebouwd is staat onder [Stand per branch](#stand-per-branch). F4 tot en met F9 staan nog open.
 
 | # | Vraag | Aanbeveling |
 | --- | --- | --- |
