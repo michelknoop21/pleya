@@ -351,3 +351,4 @@ iCloud-account, #815) in het [iCloud-register](icloud-sync-repair-register.md).
 | #819 | De teksten van de afstandsbediening noemen Plex, Jellyfin en Pleya Server, maar niet Emby; met alleen Emby werkt hij ook | `en.i18n.json` en `nl.i18n.json`, `companionRemote` |
 | #819 | De multicast-vergrendeling op Android heeft geen eigen test | `BeaconMulticastLock.kt` |
 | #820 | Geen test voor het vangnet dat de kop meldt als een spoor pas ontstaat nadat het gekozen is. Onschadelijk: de spoorwissel meldt hem ook | `AssHandler.kt`, `createTrack` |
+| #830 | iPad: de onderrand van het genreblokje op de titelpagina is afgesneden, bij elke bron. Bestond al | `media_detail_screen.dart` |

@@ -327,6 +327,9 @@ preferred source → online state → metadata completeness → artwork complete
 → quality information → server name → server id → item id
 ```
 
+Het publiekscijfer en het titellogo van Pleya Server tellen in deze volledigheid niet mee: die kwamen er
+pas met C-08 bij en mogen geen andere server tot bron maken.
+
 ---
 
 ## 5. Doelarchitectuur
