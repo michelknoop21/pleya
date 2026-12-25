@@ -30,8 +30,8 @@ steps:
   - assert: {id: profile.detail, present: false}
   - snapshot: 01-pin-before-managing
   - type: "9999"
-  - settle: 1500
-  - assert: {id: profile.pin, state: {filled: 0}}
+  - wait_until: {id: profile.pin, state: {filled: 0, error: true}, timeout: 5000}
+  - settle: 1000
   - assert: {id: profile.detail, present: false}
   - snapshot: 02-wrong-pin
   - type: "1233"

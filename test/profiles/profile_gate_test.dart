@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
+import 'package:pleya/utils/platform_detector.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -116,6 +118,48 @@ void main() {
 
       await w.enterPin('1234');
       expect(find.byType(ProfileDetailScreen), findsOneWidget);
+    });
+
+    // Without `enterText`, which would put the focus back itself.
+    gateTest('after a wrong PIN the next one can be typed at once', (tester) async {
+      final w = await _World.pump(tester, profiles: [_owner, _kid], active: _owner.id);
+      await w.openManagement();
+      await choose(w, 'Kid', t.profiles.manage);
+      for (final pin in ['0000', '1234']) {
+        tester.testTextInput.updateEditingValue(TextEditingValue(text: pin));
+        await w.settle();
+        if (pin == '1234') break;
+        expect(find.text(t.profiles.incorrectPinTryAgain), findsOneWidget);
+        // It stays: nothing takes it away on a timer.
+        await tester.pump(const Duration(seconds: 20));
+        expect(find.text(t.profiles.incorrectPinTryAgain), findsOneWidget);
+      }
+      expect(find.byType(ProfileDetailScreen), findsOneWidget);
+    });
+
+    gateTest('on a tv too, with the remote', (tester) async {
+      TvDetectionService.debugSetAppleTVOverride(true);
+      addTearDown(() => TvDetectionService.debugSetAppleTVOverride(null));
+      final w = await _World.pump(tester, profiles: [_owner, _kid], active: _owner.id);
+      final results = <ProfileManagePass?>[];
+      unawaited(requestProfileManagePass(w.context, _kid).then(results.add));
+      await w.settle();
+      Future<void> digits(List<LogicalKeyboardKey> keys) async {
+        for (final key in keys) {
+          await tester.sendKeyEvent(key);
+          await tester.pump();
+        }
+        await w.settle();
+      }
+
+      const select = LogicalKeyboardKey.select;
+      const right = LogicalKeyboardKey.arrowRight;
+      await digits([select, select, select, select]);
+      expect(find.text(t.profiles.incorrectPinTryAgain), findsOneWidget);
+      expect(results, isEmpty);
+      await digits([select, right, select, right, select, LogicalKeyboardKey.arrowDown]);
+      await digits([LogicalKeyboardKey.arrowLeft, LogicalKeyboardKey.arrowLeft, select]);
+      expect(results.single?.profileId, _kid.id);
     });
 
     gateTest('backing out of the PIN leaves the profile alone', (tester) async {
