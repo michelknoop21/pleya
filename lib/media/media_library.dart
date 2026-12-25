@@ -29,6 +29,11 @@ class MediaLibrary {
   /// (Plex's "shared with me" surface). Jellyfin returns no such marker.
   final bool isShared;
 
+  /// The server names a type that never holds films or series (Jellyfin and
+  /// Emby Live TV and books), although [kind] is [MediaKind.unknown]. False is
+  /// no promise of the opposite: a mixed or unrecognised library says nothing.
+  final bool neverHoldsTitles;
+
   final String? serverId;
   final String? serverName;
 
@@ -42,6 +47,7 @@ class MediaLibrary {
     this.createdAt,
     this.hidden = false,
     this.isShared = false,
+    this.neverHoldsTitles = false,
     this.serverId,
     this.serverName,
   });
@@ -58,6 +64,7 @@ class MediaLibrary {
     int? createdAt,
     bool? hidden,
     bool? isShared,
+    bool? neverHoldsTitles,
     String? serverId,
     String? serverName,
   }) {
@@ -71,6 +78,7 @@ class MediaLibrary {
       createdAt: createdAt ?? this.createdAt,
       hidden: hidden ?? this.hidden,
       isShared: isShared ?? this.isShared,
+      neverHoldsTitles: neverHoldsTitles ?? this.neverHoldsTitles,
       serverId: serverId ?? this.serverId,
       serverName: serverName ?? this.serverName,
     );
