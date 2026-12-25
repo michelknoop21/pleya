@@ -11,8 +11,10 @@ Roadmap A-12, RESUME-PLAY1, DEC-233 (melding als de server niet antwoordt).
 - **Nieuw gedrag:** weet Pleya na 5 seconden nog niet waar je gebleven was, dan verschijnt een melding met "Blijf
   wachten" en "Nu afspelen". Komt het antwoord alsnog, dan verdwijnt de melding en start de film op de juiste plek.
   Terug of Menu stopt de start.
-- Komt er na Blijf wachten geen antwoord, dan vraagt Pleya het opnieuw in plaats van vanzelf te starten. Telefoon, iPad
-  en Mac laten zien dat Pleya wacht, met een knop om te annuleren.
+- Mislukt de vraag of komt er na Blijf wachten geen antwoord, dan vraagt Pleya het opnieuw in plaats van vanzelf te
+  starten, ook na een herverbinding. Telefoon, iPad en Mac laten zien dat Pleya wacht, met een knop om te annuleren.
+  Offline kijken en een download op het toestel starten direct.
+- Gaat de app naar de achtergrond, dan vervalt een start die nog wacht. Op tv stopt Menu het wachten altijd.
 - Bij een serie op een zwijgende gekozen server geldt hetzelfde voor van begin af afspelen.
 - Bij Nu afspelen begint de film op de plek die het toestel kent; een nieuwere plek van een ander toestel kan dan
   verloren gaan. De melding zegt dat zelf.

@@ -6571,11 +6571,13 @@ Voorheen DEC-XXX (refresh-pogingskenmerk) in broncommentaar en contractmetadata.
 **Consequences:**
 
 - De melding noemt dat nadeel zelf. Nu afspelen gebruikt de plek die het toestel kent.
-- Komt het antwoord terwijl de melding staat, dan verdwijnt die en telt het antwoord. Op tv begint de focus op Blijf wachten. Terug of Menu stopt de start.
+- Komt het antwoord terwijl de melding staat, dan verdwijnt die en telt het antwoord. Op tv begint de focus op Blijf wachten. Terug of Menu stopt de start; op tv kan dat met Menu ook als de melding er niet staat.
 - De 5 seconden tellen per start, vanaf de druk op de knop. Bij een serie met meer bronnen telt ook het wachten op de afleveringen van de gekozen server mee.
-- Mislukt de vraag nadat de melding er stond, dan vraagt Pleya het opnieuw aan de server, hooguit eens per 5 seconden, en staat de melding er weer. Alleen Nu afspelen start zonder antwoord.
+- Alleen Nu afspelen start zonder antwoord. Mislukt de vraag, ook binnen de eerste 5 seconden, dan start Pleya niet op de plek van het toestel maar vraagt het de server opnieuw: eerst elke seconde, na de melding hooguit eens per 5 seconden. Dit volgt uit Michels keuze "Opnieuw vragen": je raakt je kijkplek alleen kwijt als je zelf Nu afspelen kiest. Elke poging gebruikt de verbinding die er dan is, ook na een herverbinding.
+- Offline kijken vraagt de server niets en start direct. Een film of aflevering die op het toestel is gedownload start direct als de vraag binnen 5 seconden mislukt. Van begin af start dan ook direct, want daar is geen kijkplek te verliezen.
+- Gaat de app naar de achtergrond, dan vervalt een start die nog wacht; terug in de app staat er niets klaar en speelt er niets vanzelf. Dat geldt ook voor een verborgen of geminimaliseerd venster op de Mac. Het bedieningspaneel, een gesprek dat binnenkomt en een ander venster ervoor stoppen niets.
 - Van begin af afspelen heeft geen kijkplek nodig, maar wacht bij een serie wel op de gekozen server. Zwijgt die, dan komt dezelfde melding met een eigen zin: Nu afspelen kan een andere server gebruiken.
 - Een wachtende start vervalt voor wat de kijker daarna kiest: een andere titel, een download, een versie, van begin af, een zender of een film vanaf de telefoon. Alleen nog een keer gewoon Afspelen op dezelfde titel verandert niets.
-- Niet veranderd: mislukt de vraag al binnen 5 seconden, dan start Pleya zoals eerst op de plek van het toestel, zonder melding. En de speler vraagt het bestand aan dezelfde server; zwijgt die nog, dan komt er geen beeld.
+- Niet veranderd: de speler vraagt het bestand aan dezelfde server; zwijgt die nog, dan komt er geen beeld.
 
-**Nog niet bewezen:** alles is getoetst met een nagebootste server. Geen toestel, geen VoiceOver of TalkBack, en `tvos.playback.silent-server` is niet gedraaid. Of dit de melding van 7 oktober (RESUME-PLAY1) verklaart, is niet bewezen.
+**Nog niet bewezen:** alles is getoetst met een nagebootste server en nagebootste app-toestanden. Of de Mac een venster dat helemaal achter een ander ligt ook als verborgen meldt, is niet geprobeerd; dan vervalt een wachtende start daar ook. Geen toestel, geen VoiceOver of TalkBack, en `tvos.playback.silent-server` is niet gedraaid. Of dit de melding van 7 oktober (RESUME-PLAY1) verklaart, is niet bewezen.

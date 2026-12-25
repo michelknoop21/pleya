@@ -1049,6 +1049,8 @@ void main() {
           }
           var over = false;
           unawaited(start.whenComplete(() => over = true));
+          // Once a server that answers unseen, once one that never does.
+          if (!asked) client.release(answer);
           await tester.pump(const Duration(hours: 1));
           expect(over, isTrue);
           expect(client.fetchCalls, 1, reason: 'nothing is asked in the background');
@@ -1058,7 +1060,7 @@ void main() {
           }
           tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
           tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-          client.release(answer);
+          if (asked) client.release(answer);
           await tester.pumpAndSettle();
           expect(question, findsNothing);
           expect(startNotices(), isEmpty);
