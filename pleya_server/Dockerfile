@@ -7,7 +7,7 @@
 # in de image, en de Intel-mediastack die de DS920+ nodig heeft (libva,
 # intel-media-driver) is op glibc een pakket en op musl een project.
 
-FROM golang:1.26.10-bookworm@sha256:632dff7351799a5a9954a48dc06670ade72ee44e8c351cdc0e5a57af2fea21af AS build
+FROM golang:1.26.12-bookworm@sha256:d82c8c8dab5c865232fec0667bc1d1e7796800739ec1cac0c9ba88dd744adeb0 AS build
 
 WORKDIR /src
 
@@ -44,7 +44,7 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
 # sleutel en eigen pins zijn; deze laag is al gepind en al vertrouwd. Alleen de
 # twee binaries en libpq gaan mee, de rest van de image niet: gemeten op
 # linux/amd64 is dat 3,4 MiB (du -sx /, 575 668 naar 579 192 KiB).
-FROM postgres:18.6-bookworm@sha256:7d2695c3aa88e792e8b3b233e7e4adb296a20412c6c0ca361e3edaaacfada108 AS pgclient
+FROM postgres:18.7-bookworm@sha256:d010eedf02d9fddccef1645e12d6ea4154b2b412606e130bc2149740613fcbc0 AS pgclient
 
 
 FROM debian:bookworm-slim@sha256:abd67ffcfa541b485a3dff59865ab629aa048a6c613e639d36e7456b0b229241

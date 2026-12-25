@@ -632,9 +632,9 @@ basis onder de build vandaan wisselt is niet reproduceerbaar.
 
 | Onderdeel | Versie | Pin |
 | --- | --- | --- |
-| Go | 1.26.10 | `golang:1.26.10-bookworm@sha256:632dff73…` |
+| Go | 1.26.12 | `golang:1.26.12-bookworm@sha256:d82c8c8d…` |
 | Runtime | Debian bookworm-slim | `debian:bookworm-slim@sha256:abd67ffc…` |
-| PostgreSQL | 18.6 | `postgres:18.6-bookworm@sha256:7d2695c3…` |
+| PostgreSQL | 18.7 | `postgres:18.7-bookworm@sha256:d010eedf…` |
 | ffmpeg en ffprobe | 5.1.9 | `ffmpeg=7:5.1.9-0+deb12u1` uit bookworm |
 | pgx | v5.10.0 | via `go.sum` |
 | golang.org/x/crypto | v0.52.0 | via `go.sum`, voor Argon2id |
