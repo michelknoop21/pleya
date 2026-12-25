@@ -10,26 +10,27 @@ document is het plan zoals het is goedgekeurd.
 
 ## Stand van het werk
 
-Stand: 25 december 2026, `main` `a59a9e071`. Niets is op een toestel of emulator gezien, er is nog
+Stand: 25 december 2026, `main` `8d497db2b`. Niets is op een toestel of emulator gezien, er is nog
 geen APK met de echte sleutel gebouwd en er is niets uitgegeven.
 
 | Punt | Stand |
 | --- | --- |
 | AN-1, AN-2, AN-3, AN-11, AN-12, AN-14 | gemerged in #805 |
 | AN-4 | gemerged in #809 |
-| AN-5 | open in #820 |
+| AN-5 | gemerged in #820; op geen toestel gezien. Of gewone tekst op breedbeeld even groot moet zijn als op Apple is een keuze voor later ([VOOR-MICHEL](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md#nu)) |
 | AN-6a (Persoon) | gemerged in #810 |
 | AN-6b (vastlopen in de speler) | gemerged in #808 |
 | AN-6c (Omlaag in Collectie) | gemerged in #812 |
-| AN-6d (Collectie op Android TV, titelmenu) | open in #818, wacht op keuze a in [VOOR-MICHEL](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md#eerst-dit) |
+| AN-6d (Collectie op Android TV, titelmenu) | open in #818; Michel koos op 25 december voor de kop die inklapt, op beide tv's |
 | AN-6e (Aanvragen beheren, Seerr-meldingen) | gemerged in #816 |
-| AN-6f (eerste inlog) | open in #817, wacht op keuze b in [VOOR-MICHEL](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md#eerst-dit) |
+| AN-6f (eerste inlog) | open in #817; Michel koos op 25 december: bij Plex nu alleen de QR-code |
 | AN-7 | gemerged in #807 |
-| AN-8 | gemerged in #814, vervolg (de telefoon hoort de ontvanger) in #819 |
+| AN-8 | gemerged in #814, vervolg (de telefoon hoort de ontvanger) in #819; op geen toestel gezien |
 | AN-9, AN-10 | gemerged in #811; volgens die PR is er nog niets uitgerold |
 | AN-13 | gemerged in #804 |
-| Fase 4 | prompt klaar, wacht op #817, #818 en #820 |
-| Fase 5 | wacht op fase 4, op de proef van Michel en op zijn keuze over de privacypagina ([VOOR-MICHEL](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md)) |
+| Korte code voor Plex op Android TV | later, aparte klus na deze uitgave (keuze van Michel, 25 december) |
+| Fase 4 | prompt klaar, wacht op #817, #818 en #824. Of de sleutel er nog is, weet Michel niet; de sessie kijkt dat na |
+| Fase 5 | wacht op fase 4, op de proef van Michel en op de uitrol van de site. De zin op de privacypagina staat in #824; twee oudere zinnen daar wachten op Michel ([VOOR-MICHEL](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md#nu)) |
 
 Twee fouten die bij dit werk opvielen maar niet van Android zijn, gingen apart: #813 (bibliotheken
 opnieuw laden) en #815 (iCloud niet op de hoofdthread), allebei A-01 en gemerged. Restpunten voor later
@@ -96,7 +97,7 @@ Alles wat moet kloppen voordat een build zin heeft. Elk punt met een test die zo
 ## Fase 4: bouwen en neerzetten (lokale sessie op de Mac)
 
 De prompt is [`android-fase-4-zonder-michel.md`](../2026-12-21-pleya-afmaken/prompts/android-fase-4-zonder-michel.md),
-te gebruiken zodra #817, #818 en #820 op `main` staan. In deze volgorde, en elke stap moet slagen voor de volgende begint:
+te gebruiken zodra #817, #818 en #824 op `main` staan. In deze volgorde, en elke stap moet slagen voor de volgende begint:
 
 1. Van de APK die nu op de NAS staat, alleen lezen: pakket-id, versiecode, processortypen,
    vingerafdruk van het certificaat en SHA-256. Staat er geen APK, of een met een testsleutel:
@@ -113,7 +114,7 @@ te gebruiken zodra #817, #818 en #820 op `main` staan. In deze volgorde, en elke
    duizendtal hoger genummerd zijn. Klopt een van de drie niet: stoppen.
 5. Op een emulator voor telefoon en voor Android TV: schoon installeren, en over de oude APK heen
    bijwerken met behoud van instellingen. Starten, bladeren met de pijltjes, een testfilm uit een
-   testbron. Geen inlog van Michel. Past de oude APK niet op het processortype van de emulator, dan
+   testbron, en de ondertitelproeven van #820 met zelfgemaakte bestanden. Geen inlog van Michel. Past de oude APK niet op het processortype van de emulator, dan
    staat het bijwerken open voor fase 5.
 6. Klaarzetten als `pleya-kandidaat-<buildnummer>.apk` naast de huidige met
    `scripts/android_apk_publish.sh` (`voorbereiden`, uploaden, `klaarzetten`; zie

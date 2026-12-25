@@ -9,39 +9,15 @@ Stand: 25 december 2026.
 
 ## Eerst dit
 
-**Drie keuzes voor Android en Apple TV.** Een ja of nee per letter is genoeg.
-
-- **a. Collectie op de tv.** Mag de kop met de grote afbeelding kleiner worden zodra je naar de titels
-  gaat? Nu is hij zo hoog dat de naam en het jaar van een titel onder de rand van het beeld vallen. Op Apple TV
-  is dat al zo. Op Android TV lees je de naam nu nog wel, maar met het nieuwe scherm uit #818 nergens
-  meer. #818 wacht daarom op je antwoord, en de Android-prompt dus ook. Advies: ja, op beide tv's.
-- **b. Inloggen bij Plex op Android TV.** Mag dat nu alleen met de QR-code? Bij je keuze van 24 december
-  stond dat je ook een code kon overtypen, maar die is er voor Plex niet. Wie geen telefoon met camera
-  heeft, kan dan op Android TV niet inloggen bij Plex; op Apple TV is dat nu al zo. Een korte code om over
-  te typen wordt een aparte klus daarna. #817 wacht op je antwoord, en de Android-prompt dus ook. Advies: ja.
-- **c. Een zin op de privacypagina.** De nieuwe Android-app kijkt zelf of er een nieuwere versie is. Mag
-  daar een zin over op de site voordat die versie voor iedereen opengaat? De pagina is Engels, dus de
-  Engelse zin komt erop; de Nederlandse staat er voor jou bij. Advies: ja.
-
-  Wat er komt te staan:
-
-  > The Android app from our download page asks pleya.app whether there is a new version. The request says only that it comes from Pleya, nothing about you, your device or your servers. As with any visit to the site, our web server's log records your IP address and the time.
-
-  In het Nederlands:
-
-  > De Android-app van onze downloadpagina vraagt pleya.app of er een nieuwe versie is. Dat verzoek zegt alleen dat het van Pleya komt, niets over jou, je toestel of je servers. Net als bij elk bezoek aan de site komen je IP-adres en het tijdstip in het logboek van onze webserver.
-
-**Eén vraag.** Heb je de sleutel waarmee de Android-versie op de downloadpagina is ondertekend nog op je
-Mac? Alleen ja of nee; stuur de sleutel of het wachtwoord nooit mee. Zonder die sleutel kan er geen
-nieuwe versie over de oude heen en moet iedereen de app verwijderen en opnieuw inloggen.
-
 **Twee prompts om te plakken.**
 
 - Nu: [bundel 2 en 3](prompts/bundel-2-en-3-zonder-michel.md). Vanaf 25 december na 04:00. Zie de eerste
   rij hieronder.
-- Nog niet: [Android](prompts/android-fase-4-zonder-michel.md). Pas als #817, #818 en #820 gemerged zijn.
-  Daarna zet jij de nieuwe versie zelf op één Android TV en één telefoon. Pas als dat goed gaat, komt hij
-  op de downloadpagina.
+- Nog niet: [Android](prompts/android-fase-4-zonder-michel.md). Pas als #817, #818 en #824 gemerged zijn.
+  Je weet niet of je de sleutel van de vorige versie nog hebt; de sessie kijkt dat na op de vaste plek in de
+  projectmap en stopt als hij er niet is of niet past. Dan hoor je wat er kan.
+  Lukt het, dan zet jij de nieuwe versie zelf op één Android TV en één telefoon. Pas als dat goed gaat, komt
+  hij op de downloadpagina.
 
 **Jouw proef na de Android-prompt.** Het eerste punt is nodig voordat de versie opengaat; de andere twee
 kun je in dezelfde ronde doen.
@@ -61,6 +37,8 @@ kun je in dezelfde ronde doen.
 | Mac-ronde zonder jou | De prompt [`bundel-2-en-3-zonder-michel.md`](prompts/bundel-2-en-3-zonder-michel.md) plakken in een sessie op je Mac; je hoeft er niet bij te blijven ([besluit van 24 december](../../DECISIONS.md#dec-xxx-altijd-testflight-en-ronde-zonder-michel)). Op zijn vroegst op 25 december na 04:00, omdat je server die nacht pas de eerste back-up van de huidige versie maakt. De sessie rolt bundel 2 uit op je echte server. Zelf een back-up maken kan ze niet; ze gebruikt de back-up die je server vannacht zelf maakte, als die geslaagd is en hooguit 24 uur oud. Daarvoor staat tijdelijk een kopie van je hele database op de testserver, voor de hersteltest; daarna haalt ze die weg. Bundel 3 komt een dag later: plak de prompt de volgende dag nog een keer. Gaat het mis nadat de database is bijgewerkt, dan stopt ze en zet ze niet zelf terug. Wat daarna op jou wacht is alleen kijken en afspelen: op de Mac tegen de testserver, de ondertitels op de Apple TV, na de uitrol de labels en het afspelen op iPhone en Apple TV, en de twee proeven met je iPhone voor de meldingen. | Bundel 2 en bundel 3 op je echte server |
 | Build 473: testtips in TestFlight | Gedaan op 24 december (volgens PR #798): de tekst van 473 is aangepast en teruggelezen voor iOS, tvOS en macOS. Je hoeft hier niets meer voor te doen. | Niets; de tekst in de repo komt mee met PR #798 |
 | Snellere meldingen | Niets, tenzij je het nu al sneller wilt. Twee verbeteringen staan op `main` en komen met bundel 3 op je server: de server scant een bibliotheek kort nadat er een videobestand bij kwam (#797), en Apple levert de melding direct af en bewaart haar een uur ([besluit](../../DECISIONS.md#dec-xxx-push-bewaartijd), #796). Tot dan scant je server op vaste tijden, standaard elke 6 uur. Wil je het eerder sneller: in Pleya Web, onder beheer bij een bibliotheek, kun je het scaninterval per bibliotheek korter zetten; de kortste keuze in de lijst is elk uur. | Bundel 3, en die wacht op bundel 2 op je echte server |
+| Privacypagina: twee zinnen die niet meer kloppen | De zin over de Android-app staat er nu, zoals je goedkeurde. Twee oudere zinnen spreken hem tegen: "We run two servers of our own" noemt de webserver van pleya.app niet, en bij "We do not" staat dat er niets naar onze eigen servers gaat behalve crashmeldingen en de relay. Mag de eerste beginnen met "Apart from the web server behind pleya.app, we run two servers of our own", en mag "the update check of the Android app" bij de uitzonderingen in de tweede? Advies: ja. | De uitrol van de site, die nodig is voordat de nieuwe Android-versie opengaat. De Android-prompt wacht er niet op |
+| Ondertitels bij breedbeeld op Android | Later, houdt niets op. Bij een breedbeeldfilm (2,39:1) zijn gewone ondertitels op Android TV ongeveer een kwart kleiner dan op Apple TV; op een gedraaide telefoon scheelt het ongeveer 7%. Even groot maken op tv en gedraaide telefoon? Advies: ja, maar niet op een telefoon rechtop. De Android-sessie maakt er beelden van. | Een kleine aanpassing na de uitgave |
 | Build 471 | Apple TV: slaaptest van de inlog. iPhone: opnieuw inloggen bij Pleya Server en kijken of het blijft. | Bevestiging dat de inlog-fix op toestellen werkt |
 | PLR6-proef | Op de Apple TV, met een aflevering van Plex of Jellyfin (Pleya Server levert geen intromarkers): speler open, paneel open, wachten tot Intro overslaan verschijnt, dan Menu. Goed: Menu sluit het paneel. Fout: het paneel blijft staan. Eén regel terug is genoeg, bij fout graag met het lognummer. | Of PLR6 al opgelost is met #439, of een eigen onderzoek vraagt |
 | Cloudflare | Controleren dat `/pleya/v1/*` op `web.pleya.app` langs geen inlogpoort (Access) gaat. | Zekerheid dat inlogverversing via `web.pleya.app` niet door een poort wordt omgeleid (zie [`STATUS.md`](../../../STATUS.md), open bij Michel) |
@@ -104,7 +82,7 @@ builds en, na een geslaagde testronde en een geverifieerde back-up, productie.
 | 2. Gegevens van Pleya Server in de app, en de ondertitelgrootte | **Loopt** (24 december; de stand hieronder komt uit PR #798 van je Mac-sessie, die nog open staat). Gedaan: de ronde staat vast op `45867a77`, met #777, #780, #782, #788, #791 en #774. De testserver is bijgewerkt naar bundel 2 en groen, de kleine terugweg is daar geoefend en het laden van de back-up is nagerekend. De metadataronde op de testserver is klaar. Build 473 staat in TestFlight voor iPhone, Apple TV en Mac. Nog open: bundel 2 op je echte server. De proef met een kopie van je echte database is op jouw verzoek overgeslagen, en daarom is de uitrol op je echte server niet gedaan. Ook open: kijken op de Mac tegen de testserver, de vergelijking met Plex, de ondertitels op de Apple TV en de toestelcontroles. Niets daarvan is op een toestel bekeken. | [`bundel-2-server-pariteit.md`](prompts/bundel-2-server-pariteit.md) | Voor de uitrol op je echte server: een nieuwe back-up maken en de hersteltest starten. Ja of nee: mag een kopie van die back-up naar de testserver (bij nee gaat de echte server niet mee), en mag de echte server bijgewerkt worden. Gaat de uitrol mis nadat de database is bijgewerkt, dan stopt de sessie en vraagt ze het jou. Als je de vergelijking met Plex wilt, zet je zelf een bestand met je Plex-token klaar; de sessie vraagt er niet om. Vóór de uitrol kijken op de Mac tegen de testserver (labels, welke server voorgeselecteerd staat, of een aflevering op beide servers als dezelfde getoond wordt); je logt daar zelf in bij Plex en haalt die verbinding daarna weg, en je markeert niets en speelt niets af van Plex. Op de Apple TV kijken naar ondertitels. Na de uitrol alleen kijken: de labels op iPhone en Apple TV en één 4K-film op de Apple TV. Na de uitrol ook: uit elke bibliotheek één titel starten en één titel in een lagere kwaliteit. Mogelijk, vóór of na de uitrol, een ja of nee over de instelling van de mediamappen of de ruimte op de schijf van de omzetmap. |
 | 3. Snellere meldingen van Pleya Server | #796 en #797 zijn gemerged (24 december) en nergens uitgerold. De prompt staat klaar. Plakken zodra bundel 2 op je echte server staat; de sessie controleert dat zelf en stopt anders. Geen nieuwe app-build en geen wijziging van de database. | [`bundel-3-snelle-meldingen.md`](prompts/bundel-3-snelle-meldingen.md) | Op je echte server een back-up maken en de hersteltest starten. Ja of nee: mag de echte server bijgewerkt worden; mogelijk ook wat je wilt als de NAS te weinig mappen tegelijk mag bewaken. Daarna zelf één nieuw videobestand in een bibliotheek zetten en zeggen wanneer de melding op je iPhone kwam, met of zonder titel en poster. En nog een keer met je iPhone een paar minuten in vliegtuigstand. |
 | 2 en 3 zonder jou | Nieuw op 24 december. De sessie slaat over waar ze jou voor nodig heeft en rolt bundel 2 uit op je echte server, op de nachtelijke back-up; bundel 3 volgt in een tweede ronde na de volgende nacht. Je ja daarvoor is vooraf gegeven ([besluit](../../DECISIONS.md#dec-xxx-altijd-testflight-en-ronde-zonder-michel)). De voorwaarden uit de prompts van bundel 2 en 3 blijven gelden. | [`bundel-2-en-3-zonder-michel.md`](prompts/bundel-2-en-3-zonder-michel.md) | De prompt plakken, en de volgende dag nog een keer voor bundel 3. Daarna, wanneer het je uitkomt: kijken op de Mac tegen de testserver, de ondertitels op de Apple TV, kijken en afspelen na de uitrol op iPhone en Apple TV, en de twee proeven met je iPhone voor de meldingen. |
-| Android, fase 4 | Nieuw op 25 december. Nog niet plakken: eerst moeten #817, #818 en #820 gemerged zijn. De sessie bouwt de app, proeft hem op een nagebootste telefoon en tv en zet hem klaar naast de versie die er nu staat. Niemand krijgt een melding en de downloadknop verandert niet. | [`android-fase-4-zonder-michel.md`](prompts/android-fase-4-zonder-michel.md) | De prompt plakken zodra die drie gemerged zijn. Daarna de nieuwe versie over de oude heen zetten op één Android TV en één telefoon, en de [korte proef](#eerst-dit) hierboven doen. |
+| Android, fase 4 | Nieuw op 25 december. Nog niet plakken: eerst moeten #817, #818 en #824 gemerged zijn. De sessie bouwt de app, proeft hem op een nagebootste telefoon en tv en zet hem klaar naast de versie die er nu staat. Niemand krijgt een melding en de downloadknop verandert niet. | [`android-fase-4-zonder-michel.md`](prompts/android-fase-4-zonder-michel.md) | De prompt plakken zodra die drie gemerged zijn. Daarna de nieuwe versie over de oude heen zetten op één Android TV en één telefoon, en de [korte proef](#eerst-dit) hierboven doen. |
 
 De toestelcontroles van bundel 1 (iPhone, iPad, Apple TV en Mac) hoeven niet meteen. Ze staan in de
 [lijst voor de acceptatieronde](../../unified-2026-closure.md#toestelcontroles-bundel-1).

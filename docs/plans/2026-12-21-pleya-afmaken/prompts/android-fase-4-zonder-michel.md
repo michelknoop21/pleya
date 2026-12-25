@@ -1,7 +1,7 @@
 # Android fase 4 zonder jou: de nieuwe versie bouwen en klaarzetten
 
-**Gebruik deze prompt pas als #817, #818 en #820 op `main` staan.** #819 staat er al op. De sessie
-controleert ze alle vier en stopt als er een ontbreekt.
+**Gebruik deze prompt pas als #817, #818 en #824 op `main` staan.** #819, #820 en #821 staan er al op. De
+sessie controleert dat en stopt als er een ontbreekt.
 
 De sessie bouwt één Android-app voor tv, telefoon en tablet, probeert hem op een nagebootste telefoon en
 tv, en zet hem klaar naast de versie die nu op je downloadpagina staat. Ze zet hem niet open: de knop op
@@ -12,8 +12,9 @@ ontgrendeld en plak alles onder de lijn in een nieuwe Claude Code-sessie in je P
 
 Wat je vooraf moet weten:
 
-1. **Alles hangt aan de sleutel waarmee de vorige versie is ondertekend.** Staat die niet op je Mac, of
-   is het een andere, dan stopt de sessie. Ze maakt nooit een nieuwe. Met een andere sleutel moet
+1. **Alles hangt aan de sleutel waarmee de vorige versie is ondertekend.** Je weet niet of je die nog
+   hebt; dat hoeft ook niet. De sessie kijkt alleen op de vaste plek in de projectmap. Staat hij daar niet,
+   of is het een andere, dan stopt ze en zegt ze dat. Ze maakt nooit een nieuwe. Met een andere sleutel moet
    iedereen de app verwijderen en opnieuw inloggen.
 2. **De nieuwe versie is te vinden voor wie de naam raadt.** Ze staat dan al op de server, maar nergens
    op de pagina en zonder melding.
@@ -34,8 +35,9 @@ counter" en "Android version file").
 
 - De stappen gaan op volgorde. Mislukt er een, dan stop je, zet je niets klaar en schrijf je op wat er
   misging. Alleen bij stap 5 en 6 staat erbij wat open mag blijven.
-- **Maak nooit een nieuwe sleutel** en wijzig de bestaande niet. Zoek niet in mijn thuismap, sleutelhanger
-  of wachtwoordkluis.
+- **Maak nooit een nieuwe sleutel** en wijzig de bestaande niet. Ik weet niet of hij er
+  nog is. Kijk alleen waar het project hem zelf aanwijst (stap 3). Doorzoek niet de rest van mijn Mac, ook
+  mijn thuismap, sleutelhanger, wachtwoordkluis en back-ups niet.
 - Wachtwoorden, de inhoud van `key.properties` en de plek van het sleutelbestand komen nooit in chat,
   uitvoer, log, commit of verslag. Zet nooit `set -x` aan.
 - Geen netwerkadressen, geen mapnamen uit de downloadmap op de NAS en geen toestelnamen in het verslag.
@@ -58,8 +60,8 @@ counter" en "Android version file").
 
 1. `git remote -v`. Zoek de remote die naar `github.com/michelknoop21/pleya` wijst; `origin` kan op deze
    Mac een andere server zijn. Haal `main` van die remote op.
-2. `gh pr view <nr> --repo michelknoop21/pleya --json state,mergeCommit` voor 817, 818, 819 en 820. Alle
-   vier moeten `MERGED` zijn, en elke mergecommit moet in `main` zitten (`git merge-base --is-ancestor`).
+2. `gh pr view <nr> --repo michelknoop21/pleya --json state,mergeCommit` voor 817, 818, 819, 820
+   en 824. Alle vijf moeten `MERGED` zijn, en elke mergecommit moet in `main` zitten (`git merge-base --is-ancestor`).
    Zo niet: stop en zeg welke ontbreekt.
 3. Neem de kop van `main` als vaste sha voor de hele ronde en schrijf hem op. Kijk met
    `gh run list --repo michelknoop21/pleya --commit <sha>` of de controles groen zijn, en in de run van
@@ -91,8 +93,9 @@ counter" en "Android version file").
 
 ## 3. De sleutel
 
-1. Zoek `android/key.properties` alleen in de worktrees van dit project (`git worktree list`). Staat het
-   in geen enkele: stop, en zet als eerste in het verslag dat de sleutel ontbreekt.
+1. Kijk of `android/key.properties` bestaat in de worktrees van dit project (`git worktree list`), en
+   nergens anders. Toon de inhoud nooit, ook niet met `cat`, `grep` of een leestool. Staat het in geen
+   enkele: stop, zie punt 5.
 2. Vraag de vingerafdruk van de sleutel op. Dit toont geen wachtwoord en geen pad:
 
    ```bash
@@ -101,7 +104,11 @@ counter" en "Android version file").
    path = os.path.abspath(sys.argv[1])
    pairs = (line.split("=", 1) for line in open(path) if "=" in line and not line.lstrip().startswith("#"))
    v = {key.strip(): value.strip() for key, value in pairs}
+   if not all(v.get(name) for name in ("storeFile", "storePassword", "keyAlias", "keyPassword")):
+       sys.exit("STOP: key.properties is niet volledig ingevuld")
    store = os.path.join(os.path.dirname(path), "app", v["storeFile"])
+   if not os.path.isfile(store):
+       sys.exit("STOP: het sleutelbestand waar key.properties naar wijst bestaat niet")
    key = subprocess.run(
        ["keytool", "-exportcert", "-rfc", "-keystore", store, "-alias", v["keyAlias"], "-storepass:env", "PW"],
        env={**os.environ, "PW": v["storePassword"]}, capture_output=True, text=True)
@@ -113,11 +120,22 @@ counter" en "Android version file").
    ```
 
 3. Vergelijk met de vingerafdruk uit stap 2; dubbele punten en hoofdletters maken niet uit. Niet
-   gelijk, of gaat het bestand niet open: **stop**. Bouw niets en maak geen andere sleutel.
+   gelijk, of komt er `STOP` uit: **stop**, zie punt 5.
 4. Staat `key.properties` in een andere worktree dan die waarin je bouwt, zet er dan een symlink naar
    toe. Is `storeFile` geen absoluut pad, dan geldt het vanaf `android/app` en heeft ook het
    sleutelbestand daar een symlink nodig. Haal ze na de build weg. Controleer met `git status` dat git
    ze niet meeneemt.
+
+5. **Stoppen vanwege de sleutel.** Bouw niets, maak geen andere sleutel en zoek niet verder. Schrijf het
+   korte verslag van stap 8, met bovenaan precies één van deze regels, en zeg hetzelfde in je eindbericht:
+   - "De sleutel ontbreekt: er staat geen `key.properties` in de projectmap."
+   - "De sleutel ontbreekt: `key.properties` is er, maar het sleutelbestand niet."
+   - "De sleutel is er, maar gaat niet open met deze gegevens" (ook als `key.properties` niet volledig is).
+   - "De sleutel past niet bij de versie op de downloadpagina."
+
+   Zet erbij wat ik kan doen: het `.jks`- of `.keystore`-bestand en `key.properties` zelf zoeken op een
+   oudere computer of in een back-up, ze op de vaste plek zetten en deze prompt opnieuw plakken. Lukt dat
+   niet, dan is een nieuwe sleutel mijn keuze, want dan moet iedereen de app verwijderen en opnieuw inloggen.
 
 ## 4. Bouwen en controleren
 
@@ -182,19 +200,21 @@ blijft dat deel open; schrijf op welk deel en waarom.
    proef en zet niets klaar.
 4. Schrijf dat nummer in elke opdracht voluit. Alleen `adb devices` draai je zonder nummer.
 
-**Testbron.** Gebruik de nepserver van Pleya Verify, niet mijn servers. Hij onthoudt de inlog alleen
-zolang hij draait, dus laat hem de hele proef aan:
+**Testbron.** Gebruik de nepserver van Pleya Verify, niet mijn servers, en alleen testbestanden die je hier
+zelf maakt; gebruik nooit een film of ondertitel van mij. De nepserver onthoudt de inlog alleen zolang hij
+draait, dus laat hem de hele proef aan.
+
+Zet de twee bestanden uit de [bijlage](#bijlage-bestanden-voor-de-proef) in `<werkmap>/proef` en draai:
 
 ```bash
+python3 <werkmap>/proef/ondertitels.py <werkmap>/proef
 cd pleya_verify/fixture_server && dart pub get
-tail -f /dev/null | dart run bin/serve.dart --port 18099 > <werkmap>/nepserver.json
+dart run --packages=.dart_tool/package_config.json <werkmap>/proef/nepserver.dart <werkmap>/proef
 ```
 
-Laat hem in de achtergrond lopen. In `nepserver.json` staat het `controlToken`. Vul de server één keer:
-
-```bash
-curl -X POST -H "Authorization: Bearer <controlToken>" -d '{"fixture":"catalog.mixed.v1"}' http://127.0.0.1:18099/__verify/seed
-```
+Laat de laatste opdracht in de achtergrond lopen; goed is "klaar op poort 18099". De server heeft dan de
+bibliotheken Movies en Shows, en Ondertitels met zes proeffilms van een minuut. Ontbreekt ffmpeg of lukt het
+maken niet, installeer dan niets: de server start ook zonder die films en punt 7 hieronder blijft open.
 
 **Inloggen, in deze volgorde.** Het eerste scherm biedt alleen Plex en Jellyfin; Pleya Server voeg je
 daarna toe. Vanaf de emulator is de Mac `10.0.2.2`. De app kan in het Engels staan.
@@ -230,6 +250,27 @@ bijwerken. Lukt het toevoegen in de nieuwe app niet, dan is dat een fout: stop.
 5. **Geen melding.** Er staat nog geen versiebestand op de site, dus er mag geen melding van een nieuwe
    versie komen.
 6. **Beelden.** Opdracht H; bekijk ze zelf.
+7. **Ondertitels (#820)**, met de films uit de bibliotheek Ondertitels. Op tv alle punten, op de telefoon
+   a tot en met d. Laat ExoPlayer als speler en het beeld op 100% staan. De grootte en ASS-overschrijving
+   staan onder Instellingen, Ondertitelstijl; op tv onder Taal en ondertitels. Klein is 30, normaal 38 en
+   groot 48. Kies het spoor in de speler en begin elke film vooraan. Maak een beeld zodra de knoppen weg zijn
+   en meet de hoogte van de hoofdletter H in pixels.
+   - a. **Omgezette tekst.** Zet de grootte op 48 vóór het starten. `Proef ass`, spoor Omgezet: meteen groot,
+     zonder iets aan te passen. Daarna `Proef ass-volgende`: ook meteen groot. Herhaal met 30.
+   - b. **Eigen stijl bij No.** ASS-overschrijving op No. `Proef ass`, spoor Eigen stijl: "Hamburg Eigen" en
+     "Bord" blijven even groot bij 30, 38 en 48, bij de start en na een wijziging tijdens het kijken.
+   - c. **Eigen stijl bij Force.** ASS-overschrijving op Force en de film opnieuw starten: "Hamburg Eigen"
+     volgt de grootte, "Bord" heeft een vaste plek en blijft gelijk. Zet hem daarna terug op No.
+   - d. **Wisselen.** Bij No en 48 in `Proef ass` van Omgezet naar Eigen stijl en terug: alleen Omgezet is groot.
+   - e. **Gewone tekst.** `Proef srt-169` en `Proef srt-239` bij dezelfde grootte, elk met een beeld. Op tv is
+     de tekst bij 239 naar verwachting ongeveer een kwart kleiner. Dat is geen fout: ik kies later of het
+     anders moet. Noteer de twee maten.
+   - f. **Plaatjes (PGS).** `Proef pgs-169` en `Proef pgs-239` tonen een wit vierkant. Meet breedte en hoogte.
+     Bij 169 zijn die gelijk. Is het bij 239 minder hoog dan breed, dan drukt de speler het plat; dat
+     vermoeden we en is nog niet gemeten. Noteer de verhouding.
+
+   Klopt a, b, c of d niet, of is het vierkant plat, zet dat dan bovenaan in het verslag. Het klaarzetten
+   mag dan doorgaan. Komen er helemaal geen ondertitels in beeld of loopt de speler vast, dan stop je.
 
 De opdrachten voor de **telefoon**:
 
@@ -293,10 +334,13 @@ wat goed is:
    hetzelfde account. Op de telefoon: Mijn Pleya, Afstandsbediening. Goed: de Apple TV staat binnen tien
    seconden in de lijst, verbinden lukt en een paar knoppen doen wat ze zeggen. Blijft de lijst leeg:
    Handmatige verbinding met `<ip-adres van de Apple TV>:48632`; zonder de poort werkt het niet. Werkt dat wel, dan ligt het aan het zoeken.
-3. De grootte van ondertitels (#820), op de tv en de telefoon. Film met ondertitels starten, de grootte op
+3. De grootte van ondertitels (#820), op de tv en de telefoon. De emulator beantwoordt al veel (stap 5, punt
+   7); dit is de controle met een echte film. Film met ondertitels starten, de grootte op
    Groot zetten, stoppen, en een andere film met ondertitels starten. Goed: die staan meteen groot. Doe het
-   ook met een film met opgemaakte ondertitels (ASS); een bord of naam met een vaste plek in beeld mag even
-   groot blijven.
+   ook met een film met opgemaakte ondertitels (ASS); die met een eigen
+   stijl blijft even groot, tenzij ASS-overschrijving op Force staat. Niet op de emulator geproefd en dus ook
+   open: overschakelen naar mpv als ExoPlayer een film niet aankan, een los `.ass`-bestand, VobSub, en een
+   film die een server omzet naar lagere kwaliteit.
 4. Een persoon met meer dan 200 titels op een trage Android TV: blijft het scherm vlot?
 5. Zoeken op Android TV: komt Omlaag vanuit het zoekveld bij de resultaten?
 6. Spelerpaneel op een zwak tv-kastje: hapert het openen?
@@ -343,8 +387,9 @@ niets klaar.
    `check_release_apk.sh`, de SHA-256 van de kandidaat, per emulator wat werkte en wat niet, en een paar
    beelden. Bovenaan staat "Open, wacht op Michel".
 2. Zet daaronder wat er na mijn proef nog moet gebeuren (fase 5 van het plan), zonder het te doen:
-   - mijn keuze over de zin op de privacypagina, en bij ja de Engelse zin op de
-     site; de tekst staat in `docs/plans/2026-12-21-pleya-afmaken/VOOR-MICHEL.md`;
+   - mijn antwoord over twee oudere zinnen op de privacypagina, als dat er nog niet is; zie
+     `docs/plans/2026-12-21-pleya-afmaken/VOOR-MICHEL.md`. De zin over deze app staat er al in (#824) en gaat
+     mee met de uitrol hieronder;
    - de site eenmalig opnieuw uitrollen met `website/deploy-nas.sh`, vóór het eerste openzetten. Een 404
      op `pleya.app/android-version.json` bewijst niets, want die komt voor en na de uitrol. Kijk of de
      regel er staat: `ssh synology 'export PATH=$PATH:/usr/local/bin; docker exec pleya grep -c android-version.json /etc/nginx/conf.d/default.conf'`;
@@ -364,3 +409,104 @@ niets klaar.
 
 Maak duidelijk wat je zelf gezien hebt, wat alleen een script controleerde en wat niet gecontroleerd kon
 worden. Merge niets. Schrijf in het Nederlands, kort en in gewone taal.
+
+## Bijlage: bestanden voor de proef
+
+`<werkmap>/proef/ondertitels.py` maakt de testfilms, met alleen Python en ffmpeg:
+
+```python
+import os, struct, subprocess, sys
+
+out = sys.argv[1]
+os.makedirs(out, exist_ok=True)
+path = lambda name: os.path.join(out, name)
+
+def write(name, data):
+    with open(path(name), "wb") as f:
+        f.write(data if isinstance(data, bytes) else data.encode())
+
+write("tekst.srt", "1\n00:00:00,500 --> 00:00:59,000\nHamburg Omgezet\n")
+write("eigen.ass", """[Script Info]
+ScriptType: v4.00+
+PlayResX: 1920
+PlayResY: 1080
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Eigen,Arial,70,&H0000FFFF,&H0000FFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,3,0,2,40,40,60,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.50,0:00:59.00,Eigen,,0,0,0,,Hamburg Eigen
+Dialogue: 0,0:00:00.50,0:00:59.00,Eigen,,0,0,0,,{\\pos(960,300)}Bord
+""")
+
+# PGS: een wit open vierkant van 200 bij 200 op een vlak van 1920x1080.
+def run(n, colour):
+    if colour:
+        return bytes([0, 0x80 | n, colour]) if n < 64 else bytes([0, 0xC0 | n >> 8, n & 255, colour])
+    return bytes([0, n]) if n < 64 else bytes([0, 0x40 | n >> 8, n & 255])
+
+rows = [run(200, 1) if y < 20 or y >= 180 else run(20, 1) + run(160, 0) + run(20, 1) for y in range(200)]
+rle = b"".join(row + b"\0\0" for row in rows)
+
+def segment(ms, kind, body):
+    return b"PG" + struct.pack(">IIBH", ms * 90, 0, kind, len(body)) + body
+
+def screen(ms, number, shown):
+    head = struct.pack(">HHBHBBBB", 1920, 1080, 0x10, number, 0x80 if shown else 0, 0, 0, 1 if shown else 0)
+    place = struct.pack(">HBBHH", 0, 0, 0, 860, 500)
+    data = segment(ms, 0x16, head + (place if shown else b""))
+    data += segment(ms, 0x17, struct.pack(">BBHHHH", 1, 0, 860, 500, 200, 200))
+    if shown:
+        data += segment(ms, 0x14, bytes([0, 0, 1, 235, 128, 128, 255]))
+        data += segment(ms, 0x15, struct.pack(">HBB", 0, 0, 0xC0) + (len(rle) + 4).to_bytes(3, "big")
+                        + struct.pack(">HH", 200, 200) + rle)
+    return data + segment(ms, 0x80, b"")
+
+write("vierkant.sup", screen(500, 0, True) + screen(59000, 1, False))
+
+def film(name, height, subs):
+    cmd = ["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", f"color=c=0x404040:s=1920x{height}:r=24:d=60"]
+    for source, _, _ in subs:
+        cmd += ["-i", path(source)]
+    cmd += ["-map", "0:v"]
+    for i, (_, codec, title) in enumerate(subs):
+        cmd += ["-map", f"{i + 1}:s", f"-c:s:{i}", codec, f"-metadata:s:s:{i}", f"title={title}"]
+    cmd += ["-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", path(name + ".mkv")]
+    subprocess.run(cmd, check=True)
+
+film("ass", 1080, [("tekst.srt", "ass", "Omgezet"), ("eigen.ass", "copy", "Eigen stijl")])
+film("ass-volgende", 1080, [("tekst.srt", "ass", "Omgezet")])
+film("srt-169", 1080, [("tekst.srt", "srt", "Tekst")])
+film("srt-239", 804, [("tekst.srt", "srt", "Tekst")])
+film("pgs-169", 1080, [("vierkant.sup", "copy", "Vierkant")])
+film("pgs-239", 804, [("vierkant.sup", "copy", "Vierkant")])
+```
+
+`<werkmap>/proef/nepserver.dart` start de nepserver met die films erbij:
+
+```dart
+import 'dart:io';
+
+import 'package:pleya_verify_fixture_server/http_adapter.dart';
+import 'package:pleya_verify_fixture_server/named_fixtures.dart';
+import 'package:pleya_verify_fixture_server/pleya_fake_server.dart';
+
+Future<void> main(List<String> args) async {
+  final server = PleyaFakeServer(setupRequired: true);
+  applyNamedFixture(server, 'catalog.mixed.v1');
+  final films = [
+    for (final naam in ['ass', 'ass-volgende', 'srt-169', 'srt-239', 'pgs-169', 'pgs-239'])
+      if (File('${args.first}/$naam.mkv').existsSync()) naam,
+  ];
+  server.addLibrary(id: 'ondertitels', title: 'Ondertitels', kind: 'movies', itemCount: films.length);
+  for (final film in films) {
+    server.addItem(id: film, kind: 'movie', title: 'Proef $film', libraryId: 'ondertitels', year: 2026, durationMs: 60000);
+    server.versionBytes['$film-v1'] = File('${args.first}/$film.mkv').readAsBytesSync();
+  }
+  final adapter = FixtureHttpServer(server: server, controlToken: FixtureHttpServer.generateControlToken());
+  await adapter.start(port: 18099);
+  stdout.writeln('klaar op poort ${adapter.port}');
+}
+```
