@@ -28,8 +28,7 @@ Die tests zijn niet bewaard; de bouwer maakt ze opnieuw als blijvende test.
 ## Tellingen
 
 Zoals gelezen op 24 december 2026, voor er iets gebouwd was. De rijen hieronder zijn
-sindsdien bijgewerkt, behalve de twee rijen T2 (Collectie). Daarin is Omlaag niet meer kapot: dat is op beide
-tv's hersteld in AN-6c (#812). De rest van T2 volgt met AN-6d (#818), die de rijen zelf bijwerkt.
+sindsdien bijgewerkt, ook T2 (Collectie), met AN-6c (#812) en AN-6d (#818).
 
 | Oordeel | Android TV | Telefoon en tablet | Techniek | Samen |
 | --- | --- | --- | --- | --- |
@@ -45,7 +44,7 @@ tv's hersteld in AN-6c (#812). De rest van T2 volgt met AN-6d (#818), die de rij
 | Nr | Scherm | Apple TV | Android TV | Waar | Oordeel | Nodig |
 | --- | --- | --- | --- | --- | --- | --- |
 | T1 | Persoon | `TvPersonScreen`, met titelmenu | hetzelfde scherm, met Volledige tv-kaarten, de Nieuw-markering en het aantal ongezien | `actor_media_screen.dart` | gedaan in AN-6a (PR #810) | toestelcontrole op beide tv's |
-| T2 | Collectie | `TvCollectionScreen`, met titelmenu | hetzelfde scherm, met downloaden, synchronisatieregel, Volledige tv-kaarten, de Nieuw-markering en het aantal ongezien | `collection_detail_screen.dart` | AN-6c gedaan (PR #812); AN-6d in PR #818, wacht op akkoord voor de inklappende kop | toestelcontrole op beide tv's |
+| T2 | Collectie | `TvCollectionScreen`, met titelmenu | hetzelfde scherm, met downloaden, synchronisatieregel, Volledige tv-kaarten, de Nieuw-markering en het aantal ongezien | `collection_detail_screen.dart` | AN-6c gedaan (PR #812); AN-6d in PR #818, met de inklappende kop | toestelcontrole op beide tv's |
 | T3 | Eerste inlog | `TvAuthView`, twee rijen en QR | twee kolommen, met extra knop Gebruik browser | `auth_screen.dart:264,453,510,558` | Android moet mee | poort naar `isTV`; de knop Gebruik browser vervalt (K1) |
 | T4 | Speler: hoofdstuk- of wachtrijstrook met Intro overslaan | focus blijft op de strook, Rechts gaat naar de knop en een pijl brengt je terug | hetzelfde | `markers.dart:101,113,287,296`, `navigation.dart:65,69`, `desktop_video_controls.dart:920,1031,1066,1068,1213`, `player_corner_offset.dart:64,136`, `video_controls.dart:1100`, `video_player_screen.dart:646` | gedaan in AN-6b (PR #808) | toestelcontrole op beide tv's |
 | T5 | Speler: balk tijdens pauze | blijft staan | verdwijnt na de gewone wachttijd | `video_controls.dart:715` | ontwerpkeuze | K5 |
@@ -76,7 +75,7 @@ Persoon en Collectie (K10).
 | Nr | Pijltjes | Bestaande tests | Risico |
 | --- | --- | --- | --- |
 | T1 | Proef op 960 x 540: Omlaag, Rechts en Omlaag lopen goed door het raster. Sinds AN-6a staat de focus na het laden op de eerste titel en opent OK ingedrukt houden het titelmenu | `test/screens/tv/tv_person_focus_test.dart` (afstandsbediening, beide maten) | Lijstweergave en dichtheid vervallen, met akkoord (K10); verder niets verloren. Geen tvOS-kanaal |
-| T2 | Omlaag vanaf elke knop bereikt de titels (AN-6c). Sinds AN-6d opent OK ingedrukt houden het volledige titelmenu en zijn alle knoppen met Links en Rechts te bereiken | `test/screens/tv/tv_collection_focus_test.dart`, `test/screens/tv/tv_collection_menu_test.dart` (afstandsbediening, beide maten) | Lijstweergave en dichtheid vervallen, met akkoord (K10). De kop klapt op beide tv's in zodra de focus in de titels staat; naam, jaar en poster staan dan in elke rij heel in beeld. Vormkeuze, alleen met akkoord van Michel. Geen tvOS-kanaal |
+| T2 | Omlaag vanaf elke knop bereikt de titels (AN-6c). Sinds AN-6d opent OK ingedrukt houden het volledige titelmenu en zijn alle knoppen met Links en Rechts te bereiken | `test/screens/tv/tv_collection_focus_test.dart`, `test/screens/tv/tv_collection_menu_test.dart` (afstandsbediening, beide maten) | Lijstweergave en dichtheid vervallen, met akkoord (K10). De kop klapt op beide tv's in zodra de focus in de titels staat; naam, jaar en poster staan dan in elke rij heel in beeld. Op Android TV begint de focus op Afspelen en sluit Terug het scherm, zoals op Apple TV. Akkoord van Michel op 25 december 2026 (DEC-230). Geen tvOS-kanaal |
 | T3 | werkt in beide vormen | `test/screens/auth_screen_test.dart`, `test/screens/tv/tv_auth_view_test.dart`, `test/focus/secondary_action_focus_evidence_test.dart` | geen tvOS-kanaal. Proef: past op 960 x 540, maar loopt 65 pixels over bij tekstgrootte 1,3 |
 | T4 | Proef, beide tv's: staat de focus op de knop, dan zet Links, Omhoog of Rechts hem op de spelerlaag (`_releaseSkipMarkerFocus`, `markers.dart:301`). OK en alle pijlen doen dan niets; alleen Terug werkt nog. Direct op OK drukken gaat goed. **Apple TV heeft deze fout nu ook** | `test/widgets/video_controls/tv_skip_focus_test.dart`, alleen Apple TV en zonder deze terugweg; twee van de tien gevallen falen in Android TV-stand | alleen de poorten omzetten maakt de fout zeldzamer, niet weg. `desktop_video_controls.dart:920` moet mee: zonder die maat eindigt de knop op 960 x 540 twee punten boven de tijdlijn (gemeten in de review) |
 
@@ -271,9 +270,12 @@ bleef hij staan. Haalt de kijker de balk terug, dan is de knop er weer zolang de
 
 Vastgelegd in [DEC-230 (Android, vier keuzes)](../../DECISIONS.md#dec-xxx-android-vier-keuzes).
 
-Op 25 december 2026 wachten er weer twee onderdelen van de bouwlijst op Michel, met de vragen in
+Op 25 december 2026 lagen er weer twee onderdelen van de bouwlijst bij Michel, met de vragen in
 [VOOR-MICHEL](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md#eerst-dit): AN-6d op de hoge kop van Collectie, omdat de naam van een
 titel op Android TV anders nergens te lezen is, en AN-6f op inloggen bij Plex met alleen een QR-code.
+
+AN-6d is dezelfde dag beantwoord met "Ja, op beide tv's": de kop van Collectie klapt in zodra je in de
+titels staat. Zie de aanvulling bij punt 4 van DEC-230.
 
 | Nr | Vraag | Antwoord | Gevolg |
 | --- | --- | --- | --- |
