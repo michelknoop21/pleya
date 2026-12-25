@@ -1086,7 +1086,13 @@ void main() {
       final p = open('p1');
       await p.load();
       await pumpEventQueue();
-      final own = (await DiscoverSnapshotStore('p1').load())!;
+      // The save is not awaited by the load, and encodes in another isolate.
+      DiscoverSnapshot? stored;
+      for (var i = 0; i < 200 && stored == null; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        stored = await DiscoverSnapshotStore('p1').load();
+      }
+      final own = stored!;
       expect(own.onDeck.single.id, 'a');
       expect(own.libraries.single.globalKey, 'server_1:main');
       expect(await DiscoverSnapshotStore('p2').load(), isNull);
@@ -1226,7 +1232,7 @@ void main() {
       final p = open('p1');
       aggregation.onDeckGate = () async => current = false;
       await p.load();
-      await pumpEventQueue();
+      await Future<void>.delayed(const Duration(milliseconds: 500)); // room for the save's isolate
       expect((await DiscoverSnapshotStore('p1').load())!.onDeck.first.id, 'deck-main');
     });
   });
