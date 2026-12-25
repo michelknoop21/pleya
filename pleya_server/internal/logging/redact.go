@@ -41,6 +41,8 @@ func Redact(message string) string {
 	out = embyTokenHeader.ReplaceAllStringFunc(out, maskEmbyToken)
 	out = mediaBrowserTokenHeader.ReplaceAllString(out, `Token="[REDACTED]"`)
 
+	out = plexPinID.ReplaceAllString(out, "${1}[REDACTED]")
+
 	out = replaceValue(secretQueryParam, out, "[REDACTED]")
 	out = replaceValue(secretQuotedField, out, `[REDACTED]"`)
 	out = replaceValue(schemeCredential, out, "[REDACTED]")
@@ -78,6 +80,10 @@ var (
 	quickConnectSecretQueryParam = regexp.MustCompile(`(?i)secret=[^&#\s]+`)
 	embyTokenHeader              = regexp.MustCompile(`(?i)X-Emby-Token[:=]\s*[^,;&#\s"]+`)
 	mediaBrowserTokenHeader      = regexp.MustCompile(`(?i)Token="[^"]+"`)
+
+	// Het nummer van een inlogpin bij plex.tv. Zolang de pin openstaat wordt
+	// daarmee de token opgehaald.
+	plexPinID = regexp.MustCompile(`(?i)(/api/v2/pins/)\d+`)
 
 	secretQueryParam  = regexp.MustCompile(`(?i)` + notWordBefore + `((?:` + secretNames + `)\s*=\s*)([^&#\s"\\]+)`)
 	secretQuotedField = regexp.MustCompile(`(?i)` + notWordBefore + `((?:` + secretNames + `)\s*=\s*")([^"]*)"`)

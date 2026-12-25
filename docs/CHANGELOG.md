@@ -15,7 +15,8 @@ Roadmap A-27, branch `claude/tv-plex-korte-code`, DEC-XXX (korte Plex-code op tv
   breken af. In die gevallen meldt Pleya het account af bij Plex, tenzij het al op deze tv staat.
 - Een verlopen code heeft nu een knop Opnieuw, net als een time-out. De wachttekst op tv noemt de browser niet meer.
 - Het nummer van een Plex-pin komt niet meer in het logboek.
-- Unified impact: alleen de Plex-inlog op tv; geen protocol- of serverwijziging. Geen echte inlog en geen toestelbewijs.
+- Unified impact: alleen de Plex-inlog op tv; geen protocolwijziging. Pleya Server krijgt alleen dezelfde regel in
+  zijn logfilter, want die deelt zijn testgevallen met de app. Geen echte inlog en geen toestelbewijs.
 
 ## [2026-12-25] Collectie op Apple TV en Android TV: titelmenu en een kop die inklapt
 

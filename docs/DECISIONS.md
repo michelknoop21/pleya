@@ -6532,7 +6532,7 @@ Voorheen DEC-XXX (refresh-pogingskenmerk) in broncommentaar en contractmetadata.
 - Inloggen kost op tv twee drukken extra: omhoog naar Doorgaan en OK.
 - De QR op tv is zo kort als de code ernaast. De bevestiging vangt dat op, niet de lengte.
 - De wachttekst op tv noemt de browser niet meer. Verlopen en time-out hebben allebei een knop Opnieuw.
-- Unified impact: alleen de Plex-inlog op tv. Jellyfin, Emby, Pleya Server en lokale mappen veranderen niet; geen protocol- of serverwijziging.
+- Unified impact: alleen de Plex-inlog op tv. Jellyfin, Emby, Pleya Server en lokale mappen veranderen niet; geen protocolwijziging. Pleya Server krijgt alleen dezelfde regel in zijn logfilter, want app, Verify-runner en server delen hun testgevallen.
 
 **Restrisico:** iemand kan een ander overhalen om de code van zíjn tv in te vullen en krijgt dan dat account. Dat hoort bij elke apparaatcode (RFC 8628, paragraaf 5.4) en een app kan het niet verhelpen. De tv noemt daarom alleen `plex.tv/link`. Het afgeschermde adres is een hulp bij het herkennen, geen bewijs.
 
