@@ -742,7 +742,9 @@
     "failedToRate": "評価を更新できませんでした"
   },
   "notices": {
-    "serverSilentTitle": "サーバーが応答しません",
+    "serverSilentTitle": "サーバーからまだ応答がありません",
+    "serverSilentWaitingTitle": "サーバーの応答を待っています",
+    "serverSilentFromStartBody": "選択したサーバーからまだ応答がありません。「今すぐ再生」を選ぶと、別のサーバーを使うことがあります。",
     "serverSilentBody": "前回の続きの位置をまだ確認できていません。「今すぐ再生」を選ぶと、別のデバイスの新しい視聴位置が失われることがあります。",
     "serverSilentKeepWaiting": "待つ",
     "serverSilentPlayNow": "今すぐ再生",

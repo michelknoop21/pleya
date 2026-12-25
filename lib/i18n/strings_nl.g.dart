@@ -1222,7 +1222,9 @@ class _TranslationsNoticesNl extends TranslationsNoticesEn {
 	final TranslationsNl _root; // ignore: unused_field
 
 	// Translations
-	@override String get serverSilentTitle => 'De server antwoordt niet';
+	@override String get serverSilentTitle => 'De server antwoordt nog niet';
+	@override String get serverSilentWaitingTitle => 'Wachten op de server';
+	@override String get serverSilentFromStartBody => 'De gekozen server is nog stil. Bij Nu afspelen kan Pleya een andere server gebruiken.';
 	@override String get serverSilentBody => 'Pleya weet nog niet waar je gebleven was. Bij Nu afspelen kun je een nieuwere kijkplek van een ander toestel kwijtraken.';
 	@override String get serverSilentKeepWaiting => 'Blijf wachten';
 	@override String get serverSilentPlayNow => 'Nu afspelen';
@@ -5770,7 +5772,9 @@ extension on TranslationsNl {
 			'errors.failedToRate' => 'Beoordeling kon niet worden bijgewerkt',
 			'errors.somethingWentWrongTryAgain' => 'Er ging iets mis. Probeer het opnieuw.',
 			'errors.couldNotLoad' => ({required Object context}) => 'Kon ${context} niet laden. Probeer het opnieuw.',
-			'notices.serverSilentTitle' => 'De server antwoordt niet',
+			'notices.serverSilentTitle' => 'De server antwoordt nog niet',
+			'notices.serverSilentWaitingTitle' => 'Wachten op de server',
+			'notices.serverSilentFromStartBody' => 'De gekozen server is nog stil. Bij Nu afspelen kan Pleya een andere server gebruiken.',
 			'notices.serverSilentBody' => 'Pleya weet nog niet waar je gebleven was. Bij Nu afspelen kun je een nieuwere kijkplek van een ander toestel kwijtraken.',
 			'notices.serverSilentKeepWaiting' => 'Blijf wachten',
 			'notices.serverSilentPlayNow' => 'Nu afspelen',
@@ -5844,10 +5848,10 @@ extension on TranslationsNl {
 			'libraries.reorderIntro' => 'Gebruik de pijltoetsen om de volgorde te wijzigen. Dit geldt voor de kiezer en voor Home.',
 			'libraries.filtersWithCount' => ({required Object count}) => 'Filters (${count})',
 			'libraries.noRecommendations' => 'Geen aanbevelingen beschikbaar',
-			'libraries.noCollections' => 'Geen collecties in deze bibliotheek',
-			'libraries.noFoldersFound' => 'Geen mappen gevonden',
 			_ => null,
 		} ?? switch (path) {
+			'libraries.noCollections' => 'Geen collecties in deze bibliotheek',
+			'libraries.noFoldersFound' => 'Geen mappen gevonden',
 			'libraries.folders' => 'mappen',
 			'libraries.tabs.recommended' => 'Aanbevolen',
 			'libraries.tabs.browse' => 'Bladeren',
@@ -6358,10 +6362,10 @@ extension on TranslationsNl {
 			'videoSettings.audioPassthroughUnavailable' => 'Deze uitgang accepteert geen Dolby-bitstream — overgeschakeld op gedecodeerd geluid.',
 			'performanceOverlay.color' => 'Kleur',
 			'performanceOverlay.performance' => 'Prestaties',
-			'performanceOverlay.buffer' => 'Buffer',
-			'performanceOverlay.app' => 'App',
 			_ => null,
 		} ?? switch (path) {
+			'performanceOverlay.buffer' => 'Buffer',
+			'performanceOverlay.app' => 'App',
 			'performanceOverlay.decoder' => 'Decoder',
 			'performanceOverlay.rawDecoder' => 'Raw decoder',
 			'performanceOverlay.tunneling' => 'Tunneling',
@@ -6872,10 +6876,10 @@ extension on TranslationsNl {
 			'tautulli.useHistoryForRecommendations' => 'Kijkgeschiedenis gebruiken voor aanbevelingen',
 			'tautulli.useHistoryForRecommendationsDescription' => 'Gebruikt kijkgeschiedenis van deze Tautulli-server om persoonlijke aanbevelingen te verbeteren voor elk profiel op dit apparaat. Elk profiel krijgt alleen zijn eigen geschiedenis en de verwerking blijft lokaal in Pleya.',
 			'tautulli.integrationConflictNote' => 'Er zijn twee verschillende Tautulli-koppelingen voor deze server gevonden, dus de kijkgeschiedenis wordt niet gebruikt tot je opnieuw koppelt met de koppeling die je wilt houden.',
-			'tautulli.serverUrl' => 'Tautulli-adres',
-			'tautulli.serverUrlHint' => 'http://192.168.1.10:8181 of https://tautulli.voorbeeld.nl',
 			_ => null,
 		} ?? switch (path) {
+			'tautulli.serverUrl' => 'Tautulli-adres',
+			'tautulli.serverUrlHint' => 'http://192.168.1.10:8181 of https://tautulli.voorbeeld.nl',
 			'tautulli.authMode' => 'Hoe koppelen',
 			'tautulli.modeDevice' => 'Apparaat-token',
 			'tautulli.modeDeviceHelp' => 'Ga in Tautulli naar Settings, Tautulli Remote App, en registreer een apparaat. Plak het token hier binnen vijf minuten. Je vaste API-key blijft zo buiten de app, en je kunt dit ene apparaat later weer intrekken.',
@@ -7386,10 +7390,10 @@ extension on TranslationsNl {
 			'assistant.memory.screen.codes.empty' => 'Typ eerst een zin.',
 			'assistant.memory.screen.codes.tooLong' => ({required Object max}) => 'Te lang. Een herinnering is één zin van hoogstens ${max} tekens.',
 			'assistant.memory.screen.codes.notSingleLine' => 'Een herinnering is één regel.',
-			'assistant.memory.screen.codes.controlCharacters' => 'Deze tekst bevat tekens die niet kunnen worden opgeslagen.',
-			'assistant.memory.screen.codes.ownedKidsAges' => 'Leeftijden van kinderen horen bij Kinderprofiel, niet in het geheugen.',
 			_ => null,
 		} ?? switch (path) {
+			'assistant.memory.screen.codes.controlCharacters' => 'Deze tekst bevat tekens die niet kunnen worden opgeslagen.',
+			'assistant.memory.screen.codes.ownedKidsAges' => 'Leeftijden van kinderen horen bij Kinderprofiel, niet in het geheugen.',
 			'assistant.memory.screen.codes.ownedLanguage' => 'Een taalvoorkeur stel je in bij Taal en ondertitels, niet in het geheugen.',
 			'assistant.memory.screen.codes.limitReached' => 'Het geheugen is vol. Verwijder eerst een herinnering.',
 			'assistant.memory.screen.codes.notFound' => 'Deze herinnering bestaat niet meer.',
@@ -7900,10 +7904,10 @@ extension on TranslationsNl {
 			'settingsStudio.managePlex' => 'Plex-servers beheren',
 			'settingsStudio.manageJellyfin' => 'Jellyfin-bronnen beheren',
 			'settingsStudio.manageEmby' => 'Emby-bronnen beheren',
-			'settingsStudio.managePleyaServer' => 'Pleya Server-bronnen beheren',
-			'settingsStudio.removeSource' => 'Bron ontkoppelen / verwijderen',
 			_ => null,
 		} ?? switch (path) {
+			'settingsStudio.managePleyaServer' => 'Pleya Server-bronnen beheren',
+			'settingsStudio.removeSource' => 'Bron ontkoppelen / verwijderen',
 			'settingsStudio.linkPlex' => 'Plex-account koppelen',
 			'settingsStudio.addJellyfin' => 'Jellyfin toevoegen',
 			'settingsStudio.addEmby' => 'Emby toevoegen',

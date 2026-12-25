@@ -742,7 +742,9 @@
     "failedToRate": "Impossibile aggiornare la valutazione"
   },
   "notices": {
-    "serverSilentTitle": "Il server non risponde",
+    "serverSilentTitle": "Il server non risponde ancora",
+    "serverSilentWaitingTitle": "In attesa del server",
+    "serverSilentFromStartBody": "Il server scelto non risponde ancora. Con Riproduci ora Pleya può usare un altro server.",
     "serverSilentBody": "Pleya non sa ancora a che punto eri. Con Riproduci ora puoi perdere una posizione più recente di un altro dispositivo.",
     "serverSilentKeepWaiting": "Continua ad attendere",
     "serverSilentPlayNow": "Riproduci ora",

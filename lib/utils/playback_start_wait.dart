@@ -12,23 +12,33 @@ import 'media_server_timeouts.dart';
 /// (DEC-XXX).
 ///
 /// After [MediaServerTimeouts.playbackStartQuestion] without an answer it asks
-/// the viewer: keep waiting, or play from what this device knows. The question
-/// covers every request passed to [answerTo] and is asked once per start. It
-/// leaves by itself when the start goes on, so a late answer still wins as
-/// long as the viewer has not chosen. A server that answers in time costs a
-/// start nothing: there is no request, frame or wait extra.
+/// the viewer: keep waiting, or play from what this device knows. The five
+/// seconds are the start's, across every request passed to [answerTo]. The
+/// question leaves by itself when the start goes on, so a late answer still
+/// wins as long as the viewer has not chosen. A server that answers in time
+/// costs a start nothing: there is no request, frame or wait extra.
+///
+/// Once it has asked, only the viewer starts without the server: a request that
+/// then fails is made again, and the question comes back.
 ///
 /// It also keeps starts apart: of two titles picked shortly after each other
 /// only the last one plays, live TV included, and a version picked from a menu
 /// is not lost to an ordinary start of the same title. See [claim].
 class PlaybackStartWait {
-  PlaybackStartWait(this._context);
+  PlaybackStartWait(this._context, {this.message, this.onKeepWaiting});
 
   final BuildContext _context;
+
+  /// What Play now costs, in the question. Null: a newer position.
+  final String? message;
+
+  /// The viewer keeps waiting: the moment to show that it does.
+  final VoidCallback? onKeepWaiting;
   final _left = Completer<void>();
   Timer? _patience;
   NavigatorState? _navigator;
   Route<bool>? _question;
+  bool _asked = false;
   bool _playNow = false;
   bool _ended = false;
 
@@ -58,6 +68,15 @@ class PlaybackStartWait {
     return true;
   }
 
+  /// Gives up a start that is still waiting, for a player that takes no part in
+  /// [claim] because it replaces the one on screen.
+  static void withdraw() {
+    final waiting = _latest;
+    if (waiting == null || waiting._pushed) return;
+    _latest = null;
+    waiting._supersede();
+  }
+
   void _supersede() {
     _superseded = true;
     end();
@@ -79,9 +98,42 @@ class PlaybackStartWait {
   /// The viewer backed out of the question or picked something else: no player.
   bool get cancelled => _superseded || (_left.isCompleted && !_playNow);
 
-  /// What [request] answers, or null once [playNow] or [cancelled].
-  Future<T?> answerTo<T>(Future<T> request) {
+  /// The viewer stops the wait: no player.
+  void cancel() {
+    end();
+    if (!_left.isCompleted) _left.complete();
+  }
+
+  /// What [request] answers, or null once [playNow] or [cancelled]. An error
+  /// is the caller's before the question was asked; after it, [request] runs
+  /// again. [silent] says that an answer is none, for a request that does not
+  /// throw.
+  Future<T?> answerTo<T>(Future<T> Function() request, {bool Function(T answer)? silent}) async {
     _patience ??= Timer(MediaServerTimeouts.playbackStartQuestion, _ask);
+    while (true) {
+      // A server that refuses at once is not asked more often than this.
+      final pace = Completer<void>();
+      final timer = Timer(MediaServerTimeouts.playbackStartQuestion, pace.complete);
+      try {
+        try {
+          final answer = await _orLeft(request());
+          if (_left.isCompleted) return null;
+          if (!_asked || answer == null || silent == null || !silent(answer)) return answer;
+        } catch (_) {
+          if (_left.isCompleted) return null;
+          if (!_asked) rethrow;
+        }
+        if (!_context.mounted) return null;
+        _ask();
+        await Future.any([pace.future, _left.future]);
+        if (_left.isCompleted || !_context.mounted) return null;
+      } finally {
+        timer.cancel();
+      }
+    }
+  }
+
+  Future<T?> _orLeft<T>(Future<T> request) {
     final answer = Completer<T?>();
     // Both stay attached after the viewer left: a late error then has a
     // listener, and a late answer changes nothing.
@@ -104,12 +156,13 @@ class PlaybackStartWait {
   }
 
   void _ask() {
-    if (_ended || !_context.mounted) return;
+    if (_ended || _question != null || !_context.mounted) return;
+    _asked = true;
     final navigator = _navigator = Navigator.of(_context);
     final question = _question = confirmDialogRoute(
       _context,
       title: t.notices.serverSilentTitle,
-      message: t.notices.serverSilentBody,
+      message: message ?? t.notices.serverSilentBody,
       cancelText: t.notices.serverSilentKeepWaiting,
       confirmText: t.notices.serverSilentPlayNow,
       cancelAutomationId: AutomationIds.playbackStartKeepWaiting,
@@ -119,9 +172,11 @@ class PlaybackStartWait {
       navigator.push(question).then((playNow) {
         // Null is Back, Menu or a tap beside the dialog, but also what the
         // route answers when [end] took it away.
-        if (_ended || playNow == false) return;
+        if (_ended) return;
+        _question = null;
+        if (playNow == false) return onKeepWaiting?.call();
         _playNow = playNow ?? false;
-        _left.complete();
+        if (!_left.isCompleted) _left.complete();
       }),
     );
   }

@@ -35,8 +35,8 @@ mixin _PleyaVerifyDetailMethods
   }
 
   @override
-  Future<MediaItem?> fetchItem(String id) async {
-    final item = await super.fetchItem(id);
+  Future<MediaItem?> fetchItem(String id, {bool orThrow = false}) async {
+    final item = await super.fetchItem(id, orThrow: orThrow);
     if (!kPleyaVerify || item == null) return item;
     final detail = await _verifyDetail(id);
     if (detail == null) return item;

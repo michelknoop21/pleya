@@ -742,7 +742,9 @@
     "failedToRate": "Nie udało się zaktualizować oceny"
   },
   "notices": {
-    "serverSilentTitle": "Serwer nie odpowiada",
+    "serverSilentTitle": "Serwer jeszcze nie odpowiada",
+    "serverSilentWaitingTitle": "Oczekiwanie na serwer",
+    "serverSilentFromStartBody": "Wybrany serwer jeszcze nie odpowiada. Po wybraniu Odtwórz teraz Pleya może użyć innego serwera.",
     "serverSilentBody": "Pleya jeszcze nie wie, gdzie skończono oglądanie. Po wybraniu Odtwórz teraz możesz stracić nowszą pozycję z innego urządzenia.",
     "serverSilentKeepWaiting": "Czekaj dalej",
     "serverSilentPlayNow": "Odtwórz teraz",

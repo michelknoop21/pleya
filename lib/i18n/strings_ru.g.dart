@@ -972,7 +972,9 @@ class _TranslationsNoticesRu extends TranslationsNoticesEn {
 	final TranslationsRu _root; // ignore: unused_field
 
 	// Translations
-	@override String get serverSilentTitle => 'Сервер не отвечает';
+	@override String get serverSilentTitle => 'Сервер пока не отвечает';
+	@override String get serverSilentWaitingTitle => 'Ожидание сервера';
+	@override String get serverSilentFromStartBody => 'Выбранный сервер пока не отвечает. Если выбрать «Смотреть сейчас», Pleya может использовать другой сервер.';
 	@override String get serverSilentBody => 'Pleya пока не знает, где вы остановились. Если выбрать «Смотреть сейчас», можно потерять более новую позицию с другого устройства.';
 	@override String get serverSilentKeepWaiting => 'Подождать ещё';
 	@override String get serverSilentPlayNow => 'Смотреть сейчас';
@@ -3114,7 +3116,9 @@ extension on TranslationsRu {
 			'errors.failedToSwitchProfile' => ({required Object displayName}) => 'Не удалось переключиться на ${displayName}',
 			'errors.failedToDeleteProfile' => ({required Object displayName}) => 'Не удалось удалить ${displayName}',
 			'errors.failedToRate' => 'Не удалось обновить оценку',
-			'notices.serverSilentTitle' => 'Сервер не отвечает',
+			'notices.serverSilentTitle' => 'Сервер пока не отвечает',
+			'notices.serverSilentWaitingTitle' => 'Ожидание сервера',
+			'notices.serverSilentFromStartBody' => 'Выбранный сервер пока не отвечает. Если выбрать «Смотреть сейчас», Pleya может использовать другой сервер.',
 			'notices.serverSilentBody' => 'Pleya пока не знает, где вы остановились. Если выбрать «Смотреть сейчас», можно потерять более новую позицию с другого устройства.',
 			'notices.serverSilentKeepWaiting' => 'Подождать ещё',
 			'notices.serverSilentPlayNow' => 'Смотреть сейчас',
@@ -3452,10 +3456,10 @@ extension on TranslationsRu {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => 'Сервер: ${server} • ${status}',
 			'downloads.syncRuleAvailable' => 'Доступен',
 			'downloads.syncRuleOffline' => 'Офлайн',
-			'downloads.syncRuleSignInRequired' => 'Требуется вход',
-			'downloads.syncRuleNotAvailableForProfile' => 'Недоступно для текущего профиля',
 			_ => null,
 		} ?? switch (path) {
+			'downloads.syncRuleSignInRequired' => 'Требуется вход',
+			'downloads.syncRuleNotAvailableForProfile' => 'Недоступно для текущего профиля',
 			'downloads.syncRuleUnknownServer' => 'Неизвестный сервер',
 			'downloads.syncRuleListCreated' => 'Правило синхронизации создано',
 			'shaders.title' => 'Шейдеры',
@@ -3966,10 +3970,10 @@ extension on TranslationsRu {
 			'settingsStudio.addPleyaServer' => 'Добавить Pleya Server',
 			'settingsStudio.tvFooterHint' => 'Меню: назад · Выбор: открыть или переключить',
 			'settingsStudio.video' => 'Видео',
-			'settingsStudio.controls' => 'Управление',
-			'settingsStudio.diagnostics' => 'Диагностика',
 			_ => null,
 		} ?? switch (path) {
+			'settingsStudio.controls' => 'Управление',
+			'settingsStudio.diagnostics' => 'Диагностика',
 			'settingsStudio.activeProfile' => 'Активный профиль',
 			'seerr.blocklisted' => 'Заблокировано',
 			'assistant.ends.checkLimit' => 'Проверка достигла лимита, не успев охватить всё. Спросите о меньшей части библиотеки.',

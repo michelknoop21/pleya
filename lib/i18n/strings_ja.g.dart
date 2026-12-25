@@ -972,7 +972,9 @@ class _TranslationsNoticesJa extends TranslationsNoticesEn {
 	final TranslationsJa _root; // ignore: unused_field
 
 	// Translations
-	@override String get serverSilentTitle => 'サーバーが応答しません';
+	@override String get serverSilentTitle => 'サーバーからまだ応答がありません';
+	@override String get serverSilentWaitingTitle => 'サーバーの応答を待っています';
+	@override String get serverSilentFromStartBody => '選択したサーバーからまだ応答がありません。「今すぐ再生」を選ぶと、別のサーバーを使うことがあります。';
 	@override String get serverSilentBody => '前回の続きの位置をまだ確認できていません。「今すぐ再生」を選ぶと、別のデバイスの新しい視聴位置が失われることがあります。';
 	@override String get serverSilentKeepWaiting => '待つ';
 	@override String get serverSilentPlayNow => '今すぐ再生';
@@ -3114,7 +3116,9 @@ extension on TranslationsJa {
 			'errors.failedToSwitchProfile' => ({required Object displayName}) => '${displayName}への切替に失敗しました',
 			'errors.failedToDeleteProfile' => ({required Object displayName}) => '${displayName}の削除に失敗しました',
 			'errors.failedToRate' => '評価を更新できませんでした',
-			'notices.serverSilentTitle' => 'サーバーが応答しません',
+			'notices.serverSilentTitle' => 'サーバーからまだ応答がありません',
+			'notices.serverSilentWaitingTitle' => 'サーバーの応答を待っています',
+			'notices.serverSilentFromStartBody' => '選択したサーバーからまだ応答がありません。「今すぐ再生」を選ぶと、別のサーバーを使うことがあります。',
 			'notices.serverSilentBody' => '前回の続きの位置をまだ確認できていません。「今すぐ再生」を選ぶと、別のデバイスの新しい視聴位置が失われることがあります。',
 			'notices.serverSilentKeepWaiting' => '待つ',
 			'notices.serverSilentPlayNow' => '今すぐ再生',
@@ -3452,10 +3456,10 @@ extension on TranslationsJa {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => 'サーバー: ${server} • ${status}',
 			'downloads.syncRuleAvailable' => '利用可能',
 			'downloads.syncRuleOffline' => 'オフライン',
-			'downloads.syncRuleSignInRequired' => 'サインインが必要',
-			'downloads.syncRuleNotAvailableForProfile' => '現在のプロフィールでは利用できません',
 			_ => null,
 		} ?? switch (path) {
+			'downloads.syncRuleSignInRequired' => 'サインインが必要',
+			'downloads.syncRuleNotAvailableForProfile' => '現在のプロフィールでは利用できません',
 			'downloads.syncRuleUnknownServer' => '不明なサーバー',
 			'downloads.syncRuleListCreated' => '同期ルールを作成しました',
 			'shaders.title' => 'シェーダー',
@@ -3966,10 +3970,10 @@ extension on TranslationsJa {
 			'settingsStudio.addPleyaServer' => 'Pleya Server を追加',
 			'settingsStudio.tvFooterHint' => 'メニュー: 戻る · 選択: 開く・切り替え',
 			'settingsStudio.video' => 'ビデオ',
-			'settingsStudio.controls' => '操作',
-			'settingsStudio.diagnostics' => '診断',
 			_ => null,
 		} ?? switch (path) {
+			'settingsStudio.controls' => '操作',
+			'settingsStudio.diagnostics' => '診断',
 			'settingsStudio.activeProfile' => '使用中のプロフィール',
 			'seerr.blocklisted' => 'ブロック中',
 			'assistant.ends.checkLimit' => 'すべてを確認する前にチェックが上限に達しました。ライブラリの範囲を絞って質問してください。',

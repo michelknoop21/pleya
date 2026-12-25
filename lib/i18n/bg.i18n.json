@@ -742,7 +742,9 @@
     "failedToRate": "Оценката не можа да бъде обновена"
   },
   "notices": {
-    "serverSilentTitle": "Сървърът не отговаря",
+    "serverSilentTitle": "Сървърът още не отговаря",
+    "serverSilentWaitingTitle": "Изчакване на сървъра",
+    "serverSilentFromStartBody": "Избраният сървър още не отговаря. С „Пусни сега“ Pleya може да използва друг сървър.",
     "serverSilentBody": "Pleya още не знае докъде сте стигнали. С „Пусни сега“ може да загубите по-нова позиция от друго устройство.",
     "serverSilentKeepWaiting": "Изчакай още",
     "serverSilentPlayNow": "Пусни сега",

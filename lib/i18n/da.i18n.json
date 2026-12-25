@@ -742,7 +742,9 @@
     "failedToRate": "Kunne ikke opdatere bedømmelsen"
   },
   "notices": {
-    "serverSilentTitle": "Serveren svarer ikke",
+    "serverSilentTitle": "Serveren svarer ikke endnu",
+    "serverSilentWaitingTitle": "Venter på serveren",
+    "serverSilentFromStartBody": "Den valgte server svarer ikke endnu. Med Afspil nu kan Pleya bruge en anden server.",
     "serverSilentBody": "Pleya ved endnu ikke, hvor du slap. Med Afspil nu kan du miste en nyere position fra en anden enhed.",
     "serverSilentKeepWaiting": "Bliv ved med at vente",
     "serverSilentPlayNow": "Afspil nu",

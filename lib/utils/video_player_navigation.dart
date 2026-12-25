@@ -184,8 +184,25 @@ Future<bool?> navigateToVideoPlayer(
   }
 
   // Bounds the silence, not the requests (DEC-XXX).
-  final wait = PlaybackStartWait(context);
   String? startNoticeId;
+  late final PlaybackStartWait wait;
+  wait = PlaybackStartWait(
+    context,
+    message: resolveWatchState ? null : t.notices.serverSilentFromStartBody,
+    // On TV the start notice below already stands there.
+    onKeepWaiting: () => startNoticeId ??= noticeController.show(
+      Notice(
+        level: NoticeLevel.info,
+        title: t.notices.serverSilentWaitingTitle,
+        body: requested.displayTitle,
+        groupKey: 'playback-start:${requested.globalKey}',
+        busy: true,
+        primary: NoticeAction(label: t.common.cancel, onPressed: wait.cancel),
+      ),
+    ),
+  );
+  // Whatever still waits would open over the player this one puts on screen.
+  if (usePushReplacement) PlaybackStartWait.withdraw();
   // A start picked after this one takes over, except an ordinary one of the same
   // title; two players must never stack.
   // The player's own replacement holds no guard and is not a second start.
@@ -231,9 +248,8 @@ Future<bool?> navigateToVideoPlayer(
     if (title != null && selectedMediaIndex == null && selectedMediaSourceId == null) {
       // Null only when the viewer left the wait: the item then stays the one
       // the viewer pressed, at the position this device knows.
-      final target = resolveWatchState
-          ? await wait.answerTo(title.targetFor(metadata))
-          : await title.targetFor(metadata);
+      final pressed = metadata;
+      final target = await wait.answerTo(() => title.targetFor(pressed), silent: (target) => target.chosenSilent);
       if (!context.mounted || wait.cancelled) return null;
       if (target != null) metadata = resolveWatchState ? target.item : target.item.copyWith(viewOffsetMs: 0);
       if (resolveWatchState) carriedResume = target?.carriedResume;
@@ -272,9 +288,10 @@ Future<bool?> navigateToVideoPlayer(
       final watchStateStore = context.read<WatchStateStore?>();
       final beforeRead = watchStateStore?.revision;
       final freshClient = mediaClient is FreshMediaItemClient ? mediaClient : null;
+      final id = metadata.id;
       try {
         final fetched = await wait.answerTo(
-          freshClient != null ? freshClient.fetchFreshItem(metadata.id) : mediaClient!.fetchItem(metadata.id),
+          () => freshClient != null ? freshClient.fetchFreshItem(id) : mediaClient!.fetchItem(id),
         );
         if (!context.mounted || wait.cancelled) return null;
         if (fetched != null) {
@@ -403,7 +420,7 @@ Future<bool?> navigateToVideoPlayer(
     return result;
   } finally {
     wait.end();
-    if (startNoticeId != null) noticeController.dismiss(startNoticeId);
+    if (startNoticeId case final id?) noticeController.dismiss(id);
     if (!handedToPlayer) {
       releaseInFlight();
       wait.release();

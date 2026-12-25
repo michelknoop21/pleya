@@ -2933,8 +2933,14 @@ class TranslationsNoticesEn {
 
 	// Translations
 
-	/// en: 'The server isn't responding'
-	String get serverSilentTitle => 'The server isn\'t responding';
+	/// en: 'The server hasn't responded yet'
+	String get serverSilentTitle => 'The server hasn\'t responded yet';
+
+	/// en: 'Waiting for the server'
+	String get serverSilentWaitingTitle => 'Waiting for the server';
+
+	/// en: 'The server you chose is still silent. If you choose Play now, Pleya may use another server.'
+	String get serverSilentFromStartBody => 'The server you chose is still silent. If you choose Play now, Pleya may use another server.';
 
 	/// en: 'Pleya doesn't know yet where you left off. If you choose Play now, you may lose newer progress from another device.'
 	String get serverSilentBody => 'Pleya doesn\'t know yet where you left off. If you choose Play now, you may lose newer progress from another device.';
@@ -11957,7 +11963,9 @@ extension on Translations {
 			'errors.failedToRate' => 'Couldn\'t update rating',
 			'errors.somethingWentWrongTryAgain' => 'Something went wrong. Try again.',
 			'errors.couldNotLoad' => ({required Object context}) => 'Couldn\'t load ${context}. Try again.',
-			'notices.serverSilentTitle' => 'The server isn\'t responding',
+			'notices.serverSilentTitle' => 'The server hasn\'t responded yet',
+			'notices.serverSilentWaitingTitle' => 'Waiting for the server',
+			'notices.serverSilentFromStartBody' => 'The server you chose is still silent. If you choose Play now, Pleya may use another server.',
 			'notices.serverSilentBody' => 'Pleya doesn\'t know yet where you left off. If you choose Play now, you may lose newer progress from another device.',
 			'notices.serverSilentKeepWaiting' => 'Keep waiting',
 			'notices.serverSilentPlayNow' => 'Play now',
@@ -12031,10 +12039,10 @@ extension on Translations {
 			'libraries.reorderIntro' => 'Use the arrows to change the order. It applies to the source picker and to Home.',
 			'libraries.filtersWithCount' => ({required Object count}) => 'Filters (${count})',
 			'libraries.noRecommendations' => 'No recommendations available',
-			'libraries.noCollections' => 'No collections in this library',
-			'libraries.noFoldersFound' => 'No folders found',
 			_ => null,
 		} ?? switch (path) {
+			'libraries.noCollections' => 'No collections in this library',
+			'libraries.noFoldersFound' => 'No folders found',
 			'libraries.folders' => 'folders',
 			'libraries.tabs.recommended' => 'Recommended',
 			'libraries.tabs.browse' => 'Browse',
@@ -12545,10 +12553,10 @@ extension on Translations {
 			'videoSettings.audioPassthroughUnavailable' => 'This output can\'t take a Dolby bitstream — switched to decoded audio.',
 			'performanceOverlay.color' => 'Color',
 			'performanceOverlay.performance' => 'Performance',
-			'performanceOverlay.buffer' => 'Buffer',
-			'performanceOverlay.app' => 'App',
 			_ => null,
 		} ?? switch (path) {
+			'performanceOverlay.buffer' => 'Buffer',
+			'performanceOverlay.app' => 'App',
 			'performanceOverlay.decoder' => 'Decoder',
 			'performanceOverlay.rawDecoder' => 'Raw Decoder',
 			'performanceOverlay.tunneling' => 'Tunneling',
@@ -13059,10 +13067,10 @@ extension on Translations {
 			'addLocalFolder.typeTvShows' => 'TV Shows',
 			'addLocalFolder.typeMixed' => 'Mixed',
 			'addLocalFolder.directory' => 'Directory',
-			'addLocalFolder.chooseDirectory' => 'Choose a directory…',
-			'addLocalFolder.nameLabel' => 'Display name',
 			_ => null,
 		} ?? switch (path) {
+			'addLocalFolder.chooseDirectory' => 'Choose a directory…',
+			'addLocalFolder.nameLabel' => 'Display name',
 			'addLocalFolder.nameHint' => 'e.g. My Movies',
 			'addLocalFolder.save' => 'Add folder',
 			'addLocalFolder.saveError' => 'Failed to add local folder',
@@ -13573,10 +13581,10 @@ extension on Translations {
 			'assistant.memory.screen.codes.empty' => 'Type a sentence first.',
 			'assistant.memory.screen.codes.tooLong' => ({required Object max}) => 'Too long. A memory is one sentence of at most ${max} characters.',
 			'assistant.memory.screen.codes.notSingleLine' => 'A memory is one line.',
-			'assistant.memory.screen.codes.controlCharacters' => 'This text holds characters that cannot be stored.',
-			'assistant.memory.screen.codes.ownedKidsAges' => 'Children\'s ages belong under Children\'s profile, not in the memory.',
 			_ => null,
 		} ?? switch (path) {
+			'assistant.memory.screen.codes.controlCharacters' => 'This text holds characters that cannot be stored.',
+			'assistant.memory.screen.codes.ownedKidsAges' => 'Children\'s ages belong under Children\'s profile, not in the memory.',
 			'assistant.memory.screen.codes.ownedLanguage' => 'A language preference is set under Language & subtitles, not in the memory.',
 			'assistant.memory.screen.codes.limitReached' => 'The memory is full. Remove a memory first.',
 			'assistant.memory.screen.codes.notFound' => 'This memory no longer exists.',
@@ -14087,10 +14095,10 @@ extension on Translations {
 			'settingsStudio.managePlex' => 'Manage Plex servers',
 			'settingsStudio.manageJellyfin' => 'Manage Jellyfin sources',
 			'settingsStudio.manageEmby' => 'Manage Emby sources',
-			'settingsStudio.managePleyaServer' => 'Manage Pleya Server sources',
-			'settingsStudio.removeSource' => 'Disconnect or remove a source',
 			_ => null,
 		} ?? switch (path) {
+			'settingsStudio.managePleyaServer' => 'Manage Pleya Server sources',
+			'settingsStudio.removeSource' => 'Disconnect or remove a source',
 			'settingsStudio.linkPlex' => 'Link a Plex account',
 			'settingsStudio.addJellyfin' => 'Add Jellyfin',
 			'settingsStudio.addEmby' => 'Add Emby',

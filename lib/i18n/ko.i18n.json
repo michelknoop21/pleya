@@ -742,7 +742,9 @@
     "failedToRate": "평점을 업데이트하지 못했습니다"
   },
   "notices": {
-    "serverSilentTitle": "서버가 응답하지 않습니다",
+    "serverSilentTitle": "서버가 아직 응답하지 않습니다",
+    "serverSilentWaitingTitle": "서버 응답을 기다리는 중",
+    "serverSilentFromStartBody": "선택한 서버가 아직 응답하지 않습니다. '지금 재생'을 선택하면 Pleya가 다른 서버를 사용할 수 있습니다.",
     "serverSilentBody": "마지막으로 본 위치를 아직 확인하지 못했습니다. '지금 재생'을 선택하면 다른 기기의 더 최근 시청 위치를 잃을 수 있습니다.",
     "serverSilentKeepWaiting": "계속 기다리기",
     "serverSilentPlayNow": "지금 재생",

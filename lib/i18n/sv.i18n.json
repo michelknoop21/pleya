@@ -742,7 +742,9 @@
     "failedToRate": "Det gick inte att uppdatera betyget"
   },
   "notices": {
-    "serverSilentTitle": "Servern svarar inte",
+    "serverSilentTitle": "Servern svarar inte än",
+    "serverSilentWaitingTitle": "Väntar på servern",
+    "serverSilentFromStartBody": "Den valda servern svarar inte än. Med Spela nu kan Pleya använda en annan server.",
     "serverSilentBody": "Pleya vet inte än var du slutade. Med Spela nu kan du förlora en nyare position från en annan enhet.",
     "serverSilentKeepWaiting": "Fortsätt vänta",
     "serverSilentPlayNow": "Spela nu",

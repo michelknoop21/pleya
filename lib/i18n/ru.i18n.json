@@ -742,7 +742,9 @@
     "failedToRate": "Не удалось обновить оценку"
   },
   "notices": {
-    "serverSilentTitle": "Сервер не отвечает",
+    "serverSilentTitle": "Сервер пока не отвечает",
+    "serverSilentWaitingTitle": "Ожидание сервера",
+    "serverSilentFromStartBody": "Выбранный сервер пока не отвечает. Если выбрать «Смотреть сейчас», Pleya может использовать другой сервер.",
     "serverSilentBody": "Pleya пока не знает, где вы остановились. Если выбрать «Смотреть сейчас», можно потерять более новую позицию с другого устройства.",
     "serverSilentKeepWaiting": "Подождать ещё",
     "serverSilentPlayNow": "Смотреть сейчас",

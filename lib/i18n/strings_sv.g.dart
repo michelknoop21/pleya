@@ -972,7 +972,9 @@ class _TranslationsNoticesSv extends TranslationsNoticesEn {
 	final TranslationsSv _root; // ignore: unused_field
 
 	// Translations
-	@override String get serverSilentTitle => 'Servern svarar inte';
+	@override String get serverSilentTitle => 'Servern svarar inte än';
+	@override String get serverSilentWaitingTitle => 'Väntar på servern';
+	@override String get serverSilentFromStartBody => 'Den valda servern svarar inte än. Med Spela nu kan Pleya använda en annan server.';
 	@override String get serverSilentBody => 'Pleya vet inte än var du slutade. Med Spela nu kan du förlora en nyare position från en annan enhet.';
 	@override String get serverSilentKeepWaiting => 'Fortsätt vänta';
 	@override String get serverSilentPlayNow => 'Spela nu';
@@ -3114,7 +3116,9 @@ extension on TranslationsSv {
 			'errors.failedToSwitchProfile' => ({required Object displayName}) => 'Misslyckades att byta till ${displayName}',
 			'errors.failedToDeleteProfile' => ({required Object displayName}) => 'Misslyckades att ta bort ${displayName}',
 			'errors.failedToRate' => 'Det gick inte att uppdatera betyget',
-			'notices.serverSilentTitle' => 'Servern svarar inte',
+			'notices.serverSilentTitle' => 'Servern svarar inte än',
+			'notices.serverSilentWaitingTitle' => 'Väntar på servern',
+			'notices.serverSilentFromStartBody' => 'Den valda servern svarar inte än. Med Spela nu kan Pleya använda en annan server.',
 			'notices.serverSilentBody' => 'Pleya vet inte än var du slutade. Med Spela nu kan du förlora en nyare position från en annan enhet.',
 			'notices.serverSilentKeepWaiting' => 'Fortsätt vänta',
 			'notices.serverSilentPlayNow' => 'Spela nu',
@@ -3452,10 +3456,10 @@ extension on TranslationsSv {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => 'Server: ${server} • ${status}',
 			'downloads.syncRuleAvailable' => 'Tillgänglig',
 			'downloads.syncRuleOffline' => 'Offline',
-			'downloads.syncRuleSignInRequired' => 'Inloggning krävs',
-			'downloads.syncRuleNotAvailableForProfile' => 'Inte tillgänglig för aktuell profil',
 			_ => null,
 		} ?? switch (path) {
+			'downloads.syncRuleSignInRequired' => 'Inloggning krävs',
+			'downloads.syncRuleNotAvailableForProfile' => 'Inte tillgänglig för aktuell profil',
 			'downloads.syncRuleUnknownServer' => 'Okänd server',
 			'downloads.syncRuleListCreated' => 'Synkroniseringsregel skapad',
 			'shaders.title' => 'Shaders',
@@ -3966,10 +3970,10 @@ extension on TranslationsSv {
 			'settingsStudio.addPleyaServer' => 'Lägg till Pleya Server',
 			'settingsStudio.tvFooterHint' => 'Meny: tillbaka · Välj: öppna eller växla',
 			'settingsStudio.video' => 'Video',
-			'settingsStudio.controls' => 'Styrning',
-			'settingsStudio.diagnostics' => 'Diagnostik',
 			_ => null,
 		} ?? switch (path) {
+			'settingsStudio.controls' => 'Styrning',
+			'settingsStudio.diagnostics' => 'Diagnostik',
 			'settingsStudio.activeProfile' => 'Aktiv profil',
 			'seerr.blocklisted' => 'Blockerad',
 			'assistant.ends.checkLimit' => 'Kontrollen nådde sin gräns innan allt hade gåtts igenom. Fråga om en mindre del av biblioteket.',

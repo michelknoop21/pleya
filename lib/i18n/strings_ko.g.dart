@@ -972,7 +972,9 @@ class _TranslationsNoticesKo extends TranslationsNoticesEn {
 	final TranslationsKo _root; // ignore: unused_field
 
 	// Translations
-	@override String get serverSilentTitle => '서버가 응답하지 않습니다';
+	@override String get serverSilentTitle => '서버가 아직 응답하지 않습니다';
+	@override String get serverSilentWaitingTitle => '서버 응답을 기다리는 중';
+	@override String get serverSilentFromStartBody => '선택한 서버가 아직 응답하지 않습니다. \'지금 재생\'을 선택하면 Pleya가 다른 서버를 사용할 수 있습니다.';
 	@override String get serverSilentBody => '마지막으로 본 위치를 아직 확인하지 못했습니다. \'지금 재생\'을 선택하면 다른 기기의 더 최근 시청 위치를 잃을 수 있습니다.';
 	@override String get serverSilentKeepWaiting => '계속 기다리기';
 	@override String get serverSilentPlayNow => '지금 재생';
@@ -3114,7 +3116,9 @@ extension on TranslationsKo {
 			'errors.failedToSwitchProfile' => ({required Object displayName}) => '${displayName}으로 전환할 수 없습니다',
 			'errors.failedToDeleteProfile' => ({required Object displayName}) => '${displayName}을(를) 삭제할 수 없습니다',
 			'errors.failedToRate' => '평점을 업데이트하지 못했습니다',
-			'notices.serverSilentTitle' => '서버가 응답하지 않습니다',
+			'notices.serverSilentTitle' => '서버가 아직 응답하지 않습니다',
+			'notices.serverSilentWaitingTitle' => '서버 응답을 기다리는 중',
+			'notices.serverSilentFromStartBody' => '선택한 서버가 아직 응답하지 않습니다. \'지금 재생\'을 선택하면 Pleya가 다른 서버를 사용할 수 있습니다.',
 			'notices.serverSilentBody' => '마지막으로 본 위치를 아직 확인하지 못했습니다. \'지금 재생\'을 선택하면 다른 기기의 더 최근 시청 위치를 잃을 수 있습니다.',
 			'notices.serverSilentKeepWaiting' => '계속 기다리기',
 			'notices.serverSilentPlayNow' => '지금 재생',
@@ -3452,10 +3456,10 @@ extension on TranslationsKo {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => '서버: ${server} • ${status}',
 			'downloads.syncRuleAvailable' => '사용 가능',
 			'downloads.syncRuleOffline' => '오프라인',
-			'downloads.syncRuleSignInRequired' => '로그인 필요',
-			'downloads.syncRuleNotAvailableForProfile' => '현재 프로필에서 사용할 수 없음',
 			_ => null,
 		} ?? switch (path) {
+			'downloads.syncRuleSignInRequired' => '로그인 필요',
+			'downloads.syncRuleNotAvailableForProfile' => '현재 프로필에서 사용할 수 없음',
 			'downloads.syncRuleUnknownServer' => '알 수 없는 서버',
 			'downloads.syncRuleListCreated' => '동기화 규칙이 생성되었습니다',
 			'shaders.title' => '셰이더',
@@ -3966,10 +3970,10 @@ extension on TranslationsKo {
 			'settingsStudio.addPleyaServer' => 'Pleya Server 추가',
 			'settingsStudio.tvFooterHint' => '메뉴: 뒤로 · 선택: 열기 또는 전환',
 			'settingsStudio.video' => '비디오',
-			'settingsStudio.controls' => '조작',
-			'settingsStudio.diagnostics' => '진단',
 			_ => null,
 		} ?? switch (path) {
+			'settingsStudio.controls' => '조작',
+			'settingsStudio.diagnostics' => '진단',
 			'settingsStudio.activeProfile' => '현재 프로필',
 			'seerr.blocklisted' => '차단됨',
 			'assistant.ends.checkLimit' => '모두 확인하기 전에 검사가 한도에 도달했습니다. 라이브러리의 더 작은 범위를 지정해 질문하세요.',

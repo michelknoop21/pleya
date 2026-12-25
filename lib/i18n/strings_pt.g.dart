@@ -972,7 +972,9 @@ class _TranslationsNoticesPt extends TranslationsNoticesEn {
 	final TranslationsPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get serverSilentTitle => 'O servidor não responde';
+	@override String get serverSilentTitle => 'O servidor ainda não respondeu';
+	@override String get serverSilentWaitingTitle => 'Aguardando o servidor';
+	@override String get serverSilentFromStartBody => 'O servidor escolhido ainda não respondeu. Com Reproduzir agora, o Pleya pode usar outro servidor.';
 	@override String get serverSilentBody => 'O Pleya ainda não sabe onde você parou. Com Reproduzir agora, você pode perder uma posição mais recente de outro dispositivo.';
 	@override String get serverSilentKeepWaiting => 'Continuar esperando';
 	@override String get serverSilentPlayNow => 'Reproduzir agora';
@@ -3114,7 +3116,9 @@ extension on TranslationsPt {
 			'errors.failedToSwitchProfile' => ({required Object displayName}) => 'Falha ao trocar para ${displayName}',
 			'errors.failedToDeleteProfile' => ({required Object displayName}) => 'Falha ao excluir ${displayName}',
 			'errors.failedToRate' => 'Não foi possível atualizar a classificação',
-			'notices.serverSilentTitle' => 'O servidor não responde',
+			'notices.serverSilentTitle' => 'O servidor ainda não respondeu',
+			'notices.serverSilentWaitingTitle' => 'Aguardando o servidor',
+			'notices.serverSilentFromStartBody' => 'O servidor escolhido ainda não respondeu. Com Reproduzir agora, o Pleya pode usar outro servidor.',
 			'notices.serverSilentBody' => 'O Pleya ainda não sabe onde você parou. Com Reproduzir agora, você pode perder uma posição mais recente de outro dispositivo.',
 			'notices.serverSilentKeepWaiting' => 'Continuar esperando',
 			'notices.serverSilentPlayNow' => 'Reproduzir agora',
@@ -3452,10 +3456,10 @@ extension on TranslationsPt {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => 'Servidor: ${server} • ${status}',
 			'downloads.syncRuleAvailable' => 'Disponível',
 			'downloads.syncRuleOffline' => 'Offline',
-			'downloads.syncRuleSignInRequired' => 'Início de sessão necessário',
-			'downloads.syncRuleNotAvailableForProfile' => 'Indisponível para o perfil atual',
 			_ => null,
 		} ?? switch (path) {
+			'downloads.syncRuleSignInRequired' => 'Início de sessão necessário',
+			'downloads.syncRuleNotAvailableForProfile' => 'Indisponível para o perfil atual',
 			'downloads.syncRuleUnknownServer' => 'Servidor desconhecido',
 			'downloads.syncRuleListCreated' => 'Regra de sincronização criada',
 			'shaders.title' => 'Shaders',
@@ -3966,10 +3970,10 @@ extension on TranslationsPt {
 			'settingsStudio.addPleyaServer' => 'Adicionar Pleya Server',
 			'settingsStudio.tvFooterHint' => 'Menu: voltar · Selecionar: abrir ou alternar',
 			'settingsStudio.video' => 'Vídeo',
-			'settingsStudio.controls' => 'Controles',
-			'settingsStudio.diagnostics' => 'Diagnóstico',
 			_ => null,
 		} ?? switch (path) {
+			'settingsStudio.controls' => 'Controles',
+			'settingsStudio.diagnostics' => 'Diagnóstico',
 			'settingsStudio.activeProfile' => 'Perfil ativo',
 			'seerr.blocklisted' => 'Bloqueado',
 			'assistant.ends.checkLimit' => 'A verificação atingiu o limite antes de cobrir tudo. Pergunte sobre uma parte menor da biblioteca.',

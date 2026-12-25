@@ -742,7 +742,9 @@
     "failedToRate": "Não foi possível atualizar a classificação"
   },
   "notices": {
-    "serverSilentTitle": "O servidor não responde",
+    "serverSilentTitle": "O servidor ainda não respondeu",
+    "serverSilentWaitingTitle": "Aguardando o servidor",
+    "serverSilentFromStartBody": "O servidor escolhido ainda não respondeu. Com Reproduzir agora, o Pleya pode usar outro servidor.",
     "serverSilentBody": "O Pleya ainda não sabe onde você parou. Com Reproduzir agora, você pode perder uma posição mais recente de outro dispositivo.",
     "serverSilentKeepWaiting": "Continuar esperando",
     "serverSilentPlayNow": "Reproduzir agora",
