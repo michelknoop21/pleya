@@ -28,9 +28,9 @@ geen APK met de echte sleutel gebouwd en er is niets uitgegeven.
 | AN-8 | gemerged in #814, vervolg (de telefoon hoort de ontvanger) in #819; op geen toestel gezien |
 | AN-9, AN-10 | gemerged in #811; volgens die PR is er nog niets uitgerold |
 | AN-13 | gemerged in #804 |
-| Korte code voor Plex op Android TV en Apple TV | later, aparte klus na deze uitgave, voor beide tv's samen en met een eigen beveiligingsreview (keuze van Michel, 25 december). Eén vraag daarover staat open in [VOOR-MICHEL](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md#nu) en houdt niets op |
+| Korte code voor Plex op Android TV en Apple TV | in aanbouw als aparte klus, voor beide tv's samen en met een eigen beveiligingsreview; de tv gaat na elke Plex-inlog eerst vragen `Inloggen als <naam>?` (keuzes van Michel, 25 december). Houdt deze uitgave niet op |
 | Fase 4 | prompt klaar om te plakken: #817 en #818 staan op `main`, en de prompt zelf kwam mee met #824. Of de sleutel er nog is, weet Michel niet; de sessie kijkt dat na |
-| Fase 5 | wacht op fase 4, op de proef van Michel en op de uitrol van de site. De zin op de privacypagina staat in #824; vier andere plekken op die pagina wachten op Michel ([VOOR-MICHEL](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md#eerst-dit)) |
+| Fase 5 | wacht op fase 4, op de proef van Michel en op de uitrol van de site. De privacypagina is bijgewerkt en gaat met die uitrol live, samen met de grens op het logboek van de webserver |
 
 Twee fouten die bij dit werk opvielen maar niet van Android zijn, gingen apart: #813 (bibliotheken
 opnieuw laden) en #815 (iCloud niet op de hoofdthread), allebei A-01 en gemerged. Restpunten voor later
