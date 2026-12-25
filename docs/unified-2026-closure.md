@@ -237,7 +237,7 @@ register en daarna een verwijzing in deze tabel.
 
 ### Toestelcontroles van bundel 1 (21 tot en met 23 december 2026)
 
-De onderstaande wijzigingen zijn gemerged in broncommit `cae7a77d5` voor TestFlight-build 472 op iOS en tvOS. Elke rij blijft **HARDWARE OPEN**. Mac-hardwarecontroles wachten op een passende Mac-build; er is geen private tvOS-build gemaakt. Rijen met een bestaande, niet in deze build opgeloste fout blijven restwerk. Deze lijst hoort bij A-22; wat Michel zelf doet staat in de [toestelronde](plans/2026-12-21-pleya-afmaken/TOESTELRONDE.md), de overige rijen blijven hier open. De uitkomst komt met
+De onderstaande wijzigingen zijn gemerged in broncommit `cae7a77d5` voor TestFlight-build 472 op iOS en tvOS. Elke rij blijft **HARDWARE OPEN**. Mac-hardwarecontroles wachten op een passende Mac-build; er is geen private tvOS-build gemaakt. Rijen met een bestaande, niet in deze build opgeloste fout blijven restwerk. Deze lijst hoort bij A-22; wat Michel zelf doet staat in de [toestelronde](plans/2026-12-21-pleya-afmaken/TOESTELRONDE.md), de overige rijen blijven hier open. Zit #832 in de build, dan speelt kort Select op een film in Verder kijken hem direct af en geldt voor dat ene punt stap A10 van de toestelronde, niet de tekst in de rij A-11 (#754). De uitkomst komt met
 datum en buildnummer in de rij; de status in het register of de roadmap volgt daarna.
 
 | Wijziging | Toestel | Wat je doet | Goed is |

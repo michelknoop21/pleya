@@ -22,7 +22,15 @@ dus stoppen halverwege is niet erg.
 
 **Zo geef je het door:** het nummer en "goed" of "fout", bijvoorbeeld "A1 goed, A3 fout: geen geluid".
 "Overgeslagen" is ook een antwoord. Bij een fout: open Logboeken in Pleya, kies Logs uploaden en geef het
-nummer door. Doe dat meteen, vóór je de app afsluit.
+nummer door. Doe dat meteen, vóór je de app afsluit. Reageert de app niet meer, dan kan dat niet: doe dan wat er
+bij A1 staat.
+
+**Zo gaat er niets stuk**
+
+- Gebruik je eigen profiel en doe het als niemand anders kijkt. Wat je speelt komt in Verder kijken te staan, en
+  bij Trakt als je dat gekoppeld hebt.
+- Kies nergens Uitloggen, Verwijderen of Ontkoppelen, tenzij de stap erom vraagt.
+- Verander je een instelling, onthoud dan wat er stond en zet het aan het eind van de stap terug.
 
 ## Klaarzetten, de avond ervoor
 
@@ -42,30 +50,30 @@ nummer door. Doe dat meteen, vóór je de app afsluit.
 
 | # | Wat je doet | Wat je hoort te zien |
 | --- | --- | --- |
-| A1 | **Menu in de speler, 5 min.** Start de aflevering met intro en spoel terug tot vlak voor de intro. Veeg omlaag, zodat het paneel opengaat. Wacht tot Intro overslaan verschijnt. Druk op Menu | Het paneel gaat dicht en de aflevering loopt door. Met nog een of twee keer Menu ben je terug op de pagina. Hangt hij, stop dan hier en stuur het lognummer |
+| A1 | **Menu in de speler, 5 min.** Start de aflevering met intro en spoel terug tot vlak voor de intro. Veeg omlaag, zodat het paneel opengaat. Wacht tot Intro overslaan verschijnt. Druk op Menu. **Reageert hij niet meer?** Noteer hoe laat het is en op welke knop je het laatst drukte, en maak met je telefoon een foto van het scherm. Sluit de app daarna af: druk twee keer op de tv-knop en veeg Pleya omhoog weg. Een lognummer heeft dan geen zin | Het paneel gaat dicht en de aflevering loopt door. Met nog een of twee keer Menu ben je terug op de pagina. **Goed:** ga door, of stop hier als je alleen A1 doet. **Fout:** meld het en ga niet verder met de ronde tot een sessie antwoordt |
 | A2 | **Na een nacht slaap, 2 min.** Zet de Apple TV aan en open Pleya | Je bent nog ingelogd, ook bij Pleya Server |
-| A3 | **Geluid, 15 min.** Speel van elke geluidsfilm een paar minuten, eerst van Jellyfin en dan van Plex. Zet bij de gewone mp4 in het paneel, onder Geluid, Volumeversterking op +200% | Elke film heeft beeld en geluid uit alle luidsprekers. Harder zonder kraken. Deze stap moet slagen voordat Pleya naar de App Store kan |
+| A3 | **Geluid, 17 min.** Speel van elke geluidsfilm een paar minuten, eerst van Jellyfin en dan van Plex. Zet daarna het volume van je tv of receiver laag, start de gewone mp4 en zet in het paneel, onder Geluid, Volumeversterking op +200%. Zet de versterking weer terug voordat je verdergaat, want ze geldt voor alles wat je speelt. Heb je AirPods, wissel dan tijdens een film naar je AirPods en weer terug | Elke film heeft beeld en geluid uit alle luidsprekers. Harder zonder kraken. Bij de wissel is het geluid er snel weer en stopt de app niet. Deze stap moet slagen voordat Pleya naar de App Store kan |
 | A4 | **HDR en Dolby Vision, 15 min.** Speel beide films. Open en sluit het paneel vijf keer, spoel een paar keer, zet Zoom op 120% en terug | Kleur en helderheid blijven gelijk, ook bij Zoom. De app stopt niet |
-| A5 | **Lagere resolutie, 5 min.** Zet in Instellingen, bij Afspelen, Maximale resolutie op 1080p en start de 4K-film van Jellyfin. Zet hem daarna terug op Automatisch en start opnieuw | Beide keren speelt de film. De tweede keer weer in 4K |
+| A5 | **Lagere resolutie, 5 min.** Zet in Instellingen, bij Afspelen, Maximale resolutie op 1080p en start de 4K-film van Jellyfin. Zet hem daarna op Automatisch en start opnieuw. Stond hij eerst anders, zet hem dan zo terug | Beide keren speelt de film. De tweede keer weer in 4K |
 | A6 | **Ondertitels, 8 min.** Kies in het paneel Tekstgrootte Klein en dan Groot. Doe dat bij gewoon beeld, beeldvullend en met Zoom. Start daarna de breedbeeldfilm | De grootte verandert direct en is overal ongeveer even groot. Ondertitels met eigen opmaak, zoals bij anime, volgen dit niet; dat is geen fout |
-| A7 | **Twee keer inloggen bij Plex, 8 min.** Doe dit op een tv waar opnieuw inloggen geen kwaad kan, en log daar eerst uit bij Plex. Ga op je telefoon naar `plex.tv/link` en vul de vier tekens van de tv in. Kies op de tv Ander account, vul de nieuwe code in en kies Doorgaan. Log weer uit en doe het nu met de QR-code. Druk de eerste keer op Menu als de tv iets vraagt, en log daarna echt in. Stuur geen foto van de code mee | De tv vraagt steeds "Inloggen als" met jouw naam. Ander account geeft een nieuwe code. Na Menu ben je niet ingelogd, na Doorgaan wel |
-| A8 | **Twee servers, 7 min.** Zoek de serie op Home onder Verder kijken. Start een aflevering, stop, kies de andere server en speel hem weer. Laat hem doorlopen naar de volgende | Eén kaart voor de serie. Steeds dezelfde aflevering, op dezelfde plek, en daarna de juiste volgende |
-| A9 | **Rondje met de afstandsbediening, 7 min.** Ga langs Home, Films, een filmpagina, een acteur, een collectie, Zoeken, Bibliotheken, Kijklijst, Aanvragen en Instellingen. Houd bij Verder kijken OK ingedrukt en kies Meer info. Druk overal op Menu om terug te gaan | Je ziet altijd wat gekozen is, niets is afgesneden, de tekst is leesbaar vanaf de bank en Menu brengt je terug waar je was |
-| A10 | **VoiceOver, 3 min.** Zet VoiceOver aan in de instellingen van de Apple TV, onder Toegankelijkheid. Loop langs Home, een filmpagina en Instellingen. Zet het daarna weer uit | Alles waar je op staat wordt voorgelezen, met een naam die klopt |
-| A11 | **Kort op OK, 2 min.** Druk op Home, onder Verder kijken, kort op OK op een film | De film speelt meteen, vanaf waar je was. De filmpagina opent niet eerst. Staat de film op twee servers, dan kan Pleya eerst vragen welke je wilt |
-| A12 | **Server die niet antwoordt, 6 min.** Doe dit als niemand anders kijkt. Open de pagina van een film waar je halverwege bent, op een server bij je thuis. Haal dan de netwerkkabel uit die server en druk op Afspelen. Kies Blijf wachten en wacht. Druk bij de volgende melding op Menu. Druk weer op Afspelen, steek tijdens de melding de kabel terug en doe verder niets | Na ongeveer 5 seconden komt de melding "De server antwoordt niet". Na Blijf wachten start de film niet vanzelf: Pleya vraagt het opnieuw. Menu brengt je terug op de filmpagina. Met de kabel erin verdwijnt de melding en start de film waar je was |
+| A7 | **Twee servers, 7 min.** Zoek de serie op Home onder Verder kijken. Start een aflevering, stop, kies de andere server en speel hem weer. Laat hem doorlopen naar de volgende | Eén kaart voor de serie. Steeds dezelfde aflevering, op dezelfde plek, en daarna de juiste volgende |
+| A8 | **Rondje met de afstandsbediening, 7 min.** Ga langs Home, Films, een filmpagina, een acteur, een collectie, Zoeken, Bibliotheken, Kijklijst, Aanvragen en Instellingen. Houd bij Verder kijken OK ingedrukt en kies Meer info. Vraag niets aan. Druk overal op Menu om terug te gaan | Je ziet altijd wat gekozen is, niets is afgesneden, de tekst is leesbaar vanaf de bank en Menu brengt je terug waar je was |
+| A9 | **VoiceOver, 3 min.** Zet VoiceOver aan in de instellingen van de Apple TV, onder Toegankelijkheid. Loop langs Home, een filmpagina en Instellingen. Zet het daarna weer uit | Alles waar je op staat wordt voorgelezen, met een naam die klopt |
+| A10 | **Kort op OK, 2 min.** Druk op Home, onder Verder kijken, kort op OK op een film | De film speelt meteen, vanaf waar je was. De filmpagina opent niet eerst. Staat de film op twee servers, dan kan Pleya eerst vragen welke je wilt |
+| A11 | **Server die niet antwoordt, 6 min. Alleen als een sessie op je Mac zegt dat de testserver klaarstaat.** Trek niets uit en zet niets uit; de sessie laat de testserver zwijgen. Voeg de testserver toe zoals de sessie zegt, open de testfilm en meld dat je zover bent. Druk op Afspelen, kies Blijf wachten en wacht. Druk bij de volgende melding op Menu. Druk weer op Afspelen en vraag de sessie de server weer te laten antwoorden. Haal de testserver daarna weg zoals de sessie zegt | Na ongeveer 5 seconden komt de melding "De server antwoordt niet". Na Blijf wachten start de film niet vanzelf: Pleya vraagt het opnieuw. Menu brengt je terug op de filmpagina. Antwoordt de server weer, dan verdwijnt de melding en start de film waar je was |
+| A12 | **Plex nog eens koppelen, 8 min. Als laatste op de Apple TV, ook na B3, B4, C8 en F2.** Log niet uit; dat hoeft niet en wist al je servers op deze tv. Sta in je eigen Plex-profiel. Open Instellingen, dan Koppelingen, en kies onder Servers en bronnen Plex-account koppelen. Ga op je telefoon naar `plex.tv/link` en vul de vier tekens van de tv in. Kies op de tv Ander account, vul de nieuwe code in en kies Doorgaan. Open Plex-account koppelen daarna nog eens en scan nu de QR-code. Druk op Menu als de tv vraagt wie je bent; het scherm gaat dicht. Open het nog één keer, scan de nieuwe QR-code en kies Doorgaan. Gebruik steeds het Plex-account dat al op deze tv staat. Stuur geen foto van de code mee | De tv vraagt steeds "Inloggen als" met jouw naam. Ander account geeft een nieuwe code. Na Menu is er niets veranderd. Na Doorgaan sluit het scherm zonder foutmelding. Al je servers en profielen staan er nog, en een film van Plex speelt |
 
 ## B. iPhone (45 min)
 
 | # | Wat je doet | Wat je hoort te zien |
 | --- | --- | --- |
-| B1 | **Ingelogd blijven.** Gebruik de app een paar dagen gewoon | Je hoeft niet opnieuw in te loggen, ook niet bij Pleya Server |
+| B1 | **Ingelogd blijven.** Begin hiermee zodra de build op je iPhone staat, dus al bij het klaarzetten. Gebruik de app daarna een paar dagen gewoon. Dit telt niet mee in de 45 minuten | Je hoeft niet opnieuw in te loggen, ook niet bij Pleya Server |
 | B2 | **Afspelen, 12 min.** Speel een HDR-film liggend. Open Audio, ondertitels en kwaliteit en wissel op elk tabblad iets, ook naar een lagere kwaliteit. Ga naar beeld in beeld en terug. Start daarna uit elke bibliotheek van Pleya Server één titel | Alles speelt, en de labels op de filmpagina kloppen. Elke keuze werkt, ook na beeld in beeld |
-| B3 | **Meenemen, 8 min.** Doe dit na A2. Speel iets op de Apple TV en open Pleya op de iPhone. Tik op Meenemen. Stuur het daarna met Pleya Fly terug naar de tv. Doe het ook een keer met een ander profiel op de tv | De iPhone toont wat er speelt. De film gaat steeds op dezelfde plek verder. De tekst over het wisselen van profiel is duidelijk |
+| B3 | **Meenemen, 8 min.** Doe dit na A2. Speel iets op de Apple TV en open Pleya op de iPhone. Tik op Meenemen. Stuur het daarna met Pleya Fly terug naar de tv. Doe het ook een keer met een ander profiel op de tv, en zet de tv daarna terug op je eigen profiel | De iPhone toont wat er speelt. De film gaat steeds op dezelfde plek verder. De tekst over het wisselen van profiel is duidelijk |
 | B4 | **Afstandsbediening, 3 min.** Open Mijn Pleya, dan Afstandsbediening, en verbind met de Apple TV | De Apple TV staat in de lijst en doet wat je drukt |
-| B5 | **Downloaden, 6 min.** Download een aflevering, zet vliegtuigstand aan, kijk een stukje en zet vliegtuigstand uit | De aflevering speelt zonder internet. Daarna klopt je plek ook op de Apple TV |
-| B6 | **Meldingen, 5 min. Pas na P3.** Zet een nieuw videobestand in een bibliotheek en noteer hoe laat. Doe het nog eens met de iPhone een paar minuten in vliegtuigstand | De melding komt snel, met titel en poster. Na vliegtuigstand komt hij alsnog |
-| B7 | **Profielen en scrollen, 5 min.** Kies een profiel met pincode, in het lichte en het donkere thema. Scroll daarna met de kroon rechts door een grote bibliotheek | Alles is leesbaar, het juiste profiel opent en scrollen hapert niet |
+| B5 | **Downloaden, 6 min.** Download een aflevering, zet vliegtuigstand aan, kijk een stukje en zet vliegtuigstand uit. Verwijder daarna alleen de download | De aflevering speelt zonder internet. Daarna klopt je plek ook op de Apple TV |
+| B6 | **Meldingen, 5 min. Pas na P3.** Zet een nieuw videobestand in een bibliotheek en noteer hoe laat. Doe het nog eens met de iPhone een paar minuten in vliegtuigstand. Ook anderen die deze meldingen aan hebben staan krijgen ze | De melding komt snel, met titel en poster. Na vliegtuigstand komt hij alsnog |
+| B7 | **Profielen en scrollen, 5 min.** Kies een profiel met pincode, in het lichte en het donkere thema, en ga daarna terug naar je eigen profiel. Scroll daarna met de kroon rechts door een grote bibliotheek | Alles is leesbaar, het juiste profiel opent en scrollen hapert niet |
 | B8 | **VoiceOver, 6 min.** Zet VoiceOver aan. Loop langs Home, een filmpagina en Audio, ondertitels en kwaliteit | Alles heeft een naam, en je hoort wat gekozen is |
 
 ## C. Mac (60 min)
@@ -74,14 +82,14 @@ Zonder dit deel komt er geen publieke versie voor de Mac.
 
 | # | Wat je doet | Wat je hoort te zien |
 | --- | --- | --- |
-| C1 | **Afspelen, 15 min.** Log in en speel van elke soort server die je hebt een film. Hervat, spoel, wissel geluid en ondertitels | Alles laadt en speelt, zonder melding over rechten of netwerk |
+| C1 | **Afspelen, 15 min.** Log in als dat nog niet zo is en speel van elke soort server die je hebt een film. Hervat, spoel, wissel geluid en ondertitels | Alles laadt en speelt, zonder melding over rechten of netwerk |
 | C2 | **Geluid, 10 min.** Speel dezelfde geluidsfilms als bij A3, eerst van Jellyfin en dan van Plex. Doe met Maximale resolutie hetzelfde als bij A5 | Beeld en alle kanalen. Zit er een receiver aan de Mac, dan toont die bij de eerste film TrueHD of Atmos |
 | C3 | **Speler, 6 min.** Speel een film en een aflevering, in een venster en op volledig scherm. Gebruik de panelen, Intro overslaan en de ondertitelgrootte, ook bij beeldvullend | Alles is leesbaar en werkt. De ondertitelgrootte verandert direct |
-| C4 | **Vensters, 8 min.** Ga langs Home, Films, Series, Bibliotheken, Zoeken, een filmpagina, Mijn Pleya, Aanvragen, Instellingen, het inlogscherm en de speler. Maak het venster telkens heel klein, normaal en schermvullend | Niets valt weg of loopt over de rand |
+| C4 | **Vensters, 8 min.** Ga langs Home, Films, Series, Bibliotheken, Zoeken, een filmpagina, Mijn Pleya, Aanvragen, Instellingen en de speler. Het inlogscherm bekijk je alleen als je bij C1 nog moest inloggen; log er niet voor uit. Maak het venster telkens heel klein, normaal en schermvullend | Niets valt weg of loopt over de rand |
 | C5 | **Toetsenbord en muis, 6 min.** Doe hetzelfde rondje met alleen het toetsenbord, daarna met alleen de muis | Alles is te openen en te sluiten, en je ziet waar je bent |
 | C6 | **Bestand openen, 3 min.** Klik in Finder rechts op een mkv, mp4, mov en avi en kies Open met, Pleya | Elk bestand speelt |
-| C7 | **Home en menu, 5 min.** Open Home aanpassen: verplaats een rij, verberg er een en voeg een eigen rij toe. Start de app opnieuw. Klik daarna rechts op een film, serie en aflevering en probeer elke keuze | De volgorde blijft staan. Elke keuze in het menu werkt |
-| C8 | **iCloud, 7 min.** Zet op beide toestellen iCloud-synchronisatie aan. Verander op de Mac de ondertitelgrootte en de voorkeurstaal en verberg een bibliotheek. Kijk op de Apple TV. Verander daar de grootte terug en kijk op de Mac | Het andere toestel volgt binnen een minuut, zonder herstart |
+| C7 | **Home en menu, 5 min.** Open Home aanpassen: verplaats een rij, verberg er een en voeg een eigen rij toe. Start de app opnieuw en zet Home daarna terug. Klik rechts op een film, serie en aflevering en probeer Afspelen, Details bekijken, en Kijklijst en gezien elk aan en weer uit. Neem titels waar je niet halverwege bent, want gezien wist je plek. **Kies nooit Verwijderen van server: dat wist het bestand echt.** Laat ook Verwijderen uit Verder kijken en het bewerken van gegevens staan | De volgorde blijft staan. De keuzes die je probeert werken |
+| C8 | **iCloud, 7 min.** Dit werkt alleen als iCloud-synchronisatie op beide toestellen aanstaat. Staat ze ergens uit, sla de stap dan over: aanzetten kan de instellingen van dat toestel vervangen door die uit iCloud. Verander op de Mac de ondertitelgrootte en de voorkeurstaal en verberg een bibliotheek. Kijk op de Apple TV. Verander daar de grootte terug en kijk op de Mac. Zet daarna ook de taal en de bibliotheek terug; al je toestellen met iCloud-synchronisatie volgen mee | Het andere toestel volgt binnen een minuut, zonder herstart |
 
 ## D. iPad (15 min)
 
@@ -97,18 +105,18 @@ E1 en F1 zijn nodig voordat de nieuwe versie op de downloadpagina komt.
 
 | # | Wat je doet | Wat je hoort te zien |
 | --- | --- | --- |
-| E1 | **Bijwerken, 5 min.** Zet de nieuwe versie over de oude heen en speel een film | Je bent nog ingelogd en de film speelt |
+| E1 | **Bijwerken, 5 min.** Zet de nieuwe versie over de oude heen en speel een film. Zegt Android dat het niet lukt of dat je de oude eerst moet verwijderen, stop dan en meld het; verwijder niets, want dan ben je je inlog en downloads kwijt | Je bent nog ingelogd en de film speelt |
 | E2 | **Speler, 5 min.** Doe A1, met Omlaag voor het paneel en Terug in plaats van Menu | Terug sluit het paneel |
-| E3 | **Ondertitels, 3 min.** Zet ze op Groot, stop, en start een andere film | Ze staan meteen groot |
+| E3 | **Ondertitels, 3 min.** Zet ze op Groot, stop, en start een andere film. Zet ze daarna terug | Ze staan meteen groot |
 | E4 | **4K en geluid, 4 min.** Speel een 4K-film met HDR. Open het paneel een paar keer | Beeld en geluid kloppen, het paneel hapert niet |
 | E5 | **Rondje, 3 min.** Zoek een titel en druk op Omlaag. Kijk naar een acteur en een collectie. Kijk je live tv, druk dan op Play/Pause | Omlaag gaat naar de resultaten. Niets is afgesneden. Play/Pause doet iets |
-| E6 | **Kort op OK, 2 min.** Doe A11 op Android TV | De film speelt meteen, vanaf waar je was |
+| E6 | **Kort op OK, 2 min.** Doe A10 op Android TV | De film speelt meteen, vanaf waar je was |
 
 ## F. Android-telefoon (15 min)
 
 | # | Wat je doet | Wat je hoort te zien |
 | --- | --- | --- |
-| F1 | **Bijwerken, 5 min.** Zet de nieuwe versie over de oude heen en speel een film | Je bent nog ingelogd en de film speelt |
+| F1 | **Bijwerken, 5 min.** Zet de nieuwe versie over de oude heen en speel een film. Zegt Android dat het niet lukt of dat je de oude eerst moet verwijderen, stop dan en meld het; verwijder niets, want dan ben je je inlog en downloads kwijt | Je bent nog ingelogd en de film speelt |
 | F2 | **Afstandsbediening, 5 min.** Open Pleya op de Apple TV. Open op de telefoon, op dezelfde wifi en met hetzelfde account, Mijn Pleya en dan Afstandsbediening. Verbind en druk een paar knoppen | De Apple TV staat binnen tien seconden in de lijst en luistert |
 | F3 | **Ondertitels en terug, 5 min.** Doe E3 op de telefoon. Veeg daarna een paar keer terug door de app | De grootte blijft staan en terug brengt je steeds één scherm terug |
 
@@ -120,22 +128,32 @@ in het eigen register. Wat hier niet staat blijft daar open; deze ronde vervangt
 **Vóór de ronde:** kies één build met #826, #832 en #834 erin, noem het nummer, en doe poort 0 uit
 [P7](../../qa/ps5-hardware-round.md) voor de Apple TV en de Mac. Leg tijdens A3 en C2 vast of het
 Jellyfin-dashboard Direct Play meldt; zonder dat telt de stap niet voor P7.
-A11 en E6 horen bij #832, A12 bij #834, met de antwoorden van Michel van 25 december: ook op Android TV direct
-afspelen, en na Blijf wachten opnieuw vragen. Zit een van beide niet in de build, zeg dan dat hij die stap
-overslaat.
+
+- **A10 en E6** horen bij #832, met het antwoord van Michel van 25 december dat het ook op Android TV geldt. Zit dat
+  niet in de build, laat de stap dan vervallen. De rij A-11 (#754) van bundel 1 zegt nog dat kort OK op een film
+  zijn pagina opent; met #832 in de build geldt A10.
+- **A11** hoort bij #834 en telt alleen als de build na Blijf wachten **opnieuw vraagt**. Op 25 december deed #834 dat
+  nog niet; #834 in de build is dus niet genoeg. Kijk het na in de code van de build. Een sessie op de Mac zet vooraf
+  een nagebootste server klaar die op commando zwijgt, met een testfilm die nergens anders bestaat en geen
+  TMDB-nummer heeft, zodat er niets naar Plex of Trakt gaat. Geef hem een herkenbare naam, zodat Michel niet zijn
+  eigen server weghaalt. Nooit zijn echte server, de NAS of een netwerkkabel. Lukt een van deze dingen niet, dan
+  vervalt de stap en hoort hij bij "Niet in de ronde".
+- **A12** loopt via Plex-account koppelen. Dat is dezelfde inlog met korte code en dezelfde vraag als op het eerste
+  inlogscherm, en het bestaande account wordt bijgewerkt, niet gewist. Niet gezien worden dan: het eerste inlogscherm
+  zelf, en of Plex een geweigerd account echt afmeldt, want een account dat al op de tv staat meldt Pleya bewust niet af.
 
 | Stap | Rijen |
 | --- | --- |
 | A1, E2 | PLR6, PLR13 in de [tvOS-correctieronde](../../tvos-fysieke-correctieronde.md) |
 | A2, B1 | AUTH-PIN416 (deel inlog), FOLLOWUP-1220-PLEYAAUTH |
-| A3, A5, C2 | P7: T1 tot en met T4, R1 en R2; AUD1, AUD3 |
+| A3, A5, C2 | P7: T1 tot en met T4, R1 en R2; AUD1, AUD3; de wissel naar AirPods uit [DEC-174](../../DECISIONS.md) |
 | A4 | PLR8, PLR12 |
 | A6, C3 | PLR-SUBSIZE-1218, PLR-SUBKIND-1222; #774 en #781 uit [bundel 1](../../unified-2026-closure.md#toestelcontroles-bundel-1); M7 en M8 |
-| A7 | [DEC-231](../../DECISIONS.md#dec-xxx-korte-plex-code-op-tv), #826 |
-| A8 | FOLLOWUP-1110-CW; #754, #757 en #775 uit bundel 1 |
-| A9, A10 | routes en systeem uit de [eindronde](../../tvos-hardware-eindronde.md) (J2, J8, DENS1); Meer info uit #754 |
-| A11, E6 | #832 (A-11) |
-| A12 | #834, RESUME-PLAY1 (A-12). Dit sluit de oude melding niet; alleen de nieuwe vraag is dan gezien |
+| A7 | FOLLOWUP-1110-CW; #754, #757 en #775 uit bundel 1 |
+| A8, A9 | routes en systeem uit de [eindronde](../../tvos-hardware-eindronde.md) (J2, J8, DENS1); Meer info uit #754 |
+| A10, E6 | #832 (A-11) |
+| A11 | #834, RESUME-PLAY1 (A-12). Dit sluit de oude melding niet; alleen de nieuwe vraag is dan gezien |
+| A12 | [DEC-231](../../DECISIONS.md#dec-xxx-korte-plex-code-op-tv), #826 |
 | B2, B8 | #748 uit bundel 1; iOS-register rij 20 |
 | B3, B4 | FOLLOWUP-1220-FLY; [besluit 3](BESLUITEN.md) (A-23b); de iPhone-rij van AN-8 |
 | B5 | downloads en offline, geen eigen registerrij |
@@ -147,9 +165,10 @@ overslaat.
 
 **Niet in de ronde, wel nog open.** De overige rijen van bundel 1 (onder meer verborgen bibliotheken, Emby,
 scrubbeelden, subcollecties, Seerr en Big P), de rest van de tvOS-correctieronde en van de sync-matrix, Live tv
-op Apple TV, overscan (J4) en Verminder beweging (J9). Een deel daarvan heeft al tests op de logica; het
+op Apple TV, overscan (J4), Verminder beweging (J9), AirPlay vanaf de iPhone, het eerste Plex-inlogscherm op tv en,
+als de testserver er niet komt, de server die niet antwoordt (A11). Een deel daarvan heeft al tests op de logica; het
 toestelbewijs ontbreekt. De sessie die A-22 afrondt legt per rij vast wat ermee gebeurt.
 
 De oude nummers uit VOOR-MICHEL: T1 is A1, T2 is A2, T3 is B1, T5 is A6, T6 is A3 tot en met A6 en B2, T7 is
-B6, T8 is E1 en F1, T9 is F2, T10 is E3 en F3, T11 is A7. T4, de proef tegen de testserver, staat nog in
+B6, T8 is E1 en F1, T9 is F2, T10 is E3 en F3, T11 is A12. T4, de proef tegen de testserver, staat nog in
 [VOOR-MICHEL](VOOR-MICHEL.md#3-toestelronde).
