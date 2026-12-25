@@ -213,7 +213,7 @@ bool? _parsePlexTranscoderVideoCapability(Object? value) {
 typedef PlexWatcherRow = ({int accountId, String displayName, String? thumbUrl, int viewedAt});
 
 class PlexClient
-    with MediaServerCacheMixin, _PlexLiveTvClientMethods, ServerAuthorityGuard
+    with MediaServerCacheMixin, ServerAuthorityGuard, _PlexLiveTvClientMethods
     implements
         MediaServerClient,
         FreshMediaItemClient,
