@@ -216,6 +216,9 @@ class _PlayerSpy extends NavigatorObserver {
   }
 }
 
+bool Function(Widget) _isCardOf(String itemId) =>
+    (widget) => widget is TvContinueWatchingCard && widget.group.representativeSource.item.id == itemId;
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -540,13 +543,13 @@ void main() {
         size: const Size(1038, 584),
         profile: profile,
       );
-      // Through the first card, as the remote walks: the scope then remembers
-      // one that must not get the ring back.
-      final cards = tester.widgetList<TvContinueWatchingCard>(find.byType(TvContinueWatchingCard)).toList();
-      cards.first.focusNode!.requestFocus();
-      await tester.pump();
-      cards.firstWhere((card) => card.group.representativeSource.item.id == on).focusNode!.requestFocus();
-      await tester.pump();
+      // Over every card above it, as the remote walks: the scope then remembers
+      // cards that must not get the ring back.
+      for (final card in tester.widgetList<TvContinueWatchingCard>(find.byType(TvContinueWatchingCard)).toList()) {
+        card.focusNode!.requestFocus();
+        await tester.pump();
+        if (_isCardOf(on)(card)) break;
+      }
       SelectKeyUpSuppressor.clearSuppression();
     }
 
@@ -588,6 +591,61 @@ void main() {
         await frames(tester);
         expect(onCard(tester), next);
       });
+    }
+
+    // Watching files a title under another band. Each old band keeps a card, so
+    // the ring has a wrong place to go to.
+    final newEpisode = _episode(
+      'e-next-two',
+      show: 'Severance',
+      addedAt: _secondsAgo(const Duration(days: 2)),
+      lastViewedAt: _secondsAgo(const Duration(days: 390)),
+      kind: ContinueWatchingKind.nextUp,
+    );
+    final oldFilm = _movie(
+      'f-old-two',
+      title: 'Heat',
+      viewOffsetMs: 20 * _minute,
+      lastViewedAt: _secondsAgo(const Duration(days: 310)),
+    );
+    for (final (name, watched) in [('a film from Eerder begonnen', _onDeck[3]), ('a next episode', _onDeck[2])]) {
+      for (final whilePlaying in [true, false]) {
+        testWidgets('$name goes to another band ${whilePlaying ? 'during' : 'after'} playback: '
+            'the ring follows the title', (tester) async {
+          await open(tester, [..._onDeck, newEpisode, oldFilm], watched.id);
+          final before = tester.getTopLeft(find.byWidgetPredicate(_isCardOf(watched.id))).dy;
+          Future<void> moves() async {
+            final aggregation = multiServer.aggregationService as _FakeAggregationService;
+            aggregation.onDeck = [
+              for (final item in aggregation.onDeck)
+                if (item.id == watched.id)
+                  item.copyWith(
+                    viewOffsetMs: 25 * _minute,
+                    lastViewedAt: _secondsAgo(Duration.zero),
+                    continueWatchingKind: ContinueWatchingKind.resume,
+                  )
+                else
+                  item,
+            ];
+            await tester.runAsync(discover.load);
+            await frames(tester);
+          }
+
+          await tester.sendKeyEvent(LogicalKeyboardKey.select);
+          await frames(tester);
+          expect(find.text('PLAYER'), findsOneWidget);
+          if (whilePlaying) await moves();
+          tester.state<NavigatorState>(find.byType(Navigator).first).pop(true);
+          await frames(tester);
+          if (!whilePlaying) await moves();
+
+          expect(onCard(tester), watched.id);
+          final card = tester.getRect(find.byWidgetPredicate(_isCardOf(watched.id)));
+          expect(card.top, lessThan(before), reason: 'sanity: it is in a band higher up');
+          expect(card.top, greaterThanOrEqualTo(0));
+          expect(card.bottom, lessThanOrEqualTo(584), reason: 'and on screen');
+        });
+      }
     }
 
     testWidgets('a film that stays keeps the ring on its own card', (tester) async {

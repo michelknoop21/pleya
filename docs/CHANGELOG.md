@@ -12,7 +12,8 @@ Roadmap A-11, CW-SELECT1, DEC-XXX (kort OK op een film in Verder kijken).
   rij op Home en in "Alle N". Eerst opende dat de filmpagina.
 - De filmpagina staat onder OK ingedrukt houden, Meer info. Afleveringen veranderen niet.
 - Hersteld (CW-FOCUS2): kijk je een titel uit of verberg je hem, dan staat de selectie daarna op de volgende kaart,
-  of op wat er het dichtstbij staat. Eerst was er soms niets geselecteerd. Ook voor afleveringen en op Android TV.
+  of op wat er het dichtstbij staat. Eerst was er soms niets geselecteerd. Gaat een titel in "Alle N" door het kijken naar een
+  andere groep, dan gaat de selectie mee. Ook voor afleveringen en op Android TV.
 - Unified impact: alle backends, alleen Apple TV. Android TV opent nog de filmpagina. Geen protocol- of
   serverwijziging. Geen toestelbewijs.
 

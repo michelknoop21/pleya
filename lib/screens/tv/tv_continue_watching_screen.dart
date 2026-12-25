@@ -132,14 +132,22 @@ class TvContinueWatchingScreenState extends State<TvContinueWatchingScreen>
     return false;
   }
 
-  /// Opens the player or the menu from [group]. Its card can leave the page
-  /// meanwhile (watched to the end, hidden).
-  Future<void> _openFromCard(UnifiedMediaGroup group, Future<void> Function() open) => rescueAfterReturn(
-    this,
-    open: open,
-    gone: () => _goneFrom.containsKey(group.groupId),
-    move: () => _focusNear(group.groupId),
-  );
+  ContinueWatchingSection? _sectionOf(String groupId) =>
+      _sections.where((band) => band.$2.any((g) => g.groupId == groupId)).firstOrNull?.$1;
+
+  /// Opens the player or the menu from [group]. Its card can leave its band
+  /// meanwhile: off the page (watched to the end, hidden), or into another band,
+  /// because watching a title is what files it under Films or Series hervatten.
+  /// The remote follows the title there.
+  Future<void> _openFromCard(UnifiedMediaGroup group, Future<void> Function() open) {
+    final from = _sectionOf(group.groupId);
+    return rescueAfterReturn(
+      this,
+      open: open,
+      gone: () => _sectionOf(group.groupId) != from,
+      move: () => _focusNear(group.groupId),
+    );
+  }
 
   /// Back from a detail page, the player or the menu lands on the card, or on
   /// what is nearest when it is gone.
@@ -270,6 +278,7 @@ class TvContinueWatchingScreenState extends State<TvContinueWatchingScreen>
         isLoadingMore: false,
         onLoadMore: () {},
         nodeDebugLabel: 'TvContinueWatchingCard(${section.name})',
+        onFocusedCardLeft: _focusCard,
         onExitUp: index == 0 ? null : (column) => _focusBand(index - 1, column),
         onExitDown: index == _sections.length - 1
             ? (_hasHiddenEntry ? (_) => _hiddenFocus.requestFocus() : null)
