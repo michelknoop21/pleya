@@ -25,7 +25,7 @@ import 'media_server_timeouts.dart';
 /// only the last one plays, live TV included, and a version picked from a menu
 /// is not lost to an ordinary start of the same title. See [claim].
 class PlaybackStartWait {
-  PlaybackStartWait(this._context, {this.message, this.onKeepWaiting});
+  PlaybackStartWait(this._context, {this.message, this.onKeepWaiting, this.onAsk});
 
   final BuildContext _context;
 
@@ -34,6 +34,9 @@ class PlaybackStartWait {
 
   /// The viewer keeps waiting: the moment to show that it does.
   final VoidCallback? onKeepWaiting;
+
+  /// The question comes, also again: what [onKeepWaiting] showed must make room.
+  final VoidCallback? onAsk;
   final _left = Completer<void>();
   Timer? _patience;
   NavigatorState? _navigator;
@@ -158,6 +161,7 @@ class PlaybackStartWait {
   void _ask() {
     if (_ended || _question != null || !_context.mounted) return;
     _asked = true;
+    onAsk?.call();
     final navigator = _navigator = Navigator.of(_context);
     final question = _question = confirmDialogRoute(
       _context,

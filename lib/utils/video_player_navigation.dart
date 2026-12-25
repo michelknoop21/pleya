@@ -189,21 +189,33 @@ Future<bool?> navigateToVideoPlayer(
 
   // Bounds the silence, not the requests (DEC-XXX).
   String? startNoticeId;
+  // Without a TV the wait shows only after Keep waiting, and not together with
+  // the question: on a small phone the card would lie over its buttons.
+  String? waitingNoticeId;
+  void hideWaiting() {
+    if (waitingNoticeId case final id?) noticeController.dismiss(id);
+    waitingNoticeId = null;
+  }
+
   late final PlaybackStartWait wait;
   wait = PlaybackStartWait(
     context,
     message: resolveWatchState ? null : t.notices.serverSilentFromStartBody,
-    // On TV the start notice below already stands there.
-    onKeepWaiting: () => startNoticeId ??= noticeController.show(
-      Notice(
-        level: NoticeLevel.info,
-        title: t.notices.serverSilentWaitingTitle,
-        body: requested.displayTitle,
-        groupKey: 'playback-start:${requested.globalKey}',
-        busy: true,
-        primary: NoticeAction(label: t.common.cancel, onPressed: wait.cancel),
-      ),
-    ),
+    onAsk: hideWaiting,
+    onKeepWaiting: () {
+      // On TV the start notice below already stands there.
+      if (startNoticeId != null) return;
+      waitingNoticeId = noticeController.show(
+        Notice(
+          level: NoticeLevel.info,
+          title: t.notices.serverSilentWaitingTitle,
+          body: requested.displayTitle,
+          groupKey: 'playback-start:${requested.globalKey}',
+          busy: true,
+          primary: NoticeAction(label: t.common.cancel, onPressed: wait.cancel),
+        ),
+      );
+    },
   );
   // Whatever still waits would open over the player this one puts on screen.
   if (usePushReplacement) PlaybackStartWait.withdraw();
@@ -217,6 +229,7 @@ Future<bool?> navigateToVideoPlayer(
         onSuperseded: () {
           appLogger.d('Video player navigation for ${requested.id} gives way to a later one');
           if (startNoticeId case final id?) noticeController.dismiss(id);
+          hideWaiting();
           releaseInFlight();
         },
       )) {
@@ -424,6 +437,7 @@ Future<bool?> navigateToVideoPlayer(
     return result;
   } finally {
     wait.end();
+    hideWaiting();
     if (startNoticeId case final id?) noticeController.dismiss(id);
     if (!handedToPlayer) {
       releaseInFlight();

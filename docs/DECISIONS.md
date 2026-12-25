@@ -6545,14 +6545,18 @@ Voorheen DEC-XXX (refresh-pogingskenmerk) in broncommentaar en contractmetadata.
 ## DEC-XXX: Melding als de server na 5 seconden niet antwoordt bij Afspelen
 
 **Date:** 2026-12-25
-**Status:** accepted (Michel, 25 december 2026, letterlijk antwoord "Vijf keer ja, ga door" op onder meer deze vraag: "mag Pleya na 5 seconden een melding tonen met 'Blijf wachten' en 'Nu afspelen'? Bij 'Nu afspelen' kun je een nieuwere kijkplek van een ander toestel kwijtraken.")
+**Status:** accepted (Michel, 25 december 2026, letterlijk antwoord "Vijf keer ja, ga door" op onder meer deze vraag: "mag Pleya na 5 seconden een melding tonen met 'Blijf wachten' en 'Nu afspelen'? Bij 'Nu afspelen' kun je een nieuwere kijkplek van een ander toestel kwijtraken."; en daarna op de vraag wat Pleya moet doen als de server na Blijf wachten helemaal niet antwoordt: "Opnieuw vragen")
 **Roadmap:** A-12, RESUME-PLAY1.
 **Context:** Afspelen vraagt eerst aan de server waar je gebleven was. Zwijgt die, dan gebeurde er 10 seconden tot enkele minuten niets.
-**Decision:** Pleya toont na 5 seconden een melding met "Blijf wachten" en "Nu afspelen". Bij "Nu afspelen" kun je een nieuwere kijkplek van een ander toestel kwijtraken.
+**Decision:** Pleya toont na 5 seconden een melding met "Blijf wachten" en "Nu afspelen". Bij "Nu afspelen" kun je een nieuwere kijkplek van een ander toestel kwijtraken. Antwoordt de server na Blijf wachten helemaal niet, dan start Pleya niet vanzelf maar vraagt het nog een keer. Op telefoon, iPad en Mac is te zien dat Pleya nog wacht.
 **Consequences:**
 
 - De melding noemt dat nadeel zelf. Nu afspelen gebruikt de plek die het toestel kent.
 - Komt het antwoord terwijl de melding staat, dan verdwijnt die en telt het antwoord. Op tv begint de focus op Blijf wachten. Terug of Menu stopt de start.
-- De 5 seconden tellen per start en de melding komt één keer. Bij een serie met meer bronnen telt ook het wachten op de afleveringen van de gekozen server mee.
-- Van begin af afspelen vraagt niets, want daar is geen kijkplek nodig.
-- Niet veranderd: faalt de vraag helemaal, dan start Pleya zoals eerst op de plek van het toestel, ook na Blijf wachten. En de speler vraagt het bestand aan dezelfde server; zwijgt die nog, dan komt er geen beeld.
+- De 5 seconden tellen per start, vanaf de druk op de knop. Bij een serie met meer bronnen telt ook het wachten op de afleveringen van de gekozen server mee.
+- Mislukt de vraag nadat de melding er stond, dan vraagt Pleya het opnieuw aan de server, hooguit eens per 5 seconden, en staat de melding er weer. Alleen Nu afspelen start zonder antwoord.
+- Van begin af afspelen heeft geen kijkplek nodig, maar wacht bij een serie wel op de gekozen server. Zwijgt die, dan komt dezelfde melding met een eigen zin: Nu afspelen kan een andere server gebruiken.
+- Een wachtende start vervalt voor wat de kijker daarna kiest: een andere titel, een download, een versie, van begin af, een zender of een film vanaf de telefoon. Alleen nog een keer gewoon Afspelen op dezelfde titel verandert niets.
+- Niet veranderd: mislukt de vraag al binnen 5 seconden, dan start Pleya zoals eerst op de plek van het toestel, zonder melding. En de speler vraagt het bestand aan dezelfde server; zwijgt die nog, dan komt er geen beeld.
+
+**Nog niet bewezen:** alles is getoetst met een nagebootste server. Geen toestel, geen VoiceOver of TalkBack, en `tvos.playback.silent-server` is niet gedraaid. Of dit de melding van 7 oktober (RESUME-PLAY1) verklaart, is niet bewezen.

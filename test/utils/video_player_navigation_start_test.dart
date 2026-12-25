@@ -921,6 +921,16 @@ void main() {
         expect(waiting().single.busy, isTrue);
         expect(waiting().single.body, movie.title);
 
+        // Never together with the question: on a small phone it would lie over it.
+        client.fail();
+        await settle(tester);
+        expect(question, findsOneWidget);
+        expect(waiting(), isEmpty);
+        await tester.tap(keepWaiting);
+        await tester.pumpAndSettle();
+        expect(waiting(), hasLength(1));
+        await tester.pump(const Duration(seconds: 5));
+
         client.release(answer);
         await settle(tester);
         expect(spy.players, hasLength(1));
