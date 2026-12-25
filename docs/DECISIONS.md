@@ -6537,3 +6537,41 @@ Voorheen DEC-XXX (refresh-pogingskenmerk) in broncommentaar en contractmetadata.
 **Restrisico:** iemand kan een ander overhalen om de code van zíjn tv in te vullen en krijgt dan dat account. Dat hoort bij elke apparaatcode (RFC 8628, paragraaf 5.4) en een app kan het niet verhelpen. De tv noemt daarom alleen `plex.tv/link`. Het afgeschermde adres is een hulp bij het herkennen, geen bewijs.
 
 **Nog niet bewezen:** alles is getoetst met een nagebootste plex.tv. Pas een echte proefinlog laat zien dat beide wegen de tv inloggen, hoe lang een code geldig is en of het afmelden (`DELETE /api/v2/users/signout`, bekend uit python-plexapi, niet uit de documentatie van Plex) de token intrekt.
+
+<a id="dec-xxx-profielpoort"></a>
+
+## DEC-XXX: Een profiel met pincode is pas na die pincode te beheren, en een Plex-pincode is ook offline te controleren
+
+**Date:** 2026-12-25
+**Status:** accepted (Michel, 25 december 2026, letterlijk antwoord "Vijf keer ja, ga door" op vijf vragen, waarvan deze twee hier gelden):
+
+1. "mag je een profiel met pincode alleen nog na die pincode wijzigen of wissen? En mag je een Plex-account alleen afmelden na de pincode van de beheerder, als die er een heeft?"
+2. "mag Pleya na een goede invoer een controlewaarde veilig op het toestel bewaren? Dan is de pincode van een Plex-profiel ook offline te controleren."
+
+**Roadmap:** A-02, branch 1 van het [plan](plans/2026-12-22-a-02-rechten/PLAN.md) (K1 en K2).
+
+**Decision:**
+
+1. Een profiel met pincode is alleen na die pincode te wijzigen of te wissen. Een Plex-account is alleen af te melden na de pincode van de beheerder, als die er een heeft.
+2. Na een goede invoer bewaart Pleya een controlewaarde veilig op het toestel, zodat de pincode van een Plex-profiel ook offline te controleren is.
+
+**Uitwerking, niet door Michel gekozen.** Dit volgt de aanbeveling uit het plan of vult haar aan. Het is hem apart gemeld.
+
+- Tot de eerste goede invoer online is er geen controlewaarde. Tot dan opent het laatst actieve profiel offline zoals daarvoor. Is de waarde er wel, dan vraagt een offline start de pincode van een beschermd Home-profiel ook als "profiel kiezen bij openen" uitstaat.
+- De controlewaarde is er alleen om een profiel te openen. Beheren en afmelden controleert plex.tv. Is plex.tv onbereikbaar, dan is een beschermd Home-profiel niet te beheren en een account met een beschermde beheerder niet af te melden. Het scherm zegt dat.
+- Is niet bekend wie de beheerder van een Plex Home is, en heeft iemand daarin een pincode, dan is het account niet af te melden.
+- Pincode vergeten betekent volledig uitloggen. Dat vraagt geen pincode.
+- Een verbinding toevoegen, wijzigen of verwijderen voor een profiel telt als wijzigen, ook via Instellingen. Een verbinding van het hele toestel verwijderen vraagt de pincode van elk beschermd profiel dat haar gebruikt.
+- Het beheerscherm vraagt de pincode opnieuw als de app op de achtergrond is geweest of als een ander profiel actief is geworden.
+- Na het wissen van het actieve profiel, of het afmelden van zijn account, is niemand actief en opent de profielkiezer. Wie daarna kijkt is een keuze, met de pincode van dat profiel.
+- Een foute pincode offline vertraagt de volgende poging: de eerste is vrij, daarna 10 seconden, telkens verdubbeld tot hooguit 2 minuten.
+- De controlewaarde is een trage afleiding (Argon2id) met een eigen salt per profiel, versleuteld in de bestaande kluis. Ze staat niet in de voorkeuren, de logs, iCloud, de inlogkopie op Apple TV of een export.
+- Weigert Plex de pincode die op het toestel bekend was, dan vervalt de waarde en vraagt het profiel eerst een goede invoer online. Haalt iemand de pincode bij Plex weg, verdwijnt het profiel uit het Home of wordt het account afgemeld, dan gaat de waarde weg. Wijzigt iemand de pincode bij Plex terwijl dit toestel offline is, dan blijft hier de oude gelden tot het toestel weer online is.
+
+**Consequences:**
+
+- Een link vanaf het beginscherm van de tv wacht tot het profiel gekozen is en vervalt als een ander profiel gekozen wordt.
+- De database krijgt een tabel erbij (versie 24).
+- Unified impact: profielen staan boven de backends. De pincode van Plex Home is het enige backendspecifieke pad. Pleya Server-profielen hebben geen pincode en veranderen niet.
+
+**Nog niet bewezen:** getoetst met een nagebootste plex.tv. De pincode met de Siri Remote en offline starten op iPhone en Apple TV vragen een echt toestel.
