@@ -79,6 +79,7 @@ class TvCollectionItemCard extends StatelessWidget {
     final extras = this.extras;
     final counts = (extras?.unwatchedCount ?? false) && (item.kind == MediaKind.show || item.kind == MediaKind.season);
     final unwatched = counts ? item.unwatchedCount ?? 0 : 0;
+    final meta = (extras == null ? null : mediaCardSubtitleText(context, item)) ?? tvCatalogMetaLine(item);
     final position = TvCatalogArtworkBadge(label: '${this.position}');
 
     return TvCatalogCard(
@@ -115,8 +116,11 @@ class TvCollectionItemCard extends StatelessWidget {
           : null,
       progressFraction: _progressFraction(item, seasons: extras != null),
       title: item.displayTitle,
-      meta: (extras == null ? null : mediaCardSubtitleText(context, item)) ?? tvCatalogMetaLine(item),
+      // An empty line is a pixel taller than a filled one, and the grid counts
+      // its rows by the first: further down the ring would lose its top.
+      meta: meta.isEmpty ? '\u00A0' : meta,
       overlay: extras != null && extras.imageOnly ? const SizedBox.shrink() : null,
+      titleRoomScale: MediaQuery.textScalerOf(context).scale(1),
       onSelect: onSelect,
       onContextMenu: onContextMenu,
       focusNode: focusNode,

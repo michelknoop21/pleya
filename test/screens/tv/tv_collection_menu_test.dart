@@ -4,8 +4,10 @@
 library;
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pleya/i18n/strings.g.dart';
@@ -31,7 +33,6 @@ import 'package:pleya/widgets/new_content_badge.dart';
 import 'package:pleya/widgets/notice/notice_controller.dart';
 import 'package:pleya/widgets/optimized_media_image.dart';
 import 'package:pleya/widgets/tv/tv_catalog_card.dart';
-import 'package:pleya/widgets/tv/tv_catalog_card_artwork.dart';
 import 'package:pleya/widgets/tv/tv_catalog_card_grid.dart';
 import 'package:pleya/widgets/tv/tv_collection_item_card.dart';
 import 'package:pleya/widgets/tv/tv_panel_primitives.dart';
@@ -241,6 +242,13 @@ class _Rig {
       episodeCount: 0,
     ),
   );
+
+  /// Where the heading above the titles stands: high while the header is
+  /// folded, low while it is open.
+  double get heading => tester.getTopLeft(find.text(t.collections.inThisCollection)).dy;
+
+  /// The card with the focus.
+  Finder get card => find.byWidgetPredicate((w) => w is TvCollectionItemCard && w.item.title == title);
 
   Future<void> dispose() async {
     // The snackbar's own timer.
@@ -715,6 +723,207 @@ void main() {
         });
       }
 
+      for (final scale in [1.0, 1.3]) {
+        for (final full in [false, if (!tv.apple) true]) {
+          testWidgets('kop dicht: de kaart met focus staat in elke rij heel in beeld '
+              '(tekst $scale${full ? ', Volledige tv-kaarten' : ''})', (tester) async {
+            final settings = SettingsService.instanceOrNull!;
+            await settings.write(SettingsService.tvFullCardLayout, full);
+            await tester.runAsync(() async {
+              await loadAppFontsForGoldens();
+              await LocaleSettings.setLocale(AppLocale.nl);
+            });
+            addTearDown(() => LocaleSettings.setLocaleSync(AppLocale.en));
+            final rig = await _open(
+              tester,
+              size: tv.size,
+              titles: 28,
+              textScale: scale,
+              // A name of two lines, a card without a second line, and rows to go.
+              edit: (films) {
+                films[0] = _newShow();
+                films[7] = films[7].copyWith(title: 'Titel op twee regels');
+              },
+            );
+            final seen = <String>{};
+            double? place;
+            Future<void> check() async {
+              final name = rig.title!;
+              seen.add(name);
+              final heading = tester.getRect(find.text(t.collections.inThisCollection));
+              // The grid cuts off what falls below it.
+              final edge = math.min(tv.size.height, tester.getRect(find.byType(TvCatalogCardGrid)).bottom);
+              final ring = tester.getRect(find.descendant(of: rig.card, matching: find.byKey(tvCatalogPosterKey)));
+              expect(ring.top, greaterThan(heading.bottom), reason: '$name: bovenrand');
+              // The same place in every row, nothing of the row above it.
+              expect(ring.top, moreOrLessEquals(place ??= ring.top, epsilon: 0.5), reason: '$name: plek');
+              expect(ring.bottom, lessThanOrEqualTo(edge), reason: '$name: onderrand');
+              if (full) return;
+              for (final text in tester.widgetList<Text>(find.descendant(of: rig.card, matching: find.byType(Text)))) {
+                final line = find.descendant(of: rig.card, matching: find.byWidget(text));
+                expect(tester.getRect(line).bottom, lessThanOrEqualTo(edge), reason: '$name: ${text.data}');
+              }
+              final title = find.descendant(of: rig.card, matching: find.text(name));
+              final paragraph = tester.renderObject<RenderParagraph>(
+                find.descendant(of: title, matching: find.byType(RichText)),
+              );
+              // Two lines get the height of two lines, never half of one.
+              expect(
+                paragraph.getMaxIntrinsicHeight(paragraph.size.width),
+                lessThanOrEqualTo(paragraph.size.height + 0.5),
+              );
+            }
+
+            await rig.press(LogicalKeyboardKey.arrowDown);
+            await check();
+            await rig.press(LogicalKeyboardKey.arrowRight);
+            await check();
+            for (var row = 1; row < 5; row++) {
+              await rig.press(LogicalKeyboardKey.arrowDown);
+              await check();
+            }
+            expect(seen, containsAll(['Serie nieuw', 'Film 1', 'Titel op twee regels', 'Film 25']));
+            for (var row = 3; row >= 0; row--) {
+              await rig.press(LogicalKeyboardKey.arrowUp);
+              await check();
+            }
+            expect(rig.title, 'Film 1');
+            await settings.write(SettingsService.tvFullCardLayout, false);
+            await rig.dispose();
+          });
+        }
+
+        testWidgets('kop dicht: de naam van de collectie blijft onder de balk (tekst $scale)', (tester) async {
+          await tester.runAsync(() async {
+            await loadAppFontsForGoldens();
+            await LocaleSettings.setLocale(AppLocale.nl);
+          });
+          addTearDown(() => LocaleSettings.setLocaleSync(AppLocale.en));
+          final rig = await _open(tester, size: tv.size, titles: 12, textScale: scale);
+          await rig.press(LogicalKeyboardKey.arrowDown);
+          final bar = tester.getRect(find.byType(TvTopNavigation)).bottom;
+          final name = tester.getRect(find.text('Voorbeeldcollectie').last);
+          final origin = tester.getRect(find.textContaining('COLLECTIE').last);
+          expect(origin.top, greaterThanOrEqualTo(bar));
+          expect(origin.bottom, lessThanOrEqualTo(name.top));
+          expect(name.bottom, lessThan(rig.heading));
+          await rig.dispose();
+        });
+      }
+
+      testWidgets('de kop gaat dicht bij de titels en open bij de knoppen, de focus is nooit weg', (tester) async {
+        final rig = await _open(tester, size: tv.size, titles: 12);
+        final open = rig.heading;
+        final width = tester.getSize(find.byKey(tvCatalogPosterKey).first).width;
+        Future<void> step(LogicalKeyboardKey key) async {
+          await tester.sendKeyEvent(key);
+          for (var i = 0; i < 12; i++) {
+            await tester.pump(const Duration(milliseconds: 50));
+            expect(rig.title ?? rig.button, isNotNull);
+          }
+        }
+
+        await step(LogicalKeyboardKey.arrowDown);
+        expect(rig.title, 'Film 0');
+        final folded = rig.heading;
+        expect(folded, lessThan(open - 100));
+        await step(LogicalKeyboardKey.arrowRight);
+        await step(LogicalKeyboardKey.arrowDown);
+        expect(rig.heading, folded);
+        await step(LogicalKeyboardKey.arrowUp);
+        // The cards keep their size, whatever the header does.
+        expect(tester.getSize(find.byKey(tvCatalogPosterKey).last).width, width);
+        await step(LogicalKeyboardKey.arrowUp);
+        expect(rig.button, t.common.play);
+        expect(rig.heading, open);
+        await step(LogicalKeyboardKey.arrowRight);
+        expect(rig.button, t.common.shuffle);
+        await step(LogicalKeyboardKey.arrowDown);
+        expect(rig.title, 'Film 1');
+        expect(rig.heading, folded);
+        await rig.dispose();
+      });
+
+      testWidgets('Omlaag en Omhoog vlak na elkaar: kop en focus eindigen bij elkaar', (tester) async {
+        final rig = await _open(tester, size: tv.size, titles: 12);
+        final open = rig.heading;
+        for (final last in [LogicalKeyboardKey.arrowUp, LogicalKeyboardKey.arrowDown]) {
+          for (var i = 0; i < 5; i++) {
+            await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+            await tester.pump(const Duration(milliseconds: 40));
+            await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+            await tester.pump(const Duration(milliseconds: 40));
+          }
+          if (last == LogicalKeyboardKey.arrowDown) await tester.sendKeyEvent(last);
+          await rig.settle();
+          final onButton = last == LogicalKeyboardKey.arrowUp;
+          expect(rig.button, onButton ? t.common.play : null);
+          expect(rig.title, onButton ? null : 'Film 0');
+          expect(rig.heading, onButton ? open : lessThan(open - 100));
+        }
+        await rig.dispose();
+      });
+
+      testWidgets('de kop schuift rustig, en springt als iemand minder beweging wil', (tester) async {
+        final settings = SettingsService.instanceOrNull!;
+        final rig = await _open(tester, size: tv.size, titles: 12);
+        final open = rig.heading;
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 60));
+        final halfway = rig.heading;
+        await rig.settle();
+        final folded = rig.heading;
+        expect(halfway, inExclusiveRange(folded, open));
+
+        await rig.press(LogicalKeyboardKey.arrowUp);
+        await settings.write(SettingsService.tvReduceMotion, true);
+        await rig.settle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pump();
+        await tester.pump();
+        expect(rig.heading, folded);
+        expect(find.text('Voorbeeldcollectie'), findsNWidgets(2));
+        await settings.write(SettingsService.tvReduceMotion, false);
+        await rig.dispose();
+      });
+
+      testWidgets('titelmenu en titelpagina: de kop blijft dicht en de focus komt terug', (tester) async {
+        final rig = await _open(tester, size: tv.size, titles: 28);
+        for (final key in [LogicalKeyboardKey.arrowDown, LogicalKeyboardKey.arrowDown, LogicalKeyboardKey.arrowRight]) {
+          await rig.press(key);
+        }
+        final folded = rig.heading;
+        expect(rig.title, 'Film 7');
+        await rig.holdSelect();
+        expect(rig.rows, isNotEmpty);
+        expect(rig.heading, folded);
+        await rig.press(LogicalKeyboardKey.escape);
+        expect(rig.title, 'Film 7');
+        expect(rig.heading, folded);
+        await rig.press(LogicalKeyboardKey.select);
+        expect(find.byType(MediaDetailScreen), findsOneWidget);
+        await rig.press(LogicalKeyboardKey.escape);
+        expect(find.byType(MediaDetailScreen), findsNothing);
+        expect(rig.title, 'Film 7');
+        expect(rig.heading, folded);
+        await rig.dispose();
+      });
+
+      testWidgets('de laatste titel weg: de kop gaat open en de focus staat op Afspelen', (tester) async {
+        final rig = await _open(tester, size: tv.size, titles: 1);
+        final open = rig.heading;
+        await rig.press(LogicalKeyboardKey.arrowDown);
+        expect(rig.heading, lessThan(open - 100));
+        await rig.holdSelect();
+        await rig.choose(t.collections.removeFromCollection);
+        await rig.confirm();
+        expect(rig.button, t.common.play);
+        expect(rig.heading, open);
+        expect(tester.getRect(find.text(t.collections.empty)).bottom, lessThanOrEqualTo(tv.size.height));
+        await rig.dispose();
+      });
+
       testWidgets('muziek in de collectie: OK zegt dat het niet kan, de focus blijft', (tester) async {
         final rig = await _open(
           tester,
@@ -778,12 +987,12 @@ void main() {
         TvCatalogCard card(int i) => tester.widget<TvCatalogCard>(find.byType(TvCatalogCard).at(i));
         expect(card(0).semanticLabel, tv.apple ? 'Serie nieuw' : 'Serie nieuw, TV show, unwatched');
         expect(card(1).semanticLabel, tv.apple ? 'Serie oud' : 'Serie oud, S2 E5, unwatched');
-        expect(card(1).meta, tv.apple ? '' : 'S2 E5 · De aflevering');
+        expect(card(1).meta.trim(), tv.apple ? '' : 'S2 E5 · De aflevering');
         expect(card(2).meta, tv.apple ? '2002' : '2002 · Lange versie');
         expect(card(3).meta, '2003');
         await settings.write(SettingsService.showEpisodeNumberOnCards, false);
         await rig.settle();
-        expect(card(1).meta, tv.apple ? '' : 'S2 · De aflevering');
+        expect(card(1).meta.trim(), tv.apple ? '' : 'S2 · De aflevering');
         await rig.dispose();
       });
 

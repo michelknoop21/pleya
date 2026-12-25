@@ -69,6 +69,7 @@ class TvCatalogCard extends StatefulWidget {
     this.overlay,
     this.autoScroll = true,
     this.centerFooter = false,
+    this.titleRoomScale = 1,
   });
 
   /// Resolved by the grid from the viewport, never assumed: see
@@ -160,6 +161,11 @@ class TvCatalogCard extends StatefulWidget {
   /// The two lines under the artwork centred and at regular weight, as film
   /// detail draws them, instead of the catalog's left-aligned title.
   final bool centerFooter;
+
+  /// How much larger the viewer's text is, for a page that makes the title's
+  /// reserved lines grow with it. At 1 the box keeps its size and large text
+  /// cuts a second line in half.
+  final double titleRoomScale;
 
   @override
   State<TvCatalogCard> createState() => _TvCatalogCardState();
@@ -285,6 +291,7 @@ class _TvCatalogCardState extends State<TvCatalogCard> {
                     meta: widget.meta,
                     tertiary: widget.tertiary,
                     titleLines: widget.titleLines,
+                    titleRoomScale: widget.titleRoomScale,
                     centered: widget.centerFooter,
                     scale: scale,
                     tk: tk,
@@ -326,6 +333,7 @@ class _Footer extends StatelessWidget {
     required this.meta,
     required this.tertiary,
     required this.titleLines,
+    required this.titleRoomScale,
     required this.centered,
     required this.scale,
     required this.tk,
@@ -333,6 +341,7 @@ class _Footer extends StatelessWidget {
 
   final String title;
   final int titleLines;
+  final double titleRoomScale;
   final bool centered;
 
   /// PB-10 (MOC-20): "titels onder posters" aan of uit. When off, the title
@@ -369,7 +378,12 @@ class _Footer extends StatelessWidget {
             // grid. Ellipsis rather than shrinking, for the same reason: a title
             // that fits by getting smaller stops matching its neighbours.
             SizedBox(
-              height: TvCatalogLayout.cardTitleFontSize * scale * TvCatalogLayout.cardTitleLineHeight * titleLines,
+              height:
+                  TvCatalogLayout.cardTitleFontSize *
+                  scale *
+                  TvCatalogLayout.cardTitleLineHeight *
+                  titleLines *
+                  titleRoomScale,
               child: Text(
                 title,
                 maxLines: titleLines,

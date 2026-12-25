@@ -116,6 +116,13 @@ class TvCollectionScreen extends StatefulWidget {
 
   final TvCollectionCardExtras? cardExtras;
 
+  /// The header while the remote is in the titles, as a share of the height:
+  /// what is left shows a whole card with its title and year on both TV
+  /// canvases.
+  static const double foldedHeaderFraction = 0.30;
+
+  static const Duration foldDuration = Duration(milliseconds: 260);
+
   @override
   State<TvCollectionScreen> createState() => TvCollectionScreenState();
 }
@@ -123,6 +130,14 @@ class TvCollectionScreen extends StatefulWidget {
 class TvCollectionScreenState extends State<TvCollectionScreen> {
   final _gridKey = GlobalKey<TvCatalogCardGridState>();
   final FocusNode _playFocusNode = FocusNode(debugLabel: 'tvCollection_play');
+
+  /// Whether the remote was last on a title, which folds the header, or on a
+  /// button, which opens it. The title menu and the top bar change nothing.
+  bool _inTitles = false;
+
+  void _setInTitles(bool value) {
+    if (value != _inTitles) setState(() => _inTitles = value);
+  }
 
   @override
   void dispose() {
@@ -144,41 +159,82 @@ class TvCollectionScreenState extends State<TvCollectionScreen> {
         final size = constraints.biggest;
         final heroHeight = (size.height * 0.62).clamp(280.0 * scale, 720.0 * scale).toDouble();
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        final folded = _inTitles;
+        final foldedHeight = size.height * TvCollectionScreen.foldedHeaderFraction;
+        final shift = heroHeight - foldedHeight;
+        final duration = reduceMotion(context, TvCollectionScreen.foldDuration);
+
+        // The page is laid out for the folded header and slides over the
+        // difference, so a card never changes size and the grid never scrolls
+        // because of the header.
+        return Stack(
           children: [
-            SizedBox(
-              height: heroHeight,
-              child: _CollectionHero(
-                collection: widget.collection,
-                size: Size(size.width, heroHeight),
-                client: widget.client,
-                backendLabel: widget.backendLabel,
-                totalSize: widget.totalSize,
-                scale: scale,
-                playFocusNode: _playFocusNode,
-                actions: [
-                  (label: t.common.shuffle, icon: Symbols.shuffle_rounded, onPressed: widget.onShuffle),
-                  for (final action in widget.downloadActions)
-                    (label: action.tooltip!, icon: action.icon, onPressed: action.onPressed!),
-                  if (widget.onDelete case final delete?)
-                    (label: t.common.delete, icon: Symbols.delete_rounded, onPressed: delete),
+            AnimatedPositioned(
+              duration: duration,
+              curve: Curves.easeOutCubic,
+              top: folded ? -shift : 0,
+              left: 0,
+              right: 0,
+              height: size.height + shift,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    height: heroHeight,
+                    child: Focus(
+                      canRequestFocus: false,
+                      skipTraversal: true,
+                      onFocusChange: (focused) => focused ? _setInTitles(false) : null,
+                      child: _CollectionHero(
+                        collection: widget.collection,
+                        size: Size(size.width, heroHeight),
+                        client: widget.client,
+                        backendLabel: widget.backendLabel,
+                        totalSize: widget.totalSize,
+                        scale: scale,
+                        folded: folded,
+                        duration: duration,
+                        playFocusNode: _playFocusNode,
+                        actions: [
+                          (label: t.common.shuffle, icon: Symbols.shuffle_rounded, onPressed: widget.onShuffle),
+                          for (final action in widget.downloadActions)
+                            (label: action.tooltip!, icon: action.icon, onPressed: action.onPressed!),
+                          if (widget.onDelete case final delete?)
+                            (label: t.common.delete, icon: Symbols.delete_rounded, onPressed: delete),
+                        ],
+                        onPlay: widget.onPlay,
+                        onNavigateUp: _focusTopNavigation,
+                        onNavigateDown: widget.items.isEmpty ? null : _focusGridEntry,
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: 12 * scale),
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: TvDiscoveryLayout.pageInset * scale),
+                    child: Text(
+                      t.collections.inThisCollection,
+                      style: TextStyle(fontSize: 20 * scale, fontWeight: FontWeight.w700, color: tk.text),
+                    ),
+                  ),
+                  SizedBox(height: 12 * scale),
+                  Expanded(
+                    child: widget.items.isEmpty || widget.errorMessage != null
+                        // What shows here instead of the titles comes with the
+                        // open header, so it fits the room that one leaves.
+                        ? Padding(
+                            padding: EdgeInsets.only(bottom: shift),
+                            child: _buildBody(scale),
+                          )
+                        : Focus(
+                            canRequestFocus: false,
+                            skipTraversal: true,
+                            onFocusChange: (focused) => focused ? _setInTitles(true) : null,
+                            child: _buildBody(scale),
+                          ),
+                  ),
                 ],
-                onPlay: widget.onPlay,
-                onNavigateUp: _focusTopNavigation,
-                onNavigateDown: widget.items.isEmpty ? null : _focusGridEntry,
               ),
             ),
-            SizedBox(height: 12 * scale),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: TvDiscoveryLayout.pageInset * scale),
-              child: Text(
-                t.collections.inThisCollection,
-                style: TextStyle(fontSize: 20 * scale, fontWeight: FontWeight.w700, color: tk.text),
-              ),
-            ),
-            SizedBox(height: 12 * scale),
-            Expanded(child: _buildBody(scale)),
           ],
         );
       },
@@ -220,8 +276,10 @@ class TvCollectionScreenState extends State<TvCollectionScreen> {
 
     return TvCatalogCardGrid(
       key: _gridKey,
-      // A-06b: two whole rows with room around them (Michel, build 396).
-      fitTwoRows: true,
+      // One whole row at a time under the folded header, at the width two rows
+      // would settle on: name and year stand in the same place in every row.
+      rowAligned: true,
+      fitScale: TvCatalogCardGrid.minFitFraction,
       itemIds: [for (final item in widget.items) item.id],
       cardHeight: (cardWidth) => widget.cardExtras?.imageOnly ?? false
           ? TvCatalogLayout.posterOnlyCardHeight(cardWidth, scale)
@@ -231,6 +289,8 @@ class TvCollectionScreenState extends State<TvCollectionScreen> {
       onLoadMore: widget.onLoadMore,
       onExitTop: _focusActionRow,
       nodeDebugLabel: 'TvCollectionItem',
+      // Room for the last row to stand where the others do.
+      footer: SizedBox(height: MediaQuery.sizeOf(context).height / 2),
       itemBuilder: (context, cell) {
         final item = widget.items[cell.index];
         return _CollectionTitle(key: ValueKey(item.id), item: item, cell: cell, screen: widget);
@@ -304,6 +364,8 @@ class _CollectionHero extends StatefulWidget {
     required this.backendLabel,
     required this.totalSize,
     required this.scale,
+    required this.folded,
+    required this.duration,
     required this.playFocusNode,
     required this.actions,
     required this.onPlay,
@@ -317,6 +379,11 @@ class _CollectionHero extends StatefulWidget {
   final String backendLabel;
   final int totalSize;
   final double scale;
+
+  /// Only the name and the count, on the strip that stays in view. The buttons
+  /// stay in the tree, so UP out of the titles still reaches them.
+  final bool folded;
+  final Duration duration;
   final FocusNode playFocusNode;
 
   /// The buttons after Afspelen, in the order Right walks them.
@@ -353,6 +420,8 @@ class _CollectionHeroState extends State<_CollectionHero> {
       :backendLabel,
       :totalSize,
       :scale,
+      :folded,
+      :duration,
       :playFocusNode,
       :actions,
       :onPlay,
@@ -394,76 +463,130 @@ class _CollectionHeroState extends State<_CollectionHero> {
           // The buttons get the whole width: with a sync rule there are five.
           right: inset,
           bottom: 28 * scale,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: EdgeInsets.only(right: size.width * 0.38 - inset),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      breadcrumb,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 14 * scale,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1.1,
-                        color: tk.text.withValues(alpha: 0.72),
-                      ),
-                    ),
-                    SizedBox(height: 8 * scale),
-                    Text(
-                      collection.displayTitle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 40 * scale, fontWeight: FontWeight.w800, color: tk.text),
-                    ),
-                    SizedBox(height: 8 * scale),
-                    Text(
-                      metaLine,
-                      style: TextStyle(fontSize: 16 * scale, color: tk.text.withValues(alpha: 0.72)),
-                    ),
-                    if ((collection.summary ?? '').isNotEmpty) ...[
-                      SizedBox(height: 10 * scale),
+          child: AnimatedOpacity(
+            duration: duration,
+            // One text goes before the other comes: never both at once.
+            curve: folded ? const Interval(0, 0.5) : const Interval(0.5, 1),
+            opacity: folded ? 0 : 1,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: EdgeInsets.only(right: size.width * 0.38 - inset),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _Breadcrumb(text: breadcrumb, scale: scale),
+                      SizedBox(height: 8 * scale),
                       Text(
-                        collection.summary!,
-                        // Five buttons take two rows, and the name must stay below the bar.
-                        maxLines: stops.length > 4 ? 1 : 2,
+                        collection.displayTitle,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 15 * scale, height: 1.35, color: tk.text.withValues(alpha: 0.85)),
+                        style: TextStyle(fontSize: 40 * scale, fontWeight: FontWeight.w800, color: tk.text),
                       ),
+                      SizedBox(height: 8 * scale),
+                      Text(
+                        metaLine,
+                        style: TextStyle(fontSize: 16 * scale, color: tk.text.withValues(alpha: 0.72)),
+                      ),
+                      if ((collection.summary ?? '').isNotEmpty) ...[
+                        SizedBox(height: 10 * scale),
+                        Text(
+                          collection.summary!,
+                          // Five buttons take two rows, and the name must stay below the bar.
+                          maxLines: stops.length > 4 ? 1 : 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 15 * scale, height: 1.35, color: tk.text.withValues(alpha: 0.85)),
+                        ),
+                      ],
                     ],
+                  ),
+                ),
+                SizedBox(height: 20 * scale),
+                Wrap(
+                  spacing: 12 * scale,
+                  runSpacing: 12 * scale,
+                  children: [
+                    for (var i = 0; i < stops.length; i++)
+                      TvPanelButton(
+                        scale: scale,
+                        label: stops[i].label,
+                        icon: stops[i].icon,
+                        primary: i == 0,
+                        autofocus: i == 0,
+                        focusNode: nodes[i],
+                        onPressed: stops[i].onPressed,
+                        onNavigateUp: onNavigateUp,
+                        onNavigateLeft: i == 0 ? null : nodes[i - 1].requestFocus,
+                        onNavigateRight: i == stops.length - 1 ? null : nodes[i + 1].requestFocus,
+                        onNavigateDown: onNavigateDown,
+                      ),
                   ],
                 ),
-              ),
-              SizedBox(height: 20 * scale),
-              Wrap(
-                spacing: 12 * scale,
-                runSpacing: 12 * scale,
-                children: [
-                  for (var i = 0; i < stops.length; i++)
-                    TvPanelButton(
-                      scale: scale,
-                      label: stops[i].label,
-                      icon: stops[i].icon,
-                      primary: i == 0,
-                      autofocus: i == 0,
-                      focusNode: nodes[i],
-                      onPressed: stops[i].onPressed,
-                      onNavigateUp: onNavigateUp,
-                      onNavigateLeft: i == 0 ? null : nodes[i - 1].requestFocus,
-                      onNavigateRight: i == stops.length - 1 ? null : nodes[i + 1].requestFocus,
-                      onNavigateDown: onNavigateDown,
-                    ),
-                ],
-              ),
-            ],
+              ],
+            ),
+          ),
+        ),
+        Positioned(
+          left: inset,
+          right: inset,
+          bottom: 4 * scale,
+          // In the tree only while it shows, so the name is there once.
+          child: AnimatedSwitcher(
+            duration: duration,
+            switchInCurve: const Interval(0.5, 1),
+            switchOutCurve: const Interval(0.5, 1),
+            layoutBuilder: (current, previous) =>
+                Stack(alignment: Alignment.bottomLeft, children: [...previous, ?current]),
+            child: !folded
+                ? const SizedBox.shrink()
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Padding(
+                        padding: EdgeInsets.only(bottom: 8 * scale),
+                        child: _Breadcrumb(text: breadcrumb, scale: scale),
+                      ),
+                      Text(
+                        collection.displayTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 30 * scale, fontWeight: FontWeight.w800, color: tk.text),
+                      ),
+                      Text(
+                        metaLine,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 16 * scale, color: tk.text.withValues(alpha: 0.72)),
+                      ),
+                    ],
+                  ),
           ),
         ),
       ],
     );
   }
+}
+
+/// "COLLECTIE · server", above the name in both states of the header.
+class _Breadcrumb extends StatelessWidget {
+  const _Breadcrumb({required this.text, required this.scale});
+
+  final String text;
+  final double scale;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    style: TextStyle(
+      fontSize: 14 * scale,
+      fontWeight: FontWeight.w700,
+      letterSpacing: 1.1,
+      color: tokens(context).text.withValues(alpha: 0.72),
+    ),
+  );
 }
