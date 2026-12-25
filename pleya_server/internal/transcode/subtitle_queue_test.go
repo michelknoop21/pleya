@@ -104,6 +104,52 @@ func TestTheNextTrackGoesToAnotherUser(t *testing.T) {
 	}
 }
 
+// A request can miss the cache, and the extraction can end before that request reaches the
+// queue. It gets the outcome of that extraction; a second one would read the whole film again.
+func TestAnExtractionThatEndsBehindACacheMissIsNotRepeated(t *testing.T) {
+	for _, tc := range []struct {
+		name, exit string
+		want       error
+	}{{"finished", "exit 0", nil}, {"failed", "exit 1", transcode.ErrFailed}} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			tool, order, pid, proceed := orderedSubtitleTool(t, dir)
+			script, err := os.ReadFile(tool)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(tool, append(script, tc.exit+"\n"...), 0700); err != nil {
+				t.Fatal(err)
+			}
+			m := queueManager(t, dir, tool, transcode.Options{SubtitleGrace: time.Minute})
+			p := transcode.SubtitleParams{User: id.New(), Input: mediafile.Local(subtitleSource(t, dir)), StreamIndex: 1, Format: "srt", Generation: 1}
+			if _, err := m.ExtractSubtitle(context.Background(), p); !errors.Is(err, transcode.ErrBusy) {
+				t.Fatalf("first request: %v", err)
+			}
+			waitForFile(t, pid)
+			m.OnSubtitleMiss(func() {
+				if err := os.WriteFile(proceed, nil, 0600); err != nil {
+					t.Fatal(err)
+				}
+				for deadline := time.Now().Add(10 * time.Second); !m.SubtitleWorkerIdle(); time.Sleep(time.Millisecond) {
+					if time.Now().After(deadline) {
+						t.Fatal("the extraction did not end")
+					}
+				}
+			})
+			if _, err := m.ExtractSubtitle(context.Background(), p); !errors.Is(err, tc.want) {
+				t.Errorf("request behind the miss: %v, want %v", err, tc.want)
+			}
+			for deadline := time.Now().Add(10 * time.Second); !m.SubtitleWorkerIdle() && time.Now().Before(deadline); {
+				time.Sleep(time.Millisecond)
+			}
+			if got := subtitleOrder(t, order); !slices.Equal(got, []string{"1"}) {
+				t.Fatalf("extracted %v, want once", got)
+			}
+		})
+	}
+}
+
 // A request that gets a place waits for the track, so the deadline ends it. Over the share
 // there is no place, and the answer comes at once.
 func TestAUserOverHisShareGetsNoPlaceInTheQueue(t *testing.T) {

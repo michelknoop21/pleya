@@ -102,6 +102,9 @@ func (m *Manager) ExtractSubtitle(ctx context.Context, p SubtitleParams) (string
 	if m.subtitleFailedRecently(key) {
 		return "", fmt.Errorf("%w: subtitle extraction failed moments ago", ErrFailed)
 	}
+	if m.afterSubtitleMiss != nil {
+		m.afterSubtitleMiss()
+	}
 	job, err := m.joinSubtitleJob(&subtitleJob{
 		key: key, target: target, dir: dir, fingerprint: fingerprint, limit: limit,
 		params: p, done: make(chan struct{}),
@@ -218,6 +221,10 @@ func (m *Manager) extractSubtitleFile(ctx context.Context, p SubtitleParams, fin
 func (m *Manager) subtitleFailedRecently(key string) bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	return m.subtitleFailedRecentlyLocked(key)
+}
+
+func (m *Manager) subtitleFailedRecentlyLocked(key string) bool {
 	failed, ok := m.subtitleFailed[key]
 	return ok && time.Since(failed) < subtitleFailureMemory
 }

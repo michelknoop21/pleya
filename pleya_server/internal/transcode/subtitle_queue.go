@@ -3,6 +3,7 @@ package transcode
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/edde746/plezy/pleya_server/internal/id"
@@ -39,6 +40,10 @@ type subtitleJob struct {
 }
 
 // joinSubtitleJob adds a request to its track, or queues the track for this user.
+//
+// The job can end between the caller's look at the cache and this lock. It leaves jobs only
+// after its file or its failure is in place, so without a job both are looked up again here:
+// otherwise that request would read the whole film a second time.
 func (m *Manager) joinSubtitleJob(job *subtitleJob) (*subtitleJob, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -49,6 +54,13 @@ func (m *Manager) joinSubtitleJob(job *subtitleJob) (*subtitleJob, error) {
 		current.waiters++
 		current.idle++
 		return current, nil
+	}
+	if m.subtitleCached(job.target, job.limit) {
+		close(job.done)
+		return job, nil
+	}
+	if m.subtitleFailedRecentlyLocked(job.key) {
+		return nil, fmt.Errorf("%w: subtitle extraction failed moments ago", ErrFailed)
 	}
 	share := 0
 	for _, other := range m.subtitles.jobs {
