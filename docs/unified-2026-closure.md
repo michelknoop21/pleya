@@ -303,4 +303,4 @@ iCloud-account, #815) in het [iCloud-register](icloud-sync-repair-register.md).
 | #813 | Een herhaling kan zelden zoekraken als de timer afgaat tijdens een volledige verversing (8 van 3000 in een stresstest). Het commentaar over 404 klopt niet voor een verwijderd account | `libraries_provider.dart` |
 | #816 | Vervalt het beheerrecht, dan blijven al geladen aanvragen zichtbaar tot je herlaadt | `seerr_requests_screen.dart` |
 | #816 | Bijschriften van tegels worden afgekapt op smalle telefoons | Mijn Pleya |
-| #817 | De inlog zegt "Meld je aan via je browser", ook waar een QR-code staat; de fouttekst is te donker. Ook op Apple TV, en van voor deze PR | `auth_screen.dart`, `tv_auth_view.dart`, `nl.i18n.json` |
+| #817 | De inlog zegt "Meld je aan via je browser", ook waar een QR-code staat. Ook op Apple TV, en van voor deze PR. De te donkere fouttekst is op beide tv's hersteld in #817 | `auth_screen.dart`, `tv_auth_view.dart`, `nl.i18n.json` |

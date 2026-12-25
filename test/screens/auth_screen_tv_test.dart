@@ -27,6 +27,7 @@ import 'package:pleya/screens/tv/tv_auth_view.dart';
 import 'package:pleya/services/plex_auth_service.dart';
 import 'package:pleya/services/storage_service.dart';
 import 'package:pleya/theme/mono_theme.dart';
+import 'package:pleya/theme/mono_tokens.dart';
 import 'package:pleya/utils/media_server_http_client.dart';
 import 'package:pleya/utils/platform_detector.dart';
 import 'package:provider/provider.dart';
@@ -63,6 +64,7 @@ class _Plex {
   bool createFails = false;
   Completer<void>? create;
   int pins = 0;
+  int services = 0;
 
   static http.Response _json(Object body, [int status = 200]) =>
       http.Response(jsonEncode(body), status, headers: {'content-type': 'application/json'});
@@ -70,6 +72,7 @@ class _Plex {
   static final okPin = _json({'id': 1, 'code': _secret});
 
   Future<PlexAuthService> service() async {
+    services++;
     if (create case final wait?) await wait.future;
     if (createFails) throw const FileSystemException('no storage');
     return PlexAuthService.forTesting(
@@ -267,6 +270,21 @@ void main() {
                   );
                 }
               }
+              // On a television across the room, red on near-black is not enough.
+              if (state == TvAuthPanelState.timedOut || state == TvAuthPanelState.plexError) {
+                final message = find.descendant(
+                  of: find.byKey(ValueKey('tv-auth-panel-${state.name}')),
+                  matching: find.byType(Text),
+                );
+                final ink = tester.widget<Text>(message.first).style!.color!;
+                // The lightest the glass panel gets.
+                final ground = tokens(tester.element(message.first)).surfaceElevated;
+                expect(
+                  (ink.computeLuminance() + 0.05) / (ground.computeLuminance() + 0.05),
+                  greaterThanOrEqualTo(4.5),
+                  reason: 'contrast in ${state.name}',
+                );
+              }
               final brand = tester.getRect(find.text(t.auth.tagline));
               final heading = tester.getRect(
                 find.descendant(
@@ -419,6 +437,48 @@ void main() {
         expect(panel(tester), TvAuthPanelState.waiting);
         plex.create!.complete();
         await settle(tester);
+        expect(panel(tester), TvAuthPanelState.qr);
+        await finish(tester);
+      });
+
+      testWidgets('on to Jellyfin while the service still starts: plex.tv is not asked', (tester) async {
+        final plex = _Plex()..create = Completer();
+        final jellyfin = Completer<bool?>();
+        var opened = 0;
+        await pumpAuth(
+          tester,
+          tv,
+          plex,
+          jellyfin: (_) {
+            opened++;
+            return jellyfin.future;
+          },
+        );
+        await press(tester, LogicalKeyboardKey.select);
+        await press(tester, LogicalKeyboardKey.arrowDown);
+        await press(tester, LogicalKeyboardKey.select);
+        expect(opened, 1);
+        plex.create!.complete();
+        await settle(tester);
+        expect(plex.pins, 0);
+
+        jellyfin.complete(null);
+        await settle(tester);
+        expect(panel(tester), TvAuthPanelState.initial);
+        await finish(tester);
+      });
+
+      testWidgets('four presses while the service starts: one service, one code', (tester) async {
+        final plex = _Plex()..create = Completer();
+        await pumpAuth(tester, tv, plex);
+        final started = plex.services;
+        for (var i = 0; i < 4; i++) {
+          await press(tester, LogicalKeyboardKey.select);
+        }
+        expect(plex.services, started, reason: 'every press waits for the same start');
+        plex.create!.complete();
+        await settle(tester);
+        expect(plex.pins, 1);
         expect(panel(tester), TvAuthPanelState.qr);
         await finish(tester);
       });

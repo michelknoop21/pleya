@@ -247,7 +247,7 @@ die Apple TV raakt geldt:
 | 5 | AN-6d | Collectie: downloaden, synchronisatieregel en titelmenu, daarna de poort open (T2) | Android TV verliest geen actie, ook niet per titel; Volledige tv-kaarten werkt op Android TV zoals nu, met test; Verwijderen uit collectie blijft met beheerrecht; Apple TV krijgt geen downloaden |
 | 6 | AN-6e | Aanvragen beheren en Seerr-meldingen op Android (H4, H5) | rijen volgen de rechten; geen Notificaties op Android; niets nieuws op desktop en in de iOS-app op de Mac |
 | 7 | AN-8 | Rij Companion Remote in Mijn Pleya (H11), op Android en iPhone (K4) | opent `MobileRemoteScreen` op iPhone en Android, niet op TV |
-| 8 | AN-6f | Eerste inlog naar `isTV`, zonder Gebruik browser (T3, K1) | inloggen kan met QR-code en met code; `secondary_action_focus_evidence_test.dart` aangepast; past op 960 x 540 bij tekstgrootte 1,0 en 1,3 |
+| 8 | AN-6f | Eerste inlog naar `isTV`, zonder Gebruik browser (T3, K1) | inloggen met Plex kan met de QR-code, zonder code om over te typen; Jellyfin en Emby houden wachtwoord en Quick Connect; `secondary_action_focus_evidence_test.dart` aangepast; past op 960 x 540 bij tekstgrootte 1,0 en 1,3 |
 
 **Stand 25 december 2026:** gemerged zijn AN-7 (#807), AN-6a (#810), AN-6b (#808), AN-6c (#812), AN-6e
 (#816) en AN-8 (#814, vervolg #819). Open zijn AN-6d (#818) en AN-6f (#817). De stand van
@@ -271,13 +271,15 @@ bleef hij staan. Haalt de kijker de balk terug, dan is de knop er weer zolang de
 
 Vastgelegd in [DEC-230 (Android, vier keuzes)](../../DECISIONS.md#dec-xxx-android-vier-keuzes).
 
-Op 25 december 2026 wachten er weer twee onderdelen van de bouwlijst op Michel, met de vragen in
+Op 25 december 2026 legden we twee onderdelen van de bouwlijst opnieuw aan Michel voor, met de vragen in
 [VOOR-MICHEL](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md#eerst-dit): AN-6d op de hoge kop van Collectie, omdat de naam van een
 titel op Android TV anders nergens te lezen is, en AN-6f op inloggen bij Plex met alleen een QR-code.
+Voor AN-6f koos hij die dag "Nu QR, code later": Plex heeft geen code om over te typen. Een korte code
+komt als aparte klus voor beide tv's, met een eigen beveiligingsreview.
 
 | Nr | Vraag | Antwoord | Gevolg |
 | --- | --- | --- | --- |
-| K1 | Mag Gebruik browser weg bij de eerste inlog op Android TV? | "Ja, weg" | AN-6f |
+| K1 | Mag Gebruik browser weg bij de eerste inlog op Android TV? | "Ja, weg"; op 25 december, toen bleek dat Plex geen code om over te typen heeft: "Nu QR, code later" | AN-6f; de korte code is een aparte klus voor beide tv's |
 | K4 | Rij Companion Remote ook op de iPhone? | "Ja, ook iPhone" | AN-8, op Android-telefoon en iPhone |
 | K9 | Drie genoemde fouten ook op Apple TV herstellen? | "Ja, op beide tv's"; later die dag ook voor andere plekken waar de bediening vastloopt: "Ja, en ook zulke fouten" | AN-6a, AN-6b, AN-6c |
 | K10 | Titelmenu in Collectie volledig, of alleen Verwijderen uit collectie? | "Volledig menu, beide" | AN-6d; lijstweergave en dichtheid gelden op Persoon en Collectie op Android TV niet meer, net als op Apple TV |

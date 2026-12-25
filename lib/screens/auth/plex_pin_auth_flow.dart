@@ -16,6 +16,7 @@ import '../../i18n/strings.g.dart';
 import '../../services/plex_auth_service.dart';
 import '../../focus/focusable_button.dart';
 import '../../media/media_backend.dart';
+import '../../theme/mono_theme.dart';
 import '../../theme/mono_tokens.dart';
 import '../../widgets/backend_badge.dart';
 import '../../utils/app_logger.dart';
@@ -315,14 +316,21 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> {
   /// the user gets a retry and — when the parent offered one — a route to the
   /// other backend, because "the PIN was never claimed" usually means they were
   /// never going to succeed on Plex in the first place.
-  Widget _buildErrorBlock(ThemeData theme, {bool includeJellyfinEscape = true}) {
+  Widget _buildErrorBlock(ThemeData theme, {bool includeJellyfinEscape = true, bool inShell = false}) {
+    // The shell is the television panel, read from across the room: the theme's
+    // error red is too dark there.
+    final ink = !inShell
+        ? theme.colorScheme.error
+        : tokens(context).isLight
+        ? kNoticeErrorLight
+        : kNoticeErrorDark;
     return Column(
       mainAxisSize: .min,
       crossAxisAlignment: .stretch,
       children: [
         Text(
           _errorMessage!,
-          style: TextStyle(color: theme.colorScheme.error),
+          style: TextStyle(color: ink),
           textAlign: TextAlign.center,
         ),
         if (_timedOut) ...[
@@ -408,7 +416,7 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> {
           state = PlexPinAuthVisualState.waiting;
         }
       } else if (_errorMessage != null) {
-        activeBody = _buildErrorBlock(theme, includeJellyfinEscape: false);
+        activeBody = _buildErrorBlock(theme, includeJellyfinEscape: false, inShell: true);
         state = _timedOut ? PlexPinAuthVisualState.timedOut : PlexPinAuthVisualState.error;
       } else {
         activeBody = null;
