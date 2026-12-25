@@ -187,6 +187,12 @@ Gedeelde bestanden, de reden dat niets parallel loopt: `profile_switch_screen.da
   Verder kijken halen.
 - **F7.** De kandidatenpool en de rijenbouwer krijgen de verborgen sleutels van het profiel en
   gebruiken `isCatalogLibraryVisible` (`unified_catalog/source_cursor.dart:36`).
+- **F7, tijdelijke uitzondering op de regel hierboven.** Verbergt een profiel op een Jellyfin- of
+  Emby-server een bibliotheek die films of series kan bevatten, dan blijven de startrijen van die
+  server weg tot de meting van F6 een route per bibliotheek oplevert. Dit geldt alleen voor de
+  aanbevelingsrijen, niet voor zoeken, Verder kijken of Volgende.
+- **F7, vervolg-PR.** Recent toegevoegd wordt voor de aanbevelingsrijen per zichtbare bibliotheek
+  opgevraagd op een server waar het profiel iets verbergt, voor alle backends.
 - **Tests:** een echte Jellyfin-DTO door de mapper en het filter; een aanbevelingsrij met een
   verborgen bibliotheek. De bestaande tests gebruiken nepitems met een goed id.
 - **Unified impact:** F7 alle backends; F6 Jellyfin en Emby. Dezelfde titel op een zichtbare en een
