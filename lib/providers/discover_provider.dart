@@ -553,6 +553,8 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
     if (currentKeys.length == _lastSeenHiddenKeys.length && currentKeys.containsAll(_lastSeenHiddenKeys)) {
       return;
     }
+    // The reload replaces these rows last, and not at all when it fails.
+    if (!_lastSeenHiddenKeys.containsAll(currentKeys)) _recommendationRows.clear();
     _lastSeenHiddenKeys = Set.of(currentKeys);
     unawaited(load());
   }

@@ -7,6 +7,7 @@ import 'package:pleya/media/media_kind.dart';
 import 'package:pleya/media/media_library.dart';
 import 'package:pleya/media/media_server_client.dart';
 import 'package:pleya/media/server_capabilities.dart';
+import 'package:pleya/services/jellyfin_mappers.dart';
 import 'package:pleya/services/recommendations/candidate_pool.dart';
 import 'package:pleya/utils/media_server_http_client.dart';
 
@@ -39,6 +40,12 @@ class _FakeClient implements MediaServerClient {
   Duration pageDelay = Duration.zero;
   int pagesInFlight = 0;
   int peakPagesInFlight = 0;
+
+  /// Replaces the generated page of a library, for tests about real items.
+  Map<String, List<MediaItem>> pageItems = {};
+
+  /// Runs inside a page call, for a choice made while the pool is fetching.
+  Future<void> Function()? duringPage;
 
   int recentCalls = 0;
   int libraryCalls = 0;
@@ -85,7 +92,11 @@ class _FakeClient implements MediaServerClient {
     } finally {
       pagesInFlight--;
     }
+    await duringPage?.call();
     if (failPages || failPagesFor.contains(libraryId)) throw Exception('no');
+    if (pageItems[libraryId] case final items?) {
+      return LibraryPage(items: items, totalCount: items.length, offset: query.offset);
+    }
     final sort = query.sort?.field ?? 'none';
     return LibraryPage(
       items: [for (var i = 0; i < 3; i++) _item('$libraryId-$sort-${query.offset}-$i')],
@@ -373,5 +384,174 @@ void main() {
     await p.candidates([client]);
     expect(client.recentCalls, 2);
     expect(client.libraryCalls, 2);
+  });
+
+  group('libraries the profile hides (A-02 F7)', () {
+    late Set<String> hidden;
+    late int now;
+    late CandidatePool hiding;
+
+    setUp(() {
+      hidden = {'srv:kids'};
+      now = _nowMs;
+      hiding = CandidatePool(clock: () => now, hiddenLibraryKeys: () async => hidden);
+    });
+
+    MediaItem inLibrary(String id, String? libraryId) => _item(id).copyWith(libraryId: libraryId);
+    _FakeClient server() => _FakeClient(
+      libraries: [_library('main'), _library('kids')],
+      recent: [inLibrary('new-main', 'main'), inLibrary('new-kids', 'kids')],
+    );
+    Future<Set<String>> ids(_FakeClient client, {List<MediaItem> extra = const []}) async => {
+      for (final item in await hiding.candidates([client], extra: extra)) item.id,
+    };
+    Matcher noneFrom(String library) => isNot(contains(startsWith('$library-')));
+
+    test('no layer hands out a title from one, and its pages are not asked for', () async {
+      final client = server();
+      final found = await ids(client, extra: [inLibrary('hub-kids', 'kids'), inLibrary('hub-main', 'main')]);
+
+      expect(found, containsAll(['new-main', 'hub-main']));
+      expect(found, contains(startsWith('main-')));
+      expect(found, isNot(anyOf(contains('new-kids'), contains('hub-kids'))));
+      expect(found, noneFrom('kids'));
+      expect(client.pageCalls.map((c) => c.id).toSet(), {'main'});
+    });
+
+    test('hiding one takes effect on what was already cached, showing it again brings it back', () async {
+      hidden = {};
+      final client = server();
+      expect(await ids(client), contains('new-kids'));
+
+      hidden = {'srv:kids'};
+      final after = await ids(client);
+      expect(after, isNot(contains('new-kids')));
+      expect(after, noneFrom('kids'));
+      expect(client.recentCalls, 1, reason: 'the cached list is filtered, not fetched again');
+
+      hidden = {};
+      final again = await ids(client);
+      expect(again, containsAll(['new-kids', 'new-main']));
+      expect(again, contains(startsWith('kids-')));
+    });
+
+    test('a library shown again is fetched at once, not when the cached pages expire', () async {
+      final client = server();
+      expect(await ids(client), noneFrom('kids'));
+
+      hidden = {};
+      expect(await ids(client), contains(startsWith('kids-')));
+
+      final calls = client.pageCalls.length;
+      hidden = {'other:x'};
+      await ids(client);
+      expect(client.pageCalls, hasLength(calls), reason: 'a choice on another server costs this one nothing');
+    });
+
+    test('a server that stops answering after the choice serves its old pool without the library', () async {
+      hidden = {};
+      final client = server();
+      await ids(client);
+
+      hidden = {'srv:kids'};
+      client.failLibraries = true;
+      final after = await ids(client);
+      expect(after, contains(startsWith('main-')));
+      expect(after, noneFrom('kids'));
+      expect(after, isNot(contains('new-kids')));
+
+      final calls = client.libraryCalls;
+      await ids(client);
+      expect(client.libraryCalls, calls, reason: 'the retry window still holds');
+    });
+
+    test('a library hidden while the pool is fetching is already left out', () async {
+      hidden = {};
+      final client = server()..duringPage = () async => hidden = {'srv:kids'};
+      final found = await ids(client);
+      expect(found, noneFrom('kids'));
+      expect(found, isNot(contains('new-kids')));
+    });
+
+    test('the copy of the same title in a visible library stays', () async {
+      final client = server()
+        ..recent = [inLibrary('copy-kids', 'kids').copyWith(title: 'Heat', year: 1995)]
+        ..pageItems = {
+          'main': [inLibrary('copy-main', null).copyWith(title: 'Heat', year: 1995)],
+        };
+      expect(await ids(client), {'copy-main'});
+
+      // One item two libraries share, listed without a usable library.
+      client.recent = [inLibrary('copy-main', null)];
+      hiding.invalidate();
+      expect(await ids(client), {'copy-main'});
+    });
+
+    test('a Jellyfin title names its folder, not its library, and stays out', () async {
+      MediaItem latest(String id, String folder) => JellyfinMappers.mediaItem(
+        {'Id': id, 'Type': 'Movie', 'Name': id, 'ParentId': folder},
+        serverId: ServerId('srv'),
+        absolutizer: null,
+      )!;
+      final client = server()..recent = [latest('jf-kids', 'folder-1'), latest('jf-main', 'folder-2')];
+      final found = await ids(client);
+      expect(found, isNot(anyOf(contains('jf-kids'), contains('jf-main'))));
+      expect(found, contains(startsWith('main-')), reason: 'the visible library itself still feeds the rows');
+
+      hidden = {'other:kids'};
+      expect(await ids(client), containsAll(['jf-kids', 'jf-main']), reason: 'another server hides nothing here');
+    });
+
+    test('a Pleya Server title names no library at all and stays out', () async {
+      final client = server()..recent = [inLibrary('ps', null)];
+      expect(await ids(client), isNot(contains('ps')));
+    });
+
+    test('hiding a music library costs the film and series rows nothing', () async {
+      final client = server()
+        ..libraries = [_library('main'), _library('kids', kind: MediaKind.artist)]
+        ..recent = [inLibrary('new', 'folder')];
+      expect(await ids(client), contains('new'));
+    });
+
+    test('a key of a library that is gone hides nothing once the list says so, an empty list says nothing', () async {
+      final client = server()
+        ..libraries = [_library('main')]
+        ..recent = [inLibrary('new', null)];
+      expect(await ids(client), contains('new'));
+
+      hiding.invalidate();
+      client.libraries = const [];
+      expect(await ids(client), isEmpty);
+    });
+
+    test('a local folder is one library: hidden, it gives nothing', () async {
+      final client = _FakeClient(libraries: [_library('srv')], recent: [inLibrary('file', 'srv')]);
+      hidden = {'srv:srv'};
+      expect(await ids(client), isEmpty);
+    });
+
+    test('the library cap counts the visible ones', () async {
+      final client = _FakeClient(
+        libraries: [_library('kids'), for (var i = 0; i < kMaxLibraries; i++) _library('m$i')],
+      );
+      await ids(client);
+      expect(client.pageCalls.map((c) => c.id).toSet(), hasLength(kMaxLibraries));
+    });
+
+    test('libraryFilter asks for the list only where the profile hides something', () async {
+      final client = server();
+      hidden = {'other:x'};
+      expect((await hiding.libraryFilter([client])).admits(inLibrary('a', null)), isTrue);
+      expect(client.libraryCalls, 0);
+
+      hidden = {'srv:kids'};
+      final filter = await hiding.libraryFilter([client]);
+      await hiding.libraryFilter([client]);
+      expect(client.libraryCalls, 1);
+      expect(filter.admits(inLibrary('a', 'main')), isTrue);
+      expect(filter.admits(inLibrary('a', 'kids')), isFalse);
+      expect(filter.admits(inLibrary('a', null)), isFalse);
+    });
   });
 }

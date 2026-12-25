@@ -28,6 +28,7 @@ import 'package:pleya/services/data_aggregation_service.dart';
 import 'package:pleya/services/local_folder_client.dart';
 import 'package:pleya/services/plex_api_cache.dart';
 import 'package:pleya/services/multi_server_manager.dart';
+import 'package:pleya/services/recommendations/library_visibility.dart';
 import 'package:pleya/services/recommendations/personalized_rows_builder.dart';
 import 'package:pleya/services/recommendations/recommendation_service.dart';
 import 'package:pleya/services/recommendations/tautulli_history_importer.dart';
@@ -125,6 +126,7 @@ class _FakeRecommendationService implements RecommendationService {
   int buildCalls = 0;
   int syncCalls = 0;
   List<RecommendationSeed> seeds = const [];
+  List<MediaHub> rows = const [];
   List<MediaItem> lastHubItems = const [];
   Set<String> lastExcludeKeys = const {};
 
@@ -145,7 +147,7 @@ class _FakeRecommendationService implements RecommendationService {
     buildCalls++;
     lastHubItems = hubItems;
     lastExcludeKeys = excludeKeys;
-    return const [];
+    return rows;
   }
 
   @override
@@ -159,6 +161,10 @@ class _FakeRecommendationService implements RecommendationService {
 
   @override
   Future<Set<String>> sharedHistoryServerIds() async => const {};
+
+  @override
+  Future<ProfileLibraryFilter> libraryFilter(List<MediaServerClient> clients) async =>
+      ProfileLibraryFilter(hiddenKeys: const {}, listings: const {});
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -1122,6 +1128,41 @@ void main() {
         t.discover.becauseYouAreWatching(title: 'sev'),
         t.discover.becauseYouWatched(title: 'heat'),
       ]);
+    });
+
+    test('hiding a library takes the rows off screen at once, and a failing reload does not bring them back', () async {
+      client.itemsById = {'heat': movie('heat')};
+      client.relatedByItem = {
+        'heat': [
+          _hub('rel', items: [movie('d'), movie('e'), movie('f')]),
+        ],
+      };
+      final service = _FakeRecommendationService()
+        ..rows = [
+          _hub('home.toppicks', items: [movie('x')]),
+        ]
+        ..seeds = [
+          RecommendationSeed(
+            globalKey: 'server_1:heat',
+            completed: true,
+            occurredAtMs: DateTime.now().millisecondsSinceEpoch,
+          ),
+        ];
+      final p = await loadWith(service, [client]);
+      addTearDown(p.dispose);
+      bool shown(String id) => p.hubs.any((h) => h.identifier == id || h.id == id);
+      expect(seedRows(p), hasLength(1));
+      expect(shown('home.toppicks'), isTrue);
+
+      aggregation.onDeckResult = () => throw StateError('offline');
+      await hiddenLibraries.hideLibrary('server_1:lib-1');
+      expect(seedRows(p), isEmpty);
+      expect(shown('home.toppicks'), isFalse);
+
+      await p.load();
+      await pumpEventQueue();
+      expect(seedRows(p), isEmpty);
+      expect(shown('home.toppicks'), isFalse);
     });
 
     test('a seed on a server without related hubs takes no slot and costs no fetch', () async {

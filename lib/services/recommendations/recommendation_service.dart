@@ -14,6 +14,7 @@ import 'taste_profile.dart';
 import 'candidate_pool.dart';
 import 'history_importer.dart';
 import 'interaction_identity.dart';
+import 'library_visibility.dart';
 import 'personalized_rows_builder.dart';
 import 'tautulli_history_importer.dart';
 
@@ -120,6 +121,7 @@ class RecommendationService {
     required AppDatabase database,
     required this._titles,
     CandidatePool? candidatePool,
+    Future<Set<String>> Function()? hiddenLibraryKeys,
     Set<String> Function()? enabledImportServerIds,
     this._importSourcesReady,
     this._importerFactory,
@@ -129,7 +131,7 @@ class RecommendationService {
     this._isCurrentProfile,
   }) : _db = database,
        _affinity = AffinityEngine(database),
-       _candidates = candidatePool ?? CandidatePool(),
+       _candidates = candidatePool ?? CandidatePool(hiddenLibraryKeys: hiddenLibraryKeys),
        _enabledImportServerIds = enabledImportServerIds ?? _noImports;
 
   static Set<String> _noImports() => const {};
@@ -164,6 +166,10 @@ class RecommendationService {
       return const [];
     }
   }
+
+  /// Which titles of [clients] a recommendation row may show this profile, for
+  /// the seed rows: their titles come from the server, not from the pool.
+  Future<ProfileLibraryFilter> libraryFilter(List<MediaServerClient> clients) => _candidates.libraryFilter(clients);
 
   /// This profile's taste as the personalized rows score it; empty when the
   /// feature is off or nothing was watched. For Big P's my_watching.
