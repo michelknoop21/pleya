@@ -162,6 +162,9 @@ De redesign is pas af als elke regel in deze tabel waar is:
 | iPad niet onbedoeld gewijzigd | overscan, 4K en afstandsbediening gecontroleerd |
 | ios-sim Verify groen | tvos-sim en hardware groen |
 
+De Mac heeft een eigen lijst: de [macOS-acceptatielijst](#macos-acceptatielijst) (A-18a). Die blokkeert een
+publieke release met een Mac-build, niet de lopende ontwikkeling.
+
 Voor beide platforms daarbovenop:
 
 - `flutter analyze` zonder waarschuwingen;
@@ -194,6 +197,39 @@ Release-configuratie met de compile-time flags, en de archive.
 5. Vraagt een bevinding een codewijziging of een nieuwe compilatie, dan gaat de gate weer open:
    nieuwe SHA, de regressies opnieuw, een nieuwe archive, en de relevante delen van de matrix
    opnieuw. Acceptatie van de vorige archive gaat niet mee.
+
+<a id="macos-acceptatielijst"></a>
+
+### macOS-acceptatielijst (A-18a)
+
+Deze lijst hoort bij A-18a en staat hier volgens
+[besluit 14](plans/2026-12-21-pleya-afmaken/BESLUITEN.md) (21 december 2026, gedelegeerd door Michel).
+Opgesteld op 25 december 2026 uit wat de registers en plannen voor de Mac open hebben staan; het is
+geen dekkingskaart per venster, die blijft open onder REG-01. Elke rij is **HARDWARE OPEN**: er is
+niets gedraaid.
+
+Alleen een run op een echte Mac telt. Een simulator, Pleya Verify, een widgettest of een geslaagde
+TestFlight-upload is geen hardwarebewijs (A-18a). De ronde volgt het protocol hierboven: één finale
+SHA, één archive voor de Mac en de app zoals hij via TestFlight geleverd wordt. De uitkomst komt met
+datum, buildnummer en Mac in de rij. Zonder deze lijst is A-18 niet af en komt er geen publieke
+release met een Mac-build.
+
+| # | Onderdeel | Wat je doet | Goed is | Bron |
+|---|---|---|---|---|
+| M1 | Netwerk en speler in de sandbox | Installeer via TestFlight, log in en speel van elke soort server die je gebruikt een film: starten, hervatten, spoelen, andere audio en ondertitels | Alles laadt en speelt, zonder melding over rechten of netwerk | [masterplan](master-completion-plan.md), stap 4 |
+| M2 | Bestand openen vanuit Finder | Open een mkv, mp4, mov en avi met "Open met" en Pleya | De speler opent en het bestand speelt | [RELEASES](RELEASES.md), build 453 |
+| M3 | Vensters en maten | Loop Home, Films, Series, Bibliotheken, Zoeken, detail, Mijn Pleya, Aanvragen, Instellingen, inlog en speler langs op 900×600, 1280×800, 1440×900 en 1920×1080, en op volledig scherm; versleep daarbij de vensterrand | Niets valt weg of loopt over de rand; de indeling past zich aan | A-17 en DENS1, [viewport-audit](ui-viewport-density-audit.md) |
+| M4 | Toetsenbord, muis en zijbalk | Loop dezelfde schermen langs met alleen het toetsenbord en daarna met alleen de muis, ook panelen, menu's en de zijbalk | Alles is te bereiken en te sluiten, en je ziet steeds waar je bent | A-17, [ROADMAP](ROADMAP.md) onder REG-01 |
+| M5 | Home indelen | Verplaats een rij, verberg er een en maak een eigen rij | De volgorde klopt meteen en na een herstart | HOME-R1, [iOS-register](ios-unified-implementation-register.md) |
+| M6 | Contextmenu | Open het menu op een film, serie en aflevering; probeer Kijken, Delen, Toevoegen aan en Beoordelen | Elke rij die er staat werkt, en wat de server niet kan staat er niet | MENU-ACTIONS1, [iOS-register](ios-unified-implementation-register.md) |
+| M7 | Speler in de stijl Filmbeeld | Speel een film en een aflevering; gebruik de bediening, de panelen en de overslaanknoppen, in een venster en op volledig scherm | Alles is leesbaar en werkt, en de ring sluit rond om de gekozen knop | PLAYER-FILMBEELD-1108 en PLAYER-FILMBEELD-RING-1112, [correctieronde](tvos-fysieke-correctieronde.md) |
+| M8 | Ondertitelgrootte | Verander de grootte tijdens het afspelen, bij gewoon beeld en bij beeldvullend | De grootte verandert direct en blijft gelijk bij beeldvullend | PLR-SUBSIZE-1218, [correctieronde](tvos-fysieke-correctieronde.md) |
+| M9 | iCloud tussen de Mac en een ander toestel | Loop S1, S2, S12, R1, R2, H1, H2, H8 en H9 na, en de rijen zonder vast toestel zodra de Mac een van de twee is | Zoals per rij in de matrix staat | [sync-matrix](qa/preference-sync-and-playback-matrix.md) en [iCloud-register](icloud-sync-repair-register.md) |
+| M10 | Punten uit bundel 1 die de Mac noemen | A-04 eigen rij na verbergen, A-26 scrubbeelden Jellyfin en A-26 Emby direct afspelen | Zoals per rij in de tabel van bundel 1 staat | [toestelcontroles bundel 1](#toestelcontroles-bundel-1) |
+
+De Mac-regels van de PS-5-ronde (P7) staan in [`qa/ps5-hardware-round.md`](qa/ps5-hardware-round.md) en
+worden daar afgetekend, niet hier. Een nieuw punt voor de Mac krijgt eerst een rij in zijn eigen
+register en daarna een verwijzing in deze tabel.
 
 <a id="toestelcontroles-bundel-1"></a>
 

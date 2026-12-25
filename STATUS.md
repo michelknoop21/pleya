@@ -1,30 +1,36 @@
 # STATUS · Pleya
 
-## Stand 21 december 2026
+## Stand 25 december 2026
 
-Uitgangsstand voor het [plan Pleya afmaken](docs/plans/2026-12-21-pleya-afmaken/PLAN.md); de
-volgorde staat in `docs/ROADMAP.md`, de detailstatus in de registers. Deze stand is opgemaakt
-tegen `origin/main` `899809397` (merge van #727).
+Bijgewerkte uitgangsstand voor het [plan Pleya afmaken](docs/plans/2026-12-21-pleya-afmaken/PLAN.md);
+de volgorde staat in `docs/ROADMAP.md`, de detailstatus in de registers. Deze stand is opgemaakt
+tegen `origin/main` `ca18201cc` (merge van #827) en vervangt die van 21 december.
 
-- **Builds.** Laatste interne TestFlight: 2.8.1 (471) voor iOS en tvOS, vastgelegd in #726
-  (App Store Connect: geldig en beschikbaar voor intern testen; vrijgavecheck op main `7739bb64b`). Mac laatst 468. Geen
-  publieke release. `docs/RELEASES.md` heeft records tot en met 468. Het record voor 471 kan met de bron
-  `7739bb64b` uit #726; voor 469 en 470 is de snijcommit niet bewezen en wacht het record op de
-  archives van de Mac (REG-03).
-- **Pleya Server.** NAS-test en productie draaien migratie `0038` (DEC-204, refresh met
-  pogingskenmerk). Masterlijst: 166 taken, 93 gereed, 39 bezig, 34 open. De restlijst van de
-  half-affe taken staat in `docs/qa/2026-12-21-server-restlijst.md`.
+- **Builds.** Laatste build met een record op main: 2.8.1 (472) van 23 december voor iOS en tvOS,
+  broncommit `cae7a77d5`. De Mac heeft op main als laatste record build 468. Build 473 (iOS, tvOS en Mac,
+  24 december) staat alleen in #798, die nog open is. Geen publieke release. `docs/RELEASES.md` heeft
+  nog geen record voor 469 en 470 (REG-03).
+- **Gemerged sinds 21 december.** App: A-02 stap 0 en 2 (#760, #762), de filterfouten en de gekozen
+  onderdelen F1, F2, F10 en een deel van F3 onder A-06 (#768, #770, #772, #773, #776, #778), Trakt en
+  geblokkeerde titels in Aanvragen (#756 via #766), Verder kijken (#754) en van Android fase 1 tot en
+  met 3 (A-27; stand per punt in het [plan](docs/plans/2026-12-24-android/PLAN.md)). Niets daarvan is
+  op een toestel geaccepteerd.
+- **Pleya Server.** Migraties op main tot en met `0042`. Volgens #798 en #802, beide nog open, draait
+  de testserver bundel 2 (schema 42) en productie bundel 1 (schema 40); bundel 2 en 3 staan niet op
+  productie. Masterlijst: 182 taken, 93 gereed, 48 bezig, 41 open. De restlijst van 21 december staat in
+  `docs/qa/2026-12-21-server-restlijst.md`.
 - **Blokkers.** P7 (PS-5-hardwareronde) is nog altijd OVERDUE sinds 25 september en blokkeert de
   publieke clientrelease, een indiening bij App Review of Beta App Review met PS-5- of
   PS-9-gedrag en de eerste publieke serverrelease. PLR6 (Menu sluit het spelerpaneel niet, 6
-  september, build 264) staat open; A-11/A-12 is daarvoor heropend.
-- **Open bij Michel.** Fysieke proeven van build 471: slaap op de Apple TV (Fly en refresh),
-  aanmelden op de iPhone, en de Cloudflare-controle voor `web.pleya.app` (`/pleya/v1/*` mag niet
-  achter een poort). Wat nog op Michel wacht staat in
-  [`VOOR-MICHEL.md`](docs/plans/2026-12-21-pleya-afmaken/VOOR-MICHEL.md); de overige besluiten
-  in [`BESLUITEN.md`](docs/plans/2026-12-21-pleya-afmaken/BESLUITEN.md) zijn op 21 december
-  gedelegeerd genomen of, bij C-07, van een moment voorzien.
-- **Open PR's.** 22, waarvan acht dependency-updates; de indeling van de oudere is werk voor REG-02.
+  september, build 264) staat open en wacht op de proef op de Apple TV. De Mac-acceptatie (A-18a) heeft
+  sinds vandaag een [lijst](docs/unified-2026-closure.md#macos-acceptatielijst); er is niets van gedraaid.
+- **Open bij Michel.** Alles staat op volgorde van afhandelen in
+  [`VOOR-MICHEL.md`](docs/plans/2026-12-21-pleya-afmaken/VOOR-MICHEL.md): plakken op de Mac, vragen,
+  toestelronde en wat buiten de code ligt, waaronder de Cloudflare-controle voor `web.pleya.app`
+  (`/pleya/v1/*` mag niet achter een poort). De besluiten van 21 december staan in
+  [`BESLUITEN.md`](docs/plans/2026-12-21-pleya-afmaken/BESLUITEN.md).
+- **Open PR's.** 17 op 25 december, waarvan acht dependency-updates; de indeling van de oudere is werk
+  voor REG-02.
 
 Niet opnieuw nagelopen in deze stand: de blockers uit de secties van augustus en september
 hieronder. Ze blijven staan tot een register ze sluit.
