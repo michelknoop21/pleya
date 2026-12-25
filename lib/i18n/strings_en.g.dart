@@ -7893,8 +7893,8 @@ class TranslationsCompanionRemotePairingEn {
 
 	// Translations
 
-	/// en: 'Pleya devices with the same Plex account appear here'
-	String get discoveryDescription => 'Pleya devices with the same Plex account appear here';
+	/// en: 'Pleya devices with the same Plex, Jellyfin or Pleya Server account appear here'
+	String get discoveryDescription => 'Pleya devices with the same Plex, Jellyfin or Pleya Server account appear here';
 
 	/// en: '192.168.1.100:48632'
 	String get hostAddressHint => '192.168.1.100:48632';
@@ -7917,8 +7917,8 @@ class TranslationsCompanionRemotePairingEn {
 	/// en: 'Manual Connection'
 	String get manualConnection => 'Manual Connection';
 
-	/// en: 'Couldn't start secure connection. Sign in to Plex first.'
-	String get cryptoInitFailed => 'Couldn\'t start secure connection. Sign in to Plex first.';
+	/// en: 'Couldn't start a secure connection. This profile needs a Plex, Jellyfin or Pleya Server account. A Pleya Server also has to be reachable.'
+	String get cryptoInitFailed => 'Couldn\'t start a secure connection. This profile needs a Plex, Jellyfin or Pleya Server account. A Pleya Server also has to be reachable.';
 
 	/// en: 'Please enter host address'
 	String get validationHostRequired => 'Please enter host address';
@@ -7932,8 +7932,8 @@ class TranslationsCompanionRemotePairingEn {
 	/// en: 'Device not found. Make sure Pleya is running on the host.'
 	String get sessionNotFound => 'Device not found. Make sure Pleya is running on the host.';
 
-	/// en: 'Authentication failed. Both devices need the same Plex account.'
-	String get authFailed => 'Authentication failed. Both devices need the same Plex account.';
+	/// en: 'Authentication failed. Use the same Plex, Jellyfin or Pleya Server account on both devices.'
+	String get authFailed => 'Authentication failed. Use the same Plex, Jellyfin or Pleya Server account on both devices.';
 
 	/// en: 'Failed to connect'
 	String get failedToConnect => 'Failed to connect';
@@ -12407,7 +12407,7 @@ extension on Translations {
 			'companionRemote.session.startServer' => 'Start Server',
 			'companionRemote.session.stopServer' => 'Stop Server',
 			'companionRemote.session.minimize' => 'Minimize',
-			'companionRemote.pairing.discoveryDescription' => 'Pleya devices with the same Plex account appear here',
+			'companionRemote.pairing.discoveryDescription' => 'Pleya devices with the same Plex, Jellyfin or Pleya Server account appear here',
 			'companionRemote.pairing.hostAddressHint' => '192.168.1.100:48632',
 			'companionRemote.pairing.connecting' => 'Connecting...',
 			'companionRemote.pairing.searchingForDevices' => 'Looking for devices...',
@@ -12415,12 +12415,12 @@ extension on Translations {
 			'companionRemote.pairing.noDevicesHint' => 'Open Pleya on an Apple TV or computer and use the same WiFi',
 			'companionRemote.pairing.availableDevices' => 'Available Devices',
 			'companionRemote.pairing.manualConnection' => 'Manual Connection',
-			'companionRemote.pairing.cryptoInitFailed' => 'Couldn\'t start secure connection. Sign in to Plex first.',
+			'companionRemote.pairing.cryptoInitFailed' => 'Couldn\'t start a secure connection. This profile needs a Plex, Jellyfin or Pleya Server account. A Pleya Server also has to be reachable.',
 			'companionRemote.pairing.validationHostRequired' => 'Please enter host address',
 			'companionRemote.pairing.validationHostFormat' => 'Format must be IP:port (e.g., 192.168.1.100:48632)',
 			'companionRemote.pairing.connectionTimedOut' => 'Connection timed out. Use the same network on both devices.',
 			'companionRemote.pairing.sessionNotFound' => 'Device not found. Make sure Pleya is running on the host.',
-			'companionRemote.pairing.authFailed' => 'Authentication failed. Both devices need the same Plex account.',
+			'companionRemote.pairing.authFailed' => 'Authentication failed. Use the same Plex, Jellyfin or Pleya Server account on both devices.',
 			'companionRemote.pairing.failedToConnect' => 'Failed to connect',
 			'companionRemote.remote.disconnectConfirm' => 'Do you want to disconnect from the remote session?',
 			'companionRemote.remote.reconnecting' => 'Reconnecting...',

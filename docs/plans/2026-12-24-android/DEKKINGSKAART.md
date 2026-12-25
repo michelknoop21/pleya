@@ -197,8 +197,17 @@ Voorwaarden om te werken:
 3. Een ontvanger die luistert. Desktop en Apple TV staan standaard aan, **Android TV standaard uit**
    (`settings_service.dart:601`); de schakelaar staat bij Afspelen (`playback_rows.dart:70`).
 
-Onbekend: of een Android-telefoon de oproep ontvangt. De app vraagt geen `MulticastLock`, en sommige
-toestellen gooien zulke pakketten dan weg.
+De ontvanger zendt elke drie seconden een oproep naar 255.255.255.255; de telefoon luistert alleen.
+Android gooit zulke broadcasts weg zolang geen app een `MulticastLock` vasthoudt (pakketfilter APF:
+[documentatie](https://source.android.com/docs/core/connect/android-packet-filter), `ApfFilter.java` in
+AOSP). De app houdt dat slot daarom vast tijdens het zoeken, en alleen met de app in beeld
+(`wifi_multicast_lock.dart`, `BeaconMulticastLock.kt`). Zelf een adres invullen gaat over TCP en heeft
+het slot niet nodig.
+
+**Let op bij targetSdk 37:** dan vraagt elk verkeer op het eigen netwerk de toestemming
+`ACCESS_LOCAL_NETWORK`, ook servers thuis
+([documentatie](https://developer.android.com/privacy-and-security/local-network-permission)). Nu is het 36
+en hoeft dat niet.
 
 **Plek:** een rij naast Samen kijken in Mijn Pleya (`my_pleya_screen.dart:228`), op de
 Android-telefoon en de iPhone (K4). Tablet en iPad houden hun ingang in de oude startpagina. Op een TV zou die rij de omgekeerde rol openen; dat is eerder bewust niet gedaan (DECISIONS,
@@ -289,6 +298,9 @@ Niet voorgelegd aan Michel. Ze houden dit werk niet op; tot hij kiest blijft all
 ## Wat alleen een toestel kan zeggen
 
 - T13 Omlaag in Zoeken, T16 vloeiendheid van het spelerpaneel, T19 mediaknoppen bij live tv.
-- Of een Android-telefoon ontvangers vindt (AN-8).
+- Of een Android-telefoon ontvangers vindt (AN-8), op 5 GHz en 2,4 GHz, met een Mac en een Apple TV: binnen
+  tien seconden in de lijst, ook na scherm uit en weer aan. Tijdens het zoeken staat `pleya:beacons` in
+  `adb shell dumpsys wifi`; na verlaten van het scherm of de app niet meer. Blijft de lijst leeg, vul dan
+  `<ip-adres>:48632` in: werkt dat wel, dan ligt het aan het zoeken.
 - Leesbaarheid en afsnijding op echte TV's: 960 x 540 is een aanname voor de gangbare dichtheid.
 - De terug-animatie van recente Android-versies (H13).
