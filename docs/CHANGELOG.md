@@ -4,6 +4,24 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-25] Android: de gekozen ondertitelgrootte geldt ook voor ASS
+
+Roadmap A-27 (AN-5), branch `claude/android-ondertitelgrootte`. Vervolg op PLR-SUBKIND-1222.
+
+- Hersteld, ExoPlayer (de standaardspeler op Android): de app stuurt de grootte één keer per titel,
+  meestal voordat er een ASS-spoor gevonden is. Die waarde ging dan verloren. ASS begon dus bij elke
+  titel op de standaardgrootte en sprong pas mee zodra je de grootte tijdens het kijken aanpaste.
+  `AssHandler` onthoudt de waarde nu, net als de marges. Bij grootte 38 (standaard) verandert er niets.
+- Hersteld, na een terugval van ExoPlayer naar mpv: `PlayerAndroid` gaf de kop van het ondertitelspoor
+  niet door, dus tekst die als ASS binnenkomt bleef op een vaste grootte. Rechtstreeks mpv was al goed.
+- Gemeten met libass 0.17.1 op Linux, hoofdletterhoogte bij grootte 24, 38 en 60 op 1920x1080: was
+  altijd 37 px, nu 23, 37 en 59 px. Een regel met een eigen plek (`\pos`) houdt zijn grootte.
+- Verschil met Apple dat blijft: ASS met eigen opmaak volgt bij ExoPlayer de grootte wel, bij mpv niet.
+- Niet veranderd: ExoPlayer rekent gewone tekst en ASS uit de hoogte van het beeld, mpv gewone tekst uit
+  de hoogte van het scherm. Op een film van 2,39:1 is tekst op Android daardoor ongeveer een kwart
+  kleiner dan op 16:9. De code doet dat bewust; of het anders moet is een keuze voor Michel.
+- Unified impact: gedeelde speler op Android, geen backend- of bronpad. Geen toestelbewijs.
+
 ## [2026-12-23] Unified: Pleya Server doet mee aan de koppeling van afleveringen
 
 - Roadmap A-26, branch `claude/app-server-afleveringsgegevens` (gestapeld op `claude/server-afleveringsgegevens`): de app leest de zeven velden uit [specificatie 9.4c](pleya-protocol-v1.md); grootte en duur van Pleya Server voeden de regel "hetzelfde bestand", bitrate, HDR en Dolby Vision vullen de bestaande velden, en het nummer en de datum die de server van de plek afleidt worden gelezen maar niet gewogen, zodat ze nooit "anders" beslissen tegen een gelijk afleveringsnummer. Een server zonder de velden gedraagt zich als voorheen. Niet op een echte server gemeten.
