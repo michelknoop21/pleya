@@ -397,6 +397,7 @@ class _ProfileSessionScreenState extends State<ProfileSessionScreen> {
                   return RecommendationService(
                     profileId: profileId,
                     database: database,
+                    hiddenLibraryKeys: context.read<HiddenLibrariesProvider>().loadedHiddenLibraryKeys,
                     titles: PersonalizedRowTitles(
                       topPicks: t.discover.topPicksForYou,
                       becauseYouLike: (genre) => t.discover.becauseYouLike(genre: genre),
