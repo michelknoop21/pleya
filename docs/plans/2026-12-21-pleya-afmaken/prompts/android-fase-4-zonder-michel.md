@@ -129,13 +129,14 @@ counter" en "Android version file").
 5. **Stoppen vanwege de sleutel.** Bouw niets, maak geen andere sleutel en zoek niet verder. Schrijf het
    korte verslag van stap 8, met bovenaan precies één van deze regels, en zeg hetzelfde in je eindbericht:
    - "De sleutel ontbreekt: er staat geen `key.properties` in de projectmap."
-   - "Er staan meer `key.properties` in de projectmappen, en ik kies er geen." Noem alleen het aantal; wijs mij
-     in het eindbericht de mappen aan, niet in het verslag.
+   - "Er staan meer `key.properties` in de projectmappen, en ik kies er geen." Noem alleen het aantal, niet
+     de mappen; ik vind ze met `git worktree list`.
    - "De sleutel ontbreekt: `key.properties` is er, maar het sleutelbestand niet."
    - "De sleutel is er, maar gaat niet open met deze gegevens" (ook als `key.properties` niet volledig is).
    - "De sleutel past niet bij de versie op de downloadpagina."
 
-   Zet erbij wat ik kan doen. Zijn er meer: de goede laten staan en de andere hernoemen. Anders: het `.jks`- of `.keystore`-bestand en `key.properties` zelf zoeken op een
+   Zet erbij wat ik kan doen. Zijn er meer: de goede laten staan en de andere hernoemen. Anders: het `.jks`-
+   of `.keystore`-bestand en `key.properties` zelf zoeken op een
    oudere computer of in een back-up, ze op de vaste plek zetten en deze prompt opnieuw plakken. Lukt dat
    niet, dan is een nieuwe sleutel mijn keuze, want dan moet iedereen de app verwijderen en opnieuw inloggen.
 
