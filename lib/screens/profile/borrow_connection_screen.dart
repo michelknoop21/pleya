@@ -288,6 +288,7 @@ class _BorrowConnectionScreenState extends State<BorrowConnectionScreen> {
     final parentId = cand.source.parentConnectionId;
     final homeUuid = cand.source.plexHomeUserUuid;
     if (parentId == null || homeUuid == null) return false;
+    final pinProofs = context.read<ProfileConnectionRegistry>().plexPinProofs;
     final parent = await context.read<ConnectionRegistry>().getPlexAccount(parentId);
     if (parent == null) {
       if (mounted) showErrorSnackBar(context, t.profiles.sourceProfileMissingParentAccount);
@@ -304,10 +305,12 @@ class _BorrowConnectionScreenState extends State<BorrowConnectionScreen> {
           if (!mounted) return null;
           return showPinEntryDialog(context, cand.source.displayName, errorMessage: errorMessage);
         },
+        pinProofs: pinProofs,
+        connectionId: parent.id,
         logLabel: cand.source.displayName,
       );
       if (!result.succeeded) {
-        if (result.status == PlexHomeSwitchStatus.failed && mounted) {
+        if (result.status != PlexHomeSwitchStatus.cancelled && mounted) {
           showErrorSnackBar(context, t.profiles.failedToVerifyPin);
         }
         return false;
@@ -332,10 +335,12 @@ class _BorrowConnectionScreenState extends State<BorrowConnectionScreen> {
           if (!mounted) return null;
           return showPinEntryDialog(context, cand.source.displayName, errorMessage: errorMessage);
         },
+        pinProofs: pcRegistry.plexPinProofs,
+        connectionId: account.id,
         logLabel: cand.source.displayName,
       );
       if (!result.succeeded) {
-        if (result.status == PlexHomeSwitchStatus.failed && mounted) {
+        if (result.status != PlexHomeSwitchStatus.cancelled && mounted) {
           showErrorSnackBar(context, t.profiles.borrowFailed);
         }
         return;

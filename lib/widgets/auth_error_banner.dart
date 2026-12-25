@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../profiles/active_profile_provider.dart';
+import '../profiles/profile_management_gate.dart';
 import '../media/ids.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
@@ -139,6 +141,7 @@ class _AuthErrorBannerState extends State<AuthErrorBanner> {
   }
 
   Future<void> _openReauth(BuildContext context) async {
+    if (!await mayManageProfile(context, context.read<ActiveProfileProvider?>()?.active) || !context.mounted) return;
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AddConnectionScreen()));
   }
 }

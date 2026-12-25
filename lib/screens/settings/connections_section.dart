@@ -11,6 +11,7 @@ import '../../profiles/active_profile_binder.dart';
 import '../../profiles/profile.dart';
 import '../../profiles/profile_connection_cleanup.dart';
 import '../../profiles/profile_connection_registry.dart';
+import '../../profiles/profile_management_gate.dart';
 import '../../profiles/active_profile_provider.dart';
 import '../../providers/hidden_libraries_provider.dart';
 import '../../providers/multi_server_provider.dart';
@@ -153,6 +154,12 @@ class _ConnectionsSectionState extends State<ConnectionsSection> {
     );
   }
 
+  /// Adding a connection changes the active profile, so its PIN comes first.
+  Future<void> _openAdd(WidgetBuilder builder) async {
+    if (!await mayManageProfile(context, context.read<ActiveProfileProvider>().active) || !mounted) return;
+    await Navigator.push<bool>(context, settingsStudioRoute<bool>(context, builder));
+  }
+
   Widget _sourcesRow(ConnectionSourceKind kind, {bool destructive = false}) => AutomationNode(
     id: AutomationIds.settingsTile,
     instance: 'sources.${kind.name}',
@@ -179,7 +186,7 @@ class _ConnectionsSectionState extends State<ConnectionsSection> {
       // add flow ends in `Navigator.pop(true)`, and inside the TV shell's
       // nested surface that pop would take MainScreen off the profile
       // navigator instead of closing the add screen.
-      onTap: () => unawaited(Navigator.push<bool>(context, settingsStudioRoute<bool>(context, builder))),
+      onTap: () => unawaited(_openAdd(builder)),
     ),
   );
 }
@@ -195,6 +202,7 @@ class ConnectionsRemoval {
   const ConnectionsRemoval._();
 
   static Future<void> disconnectPleyaServer(BuildContext context, PleyaServerConnection server) async {
+    if (!await _mayRemove(context, server) || !context.mounted) return;
     final confirmed = await showConfirmDialog(
       context,
       title: t.connections.disconnectServer,
@@ -207,6 +215,7 @@ class ConnectionsRemoval {
   }
 
   static Future<void> removeLocalSource(BuildContext context, Connection source) async {
+    if (!await _mayRemove(context, source) || !context.mounted) return;
     final confirmed = await showConfirmDialog(
       context,
       title: t.connections.removeSource,
@@ -217,6 +226,10 @@ class ConnectionsRemoval {
     if (!confirmed || !context.mounted) return;
     await removeLocally(context, source);
   }
+
+  /// The removal takes the source from every profile that has it.
+  static Future<bool> _mayRemove(BuildContext context, Connection connection) =>
+      mayRemoveConnectionEverywhere(context, connection, profiles: context.read<ActiveProfileProvider>().profiles);
 
   static Future<void> removeLocally(BuildContext context, Connection connection) async {
     final profileConnections = context.read<ProfileConnectionRegistry>();

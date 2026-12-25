@@ -367,10 +367,7 @@ class _AddJellyfinScreenState extends State<AddJellyfinScreen> with AsyncFormSta
       activeProfile: activeProvider.active,
       hasProfiles: activeProvider.profiles.isNotEmpty,
     )) {
-      await Navigator.of(
-        context,
-        rootNavigator: true,
-      ).push<bool>(MaterialPageRoute(builder: (_) => const ProfileSwitchScreen(requireSelection: true)));
+      await Navigator.of(context, rootNavigator: true).push<bool>(ProfileSwitchScreen.gateRoute());
       if (!mounted) return;
       boundProfile = activeProvider.active;
       if (boundProfile == null) {

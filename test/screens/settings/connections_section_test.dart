@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:pleya/screens/profile/pin_entry_dialog.dart';
+import 'package:pleya/screens/settings/add_pleya_server_screen.dart';
 import 'package:pleya/connection/connection.dart';
 import 'package:pleya/connection/connection_registry.dart';
 import 'package:pleya/database/app_database.dart';
@@ -136,6 +138,7 @@ void main() {
           providers: [
             Provider<ConnectionRegistry>.value(value: registry),
             Provider<ProfileConnectionRegistry>.value(value: profileConnections),
+            Provider<ProfileRegistry>.value(value: ProfileRegistry(db)),
             ChangeNotifierProvider<ActiveProfileProvider>.value(
               value: active == null ? activeProfile : _FakeActiveProfile(active),
             ),
@@ -359,6 +362,82 @@ void main() {
 
     // Review I1: an edit from Instellingen rebinds the active profile, as the
     // profile page does, so a changed address reaches the session.
+    // A-02 step 1: what a protected profile watches from changes after its PIN.
+    group('with a protected active profile', () {
+      final protected = Profile.local(
+        id: 'local-a',
+        displayName: 'A',
+        createdAt: DateTime(2026),
+        pinHash: computePinHash('1234'),
+      );
+
+      Future<void> settle(WidgetTester tester) async {
+        for (var i = 0; i < 8; i++) {
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+          await tester.pump(const Duration(milliseconds: 60));
+        }
+      }
+
+      Future<void> seed(WidgetTester tester, Connection connection) => tester.runAsync(() async {
+        await ProfileRegistry(db).upsert(protected);
+        await connections.upsert(connection);
+        await profileConnections.upsert(
+          ProfileConnection(profileId: protected.id, connectionId: connection.id, userIdentifier: 'u'),
+        );
+      });
+
+      Future<void> enter(WidgetTester tester, String pin) async {
+        await tester.enterText(
+          find.descendant(of: find.byType(PinEntryDialog), matching: find.byType(EditableText)).first,
+          pin,
+        );
+        await settle(tester);
+      }
+
+      // The settings studio reads and closes its own things on short timers.
+      Future<void> finish(WidgetTester tester) async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(const Duration(seconds: 10));
+      }
+
+      testWidgets('adding a source asks its PIN', (tester) async {
+        await seed(tester, _server());
+        await pumpSection(tester, active: protected);
+        await tester.tap(find.text(t.settingsStudio.addPleyaServer));
+        await settle(tester);
+        expect(find.byType(PinEntryDialog), findsOneWidget);
+        expect(find.byType(AddPleyaServerScreen), findsNothing);
+        await enter(tester, '1234');
+        expect(find.byType(AddPleyaServerScreen), findsOneWidget);
+        await finish(tester);
+      });
+
+      testWidgets('editing a source asks its PIN', (tester) async {
+        await seed(tester, jellyfin());
+        await pumpSection(tester, seed: [jellyfin()], sources: ConnectionSourceKind.jellyfin, active: protected);
+        await settle(tester);
+        await tester.tap(find.byTooltip(t.common.edit));
+        await settle(tester);
+        expect(find.byType(PinEntryDialog), findsOneWidget);
+        await enter(tester, '9999');
+        expect(find.byType(EditJellyfinConnectionScreen), findsNothing);
+        await enter(tester, '1234');
+        expect(find.byType(EditJellyfinConnectionScreen), findsOneWidget);
+        await finish(tester);
+      });
+
+      testWidgets('removing a source from the device asks the PIN of who has it', (tester) async {
+        await seed(tester, _server());
+        await pumpSection(tester, seed: [_server()], sources: ConnectionSourceKind.removable, active: protected);
+        await tester.tap(find.byType(IconButton).last);
+        await settle(tester);
+        expect(find.byType(PinEntryDialog), findsOneWidget);
+        expect(find.text(t.connections.disconnectServerConfirm(name: 'Zolder')), findsNothing);
+        await enter(tester, '1234');
+        expect(find.text(t.connections.disconnectServerConfirm(name: 'Zolder')), findsOneWidget);
+      });
+    });
+
     testWidgets('a saved Jellyfin edit rebinds the active profile', (tester) async {
       final profile = Profile.local(id: 'local-a', displayName: 'A', createdAt: DateTime(2026));
       await tester.runAsync(() async {
@@ -408,6 +487,9 @@ class _FakeActiveProfile extends ChangeNotifier implements ActiveProfileProvider
 
   @override
   String? get activeId => _active.id;
+
+  @override
+  List<Profile> get profiles => [_active];
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

@@ -16,7 +16,9 @@ import 'package:pleya/connection/connection_registry.dart';
 import 'package:pleya/database/app_database.dart';
 import 'package:pleya/i18n/strings.g.dart';
 import 'package:pleya/media/media_backend.dart';
+import 'package:pleya/media/ids.dart';
 import 'package:pleya/media/media_item.dart';
+import 'package:pleya/media/media_server_client.dart';
 import 'package:pleya/media/watchlist_entry.dart';
 import 'package:pleya/media/watchlist_scope.dart';
 import 'package:pleya/media/watchlist_source.dart';
@@ -93,6 +95,7 @@ Future<TvMainScreenHarness> pumpTvMainScreen(
   Size size = const Size(1920, 1080),
   MultiServerManager? serverManager,
   TransitionBuilder? builder,
+  List<Profile> otherProfiles = const [],
 }) async {
   tester.view.devicePixelRatio = 1.0;
   tester.view.physicalSize = size;
@@ -113,7 +116,9 @@ Future<TvMainScreenHarness> pumpTvMainScreen(
     final profileConnections = _FakeProfileConnectionRegistry(db);
     final profiles = ProfileRegistry(db);
     final owner = Profile.local(id: 'local-owner', displayName: 'Owner', createdAt: DateTime(2026, 1, 1));
-    await profiles.upsert(owner);
+    for (final profile in [owner, ...otherProfiles]) {
+      await profiles.upsert(profile);
+    }
     await storage.setActiveProfileId(owner.id);
 
     final plexHome = PlexHomeService(
@@ -246,8 +251,17 @@ class FakeTvMultiServer extends MultiServerProvider {
 
   bool connected = false;
 
+  /// The servers something looked up a client for, by id.
+  final List<String> clientLookups = [];
+
   @override
   bool get hasConnectedServers => connected;
+
+  @override
+  MediaServerClient? getClientForServer(ServerId serverId) {
+    clientLookups.add(serverId);
+    return super.getClientForServer(serverId);
+  }
 }
 
 class _FakeConnectionRegistry extends ConnectionRegistry {

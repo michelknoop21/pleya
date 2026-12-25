@@ -15,6 +15,8 @@
 /// it is carrying.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
@@ -29,6 +31,7 @@ import '../../../i18n/strings.g.dart';
 import '../../../navigation/tv/tv_content_route_registry.dart';
 import '../../../profiles/active_profile_provider.dart';
 import '../../../profiles/profile.dart';
+import '../../../profiles/profile_management_gate.dart';
 import '../../../providers/libraries_provider.dart';
 import '../../../providers/multi_server_provider.dart';
 import '../../../utils/dialogs.dart';
@@ -261,11 +264,13 @@ class _TvServersPageState extends State<TvServersPage> {
   // profile navigator above the shell and draws over the top bar entirely.
   // Same fix as SYS-1d's catalog opener: route through the shell when one is
   // listening, fall back to the plain push everywhere else (off TV, tests).
-  void _openAddConnection() {
+  Future<void> _openAddConnection() async {
+    // Adding changes the active profile, so its PIN comes first.
+    if (!await mayManageProfile(context, context.read<ActiveProfileProvider>().active) || !mounted) return;
     Widget builder(BuildContext _) => AddConnectionScreen(targetProfile: context.read<ActiveProfileProvider>().active);
     final nested = openTvContentRoute(id: 'tvServersAddConnection', builder: builder);
     if (nested == null) {
-      Navigator.push(context, MaterialPageRoute<void>(builder: builder));
+      unawaited(Navigator.push(context, MaterialPageRoute<void>(builder: builder)));
     }
   }
 

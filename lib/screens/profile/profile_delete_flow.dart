@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../automation/automation_ids.dart';
 import '../../assistant/assistant_kids_ages_store.dart';
 import '../../assistant/assistant_kids_profile_store.dart';
 import '../../widgets/big_p/assistant/big_p_example_history.dart';
@@ -11,6 +12,7 @@ import '../../profiles/active_profile_provider.dart';
 import '../../profiles/profile.dart';
 import '../../profiles/profile_connection_cleanup.dart';
 import '../../profiles/profile_connection_registry.dart';
+import '../../profiles/profile_management_gate.dart';
 import '../../profiles/profile_registry.dart';
 import '../../providers/download_provider.dart';
 import '../../providers/multi_server_provider.dart';
@@ -25,19 +27,36 @@ import '../../services/unified_catalog/source_preference_store.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/dialogs.dart';
 import '../../utils/snackbar_helper.dart';
+import 'profile_switch_screen.dart';
 
+/// Deletes [profile] after a confirmation. [pass] is the proof that its PIN, if
+/// any, was given ([requestProfileManagePass]).
+///
+/// Deleting the active profile opens the profile chooser in its launch form on
+/// the root navigator: nobody is active then, and which profile comes next,
+/// with its PIN, is a choice and not a default.
 Future<bool> confirmAndDeleteProfile(
   BuildContext context, {
   required Profile profile,
+  required ProfileManagePass pass,
   required String title,
   required String message,
   String? confirmText,
 }) async {
-  final confirmed = await showDeleteConfirmation(context, title: title, message: message, confirmText: confirmText);
+  if (pass.profileId != profile.id) return false;
+  final confirmed = await showDeleteConfirmation(
+    context,
+    title: title,
+    message: message,
+    confirmText: confirmText,
+    confirmAutomationId: AutomationIds.profileDeleteConfirm,
+  );
   if (!confirmed || !context.mounted) return false;
 
+  final navigator = Navigator.of(context, rootNavigator: true);
   try {
-    await deleteProfile(context, profile);
+    final wasActive = await deleteProfile(context, profile);
+    if (wasActive) ProfileSwitchScreen.returnToGate(navigator);
     return true;
   } catch (error, stackTrace) {
     appLogger.w('Failed to delete profile ${profile.id}', error: error, stackTrace: stackTrace);
@@ -48,7 +67,10 @@ Future<bool> confirmAndDeleteProfile(
   }
 }
 
-Future<void> deleteProfile(BuildContext context, Profile profile) async {
+/// Returns whether [profile] was the active one. No other profile takes its
+/// place: the caller has to let the user choose.
+@visibleForTesting
+Future<bool> deleteProfile(BuildContext context, Profile profile) async {
   final pcRegistry = context.read<ProfileConnectionRegistry>();
   final connRegistry = context.read<ConnectionRegistry>();
   final profileRegistry = context.read<ProfileRegistry>();
@@ -72,13 +94,8 @@ Future<void> deleteProfile(BuildContext context, Profile profile) async {
   );
   await profileRegistry.remove(profile.id);
 
-  if (!wasActive) return;
-  final remaining = active.profiles.where((p) => p.id != profile.id).toList();
-  if (remaining.isNotEmpty) {
-    await active.activate(remaining.first);
-  } else {
-    await active.clearActiveProfile();
-  }
+  if (wasActive) await active.clearActiveProfile();
+  return wasActive;
 }
 
 /// Wipes every per-profile store of [profileId]. Runs before the profile row

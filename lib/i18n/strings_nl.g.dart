@@ -1035,6 +1035,8 @@ class _TranslationsProfilesNl extends TranslationsProfilesEn {
 	@override String get borrowConnectionBorrowed => 'Verbinding geleend.';
 	@override String get borrowFailed => 'Kan verbinding niet lenen.';
 	@override String get incorrectPin => 'Onjuiste PIN.';
+	@override String get plexPinNeedsInternet => 'Deze pincode is alleen met internet te controleren. Probeer het opnieuw als je online bent.';
+	@override String tooManyPinAttempts({required Object seconds}) => 'Te veel pogingen. Probeer het over ${seconds} seconden opnieuw.';
 	@override String get incorrectPinTryAgain => 'Onjuiste PIN. Probeer het opnieuw.';
 	@override String get sourceProfileMissingParentAccount => 'Het bronprofiel mist het bovenliggende account.';
 	@override String get failedToVerifyPin => 'Kan PIN niet verifiëren.';
@@ -5629,6 +5631,8 @@ extension on TranslationsNl {
 			'profiles.borrowConnectionBorrowed' => 'Verbinding geleend.',
 			'profiles.borrowFailed' => 'Kan verbinding niet lenen.',
 			'profiles.incorrectPin' => 'Onjuiste PIN.',
+			'profiles.plexPinNeedsInternet' => 'Deze pincode is alleen met internet te controleren. Probeer het opnieuw als je online bent.',
+			'profiles.tooManyPinAttempts' => ({required Object seconds}) => 'Te veel pogingen. Probeer het over ${seconds} seconden opnieuw.',
 			'profiles.incorrectPinTryAgain' => 'Onjuiste PIN. Probeer het opnieuw.',
 			'profiles.sourceProfileMissingParentAccount' => 'Het bronprofiel mist het bovenliggende account.',
 			'profiles.failedToVerifyPin' => 'Kan PIN niet verifiëren.',
@@ -5840,10 +5844,10 @@ extension on TranslationsNl {
 			'libraries.noFoldersFound' => 'Geen mappen gevonden',
 			'libraries.folders' => 'mappen',
 			'libraries.tabs.recommended' => 'Aanbevolen',
-			'libraries.tabs.browse' => 'Bladeren',
-			'libraries.tabs.collections' => 'Collecties',
 			_ => null,
 		} ?? switch (path) {
+			'libraries.tabs.browse' => 'Bladeren',
+			'libraries.tabs.collections' => 'Collecties',
 			'libraries.tabs.playlists' => 'Afspeellijsten',
 			'libraries.groupings.title' => 'Groepering',
 			'libraries.groupings.all' => 'Alles',
@@ -6354,10 +6358,10 @@ extension on TranslationsNl {
 			'performanceOverlay.app' => 'App',
 			'performanceOverlay.decoder' => 'Decoder',
 			'performanceOverlay.rawDecoder' => 'Raw decoder',
-			'performanceOverlay.tunneling' => 'Tunneling',
-			'performanceOverlay.aspect' => 'Verhouding',
 			_ => null,
 		} ?? switch (path) {
+			'performanceOverlay.tunneling' => 'Tunneling',
+			'performanceOverlay.aspect' => 'Verhouding',
 			'performanceOverlay.rotation' => 'Rotatie',
 			'performanceOverlay.dvSource' => 'DV-bron',
 			'performanceOverlay.dvPath' => 'DV-pad',
@@ -6868,10 +6872,10 @@ extension on TranslationsNl {
 			'tautulli.serverUrlHint' => 'http://192.168.1.10:8181 of https://tautulli.voorbeeld.nl',
 			'tautulli.authMode' => 'Hoe koppelen',
 			'tautulli.modeDevice' => 'Apparaat-token',
-			'tautulli.modeDeviceHelp' => 'Ga in Tautulli naar Settings, Tautulli Remote App, en registreer een apparaat. Plak het token hier binnen vijf minuten. Je vaste API-key blijft zo buiten de app, en je kunt dit ene apparaat later weer intrekken.',
-			'tautulli.modeApiKey' => 'API-key',
 			_ => null,
 		} ?? switch (path) {
+			'tautulli.modeDeviceHelp' => 'Ga in Tautulli naar Settings, Tautulli Remote App, en registreer een apparaat. Plak het token hier binnen vijf minuten. Je vaste API-key blijft zo buiten de app, en je kunt dit ene apparaat later weer intrekken.',
+			'tautulli.modeApiKey' => 'API-key',
 			'tautulli.modeApiKeyHelp' => 'De vaste sleutel uit Settings, Web Interface. Die geeft volledige toegang tot Tautulli, dus gebruik hem alleen als het apparaat-token niet lukt.',
 			'tautulli.deviceToken' => 'Apparaat-token',
 			'tautulli.apiKey' => 'API-key',
@@ -7382,10 +7386,10 @@ extension on TranslationsNl {
 			'assistant.memory.screen.codes.ownedKidsAges' => 'Leeftijden van kinderen horen bij Kinderprofiel, niet in het geheugen.',
 			'assistant.memory.screen.codes.ownedLanguage' => 'Een taalvoorkeur stel je in bij Taal en ondertitels, niet in het geheugen.',
 			'assistant.memory.screen.codes.limitReached' => 'Het geheugen is vol. Verwijder eerst een herinnering.',
-			'assistant.memory.screen.codes.notFound' => 'Deze herinnering bestaat niet meer.',
-			'assistant.memory.screen.codes.profileGone' => 'Dit profiel is gewisseld of verwijderd. Er is niets gewijzigd.',
 			_ => null,
 		} ?? switch (path) {
+			'assistant.memory.screen.codes.notFound' => 'Deze herinnering bestaat niet meer.',
+			'assistant.memory.screen.codes.profileGone' => 'Dit profiel is gewisseld of verwijderd. Er is niets gewijzigd.',
 			'assistant.memory.screen.codes.storageFailed' => 'Opslaan is niet gelukt. Er is niets gewijzigd.',
 			'assistant.memory.sync.title' => 'Sync via Pleya Server',
 			'assistant.memory.sync.local' => 'Opgeslagen op dit apparaat',
@@ -7896,10 +7900,10 @@ extension on TranslationsNl {
 			'settingsStudio.removeSource' => 'Bron ontkoppelen / verwijderen',
 			'settingsStudio.linkPlex' => 'Plex-account koppelen',
 			'settingsStudio.addJellyfin' => 'Jellyfin toevoegen',
-			'settingsStudio.addEmby' => 'Emby toevoegen',
-			'settingsStudio.addPleyaServer' => 'Pleya Server toevoegen',
 			_ => null,
 		} ?? switch (path) {
+			'settingsStudio.addEmby' => 'Emby toevoegen',
+			'settingsStudio.addPleyaServer' => 'Pleya Server toevoegen',
 			'settingsStudio.tvFooterHint' => 'Menu: terug · Selecteer: openen of schakelen',
 			'settingsStudio.video' => 'Video',
 			'settingsStudio.controls' => 'Besturing',

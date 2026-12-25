@@ -129,6 +129,8 @@ void main() {
           child: MultiProvider(
             providers: [
               Provider<ConnectionRegistry>.value(value: registry),
+              Provider<ProfileConnectionRegistry>.value(value: ProfileConnectionRegistry(db)),
+              Provider<ProfileRegistry>.value(value: ProfileRegistry(db)),
               ChangeNotifierProvider<ActiveProfileProvider>.value(value: activeProfile),
               ChangeNotifierProvider<MultiServerProvider>.value(value: multiServer),
             ],

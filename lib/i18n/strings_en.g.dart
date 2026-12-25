@@ -2481,6 +2481,12 @@ class TranslationsProfilesEn {
 	/// en: 'Incorrect PIN.'
 	String get incorrectPin => 'Incorrect PIN.';
 
+	/// en: 'This PIN can only be checked with an internet connection. Try again when you're online.'
+	String get plexPinNeedsInternet => 'This PIN can only be checked with an internet connection. Try again when you\'re online.';
+
+	/// en: 'Too many attempts. Try again in ${seconds} seconds.'
+	String tooManyPinAttempts({required Object seconds}) => 'Too many attempts. Try again in ${seconds} seconds.';
+
 	/// en: 'Incorrect PIN. Please try again.'
 	String get incorrectPinTryAgain => 'Incorrect PIN. Please try again.';
 
@@ -11808,6 +11814,8 @@ extension on Translations {
 			'profiles.borrowConnectionBorrowed' => 'Connection borrowed.',
 			'profiles.borrowFailed' => 'Failed to borrow connection.',
 			'profiles.incorrectPin' => 'Incorrect PIN.',
+			'profiles.plexPinNeedsInternet' => 'This PIN can only be checked with an internet connection. Try again when you\'re online.',
+			'profiles.tooManyPinAttempts' => ({required Object seconds}) => 'Too many attempts. Try again in ${seconds} seconds.',
 			'profiles.incorrectPinTryAgain' => 'Incorrect PIN. Please try again.',
 			'profiles.sourceProfileMissingParentAccount' => 'Source profile is missing its parent account.',
 			'profiles.failedToVerifyPin' => 'Failed to verify PIN.',
@@ -12019,10 +12027,10 @@ extension on Translations {
 			'libraries.noFoldersFound' => 'No folders found',
 			'libraries.folders' => 'folders',
 			'libraries.tabs.recommended' => 'Recommended',
-			'libraries.tabs.browse' => 'Browse',
-			'libraries.tabs.collections' => 'Collections',
 			_ => null,
 		} ?? switch (path) {
+			'libraries.tabs.browse' => 'Browse',
+			'libraries.tabs.collections' => 'Collections',
 			'libraries.tabs.playlists' => 'Playlists',
 			'libraries.groupings.title' => 'Grouping',
 			'libraries.groupings.all' => 'All',
@@ -12533,10 +12541,10 @@ extension on Translations {
 			'performanceOverlay.app' => 'App',
 			'performanceOverlay.decoder' => 'Decoder',
 			'performanceOverlay.rawDecoder' => 'Raw Decoder',
-			'performanceOverlay.tunneling' => 'Tunneling',
-			'performanceOverlay.aspect' => 'Aspect',
 			_ => null,
 		} ?? switch (path) {
+			'performanceOverlay.tunneling' => 'Tunneling',
+			'performanceOverlay.aspect' => 'Aspect',
 			'performanceOverlay.rotation' => 'Rotation',
 			'performanceOverlay.dvSource' => 'DV Source',
 			'performanceOverlay.dvPath' => 'DV Path',
@@ -13047,10 +13055,10 @@ extension on Translations {
 			'addLocalFolder.nameLabel' => 'Display name',
 			'addLocalFolder.nameHint' => 'e.g. My Movies',
 			'addLocalFolder.save' => 'Add folder',
-			'addLocalFolder.saveError' => 'Failed to add local folder',
-			'addLocalFolder.entriesFound' => ({required Object count}) => '${count} items found in folder',
 			_ => null,
 		} ?? switch (path) {
+			'addLocalFolder.saveError' => 'Failed to add local folder',
+			'addLocalFolder.entriesFound' => ({required Object count}) => '${count} items found in folder',
 			'pleyaShare.cardTitle' => 'Pleya Share',
 			'pleyaShare.cardSubtitle' => 'Connect to another Pleya device sharing its media',
 			'pleyaShare.hostTitle' => 'Share my media',
@@ -13561,10 +13569,10 @@ extension on Translations {
 			'assistant.memory.screen.codes.ownedKidsAges' => 'Children\'s ages belong under Children\'s profile, not in the memory.',
 			'assistant.memory.screen.codes.ownedLanguage' => 'A language preference is set under Language & subtitles, not in the memory.',
 			'assistant.memory.screen.codes.limitReached' => 'The memory is full. Remove a memory first.',
-			'assistant.memory.screen.codes.notFound' => 'This memory no longer exists.',
-			'assistant.memory.screen.codes.profileGone' => 'This profile was switched or removed. Nothing was changed.',
 			_ => null,
 		} ?? switch (path) {
+			'assistant.memory.screen.codes.notFound' => 'This memory no longer exists.',
+			'assistant.memory.screen.codes.profileGone' => 'This profile was switched or removed. Nothing was changed.',
 			'assistant.memory.screen.codes.storageFailed' => 'Saving did not work. Nothing was changed.',
 			'assistant.memory.sync.title' => 'Sync via Pleya Server',
 			'assistant.memory.sync.local' => 'Stored on this device',
@@ -14075,10 +14083,10 @@ extension on Translations {
 			'settingsStudio.removeSource' => 'Disconnect or remove a source',
 			'settingsStudio.linkPlex' => 'Link a Plex account',
 			'settingsStudio.addJellyfin' => 'Add Jellyfin',
-			'settingsStudio.addEmby' => 'Add Emby',
-			'settingsStudio.addPleyaServer' => 'Add Pleya Server',
 			_ => null,
 		} ?? switch (path) {
+			'settingsStudio.addEmby' => 'Add Emby',
+			'settingsStudio.addPleyaServer' => 'Add Pleya Server',
 			'settingsStudio.tvFooterHint' => 'Menu: back · Select: open or switch',
 			'settingsStudio.video' => 'Video',
 			'settingsStudio.controls' => 'Controls',

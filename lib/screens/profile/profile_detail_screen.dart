@@ -4,18 +4,22 @@ import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
+import '../../automation/automation_ids.dart';
+import '../../automation/automation_node.dart';
 import '../../connection/connection.dart';
 import '../../connection/connection_registry.dart';
 import '../../i18n/strings.g.dart';
 import '../../mixins/controller_disposer_mixin.dart';
 import '../../models/plex/plex_home_user.dart';
 import '../../profiles/active_profile_binder.dart';
+import '../../profiles/active_profile_provider.dart';
 import '../../profiles/plex_home_service.dart';
 import '../../profiles/profile.dart';
 import '../../profiles/profile_avatar.dart';
 import '../../profiles/profile_connection_removal.dart';
 import '../../profiles/profile_connection.dart';
 import '../../profiles/profile_connection_registry.dart';
+import '../../profiles/profile_management_gate.dart';
 import '../../profiles/profile_registry.dart';
 import '../../profiles/profiles_view.dart';
 import '../../utils/snackbar_helper.dart';
@@ -42,13 +46,17 @@ import '../../widgets/skeletons.dart';
 class ProfileDetailScreen extends StatefulWidget {
   final Profile profile;
 
-  const ProfileDetailScreen({super.key, required this.profile});
+  /// Proof that the PIN of [profile], if it has one, was given.
+  final ProfileManagePass pass;
+
+  const ProfileDetailScreen({super.key, required this.profile, required this.pass});
 
   @override
   State<ProfileDetailScreen> createState() => _ProfileDetailScreenState();
 }
 
-class _ProfileDetailScreenState extends State<ProfileDetailScreen> with ControllerDisposerMixin {
+class _ProfileDetailScreenState extends State<ProfileDetailScreen>
+    with ControllerDisposerMixin, WidgetsBindingObserver {
   late final TextEditingController _nameController = createTextEditingController(text: widget.profile.displayName);
   final _nameFocusNode = FocusNode(debugLabel: 'ProfileDetail:Name');
   final _saveNameFocusNode = FocusNode(debugLabel: 'ProfileDetail:SaveName');
@@ -57,14 +65,37 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> with Controll
   final _deleteProfileFocusNode = FocusNode(debugLabel: 'ProfileDetail:DeleteProfile');
   late Profile _profile;
 
+  /// The pass this page was opened with, until the app leaves the screen or
+  /// another profile becomes active: whoever is there next is asked again.
+  late ProfileManagePass? _pass = widget.pass;
+  late final String? _openedBy = context.read<ActiveProfileProvider?>()?.activeId;
+
   @override
   void initState() {
     super.initState();
     _profile = widget.profile;
+    _openedBy;
+    WidgetsBinding.instance.addObserver(this);
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) _pass = null;
+  }
+
+  /// The pass for the next change, asked again when the first one lapsed.
+  Future<ProfileManagePass?> _currentPass() async {
+    if (_openedBy != context.read<ActiveProfileProvider?>()?.activeId) _pass = null;
+    final pass = _pass ?? await requestProfileManagePass(context, _profile);
+    if (!mounted) return null;
+    return pass;
+  }
+
+  Future<bool> _mayChange() async => await _currentPass() != null;
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _nameFocusNode.dispose();
     _saveNameFocusNode.dispose();
     _setPinFocusNode.dispose();
@@ -76,6 +107,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> with Controll
   Future<void> _saveName() async {
     final name = _nameController.text.trim();
     if (name.isEmpty || name == _profile.displayName) return;
+    if (!await _mayChange() || !mounted) return;
     final updated = _profile.copyWith(displayName: name);
     await context.read<ProfileRegistry>().upsert(updated);
     if (!mounted) return;
@@ -83,6 +115,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> with Controll
   }
 
   Future<void> _setPin() async {
+    if (!await _mayChange() || !mounted) return;
     final pin = await captureAndConfirmPin(
       context,
       onMismatch: (ctx) => showErrorSnackBar(ctx, t.profiles.pinsDontMatch),
@@ -97,6 +130,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> with Controll
   }
 
   Future<void> _clearPin() async {
+    if (!await _mayChange() || !mounted) return;
     final profile = _profile;
     if (profile is! LocalProfile) return;
     final updated = profile.copyWith(pinHash: null);
@@ -106,15 +140,24 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> with Controll
   }
 
   Future<void> _addConnection() async {
+    if (!await _mayChange() || !mounted) return;
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => AddConnectionScreen(targetProfile: _profile)));
   }
 
   // The confirmed remove is shared with Instellingen ▸ Servers en bronnen.
-  Future<void> _removeConnection(ProfileConnection pc, Connection conn) =>
-      confirmAndRemoveProfileConnection(context, profile: _profile, connection: conn);
+  Future<void> _removeConnection(ProfileConnection pc, Connection conn) async {
+    final pass = await _currentPass();
+    if (pass == null || !mounted) return;
+    await confirmAndRemoveProfileConnection(context, profile: _profile, connection: conn, pass: pass);
+  }
+
+  Future<void> _makeDefault(ProfileConnection pc) async {
+    if (!await _mayChange() || !mounted) return;
+    await context.read<ProfileConnectionRegistry>().setDefault(_profile.id, pc.connectionId);
+  }
 
   Future<void> _editConnection(Connection conn) async {
-    if (conn is! JellyfinConnection) return;
+    if (conn is! JellyfinConnection || !await _mayChange() || !mounted) return;
     final changed = await Navigator.of(
       context,
     ).push<bool>(MaterialPageRoute(builder: (_) => EditJellyfinConnectionScreen(connection: conn)));
@@ -124,14 +167,18 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> with Controll
   }
 
   Future<void> _deleteProfile() async {
+    final pass = await _currentPass();
+    if (pass == null || !mounted) return;
     final deleted = await confirmAndDeleteProfile(
       context,
       profile: _profile,
+      pass: pass,
       title: t.profiles.deleteProfileTitle,
       message: t.profiles.deleteProfileMessage(displayName: _profile.displayName),
       confirmText: t.common.delete,
     );
-    if (!deleted || !mounted) return;
+    // Deleting the active profile already left this page for the chooser.
+    if (!deleted || !mounted || ModalRoute.of(context)?.isCurrent != true) return;
     Navigator.of(context).pop(true);
   }
 
@@ -147,7 +194,14 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> with Controll
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           sliver: SliverList(
             delegate: SliverChildListDelegate([
-              Center(child: ProfileAvatar(profile: _profile, size: 96)),
+              Center(
+                child: AutomationNode(
+                  id: AutomationIds.profileDetail,
+                  role: 'screen',
+                  state: () => {'name': _profile.displayName},
+                  child: ProfileAvatar(profile: _profile, size: 96),
+                ),
+              ),
               const SizedBox(height: 24),
               Text(t.profiles.profileNameLabel, style: theme.textTheme.labelLarge),
               const SizedBox(height: 8),
@@ -214,7 +268,12 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> with Controll
                 ],
               ),
               const SizedBox(height: 8),
-              _ConnectionsList(profile: _profile, onRemove: _removeConnection, onEdit: _editConnection),
+              _ConnectionsList(
+                profile: _profile,
+                onRemove: _removeConnection,
+                onEdit: _editConnection,
+                onMakeDefault: _makeDefault,
+              ),
               const SizedBox(height: 24),
               if (isLocal)
                 FocusableButton(
@@ -238,8 +297,14 @@ class _ConnectionsList extends StatelessWidget {
   final Profile profile;
   final Future<void> Function(ProfileConnection pc, Connection conn) onRemove;
   final Future<void> Function(Connection conn) onEdit;
+  final Future<void> Function(ProfileConnection pc) onMakeDefault;
 
-  const _ConnectionsList({required this.profile, required this.onRemove, required this.onEdit});
+  const _ConnectionsList({
+    required this.profile,
+    required this.onRemove,
+    required this.onEdit,
+    required this.onMakeDefault,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -307,7 +372,7 @@ class _ConnectionsList extends StatelessWidget {
                               tooltip: t.profiles.manage,
                               onSelected: (value) {
                                 if (value == 'default') {
-                                  unawaited(pcRegistry.setDefault(profile.id, pc.connectionId));
+                                  unawaited(onMakeDefault(pc));
                                 } else if (value == 'edit') {
                                   unawaited(onEdit(conn));
                                 } else if (value == 'remove') {

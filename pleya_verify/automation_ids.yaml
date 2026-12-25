@@ -798,6 +798,21 @@ ids:
   - id: profile.tile
     role: grid.item
     instanceable: true
+  - id: profile.switch
+    role: button
+    instanceable: false
+  - id: profile.menu
+    role: button
+    instanceable: true
+  - id: profile.menu_action
+    role: button
+    instanceable: true
+  - id: profile.detail
+    role: screen
+    instanceable: false
+  - id: profile.delete_confirm
+    role: button
+    instanceable: false
   - id: profile.pin
     role: dialog
     instanceable: false

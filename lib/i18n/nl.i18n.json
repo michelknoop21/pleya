@@ -867,6 +867,8 @@
     "borrowConnectionBorrowed": "Verbinding geleend.",
     "borrowFailed": "Kan verbinding niet lenen.",
     "incorrectPin": "Onjuiste PIN.",
+    "plexPinNeedsInternet": "Deze pincode is alleen met internet te controleren. Probeer het opnieuw als je online bent.",
+    "tooManyPinAttempts": "Te veel pogingen. Probeer het over ${seconds} seconden opnieuw.",
     "incorrectPinTryAgain": "Onjuiste PIN. Probeer het opnieuw.",
     "sourceProfileMissingParentAccount": "Het bronprofiel mist het bovenliggende account.",
     "failedToVerifyPin": "Kan PIN niet verifiëren.",
