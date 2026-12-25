@@ -143,8 +143,7 @@ void main() {
       expect(requests.single.url.path, '/livetv/dvrs/dvr-1/reloadGuide');
     });
 
-    // Plex grants the DVR per user and lets someone cancel their own
-    // recording. The app must not take that away from a shared viewer.
+    // A shared viewer manages their own recordings, as far as Plex allows it.
     final viewerDvrCalls = <String, Future<Object?> Function(LiveTvDvrSupport dvr)>{
       'reading the recording template': (d) => d.getSubscriptionTemplate('plex://episode/1'),
       'reading the rules': (d) => d.fetchRecordingRules(),

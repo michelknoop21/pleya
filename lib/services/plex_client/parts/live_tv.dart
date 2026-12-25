@@ -209,8 +209,8 @@ mixin _PlexLiveTvClientMethods on MediaServerCacheMixin, ServerAuthorityGuard {
   /// Reload the program guide of a DVR. Server maintenance, and an admin action
   /// on Plex itself, so owner-only like a library scan.
   ///
-  /// The recording calls further down are not: Plex decides per user whether
-  /// they may use the DVR, and per recording whether it is theirs to cancel.
+  /// The recording calls further down are not: a shared viewer manages their
+  /// own recordings, as far as Plex allows it.
   Future<LiveTvActivityResult<void>> reloadGuide(String dvrId) async {
     assertCanManageServerMetadata();
     final response = await _http.post('/livetv/dvrs/$dvrId/reloadGuide', timeout: MediaServerTimeouts.receive);
