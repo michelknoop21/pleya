@@ -96,6 +96,17 @@ enum PleyaEpisodeFactsBasis {
   };
 }
 
+/// `AudienceRating.source`, unknown-safe. Null means a catalogue this build
+/// does not know: the number is shown without a source.
+enum PleyaAudienceRatingSource {
+  tmdb;
+
+  static PleyaAudienceRatingSource? tryParse(String? raw) => switch (raw) {
+    'tmdb' => PleyaAudienceRatingSource.tmdb,
+    _ => null,
+  };
+}
+
 /// `SubtitleStream.format`, unknown-safe. Null means a format this build cannot
 /// offer; the caller leaves that track out of the picker rather than failing.
 enum PleyaSubtitleFormat {
