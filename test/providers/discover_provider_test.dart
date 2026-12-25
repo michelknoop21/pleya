@@ -116,6 +116,18 @@ class _FakeAggregationService extends DataAggregationService {
   }
 }
 
+/// `hideLibrary` changes the set, saves it, and only then tells its listeners.
+/// This one stops in between.
+class _SlowSaveHiddenLibraries extends HiddenLibrariesProvider {
+  Set<String> _keys = const {};
+
+  @override
+  Set<String> get hiddenLibraryKeys => _keys;
+
+  void changeWithoutTelling(Set<String> keys) => _keys = keys;
+  void tell() => notifyListeners();
+}
+
 /// Counts how often the feed asks for personalized rows and what the imported
 /// history sync answered, so the "no new data, no extra work" contract is
 /// measured rather than assumed.
@@ -1163,6 +1175,37 @@ void main() {
       await pumpEventQueue();
       expect(seedRows(p), isEmpty);
       expect(shown('home.toppicks'), isFalse);
+    });
+
+    test('a refresh that read the choice before it was announced, and then fails, does not keep the rows', () async {
+      final hidden = _SlowSaveHiddenLibraries();
+      addTearDown(hidden.dispose);
+      final service = _FakeRecommendationService()
+        ..rows = [
+          _hub('home.toppicks', items: [movie('x')]),
+        ];
+      aggregation.onDeckResult = () => [_item('a')];
+      final p = DiscoverProvider(
+        multiServer,
+        hidden,
+        libraries,
+        isProfileBinding: () => isBinding,
+        recommendations: service,
+      );
+      addTearDown(p.dispose);
+      await p.load();
+      await pumpEventQueue();
+      expect(p.hubs.any((h) => h.id == 'home.toppicks'), isTrue);
+
+      hidden.changeWithoutTelling({'server_1:lib-1'});
+      aggregation.onDeckResult = () => throw StateError('offline');
+      await p.load();
+      final calls = aggregation.onDeckCalls;
+      hidden.tell();
+      await pumpEventQueue();
+
+      expect(p.hubs.any((h) => h.id == 'home.toppicks'), isFalse);
+      expect(aggregation.onDeckCalls, calls + 1, reason: 'the choice still gets its own pass');
     });
 
     test('a seed on a server without related hubs takes no slot and costs no fetch', () async {

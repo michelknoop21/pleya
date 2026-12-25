@@ -9,6 +9,7 @@ import 'package:pleya/media/media_server_client.dart';
 import 'package:pleya/media/server_capabilities.dart';
 import 'package:pleya/services/jellyfin_mappers.dart';
 import 'package:pleya/services/recommendations/candidate_pool.dart';
+import 'package:pleya/services/recommendations/library_visibility.dart';
 import 'package:pleya/utils/media_server_http_client.dart';
 
 const _nowMs = 1700000000000;
@@ -505,6 +506,80 @@ void main() {
     test('a Pleya Server title names no library at all and stays out', () async {
       final client = server()..recent = [inLibrary('ps', null)];
       expect(await ids(client), isNot(contains('ps')));
+    });
+
+    group('a hidden Jellyfin or Emby library of type', () {
+      // Through the real mapper: the rule hangs on what it makes of the type.
+      for (final (type, closes) in const [
+        ('music', false),
+        ('photos', false),
+        ('homevideos', false),
+        ('musicvideos', false),
+        ('livetv', false),
+        ('LiveTV', false),
+        ('books', false),
+        ('movies', true),
+        ('tvshows', true),
+        ('mixed', true),
+        ('something-new', true),
+        (null, true),
+      ]) {
+        test('$type ${closes ? 'keeps out' : 'does not touch'} a title without a known library', () async {
+          MediaLibrary view(String id, String? type) => JellyfinMappers.library({
+            'Id': id,
+            'Name': id,
+            'Type': 'CollectionFolder',
+            'CollectionType': ?type,
+          }, serverId: ServerId('srv'))!;
+          final client = server()
+            ..libraries = [view('main', 'movies'), view('kids', type)]
+            ..recent = [
+              inLibrary('new', 'folder'),
+              inLibrary('programme', null).copyWith(kind: MediaKind.unknown),
+              inLibrary('own', 'kids'),
+            ];
+          final found = await ids(client);
+          expect(found.contains('new'), !closes);
+          expect(found, isNot(contains('programme')), reason: 'no film or series, so it may be from the hidden one');
+          expect(found, isNot(contains('own')));
+        });
+      }
+    });
+
+    test('a title that names the hidden library stays out, also when the server lists it no longer', () async {
+      final client = server()
+        ..libraries = [_library('main')]
+        ..recent = [inLibrary('own', 'kids'), inLibrary('other', 'folder')];
+      final found = await ids(client);
+      expect(found, isNot(contains('own')));
+      expect(found, contains('other'));
+    });
+
+    test('a list from before the choice does not vouch for a library it never named', () async {
+      hidden = {};
+      final client = server()
+        ..libraries = [_library('main')]
+        ..recent = [inLibrary('new', null)];
+      expect(await ids(client), contains('new'));
+
+      hidden = {'srv:added-later'};
+      client.failLibraries = true;
+      expect(await ids(client), isNot(contains('new')));
+      expect((await hiding.libraryFilter([client])).admits(inLibrary('new', null)), isFalse);
+    });
+
+    test('a server whose id starts the same is another server', () async {
+      hidden = {'srv2:kids'};
+      final client = server()..recent = [inLibrary('new', null)];
+      client.failLibraries = true;
+      expect(await ids(client), contains('new'));
+    });
+
+    test('an item without a server stays out once anything is hidden', () {
+      final stray = _item('stray').copyWith(serverId: null);
+      ProfileLibraryFilter filter(Set<String> keys) => ProfileLibraryFilter(hiddenKeys: keys, listings: const {});
+      expect(filter({'srv:kids'}).admits(stray), isFalse);
+      expect(filter({}).admits(stray), isTrue);
     });
 
     test('hiding a music library costs the film and series rows nothing', () async {

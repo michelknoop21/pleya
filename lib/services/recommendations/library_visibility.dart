@@ -28,23 +28,31 @@ bool isLibraryVisibleOn(String serverId, MediaLibrary library, Set<String> hidde
 /// Fails closed, unlike `filterHiddenLibraryItems`: not every backend says
 /// which library an unscoped list's item is in. Jellyfin and Emby report the
 /// parent folder, Pleya Server nothing. On a server where the profile hides a
-/// library that can hold films or series, such an item stays out of the rows;
-/// a server without one is not affected.
+/// library that can hold films or series, such an item stays out of the rows.
+/// Music, photos, home and music videos, Live TV and books cannot; hiding one
+/// of those only keeps out what is itself no film or series, because Live TV
+/// programmes can turn up among the related titles.
 class ProfileLibraryFilter {
   ProfileLibraryFilter({required this.hiddenKeys, required this.listings});
 
   final Set<String> hiddenKeys;
   final Map<String, LibraryListing> listings;
-  final Map<String, bool Function(String? libraryId)> _byServer = {};
+  final Map<String, bool Function(MediaItem item)> _byServer = {};
 
   bool admits(MediaItem item) {
     if (hiddenKeys.isEmpty) return true;
     final serverId = item.serverId;
     if (serverId == null) return false;
-    return _byServer.putIfAbsent(serverId, () => _serverTest(serverId))(item.libraryId);
+    return _byServer.putIfAbsent(serverId, () => _serverTest(serverId))(item);
   }
 
-  bool Function(String? libraryId) _serverTest(String serverId) {
+  static bool _canHoldTitles(MediaLibrary library) =>
+      !library.neverHoldsTitles &&
+      !library.kind.isMusic &&
+      library.kind != MediaKind.photo &&
+      library.kind != MediaKind.clip;
+
+  bool Function(MediaItem item) _serverTest(String serverId) {
     final own = hiddenKeysOf(serverId, hiddenKeys);
     if (own.isEmpty) return (_) => true;
     final listing = listings[serverId];
@@ -54,11 +62,12 @@ class ProfileLibraryFilter {
     // the list is newer than the key.
     final listIsCurrent = listing != null && setEquals(listing.hiddenKeys, own);
     final hidesTitles =
-        libraries.any((l) => !visible[l.id]! && !l.kind.isMusic && l.kind != MediaKind.photo) ||
+        libraries.any((l) => !visible[l.id]! && _canHoldTitles(l)) ||
         (!listIsCurrent && own.any((key) => !visible.containsKey(parseGlobalKey(key)?.ratingKey)));
-    return (libraryId) {
+    return (item) {
+      final libraryId = item.libraryId;
       if (libraryId != null && own.contains(buildGlobalKey(ServerId(serverId), libraryId))) return false;
-      return visible[libraryId] ?? !hidesTitles;
+      return visible[libraryId] ?? (!hidesTitles && (item.kind == MediaKind.movie || item.kind.isShowRelated));
     };
   }
 }

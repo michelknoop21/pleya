@@ -392,18 +392,12 @@ class _ProfileSessionScreenState extends State<ProfileSessionScreen> {
                   // then refuses with `ambiguousUser` instead of guessing.
                   final plexHome = context.read<PlexHomeService?>();
                   final profileConnections = context.read<ProfileConnectionRegistry>();
-                  final hiddenLibraries = context.read<HiddenLibrariesProvider>();
                   final profileId = activeId ?? '';
 
                   return RecommendationService(
                     profileId: profileId,
                     database: database,
-                    // Before the stored set is read, "nothing hidden" is not an
-                    // answer yet.
-                    hiddenLibraryKeys: () async {
-                      await hiddenLibraries.ensureInitialized();
-                      return hiddenLibraries.hiddenLibraryKeys;
-                    },
+                    hiddenLibraryKeys: context.read<HiddenLibrariesProvider>().loadedHiddenLibraryKeys,
                     titles: PersonalizedRowTitles(
                       topPicks: t.discover.topPicksForYou,
                       becauseYouLike: (genre) => t.discover.becauseYouLike(genre: genre),

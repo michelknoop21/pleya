@@ -55,8 +55,10 @@ class _Client implements MediaServerClient {
   /// Runs while the related titles are on their way.
   void Function()? duringRelated;
 
+  bool failLibraries = false;
+
   @override
-  Future<List<MediaLibrary>> fetchLibraries() async => libraries;
+  Future<List<MediaLibrary>> fetchLibraries() async => failLibraries ? throw StateError('offline') : libraries;
 
   /// Every seed gets one unwatched related title, so each seed is one row.
   @override
@@ -378,6 +380,21 @@ void main() {
       final loaded = await load(plex, () async => hidden);
       expect(loaded.rows.map((r) => r.title), [t.discover.becauseYouWatched(title: 'open')]);
       expect(loaded.rows.single.items.map((i) => i.id), ['r-main']);
+    });
+
+    test('a server that cannot list its libraries costs its own rows, not another server\'s', () async {
+      final down = server()
+        ..failLibraries = true
+        ..itemsById = {'film': inLibrary('film', 'folder')};
+      final up = _Client('up')..itemsById = {'fine': _movie('fine', server: 'up')};
+      await play('plex:film', at: now);
+      await play('up:fine', at: now - 1000);
+
+      final loaded = await SeedRowsLoader(
+        recommendations: service(hidden: () async => {'plex:kids'}),
+        clientFor: (id) => id == ServerId('up') ? up : down,
+      ).load(clients: [down, up], alreadyShown: const {});
+      expect(loaded.rows.map((r) => r.title), [t.discover.becauseYouWatched(title: 'fine')]);
     });
 
     test('titles of seeds four to six do not reach the candidates either', () async {
