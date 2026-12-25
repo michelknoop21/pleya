@@ -34,6 +34,11 @@ class AutomationIds {
   /// The visible retry control for a failed or timed-out auth attempt.
   static const String authRetry = 'auth.retry';
 
+  /// The two answers to "Sign in as …?" on a television. Neither node says
+  /// whose account it is.
+  static const String authConfirm = 'auth.confirm';
+  static const String authOtherAccount = 'auth.other_account';
+
   /// `nav.<NavigationTabId.name>` — derived from the enum itself, not a
   /// second hand-written list that could drift out of sync with it.
   static String navTab(NavigationTabId id) => 'nav.${id.name}';
@@ -1021,6 +1026,8 @@ class AutomationIds {
     {'id': authChoice, 'role': 'button', 'instanceable': true},
     {'id': authPanel, 'role': 'region', 'instanceable': false},
     {'id': authRetry, 'role': 'button', 'instanceable': false},
+    {'id': authConfirm, 'role': 'button', 'instanceable': false},
+    {'id': authOtherAccount, 'role': 'button', 'instanceable': false},
     {'id': screenMain, 'role': 'screen', 'instanceable': false},
     {'id': screenDiscover, 'role': 'screen', 'instanceable': false},
     {'id': screenLibraries, 'role': 'screen', 'instanceable': false},

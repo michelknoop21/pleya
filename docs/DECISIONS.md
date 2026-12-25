@@ -6508,3 +6508,32 @@ Voorheen DEC-XXX (refresh-pogingskenmerk) in broncommentaar en contractmetadata.
 - De twee plekken: Omhoog vanaf de tijdlijn naar Intro overslaan zonder open strook (`PLR-SKIPBAR-1224`), en een hoofdstukgrens die passeert terwijl de selectie op een ver hoofdstuk staat (`PLR-STRIPSCROLL-1224`).
 - Hiermee vervalt "Een vierde fout valt hier niet onder" uit punt 2, maar alleen voor plekken waar de bediening vastloopt. Een andere fout of een keuze over vorm of gedrag op Apple TV gaat nog steeds eerst naar Michel.
 - Elke zulke fout krijgt een regel in `docs/tvos-fysieke-correctieronde.md`. Wat onder dit akkoord extra is gevonden, staat daar.
+
+<a id="dec-xxx-korte-plex-code-op-tv"></a>
+
+## DEC-XXX: Plex-inlog op tv met een korte code naast de QR, en eerst "Inloggen als <naam>?"
+
+**Date:** 2026-12-25
+**Status:** accepted (Michel, 25 december 2026, twee antwoorden op de vraagkaart, hier letterlijk): (a) hoe Plex-inlog op tv moet nu de knop Gebruik browser weggaat: "Nu QR, code later (Recommended)"; (b) of de tv na elke Plex-inlog eerst "Inloggen als [naam]?" mag vragen, met Doorgaan en Ander account, en pas na Doorgaan iets opslaat, op Apple TV en Android TV: "Ja, met bevestigvraag (Recommended)". Bij (b) stond als omschrijving: "Eén druk op OK extra per inlog". De punten 4 tot en met 7 zijn verdere uitwerking; de wachttijd, de vorm van naam en mailadres en het niet afmelden zijn niet door hem bevestigd.
+**Roadmap:** A-27. Bouwt de "code later" uit de aanvulling op punt 1 van [DEC-230](#dec-xxx-android-vier-keuzes).
+**Context:** De tv toonde alleen een QR-code; zonder camera kwam je er niet in met Plex. Plex kent twee soorten pins: een lange (`strong=true`) die alleen in een link past, en een korte van vier tekens die `plex.tv/link` vraagt. Een korte code is makkelijker te raden of mee te lezen. Wie hem als eerste invult, krijgt geen toegang tot het account van de kijker, maar koppelt zijn eigen account aan de tv.
+**Decision:**
+
+1. **Eén korte pin op tv.** Vraagt de tv een QR-code, dan maakt Pleya een gewone pin. De QR wijst naar `https://plex.tv/link/?pin=<code>` en dezelfde code staat er groot naast. Dat geldt bij de eerste inlog en bij Plex-account toevoegen. Telefoon, tablet, desktop en de browserweg houden de sterke pin.
+2. **Eerst de vraag, dan pas opslaan.** Na elke Plex-inlog op tv, ook via de browser, staat er "Inloggen als <naam>?" met Doorgaan en Ander account. Tot Doorgaan staat de token alleen in het geheugen en wordt niets opgeslagen of geladen.
+3. **Elke andere uitweg gooit de token weg.** Ander account, Terug, naar Jellyfin, het scherm sluiten en de app verlaten terwijl de vraag openstaat vergeten de token en melden hem af bij Plex. Staat er alleen nog een code, dan blijft die open als de app weg is; wordt hij dan gekoppeld, dan staat de vraag er bij terugkeer. Ander account toont daarna een nieuwe code. Lukt het ophalen van de naam niet, dan is er geen inlog, met de knop Opnieuw.
+4. **De focus begint op Doorgaan, en de vraag luistert pas na 0,7 seconde rust.** Inloggen kost zo één druk op OK extra. Een druk voor het vorige scherm mag geen antwoord zijn. De wachttijd begint daarom bij het beeld waarin de vraag staat, begint opnieuw bij elke te vroege OK en ook bij terugkeer in de app. Dat geldt voor beide knoppen. Wie snel blijft doortikken geeft geen antwoord; na 0,7 seconde rust telt de eerstvolgende OK.
+5. **De naam is niet te vertrouwen.** Hij komt van Plex: één regel, hooguit 24 tekens, zonder onzichtbare of richtingstekens. Eronder staat een afgeschermd mailadres (`s•••@e•••.com`), zodat een nagemaakte naam kan opvallen. Een volledig mailadres komt nooit op tv, ook niet als iemand het als naam gebruikt.
+6. **Wat niet in logs en automation-gegevens komt.** De code, de token, de naam en het nummer van de pin. Wat in beeld staat, dus de code, de naam en het afgeschermde adres, is wel leesbaar voor VoiceOver en TalkBack; de code teken voor teken. Pleya schrijft die gegevens voor schermlezers nergens weg.
+7. **Een account dat al op deze tv staat wordt niet afgemeld, ook niet als lid van een Plex Home.** Bij twijfel ook niet. Plex houdt sessies bij per account en apparaat; afmelden zou de bestaande verbinding kunnen meenemen. De nieuwe token wordt dan alleen vergeten.
+
+**Consequences:**
+
+- Inloggen kost op tv één druk op OK extra.
+- De QR op tv is zo kort als de code ernaast. De bevestiging vangt dat op, niet de lengte.
+- De wachttekst op tv noemt de browser niet meer. Verlopen en time-out hebben allebei een knop Opnieuw.
+- Unified impact: alleen de Plex-inlog op tv. Jellyfin, Emby, Pleya Server en lokale mappen veranderen niet; geen protocol- of serverwijziging.
+
+**Restrisico:** iemand kan een ander overhalen om de code van zíjn tv in te vullen en krijgt dan dat account. Dat hoort bij elke apparaatcode (RFC 8628, paragraaf 5.4) en een app kan het niet verhelpen. De tv noemt daarom alleen `plex.tv/link`. Het afgeschermde adres is een hulp bij het herkennen, geen bewijs.
+
+**Nog niet bewezen:** alles is getoetst met een nagebootste plex.tv. Pas een echte proefinlog laat zien dat beide wegen de tv inloggen, hoe lang een code geldig is en of het afmelden (`DELETE /api/v2/users/signout`, bekend uit python-plexapi, niet uit de documentatie van Plex) de token intrekt.

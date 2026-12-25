@@ -277,6 +277,9 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Widget _buildTvAuthScreen() {
+    // Read here: the last sign-out can run while this screen is being disposed.
+    final connections = context.read<ConnectionRegistry?>();
+    final plexHome = context.read<PlexHomeService?>();
     return Focus(
       canRequestFocus: false,
       onKeyEvent: (_, event) => handleBackKeyNavigation(context, event),
@@ -289,18 +292,41 @@ class _AuthScreenState extends State<AuthScreen> {
           desktopQrSize: 160,
           autoStartQrOnTV: false,
           onSwitchToJellyfin: _connectToJellyfin,
+          mayHoldAccount: connections == null
+              ? null
+              : (token, accountUuid) => connections.mayHoldPlexAccount(
+                  token: token,
+                  accountUuid: accountUuid,
+                  homeUserUuids: plexHome?.userUuids ?? const {},
+                ),
           authServiceFactory: widget.plexPinAuthServiceFactory,
           pollTimeout: widget.plexPollTimeout,
           shellBuilder: (context, scope) {
             final blocked = _isAuthenticating || _recoveryState != null;
-            return TvAuthView(
-              brand: _buildBrandHeader(context),
-              content: _buildTvPanel(scope),
-              state: _tvPanelState(scope),
-              plexEnabled: !blocked,
-              jellyfinEnabled: !blocked,
-              onPlexSelected: scope.startQr,
-              onJellyfinSelected: scope.switchToJellyfin!,
+            final cancelConfirmation = scope.cancelConfirmation;
+            // This is the root screen, so Back normally leaves the app. While
+            // an account waits for an answer it answers no instead.
+            return PopScope(
+              canPop: cancelConfirmation == null,
+              onPopInvokedWithResult: (didPop, _) {
+                if (!didPop) cancelConfirmation?.call();
+              },
+              child: Focus(
+                canRequestFocus: false,
+                skipTraversal: true,
+                onKeyEvent: (_, event) =>
+                    cancelConfirmation == null ? .ignored : handleBackKeyAction(event, cancelConfirmation),
+                child: TvAuthView(
+                  brand: _buildBrandHeader(context),
+                  content: _buildTvPanel(scope),
+                  state: _tvPanelState(scope),
+                  // The question's own Other account starts over.
+                  plexEnabled: !blocked && scope.state != PlexPinAuthVisualState.confirming,
+                  jellyfinEnabled: !blocked,
+                  onPlexSelected: scope.startQr,
+                  onJellyfinSelected: scope.switchToJellyfin!,
+                ),
+              ),
             );
           },
         ),
@@ -320,6 +346,7 @@ class _AuthScreenState extends State<AuthScreen> {
       PlexPinAuthVisualState.initial => TvAuthPanelState.initial,
       PlexPinAuthVisualState.waiting => TvAuthPanelState.waiting,
       PlexPinAuthVisualState.qr => TvAuthPanelState.qr,
+      PlexPinAuthVisualState.confirming => TvAuthPanelState.confirming,
       PlexPinAuthVisualState.error => TvAuthPanelState.plexError,
       PlexPinAuthVisualState.timedOut => TvAuthPanelState.timedOut,
     };
@@ -327,14 +354,19 @@ class _AuthScreenState extends State<AuthScreen> {
 
   Widget _buildTvPanel(PlexPinAuthShellScope scope) {
     if (_isAuthenticating) {
-      return Column(
-        mainAxisSize: .min,
-        crossAxisAlignment: .start,
-        children: [
-          const CircularProgressIndicator(),
-          const SizedBox(height: 24),
-          Text(t.auth.waitingForAuth, style: Theme.of(context).textTheme.headlineSmall),
-        ],
+      // Continue was the last thing pressed and is gone now. The remote stands
+      // here, where nothing can be pressed, until there is a next step.
+      return Focus(
+        autofocus: true,
+        child: Column(
+          mainAxisSize: .min,
+          crossAxisAlignment: .start,
+          children: [
+            const CircularProgressIndicator(),
+            const SizedBox(height: 24),
+            Text(t.auth.signingIn, style: Theme.of(context).textTheme.headlineSmall),
+          ],
+        ),
       );
     }
     if (_recoveryState != null) {
@@ -348,8 +380,9 @@ class _AuthScreenState extends State<AuthScreen> {
       );
     }
     if (scope.activeBody case final activeBody?) {
-      // The QR panel makes itself fit; everything else is text and may scroll.
-      if (scope.state == PlexPinAuthVisualState.qr) return activeBody;
+      // The QR panel and the question make themselves fit; everything else is
+      // text and may scroll.
+      if (const {PlexPinAuthVisualState.qr, PlexPinAuthVisualState.confirming}.contains(scope.state)) return activeBody;
       return SingleChildScrollView(clipBehavior: Clip.none, child: activeBody);
     }
     return SingleChildScrollView(

@@ -49,6 +49,8 @@ final RegExp _credentialHeader = RegExp(
   caseSensitive: false,
 );
 
+final RegExp _plexPinId = RegExp(r'(/api/v2/pins/)\d+', caseSensitive: false);
+
 /// Redacts known-sensitive patterns from evidence-bundle log text. Order
 /// matches `LogRedactionManager.redact()` exactly (minus the registered-
 /// value pass, which this process has nothing to register into).
@@ -67,6 +69,7 @@ String redact(String message) {
     return 'X-Emby-Token$separator [REDACTED]';
   });
   redacted = redacted.replaceAll(_mediaBrowserTokenHeader, 'Token="[REDACTED]"');
+  redacted = redacted.replaceAllMapped(_plexPinId, (m) => '${m.group(1)}[REDACTED]');
 
   redacted = redacted.replaceAllMapped(_secretQueryParam, (m) => '${m.group(1)}[REDACTED]');
   redacted = redacted.replaceAllMapped(_secretQuotedField, (m) => '${m.group(1)}[REDACTED]"');

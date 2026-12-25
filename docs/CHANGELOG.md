@@ -4,6 +4,20 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-25] Plex-inlog op tv: korte code naast de QR, en eerst een bevestiging
+
+Roadmap A-27, branch `claude/tv-plex-korte-code`, DEC-XXX (korte Plex-code op tv).
+
+- Apple TV en Android TV tonen bij Plex een QR-code met daarnaast een code van vier tekens voor `plex.tv/link`.
+  Ook bij Plex-account toevoegen. Telefoon, tablet en desktop veranderen niet.
+- **Gewijzigd gedrag:** na elke Plex-inlog vraagt de tv "Inloggen als <naam>?", met een afgeschermd mailadres.
+  Pas na Doorgaan wordt iets opgeslagen; dat kost één druk op OK. Ander account geeft een nieuwe code; Terug,
+  Jellyfin en de app verlaten breken af. In die gevallen meldt Pleya het account af bij Plex, tenzij het al op deze tv staat.
+- Een verlopen code heeft nu een knop Opnieuw, net als een time-out. De wachttekst op tv noemt de browser niet meer.
+- Het nummer van een Plex-pin komt niet meer in het logboek.
+- Unified impact: alleen de Plex-inlog op tv; geen protocol- of serverwijziging. Geen echte inlog en geen
+  toestelbewijs.
+
 ## [2026-12-25] Collectie op Apple TV en Android TV: titelmenu en een kop die inklapt
 
 Roadmap A-27 (AN-6d), PR #818, DEC-230 (Android, vier keuzes) punt 4 met de aanvulling van 25 december.

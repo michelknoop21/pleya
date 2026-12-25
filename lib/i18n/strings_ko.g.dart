@@ -124,6 +124,15 @@ class _TranslationsAuthKo extends TranslationsAuthEn {
 	@override String get authenticationTimeout => '로그인이 완료되지 않았습니다. 다시 시도해 주세요.';
 	@override String get usingJellyfinInstead => 'Jellyfin 서버를 사용하시나요? Jellyfin에 연결하기';
 	@override String get scanQRToSignIn => 'QR 코드를 스캔하여 로그인';
+	@override String plexLinkInstructions({required Object url}) => '또는 ${url}에서 이 코드를 입력하세요:';
+	@override String get preparingCode => '코드를 가져오는 중…';
+	@override String get checkingAccount => '계정 확인 중…';
+	@override String get signingIn => '로그인 중…';
+	@override String confirmAccountTitle({required Object name}) => '${name}(으)로 로그인할까요?';
+	@override String get confirmAccountHint => '모르는 계정인가요? 다른 계정을 선택하세요.';
+	@override String get confirmAccountContinue => '계속';
+	@override String get otherAccount => '다른 계정';
+	@override String get accountCheckFailed => '계정을 확인할 수 없어 로그인하지 않았습니다. 다시 시도하세요.';
 	@override String get waitingForAuth => '인증 대기 중...\n브라우저에서 로그인하세요.';
 	@override String get useBrowser => '브라우저 사용';
 	@override String get or => '또는';
@@ -1686,7 +1695,7 @@ class _TranslationsAddServerKo extends TranslationsAddServerEn {
 	@override String get signInFailed => '로그인 실패';
 	@override String get quickConnectFailed => 'Quick Connect 실패';
 	@override String get addPlexTitle => 'Plex로 로그인';
-	@override String get pinExpired => '로그인 전에 PIN이 만료되었습니다. 다시 시도하세요.';
+	@override String get pinExpired => '로그인 전에 코드가 만료되었습니다. 다시 시도하세요.';
 	@override String get duplicatePlexAccount => '이미 Plex에 로그인되어 있습니다. 계정을 전환하려면 로그아웃하세요.';
 	@override String get failedToRegisterAccount => '계정 등록 실패';
 	@override String get enterJellyfinUrlError => 'Jellyfin 서버 URL을 입력하세요';
@@ -2423,6 +2432,15 @@ extension on TranslationsKo {
 			'auth.authenticationTimeout' => '로그인이 완료되지 않았습니다. 다시 시도해 주세요.',
 			'auth.usingJellyfinInstead' => 'Jellyfin 서버를 사용하시나요? Jellyfin에 연결하기',
 			'auth.scanQRToSignIn' => 'QR 코드를 스캔하여 로그인',
+			'auth.plexLinkInstructions' => ({required Object url}) => '또는 ${url}에서 이 코드를 입력하세요:',
+			'auth.preparingCode' => '코드를 가져오는 중…',
+			'auth.checkingAccount' => '계정 확인 중…',
+			'auth.signingIn' => '로그인 중…',
+			'auth.confirmAccountTitle' => ({required Object name}) => '${name}(으)로 로그인할까요?',
+			'auth.confirmAccountHint' => '모르는 계정인가요? 다른 계정을 선택하세요.',
+			'auth.confirmAccountContinue' => '계속',
+			'auth.otherAccount' => '다른 계정',
+			'auth.accountCheckFailed' => '계정을 확인할 수 없어 로그인하지 않았습니다. 다시 시도하세요.',
 			'auth.waitingForAuth' => '인증 대기 중...\n브라우저에서 로그인하세요.',
 			'auth.useBrowser' => '브라우저 사용',
 			'auth.or' => '또는',
@@ -2918,6 +2936,8 @@ extension on TranslationsKo {
 			'messages.markedAsUnwatchedOffline' => '미시청으로 표시됨 (연결 시 동기화됨)',
 			'messages.autoRemovedWatchedDownload' => ({required Object title}) => '자동 삭제됨: ${title}',
 			'messages.removedFromContinueWatching' => '계속 시청 목록에서 제거됨',
+			_ => null,
+		} ?? switch (path) {
 			'messages.errorLoading' => '오류',
 			'messages.fileInfoNotAvailable' => '파일 정보가 없습니다',
 			'messages.errorLoadingFileInfo' => '파일 정보 로딩 중 오류',
@@ -2927,8 +2947,6 @@ extension on TranslationsKo {
 			'messages.noProfilesAvailable' => '사용 가능한 프로필이 없습니다',
 			'messages.contactAdminForProfiles' => '프로필을 추가하려면 서버 관리자에게 문의하세요',
 			'messages.unableToDetermineLibrarySection' => '이 항목의 라이브러리 섹션을 확인할 수 없습니다',
-			_ => null,
-		} ?? switch (path) {
 			'messages.logsCleared' => '로그가 삭제 되었습니다',
 			'messages.logsCopied' => '로그가 클립보드에 복사 되었습니다',
 			'messages.noLogsAvailable' => '사용 가능한 로그가 없습니다',
@@ -3432,6 +3450,8 @@ extension on TranslationsKo {
 			'downloads.syncRuleListCreated' => '동기화 규칙이 생성되었습니다',
 			'shaders.title' => '셰이더',
 			'shaders.noShaderDescription' => '비디오 향상 없음',
+			_ => null,
+		} ?? switch (path) {
 			'shaders.nvscalerDescription' => '더 선명한 비디오를 위한 NVIDIA 이미지 스케일링',
 			'shaders.artcnnVariantNeutral' => '중립',
 			'shaders.artcnnVariantDenoise' => '노이즈 제거',
@@ -3441,8 +3461,6 @@ extension on TranslationsKo {
 			'shaders.mode' => '모드',
 			'shaders.importShader' => '셰이더 가져오기',
 			'shaders.customShaderDescription' => '사용자 정의 GLSL 셰이더',
-			_ => null,
-		} ?? switch (path) {
 			'shaders.shaderImported' => '셰이더를 가져왔습니다',
 			'shaders.shaderImportFailed' => '셰이더 가져오기 실패',
 			'shaders.deleteShader' => '셰이더 삭제',
@@ -3719,7 +3737,7 @@ extension on TranslationsKo {
 			'addServer.signInFailed' => '로그인 실패',
 			'addServer.quickConnectFailed' => 'Quick Connect 실패',
 			'addServer.addPlexTitle' => 'Plex로 로그인',
-			'addServer.pinExpired' => '로그인 전에 PIN이 만료되었습니다. 다시 시도하세요.',
+			'addServer.pinExpired' => '로그인 전에 코드가 만료되었습니다. 다시 시도하세요.',
 			'addServer.duplicatePlexAccount' => '이미 Plex에 로그인되어 있습니다. 계정을 전환하려면 로그아웃하세요.',
 			'addServer.failedToRegisterAccount' => '계정 등록 실패',
 			'addServer.enterJellyfinUrlError' => 'Jellyfin 서버 URL을 입력하세요',

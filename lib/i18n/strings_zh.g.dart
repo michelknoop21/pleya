@@ -124,6 +124,15 @@ class _TranslationsAuthZh extends TranslationsAuthEn {
 	@override String get authenticationTimeout => '登录未完成。请重试。';
 	@override String get usingJellyfinInstead => '使用 Jellyfin 服务器？改为连接 Jellyfin';
 	@override String get scanQRToSignIn => '扫描二维码登录';
+	@override String plexLinkInstructions({required Object url}) => '或前往 ${url} 输入此代码：';
+	@override String get preparingCode => '正在获取代码…';
+	@override String get checkingAccount => '正在检查账户…';
+	@override String get signingIn => '正在登录…';
+	@override String confirmAccountTitle({required Object name}) => '以 ${name} 的身份登录？';
+	@override String get confirmAccountHint => '不认识此账户？请选择“其他账户”。';
+	@override String get confirmAccountContinue => '继续';
+	@override String get otherAccount => '其他账户';
+	@override String get accountCheckFailed => '无法确认这是哪个账户，因此未登录。请重试。';
 	@override String get waitingForAuth => '正在等待认证...\n请在浏览器中登录。';
 	@override String get useBrowser => '使用浏览器';
 	@override String get or => '或';
@@ -1686,7 +1695,7 @@ class _TranslationsAddServerZh extends TranslationsAddServerEn {
 	@override String get signInFailed => '登录失败';
 	@override String get quickConnectFailed => 'Quick Connect 失败';
 	@override String get addPlexTitle => '使用 Plex 登录';
-	@override String get pinExpired => 'PIN 在登录前已过期。请重试。';
+	@override String get pinExpired => '代码在登录前已过期。请重试。';
 	@override String get duplicatePlexAccount => '已登录 Plex。请退出登录以切换账号。';
 	@override String get failedToRegisterAccount => '注册帐户失败';
 	@override String get enterJellyfinUrlError => '输入你的 Jellyfin 服务器 URL';
@@ -2423,6 +2432,15 @@ extension on TranslationsZh {
 			'auth.authenticationTimeout' => '登录未完成。请重试。',
 			'auth.usingJellyfinInstead' => '使用 Jellyfin 服务器？改为连接 Jellyfin',
 			'auth.scanQRToSignIn' => '扫描二维码登录',
+			'auth.plexLinkInstructions' => ({required Object url}) => '或前往 ${url} 输入此代码：',
+			'auth.preparingCode' => '正在获取代码…',
+			'auth.checkingAccount' => '正在检查账户…',
+			'auth.signingIn' => '正在登录…',
+			'auth.confirmAccountTitle' => ({required Object name}) => '以 ${name} 的身份登录？',
+			'auth.confirmAccountHint' => '不认识此账户？请选择“其他账户”。',
+			'auth.confirmAccountContinue' => '继续',
+			'auth.otherAccount' => '其他账户',
+			'auth.accountCheckFailed' => '无法确认这是哪个账户，因此未登录。请重试。',
 			'auth.waitingForAuth' => '正在等待认证...\n请在浏览器中登录。',
 			'auth.useBrowser' => '使用浏览器',
 			'auth.or' => '或',
@@ -2918,6 +2936,8 @@ extension on TranslationsZh {
 			'messages.markedAsUnwatchedOffline' => '已标记为未观看 (将在联网时同步)',
 			'messages.autoRemovedWatchedDownload' => ({required Object title}) => '已自动移除: ${title}',
 			'messages.removedFromContinueWatching' => '已从继续观看中移除',
+			_ => null,
+		} ?? switch (path) {
 			'messages.errorLoading' => '错误',
 			'messages.fileInfoNotAvailable' => '文件信息不可用',
 			'messages.errorLoadingFileInfo' => '加载文件信息时出错',
@@ -2927,8 +2947,6 @@ extension on TranslationsZh {
 			'messages.noProfilesAvailable' => '没有可用的用户',
 			'messages.contactAdminForProfiles' => '请联系服务器管理员添加用户配置',
 			'messages.unableToDetermineLibrarySection' => '无法确定此项目的库分区',
-			_ => null,
-		} ?? switch (path) {
 			'messages.logsCleared' => '日志已清除',
 			'messages.logsCopied' => '日志已复制到剪贴板',
 			'messages.noLogsAvailable' => '没有可用日志',
@@ -3432,6 +3450,8 @@ extension on TranslationsZh {
 			'downloads.syncRuleListCreated' => '同步规则已创建',
 			'shaders.title' => '着色器',
 			'shaders.noShaderDescription' => '无视频增强',
+			_ => null,
+		} ?? switch (path) {
 			'shaders.nvscalerDescription' => 'NVIDIA 图像缩放，使视频更清晰',
 			'shaders.artcnnVariantNeutral' => '中性',
 			'shaders.artcnnVariantDenoise' => '降噪',
@@ -3441,8 +3461,6 @@ extension on TranslationsZh {
 			'shaders.mode' => '模式',
 			'shaders.importShader' => '导入着色器',
 			'shaders.customShaderDescription' => '自定义 GLSL 着色器',
-			_ => null,
-		} ?? switch (path) {
 			'shaders.shaderImported' => '着色器已导入',
 			'shaders.shaderImportFailed' => '导入着色器失败',
 			'shaders.deleteShader' => '删除着色器',
@@ -3719,7 +3737,7 @@ extension on TranslationsZh {
 			'addServer.signInFailed' => '登录失败',
 			'addServer.quickConnectFailed' => 'Quick Connect 失败',
 			'addServer.addPlexTitle' => '使用 Plex 登录',
-			'addServer.pinExpired' => 'PIN 在登录前已过期。请重试。',
+			'addServer.pinExpired' => '代码在登录前已过期。请重试。',
 			'addServer.duplicatePlexAccount' => '已登录 Plex。请退出登录以切换账号。',
 			'addServer.failedToRegisterAccount' => '注册帐户失败',
 			'addServer.enterJellyfinUrlError' => '输入你的 Jellyfin 服务器 URL',

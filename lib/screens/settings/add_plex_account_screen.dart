@@ -52,7 +52,12 @@ class AddPlexAccountScreen extends StatefulWidget {
   /// profile access to one of them.
   final Profile? targetProfile;
 
-  const AddPlexAccountScreen({super.key, this.targetProfile});
+  /// Lets a widget test answer for plex.tv. Production uses
+  /// [PlexAuthService.create].
+  @visibleForTesting
+  final Future<PlexAuthService> Function()? authServiceFactory;
+
+  const AddPlexAccountScreen({super.key, this.targetProfile, this.authServiceFactory});
 
   @override
   State<AddPlexAccountScreen> createState() => _AddPlexAccountScreenState();
@@ -73,7 +78,7 @@ class _AddPlexAccountScreenState extends State<AddPlexAccountScreen> with AsyncF
         // client identifier only if the user-info call fails outright;
         // re-signing into the same account will then upsert the legacy row.
         String accountUuid = '';
-        final auth = await PlexAuthService.create();
+        final auth = await (widget.authServiceFactory ?? PlexAuthService.create)();
         try {
           try {
             final info = await auth.getUserInfo(token);
@@ -177,6 +182,9 @@ class _AddPlexAccountScreenState extends State<AddPlexAccountScreen> with AsyncF
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // Read here: the last sign-out can run while this page is being disposed.
+    final connections = context.read<ConnectionRegistry>();
+    final plexHome = context.read<PlexHomeService?>();
     return FocusedScrollScaffold(
       title: Text(t.addServer.addPlexTitle),
       slivers: [
@@ -193,6 +201,12 @@ class _AddPlexAccountScreenState extends State<AddPlexAccountScreen> with AsyncF
                   children: [
                     PlexPinAuthFlow(
                       onTokenReceived: _onTokenReceived,
+                      authServiceFactory: widget.authServiceFactory,
+                      mayHoldAccount: (token, accountUuid) => connections.mayHoldPlexAccount(
+                        token: token,
+                        accountUuid: accountUuid,
+                        homeUserUuids: plexHome?.userUuids ?? const {},
+                      ),
                       initialButtonsBuilder: (context, browser, qr, busy, clearError) => Column(
                         mainAxisSize: .min,
                         crossAxisAlignment: .stretch,

@@ -1,0 +1,7 @@
+{
+  "comment": "Vectors for rules that only the app and the Verify runner have; same shape as cases.json. Pleya Server does not read this file: it never talks to plex.tv.",
+  "cases": [
+    {"description": "the number of a plex.tv sign-in PIN", "input": "GET https://plex.tv/api/v2/pins/1234567890 -> 200 (81ms)", "expected": "GET https://plex.tv/api/v2/pins/[REDACTED] -> 200 (81ms)"},
+    {"description": "creating a plex.tv PIN has no number to hide", "input": "POST https://plex.tv/api/v2/pins -> 201 (90ms)", "expected": "POST https://plex.tv/api/v2/pins -> 201 (90ms)"}
+  ]
+}
