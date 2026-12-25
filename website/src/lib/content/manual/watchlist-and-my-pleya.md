@@ -49,8 +49,9 @@ There is no avatar menu in the top corner of the home screen on a phone; that wo
 same actions in two places. Desktop and Apple TV keep the header menu instead, because they
 show the watchlist as its own destination in the sidebar and never render a My Pleya tab.
 
-The two-person icon on the home screen is [Watch Together](/docs/watch-together) and the
-phone icon is the Companion Remote. Neither is an account button.
+[Watch Together](/docs/watch-together) and the [Companion Remote](/docs/apple-tv-and-remotes)
+are rows in My Pleya on a phone. On a tablet they are the two-person icon and the phone icon on
+the home screen. Neither is an account button.
 
 ## Where the pictures come from
 

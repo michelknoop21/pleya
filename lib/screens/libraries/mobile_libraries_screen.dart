@@ -189,7 +189,9 @@ class _MobileLibrariesScreenState extends State<MobileLibrariesScreen> implement
   @override
   Widget build(BuildContext context) {
     final hidden = context.watch<HiddenLibrariesProvider>();
-    final allLibraries = context.watch<LibrariesProvider>().libraries;
+    final librariesProvider = context.watch<LibrariesProvider>();
+    final allLibraries = librariesProvider.libraries;
+    final loadError = librariesProvider.errorMessage;
     final visible = allLibraries.where((library) => !hidden.isLibraryHidden(library.globalKey)).toList();
     final grouped = groupLibrariesByFirstAppearance(visible);
     final filtered = _selectedServerId == null ? visible : (grouped.byServer[_selectedServerId] ?? const []);
@@ -231,7 +233,16 @@ class _MobileLibrariesScreenState extends State<MobileLibrariesScreen> implement
             if (allLibraries.isEmpty)
               SliverFillRemaining(
                 hasScrollBody: false,
-                child: EmptyStateWidget(message: t.libraries.noLibrariesFound, icon: Symbols.video_library_rounded),
+                child: librariesProvider.isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : loadError != null
+                    ? ErrorStateWidget(
+                        message: loadError,
+                        icon: Symbols.error_outline_rounded,
+                        onRetry: librariesProvider.refresh,
+                        retryLabel: t.common.retry,
+                      )
+                    : EmptyStateWidget(message: t.libraries.noLibrariesFound, icon: Symbols.video_library_rounded),
               )
             else if (filtered.isEmpty)
               SliverFillRemaining(

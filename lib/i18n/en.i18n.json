@@ -1574,7 +1574,7 @@
       "connecting": "Connecting...",
       "searchingForDevices": "Looking for devices...",
       "noDevicesFound": "No devices found on your network",
-      "noDevicesHint": "Open Pleya on desktop and use the same WiFi",
+      "noDevicesHint": "Open Pleya on an Apple TV or computer and use the same WiFi",
       "availableDevices": "Available Devices",
       "manualConnection": "Manual Connection",
       "cryptoInitFailed": "Couldn't start secure connection. Sign in to Plex first.",

@@ -7908,8 +7908,8 @@ class TranslationsCompanionRemotePairingEn {
 	/// en: 'No devices found on your network'
 	String get noDevicesFound => 'No devices found on your network';
 
-	/// en: 'Open Pleya on desktop and use the same WiFi'
-	String get noDevicesHint => 'Open Pleya on desktop and use the same WiFi';
+	/// en: 'Open Pleya on an Apple TV or computer and use the same WiFi'
+	String get noDevicesHint => 'Open Pleya on an Apple TV or computer and use the same WiFi';
 
 	/// en: 'Available Devices'
 	String get availableDevices => 'Available Devices';
@@ -12412,7 +12412,7 @@ extension on Translations {
 			'companionRemote.pairing.connecting' => 'Connecting...',
 			'companionRemote.pairing.searchingForDevices' => 'Looking for devices...',
 			'companionRemote.pairing.noDevicesFound' => 'No devices found on your network',
-			'companionRemote.pairing.noDevicesHint' => 'Open Pleya on desktop and use the same WiFi',
+			'companionRemote.pairing.noDevicesHint' => 'Open Pleya on an Apple TV or computer and use the same WiFi',
 			'companionRemote.pairing.availableDevices' => 'Available Devices',
 			'companionRemote.pairing.manualConnection' => 'Manual Connection',
 			'companionRemote.pairing.cryptoInitFailed' => 'Couldn\'t start secure connection. Sign in to Plex first.',

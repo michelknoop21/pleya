@@ -3279,7 +3279,7 @@ class _TranslationsCompanionRemotePairingNl extends TranslationsCompanionRemoteP
 	@override String get connecting => 'Verbinden...';
 	@override String get searchingForDevices => 'Apparaten zoeken...';
 	@override String get noDevicesFound => 'Geen apparaten gevonden op je netwerk';
-	@override String get noDevicesHint => 'Open Pleya op desktop en gebruik dezelfde WiFi';
+	@override String get noDevicesHint => 'Open Pleya op een Apple TV of computer en gebruik dezelfde wifi';
 	@override String get availableDevices => 'Beschikbare apparaten';
 	@override String get manualConnection => 'Handmatige verbinding';
 	@override String get cryptoInitFailed => 'Kon beveiligde verbinding niet starten. Log eerst in bij Plex.';
@@ -6251,7 +6251,7 @@ extension on TranslationsNl {
 			'companionRemote.pairing.connecting' => 'Verbinden...',
 			'companionRemote.pairing.searchingForDevices' => 'Apparaten zoeken...',
 			'companionRemote.pairing.noDevicesFound' => 'Geen apparaten gevonden op je netwerk',
-			'companionRemote.pairing.noDevicesHint' => 'Open Pleya op desktop en gebruik dezelfde WiFi',
+			'companionRemote.pairing.noDevicesHint' => 'Open Pleya op een Apple TV of computer en gebruik dezelfde wifi',
 			'companionRemote.pairing.availableDevices' => 'Beschikbare apparaten',
 			'companionRemote.pairing.manualConnection' => 'Handmatige verbinding',
 			'companionRemote.pairing.cryptoInitFailed' => 'Kon beveiligde verbinding niet starten. Log eerst in bij Plex.',

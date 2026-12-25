@@ -528,7 +528,7 @@ class _SeerrRequestsScreenState extends State<SeerrRequestsScreen> {
     final reachable =
         client != null &&
         client.canViewAllIssues &&
-        PlatformDetector.isHandheldIOS(context) &&
+        PlatformDetector.isMobile(context) &&
         !TvDetectionService.isIOSAppOnMacSync();
     if (!reachable) {
       if (mounted && (_issuesReachable || _issueCounts != null)) {
