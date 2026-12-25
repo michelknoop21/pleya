@@ -68,7 +68,8 @@ dart run bin/verify.dart run ../scenarios/<name>.yaml --json
   `app_silence_ms` in the manifest, the `stall diagnosis:` lines in `driver.log` and the gaps
   between timestamps in `app.log` before concluding that an app did or did not freeze. The sample
   runs beside the steps that follow the wait and only the end of the run waits for it (up to about
-  40 s), so those steps run against an app that is being sampled. Dart frames in the sample have
+  40 s), so those steps run against an app that is being sampled. The fixture server logs are
+  collected after the diagnosis, so in a failed run they can hold up to about 40 s of later requests. Dart frames in the sample have
   no names (debug build); a thread held in a native call does show that call.
   On iOS, tvOS and macOS `app.log` itself has a line when the main isolate stood still for two
   seconds or more, in whichever step it happened: `[PleyaVerify] main isolate stood still for

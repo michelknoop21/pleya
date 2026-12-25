@@ -23,7 +23,7 @@ Roadmap A-27 (AN-6d), PR #818, DEC-230 (Android, vier keuzes) punt 4 met de aanv
 Roadmap A-27 (AN-5), branch `claude/android-ondertitelgrootte`. Trekt de lijn van PLR-SUBKIND-1222 door
 naar ExoPlayer, de standaardspeler op Android.
 
-- Tekst die een server naar ASS heeft omgezet volgt in ExoPlayer vanaf de start de gekozen grootte, ook
+- Tekst die met FFmpeg naar ASS is omgezet, door een server of al in het bestand, volgt in ExoPlayer vanaf de start de gekozen grootte, ook
   bij de volgende titel. Eerst ging die waarde bij elke start verloren en sprong de tekst pas mee zodra
   je de grootte tijdens het kijken aanpaste.
 - **Gewijzigd gedrag:** ASS met eigen opmaak houdt in ExoPlayer altijd de grootte van de maker. Tot nu toe

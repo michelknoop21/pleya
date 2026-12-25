@@ -28,7 +28,8 @@ Die tests zijn niet bewaard; de bouwer maakt ze opnieuw als blijvende test.
 ## Tellingen
 
 Zoals gelezen op 24 december 2026, voor er iets gebouwd was. De rijen hieronder zijn
-sindsdien bijgewerkt, ook T2 (Collectie), met AN-6c (#812) en AN-6d (#818).
+sindsdien bijgewerkt, ook T2 (Collectie), met AN-6c (#812) en AN-6d (#818), en T3 (Eerste inlog) met AN-6f
+(#817).
 
 | Oordeel | Android TV | Telefoon en tablet | Techniek | Samen |
 | --- | --- | --- | --- | --- |
@@ -45,7 +46,7 @@ sindsdien bijgewerkt, ook T2 (Collectie), met AN-6c (#812) en AN-6d (#818).
 | --- | --- | --- | --- | --- | --- | --- |
 | T1 | Persoon | `TvPersonScreen`, met titelmenu | hetzelfde scherm, met Volledige tv-kaarten, de Nieuw-markering en het aantal ongezien | `actor_media_screen.dart` | gedaan in AN-6a (PR #810) | toestelcontrole op beide tv's |
 | T2 | Collectie | `TvCollectionScreen`, met titelmenu | hetzelfde scherm, met downloaden, synchronisatieregel, Volledige tv-kaarten, de Nieuw-markering en het aantal ongezien | `collection_detail_screen.dart` | AN-6c gedaan (PR #812); AN-6d gedaan (PR #818), met de inklappende kop | toestelcontrole op beide tv's |
-| T3 | Eerste inlog | `TvAuthView`, twee rijen en QR | twee kolommen, met extra knop Gebruik browser | `auth_screen.dart:264,453,510,558` | Android moet mee | poort naar `isTV`; de knop Gebruik browser vervalt (K1) |
+| T3 | Eerste inlog | `TvAuthView`, twee rijen en QR | hetzelfde scherm, zonder de knop Gebruik browser (K1) | `auth_screen.dart`, `tv_auth_view.dart` | AN-6f gedaan (PR #817) | toestelcontrole op beide tv's |
 | T4 | Speler: hoofdstuk- of wachtrijstrook met Intro overslaan | focus blijft op de strook, Rechts gaat naar de knop en een pijl brengt je terug | hetzelfde | `markers.dart:101,113,287,296`, `navigation.dart:65,69`, `desktop_video_controls.dart:920,1031,1066,1068,1213`, `player_corner_offset.dart:64,136`, `video_controls.dart:1100`, `video_player_screen.dart:646` | gedaan in AN-6b (PR #808) | toestelcontrole op beide tv's |
 | T5 | Speler: balk tijdens pauze | blijft staan | verdwijnt na de gewone wachttijd | `video_controls.dart:715` | ontwerpkeuze | K5 |
 | T6 | Speler: kleinere verschillen | titel boven het beeld bij ondertitels, bevestigde spoelactie speelt altijd verder, geen hoofdstukstreepjes, geen instelknop | titel in beeld, pauze blijft pauze, streepjes instelbaar, instelknop zichtbaar | `desktop_video_controls.dart:670,933`, `timeline_slider.dart:422`, `playback_settings_screen.dart:113,159`, `track_chapter_controls.dart:256` | ontwerpkeuze | K5 |
@@ -76,7 +77,7 @@ Persoon en Collectie (K10).
 | --- | --- | --- | --- |
 | T1 | Proef op 960 x 540: Omlaag, Rechts en Omlaag lopen goed door het raster. Sinds AN-6a staat de focus na het laden op de eerste titel en opent OK ingedrukt houden het titelmenu | `test/screens/tv/tv_person_focus_test.dart` (afstandsbediening, beide maten) | Lijstweergave en dichtheid vervallen, met akkoord (K10); verder niets verloren. Geen tvOS-kanaal |
 | T2 | Omlaag vanaf elke knop bereikt de titels (AN-6c). Sinds AN-6d opent OK ingedrukt houden het volledige titelmenu en zijn alle knoppen met Links en Rechts te bereiken | `test/screens/tv/tv_collection_focus_test.dart`, `test/screens/tv/tv_collection_menu_test.dart` (afstandsbediening, beide maten) | Lijstweergave en dichtheid vervallen, met akkoord (K10). De kop klapt op beide tv's in zodra de focus in de titels staat; naam, jaar en poster staan dan in elke rij heel in beeld. Op Android TV begint de focus op Afspelen en sluit Terug het scherm, zoals op Apple TV. Akkoord van Michel op 25 december 2026 (DEC-230). Geen tvOS-kanaal |
-| T3 | werkt in beide vormen | `test/screens/auth_screen_test.dart`, `test/screens/tv/tv_auth_view_test.dart`, `test/focus/secondary_action_focus_evidence_test.dart` | geen tvOS-kanaal. Proef: past op 960 x 540, maar loopt 65 pixels over bij tekstgrootte 1,3 |
+| T3 | Sinds AN-6f hetzelfde scherm op beide tv's; de afstandsbediening staat in elke stand ergens op | `test/screens/auth_screen_tv_test.dart` (beide tv's), `test/screens/auth_screen_test.dart`, `test/screens/tv/tv_auth_view_test.dart`, `test/focus/secondary_action_focus_evidence_test.dart` | geen tvOS-kanaal. Past op 960 x 540, ook bij tekstgrootte 1,3 (hersteld in #817) |
 | T4 | Proef, beide tv's: staat de focus op de knop, dan zet Links, Omhoog of Rechts hem op de spelerlaag (`_releaseSkipMarkerFocus`, `markers.dart:301`). OK en alle pijlen doen dan niets; alleen Terug werkt nog. Direct op OK drukken gaat goed. **Apple TV heeft deze fout nu ook** | `test/widgets/video_controls/tv_skip_focus_test.dart`, alleen Apple TV en zonder deze terugweg; twee van de tien gevallen falen in Android TV-stand | alleen de poorten omzetten maakt de fout zeldzamer, niet weg. `desktop_video_controls.dart:920` moet mee: zonder die maat eindigt de knop op 960 x 540 twee punten boven de tijdlijn (gemeten in de review) |
 
 Het tweede falende geval bij T4 is een marker die de focus van zichtbare knoppen overneemt. De code
