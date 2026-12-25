@@ -227,7 +227,7 @@ void main() {
     expect(spy2.names, contains(kVideoPlayerRouteName));
   });
 
-  testWidgets('a failed refetch still starts playback and clears the notice', (tester) async {
+  testWidgets('a failed refetch is made again within the second, and playback starts from that answer', (tester) async {
     final (context, client, spy) = await pumpHost(tester);
 
     unawaited(navigateToVideoPlayer(context, metadata: movie));
@@ -235,8 +235,15 @@ void main() {
     client.fail();
     await tester.pump();
     await tester.pump();
+    expect(spy.players, isEmpty, reason: 'nobody chose to start from what this device knows');
+    expect(startNotices(), hasLength(1));
 
-    expect(spy.names, contains(kVideoPlayerRouteName));
+    await tester.pump(const Duration(seconds: 1));
+    expect(client.fetchCalls, 2);
+    client.release(movie.copyWith(viewOffsetMs: 7000));
+    await tester.pump();
+    await tester.pump();
+    expect(spy.onlyPlayer(context).metadata.viewOffsetMs, 7000);
     expect(startNotices(), isEmpty);
   });
 
@@ -1000,6 +1007,171 @@ void main() {
       await settle(tester);
       expect(spy.players, hasLength(1));
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a server that refuses from the start is asked every second, then the viewer is', (tester) async {
+      final (context, client, spy) = await pumpHost(tester);
+      client.refuseAtOnce = true;
+      unawaited(navigateToVideoPlayer(context, metadata: stored));
+      for (var i = 0; i < 49; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(client.fetchCalls, 5);
+      expect(question, findsNothing);
+      expect(spy.players, isEmpty);
+
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpAndSettle();
+      expect(question, findsOneWidget);
+      await tester.tap(playNow);
+      await settle(tester);
+      expect(spy.onlyPlayer(context).metadata.viewOffsetMs, known);
+    });
+
+    for (final away in [AppLifecycleState.hidden, AppLifecycleState.paused]) {
+      for (final asked in [false, true]) {
+        testWidgets('the app goes ${away.name} ${asked ? 'with' : 'before'} the question: the start is over', (
+          tester,
+        ) async {
+          addTearDown(() => tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed));
+          final (context, client, spy) = await pumpHost(tester);
+          final start = navigateToVideoPlayer(context, metadata: stored);
+          await tester.pump(Duration(seconds: asked ? 5 : 1));
+          if (asked) {
+            await tester.pumpAndSettle();
+            expect(question, findsOneWidget);
+          }
+
+          tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+          tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+          if (away == AppLifecycleState.paused) {
+            tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+          }
+          var over = false;
+          unawaited(start.whenComplete(() => over = true));
+          await tester.pump(const Duration(hours: 1));
+          expect(over, isTrue);
+          expect(client.fetchCalls, 1, reason: 'nothing is asked in the background');
+
+          if (away == AppLifecycleState.paused) {
+            tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+          }
+          tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+          tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+          client.release(answer);
+          await tester.pumpAndSettle();
+          expect(question, findsNothing);
+          expect(startNotices(), isEmpty);
+          expect(spy.players, isEmpty, reason: 'nothing plays by itself on the return');
+
+          client.answerAtOnce = answer;
+          unawaited(navigateToVideoPlayer(context, metadata: stored));
+          await tester.idle();
+          expect(spy.players, hasLength(1), reason: 'the title is free again');
+          await tester.pump();
+        });
+      }
+    }
+
+    testWidgets('inactive only, for the control center or a call that rings, changes nothing', (tester) async {
+      addTearDown(() => tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed));
+      final (context, client, spy) = await pumpHost(tester);
+      unawaited(await silentStart(tester, context));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump(const Duration(seconds: 1));
+      expect(question, findsOneWidget);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      client.release(answer);
+      await settle(tester);
+      expect(spy.onlyPlayer(context).metadata.viewOffsetMs, elsewhere);
+    });
+
+    testWidgets('a start in the background asks nobody and ends', (tester) async {
+      addTearDown(() => tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed));
+      final (context, client, spy) = await pumpHost(tester);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      var over = false;
+      unawaited(navigateToVideoPlayer(context, metadata: stored).whenComplete(() => over = true));
+      await tester.pump(const Duration(seconds: 6));
+      expect(over, isTrue);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      client.release(answer);
+      await tester.pumpAndSettle();
+      expect(question, findsNothing);
+      expect(spy.players, isEmpty);
+    });
+
+    testWidgets('Menu stops the wait without the question, and still does what it does on the page', (tester) async {
+      final (context, client, spy) = await pumpHost(tester);
+      final menu = <LogicalKeyboardKey>[];
+      final page = FocusNode(
+        onKeyEvent: (_, event) {
+          if (event is KeyDownEvent) menu.add(event.logicalKey);
+          return KeyEventResult.handled;
+        },
+      );
+      addTearDown(page.dispose);
+      unawaited(
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => Focus(focusNode: page, autofocus: true, child: const SizedBox.shrink()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      unawaited(await silentStart(tester, context));
+      await tester.tap(keepWaiting);
+      await tester.pumpAndSettle();
+      expect(startNotices(), hasLength(1));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      expect(startNotices(), isEmpty);
+      expect(menu, [LogicalKeyboardKey.escape]);
+      client.release(answer);
+      await settle(tester);
+      expect(spy.players, isEmpty);
+    });
+
+    testWidgets('a start whose screen went away does not hold its title', (tester) async {
+      final (context, client, spy) = await pumpHost(tester);
+      late BuildContext row;
+      unawaited(
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (context) {
+              row = context;
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      unawaited(navigateToVideoPlayer(row, metadata: stored));
+      await tester.pump();
+      Navigator.of(context).pop();
+      await tester.pumpAndSettle();
+
+      client.answerAtOnce = answer;
+      unawaited(navigateToVideoPlayer(context, metadata: stored));
+      await tester.idle();
+      expect(spy.players, hasLength(1));
+      await tester.pump();
+      expect(startNotices(), isEmpty);
+    });
+
+    testWidgets('a screen that went away takes its notice along within five seconds', (tester) async {
+      final (context, client, _) = await pumpHost(tester);
+      unawaited(navigateToVideoPlayer(context, metadata: stored));
+      await tester.pump(const Duration(seconds: 1));
+      expect(startNotices(), hasLength(1));
+      await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
+      await tester.pump(const Duration(seconds: 5));
+      expect(startNotices(), isEmpty);
+      client.release(answer);
+      await tester.pump();
     });
 
     testWidgets('a screen that went away is asked nothing', (tester) async {

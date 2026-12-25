@@ -156,6 +156,7 @@ Future<bool?> navigateToVideoPlayer(
     if (selectedMediaIndex == null) ?selectedMediaSourceId,
   ].join(' ');
   var markedInFlight = false;
+  PlaybackStartWait.withdrawGone();
   if (!usePushReplacement) {
     markedInFlight = _videoPlayerNavigationInFlightGuard.tryStart(
       requested,
@@ -259,6 +260,17 @@ Future<bool?> navigateToVideoPlayer(
   Duration? carriedResume;
 
   try {
+    // A download on this device plays without the server, as it always did.
+    final downloads = context.read<DownloadProvider>();
+    Future<bool> isOnDevice(MediaItem item) async =>
+        downloads.isDownloaded(item.globalKey) &&
+        await downloads.getVideoFilePath(
+              item.globalKey,
+              mediaIndex: selectedMediaIndex,
+              mediaSourceId: selectedMediaSourceId,
+            ) !=
+            null;
+
     final candidateTitle = isOffline ? null : unifiedTitle ?? UnifiedTitleScope.maybeOf(context);
     final title = candidateTitle != null && candidateTitle.holds(metadata) ? candidateTitle : null;
     // A version picked from a menu names this very item, so it stays.
@@ -266,7 +278,12 @@ Future<bool?> navigateToVideoPlayer(
       // Null only when the viewer left the wait: the item then stays the one
       // the viewer pressed, at the position this device knows.
       final pressed = metadata;
-      final target = await wait.answerTo(() => title.targetFor(pressed), silent: (target) => target.chosenSilent);
+      final target = await wait.answerTo(
+        () => title.targetFor(pressed),
+        silent: (target) => target.chosenSilent,
+        // From the beginning no position is at stake.
+        canDoWithout: () async => !resolveWatchState || await isOnDevice(pressed),
+      );
       if (!context.mounted || wait.cancelled) return null;
       if (target != null) metadata = resolveWatchState ? target.item : target.item.copyWith(viewOffsetMs: 0);
       if (resolveWatchState) carriedResume = target?.carriedResume;
@@ -280,15 +297,14 @@ Future<bool?> navigateToVideoPlayer(
       metadata = context.readFreshWatchState(metadata);
     }
     final navigator = Navigator.of(context);
-    final downloadProvider = context.read<DownloadProvider>();
     // Use the manager-routed lookup so Jellyfin items don't trip the
     // Plex-only client. The player branches on the returned type internally.
     final manager = context.read<MultiServerProvider>().serverManager;
     final offlineWatchService = context.read<OfflineWatchSyncService>();
     final serverId = serverIdOrNull(metadata.serverId);
-    final mediaClient = serverId != null && (!isOffline || manager.isClientOnline(serverId))
-        ? manager.getClient(serverId)
-        : null;
+    // Looked up each time: a reconnect closes the client and registers another.
+    MediaServerClient? clientNow() =>
+        serverId != null && (!isOffline || manager.isClientOnline(serverId)) ? manager.getClient(serverId) : null;
 
     // A normal fetchItem can silently return cached data. Only the explicit
     // fresh-read capability may replace the local fallback. Capture the
@@ -299,24 +315,28 @@ Future<bool?> navigateToVideoPlayer(
         shouldRefetchForFreshResume(
           resolveWatchState: resolveWatchState,
           isOffline: isOffline,
-          hasClient: mediaClient != null,
+          hasClient: clientNow() != null,
           kind: metadata.kind,
         )) {
       final watchStateStore = context.read<WatchStateStore?>();
       final beforeRead = watchStateStore?.revision;
-      final freshClient = mediaClient is FreshMediaItemClient ? mediaClient : null;
-      final id = metadata.id;
+      final stored = metadata;
       try {
-        final fetched = await wait.answerTo(
-          () => freshClient != null ? freshClient.fetchFreshItem(id) : mediaClient!.fetchItem(id),
-        );
+        final answer = await wait.answerTo(() async {
+          final client = clientNow();
+          if (client == null) throw StateError('No connection with server $serverId');
+          return client is FreshMediaItemClient
+              ? (item: await client.fetchFreshItem(stored.id), fresh: true)
+              : (item: await client.fetchItem(stored.id), fresh: false);
+        }, canDoWithout: () => isOnDevice(stored));
         if (!context.mounted || wait.cancelled) return null;
-        if (fetched != null) {
-          metadata = freshClient != null
+        final fetched = answer?.item;
+        if (answer != null && fetched != null) {
+          metadata = answer.fresh
               ? watchStateStore?.apply(fetched, afterRevision: beforeRead) ?? fetched
               : context.readFreshWatchState(fetched);
           // A concurrent local event is useful, but is not server evidence.
-          resumeProgressIsFresh = freshClient != null && identical(metadata, fetched);
+          resumeProgressIsFresh = answer.fresh && identical(metadata, fetched);
         } else {
           metadata = context.readFreshWatchState(metadata);
         }
@@ -356,7 +376,7 @@ Future<bool?> navigateToVideoPlayer(
 
         if (isOffline) {
           final globalKey = metadata.globalKey;
-          final videoPath = await downloadProvider.getVideoFilePath(
+          final videoPath = await downloads.getVideoFilePath(
             globalKey,
             mediaIndex: mediaIndex,
             mediaSourceId: selectedMediaSourceId,
@@ -367,7 +387,7 @@ Future<bool?> navigateToVideoPlayer(
               context: context,
               videoUrl: videoUrl,
               metadata: metadata,
-              client: mediaClient,
+              client: clientNow(),
               offlineWatchService: offlineWatchService,
               mediaIndex: mediaIndex,
               mediaSourceId: selectedMediaSourceId,
@@ -377,7 +397,7 @@ Future<bool?> navigateToVideoPlayer(
           launched = await ExternalPlayerService.launch(
             context: context,
             metadata: metadata,
-            client: mediaClient,
+            client: clientNow(),
             offlineWatchService: offlineWatchService,
             mediaIndex: mediaIndex,
             mediaSourceId: selectedMediaSourceId,

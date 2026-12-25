@@ -1,12 +1,15 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../automation/automation_ids.dart';
+import '../focus/dpad_navigator.dart';
 import '../i18n/strings.g.dart';
 import '../media/media_item.dart';
 import 'dialogs.dart';
 import 'media_server_timeouts.dart';
+import 'platform_detector.dart';
 
 /// One start's patience with a server that has to say where the viewer was
 /// (DEC-233).
@@ -18,8 +21,12 @@ import 'media_server_timeouts.dart';
 /// wins as long as the viewer has not chosen. A server that answers in time
 /// costs a start nothing: there is no request, frame or wait extra.
 ///
-/// Once it has asked, only the viewer starts without the server: a request that
-/// then fails is made again, and the question comes back.
+/// Only the viewer starts without the server: a request that fails is made
+/// again, within the five seconds unnoticed, after them with the question back.
+///
+/// It is for a viewer who is there. The app going to the background ends it, so
+/// nothing plays unseen or is still coming on the return, and on TV so does
+/// Menu, next to what that does on the page.
 ///
 /// It also keeps starts apart: of two titles picked shortly after each other
 /// only the last one plays, live TV included, and a version picked from a menu
@@ -39,6 +46,7 @@ class PlaybackStartWait {
   final VoidCallback? onAsk;
   final _left = Completer<void>();
   Timer? _patience;
+  AppLifecycleListener? _lifecycle;
   NavigatorState? _navigator;
   Route<bool>? _question;
   bool _asked = false;
@@ -80,6 +88,12 @@ class PlaybackStartWait {
     waiting._supersede();
   }
 
+  /// Gives up a start whose screen is gone, a profile switch for one: it can no
+  /// longer open a player, so it must not hold its title either.
+  static void withdrawGone() {
+    if (_latest case final waiting? when !waiting._context.mounted) withdraw();
+  }
+
   void _supersede() {
     _superseded = true;
     end();
@@ -107,33 +121,69 @@ class PlaybackStartWait {
     if (!_left.isCompleted) _left.complete();
   }
 
-  /// What [request] answers, or null once [playNow] or [cancelled]. An error
-  /// is the caller's before the question was asked; after it, [request] runs
-  /// again. [silent] says that an answer is none, for a request that does not
-  /// throw.
-  Future<T?> answerTo<T>(Future<T> Function() request, {bool Function(T answer)? silent}) async {
-    _patience ??= Timer(MediaServerTimeouts.playbackStartQuestion, _ask);
+  /// What [request] answers, or null once [playNow] or [cancelled]. After an
+  /// error [request] runs again. [silent] says that an answer is none, for a
+  /// request that does not throw. [canDoWithout] says that this start loses
+  /// nothing without the server: until the question was asked, an error is then
+  /// the caller's and a silent answer counts.
+  Future<T?> answerTo<T>(
+    Future<T> Function() request, {
+    bool Function(T answer)? silent,
+    required Future<bool> Function() canDoWithout,
+  }) async {
+    _watch();
     while (true) {
       // A server that refuses at once is not asked more often than this.
       final pace = Completer<void>();
-      final timer = Timer(MediaServerTimeouts.playbackStartQuestion, pace.complete);
+      var timer = Timer(MediaServerTimeouts.playbackStartQuestion, pace.complete);
       try {
         try {
           final answer = await _orLeft(request());
           if (_left.isCompleted) return null;
-          if (!_asked || answer == null || silent == null || !silent(answer)) return answer;
+          if (answer == null || silent == null || !silent(answer)) return answer;
+          if (!_asked && await canDoWithout()) return answer;
         } catch (_) {
           if (_left.isCompleted) return null;
-          if (!_asked) rethrow;
+          if (!_asked && await canDoWithout()) rethrow;
         }
-        if (!_context.mounted) return null;
-        _ask();
+        if (_left.isCompleted || !_context.mounted) return null;
+        if (_asked) {
+          _ask();
+        } else {
+          timer.cancel();
+          timer = Timer(MediaServerTimeouts.playbackStartRetry, pace.complete);
+        }
         await Future.any([pace.future, _left.future]);
         if (_left.isCompleted || !_context.mounted) return null;
       } finally {
         timer.cancel();
       }
     }
+  }
+
+  void _watch() {
+    if (_patience != null || _ended) return;
+    _patience = Timer.periodic(MediaServerTimeouts.playbackStartQuestion, (_) {
+      if (!_context.mounted) return cancel();
+      if (!_asked) _ask();
+    });
+    // Not on inactive: the control center, a call that rings and another window
+    // in front of this one leave the viewer where he was.
+    _lifecycle = AppLifecycleListener(
+      onStateChange: (state) {
+        if (_isAway(state)) cancel();
+      },
+    );
+    if (PlatformDetector.isTV()) HardwareKeyboard.instance.addHandler(_onKey);
+  }
+
+  static bool _isAway(AppLifecycleState? state) =>
+      state == AppLifecycleState.hidden || state == AppLifecycleState.paused;
+
+  /// Never claims the key: the page or the question handles it as always.
+  bool _onKey(KeyEvent event) {
+    if (event is KeyDownEvent && event.logicalKey.isBackKey && _question == null) cancel();
+    return false;
   }
 
   Future<T?> _orLeft<T>(Future<T> request) {
@@ -160,6 +210,8 @@ class PlaybackStartWait {
 
   void _ask() {
     if (_ended || _question != null || !_context.mounted) return;
+    // A start that began in the background: nobody is there to answer.
+    if (_isAway(WidgetsBinding.instance.lifecycleState)) return cancel();
     _asked = true;
     onAsk?.call();
     final navigator = _navigator = Navigator.of(_context);
@@ -191,6 +243,8 @@ class PlaybackStartWait {
     if (_ended) return;
     _ended = true;
     _patience?.cancel();
+    _lifecycle?.dispose();
+    HardwareKeyboard.instance.removeHandler(_onKey);
     final question = _question;
     if (question != null && question.isActive) _navigator?.removeRoute(question);
   }

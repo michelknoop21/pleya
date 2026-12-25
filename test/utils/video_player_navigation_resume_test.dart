@@ -9,6 +9,8 @@ import 'package:http/testing.dart';
 import 'package:pleya/connection/connection.dart';
 import 'package:pleya/database/app_database.dart';
 import 'package:pleya/i18n/strings.g.dart';
+import 'package:pleya/models/download_models.dart';
+import 'package:pleya/database/download_operations.dart';
 import 'package:pleya/media/ids.dart';
 import 'package:pleya/media/media_backend.dart';
 import 'package:pleya/media/media_item.dart';
@@ -168,28 +170,34 @@ void main() {
       });
     }
 
-    for (final fails in [true, false]) {
-      testWidgets('a ${fails ? 'failed' : 'null'} fetch preserves the local stop without claiming freshness', (
-        tester,
-      ) async {
-        final host = await _pumpResumeHost(tester);
-        final pending = navigateToVideoPlayer(host.context, metadata: _movie);
-        await tester.pump();
-        expect(host.client.fetchCalls, 1);
+    testWidgets('a null fetch preserves the local stop without claiming freshness', (tester) async {
+      final host = await _pumpResumeHost(tester);
+      final pending = navigateToVideoPlayer(host.context, metadata: _movie);
+      await tester.pump();
+      expect(host.client.fetchCalls, 1);
+      host.client.release(null);
+      await tester.pump();
+      await tester.pump();
+      await pending;
 
-        if (fails) {
-          host.client.fail();
-        } else {
-          host.client.release(null);
-        }
-        await tester.pump();
-        await tester.pump();
-        await pending;
+      _expectHandoff(host, positionMs: _localPosition, isFresh: false);
+      expect(tester.takeException(), isNull);
+    });
 
-        _expectHandoff(host, positionMs: _localPosition, isFresh: false);
-        expect(tester.takeException(), isNull);
-      });
-    }
+    testWidgets('a failed fetch starts a title that is downloaded here at the local stop, at once', (tester) async {
+      final host = await _pumpResumeHost(tester, downloaded: true);
+      unawaited(navigateToVideoPlayer(host.context, metadata: _movie));
+      await tester.pump();
+      host.client.fail();
+      // The path comes from a real database; the clock of the start stands still.
+      for (var i = 0; i < 20 && host.spy.playerRoutes.isEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+        await tester.pump();
+      }
+
+      _expectHandoff(host, positionMs: _localPosition, isFresh: false);
+      expect(host.client.fetchCalls, 1);
+    });
 
     testWidgets('a client without fresh-read capability preserves the local stop over a cached fallback', (
       tester,
@@ -318,7 +326,7 @@ void main() {
     final question = find.text('The server hasn\'t responded yet');
 
     for (final backend in _servers.entries) {
-      for (final fault in _Fault.values) {
+      for (final fault in _Fault.values.where((fault) => fault != _Fault.refused)) {
         testWidgets('${backend.key}, ${fault.name}: asks after five seconds, and Play now uses the local stop', (
           tester,
         ) async {
@@ -348,6 +356,56 @@ void main() {
           client.close();
         });
       }
+
+      testWidgets('${backend.key}: a server that refuses once is asked again, and its position counts', (tester) async {
+        final transport = _FaultyTransport();
+        final client = await backend.value(transport);
+        transport.fault = _Fault.refused;
+        final item = _movie.copyWith(serverId: client.serverId.toString());
+        final host = await _pumpResumeHost(tester, mediaClient: client, metadata: item);
+        unawaited(navigateToVideoPlayer(host.context, metadata: item));
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(transport.asked, isTrue);
+        expect(host.spy.playerRoutes, isEmpty);
+        transport.fault = null;
+        await tester.pump(const Duration(milliseconds: 600));
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+
+        _expectHandoff(host, item: item, positionMs: _remotePosition, isFresh: true);
+        expect(question, findsNothing);
+        client.close();
+        await tester.pump(const Duration(minutes: 5));
+      });
+
+      testWidgets('${backend.key}: after a reconnect it asks the new connection, not the closed one', (tester) async {
+        final old = _FaultyTransport();
+        final closed = await backend.value(old);
+        old.fault = _Fault.silent;
+        final item = _movie.copyWith(serverId: closed.serverId.toString());
+        final host = await _pumpResumeHost(tester, mediaClient: closed, metadata: item);
+        unawaited(navigateToVideoPlayer(host.context, metadata: item));
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(TextButton, 'Keep waiting'));
+        await tester.pumpAndSettle();
+
+        // What `_reconnectServer` does.
+        final fresh = await backend.value(_FaultyTransport());
+        closed.close();
+        old.fault = _Fault.refused;
+        host.manager.debugRegisterClientForTesting(fresh);
+        for (var i = 0; i < 30 && host.spy.playerRoutes.isEmpty; i++) {
+          await tester.pump(const Duration(seconds: 5));
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        }
+        await tester.pump(const Duration(seconds: 1));
+        _expectHandoff(host, item: item, positionMs: _remotePosition, isFresh: true);
+        expect(question, findsNothing);
+        fresh.close();
+        await tester.pump(const Duration(minutes: 5));
+      });
 
       testWidgets('${backend.key}: an answer after seven seconds still decides', (tester) async {
         final transport = _FaultyTransport();
@@ -380,6 +438,9 @@ enum _Fault {
   /// Takes the request and says nothing.
   silent,
 
+  /// No connection at all.
+  refused,
+
   /// Sends the headers and the start of the body, then nothing.
   half,
 }
@@ -401,6 +462,8 @@ class _FaultyTransport extends http.BaseClient {
         return server!.send(request);
       case _Fault.silent:
         return Completer<http.StreamedResponse>().future;
+      case _Fault.refused:
+        throw http.ClientException('Connection refused', request.url);
       case _Fault.half:
         final body = StreamController<List<int>>()..add(utf8.encode('{"viewOffset":'));
         return http.StreamedResponse(body.stream, 200, headers: {'content-type': 'application/json'});
@@ -519,6 +582,7 @@ class _ResumeHost {
   late final WatchStateStore store = WatchStateStore(now: () => now);
   final _LegacyBlockingClient client;
   final spy = _PlayerRouteSpy();
+  late final MultiServerManager manager;
   late BuildContext context;
 }
 
@@ -527,12 +591,26 @@ Future<_ResumeHost> _pumpResumeHost(
   bool freshCapable = true,
   MediaServerClient? mediaClient,
   MediaItem? metadata,
+  bool downloaded = false,
 }) async {
   await SettingsService.getInstance();
   final host = _ResumeHost(freshCapable: freshCapable);
-  final manager = MultiServerManager()..debugRegisterClientForTesting(mediaClient ?? host.client);
+  final manager = host.manager = MultiServerManager()..debugRegisterClientForTesting(mediaClient ?? host.client);
   final multiServerProvider = MultiServerProvider(manager, DataAggregationService(manager));
   final db = AppDatabase.forTesting(NativeDatabase.memory());
+  // Its writes are transactions, which end on the real event loop only.
+  Future<void> storeDownload() async {
+    await db.insertDownload(
+      serverId: ServerId(_movie.serverId!),
+      ratingKey: _movie.id,
+      globalKey: _movie.globalKey,
+      type: 'movie',
+      status: DownloadStatus.completed.index,
+    );
+    await db.updateVideoFilePath(_movie.globalKey, 'content://downloads/movie_1');
+  }
+
+  if (downloaded) await tester.runAsync(storeDownload);
   final downloadManager = DownloadManagerService(
     database: db,
     storageService: DownloadStorageService.instance,
@@ -541,6 +619,12 @@ Future<_ResumeHost> _pumpResumeHost(
   downloadManager.recoveryFuture = Future<void>.value();
   final downloadProvider = DownloadProvider.forTesting(downloadManager: downloadManager, database: db);
   await downloadProvider.ensureInitialized();
+  if (downloaded) {
+    final key = _movie.globalKey;
+    downloadProvider.debugSeedState(
+      downloads: {key: DownloadProgress(globalKey: key, status: DownloadStatus.completed)},
+    );
+  }
   final offlineWatchSync = OfflineWatchSyncService(database: db, serverManager: manager);
   addTearDown(() async {
     host.store.dispose();

@@ -384,6 +384,30 @@ void main() {
     expect(playerOf(context, spy).metadata.serverId, 'chosen');
   });
 
+  testWidgets('a chosen server that refuses at once: Play waits for the viewer, from the beginning does not', (
+    tester,
+  ) async {
+    final gate = Completer<void>();
+    unawaited(gate.future.catchError((Object _) {}));
+    gate.completeError(StateError('refused'));
+    final (context, spy, title) = await pumpHost(tester, chosenListGate: gate);
+    unawaited(navigateToVideoPlayer(context, metadata: requested, unifiedTitle: title));
+    await tester.pump(const Duration(milliseconds: 4900));
+    expect(spy.pushed, isEmpty, reason: 'another server would start at the position this device knows');
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+    expect(find.text(t.notices.serverSilentTitle), findsOneWidget);
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    spy.pushed.clear();
+
+    unawaited(playFromBeginning(context, requested, unifiedTitle: title));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump();
+    expect(playerOf(context, spy).metadata.serverId, 'page');
+    expect(playerOf(context, spy).metadata.viewOffsetMs, 0);
+  });
+
   testWidgets('the five seconds are those of the start, not of each request', (tester) async {
     final gate = Completer<void>();
     final position = Completer<MediaItem>();
