@@ -289,7 +289,9 @@ titels staat. Zie de aanvulling bij punt 4 van DEC-230.
 
 ### Later, met aanbeveling
 
-Niet voorgelegd aan Michel. Ze houden dit werk niet op; tot hij kiest blijft alles zoals het is.
+Sinds 25 december 2026 voorgelegd aan Michel als vraag V9 in
+[VOOR-MICHEL](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md#2-vragen), nog niet beantwoord. Ze houden dit werk
+niet op; tot hij kiest blijft alles zoals het is.
 
 | Nr | Keuze | Aanbeveling |
 | --- | --- | --- |
