@@ -643,7 +643,8 @@ basis onder de build vandaan wisselt is niet reproduceerbaar.
 Debian en geen Alpine, omdat [hoofdstuk 22](../docs/pleya-server-architecture.md#22-deployment-en-distributie)
 een gepinde ffmpeg in de image vraagt en de Intel-mediastack die de DS920+ nodig heeft op glibc een
 pakket is. De runtime draait op trixie (Debian 13). DSM draait op kernel 4.4.302, dus een nieuwe basis
-gaat eerst langs de testinstance, met en zonder `/dev/dri`: op de NAS is trixie nog niet gemeten.
+gaat eerst langs de testinstance, met en zonder `/dev/dri`: op de NAS is trixie nog niet gemeten. De
+controles en de terugweg staan in [de testronde](../docs/qa/2026-12-25-server-pakketten-testserver.md).
 
 De database blijft op bookworm. Een andere glibc kan de sorteervolgorde van bestaande tekstindexen
 veranderen, en dan vraagt een overstap een `REINDEX`. De client in de runtime heeft dezelfde
@@ -651,7 +652,8 @@ PostgreSQL-versie, maar komt uit de trixie-variant, want hij gebruikt de bibliot
 Verhoog die twee dus altijd samen.
 
 **De ffmpeg-pin is hard.** Verdwijnt deze versie van de spiegel omdat er een beveiligingsupdate
-overheen is gegaan, dan faalt de build luid in plaats van stil een andere ffmpeg mee te nemen.
+overheen is gegaan, dan faalt de build luid in plaats van stil een andere ffmpeg mee te nemen. De build
+controleert ook de bibliotheken, want daar zitten de decoders in en apt mag die nieuwer kiezen.
 Bijwerken is dan bewust werk: versie omhoog in de `Dockerfile`, opnieuw bouwen, afspelen verifiëren.
 
 **Dat kost fors aan omvang.** Gemeten met `du -sx /` in de amd64-image, de architectuur van de NAS: de

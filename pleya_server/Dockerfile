@@ -61,6 +61,11 @@ FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a63
 # stil een andere ffmpeg mee te nemen. Bijwerken is dan het bewuste werk dat het
 # hoort te zijn: versie hier omhoog, image opnieuw bouwen, afspelen verifiëren.
 #
+# Alleen het pakket ffmpeg vastzetten is niet genoeg: het eist zijn bibliotheken
+# met >=, en daar zitten de decoders in. Staan er twee versies in de bronnen,
+# dan installeert apt ze door elkaar. De awk-regel telt daarom alles uit
+# bronpakket ffmpeg na en breekt de build af bij een andere versie.
+#
 # Dit kost fors aan omvang: met alles erin is de image 564 MB, gemeten met
 # du -sx / op amd64. Een groot deel daarvan is Mesa, LLVM en z3, die
 # Pleya nergens voor gebruikt; ze komen mee via een keten van harde Depends
@@ -80,6 +85,8 @@ RUN apt-get update \
       vainfo \
       libldap2 libgssapi-krb5-2 libzstd1 liblz4-1 libreadline8t64 \
  && rm -rf /var/lib/apt/lists/* \
+ && dpkg-query -W -f '${source:Package} ${Version} ${Package}\n' \
+      | awk -v v="${FFMPEG_VERSION}" '$1 == "ffmpeg" { n++; if ($2 != v) { print "niet op " v ": " $3 " " $2; bad = 1 } } END { exit bad || n < 2 }' \
  && ffprobe -version | head -1
 
 # De vijf bibliotheken hierboven zijn wat pg_dump, psql en libpq 18 vragen

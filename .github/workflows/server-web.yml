@@ -136,7 +136,9 @@ jobs:
         working-directory: pleya_server
         run: |
           set -euo pipefail
-          mod="$(sed -n 's/^go //p' go.mod)"
+          # setup-go neemt een toolchain-regel boven de go-regel.
+          mod="$(sed -n 's/^toolchain go//p' go.mod)"
+          mod="${mod:-$(sed -n 's/^go //p' go.mod)}"
           image="$(sed -nE 's/^FROM golang:([0-9.]+)-.*@sha256:.*/\1/p' Dockerfile)"
           echo "go.mod: $mod, Dockerfile: $image"
           if [ -z "$mod" ] || [ "$mod" != "$image" ]; then

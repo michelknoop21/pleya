@@ -25,7 +25,9 @@ FROM ${GO_IMAGE}
 RUN apt-get update \
  && apt-get install --no-install-recommends -y "ffmpeg=${FFMPEG_VERSION}" \
       libldap2 libgssapi-krb5-2 libzstd1 liblz4-1 libreadline8t64 \
- && rm -rf /var/lib/apt/lists/*
+ && rm -rf /var/lib/apt/lists/* \\
+ && dpkg-query -W -f '\${source:Package} \${Version} \${Package}\n' \\
+      | awk -v v="${FFMPEG_VERSION}" '\$1 == "ffmpeg" { n++; if (\$2 != v) { print "niet op " v ": " \$3 " " \$2; bad = 1 } } END { exit bad || n < 2 }'
 COPY --from=pgclient /usr/lib/postgresql/18/bin/pg_dump /usr/lib/postgresql/18/bin/psql /usr/local/bin/
 COPY --from=pgclient /usr/lib/*-linux-gnu/libpq.so.5* /usr/local/lib/
 RUN ldconfig && pg_dump --version && psql --version
