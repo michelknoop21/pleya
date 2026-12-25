@@ -244,6 +244,14 @@ jobs:
         name: Checkout code
         uses: actions/checkout@v7
 
+      # Alleen in de macOS-poot: het is een hostproef, één keer is genoeg.
+      - if: ${{ needs.changes.result != 'success' || needs.changes.outputs.apple != 'false' }}
+        name: iCloud account lookup stays off the main thread
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          if [ "$TARGET" = macos ]; then scripts/test_icloud_kvs_thread.sh; fi
+
       - if: ${{ needs.changes.result != 'success' || needs.changes.outputs.apple != 'false' }}
         name: Setup Flutter
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
