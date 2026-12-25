@@ -205,7 +205,9 @@ Release-configuratie met de compile-time flags, en de archive.
 Deze lijst hoort bij A-18a en staat hier volgens
 [besluit 14](plans/2026-12-21-pleya-afmaken/BESLUITEN.md) (21 december 2026, gedelegeerd door Michel).
 Opgesteld op 25 december 2026 uit wat de registers en plannen voor de Mac open hebben staan; het is
-geen dekkingskaart per venster, die blijft open onder REG-01. Elke rij is **HARDWARE OPEN**: er is
+geen dekkingskaart per venster. Wat voor de Mac automatisch bewezen is staat in de
+[dekkingskaart](qa/2026-12-25-dekkingskaart-platforms.md#macos); Michel loopt deze lijst in deel C van de
+[toestelronde](plans/2026-12-21-pleya-afmaken/TOESTELRONDE.md#c-mac-60-min). Elke rij is **HARDWARE OPEN**: er is
 niets gedraaid.
 
 Alleen een run op een echte Mac telt. Een simulator, Pleya Verify, een widgettest of een geslaagde
@@ -235,7 +237,7 @@ register en daarna een verwijzing in deze tabel.
 
 ### Toestelcontroles van bundel 1 (21 tot en met 23 december 2026)
 
-De onderstaande wijzigingen zijn gemerged in broncommit `cae7a77d5` voor TestFlight-build 472 op iOS en tvOS. Elke rij blijft **HARDWARE OPEN**. Mac-hardwarecontroles wachten op een passende Mac-build; er is geen private tvOS-build gemaakt. Rijen met een bestaande, niet in deze build opgeloste fout blijven restwerk. Deze lijst hoort bij A-22 en gaat mee in de acceptatieronde. De uitkomst komt met
+De onderstaande wijzigingen zijn gemerged in broncommit `cae7a77d5` voor TestFlight-build 472 op iOS en tvOS. Elke rij blijft **HARDWARE OPEN**. Mac-hardwarecontroles wachten op een passende Mac-build; er is geen private tvOS-build gemaakt. Rijen met een bestaande, niet in deze build opgeloste fout blijven restwerk. Deze lijst hoort bij A-22; wat Michel zelf doet staat in de [toestelronde](plans/2026-12-21-pleya-afmaken/TOESTELRONDE.md), de overige rijen blijven hier open. De uitkomst komt met
 datum en buildnummer in de rij; de status in het register of de roadmap volgt daarna.
 
 | Wijziging | Toestel | Wat je doet | Goed is |
@@ -254,7 +256,7 @@ datum en buildnummer in de rij; de status in het register of de roadmap volgt da
 | BP-07, Trakt-inlog via het nieuwe adres (#766) | iPhone, een build met `TRAKT_CLIENT_ID` | Is er al een koppeling van vóór deze build, laat die dan staan en open Pleya ruim een week later. Koppel daarna los en koppel opnieuw met de code | De oude koppeling blijft bestaan. De code werkt op de pagina die Trakt opent, en daarna staat je naam er weer. Moest je opnieuw koppelen, noteer dan de regel "Trakt: refresh" uit het logboek |
 | BP-07, alles gezien op Trakt (#766) | iPhone, met een Trakt-account met meer dan 250 gekeken films | Vraag Big P om een film die je nog niet zag, en open de beoordeling van een film die je lang geleden een cijfer gaf | Een film die je lang geleden op Trakt afvinkte wordt niet als ongezien aangeboden, en je oude cijfer staat er |
 | A-21, geblokkeerde titel (#766) | iPhone en Apple TV | Zet in Seerr (versie 2 of hoger) een film op de blokkeerlijst en zoek die in Aanvragen | De kaart en de detailpagina zeggen "Geblokkeerd" en er is geen aanvraagknop. Op tv staat de focus op Status verversen |
-| A-11, Meer info in Verder kijken (#754) | Apple TV | Houd Select ingedrukt op een aflevering in Verder kijken en kies Meer info. Druk daarna op Menu. Doe hetzelfde in "Alle N" van Verder kijken. Druk ook één keer kort op Select op een film | Meer info opent de serie en speelt niets af. Menu brengt je terug op dezelfde kaart. Kort Select op een film opent zijn pagina, net als eerst |
+| A-11, Meer info in Verder kijken (#754) | Apple TV, Android TV | Houd Select ingedrukt op een aflevering in Verder kijken en kies Meer info. Druk daarna op Menu. Doe hetzelfde in "Alle N" van Verder kijken. Druk ook één keer kort op Select op een film, kijk hem uit en ga terug. Zet daarna VoiceOver aan en probeer op een film Meer info te openen met ingedrukt houden | Meer info opent de serie en speelt niets af. Menu brengt je terug op dezelfde kaart. Kort Select op een film speelt hem direct af vanaf de bewaarde plek (CW-SELECT1); zijn pagina staat onder Meer info. Na het uitkijken staat de selectie op de volgende kaart. Met VoiceOver is ingedrukt houden nog niet bewezen: lukt het niet, dan opent de pagina via Films of Zoeken, of met Actie voor Verder kijken op details |
 | BP-09, limietmelding Big P (#754) | iPhone of Apple TV, met een grote bibliotheek | Vraag Big P om alle ontbrekende afleveringen in al je bibliotheken | Komt de controle niet rond, dan zegt Big P dat hij zijn limiet haalde en vraagt hij om een kleiner deel. Komt hij wel rond, dan is er niets te zien en blijft de rij open |
 | A-07, dubbele titels in Verder kijken (#754) | Apple TV en iPhone, met twee servers | Begin op twee servers aan dezelfde serie, liefst een die per server anders heet (bijvoorbeeld Brothers en Brothers (2026)), en open Home | Eén kaart per serie, met de laatst bekeken aflevering. Zie je er toch twee, noteer dan de serie en de servers. Home verschijnt niet merkbaar later dan eerst. Sta op Apple TV op een kaart in Verder kijken terwijl de tweede server online komt of een kaart uit de rij verdwijnt: de selectie blijft in de rij en springt niet naar de hero |
 | A-26, scrubbeelden Jellyfin (#755) | iPhone, Apple TV en Mac, met Jellyfin 12 en previewbeelden aan op de server | Speel een film en scrub heen en weer | Boven de balk staat een beeld van die plek |
@@ -269,7 +271,7 @@ datum en buildnummer in de rij; de status in het register of de roadmap volgt da
 | A-06, bibliotheekfilters en sorteren (#768, #770, #773) | iPhone en Apple TV | Kies jaar en meerdere genres per categorie, wijzig sortering, wis filters, open een hub | Alle aangeboden filters werken, sortering en lege staat kloppen |
 | A-06, catalogusbezoek en één aanbod (#772, #776, #778) | iPhone en Apple TV | Open Alle films/series, één bibliotheek, offline catalogus en Alle van een eigen rij; wijzig filter of sortering | Telefoon biedt hetzelfde aanbod als tv; tv-zijpaneel over raster, geen streepje links; bezoek onthoudt geen onbedoelde instellingen |
 | A-06/A-17, diagnostiek (#753, #758) | iPhone en Apple TV | Scroll en navigeer in een grote bibliotheek, controleer log bij gemelde vertraging | Geen nieuw merkbaar navigatieprobleem; meetdiagnostiek beschikbaar zonder persoonsgegevens in het verslag |
-| A-11, focus als een rij of groep verdwijnt (CW-FOCUS2; bestaande fout, na de release) | Apple TV | Verberg in "Alle N" van Verder kijken de laatste kaart van een groep, en sta op Films op een rij die verdwijnt (bijvoorbeeld als een server wegvalt). Kijk ook een aflevering uit vanaf Verder kijken en ga terug | Nu nog: er is soms niets geselecteerd tot je een pijl indrukt of teruggaat. Meld het als je er last van hebt, dan gaat het voor. Na de fix staat de selectie op de dichtstbijzijnde rij |
+| A-11, focus als een rij of groep verdwijnt (CW-FOCUS2; in Verder kijken hersteld, op Films en Series na de release) | Apple TV, Android TV | Verberg in "Alle N" van Verder kijken de laatste kaart van een groep, en sta op Films op een rij die verdwijnt (bijvoorbeeld als een server wegvalt). Kijk ook een aflevering uit vanaf Verder kijken en ga terug. Kijk in "Alle N" even naar een film uit Eerder begonnen en ga terug | Verder kijken: de selectie staat op de volgende kaart, of op de dichtstbijzijnde groep of rij. De film uit Eerder begonnen staat nu bij Films hervatten en is daar geselecteerd. Films en Series: nu nog is er soms niets geselecteerd tot je een pijl indrukt of teruggaat. Meld het als je er last van hebt, dan gaat het voor |
 
 Is er geen iPhone XR of 11, dan telt een simulatorrun als simulatorbewijs en blijft de rij open.
 
@@ -322,7 +324,7 @@ van [het afmaakplan](plans/2026-12-21-pleya-afmaken/PLAN.md), bij punt 1). Stand
 en #820 op `075f3b2dc`. Ze houden de release niet tegen en niemand bouwt ze zonder werkpakket uit de roadmap.
 
 Al in een register: `PLR-GUESTCONTROL-1224` (een gast zonder bedienrecht kan op drie plekken toch iets
-bedienen, #808) en `CW-FOCUS2` in de [tvOS-correctieronde](tvos-fysieke-correctieronde.md), en F7 (wissel van
+bedienen, #808) en `CW-FOCUS2` (alleen nog Films en Series) in de [tvOS-correctieronde](tvos-fysieke-correctieronde.md), en F7 (wissel van
 iCloud-account, #815) in het [iCloud-register](icloud-sync-repair-register.md).
 
 | PR | Punt | Waar |
@@ -352,3 +354,5 @@ iCloud-account, #815) in het [iCloud-register](icloud-sync-repair-register.md).
 | #819 | De multicast-vergrendeling op Android heeft geen eigen test | `BeaconMulticastLock.kt` |
 | #820 | Geen test voor het vangnet dat de kop meldt als een spoor pas ontstaat nadat het gekozen is. Onschadelijk: de spoorwissel meldt hem ook | `AssHandler.kt`, `createTrack` |
 | #830 | iPad: de onderrand van het genreblokje op de titelpagina is afgesneden, bij elke bron. Bestond al | `media_detail_screen.dart` |
+| A-26 | Linux: de deb-, rpm- en pacman-pakketten gebruiken de libmpv van de distributie; alleen de tarball bevat de libmpv die Pleya zelf bouwt. Welke speler een gebruiker heeft, verschilt dus per pakket. Bestond al | `linux/packaging/build-packages.py`, `build.yml` |
+| A-26 | Linux: AV1 geeft geen beeld zonder hardwaredecoder, want de eigen libmpv heeft geen softwaredecoder voor AV1. De app meldt AV1 daar wel als ondersteund. Bestond al | `linux/packaging/build-libmpv.sh`, `device_capability_baseline.dart` |
