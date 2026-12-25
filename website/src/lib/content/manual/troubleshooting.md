@@ -76,8 +76,9 @@ lag. Get online so Pleya can sync, and confirm you are on the same profile on bo
 
 ## "No channels available" in Live TV
 
-No tuner or DVR is attached to the server, or the guide expired. Press **Reload guide**. If
-it stays empty, the server administrator has to check the tuner.
+No tuner or DVR is attached to the server, or the guide expired. On Plex, the server
+owner can press **Reload guide**; everyone else can press **Refresh**. If it stays empty, the
+owner has to check the tuner.
 
 ## The keyboard on Apple TV does nothing
 
