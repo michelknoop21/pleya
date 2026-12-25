@@ -26,7 +26,7 @@ geen APK met de echte sleutel gebouwd en er is niets uitgegeven.
 | AN-6f (eerste inlog) | open in #817 |
 | AN-7 | gemerged in #807 |
 | AN-8 | gemerged in #814; vervolg open in #819 |
-| AN-9, AN-10 | gemerged in #811. De site is nog niet opnieuw uitgerold |
+| AN-9, AN-10 | gemerged in #811; volgens die PR is er nog niets uitgerold |
 | AN-13 | gemerged in #804 |
 | Fase 4 | prompt klaar, wacht op #817, #818, #819 en #820 |
 | Fase 5 | wacht op fase 4, op de proef van Michel en op zijn keuze over de privacypagina ([VOOR-MICHEL](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md)) |
