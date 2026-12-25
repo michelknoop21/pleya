@@ -415,6 +415,20 @@ void main() {
         await finish(tester);
       });
 
+      testWidgets('removing a source from the profile asks its PIN before the question', (tester) async {
+        await seed(tester, jellyfin());
+        await pumpSection(tester, seed: [jellyfin()], sources: ConnectionSourceKind.jellyfin, active: protected);
+        await settle(tester);
+        await tester.tap(find.byTooltip(t.profiles.removeConnection));
+        await settle(tester);
+        expect(find.byType(PinEntryDialog), findsOneWidget);
+        expect(find.text(t.profiles.removeConnectionTitle), findsNothing);
+        await enter(tester, '1234');
+        expect(find.byType(PinEntryDialog), findsNothing);
+        expect(find.text(t.profiles.removeConnectionTitle), findsOneWidget);
+        await finish(tester);
+      });
+
       testWidgets('editing a source asks its PIN', (tester) async {
         await seed(tester, jellyfin());
         await pumpSection(tester, seed: [jellyfin()], sources: ConnectionSourceKind.jellyfin, active: protected);
