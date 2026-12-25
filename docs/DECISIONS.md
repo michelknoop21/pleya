@@ -6540,9 +6540,28 @@ Voorheen DEC-XXX (refresh-pogingskenmerk) in broncommentaar en contractmetadata.
 
 **Nog niet bewezen:** alles is getoetst met een nagebootste plex.tv. Pas een echte proefinlog laat zien dat beide wegen de tv inloggen, hoe lang een code geldig is en of het afmelden (`DELETE /api/v2/users/signout`, bekend uit python-plexapi, niet uit de documentatie van Plex) de token intrekt.
 
+<a id="dec-xxx-ok-op-een-film-in-verder-kijken-speelt-af"></a>
+
+## DEC-232: Kort OK op een film in Verder kijken speelt op tv direct af
+
+**Date:** 2026-12-25
+**Status:** accepted (Michel, 25 december 2026, letterlijk antwoord "Vijf keer ja, ga door" op onder meer deze vraag: "mag kort op OK drukken bij een film [in Verder kijken op Apple TV] direct afspelen?"; en daarna op de vraag "Op Apple TV start kort OK op een film in Verder kijken straks direct het afspelen. Op Android TV opent nu nog de filmpagina. Wil je dat gelijk hebben?": "Ja, ook direct afspelen")
+**Roadmap:** A-11.
+**Context:** Een film in Verder kijken opende op tv zijn pagina; afspelen kostte een tweede druk. Een aflevering volgt de instelling Aflevering-actie, die standaard op afspelen staat.
+**Decision:** Kort op OK drukken bij een film in Verder kijken op Apple TV en Android TV speelt die film direct af. Het gaat om films en om Verder kijken op tv, en om niets anders.
+**Consequences:**
+
+- Het geldt in de rij op Home en in "Alle N" van Verder kijken. De film begint op de bewaarde plek.
+- De filmpagina blijft bereikbaar: OK ingedrukt houden en dan Meer info.
+- Bestaande regels blijven gelden: de instelling voor Verder kijken op details opent de pagina, een titel met meer bruikbare bronnen zonder voorkeursserver vraagt eerst welke, en zonder bereikbare server verandert er niets.
+- Met een afstandsbediening zonder lange druk en zonder menutoets start een film in Verder kijken altijd. De filmpagina is dan bereikbaar via Films, Zoeken of de instelling Actie voor Verder kijken op details.
+- Afleveringen veranderen niet.
+- Android TV deelt deze schermen en doet hetzelfde, ook de weg naar de filmpagina.
+- Nog niet bewezen: niets is op een Apple TV of Android TV geprobeerd. Of ingedrukt houden met VoiceOver of TalkBack aan werkt, is niet bekend.
+
 <a id="dec-xxx-melding-als-de-server-niet-antwoordt"></a>
 
-## DEC-XXX: Melding als de server na 5 seconden niet antwoordt bij Afspelen
+## DEC-233: Melding als de server na 5 seconden niet antwoordt bij Afspelen
 
 **Date:** 2026-12-25
 **Status:** accepted (Michel, 25 december 2026, letterlijk antwoord "Vijf keer ja, ga door" op onder meer deze vraag: "mag Pleya na 5 seconden een melding tonen met 'Blijf wachten' en 'Nu afspelen'? Bij 'Nu afspelen' kun je een nieuwere kijkplek van een ander toestel kwijtraken."; en daarna op de vraag wat Pleya moet doen als de server na Blijf wachten helemaal niet antwoordt: "Opnieuw vragen")

@@ -246,7 +246,7 @@ class AutomationIds {
   /// Visible preparation feedback; each concurrent notice has its own instance.
   static const String noticeBusy = 'notice.busy';
 
-  /// The question a start asks when its server stays silent (DEC-XXX).
+  /// The question a start asks when its server stays silent (DEC-233).
   static const String playbackStartKeepWaiting = 'playback.start.keep_waiting';
   static const String playbackStartPlayNow = 'playback.start.play_now';
 

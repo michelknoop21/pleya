@@ -9,7 +9,7 @@ import 'dialogs.dart';
 import 'media_server_timeouts.dart';
 
 /// One start's patience with a server that has to say where the viewer was
-/// (DEC-XXX).
+/// (DEC-233).
 ///
 /// After [MediaServerTimeouts.playbackStartQuestion] without an answer it asks
 /// the viewer: keep waiting, or play from what this device knows. The five

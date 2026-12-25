@@ -17,11 +17,62 @@ void rescueLostFocus(State surface, VoidCallback move, {FocusNode? lost}) {
   });
 }
 
-bool _focusIsLostFor(BuildContext context, FocusNode? lost) {
+/// Runs [open], a press on a card of [surface] that opens the player, a menu or
+/// a page, and puts the remote right once that is closed again.
+///
+/// The route hands the focus back to the card. When that card is [gone], the
+/// scope hands it to whatever held it before, or to nothing: neither is a
+/// choice of the viewer, so [move] decides. A viewer who never left [surface],
+/// because the press opened nothing, keeps the place they are on.
+Future<void> rescueAfterReturn(
+  State surface, {
+  required Future<void> Function() open,
+  required bool Function() gone,
+  required VoidCallback move,
+}) async {
+  var left = false;
+  void watch() {
+    if (surface.mounted && !_holdsFocus(surface.context)) left = true;
+  }
+
+  FocusManager.instance.addListener(watch);
+  try {
+    await open();
+  } finally {
+    FocusManager.instance.removeListener(watch);
+  }
+  if (!surface.mounted) return;
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!surface.mounted) return;
+    final context = surface.context;
+    final fellBack = left && gone() && _canHoldFocus(context) && _holdsFocus(context);
+    if (fellBack || _focusIsLostFor(context, null)) move();
+  });
+  // Nothing on screen may have changed, and the callback needs a frame.
+  WidgetsBinding.instance.ensureVisualUpdate();
+}
+
+bool _holdsFocus(BuildContext context) {
+  final focused = FocusManager.instance.primaryFocus?.context;
+  if (focused == null || !focused.mounted) return false;
+  var inside = false;
+  focused.visitAncestorElements((element) => !(inside = element == context));
+  return inside;
+}
+
+bool _canHoldFocus(BuildContext context) {
   if (!(ModalRoute.of(context)?.isCurrent ?? true)) return false;
+  return _around(context).every((node) => node.descendantsAreFocusable);
+}
+
+List<FocusNode> _around(BuildContext context) {
   final own = Focus.maybeOf(context, scopeOk: true, createDependency: false);
-  final around = [?own, ...?own?.ancestors];
-  if (around.any((node) => !node.descendantsAreFocusable)) return false;
+  return [?own, ...?own?.ancestors];
+}
+
+bool _focusIsLostFor(BuildContext context, FocusNode? lost) {
+  if (!_canHoldFocus(context)) return false;
+  final around = _around(context);
   final primary = FocusManager.instance.primaryFocus;
   if (primary == null || primary == lost || primary.parent == null) return true;
   return primary is FocusScopeNode && around.contains(primary);

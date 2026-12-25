@@ -718,7 +718,7 @@ void main() {
     expect(spy.names.where((name) => name == kVideoPlayerRouteName), hasLength(1));
   });
 
-  group('a server that stays silent (DEC-XXX)', () {
+  group('a server that stays silent (DEC-233)', () {
     // What the row or the page holds, and what the server would say.
     const known = 3 * 60 * 1000;
     const elsewhere = 45 * 60 * 1000;

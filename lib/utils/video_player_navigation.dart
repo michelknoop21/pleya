@@ -138,7 +138,7 @@ Future<bool?> navigateToVideoPlayer(
 
   /// The tracks for the copy that is going to play, asked once that is known.
   /// It is the caller's page that has them, and it must not wait for the copy
-  /// itself: that wait belongs to the start (DEC-XXX).
+  /// itself: that wait belongs to the start (DEC-233).
   PlaybackTracksFor? tracksFor,
 
   /// Called when the player's route is pushed, with a future that completes
@@ -187,7 +187,7 @@ Future<bool?> navigateToVideoPlayer(
     _videoPlayerNavigationInFlightGuard.finish(requested, mediaIndex: resolved, isOffline: isOffline, intent: intent);
   }
 
-  // Bounds the silence, not the requests (DEC-XXX).
+  // Bounds the silence, not the requests (DEC-233).
   String? startNoticeId;
   // Without a TV the wait shows only after Keep waiting, and not together with
   // the question: on a small phone the card would lie over its buttons.

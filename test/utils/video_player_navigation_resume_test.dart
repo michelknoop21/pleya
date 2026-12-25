@@ -297,7 +297,7 @@ void main() {
 
   // The same bound on every server that answers this read, through its real
   // client: the silence sits in the transport, where a sleeping server puts it.
-  group('a server that is slow, silent or stuck halfway (DEC-XXX)', () {
+  group('a server that is slow, silent or stuck halfway (DEC-233)', () {
     late AppDatabase cacheDb;
     setUp(() {
       resetSharedPreferencesForTest();

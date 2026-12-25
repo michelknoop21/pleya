@@ -14,7 +14,7 @@ class MediaServerTimeouts {
   static const interactive = Duration(seconds: 15);
 
   /// How long a start waits for the server's answer about where the viewer was
-  /// before it asks whether to keep waiting (DEC-XXX). Not a timeout: the
+  /// before it asks whether to keep waiting (DEC-233). Not a timeout: the
   /// request itself runs on.
   static const playbackStartQuestion = Duration(seconds: 5);
 

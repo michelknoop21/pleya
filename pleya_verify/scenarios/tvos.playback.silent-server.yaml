@@ -1,6 +1,6 @@
 name: tvos.playback.silent-server
 target: tvos-sim
-# A-12, RESUME-PLAY1, DEC-XXX. Fixture-only delayed answer; no hardware claim.
+# A-12, RESUME-PLAY1, DEC-233. Fixture-only delayed answer; no hardware claim.
 setup:
   - reset_app
   - seed: catalog.mixed.v1

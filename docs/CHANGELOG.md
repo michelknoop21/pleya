@@ -6,7 +6,7 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 
 ## [2026-12-25] Afspelen: Pleya vraagt het als de server niet antwoordt
 
-Roadmap A-12, RESUME-PLAY1, DEC-XXX (melding als de server niet antwoordt).
+Roadmap A-12, RESUME-PLAY1, DEC-233 (melding als de server niet antwoordt).
 
 - **Nieuw gedrag:** weet Pleya na 5 seconden nog niet waar je gebleven was, dan verschijnt een melding met "Blijf
   wachten" en "Nu afspelen". Komt het antwoord alsnog, dan verdwijnt de melding en start de film op de juiste plek.
@@ -23,6 +23,19 @@ Roadmap A-12, RESUME-PLAY1, DEC-XXX (melding als de server niet antwoordt).
 - Een server die binnen 5 seconden antwoordt start precies zoals eerst.
 - Unified impact: Plex, Jellyfin, Emby en Pleya Server, op elk toestel. Geen protocol- of serverwijziging. Geen
   toestelbewijs.
+
+## [2026-12-25] Verder kijken op tv: kort OK op een film speelt direct af
+
+Roadmap A-11, CW-SELECT1, DEC-232 (kort OK op een film in Verder kijken).
+
+- **Gewijzigd gedrag:** kort op OK drukken bij een film in Verder kijken start de film op de bewaarde plek, in de
+  rij op Home en in "Alle N". Eerst opende dat de filmpagina.
+- De filmpagina staat onder OK ingedrukt houden, Meer info. Afleveringen veranderen niet.
+- Hersteld (CW-FOCUS2): kijk je een titel uit of verberg je hem, dan staat de selectie daarna op de volgende kaart,
+  of op wat er het dichtstbij staat. Eerst was er soms niets geselecteerd. Gaat een titel in "Alle N" door het kijken naar een
+  andere groep, dan gaat de selectie mee. Ook voor afleveringen en op Android TV.
+- Unified impact: alle backends, Apple TV en Android TV. Telefoon, tablet en desktop veranderen niet. Geen
+  protocol- of serverwijziging. Geen toestelbewijs.
 
 ## [2026-12-25] Plex-inlog op tv: korte code naast de QR, en eerst een bevestiging
 

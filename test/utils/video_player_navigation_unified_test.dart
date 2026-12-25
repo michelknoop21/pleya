@@ -292,7 +292,7 @@ void main() {
   });
 
   // The chosen server is first asked which episode it has; it can be silent
-  // there as well, and to the viewer that is the same wait (DEC-XXX).
+  // there as well, and to the viewer that is the same wait (DEC-233).
   for (final choice in ['Play now', 'an answer']) {
     testWidgets('a chosen server that is silent about its episodes is asked about once, ended by $choice', (
       tester,
