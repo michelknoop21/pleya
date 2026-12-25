@@ -171,6 +171,7 @@ class ExoPlayerPlugin :
       "setAudioPassthrough" -> handleSetAudioPassthrough(call, result)
       "observeProperty" -> handleObserveProperty(call, result)
       "setMpvProperty" -> handleSetMpvProperty(call, result)
+      "getProperty" -> handleGetProperty(call, result)
       "setLogLevel" -> {
         val level = call.argument<String>("level") ?: "warn"
         debugLoggingEnabled = (level == "v" || level == "debug" || level == "trace")
@@ -710,6 +711,26 @@ class ExoPlayerPlugin :
       pendingMpvProperties[name] = value
     }
     result.success(null)
+  }
+
+  /** Reads a property from the mpv fallback; null while ExoPlayer is playing. */
+  private fun handleGetProperty(call: MethodCall, result: MethodChannel.Result) {
+    val name = call.argument<String>("name")
+    if (name == null) {
+      result.error("INVALID_ARGS", "Missing 'name'", null)
+      return
+    }
+
+    val core = mpvCore
+    if (!usingMpvFallback || core == null) {
+      result.success(null)
+      return
+    }
+
+    val generation = sessionGeneration
+    core.getPropertyAsync(name) { value ->
+      result.success(if (generation == sessionGeneration && mpvCore === core) value else null)
+    }
   }
 
   private fun handleGetStats(result: MethodChannel.Result) {

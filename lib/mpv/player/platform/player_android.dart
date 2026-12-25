@@ -394,6 +394,9 @@ class PlayerAndroid extends PlayerBase {
         final stats = await getStats();
         final height = stats['videoHeight'];
         return height?.toString();
+      case 'sub-ass-extradata':
+        // Only mpv has this header; SubtitleOverrideCoordinator needs it.
+        return _usingMpvFallback ? await invoke<String>('getProperty', {'name': name}) : null;
       default:
         return null;
     }
