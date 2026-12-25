@@ -1,7 +1,7 @@
 # Android fase 4 zonder jou: de nieuwe versie bouwen en klaarzetten
 
-**Gebruik deze prompt pas als #817, #818 en #824 op `main` staan.** #819, #820 en #821 staan er al op. De
-sessie controleert dat en stopt als er een ontbreekt.
+**Je kunt deze prompt nu plakken.** #817 tot en met #820 staan op `main`, en deze tekst zelf kwam erop met
+#824. De sessie controleert dat en stopt als er een ontbreekt.
 
 De sessie bouwt één Android-app voor tv, telefoon en tablet, probeert hem op een nagebootste telefoon en
 tv, en zet hem klaar naast de versie die nu op je downloadpagina staat. Ze zet hem niet open: de knop op

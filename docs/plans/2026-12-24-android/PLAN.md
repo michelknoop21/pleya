@@ -10,7 +10,7 @@ document is het plan zoals het is goedgekeurd.
 
 ## Stand van het werk
 
-Stand: 25 december 2026, `main` `8d497db2b`. Niets is op een toestel of emulator gezien, er is nog
+Stand: 25 december 2026, `main` `508688ae2`. Niets is op een toestel of emulator gezien, er is nog
 geen APK met de echte sleutel gebouwd en er is niets uitgegeven.
 
 | Punt | Stand |
@@ -21,15 +21,15 @@ geen APK met de echte sleutel gebouwd en er is niets uitgegeven.
 | AN-6a (Persoon) | gemerged in #810 |
 | AN-6b (vastlopen in de speler) | gemerged in #808 |
 | AN-6c (Omlaag in Collectie) | gemerged in #812 |
-| AN-6d (Collectie op Android TV, titelmenu) | open in #818; Michel koos op 25 december voor de inklappende kop, geen open keuze meer |
+| AN-6d (Collectie op Android TV, titelmenu) | gemerged in #818, met de inklappende kop op beide tv's (keuze van Michel, 25 december) |
 | AN-6e (Aanvragen beheren, Seerr-meldingen) | gemerged in #816 |
-| AN-6f (eerste inlog) | open in #817; Michel koos op 25 december: Plex nu met alleen de QR-code, een korte code om over te typen later als aparte klus voor beide tv's ([DEC-230](../../DECISIONS.md#dec-xxx-android-vier-keuzes), aanvulling op punt 1) |
+| AN-6f (eerste inlog) | gemerged in #817; Michel koos op 25 december: Plex nu met alleen de QR-code, een korte code om over te typen later als aparte klus voor beide tv's ([DEC-230](../../DECISIONS.md#dec-xxx-android-vier-keuzes), aanvulling op punt 1) |
 | AN-7 | gemerged in #807 |
 | AN-8 | gemerged in #814, vervolg (de telefoon hoort de ontvanger) in #819; op geen toestel gezien |
 | AN-9, AN-10 | gemerged in #811; volgens die PR is er nog niets uitgerold |
 | AN-13 | gemerged in #804 |
-| Korte code voor Plex op Android TV en Apple TV | later, aparte klus na deze uitgave, voor beide tv's samen en met een eigen beveiligingsreview (keuze van Michel, 25 december) |
-| Fase 4 | prompt klaar, wacht op #817, #818 en #824. Of de sleutel er nog is, weet Michel niet; de sessie kijkt dat na |
+| Korte code voor Plex op Android TV en Apple TV | later, aparte klus na deze uitgave, voor beide tv's samen en met een eigen beveiligingsreview (keuze van Michel, 25 december). Eén vraag daarover staat open in [VOOR-MICHEL](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md#nu) en houdt niets op |
+| Fase 4 | prompt klaar om te plakken: #817 en #818 staan op `main`, en de prompt zelf kwam mee met #824. Of de sleutel er nog is, weet Michel niet; de sessie kijkt dat na |
 | Fase 5 | wacht op fase 4, op de proef van Michel en op de uitrol van de site. De zin op de privacypagina staat in #824; vier andere plekken op die pagina wachten op Michel ([VOOR-MICHEL](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md#eerst-dit)) |
 
 Twee fouten die bij dit werk opvielen maar niet van Android zijn, gingen apart: #813 (bibliotheken
@@ -97,7 +97,7 @@ Alles wat moet kloppen voordat een build zin heeft. Elk punt met een test die zo
 ## Fase 4: bouwen en neerzetten (lokale sessie op de Mac)
 
 De prompt is [`android-fase-4-zonder-michel.md`](../2026-12-21-pleya-afmaken/prompts/android-fase-4-zonder-michel.md),
-te gebruiken zodra #817, #818 en #824 op `main` staan. In deze volgorde, en elke stap moet slagen voor de volgende begint:
+nu te gebruiken. In deze volgorde, en elke stap moet slagen voor de volgende begint:
 
 1. Van de APK die nu op de NAS staat, alleen lezen: pakket-id, versiecode, processortypen,
    vingerafdruk van het certificaat en SHA-256. Staat er geen APK, of een met een testsleutel:
