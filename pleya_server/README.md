@@ -451,7 +451,8 @@ gewijzigde bestand en leest het opnieuw.
 
 - **Het aantal mappen tegen de limiet van de NAS.** inotify kost één watch per map. De kernel begrenst
   dat per gebruiker met `fs.inotify.max_user_watches`; die limiet is van de NAS en niet van de
-  container. Tel de mappen in alle bibliotheken (`find <mediamap> -type d | wc -l`, zonder `@eaDir`)
+  container. Tel de mappen in alle bibliotheken en laat weg wat de server ook overslaat
+  (`find <mediamap> -type d \( -name '@eaDir' -o -name '#recycle' -o -name '#snapshot' -o -name '.*' \) -prune -o -type d -print | wc -l`),
   en vergelijk met `cat /proc/sys/fs/inotify/max_user_watches`. Verhogen kan met
   `sysctl fs.inotify.max_user_watches=...`; op Synology overleeft dat een herstart alleen met een
   opstarttaak.
