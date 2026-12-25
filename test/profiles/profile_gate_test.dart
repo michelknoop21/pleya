@@ -392,7 +392,8 @@ void main() {
         plex.signsInAs = uuid;
         await w.signIn();
 
-        expect(find.textContaining(t.profiles.plexSignInOtherAccount(account: 'Plex')), findsWidgets);
+        expect(find.text(t.profiles.plexSignInOtherAccount(account: 'Plex')), findsOneWidget);
+        expect(find.text(t.auth.showQRCode), findsOneWidget, reason: 'and the page is ready for another try');
         expect(await w.accountToken(), 'account-token');
         expect(await w.accountIds(), before);
         // Only a sign-in this device does not use elsewhere is ended at Plex.
@@ -500,8 +501,9 @@ void main() {
       return w;
     }
 
-    Future<void> connectionMenu(_World w, String action) async {
-      await tapInPage(w, inPage(find.byIcon(Symbols.more_vert_rounded)).last);
+    Future<void> connectionMenu(_World w, String action, {bool first = false}) async {
+      final menus = inPage(find.byIcon(Symbols.more_vert_rounded));
+      await tapInPage(w, first ? menus.first : menus.last);
       await w.tester.tap(find.text(action).last);
       await w.settle();
     }
@@ -527,6 +529,7 @@ void main() {
 
       for (final open in [
         () => connectionMenu(w, t.profiles.makeDefault),
+        () => connectionMenu(w, t.common.edit, first: true),
         () => tapInPage(w, find.text(t.profiles.add)),
       ]) {
         await open();
@@ -535,6 +538,7 @@ void main() {
         await w.settle();
       }
       expect(find.byType(AddConnectionScreen), findsNothing);
+      expect(find.byType(EditJellyfinConnectionScreen), findsNothing);
       final rows = await tester.runAsync(() => w.profileConnections.listForProfile(_kid.id));
       expect(rows!.singleWhere((row) => row.isDefault).connectionId, _jellyfin.id);
     });

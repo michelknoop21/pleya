@@ -123,7 +123,8 @@ class _AddPlexAccountScreenState extends State<AddPlexAccountScreen> with AsyncF
         _ => t.addServer.failedToRegisterAccount,
       },
     );
-    if (mounted && completed != true) throw StateError(errorText ?? t.addServer.failedToRegisterAccount);
+    // The reason is on this page already; a thrown one would add a second.
+    if (completed != true && errorText == null) setErrorText(t.addServer.failedToRegisterAccount);
   }
 
   /// Signs the sign-in of another account out again, unless this device
