@@ -6511,7 +6511,7 @@ Voorheen DEC-XXX (refresh-pogingskenmerk) in broncommentaar en contractmetadata.
 
 <a id="dec-xxx-korte-plex-code-op-tv"></a>
 
-## DEC-XXX: Plex-inlog op tv met een korte code naast de QR, en eerst "Inloggen als <naam>?"
+## DEC-231: Plex-inlog op tv met een korte code naast de QR, en eerst "Inloggen als <naam>?"
 
 **Date:** 2026-12-25
 **Status:** accepted (Michel, 25 december 2026, twee antwoorden op de vraagkaart, hier letterlijk): (a) hoe Plex-inlog op tv moet nu de knop Gebruik browser weggaat: "Nu QR, code later (Recommended)"; (b) of de tv na elke Plex-inlog eerst "Inloggen als [naam]?" mag vragen, met Doorgaan en Ander account, en pas na Doorgaan iets opslaat, op Apple TV en Android TV: "Ja, met bevestigvraag (Recommended)". Bij (b) stond als omschrijving: "Eén druk op OK extra per inlog". De punten 4 tot en met 7 zijn verdere uitwerking; de wachttijd, de vorm van naam en mailadres en het niet afmelden zijn niet door hem bevestigd.

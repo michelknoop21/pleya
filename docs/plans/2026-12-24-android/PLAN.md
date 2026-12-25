@@ -10,7 +10,7 @@ document is het plan zoals het is goedgekeurd.
 
 ## Stand van het werk
 
-Stand: 25 december 2026, `main` `508688ae2`. Niets is op een toestel of emulator gezien, er is nog
+Stand: 25 december 2026, `main` `ba6dfe3f2`. Niets is op een toestel of emulator gezien, er is nog
 geen APK met de echte sleutel gebouwd en er is niets uitgegeven.
 
 | Punt | Stand |
@@ -28,7 +28,7 @@ geen APK met de echte sleutel gebouwd en er is niets uitgegeven.
 | AN-8 | gemerged in #814, vervolg (de telefoon hoort de ontvanger) in #819; op geen toestel gezien |
 | AN-9, AN-10 | gemerged in #811; volgens die PR is er nog niets uitgerold |
 | AN-13 | gemerged in #804 |
-| Korte code voor Plex op Android TV en Apple TV | in aanbouw als aparte klus, voor beide tv's samen en met een eigen beveiligingsreview; de tv gaat na elke Plex-inlog eerst vragen `Inloggen als <naam>?` (keuzes van Michel, 25 december). Houdt deze uitgave niet op |
+| Korte code voor Plex op Android TV en Apple TV | gemerged in #826, voor beide tv's samen ([DEC-231](../../DECISIONS.md#dec-xxx-korte-plex-code-op-tv)); de tv vraagt na elke Plex-inlog eerst `Inloggen als <naam>?`. Alleen met een nagebootste Plex getoetst: wacht op de proefinlog van Michel ([VOOR-MICHEL](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md#nu)). Houdt deze uitgave niet op |
 | Fase 4 | prompt klaar om te plakken: #817 en #818 staan op `main`, en de prompt zelf kwam mee met #824. Of de sleutel er nog is, weet Michel niet; de sessie kijkt dat na |
 | Fase 5 | wacht op fase 4, op de proef van Michel en op de uitrol van de site. De privacypagina is bijgewerkt en gaat met die uitrol live, samen met de grens op het logboek van de webserver |
 
