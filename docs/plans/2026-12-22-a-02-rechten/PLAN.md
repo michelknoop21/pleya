@@ -58,7 +58,7 @@ uitvoert. Ze staan sinds 22 december in [`VOOR-MICHEL.md`](../2026-12-21-pleya-a
 | K2 | Een Plex Home-profiel met pincode openen terwijl het toestel offline is, bij de start of bij een wissel, ongeacht de instelling "profiel kiezen bij openen". De pincode is alleen bij plex.tv te controleren | Na een geslaagde invoer online bewaart Pleya een eigen controlewaarde in de kluis, zodat de pincode ook offline te controleren is. Na de update heeft nog geen installatie die waarde. Tot hij er is opent het laatst actieve profiel offline zoals nu, zodat niemand van zijn downloads wordt afgesloten; het lek van F3 blijft voor dat ene profiel tot de eerste invoer online. De strengere keuze sluit het meteen en kost die gebruiker offline zijn downloads. Niet nagelezen: op welke momenten de app de pincode online opnieuw vraagt |
 | K3 | Kinderprofiel uitzetten in de Big P-instellingen; nu kan het kind dat zelf | Achter de pincode van een beschermd profiel op dit toestel. Is er geen, dan blijft de schakelaar vrij en zegt het scherm dat |
 | K4 | "Profiel kiezen bij openen" uitzetten; nu kan elk profiel dat | Vraagt de pincode van het actieve profiel als dat er een heeft |
-| K5 | Mag elk profiel bij Live TV opnameregels maken, wijzigen en wissen? | Ja, voor elk profiel dat de server ze toestaat. Een lopende of geplande opname annuleren valt onder de eigenaarsregel (servertaken annuleren) en blijft bij de eigenaar: de client weet niet van wie een opname is |
+| K5 | Mag elk profiel bij Live TV opnameregels maken, wijzigen en wissen? | Ja, voor elk profiel dat de server ze toestaat. Annuleren gaat mee met de opnameregels: Plex beslist per opname, en laat de maker en de beheerder toe (bijgesteld op 25 december 2026, zie [stap 4](#4-plex-eigenaar-f8-f9); eerder stond hier dat annuleren bij de eigenaar blijft) |
 | K6 | Een cijfer geven vanuit het contextmenu gaat naar elke kopie van de titel, ook op een server die je niet beheert (`tv_unified_context_menu.dart:576-613`). Markeren als gezien doet dat al niet: dat blijft bij eigen servers (`watch_actions.dart:338`, DEC-205 punt 4) | Het cijfer volgt dezelfde regel als de markering. Dat herroept DEC-075 voor kopieën op andermans server |
 | K7 | Een lokaal profiel is op Plex sinds #762 niemand: geen Tautulli-import, geen herkenning van de eigen stream, Big P kent "ik" daar niet. Dat geldt ook als het profiel de Home-gebruiker van dezelfde persoon leende. Mag een lokaal profiel een geleende Home-gebruiker als zichzelf aanmerken? | Nee, zo laten. Wie zijn eigen Plex-geschiedenis wil, gebruikt zijn Plex Home-profiel. Openzetten vraagt een expliciete bevestiging bij het lenen en herroept DEC-132 voor Plex |
 | K8 | De startrijen op Home ("Omdat je X gekeken hebt") lezen bij Plex wat de server als laatst gekeken meldt, ook met een geleend token (`seed_rows_loader.dart:169-181`). Bij Jellyfin en Emby wordt een geleende of gedeelde server daar overgeslagen. Moet Plex dat ook? | Ja, dezelfde regel: een geleende Plex-rij levert geen startrijen. Verder kijken en Recent blijven wel zichtbaar, want dat is wat lenen is |
@@ -88,7 +88,7 @@ van de roadmap. Status per branch komt in de laatste kolom.
 | 1 | `a02-profielpoort` | F1, F2, F3 | K1, K2 | open |
 | 2 | `a02-eigen-geschiedenis` | F4, F5, Big P-eigenaar | niets | gemerged in #762 (`ca085d1dd`, 23 december 2026); toestelproef open |
 | 3 | `a02-verborgen-bibliotheek` | F6, F7 | meting F6 | F7 gebouwd; F6 open |
-| 4 | `a02-plex-eigenaar` | F8, F9 | proef F9; K5 alleen voor de opnameregels | open |
+| 4 | `a02-plex-eigenaar` | F8, F9 | proef F9; K5 alleen voor de opnameregels | F8 gebouwd voor gids herladen, wacht op beveiligingsreview; annuleren bewust ongewijzigd; F9 open |
 | 5 | `a02-testgaten` | de ontbrekende tests, `_debugAdministered` | 4 | open |
 | 6 | per punt een eigen branch | O1 tot en met O5, K3, K4, K6 | reproductie of keuze | open |
 
@@ -200,9 +200,16 @@ Gedeelde bestanden, de reden dat niets parallel loopt: `profile_switch_screen.da
 
 ### 4. Plex-eigenaar (F8, F9)
 
-- **F8.** `reloadGuide` en `cancelGrab` krijgen `assertCanManageServerMetadata()` en hun knoppen
-  verdwijnen als het predicaat onwaar is; dat volgt uit de eigenaarsregel en wacht op geen keuze.
-  De opnameregels volgens K5.
+- **F8, gids herladen.** `reloadGuide` krijgt `assertCanManageServerMetadata()`: het is een
+  beheeractie, ook in Plex zelf. Wie geen server met een DVR beheert, ziet op die plek Vernieuwen en
+  haalt alleen de zenders opnieuw op; een eigenaar vraagt het alleen aan zijn eigen servers.
+- **F8, opname annuleren blijft zoals het is.** Dit plan wilde `cancelGrab` ook bij de eigenaar
+  leggen. De [API-beschrijving van Plex](https://github.com/LukeHagar/plex-api-spec) (nagelezen op
+  25 december 2026) noemt voor gids herladen het beheerdersrecht, maar voor annuleren niet: daar
+  weigert de server alleen wie de opname niet maakte en ook geen beheerder is. De eigenaarsregel
+  zou een kijker met opnamerechten dus zijn eigen opname afnemen. Hetzelfde geldt voor regels maken,
+  wijzigen, wissen en opnieuw evalueren: Plex toetst daar of de gebruiker de DVR mag gebruiken. De
+  uitkomst op een echte server is niet beproefd. K5 blijft de vraag of Pleya daar strenger moet zijn.
 - **F9, eerst de proef.** Wat geeft plex.tv terug voor `owned`, voor de beheerder en voor een Home-lid
   op dezelfde server? Dat vraagt een echt account: Michel of de lokale sessie. Klopt het vermoeden,
   dan bewaart de cache `owned` per Home-gebruiker en telt een onbekende waarde als niet eigen.

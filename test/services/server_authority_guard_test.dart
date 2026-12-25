@@ -11,9 +11,11 @@ import 'package:pleya/connection/connection.dart';
 import 'package:pleya/database/app_database.dart';
 import 'package:pleya/exceptions/media_server_exceptions.dart';
 import 'package:pleya/media/ids.dart';
+import 'package:pleya/media/live_tv_dvr_support.dart';
 import 'package:pleya/media/media_backend.dart';
 import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
+import 'package:pleya/models/media_subscription.dart';
 import 'package:pleya/models/plex/plex_config.dart';
 import 'package:pleya/services/jellyfin_client.dart';
 import 'package:pleya/services/multi_server_manager.dart';
@@ -107,6 +109,7 @@ void main() {
         providerTitle: 'OpenSubtitles',
       ),
       'cancelActivity': (c) => c.cancelActivity('activity-1'),
+      'reloadGuide': (c) => c.liveTvDvr!.reloadGuide('dvr-1'),
     };
 
     for (final MapEntry(key: name, value: call) in canonicalWrites.entries) {
@@ -133,6 +136,36 @@ void main() {
       await client.rate(_item, 8);
       expect(requests.single.url.path, '/:/rate');
     });
+
+    test('the owner reloads the guide', () async {
+      client.canManageServerMetadata = () => true;
+      await client.liveTvDvr!.reloadGuide('dvr-1');
+      expect(requests.single.url.path, '/livetv/dvrs/dvr-1/reloadGuide');
+    });
+
+    // Plex grants the DVR per user and lets someone cancel their own
+    // recording. The app must not take that away from a shared viewer.
+    final viewerDvrCalls = <String, Future<Object?> Function(LiveTvDvrSupport dvr)>{
+      'reading the recording template': (d) => d.getSubscriptionTemplate('plex://episode/1'),
+      'reading the rules': (d) => d.fetchRecordingRules(),
+      'reading the schedule': (d) => d.fetchScheduledRecordings(),
+      'recording': (d) => d.createRecordingRule(
+        const MediaSubscriptionCreateRequest(targetLibrarySectionID: 1, targetSectionLocationID: 1, type: 4),
+      ),
+      'editing a rule': (d) => d.updateRecordingRule('18', const {'startOffsetMinutes': 5}),
+      'deleting a rule': (d) => d.deleteRecordingRule('18'),
+      'evaluating the rules': (d) => d.processRecordingRules(),
+      'cancelling a recording': (d) => d.cancelGrab('grab-1'),
+    };
+
+    for (final MapEntry(key: name, value: call) in viewerDvrCalls.entries) {
+      test('$name is left to Plex for a viewer who is not the owner', () async {
+        client.canManageServerMetadata = () => false;
+        client.canAdministerServer = () => false;
+        await call(client.liveTvDvr!);
+        expect(requests, hasLength(1));
+      });
+    }
 
     test('choosing an existing subtitle stream stays free (per-user selection)', () async {
       client.canManageServerMetadata = () => false;
