@@ -87,7 +87,7 @@ van de roadmap. Status per branch komt in de laatste kolom.
 | 0 | `a02-docs-en-seed` | `docs/agents/architecture.md` gelijk met DEC-212; F10 | niets | concept-PR #760 |
 | 1 | `a02-profielpoort` | F1, F2, F3 | K1, K2 | open |
 | 2 | `a02-eigen-geschiedenis` | F4, F5, Big P-eigenaar | niets | concept-PR #762 |
-| 3 | `a02-verborgen-bibliotheek` | F6, F7 | meting F6 | open |
+| 3 | `a02-verborgen-bibliotheek` | F6, F7 | meting F6 | F7 gebouwd; F6 open |
 | 4 | `a02-plex-eigenaar` | F8, F9 | proef F9; K5 alleen voor de opnameregels | open |
 | 5 | `a02-testgaten` | de ontbrekende tests, `_debugAdministered` | 4 | open |
 | 6 | per punt een eigen branch | O1 tot en met O5, K3, K4, K6 | reproductie of keuze | open |
