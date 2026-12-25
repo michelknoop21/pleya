@@ -558,6 +558,7 @@ class PleyaServerClient
   /// case: a server that restarted and dropped its signing key, which makes a
   /// token the session still believes in come back rejected. Retrying more than
   /// once would turn a genuinely revoked chain into a loop.
+  @override
   Future<MediaServerResponse> _authorizedGet(
     String path, {
     Map<String, dynamic>? queryParameters,

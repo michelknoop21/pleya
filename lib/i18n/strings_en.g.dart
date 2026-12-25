@@ -4389,6 +4389,9 @@ class TranslationsCompanionRemoteEn {
 	/// en: 'Companion Remote'
 	String get title => 'Companion Remote';
 
+	/// en: 'Control a TV or computer'
+	String get myPleyaSubtitle => 'Control a TV or computer';
+
 	/// en: 'Connected to ${name}'
 	String connectedTo({required Object name}) => 'Connected to ${name}';
 
@@ -7890,8 +7893,8 @@ class TranslationsCompanionRemotePairingEn {
 
 	// Translations
 
-	/// en: 'Pleya devices with the same Plex account appear here'
-	String get discoveryDescription => 'Pleya devices with the same Plex account appear here';
+	/// en: 'Pleya devices with the same Plex, Jellyfin or Pleya Server account appear here'
+	String get discoveryDescription => 'Pleya devices with the same Plex, Jellyfin or Pleya Server account appear here';
 
 	/// en: '192.168.1.100:48632'
 	String get hostAddressHint => '192.168.1.100:48632';
@@ -7905,8 +7908,8 @@ class TranslationsCompanionRemotePairingEn {
 	/// en: 'No devices found on your network'
 	String get noDevicesFound => 'No devices found on your network';
 
-	/// en: 'Open Pleya on desktop and use the same WiFi'
-	String get noDevicesHint => 'Open Pleya on desktop and use the same WiFi';
+	/// en: 'Open Pleya on an Apple TV or computer and use the same WiFi'
+	String get noDevicesHint => 'Open Pleya on an Apple TV or computer and use the same WiFi';
 
 	/// en: 'Available Devices'
 	String get availableDevices => 'Available Devices';
@@ -7914,8 +7917,8 @@ class TranslationsCompanionRemotePairingEn {
 	/// en: 'Manual Connection'
 	String get manualConnection => 'Manual Connection';
 
-	/// en: 'Couldn't start secure connection. Sign in to Plex first.'
-	String get cryptoInitFailed => 'Couldn\'t start secure connection. Sign in to Plex first.';
+	/// en: 'Couldn't start a secure connection. This profile needs a Plex, Jellyfin or Pleya Server account. A Pleya Server also has to be reachable.'
+	String get cryptoInitFailed => 'Couldn\'t start a secure connection. This profile needs a Plex, Jellyfin or Pleya Server account. A Pleya Server also has to be reachable.';
 
 	/// en: 'Please enter host address'
 	String get validationHostRequired => 'Please enter host address';
@@ -7929,8 +7932,8 @@ class TranslationsCompanionRemotePairingEn {
 	/// en: 'Device not found. Make sure Pleya is running on the host.'
 	String get sessionNotFound => 'Device not found. Make sure Pleya is running on the host.';
 
-	/// en: 'Authentication failed. Both devices need the same Plex account.'
-	String get authFailed => 'Authentication failed. Both devices need the same Plex account.';
+	/// en: 'Authentication failed. Use the same Plex, Jellyfin or Pleya Server account on both devices.'
+	String get authFailed => 'Authentication failed. Use the same Plex, Jellyfin or Pleya Server account on both devices.';
 
 	/// en: 'Failed to connect'
 	String get failedToConnect => 'Failed to connect';
@@ -12389,6 +12392,7 @@ extension on Translations {
 			'shaders.deleteShader' => 'Delete Shader',
 			'shaders.deleteShaderConfirm' => ({required Object name}) => 'Delete "${name}"?',
 			'companionRemote.title' => 'Companion Remote',
+			'companionRemote.myPleyaSubtitle' => 'Control a TV or computer',
 			'companionRemote.connectedTo' => ({required Object name}) => 'Connected to ${name}',
 			'companionRemote.unknownDevice' => 'Unknown Device',
 			'companionRemote.session.startingServer' => 'Starting remote server...',
@@ -12403,20 +12407,20 @@ extension on Translations {
 			'companionRemote.session.startServer' => 'Start Server',
 			'companionRemote.session.stopServer' => 'Stop Server',
 			'companionRemote.session.minimize' => 'Minimize',
-			'companionRemote.pairing.discoveryDescription' => 'Pleya devices with the same Plex account appear here',
+			'companionRemote.pairing.discoveryDescription' => 'Pleya devices with the same Plex, Jellyfin or Pleya Server account appear here',
 			'companionRemote.pairing.hostAddressHint' => '192.168.1.100:48632',
 			'companionRemote.pairing.connecting' => 'Connecting...',
 			'companionRemote.pairing.searchingForDevices' => 'Looking for devices...',
 			'companionRemote.pairing.noDevicesFound' => 'No devices found on your network',
-			'companionRemote.pairing.noDevicesHint' => 'Open Pleya on desktop and use the same WiFi',
+			'companionRemote.pairing.noDevicesHint' => 'Open Pleya on an Apple TV or computer and use the same WiFi',
 			'companionRemote.pairing.availableDevices' => 'Available Devices',
 			'companionRemote.pairing.manualConnection' => 'Manual Connection',
-			'companionRemote.pairing.cryptoInitFailed' => 'Couldn\'t start secure connection. Sign in to Plex first.',
+			'companionRemote.pairing.cryptoInitFailed' => 'Couldn\'t start a secure connection. This profile needs a Plex, Jellyfin or Pleya Server account. A Pleya Server also has to be reachable.',
 			'companionRemote.pairing.validationHostRequired' => 'Please enter host address',
 			'companionRemote.pairing.validationHostFormat' => 'Format must be IP:port (e.g., 192.168.1.100:48632)',
 			'companionRemote.pairing.connectionTimedOut' => 'Connection timed out. Use the same network on both devices.',
 			'companionRemote.pairing.sessionNotFound' => 'Device not found. Make sure Pleya is running on the host.',
-			'companionRemote.pairing.authFailed' => 'Authentication failed. Both devices need the same Plex account.',
+			'companionRemote.pairing.authFailed' => 'Authentication failed. Use the same Plex, Jellyfin or Pleya Server account on both devices.',
 			'companionRemote.pairing.failedToConnect' => 'Failed to connect',
 			'companionRemote.remote.disconnectConfirm' => 'Do you want to disconnect from the remote session?',
 			'companionRemote.remote.reconnecting' => 'Reconnecting...',
@@ -12504,9 +12508,9 @@ extension on Translations {
 			'performanceOverlay.audioOutFormat' => 'Out Format',
 			'performanceOverlay.audioRequested' => 'Requested',
 			'performanceOverlay.audioActual' => 'Actual',
-			'performanceOverlay.audioMeasuring' => 'measuring…',
 			_ => null,
 		} ?? switch (path) {
+			'performanceOverlay.audioMeasuring' => 'measuring…',
 			'performanceOverlay.audioBitstream' => 'bitstream',
 			'performanceOverlay.audioFellBack' => 'fell back',
 			'performanceOverlay.audioFilters' => 'Filters',
@@ -13018,9 +13022,9 @@ extension on Translations {
 			'pleyaShare.howItWorksBody' => 'One device is the server: it shares its local folders. Other Pleya devices pair once with the QR code or the 6-digit code and can then browse, stream, and download from it.\n\n• On newer devices (iOS 26+, most Android phones) devices also find each other directly via Wi-Fi Aware, with no hotspot or router at all.\n• Works over Wi-Fi, a personal hotspot, or a cable: ethernet adapters, or USB-C with USB tethering enabled on the host (Android, or iPhone to a computer). Direct iPhone-to-iPad over USB is not supported by iOS. No internet needed.\n• Paired devices reconnect automatically — pairing is needed only once.\n• Watch progress and artwork sync with your Plex or Jellyfin account when available.',
 			'pleyaShare.hostToggle' => 'Share local folders',
 			'pleyaShare.noLocalFolders' => 'Add a local folder first — there is nothing to share yet.',
-			'pleyaShare.pairCodeLabel' => 'Pairing code',
 			_ => null,
 		} ?? switch (path) {
+			'pleyaShare.pairCodeLabel' => 'Pairing code',
 			'pleyaShare.pairCodeHint' => 'Enter this code on the other device. The code changes after each successful pairing.',
 			'pleyaShare.regenerateCode' => 'New code',
 			'pleyaShare.pairedDevices' => 'Paired devices',
@@ -13532,9 +13536,9 @@ extension on Translations {
 			'assistant.memory.sync.unavailable' => 'Server unavailable or account not permitted',
 			'assistant.memory.sync.error' => 'Sync failed. Your local memories are retained.',
 			'assistant.memory.sync.conflict' => 'Changes need your choice',
-			'assistant.memory.sync.quarantine' => 'Server memory changed after a reset or restore. Review before using it.',
 			_ => null,
 		} ?? switch (path) {
+			'assistant.memory.sync.quarantine' => 'Server memory changed after a reset or restore. Review before using it.',
 			'assistant.memory.sync.account' => 'Choose your own Pleya Server account',
 			'assistant.memory.sync.noAccount' => 'No eligible Pleya Server account is connected. Sign in to an updated server with your own account.',
 			'assistant.memory.sync.preview' => ({required Object account}) => 'Share these memories with ${account}',
@@ -14046,9 +14050,9 @@ extension on Translations {
 			'seerrIssues.subtitle' => 'Problems reported with films and series',
 			'seerrIssues.open' => 'Open',
 			'seerrIssues.resolved' => 'Resolved',
-			'seerrIssues.mine' => 'My reports',
 			_ => null,
 		} ?? switch (path) {
+			'seerrIssues.mine' => 'My reports',
 			'seerrIssues.empty' => 'No reports in this view.',
 			'seerrIssues.loadMore' => 'Load more',
 			'seerrIssues.video' => 'Video',

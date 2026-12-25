@@ -26,8 +26,13 @@ import 'simulator_boot.dart';
 /// fit under [diagnosisCommandTimeout] as well.
 const int stallSampleSeconds = 3;
 
-/// Describes the process [pid]: its state and CPU use from `ps`, and its
-/// thread stacks from `sample`.
+/// Describes the process [pid]: its state and CPU use from `ps`, its thread
+/// stacks from `sample`, and the memory of the host from `vm_stat`.
+///
+/// `vm_stat` is there because the resident size of the app dropped by tens to
+/// over a hundred MB across several of these silences, which is what a host
+/// short of memory looks like. It runs beside the other two, so it does not
+/// delay the sample. Its counters run from the boot of the host.
 ///
 /// Every command runs under [diagnosisCommandTimeout] and none is judged: one
 /// that is missing, is refused, times out or answers with something else ends
@@ -50,6 +55,7 @@ Future<String> appStallDiagnosis({
     // silence this is after may be over by then.
     ['sample', '$pid', '$stallSampleSeconds', '-file', sampleFile.path],
   ];
+  final hostMemory = _hostMemory(run, log);
   try {
     for (final command in commands) {
       final line = command.join(' ');
@@ -87,5 +93,26 @@ Future<String> appStallDiagnosis({
       }
     }
   }
+  out.write(await hostMemory);
   return out.toString();
+}
+
+/// The answer of `vm_stat`, or what became of it. Never throws.
+Future<String> _hostMemory(ProcessRunner run, void Function(String line) log) async {
+  final watch = Stopwatch()..start();
+  String outcome;
+  String text;
+  try {
+    final result = await run('vm_stat', const [], timeout: diagnosisCommandTimeout);
+    outcome = 'exit ${result.exitCode}, ${watch.elapsedMilliseconds} ms';
+    text = '[$outcome]\n${result.stdout.toString().trimRight()}';
+  } on ProcessTimeoutException {
+    outcome = 'did not answer within $diagnosisCommandTimeout';
+    text = '[$outcome]';
+  } on Exception catch (e) {
+    outcome = 'could not be run ($e)';
+    text = '[$outcome]';
+  }
+  log('stall diagnosis: vm_stat: $outcome');
+  return '\n\$ vm_stat\n$text\n';
 }

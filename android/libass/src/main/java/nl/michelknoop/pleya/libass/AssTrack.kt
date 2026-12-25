@@ -3,7 +3,8 @@ package nl.michelknoop.pleya.libass
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
-class AssTrack(private val ass: Long, private val lock: ReentrantLock) {
+/** Wraps the libass track behind [nativeAssTrack], the handle from [nativeAssTrackInit]. */
+class AssTrack(nativeAssTrack: Long, private val lock: ReentrantLock) {
 
   companion object {
 
@@ -24,9 +25,11 @@ class AssTrack(private val ass: Long, private val lock: ReentrantLock) {
 
     @JvmStatic
     external fun nativeAssTrackNextEventChange(track: Long, afterMs: Long): Long
+
+    private const val EVENTS_SECTION = "[Events]"
   }
 
-  var nativeAssTrack = nativeAssTrackInit(ass)
+  var nativeAssTrack = nativeAssTrack
     private set
 
   @Volatile
@@ -40,7 +43,21 @@ class AssTrack(private val ass: Long, private val lock: ReentrantLock) {
     }
   }
 
-  fun readBuffer(array: ByteArray, offset: Int = 0, length: Int = array.size) = withNative { nativeAssTrackReadBuffer(it, array, offset, length) }
+  /** Everything before the dialogue, like mpv's `sub-ass-extradata`; null until [readBuffer]. */
+  @Volatile
+  var header: String? = null
+    private set
+
+  /** Runs on the loader thread once [header] is known. */
+  var onHeader: (() -> Unit)? = null
+
+  fun readBuffer(array: ByteArray, offset: Int = 0, length: Int = array.size) {
+    withNative { nativeAssTrackReadBuffer(it, array, offset, length) }
+    if (header == null) {
+      header = String(array, offset, length).substringBefore(EVENTS_SECTION)
+      onHeader?.invoke()
+    }
+  }
 
   fun readChunk(start: Long, duration: Long, array: ByteArray, offset: Int = 0, length: Int = array.size) = withNative { nativeAssTrackReadChunk(it, start, duration, array, offset, length) }
 

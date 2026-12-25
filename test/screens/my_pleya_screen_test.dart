@@ -16,8 +16,11 @@ import 'package:pleya/profiles/profile_avatar.dart';
 import 'package:pleya/providers/offline_mode_provider.dart';
 import 'package:pleya/providers/seerr_provider.dart';
 import 'package:pleya/providers/watchlist_provider.dart';
+import 'package:pleya/screens/companion_remote/mobile_remote_screen.dart';
 import 'package:pleya/screens/my_pleya_screen.dart';
 import 'package:pleya/screens/profile/profile_switch_screen.dart';
+import 'package:pleya/screens/seerr/seerr_issues_screen.dart';
+import 'package:pleya/screens/seerr/seerr_requests_screen.dart';
 import 'package:pleya/services/seerr/seerr_client.dart';
 import 'package:pleya/services/seerr/seerr_constants.dart';
 import 'package:pleya/services/seerr/seerr_session.dart';
@@ -73,7 +76,9 @@ class _RouteRecorder extends NavigatorObserver {
 Profile _profile(String name) => Profile.local(id: name, displayName: name, createdAt: DateTime.utc(2026, 8, 17));
 
 class _ManagerSeerr extends _IssueSeerr {
-  bool manage = false;
+  _ManagerSeerr({this.manage = false, super.permissions});
+
+  bool manage;
 
   @override
   bool get canManageRequests => manage;
@@ -90,16 +95,17 @@ class _Status {
 }
 
 class _IssueSeerr extends ConfiguredSeerrDouble {
-  _IssueSeerr({int issueStatus = 200, bool throwOnProbe = false}) : this._(_Status(issueStatus), throwOnProbe);
+  _IssueSeerr({int issueStatus = 200, bool throwOnProbe = false, int permissions = SeerrPermission.manageIssues})
+    : this._(_Status(issueStatus), throwOnProbe, permissions);
 
-  _IssueSeerr._(this.status, bool throwOnProbe)
+  _IssueSeerr._(this.status, bool throwOnProbe, int permissions)
     : _client = SeerrClient(
         SeerrSession(
           baseUrl: 'https://seerr.example',
           authMode: SeerrAuthMode.local,
           cookie: 'connect.sid=fixture',
           userId: 7,
-          permissions: SeerrPermission.manageIssues,
+          permissions: permissions,
         ),
         issueProbeTtl: Duration.zero,
         httpClient: MockClient((_) async {
@@ -302,6 +308,117 @@ void main() {
     });
   });
 
+  // AN-6e: the two Seerr rows follow the rights on every phone and tablet, and
+  // nothing else moves with them.
+  group('Seerr rows per platform', () {
+    ThemeData on(TargetPlatform platform) => monoTheme(dark: true).copyWith(platform: platform);
+    final manage = find.text(t.pleyaNotifications.manageRequestsTitle);
+    final issues = find.text(t.seerrIssues.title);
+    final notifications = find.text(t.pleyaNotifications.title);
+
+    tearDown(() {
+      TvDetectionService.debugSetIOSAppOnMacOverride(null);
+      TvDetectionService.debugSetTVOverride(null);
+      TvDetectionService.debugSetAppleTVOverride(null);
+    });
+
+    Future<void> pumpAt(
+      WidgetTester tester,
+      TargetPlatform platform, {
+      SeerrProvider? seerr,
+      Size size = const Size(412, 2400),
+      bool offline = false,
+    }) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpScreen(tester, seerr: seerr ?? _ManagerSeerr(manage: true), theme: on(platform), offline: offline);
+      await tester.pumpAndSettle();
+    }
+
+    for (final (name, size) in [('phone', const Size(412, 2400)), ('tablet', const Size(800, 2400))]) {
+      testWidgets('Android $name: a manager gets both rows, and Aanvragen beheren opens what waits', (tester) async {
+        await pumpAt(tester, TargetPlatform.android, size: size);
+        expect(tester.getTopLeft(issues).dy, greaterThan(tester.getTopLeft(manage).dy));
+        expect(notifications, findsNothing, reason: 'push does not exist on Android');
+
+        routes.pushed.clear();
+        await tester.tap(manage);
+        expect(
+          pushedScreen(tester),
+          isA<SeerrRequestsScreen>().having((s) => s.reviewPending, 'reviewPending', isTrue),
+        );
+      });
+
+      testWidgets('Android $name: Meldingen opens the reports of this account', (tester) async {
+        final seerr = _ManagerSeerr(manage: true);
+        await pumpAt(tester, TargetPlatform.android, seerr: seerr, size: size);
+        routes.pushed.clear();
+        await tester.tap(issues);
+        expect(pushedScreen(tester), isA<SeerrIssuesScreen>().having((s) => s.client, 'client', same(seerr.client)));
+      });
+    }
+
+    for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+      testWidgets('${platform.name}: a right shows its own row and no other', (tester) async {
+        await pumpAt(tester, platform, seerr: _IssueSeerr(permissions: SeerrPermission.request));
+        expect(manage, findsNothing);
+        expect(issues, findsNothing, reason: 'a requester without issue rights');
+
+        await pumpAt(tester, platform, seerr: _IssueSeerr(permissions: SeerrPermission.createIssues));
+        expect(manage, findsNothing);
+        expect(issues, findsOneWidget, reason: 'a requester who may report sees their own reports');
+
+        await pumpAt(tester, platform, seerr: _ManagerSeerr(manage: true, permissions: SeerrPermission.manageRequests));
+        expect(manage, findsOneWidget);
+        expect(issues, findsNothing);
+      });
+    }
+
+    testWidgets('Android: gone offline, and no Meldingen on a server without issue routes', (tester) async {
+      await pumpAt(tester, TargetPlatform.android, offline: true);
+      expect(manage, findsNothing);
+      expect(issues, findsNothing);
+
+      await pumpAt(tester, TargetPlatform.android, seerr: _IssueSeerr(issueStatus: 404));
+      expect(issues, findsNothing);
+    });
+
+    testWidgets('iPhone and iPad keep all three rows', (tester) async {
+      for (final size in [const Size(390, 2400), const Size(1024, 2400)]) {
+        await pumpAt(tester, TargetPlatform.iOS, size: size);
+        expect(manage, findsOneWidget);
+        expect(issues, findsOneWidget);
+        expect(notifications, findsOneWidget);
+      }
+    });
+
+    testWidgets('the iOS app on a Mac keeps Aanvragen beheren alone', (tester) async {
+      TvDetectionService.debugSetIOSAppOnMacOverride(true);
+      await pumpAt(tester, TargetPlatform.iOS);
+      expect(manage, findsOneWidget);
+      expect(issues, findsNothing);
+      expect(notifications, findsNothing);
+    });
+
+    testWidgets('desktop and both TVs get none of them', (tester) async {
+      Future<void> none(TargetPlatform platform) async {
+        await pumpAt(tester, platform);
+        expect(manage, findsNothing);
+        expect(issues, findsNothing);
+        expect(notifications, findsNothing);
+      }
+
+      await none(TargetPlatform.macOS);
+      await none(TargetPlatform.windows);
+      await none(TargetPlatform.linux);
+      TvDetectionService.debugSetTVOverride(true);
+      await none(TargetPlatform.android);
+      TvDetectionService.debugSetAppleTVOverride(true);
+      await none(TargetPlatform.iOS);
+    });
+  });
+
   group('Notificaties entry', () {
     final ios = monoTheme(dark: true).copyWith(platform: TargetPlatform.iOS);
     tearDown(() => TvDetectionService.debugSetIOSAppOnMacOverride(null));
@@ -345,6 +462,72 @@ void main() {
       await pumpScreen(tester, seerr: _IssueSeerr(), theme: ios);
       await tester.pumpAndSettle();
       expect(find.text(t.pleyaNotifications.title), findsNothing);
+    });
+  });
+
+  // AN-8 (DEC-230): a phone opens MobileHomeScreen, which has no remote button.
+  // A tablet still has that button in its Home header (discover_screen_test).
+  group('Companion Remote entry', () {
+    final android = monoTheme(dark: true).copyWith(platform: TargetPlatform.android);
+    final ios = monoTheme(dark: true).copyWith(platform: TargetPlatform.iOS);
+
+    Future<void> pumpAt(WidgetTester tester, ThemeData theme, Size size, double ratio, {bool offline = false}) async {
+      tester.view.physicalSize = size * ratio;
+      tester.view.devicePixelRatio = ratio;
+      addTearDown(tester.view.reset);
+      await pumpScreen(tester, theme: theme, offline: offline);
+    }
+
+    tearDown(() {
+      TvDetectionService.debugSetTVOverride(null);
+      TvDetectionService.debugSetIPhoneHardwareOverride(null);
+    });
+
+    for (final (name, theme, size, ratio, iPhone) in [
+      ('Android phone', android, const Size(412, 915), 2.625, false),
+      // The diagonal used to call this one a tablet (AN-2).
+      ('Android phone at density 1.875', android, const Size(384, 853), 1.875, false),
+      ('iPhone', ios, const Size(390, 844), 3.0, true),
+      ('iPhone at 2x', ios, const Size(414, 896), 2.0, true),
+    ]) {
+      testWidgets('$name: a row below Samen kijken opens the existing remote', (tester) async {
+        TvDetectionService.debugSetIPhoneHardwareOverride(iPhone);
+        await pumpAt(tester, theme, size, ratio);
+
+        final row = find.text(t.companionRemote.title);
+        expect(row, findsOneWidget);
+        expect(find.text(t.companionRemote.myPleyaSubtitle), findsOneWidget);
+        await tester.ensureVisible(row);
+        await tester.pumpAndSettle();
+        expect(tester.getTopLeft(row).dy, greaterThan(tester.getTopLeft(find.text(t.myPleya.watchTogether)).dy));
+
+        routes.pushed.clear();
+        await tester.tap(row);
+        expect(pushedScreen(tester), isA<MobileRemoteScreen>());
+      });
+    }
+
+    testWidgets('offline it stays, like Samen kijken', (tester) async {
+      await pumpAt(tester, android, const Size(412, 915), 2.625, offline: true);
+      expect(find.text(t.companionRemote.title), findsOneWidget);
+    });
+
+    for (final (name, theme, size, ratio) in [
+      ('Android tablet', android, const Size(800, 1280), 2.0),
+      ('iPad', ios, const Size(1024, 1366), 2.0),
+    ]) {
+      testWidgets('$name: no second entry beside the one on Home', (tester) async {
+        await pumpAt(tester, theme, size, ratio);
+        expect(find.text(t.myPleya.watchTogether), findsOneWidget);
+        expect(find.text(t.companionRemote.title), findsNothing);
+      });
+    }
+
+    testWidgets('a TV gets no row: it is the receiver, not the remote', (tester) async {
+      TvDetectionService.debugSetTVOverride(true);
+      await pumpAt(tester, android, const Size(960, 540), 2);
+      expect(find.text(t.myPleya.watchTogether), findsOneWidget);
+      expect(find.text(t.companionRemote.title), findsNothing);
     });
   });
 

@@ -1814,6 +1814,7 @@ class _TranslationsCompanionRemoteNl extends TranslationsCompanionRemoteEn {
 
 	// Translations
 	@override String get title => 'Afstandsbediening';
+	@override String get myPleyaSubtitle => 'Bedien een tv of computer';
 	@override String connectedTo({required Object name}) => 'Verbonden met ${name}';
 	@override String get unknownDevice => 'Onbekend apparaat';
 	@override late final _TranslationsCompanionRemoteSessionNl session = _TranslationsCompanionRemoteSessionNl._(_root);
@@ -3273,20 +3274,20 @@ class _TranslationsCompanionRemotePairingNl extends TranslationsCompanionRemoteP
 	final TranslationsNl _root; // ignore: unused_field
 
 	// Translations
-	@override String get discoveryDescription => 'Pleya-apparaten met hetzelfde Plex-account verschijnen hier';
+	@override String get discoveryDescription => 'Pleya-apparaten met hetzelfde account bij Plex, Jellyfin of Pleya Server verschijnen hier';
 	@override String get hostAddressHint => '192.168.1.100:48632';
 	@override String get connecting => 'Verbinden...';
 	@override String get searchingForDevices => 'Apparaten zoeken...';
 	@override String get noDevicesFound => 'Geen apparaten gevonden op je netwerk';
-	@override String get noDevicesHint => 'Open Pleya op desktop en gebruik dezelfde WiFi';
+	@override String get noDevicesHint => 'Open Pleya op een Apple TV of computer en gebruik dezelfde wifi';
 	@override String get availableDevices => 'Beschikbare apparaten';
 	@override String get manualConnection => 'Handmatige verbinding';
-	@override String get cryptoInitFailed => 'Kon beveiligde verbinding niet starten. Log eerst in bij Plex.';
+	@override String get cryptoInitFailed => 'Kon geen beveiligde verbinding starten. Dit profiel heeft een account bij Plex, Jellyfin of Pleya Server nodig. Een Pleya Server moet ook bereikbaar zijn.';
 	@override String get validationHostRequired => 'Voer het hostadres in';
 	@override String get validationHostFormat => 'Formaat moet IP:poort zijn (bijv. 192.168.1.100:48632)';
 	@override String get connectionTimedOut => 'Verbinding verlopen. Gebruik hetzelfde netwerk op beide apparaten.';
 	@override String get sessionNotFound => 'Apparaat niet gevonden. Zorg dat Pleya op de host draait.';
-	@override String get authFailed => 'Authenticatie mislukt. Beide apparaten hebben hetzelfde Plex-account nodig.';
+	@override String get authFailed => 'Aanmelden is niet gelukt. Gebruik op beide apparaten hetzelfde account bij Plex, Jellyfin of Pleya Server.';
 	@override String get failedToConnect => 'Kan niet verbinden';
 }
 
@@ -6230,6 +6231,7 @@ extension on TranslationsNl {
 			'shaders.deleteShader' => 'Shader verwijderen',
 			'shaders.deleteShaderConfirm' => ({required Object name}) => '"${name}" verwijderen?',
 			'companionRemote.title' => 'Afstandsbediening',
+			'companionRemote.myPleyaSubtitle' => 'Bedien een tv of computer',
 			'companionRemote.connectedTo' => ({required Object name}) => 'Verbonden met ${name}',
 			'companionRemote.unknownDevice' => 'Onbekend apparaat',
 			'companionRemote.session.startingServer' => 'Externe server starten...',
@@ -6244,20 +6246,20 @@ extension on TranslationsNl {
 			'companionRemote.session.startServer' => 'Server starten',
 			'companionRemote.session.stopServer' => 'Server stoppen',
 			'companionRemote.session.minimize' => 'Minimaliseren',
-			'companionRemote.pairing.discoveryDescription' => 'Pleya-apparaten met hetzelfde Plex-account verschijnen hier',
+			'companionRemote.pairing.discoveryDescription' => 'Pleya-apparaten met hetzelfde account bij Plex, Jellyfin of Pleya Server verschijnen hier',
 			'companionRemote.pairing.hostAddressHint' => '192.168.1.100:48632',
 			'companionRemote.pairing.connecting' => 'Verbinden...',
 			'companionRemote.pairing.searchingForDevices' => 'Apparaten zoeken...',
 			'companionRemote.pairing.noDevicesFound' => 'Geen apparaten gevonden op je netwerk',
-			'companionRemote.pairing.noDevicesHint' => 'Open Pleya op desktop en gebruik dezelfde WiFi',
+			'companionRemote.pairing.noDevicesHint' => 'Open Pleya op een Apple TV of computer en gebruik dezelfde wifi',
 			'companionRemote.pairing.availableDevices' => 'Beschikbare apparaten',
 			'companionRemote.pairing.manualConnection' => 'Handmatige verbinding',
-			'companionRemote.pairing.cryptoInitFailed' => 'Kon beveiligde verbinding niet starten. Log eerst in bij Plex.',
+			'companionRemote.pairing.cryptoInitFailed' => 'Kon geen beveiligde verbinding starten. Dit profiel heeft een account bij Plex, Jellyfin of Pleya Server nodig. Een Pleya Server moet ook bereikbaar zijn.',
 			'companionRemote.pairing.validationHostRequired' => 'Voer het hostadres in',
 			'companionRemote.pairing.validationHostFormat' => 'Formaat moet IP:poort zijn (bijv. 192.168.1.100:48632)',
 			'companionRemote.pairing.connectionTimedOut' => 'Verbinding verlopen. Gebruik hetzelfde netwerk op beide apparaten.',
 			'companionRemote.pairing.sessionNotFound' => 'Apparaat niet gevonden. Zorg dat Pleya op de host draait.',
-			'companionRemote.pairing.authFailed' => 'Authenticatie mislukt. Beide apparaten hebben hetzelfde Plex-account nodig.',
+			'companionRemote.pairing.authFailed' => 'Aanmelden is niet gelukt. Gebruik op beide apparaten hetzelfde account bij Plex, Jellyfin of Pleya Server.',
 			'companionRemote.pairing.failedToConnect' => 'Kan niet verbinden',
 			'companionRemote.remote.disconnectConfirm' => 'Wil je de verbinding met de externe sessie verbreken?',
 			'companionRemote.remote.reconnecting' => 'Opnieuw verbinden...',
@@ -6345,9 +6347,9 @@ extension on TranslationsNl {
 			'performanceOverlay.audioOutFormat' => 'Uitvoerformaat',
 			'performanceOverlay.audioRequested' => 'Gevraagd',
 			'performanceOverlay.audioActual' => 'Werkelijk',
-			'performanceOverlay.audioMeasuring' => 'meten…',
 			_ => null,
 		} ?? switch (path) {
+			'performanceOverlay.audioMeasuring' => 'meten…',
 			'performanceOverlay.audioBitstream' => 'bitstream',
 			'performanceOverlay.audioFellBack' => 'terugval',
 			'performanceOverlay.audioFilters' => 'Filters',
@@ -6859,9 +6861,9 @@ extension on TranslationsNl {
 			'tautulli.disconnect' => 'Ontkoppelen',
 			'tautulli.disconnectConfirm' => 'Tautulli ontkoppelen?',
 			'tautulli.disconnectConfirmBody' => 'Pleya vergeet het adres en het token. Kijkers, statistieken en live activiteit verdwijnen tot je opnieuw koppelt.',
-			'tautulli.setupOnDesktopNote' => 'Makkelijker op je telefoon of computer: het adres en het token typen lastig met een afstandsbediening.',
 			_ => null,
 		} ?? switch (path) {
+			'tautulli.setupOnDesktopNote' => 'Makkelijker op je telefoon of computer: het adres en het token typen lastig met een afstandsbediening.',
 			'tautulli.errorNetwork' => 'Tautulli niet bereikbaar. Controleer het adres en of hij vanaf dit toestel te bereiken is.',
 			'tautulli.errorAuth' => 'Tautulli weigert deze sleutel.',
 			'tautulli.errorTokenExpired' => 'Tautulli weigert dit token. Een apparaat-token is maar vijf minuten geldig, dus maak een nieuwe aan en probeer opnieuw.',
@@ -7373,9 +7375,9 @@ extension on TranslationsNl {
 			'assistant.memory.sync.unavailable' => 'Server onbereikbaar of account niet toegestaan',
 			'assistant.memory.sync.error' => 'Synchronisatie mislukt. Je lokale herinneringen blijven bewaard.',
 			'assistant.memory.sync.conflict' => 'Wijzigingen vragen om jouw keuze',
-			'assistant.memory.sync.quarantine' => 'Het servergeheugen is gewijzigd na wissen of herstel. Controleer het voor gebruik.',
 			_ => null,
 		} ?? switch (path) {
+			'assistant.memory.sync.quarantine' => 'Het servergeheugen is gewijzigd na wissen of herstel. Controleer het voor gebruik.',
 			'assistant.memory.sync.account' => 'Kies je eigen Pleya Server-account',
 			'assistant.memory.sync.noAccount' => 'Er is geen geschikt Pleya Server-account gekoppeld. Meld je met je eigen account aan op een bijgewerkte server.',
 			'assistant.memory.sync.preview' => ({required Object account}) => 'Deze herinneringen delen met ${account}',
@@ -7887,9 +7889,9 @@ extension on TranslationsNl {
 			'seerrIssues.subtitle' => 'Gemelde problemen met films en series',
 			'seerrIssues.open' => 'Open',
 			'seerrIssues.resolved' => 'Opgelost',
-			'seerrIssues.mine' => 'Mijn meldingen',
 			_ => null,
 		} ?? switch (path) {
+			'seerrIssues.mine' => 'Mijn meldingen',
 			'seerrIssues.empty' => 'Geen meldingen in dit overzicht.',
 			'seerrIssues.loadMore' => 'Meer laden',
 			'seerrIssues.video' => 'Beeld',

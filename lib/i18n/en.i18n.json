@@ -1551,6 +1551,7 @@
   },
   "companionRemote": {
     "title": "Companion Remote",
+    "myPleyaSubtitle": "Control a TV or computer",
     "connectedTo": "Connected to ${name}",
     "unknownDevice": "Unknown Device",
     "session": {
@@ -1568,20 +1569,20 @@
       "minimize": "Minimize"
     },
     "pairing": {
-      "discoveryDescription": "Pleya devices with the same Plex account appear here",
+      "discoveryDescription": "Pleya devices with the same Plex, Jellyfin or Pleya Server account appear here",
       "hostAddressHint": "192.168.1.100:48632",
       "connecting": "Connecting...",
       "searchingForDevices": "Looking for devices...",
       "noDevicesFound": "No devices found on your network",
-      "noDevicesHint": "Open Pleya on desktop and use the same WiFi",
+      "noDevicesHint": "Open Pleya on an Apple TV or computer and use the same WiFi",
       "availableDevices": "Available Devices",
       "manualConnection": "Manual Connection",
-      "cryptoInitFailed": "Couldn't start secure connection. Sign in to Plex first.",
+      "cryptoInitFailed": "Couldn't start a secure connection. This profile needs a Plex, Jellyfin or Pleya Server account. A Pleya Server also has to be reachable.",
       "validationHostRequired": "Please enter host address",
       "validationHostFormat": "Format must be IP:port (e.g., 192.168.1.100:48632)",
       "connectionTimedOut": "Connection timed out. Use the same network on both devices.",
       "sessionNotFound": "Device not found. Make sure Pleya is running on the host.",
-      "authFailed": "Authentication failed. Both devices need the same Plex account.",
+      "authFailed": "Authentication failed. Use the same Plex, Jellyfin or Pleya Server account on both devices.",
       "failedToConnect": "Failed to connect"
     },
     "remote": {
