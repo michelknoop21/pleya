@@ -108,9 +108,10 @@ ffmpeg zijn daarin niet meegenomen. Dit onderhoud hoort bij stroom 2 (server/web
   - De taak `report` wordt rood zodra er één kleine update klaarligt, en die lag er elke week. Hij draait
     naast de taak die de updates verwerkt en wacht daar niet op.
   - De taak `onderhoud` opende op 9 november PR #650 met vier pakketten. Alle controles waren groen, maar
-    `main` ging tijdens de run verder (#647), en dan merget de taak bewust niet. Zolang #650 open staat slaat
-    hij elke week over en wordt hij rood. Op 21 december lagen er vijftien kleine updates klaar.
-  - Vervolg: #650 bijwerken en mergen, of sluiten zodat de volgende run een nieuwe maakt. Daarna beslissen of de
+    `main` ging tijdens de run verder (#647), en dan merget de taak bewust niet. Zolang #650 open stond sloeg
+    hij elke week over en werd hij rood. Op 21 december lagen er vijftien kleine updates klaar.
+  - Vervolg: #650 is op 25 december gesloten (akkoord van Michel), zodat de volgende run op maandag een
+    nieuwe kan maken; controleer dat. Daarna beslissen of de
     taak bij een verschoven `main` zelf opnieuw mag proberen, en of `report` rood hoort te zijn voor updates die
     `onderhoud` dezelfde ochtend verwerkt.
 
