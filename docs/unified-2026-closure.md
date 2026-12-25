@@ -205,7 +205,9 @@ Release-configuratie met de compile-time flags, en de archive.
 Deze lijst hoort bij A-18a en staat hier volgens
 [besluit 14](plans/2026-12-21-pleya-afmaken/BESLUITEN.md) (21 december 2026, gedelegeerd door Michel).
 Opgesteld op 25 december 2026 uit wat de registers en plannen voor de Mac open hebben staan; het is
-geen dekkingskaart per venster, die blijft open onder REG-01. Elke rij is **HARDWARE OPEN**: er is
+geen dekkingskaart per venster. Wat voor de Mac automatisch bewezen is staat in de
+[dekkingskaart](qa/2026-12-25-dekkingskaart-platforms.md#macos); Michel loopt deze lijst in deel C van de
+[toestelronde](plans/2026-12-21-pleya-afmaken/TOESTELRONDE.md#c-mac-60-min). Elke rij is **HARDWARE OPEN**: er is
 niets gedraaid.
 
 Alleen een run op een echte Mac telt. Een simulator, Pleya Verify, een widgettest of een geslaagde
@@ -235,7 +237,7 @@ register en daarna een verwijzing in deze tabel.
 
 ### Toestelcontroles van bundel 1 (21 tot en met 23 december 2026)
 
-De onderstaande wijzigingen zijn gemerged in broncommit `cae7a77d5` voor TestFlight-build 472 op iOS en tvOS. Elke rij blijft **HARDWARE OPEN**. Mac-hardwarecontroles wachten op een passende Mac-build; er is geen private tvOS-build gemaakt. Rijen met een bestaande, niet in deze build opgeloste fout blijven restwerk. Deze lijst hoort bij A-22 en gaat mee in de acceptatieronde. De uitkomst komt met
+De onderstaande wijzigingen zijn gemerged in broncommit `cae7a77d5` voor TestFlight-build 472 op iOS en tvOS. Elke rij blijft **HARDWARE OPEN**. Mac-hardwarecontroles wachten op een passende Mac-build; er is geen private tvOS-build gemaakt. Rijen met een bestaande, niet in deze build opgeloste fout blijven restwerk. Deze lijst hoort bij A-22; wat Michel zelf doet staat in de [toestelronde](plans/2026-12-21-pleya-afmaken/TOESTELRONDE.md), de overige rijen blijven hier open. De uitkomst komt met
 datum en buildnummer in de rij; de status in het register of de roadmap volgt daarna.
 
 | Wijziging | Toestel | Wat je doet | Goed is |

@@ -8,6 +8,9 @@ Bijgewerkt: 2026-09-24, na DEC-134 (herstelronde iCloud-sync). Alle rijen blijve
 
 Eerder bijgewerkt: 2026-08-21, na fase A blok 2. Blok 2 voegde de blokken R en L toe.
 
+Michel doet S1, S2, R1, H1 en H8 in stap C8 van de
+[toestelronde](../plans/2026-12-21-pleya-afmaken/TOESTELRONDE.md#c-mac-60-min); de andere rijen blijven hier open.
+
 ## Blok 1: sync tussen twee Apple-installaties op hetzelfde iCloud-account
 
 Vereist minimaal een Mac en een Apple TV, beide ingelogd op hetzelfde iCloud-account, met de
