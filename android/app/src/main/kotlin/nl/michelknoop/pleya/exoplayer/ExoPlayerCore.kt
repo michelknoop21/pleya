@@ -3247,7 +3247,7 @@ class ExoPlayerCore(private val activity: Activity) : Player.Listener {
       val defaultSize = 38f
       val scale = fontSize / defaultSize
       try {
-        assHandler?.render?.setFontScale(scale)
+        assHandler?.setFontScale(scale)
       } catch (e: Exception) {
         Log.w(TAG, "Failed to set ASS font scale: ${e.message}")
       }

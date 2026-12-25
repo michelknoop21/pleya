@@ -45,6 +45,9 @@ class AssHandler(
    */
   var renderCallback: ((AssRender?) -> Unit)? = null
 
+  /** Makes the renderer. Tests replace it, since libass itself needs a device. */
+  internal var renderFactory: () -> AssRender = { ass.createRender() }
+
   /** The currently selected ASS track. */
   var track: AssTrack? = null
     private set
@@ -76,6 +79,10 @@ class AssHandler(
 
   /** mpv's sub-ass-force-margins: anchor non-positioned events to the visible frame. */
   private var useMargins = false
+
+  /** The chosen subtitle size relative to the default. Written by the UI thread, read by the loader. */
+  @Volatile
+  private var fontScale = 1f
 
   /**
    * Per-video-frame callback. Fired by ExoPlayer just before MediaCodec releases the frame
@@ -182,7 +189,7 @@ class AssHandler(
   }
 
   /**
-   * (Re)applies sizing and margin state to [render]. Called whenever a render is
+   * (Re)applies sizing, margin and font scale state to [render]. Called whenever a render is
    * (re)created or the selected track changes, so renderer state survives both.
    */
   private fun applyRenderState(render: AssRender) {
@@ -196,6 +203,7 @@ class AssHandler(
     }
     margins?.let { m -> render.setMargins(scaledForRender(m[0]), scaledForRender(m[1]), scaledForRender(m[2]), scaledForRender(m[3])) }
     render.setUseMargins(useMargins)
+    render.setFontScale(fontScale)
   }
 
   /**
@@ -244,6 +252,16 @@ class AssHandler(
   fun setUseMargins(use: Boolean) {
     useMargins = use
     render?.setUseMargins(use)
+  }
+
+  /**
+   * Sets the text size relative to the script's own size (1.0 = as authored). The app sends
+   * it once per title, usually before the extractor has found an ASS track, so it is kept
+   * and re-applied like the margins.
+   */
+  fun setFontScale(scale: Float) {
+    fontScale = scale
+    render?.setFontScale(scale)
   }
 
   override fun onVideoSizeChanged(videoSize: VideoSize) {
@@ -316,10 +334,10 @@ class AssHandler(
   /**
    * Ensures the ASS renderer is created if it does not already exist.
    */
-  private fun createRenderIfNeeded() {
+  internal fun createRenderIfNeeded() {
     if (render != null) return
     Log.i("AssHandler", "createRender (cacheSize: ${config.cacheSize}MB, glyphSize: ${config.glyphSize})")
-    render = ass.createRender().also { render ->
+    render = renderFactory().also { render ->
       render.setCacheLimit(config.glyphSize, config.cacheSize)
       applyRenderState(render)
     }

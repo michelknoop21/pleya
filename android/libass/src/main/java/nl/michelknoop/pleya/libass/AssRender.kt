@@ -4,7 +4,8 @@ import java.nio.ByteBuffer
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
-class AssRender(nativeAss: Long, private val lock: ReentrantLock) {
+/** Wraps the libass renderer behind [nativeRender], the handle from [nativeAssRenderInit]. */
+open class AssRender(private var nativeRender: Long, private val lock: ReentrantLock) {
 
   companion object {
 
@@ -55,8 +56,6 @@ class AssRender(nativeAss: Long, private val lock: ReentrantLock) {
     external fun nativeAssRenderDeinit(render: Long)
   }
 
-  private var nativeRender: Long = nativeAssRenderInit(nativeAss)
-
   /** Reusable JNI frame-metadata header (see `writeAtlasHeader` in AssKt.c). Calls to
    *  [renderFrameAtlas] are serialized by [lock], so one buffer is safe to reuse. */
   private val frameHeader = IntArray(HEADER_INTS)
@@ -89,7 +88,7 @@ class AssRender(nativeAss: Long, private val lock: ReentrantLock) {
     lock.withLock { this.track = track }
   }
 
-  fun setFontScale(scale: Float) {
+  open fun setFontScale(scale: Float) {
     generation.incrementAndGet()
     withNative { nativeAssRenderSetFontScale(it, scale) }
   }
