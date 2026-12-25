@@ -1,16 +1,16 @@
 import 'dart:async';
 import 'dart:ffi';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 
 import '../utils/app_logger.dart';
 
-/// Totals of this process since it started, as the kernel counts them.
-///
-/// The fields are those of `getrusage(RUSAGE_SELF)`. [pageIns] is `ru_majflt`:
-/// page faults that had to wait for the disk.
-typedef ProcessUsage = ({Duration cpu, int pageIns, int voluntarySwitches, int involuntarySwitches});
+/// What this process used since it started, from `getrusage(RUSAGE_SELF)`, and
+/// the memory it holds now ([rss], in bytes). [pageIns] is `ru_majflt`: page
+/// faults that had to wait for the disk.
+typedef ProcessUsage = ({Duration cpu, int pageIns, int contextSwitches, int rss});
 
 /// Writes one line to the app log when the main isolate stood still, with what
 /// the process used in that time.
@@ -23,9 +23,15 @@ typedef ProcessUsage = ({Duration cpu, int pageIns, int voluntarySwitches, int i
 /// process and no luck with timing: it is written after the fact, by the app.
 ///
 /// How to read it: CPU time close to the length of the gap is an app that was
-/// computing. Little CPU and many page-ins is a process waiting for the disk.
-/// Little of both is a wait for something else, or a process that was not
-/// scheduled. The counters cover every thread, not the main one alone.
+/// computing; little CPU is one that waited or was not scheduled, and the
+/// counters do not tell those two apart. Many page-ins point at the disk. Few
+/// page-ins do not rule out memory pressure: a page that comes back out of
+/// compressed memory is no page-in. A resident size that dropped over the gap
+/// is a hint of that. The counters cover every thread, not the main one alone.
+///
+/// What it cannot show: a gap that never ends or that the app does not survive
+/// leaves no line, and neither do several gaps just under [threshold]. An app
+/// that iOS suspended, or a device that slept, reads as one that stood still.
 ///
 /// It observes and nothing else: no request, no step and no timeout reads it.
 /// Gated by its caller like `AutomationFrameStats`.
@@ -73,13 +79,12 @@ String stallLine(Duration elapsed, ProcessUsage? before, ProcessUsage? after) {
   if (before == null || after == null) return '$line: no process counters on this platform';
   return '$line: cpu ${(after.cpu - before.cpu).inMilliseconds} ms, '
       'page-ins ${after.pageIns - before.pageIns}, '
-      'context switches ${after.voluntarySwitches - before.voluntarySwitches} voluntary '
-      '${after.involuntarySwitches - before.involuntarySwitches} involuntary';
+      'context switches ${after.contextSwitches - before.contextSwitches}, '
+      'rss ${before.rss >> 20} -> ${after.rss >> 20} MB';
 }
 
-/// Null where `struct rusage` does not have the layout read here: two
-/// `timeval`s of 16 bytes and fourteen 64-bit counters, on Apple platforms and
-/// 64-bit Linux.
+/// Null where `struct rusage` does not have the layout [usageFromRusage]
+/// reads: Apple platforms and 64-bit Linux have it.
 ProcessUsage? readProcessUsage() {
   if (sizeOf<IntPtr>() != 8 || !(Platform.isIOS || Platform.isMacOS || Platform.isLinux)) return null;
   try {
@@ -87,6 +92,30 @@ ProcessUsage? readProcessUsage() {
   } catch (_) {
     return null;
   }
+}
+
+const int _rusageBytes = 144;
+
+/// Reads a `struct rusage`: two `timeval`s of 16 bytes (user, system) and
+/// fourteen 64-bit counters.
+///
+/// `tv_usec` is 32 bits with padding on Apple and 64 bits on Linux; the value
+/// is below 2^31, so its low half is right on both (little-endian).
+///
+/// The two counters of context switches are added up. Linux splits them into
+/// voluntary and involuntary, but the Apple kernel counts only a sleep in its
+/// BSD layer as voluntary and every other switch as involuntary, a wait on a
+/// Mach message or a lock included. The split says nothing about waiting there.
+@visibleForTesting
+ProcessUsage usageFromRusage(ByteData data, {required int rss}) {
+  int word(int index) => data.getInt64(index * 8, Endian.little);
+  int micros(int index) => data.getInt32(index * 8, Endian.little);
+  return (
+    cpu: Duration(seconds: word(0) + word(2), microseconds: micros(1) + micros(3)),
+    pageIns: word(9),
+    contextSwitches: word(16) + word(17),
+    rss: rss,
+  );
 }
 
 final ProcessUsage? Function()? _rusage = _bindRusage();
@@ -97,20 +126,9 @@ ProcessUsage? Function()? _bindRusage() {
     'getrusage',
   );
   final calloc = libc.lookupFunction<Pointer<Void> Function(Size, Size), Pointer<Void> Function(int, int)>('calloc');
-  // One buffer of 18 64-bit words for the life of the process.
-  final buffer = calloc(18, 8);
+  // One buffer for the life of the process.
+  final buffer = calloc(1, _rusageBytes);
   if (buffer == nullptr) return null;
-  final words = buffer.cast<Int64>();
-  // `tv_usec` is 32 bits with padding on Apple and 64 bits on Linux; the value
-  // is below 2^31, so the low half is right on both (little-endian).
-  final halves = buffer.cast<Int32>();
-  return () {
-    if (getrusage(0, buffer) != 0) return null;
-    return (
-      cpu: Duration(seconds: words[0] + words[2], microseconds: halves[2] + halves[6]),
-      pageIns: words[9],
-      voluntarySwitches: words[16],
-      involuntarySwitches: words[17],
-    );
-  };
+  final data = ByteData.sublistView(buffer.cast<Uint8>().asTypedList(_rusageBytes));
+  return () => getrusage(0, buffer) == 0 ? usageFromRusage(data, rss: ProcessInfo.currentRss) : null;
 }
