@@ -16,6 +16,7 @@ import 'package:pleya/media/media_hub.dart';
 import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
 import 'package:pleya/media/media_server_client.dart';
+import 'package:pleya/media/media_version.dart';
 import 'package:pleya/media/server_capabilities.dart';
 import 'package:pleya/providers/discover_provider.dart';
 import 'package:pleya/providers/hidden_libraries_provider.dart';
@@ -97,7 +98,9 @@ class _FakeAggregationService extends DataAggregationService {
 }
 
 class _FakeClient implements MediaServerClient {
-  _FakeClient({String serverId = 'server_1'}) : serverId = ServerId(serverId);
+  _FakeClient({String serverId = 'server_1', this.externalIds = const ExternalIds()}) : serverId = ServerId(serverId);
+
+  final ExternalIds externalIds;
 
   @override
   final ServerId serverId;
@@ -112,7 +115,7 @@ class _FakeClient implements MediaServerClient {
   ServerCapabilities get capabilities => ServerCapabilities.plex;
 
   @override
-  Future<ExternalIds> fetchExternalIds(String itemId) async => const ExternalIds();
+  Future<ExternalIds> fetchExternalIds(String itemId) async => externalIds;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -130,6 +133,7 @@ Future<void> _settle(TvHomeProjectionProvider provider) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  late MultiServerManager manager;
   late _FakeAggregationService aggregation;
   late MultiServerProvider multiServer;
   late HiddenLibrariesProvider hiddenLibraries;
@@ -141,7 +145,7 @@ void main() {
     SettingsService.resetForTesting();
     await SettingsService.getInstance();
 
-    final manager = MultiServerManager()..debugRegisterClientForTesting(_FakeClient());
+    manager = MultiServerManager()..debugRegisterClientForTesting(_FakeClient());
     aggregation = _FakeAggregationService(manager);
     multiServer = MultiServerProvider(manager, aggregation);
     hiddenLibraries = HiddenLibrariesProvider();
@@ -188,6 +192,57 @@ void main() {
     expect(home.heroGroups.map((g) => g.representativeSource.item.title), ['Newest', 'Middle', 'Oldest']);
     home.dispose();
   });
+
+  // The Top Shelf plays the representative directly: no picker, no preferred
+  // server. A Pleya Server that starts sending a score and a logo (C-08) must
+  // not take that place from the Jellyfin copy.
+  for (final facts in [false, true]) {
+    test('a film shared with Jellyfin leads as the Jellyfin copy ${facts ? 'with' : 'without'} title facts', () async {
+      const ids = ExternalIds(tmdb: 603);
+      manager
+        ..debugRegisterClientForTesting(_FakeClient(serverId: 'jf', externalIds: ids))
+        ..debugRegisterClientForTesting(_FakeClient(serverId: 'ps', externalIds: ids));
+      aggregation.latestMoviesResult = () => [
+        MediaItem.jellyfin(
+          id: 'jf-film',
+          kind: MediaKind.movie,
+          title: 'The Matrix',
+          year: 1999,
+          summary: 'x',
+          originallyAvailableAt: '1999-03-31',
+          rating: 8.2,
+          thumbPath: '/t',
+          artPath: '/a',
+          clearLogoPath: '/l',
+          serverId: 'jf',
+          serverName: 'Jellyfin',
+        ),
+        MediaItem.pleyaServer(
+          id: 'ps-film',
+          kind: MediaKind.movie,
+          title: 'The Matrix',
+          year: 1999,
+          summary: 'x',
+          genres: const ['Action'],
+          rating: facts ? 8.2 : null,
+          thumbPath: '/t',
+          artPath: '/a',
+          clearLogoPath: facts ? '/l' : null,
+          mediaVersions: const [MediaVersion(id: 'v', height: 2160, parts: [])],
+          serverId: 'ps',
+          serverName: 'Attic',
+        ),
+      ];
+      final home = makeHome();
+      await discover.load();
+      await _settle(home);
+
+      final film = home.heroGroups.single;
+      expect(film.sources, hasLength(2));
+      expect(film.representativeSource.item.id, 'jf-film');
+      home.dispose();
+    });
+  }
 
   test('same primary input yields the same relevant ordering on a second projection', () async {
     aggregation.latestMoviesResult = () => [_movie('m1', title: 'A'), _movie('m2', title: 'B')];
