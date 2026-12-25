@@ -151,8 +151,14 @@ class ConnectionRegistry {
   ///
   /// plex.tv keeps its sessions per account and per device, so signing out a
   /// token of an account that is already connected here could end that
-  /// connection too. Without [accountUuid] any stored Plex account may be it.
-  Future<bool> mayHoldPlexAccount({required String token, String? accountUuid}) async {
+  /// connection too. The same goes for a Plex Home member with a profile here:
+  /// [homeUserUuids] lists them per connection id. Without [accountUuid], or
+  /// for a connection whose members are not known, the answer is yes.
+  Future<bool> mayHoldPlexAccount({
+    required String token,
+    String? accountUuid,
+    required Map<String, Set<String>> homeUserUuids,
+  }) async {
     final accounts = await listPlexAccounts();
     if (accountUuid == null) return accounts.isNotEmpty;
     // A row keyed on the client identifier was saved without a uuid.
@@ -160,7 +166,8 @@ class ConnectionRegistry {
       (account) =>
           account.accountToken == token ||
           account.id == 'plex.$accountUuid' ||
-          account.id == 'plex.${account.clientIdentifier}',
+          account.id == 'plex.${account.clientIdentifier}' ||
+          (homeUserUuids[account.id]?.contains(accountUuid) ?? true),
     );
   }
 

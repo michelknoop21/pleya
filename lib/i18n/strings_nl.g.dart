@@ -2128,7 +2128,7 @@ class _TranslationsAddServerNl extends TranslationsAddServerEn {
 	@override String get signInFailed => 'Inloggen mislukt';
 	@override String get quickConnectFailed => 'Quick Connect mislukt';
 	@override String get addPlexTitle => 'Inloggen met Plex';
-	@override String get pinExpired => 'PIN verlopen vóór inloggen. Probeer opnieuw.';
+	@override String get pinExpired => 'De code is verlopen vóór het inloggen. Probeer het opnieuw.';
 	@override String get duplicatePlexAccount => 'Al aangemeld bij Plex. Meld je af om van account te wisselen.';
 	@override String get failedToRegisterAccount => 'Account registreren mislukt';
 	@override String get enterJellyfinUrlError => 'Voer de URL van je Jellyfin-server in';
@@ -6562,7 +6562,7 @@ extension on TranslationsNl {
 			'addServer.signInFailed' => 'Inloggen mislukt',
 			'addServer.quickConnectFailed' => 'Quick Connect mislukt',
 			'addServer.addPlexTitle' => 'Inloggen met Plex',
-			'addServer.pinExpired' => 'PIN verlopen vóór inloggen. Probeer opnieuw.',
+			'addServer.pinExpired' => 'De code is verlopen vóór het inloggen. Probeer het opnieuw.',
 			'addServer.duplicatePlexAccount' => 'Al aangemeld bij Plex. Meld je af om van account te wisselen.',
 			'addServer.failedToRegisterAccount' => 'Account registreren mislukt',
 			'addServer.enterJellyfinUrlError' => 'Voer de URL van je Jellyfin-server in',

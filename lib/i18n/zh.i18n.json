@@ -1437,7 +1437,7 @@
     "signInFailed": "登录失败",
     "quickConnectFailed": "Quick Connect 失败",
     "addPlexTitle": "使用 Plex 登录",
-    "pinExpired": "PIN 在登录前已过期。请重试。",
+    "pinExpired": "代码在登录前已过期。请重试。",
     "duplicatePlexAccount": "已登录 Plex。请退出登录以切换账号。",
     "failedToRegisterAccount": "注册帐户失败",
     "enterJellyfinUrlError": "输入你的 Jellyfin 服务器 URL",

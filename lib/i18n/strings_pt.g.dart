@@ -1695,7 +1695,7 @@ class _TranslationsAddServerPt extends TranslationsAddServerEn {
 	@override String get signInFailed => 'Falha ao entrar';
 	@override String get quickConnectFailed => 'Quick Connect falhou';
 	@override String get addPlexTitle => 'Entrar com Plex';
-	@override String get pinExpired => 'O PIN expirou antes do login. Tente novamente.';
+	@override String get pinExpired => 'O código expirou antes do login. Tente novamente.';
 	@override String get duplicatePlexAccount => 'Você já entrou no Plex. Saia para trocar de conta.';
 	@override String get failedToRegisterAccount => 'Falha ao registrar a conta';
 	@override String get enterJellyfinUrlError => 'Insira a URL do seu servidor Jellyfin';
@@ -3737,7 +3737,7 @@ extension on TranslationsPt {
 			'addServer.signInFailed' => 'Falha ao entrar',
 			'addServer.quickConnectFailed' => 'Quick Connect falhou',
 			'addServer.addPlexTitle' => 'Entrar com Plex',
-			'addServer.pinExpired' => 'O PIN expirou antes do login. Tente novamente.',
+			'addServer.pinExpired' => 'O código expirou antes do login. Tente novamente.',
 			'addServer.duplicatePlexAccount' => 'Você já entrou no Plex. Saia para trocar de conta.',
 			'addServer.failedToRegisterAccount' => 'Falha ao registrar a conta',
 			'addServer.enterJellyfinUrlError' => 'Insira a URL do seu servidor Jellyfin',

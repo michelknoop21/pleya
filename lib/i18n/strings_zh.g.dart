@@ -1695,7 +1695,7 @@ class _TranslationsAddServerZh extends TranslationsAddServerEn {
 	@override String get signInFailed => '登录失败';
 	@override String get quickConnectFailed => 'Quick Connect 失败';
 	@override String get addPlexTitle => '使用 Plex 登录';
-	@override String get pinExpired => 'PIN 在登录前已过期。请重试。';
+	@override String get pinExpired => '代码在登录前已过期。请重试。';
 	@override String get duplicatePlexAccount => '已登录 Plex。请退出登录以切换账号。';
 	@override String get failedToRegisterAccount => '注册帐户失败';
 	@override String get enterJellyfinUrlError => '输入你的 Jellyfin 服务器 URL';
@@ -3737,7 +3737,7 @@ extension on TranslationsZh {
 			'addServer.signInFailed' => '登录失败',
 			'addServer.quickConnectFailed' => 'Quick Connect 失败',
 			'addServer.addPlexTitle' => '使用 Plex 登录',
-			'addServer.pinExpired' => 'PIN 在登录前已过期。请重试。',
+			'addServer.pinExpired' => '代码在登录前已过期。请重试。',
 			'addServer.duplicatePlexAccount' => '已登录 Plex。请退出登录以切换账号。',
 			'addServer.failedToRegisterAccount' => '注册帐户失败',
 			'addServer.enterJellyfinUrlError' => '输入你的 Jellyfin 服务器 URL',

@@ -184,6 +184,7 @@ class _AddPlexAccountScreenState extends State<AddPlexAccountScreen> with AsyncF
     final theme = Theme.of(context);
     // Read here: the last sign-out can run while this page is being disposed.
     final connections = context.read<ConnectionRegistry>();
+    final plexHome = context.read<PlexHomeService?>();
     return FocusedScrollScaffold(
       title: Text(t.addServer.addPlexTitle),
       slivers: [
@@ -201,8 +202,11 @@ class _AddPlexAccountScreenState extends State<AddPlexAccountScreen> with AsyncF
                     PlexPinAuthFlow(
                       onTokenReceived: _onTokenReceived,
                       authServiceFactory: widget.authServiceFactory,
-                      mayHoldAccount: (token, accountUuid) =>
-                          connections.mayHoldPlexAccount(token: token, accountUuid: accountUuid),
+                      mayHoldAccount: (token, accountUuid) => connections.mayHoldPlexAccount(
+                        token: token,
+                        accountUuid: accountUuid,
+                        homeUserUuids: plexHome?.userUuids ?? const {},
+                      ),
                       initialButtonsBuilder: (context, browser, qr, busy, clearError) => Column(
                         mainAxisSize: .min,
                         crossAxisAlignment: .stretch,

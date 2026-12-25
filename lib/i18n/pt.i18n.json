@@ -1437,7 +1437,7 @@
     "signInFailed": "Falha ao entrar",
     "quickConnectFailed": "Quick Connect falhou",
     "addPlexTitle": "Entrar com Plex",
-    "pinExpired": "O PIN expirou antes do login. Tente novamente.",
+    "pinExpired": "O código expirou antes do login. Tente novamente.",
     "duplicatePlexAccount": "Você já entrou no Plex. Saia para trocar de conta.",
     "failedToRegisterAccount": "Falha ao registrar a conta",
     "enterJellyfinUrlError": "Insira a URL do seu servidor Jellyfin",

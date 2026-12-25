@@ -1695,7 +1695,7 @@ class _TranslationsAddServerSv extends TranslationsAddServerEn {
 	@override String get signInFailed => 'Inloggning misslyckades';
 	@override String get quickConnectFailed => 'Quick Connect misslyckades';
 	@override String get addPlexTitle => 'Logga in med Plex';
-	@override String get pinExpired => 'PIN-koden gick ut innan inloggning. Försök igen.';
+	@override String get pinExpired => 'Koden gick ut innan inloggning. Försök igen.';
 	@override String get duplicatePlexAccount => 'Redan inloggad på Plex. Logga ut för att byta konto.';
 	@override String get failedToRegisterAccount => 'Kunde inte registrera kontot';
 	@override String get enterJellyfinUrlError => 'Ange URL till din Jellyfin-server';
@@ -3737,7 +3737,7 @@ extension on TranslationsSv {
 			'addServer.signInFailed' => 'Inloggning misslyckades',
 			'addServer.quickConnectFailed' => 'Quick Connect misslyckades',
 			'addServer.addPlexTitle' => 'Logga in med Plex',
-			'addServer.pinExpired' => 'PIN-koden gick ut innan inloggning. Försök igen.',
+			'addServer.pinExpired' => 'Koden gick ut innan inloggning. Försök igen.',
 			'addServer.duplicatePlexAccount' => 'Redan inloggad på Plex. Logga ut för att byta konto.',
 			'addServer.failedToRegisterAccount' => 'Kunde inte registrera kontot',
 			'addServer.enterJellyfinUrlError' => 'Ange URL till din Jellyfin-server',

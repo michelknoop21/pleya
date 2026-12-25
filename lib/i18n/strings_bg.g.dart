@@ -1695,7 +1695,7 @@ class _TranslationsAddServerBg extends TranslationsAddServerEn {
 	@override String get signInFailed => 'Входът е неуспешен';
 	@override String get quickConnectFailed => 'Quick Connect е неуспешен';
 	@override String get addPlexTitle => 'Вход с Plex';
-	@override String get pinExpired => 'PIN-ът изтече преди вход. Моля, опитайте отново.';
+	@override String get pinExpired => 'Кодът изтече преди вход. Моля, опитайте отново.';
 	@override String get duplicatePlexAccount => 'Вече сте влезли в Plex. Излезте, за да смените акаунта.';
 	@override String get failedToRegisterAccount => 'Неуспешна регистрация на акаунт';
 	@override String get enterJellyfinUrlError => 'Въведете URL адреса на вашия Jellyfin сървър';
@@ -3737,7 +3737,7 @@ extension on TranslationsBg {
 			'addServer.signInFailed' => 'Входът е неуспешен',
 			'addServer.quickConnectFailed' => 'Quick Connect е неуспешен',
 			'addServer.addPlexTitle' => 'Вход с Plex',
-			'addServer.pinExpired' => 'PIN-ът изтече преди вход. Моля, опитайте отново.',
+			'addServer.pinExpired' => 'Кодът изтече преди вход. Моля, опитайте отново.',
 			'addServer.duplicatePlexAccount' => 'Вече сте влезли в Plex. Излезте, за да смените акаунта.',
 			'addServer.failedToRegisterAccount' => 'Неуспешна регистрация на акаунт',
 			'addServer.enterJellyfinUrlError' => 'Въведете URL адреса на вашия Jellyfin сървър',

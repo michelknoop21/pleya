@@ -1437,7 +1437,7 @@
     "signInFailed": "Не удалось войти",
     "quickConnectFailed": "Quick Connect не удался",
     "addPlexTitle": "Войти через Plex",
-    "pinExpired": "Срок действия PIN истёк до входа. Попробуйте снова.",
+    "pinExpired": "Срок действия кода истёк до входа. Попробуйте снова.",
     "duplicatePlexAccount": "В Plex уже выполнен вход. Выйдите, чтобы сменить аккаунт.",
     "failedToRegisterAccount": "Не удалось зарегистрировать учётную запись",
     "enterJellyfinUrlError": "Введите URL вашего сервера Jellyfin",

@@ -1437,7 +1437,7 @@
     "signInFailed": "Pålogging mislyktes",
     "quickConnectFailed": "Quick Connect mislyktes",
     "addPlexTitle": "Logg på med Plex",
-    "pinExpired": "PIN-koden gikk ut før pålogging. Prøv igjen.",
+    "pinExpired": "Koden gikk ut før pålogging. Prøv igjen.",
     "duplicatePlexAccount": "Allerede logget inn på Plex. Logg ut for å bytte konto.",
     "failedToRegisterAccount": "Kunne ikke registrere kontoen",
     "enterJellyfinUrlError": "Oppgi URL-en til Jellyfin-serveren din",

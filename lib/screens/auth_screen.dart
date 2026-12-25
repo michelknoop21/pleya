@@ -279,6 +279,7 @@ class _AuthScreenState extends State<AuthScreen> {
   Widget _buildTvAuthScreen() {
     // Read here: the last sign-out can run while this screen is being disposed.
     final connections = context.read<ConnectionRegistry?>();
+    final plexHome = context.read<PlexHomeService?>();
     return Focus(
       canRequestFocus: false,
       onKeyEvent: (_, event) => handleBackKeyNavigation(context, event),
@@ -293,7 +294,11 @@ class _AuthScreenState extends State<AuthScreen> {
           onSwitchToJellyfin: _connectToJellyfin,
           mayHoldAccount: connections == null
               ? null
-              : (token, accountUuid) => connections.mayHoldPlexAccount(token: token, accountUuid: accountUuid),
+              : (token, accountUuid) => connections.mayHoldPlexAccount(
+                  token: token,
+                  accountUuid: accountUuid,
+                  homeUserUuids: plexHome?.userUuids ?? const {},
+                ),
           authServiceFactory: widget.plexPinAuthServiceFactory,
           pollTimeout: widget.plexPollTimeout,
           shellBuilder: (context, scope) {

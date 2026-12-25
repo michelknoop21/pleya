@@ -222,18 +222,27 @@ void main() {
     });
   });
 
-  test('mayHoldPlexAccount says yes to the account itself and to every doubt', () async {
-    expect(await registry.mayHoldPlexAccount(token: 'new', accountUuid: 'u1'), isFalse);
-    expect(await registry.mayHoldPlexAccount(token: 'new'), isFalse, reason: 'nothing stored to lose');
+  test('mayHoldPlexAccount says yes to the account itself, its Home members and every doubt', () async {
+    var home = <String, Set<String>>{};
+    Future<bool> mayHold(String? uuid, {String token = 'new'}) =>
+        registry.mayHoldPlexAccount(token: token, accountUuid: uuid, homeUserUuids: home);
+
+    expect(await mayHold('u1'), isFalse);
+    expect(await mayHold(null), isFalse, reason: 'nothing stored to lose');
 
     await registry.upsert(_jellyfin());
-    expect(await registry.mayHoldPlexAccount(token: 'new'), isFalse);
+    expect(await mayHold(null), isFalse);
 
     await registry.upsert(_plex(id: 'plex.u1'));
-    expect(await registry.mayHoldPlexAccount(token: 'new', accountUuid: 'u1'), isTrue);
-    expect(await registry.mayHoldPlexAccount(token: 'new', accountUuid: 'u2'), isFalse);
-    expect(await registry.mayHoldPlexAccount(token: 'tok-plex.u1', accountUuid: 'u2'), isTrue);
-    expect(await registry.mayHoldPlexAccount(token: 'new'), isTrue, reason: 'it could be u1');
+    expect(await mayHold('u2'), isTrue, reason: 'who is in this Home is not known yet');
+    home = {
+      'plex.u1': {'u1', 'member'},
+    };
+    expect(await mayHold('u1'), isTrue);
+    expect(await mayHold('member'), isTrue);
+    expect(await mayHold('u2'), isFalse);
+    expect(await mayHold('u2', token: 'tok-plex.u1'), isTrue);
+    expect(await mayHold(null), isTrue, reason: 'it could be u1');
 
     // Saved without a uuid: keyed on the client identifier instead.
     await registry.upsert(
@@ -246,6 +255,7 @@ void main() {
         createdAt: DateTime(2026),
       ),
     );
-    expect(await registry.mayHoldPlexAccount(token: 'new', accountUuid: 'u2'), isTrue);
+    home['plex.client'] = {};
+    expect(await mayHold('u2'), isTrue);
   });
 }

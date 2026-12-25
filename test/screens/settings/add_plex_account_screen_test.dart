@@ -183,7 +183,7 @@ void main() {
           expect(find.textContaining('Sanne'), findsOneWidget);
           expect(onScreen(find.text(t.auth.confirmAccountContinue)), isTrue);
           expect(onScreen(find.text(t.auth.otherAccount)), isTrue);
-          expect(FocusManager.instance.primaryFocus?.debugLabel, 'plexOtherAccount');
+          expect(FocusManager.instance.primaryFocus?.debugLabel, 'plexContinue');
           await picture('bevestigen');
           expect(asked('/resources'), isEmpty);
           await tester.sendKeyDownEvent(LogicalKeyboardKey.escape);
@@ -200,8 +200,6 @@ void main() {
           open();
           await settle();
           await tester.pump(const Duration(milliseconds: 700));
-          await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
-          await settle();
           await tester.sendKeyEvent(LogicalKeyboardKey.select);
           await settle();
           expect(asked('/resources'), isNotEmpty);

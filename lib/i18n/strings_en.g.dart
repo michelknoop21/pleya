@@ -5869,8 +5869,8 @@ class TranslationsAddServerEn {
 	/// en: 'Sign in with Plex'
 	String get addPlexTitle => 'Sign in with Plex';
 
-	/// en: 'PIN expired before sign-in. Please try again.'
-	String get pinExpired => 'PIN expired before sign-in. Please try again.';
+	/// en: 'The code expired before sign-in. Please try again.'
+	String get pinExpired => 'The code expired before sign-in. Please try again.';
 
 	/// en: 'Already signed in to Plex. Sign out to switch accounts.'
 	String get duplicatePlexAccount => 'Already signed in to Plex. Sign out to switch accounts.';
@@ -13000,7 +13000,7 @@ extension on Translations {
 			'addServer.signInFailed' => 'Sign-in failed',
 			'addServer.quickConnectFailed' => 'Quick Connect failed',
 			'addServer.addPlexTitle' => 'Sign in with Plex',
-			'addServer.pinExpired' => 'PIN expired before sign-in. Please try again.',
+			'addServer.pinExpired' => 'The code expired before sign-in. Please try again.',
 			'addServer.duplicatePlexAccount' => 'Already signed in to Plex. Sign out to switch accounts.',
 			'addServer.failedToRegisterAccount' => 'Failed to register account',
 			'addServer.enterJellyfinUrlError' => 'Enter your Jellyfin server URL',

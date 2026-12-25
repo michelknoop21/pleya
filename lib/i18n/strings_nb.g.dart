@@ -1695,7 +1695,7 @@ class _TranslationsAddServerNb extends TranslationsAddServerEn {
 	@override String get signInFailed => 'Pålogging mislyktes';
 	@override String get quickConnectFailed => 'Quick Connect mislyktes';
 	@override String get addPlexTitle => 'Logg på med Plex';
-	@override String get pinExpired => 'PIN-koden gikk ut før pålogging. Prøv igjen.';
+	@override String get pinExpired => 'Koden gikk ut før pålogging. Prøv igjen.';
 	@override String get duplicatePlexAccount => 'Allerede logget inn på Plex. Logg ut for å bytte konto.';
 	@override String get failedToRegisterAccount => 'Kunne ikke registrere kontoen';
 	@override String get enterJellyfinUrlError => 'Oppgi URL-en til Jellyfin-serveren din';
@@ -3737,7 +3737,7 @@ extension on TranslationsNb {
 			'addServer.signInFailed' => 'Pålogging mislyktes',
 			'addServer.quickConnectFailed' => 'Quick Connect mislyktes',
 			'addServer.addPlexTitle' => 'Logg på med Plex',
-			'addServer.pinExpired' => 'PIN-koden gikk ut før pålogging. Prøv igjen.',
+			'addServer.pinExpired' => 'Koden gikk ut før pålogging. Prøv igjen.',
 			'addServer.duplicatePlexAccount' => 'Allerede logget inn på Plex. Logg ut for å bytte konto.',
 			'addServer.failedToRegisterAccount' => 'Kunne ikke registrere kontoen',
 			'addServer.enterJellyfinUrlError' => 'Oppgi URL-en til Jellyfin-serveren din',

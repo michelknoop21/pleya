@@ -1437,7 +1437,7 @@
     "signInFailed": "サインインに失敗しました",
     "quickConnectFailed": "Quick Connectに失敗しました",
     "addPlexTitle": "Plexでサインイン",
-    "pinExpired": "サインイン前にPINの有効期限が切れました。もう一度お試しください。",
+    "pinExpired": "サインイン前にコードの有効期限が切れました。もう一度お試しください。",
     "duplicatePlexAccount": "すでにPlexにサインインしています。アカウントを切り替えるにはサインアウトしてください。",
     "failedToRegisterAccount": "アカウントの登録に失敗しました",
     "enterJellyfinUrlError": "JellyfinサーバーのURLを入力してください",

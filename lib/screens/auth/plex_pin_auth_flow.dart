@@ -165,6 +165,10 @@ class _PendingSignIn {
   /// Who it is, once plex.tv has said so.
   PlexAccountIdentity? identity;
 
+  /// Continue was pressed; the token is still here while an earlier sign-out
+  /// finishes.
+  bool confirmed = false;
+
   bool get isOpen => _token != null;
 
   String get token => _token!;
@@ -182,10 +186,12 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> with WidgetsBindingOb
   /// code beside it.
   static const _tvQrSize = 160.0;
 
-  /// How long the question ignores presses after it appears. It replaces a
-  /// screen that also had a button under the remote, without the viewer asking
-  /// for it, so a press or the second half of a double press may be meant for
-  /// what was there before.
+  /// How long the remote's OK must have been quiet before it can answer the
+  /// question. The question replaces a screen that also had a button under the
+  /// remote, without the viewer asking for it, so a press or the second half
+  /// of a double press may be meant for what was there before. Counted from
+  /// the frame that shows the question, and again after every OK that comes
+  /// too early: see [_guardQuestion].
   static const _confirmGuard = Duration(milliseconds: 700);
 
   PlexAuthService? _authService;
@@ -199,10 +205,11 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> with WidgetsBindingOb
   _PendingSignIn? _pending;
   bool _confirmArmed = false;
   Timer? _confirmGuardTimer;
-  final _otherAccountFocus = FocusNode(debugLabel: 'plexOtherAccount');
+  final _continueFocus = FocusNode(debugLabel: 'plexContinue');
 
-  /// The sign-out of the last dropped token, while it runs. Never fails.
-  Future<void>? _signingOut;
+  /// The sign-outs of dropped tokens, while they run. Never fails. Shared,
+  /// because the next sign-in may be on another screen than the last one.
+  static Future<void>? _signingOut;
   int _attemptId = 0;
   String? _errorMessage;
 
@@ -258,7 +265,7 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> with WidgetsBindingOb
     WidgetsBinding.instance.removeObserver(this);
     _attemptId++;
     _confirmGuardTimer?.cancel();
-    _otherAccountFocus.dispose();
+    _continueFocus.dispose();
     _dropPending();
     final service = _authService;
     if (_signingOut case final signingOut? when service != null) {
@@ -269,12 +276,17 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> with WidgetsBindingOb
     super.dispose();
   }
 
-  /// Leaving the app is an answer too: nobody comes back later to an account
-  /// that has been waiting on the television. `paused` only, because a return
-  /// passes through `hidden` again.
+  /// Leaving the app is an answer to an open question: nobody comes back later
+  /// to an account that has been waiting on the television. `paused` only,
+  /// because a return passes through `hidden` again. A code that is still open
+  /// stays open, so the question can also arrive while the app is away; it then
+  /// starts listening only after the return.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused && _pending?.isOpen == true) _cancelConfirmation();
+    final pending = _pending;
+    if (pending == null || !pending.isOpen || pending.confirmed) return;
+    if (state == AppLifecycleState.paused) _cancelConfirmation();
+    if (state == AppLifecycleState.resumed && pending.identity != null) _askInNextFrame();
   }
 
   /// Forgets an account that was not confirmed.
@@ -289,6 +301,7 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> with WidgetsBindingOb
   }
 
   void _signOut(PlexAuthService service, String token, String? accountUuid) {
+    LogRedactionManager.registerToken(token);
     final mayHold = widget.mayHoldAccount;
     Future<void> run() async {
       try {
@@ -456,18 +469,53 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> with WidgetsBindingOb
     }
 
     setState(() => pending.identity = identity);
-    _confirmGuardTimer = Timer(_confirmGuard, () => _confirmArmed = true);
-    // On Other account, not on Continue: an OK pressed without reading costs a
-    // new code here, and there it would save a stranger's account.
+    // On Continue: signing in costs one OK more than it did. What keeps a
+    // blind OK from accepting a stranger's account is the guard.
+    _askInNextFrame(focus: true);
+  }
+
+  /// Lets the question listen only once it is on screen: a slow television can
+  /// draw it long after the state changed.
+  void _askInNextFrame({bool focus = false}) {
+    final attemptId = _attemptId;
+    _confirmGuardTimer?.cancel();
+    _confirmGuardTimer = null;
+    _confirmArmed = false;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_isCurrentAttempt(attemptId)) _otherAccountFocus.requestFocus();
+      if (!_isCurrentAttempt(attemptId) || _pending?.isOpen != true) return;
+      if (focus) _continueFocus.requestFocus();
+      _guardQuestion();
     });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  void _guardQuestion() {
+    _confirmGuardTimer?.cancel();
+    _confirmGuardTimer = Timer(_confirmGuard, () => _confirmArmed = true);
+  }
+
+  /// Whether an OK is an answer. One that comes too early starts the wait
+  /// again, so tapping on through the previous screen never becomes one, and
+  /// the first OK after a short rest always does.
+  bool _mayAnswer() {
+    if (_pending?.isOpen != true) return false;
+    if (_confirmArmed) return true;
+    // Null until the question has been drawn; the frame starts the wait then.
+    if (_confirmGuardTimer != null) _guardQuestion();
+    return false;
   }
 
   Future<void> _confirmAccount() async {
     final pending = _pending;
-    if (!_confirmArmed || pending == null || !pending.isOpen) return;
+    if (pending == null || pending.confirmed || !_mayAnswer()) return;
     final attemptId = _attemptId;
+    setState(() => pending.confirmed = true);
+    // A code given up just now may have been claimed with this same account:
+    // its sign-out must not land after this sign-in.
+    if (_signingOut case final signingOut?) {
+      await signingOut;
+      if (!_isCurrentAttempt(attemptId)) return;
+    }
     final token = pending.take();
     setState(() {});
     try {
@@ -478,7 +526,7 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> with WidgetsBindingOb
   }
 
   void _refuseAccount() {
-    if (!_confirmArmed || _pending?.isOpen != true) return;
+    if (!_mayAnswer()) return;
     unawaited(_start(useQr: _useQr));
   }
 
@@ -770,17 +818,16 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> with WidgetsBindingOb
               // letterSpacing adds a trailing gap after the last glyph;
               // matching left padding keeps the code optically centered.
               padding: const EdgeInsets.only(left: 12),
-              // On screen only: whoever dumps the semantics tree for a bug
-              // report must not hand over an open code.
-              child: ExcludeSemantics(
-                child: Text(
-                  linkCode,
-                  maxLines: 1,
-                  style: theme.textTheme.displayLarge?.copyWith(
-                    fontFamily: 'monospace',
-                    fontWeight: .bold,
-                    letterSpacing: 12,
-                  ),
+              // Read out one character at a time, not as a word. Nothing in
+              // the app copies the semantics tree to a log or to automation.
+              child: Text(
+                linkCode,
+                semanticsLabel: linkCode.split('').join(' '),
+                maxLines: 1,
+                style: theme.textTheme.displayLarge?.copyWith(
+                  fontFamily: 'monospace',
+                  fontWeight: .bold,
+                  letterSpacing: 12,
                 ),
               ),
             ),
@@ -840,7 +887,7 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> with WidgetsBindingOb
           ),
         ],
         const SizedBox(height: 12),
-        if (open)
+        if (open && _pending?.confirmed != true)
           Text(
             t.auth.confirmAccountHint,
             textAlign: TextAlign.center,
@@ -879,6 +926,7 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> with WidgetsBindingOb
           id: AutomationIds.authConfirm,
           role: 'button',
           child: FocusableButton(
+            focusNode: _continueFocus,
             onPressed: open ? _confirmAccount : null,
             child: FilledButton(
               onPressed: open ? _confirmAccount : null,
@@ -892,11 +940,10 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> with WidgetsBindingOb
           id: AutomationIds.authOtherAccount,
           role: 'button',
           child: FocusableButton(
-            focusNode: _otherAccountFocus,
             onPressed: open ? _refuseAccount : null,
             child: OutlinedButton(
               onPressed: open ? _refuseAccount : null,
-              // The focus starts here: the default red label is too dark for that.
+              // The default red label is too dark on a television.
               style: OutlinedButton.styleFrom(
                 foregroundColor: theme.colorScheme.onSurface,
                 padding: const EdgeInsets.symmetric(vertical: 14),
@@ -916,7 +963,11 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> with WidgetsBindingOb
       onPressed: _retry,
       child: OutlinedButton(
         onPressed: _retry,
-        style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 24)),
+        style: OutlinedButton.styleFrom(
+          // The default red label is too dark on a television.
+          foregroundColor: PlatformDetector.isTV() ? Theme.of(context).colorScheme.onSurface : null,
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 24),
+        ),
         child: Text(t.common.retry),
       ),
     ),

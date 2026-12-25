@@ -1915,7 +1915,7 @@
     "signInFailed": "Inloggen mislukt",
     "quickConnectFailed": "Quick Connect mislukt",
     "addPlexTitle": "Inloggen met Plex",
-    "pinExpired": "PIN verlopen vóór inloggen. Probeer opnieuw.",
+    "pinExpired": "De code is verlopen vóór het inloggen. Probeer het opnieuw.",
     "duplicatePlexAccount": "Al aangemeld bij Plex. Meld je af om van account te wisselen.",
     "failedToRegisterAccount": "Account registreren mislukt",
     "enterJellyfinUrlError": "Voer de URL van je Jellyfin-server in",

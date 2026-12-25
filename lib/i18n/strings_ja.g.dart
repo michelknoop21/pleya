@@ -1695,7 +1695,7 @@ class _TranslationsAddServerJa extends TranslationsAddServerEn {
 	@override String get signInFailed => 'サインインに失敗しました';
 	@override String get quickConnectFailed => 'Quick Connectに失敗しました';
 	@override String get addPlexTitle => 'Plexでサインイン';
-	@override String get pinExpired => 'サインイン前にPINの有効期限が切れました。もう一度お試しください。';
+	@override String get pinExpired => 'サインイン前にコードの有効期限が切れました。もう一度お試しください。';
 	@override String get duplicatePlexAccount => 'すでにPlexにサインインしています。アカウントを切り替えるにはサインアウトしてください。';
 	@override String get failedToRegisterAccount => 'アカウントの登録に失敗しました';
 	@override String get enterJellyfinUrlError => 'JellyfinサーバーのURLを入力してください';
@@ -3737,7 +3737,7 @@ extension on TranslationsJa {
 			'addServer.signInFailed' => 'サインインに失敗しました',
 			'addServer.quickConnectFailed' => 'Quick Connectに失敗しました',
 			'addServer.addPlexTitle' => 'Plexでサインイン',
-			'addServer.pinExpired' => 'サインイン前にPINの有効期限が切れました。もう一度お試しください。',
+			'addServer.pinExpired' => 'サインイン前にコードの有効期限が切れました。もう一度お試しください。',
 			'addServer.duplicatePlexAccount' => 'すでにPlexにサインインしています。アカウントを切り替えるにはサインアウトしてください。',
 			'addServer.failedToRegisterAccount' => 'アカウントの登録に失敗しました',
 			'addServer.enterJellyfinUrlError' => 'JellyfinサーバーのURLを入力してください',

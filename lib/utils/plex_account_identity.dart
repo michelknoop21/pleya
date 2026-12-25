@@ -42,6 +42,9 @@ class PlexAccountIdentity {
   /// Control, format (bidi, zero-width), surrogate, private and unassigned
   /// characters, plus the letters that draw nothing.
   static final _invisible = RegExp('[\\p{C}\\u115F\\u1160\\u2800\\u3164\\uFFA0]', unicode: true);
+
+  /// Marks alone, such as a variation selector, may draw nothing at all.
+  static final _visible = RegExp(r'[\p{L}\p{N}\p{P}\p{S}]', unicode: true);
   static final _whitespace = RegExp(r'[\s\p{Z}]+', unicode: true);
 
   /// Marks stacked on one letter, past what any language needs.
@@ -62,7 +65,7 @@ class PlexAccountIdentity {
         .replaceAllMapped(_stackedMarks, (m) => m.group(1)!)
         .replaceAllMapped(_address, (m) => maskEmail(m.group(0)) ?? _dots)
         .trim();
-    if (line.isEmpty) return null;
+    if (!_visible.hasMatch(line)) return null;
     final runes = line.runes;
     if (runes.length <= maxNameLength) return line;
     return '${String.fromCharCodes(runes.take(maxNameLength - 1)).trimRight()}…';

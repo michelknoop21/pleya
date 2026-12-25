@@ -44,6 +44,11 @@ class PlexHomeService {
   /// Snapshot of the current cache (immutable view).
   Map<String, List<PlexHomeUser>> get current => Map.unmodifiable(_byConnection);
 
+  /// The uuids in [current]. A connection without a known list is absent.
+  Map<String, Set<String>> get userUuids => {
+    for (final MapEntry(:key, :value) in _byConnection.entries) key: {for (final user in value) user.uuid},
+  };
+
   /// Emits the current snapshot immediately on subscribe, then forwards
   /// every change from [_controller]. Without the seed emission, late
   /// subscribers (e.g. the profiles management screen, which mounts long

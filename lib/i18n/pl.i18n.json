@@ -1437,7 +1437,7 @@
     "signInFailed": "Logowanie nie powiodło się",
     "quickConnectFailed": "Quick Connect nie powiodło się",
     "addPlexTitle": "Zaloguj się przez Plex",
-    "pinExpired": "PIN wygasł przed zalogowaniem. Spróbuj ponownie.",
+    "pinExpired": "Kod wygasł przed zalogowaniem. Spróbuj ponownie.",
     "duplicatePlexAccount": "Już zalogowano do Plex. Wyloguj się, aby zmienić konto.",
     "failedToRegisterAccount": "Nie udało się zarejestrować konta",
     "enterJellyfinUrlError": "Podaj URL serwera Jellyfin",

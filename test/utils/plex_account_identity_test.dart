@@ -29,7 +29,19 @@ void main() {
     });
 
     test('nothing left of it: no identity at all', () {
-      for (final empty in [null, '', '   ', '\u200b\u202e', '\u3164\uffa0', 7, <String>[]]) {
+      for (final empty in [
+        null,
+        '',
+        '   ',
+        '\u200b\u202e',
+        '\u3164\uffa0',
+        '\u034f',
+        '\ufe0f\u180b',
+        '\u17b4',
+        '\u0301',
+        7,
+        <String>[],
+      ]) {
         expect(name(empty), isNull, reason: '$empty');
       }
     });

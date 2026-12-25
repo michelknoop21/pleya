@@ -2182,7 +2182,7 @@
     "signInFailed": "Sign-in failed",
     "quickConnectFailed": "Quick Connect failed",
     "addPlexTitle": "Sign in with Plex",
-    "pinExpired": "PIN expired before sign-in. Please try again.",
+    "pinExpired": "The code expired before sign-in. Please try again.",
     "duplicatePlexAccount": "Already signed in to Plex. Sign out to switch accounts.",
     "failedToRegisterAccount": "Failed to register account",
     "enterJellyfinUrlError": "Enter your Jellyfin server URL",

@@ -22,6 +22,7 @@ import 'package:pleya/connection/connection_registry.dart';
 import 'package:pleya/database/app_database.dart';
 import 'package:pleya/focus/input_mode_tracker.dart';
 import 'package:pleya/i18n/strings.g.dart';
+import 'package:pleya/models/plex/plex_home_user.dart';
 import 'package:pleya/profiles/plex_home_service.dart';
 import 'package:pleya/profiles/profile_connection_registry.dart';
 import 'package:pleya/screens/auth_screen.dart';
@@ -32,6 +33,7 @@ import 'package:pleya/services/storage_service.dart';
 import 'package:pleya/theme/mono_theme.dart';
 import 'package:pleya/theme/mono_tokens.dart';
 import 'package:pleya/utils/app_logger.dart';
+import 'package:pleya/utils/log_redaction_manager.dart';
 import 'package:pleya/utils/media_server_http_client.dart';
 import 'package:pleya/utils/platform_detector.dart';
 import 'package:provider/provider.dart';
@@ -81,6 +83,9 @@ class _Plex {
   int services = 0;
   Object? expiresIn;
   int signOutStatus = 204;
+
+  /// The answer to the sign-out, held back.
+  Completer<http.Response>? signOut;
   final requests = <http.Request>[];
 
   Iterable<http.Request> get _created => requests.where((r) => r.method == 'POST');
@@ -110,7 +115,7 @@ class _Plex {
       http: MediaServerHttpClient(
         client: MockClient((request) async {
           requests.add(request);
-          if (request.method == 'DELETE') return http.Response('', signOutStatus);
+          if (request.method == 'DELETE') return signOut?.future ?? http.Response('', signOutStatus);
           if (request.method == 'POST') {
             if (pin case final wait?) return wait.future;
             return pinStatus == 200 ? okPin : _json({}, pinStatus);
@@ -144,11 +149,14 @@ void main() {
     await LocaleSettings.setLocale(AppLocale.de);
   });
   setUp(() {
+    LogRedactionManager.clearTrackedValues();
     resetSharedPreferencesForTest();
     LocaleSettings.setLocaleSync(AppLocale.en);
   });
 
   late ConnectionRegistry connections;
+  late PlexHomeService plexHome;
+  var homeUsers = const <PlexHomeUser>[];
 
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 6; i++) {
@@ -176,11 +184,11 @@ void main() {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     connections = ConnectionRegistry(db);
     final storage = await tester.runAsync(StorageService.getInstance);
-    final plexHome = PlexHomeService(
+    plexHome = PlexHomeService(
       connections: connections,
       profileConnections: ProfileConnectionRegistry(db),
       storage: storage!,
-      plexHomeUserFetcher: (_) async => const [],
+      plexHomeUserFetcher: (_) async => homeUsers,
     );
     addTearDown(() async {
       await plexHome.dispose();
@@ -270,9 +278,33 @@ void main() {
   Future<void> answer(WidgetTester tester, String button) async {
     expect(panel(tester), TvAuthPanelState.confirming);
     await tester.pump(const Duration(milliseconds: 700));
-    if (focused() != button) await press(tester, LogicalKeyboardKey.arrowUp);
+    if (focused() != button) await press(tester, LogicalKeyboardKey.arrowDown);
     expect(focused(), button);
     await press(tester, LogicalKeyboardKey.select);
+  }
+
+  void lifecycle(WidgetTester tester, List<AppLifecycleState> states) =>
+      states.forEach(tester.binding.handleAppLifecycleStateChanged);
+
+  /// The first frame that shows the question, before its wait is over.
+  Future<_Plex> question(WidgetTester tester, _Tv tv) async {
+    final plex = _Plex()
+      ..token = _token
+      ..identity = Completer();
+    await pumpAuth(tester, tv, plex);
+    await press(tester, LogicalKeyboardKey.select);
+    plex.identity!.complete(_Plex._json(plex.account));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    return plex;
+  }
+
+  void expectUnanswered(WidgetTester tester, _Plex plex) {
+    expect(panel(tester), TvAuthPanelState.confirming);
+    expect(find.text(t.auth.signingIn), findsNothing);
+    expect(plex.pins, 1);
+    expect(plex.signedOut, isEmpty);
+    expect(plex.requests.where((r) => r.url.path.endsWith('/resources')), isEmpty);
   }
 
   Future<List<Connection>> saved(WidgetTester tester) async => (await tester.runAsync(connections.list))!;
@@ -631,19 +663,24 @@ void main() {
         }
       });
 
-      testWidgets('the token is never on screen, the code never in a dump', (tester) async {
+      testWidgets('the token is never on screen, the code is read out but never handed to automation', (tester) async {
         final semantics = tester.ensureSemantics();
         for (final state in TvAuthPanelState.values) {
           final plex = await reach(tester, tv, state);
           await settle(tester);
           expect(find.textContaining(_token, findRichText: true), findsNothing);
+          final spoken = tester.binding.renderViews.first.debugSemantics!.toStringDeep();
+          final spelled = _code.split('').join(' ');
+          expect(spoken, state == TvAuthPanelState.qr ? contains(spelled) : isNot(contains(spelled)));
+          expect(spoken, isNot(contains(_token)), reason: state.name);
+          expect(spoken, isNot(contains(_code)), reason: 'a word, not characters');
           for (final dump in [
-            tester.binding.renderViews.first.debugSemantics!.toStringDeep(),
             for (final node in tester.widgetList<AutomationNode>(find.byType(AutomationNode)))
-              '${node.id} ${node.instance} ${node.role} ${node.state?.call()}',
+              '${node.id} ${node.instance} ${node.role} ${node.label} ${node.focusNode?.debugLabel} ${node.state?.call()}',
           ]) {
             expect(dump, isNot(contains(_token)), reason: state.name);
             expect(dump, isNot(contains(_code)), reason: state.name);
+            expect(dump, isNot(contains(spelled)), reason: state.name);
           }
           expect(plex.requests.map((r) => '${r.url}'), everyElement(isNot(contains(_token))));
           await finish(tester);
@@ -663,7 +700,7 @@ void main() {
         expect(log, contains('/api/v2/pins/[REDACTED]'), reason: 'the request itself is worth a line');
         expect(log, contains('sign-out of an unconfirmed account failed'));
         expect(log, isNot(matches(RegExp(r'pins/\d'))));
-        for (final secret in [_code, 'N002', _token, 'Sanne', _email]) {
+        for (final secret in [_code, 'N002', _code.split('').join(' '), _token, 'Sanne', _email]) {
           expect(log, isNot(contains(secret)));
         }
         await finish(tester);
@@ -689,18 +726,113 @@ void main() {
         expect(plex.signedOut, isEmpty);
       });
 
-      testWidgets('presses meant for the previous panel answer nothing', (tester) async {
-        final plex = await reach(tester, tv, TvAuthPanelState.confirming);
-        expect(focused(), t.auth.otherAccount, reason: 'a blind OK must not accept');
+      testWidgets('presses meant for the previous panel answer nothing, on either button', (tester) async {
+        for (final button in [t.auth.confirmAccountContinue, t.auth.otherAccount]) {
+          final plex = await question(tester, tv);
+          expect(focused(), t.auth.confirmAccountContinue, reason: 'one OK is enough');
+          if (button == t.auth.otherAccount) await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+          await tester.pump();
+          expect(focused(), button);
+          // Tapping on, five times a second, for longer than the wait.
+          for (var i = 0; i < 10; i++) {
+            await tester.sendKeyEvent(LogicalKeyboardKey.select);
+            await tester.pump(const Duration(milliseconds: 200));
+          }
+          expectUnanswered(tester, plex);
+          // Nobody gets stuck: after a short rest the next OK counts.
+          await tester.pump(const Duration(milliseconds: 500));
+          plex.token = null;
+          await press(tester, LogicalKeyboardKey.select);
+          expect(panel(tester), isNot(TvAuthPanelState.confirming), reason: button);
+          await finish(tester);
+        }
+      });
+
+      testWidgets('calm tapping gets through by itself, at the second OK', (tester) async {
+        final plex = await question(tester, tv);
         await tester.sendKeyEvent(LogicalKeyboardKey.select);
-        await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
-        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expectUnanswered(tester, plex);
+        await press(tester, LogicalKeyboardKey.select);
+        expect(panel(tester), isNot(TvAuthPanelState.confirming));
+        expect(plex.requests.where((r) => r.url.path.endsWith('/resources')), hasLength(1));
+        await finish(tester);
+      });
+
+      testWidgets('a slow television: the wait starts at the frame that shows the question', (tester) async {
+        final plex = _Plex()
+          ..token = _token
+          ..identity = Completer();
+        await pumpAuth(tester, tv, plex);
+        await press(tester, LogicalKeyboardKey.select);
+        plex.identity!.complete(_Plex._json(plex.account));
+        // One frame that takes 800 ms.
+        await tester.pump(const Duration(milliseconds: 800));
+        await tester.pump(Duration.zero);
         expect(focused(), t.auth.confirmAccountContinue);
         await tester.sendKeyEvent(LogicalKeyboardKey.select);
-        await tester.pump();
-        expect(panel(tester), TvAuthPanelState.confirming);
-        expect(plex.pins, 1);
-        expect(plex.requests.where((r) => r.url.path.endsWith('/resources')), isEmpty);
+        await settle(tester);
+        expectUnanswered(tester, plex);
+        await answer(tester, t.auth.confirmAccountContinue);
+        expect(panel(tester), isNot(TvAuthPanelState.confirming));
+        await finish(tester);
+      });
+
+      testWidgets('a question that arrived while the app was away or covered waits for the return', (tester) async {
+        const away = [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused];
+        const back = [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed];
+        // Covered by a system panel, the app keeps drawing: only the return
+        // itself can tell that nobody saw the question.
+        for (final (leave, comeBack) in [
+          (away, back),
+          (const [AppLifecycleState.inactive], const [AppLifecycleState.resumed]),
+        ]) {
+          final plex = _Plex();
+          await pumpAuth(tester, tv, plex);
+          await press(tester, LogicalKeyboardKey.select);
+          lifecycle(tester, leave);
+          plex.token = _token;
+          for (var i = 0; i < 8; i++) {
+            await tester.pump(const Duration(seconds: 1));
+          }
+          lifecycle(tester, comeBack);
+          await tester.pump();
+          await tester.pump();
+          expect(panel(tester), TvAuthPanelState.confirming);
+          await tester.sendKeyEvent(LogicalKeyboardKey.select);
+          await settle(tester);
+          expectUnanswered(tester, plex);
+          await answer(tester, t.auth.confirmAccountContinue);
+          expect(panel(tester), isNot(TvAuthPanelState.confirming));
+          await finish(tester);
+        }
+      });
+
+      testWidgets('Continue waits for the sign-out of a code given up just before', (tester) async {
+        final poll = Completer<http.Response>();
+        final plex = _Plex()..poll = poll;
+        await pumpAuth(tester, tv, plex);
+        await press(tester, LogicalKeyboardKey.select);
+        await press(tester, LogicalKeyboardKey.arrowRight);
+        plex
+          ..poll = null
+          ..signOut = Completer();
+        await press(tester, LogicalKeyboardKey.select);
+        poll.complete(_Plex._json({'authToken': 'eerste-token'}));
+        await tester.pump(const Duration(milliseconds: 10));
+        plex.token = _token;
+        await tester.pump(const Duration(seconds: 1));
+        await settle(tester);
+        expect(plex.signedOut, ['eerste-token']);
+        await answer(tester, t.auth.confirmAccountContinue);
+        expect(find.text(t.auth.signingIn), findsOneWidget);
+        expect(focused(), isNotNull);
+        Iterable<http.Request> resources() => plex.requests.where((r) => r.url.path.endsWith('/resources'));
+        expect(resources(), isEmpty);
+        plex.signOut!.complete(http.Response('', 204));
+        await settle(tester);
+        expect(resources(), hasLength(1));
+        expect(plex.signedOut, ['eerste-token']);
         await finish(tester);
       });
 
@@ -752,31 +884,40 @@ void main() {
         await finish(tester);
       });
 
-      testWidgets('an account this television already holds is forgotten, not signed out', (tester) async {
-        final plex = _Plex();
-        await pumpAuth(tester, tv, plex);
-        await tester.runAsync(
-          () => connections.upsert(
-            PlexAccountConnection(
+      testWidgets('an account or Home member this television already holds is forgotten, not signed out', (
+        tester,
+      ) async {
+        addTearDown(() => homeUsers = const []);
+        homeUsers = [
+          PlexHomeUser.fromJson({'id': 2, 'uuid': 'member', 'title': 'Bo', 'thumb': ''}),
+        ];
+        for (final (uuid, held) in [('u', true), ('member', true), ('stranger', false)]) {
+          final plex = _Plex();
+          plex.account = {...plex.account, 'uuid': uuid};
+          await pumpAuth(tester, tv, plex);
+          await tester.runAsync(() async {
+            final stored = PlexAccountConnection(
               id: 'plex.u',
               accountToken: 'in-use',
               clientIdentifier: 'test-client',
               accountLabel: 'Sanne',
               servers: const [],
               createdAt: DateTime(2026),
-            ),
-          ),
-        );
-        plex.token = _token;
-        await press(tester, LogicalKeyboardKey.select);
-        plex.token = null;
-        await answer(tester, t.auth.otherAccount);
-        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
-        await settle(tester);
-        expect(plex.signedOut, isEmpty);
-        expect(panel(tester), TvAuthPanelState.qr);
-        expect(plex.pins, 2);
-        await finish(tester);
+            );
+            await connections.upsert(stored);
+            await plexHome.refresh(stored);
+          });
+          plex.token = _token;
+          await press(tester, LogicalKeyboardKey.select);
+          plex.token = null;
+          await answer(tester, t.auth.otherAccount);
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+          await settle(tester);
+          expect(plex.signedOut, held ? isEmpty : [_token], reason: uuid);
+          expect(panel(tester), TvAuthPanelState.qr);
+          expect(plex.pins, 2);
+          await finish(tester);
+        }
       });
 
       testWidgets('Back, Jellyfin, closing and leaving the app all drop the account', (tester) async {
@@ -793,16 +934,14 @@ void main() {
           },
           'close': () async => tester.pumpWidget(const SizedBox.shrink()),
           'background': () async {
-            for (final state in [
+            lifecycle(tester, [
               AppLifecycleState.inactive,
               AppLifecycleState.hidden,
               AppLifecycleState.paused,
               AppLifecycleState.hidden,
               AppLifecycleState.inactive,
               AppLifecycleState.resumed,
-            ]) {
-              tester.binding.handleAppLifecycleStateChanged(state);
-            }
+            ]);
             await settle(tester);
           },
         };
@@ -950,6 +1089,7 @@ void main() {
         expect(panel(tester), TvAuthPanelState.initial);
         expect(plex.signedOut, [_token]);
         expect(await saved(tester), isEmpty);
+        expect(LogRedactionManager.redact('x $_token'), isNot(contains(_token)));
         await finish(tester);
       });
 

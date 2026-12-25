@@ -1695,7 +1695,7 @@ class _TranslationsAddServerKo extends TranslationsAddServerEn {
 	@override String get signInFailed => '로그인 실패';
 	@override String get quickConnectFailed => 'Quick Connect 실패';
 	@override String get addPlexTitle => 'Plex로 로그인';
-	@override String get pinExpired => '로그인 전에 PIN이 만료되었습니다. 다시 시도하세요.';
+	@override String get pinExpired => '로그인 전에 코드가 만료되었습니다. 다시 시도하세요.';
 	@override String get duplicatePlexAccount => '이미 Plex에 로그인되어 있습니다. 계정을 전환하려면 로그아웃하세요.';
 	@override String get failedToRegisterAccount => '계정 등록 실패';
 	@override String get enterJellyfinUrlError => 'Jellyfin 서버 URL을 입력하세요';
@@ -3737,7 +3737,7 @@ extension on TranslationsKo {
 			'addServer.signInFailed' => '로그인 실패',
 			'addServer.quickConnectFailed' => 'Quick Connect 실패',
 			'addServer.addPlexTitle' => 'Plex로 로그인',
-			'addServer.pinExpired' => '로그인 전에 PIN이 만료되었습니다. 다시 시도하세요.',
+			'addServer.pinExpired' => '로그인 전에 코드가 만료되었습니다. 다시 시도하세요.',
 			'addServer.duplicatePlexAccount' => '이미 Plex에 로그인되어 있습니다. 계정을 전환하려면 로그아웃하세요.',
 			'addServer.failedToRegisterAccount' => '계정 등록 실패',
 			'addServer.enterJellyfinUrlError' => 'Jellyfin 서버 URL을 입력하세요',
