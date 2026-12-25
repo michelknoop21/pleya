@@ -11,6 +11,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:pleya/media/external_rating.dart';
 import 'package:pleya/media/library_query.dart';
+import 'package:pleya/media/media_identity.dart';
 import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
 import 'package:pleya/media/unified/canonical_media_identity.dart';
@@ -23,6 +24,7 @@ import 'package:pleya/services/pleya_server_client.dart';
 import 'package:pleya/services/pleya_server_mappers.dart';
 import 'package:pleya/services/unified_catalog/grouping_service.dart';
 import 'package:pleya/services/unified_catalog/identity_resolver.dart';
+import 'package:pleya/exceptions/identity_lookup_exceptions.dart';
 import 'package:pleya/utils/external_ids.dart';
 
 import 'pleya_fake_server.dart';
@@ -226,9 +228,11 @@ void main() {
             server.connection(),
             httpClientFactory: () => MockClient((request) async {
               final response = await server.handle(request);
-              if (!applied || !request.url.path.endsWith('/info')) return response;
+              if (!request.url.path.endsWith('/info')) return response;
               final body = jsonDecode(response.body) as Map<String, dynamic>;
-              (body['capabilities'] as Map)['applied_external_identity'] = true;
+              (body['capabilities'] as Map)
+                ..['external_id_lookup'] = true
+                ..['applied_external_identity'] = applied;
               return http.Response(jsonEncode(body), response.statusCode, headers: response.headers);
             }),
           );
@@ -289,6 +293,26 @@ void main() {
             externalIdsCarriedBy(MediaItem.fromJson(detail.toJson()), allowLegacyPleya: true),
             tmdbOnly,
             reason: 'stored and read back',
+          );
+        });
+
+        test('the lookup by number neither asks by them nor accepts a title on them', () async {
+          final client = await connected();
+          Future<List<MediaItem>> lookUp(ExternalIds ids) =>
+              client.findAllByIdentity(MediaIdentity(kind: MediaKind.movie, title: 'The Matrix', externalIds: ids));
+
+          final found = await lookUp(const ExternalIds(tmdb: 603, imdb: 'tt9999999', tvdb: 1));
+          expect(externalIdsCarriedBy(found.single, allowLegacyPleya: true), const ExternalIds(tmdb: 603));
+
+          // Another film by TMDB number that shares only the copied numbers.
+          // The applied lookup says "cannot tell" where the older one says "no".
+          final wrong = lookUp(const ExternalIds(tmdb: 604, imdb: 'tt0133093', tvdb: 169));
+          await (applied
+              ? expectLater(wrong, throwsA(isA<IdentityLookupUnavailable>()))
+              : expectLater(wrong, completion(isEmpty)));
+          await expectLater(
+            lookUp(const ExternalIds(imdb: 'tt0133093', tvdb: 169)),
+            throwsA(isA<IdentityLookupUnsupported>()),
           );
         });
 
