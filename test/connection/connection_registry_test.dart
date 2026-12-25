@@ -221,4 +221,41 @@ void main() {
       expect(c.accessToken, 'tok-a');
     });
   });
+
+  test('mayHoldPlexAccount says yes to the account itself, its Home members and every doubt', () async {
+    var home = <String, Set<String>>{};
+    Future<bool> mayHold(String? uuid, {String token = 'new'}) =>
+        registry.mayHoldPlexAccount(token: token, accountUuid: uuid, homeUserUuids: home);
+
+    expect(await mayHold('u1'), isFalse);
+    expect(await mayHold(null), isFalse, reason: 'nothing stored to lose');
+
+    await registry.upsert(_jellyfin());
+    expect(await mayHold(null), isFalse);
+
+    await registry.upsert(_plex(id: 'plex.u1'));
+    expect(await mayHold('u2'), isTrue, reason: 'who is in this Home is not known yet');
+    home = {
+      'plex.u1': {'u1', 'member'},
+    };
+    expect(await mayHold('u1'), isTrue);
+    expect(await mayHold('member'), isTrue);
+    expect(await mayHold('u2'), isFalse);
+    expect(await mayHold('u2', token: 'tok-plex.u1'), isTrue);
+    expect(await mayHold(null), isTrue, reason: 'it could be u1');
+
+    // Saved without a uuid: keyed on the client identifier instead.
+    await registry.upsert(
+      PlexAccountConnection(
+        id: 'plex.client',
+        accountToken: 'other',
+        clientIdentifier: 'client',
+        accountLabel: 'Plex',
+        servers: const [],
+        createdAt: DateTime(2026),
+      ),
+    );
+    home['plex.client'] = {};
+    expect(await mayHold('u2'), isTrue);
+  });
 }

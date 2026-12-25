@@ -44,7 +44,7 @@ void main() {
     );
   });
 
-  test('auth exposes one closed five-id domain and only choices are instanceable', () {
+  test('auth exposes one closed seven-id domain and only choices are instanceable', () {
     final authCatalog = AutomationIds.catalog().where((entry) {
       final id = entry['id']! as String;
       return id == AutomationIds.screenAuth || id.startsWith('auth.');
@@ -56,6 +56,8 @@ void main() {
       {'id': AutomationIds.authChoice, 'role': 'button', 'instanceable': true},
       {'id': AutomationIds.authPanel, 'role': 'region', 'instanceable': false},
       {'id': AutomationIds.authRetry, 'role': 'button', 'instanceable': false},
+      {'id': AutomationIds.authConfirm, 'role': 'button', 'instanceable': false},
+      {'id': AutomationIds.authOtherAccount, 'role': 'button', 'instanceable': false},
     ]);
     expect(AutomationIds.instanceableIds.where((id) => id.startsWith('auth.')), [AutomationIds.authChoice]);
   });

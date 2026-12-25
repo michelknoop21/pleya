@@ -124,6 +124,15 @@ class _TranslationsAuthIt extends TranslationsAuthEn {
 	@override String get authenticationTimeout => 'L\'accesso non è stato completato. Riprova.';
 	@override String get usingJellyfinInstead => 'Usi un server Jellyfin? Connettiti a Jellyfin';
 	@override String get scanQRToSignIn => 'Scansiona il QR code per accedere';
+	@override String plexLinkInstructions({required Object url}) => 'Oppure vai su ${url} e inserisci questo codice:';
+	@override String get preparingCode => 'Recupero del codice…';
+	@override String get checkingAccount => 'Verifica dell\'account…';
+	@override String get signingIn => 'Accesso in corso…';
+	@override String confirmAccountTitle({required Object name}) => 'Accedere come ${name}?';
+	@override String get confirmAccountHint => 'Non riconosci questo account? Scegli Altro account.';
+	@override String get confirmAccountContinue => 'Continua';
+	@override String get otherAccount => 'Altro account';
+	@override String get accountCheckFailed => 'Impossibile verificare l\'account. Non hai effettuato l\'accesso. Riprova.';
 	@override String get waitingForAuth => 'In attesa di autenticazione...\nAccedi dal browser.';
 	@override String get useBrowser => 'Usa browser';
 	@override String get or => 'o';
@@ -1686,7 +1695,7 @@ class _TranslationsAddServerIt extends TranslationsAddServerEn {
 	@override String get signInFailed => 'Accesso non riuscito';
 	@override String get quickConnectFailed => 'Quick Connect non riuscito';
 	@override String get addPlexTitle => 'Accedi con Plex';
-	@override String get pinExpired => 'PIN scaduto prima dell\'accesso. Riprova.';
+	@override String get pinExpired => 'Codice scaduto prima dell\'accesso. Riprova.';
 	@override String get duplicatePlexAccount => 'Accesso a Plex già effettuato. Esci per cambiare account.';
 	@override String get failedToRegisterAccount => 'Registrazione account non riuscita';
 	@override String get enterJellyfinUrlError => 'Inserisci l\'URL del tuo server Jellyfin';
@@ -2423,6 +2432,15 @@ extension on TranslationsIt {
 			'auth.authenticationTimeout' => 'L\'accesso non è stato completato. Riprova.',
 			'auth.usingJellyfinInstead' => 'Usi un server Jellyfin? Connettiti a Jellyfin',
 			'auth.scanQRToSignIn' => 'Scansiona il QR code per accedere',
+			'auth.plexLinkInstructions' => ({required Object url}) => 'Oppure vai su ${url} e inserisci questo codice:',
+			'auth.preparingCode' => 'Recupero del codice…',
+			'auth.checkingAccount' => 'Verifica dell\'account…',
+			'auth.signingIn' => 'Accesso in corso…',
+			'auth.confirmAccountTitle' => ({required Object name}) => 'Accedere come ${name}?',
+			'auth.confirmAccountHint' => 'Non riconosci questo account? Scegli Altro account.',
+			'auth.confirmAccountContinue' => 'Continua',
+			'auth.otherAccount' => 'Altro account',
+			'auth.accountCheckFailed' => 'Impossibile verificare l\'account. Non hai effettuato l\'accesso. Riprova.',
 			'auth.waitingForAuth' => 'In attesa di autenticazione...\nAccedi dal browser.',
 			'auth.useBrowser' => 'Usa browser',
 			'auth.or' => 'o',
@@ -2918,6 +2936,8 @@ extension on TranslationsIt {
 			'messages.markedAsUnwatchedOffline' => 'Segnato come non visto (sincronizzato online)',
 			'messages.autoRemovedWatchedDownload' => ({required Object title}) => 'Rimosso automaticamente: ${title}',
 			'messages.removedFromContinueWatching' => 'Rimosso da Continua a guardare',
+			_ => null,
+		} ?? switch (path) {
 			'messages.errorLoading' => 'Errore',
 			'messages.fileInfoNotAvailable' => 'Informazioni sul file non disponibili',
 			'messages.errorLoadingFileInfo' => 'Errore caricamento informazioni sul file',
@@ -2927,8 +2947,6 @@ extension on TranslationsIt {
 			'messages.noProfilesAvailable' => 'Nessun profilo disponibile',
 			'messages.contactAdminForProfiles' => 'Contatta l\'amministratore del server per aggiungere profili',
 			'messages.unableToDetermineLibrarySection' => 'Impossibile determinare la sezione della libreria per questo elemento',
-			_ => null,
-		} ?? switch (path) {
 			'messages.logsCleared' => 'Log eliminati',
 			'messages.logsCopied' => 'Log copiati negli appunti',
 			'messages.noLogsAvailable' => 'Nessun log disponibile',
@@ -3432,6 +3450,8 @@ extension on TranslationsIt {
 			'downloads.syncRuleListCreated' => 'Regola di sincronizzazione creata',
 			'shaders.title' => 'Shader',
 			'shaders.noShaderDescription' => 'Nessun miglioramento video',
+			_ => null,
+		} ?? switch (path) {
 			'shaders.nvscalerDescription' => 'Ridimensionamento NVIDIA per video più nitido',
 			'shaders.artcnnVariantNeutral' => 'Neutro',
 			'shaders.artcnnVariantDenoise' => 'Riduzione rumore',
@@ -3441,8 +3461,6 @@ extension on TranslationsIt {
 			'shaders.mode' => 'Modalità',
 			'shaders.importShader' => 'Importa shader',
 			'shaders.customShaderDescription' => 'Shader GLSL personalizzato',
-			_ => null,
-		} ?? switch (path) {
 			'shaders.shaderImported' => 'Shader importato',
 			'shaders.shaderImportFailed' => 'Importazione shader fallita',
 			'shaders.deleteShader' => 'Elimina shader',
@@ -3719,7 +3737,7 @@ extension on TranslationsIt {
 			'addServer.signInFailed' => 'Accesso non riuscito',
 			'addServer.quickConnectFailed' => 'Quick Connect non riuscito',
 			'addServer.addPlexTitle' => 'Accedi con Plex',
-			'addServer.pinExpired' => 'PIN scaduto prima dell\'accesso. Riprova.',
+			'addServer.pinExpired' => 'Codice scaduto prima dell\'accesso. Riprova.',
 			'addServer.duplicatePlexAccount' => 'Accesso a Plex già effettuato. Esci per cambiare account.',
 			'addServer.failedToRegisterAccount' => 'Registrazione account non riuscita',
 			'addServer.enterJellyfinUrlError' => 'Inserisci l\'URL del tuo server Jellyfin',

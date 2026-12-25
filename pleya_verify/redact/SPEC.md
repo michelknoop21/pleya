@@ -14,6 +14,11 @@ vector to prove it, add the vector here and update the runner's port in
 the same change — the parity these two tests check is only as good as
 this file's coverage of the app's rules.
 
+`cases.json` is also read by Pleya Server
+(`pleya_server/internal/logging/redact_test.go`). A vector for a rule the
+server has no use for goes in `client_cases.json`, which only the two tests
+above read.
+
 ## What isn't covered here
 
 `LogRedactionManager.registerToken()`/`registerServerUrl()` track values at

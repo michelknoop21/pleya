@@ -124,6 +124,15 @@ class _TranslationsAuthBg extends TranslationsAuthEn {
 	@override String get authenticationTimeout => 'Влизането не беше завършено. Опитайте отново.';
 	@override String get usingJellyfinInstead => 'Използвате Jellyfin сървър? Свържете се с Jellyfin';
 	@override String get scanQRToSignIn => 'Сканирайте този QR код, за да влезете';
+	@override String plexLinkInstructions({required Object url}) => 'Или отворете ${url} и въведете този код:';
+	@override String get preparingCode => 'Получаване на код…';
+	@override String get checkingAccount => 'Проверка на акаунта…';
+	@override String get signingIn => 'Влизане…';
+	@override String confirmAccountTitle({required Object name}) => 'Вход като ${name}?';
+	@override String get confirmAccountHint => 'Не разпознавате този акаунт? Изберете „Друг акаунт“.';
+	@override String get confirmAccountContinue => 'Продължаване';
+	@override String get otherAccount => 'Друг акаунт';
+	@override String get accountCheckFailed => 'Акаунтът не можа да бъде проверен. Не сте влезли. Опитайте отново.';
 	@override String get waitingForAuth => 'Изчакване на удостоверяване...\nВлезте от браузъра си.';
 	@override String get useBrowser => 'Използвай браузър';
 	@override String get or => 'или';
@@ -1686,7 +1695,7 @@ class _TranslationsAddServerBg extends TranslationsAddServerEn {
 	@override String get signInFailed => 'Входът е неуспешен';
 	@override String get quickConnectFailed => 'Quick Connect е неуспешен';
 	@override String get addPlexTitle => 'Вход с Plex';
-	@override String get pinExpired => 'PIN-ът изтече преди вход. Моля, опитайте отново.';
+	@override String get pinExpired => 'Кодът изтече преди вход. Моля, опитайте отново.';
 	@override String get duplicatePlexAccount => 'Вече сте влезли в Plex. Излезте, за да смените акаунта.';
 	@override String get failedToRegisterAccount => 'Неуспешна регистрация на акаунт';
 	@override String get enterJellyfinUrlError => 'Въведете URL адреса на вашия Jellyfin сървър';
@@ -2423,6 +2432,15 @@ extension on TranslationsBg {
 			'auth.authenticationTimeout' => 'Влизането не беше завършено. Опитайте отново.',
 			'auth.usingJellyfinInstead' => 'Използвате Jellyfin сървър? Свържете се с Jellyfin',
 			'auth.scanQRToSignIn' => 'Сканирайте този QR код, за да влезете',
+			'auth.plexLinkInstructions' => ({required Object url}) => 'Или отворете ${url} и въведете този код:',
+			'auth.preparingCode' => 'Получаване на код…',
+			'auth.checkingAccount' => 'Проверка на акаунта…',
+			'auth.signingIn' => 'Влизане…',
+			'auth.confirmAccountTitle' => ({required Object name}) => 'Вход като ${name}?',
+			'auth.confirmAccountHint' => 'Не разпознавате този акаунт? Изберете „Друг акаунт“.',
+			'auth.confirmAccountContinue' => 'Продължаване',
+			'auth.otherAccount' => 'Друг акаунт',
+			'auth.accountCheckFailed' => 'Акаунтът не можа да бъде проверен. Не сте влезли. Опитайте отново.',
 			'auth.waitingForAuth' => 'Изчакване на удостоверяване...\nВлезте от браузъра си.',
 			'auth.useBrowser' => 'Използвай браузър',
 			'auth.or' => 'или',
@@ -2918,6 +2936,8 @@ extension on TranslationsBg {
 			'messages.markedAsUnwatchedOffline' => 'Маркирано като негледано (ще се синхронизира, когато сте онлайн)',
 			'messages.autoRemovedWatchedDownload' => ({required Object title}) => 'Автоматично премахнато: ${title}',
 			'messages.removedFromContinueWatching' => 'Премахнато от продължаване на гледането',
+			_ => null,
+		} ?? switch (path) {
 			'messages.errorLoading' => 'Грешка',
 			'messages.fileInfoNotAvailable' => 'Информацията за файла не е налична',
 			'messages.errorLoadingFileInfo' => 'Грешка при зареждане на информация за файла',
@@ -2927,8 +2947,6 @@ extension on TranslationsBg {
 			'messages.noProfilesAvailable' => 'Няма налични профили',
 			'messages.contactAdminForProfiles' => 'Свържете се с администратора на сървъра, за да добави профили',
 			'messages.unableToDetermineLibrarySection' => 'Не може да се определи секцията на библиотеката за този елемент',
-			_ => null,
-		} ?? switch (path) {
 			'messages.logsCleared' => 'Логовете са изчистени',
 			'messages.logsCopied' => 'Логовете са копирани в клипборда',
 			'messages.noLogsAvailable' => 'Няма налични логове',
@@ -3432,6 +3450,8 @@ extension on TranslationsBg {
 			'downloads.syncRuleListCreated' => 'Правилото за синхронизация е създадено',
 			'shaders.title' => 'Шейдъри',
 			'shaders.noShaderDescription' => 'Без видео подобрение',
+			_ => null,
+		} ?? switch (path) {
 			'shaders.nvscalerDescription' => 'Мащабиране на изображението чрез NVIDIA за по-рязко видео',
 			'shaders.artcnnVariantNeutral' => 'Неутрален',
 			'shaders.artcnnVariantDenoise' => 'Премахване на шум',
@@ -3441,8 +3461,6 @@ extension on TranslationsBg {
 			'shaders.mode' => 'Режим',
 			'shaders.importShader' => 'Импортирай шейдър',
 			'shaders.customShaderDescription' => 'Персонален GLSL шейдър',
-			_ => null,
-		} ?? switch (path) {
 			'shaders.shaderImported' => 'Шейдърът е импортиран',
 			'shaders.shaderImportFailed' => 'Неуспешно импортиране на шейдър',
 			'shaders.deleteShader' => 'Изтрий шейдър',
@@ -3719,7 +3737,7 @@ extension on TranslationsBg {
 			'addServer.signInFailed' => 'Входът е неуспешен',
 			'addServer.quickConnectFailed' => 'Quick Connect е неуспешен',
 			'addServer.addPlexTitle' => 'Вход с Plex',
-			'addServer.pinExpired' => 'PIN-ът изтече преди вход. Моля, опитайте отново.',
+			'addServer.pinExpired' => 'Кодът изтече преди вход. Моля, опитайте отново.',
 			'addServer.duplicatePlexAccount' => 'Вече сте влезли в Plex. Излезте, за да смените акаунта.',
 			'addServer.failedToRegisterAccount' => 'Неуспешна регистрация на акаунт',
 			'addServer.enterJellyfinUrlError' => 'Въведете URL адреса на вашия Jellyfin сървър',
