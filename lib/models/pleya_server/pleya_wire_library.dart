@@ -35,15 +35,22 @@ class PleyaLibrary {
 
 /// `Artwork`. Ids of images that exist; null where there is none.
 class PleyaArtwork {
-  const PleyaArtwork({this.posterId, this.backdropId});
+  const PleyaArtwork({this.posterId, this.backdropId, this.logoId});
 
   static const PleyaArtwork none = PleyaArtwork();
 
   final String? posterId;
   final String? backdropId;
 
-  factory PleyaArtwork.fromJson(Map<String, dynamic> json) =>
-      PleyaArtwork(posterId: strOrNull(json, 'poster_id'), backdropId: strOrNull(json, 'backdrop_id'));
+  /// The title as a transparent mark. Only on a movie or show; null on a server
+  /// that predates the field, and then the title stays text.
+  final String? logoId;
+
+  factory PleyaArtwork.fromJson(Map<String, dynamic> json) => PleyaArtwork(
+    posterId: strOrNull(json, 'poster_id'),
+    backdropId: strOrNull(json, 'backdrop_id'),
+    logoId: _textOrNull(json, 'logo_id'),
+  );
 }
 
 /// `VideoStream`.
@@ -276,6 +283,50 @@ List<String>? _stringListOrNull(Object? raw) => raw is List
       ]
     : null;
 
+/// An optional text that is worth showing: an empty or blank one is null, so a
+/// screen leaves the line out instead of drawing an empty one.
+String? _textOrNull(Map<String, dynamic> json, String key) {
+  final value = strOrNull(json, key)?.trim();
+  return value == null || value.isEmpty ? null : value;
+}
+
+/// [_stringListOrNull] without blank entries, and null when nothing is left.
+List<String>? _namesOrNull(Object? raw) {
+  final names = [for (final v in _stringListOrNull(raw) ?? const <String>[]) v.trim()]..removeWhere((v) => v.isEmpty);
+  return names.isEmpty ? null : names;
+}
+
+final _countryCode = RegExp(r'^[A-Z]{2}$');
+
+List<String>? _countryCodesOrNull(Object? raw) {
+  final codes = [...?_namesOrNull(raw)?.where(_countryCode.hasMatch)];
+  return codes.isEmpty ? null : codes;
+}
+
+/// `AudienceRating`: what the audience of an outside catalogue gives a title.
+/// Never a critics' score; the contract has no field for one.
+class PleyaAudienceRating {
+  const PleyaAudienceRating({required this.value, required this.votes, required this.source});
+
+  /// Above 0, at most 10.
+  final double value;
+  final int votes;
+
+  /// Null for a catalogue this build does not know.
+  final PleyaAudienceRatingSource? source;
+
+  /// Null for anything the contract does not allow. A broken score is unknown,
+  /// and no reason to lose the title.
+  static PleyaAudienceRating? tryParse(Object? raw) {
+    if (raw is! Map<String, dynamic>) return null;
+    final value = doubleOrNull(raw, 'value');
+    final votes = integerOrNull(raw, 'votes');
+    final source = strOrNull(raw, 'source');
+    if (value == null || !(value > 0 && value <= 10) || votes == null || votes < 1 || source == null) return null;
+    return PleyaAudienceRating(value: value, votes: votes, source: PleyaAudienceRatingSource.tryParse(source));
+  }
+}
+
 /// `PersonRole`, unknown-safe.
 enum PleyaPersonRole {
   actor,
@@ -321,17 +372,25 @@ List<PleyaPerson>? _peopleOrNull(Object? raw) {
 /// movies and shows carry them; a season or episode takes its identity from
 /// its show plus its numbers.
 class PleyaExternalIds {
-  const PleyaExternalIds({this.tmdb});
+  const PleyaExternalIds({this.tmdb, this.imdb, this.tvdb});
 
   static const PleyaExternalIds none = PleyaExternalIds();
 
   final int? tmdb;
+
+  /// The IMDb and TheTVDB numbers TMDB lists for this title. The server copied
+  /// them and did not check them, so they are read here and stop here: see
+  /// `PleyaServerMappers.mediaItem` for why they are no evidence of identity.
+  /// Null without a [tmdb] number next to them.
+  final String? imdb;
+  final int? tvdb;
 
   bool get isEmpty => tmdb == null;
 
   /// Whether [value] is what the contract allows: null, or an object whose
   /// `tmdb` is absent, null or an integer of at least 1. A broken answer is not
   /// reported, so it reads as unknown instead of as a final "no numbers".
+  /// `imdb` and `tvdb` have no say in this: they are no evidence.
   static bool isWellFormed(Object? value) {
     if (value == null) return true;
     if (value is! Map<String, dynamic>) return false;
@@ -342,9 +401,17 @@ class PleyaExternalIds {
   factory PleyaExternalIds.fromJson(Map<String, dynamic> json) {
     // A number that is not a positive integer is not evidence. Dropping it is
     // safer than parsing it into a token that could collide with another one.
-    final tmdb = integerOrNull(json, 'tmdb');
-    return PleyaExternalIds(tmdb: tmdb != null && tmdb > 0 ? tmdb : null);
+    final tmdb = _atLeast(integerOrNull(json, 'tmdb'), 1);
+    if (tmdb == null) return none;
+    final imdb = strOrNull(json, 'imdb');
+    return PleyaExternalIds(
+      tmdb: tmdb,
+      imdb: imdb != null && _imdbNumber.hasMatch(imdb) ? imdb : null,
+      tvdb: _atLeast(integerOrNull(json, 'tvdb'), 1),
+    );
   }
+
+  static final _imdbNumber = RegExp(r'^tt[0-9]{5,10}$');
 }
 
 /// `Item`.
@@ -373,6 +440,10 @@ class PleyaItem {
     this.episodeExternalIds = PleyaExternalIds.none,
     this.airDate,
     this.episodeFactsBasis,
+    this.audienceRating,
+    this.tagline,
+    this.studios,
+    this.countries,
     this.artwork = PleyaArtwork.none,
     this.versions = const [],
     this.userState,
@@ -437,6 +508,18 @@ class PleyaItem {
   /// What [episodeExternalIds] and [airDate] rest on. Null weighs as
   /// [PleyaEpisodeFactsBasis.position].
   final PleyaEpisodeFactsBasis? episodeFactsBasis;
+
+  /// The facts below come from the title's applied match. Only a movie or show
+  /// has them; null everywhere else, when the server has none, and on a server
+  /// that predates them. [rating] is something else: the viewer's own.
+  final PleyaAudienceRating? audienceRating;
+  final String? tagline;
+
+  /// Production companies in the order of the source, never empty.
+  final List<String>? studios;
+
+  /// ISO 3166-1 alpha-2 codes (`US`), not names. Never empty.
+  final List<String>? countries;
   final PleyaArtwork artwork;
   final List<PleyaVersion> versions;
   final PleyaUserState? userState;
@@ -449,6 +532,7 @@ class PleyaItem {
     final externalIds = json['external_ids'];
     final appliedIds = json['applied_external_ids'];
     final kind = PleyaItemKind.tryParse(strOrNull(json, 'kind'));
+    final isTitle = kind == PleyaItemKind.movie || kind == PleyaItemKind.show;
     final episodeIds = kind == PleyaItemKind.episode ? json['episode_external_ids'] : null;
     return PleyaItem(
       id: str(json, 'id'),
@@ -481,6 +565,10 @@ class PleyaItem {
           : PleyaExternalIds.none,
       airDate: kind == PleyaItemKind.episode ? _calendarDateOrNull(json['air_date']) : null,
       episodeFactsBasis: PleyaEpisodeFactsBasis.tryParse(strOrNull(json, 'episode_facts_basis')),
+      audienceRating: isTitle ? PleyaAudienceRating.tryParse(json['audience_rating']) : null,
+      tagline: isTitle ? _textOrNull(json, 'tagline') : null,
+      studios: isTitle ? _namesOrNull(json['studios']) : null,
+      countries: isTitle ? _countryCodesOrNull(json['countries']) : null,
       artwork: artwork is Map<String, dynamic> ? PleyaArtwork.fromJson(artwork) : PleyaArtwork.none,
       versions: [for (final v in objectList(json['versions'], 'versions')) PleyaVersion.fromJson(v)],
       userState: userState is Map<String, dynamic> ? PleyaUserState.fromJson(userState) : null,

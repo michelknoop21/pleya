@@ -53,6 +53,7 @@
 /// cannot answer a question the user just asked.
 library;
 
+import '../../media/media_backend.dart';
 import '../../media/media_kind.dart';
 import '../../media/media_item.dart';
 import '../../media/unified/source_availability.dart';
@@ -388,6 +389,11 @@ int compareSourcesForActivation(UnifiedMediaSource a, UnifiedMediaSource b, {Str
 /// fields. Hoofdstuk 4.7 ranks on *completeness*, so this counts presence and
 /// deliberately does not score one field above another — a weighting would be
 /// a product decision the contract does not make.
+///
+/// The one exception is the audience score of Pleya Server. It started sending
+/// that long after this order was settled (C-08), and counting it would move
+/// the picker's first focus, and the order sources are tried in, to that server.
+/// The representative in `grouping_service.dart` leaves it out for the same reason.
 int metadataCompleteness(MediaItem item) {
   var score = 0;
   if ((item.summary ?? '').trim().isNotEmpty) score++;
@@ -396,7 +402,7 @@ int metadataCompleteness(MediaItem item) {
   if ((item.genres ?? const []).isNotEmpty) score++;
   if ((item.directors ?? const []).isNotEmpty) score++;
   if ((item.roles ?? const []).isNotEmpty) score++;
-  if (item.rating != null) score++;
+  if (item.rating != null && item.backend != MediaBackend.pleyaServer) score++;
   if ((item.contentRating ?? '').trim().isNotEmpty) score++;
   return score;
 }
