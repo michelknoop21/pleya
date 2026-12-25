@@ -972,6 +972,10 @@ class _TranslationsNoticesKo extends TranslationsNoticesEn {
 	final TranslationsKo _root; // ignore: unused_field
 
 	// Translations
+	@override String get serverSilentTitle => '서버가 응답하지 않습니다';
+	@override String get serverSilentBody => '마지막으로 본 위치를 아직 확인하지 못했습니다. \'지금 재생\'을 선택하면 다른 기기의 더 최근 시청 위치를 잃을 수 있습니다.';
+	@override String get serverSilentKeepWaiting => '계속 기다리기';
+	@override String get serverSilentPlayNow => '지금 재생';
 	@override String get playbackFileUnavailableTitle => '파일을 사용할 수 없음';
 	@override String get playbackFileUnavailableBody => '서버가 동영상 파일에 접근할 수 없습니다. 파일이 있는 드라이브나 폴더가 여전히 연결되어 있는지 확인하세요.';
 }
@@ -3110,6 +3114,10 @@ extension on TranslationsKo {
 			'errors.failedToSwitchProfile' => ({required Object displayName}) => '${displayName}으로 전환할 수 없습니다',
 			'errors.failedToDeleteProfile' => ({required Object displayName}) => '${displayName}을(를) 삭제할 수 없습니다',
 			'errors.failedToRate' => '평점을 업데이트하지 못했습니다',
+			'notices.serverSilentTitle' => '서버가 응답하지 않습니다',
+			'notices.serverSilentBody' => '마지막으로 본 위치를 아직 확인하지 못했습니다. \'지금 재생\'을 선택하면 다른 기기의 더 최근 시청 위치를 잃을 수 있습니다.',
+			'notices.serverSilentKeepWaiting' => '계속 기다리기',
+			'notices.serverSilentPlayNow' => '지금 재생',
 			'notices.playbackFileUnavailableTitle' => '파일을 사용할 수 없음',
 			'notices.playbackFileUnavailableBody' => '서버가 동영상 파일에 접근할 수 없습니다. 파일이 있는 드라이브나 폴더가 여전히 연결되어 있는지 확인하세요.',
 			'libraries.title' => '미디어 라이브러리',
@@ -3446,12 +3454,12 @@ extension on TranslationsKo {
 			'downloads.syncRuleOffline' => '오프라인',
 			'downloads.syncRuleSignInRequired' => '로그인 필요',
 			'downloads.syncRuleNotAvailableForProfile' => '현재 프로필에서 사용할 수 없음',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleUnknownServer' => '알 수 없는 서버',
 			'downloads.syncRuleListCreated' => '동기화 규칙이 생성되었습니다',
 			'shaders.title' => '셰이더',
 			'shaders.noShaderDescription' => '비디오 향상 없음',
-			_ => null,
-		} ?? switch (path) {
 			'shaders.nvscalerDescription' => '더 선명한 비디오를 위한 NVIDIA 이미지 스케일링',
 			'shaders.artcnnVariantNeutral' => '중립',
 			'shaders.artcnnVariantDenoise' => '노이즈 제거',
@@ -3960,6 +3968,8 @@ extension on TranslationsKo {
 			'settingsStudio.video' => '비디오',
 			'settingsStudio.controls' => '조작',
 			'settingsStudio.diagnostics' => '진단',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.activeProfile' => '현재 프로필',
 			'seerr.blocklisted' => '차단됨',
 			'assistant.ends.checkLimit' => '모두 확인하기 전에 검사가 한도에 도달했습니다. 라이브러리의 더 작은 범위를 지정해 질문하세요.',

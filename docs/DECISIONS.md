@@ -6537,3 +6537,20 @@ Voorheen DEC-XXX (refresh-pogingskenmerk) in broncommentaar en contractmetadata.
 **Restrisico:** iemand kan een ander overhalen om de code van zíjn tv in te vullen en krijgt dan dat account. Dat hoort bij elke apparaatcode (RFC 8628, paragraaf 5.4) en een app kan het niet verhelpen. De tv noemt daarom alleen `plex.tv/link`. Het afgeschermde adres is een hulp bij het herkennen, geen bewijs.
 
 **Nog niet bewezen:** alles is getoetst met een nagebootste plex.tv. Pas een echte proefinlog laat zien dat beide wegen de tv inloggen, hoe lang een code geldig is en of het afmelden (`DELETE /api/v2/users/signout`, bekend uit python-plexapi, niet uit de documentatie van Plex) de token intrekt.
+
+<a id="dec-xxx-melding-als-de-server-niet-antwoordt"></a>
+
+## DEC-XXX: Melding als de server na 5 seconden niet antwoordt bij Afspelen
+
+**Date:** 2026-12-25
+**Status:** accepted (Michel, 25 december 2026, letterlijk antwoord "Vijf keer ja, ga door" op onder meer deze vraag: "mag Pleya na 5 seconden een melding tonen met 'Blijf wachten' en 'Nu afspelen'? Bij 'Nu afspelen' kun je een nieuwere kijkplek van een ander toestel kwijtraken.")
+**Roadmap:** A-12, RESUME-PLAY1.
+**Context:** Afspelen vraagt eerst aan de server waar je gebleven was. Zwijgt die, dan gebeurde er 10 seconden tot enkele minuten niets.
+**Decision:** Pleya toont na 5 seconden een melding met "Blijf wachten" en "Nu afspelen". Bij "Nu afspelen" kun je een nieuwere kijkplek van een ander toestel kwijtraken.
+**Consequences:**
+
+- De melding noemt dat nadeel zelf. Nu afspelen gebruikt de plek die het toestel kent.
+- Komt het antwoord terwijl de melding staat, dan verdwijnt die en telt het antwoord. Op tv begint de focus op Blijf wachten. Terug of Menu stopt de start.
+- De 5 seconden tellen per start en de melding komt één keer. Bij een serie met meer bronnen telt ook het wachten op de afleveringen van de gekozen server mee.
+- Van begin af afspelen vraagt niets, want daar is geen kijkplek nodig.
+- Niet veranderd: faalt de vraag helemaal, dan start Pleya zoals eerst op de plek van het toestel, ook na Blijf wachten. En de speler vraagt het bestand aan dezelfde server; zwijgt die nog, dan komt er geen beeld.

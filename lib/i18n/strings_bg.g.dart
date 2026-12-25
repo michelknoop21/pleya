@@ -972,6 +972,10 @@ class _TranslationsNoticesBg extends TranslationsNoticesEn {
 	final TranslationsBg _root; // ignore: unused_field
 
 	// Translations
+	@override String get serverSilentTitle => 'Сървърът не отговаря';
+	@override String get serverSilentBody => 'Pleya още не знае докъде сте стигнали. С „Пусни сега“ може да загубите по-нова позиция от друго устройство.';
+	@override String get serverSilentKeepWaiting => 'Изчакай още';
+	@override String get serverSilentPlayNow => 'Пусни сега';
 	@override String get playbackFileUnavailableTitle => 'Файлът не е наличен';
 	@override String get playbackFileUnavailableBody => 'Сървърът не може да достигне видеофайла. Проверете дали дискът или папката, в която се намира, все още са свързани.';
 }
@@ -3110,6 +3114,10 @@ extension on TranslationsBg {
 			'errors.failedToSwitchProfile' => ({required Object displayName}) => 'Неуспешна смяна към ${displayName}',
 			'errors.failedToDeleteProfile' => ({required Object displayName}) => 'Неуспешно изтриване на ${displayName}',
 			'errors.failedToRate' => 'Оценката не можа да бъде обновена',
+			'notices.serverSilentTitle' => 'Сървърът не отговаря',
+			'notices.serverSilentBody' => 'Pleya още не знае докъде сте стигнали. С „Пусни сега“ може да загубите по-нова позиция от друго устройство.',
+			'notices.serverSilentKeepWaiting' => 'Изчакай още',
+			'notices.serverSilentPlayNow' => 'Пусни сега',
 			'notices.playbackFileUnavailableTitle' => 'Файлът не е наличен',
 			'notices.playbackFileUnavailableBody' => 'Сървърът не може да достигне видеофайла. Проверете дали дискът или папката, в която се намира, все още са свързани.',
 			'libraries.title' => 'Библиотеки',
@@ -3446,12 +3454,12 @@ extension on TranslationsBg {
 			'downloads.syncRuleOffline' => 'Офлайн',
 			'downloads.syncRuleSignInRequired' => 'Изисква се вход',
 			'downloads.syncRuleNotAvailableForProfile' => 'Не е налично за текущия профил',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleUnknownServer' => 'Неизвестен сървър',
 			'downloads.syncRuleListCreated' => 'Правилото за синхронизация е създадено',
 			'shaders.title' => 'Шейдъри',
 			'shaders.noShaderDescription' => 'Без видео подобрение',
-			_ => null,
-		} ?? switch (path) {
 			'shaders.nvscalerDescription' => 'Мащабиране на изображението чрез NVIDIA за по-рязко видео',
 			'shaders.artcnnVariantNeutral' => 'Неутрален',
 			'shaders.artcnnVariantDenoise' => 'Премахване на шум',
@@ -3960,6 +3968,8 @@ extension on TranslationsBg {
 			'settingsStudio.video' => 'Видео',
 			'settingsStudio.controls' => 'Управление',
 			'settingsStudio.diagnostics' => 'Диагностика',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.activeProfile' => 'Активен профил',
 			'seerr.blocklisted' => 'Блокирано',
 			'assistant.ends.checkLimit' => 'Проверката достигна лимита си, преди да обхване всичко. Попитайте за по-малка част от библиотеката.',

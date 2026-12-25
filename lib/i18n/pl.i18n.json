@@ -742,6 +742,10 @@
     "failedToRate": "Nie udało się zaktualizować oceny"
   },
   "notices": {
+    "serverSilentTitle": "Serwer nie odpowiada",
+    "serverSilentBody": "Pleya jeszcze nie wie, gdzie skończono oglądanie. Po wybraniu Odtwórz teraz możesz stracić nowszą pozycję z innego urządzenia.",
+    "serverSilentKeepWaiting": "Czekaj dalej",
+    "serverSilentPlayNow": "Odtwórz teraz",
     "playbackFileUnavailableTitle": "Plik niedostępny",
     "playbackFileUnavailableBody": "Serwer nie może uzyskać dostępu do pliku wideo. Sprawdź, czy dysk lub folder, w którym się znajduje, jest nadal podłączony."
   },

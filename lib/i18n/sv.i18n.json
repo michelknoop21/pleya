@@ -742,6 +742,10 @@
     "failedToRate": "Det gick inte att uppdatera betyget"
   },
   "notices": {
+    "serverSilentTitle": "Servern svarar inte",
+    "serverSilentBody": "Pleya vet inte än var du slutade. Med Spela nu kan du förlora en nyare position från en annan enhet.",
+    "serverSilentKeepWaiting": "Fortsätt vänta",
+    "serverSilentPlayNow": "Spela nu",
     "playbackFileUnavailableTitle": "Filen är inte tillgänglig",
     "playbackFileUnavailableBody": "Servern kan inte nå videofilen. Kontrollera att enheten eller mappen den ligger i fortfarande är ansluten."
   },

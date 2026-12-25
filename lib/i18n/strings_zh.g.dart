@@ -972,6 +972,10 @@ class _TranslationsNoticesZh extends TranslationsNoticesEn {
 	final TranslationsZh _root; // ignore: unused_field
 
 	// Translations
+	@override String get serverSilentTitle => '服务器没有响应';
+	@override String get serverSilentBody => 'Pleya 还不知道您上次看到哪里。选择“立即播放”可能会丢失其他设备上较新的观看进度。';
+	@override String get serverSilentKeepWaiting => '继续等待';
+	@override String get serverSilentPlayNow => '立即播放';
 	@override String get playbackFileUnavailableTitle => '文件不可用';
 	@override String get playbackFileUnavailableBody => '服务器无法访问该视频文件。请检查其所在的驱动器或文件夹是否仍处于连接状态。';
 }
@@ -3110,6 +3114,10 @@ extension on TranslationsZh {
 			'errors.failedToSwitchProfile' => ({required Object displayName}) => '无法切换到 ${displayName}',
 			'errors.failedToDeleteProfile' => ({required Object displayName}) => '无法删除 ${displayName}',
 			'errors.failedToRate' => '无法更新评分',
+			'notices.serverSilentTitle' => '服务器没有响应',
+			'notices.serverSilentBody' => 'Pleya 还不知道您上次看到哪里。选择“立即播放”可能会丢失其他设备上较新的观看进度。',
+			'notices.serverSilentKeepWaiting' => '继续等待',
+			'notices.serverSilentPlayNow' => '立即播放',
 			'notices.playbackFileUnavailableTitle' => '文件不可用',
 			'notices.playbackFileUnavailableBody' => '服务器无法访问该视频文件。请检查其所在的驱动器或文件夹是否仍处于连接状态。',
 			'libraries.title' => '媒体库',
@@ -3446,12 +3454,12 @@ extension on TranslationsZh {
 			'downloads.syncRuleOffline' => '离线',
 			'downloads.syncRuleSignInRequired' => '需要登录',
 			'downloads.syncRuleNotAvailableForProfile' => '当前个人资料不可用',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleUnknownServer' => '未知服务器',
 			'downloads.syncRuleListCreated' => '同步规则已创建',
 			'shaders.title' => '着色器',
 			'shaders.noShaderDescription' => '无视频增强',
-			_ => null,
-		} ?? switch (path) {
 			'shaders.nvscalerDescription' => 'NVIDIA 图像缩放，使视频更清晰',
 			'shaders.artcnnVariantNeutral' => '中性',
 			'shaders.artcnnVariantDenoise' => '降噪',
@@ -3960,6 +3968,8 @@ extension on TranslationsZh {
 			'settingsStudio.video' => '视频',
 			'settingsStudio.controls' => '控制',
 			'settingsStudio.diagnostics' => '诊断',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.activeProfile' => '当前资料',
 			'seerr.blocklisted' => '已屏蔽',
 			'assistant.ends.checkLimit' => '检查在覆盖全部内容之前已达到上限。请缩小媒体库范围后再问。',

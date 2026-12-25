@@ -972,6 +972,10 @@ class _TranslationsNoticesSv extends TranslationsNoticesEn {
 	final TranslationsSv _root; // ignore: unused_field
 
 	// Translations
+	@override String get serverSilentTitle => 'Servern svarar inte';
+	@override String get serverSilentBody => 'Pleya vet inte än var du slutade. Med Spela nu kan du förlora en nyare position från en annan enhet.';
+	@override String get serverSilentKeepWaiting => 'Fortsätt vänta';
+	@override String get serverSilentPlayNow => 'Spela nu';
 	@override String get playbackFileUnavailableTitle => 'Filen är inte tillgänglig';
 	@override String get playbackFileUnavailableBody => 'Servern kan inte nå videofilen. Kontrollera att enheten eller mappen den ligger i fortfarande är ansluten.';
 }
@@ -3110,6 +3114,10 @@ extension on TranslationsSv {
 			'errors.failedToSwitchProfile' => ({required Object displayName}) => 'Misslyckades att byta till ${displayName}',
 			'errors.failedToDeleteProfile' => ({required Object displayName}) => 'Misslyckades att ta bort ${displayName}',
 			'errors.failedToRate' => 'Det gick inte att uppdatera betyget',
+			'notices.serverSilentTitle' => 'Servern svarar inte',
+			'notices.serverSilentBody' => 'Pleya vet inte än var du slutade. Med Spela nu kan du förlora en nyare position från en annan enhet.',
+			'notices.serverSilentKeepWaiting' => 'Fortsätt vänta',
+			'notices.serverSilentPlayNow' => 'Spela nu',
 			'notices.playbackFileUnavailableTitle' => 'Filen är inte tillgänglig',
 			'notices.playbackFileUnavailableBody' => 'Servern kan inte nå videofilen. Kontrollera att enheten eller mappen den ligger i fortfarande är ansluten.',
 			'libraries.title' => 'Bibliotek',
@@ -3446,12 +3454,12 @@ extension on TranslationsSv {
 			'downloads.syncRuleOffline' => 'Offline',
 			'downloads.syncRuleSignInRequired' => 'Inloggning krävs',
 			'downloads.syncRuleNotAvailableForProfile' => 'Inte tillgänglig för aktuell profil',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleUnknownServer' => 'Okänd server',
 			'downloads.syncRuleListCreated' => 'Synkroniseringsregel skapad',
 			'shaders.title' => 'Shaders',
 			'shaders.noShaderDescription' => 'Ingen videoförbättring',
-			_ => null,
-		} ?? switch (path) {
 			'shaders.nvscalerDescription' => 'NVIDIA-bildskalning för skarpare video',
 			'shaders.artcnnVariantNeutral' => 'Neutral',
 			'shaders.artcnnVariantDenoise' => 'Brusreducering',
@@ -3960,6 +3968,8 @@ extension on TranslationsSv {
 			'settingsStudio.video' => 'Video',
 			'settingsStudio.controls' => 'Styrning',
 			'settingsStudio.diagnostics' => 'Diagnostik',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.activeProfile' => 'Aktiv profil',
 			'seerr.blocklisted' => 'Blockerad',
 			'assistant.ends.checkLimit' => 'Kontrollen nådde sin gräns innan allt hade gåtts igenom. Fråga om en mindre del av biblioteket.',

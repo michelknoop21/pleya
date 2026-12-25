@@ -4,6 +4,21 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-25] Afspelen: Pleya vraagt het als de server niet antwoordt
+
+Roadmap A-12, RESUME-PLAY1, DEC-XXX (melding als de server niet antwoordt).
+
+- **Nieuw gedrag:** weet Pleya na 5 seconden nog niet waar je gebleven was, dan verschijnt een melding met "Blijf
+  wachten" en "Nu afspelen". Komt het antwoord alsnog, dan verdwijnt de melding en start de film op de juiste plek.
+  Terug of Menu stopt de start.
+- Bij Nu afspelen begint de film op de plek die het toestel kent; een nieuwere plek van een ander toestel kan dan
+  verloren gaan. De melding zegt dat zelf.
+- **Opgelost:** wie bij een trage server vlak na elkaar twee titels koos, kreeg twee spelers op elkaar. Nu speelt
+  alleen de laatst gekozen titel.
+- Een server die binnen 5 seconden antwoordt start precies zoals eerst.
+- Unified impact: Plex, Jellyfin, Emby en Pleya Server, op elk toestel. Geen protocol- of serverwijziging. Geen
+  toestelbewijs.
+
 ## [2026-12-25] Plex-inlog op tv: korte code naast de QR, en eerst een bevestiging
 
 Roadmap A-27, PR #826, DEC-231 (korte Plex-code op tv).

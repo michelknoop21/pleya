@@ -2933,6 +2933,18 @@ class TranslationsNoticesEn {
 
 	// Translations
 
+	/// en: 'The server isn't responding'
+	String get serverSilentTitle => 'The server isn\'t responding';
+
+	/// en: 'Pleya doesn't know yet where you left off. If you choose Play now, you may lose newer progress from another device.'
+	String get serverSilentBody => 'Pleya doesn\'t know yet where you left off. If you choose Play now, you may lose newer progress from another device.';
+
+	/// en: 'Keep waiting'
+	String get serverSilentKeepWaiting => 'Keep waiting';
+
+	/// en: 'Play now'
+	String get serverSilentPlayNow => 'Play now';
+
 	/// en: 'Connection timed out'
 	String get connectionTimeoutTitle => 'Connection timed out';
 
@@ -11945,6 +11957,10 @@ extension on Translations {
 			'errors.failedToRate' => 'Couldn\'t update rating',
 			'errors.somethingWentWrongTryAgain' => 'Something went wrong. Try again.',
 			'errors.couldNotLoad' => ({required Object context}) => 'Couldn\'t load ${context}. Try again.',
+			'notices.serverSilentTitle' => 'The server isn\'t responding',
+			'notices.serverSilentBody' => 'Pleya doesn\'t know yet where you left off. If you choose Play now, you may lose newer progress from another device.',
+			'notices.serverSilentKeepWaiting' => 'Keep waiting',
+			'notices.serverSilentPlayNow' => 'Play now',
 			'notices.connectionTimeoutTitle' => 'Connection timed out',
 			'notices.connectionTimeoutBody' => ({required Object context}) => '${context} took too long to respond',
 			'notices.connectionFailedTitle' => 'Can\'t connect',
@@ -12017,12 +12033,12 @@ extension on Translations {
 			'libraries.noRecommendations' => 'No recommendations available',
 			'libraries.noCollections' => 'No collections in this library',
 			'libraries.noFoldersFound' => 'No folders found',
+			_ => null,
+		} ?? switch (path) {
 			'libraries.folders' => 'folders',
 			'libraries.tabs.recommended' => 'Recommended',
 			'libraries.tabs.browse' => 'Browse',
 			'libraries.tabs.collections' => 'Collections',
-			_ => null,
-		} ?? switch (path) {
 			'libraries.tabs.playlists' => 'Playlists',
 			'libraries.groupings.title' => 'Grouping',
 			'libraries.groupings.all' => 'All',
@@ -12531,12 +12547,12 @@ extension on Translations {
 			'performanceOverlay.performance' => 'Performance',
 			'performanceOverlay.buffer' => 'Buffer',
 			'performanceOverlay.app' => 'App',
+			_ => null,
+		} ?? switch (path) {
 			'performanceOverlay.decoder' => 'Decoder',
 			'performanceOverlay.rawDecoder' => 'Raw Decoder',
 			'performanceOverlay.tunneling' => 'Tunneling',
 			'performanceOverlay.aspect' => 'Aspect',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.rotation' => 'Rotation',
 			'performanceOverlay.dvSource' => 'DV Source',
 			'performanceOverlay.dvPath' => 'DV Path',
@@ -13045,12 +13061,12 @@ extension on Translations {
 			'addLocalFolder.directory' => 'Directory',
 			'addLocalFolder.chooseDirectory' => 'Choose a directory…',
 			'addLocalFolder.nameLabel' => 'Display name',
+			_ => null,
+		} ?? switch (path) {
 			'addLocalFolder.nameHint' => 'e.g. My Movies',
 			'addLocalFolder.save' => 'Add folder',
 			'addLocalFolder.saveError' => 'Failed to add local folder',
 			'addLocalFolder.entriesFound' => ({required Object count}) => '${count} items found in folder',
-			_ => null,
-		} ?? switch (path) {
 			'pleyaShare.cardTitle' => 'Pleya Share',
 			'pleyaShare.cardSubtitle' => 'Connect to another Pleya device sharing its media',
 			'pleyaShare.hostTitle' => 'Share my media',
@@ -13559,12 +13575,12 @@ extension on Translations {
 			'assistant.memory.screen.codes.notSingleLine' => 'A memory is one line.',
 			'assistant.memory.screen.codes.controlCharacters' => 'This text holds characters that cannot be stored.',
 			'assistant.memory.screen.codes.ownedKidsAges' => 'Children\'s ages belong under Children\'s profile, not in the memory.',
+			_ => null,
+		} ?? switch (path) {
 			'assistant.memory.screen.codes.ownedLanguage' => 'A language preference is set under Language & subtitles, not in the memory.',
 			'assistant.memory.screen.codes.limitReached' => 'The memory is full. Remove a memory first.',
 			'assistant.memory.screen.codes.notFound' => 'This memory no longer exists.',
 			'assistant.memory.screen.codes.profileGone' => 'This profile was switched or removed. Nothing was changed.',
-			_ => null,
-		} ?? switch (path) {
 			'assistant.memory.screen.codes.storageFailed' => 'Saving did not work. Nothing was changed.',
 			'assistant.memory.sync.title' => 'Sync via Pleya Server',
 			'assistant.memory.sync.local' => 'Stored on this device',
@@ -14073,12 +14089,12 @@ extension on Translations {
 			'settingsStudio.manageEmby' => 'Manage Emby sources',
 			'settingsStudio.managePleyaServer' => 'Manage Pleya Server sources',
 			'settingsStudio.removeSource' => 'Disconnect or remove a source',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.linkPlex' => 'Link a Plex account',
 			'settingsStudio.addJellyfin' => 'Add Jellyfin',
 			'settingsStudio.addEmby' => 'Add Emby',
 			'settingsStudio.addPleyaServer' => 'Add Pleya Server',
-			_ => null,
-		} ?? switch (path) {
 			'settingsStudio.tvFooterHint' => 'Menu: back · Select: open or switch',
 			'settingsStudio.video' => 'Video',
 			'settingsStudio.controls' => 'Controls',

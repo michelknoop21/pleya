@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pleya/database/app_database.dart';
 import 'package:pleya/i18n/strings.g.dart';
@@ -15,6 +16,7 @@ import 'package:pleya/models/transcode_quality_preset.dart';
 import 'package:pleya/providers/download_provider.dart';
 import 'package:pleya/providers/multi_server_provider.dart';
 import 'package:pleya/providers/watch_state_store.dart';
+import 'package:pleya/screens/video_player_screen.dart';
 import 'package:pleya/services/data_aggregation_service.dart';
 import 'package:pleya/services/download_manager_service.dart';
 import 'package:pleya/services/download_storage_service.dart';
@@ -251,31 +253,6 @@ void main() {
     expect(noticeController.visible.map((e) => e.notice.title), ['e0', 'e1', 'e2']);
   });
 
-  testWidgets('two versions of one title each keep their notice until their own start ends', (tester) async {
-    final (context, client, spy) = await pumpHost(tester);
-
-    unawaited(navigateToVideoPlayer(context, metadata: movie, selectedMediaIndex: 0));
-    await tester.pump();
-    unawaited(navigateToVideoPlayer(context, metadata: movie, selectedMediaIndex: 1));
-    await tester.pump();
-
-    expect(client.fetchCalls, 2, reason: 'a different version is a different start, the guard lets it through');
-    expect(startNotices(), hasLength(2));
-
-    client.release(movie);
-    await tester.pump();
-    await tester.pump();
-
-    expect(spy.names.where((name) => name == kVideoPlayerRouteName), hasLength(1));
-    expect(startNotices(), hasLength(1), reason: 'the second version is still preparing');
-
-    client.release(movie);
-    await tester.pump();
-    await tester.pump();
-
-    expect(startNotices(), isEmpty);
-  });
-
   for (final savedFirst in [true, false]) {
     testWidgets(
       'the saved version and that same version by number are one start (${savedFirst ? 'saved' : 'numbered'} first)',
@@ -422,47 +399,107 @@ void main() {
     expect(startNotices(), isEmpty);
   });
 
-  testWidgets('two titles both start', (tester) async {
+  // Two titles, and two versions of one title, are two starts: only the last
+  // one the viewer picked may open a player.
+  final seconds = <String, (MediaItem, int?)>{
+    'another title': (movie.copyWith(id: 'movie_2'), null),
+    'another version': (movie, 1),
+  };
+  for (final second in seconds.entries) {
+    for (final order in ['first', 'last']) {
+      testWidgets('${second.key} right after it takes over, its answer $order', (tester) async {
+        final (context, client, spy) = await pumpHost(tester);
+        final (item, version) = second.value;
+
+        var firstOver = false;
+        unawaited(
+          navigateToVideoPlayer(
+            context,
+            metadata: movie,
+            selectedMediaIndex: version == null ? null : 0,
+          ).whenComplete(() => firstOver = true),
+        );
+        await tester.pump();
+        unawaited(navigateToVideoPlayer(context, metadata: item, selectedMediaIndex: version));
+        await tester.pump();
+        expect(client.fetchCalls, 2);
+        expect(firstOver, isTrue);
+        expect(startNotices(), hasLength(1), reason: 'the notice of the first left with it');
+
+        if (order == 'last') {
+          client.release(movie);
+          await tester.pump();
+          expect(spy.players, isEmpty, reason: 'the first gave way');
+          client.release(item);
+        } else {
+          client.releaseLast(item);
+          await tester.pump();
+          client.release(movie);
+        }
+        await tester.pump();
+        await tester.pump();
+
+        final player = spy.onlyPlayer(context);
+        expect(player.metadata.id, item.id);
+        expect(player.selectedMediaIndex, version ?? 0);
+        expect(startNotices(), isEmpty);
+
+        // Both are free again.
+        client.answerAtOnce = movie;
+        unawaited(navigateToVideoPlayer(context, metadata: movie));
+        await tester.pump();
+        expect(spy.players, hasLength(2));
+      });
+    }
+  }
+
+  testWidgets('back to the first title plays the first title', (tester) async {
     final (context, client, spy) = await pumpHost(tester);
     final other = movie.copyWith(id: 'movie_2');
+    for (final item in [movie, other, movie]) {
+      unawaited(navigateToVideoPlayer(context, metadata: item));
+      await tester.pump();
+    }
+    expect(client.fetchCalls, 3);
+    for (final item in [movie, other, movie]) {
+      client.release(item);
+    }
+    await tester.pump();
+    await tester.pump();
+    expect(spy.onlyPlayer(context).metadata.id, 'movie_1');
+  });
 
+  testWidgets('another title in the frame that mounts the player opens no second player', (tester) async {
+    final (context, client, spy) = await pumpHost(tester);
     unawaited(navigateToVideoPlayer(context, metadata: movie));
     await tester.pump();
-    unawaited(navigateToVideoPlayer(context, metadata: other));
-    await tester.pump();
-
-    expect(client.fetchCalls, 2, reason: 'another title is another start');
-
     client.release(movie);
-    client.release(other);
-    await tester.pump();
-    await tester.pump();
+    await tester.idle();
+    expect(spy.players, hasLength(1));
 
-    expect(spy.names.where((name) => name == kVideoPlayerRouteName), hasLength(2));
+    unawaited(navigateToVideoPlayer(context, metadata: movie.copyWith(id: 'movie_2')));
+    await tester.idle();
+    expect(client.fetchCalls, 1);
+    await tester.pump();
+    expect(spy.players, hasLength(1));
     expect(startNotices(), isEmpty);
   });
 
-  testWidgets('two versions picked by number and source id both start', (tester) async {
+  testWidgets('a question of the first title leaves when another start takes over', (tester) async {
     final (context, client, spy) = await pumpHost(tester);
-
-    unawaited(
-      navigateToVideoPlayer(context, metadata: movie, selectedMediaIndex: 0, selectedMediaSourceId: 'source_a'),
-    );
-    await tester.pump();
-    unawaited(
-      navigateToVideoPlayer(context, metadata: movie, selectedMediaIndex: 1, selectedMediaSourceId: 'source_b'),
-    );
-    await tester.pump();
-
-    expect(client.fetchCalls, 2);
-
-    client.release(movie);
+    unawaited(navigateToVideoPlayer(context, metadata: movie));
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text(t.notices.serverSilentTitle), findsOneWidget);
+    final other = movie.copyWith(id: 'movie_2');
+    unawaited(navigateToVideoPlayer(context, metadata: other));
+    await tester.pumpAndSettle();
+    expect(find.text(t.notices.serverSilentTitle), findsNothing);
+    client.releaseLast(other);
     client.release(movie);
     await tester.pump();
     await tester.pump();
-
-    expect(spy.names.where((name) => name == kVideoPlayerRouteName), hasLength(2));
-    expect(startNotices(), isEmpty);
+    expect(spy.onlyPlayer(context).metadata.id, 'movie_2');
   });
 
   testWidgets('an explicit restart skips the refetch and still pushes once', (tester) async {
@@ -476,29 +513,237 @@ void main() {
     expect(client.fetchCalls, 0);
     expect(spy.names.where((name) => name == kVideoPlayerRouteName), hasLength(1));
   });
+
+  group('a server that stays silent (DEC-XXX)', () {
+    // What the row or the page holds, and what the server would say.
+    const known = 3 * 60 * 1000;
+    const elsewhere = 45 * 60 * 1000;
+    final stored = movie.copyWith(viewOffsetMs: known);
+    final answer = movie.copyWith(viewOffsetMs: elsewhere);
+    final question = find.text(t.notices.serverSilentTitle);
+    final keepWaiting = find.widgetWithText(TextButton, 'Keep waiting');
+    final playNow = find.widgetWithText(FilledButton, 'Play now');
+
+    /// Starts and waits until the question stands.
+    Future<Future<bool?>> silentStart(WidgetTester tester, BuildContext context) async {
+      final start = navigateToVideoPlayer(context, metadata: stored);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(question, findsOneWidget);
+      return start;
+    }
+
+    Future<void> settle(WidgetTester tester) async {
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    testWidgets('an answer at once starts the player without a frame, a wait or a question', (tester) async {
+      final (context, client, spy) = await pumpHost(tester);
+      client.answerAtOnce = answer;
+      final before = tester.binding.clock.now();
+
+      unawaited(navigateToVideoPlayer(context, metadata: stored));
+      // Microtasks only: no frame is drawn and the clock stands still.
+      await tester.idle();
+
+      expect(spy.onlyPlayer(context).metadata.viewOffsetMs, elsewhere);
+      expect(tester.binding.clock.now(), before);
+      // The binding fails the test on a timer that is still pending here.
+      await tester.pump();
+      expect(question, findsNothing);
+    });
+
+    testWidgets('an answer just inside five seconds asks nothing, also not later', (tester) async {
+      final (context, client, spy) = await pumpHost(tester);
+
+      unawaited(navigateToVideoPlayer(context, metadata: stored));
+      await tester.pump(const Duration(milliseconds: 4900));
+      expect(question, findsNothing);
+      client.release(answer);
+      await tester.idle();
+      expect(spy.onlyPlayer(context).metadata.viewOffsetMs, elsewhere);
+
+      await tester.pump(const Duration(seconds: 30));
+      expect(question, findsNothing);
+      expect(spy.pushed, hasLength(1));
+    });
+
+    testWidgets('after five seconds it asks, names the drawback, and focus is on Keep waiting', (tester) async {
+      final (context, client, spy) = await pumpHost(tester);
+      unawaited(navigateToVideoPlayer(context, metadata: stored));
+      await tester.pump(const Duration(milliseconds: 4999));
+      expect(question, findsNothing);
+      await tester.pump(const Duration(milliseconds: 1));
+      await tester.pumpAndSettle();
+
+      expect(question, findsOneWidget);
+      expect(find.textContaining('you may lose newer progress from another device'), findsOneWidget);
+      expect(playNow, findsOneWidget);
+      expect(spy.players, isEmpty);
+      final focused = FocusManager.instance.primaryFocus!.context!;
+      expect(find.ancestor(of: keepWaiting, matching: find.byWidget(focused.widget)), findsWidgets);
+      expect(find.ancestor(of: playNow, matching: find.byWidget(focused.widget)), findsNothing);
+
+      // The impatient Select therefore loses nothing.
+      await tester.sendKeyEvent(LogicalKeyboardKey.select);
+      await tester.pumpAndSettle();
+      expect(question, findsNothing);
+      expect(spy.players, isEmpty);
+      expect(startNotices(), hasLength(1), reason: 'the start is still running, and says so');
+
+      // Gives the guard back; it outlives a test.
+      client.release(answer);
+      await settle(tester);
+    });
+
+    testWidgets('Keep waiting asks once and plays from the answer', (tester) async {
+      final (context, client, spy) = await pumpHost(tester);
+      unawaited(await silentStart(tester, context));
+
+      await tester.tap(keepWaiting);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 60));
+      expect(question, findsNothing);
+      expect(spy.players, isEmpty);
+
+      client.release(answer);
+      await settle(tester);
+      expect(spy.onlyPlayer(context).metadata.viewOffsetMs, elsewhere);
+      expect(startNotices(), isEmpty);
+    });
+
+    for (final late in ['answer', 'error']) {
+      testWidgets('Play now uses the position of this device, and a late $late changes nothing', (tester) async {
+        final (context, client, spy) = await pumpHost(tester);
+        unawaited(await silentStart(tester, context));
+
+        await tester.tap(playNow);
+        await settle(tester);
+        expect(spy.onlyPlayer(context).metadata.viewOffsetMs, known);
+        expect(spy.onlyPlayer(context).resumeProgressIsFresh, isFalse, reason: 'the server never said so');
+        expect(question, findsNothing);
+        expect(startNotices(), isEmpty);
+
+        late == 'answer' ? client.release(answer) : client.fail();
+        await settle(tester);
+        expect(spy.players, hasLength(1));
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('an answer while it asks takes the question away and plays from there', (tester) async {
+      final (context, client, spy) = await pumpHost(tester);
+      unawaited(await silentStart(tester, context));
+
+      client.release(answer);
+      await settle(tester);
+      expect(question, findsNothing);
+      expect(spy.onlyPlayer(context).metadata.viewOffsetMs, elsewhere);
+      expect(startNotices(), isEmpty);
+    });
+
+    testWidgets('an error while it asks starts from this device, as a failed read always did', (tester) async {
+      final (context, client, spy) = await pumpHost(tester);
+      unawaited(await silentStart(tester, context));
+
+      client.fail();
+      await settle(tester);
+      expect(question, findsNothing);
+      expect(spy.onlyPlayer(context).metadata.viewOffsetMs, known);
+    });
+
+    final waysOut = <String, Future<void> Function(WidgetTester)>{
+      'Menu': (tester) => tester.sendKeyEvent(LogicalKeyboardKey.escape),
+      'the system back button': (tester) => tester.binding.handlePopRoute(),
+      'a tap beside it': (tester) => tester.tapAt(const Offset(5, 5)),
+    };
+    for (final way in waysOut.entries) {
+      testWidgets('${way.key} cancels the start and frees the title', (tester) async {
+        final (context, client, spy) = await pumpHost(tester);
+        final start = await silentStart(tester, context);
+
+        await way.value(tester);
+        await tester.pumpAndSettle();
+        expect(await start, isNull);
+        expect(question, findsNothing);
+        expect(startNotices(), isEmpty);
+
+        client.release(answer);
+        await settle(tester);
+        expect(spy.players, isEmpty, reason: 'the late answer belongs to a start that is over');
+
+        client.answerAtOnce = answer;
+        unawaited(navigateToVideoPlayer(context, metadata: stored));
+        await tester.idle();
+        expect(spy.players, hasLength(1));
+        await tester.pump();
+      });
+    }
+
+    testWidgets('double presses never start two players', (tester) async {
+      final (context, client, spy) = await pumpHost(tester);
+      unawaited(await silentStart(tester, context));
+
+      expect(await navigateToVideoPlayer(context, metadata: stored), isNull);
+      expect(client.fetchCalls, 1, reason: 'the title is still starting');
+
+      // Two presses before a frame, then the answer on top.
+      await tester.tap(playNow);
+      await tester.tap(playNow, warnIfMissed: false);
+      client.release(answer);
+      await settle(tester);
+      expect(spy.players, hasLength(1));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a screen that went away is asked nothing', (tester) async {
+      final (context, client, spy) = await pumpHost(tester);
+      final start = navigateToVideoPlayer(context, metadata: stored);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
+      await tester.pump(const Duration(seconds: 10));
+      expect(question, findsNothing);
+      client.release(answer);
+      await tester.pump();
+      expect(await start, isNull);
+      expect(spy.players, isEmpty);
+    });
+  });
 }
 
-/// Records what was pushed, then drops it again: a real [VideoPlayerScreen]
-/// would spin up mpv. Same approach as `discover_hero_activation_test.dart`.
+/// Records what was pushed, then drops a player again: a real
+/// [VideoPlayerScreen] would spin up mpv. Same approach as `discover_hero_activation_test.dart`.
 class _RouteSpy extends NavigatorObserver {
   final pushed = <Route<dynamic>>[];
 
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
     pushed.add(route);
-    if (previousRoute == null) return;
+    if (route.settings.name != kVideoPlayerRouteName) return;
     scheduleMicrotask(() => route.navigator?.removeRoute(route));
   }
 
   Iterable<String?> get names => pushed.map((route) => route.settings.name);
+
+  Iterable<Route<dynamic>> get players => pushed.where((route) => route.settings.name == kVideoPlayerRouteName);
+
+  /// The one player that was started, without mounting it.
+  VideoPlayerScreen onlyPlayer(BuildContext context) =>
+      (players.single as PageRoute<dynamic>).buildPage(context, kAlwaysCompleteAnimation, kAlwaysDismissedAnimation)
+          as VideoPlayerScreen;
 }
 
 class _BlockingClient implements MediaServerClient {
   int fetchCalls = 0;
+
+  /// Set: every fetch is answered in the microtask that asked.
+  MediaItem? answerAtOnce;
   final _pending = <Completer<MediaItem?>>[];
 
   /// Answers the oldest open fetch.
   void release(MediaItem? item) => _pending.removeAt(0).complete(item);
+  void releaseLast(MediaItem? item) => _pending.removeLast().complete(item);
   void fail() => _pending.removeAt(0).completeError(StateError('server unreachable'));
 
   @override
@@ -516,6 +761,7 @@ class _BlockingClient implements MediaServerClient {
   @override
   Future<MediaItem?> fetchItem(String id) {
     fetchCalls++;
+    if (answerAtOnce case final item?) return Future.value(item);
     final pending = Completer<MediaItem?>();
     _pending.add(pending);
     return pending.future;

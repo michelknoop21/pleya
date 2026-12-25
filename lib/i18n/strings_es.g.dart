@@ -972,6 +972,10 @@ class _TranslationsNoticesEs extends TranslationsNoticesEn {
 	final TranslationsEs _root; // ignore: unused_field
 
 	// Translations
+	@override String get serverSilentTitle => 'El servidor no responde';
+	@override String get serverSilentBody => 'Pleya aún no sabe por dónde ibas. Si eliges Reproducir ahora, puedes perder un punto más reciente de otro dispositivo.';
+	@override String get serverSilentKeepWaiting => 'Seguir esperando';
+	@override String get serverSilentPlayNow => 'Reproducir ahora';
 	@override String get playbackFileUnavailableTitle => 'Archivo no disponible';
 	@override String get playbackFileUnavailableBody => 'El servidor no puede acceder al archivo de vídeo. Comprueba que la unidad o carpeta en la que se encuentra siga conectada.';
 }
@@ -3110,6 +3114,10 @@ extension on TranslationsEs {
 			'errors.failedToSwitchProfile' => ({required Object displayName}) => 'Error al cambiar al perfil ${displayName}',
 			'errors.failedToDeleteProfile' => ({required Object displayName}) => 'Error al eliminar ${displayName}',
 			'errors.failedToRate' => 'No se pudo actualizar la calificación',
+			'notices.serverSilentTitle' => 'El servidor no responde',
+			'notices.serverSilentBody' => 'Pleya aún no sabe por dónde ibas. Si eliges Reproducir ahora, puedes perder un punto más reciente de otro dispositivo.',
+			'notices.serverSilentKeepWaiting' => 'Seguir esperando',
+			'notices.serverSilentPlayNow' => 'Reproducir ahora',
 			'notices.playbackFileUnavailableTitle' => 'Archivo no disponible',
 			'notices.playbackFileUnavailableBody' => 'El servidor no puede acceder al archivo de vídeo. Comprueba que la unidad o carpeta en la que se encuentra siga conectada.',
 			'libraries.title' => 'Bibliotecas',
@@ -3446,12 +3454,12 @@ extension on TranslationsEs {
 			'downloads.syncRuleOffline' => 'Sin conexión',
 			'downloads.syncRuleSignInRequired' => 'Se requiere iniciar sesión',
 			'downloads.syncRuleNotAvailableForProfile' => 'No disponible para el perfil actual',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleUnknownServer' => 'Servidor desconocido',
 			'downloads.syncRuleListCreated' => 'Regla de sincronización creada',
 			'shaders.title' => 'Shaders',
 			'shaders.noShaderDescription' => 'Sin mejora de video',
-			_ => null,
-		} ?? switch (path) {
 			'shaders.nvscalerDescription' => 'Escalado de imagen NVIDIA para un video más nítido',
 			'shaders.artcnnVariantNeutral' => 'Neutral',
 			'shaders.artcnnVariantDenoise' => 'Reducción de ruido',
@@ -3960,6 +3968,8 @@ extension on TranslationsEs {
 			'settingsStudio.video' => 'Vídeo',
 			'settingsStudio.controls' => 'Controles',
 			'settingsStudio.diagnostics' => 'Diagnóstico',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.activeProfile' => 'Perfil activo',
 			'seerr.blocklisted' => 'Bloqueado',
 			'assistant.ends.checkLimit' => 'La comprobación alcanzó su límite antes de revisarlo todo. Pregunta por una parte más pequeña de la biblioteca.',

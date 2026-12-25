@@ -23,6 +23,7 @@ import '../i18n/strings.g.dart';
 import '../widgets/notice/notice.dart';
 import '../widgets/notice/notice_controller.dart';
 import 'app_logger.dart';
+import 'playback_start_wait.dart';
 import 'video_player_route.dart';
 
 export 'video_player_route.dart';
@@ -166,11 +167,28 @@ Future<bool?> navigateToVideoPlayer(
     _videoPlayerNavigationInFlightGuard.finish(requested, mediaIndex: resolved, isOffline: isOffline);
   }
 
+  // Bounds the silence, not the requests (DEC-XXX).
+  final wait = PlaybackStartWait(context);
+  String? startNoticeId;
+  // A start picked after this one takes over; two players must never stack.
+  // The player's own replacement holds no guard and is not a second start.
+  if (markedInFlight &&
+      !wait.claim(
+        onSuperseded: () {
+          appLogger.d('Video player navigation for ${requested.id} gives way to a later one');
+          if (startNoticeId case final id?) noticeController.dismiss(id);
+          releaseInFlight();
+        },
+      )) {
+    releaseInFlight();
+    return null;
+  }
+
   // Answer Select before the first await. The notice lives in the app shell,
   // takes no focus and pushes no route, so the card or button that started
   // this keeps focus if the start is abandoned. TV only: there the refetch
   // was the whole gap between the press and the player.
-  final startNoticeId = markedInFlight && PlatformDetector.isTV()
+  startNoticeId = markedInFlight && PlatformDetector.isTV()
       ? noticeController.show(
           Notice(
             level: NoticeLevel.info,
@@ -191,10 +209,14 @@ Future<bool?> navigateToVideoPlayer(
     final title = candidateTitle != null && candidateTitle.holds(metadata) ? candidateTitle : null;
     // A version picked from a menu names this very item, so it stays.
     if (title != null && selectedMediaIndex == null && selectedMediaSourceId == null) {
-      final target = await title.targetFor(metadata);
-      if (!context.mounted) return null;
-      metadata = resolveWatchState ? target.item : target.item.copyWith(viewOffsetMs: 0);
-      if (resolveWatchState) carriedResume = target.carriedResume;
+      // Null only when the viewer left the wait: the item then stays the one
+      // the viewer pressed, at the position this device knows.
+      final target = resolveWatchState
+          ? await wait.answerTo(title.targetFor(metadata))
+          : await title.targetFor(metadata);
+      if (!context.mounted || wait.cancelled) return null;
+      if (target != null) metadata = resolveWatchState ? target.item : target.item.copyWith(viewOffsetMs: 0);
+      if (resolveWatchState) carriedResume = target?.carriedResume;
     }
     if (resolveWatchState) {
       metadata = context.readFreshWatchState(metadata);
@@ -215,20 +237,21 @@ Future<bool?> navigateToVideoPlayer(
     // store's revision before awaiting so a late response cannot wipe a local
     // event received while this request was in flight.
     var resumeProgressIsFresh = false;
-    if (shouldRefetchForFreshResume(
-      resolveWatchState: resolveWatchState,
-      isOffline: isOffline,
-      hasClient: mediaClient != null,
-      kind: metadata.kind,
-    )) {
+    if (!wait.playNow &&
+        shouldRefetchForFreshResume(
+          resolveWatchState: resolveWatchState,
+          isOffline: isOffline,
+          hasClient: mediaClient != null,
+          kind: metadata.kind,
+        )) {
       final watchStateStore = context.read<WatchStateStore?>();
       final beforeRead = watchStateStore?.revision;
       final freshClient = mediaClient is FreshMediaItemClient ? mediaClient : null;
       try {
-        final fetched = freshClient != null
-            ? await freshClient.fetchFreshItem(metadata.id)
-            : await mediaClient!.fetchItem(metadata.id);
-        if (!context.mounted) return null;
+        final fetched = await wait.answerTo(
+          freshClient != null ? freshClient.fetchFreshItem(metadata.id) : mediaClient!.fetchItem(metadata.id),
+        );
+        if (!context.mounted || wait.cancelled) return null;
         if (fetched != null) {
           metadata = freshClient != null
               ? watchStateStore?.apply(fetched, afterRevision: beforeRead) ?? fetched
@@ -243,10 +266,12 @@ Future<bool?> navigateToVideoPlayer(
         metadata = context.readFreshWatchState(metadata);
       }
     }
-    if (!context.mounted) return null;
+    wait.end();
+    if (!context.mounted || wait.cancelled) return null;
     if ((metadata.viewOffsetMs ?? 0) <= 0) startPosition ??= carriedResume;
 
     final mediaIndex = selectedMediaIndex ?? await savedMediaVersionIndexFor(metadata) ?? 0;
+    if (wait.cancelled) return null;
     if (markedInFlight && selectedMediaIndex == null) {
       final free = _videoPlayerNavigationInFlightGuard.tryStart(
         requested,
@@ -265,6 +290,7 @@ Future<bool?> navigateToVideoPlayer(
     // Check if external player is enabled
     try {
       final settingsService = await SettingsService.getInstance();
+      if (wait.cancelled) return null;
       if (PlatformDetector.supportsExternalPlayers() && settingsService.read(SettingsService.useExternalPlayer)) {
         bool launched = false;
 
@@ -304,6 +330,8 @@ Future<bool?> navigateToVideoPlayer(
       appLogger.w('External player launch failed, falling back to built-in player', error: e);
     }
 
+    if (wait.cancelled) return null;
+
     // Prevent stacking an identical video player when already active
     if (!usePushReplacement &&
         VideoPlayerScreenState.activeId == metadata.id &&
@@ -340,12 +368,20 @@ Future<bool?> navigateToVideoPlayer(
       // answers for duplicates through `activeId`, and it clears that in its
       // own dispose, so no key can outlive a navigator that was torn down.
       handedToPlayer = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) => releaseInFlight());
+      wait.pushed();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        releaseInFlight();
+        wait.release();
+      });
     }
     return result;
   } finally {
+    wait.end();
     if (startNoticeId != null) noticeController.dismiss(startNoticeId);
-    if (!handedToPlayer) releaseInFlight();
+    if (!handedToPlayer) {
+      releaseInFlight();
+      wait.release();
+    }
   }
 }
 

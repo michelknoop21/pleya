@@ -742,6 +742,10 @@
     "failedToRate": "Impossible de mettre à jour la note"
   },
   "notices": {
+    "serverSilentTitle": "Le serveur ne répond pas",
+    "serverSilentBody": "Pleya ne sait pas encore où vous vous étiez arrêté. Avec « Lire maintenant », vous pouvez perdre une position plus récente d'un autre appareil.",
+    "serverSilentKeepWaiting": "Continuer d'attendre",
+    "serverSilentPlayNow": "Lire maintenant",
     "playbackFileUnavailableTitle": "Fichier non disponible",
     "playbackFileUnavailableBody": "Le serveur ne parvient pas à accéder au fichier vidéo. Vérifiez que le disque ou le dossier qui le contient est toujours connecté."
   },

@@ -742,6 +742,10 @@
     "failedToRate": "Не удалось обновить оценку"
   },
   "notices": {
+    "serverSilentTitle": "Сервер не отвечает",
+    "serverSilentBody": "Pleya пока не знает, где вы остановились. Если выбрать «Смотреть сейчас», можно потерять более новую позицию с другого устройства.",
+    "serverSilentKeepWaiting": "Подождать ещё",
+    "serverSilentPlayNow": "Смотреть сейчас",
     "playbackFileUnavailableTitle": "Файл недоступен",
     "playbackFileUnavailableBody": "Серверу не удаётся получить доступ к видеофайлу. Проверьте, подключён ли диск или папка, где он находится."
   },

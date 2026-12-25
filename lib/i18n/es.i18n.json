@@ -742,6 +742,10 @@
     "failedToRate": "No se pudo actualizar la calificación"
   },
   "notices": {
+    "serverSilentTitle": "El servidor no responde",
+    "serverSilentBody": "Pleya aún no sabe por dónde ibas. Si eliges Reproducir ahora, puedes perder un punto más reciente de otro dispositivo.",
+    "serverSilentKeepWaiting": "Seguir esperando",
+    "serverSilentPlayNow": "Reproducir ahora",
     "playbackFileUnavailableTitle": "Archivo no disponible",
     "playbackFileUnavailableBody": "El servidor no puede acceder al archivo de vídeo. Comprueba que la unidad o carpeta en la que se encuentra siga conectada."
   },

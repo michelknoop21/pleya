@@ -742,6 +742,10 @@
     "failedToRate": "Kunne ikke oppdatere vurderingen"
   },
   "notices": {
+    "serverSilentTitle": "Serveren svarer ikke",
+    "serverSilentBody": "Pleya vet ikke ennå hvor du slapp. Med Spill av nå kan du miste en nyere posisjon fra en annen enhet.",
+    "serverSilentKeepWaiting": "Fortsett å vente",
+    "serverSilentPlayNow": "Spill av nå",
     "playbackFileUnavailableTitle": "Filen er ikke tilgjengelig",
     "playbackFileUnavailableBody": "Serveren får ikke tilgang til videofilen. Sjekk at stasjonen eller mappen den ligger i, fortsatt er tilkoblet."
   },

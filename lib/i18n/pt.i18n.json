@@ -742,6 +742,10 @@
     "failedToRate": "Não foi possível atualizar a classificação"
   },
   "notices": {
+    "serverSilentTitle": "O servidor não responde",
+    "serverSilentBody": "O Pleya ainda não sabe onde você parou. Com Reproduzir agora, você pode perder uma posição mais recente de outro dispositivo.",
+    "serverSilentKeepWaiting": "Continuar esperando",
+    "serverSilentPlayNow": "Reproduzir agora",
     "playbackFileUnavailableTitle": "Ficheiro indisponível",
     "playbackFileUnavailableBody": "O servidor não consegue aceder ao ficheiro de vídeo. Verificar se a unidade ou pasta onde está guardado continua ligada."
   },

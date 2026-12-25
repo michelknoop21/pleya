@@ -1025,6 +1025,10 @@
     "couldNotLoad": "Couldn't load ${context}. Try again."
   },
   "notices": {
+    "serverSilentTitle": "The server isn't responding",
+    "serverSilentBody": "Pleya doesn't know yet where you left off. If you choose Play now, you may lose newer progress from another device.",
+    "serverSilentKeepWaiting": "Keep waiting",
+    "serverSilentPlayNow": "Play now",
     "connectionTimeoutTitle": "Connection timed out",
     "connectionTimeoutBody": "${context} took too long to respond",
     "connectionFailedTitle": "Can't connect",

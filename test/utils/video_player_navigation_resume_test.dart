@@ -1,8 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:pleya/connection/connection.dart';
 import 'package:pleya/database/app_database.dart';
 import 'package:pleya/i18n/strings.g.dart';
 import 'package:pleya/media/ids.dart';
@@ -18,7 +22,13 @@ import 'package:pleya/screens/video_player_screen.dart';
 import 'package:pleya/services/data_aggregation_service.dart';
 import 'package:pleya/services/download_manager_service.dart';
 import 'package:pleya/services/download_storage_service.dart';
+import 'package:pleya/models/plex/plex_config.dart';
+import 'package:pleya/services/jellyfin_api_cache.dart';
+import 'package:pleya/services/jellyfin_client.dart';
 import 'package:pleya/services/multi_server_manager.dart';
+import 'package:pleya/services/pleya_server_client.dart';
+import 'package:pleya/services/plex_api_cache.dart';
+import 'package:pleya/services/plex_client.dart';
 import 'package:pleya/services/offline_watch_sync_service.dart';
 import 'package:pleya/services/playback_resume_resolver.dart';
 import 'package:pleya/services/settings_service.dart';
@@ -284,7 +294,200 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  // The same bound on every server that answers this read, through its real
+  // client: the silence sits in the transport, where a sleeping server puts it.
+  group('a server that is slow, silent or stuck halfway (DEC-XXX)', () {
+    late AppDatabase cacheDb;
+    setUp(() {
+      resetSharedPreferencesForTest();
+      SettingsService.resetForTesting();
+      TvDetectionService.debugSetAppleTVOverride(true);
+      LocaleSettings.setLocaleSync(AppLocale.en);
+      noticeController.debugReset();
+      cacheDb = AppDatabase.forTesting(NativeDatabase.memory());
+      PlexApiCache.initialize(cacheDb);
+      JellyfinApiCache.initialize(cacheDb);
+    });
+    tearDown(() async {
+      TvDetectionService.debugSetAppleTVOverride(null);
+      noticeController.debugReset();
+      await cacheDb.close();
+    });
+
+    final question = find.text('The server isn\'t responding');
+
+    for (final backend in _servers.entries) {
+      for (final fault in _Fault.values) {
+        testWidgets('${backend.key}, ${fault.name}: asks after five seconds, and Play now uses the local stop', (
+          tester,
+        ) async {
+          final transport = _FaultyTransport();
+          final client = await backend.value(transport);
+          transport.fault = fault;
+          final item = _movie.copyWith(serverId: client.serverId.toString());
+          final host = await _pumpResumeHost(tester, mediaClient: client, metadata: item);
+          unawaited(navigateToVideoPlayer(host.context, metadata: item));
+          await tester.pump(const Duration(milliseconds: 4900));
+          expect(transport.asked, isTrue, reason: 'the read went out over the wire');
+          expect(question, findsNothing);
+          expect(host.spy.playerRoutes, isEmpty);
+
+          await tester.pump(const Duration(milliseconds: 200));
+          await tester.pumpAndSettle();
+          expect(question, findsOneWidget);
+          await tester.tap(find.widgetWithText(FilledButton, 'Play now'));
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
+          _expectHandoff(host, item: item, positionMs: _localPosition, isFresh: false);
+
+          // The read ends long after: its answer, or the client's own timeout.
+          await tester.pump(const Duration(minutes: 5));
+          expect(host.spy.playerRoutes, hasLength(1));
+          expect(tester.takeException(), isNull);
+          client.close();
+        });
+      }
+
+      testWidgets('${backend.key}: an answer after seven seconds still decides', (tester) async {
+        final transport = _FaultyTransport();
+        final client = await backend.value(transport);
+        transport.fault = _Fault.slow;
+        final item = _movie.copyWith(serverId: client.serverId.toString());
+        final host = await _pumpResumeHost(tester, mediaClient: client, metadata: item);
+        unawaited(navigateToVideoPlayer(host.context, metadata: item));
+        await tester.pump(const Duration(seconds: 6));
+        expect(question, findsOneWidget);
+        await tester.pump(const Duration(seconds: 1));
+        // Plex and Jellyfin store the answer first, in a real database.
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(question, findsNothing);
+        _expectHandoff(host, item: item, positionMs: _remotePosition, isFresh: true);
+        await tester.pump(const Duration(minutes: 5));
+        client.close();
+      });
+    }
+  });
 }
+
+enum _Fault {
+  /// Answers after seven seconds.
+  slow,
+
+  /// Takes the request and says nothing.
+  silent,
+
+  /// Sends the headers and the start of the body, then nothing.
+  half,
+}
+
+/// The network between a real client and its server.
+class _FaultyTransport extends http.BaseClient {
+  _Fault? fault;
+  bool asked = false;
+  http.Client? server;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    final fault = this.fault;
+    if (fault == null) return server!.send(request);
+    asked = true;
+    switch (fault) {
+      case _Fault.slow:
+        await Future<void>.delayed(const Duration(seconds: 7));
+        return server!.send(request);
+      case _Fault.silent:
+        return Completer<http.StreamedResponse>().future;
+      case _Fault.half:
+        final body = StreamController<List<int>>()..add(utf8.encode('{"viewOffset":'));
+        return http.StreamedResponse(body.stream, 200, headers: {'content-type': 'application/json'});
+    }
+  }
+}
+
+http.Client _json(Map<String, Object?> body) =>
+    MockClient((_) async => http.Response(jsonEncode(body), 200, headers: {'content-type': 'application/json'}));
+
+Future<MediaServerClient> _jellyfinLike(_FaultyTransport transport, {required bool isEmby}) async {
+  transport.server = _json({
+    'Id': _movie.id,
+    'Type': 'Movie',
+    'Name': 'Movie 1',
+    'RunTimeTicks': _movie.durationMs! * 10000,
+    'UserData': {'PlaybackPositionTicks': _remotePosition * 10000, 'PlayCount': 0, 'Played': false},
+  });
+  return JellyfinClient.forTesting(
+    connection: JellyfinConnection(
+      id: 'srv-1/user-1',
+      baseUrl: 'https://jf.example.com',
+      serverName: 'Home',
+      serverMachineId: 'srv-1',
+      userId: 'user-1',
+      userName: 'tester',
+      accessToken: 'token',
+      deviceId: 'device',
+      isEmby: isEmby,
+      createdAt: DateTime.utc(2026),
+    ),
+    httpClient: transport,
+  );
+}
+
+final _servers = <String, Future<MediaServerClient> Function(_FaultyTransport)>{
+  'Plex': (transport) async {
+    transport.server = _json({
+      'MediaContainer': {
+        'size': 1,
+        'Metadata': [
+          {
+            'ratingKey': _movie.id,
+            'type': 'movie',
+            'title': 'Movie 1',
+            'duration': _movie.durationMs,
+            'viewOffset': _remotePosition,
+          },
+        ],
+      },
+    });
+    return PlexClient.forTesting(
+      config: PlexConfig(
+        baseUrl: 'https://plex.example.com',
+        clientIdentifier: 'client',
+        product: 'Pleya',
+        version: '1',
+        token: 'token',
+      ),
+      serverId: ServerId('plex-1'),
+      httpClient: transport,
+    );
+  },
+  'Jellyfin': (transport) => _jellyfinLike(transport, isEmby: false),
+  'Emby': (transport) => _jellyfinLike(transport, isEmby: true),
+  'Pleya Server': (transport) async {
+    final server = PleyaFakeServer(watchState: true)
+      ..addItem(
+        id: _movie.id,
+        kind: 'movie',
+        title: _movie.title!,
+        durationMs: _movie.durationMs,
+        userState: {
+          'position_ms': _remotePosition,
+          'watched': false,
+          'play_count': 0,
+          'updated_at': '2026-10-18T10:00:00Z',
+        },
+      );
+    transport.server = server.asHttpClient();
+    final client = PleyaServerClient.create(server.connection(), httpClientFactory: () => transport);
+    await client.refreshCapabilities();
+    // Signs in, so what stalls below is the read itself.
+    await client.fetchFreshItem(_movie.id);
+    return client;
+  },
+};
 
 final _stoppedAt = DateTime.utc(2026, 10, 18, 10);
 const _localPosition = 10 * 60 * 1000;

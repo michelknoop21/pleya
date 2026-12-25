@@ -972,6 +972,10 @@ class _TranslationsNoticesPl extends TranslationsNoticesEn {
 	final TranslationsPl _root; // ignore: unused_field
 
 	// Translations
+	@override String get serverSilentTitle => 'Serwer nie odpowiada';
+	@override String get serverSilentBody => 'Pleya jeszcze nie wie, gdzie skończono oglądanie. Po wybraniu Odtwórz teraz możesz stracić nowszą pozycję z innego urządzenia.';
+	@override String get serverSilentKeepWaiting => 'Czekaj dalej';
+	@override String get serverSilentPlayNow => 'Odtwórz teraz';
 	@override String get playbackFileUnavailableTitle => 'Plik niedostępny';
 	@override String get playbackFileUnavailableBody => 'Serwer nie może uzyskać dostępu do pliku wideo. Sprawdź, czy dysk lub folder, w którym się znajduje, jest nadal podłączony.';
 }
@@ -3110,6 +3114,10 @@ extension on TranslationsPl {
 			'errors.failedToSwitchProfile' => ({required Object displayName}) => 'Nie udało się przełączyć na ${displayName}',
 			'errors.failedToDeleteProfile' => ({required Object displayName}) => 'Nie udało się usunąć ${displayName}',
 			'errors.failedToRate' => 'Nie udało się zaktualizować oceny',
+			'notices.serverSilentTitle' => 'Serwer nie odpowiada',
+			'notices.serverSilentBody' => 'Pleya jeszcze nie wie, gdzie skończono oglądanie. Po wybraniu Odtwórz teraz możesz stracić nowszą pozycję z innego urządzenia.',
+			'notices.serverSilentKeepWaiting' => 'Czekaj dalej',
+			'notices.serverSilentPlayNow' => 'Odtwórz teraz',
 			'notices.playbackFileUnavailableTitle' => 'Plik niedostępny',
 			'notices.playbackFileUnavailableBody' => 'Serwer nie może uzyskać dostępu do pliku wideo. Sprawdź, czy dysk lub folder, w którym się znajduje, jest nadal podłączony.',
 			'libraries.title' => 'Biblioteki',
@@ -3446,12 +3454,12 @@ extension on TranslationsPl {
 			'downloads.syncRuleOffline' => 'Offline',
 			'downloads.syncRuleSignInRequired' => 'Wymagane logowanie',
 			'downloads.syncRuleNotAvailableForProfile' => 'Niedostępne dla bieżącego profilu',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleUnknownServer' => 'Nieznany serwer',
 			'downloads.syncRuleListCreated' => 'Utworzono regułę synchronizacji',
 			'shaders.title' => 'Shadery',
 			'shaders.noShaderDescription' => 'Bez ulepszenia wideo',
-			_ => null,
-		} ?? switch (path) {
 			'shaders.nvscalerDescription' => 'Skalowanie obrazu NVIDIA dla ostrzejszego wideo',
 			'shaders.artcnnVariantNeutral' => 'Neutralny',
 			'shaders.artcnnVariantDenoise' => 'Odszumianie',
@@ -3960,6 +3968,8 @@ extension on TranslationsPl {
 			'settingsStudio.video' => 'Wideo',
 			'settingsStudio.controls' => 'Sterowanie',
 			'settingsStudio.diagnostics' => 'Diagnostyka',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.activeProfile' => 'Aktywny profil',
 			'seerr.blocklisted' => 'Zablokowane',
 			'assistant.ends.checkLimit' => 'Sprawdzanie osiągnęło limit, zanim objęło wszystko. Zapytaj o mniejszą część biblioteki.',
