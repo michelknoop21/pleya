@@ -21,9 +21,9 @@ geen APK met de echte sleutel gebouwd en er is niets uitgegeven.
 | AN-6a (Persoon) | gemerged in #810 |
 | AN-6b (vastlopen in de speler) | gemerged in #808 |
 | AN-6c (Omlaag in Collectie) | gemerged in #812 |
-| AN-6d (Collectie op Android TV, titelmenu) | open in #818 |
+| AN-6d (Collectie op Android TV, titelmenu) | open in #818, wacht op keuze a in [VOOR-MICHEL](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md#eerst-dit) |
 | AN-6e (Aanvragen beheren, Seerr-meldingen) | gemerged in #816 |
-| AN-6f (eerste inlog) | open in #817 |
+| AN-6f (eerste inlog) | open in #817, wacht op keuze b in [VOOR-MICHEL](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md#eerst-dit) |
 | AN-7 | gemerged in #807 |
 | AN-8 | gemerged in #814; vervolg open in #819 |
 | AN-9, AN-10 | gemerged in #811; volgens die PR is er nog niets uitgerold |

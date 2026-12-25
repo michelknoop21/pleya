@@ -45,6 +45,11 @@ counter" en "Android version file").
 - **Niet doen:** `openzetten`, `terugzetten`, `website/deploy-nas.sh`, `scripts/release.sh android` (dat gaat naar
   Google Play), iets mergen, een release of tag maken.
 - Gebruik geen inlog van mij, ook niet op de emulator.
+- **Alleen emulators die je zelf startte.** Aan deze Mac kan mijn telefoon of tv hangen, ook via wifi.
+  Elke adb-opdracht heeft `-s <serienummer>` van jouw eigen emulator (zie stap 5). Elk ander toestel in
+  `adb devices` raak je nooit aan: niets installeren, verwijderen, uitlezen of er een beeld van maken, en ook de
+  verbinding laat je staan. Gebruik geen `flutter run` en geen `flutter install`. Weet je niet zeker welk
+  toestel het is, stop dan.
 - Klopt een pad, vlag of naam hieronder niet met de repo of de NAS, zoek het dan uit in de repo. Kom je
   er niet uit, stop dan en schrijf het op. Niet raden.
 
@@ -65,7 +70,8 @@ counter" en "Android version file").
 
 ## 2. De versie die er nu staat, alleen lezen
 
-1. Maak een tijdelijke werkmap buiten de repo. Tel eerst hoeveel bestanden er zijn, zonder de naam van de
+1. Maak een werkmap buiten de repo, met een eigen naam. Niet met `mktemp` en niet in de map voor tijdelijke
+   bestanden: `scripts/prune_old_builds.sh` ruimt daar op, en de twee APK's zijn in fase 5 nog nodig. Tel eerst hoeveel bestanden er zijn, zonder de naam van de
    map te tonen; het antwoord moet 1 zijn:
 
    ```bash
@@ -123,11 +129,20 @@ counter" en "Android version file").
    scripts/prune_old_builds.sh
    unset AMAZON
    flutter pub get --enforce-lockfile
-   scripts/pleya-heavy run --label build-android -- flutter build apk --release --build-number=<versiecode> --dart-define=ENABLE_ANDROID_UPDATE_CHECK=true
+   scripts/pleya-heavy run --label build-android -- flutter build apk --release --build-number=<versiecode> --dart-define=ENABLE_ANDROID_UPDATE_CHECK=true > <werkmap>/build.log 2>&1; echo "klaar: $?"
    ```
 
    Geen `--split-per-abi` en geen andere vlaggen. Zonder `ENABLE_ANDROID_UPDATE_CHECK` meldt deze versie
    later nooit dat er een nieuwe is. Ontbreekt `key.properties`, dan stopt de build zelf.
+
+   De uitvoer gaat naar `build.log`, omdat Gradle bij een fout de plek van het sleutelbestand kan noemen.
+   Dat bestand blijft in de werkmap. Gaat het mis, lees het dan zo, en meld bij een fout over de sleutel
+   alleen dat de ondertekening niet lukt:
+
+   ```bash
+   grep -viE 'keystore|storefile|key\.properties|\.jks|\.p12|passw' <werkmap>/build.log | tail -40
+   ```
+
 3. Controleer de APK zelf:
 
    ```bash
@@ -141,9 +156,21 @@ counter" en "Android version file").
 
 ## 5. Proef op de emulator
 
-Twee emulators: een telefoon, en Android TV op 1920x1080 met dichtheid 320 (dat is 960x540). Kijk met
-`sdkmanager --list` welke systeemimages er voor deze Mac zijn. Lukt een van de twee niet, dan blijft dat
-deel open; schrijf op welk deel en waarom.
+Twee emulators, na elkaar: een telefoon, en Android TV op 1920x1080 met dichtheid 320 (dat is 960x540).
+Kijk met `sdkmanager --list` welke systeemimages er voor deze Mac zijn. Lukt een van de twee niet, dan
+blijft dat deel open; schrijf op welk deel en waarom.
+
+**Eerst: welk toestel is van jou.**
+
+1. `adb devices`, voordat je iets start. Alles wat daar staat is niet van jou en blijf je van af, ook een
+   emulator.
+2. Maak twee eigen avd's met een herkenbare naam, zoals `pleya-proef-telefoon` en `pleya-proef-tv`; gebruik
+   geen avd die er al was. Start er een op een vaste poort die daar niet in voorkomt, een even getal tussen 5554 en
+   5682: `emulator -avd <jouw avd> -port 5580`. Het serienummer is dan `emulator-5580`.
+3. Controleer het: `adb devices` toont dat nummer, en `adb -s emulator-5580 emu avd name` geeft de naam van
+   jouw avd. Klopt een van de twee niet: stop de proef en zet niets klaar.
+4. Zet `S=emulator-5580` in elke opdracht opnieuw; een nieuwe shell kent hem niet meer. Hieronder staat
+   overal `adb -s "$S"`. Draai nooit adb zonder `-s`, behalve `adb devices`.
 
 **Testbron.** Gebruik de nepserver van Pleya Verify, niet mijn servers. Hij onthoudt de inlog alleen
 zolang hij draait, dus laat hem de hele proef aan:
@@ -159,34 +186,47 @@ Laat hem in de achtergrond lopen. In `nepserver.json` staat het `controlToken`. 
 curl -X POST -H "Authorization: Bearer <controlToken>" -d '{"fixture":"catalog.mixed.v1"}' http://127.0.0.1:18099/__verify/seed
 ```
 
-Op de emulator is dit `http://10.0.2.2:18099`. Kies in de app Pleya Server, installatiecode
-`VERIFY-SETUP-CODE`, met een zelfbedachte naam en wachtwoord. Die code werkt één keer; op de tweede
-emulator log je in met dezelfde naam en hetzelfde wachtwoord. Kent de oude app Pleya Server niet, gebruik dan Jellyfin op
-`http://10.0.2.2:18099/jellyfin`; elke naam en elk wachtwoord werkt daar, maar er staan geen films in.
+**Inloggen, in deze volgorde.** Het eerste scherm biedt alleen Plex en Jellyfin; Pleya Server voeg je
+daarna toe. Vanaf de emulator is de Mac `10.0.2.2`. De app kan in het Engels staan.
+
+1. Kies op het eerste scherm Jellyfin (Connect to Jellyfin), adres `http://10.0.2.2:18099/jellyfin`. Elke naam
+   en elk wachtwoord werkt. Je komt in een app zonder films; dat klopt.
+2. Voeg Pleya Server toe. Telefoon: Mijn Pleya, Servers, Verbinding toevoegen, Pleya Server toevoegen (Add
+   Pleya Server). Tv: Mijn Pleya, Servers, Verbinding toevoegen, Verbinden met Pleya Server (Connect to Pleya
+   Server). Servers staat ook onder Instellingen. Adres `http://10.0.2.2:18099`, installatiecode `VERIFY-SETUP-CODE`, een zelfbedachte naam en
+   wachtwoord. Hier komen de films vandaan.
+3. De installatiecode werkt één keer. Daarna, ook na een schone installatie en op de tweede emulator,
+   vraagt de app alleen dezelfde naam en hetzelfde wachtwoord.
+
+Dit geldt voor de oude en de nieuwe app; in de oude kan een scherm anders heten. Kan de oude app geen Pleya
+Server toevoegen, doe het bijwerken dan met alleen de Jellyfin-inlog en voeg Pleya Server toe na het
+bijwerken. Lukt het toevoegen in de nieuwe app niet, dan is dat een fout: stop.
 
 **Op elke emulator:**
 
-1. **Bijwerken.** `adb install <werkmap>/oud.apk`, inloggen, een instelling wijzigen die je straks
-   herkent, de app sluiten. Dan `adb install -r <werkmap>/nieuw.apk`. Goed: hij installeert zonder fout,
-   je bent nog ingelogd, de instelling staat er nog en
-   `adb shell dumpsys package nl.michelknoop.pleya | grep versionCode` geeft het nieuwe nummer. Verwijder de app
+1. **Bijwerken.** `adb -s "$S" install <werkmap>/oud.apk`, inloggen zoals hierboven, een instelling wijzigen die je straks
+   herkent, de app sluiten. Dan `adb -s "$S" install -r <werkmap>/nieuw.apk`. Goed: hij installeert zonder fout,
+   je bent nog ingelogd op beide servers, de instelling staat er nog en
+   `adb -s "$S" shell dumpsys package nl.michelknoop.pleya | grep versionCode` geeft het nieuwe nummer. Verwijder de app
    nooit om een fout heen te werken: weigert Android het bijwerken, dan is dat de uitkomst en **stop je
    de hele ronde**. Ook als de inlog of de instelling weg is: stop. Past de oude APK niet op het
    processortype van de emulator, dan blijft het bijwerken open voor mijn proef.
-2. **Schoon.** App verwijderen, `adb install <werkmap>/nieuw.apk`, eerste inlog doorlopen.
+2. **Schoon.** Controleer `$S` nog een keer met `emu avd name`, want nu wis je de app. Dan
+   `adb -s "$S" uninstall nl.michelknoop.pleya`, `adb -s "$S" install <werkmap>/nieuw.apk`, en opnieuw inloggen.
 3. **Rondkijken.** Home, Films, een titel, Zoeken, Instellingen. Op tv alleen met de pijltjes, OK en
-   Terug (`adb shell input keyevent KEYCODE_DPAD_DOWN` en zo verder): er moet steeds iets geselecteerd
+   Terug (`adb -s "$S" shell input keyevent KEYCODE_DPAD_DOWN` en zo verder): er moet steeds iets geselecteerd
    zijn. Let op de eerste inlog, Persoon en Collectie voor zover de testbron ze heeft.
 4. **Een film starten.** De testfilm is een blauw vlak van 15 seconden zonder geluid. Goed: hij speelt,
    pauzeert, en Terug brengt je op de titel.
 5. **Geen melding.** Er staat nog geen versiebestand op de site, dus er mag geen melding van een nieuwe
    versie komen.
-6. Maak beelden met `adb exec-out screencap -p > <bestand>.png` en bekijk ze zelf.
+6. Maak beelden met `adb -s "$S" exec-out screencap -p > <bestand>.png` en bekijk ze zelf.
 
 Loopt de app vast, start hij niet, of kom je met de pijltjes ergens niet meer weg: stop en zet niets
 klaar. Een schoonheidsfout schrijf je op.
 
-Zet daarna de nepserver en de emulators uit die je zelf startte.
+Zet daarna de nepserver uit, en je eigen emulators met `adb -s "$S" emu kill`. Geen `adb kill-server` en geen
+`adb disconnect`.
 
 ## 6. Wat een echt toestel vraagt
 
@@ -195,12 +235,19 @@ wat goed is:
 
 1. **Nodig vóór het openzetten:** de nieuwe versie over de oude heen op één Android TV en één telefoon.
    Goed: ik ben nog ingelogd en een film speelt.
-2. Telefoon als afstandsbediening: vindt Companion Remote in Mijn Pleya een Apple TV of computer op
-   hetzelfde netwerk, en werkt verbinden met een zelf ingevuld adres?
-3. Een persoon met meer dan 200 titels op een trage Android TV: blijft het scherm vlot?
-4. Zoeken op Android TV: komt Omlaag vanuit het zoekveld bij de resultaten?
-5. Spelerpaneel op een zwak tv-kastje: hapert het openen?
-6. Live tv op Android TV: doet Play/Pause van de afstandsbediening het?
+2. De afstandsbediening (#819). Een emulator hoort andere toestellen op het netwerk niet, dus dit kan
+   alleen met een echte telefoon. Android-telefoon en Apple TV op dezelfde wifi, Pleya open op allebei, met
+   hetzelfde account. Op de telefoon: Mijn Pleya, Afstandsbediening. Goed: de Apple TV staat binnen tien
+   seconden in de lijst, verbinden lukt en een paar knoppen doen wat ze zeggen. Blijft de lijst leeg:
+   Handmatige verbinding met het adres van de Apple TV. Werkt dat wel, dan ligt het aan het zoeken.
+3. De grootte van ondertitels (#820), op de tv en de telefoon. Film met ondertitels starten, de grootte op
+   Groot zetten, stoppen, en een andere film met ondertitels starten. Goed: die staan meteen groot. Doe het
+   ook met een film met opgemaakte ondertitels (ASS); een bord of naam met een vaste plek in beeld mag even
+   groot blijven.
+4. Een persoon met meer dan 200 titels op een trage Android TV: blijft het scherm vlot?
+5. Zoeken op Android TV: komt Omlaag vanuit het zoekveld bij de resultaten?
+6. Spelerpaneel op een zwak tv-kastje: hapert het openen?
+7. Live tv op Android TV: doet Play/Pause van de afstandsbediening het?
 
 Schrijf bij punt 1 hoe ik aan de kandidaat kom zonder dat het adres in de repo of het verslag belandt:
 de naam van het bestand, en dat ik in een sessie op deze Mac om de link kan vragen.
@@ -227,8 +274,14 @@ niets klaar.
 
    Goed: het script zegt dat de kandidaat klaarstaat en dat `pleya-latest.apk` en het versiebestand niet
    zijn aangeraakt. Weigert het, schrijf dan de melding op en stop; los het niet met de hand op.
-3. Controleer dat er niets veranderd is voor anderen: de SHA-256 van `pleya-latest.apk` op de NAS is nog
-   die van stap 2, en `controleer` zegt hetzelfde als in stap 2.
+3. Controleer dat er niets veranderd is voor anderen. De SHA-256 van `pleya-latest.apk` op de NAS moet nog
+   die van stap 2 zijn; vraag hem zo op, dan komt de map niet in beeld:
+
+   ```bash
+   ssh synology 'cat /volume1/docker/pleya/downloads/*/pleya-latest.apk | sha256sum'
+   ```
+
+   `controleer` moet hetzelfde zeggen als in stap 2.
 
 ## 8. Het verslag
 
@@ -237,11 +290,18 @@ niets klaar.
    `check_release_apk.sh`, de SHA-256 van de kandidaat, per emulator wat werkte en wat niet, en een paar
    beelden. Bovenaan staat "Open, wacht op Michel".
 2. Zet daaronder wat er na mijn proef nog moet gebeuren (fase 5 van het plan), zonder het te doen:
-   - mijn keuze over de zin op de privacypagina, en die zin op de site als ik ja zeg;
+   - mijn keuze over de zin op de privacypagina, en bij ja de Engelse zin op de
+     site; de tekst staat in `docs/plans/2026-12-21-pleya-afmaken/VOOR-MICHEL.md`;
    - de site eenmalig opnieuw uitrollen met `website/deploy-nas.sh`, vóór het eerste openzetten. Een 404
      op `pleya.app/android-version.json` bewijst niets, want die komt voor en na de uitrol. Kijk of de
      regel er staat: `ssh synology 'export PATH=$PATH:/usr/local/bin; docker exec pleya grep -c android-version.json /etc/nginx/conf.d/default.conf'`;
-   - `openzetten <versiecode> --huidig <versiecode van de oude APK>`, met beide nummers ingevuld;
+   - `openzetten <versiecode> --huidig <versiecode van de oude APK>`, met beide nummers ingevuld, dan
+     `controleer`, en downloaden via de knop om de SHA-256 te vergelijken;
+   - de melding echt zien: op een eigen emulator dezelfde commit met een buildnummer één lager dan de
+     uitgegeven versie. Goed: de melding komt, Later en Terug werken en de knop gaat naar de pagina. Ook op
+     Android TV zonder browser, en met een lopende film;
+   - de weg terug als het misgaat: `terugzetten <versiecode>`, zonder nummer krijg je de lijst. Dat helpt
+     alleen wie nog niet bijwerkte;
    - `docs/RELEASES.md` bijwerken.
 3. Werk in dezelfde PR de stand in `docs/plans/2026-12-24-android/PLAN.md` en rij A-27 in `docs/ROADMAP.md` bij.
 4. Lees de hele diff na op wachtwoorden, paden naar de sleutel, adressen en de map van de download.

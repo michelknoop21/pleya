@@ -27,7 +27,9 @@ Die tests zijn niet bewaard; de bouwer maakt ze opnieuw als blijvende test.
 
 ## Tellingen
 
-Zoals gelezen op 24 december 2026, voor er iets gebouwd was. De rijen hieronder zijn sindsdien bijgewerkt.
+Zoals gelezen op 24 december 2026, voor er iets gebouwd was. De rijen hieronder zijn
+sindsdien bijgewerkt, behalve de twee rijen T2 (Collectie). Daarin is Omlaag niet meer kapot: dat is op beide
+tv's hersteld in AN-6c (#812). De rest van T2 volgt met AN-6d (#818), die de rijen zelf bijwerkt.
 
 | Oordeel | Android TV | Telefoon en tablet | Techniek | Samen |
 | --- | --- | --- | --- | --- |
@@ -258,8 +260,11 @@ bleef hij staan. Haalt de kijker de balk terug, dan is de knop er weer zolang de
 
 ### Besloten op 24 december 2026
 
-Vastgelegd in [DEC-230 (Android, vier keuzes)](../../DECISIONS.md#dec-xxx-android-vier-keuzes). Geen onderdeel van de bouwlijst
-wacht nog op een keuze.
+Vastgelegd in [DEC-230 (Android, vier keuzes)](../../DECISIONS.md#dec-xxx-android-vier-keuzes).
+
+Op 25 december 2026 wachten er weer twee onderdelen van de bouwlijst op Michel, met de vragen in
+[VOOR-MICHEL](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md#eerst-dit): AN-6d op de hoge kop van Collectie, omdat de naam van een
+titel op Android TV anders nergens te lezen is, en AN-6f op inloggen bij Plex met alleen een QR-code.
 
 | Nr | Vraag | Antwoord | Gevolg |
 | --- | --- | --- | --- |
