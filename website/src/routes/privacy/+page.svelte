@@ -351,6 +351,7 @@
             <li>Maintain your session and app preferences</li>
             <li>Answer your questions in Big P, if you set it up, as described under Big P, the Assistant</li>
             <li>Keep the optional services you connect working, such as Trakt, Seerr, Tautulli, Watch Together and Discord Rich Presence</li>
+            <li>Tell you when there is a new version of the Android app from our download page</li>
             <li>Find and fix bugs, from crash reports and from the logs you choose to send us</li>
           </ul>
         </div>
@@ -436,7 +437,7 @@
           <ul>
             <li>Sell your personal information</li>
             <li>Share your information with third parties for marketing purposes</li>
-            <li>Transmit your data to our own servers (except crash/diagnostic reports and the relay uses described under Data Storage and Security)</li>
+            <li>Transmit your data to our own servers (except crash/diagnostic reports, the relay uses and the update check of the Android app, all described under Data Storage and Security)</li>
             <li>Track your viewing habits outside of local app functionality, except what you choose to send to Trakt or another tracker as described above</li>
           </ul>
           <p>Depending on what you use, your data is shared with:</p>
@@ -491,6 +492,7 @@
             <li>Local preferences and settings are retained until you uninstall the app</li>
             <li>Crash and diagnostic reports are retained on our self-hosted server and automatically pruned based on relevance</li>
             <li>On our relay: logs you send us are kept for 3 days, a Watch Together room for 24 hours at most and Discord artwork for 3 hours. The relay's server log, which includes IP addresses, is rotated by size</li>
+            <li>The log of our web server (pleya.app), which includes IP addresses, is rotated by size</li>
             <li>The download link with its token is kept by the app only while a download is queued, running or paused, and is removed when it ends. On startup the app also removes any such file an earlier version left behind</li>
             <li>Tokens for Trakt and other trackers are retained on your device until you disconnect the tracker. On iPhone, iPad and Apple TV they are in the keychain of the device, which uninstalling does not empty; a token left there is not read by a later install</li>
             <li>Your Big P provider settings and keys are retained until you turn off Big P. On iPhone, iPad and Apple TV they are in iCloud Keychain and stay there after uninstalling, so a later install finds them again</li>
@@ -500,7 +502,7 @@
       <section class="policy-section" id="international-data-transfers">
         <div class="core">
           <h2>International Data Transfers</h2>
-          <p>We run two servers of our own: an error tracking server (bugs.pleya.app) and a relay (ice.pleya.app), both described under Data Storage and Security. They are hosted in the Netherlands and are reached through Cloudflare, which passes the traffic on to them.</p>
+          <p>The app uses three servers of our own: a web server (pleya.app), an error tracking server (bugs.pleya.app) and a relay (ice.pleya.app), all described under Data Storage and Security. They are hosted in the Netherlands and are reached through Cloudflare, which passes the traffic on to them.</p>
           <p>Everything else goes directly from your device to the service you use, and where that data is processed depends on that service: Plex (subject to Plex's privacy policy), your own Jellyfin, Seerr or Tautulli server (governed by whoever operates it), Trakt and the other trackers, Discord, and for Big P the provider you chose and the online sources it uses. Some of these, such as Ollama Cloud, OpenRouter, Trakt, Discord and TMDB, are based in the United States. If you use them, your data is processed outside the European Union under their privacy policies.</p>
         </div>
       </section>
