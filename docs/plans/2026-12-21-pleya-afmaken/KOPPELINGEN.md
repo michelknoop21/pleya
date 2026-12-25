@@ -94,6 +94,11 @@ ffmpeg zijn daarin niet meegenomen. Dit onderhoud hoort bij stroom 2 (server/web
 
 - Relay (`server/`): naar een ondersteunde Go-versie, plus de oude naam op de foutpagina. Eerst.
 - Pleya Server: dezelfde en nieuwste Go-versie in CI en in de image.
+- Pleya Server: de Go-pakketten en de meegeleverde ffmpeg bijwerken naar een actuele versie, met de volledige
+  Go-suite. Uitrollen gaat mee in een gewone bundel.
+- Speler in de app: de mediabibliotheken achter de speler (mpv, ffmpeg en de eigen forks daarvan) per platform
+  nalopen en bijwerken. Elke stap volgt de regels voor afhankelijkheden in
+  [`dependencies.md`](../../agents/dependencies.md), met een afspeelproef op een toestel. Nog niet begonnen.
 - `pleya_web`, `website`, fastlane en `scripts/requirements-brand.txt`: bijwerken; eerst nagaan wat er in
   een gebouwd product terechtkomt.
 
