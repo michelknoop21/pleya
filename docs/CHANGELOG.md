@@ -14,7 +14,8 @@ Roadmap A-12, RESUME-PLAY1, DEC-XXX (melding als de server niet antwoordt).
 - Bij Nu afspelen begint de film op de plek die het toestel kent; een nieuwere plek van een ander toestel kan dan
   verloren gaan. De melding zegt dat zelf.
 - **Opgelost:** wie bij een trage server vlak na elkaar twee titels koos, kreeg twee spelers op elkaar. Nu speelt
-  alleen de laatst gekozen titel.
+  alleen de laatst gekozen titel. Bij dezelfde titel gaat een versie of kwaliteit uit het menu niet verloren aan een
+  gewone start erna.
 - Een server die binnen 5 seconden antwoordt start precies zoals eerst.
 - Unified impact: Plex, Jellyfin, Emby en Pleya Server, op elk toestel. Geen protocol- of serverwijziging. Geen
   toestelbewijs.

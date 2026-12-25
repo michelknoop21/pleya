@@ -268,8 +268,7 @@ void main() {
         // Both answers land before a frame is built. No player state exists
         // yet to answer for duplicates through `activeId`, so the guard is
         // all there is between these two starts.
-        client.release(movie);
-        client.release(movie);
+        client.releaseAll(movie);
         await tester.pump();
         await tester.pump();
 
@@ -320,12 +319,12 @@ void main() {
         unawaited(start(plain: !plainFirst));
         await tester.pump();
 
-        client.release(item);
-        client.release(item);
+        client.releaseAll(item);
         await tester.pump();
         await tester.pump();
 
         expect(spy.names.where((name) => name == kVideoPlayerRouteName), hasLength(1));
+        expect(spy.onlyPlayer(context).selectedMediaSourceId, 'source_a', reason: 'the pick from the menu stays');
         expect(startNotices(), isEmpty);
 
         // Every key is given back: the title can be started again.
@@ -359,13 +358,39 @@ void main() {
       unawaited(start(plain: !plainFirst));
       await tester.pump();
 
-      client.release(movie);
-      client.release(movie);
+      client.releaseAll(movie);
       await tester.pump();
       await tester.pump();
 
       expect(spy.names.where((name) => name == kVideoPlayerRouteName), hasLength(1));
+      expect(spy.onlyPlayer(context).selectedQualityPreset, TranscodeQualityPreset.p720_4mbps);
       expect(startNotices(), isEmpty);
+    });
+
+    testWidgets('a plain start and another version from the menu: the picked version plays '
+        '(${plainFirst ? 'plain' : 'menu'} first)', (tester) async {
+      final (context, client, spy) = await pumpHost(tester);
+      Future<bool?> start({required bool plain}) =>
+          navigateToVideoPlayer(context, metadata: movie, selectedMediaIndex: plain ? null : 1);
+
+      final first = start(plain: plainFirst);
+      await tester.pump();
+      final second = start(plain: !plainFirst);
+      await tester.pump();
+      client.releaseLast(movie);
+      if (plainFirst) client.release(movie);
+      await tester.pump();
+      await tester.pump();
+
+      expect(await (plainFirst ? first : second), isNull);
+      expect(spy.onlyPlayer(context).selectedMediaIndex, 1);
+      expect(startNotices(), isEmpty);
+
+      // The plain start gave its key back.
+      client.answerAtOnce = movie;
+      unawaited(start(plain: true));
+      await tester.pump();
+      expect(spy.players, hasLength(2));
     });
   }
 
@@ -400,7 +425,8 @@ void main() {
   });
 
   // Two titles, and two versions of one title, are two starts: only the last
-  // one the viewer picked may open a player.
+  // one the viewer picked may open a player. A plain start after a picked version
+  // picks nothing; see "the picked version plays" above.
   final seconds = <String, (MediaItem, int?)>{
     'another title': (movie.copyWith(id: 'movie_2'), null),
     'another version': (movie, 1),
@@ -740,6 +766,14 @@ class _BlockingClient implements MediaServerClient {
   /// Set: every fetch is answered in the microtask that asked.
   MediaItem? answerAtOnce;
   final _pending = <Completer<MediaItem?>>[];
+
+  /// Answers everything still asked for. A start that was refused at the door
+  /// asked nothing, so the number of requests differs per order.
+  void releaseAll(MediaItem? item) {
+    while (_pending.isNotEmpty) {
+      release(item);
+    }
+  }
 
   /// Answers the oldest open fetch.
   void release(MediaItem? item) => _pending.removeAt(0).complete(item);

@@ -170,16 +170,20 @@ Future<bool?> navigateToVideoPlayer(
   // Bounds the silence, not the requests (DEC-XXX).
   final wait = PlaybackStartWait(context);
   String? startNoticeId;
-  // A start picked after this one takes over; two players must never stack.
+  // A start picked after this one takes over, except a plain one of the same
+  // title; two players must never stack.
   // The player's own replacement holds no guard and is not a second start.
   if (markedInFlight &&
       !wait.claim(
+        item: requested,
+        versionChosen: selectedMediaIndex != null || selectedMediaSourceId != null,
         onSuperseded: () {
           appLogger.d('Video player navigation for ${requested.id} gives way to a later one');
           if (startNoticeId case final id?) noticeController.dismiss(id);
           releaseInFlight();
         },
       )) {
+    appLogger.d('Video player navigation for ${requested.id} skipped, an earlier start is on its way');
     releaseInFlight();
     return null;
   }
