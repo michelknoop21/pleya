@@ -39,7 +39,6 @@ import '../../services/api_cache.dart';
 import '../../services/settings_service.dart';
 import '../../services/unified_catalog/source_resolver.dart';
 import '../../utils/continue_watching_order.dart' show continueWatchingItemOf;
-import '../../utils/platform_detector.dart';
 import 'tv_media_source_picker_route.dart';
 import 'tv_unified_context_actions.dart';
 import 'tv_unified_context_menu.dart';
@@ -90,11 +89,10 @@ mixin TvDiscoveryActivationMixin<T extends StatefulWidget> on State<T> {
   /// A short Select on a card in Verder kijken, on Home and in the full
   /// overview.
   ///
-  /// On Apple TV a film starts at its saved position (DEC-XXX). An episode
-  /// keeps following Episode Action, and Android TV keeps opening the film
-  /// page: the decision names Apple TV only. The page stays one long press
-  /// away, under "More info", and the Continue Watching setting "details"
-  /// still opens it. That one is read here too, so a source picker asks for
+  /// A film starts at its saved position, on Apple TV and Android TV alike
+  /// (DEC-XXX). An episode keeps following Episode Action. The page stays one
+  /// long press away, under "More info", and the Continue Watching setting
+  /// "details" still opens it. That one is read here too, so a source picker asks for
   /// what really follows.
   ///
   /// A film with no reachable server keeps the details route, because that
@@ -105,7 +103,6 @@ mixin TvDiscoveryActivationMixin<T extends StatefulWidget> on State<T> {
     VoidCallback? onManageServers,
   }) {
     final plays =
-        PlatformDetector.isAppleTV() &&
         continueWatchingItemOf(group).kind == MediaKind.movie &&
         SettingsService.instanceOrNull?.read(SettingsService.continueWatchingAction) !=
             ContinueWatchingAction.details &&

@@ -1484,17 +1484,34 @@ void main() {
       expect(tileNode(tester, row.groups.single.groupId).hasFocus, isTrue);
     });
 
-    testWidgets('More info on a film opens its detail page', (tester) async {
-      await bootRow(tester, _film('dune-nas', title: 'Dune').copyWith(viewOffsetMs: 600000));
-      await holdSelect(tester);
-      await activateByLabel(tester, t.tvContextMenu.moreInfo);
-      await pumpRoute(tester);
-      expect(detail(tester).metadata.id, 'dune-nas');
-    });
+    void onAndroidTv() {
+      TvDetectionService.debugSetAppleTVOverride(false);
+      TvDetectionService.debugSetTVOverride(true);
+      addTearDown(() {
+        TvDetectionService.debugSetTVOverride(null);
+        TvDetectionService.debugSetAppleTVOverride(true);
+      });
+    }
 
-    // DEC-XXX: Apple TV only, films only, at the saved position.
-    for (final backend in MediaBackend.values) {
-      testWidgets('a short Select on a film plays it from its saved position (${backend.id})', (tester) async {
+    for (final appleTv in [true, false]) {
+      testWidgets('More info on a film opens its detail page (${appleTv ? 'Apple TV' : 'Android TV'})', (tester) async {
+        if (!appleTv) onAndroidTv();
+        await bootRow(tester, _film('dune-nas', title: 'Dune').copyWith(viewOffsetMs: 600000));
+        await holdSelect(tester);
+        await activateByLabel(tester, t.tvContextMenu.moreInfo);
+        await pumpRoute(tester);
+        expect(players.pushed, isEmpty);
+        expect(detail(tester).metadata.id, 'dune-nas');
+      });
+    }
+
+    // DEC-XXX: both TVs, films only, at the saved position.
+    for (final (backend, appleTv) in [
+      for (final backend in MediaBackend.values) ...[(backend, true), (backend, false)],
+    ]) {
+      final tv = appleTv ? 'Apple TV' : 'Android TV';
+      testWidgets('a short Select on a film plays it from its saved position (${backend.id}, $tv)', (tester) async {
+        if (!appleTv) onAndroidTv();
         await bootRow(
           tester,
           _film('dune', title: 'Dune', serverId: 'home', backend: backend).copyWith(viewOffsetMs: 600000),
@@ -1529,28 +1546,18 @@ void main() {
       expect(players.pushed, hasLength(1));
     });
 
-    testWidgets('Android TV keeps opening the film page on a short Select', (tester) async {
-      TvDetectionService.debugSetAppleTVOverride(false);
-      TvDetectionService.debugSetTVOverride(true);
-      addTearDown(() {
-        TvDetectionService.debugSetTVOverride(null);
-        TvDetectionService.debugSetAppleTVOverride(true);
+    for (final appleTv in [true, false]) {
+      testWidgets('the Continue Watching setting "details" still opens the film page '
+          '(${appleTv ? 'Apple TV' : 'Android TV'})', (tester) async {
+        if (!appleTv) onAndroidTv();
+        await bootRow(tester, _film('dune-nas', title: 'Dune').copyWith(viewOffsetMs: 600000));
+        await SettingsService.instance.write(SettingsService.continueWatchingAction, ContinueWatchingAction.details);
+        await press(tester, LogicalKeyboardKey.select);
+        await pumpRoute(tester);
+        expect(players.pushed, isEmpty);
+        expect(detail(tester).metadata.id, 'dune-nas');
       });
-      await bootRow(tester, _film('dune-nas', title: 'Dune').copyWith(viewOffsetMs: 600000));
-      await press(tester, LogicalKeyboardKey.select);
-      await pumpRoute(tester);
-      expect(players.pushed, isEmpty);
-      expect(detail(tester).metadata.id, 'dune-nas');
-    });
-
-    testWidgets('the Continue Watching setting "details" still opens the film page', (tester) async {
-      await bootRow(tester, _film('dune-nas', title: 'Dune').copyWith(viewOffsetMs: 600000));
-      await SettingsService.instance.write(SettingsService.continueWatchingAction, ContinueWatchingAction.details);
-      await press(tester, LogicalKeyboardKey.select);
-      await pumpRoute(tester);
-      expect(players.pushed, isEmpty);
-      expect(detail(tester).metadata.id, 'dune-nas');
-    });
+    }
 
     /// Puts [items] in the row and the remote on the card at [index].
     Future<void> bootCards(WidgetTester tester, List<MediaItem> items, {int index = 0}) async {

@@ -4,7 +4,7 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
-## [2026-12-25] Verder kijken op Apple TV: kort OK op een film speelt direct af
+## [2026-12-25] Verder kijken op tv: kort OK op een film speelt direct af
 
 Roadmap A-11, CW-SELECT1, DEC-XXX (kort OK op een film in Verder kijken).
 
@@ -14,8 +14,8 @@ Roadmap A-11, CW-SELECT1, DEC-XXX (kort OK op een film in Verder kijken).
 - Hersteld (CW-FOCUS2): kijk je een titel uit of verberg je hem, dan staat de selectie daarna op de volgende kaart,
   of op wat er het dichtstbij staat. Eerst was er soms niets geselecteerd. Gaat een titel in "Alle N" door het kijken naar een
   andere groep, dan gaat de selectie mee. Ook voor afleveringen en op Android TV.
-- Unified impact: alle backends, alleen Apple TV. Android TV opent nog de filmpagina. Geen protocol- of
-  serverwijziging. Geen toestelbewijs.
+- Unified impact: alle backends, Apple TV en Android TV. Telefoon, tablet en desktop veranderen niet. Geen
+  protocol- of serverwijziging. Geen toestelbewijs.
 
 ## [2026-12-25] Plex-inlog op tv: korte code naast de QR, en eerst een bevestiging
 

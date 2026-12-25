@@ -421,84 +421,96 @@ void main() {
     expect(node(1).hasFocus, isTrue, reason: 'Eerder begonnen is gone, the band above it is the nearest');
   });
 
-  testWidgets('TV: More info opens the title, a short Select on a film starts playing', (tester) async {
-    TvDetectionService.debugSetAppleTVOverride(true);
-    addTearDown(() => TvDetectionService.debugSetAppleTVOverride(null));
-    final players = _PlayerSpy();
-    final opened = <TvNestedRoute>[];
-    Future<Object?> capture(TvNestedRoute route) async {
-      opened.add(route);
-      return null;
-    }
+  for (final appleTv in [true, false]) {
+    testWidgets(
+      '${appleTv ? 'Apple TV' : 'Android TV'}: More info opens the title, a short Select on a film starts playing',
+      (tester) async {
+        TvDetectionService.debugSetAppleTVOverride(appleTv);
+        TvDetectionService.debugSetTVOverride(true);
+        addTearDown(() {
+          TvDetectionService.debugSetAppleTVOverride(null);
+          TvDetectionService.debugSetTVOverride(null);
+        });
+        final players = _PlayerSpy();
+        final opened = <TvNestedRoute>[];
+        Future<Object?> capture(TvNestedRoute route) async {
+          opened.add(route);
+          return null;
+        }
 
-    tvContentRouteRegistry.attach(capture);
-    addTearDown(() => tvContentRouteRegistry.detach(capture));
-    addTearDown(SelectKeyUpSuppressor.clearSuppression);
-    final profile = _NoActiveProfile();
-    addTearDown(profile.dispose);
-    await pump(
-      tester,
-      const Scaffold(body: TvContinueWatchingScreen()),
-      size: const Size(1038, 584),
-      profile: profile,
-      observers: [players],
+        tvContentRouteRegistry.attach(capture);
+        addTearDown(() => tvContentRouteRegistry.detach(capture));
+        addTearDown(SelectKeyUpSuppressor.clearSuppression);
+        final profile = _NoActiveProfile();
+        addTearDown(profile.dispose);
+        await pump(
+          tester,
+          const Scaffold(body: TvContinueWatchingScreen()),
+          size: const Size(1038, 584),
+          profile: profile,
+          observers: [players],
+        );
+        MediaDetailScreen detail() =>
+            opened.single.builder(tester.element(find.byType(TvContinueWatchingScreen))) as MediaDetailScreen;
+        Future<void> focusCard(int index) async {
+          tester
+              .widget<TvContinueWatchingCard>(find.byType(TvContinueWatchingCard).at(index))
+              .focusNode!
+              .requestFocus();
+          await tester.pump();
+          SelectKeyUpSuppressor.clearSuppression();
+        }
+
+        Future<void> select() async {
+          await tester.sendKeyEvent(LogicalKeyboardKey.select);
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+          // Bounded: a player opened by mistake never settles.
+          for (var i = 0; i < 10; i++) {
+            await tester.pump(const Duration(milliseconds: 50));
+          }
+        }
+
+        Future<void> openMoreInfo() async {
+          await tester.sendKeyDownEvent(LogicalKeyboardKey.select);
+          await tester.pump(const Duration(milliseconds: 600));
+          await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
+          await tester.pumpAndSettle();
+          expect(opened, isEmpty, reason: 'the long press only opens the menu');
+          Focus.maybeOf(tester.element(find.text(t.tvContextMenu.moreInfo)), scopeOk: true)!.requestFocus();
+          await tester.pump();
+          SelectKeyUpSuppressor.clearSuppression();
+          await select();
+        }
+
+        // Films hervatten: Oppenheimer plays at its saved position (DEC-XXX).
+        await focusCard(1);
+        await select();
+        expect(opened, isEmpty, reason: 'the player, not a page');
+        final played =
+            (players.pushed.single as PageRoute<dynamic>).buildPage(
+                  tester.element(find.byType(TvContinueWatchingScreen)),
+                  kAlwaysCompleteAnimation,
+                  kAlwaysDismissedAnimation,
+                )
+                as VideoPlayerScreen;
+        expect(played.metadata.id, 'f-resume');
+        expect(played.metadata.viewOffsetMs, 30 * _minute);
+
+        // Held, its page is still there.
+        await focusCard(1);
+        await openMoreInfo();
+        expect(detail().metadata.id, 'f-resume');
+        opened.clear();
+
+        // Series hervatten: The Bear, held for the menu.
+        await focusCard(0);
+        await openMoreInfo();
+        expect(detail().metadata.id, 'The Bear-id');
+        expect(detail().initialEpisodeId, 'e-resume');
+        expect(opened.single.restoreTarget?.containerId, tvContinueWatchingSurface);
+      },
     );
-    MediaDetailScreen detail() =>
-        opened.single.builder(tester.element(find.byType(TvContinueWatchingScreen))) as MediaDetailScreen;
-    Future<void> focusCard(int index) async {
-      tester.widget<TvContinueWatchingCard>(find.byType(TvContinueWatchingCard).at(index)).focusNode!.requestFocus();
-      await tester.pump();
-      SelectKeyUpSuppressor.clearSuppression();
-    }
-
-    Future<void> select() async {
-      await tester.sendKeyEvent(LogicalKeyboardKey.select);
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
-      // Bounded: a player opened by mistake never settles.
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 50));
-      }
-    }
-
-    Future<void> openMoreInfo() async {
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.select);
-      await tester.pump(const Duration(milliseconds: 600));
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
-      await tester.pumpAndSettle();
-      expect(opened, isEmpty, reason: 'the long press only opens the menu');
-      Focus.maybeOf(tester.element(find.text(t.tvContextMenu.moreInfo)), scopeOk: true)!.requestFocus();
-      await tester.pump();
-      SelectKeyUpSuppressor.clearSuppression();
-      await select();
-    }
-
-    // Films hervatten: Oppenheimer plays at its saved position (DEC-XXX).
-    await focusCard(1);
-    await select();
-    expect(opened, isEmpty, reason: 'the player, not a page');
-    final played =
-        (players.pushed.single as PageRoute<dynamic>).buildPage(
-              tester.element(find.byType(TvContinueWatchingScreen)),
-              kAlwaysCompleteAnimation,
-              kAlwaysDismissedAnimation,
-            )
-            as VideoPlayerScreen;
-    expect(played.metadata.id, 'f-resume');
-    expect(played.metadata.viewOffsetMs, 30 * _minute);
-
-    // Held, its page is still there.
-    await focusCard(1);
-    await openMoreInfo();
-    expect(detail().metadata.id, 'f-resume');
-    opened.clear();
-
-    // Series hervatten: The Bear, held for the menu.
-    await focusCard(0);
-    await openMoreInfo();
-    expect(detail().metadata.id, 'The Bear-id');
-    expect(detail().initialEpisodeId, 'e-resume');
-    expect(opened.single.restoreTarget?.containerId, tvContinueWatchingSurface);
-  });
+  }
 
   group('TV: a title watched to the end or hidden leaves the ring somewhere (CW-FOCUS2)', () {
     var toNavigation = 0;
