@@ -6480,10 +6480,12 @@ Voorheen DEC-XXX (refresh-pogingskenmerk) in broncommentaar en contractmetadata.
 **Context:** De [dekkingskaart](plans/2026-12-24-android/DEKKINGSKAART.md) vergelijkt Android met Apple per scherm. Ze vond drie fouten die ook op Apple TV zitten, en acties die Android TV zou verliezen als het de nieuwe tv-schermen krijgt.
 **Decision:**
 
-1. **Eerste inlog op Android TV (K1).** Android TV krijgt het inlogscherm van Apple TV, met een QR-code en een code om over te typen. De knop Gebruik browser vervalt daar.
+1. **Eerste inlog op Android TV (K1).** Android TV krijgt het inlogscherm van Apple TV, met een QR-code en een code om over te typen. De knop Gebruik browser vervalt daar. *(Gecorrigeerd op 25 december 2026: voor Plex is er geen code om over te typen, zie de aanvulling onderaan.)*
 2. **Drie fouten ook op Apple TV (K9).** Precies deze: de speler loopt vast bij Intro overslaan als de hoofdstukken open staan; Omlaag vanaf Afspelen of Shuffle doet niets in Collectie; bij Persoon ontbreekt het menu van lang op OK. Ze gaan op Apple TV mee met de volgende TestFlight-build. Een vierde fout valt hier niet onder. *(Uitgebreid op 24 december 2026, zie de aanvulling onderaan.)*
 3. **Companion Remote (K4).** Mijn Pleya krijgt een rij Companion Remote op de Android-telefoon en op de iPhone. Op de iPhone komt die mee met de volgende TestFlight-build.
 4. **Titelmenu in Collectie (K10).** Lang op OK opent op Android TV en Apple TV het volledige menu, met Verwijderen uit collectie als regel erin. Aan Michel voorgelegd gevolg: de instellingen lijstweergave en dichtheid gelden op Persoon en Collectie op Android TV dan niet meer, net als nu op Apple TV.
+
+   **Aanvulling (Michel, 25 december 2026):** in Collectie klapt de kop op Apple TV en Android TV in zodra de focus in de titels staat, en gaat hij weer open bij de knoppen. Op Android TV begint de focus op Afspelen en sluit Terug het scherm meteen, zoals op Apple TV. Aanleiding: onder de hoge kop vielen naam en jaar van elke titel op Android TV buiten beeld, terwijl het oude scherm ze toonde. Antwoord op de vraagkaart, letterlijk: "Ja, op beide tv's (Recommended)". Gebouwd in AN-6d (#818).
 5. **Volledige tv-kaarten blijft werken op Android TV.** Die instelling (`tvFullCardLayout`) is Michel niet voorgelegd. Het nieuwe scherm van Persoon en van Collectie moet haar op Android TV dus blijven volgen. Kan dat niet zonder onevenredig werk, dan gaat de vraag eerst terug naar Michel en blijft het oude scherm staan.
 
 **Consequences:**
@@ -6494,6 +6496,12 @@ Voorheen DEC-XXX (refresh-pogingskenmerk) in broncommentaar en contractmetadata.
 - Unified impact: gedeelde schermen voor alle bronnen; het titelmenu toont per bron wat die kan. Geen wijziging aan een protocol of server.
 
 **Blijft open:** K2, K3, K5, K6, K7 en K8 in de dekkingskaart zijn niet voorgelegd. Ze staan daar met een aanbeveling voor later en houden dit werk niet op. Niets van dit besluit is al gebouwd of op een toestel gezien.
+
+**Aanvulling op punt 1 (Michel, 25 december 2026):** punt 1 beloofde naast de QR-code een code om over te typen. Voor Plex is die er niet; de app toont daar alleen een QR-code, ook op Apple TV. Dat is aan Michel gemeld, met de vraag hoe hij het wil hebben nu de knop Gebruik browser weggaat. Hij antwoordde letterlijk: "Nu QR, code later (Recommended)". Zijn antwoord op K1 van 24 december ("Ja, weg (Recommended)") blijft gelden.
+
+- Inloggen met Plex gaat bij de eerste inlog op Android TV nu alleen met de QR-code. De knop Gebruik browser is daar weg.
+- Een korte code om over te typen komt later als aparte klus, voor Android TV en Apple TV samen. Daarvoor verandert de aanvraag bij Plex, dus die klus krijgt een eigen beveiligingsreview. In AN-6f verandert de aanvraag niet.
+- Gevolg tot die tijd: wie geen telefoon of ander apparaat met camera heeft, kan bij de eerste inlog op Android TV niet inloggen met Plex, net als nu al op Apple TV. Jellyfin en Emby kunnen zonder camera, met naam en wachtwoord. Jellyfin heeft daarnaast Quick Connect, met een code om over te typen.
 
 **Aanvulling op punt 2 (Michel, 24 december 2026):** bij het bouwen van AN-6b kwamen twee andere plekken boven waar de bediening in de speler vastloopt, op Apple TV en Android TV, en waar alleen Terug helpt. Op de vraag of die mee mochten, antwoordde Michel letterlijk: "Ja, en ook zulke fouten (Recommended)". De tekst van die optie: "Ik herstel beide op Apple TV en Android TV. Vind ik tijdens het Android-werk nog een plek waar de bediening vastloopt, dan herstel ik die ook op beide tv's en meld ik het achteraf. Vormkeuzes leg ik je nog steeds voor."
 

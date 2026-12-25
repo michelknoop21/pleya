@@ -88,7 +88,12 @@ class TvMainScreenHarness {
   }
 }
 
-Future<TvMainScreenHarness> pumpTvMainScreen(WidgetTester tester, {Size size = const Size(1920, 1080)}) async {
+Future<TvMainScreenHarness> pumpTvMainScreen(
+  WidgetTester tester, {
+  Size size = const Size(1920, 1080),
+  MultiServerManager? serverManager,
+  TransitionBuilder? builder,
+}) async {
   tester.view.devicePixelRatio = 1.0;
   tester.view.physicalSize = size;
   addTearDown(() {
@@ -125,7 +130,7 @@ Future<TvMainScreenHarness> pumpTvMainScreen(WidgetTester tester, {Size size = c
     );
     await activeProfile.initialize();
 
-    final manager = MultiServerManager();
+    final manager = serverManager ?? MultiServerManager();
     final multiServer = FakeTvMultiServer(manager, DataAggregationService(manager));
     final offline = FakeTvOfflineMode(manager, multiServer);
     final binder = ActiveProfileBinder(
@@ -177,6 +182,7 @@ Future<TvMainScreenHarness> pumpTvMainScreen(WidgetTester tester, {Size size = c
           child: InputModeTracker(
             child: MaterialApp(
               theme: monoTheme(dark: true),
+              builder: builder,
               home: const ProfileSessionScreen(initialPromptHandled: true),
             ),
           ),

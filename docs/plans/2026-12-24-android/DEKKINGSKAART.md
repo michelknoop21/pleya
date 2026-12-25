@@ -28,8 +28,7 @@ Die tests zijn niet bewaard; de bouwer maakt ze opnieuw als blijvende test.
 ## Tellingen
 
 Zoals gelezen op 24 december 2026, voor er iets gebouwd was. De rijen hieronder zijn
-sindsdien bijgewerkt, behalve de twee rijen T2 (Collectie). Daarin is Omlaag niet meer kapot: dat is op beide
-tv's hersteld in AN-6c (#812). De rest van T2 volgt met AN-6d (#818), die de rijen zelf bijwerkt.
+sindsdien bijgewerkt, ook T2 (Collectie), met AN-6c (#812) en AN-6d (#818).
 
 | Oordeel | Android TV | Telefoon en tablet | Techniek | Samen |
 | --- | --- | --- | --- | --- |
@@ -45,7 +44,7 @@ tv's hersteld in AN-6c (#812). De rest van T2 volgt met AN-6d (#818), die de rij
 | Nr | Scherm | Apple TV | Android TV | Waar | Oordeel | Nodig |
 | --- | --- | --- | --- | --- | --- | --- |
 | T1 | Persoon | `TvPersonScreen`, met titelmenu | hetzelfde scherm, met Volledige tv-kaarten, de Nieuw-markering en het aantal ongezien | `actor_media_screen.dart` | gedaan in AN-6a (PR #810) | toestelcontrole op beide tv's |
-| T2 | Collectie | `TvCollectionScreen` | oude lijst met knoppen, ook downloaden en synchronisatieregel, en het titelmenu | `collection_detail_screen.dart:145,152,262` | Android moet mee | eerst Omlaag, knoppen en titelmenu (K10), dan de poort |
+| T2 | Collectie | `TvCollectionScreen`, met titelmenu | hetzelfde scherm, met downloaden, synchronisatieregel, Volledige tv-kaarten, de Nieuw-markering en het aantal ongezien | `collection_detail_screen.dart` | AN-6c gedaan (PR #812); AN-6d in PR #818, met de inklappende kop | toestelcontrole op beide tv's |
 | T3 | Eerste inlog | `TvAuthView`, twee rijen en QR | twee kolommen, met extra knop Gebruik browser | `auth_screen.dart:264,453,510,558` | Android moet mee | poort naar `isTV`; de knop Gebruik browser vervalt (K1) |
 | T4 | Speler: hoofdstuk- of wachtrijstrook met Intro overslaan | focus blijft op de strook, Rechts gaat naar de knop en een pijl brengt je terug | hetzelfde | `markers.dart:101,113,287,296`, `navigation.dart:65,69`, `desktop_video_controls.dart:920,1031,1066,1068,1213`, `player_corner_offset.dart:64,136`, `video_controls.dart:1100`, `video_player_screen.dart:646` | gedaan in AN-6b (PR #808) | toestelcontrole op beide tv's |
 | T5 | Speler: balk tijdens pauze | blijft staan | verdwijnt na de gewone wachttijd | `video_controls.dart:715` | ontwerpkeuze | K5 |
@@ -75,8 +74,8 @@ Persoon en Collectie (K10).
 
 | Nr | Pijltjes | Bestaande tests | Risico |
 | --- | --- | --- | --- |
-| T1 | Proef op 960 x 540: Omlaag, Rechts en Omlaag lopen goed door het raster. Sinds AN-6a staat de focus na het laden op de eerste titel en opent OK ingedrukt houden het titelmenu | `test/screens/tv/tv_person_focus_test.dart` (afstandsbediening, beide maten) | Niets verloren. Geen tvOS-kanaal |
-| T2 | **Klopt niet, ook niet op Apple TV.** Proef: Omlaag vanaf Afspelen of Shuffle doet niets, want `_focusGridEntry()` in `tv_collection_screen.dart` is leeg terwijl de knop de toets wel opeist | `test/screens/tv/tv_collection_screen_test.dart`, `test/screens/collection_detail_screen_authority_test.dart` (geen pijltjes van knop naar raster) | Android TV verliest downloaden, de synchronisatieregel en het titelmenu; het nieuwe scherm kent die niet |
+| T1 | Proef op 960 x 540: Omlaag, Rechts en Omlaag lopen goed door het raster. Sinds AN-6a staat de focus na het laden op de eerste titel en opent OK ingedrukt houden het titelmenu | `test/screens/tv/tv_person_focus_test.dart` (afstandsbediening, beide maten) | Lijstweergave en dichtheid vervallen, met akkoord (K10); verder niets verloren. Geen tvOS-kanaal |
+| T2 | Omlaag vanaf elke knop bereikt de titels (AN-6c). Sinds AN-6d opent OK ingedrukt houden het volledige titelmenu en zijn alle knoppen met Links en Rechts te bereiken | `test/screens/tv/tv_collection_focus_test.dart`, `test/screens/tv/tv_collection_menu_test.dart` (afstandsbediening, beide maten) | Lijstweergave en dichtheid vervallen, met akkoord (K10). De kop klapt op beide tv's in zodra de focus in de titels staat; naam, jaar en poster staan dan in elke rij heel in beeld. Op Android TV begint de focus op Afspelen en sluit Terug het scherm, zoals op Apple TV. Akkoord van Michel op 25 december 2026 (DEC-230). Geen tvOS-kanaal |
 | T3 | werkt in beide vormen | `test/screens/auth_screen_test.dart`, `test/screens/tv/tv_auth_view_test.dart`, `test/focus/secondary_action_focus_evidence_test.dart` | geen tvOS-kanaal. Proef: past op 960 x 540, maar loopt 65 pixels over bij tekstgrootte 1,3 |
 | T4 | Proef, beide tv's: staat de focus op de knop, dan zet Links, Omhoog of Rechts hem op de spelerlaag (`_releaseSkipMarkerFocus`, `markers.dart:301`). OK en alle pijlen doen dan niets; alleen Terug werkt nog. Direct op OK drukken gaat goed. **Apple TV heeft deze fout nu ook** | `test/widgets/video_controls/tv_skip_focus_test.dart`, alleen Apple TV en zonder deze terugweg; twee van de tien gevallen falen in Android TV-stand | alleen de poorten omzetten maakt de fout zeldzamer, niet weg. `desktop_video_controls.dart:920` moet mee: zonder die maat eindigt de knop op 960 x 540 twee punten boven de tijdlijn (gemeten in de review) |
 
@@ -93,7 +92,7 @@ beoordelen, downloaden en een externe speler, elk als de bron het kan.
 | Scherm | Nieuw scherm, nu op Apple TV | Bedoeld? | Voorstel |
 | --- | --- | --- | --- |
 | Persoon | had geen menu; sinds AN-6a het bestaande titelmenu | Nee, geen besluit gevonden. Het scherm somt op wat het bewust weglaat en noemt het menu niet; PB-14 en MOC-25 ook niet | gemis: hersteld op beide tv's (K9), in AN-6a |
-| Collectie | alleen Verwijderen uit collectie, en alleen met beheerrecht | Deels. `tv_collection_item_card.dart` noemt het de enige actie die het contract houdt. PB-13 noemt die actie wel, maar sluit de andere niet uit | volledig menu op beide tv's (K10), in AN-6d |
+| Collectie | het volledige titelmenu op beide tv's, sinds AN-6d; Verwijderen uit collectie met beheerrecht, downloaden alleen op Android TV | Ja, K10 | gedaan |
 
 De tv-spec (hoofdstuk 23) laat bekeken, kijklijst en beoordelen in het titelmenu toe en maakt voor deze
 schermen geen uitzondering. Downloaden blijft op Apple TV weg.
@@ -247,7 +246,7 @@ die Apple TV raakt geldt:
 | 5 | AN-6d | Collectie: downloaden, synchronisatieregel en titelmenu, daarna de poort open (T2) | Android TV verliest geen actie, ook niet per titel; Volledige tv-kaarten werkt op Android TV zoals nu, met test; Verwijderen uit collectie blijft met beheerrecht; Apple TV krijgt geen downloaden |
 | 6 | AN-6e | Aanvragen beheren en Seerr-meldingen op Android (H4, H5) | rijen volgen de rechten; geen Notificaties op Android; niets nieuws op desktop en in de iOS-app op de Mac |
 | 7 | AN-8 | Rij Companion Remote in Mijn Pleya (H11), op Android en iPhone (K4) | opent `MobileRemoteScreen` op iPhone en Android, niet op TV |
-| 8 | AN-6f | Eerste inlog naar `isTV`, zonder Gebruik browser (T3, K1) | inloggen kan met QR-code en met code; `secondary_action_focus_evidence_test.dart` aangepast; past op 960 x 540 bij tekstgrootte 1,0 en 1,3 |
+| 8 | AN-6f | Eerste inlog naar `isTV`, zonder Gebruik browser (T3, K1) | inloggen met Plex kan met de QR-code, zonder code om over te typen; Jellyfin en Emby houden naam en wachtwoord, Jellyfin ook Quick Connect; `secondary_action_focus_evidence_test.dart` aangepast; past op 960 x 540 bij tekstgrootte 1,0 en 1,3 |
 
 **Stand 25 december 2026:** gemerged zijn AN-7 (#807), AN-6a (#810), AN-6b (#808), AN-6c (#812), AN-6e
 (#816) en AN-8 (#814, vervolg #819). Open zijn AN-6d (#818) en AN-6f (#817). De stand van
@@ -271,13 +270,18 @@ bleef hij staan. Haalt de kijker de balk terug, dan is de knop er weer zolang de
 
 Vastgelegd in [DEC-230 (Android, vier keuzes)](../../DECISIONS.md#dec-xxx-android-vier-keuzes).
 
-Op 25 december 2026 wachten er weer twee onderdelen van de bouwlijst op Michel, met de vragen in
+Op 25 december 2026 legden we twee onderdelen van de bouwlijst opnieuw aan Michel voor, met de vragen in
 [VOOR-MICHEL](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md#eerst-dit): AN-6d op de hoge kop van Collectie, omdat de naam van een
 titel op Android TV anders nergens te lezen is, en AN-6f op inloggen bij Plex met alleen een QR-code.
+Voor AN-6f koos hij die dag "Nu QR, code later": Plex heeft geen code om over te typen. Een korte code
+komt als aparte klus voor beide tv's, met een eigen beveiligingsreview.
+
+AN-6d is dezelfde dag beantwoord met "Ja, op beide tv's": de kop van Collectie klapt in zodra je in de
+titels staat. Zie de aanvulling bij punt 4 van DEC-230.
 
 | Nr | Vraag | Antwoord | Gevolg |
 | --- | --- | --- | --- |
-| K1 | Mag Gebruik browser weg bij de eerste inlog op Android TV? | "Ja, weg" | AN-6f |
+| K1 | Mag Gebruik browser weg bij de eerste inlog op Android TV? | "Ja, weg"; op 25 december, toen bleek dat Plex geen code om over te typen heeft: "Nu QR, code later" | AN-6f; de korte code is een aparte klus voor beide tv's |
 | K4 | Rij Companion Remote ook op de iPhone? | "Ja, ook iPhone" | AN-8, op Android-telefoon en iPhone |
 | K9 | Drie genoemde fouten ook op Apple TV herstellen? | "Ja, op beide tv's"; later die dag ook voor andere plekken waar de bediening vastloopt: "Ja, en ook zulke fouten" | AN-6a, AN-6b, AN-6c |
 | K10 | Titelmenu in Collectie volledig, of alleen Verwijderen uit collectie? | "Volledig menu, beide" | AN-6d; lijstweergave en dichtheid gelden op Persoon en Collectie op Android TV niet meer, net als op Apple TV |

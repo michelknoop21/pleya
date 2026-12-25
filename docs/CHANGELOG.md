@@ -4,6 +4,20 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-25] Collectie op Apple TV en Android TV: titelmenu en een kop die inklapt
+
+Roadmap A-27 (AN-6d), PR #818, DEC-230 (Android, vier keuzes) punt 4 met de aanvulling van 25 december.
+
+- Android TV toont een collectie met het scherm van Apple TV. Downloaden, de synchronisatieregel, Volledige
+  tv-kaarten, de Nieuw-markering en het aantal ongezien blijven. Lijstweergave en dichtheid vervallen daar.
+- OK ingedrukt houden op een titel opent op beide tv's het volledige titelmenu; op Apple TV zonder downloaden.
+- **Gewijzigd gedrag:** de kop klapt op beide tv's in zodra de focus in de titels staat, zodat naam en jaar in
+  elke rij in beeld staan. Op Android TV begint de focus op Afspelen en sluit Terug het scherm.
+- Hersteld: een foutscherm als een titel verdween terwijl de volgende pagina laadde, een geneste collectie die
+  na verwijderen bleef staan, en Opnieuw proberen dat bij grote tekst buiten beeld viel.
+- Unified impact: een collectie blijft per server; geen protocol- of serverwijziging. Telefoon, tablet en
+  desktop houden hun scherm. Geen toestelbewijs.
+
 ## [2026-12-25] Android: ondertitelgrootte bij ASS gelijk aan Apple
 
 Roadmap A-27 (AN-5), branch `claude/android-ondertitelgrootte`. Trekt de lijn van PLR-SUBKIND-1222 door
