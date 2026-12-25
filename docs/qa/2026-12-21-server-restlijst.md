@@ -91,7 +91,7 @@ Soorten werk:
 
 | Wat | Stand |
 | --- | --- |
-| X6, kopie is geen kijkactie | `[!]`; wacht op Michels besluit over venster en NAS-deploy. De branch `feat/unified-copy-cause` staat niet op de remote |
+| X6, kopie is geen kijkactie | `[~]`; op 25 december 2026 besloot Michel dat de wijziging blijft (DEC-206). Code en contract staan sinds #579 op `main`; op de server nakijken en een proef met een echte tweede bron staan open |
 | S7.2-avatar | Contractveld (`User` heeft geen beeld) of laten vervallen |
 | S25.7 | Off-site bestemming en waar `PLEYA_SERVER_BACKUP_KEY` buiten de NAS staat |
 | P7, PS-5-hardwareronde | Niet `[~]` en dus buiten dit plan, maar OVERDUE sinds 25 september 2026 en blokkerend voor App Review; kan mee in de toestelronde |
