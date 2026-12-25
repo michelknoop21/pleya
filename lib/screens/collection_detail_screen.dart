@@ -418,7 +418,8 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
   Future<void> _rereadOnTv() async {
     setState(() => _isLoadingMoreOnTv = true);
     try {
-      if (!await rereadPages(loadedItems.length, pageSize: _pageSize)) return;
+      final applied = await rereadPages(loadedItems.length, pageSize: _pageSize);
+      if (!mounted || !applied) return;
       setState(() => _isLoadingMoreOnTv = false);
     } catch (e) {
       appLogger.w('Could not read the collection again after a removal', error: e);
