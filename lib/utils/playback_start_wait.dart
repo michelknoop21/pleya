@@ -19,8 +19,8 @@ import 'media_server_timeouts.dart';
 /// start nothing: there is no request, frame or wait extra.
 ///
 /// It also keeps starts apart: of two titles picked shortly after each other
-/// only the last one plays, and a version picked from a menu is not lost to a
-/// plain start of the same title. See [claim].
+/// only the last one plays, live TV included, and a version picked from a menu
+/// is not lost to an ordinary start of the same title. See [claim].
 class PlaybackStartWait {
   PlaybackStartWait(this._context);
 
@@ -43,12 +43,14 @@ class PlaybackStartWait {
   /// [cancelled] from then on.
   ///
   /// False when the start before it stays the one: its player is on its way to
-  /// the screen, or it is for the same [item] and this one is not
-  /// [versionChosen]. A plain start asks for nothing the first does not give,
-  /// while the first may carry the version and quality the viewer picked.
-  bool claim({required MediaItem item, required bool versionChosen, required VoidCallback onSuperseded}) {
+  /// the screen, or it is for the same [item] and this one is [ordinary]: Play
+  /// and nothing else. That asks for nothing the first does not give, while the
+  /// first may carry a version, a quality or a place the viewer picked. A start
+  /// that is not ordinary (a download, a picked version, from the beginning, a
+  /// handoff from the phone) says something itself, so it always takes over.
+  bool claim({required MediaItem item, required bool ordinary, VoidCallback? onSuperseded}) {
     final previous = _latest;
-    if (previous != null && (previous._pushed || (previous._title == item.globalKey && !versionChosen))) return false;
+    if (previous != null && (previous._pushed || (ordinary && previous._title == item.globalKey))) return false;
     _latest = this;
     _title = item.globalKey;
     _onSuperseded = onSuperseded;

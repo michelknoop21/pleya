@@ -86,6 +86,9 @@ bool shouldRefetchForFreshResume({
   return kind == MediaKind.movie || kind == MediaKind.episode;
 }
 
+/// The tracks a page picked for one copy of a title, null where it picked none.
+typedef PlaybackTracksFor = ({AudioTrack? audio, SubtitleTrack? subtitle}) Function(MediaItem item);
+
 /// Navigates to the VideoPlayerScreen with instant transitions to prevent white flash.
 ///
 /// This utility function provides a consistent way to navigate to the video player
@@ -133,6 +136,11 @@ Future<bool?> navigateToVideoPlayer(
   /// play from a row or a menu on a detail page ends here too.
   UnifiedTitlePlayback? unifiedTitle,
 
+  /// The tracks for the copy that is going to play, asked once that is known.
+  /// It is the caller's page that has them, and it must not wait for the copy
+  /// itself: that wait belongs to the start (DEC-XXX).
+  PlaybackTracksFor? tracksFor,
+
   /// Called when the player's route is pushed, with a future that completes
   /// when that route is gone. Never called when no player starts.
   void Function(Future<void> gone)? onPlayerRoute,
@@ -141,12 +149,15 @@ Future<bool?> navigateToVideoPlayer(
   // [metadata], and a server may answer under another id, so the guard is
   // taken and given back under this one.
   final requested = metadata;
+  // A start that names its own place is another request than one that resumes.
+  final intent = resolveWatchState ? 'resume' : 'at ${startPosition?.inMilliseconds ?? 0} $handoffId';
   var markedInFlight = false;
   if (!usePushReplacement) {
     markedInFlight = _videoPlayerNavigationInFlightGuard.tryStart(
       requested,
       mediaIndex: selectedMediaIndex,
       isOffline: isOffline,
+      intent: intent,
     );
     if (!markedInFlight) {
       appLogger.d('Video player navigation already in flight for ${requested.id}, skipping duplicate navigation');
@@ -160,23 +171,28 @@ Future<bool?> navigateToVideoPlayer(
   void releaseInFlight() {
     if (!markedInFlight) return;
     markedInFlight = false;
-    _videoPlayerNavigationInFlightGuard.finish(requested, mediaIndex: selectedMediaIndex, isOffline: isOffline);
+    _videoPlayerNavigationInFlightGuard.finish(
+      requested,
+      mediaIndex: selectedMediaIndex,
+      isOffline: isOffline,
+      intent: intent,
+    );
     final resolved = resolvedIndexInFlight;
     if (resolved == null) return;
     resolvedIndexInFlight = null;
-    _videoPlayerNavigationInFlightGuard.finish(requested, mediaIndex: resolved, isOffline: isOffline);
+    _videoPlayerNavigationInFlightGuard.finish(requested, mediaIndex: resolved, isOffline: isOffline, intent: intent);
   }
 
   // Bounds the silence, not the requests (DEC-XXX).
   final wait = PlaybackStartWait(context);
   String? startNoticeId;
-  // A start picked after this one takes over, except a plain one of the same
+  // A start picked after this one takes over, except an ordinary one of the same
   // title; two players must never stack.
   // The player's own replacement holds no guard and is not a second start.
   if (markedInFlight &&
       !wait.claim(
         item: requested,
-        versionChosen: selectedMediaIndex != null || selectedMediaSourceId != null,
+        ordinary: resolveWatchState && !isOffline && selectedMediaIndex == null && selectedMediaSourceId == null,
         onSuperseded: () {
           appLogger.d('Video player navigation for ${requested.id} gives way to a later one');
           if (startNoticeId case final id?) noticeController.dismiss(id);
@@ -221,6 +237,11 @@ Future<bool?> navigateToVideoPlayer(
       if (!context.mounted || wait.cancelled) return null;
       if (target != null) metadata = resolveWatchState ? target.item : target.item.copyWith(viewOffsetMs: 0);
       if (resolveWatchState) carriedResume = target?.carriedResume;
+    }
+    if (tracksFor != null) {
+      final tracks = tracksFor(metadata);
+      preferredAudioTrack = tracks.audio;
+      preferredSubtitleTrack = tracks.subtitle;
     }
     if (resolveWatchState) {
       metadata = context.readFreshWatchState(metadata);
@@ -281,6 +302,7 @@ Future<bool?> navigateToVideoPlayer(
         requested,
         mediaIndex: mediaIndex,
         isOffline: isOffline,
+        intent: intent,
       );
       if (!free) {
         appLogger.d(
@@ -416,6 +438,7 @@ Future<bool?> navigateToVideoPlayerWithRefresh(
   bool usePushReplacement = false,
   Duration? startPosition,
   UnifiedTitlePlayback? unifiedTitle,
+  PlaybackTracksFor? tracksFor,
 }) async {
   final result = await navigateToVideoPlayer(
     context,
@@ -423,6 +446,7 @@ Future<bool?> navigateToVideoPlayerWithRefresh(
     isOffline: isOffline,
     startPosition: startPosition,
     unifiedTitle: unifiedTitle,
+    tracksFor: tracksFor,
     preferredAudioTrack: preferredAudioTrack,
     preferredSubtitleTrack: preferredSubtitleTrack,
     preferredSecondarySubtitleTrack: preferredSecondarySubtitleTrack,
@@ -446,15 +470,13 @@ Future<bool?> playFromBeginning(
   BuildContext context,
   MediaItem item, {
   bool isOffline = false,
-  AudioTrack? preferredAudioTrack,
-  SubtitleTrack? preferredSubtitleTrack,
+  PlaybackTracksFor? tracksFor,
   UnifiedTitlePlayback? unifiedTitle,
 }) {
   return navigateToVideoPlayer(
     context,
     metadata: item.copyWith(viewOffsetMs: 0),
-    preferredAudioTrack: preferredAudioTrack,
-    preferredSubtitleTrack: preferredSubtitleTrack,
+    tracksFor: tracksFor,
     resolveWatchState: false,
     isOffline: isOffline,
     unifiedTitle: unifiedTitle,
