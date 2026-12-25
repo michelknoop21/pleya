@@ -352,3 +352,5 @@ iCloud-account, #815) in het [iCloud-register](icloud-sync-repair-register.md).
 | #819 | De multicast-vergrendeling op Android heeft geen eigen test | `BeaconMulticastLock.kt` |
 | #820 | Geen test voor het vangnet dat de kop meldt als een spoor pas ontstaat nadat het gekozen is. Onschadelijk: de spoorwissel meldt hem ook | `AssHandler.kt`, `createTrack` |
 | #830 | iPad: de onderrand van het genreblokje op de titelpagina is afgesneden, bij elke bron. Bestond al | `media_detail_screen.dart` |
+| A-26 | Linux: de deb-, rpm- en pacman-pakketten gebruiken de libmpv van de distributie; alleen de tarball bevat de libmpv die Pleya zelf bouwt. Welke speler een gebruiker heeft, verschilt dus per pakket. Bestond al | `linux/packaging/build-packages.py`, `build.yml` |
+| A-26 | Linux: AV1 geeft geen beeld zonder hardwaredecoder, want de eigen libmpv heeft geen softwaredecoder voor AV1. De app meldt AV1 daar wel als ondersteund. Bestond al | `linux/packaging/build-libmpv.sh`, `device_capability_baseline.dart` |
