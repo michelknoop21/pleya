@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show setEquals;
+
 import '../../media/ids.dart';
 import '../../media/library_query.dart';
 import '../../media/media_item.dart';
@@ -5,6 +7,7 @@ import '../../media/media_kind.dart';
 import '../../media/media_library.dart';
 import '../../media/media_server_client.dart';
 import '../../utils/app_logger.dart';
+import 'library_visibility.dart';
 
 /// Items pulled per layer, per library.
 const int kRecentlyAddedLimit = 100;
@@ -65,27 +68,67 @@ class CandidatePool {
 
   final int Function() _nowMs;
 
-  CandidatePool({int Function()? clock}) : _nowMs = clock ?? (() => DateTime.now().millisecondsSinceEpoch);
+  /// The libraries this profile hides, as `serverId:libraryId`. Asked on every
+  /// use, because hiding one must also reach what is already cached here.
+  final Future<Set<String>> Function() _hiddenLibraryKeys;
+
+  CandidatePool({int Function()? clock, Future<Set<String>> Function()? hiddenLibraryKeys})
+    : _nowMs = clock ?? (() => DateTime.now().millisecondsSinceEpoch),
+      _hiddenLibraryKeys = hiddenLibraryKeys ?? _nothingHidden;
+
+  static Future<Set<String>> _nothingHidden() async => const {};
 
   final Map<String, _Entry> _byServer = {};
   final Map<String, _Entry> _deepByServer = {};
+  final Map<String, LibraryListing> _listings = {};
 
   /// Fetches (or returns cached) candidate items across [clients], plus any
   /// [extra] items already loaded elsewhere (e.g. the discover hubs) for free.
   Future<List<MediaItem>> candidates(List<MediaServerClient> clients, {List<MediaItem> extra = const []}) async {
     final now = _nowMs();
+    final hidden = await _hiddenLibraryKeys();
     final recent = await Future.wait([for (final client in clients) _recentlyAdded(client, now)]);
-    final deep = await Future.wait([for (final client in clients) _deepCatalogue(client, now)]);
+    final deep = await Future.wait([for (final client in clients) _deepCatalogue(client, now, hidden)]);
 
     // Layer order is the dedup order, and it is deliberate: free items first,
     // then the cheapest fetch, then depth. A title present in two layers keeps
     // the copy from the earliest one, so the merge is stable across runs.
+    // Filtered before that, so the copy that names a visible library survives
+    // one that names none. Read again: a library may be hidden while we fetched.
+    final filter = ProfileLibraryFilter(hiddenKeys: await _hiddenLibraryKeys(), listings: _listings);
     final seen = <String>{};
     final merged = <MediaItem>[];
     for (final item in [...extra, ...recent.expand((r) => r), ...deep.expand((r) => r)]) {
-      if (seen.add(item.globalKey)) merged.add(item);
+      if (filter.admits(item) && seen.add(item.globalKey)) merged.add(item);
     }
     return merged;
+  }
+
+  /// The same test for titles that never pass through [candidates]. Lists a
+  /// server's libraries only when the profile hides one there and the list at
+  /// hand is older than that choice.
+  Future<ProfileLibraryFilter> libraryFilter(List<MediaServerClient> clients) async {
+    final hidden = await _hiddenLibraryKeys();
+    await Future.wait([
+      for (final client in clients)
+        if (hiddenKeysOf(client.serverId.toString(), hidden) case final own
+            when own.isNotEmpty && !setEquals(_listings[client.serverId.toString()]?.hiddenKeys, own))
+          _listLibraries(client, own).then<void>(
+            (_) {},
+            onError: (Object e, StackTrace s) {
+              appLogger.w('CandidatePool: fetchLibraries failed for ${client.serverId}', error: e, stackTrace: s);
+            },
+          ),
+    ]);
+    return ProfileLibraryFilter(hiddenKeys: await _hiddenLibraryKeys(), listings: _listings);
+  }
+
+  /// An empty answer is not kept: an offline server gives one too, and it
+  /// would vouch for every hidden library being gone.
+  Future<List<MediaLibrary>> _listLibraries(MediaServerClient client, Set<String> hidden) async {
+    final libraries = await client.fetchLibraries();
+    if (libraries.isNotEmpty) _listings[client.serverId.toString()] = (libraries: libraries, hiddenKeys: hidden);
+    return libraries;
   }
 
   Future<List<MediaItem>> _recentlyAdded(MediaServerClient client, int now) async {
@@ -110,13 +153,25 @@ class CandidatePool {
   /// only the *attempt* time does neither, and leaving the data's own timestamp
   /// alone is what lets [_maxStaleAge] eventually retire it. With nothing
   /// cached there is nothing to stamp and the next load simply tries again.
-  static List<MediaItem> _keepStale(Map<String, _Entry> into, String key, _Entry? cached, int now) {
+  static List<MediaItem> _keepStale(
+    Map<String, _Entry> into,
+    String key,
+    _Entry? cached,
+    int now, {
+    Set<String> hiddenKeys = const {},
+  }) {
     if (cached == null) return const <MediaItem>[];
     if (now - cached.fetchedAtMs >= _maxStaleAge.inMilliseconds) {
       into.remove(key);
       return const <MediaItem>[];
     }
-    into[key] = _Entry(items: cached.items, fetchedAtMs: cached.fetchedAtMs, lastAttemptMs: now, complete: false);
+    into[key] = _Entry(
+      items: cached.items,
+      fetchedAtMs: cached.fetchedAtMs,
+      lastAttemptMs: now,
+      complete: false,
+      hiddenKeys: hiddenKeys,
+    );
     return cached.items;
   }
 
@@ -138,21 +193,23 @@ class CandidatePool {
   ///
   /// Every layer swallows its own failure into an empty list: a server that
   /// cannot list libraries should cost the rows depth, never the whole feed.
-  Future<List<MediaItem>> _deepCatalogue(MediaServerClient client, int now) async {
+  Future<List<MediaItem>> _deepCatalogue(MediaServerClient client, int now, Set<String> allHidden) async {
     final key = client.serverId.toString();
+    final hidden = hiddenKeysOf(key, allHidden);
     final cached = _deepByServer[key];
-    if (_isFresh(cached, now, _deepTtl)) return cached!.items;
+    // Another choice of libraries is another set of pages.
+    if (_isFresh(cached, now, _deepTtl) && setEquals(cached!.hiddenKeys, hidden)) return cached.items;
 
     List<MediaLibrary> libraries;
     try {
-      libraries = await client.fetchLibraries();
+      libraries = await _listLibraries(client, hidden);
     } catch (e, s) {
       appLogger.w('CandidatePool: fetchLibraries failed for $key', error: e, stackTrace: s);
-      return _keepStale(_deepByServer, key, cached, now);
+      return _keepStale(_deepByServer, key, cached, now, hiddenKeys: hidden);
     }
 
     final usable = libraries
-        .where((l) => !l.hidden && (l.kind == MediaKind.movie || l.kind == MediaKind.show))
+        .where((l) => (l.kind == MediaKind.movie || l.kind == MediaKind.show) && isLibraryVisibleOn(key, l, hidden))
         .take(kMaxLibraries)
         .toList();
 
@@ -189,10 +246,16 @@ class CandidatePool {
       // A previous complete answer beats a fresh thin one, so it is kept —
       // re-stamped as incomplete, which is what puts it on the short window.
       if (cached != null && cached.complete && items.length < cached.items.length) {
-        return _keepStale(_deepByServer, key, cached, now);
+        return _keepStale(_deepByServer, key, cached, now, hiddenKeys: hidden);
       }
     }
-    _deepByServer[key] = _Entry(items: items, fetchedAtMs: now, lastAttemptMs: now, complete: complete);
+    _deepByServer[key] = _Entry(
+      items: items,
+      fetchedAtMs: now,
+      lastAttemptMs: now,
+      complete: complete,
+      hiddenKeys: hidden,
+    );
     return items;
   }
 
@@ -200,7 +263,14 @@ class CandidatePool {
   Future<_LibraryResult> _forLibrary(MediaServerClient client, MediaLibrary library, int now) async {
     final top = await _topRated(client, library);
     final rotating = await _rotatingOldest(client, library, now, totalCount: top.totalCount);
-    return _LibraryResult(items: [...top.items, ...rotating.items], complete: top.ok && rotating.ok);
+    return _LibraryResult(
+      items: [
+        // The page was asked of this library; an item that names none is from it.
+        for (final item in [...top.items, ...rotating.items])
+          item.libraryId == null ? item.copyWith(libraryId: library.id) : item,
+      ],
+      complete: top.ok && rotating.ok,
+    );
   }
 
   Future<({List<MediaItem> items, int totalCount, bool ok})> _topRated(
@@ -261,9 +331,11 @@ class CandidatePool {
     if (serverId == null) {
       _byServer.clear();
       _deepByServer.clear();
+      _listings.clear();
     } else {
       _byServer.remove(serverId.toString());
       _deepByServer.remove(serverId.toString());
+      _listings.remove(serverId.toString());
     }
   }
 }
@@ -282,7 +354,16 @@ class _Entry {
   /// entry is still served, but expires far sooner.
   final bool complete;
 
-  const _Entry({required this.items, required this.fetchedAtMs, required this.lastAttemptMs, required this.complete});
+  /// The libraries the profile hid on this server when it was last asked.
+  final Set<String> hiddenKeys;
+
+  const _Entry({
+    required this.items,
+    required this.fetchedAtMs,
+    required this.lastAttemptMs,
+    required this.complete,
+    this.hiddenKeys = const {},
+  });
 }
 
 class _LibraryResult {

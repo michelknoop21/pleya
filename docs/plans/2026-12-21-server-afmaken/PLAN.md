@@ -101,7 +101,8 @@ een externe client, attributie, lijsten delen). Masterlijst en ROADMAP in dezelf
 ## Besluiten die bij Michel liggen
 
 - De lezing van "Plex gaat niet uit" (golf 0, punt 3).
-- X6 (kopie is geen kijkactie): staat op `[!]`, wacht op een venster en NAS-deploy.
+- X6 (kopie is geen kijkactie): beantwoord op 25 december 2026, de wijziging blijft (DEC-206). Open is
+  alleen het bewijs op de server.
 - S7.2-avatar: contractveld of laten vervallen.
 - S25.7: off-site bestemming en waar de back-upsleutel staat.
 - P7, de PS-5-hardwareronde (OVERDUE sinds 25 september): niet `[~]`, dus buiten dit eindpunt,
