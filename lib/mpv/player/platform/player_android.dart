@@ -395,8 +395,8 @@ class PlayerAndroid extends PlayerBase {
         final height = stats['videoHeight'];
         return height?.toString();
       case 'sub-ass-extradata':
-        // Only mpv has this header; SubtitleOverrideCoordinator needs it.
-        return _usingMpvFallback ? await invoke<String>('getProperty', {'name': name}) : null;
+        // Both ExoPlayer and its mpv fallback answer; SubtitleOverrideCoordinator needs it.
+        return await invoke<String>('getProperty', {'name': name});
       default:
         return null;
     }
@@ -472,7 +472,8 @@ class PlayerAndroid extends PlayerBase {
   /// Apply subtitle styling to the native ExoPlayer layer.
   ///
   /// For non-ASS subtitles, applies CaptionStyleCompat (color, border, background).
-  /// For ASS subtitles, applies font scale via libass setFontScale().
+  /// For ASS subtitles, applies font scale via libass setFontScale(), only while
+  /// `sub-ass-override` is `force` or `strip`, like mpv.
   @override
   Future<void> setSubtitleStyle({
     required double fontSize,

@@ -239,6 +239,9 @@ class ExoPlayerPlugin :
         // Seed from this device's persisted calibration, falling back to the Dart perf-tier proxy.
         playerCore?.seedAssVideoLatencyFrames(assVideoLatencyFrames)
 
+        // Dart can write this one before the player exists.
+        pendingMpvProperties["sub-ass-override"]?.let { playerCore?.setAssOverride(it) }
+
         // Start hidden
         playerCore?.setVisible(false)
 
@@ -700,6 +703,7 @@ class ExoPlayerPlugin :
         // mpv semantics mirrored on the libass overlay: anchor non-positioned ASS
         // events to the visible screen (Dart sets 'yes' for cover mode / zoom > 1)
         "sub-ass-force-margins" -> playerCore?.setAssForceMargins(value == "yes")
+        "sub-ass-override" -> playerCore?.setAssOverride(value)
         "force-seekable" -> playerCore?.setForceSeekable(value == "yes")
       }
     }
@@ -713,7 +717,7 @@ class ExoPlayerPlugin :
     result.success(null)
   }
 
-  /** Reads a property from the mpv fallback; null while ExoPlayer is playing. */
+  /** Reads a property from the mpv fallback. ExoPlayer only knows the ASS header. */
   private fun handleGetProperty(call: MethodCall, result: MethodChannel.Result) {
     val name = call.argument<String>("name")
     if (name == null) {
@@ -721,8 +725,12 @@ class ExoPlayerPlugin :
       return
     }
 
+    if (!usingMpvFallback) {
+      result.success(if (name == "sub-ass-extradata") playerCore?.assHeader else null)
+      return
+    }
     val core = mpvCore
-    if (!usingMpvFallback || core == null) {
+    if (core == null) {
       result.success(null)
       return
     }
