@@ -509,13 +509,14 @@ void main() {
   for (final start in deliberate.entries) {
     testWidgets('${start.key} starts while the same title waits for its server', (tester) async {
       final (context, client, spy) = await pumpHost(tester);
-      final waiting = navigateToVideoPlayer(context, metadata: movie);
+      var over = false;
+      unawaited(navigateToVideoPlayer(context, metadata: movie).whenComplete(() => over = true));
       await tester.pump(const Duration(seconds: 1));
 
       unawaited(start.value.$1(context));
       await tester.pump();
       start.value.$2(spy.onlyPlayer(context));
-      expect(await waiting, isNull);
+      expect(over, isTrue);
 
       client.release(movie);
       await tester.pump(const Duration(seconds: 10));
@@ -561,12 +562,13 @@ void main() {
 
     testWidgets('a waiting film gives way to a channel and never opens over it', (tester) async {
       final (context, client, spy) = await pumpHost(tester);
-      final film = navigateToVideoPlayer(context, metadata: movie);
+      var filmOver = false;
+      unawaited(navigateToVideoPlayer(context, metadata: movie).whenComplete(() => filmOver = true));
       await tester.pump(const Duration(seconds: 1));
       tune(context);
       await tester.pump();
       expect(spy.onlyPlayer(context).live, isNotNull);
-      expect(await film, isNull);
+      expect(filmOver, isTrue);
       client.release(movie);
       await tester.pump(const Duration(seconds: 10));
       expect(spy.players, hasLength(1));
@@ -591,7 +593,8 @@ void main() {
 
   testWidgets('a file that replaces the player on screen gives up a waiting start', (tester) async {
     final (context, client, spy) = await pumpHost(tester);
-    final waiting = navigateToVideoPlayer(context, metadata: movie);
+    var over = false;
+    unawaited(navigateToVideoPlayer(context, metadata: movie).whenComplete(() => over = true));
     await tester.pump(const Duration(seconds: 1));
     // The player on screen.
     unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SizedBox.shrink())));
@@ -606,7 +609,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(await waiting, isNull);
+    expect(over, isTrue);
     client.release(movie);
     await tester.pump(const Duration(seconds: 10));
     expect(spy.replaced, hasLength(1));
@@ -889,15 +892,14 @@ void main() {
     testWidgets('a server that refuses at once is not asked more than once in five seconds', (tester) async {
       final (context, client, _) = await pumpHost(tester);
       unawaited(await silentStart(tester, context));
+      client.refuseAtOnce = true;
       client.fail();
       await tester.pump();
-      client.refuseAtOnce = true;
-      await tester.pump(const Duration(seconds: 5));
       final asked = client.fetchCalls;
       for (var i = 0; i < 20; i++) {
         await tester.pump(const Duration(seconds: 1));
       }
-      expect(client.fetchCalls - asked, lessThanOrEqualTo(4));
+      expect(client.fetchCalls - asked, inInclusiveRange(3, 4), reason: 'asked again, but not in a rush');
       expect(question, findsOneWidget);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await settle(tester);
