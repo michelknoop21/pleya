@@ -43,6 +43,13 @@ steps:
   # Into the detail page, and from there into the player. A movie's detail page
   # opens with its primary action focused (`_scheduleTvDetailReveal`,
   # `focusPrimaryAction: metadata.isMovie`), so one Select starts playback.
+  # The first card is a film in Verder kijken: a short Select plays it
+  # (DEC-XXX), so the page is reached through a long press and Meer info.
+  - press: {key: select, holdMs: 900}
+  - wait_until: {id: sheet.context_menu, timeout: 8000}
+  - settle: 600
+  - press: down
+  - press: down
   - press: select
   - wait_until: {id: screen.media_detail, timeout: 20000}
   - settle: 2500

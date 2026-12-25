@@ -304,6 +304,8 @@ niet op; tot hij kiest blijft alles zoals het is.
 
 ## Wat alleen een toestel kan zeggen
 
+Michel doet dit in deel E en F van de [toestelronde](../2026-12-21-pleya-afmaken/TOESTELRONDE.md).
+
 - T13 Omlaag in Zoeken, T16 vloeiendheid van het spelerpaneel, T19 mediaknoppen bij live tv.
 - Of een Android-telefoon ontvangers vindt (AN-8), op 5 GHz en 2,4 GHz, met een Mac en een Apple TV: binnen
   tien seconden in de lijst, ook na scherm uit en weer aan. Tijdens het zoeken staat `pleya:beacons` in

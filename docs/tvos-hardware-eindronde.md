@@ -5,6 +5,9 @@ vaste build: de archive die in fase 3 van het TV9-plan wordt gemaakt en die daar
 TestFlight gaat. Vraagt een punt hieronder een codewijziging, dan gaat de gate weer open (§7 punt
 5): nieuwe SHA, nieuwe archive, en de delen van deze lijst die de wijziging raakt opnieuw.
 
+Voor de ronde van Michel geldt de kortere lijst in de
+[toestelronde](plans/2026-12-21-pleya-afmaken/TOESTELRONDE.md#a-apple-tv-85-min). Wat daar niet in staat blijft hier open.
+
 ## Build-identiteit
 
 Ingevuld op 24 september, vóór de upload naar TestFlight.

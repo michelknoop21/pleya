@@ -8,7 +8,9 @@ target: tvos-sim
 # What this proves:
 #   1. the Verder kijken rail holds one card for the film, not one per server;
 #   2. the metadata line under the rail describes that card;
-#   3. Select on it opens the detail of that film, ready to resume.
+#   3. Meer info on it opens the detail of that film, ready to resume, and
+#      Menu puts the ring back on the card;
+#   4. a short Select on it starts the player without the detail (DEC-XXX).
 # The card itself holds one source: `DataAggregationService` hands the row one
 # representative item per proven title, so Select asks no server and the
 # detail draws no source line. That is the existing row contract, not this
@@ -49,8 +51,22 @@ steps:
   - assert: {id: "discover.rail[0]", state: {describes: Tidewater}}
   - snapshot: 01-card-focused
 
+  # The first card is a film in Verder kijken: a short Select plays it
+  # (DEC-XXX), so the page is reached through a long press and Meer info.
+  - press: {key: select, holdMs: 900}
+  - wait_until: {id: sheet.context_menu, timeout: 8000}
+  - settle: 600
+  - press: down
+  - press: down
   - press: select
   - wait_until: {id: screen.media_detail, timeout: 15000}
   - wait_until: {id: media-detail.play, state: {resumable: true}, timeout: 10000}
   - settle: 1500
   - snapshot: 02-detail
+
+  - press: menu
+  - wait_until: {focused: "discover.rail.item[0.0]", timeout: 5000}
+  - press: select
+  - wait_until: {id: player.surface, timeout: 30000}
+  - assert: {id: screen.media_detail, present: false}
+  - snapshot: 03-short-select-player
