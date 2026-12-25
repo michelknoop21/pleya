@@ -95,7 +95,7 @@ counter" en "Android version file").
 
 1. Kijk of `android/key.properties` bestaat in de worktrees van dit project (`git worktree list`), en
    nergens anders. Toon de inhoud nooit, ook niet met `cat`, `grep` of een leestool. Staat het in geen
-   enkele: stop, zie punt 5.
+   enkele, of in meer dan één: stop, zie punt 5. Kies nooit zelf. Een symlink naar hetzelfde bestand telt niet mee.
 2. Vraag de vingerafdruk van de sleutel op. Dit toont geen wachtwoord en geen pad:
 
    ```bash
@@ -129,11 +129,13 @@ counter" en "Android version file").
 5. **Stoppen vanwege de sleutel.** Bouw niets, maak geen andere sleutel en zoek niet verder. Schrijf het
    korte verslag van stap 8, met bovenaan precies één van deze regels, en zeg hetzelfde in je eindbericht:
    - "De sleutel ontbreekt: er staat geen `key.properties` in de projectmap."
+   - "Er staan meer `key.properties` in de projectmappen, en ik kies er geen." Noem alleen het aantal; wijs mij
+     in het eindbericht de mappen aan, niet in het verslag.
    - "De sleutel ontbreekt: `key.properties` is er, maar het sleutelbestand niet."
    - "De sleutel is er, maar gaat niet open met deze gegevens" (ook als `key.properties` niet volledig is).
    - "De sleutel past niet bij de versie op de downloadpagina."
 
-   Zet erbij wat ik kan doen: het `.jks`- of `.keystore`-bestand en `key.properties` zelf zoeken op een
+   Zet erbij wat ik kan doen. Zijn er meer: de goede laten staan en de andere hernoemen. Anders: het `.jks`- of `.keystore`-bestand en `key.properties` zelf zoeken op een
    oudere computer of in een back-up, ze op de vaste plek zetten en deze prompt opnieuw plakken. Lukt dat
    niet, dan is een nieuwe sleutel mijn keuze, want dan moet iedereen de app verwijderen en opnieuw inloggen.
 
@@ -261,7 +263,9 @@ bijwerken. Lukt het toevoegen in de nieuwe app niet, dan is dat een fout: stop.
      "Bord" blijven even groot bij 30, 38 en 48, bij de start en na een wijziging tijdens het kijken.
    - c. **Eigen stijl bij Force.** ASS-overschrijving op Force en de film opnieuw starten: "Hamburg Eigen"
      volgt de grootte, "Bord" heeft een vaste plek en blijft gelijk. Zet hem daarna terug op No.
-   - d. **Wisselen.** Bij No en 48 in `Proef ass` van Omgezet naar Eigen stijl en terug: alleen Omgezet is groot.
+   - d. **Wisselen.** Bij No en 48 in `Proef ass` van Omgezet naar Eigen stijl en terug.
+     Goed: Omgezet is steeds even groot als bij a op 48, Eigen stijl steeds even groot als bij b. Op 48 zijn de
+     twee bijna even groot; dat hoort zo.
    - e. **Gewone tekst.** `Proef srt-169` en `Proef srt-239` bij dezelfde grootte, elk met een beeld. Op tv is
      de tekst bij 239 naar verwachting ongeveer een kwart kleiner. Dat is geen fout: ik kies later of het
      anders moet. Noteer de twee maten.
@@ -352,7 +356,8 @@ de naam van het bestand, en dat ik in een sessie op deze Mac om de link kan vrag
 ## 7. Klaarzetten
 
 Alleen als stap 1 tot en met 5 goed zijn. Stond het bijwerken in stap 5 open vanwege het processortype,
-dan mag het klaarzetten wel. Is de proef op een van de twee emulators helemaal niet gelukt, dan zet je
+dan mag het klaarzetten wel. Dat geldt ook als de ondertitelproef (punt 7) open bleef of afweek, behalve als er
+helemaal geen ondertitels in beeld kwamen of de speler vastliep. Is de proef op een van de twee emulators helemaal niet gelukt, dan zet je
 niets klaar.
 
 1. Lees de drie gegevens nog een keer uit `<werkmap>/nieuw.apk`: pakket-id, vingerafdruk en versiecode.
@@ -387,7 +392,7 @@ niets klaar.
    `check_release_apk.sh`, de SHA-256 van de kandidaat, per emulator wat werkte en wat niet, en een paar
    beelden. Bovenaan staat "Open, wacht op Michel".
 2. Zet daaronder wat er na mijn proef nog moet gebeuren (fase 5 van het plan), zonder het te doen:
-   - mijn antwoord over twee oudere zinnen op de privacypagina, als dat er nog niet is; zie
+   - mijn antwoord over vier andere plekken op de privacypagina, en de aanpassing zelf, als dat er nog niet is; zie
      `docs/plans/2026-12-21-pleya-afmaken/VOOR-MICHEL.md`. De zin over deze app staat er al in (#824) en gaat
      mee met de uitrol hieronder;
    - de site eenmalig opnieuw uitrollen met `website/deploy-nas.sh`, vóór het eerste openzetten. Een 404

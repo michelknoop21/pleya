@@ -9,6 +9,44 @@ Stand: 25 december 2026.
 
 ## Eerst dit
 
+**Eén vraag: de rest van de privacypagina.** De zin over de Android-app staat er in, zoals je goedkeurde.
+Vier andere plekken op de pagina kloppen daardoor niet meer. Mag ik ze zo aanpassen? Eén ja is genoeg.
+Advies: ja. De uitrol van de site wacht hierop, en die is nodig voordat de nieuwe Android-versie opengaat. De
+Android-prompt wacht er niet op.
+
+1. **Waarvoor we gegevens gebruiken.** De lijst zegt "alleen hiervoor" en noemt de updatecontrole niet. Er
+   komt een regel bij:
+
+   > Tell you when there is a new version of the Android app from our download page
+
+   In het Nederlands: Je laten weten dat er een nieuwe versie is van de Android-app van onze downloadpagina.
+2. **Wat we niet doen.** De regel over onze eigen servers krijgt een uitzondering erbij:
+
+   > Transmit your data to our own servers (except crash/diagnostic reports, the relay uses and the update check of the Android app, all described under Data Storage and Security)
+
+   In het Nederlands: Je gegevens naar onze eigen servers sturen (behalve crash- en diagnoserapporten, het
+   gebruik van de relay en de updatecontrole van de Android-app, die allemaal onder Data Storage and Security
+   staan).
+3. **Hoe lang we gegevens bewaren.** Er staat niets over het logboek van de webserver. Er komt een regel bij:
+
+   > The log of our web server (pleya.app), which includes IP addresses, is rotated by size
+
+   In het Nederlands: Het logboek van onze webserver (pleya.app), met IP-adressen erin, wordt vervangen op
+   grootte: het oudste deel verdwijnt als het vol is.
+
+   Deze regel klopt pas met een kleine instelling erbij. Nu staat nergens in het project hoe lang dat
+   logboek blijft; dat hangt af van hoe Docker op je NAS staat. Voorstel: de website krijgt dezelfde
+   grens als de relay al heeft, drie bestanden van hooguit 10 MB (het blok `logging` in
+   `website/docker-compose.yml`). Je ja geldt ook daarvoor. Een vast aantal dagen is het niet.
+4. **Waar onze servers staan.** De pagina noemt er twee en vergeet de webserver. De eerste zin wordt:
+
+   > We run three servers of our own: a web server (pleya.app), an error tracking server (bugs.pleya.app) and a relay (ice.pleya.app), all described under Data Storage and Security.
+
+   In het Nederlands: We hebben drie eigen servers: een webserver (pleya.app), een server voor foutmeldingen
+   (bugs.pleya.app) en een relay (ice.pleya.app), die allemaal onder Data Storage and Security staan. De zin
+   erna blijft staan: ze staan in Nederland en zijn bereikbaar via Cloudflare. Volgens de
+   projectdocumentatie geldt dat ook voor de webserver.
+
 **Twee prompts om te plakken.**
 
 - Nu: [bundel 2 en 3](prompts/bundel-2-en-3-zonder-michel.md). Vanaf 25 december na 04:00. Zie de eerste
@@ -37,7 +75,6 @@ kun je in dezelfde ronde doen.
 | Mac-ronde zonder jou | De prompt [`bundel-2-en-3-zonder-michel.md`](prompts/bundel-2-en-3-zonder-michel.md) plakken in een sessie op je Mac; je hoeft er niet bij te blijven ([besluit van 24 december](../../DECISIONS.md#dec-xxx-altijd-testflight-en-ronde-zonder-michel)). Op zijn vroegst op 25 december na 04:00, omdat je server die nacht pas de eerste back-up van de huidige versie maakt. De sessie rolt bundel 2 uit op je echte server. Zelf een back-up maken kan ze niet; ze gebruikt de back-up die je server vannacht zelf maakte, als die geslaagd is en hooguit 24 uur oud. Daarvoor staat tijdelijk een kopie van je hele database op de testserver, voor de hersteltest; daarna haalt ze die weg. Bundel 3 komt een dag later: plak de prompt de volgende dag nog een keer. Gaat het mis nadat de database is bijgewerkt, dan stopt ze en zet ze niet zelf terug. Wat daarna op jou wacht is alleen kijken en afspelen: op de Mac tegen de testserver, de ondertitels op de Apple TV, na de uitrol de labels en het afspelen op iPhone en Apple TV, en de twee proeven met je iPhone voor de meldingen. | Bundel 2 en bundel 3 op je echte server |
 | Build 473: testtips in TestFlight | Gedaan op 24 december (volgens PR #798): de tekst van 473 is aangepast en teruggelezen voor iOS, tvOS en macOS. Je hoeft hier niets meer voor te doen. | Niets; de tekst in de repo komt mee met PR #798 |
 | Snellere meldingen | Niets, tenzij je het nu al sneller wilt. Twee verbeteringen staan op `main` en komen met bundel 3 op je server: de server scant een bibliotheek kort nadat er een videobestand bij kwam (#797), en Apple levert de melding direct af en bewaart haar een uur ([besluit](../../DECISIONS.md#dec-xxx-push-bewaartijd), #796). Tot dan scant je server op vaste tijden, standaard elke 6 uur. Wil je het eerder sneller: in Pleya Web, onder beheer bij een bibliotheek, kun je het scaninterval per bibliotheek korter zetten; de kortste keuze in de lijst is elk uur. | Bundel 3, en die wacht op bundel 2 op je echte server |
-| Privacypagina: twee zinnen die niet meer kloppen | De zin over de Android-app staat er nu, zoals je goedkeurde. Twee oudere zinnen spreken hem tegen: "We run two servers of our own" noemt de webserver van pleya.app niet, en bij "We do not" staat dat er niets naar onze eigen servers gaat behalve crashmeldingen en de relay. Mag de eerste beginnen met "Apart from the web server behind pleya.app, we run two servers of our own", en mag "the update check of the Android app" bij de uitzonderingen in de tweede? Advies: ja. | De uitrol van de site, die nodig is voordat de nieuwe Android-versie opengaat. De Android-prompt wacht er niet op |
 | Ondertitels bij breedbeeld op Android | Later, houdt niets op. Bij een breedbeeldfilm (2,39:1) zijn gewone ondertitels op Android TV ongeveer een kwart kleiner dan op Apple TV; op een gedraaide telefoon scheelt het ongeveer 7%. Even groot maken op tv en gedraaide telefoon? Advies: ja, maar niet op een telefoon rechtop. De Android-sessie maakt er beelden van. | Een kleine aanpassing na de uitgave |
 | Build 471 | Apple TV: slaaptest van de inlog. iPhone: opnieuw inloggen bij Pleya Server en kijken of het blijft. | Bevestiging dat de inlog-fix op toestellen werkt |
 | PLR6-proef | Op de Apple TV, met een aflevering van Plex of Jellyfin (Pleya Server levert geen intromarkers): speler open, paneel open, wachten tot Intro overslaan verschijnt, dan Menu. Goed: Menu sluit het paneel. Fout: het paneel blijft staan. Eén regel terug is genoeg, bij fout graag met het lognummer. | Of PLR6 al opgelost is met #439, of een eigen onderzoek vraagt |
