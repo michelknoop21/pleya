@@ -8,6 +8,7 @@ import '../../utils/app_logger.dart';
 import '../../utils/udp_broadcast_sockets.dart';
 import 'remote_auth_context.dart';
 import 'remote_auth_service.dart';
+import 'wifi_multicast_lock.dart';
 
 /// A host discovered on the LAN via UDP broadcast.
 class DiscoveredHost {
@@ -52,6 +53,7 @@ class LanDiscoveryService {
     Future<RawDatagramSocket> Function()? listenerSocketFactory,
     @visibleForTesting Future<UdpBroadcastSocketSet> Function()? broadcastSocketFactory,
     @visibleForTesting Future<RawDatagramSocket> Function()? answerSocketFactory,
+    @visibleForTesting this._multicastLock = const WifiMulticastLock(),
   }) : _listenerSocketFactory = listenerSocketFactory ?? _defaultListenerSocket,
        _broadcastSocketFactory = broadcastSocketFactory ?? UdpBroadcastSockets.bind,
        _answerSocketFactory = answerSocketFactory ?? _defaultListenerSocket;
@@ -59,6 +61,7 @@ class LanDiscoveryService {
   final Future<RawDatagramSocket> Function() _listenerSocketFactory;
   final Future<UdpBroadcastSocketSet> Function() _broadcastSocketFactory;
   final Future<RawDatagramSocket> Function() _answerSocketFactory;
+  final WifiMulticastLock _multicastLock;
 
   static Future<RawDatagramSocket> _defaultListenerSocket() =>
       RawDatagramSocket.bind(InternetAddress.anyIPv4, discoveryPort, reuseAddress: true, reusePort: true);
@@ -396,6 +399,7 @@ class LanDiscoveryService {
 
   Future<void> _bindListener(List<RemoteAuthContext> Function() contexts) async {
     final generation = _listenGeneration;
+    _holdMulticastLock(true);
     try {
       final socket = await _listenerSocketFactory();
       if (generation != _listenGeneration) {
@@ -419,8 +423,19 @@ class LanDiscoveryService {
         },
       );
     } catch (e) {
+      if (generation == _listenGeneration) _holdMulticastLock(false);
       appLogger.e('LanDiscovery: Failed to bind listener', error: e);
     }
+  }
+
+  bool _multicastLockHeld = false;
+
+  /// Android only: the phone hears no beacon without it, and it costs battery,
+  /// so it is held from the bind until the listener stops, however it stops.
+  void _holdMulticastLock(bool hold) {
+    if (hold == _multicastLockHeld) return;
+    _multicastLockHeld = hold;
+    unawaited(hold ? _multicastLock.acquire() : _multicastLock.release());
   }
 
   /// The context whose home key verifies [json], or null for another home.
@@ -543,6 +558,7 @@ class LanDiscoveryService {
     _listenSubscription = null;
     _listenSocket?.close();
     _listenSocket = null;
+    _holdMulticastLock(false);
     appLogger.d('LanDiscovery: Listening stopped');
   }
 
