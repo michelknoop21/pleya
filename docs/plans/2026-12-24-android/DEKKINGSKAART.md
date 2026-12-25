@@ -44,7 +44,7 @@ sindsdien bijgewerkt, ook T2 (Collectie), met AN-6c (#812) en AN-6d (#818).
 | Nr | Scherm | Apple TV | Android TV | Waar | Oordeel | Nodig |
 | --- | --- | --- | --- | --- | --- | --- |
 | T1 | Persoon | `TvPersonScreen`, met titelmenu | hetzelfde scherm, met Volledige tv-kaarten, de Nieuw-markering en het aantal ongezien | `actor_media_screen.dart` | gedaan in AN-6a (PR #810) | toestelcontrole op beide tv's |
-| T2 | Collectie | `TvCollectionScreen`, met titelmenu | hetzelfde scherm, met downloaden, synchronisatieregel, Volledige tv-kaarten, de Nieuw-markering en het aantal ongezien | `collection_detail_screen.dart` | AN-6c gedaan (PR #812); AN-6d in PR #818, met de inklappende kop | toestelcontrole op beide tv's |
+| T2 | Collectie | `TvCollectionScreen`, met titelmenu | hetzelfde scherm, met downloaden, synchronisatieregel, Volledige tv-kaarten, de Nieuw-markering en het aantal ongezien | `collection_detail_screen.dart` | AN-6c gedaan (PR #812); AN-6d gedaan (PR #818), met de inklappende kop | toestelcontrole op beide tv's |
 | T3 | Eerste inlog | `TvAuthView`, twee rijen en QR | twee kolommen, met extra knop Gebruik browser | `auth_screen.dart:264,453,510,558` | Android moet mee | poort naar `isTV`; de knop Gebruik browser vervalt (K1) |
 | T4 | Speler: hoofdstuk- of wachtrijstrook met Intro overslaan | focus blijft op de strook, Rechts gaat naar de knop en een pijl brengt je terug | hetzelfde | `markers.dart:101,113,287,296`, `navigation.dart:65,69`, `desktop_video_controls.dart:920,1031,1066,1068,1213`, `player_corner_offset.dart:64,136`, `video_controls.dart:1100`, `video_player_screen.dart:646` | gedaan in AN-6b (PR #808) | toestelcontrole op beide tv's |
 | T5 | Speler: balk tijdens pauze | blijft staan | verdwijnt na de gewone wachttijd | `video_controls.dart:715` | ontwerpkeuze | K5 |
@@ -248,9 +248,9 @@ die Apple TV raakt geldt:
 | 7 | AN-8 | Rij Companion Remote in Mijn Pleya (H11), op Android en iPhone (K4) | opent `MobileRemoteScreen` op iPhone en Android, niet op TV |
 | 8 | AN-6f | Eerste inlog naar `isTV`, zonder Gebruik browser (T3, K1) | inloggen met Plex kan met de QR-code, zonder code om over te typen; Jellyfin en Emby houden naam en wachtwoord, Jellyfin ook Quick Connect; `secondary_action_focus_evidence_test.dart` aangepast; past op 960 x 540 bij tekstgrootte 1,0 en 1,3 |
 
-**Stand 25 december 2026:** gemerged zijn AN-7 (#807), AN-6a (#810), AN-6b (#808), AN-6c (#812), AN-6e
-(#816) en AN-8 (#814, vervolg #819). Open zijn AN-6d (#818) en AN-6f (#817). De stand van
-de andere punten staat in [het plan](PLAN.md#stand-van-het-werk).
+**Stand 25 december 2026:** gemerged zijn AN-7 (#807), AN-6a (#810), AN-6b (#808), AN-6c (#812), AN-6d
+(#818), AN-6e (#816), AN-6f (#817) en AN-8 (#814, vervolg #819). De bouwlijst is daarmee klaar; niets is op een
+toestel gezien. De stand van de andere punten staat in [het plan](PLAN.md#stand-van-het-werk).
 
 AN-6b raakt de speler, die in de roadmap als A-11/A-12 na dit plan komt. Hij staat hier omdat T4 de
 bediening laat vastlopen; de rest van de speler (T5 en T6) blijft daar.
@@ -270,8 +270,8 @@ bleef hij staan. Haalt de kijker de balk terug, dan is de knop er weer zolang de
 
 Vastgelegd in [DEC-230 (Android, vier keuzes)](../../DECISIONS.md#dec-xxx-android-vier-keuzes).
 
-Op 25 december 2026 legden we twee onderdelen van de bouwlijst opnieuw aan Michel voor, met de vragen in
-[VOOR-MICHEL](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md#eerst-dit): AN-6d op de hoge kop van Collectie, omdat de naam van een
+Op 25 december 2026 legden we twee onderdelen van de bouwlijst opnieuw aan Michel voor, en hij
+beantwoordde ze dezelfde dag: AN-6d op de hoge kop van Collectie, omdat de naam van een
 titel op Android TV anders nergens te lezen is, en AN-6f op inloggen bij Plex met alleen een QR-code.
 Voor AN-6f koos hij die dag "Nu QR, code later": Plex heeft geen code om over te typen. Een korte code
 komt als aparte klus voor beide tv's, met een eigen beveiligingsreview.
