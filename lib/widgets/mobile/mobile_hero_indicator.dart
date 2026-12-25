@@ -2,12 +2,14 @@
 /// `docs/ios-unified-2026-fase1-plan.md` stap 6.
 ///
 /// DEC-110 closed the open Home detail B of DEC-090 §10: the transient segment
-/// indicator of hoofdstuk 9.6, no permanent dots on iOS.
+/// indicator of hoofdstuk 9.6, the same equal segments as the tvOS billboard,
+/// and no permanent dots.
 library;
 
 import 'package:flutter/material.dart';
 
 import '../../theme/mono_tokens.dart';
+import '../tv/tv_hero_billboard_controls.dart';
 
 enum HeroIndicatorStyle {
   /// A fixed row of dots, one per slide, the selected one wider — the
@@ -45,29 +47,44 @@ class MobileHeroIndicator extends StatelessWidget {
     if (count <= 1) return const SizedBox.shrink();
     final visible = style == HeroIndicatorStyle.persistentDots || isAdvancing;
 
-    // Decoration, as on the TV billboard: VoiceOver reads the slide itself.
-    return ExcludeSemantics(
+    // At rest it is invisible, and a swipe may start right on top of it.
+    return IgnorePointer(
       child: AnimatedOpacity(
         opacity: visible ? 1 : 0,
         duration: reduceMotion(context, tokens(context).fast),
-        child: Row(
-          mainAxisSize: .min,
-          children: [
-            for (var i = 0; i < count; i++) ...[
-              if (i > 0) const SizedBox(width: 4),
-              AnimatedContainer(
-                duration: reduceMotion(context, tokens(context).fast),
-                width: i == selectedIndex ? 16 : 6,
-                height: 6,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: i == selectedIndex ? 0.95 : 0.5),
-                  borderRadius: BorderRadius.circular(3),
-                ),
-              ),
-            ],
-          ],
-        ),
+        child: switch (style) {
+          HeroIndicatorStyle.transientSegment => TvHeroSegmentIndicator(count: count, active: selectedIndex, scale: 1),
+          HeroIndicatorStyle.persistentDots => _Dots(count: count, selectedIndex: selectedIndex),
+        },
       ),
+    );
+  }
+}
+
+class _Dots extends StatelessWidget {
+  final int count;
+  final int selectedIndex;
+
+  const _Dots({required this.count, required this.selectedIndex});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: .min,
+      children: [
+        for (var i = 0; i < count; i++) ...[
+          if (i > 0) const SizedBox(width: 4),
+          AnimatedContainer(
+            duration: reduceMotion(context, tokens(context).fast),
+            width: i == selectedIndex ? 16 : 6,
+            height: 6,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: i == selectedIndex ? 0.95 : 0.5),
+              borderRadius: BorderRadius.circular(3),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

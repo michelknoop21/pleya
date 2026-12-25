@@ -278,11 +278,15 @@ class MobileHeroCardState extends State<MobileHeroCard> {
                 if (widget.groups.length > 1)
                   Positioned(
                     left: 16,
+                    right: 16,
                     bottom: 12,
-                    child: MobileHeroIndicator(
-                      count: widget.groups.length,
-                      selectedIndex: _page,
-                      isAdvancing: _showIndicator,
+                    child: Align(
+                      alignment: Alignment.bottomLeft,
+                      child: MobileHeroIndicator(
+                        count: widget.groups.length,
+                        selectedIndex: _page,
+                        isAdvancing: _showIndicator,
+                      ),
                     ),
                   ),
               ],

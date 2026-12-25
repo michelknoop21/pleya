@@ -251,6 +251,19 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('segment indicator: a swipe may start on the spot where it hides', (tester) async {
+    await pump(tester, carousel());
+    final spot = tester.getRect(find.byType(MobileHeroIndicator)).center;
+    final finger = await tester.startGesture(spot);
+    await finger.moveBy(const Offset(-30, 0));
+    await finger.moveBy(const Offset(-240, 0));
+    await finger.up();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(selected(tester), 1);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('segment indicator: a second swipe starts the two seconds again', (tester) async {
     await pump(tester, carousel());
     await tester.fling(find.byType(PageView), const Offset(-300, 0), 1500);
