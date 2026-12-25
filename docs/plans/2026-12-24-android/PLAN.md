@@ -23,7 +23,7 @@ geen APK met de echte sleutel gebouwd en er is niets uitgegeven.
 | AN-6c (Omlaag in Collectie) | gemerged in #812 |
 | AN-6d (Collectie op Android TV, titelmenu) | open in #818; Michel koos op 25 december voor de inklappende kop, geen open keuze meer |
 | AN-6e (Aanvragen beheren, Seerr-meldingen) | gemerged in #816 |
-| AN-6f (eerste inlog) | open in #817, wacht op keuze b in [VOOR-MICHEL](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md#eerst-dit) |
+| AN-6f (eerste inlog) | open in #817; Michel koos op 25 december: Plex nu met alleen de QR-code, een korte code om over te typen later als aparte klus voor beide tv's ([DEC-230](../../DECISIONS.md#dec-xxx-android-vier-keuzes), aanvulling op punt 1) |
 | AN-7 | gemerged in #807 |
 | AN-8 | gemerged in #814, vervolg (de telefoon hoort de ontvanger) in #819 |
 | AN-9, AN-10 | gemerged in #811; volgens die PR is er nog niets uitgerold |

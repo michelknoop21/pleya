@@ -13,7 +13,7 @@ import '../../widgets/tv/tv_unified_layout.dart';
 
 enum TvAuthPanelState { initial, waiting, qr, plexError, timedOut, authenticating, noServersFound, networkError }
 
-/// Viewport-derived composition geometry for the Apple TV first-start screen.
+/// Viewport-derived composition geometry for the TV first-start screen.
 ///
 /// The reference values are measurements on the 1920×1080 north star. They
 /// scale with the actual viewport rather than the clamped ten-foot density
@@ -81,6 +81,9 @@ class TvAuthView extends StatelessWidget {
         final viewport = Size(constraints.maxWidth, constraints.maxHeight);
         final geometry = TvAuthGeometry.forViewport(viewport);
         final scale = TvLayoutConstants.scaleOf(context);
+        // Nothing to choose while the servers load, and nothing else on screen
+        // to stand on: the ring stays where it was.
+        final holdsFocus = state == TvAuthPanelState.authenticating;
 
         return ColoredBox(
           color: mono.bg,
@@ -93,11 +96,10 @@ class TvAuthView extends StatelessWidget {
                   key: const ValueKey('tv-auth-left-column'),
                   width: geometry.leftColumnWidth,
                   height: double.infinity,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      brand,
-                      const Spacer(),
+                  child: _TvAuthLeftColumn(
+                    width: geometry.leftColumnWidth,
+                    brand: brand,
+                    choices: [
                       AutomationNode(
                         id: AutomationIds.authHeading,
                         role: 'heading',
@@ -130,6 +132,7 @@ class TvAuthView extends StatelessWidget {
                         subtitle: t.auth.scanQRToSignIn,
                         instance: 'plex',
                         enabled: plexEnabled,
+                        holdsFocus: holdsFocus,
                         autofocus: plexEnabled,
                         onSelected: onPlexSelected,
                       ),
@@ -139,10 +142,10 @@ class TvAuthView extends StatelessWidget {
                         subtitle: t.addServer.connectToJellyfinCardSubtitle,
                         instance: 'jellyfin',
                         enabled: jellyfinEnabled,
+                        holdsFocus: holdsFocus,
                         autofocus: !plexEnabled && jellyfinEnabled,
                         onSelected: onJellyfinSelected,
                       ),
-                      const Spacer(),
                     ],
                   ),
                 ),
@@ -158,6 +161,7 @@ class TvAuthView extends StatelessWidget {
                     padding: EdgeInsets.all(TvAuthLayout.panelPadding * scale),
                     decoration: tvPanelDecoration(mono, TvAuthLayout.panelRadius * scale),
                     alignment: Alignment.topLeft,
+                    clipBehavior: Clip.antiAlias,
                     child: content,
                   ),
                 ),
@@ -170,12 +174,77 @@ class TvAuthView extends StatelessWidget {
   }
 }
 
+/// The brand on top and the choices centred in what is left below it.
+///
+/// Large text makes the choices taller than that. The brand then shrinks
+/// first; only when the choices need the whole column do they scroll.
+class _TvAuthLeftColumn extends StatelessWidget {
+  const _TvAuthLeftColumn({required this.width, required this.brand, required this.choices});
+
+  final double width;
+  final Widget brand;
+  final List<Widget> choices;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomMultiChildLayout(
+      delegate: _TvAuthLeftColumnDelegate(),
+      children: [
+        LayoutId(
+          id: _TvAuthSlot.brand,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.topLeft,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: width),
+              child: brand,
+            ),
+          ),
+        ),
+        LayoutId(
+          id: _TvAuthSlot.choices,
+          child: SingleChildScrollView(
+            clipBehavior: Clip.none,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: choices,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+enum _TvAuthSlot { brand, choices }
+
+class _TvAuthLeftColumnDelegate extends MultiChildLayoutDelegate {
+  static const _minGap = 12.0;
+
+  @override
+  void performLayout(Size size) {
+    final choices = layoutChild(_TvAuthSlot.choices, BoxConstraints.loose(size));
+    final free = size.height - choices.height;
+    final brand = layoutChild(
+      _TvAuthSlot.brand,
+      BoxConstraints.loose(Size(size.width, (free - _minGap).clamp(0, size.height))),
+    );
+    positionChild(_TvAuthSlot.brand, Offset.zero);
+    positionChild(_TvAuthSlot.choices, Offset(0, brand.height + (free - brand.height) / 2));
+  }
+
+  @override
+  bool shouldRelayout(_TvAuthLeftColumnDelegate oldDelegate) => false;
+}
+
 class _TvAuthChoiceRow extends StatefulWidget {
   const _TvAuthChoiceRow({
     required this.label,
     required this.subtitle,
     required this.instance,
     required this.enabled,
+    required this.holdsFocus,
     required this.autofocus,
     required this.onSelected,
   });
@@ -184,6 +253,7 @@ class _TvAuthChoiceRow extends StatefulWidget {
   final String subtitle;
   final String instance;
   final bool enabled;
+  final bool holdsFocus;
   final bool autofocus;
   final VoidCallback onSelected;
 
@@ -203,7 +273,7 @@ class _TvAuthChoiceRowState extends State<_TvAuthChoiceRow> {
     return FocusableWrapper(
       key: ValueKey('tv-auth-choice-${widget.instance}'),
       autofocus: widget.autofocus,
-      canRequestFocus: widget.enabled,
+      canRequestFocus: widget.enabled || widget.holdsFocus,
       onSelect: widget.enabled ? widget.onSelected : null,
       onFocusChange: (focused) => setState(() => _focused = focused),
       semanticLabel: widget.label,

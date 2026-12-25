@@ -16,6 +16,7 @@ import '../../i18n/strings.g.dart';
 import '../../services/plex_auth_service.dart';
 import '../../focus/focusable_button.dart';
 import '../../media/media_backend.dart';
+import '../../theme/mono_theme.dart';
 import '../../theme/mono_tokens.dart';
 import '../../widgets/backend_badge.dart';
 import '../../utils/app_logger.dart';
@@ -27,14 +28,12 @@ enum PlexPinAuthVisualState { initial, waiting, qr, error, timedOut }
 class PlexPinAuthShellScope {
   const PlexPinAuthShellScope({
     required this.state,
-    required this.busy,
     required this.activeBody,
     required this.startQr,
     required this.switchToJellyfin,
   });
 
   final PlexPinAuthVisualState state;
-  final bool busy;
   final Widget? activeBody;
   final VoidCallback startQr;
   final VoidCallback? switchToJellyfin;
@@ -137,6 +136,7 @@ class PlexPinAuthFlow extends StatefulWidget {
 
 class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> {
   PlexAuthService? _authService;
+  Future<PlexAuthService?>? _starting;
   bool _isPolling = false;
   bool _useQr = false;
   String? _qrAuthUrl;
@@ -157,17 +157,36 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> {
   }
 
   Future<void> _initService() async {
-    final svc = await (widget.authServiceFactory ?? PlexAuthService.create)();
-    if (!mounted) {
-      svc.dispose();
+    try {
+      if (await _service() == null) return;
+    } catch (e) {
+      // Not shown yet: a press on the Plex row tries again and does say so.
+      appLogger.w('Plex auth service failed to start', error: e);
       return;
     }
-    setState(() {
-      _authService = svc;
-    });
     if (widget.autoStartQrOnTV && PlatformDetector.isTV()) {
       unawaited(_start(useQr: true));
     }
+  }
+
+  /// The service, started if it is not there yet. Null once this widget is gone.
+  Future<PlexAuthService?> _service() async {
+    if (_authService case final ready?) return ready;
+    try {
+      return await (_starting ??= _createService());
+    } finally {
+      _starting = null;
+    }
+  }
+
+  Future<PlexAuthService?> _createService() async {
+    final svc = await (widget.authServiceFactory ?? PlexAuthService.create)();
+    if (!mounted) {
+      svc.dispose();
+      return null;
+    }
+    setState(() => _authService = svc);
+    return svc;
   }
 
   @override
@@ -178,8 +197,6 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> {
   }
 
   Future<void> _start({required bool useQr}) async {
-    final svc = _authService;
-    if (svc == null) return;
     final attemptId = ++_attemptId;
     setState(() {
       _useQr = useQr;
@@ -190,6 +207,8 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> {
     });
 
     try {
+      final svc = _authService ?? await _service();
+      if (svc == null || !_isCurrentAttempt(attemptId)) return;
       final pinData = await svc.createPin();
       if (!_isCurrentAttempt(attemptId)) return;
       final pinId = pinData['id'] as int;
@@ -297,14 +316,21 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> {
   /// the user gets a retry and — when the parent offered one — a route to the
   /// other backend, because "the PIN was never claimed" usually means they were
   /// never going to succeed on Plex in the first place.
-  Widget _buildErrorBlock(ThemeData theme, {bool includeJellyfinEscape = true}) {
+  Widget _buildErrorBlock(ThemeData theme, {bool includeJellyfinEscape = true, bool inShell = false}) {
+    // The shell is the television panel, read from across the room: the theme's
+    // error red is too dark there.
+    final ink = !inShell
+        ? theme.colorScheme.error
+        : tokens(context).isLight
+        ? kNoticeErrorLight
+        : kNoticeErrorDark;
     return Column(
       mainAxisSize: .min,
       crossAxisAlignment: .stretch,
       children: [
         Text(
           _errorMessage!,
-          style: TextStyle(color: theme.colorScheme.error),
+          style: TextStyle(color: ink),
           textAlign: TextAlign.center,
         ),
         if (_timedOut) ...[
@@ -383,18 +409,14 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> {
       final PlexPinAuthVisualState state;
       if (_isPolling) {
         if (_useQr && _qrAuthUrl != null) {
-          activeBody = _buildQr(
-            theme,
-            isDesktop ? widget.desktopQrSize : widget.mobileQrSize,
-            includeJellyfinEscape: false,
-          );
+          activeBody = _buildQr(theme, isDesktop ? widget.desktopQrSize : widget.mobileQrSize, inShell: true);
           state = PlexPinAuthVisualState.qr;
         } else {
           activeBody = _buildBrowserWaiting(theme, includeJellyfinEscape: false);
           state = PlexPinAuthVisualState.waiting;
         }
       } else if (_errorMessage != null) {
-        activeBody = _buildErrorBlock(theme, includeJellyfinEscape: false);
+        activeBody = _buildErrorBlock(theme, includeJellyfinEscape: false, inShell: true);
         state = _timedOut ? PlexPinAuthVisualState.timedOut : PlexPinAuthVisualState.error;
       } else {
         activeBody = null;
@@ -405,7 +427,6 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> {
         context,
         PlexPinAuthShellScope(
           state: state,
-          busy: _authService == null,
           activeBody: activeBody,
           startQr: () => _start(useQr: true),
           switchToJellyfin: widget.onSwitchToJellyfin == null ? null : _switchToJellyfin,
@@ -456,8 +477,18 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> {
     );
   }
 
-  Widget _buildQr(ThemeData theme, double qrSize, {bool includeJellyfinEscape = true}) {
-    final jellyfinEscape = includeJellyfinEscape ? _buildJellyfinEscape() : null;
+  Widget _buildQr(ThemeData theme, double qrSize, {bool inShell = false}) {
+    final jellyfinEscape = inShell ? null : _buildJellyfinEscape();
+    // Tight SizedBox so ancestors that measure intrinsics (e.g.
+    // SliverFillRemaining with hasScrollBody: false) never recurse into
+    // QrImageView's internal LayoutBuilder, which doesn't support them.
+    final code = SizedBox.square(
+      dimension: qrSize,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(tokens(context).radiusMd),
+        child: QrImageView(data: _qrAuthUrl!, size: qrSize, version: QrVersions.auto, backgroundColor: Colors.white),
+      ),
+    );
     return Column(
       mainAxisSize: .min,
       children: [
@@ -467,23 +498,17 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> {
           style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.7)),
         ),
         const SizedBox(height: 24),
-        Center(
-          // Tight SizedBox so ancestors that measure intrinsics (e.g.
-          // SliverFillRemaining with hasScrollBody: false) never recurse into
-          // QrImageView's internal LayoutBuilder, which doesn't support them.
-          child: SizedBox.square(
-            dimension: qrSize,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(tokens(context).radiusMd),
-              child: QrImageView(
-                data: _qrAuthUrl!,
-                size: qrSize,
-                version: QrVersions.auto,
-                backgroundColor: Colors.white,
-              ),
+        // The shell's panel has a fixed height: with large text the code gives
+        // way, so that it and Retry both stay whole.
+        if (inShell)
+          Flexible(
+            child: Center(
+              heightFactor: 1,
+              child: FittedBox(fit: BoxFit.scaleDown, child: code),
             ),
-          ),
-        ),
+          )
+        else
+          Center(child: code),
         const SizedBox(height: 24),
         AutomationNode(
           id: AutomationIds.authRetry,

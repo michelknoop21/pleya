@@ -306,4 +306,5 @@ iCloud-account, #815) in het [iCloud-register](icloud-sync-repair-register.md).
 | #818 | Collectie op tv, meer dan 200 titels: komt een pagina binnen vóór het antwoord op verwijderen en mislukt daarna ook het herlezen, dan ontbreekt er één titel tot je de collectie opnieuw opent | `collection_detail_screen.dart`, `_rereadOnTv` |
 | #818 | Collectie op tv, vanaf 200 titels: elke verwijdering leest alle geladen pagina's na elkaar opnieuw (7 verzoeken bij 1400 titels). Merkbaar bij heel grote collecties | `paginated_item_loader.dart`, `rereadPages` |
 | #818 | Collectie op tv: verdwijnt een film op zijn eigen pagina, dan staat de focus daarna op Afspelen in plaats van op de titel ernaast. Omlaag brengt je wel bij die titel | `collection_detail_screen.dart`, `_openOnTv` |
-| #817 | De inlog zegt "Meld je aan via je browser", ook waar een QR-code staat; de fouttekst is te donker. Ook op Apple TV, en van voor deze PR | `auth_screen.dart`, `tv_auth_view.dart`, `nl.i18n.json` |
+| #818 | Collectie op Android TV: een collectienaam van twee regels past bij tekstgrootte 1,3 niet onder de balk | `tv_collection_screen.dart` |
+| #817 | De inlog zegt "Meld je aan via je browser", ook waar een QR-code staat. Ook op Apple TV, en van voor deze PR. De te donkere fouttekst is op beide tv's hersteld in #817 | `auth_screen.dart`, `tv_auth_view.dart`, `nl.i18n.json` |
