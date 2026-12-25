@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -119,6 +121,7 @@ void main() {
     bool appleTv = false,
     ConnectionSourceKind? sources,
     Profile? active,
+    List<Profile> others = const [],
     ActiveProfileBinder? binder,
   }) async {
     tester.view.physicalSize = const Size(400, 1600);
@@ -140,7 +143,7 @@ void main() {
             Provider<ProfileConnectionRegistry>.value(value: profileConnections),
             Provider<ProfileRegistry>.value(value: ProfileRegistry(db)),
             ChangeNotifierProvider<ActiveProfileProvider>.value(
-              value: active == null ? activeProfile : _FakeActiveProfile(active),
+              value: active == null ? activeProfile : _FakeActiveProfile(active, others),
             ),
             Provider<ActiveProfileBinder>.value(value: binder ?? _RecordingBinder()),
             ChangeNotifierProvider<MultiServerProvider>.value(value: multiServer),
@@ -435,6 +438,92 @@ void main() {
         expect(find.text(t.connections.disconnectServerConfirm(name: 'Zolder')), findsNothing);
         await enter(tester, '1234');
         expect(find.text(t.connections.disconnectServerConfirm(name: 'Zolder')), findsOneWidget);
+
+        // Left open on the question: the answer no longer counts by itself.
+        for (final state in [
+          AppLifecycleState.inactive,
+          AppLifecycleState.hidden,
+          AppLifecycleState.paused,
+          AppLifecycleState.hidden,
+          AppLifecycleState.inactive,
+          AppLifecycleState.resumed,
+        ]) {
+          tester.binding.handleAppLifecycleStateChanged(state);
+        }
+        await tester.tap(find.text(t.connections.disconnectServer).last);
+        await settle(tester);
+        expect(find.byType(PinEntryDialog), findsOneWidget);
+        expect(await tester.runAsync(() => connections.exists(_server().id)), isTrue);
+        await finish(tester);
+      });
+
+      testWidgets('editing a source from an open profile asks who shares it', (tester) async {
+        final open = Profile.local(id: 'local-b', displayName: 'B', createdAt: DateTime(2026));
+        await seed(tester, jellyfin());
+        await tester.runAsync(() async {
+          await ProfileRegistry(db).upsert(open);
+          await profileConnections.upsert(
+            ProfileConnection(profileId: open.id, connectionId: jellyfin().id, userIdentifier: 'u'),
+          );
+        });
+        await pumpSection(
+          tester,
+          seed: [jellyfin()],
+          sources: ConnectionSourceKind.jellyfin,
+          active: open,
+          others: [protected],
+        );
+        await settle(tester);
+        await tester.tap(find.byTooltip(t.common.edit));
+        await settle(tester);
+        expect(tester.widget<PinEntryDialog>(find.byType(PinEntryDialog)).userName, 'A');
+        expect(find.byType(EditJellyfinConnectionScreen), findsNothing);
+        await enter(tester, '1234');
+        expect(find.byType(EditJellyfinConnectionScreen), findsOneWidget);
+        await finish(tester);
+      });
+
+      testWidgets('saving an edit asks again after the app was left', (tester) async {
+        final overrides = HttpOverrides.current;
+        HttpOverrides.global = null;
+        addTearDown(() => HttpOverrides.global = overrides);
+        final server = (await tester.runAsync(() => HttpServer.bind(InternetAddress.loopbackIPv4, 0)))!;
+        addTearDown(() => server.close(force: true));
+        server.listen((request) {
+          request.response
+            ..headers.contentType = ContentType.json
+            ..write('{"ServerName":"Jellyfin","Id":"${jellyfin().serverMachineId}","Version":"10.10.0"}')
+            ..close();
+        });
+        final url = 'http://127.0.0.1:${server.port}';
+        await seed(tester, jellyfin());
+        await pumpSection(tester, seed: [jellyfin()], sources: ConnectionSourceKind.jellyfin, active: protected);
+        await settle(tester);
+        await tester.tap(find.byTooltip(t.common.edit));
+        await settle(tester);
+        await enter(tester, '1234');
+        await tester.enterText(
+          find.descendant(of: find.byType(EditJellyfinConnectionScreen), matching: find.byType(EditableText)),
+          url,
+        );
+        for (final state in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
+          tester.binding.handleAppLifecycleStateChanged(state);
+        }
+        for (final state in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+          tester.binding.handleAppLifecycleStateChanged(state);
+        }
+        Future<String?> stored() async =>
+            (await tester.runAsync(() => connections.getJellyfin(jellyfin().id)))?.baseUrl;
+        final before = await stored();
+        await tester.tap(find.text(t.common.save));
+        for (var i = 0; i < 4; i++) {
+          await settle(tester);
+        }
+        expect(find.byType(PinEntryDialog), findsOneWidget);
+        expect(await stored(), before);
+        await enter(tester, '1234');
+        expect(await stored(), url);
+        await finish(tester);
       });
     });
 
@@ -478,9 +567,10 @@ void main() {
 }
 
 class _FakeActiveProfile extends ChangeNotifier implements ActiveProfileProvider {
-  _FakeActiveProfile(this._active);
+  _FakeActiveProfile(this._active, [this._others = const []]);
 
   final Profile _active;
+  final List<Profile> _others;
 
   @override
   Profile? get active => _active;
@@ -489,7 +579,7 @@ class _FakeActiveProfile extends ChangeNotifier implements ActiveProfileProvider
   String? get activeId => _active.id;
 
   @override
-  List<Profile> get profiles => [_active];
+  List<Profile> get profiles => [_active, ..._others];
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
