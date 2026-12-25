@@ -1,3 +1,4 @@
+import '../media/external_rating.dart';
 import '../media/media_backend.dart';
 import '../media/media_item.dart';
 import '../media/media_kind.dart';
@@ -243,14 +244,21 @@ class PleyaServerMappers {
     }
     final userState = wire.userState;
     final isEpisode = kind == PleyaItemKind.episode;
-    return MediaItem(
+    final audience = wire.audienceRating;
+    // The typed variant, because only it takes the source-tagged scores.
+    return MediaItem.pleyaServer(
       id: wire.id,
-      backend: MediaBackend.pleyaServer,
       kind: kindOf(kind),
       title: wire.title,
       titleSort: wire.sortTitle,
       year: wire.year,
       summary: wire.summary,
+      tagline: wire.tagline,
+      // One studio, the first the source names, as the Jellyfin mapper takes it.
+      studio: wire.studios?.first,
+      // Codes (`US`), where Plex and Jellyfin send names: nothing shows this
+      // field today, and what does will have to translate the code.
+      countries: wire.countries,
       contentRating: wire.contentRating,
       genres: wire.genres,
       directors: _names(wire.people, PleyaPersonRole.director),
@@ -273,9 +281,20 @@ class PleyaServerMappers {
       grandparentArtPath: isEpisode ? _backdropPath(grandparent) : null,
       thumbPath: _posterPath(wire),
       artPath: _backdropPath(wire),
+      // Seasons and episodes have no logo of their own and show their show's,
+      // as they do on Plex and Jellyfin.
+      clearLogoPath: _logoPath(wire) ?? _logoPath(grandparent) ?? _logoPath(parent),
       durationMs: wire.durationMs,
       viewOffsetMs: userState?.positionMs,
       viewCount: userState?.playCount,
+      // The audience's score sits where Jellyfin's community score sits, and is
+      // the same number from the same catalogue. The app only names a source it
+      // knows, so a score from another one is the bare number.
+      rating: audience?.value,
+      externalRatings: [
+        if (audience != null && audience.source == PleyaAudienceRatingSource.tmdb)
+          ExternalRating(source: ExternalRatingSource.tmdb, value: (audience.value * 10).roundToDouble()),
+      ],
       userRating: wire.rating?.toDouble(),
       raw: {
         'favorite': wire.favorite,
@@ -283,6 +302,11 @@ class PleyaServerMappers {
         // then nothing here may pass for "this title has no numbers".
         if (kind == PleyaItemKind.movie || kind == PleyaItemKind.show) ...{
           pleyaExternalIdsSourceKey: useAppliedExternalIds ? 'applied' : (identityKnown ? 'legacy' : 'unknown'),
+          // The TMDB number alone. What lands here is a strong token for the
+          // unified merge (DEC-192), and `imdb` and `tvdb` are not proven by
+          // the server: it copies them from TMDB's record. As tokens they would
+          // join a title to another server on that copy alone, and split a pair
+          // the TMDB number proves when TMDB lists a wrong one.
           if (identityKnown && (useAppliedExternalIds ? wire.appliedExternalIdsReported : wire.externalIdsReported))
             pleyaExternalIdsRawKey: ExternalIds(
               tmdb: (useAppliedExternalIds ? wire.appliedExternalIds : wire.externalIds).tmdb,
@@ -337,6 +361,11 @@ class PleyaServerMappers {
 
   static String? _backdropPath(PleyaItem? item) {
     final id = item?.artwork.backdropId;
+    return id == null ? null : artworkPath(id);
+  }
+
+  static String? _logoPath(PleyaItem? item) {
+    final id = item?.artwork.logoId;
     return id == null ? null : artworkPath(id);
   }
 
