@@ -237,6 +237,35 @@ datum en buildnummer in de rij; de status in het register of de roadmap volgt da
 
 Is er geen iPhone XR of 11, dan telt een simulatorrun als simulatorbewijs en blijft de rij open.
 
+<a id="voor-na-de-release"></a>
+
+### Voor na de release
+
+Restpunten uit reviews van 23 en 24 december 2026 waarvoor geen eigen rij in een register staat (regel
+van [het afmaakplan](plans/2026-12-21-pleya-afmaken/PLAN.md), bij punt 1). Stand gelezen op `main`
+`a51851c15`. Ze houden de release niet tegen en niemand bouwt ze zonder werkpakket uit de roadmap.
+
+Al in een register: `PLR-GUESTCONTROL-1224` (een gast zonder bedienrecht kan op drie plekken toch iets
+bedienen, #808) en `CW-FOCUS2` in de [tvOS-correctieronde](tvos-fysieke-correctieronde.md), en F7 (wissel van
+iCloud-account, #815) in het [iCloud-register](icloud-sync-repair-register.md).
+
+| PR | Punt | Waar |
+|---|---|---|
+| #775 | Drie codecommentaren noemen nog DEC-XXX; het is DEC-221 | `source_episode_index.dart` en twee tests |
+| #784 | De vrije ruimte wordt per zichtbare poster op de hoofdthread gevraagd, ook in de release. Niet gemeten. Voorstel: op de achtergrond, en het antwoord 2 seconden hergebruiken | `ios/Runner/AppDelegate.swift`, `visible_artwork.dart` |
+| #784 | Oorzaak van de bevriezing op de iOS-simulator is nog niet aangewezen. Lees bij de eerstvolgende rode run `stall-diagnosis.txt` en `app_frames` in de bewijsbundel en bouw dan pas | Pleya Verify, ios-sim |
+| #784 | Verify bouwt de iOS-app per scenario; één keer per job scheelt naar schatting 4 minuten | `ios_simulator_driver.dart` |
+| #784 | Geen test voor de grens van 3 seconden bij het ophalen van de status, en geen test dat het starten van de framemeting zelf geen frame aanvraagt | `run_scenario.dart`, `automation_frame_stats_test.dart` |
+| #796 | Geen test voor het vroegste en laatste `expires_at`; een vervaltijd in het verleden is niet tegen het echte Apple geprobeerd (A-21-PUSH) | `pleya_server/internal/push` |
+| #797 | Een map hernoemen kost ongeveer 4 ms per gebeurtenis bij 50.000 bewaakte mappen (S2.15) | `pleya_server/internal/fswatch` |
+| #813 | Jellyfin: een antwoord 200 zonder lijst telt als een lege server in plaats van een fout | `jellyfin_client/parts/browse.dart` |
+| #813 | Zichtbaarheid van bibliotheken zegt bij een laadfout "Geen bibliotheken gevonden" | `library_visibility_screen.dart` |
+| #813 | De telefoon toont "0 bibliotheken" in de kop naast de foutmelding | `mobile_libraries_screen.dart` |
+| #813 | Een herhaling kan zelden zoekraken als de timer afgaat tijdens een volledige verversing (8 van 3000 in een stresstest). Het commentaar over 404 klopt niet voor een verwijderd account | `libraries_provider.dart` |
+| #816 | Vervalt het beheerrecht, dan blijven al geladen aanvragen zichtbaar tot je herlaadt | `seerr_requests_screen.dart` |
+| #816 | Bijschriften van tegels worden afgekapt op smalle telefoons | Mijn Pleya |
+| #817 | De inlog zegt "Meld je aan via je browser", ook waar een QR-code staat; de fouttekst is te donker. Ook op Apple TV, en van voor deze PR | `auth_screen.dart`, `tv_auth_view.dart`, `nl.i18n.json` |
+
 ## 8. TestFlight
 
 TestFlight is het versturen van exact de archive uit de hardware-eindronde naar App Store Connect.
