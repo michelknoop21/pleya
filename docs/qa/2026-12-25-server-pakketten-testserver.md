@@ -40,7 +40,12 @@ overgeslagen stap op dat hij open blijft en waarom. Lees eerst `AGENTS.md`, `doc
 
 ## Stopregel
 
-Stop de ronde zodra een van deze dingen op het nieuwe beeld gebeurt. Doe dan alleen nog stap 6 en 7.
+**Is er nog niets uitgerold, dan verander je niets aan de testserver.** Dat geldt bij elke stop in stap 1 of 2, en
+in stap 3 zolang `deploy-nas.sh` niet gestart is. De server draait dan nog zoals hij draaide. Doe alleen stap 6
+punt 4 (opruimen) en stap 7 (verslag).
+
+**Is `deploy-nas.sh` één keer gestart, ook als het daarna mislukte,** dan doe je bij een stop heel stap 6 en
+stap 7. Stop zodra een van deze dingen gebeurt:
 
 - De server wordt niet gereed of herstart steeds.
 - De server zet om in software terwijl het render-device mee is, of een omzetting valt terug op software.
@@ -48,7 +53,8 @@ Stop de ronde zodra een van deze dingen op het nieuwe beeld gebeurt. Doe dan all
 - De echte server is geraakt: de regel `echt` uit `kop.sh` is anders dan in stap 2. Meld dit als eerste en
   verander daar niets.
 
-Gaat iets al mis op het oude beeld, dan ligt het niet aan deze PR. Stop ook, en schrijf dat erbij.
+Dit geldt op het nieuwe en op het oude beeld. Gaat het al op het oude beeld mis, schrijf dan op dat het niet aan
+deze PR ligt.
 
 ## 1. Voorbereiding op de Mac
 
@@ -86,9 +92,13 @@ Gaat iets al mis op het oude beeld, dan ligt het niet aan deze PR. Stop ook, en 
    SRV=pleya-server-test; DB=pleya-server-test-db
    stop() { echo "STOP: $1"; exit 1; }
    label() { docker inspect -f "{{index .Config.Labels \"com.docker.compose.$2\"}}" "$1"; }
-   DIR=$(label $SRV project.working_dir) || stop "de testserver bestaat niet"
+   if DIR=$(label $SRV project.working_dir 2>/dev/null); then
+     [ "$(label $SRV project)" = pleya-server-test ] || stop "ander Compose-project dan verwacht"
+   else
+     DIR=${BEWAARD_DIR:-}; [ -n "$DIR" ] || stop "de testserver bestaat niet"
+     echo "let op: de container ontbreekt, de bewaarde map wordt gebruikt"
+   fi
    ECHT=$(label pleya-server project.working_dir) || stop "map van de echte server niet te lezen"
-   [ "$(label $SRV project)" = pleya-server-test ] || stop "ander Compose-project dan verwacht"
    case "$DIR" in */pleya-server-test) ;; *) stop "de testserver staat in een onverwachte map" ;; esac
    [ -n "$ECHT" ] && [ "$DIR" != "$ECHT" ] || stop "test en echt wijzen naar dezelfde map"
    grep -q '^PLEYA_SERVER_CONTAINER=pleya-server-test$' "$DIR/.env" || stop "dit is niet de .env van de test"
@@ -110,11 +120,12 @@ Gaat iets al mis op het oude beeld, dan ligt het niet aan deze PR. Stop ook, en 
    echo "echt: $(docker inspect -f '{{.Id}} {{.State.StartedAt}}' pleya-server | cut -c1-12,65-)"
    ```
 
-   `omzetten` drukt de laatste uitslag van de proefcodering bij het opstarten af. Zo gebruik je de kop, met
-   `$KOP` als pad naar het bestand:
+   `omzetten` drukt de laatste uitslag van de proefcodering bij het opstarten af. Maak ernaast een leeg bestand
+   `kop.sh.stand`; stap 2 vult het. Zo gebruik je de kop, met `$KOP` als volledig pad naar `kop.sh`. Variabelen
+   blijven niet staan tussen twee opdrachten, dus zet `KOP=...` in elke opdracht opnieuw:
 
    ```sh
-   { cat "$KOP"; cat <<'EOF'
+   { cat "$KOP.stand" "$KOP"; cat <<'EOF'
    gereed
    EOF
    } | ssh -o BatchMode=yes synology 'sh -s'
@@ -127,7 +138,10 @@ Gaat iets al mis op het oude beeld, dan ligt het niet aan deze PR. Stop ook, en 
 ```sh
 gereed
 test -e /dev/dri/renderD128 || stop "geen render-device op de NAS"
-docker exec $DB psql -U pleya -d pleya -Atc "SELECT 'schema ' || max(version) FROM schema_migrations"
+SCHEMA=$(docker exec $DB psql -U pleya -d pleya -Atc "SELECT max(version) FROM schema_migrations")
+[ "$SCHEMA" = 42 ] || stop "schema $SCHEMA in plaats van 42; niets uitrollen"
+BEELD=$(docker inspect -f '{{.Config.Image}}' $SRV)
+[ "$BEELD" = pleya-server-test-pleya-server ] || stop "de testserver draait met een ander composebestand"
 for t in users libraries media_items watch_states; do
   docker exec $DB psql -U pleya -d pleya -Atc "SELECT '$t ' || count(*) FROM $t"
 done
@@ -135,30 +149,48 @@ docker tag "$(docker inspect -f '{{.Image}}' $SRV)" pleya-server-test-pakket:sta
 mkdir -p -m 700 pakket-start && cp compose.yaml compose.test.yaml compose.hwaccel.yaml pakket-start/
 ```
 
+Bewaar daarna de map, de bovenliggende map en de beeldnaam op de Mac, voor als de container straks weg is. Dit
+bestand blijft buiten de repo en je toont het niet:
+
+```sh
+KOP=<volledig pad naar kop.sh>; umask 077
+{ cat "$KOP"; cat <<'EOF'
+echo "BEWAARD_DIR='$DIR'"
+echo "BEWAARD_ROOT='$(dirname "$DIR")'"
+echo "BEWAARD_BEELD='$(docker inspect -f '{{.Config.Image}}' $SRV)'"
+EOF
+} | ssh -o BatchMode=yes synology 'sh -s' | grep '^BEWAARD_' > "$KOP.stand"
+[ "$(grep -c "='..*'$" "$KOP.stand")" = 3 ] && echo "stand bewaard" || echo "STOP: stand niet bewaard"
+```
+
 - **Schema.** De hoogste migratie in `pleya_server/internal/migrate/sql` van beide worktrees is `0042`. De
-  database moet dus op 42 staan. Is het lager of hoger: stop, niets uitrollen. Lager zou de oude versie de
-  database bijwerken, hoger zou zij niet starten.
+  database moet dus op 42 staan. Is het lager of hoger: stop, niets uitrollen, ook niet in stap 6. Lager
+  zou de oude versie de database bijwerken, hoger zou zij niet starten.
 - Noteer de aantallen en de regel `echt`. Na elke uitrol moeten ze gelijk zijn; media-items mogen een
   paar verschillen door een scan.
 - Een back-up maken kan met de testinlog: `POST /backups`, en daarna `POST /backups/{id}/verify`. Mislukt
-  de hersteltest: stop.
+  de hersteltest: stop. Er is dan nog niets uitgerold.
 
 ## 3. Het oude beeld
 
-Rol uit vanaf de Mac. Voor het nieuwe beeld is het dezelfde opdracht met de andere map en commit.
+Rol uit vanaf de Mac, met dit hele blok in één opdracht. Het stopt vanzelf vóór de uitrol als de worktree of de
+map niet klopt. Voor het nieuwe beeld is het hetzelfde blok met de andere map en commit.
 
 ```sh
-cd ../pakket-oud
-[ "$(git rev-parse HEAD)" = ca18201cc346d6069f16dae178a4003c018db357 ] && [ -z "$(git status --porcelain)" ] || echo "STOP: worktree klopt niet"
-{ cat "$KOP"; echo 'echo "root: $(dirname "$DIR")"'; } | ssh -o BatchMode=yes synology 'sh -s' > "$KOP.uit" || cat "$KOP.uit"
-ROOT=$(sed -n 's/^root: //p' "$KOP.uit"); [ -n "$ROOT" ] || echo "STOP: geen map gevonden"
+( set -eu
+  KOP=<volledig pad naar kop.sh>
+  cd <volledig pad naar pakket-oud>
+  [ "$(git rev-parse HEAD)" = ca18201cc346d6069f16dae178a4003c018db357 ] || { echo "STOP: andere commit"; exit 1; }
+  [ -z "$(git status --porcelain)" ] || { echo "STOP: worktree niet schoon"; exit 1; }
+  . "$KOP.stand"
+  ROOT=$({ cat "$KOP.stand" "$KOP"; echo 'echo "root: $(dirname "$DIR")"'; } \
+    | ssh -o BatchMode=yes synology 'sh -s' | sed -n 's/^root: //p')
+  [ -n "$ROOT" ] && [ "$ROOT" = "${BEWAARD_ROOT:-}" ] || { echo "STOP: map onbekend of anders dan in stap 2"; exit 1; }
+  echo "uitrol gestart"
+  cd pleya_server && PLEYA_INSTANCE=test PLEYA_DEPLOY_ROOT="$ROOT" sh deploy-nas.sh )
 ```
 
-Pas als er geen STOP staat, in dezelfde shell:
-
-```sh
-cd pleya_server && PLEYA_INSTANCE=test PLEYA_DEPLOY_ROOT="$ROOT" sh deploy-nas.sh
-```
+Staat er "uitrol gestart", dan telt de testserver vanaf nu als uitgerold.
 
 Het einde moet `klaar (testinstance)` zeggen. Weigert het script de map, stop dan; omzeil dat niet. Het
 script van de oude commit zegt "hardwareversnelling aan" zodra het device bestaat. Ga daar niet op af.
@@ -176,7 +208,8 @@ Doe nu controle 1 tot en met 5 en 7 op het oude beeld. Kies de films op id en ge
 ## 4. Het nieuwe beeld
 
 Herhaal stap 3 met `../pakket-nieuw`, commit `3779823dae0ee21e0fbd39ba79950de734fd8ff1` en de tag
-`pleya-server-test-pakket:nieuw`. Doe daarna alle acht controles.
+`pleya-server-test-pakket:nieuw`. Pas de tag ook echt aan: met `oud` overschrijf je de terugweg. Doe daarna alle acht
+controles.
 
 ## 5. De acht controles
 
@@ -207,7 +240,26 @@ toestel dat alleen H.264 kan, de afspeellijst en een segment ophalen, en de sess
 `quality` bij voor de limiet (`max_video_bitrate_kbps` en `max_height`) en `subtitle` met `mode` `burn` voor
 inbranden. Het bestand met de testinlog staat in de map van de testserver, dus gebruik `$DIR` en niet het
 vaste pad uit dat script. Lees `hw_accel` van de sessie in `GET /transcode-sessions`. Snelheid is de lengte
-van de klaargezette segmenten gedeeld door de verstreken tijd. Tel in het log, en druk geen regels af:
+van de klaargezette segmenten gedeeld door de verstreken tijd. Voor dit script geldt:
+
+- **Alleen deze endpoints:** `POST /auth/login`, `POST /playback/plan`, de afspeellijst en segmenten uit dat plan,
+  `GET /transcode-sessions` en `DELETE /playback/sessions/{id}`. Voor de back-up in stap 2 daarnaast
+  `POST /backups`, `GET /backups/{id}` en `POST /backups/{id}/verify`. Niets anders. Kies films via de database.
+- **Geen wachtwoord of token als procesargument.** Neem het inloggen dus niet over uit `chain-smoke.sh`. Laat `jq`
+  het bestand met de testinlog zelf lezen, schrijf aanvraag en header met `umask 077` naar een tijdelijke map, en
+  geef ze aan `curl` met `-d @bestand` en `-H @bestand`:
+
+  ```sh
+  jq -Rn '[inputs | capture("^(?<key>user|pass)[:=] *(?<value>.*)$")] | from_entries
+    | {username: .user, password: .pass}' "$DIR/test-credentials.txt" > "$TMP/login.json"
+  ```
+
+- **Niets achterlaten.** Stuur het script via `ssh ... 'sh -s'`, zodat het niet op de NAS komt te staan. De
+  tijdelijke map maak je met `mktemp -d` en ruim je op met `trap 'rm -rf "$TMP"' EXIT`, ook als het misgaat. Heb je
+  toch een bestand neergezet, haal het dan direct na de laatste controle weg en controleer dat het weg is.
+
+Tel in het log, en druk geen regels af:
+
 
 ```sh
 docker logs --since <tijdstip van de uitrol> $SRV 2>&1 | grep -c 'omzetten met hardware mislukte' || true
@@ -289,22 +341,38 @@ omzetten
 
 ## 6. Afsluiten
 
-De PR is nog niet gemerged, dus de testserver eindigt op het oude beeld. Doe dit altijd, ook na de stopregel.
+De PR is nog niet gemerged, dus de testserver eindigt op het oude beeld. **Is er niets uitgerold, sla punt 1 tot en
+met 3 dan over** en doe alleen punt 4. Is er wel iets uitgerold, dan doe je alles, ook na de stopregel.
 
-1. Doe "Terug" uit controle 8. Bestaat de tag `oud` nog niet, gebruik dan `start` en zet eerst de bewaarde
-   composebestanden terug: `cp pakket-start/*.yaml .`
-2. Draait dat, rol dan de oude commit nog één keer uit zoals in stap 3. Daarna passen ook de bronnen, de
-   composebestanden en de database weer bij `main`. Mislukt die uitrol, doe dan punt 1 opnieuw en meld dat
-   de nieuwe bronnen nog op de NAS staan.
+1. **Het oude beeld terug.** Doe "Terug" uit controle 8 als de tag `oud` bestaat. Lukt dat, ga dan naar punt 2.
+   Bestaat de tag niet, of mislukt "Terug" (een `STOP`, een foutmelding of een andere uitkomst dan "oud beeld
+   draait"), gebruik dan de noodweg. Die zet eerst de composebestanden van stap 2 terug, en daarmee ook de oude
+   database-image. Hij werkt ook als de container weg is:
+
+   ```sh
+   cp pakket-start/compose.yaml pakket-start/compose.test.yaml pakket-start/compose.hwaccel.yaml .
+   TAG=oud; docker image inspect pleya-server-test-pakket:oud >/dev/null 2>&1 || TAG=start
+   docker tag "pleya-server-test-pakket:$TAG" "${BEWAARD_BEELD:?geen bewaarde stand}"
+   docker compose $MET up -d --no-build --force-recreate
+   gereed
+   omzetten
+   [ "$(docker inspect -f '{{.Image}}' $SRV)" = "$(docker image inspect -f '{{.Id}}' "pleya-server-test-pakket:$TAG")" ] && echo "beeld $TAG draait"
+   ```
+
+2. **Rol de oude commit nog één keer uit,** met het blok van stap 3, ook als de noodweg mislukte. Daarna passen
+   de bronnen, de composebestanden en de database weer bij `main`. Mislukt deze uitrol, probeer het dan niet nog
+   eens. Kijk met `gereed` of de server draait. Zo niet, doe dan één keer de noodweg en stop daarna, wat de
+   uitkomst ook is. Meld een gebruikte noodweg of mislukte uitrol bovenaan het verslag, met de laatste stand, en
+   dat er andere bronnen op de NAS kunnen staan.
 3. Goed is: gereed, "omzetten met hardwareversnelling", dezelfde aantallen als in stap 2, restartpolicy
    `unless-stopped` en een ongewijzigde regel `echt`. Lukt dit niet, zet dat dan bovenaan het verslag.
-4. Haal de twee worktrees en je tijdelijke bestanden op de Mac weg. De drie beeldtags en de map
-   `pakket-start` op de testserver blijven staan; noem ze in het verslag.
+4. **Opruimen, altijd.** Haal de twee worktrees en je tijdelijke bestanden op de Mac weg, ook `kop.sh.stand`. De
+   beeldtags en de map `pakket-start` op de testserver blijven staan als ze er zijn; noem ze in het verslag.
 
 ## 7. Verslag
 
 Schrijf `docs/qa/<datum>-server-pakketten-testserver-uitslag.md` op een eigen branch en open een PR. Begin met
-"Open, wacht op Michel". Geef daarna per controle: geslaagd, gezakt of niet gedaan, met de waarde op het oude
+"Open, wacht op Michel", en zet erbij of er iets uitgerold is. Geef daarna per controle: geslaagd, gezakt of niet gedaan, met de waarde op het oude
 en het nieuwe beeld en de reden als iets niet gedaan is. Sluit af met "geslaagd", "gezakt" of "niet volledig":
 niet volledig is het als controle 1, 2, 3, 5, 6 of 8 niet gedaan is. `dmesg` zonder rechten telt daarbij niet
 mee, maar staat wel in het verslag.
