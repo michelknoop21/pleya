@@ -134,7 +134,8 @@ na de release.
 
 ## Fase 3: de grote acceptatieronde (keuze 4)
 
-Eén ronde, voorbereid als één lokale prompt en één checklist per toestel.
+Eén ronde, voorbereid als één lokale prompt en één checklist per toestel. Wat Michel zelf doet staat in de
+[toestelronde](TOESTELRONDE.md).
 
 - **Build en NAS:** één TestFlight-build voor iOS, tvOS en macOS; server op test en daarna
   productie; `pleya_server/scripts/chain-smoke.sh`, back-up en herstel.

@@ -63,7 +63,7 @@ dat na op de vaste plek in de projectmap en stopt als hij er niet is of niet pas
 ## 2. Vragen
 
 Zolang je niet antwoordt blijft alles zoals het nu is, tenzij er iets anders bij staat. Een nummer dat ontbreekt
-(V1, V3 en V19) heb je op 25 december beantwoord.
+(V1, V3, V19, V27 en V28) heb je op 25 december beantwoord.
 
 ### Ja of nee
 
@@ -75,7 +75,7 @@ Zolang je niet antwoordt blijft alles zoals het nu is, tenzij er iets anders bij
 | V6 | **Oude PR's #534 en #469 sluiten?** In #534 is gebouwd dat de gekozen kaart op Apple TV links blijft staan en de rij eronderdoor schuift, ook bij de laatste kaart. #469 is alleen een meting | Ja, tenzij je dat gedrag van #534 wilt | De branches blijven staan. Maar het gedrag van #534 staat niet in de app en komt er dan niet. Wil je het later toch, dan is dat veel werk, want de code eromheen is sindsdien veranderd |
 | V7 | **Afleveringen zonder bewijs.** Kan Pleya niet zien of twee afleveringen dezelfde zijn, dan koppelt het op nummer. Zo laten? | Ja | Bij nee, dus strenger, verliezen veel gewone series hun gedeelde kijkstatus. Je antwoord bevestigt DEC-220 |
 | V8 | **Ondertitels bij breedbeeld op Android.** Bij een breedbeeldfilm (2,39:1) zijn gewone ondertitels op Android TV ongeveer een kwart kleiner dan op Apple TV; op een gedraaide telefoon scheelt het ongeveer 7%. Even groot maken? | Ja, op tv en een gedraaide telefoon, niet op een telefoon rechtop | Kleine aanpassing na de Android-uitgave. De sessie van P2 maakt er beelden van, dus wachten mag |
-| V9 | **Android, zes keuzes voor later** ([K2, K3 en K5 tot en met K8](../2026-12-24-android/DEKKINGSKAART.md#later-met-aanbeveling)). K2: Android TV standaard vindbaar als ontvanger voor de afstandsbediening. K3: Pleya Fly op Android. K5: kleine verschillen in de speler op Android TV, en de balk laten staan tijdens pauze. K6: de schuivende capsule in de bovenbalk. K7: de vormgeving van iPhone en iPad overnemen. K8: geluid laten doorspelen op de achtergrond. Akkoord om hier nu niets aan te doen? | Ja | Het blijft zoals nu en houdt de Android-uitgave niet op. K2 vraagt eerst een eigen proef met Android TV als ontvanger; T9 is dat niet, want daar luistert de Apple TV. Lukt die proef, dan leggen we K2 opnieuw aan je voor; hij gaat niet vanzelf aan. K5 leggen we voor bij het werk aan de speler. K3 en K8 zouden eigen projecten zijn |
+| V9 | **Android, zes keuzes voor later** ([K2, K3 en K5 tot en met K8](../2026-12-24-android/DEKKINGSKAART.md#later-met-aanbeveling)). K2: Android TV standaard vindbaar als ontvanger voor de afstandsbediening. K3: Pleya Fly op Android. K5: kleine verschillen in de speler op Android TV, en de balk laten staan tijdens pauze. K6: de schuivende capsule in de bovenbalk. K7: de vormgeving van iPhone en iPad overnemen. K8: geluid laten doorspelen op de achtergrond. Akkoord om hier nu niets aan te doen? | Ja | Het blijft zoals nu en houdt de Android-uitgave niet op. K2 vraagt eerst een eigen proef met Android TV als ontvanger; stap F2 van de [toestelronde](TOESTELRONDE.md) is dat niet, want daar luistert de Apple TV. Lukt die proef, dan leggen we K2 opnieuw aan je voor; hij gaat niet vanzelf aan. K5 leggen we voor bij het werk aan de speler. K3 en K8 zouden eigen projecten zijn |
 | V10 | **Server bijwerken.** Mag de bijgewerkte versie van Pleya Server uit het onderhoud ([A-26](KOPPELINGEN.md)) naar je echte server zodra hij klaar is? Voor de relay gaf je op 22 december al akkoord | Ja (advies van de regie) | Alleen na een geslaagde testronde, een verse back-up en een hersteltest, net als bij elke bundel. Je ja geldt voor deze ene versie. Bij nee vragen we het opnieuw als de versie er is |
 | V11 | **Pleya Server: intro en aftiteling overslaan.** Erbij? | Ja, als eigen pakket na de hoofdstukken, en eerst de hoofdstuknamen uit het bestand benutten | Punt 1 van het [plan server-pariteit](../2026-12-22-server-pariteit/PLAN.md) |
 | V12 | **Pleya Server: een rij trailers en extra's.** Erbij? | Ja, uit lokale extras-mappen | Punt 3 van hetzelfde plan |
@@ -103,63 +103,24 @@ C5): daar maken wij eerst een schermvoorstel voor.
 
 ## 3. Toestelronde
 
-Alles wat je zelf moet zien of proberen. Wat nu kan staat bovenaan. Eén regel terug per punt is genoeg;
-bij een fout graag met het lognummer.
-
-### Kan nu
-
-| # | Toestel | Wat je doet | Goed is |
-| --- | --- | --- | --- |
-| T1 | Apple TV | **Menu in de speler (PLR6).** Speel een aflevering van Plex of Jellyfin (Pleya Server levert geen intromarkers). Open het paneel, wacht tot Intro overslaan verschijnt en druk op Menu | Menu sluit het paneel. Dan was #439 de oplossing; anders volgt een eigen onderzoek |
-| T2 | Apple TV | **Inlog na slaap.** Laat de Apple TV slapen en open Pleya daarna weer. Kan met build 471 of nieuwer | Je bent nog ingelogd |
-| T3 | iPhone | **Inlog bij Pleya Server.** Log opnieuw in en gebruik de app een paar dagen | Je blijft ingelogd |
-| T5 | Apple TV | **Ondertitels, build 473.** Speel een film met ondertitels en wissel de grootte | De gekozen grootte blijft staan. Ondertitels met eigen opmaak, zoals bij anime, volgen de grootte bewust niet; dat is geen fout |
-
-### Eerst klaar laten zetten
-
-Zeg het als je dit wilt doen. De testserver is alleen op de NAS zelf te bereiken; een sessie op je Mac zet
-eerst de verbinding en een aparte, lege Pleya klaar ([prompt van bundel 2](prompts/bundel-2-server-pariteit.md), stap 8).
-Je gebruikt hier dus niet je gewone app.
-
-| # | Toestel | Wat je doet | Goed is |
-| --- | --- | --- | --- |
-| T4 | Mac | **Kijken tegen de testserver.** Log in die aparte app zelf in bij Plex en haal die verbinding daarna weg. Bekijk de labels, welke server voorgeselecteerd staat en of een aflevering op beide servers als dezelfde getoond wordt. **Markeer niets en speel niets af, van geen enkele server:** de app zet je stand door naar je echte Plex | De gegevens van Pleya Server kloppen |
-
-### Na P1 en P3
-
-| # | Toestel | Wat je doet | Goed is |
-| --- | --- | --- | --- |
-| T6 | iPhone en Apple TV | Na P1: bekijk de labels, speel één 4K-film op de Apple TV, start uit elke bibliotheek één titel en speel één titel in een lagere kwaliteit | Alles speelt en de labels kloppen |
-| T7 | iPhone | Na P3: zet zelf één nieuw videobestand in een bibliotheek en noteer wanneer de melding komt. Doe het nog een keer met je iPhone een paar minuten in vliegtuigstand | De melding komt snel, met titel en poster, en na de vliegtuigstand alsnog |
-
 <a id="eerst-dit"></a>
 
-### Na P2: Android
+Alles wat je zelf moet zien of proberen staat in één document, met stappen per toestel:
+**[Toestelronde](TOESTELRONDE.md)**. Je doet hem één keer, zodra een sessie zegt dat de build klaarstaat;
+ruim vier uur, te verdelen over een paar dagen. Drie stukken staan los:
 
-T8 is nodig voordat de nieuwe versie op de downloadpagina komt. T9 en T10 kunnen in dezelfde ronde.
+- **Nu al, 5 minuten:** [stap A1](TOESTELRONDE.md#a-apple-tv-85-min), Menu in de speler op je Apple TV.
+- **Na P2:** [Android TV](TOESTELRONDE.md#e-android-tv-22-min) en
+  [Android-telefoon](TOESTELRONDE.md#f-android-telefoon-15-min). E1 en F1 zijn nodig voordat de nieuwe versie op
+  de downloadpagina komt.
+- **Alleen als je het vraagt (T4): kijken op de Mac tegen de testserver.** Een sessie zet eerst de verbinding en een
+  aparte, lege Pleya klaar ([prompt van bundel 2](prompts/bundel-2-server-pariteit.md), stap 8). Log daar zelf in bij
+  Plex en haal die verbinding daarna weg. Goed is: de labels, de voorgeselecteerde server en dezelfde aflevering
+  op beide servers kloppen. **Markeer niets en speel niets af, van geen enkele server:** de app zet je stand
+  door naar je echte Plex.
 
-| # | Toestel | Wat je doet | Goed is |
-| --- | --- | --- | --- |
-| T8 | Eén Android TV en één telefoon | Zet de nieuwe versie over de oude heen | Je bent nog ingelogd en een film speelt |
-| T9 | Android-telefoon en Apple TV | Open Pleya op de Apple TV. Open op de telefoon, op dezelfde wifi en met hetzelfde account, Mijn Pleya en dan Afstandsbediening. Verbind en druk een paar knoppen | De Apple TV staat binnen tien seconden in de lijst en luistert. Blijft de lijst leeg, zeg dat dan |
-| T10 | Android TV en telefoon | Zet ondertitels tijdens een film op Groot, stop, en start een andere film met ondertitels | Die staan meteen groot |
-
-### Zodra je een build met #826 hebt
-
-| # | Toestel | Wat je doet | Goed is |
-| --- | --- | --- | --- |
-| T11 | Apple TV of Android TV | **Korte code voor Plex.** Neem een tv waar opnieuw inloggen geen kwaad kan. Log twee keer in: één keer door op je telefoon of computer naar `plex.tv/link` te gaan en de code van vier tekens van de tv in te vullen, en één keer met de QR. Kies bij één van de twee eerst Ander account. Druk ook een keer op Menu (Android TV: Terug) terwijl de vraag er staat. Stuur geen foto van de code mee | De tv vraagt beide keren "Inloggen als" met jouw naam en na Doorgaan ben je ingelogd. Ander account geeft een nieuwe code. Na Menu ben je niet ingelogd |
-
-### Later, in één grote ronde
-
-Fase 3 van het plan. Je krijgt daar één lijst voor; nu hoef je niets te doen.
-
-- De [toestelcontroles van bundel 1](../../unified-2026-closure.md#toestelcontroles-bundel-1) op iPhone,
-  iPad, Apple TV en Mac.
-- De [macOS-acceptatielijst](../../unified-2026-closure.md#macos-acceptatielijst). Nieuw sinds 25 december.
-- De [PS-5-ronde](../../qa/ps5-hardware-round.md) (P7). Die is over tijd en houdt de publieke release tegen.
-- Een proef met je echte Plex-account voor [A-02](../2026-12-22-a-02-rechten/PLAN.md) (F9 in dat plan).
-- De acceptatieronde zelf, op Apple TV, iPhone, iPad en Mac.
+Een proef met je echte Plex-account voor [A-02](../2026-12-22-a-02-rechten/PLAN.md) (F9 in dat plan) volgt later;
+daar krijg je een eigen opdracht voor.
 
 ## 4. Buiten de code
 
