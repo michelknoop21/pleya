@@ -128,7 +128,10 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
   String? _errorMessage;
   int _loadGeneration = 0;
 
-  Set<String> _lastSeenHiddenKeys = {};
+  /// The hidden set the last reaction to a change was for; null until the first
+  /// load or change. Only the listener moves it after that: a pass that read a
+  /// choice still being saved would otherwise leave the listener nothing to see.
+  Set<String>? _lastSeenHiddenKeys;
   List<String> _lastSeenLibraryOrderKeys = const [];
 
   /// Online servers whose home-hub fetch succeeded in the current hub list.
@@ -291,7 +294,7 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
 
       await _hiddenLibraries.ensureInitialized();
       if (isDisposed) return;
-      _lastSeenHiddenKeys = Set.of(_hiddenLibraries.hiddenLibraryKeys);
+      _lastSeenHiddenKeys ??= Set.of(_hiddenLibraries.hiddenLibraryKeys);
 
       final settings = await SettingsService.getInstance();
       final useGlobalHubs = settings.read(SettingsService.useGlobalHubs);
@@ -550,9 +553,10 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
 
   void _onHiddenLibrariesChanged() {
     final currentKeys = _hiddenLibraries.hiddenLibraryKeys;
-    if (currentKeys.length == _lastSeenHiddenKeys.length && currentKeys.containsAll(_lastSeenHiddenKeys)) {
-      return;
-    }
+    final lastSeen = _lastSeenHiddenKeys ?? const <String>{};
+    if (setEquals(currentKeys, lastSeen)) return;
+    // The reload replaces these rows last, and not at all when it fails.
+    if (!lastSeen.containsAll(currentKeys)) _recommendationRows.clear();
     _lastSeenHiddenKeys = Set.of(currentKeys);
     unawaited(load());
   }

@@ -20,6 +20,7 @@ import 'package:pleya/providers/hidden_libraries_provider.dart';
 import 'package:pleya/providers/multi_server_provider.dart';
 import 'package:pleya/services/data_aggregation_service.dart';
 import 'package:pleya/services/multi_server_manager.dart';
+import 'package:pleya/services/recommendations/recommendation_service.dart';
 import 'package:pleya/services/storage_service.dart';
 import 'package:provider/provider.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -140,6 +141,12 @@ void main() {
     await ownerHidden.ensureInitialized();
     expect(ownerHidden.profileId, owner.id);
     expect(ownerHidden.hiddenLibraryKeys, {'srv:owner'});
+    Future<Set<String>> hiddenFromRows() async {
+      final service = tester.element(find.byType(_ProfileProbeShell)).read<RecommendationService>();
+      return (await service.libraryFilter(const [])).hiddenKeys;
+    }
+
+    expect(await hiddenFromRows(), {'srv:owner'});
 
     await tester.tap(find.byKey(const ValueKey('push-profile-route')));
     await tester.pumpAndSettle();
@@ -167,6 +174,7 @@ void main() {
     await hiddenProviders.last.ensureInitialized();
     expect(hiddenProviders.last.profileId, kids.id);
     expect(hiddenProviders.last.hiddenLibraryKeys, {'srv:kids'});
+    expect(await hiddenFromRows(), {'srv:kids'});
     expect(profileNavigationRegistry.navigator, isNot(same(ownerNavigator)));
   });
 }

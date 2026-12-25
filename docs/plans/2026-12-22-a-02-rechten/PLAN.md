@@ -87,7 +87,7 @@ van de roadmap. Status per branch komt in de laatste kolom.
 | 0 | `a02-docs-en-seed` | `docs/agents/architecture.md` gelijk met DEC-212; F10 | niets | gemerged in #760 (`60210a2c6`, 23 december 2026) |
 | 1 | `a02-profielpoort` | F1, F2, F3 | K1, K2 | open |
 | 2 | `a02-eigen-geschiedenis` | F4, F5, Big P-eigenaar | niets | gemerged in #762 (`ca085d1dd`, 23 december 2026); toestelproef open |
-| 3 | `a02-verborgen-bibliotheek` | F6, F7 | meting F6 | open |
+| 3 | `a02-verborgen-bibliotheek` | F6, F7 | meting F6 | F7 gebouwd; F6 open |
 | 4 | `a02-plex-eigenaar` | F8, F9 | proef F9; K5 alleen voor de opnameregels | open |
 | 5 | `a02-testgaten` | de ontbrekende tests, `_debugAdministered` | 4 | open |
 | 6 | per punt een eigen branch | O1 tot en met O5, K3, K4, K6 | reproductie of keuze | open |
@@ -187,6 +187,12 @@ Gedeelde bestanden, de reden dat niets parallel loopt: `profile_switch_screen.da
   Verder kijken halen.
 - **F7.** De kandidatenpool en de rijenbouwer krijgen de verborgen sleutels van het profiel en
   gebruiken `isCatalogLibraryVisible` (`unified_catalog/source_cursor.dart:36`).
+- **F7, tijdelijke uitzondering op de regel hierboven.** Verbergt een profiel op een Jellyfin- of
+  Emby-server een bibliotheek die films of series kan bevatten, dan blijven de startrijen van die
+  server weg tot de meting van F6 een route per bibliotheek oplevert. Dit geldt alleen voor de
+  aanbevelingsrijen, niet voor zoeken, Verder kijken of Volgende.
+- **F7, vervolg-PR.** Recent toegevoegd wordt voor de aanbevelingsrijen per zichtbare bibliotheek
+  opgevraagd op een server waar het profiel iets verbergt, voor alle backends.
 - **Tests:** een echte Jellyfin-DTO door de mapper en het filter; een aanbevelingsrij met een
   verborgen bibliotheek. De bestaande tests gebruiken nepitems met een goed id.
 - **Unified impact:** F7 alle backends; F6 Jellyfin en Emby. Dezelfde titel op een zichtbare en een
