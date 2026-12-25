@@ -136,10 +136,13 @@ class ContinueWatchingRow {
       if (!_multiServer.hasConnectedServers) return;
       final round = ++_refreshRound;
       await readQueuedRemovalKeys();
+      final askedWith = _hiddenLibraries.hiddenLibraryKeys;
       final fetched = await fetch();
       // An older answer that comes in late must not undo a newer one.
       if (_isDisposed() || round < _appliedRound) return;
       _appliedRound = round;
+      // A library hidden meanwhile gets its own pass; this answer is too old.
+      if (!askedWith.containsAll(_hiddenLibraries.hiddenLibraryKeys)) return;
       apply(fetched.items, fromNetwork: true);
       loadedServerIds = fetched.succeededServerIds;
       _notify();
@@ -184,6 +187,9 @@ class ContinueWatchingRow {
     _all = all;
     _items = all.length > previewLimit ? all.take(previewLimit).toList() : all;
   }
+
+  /// Drops what the profile may no longer see, without waiting for a refetch.
+  void keepWhere(bool Function(MediaItem item) test) => _set(_all.where(test).toList());
 
   /// Titles hidden on this device and titles whose removal is still queued.
   List<MediaItem> _withoutHiddenAndQueued(List<MediaItem> items) {

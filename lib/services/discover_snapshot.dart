@@ -31,17 +31,22 @@ class DiscoverSnapshot {
     this.libraries = const [],
   });
 
-  /// What a profile that hides [hiddenKeys] may see of this.
-  DiscoverSnapshot visibleTo(Set<String> hiddenKeys) {
+  /// The filter for a profile that hides [hiddenKeys], from [libraries] alone.
+  ProfileLibraryFilter filterFor(Set<String> hiddenKeys) {
     final byServer = <String, List<MediaLibrary>>{};
     for (final library in libraries) {
       if (library.serverId case final serverId?) (byServer[serverId] ??= []).add(library);
     }
-    final filter = ProfileLibraryFilter(
+    return ProfileLibraryFilter(
       hiddenKeys: hiddenKeys,
       // No hidden keys on the lists: they may be older than any choice.
       listings: {for (final entry in byServer.entries) entry.key: (libraries: entry.value, hiddenKeys: const {})},
     );
+  }
+
+  /// What a profile that hides [hiddenKeys] may see of this.
+  DiscoverSnapshot visibleTo(Set<String> hiddenKeys) {
+    final filter = filterFor(hiddenKeys);
     return DiscoverSnapshot(
       onDeck: onDeck.where(filter.admits).toList(),
       hubs: filter.admittedHubs(hubs),

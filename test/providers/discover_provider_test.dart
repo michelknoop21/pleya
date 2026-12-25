@@ -103,6 +103,22 @@ class _FakeAggregationService extends DataAggregationService {
     );
   }
 
+  /// Null asks the servers, as the real one does.
+  List<MediaItem>? latestMovies;
+
+  @override
+  Future<OnDeckAggregationResult> getLatestMoviesFromAllServers({
+    int? limit,
+    Set<String>? hiddenLibraryKeys,
+    Set<String>? serverIds,
+  }) async => latestMovies == null
+      ? await super.getLatestMoviesFromAllServers(
+          limit: limit,
+          hiddenLibraryKeys: hiddenLibraryKeys,
+          serverIds: serverIds,
+        )
+      : (items: latestMovies!, succeededServerIds: const {'server_1'});
+
   @override
   Future<HubAggregationResult> getHubsFromAllServers({
     int? limit,
@@ -1118,18 +1134,76 @@ void main() {
       expect(shown(p), onlyMain);
     });
 
-    test('rows the network brought are not judged by the saved list', () async {
-      await saved('p1');
-      aggregation.onDeckResult = () => [film('fresh', 'unlisted')];
+    test('hiding a library takes it out of the rows the network brought, also when the reload fails', () async {
+      client.libraries = [library('main'), library('kids')];
+      client.recentlyAddedShows = [
+        for (final id in ['main', 'kids']) _item('show-$id', kind: MediaKind.show).copyWith(libraryId: id, addedAt: 1),
+      ];
+      libraries.initialize(aggregation);
+      await libraries.refresh();
+      aggregation.onDeckResult = () => [film('deck-main', 'main'), film('deck-kids', 'kids')];
+      aggregation.latestMovies = [film('new-main', 'main'), film('new-kids', 'kids')];
       aggregation.hubsResult = () => [
-        _hub('fresh-hub', items: [film('fresh-2', 'unlisted')]),
+        _hub('hub', items: [film('hub-main', 'main'), film('hub-kids', 'kids')]),
       ];
       final p = open('p1');
       await p.load();
+      const visible = {'deck-main', 'new-main', 'show-main', 'hub-main'};
+      expect(shown(p), {...visible, 'deck-kids', 'new-kids', 'show-kids', 'hub-kids'});
+
+      aggregation.onDeckResult = () => throw StateError('offline');
+      await hiddenLibraries.hideLibrary('server_1:kids');
+      expect(shown(p), visible, reason: 'at once');
+      expect(p.allContinueWatching.map((i) => i.id), ['deck-main']);
+      await pumpEventQueue();
+      expect(shown(p), visible, reason: 'after the failed reload');
+    });
+
+    test('a pass that was already asking does not bring the hidden library back', () async {
+      client.libraries = [library('main'), library('kids')];
+      libraries.initialize(aggregation);
+      await libraries.refresh();
+      final gate = Completer<void>();
+      aggregation.onDeckResult = () => [film('deck-main', 'main'), film('deck-kids', 'kids')];
+      aggregation.latestMovies = [film('new-main', 'main'), film('new-kids', 'kids')];
+      client.recentlyAddedShows = [
+        for (final id in ['main', 'kids']) _item('show-$id', kind: MediaKind.show).copyWith(libraryId: id, addedAt: 1),
+      ];
+      aggregation.hubsResult = () => [
+        _hub('hub', items: [film('hub-main', 'main'), film('hub-kids', 'kids')]),
+      ];
+      aggregation.onDeckGate = () => gate.future;
+      final p = open('p1');
+      final all = <String>{};
+      p.addListener(() => all.addAll(shown(p)));
+      final load = p.load();
+      await pumpEventQueue();
+      await hiddenLibraries.hideLibrary('server_1:kids');
+      aggregation.onDeckResult = () => throw StateError('offline');
+      gate.complete();
+      await load;
+      await pumpEventQueue();
+      expect(all, {'deck-main', 'new-main', 'show-main', 'hub-main'});
+    });
+
+    test('a refresh of Verder kijken from before the choice is not shown', () async {
+      client.libraries = [library('main'), library('kids')];
+      libraries.initialize(aggregation);
+      await libraries.refresh();
+      final p = open('p1');
+      await p.load();
+      final gate = Completer<void>();
+      aggregation.onDeckResult = () => [film('deck-kids', 'kids')];
+      aggregation.onDeckGate = () => gate.future;
+      final refresh = p.refreshContinueWatching();
+      await pumpEventQueue();
+      aggregation.onDeckGate = null;
       aggregation.onDeckResult = () => throw StateError('offline');
       await hiddenLibraries.hideLibrary('server_1:kids');
       await pumpEventQueue();
-      expect(shown(p), {'fresh', 'fresh-2'});
+      gate.complete();
+      await refresh;
+      expect(shown(p), isEmpty);
     });
 
     test('a switch while the saved Home is read shows none of it', () async {
