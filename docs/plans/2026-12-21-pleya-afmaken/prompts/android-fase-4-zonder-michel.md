@@ -40,6 +40,8 @@ counter" en "Android version file").
   mijn thuismap, sleutelhanger, wachtwoordkluis en back-ups niet.
 - Wachtwoorden, de inhoud van `key.properties` en de plek van het sleutelbestand komen nooit in chat,
   uitvoer, log, commit of verslag. Zet nooit `set -x` aan.
+- Gebruik nooit `git add -A`, `git add .` of `git commit -a`. Voeg alleen de bestanden van het verslag toe, bij
+  naam, en pas als de symlinks uit stap 3 weg zijn.
 - Geen netwerkadressen, geen mapnamen uit de downloadmap op de NAS en geen toestelnamen in het verslag.
 - Op de NAS schrijf je alleen in de map `inbox` en via `scripts/android_apk_publish.sh`. Verwijder,
   hernoem of vervang daar niets met de hand. Gebruik steeds dezelfde ssh-gebruiker en laat nooit twee
@@ -94,8 +96,25 @@ counter" en "Android version file").
 ## 3. De sleutel
 
 1. Kijk of `android/key.properties` bestaat in de worktrees van dit project (`git worktree list`), en
-   nergens anders. Toon de inhoud nooit, ook niet met `cat`, `grep` of een leestool. Staat het in geen
-   enkele, of in meer dan één: stop, zie punt 5. Kies nooit zelf. Een symlink naar hetzelfde bestand telt niet mee.
+   nergens anders. Toon de inhoud nooit, ook niet met `cat`, `grep` of een leestool. Deze opdracht
+   zoekt en vergelijkt, en toont alleen het aantal, `GELIJK` of `VERSCHILLEND`, en de projectmappen:
+
+   ```bash
+   bash <<'SH'
+   first=""; n=0; verdict=GELIJK
+   while IFS= read -r dir; do
+     f="$dir/android/key.properties"
+     [ -f "$f" ] || continue
+     n=$((n + 1)); echo "map: $dir"
+     if [ -z "$first" ]; then first="$f"; elif ! cmp -s "$first" "$f"; then verdict=VERSCHILLEND; fi
+   done < <(git worktree list --porcelain | sed -n 's/^worktree //p')
+   echo "aantal: $n $verdict"
+   SH
+   ```
+
+   Aantal 0 of `VERSCHILLEND`: stop, zie punt 5. Kies dan nooit zelf. Gelijke kopieën tellen als één. Doe punt
+   2 en 3 dan voor elke kopie tot er een past: een `storeFile` zonder volledig pad wijst per projectmap naar
+   een ander bestand. Past er geen, dan stop je.
 2. Vraag de vingerafdruk van de sleutel op. Dit toont geen wachtwoord en geen pad:
 
    ```bash
@@ -123,22 +142,24 @@ counter" en "Android version file").
    gelijk, of komt er `STOP` uit: **stop**, zie punt 5.
 4. Staat `key.properties` in een andere worktree dan die waarin je bouwt, zet er dan een symlink naar
    toe. Is `storeFile` geen absoluut pad, dan geldt het vanaf `android/app` en heeft ook het
-   sleutelbestand daar een symlink nodig. Haal ze na de build weg. Controleer met `git status` dat git
-   ze niet meeneemt.
-
+   sleutelbestand daar een symlink nodig, met dezelfde naam. Maak nooit een kopie en geef niets een andere
+   naam: git negeert alleen `key.properties`, `*.jks` en `*.keystore`. Controleer met `git status --short` dat
+   ze er niet in staan; staat er toch een, haal hem weg en stop. Haal de symlinks na de build weg.
 5. **Stoppen vanwege de sleutel.** Bouw niets, maak geen andere sleutel en zoek niet verder. Schrijf het
    korte verslag van stap 8, met bovenaan precies één van deze regels, en zeg hetzelfde in je eindbericht:
    - "De sleutel ontbreekt: er staat geen `key.properties` in de projectmap."
-   - "Er staan meer `key.properties` in de projectmappen, en ik kies er geen." Noem alleen het aantal, niet
+   - "Er staan verschillende `key.properties` in de projectmappen, en ik kies er geen." Noem alleen het aantal, niet
      de mappen; ik vind ze met `git worktree list`.
    - "De sleutel ontbreekt: `key.properties` is er, maar het sleutelbestand niet."
    - "De sleutel is er, maar gaat niet open met deze gegevens" (ook als `key.properties` niet volledig is).
    - "De sleutel past niet bij de versie op de downloadpagina."
 
-   Zet erbij wat ik kan doen. Zijn er meer: de goede laten staan en de andere hernoemen. Anders: het `.jks`-
-   of `.keystore`-bestand en `key.properties` zelf zoeken op een
-   oudere computer of in een back-up, ze op de vaste plek zetten en deze prompt opnieuw plakken. Lukt dat
-   niet, dan is een nieuwe sleutel mijn keuze, want dan moet iedereen de app verwijderen en opnieuw inloggen.
+   Zet erbij wat ik kan doen. Verschillen ze: de goede laten staan en de andere uit de projectmappen halen,
+   niet hernoemen. Anders: het `.jks`- of `.keystore`-bestand en `key.properties` zelf zoeken op een oudere
+   computer of in een back-up. `key.properties` komt met precies die naam in `android/`; het sleutelbestand
+   blijft buiten de projectmappen en `storeFile` krijgt het volledige pad. Een kopie met een andere naam in een
+   projectmap kan per ongeluk in de openbare repo komen. Daarna deze prompt opnieuw plakken. Lukt
+   dat niet, dan is een nieuwe sleutel mijn keuze, want dan moet iedereen de app verwijderen en opnieuw inloggen.
 
 ## 4. Bouwen en controleren
 

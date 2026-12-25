@@ -31,8 +31,8 @@ Android-prompt wacht er niet op.
 
    > The log of our web server (pleya.app), which includes IP addresses, is rotated by size
 
-   In het Nederlands: Het logboek van onze webserver (pleya.app), met IP-adressen erin, wordt vervangen op
-   grootte: het oudste deel verdwijnt als het vol is.
+   In het Nederlands: In het logboek van onze webserver (pleya.app) staan IP-adressen. Het logboek heeft een
+   maximale grootte; is die bereikt, dan verdwijnt het oudste deel.
 
    Deze regel klopt pas met een kleine instelling erbij. Nu staat nergens in het project hoe lang dat
    logboek blijft; dat hangt af van hoe Docker op je NAS staat. Voorstel: de website krijgt dezelfde
@@ -40,12 +40,15 @@ Android-prompt wacht er niet op.
    `website/docker-compose.yml`). Je ja geldt ook daarvoor. Een vast aantal dagen is het niet.
 4. **Waar onze servers staan.** De pagina noemt er twee en vergeet de webserver. De eerste zin wordt:
 
-   > We run three servers of our own: a web server (pleya.app), an error tracking server (bugs.pleya.app) and a relay (ice.pleya.app), all described under Data Storage and Security.
+   > The app uses three servers of our own: a web server (pleya.app), an error tracking server (bugs.pleya.app) and a relay (ice.pleya.app), all described under Data Storage and Security.
 
-   In het Nederlands: We hebben drie eigen servers: een webserver (pleya.app), een server voor foutmeldingen
-   (bugs.pleya.app) en een relay (ice.pleya.app), die allemaal onder Data Storage and Security staan. De zin
-   erna blijft staan: ze staan in Nederland en zijn bereikbaar via Cloudflare. Volgens de
-   projectdocumentatie geldt dat ook voor de webserver.
+   In het Nederlands: De app gebruikt drie servers van onszelf: een webserver (pleya.app), een server voor
+   foutmeldingen (bugs.pleya.app) en een relay (ice.pleya.app). Ze staan alle drie beschreven onder Data
+   Storage and Security.
+
+   De zin erna blijft staan: ze staan in Nederland en zijn bereikbaar via Cloudflare. Met je ja bevestig je
+   ook dat alle drie in Nederland staan, zoals de pagina nu al van twee zegt; dat is in het project niet na
+   te gaan.
 
 **Twee prompts om te plakken.**
 
