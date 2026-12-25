@@ -124,6 +124,15 @@ class _TranslationsAuthRu extends TranslationsAuthEn {
 	@override String get authenticationTimeout => 'Вход не был завершён. Попробуйте снова.';
 	@override String get usingJellyfinInstead => 'Используете сервер Jellyfin? Подключитесь к Jellyfin';
 	@override String get scanQRToSignIn => 'Отсканируйте QR-код для входа';
+	@override String plexLinkInstructions({required Object url}) => 'Или откройте ${url} и введите этот код:';
+	@override String get preparingCode => 'Получение кода…';
+	@override String get checkingAccount => 'Проверка аккаунта…';
+	@override String get signingIn => 'Вход…';
+	@override String confirmAccountTitle({required Object name}) => 'Войти как ${name}?';
+	@override String get confirmAccountHint => 'Не узнаёте этот аккаунт? Выберите «Другой аккаунт».';
+	@override String get confirmAccountContinue => 'Продолжить';
+	@override String get otherAccount => 'Другой аккаунт';
+	@override String get accountCheckFailed => 'Не удалось проверить аккаунт. Вход не выполнен. Повторите попытку.';
 	@override String get waitingForAuth => 'Ожидание аутентификации...\nВойдите в браузере.';
 	@override String get useBrowser => 'Использовать браузер';
 	@override String get or => 'или';
@@ -2423,6 +2432,15 @@ extension on TranslationsRu {
 			'auth.authenticationTimeout' => 'Вход не был завершён. Попробуйте снова.',
 			'auth.usingJellyfinInstead' => 'Используете сервер Jellyfin? Подключитесь к Jellyfin',
 			'auth.scanQRToSignIn' => 'Отсканируйте QR-код для входа',
+			'auth.plexLinkInstructions' => ({required Object url}) => 'Или откройте ${url} и введите этот код:',
+			'auth.preparingCode' => 'Получение кода…',
+			'auth.checkingAccount' => 'Проверка аккаунта…',
+			'auth.signingIn' => 'Вход…',
+			'auth.confirmAccountTitle' => ({required Object name}) => 'Войти как ${name}?',
+			'auth.confirmAccountHint' => 'Не узнаёте этот аккаунт? Выберите «Другой аккаунт».',
+			'auth.confirmAccountContinue' => 'Продолжить',
+			'auth.otherAccount' => 'Другой аккаунт',
+			'auth.accountCheckFailed' => 'Не удалось проверить аккаунт. Вход не выполнен. Повторите попытку.',
 			'auth.waitingForAuth' => 'Ожидание аутентификации...\nВойдите в браузере.',
 			'auth.useBrowser' => 'Использовать браузер',
 			'auth.or' => 'или',
@@ -2918,6 +2936,8 @@ extension on TranslationsRu {
 			'messages.markedAsUnwatchedOffline' => 'Отмечено как непросмотренное (синхронизируется при подключении)',
 			'messages.autoRemovedWatchedDownload' => ({required Object title}) => 'Автоудалено: ${title}',
 			'messages.removedFromContinueWatching' => 'Удалено из «Продолжить просмотр»',
+			_ => null,
+		} ?? switch (path) {
 			'messages.errorLoading' => 'Ошибка',
 			'messages.fileInfoNotAvailable' => 'Информация о файле недоступна',
 			'messages.errorLoadingFileInfo' => 'Ошибка загрузки информации о файле',
@@ -2927,8 +2947,6 @@ extension on TranslationsRu {
 			'messages.noProfilesAvailable' => 'Профили недоступны',
 			'messages.contactAdminForProfiles' => 'Обратитесь к администратору сервера для добавления профилей',
 			'messages.unableToDetermineLibrarySection' => 'Не удаётся определить раздел библиотеки для этого элемента',
-			_ => null,
-		} ?? switch (path) {
 			'messages.logsCleared' => 'Логи очищены',
 			'messages.logsCopied' => 'Логи скопированы в буфер обмена',
 			'messages.noLogsAvailable' => 'Логи отсутствуют',
@@ -3432,6 +3450,8 @@ extension on TranslationsRu {
 			'downloads.syncRuleListCreated' => 'Правило синхронизации создано',
 			'shaders.title' => 'Шейдеры',
 			'shaders.noShaderDescription' => 'Без улучшения видео',
+			_ => null,
+		} ?? switch (path) {
 			'shaders.nvscalerDescription' => 'Масштабирование NVIDIA для более чёткого видео',
 			'shaders.artcnnVariantNeutral' => 'Нейтральный',
 			'shaders.artcnnVariantDenoise' => 'Шумоподавление',
@@ -3441,8 +3461,6 @@ extension on TranslationsRu {
 			'shaders.mode' => 'Режим',
 			'shaders.importShader' => 'Импортировать шейдер',
 			'shaders.customShaderDescription' => 'Пользовательский GLSL шейдер',
-			_ => null,
-		} ?? switch (path) {
 			'shaders.shaderImported' => 'Шейдер импортирован',
 			'shaders.shaderImportFailed' => 'Не удалось импортировать шейдер',
 			'shaders.deleteShader' => 'Удалить шейдер',

@@ -12,6 +12,9 @@ import 'package:pleya/screens/auth/plex_pin_auth_flow.dart';
 import 'package:pleya/services/plex_auth_service.dart';
 import 'package:pleya/theme/mono_theme.dart';
 import 'package:pleya/utils/media_server_http_client.dart';
+import 'package:pleya/utils/platform_detector.dart';
+import 'package:url_launcher_platform_interface/link.dart';
+import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
 /// App Review twice signed in through "Sign in with Plex" using Jellyfin demo
 /// credentials. That PIN is never claimed, so the only signal was a timeout —
@@ -374,4 +377,158 @@ void main() {
 
     await tearDownFlow(tester);
   });
+
+  group('which PIN, and whether it is confirmed', () {
+    late List<http.Request> requests;
+    late List<String> received;
+    late _RecordingUrlLauncher launcher;
+
+    setUp(() {
+      requests = [];
+      received = [];
+      launcher = _RecordingUrlLauncher();
+      final previous = UrlLauncherPlatform.instance;
+      UrlLauncherPlatform.instance = launcher;
+      addTearDown(() {
+        UrlLauncherPlatform.instance = previous;
+        TvDetectionService.debugSetAppleTVOverride(null);
+        TvDetectionService.debugSetTVOverride(null);
+      });
+    });
+
+    Future<void> pump(WidgetTester tester, {Future<void> Function(String)? onToken}) async {
+      Future<PlexAuthService> service() async => PlexAuthService.forTesting(
+        http: MediaServerHttpClient(
+          client: MockClient((request) async {
+            requests.add(request);
+            final body = switch (request) {
+              http.Request(method: 'POST') => {'id': 1, 'code': 'X7Q4'},
+              http.Request(method: 'DELETE') => const <String, Object?>{},
+              _ when request.url.path.endsWith('/user') => {'username': 'Sanne', 'uuid': 'u'},
+              _ => {'authToken': 'geheim'},
+            };
+            return http.Response(jsonEncode(body), 200, headers: {'content-type': 'application/json'});
+          }),
+        ),
+      );
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MaterialApp(
+            theme: monoTheme(dark: true),
+            home: Scaffold(
+              body: Center(
+                child: PlexPinAuthFlow(
+                  onTokenReceived: onToken ?? (token) async => received.add(token),
+                  autoStartQrOnTV: false,
+                  authServiceFactory: service,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    Future<void> go(WidgetTester tester, String button) async {
+      await tester.tap(find.text(button));
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+    }
+
+    for (final (way, button) in [('browser', () => t.auth.signInWithPlex), ('QR code', () => t.auth.showQRCode)]) {
+      testWidgets('phone, tablet and desktop, by $way: a strong PIN and straight on', (tester) async {
+        await pump(tester);
+        await go(tester, button());
+        expect(requests.first.url.query, 'strong=true');
+        expect(received, ['geheim']);
+        expect(find.textContaining('X7Q4'), findsNothing);
+        expect(requests.where((r) => r.url.path.endsWith('/user')), isEmpty, reason: 'nothing new is asked');
+        if (way == 'browser') expect(launcher.urls.single, startsWith('https://app.plex.tv/auth#?'));
+        await tearDownFlow(tester);
+      });
+    }
+
+    for (final (tv, apple) in [('Apple TV', true), ('Android TV', false)]) {
+      void onTv() =>
+          apple ? TvDetectionService.debugSetAppleTVOverride(true) : TvDetectionService.debugSetTVOverride(true);
+
+      testWidgets('$tv by QR code: a short PIN, confirmed first', (tester) async {
+        onTv();
+        await pump(tester);
+        await go(tester, t.auth.showQRCode);
+        expect(requests.first.url.query, isEmpty);
+        expect(received, isEmpty);
+        expect(find.textContaining('Sanne'), findsOneWidget);
+        await tester.pump(const Duration(milliseconds: 700));
+        await go(tester, t.auth.confirmAccountContinue);
+        expect(received, ['geheim']);
+        expect(requests.where((r) => r.method == 'DELETE'), isEmpty);
+        await tearDownFlow(tester);
+      });
+
+      testWidgets('$tv by browser: the strong PIN stays, the question is asked as well', (tester) async {
+        onTv();
+        await pump(tester);
+        await go(tester, t.auth.signInWithPlex);
+        expect(requests.first.url.query, 'strong=true');
+        expect(launcher.urls.single, startsWith('https://app.plex.tv/auth#?'));
+        expect(find.textContaining('Sanne'), findsOneWidget);
+        expect(received, isEmpty);
+        await tearDownFlow(tester);
+        expect(requests.where((r) => r.method == 'DELETE'), hasLength(1));
+      });
+    }
+
+    testWidgets('Continue counts once, and closing the page then leaves the account alone', (tester) async {
+      TvDetectionService.debugSetAppleTVOverride(true);
+      final saving = Completer<void>();
+      await pump(
+        tester,
+        onToken: (token) {
+          received.add(token);
+          return saving.future;
+        },
+      );
+      await go(tester, t.auth.showQRCode);
+      await tester.pump(const Duration(milliseconds: 700));
+      // The second one lands before the first is drawn.
+      await tester.tap(find.text(t.auth.confirmAccountContinue));
+      await go(tester, t.auth.confirmAccountContinue);
+      expect(find.text(t.auth.signingIn), findsOneWidget);
+      await go(tester, t.auth.confirmAccountContinue);
+      await go(tester, t.auth.otherAccount);
+      expect(received, ['geheim']);
+      expect(requests.where((r) => r.method == 'POST'), hasLength(1));
+      await tester.pumpWidget(const SizedBox.shrink());
+      saving.complete();
+      await tester.pump(const Duration(seconds: 2));
+      expect(requests.where((r) => r.method == 'DELETE'), isEmpty);
+    });
+
+    testWidgets('a parent that cannot save says so, with a way to try again', (tester) async {
+      TvDetectionService.debugSetAppleTVOverride(true);
+      await pump(tester, onToken: (_) async => throw StateError('no'));
+      await go(tester, t.auth.showQRCode);
+      await tester.pump(const Duration(milliseconds: 700));
+      await go(tester, t.auth.confirmAccountContinue);
+      expect(find.textContaining('Sanne'), findsNothing);
+      expect(find.text(t.auth.tryAgain), findsOneWidget);
+      await tearDownFlow(tester);
+    });
+  });
+}
+
+class _RecordingUrlLauncher extends UrlLauncherPlatform {
+  final urls = <String>[];
+
+  @override
+  LinkDelegate? get linkDelegate => null;
+
+  @override
+  Future<bool> launchUrl(String url, LaunchOptions options) async {
+    urls.add(url);
+    return true;
+  }
 }

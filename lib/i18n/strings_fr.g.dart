@@ -124,6 +124,15 @@ class _TranslationsAuthFr extends TranslationsAuthEn {
 	@override String get authenticationTimeout => 'La connexion n\'a pas été finalisée. Veuillez réessayer.';
 	@override String get usingJellyfinInstead => 'Vous utilisez un serveur Jellyfin ? Connectez-vous à Jellyfin';
 	@override String get scanQRToSignIn => 'Scannez ce QR code pour vous connecter';
+	@override String plexLinkInstructions({required Object url}) => 'Ou allez sur ${url} et saisissez ce code :';
+	@override String get preparingCode => 'Récupération du code…';
+	@override String get checkingAccount => 'Vérification du compte…';
+	@override String get signingIn => 'Connexion…';
+	@override String confirmAccountTitle({required Object name}) => 'Se connecter en tant que ${name} ?';
+	@override String get confirmAccountHint => 'Vous ne reconnaissez pas ce compte ? Choisissez Autre compte.';
+	@override String get confirmAccountContinue => 'Continuer';
+	@override String get otherAccount => 'Autre compte';
+	@override String get accountCheckFailed => 'Impossible de vérifier le compte. Vous n\'êtes pas connecté. Réessayez.';
 	@override String get waitingForAuth => 'En attente d\'authentification...\nConnectez-vous depuis votre navigateur.';
 	@override String get useBrowser => 'Utiliser le navigateur';
 	@override String get or => 'ou';
@@ -2423,6 +2432,15 @@ extension on TranslationsFr {
 			'auth.authenticationTimeout' => 'La connexion n\'a pas été finalisée. Veuillez réessayer.',
 			'auth.usingJellyfinInstead' => 'Vous utilisez un serveur Jellyfin ? Connectez-vous à Jellyfin',
 			'auth.scanQRToSignIn' => 'Scannez ce QR code pour vous connecter',
+			'auth.plexLinkInstructions' => ({required Object url}) => 'Ou allez sur ${url} et saisissez ce code :',
+			'auth.preparingCode' => 'Récupération du code…',
+			'auth.checkingAccount' => 'Vérification du compte…',
+			'auth.signingIn' => 'Connexion…',
+			'auth.confirmAccountTitle' => ({required Object name}) => 'Se connecter en tant que ${name} ?',
+			'auth.confirmAccountHint' => 'Vous ne reconnaissez pas ce compte ? Choisissez Autre compte.',
+			'auth.confirmAccountContinue' => 'Continuer',
+			'auth.otherAccount' => 'Autre compte',
+			'auth.accountCheckFailed' => 'Impossible de vérifier le compte. Vous n\'êtes pas connecté. Réessayez.',
 			'auth.waitingForAuth' => 'En attente d\'authentification...\nConnectez-vous depuis votre navigateur.',
 			'auth.useBrowser' => 'Utiliser le navigateur',
 			'auth.or' => 'ou',
@@ -2918,6 +2936,8 @@ extension on TranslationsFr {
 			'messages.markedAsUnwatchedOffline' => 'Marqué comme non vu (sera synchronisé lorsque vous serez en ligne)',
 			'messages.autoRemovedWatchedDownload' => ({required Object title}) => 'Supprimé automatiquement : ${title}',
 			'messages.removedFromContinueWatching' => 'Supprimer de "Continuer à regarder"',
+			_ => null,
+		} ?? switch (path) {
 			'messages.errorLoading' => 'Erreur',
 			'messages.fileInfoNotAvailable' => 'Informations sur le fichier non disponibles',
 			'messages.errorLoadingFileInfo' => 'Erreur lors du chargement des informations sur le fichier',
@@ -2927,8 +2947,6 @@ extension on TranslationsFr {
 			'messages.noProfilesAvailable' => 'Aucun profil disponible',
 			'messages.contactAdminForProfiles' => 'Contactez votre administrateur serveur pour ajouter des profils',
 			'messages.unableToDetermineLibrarySection' => 'Impossible de déterminer la section de la bibliothèque pour cet élément',
-			_ => null,
-		} ?? switch (path) {
 			'messages.logsCleared' => 'Logs effacés',
 			'messages.logsCopied' => 'Logs copiés dans le presse-papier',
 			'messages.noLogsAvailable' => 'Aucun log disponible',
@@ -3432,6 +3450,8 @@ extension on TranslationsFr {
 			'downloads.syncRuleListCreated' => 'Règle de synchronisation créée',
 			'shaders.title' => 'Shaders',
 			'shaders.noShaderDescription' => 'Aucune amélioration vidéo',
+			_ => null,
+		} ?? switch (path) {
 			'shaders.nvscalerDescription' => 'Mise à l\'échelle NVIDIA pour une vidéo plus nette',
 			'shaders.artcnnVariantNeutral' => 'Neutre',
 			'shaders.artcnnVariantDenoise' => 'Réduction du bruit',
@@ -3441,8 +3461,6 @@ extension on TranslationsFr {
 			'shaders.mode' => 'Mode',
 			'shaders.importShader' => 'Importer un shader',
 			'shaders.customShaderDescription' => 'Shader GLSL personnalisé',
-			_ => null,
-		} ?? switch (path) {
 			'shaders.shaderImported' => 'Shader importé',
 			'shaders.shaderImportFailed' => 'Échec de l\'importation du shader',
 			'shaders.deleteShader' => 'Supprimer le shader',

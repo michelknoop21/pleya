@@ -147,6 +147,23 @@ class ConnectionRegistry {
     return all.whereType<PlexAccountConnection>().toList();
   }
 
+  /// Whether this device already holds the Plex account behind [token].
+  ///
+  /// plex.tv keeps its sessions per account and per device, so signing out a
+  /// token of an account that is already connected here could end that
+  /// connection too. Without [accountUuid] any stored Plex account may be it.
+  Future<bool> mayHoldPlexAccount({required String token, String? accountUuid}) async {
+    final accounts = await listPlexAccounts();
+    if (accountUuid == null) return accounts.isNotEmpty;
+    // A row keyed on the client identifier was saved without a uuid.
+    return accounts.any(
+      (account) =>
+          account.accountToken == token ||
+          account.id == 'plex.$accountUuid' ||
+          account.id == 'plex.${account.clientIdentifier}',
+    );
+  }
+
   /// All Jellyfin connections in insertion order. Symmetric helper to
   /// [listPlexAccounts].
   Future<List<JellyfinConnection>> listJellyfin() async {

@@ -173,6 +173,33 @@ class TranslationsAuthEn {
 	/// en: 'Scan this QR code to sign in'
 	String get scanQRToSignIn => 'Scan this QR code to sign in';
 
+	/// en: 'Or go to ${url} and enter this code:'
+	String plexLinkInstructions({required Object url}) => 'Or go to ${url} and enter this code:';
+
+	/// en: 'Getting a code…'
+	String get preparingCode => 'Getting a code…';
+
+	/// en: 'Checking your account…'
+	String get checkingAccount => 'Checking your account…';
+
+	/// en: 'Signing in…'
+	String get signingIn => 'Signing in…';
+
+	/// en: 'Sign in as ${name}?'
+	String confirmAccountTitle({required Object name}) => 'Sign in as ${name}?';
+
+	/// en: 'Don't recognize this account? Choose Other account.'
+	String get confirmAccountHint => 'Don\'t recognize this account? Choose Other account.';
+
+	/// en: 'Continue'
+	String get confirmAccountContinue => 'Continue';
+
+	/// en: 'Other account'
+	String get otherAccount => 'Other account';
+
+	/// en: 'Couldn't check which account this is, so you're not signed in. Try again.'
+	String get accountCheckFailed => 'Couldn\'t check which account this is, so you\'re not signed in. Try again.';
+
 	/// en: 'Waiting for authentication... Sign in from your browser.'
 	String get waitingForAuth => 'Waiting for authentication...\nSign in from your browser.';
 
@@ -10979,6 +11006,15 @@ extension on Translations {
 			'auth.authenticate' => 'Authenticate',
 			'auth.authenticationTimeout' => 'Sign-in wasn\'t completed. Please try again.',
 			'auth.scanQRToSignIn' => 'Scan this QR code to sign in',
+			'auth.plexLinkInstructions' => ({required Object url}) => 'Or go to ${url} and enter this code:',
+			'auth.preparingCode' => 'Getting a code…',
+			'auth.checkingAccount' => 'Checking your account…',
+			'auth.signingIn' => 'Signing in…',
+			'auth.confirmAccountTitle' => ({required Object name}) => 'Sign in as ${name}?',
+			'auth.confirmAccountHint' => 'Don\'t recognize this account? Choose Other account.',
+			'auth.confirmAccountContinue' => 'Continue',
+			'auth.otherAccount' => 'Other account',
+			'auth.accountCheckFailed' => 'Couldn\'t check which account this is, so you\'re not signed in. Try again.',
 			'auth.waitingForAuth' => 'Waiting for authentication...\nSign in from your browser.',
 			'auth.useBrowser' => 'Use browser',
 			'auth.or' => 'or',
@@ -11471,6 +11507,8 @@ extension on Translations {
 			'mediaMenu.playVersion' => 'Play Version...',
 			'rateSheet.title' => 'Rate',
 			'rateSheet.server' => 'Server',
+			_ => null,
+		} ?? switch (path) {
 			'rateSheet.starValue' => ({required Object rating}) => '${rating} / 5',
 			'rateSheet.scoreValue' => ({required Object score}) => '${score} / 10',
 			'rateSheet.setScore' => 'Set a score',
@@ -11480,8 +11518,6 @@ extension on Translations {
 			'rateSheet.saved' => 'Saved',
 			'rateSheet.notAvailable' => 'No match found',
 			'rateSheet.noConnectedTrackers' => 'Connect a tracker in Settings to rate there.',
-			_ => null,
-		} ?? switch (path) {
 			'accessibility.scrollCrown' => 'Scroll through the page',
 			'accessibility.mediaCardMovie' => ({required Object title}) => '${title}, movie',
 			'accessibility.mediaCardShow' => ({required Object title}) => '${title}, TV show',
@@ -11985,6 +12021,8 @@ extension on Translations {
 			'libraries.tabs.recommended' => 'Recommended',
 			'libraries.tabs.browse' => 'Browse',
 			'libraries.tabs.collections' => 'Collections',
+			_ => null,
+		} ?? switch (path) {
 			'libraries.tabs.playlists' => 'Playlists',
 			'libraries.groupings.title' => 'Grouping',
 			'libraries.groupings.all' => 'All',
@@ -11994,8 +12032,6 @@ extension on Translations {
 			'libraries.groupings.episodes' => 'Episodes',
 			'libraries.groupings.folders' => 'Folders',
 			'libraries.filterCategories.genre' => 'Genre',
-			_ => null,
-		} ?? switch (path) {
 			'libraries.filterCategories.audioLanguage' => 'Audio language',
 			'libraries.filterCategories.year' => 'Year',
 			'libraries.filterCategories.contentRating' => 'Content Rating',
@@ -12499,6 +12535,8 @@ extension on Translations {
 			'performanceOverlay.rawDecoder' => 'Raw Decoder',
 			'performanceOverlay.tunneling' => 'Tunneling',
 			'performanceOverlay.aspect' => 'Aspect',
+			_ => null,
+		} ?? switch (path) {
 			'performanceOverlay.rotation' => 'Rotation',
 			'performanceOverlay.dvSource' => 'DV Source',
 			'performanceOverlay.dvPath' => 'DV Path',
@@ -12508,8 +12546,6 @@ extension on Translations {
 			'performanceOverlay.audioOutFormat' => 'Out Format',
 			'performanceOverlay.audioRequested' => 'Requested',
 			'performanceOverlay.audioActual' => 'Actual',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.audioMeasuring' => 'measuring…',
 			'performanceOverlay.audioBitstream' => 'bitstream',
 			'performanceOverlay.audioFellBack' => 'fell back',
@@ -13013,6 +13049,8 @@ extension on Translations {
 			'addLocalFolder.save' => 'Add folder',
 			'addLocalFolder.saveError' => 'Failed to add local folder',
 			'addLocalFolder.entriesFound' => ({required Object count}) => '${count} items found in folder',
+			_ => null,
+		} ?? switch (path) {
 			'pleyaShare.cardTitle' => 'Pleya Share',
 			'pleyaShare.cardSubtitle' => 'Connect to another Pleya device sharing its media',
 			'pleyaShare.hostTitle' => 'Share my media',
@@ -13022,8 +13060,6 @@ extension on Translations {
 			'pleyaShare.howItWorksBody' => 'One device is the server: it shares its local folders. Other Pleya devices pair once with the QR code or the 6-digit code and can then browse, stream, and download from it.\n\n• On newer devices (iOS 26+, most Android phones) devices also find each other directly via Wi-Fi Aware, with no hotspot or router at all.\n• Works over Wi-Fi, a personal hotspot, or a cable: ethernet adapters, or USB-C with USB tethering enabled on the host (Android, or iPhone to a computer). Direct iPhone-to-iPad over USB is not supported by iOS. No internet needed.\n• Paired devices reconnect automatically — pairing is needed only once.\n• Watch progress and artwork sync with your Plex or Jellyfin account when available.',
 			'pleyaShare.hostToggle' => 'Share local folders',
 			'pleyaShare.noLocalFolders' => 'Add a local folder first — there is nothing to share yet.',
-			_ => null,
-		} ?? switch (path) {
 			'pleyaShare.pairCodeLabel' => 'Pairing code',
 			'pleyaShare.pairCodeHint' => 'Enter this code on the other device. The code changes after each successful pairing.',
 			'pleyaShare.regenerateCode' => 'New code',
@@ -13527,6 +13563,8 @@ extension on Translations {
 			'assistant.memory.screen.codes.limitReached' => 'The memory is full. Remove a memory first.',
 			'assistant.memory.screen.codes.notFound' => 'This memory no longer exists.',
 			'assistant.memory.screen.codes.profileGone' => 'This profile was switched or removed. Nothing was changed.',
+			_ => null,
+		} ?? switch (path) {
 			'assistant.memory.screen.codes.storageFailed' => 'Saving did not work. Nothing was changed.',
 			'assistant.memory.sync.title' => 'Sync via Pleya Server',
 			'assistant.memory.sync.local' => 'Stored on this device',
@@ -13536,8 +13574,6 @@ extension on Translations {
 			'assistant.memory.sync.unavailable' => 'Server unavailable or account not permitted',
 			'assistant.memory.sync.error' => 'Sync failed. Your local memories are retained.',
 			'assistant.memory.sync.conflict' => 'Changes need your choice',
-			_ => null,
-		} ?? switch (path) {
 			'assistant.memory.sync.quarantine' => 'Server memory changed after a reset or restore. Review before using it.',
 			'assistant.memory.sync.account' => 'Choose your own Pleya Server account',
 			'assistant.memory.sync.noAccount' => 'No eligible Pleya Server account is connected. Sign in to an updated server with your own account.',
@@ -14041,6 +14077,8 @@ extension on Translations {
 			'settingsStudio.addJellyfin' => 'Add Jellyfin',
 			'settingsStudio.addEmby' => 'Add Emby',
 			'settingsStudio.addPleyaServer' => 'Add Pleya Server',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.tvFooterHint' => 'Menu: back · Select: open or switch',
 			'settingsStudio.video' => 'Video',
 			'settingsStudio.controls' => 'Controls',
@@ -14050,8 +14088,6 @@ extension on Translations {
 			'seerrIssues.subtitle' => 'Problems reported with films and series',
 			'seerrIssues.open' => 'Open',
 			'seerrIssues.resolved' => 'Resolved',
-			_ => null,
-		} ?? switch (path) {
 			'seerrIssues.mine' => 'My reports',
 			'seerrIssues.empty' => 'No reports in this view.',
 			'seerrIssues.loadMore' => 'Load more',

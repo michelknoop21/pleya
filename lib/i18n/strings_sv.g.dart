@@ -124,6 +124,15 @@ class _TranslationsAuthSv extends TranslationsAuthEn {
 	@override String get authenticationTimeout => 'Inloggningen slutfördes inte. Försök igen.';
 	@override String get usingJellyfinInstead => 'Använder du en Jellyfin-server? Anslut till Jellyfin i stället';
 	@override String get scanQRToSignIn => 'Skanna QR-koden för att logga in';
+	@override String plexLinkInstructions({required Object url}) => 'Eller gå till ${url} och ange den här koden:';
+	@override String get preparingCode => 'Hämtar kod…';
+	@override String get checkingAccount => 'Kontrollerar konto…';
+	@override String get signingIn => 'Loggar in…';
+	@override String confirmAccountTitle({required Object name}) => 'Logga in som ${name}?';
+	@override String get confirmAccountHint => 'Känner du inte igen kontot? Välj Annat konto.';
+	@override String get confirmAccountContinue => 'Fortsätt';
+	@override String get otherAccount => 'Annat konto';
+	@override String get accountCheckFailed => 'Kontot kunde inte kontrolleras. Du är inte inloggad. Försök igen.';
 	@override String get waitingForAuth => 'Väntar på autentisering...\nLogga in från din webbläsare.';
 	@override String get useBrowser => 'Använd webbläsare';
 	@override String get or => 'eller';
@@ -2423,6 +2432,15 @@ extension on TranslationsSv {
 			'auth.authenticationTimeout' => 'Inloggningen slutfördes inte. Försök igen.',
 			'auth.usingJellyfinInstead' => 'Använder du en Jellyfin-server? Anslut till Jellyfin i stället',
 			'auth.scanQRToSignIn' => 'Skanna QR-koden för att logga in',
+			'auth.plexLinkInstructions' => ({required Object url}) => 'Eller gå till ${url} och ange den här koden:',
+			'auth.preparingCode' => 'Hämtar kod…',
+			'auth.checkingAccount' => 'Kontrollerar konto…',
+			'auth.signingIn' => 'Loggar in…',
+			'auth.confirmAccountTitle' => ({required Object name}) => 'Logga in som ${name}?',
+			'auth.confirmAccountHint' => 'Känner du inte igen kontot? Välj Annat konto.',
+			'auth.confirmAccountContinue' => 'Fortsätt',
+			'auth.otherAccount' => 'Annat konto',
+			'auth.accountCheckFailed' => 'Kontot kunde inte kontrolleras. Du är inte inloggad. Försök igen.',
 			'auth.waitingForAuth' => 'Väntar på autentisering...\nLogga in från din webbläsare.',
 			'auth.useBrowser' => 'Använd webbläsare',
 			'auth.or' => 'eller',
@@ -2918,6 +2936,8 @@ extension on TranslationsSv {
 			'messages.markedAsUnwatchedOffline' => 'Markerad som osedd (synkroniseras när online)',
 			'messages.autoRemovedWatchedDownload' => ({required Object title}) => 'Automatiskt borttagen: ${title}',
 			'messages.removedFromContinueWatching' => 'Borttagen från Fortsätt titta',
+			_ => null,
+		} ?? switch (path) {
 			'messages.errorLoading' => 'Fel',
 			'messages.fileInfoNotAvailable' => 'Filinformation inte tillgänglig',
 			'messages.errorLoadingFileInfo' => 'Fel vid laddning av filinformation',
@@ -2927,8 +2947,6 @@ extension on TranslationsSv {
 			'messages.noProfilesAvailable' => 'Inga profiler tillgängliga',
 			'messages.contactAdminForProfiles' => 'Kontakta din serveradministratör för att lägga till profiler',
 			'messages.unableToDetermineLibrarySection' => 'Kan inte avgöra biblioteksavdelningen för detta objekt',
-			_ => null,
-		} ?? switch (path) {
 			'messages.logsCleared' => 'Loggar rensade',
 			'messages.logsCopied' => 'Loggar kopierade till urklipp',
 			'messages.noLogsAvailable' => 'Inga loggar tillgängliga',
@@ -3432,6 +3450,8 @@ extension on TranslationsSv {
 			'downloads.syncRuleListCreated' => 'Synkroniseringsregel skapad',
 			'shaders.title' => 'Shaders',
 			'shaders.noShaderDescription' => 'Ingen videoförbättring',
+			_ => null,
+		} ?? switch (path) {
 			'shaders.nvscalerDescription' => 'NVIDIA-bildskalning för skarpare video',
 			'shaders.artcnnVariantNeutral' => 'Neutral',
 			'shaders.artcnnVariantDenoise' => 'Brusreducering',
@@ -3441,8 +3461,6 @@ extension on TranslationsSv {
 			'shaders.mode' => 'Läge',
 			'shaders.importShader' => 'Importera shader',
 			'shaders.customShaderDescription' => 'Anpassad GLSL-shader',
-			_ => null,
-		} ?? switch (path) {
 			'shaders.shaderImported' => 'Shader importerad',
 			'shaders.shaderImportFailed' => 'Kunde inte importera shader',
 			'shaders.deleteShader' => 'Ta bort shader',

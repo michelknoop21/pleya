@@ -124,6 +124,15 @@ class _TranslationsAuthNb extends TranslationsAuthEn {
 	@override String get authenticationTimeout => 'Innloggingen ble ikke fullført. Prøv igjen.';
 	@override String get usingJellyfinInstead => 'Bruker du en Jellyfin-server? Koble til Jellyfin i stedet';
 	@override String get scanQRToSignIn => 'Skann denne QR-koden for å logge inn';
+	@override String plexLinkInstructions({required Object url}) => 'Eller gå til ${url} og skriv inn denne koden:';
+	@override String get preparingCode => 'Henter kode…';
+	@override String get checkingAccount => 'Kontrollerer konto…';
+	@override String get signingIn => 'Logger inn…';
+	@override String confirmAccountTitle({required Object name}) => 'Logge inn som ${name}?';
+	@override String get confirmAccountHint => 'Kjenner du ikke igjen denne kontoen? Velg Annen konto.';
+	@override String get confirmAccountContinue => 'Fortsett';
+	@override String get otherAccount => 'Annen konto';
+	@override String get accountCheckFailed => 'Kunne ikke kontrollere kontoen. Du er ikke logget inn. Prøv igjen.';
 	@override String get waitingForAuth => 'Venter på autentisering...\nLogg inn fra nettleseren.';
 	@override String get useBrowser => 'Bruk nettleser';
 	@override String get or => 'eller';
@@ -2423,6 +2432,15 @@ extension on TranslationsNb {
 			'auth.authenticationTimeout' => 'Innloggingen ble ikke fullført. Prøv igjen.',
 			'auth.usingJellyfinInstead' => 'Bruker du en Jellyfin-server? Koble til Jellyfin i stedet',
 			'auth.scanQRToSignIn' => 'Skann denne QR-koden for å logge inn',
+			'auth.plexLinkInstructions' => ({required Object url}) => 'Eller gå til ${url} og skriv inn denne koden:',
+			'auth.preparingCode' => 'Henter kode…',
+			'auth.checkingAccount' => 'Kontrollerer konto…',
+			'auth.signingIn' => 'Logger inn…',
+			'auth.confirmAccountTitle' => ({required Object name}) => 'Logge inn som ${name}?',
+			'auth.confirmAccountHint' => 'Kjenner du ikke igjen denne kontoen? Velg Annen konto.',
+			'auth.confirmAccountContinue' => 'Fortsett',
+			'auth.otherAccount' => 'Annen konto',
+			'auth.accountCheckFailed' => 'Kunne ikke kontrollere kontoen. Du er ikke logget inn. Prøv igjen.',
 			'auth.waitingForAuth' => 'Venter på autentisering...\nLogg inn fra nettleseren.',
 			'auth.useBrowser' => 'Bruk nettleser',
 			'auth.or' => 'eller',
@@ -2918,6 +2936,8 @@ extension on TranslationsNb {
 			'messages.markedAsUnwatchedOffline' => 'Merket som usett (synkroniseres når tilkoblet)',
 			'messages.autoRemovedWatchedDownload' => ({required Object title}) => 'Automatisk fjernet: ${title}',
 			'messages.removedFromContinueWatching' => 'Fjernet fra Fortsett å se',
+			_ => null,
+		} ?? switch (path) {
 			'messages.errorLoading' => 'Feil',
 			'messages.fileInfoNotAvailable' => 'Filinformasjon ikke tilgjengelig',
 			'messages.errorLoadingFileInfo' => 'Feil ved lasting av filinformasjon',
@@ -2927,8 +2947,6 @@ extension on TranslationsNb {
 			'messages.noProfilesAvailable' => 'Ingen profiler tilgjengelige',
 			'messages.contactAdminForProfiles' => 'Kontakt serveradministratoren din for å legge til profiler',
 			'messages.unableToDetermineLibrarySection' => 'Kan ikke fastslå bibliotekseksjonen for dette elementet',
-			_ => null,
-		} ?? switch (path) {
 			'messages.logsCleared' => 'Logger tømt',
 			'messages.logsCopied' => 'Logger kopiert til utklippstavle',
 			'messages.noLogsAvailable' => 'Ingen logger tilgjengelig',
@@ -3432,6 +3450,8 @@ extension on TranslationsNb {
 			'downloads.syncRuleListCreated' => 'Synkroniseringsregel opprettet',
 			'shaders.title' => 'Shadere',
 			'shaders.noShaderDescription' => 'Ingen videoforbedring',
+			_ => null,
+		} ?? switch (path) {
 			'shaders.nvscalerDescription' => 'NVIDIA bildeskalering for skarpere video',
 			'shaders.artcnnVariantNeutral' => 'Nøytral',
 			'shaders.artcnnVariantDenoise' => 'Støyreduksjon',
@@ -3441,8 +3461,6 @@ extension on TranslationsNb {
 			'shaders.mode' => 'Modus',
 			'shaders.importShader' => 'Importer shader',
 			'shaders.customShaderDescription' => 'Egendefinert GLSL-shader',
-			_ => null,
-		} ?? switch (path) {
 			'shaders.shaderImported' => 'Shader importert',
 			'shaders.shaderImportFailed' => 'Kunne ikke importere shader',
 			'shaders.deleteShader' => 'Slett shader',

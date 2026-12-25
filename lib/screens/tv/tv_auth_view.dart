@@ -11,7 +11,17 @@ import '../../utils/layout_constants.dart';
 import '../../widgets/tv/tv_panel_primitives.dart';
 import '../../widgets/tv/tv_unified_layout.dart';
 
-enum TvAuthPanelState { initial, waiting, qr, plexError, timedOut, authenticating, noServersFound, networkError }
+enum TvAuthPanelState {
+  initial,
+  waiting,
+  qr,
+  confirming,
+  plexError,
+  timedOut,
+  authenticating,
+  noServersFound,
+  networkError,
+}
 
 /// Viewport-derived composition geometry for the TV first-start screen.
 ///

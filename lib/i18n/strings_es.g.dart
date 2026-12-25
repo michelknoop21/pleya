@@ -124,6 +124,15 @@ class _TranslationsAuthEs extends TranslationsAuthEn {
 	@override String get authenticationTimeout => 'No se completó el inicio de sesión. Inténtalo de nuevo.';
 	@override String get usingJellyfinInstead => '¿Usas un servidor Jellyfin? Conecta con Jellyfin';
 	@override String get scanQRToSignIn => 'Escanea este código QR para iniciar sesión';
+	@override String plexLinkInstructions({required Object url}) => 'O ve a ${url} e introduce este código:';
+	@override String get preparingCode => 'Obteniendo código…';
+	@override String get checkingAccount => 'Comprobando la cuenta…';
+	@override String get signingIn => 'Iniciando sesión…';
+	@override String confirmAccountTitle({required Object name}) => '¿Iniciar sesión como ${name}?';
+	@override String get confirmAccountHint => '¿No reconoces esta cuenta? Elige Otra cuenta.';
+	@override String get confirmAccountContinue => 'Continuar';
+	@override String get otherAccount => 'Otra cuenta';
+	@override String get accountCheckFailed => 'No se ha podido comprobar la cuenta. No has iniciado sesión. Inténtalo de nuevo.';
 	@override String get waitingForAuth => 'Esperando autenticación...\nInicia sesión desde tu navegador.';
 	@override String get useBrowser => 'Usar navegador';
 	@override String get or => 'o';
@@ -2423,6 +2432,15 @@ extension on TranslationsEs {
 			'auth.authenticationTimeout' => 'No se completó el inicio de sesión. Inténtalo de nuevo.',
 			'auth.usingJellyfinInstead' => '¿Usas un servidor Jellyfin? Conecta con Jellyfin',
 			'auth.scanQRToSignIn' => 'Escanea este código QR para iniciar sesión',
+			'auth.plexLinkInstructions' => ({required Object url}) => 'O ve a ${url} e introduce este código:',
+			'auth.preparingCode' => 'Obteniendo código…',
+			'auth.checkingAccount' => 'Comprobando la cuenta…',
+			'auth.signingIn' => 'Iniciando sesión…',
+			'auth.confirmAccountTitle' => ({required Object name}) => '¿Iniciar sesión como ${name}?',
+			'auth.confirmAccountHint' => '¿No reconoces esta cuenta? Elige Otra cuenta.',
+			'auth.confirmAccountContinue' => 'Continuar',
+			'auth.otherAccount' => 'Otra cuenta',
+			'auth.accountCheckFailed' => 'No se ha podido comprobar la cuenta. No has iniciado sesión. Inténtalo de nuevo.',
 			'auth.waitingForAuth' => 'Esperando autenticación...\nInicia sesión desde tu navegador.',
 			'auth.useBrowser' => 'Usar navegador',
 			'auth.or' => 'o',
@@ -2918,6 +2936,8 @@ extension on TranslationsEs {
 			'messages.markedAsUnwatchedOffline' => 'Marcado como no visto (se sincronizará al estar en línea)',
 			'messages.autoRemovedWatchedDownload' => ({required Object title}) => 'Eliminado automáticamente: ${title}',
 			'messages.removedFromContinueWatching' => 'Eliminado de Seguir Viendo',
+			_ => null,
+		} ?? switch (path) {
 			'messages.errorLoading' => 'Error',
 			'messages.fileInfoNotAvailable' => 'Información de archivo no disponible',
 			'messages.errorLoadingFileInfo' => 'Error al cargar info de archivo',
@@ -2927,8 +2947,6 @@ extension on TranslationsEs {
 			'messages.noProfilesAvailable' => 'No hay perfiles disponibles',
 			'messages.contactAdminForProfiles' => 'Contacta a tu administrador del servidor para añadir perfiles',
 			'messages.unableToDetermineLibrarySection' => 'No se puede determinar la sección de biblioteca para este elemento',
-			_ => null,
-		} ?? switch (path) {
 			'messages.logsCleared' => 'Logs borrados',
 			'messages.logsCopied' => 'Logs copiados al portapapeles',
 			'messages.noLogsAvailable' => 'No hay logs disponibles',
@@ -3432,6 +3450,8 @@ extension on TranslationsEs {
 			'downloads.syncRuleListCreated' => 'Regla de sincronización creada',
 			'shaders.title' => 'Shaders',
 			'shaders.noShaderDescription' => 'Sin mejora de video',
+			_ => null,
+		} ?? switch (path) {
 			'shaders.nvscalerDescription' => 'Escalado de imagen NVIDIA para un video más nítido',
 			'shaders.artcnnVariantNeutral' => 'Neutral',
 			'shaders.artcnnVariantDenoise' => 'Reducción de ruido',
@@ -3441,8 +3461,6 @@ extension on TranslationsEs {
 			'shaders.mode' => 'Modo',
 			'shaders.importShader' => 'Importar shader',
 			'shaders.customShaderDescription' => 'Shader GLSL personalizado',
-			_ => null,
-		} ?? switch (path) {
 			'shaders.shaderImported' => 'Shader importado',
 			'shaders.shaderImportFailed' => 'Error al importar shader',
 			'shaders.deleteShader' => 'Eliminar shader',

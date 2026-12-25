@@ -124,6 +124,15 @@ class _TranslationsAuthJa extends TranslationsAuthEn {
 	@override String get authenticationTimeout => 'サインインが完了しませんでした。もう一度お試しください。';
 	@override String get usingJellyfinInstead => 'Jellyfin サーバーをお使いですか？ Jellyfin に接続する';
 	@override String get scanQRToSignIn => 'このQRコードをスキャンしてサインイン';
+	@override String plexLinkInstructions({required Object url}) => 'または ${url} を開いてこのコードを入力：';
+	@override String get preparingCode => 'コードを取得中…';
+	@override String get checkingAccount => 'アカウントを確認中…';
+	@override String get signingIn => 'サインイン中…';
+	@override String confirmAccountTitle({required Object name}) => '${name} としてサインインしますか？';
+	@override String get confirmAccountHint => 'このアカウントに心当たりがない場合は「別のアカウント」を選択してください。';
+	@override String get confirmAccountContinue => '続ける';
+	@override String get otherAccount => '別のアカウント';
+	@override String get accountCheckFailed => 'アカウントを確認できませんでした。サインインしていません。もう一度お試しください。';
 	@override String get waitingForAuth => '認証待ち...\nブラウザでサインインしてください。';
 	@override String get useBrowser => 'ブラウザを使用';
 	@override String get or => 'または';
@@ -2423,6 +2432,15 @@ extension on TranslationsJa {
 			'auth.authenticationTimeout' => 'サインインが完了しませんでした。もう一度お試しください。',
 			'auth.usingJellyfinInstead' => 'Jellyfin サーバーをお使いですか？ Jellyfin に接続する',
 			'auth.scanQRToSignIn' => 'このQRコードをスキャンしてサインイン',
+			'auth.plexLinkInstructions' => ({required Object url}) => 'または ${url} を開いてこのコードを入力：',
+			'auth.preparingCode' => 'コードを取得中…',
+			'auth.checkingAccount' => 'アカウントを確認中…',
+			'auth.signingIn' => 'サインイン中…',
+			'auth.confirmAccountTitle' => ({required Object name}) => '${name} としてサインインしますか？',
+			'auth.confirmAccountHint' => 'このアカウントに心当たりがない場合は「別のアカウント」を選択してください。',
+			'auth.confirmAccountContinue' => '続ける',
+			'auth.otherAccount' => '別のアカウント',
+			'auth.accountCheckFailed' => 'アカウントを確認できませんでした。サインインしていません。もう一度お試しください。',
 			'auth.waitingForAuth' => '認証待ち...\nブラウザでサインインしてください。',
 			'auth.useBrowser' => 'ブラウザを使用',
 			'auth.or' => 'または',
@@ -2918,6 +2936,8 @@ extension on TranslationsJa {
 			'messages.markedAsUnwatchedOffline' => '未視聴にしました（オンライン時に同期）',
 			'messages.autoRemovedWatchedDownload' => ({required Object title}) => '自動削除: ${title}',
 			'messages.removedFromContinueWatching' => '視聴中から削除しました',
+			_ => null,
+		} ?? switch (path) {
 			'messages.errorLoading' => 'エラー',
 			'messages.fileInfoNotAvailable' => 'ファイル情報が利用できません',
 			'messages.errorLoadingFileInfo' => 'ファイル情報の読み込みエラー',
@@ -2927,8 +2947,6 @@ extension on TranslationsJa {
 			'messages.noProfilesAvailable' => '利用可能なプロフィールがありません',
 			'messages.contactAdminForProfiles' => 'プロファイルを追加するにはサーバー管理者に連絡してください',
 			'messages.unableToDetermineLibrarySection' => 'このアイテムのライブラリセクションを判別できません',
-			_ => null,
-		} ?? switch (path) {
 			'messages.logsCleared' => 'ログをクリアしました',
 			'messages.logsCopied' => 'ログをクリップボードにコピーしました',
 			'messages.noLogsAvailable' => 'ログがありません',
@@ -3432,6 +3450,8 @@ extension on TranslationsJa {
 			'downloads.syncRuleListCreated' => '同期ルールを作成しました',
 			'shaders.title' => 'シェーダー',
 			'shaders.noShaderDescription' => '映像補正なし',
+			_ => null,
+		} ?? switch (path) {
 			'shaders.nvscalerDescription' => 'よりシャープな映像のためのNVIDIA画像スケーリング',
 			'shaders.artcnnVariantNeutral' => 'ニュートラル',
 			'shaders.artcnnVariantDenoise' => 'ノイズ除去',
@@ -3441,8 +3461,6 @@ extension on TranslationsJa {
 			'shaders.mode' => 'モード',
 			'shaders.importShader' => 'シェーダーをインポート',
 			'shaders.customShaderDescription' => 'カスタムGLSLシェーダー',
-			_ => null,
-		} ?? switch (path) {
 			'shaders.shaderImported' => 'シェーダーをインポートしました',
 			'shaders.shaderImportFailed' => 'シェーダーのインポートに失敗しました',
 			'shaders.deleteShader' => 'シェーダーを削除',

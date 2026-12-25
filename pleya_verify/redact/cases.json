@@ -18,6 +18,8 @@
     {"description": "an already-redacted Bearer value is left alone (idempotent)", "input": "Authorization: Bearer [REDACTED]", "expected": "Authorization: Bearer [REDACTED]"},
     {"description": "an already-redacted Cookie value is left alone (idempotent)", "input": "Cookie: [REDACTED]", "expected": "Cookie: [REDACTED]"},
     {"description": "a query string with no secret-shaped param is untouched", "input": "GET /library/sections?type=1&sort=titleSort", "expected": "GET /library/sections?type=1&sort=titleSort"},
-    {"description": "multiple secrets on one line are all redacted", "input": "GET /a?X-Plex-Token=aaa and /b?api_key=bbb", "expected": "GET /a?X-Plex-Token=[REDACTED] and /b?api_key=[REDACTED]"}
+    {"description": "multiple secrets on one line are all redacted", "input": "GET /a?X-Plex-Token=aaa and /b?api_key=bbb", "expected": "GET /a?X-Plex-Token=[REDACTED] and /b?api_key=[REDACTED]"},
+    {"description": "the number of a plex.tv sign-in PIN", "input": "GET https://plex.tv/api/v2/pins/1234567890 -> 200 (81ms)", "expected": "GET https://plex.tv/api/v2/pins/[REDACTED] -> 200 (81ms)"},
+    {"description": "creating a plex.tv PIN has no number to hide", "input": "POST https://plex.tv/api/v2/pins -> 201 (90ms)", "expected": "POST https://plex.tv/api/v2/pins -> 201 (90ms)"}
   ]
 }

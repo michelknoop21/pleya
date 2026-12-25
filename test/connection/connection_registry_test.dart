@@ -221,4 +221,31 @@ void main() {
       expect(c.accessToken, 'tok-a');
     });
   });
+
+  test('mayHoldPlexAccount says yes to the account itself and to every doubt', () async {
+    expect(await registry.mayHoldPlexAccount(token: 'new', accountUuid: 'u1'), isFalse);
+    expect(await registry.mayHoldPlexAccount(token: 'new'), isFalse, reason: 'nothing stored to lose');
+
+    await registry.upsert(_jellyfin());
+    expect(await registry.mayHoldPlexAccount(token: 'new'), isFalse);
+
+    await registry.upsert(_plex(id: 'plex.u1'));
+    expect(await registry.mayHoldPlexAccount(token: 'new', accountUuid: 'u1'), isTrue);
+    expect(await registry.mayHoldPlexAccount(token: 'new', accountUuid: 'u2'), isFalse);
+    expect(await registry.mayHoldPlexAccount(token: 'tok-plex.u1', accountUuid: 'u2'), isTrue);
+    expect(await registry.mayHoldPlexAccount(token: 'new'), isTrue, reason: 'it could be u1');
+
+    // Saved without a uuid: keyed on the client identifier instead.
+    await registry.upsert(
+      PlexAccountConnection(
+        id: 'plex.client',
+        accountToken: 'other',
+        clientIdentifier: 'client',
+        accountLabel: 'Plex',
+        servers: const [],
+        createdAt: DateTime(2026),
+      ),
+    );
+    expect(await registry.mayHoldPlexAccount(token: 'new', accountUuid: 'u2'), isTrue);
+  });
 }

@@ -124,10 +124,15 @@ class PlexAuthService {
     return false;
   }
 
-  /// Create a PIN for authentication
-  Future<Map<String, dynamic>> createPin() async {
+  /// Create a PIN for authentication.
+  ///
+  /// A strong PIN is long and travels inside [getAuthUrl]. Without [strong]
+  /// plex.tv hands out the four characters its link page asks for
+  /// ([getLinkUrl]): short enough to type, and far easier to guess, so its
+  /// caller asks whose account answered before anything is saved.
+  Future<Map<String, dynamic>> createPin({bool strong = true}) async {
     final response = await _http.post(
-      '$_plexApiBase/pins?strong=true',
+      strong ? '$_plexApiBase/pins?strong=true' : '$_plexApiBase/pins',
       headers: _getCommonHeaders(),
       timeout: MediaServerTimeouts.plexTvReceive,
     );
@@ -144,6 +149,26 @@ class PlexAuthService {
         .join('&');
 
     return 'https://app.plex.tv/auth#?$queryString';
+  }
+
+  /// Where a short PIN is typed, as shown on screen.
+  static const String linkPage = 'plex.tv/link';
+
+  /// The same page with the short PIN already filled in, for a QR code.
+  static String getLinkUrl(String pinCode) => 'https://$linkPage/?pin=${Uri.encodeQueryComponent(pinCode)}';
+
+  /// Ends the plex.tv session of [authToken].
+  ///
+  /// Not in Plex's own API description; python-plexapi uses this endpoint to
+  /// invalidate a token. Best effort on purpose: the caller has already
+  /// dropped the token and nothing may wait on the answer for long.
+  Future<void> signOut(String authToken) async {
+    final response = await _http.delete(
+      '$_plexApiBase/users/signout',
+      headers: _getCommonHeaders(authToken: authToken),
+      timeout: const Duration(seconds: 5),
+    );
+    _checkStatus(response);
   }
 
   /// Poll the PIN to check if it has been claimed

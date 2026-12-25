@@ -124,6 +124,15 @@ class _TranslationsAuthPl extends TranslationsAuthEn {
 	@override String get authenticationTimeout => 'Logowanie nie zostało ukończone. Spróbuj ponownie.';
 	@override String get usingJellyfinInstead => 'Używasz serwera Jellyfin? Połącz się z Jellyfin';
 	@override String get scanQRToSignIn => 'Zeskanuj ten kod QR, aby się zalogować';
+	@override String plexLinkInstructions({required Object url}) => 'Lub wejdź na ${url} i wpisz ten kod:';
+	@override String get preparingCode => 'Pobieranie kodu…';
+	@override String get checkingAccount => 'Sprawdzanie konta…';
+	@override String get signingIn => 'Logowanie…';
+	@override String confirmAccountTitle({required Object name}) => 'Zalogować się jako ${name}?';
+	@override String get confirmAccountHint => 'Nie znasz tego konta? Wybierz Inne konto.';
+	@override String get confirmAccountContinue => 'Kontynuuj';
+	@override String get otherAccount => 'Inne konto';
+	@override String get accountCheckFailed => 'Nie udało się sprawdzić konta. Nie zalogowano. Spróbuj ponownie.';
 	@override String get waitingForAuth => 'Oczekiwanie na uwierzytelnienie...\nZaloguj się w przeglądarce.';
 	@override String get useBrowser => 'Użyj przeglądarki';
 	@override String get or => 'lub';
@@ -2423,6 +2432,15 @@ extension on TranslationsPl {
 			'auth.authenticationTimeout' => 'Logowanie nie zostało ukończone. Spróbuj ponownie.',
 			'auth.usingJellyfinInstead' => 'Używasz serwera Jellyfin? Połącz się z Jellyfin',
 			'auth.scanQRToSignIn' => 'Zeskanuj ten kod QR, aby się zalogować',
+			'auth.plexLinkInstructions' => ({required Object url}) => 'Lub wejdź na ${url} i wpisz ten kod:',
+			'auth.preparingCode' => 'Pobieranie kodu…',
+			'auth.checkingAccount' => 'Sprawdzanie konta…',
+			'auth.signingIn' => 'Logowanie…',
+			'auth.confirmAccountTitle' => ({required Object name}) => 'Zalogować się jako ${name}?',
+			'auth.confirmAccountHint' => 'Nie znasz tego konta? Wybierz Inne konto.',
+			'auth.confirmAccountContinue' => 'Kontynuuj',
+			'auth.otherAccount' => 'Inne konto',
+			'auth.accountCheckFailed' => 'Nie udało się sprawdzić konta. Nie zalogowano. Spróbuj ponownie.',
 			'auth.waitingForAuth' => 'Oczekiwanie na uwierzytelnienie...\nZaloguj się w przeglądarce.',
 			'auth.useBrowser' => 'Użyj przeglądarki',
 			'auth.or' => 'lub',
@@ -2918,6 +2936,8 @@ extension on TranslationsPl {
 			'messages.markedAsUnwatchedOffline' => 'Oznaczono jako nieobejrzane (zsynchronizuje się po połączeniu)',
 			'messages.autoRemovedWatchedDownload' => ({required Object title}) => 'Automatycznie usunięto: ${title}',
 			'messages.removedFromContinueWatching' => 'Usunięto z kontynuowania oglądania',
+			_ => null,
+		} ?? switch (path) {
 			'messages.errorLoading' => 'Błąd',
 			'messages.fileInfoNotAvailable' => 'Informacje o pliku niedostępne',
 			'messages.errorLoadingFileInfo' => 'Błąd ładowania informacji o pliku',
@@ -2927,8 +2947,6 @@ extension on TranslationsPl {
 			'messages.noProfilesAvailable' => 'Brak dostępnych profili',
 			'messages.contactAdminForProfiles' => 'Skontaktuj się z administratorem serwera, aby dodać profile',
 			'messages.unableToDetermineLibrarySection' => 'Nie można określić sekcji biblioteki dla tego elementu',
-			_ => null,
-		} ?? switch (path) {
 			'messages.logsCleared' => 'Logi wyczyszczone',
 			'messages.logsCopied' => 'Logi skopiowane do schowka',
 			'messages.noLogsAvailable' => 'Brak dostępnych logów',
@@ -3432,6 +3450,8 @@ extension on TranslationsPl {
 			'downloads.syncRuleListCreated' => 'Utworzono regułę synchronizacji',
 			'shaders.title' => 'Shadery',
 			'shaders.noShaderDescription' => 'Bez ulepszenia wideo',
+			_ => null,
+		} ?? switch (path) {
 			'shaders.nvscalerDescription' => 'Skalowanie obrazu NVIDIA dla ostrzejszego wideo',
 			'shaders.artcnnVariantNeutral' => 'Neutralny',
 			'shaders.artcnnVariantDenoise' => 'Odszumianie',
@@ -3441,8 +3461,6 @@ extension on TranslationsPl {
 			'shaders.mode' => 'Tryb',
 			'shaders.importShader' => 'Importuj shader',
 			'shaders.customShaderDescription' => 'Niestandardowy shader GLSL',
-			_ => null,
-		} ?? switch (path) {
 			'shaders.shaderImported' => 'Shader zaimportowany',
 			'shaders.shaderImportFailed' => 'Nie udało się zaimportować shadera',
 			'shaders.deleteShader' => 'Usuń shader',

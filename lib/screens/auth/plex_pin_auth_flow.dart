@@ -4,6 +4,7 @@
 // ignore_for_file: use-setstate-synchronously
 
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -19,11 +20,14 @@ import '../../media/media_backend.dart';
 import '../../theme/mono_theme.dart';
 import '../../theme/mono_tokens.dart';
 import '../../widgets/backend_badge.dart';
+import '../../widgets/loading_indicator_box.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/error_message_utils.dart';
+import '../../utils/log_redaction_manager.dart';
 import '../../utils/platform_detector.dart';
+import '../../utils/plex_account_identity.dart';
 
-enum PlexPinAuthVisualState { initial, waiting, qr, error, timedOut }
+enum PlexPinAuthVisualState { initial, waiting, qr, confirming, error, timedOut }
 
 class PlexPinAuthShellScope {
   const PlexPinAuthShellScope({
@@ -31,12 +35,17 @@ class PlexPinAuthShellScope {
     required this.activeBody,
     required this.startQr,
     required this.switchToJellyfin,
+    this.cancelConfirmation,
   });
 
   final PlexPinAuthVisualState state;
   final Widget? activeBody;
   final VoidCallback startQr;
   final VoidCallback? switchToJellyfin;
+
+  /// Set while an account waits for the viewer's answer. Back then belongs to
+  /// that question: it drops the account and returns to [initial].
+  final VoidCallback? cancelConfirmation;
 }
 
 typedef PlexPinAuthShellBuilder = Widget Function(BuildContext context, PlexPinAuthShellScope scope);
@@ -50,6 +59,13 @@ typedef PlexPinAuthShellBuilder = Widget Function(BuildContext context, PlexPinA
 /// (the legacy [AuthScreen] connects to all servers + navigates to
 /// MainScreen, while [AddPlexAccountScreen] pops with success or routes
 /// into the borrow flow).
+///
+/// On a television the flow asks one thing more. Its QR code and the code
+/// beside it are one short PIN, which somebody else in the room (or a lucky
+/// guess) can claim first, and the television would then sign in to *their*
+/// account. So there the flow holds the token in memory, asks "Sign in as
+/// …?", and calls [onTokenReceived] only after Continue. Every other way out
+/// drops the token and signs it out at plex.tv.
 ///
 /// Both screens previously implemented this flow inline — same `PlexAuthService`
 /// orchestration, same QR widget, same browser-waiting state. Extracting
@@ -106,6 +122,11 @@ class PlexPinAuthFlow extends StatefulWidget {
   /// a second PIN state machine or bypass attempt cancellation.
   final PlexPinAuthShellBuilder? shellBuilder;
 
+  /// Whether this device may already hold the account behind a refused token.
+  /// Such a token is only forgotten, not signed out: see
+  /// [ConnectionRegistry.mayHoldPlexAccount].
+  final Future<bool> Function(String token, String? accountUuid)? mayHoldAccount;
+
   /// Injection seam for widget tests that need to drive the polling UI
   /// without reaching plex.tv. Production always gets [PlexAuthService.create].
   @visibleForTesting
@@ -126,6 +147,7 @@ class PlexPinAuthFlow extends StatefulWidget {
     this.initialButtonsBuilder,
     this.onSwitchToJellyfin,
     this.shellBuilder,
+    this.mayHoldAccount,
     this.authServiceFactory,
     this.pollTimeout = const Duration(minutes: 5),
   });
@@ -134,12 +156,53 @@ class PlexPinAuthFlow extends StatefulWidget {
   State<PlexPinAuthFlow> createState() => _PlexPinAuthFlowState();
 }
 
-class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> {
+/// A claimed PIN whose account nobody has confirmed yet. Lives in memory only.
+class _PendingSignIn {
+  _PendingSignIn(this._token);
+
+  String? _token;
+
+  /// Who it is, once plex.tv has said so.
+  PlexAccountIdentity? identity;
+
+  bool get isOpen => _token != null;
+
+  String get token => _token!;
+
+  /// Hands the token over once; after this nothing here can use or drop it.
+  String take() {
+    final token = _token!;
+    _token = null;
+    return token;
+  }
+}
+
+class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> with WidgetsBindingObserver {
+  /// A television QR code. Twice this on the panel, and it leaves room for the
+  /// code beside it.
+  static const _tvQrSize = 160.0;
+
+  /// How long the question ignores presses after it appears. It replaces a
+  /// screen that also had a button under the remote, without the viewer asking
+  /// for it, so a press or the second half of a double press may be meant for
+  /// what was there before.
+  static const _confirmGuard = Duration(milliseconds: 700);
+
   PlexAuthService? _authService;
   Future<PlexAuthService?>? _starting;
   bool _isPolling = false;
   bool _useQr = false;
   String? _qrAuthUrl;
+
+  /// The short code on a television, always the one inside [_qrAuthUrl].
+  String? _linkCode;
+  _PendingSignIn? _pending;
+  bool _confirmArmed = false;
+  Timer? _confirmGuardTimer;
+  final _otherAccountFocus = FocusNode(debugLabel: 'plexOtherAccount');
+
+  /// The sign-out of the last dropped token, while it runs. Never fails.
+  Future<void>? _signingOut;
   int _attemptId = 0;
   String? _errorMessage;
 
@@ -152,6 +215,7 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _useQr = widget.initialUseQr ?? PlatformDetector.isTV();
     unawaited(_initService());
   }
@@ -191,33 +255,93 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _attemptId++;
-    _authService?.dispose();
+    _confirmGuardTimer?.cancel();
+    _otherAccountFocus.dispose();
+    _dropPending();
+    final service = _authService;
+    if (_signingOut case final signingOut? when service != null) {
+      unawaited(signingOut.whenComplete(service.dispose));
+    } else {
+      service?.dispose();
+    }
     super.dispose();
+  }
+
+  /// Leaving the app is an answer too: nobody comes back later to an account
+  /// that has been waiting on the television. `paused` only, because a return
+  /// passes through `hidden` again.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused && _pending?.isOpen == true) _cancelConfirmation();
+  }
+
+  /// Forgets an account that was not confirmed.
+  void _dropPending() {
+    final pending = _pending;
+    _pending = null;
+    _confirmGuardTimer?.cancel();
+    _confirmArmed = false;
+    final service = _authService;
+    if (pending == null || !pending.isOpen || service == null) return;
+    _signOut(service, pending.take(), pending.identity?.uuid);
+  }
+
+  void _signOut(PlexAuthService service, String token, String? accountUuid) {
+    final mayHold = widget.mayHoldAccount;
+    Future<void> run() async {
+      try {
+        if (mayHold != null && await mayHold(token, accountUuid)) return;
+        await service.signOut(token);
+      } catch (e) {
+        appLogger.w('Plex sign-out of an unconfirmed account failed', error: e);
+      }
+    }
+
+    final previous = _signingOut;
+    late final Future<void> current;
+    current = Future.wait([?previous, run()]).whenComplete(() {
+      if (identical(_signingOut, current)) _signingOut = null;
+    });
+    _signingOut = current;
   }
 
   Future<void> _start({required bool useQr}) async {
     final attemptId = ++_attemptId;
+    final onTv = PlatformDetector.isTV();
+    final shortCode = onTv && useQr;
+    _dropPending();
     setState(() {
       _useQr = useQr;
       _isPolling = true;
       _errorMessage = null;
       _timedOut = false;
       _qrAuthUrl = null;
+      _linkCode = null;
     });
 
     try {
       final svc = _authService ?? await _service();
       if (svc == null || !_isCurrentAttempt(attemptId)) return;
-      final pinData = await svc.createPin();
+      // The next account may be the same one: let the sign-out land first, so
+      // that it cannot take the new session with it.
+      if (_signingOut case final signingOut?) {
+        await signingOut;
+        if (!_isCurrentAttempt(attemptId)) return;
+      }
+      final pinData = await svc.createPin(strong: !shortCode);
       if (!_isCurrentAttempt(attemptId)) return;
       final pinId = pinData['id'] as int;
       final pinCode = pinData['code'] as String;
-      final url = svc.getAuthUrl(pinCode);
+      final url = shortCode ? PlexAuthService.getLinkUrl(pinCode) : svc.getAuthUrl(pinCode);
 
       if (!_isCurrentAttempt(attemptId)) return;
       if (useQr) {
-        setState(() => _qrAuthUrl = url);
+        setState(() {
+          _qrAuthUrl = url;
+          _linkCode = shortCode ? pinCode : null;
+        });
       } else {
         final uri = Uri.parse(url);
         try {
@@ -232,15 +356,20 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> {
 
       final token = await svc.pollPinUntilClaimed(
         pinId,
-        timeout: widget.pollTimeout,
+        timeout: shortCode ? _shortCodeTimeout(pinData['expiresIn']) : widget.pollTimeout,
         shouldCancel: () => attemptId != _attemptId,
       );
-      if (!_isCurrentAttempt(attemptId)) return;
+      if (!_isCurrentAttempt(attemptId)) {
+        // Claimed just as the viewer turned away from this code.
+        if (onTv && mounted && token != null) _signOut(svc, token, null);
+        return;
+      }
 
       if (token == null) {
         setState(() {
           _isPolling = false;
           _qrAuthUrl = null;
+          _linkCode = null;
           _errorMessage = t.auth.authenticationTimeout;
           _timedOut = true;
         });
@@ -256,24 +385,119 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> {
       }
 
       if (!_isCurrentAttempt(attemptId)) return;
+      if (onTv) {
+        await _askWhoseAccount(svc, token, attemptId);
+        return;
+      }
       setState(() {
         _qrAuthUrl = null;
       });
-      await widget.onTokenReceived(token);
-      if (!_isCurrentAttempt(attemptId)) return;
-      setState(() {
-        _isPolling = false;
-      });
+      await _handOver(token, attemptId);
     } catch (e) {
-      appLogger.w('Plex PIN auth failed', error: e);
-      if (!_isCurrentAttempt(attemptId)) return;
+      _failAttempt(e, attemptId);
+    }
+  }
+
+  Future<void> _handOver(String token, int attemptId) async {
+    await widget.onTokenReceived(token);
+    if (!_isCurrentAttempt(attemptId)) return;
+    setState(() {
+      _isPolling = false;
+      _pending = null;
+    });
+  }
+
+  void _failAttempt(Object error, int attemptId) {
+    appLogger.w('Plex PIN auth failed', error: error);
+    if (!_isCurrentAttempt(attemptId)) return;
+    _dropPending();
+    setState(() {
+      _isPolling = false;
+      _qrAuthUrl = null;
+      _linkCode = null;
+      _errorMessage = _authErrorMessage(error);
+      _timedOut = false;
+    });
+  }
+
+  /// Plex says how long a short code lives; waiting longer only leaves a dead
+  /// code on screen.
+  Duration _shortCodeTimeout(Object? expiresIn) {
+    if (expiresIn is! num || !expiresIn.isFinite || expiresIn <= 0) return widget.pollTimeout;
+    return Duration(seconds: min(expiresIn.toInt(), widget.pollTimeout.inSeconds));
+  }
+
+  /// Holds [token] and asks the viewer whether this is their account.
+  Future<void> _askWhoseAccount(PlexAuthService svc, String token, int attemptId) async {
+    LogRedactionManager.registerToken(token);
+    final pending = _PendingSignIn(token);
+    setState(() {
+      _qrAuthUrl = null;
+      _linkCode = null;
+      _pending = pending;
+    });
+
+    PlexAccountIdentity? identity;
+    try {
+      identity = PlexAccountIdentity.fromUserInfo(await svc.getUserInfo(token));
+    } catch (e) {
+      appLogger.w('Plex account check failed', error: e);
+    }
+    // Whoever ended this attempt has dropped the token already.
+    if (!_isCurrentAttempt(attemptId)) return;
+    if (identity == null) {
+      _dropPending();
       setState(() {
         _isPolling = false;
-        _qrAuthUrl = null;
-        _errorMessage = _authErrorMessage(e);
+        _errorMessage = t.auth.accountCheckFailed;
         _timedOut = false;
       });
+      return;
     }
+
+    setState(() => pending.identity = identity);
+    _confirmGuardTimer = Timer(_confirmGuard, () => _confirmArmed = true);
+    // On Other account, not on Continue: an OK pressed without reading costs a
+    // new code here, and there it would save a stranger's account.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_isCurrentAttempt(attemptId)) _otherAccountFocus.requestFocus();
+    });
+  }
+
+  Future<void> _confirmAccount() async {
+    final pending = _pending;
+    if (!_confirmArmed || pending == null || !pending.isOpen) return;
+    final attemptId = _attemptId;
+    final token = pending.take();
+    setState(() {});
+    try {
+      await _handOver(token, attemptId);
+    } catch (e) {
+      _failAttempt(e, attemptId);
+    }
+  }
+
+  void _refuseAccount() {
+    if (!_confirmArmed || _pending?.isOpen != true) return;
+    unawaited(_start(useQr: _useQr));
+  }
+
+  void _cancelConfirmation() {
+    if (!mounted) return;
+    _resetAttempt();
+  }
+
+  /// Back to the choice, with nothing left of the attempt that was running.
+  void _resetAttempt() {
+    _attemptId++;
+    _dropPending();
+    setState(() {
+      _isPolling = false;
+      _qrAuthUrl = null;
+      _linkCode = null;
+      _errorMessage = null;
+      _timedOut = false;
+    });
   }
 
   String _authErrorMessage(Object error) {
@@ -302,13 +526,7 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> {
     // the user walked away would fire `onTokenReceived` and navigate out from
     // under whatever they are typing. Bumping the attempt id makes
     // `shouldCancel` true and orphans any in-flight poll result.
-    _attemptId++;
-    setState(() {
-      _isPolling = false;
-      _qrAuthUrl = null;
-      _errorMessage = null;
-      _timedOut = false;
-    });
+    _resetAttempt();
     onSwitch();
   }
 
@@ -333,7 +551,9 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> {
           style: TextStyle(color: ink),
           textAlign: TextAlign.center,
         ),
-        if (_timedOut) ...[
+        // On a television every failure leaves a button under the remote: an
+        // expired code has nothing else in this panel to press.
+        if (_timedOut || PlatformDetector.isTV()) ...[
           const SizedBox(height: 16),
           AutomationNode(
             id: AutomationIds.authRetry,
@@ -347,7 +567,7 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> {
               ),
             ),
           ),
-          if (includeJellyfinEscape && widget.onSwitchToJellyfin != null) ...[
+          if (_timedOut && includeJellyfinEscape && widget.onSwitchToJellyfin != null) ...[
             const SizedBox(height: 8),
             FocusableButton(
               onPressed: _switchToJellyfin,
@@ -392,6 +612,11 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> {
 
   void _retry() {
     final useQr = _useQr;
+    // The old code leaves the television at once.
+    if (PlatformDetector.isTV()) {
+      unawaited(_start(useQr: useQr));
+      return;
+    }
     _attemptId++;
     Future.delayed(const Duration(milliseconds: 100), () {
       if (mounted) unawaited(_start(useQr: useQr));
@@ -408,7 +633,10 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> {
       final Widget? activeBody;
       final PlexPinAuthVisualState state;
       if (_isPolling) {
-        if (_useQr && _qrAuthUrl != null) {
+        if (_pending?.identity case final identity?) {
+          activeBody = _buildConfirmation(theme, identity, inShell: true);
+          state = PlexPinAuthVisualState.confirming;
+        } else if (_useQr && _qrAuthUrl != null) {
           activeBody = _buildQr(theme, isDesktop ? widget.desktopQrSize : widget.mobileQrSize, inShell: true);
           state = PlexPinAuthVisualState.qr;
         } else {
@@ -430,11 +658,13 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> {
           activeBody: activeBody,
           startQr: () => _start(useQr: true),
           switchToJellyfin: widget.onSwitchToJellyfin == null ? null : _switchToJellyfin,
+          cancelConfirmation: _pending?.isOpen == true ? _cancelConfirmation : null,
         ),
       );
     }
 
     if (_isPolling) {
+      if (_pending?.identity case final identity?) return _buildConfirmation(theme, identity);
       final isDesktop = MediaQuery.sizeOf(context).width > 700;
       if (_useQr && _qrAuthUrl != null) {
         return _buildQr(theme, isDesktop ? widget.desktopQrSize : widget.mobileQrSize);
@@ -478,17 +708,12 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> {
   }
 
   Widget _buildQr(ThemeData theme, double qrSize, {bool inShell = false}) {
+    if (_linkCode case final linkCode?) return _buildLinkCode(theme, linkCode, inShell: inShell);
     final jellyfinEscape = inShell ? null : _buildJellyfinEscape();
     // Tight SizedBox so ancestors that measure intrinsics (e.g.
     // SliverFillRemaining with hasScrollBody: false) never recurse into
     // QrImageView's internal LayoutBuilder, which doesn't support them.
-    final code = SizedBox.square(
-      dimension: qrSize,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(tokens(context).radiusMd),
-        child: QrImageView(data: _qrAuthUrl!, size: qrSize, version: QrVersions.auto, backgroundColor: Colors.white),
-      ),
-    );
+    final code = _buildQrImage(qrSize);
     return Column(
       mainAxisSize: .min,
       children: [
@@ -510,22 +735,198 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> {
         else
           Center(child: code),
         const SizedBox(height: 24),
-        AutomationNode(
-          id: AutomationIds.authRetry,
-          role: 'button',
-          child: FocusableButton(
-            onPressed: _retry,
-            child: OutlinedButton(
-              onPressed: _retry,
-              style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 24)),
-              child: Text(t.common.retry),
-            ),
-          ),
-        ),
+        _buildRetryButton(),
         ?jellyfinEscape,
         if (_errorMessage != null) ...[const SizedBox(height: 12), _buildErrorBlock(theme)],
       ],
     );
+  }
+
+  Widget _buildQrImage(double size) => SizedBox.square(
+    dimension: size,
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(tokens(context).radiusMd),
+      child: QrImageView(data: _qrAuthUrl!, size: size, version: QrVersions.auto, backgroundColor: Colors.white),
+    ),
+  );
+
+  /// The television's two ways to one short PIN: scan it, or type it.
+  Widget _buildLinkCode(ThemeData theme, String linkCode, {required bool inShell}) {
+    final muted = theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.7));
+    final typed = ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 260),
+      child: Column(
+        mainAxisSize: .min,
+        children: [
+          Text(
+            t.auth.plexLinkInstructions(url: PlexAuthService.linkPage),
+            textAlign: TextAlign.center,
+            style: muted,
+          ),
+          const SizedBox(height: 12),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Padding(
+              // letterSpacing adds a trailing gap after the last glyph;
+              // matching left padding keeps the code optically centered.
+              padding: const EdgeInsets.only(left: 12),
+              // On screen only: whoever dumps the semantics tree for a bug
+              // report must not hand over an open code.
+              child: ExcludeSemantics(
+                child: Text(
+                  linkCode,
+                  maxLines: 1,
+                  style: theme.textTheme.displayLarge?.copyWith(
+                    fontFamily: 'monospace',
+                    fontWeight: .bold,
+                    letterSpacing: 12,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    final row = Row(
+      children: [
+        FittedBox(fit: BoxFit.scaleDown, child: _buildQrImage(_tvQrSize)),
+        const SizedBox(width: 20),
+        Expanded(
+          child: Center(
+            heightFactor: 1,
+            child: FittedBox(fit: BoxFit.scaleDown, child: typed),
+          ),
+        ),
+      ],
+    );
+    return Column(
+      mainAxisSize: .min,
+      children: [
+        Text(t.auth.scanQRToSignIn, textAlign: TextAlign.center, style: muted),
+        const SizedBox(height: 20),
+        // The shell's panel has a fixed height: with large text the codes give
+        // way, so that they and Retry all stay whole.
+        if (inShell) Flexible(child: row) else row,
+        const SizedBox(height: 20),
+        _buildRetryButton(),
+        if (_errorMessage != null) ...[const SizedBox(height: 12), _buildErrorBlock(theme)],
+      ],
+    );
+  }
+
+  /// "Sign in as …?". The name is plex.tv's word for whoever claimed the code:
+  /// see [PlexAccountIdentity] for what may reach the screen.
+  Widget _buildConfirmation(ThemeData theme, PlexAccountIdentity identity, {bool inShell = false}) {
+    final open = _pending?.isOpen == true;
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.7);
+    final question = Column(
+      mainAxisSize: .min,
+      children: [
+        Text(
+          // Isolated, so that a right-to-left name cannot turn the question.
+          t.auth.confirmAccountTitle(name: '\u2068${identity.name}\u2069'),
+          textAlign: TextAlign.center,
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.headlineSmall,
+        ),
+        if (identity.maskedEmail case final email?) ...[
+          const SizedBox(height: 6),
+          Text(
+            email,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyLarge?.copyWith(color: muted),
+          ),
+        ],
+        const SizedBox(height: 12),
+        if (open)
+          Text(
+            t.auth.confirmAccountHint,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+          )
+        else
+          Row(
+            mainAxisAlignment: .center,
+            children: [
+              const LoadingIndicatorBox(size: 16),
+              const SizedBox(width: 10),
+              Flexible(
+                child: Text(t.auth.signingIn, style: theme.textTheme.bodyMedium?.copyWith(color: muted)),
+              ),
+            ],
+          ),
+      ],
+    );
+    return Column(
+      mainAxisSize: .min,
+      crossAxisAlignment: .stretch,
+      children: [
+        // The shell's panel has a fixed height. The question shrinks rather
+        // than scroll: a long name must not push "Sign in as" out of sight.
+        if (inShell)
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420), child: question),
+            ),
+          )
+        else
+          question,
+        const SizedBox(height: 20),
+        AutomationNode(
+          id: AutomationIds.authConfirm,
+          role: 'button',
+          child: FocusableButton(
+            onPressed: open ? _confirmAccount : null,
+            child: FilledButton(
+              onPressed: open ? _confirmAccount : null,
+              style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
+              child: Text(t.auth.confirmAccountContinue),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        AutomationNode(
+          id: AutomationIds.authOtherAccount,
+          role: 'button',
+          child: FocusableButton(
+            focusNode: _otherAccountFocus,
+            onPressed: open ? _refuseAccount : null,
+            child: OutlinedButton(
+              onPressed: open ? _refuseAccount : null,
+              // The focus starts here: the default red label is too dark for that.
+              style: OutlinedButton.styleFrom(
+                foregroundColor: theme.colorScheme.onSurface,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+              ),
+              child: Text(t.auth.otherAccount),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRetryButton() => AutomationNode(
+    id: AutomationIds.authRetry,
+    role: 'button',
+    child: FocusableButton(
+      onPressed: _retry,
+      child: OutlinedButton(
+        onPressed: _retry,
+        style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 24)),
+        child: Text(t.common.retry),
+      ),
+    ),
+  );
+
+  /// What the spinner waits for. The browser line only fits the browser.
+  String get _waitingText {
+    if (_pending != null) return t.auth.checkingAccount;
+    if (_useQr && PlatformDetector.isTV()) return t.auth.preparingCode;
+    return t.auth.waitingForAuth;
   }
 
   Widget _buildBrowserWaiting(ThemeData theme, {bool includeJellyfinEscape = true}) {
@@ -536,23 +937,12 @@ class _PlexPinAuthFlowState extends State<PlexPinAuthFlow> {
         const Center(child: CircularProgressIndicator()),
         const SizedBox(height: 16),
         Text(
-          t.auth.waitingForAuth,
+          _waitingText,
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.7)),
         ),
         const SizedBox(height: 16),
-        AutomationNode(
-          id: AutomationIds.authRetry,
-          role: 'button',
-          child: FocusableButton(
-            onPressed: _retry,
-            child: OutlinedButton(
-              onPressed: _retry,
-              style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 24)),
-              child: Text(t.common.retry),
-            ),
-          ),
-        ),
+        _buildRetryButton(),
         ?jellyfinEscape,
         if (_errorMessage != null) ...[const SizedBox(height: 12), _buildErrorBlock(theme)],
       ],
