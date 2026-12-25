@@ -6499,7 +6499,7 @@ Voorheen DEC-XXX (refresh-pogingskenmerk) in broncommentaar en contractmetadata.
 
 - Inloggen met Plex gaat bij de eerste inlog op Android TV nu alleen met de QR-code. De knop Gebruik browser is daar weg.
 - Een korte code om over te typen komt later als aparte klus, voor Android TV en Apple TV samen. Daarvoor verandert de aanvraag bij Plex, dus die klus krijgt een eigen beveiligingsreview. In AN-6f verandert de aanvraag niet.
-- Gevolg tot die tijd: wie geen telefoon of ander apparaat met camera heeft, kan bij de eerste inlog op Android TV niet inloggen met Plex, net als nu al op Apple TV. Jellyfin en Emby kunnen zonder camera: met een wachtwoord of met Quick Connect, waar wel een code om over te typen staat.
+- Gevolg tot die tijd: wie geen telefoon of ander apparaat met camera heeft, kan bij de eerste inlog op Android TV niet inloggen met Plex, net als nu al op Apple TV. Jellyfin en Emby kunnen zonder camera, met naam en wachtwoord. Jellyfin heeft daarnaast Quick Connect, met een code om over te typen.
 
 **Aanvulling op punt 2 (Michel, 24 december 2026):** bij het bouwen van AN-6b kwamen twee andere plekken boven waar de bediening in de speler vastloopt, op Apple TV en Android TV, en waar alleen Terug helpt. Op de vraag of die mee mochten, antwoordde Michel letterlijk: "Ja, en ook zulke fouten (Recommended)". De tekst van die optie: "Ik herstel beide op Apple TV en Android TV. Vind ik tijdens het Android-werk nog een plek waar de bediening vastloopt, dan herstel ik die ook op beide tv's en meld ik het achteraf. Vormkeuzes leg ik je nog steeds voor."
 

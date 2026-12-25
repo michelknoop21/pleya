@@ -247,7 +247,7 @@ die Apple TV raakt geldt:
 | 5 | AN-6d | Collectie: downloaden, synchronisatieregel en titelmenu, daarna de poort open (T2) | Android TV verliest geen actie, ook niet per titel; Volledige tv-kaarten werkt op Android TV zoals nu, met test; Verwijderen uit collectie blijft met beheerrecht; Apple TV krijgt geen downloaden |
 | 6 | AN-6e | Aanvragen beheren en Seerr-meldingen op Android (H4, H5) | rijen volgen de rechten; geen Notificaties op Android; niets nieuws op desktop en in de iOS-app op de Mac |
 | 7 | AN-8 | Rij Companion Remote in Mijn Pleya (H11), op Android en iPhone (K4) | opent `MobileRemoteScreen` op iPhone en Android, niet op TV |
-| 8 | AN-6f | Eerste inlog naar `isTV`, zonder Gebruik browser (T3, K1) | inloggen met Plex kan met de QR-code, zonder code om over te typen; Jellyfin en Emby houden wachtwoord en Quick Connect; `secondary_action_focus_evidence_test.dart` aangepast; past op 960 x 540 bij tekstgrootte 1,0 en 1,3 |
+| 8 | AN-6f | Eerste inlog naar `isTV`, zonder Gebruik browser (T3, K1) | inloggen met Plex kan met de QR-code, zonder code om over te typen; Jellyfin en Emby houden naam en wachtwoord, Jellyfin ook Quick Connect; `secondary_action_focus_evidence_test.dart` aangepast; past op 960 x 540 bij tekstgrootte 1,0 en 1,3 |
 
 **Stand 25 december 2026:** gemerged zijn AN-7 (#807), AN-6a (#810), AN-6b (#808), AN-6c (#812), AN-6e
 (#816) en AN-8 (#814, vervolg #819). Open zijn AN-6d (#818) en AN-6f (#817). De stand van
