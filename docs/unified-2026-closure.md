@@ -282,7 +282,8 @@ blijven voor andere wijzigingen en eindacceptatie gelden.
 
 Restpunten uit reviews van 23 tot en met 25 december 2026 waarvoor geen eigen rij in een register staat (regel
 van [het afmaakplan](plans/2026-12-21-pleya-afmaken/PLAN.md), bij punt 1). Stand gelezen op `main`
-`a51851c15`, voor #817 op `508688ae2`. Ze houden de release niet tegen en niemand bouwt ze zonder werkpakket uit de roadmap.
+`a51851c15`, voor #817 op `508688ae2`, voor #819
+en #820 op `075f3b2dc`. Ze houden de release niet tegen en niemand bouwt ze zonder werkpakket uit de roadmap.
 
 Al in een register: `PLR-GUESTCONTROL-1224` (een gast zonder bedienrecht kan op drie plekken toch iets
 bedienen, #808) en `CW-FOCUS2` in de [tvOS-correctieronde](tvos-fysieke-correctieronde.md), en F7 (wissel van
@@ -311,3 +312,6 @@ iCloud-account, #815) in het [iCloud-register](icloud-sync-repair-register.md).
 | #817 | Start de Plex-dienst niet, dan blijven de knoppen uit op telefoon, tablet en desktop, en bij Plex toevoegen in Instellingen, ook op tv. Bestond al; de eerste inlog op tv is hersteld. Het commentaar dat nog een druk op de Plex-rij het opnieuw probeert, klopt alleen daar | `plex_pin_auth_flow.dart`, `_initService` |
 | #817 | Opnieuw en binnen 100 ms naar Jellyfin start achter het Jellyfin-scherm toch een nieuwe Plex-poging. Met een afstandsbediening vrijwel niet haalbaar. Twee keer Opnieuw binnen 100 ms geeft een extra aanvraag; alleen de laatste blijft lopen. Bestond al | `plex_pin_auth_flow.dart`, `_retry` |
 | #817 | Een Plex-account wordt opgeslagen zonder controle of het inlogscherm er nog is. Geen gewone weg hierheen gevonden, want dat scherm is altijd het onderste. Bestond al | `auth_screen.dart`, `_connectToAllServersAndNavigate` |
+| #819 | De teksten van de afstandsbediening noemen Plex, Jellyfin en Pleya Server, maar niet Emby; met alleen Emby werkt hij ook | `en.i18n.json` en `nl.i18n.json`, `companionRemote` |
+| #819 | De multicast-vergrendeling op Android heeft geen eigen test | `BeaconMulticastLock.kt` |
+| #820 | Geen test voor het vangnet dat de kop meldt als een spoor pas ontstaat nadat het gekozen is. Onschadelijk: de spoorwissel meldt hem ook | `AssHandler.kt`, `createTrack` |

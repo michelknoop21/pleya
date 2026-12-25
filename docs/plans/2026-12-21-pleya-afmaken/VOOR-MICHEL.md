@@ -9,47 +9,6 @@ Stand: 25 december 2026.
 
 ## Eerst dit
 
-**Eén vraag: de rest van de privacypagina.** De zin over de Android-app staat er in, zoals je goedkeurde.
-Vier andere plekken op de pagina kloppen daardoor niet meer. Mag ik ze zo aanpassen? Eén ja is genoeg.
-Advies: ja. De uitrol van de site wacht hierop, en die is nodig voordat de nieuwe Android-versie opengaat. De
-Android-prompt wacht er niet op.
-
-1. **Waarvoor we gegevens gebruiken.** De lijst zegt "alleen hiervoor" en noemt de updatecontrole niet. Er
-   komt een regel bij:
-
-   > Tell you when there is a new version of the Android app from our download page
-
-   In het Nederlands: Je laten weten dat er een nieuwe versie is van de Android-app van onze downloadpagina.
-2. **Wat we niet doen.** De regel over onze eigen servers krijgt een uitzondering erbij:
-
-   > Transmit your data to our own servers (except crash/diagnostic reports, the relay uses and the update check of the Android app, all described under Data Storage and Security)
-
-   In het Nederlands: Je gegevens naar onze eigen servers sturen (behalve crash- en diagnoserapporten, het
-   gebruik van de relay en de updatecontrole van de Android-app, die allemaal onder Data Storage and Security
-   staan).
-3. **Hoe lang we gegevens bewaren.** Er staat niets over het logboek van de webserver. Er komt een regel bij:
-
-   > The log of our web server (pleya.app), which includes IP addresses, is rotated by size
-
-   In het Nederlands: In het logboek van onze webserver (pleya.app) staan IP-adressen. Het logboek heeft een
-   maximale grootte; is die bereikt, dan verdwijnt het oudste deel.
-
-   Deze regel klopt pas met een kleine instelling erbij. Nu staat nergens in het project hoe lang dat
-   logboek blijft; dat hangt af van hoe Docker op je NAS staat. Voorstel: de website krijgt dezelfde
-   grens als de relay al heeft, drie bestanden van hooguit 10 MB (het blok `logging` in
-   `website/docker-compose.yml`). Je ja geldt ook daarvoor. Een vast aantal dagen is het niet.
-4. **Waar onze servers staan.** De pagina noemt er twee en vergeet de webserver. De eerste zin wordt:
-
-   > The app uses three servers of our own: a web server (pleya.app), an error tracking server (bugs.pleya.app) and a relay (ice.pleya.app), all described under Data Storage and Security.
-
-   In het Nederlands: De app gebruikt drie servers van onszelf: een webserver (pleya.app), een server voor
-   foutmeldingen (bugs.pleya.app) en een relay (ice.pleya.app). Ze staan alle drie beschreven onder Data
-   Storage and Security.
-
-   De zin erna blijft staan: ze staan in Nederland en zijn bereikbaar via Cloudflare. Met je ja bevestig je
-   ook dat alle drie in Nederland staan, zoals de pagina nu al van twee zegt; dat is in het project niet na
-   te gaan.
-
 **Twee prompts om te plakken.**
 
 - Nu: [bundel 2 en 3](prompts/bundel-2-en-3-zonder-michel.md). Vanaf 25 december na 04:00. Zie de eerste
@@ -80,7 +39,7 @@ kun je in dezelfde ronde doen.
 | Build 473: testtips in TestFlight | Gedaan op 24 december (volgens PR #798): de tekst van 473 is aangepast en teruggelezen voor iOS, tvOS en macOS. Je hoeft hier niets meer voor te doen. | Niets; de tekst in de repo komt mee met PR #798 |
 | Snellere meldingen | Niets, tenzij je het nu al sneller wilt. Twee verbeteringen staan op `main` en komen met bundel 3 op je server: de server scant een bibliotheek kort nadat er een videobestand bij kwam (#797), en Apple levert de melding direct af en bewaart haar een uur ([besluit](../../DECISIONS.md#dec-xxx-push-bewaartijd), #796). Tot dan scant je server op vaste tijden, standaard elke 6 uur. Wil je het eerder sneller: in Pleya Web, onder beheer bij een bibliotheek, kun je het scaninterval per bibliotheek korter zetten; de kortste keuze in de lijst is elk uur. | Bundel 3, en die wacht op bundel 2 op je echte server |
 | Ondertitels bij breedbeeld op Android | Later, houdt niets op. Bij een breedbeeldfilm (2,39:1) zijn gewone ondertitels op Android TV ongeveer een kwart kleiner dan op Apple TV; op een gedraaide telefoon scheelt het ongeveer 7%. Even groot maken op tv en gedraaide telefoon? Advies: ja, maar niet op een telefoon rechtop. De Android-sessie maakt er beelden van. | Een kleine aanpassing na de uitgave |
-| Korte code voor Plex op tv: vraagt de tv eerst om je naam? | Later, houdt niets op. Mag de tv na elke Plex-inlog eerst `Inloggen als <naam>?` vragen, met Doorgaan en Ander account? Advies: ja. De korte code is makkelijker te raden dan de code in de QR, waardoor je tv anders op het account van een ander zou kunnen landen. Is het gebouwd, dan vraag ik je op een tv twee keer in te loggen: één keer met de code en één keer met de QR. | De korte code voor Plex op Android TV en Apple TV, een aparte klus na deze uitgave |
+| Korte code voor Plex op tv: twee keer inloggen | Later, houdt niets op. Is de code gebouwd, dan log je op een tv twee keer in bij Plex: één keer door de code over te typen en één keer met de QR. Je krijgt dan een korte uitleg met wat je moet zien. | Bewijs dat de korte code bij Plex echt werkt, op Apple TV en Android TV |
 | Build 471 | Apple TV: slaaptest van de inlog. iPhone: opnieuw inloggen bij Pleya Server en kijken of het blijft. | Bevestiging dat de inlog-fix op toestellen werkt |
 | PLR6-proef | Op de Apple TV, met een aflevering van Plex of Jellyfin (Pleya Server levert geen intromarkers): speler open, paneel open, wachten tot Intro overslaan verschijnt, dan Menu. Goed: Menu sluit het paneel. Fout: het paneel blijft staan. Eén regel terug is genoeg, bij fout graag met het lognummer. | Of PLR6 al opgelost is met #439, of een eigen onderzoek vraagt |
 | Cloudflare | Controleren dat `/pleya/v1/*` op `web.pleya.app` langs geen inlogpoort (Access) gaat. | Zekerheid dat inlogverversing via `web.pleya.app` niet door een poort wordt omgeleid (zie [`STATUS.md`](../../../STATUS.md), open bij Michel) |

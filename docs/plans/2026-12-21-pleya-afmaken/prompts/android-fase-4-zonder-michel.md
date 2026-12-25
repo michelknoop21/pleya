@@ -414,10 +414,8 @@ niets klaar.
    `check_release_apk.sh`, de SHA-256 van de kandidaat, per emulator wat werkte en wat niet, en een paar
    beelden. Bovenaan staat "Open, wacht op Michel".
 2. Zet daaronder wat er na mijn proef nog moet gebeuren (fase 5 van het plan), zonder het te doen:
-   - mijn antwoord over vier andere plekken op de privacypagina, en de aanpassing zelf, als dat er nog niet is; zie
-     `docs/plans/2026-12-21-pleya-afmaken/VOOR-MICHEL.md`. De zin over deze app staat er al in (#824) en gaat
-     mee met de uitrol hieronder;
-   - de site eenmalig opnieuw uitrollen met `website/deploy-nas.sh`, vóór het eerste openzetten. Een 404
+   - de site eenmalig opnieuw uitrollen met `website/deploy-nas.sh`, vóór het eerste openzetten. Daarmee gaan
+     ook de bijgewerkte privacypagina en de grens op het logboek van de webserver live. Een 404
      op `pleya.app/android-version.json` bewijst niets, want die komt voor en na de uitrol. Kijk of de
      regel er staat: `ssh synology 'export PATH=$PATH:/usr/local/bin; docker exec pleya grep -c android-version.json /etc/nginx/conf.d/default.conf'`;
    - `openzetten <versiecode> --huidig <versiecode van de oude APK>`, met beide nummers ingevuld, dan
