@@ -73,12 +73,15 @@ class _Client implements MediaServerClient {
 }
 
 class _FreshClient extends _Client implements FreshMediaItemClient {
-  _FreshClient(super.id, super.episodes, {required this.fresh});
+  _FreshClient(super.id, super.episodes, {required this.fresh, this.gate});
 
   final MediaItem fresh;
 
+  /// Set: the position waits for this.
+  final Future<MediaItem>? gate;
+
   @override
-  Future<MediaItem?> fetchFreshItem(String id) async => fresh;
+  Future<MediaItem?> fetchFreshItem(String id) async => await gate ?? fresh;
 }
 
 /// Answers the widget the route would build, then drops the route: a real
@@ -153,11 +156,12 @@ void main() {
     bool scoped = false,
     MediaItem? freshOnChosen,
     Completer<void>? chosenListGate,
+    Future<MediaItem>? freshGate,
   }) async {
     await SettingsService.getInstance();
     final chosen = freshOnChosen == null
         ? _Client('chosen', [_episode('chosen')])
-        : _FreshClient('chosen', [_episode('chosen')], fresh: freshOnChosen);
+        : _FreshClient('chosen', [_episode('chosen')], fresh: freshOnChosen, gate: freshGate);
     chosen.listGate = chosenListGate;
     final manager = MultiServerManager()
       ..debugRegisterClientForTesting(_Client('page', [_episode('page', viewOffsetMs: 600000, lastViewedAt: 2000)]))
@@ -322,15 +326,89 @@ void main() {
     });
   }
 
-  testWidgets('play from the beginning has no position to ask about', (tester) async {
+  testWidgets('play from the beginning asks too, says what it costs, and Play now starts at zero', (tester) async {
     final gate = Completer<void>();
     final (context, spy, title) = await pumpHost(tester, chosenListGate: gate);
     unawaited(playFromBeginning(context, requested, unifiedTitle: title));
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text(t.notices.serverSilentTitle), findsOneWidget);
+    expect(find.text(t.notices.serverSilentFromStartBody), findsOneWidget);
+    expect(find.text(t.notices.serverSilentBody), findsNothing, reason: 'no position is at stake');
+    await tester.tap(find.widgetWithText(FilledButton, 'Play now'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    final player = playerOf(context, spy);
+    expect(player.metadata.serverId, 'page');
+    expect(player.metadata.viewOffsetMs, 0);
+    gate.complete();
     await tester.pump(const Duration(seconds: 20));
-    expect(find.text(t.notices.serverSilentTitle), findsNothing);
+  });
+
+  testWidgets('Play while the same title waits from the beginning changes nothing', (tester) async {
+    final gate = Completer<void>();
+    final (context, spy, title) = await pumpHost(tester, chosenListGate: gate);
+    unawaited(playFromBeginning(context, requested, unifiedTitle: title));
+    await tester.pump(const Duration(seconds: 1));
+    unawaited(navigateToVideoPlayer(context, metadata: requested, unifiedTitle: title));
+    await tester.pump();
     gate.complete();
     await tester.pump();
+    await tester.pump();
+    expect(spy.pushed, hasLength(1));
     expect(playerOf(context, spy).metadata.viewOffsetMs, 0);
+  });
+
+  testWidgets('no episodes from the chosen server after Keep waiting: it asks again, no other server starts', (
+    tester,
+  ) async {
+    final gate = Completer<void>();
+    final (context, spy, title) = await pumpHost(tester, chosenListGate: gate);
+    unawaited(navigateToVideoPlayer(context, metadata: requested, unifiedTitle: title));
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Keep waiting'));
+    await tester.pumpAndSettle();
+    expect(find.text(t.notices.serverSilentTitle), findsNothing);
+
+    // The list has a ceiling of fifteen seconds.
+    await tester.pump(const Duration(seconds: 15));
+    await tester.pumpAndSettle();
+    expect(find.text(t.notices.serverSilentTitle), findsOneWidget);
+    expect(spy.pushed.where((route) => route.settings.name == kVideoPlayerRouteName), isEmpty);
+
+    gate.complete();
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text(t.notices.serverSilentTitle), findsNothing);
+    expect(playerOf(context, spy).metadata.serverId, 'chosen');
+  });
+
+  testWidgets('the five seconds are those of the start, not of each request', (tester) async {
+    final gate = Completer<void>();
+    final position = Completer<MediaItem>();
+    final (context, spy, title) = await pumpHost(
+      tester,
+      chosenListGate: gate,
+      freshOnChosen: _episode('chosen', viewOffsetMs: 900000).copyWith(serverId: 'chosen'),
+      freshGate: position.future,
+    );
+    unawaited(navigateToVideoPlayer(context, metadata: requested, unifiedTitle: title));
+    await tester.pump(const Duration(seconds: 3));
+    gate.complete();
+    await tester.pump(const Duration(milliseconds: 1900));
+    expect(find.text(t.notices.serverSilentTitle), findsNothing);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+    expect(find.text(t.notices.serverSilentTitle), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'Keep waiting'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 20));
+    expect(find.text(t.notices.serverSilentTitle), findsNothing, reason: 'the second request brings no second one');
+    position.complete(_episode('chosen', viewOffsetMs: 900000).copyWith(serverId: 'chosen'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(playerOf(context, spy).metadata.viewOffsetMs, 900000);
   });
 
   testWidgets('a start that gave way frees its title at once, also while its server is silent', (tester) async {

@@ -315,7 +315,7 @@ void main() {
       await cacheDb.close();
     });
 
-    final question = find.text('The server isn\'t responding');
+    final question = find.text('The server hasn\'t responded yet');
 
     for (final backend in _servers.entries) {
       for (final fault in _Fault.values) {

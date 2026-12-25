@@ -136,7 +136,7 @@ void main() {
 
     client.setOfflineMode(false);
     server.unreachable = true;
-    expect(await freshClient.fetchFreshItem('movie_1'), isNull);
+    await expectLater(freshClient.fetchFreshItem('movie_1'), throwsStateError, reason: 'silence is not "no position"');
     expect(
       (await client.cache.getMetadata(cacheScope, 'movie_1'))?.viewOffsetMs,
       _serverPosition,

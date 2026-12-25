@@ -149,8 +149,12 @@ Future<bool?> navigateToVideoPlayer(
   // [metadata], and a server may answer under another id, so the guard is
   // taken and given back under this one.
   final requested = metadata;
-  // A start that names its own place is another request than one that resumes.
-  final intent = resolveWatchState ? 'resume' : 'at ${startPosition?.inMilliseconds ?? 0} $handoffId';
+  // A start that names its own place is another request than one that resumes,
+  // and so is one that names its version by source alone.
+  final intent = [
+    resolveWatchState ? 'resume' : 'at ${startPosition?.inMilliseconds ?? 0} $handoffId',
+    if (selectedMediaIndex == null) ?selectedMediaSourceId,
+  ].join(' ');
   var markedInFlight = false;
   if (!usePushReplacement) {
     markedInFlight = _videoPlayerNavigationInFlightGuard.tryStart(
