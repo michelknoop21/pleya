@@ -25,6 +25,7 @@ import 'package:pleya/providers/multi_server_provider.dart';
 import 'package:pleya/services/api_cache.dart';
 import 'package:pleya/connection/connection.dart';
 import 'package:pleya/services/data_aggregation_service.dart';
+import 'package:pleya/services/discover_snapshot.dart';
 import 'package:pleya/services/local_folder_client.dart';
 import 'package:pleya/services/plex_api_cache.dart';
 import 'package:pleya/services/multi_server_manager.dart';
@@ -126,6 +127,19 @@ class _SlowSaveHiddenLibraries extends HiddenLibrariesProvider {
 
   void changeWithoutTelling(Set<String> keys) => _keys = keys;
   void tell() => notifyListeners();
+}
+
+/// Knows its keys only once [read] completes.
+class _LateHiddenLibraries extends HiddenLibrariesProvider {
+  _LateHiddenLibraries(this._stored);
+  final Set<String> _stored;
+  final read = Completer<void>();
+
+  @override
+  Set<String> get hiddenLibraryKeys => read.isCompleted ? _stored : const {};
+
+  @override
+  Future<void> ensureInitialized() => read.future;
 }
 
 /// Counts how often the feed asks for personalized rows and what the imported
@@ -243,6 +257,7 @@ class _FakeClient implements MediaServerClient {
   final List<String> fetchedIds = [];
   List<MediaItem> recentlyWatched = const [];
   List<MediaItem> recentlyAddedShows = const [];
+  List<MediaLibrary> libraries = const [];
   Map<String, List<MediaHub>> relatedByItem = const {};
   Set<String> relatedFailsFor = const {};
   final List<String> relatedFetchedIds = [];
@@ -283,7 +298,7 @@ class _FakeClient implements MediaServerClient {
   // Catalogue calls the candidate pool and the latest-shows row make; empty so
   // the test output carries no NoSuchMethodError noise.
   @override
-  Future<List<MediaLibrary>> fetchLibraries() async => const [];
+  Future<List<MediaLibrary>> fetchLibraries() async => libraries;
 
   @override
   Future<List<MediaItem>> fetchRecentlyAdded({int limit = 50}) async => const [];
@@ -974,6 +989,174 @@ void main() {
     expect(provider.loadGeneration, initial + 1);
   });
 
+  group('the saved Home (A-02)', () {
+    late AppDatabase db;
+    late bool current;
+    setUp(() {
+      db = AppDatabase.forTesting(NativeDatabase.memory());
+      PlexApiCache.initialize(db);
+      current = true;
+    });
+    tearDown(() => db.close());
+
+    MediaItem film(String id, String? libraryId) => _item(id, kind: MediaKind.movie).copyWith(libraryId: libraryId);
+    MediaLibrary library(String id) =>
+        MediaLibrary(id: id, backend: MediaBackend.plex, title: id, kind: MediaKind.movie, serverId: 'server_1');
+
+    /// What a profile saved the last time: a film from each library, in each place.
+    Future<void> saved(String profileId, {String tag = ''}) => DiscoverSnapshotStore(profileId).save(
+      DiscoverSnapshot(
+        onDeck: [film('deck-main$tag', 'main'), film('deck-kids$tag', 'kids')],
+        hubs: [
+          _hub('hub', items: [film('hub-main$tag', 'main'), film('hub-kids$tag', 'kids')]),
+          _hub('kids-hub', items: [film('hub2-kids$tag', 'kids')]),
+        ],
+        latestMovies: [film('new-main$tag', 'main'), film('new-kids$tag', 'kids')],
+        libraries: [library('main'), library('kids')],
+      ),
+    );
+
+    DiscoverProvider open(String? profileId, {HiddenLibrariesProvider? hidden}) {
+      final p = DiscoverProvider(
+        multiServer,
+        hidden ?? hiddenLibraries,
+        libraries,
+        isProfileBinding: () => isBinding,
+        snapshots: profileId == null ? null : DiscoverSnapshotStore(profileId),
+        isCurrentProfile: () => current,
+      );
+      addTearDown(() {
+        if (!p.isDisposed) p.dispose();
+      });
+      return p;
+    }
+
+    Set<String> shown(DiscoverProvider p) => {
+      for (final i in p.onDeck) i.id,
+      for (final h in p.hubs)
+        for (final i in h.items) i.id,
+      for (final i in p.latestMovies) i.id,
+    };
+
+    /// Everything [p] ever showed during [run].
+    Future<Set<String>> everShown(DiscoverProvider p, Future<void> Function() run) async {
+      final all = <String>{};
+      p.addListener(() => all.addAll(shown(p)));
+      await run();
+      await pumpEventQueue();
+      return all;
+    }
+
+    const everything = {'deck-main', 'deck-kids', 'hub-main', 'hub-kids', 'hub2-kids', 'new-main', 'new-kids'};
+    const onlyMain = {'deck-main', 'hub-main', 'new-main'};
+
+    test('comes back for the profile that saved it, and for no other', () async {
+      await saved('p1');
+      aggregation.onDeckResult = () => throw StateError('offline');
+
+      final other = open('p2');
+      expect(await everShown(other, other.load), isEmpty);
+      final nobody = open(null);
+      expect(await everShown(nobody, nobody.load), isEmpty);
+      final own = open('p1');
+      expect(await everShown(own, own.load), everything);
+    });
+
+    test('a load saves under its own profile, with the libraries it knew', () async {
+      client.libraries = [library('main')];
+      libraries.initialize(aggregation);
+      await libraries.refresh();
+      aggregation.onDeckResult = () => [film('a', 'main')];
+      final p = open('p1');
+      await p.load();
+      await pumpEventQueue();
+      final own = (await DiscoverSnapshotStore('p1').load())!;
+      expect(own.onDeck.single.id, 'a');
+      expect(own.libraries.single.globalKey, 'server_1:main');
+      expect(await DiscoverSnapshotStore('p2').load(), isNull);
+      final nobody = open(null);
+      await nobody.load();
+    });
+
+    test('a library hidden since then is left out from the first frame on', () async {
+      await saved('p1');
+      aggregation.onDeckResult = () => throw StateError('offline');
+      final hidden = HiddenLibrariesProvider(profileId: 'p1');
+      addTearDown(hidden.dispose);
+      await hidden.hideLibrary('server_1:kids');
+      final p = open('p1', hidden: hidden);
+      expect(await everShown(p, p.load), onlyMain);
+      expect(p.hubs.map((h) => h.id), ['hub'], reason: 'a row without titles goes');
+    });
+
+    test('the choice is read before anything is shown', () async {
+      await saved('p1');
+      aggregation.onDeckResult = () => throw StateError('offline');
+      final hidden = _LateHiddenLibraries({'server_1:kids'});
+      addTearDown(hidden.dispose);
+      final p = open('p1', hidden: hidden);
+      final all = <String>{};
+      p.addListener(() => all.addAll(shown(p)));
+      final load = p.load();
+      await pumpEventQueue();
+      expect(all, isEmpty, reason: 'not read yet');
+      hidden.read.complete();
+      await load;
+      expect(all, onlyMain);
+    });
+
+    test('hiding a library while the saved rows are up takes it out, also when the refresh fails', () async {
+      await saved('p1');
+      aggregation.onDeckResult = () => throw StateError('offline');
+      final p = open('p1');
+      await p.load();
+      expect(shown(p), everything);
+
+      await hiddenLibraries.hideLibrary('server_1:kids');
+      expect(shown(p), onlyMain);
+      await pumpEventQueue();
+      expect(shown(p), onlyMain);
+    });
+
+    test('rows the network brought are not judged by the saved list', () async {
+      await saved('p1');
+      aggregation.onDeckResult = () => [film('fresh', 'unlisted')];
+      aggregation.hubsResult = () => [
+        _hub('fresh-hub', items: [film('fresh-2', 'unlisted')]),
+      ];
+      final p = open('p1');
+      await p.load();
+      aggregation.onDeckResult = () => throw StateError('offline');
+      await hiddenLibraries.hideLibrary('server_1:kids');
+      await pumpEventQueue();
+      expect(shown(p), {'fresh', 'fresh-2'});
+    });
+
+    test('a switch while the saved Home is read shows none of it', () async {
+      await saved('p1');
+      final gone = open('p1');
+      final load = gone.load();
+      gone.dispose();
+      await load;
+      expect(shown(gone), isEmpty);
+
+      current = false;
+      aggregation.onDeckResult = () => throw StateError('offline');
+      final outlived = open('p1');
+      expect(await everShown(outlived, outlived.load), isEmpty);
+    });
+
+    test('a load that ends after the switch does not overwrite what the profile saved', () async {
+      await saved('p1');
+      aggregation.onDeckResult = () => [film('of-the-next-profile', 'x')];
+      final p = open('p1');
+      aggregation.onDeckGate = () async => current = false;
+      await p.load();
+      await pumpEventQueue();
+      expect((await DiscoverSnapshotStore('p1').load())!.onDeck.first.id, 'deck-main');
+    });
+  });
+
   group('imported history refresh', () {
     Future<DiscoverProvider> loadWith(_FakeRecommendationService service) async {
       final p = DiscoverProvider(
@@ -1206,6 +1389,29 @@ void main() {
 
       expect(p.hubs.any((h) => h.id == 'home.toppicks'), isFalse);
       expect(aggregation.onDeckCalls, calls + 1, reason: 'the choice still gets its own pass');
+    });
+
+    test('hiding a library and showing it again at once brings the rows back', () async {
+      final service = _FakeRecommendationService()
+        ..rows = [
+          _hub('home.toppicks', items: [movie('x')]),
+        ];
+      final p = await loadWith(service, [client]);
+      addTearDown(p.dispose);
+      await pumpEventQueue();
+      expect(p.hubs.any((h) => h.id == 'home.toppicks'), isTrue);
+
+      final calls = aggregation.onDeckCalls;
+      await hiddenLibraries.hideLibrary('server_1:lib-1');
+      expect(p.hubs.any((h) => h.id == 'home.toppicks'), isFalse);
+      await pumpEventQueue();
+      service.rows = [
+        _hub('home.toppicks', items: [movie('y')]),
+      ];
+      await hiddenLibraries.unhideLibrary('server_1:lib-1');
+      await pumpEventQueue();
+      expect(aggregation.onDeckCalls, calls + 2, reason: 'both choices get a pass');
+      expect(p.hubs.firstWhere((h) => h.id == 'home.toppicks').items.single.id, 'y');
     });
 
     test('a seed on a server without related hubs takes no slot and costs no fetch', () async {

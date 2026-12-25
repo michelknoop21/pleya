@@ -1,8 +1,14 @@
+import 'dart:io';
+
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pleya/database/app_database.dart';
 import 'package:pleya/media/media_backend.dart';
 import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
 import 'package:pleya/screens/profile/profile_delete_flow.dart';
+import 'package:pleya/services/discover_snapshot.dart';
+import 'package:pleya/services/plex_api_cache.dart';
 import 'package:pleya/services/preferences/preference_sync_policy.dart';
 import 'package:pleya/services/search_recency_store.dart';
 import 'package:pleya/services/search_recents.dart';
@@ -112,6 +118,27 @@ void main() {
 
     expect(SearchRecencyStore.readHistory(), isEmpty);
     expect(readSearchRecents(), isEmpty);
+  });
+
+  test('the profile delete flow takes the saved Home along, and only its own', () async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    PlexApiCache.initialize(db);
+    addTearDown(db.close);
+    DiscoverSnapshot home(String id) => DiscoverSnapshot(onDeck: [movie(id)], hubs: const [], latestMovies: const []);
+    await DiscoverSnapshotStore('child').save(home('m1'));
+    await DiscoverSnapshotStore('parent').save(home('m2'));
+
+    await clearProfileScopedStores(storage, 'child');
+
+    expect(await DiscoverSnapshotStore('child').load(), isNull);
+    expect((await DiscoverSnapshotStore('parent').load())!.onDeck.single.id, 'm2');
+  });
+
+  test('signing out clears the saved Home of every profile', () {
+    // Signing out needs the whole app around it; what it calls is tested in
+    // discover_snapshot_test.dart.
+    final flow = File('lib/services/account_ui_actions.dart').readAsStringSync();
+    expect(flow, contains('await DiscoverSnapshotStore.deleteAll();'));
   });
 
   test('the sync policy keeps both lists on the device and out of exports', () {

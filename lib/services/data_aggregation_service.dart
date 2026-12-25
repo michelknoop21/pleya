@@ -20,6 +20,7 @@ import '../utils/media_server_timeouts.dart';
 import '../utils/global_key_utils.dart';
 import '../utils/search_relevance.dart';
 import 'multi_server_manager.dart';
+import 'recommendations/library_visibility.dart';
 
 typedef OnDeckAggregationResult = ({List<MediaItem> items, Set<String> succeededServerIds});
 typedef HubAggregationResult = ({List<MediaHub> hubs, Set<String> succeededServerIds});
@@ -188,6 +189,12 @@ class DataAggregationService {
     return (items: items, succeededServerIds: succeededServerIds);
   }
 
+  /// The recommendation rows' own test, for the two lists below: they ask a
+  /// server for its newest titles as a whole, and not every backend says which
+  /// library those are in.
+  Future<ProfileLibraryFilter> _visibleTitles(Iterable<MediaServerClient> clients, Set<String>? hiddenLibraryKeys) =>
+      ProfileLibraryListings().filter(clients, () async => hiddenLibraryKeys ?? const {});
+
   /// Newest *released* movies across all servers, for the home hero.
   ///
   /// [fetchRecentlyAdded] only supplies the candidate pool; selection and
@@ -207,6 +214,7 @@ class DataAggregationService {
       return (items: const <MediaItem>[], succeededServerIds: const <String>{});
     }
 
+    final visible = _visibleTitles(clients.values, hiddenLibraryKeys);
     final futures = clients.entries.map((entry) async {
       try {
         // ponytail: 100 = candidate pool, not the output cap.
@@ -225,8 +233,7 @@ class DataAggregationService {
 
     var candidates = results.expand((result) => result.items).toList();
 
-    // Filter out items from hidden libraries.
-    candidates = filterHiddenLibraryItems(candidates, hiddenLibraryKeys);
+    candidates = candidates.where((await visible).admits).toList();
 
     // Hard films-only: no series, no series fallback.
     candidates = candidates.where((item) => item.kind == MediaKind.movie).toList();
@@ -280,6 +287,7 @@ class DataAggregationService {
       return (items: const <MediaItem>[], succeededServerIds: const <String>{});
     }
 
+    final visible = _visibleTitles(clients.values, hiddenLibraryKeys);
     final results = await Future.wait(
       clients.entries.map((entry) async {
         try {
@@ -298,7 +306,7 @@ class DataAggregationService {
 
     var candidates = results.expand((result) => result.items).toList();
 
-    candidates = filterHiddenLibraryItems(candidates, hiddenLibraryKeys);
+    candidates = candidates.where((await visible).admits).toList();
 
     // Defensive: a backend that ignores the series-level filter must not leak
     // episodes into a shows row.

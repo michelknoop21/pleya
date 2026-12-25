@@ -20,7 +20,10 @@ import 'package:pleya/services/data_aggregation_service.dart';
 import 'package:pleya/services/jellyfin_client.dart';
 import 'package:pleya/services/multi_server_manager.dart';
 import 'package:pleya/services/plex_api_cache.dart';
+import 'package:pleya/services/pleya_server_client.dart';
 import 'package:pleya/services/plex_client.dart';
+
+import '../pleya_server/pleya_fake_server.dart';
 
 JellyfinConnection _conn() => _connFor(serverId: 'srv-1', baseUrl: 'https://jf.example.com');
 
@@ -954,6 +957,144 @@ void main() {
 
       expect(result.items.map((item) => item.id), ['show-new', 'show-old', 'jf-show']);
       expect(result.items.every((item) => item.kind == MediaKind.show), isTrue);
+    });
+
+    group('newest films and series with a library the profile hides (A-02)', () {
+      JellyfinClient jellyfin({String kidsType = 'movies', List<Uri>? asked}) {
+        final client = JellyfinClient.forTesting(
+          connection: _conn(),
+          httpClient: MockClient((req) async {
+            asked?.add(req.url);
+            if (req.url.path == '/Users/user-1/Views') {
+              return _json({
+                'Items': [
+                  {'Id': 'main', 'Name': 'main', 'Type': 'CollectionFolder', 'CollectionType': 'movies'},
+                  {'Id': 'kids', 'Name': 'kids', 'Type': 'CollectionFolder', 'CollectionType': kidsType},
+                ],
+              });
+            }
+            if (req.url.path == '/Users/user-1/Items/Latest') {
+              // The parent is a folder on disk, not the library.
+              Map<String, Object?> title(String id, String type) => {
+                'Id': id,
+                'Type': type,
+                'Name': id,
+                'ParentId': 'folder-$id',
+                'PremiereDate': '2026-12-01T00:00:00Z',
+              };
+              return _json([title('film', 'Movie'), title('series', 'Series')]);
+            }
+            return http.Response('unexpected request', 500);
+          }),
+        );
+        addTearDown(client.close);
+        manager.debugRegisterClientForTesting(client);
+        service = DataAggregationService(manager, now: () => DateTime(2026, 12, 25));
+        return client;
+      }
+
+      Future<List<String>> films(Set<String> hidden) async => [
+        for (final i in (await service.getLatestMoviesFromAllServers(hiddenLibraryKeys: hidden)).items) i.id,
+      ];
+      Future<List<String>> series(Set<String> hidden) async => [
+        for (final i in (await service.getLatestShowsFromAllServers(hiddenLibraryKeys: hidden)).items) i.id,
+      ];
+
+      test('Jellyfin: a title that cannot be placed stays out while titles are hidden', () async {
+        jellyfin();
+        expect(await films({}), ['film']);
+        expect(await series({}), ['series']);
+        expect(await films({'srv-1:kids'}), isEmpty);
+        expect(await series({'srv-1:kids'}), isEmpty);
+        expect(await films({'elsewhere:kids'}), ['film']);
+        expect(await series({'elsewhere:kids'}), ['series']);
+      });
+
+      test('Jellyfin: hiding a music library costs both lists nothing', () async {
+        jellyfin(kidsType: 'music');
+        expect(await films({'srv-1:kids'}), ['film']);
+        expect(await series({'srv-1:kids'}), ['series']);
+      });
+
+      test('the libraries are only listed where one is hidden', () async {
+        final asked = <Uri>[];
+        jellyfin(asked: asked);
+        await films({'elsewhere:kids'});
+        await series({});
+        expect(asked.where((u) => u.path.endsWith('/Views')), isEmpty);
+      });
+
+      test('Pleya Server names no library for its newest titles', () async {
+        final fake = PleyaFakeServer();
+        fake.addLibrary(id: 'main', title: 'Main', kind: 'shows');
+        fake.addLibrary(id: 'kids', title: 'Kids', kind: 'shows');
+        fake.addItem(id: 'a', kind: 'show', title: 'A', libraryId: 'main');
+        fake.addItem(id: 'b', kind: 'show', title: 'B', libraryId: 'kids');
+        fake.hubs['recently_added']!.addAll(['a', 'b']);
+        final client = PleyaServerClient.create(
+          PleyaServerConnection(
+            id: 'pleyaServer.ps',
+            baseUrl: 'http://ps.lan:8832',
+            serverId: 'ps',
+            serverName: 'ps',
+            userName: 'user',
+            refreshToken: 'rt-1',
+            createdAt: DateTime.utc(2026, 8, 19),
+          ),
+          httpClientFactory: fake.asHttpClient,
+        );
+        addTearDown(client.close);
+        manager.debugRegisterClientForTesting(client);
+
+        expect(await series({}), unorderedEquals(['a', 'b']));
+        expect(await series({'ps:kids'}), isEmpty);
+        expect(await series({'srv-1:kids'}), unorderedEquals(['a', 'b']));
+      });
+
+      test('Plex: only the hidden library goes, the copy elsewhere stays', () async {
+        final client = PlexClient.forTesting(
+          config: PlexConfig(
+            baseUrl: 'https://plex.example.com',
+            token: 'token',
+            clientIdentifier: 'client-id',
+            product: 'Pleya',
+            version: 'test',
+          ),
+          serverId: ServerId('plex-1'),
+          serverName: 'Plex',
+          httpClient: MockClient((req) async {
+            Map<String, Object?> title(String id, int section) => {
+              'ratingKey': id,
+              'type': req.url.path == '/library/all' ? 'show' : 'movie',
+              'title': id,
+              'guid': 'plex://same',
+              'librarySectionID': section,
+              'originallyAvailableAt': '2026-12-01',
+            };
+            return switch (req.url.path) {
+              '/library/recentlyAdded' || '/library/all' => _json({
+                'MediaContainer': {
+                  'Metadata': [title('in-kids', 2), title('in-main', 1)],
+                },
+              }),
+              '/library/sections' => _json({
+                'MediaContainer': {
+                  'Directory': [
+                    {'key': '1', 'type': 'movie', 'title': 'Main'},
+                    {'key': '2', 'type': 'movie', 'title': 'Kids'},
+                  ],
+                },
+              }),
+              _ => http.Response('unexpected request', 500),
+            };
+          }),
+        );
+        addTearDown(client.close);
+        manager.debugRegisterClientForTesting(client);
+        service = DataAggregationService(manager, now: () => DateTime(2026, 12, 25));
+        expect(await films({'plex-1:2'}), ['in-main']);
+        expect(await series({'plex-1:2'}), ['in-main']);
+      });
     });
 
     test('per-library hubs skip playback rows and fetch in bounded batches', () async {

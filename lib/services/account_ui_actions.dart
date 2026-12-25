@@ -16,6 +16,7 @@ import '../providers/user_profile_provider.dart';
 import '../screens/auth_screen.dart';
 import '../screens/profile/profile_switch_screen.dart';
 import '../utils/dialogs.dart';
+import 'discover_snapshot.dart';
 import 'pleya_push_notifications.dart';
 import 'storage_service.dart';
 
@@ -143,6 +144,7 @@ class AccountUiActions {
     final storage = await StorageService.getInstance();
     await storage.clearActiveProfileId();
     await storage.clearAllProfileLastUsed();
+    await DiscoverSnapshotStore.deleteAll();
     await hiddenLibrariesProvider.refresh();
     playbackStateProvider.clearShuffle();
 

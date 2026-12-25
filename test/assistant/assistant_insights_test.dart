@@ -24,6 +24,7 @@ import 'package:pleya/services/jellyfin_client.dart';
 import 'package:pleya/media/server_administration.dart';
 import 'package:pleya/models/plex/plex_config.dart';
 import 'package:pleya/services/multi_server_manager.dart';
+import 'package:pleya/services/recommendations/candidate_pool.dart';
 import 'package:pleya/services/plex_api_cache.dart';
 import 'package:pleya/services/plex_auth_service.dart';
 import 'package:pleya/services/plex_client.dart';
@@ -291,6 +292,8 @@ Future<AssistantToolContext> _plexCtx({
   CurrentUserContext currentUser = CurrentUserContext.empty,
   bool personal = false,
   bool Function(ServerId)? canReadPersonalHistory,
+  Set<String> hiddenLibraries = const {},
+  Map<String, Map<String, Object?>> items = const {},
 }) async {
   final db = AppDatabase.forTesting(NativeDatabase.memory());
   PlexApiCache.initialize(db);
@@ -328,6 +331,15 @@ Future<AssistantToolContext> _plexCtx({
             {'id': 7, 'name': 'Sam'},
           ],
         },
+        '/library/sections' => {
+          'Directory': [
+            {'key': '1', 'type': 'movie', 'title': 'Main'},
+            {'key': '2', 'type': 'movie', 'title': 'Kids'},
+          ],
+        },
+        final path when items[path.split('/').last] != null => {
+          'Metadata': [items[path.split('/').last]],
+        },
         _ => <String, Object?>{},
       };
       return http.Response(
@@ -360,6 +372,7 @@ Future<AssistantToolContext> _plexCtx({
             everSeen: () async => {},
             taste: () async => AffinityVector.empty,
             picks: (_) async => [],
+            libraryFilter: CandidatePool(hiddenLibraryKeys: () async => hiddenLibraries).libraryFilter,
           )
         : null,
     insights: AssistantInsightServices(
@@ -1437,6 +1450,53 @@ void main() {
       expect(calls.single['after'], isNotNull);
       expect(jsonEncode(result.data), isNot(contains('Private other title')));
       expect(jsonEncode(result.data), isNot(contains('Unknown account title')));
+    });
+
+    test('my_watching leaves out Tautulli titles from a library the profile hides', () async {
+      Map<String, Object?> film(int key, int section) => {
+        'ratingKey': '$key',
+        'type': 'movie',
+        'title': 'Film $key',
+        'librarySectionID': section,
+      };
+      final tautulli = _tautulli(
+        [],
+        (_) => {
+          'data': [
+            for (final key in [11, 12, 13])
+              {'user_id': 5, 'media_type': 'movie', 'full_title': 'Film $key', 'rating_key': key},
+            {'user_id': 5, 'media_type': 'movie', 'full_title': 'No key'},
+          ],
+        },
+      );
+      final me = CurrentUserContext.build(const [
+        AssistantSelfSource(serverId: 'plex-1', backend: MediaBackend.plex, plexTvAccountId: 5),
+      ]);
+      Future<(List<Object?>, Object?, List<String>)> ask(Set<String> hidden) async {
+        final paths = <String>[];
+        final ctx = await _plexCtx(
+          tautulli: tautulli,
+          currentUser: me,
+          personal: true,
+          hiddenLibraries: hidden,
+          paths: paths,
+          // 13 is no longer on the server.
+          items: {'11': film(11, 1), '12': film(12, 2)},
+        );
+        final result = await _tool('my_watching').run(ctx, null, {}) as AssistantToolResult;
+        final source = (result.data['server_history'] as List).single as Map;
+        expect(source['status'], 'ok');
+        return ([for (final t in source['titles'] as List) (t as Map)['title']], source['partial'], paths);
+      }
+
+      final (all, allPartial, asked) = await ask({'elsewhere:2'});
+      expect(all, ['Film 11', 'Film 12', 'Film 13', 'No key']);
+      expect(allPartial, isFalse);
+      expect(asked.where((p) => p.startsWith('/library')), isEmpty, reason: 'nothing hidden here, nothing asked');
+
+      final (some, somePartial, _) = await ask({'plex-1:2'});
+      expect(some, ['Film 11']);
+      expect(somePartial, isTrue);
     });
 
     test('my_watching applies kind and reports truncation and unsupported age filters', () async {

@@ -176,7 +176,12 @@ extension _MediaDetailTvSections on _MediaDetailScreenState {
 
   Future<void> _openTvDetailHub(MediaHub hub) async {
     SelectKeyUpSuppressor.suppressSelectUntilKeyUp();
-    await Navigator.push(context, MaterialPageRoute(builder: (_) => HubDetailScreen(hub: hub)));
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => HubDetailScreen(hub: hub, loadItems: _relatedHubLoader(hub)),
+      ),
+    );
   }
 
   TvDetailSection _tvDetailCastSection(MediaItem metadata, List<MediaRole> roles) {

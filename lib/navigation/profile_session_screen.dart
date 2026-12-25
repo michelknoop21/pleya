@@ -57,6 +57,7 @@ import '../services/livetv/plex_favorite_channels_service.dart';
 import '../services/memory/memory_service.dart';
 import '../services/recommendations/interaction_recorder.dart';
 import '../services/recommendations/jellyfin_history_importer.dart';
+import '../services/discover_snapshot.dart';
 import '../services/recommendations/personalized_rows_builder.dart';
 import '../services/recommendations/recommendation_service.dart';
 import '../services/recommendations/tautulli_history_importer.dart';
@@ -518,6 +519,8 @@ class _ProfileSessionScreenState extends State<ProfileSessionScreen> {
                     context.read<HiddenLibrariesProvider>(),
                     context.read<LibrariesProvider>(),
                     isProfileBinding: () => activeProfile.isBinding,
+                    snapshots: activeId == null ? null : DiscoverSnapshotStore(activeId),
+                    isCurrentProfile: () => activeProfile.activeId == activeId,
                     recommendations: activeId == null ? null : context.read<RecommendationService>(),
                     hiddenContinueWatching: context.read<ContinueWatchingHiddenProvider>(),
                     pendingContinueWatchingRemovalKeys: context

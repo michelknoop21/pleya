@@ -1,9 +1,12 @@
 import 'package:flutter/foundation.dart' show setEquals;
 
 import '../../media/ids.dart';
+import '../../media/media_hub.dart';
 import '../../media/media_item.dart';
 import '../../media/media_kind.dart';
 import '../../media/media_library.dart';
+import '../../media/media_server_client.dart';
+import '../../utils/app_logger.dart';
 import '../../utils/global_key_utils.dart';
 import '../unified_catalog/source_cursor.dart' show isCatalogLibraryVisible;
 
@@ -22,6 +25,53 @@ bool isLibraryVisibleOn(String serverId, MediaLibrary library, Set<String> hidde
   library,
   hiddenForProfile: hiddenKeys.contains(buildGlobalKey(ServerId(serverId), library.id)),
 );
+
+/// The library lists behind a [ProfileLibraryFilter], fetched only where the
+/// profile hides something.
+class ProfileLibraryListings {
+  final Map<String, LibraryListing> _byServer = {};
+
+  /// An empty answer is not kept: an offline server gives one too, and it
+  /// would vouch for every hidden library being gone.
+  Future<List<MediaLibrary>> fetch(MediaServerClient client, Set<String> hidden) async {
+    final libraries = await client.fetchLibraries();
+    if (libraries.isNotEmpty) _byServer[client.serverId.toString()] = (libraries: libraries, hiddenKeys: hidden);
+    return libraries;
+  }
+
+  /// The filter for titles of [clients]. Lists a server's libraries only when
+  /// the profile hides one there and the list at hand is older than that
+  /// choice. [hiddenKeys] is asked again afterwards: a library may be hidden
+  /// while the lists load.
+  Future<ProfileLibraryFilter> filter(
+    Iterable<MediaServerClient> clients,
+    Future<Set<String>> Function() hiddenKeys,
+  ) async {
+    final hidden = await hiddenKeys();
+    await Future.wait([
+      for (final client in clients)
+        if (hiddenKeysOf(client.serverId.toString(), hidden) case final own
+            when own.isNotEmpty && !setEquals(_byServer[client.serverId.toString()]?.hiddenKeys, own))
+          fetch(client, own).then<void>(
+            (_) {},
+            onError: (Object e, StackTrace s) {
+              appLogger.w(
+                'ProfileLibraryListings: fetchLibraries failed for ${client.serverId}',
+                error: e,
+                stackTrace: s,
+              );
+            },
+          ),
+    ]);
+    return current(await hiddenKeys());
+  }
+
+  /// The filter over the lists at hand, without fetching any.
+  ProfileLibraryFilter current(Set<String> hiddenKeys) =>
+      ProfileLibraryFilter(hiddenKeys: hiddenKeys, listings: _byServer);
+
+  void invalidate([ServerId? serverId]) => serverId == null ? _byServer.clear() : _byServer.remove(serverId.toString());
+}
 
 /// Whether a recommendation row may show [MediaItem]s to this profile.
 ///
@@ -45,6 +95,16 @@ class ProfileLibraryFilter {
     if (serverId == null) return false;
     return _byServer.putIfAbsent(serverId, () => _serverTest(serverId))(item);
   }
+
+  /// [hubs] with only the admitted titles; a hub left without any is dropped.
+  List<MediaHub> admittedHubs(List<MediaHub> hubs) => [
+    for (final hub in hubs)
+      if (hub.items.where(admits).toList() case final items)
+        if (items.length == hub.items.length)
+          hub
+        else if (items.isNotEmpty)
+          hub.copyWith(items: items, size: items.length),
+  ];
 
   static bool _canHoldTitles(MediaLibrary library) =>
       !library.neverHoldsTitles &&
