@@ -143,26 +143,32 @@ class _ConfirmDialog extends StatelessWidget {
   }
 }
 
-/// Shows a non-dismissible loading-spinner dialog. Caller is responsible for
-/// closing it via `Navigator.pop(context)` when the work completes.
+/// Shows a non-dismissible loading-spinner dialog on the root navigator, so it
+/// outlives the profile session. Returns what closes it: exactly this dialog,
+/// whatever came on top of it since.
 ///
-/// Prefer [showCancellableLoadingDialog]: it owns its own route, always cleans
-/// up, and gives the user a focusable way out.
-void showLoadingDialog(BuildContext context) {
-  showScopedDialog<void>(
+/// Prefer [showCancellableLoadingDialog]: it always cleans up and gives the user
+/// a focusable way out.
+VoidCallback showLoadingDialog(BuildContext context) {
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final route = DialogRoute<void>(
     context: context,
     barrierDismissible: false,
+    themes: InheritedTheme.capture(from: context, to: navigator.context),
     builder: (_) => const Center(child: CircularProgressIndicator()),
   );
+  unawaited(navigator.push(route));
+  return () {
+    if (route.isActive) navigator.removeRoute(route);
+  };
 }
 
 /// Runs [task] behind a blocking spinner that the user can always escape from.
 ///
-/// Unlike [showLoadingDialog] this holds on to its own [Route] and removes
-/// exactly that route when it is done — so a dialog pushed on top of it can no
-/// longer turn the close into a silent no-op, and it can never pop somebody
-/// else's route. It also always ends: on cancel (focusable button or BACK), on
-/// [timeout], or when [task] settles.
+/// Holds on to its own [Route] and removes exactly that route when it is done —
+/// so a dialog pushed on top of it can no longer turn the close into a silent
+/// no-op, and it can never pop somebody else's route. It also always ends: on
+/// cancel (focusable button or BACK), on [timeout], or when [task] settles.
 ///
 /// Returns the task's value, or `null` when the user cancelled or the timeout
 /// fired. Errors from [task] are rethrown after the dialog is closed, so
