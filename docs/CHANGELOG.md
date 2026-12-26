@@ -15,6 +15,17 @@ Roadmap A-26, PR #850.
 - Unified impact: alleen Jellyfin en Emby. Plex en Pleya Server krijgen dezelfde vraag als voorheen. Geen protocol- of
   serverwijziging. Geen simulator- of toestelbewijs.
 
+## [2026-12-26] Inloggen op Pleya Server blijft bezig tot het scherm sluit
+
+Roadmap A-09, PR #852.
+
+- Hersteld: na een geslaagde login was Inloggen weer actief terwijl de servernaam nog werd opgehaald. Een tweede druk
+  gaf een tweede sessie op de server. Het scherm blijft nu bezig tot het sluit.
+- Gaat het bewaren daarna mis, dan staat er een algemene melding en is Inloggen weer actief.
+- Het laadteken staat nu in de knop zelf, en de knoppen hebben een icoon, zoals op het scherm voor Jellyfin.
+- Unified impact: alleen Pleya Server; bij Jellyfin was dit al zo. Geen protocol- of serverwijziging. Geen
+  simulator- of toestelbewijs.
+
 ## [2026-12-26] Pleya Server toevoegen: de knoppen werken ook met een vinger of muis
 
 Roadmap A-09.
