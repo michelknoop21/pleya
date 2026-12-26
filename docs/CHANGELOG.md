@@ -43,6 +43,43 @@ Roadmap E-02, feitelijk deel.
   publieke release, in [Licentiefeiten](reports/2026-12-26-licentiefeiten.md).
 - Unified impact: geen.
 
+## [2026-12-26] Profielen met pincode: beheren na de pincode, en ook offline te openen
+
+Roadmap A-02 stap 1, PR #835, DEC-234 (profielpoort).
+
+- **Gewijzigd gedrag:** een profiel met pincode wijzigen of wissen, en zijn verbindingen aanpassen, vraagt eerst de
+  pincode. Een Plex-account afmelden vraagt de pincode van de beheerder, als die er een heeft.
+- **Nieuw:** na één goede invoer online is een Plex-profiel met pincode ook zonder internet met die pincode te openen.
+- **Nieuw:** vraagt Plex om opnieuw in te loggen, dan kan dat op hetzelfde account ook vanuit de profielkiezer. Daar is
+  geen pincode voor nodig; het profiel openen vraagt hem wel.
+- **Gewijzigd gedrag:** na het wissen van het actieve profiel of het afmelden van zijn account opent de profielkiezer.
+  Staat "Profielkeuze bij opstart" aan, dan komt de kiezer ook bij starten en hervatten zonder internet.
+- De database gaat naar versie 24.
+- Unified impact: de Plex-pincode is het enige verschil per bron. Geen serverwijziging. Geen toestelbewijs.
+
+## [2026-12-26] Verborgen bibliotheken tellen op meer plekken mee
+
+Roadmap A-02 stap 3, PR #829 en #838.
+
+- **Gewijzigd gedrag:** de keuze van een profiel om een bibliotheek te verbergen geldt nu ook voor de persoonlijke
+  aanbevelingen, de tips van Big P, de recente rijen op Home, "Alles bekijken", de personenpagina en de verwante rijen
+  op de titelpagina. Verberg je een bibliotheek, dan verdwijnen haar titels meteen van Home.
+- De bewaarde Home hoort bij één profiel.
+- Verbergt een profiel op Jellyfin of Emby een bibliotheek met films of series, dan vervallen de rijen "Omdat je X
+  gekeken hebt" van die server.
+- Unified impact: alle bronnen. Geen protocol- of serverwijziging. Geen toestelbewijs.
+
+## [2026-12-25] Live TV: Gids herladen alleen voor de eigenaar van de server
+
+Roadmap A-02 stap 4, PR #839.
+
+- **Gewijzigd gedrag:** wie de Plex-server niet beheert ziet Vernieuwen in plaats van Gids herladen. Dat haalt de
+  zenders opnieuw op.
+- **Opgelost:** mislukt het annuleren van een opname of het wissen van een opnameregel, dan zegt de melding niet meer
+  dat het plannen mislukte.
+- Opnames beheren verandert niet.
+- Unified impact: alleen Live TV. Geen protocol- of serverwijziging. Geen toestelbewijs.
+
 ## [2026-12-25] Afspelen: Pleya vraagt het als de server niet antwoordt
 
 Roadmap A-12, RESUME-PLAY1, DEC-233 (melding als de server niet antwoordt).

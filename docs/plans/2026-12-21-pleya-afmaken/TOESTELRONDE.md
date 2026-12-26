@@ -10,14 +10,14 @@ of er nog werk aan de speler nodig is. Android staat los en kan zodra P2 klaar i
 | Deel | Duur, geschat |
 | --- | --- |
 | Klaarzetten, de avond ervoor | 15 min |
-| A. Apple TV | 94 min |
+| A. Apple TV | 95 min |
 | B. iPhone | 52 min |
 | C. Mac | 62 min |
 | D. iPad | 18 min |
 | E. Android TV | 26 min |
 | F. Android-telefoon | 17 min |
 
-Samen bijna vijf uur. Verdelen over een paar dagen mag. Per toestel staat het belangrijkste bovenaan,
+Samen ongeveer vierenhalf uur, plus het klaarzetten. Verdelen over een paar dagen mag. Per toestel staat het belangrijkste bovenaan,
 dus stoppen halverwege is niet erg.
 
 **Zo geef je het door:** het nummer en "goed" of "fout", bijvoorbeeld "A1 goed, A3 fout: geen geluid".
@@ -46,7 +46,7 @@ bij A1 staat.
    - een serie die op twee van je servers staat
 4. Zet de Apple TV in slaap en laat hem zo tot morgen. Niet uitzetten.
 
-## A. Apple TV (94 min)
+## A. Apple TV (95 min)
 
 | # | Wat je doet | Wat je hoort te zien |
 | --- | --- | --- |
@@ -78,7 +78,7 @@ bij A1 staat.
 | B7 | **Profielen en scrollen, 5 min.** Kies een profiel met pincode, in het lichte en het donkere thema, en ga daarna terug naar je eigen profiel. Scroll daarna met de kroon rechts door een grote bibliotheek | Alles is leesbaar, het juiste profiel opent en scrollen hapert niet |
 | B8 | **VoiceOver, 6 min.** Zet VoiceOver aan. Loop langs Home, een filmpagina en Audio, ondertitels en kwaliteit | Alles heeft een naam, en je hoort wat gekozen is |
 | B9 | **Pincode zonder internet, 4 min. Alleen als er in je Plex een profiel met pincode is.** Open dat profiel terwijl je internet hebt en vul de pincode in. Zet vliegtuigstand aan en ook wifi uit. Veeg Pleya weg en open hem opnieuw. Kies het profiel, vul één keer een foute en dan de goede pincode in. Zet daarna internet weer aan en ga terug naar je eigen profiel | Pleya vraagt wie er kijkt en vraagt de pincode, ook zonder internet. Na de foute staat er "Onjuiste PIN. Probeer het opnieuw." Na de goede open je het profiel |
-| B10 | **Home en licht thema, 3 min.** Veeg op Home door de grote kaart bovenaan en wacht. Zet daarna in Instellingen, bij Weergave, Thema op Licht en kijk nog eens naar Home. Zet het thema terug; met iCloud-synchronisatie volgen je andere toestellen mee | Bij het vegen komen er korte streepjes, die na ongeveer twee seconden weg zijn. Wisselt de kaart vanzelf, dan zie je ze niet. In het lichte thema zijn titel, beschrijving en Details goed te lezen |
+| B10 | **Home en licht thema, 3 min.** Veeg op Home door de grote kaart bovenaan en wacht. Zet daarna in Instellingen, bij Weergave, Thema op Licht en kijk nog eens naar Home. Zet het thema terug; met iCloud-synchronisatie volgen je andere toestellen mee | Bij het vegen komen er korte streepjes, die na ongeveer twee seconden weg zijn. Wisselt de kaart vanzelf, dan zie je ze niet. In het lichte thema zijn titel, beschrijving en Details goed te lezen. Beoordeel dit bij een titel in gewone letters. Dat een wit filmlogo in het lichte thema slecht te lezen is, is al bekend (V31) en geen fout |
 | B11 | **Opnieuw inloggen bij Plex. Alleen als Pleya er zelf om vraagt.** Staat er tijdens de ronde "Plex-aanmelding verlopen", kies dan Opnieuw aanmelden en log in met het account dat er staat. Lok het niet zelf uit. Dit kan op elk toestel en telt niet mee in de 52 minuten | Pleya vraagt daar geen pincode voor. Al je profielen en servers staan er nog. Een profiel met pincode vraagt daarna gewoon zijn pincode |
 
 ## C. Mac (62 min)
@@ -95,7 +95,7 @@ Zonder dit deel komt er geen publieke versie voor de Mac.
 | C6 | **Bestand openen, 3 min.** Klik in Finder rechts op een mkv, mp4, mov en avi en kies Open met, Pleya | Elk bestand speelt |
 | C7 | **Home en menu, 5 min.** Open Home aanpassen: verplaats een rij, verberg er een en voeg een eigen rij toe. Start de app opnieuw en zet Home daarna terug. Klik rechts op een film, serie en aflevering waar je niet halverwege bent. Probeer Kijken, Aan kijklijst toevoegen en weer verwijderen, en Markeer als gekeken en daarna als ongekeken. Klik dan rechts op een kaart in Verder kijken en kies alleen Details bekijken; markeren wist daar je plek. **Kies nooit Verwijderen van server: dat wist het bestand echt.** Laat ook Verwijderen uit Verder kijken en het bewerken van gegevens staan | De volgorde blijft staan. De keuzes die je probeert werken |
 | C8 | **iCloud, 7 min.** Dit werkt alleen als iCloud-synchronisatie op beide toestellen aanstaat. Staat ze ergens uit, sla de stap dan over: aanzetten kan de instellingen van dat toestel vervangen door die uit iCloud. Verander op de Mac de ondertitelgrootte en de voorkeurstaal en verberg een bibliotheek. Kijk op de Apple TV. Verander daar de grootte terug en kijk op de Mac. Zet daarna ook de taal en de bibliotheek terug; al je toestellen met iCloud-synchronisatie volgen mee | Het andere toestel volgt binnen een minuut, zonder herstart |
-| C9 | **Licht thema, 2 min. Doe dit na C8.** Zet in Instellingen, bij Weergave, Thema op Licht en open een paar films. Zet het thema terug | De titel op de filmpagina is goed te lezen, ook op een donker filmbeeld |
+| C9 | **Licht thema, 2 min. Doe dit na C8.** Zet in Instellingen, bij Weergave, Thema op Licht en open een paar films. Zet het thema terug; met iCloud-synchronisatie volgen je andere toestellen mee | De titel op de filmpagina is goed te lezen, ook op een donker filmbeeld. Beoordeel dit bij een titel in gewone letters. Dat een wit filmlogo in het lichte thema slecht te lezen is, is al bekend (V31) en geen fout |
 
 ## D. iPad (18 min)
 
@@ -104,7 +104,7 @@ Zonder dit deel komt er geen publieke versie voor de Mac.
 | D1 | **Afspelen, 5 min.** Speel een film en gebruik de knoppen voor geluid en ondertitels | Beeld, geluid en knoppen werken |
 | D2 | **Draaien, 5 min.** Open Home, een filmpagina en Mijn Pleya, liggend en staand | De indeling past zich aan en gezichten staan in beeld |
 | D3 | **Naast een andere app, 5 min.** Zet Pleya in Split View, smal en breed | Alles blijft bruikbaar |
-| D4 | **Licht thema, 3 min.** Zet in Instellingen, bij Weergave, Thema op Licht. Bekijk Home rechtop en veeg door de grote kaart. Open daarna een filmpagina, rechtop en gekanteld. Zet het thema terug | De titels zijn goed te lezen. Rechtop zie je bij het vegen korte streepjes |
+| D4 | **Licht thema, 3 min.** Zet in Instellingen, bij Weergave, Thema op Licht. Bekijk Home rechtop en veeg door de grote kaart. Open daarna een filmpagina, rechtop en gekanteld. Zet het thema terug; met iCloud-synchronisatie volgen je andere toestellen mee | De titels zijn goed te lezen. Rechtop zie je bij het vegen korte streepjes. Beoordeel dit bij een titel in gewone letters. Dat een wit filmlogo in het lichte thema slecht te lezen is, is al bekend (V31) en geen fout |
 
 ## E. Android TV (26 min)
 
@@ -127,14 +127,14 @@ E1 en F1 zijn nodig voordat de nieuwe versie op de downloadpagina komt.
 | F1 | **Bijwerken, 5 min.** Zet de nieuwe versie over de oude heen en speel een film. Zegt Android dat het niet lukt of dat je de oude eerst moet verwijderen, stop dan en meld het; verwijder niets, want dan ben je je inlog en downloads kwijt | Je bent nog ingelogd en de film speelt |
 | F2 | **Afstandsbediening, 5 min.** Open Pleya op de Apple TV. Open op de telefoon, op dezelfde wifi en met hetzelfde account, Mijn Pleya en dan Afstandsbediening. Verbind en druk een paar knoppen | De Apple TV staat binnen tien seconden in de lijst en luistert |
 | F3 | **Ondertitels en terug, 5 min.** Doe E3 op de telefoon. Veeg daarna een paar keer terug door de app | De grootte blijft staan en terug brengt je steeds één scherm terug |
-| F4 | **Home en licht thema, 2 min.** Doe B10 op de telefoon | Hetzelfde als bij B10 |
+| F4 | **Home en licht thema, 2 min.** Doe B10 op de telefoon | Hetzelfde als bij B10, ook voor een wit filmlogo: dat is al bekend en geen fout |
 
 ## Voor de sessie die dit verwerkt
 
 Dit deel is niet voor Michel. Een geslaagde stap sluit alleen de genoemde rijen, met datum, build en toestel
 in het eigen register. Wat hier niet staat blijft daar open; deze ronde vervangt A-22, A-18a en P7 niet.
 
-**Vóór de ronde:** kies één build met #826, #832, #834, #835, #840 en #845 erin, noem het nummer, en doe poort 0 uit
+**Vóór de ronde:** kies één build met #826, #832, #834, #835, #840, #842 en #845 erin, noem het nummer, en doe poort 0 uit
 [P7](../../qa/ps5-hardware-round.md) voor de Apple TV en de Mac. Leg tijdens A3 en C2 vast of het
 Jellyfin-dashboard Direct Play meldt; zonder dat telt de stap niet voor P7.
 

@@ -98,6 +98,7 @@ Zolang je niet antwoordt blijft alles zoals het nu is, tenzij er iets anders bij
 
 | # | Vraag | Advies | Wat erop wacht |
 | --- | --- | --- | --- |
+| V31 | **Licht thema: een wit filmlogo.** Sommige films tonen hun titel als wit logo. Op de lichte waas over het filmbeeld is dat slecht te lezen. Wat wil je dan zien: de titel in gewone letters, een schaduw achter het logo, of een vlak achter het logo? | De titel in gewone letters; die is altijd te lezen | Bij zo'n film zie je het logo dan niet in het lichte thema. Zonder antwoord blijft het zoals nu. Het donkere thema verandert niet |
 | V20 | **Prijs en Free of Pro (E-01).** Wat kost Pleya en wat is gratis? ([BESLUITEN.md](BESLUITEN.md), punt 13) | Geen advies over de prijs; wel om dit als eerste zakelijke punt te kiezen | Aankoop en herstel (E-03), en daarmee de acceptatieronde en de release |
 | V21 | **Thuis rechtstreeks kijken (B2, C-07).** Een lokale DNS-regel in je router of een publiek A-record? | Nog niet kiezen; eerst de metingen van P5 | Fase 1 van C-07 |
 | V22 | **Back-up buiten de deur (S25.7).** Waar gaat de kopie heen, en waar bewaar je de sleutel? | Nog geen; het hangt af van welke opslag je hebt. Bewaar de sleutel in elk geval niet alleen op de NAS | S25.7. Zonder kopie buiten de NAS ben je bij brand of diefstal de database en de instellingen van Pleya Server kwijt |
@@ -115,9 +116,9 @@ C5): daar maken wij eerst een schermvoorstel voor.
 
 Alles wat je zelf moet zien of proberen staat in één document, met stappen per toestel:
 **[Toestelronde](TOESTELRONDE.md)**. Je doet hem één keer, zodra een sessie zegt dat de build klaarstaat;
-bijna vijf uur, te verdelen over een paar dagen. Drie stukken staan los:
+ongeveer vierenhalf uur plus het klaarzetten, te verdelen over een paar dagen. Drie stukken staan los:
 
-- **Nu al, 5 minuten:** [stap A1](TOESTELRONDE.md#a-apple-tv-94-min), Menu in de speler op je Apple TV.
+- **Nu al, 5 minuten:** [stap A1](TOESTELRONDE.md#a-apple-tv-95-min), Menu in de speler op je Apple TV.
 - **Na P2:** [Android TV](TOESTELRONDE.md#e-android-tv-26-min) en
   [Android-telefoon](TOESTELRONDE.md#f-android-telefoon-17-min). E1 en F1 zijn nodig voordat de nieuwe versie op
   de downloadpagina komt.

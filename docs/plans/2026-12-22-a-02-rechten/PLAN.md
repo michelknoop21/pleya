@@ -88,7 +88,7 @@ van de roadmap. Status per branch komt in de laatste kolom.
 | 0 | `a02-docs-en-seed` | `docs/agents/architecture.md` gelijk met DEC-212; F10 | niets | gemerged in #760 (`60210a2c6`, 23 december 2026) |
 | 1 | `a02-profielpoort` | F1, F2, F3 | K1, K2 | gemerged in #835 (`85253af04`, 26 december 2026); toestelproef open |
 | 2 | `a02-eigen-geschiedenis` | F4, F5, Big P-eigenaar | niets | gemerged in #762 (`ca085d1dd`, 23 december 2026); toestelproef open |
-| 3 | `a02-verborgen-bibliotheek` | F6, F7 | niets | gemerged in #829 (`6ec7a9c56`, 25 december 2026) en #838 (`5ca502b88`, 26 december 2026); vervolg in #844, open |
+| 3 | `a02-verborgen-bibliotheek` | F6, F7 | niets voor het bouwen; proef op een echte Jellyfin en Emby open | gemerged in #829 (`6ec7a9c56`, 25 december 2026) en #838 (`5ca502b88`, 26 december 2026); vervolg in #844, open |
 | 4 | `a02-plex-eigenaar` | F8, F9 | proef F9; K5 alleen voor de opnameregels | F8: gids herladen gemerged in #839 (`e63e4a9f6`, 25 december 2026); opnames beheren wacht op K5; F9 open |
 | 5 | `a02-testgaten` | de ontbrekende tests, `_debugAdministered` | 4 | open |
 | 6 | per punt een eigen branch | O1 tot en met O5, K3, K4, K6 | reproductie of keuze | open |
