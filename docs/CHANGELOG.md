@@ -4,6 +4,26 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-26] Een server erbij, eraf of weer terug telt meteen mee
+
+Roadmap A-12, vervolg op PR #872.
+
+- **Opgelost:** voegde je een server toe, of was hij bij het openen nog niet verbonden, dan bleef een titel uit je
+  kijklijst die daarop staat tot zes uur "niet op je servers". Hij wordt nu gevonden zodra de server er is. Verwijder je
+  een server, dan zoekt Pleya de titel op je andere servers.
+- **Opgelost:** in de bronkeuze op tv ontbrak een server die je toevoegde of die even weg was tot een week lang bij titels
+  die je al eens had geopend. Hij staat er nu de volgende keer bij.
+- Een server die steeds wegvalt en terugkomt, wordt per titel één keer gevraagd; daarna geldt het antwoord. Geeft hij
+  telkens een fout, dan is het één ronde per keer dat hij terug is, voor de titels in beeld.
+- **Opgelost:** antwoordt een proxy of hotelnetwerk in plaats van de server op de vraag om afleveringen of om een map van
+  Plex, dan staat er dat laden mislukte, met opnieuw proberen, in plaats van een lege lijst. Afleveringen die al geladen
+  zijn, blijven staan. Hetzelfde geldt voor afspeellijsten, collecties en titels van een acteur, die dezelfde vraag stellen.
+- **Opgelost:** een film met dezelfde naam maar een ander nummer (TMDB, TVDB of IMDb) telt niet meer als de gezochte titel,
+  dus de goede film op een volgende server wint. Een film zonder nummer wordt nog steeds op naam gevonden.
+- Unified impact: het eerste geldt voor elke server waarop Pleya titels opzoekt, dus Plex, Jellyfin, Emby en Pleya Server.
+  De afleveringen gelden voor Plex, Jellyfin en Emby, de mappen voor Plex. Pleya Server en lokale bronnen veranderen daar
+  niet. Geen protocol- of serverwijziging. Geen toestelbewijs.
+
 ## [2026-12-26] Een film uit je kijklijst die op Plex staat, blijft gevonden
 
 Roadmap A-12, vervolg op PR #870.

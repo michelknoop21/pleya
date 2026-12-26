@@ -654,4 +654,141 @@ void main() {
       await check(_signIn, fresh: throwsStateError, ordinary: isNull);
     });
   });
+
+  group('jellyfin: the stored list', () {
+    test('offline: seasons, episodes and a folder, and nothing for what was never read', () async {
+      final server = _Server((url) {
+        if (url.path == '/Shows/show/Seasons') {
+          return _json({
+            'Items': [
+              {'Id': 'season', 'Type': 'Season', 'Name': 'Season 1'},
+            ],
+          });
+        }
+        return _jellyfinServer().good(url);
+      });
+      final client = _jellyfin(server);
+      await client.fetchChildren('show');
+      await client.fetchChildren('season');
+      await client.fetchLibraryFolders('folder');
+      client.setOfflineMode(true);
+      expect((await client.fetchChildren('show')).map((e) => e.id), ['season']);
+      expect((await client.fetchChildren('season')).map((e) => e.id), ['episode']);
+      expect((await client.fetchLibraryFolders('folder')).map((e) => e.id), ['episode']);
+      expect(await client.fetchChildren('other'), isEmpty);
+      client.close();
+    });
+
+    test('an empty one is a list too, not a failure', () async {
+      final empty = _json({'Items': <Object>[], 'TotalRecordCount': 0});
+      final server = _jellyfinServer()..strange = empty;
+      final client = _jellyfin(server);
+      expect(await client.fetchChildren('season'), isEmpty);
+      expect(await client.fetchLibraryFolders('folder'), isEmpty);
+      for (final strange in [_signIn, _signInPage]) {
+        server.strange = strange;
+        expect(await client.fetchChildren('season'), isEmpty);
+        expect(await client.fetchLibraryFolders('folder'), isEmpty);
+      }
+      client.close();
+    });
+  });
+
+  group('a strange answer to a page or a folder is an error, not an empty list', () {
+    // A list of 250 episodes; past [from] a proxy answers once [signedOut].
+    var signedOut = false;
+    var from = 0;
+    setUp(() {
+      signedOut = false;
+      from = 0;
+    });
+
+    _Server plexServer(_Reply strange) => _Server((url) {
+      final start = int.parse(url.queryParameters['X-Plex-Container-Start'] ?? '0');
+      if (signedOut && start >= from) return strange;
+      final paged = url.queryParameters.containsKey('X-Plex-Container-Start');
+      return _json({
+        'MediaContainer': {
+          'totalSize': 250,
+          'Metadata': [
+            for (var i = start; i < (paged ? start + 200 : 250) && i < 250; i++)
+              {'ratingKey': 'e$i', 'key': '/library/metadata/e$i', 'type': 'episode', 'title': 'Episode $i'},
+          ],
+        },
+      });
+    });
+
+    _Server jellyfinServer(_Reply strange) => _Server((url) {
+      final start = int.parse(url.queryParameters['StartIndex'] ?? '0');
+      if (signedOut && start >= from) return strange;
+      if (url.path.endsWith('/Seasons')) return _json({'Items': <Object>[], 'TotalRecordCount': 0});
+      final size = int.parse(url.queryParameters['Limit'] ?? '200');
+      return _json({
+        'Items': [
+          for (var i = start; i < start + size && i < 1250; i++) {'Id': 'e$i', 'Type': 'Episode', 'Name': 'Episode $i'},
+        ],
+        'TotalRecordCount': 1250,
+      });
+    });
+
+    final folder = MediaItem(
+      id: 'folder',
+      backend: MediaBackend.plex,
+      kind: MediaKind.folder,
+      backendFolderKey: '/library/sections/1/folder?parent=2',
+    );
+    final plexReads = <String, Future<int> Function(PlexClient client)>{
+      'episodes of a season': (c) async => (await c.fetchSeasonEpisodesPage('show', 'season', size: 200)).items.length,
+      'all episodes': (c) async => (await c.fetchPlayableDescendantsPage('show', size: 200)).items.length,
+      'folders of a library': (c) async => (await c.fetchLibraryFolders('1')).length,
+      'a folder': (c) async => (await c.fetchFolderChildren(folder)).length,
+    };
+    final jellyfinReads = <String, Future<int> Function(JellyfinClient client)>{
+      'episodes of a season': (c) async => (await c.fetchSeasonEpisodesPage('show', 'season', size: 200)).items.length,
+      'children of a title': (c) async => (await c.fetchChildrenPage('season', size: 200)).items.length,
+      'all episodes': (c) async => (await c.fetchPlayableDescendantsPage('show', size: 200)).items.length,
+    };
+    for (final strange in [_signIn, _signInPage]) {
+      for (final MapEntry(key: name, value: read) in plexReads.entries) {
+        test('plex $name: ${strange.type}', () async {
+          final client = _plex(plexServer(strange));
+          expect(await read(client), greaterThan(0));
+          signedOut = true;
+          await expectLater(read(client), throwsA(anything));
+          client.close();
+        });
+      }
+      for (final MapEntry(key: name, value: read) in jellyfinReads.entries) {
+        test('jellyfin $name: ${strange.type}', () async {
+          final client = _jellyfin(jellyfinServer(strange));
+          expect(await read(client), greaterThan(0));
+          signedOut = true;
+          await expectLater(read(client), throwsA(anything));
+          client.close();
+        });
+      }
+
+      test('all episodes at once, halfway: ${strange.type}', () async {
+        from = 1;
+        for (final client in <MediaServerClient>[_plex(plexServer(strange)), _jellyfin(jellyfinServer(strange))]) {
+          signedOut = false;
+          expect(await client.fetchPlayableDescendants('show'), hasLength(client is PlexClient ? 250 : 1250));
+          signedOut = true;
+          await expectLater(client.fetchPlayableDescendants('show'), throwsA(anything), reason: '${client.backend}');
+          client.close();
+        }
+      });
+    }
+
+    test('an empty folder and an empty season of the server itself stay empty', () async {
+      final empty = _json({
+        'MediaContainer': {'size': 0},
+      });
+      final client = _plex(_Server((_) => empty));
+      expect(await client.fetchLibraryFolders('1'), isEmpty);
+      expect(await client.fetchFolderChildren(folder), isEmpty);
+      expect((await client.fetchSeasonEpisodesPage('show', 'season')).items, isEmpty);
+      client.close();
+    });
+  });
 }

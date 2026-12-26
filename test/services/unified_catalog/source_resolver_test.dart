@@ -246,19 +246,6 @@ void main() {
       expect(result.items, isEmpty, reason: 'the cached source points at a server that cannot serve it now');
     });
 
-    test('invalidate clears the warm answers', () async {
-      final resolver = resolverFor([
-        _server('s1', matches: [_item('s1')]),
-      ]);
-      await resolver.resolveAllSourcesForGroup(_identity);
-      await resolver.invalidate();
-
-      final again = _server('s1', matches: [_item('s1')]);
-      await resolverFor([again]).resolveAllSourcesForGroup(_identity);
-
-      expect((again.client! as _MatchingClient).lookups, 1);
-    });
-
     test('A16: a hit naming a server that left the profile is revalidated, not trusted', () async {
       await resolverFor([
         _server('s1', matches: [_item('s1')]),

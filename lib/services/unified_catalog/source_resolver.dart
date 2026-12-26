@@ -492,13 +492,6 @@ class SourceAllResolver {
     return (items: items, coverage: coverage);
   }
 
-  /// Drop every cached answer, for every profile. Called when server
-  /// topology, reachability or a title's metadata changes — the cache table
-  /// offers no cheaper prefix than the whole namespace, and wiping too much
-  /// only costs a re-resolve, while keeping a stale miss costs a wrong
-  /// "no sources" on a title one of them now has.
-  Future<void> invalidate() async => cache.deleteForServer(cacheServerId);
-
   /// Cache rows are addressed by profile **and** by which libraries that
   /// profile has hidden. Both are context the answer depends on: a resolve run
   /// with a library hidden holds fewer sources than the same resolve run
@@ -508,7 +501,8 @@ class SourceAllResolver {
   /// it lands back on the row the earlier visible resolve already wrote.
   ///
   /// Rows under a fingerprint nobody asks for any more age out on the normal
-  /// TTLs; [invalidate] still drops the whole namespace at once.
+  /// TTLs. A change of servers needs no clearing either: [_readCache] holds
+  /// every row against the servers of this moment.
   String _endpointFor(String key, String visibility) => 'match/$profileId/$visibility/$key';
 
   Future<GroupSourceResolution?> _readCache(
@@ -561,6 +555,25 @@ class SourceAllResolver {
       };
       if (!checkedIds.every(currentlyReachable.contains)) return null;
 
+      // Nor may it leave out a server that can be asked by now: one that was
+      // down back then, or that the profile has gained since.
+      final rawReasons = row['uncheckedReasons'];
+      UncheckedSourceReason reasonFor(String id) =>
+          _reasonFromName(rawReasons is Map ? rawReasons[id] as String? : null);
+      for (final id in currentlyReachable.difference(checkedIds)) {
+        switch (reasonFor(id)) {
+          case UncheckedSourceReason.offline || UncheckedSourceReason.authError:
+            return null;
+          case UncheckedSourceReason.lookupFailed:
+            // An applied catalogue without the title reads as failed too, and
+            // asking that on every open would leave nothing of the cache.
+            final server = eligible.firstWhere((s) => s.serverId.value == id);
+            if (_identitySource(server) != 'pleya:applied' || age > negativeTtl) return null;
+          case UncheckedSourceReason.cannotBeAsked:
+            break;
+        }
+      }
+
       final List<MediaItem> items;
       try {
         items = [for (final raw in rawItems) MediaItem.fromJson(raw as Map<String, dynamic>)];
@@ -569,10 +582,8 @@ class SourceAllResolver {
         return null;
       }
       if ((!_appliedItemsCurrent(items, eligible, identity) || !_presentationsCurrent(items, eligible))) return null;
-      final rawReasons = row['uncheckedReasons'];
       final uncheckedReasons = <String, UncheckedSourceReason>{
-        for (final id in expectedIds.difference(checkedIds))
-          id: _reasonFromName(rawReasons is Map ? rawReasons[id] as String? : null),
+        for (final id in expectedIds.difference(checkedIds)) id: reasonFor(id),
       };
       return (
         items: items,

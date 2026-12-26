@@ -250,7 +250,11 @@ class TvWatchlistViewState extends State<TvWatchlistView> {
     final wanted = <WatchlistEntry>[];
     for (var i = from; i < to; i++) {
       final entry = widget.entries[i];
-      if (entry.availability != WatchlistAvailability.unknown) continue;
+      if (entry.availability != WatchlistAvailability.unknown) {
+        // Answered, so a later change of servers may put it up for asking again.
+        if (entry.availability != WatchlistAvailability.checking) _requested.remove(entry.key);
+        continue;
+      }
       if (!_requested.add(entry.key)) continue;
       wanted.add(entry);
     }

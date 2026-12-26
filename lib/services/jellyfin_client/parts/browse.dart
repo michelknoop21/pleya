@@ -2013,6 +2013,7 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
             data['Items'] is! List ||
             (data['Items'] as List).length != _mapItems(rawItems).length))
       throw StateError('Unverified child page');
+    if (!_isItemsAnswer(data)) throw const _NoListAnswer();
     final fallbackTotal = _fallbackPageTotal(offset: offset, itemCount: rawItems.length, requestedSize: requestedSize);
     return LibraryPage<MediaItem>(
       items: _mapItems(rawItems),
