@@ -5,7 +5,7 @@ order: 19
 group: Reference
 icon: help
 summary: Short answers to the questions that come up most.
-updated: 2026-08-18
+updated: 2026-12-26
 ---
 
 # FAQ
@@ -21,8 +21,9 @@ Yes. Connect both and the content merges on the home screen and in search.
 
 ## Why does a title show something like "87% match"?
 
-That is the title's rating expressed as a percentage. It is not a personal prediction, and
-it is the same number for every profile.
+On a computer or tablet, a title's page shows its rating as a percentage. A title you can
+request shows one on every device. It is not a personal prediction, and it is the same for
+every profile.
 
 ## Does everyone in the house share one history?
 
@@ -58,12 +59,12 @@ marked as an intro tends to be part of the picture. Otherwise a button appears.
 
 ## How do I change the language?
 
-**Settings**, then **Appearance**, then **Language**. Pleya ships in English plus fourteen
-translations.
+**Settings**, then **Language & subtitles**. The app language is the first row. Pleya ships in
+English plus fifteen translations.
 
 ## Subtitles do not line up with the picture.
 
-Open the player settings, then **Subtitle sync**, and shift until they match.
+Open the player settings, then **Subtitle Delay**, and shift until they match.
 
 ## Can I see what is new on the server?
 

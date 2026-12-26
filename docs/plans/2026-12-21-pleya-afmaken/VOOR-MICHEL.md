@@ -54,8 +54,10 @@ Je start een sessie op je Mac, plakt de prompt en hoeft er niet bij te blijven.
 dat na op de vaste plek in de projectmap en stopt als hij er niet is of niet past. Dan hoor je wat er kan.
 
 **Goed om te weten bij P6.** De sessie zet bij elke build die uitgaat een tag op de broncode. De knop Broncode in de app
-wijst dan altijd naar iets wat te vinden blijft. De veelgestelde vragen op de site beschrijven het nieuwe
-licentiescherm; de site gaat daarom pas live als een build met #845 uit is.
+wijst dan altijd naar iets wat te vinden blijft. De teksten op de
+site lopen voor op build 473. De volgorde is: eerst deze build naar TestFlight, dan de site, dan pas de nieuwe
+Android-versie open voor iedereen. Je Android-proef (E1 en F1) kan al eerder. De voorwaarde staat in rij E-04 van
+[de roadmap](../../ROADMAP.md).
 
 **Waar de bundels staan**
 
