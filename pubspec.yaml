@@ -177,6 +177,7 @@ flutter:
     - assets/shaders/nvscaler/
     - assets/shaders/artcnn/
     - assets/shaders/anime4k/
+    - assets/licenses/
     - assets/player_icons/
     - assets/rating_icons/
     - assets/audio/bigp/

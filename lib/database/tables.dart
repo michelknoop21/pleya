@@ -218,6 +218,25 @@ class ProfileConnections extends Table {
   Set<Column> get primaryKey => {profileId, connectionId};
 }
 
+/// One row per Plex Home user whose PIN plex.tv accepted on this device, so
+/// that PIN can also be checked without plex.tv (see `PlexPinProofStore`).
+///
+/// Keyed by the user and not by a profile: Plex Home profiles are virtual.
+/// The row goes with its Plex account.
+@DataClassName('PlexPinProofRow')
+class PlexPinProofs extends Table {
+  TextColumn get connectionId => text().references(Connections, #id, onDelete: KeyAction.cascade)();
+  TextColumn get homeUserUuid => text()();
+
+  /// The salted derivation, encrypted by [CredentialVault]. Empty once Plex
+  /// refused the PIN it belongs to: the user is known to have a PIN, and which
+  /// one it is now has to be entered online first.
+  TextColumn get proof => text().withDefault(const Constant(''))();
+
+  @override
+  Set<Column> get primaryKey => {connectionId, homeUserUuid};
+}
+
 /// Queue for offline watch progress and manual watch actions.
 ///
 /// Stores watch progress updates and manual watch/unwatch actions

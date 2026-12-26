@@ -45,7 +45,13 @@ class ActiveProfileProvider extends ChangeNotifier with DisposableChangeNotifier
   bool _lastBindingSucceeded = true;
   final List<Completer<bool>> _bindingSettleWaiters = [];
 
+  String? _launchProfileId;
+
   Profile? get active => _active;
+
+  /// Who was active when the app started, before anybody chose. What the system
+  /// showed for the app until then, such as its shelf, was that profile's.
+  String? get launchProfileId => _launchProfileId;
   String? get activeId => _active?.id;
   List<Profile> get profiles => _profiles;
   bool get hasMultipleProfiles => _profiles.length > 1;
@@ -142,6 +148,7 @@ class ActiveProfileProvider extends ChangeNotifier with DisposableChangeNotifier
   }
 
   Future<void> _initialize() async {
+    _launchProfileId = (_storage ??= await StorageService.getInstance()).getActiveProfileId();
     await _reloadSnapshot();
 
     _localSub = _registry.watchProfiles().listen((list) {

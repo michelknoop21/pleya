@@ -470,7 +470,13 @@ class _TvPinInputState extends State<_TvPinInput> with ControllerDisposerMixin {
   @override
   Widget build(BuildContext context) {
     if (widget.isMobile) {
-      return _buildMobileLayout(context);
+      return AutomationNode(
+        id: AutomationIds.profilePin,
+        role: 'dialog',
+        focusNode: _mobileFocusNode,
+        state: () => {'filled': _pinLength, 'error': widget.hasError},
+        child: _buildMobileLayout(context),
+      );
     }
 
     return Focus(
@@ -481,7 +487,7 @@ class _TvPinInputState extends State<_TvPinInput> with ControllerDisposerMixin {
         id: AutomationIds.profilePin,
         role: 'dialog',
         focusNode: _keypadFocusNode,
-        state: () => {'filled': _pinLength, 'row': _row, 'column': _column},
+        state: () => {'filled': _pinLength, 'error': widget.hasError, 'row': _row, 'column': _column},
         child: _buildKeypadLayout(context),
       ),
     );

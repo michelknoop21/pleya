@@ -4,6 +4,24 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-26] Licenties van de speler in de app
+
+Roadmap E-02, het deel dat zonder jurist kan.
+
+- **Gewijzigd gedrag:** het scherm Open Source licenties toont nu ook de teksten van mpv, FFmpeg, libass en andere
+  meegebouwde bibliotheken, alleen op het platform waar ze in zitten. Ook het icoon van Celluloid staat erin met maker
+  en licentie.
+- **Gewijzigd gedrag:** Broncode in Over opent de commit waaruit de build is gemaakt.
+- **Opgelost:** op tv en met een toetsenbord schuift een licentietekst nu met omhoog en omlaag; eerder bleef alleen het
+  begin in beeld.
+- **Opgelost:** Broncode, Plezy en Privacy in Over deden niets op Apple TV. Ze tonen nu het adres met een QR-code, ook op
+  een Android TV zonder browser.
+- `NOTICE` en de veelgestelde vragen op de website beschrijven wat er in het scherm staat. Pleya Web heeft de OFL-tekst
+  bij de lettertypen.
+- Nog open: een deel van de bibliotheken in de Windows-DLL en enkele andere, zie
+  [Licentiefeiten](reports/2026-12-26-licentiefeiten.md).
+- Unified impact: geen backendverschil. Geen toestelbewijs.
+
 ## [2026-12-26] Licenties van lettertypen en shaders in de app
 
 Roadmap E-02, feitelijk deel.
