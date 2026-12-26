@@ -2,6 +2,7 @@ import '../utils/offline_playback_target.dart';
 import '../providers/local_library_provider.dart';
 import 'media_detail/offline_artwork_file.dart';
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 import '../media/ids.dart';
 import 'package:cached_network_image_ce/cached_network_image.dart';
@@ -145,6 +146,7 @@ import 'actor_media_screen.dart';
 import 'hub_detail_screen.dart';
 import 'media_detail/borrowed_cast.dart';
 import 'media_detail/cast_section.dart';
+import 'media_detail/detail_header_content_clip.dart';
 import 'media_detail/detail_header_light_scrim.dart';
 import 'media_detail/detail_track_preview.dart';
 import 'media_detail/extras_section.dart';
@@ -1100,19 +1102,45 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
   }
 
   /// Build action buttons row (play, shuffle, download, mark watched)
+  TextStyle _metadataChipTextStyle(BuildContext context) => TextStyle(
+    color: Theme.of(context).colorScheme.onSurfaceVariant,
+    fontSize: PlatformDetector.isTV() ? 16 : 13,
+    fontWeight: .w600,
+  );
+
+  double get _metadataChipVerticalPadding => PlatformDetector.isTV() ? 8 : 6;
+
+  /// How tall a row of [_buildMetadataChip] with [labels] is at the user's text
+  /// size. Measured on the labels themselves: another script can be taller.
+  double _metadataChipRowHeight(BuildContext context, Iterable<String> labels) {
+    final style = DefaultTextStyle.of(context).style.merge(_metadataChipTextStyle(context));
+    final painter = TextPainter(
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    );
+    var lineHeight = 0.0;
+    for (final label in labels) {
+      painter
+        ..text = TextSpan(text: label, style: style)
+        ..layout();
+      lineHeight = math.max(lineHeight, painter.height);
+    }
+    painter.dispose();
+    // Plus the 1 pixel border above and below.
+    return lineHeight + 2 * _metadataChipVerticalPadding + 2;
+  }
+
   /// Build a metadata chip with optional leading icon or widget
   Widget _buildMetadataChip(String text, {IconData? icon, Widget? leading}) {
     final colorScheme = Theme.of(context).colorScheme;
     final isTv = PlatformDetector.isTV();
-    final textWidget = Text(
-      text,
-      style: TextStyle(color: colorScheme.onSurfaceVariant, fontSize: isTv ? 16 : 13, fontWeight: .w600),
-    );
+    final textWidget = Text(text, style: _metadataChipTextStyle(context));
 
     final hasLeading = leading != null || icon != null;
 
     return Container(
-      padding: .symmetric(horizontal: isTv ? 14 : 12, vertical: isTv ? 8 : 6),
+      padding: .symmetric(horizontal: isTv ? 14 : 12, vertical: _metadataChipVerticalPadding),
       decoration: BoxDecoration(
         border: Border.all(color: colorScheme.outline),
         borderRadius: const BorderRadius.all(Radius.circular(4)),
@@ -4260,6 +4288,13 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
         const desiredLogoHeight = 120.0;
         const desiredLogoWidth = 400.0;
         const actionHeight = 48.0;
+        final facts = <String>[
+          if (metadata.year != null) '${metadata.year}',
+          if (metadata case PlexMediaItem(:final editionTitle?)) editionTitle,
+          if (metadata.contentRating != null) formatContentRating(metadata.contentRating!),
+          if (metadata.durationMs != null) formatDurationTextual(metadata.durationMs!),
+          ...buildMediaQualityLabels(metadata),
+        ];
         final chips = <Widget>[
           // Amber "XX% match" derived from the rating.
           if (metadata.rating != null)
@@ -4271,25 +4306,29 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
                 fontSize: 14,
               ),
             ),
-          if (metadata.year != null) _buildMetadataChip('${metadata.year}'),
-          if (metadata case PlexMediaItem(:final editionTitle?)) _buildMetadataChip(editionTitle),
-          if (metadata.contentRating != null) _buildMetadataChip(formatContentRating(metadata.contentRating!)),
-          if (metadata.durationMs != null) _buildMetadataChip(formatDurationTextual(metadata.durationMs!)),
-          for (final label in buildMediaQualityLabels(metadata)) _buildMetadataChip(label),
+          for (final fact in facts) _buildMetadataChip(fact),
           ..._buildRatingChips(metadata),
         ];
         // Genres render on their own line below the metadata chips.
-        final genreChips = [for (final genre in metadata.genres ?? const <String>[]) _buildMetadataChip(genre)];
+        final genres = metadata.genres ?? const <String>[];
+        final genreChips = [for (final genre in genres) _buildMetadataChip(genre)];
 
         final showActions = availableHeight >= actionHeight;
         final sourceLineHeight = showActions ? _unifiedSourceLineHeight(context) : 0.0;
         final remainingAfterActions = availableHeight - (showActions ? actionHeight : 0) - sourceLineHeight;
-        final showChips = chips.isNotEmpty && remainingAfterActions >= 88;
-        final chipHeight = showChips ? (remainingAfterActions >= 170 ? 68.0 : 32.0) : 0.0;
+        // One or two whole rows of labels, as tall as the user's text makes them.
+        const chipRunGap = 8.0;
+        // A digit stands in for the score and rate labels, which are always there.
+        final chipRowHeight = _metadataChipRowHeight(context, ['0', ...facts]);
+        final twoChipRowsHeight = 2 * chipRowHeight + chipRunGap;
+        final showChips = chips.isNotEmpty && remainingAfterActions >= chipRowHeight + 55;
+        final chipHeight = showChips
+            ? (remainingAfterActions >= twoChipRowsHeight + 96 ? twoChipRowsHeight : chipRowHeight)
+            : 0.0;
         final chipActionGap = showChips && showActions ? (availableHeight < 180 ? 8.0 : 16.0) : 0.0;
         // Reserve a dedicated genre row, but only when the logo still keeps room
         // afterwards so the title isn't crowded out on short heroes.
-        const genreRowHeight = 32.0;
+        final genreRowHeight = _metadataChipRowHeight(context, genres);
         const genreGap = 8.0;
         final showGenres =
             showChips &&
@@ -4316,6 +4355,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
         // As tall as its text, not as the header: the Light scrim is painted
         // behind this box and starts at its top.
         return ClipRect(
+          clipper: DetailHeaderContentClip(availableHeight),
           child: ConstrainedBox(
             constraints: BoxConstraints(maxHeight: contentHeight.clamp(0.0, availableHeight).toDouble()),
             child: Align(
@@ -4350,7 +4390,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
                         child: Align(
                           alignment: .bottomLeft,
                           heightFactor: 1,
-                          child: Wrap(spacing: 8, runSpacing: 8, children: chips),
+                          child: Wrap(spacing: 8, runSpacing: chipRunGap, children: chips),
                         ),
                       ),
                     ),
@@ -4358,11 +4398,11 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
                     const SizedBox(height: genreGap),
                     ClipRect(
                       child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxHeight: genreRowHeight),
+                        constraints: BoxConstraints(maxHeight: genreRowHeight),
                         child: Align(
                           alignment: .bottomLeft,
                           heightFactor: 1,
-                          child: Wrap(spacing: 8, runSpacing: 8, children: genreChips),
+                          child: Wrap(spacing: 8, runSpacing: chipRunGap, children: genreChips),
                         ),
                       ),
                     ),

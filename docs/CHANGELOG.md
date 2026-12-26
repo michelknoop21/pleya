@@ -4,6 +4,16 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-26] Titelpagina op tablet en desktop: labels heel in beeld
+
+Roadmap A-17 en A-27 (Android-tablet), DETAIL-LABELS1, PR #849.
+
+- Hersteld: de onderrand van de genrelabels was afgesneden, en bij grotere tekst ook de letters. De rijen met genres en
+  met jaar, leeftijd en duur zijn nu zo hoog als hun labels.
+- Hersteld: in een laag venster wordt de schaduw boven de titel niet meer afgeknipt.
+- Unified impact: geen verschil per bron, geen protocol- of serverwijziging. iPad, Android-tablet en desktop. Telefoon
+  en tv veranderen niet. Geen simulator- of toestelbewijs.
+
 ## [2026-12-26] Titelpagina op tablet en desktop: leesbare titel in het lichte thema
 
 Roadmap A-17 en A-27 (Android-tablet), DETAIL-LIGHT1, PR #846.
