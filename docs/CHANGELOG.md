@@ -11,6 +11,7 @@ Roadmap A-26, PR #850.
 - Hersteld: op Jellyfin 10.11 stond er maar een serie in de rij Recent toegevoegde series als de eerste bibliotheek een
   tv-bibliotheek is.
 - Hersteld: op Emby bleef de rij leeg als het profiel een bibliotheek verbergt.
+- Een serie waar je al een aflevering van zag, laat Jellyfin 10.11 nog weg uit deze rij.
 - De volgorde van de rij verandert niet.
 - Unified impact: alleen Jellyfin en Emby. Plex en Pleya Server krijgen dezelfde vraag als voorheen. Geen protocol- of
   serverwijziging. Geen simulator- of toestelbewijs.
