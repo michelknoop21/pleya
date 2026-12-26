@@ -88,6 +88,8 @@ Lees eerst `AGENTS.md`, `docs/agents/heavy-work.md`, `docs/agents/build-and-bran
    | De tijd ging op aan een test- of buildstap zelf. Dat kan een test zijn die blijft hangen | Echte fout |
    | Je kunt geen stap en regel aanwijzen | Echte fout |
 
+   Past een job op meer dan een rij, dan wint "Echte fout".
+
    Is elke job die niet slaagde een storing, start dan precies die run een keer opnieuw:
    `gh run rerun <run-id> --repo michelknoop21/pleya`. Dat is dezelfde sha. Wacht tot hij klaar is. Is hij groen, ga dan
    verder; zo niet, om welke reden ook: stop. Mag je hem niet starten: ook stoppen. Bij een echte fout stop je meteen,
@@ -202,13 +204,26 @@ Deze drie draaien niet mee in de verplichte controles op GitHub. Ze horen bij we
    | --- | --- | --- | --- |
    | iOS | `<log>`, regels met `flutter build ios` | `GIT_COMMIT=` | `TRAKT_CLIENT_ID` |
    | macOS | `<log>`, regels met `flutter build macos` | `GIT_COMMIT=` | `TRAKT_CLIENT_ID` |
-   | tvOS | het xcodebuild-log van gym; het pad staat in `<log>` achter `tee` | `Compiling AOT kernel` | `TRAKT_CLIENT_ID` |
+   | tvOS | het xcodebuild-log van gym; het pad staat in `<log>` achter `tee` | `Compiling AOT kernel` | `TRAKT_CLIENT_ID` met een waarde, zie hieronder |
 
    iOS en tvOS kunnen hetzelfde gym-logbestand gebruiken; de laatste overschrijft dan de eerste. Klopt de kolom "Moet er
    staan" niet, dan bewijst een nul niets en is het "niet bewezen".
 
-   Is een aantal hier alsnog niet 0, dan staat die build al bij Apple en kun je dat niet terugdraaien. Zeg dat dan ook
-   zo: bovenaan het verslag "deze build niet gebruiken, de Trakt-login staat aan", geen testtips, de site op nee, en de
+   Bij tvOS schrijft Xcode de omgeving in het log, ook als een waarde leeg is. Een regel met een lege `TRAKT_CLIENT_ID=`
+   is dus goed, ook met een backslash of lege aanhalingstekens erbij. Tel daarom zo, en toon alleen de twee getallen:
+
+   ```bash
+   # gevuld: moet 0 zijn
+   grep 'TRAKT_CLIENT_ID' <gym-log> | tr -d "\"'\\\\" | grep -cE 'TRAKT_CLIENT_ID=[^[:space:]$]'
+   # niet gevuld en ook niet zeker leeg: moet 0 zijn
+   grep 'TRAKT_CLIENT_ID' <gym-log> | tr -d "\"'\\\\" | grep -cvE 'TRAKT_CLIENT_ID=([^[:space:]$]|[[:space:]]*$)'
+   ```
+
+   Is alleen het tweede getal niet 0, of twijfel je over wat er staat, dan is het voor tvOS "niet bewezen". Zeg dan niet
+   dat Trakt aan staat.
+
+   Is het aantal bij iOS of macOS alsnog niet 0, of het eerste getal bij tvOS, dan staat die build al bij Apple en kun je
+   dat niet terugdraaien. Zeg dat dan ook zo: bovenaan het verslag "deze build niet gebruiken, de Trakt-login staat aan", geen testtips, de site op nee, en de
    toestelronde wacht. Zet nog wel de tag (stap 5). Laten verlopen in App Store Connect is aan mij. Is een platform
    alleen "niet bewezen", ga dan verder en laat mij in de toestelronde kijken of Trakt niet in Instellingen staat.
 4. Kijk naar de exitcode en in het log per platform naar het nummer en "Successfully uploaded". Het nummer moet voor
