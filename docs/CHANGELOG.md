@@ -4,6 +4,16 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-26] Titelpagina op tablet en desktop: leesbare titel in het lichte thema
+
+Roadmap A-17 en A-27 (Android-tablet), DETAIL-LIGHT1, PR #846.
+
+- Hersteld: een titel zonder logo stond in het lichte thema in wit op een bijna witte waas. Hij is nu donker, en de
+  waas ligt achter alle tekst. Het filmbeeld wordt daar duidelijk lichter, vooral bij een donkere film.
+- Het donkere thema, de telefoon en tv veranderen niet.
+- Unified impact: geen verschil per bron, geen protocol- of serverwijziging. iPad, Android-tablet en desktop. Geen
+  simulator- of toestelbewijs.
+
 ## [2026-12-26] Hero op telefoon en iPad: leesbare tekst in het lichte thema
 
 Roadmap A-06 (IOS-HOME-LIGHT1) en A-17 (iPad rechtop), PR #842.
