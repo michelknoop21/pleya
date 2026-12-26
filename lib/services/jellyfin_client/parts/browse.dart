@@ -1356,7 +1356,9 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
 
   /// Only series are asked for, so there is nothing to group. With `GroupItems`
   /// on, Jellyfin 10.11 answers one series in all as soon as the first library
-  /// of the user holds TV; see [fetchNewestInLibrary].
+  /// of the user holds TV; see [fetchNewestInLibrary]. Emby (4.10.3) is the
+  /// other way around: it does not look at the type asked for, and gives
+  /// episodes instead of series unless they are grouped.
   @override
   Future<List<MediaItem>> fetchRecentlyAddedShows({int limit = 50}) async {
     try {
@@ -1366,7 +1368,7 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
           'Limit': limit.toString(),
           'Fields': _browseFields,
           'IncludeItemTypes': 'Series',
-          'GroupItems': 'false',
+          'GroupItems': connection.isEmby ? 'true' : 'false',
           ...jellyfinImageQueryParameters,
         },
       );

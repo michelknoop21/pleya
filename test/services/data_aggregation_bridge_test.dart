@@ -1182,17 +1182,23 @@ void main() {
         expect(listed(), 4, reason: 'another choice asks for itself');
       });
 
-      for (final emby in [false, true]) {
-        test('${emby ? 'Emby' : 'Jellyfin'}: the row is as full with a TV library in front', () async {
-          const filmsFirst = {'main': 'movies', 'tv': 'tvshows', 'docs': 'tvshows'};
-          jellyfin(filmsFirst, emby: emby);
-          final expected = await series({});
-          expect(expected, hasLength(12));
+      test('Jellyfin: the row is as full with a TV library in front', () async {
+        jellyfin(const {'main': 'movies', 'tv': 'tvshows', 'docs': 'tvshows'});
+        final expected = await series({});
+        expect(expected, hasLength(12));
 
-          jellyfin(const {'tv': 'tvshows', 'docs': 'tvshows', 'main': 'movies'}, emby: emby);
-          expect(await series({}), expected);
-        });
-      }
+        jellyfin(const {'tv': 'tvshows', 'docs': 'tvshows', 'main': 'movies'});
+        expect(await series({}), expected);
+      });
+
+      test('Emby is asked for grouped items: ungrouped it answers episodes, never series', () async {
+        for (final emby in [true, false]) {
+          final asked = <Uri>[];
+          jellyfin(visible, emby: emby, asked: asked);
+          await series({});
+          expect(asked.single.queryParameters['GroupItems'], '$emby');
+        }
+      });
 
       group('Pleya Server', () {
         late PleyaFakeServer fake;
