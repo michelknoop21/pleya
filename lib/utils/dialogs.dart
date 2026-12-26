@@ -44,45 +44,103 @@ Future<bool> showConfirmDialog(
 }) async {
   final confirmed = await showScopedDialog<bool>(
     context: context,
-    builder: (dialogContext) {
-      final colorScheme = Theme.of(dialogContext).colorScheme;
-      return AlertDialog(
-        title: Text(title),
-        content: Text(message),
-        actions: [
-          FocusableButton(
-            autofocus: true,
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: AutomationNode(
-              id: cancelAutomationId,
-              role: 'button',
-              child: TextButton(
-                onPressed: () => Navigator.pop(dialogContext, false),
-                style: TextButton.styleFrom(padding: _buttonPadding),
-                child: Text(cancelText ?? t.common.cancel),
-              ),
-            ),
-          ),
-          FocusableButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: AutomationNode(
-              id: confirmAutomationId,
-              role: 'button',
-              child: FilledButton(
-                onPressed: () => Navigator.pop(dialogContext, true),
-                style: isDestructive
-                    ? FilledButton.styleFrom(backgroundColor: colorScheme.error, foregroundColor: colorScheme.onError)
-                    : null,
-                child: Text(confirmText),
-              ),
-            ),
-          ),
-        ],
-      );
-    },
+    builder: (_) => _ConfirmDialog(
+      title: title,
+      message: message,
+      confirmText: confirmText,
+      cancelText: cancelText,
+      isDestructive: isDestructive,
+      confirmAutomationId: confirmAutomationId,
+      cancelAutomationId: cancelAutomationId,
+    ),
   );
 
   return confirmed ?? false;
+}
+
+/// The dialog of [showConfirmDialog] as a route of its own, for a caller that
+/// must be able to take exactly this dialog away again. Goes on the nearest
+/// navigator, like [showScopedDialog]. Answers null when the viewer backed out
+/// without picking a button.
+Route<bool> confirmDialogRoute(
+  BuildContext context, {
+  required String title,
+  required String message,
+  required String confirmText,
+  String? cancelText,
+  String? confirmAutomationId,
+  String? cancelAutomationId,
+}) => DialogRoute<bool>(
+  context: context,
+  barrierColor: DialogTheme.of(context).barrierColor ?? Colors.black54,
+  traversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
+  themes: InheritedTheme.capture(from: context, to: Navigator.of(context).context),
+  builder: (_) => _ConfirmDialog(
+    title: title,
+    message: message,
+    confirmText: confirmText,
+    cancelText: cancelText,
+    confirmAutomationId: confirmAutomationId,
+    cancelAutomationId: cancelAutomationId,
+  ),
+);
+
+class _ConfirmDialog extends StatelessWidget {
+  const _ConfirmDialog({
+    required this.title,
+    required this.message,
+    required this.confirmText,
+    this.cancelText,
+    this.isDestructive = false,
+    this.confirmAutomationId,
+    this.cancelAutomationId,
+  });
+
+  final String title;
+  final String message;
+  final String confirmText;
+  final String? cancelText;
+  final bool isDestructive;
+  final String? confirmAutomationId;
+  final String? cancelAutomationId;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return AlertDialog(
+      title: Text(title),
+      content: Text(message),
+      actions: [
+        FocusableButton(
+          autofocus: true,
+          onPressed: () => Navigator.pop(context, false),
+          child: AutomationNode(
+            id: cancelAutomationId,
+            role: 'button',
+            child: TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              style: TextButton.styleFrom(padding: _buttonPadding),
+              child: Text(cancelText ?? t.common.cancel),
+            ),
+          ),
+        ),
+        FocusableButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: AutomationNode(
+            id: confirmAutomationId,
+            role: 'button',
+            child: FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              style: isDestructive
+                  ? FilledButton.styleFrom(backgroundColor: colorScheme.error, foregroundColor: colorScheme.onError)
+                  : null,
+              child: Text(confirmText),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 /// Shows a non-dismissible loading-spinner dialog. Caller is responsible for
