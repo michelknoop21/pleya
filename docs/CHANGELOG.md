@@ -18,6 +18,33 @@ Roadmap C-08 (S28.6 en S28.8, app-deel).
   persoonsnummer telt nooit mee bij het koppelen van titels. Geen protocol- of serverwijziging. Geen simulator- of
   toestelbewijs.
 
+## [2026-12-26] Handleiding en site kloppen weer met de uitgeleverde app
+
+Roadmap E-04, nagelopen tegen build 472 en 473.
+
+- **Navigatie:** Apple TV heeft een balk bovenaan, geen zijbalk; de computer heeft een zijbalk; telefoon en tablet hebben
+  elk hun eigen onderbalk. Dat stond in zeven hoofdstukken en op de homepage verkeerd.
+- **Opnames:** een beheerdersaccount is niet nodig; de Plex-server bepaalt wie mag opnemen.
+- **Speler en instellingen:** de vertraging van geluid en ondertitels blijft staan tot je hem terugzet, Pleya vraagt
+  standaard niet om een profiel bij het openen, OLED is het standaardthema en paden en namen volgen de app.
+- **Weggehaald:** Trakt, MyAnimeList en Simkl als aanmelding, en de updatecontrole: die staan niet aan in deze builds.
+- **Uitrol wacht:** drie teksten die al op main stonden (licenties, gids verversen, Companion Remote in Mijn Pleya)
+  kloppen pas met de volgende build. De voorwaarde staat in rij E-04 van [de roadmap](ROADMAP.md); de Android-prompt,
+  het Android-plan en de skill update-docs verwijzen ernaar.
+- Alleen teksten, niets uitgerold. E-04 blijft open: de beelden ontbreken nog.
+- Unified impact: geen; documentatie en site.
+
+## [2026-12-26] Prompt en testtips voor de volgende TestFlight-build
+
+Roadmap: regie.
+
+- Nieuw: [een prompt](plans/2026-12-21-pleya-afmaken/prompts/volgende-build-testflight.md) voor één build voor iPhone,
+  iPad, Apple TV en Mac, zonder Michel. Drie proeven op de tvOS-simulator gaan voor; elke build krijgt een tag op de
+  broncode.
+- `docs/RELEASES.md`: onder Unreleased staat wat een tester merkt van alles tussen build 473 en PR #851, plus #855.
+  Punten over Pleya Server en Trakt die niet bij een app-build horen staan er apart onder.
+- Alleen documenten. Er is nog geen build gemaakt. Unified impact: geen.
+
 ## [2026-12-26] Wisselen van profiel en uitloggen ruimen netter op
 
 Roadmap A-02 (stap 5 en O1 tot en met O3), PR #851.

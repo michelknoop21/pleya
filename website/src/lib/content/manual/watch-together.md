@@ -5,7 +5,7 @@ order: 14
 group: More to watch
 icon: groups
 summary: Synchronised playback with people somewhere else, over a five-character code.
-updated: 2026-08-17
+updated: 2026-12-26
 ---
 
 # Watch Together
@@ -17,7 +17,8 @@ pauses, everyone pauses.
 
 ## Starting a session
 
-1. Open **Watch Together** from the icon on the home screen.
+1. Open **Watch Together**: a row in My Pleya on a phone and Apple TV, the two-person icon on
+   the home screen of a tablet or computer.
 2. Choose **Create session**. You get a five-character code.
 3. Share the code. The other person chooses **Join session** and enters it.
 4. Start the film. Play, pause and seek stay in step for everyone.
@@ -30,7 +31,7 @@ close it with **End session**.
 
 ## What you need
 
-Everyone needs their own access to the same title, on the same server or as their own copy.
+Everyone needs their own access to the same title on the same server.
 Watch Together synchronises playback positions, not video: nothing is streamed between
 participants.
 
