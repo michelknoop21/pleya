@@ -300,7 +300,11 @@ void main() {
         connection: _conn(),
         httpClient: MockClient((request) async {
           capturedUri = request.url;
-          return http.Response(jsonEncode({'Items': <Object>[], 'TotalRecordCount': 0}), 200);
+          return http.Response(
+            jsonEncode({'Items': <Object>[], 'TotalRecordCount': 0}),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
         }),
       );
       addTearDown(scoped.close);
