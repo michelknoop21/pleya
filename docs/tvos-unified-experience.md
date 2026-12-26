@@ -128,8 +128,8 @@ Deze staan niet in de oorspronkelijke planformulering maar zijn bindend:
 
 ### 1.2 Bestaand werk dat hergebruikt wordt, niet gedupliceerd
 
-- `MediaServerClient.findByIdentity(MediaIdentity) → MediaItem?` — de zuster van de
-  `findAllByIdentity` uit hoofdstuk 12.8. `null` = niet hier, **throws** = kon niet kijken.
+- `MediaServerClient.findAllByIdentity(MediaIdentity)` uit hoofdstuk 12.8. Leeg = niet hier,
+  **throws** = kon niet kijken. De oudere zuster `findByIdentity` is weg: niets gebruikte haar nog.
 - `lib/services/watchlist/watchlist_availability_resolver.dart` — de coveragesemantiek is al af:
   `coverageComplete`, `maxConcurrent = 4`, positieve TTL 7 dagen, negatieve TTL 6 uur en **alleen
   gecachet bij volledige coverage**. Hoofdstukken 2, 12.8 en 20 delegeren hierop.
@@ -1059,8 +1059,7 @@ uitgebreid met:
 Future<List<MediaItem>> findAllByIdentity(MediaIdentity identity);
 ```
 
-Standaardimplementatie kan de bestaande single-matchfunctie (`findByIdentity`) wrappen. Plex en
-Jellyfin krijgen een echte all-matchoverride. Pleya Server, local en share hoeven geen
+Plex en Jellyfin krijgen een echte all-matchzoekvraag. Pleya Server, local en share hoeven geen
 protocolwijziging te krijgen. Backends zonder sterke identity-capability geven leeg of alleen reeds
 bekende bronnen terug. Resultaten worden gecachet. Negatieve resultaten worden alleen gecachet bij
 volledige coverage. Ambigue kandidaten tellen niet als gevonden bron.

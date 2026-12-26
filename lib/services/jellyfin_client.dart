@@ -441,5 +441,5 @@ class JellyfinClient
 
   /// Only lists go through the shared helpers; `_fetchItem` stores a title.
   @override
-  bool isOwnAnswer(Map<String, dynamic> body) => body['Items'] is List;
+  bool isOwnAnswer(String cacheKey, Map<String, dynamic> body) => body['Items'] is List;
 }
