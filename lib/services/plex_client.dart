@@ -4097,7 +4097,11 @@ class PlexClient
       if (ids.length < 2) rethrow;
       appLogger.w('PlexClient: batched series read from ${serverId.value} gave no list', error: e, stackTrace: st);
     }
-    final missing = ids.toSet().difference({for (final series in found) series.id}).toList();
+    final answered = {for (final series in found) series.id};
+    final missing = [
+      for (final id in ids)
+        if (!answered.contains(id)) id,
+    ];
     if (missing.isEmpty || ids.length < 2) return found;
     appLogger.i('PlexClient: reading ${missing.length} series from ${serverId.value} one by one');
     try {

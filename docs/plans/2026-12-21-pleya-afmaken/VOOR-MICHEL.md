@@ -138,7 +138,7 @@ Alles wat je zelf moet zien of proberen staat in één document, met stappen per
 **[Toestelronde](TOESTELRONDE.md)**. Je doet hem één keer, zodra een sessie zegt dat de build klaarstaat;
 ruim vierenhalf uur plus het klaarzetten, te verdelen over een paar dagen. Drie stukken staan los:
 
-- **Nu al, 5 minuten:** [stap A1](TOESTELRONDE.md#a-apple-tv-102-min), Menu in de speler op je Apple TV.
+- **Nu al, 5 minuten:** [stap A1](TOESTELRONDE.md#a-apple-tv-106-min), Menu in de speler op je Apple TV.
 - **Na P2:** [Android TV](TOESTELRONDE.md#e-android-tv-28-min) en
   [Android-telefoon](TOESTELRONDE.md#f-android-telefoon-17-min). E1 en F1 zijn nodig voordat de nieuwe versie op
   de downloadpagina komt.

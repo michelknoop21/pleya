@@ -1386,7 +1386,7 @@ void main() {
             const prefix = '/library/metadata/';
             if (req.url.path.startsWith(prefix)) {
               final keys = req.url.path.substring(prefix.length).split(',');
-              return read?.call(keys) ?? list([...shows.where((show) => keys.contains(show['ratingKey']))]);
+              return read?.call(keys) ?? list([...shows.where((show) => keys.contains('${show['ratingKey']}'))]);
             }
             return http.Response('unexpected request', 500);
           }),
