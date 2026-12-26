@@ -15,6 +15,10 @@ Roadmap A-02, vervolg op PR #874.
   ondertussen door.
 - **Na drie fouten** stond de wachtrij stil tot een download slaagde of de app herstartte. Een server die terugkomt of een
   druk op Hervatten of Opnieuw proberen zet haar nu weer aan.
+- **Toestel zonder netwerk:** het wachten duurt zolang het netwerk weg is en telt niet als mislukte poging. Daarna gaat de
+  wachtrij binnen een halve minuut verder.
+- **Tekst:** een wachtende download van een server die dit profiel niet meer heeft, toont "Niet beschikbaar voor huidig
+  profiel" in plaats van "Wachten op netwerk". De tekst bestond al.
 - De nagebootste server van Pleya Verify en enkele tests gebruiken dezelfde foutcodes als de echte server.
 - Unified impact: alle servers. Geen protocol-, server- of databasewijziging, geen nieuwe teksten. Geen toestelbewijs.
 
