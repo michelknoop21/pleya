@@ -81,4 +81,6 @@ is uploaded.
 ## Is Pleya open source?
 
 Yes, under the GPL-3.0. It is a fork of [Plezy](https://github.com/edde746/plezy) by
-edde746. The full licence and third-party notices ship with the app.
+edde746. The full licence is [on this site](/LICENSE.txt), next to the
+[notices](/NOTICE.txt). The app lists the licences of mpv, FFmpeg and other parts it uses
+under **Settings > About > Open Source Licenses**.

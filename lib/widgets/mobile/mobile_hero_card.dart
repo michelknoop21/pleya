@@ -4,6 +4,7 @@
 library;
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
@@ -21,6 +22,7 @@ import '../../utils/home_hero_layout.dart';
 import '../../utils/media_image_helper.dart' show ImageType;
 import '../../utils/provider_extensions.dart';
 import '../home_hero_artwork.dart';
+import '../tv/tv_unified_layout.dart';
 import '../optimized_media_image.dart';
 import 'mobile_hero_actions.dart';
 import 'mobile_hero_indicator.dart';
@@ -298,6 +300,51 @@ class MobileHeroCardState extends State<MobileHeroCard> {
   }
 }
 
+/// Where the dark scrim starts, as a share of the card, and how dense it ends.
+const double _scrimStart = 0.4;
+const double _scrimEndAlpha = 0.88;
+
+/// The Light scrim, painted behind the text and tied to its height.
+///
+/// In Light the wash is white, so dark ink over a dark film needs it under
+/// every line. Same floor as the tvOS billboard
+/// ([TvHomeLayout.heroScrimReadingAlphasLight]), held flat until the dark scrim
+/// is as dense and following that one from there: the scrim only does what the
+/// text needs (VIS-0925-E).
+class _LightScrimPainter extends CustomPainter {
+  static double get _floor => TvHomeLayout.heroScrimReadingAlphasLight.first;
+
+  final Color color;
+  final double cardHeight;
+
+  const _LightScrimPainter({required this.color, required this.cardHeight});
+
+  /// The run-out above the text, at the dark scrim's slope.
+  static double leadFor(double cardHeight) => cardHeight * (1 - _scrimStart) * _floor / _scrimEndAlpha;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final textTop = leadFor(cardHeight) / size.height;
+    final meetsDark = 1 - cardHeight * (1 - _scrimStart) * (1 - _floor / _scrimEndAlpha) / size.height;
+    final shader = LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [
+        color.withValues(alpha: 0),
+        color.withValues(alpha: _floor),
+        color.withValues(alpha: _floor),
+        color.withValues(alpha: _scrimEndAlpha),
+      ],
+      stops: [0, textTop, math.max(textTop, meetsDark), 1],
+    ).createShader(rect);
+    canvas.drawRect(rect, Paint()..shader = shader);
+  }
+
+  @override
+  bool shouldRepaint(_LightScrimPainter old) => old.color != color || old.cardHeight != cardHeight;
+}
+
 class _MobileHeroSlide extends StatelessWidget {
   final UnifiedMediaGroup group;
   final double width;
@@ -321,6 +368,7 @@ class _MobileHeroSlide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tk = tokens(context);
     final item = group.representativeSource.item;
     final client = context.tryGetMediaClientWithFallback(serverIdOrNull(item.serverId));
     final billboardArt = item.billboardArt(containerAspectRatio: width / height, narrowBoxIsFullWidth: true);
@@ -343,83 +391,99 @@ class _MobileHeroSlide extends StatelessWidget {
           HomeHeroArtwork(client: client, art: billboardArt, geometry: geometry, focusCrop: focusCrop)
         else
           ColoredBox(color: tokens(context).surfaceElevated),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Colors.transparent, tokens(context).artworkScrim.withValues(alpha: 0.88)],
-              stops: const [0.4, 1.0],
+        if (!tk.isLight)
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.transparent,
+                  tk.artworkScrim.withValues(alpha: _scrimEndAlpha),
+                ],
+                stops: const [_scrimStart, 1.0],
+              ),
             ),
           ),
-        ),
         Positioned(
-          left: 16,
-          right: 16,
-          bottom: 44,
-          child: Column(
-            crossAxisAlignment: .start,
-            mainAxisSize: .min,
-            children: [
-              if (item.clearLogoPath != null)
-                SizedBox(
-                  height: 44,
-                  child: OptimizedMediaImage(
-                    client: client,
-                    imagePath: item.clearLogoPath,
-                    imageType: ImageType.logo,
-                    fit: BoxFit.contain,
-                    alignment: Alignment.bottomLeft,
-                  ),
-                )
-              else
-                Text(
-                  heroTitleFor(group),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.bold),
-                ),
-              const SizedBox(height: 6),
-              Row(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: CustomPaint(
+            painter: tk.isLight ? _LightScrimPainter(color: tk.artworkScrim, cardHeight: height) : null,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(16, tk.isLight ? _LightScrimPainter.leadFor(height) : 0, 16, 44),
+              child: Column(
+                crossAxisAlignment: .start,
+                mainAxisSize: .min,
                 children: [
-                  Expanded(
-                    child: Text(
-                      metaLine,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                  if (group.watchState.isWatched && !group.watchState.hasActiveProgress)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 8),
-                      child: Text(
-                        '✓ ${t.discover.watched}',
-                        style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
+                  if (item.clearLogoPath != null)
+                    SizedBox(
+                      height: 44,
+                      child: OptimizedMediaImage(
+                        client: client,
+                        imagePath: item.clearLogoPath,
+                        imageType: ImageType.logo,
+                        fit: BoxFit.contain,
+                        alignment: Alignment.bottomLeft,
                       ),
+                    )
+                  else
+                    Text(
+                      heroTitleFor(group),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(
+                        context,
+                      ).textTheme.headlineSmall?.copyWith(color: tk.onArtwork, fontWeight: FontWeight.bold),
                     ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          metaLine,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: tk.onArtworkInk(dark: 0.7, light: 0.92),
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      if (group.watchState.isWatched && !group.watchState.hasActiveProgress)
+                        Padding(
+                          padding: const EdgeInsets.only(left: 8),
+                          child: Text(
+                            '✓ ${t.discover.watched}',
+                            style: TextStyle(color: tk.onArtwork, fontSize: 13, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                    ],
+                  ),
+                  if (item.summary != null &&
+                      item.summary!.isNotEmpty &&
+                      !(hideSpoilers && item.shouldHideSpoiler)) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      item.summary!,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: tk.onArtworkInk(dark: 0.7, light: 0.84), fontSize: 13, height: 1.3),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  MobileHeroActions(
+                    hasProgress: hasProgress,
+                    minutesLeft: minutesLeft,
+                    onPlay: onPlay,
+                    onSecondary: onSecondaryAction,
+                    focus: focus,
+                  ),
                 ],
               ),
-              if (item.summary != null && item.summary!.isNotEmpty && !(hideSpoilers && item.shouldHideSpoiler)) ...[
-                const SizedBox(height: 6),
-                Text(
-                  item.summary!,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.3),
-                ),
-              ],
-              const SizedBox(height: 12),
-              MobileHeroActions(
-                hasProgress: hasProgress,
-                minutesLeft: minutesLeft,
-                onPlay: onPlay,
-                onSecondary: onSecondaryAction,
-                focus: focus,
-              ),
-            ],
+            ),
           ),
         ),
       ],

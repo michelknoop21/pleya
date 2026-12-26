@@ -6,13 +6,42 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 
 ## [2026-12-26] Titelpagina op tablet en desktop: leesbare titel in het lichte thema
 
-Roadmap A-17 (DETAIL-LIGHT1), PR #846.
+Roadmap A-17 en A-27 (Android-tablet), DETAIL-LIGHT1, PR #846.
 
 - Hersteld: een titel zonder logo stond in het lichte thema in wit op een bijna witte waas. Hij is nu donker, en de
   waas ligt achter alle tekst. Het filmbeeld wordt daar duidelijk lichter, vooral bij een donkere film.
 - Het donkere thema, de telefoon en tv veranderen niet.
 - Unified impact: geen verschil per bron, geen protocol- of serverwijziging. iPad, Android-tablet en desktop. Geen
   simulator- of toestelbewijs.
+
+## [2026-12-26] Hero op telefoon en iPad: leesbare tekst in het lichte thema
+
+Roadmap A-06 (IOS-HOME-LIGHT1) en A-17 (iPad rechtop), PR #842.
+
+- Hersteld: in het lichte thema stonden de titel, de regel eronder, de beschrijving en Details in wit op een lichte
+  waas. Ze zijn nu donker, en de waas ligt achter de hele tekst. Het filmbeeld wordt daar duidelijk lichter, vooral
+  bij een donkere film.
+- Het donkere en het OLED-thema veranderen niet zichtbaar.
+- Unified impact: geen verschil per bron, geen protocol- of serverwijziging. iPhone, Android-telefoon en iPad
+  rechtop. Geen simulator- of toestelbewijs.
+
+## [2026-12-26] Licenties van de speler in de app
+
+Roadmap E-02, het deel dat zonder jurist kan.
+
+- **Gewijzigd gedrag:** het scherm Open Source licenties toont nu ook de teksten van mpv, FFmpeg, libass en andere
+  meegebouwde bibliotheken, alleen op het platform waar ze in zitten. Ook het icoon van Celluloid staat erin met maker
+  en licentie.
+- **Gewijzigd gedrag:** Broncode in Over opent de commit waaruit de build is gemaakt.
+- **Opgelost:** op tv en met een toetsenbord schuift een licentietekst nu met omhoog en omlaag; eerder bleef alleen het
+  begin in beeld.
+- **Opgelost:** Broncode, Plezy en Privacy in Over deden niets op Apple TV. Ze tonen nu het adres met een QR-code, ook op
+  een Android TV zonder browser.
+- `NOTICE` en de veelgestelde vragen op de website beschrijven wat er in het scherm staat. Pleya Web heeft de OFL-tekst
+  bij de lettertypen.
+- Nog open: een deel van de bibliotheken in de Windows-DLL en enkele andere, zie
+  [Licentiefeiten](reports/2026-12-26-licentiefeiten.md).
+- Unified impact: geen backendverschil. Geen toestelbewijs.
 
 ## [2026-12-26] Licenties van lettertypen en shaders in de app
 
