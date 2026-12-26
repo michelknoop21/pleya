@@ -34,6 +34,7 @@ import 'package:pleya_verify_fixture_server/pleya_fake_server.dart';
 import 'package:provider/provider.dart';
 
 import '../test_helpers/prefs.dart';
+import '../test_helpers/local_network_only.dart';
 
 /// Shows nothing until a profile is active, then mounts the same
 /// register-a-navigator-with-profileNavigationRegistry contract
@@ -206,7 +207,7 @@ void main() {
     // fixtureAdapter — TestWidgetsFlutterBinding fakes every HttpClient
     // request with a 400 otherwise. Restored in tearDown.
     previousOverrides = HttpOverrides.current;
-    HttpOverrides.global = null;
+    HttpOverrides.global = LocalNetworkOnly();
     previousConnectivityPlatform = ConnectivityPlatform.instance;
     ConnectivityPlatform.instance = _FakeConnectivityPlatform();
 
