@@ -1506,7 +1506,9 @@ void main() {
               return _json(
                 [
                   for (final (library, type, json) in titles)
-                    if ((parent == null || parent == library) && types.contains(type) && !begun.contains(json['Id']))
+                    if ((parent == null || parent == library) &&
+                        types.contains(type) &&
+                        !begun.contains('${json['Id']}'))
                       json,
                 ].take(one ? 1 : int.parse(query['Limit']!)).toList(),
               );
