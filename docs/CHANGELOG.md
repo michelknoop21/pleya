@@ -4,6 +4,17 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-26] Afspelen achter een inlogpagina van een netwerk
+
+Roadmap A-12, vervolg op PR #834 (DEC-233, melding als de server niet antwoordt).
+
+- **Opgelost:** antwoordt een proxy of hotelnetwerk met een inlogpagina in plaats van de server, dan start een film of
+  aflevering niet meer vanzelf op de plek die het toestel kent. Pleya vraagt het opnieuw en toont na 5 seconden de
+  bestaande melding.
+- Een titel zonder kijkplek start nog steeds meteen vanaf het begin.
+- Unified impact: Plex, Jellyfin, Emby en Pleya Server, elk met een eigen test. Lokale bronnen vragen geen server. Geen
+  protocol- of serverwijziging. Geen toestelbewijs.
+
 ## [2026-12-26] Prompt en testtips voor de volgende TestFlight-build
 
 Roadmap: regie.
