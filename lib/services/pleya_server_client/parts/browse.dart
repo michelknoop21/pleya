@@ -322,11 +322,13 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
         serverName: serverName,
         useAppliedExternalIds: wireCapabilities.appliedExternalIdentity,
         identityKnown: identityCapabilitiesKnown,
+        personPages: wireCapabilities.personItems,
         parent: ancestors.parent,
         grandparent: ancestors.grandparent,
       );
     } on PleyaWireFormatException catch (e) {
       appLogger.w('PleyaServerClient: /items/$id did not match the contract', error: e);
+      if (orThrow) throw StateError('No answer about $id');
       return null;
     }
   }

@@ -84,6 +84,7 @@ import 'scrub_preview_source.dart';
 part 'pleya_server_client/parts/seam.dart';
 part 'pleya_server_client/parts/artwork.dart';
 part 'pleya_server_client/parts/browse.dart';
+part 'pleya_server_client/parts/related.dart';
 part 'pleya_server_client/parts/search.dart';
 part 'pleya_server_client/parts/stream_session.dart';
 part 'pleya_server_client/parts/playback.dart';
@@ -129,6 +130,7 @@ class PleyaServerClient
         MediaServerCacheMixin,
         _PleyaServerRequests,
         _PleyaServerBrowseMethods,
+        _PleyaServerRelatedMethods,
         _PleyaServerSearchMethods,
         _PleyaServerArtworkMethods,
         _PleyaServerStreamSessionMethods,
@@ -671,7 +673,9 @@ class PleyaServerClient
         return (json: null, errorCode: error?.code, unanswered: response.statusCode != 404);
       }
       final data = response.data;
-      return (json: data is Map<String, dynamic> ? data : null, errorCode: null, unanswered: false);
+      // A page instead of JSON, a proxy's sign-in say, says nothing either.
+      final json = data is Map<String, dynamic> ? data : null;
+      return (json: json, errorCode: null, unanswered: json == null);
     } catch (e) {
       appLogger.d('PleyaServerClient: $path failed', error: e);
       return (json: null, errorCode: null, unanswered: true);

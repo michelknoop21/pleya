@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../mixins/follows_hidden_libraries.dart';
 import '../media/ids.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:provider/provider.dart';
 import '../media/library_query.dart';
 import '../media/media_backend.dart';
 import '../media/media_item.dart';
@@ -12,6 +13,7 @@ import '../media/media_server_client.dart';
 import '../mixins/deletion_aware.dart';
 import '../mixins/paginated_item_loader.dart';
 import '../mixins/refreshable.dart';
+import '../providers/multi_server_provider.dart';
 import '../navigation/tv/tv_content_route_registry.dart';
 import '../navigation/tv/tv_navigation_coordinator.dart';
 import '../services/recommendations/library_visibility.dart';
@@ -166,12 +168,19 @@ class _ActorMediaScreenState extends BaseMediaListDetailScreen<ActorMediaScreen>
   @override
   Future<LibraryPage<MediaItem>> fetchPage(int start, int size, AbortController? abort) async {
     final client = _mediaClient;
+    final service = context.read<MultiServerProvider>().aggregationService;
     final serverId = client.serverId.toString();
     final filter = await context.profileLibraryFilter(client);
     if (hiddenKeysOf(serverId, filter.hiddenKeys).isNotEmpty) {
       // Everything in one page: what is left out would be a gap in a page, and
       // the total would count it.
-      final items = await fetchAdmittedPersonMedia(client, widget.personId, filter, abort: abort);
+      final items = await fetchAdmittedPersonMedia(
+        client,
+        widget.personId,
+        filter,
+        abort: abort,
+        placed: (items) => service.admittedTitles(client, items, filter),
+      );
       return LibraryPage(items: items.skip(start).toList(), totalCount: items.length, offset: start);
     }
     while (true) {

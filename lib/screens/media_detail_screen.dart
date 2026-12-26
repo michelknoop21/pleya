@@ -2408,8 +2408,19 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
 
     try {
       final recommendations = context.read<RecommendationService?>();
+      final service = context.read<MultiServerProvider>().aggregationService;
       final fetched = await client.fetchRelatedHubs(_metadata.id);
-      final relatedHubs = (await recommendations?.libraryFilter([client]))?.admittedHubs(fetched) ?? fetched;
+      final filter = fetched.isEmpty ? null : await recommendations?.libraryFilter([client]);
+      final relatedHubs = [
+        if (filter == null)
+          ...fetched
+        else if (client is LibraryLookupClient && hiddenKeysOf(serverId!, filter.hiddenKeys).isNotEmpty) ...[
+          for (final hub in fetched)
+            if (await service.admittedTitles(client, hub.items, filter) case final items when items.isNotEmpty)
+              hub.copyWith(items: items, size: items.length),
+        ] else
+          ...filter.admittedHubs(fetched),
+      ];
 
       setStateIfMounted(() {
         _relatedHubs = relatedHubs;
