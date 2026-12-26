@@ -107,11 +107,14 @@ void main() {
     }
   }
 
+  late HiddenLibrariesProvider hidden;
+
   Future<PleyaFakeServer> pumpPage(
     WidgetTester tester, {
     required bool tv,
     bool offered = true,
     Set<String> hides = const {},
+    bool slow = false,
   }) async {
     final fake = _server(offered: offered);
     final PleyaServerClient client = fake.client();
@@ -138,7 +141,7 @@ void main() {
     await downloads.ensureInitialized();
     final manager = MultiServerManager()..debugRegisterClientForTesting(client);
     final servers = MultiServerProvider(manager, DataAggregationService(manager));
-    final hidden = HiddenLibrariesProvider();
+    hidden = HiddenLibrariesProvider();
     for (final key in hides) {
       await hidden.hideLibrary(key);
     }
@@ -150,6 +153,7 @@ void main() {
       await db.close();
     });
 
+    if (slow) fake.queueLatency(const Duration(milliseconds: 300), count: 40);
     final screen = MediaDetailScreen(metadata: film);
     await tester.pumpWidget(
       TranslationProvider(
@@ -279,5 +283,179 @@ void main() {
     expect(await tvRows(tester), isEmpty);
     expect(fake.requests.where((path) => path.contains('/people/') || path.contains('/related')), isEmpty);
     expect(tester.takeException(), isNull);
+  });
+
+  /// How often the rows' own two lists were asked for.
+  int asked(PleyaFakeServer fake) =>
+      fake.requests.where((path) => path.contains('/people/') || path.contains('/related')).length;
+
+  /// The card under the remote, as `section(item)`.
+  String? underRemote() {
+    final label = FocusManager.instance.primaryFocus?.debugLabel ?? '';
+    return label.startsWith('TvDetailCard_') ? label.substring('TvDetailCard_'.length) : null;
+  }
+
+  double pageOffset(WidgetTester tester) => tester
+      .state<ScrollableState>(find.descendant(of: find.byType(TvDetailPage), matching: find.byType(Scrollable)).first)
+      .position
+      .pixels;
+
+  group('a library hidden while the page is up', () {
+    testWidgets('phone: leaves the related row, and comes back with it', (tester) async {
+      await pumpPage(tester, tv: false);
+      final row = tester.state(find.byType(HubSection, skipOffstage: false));
+      await hidden.hideLibrary('srv-1:kast');
+      await settle(tester);
+      expect(related(tester), ['Haven']);
+      await hidden.unhideLibrary('srv-1:kast');
+      await settle(tester);
+      expect(related(tester), ['Haven', 'Zolder']);
+      expect(tester.state(find.byType(HubSection, skipOffstage: false)), same(row), reason: 'the row keeps its place');
+    });
+
+    testWidgets('tv: leaves both rows, and the remote stays where it was', (tester) async {
+      await pumpPage(tester, tv: true);
+      final before = await tvRows(tester);
+      expect(before.values, everyElement(contains('zolder')));
+      final card = underRemote();
+      final offset = pageOffset(tester);
+      expect(card, endsWith('(haven)'));
+      await hidden.hideLibrary('srv-1:kast');
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 60));
+        expect(underRemote(), card);
+        expect(pageOffset(tester), offset);
+      }
+      expect(await tvRows(tester), {
+        t.discover.moreWithActor(name: 'Noor Zand'): ['haven', 'wad'],
+        t.discover.moreLikeThis: ['haven'],
+      });
+    });
+
+    testWidgets('tv: the card under the remote goes, the one next to it takes over', (tester) async {
+      await pumpPage(tester, tv: true);
+      await tvRows(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await settle(tester);
+      final row = underRemote()!.replaceFirst('(zolder)', '');
+      expect(underRemote(), '$row(zolder)');
+      final offset = pageOffset(tester);
+      await hidden.hideLibrary('srv-1:kast');
+      await settle(tester);
+      expect(underRemote(), '$row(haven)');
+      expect(pageOffset(tester), offset);
+    });
+
+    testWidgets('tv: the whole row under the remote goes, the remote is still on the page', (tester) async {
+      await pumpPage(tester, tv: true);
+      await tvRows(tester);
+      await hidden.hideLibrary('srv-1:films');
+      await hidden.hideLibrary('srv-1:kast');
+      await settle(tester);
+      expect(underRemote(), isNull);
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'play_button');
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await settle(tester);
+      expect(underRemote(), isNotNull);
+    });
+
+    testWidgets('tv: a route on top keeps the remote, and the page has it again afterwards', (tester) async {
+      await pumpPage(tester, tv: true);
+      await tvRows(tester);
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator).last);
+      final button = FocusNode(debugLabel: 'on top');
+      addTearDown(button.dispose);
+      navigator
+          .push(
+            MaterialPageRoute<void>(
+              builder: (_) => Focus(focusNode: button, autofocus: true, child: const SizedBox()),
+            ),
+          )
+          .ignore();
+      await settle(tester);
+      expect(button.hasPrimaryFocus, isTrue);
+      await hidden.hideLibrary('srv-1:films');
+      await hidden.hideLibrary('srv-1:kast');
+      await settle(tester);
+      expect(button.hasPrimaryFocus, isTrue);
+      navigator.pop();
+      await settle(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await settle(tester);
+      expect(underRemote(), isNotNull);
+    });
+
+    for (final tv in [false, true]) {
+      testWidgets('${tv ? 'tv' : 'phone'}: nothing is asked again when nothing changes here', (tester) async {
+        final fake = await pumpPage(tester, tv: tv, hides: {'srv-1:kast'});
+        if (tv) await tvRows(tester);
+        final before = fake.requests.length;
+        await hidden.refresh();
+        await hidden.hideLibrary('srv-2:kast');
+        await settle(tester);
+        expect(fake.requests, hasLength(before));
+      });
+    }
+
+    testWidgets('tv: each row is asked for once more, no oftener', (tester) async {
+      final fake = await pumpPage(tester, tv: true);
+      await tvRows(tester);
+      final before = asked(fake);
+      await hidden.hideLibrary('srv-2:kast');
+      await hidden.hideLibrary('srv-1:kast');
+      await settle(tester);
+      expect(before, 2);
+      expect(asked(fake), 4);
+    });
+
+    testWidgets('phone: no answer, then nothing stays that may be hidden', (tester) async {
+      final fake = await pumpPage(tester, tv: false);
+      fake.queueFailure(pathPrefix: '/items/mist/related', status: 503);
+      await hidden.hideLibrary('srv-1:kast');
+      await settle(tester);
+      expect(related(tester) ?? const [], isNot(contains('Zolder')));
+    });
+
+    for (final (tv, list) in [(false, '/related'), (true, '/related'), (true, '/people/')]) {
+      testWidgets('${tv ? 'tv' : 'phone'}: hidden while $list is on its way', (tester) async {
+        final fake = await pumpPage(tester, tv: tv, slow: true);
+        for (var i = 0; i < 40 && !fake.requests.any((path) => path.contains(list)); i++) {
+          await tester.pump(const Duration(milliseconds: 60));
+        }
+        expect(fake.requests.last, contains(list));
+        await hidden.hideLibrary('srv-1:kast');
+        for (var i = 0; i < 80; i++) {
+          await tester.pump(const Duration(milliseconds: 60));
+        }
+        if (!tv) return expect(related(tester), ['Haven']);
+        expect(await tvRows(tester), {
+          t.discover.moreWithActor(name: 'Noor Zand'): ['haven', 'wad'],
+          t.discover.moreLikeThis: ['haven'],
+        });
+      });
+    }
+
+    for (final first in [true, false]) {
+      testWidgets('phone: an answer to an older choice is dropped, ${first ? 'first' : 'later'} load', (tester) async {
+        final fake = await pumpPage(tester, tv: false, hides: {if (first) 'srv-1:kast'}, slow: first);
+        if (!first) {
+          fake.queueLatency(const Duration(milliseconds: 300), count: 40);
+          await hidden.hideLibrary('srv-1:kast');
+        }
+        // Until the titles of the answer are being placed under that choice.
+        bool placing() => !RegExp(r'/related|/libraries$|/items/mist$').hasMatch(fake.requests.last.split('?').first);
+        final from = fake.requests.length;
+        for (var i = 0; i < 80 && (fake.requests.length == from || !placing()); i++) {
+          await tester.pump(const Duration(milliseconds: 20));
+        }
+        expect(placing(), isTrue, reason: fake.requests.last);
+        fake.queueLatency(Duration.zero, count: 0);
+        await hidden.unhideLibrary('srv-1:kast');
+        for (var i = 0; i < 40; i++) {
+          await tester.pump(const Duration(milliseconds: 60));
+        }
+        expect(related(tester), ['Haven', 'Zolder']);
+      });
+    }
   });
 }

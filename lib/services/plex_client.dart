@@ -250,6 +250,9 @@ class PlexClient
   @override
   ApiCache get cache => _cache;
 
+  @override
+  bool isOwnAnswer(Map<String, dynamic> body) => PlexCacheParser.extractMediaContainer(body) != null;
+
   /// Whether to operate in offline mode (use cache only)
   bool _offlineMode = false;
 
@@ -1284,7 +1287,12 @@ class PlexClient
         abort: abort,
       );
       final container = _getMediaContainer(response);
-      final metadata = container?['Metadata'];
+      if (container == null) {
+        // As it came: wrapped in a container it would pass for an empty list.
+        if (firstResponse == null) return response;
+        throw StateError('No MediaContainer from $start on for $path');
+      }
+      final metadata = container['Metadata'];
       final pageItems = metadata is List ? metadata : const [];
       firstResponse ??= response;
       firstContainer ??= container;
@@ -1302,7 +1310,7 @@ class PlexClient
       statusCode: firstResponse.statusCode,
       data: {
         'MediaContainer': {
-          ...?firstContainer,
+          ...firstContainer,
           'Metadata': allMetadata,
           'size': allMetadata.length,
           'totalSize': allMetadata.length,

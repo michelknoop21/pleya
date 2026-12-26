@@ -5,77 +5,22 @@ on:
 permissions:
   contents: read
 jobs:
-  proef:
+  bouw:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {os: windows-latest, arch: x64, mpv: x86_64, vs: x64, channel: master}
-          - {os: windows-11-arm, arch: arm64, mpv: aarch64, vs: arm64, channel: master}
+          - {os: windows-latest, ref: "${{ github.sha }}", naam: branch-x64}
+          - {os: windows-11-arm, ref: "${{ github.sha }}", naam: branch-arm64}
+          - {os: windows-11-arm, ref: main, naam: main-arm64}
+    name: ${{ matrix.naam }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
-    env: {ARCH: "${{ matrix.arch }}", MPVARCH: "${{ matrix.mpv }}"}
-    steps:
-      - uses: actions/checkout@v7
-      - name: 7-Zip
-        if: matrix.arch == 'arm64'
-        run: choco install 7zip -y
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
-        with: {channel: "${{ matrix.channel }}", flutter-version-file: .fvmrc, cache: true, pub-cache: false}
-      - name: Proefspeler
-        shell: pwsh
-        run: |
-          $ErrorActionPreference='Stop'; New-Item -ItemType Directory p | Out-Null; cd p
-          foreach($v in '20251228-git-a58dd8a','20261108-git-55d3feb45c'){ $f="mpv-dev-$env:MPVARCH-$v.7z"; $d=$v.Substring(0,8)
-            curl.exe -sSL --retry 3 -o $f "https://sourceforge.net/projects/mpv-player-windows/files/libmpv/$f/download"; & "C:\Program Files\7-Zip\7z.exe" x $f "-o$d" -y | Out-Null; (Get-FileHash $f).Hash; (Get-FileHash $d\libmpv-2.dll).Hash }
-          $vs=& "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
-          cmd /c "`"$vs\VC\Auxiliary\Build\vcvarsall.bat`" ${{ matrix.vs }} && cl /nologo /EHsc /std:c++17 /O2 /I20261108\include ..\proef\proef.cpp user32.lib"
-          if($LASTEXITCODE){exit 1}
-      - name: Vulkan op deze machine, en laden zonder loader ernaast
-        shell: pwsh
-        run: |
-          cd p; "System32\vulkan-1.dll: $(Test-Path C:\Windows\System32\vulkan-1.dll)"
-          $f="C:\Windows\System32\vulkan-1.dll"; if(Test-Path $f){ (Get-Item $f).VersionInfo.FileVersion; takeown /f $f | Out-Null; icacls $f /grant "*S-1-5-32-544:F" | Out-Null; Rename-Item $f vulkan-1.weg }; "na hernoemen: $(Test-Path $f)"
-          foreach($d in '20251228','20261108'){ "== $d"; .\proef.exe "$PWD\$d\libmpv-2.dll" sw app "$PWD\..\proef\m\flac.flac" }; exit 0
-      - name: Uitvoer van de Flutter-stap naar een bestand (MSBuild leest shaderwaarschuwingen als fout)
-        shell: pwsh
-        run: |
-          $b="$env:FLUTTER_ROOT\packages\flutter_tools\bin\tool_backend.bat"; $t=Get-Content $b -Raw
-          $n=$t -replace '(tool_backend\.dart" %\*)','$1 > "%TEMP%\tb.log" 2>&1'; if($n -eq $t){throw 'niet gevonden'}; Set-Content $b $n -NoNewline; Get-Content $b -Tail 5
-      - name: App bouwen
-        run: |
-          flutter pub get --no-example
-          flutter build windows --release
-      - name: Flutter-uitvoer
-        if: failure()
-        shell: pwsh
-        run: Get-Content $env:TEMP\tb.log -Tail 60
-      - name: Bundel
-        shell: pwsh
-        run: |
-          $r="build\windows\$env:ARCH\runner\Release"; Get-ChildItem $r -Filter *.dll | Select-Object Name,Length,@{n='v';e={$_.VersionInfo.FileVersion}} | Format-Table -AutoSize
-          "libmpv  $((Get-FileHash $r\libmpv-2.dll).Hash)"; "vulkan  $((Get-FileHash $r\vulkan-1.dll).Hash)"; (Get-AuthenticodeSignature $r\vulkan-1.dll).Status
-          Test-Path $r\data\flutter_assets\assets\licenses\vulkan-loader.txt
-          Copy-Item $r\vulkan-1.dll p\20261108\
-      - name: App starten, met en zonder loader
-        shell: pwsh
-        run: |
-          Add-Type -Name E -Namespace W -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetErrorMode(uint m);'; [W.E]::SetErrorMode(0x8003) | Out-Null
-          $r="$PWD\build\windows\$env:ARCH\runner\Release"; Copy-Item -Recurse $r "$PWD\zonder"; Remove-Item zonder\vulkan-1.dll
-          foreach($m in $r,"$PWD\zonder"){ $p=Start-Process "$m\plezy.exe" -PassThru -WorkingDirectory $m; Start-Sleep 40; $p.Refresh(); (New-Object -ComObject WScript.Shell).AppActivate($p.Id) | Out-Null; Start-Sleep 2
-            if($p.HasExited){ "$m GESTOPT code=0x{0:X8}" -f $p.ExitCode } else { "$m proces leeft, venster='$($p.MainWindowTitle)' threads=$($p.Threads.Count) reageert=$($p.Responding)"; $p.Modules | Where-Object ModuleName -match 'mpv|vulkan' | ForEach-Object { "$($_.FileName)" }
-              try { Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $s=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $b=New-Object System.Drawing.Bitmap $s.Width,$s.Height; [System.Drawing.Graphics]::FromImage($b).CopyFromScreen(0,0,0,0,$b.Size); $b.Save("$PWD\start-$(Split-Path $m -Leaf).png") } catch { "$_" }
-              Stop-Process $p; Start-Sleep 3 } }; exit 0
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with: {name: "start-${{ matrix.arch }}", path: start-*.png, if-no-files-found: ignore, retention-days: 3}
-
-  main:
-    runs-on: windows-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
-        with: {ref: main}
+        with: {ref: "${{ matrix.ref }}"}
+      - if: matrix.os == 'windows-11-arm'
+        run: choco install 7zip -y
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with: {channel: master, flutter-version-file: .fvmrc, cache: true, pub-cache: false}
       - run: |
