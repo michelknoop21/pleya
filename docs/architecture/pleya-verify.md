@@ -101,18 +101,33 @@ Elke run schrijft een evidencebundel naar `.build/pleya-verify/<run-id>/`
 placeholder-resolutie), `focus-trace.json`, `app.log`, `driver.log`, `fixture/requests.jsonl`,
 plus `screenshots/*.png` en `ui-tree/*.json` per `snapshot:`-stap. Kreeg een poll van `wait_until`
 binnen de clientdeadline geen antwoord van de app, dan staat er ook `stall-diagnosis.txt` in
-(processtatus en een stackmonster van het app-proces, alleen macOS en de iOS-simulator, zie
+(processtatus en een stackmonster van het app-proces en van de Metal-compilerdienst, alleen macOS en de iOS-simulator, zie
 `pleya_verify/runner/lib/src/driver/app_stall_diagnosis.dart`) en draagt de stap in het manifest
 `app_silence_ms`. Ontbreekt het bestand, dan bewijst dat niets: tvOS heeft geen diagnose, een
 diagnose kan mislukken, en een stilte buiten `wait_until` of korter dan de clientdeadline wordt
 niet bemonsterd. De diagnose loopt naast de stappen na de wait; alleen het einde van de run wacht
-erop, hooguit ongeveer 40 s. Mislukt een `wait_until`, dan leest de runner aan het begin en het
+erop, hooguit ongeveer 60 s. Mislukt een `wait_until`, dan leest de runner aan het begin en het
 eind van die wait het veld `frames` van `/v1/health` (frameteller, `lifecycleState`,
 `framesEnabled`, `hasScheduledFrame`; app-kant in `lib/automation/automation_frame_stats.dart`, die
 alleen meet en zelf nooit een frame aanvraagt) en zet beide standen in de foutmelding en als
 `app_frames` op de stap in het manifest. Stond de teller stil terwijl er een frame was aangevraagd
-of frames uitstonden, dan volgt ook het stackmonster. De uitkomst en het budget van de wait
-veranderen er niet door; een app zonder het veld geeft de oude melding. Alles wat naar de bundel
+of frames uitstonden, dan volgt ook het stackmonster. Een app zonder het veld geeft de oude
+melding.
+
+Op één geval na veranderen de uitkomst en het budget van de wait daar niet door. Dat geval is een
+simulator (`ios-sim`, `tvos-sim`) die niet tekent, bedoeld voor een tekenthread die op de
+Metal-compilerdienst wacht: de app antwoordt, frames staan aan,
+er staat een frame klaar en geen van beide tellers liep minstens 3 s. Dan wacht `wait_until` langer,
+samen hooguit 60 s per scenario (`pleya_verify/runner/lib/src/engine/render_stall.dart`). Tekent de app
+weer, dan krijgt de wait alleen de verloren tijd terug. Een vaste hoofdthread, een
+verkeerd scherm terwijl er frames komen, geen ingepland frame en macOS blijven rood op de oude tijd, en
+geen scenario wordt herhaald. De runner ziet dat er niet getekend wordt, niet waarom: ook een app die zelf
+even niet tekent krijgt die tijd. Laat geen monster de compilerdienst zien, dan zegt het rapport dat. Het gebruik staat bovenaan `report.md`, in het manifest (`notices`, en
+`render_stall` op de stap), in `driver.log` en in de samenvatting van de GitHub-job. Om het voor te zijn
+laat de runner de app na elke `launch` en `restart` op `ios-sim` en `tvos-sim` één vervaagd plaatje
+buiten beeld tekenen (`POST /v1/warmup`), hooguit 30 s per scenario; dat beslist nooit over de uitslag.
+
+Alles wat naar de bundel
 geschreven wordt loopt door dezelfde redactie als de app zelf (`LogRedactionManager.redact()` aan
 de appkant, een geport equivalent aan de runnerkant, gedeelde testvectoren in
 `pleya_verify/redact/SPEC.md`), zodat een bundel die ooit gedeeld wordt geen sessietoken of

@@ -17,6 +17,7 @@ import '../scenario/walk_args.dart';
 import 'evidence_bundle.dart';
 import 'geometry_assertions.dart';
 import 'node_assertions.dart';
+import 'render_stall.dart';
 import 'screenshot_metadata.dart';
 
 class ScenarioRunResult {
@@ -24,7 +25,16 @@ class ScenarioRunResult {
   final String? failureMessage;
   final Directory bundleDir;
 
-  const ScenarioRunResult({required this.passed, this.failureMessage, required this.bundleDir});
+  /// What a reader has to know about this run also when it passed: extra
+  /// waiting, or a simulator that would not draw. Same text as in the report.
+  final List<String> notices;
+
+  const ScenarioRunResult({
+    required this.passed,
+    this.failureMessage,
+    required this.bundleDir,
+    this.notices = const [],
+  });
 }
 
 /// Setup/step verbs whose dispatch needs a fixture server running —
@@ -61,6 +71,8 @@ Future<ScenarioRunResult> runScenario({
   required String scenarioSource,
   required VerificationDriver driver,
   required Directory repoRoot,
+  RenderStallPolicy renderStall = const RenderStallPolicy(),
+  Map<String, String>? environment,
 }) async {
   final runId = '${scenario.name.replaceAll('.', '-')}-${DateTime.now().millisecondsSinceEpoch}';
   final bundle = EvidenceBundle(Directory('${repoRoot.path}/.build/pleya-verify/$runId'));
@@ -84,6 +96,33 @@ Future<ScenarioRunResult> runScenario({
   String? snapshotHash;
   final stallProbe = _AppStallProbe(driver, bundle);
   ScenarioStep? timedOutStep;
+  final notices = <String>[];
+  final extraWait = ExtraWaitBudget(renderStall.maxExtraWait);
+  var warmupLeft = renderStall.warmupLimit;
+
+  // After every start, not only the first: a new process has a new connection
+  // to the compiler service, and the wait of 26 December came after a
+  // `restart`. One that has nothing to wait for takes a fraction of a second.
+  Future<void> warmUp(ScenarioStep step, Map<String, Object?> record) async {
+    final client = driver.client;
+    if (client == null || !simulatorTargets.contains(driver.target)) return;
+    if (warmupLeft <= Duration.zero) {
+      stallProbe.log.add('render warm-up (${step.verb}, line ${step.line}): skipped, no time left for it');
+      return;
+    }
+    final result = await warmUpRendering(client, renderStall, warmupLeft);
+    warmupLeft -= Duration(milliseconds: result['ms']! as int);
+    record['render_warmup'] = result;
+    stallProbe.log.add('render warm-up (${step.verb}, line ${step.line}): ${jsonEncode(result)}');
+    if (result['outcome'] == 'timed_out') {
+      notices.add(
+        'Render warm-up after `${step.verb}` (line ${step.line}) saw no frame within ${result['ms']} ms. '
+        'The scenario went on.',
+      );
+    } else if (result['outcome'] == 'ready' && result['ms']! as int > renderStall.slowWarmup.inMilliseconds) {
+      notices.add('Render warm-up after `${step.verb}` (line ${step.line}) took ${result['ms']} ms.');
+    }
+  }
 
   Object resolvePlaceholders(
     Object? value,
@@ -159,7 +198,7 @@ Future<ScenarioRunResult> runScenario({
           launchAttempted = true;
           await driver.launch();
           launched = true;
-          break;
+          await warmUp(step, record);
         case 'launch':
           launchAttempted = true;
           await driver.launch();
@@ -168,6 +207,7 @@ Future<ScenarioRunResult> runScenario({
           // to name the instance this run actually drove.
           instance = driver.instance;
           record['instance'] = instance?.toJson();
+          await warmUp(step, record);
         case 'configure_view':
           final args = step.args as Map<String, Object?>;
           final width = (args['width'] as num?)?.toDouble();
@@ -207,10 +247,19 @@ Future<ScenarioRunResult> runScenario({
           if (args is! Map<String, Object?> || args['name'] is! String) {
             throw ArgumentError('seed_profile needs a name: $args');
           }
-          final profileResult = await _requireClient(
-            driver,
-            'seed_profile',
-          ).seedProfile(displayName: args['name'] as String, pin: args['pin'] as String?);
+          final client = _requireClient(driver, 'seed_profile');
+          final watch = Stopwatch()..start();
+          final profileResult = await client.seedProfile(
+            displayName: args['name'] as String,
+            pin: args['pin'] as String?,
+          );
+          record['answer_ms'] = watch.elapsedMilliseconds;
+          if (watch.elapsed > client.timeout) {
+            notices.add(
+              '`seed_profile` (line ${step.line}) got its answer after ${watch.elapsedMilliseconds} ms. '
+              'The app log says whether its main thread stood still.',
+            );
+          }
           if (profileResult['ok'] != true) {
             throw StateError('seed_profile failed: ${profileResult['error']} (full response: $profileResult)');
           }
@@ -294,7 +343,7 @@ Future<ScenarioRunResult> runScenario({
             throw StateError('open "$screen" failed: ${result['error']} (full response: $result)');
           }
         case 'wait_until':
-          await _dispatchWaitUntil(step, driver, stallProbe, record);
+          await _dispatchWaitUntil(step, driver, stallProbe, record, renderStall, extraWait, notices);
         case 'assert':
           // `{{fixture_id:kind/slug}}` is as legitimate inside an assert's
           // `state:`/binary-predicate values as it is inside `fixture_mutate`
@@ -490,6 +539,16 @@ Future<ScenarioRunResult> runScenario({
     // Before the teardown: the sample is of the process the scenario ran
     // against, and the bundle is not written while a diagnosis still is.
     await stallProbe.settle();
+    // Also for a launch that failed: that is when it matters most.
+    if (driver case final LaunchNoticing d) notices.insertAll(0, d.launchNotices);
+    final conclusion = stallProbe.conclusion;
+    if (conclusion != null) notices.add('Stall diagnosis: $conclusion.');
+    if (extraWait.used && !(conclusion?.contains('compiler service') ?? false)) {
+      notices.add(
+        'No sample shows the Metal compiler service as the cause of the extra time. '
+        'The app itself can have stopped the drawing.',
+      );
+    }
     if (launchAttempted) {
       try {
         await driver.terminate();
@@ -543,6 +602,7 @@ Future<ScenarioRunResult> runScenario({
     'result': passed ? 'PASS' : 'FAILED',
     'duration_ms': stopwatch.elapsedMilliseconds,
     if (failureMessage != null) 'failure_message': redact(failureMessage),
+    if (notices.isNotEmpty) 'notices': [for (final n in notices) redact(n)],
     'steps': stepRecords,
   };
   bundle.writeManifest(manifest);
@@ -554,7 +614,18 @@ Future<ScenarioRunResult> runScenario({
     if (fixture != null) ...fixture.diagnostics.map((event) => '[fixture-diagnostic] ${jsonEncode(event)}'),
   ]);
 
-  return ScenarioRunResult(passed: passed, failureMessage: failureMessage, bundleDir: bundle.dir);
+  appendJobSummary(
+    (environment ?? Platform.environment)['GITHUB_STEP_SUMMARY'],
+    scenario.name,
+    passed ? 'PASS' : 'FAILED',
+    notices,
+  );
+  return ScenarioRunResult(
+    passed: passed,
+    failureMessage: failureMessage,
+    bundleDir: bundle.dir,
+    notices: List.unmodifiable(notices),
+  );
 }
 
 /// Walks [step]'s direction, judging every hop in the frame the press was
@@ -812,6 +883,9 @@ class _AppStallProbe {
   /// Lines for `driver.log`: what was captured, or why nothing was.
   final List<String> log = [];
 
+  /// The conclusion the driver drew from the sample, when there was one.
+  String? conclusion;
+
   /// Starts the one diagnosis of this scenario; a later call does nothing.
   void start(ScenarioStep step) {
     if (_running != null) return;
@@ -824,7 +898,9 @@ class _AppStallProbe {
     _running = () async {
       final watch = Stopwatch()..start();
       try {
-        _bundle.writeStallDiagnosis(await driver.diagnoseAppStall());
+        final text = await driver.diagnoseAppStall();
+        _bundle.writeStallDiagnosis(text);
+        conclusion = RegExp(r'^conclusion: (.+)$', multiLine: true).firstMatch(text)?.group(1);
         log.add(
           'stall diagnosis: written to stall-diagnosis.txt in ${watch.elapsedMilliseconds} ms '
           '(${step.verb}, line ${step.line})',
@@ -889,14 +965,13 @@ Future<void> _dispatchWaitUntil(
   VerificationDriver driver,
   _AppStallProbe stallProbe,
   Map<String, Object?> record,
+  RenderStallPolicy policy,
+  ExtraWaitBudget budget,
+  List<String> notices,
 ) async {
   final args = step.args as Map<String, Object?>;
   final timeoutMs = (args['timeout'] as num).toInt();
-  final deadline = DateTime.now().add(Duration(milliseconds: timeoutMs));
   String? lastMismatch;
-  // Asked beside the first poll and read only if the wait fails: no poll and
-  // no passing wait ever waits for it.
-  final framesAtStart = _appFrameStats(driver);
 
   Future<bool> predicate() async {
     if (args['focused'] case final String id) return (await _focusedIds(driver)).contains(id);
@@ -931,8 +1006,55 @@ Future<void> _dispatchWaitUntil(
   int? silentSinceMs;
   var silenceMs = 0;
 
+  // Whether the app draws. Read beside the polls, one reading at a time: no
+  // poll and no passing wait ever waits for it.
+  final frames = RenderStallTracker(policy.minStill);
+  var lastReadAt = Duration.zero;
+  Future<void>? reading;
+  Future<Map<String, Object?>?> readFrames() async {
+    lastReadAt = clock.elapsed;
+    final stats = await _appFrameStats(driver);
+    final quick = clock.elapsed - lastReadAt <= policy.maxAnswer;
+    frames.add(clock.elapsed, quick ? stats : null);
+    return stats;
+  }
+
+  final framesAtStart = readFrames();
+  reading = framesAtStart.whenComplete(() => reading = null);
+
+  // The clock at the moment this wait went past its own timeout, when it was
+  // allowed to: only for an app that answers, wants a frame and draws none.
+  Duration? extraFrom;
+  Duration? extraUntil;
+  var extraPassed = false;
+  Map<String, Object?>? framesAfter;
+
+  // True while the wait still has time. At its own deadline it looks once
+  // whether the app stands still; past it, the wait gets back the time in which
+  // nothing was drawn and no more than what is left for the scenario. So a wait
+  // on an app that draws again ends, right or wrong.
+  Future<bool> hasTime() async {
+    final from = extraFrom;
+    if (from == null) {
+      if (clock.elapsedMilliseconds < timeoutMs) return true;
+      await reading;
+      framesAfter = await readFrames();
+      if (!simulatorTargets.contains(driver.target)) return false;
+      if (silentSinceMs != null || !frames.stalled || budget.left <= Duration.zero) return false;
+      extraFrom = clock.elapsed;
+      // Now, while it stands still, and not after the wait.
+      stallProbe.start(step);
+      return true;
+    }
+    final extra = clock.elapsed - from;
+    return silentSinceMs == null && extra < budget.left && (frames.stalled || extra < frames.total);
+  }
+
   try {
-    while (DateTime.now().isBefore(deadline)) {
+    while (await hasTime()) {
+      if (reading == null && clock.elapsed - lastReadAt >= policy.sampleEvery) {
+        reading = readFrames().whenComplete(() => reading = null);
+      }
       // One poll that outlives the client's own deadline is a stalled app on
       // a starved simulator (CI, 16 Oct: 130 s `simctl launch`, 37 s between
       // two app log lines), not an answer. It counts as "not yet", so the step
@@ -940,12 +1062,19 @@ Future<void> _dispatchWaitUntil(
       // below with the stall named.
       final pollStartedMs = clock.elapsedMilliseconds;
       try {
-        final ready = await predicate();
+        final from = extraFrom;
+        final ready = from == null
+            ? await predicate()
+            : await predicate().timeout(budget.left - (clock.elapsed - from), onTimeout: () => false);
         if (silentSinceMs != null) {
           silenceMs += clock.elapsedMilliseconds - silentSinceMs;
           silentSinceMs = null;
         }
-        if (ready) return;
+        if (ready) {
+          extraPassed = extraFrom != null;
+          extraUntil = clock.elapsed;
+          return;
+        }
       } on VerifyClientTimeoutException catch (e) {
         lastMismatch = e.toString();
         silentSinceMs ??= pollStartedMs;
@@ -957,16 +1086,35 @@ Future<void> _dispatchWaitUntil(
     // app draw anything while the runner waited? An app that answers every
     // poll and draws no frame looks like a slow screen in every other field.
     final framesBefore = await framesAtStart;
-    final framesAfter = await _appFrameStats(driver);
+    if (extraFrom != null) {
+      extraUntil = clock.elapsed;
+      framesAfter = await readFrames();
+    }
     if (framesBefore != null || framesAfter != null) {
       record['app_frames'] = {'start': framesBefore, 'end': framesAfter};
     }
     if (framesStoodStill(framesBefore, framesAfter)) stallProbe.start(step);
     throw StateError(
-      'wait_until timed out after ${timeoutMs}ms: $args${lastMismatch == null ? '' : ' (last: $lastMismatch)'}'
+      'wait_until timed out after ${timeoutMs}ms${extraFrom == null ? '' : ' and ${(extraUntil! - extraFrom!).inMilliseconds}ms extra'}: '
+      '$args${lastMismatch == null ? '' : ' (last: $lastMismatch)'}'
       '${describeFrameStats(framesBefore, framesAfter)}',
     );
   } finally {
+    if (extraFrom case final from?) {
+      final extra = (extraUntil ?? clock.elapsed) - from;
+      budget.spend(extra);
+      record['render_stall'] = {
+        'extra_ms': extra.inMilliseconds,
+        'stalled_ms': frames.total.inMilliseconds,
+        'recovered': extraPassed,
+      };
+      final notice =
+          '`wait_until` (line ${step.line}) waited ${extra.inMilliseconds} ms past its timeout of $timeoutMs ms, because '
+          'the app answered but drew no frame while one was scheduled. '
+          '${extraPassed ? 'It passed in that extra time.' : 'It failed anyway.'}';
+      notices.add(notice);
+      stallProbe.log.add(notice);
+    }
     final stillSilent = silentSinceMs != null;
     if (silentSinceMs != null) {
       silenceMs += clock.elapsedMilliseconds - silentSinceMs;
@@ -1173,6 +1321,15 @@ String _buildReport(Scenario scenario, Map<String, Object?> manifest) {
       ..writeln(manifest['failure_message'])
       ..writeln('```')
       ..writeln();
+  }
+  if (manifest['notices'] case final List<String> notices) {
+    buffer
+      ..writeln('## Read this first')
+      ..writeln();
+    for (final notice in notices) {
+      buffer.writeln('- **$notice**');
+    }
+    buffer.writeln();
   }
   buffer.writeln('## Steps');
   for (final raw in manifest['steps'] as List<Map<String, Object?>>) {

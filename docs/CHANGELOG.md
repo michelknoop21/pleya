@@ -9,12 +9,15 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 Roadmap A-12, vervolg op PR #872.
 
 - **Opgelost:** voegde je een server toe, of was hij bij het openen nog niet verbonden, dan bleef een titel uit je
-  kijklijst die daarop staat tot zes uur "niet op je servers". Hij wordt nu gevonden zodra de server er is. Verwijder je
-  een server, dan zoekt Pleya de titel op je andere servers.
+  kijklijst die daarop staat tot zes uur "niet op je servers". Hij wordt nu gevonden zodra de server er is, ook als die
+  verbindt terwijl Pleya de titel nog op een andere server zoekt. Verwijder je een server, dan zoekt Pleya de titel op je
+  andere servers.
 - **Opgelost:** in de bronkeuze op tv ontbrak een server die je toevoegde of die even weg was tot een week lang bij titels
   die je al eens had geopend. Hij staat er nu de volgende keer bij.
 - Een server die steeds wegvalt en terugkomt, wordt per titel één keer gevraagd; daarna geldt het antwoord. Geeft hij
   telkens een fout, dan is het één ronde per keer dat hij terug is, voor de titels in beeld.
+- Een lokale map of gedeelde bron die niet bereikbaar is, telt niet mee als server waar nog gezocht moet worden. Daardoor
+  worden je andere servers niet telkens opnieuw gevraagd.
 - **Opgelost:** antwoordt een proxy of hotelnetwerk in plaats van de server op de vraag om afleveringen of om een map van
   Plex, dan staat er dat laden mislukte, met opnieuw proberen, in plaats van een lege lijst. Afleveringen die al geladen
   zijn, blijven staan. Hetzelfde geldt voor afspeellijsten, collecties en titels van een acteur, die dezelfde vraag stellen.
@@ -23,6 +26,41 @@ Roadmap A-12, vervolg op PR #872.
 - Unified impact: het eerste geldt voor elke server waarop Pleya titels opzoekt, dus Plex, Jellyfin, Emby en Pleya Server.
   De afleveringen gelden voor Plex, Jellyfin en Emby, de mappen voor Plex. Pleya Server en lokale bronnen veranderen daar
   niet. Geen protocol- of serverwijziging. Geen toestelbewijs.
+
+## [2026-12-26] Verify wacht tot een koude iOS-simulator een app kan starten
+
+Roadmap A-01. Alleen testgereedschap en CI; de app van gebruikers verandert niet.
+
+- Oorzaak van de trage en afgebroken start in het eerste scenario: een koude simulator start vooraf zelf Spotlight. Op een
+  drukke runner komt die start soms minuten niet aan de beurt, en elke volgende app wacht erachter. Dat is gemeten met
+  spindumps en in drie van negen koude starts gezien.
+- Verify kijkt nu voor elke start of er nog zo'n start loopt en wacht daarop, hooguit 5 minuten. Daarna start het de app
+  hoe dan ook, met de bestaande grens. Het wachten staat in het rapport.
+- `ios-sim` in CI bouwt de app nog maar een keer per job in plaats van bij elk scenario. Een herbouw kostte mediaan 85
+  seconden en de runner was daarna trager, net als de app startte. Alleen een afgemaakte app van dezelfde commit wordt
+  hergebruikt.
+- Een profiel zaaien krijgt 30 seconden in plaats van 10, omdat het direct na het inloggen komt en de app daar tot 18
+  seconden stil heeft gestaan. De opdracht gaat een keer de deur uit, dus er kan geen tweede profiel ontstaan.
+- Start de app tijdens het opstarten opnieuw, dan staat dat nu in het rapport.
+- Unified impact: geen, voor geen enkele bron.
+- Niet bewezen: waarom de app na het inloggen soms zo lang stilstaat. In beide runs van 26 december met zo'n stilstand en
+  het opwarmen was de runner al traag voordat de app startte. De tvOS-simulator is niet gemeten en niet aangepast.
+
+## [2026-12-26] Verify wacht begrensd op een simulator die niet tekent
+
+Roadmap A-01. Alleen testgereedschap; de app van gebruikers verandert niet.
+
+- De tekenthread van de iOS-simulator kon stilstaan op de Metal-compilerdienst, terwijl de app gewoon antwoordde. Een
+  scenario viel dan zonder fout in de app.
+- Verify laat de app na elke start op de iOS- en tvOS-simulator eerst iets vervaagds buiten beeld tekenen. Een wachtstap
+  krijgt alleen bij zo'n stilstand extra tijd, samen hooguit 60 seconden per scenario. Dat staat altijd in het rapport en
+  in de samenvatting van de job. Een vastgelopen app en een verkeerd scherm blijven rood op de oude
+  tijd. Verify ziet niet waarom er niet getekend wordt; toont geen monster de compilerdienst, dan staat dat in het rapport.
+- Hersteld: na een afgebroken en herhaalde start op de iOS-simulator kon Verify het token van de eerste start blijven
+  gebruiken. De app antwoordde dan een minuut lang met 401.
+- De stilstanddiagnose bekijkt ook de compilerdienst en noemt deze oorzaak in een regel als het monster hem laat zien.
+- Unified impact: geen, voor geen enkele bron.
+- Niet bewezen: dat het opwarmen een volgende stilstand voorkomt. Dat kan alleen op een Mac met simulator.
 
 ## [2026-12-26] Een film uit je kijklijst die op Plex staat, blijft gevonden
 

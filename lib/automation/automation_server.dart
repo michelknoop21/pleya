@@ -22,6 +22,7 @@ import 'automation_profile_seed.dart';
 import 'automation_focus_log.dart';
 import 'automation_frame_stats.dart';
 import 'automation_registry.dart';
+import 'automation_render_warmup.dart';
 import 'automation_route_state.dart';
 import 'automation_screen.dart';
 import 'automation_signin.dart';
@@ -77,6 +78,7 @@ const Map<String, String> _kRouteMethods = {
   '/v1/viewport': 'GET',
   '/v1/route': 'GET',
   '/v1/logs': 'GET',
+  '/v1/warmup': 'POST',
   '/v1/wait': 'POST',
   '/v1/input/key': 'POST',
   '/v1/input/pointer': 'POST',
@@ -261,6 +263,8 @@ class AutomationServer {
         await _respondJson(request, {
           'entries': [for (final e in MemoryLogOutput.since(_sinceParam(request))) _logEntryToJson(e)],
         });
+      case '/v1/warmup':
+        await _respondJson(request, AutomationRenderWarmup.instance.poll());
       case '/v1/wait':
         final body = await _readJsonBody(request);
         await _respondJson(request, await const AutomationWait().resolve(body));

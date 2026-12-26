@@ -1,7 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:pleya_verify_runner/src/driver/instance_discovery.dart';
+import 'package:pleya_verify_runner/src/transport/verify_client.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -183,6 +186,94 @@ void main() {
 
     test('returns null when the app never logged a boot line', () {
       expect(parseListeningPort(['flutter build macos', 'Built build/macos/…']), isNull);
+    });
+  });
+
+  group('awaitHealthyInstance', () {
+    /// One launch with an app behind port 47317 that wants the token [wanted].
+    Future<VerifyInstance> launch(File file, {required String wanted, bool up = true}) => awaitHealthyInstance(
+      announced: (timeout) => awaitInstance(candidates: [file], notBefore: DateTime(2020), timeout: timeout),
+      connect: (instance) => VerifyClient(
+        baseUri: Uri.parse('http://127.0.0.1:${instance.port}'),
+        token: instance.token,
+        httpClient: MockClient((request) async {
+          if (!up) throw const SocketException('Connection refused');
+          if (!request.headers.values.any((v) => v.contains(wanted))) return http.Response('', 401);
+          return http.Response(jsonEncode({'port': 47317, 'bootedAt': DateTime.now().toIso8601String()}), 200);
+        }),
+      ),
+      notBefore: DateTime(2020),
+      timeout: const Duration(milliseconds: 1500),
+      pollInterval: const Duration(milliseconds: 20),
+    );
+    Map<String, Object?> announcement(int pid, String token) => {
+      'port': 47317,
+      'protocolVersion': 1,
+      'pid': pid,
+      'token': token,
+    };
+
+    test('the app of the retry replaces the announcement of the launch that was killed', () async {
+      final file = writeInstance(announcement(1, 'first-token'));
+      final pending = launch(file, wanted: 'second-token');
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      writeInstance(announcement(2, 'second-token'));
+
+      final instance = await pending;
+      expect(instance.pid, 2);
+      expect(instance.token, 'second-token');
+    });
+
+    test('an app that answers with a token nobody announced stays red', () async {
+      final file = writeInstance(announcement(1, 'first-token'));
+      await expectLater(
+        launch(file, wanted: 'other-token'),
+        throwsA(isA<StateError>().having((e) => e.message, 'message', contains('401'))),
+      );
+    });
+
+    /// One launch where the app behind the announced port tells [health] about itself.
+    Future<VerifyInstance> launchAnswering(File file, Map<String, Object?> Function() health) => awaitHealthyInstance(
+      announced: (timeout) => awaitInstance(candidates: [file], notBefore: DateTime(2020), timeout: timeout),
+      connect: (instance) => VerifyClient(
+        baseUri: Uri.parse('http://127.0.0.1:${instance.port}'),
+        httpClient: MockClient((_) async => http.Response(jsonEncode(health()), 200)),
+      ),
+      notBefore: DateTime(2020),
+      timeout: const Duration(milliseconds: 1500),
+      pollInterval: const Duration(milliseconds: 20),
+    );
+
+    test('an app that booted before this launch, or on another port, stops the launch at once', () async {
+      final file = writeInstance(announcement(1, 'first-token'));
+      for (final health in [
+        {'port': 47317, 'bootedAt': DateTime(2019).toIso8601String()},
+        {'port': 47318, 'bootedAt': DateTime.now().toIso8601String()},
+      ]) {
+        var asked = 0;
+        await expectLater(
+          launchAnswering(file, () {
+            asked++;
+            return health;
+          }),
+          throwsA(isA<InstanceDiscoveryException>()),
+        );
+        expect(asked, 1, reason: '$health');
+      }
+    });
+
+    test('a second announcement is not enough: the new app has to answer too', () async {
+      final file = writeInstance(announcement(1, 'first-token'));
+      final pending = launch(file, wanted: 'never', up: false);
+      final red = expectLater(pending, throwsA(isA<StateError>()));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      writeInstance(announcement(2, 'second-token'));
+      await red;
+    });
+
+    test('an app that is not there stays red', () async {
+      final file = writeInstance(announcement(1, 'first-token'));
+      await expectLater(launch(file, wanted: 'first-token', up: false), throwsA(isA<StateError>()));
     });
   });
 }
