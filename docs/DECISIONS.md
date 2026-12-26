@@ -6584,13 +6584,15 @@ Voorheen DEC-XXX (refresh-pogingskenmerk) in broncommentaar en contractmetadata.
 
 <a id="dec-xxx-profielpoort"></a>
 
-## DEC-XXX: Een profiel met pincode is pas na die pincode te beheren, en een Plex-pincode is ook offline te controleren
+## DEC-234: Een profiel met pincode is pas na die pincode te beheren, en een Plex-pincode is ook offline te controleren
 
 **Date:** 2026-12-25
 **Status:** accepted (Michel, 25 december 2026, letterlijk antwoord "Vijf keer ja, ga door" op vijf vragen, waarvan deze twee hier gelden):
 
 1. "mag je een profiel met pincode alleen nog na die pincode wijzigen of wissen? En mag je een Plex-account alleen afmelden na de pincode van de beheerder, als die er een heeft?"
 2. "mag Pleya na een goede invoer een controlewaarde veilig op het toestel bewaren? Dan is de pincode van een Plex-profiel ook offline te controleren."
+
+Voorheen DEC-XXX (profielpoort).
 
 **Roadmap:** A-02, branch 1 van het [plan](plans/2026-12-22-a-02-rechten/PLAN.md) (K1 en K2).
 
