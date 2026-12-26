@@ -26,9 +26,10 @@ Wat je vooraf moet weten:
    hersteltest en proeft ze de update op je echte gegevens. Daarna haalt ze de kopie weg. Blijft ze
    halverwege steken, dan staat de kopie er nog; dat staat dan in het verslag.
 4. **Bundel 3 komt pas na de volgende nacht.** Daarvoor is een nachtelijke back-up nodig van na bundel
-   2. Plak deze prompt de volgende dag nog een keer, met de
-   [aanvulling bij P3](../VOOR-MICHEL.md#aanvulling-p3) eronder; de sessie gaat dan verder bij bundel 3.
-   Zonder die aanvulling slaat ze bundel 3 over.
+   2. Plak deze prompt de volgende dag nog een keer, met een aanvulling eronder; de sessie gaat dan verder
+   bij bundel 3. Zonder die aanvulling slaat ze bundel 3 over. (Stand 26 december 2026: dit is gebeurd. Beide
+   bundels staan op de echte server en de aanvulling staat niet meer in
+   [`VOOR-MICHEL.md`](../VOOR-MICHEL.md#1-plakken-op-de-mac).)
 5. **Wat open blijft en op jou wacht:** kijken op de Mac tegen de testserver, ondertitels op de Apple
    TV, kijken en afspelen na de uitrol, en de twee proeven met je iPhone voor de meldingen.
 

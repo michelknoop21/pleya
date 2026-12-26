@@ -3,8 +3,7 @@
 Je doet deze ronde één keer, met één build. Hier staat alleen wat een test niet kan zien; wat al
 automatisch bewezen is staat in de [dekkingskaart](../../qa/2026-12-25-dekkingskaart-platforms.md).
 
-**Wanneer:** zodra een sessie zegt dat de build klaarstaat en P1 uit
-[VOOR-MICHEL](VOOR-MICHEL.md#1-plakken-op-de-mac) gedaan is. Alleen stap A1 mag je nu al doen; die zegt ons
+**Wanneer:** zodra een sessie zegt dat de build klaarstaat. Bundel 2 en 3 staan al op je echte server. Alleen stap A1 mag je nu al doen; die zegt ons
 of er nog werk aan de speler nodig is. Android staat los en kan zodra P2 klaar is.
 
 | Deel | Duur, geschat |
@@ -75,7 +74,7 @@ bij A1 staat.
 | B3 | **Meenemen, 8 min.** Doe dit na A2. Speel iets op de Apple TV en open Pleya op de iPhone. Tik op Meenemen. Stuur het daarna met Pleya Fly terug naar de tv. Doe het ook een keer met een ander profiel op de tv, en zet de tv daarna terug op je eigen profiel | De iPhone toont wat er speelt. De film gaat steeds op dezelfde plek verder. De tekst over het wisselen van profiel is duidelijk |
 | B4 | **Afstandsbediening, 3 min.** Open Mijn Pleya, dan Afstandsbediening, en verbind met de Apple TV | De Apple TV staat in de lijst en doet wat je drukt |
 | B5 | **Downloaden, 6 min.** Download een aflevering, zet vliegtuigstand aan, kijk een stukje en zet vliegtuigstand uit. Verwijder daarna alleen de download | De aflevering speelt zonder internet. Daarna klopt je plek ook op de Apple TV |
-| B6 | **Meldingen, 5 min. Pas na P3.** Zet een nieuw videobestand in een bibliotheek en noteer hoe laat. Doe het nog eens met de iPhone een paar minuten in vliegtuigstand. Ook anderen die deze meldingen aan hebben staan krijgen ze | De melding komt snel, met titel en poster. Na vliegtuigstand komt hij alsnog |
+| B6 | **Meldingen, 5 min. Pas als geplande scans op je echte server aan staan (V36).** Zet een nieuw videobestand in een bibliotheek en noteer hoe laat. Doe het nog eens met de iPhone een paar minuten in vliegtuigstand. Ook anderen die deze meldingen aan hebben staan krijgen ze | De melding komt snel, met titel en poster. Na vliegtuigstand komt hij alsnog |
 | B7 | **Profielen en scrollen, 5 min.** Kies een profiel met pincode, in het lichte en het donkere thema, en ga daarna terug naar je eigen profiel. Scroll daarna met de kroon rechts door een grote bibliotheek | Alles is leesbaar, het juiste profiel opent en scrollen hapert niet |
 | B8 | **VoiceOver, 6 min.** Zet VoiceOver aan. Loop langs Home, een filmpagina en Audio, ondertitels en kwaliteit | Alles heeft een naam, en je hoort wat gekozen is |
 | B9 | **Pincode zonder internet, 4 min. Alleen als er in je Plex een profiel met pincode is.** Open dat profiel terwijl je internet hebt en vul de pincode in. Zet vliegtuigstand aan en ook wifi uit. Veeg Pleya weg en open hem opnieuw. Kies het profiel, vul één keer een foute en dan de goede pincode in. Zet daarna internet weer aan en ga terug naar je eigen profiel | Pleya vraagt wie er kijkt en vraagt de pincode, ook zonder internet. Na de foute staat er "Onjuiste PIN. Probeer het opnieuw." Na de goede open je het profiel |

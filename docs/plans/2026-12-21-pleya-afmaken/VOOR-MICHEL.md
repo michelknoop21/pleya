@@ -11,14 +11,13 @@ Stand: 26 december 2026.
 
 Vier delen, in de volgorde waarin je ze het handigst afhandelt:
 
-1. [Plakken op de Mac](#1-plakken-op-de-mac): nu P1, P2 en P6. Verder één keer herhalen, met een
-   aanvulling (P3), en één kleine (P4).
+1. [Plakken op de Mac](#1-plakken-op-de-mac): nu P2 en P6. Verder één kleine (P4).
 2. [Vragen](#2-vragen): antwoorden kan met alleen het nummer, bijvoorbeeld "V4 ja, V5 nee".
    "Alles volgens advies, behalve ..." is ook goed.
 3. [Toestelronde](#3-toestelronde): kijken en proberen op je toestellen.
 4. [Buiten de code](#4-buiten-de-code): wat alleen jij kunt regelen.
 
-Heb je weinig tijd? Plak P1, P2 en P6 en beantwoord V20 en V2. Daar wacht het meeste op.
+Heb je weinig tijd? Plak P2 en P6 en beantwoord V36, V20 en V2. Daar wacht het meeste op.
 
 ## 1. Plakken op de Mac
 
@@ -26,45 +25,23 @@ Je start een sessie op je Mac, plakt de prompt en hoeft er niet bij te blijven.
 
 | # | Wanneer | Prompt | Wat er gebeurt |
 | --- | --- | --- | --- |
-| P1 | Nu | [Bundel 2 en 3](prompts/bundel-2-en-3-zonder-michel.md) | De sessie zet bundel 2 (gegevens van Pleya Server in de app) op je echte server. Je ja daarvoor is [vooraf gegeven](../../DECISIONS.md#dec-xxx-altijd-testflight-en-ronde-zonder-michel). Nieuw serverwerk wacht tot na P3: #841 (ondertitels) en #833 (de bijgewerkte versie uit V10) |
 | P2 | Nu, in een eigen sessie | [Android, fase 4](prompts/android-fase-4-zonder-michel.md) | De sessie bouwt de Android-app, proeft hem op een nagebootste telefoon en tv en zet hem klaar naast de versie die er nu staat. Niemand krijgt een melding en de downloadknop verandert niet |
-| P3 | Een dag na P1 | [Bundel 2 en 3](prompts/bundel-2-en-3-zonder-michel.md), dezelfde prompt nog een keer. **Plak de [aanvulling](#aanvulling-p3) mee** | Bundel 3 (snellere meldingen) komt op je echte server. Zonder de aanvulling slaat de sessie bundel 3 over |
 | P4 | Wanneer het uitkomt | De controleprompt uit PR #721 | Rapport over de instellingen voor agents op je Mac; stuur dat terug |
 | P5 | Later, je krijgt de prompt | Metingen op de NAS voor thuis rechtstreeks kijken (C-07, fase 0) | Daarna kun je V21 beantwoorden |
 | P6 | Nu, in een eigen sessie | [Volgende TestFlight-build](prompts/volgende-build-testflight.md) | De sessie draait eerst drie proeven op een nagebootste Apple TV. Gaan die goed, dan maakt ze één build voor iPhone, iPad, Apple TV en Mac met alles van na build 473, zet hem met testtips in TestFlight en noemt je het buildnummer. Faalt de app in een proef, dan komt er geen build en krijg je een verslag. Hierop wachten de toestelronde, de site en het openzetten van de nieuwe Android-versie |
 
-**Goed om te weten bij P1 en P3**
+P1 en P3 zijn klaar: bundel 2 en 3 staan sinds 26 december op je echte server
+([verslag bundel 2](../../qa/2026-12-24-bundel-2.md), [verslag bundel 3](../../qa/2026-12-26-bundel-3.md)).
 
-- De sessie gebruikt de back-up die je server 's nachts zelf maakte, als die geslaagd is en hooguit
-  24 uur oud. Voor de hersteltest staat tijdelijk een kopie van je hele database op de testserver; daarna
-  haalt ze die weg.
-- Gaat het mis nadat de database is bijgewerkt, dan stopt ze en zet ze niet zelf terug. Volledig
-  terugzetten is niet geoefend, want die proef is op jouw verzoek
-  [vervallen](../../DECISIONS.md#dec-xxx-proeven-vervallen).
-- Bundel 3 bevat twee dingen. De server scant een bibliotheek kort nadat er een videobestand bij kwam
-  (#797), en Apple levert de melding direct af en bewaart haar een uur
-  ([besluit](../../DECISIONS.md#dec-xxx-push-bewaartijd), #796). Tot dan scant je server op vaste
-  tijden, standaard elke 6 uur. Eerder sneller kan: in Pleya Web, onder beheer bij een bibliotheek, kun je
-  het scaninterval korter zetten, tot elk uur.
-- Waarom P3 een aanvulling nodig heeft: de prompt stopt bundel 3 als er meer serverwerk meegaat dan was
-  afgesproken (stap 1.4 van [bundel 3](prompts/bundel-3-snelle-meldingen.md)). Sinds #797 kwamen er in de
-  mappen van de server en Pleya Web drie bij: #806, #821 en #845. Dat zijn alleen leesmij-teksten, een
-  licentietekst en een test. De regel blijft staan; met de aanvulling zeg jij dat deze drie mee mogen.
+**Goed om te weten na bundel 3**
 
-  <a id="aanvulling-p3"></a>Zet deze tekst onder de prompt:
-
-  ```text
-  Eén aanvulling voor bundel 3, stap 1.4 van die opdracht: naast #794, #795, #796 en #797 mogen ook #806, #821 en
-  #845 mee. Die wijzigen op de server en in Pleya Web alleen README-teksten, de licentietekst van de lettertypen en
-  een test daarvoor. Controleer dat zelf met git diff --stat voordat je verdergaat. Staat er nog iets anders bij, dan
-  geldt de regel uit het bestand: bundel 3 niet uitrollen en opschrijven wat het is.
-  ```
-
-- Tot P3 klaar is, komt er geen ander serverwerk op `main`. Daarom wachten #833 en #841 op P3.
-- Wil je er wel bij zijn, dan zijn er de losse prompts voor [bundel 2](prompts/bundel-2-server-pariteit.md) en
-  [bundel 3](prompts/bundel-3-snelle-meldingen.md). Daarin maak je zelf de back-up, start je de hersteltest
-  en geef je apart je ja voor je echte server. De vergelijking met Plex zit alleen in de prompt van
-  bundel 2; daarvoor zet je zelf een bestand met je Plex-token klaar.
+- Bundel 3 ging naar je echte server zonder back-up van de nieuwe databaseversie, zoals je vroeg
+  ([besluit](../../DECISIONS.md#dec-xxx-bundel-3-zonder-back-up)). Een volgende sessie kijkt of de nachtelijke
+  back-up daarna gelukt is en doet daarvan een hersteltest op de testserver. Jij hoeft daar niets voor te doen.
+- Nieuwe bestanden worden op je server nog niet vanzelf opgemerkt, want geplande scans staan uit (V36).
+- #841 (ondertitels) kan nu door. #833 wacht op een proef op de testserver en op V10.
+- De verslagen van bundel 2 en 3 (#798 en #871) zijn nagekeken, bijgewerkt en gemerged. #802 is daardoor
+  achterhaald; die mag je sluiten.
 
 **Goed om te weten bij P2.** Je weet niet of je de sleutel van de vorige versie nog hebt. De sessie kijkt
 dat na op de vaste plek in de projectmap en stopt als hij er niet is of niet past. Dan hoor je wat er kan.
@@ -79,14 +56,26 @@ Android-versie open voor iedereen. Je Android-proef (E1 en F1) kan al eerder. De
 
 | Bundel | Stand |
 | --- | --- |
-| 1. G1 en de app-fixes van 21 en 22 december | Test en echte server bijgewerkt (de echte volgens PR #798, die nog open staat), build 472 in TestFlight. Alleen de toestelcontroles zijn open. [Verslag](../../qa/2026-12-23-bundel-1-g1.md), [prompt](prompts/bundel-1-g1-en-app-fixes.md) |
-| 2. Gegevens van Pleya Server in de app, en de ondertitelgrootte | Volgens PR #798: de testserver is bijgewerkt en build 473 staat in TestFlight voor iPhone, Apple TV en Mac, met bijgewerkte testtips. Open: je echte server (P1) en het kijken op toestellen |
-| 3. Snellere meldingen | Gemerged, nergens uitgerold (P3, met de aanvulling). Geen nieuwe build nodig |
+| 1. G1 en de app-fixes van 21 en 22 december | Test en echte server bijgewerkt, build 472 in TestFlight. Alleen de toestelcontroles zijn open. [Verslag](../../qa/2026-12-23-bundel-1-g1.md), [prompt](prompts/bundel-1-g1-en-app-fixes.md) |
+| 2. Gegevens van Pleya Server in de app, en de ondertitelgrootte | Test en echte server bijgewerkt, build 473 in TestFlight voor iPhone, Apple TV en Mac. Open: kijken op toestellen. [Verslag](../../qa/2026-12-24-bundel-2.md) |
+| 3. Snellere meldingen | Test en echte server bijgewerkt. Werkt op je echte server pas bij nieuwe bestanden als geplande scans aan staan (V36). Open: de meldingenproef. [Verslag](../../qa/2026-12-26-bundel-3.md) |
+
+**Nieuw op 26 december**
+
+- **Build.** In TestFlight staat nog build 473. Alles van 25 en 26 december zit er nog niet in; dat komt met P6.
+- **Windows.** De Windows-app bouwt op dit moment niet. Het herstel is in de maak (#879). Er komt geen
+  Windows-uitgave tot dat herstel erin zit en de volledige bouw met installer slaagt. Je hoeft niets te doen.
+- **Series bij een nieuwe aflevering (#715).** Je zei ja op V32. De PR is overgenomen en wordt bijgewerkt en
+  nagekeken.
+- **Pleya Web als app.** Op je verzoek is Pleya Web als installeerbare app in aanbouw (#878). De eerste versie
+  is bewust klein. Wat er nog bij kan staat in V37.
+- **Twee tijdelijke branches mag je verwijderen:** `claude/meting-simulator-start` en
+  `claude/windows-proef-2612`. Ze waren alleen voor metingen en proeven.
 
 ## 2. Vragen
 
 Zolang je niet antwoordt blijft alles zoals het nu is, tenzij er iets anders bij staat. Een nummer dat ontbreekt
-(V1, V3, V19, V27 en V28) heb je op 25 december beantwoord.
+(V1, V3, V19, V27 en V28) heb je op 25 december beantwoord. V32 beantwoordde je op 26 december met ja.
 
 ### Ja of nee
 
@@ -96,10 +85,11 @@ Zolang je niet antwoordt blijft alles zoals het nu is, tenzij er iets anders bij
 | V2b | **De andere vijf keuzes over profielen (A-02).** Akkoord met de aanbevelingen bij [K3, K4, K6, K7 en K8](../2026-12-22-a-02-rechten/PLAN.md#keuzes-voor-michel)? Ze gaan over: het kinderprofiel uitzetten, "profiel kiezen bij openen" uitzetten, een cijfer geven op andermans server, of een lokaal profiel op Plex als de geleende persoon telt, en de startrijen bij een geleende Plex-verbinding | Akkoord met alle vijf (bij K7 is dat: nee, zo laten). Noem de K's die je anders wilt | Vervolgpunten van A-02; ze houden niets anders op. Met K6 geef je een cijfer niet meer door aan kopieën op andermans server; dat herroept DEC-075 op dat punt |
 | V29 | **Wachten op een server die niet antwoordt.** Je drukt op Afspelen en Pleya wacht nog op de server. Open je intussen een andere pagina, mag het starten dan vervallen? | Ja | Bij ja begint er niet ineens een film terwijl je ergens anders kijkt. Bij nee blijft het zoals nu: antwoordt de server alsnog, dan start de film ook als je al op een andere pagina bent |
 | V30 | **Donker thema: de titel op een licht filmbeeld.** Achter de tekst op een filmbeeld ligt een donkere waas. Bij een heel licht beeld begint die te laag om de titel goed te lezen. Mag hij hoger beginnen, achter de hele titel? Op Home (telefoon en iPad rechtop) en op de titelpagina (tablet en computer) | Ja | Het filmbeeld wordt rond de titel iets donkerder. Bij nee blijft het zoals nu |
-| V32 | **Series naar voren bij een nieuwe aflevering (#715).** Een andere sessie van jou bouwde dit: een serie met een nieuw seizoen of een nieuwe aflevering komt vooraan in Recent toegevoegde series, en Alle series krijgt de sortering Nieuwste aflevering. Mag ik deze PR overnemen, bijwerken, opnieuw laten nakijken en bij een goede uitslag mergen? | Ja | Met alleen Pleya Server is die rij nu leeg; dan vult hij zich. De sortering zie je alleen als geen van je series op Pleya Server of in een lokale map staat. Bij nee blijft de PR open en verandert er niets |
 | V33 | **Zoeken: zeggen dat er iets kan ontbreken.** Weet Pleya na een tweede poging nog niet zeker of de uitslag compleet is, mag het zoekscherm dan een korte regel tonen, zoals de kijklijst al doet? | Ja | Je weet dan dat een titel er toch kan zijn. Bij nee blijft het zoals nu: je ziet alleen wat gevonden is |
 | V34 | **Afmelden van Plex: downloads.** Meld je een Plex-account af, dan blijven de downloads van dat account op het toestel staan en ruimte innemen. Mag de vraag "Afmelden bij Plex?" dat zeggen? | Ja | Er komt één zin bij; het afmelden zelf verandert niet. Bij nee blijft de tekst zoals hij is |
 | V35 | **Emby op de privacypagina.** De privacypagina op de site noemt Plex en Jellyfin als mediaservers. Mag Emby er op dezelfde manier bij? | Ja | De pagina beschrijft dan ook hoe Pleya met een Emby-server werkt. De tekst gaat mee als de site live gaat. Bij nee blijft de pagina zoals hij is |
+| V36 | **Geplande scans op je echte server aanzetten?** Ze staan nu uit voor beide bibliotheken. Daardoor merkt de server nieuwe bestanden niet vanzelf op en komt er ook geen snelle melding | Ja, elke 6 uur | De server kijkt elke 6 uur alles na en merkt een nieuw bestand op kort nadat het kopiëren klaar is; dat is op je server nog niet gemeten. Je kunt het ook zelf doen: Pleya Web, beheer, bibliotheek bewerken, scaninterval op "Elke 6 uur". Bij nee start je scans zelf |
+| V38 | **Downloads: aanvullen over mobiel netwerk.** Staat "Alleen via wifi downloaden" aan, mogen afbeeldingen en ondertitels van titels die je al gedownload hebt dan toch over mobiel netwerk worden aangevuld? | Nog geen | Bij ja komen ontbrekende plaatjes en ondertitels ook onderweg binnen; de video zelf blijft wachten op wifi. Bij nee wacht alles op wifi |
 | V4 | **Filters en sortering.** Akkoord met de aanbevelingen bij [F4 tot en met F9](../2026-12-22-filters-en-sortering/PLAN.md#fase-2-één-bediening-keuzes-voor-michel)? Ze gaan over: richting en pijl, één woord per begrip, wegtikbare filters boven het raster, zoeken in lange lijsten, je keuze onthouden per profiel, en Alle films en series op iPad en desktop | Akkoord met alle zes aanbevelingen. Noem de F's die je anders wilt | F9 (iPad en desktop) is het meeste werk. Bij nee blijft dat deel zoals nu |
 | V5 | **Links van Tautulli en Aanvragen.** Mogen die, met de sleutel erin, via iCloud mee tussen je apparaten? | Ja, maar alleen via de iCloud-sleutelhanger en met een aangepaste tekst op de site | Dan hoef je ze niet per apparaat in te vullen. De rest van PR #623 wacht hierop |
 | V6 | **Oude PR's #534 en #469 sluiten?** In #534 is gebouwd dat de gekozen kaart op Apple TV links blijft staan en de rij eronderdoor schuift, ook bij de laatste kaart. #469 is alleen een meting | Ja, tenzij je dat gedrag van #534 wilt | De branches blijven staan. Maar het gedrag van #534 staat niet in de app en komt er dan niet. Wil je het later toch, dan is dat veel werk, want de code eromheen is sindsdien veranderd |
@@ -129,8 +119,15 @@ Zolang je niet antwoordt blijft alles zoals het nu is, tenzij er iets anders bij
 | V25 | **Simkl.** Ombouwen of schrappen? De huidige inlogvorm stopt naar verwachting rond april 2027 | Geen; Simkl staat uit in releases, dus niemand merkt het | Een regel van [A-26](KOPPELINGEN.md) |
 | V26 | **OpenSubtitles, met of zonder je account.** A: alleen de sleutel, 5 ondertitels per dag, gedeeld met andere programma's bij jou thuis die OpenSubtitles gebruiken. B: de server gebruikt je wachtwoord één keer en bewaart alleen een tijdelijke inlog; af en toe log je opnieuw in. C: de server bewaart je wachtwoord, dat dan leesbaar op de server en in elke back-up staat | B; C raden we af | Zonder jouw keuze bouwen we A; B kan er later bij. Hoofdstuk 9 van het [voorstel](../../pleya-server-ondertitels-venstervoorstel.md) |
 
-**Je hoeft nog niets te kiezen over** Aanvragen op de Apple TV in de vorm van de Regiekamer (A-21, onderdeel
-C5): daar maken wij eerst een schermvoorstel voor.
+| V37 | **Pleya Web als app: wat moet erbij?** De eerste versie (#878) is alleen te installeren en bewaart niets van een gebruiker. Drie dingen zitten er niet in: meldingen via de web-app, offline kijken, en een eigen installatieknop in Pleya Web | Nog geen; de eerste versie werkt zonder | Noem wat je wilt. Elk van de drie is eigen werk; offline kijken vraagt ook een besluit over wissen bij afmelden en bij een profielwissel |
+| V39 | **Nieuwere mpv-build voor Windows (20261210).** Hij speelt in de proeven gelijk aan de huidige en heeft reparaties tegen haperend beeld. Hij staat alleen op een plek waar oude versies na een tijd verdwijnen. Wachten tot hij op een vaste plek staat, of zelf een kopie bewaren? | Wachten | Bij wachten blijft Windows op de build van 8 november (20261108). Een eigen kopie bewaren kan eerder, maar is blijvend onderhoud |
+
+**Je hoeft nog niets te kiezen over:**
+
+- Aanvragen op de Apple TV in de vorm van de Regiekamer (A-21, onderdeel C5): daar maken wij eerst een
+  schermvoorstel voor.
+- Rode foutteksten. Die zijn slecht te lezen op een donkere achtergrond, vooral op tv. Dat is een keuze over de
+  vorm; er komt eerst een voorstel.
 
 ## 3. Toestelronde
 
