@@ -6,7 +6,7 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 
 ## [2026-12-26] Verder kijken op Jellyfin 10.10 zonder niet-begonnen series
 
-Roadmap A-26, PR #NNN.
+Roadmap A-26, PR #861.
 
 - Hersteld: wie op Jellyfin 10.10 nog geen aflevering bekeken had, kreeg van elke serie de eerste aflevering in Verder
   kijken.
