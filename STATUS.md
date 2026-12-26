@@ -26,8 +26,8 @@ tegen `origin/main` `fcfac8f51` (merge van #871) en vervangt die van eerder die 
   26 december bundel 2 en 3 (schema 42; verslagen in #798 en #871, beide gemerged). Bundel 3 ging naar de
   echte server zonder back-up van schema 42, op verzoek van Michel. Geplande scans staan er uit, dus nieuwe
   bestanden worden er niet vanzelf opgemerkt ([verslag](docs/qa/2026-12-26-bundel-3.md)). Open: nagaan of de
-  nachtelijke back-up van schema 42 geslaagd is, met een hersteltest. Masterlijst: 182 taken, 93 gereed,
-  48 bezig, 41 open. De restlijst van 21 december staat in `docs/qa/2026-12-21-server-restlijst.md`.
+  nachtelijke back-up van schema 42 geslaagd is, met een hersteltest. Masterlijst: 183 taken, 93 gereed,
+  49 bezig, 41 open. De restlijst van 21 december staat in `docs/qa/2026-12-21-server-restlijst.md`.
 - **Blokkers.** P7 (PS-5-hardwareronde) is nog altijd OVERDUE sinds 25 september en blokkeert de
   publieke clientrelease, een indiening bij App Review of Beta App Review met PS-5- of
   PS-9-gedrag en de eerste publieke serverrelease. PLR6 (Menu sluit het spelerpaneel niet, 6
