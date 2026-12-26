@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 import '../media/ids.dart';
 import 'package:cached_network_image_ce/cached_network_image.dart';
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/material.dart';
 import '../automation/automation_event_log.dart';
 import '../automation/automation_ids.dart';
@@ -134,6 +135,7 @@ import '../widgets/overlay_sheet_geometry.dart';
 import '../widgets/placeholder_container.dart';
 import '../mixins/watch_state_aware.dart';
 import '../mixins/deletion_aware.dart';
+import '../mixins/follows_hidden_libraries.dart';
 import '../mixins/mounted_set_state_mixin.dart';
 import '../mixins/server_bound_media_mixin.dart';
 import '../utils/watch_state_notifier.dart';
@@ -359,7 +361,14 @@ PageRoute<bool> mediaDetailRoute({
 }
 
 class _MediaDetailScreenState extends State<MediaDetailScreen>
-    with WatchStateAware, DeletionAware, MountedSetStateMixin, ServerBoundMediaMixin, RouteAware, WidgetsBindingObserver
+    with
+        WatchStateAware,
+        DeletionAware,
+        MountedSetStateMixin,
+        ServerBoundMediaMixin,
+        RouteAware,
+        WidgetsBindingObserver,
+        FollowsHiddenLibraries
     implements MediaDetailPlaybackRefresh, TvFocusRestoreHost {
   final _UnifiedDetailSource _unifiedSource = _UnifiedDetailSource();
 
@@ -411,6 +420,12 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
   List<GlobalKey<HubSectionState>> _relatedHubKeys = [];
   bool _hasLoadedExtras = false;
   bool _hasLoadedRelatedHubs = false;
+  bool _relatedHubsRequested = false;
+
+  /// What the profile hides on this title's server. Every title in the rows
+  /// under the page is from there; an answer asked for under an older set is
+  /// dropped.
+  Set<String> _hiddenHere = const {};
   final _tvDetailRailKey = GlobalKey<TvBrowseRailState>();
   final _tvDetailPageKey = GlobalKey<TvDetailPageState>();
   final Map<String, GlobalKey<MediaContextMenuState>> _tvDetailMenuKeys = {};
@@ -418,7 +433,6 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
 
   /// The card each season tab was left on, by season.
   final Map<String, String> _tvDetailSeasonFocus = {};
-  bool _tvDetailRelatedRequested = false;
   bool _tvDetailSectionLoading = false;
   List<TraktComment> _tvDetailDiscussions = const [];
   bool _tvDetailDiscussionsRequested = false;
@@ -868,6 +882,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     _overviewFocusNode = FocusNode(debugLabel: 'overview');
     _castFocusNode = FocusNode(debugLabel: 'cast_row');
     _infoRowsFocusNode = FocusNode(debugLabel: 'info_rows');
+    _hiddenHere = _hiddenOnThisServer(context.read<HiddenLibrariesProvider?>()?.hiddenLibraryKeys ?? const {});
     SelectTraceRecorder.instance.link(widget.traceId, SelectTraceLink.detailTarget, widget.metadata);
     _loadFullMetadata();
   }
@@ -2383,54 +2398,91 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
   /// Backend-neutral — both Plex and Jellyfin implement
   /// [MediaServerClient.fetchRelatedHubs].
   Future<void> _loadRelatedHubs() async {
-    void markLoaded() {
-      setStateIfMounted(() {
-        _hasLoadedRelatedHubs = true;
-      });
-    }
-
-    if (!_metadata.isMovie && !_metadata.isShow) {
-      markLoaded();
-      return;
-    }
-
-    if (widget.isOffline) {
-      markLoaded();
-      return;
-    }
-
-    final serverId = _metadata.serverId;
-    final client = serverId == null ? null : context.tryGetMediaClientForServer(ServerId(serverId));
-    if (client == null) {
-      markLoaded();
-      return;
-    }
-
+    _relatedHubsRequested = true;
+    final hidden = _hiddenHere;
+    List<MediaHub>? hubs;
     try {
-      final recommendations = context.read<RecommendationService?>();
-      final service = context.read<MultiServerProvider>().aggregationService;
-      final fetched = await client.fetchRelatedHubs(_metadata.id);
-      final filter = fetched.isEmpty ? null : await recommendations?.libraryFilter([client]);
-      final relatedHubs = [
-        if (filter == null)
-          ...fetched
-        else if (client is LibraryLookupClient && hiddenKeysOf(serverId!, filter.hiddenKeys).isNotEmpty) ...[
-          for (final hub in fetched)
-            if (await service.admittedTitles(client, hub.items, filter) case final items when items.isNotEmpty)
-              hub.copyWith(items: items, size: items.length),
-        ] else
-          ...filter.admittedHubs(fetched),
-      ];
-
-      setStateIfMounted(() {
-        _relatedHubs = relatedHubs;
-        _relatedHubKeys = List.generate(relatedHubs.length, (_) => GlobalKey<HubSectionState>());
-        _hasLoadedRelatedHubs = true;
-      });
+      hubs = await _fetchRelatedHubs();
     } catch (e) {
       // Silently fail - related sections won't appear if fetch fails
-      markLoaded();
     }
+    setStateIfMounted(() {
+      _hasLoadedRelatedHubs = true;
+      if (hubs != null && identical(hidden, _hiddenHere)) _showRelatedHubs(hubs);
+    });
+  }
+
+  /// The related rows this profile may see, or null where there are none to ask
+  /// for.
+  Future<List<MediaHub>?> _fetchRelatedHubs() async {
+    if (widget.isOffline || (!_metadata.isMovie && !_metadata.isShow)) return null;
+    final serverId = _metadata.serverId;
+    final client = serverId == null ? null : context.tryGetMediaClientForServer(ServerId(serverId));
+    if (client == null) return null;
+
+    final recommendations = context.read<RecommendationService?>();
+    final service = context.read<MultiServerProvider>().aggregationService;
+    final fetched = await client.fetchRelatedHubs(_metadata.id);
+    final filter = fetched.isEmpty ? null : await recommendations?.libraryFilter([client]);
+    return [
+      if (filter == null)
+        ...fetched
+      else if (client is LibraryLookupClient && hiddenKeysOf(serverId!, filter.hiddenKeys).isNotEmpty) ...[
+        for (final hub in fetched)
+          if (await service.admittedTitles(client, hub.items, filter) case final items when items.isNotEmpty)
+            hub.copyWith(items: items, size: items.length),
+      ] else
+        ...filter.admittedHubs(fetched),
+    ];
+  }
+
+  /// A row that stays keeps its key, and with it its place and its focus.
+  void _showRelatedHubs(List<MediaHub> hubs) {
+    final keys = {for (final (i, hub) in _relatedHubs.indexed) hub.id: _relatedHubKeys[i]};
+    _relatedHubs = hubs;
+    _relatedHubKeys = [for (final hub in hubs) keys.remove(hub.id) ?? GlobalKey<HubSectionState>()];
+  }
+
+  Set<String> _hiddenOnThisServer(Set<String> hiddenKeys) =>
+      _metadata.serverId == null ? const {} : hiddenKeysOf(_metadata.serverId!, hiddenKeys);
+
+  @override
+  void onHiddenLibrariesChanged(Set<String> hiddenKeys) {
+    final hidden = _hiddenOnThisServer(hiddenKeys);
+    if (setEquals(hidden, _hiddenHere)) return;
+    _hiddenHere = hidden;
+    unawaited(_refreshTitleRows());
+  }
+
+  /// Asks again for the rows that were asked for, and swaps them in one go: the
+  /// row under the remote stays up until its successor is there. Where no answer
+  /// comes, only what surely may stay does.
+  Future<void> _refreshTitleRows() async {
+    final hidden = _hiddenHere;
+    final service = context.read<MultiServerProvider>().aggregationService;
+    final people = _tvDetailPersonMedia.keys.toList();
+    List<MediaHub>? hubs;
+    Future<void> askHubs() async {
+      try {
+        hubs = await _fetchRelatedHubs();
+      } catch (e) {
+        hubs = service.libraryFilterAtHand(hidden).admittedHubs(_relatedHubs);
+      }
+    }
+
+    final media = <String, List<MediaItem>>{};
+    Future<void> askPerson(String id) async {
+      media[id] =
+          await _fetchTvDetailPersonMedia(id) ??
+          _tvDetailPersonMedia[id]!.where(service.libraryFilterAtHand(hidden).admits).toList();
+    }
+
+    await Future.wait([if (_relatedHubsRequested) askHubs(), ...people.map(askPerson)]);
+    if (!mounted || !identical(hidden, _hiddenHere)) return;
+    setState(() {
+      if (hubs case final hubs?) _showRelatedHubs(hubs);
+      _tvDetailPersonMedia.addAll(media);
+    });
   }
 
   /// "View all" of a related row, with the same titles left out. Null, for the
