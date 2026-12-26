@@ -35,7 +35,9 @@ import 'libraries/content_state_builder.dart';
 import '../mixins/refreshable.dart';
 import '../i18n/strings.g.dart';
 import '../theme/mono_tokens.dart';
+import '../mixins/follows_hidden_libraries.dart';
 import '../providers/continue_watching_hidden_provider.dart';
+import '../providers/multi_server_provider.dart';
 import '../providers/discover_provider.dart';
 import '../utils/continue_watching_sections.dart';
 import '../widgets/app_icon.dart';
@@ -66,7 +68,7 @@ class HubDetailScreen extends StatefulWidget {
 }
 
 class _HubDetailScreenState extends State<HubDetailScreen>
-    with Refreshable, GridFocusNodeMixin, FocusableDetailScreenMixin {
+    with Refreshable, GridFocusNodeMixin, FocusableDetailScreenMixin, FollowsHiddenLibraries {
   static const int _pageSize = 200;
 
   List<MediaItem> _items = [];
@@ -129,6 +131,22 @@ class _HubDetailScreenState extends State<HubDetailScreen>
   void dispose() {
     disposeFocusResources();
     super.dispose();
+  }
+
+  @override
+  void onHiddenLibrariesChanged(Set<String> hiddenKeys) {
+    final service = Provider.of<MultiServerProvider>(context, listen: false).aggregationService;
+    setState(() {
+      _items = [
+        for (final item in widget.hub.more ? _items : widget.hub.items)
+          if (service.mayStay(item, hiddenKeys)) item,
+      ];
+      _filteredItems = List.of(_items);
+      // What is on its way was asked for before this choice.
+      _isLoading = false;
+    });
+    _applySort();
+    if (widget.hub.more) unawaited(_loadMoreItems());
   }
 
   Future<void> _loadSorts() async {
@@ -301,7 +319,7 @@ class _HubDetailScreenState extends State<HubDetailScreen>
       appLogger.d('Loaded ${items.length} items for hub: ${widget.hub.title}');
     } catch (e) {
       appLogger.e('Failed to load hub content', error: e);
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _errorMessage = friendlyError(e);
         _isLoading = false;

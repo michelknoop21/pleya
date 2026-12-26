@@ -756,6 +756,9 @@ abstract interface class PersonSearchClient {
 /// which library a title is in: Jellyfin and Emby name the parent folder, Pleya
 /// Server nothing. Asked per library they can. Every title comes back with
 /// [MediaItem.libraryId] set, and a failed request throws.
+///
+/// Which lists can be asked per library differs: [LibraryListsClient] or
+/// [LibraryLookupClient].
 abstract interface class LibraryScopedClient implements MediaServerClient {
   /// What `fetchRecentlyAdded` (movies) or `fetchRecentlyAddedShows` (shows)
   /// would list of this one library, newest first.
@@ -768,6 +771,40 @@ abstract interface class LibraryScopedClient implements MediaServerClient {
     int? start,
     int? size,
     AbortController? abort,
+  });
+
+  /// [fetchContinueWatching] of this one library, without a limit.
+  Future<List<MediaItem>> fetchContinueWatchingInLibrary(MediaLibrary library);
+}
+
+/// A [LibraryScopedClient] that gives every other list per library as well.
+abstract interface class LibraryListsClient implements LibraryScopedClient {
+  /// [fetchFavorites] of this one library, all of them.
+  Future<List<MediaItem>> fetchFavoritesInLibrary(MediaLibrary library);
+
+  /// [searchItems] in this one library.
+  Future<List<MediaItem>> searchItemsInLibrary(MediaLibrary library, String query, {int limit = 100});
+
+  /// [findAllByIdentity] in this one library.
+  Future<List<MediaItem>> findAllByIdentityInLibrary(MediaLibrary library, MediaIdentity identity);
+}
+
+/// A title to look for in a library. [item] helps to find it; null when only
+/// the id is known, as for the series of an episode.
+typedef LibraryTitle = ({String id, MediaKind kind, MediaItem? item});
+
+/// A [LibraryScopedClient] whose search and favourites cannot be asked per
+/// library, but that can look titles up in one.
+abstract interface class LibraryLookupClient implements LibraryScopedClient {
+  /// Calls [found] with the id of each of [titles] that is in [library], as
+  /// soon as that is known, so what was found counts when the rest fails.
+  ///
+  /// Returns the ids it could not decide on within its bounds; every other one
+  /// that was not found is not in [library]. A failed request throws.
+  Future<Set<String>> titlesInLibrary(
+    MediaLibrary library,
+    List<LibraryTitle> titles, {
+    required void Function(String id) found,
   });
 }
 

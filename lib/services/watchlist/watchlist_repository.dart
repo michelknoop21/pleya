@@ -10,7 +10,13 @@ import '../../utils/external_ids.dart';
 /// the same as a source with nothing on it, and the difference matters: a
 /// half-loaded list that looks whole invites the user to re-add a title that
 /// is already there.
-typedef WatchlistFetchResult = ({List<WatchlistEntry> entries, bool complete, List<WatchlistSource> failed});
+/// [partial] says that a source answered in part: asking again soon may help.
+typedef WatchlistFetchResult = ({
+  List<WatchlistEntry> entries,
+  bool complete,
+  bool partial,
+  List<WatchlistSource> failed,
+});
 
 /// Merges the watchlists of every source the active profile has into one list.
 ///
@@ -44,17 +50,19 @@ class WatchlistRepository {
     final results = await Future.wait(
       sources.map((source) async {
         try {
-          return (source: source, entries: await source.fetch(), ok: true);
+          return (source: source, entries: await source.fetch(), ok: true, partial: false);
+        } on PartialWatchlist catch (partial) {
+          return (source: source, entries: partial.entries, ok: false, partial: true);
         } catch (e, st) {
           appLogger.w('Watchlist source ${source.scope.storageKey} failed', error: e, stackTrace: st);
-          return (source: source, entries: const <WatchlistEntry>[], ok: false);
+          return (source: source, entries: const <WatchlistEntry>[], ok: false, partial: false);
         }
       }),
     );
 
     final merged = mergeEntries(results.expand((r) => r.entries));
     final failed = results.where((r) => !r.ok).map((r) => r.source).toList();
-    return (entries: merged, complete: failed.isEmpty, failed: failed);
+    return (entries: merged, complete: failed.isEmpty, partial: results.any((r) => r.partial), failed: failed);
   }
 
   /// The source that should hold [item] when the user adds it, or null when no

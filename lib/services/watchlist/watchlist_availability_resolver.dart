@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
 
 import '../../media/ids.dart';
 import '../../media/media_backend.dart';
@@ -9,6 +12,7 @@ import '../../media/watchlist_entry.dart';
 import '../../utils/app_logger.dart';
 import '../api_cache.dart';
 import '../unified_catalog/source_resolver.dart' show fanOutFindAllByIdentity;
+import 'watchlist_visibility.dart';
 
 /// Where a title turned out to live, and how sure we are that the answer is
 /// the whole story.
@@ -50,7 +54,12 @@ class WatchlistAvailabilityResolver {
     required this.cache,
     this.maxConcurrent = 4,
     this.now,
+    this.visibility,
   });
+
+  /// Keeps a copy in a library the profile hides from being the match; null
+  /// when nothing can be hidden.
+  final WatchlistVisibility? visibility;
 
   /// The profile these answers belong to. Part of every cache key, because a
   /// match is only meaningful for the servers one profile can reach.
@@ -94,7 +103,9 @@ class WatchlistAvailabilityResolver {
     final servers = serversFor();
     final eligible = servers.where(_isEligible).toList();
 
-    final cached = await _readCache(cacheKey, eligible);
+    final hidden = await visibility?.hiddenKeys() ?? const <String>{};
+    final endpoint = _endpointFor(cacheKey, hidden);
+    final cached = await _readCache(endpoint, eligible);
     if (cached != null) return cached;
 
     final reachable = eligible.where((s) => s.online && s.client != null).toList();
@@ -107,27 +118,61 @@ class WatchlistAvailabilityResolver {
     // deterministically-ordered batches. This resolver's own contract only
     // needs the first match, so it stops the shared fan-out as soon as one
     // turns up, in the same deterministic server order as before.
-    await fanOutFindAllByIdentity(
-      servers: [for (final s in reachable) (serverId: s.serverId, client: s.client, online: s.online)],
-      identity: identity,
-      maxConcurrent: maxConcurrent,
-      onBatch: (batch) {
-        for (final result in batch) {
-          if (!result.ok) continue;
-          checked++;
-          // First match in the deterministic server order wins, so the same
-          // watchlist resolves to the same server on every device.
-          match ??= result.matches.firstOrNull;
-        }
-        return match != null;
-      },
-    );
+    for (var i = 0; i < reachable.length && match == null; i += maxConcurrent) {
+      final servers = reachable.skip(i).take(maxConcurrent).toList();
+      final answers = <ServerId, List<MediaItem>>{};
+      await fanOutFindAllByIdentity(
+        servers: [for (final s in servers) (serverId: s.serverId, client: s.client, online: s.online)],
+        identity: identity,
+        maxConcurrent: maxConcurrent,
+        onBatch: (batch) {
+          for (final result in batch) {
+            if (result.ok) answers[result.serverId] = result.matches;
+          }
+          return false;
+        },
+      );
+      // Only the copies this profile may see, and before one is picked: the
+      // title can be in another library as well.
+      final visible = await Future.wait([
+        for (final s in servers)
+          if (answers[s.serverId] case final matches?) _visibleMatches(s.client!, matches, identity),
+      ]);
+      for (final matches in visible) {
+        if (matches == null) continue;
+        checked++;
+        // First match in the deterministic server order wins, so the same
+        // watchlist resolves to the same server on every device.
+        match ??= matches.firstOrNull;
+      }
+    }
 
     // Everything that was not reached is a hole in the coverage, whether it
     // was offline before the fan-out or errored during it.
     final complete = checked == eligible.length;
-    await _writeCache(cacheKey, match: match, complete: complete);
+    await _writeCache(endpoint, match: match, complete: complete);
     return (match: match, coverageComplete: complete);
+  }
+
+  /// [matches] this profile may see, or null when that could not be told.
+  Future<List<MediaItem>?> _visibleMatches(
+    MediaServerClient client,
+    List<MediaItem> matches,
+    MediaIdentity identity,
+  ) async {
+    final visibility = this.visibility;
+    if (visibility == null || matches.isEmpty) return matches;
+    try {
+      final visible = await visibility.visible(
+        client,
+        matches,
+        (client, library) => client.findAllByIdentityInLibrary(library, identity),
+      );
+      return visible.items.isEmpty && !visible.complete ? null : visible.items;
+    } catch (e) {
+      appLogger.d('Watchlist matches on ${client.serverId} could not be placed', error: e);
+      return null;
+    }
   }
 
   /// The identity to look up for [entry]: guid first, then external ids, with
@@ -167,16 +212,19 @@ class WatchlistAvailabilityResolver {
     await cache.deleteForServer(cacheServerId);
   }
 
-  String _endpointFor(String key) => 'match/$profileId/$key';
+  /// An answer holds for the libraries that were hidden when it was given.
+  String _endpointFor(String key, Set<String> hiddenKeys) => hiddenKeys.isEmpty
+      ? 'match/$profileId/$key'
+      : 'match/$profileId/${sha1.convert(utf8.encode((hiddenKeys.toList()..sort()).join('\n')))}/$key';
 
   /// A warm hit is validated, never trusted blindly.
   ///
   /// A cached match names a server. If that server has since left the profile
   /// or is offline, the answer is worthless and the resolve runs again.
-  Future<WatchlistMatchResult?> _readCache(String key, List<EligibleServer> eligible) async {
+  Future<WatchlistMatchResult?> _readCache(String endpoint, List<EligibleServer> eligible) async {
     final Map<String, dynamic>? row;
     try {
-      row = await cache.get(cacheServerId, _endpointFor(key));
+      row = await cache.get(cacheServerId, endpoint);
     } catch (e) {
       appLogger.d('Watchlist availability cache read failed', error: e);
       return null;
@@ -209,14 +257,14 @@ class WatchlistAvailabilityResolver {
     return (match: null, coverageComplete: true);
   }
 
-  Future<void> _writeCache(String key, {required MediaItem? match, required bool complete}) async {
+  Future<void> _writeCache(String endpoint, {required MediaItem? match, required bool complete}) async {
     // An incomplete negative says nothing durable: the server that did not
     // answer may be exactly the one holding the title. Writing it would turn a
     // temporary outage into six hours of wrong answers.
     if (match == null && !complete) return;
 
     try {
-      await cache.put(cacheServerId, _endpointFor(key), {
+      await cache.put(cacheServerId, endpoint, {
         'checkedAtMs': _now.millisecondsSinceEpoch,
         if (match?.serverId != null) ...{'serverId': match!.serverId, 'item': match.toJson()},
       });
