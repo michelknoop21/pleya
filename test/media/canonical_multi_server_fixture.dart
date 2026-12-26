@@ -46,7 +46,7 @@ import 'package:pleya/media/media_version.dart';
 import 'package:pleya/utils/external_ids.dart';
 
 /// An item paired with the external ids its server reported for it, in the
-/// shape `MediaIdentity.candidate`/`MediaIdentity.pickMatch` consume.
+/// shape `MediaIdentity.candidate`/`MediaIdentity.pickAllMatches` consume.
 typedef FixtureCandidate = ({MediaItem item, ExternalIds ids});
 
 // -- Server identity ---------------------------------------------------------

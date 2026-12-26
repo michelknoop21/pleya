@@ -495,6 +495,27 @@ void main() {
       p.dispose();
     });
 
+    for (final (state, starts) in [
+      (DownloadStatus.queued, true),
+      (DownloadStatus.paused, true),
+      (DownloadStatus.completed, false),
+    ]) {
+      test('claiming a download that is ${state.name} ${starts ? 'starts the queue' : 'asks nothing'}', () async {
+        final manager = _ResumeCounter(db);
+        addTearDown(manager.dispose);
+        final p = DownloadProvider.forTesting(downloadManager: manager, database: db);
+        await p.ensureInitialized();
+        p.debugSeedState(
+          downloads: {'srv:1': DownloadProgress(globalKey: 'srv:1', status: state)},
+          metadata: {'srv:1': movie},
+          ownedDownloadKeys: const {},
+        );
+        await p.queueDownload(movie, _ThrowingClient());
+        expect(manager.resumed, starts ? 1 : 0);
+        p.dispose();
+      });
+    }
+
     test('queueListDownload takes the titles of a nested collection, each one once', () async {
       final p = DownloadProvider.forTesting(downloadManager: downloadManager, database: db);
       await p.ensureInitialized();
@@ -1125,4 +1146,19 @@ void main() {
       expect(DownloadFilter.values, contains(DownloadFilter.unwatched));
     });
   });
+}
+
+class _ResumeCounter extends DownloadManagerService {
+  _ResumeCounter(AppDatabase db)
+    : super(
+        database: db,
+        storageService: DownloadStorageService.instance,
+        clientResolver: (serverId, {clientScopeId}) => null,
+        downloadsSupportedOverride: true,
+      );
+
+  int resumed = 0;
+
+  @override
+  void resumeQueuedDownloads(MediaServerClient client) => resumed++;
 }

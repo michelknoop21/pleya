@@ -90,7 +90,7 @@ jobs:
           # docs/pleya-protocol-v1.md (internal/api). De validator van de
           # vastgelegde antwoorden telt ook mee, zodat een wijziging eraan
           # niet langs de server-gate glipt.
-          if match '^(pleya_server/|docs/pleya-protocol/|docs/pleya-protocol-v1\.md$|pleya_verify/redact/|scripts/check_server_responses\.py$|scripts/check_protocol|scripts/ci_changed_files\.sh$|\.github/workflows/server-web\.yml$)'; then
+          if match '^(pleya_server/|docs/pleya-protocol/|docs/pleya-protocol-v1\.md$|pleya_verify/redact/|scripts/check_server_responses\.py$|scripts/check_protocol|scripts/docker_pull\.sh$|scripts/ci_changed_files\.sh$|\.github/workflows/server-web\.yml$)'; then
             echo "server=true" >> "$GITHUB_OUTPUT"
           else
             echo "server=false" >> "$GITHUB_OUTPUT"

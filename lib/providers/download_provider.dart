@@ -992,7 +992,13 @@ class DownloadProvider extends ChangeNotifier with DisposableChangeNotifierMixin
           existing.status == DownloadStatus.queued ||
           existing.status == DownloadStatus.paused) {
         final claimed = await _claimDownloadForActiveProfile(globalKey);
-        if (claimed) safeNotifyListeners();
+        if (claimed) {
+          safeNotifyListeners();
+          // It may have been waiting for the profile that asked for it first.
+          if (existing.status == DownloadStatus.queued || existing.status == DownloadStatus.paused) {
+            resumeQueuedDownloads(client);
+          }
+        }
         return claimed;
       }
     }
