@@ -43,7 +43,8 @@ Hover a row title (desktop) or navigate to it and choose **See all** to open the
 ## The match percentage
 
 The percentage on a title's detail page on a computer or tablet (for example *87% match*) is
-the title's rating expressed as a percentage. It is not a personal prediction and it does not change
+the title's rating expressed as a percentage. The page of a title you can
+[request](/docs/requests) shows one on every device. It is not a personal prediction and it does not change
 between profiles.
 
 ## Navigation

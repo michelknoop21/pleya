@@ -21,8 +21,9 @@ Yes. Connect both and the content merges on the home screen and in search.
 
 ## Why does a title show something like "87% match"?
 
-That is the title's rating expressed as a percentage. It is not a personal prediction, and
-it is the same number for every profile.
+On a computer or tablet, a title's page shows its rating as a percentage. A title you can
+request shows one on every device. It is not a personal prediction, and it is the same for
+every profile.
 
 ## Does everyone in the house share one history?
 

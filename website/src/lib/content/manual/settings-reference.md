@@ -70,7 +70,7 @@ Settings sit in the navigation on desktop and Apple TV, and inside
 Add and remove servers, add a Plex account, add a local folder, or share one with
 [Pleya Share](/docs/pleya-share). This is also where a server that is no longer reachable gets
 removed. On Apple TV this sits under **Integrations**. Which libraries are visible is set under
-**Library & Home**.
+**Library & Home**, or **Libraries** on Apple TV.
 
 A Pleya Server sits in its own block here rather than among the sources on this device, since it
 is an account on a server elsewhere. Its row shows who you are signed in as, and **Disconnect**
@@ -94,7 +94,8 @@ removes it from this device even while the server is offline or its sign-in has 
 - **View Logs**, and the button that uploads one when you are reporting a problem
 - **Share my activity**, under Privacy, on a Pleya Server: whether others in the household see what you watched. On by default, off for a restricted user until they turn it on. Your own line stays either way
 
-**About** is its own page, with version information and licences.
+**About**, with version information and licences, is its own page. On Apple TV it is under
+**Advanced**.
 
 Settings also sync through iCloud on Apple devices, so a new device starts configured. A
 change made on your Mac reaches the Apple TV while both are open, and a device that was

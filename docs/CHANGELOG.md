@@ -14,8 +14,10 @@ Roadmap E-04, nagelopen tegen build 472 en 473.
 - **Speler en instellingen:** de vertraging van geluid en ondertitels blijft staan tot je hem terugzet, Pleya vraagt
   standaard niet om een profiel bij het openen, OLED is het standaardthema en paden en namen volgen de app.
 - **Weggehaald:** Trakt, MyAnimeList en Simkl als aanmelding, en de updatecontrole: die staan niet aan in deze builds.
-- Alleen teksten, niets uitgerold. Wat pas in de volgende build zit, staat er niet in. E-04 blijft open: de beelden
-  ontbreken nog.
+- **Uitrol wacht:** drie teksten die al op main stonden (licenties, gids verversen, Companion Remote in Mijn Pleya)
+  kloppen pas met de volgende build. De voorwaarde staat in rij E-04 van [de roadmap](ROADMAP.md); de Android-prompt,
+  het Android-plan en de skill update-docs verwijzen ernaar.
+- Alleen teksten, niets uitgerold. E-04 blijft open: de beelden ontbreken nog.
 - Unified impact: geen; documentatie en site.
 
 ## [2026-12-26] Recent toegevoegde series op Jellyfin 10.11 en Emby

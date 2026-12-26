@@ -30,7 +30,7 @@ geen APK met de echte sleutel gebouwd en er is niets uitgegeven.
 | AN-13 | gemerged in #804 |
 | Korte code voor Plex op Android TV en Apple TV | gemerged in #826, voor beide tv's samen ([DEC-231](../../DECISIONS.md#dec-xxx-korte-plex-code-op-tv)); de tv vraagt na elke Plex-inlog eerst `Inloggen als <naam>?`. Alleen met een nagebootste Plex getoetst: wacht op de proefinlog van Michel ([VOOR-MICHEL](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md#nu)). Houdt deze uitgave niet op |
 | Fase 4 | prompt klaar om te plakken: #817 en #818 staan op `main`, en de prompt zelf kwam mee met #824. Of de sleutel er nog is, weet Michel niet; de sessie kijkt dat na |
-| Fase 5 | wacht op fase 4, op de proef van Michel en op de uitrol van de site. De privacypagina is bijgewerkt en gaat met die uitrol live, samen met de grens op het logboek van de webserver |
+| Fase 5 | wacht op fase 4, op de proef van Michel en op de uitrol van de site; wanneer die mag, staat in rij E-04 van [de roadmap](../../ROADMAP.md). De privacypagina is bijgewerkt en gaat met die uitrol live, samen met de grens op het logboek van de webserver |
 
 Twee fouten die bij dit werk opvielen maar niet van Android zijn, gingen apart: #813 (bibliotheken
 opnieuw laden) en #815 (iCloud niet op de hoofdthread), allebei A-01 en gemerged. Restpunten voor later
