@@ -7,12 +7,12 @@
  * other systems ignore). Each file holds every weight the site uses, and
  * unicode-range keeps the browser to the parts a page needs.
  *
- * Material Symbols Rounded is cut down to the icon names the chapter badges
- * use: add_circle, bookmark, build, cast_connected, download, group, groups,
- * help, home, info, live_tv, menu_book, movie, play_circle, rocket_launch,
- * search, settings, settings_remote, subtitles, video_library (opsz 20,
- * wght 400, FILL 1, GRAD 0). A chapter with another icon needs a new file, or
- * the badge shows the name as text.
+ * Material Symbols Rounded is cut down to the icons the guide uses (opsz 20,
+ * wght 400, FILL 1, GRAD 0). An icon outside that set shows its name as text,
+ * so scripts/check-fonts.mjs fails the check and the build on one.
+ *
+ * SOURCES.json has the version, address and hash of every file, and the icons
+ * in the set.
  *
  * Licences: /fonts/OFL.txt and /fonts/Apache-2.0.txt (website/static/fonts).
  */

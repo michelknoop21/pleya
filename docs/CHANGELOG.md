@@ -11,7 +11,11 @@ Roadmap: E-04.
 - De website haalde Bricolage Grotesque, Hanken Grotesk en de iconen van de handleiding bij Google Fonts op. Ze staan nu
   als woff2 in de site zelf, met de licentieteksten in `/fonts/OFL.txt` en `/fonts/Apache-2.0.txt`. Geen pagina vraagt
   bij het laden nog iets aan een ander domein.
-- De pagina's zien er hetzelfde uit. Nog niet uitgerold. Unified impact: geen, alleen de website.
+- Hersteld: het hoofdstuk Tautulli in de handleiding toonde het woord "insights" in plaats van een icoon.
+- `bun run check` en `bun run build` falen nu als de handleiding een icoon gebruikt dat niet in het lettertype zit, of als
+  een lettertype niet past bij de vastgelegde versie en hash (`website/src/lib/assets/fonts/SOURCES.json`).
+- `NOTICE` en de veelgestelde vragen noemen de lettertypen en hun licenties.
+- Verder zien de pagina's er hetzelfde uit. Nog niet uitgerold. Unified impact: geen, alleen de website.
 
 ## [2026-12-26] Handleiding en site kloppen weer met de uitgeleverde app
 

@@ -160,6 +160,7 @@ voor mpv, libplacebo, shaderc en libass is vergeleken dat die gelijk is.
 - **Lettertypen van de website:** Bricolage Grotesque en Hanken Grotesk (OFL-1.1) en een subset van
   Material Symbols Rounded (Apache-2.0) staan sinds 26 december als woff2 in `website/src/lib/assets/fonts`.
   De licentieteksten gaan mee op de site als `/fonts/OFL.txt` en `/fonts/Apache-2.0.txt`.
+  Versie, adres en hash per bestand staan in `SOURCES.json` in dezelfde map.
 
 ## 5. Checklist voor de publieke release
 
