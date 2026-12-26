@@ -65,7 +65,10 @@ CatalogHomeCustomRowLoader _loader(MultiServerManager m, {Set<String> visibleLib
             MediaLibrary(id: id, backend: MediaBackend.jellyfin, title: id, kind: MediaKind.movie, serverId: server),
       ],
       isServerVisible: m.isServerVisible,
-      hiddenLibraryKeys: () => const {},
+      hiddenLibraryKeys: () => {
+        for (final server in const ['jf', 'jf2'])
+          if (!visibleLibraries.contains('privat')) '$server:privat',
+      },
       clientFor: m.getClient,
     );
 

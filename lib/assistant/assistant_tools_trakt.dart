@@ -19,7 +19,7 @@ typedef _TraktLookup = ({_TraktLibraryStatus status, List<MediaItem> items});
 Future<_TraktLookup> _lookUpTraktTitle(
   AssistantToolContext ctx,
   TraktTitle title,
-  Map<String, Set<String>> hiddenByServer,
+  Map<String, AssistantLibraryChoice> choices,
 ) async {
   const unknown = (status: _TraktLibraryStatus.notChecked, items: <MediaItem>[]);
   final identity = MediaIdentity(
@@ -39,20 +39,20 @@ Future<_TraktLookup> _lookUpTraktTitle(
       if (s.client case final client? when isIdentityEligibleBackend(client.backend))
         // A server whose hidden libraries could not be read is not asked: a
         // hit there could be one the profile hides.
-        if (ctx.servers.isServerOnline(s.id) && hiddenByServer.containsKey(s.id.value)) (id: s.id, client: client),
+        if (ctx.servers.isServerOnline(s.id) && choices.containsKey(s.id.value)) (id: s.id, client: client),
   ];
   final found = <MediaItem>[];
   var answered = 0;
   for (var i = 0; i < asked.length; i += 3) {
     if (ctx.cancelled) break;
     final results = await Future.wait([
-      for (final s in asked.skip(i).take(3)) _askTraktServer(s.client, identity, title.title),
+      for (final s in asked.skip(i).take(3)) _askTraktServer(s.client, identity, title.title, choices[s.id.value]!),
     ]);
     for (final (n, r) in results.indexed) {
       final id = asked[i + n].id;
       if (!r.answered) continue;
       answered++;
-      for (final item in visibleMatchesFromServer(r.items, id, hiddenByServer[id.value] ?? const {})) {
+      for (final item in r.items) {
         found.add(item.serverId == id.value ? item : item.copyWith(serverId: id.value));
       }
     }
@@ -73,10 +73,23 @@ Future<({bool answered, List<MediaItem> items})> _askTraktServer(
   MediaServerClient client,
   MediaIdentity identity,
   String title,
+  AssistantLibraryChoice choice,
 ) async {
   try {
     final matches = await client.findAllByIdentity(identity);
-    if (matches.isNotEmpty) return (answered: true, items: matches);
+    if (matches.isNotEmpty) {
+      final (:hidden, :place) = choice;
+      if (place == null || hidden.isEmpty) {
+        return (answered: true, items: visibleMatchesFromServer(matches, client.serverId, hidden));
+      }
+      final seen = await place(
+        client,
+        matches,
+        hidden,
+        (client, library) => client.findAllByIdentityInLibrary(library, identity),
+      );
+      return (answered: seen.items.isNotEmpty || seen.complete, items: seen.items);
+    }
     final probe = await client.searchItems(title, limit: _traktSearchCap);
     return (answered: probe.length < _traktSearchCap, items: const <MediaItem>[]);
   } on Object {
@@ -133,12 +146,12 @@ final List<AssistantTool> _traktTools = [
       // Without the catalog wiring the hidden libraries are unknown, and a
       // hit there must not be shown: nothing is looked up.
       final catalogKnown = ctx.catalog != null;
-      final hiddenByServer = <String, Set<String>>{};
+      final choices = <String, AssistantLibraryChoice>{};
       if (catalogKnown) {
         for (final id in ctx.userServers) {
           if (!ctx.servers.isServerOnline(id)) continue;
           try {
-            hiddenByServer[id.value] = await _hiddenLibraryKeys(ctx, id);
+            choices[id.value] = await assistantLibraryChoice(ctx, id);
           } on Object {
             // Left out: the server then counts as not answered.
           }
@@ -151,7 +164,7 @@ final List<AssistantTool> _traktTools = [
           await Future.wait([
             for (final (j, t) in chunk.indexed)
               if (catalogKnown && i + j < _traktWatchlistChecked)
-                _lookUpTraktTitle(ctx, t, hiddenByServer)
+                _lookUpTraktTitle(ctx, t, choices)
               else
                 Future.value((status: _TraktLibraryStatus.notChecked, items: const <MediaItem>[])),
           ]),
