@@ -41,6 +41,23 @@ class _Failing extends http.BaseClient {
       _fails(request.url) ? http.StreamedResponse(const Stream.empty(), 500) : _inner.send(request);
 }
 
+/// Answers a request for [item] with JSON that is no item.
+class _Odd extends http.BaseClient {
+  _Odd(this._inner, this.item);
+  final http.Client _inner;
+  final String? Function() item;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async => switch (item()) {
+    final id? when request.url.path.endsWith('/items/$id') => http.StreamedResponse(
+      Stream.value(utf8.encode('{"odd": true}')),
+      200,
+      headers: const {'content-type': 'application/json'},
+    ),
+    _ => _inner.send(request),
+  };
+}
+
 /// Hands over its answers one by one, the last one again and again.
 class _Answers implements WatchlistSource {
   _Answers(this.answers, {this.slow = Duration.zero});
@@ -287,7 +304,7 @@ void main() {
     return client;
   }
 
-  PleyaServerClient pleya(PleyaFakeServer fake, {bool Function(Uri url)? fails}) {
+  PleyaServerClient pleya(PleyaFakeServer fake, {bool Function(Uri url)? fails, String? Function()? odd}) {
     final client = PleyaServerClient.create(
       PleyaServerConnection(
         id: 'pleyaServer.ps',
@@ -298,7 +315,10 @@ void main() {
         refreshToken: 'rt-1',
         createdAt: DateTime.utc(2026, 8, 19),
       ),
-      httpClientFactory: fails == null ? fake.asHttpClient : () => _Failing(fake.asHttpClient(), fails),
+      httpClientFactory: () {
+        final client = odd == null ? fake.asHttpClient() : _Odd(fake.asHttpClient(), odd);
+        return fails == null ? client : _Failing(client, fails);
+      },
     );
     addTearDown(client.close);
     manager.debugRegisterClientForTesting(client);
@@ -654,9 +674,11 @@ void main() {
     fake.addItem(id: 'a', kind: 'episode', title: 'Film a', parentId: 'season-a', index: 1);
     fake.addItem(id: 'gone', kind: 'episode', title: 'Film gone', parentId: 'season-gone', index: 1);
     String? down;
+    String? odd;
     final asked = <String>[];
     await pleya(
       fake,
+      odd: () => odd,
       fails: (url) {
         final item = url.path.split('/items/').skip(1).firstOrNull;
         if (item != null) asked.add(item);
@@ -676,6 +698,10 @@ void main() {
     }
     expect(asked, contains('season-gone'));
     down = null;
+    odd = 'show-a';
+    final (none, complete) = await search();
+    expect((none.length, complete), (0, false));
+    odd = null;
     asked.clear();
     final (seen, _) = await search();
     expect(seen, ['a']);

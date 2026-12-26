@@ -120,11 +120,14 @@ class CatalogHomeCustomRowLoader implements HomeCustomRowLoader {
   bool knowsLibrary(ServerId serverId, String libraryId) =>
       _libraries().any((l) => l.serverId == serverId.value && l.id == libraryId);
 
+  /// What the profile hides on [serverId], also a library no list names now.
+  Set<String> hiddenOn(ServerId serverId) => hiddenKeysOf(serverId.value, _hiddenLibraryKeys());
+
   /// Whether the profile hides something on [serverId] while the app has none of
   /// its libraries listed, so that nothing there can be looked through.
   bool hidesUnlisted(ServerId serverId) =>
       _isServerVisible(serverId) &&
-      hiddenKeysOf(serverId.value, _hiddenLibraryKeys()).isNotEmpty &&
+      hiddenOn(serverId).isNotEmpty &&
       !_libraries().any((l) => l.serverId == serverId.value);
 
   /// The libraries of [kind] this profile may see right now: visible

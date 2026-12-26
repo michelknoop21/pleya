@@ -10,8 +10,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {naam: arm64-nativefout, arch: arm64, stuk: native, ref: "${{ github.sha }}"}
-          - {naam: x64-nativefout, arch: x64, stuk: native, ref: "${{ github.sha }}"}
+          - {naam: head-arm64, arch: arm64, stuk: nee, ref: "${{ github.sha }}"}
+          - {naam: head-x64, arch: x64, stuk: nee, ref: "${{ github.sha }}"}
     name: ${{ matrix.naam }}
     runs-on: ${{ matrix.arch == 'x64' && 'windows-latest' || 'windows-11-arm' }}
     timeout-minutes: 50
