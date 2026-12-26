@@ -26,6 +26,7 @@ import '../../providers/hidden_libraries_provider.dart';
 import '../../providers/multi_server_provider.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/external_ids.dart';
+import '../recommendations/title_places.dart';
 import 'source_resolver.dart';
 import 'unified_copy_proof.dart';
 import 'unified_title_playback.dart';
@@ -74,11 +75,19 @@ class UnifiedTitleDiscovery {
         servers: [(serverId: server.serverId, client: server.client, online: server.online)],
         identity: identity,
         maxConcurrent: 1,
+        hiddenLibraryKeys: hiddenLibraries?.hiddenLibraryKeys ?? const {},
+        // Well within [serverWait]: a library that hangs costs what is in there,
+        // not the copies the others already gave.
+        visibleTitles: (client, items, hidden, inLibrary) => multiServer.aggregationService.visibleTitlesOf(
+          client,
+          items,
+          hidden,
+          inLibrary,
+          patience: TitlePlaces.patience,
+        ),
         onBatch: (batch) {
           for (final answer in batch) {
-            final hidden = hiddenLibraries?.hiddenLibraryKeys ?? const <String>{};
-            final visible = visibleMatchesFromServer(answer.matches, answer.serverId, hidden);
-            found.addAll(visible.map((m) => m.copyWith(serverId: answer.serverId.value)));
+            found.addAll(answer.matches.map((m) => m.copyWith(serverId: answer.serverId.value)));
           }
           return false;
         },
