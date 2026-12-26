@@ -4,6 +4,16 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-26] Home: Recent toegevoegde series op Pleya Server en Jellyfin 10.11
+
+Roadmap A-26, PR #850.
+
+- Hersteld: op Pleya Server bleef de rij Recent toegevoegde series altijd leeg. Hij toont nu de nieuwste series uit alle
+  seriebibliotheken die het profiel ziet.
+- Hersteld: op Jellyfin 10.11 stond er maar een serie in als de eerste bibliotheek een tv-bibliotheek is.
+- Unified impact: Pleya Server en Jellyfin hersteld, Plex en Emby ongewijzigd. Geen protocol- of serverwijziging. Geen
+  simulator- of toestelbewijs.
+
 ## [2026-12-26] Titelpagina op tablet en desktop: labels heel in beeld
 
 Roadmap A-17 en A-27 (Android-tablet), DETAIL-LABELS1, PR #849.
