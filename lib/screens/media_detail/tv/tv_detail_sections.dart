@@ -67,10 +67,15 @@ extension _MediaDetailTvSections on _MediaDetailScreenState {
         if (_tvDetailPersonMedia.containsKey(id)) continue;
         var items = const <MediaItem>[];
         try {
+          final recommendations = context.read<RecommendationService?>();
           final page = await client?.fetchPersonMediaPage(id, start: 0, size: _tvDetailPersonRowSize);
+          final filter = client == null ? null : await recommendations?.libraryFilter([client]);
           items = [
             for (final item in page?.items ?? const <MediaItem>[])
-              if (item.id != metadata.id) item.copyWith(serverId: _metadata.serverId, serverName: _metadata.serverName),
+              if (item.id != metadata.id)
+                if (item.copyWith(serverId: _metadata.serverId, serverName: _metadata.serverName) case final own
+                    when filter?.admits(own) ?? true)
+                  own,
           ];
         } catch (e) {
           appLogger.d('Person media for the detail page failed', error: e);
@@ -176,7 +181,12 @@ extension _MediaDetailTvSections on _MediaDetailScreenState {
 
   Future<void> _openTvDetailHub(MediaHub hub) async {
     SelectKeyUpSuppressor.suppressSelectUntilKeyUp();
-    await Navigator.push(context, MaterialPageRoute(builder: (_) => HubDetailScreen(hub: hub)));
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => HubDetailScreen(hub: hub, loadItems: _relatedHubLoader(hub)),
+      ),
+    );
   }
 
   TvDetailSection _tvDetailCastSection(MediaItem metadata, List<MediaRole> roles) {

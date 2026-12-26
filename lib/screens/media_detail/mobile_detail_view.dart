@@ -88,6 +88,7 @@ extension _MobileMediaDetailView on _MediaDetailScreenState {
                 HubSection(
                   key: _relatedHubKeys[i],
                   hub: _relatedHubs[i],
+                  loadMoreItems: _relatedHubLoader(_relatedHubs[i]),
                   icon: _getRelatedHubIcon(_relatedHubs[i]),
                   inset: true,
                   onVerticalNavigation: (isUp) => _handleRelatedHubNavigation(i, isUp),

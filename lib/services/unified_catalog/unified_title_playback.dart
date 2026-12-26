@@ -34,10 +34,14 @@ const nearlyFinishedRemaining = Duration(minutes: 1);
 /// The concrete item a play starts, and where, when the position lives on
 /// another source than the one that plays.
 class UnifiedPlayTarget {
-  const UnifiedPlayTarget(this.item, {this.carriedResume});
+  const UnifiedPlayTarget(this.item, {this.carriedResume, this.chosenSilent = false});
 
   final MediaItem item;
   final Duration? carriedResume;
+
+  /// The chosen server could have been read and gave no answer about its
+  /// episodes, so [item] is what is left without it.
+  final bool chosenSilent;
 }
 
 class UnifiedTitlePlayback {
@@ -130,7 +134,12 @@ class UnifiedTitlePlayback {
     // The item on the page is a copy too, also when its list did not answer.
     if (_mayPlayFrom(requested)) copies.putIfAbsent(requested.globalKey, () => gate.freshen(requested));
     final target = copies.values.firstOrNull ?? requested;
-    return UnifiedPlayTarget(target, carriedResume: _carried(copies, target));
+    final chosen = allowed.where((s) => s.sourceKey == chosenSourceKey).firstOrNull;
+    return UnifiedPlayTarget(
+      target,
+      carriedResume: _carried(copies, target),
+      chosenSilent: chosen != null && seriesIdOf(chosen) != null && index.loaded(chosen) == null,
+    );
   }
 
   /// The episode after or before [current]. The queue of the server that plays

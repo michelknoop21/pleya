@@ -582,6 +582,26 @@ void main() {
       expect(filter({}).admits(stray), isTrue);
     });
 
+    test('a series, season or episode without a known library passes like a film while no titles are hidden', () {
+      ProfileLibraryFilter hiding(MediaKind kind) => ProfileLibraryFilter(
+        hiddenKeys: {'srv:kids'},
+        listings: {
+          'srv': (
+            libraries: [
+              _library('main'),
+              _library('kids', kind: kind),
+            ],
+            hiddenKeys: {'srv:kids'},
+          ),
+        },
+      );
+      for (final kind in const [MediaKind.movie, MediaKind.show, MediaKind.season, MediaKind.episode]) {
+        final item = inLibrary('new', null).copyWith(kind: kind);
+        expect(hiding(MediaKind.artist).admits(item), isTrue, reason: kind.name);
+        expect(hiding(MediaKind.show).admits(item), isFalse, reason: kind.name);
+      }
+    });
+
     test('hiding a music library costs the film and series rows nothing', () async {
       final client = server()
         ..libraries = [_library('main'), _library('kids', kind: MediaKind.artist)]
