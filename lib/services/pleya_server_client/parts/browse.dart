@@ -597,6 +597,41 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
     return items.where((item) => item.kind == MediaKind.show).toList();
   }
 
+  /// The contract names a title's library nowhere but in the list of that
+  /// library, so that is read, narrowed to the years of [titles] when all are
+  /// known. Reads on until every title is found or the list ends; more than
+  /// [_libraryPagesRead] pages is no answer.
+  Future<Set<String>> titlesInLibrary(MediaLibrary library, List<LibraryTitle> titles) async {
+    final wanted = {for (final title in titles) title.id};
+    final held = <String>{};
+    final years = {for (final title in titles) title.year};
+    final byYear = years.length <= 50 && years.every((year) => year != null && _isWireYear(year));
+    String? cursor;
+    for (var page = 0; page < _libraryPagesRead; page++) {
+      final answer = await _getJsonDetailed(
+        '/libraries/${Uri.encodeComponent(library.id)}/items',
+        queryParameters: {
+          'limit': '$_maxPageSize',
+          if (byYear) 'year': [for (final year in years) '$year'],
+          'cursor': ?cursor,
+        },
+        timeout: MediaServerTimeouts.interactive,
+      );
+      final json = answer.json;
+      if (json == null) throw StateError('${library.id} gave no answer (${answer.errorCode ?? 'no response'})');
+      final items = PleyaItemPage.fromJson(json);
+      held.addAll([
+        for (final item in items.knownItems)
+          if (wanted.contains(item.id)) item.id,
+      ]);
+      cursor = items.nextCursor;
+      if (cursor == null || held.length == wanted.length) return held;
+    }
+    throw StateError('${library.id} is too large to look through');
+  }
+
+  static const int _libraryPagesRead = 6;
+
   Future<List<MediaItem>> fetchNewestInLibrary(String libraryId, {required MediaKind kind, required int limit}) async {
     final page = await _hubPage(PleyaHubId.recentlyAdded, limit: limit, libraryId: libraryId);
     return page.items.where((item) => item.kind == kind).toList();

@@ -8,6 +8,7 @@ import '../../media/watchlist_key.dart';
 import '../../media/watchlist_scope.dart';
 import '../../media/watchlist_source.dart';
 import '../../utils/external_ids.dart';
+import '../recommendations/title_places.dart';
 
 /// Server favorites as a watchlist source, scoped to one backend account.
 ///
@@ -27,7 +28,11 @@ class ServerFavoritesSource implements WatchlistSource {
     required this.serverId,
     required this.scope,
     this.resolveClient,
+    this.visibleTitles,
   }) : _client = client;
+
+  /// Leaves out what is in a library the profile hides; null keeps everything.
+  final VisibleTitlesOf? visibleTitles;
 
   @override
   final WatchlistScopeId scope;
@@ -47,19 +52,29 @@ class ServerFavoritesSource implements WatchlistSource {
 
   @override
   Future<List<WatchlistEntry>> fetch() async {
-    final entries = <WatchlistEntry>[];
+    final client = this.client;
+    final items = <MediaItem>[];
     var offset = 0;
 
     while (true) {
       final page = await client.fetchFavorites(offset: offset, limit: _pageSize);
-      for (final item in page.items) {
-        final entry = _toEntry(item, position: entries.length);
-        if (entry != null) entries.add(entry);
-      }
+      items.addAll(page.items);
       offset += page.items.length;
       if (page.items.isEmpty || offset >= page.totalCount) break;
     }
 
+    var favorites = items;
+    if (visibleTitles case final visibleTitles?) {
+      final visible = await visibleTitles(client, items);
+      // None of the libraries said a thing: that is no empty list.
+      if (!visible.answered) throw StateError('No library of $serverId answered');
+      favorites = visible.items;
+    }
+    final entries = <WatchlistEntry>[];
+    for (final item in favorites) {
+      final entry = _toEntry(item, position: entries.length);
+      if (entry != null) entries.add(entry);
+    }
     return entries;
   }
 

@@ -752,11 +752,19 @@ abstract interface class PersonSearchClient {
   Future<List<MediaItem>> searchPeople(String query, {int limit = 100});
 }
 
+/// A title to look for in a library. [year] helps a backend that cannot look
+/// one up by id; null when it is not known.
+typedef LibraryTitle = ({String id, MediaKind kind, int? year});
+
 /// Optional capability for backends whose lists across all libraries do not say
 /// which library a title is in: Jellyfin and Emby name the parent folder, Pleya
 /// Server nothing. Asked per library they can. Every title comes back with
 /// [MediaItem.libraryId] set, and a failed request throws.
 abstract interface class LibraryScopedClient implements MediaServerClient {
+  /// The ids of those of [titles] that are in [library]. Nothing the server
+  /// answers beyond [titles] is passed on.
+  Future<Set<String>> titlesInLibrary(MediaLibrary library, List<LibraryTitle> titles);
+
   /// What `fetchRecentlyAdded` (movies) or `fetchRecentlyAddedShows` (shows)
   /// would list of this one library, newest first.
   Future<List<MediaItem>> fetchNewestInLibrary(String libraryId, {required MediaKind kind, required int limit});

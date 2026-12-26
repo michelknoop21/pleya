@@ -4,12 +4,67 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:pleya/connection/connection.dart';
+import 'package:pleya/media/ids.dart';
+import 'package:pleya/media/library_query.dart';
+import 'package:pleya/media/media_backend.dart';
+import 'package:pleya/media/media_item.dart';
+import 'package:pleya/media/media_kind.dart';
+import 'package:pleya/media/media_library.dart';
+import 'package:pleya/media/media_server_client.dart';
 import 'package:pleya/services/jellyfin_client.dart';
 import 'package:pleya/services/recommendations/library_visibility.dart';
+import 'package:pleya/utils/media_server_http_client.dart';
 
 /// Jellyfin and Emby name the folder of a title and not its library, so the
 /// page of a person asks per visible library where each title is.
+class _Many implements LibraryScopedClient {
+  final asked = <String>[];
+
+  @override
+  ServerId get serverId => ServerId('srv');
+
+  @override
+  Future<List<MediaLibrary>> fetchLibraries() async => [
+    for (var i = 0; i < 40; i++)
+      MediaLibrary(id: 'x$i', backend: MediaBackend.jellyfin, title: 'x$i', kind: MediaKind.movie, serverId: 'srv'),
+  ];
+
+  @override
+  Future<LibraryPage<MediaItem>> fetchPersonMediaPage(
+    String personId, {
+    int? start,
+    int? size,
+    AbortController? abort,
+  }) async => LibraryPage(items: [for (var i = 0; i < 40; i++) _film(i, null)], totalCount: 40);
+
+  @override
+  Future<LibraryPage<MediaItem>> fetchPersonMediaPageInLibrary(
+    String libraryId,
+    String personId, {
+    int? start,
+    int? size,
+    AbortController? abort,
+  }) async {
+    asked.add(libraryId);
+    return LibraryPage(items: [_film(int.parse(libraryId.substring(1)), libraryId)], totalCount: 1);
+  }
+
+  static MediaItem _film(int i, String? library) =>
+      MediaItem(id: '$i', backend: MediaBackend.jellyfin, kind: MediaKind.movie, serverId: 'srv', libraryId: library);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
+  test('of very many libraries a few dozen are asked; the rest is left out', () async {
+    final client = _Many();
+    final filter = await ProfileLibraryListings().filter([client], () async => {'srv:x0'});
+    final items = await fetchAdmittedPersonMedia(client, 'p', filter);
+    expect(client.asked, hasLength(24));
+    expect(items.map((i) => i.id), [for (var i = 1; i <= 24; i++) '$i']);
+  });
+
   http.Response json(Object body) =>
       http.Response(jsonEncode(body), 200, headers: {'content-type': 'application/json'});
 

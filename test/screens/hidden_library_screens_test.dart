@@ -2,6 +2,8 @@
 /// a library: its titles are not there, and nothing hangs or is miscounted.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pleya/i18n/strings.g.dart';
@@ -99,6 +101,24 @@ class _Server implements MediaServerClient {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// A choice that storage has not handed over yet.
+class _LateHiddenLibraries extends HiddenLibrariesProvider {
+  _LateHiddenLibraries() : super(profileId: 'p1');
+  final read = Completer<void>();
+
+  @override
+  bool get isInitialized => read.isCompleted;
+
+  @override
+  Set<String> get hiddenLibraryKeys => isInitialized ? {'srv:kids'} : const {};
+
+  @override
+  Future<void> ensureInitialized() => read.future;
+
+  @override
+  Future<Set<String>> loadedHiddenLibraryKeys() => read.future.then((_) => {'srv:kids'});
+}
+
 class _NoDownloads extends ChangeNotifier implements DownloadProvider {
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
@@ -113,14 +133,21 @@ void main() {
     await SettingsService.getInstance();
   });
 
-  Future<void> pump(WidgetTester tester, _Server server, Widget screen, {bool hide = true}) async {
+  Future<void> pump(
+    WidgetTester tester,
+    _Server server,
+    Widget screen, {
+    bool hide = true,
+    HiddenLibrariesProvider? choice,
+  }) async {
     final manager = MultiServerManager()..debugRegisterClientForTesting(server);
     final servers = MultiServerProvider(manager, DataAggregationService(manager));
     late HiddenLibrariesProvider hidden;
     addTearDown(servers.dispose);
     addTearDown(() => hidden.dispose());
     await tester.runAsync(() async {
-      hidden = HiddenLibrariesProvider(profileId: 'p1');
+      hidden = choice ?? HiddenLibrariesProvider(profileId: 'p1');
+      if (choice != null) return;
       await hidden.ensureInitialized();
       if (hide) await hidden.hideLibrary('srv:kids');
     });
@@ -190,6 +217,17 @@ void main() {
     await pump(tester, _Server(), person);
     expect(find.text(t.unifiedCatalog.titleCount(count: 300)), findsOneWidget);
     expect(await scrolledThrough(tester), only(300));
+  });
+
+  testWidgets('person: a choice that is not read yet is waited for', (tester) async {
+    final choice = _LateHiddenLibraries();
+    await pump(tester, _Server(), person, choice: choice);
+    expect(find.byType(FocusableMediaCard), findsNothing);
+    choice.read.complete();
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text(t.unifiedCatalog.titleCount(count: 300)), findsOneWidget);
   });
 
   testWidgets('person: with nothing hidden it still loads page by page', (tester) async {
