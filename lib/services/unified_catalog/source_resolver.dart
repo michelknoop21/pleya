@@ -237,20 +237,23 @@ typedef EligibleSourceServer = ({
 /// A server with no client has no known backend either. It is reported as
 /// [MediaBackend.plex] so it stays identity-eligible and therefore counted:
 /// "we do not know, and it never answered" has to read as a gap, not as an
-/// exemption.
+/// exemption. One in [localSourceIds] is known to be a local folder or a share,
+/// which no title can be looked up on, so it does not count.
 List<EligibleSourceServer> eligibleSourceServers({
   required Iterable<String> expectedServerIds,
   required Iterable<String> visibleServerIds,
   required MediaServerClient? Function(ServerId serverId) clientFor,
   required bool Function(ServerId serverId) isOnline,
   required Set<String> authErrorServerIds,
+  Set<String> localSourceIds = const {},
 }) {
   final ids = <String>{...expectedServerIds, ...visibleServerIds};
   return [
     for (final id in ids)
       (
         serverId: ServerId(id),
-        backend: clientFor(ServerId(id))?.backend ?? MediaBackend.plex,
+        backend:
+            clientFor(ServerId(id))?.backend ?? (localSourceIds.contains(id) ? MediaBackend.local : MediaBackend.plex),
         client: clientFor(ServerId(id)),
         online: isOnline(ServerId(id)),
         hasAuthError: authErrorServerIds.contains(id),

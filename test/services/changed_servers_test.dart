@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,10 +12,14 @@ import 'package:pleya/media/media_server_client.dart';
 import 'package:pleya/media/server_capabilities.dart';
 import 'package:pleya/media/watchlist_entry.dart';
 import 'package:pleya/media/watchlist_scope.dart';
+import 'package:pleya/providers/multi_server_provider.dart';
 import 'package:pleya/providers/watchlist_provider.dart';
+import 'package:pleya/services/data_aggregation_service.dart';
+import 'package:pleya/services/multi_server_manager.dart';
 import 'package:pleya/services/pleya_server_client.dart';
 import 'package:pleya/services/plex_api_cache.dart';
 import 'package:pleya/services/unified_catalog/source_resolver.dart';
+import 'package:pleya/services/watchlist/watchlist_availability_resolver.dart';
 import 'package:pleya/services/watchlist/watchlist_repository.dart';
 import 'package:pleya/services/watchlist/watchlist_snapshot_store.dart';
 import 'package:pleya/media/watchlist_source.dart';
@@ -32,6 +35,9 @@ class _Server implements MediaServerClient {
   bool fails = false;
   int lookups = 0;
   Completer<void>? hold;
+
+  @override
+  ServerId get serverId => ServerId(id);
 
   @override
   ServerCapabilities get capabilities => ServerCapabilities.plex;
@@ -245,7 +251,6 @@ void main() {
       await serversChanged();
       slow.hold!.complete();
       await looking;
-      await look();
       expect(found(), 'b');
     });
 
@@ -301,13 +306,38 @@ void main() {
     });
   });
 
-  // Taken from the live clients, a server that never connected would not count
-  // and the miss would read as complete.
-  test('the app counts every server of the profile, not only the connected ones', () {
-    final wiring = File('lib/navigation/profile_session_screen.dart').readAsStringSync();
-    final servers = wiring.split('serversFor: () => [')[1].split('],')[0];
-    expect(servers, contains('eligibleSourceServers('));
-    expect(servers, contains('expectedServerIds: multiServer.expectedServerIds'));
+  group('the servers a title is asked for on', () {
+    late MultiServerManager manager;
+    late MultiServerProvider multiServer;
+
+    setUp(() {
+      manager = MultiServerManager();
+      multiServer = MultiServerProvider(manager, DataAggregationService(manager));
+      manager.debugRegisterClientForTesting(_Server('a'));
+      multiServer.setVisibleServerIds({'a'});
+    });
+    tearDown(() => multiServer.dispose());
+
+    Future<bool> missIsComplete() async {
+      final resolver = WatchlistAvailabilityResolver(
+        serversFor: () => watchlistServersOf(multiServer),
+        cache: PlexApiCache.instance,
+        profileId: 'p1',
+      );
+      return (await resolver.resolve(_entry())).coverageComplete;
+    }
+
+    test('include one that never connected, so a miss without it is not final', () async {
+      multiServer.setExpectedVisibleServerIds({'a', 'never'});
+      expect(await missIsComplete(), isFalse);
+    });
+
+    test('but not a local folder or share, which cannot be asked', () async {
+      multiServer
+        ..localSourceIds = {'folder'}
+        ..setExpectedVisibleServerIds({'a', 'folder'});
+      expect(await missIsComplete(), isTrue);
+    });
   });
 
   group('source picker', () {

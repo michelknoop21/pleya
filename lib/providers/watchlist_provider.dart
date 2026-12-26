@@ -7,6 +7,7 @@ import '../media/media_backend.dart';
 import '../media/media_item.dart';
 import '../media/media_server_client.dart';
 import '../services/api_cache.dart';
+import '../services/unified_catalog/source_resolver.dart' show eligibleSourceServers;
 import '../services/watchlist/plex_account_watchlist_source.dart';
 import '../services/watchlist/watchlist_source_factory.dart';
 import '../media/watchlist_entry.dart';
@@ -23,6 +24,7 @@ import '../utils/app_logger.dart';
 import '../utils/error_message_utils.dart';
 import '../utils/external_ids.dart';
 import '../utils/global_key_utils.dart';
+import 'multi_server_provider.dart';
 
 /// Whether a title can be requested through Seerr, and how loudly to offer it.
 enum WatchlistRequestability {
@@ -37,6 +39,21 @@ enum WatchlistRequestability {
   /// Not found and every server answered. Requesting is the normal next step.
   ready,
 }
+
+/// Every server the profile has, one that never connected included: it has no
+/// client, and without it a title only it holds would read as asked for
+/// everywhere.
+List<EligibleServer> watchlistServersOf(MultiServerProvider servers) => [
+  for (final s in eligibleSourceServers(
+    expectedServerIds: servers.expectedServerIds,
+    visibleServerIds: servers.serverIds,
+    clientFor: servers.serverManager.getClient,
+    isOnline: servers.isServerOnline,
+    authErrorServerIds: servers.serverManager.authErrorServerIds,
+    localSourceIds: servers.localSourceIds,
+  ))
+    (serverId: s.serverId, backend: s.backend, client: s.client, online: s.online),
+];
 
 /// Reads the merged kijklijst and answers the questions the UI actually asks:
 /// can I play this, and can I request it.
@@ -128,8 +145,13 @@ class WatchlistProvider extends ChangeNotifier with DisposableChangeNotifierMixi
   /// Every server of the profile, reachable or not.
   Set<String> _serverIds = const {};
 
-  /// Counts the moments a server came that an earlier miss did not ask.
-  int _serverArrivals = 0;
+  Set<String> _onlineServerIds = const {};
+
+  /// The round in which each server last became reachable.
+  final Map<String, int> _arrivedIn = {};
+
+  /// Counts the changes of servers.
+  int _serversRound = 0;
 
   /// Bind the provider to the active profile's connections.
   ///
@@ -169,6 +191,7 @@ class WatchlistProvider extends ChangeNotifier with DisposableChangeNotifierMixi
       _clients = {};
       _sourceClients = {};
       _serverIds = const {};
+      _onlineServerIds = const {};
       reset();
       return;
     }
@@ -188,10 +211,7 @@ class WatchlistProvider extends ChangeNotifier with DisposableChangeNotifierMixi
       reset();
     }
     _attachedProfileId = profileId;
-    _askAgainAboutServers(
-      serverIds: {for (final server in serversFor()) server.serverId.toString()},
-      cameOnline: clients.keys.any((id) => !_clients.containsKey(id)),
-    );
+    _askAgainAboutServers(serversFor());
     _clients = clients;
     _sourceClients = sourceClients;
 
@@ -258,16 +278,27 @@ class WatchlistProvider extends ChangeNotifier with DisposableChangeNotifierMixi
   /// A miss that asked every server stands when one of them drops out and
   /// returns, so a server that keeps doing that costs lookups only for the
   /// titles it has not answered yet.
-  void _askAgainAboutServers({required Set<String> serverIds, required bool cameOnline}) {
+  void _askAgainAboutServers(List<EligibleServer> servers) {
+    final serverIds = {for (final s in servers) s.serverId.toString()};
+    final online = {
+      for (final s in servers)
+        if (s.online && s.client != null) s.serverId.toString(),
+    };
+    final arrived = online.difference(_onlineServerIds);
     final added = !_serverIds.containsAll(serverIds);
     final removed = !serverIds.containsAll(_serverIds);
     _serverIds = serverIds;
-    if (added || cameOnline) _serverArrivals++;
+    _onlineServerIds = online;
+    if (!added && !removed && arrived.isEmpty) return;
+    _serversRound++;
+    for (final id in arrived) {
+      _arrivedIn[id] = _serversRound;
+    }
     // No server at all is a profile still binding, not one that lost them.
-    if (serverIds.isEmpty || !(added || removed || cameOnline)) return;
+    if (serverIds.isEmpty) return;
 
     bool stale(WatchlistEntry entry) => switch (entry.availability) {
-      WatchlistAvailability.notFound => added || (cameOnline && !entry.coverageComplete),
+      WatchlistAvailability.notFound => added || (arrived.isNotEmpty && !entry.coverageComplete),
       WatchlistAvailability.available => removed && !serverIds.contains(entry.lastKnownMatch?.serverId),
       _ => false,
     };
@@ -445,28 +476,42 @@ class WatchlistProvider extends ChangeNotifier with DisposableChangeNotifierMixi
   /// Lazy and viewport-driven by design: a 300-title list must not fan out
   /// 300 lookups on open. The card asks for its own row when it scrolls into
   /// view.
+  ///
+  /// A server that comes while the question is out was not asked, so a miss is
+  /// asked again here: whoever wants the answer asks once. Each server gives one
+  /// extra round at most, or one that keeps dropping out would never let it end.
   Future<void> resolveAvailability(WatchlistEntry entry) async {
     final resolver = this.resolver;
     if (resolver == null || entry.availability != WatchlistAvailability.unknown) return;
 
     final askedWith = _hiddenKeys;
-    final arrivals = _serverArrivals;
+    final waitedFor = <String>{};
     _replace(entry.copyWith(availability: WatchlistAvailability.checking));
     try {
-      final result = await resolver.resolve(entry);
-      if (!identical(askedWith, _hiddenKeys) && !setEquals(askedWith, _hiddenKeys)) {
-        _replace(entry.unresolved());
-        return;
+      var round = _serversRound;
+      var asked = _serverIds;
+      var result = await resolver.resolve(entry);
+      bool isCurrent() => identical(this.resolver, resolver) && !isDisposed;
+      while (isCurrent() && result.match == null && setEquals(askedWith, _hiddenKeys)) {
+        final late = {
+          for (final id in _onlineServerIds)
+            if ((_arrivedIn[id] ?? 0) > round && waitedFor.add(id)) id,
+        };
+        if (late.isEmpty) break;
+        round = _serversRound;
+        asked = _serverIds;
+        result = await resolver.resolve(entry);
       }
-      // A server that came while this was out was not asked.
-      if (result.match == null && arrivals != _serverArrivals) {
+      if (!isCurrent()) return;
+      if (!identical(askedWith, _hiddenKeys) && !setEquals(askedWith, _hiddenKeys)) {
         _replace(entry.unresolved());
         return;
       }
       _replace(
         entry.copyWith(
           availability: result.match != null ? WatchlistAvailability.available : WatchlistAvailability.notFound,
-          coverageComplete: result.coverageComplete,
+          // One that was added meanwhile and is not reachable went unasked.
+          coverageComplete: result.coverageComplete && (result.match != null || asked.containsAll(_serverIds)),
           lastKnownMatch: result.match,
         ),
       );
