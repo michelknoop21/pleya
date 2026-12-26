@@ -135,7 +135,7 @@ Michels eigen monitor dekt Plex, Jellyfin en Emby; uitbreiden kan alleen hij. Vo
 Tautulli, OpenRouter en Ollama aan die monitor toevoegen, en de bestaande live-test wekelijks draaien
 tegen Jellyfin en Emby (stabiel en beta), zonder pull requests te blokkeren.
 
-De proef voor stabiele versies staat klaar (26 december 2026): `media-server-proof.yml` draait elke dinsdag en met de
+De proef voor stabiele versies staat op `main` (PR #854, 26 december 2026): `media-server-proof.yml` draait elke dinsdag en met de
 hand `test/live/emby_live_test.dart` tegen Jellyfin 10.10.7 en 10.11.11 en Emby 4.10.3.0, met verzonnen media en vaste
 versies. Rood opent het issue "Proef tegen Jellyfin en Emby", groen sluit het. Lokaal gedraaid; de eerste run op GitHub
 moet nog komen. Jellyfin 12 en beta's zitten er niet in.

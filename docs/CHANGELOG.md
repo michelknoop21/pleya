@@ -4,6 +4,17 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-26] Kopieën, Big P en kijkposities volgen de bibliotheken van het profiel
+
+Roadmap A-02 stap 3, PR #855, vervolg op #844.
+
+- **Gewijzigd gedrag:** verbergt een profiel een bibliotheek, dan telt dat nu ook bij de keuze tussen kopieën van een
+  titel, bij wat Big P opzoekt en bij de kijkposities die Big P van Jellyfin leest.
+- Wat al speelt loopt door en springt niet naar een andere server.
+- Kan een server het niet zeggen, dan noemt Big P het antwoord onvolledig en niet "niet gevonden".
+- Een profiel dat niets verbergt merkt hier niets van.
+- Unified impact: alle bronnen. Geen protocol- of serverwijziging. Geen simulator- of toestelbewijs.
+
 ## [2026-12-26] Wekelijkse proef tegen echte Jellyfin en Emby
 
 Roadmap A-26, PR #854.

@@ -11,14 +11,14 @@ Stand: 26 december 2026.
 
 Vier delen, in de volgorde waarin je ze het handigst afhandelt:
 
-1. [Plakken op de Mac](#1-plakken-op-de-mac): nu P1 en P2, daarna P6 (Claude geeft een seintje). Verder één keer
-   herhalen (P3) en één kleine (P4).
+1. [Plakken op de Mac](#1-plakken-op-de-mac): nu P1, P2 en P6. Verder één keer herhalen, met een
+   aanvulling (P3), en één kleine (P4).
 2. [Vragen](#2-vragen): antwoorden kan met alleen het nummer, bijvoorbeeld "V4 ja, V5 nee".
    "Alles volgens advies, behalve ..." is ook goed.
 3. [Toestelronde](#3-toestelronde): kijken en proberen op je toestellen.
 4. [Buiten de code](#4-buiten-de-code): wat alleen jij kunt regelen.
 
-Heb je weinig tijd? Plak P1 en P2 en beantwoord V20 en V2; plak P6 zodra Claude een seintje geeft. Daar wacht het meeste op.
+Heb je weinig tijd? Plak P1, P2 en P6 en beantwoord V20 en V2. Daar wacht het meeste op.
 
 ## 1. Plakken op de Mac
 
@@ -28,10 +28,10 @@ Je start een sessie op je Mac, plakt de prompt en hoeft er niet bij te blijven.
 | --- | --- | --- | --- |
 | P1 | Nu | [Bundel 2 en 3](prompts/bundel-2-en-3-zonder-michel.md) | De sessie zet bundel 2 (gegevens van Pleya Server in de app) op je echte server. Je ja daarvoor is [vooraf gegeven](../../DECISIONS.md#dec-xxx-altijd-testflight-en-ronde-zonder-michel). Nieuw serverwerk wacht hierop: #841 (ondertitels) en #833 (de bijgewerkte versie uit V10) |
 | P2 | Nu, in een eigen sessie | [Android, fase 4](prompts/android-fase-4-zonder-michel.md) | De sessie bouwt de Android-app, proeft hem op een nagebootste telefoon en tv en zet hem klaar naast de versie die er nu staat. Niemand krijgt een melding en de downloadknop verandert niet |
-| P3 | Een dag na P1 | [Bundel 2 en 3](prompts/bundel-2-en-3-zonder-michel.md), dezelfde prompt nog een keer | Bundel 3 (snellere meldingen) komt op je echte server |
+| P3 | Een dag na P1 | [Bundel 2 en 3](prompts/bundel-2-en-3-zonder-michel.md), dezelfde prompt nog een keer. **Plak de aanvulling uit de chat van 26 december mee** | Bundel 3 (snellere meldingen) komt op je echte server. Zonder de aanvulling slaat de sessie bundel 3 over |
 | P4 | Wanneer het uitkomt | De controleprompt uit PR #721 | Rapport over de instellingen voor agents op je Mac; stuur dat terug |
 | P5 | Later, je krijgt de prompt | Metingen op de NAS voor thuis rechtstreeks kijken (C-07, fase 0) | Daarna kun je V21 beantwoorden |
-| P6 | Zodra #855 op `main` staat, in een eigen sessie | [Volgende TestFlight-build](prompts/volgende-build-testflight.md) | De sessie draait eerst drie proeven op een nagebootste Apple TV. Gaan die goed, dan maakt ze één build voor iPhone, iPad, Apple TV en Mac met alles van na build 473, zet hem met testtips in TestFlight en noemt je het buildnummer. Faalt de app in een proef, dan komt er geen build en krijg je een verslag. Hierop wachten de toestelronde, de site en het openzetten van de nieuwe Android-versie |
+| P6 | Nu, in een eigen sessie | [Volgende TestFlight-build](prompts/volgende-build-testflight.md) | De sessie draait eerst drie proeven op een nagebootste Apple TV. Gaan die goed, dan maakt ze één build voor iPhone, iPad, Apple TV en Mac met alles van na build 473, zet hem met testtips in TestFlight en noemt je het buildnummer. Faalt de app in een proef, dan komt er geen build en krijg je een verslag. Hierop wachten de toestelronde, de site en het openzetten van de nieuwe Android-versie |
 
 **Goed om te weten bij P1 en P3**
 
@@ -46,6 +46,10 @@ Je start een sessie op je Mac, plakt de prompt en hoeft er niet bij te blijven.
   ([besluit](../../DECISIONS.md#dec-xxx-push-bewaartijd), #796). Tot dan scant je server op vaste
   tijden, standaard elke 6 uur. Eerder sneller kan: in Pleya Web, onder beheer bij een bibliotheek, kun je
   het scaninterval korter zetten, tot elk uur.
+- Waarom P3 een aanvulling nodig heeft: de prompt stopt bundel 3 als er meer serverwerk meegaat dan was
+  afgesproken (stap 1.4 van [bundel 3](prompts/bundel-3-snelle-meldingen.md)). Sinds #797 kwamen er in de
+  mappen van de server en Pleya Web drie bij: #806, #821 en #845. Dat zijn alleen leesmij-teksten, een
+  licentietekst en een test. De regel blijft staan; met de aanvulling zeg jij dat deze drie mee mogen.
 - Wil je er wel bij zijn, dan zijn er de losse prompts voor [bundel 2](prompts/bundel-2-server-pariteit.md) en
   [bundel 3](prompts/bundel-3-snelle-meldingen.md). Daarin maak je zelf de back-up, start je de hersteltest
   en geef je apart je ja voor je echte server. De vergelijking met Plex zit alleen in de prompt van
@@ -66,7 +70,7 @@ Android-versie open voor iedereen. Je Android-proef (E1 en F1) kan al eerder. De
 | --- | --- |
 | 1. G1 en de app-fixes van 21 en 22 december | Test en echte server bijgewerkt (de echte volgens PR #798, die nog open staat), build 472 in TestFlight. Alleen de toestelcontroles zijn open. [Verslag](../../qa/2026-12-23-bundel-1-g1.md), [prompt](prompts/bundel-1-g1-en-app-fixes.md) |
 | 2. Gegevens van Pleya Server in de app, en de ondertitelgrootte | Volgens PR #798: de testserver is bijgewerkt en build 473 staat in TestFlight voor iPhone, Apple TV en Mac, met bijgewerkte testtips. Open: je echte server (P1) en het kijken op toestellen |
-| 3. Snellere meldingen | Gemerged, nergens uitgerold (P3). Geen nieuwe build nodig |
+| 3. Snellere meldingen | Gemerged, nergens uitgerold (P3, met de aanvulling). Geen nieuwe build nodig |
 
 ## 2. Vragen
 
