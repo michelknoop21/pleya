@@ -5,6 +5,7 @@ import 'package:pleya_verify_runner/src/driver/ios_simulator_driver.dart';
 import 'package:pleya_verify_runner/src/driver/macos_driver.dart';
 import 'package:pleya_verify_runner/src/driver/tvos_simulator_driver.dart';
 import 'package:pleya_verify_runner/src/driver/verification_driver.dart';
+import 'package:pleya_verify_runner/src/engine/render_stall.dart';
 import 'package:pleya_verify_runner/src/engine/run_scenario.dart';
 import 'package:pleya_verify_runner/src/redact.dart';
 import 'package:pleya_verify_runner/src/scenario/automation_id_catalog.dart';
@@ -241,6 +242,13 @@ Future<void> _runScenarioCommandBody(String scenarioPath, {required bool jsonOut
     scenarioSource: file.readAsStringSync(),
     driver: driver,
     repoRoot: _repoRoot,
+  );
+
+  appendJobSummary(
+    Platform.environment['GITHUB_STEP_SUMMARY'],
+    scenario.name,
+    result.passed ? 'PASS' : 'FAILED',
+    result.notices,
   );
 
   _emitRunResult(

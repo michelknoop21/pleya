@@ -4,6 +4,19 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-26] Verify wacht begrensd op een simulator die niet tekent
+
+Roadmap A-01. Alleen testgereedschap; de app van gebruikers verandert niet.
+
+- De tekenthread van de iOS-simulator kon stilstaan op de Metal-compilerdienst, terwijl de app gewoon antwoordde. Een
+  scenario viel dan zonder fout in de app.
+- Verify laat de app na elke start op de iOS- en tvOS-simulator eerst iets vervaagds buiten beeld tekenen. Een wachtstap
+  krijgt alleen bij zo'n stilstand extra tijd, samen hooguit 60 seconden per scenario. Dat staat altijd in het rapport en
+  in de samenvatting van de job. Andere oorzaken blijven rood op de oude tijd.
+- De stilstanddiagnose bekijkt ook de compilerdienst en noemt deze oorzaak in een regel als het monster hem laat zien.
+- Unified impact: geen, voor geen enkele bron.
+- Niet bewezen: dat het opwarmen een volgende stilstand voorkomt. Dat kan alleen op een Mac met simulator.
+
 ## [2026-12-26] Personen en verwante titels van Pleya Server
 
 Roadmap C-08 (S28.6 en S28.8, app-deel).
