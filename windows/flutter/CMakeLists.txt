@@ -96,8 +96,11 @@ add_custom_command(
     ${PHONY_OUTPUT}
   COMMAND ${CMAKE_COMMAND} -E env
     ${FLUTTER_TOOL_ENVIRONMENT}
-    "${FLUTTER_ROOT}/packages/flutter_tools/bin/tool_backend.bat"
-      ${FLUTTER_TARGET_PLATFORM} $<CONFIG>
+    ${CMAKE_COMMAND}
+      "-DTOOL_BACKEND=${FLUTTER_ROOT}/packages/flutter_tools/bin/tool_backend.bat"
+      "-DPLATFORM=${FLUTTER_TARGET_PLATFORM}" "-DCONFIG=$<CONFIG>"
+      "-DLOG=${CMAKE_CURRENT_BINARY_DIR}/tool_backend.log"
+      -P "${CMAKE_CURRENT_SOURCE_DIR}/tool_backend.cmake"
   VERBATIM
 )
 add_custom_target(flutter_assemble DEPENDS
