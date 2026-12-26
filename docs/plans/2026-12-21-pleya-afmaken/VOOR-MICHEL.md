@@ -65,8 +65,9 @@ Android-versie open voor iedereen. Je Android-proef (E1 en F1) kan al eerder. De
 - **Build.** In TestFlight staat nog build 473. Alles wat daarna is gemerged zit er nog niet in; dat komt met P6.
 - **Windows.** De Windows-app bouwt op dit moment niet. Het herstel is in de maak (#879). Er komt geen
   Windows-uitgave tot dat herstel erin zit en de volledige bouw met installer slaagt. Je hoeft niets te doen.
-- **Series bij een nieuwe aflevering (#715).** Je zei ja op V32. Wij nemen de PR over. Op GitHub staat nog de
-  versie van 8 december; de bijgewerkte versie en de nieuwe controle volgen nog.
+- **Series bij een nieuwe aflevering (#715).** Je zei ja op V32. De PR is overgenomen en bijgewerkt. Een serie
+  met een nieuwe aflevering staat vooraan, ook bij Pleya Server. Op jouw eigen Plex kunnen wij dit niet proberen;
+  dat is stap A16 van de [toestelronde](TOESTELRONDE.md).
 - **Pleya Web als app.** Op je verzoek is Pleya Web als installeerbare app in aanbouw (#878). De eerste versie
   is bewust klein. Wat er nog bij kan staat in V37.
 - **Een tijdelijke branch mag je verwijderen:** `claude/meting-simulator-start`. Die was alleen voor metingen.

@@ -17,6 +17,10 @@ Roadmap A-06, PR #715, vervolg op het stuk van 8 december hieronder.
   aflevering in de samengevoegde rij op haar oude plek. De datum komt nu uit de afleveringen. Gemeten op 4.10.3.0.
 - Een server die niet of vreemd antwoordt (een inlogpagina van een netwerk), levert geen lege rij meer op: bij een
   stille verversing blijft de rij staan die er was. Dit geldt voor Plex, Jellyfin, Emby en Pleya Server.
+- **Plex:** de rij is nooit korter dan voorheen. De lijst waaruit de volgorde komt, bevat ook films en kan vol staan met
+  één lange serie; de nieuwste series worden er daarom altijd naast gevraagd. Laat Plex series weg uit een antwoord, dan
+  worden die los gevraagd.
+- Emby toont de rij ook als de datums niet of te laat komen, dan op de dag dat de series binnenkwamen.
 - Jellyfin 10.10.7 werkt de datum van een bestaande serie niet bij na een nieuwe aflevering, en de volgorde ook niet.
   Daar verandert dus niets.
 - De wekelijkse proef tegen Jellyfin en Emby zet er nu een aflevering bij en controleert de rij en de sortering.
