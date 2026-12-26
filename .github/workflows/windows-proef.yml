@@ -1,0 +1,73 @@
+name: Windows package proof (temporary)
+on:
+  push:
+    branches: [claude/windows-proef-2612]
+permissions:
+  contents: read
+jobs:
+  proef:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-latest, arch: x64, mpv: x86_64, vs: x64, channel: stable}
+          - {os: windows-11-arm, arch: arm64, mpv: aarch64, vs: arm64, channel: master}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env: {ARCH: "${{ matrix.arch }}", MPVARCH: "${{ matrix.mpv }}"}
+    steps:
+      - uses: actions/checkout@v7
+      - name: 7-Zip
+        if: matrix.arch == 'arm64'
+        run: choco install 7zip -y
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with: {channel: "${{ matrix.channel }}", flutter-version-file: .fvmrc, cache: true, pub-cache: false}
+      - name: Proefspeler
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'; New-Item -ItemType Directory p | Out-Null; cd p
+          foreach($v in '20251228-git-a58dd8a','20261108-git-55d3feb45c'){ $f="mpv-dev-$env:MPVARCH-$v.7z"; $d=$v.Substring(0,8)
+            curl.exe -sSL --retry 3 -o $f "https://sourceforge.net/projects/mpv-player-windows/files/libmpv/$f/download"; & "C:\Program Files\7-Zip\7z.exe" x $f "-o$d" -y | Out-Null; (Get-FileHash $f).Hash; (Get-FileHash $d\libmpv-2.dll).Hash }
+          $vs=& "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
+          cmd /c "`"$vs\VC\Auxiliary\Build\vcvarsall.bat`" ${{ matrix.vs }} && cl /nologo /EHsc /std:c++17 /O2 /I20261108\include ..\proef\proef.cpp user32.lib"
+          if($LASTEXITCODE){exit 1}
+      - name: Vulkan op deze machine, en laden zonder loader ernaast
+        shell: pwsh
+        run: |
+          cd p; "System32\vulkan-1.dll: $(Test-Path C:\Windows\System32\vulkan-1.dll)"
+          foreach($d in '20251228','20261108'){ "== $d"; .\proef.exe "$PWD\$d\libmpv-2.dll" sw app "$PWD\..\proef\m\flac.flac" }; exit 0
+      - name: App bouwen
+        run: |
+          flutter pub get --no-example
+          flutter build windows --release
+      - name: Bundel
+        shell: pwsh
+        run: |
+          $r="build\windows\$env:ARCH\runner\Release"; Get-ChildItem $r -Filter *.dll | Select-Object Name,Length,@{n='v';e={$_.VersionInfo.FileVersion}} | Format-Table -AutoSize
+          "libmpv  $((Get-FileHash $r\libmpv-2.dll).Hash)"; "vulkan  $((Get-FileHash $r\vulkan-1.dll).Hash)"; (Get-AuthenticodeSignature $r\vulkan-1.dll).Status
+          Test-Path $r\data\flutter_assets\assets\licenses\vulkan-loader.txt
+          Copy-Item $r\vulkan-1.dll p\20261108\
+      - name: App starten, met en zonder loader
+        shell: pwsh
+        run: |
+          Add-Type -Name E -Namespace W -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetErrorMode(uint m);'; [W.E]::SetErrorMode(0x8003) | Out-Null
+          $r="$PWD\build\windows\$env:ARCH\runner\Release"; Copy-Item -Recurse $r "$PWD\zonder"; Remove-Item zonder\vulkan-1.dll
+          foreach($m in $r,"$PWD\zonder"){ $p=Start-Process "$m\plezy.exe" -PassThru -WorkingDirectory $m; Start-Sleep 25; $p.Refresh()
+            if($p.HasExited){ "$m GESTOPT code=0x{0:X8}" -f $p.ExitCode } else { "$m draait"; $p.Modules | Where-Object ModuleName -match 'mpv|vulkan' | ForEach-Object { "$($_.FileName)" }
+              try { Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $s=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $b=New-Object System.Drawing.Bitmap $s.Width,$s.Height; [System.Drawing.Graphics]::FromImage($b).CopyFromScreen(0,0,0,0,$b.Size); $b.Save("$PWD\start.png") } catch { "$_" }
+              Stop-Process $p; Start-Sleep 3 } }; exit 0
+      - name: Afspelen oud en nieuw
+        shell: pwsh
+        run: |
+          $f=Get-ChildItem proef\m -Exclude *.srt,hls0.ts | ForEach-Object FullName
+          foreach($d in '20251228','20261108'){ foreach($k in 'sw','gpu'){ "== $d $k"; .\p\proef.exe "$PWD\p\$d\libmpv-2.dll" $k app @f; "exit $LASTEXITCODE" } }; exit 0
+      - name: Netwerk
+        shell: pwsh
+        run: |
+          cd p; & "C:\Program Files\Git\usr\bin\openssl.exe" req -x509 -newkey rsa:2048 -nodes -keyout k.pem -out c.pem -days 2 -subj "/CN=127.0.0.1" -addext "subjectAltName=IP:127.0.0.1" 2>$null
+          $s=Start-Process python -ArgumentList "..\proef\srv.py","..\proef\m" -PassThru -RedirectStandardOutput srv.log -RedirectStandardError srv.err; Start-Sleep 4
+          foreach($c in @('20251228','std'),@('20261108','std'),@('20261108','app')){ foreach($u in 'https://127.0.0.1:8443/h264_aac_srt.mkv','http://127.0.0.1:8080/h264_aac_srt.mkv'){ "== $($c -join ' ') $u"; Add-Content -Path mark.txt "$($c -join ' ')"; .\proef.exe "$PWD\$($c[0])\libmpv-2.dll" sw $c[1] $u } }
+          Stop-Process $s; "== server"; Get-Content srv.log; Get-Content srv.err; exit 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: "start-${{ matrix.arch }}", path: start.png, if-no-files-found: ignore, retention-days: 3}
