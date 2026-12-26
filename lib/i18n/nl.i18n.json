@@ -1958,6 +1958,13 @@
     "pleyaServerCreateOwner": "Eigenaar aanmaken",
     "pleyaServerPasswordTooShort": "Kies een wachtwoord van minimaal 8 tekens",
     "pleyaServerNoPasswordMethod": "Deze server accepteert geen inloggen met wachtwoord. Werk Pleya bij naar een versie die deze methode ondersteunt.",
+    "pleyaServerNotFound": "Op dit adres antwoordt geen Pleya Server",
+    "pleyaServerOtherVersion": "Deze server en deze app begrijpen elkaars versie niet. Werk beide bij en probeer het opnieuw.",
+    "pleyaServerOwnerExists": "Deze server heeft al een eigenaar. Je logt in met de gegevens die je net invulde.",
+    "pleyaServerWrongCredentials": "Die gebruikersnaam en dat wachtwoord komen niet overeen",
+    "pleyaServerSetupCodeInvalid": "Die installatiecode is ongeldig of verlopen",
+    "pleyaServerTooManyAttempts": "Te veel pogingen. Wacht even en probeer het opnieuw.",
+    "pleyaServerTooManyAttemptsWait": "Te veel pogingen. Probeer het over ${seconds} s opnieuw.",
     "pleyaServerConnected": "Verbonden met ${name}",
     "borrowFromAnotherProfile": "Lenen van een ander profiel",
     "borrowFromAnotherProfileSubtitle": "Hergebruik de verbinding van een ander profiel. PIN-beveiligde profielen vereisen een PIN."

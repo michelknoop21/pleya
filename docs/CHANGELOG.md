@@ -4,6 +4,21 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-26] Pleya Server toevoegen: meldingen in je eigen taal
+
+Roadmap A-02.
+
+- **Meldingen:** wat er misgaat bij het toevoegen van een Pleya Server staat nu in het Nederlands of Engels. Een verkeerd
+  wachtwoord, een verlopen installatiecode, te veel pogingen, een adres zonder Pleya Server en een onbereikbare server
+  hebben elk hun eigen zin. De app kijkt daarvoor naar de foutcode van de server en niet naar de tekst. De code voor "er
+  is al een eigenaar" heette in de app anders dan op de server; die is gelijkgetrokken.
+- **Server heeft al een eigenaar:** het scherm zegt dat nu, en ook dat je inlogt met de gegevens die je net invulde.
+- **Adres met `HTTP://` of `HTTPS://` in hoofdletters** werkt als gewoon adres.
+- **Downloads bij meer servers:** komt een server later online of komt hij terug, dan gaan de downloads verder die op die
+  server wachtten. Wie tijdens het voorbereiden van een download heen en terug wisselt van profiel, ziet hem opnieuw
+  beginnen in plaats van mislukken.
+- Unified impact: de meldingen alleen voor Pleya Server, de downloads voor alle servers. Geen protocol- of serverwijziging.
+
 ## [2026-12-26] Verify wacht tot een koude iOS-simulator een app kan starten
 
 Roadmap A-01. Alleen testgereedschap en CI; de app van gebruikers verandert niet.
