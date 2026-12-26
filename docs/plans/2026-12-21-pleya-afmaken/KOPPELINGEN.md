@@ -68,6 +68,17 @@ server van TMDB heeft gaat alleen op het detail mee
 haalt voor de cast het detail op en overschrijft een eerder opgehaald detail nooit met een
 lijstitem.
 
+## Recent toegevoegde series (26 december 2026)
+
+Jellyfin en Emby gebouwd, PR #850; toestelbewijs open. Nagespeeld met echte servers in testcontainers en verzonnen media.
+
+| Bron | Uitkomst | Wat er gebeurt |
+| --- | --- | --- |
+| Jellyfin | **Tekortkoming.** 10.11.11 geeft met `GroupItems` aan een enkele serie als de eerste bibliotheek een tv-bibliotheek is; 10.10.7 niet | De rij vraagt zonder groepering en krijgt de series terug, ook op 10.10.7. **Open:** 10.11.11 laat een serie weg zodra de kijker er een aflevering van zag; 10.8.13 en Emby pas als alles bekeken is |
+| Emby | **Tekortkoming.** 4.10.3.0 geeft series alleen gegroepeerd en films per bibliotheek alleen ongegroepeerd. Verborg het profiel een bibliotheek, dan vroeg de app per bibliotheek ongegroepeerd en was de rij leeg | Series worden altijd gegroepeerd gevraagd, films per bibliotheek niet. **Open:** gegroepeerd telt Emby films mee in de lijst van 50, dus na veel nieuwe films kan de rij korter zijn; per bibliotheek alleen bij een gemengde |
+| Pleya Server | **Tekortkoming.** De rij is altijd leeg: de hub `recently_added` geeft films en afleveringen, nooit series | Open. PR #715 lost dit op samen met de volgorde op nieuwste aflevering |
+| Plex | De app vraagt series op toevoegdatum. Alleen de code gelezen | Niets |
+
 ## De andere koppelingen
 
 | Koppeling | Wat er speelt | Wanneer | Wat er gebeurt |

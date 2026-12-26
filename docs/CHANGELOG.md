@@ -10,8 +10,20 @@ Roadmap A-26.
 
 - Nieuw: `media-server-proof.yml` draait elke week de echte client tegen Jellyfin 10.10.7 en 10.11.11 en Emby 4.10.3.0,
   met verzonnen media. Hij houdt geen PR tegen; rood opent een issue.
-- Lokaal is Jellyfin op beide versies groen. Emby is rood op de nieuwste series per bibliotheek tot PR #850 erin zit.
+- Lokaal zijn alle drie groen, Emby pas met de wijziging uit PR #850. De eerste run op GitHub moet nog komen.
 - Unified impact: geen, de app verandert niet.
+
+## [2026-12-26] Recent toegevoegde series op Jellyfin 10.11 en Emby
+
+Roadmap A-26, PR #850.
+
+- Hersteld: op Jellyfin 10.11 stond er maar een serie in de rij Recent toegevoegde series als de eerste bibliotheek een
+  tv-bibliotheek is.
+- Hersteld: op Emby bleef de rij leeg als het profiel een bibliotheek verbergt.
+- Een serie waar je al een aflevering van zag, laat Jellyfin 10.11 nog weg uit deze rij.
+- De volgorde van de rij verandert niet.
+- Unified impact: alleen Jellyfin en Emby. Plex en Pleya Server krijgen dezelfde vraag als voorheen. Geen protocol- of
+  serverwijziging. Geen simulator- of toestelbewijs.
 
 ## [2026-12-26] Inloggen op Pleya Server blijft bezig tot het scherm sluit
 
