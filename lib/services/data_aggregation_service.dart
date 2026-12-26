@@ -126,6 +126,7 @@ class DataAggregationService {
       try {
         final libraries = await entry.value.fetchLibraries();
         succeededServerIds.add(entry.key);
+        if (libraries.isNotEmpty) _lastLibraries[entry.value] = libraries;
         return libraries;
       } catch (e, stackTrace) {
         appLogger.e('Failed neutral library fetch from ${entry.key}', error: e, stackTrace: stackTrace);
@@ -246,8 +247,10 @@ class DataAggregationService {
   ProfileLibraryFilter libraryFilterAtHand(Set<String> hiddenLibraryKeys) => ProfileLibraryFilter(
     hiddenKeys: hiddenLibraryKeys,
     listings: {
-      for (final MapEntry(key: serverId, value: client) in _clientsFor(null).entries)
-        if (_lastLibraries[client] case final libraries?) serverId: (libraries: libraries, hiddenKeys: const {}),
+      // Also of a server that is away: its list still tells where a title is.
+      for (final serverId in _serverManager.serverIds)
+        if (_serverManager.getClient(ServerId(serverId)) case final client?)
+          if (_lastLibraries[client] case final libraries?) serverId: (libraries: libraries, hiddenKeys: const {}),
     },
   );
 

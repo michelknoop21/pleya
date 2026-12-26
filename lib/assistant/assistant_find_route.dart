@@ -14,7 +14,6 @@ import '../media/media_backend.dart';
 import '../media/media_item.dart';
 import '../media/media_kind.dart';
 import '../models/seerr/seerr_media.dart';
-import '../services/data_aggregation_service.dart' show filterHiddenLibraryItems;
 import '../services/seerr/seerr_client.dart';
 import '../services/unified_catalog/home_custom_row_loader.dart';
 import '../services/unified_catalog/source_resolver.dart';
@@ -48,6 +47,25 @@ class FindResult {
   /// A source did not answer before the deadline, or failed.
   final bool partial;
   final bool webSearched;
+}
+
+/// The libraries of [id] that Home does not show this profile. A film or series
+/// library counts as shown only when Home lists it (`librariesFor`), another one
+/// as long as nothing hides it. Empty without a catalog.
+Future<Set<String>> assistantHiddenLibraryKeys(AssistantToolContext ctx, ServerId id) async {
+  final loader = ctx.catalog?.rowLoader;
+  if (loader is! CatalogHomeCustomRowLoader) return const {};
+  final visible = {
+    for (final kind in const [MediaKind.movie, MediaKind.show])
+      for (final l in loader.librariesFor(kind)) buildGlobalKey(l.serverId, l.libraryId),
+  };
+  return {
+    for (final l in await ctx.libraries(id))
+      if (l.kind == MediaKind.movie || l.kind == MediaKind.show
+          ? !visible.contains(l.globalKey)
+          : !loader.isLibraryVisible(id, l.id))
+        l.globalKey,
+  };
 }
 
 /// Runs the route for [q] within [budget] ([fastSearchDeadline]). Never throws; what did not answer
@@ -155,17 +173,6 @@ class FindRun {
     ],
     _ => const [],
   };
-
-  /// Movie and series libraries of [server] that Home hides from this
-  /// profile. A deny-list, like normal search: a copy whose `libraryId` names
-  /// no known library (Jellyfin falls back to `ParentId`) stays in.
-  Future<Set<String>> _hiddenKeys(ServerId server) async {
-    final visible = {for (final l in libraries) buildGlobalKey(l.client.serverId, l.libraryId)};
-    return {
-      for (final l in await ctx.libraries(server))
-        if ((l.kind == MediaKind.movie || l.kind == MediaKind.show) && !visible.contains(l.globalKey)) l.globalKey,
-    };
-  }
 
   Future<FindResult> run(Duration headStart) async {
     // The ask's cancel ends the route at once, web calls included.
@@ -463,7 +470,7 @@ class FindRun {
     await Future.wait([
       if (servers.isNotEmpty && kind != MediaKind.episode)
         attempt(() async {
-          final hidden = {for (final id in servers.keys) id.value: await _hiddenKeys(id)};
+          final hidden = {for (final id in servers.keys) ...await assistantHiddenLibraryKeys(ctx, id)};
           return fanOutFindAllByIdentity(
             servers: [
               for (final MapEntry(:key, :value) in servers.entries)
@@ -471,6 +478,8 @@ class FindRun {
             ],
             identity: identity,
             maxConcurrent: 3,
+            hiddenLibraryKeys: hidden,
+            visibleTitles: ctx.catalog?.visibleTitles,
             onBatch: (batch) {
               if (settled) return true;
               for (final r in batch) {
@@ -479,12 +488,7 @@ class FindRun {
                   m.libraryLookupIncomplete = true;
                   continue;
                 }
-                m.addLibrary([
-                  for (final item in filterHiddenLibraryItems([
-                    for (final item in r.matches) _stamp(item, r.serverId.value),
-                  ], hidden[r.serverId.value]))
-                    item,
-                ]);
+                m.addLibrary([for (final item in r.matches) _stamp(item, r.serverId.value)]);
               }
               return false;
             },

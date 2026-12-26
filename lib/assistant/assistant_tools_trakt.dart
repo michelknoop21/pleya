@@ -46,13 +46,14 @@ Future<_TraktLookup> _lookUpTraktTitle(
   for (var i = 0; i < asked.length; i += 3) {
     if (ctx.cancelled) break;
     final results = await Future.wait([
-      for (final s in asked.skip(i).take(3)) _askTraktServer(s.client, identity, title.title),
+      for (final s in asked.skip(i).take(3))
+        _askTraktServer(ctx, s.client, identity, title.title, hiddenByServer[s.id.value]!),
     ]);
     for (final (n, r) in results.indexed) {
       final id = asked[i + n].id;
       if (!r.answered) continue;
       answered++;
-      for (final item in visibleMatchesFromServer(r.items, id, hiddenByServer[id.value] ?? const {})) {
+      for (final item in r.items) {
         found.add(item.serverId == id.value ? item : item.copyWith(serverId: id.value));
       }
     }
@@ -70,13 +71,27 @@ const _traktSearchCap = 20;
 /// plain title search was not full: a common title ("It", "Heat") can sit
 /// beyond the first page, and then the server has not really been asked.
 Future<({bool answered, List<MediaItem> items})> _askTraktServer(
+  AssistantToolContext ctx,
   MediaServerClient client,
   MediaIdentity identity,
   String title,
+  Set<String> hidden,
 ) async {
   try {
     final matches = await client.findAllByIdentity(identity);
-    if (matches.isNotEmpty) return (answered: true, items: matches);
+    if (matches.isNotEmpty) {
+      final visibleTitles = ctx.catalog?.visibleTitles;
+      if (visibleTitles == null || hidden.isEmpty) {
+        return (answered: true, items: visibleMatchesFromServer(matches, client.serverId, hidden));
+      }
+      final seen = await visibleTitles(
+        client,
+        matches,
+        hidden,
+        (client, library) => client.findAllByIdentityInLibrary(library, identity),
+      );
+      return (answered: seen.items.isNotEmpty || seen.complete, items: seen.items);
+    }
     final probe = await client.searchItems(title, limit: _traktSearchCap);
     return (answered: probe.length < _traktSearchCap, items: const <MediaItem>[]);
   } on Object {
@@ -138,7 +153,7 @@ final List<AssistantTool> _traktTools = [
         for (final id in ctx.userServers) {
           if (!ctx.servers.isServerOnline(id)) continue;
           try {
-            hiddenByServer[id.value] = await _hiddenLibraryKeys(ctx, id);
+            hiddenByServer[id.value] = await assistantHiddenLibraryKeys(ctx, id);
           } on Object {
             // Left out: the server then counts as not answered.
           }

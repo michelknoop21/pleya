@@ -20,6 +20,7 @@ class UnifiedSourceGate {
     required this.hiddenLibraryKeys,
     required this.isRestrictedProfile,
     this.fresh,
+    this.mayStay,
   });
 
   final MediaServerClient? Function(ServerId serverId) clientFor;
@@ -39,9 +40,19 @@ class UnifiedSourceGate {
   /// The session's newest watch state of an item, when it has one.
   final MediaItem Function(MediaItem item)? fresh;
 
+  /// Whether an item is known to be outside the libraries the profile hides;
+  /// null when its library is all there is to go by.
+  final bool Function(MediaItem item)? mayStay;
+
   MediaItem freshen(MediaItem item) => fresh?.call(item) ?? item;
 
-  bool _inView(UnifiedMediaSource source) {
+  /// Whether [source] may be in a library this profile hides, on a server that
+  /// does not say. Nothing is asked: a page that was open when the profile chose
+  /// to hide something still holds the copies from before.
+  bool isInDoubt(UnifiedMediaSource source) =>
+      !(mayStay?.call(source.item.copyWith(libraryId: source.libraryId)) ?? true);
+
+  bool isInView(UnifiedMediaSource source) {
     if (!isVisible(source.serverId)) return false;
     final libraryId = source.libraryId;
     return libraryId == null || !hiddenLibraryKeys().contains(buildGlobalKey(source.serverId, libraryId));
@@ -49,7 +60,7 @@ class UnifiedSourceGate {
 
   /// Whether [source] may be asked something right now.
   bool mayRead(UnifiedMediaSource source) =>
-      _inView(source) &&
+      isInView(source) &&
       !isAuthRejected(source.serverId) &&
       isOnline(source.serverId) &&
       clientFor(source.serverId) != null;
@@ -60,5 +71,5 @@ class UnifiedSourceGate {
   /// signs in next. Only the viewer's own servers: playing from someone else's
   /// is fine, telling it about a play elsewhere is not.
   bool mayWrite(UnifiedMediaSource source) =>
-      _inView(source) && !isAuthRejected(source.serverId) && isOwn(source.serverId);
+      isInView(source) && !isAuthRejected(source.serverId) && isOwn(source.serverId);
 }

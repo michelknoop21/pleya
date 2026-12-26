@@ -29,6 +29,7 @@ import '../../utils/app_logger.dart';
 import '../../utils/global_key_utils.dart';
 import '../api_cache.dart';
 import '../pleya_server_client.dart';
+import '../recommendations/title_places.dart';
 import '../../media/unified/carried_external_ids.dart';
 
 /// The minimal per-server shape [fanOutFindAllByIdentity] needs: enough to
@@ -55,11 +56,17 @@ typedef SourceLookupOutcome = ({ServerId serverId, List<MediaItem> matches, bool
 /// results and returns whether to stop (`true`) or continue to the next
 /// batch (`false`). Returns once [onBatch] says stop, or once every server
 /// has been asked.
+///
+/// With [hiddenLibraryKeys] only the matches outside those libraries come back.
+/// [visibleTitles] finds out where a match is on a server that does not say; one
+/// that could not be told is no answer.
 Future<void> fanOutFindAllByIdentity({
   required List<FanOutServer> servers,
   required MediaIdentity identity,
   required int maxConcurrent,
   required bool Function(List<SourceLookupOutcome> batch) onBatch,
+  Set<String> hiddenLibraryKeys = const {},
+  VisibleTitlesFor? visibleTitles,
 }) async {
   for (var i = 0; i < servers.length; i += maxConcurrent) {
     final batch = servers.skip(i).take(maxConcurrent).toList();
@@ -106,7 +113,46 @@ Future<void> fanOutFindAllByIdentity({
         else
           result,
     ];
-    if (onBatch(qualified)) return;
+    final visible = hiddenLibraryKeys.isEmpty
+        ? qualified
+        : await Future.wait([
+            for (final result in qualified)
+              _visibleOutcome(
+                result,
+                batch.firstWhere((s) => s.serverId == result.serverId).client,
+                identity,
+                hiddenLibraryKeys,
+                visibleTitles,
+              ),
+          ]);
+    if (onBatch(visible)) return;
+  }
+}
+
+Future<SourceLookupOutcome> _visibleOutcome(
+  SourceLookupOutcome result,
+  MediaServerClient? client,
+  MediaIdentity identity,
+  Set<String> hiddenLibraryKeys,
+  VisibleTitlesFor? visibleTitles,
+) async {
+  if (!result.ok || result.matches.isEmpty) return result;
+  SourceLookupOutcome outcome(List<MediaItem> matches, {bool ok = true}) =>
+      (serverId: result.serverId, matches: matches, ok: ok, unsupported: false);
+  if (visibleTitles == null || client == null) {
+    return outcome(visibleMatchesFromServer(result.matches, result.serverId, hiddenLibraryKeys));
+  }
+  try {
+    final seen = await visibleTitles(
+      client,
+      result.matches,
+      hiddenLibraryKeys,
+      (client, library) => client.findAllByIdentityInLibrary(library, identity),
+    );
+    return outcome(seen.items, ok: seen.items.isNotEmpty || seen.complete);
+  } catch (e, st) {
+    appLogger.d('Matches on ${result.serverId} could not be placed', error: e, stackTrace: st);
+    return outcome(const [], ok: false);
   }
 }
 
@@ -249,6 +295,7 @@ class SourceAllResolver {
     required this.serversFor,
     required this.cache,
     this.hiddenLibraryKeysFor,
+    this.visibleTitles,
     this.maxConcurrent = 4,
     this.now,
   });
@@ -280,6 +327,9 @@ class SourceAllResolver {
   /// Omitting it keeps the pre-fase-9 behaviour of no library filtering, which
   /// is correct only for a caller that genuinely has no visibility context.
   final Set<String> Function()? hiddenLibraryKeysFor;
+
+  /// Finds out which library a match is in where the server does not say.
+  final VisibleTitlesFor? visibleTitles;
 
   final ApiCache cache;
 
@@ -383,11 +433,13 @@ class SourceAllResolver {
       servers: [for (final s in reachable) (serverId: s.serverId, client: s.client, online: s.online)],
       identity: identity,
       maxConcurrent: maxConcurrent,
+      hiddenLibraryKeys: hiddenLibraryKeys,
+      visibleTitles: visibleTitles,
       onBatch: (batch) {
         for (final result in batch) {
           final id = result.serverId.toString();
           if (result.ok) {
-            final visible = visibleMatchesFromServer(result.matches, result.serverId, hiddenLibraryKeys);
+            final visible = result.matches;
             if (identitySources[id] == 'pleya:applied' && visible.isEmpty) {
               uncheckedReasons[id] = UncheckedSourceReason.lookupFailed;
               continue;
@@ -624,7 +676,8 @@ String _visibilityFingerprint(Set<String> hiddenLibraryKeys) {
   final sorted = hiddenLibraryKeys.toList()..sort();
   // The separator is a character no `serverId:libraryId` key can contain, so
   // {"a:b", "c"} and {"a", "b:c"} cannot digest to the same string.
-  return 'v${sha1.convert(utf8.encode(sorted.join('\u0000')))}'.substring(0, 17);
+  // `w`: rows from before every match was placed do not count.
+  return 'w${sha1.convert(utf8.encode(sorted.join('\u0000')))}'.substring(0, 17);
 }
 
 UncheckedSourceReason _reasonFromName(String? name) =>

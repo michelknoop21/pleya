@@ -74,11 +74,11 @@ class UnifiedTitleDiscovery {
         servers: [(serverId: server.serverId, client: server.client, online: server.online)],
         identity: identity,
         maxConcurrent: 1,
+        hiddenLibraryKeys: hiddenLibraries?.hiddenLibraryKeys ?? const {},
+        visibleTitles: multiServer.aggregationService.visibleTitlesOf,
         onBatch: (batch) {
           for (final answer in batch) {
-            final hidden = hiddenLibraries?.hiddenLibraryKeys ?? const <String>{};
-            final visible = visibleMatchesFromServer(answer.matches, answer.serverId, hidden);
-            found.addAll(visible.map((m) => m.copyWith(serverId: answer.serverId.value)));
+            found.addAll(answer.matches.map((m) => m.copyWith(serverId: answer.serverId.value)));
           }
           return false;
         },

@@ -452,23 +452,26 @@ Future<_CatalogQuery> _search(AssistantToolContext ctx, Map<String, Object?> arg
       () async {
         final client = ctx.userClient(id);
         if (client == null || (person != null && client is! PersonSearchClient)) {
-          return (id: id, hits: null, hidden: null);
+          return (id: id, hits: null, capped: false, complete: false);
         }
         try {
           // One bound for everything this server is asked, so a stalled
           // library list or person lookup costs 8 seconds once, not per step.
-          final (hits, hidden) = await (() async {
-            final hidden = await _hiddenLibraryKeys(ctx, id);
+          final (hits, seen) = await (() async {
             final List<MediaItem> hits;
+            final AskLibrary inLibrary;
             if (person != null) {
               final people = await (client as PersonSearchClient).searchPeople(person, limit: 1);
               hits = people.isEmpty ? const [] : await client.fetchPersonMedia(people.first.id);
+              inLibrary = (client, library) async =>
+                  (await client.fetchPersonMediaPageInLibrary(library.id, people.first.id, size: 200)).items;
             } else {
               hits = await client.searchItems(text!, limit: 50);
+              inLibrary = (client, library) => client.searchItemsInLibrary(library, text, limit: 50);
             }
-            return (hits, hidden);
+            return (hits, await _visibleHits(ctx, id, client, hits, inLibrary));
           })().timeout(assistantServerTimeout);
-          return (id: id, hits: hits, hidden: hidden);
+          return (id: id, hits: seen.items, capped: hits.length >= 50, complete: seen.complete);
         } on AssistantToolError {
           rethrow;
         } on TimeoutException {
@@ -478,28 +481,24 @@ Future<_CatalogQuery> _search(AssistantToolContext ctx, Map<String, Object?> arg
           // One server failing leaves the others' answer standing.
           appLogger.w('Assistant: catalog search failed on one server', error: e.runtimeType);
         }
-        return (id: id, hits: null, hidden: null);
+        return (id: id, hits: null, capped: false, complete: false);
       }(),
   ]);
   for (final read in reads) {
-    final id = read.id;
     final hits = read.hits;
-    final hidden = read.hidden;
-    if (hits == null || hidden == null) {
-      partial = true;
+    partial |= !read.complete;
+    if (hits == null) {
       continue;
     }
-    searchCapped |= hits.length >= 50;
+    searchCapped |= read.capped;
     checkCurrent();
-    for (final hit in hits) {
-      if (hit.kind != MediaKind.movie && hit.kind != MediaKind.show) continue;
-      if (kind != null && hit.kind != kind) continue;
-      if (person != null && textKey != null && !(hit.title ?? '').toLowerCase().contains(textKey)) continue;
-      if (years.isNotEmpty && !years.contains(hit.year)) continue;
-      if (unwatched && hit.isWatched) continue;
-      if (inProgress && !hit.hasActiveProgress) continue;
-      final item = (hit.serverId?.isEmpty ?? true) ? hit.copyWith(serverId: id.value) : hit;
-      if (filterHiddenLibraryItems([item], hidden).isEmpty) continue;
+    for (final item in hits) {
+      if (item.kind != MediaKind.movie && item.kind != MediaKind.show) continue;
+      if (kind != null && item.kind != kind) continue;
+      if (person != null && textKey != null && !(item.title ?? '').toLowerCase().contains(textKey)) continue;
+      if (years.isNotEmpty && !years.contains(item.year)) continue;
+      if (unwatched && item.isWatched) continue;
+      if (inProgress && !item.hasActiveProgress) continue;
       // Search hits often carry no genres (Jellyfin's never do): such a hit
       // stays in and is reported as unverified rather than dropped.
       final itemGenres = {for (final g in item.genres ?? const <String>[]) g.toLowerCase()};
@@ -509,11 +508,11 @@ Future<_CatalogQuery> _search(AssistantToolContext ctx, Map<String, Object?> arg
       }
       // Last of the filters, and once per title: a title on two servers under
       // the minimum is one title under it.
-      if (minRating != null && (hit.rating ?? -1) < minRating) {
+      if (minRating != null && (item.rating ?? -1) < minRating) {
         if (belowKeys.add('${assistantTitleKey(item.title ?? '')}|${item.year ?? ''}') &&
-            hit.rating != null &&
-            (bestBelow == null || hit.rating! > bestBelow)) {
-          bestBelow = hit.rating;
+            item.rating != null &&
+            (bestBelow == null || item.rating! > bestBelow)) {
+          bestBelow = item.rating;
         }
         continue;
       }
@@ -617,26 +616,27 @@ Future<int> _dropSeenByProfile(AssistantToolContext ctx, List<UnifiedMediaGroup>
 
 bool _setSame(Set<String> a, Set<String> b) => a.length == b.length && a.containsAll(b);
 
-/// The same title on several servers becomes one entry: the unified
-/// catalog's identity pipeline, which keeps the first hit's position.
-/// The movie and series libraries of [id] that Home does not show this
-/// profile (`librariesFor`: visible server, library not hidden), as
-/// find_title reads them. Hits there are dropped with the app's own
-/// predicate, which keeps a hit that names no library. Empty without a
-/// catalog.
-Future<Set<String>> _hiddenLibraryKeys(AssistantToolContext ctx, ServerId id) async {
-  final loader = ctx.catalog?.rowLoader;
-  if (loader is! CatalogHomeCustomRowLoader) return const {};
-  final visible = {
-    for (final kind in const [MediaKind.movie, MediaKind.show])
-      for (final l in loader.librariesFor(kind)) buildGlobalKey(l.serverId, l.libraryId),
-  };
-  return {
-    for (final l in await ctx.libraries(id))
-      if ((l.kind == MediaKind.movie || l.kind == MediaKind.show) && !visible.contains(l.globalKey)) l.globalKey,
-  };
+/// The part of [hits] on server [id] outside the libraries Home hides, each
+/// stamped with that server. [inLibrary] asks for the same list of one library,
+/// where a hit does not say which one it is in. Not complete when a hit was left
+/// out because no library could tell.
+Future<({List<MediaItem> items, bool complete})> _visibleHits(
+  AssistantToolContext ctx,
+  ServerId id,
+  MediaServerClient client,
+  List<MediaItem> hits,
+  AskLibrary inLibrary,
+) async {
+  final own = [for (final hit in hits) (hit.serverId?.isEmpty ?? true) ? hit.copyWith(serverId: id.value) : hit];
+  final hidden = await assistantHiddenLibraryKeys(ctx, id);
+  final visibleTitles = ctx.catalog?.visibleTitles;
+  if (visibleTitles == null || hidden.isEmpty) return (items: filterHiddenLibraryItems(own, hidden), complete: true);
+  final seen = await visibleTitles(client, own, hidden, inLibrary);
+  return (items: seen.items, complete: seen.complete);
 }
 
+/// The same title on several servers becomes one entry: the unified
+/// catalog's identity pipeline, which keeps the first hit's position.
 Future<List<UnifiedMediaGroup>> _merge(AssistantToolContext ctx, List<MediaItem> items) async {
   final resolver = UnifiedIdentityResolver(
     trustStoredIdentity: (item) =>

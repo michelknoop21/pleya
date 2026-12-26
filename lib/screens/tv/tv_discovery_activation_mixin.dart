@@ -236,6 +236,7 @@ mixin TvDiscoveryActivationMixin<T extends StatefulWidget> on State<T> {
       // other half, so a hidden library on a visible server cannot come back
       // as a picker row.
       hiddenLibraryKeysFor: () => hiddenLibraries.hiddenLibraryKeys,
+      visibleTitles: multiServer.aggregationService.visibleTitlesOf,
       cache: ApiCache.forBackend(MediaBackend.plex),
     );
   }

@@ -412,10 +412,17 @@ Future<AssistantTitleTarget?> _watchTarget(
   Future<AssistantTitleTarget?> on(ServerId id) async {
     final client = ctx.userClient(id);
     if (client == null || ctx.cancelled) return null;
-    final found = await client.searchItems(clipText(title, 100), limit: 10);
+    final text = clipText(title, 100);
+    final found = await _visibleHits(
+      ctx,
+      id,
+      client,
+      await client.searchItems(text, limit: 10),
+      (client, library) => client.searchItemsInLibrary(library, text, limit: 10),
+    );
     if (ctx.cancelled) return null;
     final same = [
-      for (final item in filterHiddenLibraryItems(found, await _hiddenLibraryKeys(ctx, id)))
+      for (final item in found.items)
         if (item.kind == (show ? MediaKind.show : MediaKind.movie) && _titleKey(show, item.title ?? '') == want) item,
     ];
     if (same.length != 1) return null;
