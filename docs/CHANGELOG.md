@@ -13,6 +13,15 @@ Roadmap A-26, PR #850.
 - Unified impact: alleen Jellyfin. Emby, Plex en Pleya Server krijgen dezelfde vraag als voorheen. Geen protocol- of
   serverwijziging. Geen simulator- of toestelbewijs.
 
+## [2026-12-26] Pleya Server toevoegen: de knoppen werken ook met een vinger of muis
+
+Roadmap A-09.
+
+- **Hersteld:** Doorgaan, Server wijzigen, Inloggen en Eigenaar aanmaken reageren nu op een tik en op een muisklik.
+  Voorheen werkten alleen Enter en de afstandsbediening. Het scherm is ook dat van opnieuw inloggen.
+- De knoppen zien er nu uit als op het scherm voor Jellyfin.
+- Unified impact: alleen het scherm voor Pleya Server; de andere toevoegschermen hadden dit niet.
+
 ## [2026-12-26] Titelpagina op tablet en desktop: labels heel in beeld
 
 Roadmap A-17 en A-27 (Android-tablet), DETAIL-LABELS1, PR #849.

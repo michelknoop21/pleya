@@ -334,7 +334,7 @@ class _AddPleyaServerScreenState extends State<AddPleyaServerScreen> with AsyncF
     FocusableButton(
       focusNode: _continueFocus,
       onPressed: busy ? null : _probe,
-      child: Text(t.addServer.pleyaServerFindServer),
+      child: FilledButton(onPressed: busy ? null : _probe, child: Text(t.addServer.pleyaServerFindServer)),
     ),
   ];
 
@@ -350,10 +350,13 @@ class _AddPleyaServerScreenState extends State<AddPleyaServerScreen> with AsyncF
       child: Text(_baseUrl ?? '', style: theme.textTheme.bodyMedium),
     ),
     const SizedBox(height: 8),
-    FocusableButton(
-      focusNode: _changeServerFocus,
-      onPressed: busy ? null : _changeServer,
-      child: Text(t.addServer.pleyaServerChangeServer),
+    Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: FocusableButton(
+        focusNode: _changeServerFocus,
+        onPressed: busy ? null : _changeServer,
+        child: TextButton(onPressed: busy ? null : _changeServer, child: Text(t.addServer.pleyaServerChangeServer)),
+      ),
     ),
     if (_needsSetup) ...[
       const SizedBox(height: 24),
@@ -403,7 +406,10 @@ class _AddPleyaServerScreenState extends State<AddPleyaServerScreen> with AsyncF
     FocusableButton(
       focusNode: _submitFocus,
       onPressed: busy ? null : _submit,
-      child: Text(_needsSetup ? t.addServer.pleyaServerCreateOwner : t.addServer.signIn),
+      child: FilledButton(
+        onPressed: busy ? null : _submit,
+        child: Text(_needsSetup ? t.addServer.pleyaServerCreateOwner : t.addServer.signIn),
+      ),
     ),
   ];
 }
