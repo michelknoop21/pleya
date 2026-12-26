@@ -35,6 +35,8 @@ Future<PleyaServerClient> _client({
   required bool mediaDelete,
   required List<String> requests,
   http.Response? answer,
+  String role = 'owner',
+  bool borrowed = false,
 }) async {
   final client = PleyaServerClient.create(
     PleyaServerConnection(
@@ -44,7 +46,7 @@ Future<PleyaServerClient> _client({
       serverName: 'Zolder',
       userName: 'michel',
       refreshToken: 'rt-1',
-      role: 'owner',
+      role: role,
       createdAt: DateTime.utc(2026, 11, 13),
     ),
     httpClientFactory: () => MockClient((request) async {
@@ -84,6 +86,7 @@ Future<PleyaServerClient> _client({
   final manager = MultiServerManager();
   addTearDown(manager.dispose);
   manager.debugRegisterClientForTesting(client);
+  if (borrowed) manager.setServerAuthorityRestrictions(serverIds: {'srv-1'});
   return client;
 }
 
@@ -107,6 +110,29 @@ void main() {
     expect(await client.deleteMediaItem(_item), isTrue);
     expect(requests, ['DELETE /items/item-1']);
   });
+
+  test('an administrator deletes too', () async {
+    final requests = <String>[];
+    final client = await _client(mediaDelete: true, requests: requests, role: 'admin');
+    expect(await client.deleteMediaItem(_item), isTrue);
+  });
+
+  for (final (who, role, borrowed) in [
+    ('a member', 'member', false),
+    ('a restricted user', 'restricted', false),
+    ('a borrowed administrator', 'admin', true),
+    ('a borrowed owner', 'owner', true),
+  ]) {
+    test('$who is refused before anything is sent', () async {
+      final requests = <String>[];
+      final client = await _client(mediaDelete: true, requests: requests, role: role, borrowed: borrowed);
+      await expectLater(
+        client.deleteMediaItem(_item),
+        throwsA(isA<MediaServerAuthException>().having((e) => e.statusCode, 'statusCode', 403)),
+      );
+      expect(requests, isEmpty);
+    });
+  }
 
   test('a file that stayed behind is an error that says what stayed', () async {
     final requests = <String>[];
