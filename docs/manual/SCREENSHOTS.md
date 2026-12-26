@@ -81,7 +81,7 @@ ruim: de pagina schaalt terug naar de kolombreedte.
 | `watch-together.png` | Watch Together | macOS | Sessiescherm met de code van vijf tekens en twee deelnemers | nee |
 | `share-host.png` | Pleya Share | iPhone | Het hostscherm met de QR-code | nee |
 | `share-library.png` | Pleya Share | iPad | De gedeelde bibliotheek zoals een guest hem ziet | nee |
-| `tv-sidebar.png` | Apple TV and remotes | Apple TV | De uitgeklapte zijbalk met de focusring op één item | nee |
+| `tv-top-bar.png` | Apple TV and remotes | Apple TV | De balk bovenaan met de focusring op één item | nee |
 | `settings-overview.png` | Settings reference | macOS | Instellingen met de icoonbadges per rij | nee |
 | `settings-playback.png` | Settings reference | iPhone | Video afspelen, met kwaliteit en hardwaredecodering zichtbaar | nee |
 | `logs-screen.png` | Troubleshooting | iPhone | Instellingen, Logs, met de uploadknop | nee |

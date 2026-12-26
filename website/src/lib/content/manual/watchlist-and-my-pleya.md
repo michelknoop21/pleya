@@ -5,7 +5,7 @@ order: 12
 group: More to watch
 icon: bookmark
 summary: One list fed by your Plex watchlist and your Jellyfin favourites, and the tab that holds it.
-updated: 2026-08-19
+updated: 2026-12-26
 ---
 
 # Watchlist and My Pleya
@@ -39,15 +39,17 @@ than in a tooltip, since a tooltip never opens on a touchscreen.
 
 ## My Pleya
 
-On a phone, **My Pleya** is the personal tab: your watchlist, your downloads, your requests
+On a phone or tablet, **My Pleya** is the personal tab: your watchlist, your downloads, your requests
 and your settings in one place, with your profile picture at the top. Profiles, Settings and
 Sign out sit at the bottom of it.
 
 ![My Pleya on iPhone](/docs-media/my-pleya.png)
 
 There is no avatar menu in the top corner of the home screen on a phone; that would put the
-same actions in two places. Desktop and Apple TV keep the header menu instead, because they
-show the watchlist as its own destination in the sidebar and never render a My Pleya tab.
+same actions in two places. On a computer that menu is there, because the watchlist is its own
+destination in the sidebar and there is no My Pleya. On Apple TV, My Pleya sits in the bar at
+the top with your watchlist, collections, playlists and requests; your profile and Sign out are
+behind the avatar in that bar.
 
 [Watch Together](/docs/watch-together) and the [Companion Remote](/docs/apple-tv-and-remotes)
 are rows in My Pleya on a phone. On a tablet they are the two-person icon and the phone icon on
