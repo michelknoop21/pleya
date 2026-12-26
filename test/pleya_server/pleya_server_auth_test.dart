@@ -47,6 +47,12 @@ void main() {
       expect(PleyaServerAuthService.normaliseBaseUrl('http://nas.lan:8832/pleya/v1/'), 'http://nas.lan:8832');
     });
 
+    test('a scheme in capitals is a scheme', () {
+      expect(PleyaServerAuthService.normaliseBaseUrl('HTTP://nas.lan:8832/'), 'http://nas.lan:8832');
+      expect(PleyaServerAuthService.normaliseBaseUrl('HTTPS://Pleya.example.com'), 'https://Pleya.example.com');
+      expect(PleyaServerAuthService.normaliseBaseUrl('Https://nas.lan/pleya/v1'), 'https://nas.lan');
+    });
+
     test('an empty address is rejected rather than turned into http://', () {
       expect(() => PleyaServerAuthService.normaliseBaseUrl('   '), throwsA(isA<MediaServerUrlException>()));
     });
@@ -188,13 +194,13 @@ void main() {
         httpClientFactory: () => MockClient((request) async {
           if (request.url.path.endsWith('/info')) return json(infoBody);
           return json(const {
-            'error': {'code': 'auth.setup_already_done', 'message': 'owner exists', 'retryable': false},
+            'error': {'code': 'auth.setup_already_completed', 'message': 'owner exists', 'retryable': false},
           }, status: 409);
         }),
       );
       await expectLater(
         service.completeSetup(baseUrl: 'http://nas.lan:8832', setupCode: 'X', username: 'm', password: 'aaaaaaaa'),
-        throwsA(isA<MediaServerAuthException>().having((e) => e.statusCode, 'statusCode', 409)),
+        throwsA(isA<PleyaAuthConflictException>().having((e) => e.ownerExists, 'ownerExists', isTrue)),
       );
     });
   });

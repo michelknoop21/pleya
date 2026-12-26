@@ -32,10 +32,15 @@ void main() {
 
   final shot = GlobalKey();
 
+  http.Response json200(Object body) =>
+      http.Response(jsonEncode(body), 200, headers: {'content-type': 'application/json'});
+
   Future<List<String>> pump(
     WidgetTester tester, {
     required Size size,
     bool setupRequired = false,
+    int major = 1,
+    Future<http.Response?> Function()? info,
     Future<http.Response> Function(String path)? answer,
   }) async {
     tester.view.physicalSize = size * 2;
@@ -58,9 +63,11 @@ void main() {
                     if (!request.url.path.endsWith('/info')) {
                       return await answer?.call(request.url.path) ?? http.Response('{}', 401);
                     }
+                    final other = await info?.call();
+                    if (other != null) return other;
                     return http.Response(
                       jsonEncode({
-                        'protocol': {'major': 1, 'feature_level': 1, 'profile': 'full'},
+                        'protocol': {'major': major, 'feature_level': 1, 'profile': 'full'},
                         'server': {'id': 'srv-1'},
                         'capabilities': {'browse': true, 'search': true, 'artwork': true, 'watch_state': false},
                         'auth': {
@@ -164,6 +171,128 @@ void main() {
     });
   }
 
+  http.Response refusal(int status, String code, {int? retryAfterMs}) => http.Response(
+    jsonEncode({
+      'error': {
+        'code': code,
+        'message': 'raw server text',
+        'retryable': false,
+        'details': {'retry_after_ms': ?retryAfterMs},
+      },
+    }),
+    status,
+    headers: {'content-type': 'application/json'},
+  );
+
+  Future<void> openServer(WidgetTester tester, String address) async {
+    await tester.enterText(find.byType(EditableText), address);
+    await tester.tap(find.text(t.addServer.pleyaServerFindServer));
+    await settle(tester);
+  }
+
+  Future<void> fillAndPress(WidgetTester tester, List<String> values, String button) async {
+    for (final (i, value) in values.indexed) {
+      await tester.enterText(find.byType(EditableText).at(i), value);
+    }
+    await tester.pump();
+    await tester.tap(find.text(button));
+    await settle(tester);
+  }
+
+  for (final locale in [AppLocale.en, AppLocale.nl]) {
+    group('what the server answers, in ${locale.languageCode}:', () {
+      setUp(() => LocaleSettings.setLocale(locale));
+
+      for (final (name, info, major, text) in <(String, Future<http.Response?> Function()?, int, String Function())>[
+        ('no answer', () => throw const SocketException('raw'), 1, () => t.addServer.couldNotReachServer),
+        ('a late answer', () => throw TimeoutException('raw'), 1, () => t.addServer.couldNotReachServer),
+        ('a server error', () async => http.Response('raw', 502), 1, () => t.addServer.couldNotReachServer),
+        ('a web page', () async => http.Response('<html>', 200), 1, () => t.addServer.pleyaServerNotFound),
+        ('no such path', () async => http.Response('raw', 404), 1, () => t.addServer.pleyaServerNotFound),
+        ('half an answer', () async => json200({'protocol': 1}), 1, () => t.addServer.pleyaServerNotFound),
+        ('another protocol', null, 2, () => t.addServer.pleyaServerOtherVersion),
+      ]) {
+        testWidgets('address, $name', (tester) async {
+          await pump(tester, size: const Size(390, 844), info: info, major: major);
+          await openServer(tester, 'pleya.invalid');
+          expect(find.text(text()), findsOneWidget);
+        });
+      }
+
+      for (final (name, response, text) in <(String, http.Response, String Function())>[
+        ('wrong password', refusal(401, 'auth.invalid_credentials'), () => t.addServer.pleyaServerWrongCredentials),
+        (
+          'too many attempts',
+          refusal(429, 'auth.rate_limited', retryAfterMs: 11200),
+          () => t.addServer.pleyaServerTooManyAttemptsWait(seconds: 12),
+        ),
+        ('too many attempts, no time', refusal(429, 'auth.rate_limited'), () => t.addServer.pleyaServerTooManyAttempts),
+        ('no owner yet', refusal(409, 'auth.setup_required'), () => t.addServer.pleyaServerSetupExplainer),
+        ('a code from later', refusal(403, 'auth.something_new'), () => t.addServer.signInFailed),
+        ('something in between', http.Response('raw', 401), () => t.addServer.signInFailed),
+        ('an answer that is no session', http.Response('raw', 200), () => t.addServer.signInFailed),
+      ]) {
+        testWidgets('sign-in, $name', (tester) async {
+          await pump(tester, size: const Size(390, 844), answer: (_) async => response);
+          await openServer(tester, 'pleya.invalid');
+          await fillAndPress(tester, ['dad', 'secret12'], t.addServer.signIn);
+          expect(find.text(text()), findsOneWidget);
+          if (name == 'wrong password') await picture(tester, 'phone-7-${locale.languageCode}-wachtwoord');
+        });
+      }
+
+      testWidgets('setup, wrong code', (tester) async {
+        await pump(
+          tester,
+          size: const Size(390, 844),
+          setupRequired: true,
+          answer: (_) async => refusal(401, 'auth.setup_code_invalid'),
+        );
+        await openServer(tester, 'pleya.invalid');
+        await fillAndPress(tester, ['123456', 'dad', 'secret12'], t.addServer.pleyaServerCreateOwner);
+        expect(find.text(t.addServer.pleyaServerSetupCodeInvalid), findsOneWidget);
+        await picture(tester, 'phone-8-${locale.languageCode}-code');
+      });
+
+      for (final (device, size) in [('phone', const Size(390, 844)), ('tv', const Size(1038, 584))]) {
+        testWidgets('setup on a $device, the server has an owner and refuses these details', (tester) async {
+          final signIn = Completer<void>();
+          await pump(
+            tester,
+            size: size,
+            setupRequired: true,
+            answer: (path) async {
+              if (path.endsWith('/auth/setup')) return refusal(409, 'auth.setup_already_completed');
+              await signIn.future;
+              return refusal(401, 'auth.invalid_credentials');
+            },
+          );
+          await openServer(tester, 'pleya.invalid');
+          expect(find.text(t.addServer.pleyaServerOwnerExists), findsNothing);
+          await tester.enterText(find.byType(EditableText).at(0), '123456');
+          await tester.enterText(find.byType(EditableText).at(1), 'dad');
+          await tester.enterText(find.byType(EditableText).at(2), 'secret12');
+          await tester.pump();
+          tester.widget<FilledButton>(find.byWidgetPredicate((w) => w is FilledButton)).onPressed!();
+          await settle(tester);
+          expect(find.text(t.addServer.pleyaServerOwnerExists), findsOneWidget, reason: 'while signing in');
+          signIn.complete();
+          await settle(tester);
+          expect(find.text(t.addServer.pleyaServerOwnerExists), findsOneWidget, reason: 'after the refusal');
+          expect(find.text(t.addServer.pleyaServerWrongCredentials), findsOneWidget);
+          await picture(tester, '$device-9-${locale.languageCode}-eigenaar-bestaat');
+        });
+      }
+    });
+  }
+
+  testWidgets('an address typed with a capital scheme is that address', (tester) async {
+    final requests = await pump(tester, size: const Size(390, 844));
+    await openServer(tester, 'HTTP://pleya.invalid:8832');
+    expect(requests, ['/pleya/v1/info']);
+    expect(find.text('http://pleya.invalid:8832'), findsOneWidget);
+  });
+
   // The owner is made on the server before anything is stored here, so a save
   // that fails leaves a server that no longer takes the setup code.
   testWidgets('an owner that was made but not saved: the same button signs in with it', (tester) async {
@@ -183,7 +312,7 @@ void main() {
         if (++owners == 1) return tokens();
         return http.Response(
           jsonEncode({
-            'error': {'code': 'auth.setup_already_completed', 'message': 'setup already completed'},
+            'error': {'code': 'auth.setup_already_completed', 'message': 'setup already completed', 'retryable': false},
           }),
           409,
           headers: {'content-type': 'application/json'},
@@ -215,7 +344,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final status in [400, 401, 403, 429, 500]) {
+  for (final status in [400, 401, 403, 409, 429, 500]) {
     testWidgets('a setup refused with $status does not sign in', (tester) async {
       final requests = await pump(
         tester,
