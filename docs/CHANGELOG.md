@@ -24,6 +24,15 @@ Roadmap A-06, PR #715, vervolg op het stuk van 8 december hieronder.
   Pleya Server of een lokale map meedoet: het protocol heeft geen sortering of datum daarvoor. Geen protocol- of
   serverwijziging. Geen toestelbewijs en niet op een echte Plex getest.
 
+## [2026-12-26] Pleya Server: een net uitgepakt ondertitelspoor wordt niet nog eens uitgepakt
+
+Roadmap C-05.
+
+- Was het uitpakken van een ondertitelspoor klaar, of net mislukt, op het moment dat een tweede aanvraag voor hetzelfde
+  spoor binnenkwam, dan kon de server de hele film nog een keer lezen. De wachtrij kijkt nu eerst opnieuw of het spoor
+  er al ligt. De ondertitel zelf was en blijft goed.
+- Unified impact: alleen Pleya Server. Geen wijziging in de apps, het protocol of het schema.
+
 ## [2026-12-26] Pleya Server toevoegen: meldingen in je eigen taal
 
 Roadmap A-02.
