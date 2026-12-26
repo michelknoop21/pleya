@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:drift/native.dart';
@@ -11,6 +12,7 @@ import 'package:pleya/media/media_backend.dart';
 import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
 import 'package:pleya/providers/download_provider.dart';
+import 'package:pleya/screens/media_detail/detail_header_content_clip.dart';
 import 'package:pleya/screens/media_detail/mobile/mobile_poster_hero.dart';
 import 'package:pleya/screens/media_detail_screen.dart';
 import 'package:pleya/services/download_manager_service.dart';
@@ -64,15 +66,14 @@ void main() {
     return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
   }
 
-  /// The lowest contrast per piece of text over [picture], the painted ground
-  /// for every row of the header.
-  Future<(Map<String, double>, List<Color>)> measure(
+  Future<void> pumpPage(
     WidgetTester tester, {
     required bool dark,
     required Color picture,
     required Size size,
     required TargetPlatform platform,
-    required double header,
+    MediaItem? item,
+    double textScale = 1,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -104,7 +105,12 @@ void main() {
               builder: withNoticeLayer(),
               // A title without artwork paints this where the picture goes.
               theme: theme.copyWith(colorScheme: theme.colorScheme.copyWith(surfaceContainerHighest: picture)),
-              home: withProfileNavigationScope(child: MediaDetailScreen(metadata: film)),
+              home: Builder(
+                builder: (context) => MediaQuery(
+                  data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+                  child: withProfileNavigationScope(child: MediaDetailScreen(metadata: item ?? film)),
+                ),
+              ),
             ),
           ),
         ),
@@ -113,8 +119,16 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(MobilePosterHero), findsNothing);
+  }
+
+  Future<void> unpump(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  }
+
+  Future<Uint8List> pixels(WidgetTester tester) async {
     final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(const ValueKey('shot')));
-    final bytes = (await tester.runAsync(() async {
+    return (await tester.runAsync(() async {
       final image = await boundary.toImage();
       try {
         return (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!.buffer.asUint8List();
@@ -122,6 +136,20 @@ void main() {
         image.dispose();
       }
     }))!;
+  }
+
+  /// The lowest contrast per piece of text over [picture], the painted ground
+  /// for every row of the header.
+  Future<(Map<String, double>, List<Color>)> measure(
+    WidgetTester tester, {
+    required bool dark,
+    required Color picture,
+    required Size size,
+    required TargetPlatform platform,
+    required double header,
+  }) async {
+    await pumpPage(tester, dark: dark, picture: picture, size: size, platform: platform);
+    final bytes = await pixels(tester);
     // The scrim is even across the width; x = 8 is left of all ink.
     final grounds = [
       for (var y = 0; y < header; y++)
@@ -144,8 +172,7 @@ void main() {
     }
 
     final low = {'title': text(title), 'match': text('76% match'), 'year': text('2010'), 'genre': text('Fantasy')};
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 1));
+    await unpump(tester);
     return (low, grounds);
   }
 
@@ -218,4 +245,107 @@ void main() {
       }
     });
   }
+
+  // DETAIL-LABELS1.
+  final header = find.byWidgetPredicate((w) => w is ClipRect && w.clipper is DetailHeaderContentClip);
+  Finder inHeader(String text) => find.descendant(of: header, matching: find.text(text));
+  final labelled = MediaItem(
+    id: 'film',
+    backend: MediaBackend.jellyfin,
+    kind: MediaKind.movie,
+    title: title,
+    year: 2010,
+    rating: 7.6,
+    contentRating: '12',
+    durationMs: 5400000,
+    genres: const ['Fantasy', 'Adventure', 'Family', 'Animation', 'Comedy', 'Music', 'Mystery', 'Romance'],
+  );
+
+  for (final (name, size, platform, labels) in [
+    ('iPad upright', const Size(834, 1194), TargetPlatform.iOS, ['2010', '12', 'Fantasy']),
+    ('Android tablet', const Size(800, 1280), TargetPlatform.android, ['2010', '12', 'Fantasy']),
+    ('desktop', const Size(1440, 900), TargetPlatform.macOS, ['2010', '12', 'Fantasy']),
+    // Room for a single row of facts.
+    ('low window', const Size(900, 320), TargetPlatform.windows, ['2010', '12']),
+  ]) {
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('$name, text at $scale: every label on show is whole', (tester) async {
+        await pumpPage(
+          tester,
+          dark: true,
+          picture: Colors.white,
+          size: size,
+          platform: platform,
+          item: labelled,
+          textScale: scale,
+        );
+        for (final label in labels) {
+          expect(inHeader(label), findsOneWidget, reason: label);
+        }
+        var whole = 0;
+        for (final label in ['2010', '12', ...labelled.genres!]) {
+          final text = inHeader(label);
+          if (text.evaluate().isEmpty) continue;
+          final box = tester.getRect(find.ancestor(of: text, matching: find.byType(Container)).first);
+          final row = tester.getRect(find.ancestor(of: text, matching: find.byType(ClipRect)).first);
+          // A row that does not fit is left out whole, never cut through.
+          if (box.top >= row.bottom) continue;
+          whole++;
+          expect(box.top, greaterThanOrEqualTo(row.top - 0.01), reason: label);
+          expect(box.bottom, lessThanOrEqualTo(row.bottom + 0.01), reason: label);
+        }
+        expect(whole, greaterThanOrEqualTo(labels.length));
+        expect(tester.takeException(), isNull);
+        await unpump(tester);
+      });
+    }
+  }
+
+  testWidgets('A second row of facts is whole too', (tester) async {
+    await pumpPage(
+      tester,
+      dark: true,
+      picture: Colors.white,
+      size: const Size(620, 900),
+      platform: TargetPlatform.macOS,
+      item: labelled,
+      textScale: 2,
+    );
+    final first = tester.getRect(find.ancestor(of: inHeader('2010'), matching: find.byType(Container)).first);
+    final row = tester.getRect(find.ancestor(of: inHeader('2010'), matching: find.byType(ClipRect)).first);
+    final second = tester.getRect(find.ancestor(of: inHeader(t.mediaMenu.rate), matching: find.byType(Container)).first);
+    expect(second.top, greaterThan(first.bottom));
+    expect(second.bottom, lessThanOrEqualTo(row.bottom + 0.01));
+    await unpump(tester);
+  });
+
+  for (final dark in [true, false]) {
+    testWidgets('${dark ? 'Dark' : 'Light'}: the shadow behind the title', (tester) async {
+      await pumpPage(
+        tester,
+        dark: dark,
+        picture: Colors.white,
+        size: const Size(1440, 900),
+        platform: TargetPlatform.macOS,
+      );
+      // The app bar carries the title as well.
+      final [shadow] = tester.widget<Text>(inHeader(title)).style!.shadows!;
+      expect(shadow.blurRadius, 8);
+      expect(shadow.color, (dark ? Colors.black : Colors.white).withValues(alpha: dark ? 0.5 : 0.55));
+      await unpump(tester);
+    });
+  }
+
+  testWidgets('A low window does not cut the shadow off above the title', (tester) async {
+    const size = Size(900, 380);
+    await pumpPage(tester, dark: true, picture: Colors.white, size: size, platform: TargetPlatform.windows);
+    final block = tester.getRect(header);
+    final name = tester.getRect(inHeader(title));
+    final bytes = await pixels(tester);
+    final y = block.top.floor() - 1;
+    int green(int x) => bytes[(y * size.width.toInt() + x) * 4 + 1];
+    final darkest = [for (var x = name.left.ceil(); x < name.right; x++) green(x)].reduce(math.min);
+    expect(darkest, lessThan(green(8) - 2));
+    await unpump(tester);
+  });
 }
