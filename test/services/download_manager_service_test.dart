@@ -681,17 +681,32 @@ void main() {
     late List<String> resumedTasks;
     late DownloadManagerService manager;
     Completer<void>? hold;
-    late HealthStatus health;
+
+    /// What a server says when asked whether it is there. Unless set, one that
+    /// refuses a connection refuses that one too.
+    HealthStatus? health;
+
+    /// Which accounts asked that.
+    late List<String> probed;
+    Completer<void>? holdProbe;
+
+    /// As [hold], for one item.
+    late Map<String, Completer<void>> holdFor;
+    late _HeldTimers timers;
 
     MediaServerClient client(String server, String account) => _AskedClient(
       serverId: ServerId(server),
       scopedServerId: account,
       onResolve: (id) async {
         asked.add('$account:$id');
-        await hold?.future;
+        await (holdFor[id] ?? hold)?.future;
         throw refusal(id);
       },
-      health: () => health,
+      health: () async {
+        probed.add(account);
+        await holdProbe?.future;
+        return health ?? (refusal('') is SocketException ? HealthStatus.offline : HealthStatus.online);
+      },
     );
 
     setUp(() async {
@@ -705,7 +720,11 @@ void main() {
       signedIn = {'jf': 'jf/parent'};
       offline = {};
       refusal = (_) => StateError('no file');
-      health = HealthStatus.online;
+      health = null;
+      probed = [];
+      holdProbe = null;
+      holdFor = {};
+      timers = _HeldTimers();
       resumedTasks = [];
       hold = null;
       for (final (owner, account) in [('parent', 'jf/parent'), ('kid', 'jf/kid')]) {
@@ -750,6 +769,7 @@ void main() {
           resumedTasks.add(taskId);
           return true;
         },
+        uptimeOverride: () => timers.now,
         taskRecords: DownloadTaskRecords(allRecords: (_) async => [], deleteRecords: (_) async {}),
       )..setActiveProfileSource(() => profile.value, changes: profile);
       addTearDown(() async {
@@ -951,6 +971,7 @@ void main() {
         'a proxy without a server behind it',
         () {
           refusal = (_) => MediaServerHttpException(type: MediaServerHttpErrorType.unknown, statusCode: 502);
+          health = HealthStatus.offline;
         },
       ),
       ('a server that turns out not to answer', () => health = HealthStatus.offline),
@@ -1013,10 +1034,6 @@ void main() {
     });
 
     group('the wait for a server that went away', () {
-      late _HeldTimers timers;
-
-      setUp(() => timers = _HeldTimers());
-
       Future<void> pass(Duration time) async {
         timers.elapse(time);
         await Future<void>.delayed(const Duration(milliseconds: 150));
@@ -1119,6 +1136,245 @@ void main() {
 
         manager.dispose();
         expect(timers.active, 0);
+      });
+
+      Future<void> queueElsewhere(String item) async {
+        await db.insertDownload(
+          serverId: ServerId('other'),
+          ratingKey: item,
+          globalKey: 'other:$item',
+          type: 'movie',
+          status: DownloadStatus.queued.index,
+        );
+        await db.addToQueue(mediaGlobalKey: 'other:$item');
+      }
+
+      for (final (what, error) in <(String, Object)>[
+        ('too late', TimeoutException('slow')),
+        ('halfway', MediaServerHttpException(type: MediaServerHttpErrorType.receiveTimeout)),
+        ('with 503', MediaServerHttpException(type: MediaServerHttpErrorType.unknown, statusCode: 503)),
+        ('by hanging up', const SocketException('reset')),
+      ]) {
+        test('is for one download when only that is answered $what', () async {
+          health = HealthStatus.online;
+          for (final item in ['one', 'two']) {
+            await queue(item, owners: ['parent'], priority: item == 'one' ? 1 : 0);
+          }
+          refusal = (item) => item == 'one' ? error : StateError('no file');
+          await timers.run(resume);
+          expect(asked, ['jf/parent:one', 'jf/parent:two']);
+          expect(await status('one'), DownloadStatus.queued.index);
+          expect(probed, isNotEmpty);
+
+          asked.clear();
+          for (final (wait, tries) in [
+            (29, 0),
+            (1, 1),
+            (119, 1),
+            (1, 2),
+            (299, 2),
+            (1, 3),
+            (300, 4),
+            (300, 5),
+            (900, 5),
+          ]) {
+            await pass(Duration(seconds: wait));
+            expect(asked, hasLength(tries), reason: 'after $wait s more');
+          }
+          expect(await status('one'), DownloadStatus.failed.index);
+          expect(timers.active, 0);
+        });
+      }
+
+      for (final (what, answer) in [('says no', HealthStatus.offline), ('says nothing', null)]) {
+        test('is for all of a server that $what when asked', () async {
+          health = answer;
+          if (answer == null) holdProbe = Completer<void>();
+          await queue('one', owners: ['parent'], priority: 1);
+          await queue('two', owners: ['parent']);
+          refusal = (_) => TimeoutException('slow');
+          await timers.run(resume);
+          await pass(const Duration(seconds: 5));
+          expect(asked, ['jf/parent:one']);
+          expect(await waiting(), hasLength(2));
+          expect(await status('one'), DownloadStatus.queued.index);
+        });
+      }
+
+      test('does not change what three real failures do', () async {
+        health = HealthStatus.online;
+        for (final (i, item) in ['no-1', 'slow', 'no-2', 'no-3', 'no-4'].indexed) {
+          await queue(item, owners: ['parent'], priority: 9 - i);
+        }
+        refusal = (item) => item == 'slow' ? TimeoutException('slow') : StateError('no file');
+        await timers.run(resume);
+        expect(asked, [
+          for (final item in ['no-1', 'slow', 'no-2', 'no-3']) 'jf/parent:$item',
+        ]);
+      });
+
+      test('is not cut short by a second round right after the first', () async {
+        health = HealthStatus.online;
+        await queue('slow', owners: ['parent'], priority: 9);
+        await queue('two', owners: ['parent'], priority: 8);
+        await park('pressed');
+        final held = Completer<void>();
+        refusal = (item) => item == 'slow' ? TimeoutException('slow') : StateError('no file');
+        holdFor = {'two': held};
+        await timers.run(() async {
+          await resume();
+          expect(asked, ['jf/parent:slow', 'jf/parent:two']);
+          await manager.retryDownload('jf:pressed', client('jf', 'jf/parent'));
+          held.complete();
+          await Future<void>.delayed(const Duration(milliseconds: 150));
+        });
+        expect(asked, ['jf/parent:slow', 'jf/parent:two', 'jf/parent:pressed']);
+      });
+
+      test('ends for one while another waits on', () async {
+        health = HealthStatus.online;
+        await queue('one', owners: ['parent']);
+        refusal = (_) => TimeoutException('slow');
+        await timers.run(resume);
+        await pass(const Duration(seconds: 10));
+        await queue('two', owners: ['parent']);
+        await park('pressed');
+        await timers.run(() => manager.retryDownload('jf:pressed', client('jf', 'jf/parent')));
+        await pass(Duration.zero);
+        expect(asked.toSet(), {'jf/parent:one', 'jf/parent:two', 'jf/parent:pressed'});
+
+        // Nothing is left of the first, so nothing but the timer is about the rest.
+        asked.clear();
+        refusal = (_) => StateError('no file');
+        await pass(const Duration(seconds: 20));
+        expect(asked, ['jf/parent:one']);
+        expect(timers.active, 1);
+        await pass(const Duration(seconds: 10));
+        expect(asked, unorderedEquals(['jf/parent:one', 'jf/parent:two', 'jf/parent:pressed']));
+      });
+
+      for (final (what, change, after) in <(String, void Function(), List<String>)>[
+        ('the server is hidden', () => signedIn.clear(), []),
+        ('the server is away', () => offline.add('jf'), []),
+        ('the profile left', () => profile.value = 'kid', []),
+        ('the account is another', () => signedIn['jf'] = 'jf/other', ['jf/other:one']),
+      ]) {
+        test('is followed by a new look at who may: $what', () async {
+          health = HealthStatus.online;
+          await queue('one', owners: ['parent']);
+          refusal = (_) => TimeoutException('slow');
+          await timers.run(resume);
+          expect(asked, ['jf/parent:one']);
+          asked.clear();
+          probed.clear();
+          change();
+          await pass(const Duration(seconds: 30));
+          expect(asked, after);
+          expect(probed, [for (final item in after) item.split(':').first]);
+        });
+      }
+
+      test('is each server its own', () async {
+        signedIn['other'] = 'other/parent';
+        await queue('one', owners: ['parent']);
+        refusal = (_) => const SocketException('gone');
+        await timers.run(resume);
+        await pass(const Duration(seconds: 30));
+        expect(asked, ['jf/parent:one', 'jf/parent:one']);
+
+        // The first now waits two minutes, the second half of one.
+        asked.clear();
+        await queueElsewhere('two');
+        await timers.run(() => manager.retryDownload('other:two', client('other', 'other/parent')));
+        await pass(Duration.zero);
+        expect(asked, ['other/parent:two']);
+        await pass(const Duration(seconds: 30));
+        expect(asked, ['other/parent:two', 'other/parent:two']);
+        await pass(const Duration(seconds: 89));
+        expect(asked, hasLength(2));
+        await pass(const Duration(seconds: 1));
+        expect(asked.last, 'jf/parent:one');
+        expect(asked, hasLength(3));
+      });
+
+      for (final (what, leave) in <(String, void Function())>[
+        ('is hidden', () => signedIn.clear()),
+        ('is of a profile that left', () => profile.value = 'kid'),
+        ('is known to be away', () => offline.add('jf')),
+      ]) {
+        test('asks nothing of a server that $what', () async {
+          await queue('one', owners: ['parent']);
+          final preparing = hold = Completer<void>();
+          refusal = (_) => TimeoutException('slow');
+          await timers.run(() async {
+            await resume();
+            leave();
+            hold = null;
+            preparing.complete();
+            await Future<void>.delayed(const Duration(milliseconds: 150));
+          });
+          expect(probed, isEmpty);
+          for (var i = 0; i < 10; i++) {
+            await pass(const Duration(minutes: 5));
+          }
+          expect(probed, isEmpty);
+          expect(asked, ['jf/parent:one']);
+          expect(await status('one'), DownloadStatus.queued.index);
+
+          signedIn['jf'] = 'jf/parent';
+          profile.value = 'parent';
+          offline.clear();
+          refusal = (_) => StateError('no file');
+          await timers.run(resume);
+          expect(asked, ['jf/parent:one', 'jf/parent:one']);
+        });
+      }
+
+      test('asks nothing on a device without a network', () async {
+        final network = _Network();
+        manager.setOfflineSource(network);
+        await queue('one', owners: ['parent']);
+        refusal = (_) {
+          network.isOffline = true;
+          return TimeoutException('slow');
+        };
+        await timers.run(resume);
+        expect(asked, ['jf/parent:one']);
+        expect(probed, isEmpty);
+      });
+
+      test('keeps a download whose server is hidden while that is asked', () async {
+        await queue('one', owners: ['parent']);
+        final probing = holdProbe = Completer<void>();
+        await timers.run(resume);
+        expect(probed, ['jf/parent']);
+        signedIn.clear();
+        probing.complete();
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+        expect(await status('one'), DownloadStatus.queued.index);
+        expect(await waiting(), ['jf:one']);
+      });
+
+      test('of one download is over when it is pressed, or cancelled and asked for again', () async {
+        health = HealthStatus.online;
+        await queue('one', owners: ['parent']);
+        refusal = (_) => TimeoutException('slow');
+        await timers.run(resume);
+        await timers.run(() => manager.resumeDownload('jf:one', client('jf', 'jf/parent')));
+        await pass(Duration.zero);
+        expect(asked, hasLength(2));
+        await timers.run(() => manager.retryDownload('jf:one', client('jf', 'jf/parent')));
+        await pass(Duration.zero);
+        expect(asked, hasLength(3));
+
+        await manager.cancelDownload('jf:one');
+        await manager.deleteDownload('jf:one');
+        await queue('one', owners: ['parent']);
+        await queueElsewhere('two');
+        signedIn['other'] = 'other/parent';
+        await timers.run(() => manager.retryDownload('other:two', client('other', 'other/parent')));
+        await pass(Duration.zero);
+        expect(asked.skip(3), unorderedEquals(['jf/parent:one', 'other/parent:two']));
       });
 
       for (final (what, press) in [
@@ -1292,18 +1548,18 @@ class _Network extends ChangeNotifier implements OfflineModeSource {
   bool isOffline = false;
 }
 
-/// Holds the timers that wait ten seconds or more until [elapse] says that time
+/// Holds the timers that wait five seconds or more until [elapse] says that time
 /// has passed. Everything shorter, and the database, runs as usual.
 class _HeldTimers {
-  Duration _now = Duration.zero;
+  Duration now = Duration.zero;
   final List<_HeldTimer> _held = [];
 
   Future<void> run(Future<void> Function() body) => runZoned(
     body,
     zoneSpecification: ZoneSpecification(
       createTimer: (self, parent, zone, duration, callback) {
-        if (duration < const Duration(seconds: 10)) return parent.createTimer(zone, duration, callback);
-        final timer = _HeldTimer(_now + duration, callback);
+        if (duration < const Duration(seconds: 5)) return parent.createTimer(zone, duration, callback);
+        final timer = _HeldTimer(now + duration, callback);
         _held.add(timer);
         return timer;
       },
@@ -1313,8 +1569,8 @@ class _HeldTimers {
   int get active => _held.where((timer) => timer.isActive).length;
 
   void elapse(Duration time) {
-    _now += time;
-    for (final timer in _held.where((timer) => timer.isActive && timer.due <= _now).toList()) {
+    now += time;
+    for (final timer in _held.where((timer) => timer.isActive && timer.due <= now).toList()) {
       timer.isActive = false;
       timer.callback();
     }
@@ -1342,10 +1598,10 @@ class _AskedClient extends _ScopedJellyfinClient {
 
   /// Always ends in an error.
   final Future<Never> Function(String id) onResolve;
-  final HealthStatus Function() health;
+  final Future<HealthStatus> Function() health;
 
   @override
-  Future<HealthStatus> checkHealth() async => health();
+  Future<HealthStatus> checkHealth() => health();
 
   @override
   Future<MediaItem?> fetchItem(String id, {bool useCache = true}) async =>
