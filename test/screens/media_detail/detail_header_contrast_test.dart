@@ -313,7 +313,9 @@ void main() {
     );
     final first = tester.getRect(find.ancestor(of: inHeader('2010'), matching: find.byType(Container)).first);
     final row = tester.getRect(find.ancestor(of: inHeader('2010'), matching: find.byType(ClipRect)).first);
-    final second = tester.getRect(find.ancestor(of: inHeader(t.mediaMenu.rate), matching: find.byType(Container)).first);
+    final second = tester.getRect(
+      find.ancestor(of: inHeader(t.mediaMenu.rate), matching: find.byType(Container)).first,
+    );
     expect(second.top, greaterThan(first.bottom));
     expect(second.bottom, lessThanOrEqualTo(row.bottom + 0.01));
     await unpump(tester);
@@ -344,8 +346,9 @@ void main() {
     final bytes = await pixels(tester);
     final y = block.top.floor() - 1;
     int green(int x) => bytes[(y * size.width.toInt() + x) * 4 + 1];
-    final darkest = [for (var x = name.left.ceil(); x < name.right; x++) green(x)].reduce(math.min);
-    expect(darkest, lessThan(green(8) - 2));
+    // Right of the back button, which is dark as well.
+    final darkest = [for (var x = 80; x < name.right; x++) green(x)].reduce(math.min);
+    expect(darkest, lessThan(green(size.width.toInt() - 8) - 2));
     await unpump(tester);
   });
 }
