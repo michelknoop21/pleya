@@ -15,6 +15,7 @@ import '../../automation/automation_ids.dart';
 import '../../automation/automation_node.dart';
 import '../../focus/focusable_button.dart';
 import '../../i18n/strings.g.dart';
+import '../../theme/mono_tokens.dart';
 import '../app_icon.dart';
 
 enum HeroSecondaryAction { moreInfo, addToList }
@@ -91,6 +92,7 @@ class MobileHeroActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tk = tokens(context);
     final primaryLabel = hasProgress && minutesLeft != null
         ? t.discover.minutesLeft(minutes: minutesLeft!)
         : t.common.play;
@@ -104,9 +106,9 @@ class MobileHeroActions extends StatelessWidget {
     );
     final details = OutlinedButton.icon(
       onPressed: onSecondary,
-      icon: AppIcon(secondaryIcon, size: 18, color: Colors.white),
-      label: Text(secondaryLabel, style: const TextStyle(color: Colors.white)),
-      style: OutlinedButton.styleFrom(side: const BorderSide(color: Colors.white54)),
+      icon: AppIcon(secondaryIcon, size: 18, color: tk.onArtwork),
+      label: Text(secondaryLabel, style: TextStyle(color: tk.onArtwork)),
+      style: OutlinedButton.styleFrom(side: BorderSide(color: tk.onArtworkInk(dark: 0.54, light: 0.62))),
     );
     final focus = this.focus;
     // A Row mirrors under RTL, and the arrows follow what is on screen.
