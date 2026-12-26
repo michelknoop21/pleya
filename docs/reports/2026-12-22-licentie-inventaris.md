@@ -4,6 +4,9 @@ Roadmap: E-02. Unified impact: geen. Dit rapport verandert geen licentie en verp
 Het legt herkomst van bestanden vast. Wat dat juridisch betekent is een inschatting, geen
 vastgestelde status en geen juridisch advies; de open vragen onderaan horen bij een jurist.
 
+Aanvulling van 26 december: de pakketten, meegebouwde bibliotheken, lettertypen en beelden, plus een
+checklist voor de publieke release, staan in [Licentiefeiten](2026-12-26-licentiefeiten.md).
+
 ## Aanleiding
 
 Michel wil broncode gesloten kunnen houden (22 december 2026) en vroeg of een ombouw naar Rust
@@ -76,6 +79,7 @@ andere taal geldt doorgaans als afgeleid werk, omdat de herkomst van de code tel
      (MIT). De ontwikkelpakketten zijn MIT of Apache-2.0, op `axe-core` en `@axe-core/playwright`
      na (MPL-2.0, alleen in tests). Gelezen uit het licentieveld van de nieuwste versie in het
      npm-register, niet uit de gepinde versie, en zonder de indirecte pakketten uit `bun.lock`.
+     Op 26 december wel nagelopen, met de gepinde versies.
    - `share_server/pubspec.yaml`: `crypto` (BSD-3-Clause) en `cryptography` (Apache-2.0), volgens
      pub.dev. Indirecte pakketten zijn niet nagelopen.
 
@@ -108,7 +112,10 @@ Inschatting, te toetsen:
    maten, een lijst veldnamen) überhaupt beschermd?
 4. Klopt de aanname dat een vertaling naar een andere taal afgeleid werk blijft, en wat is er nodig
    voor een houdbare clean-room herbouw?
-5. libmpv in de app: LGPL of GPL, afhankelijk van de build, en wat dat betekent op iOS en tvOS.
+5. Pleya is zelf GPL-3.0, als fork van Plezy met code van edde746 en andere bijdragers. Op Apple en
+   Android bevat de app bovendien GPL-builds van mpv en FFmpeg (gelezen in de binaries op 26 december; de
+   andere platforms staan in [Licentiefeiten](2026-12-26-licentiefeiten.md)). Wat betekent dat voor de
+   App Store en TestFlight, en van wie is toestemming nodig?
 
 ## Niet gedaan
 

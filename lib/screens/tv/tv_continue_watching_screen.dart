@@ -15,10 +15,12 @@ import 'package:provider/provider.dart';
 
 import '../../automation/automation_ids.dart';
 import '../../automation/automation_node.dart';
+import '../../focus/lost_focus.dart';
 import '../../i18n/strings.g.dart';
 import '../../media/ids.dart';
 import '../../media/media_server_client.dart';
 import '../../media/unified/unified_media_group.dart';
+import '../../navigation/main_screen_scope.dart';
 import '../../navigation/tv/tv_navigation_coordinator.dart';
 import '../../providers/continue_watching_hidden_provider.dart';
 import '../../providers/multi_server_provider.dart';
@@ -54,6 +56,10 @@ class TvContinueWatchingScreenState extends State<TvContinueWatchingScreen>
   final _hiddenFocus = FocusNode(debugLabel: 'TvContinueWatchingHidden');
   bool _hasHiddenEntry = false;
 
+  /// Per card that left the page: the band it stood in and the cards of that
+  /// band then, which is what "the next card" is measured from.
+  final _goneFrom = <String, (ContinueWatchingSection, List<String>)>{};
+
   @override
   void dispose() {
     _hiddenFocus.dispose();
@@ -68,23 +74,91 @@ class TvContinueWatchingScreenState extends State<TvContinueWatchingScreen>
     _railKeyFor(_sections[index].$1).currentState?.focusColumn(column);
   }
 
-  /// Back from a detail page or the player lands on the band that holds the
-  /// card; the band's own focus memory puts the remote on the card itself.
+  /// Takes over the bands of this build. A band that leaves with the remote on
+  /// it takes the focus with it, so the remote moves to what is nearest.
+  void _layOut(List<(ContinueWatchingSection, List<UnifiedMediaGroup>)> next) {
+    final live = {
+      for (final (_, groups) in next)
+        for (final group in groups) group.groupId,
+    };
+    _goneFrom.removeWhere((id, _) => live.contains(id));
+    String? lost;
+    for (final (section, groups) in _sections) {
+      final ids = [for (final group in groups) group.groupId];
+      for (final id in ids) {
+        if (!live.contains(id)) _goneFrom[id] = (section, ids);
+      }
+      if (next.every((band) => band.$1 != section)) lost ??= _railKeyFor(section).currentState?.cardUnderRemote;
+    }
+    _sections = next;
+    if (lost case final id?) rescueLostFocus(this, () => _focusNear(id));
+  }
+
+  /// [groupId] itself, the card it went into, the next card of its band, the
+  /// nearest band, and with no card left the hidden titles or the navigation.
+  void _focusNear(String groupId) {
+    if (restoreTvFocus(TvFocusRestoreTarget(itemId: groupId))) return;
+    if (_hasHiddenEntry) {
+      _hiddenFocus.requestFocus();
+    } else {
+      MainScreenFocusScope.of(context, listen: false)?.focusSidebar();
+    }
+  }
+
+  bool _focusCard(String groupId) {
+    for (final (section, groups) in _sections) {
+      if (groups.any((g) => g.groupId == groupId)) {
+        return _railKeyFor(section).currentState?.focusItem(groupId) ?? false;
+      }
+    }
+    return false;
+  }
+
+  /// Outward from the place the card had, forward first: the same tie-break as
+  /// the rail's own.
+  bool _focusNeighbourOf(String groupId) {
+    final from = _goneFrom[groupId];
+    if (from == null) return false;
+    final (section, band) = from;
+    final at = band.indexOf(groupId);
+    for (final id in [...band.skip(at + 1), ...band.take(at).toList().reversed]) {
+      if (_focusCard(id)) return true;
+    }
+    final after = _sections.where((s) => s.$1.index > section.index);
+    final before = _sections.where((s) => s.$1.index < section.index).toList().reversed;
+    for (final (near, _) in [...after, ...before]) {
+      if (_railKeyFor(near).currentState?.focusRail() ?? false) return true;
+    }
+    return false;
+  }
+
+  ContinueWatchingSection? _sectionOf(String groupId) =>
+      _sections.where((band) => band.$2.any((g) => g.groupId == groupId)).firstOrNull?.$1;
+
+  /// Opens the player or the menu from [group]. Its card can leave its band
+  /// meanwhile: off the page (watched to the end, hidden), or into another band,
+  /// because watching a title is what files it under Films or Series hervatten.
+  /// The remote follows the title there.
+  Future<void> _openFromCard(UnifiedMediaGroup group, Future<void> Function() open) {
+    final from = _sectionOf(group.groupId);
+    return rescueAfterReturn(
+      this,
+      open: open,
+      gone: () => _sectionOf(group.groupId) != from,
+      move: () => _focusNear(group.groupId),
+    );
+  }
+
+  /// Back from a detail page, the player or the menu lands on the card, or on
+  /// what is nearest when it is gone.
   @override
   bool restoreTvFocus(TvFocusRestoreTarget target) {
-    for (final (section, groups) in _sections) {
-      if (groups.any((g) => g.groupId == target.itemId)) {
-        return _railKeyFor(section).currentState?.focusRail() ?? false;
-      }
-    }
+    if (_focusCard(target.itemId)) return true;
     // The card went into another one while the page was open.
     final successor = context.read<TvHomeProjectionProvider>().continueWatchingSuccessorOf(target.itemId);
-    for (final (section, groups) in _sections) {
-      if (successor != null && groups.any((g) => g.groupId == successor)) {
-        return _railKeyFor(section).currentState?.focusItem(successor) ?? false;
-      }
-    }
+    if (successor != null && _focusCard(successor)) return true;
     // Or it is gone: the page still has cards, and one of them takes the ring.
+    if (_focusNeighbourOf(target.itemId)) return true;
     return _sections.isNotEmpty && (_railKeyFor(_sections.first.$1).currentState?.focusRail() ?? false);
   }
 
@@ -92,7 +166,7 @@ class TvContinueWatchingScreenState extends State<TvContinueWatchingScreen>
   Widget build(BuildContext context) {
     final projection = context.watch<TvHomeProjectionProvider>();
     final groups = projection.continueWatchingAll?.groups ?? const <UnifiedMediaGroup>[];
-    _sections = continueWatchingSections(groups, itemOf: continueWatchingItemOf);
+    _layOut(continueWatchingSections(groups, itemOf: continueWatchingItemOf));
 
     final hiddenCount = context.watch<ContinueWatchingHiddenProvider?>()?.count ?? 0;
     _hasHiddenEntry = hiddenCount > 0;
@@ -204,6 +278,7 @@ class TvContinueWatchingScreenState extends State<TvContinueWatchingScreen>
         isLoadingMore: false,
         onLoadMore: () {},
         nodeDebugLabel: 'TvContinueWatchingCard(${section.name})',
+        onFocusedCardLeft: _focusCard,
         onExitUp: index == 0 ? null : (column) => _focusBand(index - 1, column),
         onExitDown: index == _sections.length - 1
             ? (_hasHiddenEntry ? (_) => _hiddenFocus.requestFocus() : null)
@@ -224,9 +299,18 @@ class TvContinueWatchingScreenState extends State<TvContinueWatchingScreen>
                 width: cell.width,
                 clientFor: _clientFor,
                 focusNode: cell.focusNode,
-                onSelect: () => activateDiscoveryGroup(group, containerId: tvContinueWatchingSurface),
-                onContextMenu: () =>
-                    openDiscoveryContextMenu(group, isInContinueWatching: true, containerId: tvContinueWatchingSurface),
+                onSelect: () => _openFromCard(
+                  group,
+                  () => activateContinueWatchingGroup(group, containerId: tvContinueWatchingSurface),
+                ),
+                onContextMenu: () => _openFromCard(
+                  group,
+                  () => openDiscoveryContextMenu(
+                    group,
+                    isInContinueWatching: true,
+                    containerId: tvContinueWatchingSurface,
+                  ),
+                ),
                 onFocusChange: cell.onFocusChange,
                 onNavigateUp: cell.onNavigateUp,
                 onNavigateDown: cell.onNavigateDown,

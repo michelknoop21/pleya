@@ -34,10 +34,14 @@ const nearlyFinishedRemaining = Duration(minutes: 1);
 /// The concrete item a play starts, and where, when the position lives on
 /// another source than the one that plays.
 class UnifiedPlayTarget {
-  const UnifiedPlayTarget(this.item, {this.carriedResume});
+  const UnifiedPlayTarget(this.item, {this.carriedResume, this.chosenSilent = false});
 
   final MediaItem item;
   final Duration? carriedResume;
+
+  /// The chosen server could have been read and gave no answer about its
+  /// episodes, so [item] is what is left without it.
+  final bool chosenSilent;
 }
 
 class UnifiedTitlePlayback {
@@ -94,6 +98,11 @@ class UnifiedTitlePlayback {
   UnifiedMediaRouteContext? routeFor(MediaItem item) =>
       (item.isSeason || item.isEpisode) && holds(item) ? routeContext : null;
 
+  /// Whether [source] counts next to the one that plays. The chosen source and
+  /// the one of the page always do: not knowing where they are stops no play.
+  bool _counts(UnifiedMediaSource source) =>
+      source.sourceKey == chosenSourceKey || source.sourceKey == routeContext.pageSourceKey || !gate.isInDoubt(source);
+
   /// Reads every source's episode list ahead of a play, so a source that goes
   /// away during it can still be addressed by the queue.
   Future<void> prime() async {
@@ -109,7 +118,9 @@ class UnifiedTitlePlayback {
   UnifiedPlayTarget movieTarget(MediaItem requested) {
     final copies = {
       for (final s in sources)
-        if (s.item.isMovie) s.sourceKey: gate.freshen(s.item),
+        if (s.item.isMovie &&
+            (s.sourceKey == chosenSourceKey || s.sourceKey == requested.globalKey || (gate.isInView(s) && _counts(s))))
+          s.sourceKey: gate.freshen(s.item),
     };
     final chosen = copies[chosenSourceKey];
     if (chosen == null || !copies.containsKey(requested.globalKey)) return UnifiedPlayTarget(requested);
@@ -130,7 +141,12 @@ class UnifiedTitlePlayback {
     // The item on the page is a copy too, also when its list did not answer.
     if (_mayPlayFrom(requested)) copies.putIfAbsent(requested.globalKey, () => gate.freshen(requested));
     final target = copies.values.firstOrNull ?? requested;
-    return UnifiedPlayTarget(target, carriedResume: _carried(copies, target));
+    final chosen = allowed.where((s) => s.sourceKey == chosenSourceKey).firstOrNull;
+    return UnifiedPlayTarget(
+      target,
+      carriedResume: _carried(copies, target),
+      chosenSilent: chosen != null && seriesIdOf(chosen) != null && index.loaded(chosen) == null,
+    );
   }
 
   /// The episode after or before [current]. The queue of the server that plays
@@ -380,7 +396,7 @@ class UnifiedTitlePlayback {
   }
 
   Future<List<UnifiedMediaSource>> _provenTargets(MediaItem item) async {
-    final writable = sources.where(gate.mayWrite).toList();
+    final writable = sources.where(gate.mayWrite).where(_counts).toList();
     if (identityProven) return writable;
     final own = _ownSource(item);
     if (own == null) return const [];
@@ -530,7 +546,8 @@ class UnifiedTitlePlayback {
   /// [requested]: a third server may hold what those hide from this profile.
   Future<List<UnifiedMediaSource>> _sourcesFor(MediaItem? requested) async {
     final restricted = await _restricted();
-    return sources.where(gate.mayRead).where((s) {
+    final own = requested == null ? null : _ownSource(requested);
+    return sources.where(gate.mayRead).where((s) => s == own || _counts(s)).where((s) {
       if (!restricted) return true;
       return s.sourceKey == chosenSourceKey ||
           s.sourceKey == routeContext.pageSourceKey ||

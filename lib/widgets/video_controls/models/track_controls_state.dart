@@ -85,7 +85,7 @@ class TrackControlsState {
   final bool subtitleSearchSupported;
 
   /// Whether this playback can be handed to an Apple TV (A-23): a server item
-  /// that is neither live, downloaded nor a local file.
+  /// that is neither live, downloaded nor a local file. Never on Android TV.
   final bool canHandoff;
 
   /// False while the player opens or reloads a source: until the first frame

@@ -230,11 +230,11 @@ extension _PlexVideoControlsVisibilityMethods on _PlexVideoControlsState {
   }
 
   /// Open the queue strip from a directional down-press on the remote.
-  /// No-op without a queue, so a press on a chapters-only item never flashes
+  /// No-op without a queue or without control, so a press never flashes
   /// the chrome for nothing.
   void _openQueueFromRemotePress() {
     final controls = _desktopControlsKey.currentState;
-    if (controls == null || !controls.hasQueueContent) return;
+    if (controls == null || !controls.canOpenQueue) return;
     // The strip only renders inside visible chrome.
     widget.chromeController.show();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -254,7 +254,8 @@ extension _PlexVideoControlsVisibilityMethods on _PlexVideoControlsState {
   }
 
   /// Hide controls when navigating up from timeline (keyboard mode)
-  /// If skip marker button or Play Next dialog is visible, focus it instead of hiding controls
+  /// If skip marker button, Play Next dialog or (on TV) another corner card is
+  /// visible, focus it instead of hiding controls
   void _hideControlsFromKeyboard() {
     if (widget.playNextFocusNode != null) {
       widget.playNextFocusNode!.requestFocus();
@@ -263,6 +264,14 @@ extension _PlexVideoControlsVisibilityMethods on _PlexVideoControlsState {
 
     if (_isSkipMarkerButtonVisible) {
       _skipMarkerFocusNode.requestFocus();
+      return;
+    }
+
+    // "Still watching?" does not take focus from an open strip, so once the
+    // strip is closed this is the only way to it.
+    final card = widget.cornerCardEntryFocusNode;
+    if (PlatformDetector.isTV() && card != null) {
+      card.requestFocus();
       return;
     }
 

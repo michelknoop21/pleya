@@ -16,7 +16,8 @@ import 'video_filter_manager.dart';
 /// chosen. For exactly that header the coordinator switches
 /// `sub-ass-override` to `force` while the track is selected, and back to the
 /// configured value for every other track. ASS with its own styling never
-/// matches and is left alone.
+/// matches and is left alone. ExoPlayer on Android answers the same property and
+/// obeys the same override for the size, so this is the only place that decides.
 class SubtitleOverrideCoordinator {
   SubtitleOverrideCoordinator({required this.player, required this.configuredOverride, bool? layerScaled})
     : layerScaled = layerScaled ?? VideoFilterManager.platformScalesVideoLayer {
@@ -71,7 +72,8 @@ class SubtitleOverrideCoordinator {
 
   static bool _isAssCodec(String? codec) {
     final c = codec?.toLowerCase();
-    return c == 'ass' || c == 'ssa';
+    // The last one is how ExoPlayer names it.
+    return c == 'ass' || c == 'ssa' || c == 'text/x-ssa';
   }
 
   Future<void> _evaluate() async {

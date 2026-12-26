@@ -65,7 +65,7 @@ Uitgesteld, niet geschrapt: gebruikers aanmaken en API-tokens uitgeven via MCP b
 ## Aanvulling 23 december 2026: de clientproef vervalt
 
 Besluit Michel, 23 december 2026 ("Beide laten vervallen"),
-[DEC-XXX (proeven vervallen)](DECISIONS.md#dec-xxx-proeven-vervallen). De tekst hierboven blijft
+[DEC-227 (proeven vervallen)](DECISIONS.md#dec-xxx-proeven-vervallen). De tekst hierboven blijft
 staan zoals hij op 21 december is besloten; dit vult hem aan.
 
 Michel koos dat de proef met een echte MCP-client niet meer gedaan wordt. Over de sluiting van S16

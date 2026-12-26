@@ -23,6 +23,81 @@ Nothing user-facing since the last published build.
 
 ### New
 
+- **Apple TV shows a short code next to the Plex QR code.** Four characters for `plex.tv/link`, for when scanning is
+  not handy. Before anything is saved, the TV asks "Sign in as" with the name of the account. An expired code has a
+  Try again button.
+- **Pleya asks when a server does not answer.** If it does not know after five seconds where you left off, you can keep
+  waiting or play now. Play now starts from the point this device knows, so a newer point from another device can be
+  lost. The message says so. A server that answers in time starts as before, and a download starts straight away.
+- **Companion Remote opens from My Pleya on iPhone.** The row sits under Watch Together. On iPad the button stays on
+  Home.
+- **The title menu in collections and on person pages on Apple TV.** Hold the select button on a title to open it.
+- **Titles from a Pleya Server show their rating, logo and studio**, in the places where Pleya already shows them for
+  Plex and Jellyfin. This needs a Pleya Server that sends them.
+- **The licences of the video player are in the app.** Open Source Licenses lists mpv, FFmpeg, libass and the other
+  libraries built into this version. Source code in About opens the exact source of the build you are running.
+
+### Improved
+
+- **A short press plays a film from Continue Watching on Apple TV**, from where you stopped, on Home and in the full
+  list. Hold the button and choose More info for its page. Episodes work as before.
+- **Short dashes instead of fixed dots under the featured titles** on iPhone and on iPad held upright. They show when
+  you swipe and are gone two seconds later.
+- **Hiding a library covers more of the app.** The choice of a profile now also counts for Continue Watching, search,
+  favourites, the watchlist, recommendations, Big P, "See all", person pages and related titles. It also counts when
+  Pleya picks between copies of the same title, and for everything Big P looks up. With a library hidden
+  on Jellyfin or Emby, the "Because you watched" rows from that server are not shown.
+- **Profiles with a PIN.** Changing or deleting one, and changing its connections, asks for the PIN first. After one
+  correct entry online, a Plex profile with a PIN also opens without internet. If Plex wants you to sign in again, you
+  can do that from the profile picker.
+- **After you delete the active profile, or sign out of its account, the profile picker opens.**
+- **Reload guide in Live TV is there for the owner of the Plex server.** Everyone else gets Refresh, which loads the
+  channels again. Managing recordings has not changed.
+- **A collection on Apple TV makes room for its titles.** The header folds away once you move into them, so names and
+  years are in view.
+- **Pleya keeps responding while it waits for iCloud** at startup on iPhone, iPad and Mac.
+
+### Fixed
+
+- **The remote no longer gets stuck in the Apple TV player**, for example on Skip Intro next to an open chapter strip,
+  or in Live TV without a buffer.
+- **Moving down in a collection on Apple TV reaches the titles**, and going back returns to the title you opened, also
+  on a person page.
+- **The selection stays put in Continue Watching on Apple TV** when a title leaves the row or moves to another group.
+- **Titles are readable in the light theme** on Home (iPhone, and iPad held upright) and on the detail page of iPad and
+  Mac. The text is dark now, on a lighter part of the picture.
+- **Genre labels on the detail page of iPad and Mac are no longer cut off**, also with larger text.
+- **Adding a Pleya Server works by touch and by mouse.** Continue and Sign In did nothing when tapped. The screen now
+  stays busy until the server has been added.
+- **Recently added series are back on Jellyfin 10.11 and Emby.** Jellyfin showed a single series, and Emby none when a
+  library was hidden.
+- **The library list loads again by itself after a failed first try.** If it keeps failing you see an error with a way
+  to try again, instead of an empty list.
+- **Switching profiles and signing out start clean.** Home and the row on the Apple TV Home Screen fill up again with
+  what the next profile loads. If signing out fails, the screen stays as it was.
+- **Choosing two titles shortly after each other on a slow server opens one player**, with the last title you chose.
+- **Cancelling a recording that fails says so**, instead of saying that scheduling failed.
+- **Source code, Privacy and Plezy in About work on Apple TV.** They show the address with a QR code. A long licence
+  text scrolls with the remote.
+
+### Worth checking
+
+- Apple TV: press a film in Continue Watching once, then hold the button on it and choose More info.
+- Apple TV: open a collection, move down to the titles and hold the button on one.
+- iPhone: swipe through the featured titles on Home, in the light and the dark theme.
+- iPhone: open Companion Remote from My Pleya and control the Apple TV or the Mac.
+- With more than one profile: switch, and see that Home only shows what belongs to the new one.
+
+### Notes
+
+- This build updates the local database of the app. Going back to an older build afterwards has not been tested.
+- Nobody has checked these changes on a real device yet. Please report what looks wrong.
+
+<!-- Everything below stays under Unreleased when a build is cut: it is about Pleya Server or
+     about something that is not switched on in a build. -->
+
+### New
+
 - **Big P can use your Trakt history and watchlist.** With Trakt connected, Big P counts what
   you marked as watched there as seen and can tell you which watchlist titles are in your
   libraries. The code is in the builds from 355 on, but Trakt sign-in is not switched on in any
@@ -35,9 +110,8 @@ Nothing user-facing since the last published build.
 - **Four roles, and one rung of access per library.** The owner and administrators see every
   library. A member sees the libraries they were given. A restricted account is a member with
   three differences: it cannot be given management rights, only an owner or administrator sets
-  its password, and it sees no one but itself in the account list. Adding accounts and setting
-  their libraries runs over the server API for now; `pleya_server/README.md` has the commands.
-  The screen for it comes with the management interface.
+  its password, and it sees no one but itself in the account list. The owner adds accounts and
+  sets their libraries in Pleya Web.
 - **Signing in registers the device, not just the account.** Each device gets its own session,
   which means signing out on a phone that was lost leaves the television logged in. The owner
   can see and end anyone's sessions; everyone else sees and ends their own.

@@ -124,6 +124,15 @@ class _TranslationsAuthSv extends TranslationsAuthEn {
 	@override String get authenticationTimeout => 'Inloggningen slutfördes inte. Försök igen.';
 	@override String get usingJellyfinInstead => 'Använder du en Jellyfin-server? Anslut till Jellyfin i stället';
 	@override String get scanQRToSignIn => 'Skanna QR-koden för att logga in';
+	@override String plexLinkInstructions({required Object url}) => 'Eller gå till ${url} och ange den här koden:';
+	@override String get preparingCode => 'Hämtar kod…';
+	@override String get checkingAccount => 'Kontrollerar konto…';
+	@override String get signingIn => 'Loggar in…';
+	@override String confirmAccountTitle({required Object name}) => 'Logga in som ${name}?';
+	@override String get confirmAccountHint => 'Känner du inte igen kontot? Välj Annat konto.';
+	@override String get confirmAccountContinue => 'Fortsätt';
+	@override String get otherAccount => 'Annat konto';
+	@override String get accountCheckFailed => 'Kontot kunde inte kontrolleras. Du är inte inloggad. Försök igen.';
 	@override String get waitingForAuth => 'Väntar på autentisering...\nLogga in från din webbläsare.';
 	@override String get useBrowser => 'Använd webbläsare';
 	@override String get or => 'eller';
@@ -963,6 +972,12 @@ class _TranslationsNoticesSv extends TranslationsNoticesEn {
 	final TranslationsSv _root; // ignore: unused_field
 
 	// Translations
+	@override String get serverSilentTitle => 'Servern svarar inte än';
+	@override String get serverSilentWaitingTitle => 'Väntar på servern';
+	@override String get serverSilentFromStartBody => 'Den valda servern svarar inte än. Med Spela nu kan Pleya använda en annan server.';
+	@override String get serverSilentBody => 'Pleya vet inte än var du slutade. Med Spela nu kan du förlora en nyare position från en annan enhet.';
+	@override String get serverSilentKeepWaiting => 'Fortsätt vänta';
+	@override String get serverSilentPlayNow => 'Spela nu';
 	@override String get playbackFileUnavailableTitle => 'Filen är inte tillgänglig';
 	@override String get playbackFileUnavailableBody => 'Servern kan inte nå videofilen. Kontrollera att enheten eller mappen den ligger i fortfarande är ansluten.';
 }
@@ -1686,7 +1701,7 @@ class _TranslationsAddServerSv extends TranslationsAddServerEn {
 	@override String get signInFailed => 'Inloggning misslyckades';
 	@override String get quickConnectFailed => 'Quick Connect misslyckades';
 	@override String get addPlexTitle => 'Logga in med Plex';
-	@override String get pinExpired => 'PIN-koden gick ut innan inloggning. Försök igen.';
+	@override String get pinExpired => 'Koden gick ut innan inloggning. Försök igen.';
 	@override String get duplicatePlexAccount => 'Redan inloggad på Plex. Logga ut för att byta konto.';
 	@override String get failedToRegisterAccount => 'Kunde inte registrera kontot';
 	@override String get enterJellyfinUrlError => 'Ange URL till din Jellyfin-server';
@@ -2423,6 +2438,15 @@ extension on TranslationsSv {
 			'auth.authenticationTimeout' => 'Inloggningen slutfördes inte. Försök igen.',
 			'auth.usingJellyfinInstead' => 'Använder du en Jellyfin-server? Anslut till Jellyfin i stället',
 			'auth.scanQRToSignIn' => 'Skanna QR-koden för att logga in',
+			'auth.plexLinkInstructions' => ({required Object url}) => 'Eller gå till ${url} och ange den här koden:',
+			'auth.preparingCode' => 'Hämtar kod…',
+			'auth.checkingAccount' => 'Kontrollerar konto…',
+			'auth.signingIn' => 'Loggar in…',
+			'auth.confirmAccountTitle' => ({required Object name}) => 'Logga in som ${name}?',
+			'auth.confirmAccountHint' => 'Känner du inte igen kontot? Välj Annat konto.',
+			'auth.confirmAccountContinue' => 'Fortsätt',
+			'auth.otherAccount' => 'Annat konto',
+			'auth.accountCheckFailed' => 'Kontot kunde inte kontrolleras. Du är inte inloggad. Försök igen.',
 			'auth.waitingForAuth' => 'Väntar på autentisering...\nLogga in från din webbläsare.',
 			'auth.useBrowser' => 'Använd webbläsare',
 			'auth.or' => 'eller',
@@ -2918,6 +2942,8 @@ extension on TranslationsSv {
 			'messages.markedAsUnwatchedOffline' => 'Markerad som osedd (synkroniseras när online)',
 			'messages.autoRemovedWatchedDownload' => ({required Object title}) => 'Automatiskt borttagen: ${title}',
 			'messages.removedFromContinueWatching' => 'Borttagen från Fortsätt titta',
+			_ => null,
+		} ?? switch (path) {
 			'messages.errorLoading' => 'Fel',
 			'messages.fileInfoNotAvailable' => 'Filinformation inte tillgänglig',
 			'messages.errorLoadingFileInfo' => 'Fel vid laddning av filinformation',
@@ -2927,8 +2953,6 @@ extension on TranslationsSv {
 			'messages.noProfilesAvailable' => 'Inga profiler tillgängliga',
 			'messages.contactAdminForProfiles' => 'Kontakta din serveradministratör för att lägga till profiler',
 			'messages.unableToDetermineLibrarySection' => 'Kan inte avgöra biblioteksavdelningen för detta objekt',
-			_ => null,
-		} ?? switch (path) {
 			'messages.logsCleared' => 'Loggar rensade',
 			'messages.logsCopied' => 'Loggar kopierade till urklipp',
 			'messages.noLogsAvailable' => 'Inga loggar tillgängliga',
@@ -3092,6 +3116,12 @@ extension on TranslationsSv {
 			'errors.failedToSwitchProfile' => ({required Object displayName}) => 'Misslyckades att byta till ${displayName}',
 			'errors.failedToDeleteProfile' => ({required Object displayName}) => 'Misslyckades att ta bort ${displayName}',
 			'errors.failedToRate' => 'Det gick inte att uppdatera betyget',
+			'notices.serverSilentTitle' => 'Servern svarar inte än',
+			'notices.serverSilentWaitingTitle' => 'Väntar på servern',
+			'notices.serverSilentFromStartBody' => 'Den valda servern svarar inte än. Med Spela nu kan Pleya använda en annan server.',
+			'notices.serverSilentBody' => 'Pleya vet inte än var du slutade. Med Spela nu kan du förlora en nyare position från en annan enhet.',
+			'notices.serverSilentKeepWaiting' => 'Fortsätt vänta',
+			'notices.serverSilentPlayNow' => 'Spela nu',
 			'notices.playbackFileUnavailableTitle' => 'Filen är inte tillgänglig',
 			'notices.playbackFileUnavailableBody' => 'Servern kan inte nå videofilen. Kontrollera att enheten eller mappen den ligger i fortfarande är ansluten.',
 			'libraries.title' => 'Bibliotek',
@@ -3426,6 +3456,8 @@ extension on TranslationsSv {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => 'Server: ${server} • ${status}',
 			'downloads.syncRuleAvailable' => 'Tillgänglig',
 			'downloads.syncRuleOffline' => 'Offline',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleSignInRequired' => 'Inloggning krävs',
 			'downloads.syncRuleNotAvailableForProfile' => 'Inte tillgänglig för aktuell profil',
 			'downloads.syncRuleUnknownServer' => 'Okänd server',
@@ -3441,8 +3473,6 @@ extension on TranslationsSv {
 			'shaders.mode' => 'Läge',
 			'shaders.importShader' => 'Importera shader',
 			'shaders.customShaderDescription' => 'Anpassad GLSL-shader',
-			_ => null,
-		} ?? switch (path) {
 			'shaders.shaderImported' => 'Shader importerad',
 			'shaders.shaderImportFailed' => 'Kunde inte importera shader',
 			'shaders.deleteShader' => 'Ta bort shader',
@@ -3719,7 +3749,7 @@ extension on TranslationsSv {
 			'addServer.signInFailed' => 'Inloggning misslyckades',
 			'addServer.quickConnectFailed' => 'Quick Connect misslyckades',
 			'addServer.addPlexTitle' => 'Logga in med Plex',
-			'addServer.pinExpired' => 'PIN-koden gick ut innan inloggning. Försök igen.',
+			'addServer.pinExpired' => 'Koden gick ut innan inloggning. Försök igen.',
 			'addServer.duplicatePlexAccount' => 'Redan inloggad på Plex. Logga ut för att byta konto.',
 			'addServer.failedToRegisterAccount' => 'Kunde inte registrera kontot',
 			'addServer.enterJellyfinUrlError' => 'Ange URL till din Jellyfin-server',
@@ -3940,6 +3970,8 @@ extension on TranslationsSv {
 			'settingsStudio.addPleyaServer' => 'Lägg till Pleya Server',
 			'settingsStudio.tvFooterHint' => 'Meny: tillbaka · Välj: öppna eller växla',
 			'settingsStudio.video' => 'Video',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.controls' => 'Styrning',
 			'settingsStudio.diagnostics' => 'Diagnostik',
 			'settingsStudio.activeProfile' => 'Aktiv profil',

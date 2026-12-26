@@ -20,6 +20,7 @@ import 'package:pleya/providers/hidden_libraries_provider.dart';
 import 'package:pleya/providers/multi_server_provider.dart';
 import 'package:pleya/services/data_aggregation_service.dart';
 import 'package:pleya/services/multi_server_manager.dart';
+import 'package:pleya/services/recommendations/recommendation_service.dart';
 import 'package:pleya/services/storage_service.dart';
 import 'package:provider/provider.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -31,6 +32,13 @@ import '../test_helpers/prefs.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('the rows wait for the choice of libraries to be read', () {
+    // In this session the storage is at hand and the keys are read at once, so
+    // only the source tells the waiting variant from the other one.
+    final session = File('lib/navigation/profile_session_screen.dart').readAsStringSync();
+    expect(session, contains('hiddenLibraryKeys: context.read<HiddenLibrariesProvider>().loadedHiddenLibraryKeys,'));
+  });
 
   setUp(() {
     resetSharedPreferencesForTest();
@@ -140,6 +148,14 @@ void main() {
     await ownerHidden.ensureInitialized();
     expect(ownerHidden.profileId, owner.id);
     expect(ownerHidden.hiddenLibraryKeys, {'srv:owner'});
+    Future<Set<String>> hiddenFromRows() async {
+      final service = tester.element(find.byType(_ProfileProbeShell)).read<RecommendationService>();
+      return (await service.libraryFilter(const [])).hiddenKeys;
+    }
+
+    expect(await hiddenFromRows(), {'srv:owner'});
+    expect(ownerDiscover.snapshots?.profileId, owner.id);
+    expect(ownerDiscover.isCurrentProfile!(), isTrue);
 
     await tester.tap(find.byKey(const ValueKey('push-profile-route')));
     await tester.pumpAndSettle();
@@ -167,6 +183,9 @@ void main() {
     await hiddenProviders.last.ensureInitialized();
     expect(hiddenProviders.last.profileId, kids.id);
     expect(hiddenProviders.last.hiddenLibraryKeys, {'srv:kids'});
+    expect(await hiddenFromRows(), {'srv:kids'});
+    expect(discoverProviders.last.snapshots?.profileId, kids.id);
+    expect(ownerDiscover.isCurrentProfile!(), isFalse);
     expect(profileNavigationRegistry.navigator, isNot(same(ownerNavigator)));
   });
 }

@@ -691,6 +691,22 @@ void main() {
       expect(driverLogOf(result), contains('the app did not answer for'));
     });
 
+    test('a call that ran into the client deadline outside a wait is diagnosed before the app is terminated', () async {
+      final driver = DiagnosingDriver();
+      driver.onPress = (_, _) => throw const VerifyClientTimeoutException(
+        method: 'POST',
+        path: '/v1/connections/seed',
+        timeout: Duration(seconds: 10),
+      );
+      final result = await run(driver, '  - press: {key: down}\n');
+
+      expect(result.passed, isFalse);
+      expect(result.failureMessage, contains('/v1/connections/seed did not answer within'));
+      expect(driver.diagnoses, 1);
+      expect(diagnosisFile(result).existsSync(), isTrue);
+      expect(driverLogOf(result), contains('(press, line 4)'));
+    });
+
     test('an ordinary mismatch is not diagnosed', () async {
       final driver = DiagnosingDriver(readyScreens: const {}, failWaitUntil: true);
       final result = await run(driver, '  - wait_until: {id: screen.main, timeout: 300}\n');

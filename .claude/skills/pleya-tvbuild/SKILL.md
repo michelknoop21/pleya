@@ -1,9 +1,16 @@
 ---
 name: pleya-tvbuild
-description: Zet een tvOS Release-build van een gekozen SHA rechtstreeks op de gepairde Apple TV, buiten App Store Connect om. Gebruik bij "/pleya-tvbuild", "zet deze branch op mijn Apple TV", "private tvOS-build", of wanneer een TV-wijziging op echte hardware bewezen moet worden.
+description: Buiten gebruik sinds 24 december 2026. Niet gebruiken. Toestelbuilds gaan alleen nog via TestFlight (docs/DECISIONS.md, DEC-229, anker dec-xxx-altijd-testflight-en-ronde-zonder-michel). Dit bestand blijft alleen als naslag over de vervallen private tvOS-build.
 ---
 
 # /pleya-tvbuild
+
+> **Buiten gebruik sinds 24 december 2026.** Michel besloot: "geen prive build meer altijd
+> testflight" (`docs/DECISIONS.md`, DEC-229, anker `dec-xxx-altijd-testflight-en-ronde-zonder-michel`). Voer
+> deze skill niet uit en zet niets rechtstreeks op de Apple TV. Een toestelrun gaat via een
+> TestFlight-build: `scripts/testflight_release.sh beta platforms:<lijst>`, zie `docs/TESTFLIGHT.md`
+> en `docs/agents/build-and-brand.md`. Wat hieronder staat is naslag over de vervallen route en geen
+> opdracht.
 
 Een tvOS Release-build op de Apple TV zetten zonder App Store Connect aan te raken. Geen
 upload, geen wachtrij, en niets dat bij een andere tester kan belanden.

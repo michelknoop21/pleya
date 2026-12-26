@@ -128,8 +128,8 @@ Deze staan niet in de oorspronkelijke planformulering maar zijn bindend:
 
 ### 1.2 Bestaand werk dat hergebruikt wordt, niet gedupliceerd
 
-- `MediaServerClient.findByIdentity(MediaIdentity) → MediaItem?` — de zuster van de
-  `findAllByIdentity` uit hoofdstuk 12.8. `null` = niet hier, **throws** = kon niet kijken.
+- `MediaServerClient.findAllByIdentity(MediaIdentity)` uit hoofdstuk 12.8. Leeg = niet hier,
+  **throws** = kon niet kijken. De oudere zuster `findByIdentity` is weg: niets gebruikte haar nog.
 - `lib/services/watchlist/watchlist_availability_resolver.dart` — de coveragesemantiek is al af:
   `coverageComplete`, `maxConcurrent = 4`, positieve TTL 7 dagen, negatieve TTL 6 uur en **alleen
   gecachet bij volledige coverage**. Hoofdstukken 2, 12.8 en 20 delegeren hierop.
@@ -326,6 +326,9 @@ een destructive action ontvangt. Alle rangordes krijgen een deterministic tie-br
 preferred source → online state → metadata completeness → artwork completeness
 → quality information → server name → server id → item id
 ```
+
+Het publiekscijfer en het titellogo van Pleya Server tellen in deze volledigheid niet mee: die kwamen er
+pas met C-08 bij en mogen geen andere server tot bron maken.
 
 ---
 
@@ -888,7 +891,7 @@ Dit voorkomt duizenden losse metadatarequests bij een grote catalogus.
 
 Verder kijken wijkt hiervan af: komt een soort (film, serie, seizoen, aflevering) van meer dan één
 server, dan worden de nummers van al die items opgezocht, ook als de titels verschillen. Een
-sessiecache en een tijdgrens houden dat betaalbaar (DEC-XXX, De titel beslist in de gedeelde
+sessiecache en een tijdgrens houden dat betaalbaar (DEC-224, De titel beslist in de gedeelde
 identiteitsketen niet meer of twee kopieën vergeleken worden).
 
 ### 11.3 Identity tokens
@@ -970,7 +973,7 @@ afleveringen met ver uiteenlopende datums komen niet op één kaart, tenzij bewe
 Ook binnen een gelijk seizoen kan één nummer twee afleveringen zijn. `matchEpisodes` vergelijkt daarom
 de nummers van de aflevering zelf en dan de datums, en `SourceEpisodes.match` ziet in de lijsten of een
 aflevering daar onder een ander nummer staat. Is het een andere, dan doet die bron voor die aflevering
-niet mee; is er geen bewijs, dan geldt het nummer. Zie DEC-XXX (Een aflevering koppelt op haar eigen
+niet mee; is er geen bewijs, dan geldt het nummer. Zie DEC-220 (Een aflevering koppelt op haar eigen
 bewijs, het nummer is de terugval).
 
 ### 11.9 Stable group IDs
@@ -1056,8 +1059,7 @@ uitgebreid met:
 Future<List<MediaItem>> findAllByIdentity(MediaIdentity identity);
 ```
 
-Standaardimplementatie kan de bestaande single-matchfunctie (`findByIdentity`) wrappen. Plex en
-Jellyfin krijgen een echte all-matchoverride. Pleya Server, local en share hoeven geen
+Plex en Jellyfin krijgen een echte all-matchzoekvraag. Pleya Server, local en share hoeven geen
 protocolwijziging te krijgen. Backends zonder sterke identity-capability geven leeg of alleen reeds
 bekende bronnen terug. Resultaten worden gecachet. Negatieve resultaten worden alleen gecachet bij
 volledige coverage. Ambigue kandidaten tellen niet als gevonden bron.
@@ -1114,7 +1116,7 @@ Op een kopie kijkt niemand, dus een rij gebruikt nooit de start en stop van een 
 | Pleya Server zonder die vlag | Niet: elke weg voor een positie telt als kijkbeurt, dus de rij eindigt zonder verzoek | `mark_watched`, niet vlak na een schrijfactie | Geen rij in `play_history`. Een gekeken kopie blijft zoals hij is |
 
 Jellyfin vóór 10.9 kent de route niet: die rij eindigt op een 404. Op Pleya Server is een kopie geen
-kijkactie (voorstel DEC-206, kopie zonder kijkactie, in afwachting van Michels besluit). Met
+kijkactie (DEC-206, kopie zonder kijkactie). Met
 `capabilities.watch_state_copy` gaat er één melding met `copy: true`, en die verwerft niets. Zo'n
 server kent per titel één schrijver (DEC-049) en wijst een kopie af zolang een kijksessie de titel
 vasthoudt. Een positie vervalt dan, want die sessie is nieuwer. Een afgekeken stand blijft in de rij:
@@ -2424,12 +2426,12 @@ bundel- en repositoryhardening is en geen resterend productgedrag.
   worden nergens getekend: `pleya_lettering.png` (~0,7 MB) en `pleya_mark.png` (~1,3 MB) zijn
   generatorinvoer, en `pleya_wordmark.png` (~0,6 MB) bestaat voor consumenten buiten de app, zoals de
   site. Samen zo'n 2,6 MB die op iedere target meereist zonder ooit gelezen te worden.
-  [DEC-076](../DECISIONS.md#dec-076) benoemt dat voor de mark al en laat het bewust staan.
+  [DEC-076](DECISIONS.md#dec-076) benoemt dat voor de mark al en laat het bewust staan.
   Bij het oppakken: de broninvoer uit de runtime-assetboom halen (bijvoorbeeld naar
   `tools/branding/sources/`), de generator meeverhuizen, en **bewijzen** dat de gebouwde bundel ze
   niet meer bevat. Voorwaarde: geen enkele visuele uitvoer verandert — de gegenereerde assets blijven
   pixel voor pixel gelijk, wat met `gen_brand_assets.py` te controleren is omdat die alleen schrijft
-  als de tekening verandert ([DEC-079](../DECISIONS.md#dec-079)).
+  als de tekening verandert ([DEC-079](DECISIONS.md#dec-079)).
 
 ---
 

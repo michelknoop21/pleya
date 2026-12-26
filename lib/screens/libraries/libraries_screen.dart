@@ -138,7 +138,7 @@ class _LibrariesScreenState extends State<LibrariesScreen>
   /// had never lost ownership. A counter only ever moves forward.
   int _loadGeneration = 0;
 
-  /// The provider [_reconcileSelection] is subscribed to. Held so the listener
+  /// The provider [_onLibrariesChanged] is subscribed to. Held so the listener
   /// can be moved when the ancestor provider is swapped (profile switch) and
   /// removed on dispose.
   LibrariesProvider? _librariesProvider;
@@ -167,6 +167,13 @@ class _LibrariesScreenState extends State<LibrariesScreen>
 
   @override
   List<FocusNode> get tabChipFocusNodes => _tabFocusNodes;
+
+  /// The retry button of the failed-load state, the only thing below the action
+  /// bar while there is no library.
+  final FocusNode _retryNode = FocusNode(debugLabel: 'libraries_retry');
+
+  /// Set while a load replaces the retry button that had the focus.
+  bool _retryHadFocus = false;
 
   // App bar action bar
   final _actionBarKey = GlobalKey<FocusableActionBarState>();
@@ -226,11 +233,59 @@ class _LibrariesScreenState extends State<LibrariesScreen>
     // [_buildContent]: that watch sits inside a `SettingValueBuilder`, whose
     // builder runs against a descendant element, so the dependency never
     // reaches this State and `didChangeDependencies` never fires on a library
-    // change. The explicit listener is what makes [_reconcileSelection] run.
+    // change. The explicit listener is what makes [_onLibrariesChanged] run.
     final librariesProvider = context.read<LibrariesProvider>();
     if (identical(librariesProvider, _librariesProvider)) return;
-    _librariesProvider?.removeListener(_reconcileSelection);
-    _librariesProvider = librariesProvider..addListener(_reconcileSelection);
+    _librariesProvider?.removeListener(_onLibrariesChanged);
+    _librariesProvider = librariesProvider..addListener(_onLibrariesChanged);
+  }
+
+  void _onLibrariesChanged() {
+    _keepRetryFocus();
+    unawaited(_reconcileSelection());
+  }
+
+  /// A retry swaps the button for a spinner and drops the focus with it. When
+  /// it fails again the button gets it back, unless the viewer moved on.
+  void _keepRetryFocus() {
+    if (!mounted) return;
+    final libraries = context.read<LibrariesProvider>();
+    if (libraries.isLoading) {
+      _retryHadFocus = _retryHadFocus || _retryNode.hasFocus;
+      return;
+    }
+    if (!_retryHadFocus) return;
+    _retryHadFocus = false;
+    if (libraries.errorMessage == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      // Flutter hands a dropped focus to the scope, or to the stop before it.
+      final dropped =
+          FocusManager.instance.primaryFocus is FocusScopeNode ||
+          (_actionBarKey.currentState?.getFocusNode(0)?.hasFocus ?? false);
+      if (dropped) _focusRetry();
+    });
+  }
+
+  /// Whether the failed-load state is on screen and took the focus.
+  bool _focusRetry() {
+    if (!(_retryNode.context?.mounted ?? false)) return false;
+    _retryNode.requestFocus();
+    return true;
+  }
+
+  void _focusBelowActionBar() {
+    if (!_focusRetry()) _focusCurrentTab();
+  }
+
+  /// LEFT from the first action: the last tab, or the sidebar while there is
+  /// no library and so no tab.
+  void _focusLeftOfActionBar() {
+    if (_selectedLibraryGlobalKey == null) {
+      onTabBarBack();
+    } else {
+      getTabChipFocusNode(_visibleTabs.length - 1).requestFocus();
+    }
   }
 
   /// Which library this screen should be showing, given the libraries that
@@ -461,13 +516,17 @@ class _LibrariesScreenState extends State<LibrariesScreen>
   /// once the screen is actually shown.
   @override
   void focusActiveTabIfReady() {
-    if (_selectedLibraryGlobalKey == null) return;
+    if (_selectedLibraryGlobalKey == null) {
+      if (InputModeTracker.isKeyboardMode(context)) _focusRetry();
+      return;
+    }
     _focusCurrentTab();
   }
 
   @override
   void dispose() {
-    _librariesProvider?.removeListener(_reconcileSelection);
+    _librariesProvider?.removeListener(_onLibrariesChanged);
+    _retryNode.dispose();
     _outerScrollController.dispose();
     _headerInfo.dispose();
     _libraryChooserNodes.dispose();
@@ -669,8 +728,13 @@ class _LibrariesScreenState extends State<LibrariesScreen>
     _initializeWithLibraries();
   }
 
-  // Refresh every loaded tab for the selected library.
+  // Refresh every loaded tab for the selected library. Without one there is no
+  // tab to refresh, and what is missing is the list of libraries itself.
   void _refreshSelectedLibraryTabs() {
+    if (_selectedLibraryGlobalKey == null) {
+      unawaited(context.read<LibrariesProvider>().refresh());
+      return;
+    }
     for (var i = 0; i < _visibleTabs.length; i++) {
       final Object? tabState = _getTabState(i);
       if (tabState is Refreshable) {
@@ -1318,6 +1382,7 @@ class _LibrariesScreenState extends State<LibrariesScreen>
     final librariesProvider = context.watch<LibrariesProvider>();
     final allLibraries = librariesProvider.libraries;
     final isLoadingLibraries = librariesProvider.isLoading;
+    final errorMessage = _errorMessage ?? librariesProvider.errorMessage;
 
     // Watch for hidden libraries changes to trigger rebuild
     final hiddenLibrariesProvider = context.watch<HiddenLibrariesProvider>();
@@ -1391,8 +1456,8 @@ class _LibrariesScreenState extends State<LibrariesScreen>
       actions: [
         FocusableActionBar(
           key: _actionBarKey,
-          onNavigateLeft: () => getTabChipFocusNode(_visibleTabs.length - 1).requestFocus(),
-          onNavigateDown: _focusCurrentTab,
+          onNavigateLeft: _focusLeftOfActionBar,
+          onNavigateDown: _focusBelowActionBar,
           actions: appBarActions(),
         ),
       ],
@@ -1440,8 +1505,8 @@ class _LibrariesScreenState extends State<LibrariesScreen>
               actions: [
                 FocusableActionBar(
                   key: _actionBarKey,
-                  onNavigateLeft: () => getTabChipFocusNode(_visibleTabs.length - 1).requestFocus(),
-                  onNavigateDown: _focusCurrentTab,
+                  onNavigateLeft: _focusLeftOfActionBar,
+                  onNavigateDown: _focusBelowActionBar,
                   actions: appBarActions(),
                 ),
               ],
@@ -1455,15 +1520,19 @@ class _LibrariesScreenState extends State<LibrariesScreen>
     Widget body;
     if (isLoadingLibraries) {
       body = buildSimpleScroll(body: const Center(child: CircularProgressIndicator()));
-    } else if (_errorMessage != null && visibleLibraries.isEmpty && selectedLibrary == null) {
+    } else if (errorMessage != null && visibleLibraries.isEmpty && selectedLibrary == null) {
       body = buildSimpleScroll(
         body: ErrorStateWidget(
-          message: _errorMessage!,
+          message: errorMessage,
           icon: Symbols.error_outline_rounded,
           onRetry: () {
             final librariesProvider = context.read<LibrariesProvider>();
             librariesProvider.refresh();
           },
+          retryLabel: t.common.retry,
+          retryFocusNode: _retryNode,
+          onRetryNavigateUp: widget.phoneLook ? null : () => _actionBarKey.currentState?.requestFocusOnFirst(),
+          onRetryNavigateLeft: onTabBarBack,
         ),
       );
     } else if (visibleLibraries.isEmpty && selectedLibrary == null) {

@@ -2,6 +2,8 @@
 /// the same projected list, sectioned the same way, on iPhone, desktop and TV.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,11 +16,13 @@ import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
 import 'package:pleya/media/media_server_client.dart';
 import 'package:pleya/media/server_capabilities.dart';
+import 'package:pleya/navigation/main_screen_scope.dart';
 import 'package:pleya/navigation/tv/tv_content_route_registry.dart';
 import 'package:pleya/navigation/tv/tv_navigation_coordinator.dart';
 import 'package:pleya/profiles/active_profile_provider.dart';
 import 'package:pleya/providers/continue_watching_hidden_provider.dart';
 import 'package:pleya/providers/discover_provider.dart';
+import 'package:pleya/providers/download_provider.dart';
 import 'package:pleya/providers/hidden_libraries_provider.dart';
 import 'package:pleya/providers/home_layout_provider.dart';
 import 'package:pleya/providers/libraries_provider.dart';
@@ -28,11 +32,15 @@ import 'package:pleya/screens/home/mobile_continue_watching_screen.dart';
 import 'package:pleya/screens/hub_detail_screen.dart';
 import 'package:pleya/screens/media_detail_screen.dart';
 import 'package:pleya/screens/tv/tv_continue_watching_screen.dart';
+import 'package:pleya/screens/video_player_screen.dart';
 import 'package:pleya/services/data_aggregation_service.dart';
 import 'package:pleya/services/multi_server_manager.dart';
+import 'package:pleya/services/offline_watch_sync_service.dart';
 import 'package:pleya/services/settings_service.dart';
 import 'package:pleya/theme/mono_theme.dart';
 import 'package:pleya/utils/external_ids.dart';
+import 'package:pleya/utils/platform_detector.dart';
+import 'package:pleya/utils/video_player_navigation.dart';
 import 'package:pleya/widgets/media_markers.dart';
 import 'package:pleya/widgets/tv/tv_catalog_card.dart';
 import 'package:pleya/widgets/tv/tv_continue_watching_card.dart';
@@ -170,6 +178,9 @@ class _FakeClient implements MediaServerClient {
   Future<ExternalIds> fetchExternalIds(String itemId) async => const ExternalIds();
 
   @override
+  Future<MediaItem?> fetchItem(String id) async => null;
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
@@ -181,6 +192,32 @@ class _NoActiveProfile extends ChangeNotifier implements ActiveProfileProvider {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
+
+class _NoDownloads extends ChangeNotifier implements DownloadProvider {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _NoOfflineSync extends ChangeNotifier implements OfflineWatchSyncService {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Records every player route and drops it again, because a mounted one starts
+/// mpv; with a stand-in for the player it stays.
+class _PlayerSpy extends NavigatorObserver {
+  final pushed = <Route<dynamic>>[];
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (route.settings.name != kVideoPlayerRouteName) return;
+    pushed.add(route);
+    if (debugVideoPlayerStandIn == null) scheduleMicrotask(() => route.navigator?.removeRoute(route));
+  }
+}
+
+bool Function(Widget) _isCardOf(String itemId) =>
+    (widget) => widget is TvContinueWatchingCard && widget.group.representativeSource.item.id == itemId;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -236,6 +273,7 @@ void main() {
     Widget screen, {
     Size size = const Size(393, 852),
     ActiveProfileProvider? profile,
+    List<NavigatorObserver> observers = const [],
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
@@ -249,8 +287,10 @@ void main() {
           ChangeNotifierProvider<TvHomeProjectionProvider>.value(value: homeProjection),
           ChangeNotifierProvider<ContinueWatchingHiddenProvider>.value(value: hidden),
           if (profile != null) ChangeNotifierProvider<ActiveProfileProvider>.value(value: profile),
+          ChangeNotifierProvider<DownloadProvider>(create: (_) => _NoDownloads()),
+          ChangeNotifierProvider<OfflineWatchSyncService>(create: (_) => _NoOfflineSync()),
         ],
-        child: MaterialApp(theme: monoTheme(dark: true), home: screen),
+        child: MaterialApp(theme: monoTheme(dark: true), navigatorObservers: observers, home: screen),
       ),
     );
     await tester.pump();
@@ -350,7 +390,7 @@ void main() {
     expect(second.focusNode!.hasFocus, isTrue, reason: 'DOWN off Series hervatten lands on Films hervatten');
   });
 
-  testWidgets('TV: Back finds a card that went into another one, and the first card when it is gone', (tester) async {
+  testWidgets('TV: Back finds a card that went into another one, and the nearest band when it is gone', (tester) async {
     await pump(tester, const Scaffold(body: TvContinueWatchingScreen()), size: const Size(1038, 584));
     final aggregation = multiServer.aggregationService as _FakeAggregationService;
     String idOf(String itemId) =>
@@ -378,65 +418,292 @@ void main() {
     expect(node(1).hasFocus, isTrue, reason: 'the card it went into, in its own band');
     expect(screen.restoreTvFocus(TvFocusRestoreTarget(itemId: gone)), isTrue);
     await tester.pumpAndSettle();
-    expect(node(0).hasFocus, isTrue);
+    expect(node(1).hasFocus, isTrue, reason: 'Eerder begonnen is gone, the band above it is the nearest');
   });
 
-  testWidgets('TV: More info opens the title, a short Select on a film does not start playing', (tester) async {
-    final opened = <TvNestedRoute>[];
-    Future<Object?> capture(TvNestedRoute route) async {
-      opened.add(route);
-      return null;
-    }
+  for (final appleTv in [true, false]) {
+    testWidgets(
+      '${appleTv ? 'Apple TV' : 'Android TV'}: More info opens the title, a short Select on a film starts playing',
+      (tester) async {
+        TvDetectionService.debugSetAppleTVOverride(appleTv);
+        TvDetectionService.debugSetTVOverride(true);
+        addTearDown(() {
+          TvDetectionService.debugSetAppleTVOverride(null);
+          TvDetectionService.debugSetTVOverride(null);
+        });
+        final players = _PlayerSpy();
+        final opened = <TvNestedRoute>[];
+        Future<Object?> capture(TvNestedRoute route) async {
+          opened.add(route);
+          return null;
+        }
 
-    tvContentRouteRegistry.attach(capture);
-    addTearDown(() => tvContentRouteRegistry.detach(capture));
-    addTearDown(SelectKeyUpSuppressor.clearSuppression);
-    final profile = _NoActiveProfile();
-    addTearDown(profile.dispose);
-    await pump(
-      tester,
-      const Scaffold(body: TvContinueWatchingScreen()),
-      size: const Size(1038, 584),
-      profile: profile,
+        tvContentRouteRegistry.attach(capture);
+        addTearDown(() => tvContentRouteRegistry.detach(capture));
+        addTearDown(SelectKeyUpSuppressor.clearSuppression);
+        final profile = _NoActiveProfile();
+        addTearDown(profile.dispose);
+        await pump(
+          tester,
+          const Scaffold(body: TvContinueWatchingScreen()),
+          size: const Size(1038, 584),
+          profile: profile,
+          observers: [players],
+        );
+        MediaDetailScreen detail() =>
+            opened.single.builder(tester.element(find.byType(TvContinueWatchingScreen))) as MediaDetailScreen;
+        Future<void> focusCard(int index) async {
+          tester
+              .widget<TvContinueWatchingCard>(find.byType(TvContinueWatchingCard).at(index))
+              .focusNode!
+              .requestFocus();
+          await tester.pump();
+          SelectKeyUpSuppressor.clearSuppression();
+        }
+
+        Future<void> select() async {
+          await tester.sendKeyEvent(LogicalKeyboardKey.select);
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+          // Bounded: a player opened by mistake never settles.
+          for (var i = 0; i < 10; i++) {
+            await tester.pump(const Duration(milliseconds: 50));
+          }
+        }
+
+        Future<void> openMoreInfo() async {
+          await tester.sendKeyDownEvent(LogicalKeyboardKey.select);
+          await tester.pump(const Duration(milliseconds: 600));
+          await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
+          await tester.pumpAndSettle();
+          expect(opened, isEmpty, reason: 'the long press only opens the menu');
+          Focus.maybeOf(tester.element(find.text(t.tvContextMenu.moreInfo)), scopeOk: true)!.requestFocus();
+          await tester.pump();
+          SelectKeyUpSuppressor.clearSuppression();
+          await select();
+        }
+
+        // Films hervatten: Oppenheimer plays at its saved position (DEC-232).
+        await focusCard(1);
+        await select();
+        expect(opened, isEmpty, reason: 'the player, not a page');
+        final played =
+            (players.pushed.single as PageRoute<dynamic>).buildPage(
+                  tester.element(find.byType(TvContinueWatchingScreen)),
+                  kAlwaysCompleteAnimation,
+                  kAlwaysDismissedAnimation,
+                )
+                as VideoPlayerScreen;
+        expect(played.metadata.id, 'f-resume');
+        expect(played.metadata.viewOffsetMs, 30 * _minute);
+
+        // Held, its page is still there.
+        await focusCard(1);
+        await openMoreInfo();
+        expect(detail().metadata.id, 'f-resume');
+        opened.clear();
+
+        // Series hervatten: The Bear, held for the menu.
+        await focusCard(0);
+        await openMoreInfo();
+        expect(detail().metadata.id, 'The Bear-id');
+        expect(detail().initialEpisodeId, 'e-resume');
+        expect(opened.single.restoreTarget?.containerId, tvContinueWatchingSurface);
+      },
     );
-    MediaDetailScreen detail() =>
-        opened.single.builder(tester.element(find.byType(TvContinueWatchingScreen))) as MediaDetailScreen;
-    Future<void> focusCard(int index) async {
-      tester.widget<TvContinueWatchingCard>(find.byType(TvContinueWatchingCard).at(index)).focusNode!.requestFocus();
-      await tester.pump();
-      SelectKeyUpSuppressor.clearSuppression();
-    }
+  }
 
-    Future<void> select() async {
-      await tester.sendKeyEvent(LogicalKeyboardKey.select);
+  group('TV: a title watched to the end or hidden leaves the ring somewhere (CW-FOCUS2)', () {
+    var toNavigation = 0;
+    final filmTwo = _movie(
+      'f-two',
+      title: 'Dune',
+      viewOffsetMs: 40 * _minute,
+      lastViewedAt: _secondsAgo(const Duration(days: 3)),
+    );
+
+    Future<void> frames(WidgetTester tester) async {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
-      // Bounded: a player opened by mistake never settles.
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 50));
       }
     }
 
-    // Films hervatten: Oppenheimer.
-    await focusCard(1);
-    await select();
-    expect(opened, hasLength(1), reason: 'a page, not the player');
-    expect(detail().metadata.id, 'f-resume');
-    opened.clear();
+    /// The overview with [items], the remote on the card of [on].
+    Future<void> open(WidgetTester tester, List<MediaItem> items, String on, {bool appleTv = true}) async {
+      TvDetectionService.debugSetAppleTVOverride(appleTv);
+      TvDetectionService.debugSetTVOverride(true);
+      addTearDown(() {
+        TvDetectionService.debugSetAppleTVOverride(null);
+        TvDetectionService.debugSetTVOverride(null);
+      });
+      addTearDown(SelectKeyUpSuppressor.clearSuppression);
+      debugVideoPlayerStandIn = (_) => const Scaffold(body: Focus(autofocus: true, child: Text('PLAYER')));
+      addTearDown(() => debugVideoPlayerStandIn = null);
+      final profile = _NoActiveProfile();
+      addTearDown(profile.dispose);
+      toNavigation = 0;
+      (multiServer.aggregationService as _FakeAggregationService).onDeck = items;
+      await pump(
+        tester,
+        MainScreenFocusScope(
+          focusSidebar: () => toNavigation++,
+          focusContent: () {},
+          isSidebarFocused: false,
+          sideNavigationWidth: 0,
+          child: const Scaffold(body: TvContinueWatchingScreen()),
+        ),
+        size: const Size(1038, 584),
+        profile: profile,
+      );
+      // Over every card above it, as the remote walks: the scope then remembers
+      // cards that must not get the ring back.
+      for (final card in tester.widgetList<TvContinueWatchingCard>(find.byType(TvContinueWatchingCard)).toList()) {
+        card.focusNode!.requestFocus();
+        await tester.pump();
+        if (_isCardOf(on)(card)) break;
+      }
+      SelectKeyUpSuppressor.clearSuppression();
+    }
 
-    // Series hervatten: The Bear, held for the menu.
-    await focusCard(0);
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.select);
-    await tester.pump(const Duration(milliseconds: 600));
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
-    await tester.pumpAndSettle();
-    expect(opened, isEmpty, reason: 'the long press only opens the menu');
-    Focus.maybeOf(tester.element(find.text(t.tvContextMenu.moreInfo)), scopeOk: true)!.requestFocus();
-    await tester.pump();
-    SelectKeyUpSuppressor.clearSuppression();
-    await select();
-    expect(detail().metadata.id, 'The Bear-id');
-    expect(detail().initialEpisodeId, 'e-resume');
-    expect(opened.single.restoreTarget?.containerId, tvContinueWatchingSurface);
+    Future<void> leaves(WidgetTester tester, String id) async {
+      final aggregation = multiServer.aggregationService as _FakeAggregationService;
+      aggregation.onDeck = [
+        for (final item in aggregation.onDeck)
+          if (item.id != id) item,
+      ];
+      await tester.runAsync(discover.load);
+      await frames(tester);
+    }
+
+    String? onCard(WidgetTester tester) => tester
+        .widgetList<TvContinueWatchingCard>(find.byType(TvContinueWatchingCard))
+        .where((card) => card.focusNode!.hasPrimaryFocus)
+        .firstOrNull
+        ?.group
+        .representativeSource
+        .item
+        .id;
+
+    for (final (name, items, watched, next, appleTv) in [
+      ('a film: the next card of its band', [_onDeck[0], _onDeck[1], filmTwo], 'f-resume', 'f-two', true),
+      ('the last film of a band: the one before it', [_onDeck[0], _onDeck[1], filmTwo], 'f-two', 'f-resume', true),
+      ('the only film of its band: the band below', _onDeck, 'f-resume', 'e-next', true),
+      ('a film in the last band: the band above', _onDeck, 'f-old', 'e-next', true),
+      ('the only episode of its band: the band below', _onDeck, 'e-resume', 'f-resume', true),
+      ('the only episode of its band on Android TV', _onDeck, 'e-resume', 'f-resume', false),
+    ]) {
+      testWidgets('back from the player after $name', (tester) async {
+        await open(tester, items, watched, appleTv: appleTv);
+        expect(onCard(tester), watched);
+        await tester.sendKeyEvent(LogicalKeyboardKey.select);
+        await frames(tester);
+        expect(find.text('PLAYER'), findsOneWidget);
+        await leaves(tester, watched);
+        tester.state<NavigatorState>(find.byType(Navigator).first).pop(true);
+        await frames(tester);
+        expect(onCard(tester), next);
+      });
+    }
+
+    // Watching files a title under another band. Each old band keeps a card, so
+    // the ring has a wrong place to go to.
+    final newEpisode = _episode(
+      'e-next-two',
+      show: 'Severance',
+      addedAt: _secondsAgo(const Duration(days: 2)),
+      lastViewedAt: _secondsAgo(const Duration(days: 390)),
+      kind: ContinueWatchingKind.nextUp,
+    );
+    final oldFilm = _movie(
+      'f-old-two',
+      title: 'Heat',
+      viewOffsetMs: 20 * _minute,
+      lastViewedAt: _secondsAgo(const Duration(days: 310)),
+    );
+    for (final (name, watched) in [('a film from Eerder begonnen', _onDeck[3]), ('a next episode', _onDeck[2])]) {
+      for (final whilePlaying in [true, false]) {
+        testWidgets('$name goes to another band ${whilePlaying ? 'during' : 'after'} playback: '
+            'the ring follows the title', (tester) async {
+          await open(tester, [..._onDeck, newEpisode, oldFilm], watched.id);
+          final before = tester.getTopLeft(find.byWidgetPredicate(_isCardOf(watched.id))).dy;
+          Future<void> moves() async {
+            final aggregation = multiServer.aggregationService as _FakeAggregationService;
+            aggregation.onDeck = [
+              for (final item in aggregation.onDeck)
+                if (item.id == watched.id)
+                  item.copyWith(
+                    viewOffsetMs: 25 * _minute,
+                    lastViewedAt: _secondsAgo(Duration.zero),
+                    continueWatchingKind: ContinueWatchingKind.resume,
+                  )
+                else
+                  item,
+            ];
+            await tester.runAsync(discover.load);
+            await frames(tester);
+          }
+
+          await tester.sendKeyEvent(LogicalKeyboardKey.select);
+          await frames(tester);
+          expect(find.text('PLAYER'), findsOneWidget);
+          if (whilePlaying) await moves();
+          tester.state<NavigatorState>(find.byType(Navigator).first).pop(true);
+          await frames(tester);
+          if (!whilePlaying) await moves();
+
+          expect(onCard(tester), watched.id);
+          final card = tester.getRect(find.byWidgetPredicate(_isCardOf(watched.id)));
+          expect(card.top, lessThan(before), reason: 'sanity: it is in a band higher up');
+          expect(card.top, greaterThanOrEqualTo(0));
+          expect(card.bottom, lessThanOrEqualTo(584), reason: 'and on screen');
+        });
+      }
+    }
+
+    testWidgets('a film that stays keeps the ring on its own card', (tester) async {
+      await open(tester, [_onDeck[1], filmTwo], 'f-two');
+      await tester.sendKeyEvent(LogicalKeyboardKey.select);
+      await frames(tester);
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop(true);
+      await frames(tester);
+      expect(onCard(tester), 'f-two');
+    });
+
+    testWidgets('the band goes from under the remote after the player is closed', (tester) async {
+      await open(tester, _onDeck, 'f-resume');
+      await leaves(tester, 'f-resume');
+      expect(onCard(tester), 'e-next');
+    });
+
+    testWidgets('the last card goes: Hidden items when there are any', (tester) async {
+      await tester.runAsync(() => hidden.hide(_onDeck.last));
+      await open(tester, [_onDeck[1], _onDeck.last], 'f-resume');
+      await leaves(tester, 'f-resume');
+      expect(tester.widget<TvViewAllAction>(find.byType(TvViewAllAction)).focusNode!.hasPrimaryFocus, isTrue);
+      expect(toNavigation, 0);
+    });
+
+    testWidgets('the last card goes and the page is empty: the navigation', (tester) async {
+      await open(tester, [_onDeck[1]], 'f-resume');
+      await leaves(tester, 'f-resume');
+      expect(find.byType(TvContinueWatchingCard), findsNothing);
+      expect(toNavigation, 1);
+    });
+
+    testWidgets('hiding the only card of a band from its menu', (tester) async {
+      await open(tester, _onDeck, 'f-resume');
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.select);
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
+      await frames(tester);
+      expect(find.text(t.tvContextMenu.moreInfo), findsOneWidget);
+      await tester.runAsync(() => hidden.hide(_onDeck[1]));
+      await frames(tester);
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await frames(tester);
+      expect(find.text(t.tvContextMenu.moreInfo), findsNothing);
+      expect(onCard(tester), 'e-next');
+    });
   });
 
   Future<void> settle(WidgetTester tester) async {

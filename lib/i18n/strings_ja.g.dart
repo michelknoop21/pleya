@@ -124,6 +124,15 @@ class _TranslationsAuthJa extends TranslationsAuthEn {
 	@override String get authenticationTimeout => 'サインインが完了しませんでした。もう一度お試しください。';
 	@override String get usingJellyfinInstead => 'Jellyfin サーバーをお使いですか？ Jellyfin に接続する';
 	@override String get scanQRToSignIn => 'このQRコードをスキャンしてサインイン';
+	@override String plexLinkInstructions({required Object url}) => 'または ${url} を開いてこのコードを入力：';
+	@override String get preparingCode => 'コードを取得中…';
+	@override String get checkingAccount => 'アカウントを確認中…';
+	@override String get signingIn => 'サインイン中…';
+	@override String confirmAccountTitle({required Object name}) => '${name} としてサインインしますか？';
+	@override String get confirmAccountHint => 'このアカウントに心当たりがない場合は「別のアカウント」を選択してください。';
+	@override String get confirmAccountContinue => '続ける';
+	@override String get otherAccount => '別のアカウント';
+	@override String get accountCheckFailed => 'アカウントを確認できませんでした。サインインしていません。もう一度お試しください。';
 	@override String get waitingForAuth => '認証待ち...\nブラウザでサインインしてください。';
 	@override String get useBrowser => 'ブラウザを使用';
 	@override String get or => 'または';
@@ -963,6 +972,12 @@ class _TranslationsNoticesJa extends TranslationsNoticesEn {
 	final TranslationsJa _root; // ignore: unused_field
 
 	// Translations
+	@override String get serverSilentTitle => 'サーバーからまだ応答がありません';
+	@override String get serverSilentWaitingTitle => 'サーバーの応答を待っています';
+	@override String get serverSilentFromStartBody => '選択したサーバーからまだ応答がありません。「今すぐ再生」を選ぶと、別のサーバーを使うことがあります。';
+	@override String get serverSilentBody => '前回の続きの位置をまだ確認できていません。「今すぐ再生」を選ぶと、別のデバイスの新しい視聴位置が失われることがあります。';
+	@override String get serverSilentKeepWaiting => '待つ';
+	@override String get serverSilentPlayNow => '今すぐ再生';
 	@override String get playbackFileUnavailableTitle => 'ファイルが利用できません';
 	@override String get playbackFileUnavailableBody => 'サーバーが動画ファイルにアクセスできません。ファイルが保存されているドライブやフォルダが接続されているか確認してください。';
 }
@@ -1686,7 +1701,7 @@ class _TranslationsAddServerJa extends TranslationsAddServerEn {
 	@override String get signInFailed => 'サインインに失敗しました';
 	@override String get quickConnectFailed => 'Quick Connectに失敗しました';
 	@override String get addPlexTitle => 'Plexでサインイン';
-	@override String get pinExpired => 'サインイン前にPINの有効期限が切れました。もう一度お試しください。';
+	@override String get pinExpired => 'サインイン前にコードの有効期限が切れました。もう一度お試しください。';
 	@override String get duplicatePlexAccount => 'すでにPlexにサインインしています。アカウントを切り替えるにはサインアウトしてください。';
 	@override String get failedToRegisterAccount => 'アカウントの登録に失敗しました';
 	@override String get enterJellyfinUrlError => 'JellyfinサーバーのURLを入力してください';
@@ -2423,6 +2438,15 @@ extension on TranslationsJa {
 			'auth.authenticationTimeout' => 'サインインが完了しませんでした。もう一度お試しください。',
 			'auth.usingJellyfinInstead' => 'Jellyfin サーバーをお使いですか？ Jellyfin に接続する',
 			'auth.scanQRToSignIn' => 'このQRコードをスキャンしてサインイン',
+			'auth.plexLinkInstructions' => ({required Object url}) => 'または ${url} を開いてこのコードを入力：',
+			'auth.preparingCode' => 'コードを取得中…',
+			'auth.checkingAccount' => 'アカウントを確認中…',
+			'auth.signingIn' => 'サインイン中…',
+			'auth.confirmAccountTitle' => ({required Object name}) => '${name} としてサインインしますか？',
+			'auth.confirmAccountHint' => 'このアカウントに心当たりがない場合は「別のアカウント」を選択してください。',
+			'auth.confirmAccountContinue' => '続ける',
+			'auth.otherAccount' => '別のアカウント',
+			'auth.accountCheckFailed' => 'アカウントを確認できませんでした。サインインしていません。もう一度お試しください。',
 			'auth.waitingForAuth' => '認証待ち...\nブラウザでサインインしてください。',
 			'auth.useBrowser' => 'ブラウザを使用',
 			'auth.or' => 'または',
@@ -2918,6 +2942,8 @@ extension on TranslationsJa {
 			'messages.markedAsUnwatchedOffline' => '未視聴にしました（オンライン時に同期）',
 			'messages.autoRemovedWatchedDownload' => ({required Object title}) => '自動削除: ${title}',
 			'messages.removedFromContinueWatching' => '視聴中から削除しました',
+			_ => null,
+		} ?? switch (path) {
 			'messages.errorLoading' => 'エラー',
 			'messages.fileInfoNotAvailable' => 'ファイル情報が利用できません',
 			'messages.errorLoadingFileInfo' => 'ファイル情報の読み込みエラー',
@@ -2927,8 +2953,6 @@ extension on TranslationsJa {
 			'messages.noProfilesAvailable' => '利用可能なプロフィールがありません',
 			'messages.contactAdminForProfiles' => 'プロファイルを追加するにはサーバー管理者に連絡してください',
 			'messages.unableToDetermineLibrarySection' => 'このアイテムのライブラリセクションを判別できません',
-			_ => null,
-		} ?? switch (path) {
 			'messages.logsCleared' => 'ログをクリアしました',
 			'messages.logsCopied' => 'ログをクリップボードにコピーしました',
 			'messages.noLogsAvailable' => 'ログがありません',
@@ -3092,6 +3116,12 @@ extension on TranslationsJa {
 			'errors.failedToSwitchProfile' => ({required Object displayName}) => '${displayName}への切替に失敗しました',
 			'errors.failedToDeleteProfile' => ({required Object displayName}) => '${displayName}の削除に失敗しました',
 			'errors.failedToRate' => '評価を更新できませんでした',
+			'notices.serverSilentTitle' => 'サーバーからまだ応答がありません',
+			'notices.serverSilentWaitingTitle' => 'サーバーの応答を待っています',
+			'notices.serverSilentFromStartBody' => '選択したサーバーからまだ応答がありません。「今すぐ再生」を選ぶと、別のサーバーを使うことがあります。',
+			'notices.serverSilentBody' => '前回の続きの位置をまだ確認できていません。「今すぐ再生」を選ぶと、別のデバイスの新しい視聴位置が失われることがあります。',
+			'notices.serverSilentKeepWaiting' => '待つ',
+			'notices.serverSilentPlayNow' => '今すぐ再生',
 			'notices.playbackFileUnavailableTitle' => 'ファイルが利用できません',
 			'notices.playbackFileUnavailableBody' => 'サーバーが動画ファイルにアクセスできません。ファイルが保存されているドライブやフォルダが接続されているか確認してください。',
 			'libraries.title' => 'ライブラリ',
@@ -3426,6 +3456,8 @@ extension on TranslationsJa {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => 'サーバー: ${server} • ${status}',
 			'downloads.syncRuleAvailable' => '利用可能',
 			'downloads.syncRuleOffline' => 'オフライン',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleSignInRequired' => 'サインインが必要',
 			'downloads.syncRuleNotAvailableForProfile' => '現在のプロフィールでは利用できません',
 			'downloads.syncRuleUnknownServer' => '不明なサーバー',
@@ -3441,8 +3473,6 @@ extension on TranslationsJa {
 			'shaders.mode' => 'モード',
 			'shaders.importShader' => 'シェーダーをインポート',
 			'shaders.customShaderDescription' => 'カスタムGLSLシェーダー',
-			_ => null,
-		} ?? switch (path) {
 			'shaders.shaderImported' => 'シェーダーをインポートしました',
 			'shaders.shaderImportFailed' => 'シェーダーのインポートに失敗しました',
 			'shaders.deleteShader' => 'シェーダーを削除',
@@ -3719,7 +3749,7 @@ extension on TranslationsJa {
 			'addServer.signInFailed' => 'サインインに失敗しました',
 			'addServer.quickConnectFailed' => 'Quick Connectに失敗しました',
 			'addServer.addPlexTitle' => 'Plexでサインイン',
-			'addServer.pinExpired' => 'サインイン前にPINの有効期限が切れました。もう一度お試しください。',
+			'addServer.pinExpired' => 'サインイン前にコードの有効期限が切れました。もう一度お試しください。',
 			'addServer.duplicatePlexAccount' => 'すでにPlexにサインインしています。アカウントを切り替えるにはサインアウトしてください。',
 			'addServer.failedToRegisterAccount' => 'アカウントの登録に失敗しました',
 			'addServer.enterJellyfinUrlError' => 'JellyfinサーバーのURLを入力してください',
@@ -3940,6 +3970,8 @@ extension on TranslationsJa {
 			'settingsStudio.addPleyaServer' => 'Pleya Server を追加',
 			'settingsStudio.tvFooterHint' => 'メニュー: 戻る · 選択: 開く・切り替え',
 			'settingsStudio.video' => 'ビデオ',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.controls' => '操作',
 			'settingsStudio.diagnostics' => '診断',
 			'settingsStudio.activeProfile' => '使用中のプロフィール',

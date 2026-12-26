@@ -9,6 +9,7 @@ import 'package:pleya/media/media_hub.dart';
 import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
 import 'package:pleya/services/multi_server_manager.dart';
+import 'package:pleya/services/recommendations/library_visibility.dart';
 import 'package:pleya/services/recommendations/recommendation_service.dart';
 import 'package:pleya/services/recommendations/taste_profile.dart';
 
@@ -52,6 +53,7 @@ AssistantToolContext _ctx({
   Map<String, MediaItem> items = const {},
   Set<String> everSeen = const {},
   List<WatchedIdentity> identities = const [],
+  ProfileLibraryFilter? filter,
 }) {
   final m = MultiServerManager();
   addTearDown(m.dispose);
@@ -71,6 +73,7 @@ AssistantToolContext _ctx({
       everSeenIdentities: () async => identities,
       taste: () async => taste,
       picks: (_) async => hubs,
+      libraryFilter: filter == null ? nothingHidden : (_) async => filter,
     ),
   );
 }
@@ -114,6 +117,34 @@ void main() {
     ]);
     expect((result.display! as AssistantMediaGrid).entries.single.item.id, 'p1');
     expect(() => ctx.requireShownItem(ServerId('nas'), 'p1'), returnsNormally, reason: 'a pick can be opened');
+  });
+
+  test('a title from a library this profile hides is not in the list, but still counts as seen', () async {
+    MediaItem film(String id, String title, String? library) =>
+        _item(id, title, MediaKind.movie, year: 2020).copyWith(libraryId: library);
+    final ctx = _ctx(
+      items: {
+        'a': film('a', 'Visible', 'main'),
+        'b': film('b', 'Hidden film', 'kids'),
+        'c': film('c', 'Placeless', null),
+        'd': _item('d', 'Hidden episode', MediaKind.episode, series: 'Hidden series').copyWith(libraryId: 'kids'),
+      },
+      seeds: [for (final id in 'abcd'.split('')) _seed('nas:$id')],
+      hubs: [
+        MediaHub(id: 'row', title: 'Voor jou', type: 'movie', items: [film('b2', 'Hidden film', 'main')]),
+      ],
+      filter: ProfileLibraryFilter(
+        hiddenKeys: {'nas:kids'},
+        listings: {
+          'nas': (libraries: [fakeLib('nas', 'main'), fakeLib('nas', 'kids')], hiddenKeys: {'nas:kids'}),
+        },
+      ),
+    )..recommend = const AssistantRecommendConstraints(excludeWatched: true);
+
+    final result = await _tool().run(ctx, null, const {}) as AssistantToolResult;
+
+    expect([for (final t in result.data['watched_recently']! as List) (t as Map)['title']], ['Visible']);
+    expect(result.data['picks'], isEmpty, reason: 'the copy in a visible library was watched too');
   });
 
   test('no history: empty lists and no cards, so Big P can say so', () async {

@@ -2,9 +2,11 @@ import '../utils/offline_playback_target.dart';
 import '../providers/local_library_provider.dart';
 import 'media_detail/offline_artwork_file.dart';
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 import '../media/ids.dart';
 import 'package:cached_network_image_ce/cached_network_image.dart';
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/material.dart';
 import '../automation/automation_event_log.dart';
 import '../automation/automation_ids.dart';
@@ -12,7 +14,6 @@ import '../automation/automation_node.dart';
 import '../automation/automation_screen.dart';
 import '../automation/pleya_verify.dart';
 import '../navigation/profile_navigation_scope.dart';
-import '../navigation/tv/tv_content_route_registry.dart';
 import '../navigation/tv/tv_navigation_coordinator.dart';
 import '../navigation/tv/tv_nested_surface.dart';
 import 'tv/tv_root_shell.dart';
@@ -86,6 +87,8 @@ import '../models/download_models.dart';
 import '../services/download_storage_service.dart';
 import '../utils/download_version_utils.dart';
 import '../utils/download_utils.dart';
+import '../services/recommendations/library_visibility.dart';
+import '../services/recommendations/recommendation_service.dart';
 import '../services/settings_service.dart';
 import '../services/track_preference_store.dart';
 import '../services/rating_actions.dart';
@@ -100,6 +103,7 @@ import '../utils/layout_constants.dart';
 import '../utils/tv_hig.dart';
 import '../providers/download_provider.dart';
 import '../providers/multi_server_provider.dart';
+import '../providers/hidden_libraries_provider.dart';
 import 'media_detail/now_watching_line.dart';
 import 'media_detail/watched_by_row.dart';
 import '../providers/offline_watch_provider.dart';
@@ -131,6 +135,7 @@ import '../widgets/overlay_sheet_geometry.dart';
 import '../widgets/placeholder_container.dart';
 import '../mixins/watch_state_aware.dart';
 import '../mixins/deletion_aware.dart';
+import '../mixins/follows_hidden_libraries.dart';
 import '../mixins/mounted_set_state_mixin.dart';
 import '../mixins/server_bound_media_mixin.dart';
 import '../utils/watch_state_notifier.dart';
@@ -143,6 +148,8 @@ import 'actor_media_screen.dart';
 import 'hub_detail_screen.dart';
 import 'media_detail/borrowed_cast.dart';
 import 'media_detail/cast_section.dart';
+import 'media_detail/detail_header_content_clip.dart';
+import 'media_detail/detail_header_light_scrim.dart';
 import 'media_detail/detail_track_preview.dart';
 import 'media_detail/extras_section.dart';
 import 'media_detail/mobile/detail_activity_card.dart';
@@ -354,7 +361,14 @@ PageRoute<bool> mediaDetailRoute({
 }
 
 class _MediaDetailScreenState extends State<MediaDetailScreen>
-    with WatchStateAware, DeletionAware, MountedSetStateMixin, ServerBoundMediaMixin, RouteAware, WidgetsBindingObserver
+    with
+        WatchStateAware,
+        DeletionAware,
+        MountedSetStateMixin,
+        ServerBoundMediaMixin,
+        RouteAware,
+        WidgetsBindingObserver,
+        FollowsHiddenLibraries
     implements MediaDetailPlaybackRefresh, TvFocusRestoreHost {
   final _UnifiedDetailSource _unifiedSource = _UnifiedDetailSource();
 
@@ -406,6 +420,12 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
   List<GlobalKey<HubSectionState>> _relatedHubKeys = [];
   bool _hasLoadedExtras = false;
   bool _hasLoadedRelatedHubs = false;
+  bool _relatedHubsRequested = false;
+
+  /// What the profile hides on this title's server. Every title in the rows
+  /// under the page is from there; an answer asked for under an older set is
+  /// dropped.
+  Set<String> _hiddenHere = const {};
   final _tvDetailRailKey = GlobalKey<TvBrowseRailState>();
   final _tvDetailPageKey = GlobalKey<TvDetailPageState>();
   final Map<String, GlobalKey<MediaContextMenuState>> _tvDetailMenuKeys = {};
@@ -413,7 +433,6 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
 
   /// The card each season tab was left on, by season.
   final Map<String, String> _tvDetailSeasonFocus = {};
-  bool _tvDetailRelatedRequested = false;
   bool _tvDetailSectionLoading = false;
   List<TraktComment> _tvDetailDiscussions = const [];
   bool _tvDetailDiscussionsRequested = false;
@@ -863,6 +882,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     _overviewFocusNode = FocusNode(debugLabel: 'overview');
     _castFocusNode = FocusNode(debugLabel: 'cast_row');
     _infoRowsFocusNode = FocusNode(debugLabel: 'info_rows');
+    _hiddenHere = _hiddenOnThisServer(context.read<HiddenLibrariesProvider?>()?.hiddenLibraryKeys ?? const {});
     SelectTraceRecorder.instance.link(widget.traceId, SelectTraceLink.detailTarget, widget.metadata);
     _loadFullMetadata();
   }
@@ -1097,19 +1117,45 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
   }
 
   /// Build action buttons row (play, shuffle, download, mark watched)
+  TextStyle _metadataChipTextStyle(BuildContext context) => TextStyle(
+    color: Theme.of(context).colorScheme.onSurfaceVariant,
+    fontSize: PlatformDetector.isTV() ? 16 : 13,
+    fontWeight: .w600,
+  );
+
+  double get _metadataChipVerticalPadding => PlatformDetector.isTV() ? 8 : 6;
+
+  /// How tall a row of [_buildMetadataChip] with [labels] is at the user's text
+  /// size. Measured on the labels themselves: another script can be taller.
+  double _metadataChipRowHeight(BuildContext context, Iterable<String> labels) {
+    final style = DefaultTextStyle.of(context).style.merge(_metadataChipTextStyle(context));
+    final painter = TextPainter(
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    );
+    var lineHeight = 0.0;
+    for (final label in labels) {
+      painter
+        ..text = TextSpan(text: label, style: style)
+        ..layout();
+      lineHeight = math.max(lineHeight, painter.height);
+    }
+    painter.dispose();
+    // Plus the 1 pixel border above and below.
+    return lineHeight + 2 * _metadataChipVerticalPadding + 2;
+  }
+
   /// Build a metadata chip with optional leading icon or widget
   Widget _buildMetadataChip(String text, {IconData? icon, Widget? leading}) {
     final colorScheme = Theme.of(context).colorScheme;
     final isTv = PlatformDetector.isTV();
-    final textWidget = Text(
-      text,
-      style: TextStyle(color: colorScheme.onSurfaceVariant, fontSize: isTv ? 16 : 13, fontWeight: .w600),
-    );
+    final textWidget = Text(text, style: _metadataChipTextStyle(context));
 
     final hasLeading = leading != null || icon != null;
 
     return Container(
-      padding: .symmetric(horizontal: isTv ? 14 : 12, vertical: isTv ? 8 : 6),
+      padding: .symmetric(horizontal: isTv ? 14 : 12, vertical: _metadataChipVerticalPadding),
       decoration: BoxDecoration(
         border: Border.all(color: colorScheme.outline),
         borderRadius: const BorderRadius.all(Radius.circular(4)),
@@ -1486,7 +1532,8 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     if (personId == null || _metadata.serverId == null) return;
 
     final serverId = _metadata.serverId!;
-    ActorMediaScreen buildPerson(BuildContext _) => ActorMediaScreen(
+    ActorMediaScreen buildPerson(Key? key) => ActorMediaScreen(
+      key: key,
       actorName: actor.tag,
       personId: personId,
       actorThumb: actor.thumbPath,
@@ -1500,14 +1547,15 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     // opens inside the shell. The id is the person on their server and not the
     // title they were reached through — the same actor opened twice from the
     // same page is one screen, and a re-push of it needs one Back.
-    final nested = openTvContentRoute(
-      id: 'tvPerson_${serverId}_$personId',
-      builder: buildPerson,
+    final nested = openTvPersonRoute(
+      serverId: serverId,
+      personId: personId,
+      build: buildPerson,
       restoreTarget: restoreTarget,
     );
     if (nested != null) return;
 
-    Navigator.push(context, MaterialPageRoute(builder: buildPerson));
+    Navigator.push(context, MaterialPageRoute(builder: (_) => buildPerson(null)));
   }
 
   /// Resolve version selection for download using shared utility.
@@ -2350,41 +2398,105 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
   /// Backend-neutral — both Plex and Jellyfin implement
   /// [MediaServerClient.fetchRelatedHubs].
   Future<void> _loadRelatedHubs() async {
-    void markLoaded() {
-      setStateIfMounted(() {
-        _hasLoadedRelatedHubs = true;
-      });
-    }
-
-    if (!_metadata.isMovie && !_metadata.isShow) {
-      markLoaded();
-      return;
-    }
-
-    if (widget.isOffline) {
-      markLoaded();
-      return;
-    }
-
-    final serverId = _metadata.serverId;
-    final client = serverId == null ? null : context.tryGetMediaClientForServer(ServerId(serverId));
-    if (client == null) {
-      markLoaded();
-      return;
-    }
-
+    _relatedHubsRequested = true;
+    final hidden = _hiddenHere;
+    List<MediaHub>? hubs;
     try {
-      final relatedHubs = await client.fetchRelatedHubs(_metadata.id);
-
-      setStateIfMounted(() {
-        _relatedHubs = relatedHubs;
-        _relatedHubKeys = List.generate(relatedHubs.length, (_) => GlobalKey<HubSectionState>());
-        _hasLoadedRelatedHubs = true;
-      });
+      hubs = await _fetchRelatedHubs();
     } catch (e) {
       // Silently fail - related sections won't appear if fetch fails
-      markLoaded();
     }
+    setStateIfMounted(() {
+      _hasLoadedRelatedHubs = true;
+      if (hubs != null && identical(hidden, _hiddenHere)) _showRelatedHubs(hubs);
+    });
+  }
+
+  /// The related rows this profile may see, or null where there are none to ask
+  /// for.
+  Future<List<MediaHub>?> _fetchRelatedHubs() async {
+    if (widget.isOffline || (!_metadata.isMovie && !_metadata.isShow)) return null;
+    final serverId = _metadata.serverId;
+    final client = serverId == null ? null : context.tryGetMediaClientForServer(ServerId(serverId));
+    if (client == null) return null;
+
+    final recommendations = context.read<RecommendationService?>();
+    final service = context.read<MultiServerProvider>().aggregationService;
+    final fetched = await client.fetchRelatedHubs(_metadata.id);
+    final filter = fetched.isEmpty ? null : await recommendations?.libraryFilter([client]);
+    return [
+      if (filter == null)
+        ...fetched
+      else if (client is LibraryLookupClient && hiddenKeysOf(serverId!, filter.hiddenKeys).isNotEmpty) ...[
+        for (final hub in fetched)
+          if (await service.admittedTitles(client, hub.items, filter) case final items when items.isNotEmpty)
+            hub.copyWith(items: items, size: items.length),
+      ] else
+        ...filter.admittedHubs(fetched),
+    ];
+  }
+
+  /// A row that stays keeps its key, and with it its place and its focus.
+  void _showRelatedHubs(List<MediaHub> hubs) {
+    final keys = {for (final (i, hub) in _relatedHubs.indexed) hub.id: _relatedHubKeys[i]};
+    _relatedHubs = hubs;
+    _relatedHubKeys = [for (final hub in hubs) keys.remove(hub.id) ?? GlobalKey<HubSectionState>()];
+  }
+
+  Set<String> _hiddenOnThisServer(Set<String> hiddenKeys) =>
+      _metadata.serverId == null ? const {} : hiddenKeysOf(_metadata.serverId!, hiddenKeys);
+
+  @override
+  void onHiddenLibrariesChanged(Set<String> hiddenKeys) {
+    final hidden = _hiddenOnThisServer(hiddenKeys);
+    if (setEquals(hidden, _hiddenHere)) return;
+    _hiddenHere = hidden;
+    unawaited(_refreshTitleRows());
+  }
+
+  /// Asks again for the rows that were asked for, and swaps them in one go: the
+  /// row under the remote stays up until its successor is there. Where no answer
+  /// comes, only what surely may stay does.
+  Future<void> _refreshTitleRows() async {
+    final hidden = _hiddenHere;
+    final service = context.read<MultiServerProvider>().aggregationService;
+    final people = _tvDetailPersonMedia.keys.toList();
+    List<MediaHub>? hubs;
+    Future<void> askHubs() async {
+      try {
+        hubs = await _fetchRelatedHubs();
+      } catch (e) {
+        hubs = service.libraryFilterAtHand(hidden).admittedHubs(_relatedHubs);
+      }
+    }
+
+    final media = <String, List<MediaItem>>{};
+    Future<void> askPerson(String id) async {
+      media[id] =
+          await _fetchTvDetailPersonMedia(id) ??
+          _tvDetailPersonMedia[id]!.where(service.libraryFilterAtHand(hidden).admits).toList();
+    }
+
+    await Future.wait([if (_relatedHubsRequested) askHubs(), ...people.map(askPerson)]);
+    if (!mounted || !identical(hidden, _hiddenHere)) return;
+    setState(() {
+      if (hubs case final hubs?) _showRelatedHubs(hubs);
+      _tvDetailPersonMedia.addAll(media);
+    });
+  }
+
+  /// "View all" of a related row, with the same titles left out. Null, for the
+  /// page's own paged loading, when this profile hides nothing on the server.
+  Future<List<MediaItem>> Function()? _relatedHubLoader(MediaHub hub) {
+    final serverId = hub.serverId ?? _metadata.serverId;
+    final recommendations = context.read<RecommendationService?>();
+    final client = serverId == null ? null : context.tryGetMediaClientForServer(ServerId(serverId));
+    final hiddenKeys = context.read<HiddenLibrariesProvider?>()?.hiddenLibraryKeys ?? const <String>{};
+    if (recommendations == null || client == null || hiddenKeysOf(serverId!, hiddenKeys).isEmpty) return null;
+    return () async {
+      final items = await client.fetchMoreHubItems(hub.id);
+      return items.where((await recommendations.libraryFilter([client])).admits).toList();
+    };
   }
 
   /// Focus the first visible section above cast: season tabs → overview → play button.
@@ -3942,6 +4054,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
                                 HubSection(
                                   key: _relatedHubKeys[i],
                                   hub: _relatedHubs[i],
+                                  loadMoreItems: _relatedHubLoader(_relatedHubs[i]),
                                   icon: _getRelatedHubIcon(_relatedHubs[i]),
                                   inset: true,
                                   onVerticalNavigation: (isUp) => _handleRelatedHubNavigation(i, isUp),
@@ -4119,6 +4232,10 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
       return tag == null ? backdrop : Hero(tag: tag, child: backdrop);
     }
 
+    final bgColor = Theme.of(context).scaffoldBackgroundColor;
+    final isLight = tokens(context).isLight;
+    const contentBottom = 16.0;
+
     return Stack(
       children: [
         // Background Art (fixed height, no parallax)
@@ -4165,44 +4282,59 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
           ),
         ),
 
-        // Gradient overlay
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: -1, // Extend 1px past to prevent subpixel gap
-          child: Builder(
-            builder: (context) {
-              final bgColor = Theme.of(context).scaffoldBackgroundColor;
-              return Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Colors.transparent, bgColor.withValues(alpha: 0.9), bgColor],
-                    stops: const [0.3, 0.8, 1.0],
-                  ),
+        // Gradient overlay. Light paints its own behind the text below.
+        if (!isLight)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: -1, // Extend 1px past to prevent subpixel gap
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.transparent,
+                    bgColor.withValues(alpha: detailHeaderScrimAlphas[1]),
+                    bgColor.withValues(alpha: detailHeaderScrimAlphas[2]),
+                  ],
+                  stops: detailHeaderScrimStops,
                 ),
-              );
-            },
+              ),
+            ),
           ),
-        ),
 
         // Content at bottom
         Positioned(
           top: 0,
-          bottom: 16,
+          bottom: contentBottom,
           left: 0,
           right: 0,
           // bottom: false — the hero is the top sliver, so the bottom safe-area
           // inset would otherwise push the action row far up off the hero edge.
           // Left/right stay enabled for the landscape notch.
-          child: SafeArea(
-            top: false,
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: _buildHeroHeaderContent(context, metadata),
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: CustomPaint(
+              painter: isLight
+                  ? DetailHeaderLightScrimPainter(
+                      color: tokens(context).artworkScrim,
+                      headerHeight: headerHeight,
+                      bottomInset: contentBottom,
+                    )
+                  : null,
+              child: SizedBox(
+                width: double.infinity,
+                child: SafeArea(
+                  top: false,
+                  bottom: false,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: _buildHeroHeaderContent(context, metadata),
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -4219,6 +4351,13 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
         const desiredLogoHeight = 120.0;
         const desiredLogoWidth = 400.0;
         const actionHeight = 48.0;
+        final facts = <String>[
+          if (metadata.year != null) '${metadata.year}',
+          if (metadata case PlexMediaItem(:final editionTitle?)) editionTitle,
+          if (metadata.contentRating != null) formatContentRating(metadata.contentRating!),
+          if (metadata.durationMs != null) formatDurationTextual(metadata.durationMs!),
+          ...buildMediaQualityLabels(metadata),
+        ];
         final chips = <Widget>[
           // Amber "XX% match" derived from the rating.
           if (metadata.rating != null)
@@ -4230,25 +4369,29 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
                 fontSize: 14,
               ),
             ),
-          if (metadata.year != null) _buildMetadataChip('${metadata.year}'),
-          if (metadata case PlexMediaItem(:final editionTitle?)) _buildMetadataChip(editionTitle),
-          if (metadata.contentRating != null) _buildMetadataChip(formatContentRating(metadata.contentRating!)),
-          if (metadata.durationMs != null) _buildMetadataChip(formatDurationTextual(metadata.durationMs!)),
-          for (final label in buildMediaQualityLabels(metadata)) _buildMetadataChip(label),
+          for (final fact in facts) _buildMetadataChip(fact),
           ..._buildRatingChips(metadata),
         ];
         // Genres render on their own line below the metadata chips.
-        final genreChips = [for (final genre in metadata.genres ?? const <String>[]) _buildMetadataChip(genre)];
+        final genres = metadata.genres ?? const <String>[];
+        final genreChips = [for (final genre in genres) _buildMetadataChip(genre)];
 
         final showActions = availableHeight >= actionHeight;
         final sourceLineHeight = showActions ? _unifiedSourceLineHeight(context) : 0.0;
         final remainingAfterActions = availableHeight - (showActions ? actionHeight : 0) - sourceLineHeight;
-        final showChips = chips.isNotEmpty && remainingAfterActions >= 88;
-        final chipHeight = showChips ? (remainingAfterActions >= 170 ? 68.0 : 32.0) : 0.0;
+        // One or two whole rows of labels, as tall as the user's text makes them.
+        const chipRunGap = 8.0;
+        // A digit stands in for the score and rate labels, which are always there.
+        final chipRowHeight = _metadataChipRowHeight(context, ['0', ...facts]);
+        final twoChipRowsHeight = 2 * chipRowHeight + chipRunGap;
+        final showChips = chips.isNotEmpty && remainingAfterActions >= chipRowHeight + 55;
+        final chipHeight = showChips
+            ? (remainingAfterActions >= twoChipRowsHeight + 96 ? twoChipRowsHeight : chipRowHeight)
+            : 0.0;
         final chipActionGap = showChips && showActions ? (availableHeight < 180 ? 8.0 : 16.0) : 0.0;
         // Reserve a dedicated genre row, but only when the logo still keeps room
         // afterwards so the title isn't crowded out on short heroes.
-        const genreRowHeight = 32.0;
+        final genreRowHeight = _metadataChipRowHeight(context, genres);
         const genreGap = 8.0;
         final showGenres =
             showChips &&
@@ -4272,65 +4415,65 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
             (showActions ? actionHeight : 0.0) +
             sourceLineHeight;
 
+        // As tall as its text, not as the header: the Light scrim is painted
+        // behind this box and starts at its top.
         return ClipRect(
-          child: SizedBox(
-            height: availableHeight,
+          clipper: DetailHeaderContentClip(availableHeight),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: contentHeight.clamp(0.0, availableHeight).toDouble()),
             child: Align(
               alignment: .bottomLeft,
-              child: SizedBox(
-                height: contentHeight.clamp(0.0, availableHeight).toDouble(),
-                child: Align(
-                  alignment: .bottomLeft,
-                  child: Column(
-                    crossAxisAlignment: .start,
-                    mainAxisSize: .min,
-                    children: [
-                      if (showLogo) ...[
-                        _buildDetailLogoOrTitle(
-                          context,
-                          metadata,
-                          width: logoWidth,
-                          height: logoHeight,
-                          titleBuilder: (context, title) => _buildDetailTitle(
-                            context,
-                            title,
-                            fontSize: titleFontSize,
-                            fontWeight: .bold,
-                            shadowBlur: 8,
-                          ),
+              heightFactor: 1,
+              child: Column(
+                crossAxisAlignment: .start,
+                mainAxisSize: .min,
+                children: [
+                  if (showLogo) ...[
+                    _buildDetailLogoOrTitle(
+                      context,
+                      metadata,
+                      width: logoWidth,
+                      height: logoHeight,
+                      titleBuilder: (context, title) => _buildDetailTitle(
+                        context,
+                        title,
+                        fontSize: titleFontSize,
+                        fontWeight: .bold,
+                        shadowBlur: 8,
+                        color: tokens(context).onArtwork,
+                        shadowColor: _tvDetailTitleShadowColor(context),
+                      ),
+                    ),
+                    if (effectiveLogoGap > 0) SizedBox(height: effectiveLogoGap),
+                  ],
+                  if (showChips)
+                    ClipRect(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(maxHeight: chipHeight),
+                        child: Align(
+                          alignment: .bottomLeft,
+                          heightFactor: 1,
+                          child: Wrap(spacing: 8, runSpacing: chipRunGap, children: chips),
                         ),
-                        if (effectiveLogoGap > 0) SizedBox(height: effectiveLogoGap),
-                      ],
-                      if (showChips)
-                        ClipRect(
-                          child: ConstrainedBox(
-                            constraints: BoxConstraints(maxHeight: chipHeight),
-                            child: Align(
-                              alignment: .bottomLeft,
-                              heightFactor: 1,
-                              child: Wrap(spacing: 8, runSpacing: 8, children: chips),
-                            ),
-                          ),
+                      ),
+                    ),
+                  if (showGenres) ...[
+                    const SizedBox(height: genreGap),
+                    ClipRect(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(maxHeight: genreRowHeight),
+                        child: Align(
+                          alignment: .bottomLeft,
+                          heightFactor: 1,
+                          child: Wrap(spacing: 8, runSpacing: chipRunGap, children: genreChips),
                         ),
-                      if (showGenres) ...[
-                        const SizedBox(height: genreGap),
-                        ClipRect(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxHeight: genreRowHeight),
-                            child: Align(
-                              alignment: .bottomLeft,
-                              heightFactor: 1,
-                              child: Wrap(spacing: 8, runSpacing: 8, children: genreChips),
-                            ),
-                          ),
-                        ),
-                      ],
-                      if (chipActionGap > 0) SizedBox(height: chipActionGap),
-                      if (showActions) SizedBox(height: actionHeight, child: _buildActionButtons(metadata)),
-                      if (showActions) _buildUnifiedSourceLine(),
-                    ],
-                  ),
-                ),
+                      ),
+                    ),
+                  ],
+                  if (chipActionGap > 0) SizedBox(height: chipActionGap),
+                  if (showActions) SizedBox(height: actionHeight, child: _buildActionButtons(metadata)),
+                  if (showActions) _buildUnifiedSourceLine(),
+                ],
               ),
             ),
           ),

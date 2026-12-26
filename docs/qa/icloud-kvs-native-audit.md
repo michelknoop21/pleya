@@ -71,12 +71,29 @@ question.
 
 Change: `deinit { NotificationCenter.default.removeObserver(self) }`.
 
-## 8. Availability
+## 8. Availability: changed, asked off the main thread
 
 `FileManager.default.ubiquityIdentityToken != nil`. A nil token is the documented signal for "no
 iCloud account", and the Dart side turns it into `unavailable` rather than an error.
 
-Verdict: no change.
+Until PR #815 iOS and macOS read the token on the main thread. Apple calls that "relatively fast" and
+allows it at launch, but the getter waits on the iCloud daemon: in CI run 51663286775 the main thread
+of a loaded iOS simulator, and Dart with it, was sampled waiting there 138 times out of 438.
+
+Change: iOS and macOS read it on a serial background queue and answer on the main queue, in the order
+asked. tvOS does not read the token and still answers `true` directly. `scripts/test_icloud_kvs_thread.sh`
+checks the iOS and macOS sources on the macOS runner of Pleya Verify; not observed on hardware.
+
+The answer can therefore arrive seconds later while the app keeps running. On the Dart side:
+
+- not answered yet is `unknown`, also right after switching sync on: changes are stamped, not sent;
+- switched off while waiting stays off, whatever the answer turns out to be.
+
+An account change is handled as before. A slow answer does widen a gap that was already there: see F7
+in `docs/icloud-sync-repair-register.md`.
+
+Covered by `test/services/preferences/late_availability_test.dart`. Reading and writing the store itself
+(`synchronize`, `dictionaryRepresentation`, `set`, `removeObject`) is still on the main thread.
 
 ## 9. Account identity change: gap, fixed
 

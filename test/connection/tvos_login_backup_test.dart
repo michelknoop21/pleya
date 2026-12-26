@@ -527,18 +527,31 @@ void main() {
       expect(keychain.value, isNull);
     });
 
-    test('a copy from another database schema is deleted without restoring', () async {
+    test('a copy made before the update is still read', () async {
       await startSignedIn();
+      final before = (await app.connections.list()).map((c) => c.id).toSet();
       final json = jsonDecode(keychain.value!) as Map<String, dynamic>;
-      json['db'] = (json['db'] as int) - 1;
+      json['db'] = 23;
       await kill();
       keychain.value = jsonEncode(json);
       await purgeCaches();
       await start();
-      expect(await app.connections.list(), isEmpty);
-      expect(app.backup.lastRestore, LoginCopyRestore.unusable);
-      expect(keychain.value, isNull);
+      expect((await app.connections.list()).map((c) => c.id).toSet(), before);
     });
+
+    for (final (what, schema) in [('an older', 22), ('a newer', 1000)])
+      test('a copy from $what database schema is deleted without restoring', () async {
+        await startSignedIn();
+        final json = jsonDecode(keychain.value!) as Map<String, dynamic>;
+        json['db'] = schema;
+        await kill();
+        keychain.value = jsonEncode(json);
+        await purgeCaches();
+        await start();
+        expect(await app.connections.list(), isEmpty);
+        expect(app.backup.lastRestore, LoginCopyRestore.unusable);
+        expect(keychain.value, isNull);
+      });
 
     test('a stalled read on the purge start means signing in again; no later retry (N4)', () async {
       await useShortTimeout();

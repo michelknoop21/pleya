@@ -8,6 +8,8 @@ import 'package:pleya/automation/automation_frame_stats.dart';
 import 'package:pleya/automation/automation_server.dart';
 import 'package:pleya/automation/pleya_verify.dart';
 
+import '../test_helpers/local_network_only.dart';
+
 void main() {
   setUp(AutomationFrameStats.debugReset);
 
@@ -92,9 +94,17 @@ void main() {
       // The test binding answers every HttpClient request itself; this test
       // talks to the real server on loopback.
       final overrides = HttpOverrides.current;
-      HttpOverrides.global = null;
+      HttpOverrides.global = LocalNetworkOnly();
       addTearDown(() => HttpOverrides.global = overrides);
       AutomationFrameStats.instance.start();
+      // The request below is real time, in which the engine delivers its report
+      // of the frames the widget tests above drew. Those would count as well,
+      // so its line to the framework is cut and the four here stay four.
+      final dispatcher = SchedulerBinding.instance.platformDispatcher;
+      final reportTimings = dispatcher.onReportTimings;
+      expect(reportTimings, isNotNull, reason: 'start() listens to the engine; otherwise nothing is cut here');
+      dispatcher.onReportTimings = null;
+      addTearDown(() => dispatcher.onReportTimings = reportTimings);
       AutomationFrameStats.instance.onTimings(_timings(4));
 
       final request = await HttpClient().getUrl(Uri.parse('http://127.0.0.1:${server.port}/v1/health'));

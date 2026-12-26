@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
@@ -13,13 +14,17 @@ import '../../focus/focusable_text_field.dart';
 import '../../i18n/strings.g.dart';
 import '../../mixins/controller_disposer_mixin.dart';
 import '../../models/pleya_server/pleya_wire.dart';
+import '../../navigation/close_own_page.dart';
 import '../../profiles/active_profile_binder.dart';
+import '../../profiles/profile_management_gate.dart';
 import '../../profiles/active_profile_provider.dart';
 import '../../profiles/profile.dart';
 import '../../profiles/profile_connection.dart';
 import '../../profiles/profile_registry.dart';
 import '../../services/pleya_server_auth_service.dart';
 import '../../services/pleya_server_device_identity.dart';
+import '../../utils/error_message_utils.dart';
+import '../../widgets/app_icon.dart';
 import '../../widgets/focused_scroll_scaffold.dart';
 import '../../widgets/loading_indicator_box.dart';
 import 'async_form_state_mixin.dart';
@@ -114,11 +119,22 @@ class _AddPleyaServerScreenState extends State<AddPleyaServerScreen> with AsyncF
 
   PleyaServerAuthService _auth() => widget._authServiceFactory?.call() ?? PleyaServerAuthService();
 
-  bool get _needsSetup => _info?.auth.setupRequired ?? false;
+  /// The server said it has an owner after [_info] was read: the setup went
+  /// through before, and what came after it did not.
+  bool _ownerExists = false;
+
+  bool get _needsSetup => !_ownerExists && (_info?.auth.setupRequired ?? false);
+
+  /// Whether [baseUrl] can be asked at all. A typo in the port or a missing
+  /// host says nothing about a server, so it is not reported as a failed one.
+  static bool _isAddress(String baseUrl) {
+    final uri = Uri.tryParse(baseUrl);
+    return uri != null && uri.host.isNotEmpty && uri.port <= 65535;
+  }
 
   Future<void> _probe() async {
     final typed = _urlController.text.trim();
-    if (typed.isEmpty) {
+    if (typed.isEmpty || !_isAddress(PleyaServerAuthService.normaliseBaseUrl(typed))) {
       setErrorText(t.addServer.enterPleyaServerUrlError);
       return;
     }
@@ -136,6 +152,7 @@ class _AddPleyaServerScreenState extends State<AddPleyaServerScreen> with AsyncF
     }
     setState(() {
       _info = result.info;
+      _ownerExists = false;
       _baseUrl = result.baseUrl;
     });
     (_needsSetup ? _setupCodeFocus : _usernameFocus).requestFocus();
@@ -163,51 +180,64 @@ class _AddPleyaServerScreenState extends State<AddPleyaServerScreen> with AsyncF
       return;
     }
 
-    final result = await runAsync<PleyaAuthResult>(() async {
+    // Busy until the page closes: reading the server name can take seconds, and
+    // a second press then would open a second session on the server.
+    await runAsync<void>(() async {
       final auth = _auth();
       // The session this login opens belongs to this device, not to this user
       // (DEC-102). The auth service drops both fields again when the server
       // does not advertise `capabilities.sessions`, so an older server sees
       // exactly the request it saw before.
       final device = await pleyaServerDeviceIdentity();
-      final authResult = _needsSetup
-          ? await auth.completeSetup(
-              baseUrl: baseUrl,
-              setupCode: _setupCodeController.text.trim(),
-              username: username,
-              password: password,
-              deviceId: device?.id,
-              deviceName: device?.name,
-            )
-          : await auth.login(
-              baseUrl: baseUrl,
-              username: username,
-              password: password,
-              deviceId: device?.id,
-              deviceName: device?.name,
-            );
-      return authResult;
+      Future<PleyaAuthResult> login() => auth.login(
+        baseUrl: baseUrl,
+        username: username,
+        password: password,
+        deviceId: device?.id,
+        deviceName: device?.name,
+      );
+      late final PleyaAuthResult authResult;
+      if (_needsSetup) {
+        try {
+          authResult = await auth.completeSetup(
+            baseUrl: baseUrl,
+            setupCode: _setupCodeController.text.trim(),
+            username: username,
+            password: password,
+            deviceId: device?.id,
+            deviceName: device?.name,
+          );
+        } on MediaServerAuthException catch (e) {
+          if (e.statusCode != 409) rethrow;
+          // An earlier press made this owner and then failed to store it here.
+          if (!mounted) return;
+          setState(() => _ownerExists = true);
+          authResult = await login();
+        }
+      } else {
+        authResult = await login();
+      }
+      if (!mounted) return;
+
+      // The server's own name lives behind auth, so it can only be read now.
+      final detail = await _auth().fetchServerDetail(baseUrl: baseUrl, accessToken: authResult.tokens.accessToken);
+      if (!mounted) return;
+
+      final connection = PleyaServerConnection(
+        id: pleyaServerConnectionId(serverId: authResult.info.serverId, userId: authResult.userId),
+        baseUrl: baseUrl,
+        serverId: authResult.info.serverId,
+        serverName: detail?.name.isNotEmpty == true ? detail!.name : 'Pleya Server',
+        userName: authResult.userName,
+        refreshToken: authResult.tokens.refreshToken,
+        role: authResult.role,
+        status: ConnectionStatus.online,
+        createdAt: DateTime.now(),
+        lastAuthenticatedAt: DateTime.now(),
+      );
+
+      await _persist(connection);
     }, errorMapper: _describe);
-    if (result == null || !mounted) return;
-
-    // The server's own name lives behind auth, so it can only be read now.
-    final detail = await _auth().fetchServerDetail(baseUrl: baseUrl, accessToken: result.tokens.accessToken);
-    if (!mounted) return;
-
-    final connection = PleyaServerConnection(
-      id: pleyaServerConnectionId(serverId: result.info.serverId, userId: result.userId),
-      baseUrl: baseUrl,
-      serverId: result.info.serverId,
-      serverName: detail?.name.isNotEmpty == true ? detail!.name : 'Pleya Server',
-      userName: result.userName,
-      refreshToken: result.tokens.refreshToken,
-      role: result.role,
-      status: ConnectionStatus.online,
-      createdAt: DateTime.now(),
-      lastAuthenticatedAt: DateTime.now(),
-    );
-
-    await _persist(connection);
   }
 
   Future<void> _persist(PleyaServerConnection connection) async {
@@ -242,6 +272,7 @@ class _AddPleyaServerScreenState extends State<AddPleyaServerScreen> with AsyncF
     }
 
     final bindProfile = boundProfile;
+    if (widget.reauthConnection == null && (!await mayStillManageProfile(context, bindProfile) || !mounted)) return;
     final boundToActive = bindProfile.id == activeProvider.activeId;
 
     await persistAndBindConnection(
@@ -271,17 +302,18 @@ class _AddPleyaServerScreenState extends State<AddPleyaServerScreen> with AsyncF
       await context.read<ActiveProfileBinder>().rebindIfActive(bindProfile.id);
     }
     if (!mounted) return;
-    Navigator.of(context).pop(true);
+    closeOwnPage(context, true);
   }
 
   /// One sentence per failure, from the exception the auth layer already
-  /// classified. `e.toString()` would put a Dart type name on a sign-in screen.
+  /// classified. Anything else, a failed save included, stays general: the raw
+  /// text of such an error is for the log.
   String _describe(Object error) => switch (error) {
     PleyaRateLimitedException(:final retryAfterMs) when retryAfterMs != null =>
       '${error.message} (${(retryAfterMs / 1000).ceil()}s)',
     MediaServerAuthException(:final message) => message,
     MediaServerUrlException(:final message) => message,
-    _ => error.toString(),
+    _ => friendlyError(error),
   };
 
   @override
@@ -299,7 +331,6 @@ class _AddPleyaServerScreenState extends State<AddPleyaServerScreen> with AsyncF
                 const SizedBox(height: 16),
                 Text(errorText!, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.error)),
               ],
-              if (busy) ...[const SizedBox(height: 24), const Center(child: LoadingIndicatorBox())],
             ]),
           ),
         ),
@@ -331,7 +362,11 @@ class _AddPleyaServerScreenState extends State<AddPleyaServerScreen> with AsyncF
     FocusableButton(
       focusNode: _continueFocus,
       onPressed: busy ? null : _probe,
-      child: Text(t.addServer.pleyaServerFindServer),
+      child: FilledButton.icon(
+        onPressed: busy ? null : _probe,
+        icon: busy ? const LoadingIndicatorBox() : const AppIcon(Symbols.travel_explore_rounded, fill: 1),
+        label: Text(t.addServer.pleyaServerFindServer),
+      ),
     ),
   ];
 
@@ -347,10 +382,13 @@ class _AddPleyaServerScreenState extends State<AddPleyaServerScreen> with AsyncF
       child: Text(_baseUrl ?? '', style: theme.textTheme.bodyMedium),
     ),
     const SizedBox(height: 8),
-    FocusableButton(
-      focusNode: _changeServerFocus,
-      onPressed: busy ? null : _changeServer,
-      child: Text(t.addServer.pleyaServerChangeServer),
+    Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: FocusableButton(
+        focusNode: _changeServerFocus,
+        onPressed: busy ? null : _changeServer,
+        child: TextButton(onPressed: busy ? null : _changeServer, child: Text(t.addServer.pleyaServerChangeServer)),
+      ),
     ),
     if (_needsSetup) ...[
       const SizedBox(height: 24),
@@ -400,7 +438,11 @@ class _AddPleyaServerScreenState extends State<AddPleyaServerScreen> with AsyncF
     FocusableButton(
       focusNode: _submitFocus,
       onPressed: busy ? null : _submit,
-      child: Text(_needsSetup ? t.addServer.pleyaServerCreateOwner : t.addServer.signIn),
+      child: FilledButton.icon(
+        onPressed: busy ? null : _submit,
+        icon: busy ? const LoadingIndicatorBox() : const AppIcon(Symbols.login_rounded, fill: 1),
+        label: Text(_needsSetup ? t.addServer.pleyaServerCreateOwner : t.addServer.signIn),
+      ),
     ),
   ];
 }

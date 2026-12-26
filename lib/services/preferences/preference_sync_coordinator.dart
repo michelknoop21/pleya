@@ -389,7 +389,14 @@ class PreferenceSyncCoordinator {
       _setStatus(status.value.switchedOff());
       return;
     }
+    // Just switched on: `disabled` would let a write through as ready.
+    if (status.value.availability == PreferenceSyncAvailability.disabled) markAvailabilityUnknown();
     final available = await _transport?.isAvailable() ?? false;
+    // The answer can take seconds. Switched off meanwhile: off stays off.
+    if (!_enabled()) {
+      _setStatus(status.value.switchedOff());
+      return;
+    }
     _setStatus(
       status.value.copyWith(
         availability: available ? PreferenceSyncAvailability.ready : PreferenceSyncAvailability.unavailable,

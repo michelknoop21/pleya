@@ -15,6 +15,13 @@ steps:
   - settle: 800
   - press: down
   - settle: 800
+  # The first card is a film in Verder kijken: a short Select plays it
+  # (DEC-232), so the page is reached through a long press and Meer info.
+  - press: {key: select, holdMs: 900}
+  - wait_until: {id: sheet.context_menu, timeout: 8000}
+  - settle: 600
+  - press: down
+  - press: down
   - press: select
   - wait_until: {id: screen.media_detail, timeout: 20000}
   - settle: 1500

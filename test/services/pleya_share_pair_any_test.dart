@@ -15,6 +15,8 @@ import 'package:pleya/services/pleya_share/pleya_share_channel.dart';
 import 'package:pleya/services/pleya_share/pleya_share_host_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../test_helpers/local_network_only.dart';
+
 /// QR-scan pairing against a multi-IP candidate list: boots the real host and
 /// verifies pairAny succeeds when only a later candidate is reachable — the
 /// hotspot scenario where the QR's first IP is a Wi-Fi address the guest
@@ -30,7 +32,7 @@ void main() {
   setUp(() async {
     PleyaShareChannel.discoveryDisabledForTest = true;
     savedOverrides = HttpOverrides.current;
-    HttpOverrides.global = null;
+    HttpOverrides.global = LocalNetworkOnly();
     SharedPreferences.setMockInitialValues({});
     db = AppDatabase.forTesting(NativeDatabase.memory());
     PlexApiCache.initialize(db);

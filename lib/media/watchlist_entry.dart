@@ -269,6 +269,17 @@ class WatchlistEntry {
     );
   }
 
+  /// This entry as if its availability was never looked up.
+  WatchlistEntry unresolved() => WatchlistEntry(
+    key: key,
+    kind: kind,
+    item: item,
+    guid: guid,
+    externalIds: externalIds,
+    posterRef: posterRef,
+    memberships: memberships,
+  );
+
   Map<String, Object?> toJson() => {
     'key': key,
     'kind': kind.id,

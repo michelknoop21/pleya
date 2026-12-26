@@ -124,6 +124,15 @@ class _TranslationsAuthBg extends TranslationsAuthEn {
 	@override String get authenticationTimeout => 'Влизането не беше завършено. Опитайте отново.';
 	@override String get usingJellyfinInstead => 'Използвате Jellyfin сървър? Свържете се с Jellyfin';
 	@override String get scanQRToSignIn => 'Сканирайте този QR код, за да влезете';
+	@override String plexLinkInstructions({required Object url}) => 'Или отворете ${url} и въведете този код:';
+	@override String get preparingCode => 'Получаване на код…';
+	@override String get checkingAccount => 'Проверка на акаунта…';
+	@override String get signingIn => 'Влизане…';
+	@override String confirmAccountTitle({required Object name}) => 'Вход като ${name}?';
+	@override String get confirmAccountHint => 'Не разпознавате този акаунт? Изберете „Друг акаунт“.';
+	@override String get confirmAccountContinue => 'Продължаване';
+	@override String get otherAccount => 'Друг акаунт';
+	@override String get accountCheckFailed => 'Акаунтът не можа да бъде проверен. Не сте влезли. Опитайте отново.';
 	@override String get waitingForAuth => 'Изчакване на удостоверяване...\nВлезте от браузъра си.';
 	@override String get useBrowser => 'Използвай браузър';
 	@override String get or => 'или';
@@ -963,6 +972,12 @@ class _TranslationsNoticesBg extends TranslationsNoticesEn {
 	final TranslationsBg _root; // ignore: unused_field
 
 	// Translations
+	@override String get serverSilentTitle => 'Сървърът още не отговаря';
+	@override String get serverSilentWaitingTitle => 'Изчакване на сървъра';
+	@override String get serverSilentFromStartBody => 'Избраният сървър още не отговаря. С „Пусни сега“ Pleya може да използва друг сървър.';
+	@override String get serverSilentBody => 'Pleya още не знае докъде сте стигнали. С „Пусни сега“ може да загубите по-нова позиция от друго устройство.';
+	@override String get serverSilentKeepWaiting => 'Изчакай още';
+	@override String get serverSilentPlayNow => 'Пусни сега';
 	@override String get playbackFileUnavailableTitle => 'Файлът не е наличен';
 	@override String get playbackFileUnavailableBody => 'Сървърът не може да достигне видеофайла. Проверете дали дискът или папката, в която се намира, все още са свързани.';
 }
@@ -1686,7 +1701,7 @@ class _TranslationsAddServerBg extends TranslationsAddServerEn {
 	@override String get signInFailed => 'Входът е неуспешен';
 	@override String get quickConnectFailed => 'Quick Connect е неуспешен';
 	@override String get addPlexTitle => 'Вход с Plex';
-	@override String get pinExpired => 'PIN-ът изтече преди вход. Моля, опитайте отново.';
+	@override String get pinExpired => 'Кодът изтече преди вход. Моля, опитайте отново.';
 	@override String get duplicatePlexAccount => 'Вече сте влезли в Plex. Излезте, за да смените акаунта.';
 	@override String get failedToRegisterAccount => 'Неуспешна регистрация на акаунт';
 	@override String get enterJellyfinUrlError => 'Въведете URL адреса на вашия Jellyfin сървър';
@@ -2423,6 +2438,15 @@ extension on TranslationsBg {
 			'auth.authenticationTimeout' => 'Влизането не беше завършено. Опитайте отново.',
 			'auth.usingJellyfinInstead' => 'Използвате Jellyfin сървър? Свържете се с Jellyfin',
 			'auth.scanQRToSignIn' => 'Сканирайте този QR код, за да влезете',
+			'auth.plexLinkInstructions' => ({required Object url}) => 'Или отворете ${url} и въведете този код:',
+			'auth.preparingCode' => 'Получаване на код…',
+			'auth.checkingAccount' => 'Проверка на акаунта…',
+			'auth.signingIn' => 'Влизане…',
+			'auth.confirmAccountTitle' => ({required Object name}) => 'Вход като ${name}?',
+			'auth.confirmAccountHint' => 'Не разпознавате този акаунт? Изберете „Друг акаунт“.',
+			'auth.confirmAccountContinue' => 'Продължаване',
+			'auth.otherAccount' => 'Друг акаунт',
+			'auth.accountCheckFailed' => 'Акаунтът не можа да бъде проверен. Не сте влезли. Опитайте отново.',
 			'auth.waitingForAuth' => 'Изчакване на удостоверяване...\nВлезте от браузъра си.',
 			'auth.useBrowser' => 'Използвай браузър',
 			'auth.or' => 'или',
@@ -2918,6 +2942,8 @@ extension on TranslationsBg {
 			'messages.markedAsUnwatchedOffline' => 'Маркирано като негледано (ще се синхронизира, когато сте онлайн)',
 			'messages.autoRemovedWatchedDownload' => ({required Object title}) => 'Автоматично премахнато: ${title}',
 			'messages.removedFromContinueWatching' => 'Премахнато от продължаване на гледането',
+			_ => null,
+		} ?? switch (path) {
 			'messages.errorLoading' => 'Грешка',
 			'messages.fileInfoNotAvailable' => 'Информацията за файла не е налична',
 			'messages.errorLoadingFileInfo' => 'Грешка при зареждане на информация за файла',
@@ -2927,8 +2953,6 @@ extension on TranslationsBg {
 			'messages.noProfilesAvailable' => 'Няма налични профили',
 			'messages.contactAdminForProfiles' => 'Свържете се с администратора на сървъра, за да добави профили',
 			'messages.unableToDetermineLibrarySection' => 'Не може да се определи секцията на библиотеката за този елемент',
-			_ => null,
-		} ?? switch (path) {
 			'messages.logsCleared' => 'Логовете са изчистени',
 			'messages.logsCopied' => 'Логовете са копирани в клипборда',
 			'messages.noLogsAvailable' => 'Няма налични логове',
@@ -3092,6 +3116,12 @@ extension on TranslationsBg {
 			'errors.failedToSwitchProfile' => ({required Object displayName}) => 'Неуспешна смяна към ${displayName}',
 			'errors.failedToDeleteProfile' => ({required Object displayName}) => 'Неуспешно изтриване на ${displayName}',
 			'errors.failedToRate' => 'Оценката не можа да бъде обновена',
+			'notices.serverSilentTitle' => 'Сървърът още не отговаря',
+			'notices.serverSilentWaitingTitle' => 'Изчакване на сървъра',
+			'notices.serverSilentFromStartBody' => 'Избраният сървър още не отговаря. С „Пусни сега“ Pleya може да използва друг сървър.',
+			'notices.serverSilentBody' => 'Pleya още не знае докъде сте стигнали. С „Пусни сега“ може да загубите по-нова позиция от друго устройство.',
+			'notices.serverSilentKeepWaiting' => 'Изчакай още',
+			'notices.serverSilentPlayNow' => 'Пусни сега',
 			'notices.playbackFileUnavailableTitle' => 'Файлът не е наличен',
 			'notices.playbackFileUnavailableBody' => 'Сървърът не може да достигне видеофайла. Проверете дали дискът или папката, в която се намира, все още са свързани.',
 			'libraries.title' => 'Библиотеки',
@@ -3426,6 +3456,8 @@ extension on TranslationsBg {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => 'Сървър: ${server} • ${status}',
 			'downloads.syncRuleAvailable' => 'Налично',
 			'downloads.syncRuleOffline' => 'Офлайн',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleSignInRequired' => 'Изисква се вход',
 			'downloads.syncRuleNotAvailableForProfile' => 'Не е налично за текущия профил',
 			'downloads.syncRuleUnknownServer' => 'Неизвестен сървър',
@@ -3441,8 +3473,6 @@ extension on TranslationsBg {
 			'shaders.mode' => 'Режим',
 			'shaders.importShader' => 'Импортирай шейдър',
 			'shaders.customShaderDescription' => 'Персонален GLSL шейдър',
-			_ => null,
-		} ?? switch (path) {
 			'shaders.shaderImported' => 'Шейдърът е импортиран',
 			'shaders.shaderImportFailed' => 'Неуспешно импортиране на шейдър',
 			'shaders.deleteShader' => 'Изтрий шейдър',
@@ -3719,7 +3749,7 @@ extension on TranslationsBg {
 			'addServer.signInFailed' => 'Входът е неуспешен',
 			'addServer.quickConnectFailed' => 'Quick Connect е неуспешен',
 			'addServer.addPlexTitle' => 'Вход с Plex',
-			'addServer.pinExpired' => 'PIN-ът изтече преди вход. Моля, опитайте отново.',
+			'addServer.pinExpired' => 'Кодът изтече преди вход. Моля, опитайте отново.',
 			'addServer.duplicatePlexAccount' => 'Вече сте влезли в Plex. Излезте, за да смените акаунта.',
 			'addServer.failedToRegisterAccount' => 'Неуспешна регистрация на акаунт',
 			'addServer.enterJellyfinUrlError' => 'Въведете URL адреса на вашия Jellyfin сървър',
@@ -3940,6 +3970,8 @@ extension on TranslationsBg {
 			'settingsStudio.addPleyaServer' => 'Добави Pleya Server',
 			'settingsStudio.tvFooterHint' => 'Меню: назад · Избор: отвори или превключи',
 			'settingsStudio.video' => 'Видео',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.controls' => 'Управление',
 			'settingsStudio.diagnostics' => 'Диагностика',
 			'settingsStudio.activeProfile' => 'Активен профил',

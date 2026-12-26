@@ -22,6 +22,6 @@ Fill one row per task, then stop. Use brief observations, not transcripts. Token
 
 ## Harde regels blijven instructies
 
-Besluit: DEC-XXX (Harde regels blijven instructies) in [DECISIONS.md](../DECISIONS.md). Wat er
+Besluit: DEC-223 (Harde regels blijven instructies) in [DECISIONS.md](../DECISIONS.md). Wat er
 automatisch draait is de lichte Stop-hook (`scripts/agent_stop_check.sh`); de rest bewaken review
 en CI.

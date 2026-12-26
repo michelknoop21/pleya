@@ -53,6 +53,12 @@ mixin PaginatedItemLoader<T, W extends StatefulWidget> on State<W> {
   /// Call from inside the subclass's `setState` before awaiting
   /// [loadInitialPage]. Aborts any in-flight fetches from the previous load.
   void resetPaginationState() {
+    _cancelPendingPages();
+    loadedItems.clear();
+    totalSize = 0;
+  }
+
+  void _cancelPendingPages() {
     _requestId++;
     _cancelToken?.abort();
     _cancelToken = AbortController();
@@ -61,9 +67,36 @@ mixin PaginatedItemLoader<T, W extends StatefulWidget> on State<W> {
     _visibleRangeLoading = false;
     _lastEagerPrefetch = null;
     _scheduledRetry = null;
-    loadedItems.clear();
     _loadingRanges.clear();
-    totalSize = 0;
+  }
+
+  /// Read the first [count] items again, after the server's list changed under
+  /// the pages, and put them in place in one step; what is loaded stays until
+  /// then. Drops every page still on its way: it may be from before the change.
+  ///
+  /// False when a newer load took over. Throws when a page fails.
+  Future<bool> rereadPages(int count, {int pageSize = 200}) async {
+    _cancelPendingPages();
+    final generation = _requestId;
+    final fresh = <T>[];
+    LibraryPage<T> page;
+    do {
+      try {
+        page = await fetchPage(fresh.length, pageSize, _cancelToken);
+      } catch (_) {
+        if (generation != _requestId || !mounted) return false;
+        rethrow;
+      }
+      if (generation != _requestId || !mounted) return false;
+      fresh.addAll(page.items);
+    } while (page.items.isNotEmpty && fresh.length < count && fresh.length < page.totalCount);
+    setState(() {
+      loadedItems
+        ..clear()
+        ..addAll(fresh.asMap());
+      totalSize = page.totalCount;
+    });
+    return true;
   }
 
   /// Fetch the first page. Await from outside `setState`. Mutates

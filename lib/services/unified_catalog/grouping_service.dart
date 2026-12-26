@@ -470,11 +470,20 @@ int _compareSourceRank(
   return a.item.id.compareTo(b.item.id);
 }
 
+/// Whether [item]'s audience score and title logo stay out of the ranking.
+///
+/// Pleya Server started sending both long after this order was settled (C-08).
+/// Counting them would move the representative, and with it the copy the Top
+/// Shelf and Big P open, from another server to Pleya Server for nearly every
+/// shared film. Which server plays is a choice of its own, not a side effect of
+/// a server describing its titles better.
+bool _rankIgnoresScoreAndLogo(MediaItem item) => item.backend == MediaBackend.pleyaServer;
+
 int _metadataCompleteness(MediaItem item) {
   var score = 0;
   if ((item.summary ?? '').isNotEmpty) score++;
   if ((item.genres ?? const []).isNotEmpty) score++;
-  if (item.rating != null) score++;
+  if (item.rating != null && !_rankIgnoresScoreAndLogo(item)) score++;
   if ((item.originallyAvailableAt ?? '').isNotEmpty) score++;
   return score;
 }
@@ -484,7 +493,7 @@ int _artworkCompleteness(MediaItem item) {
   if ((item.artPath ?? '').isNotEmpty) score++;
   if ((item.thumbPath ?? '').isNotEmpty) score++;
   if ((item.backgroundSquarePath ?? '').isNotEmpty) score++;
-  if ((item.clearLogoPath ?? '').isNotEmpty) score++;
+  if ((item.clearLogoPath ?? '').isNotEmpty && !_rankIgnoresScoreAndLogo(item)) score++;
   return score;
 }
 

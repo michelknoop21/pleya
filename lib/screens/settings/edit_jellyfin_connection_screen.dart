@@ -8,6 +8,9 @@ import '../../focus/focusable_button.dart';
 import '../../focus/focusable_text_field.dart';
 import '../../i18n/strings.g.dart';
 import '../../mixins/controller_disposer_mixin.dart';
+import '../../navigation/close_own_page.dart';
+import '../../profiles/active_profile_provider.dart';
+import '../../profiles/profile_management_gate.dart';
 import '../../services/jellyfin_endpoint_discovery.dart';
 import '../../utils/error_message_utils.dart';
 import '../../widgets/app_icon.dart';
@@ -56,9 +59,13 @@ class _EditJellyfinConnectionScreenState extends State<EditJellyfinConnectionScr
           serverName: endpoint.serverInfo.serverName,
         );
         if (!mounted) return;
+        final profiles = context.read<ActiveProfileProvider?>()?.profiles ?? const [];
+        if (!await mayChangeConnectionEverywhere(context, updated, profiles: profiles, stillHeld: true) || !mounted) {
+          return;
+        }
         await context.read<ConnectionRegistry>().upsert(updated);
         if (!mounted) return;
-        Navigator.of(context).pop(true);
+        closeOwnPage(context, true);
       },
       errorMapper: (e) =>
           friendlyError(e, context: widget.connection.isEmby ? t.addServer.addEmbyTitle : t.addServer.addJellyfinTitle),

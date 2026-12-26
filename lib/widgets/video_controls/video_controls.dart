@@ -1097,7 +1097,7 @@ class _PlexVideoControlsState extends State<PlexVideoControls>
                     PlayerCornerPrompt(
                       chrome: widget.chromeController,
                       besideCornerCard: widget.cornerCardEntryFocusNode != null,
-                      limitWidth: PlatformDetector.isAppleTV(),
+                      limitWidth: PlatformDetector.isTV(),
                       child: _buildSkipMarkerButton(),
                     ),
                   if (_showPerformanceOverlay)

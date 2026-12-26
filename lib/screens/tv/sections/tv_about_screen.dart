@@ -8,7 +8,8 @@
 /// label, the four destinations as tiles, and the licence notice below them.
 ///
 /// Nothing is dropped. Source code, upstream, privacy policy and the licence
-/// list open the same URLs and the same screen as before, and the GPL notice is
+/// list open the same URLs (as a QR code where the TV has no
+/// browser) and the same screen as before, and the GPL notice is
 /// a licence requirement rather than decoration, so it keeps a full-width place
 /// of its own rather than being shortened to fit a tile.
 library;
@@ -17,13 +18,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../focus/focus_memory_tracker.dart';
 import '../../../i18n/strings.g.dart';
 import '../../../navigation/tv/tv_content_route_registry.dart';
 import '../../../utils/layout_constants.dart';
 import '../../../widgets/settings/settings_studio_theme.dart';
+import '../../../widgets/tv/tv_link_dialog.dart';
 import '../../../widgets/tv/tv_menu_grid.dart';
 import '../../../widgets/tv/tv_page_surface.dart';
 import '../../../widgets/tv/tv_unified_layout.dart';
@@ -62,11 +63,6 @@ class _TvAboutScreenState extends State<TvAboutScreen> {
     super.dispose();
   }
 
-  Future<void> _open(String url) async {
-    final uri = Uri.tryParse(url);
-    if (uri != null) await launchUrl(uri, mode: LaunchMode.externalApplication);
-  }
-
   // SYS-1e: `TvAboutScreen` is mounted through `tvMyPleyaNestedRoute`, which
   // has no `Navigator` of its own, so a bare `Navigator.push` resolves to the
   // profile navigator above the shell and draws over the top bar entirely.
@@ -103,20 +99,20 @@ class _TvAboutScreenState extends State<TvAboutScreen> {
                   icon: Symbols.code_rounded,
                   title: t.about.sourceCode,
                   subtitle: t.about.sourceCodeDescription,
-                  onSelect: () => _open(AboutScreen.sourceUrl),
+                  onSelect: () => openTvLink(context, title: t.about.sourceCode, url: AboutScreen.sourceUrl),
                 ),
                 TvMenuItem(
                   key: 'about_upstream',
                   icon: Symbols.alt_route_rounded,
                   title: t.about.basedOnPlezy,
                   subtitle: t.about.upstreamProject,
-                  onSelect: () => _open(AboutScreen.upstreamUrl),
+                  onSelect: () => openTvLink(context, title: t.about.basedOnPlezy, url: AboutScreen.upstreamUrl),
                 ),
                 TvMenuItem(
                   key: 'about_privacy',
                   icon: Symbols.privacy_tip_rounded,
                   title: t.about.privacyPolicy,
-                  onSelect: () => _open(AboutScreen.privacyUrl),
+                  onSelect: () => openTvLink(context, title: t.about.privacyPolicy, url: AboutScreen.privacyUrl),
                 ),
                 TvMenuItem(
                   key: 'about_licenses',

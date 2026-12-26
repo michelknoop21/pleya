@@ -512,6 +512,7 @@ void main() {
       everSeen: () async => const {},
       taste: () async => throw StateError('not called'),
       picks: (_) async => [],
+      libraryFilter: find.nothingHidden,
     );
     final original = AssistantToolContext(servers: manager, personal: personal)
       ..libraryDoctorMode = true

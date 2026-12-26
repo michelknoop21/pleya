@@ -22,7 +22,7 @@ class AboutScreen extends StatelessWidget {
   /// licence notice, so the two presentations cannot drift into two
   /// different offers of corresponding source.
   static const String upstreamUrl = 'https://github.com/edde746/plezy';
-  static const String sourceUrl = String.fromEnvironment(
+  static const String sourceRepoUrl = String.fromEnvironment(
     'SOURCE_REPO_URL',
     defaultValue: 'https://github.com/michelknoop21/pleya',
   );
@@ -30,6 +30,18 @@ class AboutScreen extends StatelessWidget {
     'PRIVACY_POLICY_URL',
     defaultValue: 'https://pleya.app/privacy',
   );
+
+  /// The source of this very build: the commit it was made from, when the
+  /// build says which one that is.
+  static final String sourceUrl = sourceUrlFor(sourceRepoUrl, const String.fromEnvironment('GIT_COMMIT'));
+
+  /// Only GitHub's `/tree/<commit>` is known to work, so any other host, or a
+  /// build without a commit, falls back to the repository.
+  static String sourceUrlFor(String repoUrl, String commit) {
+    final isCommit = RegExp(r'^[0-9a-f]{7,40}$').hasMatch(commit);
+    if (!isCommit || Uri.tryParse(repoUrl)?.host != 'github.com') return repoUrl;
+    return '${repoUrl.replaceFirst(RegExp(r'(\.git)?/*$'), '')}/tree/$commit';
+  }
 
   /// The attribution and corresponding-source offer the GPL requires.
   static const String licenceNotice =

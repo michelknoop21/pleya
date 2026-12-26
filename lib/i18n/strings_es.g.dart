@@ -124,6 +124,15 @@ class _TranslationsAuthEs extends TranslationsAuthEn {
 	@override String get authenticationTimeout => 'No se completó el inicio de sesión. Inténtalo de nuevo.';
 	@override String get usingJellyfinInstead => '¿Usas un servidor Jellyfin? Conecta con Jellyfin';
 	@override String get scanQRToSignIn => 'Escanea este código QR para iniciar sesión';
+	@override String plexLinkInstructions({required Object url}) => 'O ve a ${url} e introduce este código:';
+	@override String get preparingCode => 'Obteniendo código…';
+	@override String get checkingAccount => 'Comprobando la cuenta…';
+	@override String get signingIn => 'Iniciando sesión…';
+	@override String confirmAccountTitle({required Object name}) => '¿Iniciar sesión como ${name}?';
+	@override String get confirmAccountHint => '¿No reconoces esta cuenta? Elige Otra cuenta.';
+	@override String get confirmAccountContinue => 'Continuar';
+	@override String get otherAccount => 'Otra cuenta';
+	@override String get accountCheckFailed => 'No se ha podido comprobar la cuenta. No has iniciado sesión. Inténtalo de nuevo.';
 	@override String get waitingForAuth => 'Esperando autenticación...\nInicia sesión desde tu navegador.';
 	@override String get useBrowser => 'Usar navegador';
 	@override String get or => 'o';
@@ -963,6 +972,12 @@ class _TranslationsNoticesEs extends TranslationsNoticesEn {
 	final TranslationsEs _root; // ignore: unused_field
 
 	// Translations
+	@override String get serverSilentTitle => 'El servidor aún no responde';
+	@override String get serverSilentWaitingTitle => 'Esperando al servidor';
+	@override String get serverSilentFromStartBody => 'El servidor elegido aún no responde. Si eliges Reproducir ahora, Pleya puede usar otro servidor.';
+	@override String get serverSilentBody => 'Pleya aún no sabe por dónde ibas. Si eliges Reproducir ahora, puedes perder un punto más reciente de otro dispositivo.';
+	@override String get serverSilentKeepWaiting => 'Seguir esperando';
+	@override String get serverSilentPlayNow => 'Reproducir ahora';
 	@override String get playbackFileUnavailableTitle => 'Archivo no disponible';
 	@override String get playbackFileUnavailableBody => 'El servidor no puede acceder al archivo de vídeo. Comprueba que la unidad o carpeta en la que se encuentra siga conectada.';
 }
@@ -1686,7 +1701,7 @@ class _TranslationsAddServerEs extends TranslationsAddServerEn {
 	@override String get signInFailed => 'Error al iniciar sesión';
 	@override String get quickConnectFailed => 'Quick Connect ha fallado';
 	@override String get addPlexTitle => 'Iniciar sesión con Plex';
-	@override String get pinExpired => 'El PIN caducó antes de iniciar sesión. Inténtalo de nuevo.';
+	@override String get pinExpired => 'El código caducó antes de iniciar sesión. Inténtalo de nuevo.';
 	@override String get duplicatePlexAccount => 'Ya iniciaste sesión en Plex. Cierra sesión para cambiar de cuenta.';
 	@override String get failedToRegisterAccount => 'No se pudo registrar la cuenta';
 	@override String get enterJellyfinUrlError => 'Introduce la URL de tu servidor Jellyfin';
@@ -2423,6 +2438,15 @@ extension on TranslationsEs {
 			'auth.authenticationTimeout' => 'No se completó el inicio de sesión. Inténtalo de nuevo.',
 			'auth.usingJellyfinInstead' => '¿Usas un servidor Jellyfin? Conecta con Jellyfin',
 			'auth.scanQRToSignIn' => 'Escanea este código QR para iniciar sesión',
+			'auth.plexLinkInstructions' => ({required Object url}) => 'O ve a ${url} e introduce este código:',
+			'auth.preparingCode' => 'Obteniendo código…',
+			'auth.checkingAccount' => 'Comprobando la cuenta…',
+			'auth.signingIn' => 'Iniciando sesión…',
+			'auth.confirmAccountTitle' => ({required Object name}) => '¿Iniciar sesión como ${name}?',
+			'auth.confirmAccountHint' => '¿No reconoces esta cuenta? Elige Otra cuenta.',
+			'auth.confirmAccountContinue' => 'Continuar',
+			'auth.otherAccount' => 'Otra cuenta',
+			'auth.accountCheckFailed' => 'No se ha podido comprobar la cuenta. No has iniciado sesión. Inténtalo de nuevo.',
 			'auth.waitingForAuth' => 'Esperando autenticación...\nInicia sesión desde tu navegador.',
 			'auth.useBrowser' => 'Usar navegador',
 			'auth.or' => 'o',
@@ -2918,6 +2942,8 @@ extension on TranslationsEs {
 			'messages.markedAsUnwatchedOffline' => 'Marcado como no visto (se sincronizará al estar en línea)',
 			'messages.autoRemovedWatchedDownload' => ({required Object title}) => 'Eliminado automáticamente: ${title}',
 			'messages.removedFromContinueWatching' => 'Eliminado de Seguir Viendo',
+			_ => null,
+		} ?? switch (path) {
 			'messages.errorLoading' => 'Error',
 			'messages.fileInfoNotAvailable' => 'Información de archivo no disponible',
 			'messages.errorLoadingFileInfo' => 'Error al cargar info de archivo',
@@ -2927,8 +2953,6 @@ extension on TranslationsEs {
 			'messages.noProfilesAvailable' => 'No hay perfiles disponibles',
 			'messages.contactAdminForProfiles' => 'Contacta a tu administrador del servidor para añadir perfiles',
 			'messages.unableToDetermineLibrarySection' => 'No se puede determinar la sección de biblioteca para este elemento',
-			_ => null,
-		} ?? switch (path) {
 			'messages.logsCleared' => 'Logs borrados',
 			'messages.logsCopied' => 'Logs copiados al portapapeles',
 			'messages.noLogsAvailable' => 'No hay logs disponibles',
@@ -3092,6 +3116,12 @@ extension on TranslationsEs {
 			'errors.failedToSwitchProfile' => ({required Object displayName}) => 'Error al cambiar al perfil ${displayName}',
 			'errors.failedToDeleteProfile' => ({required Object displayName}) => 'Error al eliminar ${displayName}',
 			'errors.failedToRate' => 'No se pudo actualizar la calificación',
+			'notices.serverSilentTitle' => 'El servidor aún no responde',
+			'notices.serverSilentWaitingTitle' => 'Esperando al servidor',
+			'notices.serverSilentFromStartBody' => 'El servidor elegido aún no responde. Si eliges Reproducir ahora, Pleya puede usar otro servidor.',
+			'notices.serverSilentBody' => 'Pleya aún no sabe por dónde ibas. Si eliges Reproducir ahora, puedes perder un punto más reciente de otro dispositivo.',
+			'notices.serverSilentKeepWaiting' => 'Seguir esperando',
+			'notices.serverSilentPlayNow' => 'Reproducir ahora',
 			'notices.playbackFileUnavailableTitle' => 'Archivo no disponible',
 			'notices.playbackFileUnavailableBody' => 'El servidor no puede acceder al archivo de vídeo. Comprueba que la unidad o carpeta en la que se encuentra siga conectada.',
 			'libraries.title' => 'Bibliotecas',
@@ -3426,6 +3456,8 @@ extension on TranslationsEs {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => 'Servidor: ${server} • ${status}',
 			'downloads.syncRuleAvailable' => 'Disponible',
 			'downloads.syncRuleOffline' => 'Sin conexión',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleSignInRequired' => 'Se requiere iniciar sesión',
 			'downloads.syncRuleNotAvailableForProfile' => 'No disponible para el perfil actual',
 			'downloads.syncRuleUnknownServer' => 'Servidor desconocido',
@@ -3441,8 +3473,6 @@ extension on TranslationsEs {
 			'shaders.mode' => 'Modo',
 			'shaders.importShader' => 'Importar shader',
 			'shaders.customShaderDescription' => 'Shader GLSL personalizado',
-			_ => null,
-		} ?? switch (path) {
 			'shaders.shaderImported' => 'Shader importado',
 			'shaders.shaderImportFailed' => 'Error al importar shader',
 			'shaders.deleteShader' => 'Eliminar shader',
@@ -3719,7 +3749,7 @@ extension on TranslationsEs {
 			'addServer.signInFailed' => 'Error al iniciar sesión',
 			'addServer.quickConnectFailed' => 'Quick Connect ha fallado',
 			'addServer.addPlexTitle' => 'Iniciar sesión con Plex',
-			'addServer.pinExpired' => 'El PIN caducó antes de iniciar sesión. Inténtalo de nuevo.',
+			'addServer.pinExpired' => 'El código caducó antes de iniciar sesión. Inténtalo de nuevo.',
 			'addServer.duplicatePlexAccount' => 'Ya iniciaste sesión en Plex. Cierra sesión para cambiar de cuenta.',
 			'addServer.failedToRegisterAccount' => 'No se pudo registrar la cuenta',
 			'addServer.enterJellyfinUrlError' => 'Introduce la URL de tu servidor Jellyfin',
@@ -3940,6 +3970,8 @@ extension on TranslationsEs {
 			'settingsStudio.addPleyaServer' => 'Añadir Pleya Server',
 			'settingsStudio.tvFooterHint' => 'Menú: atrás · Seleccionar: abrir o cambiar',
 			'settingsStudio.video' => 'Vídeo',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.controls' => 'Controles',
 			'settingsStudio.diagnostics' => 'Diagnóstico',
 			'settingsStudio.activeProfile' => 'Perfil activo',

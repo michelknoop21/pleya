@@ -1,6 +1,7 @@
 import 'automation_focus_log.dart';
 import 'automation_frame_stats.dart';
 import 'automation_server.dart';
+import 'automation_stall_log.dart';
 import 'pleya_verify.dart';
 
 /// Single always-reachable entrypoint for Pleya Verify. `main.dart` calls
@@ -19,6 +20,7 @@ class AutomationBootstrap {
     if (!kPleyaVerify) return;
     AutomationFocusLog.instance.start();
     AutomationFrameStats.instance.start();
+    AutomationStallLog.instance.start();
     final server = AutomationServer();
     _instance = server;
     await server.start();

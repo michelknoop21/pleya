@@ -42,6 +42,7 @@ import 'package:pleya/services/jellyfin_api_cache.dart';
 import 'package:pleya/services/offline_watch_sync_service.dart';
 import 'package:pleya/services/plex_api_cache.dart';
 import 'package:pleya/screens/discover_screen.dart';
+import 'package:pleya/screens/home/mobile_home_screen.dart';
 import 'package:pleya/screens/home/ipad_home_hero.dart';
 import 'package:pleya/services/data_aggregation_service.dart';
 import 'package:pleya/services/multi_server_manager.dart';
@@ -99,8 +100,7 @@ void main() {
   /// kijken" heading, or the rail's card count.
   /// [topViewPadding] fills `MediaQuery.viewPaddingOf(context).top` — the
   /// Dynamic Island / notch inset the hero's sharp layer has to clear. Set in
-  /// logical pixels; `devicePixelRatio` is pinned to 1.0 just below, so no
-  /// conversion is needed. Left at null the view keeps its default zero
+  /// logical pixels, like [size]. Left at null the view keeps its default zero
   /// padding, which is what every pre-existing test in this file relies on.
   ///
   /// [heroSquarePath] / [heroArtPath] give the hero item artwork, so
@@ -116,12 +116,13 @@ void main() {
     String? heroSquarePath,
     String? heroArtPath,
     String? releaseDate = '2026-08-01',
+    double devicePixelRatio = 1.0,
   }) async {
-    tester.view.devicePixelRatio = 1.0;
-    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = devicePixelRatio;
+    tester.view.physicalSize = size * devicePixelRatio;
     if (topViewPadding != null) {
-      tester.view.viewPadding = FakeViewPadding(top: topViewPadding);
-      tester.view.padding = FakeViewPadding(top: topViewPadding);
+      tester.view.viewPadding = FakeViewPadding(top: topViewPadding * devicePixelRatio);
+      tester.view.padding = FakeViewPadding(top: topViewPadding * devicePixelRatio);
     }
     addTearDown(() {
       tester.view.resetDevicePixelRatio();
@@ -572,8 +573,14 @@ void main() {
     return gap;
   }
 
-  testWidgets('phone: the real gap between the pagination row and "Verder kijken" is 16-20pt', (tester) async {
-    final gap = await measurePaginationToRailHeadingGap(tester, size: const Size(402, 874));
+  // The iOS app on a Mac: the one device class that still draws this tree at a
+  // phone's width. An Android phone gets MobileHomeScreen, see below.
+  testWidgets('phone width: the real gap between the pagination row and "Verder kijken" is 16-20pt', (tester) async {
+    final gap = await measurePaginationToRailHeadingGap(
+      tester,
+      size: const Size(402, 874),
+      platform: TargetPlatform.iOS,
+    );
     expect(gap, inInclusiveRange(16, 20), reason: 'gap=$gap');
   });
 
@@ -817,19 +824,62 @@ void main() {
       expect(frame.top, closeTo(0, 0.5), reason: 'the cutout is on the side in landscape');
     });
 
-    testWidgets('Android portrait keeps the sharp layer at 0', (tester) async {
+    // Same size as the iPhone cases, so only the platform can keep it at 0.
+    testWidgets('a macOS window of the same size keeps the sharp layer at 0', (tester) async {
       final frame = await pumpAndMeasureFrame(
         tester,
         size: const Size(402, 874),
-        platform: TargetPlatform.android,
+        platform: TargetPlatform.macOS,
         topViewPadding: 62,
-        expectedPaginationBottom: paginationBottomPortrait,
-        expectedHeadingTop: headingTopPortrait,
+        expectedPaginationBottom: 639.50,
+        expectedHeadingTop: 659.50,
         expectedFrameWidth: 329.64,
         expectedFrameHeight: 329.64,
       );
+      expect(frame.top, closeTo(0, 0.5), reason: 'isHandheldIOS is false on macOS');
+    });
+
+    // This case used to run at 402x874, which the diagonal rule at pixel ratio
+    // 1 called a tablet. On Android this tree starts at 600 (A-27, AN-2).
+    testWidgets('Android tablet portrait keeps the sharp layer at 0', (tester) async {
+      final frame = await pumpAndMeasureFrame(
+        tester,
+        size: const Size(800, 1280),
+        platform: TargetPlatform.android,
+        topViewPadding: 24,
+        expectedPaginationBottom: 1033.60,
+        expectedHeadingTop: 1053.60,
+        expectedFrameWidth: 656.00,
+        expectedFrameHeight: 656.00,
+      );
       expect(frame.top, closeTo(0, 0.5), reason: 'isHandheldIOS is false on android');
     });
+
+    // A Pixel-like 2.625 was a phone under the old rule too; 1.0 and 1.875 were
+    // called tablets and drew the tree above. All three get the same phone Home.
+    for (final ratio in const [1.0, 1.875, 2.625]) {
+      testWidgets('an Android phone at pixel ratio $ratio gets the phone Home, not this tree', (tester) async {
+        await pumpDiscover(
+          tester,
+          size: const Size(402, 874),
+          platform: TargetPlatform.android,
+          devicePixelRatio: ratio,
+          topViewPadding: 62,
+          heroSquarePath: '/square',
+          continueWatching: [wideOnDeckItem()],
+        );
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.byType(MobileHomeScreen), findsOneWidget);
+        expect(find.byKey(DiscoverScreen.heroPaginationKey), findsNothing);
+        final frame = tester.getRect(find.byKey(HomeHeroArtwork.frameKey));
+        expect(frame.left, closeTo(16, 0.5));
+        expect(frame.right, closeTo(402 - 16, 0.5), reason: 'the card fills the width between its insets');
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+    }
 
     testWidgets('iPhone portrait without a safe area: the control row is still there, at 64', (tester) async {
       // Proves the opaque anchor follows the safe area on top of a fixed

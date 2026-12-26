@@ -45,7 +45,7 @@ WORKFLOWS = ["ci.yml", "server-web.yml", "pleya-verify.yml"]
 # niet getoetst.
 CASES = [
     ("alleen docs/*.md", ["docs/CHANGELOG.md", "docs/DECISIONS.md"],
-     dict(flutter="false", server="false", web="false", apple="false", portable="false")),
+     dict(flutter="false", android="false", server="false", web="false", apple="false", portable="false")),
     ("alleen docs/assets", ["docs/assets/ios-unified/big-p-39/01.png"],
      dict(flutter="true", server="false", web="false", apple="false", portable="false")),
     ("alleen pleya_verify/redact", ["pleya_verify/redact/cases.json"],
@@ -53,7 +53,11 @@ CASES = [
     ("alleen pleya_web", ["pleya_web/src/lib/api/client.ts", "pleya_web/package.json"],
      dict(flutter="false", server="false", web="true", apple="false", portable="false")),
     ("alleen lib/", ["lib/main.dart"],
-     dict(flutter="true", server="false", web="false", apple="true", portable="false")),
+     dict(flutter="true", android="false", server="false", web="false", apple="true", portable="false")),
+    ("alleen android/", ["android/app/build.gradle.kts"],
+     dict(flutter="true", android="true", server="false", web="false", portable="false")),
+    ("pubspec.lock", ["pubspec.lock"], dict(flutter="true", android="true", server="false")),
+    ("build.yml", [".github/workflows/build.yml"], dict(flutter="true", android="true", server="false")),
     ("alleen test/", ["test/widgets/foo_test.dart"],
      dict(flutter="true", server="false", web="false", apple="false", portable="false")),
     ("alleen pleya_server (Go)", ["pleya_server/internal/api/router.go"],
@@ -68,6 +72,7 @@ CASES = [
      dict(flutter="true", server="true", web="true", apple="false", portable="true")),
     ("protocolspecificatie (proza)", ["docs/pleya-protocol-v1.md"],
      dict(flutter="true", server="true", web="false", apple="false", portable="false")),
+    ("ophalen van images", ["scripts/docker_pull.sh"], dict(server="true", web="false")),
     ("antwoordvalidator", ["scripts/check_server_responses.py"],
      dict(flutter="true", server="true", web="false", apple="true", portable="true")),
     # Het apple-filter in pleya-verify.yml is niet door deze scoping aangepast
@@ -79,7 +84,7 @@ CASES = [
     ("docs plus lib", ["docs/CHANGELOG.md", "lib/main.dart"],
      dict(flutter="true", apple="true")),
     ("ci.yml zelf", [".github/workflows/ci.yml"],
-     {"flutter": "true", "ci.yml:server": "true", "server-web.yml:server": "false", "apple": "true"}),
+     {"flutter": "true", "android": "true", "ci.yml:server": "true", "server-web.yml:server": "false", "apple": "true"}),
     ("server-web.yml zelf", [".github/workflows/server-web.yml"],
      {"flutter": "true", "ci.yml:server": "false", "server-web.yml:server": "true", "web": "true", "relay": "true"}),
     ("pleya-verify.yml zelf", [".github/workflows/pleya-verify.yml"],
@@ -93,7 +98,7 @@ CASES = [
      dict(flutter="true", server="false", web="false")),
     # Push op main, handmatig of schema: ci_changed_files.sh geeft dan git ls-files.
     ("push op main (git ls-files)", None,
-     dict(flutter="true", server="true", web="true", relay="true", apple="true", portable="true")),
+     dict(flutter="true", android="true", server="true", web="true", relay="true", apple="true", portable="true")),
 ]
 
 

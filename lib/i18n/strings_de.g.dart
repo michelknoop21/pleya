@@ -124,6 +124,15 @@ class _TranslationsAuthDe extends TranslationsAuthEn {
 	@override String get authenticationTimeout => 'Die Anmeldung wurde nicht abgeschlossen. Bitte versuche es erneut.';
 	@override String get usingJellyfinInstead => 'Nutzt du einen Jellyfin-Server? Stattdessen mit Jellyfin verbinden';
 	@override String get scanQRToSignIn => 'QR-Code scannen zum Anmelden';
+	@override String plexLinkInstructions({required Object url}) => 'Oder öffne ${url} und gib diesen Code ein:';
+	@override String get preparingCode => 'Code wird abgerufen…';
+	@override String get checkingAccount => 'Konto wird geprüft…';
+	@override String get signingIn => 'Anmeldung läuft…';
+	@override String confirmAccountTitle({required Object name}) => 'Als ${name} anmelden?';
+	@override String get confirmAccountHint => 'Du kennst dieses Konto nicht? Wähle Anderes Konto.';
+	@override String get confirmAccountContinue => 'Fortfahren';
+	@override String get otherAccount => 'Anderes Konto';
+	@override String get accountCheckFailed => 'Das Konto konnte nicht geprüft werden. Du bist nicht angemeldet. Versuche es erneut.';
 	@override String get waitingForAuth => 'Warte auf Authentifizierung...\nMelde dich im Browser an.';
 	@override String get useBrowser => 'Browser verwenden';
 	@override String get or => 'oder';
@@ -963,6 +972,12 @@ class _TranslationsNoticesDe extends TranslationsNoticesEn {
 	final TranslationsDe _root; // ignore: unused_field
 
 	// Translations
+	@override String get serverSilentTitle => 'Der Server antwortet noch nicht';
+	@override String get serverSilentWaitingTitle => 'Warten auf den Server';
+	@override String get serverSilentFromStartBody => 'Der gewählte Server meldet sich noch nicht. Mit „Jetzt abspielen“ nutzt Pleya eventuell einen anderen Server.';
+	@override String get serverSilentBody => 'Pleya weiß noch nicht, wo du aufgehört hast. Mit „Jetzt abspielen“ kann ein neuerer Stand von einem anderen Gerät verloren gehen.';
+	@override String get serverSilentKeepWaiting => 'Weiter warten';
+	@override String get serverSilentPlayNow => 'Jetzt abspielen';
 	@override String get playbackFileUnavailableTitle => 'Datei nicht verfügbar';
 	@override String get playbackFileUnavailableBody => 'Der Server kann nicht auf die Videodatei zugreifen. Prüfe, ob das Laufwerk oder der Ordner, auf dem sie liegt, noch verbunden ist.';
 }
@@ -1686,7 +1701,7 @@ class _TranslationsAddServerDe extends TranslationsAddServerEn {
 	@override String get signInFailed => 'Anmeldung fehlgeschlagen';
 	@override String get quickConnectFailed => 'Quick Connect fehlgeschlagen';
 	@override String get addPlexTitle => 'Mit Plex anmelden';
-	@override String get pinExpired => 'PIN ist vor der Anmeldung abgelaufen. Bitte erneut versuchen.';
+	@override String get pinExpired => 'Der Code ist vor der Anmeldung abgelaufen. Bitte erneut versuchen.';
 	@override String get duplicatePlexAccount => 'Bereits bei Plex angemeldet. Melde dich ab, um Konten zu wechseln.';
 	@override String get failedToRegisterAccount => 'Konto konnte nicht registriert werden';
 	@override String get enterJellyfinUrlError => 'Gib die URL deines Jellyfin-Servers ein';
@@ -2423,6 +2438,15 @@ extension on TranslationsDe {
 			'auth.authenticationTimeout' => 'Die Anmeldung wurde nicht abgeschlossen. Bitte versuche es erneut.',
 			'auth.usingJellyfinInstead' => 'Nutzt du einen Jellyfin-Server? Stattdessen mit Jellyfin verbinden',
 			'auth.scanQRToSignIn' => 'QR-Code scannen zum Anmelden',
+			'auth.plexLinkInstructions' => ({required Object url}) => 'Oder öffne ${url} und gib diesen Code ein:',
+			'auth.preparingCode' => 'Code wird abgerufen…',
+			'auth.checkingAccount' => 'Konto wird geprüft…',
+			'auth.signingIn' => 'Anmeldung läuft…',
+			'auth.confirmAccountTitle' => ({required Object name}) => 'Als ${name} anmelden?',
+			'auth.confirmAccountHint' => 'Du kennst dieses Konto nicht? Wähle Anderes Konto.',
+			'auth.confirmAccountContinue' => 'Fortfahren',
+			'auth.otherAccount' => 'Anderes Konto',
+			'auth.accountCheckFailed' => 'Das Konto konnte nicht geprüft werden. Du bist nicht angemeldet. Versuche es erneut.',
 			'auth.waitingForAuth' => 'Warte auf Authentifizierung...\nMelde dich im Browser an.',
 			'auth.useBrowser' => 'Browser verwenden',
 			'auth.or' => 'oder',
@@ -2918,6 +2942,8 @@ extension on TranslationsDe {
 			'messages.markedAsUnwatchedOffline' => 'Als ungesehen markiert (wird synchronisiert, wenn online)',
 			'messages.autoRemovedWatchedDownload' => ({required Object title}) => 'Automatisch entfernt: ${title}',
 			'messages.removedFromContinueWatching' => 'Aus ‚Weiterschauen\' entfernt',
+			_ => null,
+		} ?? switch (path) {
 			'messages.errorLoading' => 'Fehler',
 			'messages.fileInfoNotAvailable' => 'Dateiinfo nicht verfügbar',
 			'messages.errorLoadingFileInfo' => 'Fehler beim Laden der Dateiinfo',
@@ -2927,8 +2953,6 @@ extension on TranslationsDe {
 			'messages.noProfilesAvailable' => 'Keine Profile verfügbar',
 			'messages.contactAdminForProfiles' => 'Kontaktiere deinen Serveradministrator, um Profile hinzuzufügen',
 			'messages.unableToDetermineLibrarySection' => 'Bibliotheksbereich für dieses Element kann nicht ermittelt werden',
-			_ => null,
-		} ?? switch (path) {
 			'messages.logsCleared' => 'Protokolle gelöscht',
 			'messages.logsCopied' => 'Protokolle in Zwischenablage kopiert',
 			'messages.noLogsAvailable' => 'Keine Protokolle verfügbar',
@@ -3092,6 +3116,12 @@ extension on TranslationsDe {
 			'errors.failedToSwitchProfile' => ({required Object displayName}) => 'Profilwechsel zu ${displayName} fehlgeschlagen',
 			'errors.failedToDeleteProfile' => ({required Object displayName}) => 'Löschen von ${displayName} fehlgeschlagen',
 			'errors.failedToRate' => 'Bewertung konnte nicht aktualisiert werden',
+			'notices.serverSilentTitle' => 'Der Server antwortet noch nicht',
+			'notices.serverSilentWaitingTitle' => 'Warten auf den Server',
+			'notices.serverSilentFromStartBody' => 'Der gewählte Server meldet sich noch nicht. Mit „Jetzt abspielen“ nutzt Pleya eventuell einen anderen Server.',
+			'notices.serverSilentBody' => 'Pleya weiß noch nicht, wo du aufgehört hast. Mit „Jetzt abspielen“ kann ein neuerer Stand von einem anderen Gerät verloren gehen.',
+			'notices.serverSilentKeepWaiting' => 'Weiter warten',
+			'notices.serverSilentPlayNow' => 'Jetzt abspielen',
 			'notices.playbackFileUnavailableTitle' => 'Datei nicht verfügbar',
 			'notices.playbackFileUnavailableBody' => 'Der Server kann nicht auf die Videodatei zugreifen. Prüfe, ob das Laufwerk oder der Ordner, auf dem sie liegt, noch verbunden ist.',
 			'libraries.title' => 'Mediatheken',
@@ -3426,6 +3456,8 @@ extension on TranslationsDe {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => 'Server: ${server} • ${status}',
 			'downloads.syncRuleAvailable' => 'Verfügbar',
 			'downloads.syncRuleOffline' => 'Offline',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleSignInRequired' => 'Anmeldung erforderlich',
 			'downloads.syncRuleNotAvailableForProfile' => 'Für aktuelles Profil nicht verfügbar',
 			'downloads.syncRuleUnknownServer' => 'Unbekannter Server',
@@ -3441,8 +3473,6 @@ extension on TranslationsDe {
 			'shaders.mode' => 'Modus',
 			'shaders.importShader' => 'Shader importieren',
 			'shaders.customShaderDescription' => 'Benutzerdefinierter GLSL-Shader',
-			_ => null,
-		} ?? switch (path) {
 			'shaders.shaderImported' => 'Shader importiert',
 			'shaders.shaderImportFailed' => 'Shader konnte nicht importiert werden',
 			'shaders.deleteShader' => 'Shader löschen',
@@ -3719,7 +3749,7 @@ extension on TranslationsDe {
 			'addServer.signInFailed' => 'Anmeldung fehlgeschlagen',
 			'addServer.quickConnectFailed' => 'Quick Connect fehlgeschlagen',
 			'addServer.addPlexTitle' => 'Mit Plex anmelden',
-			'addServer.pinExpired' => 'PIN ist vor der Anmeldung abgelaufen. Bitte erneut versuchen.',
+			'addServer.pinExpired' => 'Der Code ist vor der Anmeldung abgelaufen. Bitte erneut versuchen.',
 			'addServer.duplicatePlexAccount' => 'Bereits bei Plex angemeldet. Melde dich ab, um Konten zu wechseln.',
 			'addServer.failedToRegisterAccount' => 'Konto konnte nicht registriert werden',
 			'addServer.enterJellyfinUrlError' => 'Gib die URL deines Jellyfin-Servers ein',
@@ -3940,6 +3970,8 @@ extension on TranslationsDe {
 			'settingsStudio.addPleyaServer' => 'Pleya Server hinzufügen',
 			'settingsStudio.tvFooterHint' => 'Menü: zurück · Auswählen: öffnen oder umschalten',
 			'settingsStudio.video' => 'Video',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.controls' => 'Steuerung',
 			'settingsStudio.diagnostics' => 'Diagnose',
 			'settingsStudio.activeProfile' => 'Aktives Profil',

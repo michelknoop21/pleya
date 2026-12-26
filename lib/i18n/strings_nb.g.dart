@@ -124,6 +124,15 @@ class _TranslationsAuthNb extends TranslationsAuthEn {
 	@override String get authenticationTimeout => 'Innloggingen ble ikke fullført. Prøv igjen.';
 	@override String get usingJellyfinInstead => 'Bruker du en Jellyfin-server? Koble til Jellyfin i stedet';
 	@override String get scanQRToSignIn => 'Skann denne QR-koden for å logge inn';
+	@override String plexLinkInstructions({required Object url}) => 'Eller gå til ${url} og skriv inn denne koden:';
+	@override String get preparingCode => 'Henter kode…';
+	@override String get checkingAccount => 'Kontrollerer konto…';
+	@override String get signingIn => 'Logger inn…';
+	@override String confirmAccountTitle({required Object name}) => 'Logge inn som ${name}?';
+	@override String get confirmAccountHint => 'Kjenner du ikke igjen denne kontoen? Velg Annen konto.';
+	@override String get confirmAccountContinue => 'Fortsett';
+	@override String get otherAccount => 'Annen konto';
+	@override String get accountCheckFailed => 'Kunne ikke kontrollere kontoen. Du er ikke logget inn. Prøv igjen.';
 	@override String get waitingForAuth => 'Venter på autentisering...\nLogg inn fra nettleseren.';
 	@override String get useBrowser => 'Bruk nettleser';
 	@override String get or => 'eller';
@@ -963,6 +972,12 @@ class _TranslationsNoticesNb extends TranslationsNoticesEn {
 	final TranslationsNb _root; // ignore: unused_field
 
 	// Translations
+	@override String get serverSilentTitle => 'Serveren svarer ikke ennå';
+	@override String get serverSilentWaitingTitle => 'Venter på serveren';
+	@override String get serverSilentFromStartBody => 'Den valgte serveren svarer ikke ennå. Med Spill av nå kan Pleya bruke en annen server.';
+	@override String get serverSilentBody => 'Pleya vet ikke ennå hvor du slapp. Med Spill av nå kan du miste en nyere posisjon fra en annen enhet.';
+	@override String get serverSilentKeepWaiting => 'Fortsett å vente';
+	@override String get serverSilentPlayNow => 'Spill av nå';
 	@override String get playbackFileUnavailableTitle => 'Filen er ikke tilgjengelig';
 	@override String get playbackFileUnavailableBody => 'Serveren får ikke tilgang til videofilen. Sjekk at stasjonen eller mappen den ligger i, fortsatt er tilkoblet.';
 }
@@ -1686,7 +1701,7 @@ class _TranslationsAddServerNb extends TranslationsAddServerEn {
 	@override String get signInFailed => 'Pålogging mislyktes';
 	@override String get quickConnectFailed => 'Quick Connect mislyktes';
 	@override String get addPlexTitle => 'Logg på med Plex';
-	@override String get pinExpired => 'PIN-koden gikk ut før pålogging. Prøv igjen.';
+	@override String get pinExpired => 'Koden gikk ut før pålogging. Prøv igjen.';
 	@override String get duplicatePlexAccount => 'Allerede logget inn på Plex. Logg ut for å bytte konto.';
 	@override String get failedToRegisterAccount => 'Kunne ikke registrere kontoen';
 	@override String get enterJellyfinUrlError => 'Oppgi URL-en til Jellyfin-serveren din';
@@ -2423,6 +2438,15 @@ extension on TranslationsNb {
 			'auth.authenticationTimeout' => 'Innloggingen ble ikke fullført. Prøv igjen.',
 			'auth.usingJellyfinInstead' => 'Bruker du en Jellyfin-server? Koble til Jellyfin i stedet',
 			'auth.scanQRToSignIn' => 'Skann denne QR-koden for å logge inn',
+			'auth.plexLinkInstructions' => ({required Object url}) => 'Eller gå til ${url} og skriv inn denne koden:',
+			'auth.preparingCode' => 'Henter kode…',
+			'auth.checkingAccount' => 'Kontrollerer konto…',
+			'auth.signingIn' => 'Logger inn…',
+			'auth.confirmAccountTitle' => ({required Object name}) => 'Logge inn som ${name}?',
+			'auth.confirmAccountHint' => 'Kjenner du ikke igjen denne kontoen? Velg Annen konto.',
+			'auth.confirmAccountContinue' => 'Fortsett',
+			'auth.otherAccount' => 'Annen konto',
+			'auth.accountCheckFailed' => 'Kunne ikke kontrollere kontoen. Du er ikke logget inn. Prøv igjen.',
 			'auth.waitingForAuth' => 'Venter på autentisering...\nLogg inn fra nettleseren.',
 			'auth.useBrowser' => 'Bruk nettleser',
 			'auth.or' => 'eller',
@@ -2918,6 +2942,8 @@ extension on TranslationsNb {
 			'messages.markedAsUnwatchedOffline' => 'Merket som usett (synkroniseres når tilkoblet)',
 			'messages.autoRemovedWatchedDownload' => ({required Object title}) => 'Automatisk fjernet: ${title}',
 			'messages.removedFromContinueWatching' => 'Fjernet fra Fortsett å se',
+			_ => null,
+		} ?? switch (path) {
 			'messages.errorLoading' => 'Feil',
 			'messages.fileInfoNotAvailable' => 'Filinformasjon ikke tilgjengelig',
 			'messages.errorLoadingFileInfo' => 'Feil ved lasting av filinformasjon',
@@ -2927,8 +2953,6 @@ extension on TranslationsNb {
 			'messages.noProfilesAvailable' => 'Ingen profiler tilgjengelige',
 			'messages.contactAdminForProfiles' => 'Kontakt serveradministratoren din for å legge til profiler',
 			'messages.unableToDetermineLibrarySection' => 'Kan ikke fastslå bibliotekseksjonen for dette elementet',
-			_ => null,
-		} ?? switch (path) {
 			'messages.logsCleared' => 'Logger tømt',
 			'messages.logsCopied' => 'Logger kopiert til utklippstavle',
 			'messages.noLogsAvailable' => 'Ingen logger tilgjengelig',
@@ -3092,6 +3116,12 @@ extension on TranslationsNb {
 			'errors.failedToSwitchProfile' => ({required Object displayName}) => 'Kunne ikke bytte til ${displayName}',
 			'errors.failedToDeleteProfile' => ({required Object displayName}) => 'Kunne ikke slette ${displayName}',
 			'errors.failedToRate' => 'Kunne ikke oppdatere vurderingen',
+			'notices.serverSilentTitle' => 'Serveren svarer ikke ennå',
+			'notices.serverSilentWaitingTitle' => 'Venter på serveren',
+			'notices.serverSilentFromStartBody' => 'Den valgte serveren svarer ikke ennå. Med Spill av nå kan Pleya bruke en annen server.',
+			'notices.serverSilentBody' => 'Pleya vet ikke ennå hvor du slapp. Med Spill av nå kan du miste en nyere posisjon fra en annen enhet.',
+			'notices.serverSilentKeepWaiting' => 'Fortsett å vente',
+			'notices.serverSilentPlayNow' => 'Spill av nå',
 			'notices.playbackFileUnavailableTitle' => 'Filen er ikke tilgjengelig',
 			'notices.playbackFileUnavailableBody' => 'Serveren får ikke tilgang til videofilen. Sjekk at stasjonen eller mappen den ligger i, fortsatt er tilkoblet.',
 			'libraries.title' => 'Biblioteker',
@@ -3426,6 +3456,8 @@ extension on TranslationsNb {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => 'Server: ${server} • ${status}',
 			'downloads.syncRuleAvailable' => 'Tilgjengelig',
 			'downloads.syncRuleOffline' => 'Frakoblet',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleSignInRequired' => 'Innlogging kreves',
 			'downloads.syncRuleNotAvailableForProfile' => 'Ikke tilgjengelig for gjeldende profil',
 			'downloads.syncRuleUnknownServer' => 'Ukjent server',
@@ -3441,8 +3473,6 @@ extension on TranslationsNb {
 			'shaders.mode' => 'Modus',
 			'shaders.importShader' => 'Importer shader',
 			'shaders.customShaderDescription' => 'Egendefinert GLSL-shader',
-			_ => null,
-		} ?? switch (path) {
 			'shaders.shaderImported' => 'Shader importert',
 			'shaders.shaderImportFailed' => 'Kunne ikke importere shader',
 			'shaders.deleteShader' => 'Slett shader',
@@ -3719,7 +3749,7 @@ extension on TranslationsNb {
 			'addServer.signInFailed' => 'Pålogging mislyktes',
 			'addServer.quickConnectFailed' => 'Quick Connect mislyktes',
 			'addServer.addPlexTitle' => 'Logg på med Plex',
-			'addServer.pinExpired' => 'PIN-koden gikk ut før pålogging. Prøv igjen.',
+			'addServer.pinExpired' => 'Koden gikk ut før pålogging. Prøv igjen.',
 			'addServer.duplicatePlexAccount' => 'Allerede logget inn på Plex. Logg ut for å bytte konto.',
 			'addServer.failedToRegisterAccount' => 'Kunne ikke registrere kontoen',
 			'addServer.enterJellyfinUrlError' => 'Oppgi URL-en til Jellyfin-serveren din',
@@ -3940,6 +3970,8 @@ extension on TranslationsNb {
 			'settingsStudio.addPleyaServer' => 'Legg til Pleya Server',
 			'settingsStudio.tvFooterHint' => 'Meny: tilbake · Velg: åpne eller veksle',
 			'settingsStudio.video' => 'Video',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.controls' => 'Kontroller',
 			'settingsStudio.diagnostics' => 'Diagnostikk',
 			'settingsStudio.activeProfile' => 'Aktiv profil',

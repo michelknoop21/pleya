@@ -124,6 +124,15 @@ class _TranslationsAuthDa extends TranslationsAuthEn {
 	@override String get authenticationTimeout => 'Loginnet blev ikke fuldført. Prøv igen.';
 	@override String get usingJellyfinInstead => 'Bruger du en Jellyfin-server? Opret forbindelse til Jellyfin';
 	@override String get scanQRToSignIn => 'Scan denne QR-kode for at logge ind';
+	@override String plexLinkInstructions({required Object url}) => 'Eller gå til ${url}, og indtast denne kode:';
+	@override String get preparingCode => 'Henter kode…';
+	@override String get checkingAccount => 'Kontrollerer konto…';
+	@override String get signingIn => 'Logger ind…';
+	@override String confirmAccountTitle({required Object name}) => 'Log ind som ${name}?';
+	@override String get confirmAccountHint => 'Kender du ikke denne konto? Vælg Anden konto.';
+	@override String get confirmAccountContinue => 'Fortsæt';
+	@override String get otherAccount => 'Anden konto';
+	@override String get accountCheckFailed => 'Kontoen kunne ikke kontrolleres. Du er ikke logget ind. Prøv igen.';
 	@override String get waitingForAuth => 'Venter på godkendelse...\nLog ind fra din browser.';
 	@override String get useBrowser => 'Brug browser';
 	@override String get or => 'eller';
@@ -963,6 +972,12 @@ class _TranslationsNoticesDa extends TranslationsNoticesEn {
 	final TranslationsDa _root; // ignore: unused_field
 
 	// Translations
+	@override String get serverSilentTitle => 'Serveren svarer ikke endnu';
+	@override String get serverSilentWaitingTitle => 'Venter på serveren';
+	@override String get serverSilentFromStartBody => 'Den valgte server svarer ikke endnu. Med Afspil nu kan Pleya bruge en anden server.';
+	@override String get serverSilentBody => 'Pleya ved endnu ikke, hvor du slap. Med Afspil nu kan du miste en nyere position fra en anden enhed.';
+	@override String get serverSilentKeepWaiting => 'Bliv ved med at vente';
+	@override String get serverSilentPlayNow => 'Afspil nu';
 	@override String get playbackFileUnavailableTitle => 'Filen er ikke tilgængelig';
 	@override String get playbackFileUnavailableBody => 'Serveren kan ikke få adgang til videofilen. Kontrollér, at drevet eller mappen, den ligger på, stadig er tilsluttet.';
 }
@@ -1686,7 +1701,7 @@ class _TranslationsAddServerDa extends TranslationsAddServerEn {
 	@override String get signInFailed => 'Login mislykkedes';
 	@override String get quickConnectFailed => 'Quick Connect mislykkedes';
 	@override String get addPlexTitle => 'Log ind med Plex';
-	@override String get pinExpired => 'PIN udløb før login. Prøv igen.';
+	@override String get pinExpired => 'Koden udløb før login. Prøv igen.';
 	@override String get duplicatePlexAccount => 'Allerede logget ind på Plex. Log ud for at skifte konto.';
 	@override String get failedToRegisterAccount => 'Kunne ikke registrere kontoen';
 	@override String get enterJellyfinUrlError => 'Angiv URL\'en til din Jellyfin-server';
@@ -2423,6 +2438,15 @@ extension on TranslationsDa {
 			'auth.authenticationTimeout' => 'Loginnet blev ikke fuldført. Prøv igen.',
 			'auth.usingJellyfinInstead' => 'Bruger du en Jellyfin-server? Opret forbindelse til Jellyfin',
 			'auth.scanQRToSignIn' => 'Scan denne QR-kode for at logge ind',
+			'auth.plexLinkInstructions' => ({required Object url}) => 'Eller gå til ${url}, og indtast denne kode:',
+			'auth.preparingCode' => 'Henter kode…',
+			'auth.checkingAccount' => 'Kontrollerer konto…',
+			'auth.signingIn' => 'Logger ind…',
+			'auth.confirmAccountTitle' => ({required Object name}) => 'Log ind som ${name}?',
+			'auth.confirmAccountHint' => 'Kender du ikke denne konto? Vælg Anden konto.',
+			'auth.confirmAccountContinue' => 'Fortsæt',
+			'auth.otherAccount' => 'Anden konto',
+			'auth.accountCheckFailed' => 'Kontoen kunne ikke kontrolleres. Du er ikke logget ind. Prøv igen.',
 			'auth.waitingForAuth' => 'Venter på godkendelse...\nLog ind fra din browser.',
 			'auth.useBrowser' => 'Brug browser',
 			'auth.or' => 'eller',
@@ -2918,6 +2942,8 @@ extension on TranslationsDa {
 			'messages.markedAsUnwatchedOffline' => 'Markeret som uset (synkroniseres online)',
 			'messages.autoRemovedWatchedDownload' => ({required Object title}) => 'Automatisk fjernet: ${title}',
 			'messages.removedFromContinueWatching' => 'Fjernet fra Fortsæt med at se',
+			_ => null,
+		} ?? switch (path) {
 			'messages.errorLoading' => 'Fejl',
 			'messages.fileInfoNotAvailable' => 'Filinfo ikke tilgængelig',
 			'messages.errorLoadingFileInfo' => 'Fejl ved indlæsning af filinfo',
@@ -2927,8 +2953,6 @@ extension on TranslationsDa {
 			'messages.noProfilesAvailable' => 'Ingen profiler tilgængelige',
 			'messages.contactAdminForProfiles' => 'Kontakt din serveradministrator for at tilføje profiler',
 			'messages.unableToDetermineLibrarySection' => 'Kan ikke bestemme biblioteksafdeling for dette element',
-			_ => null,
-		} ?? switch (path) {
 			'messages.logsCleared' => 'Logs ryddet',
 			'messages.logsCopied' => 'Logs kopieret til udklipsholder',
 			'messages.noLogsAvailable' => 'Ingen logs tilgængelige',
@@ -3092,6 +3116,12 @@ extension on TranslationsDa {
 			'errors.failedToSwitchProfile' => ({required Object displayName}) => 'Kunne ikke skifte til ${displayName}',
 			'errors.failedToDeleteProfile' => ({required Object displayName}) => 'Kunne ikke slette ${displayName}',
 			'errors.failedToRate' => 'Kunne ikke opdatere bedømmelsen',
+			'notices.serverSilentTitle' => 'Serveren svarer ikke endnu',
+			'notices.serverSilentWaitingTitle' => 'Venter på serveren',
+			'notices.serverSilentFromStartBody' => 'Den valgte server svarer ikke endnu. Med Afspil nu kan Pleya bruge en anden server.',
+			'notices.serverSilentBody' => 'Pleya ved endnu ikke, hvor du slap. Med Afspil nu kan du miste en nyere position fra en anden enhed.',
+			'notices.serverSilentKeepWaiting' => 'Bliv ved med at vente',
+			'notices.serverSilentPlayNow' => 'Afspil nu',
 			'notices.playbackFileUnavailableTitle' => 'Filen er ikke tilgængelig',
 			'notices.playbackFileUnavailableBody' => 'Serveren kan ikke få adgang til videofilen. Kontrollér, at drevet eller mappen, den ligger på, stadig er tilsluttet.',
 			'libraries.title' => 'Biblioteker',
@@ -3426,6 +3456,8 @@ extension on TranslationsDa {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => 'Server: ${server} • ${status}',
 			'downloads.syncRuleAvailable' => 'Tilgængelig',
 			'downloads.syncRuleOffline' => 'Offline',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleSignInRequired' => 'Log ind påkrævet',
 			'downloads.syncRuleNotAvailableForProfile' => 'Ikke tilgængelig for nuværende profil',
 			'downloads.syncRuleUnknownServer' => 'Ukendt server',
@@ -3441,8 +3473,6 @@ extension on TranslationsDa {
 			'shaders.mode' => 'Tilstand',
 			'shaders.importShader' => 'Importér shader',
 			'shaders.customShaderDescription' => 'Brugerdefineret GLSL-shader',
-			_ => null,
-		} ?? switch (path) {
 			'shaders.shaderImported' => 'Shader importeret',
 			'shaders.shaderImportFailed' => 'Kunne ikke importere shader',
 			'shaders.deleteShader' => 'Slet shader',
@@ -3719,7 +3749,7 @@ extension on TranslationsDa {
 			'addServer.signInFailed' => 'Login mislykkedes',
 			'addServer.quickConnectFailed' => 'Quick Connect mislykkedes',
 			'addServer.addPlexTitle' => 'Log ind med Plex',
-			'addServer.pinExpired' => 'PIN udløb før login. Prøv igen.',
+			'addServer.pinExpired' => 'Koden udløb før login. Prøv igen.',
 			'addServer.duplicatePlexAccount' => 'Allerede logget ind på Plex. Log ud for at skifte konto.',
 			'addServer.failedToRegisterAccount' => 'Kunne ikke registrere kontoen',
 			'addServer.enterJellyfinUrlError' => 'Angiv URL\'en til din Jellyfin-server',
@@ -3940,6 +3970,8 @@ extension on TranslationsDa {
 			'settingsStudio.addPleyaServer' => 'Tilføj Pleya Server',
 			'settingsStudio.tvFooterHint' => 'Menu: tilbage · Vælg: åbn eller skift',
 			'settingsStudio.video' => 'Video',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.controls' => 'Betjening',
 			'settingsStudio.diagnostics' => 'Diagnose',
 			'settingsStudio.activeProfile' => 'Aktiv profil',

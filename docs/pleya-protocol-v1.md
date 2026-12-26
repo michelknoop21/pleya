@@ -222,7 +222,7 @@ Precies daarom staat er zo weinig in.
 `/users/me/activity-sharing` bestaan (14b). De twee komen samen onder één vlag: een server die
 activiteit toont zonder dat iemand zijn eigen deel kan regelen is geen geldige toestand.
 
-`capabilities.watch_state_copy` staat aan zodra de server `copy` op `WatchStateEvent` kent (14.1b, voorstel).
+`capabilities.watch_state_copy` staat aan zodra de server `copy` op `WatchStateEvent` kent (14.1b).
 
 `capabilities.users` staat aan zodra de server echte gebruikers kent (hoofdstuk 16);
 `capabilities.sessions` staat aan zodra hij device-scoped sessies kent (hoofdstuk 17) en dus
@@ -1424,8 +1424,7 @@ van dit endpoint.
 
 ### 14.1b Een kopie is geen kijkactie
 
-Voorstel DEC-206 (kopie zonder kijkactie), in afwachting van Michels besluit over protocolvenster en
-NAS-deploy. Aanwezig wanneer `capabilities.watch_state_copy` waar is. `WatchStateEvent` accepteert geen
+Volgens DEC-206 (kopie zonder kijkactie), besloten door Michel op 25 december 2026. Aanwezig wanneer `capabilities.watch_state_copy` waar is. `WatchStateEvent` accepteert geen
 onbekende velden, dus zonder die vlag stuurt een client het veld niet.
 
 Een app met dezelfde titel op twee bronnen zet de stand van de bron die speelde ook op de andere.
@@ -3247,13 +3246,19 @@ registraties geven 400 `session.invalid`. API-tokens geven 403
 De server verstuurt alleen na controle van toestemming, sessie en bibliotheek.
 De alerttekst en de willekeurige aflever-ID bevatten geen titel of
 bibliotheeknaam. Een intrekking verwijdert wachtende afleveringen bij Pleya.
-De server vraagt APNs om niet-bezorgde alerts direct te laten verlopen.
+De server laat APNs een niet-bezorgde alert hooguit een uur bewaren, en nooit
+langer dan de 24 uur waarin de server zelf een levering nog aanbiedt
+(DEC-228 (bewaartijd push) in `docs/DECISIONS.md`).
 Nieuwe titels die tegelijk klaarstaan gaan per registratie als één alert, en
 een latere alert vervangt de vorige op het toestel.
 Een opt-out of rechtenwijziging die binnenkomt terwijl de server een alert aan
 APNs aanbiedt, houdt die ene alert niet meer tegen; dat venster duurt hoogstens
 8 seconden, de time-out van de APNs-aanvraag. Daarna verstuurt de server niets
-meer op basis van de oude stand.
+meer op basis van de oude stand. Een alert die APNs al heeft aangenomen is niet
+terug te halen: was het toestel onbereikbaar, dan kan die ene alert tot een uur
+na het aanbieden nog aankomen, ook na een opt-out of een intrekking. Bij een
+melding met versleutelde titel (DEC-202) toont het toestel die titel dan nog
+als het de sleutel heeft; de poster niet, want de server weigert die aanvraag.
 
 Verwijdert de app de laatste verwijzing naar een verbinding, dan trekt zij de
 registratie in en sluit zij de sessie af met `POST /auth/logout`. Dat geldt ook

@@ -1,6 +1,7 @@
 # Plan: A-02 afronden (rechten, geleende verbindingen en profielen)
 
-Datum: 22 december 2026. Status: voorstel, nog niet door Michel goedgekeurd.
+Datum: 22 december 2026. Status: in uitvoering; de stand per stap staat onder [Branches](#branches).
+K1 en K2 zijn beantwoord ([DEC-234](../../DECISIONS.md#dec-xxx-profielpoort)), K3 tot en met K8 nog niet.
 Roadmap: A-02. Onderdeel van fase 1 van het [plan Pleya afmaken](../2026-12-21-pleya-afmaken/PLAN.md).
 
 `docs/ROADMAP.md` blijft de autoriteit voor volgorde. A-02 heeft geen register; tot dat er is
@@ -34,13 +35,13 @@ terecht, en lekt een verborgen bibliotheek op twee plekken.
 | F9 | De Plex-vlag `owned` komt uit een cache die alle Home-profielen delen | Vermoeden, hangt af van plex.tv: een Home-lid leest de Tautulli-gegevens van de beheerder, en de beheerder is zijn beheeracties tijdelijk kwijt. Schrijfrechten lekken niet | `lib/profiles/active_profile_binder.dart:772, 790, 872, 906` |
 | F10 | De Verify-seed maakt een "geleend" profiel met `borrowed == false` | Alleen tests: een scenario daarop bewijst de verkeerde rechten | `lib/automation/automation_profile_seed.dart:52` |
 
-Nog niet uitgezocht, elk met een eigen stap:
+Vervolgpunten, elk met een eigen stap; de stand staat onder [Branches](#branches):
 
 - **O1.** Mislukt een profielwissel vóór het opruimen (`active_profile_binder.dart:285-287`), dan
-  blijven de clients en rechten van het vorige profiel mogelijk staan.
+  blijven de clients en rechten van het vorige profiel mogelijk staan. Opgelost in #851.
 - **O2.** De Plex-cache (`lib/services/api_cache.dart:71-73`) heeft geen gebruiker in de sleutel. Een
   beperkt Home-lid kan offline mogelijk metadata en kijkstatus zien die de beheerder ophaalde.
-- **O3.** De Top Shelf en Android Watch Next worden bij een profielwissel niet geleegd.
+- **O3.** De Top Shelf en Android Watch Next worden bij een profielwissel niet geleegd. Opgelost in #851.
 - **O4.** Een Plex-account afmelden of een verbinding helemaal verwijderen geeft de downloads van die
   servers niet vrij; alleen `profile_connection_removal.dart:54` doet dat.
 - **O5.** Rijen van een Home-gebruiker die uit de Home is verwijderd blijven staan en houden een
@@ -58,7 +59,7 @@ uitvoert. Ze staan sinds 22 december in [`VOOR-MICHEL.md`](../2026-12-21-pleya-a
 | K2 | Een Plex Home-profiel met pincode openen terwijl het toestel offline is, bij de start of bij een wissel, ongeacht de instelling "profiel kiezen bij openen". De pincode is alleen bij plex.tv te controleren | Na een geslaagde invoer online bewaart Pleya een eigen controlewaarde in de kluis, zodat de pincode ook offline te controleren is. Na de update heeft nog geen installatie die waarde. Tot hij er is opent het laatst actieve profiel offline zoals nu, zodat niemand van zijn downloads wordt afgesloten; het lek van F3 blijft voor dat ene profiel tot de eerste invoer online. De strengere keuze sluit het meteen en kost die gebruiker offline zijn downloads. Niet nagelezen: op welke momenten de app de pincode online opnieuw vraagt |
 | K3 | Kinderprofiel uitzetten in de Big P-instellingen; nu kan het kind dat zelf | Achter de pincode van een beschermd profiel op dit toestel. Is er geen, dan blijft de schakelaar vrij en zegt het scherm dat |
 | K4 | "Profiel kiezen bij openen" uitzetten; nu kan elk profiel dat | Vraagt de pincode van het actieve profiel als dat er een heeft |
-| K5 | Mag elk profiel bij Live TV opnameregels maken, wijzigen en wissen? | Ja, voor elk profiel dat de server ze toestaat. Een lopende of geplande opname annuleren valt onder de eigenaarsregel (servertaken annuleren) en blijft bij de eigenaar: de client weet niet van wie een opname is |
+| K5 | Mag een profiel dat een geleende Plex-verbinding gebruikt ook opnames beheren (maken, wijzigen, wissen en annuleren)? | Nee, alleen kijken. Voor de rest geldt de gewone regel: een gedeelde kijker beheert zijn eigen opnames, als de server hem laat opnemen |
 | K6 | Een cijfer geven vanuit het contextmenu gaat naar elke kopie van de titel, ook op een server die je niet beheert (`tv_unified_context_menu.dart:576-613`). Markeren als gezien doet dat al niet: dat blijft bij eigen servers (`watch_actions.dart:338`, DEC-205 punt 4) | Het cijfer volgt dezelfde regel als de markering. Dat herroept DEC-075 voor kopieën op andermans server |
 | K7 | Een lokaal profiel is op Plex sinds #762 niemand: geen Tautulli-import, geen herkenning van de eigen stream, Big P kent "ik" daar niet. Dat geldt ook als het profiel de Home-gebruiker van dezelfde persoon leende. Mag een lokaal profiel een geleende Home-gebruiker als zichzelf aanmerken? | Nee, zo laten. Wie zijn eigen Plex-geschiedenis wil, gebruikt zijn Plex Home-profiel. Openzetten vraagt een expliciete bevestiging bij het lenen en herroept DEC-132 voor Plex |
 | K8 | De startrijen op Home ("Omdat je X gekeken hebt") lezen bij Plex wat de server als laatst gekeken meldt, ook met een geleend token (`seed_rows_loader.dart:169-181`). Bij Jellyfin en Emby wordt een geleende of gedeelde server daar overgeslagen. Moet Plex dat ook? | Ja, dezelfde regel: een geleende Plex-rij levert geen startrijen. Verder kijken en Recent blijven wel zichtbaar, want dat is wat lenen is |
@@ -84,13 +85,13 @@ van de roadmap. Status per branch komt in de laatste kolom.
 
 | # | Branch | Inhoud | Wacht op | Status |
 | --- | --- | --- | --- | --- |
-| 0 | `a02-docs-en-seed` | `docs/agents/architecture.md` gelijk met DEC-212; F10 | niets | concept-PR #760 |
-| 1 | `a02-profielpoort` | F1, F2, F3 | K1, K2 | open |
-| 2 | `a02-eigen-geschiedenis` | F4, F5, Big P-eigenaar | niets | concept-PR #762 |
-| 3 | `a02-verborgen-bibliotheek` | F6, F7 | meting F6 | open |
-| 4 | `a02-plex-eigenaar` | F8, F9 | proef F9; K5 alleen voor de opnameregels | open |
-| 5 | `a02-testgaten` | de ontbrekende tests, `_debugAdministered` | 4 | open |
-| 6 | per punt een eigen branch | O1 tot en met O5, K3, K4, K6 | reproductie of keuze | open |
+| 0 | `a02-docs-en-seed` | `docs/agents/architecture.md` gelijk met DEC-212; F10 | niets | gemerged in #760 (`60210a2c6`, 23 december 2026) |
+| 1 | `a02-profielpoort` | F1, F2, F3 | K1, K2 | gemerged in #835 (`85253af04`, 26 december 2026); toestelproef open |
+| 2 | `a02-eigen-geschiedenis` | F4, F5, Big P-eigenaar | niets | gemerged in #762 (`ca085d1dd`, 23 december 2026); toestelproef open |
+| 3 | `a02-verborgen-bibliotheek` | F6, F7 | niets | gemerged in #829 (`6ec7a9c56`, 25 december 2026), #838 (`5ca502b88`, 26 december 2026) en #844 (`30f87ba05`, 26 december 2026); gedraaid tegen testservers met Jellyfin en Emby, toestelproef open; vervolg gemerged in #855 (`a02407917`, 26 december 2026), getest tegen nagebootste servers |
+| 4 | `a02-plex-eigenaar` | F8, F9 | proef F9; K5 alleen voor de opnameregels | F8: gids herladen gemerged in #839 (`e63e4a9f6`, 25 december 2026); opnames beheren wacht op K5; F9 open |
+| 5 | `a02-testgaten` | de ontbrekende tests, `_debugAdministered` | 4 | gemerged in #851 (`121e010af`, 26 december 2026) |
+| 6 | per punt een eigen branch | O1 tot en met O5, K3, K4, K6 | reproductie of keuze | O1, O3 en het deel van O2 bij een wissel gemerged in #851 (`121e010af`, 26 december 2026), toestelproef open; rest van O2, O4 en O5 nagespeeld, na de release; K3, K4 en K6 open |
 
 Gedeelde bestanden, de reden dat niets parallel loopt: `profile_switch_screen.dart` (1 en O4),
 `profile_session_screen.dart` (2 en 4), `multi_server_manager.dart` (4 en 5),
@@ -187,6 +188,12 @@ Gedeelde bestanden, de reden dat niets parallel loopt: `profile_switch_screen.da
   Verder kijken halen.
 - **F7.** De kandidatenpool en de rijenbouwer krijgen de verborgen sleutels van het profiel en
   gebruiken `isCatalogLibraryVisible` (`unified_catalog/source_cursor.dart:36`).
+- **F7, tijdelijke uitzondering op de regel hierboven.** Verbergt een profiel op een Jellyfin- of
+  Emby-server een bibliotheek die films of series kan bevatten, dan blijven de startrijen van die
+  server weg tot de meting van F6 een route per bibliotheek oplevert. Dit geldt alleen voor de
+  aanbevelingsrijen, niet voor zoeken, Verder kijken of Volgende.
+- **F7, vervolg-PR.** Recent toegevoegd wordt voor de aanbevelingsrijen per zichtbare bibliotheek
+  opgevraagd op een server waar het profiel iets verbergt, voor alle backends.
 - **Tests:** een echte Jellyfin-DTO door de mapper en het filter; een aanbevelingsrij met een
   verborgen bibliotheek. De bestaande tests gebruiken nepitems met een goed id.
 - **Unified impact:** F7 alle backends; F6 Jellyfin en Emby. Dezelfde titel op een zichtbare en een
@@ -194,9 +201,14 @@ Gedeelde bestanden, de reden dat niets parallel loopt: `profile_switch_screen.da
 
 ### 4. Plex-eigenaar (F8, F9)
 
-- **F8.** `reloadGuide` en `cancelGrab` krijgen `assertCanManageServerMetadata()` en hun knoppen
-  verdwijnen als het predicaat onwaar is; dat volgt uit de eigenaarsregel en wacht op geen keuze.
-  De opnameregels volgens K5.
+- **F8, gids herladen.** `reloadGuide` krijgt `assertCanManageServerMetadata()`: het is een
+  beheeractie, ook in Plex zelf. Wie geen server met een DVR beheert, ziet op die plek Vernieuwen en
+  haalt alleen de zenders opnieuw op; een eigenaar vraagt het alleen aan zijn eigen servers.
+- **F8, opnames beheren hoort bij K5.** De eigenaarsregel past daar niet: een gedeelde kijker beheert
+  zijn eigen opnames. Een [beschrijving van de Plex-API door derden](https://github.com/LukeHagar/plex-api-spec)
+  (nagelezen op 25 december 2026) noemt voor gids herladen het beheerdersrecht, en laat een opname
+  annuleren door wie haar maakte en door de beheerder. Voor regels wijzigen en wissen beslist de server
+  per gebruiker. Te beproeven op een echte server.
 - **F9, eerst de proef.** Wat geeft plex.tv terug voor `owned`, voor de beheerder en voor een Home-lid
   op dezelfde server? Dat vraagt een echt account: Michel of de lokale sessie. Klopt het vermoeden,
   dan bewaart de cache `owned` per Home-gebruiker en telt een onbekende waarde als niet eigen.
@@ -234,8 +246,5 @@ gemengde bibliotheek getest; O2 alleen Plex; de rest staat boven de backends.
 ## Wat dit plan niet weet
 
 - Of plex.tv `owned` per gebruiker anders teruggeeft (F9).
-- Welk veld bij Jellyfin en Emby de bibliotheek draagt in zoekresultaten (F6); voor afleveringen
-  staat vast dat het fout gaat.
 - Of er installaties zijn met ten onrechte geïmporteerde geschiedenis (F4, F5).
-- O1, O3 en O5 zijn uit de code gelezen en niet door de review nagelopen.
 - Android, Android TV, Windows en Linux zijn alleen via gedeelde code meegenomen.

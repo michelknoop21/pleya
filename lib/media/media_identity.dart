@@ -30,68 +30,23 @@ class MediaIdentity {
   /// a `Guid` array next to the item and Jellyfin in a `ProviderIds` map.
   static ({MediaItem item, ExternalIds ids}) candidate(MediaItem item, ExternalIds ids) => (item: item, ids: ids);
 
-  /// The one candidate that is confidently this title, or null.
+  /// Every candidate that is confidently this title.
   ///
   /// Three tiers, and the order is the point: a guid is proof, an external id
   /// is near-proof, and a title is a guess that only counts when nothing else
-  /// answers. **Ambiguity never resolves.** Two candidates that both look
-  /// right mean the library holds two versions or two different films with the
-  /// same name, and picking one would put the wrong entry behind a poster.
+  /// answers. A server can genuinely hold more than one physical copy of the
+  /// same title (two library sections, a duplicate scan), and proof holds
+  /// regardless of how many candidates carry it, so every one of them counts
+  /// (hoofdstuk 12.8 of docs/tvos-unified-experience.md).
+  ///
+  /// **An ambiguous title never resolves.** Without proof, two candidates with
+  /// the same name can be two different films, and picking one would put the
+  /// wrong entry behind a poster.
   ///
   /// [allowTitleFallback] false stops after the guid and external-id tiers. A
   /// backend whose own identity data is the only thing that can prove a match
   /// (Pleya Server) turns it off, so a same-named title is never taken for the
   /// same title.
-  MediaItem? pickMatch(List<({MediaItem item, ExternalIds ids})> candidates, {bool allowTitleFallback = true}) {
-    final wanted = guid;
-    if (wanted != null && wanted.isNotEmpty) {
-      final byGuid = candidates.where((c) => c.item.guid == wanted).toList();
-      if (byGuid.length == 1) return byGuid.single.item;
-      if (byGuid.length > 1) return null;
-    }
-
-    if (externalIds.hasAny) {
-      final byExternal = candidates.where((c) => _sharesExternalId(c.ids)).toList();
-      if (byExternal.length == 1) return byExternal.single.item;
-      if (byExternal.length > 1) return null;
-    }
-    if (!allowTitleFallback) return null;
-
-    final wantedTitle = title;
-    if (wantedTitle == null || wantedTitle.isEmpty) return null;
-    final normalized = normalizeTitleForMatching(wantedTitle);
-    if (normalized.isEmpty) return null;
-
-    final byTitle = candidates.where((c) {
-      final item = c.item;
-      if (kind != MediaKind.unknown && item.kind != kind) return false;
-      if (normalizeTitleForMatching(item.title) != normalized) return false;
-      // A year on both sides has to agree; a library that omits it is
-      // tolerated rather than rejected.
-      if (year != null && item.year != null && year != item.year) return false;
-      return true;
-    }).toList();
-
-    return byTitle.length == 1 ? byTitle.single.item : null;
-  }
-
-  /// Every candidate that is confidently this title, not just one.
-  ///
-  /// Used by [MediaServerClient.findAllByIdentity] (hoofdstuk 12.8 of
-  /// docs/tvos-unified-experience.md), which needs every concrete server item
-  /// matching this identity — a server can genuinely hold more than one
-  /// physical copy of the same title (two library sections, a duplicate
-  /// scan). A guid or external-id match is proof regardless of how many
-  /// candidates carry it, so every one of them counts here, unlike
-  /// [pickMatch], whose single-answer contract declines on more than one as
-  /// an unresolvable ambiguity. This does not weaken [pickMatch] — that
-  /// method is unchanged and still backs every existing single-match caller.
-  ///
-  /// The title-only fallback stays exactly as strict as [pickMatch]: with no
-  /// external proof, more than one same-named candidate is a genuine
-  /// ambiguity, not multiple copies, so it still counts as nothing found.
-  ///
-  /// [allowTitleFallback] is explained on [pickMatch].
   List<MediaItem> pickAllMatches(
     List<({MediaItem item, ExternalIds ids})> candidates, {
     bool allowTitleFallback = true,
@@ -117,6 +72,8 @@ class MediaIdentity {
       final item = c.item;
       if (kind != MediaKind.unknown && item.kind != kind) return false;
       if (normalizeTitleForMatching(item.title) != normalized) return false;
+      // A year on both sides has to agree; a library that omits it is
+      // tolerated rather than rejected.
       if (year != null && item.year != null && year != item.year) return false;
       return true;
     }).toList();

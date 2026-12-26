@@ -71,7 +71,7 @@ Verder in dezelfde PR:
 
 ## Besluiten die werk tegenhielden
 
-Michel delegeerde deze besluiten op 21 december 2026 ([mandaatbesluit](../../DECISIONS.md#dec-xxx-mandaat-zelfstandig-afronden)); E-01 blijft van hem, en bij X6, B2 en S25.7 gaat een deel naar hem, zie [`VOOR-MICHEL.md`](VOOR-MICHEL.md). Per punt staan vraag, opties, kosten, aanbeveling en uitkomst in
+Michel delegeerde deze besluiten op 21 december 2026 ([mandaatbesluit](../../DECISIONS.md#dec-xxx-mandaat-zelfstandig-afronden)); E-01 blijft van hem, en bij B2 en S25.7 gaat een deel naar hem (over X6 besliste hij op 25 december), zie [`VOOR-MICHEL.md`](VOOR-MICHEL.md). Per punt staan vraag, opties, kosten, aanbeveling en uitkomst in
 [`BESLUITEN.md`](BESLUITEN.md).
 
 | Punt | Vraag |
@@ -134,7 +134,8 @@ na de release.
 
 ## Fase 3: de grote acceptatieronde (keuze 4)
 
-Eén ronde, voorbereid als één lokale prompt en één checklist per toestel.
+Eén ronde, voorbereid als één lokale prompt en één checklist per toestel. Wat Michel zelf doet staat in de
+[toestelronde](TOESTELRONDE.md).
 
 - **Build en NAS:** één TestFlight-build voor iOS, tvOS en macOS; server op test en daarna
   productie; `pleya_server/scripts/chain-smoke.sh`, back-up en herstel.
@@ -150,8 +151,10 @@ Eén ronde, voorbereid als één lokale prompt en één checklist per toestel.
 
 Eerlijk over het risico van deze keuze: fouten die alleen op een toestel zichtbaar zijn komen pas
 hier boven water, en bij rond de 200 open tv-rijen zal de fixronde niet klein zijn. Tegenwicht
-zonder de keuze te verlaten: na elke bundel zet een private tvOS-build (skill `pleya-tvbuild`) de
-stand op de Apple TV, zodat grove fouten opvallen bij gewoon gebruik. Dat is geen acceptatie.
+zonder de keuze te verlaten: na elke bundel komt de stand via een TestFlight-build op de Apple TV,
+zodat grove fouten opvallen bij gewoon gebruik. Dat is geen acceptatie. Tot 24 december 2026 stond
+hier een private tvOS-build; die is vervallen
+([besluit](../../DECISIONS.md#dec-xxx-altijd-testflight-en-ronde-zonder-michel)).
 
 ## Fase 4: release van de app
 

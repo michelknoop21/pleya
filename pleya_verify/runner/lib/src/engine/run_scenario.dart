@@ -83,6 +83,7 @@ Future<ScenarioRunResult> runScenario({
   VerifyInstance? instance;
   String? snapshotHash;
   final stallProbe = _AppStallProbe(driver, bundle);
+  ScenarioStep? timedOutStep;
 
   Object resolvePlaceholders(
     Object? value,
@@ -447,7 +448,12 @@ Future<ScenarioRunResult> runScenario({
       );
     }
     for (final step in [...scenario.setup, ...scenario.steps]) {
-      await runStep(step);
+      try {
+        await runStep(step);
+      } on VerifyClientTimeoutException {
+        timedOutStep = step;
+        rethrow;
+      }
     }
   } catch (e) {
     passed = false;
@@ -477,6 +483,10 @@ Future<ScenarioRunResult> runScenario({
       bundle.writeFocusTrace(const []);
       bundle.writeAppLog(const []);
     }
+    // A call that ran into the client's deadline outside a `wait_until` ended
+    // the run. The silence is probably over by now, but the memory of the host
+    // is not back yet. After the evidence above, so the sampling cannot spoil it.
+    if (timedOutStep case final step?) stallProbe.start(step);
     // Before the teardown: the sample is of the process the scenario ran
     // against, and the bundle is not written while a diagnosis still is.
     await stallProbe.settle();
@@ -807,7 +817,7 @@ class _AppStallProbe {
     if (_running != null) return;
     final Object driver = _driver;
     if (driver is! AppStallDiagnosing) {
-      log.add('stall diagnosis: not available for target ${_driver.target} (wait_until, line ${step.line})');
+      log.add('stall diagnosis: not available for target ${_driver.target} (${step.verb}, line ${step.line})');
       _running = Future<void>.value();
       return;
     }
@@ -817,7 +827,7 @@ class _AppStallProbe {
         _bundle.writeStallDiagnosis(await driver.diagnoseAppStall());
         log.add(
           'stall diagnosis: written to stall-diagnosis.txt in ${watch.elapsedMilliseconds} ms '
-          '(wait_until, line ${step.line})',
+          '(${step.verb}, line ${step.line})',
         );
       } catch (e) {
         log.add('stall diagnosis: failed and ignored after ${watch.elapsedMilliseconds} ms: ${redact('$e')}');

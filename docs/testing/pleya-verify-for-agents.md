@@ -59,15 +59,34 @@ dart run bin/verify.dart run ../scenarios/<name>.yaml --json
   `focus-trace.json`, `app.log`, `driver.log`, `fixture/requests.jsonl`, plus `screenshots/*.png`
   and `ui-tree/*.json` per `snapshot:` step. When a `wait_until` poll got no answer from the app
   within the client deadline, the bundle can also have `stall-diagnosis.txt` (process state and a
-  stack sample of the app, macOS and iOS simulator only) and the step in `manifest.json` carries
+  stack sample of the app, `vm_stat` of the host, macOS and iOS simulator only) and the step in `manifest.json` carries
   `app_silence_ms`. That file is evidence about the app, never a verdict. Its absence proves
   nothing: there is none on tvOS, none when the diagnosis itself failed, and none for an app that
-  stalled in another step than `wait_until` or for less than the client deadline. Read
+  stalled for less than the client deadline. When another step than `wait_until` runs into that
+  deadline the run ends there, and the diagnosis is taken afterwards: its sample then shows an app
+  that may well be answering again. Read
   `app_silence_ms` in the manifest, the `stall diagnosis:` lines in `driver.log` and the gaps
   between timestamps in `app.log` before concluding that an app did or did not freeze. The sample
   runs beside the steps that follow the wait and only the end of the run waits for it (up to about
-  40 s), so those steps run against an app that is being sampled. Dart frames in the sample have
+  40 s), so those steps run against an app that is being sampled. The fixture server logs are
+  collected after the diagnosis, so in a failed run they can hold up to about 40 s of later requests. Dart frames in the sample have
   no names (debug build); a thread held in a native call does show that call.
+  On iOS, tvOS and macOS `app.log` itself has a line when the main isolate stood still for two
+  seconds or more, in whichever step it happened: `[PleyaVerify] main isolate stood still for
+  8555 ms: cpu 250 ms, page-ins 5000, context switches 1560, rss 628 -> 504 MB`. How to read it:
+  - CPU time close to the gap means the app was computing. Little CPU means it waited or was not
+    scheduled; the line cannot tell those apart, and the context switches do not either.
+  - Many page-ins point at the disk. Few page-ins do not rule out memory pressure: a page that comes
+    back out of compressed memory does not count as one. A resident size (`rss`) that dropped over
+    the gap is a hint of it, not proof.
+  - The counters cover the whole process and the line does not name a call.
+  - The clock runs on while iOS has the app suspended or the device sleeps, so that reads as standing
+    still too.
+  - No line is no proof that nothing stood still: a gap that never ends, or that the app does not
+    survive, leaves none, and neither do several gaps just under two seconds. The other way round, a
+    silence in `app.log` without this line can be an app that ran and had nothing to log.
+  Only Verify builds have this. An AOT build without `PLEYA_VERIFY` was checked for it (Android
+  arm64: nothing of it left in the binary); an iOS release build was not looked at.
   A `wait_until` that failed also says what the app drew while the runner waited, at the end of its
   failure message and as `app_frames` (`start`, `end`) on the step in the manifest:
   `[app frames: built 812 -> 812, rasterized 806 -> 806, lifecycle resumed -> resumed,

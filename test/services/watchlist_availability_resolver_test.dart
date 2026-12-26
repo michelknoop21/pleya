@@ -16,8 +16,7 @@ import 'package:pleya/utils/external_ids.dart';
 import 'fake_favorites_client.dart';
 
 /// A client that only knows how to answer [findAllByIdentity] — the resolver
-/// now dispatches per server through the shared fan-out (hoofdstuk 4.3),
-/// which calls that rather than [findByIdentity].
+/// dispatches per server through the shared fan-out (hoofdstuk 4.3).
 class _MatchingClient extends FakeFavoritesClient {
   _MatchingClient({this.match, this.throws = false, this.unsupported = false}) : super(favorites: const []);
 

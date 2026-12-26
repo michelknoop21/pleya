@@ -4,6 +4,438 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-26] Een film uit je kijklijst die op Plex staat, blijft gevonden
+
+Roadmap A-12, vervolg op PR #870.
+
+- **Opgelost:** vond Pleya een titel uit je kijklijst op Plex op naam of nummer, dan was hij niet meteen te openen en
+  heette hij daarna tot zes uur "niet op je servers", met Aanvragen vooraan. De treffer onthoudt nu op welke server hij
+  staat. Wat al fout onthouden is, vervalt vanzelf binnen zes uur.
+- **Opgelost:** antwoordt een proxy of hotelnetwerk in plaats van de server op de vraag om de seizoenen van een serie of,
+  bij Jellyfin en Emby, om een map, dan toont Pleya de opgeslagen lijst. Is die er niet, dan staat er dat laden mislukte,
+  in plaats van een lege lijst. Een lege lijst van de server zelf blijft leeg.
+- Opgeruimd: `findByIdentity` en `pickMatch`, die niets meer gebruikte.
+- Unified impact: het eerste punt gold alleen voor Plex; Jellyfin, Emby en Pleya Server hebben nu dezelfde test. Het
+  tweede geldt voor Plex (seizoenen), Jellyfin en Emby. Lokale bronnen veranderen niet. Geen protocol- of
+  serverwijziging. Geen toestelbewijs.
+
+## [2026-12-26] Een inlogpagina van een netwerk zegt niets over wat er op je servers staat
+
+Roadmap A-12, vervolg op PR #866.
+
+- **Opgelost:** antwoordde een proxy of hotelnetwerk in plaats van de server op de vraag of een titel er staat, dan
+  onthield Pleya tot zes uur dat hij niet op je servers staat. Zo'n antwoord telt nu als niet nagekeken, net als een
+  server die niet bereikbaar is, en wordt niet onthouden. Dit geldt voor de kijklijst en voor de keuze van een bron.
+- Antwoordt Plex zonder titel op de vraag om een titel, dan blijven de opgeslagen gegevens staan. Een lege lijst van de
+  server wordt nog steeds opgeslagen.
+- Unified impact: Plex, Jellyfin en Emby. Pleya Server gaf bij het zoeken al een fout in plaats van een leeg antwoord.
+  Lokale bronnen kennen deze vraag niet. Geen protocol- of serverwijziging. Geen toestelbewijs.
+
+## [2026-12-26] Wisselen van profiel en een Pleya Server toevoegen: vier restpunten
+
+Roadmap A-02, het restje na stap 5.
+
+- **Home na een trage wissel:** duurde het verbinden langer dan vijftien seconden, dan bleven Home en Bibliotheken leeg
+  tot een server zich weer meldde. Nu laden ze zodra het verbinden klaar is.
+- **Downloads na een wissel:** de wachtrij begon te vroeg, sloeg alles over en bleef dan stil. Nu begint ze als de
+  servers van het nieuwe profiel er zijn. Tijdens de wissel loopt er nog steeds niets op een server van het vorige.
+- **Wachtende downloads per profiel:** na een wissel of herstart beginnen alleen downloads van het actieve profiel. De
+  rest blijft wachten en gaat verder als dat profiel weer actief is; een download van twee profielen loopt bij beide.
+- **Adres met een typefout:** een adres dat niet kan (letters in de poort, geen servernaam, poort te hoog) vraagt weer om
+  het adres, in plaats van "Er ging iets mis" of een inlogformulier.
+- **Eigenaar gemaakt, opslaan mislukt:** nog eens op de knop drukken logt in met dezelfde gegevens, in plaats van
+  "Conflict".
+- Twee regels die niemand bewaakte hebben nu een test. Geen nieuwe teksten.
+- Unified impact: geen op de catalogus. De wachtrij en Home gelden voor alle servers, de laatste twee alleen voor Pleya
+  Server.
+
+## [2026-12-26] Kopieën, Big P en kijkposities volgen de bibliotheken van het profiel
+
+Roadmap A-02 stap 3, PR #855, vervolg op #844.
+
+- **Gewijzigd gedrag:** verbergt een profiel een bibliotheek, dan telt dat nu ook bij de keuze tussen kopieën van een
+  titel, bij wat Big P opzoekt en bij de kijkposities die Big P van Jellyfin leest.
+- Wat al speelt loopt door en springt niet naar een andere server.
+- Kan een server het niet zeggen, dan noemt Big P het antwoord onvolledig en niet "niet gevonden".
+- Een profiel dat niets verbergt merkt hier niets van.
+- Unified impact: alle bronnen. Geen protocol- of serverwijziging. Geen simulator- of toestelbewijs.
+
+## [2026-12-26] Verder kijken op Jellyfin 10.10 zonder niet-begonnen series
+
+Roadmap A-26, PR #861.
+
+- Hersteld: wie op Jellyfin 10.10 nog geen aflevering bekeken had, kreeg van elke serie de eerste aflevering in Verder
+  kijken.
+- De wekelijkse proef controleert dit nu; eerst was het alleen een melding.
+- Unified impact: alleen Jellyfin 10.10. Op 10.11.11 en Emby 4.10.3.0 is de rij gelijk gebleven. Plex en Pleya Server
+  vragen dit anders. Geen protocol- of serverwijziging. Geen toestelbewijs.
+
+## [2026-12-26] De website levert haar lettertypen zelf
+
+Roadmap: E-04.
+
+- De website haalde Bricolage Grotesque, Hanken Grotesk en de iconen van de handleiding bij Google Fonts op. Ze staan nu
+  als woff2 in de site zelf, met de licentieteksten in `/fonts/OFL.txt` en `/fonts/Apache-2.0.txt`. Geen pagina vraagt
+  bij het laden nog iets aan een ander domein.
+- Hersteld: het hoofdstuk Tautulli in de handleiding toonde het woord "insights" in plaats van een icoon.
+- `bun run check` en `bun run build` falen nu als de handleiding een icoon gebruikt dat niet in het lettertype zit, of als
+  een lettertype niet past bij de vastgelegde versie en hash (`website/src/lib/assets/fonts/SOURCES.json`).
+- `NOTICE` en de veelgestelde vragen noemen de lettertypen en hun licenties.
+- Verder zien de pagina's er hetzelfde uit. Nog niet uitgerold. Unified impact: geen, alleen de website.
+
+## [2026-12-26] CI probeert images vaker op te halen
+
+Roadmap A-01.
+
+- `scripts/docker_pull.sh` haalt een image op met vijf pogingen en pauzes van 5, 15, 30 en 60 seconden. Lukt het niet,
+  dan zegt de fout dat de image ontbreekt en dat de controle niet gedraaid heeft. De controle zelf draait één keer.
+- In gebruik bij het protocolcontract (Protocol Contract en Pleya Server), de Go-databasejob en de wekelijkse proef
+  tegen Jellyfin en Emby. Aanleiding: Docker Hub leverde de Python-image op 26 december twee keer niet.
+- `scripts/tests/test_docker_pull.sh` toetst dit met een nagebootste Docker en draait in Protocol Contract.
+- Unified impact: geen, de app verandert niet.
+
+## [2026-12-26] Wekelijkse proef tegen echte Jellyfin en Emby
+
+Roadmap A-26, PR #854.
+
+- Nieuw: `media-server-proof.yml` draait elke week de echte client tegen Jellyfin 10.10.7 en 10.11.11 en Emby 4.10.3.0,
+  met verzonnen media. Hij houdt geen PR tegen; rood opent een issue.
+- Lokaal zijn alle drie groen. De eerste run op GitHub moet nog komen.
+- Unified impact: geen, de app verandert niet.
+
+## [2026-12-26] Een open titelpagina volgt de keuze van bibliotheken
+
+Roadmap A-02 (vervolg op stap 3).
+
+- Hersteld: verberg of toon je een bibliotheek terwijl een titelpagina open staat, dan verversen de rijen met verwante
+  titels en, op tv, die per acteur meteen. Eerst bleven de oude titels staan tot je de pagina opnieuw opende.
+- De rijen wisselen in één keer, dus de selectie op tv blijft op dezelfde kaart. Is die kaart weg, dan gaat ze naar de
+  kaart ernaast; is de hele rij weg, dan naar de knoppen bovenaan. Een scherm dat over de pagina heen staat houdt de
+  selectie.
+- Verandert er op de server van de titel niets, dan wordt er niets opnieuw gevraagd. Komt er geen antwoord, dan blijft
+  alleen staan wat zeker mag.
+- Unified impact: geldt voor elke bron met deze rijen. Geen protocol- of serverwijziging. Geen toestelbewijs.
+
+## [2026-12-26] Personen en verwante titels van Pleya Server
+
+Roadmap C-08 (S28.6 en S28.8, app-deel).
+
+- Nieuw: op een titel van Pleya Server opent een acteur de pagina met zijn of haar andere titels, en staat de rij Meer
+  zoals dit op de titelpagina. Op tv staat er ook een rij per hoofdrolspeler. Het zijn dezelfde schermen en rijen als
+  bij Plex en Jellyfin.
+- Titels uit een bibliotheek die het profiel verbergt staan er niet tussen. Is niet te vinden in welke bibliotheek een
+  titel staat, dan blijft die weg.
+- Een server die dit nog niet aanbiedt wordt er niet om gevraagd; de pagina blijft daar zoals ze was.
+- Unified impact: alleen Pleya Server krijgt iets nieuws. Plex, Jellyfin, Emby en lokale bronnen houden hun gedrag. Een
+  persoonsnummer telt nooit mee bij het koppelen van titels. Geen protocol- of serverwijziging. Geen simulator- of
+  toestelbewijs.
+
+## [2026-12-26] Afspelen achter een inlogpagina van een netwerk
+
+Roadmap A-12, vervolg op PR #834 (DEC-233, melding als de server niet antwoordt).
+
+- **Opgelost:** antwoordt een proxy of hotelnetwerk met een inlogpagina in plaats van de server, dan start een film of
+  aflevering niet meer vanzelf op de plek die het toestel kent. Pleya vraagt het opnieuw en toont na 5 seconden de
+  bestaande melding.
+- Een titel zonder kijkplek start nog steeds meteen vanaf het begin.
+- Unified impact: Plex, Jellyfin, Emby en Pleya Server, elk met een eigen test. Lokale bronnen vragen geen server. Geen
+  protocol- of serverwijziging. Geen toestelbewijs.
+
+## [2026-12-26] Een inlogpagina van een netwerk wist geen opgeslagen titel
+
+Roadmap A-12, vervolg op PR #860.
+
+- **Opgelost:** antwoordde een proxy of hotelnetwerk met eigen JSON in plaats van de server, dan kwam dat over de
+  opgeslagen gegevens van een titel heen. Een gedownloade film verdween daardoor na een herstart zonder net uit
+  Downloads; het bestand zelf bleef staan. Alleen een antwoord van de server zelf wordt nog opgeslagen.
+- Het gold ook voor extra's, hoofdstukken, seizoenen, afleveringen en mappen. Een lange lijst die halverwege zo'n
+  antwoord krijgt, vervangt de hele lijst niet meer.
+- Een lege lijst van de server zelf wordt nog steeds opgeslagen.
+- Unified impact: Plex, Jellyfin en Emby. Pleya Server deed het al goed en heeft nu een test. Lokale bronnen vragen geen
+  server. Geen protocol- of serverwijziging. Geen toestelbewijs.
+
+## [2026-12-26] Handleiding en site kloppen weer met de uitgeleverde app
+
+Roadmap E-04, nagelopen tegen build 472 en 473.
+
+- **Navigatie:** Apple TV heeft een balk bovenaan, geen zijbalk; de computer heeft een zijbalk; telefoon en tablet hebben
+  elk hun eigen onderbalk. Dat stond in zeven hoofdstukken en op de homepage verkeerd.
+- **Opnames:** een beheerdersaccount is niet nodig; de Plex-server bepaalt wie mag opnemen.
+- **Speler en instellingen:** de vertraging van geluid en ondertitels blijft staan tot je hem terugzet, Pleya vraagt
+  standaard niet om een profiel bij het openen, OLED is het standaardthema en paden en namen volgen de app.
+- **Weggehaald:** Trakt, MyAnimeList en Simkl als aanmelding, en de updatecontrole: die staan niet aan in deze builds.
+- **Uitrol wacht:** drie teksten die al op main stonden (licenties, gids verversen, Companion Remote in Mijn Pleya)
+  kloppen pas met de volgende build. De voorwaarde staat in rij E-04 van [de roadmap](ROADMAP.md); de Android-prompt,
+  het Android-plan en de skill update-docs verwijzen ernaar.
+- Alleen teksten, niets uitgerold. E-04 blijft open: de beelden ontbreken nog.
+- Unified impact: geen; documentatie en site.
+
+## [2026-12-26] Prompt en testtips voor de volgende TestFlight-build
+
+Roadmap: regie.
+
+- Nieuw: [een prompt](plans/2026-12-21-pleya-afmaken/prompts/volgende-build-testflight.md) voor één build voor iPhone,
+  iPad, Apple TV en Mac, zonder Michel. Drie proeven op de tvOS-simulator gaan voor; elke build krijgt een tag op de
+  broncode.
+- `docs/RELEASES.md`: onder Unreleased staat wat een tester merkt van alles tussen build 473 en PR #851, plus #855.
+  Punten over Pleya Server en Trakt die niet bij een app-build horen staan er apart onder.
+- Alleen documenten. Er is nog geen build gemaakt. Unified impact: geen.
+
+## [2026-12-26] Wisselen van profiel en uitloggen ruimen netter op
+
+Roadmap A-02 (stap 5 en O1 tot en met O3), PR #851.
+
+- Hersteld: tijdens een wissel van profiel en na een mislukte wissel staan er op Home geen titels van het vorige
+  profiel. Terug naar het vorige profiel laadt de servers daarvan weer; eerst bleven die weg.
+- Hersteld: de rij op het beginscherm van Apple TV en Android TV wordt bij een wissel en bij uitloggen geleegd, en vult
+  zich pas met wat het nieuwe profiel zelf laadt.
+- Hersteld: de tijdelijk bewaarde Plex-antwoorden worden bij een wissel geleegd. Gegevens bij downloads blijven.
+- Hersteld: een mislukte uitlogpoging laat het scherm staan zoals het was, zonder laadteken.
+- Hersteld: het pincodevenster past op een telefoon van 320 punten breed.
+- Tests: weigeringen bij beheer op Pleya Server en Jellyfin, en de pincode van wie een bron uitleent.
+- Unified impact: de wissel geldt voor Plex, Jellyfin, Emby, Pleya Server en lokale bronnen; de bewaarde gegevens per
+  gebruiker waren alleen bij Plex een punt. Geen protocol- of serverwijziging. Geen simulator- of toestelbewijs.
+
+## [2026-12-26] Verborgen bibliotheken gelden ook in Verder kijken en zoeken
+
+Roadmap A-02 stap 3, PR #844.
+
+- **Gewijzigd gedrag:** de keuze van een profiel om een bibliotheek te verbergen geldt nu ook voor Verder kijken,
+  Volgende, zoeken, favorieten, de kijklijst, "Meer met ..." op tv en de rij op het beginscherm van Apple TV en
+  Android TV.
+- Is van een titel niet bekend in welke bibliotheek hij staat, dan blijft hij weg. De kijklijst zegt dan dat hij
+  mogelijk niet compleet is; zoeken vraagt het na 5 seconden nog één keer.
+- Een profiel dat niets verbergt merkt hier niets van.
+- Unified impact: alle bronnen; Jellyfin, Emby en Pleya Server worden per zichtbare bibliotheek gevraagd. Geen protocol-
+  of serverwijziging. Geen simulator- of toestelbewijs.
+
+## [2026-12-26] Recent toegevoegde series op Jellyfin 10.11 en Emby
+
+Roadmap A-26, PR #850.
+
+- Hersteld: op Jellyfin 10.11 stond er maar een serie in de rij Recent toegevoegde series als een tv-bibliotheek op alfabet
+  vooraan staat.
+- Hersteld: op Emby bleef de rij leeg als het profiel een bibliotheek verbergt.
+- Een serie waar je al een aflevering van zag, laat Jellyfin 10.11 nog weg uit deze rij.
+- De volgorde van de rij verandert niet.
+- Unified impact: alleen Jellyfin en Emby. Plex en Pleya Server krijgen dezelfde vraag als voorheen. Geen protocol- of
+  serverwijziging. Geen simulator- of toestelbewijs.
+
+## [2026-12-26] Inloggen op Pleya Server blijft bezig tot het scherm sluit
+
+Roadmap A-09, PR #852.
+
+- Hersteld: na een geslaagde login was Inloggen weer actief terwijl de servernaam nog werd opgehaald. Een tweede druk
+  gaf een tweede sessie op de server. Het scherm blijft nu bezig tot het sluit.
+- Gaat het bewaren daarna mis, dan staat er een algemene melding en is Inloggen weer actief.
+- Het laadteken staat nu in de knop zelf, en de knoppen hebben een icoon, zoals op het scherm voor Jellyfin.
+- Unified impact: alleen Pleya Server; bij Jellyfin was dit al zo. Geen protocol- of serverwijziging. Geen
+  simulator- of toestelbewijs.
+
+## [2026-12-26] Pleya Server toevoegen: de knoppen werken ook met een vinger of muis
+
+Roadmap A-09.
+
+- **Hersteld:** Doorgaan, Server wijzigen, Inloggen en Eigenaar aanmaken reageren nu op een tik en op een muisklik.
+  Voorheen werkten alleen Enter en de afstandsbediening. Het scherm is ook dat van opnieuw inloggen.
+- De knoppen zien er nu uit als op het scherm voor Jellyfin.
+- Unified impact: alleen het scherm voor Pleya Server; de andere toevoegschermen hadden dit niet.
+
+## [2026-12-26] Titelpagina op tablet en desktop: labels heel in beeld
+
+Roadmap A-17 en A-27 (Android-tablet), DETAIL-LABELS1, PR #849.
+
+- Hersteld: de onderrand van de genrelabels was afgesneden, en bij grotere tekst ook de letters. De rijen met genres en
+  met jaar, leeftijd en duur zijn nu zo hoog als hun labels.
+- Hersteld: in een laag venster wordt de schaduw boven de titel niet meer afgeknipt.
+- Unified impact: geen verschil per bron, geen protocol- of serverwijziging. iPad, Android-tablet en desktop. Telefoon
+  en tv veranderen niet. Geen simulator- of toestelbewijs.
+
+## [2026-12-26] Titelpagina op tablet en desktop: leesbare titel in het lichte thema
+
+Roadmap A-17 en A-27 (Android-tablet), DETAIL-LIGHT1, PR #846.
+
+- Hersteld: een titel zonder logo stond in het lichte thema in wit op een bijna witte waas. Hij is nu donker, en de
+  waas ligt achter alle tekst. Het filmbeeld wordt daar duidelijk lichter, vooral bij een donkere film.
+- Het donkere thema, de telefoon en tv veranderen niet.
+- Unified impact: geen verschil per bron, geen protocol- of serverwijziging. iPad, Android-tablet en desktop. Geen
+  simulator- of toestelbewijs.
+
+## [2026-12-26] Hero op telefoon en iPad: leesbare tekst in het lichte thema
+
+Roadmap A-06 (IOS-HOME-LIGHT1) en A-17 (iPad rechtop), PR #842.
+
+- Hersteld: in het lichte thema stonden de titel, de regel eronder, de beschrijving en Details in wit op een lichte
+  waas. Ze zijn nu donker, en de waas ligt achter de hele tekst. Het filmbeeld wordt daar duidelijk lichter, vooral
+  bij een donkere film.
+- Het donkere en het OLED-thema veranderen niet zichtbaar.
+- Unified impact: geen verschil per bron, geen protocol- of serverwijziging. iPhone, Android-telefoon en iPad
+  rechtop. Geen simulator- of toestelbewijs.
+
+## [2026-12-26] Licenties van de speler in de app
+
+Roadmap E-02, het deel dat zonder jurist kan.
+
+- **Gewijzigd gedrag:** het scherm Open Source licenties toont nu ook de teksten van mpv, FFmpeg, libass en andere
+  meegebouwde bibliotheken, alleen op het platform waar ze in zitten. Ook het icoon van Celluloid staat erin met maker
+  en licentie.
+- **Gewijzigd gedrag:** Broncode in Over opent de commit waaruit de build is gemaakt.
+- **Opgelost:** op tv en met een toetsenbord schuift een licentietekst nu met omhoog en omlaag; eerder bleef alleen het
+  begin in beeld.
+- **Opgelost:** Broncode, Plezy en Privacy in Over deden niets op Apple TV. Ze tonen nu het adres met een QR-code, ook op
+  een Android TV zonder browser.
+- `NOTICE` en de veelgestelde vragen op de website beschrijven wat er in het scherm staat. Pleya Web heeft de OFL-tekst
+  bij de lettertypen.
+- Nog open: een deel van de bibliotheken in de Windows-DLL en enkele andere, zie
+  [Licentiefeiten](reports/2026-12-26-licentiefeiten.md).
+- Unified impact: geen backendverschil. Geen toestelbewijs.
+
+## [2026-12-26] Licenties van lettertypen en shaders in de app
+
+Roadmap E-02, feitelijk deel.
+
+- **Gewijzigd gedrag:** het scherm Open Source licenties toont nu ook de licentie van Inter, Archivo Black, Noto,
+  ArtCNN en twee shaders van Anime4K. Een test vergelijkt de lijst met de meegeleverde bestanden.
+- Vastgelegd: de licenties van alle pakketten, meegebouwde bibliotheken en beelden, met een checklist voor de
+  publieke release, in [Licentiefeiten](reports/2026-12-26-licentiefeiten.md).
+- Unified impact: geen.
+
+## [2026-12-26] Profielen met pincode: beheren na de pincode, en ook offline te openen
+
+Roadmap A-02 stap 1, PR #835, DEC-234 (profielpoort).
+
+- **Gewijzigd gedrag:** een profiel met pincode wijzigen of wissen, en zijn verbindingen aanpassen, vraagt eerst de
+  pincode. Een Plex-account afmelden vraagt de pincode van de beheerder, als die er een heeft.
+- **Nieuw:** na één goede invoer online is een Plex-profiel met pincode ook zonder internet met die pincode te openen.
+- **Nieuw:** vraagt Plex om opnieuw in te loggen, dan kan dat op hetzelfde account ook vanuit de profielkiezer. Daar is
+  geen pincode voor nodig; het profiel openen vraagt hem wel.
+- **Gewijzigd gedrag:** na het wissen van het actieve profiel of het afmelden van zijn account opent de profielkiezer.
+  Staat "Profielkeuze bij opstart" aan, dan komt de kiezer ook bij starten en hervatten zonder internet.
+- De database gaat naar versie 24.
+- Unified impact: de Plex-pincode is het enige verschil per bron. Geen serverwijziging. Geen toestelbewijs.
+
+## [2026-12-26] Verborgen bibliotheken tellen op meer plekken mee
+
+Roadmap A-02 stap 3, PR #829 en #838.
+
+- **Gewijzigd gedrag:** de keuze van een profiel om een bibliotheek te verbergen geldt nu ook voor de persoonlijke
+  aanbevelingen, de tips van Big P, de recente rijen op Home, "Alles bekijken", de personenpagina en de verwante rijen
+  op de titelpagina. Verberg je een bibliotheek, dan verdwijnen haar titels meteen van Home.
+- De bewaarde Home hoort bij één profiel.
+- Verbergt een profiel op Jellyfin of Emby een bibliotheek met films of series, dan vervallen de rijen "Omdat je X
+  gekeken hebt" van die server.
+- Unified impact: alle bronnen. Geen protocol- of serverwijziging. Geen toestelbewijs.
+
+## [2026-12-25] Live TV: Gids herladen alleen voor de eigenaar van de server
+
+Roadmap A-02 stap 4, PR #839.
+
+- **Gewijzigd gedrag:** wie de Plex-server niet beheert ziet Vernieuwen in plaats van Gids herladen. Dat haalt de
+  zenders opnieuw op.
+- **Opgelost:** mislukt het annuleren van een opname of het wissen van een opnameregel, dan zegt de melding niet meer
+  dat het plannen mislukte.
+- Opnames beheren verandert niet.
+- Unified impact: alleen Live TV. Geen protocol- of serverwijziging. Geen toestelbewijs.
+
+## [2026-12-25] Afspelen: Pleya vraagt het als de server niet antwoordt
+
+Roadmap A-12, RESUME-PLAY1, DEC-233 (melding als de server niet antwoordt).
+
+- **Nieuw gedrag:** weet Pleya na 5 seconden nog niet waar je gebleven was, dan verschijnt een melding met "Blijf
+  wachten" en "Nu afspelen". Komt het antwoord alsnog, dan verdwijnt de melding en start de film op de juiste plek.
+  Terug of Menu stopt de start.
+- Mislukt de vraag of komt er na Blijf wachten geen antwoord, dan vraagt Pleya het opnieuw in plaats van vanzelf te
+  starten, ook na een herverbinding. Telefoon, iPad en Mac laten zien dat Pleya wacht, met een knop om te annuleren.
+  Offline kijken en een download op het toestel starten direct.
+- Gaat de app naar de achtergrond, dan vervalt een start die nog wacht. Op tv stopt Menu het wachten altijd.
+- Bij een serie op een zwijgende gekozen server geldt hetzelfde voor van begin af afspelen.
+- Bij Nu afspelen begint de film op de plek die het toestel kent; een nieuwere plek van een ander toestel kan dan
+  verloren gaan. De melding zegt dat zelf.
+- **Opgelost:** wie bij een trage server vlak na elkaar twee titels koos, kreeg twee spelers op elkaar. Nu speelt
+  alleen de laatst gekozen titel. Bij dezelfde titel gaat een versie of kwaliteit uit het menu niet verloren aan een
+  gewone start erna. Een download, van begin af, een zender, een geopend bestand en een film vanaf de telefoon gaan
+  altijd voor een start die nog wacht.
+- Een server die binnen 5 seconden antwoordt start precies zoals eerst.
+- Unified impact: Plex, Jellyfin, Emby en Pleya Server, op elk toestel. Geen protocol- of serverwijziging. Geen
+  toestelbewijs.
+
+## [2026-12-25] Hero op telefoon en iPad: streepjes in plaats van vaste stippen
+
+Roadmap A-06 (IOS-HOME-AB), PR #840, DEC-110 (tijdelijke segmentindicator).
+
+- **Gewijzigd gedrag:** de uitgelichte titels op Home tonen geen vaste stippen meer. Wissel je met de hand, dan
+  verschijnen korte streepjes zoals op Apple TV; twee seconden na de wissel zijn ze weg. Bij de automatische wissel
+  blijven ze weg.
+- Een veeg werkt nu ook als je begint op de plek van de indicator.
+- Geldt voor iPhone, Android-telefoon en iPad rechtop. De gekantelde iPad en Apple TV deden dit al; Android-tablet
+  en desktop veranderen niet.
+- Unified impact: geen verschil per bron, geen protocol- of serverwijziging. Geen simulator- of toestelbewijs.
+
+## [2026-12-25] Verder kijken op tv: kort OK op een film speelt direct af
+
+Roadmap A-11, CW-SELECT1, DEC-232 (kort OK op een film in Verder kijken).
+
+- **Gewijzigd gedrag:** kort op OK drukken bij een film in Verder kijken start de film op de bewaarde plek, in de
+  rij op Home en in "Alle N". Eerst opende dat de filmpagina.
+- De filmpagina staat onder OK ingedrukt houden, Meer info. Afleveringen veranderen niet.
+- Hersteld (CW-FOCUS2): kijk je een titel uit of verberg je hem, dan staat de selectie daarna op de volgende kaart,
+  of op wat er het dichtstbij staat. Eerst was er soms niets geselecteerd. Gaat een titel in "Alle N" door het kijken naar een
+  andere groep, dan gaat de selectie mee. Ook voor afleveringen en op Android TV.
+- Unified impact: alle backends, Apple TV en Android TV. Telefoon, tablet en desktop veranderen niet. Geen
+  protocol- of serverwijziging. Geen toestelbewijs.
+
+## [2026-12-25] Plex-inlog op tv: korte code naast de QR, en eerst een bevestiging
+
+Roadmap A-27, PR #826, DEC-231 (korte Plex-code op tv).
+
+- Apple TV en Android TV tonen bij Plex een QR-code met daarnaast een code van vier tekens voor `plex.tv/link`.
+  Ook bij Plex-account toevoegen. Telefoon, tablet en desktop veranderen niet.
+- **Gewijzigd gedrag:** na elke Plex-inlog vraagt de tv "Inloggen als <naam>?", met een afgeschermd mailadres.
+  Pas na Doorgaan wordt iets opgeslagen; dat kost één druk op OK. Ander account geeft een nieuwe code; Terug,
+  Jellyfin en de app verlaten breken af. In die gevallen meldt Pleya het account af bij Plex, tenzij het al op deze tv staat.
+- Een verlopen code heeft nu een knop Opnieuw, net als een time-out. De wachttekst op tv noemt de browser niet meer.
+- Het nummer van een Plex-pin komt niet meer in het logboek.
+- Unified impact: alleen de Plex-inlog op tv; geen protocol- of serverwijziging. Geen echte inlog en geen
+  toestelbewijs.
+
+## [2026-12-25] Collectie op Apple TV en Android TV: titelmenu en een kop die inklapt
+
+Roadmap A-27 (AN-6d), PR #818, DEC-230 (Android, vier keuzes) punt 4 met de aanvulling van 25 december.
+
+- Android TV toont een collectie met het scherm van Apple TV. Downloaden, de synchronisatieregel, Volledige
+  tv-kaarten, de Nieuw-markering en het aantal ongezien blijven. Lijstweergave en dichtheid vervallen daar.
+- OK ingedrukt houden op een titel opent op beide tv's het volledige titelmenu; op Apple TV zonder downloaden.
+- **Gewijzigd gedrag:** de kop klapt op beide tv's in zodra de focus in de titels staat, zodat naam en jaar in
+  elke rij in beeld staan. Op Android TV begint de focus op Afspelen en sluit Terug het scherm.
+- Hersteld: een foutscherm als een titel verdween terwijl de volgende pagina laadde, een geneste collectie die
+  na verwijderen bleef staan, en Opnieuw proberen dat bij grote tekst buiten beeld viel.
+- Unified impact: een collectie blijft per server; geen protocol- of serverwijziging. Telefoon, tablet en
+  desktop houden hun scherm. Geen toestelbewijs.
+
+## [2026-12-25] Android: ondertitelgrootte bij ASS gelijk aan Apple
+
+Roadmap A-27 (AN-5), branch `claude/android-ondertitelgrootte`. Trekt de lijn van PLR-SUBKIND-1222 door
+naar ExoPlayer, de standaardspeler op Android.
+
+- Tekst die met FFmpeg naar ASS is omgezet, door een server of al in het bestand, volgt in ExoPlayer vanaf de start de gekozen grootte, ook
+  bij de volgende titel. Eerst ging die waarde bij elke start verloren en sprong de tekst pas mee zodra
+  je de grootte tijdens het kijken aanpaste.
+- **Gewijzigd gedrag:** ASS met eigen opmaak houdt in ExoPlayer altijd de grootte van de maker. Tot nu toe
+  schaalde die mee na een wijziging tijdens het kijken. Wie dat wel wil, zet ASS-overschrijving op Force;
+  die instelling had in ExoPlayer nog geen effect. Strip laat de grootte ook volgen, net als bij mpv, maar
+  haalt in ExoPlayer de opmaak niet weg.
+- Na een terugval van ExoPlayer naar mpv gebeurt hetzelfde. Daar kreeg de app de kop van het spoor niet
+  te lezen, dus bleef omgezette tekst op een vaste grootte.
+- Eén herkenning: ExoPlayer geeft de kop van het gekozen spoor door en `SubtitleOverrideCoordinator`
+  beslist, net als bij mpv. Een eigen regel `sub-ass-override` in de mpv-configuratie wint ook hier.
+- Gemeten met libass 0.17.1 op Linux (de app levert de fork 0.18.1), omgezette tekst, hoofdletterhoogte
+  bij grootte 24, 38 en 60 op 1920x1080: was altijd 37 px, nu 23, 37 en 59 px.
+- Niet veranderd: ExoPlayer rekent gewone tekst en ASS uit de hoogte van het beeld, mpv gewone tekst uit
+  de hoogte van het scherm. Bij een film van 2,39:1 is tekst daardoor op een 16:9-tv ongeveer een kwart
+  kleiner dan bij 16:9, en op een gedraaide telefoon van 2400x1080 ongeveer 7%. De code doet dat bewust;
+  of het anders moet is een keuze voor Michel.
+- Unified impact: gedeelde speler op Android, geen backend- of bronpad. Geen toestelbewijs.
+
 ## [2026-12-23] Unified: Pleya Server doet mee aan de koppeling van afleveringen
 
 - Roadmap A-26, branch `claude/app-server-afleveringsgegevens` (gestapeld op `claude/server-afleveringsgegevens`): de app leest de zeven velden uit [specificatie 9.4c](pleya-protocol-v1.md); grootte en duur van Pleya Server voeden de regel "hetzelfde bestand", bitrate, HDR en Dolby Vision vullen de bestaande velden, en het nummer en de datum die de server van de plek afleidt worden gelezen maar niet gewogen, zodat ze nooit "anders" beslissen tegen een gelijk afleveringsnummer. Een server zonder de velden gedraagt zich als voorheen. Niet op een echte server gemeten.
@@ -11,7 +443,7 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 
 ## [2026-12-22] Unified: hetzelfde bestand op twee servers is dezelfde aflevering
 
-DEC-XXX (Hetzelfde bestand is dezelfde aflevering; op speelduur alleen wordt niets beslist), Roadmap
+DEC-221 (Hetzelfde bestand is dezelfde aflevering; op speelduur alleen wordt niets beslist), Roadmap
 A-07 onder A-26, branch `claude/aflevering-afdruk`. Twee reviewrondes; niet op een echte server gemeten.
 
 - Zeggen nummers en datums niets over twee afleveringen op hetzelfde nummer, en hebben beide servers
@@ -56,7 +488,7 @@ verschillen vaak in grootte tijdens het afspelen.
 
 ## [2026-12-22] Unified: een afleveringsnummer koppelt niet meer op eigen houtje
 
-Punt 1 van de compatibiliteitsmonitor van december, DEC-XXX (Een aflevering koppelt op haar eigen
+Punt 1 van de compatibiliteitsmonitor van december, DEC-220 (Een aflevering koppelt op haar eigen
 bewijs, het nummer is de terugval), Roadmap A-07 onder A-26, branch `claude/afleveringskoppeling`.
 Gevonden met tests, niet op echte servers.
 
@@ -171,7 +603,7 @@ Roadmap BP-09, BP-DOCTOR-LIMIT, branch `claude/oude-fixes-1`. Overgenomen uit PR
 
 ## [2026-12-22] Unified: één kaart als een serie per server anders heet
 
-Roadmap A-07, FOLLOWUP-1110-CW, DEC-XXX (De titel beslist in de gedeelde identiteitsketen niet meer
+Roadmap A-07, FOLLOWUP-1110-CW, DEC-224 (De titel beslist in de gedeelde identiteitsketen niet meer
 of twee kopieën vergeleken worden), branch `claude/oude-fixes-1`. Overgenomen uit PR #663.
 
 - "La Casa de Papel" op de ene server en "Money Heist" op de andere is één kaart in Verder kijken

@@ -118,7 +118,7 @@ void main() {
       expect(await db.select(db.assistantMemorySyncStates).get(), isEmpty);
       await db.into(db.assistantMemories).insert(_fact('preserved', 'second-profile', 'second'));
       expect(await db.select(db.assistantMemories).get(), hasLength(2));
-      expect((await db.customSelect('PRAGMA user_version').getSingle()).read<int>('user_version'), 23);
+      expect((await db.customSelect('PRAGMA user_version').getSingle()).read<int>('user_version'), 24);
     } finally {
       await opened?.close();
       await directory.delete(recursive: true);
@@ -150,7 +150,7 @@ void main() {
       expect(await _names(db, 'table'), containsAll(['assistant_memories', 'assistant_memory_overviews']));
       expect(await _indexIsUnique(db), isTrue);
       expect((await db.select(db.apiCache).get()).map((r) => r.cacheKey), ['kept']);
-      expect((await db.customSelect('PRAGMA user_version').getSingle()).read<int>('user_version'), 23);
+      expect((await db.customSelect('PRAGMA user_version').getSingle()).read<int>('user_version'), 24);
 
       await db.into(db.assistantMemories).insert(_fact('1', 'a', 'k'));
       await expectLater(db.into(db.assistantMemories).insert(_fact('2', 'a', 'k')), throwsA(isA<SqliteException>()));

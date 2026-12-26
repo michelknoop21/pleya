@@ -689,6 +689,13 @@ void main() {
         expect(m.canAdministerServer(ServerId('srv-1')), isFalse);
       });
 
+      test('nor does one a test marked as administered', () {
+        final m = pleyaManager(role: 'member')..debugMarkAdministeredForTesting(ServerId('srv-1'));
+        expect(m.canAdministerServer(ServerId('srv-1')), isTrue);
+        m.setServerAuthorityRestrictions(serverIds: {'srv-1'});
+        expect(m.canAdministerServer(ServerId('srv-1')), isFalse);
+      });
+
       test('Plex and Jellyfin follow the owner rule exactly', () async {
         expect((await plexManager(owned: true)).canAdministerServer(ServerId('server-1')), isTrue);
         expect((await plexManager(owned: false)).canAdministerServer(ServerId('server-1')), isFalse);

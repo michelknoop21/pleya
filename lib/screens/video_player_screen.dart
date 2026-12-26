@@ -643,8 +643,8 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
   late final FocusNode _playNextConfirmFocusNode;
   bool _sheetOpen = false;
   // Play Next waits for the active player layer to release directional focus.
-  bool get _appleTvContentStripOpen => PlatformDetector.isAppleTV() && _chromeController.contentStripVisible;
-  bool get _playNextAutoFocusBlocked => _chromeController.tvInfoPanelOpen || _sheetOpen || _appleTvContentStripOpen;
+  bool get _tvContentStripOpen => PlatformDetector.isTV() && _chromeController.contentStripVisible;
+  bool get _playNextAutoFocusBlocked => _chromeController.tvInfoPanelOpen || _sheetOpen || _tvContentStripOpen;
   late final DeferredFocusGate _playNextFocusGate = DeferredFocusGate(
     isBlocked: () => _playNextAutoFocusBlocked,
     request: () => WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1375,7 +1375,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
             OrientationHelper.setLandscapeOrientation();
           } else {
             // Unlocked: Allow all orientations immediately
-            unawaited(SystemChrome.setPreferredOrientations(DeviceOrientation.values));
+            unawaited(OrientationHelper.allowAllOrientations());
             unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky));
           }
         } catch (e) {
@@ -1532,16 +1532,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
     }
 
     try {
-      if (_isPhone) {
-        await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp, DeviceOrientation.portraitDown]);
-      } else {
-        await SystemChrome.setPreferredOrientations([
-          DeviceOrientation.portraitUp,
-          DeviceOrientation.portraitDown,
-          DeviceOrientation.landscapeLeft,
-          DeviceOrientation.landscapeRight,
-        ]);
-      }
+      await OrientationHelper.applyDefaultOrientations(isPhone: _isPhone);
     } catch (e) {
       appLogger.w('Failed to restore orientation', error: e);
     }

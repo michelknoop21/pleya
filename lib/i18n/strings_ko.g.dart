@@ -124,6 +124,15 @@ class _TranslationsAuthKo extends TranslationsAuthEn {
 	@override String get authenticationTimeout => '로그인이 완료되지 않았습니다. 다시 시도해 주세요.';
 	@override String get usingJellyfinInstead => 'Jellyfin 서버를 사용하시나요? Jellyfin에 연결하기';
 	@override String get scanQRToSignIn => 'QR 코드를 스캔하여 로그인';
+	@override String plexLinkInstructions({required Object url}) => '또는 ${url}에서 이 코드를 입력하세요:';
+	@override String get preparingCode => '코드를 가져오는 중…';
+	@override String get checkingAccount => '계정 확인 중…';
+	@override String get signingIn => '로그인 중…';
+	@override String confirmAccountTitle({required Object name}) => '${name}(으)로 로그인할까요?';
+	@override String get confirmAccountHint => '모르는 계정인가요? 다른 계정을 선택하세요.';
+	@override String get confirmAccountContinue => '계속';
+	@override String get otherAccount => '다른 계정';
+	@override String get accountCheckFailed => '계정을 확인할 수 없어 로그인하지 않았습니다. 다시 시도하세요.';
 	@override String get waitingForAuth => '인증 대기 중...\n브라우저에서 로그인하세요.';
 	@override String get useBrowser => '브라우저 사용';
 	@override String get or => '또는';
@@ -963,6 +972,12 @@ class _TranslationsNoticesKo extends TranslationsNoticesEn {
 	final TranslationsKo _root; // ignore: unused_field
 
 	// Translations
+	@override String get serverSilentTitle => '서버가 아직 응답하지 않습니다';
+	@override String get serverSilentWaitingTitle => '서버 응답을 기다리는 중';
+	@override String get serverSilentFromStartBody => '선택한 서버가 아직 응답하지 않습니다. \'지금 재생\'을 선택하면 Pleya가 다른 서버를 사용할 수 있습니다.';
+	@override String get serverSilentBody => '마지막으로 본 위치를 아직 확인하지 못했습니다. \'지금 재생\'을 선택하면 다른 기기의 더 최근 시청 위치를 잃을 수 있습니다.';
+	@override String get serverSilentKeepWaiting => '계속 기다리기';
+	@override String get serverSilentPlayNow => '지금 재생';
 	@override String get playbackFileUnavailableTitle => '파일을 사용할 수 없음';
 	@override String get playbackFileUnavailableBody => '서버가 동영상 파일에 접근할 수 없습니다. 파일이 있는 드라이브나 폴더가 여전히 연결되어 있는지 확인하세요.';
 }
@@ -1686,7 +1701,7 @@ class _TranslationsAddServerKo extends TranslationsAddServerEn {
 	@override String get signInFailed => '로그인 실패';
 	@override String get quickConnectFailed => 'Quick Connect 실패';
 	@override String get addPlexTitle => 'Plex로 로그인';
-	@override String get pinExpired => '로그인 전에 PIN이 만료되었습니다. 다시 시도하세요.';
+	@override String get pinExpired => '로그인 전에 코드가 만료되었습니다. 다시 시도하세요.';
 	@override String get duplicatePlexAccount => '이미 Plex에 로그인되어 있습니다. 계정을 전환하려면 로그아웃하세요.';
 	@override String get failedToRegisterAccount => '계정 등록 실패';
 	@override String get enterJellyfinUrlError => 'Jellyfin 서버 URL을 입력하세요';
@@ -2423,6 +2438,15 @@ extension on TranslationsKo {
 			'auth.authenticationTimeout' => '로그인이 완료되지 않았습니다. 다시 시도해 주세요.',
 			'auth.usingJellyfinInstead' => 'Jellyfin 서버를 사용하시나요? Jellyfin에 연결하기',
 			'auth.scanQRToSignIn' => 'QR 코드를 스캔하여 로그인',
+			'auth.plexLinkInstructions' => ({required Object url}) => '또는 ${url}에서 이 코드를 입력하세요:',
+			'auth.preparingCode' => '코드를 가져오는 중…',
+			'auth.checkingAccount' => '계정 확인 중…',
+			'auth.signingIn' => '로그인 중…',
+			'auth.confirmAccountTitle' => ({required Object name}) => '${name}(으)로 로그인할까요?',
+			'auth.confirmAccountHint' => '모르는 계정인가요? 다른 계정을 선택하세요.',
+			'auth.confirmAccountContinue' => '계속',
+			'auth.otherAccount' => '다른 계정',
+			'auth.accountCheckFailed' => '계정을 확인할 수 없어 로그인하지 않았습니다. 다시 시도하세요.',
 			'auth.waitingForAuth' => '인증 대기 중...\n브라우저에서 로그인하세요.',
 			'auth.useBrowser' => '브라우저 사용',
 			'auth.or' => '또는',
@@ -2918,6 +2942,8 @@ extension on TranslationsKo {
 			'messages.markedAsUnwatchedOffline' => '미시청으로 표시됨 (연결 시 동기화됨)',
 			'messages.autoRemovedWatchedDownload' => ({required Object title}) => '자동 삭제됨: ${title}',
 			'messages.removedFromContinueWatching' => '계속 시청 목록에서 제거됨',
+			_ => null,
+		} ?? switch (path) {
 			'messages.errorLoading' => '오류',
 			'messages.fileInfoNotAvailable' => '파일 정보가 없습니다',
 			'messages.errorLoadingFileInfo' => '파일 정보 로딩 중 오류',
@@ -2927,8 +2953,6 @@ extension on TranslationsKo {
 			'messages.noProfilesAvailable' => '사용 가능한 프로필이 없습니다',
 			'messages.contactAdminForProfiles' => '프로필을 추가하려면 서버 관리자에게 문의하세요',
 			'messages.unableToDetermineLibrarySection' => '이 항목의 라이브러리 섹션을 확인할 수 없습니다',
-			_ => null,
-		} ?? switch (path) {
 			'messages.logsCleared' => '로그가 삭제 되었습니다',
 			'messages.logsCopied' => '로그가 클립보드에 복사 되었습니다',
 			'messages.noLogsAvailable' => '사용 가능한 로그가 없습니다',
@@ -3092,6 +3116,12 @@ extension on TranslationsKo {
 			'errors.failedToSwitchProfile' => ({required Object displayName}) => '${displayName}으로 전환할 수 없습니다',
 			'errors.failedToDeleteProfile' => ({required Object displayName}) => '${displayName}을(를) 삭제할 수 없습니다',
 			'errors.failedToRate' => '평점을 업데이트하지 못했습니다',
+			'notices.serverSilentTitle' => '서버가 아직 응답하지 않습니다',
+			'notices.serverSilentWaitingTitle' => '서버 응답을 기다리는 중',
+			'notices.serverSilentFromStartBody' => '선택한 서버가 아직 응답하지 않습니다. \'지금 재생\'을 선택하면 Pleya가 다른 서버를 사용할 수 있습니다.',
+			'notices.serverSilentBody' => '마지막으로 본 위치를 아직 확인하지 못했습니다. \'지금 재생\'을 선택하면 다른 기기의 더 최근 시청 위치를 잃을 수 있습니다.',
+			'notices.serverSilentKeepWaiting' => '계속 기다리기',
+			'notices.serverSilentPlayNow' => '지금 재생',
 			'notices.playbackFileUnavailableTitle' => '파일을 사용할 수 없음',
 			'notices.playbackFileUnavailableBody' => '서버가 동영상 파일에 접근할 수 없습니다. 파일이 있는 드라이브나 폴더가 여전히 연결되어 있는지 확인하세요.',
 			'libraries.title' => '미디어 라이브러리',
@@ -3426,6 +3456,8 @@ extension on TranslationsKo {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => '서버: ${server} • ${status}',
 			'downloads.syncRuleAvailable' => '사용 가능',
 			'downloads.syncRuleOffline' => '오프라인',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleSignInRequired' => '로그인 필요',
 			'downloads.syncRuleNotAvailableForProfile' => '현재 프로필에서 사용할 수 없음',
 			'downloads.syncRuleUnknownServer' => '알 수 없는 서버',
@@ -3441,8 +3473,6 @@ extension on TranslationsKo {
 			'shaders.mode' => '모드',
 			'shaders.importShader' => '셰이더 가져오기',
 			'shaders.customShaderDescription' => '사용자 정의 GLSL 셰이더',
-			_ => null,
-		} ?? switch (path) {
 			'shaders.shaderImported' => '셰이더를 가져왔습니다',
 			'shaders.shaderImportFailed' => '셰이더 가져오기 실패',
 			'shaders.deleteShader' => '셰이더 삭제',
@@ -3719,7 +3749,7 @@ extension on TranslationsKo {
 			'addServer.signInFailed' => '로그인 실패',
 			'addServer.quickConnectFailed' => 'Quick Connect 실패',
 			'addServer.addPlexTitle' => 'Plex로 로그인',
-			'addServer.pinExpired' => '로그인 전에 PIN이 만료되었습니다. 다시 시도하세요.',
+			'addServer.pinExpired' => '로그인 전에 코드가 만료되었습니다. 다시 시도하세요.',
 			'addServer.duplicatePlexAccount' => '이미 Plex에 로그인되어 있습니다. 계정을 전환하려면 로그아웃하세요.',
 			'addServer.failedToRegisterAccount' => '계정 등록 실패',
 			'addServer.enterJellyfinUrlError' => 'Jellyfin 서버 URL을 입력하세요',
@@ -3940,6 +3970,8 @@ extension on TranslationsKo {
 			'settingsStudio.addPleyaServer' => 'Pleya Server 추가',
 			'settingsStudio.tvFooterHint' => '메뉴: 뒤로 · 선택: 열기 또는 전환',
 			'settingsStudio.video' => '비디오',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.controls' => '조작',
 			'settingsStudio.diagnostics' => '진단',
 			'settingsStudio.activeProfile' => '현재 프로필',

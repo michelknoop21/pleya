@@ -12,9 +12,11 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/edde746/plezy/pleya_server/internal/id"
 	"github.com/edde746/plezy/pleya_server/internal/migrate"
@@ -44,14 +46,17 @@ func TestDeliveryRequiresOptInAnActiveSessionAndLibraryAccess(t *testing.T) {
 	}
 	var status atomic.Int64
 	var sends atomic.Int64
+	var expiration atomic.Int64
 	apns := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		sends.Add(1)
+		seconds, _ := strconv.ParseInt(r.Header.Get("apns-expiration"), 10, 64)
+		expiration.Store(seconds)
 		var payload struct {
 			APS struct{ Alert struct{ Body string } }
 		}
 		if r.Method != http.MethodPost || r.ProtoMajor != 2 || r.URL.Path != "/3/device/aabb" ||
 			r.Header.Get("apns-topic") != bundleID || r.Header.Get("apns-push-type") != "alert" ||
-			r.Header.Get("apns-collapse-id") == "" || r.Header.Get("apns-id") == "" || r.Header.Get("apns-expiration") != "0" ||
+			r.Header.Get("apns-collapse-id") == "" || r.Header.Get("apns-id") == "" || r.Header.Get("apns-priority") != "10" ||
 			!strings.HasPrefix(r.Header.Get("Authorization"), "bearer ") ||
 			json.NewDecoder(r.Body).Decode(&payload) != nil || payload.APS.Alert.Body != "Er staat iets nieuws in je bibliotheek." {
 			t.Error("invalid APNs request")
@@ -127,9 +132,14 @@ func TestDeliveryRequiresOptInAnActiveSessionAndLibraryAccess(t *testing.T) {
 	status.Store(http.StatusServiceUnavailable)
 	deliver(1, true)
 	deliver(1, false)
-	exec("UPDATE push_deliveries SET next_attempt_at=now()")
+	// The queue row has ten minutes left: Apple may not hold the alert for
+	// its full hour past that.
+	exec("UPDATE push_deliveries SET next_attempt_at=now(), expires_at=now()+interval '10 minutes'")
 	status.Store(http.StatusOK)
 	deliver(2, true)
+	if left := time.Until(time.Unix(expiration.Load(), 0)); left < 8*time.Minute || left > 11*time.Minute {
+		t.Fatalf("Apple may hold the alert for %v, want the ten minutes the queue row has left", left)
+	}
 	materialize(1)
 	deliver(2, false)
 
