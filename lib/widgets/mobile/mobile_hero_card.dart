@@ -4,6 +4,7 @@
 library;
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
@@ -307,31 +308,41 @@ const double _scrimEndAlpha = 0.88;
 ///
 /// In Light the wash is white, so dark ink over a dark film needs it under
 /// every line. Same floor as the tvOS billboard
-/// ([TvHomeLayout.heroScrimReadingAlphasLight]), and no wash above [lead].
+/// ([TvHomeLayout.heroScrimReadingAlphasLight]), held flat until the dark scrim
+/// is as dense and following that one from there: the scrim only does what the
+/// text needs (VIS-0925-E).
 class _LightScrimPainter extends CustomPainter {
-  final Color color;
-  final double lead;
+  static double get _floor => TvHomeLayout.heroScrimReadingAlphasLight.first;
 
-  const _LightScrimPainter({required this.color, required this.lead});
+  final Color color;
+  final double cardHeight;
+
+  const _LightScrimPainter({required this.color, required this.cardHeight});
+
+  /// The run-out above the text, at the dark scrim's slope.
+  static double leadFor(double cardHeight) => cardHeight * (1 - _scrimStart) * _floor / _scrimEndAlpha;
 
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
+    final textTop = leadFor(cardHeight) / size.height;
+    final meetsDark = 1 - cardHeight * (1 - _scrimStart) * (1 - _floor / _scrimEndAlpha) / size.height;
     final shader = LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
       colors: [
         color.withValues(alpha: 0),
-        color.withValues(alpha: TvHomeLayout.heroScrimReadingAlphasLight.first),
+        color.withValues(alpha: _floor),
+        color.withValues(alpha: _floor),
         color.withValues(alpha: _scrimEndAlpha),
       ],
-      stops: [0, lead / size.height, 1],
+      stops: [0, textTop, math.max(textTop, meetsDark), 1],
     ).createShader(rect);
     canvas.drawRect(rect, Paint()..shader = shader);
   }
 
   @override
-  bool shouldRepaint(_LightScrimPainter old) => old.color != color || old.lead != lead;
+  bool shouldRepaint(_LightScrimPainter old) => old.color != color || old.cardHeight != cardHeight;
 }
 
 class _MobileHeroSlide extends StatelessWidget {
@@ -367,8 +378,6 @@ class _MobileHeroSlide extends StatelessWidget {
       kind: billboardArt?.kind ?? BillboardArtKind.fallback,
       presentation: HomeHeroSharpPresentation.mobileFeatured,
     );
-    // Above the text the light wash runs out at the dark one's slope.
-    final lightLead = height * (1 - _scrimStart) * TvHomeLayout.heroScrimReadingAlphasLight.first / _scrimEndAlpha;
     final hasProgress = item.hasActiveProgress;
     final minutesLeft = hasProgress && item.durationMs != null && item.viewOffsetMs != null
         ? ((item.durationMs! - item.viewOffsetMs!) / 60000).round()
@@ -401,9 +410,9 @@ class _MobileHeroSlide extends StatelessWidget {
           right: 0,
           bottom: 0,
           child: CustomPaint(
-            painter: tk.isLight ? _LightScrimPainter(color: tk.artworkScrim, lead: lightLead) : null,
+            painter: tk.isLight ? _LightScrimPainter(color: tk.artworkScrim, cardHeight: height) : null,
             child: Padding(
-              padding: EdgeInsets.fromLTRB(16, tk.isLight ? lightLead : 0, 16, 44),
+              padding: EdgeInsets.fromLTRB(16, tk.isLight ? _LightScrimPainter.leadFor(height) : 0, 16, 44),
               child: Column(
                 crossAxisAlignment: .start,
                 mainAxisSize: .min,

@@ -9,7 +9,8 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 Roadmap A-06 (IOS-HOME-LIGHT1) en A-17 (iPad rechtop), PR #842.
 
 - Hersteld: in het lichte thema stonden de titel, de regel eronder, de beschrijving en Details in wit op een lichte
-  waas. Ze zijn nu donker, en de waas ligt achter de hele tekst. Het filmbeeld is daar daardoor iets lichter.
+  waas. Ze zijn nu donker, en de waas ligt achter de hele tekst. Het filmbeeld wordt daar duidelijk lichter, vooral
+  bij een donkere film.
 - Het donkere en het OLED-thema veranderen niet zichtbaar.
 - Unified impact: geen verschil per bron, geen protocol- of serverwijziging. iPhone, Android-telefoon en iPad
   rechtop. Geen simulator- of toestelbewijs.

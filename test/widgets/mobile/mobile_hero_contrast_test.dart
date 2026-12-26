@@ -66,8 +66,9 @@ void main() {
     return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
   }
 
-  /// Lowest contrast per piece of ink, over [picture].
-  Future<Map<String, double>> measure(
+  /// The lowest contrast per piece of ink over [picture], and the painted ground
+  /// for every row of the card.
+  Future<(Map<String, double>, List<Color>)> measure(
     WidgetTester tester, {
     required ThemeData theme,
     required Color picture,
@@ -147,8 +148,9 @@ void main() {
         (tester.widget<DecoratedBox>(segments.first).decoration as BoxDecoration).color!,
       ),
     };
+    final grounds = [for (var y = 0; y < card.height; y++) groundAt(y)];
     await tester.pumpWidget(const SizedBox());
-    return result;
+    return (result, grounds);
   }
 
   const cards = [Size(361, 329), Size(343, 260), Size(802, 420)];
@@ -156,7 +158,7 @@ void main() {
   for (final card in cards) {
     for (final (name, picture) in [('dark', const Color(0xFF101010)), ('white', const Color(0xFFFFFFFF))]) {
       testWidgets('Light, ${card.width.toInt()} wide: all ink reads over a $name picture', (tester) async {
-        final low = await measure(tester, theme: monoTheme(dark: false), picture: picture, card: card);
+        final (low, _) = await measure(tester, theme: monoTheme(dark: false), picture: picture, card: card);
         for (final MapEntry(:key, :value) in low.entries) {
           expect(value, greaterThanOrEqualTo(key == 'details outline' ? 3 : 4.5), reason: key);
         }
@@ -165,7 +167,7 @@ void main() {
 
     testWidgets('Dark, ${card.width.toInt()} wide: all ink reads over a dark picture', (tester) async {
       for (final oled in [false, true]) {
-        final low = await measure(
+        final (low, _) = await measure(
           tester,
           theme: monoTheme(dark: true, oled: oled),
           picture: const Color(0xFF101010),
@@ -174,6 +176,27 @@ void main() {
         for (final MapEntry(:key, :value) in low.entries) {
           expect(value, greaterThanOrEqualTo(key == 'details outline' ? 3 : 4.5), reason: key);
         }
+      }
+    });
+
+    // The dark scrim itself, and Michel's rule for Light (VIS-0925-E): never
+    // denser than the text's floor or than Dark, whichever is more.
+    testWidgets('${card.width.toInt()} wide: how dense the scrim is', (tester) async {
+      double darkScrim(double y) => math.max(0, 0.88 * (y / card.height - 0.4) / 0.6);
+
+      final (_, dark) = await measure(tester, theme: monoTheme(dark: true), picture: Colors.white, card: card);
+      final (_, light) = await measure(tester, theme: monoTheme(dark: false), picture: Colors.black, card: card);
+      final darkBg = monoTheme(dark: true).extension<MonoTokens>()!.bg,
+          lightBg = monoTheme(dark: false).extension<MonoTokens>()!.bg;
+      // Off the rounded corners. Dark runs in from transparent black, a touch
+      // darker than its own ground.
+      for (var y = 15; y < card.height - 15; y++) {
+        expect((1 - dark[y].g) / (1 - darkBg.g), closeTo(darkScrim(y + 0.5), 0.02), reason: 'Dark, row $y');
+        expect(
+          light[y].g / lightBg.g,
+          lessThanOrEqualTo(math.max(0.54, darkScrim(y + 0.5)) + 0.01),
+          reason: 'Light, row $y',
+        );
       }
     });
   }
