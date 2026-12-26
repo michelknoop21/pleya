@@ -149,6 +149,72 @@ void main() {
     expect(requests, contains('/pleya/v1/auth/setup'));
   });
 
+  // Each of these fails before a request is made, so nothing about it says the
+  // server is at fault.
+  for (final address in ['http://pleya:88x2', 'pleya:88x2', 'http://', 'http://pleya:883200', 'http://[pleya']) {
+    testWidgets('an address that cannot be one asks for the address again: $address', (tester) async {
+      final requests = await pump(tester, size: const Size(390, 844));
+      await tester.enterText(find.byType(EditableText), address);
+      await tester.tap(find.text(t.addServer.pleyaServerFindServer));
+      await settle(tester);
+      expect(requests, isEmpty);
+      expect(find.text(t.addServer.enterPleyaServerUrlError), findsOneWidget);
+      expect(find.text(t.addServer.pleyaServerFindServer), findsOneWidget);
+      if (address == 'http://pleya:88x2') await picture(tester, 'phone-5-adres-fout');
+    });
+  }
+
+  // The owner is made on the server before anything is stored here, so a save
+  // that fails leaves a server that no longer takes the setup code.
+  testWidgets('an owner that was made but not saved: the same button signs in with it', (tester) async {
+    var owners = 0;
+    http.Response tokens() => http.Response(
+      jsonEncode({'access_token': 'at', 'refresh_token': 'rt', 'token_type': 'bearer', 'expires_in_ms': 900000}),
+      200,
+      headers: {'content-type': 'application/json'},
+    );
+    final requests = await pump(
+      tester,
+      size: const Size(390, 844),
+      setupRequired: true,
+      answer: (path) async {
+        if (path.endsWith('/auth/login')) return tokens();
+        if (!path.endsWith('/auth/setup')) return http.Response('{}', 404);
+        if (++owners == 1) return tokens();
+        return http.Response(
+          jsonEncode({
+            'error': {'code': 'auth.setup_already_completed', 'message': 'setup already completed'},
+          }),
+          409,
+          headers: {'content-type': 'application/json'},
+        );
+      },
+    );
+    await tester.enterText(find.byType(EditableText), 'http://pleya.invalid:8832');
+    await tester.tap(find.text(t.addServer.pleyaServerFindServer));
+    await settle(tester);
+    await tester.enterText(find.byType(EditableText).at(0), '123456');
+    await tester.enterText(find.byType(EditableText).at(1), 'dad');
+    await tester.enterText(find.byType(EditableText).at(2), 'secret12');
+    await tester.pump();
+
+    // Nothing here to store a connection in, so saving fails.
+    await tester.tap(find.text(t.addServer.pleyaServerCreateOwner));
+    await settle(tester);
+    expect(find.text(t.errors.somethingWentWrongTryAgain), findsOneWidget);
+
+    requests.clear();
+    await tester.tap(find.text(t.addServer.pleyaServerCreateOwner));
+    await settle(tester);
+    expect(requests, contains('/pleya/v1/auth/login'));
+    // The server has an owner now: no setup code is asked for any more.
+    expect(find.text(t.addServer.pleyaServerSetupCodeLabel), findsNothing);
+    expect(find.text(t.addServer.signIn), findsOneWidget);
+    await picture(tester, 'phone-6-eigenaar-bestaat');
+    expect(find.text(t.errors.somethingWentWrongTryAgain), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('signing in is one request until the page is done, also while the server name is read', (tester) async {
     final login = Completer<void>();
     final server = Completer<http.Response>();
