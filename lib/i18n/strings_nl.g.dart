@@ -2171,6 +2171,13 @@ class _TranslationsAddServerNl extends TranslationsAddServerEn {
 	@override String get pleyaServerCreateOwner => 'Eigenaar aanmaken';
 	@override String get pleyaServerPasswordTooShort => 'Kies een wachtwoord van minimaal 8 tekens';
 	@override String get pleyaServerNoPasswordMethod => 'Deze server accepteert geen inloggen met wachtwoord. Werk Pleya bij naar een versie die deze methode ondersteunt.';
+	@override String get pleyaServerNotFound => 'Op dit adres antwoordt geen Pleya Server';
+	@override String get pleyaServerOtherVersion => 'Deze server en deze app begrijpen elkaars versie niet. Werk beide bij en probeer het opnieuw.';
+	@override String get pleyaServerOwnerExists => 'Deze server heeft al een eigenaar. Je logt in met de gegevens die je net invulde.';
+	@override String get pleyaServerWrongCredentials => 'Die gebruikersnaam en dat wachtwoord komen niet overeen';
+	@override String get pleyaServerSetupCodeInvalid => 'Die installatiecode is ongeldig of verlopen';
+	@override String get pleyaServerTooManyAttempts => 'Te veel pogingen. Wacht even en probeer het opnieuw.';
+	@override String pleyaServerTooManyAttemptsWait({required Object seconds}) => 'Te veel pogingen. Probeer het over ${seconds} s opnieuw.';
 	@override String pleyaServerConnected({required Object name}) => 'Verbonden met ${name}';
 	@override String get borrowFromAnotherProfile => 'Lenen van een ander profiel';
 	@override String get borrowFromAnotherProfileSubtitle => 'Hergebruik de verbinding van een ander profiel. PIN-beveiligde profielen vereisen een PIN.';
@@ -6619,6 +6626,13 @@ extension on TranslationsNl {
 			'addServer.pleyaServerCreateOwner' => 'Eigenaar aanmaken',
 			'addServer.pleyaServerPasswordTooShort' => 'Kies een wachtwoord van minimaal 8 tekens',
 			'addServer.pleyaServerNoPasswordMethod' => 'Deze server accepteert geen inloggen met wachtwoord. Werk Pleya bij naar een versie die deze methode ondersteunt.',
+			'addServer.pleyaServerNotFound' => 'Op dit adres antwoordt geen Pleya Server',
+			'addServer.pleyaServerOtherVersion' => 'Deze server en deze app begrijpen elkaars versie niet. Werk beide bij en probeer het opnieuw.',
+			'addServer.pleyaServerOwnerExists' => 'Deze server heeft al een eigenaar. Je logt in met de gegevens die je net invulde.',
+			'addServer.pleyaServerWrongCredentials' => 'Die gebruikersnaam en dat wachtwoord komen niet overeen',
+			'addServer.pleyaServerSetupCodeInvalid' => 'Die installatiecode is ongeldig of verlopen',
+			'addServer.pleyaServerTooManyAttempts' => 'Te veel pogingen. Wacht even en probeer het opnieuw.',
+			'addServer.pleyaServerTooManyAttemptsWait' => ({required Object seconds}) => 'Te veel pogingen. Probeer het over ${seconds} s opnieuw.',
 			'addServer.pleyaServerConnected' => ({required Object name}) => 'Verbonden met ${name}',
 			'addServer.borrowFromAnotherProfile' => 'Lenen van een ander profiel',
 			'addServer.borrowFromAnotherProfileSubtitle' => 'Hergebruik de verbinding van een ander profiel. PIN-beveiligde profielen vereisen een PIN.',
@@ -6877,6 +6891,8 @@ extension on TranslationsNl {
 			'seerr.cockpit.factQuality' => 'Kwaliteit',
 			'seerr.cockpit.factRequested' => 'Aangevraagd',
 			'seerr.cockpit.factInPleya' => 'Al in Pleya',
+			_ => null,
+		} ?? switch (path) {
 			'seerr.cockpit.factLimit' => ({required Object name}) => 'Limiet ${name}',
 			'seerr.cockpit.limitUsed' => ({required Object used, required Object limit}) => '${used} van ${limit} gebruikt',
 			'seerr.cockpit.qualityStandard' => 'Standaard',
@@ -6884,8 +6900,6 @@ extension on TranslationsNl {
 			'seerr.cockpit.inPleyaPartly' => 'Deels',
 			'seerr.cockpit.inPleyaYes' => 'Ja',
 			'seerr.cockpit.toCheck' => 'Nog na te gaan',
-			_ => null,
-		} ?? switch (path) {
 			'tautulli.title' => 'Tautulli',
 			'tautulli.subtitle' => 'Tautulli houdt bij wie wat kijkt op je Plex-server. Koppel hem om kijkers, statistieken en live activiteit in Pleya te zien.',
 			'tautulli.adminOnlyNote' => 'Tautulli heeft één sleutel die zijn hele beheer-API opent, dus die blijft op dit toestel en alleen jij ziet wat hij meldt. De mensen met wie je je server deelt merken er niets van en hoeven niets in te stellen.',
@@ -7391,6 +7405,8 @@ extension on TranslationsNl {
 			'assistant.memory.screen.sources.settingsManual' => 'Zelf toegevoegd',
 			'assistant.memory.screen.sheet.title' => 'Herinnering',
 			'assistant.memory.screen.sheet.addTitle' => 'Herinnering toevoegen',
+			_ => null,
+		} ?? switch (path) {
 			'assistant.memory.screen.sheet.text' => 'Tekst',
 			'assistant.memory.screen.sheet.hint' => 'Bijvoorbeeld: ik houd niet van horror',
 			'assistant.memory.screen.sheet.category' => 'Categorie',
@@ -7398,8 +7414,6 @@ extension on TranslationsNl {
 			'assistant.memory.screen.sheet.created' => 'Toegevoegd op',
 			'assistant.memory.screen.sheet.updated' => 'Laatst gewijzigd',
 			'assistant.memory.screen.sheet.privacy' => 'Sla geen wachtwoorden of medische gegevens op.',
-			_ => null,
-		} ?? switch (path) {
 			'assistant.memory.screen.sheet.deleteTitle' => 'Herinnering verwijderen?',
 			'assistant.memory.screen.sheet.deleteBody' => 'Big P vergeet dit. Dit kan niet ongedaan worden gemaakt.',
 			'assistant.memory.screen.sheet.readOnly' => 'Op een kinderprofiel kun je herinneringen bekijken en wissen, niet wijzigen.',
@@ -7905,6 +7919,8 @@ extension on TranslationsNl {
 			'settingsStudio.contentAndWindow' => 'Inhoud en venster',
 			'settingsStudio.quality' => 'Kwaliteit',
 			'settingsStudio.maintenance' => 'Onderhoud',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.densityValue' => ({required Object value}) => '${value} van 5',
 			'settingsStudio.existingSources' => 'Bestaande bronnen',
 			'settingsStudio.preferredAudio' => 'Voorkeurstaal audio',
@@ -7912,8 +7928,6 @@ extension on TranslationsNl {
 			'settingsStudio.subtitleWhen' => 'Ondertitels altijd / vreemde taal / nooit',
 			'settingsStudio.reorderRows' => 'Rijen in volgorde slepen',
 			'settingsStudio.rowVisibility' => 'Rij zichtbaar of verborgen',
-			_ => null,
-		} ?? switch (path) {
 			'settingsStudio.addOwnRow' => 'Eigen rij toevoegen',
 			'settingsStudio.removeOwnRow' => 'Eigen rij verwijderen',
 			'settingsStudio.chooseRowToRemove' => 'Welke rij?',

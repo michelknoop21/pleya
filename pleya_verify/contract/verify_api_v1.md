@@ -89,6 +89,20 @@ registreren bij de binding gelukt is (de app maakt de binding altijd eerder aan)
 
 Triggert geen events.
 
+### `POST /v1/warmup`
+
+Geen velden. Laat de app één keer per proces een vervaagd plaatje buiten beeld tekenen, zodat de simulator zijn
+Metal-compiler aan het werk zet voordat een scenario begint. De eerste aanroep start het tekenen, elke volgende aanroep
+geeft alleen de stand; het antwoord wacht nooit op het tekenen. 200 met JSON:
+
+```json
+{"state": "running", "elapsedMs": 412, "frames": {"available": true, "built": 3, "rasterized": 2}}
+```
+
+`state` is `running`, `done` of `failed` (dan met `error`). `frames` heeft dezelfde vorm als in `/v1/health`. Er
+verandert niets op het scherm. Na afloop vraagt de app één gewoon frame aan, zodat te zien is dat het scherm weer tekent. Een app zonder dit
+endpoint geeft 404; de runner slaat het opwarmen dan over. Triggert geen events.
+
 ### `GET /v1/ui_tree`
 
 Geen parameters. 200 met JSON:

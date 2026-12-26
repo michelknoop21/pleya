@@ -1720,6 +1720,13 @@ void main() {
       expect('isOfflineMode: true'.allMatches(main), hasLength(1));
     });
 
+    test('the downloads know who is active, and hear of a switch', () {
+      expect(
+        File('lib/main.dart').readAsStringSync(),
+        contains('_downloadManager.setActiveProfileSource(() => activeProfile.activeId, changes: activeProfile);'),
+      );
+    });
+
     // The launch chooser refuses to be popped, and `popUntil` keeps asking the
     // page on top: on the root navigator it would never return while the
     // chooser is up. `ProfileSwitchScreen.returnToGate` stops at it.

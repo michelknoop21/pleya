@@ -3,20 +3,24 @@ cmake_minimum_required(VERSION 3.14)
 project(plezy LANGUAGES CXX)
 
 # Download and extract mpv-dev (architecture-dependent)
-set(MPV_VERSION "20251228")
-set(MPV_GIT_HASH "a58dd8a")
+set(MPV_VERSION "20261108")
+set(MPV_GIT_HASH "55d3feb45c")
+set(MPV_SHA256_X64 "7c147cb7ceaba717414e782ef4398de728f679db6e86daaa8aeb175670cb7994")
+set(MPV_SHA256_ARM64 "f7d3b2d97d07b5758cb277412ed95dc55aac2112397b6d06161d0b58c3e941fc")
 
 if(CMAKE_SYSTEM_PROCESSOR STREQUAL "ARM64")
   # ARM64: use file(DOWNLOAD) + 7z extraction (CMake's built-in libarchive
   # can't handle LZMA2 on ARM64)
   set(MPV_FILENAME "mpv-dev-aarch64-${MPV_VERSION}-git-${MPV_GIT_HASH}.7z")
   set(MPV_URL "https://sourceforge.net/projects/mpv-player-windows/files/libmpv/${MPV_FILENAME}/download")
-  set(MPV_DOWNLOAD_DIR "${CMAKE_BINARY_DIR}/mpv-dev-arm64")
+  # The version is in the path: an existing build folder must not keep an older DLL.
+  set(MPV_DOWNLOAD_DIR "${CMAKE_BINARY_DIR}/mpv-dev-arm64/${MPV_VERSION}")
   set(MPV_ARCHIVE "${MPV_DOWNLOAD_DIR}/${MPV_FILENAME}")
 
   if(NOT EXISTS "${MPV_DOWNLOAD_DIR}/libmpv-2.dll")
     message(STATUS "Downloading MPV for ARM64...")
-    file(DOWNLOAD "${MPV_URL}" "${MPV_ARCHIVE}" SHOW_PROGRESS STATUS MPV_DL_STATUS)
+    file(DOWNLOAD "${MPV_URL}" "${MPV_ARCHIVE}" SHOW_PROGRESS STATUS MPV_DL_STATUS
+      EXPECTED_HASH "SHA256=${MPV_SHA256_ARM64}")
     list(GET MPV_DL_STATUS 0 MPV_DL_RESULT)
     if(NOT MPV_DL_RESULT EQUAL 0)
       message(FATAL_ERROR "Failed to download MPV: ${MPV_DL_STATUS}")
@@ -42,6 +46,7 @@ else()
   FetchContent_Declare(
     mpv_dev
     URL https://sourceforge.net/projects/mpv-player-windows/files/libmpv/mpv-dev-x86_64-${MPV_VERSION}-git-${MPV_GIT_HASH}.7z/download
+    URL_HASH "SHA256=${MPV_SHA256_X64}"
     DOWNLOAD_EXTRACT_TIMESTAMP TRUE
   )
   FetchContent_MakeAvailable(mpv_dev)
@@ -50,10 +55,32 @@ else()
   set(MPV_LIB_DIR "${mpv_dev_SOURCE_DIR}")
 endif()
 
+# libmpv-2.dll imports vulkan-1.dll directly. Windows does not have that file;
+# a graphics driver usually installs it. Without it the app does not start at
+# all, so the loader comes along. It finds the driver the same way.
+set(VULKAN_RUNTIME_VERSION "1.4.370.0")
+if(CMAKE_SYSTEM_PROCESSOR STREQUAL "ARM64")
+  set(VULKAN_RUNTIME_PLATFORM "warm")
+  set(VULKAN_RUNTIME_SHA256 "9bac3ce4cee2c0e2b867dcd801601eb33e21e1db1926dd7013fb7ec2d5880d3a")
+  set(VULKAN_RUNTIME_SUBDIR "")
+else()
+  set(VULKAN_RUNTIME_PLATFORM "windows")
+  set(VULKAN_RUNTIME_SHA256 "c6da9e9a9cd77302e93fa4d1c5e1bbe7587abad80108d5dbebebe0d9ee9dd82f")
+  set(VULKAN_RUNTIME_SUBDIR "/x64")
+endif()
+include(FetchContent)
+FetchContent_Declare(
+  vulkan_runtime
+  URL https://sdk.lunarg.com/sdk/download/${VULKAN_RUNTIME_VERSION}/${VULKAN_RUNTIME_PLATFORM}/vulkan-runtime-components.zip
+  URL_HASH "SHA256=${VULKAN_RUNTIME_SHA256}"
+  DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+)
+FetchContent_MakeAvailable(vulkan_runtime)
+set(VULKAN_LOADER_DLL "${vulkan_runtime_SOURCE_DIR}${VULKAN_RUNTIME_SUBDIR}/vulkan-1.dll")
+
 # Fetch simdutf for SIMD-accelerated UTF-8 validation.
 # mpv strings are not guaranteed to be valid UTF-8; invalid bytes sent through
 # Flutter's StandardMessageCodec cause FormatException crashes.
-include(FetchContent)
 FetchContent_Declare(
   simdutf
   URL https://github.com/simdutf/simdutf/releases/download/v6.4.2/singleheader.zip
@@ -174,7 +201,7 @@ install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
   CONFIGURATIONS Profile;Release
   COMPONENT Runtime)
 
-# Install mpv DLL
-install(FILES "${MPV_LIB_DIR}/libmpv-2.dll"
+# Install mpv DLL and the Vulkan loader it imports
+install(FILES "${MPV_LIB_DIR}/libmpv-2.dll" "${VULKAN_LOADER_DLL}"
   DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
   COMPONENT Runtime)

@@ -5998,6 +5998,27 @@ class TranslationsAddServerEn {
 	/// en: 'This server does not accept a password sign-in. Update Pleya to a version that speaks its method.'
 	String get pleyaServerNoPasswordMethod => 'This server does not accept a password sign-in. Update Pleya to a version that speaks its method.';
 
+	/// en: 'No Pleya Server answers at this address'
+	String get pleyaServerNotFound => 'No Pleya Server answers at this address';
+
+	/// en: 'This server and this app do not understand each other's version. Update both and try again.'
+	String get pleyaServerOtherVersion => 'This server and this app do not understand each other\'s version. Update both and try again.';
+
+	/// en: 'This server already has an owner. You sign in with the details you just entered.'
+	String get pleyaServerOwnerExists => 'This server already has an owner. You sign in with the details you just entered.';
+
+	/// en: 'That username and password do not match'
+	String get pleyaServerWrongCredentials => 'That username and password do not match';
+
+	/// en: 'That setup code is not valid or has expired'
+	String get pleyaServerSetupCodeInvalid => 'That setup code is not valid or has expired';
+
+	/// en: 'Too many attempts. Wait a moment and try again.'
+	String get pleyaServerTooManyAttempts => 'Too many attempts. Wait a moment and try again.';
+
+	/// en: 'Too many attempts. Try again in ${seconds} s.'
+	String pleyaServerTooManyAttemptsWait({required Object seconds}) => 'Too many attempts. Try again in ${seconds} s.';
+
 	/// en: 'Connected to ${name}'
 	String pleyaServerConnected({required Object name}) => 'Connected to ${name}';
 
@@ -13085,14 +13106,21 @@ extension on Translations {
 			'addServer.pleyaServerCreateOwner' => 'Create owner',
 			'addServer.pleyaServerPasswordTooShort' => 'Choose a password of at least 8 characters',
 			'addServer.pleyaServerNoPasswordMethod' => 'This server does not accept a password sign-in. Update Pleya to a version that speaks its method.',
+			'addServer.pleyaServerNotFound' => 'No Pleya Server answers at this address',
+			'addServer.pleyaServerOtherVersion' => 'This server and this app do not understand each other\'s version. Update both and try again.',
+			'addServer.pleyaServerOwnerExists' => 'This server already has an owner. You sign in with the details you just entered.',
+			'addServer.pleyaServerWrongCredentials' => 'That username and password do not match',
+			'addServer.pleyaServerSetupCodeInvalid' => 'That setup code is not valid or has expired',
+			'addServer.pleyaServerTooManyAttempts' => 'Too many attempts. Wait a moment and try again.',
+			_ => null,
+		} ?? switch (path) {
+			'addServer.pleyaServerTooManyAttemptsWait' => ({required Object seconds}) => 'Too many attempts. Try again in ${seconds} s.',
 			'addServer.pleyaServerConnected' => ({required Object name}) => 'Connected to ${name}',
 			'addServer.borrowFromAnotherProfile' => 'Borrow from another profile',
 			'addServer.borrowFromAnotherProfileSubtitle' => 'Reuse another profile\'s connection. PIN-protected profiles require a PIN.',
 			'addLocalFolder.cardTitle' => 'Local Folder',
 			'addLocalFolder.cardSubtitle' => 'Browse media files from a folder on your device',
 			'addLocalFolder.title' => 'Add Local Folder',
-			_ => null,
-		} ?? switch (path) {
 			'addLocalFolder.description' => 'Select a folder on your device containing movies or TV shows. Pleya will scan the folder structure and list your media.',
 			'addLocalFolder.libraryType' => 'Library type',
 			'addLocalFolder.typeMovies' => 'Movies',
@@ -13598,6 +13626,8 @@ extension on Translations {
 			'assistant.memory.screen.sources.settingsManual' => 'Added by you',
 			'assistant.memory.screen.sheet.title' => 'Memory',
 			'assistant.memory.screen.sheet.addTitle' => 'Add memory',
+			_ => null,
+		} ?? switch (path) {
 			'assistant.memory.screen.sheet.text' => 'Text',
 			'assistant.memory.screen.sheet.hint' => 'For example: I do not like horror',
 			'assistant.memory.screen.sheet.category' => 'Category',
@@ -13605,8 +13635,6 @@ extension on Translations {
 			'assistant.memory.screen.sheet.created' => 'Added on',
 			'assistant.memory.screen.sheet.updated' => 'Last changed',
 			'assistant.memory.screen.sheet.privacy' => 'Do not store passwords or medical details.',
-			_ => null,
-		} ?? switch (path) {
 			'assistant.memory.screen.sheet.deleteTitle' => 'Delete memory?',
 			'assistant.memory.screen.sheet.deleteBody' => 'Big P forgets this. This cannot be undone.',
 			'assistant.memory.screen.sheet.readOnly' => 'On a children\'s profile you can view and clear memories, not change them.',
@@ -14112,6 +14140,8 @@ extension on Translations {
 			'settingsStudio.contentAndWindow' => 'Content and window',
 			'settingsStudio.quality' => 'Quality',
 			'settingsStudio.maintenance' => 'Maintenance',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.densityValue' => ({required Object value}) => '${value} of 5',
 			'settingsStudio.existingSources' => 'Existing sources',
 			'settingsStudio.preferredAudio' => 'Preferred audio language',
@@ -14119,8 +14149,6 @@ extension on Translations {
 			'settingsStudio.subtitleWhen' => 'Subtitles always / foreign language / never',
 			'settingsStudio.reorderRows' => 'Drag rows into order',
 			'settingsStudio.rowVisibility' => 'Show or hide a row',
-			_ => null,
-		} ?? switch (path) {
 			'settingsStudio.addOwnRow' => 'Add your own row',
 			'settingsStudio.removeOwnRow' => 'Remove your own row',
 			'settingsStudio.chooseRowToRemove' => 'Which row?',

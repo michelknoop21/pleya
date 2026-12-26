@@ -102,6 +102,7 @@ void main() {
       expect(log.any((l) => l.contains('load averages: 31.2')), isTrue);
       expect(log.any((l) => l.contains('launch diagnosis: xcrun simctl list devices')), isTrue);
       expect(log.any((l) => l.contains('launchd_sim')), isTrue);
+      expect(log.last, startsWith('launch queue: '));
       // Bounded: a diagnosis command must not turn a slow runner into a longer wait.
       expect(sim.ceilings['uptime'], lessThan(defaultProcessTimeout));
       expect(sim.ceilings['ps'], lessThan(defaultProcessTimeout));

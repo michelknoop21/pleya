@@ -95,7 +95,7 @@ class CandidatePool {
     // the copy from the earliest one, so the merge is stable across runs.
     // Filtered before that, so the copy that names a visible library survives
     // one that names none. Read again: a library may be hidden while we fetched.
-    final filter = _listings.current(await _hiddenLibraryKeys());
+    final filter = await _listings.recheck(clients, _hiddenLibraryKeys);
     final seen = <String>{};
     final merged = <MediaItem>[];
     for (final item in [...extra, ...recent.expand((r) => r), ...deep.expand((r) => r)]) {

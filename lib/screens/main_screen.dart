@@ -667,12 +667,13 @@ class _MainScreenState extends State<MainScreen>
   bool _hasPendingProfileSwitchInvalidation = false;
   String? _pendingProfileSwitchInvalidationId;
 
-  /// Subscription to MultiServerManager status changes. Used to resume any
-  /// queued downloads as soon as a Plex client comes online for the first
-  /// time after launch (legacy main.dart used to do this from SetupScreen
-  /// before navigating).
+  /// Subscription to MultiServerManager status changes. Starts the waiting
+  /// downloads as soon as a server comes online, also one that comes later than
+  /// the first or comes back.
   StreamSubscription<Map<String, bool>>? _serverStatusSub;
-  bool _downloadResumeFired = false;
+
+  /// The servers that were online when the waiting downloads were last started.
+  Set<String> _downloadServers = const {};
 
   /// Listener that fires when [ActiveProfileBinder] settles (Plex *and*
   /// Jellyfin both bound). Drives the once-per-launch priming of
@@ -853,11 +854,10 @@ class _MainScreenState extends State<MainScreen>
   /// into [ActiveProfileProvider.isBinding] (for the once-only priming,
   /// which must wait for *all* connections — Plex *and* Jellyfin — to
   /// land so the navbar shows libraries from both backends) and
-  /// [MultiServerManager.statusStream] (for download resume, which only
-  /// cares about the first online Plex client). Fires at most once per
-  /// MainScreen lifetime.
+  /// [MultiServerManager.statusStream] (for download resume, which cares about
+  /// each server that comes online).
   void _runStartupOnFirstOnlineServer(MultiServerManager manager) {
-    if (_isOffline || _downloadResumeFired) return;
+    if (_isOffline) return;
 
     final activeProfile = context.read<ActiveProfileProvider>();
 
@@ -891,36 +891,11 @@ class _MainScreenState extends State<MainScreen>
       unawaited(_primeOnlineServices(manager));
     }
 
-    void tryDownloadResume() {
-      if (_downloadResumeFired || !mounted) return;
-      // Wait for any online client before firing the resume — the download
-      // pipeline is backend-neutral (resumeQueuedDownloads accepts a
-      // MediaServerClient and per-item resolution picks up the right
-      // backend), so a Jellyfin-only setup can resume too. During a profile
-      // switch the previous profile's servers are still online but hidden: the
-      // queue would skip every item on them and not be started again.
-      final onlineClient = manager.onlineClients.entries
-          .where((entry) => manager.isServerVisible(ServerId(entry.key)))
-          .firstOrNull
-          ?.value;
-      if (onlineClient == null) return;
-      _downloadResumeFired = true;
-      _serverStatusSub?.cancel();
-      _serverStatusSub = null;
-      final downloadProvider = context.read<DownloadProvider>();
-      unawaited(
-        downloadProvider.ensureInitialized().then((_) {
-          if (!mounted) return;
-          downloadProvider.resumeQueuedDownloads(onlineClient);
-        }),
-      );
-    }
-
     // Listen for binding-settle so the once-only priming runs after both
     // Plex and Jellyfin are wired up.
     _bindingSettleListener = () {
       primeServicesOnBindingSettle();
-      if (!activeProfile.isBinding) tryDownloadResume();
+      if (!activeProfile.isBinding) _resumeDownloadsForNewServers(manager);
     };
     activeProfile.addListener(_bindingSettleListener!);
 
@@ -934,10 +909,7 @@ class _MainScreenState extends State<MainScreen>
     // Fast paths: binder may have already settled / first Plex server may
     // already be online (binder finished before this microtask).
     primeServicesOnBindingSettle();
-    tryDownloadResume();
-    if (_downloadResumeFired) return;
-
-    _serverStatusSub = manager.statusStream.listen((_) => tryDownloadResume());
+    _resumeDownloadsForNewServers(manager);
   }
 
   /// Shared online-entry hook for cold startup and reconnect-from-offline.
@@ -954,7 +926,7 @@ class _MainScreenState extends State<MainScreen>
         if (!mounted) return;
         context.read<OfflineWatchSyncService>().onServersConnected();
         unawaited(context.read<DownloadProvider>().refreshMetadataFromCache());
-        _resumeQueuedDownloadsIfPossible(mp);
+        _resumeDownloadsForNewServers(manager);
       }
     }
 
@@ -970,20 +942,29 @@ class _MainScreenState extends State<MainScreen>
     }
   }
 
-  void _resumeQueuedDownloadsIfPossible(MultiServerProvider mp) {
-    if (_downloadResumeFired || !mounted) return;
-    for (final serverId in mp.onlineServerIds) {
-      final onlineClient = mp.getClientForServer(ServerId(serverId));
-      if (onlineClient == null) continue;
-      _downloadResumeFired = true;
-      unawaited(
-        context.read<DownloadProvider>().ensureInitialized().then((_) {
-          if (!mounted) return;
-          context.read<DownloadProvider>().resumeQueuedDownloads(onlineClient);
-        }),
-      );
-      return;
-    }
+  /// Starts the waiting downloads when a server is online that was not at the
+  /// last look: a queue started for the first server skips what is on another.
+  ///
+  /// During a profile switch the previous profile's servers are still online
+  /// but hidden, and nothing on them may run.
+  void _resumeDownloadsForNewServers(MultiServerManager manager) {
+    if (!mounted) return;
+    _serverStatusSub ??= manager.statusStream.listen((_) => _resumeDownloadsForNewServers(manager));
+    final online = {
+      if (!_isOffline)
+        for (final MapEntry(:key, :value) in manager.onlineClients.entries)
+          if (manager.isServerVisible(ServerId(key))) key: value,
+    };
+    final added = online.keys.toSet().difference(_downloadServers);
+    _downloadServers = online.keys.toSet();
+    if (added.isEmpty) return;
+    final client = online[added.first]!;
+    final downloads = context.read<DownloadProvider>();
+    unawaited(
+      downloads.ensureInitialized().then((_) {
+        if (mounted) downloads.resumeQueuedDownloads(client);
+      }),
+    );
   }
 
   void _onActiveProfileChanged() {

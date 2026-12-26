@@ -2225,6 +2225,13 @@
     "pleyaServerCreateOwner": "Create owner",
     "pleyaServerPasswordTooShort": "Choose a password of at least 8 characters",
     "pleyaServerNoPasswordMethod": "This server does not accept a password sign-in. Update Pleya to a version that speaks its method.",
+    "pleyaServerNotFound": "No Pleya Server answers at this address",
+    "pleyaServerOtherVersion": "This server and this app do not understand each other's version. Update both and try again.",
+    "pleyaServerOwnerExists": "This server already has an owner. You sign in with the details you just entered.",
+    "pleyaServerWrongCredentials": "That username and password do not match",
+    "pleyaServerSetupCodeInvalid": "That setup code is not valid or has expired",
+    "pleyaServerTooManyAttempts": "Too many attempts. Wait a moment and try again.",
+    "pleyaServerTooManyAttemptsWait": "Too many attempts. Try again in ${seconds} s.",
     "pleyaServerConnected": "Connected to ${name}",
     "borrowFromAnotherProfile": "Borrow from another profile",
     "borrowFromAnotherProfileSubtitle": "Reuse another profile's connection. PIN-protected profiles require a PIN."
