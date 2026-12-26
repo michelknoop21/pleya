@@ -24,7 +24,9 @@ steps:
   - settle: 1500
   - assert: {id: media-detail.play, focused: true}
   # Menu cancels the start and gives the page back.
-  - fixture_mutate: {op: latency, ms: 9000, count: 1, path_prefix: /items/}
+  # The app gives a request ten seconds, so two of them keep the question up long
+  # enough for the picture on a slow runner.
+  - fixture_mutate: {op: latency, ms: 12000, count: 2, path_prefix: /items/}
   - press: select
   - wait_until: {id: playback.start.keep_waiting, timeout: 7000}
   - settle: 500
@@ -37,14 +39,13 @@ steps:
   - assert: {id: media-detail.play, focused: true}
   - settle: 5000
   - assert: {id: player.surface, present: false}
-  # Keep waiting loses nothing: the answer starts the player.
+  # Keep waiting loses nothing: the answer starts the player. Within those ten
+  # seconds, and no settle or picture before Select: it has to land before the
+  # answer does.
   - fixture_mutate: {op: latency, ms: 9000, count: 1, path_prefix: /items/}
   - press: select
-  - wait_until: {id: playback.start.keep_waiting, timeout: 7000}
-  - settle: 500
+  - wait_until: {focused: playback.start.keep_waiting, timeout: 7000}
   - press: select
-  - settle: 500
   - assert: {id: playback.start.keep_waiting, present: false}
-  - assert: {id: player.surface, present: false}
   - wait_until: {id: player.surface, timeout: 30000}
   - snapshot: 02-player-after-waiting
