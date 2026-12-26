@@ -145,6 +145,7 @@ import 'actor_media_screen.dart';
 import 'hub_detail_screen.dart';
 import 'media_detail/borrowed_cast.dart';
 import 'media_detail/cast_section.dart';
+import 'media_detail/detail_header_light_scrim.dart';
 import 'media_detail/detail_track_preview.dart';
 import 'media_detail/extras_section.dart';
 import 'media_detail/mobile/detail_activity_card.dart';
@@ -4140,6 +4141,10 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
       return tag == null ? backdrop : Hero(tag: tag, child: backdrop);
     }
 
+    final bgColor = Theme.of(context).scaffoldBackgroundColor;
+    final isLight = tokens(context).isLight;
+    const contentBottom = 16.0;
+
     return Stack(
       children: [
         // Background Art (fixed height, no parallax)
@@ -4186,44 +4191,59 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
           ),
         ),
 
-        // Gradient overlay
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: -1, // Extend 1px past to prevent subpixel gap
-          child: Builder(
-            builder: (context) {
-              final bgColor = Theme.of(context).scaffoldBackgroundColor;
-              return Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Colors.transparent, bgColor.withValues(alpha: 0.9), bgColor],
-                    stops: const [0.3, 0.8, 1.0],
-                  ),
+        // Gradient overlay. Light paints its own behind the text below.
+        if (!isLight)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: -1, // Extend 1px past to prevent subpixel gap
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.transparent,
+                    bgColor.withValues(alpha: detailHeaderScrimAlphas[1]),
+                    bgColor.withValues(alpha: detailHeaderScrimAlphas[2]),
+                  ],
+                  stops: detailHeaderScrimStops,
                 ),
-              );
-            },
+              ),
+            ),
           ),
-        ),
 
         // Content at bottom
         Positioned(
           top: 0,
-          bottom: 16,
+          bottom: contentBottom,
           left: 0,
           right: 0,
           // bottom: false — the hero is the top sliver, so the bottom safe-area
           // inset would otherwise push the action row far up off the hero edge.
           // Left/right stay enabled for the landscape notch.
-          child: SafeArea(
-            top: false,
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: _buildHeroHeaderContent(context, metadata),
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: CustomPaint(
+              painter: isLight
+                  ? DetailHeaderLightScrimPainter(
+                      color: tokens(context).artworkScrim,
+                      headerHeight: headerHeight,
+                      bottomInset: contentBottom,
+                    )
+                  : null,
+              child: SizedBox(
+                width: double.infinity,
+                child: SafeArea(
+                  top: false,
+                  bottom: false,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: _buildHeroHeaderContent(context, metadata),
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -4293,65 +4313,64 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
             (showActions ? actionHeight : 0.0) +
             sourceLineHeight;
 
+        // As tall as its text, not as the header: the Light scrim is painted
+        // behind this box and starts at its top.
         return ClipRect(
-          child: SizedBox(
-            height: availableHeight,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: contentHeight.clamp(0.0, availableHeight).toDouble()),
             child: Align(
               alignment: .bottomLeft,
-              child: SizedBox(
-                height: contentHeight.clamp(0.0, availableHeight).toDouble(),
-                child: Align(
-                  alignment: .bottomLeft,
-                  child: Column(
-                    crossAxisAlignment: .start,
-                    mainAxisSize: .min,
-                    children: [
-                      if (showLogo) ...[
-                        _buildDetailLogoOrTitle(
-                          context,
-                          metadata,
-                          width: logoWidth,
-                          height: logoHeight,
-                          titleBuilder: (context, title) => _buildDetailTitle(
-                            context,
-                            title,
-                            fontSize: titleFontSize,
-                            fontWeight: .bold,
-                            shadowBlur: 8,
-                          ),
+              heightFactor: 1,
+              child: Column(
+                crossAxisAlignment: .start,
+                mainAxisSize: .min,
+                children: [
+                  if (showLogo) ...[
+                    _buildDetailLogoOrTitle(
+                      context,
+                      metadata,
+                      width: logoWidth,
+                      height: logoHeight,
+                      titleBuilder: (context, title) => _buildDetailTitle(
+                        context,
+                        title,
+                        fontSize: titleFontSize,
+                        fontWeight: .bold,
+                        shadowBlur: 8,
+                        color: tokens(context).onArtwork,
+                        shadowColor: _tvDetailTitleShadowColor(context),
+                      ),
+                    ),
+                    if (effectiveLogoGap > 0) SizedBox(height: effectiveLogoGap),
+                  ],
+                  if (showChips)
+                    ClipRect(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(maxHeight: chipHeight),
+                        child: Align(
+                          alignment: .bottomLeft,
+                          heightFactor: 1,
+                          child: Wrap(spacing: 8, runSpacing: 8, children: chips),
                         ),
-                        if (effectiveLogoGap > 0) SizedBox(height: effectiveLogoGap),
-                      ],
-                      if (showChips)
-                        ClipRect(
-                          child: ConstrainedBox(
-                            constraints: BoxConstraints(maxHeight: chipHeight),
-                            child: Align(
-                              alignment: .bottomLeft,
-                              heightFactor: 1,
-                              child: Wrap(spacing: 8, runSpacing: 8, children: chips),
-                            ),
-                          ),
+                      ),
+                    ),
+                  if (showGenres) ...[
+                    const SizedBox(height: genreGap),
+                    ClipRect(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: genreRowHeight),
+                        child: Align(
+                          alignment: .bottomLeft,
+                          heightFactor: 1,
+                          child: Wrap(spacing: 8, runSpacing: 8, children: genreChips),
                         ),
-                      if (showGenres) ...[
-                        const SizedBox(height: genreGap),
-                        ClipRect(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxHeight: genreRowHeight),
-                            child: Align(
-                              alignment: .bottomLeft,
-                              heightFactor: 1,
-                              child: Wrap(spacing: 8, runSpacing: 8, children: genreChips),
-                            ),
-                          ),
-                        ),
-                      ],
-                      if (chipActionGap > 0) SizedBox(height: chipActionGap),
-                      if (showActions) SizedBox(height: actionHeight, child: _buildActionButtons(metadata)),
-                      if (showActions) _buildUnifiedSourceLine(),
-                    ],
-                  ),
-                ),
+                      ),
+                    ),
+                  ],
+                  if (chipActionGap > 0) SizedBox(height: chipActionGap),
+                  if (showActions) SizedBox(height: actionHeight, child: _buildActionButtons(metadata)),
+                  if (showActions) _buildUnifiedSourceLine(),
+                ],
               ),
             ),
           ),
