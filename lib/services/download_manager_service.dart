@@ -118,9 +118,13 @@ class DownloadManagerService {
   // Prevents concurrent _processQueue calls
   bool _isProcessingQueue = false;
 
-  // Queue keys skipped this sweep because their server is offline; cleared at
-  // the start of every sweep so they retry once connectivity returns.
-  final Set<String> _offlineSkippedKeys = {};
+  // Asked for during a sweep, which may have skipped what can run by now.
+  bool _sweepQueueAgain = false;
+
+  // Queue keys skipped this sweep because their server is offline or another
+  // profile keeps them; cleared at the start of every sweep so they retry once
+  // connectivity or that profile returns.
+  final Set<String> _skippedKeys = {};
   bool _isRepairingArtwork = false;
   bool _disposed = false;
   bool _loggedDownloadsUnsupported = false;
@@ -184,6 +188,7 @@ class DownloadManagerService {
     MediaServerHttpClient? http,
     @visibleForTesting this._downloadsSupportedOverride,
     @visibleForTesting DownloadTaskRecords? taskRecords,
+    @visibleForTesting this._fileDownloaderOverride,
   }) : _database = database,
        _taskRecords = taskRecords ?? DownloadTaskRecords(),
        _storageService = storageService,
@@ -192,6 +197,9 @@ class DownloadManagerService {
        _artworkService = DownloadArtworkService(storageService: storageService, http: http ?? httpClient);
 
   final DownloadTaskRecords _taskRecords;
+
+  /// Stands in for starting the platform downloader, which a test has not.
+  final Future<void> Function()? _fileDownloaderOverride;
 
   bool get downloadsSupported => _downloadsSupportedOverride ?? platformDownloadsSupported;
 
@@ -214,6 +222,20 @@ class DownloadManagerService {
 
   bool get _isOffline => _offlineSource?.isOffline ?? false;
 
+  /// Says who is active. Without it every download counts as theirs.
+  void setActiveProfileSource(String? Function() activeProfileId) => _activeProfileId = activeProfileId;
+
+  String? Function()? _activeProfileId;
+
+  /// Whether the active profile keeps this download. One that nobody is known
+  /// to keep is anyone's, as it was before downloads had owners.
+  Future<bool> _isForActiveProfile(String globalKey) async {
+    final activeProfileId = _activeProfileId;
+    if (activeProfileId == null) return true;
+    final owners = await _database.getDownloadOwners(globalKey);
+    return owners.isEmpty || owners.contains(activeProfileId());
+  }
+
   /// Look up the correct client for [serverId].
   /// Returns null if the server is offline — callers should skip/defer the work.
   MediaServerClient? _getClient(ServerId? serverId, {String? clientScopeId}) {
@@ -230,11 +252,20 @@ class DownloadManagerService {
     return client is PleyaServerClient ? client.expectedDigestForUrl(url) : null;
   }
 
+  /// Null as well while another profile keeps this download: it waits for them.
   Future<MediaServerClient?> _getClientForDownloadKey(String globalKey) async {
     final parsed = parseGlobalKey(globalKey);
     if (parsed == null) return _getClient(null);
+    if (!await _isForActiveProfile(globalKey)) return null;
     final record = await _database.getDownloadedMedia(globalKey);
-    return _getClient(parsed.serverId, clientScopeId: record?.clientScopeId);
+    var scope = record?.clientScopeId;
+    // Two profiles can keep one download, each with their own account on the
+    // server. It then runs with the account of whoever is active.
+    final profileId = _activeProfileId?.call();
+    if (scope != null && profileId != null && (await _database.getDownloadOwners(globalKey)).contains(profileId)) {
+      if (!await _database.profileHasConnection(profileId, scope)) scope = null;
+    }
+    return _getClient(parsed.serverId, clientScopeId: scope);
   }
 
   String? activeClientScopeIdForServer(ServerId serverId) {
@@ -439,6 +470,7 @@ class DownloadManagerService {
   Future<void> _initializeFileDownloader() async {
     if (_fileDownloaderInitialized) return;
     if (_skipDownloadsUnsupported('FileDownloader initialization')) return;
+    if (_fileDownloaderOverride != null) return _fileDownloaderOverride();
 
     FileDownloader()
         .registerCallbacks(
@@ -1140,11 +1172,15 @@ class DownloadManagerService {
   /// Non-blocking: returns after all queued items are enqueued (downloads run natively).
   Future<void> _processQueue(MediaServerClient client) async {
     if (_skipDownloadsUnsupported('download queue processing')) return;
-    if (_isProcessingQueue) return;
-    _isProcessingQueue = true;
     _fallbackClient = client;
-    // Fresh sweep: retry items skipped for an offline server last time.
-    _offlineSkippedKeys.clear();
+    if (_isProcessingQueue) {
+      _sweepQueueAgain = true;
+      return;
+    }
+    _isProcessingQueue = true;
+    // Fresh sweep: retry items skipped last time.
+    _skippedKeys.clear();
+    _sweepQueueAgain = false;
 
     try {
       await _initializeFileDownloader();
@@ -1155,18 +1191,23 @@ class DownloadManagerService {
           break;
         }
 
-        final nextItem = await _database.getNextQueueItem(excludeKeys: _offlineSkippedKeys);
-        if (nextItem == null) break;
+        final nextItem = await _database.getNextQueueItem(excludeKeys: _skippedKeys);
+        if (nextItem == null) {
+          if (!_sweepQueueAgain) break;
+          _sweepQueueAgain = false;
+          _skippedKeys.clear();
+          continue;
+        }
 
         // Resolve the correct client for the item's server/scope — skip past
         // it (don't stall the queue) so other servers' downloads still run.
         final itemClient = await _getClientForDownloadKey(nextItem.mediaGlobalKey);
         if (itemClient == null) {
-          appLogger.d('Skipping queued download ${nextItem.mediaGlobalKey}: server offline');
-          _offlineSkippedKeys.add(nextItem.mediaGlobalKey);
+          appLogger.d('Skipping queued download ${nextItem.mediaGlobalKey}: server offline or not for this profile');
+          _skippedKeys.add(nextItem.mediaGlobalKey);
           continue;
         }
-        _offlineSkippedKeys.remove(nextItem.mediaGlobalKey);
+        _skippedKeys.remove(nextItem.mediaGlobalKey);
         final enqueued = await _prepareAndEnqueueDownload(nextItem.mediaGlobalKey, itemClient, nextItem);
         if (enqueued) {
           _consecutiveQueueFailures = 0;
@@ -1487,6 +1528,13 @@ class DownloadManagerService {
         _pendingDownloadContext.remove(globalKey);
         return true;
       }
+      if (!await _isForActiveProfile(globalKey)) {
+        // The profile that keeps it was left meanwhile, and its server with it.
+        appLogger.d('Download $globalKey waits for its profile', error: e);
+        await _transitionStatus(globalKey, DownloadStatus.queued);
+        _pendingDownloadContext.remove(globalKey);
+        return true;
+      }
       await _transitionStatus(globalKey, DownloadStatus.failed, errorMessage: friendlyError(e));
       await _database.removeFromQueue(globalKey);
       _pendingDownloadContext.remove(globalKey);
@@ -1671,6 +1719,7 @@ class DownloadManagerService {
     for (final row in rows) {
       if (_disposed) return;
       if (row.status != DownloadStatus.paused.index) continue;
+      if (!await _isForActiveProfile(row.globalKey)) continue;
       if (await _tryResumeExistingTask(row.globalKey)) continue;
       // No resume data left — re-queue for a fresh download.
       await _database.setAutoPaused(row.globalKey, false);
@@ -1763,7 +1812,10 @@ class DownloadManagerService {
     final client = await _getClientForDownloadKey(globalKey);
     final hadProgress = existing.downloadedBytes > 0;
 
-    if (!isServerError && !isDiskFull && retryCount < _maxAppRetries && client != null) {
+    // Without a client because another profile is active, it is not lost: the
+    // retry parks it for its own.
+    final canRetry = client != null || !await _isForActiveProfile(globalKey);
+    if (!isServerError && !isDiskFull && retryCount < _maxAppRetries && canRetry) {
       // App-level auto-retry: resume (or re-download) after a backoff delay.
       final delay = autoRetryDelayFor(retryCount);
       appLogger.w(
@@ -1779,7 +1831,7 @@ class DownloadManagerService {
 
       // Only advance the queue if the download actually started transferring.
       // Instant failures (DNS, connection) would just cause the next item to fail too.
-      if (hadProgress) unawaited(_processQueue(client));
+      if (hadProgress && client != null) unawaited(_processQueue(client));
     } else {
       final userMessage = isServerError
           ? t.downloads.serverErrorBitrate
@@ -1826,15 +1878,19 @@ class DownloadManagerService {
   /// Execute an app-level auto-retry: transition back to queued and re-enqueue.
   Future<void> _performAutoRetry(String globalKey) async {
     if (_disposed) return;
-    final client = await _getClientForDownloadKey(globalKey);
-    if (client == null) {
-      appLogger.w('Cannot auto-retry $globalKey: no client available');
-      return;
-    }
-
     final existing = await _database.getDownloadedMedia(globalKey);
     if (existing == null || existing.status != DownloadStatus.failed.index) {
       // Download was cancelled/deleted/retried by user during the delay
+      return;
+    }
+
+    if (!await _isForActiveProfile(globalKey)) {
+      await _autoPauseDownload(globalKey, 'waits for its profile');
+      return;
+    }
+    final client = await _getClientForDownloadKey(globalKey);
+    if (client == null) {
+      appLogger.w('Cannot auto-retry $globalKey: no client available');
       return;
     }
 
@@ -1845,6 +1901,12 @@ class DownloadManagerService {
     await _database.addToQueue(mediaGlobalKey: globalKey);
     unawaited(_processQueue(client));
   }
+
+  @visibleForTesting
+  bool debugHasRetry(String globalKey) => _autoRetryTimers.containsKey(globalKey);
+
+  @visibleForTesting
+  Future<void> debugPerformAutoRetry(String globalKey) => _performAutoRetry(globalKey);
 
   /// Handle a completed video download — store path, download supplementary content, mark done.
   Future<void> _onDownloadComplete(String globalKey, Task task) async {
@@ -1977,6 +2039,8 @@ class DownloadManagerService {
               await _downloadSubtitles(globalKey, metadata, subtitles, client, showYear: showYear);
             }
           }
+        } else if (client == null) {
+          _pendingSupplementaryDownloads.add(globalKey);
         }
       } catch (e) {
         appLogger.w('Supplementary downloads failed for $globalKey (video is saved)', error: e);

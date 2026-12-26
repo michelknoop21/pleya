@@ -119,11 +119,22 @@ class _AddPleyaServerScreenState extends State<AddPleyaServerScreen> with AsyncF
 
   PleyaServerAuthService _auth() => widget._authServiceFactory?.call() ?? PleyaServerAuthService();
 
-  bool get _needsSetup => _info?.auth.setupRequired ?? false;
+  /// The server said it has an owner after [_info] was read: the setup went
+  /// through before, and what came after it did not.
+  bool _ownerExists = false;
+
+  bool get _needsSetup => !_ownerExists && (_info?.auth.setupRequired ?? false);
+
+  /// Whether [baseUrl] can be asked at all. A typo in the port or a missing
+  /// host says nothing about a server, so it is not reported as a failed one.
+  static bool _isAddress(String baseUrl) {
+    final uri = Uri.tryParse(baseUrl);
+    return uri != null && uri.host.isNotEmpty && uri.port <= 65535;
+  }
 
   Future<void> _probe() async {
     final typed = _urlController.text.trim();
-    if (typed.isEmpty) {
+    if (typed.isEmpty || !_isAddress(PleyaServerAuthService.normaliseBaseUrl(typed))) {
       setErrorText(t.addServer.enterPleyaServerUrlError);
       return;
     }
@@ -141,6 +152,7 @@ class _AddPleyaServerScreenState extends State<AddPleyaServerScreen> with AsyncF
     }
     setState(() {
       _info = result.info;
+      _ownerExists = false;
       _baseUrl = result.baseUrl;
     });
     (_needsSetup ? _setupCodeFocus : _usernameFocus).requestFocus();
@@ -177,22 +189,34 @@ class _AddPleyaServerScreenState extends State<AddPleyaServerScreen> with AsyncF
       // does not advertise `capabilities.sessions`, so an older server sees
       // exactly the request it saw before.
       final device = await pleyaServerDeviceIdentity();
-      final authResult = _needsSetup
-          ? await auth.completeSetup(
-              baseUrl: baseUrl,
-              setupCode: _setupCodeController.text.trim(),
-              username: username,
-              password: password,
-              deviceId: device?.id,
-              deviceName: device?.name,
-            )
-          : await auth.login(
-              baseUrl: baseUrl,
-              username: username,
-              password: password,
-              deviceId: device?.id,
-              deviceName: device?.name,
-            );
+      Future<PleyaAuthResult> login() => auth.login(
+        baseUrl: baseUrl,
+        username: username,
+        password: password,
+        deviceId: device?.id,
+        deviceName: device?.name,
+      );
+      late final PleyaAuthResult authResult;
+      if (_needsSetup) {
+        try {
+          authResult = await auth.completeSetup(
+            baseUrl: baseUrl,
+            setupCode: _setupCodeController.text.trim(),
+            username: username,
+            password: password,
+            deviceId: device?.id,
+            deviceName: device?.name,
+          );
+        } on MediaServerAuthException catch (e) {
+          if (e.statusCode != 409) rethrow;
+          // An earlier press made this owner and then failed to store it here.
+          if (!mounted) return;
+          setState(() => _ownerExists = true);
+          authResult = await login();
+        }
+      } else {
+        authResult = await login();
+      }
       if (!mounted) return;
 
       // The server's own name lives behind auth, so it can only be read now.

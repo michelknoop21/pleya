@@ -878,6 +878,9 @@ class _MainScreenState extends State<MainScreen>
           'ActiveProfileBinder still binding after ${_startupSettleFallback.inSeconds}s '
           '— priming UI anyway so the user is not stuck on an empty screen.',
         );
+        // This session can have opened after the bind began and so never saw it
+        // start. Its end still has to load what this pass is too early for.
+        _wasBindingPrev = activeProfile.isBinding;
       }
       // Set the guard before the await so re-entrant listener fires can't
       // race a second prime.
@@ -893,8 +896,13 @@ class _MainScreenState extends State<MainScreen>
       // Wait for any online client before firing the resume — the download
       // pipeline is backend-neutral (resumeQueuedDownloads accepts a
       // MediaServerClient and per-item resolution picks up the right
-      // backend), so a Jellyfin-only setup can resume too.
-      final onlineClient = manager.onlineClients.values.firstOrNull;
+      // backend), so a Jellyfin-only setup can resume too. During a profile
+      // switch the previous profile's servers are still online but hidden: the
+      // queue would skip every item on them and not be started again.
+      final onlineClient = manager.onlineClients.entries
+          .where((entry) => manager.isServerVisible(ServerId(entry.key)))
+          .firstOrNull
+          ?.value;
       if (onlineClient == null) return;
       _downloadResumeFired = true;
       _serverStatusSub?.cancel();
@@ -910,7 +918,10 @@ class _MainScreenState extends State<MainScreen>
 
     // Listen for binding-settle so the once-only priming runs after both
     // Plex and Jellyfin are wired up.
-    _bindingSettleListener = () => primeServicesOnBindingSettle();
+    _bindingSettleListener = () {
+      primeServicesOnBindingSettle();
+      if (!activeProfile.isBinding) tryDownloadResume();
+    };
     activeProfile.addListener(_bindingSettleListener!);
 
     // Defence in depth: bypass the binder gate after a hard ceiling so a
