@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:pleya/database/app_database.dart';
 import 'package:pleya/i18n/strings.g.dart';
 import 'package:pleya/media/ids.dart';
@@ -27,14 +29,17 @@ import 'package:pleya/services/download_manager_service.dart';
 import 'package:pleya/services/download_storage_service.dart';
 import 'package:pleya/services/multi_server_manager.dart';
 import 'package:pleya/services/offline_watch_sync_service.dart';
+import 'package:pleya/services/pleya_server_api_cache.dart';
 import 'package:pleya/services/settings_service.dart';
 import 'package:pleya/utils/live_tv_player_navigation.dart';
 import 'package:pleya/utils/platform_detector.dart';
 import 'package:pleya/utils/video_player_navigation.dart';
 import 'package:pleya/widgets/notice/notice.dart';
 import 'package:pleya/widgets/notice/notice_controller.dart';
+import 'package:pleya_verify_fixture_server/named_fixtures.dart';
 import 'package:provider/provider.dart';
 
+import '../pleya_server/pleya_fake_server.dart';
 import '../test_helpers/prefs.dart';
 
 /// `navigateToVideoPlayer` used to await the resume refetch before it took the
@@ -66,9 +71,8 @@ void main() {
     serverId: 'server_1',
   );
 
-  Future<(BuildContext, _BlockingClient, _RouteSpy)> pumpHost(WidgetTester tester) async {
+  Future<(BuildContext, _RouteSpy)> pumpHostWith(WidgetTester tester, MediaServerClient client) async {
     await SettingsService.getInstance();
-    final client = _BlockingClient();
     final manager = MultiServerManager()..debugRegisterClientForTesting(client);
     final multiServerProvider = MultiServerProvider(manager, DataAggregationService(manager));
     final db = AppDatabase.forTesting(NativeDatabase.memory());
@@ -113,7 +117,13 @@ void main() {
       ),
     );
     spy.pushed.clear();
-    return (hostContext, client, spy);
+    return (hostContext, spy);
+  }
+
+  Future<(BuildContext, _BlockingClient, _RouteSpy)> pumpHost(WidgetTester tester) async {
+    final client = _BlockingClient();
+    final (context, spy) = await pumpHostWith(tester, client);
+    return (context, client, spy);
   }
 
   Iterable<String> startNotices() =>
@@ -1215,6 +1225,72 @@ void main() {
       await tester.pump();
       expect(await start, isNull);
       expect(spy.players, isEmpty);
+    });
+  });
+
+  // `tvos.playback.silent-server`, with the real client and the server that
+  // scenario talks to.
+  group('the Verify fixture server that answers late', () {
+    final question = find.text(t.notices.serverSilentTitle);
+
+    Future<(BuildContext, PleyaFakeServer, MediaItem, _RouteSpy)> pumpFixture(WidgetTester tester) async {
+      final server = PleyaFakeServer.standalone();
+      applyNamedFixture(server, 'catalog.mixed.v1');
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      PleyaServerApiCache.initializeWithEncoder(db, (data) async => jsonEncode(data));
+      final client = server.client();
+      final (context, spy) = await pumpHostWith(tester, client);
+      MediaItem? film;
+      unawaited(
+        client.refreshCapabilities().then((_) async {
+          final id = server.items.values.firstWhere((item) => item['kind'] == 'movie')['id'] as String;
+          film = await client.fetchItem(id);
+        }),
+      );
+      for (var i = 0; i < 20 && film == null; i++) {
+        await tester.pump(const Duration(milliseconds: 10));
+      }
+      addTearDown(() async {
+        client.close();
+        await db.close();
+      });
+      server.requests.clear();
+      return (context, server, film!, spy);
+    }
+
+    Future<void> silentStart(WidgetTester tester, BuildContext context, PleyaFakeServer server, MediaItem film) async {
+      server.queueLatency(const Duration(seconds: 9), pathPrefix: '/items/');
+      // Something else the app asks in between does not use the wait up.
+      unawaited(server.handle(http.Request('GET', Uri.parse('http://fixture/pleya/v1/info'))));
+      unawaited(navigateToVideoPlayer(context, metadata: film));
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(question, findsOneWidget);
+    }
+
+    testWidgets('Menu cancels the start, and the next one keeps waiting until the answer opens the player', (
+      tester,
+    ) async {
+      final (context, server, film, spy) = await pumpFixture(tester);
+      await silentStart(tester, context, server, film);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 800));
+      expect(question, findsNothing);
+      await tester.pump(const Duration(seconds: 5));
+      expect(spy.players, isEmpty, reason: 'the late answer opens nothing');
+
+      await silentStart(tester, context, server, film);
+      await tester.sendKeyEvent(LogicalKeyboardKey.select);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(question, findsNothing);
+      expect(spy.players, isEmpty);
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pump(const Duration(seconds: 1));
+      expect(spy.players, hasLength(1));
+      expect(question, findsNothing);
+      expect(server.requests.where((path) => path.endsWith('/items/${film.id}')), hasLength(2));
     });
   });
 }

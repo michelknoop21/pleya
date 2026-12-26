@@ -4,6 +4,21 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-26] De proefserver van Verify kent de kijkstand
+
+Roadmap A-12. Alleen testgereedschap; de app en Pleya Server veranderen niet.
+
+- `tvos.playback.silent-server` kon nooit slagen. De proefserver zei dat hij geen kijkstand bijhield, dus vroeg de app
+  voor het afspelen terecht niets op en kwam de vraag "wachten of nu afspelen" niet. De proefserver meldt nu
+  `watch_state` en `watch_state_ownership`, zoals elke gewone Pleya Server, en laat een doorgegeven stand ook zien als
+  de titel opnieuw wordt opgevraagd.
+- De vertraging in een scenario kan nu voor één soort verzoek gelden (`path_prefix`). Een ander verzoek dat er net
+  tussendoor komt, gebruikt haar dan niet op. `tvos.playback.silent-server` en `tvos.playback.start-feedback` doen dat.
+- Geldt voor elk scenario met de proefserver. Afspelen vraagt eerst de stand op, opent een streamsessie en meldt
+  voortgang, en de rij in het menu bij Verder kijken heet daar verwijderen in plaats van verbergen.
+- Unified impact: geen, voor geen enkele bron.
+- Niet bewezen: `tvos.playback.start-feedback` en de overige afspeelscenario's op een simulator na deze wijziging.
+
 ## [2026-12-26] Verify wijst het profiel aan dat in beeld staat
 
 Roadmap A-02. Alleen testgereedschap; de app van gebruikers verandert niet.
