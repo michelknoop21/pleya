@@ -31,6 +31,8 @@ class PleyaCapabilities {
     this.filters = false,
     this.externalIdLookup = false,
     this.appliedExternalIdentity = false,
+    this.relatedItems = false,
+    this.personItems = false,
     this.metadataMatchStatus = false,
     this.watchStateOwnership = false,
     this.watchStateCopy = false,
@@ -119,6 +121,12 @@ class PleyaCapabilities {
   /// comes back, so the client never sends it.
   final bool externalIdLookup;
   final bool appliedExternalIdentity;
+
+  /// `GET /items/{id}/related` exists.
+  final bool relatedItems;
+
+  /// `GET /people/{person}/items` exists and a person can carry a number.
+  final bool personItems;
   final bool metadataMatchStatus;
 
   /// The server knows the ownership model: `base_revision`, the
@@ -205,6 +213,8 @@ class PleyaCapabilities {
     filters: booleanOr(json, 'filters', orElse: false),
     externalIdLookup: booleanOr(json, 'external_id_lookup', orElse: false),
     appliedExternalIdentity: booleanOr(json, 'applied_external_identity', orElse: false),
+    relatedItems: booleanOr(json, 'related_items', orElse: false),
+    personItems: booleanOr(json, 'person_items', orElse: false),
     metadataMatchStatus: booleanOr(json, 'metadata_match_status', orElse: false),
     watchStateOwnership: booleanOr(json, 'watch_state_ownership', orElse: false),
     watchStateCopy: booleanOr(json, 'watch_state_copy', orElse: false),

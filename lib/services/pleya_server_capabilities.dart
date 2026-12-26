@@ -91,6 +91,11 @@ class PleyaServerCapabilityResolver {
     liveTv: _offered(wire.liveTv, implementedHere: false),
     liveTvDvr: false,
 
+    // The title page asks the route by the server's own flag. This one is about
+    // Home: with it a title here takes one of the three seeds of "Because you
+    // watched" from the other servers, also when it has no related titles.
+    relatedHubs: _offered(wire.relatedItems, implementedHere: false),
+
     // Each personal feature has its own server flag and a public app caller.
     serverFavorites: _offered(wire.favorites, implementedHere: true),
     userRating: _offered(wire.ratings, implementedHere: true),

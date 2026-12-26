@@ -68,13 +68,19 @@ extension _MediaDetailTvSections on _MediaDetailScreenState {
         var items = const <MediaItem>[];
         try {
           final recommendations = context.read<RecommendationService?>();
+          final service = context.read<MultiServerProvider>().aggregationService;
           if (client != null) {
             final filter = await recommendations?.libraryFilter([client]);
             items = [
               for (final item
                   in filter == null || hiddenKeysOf(client.serverId.toString(), filter.hiddenKeys).isEmpty
                       ? (await client.fetchPersonMediaPage(id, start: 0, size: _tvDetailPersonRowSize)).items
-                      : (await fetchAdmittedPersonMedia(client, id, filter)).take(_tvDetailPersonRowSize + 1))
+                      : (await fetchAdmittedPersonMedia(
+                          client,
+                          id,
+                          filter,
+                          placed: (items) => service.admittedTitles(client, items, filter),
+                        )).take(_tvDetailPersonRowSize + 1))
                 if (item.id != metadata.id)
                   item.copyWith(serverId: _metadata.serverId, serverName: _metadata.serverName),
             ].take(_tvDetailPersonRowSize).toList();
