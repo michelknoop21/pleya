@@ -93,6 +93,10 @@ class ActiveProfileBinder {
   bool _isSwitching = false;
   String? _lastBoundProfileId;
   String? _bindingProfileId;
+
+  /// Whose servers are registered, also after a bind of that profile failed.
+  /// Null when none are.
+  String? _serversOfProfileId;
   bool _pendingRebind = false;
   // Set when something asks for a rebind of the *currently-active* profile
   // while a rebind is already in flight. The normal `_pendingRebind` path
@@ -178,15 +182,36 @@ class ActiveProfileBinder {
       // `_isSwitching` would leave storage saying B is active while the
       // binder is still wired to A).
       _pendingRebind = true;
+      _hidePreviousServers();
       return;
     }
-    if (id == _lastBoundProfileId) {
+    if (_isSettled) {
       // Same profile, new snapshot: a Plex Home refresh can promote or demote
       // the member without a rebind. Owner rights follow the role now.
       unawaited(_refreshServerAuthority());
       return;
     }
     unawaited(_rebind());
+  }
+
+  /// Hides the servers of the profile that was active before, from the moment
+  /// another one is. Its Home loads without waiting for the bind and would show
+  /// and keep the previous profile's titles, also after a bind that fails. The
+  /// clients stay registered: a server both profiles use is not connected again.
+  void _hidePreviousServers() {
+    final shown = _serversOfProfileId ?? _bindingProfileId;
+    if (shown == null || shown == activeProfile.activeId) return;
+    // Expected first: servers expected and none visible reads as offline.
+    multiServerProvider.setExpectedVisibleServerIds(<String>{});
+    multiServerProvider.setVisibleServerIds(<String>{});
+  }
+
+  /// Whether the servers are already those of whoever is active. A failed bind
+  /// and nobody active look the same in [_lastBoundProfileId], so with nobody
+  /// active it also takes that no server is left.
+  bool get _isSettled {
+    final id = activeProfile.activeId;
+    return id == _lastBoundProfileId && (id != null || serverManager.serverIds.isEmpty);
   }
 
   /// Bumped by every rebind pass and every role refresh, so a role refresh
@@ -246,7 +271,7 @@ class ActiveProfileBinder {
         // `_pendingRebind` would spin forever if the user taps the active
         // profile while we're binding (id matches, no work to do, flag
         // re-asserts).
-      } while (_pendingSameIdRebind || (_pendingRebind && activeProfile.activeId != _lastBoundProfileId));
+      } while (_pendingSameIdRebind || (_pendingRebind && !_isSettled));
     } finally {
       _isSwitching = false;
     }
@@ -283,6 +308,7 @@ class ActiveProfileBinder {
       }
 
       appLogger.i('ActiveProfileBinder: rebinding for ${profile.displayName} (${profile.id})');
+      _hidePreviousServers();
 
       final restrictions = await _serverAuthorityRestrictionsFor(profile);
       // Previous profile's clients are still registered until the removal
@@ -293,7 +319,10 @@ class ActiveProfileBinder {
         keepExisting: true,
       );
       final expectedServerIds = await _expectedServerIdsForProfile(profile);
-      multiServerProvider.setExpectedVisibleServerIds(expectedServerIds);
+      // After [_hidePreviousServers] nothing is expected until the end: a client
+      // that is still the previous profile's would be shown as soon as it is.
+      final switching = _serversOfProfileId != null && _serversOfProfileId != profile.id;
+      if (!switching) multiServerProvider.setExpectedVisibleServerIds(expectedServerIds);
       final localProfileHasJoinRows =
           profile.isLocal && (await profileConnections.listForProfile(profile.id)).isNotEmpty;
 
@@ -326,19 +355,27 @@ class ActiveProfileBinder {
           serverManager.removeServer(ServerId(serverId));
         }
       }
+      _serversOfProfileId = profile.id;
       serverManager.setServerAuthorityRestrictions(
         plexAccountClientIds: restrictions.plexAccounts,
         serverIds: restrictions.serverIds,
       );
       multiServerProvider.setCacheDeniedServerIds({for (final result in results) ...result.cacheDeniedServerIds});
-      multiServerProvider.setExpectedVisibleServerIds(expectedServerIds);
-      // A retained server that answered while the rest of the bind was still
-      // running is online already; nothing would promote it after this line.
-      final onlineNow = serverManager.onlineServerIds.toSet();
-      multiServerProvider.setVisibleServerIds({
-        ...visibleServerIds,
-        ...retainedOfflineServerIds.where(onlineNow.contains),
-      });
+      if (activeProfile.activeId != profile.id) {
+        // Another profile was chosen meanwhile; its pass comes right after.
+        _hidePreviousServers();
+      } else {
+        if (!switching) multiServerProvider.setExpectedVisibleServerIds(expectedServerIds);
+        // A retained server that answered while the rest of the bind was still
+        // running is online already; nothing would promote it after this line.
+        final onlineNow = serverManager.onlineServerIds.toSet();
+        multiServerProvider.setVisibleServerIds({
+          ...visibleServerIds,
+          ...retainedOfflineServerIds.where(onlineNow.contains),
+        });
+        // Last after a switch: servers expected and none visible reads as offline.
+        if (switching) multiServerProvider.setExpectedVisibleServerIds(expectedServerIds);
+      }
       success = (profile.isLocal && !localProfileHasJoinRows) || visibleServerIds.isNotEmpty;
       // Once we've bound a profile with real servers in this session,
       // we've crossed the cold-start boundary — every subsequent rebind
@@ -347,13 +384,18 @@ class ActiveProfileBinder {
       if (success) _hasBoundOnce = true;
     } catch (e, st) {
       appLogger.e('ActiveProfileBinder: rebind failed', error: e, stackTrace: st);
+      // The removal pass above did not run, so what is registered can still be
+      // the previous profile's. A rebind of the same profile keeps its own.
+      if (_serversOfProfileId != null && _serversOfProfileId != attemptedProfileId) {
+        _clearBoundServers();
+      } else {
+        _serversOfProfileId = attemptedProfileId;
+      }
       success = false;
     } finally {
-      if (success) {
-        _lastBoundProfileId = attemptedProfileId;
-      } else if (_lastBoundProfileId == attemptedProfileId) {
-        _lastBoundProfileId = null;
-      }
+      // A failed bind leaves nobody bound: the previous profile's servers are
+      // gone too, so going back to it has to bind it again.
+      _lastBoundProfileId = success ? attemptedProfileId : null;
       appLogger.i(
         'ActiveProfileBinder: rebind settled',
         error: {'profileId': attemptedProfileId, 'success': success, 'elapsedMs': stopwatch.elapsedMilliseconds},
@@ -1087,6 +1129,7 @@ class ActiveProfileBinder {
   }
 
   void _clearBoundServers() {
+    _serversOfProfileId = null;
     for (final serverId in serverManager.serverIds.toList()) {
       serverManager.removeServer(ServerId(serverId));
     }

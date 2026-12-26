@@ -614,7 +614,8 @@ class _TvPinInputState extends State<_TvPinInput> with ControllerDisposerMixin {
               ),
             ),
           ),
-          _buildDigitRow(context, obscureDigits: true),
+          // A dialog on a 320 wide phone leaves less than the boxes take.
+          FittedBox(fit: BoxFit.scaleDown, child: _buildDigitRow(context, obscureDigits: true)),
         ],
       ),
     );

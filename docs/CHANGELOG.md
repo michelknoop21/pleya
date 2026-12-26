@@ -20,6 +20,21 @@ Roadmap E-04, nagelopen tegen build 472 en 473.
 - Alleen teksten, niets uitgerold. E-04 blijft open: de beelden ontbreken nog.
 - Unified impact: geen; documentatie en site.
 
+## [2026-12-26] Wisselen van profiel en uitloggen ruimen netter op
+
+Roadmap A-02 (stap 5 en O1 tot en met O3), PR #851.
+
+- Hersteld: tijdens een wissel van profiel en na een mislukte wissel staan er op Home geen titels van het vorige
+  profiel. Terug naar het vorige profiel laadt de servers daarvan weer; eerst bleven die weg.
+- Hersteld: de rij op het beginscherm van Apple TV en Android TV wordt bij een wissel en bij uitloggen geleegd, en vult
+  zich pas met wat het nieuwe profiel zelf laadt.
+- Hersteld: de tijdelijk bewaarde Plex-antwoorden worden bij een wissel geleegd. Gegevens bij downloads blijven.
+- Hersteld: een mislukte uitlogpoging laat het scherm staan zoals het was, zonder laadteken.
+- Hersteld: het pincodevenster past op een telefoon van 320 punten breed.
+- Tests: weigeringen bij beheer op Pleya Server en Jellyfin, en de pincode van wie een bron uitleent.
+- Unified impact: de wissel geldt voor Plex, Jellyfin, Emby, Pleya Server en lokale bronnen; de bewaarde gegevens per
+  gebruiker waren alleen bij Plex een punt. Geen protocol- of serverwijziging. Geen simulator- of toestelbewijs.
+
 ## [2026-12-26] Recent toegevoegde series op Jellyfin 10.11 en Emby
 
 Roadmap A-26, PR #850.

@@ -1552,6 +1552,126 @@ void main() {
     await db.close();
   });
 
+  group('taking a source from another profile', () {
+    Finder from(String name) => find.text(t.profiles.borrowFromProfile(displayName: name));
+
+    Future<List<ProfileConnection>> rowsOf(_World w, Profile profile) async =>
+        (await w.tester.runAsync(() => w.profileConnections.listForProfile(profile.id)))!;
+
+    /// The owner, without a PIN and without a source, picks from the others.
+    Future<_World> picking(WidgetTester tester, {bool home = false}) async {
+      final w = await _World.pump(tester, profiles: [_owner, _kid], active: _owner.id, home: home);
+      await tester.runAsync(() => w.profileConnections.remove(_owner.id, _jellyfin.id));
+      return w;
+    }
+
+    gateTest('needs the PIN of a local lender', (tester) async {
+      final w = await picking(tester);
+      await w.open(BorrowConnectionScreen(targetProfile: _owner));
+      await tester.tap(from('Kid'));
+      await w.settle();
+      expect(tester.widget<PinEntryDialog>(find.byType(PinEntryDialog)).userName, 'Kid');
+      await w.enterPin('0000');
+      expect(w.notices, contains(t.profiles.incorrectPin));
+      expect(await rowsOf(w, _owner), isEmpty);
+
+      await tester.tap(from('Kid'));
+      await w.settle();
+      Navigator.of(tester.element(find.byType(PinEntryDialog))).pop();
+      await w.settle();
+      expect(await rowsOf(w, _owner), isEmpty);
+
+      await tester.tap(from('Kid'));
+      await w.settle();
+      await w.enterPin('1234');
+      final row = (await rowsOf(w, _owner)).single;
+      expect(row.connectionId, _jellyfin.id);
+      expect(row.borrowed, isTrue);
+    });
+
+    gateTest('needs the PIN of a Home lender for a source outside Plex, checked by plex.tv', (tester) async {
+      final w = await picking(tester, home: true);
+      await tester.runAsync(() async {
+        await w.profileConnections.remove(_kid.id, _jellyfin.id);
+        await w.profileConnections.upsert(
+          ProfileConnection(
+            profileId: plexHomeProfileId(accountConnectionId: _account, homeUserUuid: 'u-anna'),
+            connectionId: _jellyfin.id,
+            userToken: 't',
+            userIdentifier: 'u',
+          ),
+        );
+        // Known here, but only plex.tv may say so for this.
+        await w.proofs.accepted(_account, 'u-anna', '1111');
+      });
+      await w.open(BorrowConnectionScreen(targetProfile: _owner));
+      final jellyfinRow = find.descendant(
+        of: find.ancestor(of: find.text(_jellyfin.displayLabel), matching: find.byType(Card)),
+        matching: from('Anna'),
+      );
+      plex.reachable = false;
+      await tester.tap(jellyfinRow);
+      await w.settle();
+      await w.enterPin('1111');
+      expect(await rowsOf(w, _owner), isEmpty);
+
+      plex.reachable = true;
+      await tester.tap(jellyfinRow);
+      await w.settle();
+      await w.enterPin('0000');
+      expect(await rowsOf(w, _owner), isEmpty);
+      expect(find.byType(PinEntryDialog), findsOneWidget, reason: 'asked again after a wrong PIN');
+      await w.enterPin('1111');
+      expect((await rowsOf(w, _owner)).single.connectionId, _jellyfin.id);
+    });
+
+    gateTest('needs the PIN of a Home user for their Plex account', (tester) async {
+      final w = await picking(tester, home: true);
+      await w.open(BorrowConnectionScreen(targetProfile: _owner));
+      await tester.tap(from('Anna'));
+      await w.settle();
+      await w.enterPin('9999');
+      expect(await rowsOf(w, _owner), isEmpty, reason: 'the PIN of the admin is not hers');
+      await w.enterPin('1111');
+      final row = (await rowsOf(w, _owner)).single;
+      expect(row.connectionId, _account);
+      expect(row.userIdentifier, 'u-anna');
+      expect(row.borrowed, isTrue);
+    });
+
+    gateTest('does not offer a folder or a Pleya Share, and hands over no Pleya Server account', (tester) async {
+      final w = await picking(tester);
+      final lender = Profile.local(id: 'local-sam', displayName: 'Sam', createdAt: DateTime(2026, 3));
+      final share = PleyaShareConnection(
+        id: 'share-1',
+        hostName: 'Laptop',
+        pairId: 'pair',
+        pairSecret: 's',
+        lastKnownIps: const ['192.0.2.1'],
+        port: 1,
+        createdAt: DateTime(2026),
+      );
+      await tester.runAsync(() async {
+        await w.profileConnections.remove(_kid.id, _jellyfin.id);
+        await w.profiles.upsert(lender);
+        await w.connections.upsert(share);
+        await w.connections.upsert(_pleyaServer);
+        for (final id in [_folder.id, share.id, _pleyaServer.id]) {
+          await w.profileConnections.upsert(
+            ProfileConnection(profileId: lender.id, connectionId: id, userIdentifier: 'u'),
+          );
+        }
+      });
+      await w.open(BorrowConnectionScreen(targetProfile: _owner));
+      expect(from('Sam'), findsOneWidget);
+      expect(find.text(_pleyaServer.displayLabel), findsOneWidget);
+
+      await tester.tap(from('Sam'));
+      await w.settle();
+      expect(await rowsOf(w, _owner), isEmpty);
+    });
+  });
+
   group('who may go around the flows above', () {
     List<String> filesWith(Pattern pattern) => [
       for (final file in Directory('lib').listSync(recursive: true).whereType<File>())
@@ -1597,6 +1717,21 @@ void main() {
       expect(asked, isNonNegative);
       expect(asked, lessThan(offline.indexOf('ProfileSessionScreen(isOfflineMode: true')));
       expect('isOfflineMode: true'.allMatches(main), hasLength(1));
+    });
+
+    // The launch chooser refuses to be popped, and `popUntil` keeps asking the
+    // page on top: on the root navigator it would never return while the
+    // chooser is up. `ProfileSwitchScreen.returnToGate` stops at it.
+    test('popping back to the first page happens inside the profile session only', () {
+      expect(filesWith(RegExp(r'popUntil\(\(\w+\) => \w+\.isFirst\)')), [
+        'lib/screens/big_p/big_p_detail_peek.dart',
+        'lib/screens/seerr/seerr_media_detail_screen.dart',
+      ]);
+      expect(filesWith('Navigator.of(context).popUntil((r'), [
+        'lib/screens/big_p/big_p_detail_peek.dart',
+        'lib/screens/seerr/seerr_media_detail_screen.dart',
+      ]);
+      expect(filesWith('ModalRoute.withName'), isEmpty);
     });
 
     test('the chooser in its launch form is always the one that is counted', () {
@@ -1822,6 +1957,16 @@ final _folder = LocalFolderConnection(
   id: 'local-films',
   directoryUri: '/media/films',
   displayName: 'Films',
+  createdAt: DateTime(2026),
+);
+
+final _pleyaServer = PleyaServerConnection(
+  id: 'pleyaServer.srv-1',
+  baseUrl: 'http://pleya.invalid',
+  serverId: 'srv-1',
+  serverName: 'Zolder',
+  userName: 'sam',
+  refreshToken: 'rt',
   createdAt: DateTime(2026),
 );
 

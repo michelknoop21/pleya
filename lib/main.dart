@@ -37,6 +37,7 @@ import 'screens/profile/pin_entry_dialog.dart';
 import 'screens/profile/profile_switch_screen.dart';
 import 'services/opened_file_service.dart';
 import 'services/storage_service.dart';
+import 'services/profile_leave_cleanup.dart';
 import 'services/device_capabilities_service.dart';
 import 'services/device_capability_overrides.dart';
 import 'services/device_performance.dart';
@@ -843,6 +844,11 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
             unawaited(provider.initialize());
             return provider;
           },
+        ),
+        Provider<ProfileLeaveCleanup>(
+          lazy: false,
+          create: (context) => ProfileLeaveCleanup(context.read<ActiveProfileProvider>()),
+          dispose: (_, cleanup) => cleanup.dispose(),
         ),
         ChangeNotifierProvider(
           create: (context) {
