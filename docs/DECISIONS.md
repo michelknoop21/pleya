@@ -6643,7 +6643,7 @@ Voorheen DEC-XXX (profielpoort).
 **Terug te draaien:** de keuze zelf niet, de uitrol is gedaan. Teruggaan naar de vorige image kan zonder herstel, want bundel 3 wijzigt de database niet; dat is op de testserver geoefend.
 **Consequences:**
 
-- Raakt de database beschadigd voordat er een nachtelijke back-up van schema 42 is, dan is alles van na 26 december 03:30 CET niet uit een nachtelijke back-up terug te halen.
+- Raakt de database beschadigd voordat er een nachtelijke back-up van schema 42 is, dan is alles van na 26 december 03:30 CET niet uit een nachtelijke back-up terug te halen. De server maakte op 26 december vlak voor de migratie van bundel 2 zelf nog een back-up (schema 40); wat daarna veranderde staat in geen enkele back-up tot de eerstvolgende nachtelijke.
 - Van een back-up van schema 42 is nog geen herstel bewezen.
 - De bestaande back-ups zijn behouden.
 - Unified impact: geen. Dit gaat over de uitrol van Pleya Server, niet over de app of de backends.

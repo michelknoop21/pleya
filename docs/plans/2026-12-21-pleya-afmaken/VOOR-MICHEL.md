@@ -62,15 +62,15 @@ Android-versie open voor iedereen. Je Android-proef (E1 en F1) kan al eerder. De
 
 **Nieuw op 26 december**
 
-- **Build.** In TestFlight staat nog build 473. Alles van 25 en 26 december zit er nog niet in; dat komt met P6.
+- **Build.** In TestFlight staat nog build 473. Alles wat daarna is gemerged zit er nog niet in; dat komt met P6.
 - **Windows.** De Windows-app bouwt op dit moment niet. Het herstel is in de maak (#879). Er komt geen
   Windows-uitgave tot dat herstel erin zit en de volledige bouw met installer slaagt. Je hoeft niets te doen.
-- **Series bij een nieuwe aflevering (#715).** Je zei ja op V32. De PR is overgenomen en wordt bijgewerkt en
-  nagekeken.
+- **Series bij een nieuwe aflevering (#715).** Je zei ja op V32. Wij nemen de PR over. Op GitHub staat nog de
+  versie van 8 december; de bijgewerkte versie en de nieuwe controle volgen nog.
 - **Pleya Web als app.** Op je verzoek is Pleya Web als installeerbare app in aanbouw (#878). De eerste versie
   is bewust klein. Wat er nog bij kan staat in V37.
-- **Twee tijdelijke branches mag je verwijderen:** `claude/meting-simulator-start` en
-  `claude/windows-proef-2612`. Ze waren alleen voor metingen en proeven.
+- **Een tijdelijke branch mag je verwijderen:** `claude/meting-simulator-start`. Die was alleen voor metingen.
+  `claude/windows-proef-2612` kan weg zodra #879 is gemerged.
 
 ## 2. Vragen
 
@@ -89,7 +89,7 @@ Zolang je niet antwoordt blijft alles zoals het nu is, tenzij er iets anders bij
 | V34 | **Afmelden van Plex: downloads.** Meld je een Plex-account af, dan blijven de downloads van dat account op het toestel staan en ruimte innemen. Mag de vraag "Afmelden bij Plex?" dat zeggen? | Ja | Er komt één zin bij; het afmelden zelf verandert niet. Bij nee blijft de tekst zoals hij is |
 | V35 | **Emby op de privacypagina.** De privacypagina op de site noemt Plex en Jellyfin als mediaservers. Mag Emby er op dezelfde manier bij? | Ja | De pagina beschrijft dan ook hoe Pleya met een Emby-server werkt. De tekst gaat mee als de site live gaat. Bij nee blijft de pagina zoals hij is |
 | V36 | **Geplande scans op je echte server aanzetten?** Ze staan nu uit voor beide bibliotheken. Daardoor merkt de server nieuwe bestanden niet vanzelf op en komt er ook geen snelle melding | Ja, elke 6 uur | De server kijkt elke 6 uur alles na en merkt een nieuw bestand op kort nadat het kopiëren klaar is; dat is op je server nog niet gemeten. Je kunt het ook zelf doen: Pleya Web, beheer, bibliotheek bewerken, scaninterval op "Elke 6 uur". Bij nee start je scans zelf |
-| V38 | **Downloads: aanvullen over mobiel netwerk.** Staat "Alleen via wifi downloaden" aan, mogen afbeeldingen en ondertitels van titels die je al gedownload hebt dan toch over mobiel netwerk worden aangevuld? | Nog geen | Bij ja komen ontbrekende plaatjes en ondertitels ook onderweg binnen; de video zelf blijft wachten op wifi. Bij nee wacht alles op wifi |
+| V38 | **Downloads: aanvullen over mobiel netwerk.** Staat "Alleen via wifi downloaden" aan, dan wacht de video op wifi. Ontbrekende afbeeldingen en ondertitels van titels die je al hebt gedownload, haalt Pleya nu wel over mobiel netwerk op. Mag dat zo blijven? | Nog geen | Bij ja verandert er niets. Bij nee wacht ook dat op wifi, en kan een download onderweg een plaatje of ondertitel missen |
 | V4 | **Filters en sortering.** Akkoord met de aanbevelingen bij [F4 tot en met F9](../2026-12-22-filters-en-sortering/PLAN.md#fase-2-één-bediening-keuzes-voor-michel)? Ze gaan over: richting en pijl, één woord per begrip, wegtikbare filters boven het raster, zoeken in lange lijsten, je keuze onthouden per profiel, en Alle films en series op iPad en desktop | Akkoord met alle zes aanbevelingen. Noem de F's die je anders wilt | F9 (iPad en desktop) is het meeste werk. Bij nee blijft dat deel zoals nu |
 | V5 | **Links van Tautulli en Aanvragen.** Mogen die, met de sleutel erin, via iCloud mee tussen je apparaten? | Ja, maar alleen via de iCloud-sleutelhanger en met een aangepaste tekst op de site | Dan hoef je ze niet per apparaat in te vullen. De rest van PR #623 wacht hierop |
 | V6 | **Oude PR's #534 en #469 sluiten?** In #534 is gebouwd dat de gekozen kaart op Apple TV links blijft staan en de rij eronderdoor schuift, ook bij de laatste kaart. #469 is alleen een meting | Ja, tenzij je dat gedrag van #534 wilt | De branches blijven staan. Maar het gedrag van #534 staat niet in de app en komt er dan niet. Wil je het later toch, dan is dat veel werk, want de code eromheen is sindsdien veranderd |
@@ -119,7 +119,7 @@ Zolang je niet antwoordt blijft alles zoals het nu is, tenzij er iets anders bij
 | V25 | **Simkl.** Ombouwen of schrappen? De huidige inlogvorm stopt naar verwachting rond april 2027 | Geen; Simkl staat uit in releases, dus niemand merkt het | Een regel van [A-26](KOPPELINGEN.md) |
 | V26 | **OpenSubtitles, met of zonder je account.** A: alleen de sleutel, 5 ondertitels per dag, gedeeld met andere programma's bij jou thuis die OpenSubtitles gebruiken. B: de server gebruikt je wachtwoord één keer en bewaart alleen een tijdelijke inlog; af en toe log je opnieuw in. C: de server bewaart je wachtwoord, dat dan leesbaar op de server en in elke back-up staat | B; C raden we af | Zonder jouw keuze bouwen we A; B kan er later bij. Hoofdstuk 9 van het [voorstel](../../pleya-server-ondertitels-venstervoorstel.md) |
 
-| V37 | **Pleya Web als app: wat moet erbij?** De eerste versie (#878) is alleen te installeren en bewaart niets van een gebruiker. Drie dingen zitten er niet in: meldingen via de web-app, offline kijken, en een eigen installatieknop in Pleya Web | Nog geen; de eerste versie werkt zonder | Noem wat je wilt. Elk van de drie is eigen werk; offline kijken vraagt ook een besluit over wissen bij afmelden en bij een profielwissel |
+| V37 | **Pleya Web als app: wat moet erbij?** De eerste versie (#878) is alleen te installeren en bewaart niets van een gebruiker. Vier dingen zitten er niet in: meldingen via de web-app, offline kijken, een eigen installatieknop in Pleya Web, en bijwerken op de achtergrond | Nog geen; de eerste versie werkt zonder | Noem wat je wilt. Elk van de vier is eigen werk; offline kijken vraagt ook een besluit over wissen bij afmelden en bij een profielwissel |
 | V39 | **Nieuwere mpv-build voor Windows (20261210).** Hij speelt in de proeven gelijk aan de huidige en heeft reparaties tegen haperend beeld. Hij staat alleen op een plek waar oude versies na een tijd verdwijnen. Wachten tot hij op een vaste plek staat, of zelf een kopie bewaren? | Wachten | Bij wachten blijft Windows op de build van 8 november (20261108). Een eigen kopie bewaren kan eerder, maar is blijvend onderhoud |
 
 **Je hoeft nog niets te kiezen over:**

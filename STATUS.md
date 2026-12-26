@@ -7,12 +7,12 @@ de volgorde staat in `docs/ROADMAP.md`, de detailstatus in de registers. Deze st
 tegen `origin/main` `fcfac8f51` (merge van #871) en vervangt die van eerder die dag.
 
 - **Builds.** Laatste build: 2.8.1 (473) van 24 december voor iOS, tvOS en Mac, broncommit `45867a77a`.
-  Van wat daarna is gemerged, alles van 25 en 26 december, is nog geen build vastgelegd. Geen publieke
+  Van alles wat na die commit is gemerged, is nog geen build vastgelegd. Geen publieke
   release. `docs/RELEASES.md` heeft nog geen record voor 469 en 470 (REG-03).
 - **Gemerged sinds 21 december.** App: van A-02 stap 0, 1, 2, 3 en 5 (#760, #835, #762; #829, #838, #844 en #855; #851) en delen van
   stap 4 en 6 (#839, #851), het scherm Pleya Server toevoegen (#847, #852), de rij Recent toegevoegde series op
   Jellyfin en Emby (#850), hele labels op de titelpagina (#849), de melding als een server niet antwoordt (#834, #860),
-  personen en verwante titels van Pleya Server (#858), kort OK op een film in Verder kijken (#832), de streepjes op Home (#840), leesbare tekst in het lichte
+  personen en verwante titels van Pleya Server (#858), de titelgegevens van Pleya Server (#830), kort OK op een film in Verder kijken (#832), de streepjes op Home (#840), leesbare tekst in het lichte
   thema (#842, #846), licentieteksten in de app (#843, #845), de
   filterfouten en de gekozen onderdelen F1, F2, F10 en een deel van F3 onder A-06 (#768, #770, #772, #773, #776, #778), Trakt en
   geblokkeerde titels in Aanvragen (#756 via #766), Verder kijken (#754) en van Android fase 1 tot en
@@ -41,8 +41,8 @@ tegen `origin/main` `fcfac8f51` (merge van #871) en vervangt die van eerder die 
   (`/pleya/v1/*` mag niet achter een poort). De besluiten van 21 december staan in
   [`BESLUITEN.md`](docs/plans/2026-12-21-pleya-afmaken/BESLUITEN.md).
 - **Open PR's.** Het aantal staat op GitHub en niet hier. Zeven zijn voor pakketten. #841 (server) kan door.
-  #833 (server) wacht op de proef op de testserver en op Michels ja op V10. #715 is op verzoek van Michel
-  overgenomen en in bewerking. #802 is ingehaald door #798 en #871; sluiten is aan Michel. De indeling van de
+  #833 (server) wacht op de proef op de testserver en op Michels ja op V10. #715 nemen wij op verzoek van Michel
+  over; op GitHub staat nog de versie van 8 december. #802 is ingehaald door #798 en #871; sluiten is aan Michel. De indeling van de
   oudere is werk voor REG-02.
 
 Niet opnieuw nagelopen in deze stand: de blockers uit de secties van augustus en september
