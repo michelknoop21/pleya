@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -9,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:pleya/focus/focusable_button.dart';
 import 'package:pleya/focus/input_mode_tracker.dart';
 import 'package:pleya/i18n/strings.g.dart';
 import 'package:pleya/screens/settings/add_pleya_server_screen.dart';
@@ -30,7 +32,12 @@ void main() {
 
   final shot = GlobalKey();
 
-  Future<List<String>> pump(WidgetTester tester, {required Size size, bool setupRequired = false}) async {
+  Future<List<String>> pump(
+    WidgetTester tester, {
+    required Size size,
+    bool setupRequired = false,
+    Future<http.Response> Function(String path)? answer,
+  }) async {
     tester.view.physicalSize = size * 2;
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
@@ -48,7 +55,9 @@ void main() {
                 authServiceFactory: () => PleyaServerAuthService(
                   httpClientFactory: () => MockClient((request) async {
                     requests.add(request.url.path);
-                    if (!request.url.path.endsWith('/info')) return http.Response('{}', 401);
+                    if (!request.url.path.endsWith('/info')) {
+                      return await answer?.call(request.url.path) ?? http.Response('{}', 401);
+                    }
                     return http.Response(
                       jsonEncode({
                         'protocol': {'major': 1, 'feature_level': 1, 'profile': 'full'},
@@ -138,6 +147,75 @@ void main() {
     await tester.tap(find.text(t.addServer.pleyaServerCreateOwner));
     await settle(tester);
     expect(requests, contains('/pleya/v1/auth/setup'));
+  });
+
+  testWidgets('signing in is one request until the page is done, also while the server name is read', (tester) async {
+    final login = Completer<void>();
+    final server = Completer<http.Response>();
+    final requests = await pump(
+      tester,
+      size: const Size(390, 844),
+      answer: (path) async {
+        if (!path.endsWith('/auth/login')) return server.future;
+        await login.future;
+        return http.Response(
+          jsonEncode({
+            'access_token': 'at',
+            'refresh_token': 'rt',
+            'token_type': 'bearer',
+            'expires_in_ms': 900000,
+            'user': {'id': 'u1', 'username': 'dad', 'role': 'member'},
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      },
+    );
+    await tester.enterText(find.byType(EditableText), 'http://pleya.invalid:8832');
+    await tester.tap(find.text(t.addServer.pleyaServerFindServer));
+    await settle(tester);
+    await tester.enterText(find.byType(EditableText).at(0), 'dad');
+    await tester.enterText(find.byType(EditableText).at(1), 'secret12');
+    await tester.pump();
+    requests.clear();
+    final signIn = find.ancestor(
+      of: find.text(t.addServer.signIn),
+      matching: find.byWidgetPredicate((w) => w is FilledButton),
+    );
+
+    Future<void> expectBusy(String when) async {
+      expect(
+        find.descendant(of: signIn, matching: find.byType(CircularProgressIndicator)),
+        findsOneWidget,
+        reason: when,
+      );
+      expect(find.byType(CircularProgressIndicator), findsOneWidget, reason: when);
+      expect(tester.widget<FilledButton>(signIn).onPressed, isNull, reason: when);
+      expect(
+        tester.widget<FocusableButton>(find.ancestor(of: signIn, matching: find.byType(FocusableButton))).onPressed,
+        isNull,
+        reason: when,
+      );
+      await tester.tap(signIn, warnIfMissed: false);
+      await settle(tester);
+      expect(requests.where((path) => path.endsWith('/auth/login')), hasLength(1), reason: when);
+    }
+
+    await tester.tap(signIn);
+    await settle(tester);
+    await expectBusy('while signing in');
+
+    login.complete();
+    await settle(tester);
+    expect(requests.last, endsWith('/server'));
+    await expectBusy('while the server name is read');
+    await picture(tester, 'phone-4-bezig');
+
+    // Leaving meanwhile ends it: nothing is stored for a page that is gone.
+    await tester.pumpWidget(const SizedBox.shrink());
+    server.complete(http.Response('{}', 200));
+    await settle(tester);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a television: the remote reaches each button and Select presses it once', (tester) async {
