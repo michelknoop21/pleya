@@ -614,6 +614,7 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
     MediaLibrary library,
     List<LibraryTitle> titles, {
     required void Function(String id) found,
+    required void Function(String id) unanswered,
   }) async {
     final path = '/libraries/${Uri.encodeComponent(library.id)}/items';
     final open = <String, _Sought>{};
@@ -647,11 +648,14 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
       await Future.wait([
         for (final id in some)
           () async {
-            var item = await _rawItem(id);
-            if (item?.kind == PleyaItemKind.season) item = await _rawItem(item!.parentId ?? '');
+            var answer = await _lookUpItem(id);
+            if (answer.item case final item? when item.kind == PleyaItemKind.season) {
+              answer = await _lookUpItem(item.parentId ?? '');
+            }
+            final item = answer.item;
             if (item == null) {
               // Gone, or no answer: that says nothing about the others.
-              beyond.add(id);
+              answer.unanswered ? unanswered(id) : beyond.add(id);
               return;
             }
             seek(id, item.id, (
@@ -757,7 +761,7 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
   static bool _isKnownWireYear(int? year) => year != null && _isWireYear(year);
 
   Future<List<MediaItem>> fetchNewestInLibrary(String libraryId, {required MediaKind kind, required int limit}) async {
-    final page = await _hubPage(PleyaHubId.recentlyAdded, limit: limit, libraryId: libraryId);
+    final page = await _hubPage(PleyaHubId.recentlyAdded, limit: limit, libraryId: libraryId, strict: true);
     return page.items.where((item) => item.kind == kind).toList();
   }
 
@@ -1156,17 +1160,20 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
   /// changes rarely enough between screens that a per-client cache is the right
   /// grain. Metadata edits are PS-7 and will need this invalidated; there is
   /// nothing to invalidate for yet.
-  Future<PleyaItem?> _rawItem(String id) async {
+  Future<PleyaItem?> _rawItem(String id) async => (await _lookUpItem(id)).item;
+
+  /// [_rawItem], which also says whether the server left the question open.
+  Future<({PleyaItem? item, bool unanswered})> _lookUpItem(String id) async {
     final cached = _itemCache[id];
-    if (cached != null) return cached;
-    final json = await _getJson('/items/${Uri.encodeComponent(id)}');
-    if (json == null) return null;
+    if (cached != null) return (item: cached, unanswered: false);
+    final (:json, errorCode: _, :unanswered) = await _getJsonDetailed('/items/${Uri.encodeComponent(id)}');
+    if (json == null) return (item: null, unanswered: unanswered);
     try {
       final item = PleyaItem.fromJson(json);
       _itemCache[id] = item;
-      return item;
+      return (item: item, unanswered: false);
     } on PleyaWireFormatException {
-      return null;
+      return (item: null, unanswered: false);
     }
   }
 }

@@ -644,6 +644,54 @@ void main() {
     expect(result.complete, isFalse);
   });
 
+  test('an episode whose series got no answer is looked for again, one that is gone is not', () async {
+    final fake = PleyaFakeServer()..filtersCapability = true;
+    for (final id in ['tv', 'kids']) {
+      fake.addLibrary(id: id, title: id, kind: 'shows');
+    }
+    fake.addItem(id: 'show-a', kind: 'show', title: 'Series', libraryId: 'tv');
+    fake.addItem(id: 'season-a', kind: 'season', title: 'Season 1', parentId: 'show-a', index: 1);
+    fake.addItem(id: 'a', kind: 'episode', title: 'Film a', parentId: 'season-a', index: 1);
+    fake.addItem(id: 'gone', kind: 'episode', title: 'Film gone', parentId: 'season-gone', index: 1);
+    String? down;
+    final asked = <String>[];
+    await pleya(
+      fake,
+      fails: (url) {
+        final item = url.path.split('/items/').skip(1).firstOrNull;
+        if (item != null) asked.add(item);
+        return down != null && item == down;
+      },
+    ).refreshCapabilities();
+    Future<(List<String>, bool)> search() async {
+      final result = await service.searchAcrossServers('film', hiddenLibraryKeys: {'ps:kids'});
+      return ([for (final item in result.items) item.id], result.complete);
+    }
+
+    for (final id in ['season-a', 'show-a']) {
+      down = id;
+      final (none, complete) = await search();
+      expect((none.length, complete), (0, false), reason: id);
+      expect(asked, contains(id));
+    }
+    expect(asked, contains('season-gone'));
+    down = null;
+    asked.clear();
+    final (seen, _) = await search();
+    expect(seen, ['a']);
+    expect(asked, isNot(contains('season-gone')));
+  });
+
+  test('a library whose next episodes do not come has not answered', () async {
+    final library = (await jellyfin().fetchLibraries()).firstWhere((l) => l.id == 'tv');
+    expect(await jellyfin().fetchContinueWatchingInLibrary(library), isNotEmpty);
+    final failing = jellyfin(
+      before: (url) async =>
+          url.path.endsWith('/NextUp') && url.queryParameters['ParentId'] == 'tv' ? http.Response('busy', 500) : null,
+    );
+    await expectLater(failing.fetchContinueWatchingInLibrary(library), throwsA(anything));
+  });
+
   test('a title that moved to a hidden library goes', () async {
     var moved = false;
     jellyfin(
