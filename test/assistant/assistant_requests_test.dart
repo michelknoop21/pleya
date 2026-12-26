@@ -109,6 +109,9 @@ class _Seerr {
   /// The /discover/movies page; twelve plain films when null.
   List<Map<String, Object?>>? discover;
 
+  /// Decides what media status 6 means: 1.x is Overseerr.
+  String version = '3.0.0';
+
   final posts = <Map<String, dynamic>>[];
   final gets = <Uri>[];
 
@@ -164,6 +167,7 @@ class _Seerr {
         'seasons': ?seasons,
       };
       return switch (path) {
+        '/status' => _json({'version': version}),
         '/auth/me' => _json({'id': 7, 'permissions': permissions}),
         '/search' when request.url.queryParameters['query'] == 'reloaded' => _json({
           'results': [
@@ -1401,6 +1405,53 @@ void main() {
     expect(cards, isEmpty);
     expect(seerr.posts, isEmpty);
     expect(result.actions, isEmpty);
+  });
+
+  test('a blocklisted title is named as such and never proposed', () async {
+    for (final id in ['movie:603', 'tv:1399']) {
+      final seerr = _Seerr()
+        ..movieStatus = SeerrMediaStatus.blocklisted.value
+        ..detailOverride = {
+          'id': int.parse(id.split(':').last),
+          'title': 'x',
+          'name': 'x',
+          'seasons': [
+            {'seasonNumber': 1},
+          ],
+          'mediaInfo': {'status': 6, 'seasons': const [], 'requests': const []},
+        };
+      final (_, model) = await run([
+        _find(id == 'movie:603' ? 'matrix' : 'thrones'),
+        _request({'seerr_id': id}),
+        _say('x'),
+      ], seerr: seerr);
+      if (id == 'movie:603') {
+        final rows = (model.toolResults.first as Map)['titles'] as List;
+        expect((rows.first as Map)['status'], 'blocklisted');
+      }
+      expect(model.toolResults.last, {'error': 'title_blocklisted'}, reason: id);
+      expect(cards, isEmpty);
+      expect(seerr.posts, isEmpty);
+    }
+  });
+
+  test('status 6 of Overseerr is a deleted title and can be proposed, in 4K too', () async {
+    for (final fourK in [false, true]) {
+      final seerr = _Seerr(permissions: SeerrPermission.request | SeerrPermission.request4k)
+        ..version = '1.35.0'
+        ..movieStatus = 6
+        ..movieStatus4k = 6;
+      final (_, model) = await run([
+        _find('matrix'),
+        _request({'seerr_id': 'movie:603', if (fourK) 'quality': '4k'}),
+        _say('x'),
+      ], seerr: seerr);
+      final rows = (model.toolResults.first as Map)['titles'] as List;
+      expect((rows.first as Map)['status'], isNot('blocklisted'));
+      expect(model.toolResults.last, isNot(containsPair('error', anything)), reason: '4K: $fourK');
+      expect(cards, hasLength(1));
+      cards.clear();
+    }
   });
 
   test('already available returns the status, no card', () async {

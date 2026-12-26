@@ -10,6 +10,15 @@
     "authenticationTimeout": "サインインが完了しませんでした。もう一度お試しください。",
     "usingJellyfinInstead": "Jellyfin サーバーをお使いですか？ Jellyfin に接続する",
     "scanQRToSignIn": "このQRコードをスキャンしてサインイン",
+    "plexLinkInstructions": "または ${url} を開いてこのコードを入力：",
+    "preparingCode": "コードを取得中…",
+    "checkingAccount": "アカウントを確認中…",
+    "signingIn": "サインイン中…",
+    "confirmAccountTitle": "${name} としてサインインしますか？",
+    "confirmAccountHint": "このアカウントに心当たりがない場合は「別のアカウント」を選択してください。",
+    "confirmAccountContinue": "続ける",
+    "otherAccount": "別のアカウント",
+    "accountCheckFailed": "アカウントを確認できませんでした。サインインしていません。もう一度お試しください。",
     "waitingForAuth": "認証待ち...\nブラウザでサインインしてください。",
     "useBrowser": "ブラウザを使用",
     "or": "または",
@@ -373,6 +382,14 @@
     "optimizedForStreaming": "ストリーミング最適化",
     "has64bitOffsets": "64ビットオフセット"
   },
+  "detailActions": {
+    "watchlist": "リスト",
+    "trailer": "予告編",
+    "watched": "視聴済み",
+    "download": "保存",
+    "more": "その他",
+    "timeLeft": "残り${time}"
+  },
   "mediaMenu": {
     "watch": "視聴",
     "manage": "管理",
@@ -460,6 +477,18 @@
     "unmuteButton": "ミュート解除",
     "settingsButton": "再生設定",
     "tracksButton": "音声と字幕",
+    "tracksPanel": {
+      "button": "音声、字幕、画質",
+      "size": "サイズ",
+      "sizeExtraSmall": "極小",
+      "sizeSmall": "小",
+      "sizeMedium": "中",
+      "sizeLarge": "大",
+      "sizeExtraLarge": "特大",
+      "delay": "遅延",
+      "originalOnly": "このソースはオリジナル画質でのみ再生されます",
+      "loading": "トラックを読み込み中"
+    },
     "chaptersButton": "チャプター",
     "versionsButton": "動画バージョン",
     "versionQualityButton": "バージョンと画質",
@@ -713,6 +742,12 @@
     "failedToRate": "評価を更新できませんでした"
   },
   "notices": {
+    "serverSilentTitle": "サーバーからまだ応答がありません",
+    "serverSilentWaitingTitle": "サーバーの応答を待っています",
+    "serverSilentFromStartBody": "選択したサーバーからまだ応答がありません。「今すぐ再生」を選ぶと、別のサーバーを使うことがあります。",
+    "serverSilentBody": "前回の続きの位置をまだ確認できていません。「今すぐ再生」を選ぶと、別のデバイスの新しい視聴位置が失われることがあります。",
+    "serverSilentKeepWaiting": "待つ",
+    "serverSilentPlayNow": "今すぐ再生",
     "playbackFileUnavailableTitle": "ファイルが利用できません",
     "playbackFileUnavailableBody": "サーバーが動画ファイルにアクセスできません。ファイルが保存されているドライブやフォルダが接続されているか確認してください。"
   },
@@ -1178,8 +1213,8 @@
     "playbackSpeed": "再生速度",
     "zoom": "ズーム",
     "sleepTimer": "スリープタイマー",
-    "audioSync": "音声同期",
-    "subtitleSync": "字幕同期",
+    "audioSync": "音声の遅延",
+    "subtitleSync": "字幕の遅延",
     "hdr": "HDR",
     "audioOutput": "音声出力",
     "performanceOverlay": "パフォーマンスオーバーレイ",
@@ -1342,6 +1377,7 @@
     "connectedAs": "@${username} として接続済み",
     "disconnectConfirm": "Trakt アカウントを切断しますか?",
     "disconnectConfirmBody": "PleyaはTraktへのイベント送信を停止します。いつでも再接続できます。",
+    "disconnectUnconfirmed": "Pleyaでは切断しましたが、Traktの確認が取れませんでした。必要に応じてTraktの設定からPleyaを削除してください。",
     "scrobble": "リアルタイムのスクロブル",
     "scrobbleDescription": "再生中に再生・一時停止・停止イベントを Trakt に送信します。",
     "watchedSync": "視聴済みステータスを同期",
@@ -1407,7 +1443,7 @@
     "signInFailed": "サインインに失敗しました",
     "quickConnectFailed": "Quick Connectに失敗しました",
     "addPlexTitle": "Plexでサインイン",
-    "pinExpired": "サインイン前にPINの有効期限が切れました。もう一度お試しください。",
+    "pinExpired": "サインイン前にコードの有効期限が切れました。もう一度お試しください。",
     "duplicatePlexAccount": "すでにPlexにサインインしています。アカウントを切り替えるにはサインアウトしてください。",
     "failedToRegisterAccount": "アカウントの登録に失敗しました",
     "enterJellyfinUrlError": "JellyfinサーバーのURLを入力してください",
@@ -1489,6 +1525,7 @@
     "noneReachableTitle": "現在、利用できるソースがありません。",
     "reauthRequiredTitle": "このタイトルにアクセスするには再度サインインしてください。",
     "manageServers": "サーバーを管理",
+    "source": "ソース",
     "sourceLabel": "ソース: ${source}",
     "change": "変更",
     "playbackFailedTitle": "このソースは再生できませんでした。",
@@ -1662,5 +1699,13 @@
     "controls": "操作",
     "diagnostics": "診断",
     "activeProfile": "使用中のプロフィール"
+  },
+  "seerr": {
+    "blocklisted": "ブロック中"
+  },
+  "assistant": {
+    "ends": {
+      "checkLimit": "すべてを確認する前にチェックが上限に達しました。ライブラリの範囲を絞って質問してください。"
+    }
   }
 }

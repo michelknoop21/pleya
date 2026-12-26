@@ -48,6 +48,7 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsSearchJa search = _TranslationsSearchJa._(_root);
 	@override late final _TranslationsHotkeysJa hotkeys = _TranslationsHotkeysJa._(_root);
 	@override late final _TranslationsFileInfoJa fileInfo = _TranslationsFileInfoJa._(_root);
+	@override late final _TranslationsDetailActionsJa detailActions = _TranslationsDetailActionsJa._(_root);
 	@override late final _TranslationsMediaMenuJa mediaMenu = _TranslationsMediaMenuJa._(_root);
 	@override late final _TranslationsRateSheetJa rateSheet = _TranslationsRateSheetJa._(_root);
 	@override late final _TranslationsAccessibilityJa accessibility = _TranslationsAccessibilityJa._(_root);
@@ -95,6 +96,8 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsTvMyPleyaJa tvMyPleya = _TranslationsTvMyPleyaJa._(_root);
 	@override late final _TranslationsTvContextMenuJa tvContextMenu = _TranslationsTvContextMenuJa._(_root);
 	@override late final _TranslationsSettingsStudioJa settingsStudio = _TranslationsSettingsStudioJa._(_root);
+	@override late final _TranslationsSeerrJa seerr = _TranslationsSeerrJa._(_root);
+	@override late final _TranslationsAssistantJa assistant = _TranslationsAssistantJa._(_root);
 }
 
 // Path: app
@@ -121,6 +124,15 @@ class _TranslationsAuthJa extends TranslationsAuthEn {
 	@override String get authenticationTimeout => 'サインインが完了しませんでした。もう一度お試しください。';
 	@override String get usingJellyfinInstead => 'Jellyfin サーバーをお使いですか？ Jellyfin に接続する';
 	@override String get scanQRToSignIn => 'このQRコードをスキャンしてサインイン';
+	@override String plexLinkInstructions({required Object url}) => 'または ${url} を開いてこのコードを入力：';
+	@override String get preparingCode => 'コードを取得中…';
+	@override String get checkingAccount => 'アカウントを確認中…';
+	@override String get signingIn => 'サインイン中…';
+	@override String confirmAccountTitle({required Object name}) => '${name} としてサインインしますか？';
+	@override String get confirmAccountHint => 'このアカウントに心当たりがない場合は「別のアカウント」を選択してください。';
+	@override String get confirmAccountContinue => '続ける';
+	@override String get otherAccount => '別のアカウント';
+	@override String get accountCheckFailed => 'アカウントを確認できませんでした。サインインしていません。もう一度お試しください。';
 	@override String get waitingForAuth => '認証待ち...\nブラウザでサインインしてください。';
 	@override String get useBrowser => 'ブラウザを使用';
 	@override String get or => 'または';
@@ -501,6 +513,21 @@ class _TranslationsFileInfoJa extends TranslationsFileInfoEn {
 	@override String get has64bitOffsets => '64ビットオフセット';
 }
 
+// Path: detailActions
+class _TranslationsDetailActionsJa extends TranslationsDetailActionsEn {
+	_TranslationsDetailActionsJa._(TranslationsJa root) : this._root = root, super.internal(root);
+
+	final TranslationsJa _root; // ignore: unused_field
+
+	// Translations
+	@override String get watchlist => 'リスト';
+	@override String get trailer => '予告編';
+	@override String get watched => '視聴済み';
+	@override String get download => '保存';
+	@override String get more => 'その他';
+	@override String timeLeft({required Object time}) => '残り${time}';
+}
+
 // Path: mediaMenu
 class _TranslationsMediaMenuJa extends TranslationsMediaMenuEn {
 	_TranslationsMediaMenuJa._(TranslationsJa root) : this._root = root, super.internal(root);
@@ -622,6 +649,7 @@ class _TranslationsVideoControlsJa extends TranslationsVideoControlsEn {
 	@override String get unmuteButton => 'ミュート解除';
 	@override String get settingsButton => '再生設定';
 	@override String get tracksButton => '音声と字幕';
+	@override late final _TranslationsVideoControlsTracksPanelJa tracksPanel = _TranslationsVideoControlsTracksPanelJa._(_root);
 	@override String get chaptersButton => 'チャプター';
 	@override String get versionsButton => '動画バージョン';
 	@override String get versionQualityButton => 'バージョンと画質';
@@ -944,6 +972,12 @@ class _TranslationsNoticesJa extends TranslationsNoticesEn {
 	final TranslationsJa _root; // ignore: unused_field
 
 	// Translations
+	@override String get serverSilentTitle => 'サーバーからまだ応答がありません';
+	@override String get serverSilentWaitingTitle => 'サーバーの応答を待っています';
+	@override String get serverSilentFromStartBody => '選択したサーバーからまだ応答がありません。「今すぐ再生」を選ぶと、別のサーバーを使うことがあります。';
+	@override String get serverSilentBody => '前回の続きの位置をまだ確認できていません。「今すぐ再生」を選ぶと、別のデバイスの新しい視聴位置が失われることがあります。';
+	@override String get serverSilentKeepWaiting => '待つ';
+	@override String get serverSilentPlayNow => '今すぐ再生';
 	@override String get playbackFileUnavailableTitle => 'ファイルが利用できません';
 	@override String get playbackFileUnavailableBody => 'サーバーが動画ファイルにアクセスできません。ファイルが保存されているドライブやフォルダが接続されているか確認してください。';
 }
@@ -1409,8 +1443,8 @@ class _TranslationsVideoSettingsJa extends TranslationsVideoSettingsEn {
 	@override String get playbackSpeed => '再生速度';
 	@override String get zoom => 'ズーム';
 	@override String get sleepTimer => 'スリープタイマー';
-	@override String get audioSync => '音声同期';
-	@override String get subtitleSync => '字幕同期';
+	@override String get audioSync => '音声の遅延';
+	@override String get subtitleSync => '字幕の遅延';
 	@override String get hdr => 'HDR';
 	@override String get audioOutput => '音声出力';
 	@override String get performanceOverlay => 'パフォーマンスオーバーレイ';
@@ -1615,6 +1649,7 @@ class _TranslationsTraktJa extends TranslationsTraktEn {
 	@override String connectedAs({required Object username}) => '@${username} として接続済み';
 	@override String get disconnectConfirm => 'Trakt アカウントを切断しますか?';
 	@override String get disconnectConfirmBody => 'PleyaはTraktへのイベント送信を停止します。いつでも再接続できます。';
+	@override String get disconnectUnconfirmed => 'Pleyaでは切断しましたが、Traktの確認が取れませんでした。必要に応じてTraktの設定からPleyaを削除してください。';
 	@override String get scrobble => 'リアルタイムのスクロブル';
 	@override String get scrobbleDescription => '再生中に再生・一時停止・停止イベントを Trakt に送信します。';
 	@override String get watchedSync => '視聴済みステータスを同期';
@@ -1666,7 +1701,7 @@ class _TranslationsAddServerJa extends TranslationsAddServerEn {
 	@override String get signInFailed => 'サインインに失敗しました';
 	@override String get quickConnectFailed => 'Quick Connectに失敗しました';
 	@override String get addPlexTitle => 'Plexでサインイン';
-	@override String get pinExpired => 'サインイン前にPINの有効期限が切れました。もう一度お試しください。';
+	@override String get pinExpired => 'サインイン前にコードの有効期限が切れました。もう一度お試しください。';
 	@override String get duplicatePlexAccount => 'すでにPlexにサインインしています。アカウントを切り替えるにはサインアウトしてください。';
 	@override String get failedToRegisterAccount => 'アカウントの登録に失敗しました';
 	@override String get enterJellyfinUrlError => 'JellyfinサーバーのURLを入力してください';
@@ -1769,6 +1804,7 @@ class _TranslationsSourcePickerJa extends TranslationsSourcePickerEn {
 	@override String get noneReachableTitle => '現在、利用できるソースがありません。';
 	@override String get reauthRequiredTitle => 'このタイトルにアクセスするには再度サインインしてください。';
 	@override String get manageServers => 'サーバーを管理';
+	@override String get source => 'ソース';
 	@override String sourceLabel({required Object source}) => 'ソース: ${source}';
 	@override String get change => '変更';
 	@override String get playbackFailedTitle => 'このソースは再生できませんでした。';
@@ -1924,6 +1960,26 @@ class _TranslationsSettingsStudioJa extends TranslationsSettingsStudioEn {
 	@override String get activeProfile => '使用中のプロフィール';
 }
 
+// Path: seerr
+class _TranslationsSeerrJa extends TranslationsSeerrEn {
+	_TranslationsSeerrJa._(TranslationsJa root) : this._root = root, super.internal(root);
+
+	final TranslationsJa _root; // ignore: unused_field
+
+	// Translations
+	@override String get blocklisted => 'ブロック中';
+}
+
+// Path: assistant
+class _TranslationsAssistantJa extends TranslationsAssistantEn {
+	_TranslationsAssistantJa._(TranslationsJa root) : this._root = root, super.internal(root);
+
+	final TranslationsJa _root; // ignore: unused_field
+
+	// Translations
+	@override late final _TranslationsAssistantEndsJa ends = _TranslationsAssistantEndsJa._(_root);
+}
+
 // Path: search.filters
 class _TranslationsSearchFiltersJa extends TranslationsSearchFiltersEn {
 	_TranslationsSearchFiltersJa._(TranslationsJa root) : this._root = root, super.internal(root);
@@ -1971,6 +2027,25 @@ class _TranslationsHotkeysActionsJa extends TranslationsHotkeysActionsEn {
 	@override String get shaderToggle => 'シェーダー切替';
 	@override String get skipMarker => 'イントロ/クレジットをスキップ';
 	@override String get screenshot => 'スクリーンショットを撮る';
+}
+
+// Path: videoControls.tracksPanel
+class _TranslationsVideoControlsTracksPanelJa extends TranslationsVideoControlsTracksPanelEn {
+	_TranslationsVideoControlsTracksPanelJa._(TranslationsJa root) : this._root = root, super.internal(root);
+
+	final TranslationsJa _root; // ignore: unused_field
+
+	// Translations
+	@override String get button => '音声、字幕、画質';
+	@override String get size => 'サイズ';
+	@override String get sizeExtraSmall => '極小';
+	@override String get sizeSmall => '小';
+	@override String get sizeMedium => '中';
+	@override String get sizeLarge => '大';
+	@override String get sizeExtraLarge => '特大';
+	@override String get delay => '遅延';
+	@override String get originalOnly => 'このソースはオリジナル画質でのみ再生されます';
+	@override String get loading => 'トラックを読み込み中';
 }
 
 // Path: videoControls.pipErrors
@@ -2324,6 +2399,16 @@ class _TranslationsTvMyPleyaSemanticsJa extends TranslationsTvMyPleyaSemanticsEn
 	@override String tileWithCount({required Object title, required Object subtitle, required Object count}) => '${title}. ${subtitle}. ${count}';
 }
 
+// Path: assistant.ends
+class _TranslationsAssistantEndsJa extends TranslationsAssistantEndsEn {
+	_TranslationsAssistantEndsJa._(TranslationsJa root) : this._root = root, super.internal(root);
+
+	final TranslationsJa _root; // ignore: unused_field
+
+	// Translations
+	@override String get checkLimit => 'すべてを確認する前にチェックが上限に達しました。ライブラリの範囲を絞って質問してください。';
+}
+
 // Path: unifiedCatalog.discovery.semantics
 class _TranslationsUnifiedCatalogDiscoverySemanticsJa extends TranslationsUnifiedCatalogDiscoverySemanticsEn {
 	_TranslationsUnifiedCatalogDiscoverySemanticsJa._(TranslationsJa root) : this._root = root, super.internal(root);
@@ -2353,6 +2438,15 @@ extension on TranslationsJa {
 			'auth.authenticationTimeout' => 'サインインが完了しませんでした。もう一度お試しください。',
 			'auth.usingJellyfinInstead' => 'Jellyfin サーバーをお使いですか？ Jellyfin に接続する',
 			'auth.scanQRToSignIn' => 'このQRコードをスキャンしてサインイン',
+			'auth.plexLinkInstructions' => ({required Object url}) => 'または ${url} を開いてこのコードを入力：',
+			'auth.preparingCode' => 'コードを取得中…',
+			'auth.checkingAccount' => 'アカウントを確認中…',
+			'auth.signingIn' => 'サインイン中…',
+			'auth.confirmAccountTitle' => ({required Object name}) => '${name} としてサインインしますか？',
+			'auth.confirmAccountHint' => 'このアカウントに心当たりがない場合は「別のアカウント」を選択してください。',
+			'auth.confirmAccountContinue' => '続ける',
+			'auth.otherAccount' => '別のアカウント',
+			'auth.accountCheckFailed' => 'アカウントを確認できませんでした。サインインしていません。もう一度お試しください。',
 			'auth.waitingForAuth' => '認証待ち...\nブラウザでサインインしてください。',
 			'auth.useBrowser' => 'ブラウザを使用',
 			'auth.or' => 'または',
@@ -2697,6 +2791,12 @@ extension on TranslationsJa {
 			'fileInfo.duration' => '長さ',
 			'fileInfo.optimizedForStreaming' => 'ストリーミング最適化',
 			'fileInfo.has64bitOffsets' => '64ビットオフセット',
+			'detailActions.watchlist' => 'リスト',
+			'detailActions.trailer' => '予告編',
+			'detailActions.watched' => '視聴済み',
+			'detailActions.download' => '保存',
+			'detailActions.more' => 'その他',
+			'detailActions.timeLeft' => ({required Object time}) => '残り${time}',
 			'mediaMenu.watch' => '視聴',
 			'mediaMenu.manage' => '管理',
 			'mediaMenu.moreWaysToWatch' => 'その他の視聴方法',
@@ -2775,6 +2875,16 @@ extension on TranslationsJa {
 			'videoControls.unmuteButton' => 'ミュート解除',
 			'videoControls.settingsButton' => '再生設定',
 			'videoControls.tracksButton' => '音声と字幕',
+			'videoControls.tracksPanel.button' => '音声、字幕、画質',
+			'videoControls.tracksPanel.size' => 'サイズ',
+			'videoControls.tracksPanel.sizeExtraSmall' => '極小',
+			'videoControls.tracksPanel.sizeSmall' => '小',
+			'videoControls.tracksPanel.sizeMedium' => '中',
+			'videoControls.tracksPanel.sizeLarge' => '大',
+			'videoControls.tracksPanel.sizeExtraLarge' => '特大',
+			'videoControls.tracksPanel.delay' => '遅延',
+			'videoControls.tracksPanel.originalOnly' => 'このソースはオリジナル画質でのみ再生されます',
+			'videoControls.tracksPanel.loading' => 'トラックを読み込み中',
 			'videoControls.chaptersButton' => 'チャプター',
 			'videoControls.versionsButton' => '動画バージョン',
 			'videoControls.versionQualityButton' => 'バージョンと画質',
@@ -2832,6 +2942,8 @@ extension on TranslationsJa {
 			'messages.markedAsUnwatchedOffline' => '未視聴にしました（オンライン時に同期）',
 			'messages.autoRemovedWatchedDownload' => ({required Object title}) => '自動削除: ${title}',
 			'messages.removedFromContinueWatching' => '視聴中から削除しました',
+			_ => null,
+		} ?? switch (path) {
 			'messages.errorLoading' => 'エラー',
 			'messages.fileInfoNotAvailable' => 'ファイル情報が利用できません',
 			'messages.errorLoadingFileInfo' => 'ファイル情報の読み込みエラー',
@@ -2857,8 +2969,6 @@ extension on TranslationsJa {
 			'messages.noEpisodesFoundGeneral' => 'エピソードが見つかりません',
 			'messages.episodesLoadFailed' => 'エピソードを読み込めませんでした',
 			'messages.noResultsFound' => '結果が見つかりません',
-			_ => null,
-		} ?? switch (path) {
 			'messages.sleepTimerSet' => ({required Object label}) => 'スリープタイマーを${label}に設定しました',
 			'messages.noItemsAvailable' => 'アイテムがありません',
 			'messages.failedToCreatePlayQueueNoItems' => '再生キューの作成に失敗しました - アイテムがありません',
@@ -3006,6 +3116,12 @@ extension on TranslationsJa {
 			'errors.failedToSwitchProfile' => ({required Object displayName}) => '${displayName}への切替に失敗しました',
 			'errors.failedToDeleteProfile' => ({required Object displayName}) => '${displayName}の削除に失敗しました',
 			'errors.failedToRate' => '評価を更新できませんでした',
+			'notices.serverSilentTitle' => 'サーバーからまだ応答がありません',
+			'notices.serverSilentWaitingTitle' => 'サーバーの応答を待っています',
+			'notices.serverSilentFromStartBody' => '選択したサーバーからまだ応答がありません。「今すぐ再生」を選ぶと、別のサーバーを使うことがあります。',
+			'notices.serverSilentBody' => '前回の続きの位置をまだ確認できていません。「今すぐ再生」を選ぶと、別のデバイスの新しい視聴位置が失われることがあります。',
+			'notices.serverSilentKeepWaiting' => '待つ',
+			'notices.serverSilentPlayNow' => '今すぐ再生',
 			'notices.playbackFileUnavailableTitle' => 'ファイルが利用できません',
 			'notices.playbackFileUnavailableBody' => 'サーバーが動画ファイルにアクセスできません。ファイルが保存されているドライブやフォルダが接続されているか確認してください。',
 			'libraries.title' => 'ライブラリ',
@@ -3340,6 +3456,8 @@ extension on TranslationsJa {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => 'サーバー: ${server} • ${status}',
 			'downloads.syncRuleAvailable' => '利用可能',
 			'downloads.syncRuleOffline' => 'オフライン',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleSignInRequired' => 'サインインが必要',
 			'downloads.syncRuleNotAvailableForProfile' => '現在のプロフィールでは利用できません',
 			'downloads.syncRuleUnknownServer' => '不明なサーバー',
@@ -3371,8 +3489,6 @@ extension on TranslationsJa {
 			'companionRemote.session.serverRunningDescription' => 'ネットワーク上のモバイルデバイスがこのアプリに接続できます',
 			'companionRemote.session.serverStoppedDescription' => 'モバイルデバイスの接続を許可するにはサーバーを起動してください',
 			'companionRemote.session.usePhoneToControl' => 'モバイルデバイスでこのアプリを操作できます',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.session.startServer' => 'サーバーを起動',
 			'companionRemote.session.stopServer' => 'サーバーを停止',
 			'companionRemote.session.minimize' => '最小化',
@@ -3427,8 +3543,8 @@ extension on TranslationsJa {
 			'videoSettings.playbackSpeed' => '再生速度',
 			'videoSettings.zoom' => 'ズーム',
 			'videoSettings.sleepTimer' => 'スリープタイマー',
-			'videoSettings.audioSync' => '音声同期',
-			'videoSettings.subtitleSync' => '字幕同期',
+			'videoSettings.audioSync' => '音声の遅延',
+			'videoSettings.subtitleSync' => '字幕の遅延',
 			'videoSettings.hdr' => 'HDR',
 			'videoSettings.audioOutput' => '音声出力',
 			'videoSettings.performanceOverlay' => 'パフォーマンスオーバーレイ',
@@ -3579,6 +3695,7 @@ extension on TranslationsJa {
 			'trakt.connectedAs' => ({required Object username}) => '@${username} として接続済み',
 			'trakt.disconnectConfirm' => 'Trakt アカウントを切断しますか?',
 			'trakt.disconnectConfirmBody' => 'PleyaはTraktへのイベント送信を停止します。いつでも再接続できます。',
+			'trakt.disconnectUnconfirmed' => 'Pleyaでは切断しましたが、Traktの確認が取れませんでした。必要に応じてTraktの設定からPleyaを削除してください。',
 			'trakt.scrobble' => 'リアルタイムのスクロブル',
 			'trakt.scrobbleDescription' => '再生中に再生・一時停止・停止イベントを Trakt に送信します。',
 			'trakt.watchedSync' => '視聴済みステータスを同期',
@@ -3632,7 +3749,7 @@ extension on TranslationsJa {
 			'addServer.signInFailed' => 'サインインに失敗しました',
 			'addServer.quickConnectFailed' => 'Quick Connectに失敗しました',
 			'addServer.addPlexTitle' => 'Plexでサインイン',
-			'addServer.pinExpired' => 'サインイン前にPINの有効期限が切れました。もう一度お試しください。',
+			'addServer.pinExpired' => 'サインイン前にコードの有効期限が切れました。もう一度お試しください。',
 			'addServer.duplicatePlexAccount' => 'すでにPlexにサインインしています。アカウントを切り替えるにはサインアウトしてください。',
 			'addServer.failedToRegisterAccount' => 'アカウントの登録に失敗しました',
 			'addServer.enterJellyfinUrlError' => 'JellyfinサーバーのURLを入力してください',
@@ -3708,6 +3825,7 @@ extension on TranslationsJa {
 			'sourcePicker.noneReachableTitle' => '現在、利用できるソースがありません。',
 			'sourcePicker.reauthRequiredTitle' => 'このタイトルにアクセスするには再度サインインしてください。',
 			'sourcePicker.manageServers' => 'サーバーを管理',
+			'sourcePicker.source' => 'ソース',
 			'sourcePicker.sourceLabel' => ({required Object source}) => 'ソース: ${source}',
 			'sourcePicker.change' => '変更',
 			'sourcePicker.playbackFailedTitle' => 'このソースは再生できませんでした。',
@@ -3852,9 +3970,13 @@ extension on TranslationsJa {
 			'settingsStudio.addPleyaServer' => 'Pleya Server を追加',
 			'settingsStudio.tvFooterHint' => 'メニュー: 戻る · 選択: 開く・切り替え',
 			'settingsStudio.video' => 'ビデオ',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.controls' => '操作',
 			'settingsStudio.diagnostics' => '診断',
 			'settingsStudio.activeProfile' => '使用中のプロフィール',
+			'seerr.blocklisted' => 'ブロック中',
+			'assistant.ends.checkLimit' => 'すべてを確認する前にチェックが上限に達しました。ライブラリの範囲を絞って質問してください。',
 			_ => null,
 		};
 	}

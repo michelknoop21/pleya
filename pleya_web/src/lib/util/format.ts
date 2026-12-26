@@ -245,14 +245,12 @@ export function cardArtworkId(item: Item, shape: 'poster' | 'wide'): string | nu
 /**
  * Gezien. Een film of aflevering draagt het in `user_state`; een serie of
  * seizoen is gezien als elke aflevering het is. Nul afleveringen is niet
- * gezien: een lege serie zou anders een vinkje krijgen.
+ * gezien: een lege serie zou anders een vinkje krijgen. De server telt gekeken
+ * en totaal in twee queries, dus gekeken kan even boven het totaal liggen.
  */
 export function isWatched(item: Item): boolean {
   if (item.user_state?.watched) return true;
   const total = item.episode_count;
-  return (
-    typeof total === 'number' &&
-    total > 0 &&
-    item.watched_episode_count === total
-  );
+  const watched = item.watched_episode_count;
+  return typeof total === 'number' && total > 0 && typeof watched === 'number' && watched >= total;
 }

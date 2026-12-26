@@ -56,10 +56,14 @@ final List<AssistantTool> _generalTools = [
       final age = await _kidsAge(ctx);
       final client = ctx.userClient(id!)!;
       // Home's hidden libraries stay out, as in the app's own search.
-      final items = filterHiddenLibraryItems([
-        for (final i in await client.searchItems(clipText(query, 100), limit: 10))
-          (i.serverId?.isEmpty ?? true) ? i.copyWith(serverId: id.value) : i,
-      ], await _hiddenLibraryKeys(ctx, id));
+      final text = clipText(query, 100);
+      final (:items, :complete) = await _visibleHits(
+        ctx,
+        id,
+        client,
+        await client.searchItems(text, limit: 10),
+        (client, library) => client.searchItemsInLibrary(library, text, limit: 10),
+      );
       const kinds = {
         MediaKind.movie,
         MediaKind.show,
@@ -86,6 +90,7 @@ final List<AssistantTool> _generalTools = [
               }(),
           ],
           ...gated.note,
+          if (!complete) 'partial': true,
           // Films and series it found are cards to open, not names in prose.
         },
         display: AssistantMediaGrid(

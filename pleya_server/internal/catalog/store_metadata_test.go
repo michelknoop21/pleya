@@ -215,7 +215,7 @@ func TestProviderArtworkFillsOnlyWhereDiskHasNothing(t *testing.T) {
 	}
 
 	file, libraryID, err := store.ProviderArtworkFile(ctx, posterID, "/cache")
-	if err != nil || file.AbsPath != "/cache/artwork/"+posterID.String()+".jpg" || libraryID == id.Nil {
+	if err != nil || file.Source.Path() != "/cache/artwork/"+posterID.String()+".jpg" || libraryID == id.Nil {
 		t.Fatalf("ProviderArtworkFile = %+v %v %v", file, libraryID, err)
 	}
 

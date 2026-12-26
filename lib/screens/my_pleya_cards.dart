@@ -54,32 +54,36 @@ class _ProfileHeader extends StatelessWidget {
         Semantics(
           button: true,
           label: t.screens.switchProfile,
-          child: InkWell(
-            onTap: onSwitchProfile,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(_kMyPleyaInset, 10, _kMyPleyaInset - 4, 14),
-              child: Row(
-                children: [
-                  ProfileAvatar(profile: profile, size: 48),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          profile?.displayName ?? '',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: tk.text, fontSize: 21, fontWeight: FontWeight.w700),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(serversLine, style: TextStyle(color: tk.textMuted, fontSize: 12.5)),
-                      ],
+          child: AutomationNode(
+            id: AutomationIds.profileSwitch,
+            role: 'button',
+            child: InkWell(
+              onTap: onSwitchProfile,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(_kMyPleyaInset, 10, _kMyPleyaInset - 4, 14),
+                child: Row(
+                  children: [
+                    ProfileAvatar(profile: profile, size: 48),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            profile?.displayName ?? '',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: tk.text, fontSize: 21, fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(serversLine, style: TextStyle(color: tk.textMuted, fontSize: 12.5)),
+                        ],
+                      ),
                     ),
-                  ),
-                  Icon(Symbols.chevron_right_rounded, color: tk.text, size: 24),
-                ],
+                    Icon(Symbols.chevron_right_rounded, color: tk.text, size: 24),
+                  ],
+                ),
               ),
             ),
           ),

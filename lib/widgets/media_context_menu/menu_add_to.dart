@@ -230,8 +230,9 @@ extension on MediaContextMenuState {
           showSuccessSnackBar(context, t.collections.removedFromCollection);
           // Trigger refresh of collections tab
           LibraryRefreshNotifier().notifyCollectionsChanged();
-          // Trigger list refresh to remove the item from the view
-          _notifyListRefresh();
+          // Remove the item from the view
+          final onRemoved = widget.onRemovedFromCollection;
+          onRemoved != null ? onRemoved() : _notifyListRefresh();
         } else {
           showErrorSnackBar(context, t.collections.removeFromCollectionFailed);
         }

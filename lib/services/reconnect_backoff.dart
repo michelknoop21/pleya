@@ -18,13 +18,13 @@ class ReconnectBackoff {
   static const firstWait = Duration(seconds: 10);
   static const maxWait = Duration(minutes: 2);
 
-  final Map<String, ({int failures, DateTime retryAt})> _state = {};
+  final Map<String, ({int failures, DateTime retryAt, Duration wait})> _state = {};
 
   /// A full candidate race found no working endpoint for [serverId].
   void failed(String serverId) {
     final failures = (_state[serverId]?.failures ?? 0) + 1;
     final wait = failures < 2 ? Duration.zero : _waitFor(failures);
-    _state[serverId] = (failures: failures, retryAt: _now().add(wait));
+    _state[serverId] = (failures: failures, retryAt: _now().add(wait), wait: wait);
   }
 
   void succeeded(String serverId) => _state.remove(serverId);
@@ -37,7 +37,13 @@ class ReconnectBackoff {
   Duration? remaining(String serverId) {
     final state = _state[serverId];
     if (state == null) return null;
-    final left = state.retryAt.difference(_now());
+    final now = _now();
+    final left = state.retryAt.difference(now);
+    if (left > state.wait) {
+      // The clock went back. Start this wait over instead of adding the jump.
+      _state[serverId] = (failures: state.failures, retryAt: now.add(state.wait), wait: state.wait);
+      return state.wait > Duration.zero ? state.wait : null;
+    }
     return left > Duration.zero ? left : null;
   }
 

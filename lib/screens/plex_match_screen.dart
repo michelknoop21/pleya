@@ -120,7 +120,6 @@ class _PlexMatchScreenState extends State<PlexMatchScreen> with ControllerDispos
     if (!mounted) return;
     setState(() => _applyingGuid = null);
     if (success) {
-      showSuccessSnackBar(context, t.matchScreen.matchApplied);
       Navigator.pop(context, true);
     } else {
       showErrorSnackBar(context, t.matchScreen.matchFailed);

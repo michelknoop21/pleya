@@ -8,7 +8,7 @@ import '../../models/pleya_server/pleya_wire_companion.dart';
 typedef PleyaTicketFetch = Future<PleyaCompanionTicket> Function(String deviceKey);
 
 /// Who a device is on one Pleya Server, proven with a server-signed ticket
-/// (DEC-XXX).
+/// (DEC-207).
 ///
 /// The shared secret of a Pleya Server context only says which Home; anyone
 /// in the household can derive it for any member. Identity comes from here:

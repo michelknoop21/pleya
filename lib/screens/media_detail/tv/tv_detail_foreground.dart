@@ -7,7 +7,9 @@ extension _MediaDetailTvForeground on _MediaDetailScreenState {
     MediaItem metadata, {
     required bool hideSpoilers,
     required double scale,
+    required double textWidth,
   }) {
+    _scheduleDetailAudioTracksLoad(metadata);
     final theme = Theme.of(context);
     final description = _tvDetailDescription(metadata, hideSpoilers: hideSpoilers);
     final foregroundColor = _tvDetailForegroundColor(context);
@@ -21,7 +23,7 @@ extension _MediaDetailTvForeground on _MediaDetailScreenState {
         if (constraints.maxHeight <= 0 || constraints.maxWidth <= 0) return const SizedBox.shrink();
 
         final availableHeight = constraints.maxHeight.isFinite ? constraints.maxHeight : 264.0;
-        final metrics = _tvDetailForegroundBaseMetrics(context, metadata, scale, constraints.maxWidth);
+        final metrics = _tvDetailForegroundBaseMetrics(context, metadata, scale, textWidth);
         final desiredLogoHeight = 220 * scale;
         final minLogoHeight = metrics.minLogoHeight;
         final desiredLogoWidth = 790 * scale;
@@ -37,9 +39,8 @@ extension _MediaDetailTvForeground on _MediaDetailScreenState {
           fontSize: summaryFontSize,
           height: 1.35,
         );
-        // `_buildActionButtons` draws the row at `_tvDetailActionPt` HIG points
-        // (same `TvLayoutConstants.scaleOf` now that `scale` is that value, see
-        // DEC-109), so this reserve agrees with what actually gets drawn.
+        // The height `_buildTvDetailActionRow` draws at, so this reserve agrees
+        // with the row.
         final actionHeight = metrics.actionHeight;
         final actionGap = metrics.actionGap;
         final sourceLineHeight = metrics.sourceLineHeight;
@@ -49,12 +50,12 @@ extension _MediaDetailTvForeground on _MediaDetailScreenState {
         final genres = metadata.genres ?? const <String>[];
         final genreGap = 6 * scale;
         final genreLineHeight = TvHig.caption1Leading * pt;
-        final genreLineCount = _tvDetailGenreLineCount(context, genres, scale, constraints.maxWidth);
+        final genreLineCount = _tvDetailGenreLineCount(context, genres, scale, textWidth);
         final genreBlockHeight = metrics.genreBlockHeight;
         // DEC-109: `TvViewAllAction`'s real rendered height, reserved only for
         // the lines where the synopsis actually truncates. Measured, not
         // guessed, a guessed line-height multiplier and the real render can
-        // only drift apart (see `_unifiedSourceLineHeight` on the same point).
+        // only drift apart.
         final readMoreGap = metrics.summaryGap;
         final readMoreHeight = _tvDetailReadMoreHeight(context, scale);
         var summaryMaxLines = 0;
@@ -64,7 +65,7 @@ extension _MediaDetailTvForeground on _MediaDetailScreenState {
         for (var lines = hasDescription ? 3 : 0; lines >= 0; lines--) {
           final descriptionHeight = lines > 0 ? summaryGap + (summaryLineHeight * lines) : 0.0;
           final overflowsAtLines =
-              lines > 0 && _tvDetailSynopsisOverflows(description!, descriptionStyle, constraints.maxWidth, lines);
+              lines > 0 && _tvDetailSynopsisOverflows(description!, descriptionStyle, textWidth, lines);
           final readMoreReserve = overflowsAtLines ? readMoreGap + readMoreHeight : 0.0;
           final reservedHeight =
               logoMetadataGap +
@@ -108,7 +109,7 @@ extension _MediaDetailTvForeground on _MediaDetailScreenState {
             actionGap +
             actionHeight +
             sourceLineHeight;
-        final logoWidth = desiredLogoWidth < constraints.maxWidth ? desiredLogoWidth : constraints.maxWidth;
+        final logoWidth = desiredLogoWidth < textWidth ? desiredLogoWidth : textWidth;
 
         return ClipRect(
           child: SizedBox(
@@ -142,12 +143,14 @@ extension _MediaDetailTvForeground on _MediaDetailScreenState {
                     ],
                     SizedBox(
                       height: metadataLineHeight,
+                      width: textWidth,
                       child: Align(alignment: .centerLeft, child: _buildTvDetailMetadataLine(context, metadata, scale)),
                     ),
                     if (genres.isNotEmpty) ...[
                       SizedBox(height: genreGap),
                       SizedBox(
                         height: genreLineHeight * genreLineCount,
+                        width: textWidth,
                         child: Align(
                           alignment: .centerLeft,
                           child: Text(
@@ -163,6 +166,7 @@ extension _MediaDetailTvForeground on _MediaDetailScreenState {
                       SizedBox(height: summaryGap),
                       SizedBox(
                         height: summaryLineHeight * summaryMaxLines,
+                        width: textWidth,
                         child: Text(
                           description,
                           maxLines: summaryMaxLines,
@@ -186,8 +190,8 @@ extension _MediaDetailTvForeground on _MediaDetailScreenState {
                       ],
                     ],
                     SizedBox(height: actionGap),
-                    SizedBox(height: actionHeight, child: _buildActionButtons(metadata)),
-                    _buildUnifiedSourceLine(),
+                    SizedBox(height: actionHeight, child: _buildTvDetailActionRow(metadata)),
+                    ..._buildTvDetailTrackLine(metadata),
                     // Live viewer, then the "Watched by …" row (Plex, owned
                     // servers only).
                     NowWatchingLine(ratingKey: _metadata.id, serverId: serverIdOrNull(_metadata.serverId)),
@@ -279,7 +283,8 @@ extension _MediaDetailTvForeground on _MediaDetailScreenState {
 
   Widget _buildTvDetailMetadataLine(BuildContext context, MediaItem metadata, double scale) {
     final lineMetadata = _tvDetailFocusedEpisode ?? metadata;
-    final episodeLabel = formatSeasonEpisodeLabel(lineMetadata.parentIndex, lineMetadata.index);
+    final season = lineMetadata.parentIndex;
+    final episode = lineMetadata.index;
     final qualityLabels = buildMediaQualityLabels(lineMetadata);
     final textStyle = TextStyle(
       color: _tvDetailForegroundColor(context),
@@ -304,7 +309,9 @@ extension _MediaDetailTvForeground on _MediaDetailScreenState {
       children.add(widget);
     }
 
-    if (lineMetadata.isEpisode && episodeLabel != null) addTextPart(episodeLabel);
+    if (lineMetadata.isEpisode && season != null && episode != null) {
+      addTextPart(t.unifiedCatalog.discovery.episodeLabel(season: season, episode: episode));
+    }
     if (lineMetadata.isMovie) {
       addTextPart(t.discover.movie);
     } else if (lineMetadata.isShow) {
@@ -322,7 +329,7 @@ extension _MediaDetailTvForeground on _MediaDetailScreenState {
       addWidgetPart(ratingBadge);
     }
     if (lineMetadata.contentRating != null) addTextPart(formatContentRating(lineMetadata.contentRating!));
-    if (lineMetadata.durationMs != null) addTextPart(formatDurationTextual(lineMetadata.durationMs!));
+    if (lineMetadata.durationMs != null) addTextPart(formatDetailDuration(lineMetadata.durationMs!));
     if (lineMetadata.isEpisode && lineMetadata.originallyAvailableAt != null) {
       addTextPart(formatAbbreviatedDate(lineMetadata.originallyAvailableAt!));
     } else if (lineMetadata.year != null) {

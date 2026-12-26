@@ -25,6 +25,8 @@ import 'package:provider/provider.dart';
 
 import '../../media/ids.dart';
 import '../../media/media_backend.dart';
+import '../../media/media_kind.dart';
+import '../../media/unified/source_availability.dart';
 import '../../media/unified/unified_media_group.dart';
 import '../../media/unified/unified_route_context.dart';
 import '../../navigation/tv/tv_navigation_coordinator.dart';
@@ -34,7 +36,9 @@ import '../../providers/discover_provider.dart';
 import '../../providers/multi_server_provider.dart';
 import '../../providers/offline_mode_provider.dart';
 import '../../services/api_cache.dart';
+import '../../services/settings_service.dart';
 import '../../services/unified_catalog/source_resolver.dart';
+import '../../utils/continue_watching_order.dart' show continueWatchingItemOf;
 import 'tv_media_source_picker_route.dart';
 import 'tv_unified_context_actions.dart';
 import 'tv_unified_context_menu.dart';
@@ -55,6 +59,7 @@ mixin TvDiscoveryActivationMixin<T extends StatefulWidget> on State<T> {
     // details" the way a discovery tile press does.
     UnifiedActivationIntent intent = UnifiedActivationIntent.details,
     bool playDirectly = false,
+    bool forceDetails = false,
     bool restartFromBeginning = false,
     // HERO7: the row this card sits in, so a pop back from the route this
     // opens can put the remote back on it (`TvFocusRestoreTarget.containerId`).
@@ -66,6 +71,7 @@ mixin TvDiscoveryActivationMixin<T extends StatefulWidget> on State<T> {
       group: group,
       intent: intent,
       playDirectly: playDirectly,
+      forceDetails: forceDetails,
       restartFromBeginning: restartFromBeginning,
       restoreTarget: TvFocusRestoreTarget(itemId: group.groupId, containerId: containerId),
       environment: _buildEnvironment(group, onManageServers: onManageServers),
@@ -78,6 +84,41 @@ mixin TvDiscoveryActivationMixin<T extends StatefulWidget> on State<T> {
       onPlaybackReturned: (item) =>
           unawaited(context.read<DiscoverProvider>().updateItem(item.id, serverId: item.serverId)),
     );
+  }
+
+  /// A short Select on a card in Verder kijken, on Home and in the full
+  /// overview.
+  ///
+  /// A film starts at its saved position, on Apple TV and Android TV alike
+  /// (DEC-232). An episode keeps following Episode Action. The page stays one
+  /// long press away, under "More info", and the Continue Watching setting
+  /// "details" still opens it. That one is read here too, so a source picker asks for
+  /// what really follows.
+  ///
+  /// A film with no reachable server keeps the details route, because that
+  /// one opens a copy on this device or says which server is down.
+  Future<void> activateContinueWatchingGroup(
+    UnifiedMediaGroup group, {
+    String? containerId,
+    VoidCallback? onManageServers,
+  }) {
+    final plays =
+        continueWatchingItemOf(group).kind == MediaKind.movie &&
+        SettingsService.instanceOrNull?.read(SettingsService.continueWatchingAction) !=
+            ContinueWatchingAction.details &&
+        group.sources.any((source) => unifiedSourceAvailability(source, _serverHealth()).isUsable);
+    return activateDiscoveryGroup(
+      group,
+      intent: plays ? UnifiedActivationIntent.play : UnifiedActivationIntent.details,
+      playDirectly: plays,
+      containerId: containerId,
+      onManageServers: onManageServers,
+    );
+  }
+
+  UnifiedServerHealth _serverHealth() {
+    final manager = context.read<MultiServerProvider>().serverManager;
+    return unifiedServerHealth(isOnline: manager.isServerOnline, authErrorServerIds: manager.authErrorServerIds);
   }
 
   /// Hoofdstuk 23's "Bron wijzigen" menu action, on the same environment
@@ -101,10 +142,7 @@ mixin TvDiscoveryActivationMixin<T extends StatefulWidget> on State<T> {
   UnifiedActivationEnvironment _buildEnvironment(UnifiedMediaGroup group, {VoidCallback? onManageServers}) {
     final multiServer = context.read<MultiServerProvider>();
     final manager = multiServer.serverManager;
-    final health = unifiedServerHealth(
-      isOnline: manager.isServerOnline,
-      authErrorServerIds: manager.authErrorServerIds,
-    );
+    final health = _serverHealth();
     return buildUnifiedActivationEnvironment(
       group: group,
       health: health,
@@ -133,15 +171,12 @@ mixin TvDiscoveryActivationMixin<T extends StatefulWidget> on State<T> {
   Future<void> openDiscoveryContextMenu(
     UnifiedMediaGroup group, {
     bool isInContinueWatching = false,
+    String? containerId,
     VoidCallback? onChanged,
     TvContextMenuExtraAction? extraAction,
     VoidCallback? onManageServers,
   }) async {
-    final manager = context.read<MultiServerProvider>().serverManager;
-    final health = unifiedServerHealth(
-      isOnline: manager.isServerOnline,
-      authErrorServerIds: manager.authErrorServerIds,
-    );
+    final health = _serverHealth();
     await showTvUnifiedContextMenu(
       context,
       group: group,
@@ -164,7 +199,12 @@ mixin TvDiscoveryActivationMixin<T extends StatefulWidget> on State<T> {
           restartFromBeginning: true,
           onManageServers: onManageServers,
         ),
-        UnifiedNavigationAction.moreInfo => activateDiscoveryGroup(group, onManageServers: onManageServers),
+        UnifiedNavigationAction.moreInfo => activateDiscoveryGroup(
+          group,
+          forceDetails: true,
+          containerId: containerId,
+          onManageServers: onManageServers,
+        ),
         UnifiedNavigationAction.changeSource => _changeSourceFromDiscoveryMenu(group, onManageServers: onManageServers),
       },
     );
@@ -196,6 +236,7 @@ mixin TvDiscoveryActivationMixin<T extends StatefulWidget> on State<T> {
       // other half, so a hidden library on a visible server cannot come back
       // as a picker row.
       hiddenLibraryKeysFor: () => hiddenLibraries.hiddenLibraryKeys,
+      visibleTitles: multiServer.aggregationService.visibleTitlesOf,
       cache: ApiCache.forBackend(MediaBackend.plex),
     );
   }

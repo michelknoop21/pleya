@@ -54,7 +54,7 @@ import 'package:pleya/theme/mono_theme.dart';
 import 'package:pleya/utils/external_ids.dart';
 import 'package:pleya/utils/media_server_http_client.dart';
 import 'package:pleya/utils/platform_detector.dart';
-import 'package:pleya/widgets/tv/tv_catalog_filter_rail.dart';
+import 'package:pleya/widgets/tv/tv_catalog_side_panel.dart';
 import 'package:pleya/widgets/tv/tv_unified_media_grid.dart';
 import 'package:provider/provider.dart';
 
@@ -251,59 +251,86 @@ void main() {
   // row is a dead end, and none of them reaches for the bar by accident.
   // ---------------------------------------------------------------------------
 
-  /// Opens the rail from the first card and walks down to [row].
-  Future<void> openRailAt(WidgetTester tester, String row) async {
+  // F1 (22 December 2026): the controls are the side panel on every route. Its
+  // overview has Sources, Filters and Sort as its first three rows.
+  bool inPanel() =>
+      FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<TvCatalogSidePanel>() != null;
+
+  /// The label of the panel row the remote is on, read off the tree.
+  String? focusedRowLabel() {
+    String? label;
+    void visit(Element element) {
+      if (label != null) return;
+      final widget = element.widget;
+      if (widget is Text && widget.data != null) {
+        label = widget.data;
+        return;
+      }
+      element.visitChildren(visit);
+    }
+
+    FocusManager.instance.primaryFocus?.context?.visitChildElements(visit);
+    return label;
+  }
+
+  Future<FocusNode> openPanelAt(WidgetTester tester, int row) async {
     focusGrid(tester);
     await tester.pumpAndSettle();
     await press(tester, LogicalKeyboardKey.arrowLeft);
     await tester.pumpAndSettle();
-    const order = ['TvCatalogRailSources', 'TvCatalogRailFilters', 'TvCatalogRailSort'];
-    for (var i = 0; i < order.indexOf(row); i++) {
+    for (var i = 0; i < row; i++) {
       await press(tester, LogicalKeyboardKey.arrowDown);
       await tester.pumpAndSettle();
     }
-    expect(focusedLabel(), row);
+    expect(inPanel(), isTrue);
+    if (row < 3) {
+      expect(
+        focusedRowLabel(),
+        [t.unifiedCatalog.rail.sources, t.unifiedCatalog.filters.title, t.unifiedCatalog.sort.title][row],
+        reason: 'DOWN moved to row $row',
+      );
+    }
+    return FocusManager.instance.primaryFocus!;
   }
 
-  testWidgets('RIGHT from every rail row returns to the grid', (tester) async {
+  testWidgets('RIGHT from every panel row returns to the grid', (tester) async {
     await pump(tester, kind: MediaKind.movie);
 
-    for (final row in ['TvCatalogRailSources', 'TvCatalogRailFilters', 'TvCatalogRailSort']) {
-      await openRailAt(tester, row);
+    for (var row = 0; row < 3; row++) {
+      await openPanelAt(tester, row);
       await press(tester, LogicalKeyboardKey.arrowRight);
       await tester.pumpAndSettle();
-      expect(focusedLabel(), startsWith('TvUnifiedCard('), reason: 'RIGHT from $row should return to the grid');
+      expect(focusedLabel(), startsWith('TvUnifiedCard('), reason: 'RIGHT from row $row should return to the grid');
     }
   });
 
-  testWidgets('LEFT from every rail row stays put, the rail is the leftmost content on the page (CAT19)', (
+  testWidgets('LEFT from every panel row stays put, the panel is the leftmost content on the page (CAT19)', (
     tester,
   ) async {
     final harness = await pump(tester, kind: MediaKind.movie);
 
-    for (final row in ['TvCatalogRailSources', 'TvCatalogRailFilters', 'TvCatalogRailSort']) {
-      await openRailAt(tester, row);
+    for (var row = 0; row < 3; row++) {
+      final node = await openPanelAt(tester, row);
 
       await press(tester, LogicalKeyboardKey.arrowLeft);
       await tester.pumpAndSettle();
-      // Until CAT19, LEFT was bound to the same handler as UP, so a second
-      // LEFT reached the bar and a third one walked sideways along it to a
-      // different destination — leaving "All movies" without any visual
-      // announcement. The rail is the leftmost content on the page, so LEFT
-      // out of a row is now a no-op: no bar focus, no closed rail.
-      expect(harness.sidebarFocusCalls, 0, reason: 'LEFT from $row must not reach for the bar');
-      expect(focusedLabel(), row, reason: 'LEFT from $row should leave the focus exactly where it was');
-      expect(find.byKey(tvCatalogFilterRailKey), findsOneWidget, reason: 'LEFT from $row must not close the rail');
+      // CAT19: LEFT out of the controls once walked along the bar to another
+      // destination. It is a no-op: no bar focus, no closed panel.
+      expect(harness.sidebarFocusCalls, 0, reason: 'LEFT from row $row must not reach for the bar');
+      expect(FocusManager.instance.primaryFocus, node, reason: 'LEFT from row $row leaves the focus where it was');
+      expect(find.byType(TvCatalogSidePanel), findsOneWidget, reason: 'LEFT from row $row must not close the panel');
+      await press(tester, LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
     }
   });
 
-  testWidgets('DOWN off the last rail row is an edge, not a wrap', (tester) async {
+  testWidgets('DOWN off the last panel row is an edge, not a wrap', (tester) async {
     await pump(tester, kind: MediaKind.movie);
 
-    // Nothing is filtered, so there is no Wissen row under Sortering.
-    await openRailAt(tester, 'TvCatalogRailSort');
+    final last = await openPanelAt(tester, 8);
     await press(tester, LogicalKeyboardKey.arrowDown);
     await tester.pumpAndSettle();
-    expect(focusedLabel(), 'TvCatalogRailSort');
+    expect(FocusManager.instance.primaryFocus, last);
+    expect(inPanel(), isTrue);
   });
 }

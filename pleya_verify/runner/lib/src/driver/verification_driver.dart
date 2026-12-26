@@ -129,3 +129,13 @@ abstract class VerificationDriver {
   /// bundle, distinct from [logsSince] (the app's own `/v1/logs`).
   List<String> get driverLog;
 }
+
+/// A driver that can say what its app process is doing while the app does
+/// not answer. Optional on purpose: the engine asks only a driver that
+/// implements it, and a target without it (tvOS) simply has no such evidence.
+abstract interface class AppStallDiagnosing {
+  /// A plain-text description of the app process right now, for the evidence
+  /// bundle. Bounded by the driver. The engine treats a throw as "no
+  /// diagnosis" and never as a verdict on the scenario.
+  Future<String> diagnoseAppStall();
+}

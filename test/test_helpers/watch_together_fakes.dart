@@ -43,8 +43,13 @@ class FakeSyncPlayer implements Player {
   @override
   bool audioPassthroughActive = false;
 
+  /// Whether a new position also reaches `streams.position`, as on a real
+  /// player. Off by default: the sync tests drive the playhead through [state].
+  bool reportsPosition = false;
+
   final commandLog = <String>[];
 
+  final _positionController = StreamController<Duration>.broadcast();
   final _playingController = StreamController<bool>.broadcast();
   final _bufferingController = StreamController<bool>.broadcast();
   final _rateController = StreamController<double>.broadcast();
@@ -62,7 +67,7 @@ class FakeSyncPlayer implements Player {
     playing: _playingController.stream,
     completed: const Stream<bool>.empty(),
     buffering: _bufferingController.stream,
-    position: const Stream<Duration>.empty(),
+    position: _positionController.stream,
     duration: _durationController.stream,
     seekable: const Stream<bool>.empty(),
     buffer: const Stream<Duration>.empty(),
@@ -109,7 +114,7 @@ class FakeSyncPlayer implements Player {
   Future<void> seek(Duration position) async {
     commandLog.add('seek:${position.inMilliseconds}');
     _maybeThrow();
-    _state = _state.copyWith(position: position);
+    setPosition(position);
     if (emitRestartOnSeek) _playbackRestartController.add(null);
   }
 
@@ -152,6 +157,7 @@ class FakeSyncPlayer implements Player {
 
   void setPosition(Duration position) {
     _state = _state.copyWith(position: position);
+    if (reportsPosition) _positionController.add(position);
   }
 
   /// Advance the playhead as if [elapsed] of playback happened.
@@ -183,6 +189,7 @@ class FakeSyncPlayer implements Player {
   Future<void> dispose({bool preserveDisplayMode = false}) async {
     if (_disposed) return;
     _disposed = true;
+    await _positionController.close();
     await _playingController.close();
     await _bufferingController.close();
     await _rateController.close();

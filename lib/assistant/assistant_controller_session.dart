@@ -211,6 +211,8 @@ AssistantToolContext _sessionToolContext(BuildContext context, AssistantScreenCo
               hiddenLibraryKeys: () => hidden.hiddenLibraryKeys,
               clientFor: manager.getClient,
             ),
+            visibleTitles: context.read<MultiServerProvider>().aggregationService.visibleTitlesOf,
+            hiddenLibrariesLoaded: hidden.ensureInitialized,
             saveRow: layout?.saveCustomRow,
             participantProfiles: profileConnections == null
                 ? null
@@ -276,6 +278,7 @@ AssistantToolContext _sessionToolContext(BuildContext context, AssistantScreenCo
             seenTraktUnavailable: () => traktSeen?.unavailable ?? false,
             taste: recommendations.taste,
             picks: recommendations.buildRows,
+            libraryFilter: recommendations.libraryFilter,
           ),
     trakt: trakt == null || traktUser == null
         ? null

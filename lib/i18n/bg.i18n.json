@@ -10,6 +10,15 @@
     "authenticationTimeout": "Влизането не беше завършено. Опитайте отново.",
     "usingJellyfinInstead": "Използвате Jellyfin сървър? Свържете се с Jellyfin",
     "scanQRToSignIn": "Сканирайте този QR код, за да влезете",
+    "plexLinkInstructions": "Или отворете ${url} и въведете този код:",
+    "preparingCode": "Получаване на код…",
+    "checkingAccount": "Проверка на акаунта…",
+    "signingIn": "Влизане…",
+    "confirmAccountTitle": "Вход като ${name}?",
+    "confirmAccountHint": "Не разпознавате този акаунт? Изберете „Друг акаунт“.",
+    "confirmAccountContinue": "Продължаване",
+    "otherAccount": "Друг акаунт",
+    "accountCheckFailed": "Акаунтът не можа да бъде проверен. Не сте влезли. Опитайте отново.",
     "waitingForAuth": "Изчакване на удостоверяване...\nВлезте от браузъра си.",
     "useBrowser": "Използвай браузър",
     "or": "или",
@@ -373,6 +382,14 @@
     "optimizedForStreaming": "Оптимизирано за стрийминг",
     "has64bitOffsets": "64-битови отмествания"
   },
+  "detailActions": {
+    "watchlist": "Списък",
+    "trailer": "Трейлър",
+    "watched": "Гледано",
+    "download": "Изтегли",
+    "more": "Още",
+    "timeLeft": "остават ${time}"
+  },
   "mediaMenu": {
     "watch": "Гледай",
     "manage": "Управление",
@@ -460,6 +477,18 @@
     "unmuteButton": "Включи звука",
     "settingsButton": "Настройки на възпроизвеждането",
     "tracksButton": "Аудио и субтитри",
+    "tracksPanel": {
+      "button": "Аудио, субтитри и качество",
+      "size": "Размер",
+      "sizeExtraSmall": "Много малък",
+      "sizeSmall": "Малък",
+      "sizeMedium": "Среден",
+      "sizeLarge": "Голям",
+      "sizeExtraLarge": "Много голям",
+      "delay": "Забавяне",
+      "originalOnly": "Този източник се възпроизвежда само в оригинално качество",
+      "loading": "Зареждане на пистите"
+    },
     "chaptersButton": "Глави",
     "versionsButton": "Видео версии",
     "versionQualityButton": "Версия и качество",
@@ -713,6 +742,12 @@
     "failedToRate": "Оценката не можа да бъде обновена"
   },
   "notices": {
+    "serverSilentTitle": "Сървърът още не отговаря",
+    "serverSilentWaitingTitle": "Изчакване на сървъра",
+    "serverSilentFromStartBody": "Избраният сървър още не отговаря. С „Пусни сега“ Pleya може да използва друг сървър.",
+    "serverSilentBody": "Pleya още не знае докъде сте стигнали. С „Пусни сега“ може да загубите по-нова позиция от друго устройство.",
+    "serverSilentKeepWaiting": "Изчакай още",
+    "serverSilentPlayNow": "Пусни сега",
     "playbackFileUnavailableTitle": "Файлът не е наличен",
     "playbackFileUnavailableBody": "Сървърът не може да достигне видеофайла. Проверете дали дискът или папката, в която се намира, все още са свързани."
   },
@@ -1178,8 +1213,8 @@
     "playbackSpeed": "Скорост на възпроизвеждане",
     "zoom": "Мащаб",
     "sleepTimer": "Таймер за заспиване",
-    "audioSync": "Синхронизация на аудио",
-    "subtitleSync": "Синхронизация на субтитри",
+    "audioSync": "Забавяне на аудиото",
+    "subtitleSync": "Забавяне на субтитрите",
     "hdr": "HDR",
     "audioOutput": "Аудио изход",
     "performanceOverlay": "Оверлей за производителност",
@@ -1342,6 +1377,7 @@
     "connectedAs": "Свързан като @${username}",
     "disconnectConfirm": "Да се прекъсне ли Trakt акаунтът?",
     "disconnectConfirmBody": "Pleya ще спре да изпраща събития към Trakt. Можете да се свържете отново по всяко време.",
+    "disconnectUnconfirmed": "Изключено в Pleya, но Trakt не го потвърди. Ако е нужно, премахнете Pleya от настройките си в Trakt.",
     "scrobble": "Скроблиране в реално време",
     "scrobbleDescription": "Изпращай събития за пускане, пауза и спиране към Trakt по време на възпроизвеждане.",
     "watchedSync": "Синхронизирай статус гледано",
@@ -1407,7 +1443,7 @@
     "signInFailed": "Входът е неуспешен",
     "quickConnectFailed": "Quick Connect е неуспешен",
     "addPlexTitle": "Вход с Plex",
-    "pinExpired": "PIN-ът изтече преди вход. Моля, опитайте отново.",
+    "pinExpired": "Кодът изтече преди вход. Моля, опитайте отново.",
     "duplicatePlexAccount": "Вече сте влезли в Plex. Излезте, за да смените акаунта.",
     "failedToRegisterAccount": "Неуспешна регистрация на акаунт",
     "enterJellyfinUrlError": "Въведете URL адреса на вашия Jellyfin сървър",
@@ -1489,6 +1525,7 @@
     "noneReachableTitle": "В момента няма достъпен източник.",
     "reauthRequiredTitle": "Влезте отново, за да достигнете това заглавие.",
     "manageServers": "Управление на сървърите",
+    "source": "Източник",
     "sourceLabel": "Източник: ${source}",
     "change": "Промяна",
     "playbackFailedTitle": "Този източник не можа да бъде възпроизведен.",
@@ -1662,5 +1699,13 @@
     "controls": "Управление",
     "diagnostics": "Диагностика",
     "activeProfile": "Активен профил"
+  },
+  "seerr": {
+    "blocklisted": "Блокирано"
+  },
+  "assistant": {
+    "ends": {
+      "checkLimit": "Проверката достигна лимита си, преди да обхване всичко. Попитайте за по-малка част от библиотеката."
+    }
   }
 }

@@ -10,6 +10,45 @@ import 'package:pleya/utils/media_server_http_client.dart';
 
 void main() {
   group('PlexAuthService', () {
+    test('a PIN is strong unless the caller asks for the short one', () async {
+      final asked = <http.Request>[];
+      final client = MediaServerHttpClient(
+        client: MockClient((request) async {
+          asked.add(request);
+          return http.Response('{"id":1,"code":"X7Q4"}', 200, headers: {'content-type': 'application/json'});
+        }),
+      );
+      addTearDown(client.close);
+      final auth = PlexAuthService.forTesting(http: client);
+      await auth.createPin();
+      await auth.createPin(strong: false);
+      expect(asked.map((r) => '${r.method} ${r.url}'), [
+        'POST https://plex.tv/api/v2/pins?strong=true',
+        'POST https://plex.tv/api/v2/pins',
+      ]);
+      expect(asked.map((r) => r.headers['X-Plex-Client-Identifier']), everyElement('test-client'));
+      expect(PlexAuthService.getLinkUrl('X7Q4'), 'https://plex.tv/link/?pin=X7Q4');
+      expect(PlexAuthService.getLinkUrl('a&b#c'), 'https://plex.tv/link/?pin=a%26b%23c');
+    });
+
+    test('signOut ends one session, with the token in a header only', () async {
+      late http.Request asked;
+      var status = 204;
+      final client = MediaServerHttpClient(
+        client: MockClient((request) async {
+          asked = request;
+          return http.Response('', status);
+        }),
+      );
+      addTearDown(client.close);
+      final auth = PlexAuthService.forTesting(http: client);
+      await auth.signOut('geheim');
+      expect('${asked.method} ${asked.url}', 'DELETE https://plex.tv/api/v2/users/signout');
+      expect(asked.headers['X-Plex-Token'], 'geheim');
+      status = 401;
+      await expectLater(auth.signOut('geheim'), throwsA(isA<MediaServerHttpException>()));
+    });
+
     test('getUserProfile accepts a text review language without losing audio preferences', () async {
       final client = MediaServerHttpClient(
         client: MockClient(

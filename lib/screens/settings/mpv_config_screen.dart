@@ -86,7 +86,6 @@ class _MpvConfigScreenState extends State<MpvConfigScreen> with SettingsEffectMi
     );
     if (!confirmed) return;
     await _settingsService.deleteMpvPreset(preset.name);
-    if (mounted) showSuccessSnackBar(context, t.mpvConfig.presetDeleted);
   }
 
   @override

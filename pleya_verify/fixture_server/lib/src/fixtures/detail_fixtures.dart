@@ -82,8 +82,8 @@ List<Map<String, dynamic>> _detailCast(PleyaFakeServer server, List<(String, Str
 /// the wire, and the rest of northstars 06 to 10 through
 /// [PleyaFakeServer.verifyDetail].
 ///
-/// The wire has no HDR or Dolby Vision verdict (`pleya_server_mappers.dart`
-/// leaves that to PS-6), so the video label stops at resolution and codec.
+/// This fixture sends no `color_transfer` or `dovi_profile` (specificatie 9.4c),
+/// so the video label stops at resolution and codec.
 void _applyCatalogDetailMovieV1(PleyaFakeServer server) {
   _applyCatalogStudioArtV1(server);
   final films = {for (final film in studioArtFilms) film.slug: server.seededIds['movie/${film.slug}']!};

@@ -240,11 +240,48 @@ def check_validator_bites(document: dict) -> None:
             {"id": "x", "container": "mkv", "duration_ms": 1},
         ),
         (
+            "een pogingskenmerk van minder dan 128 bits",
+            "RefreshRequest",
+            {"refresh_token": "rt_x", "attempt_id": "a" * 21},
+        ),
+        (
+            "een pogingskenmerk buiten het base64url-alfabet",
+            "RefreshRequest",
+            {"refresh_token": "rt_x", "attempt_id": "a" * 21 + "="},
+        ),
+        (
             "een onbekend veld in een gesloten aanvraagbody",
             "WatchStateEvent",
             {"item_id": "x", "session_id": "s", "position_ms": 1,
              "occurred_at": "2026-08-21T20:00:00Z", "explicit_action": "none",
              "stream_session_id": "ss_1"},
+        ),
+        (
+            "G1: een idempotentiesleutel van minder dan 16 tekens",
+            "PrepareOperationRequest",
+            {"capability": "startScan", "params": {}, "idempotency_key": "kort"},
+        ),
+        (
+            "G1: een preview die de agent zelf aanlevert",
+            "PrepareOperationRequest",
+            {"capability": "startScan", "params": {}, "idempotency_key": "a" * 16,
+             "preview": {"summary": "niets aan de hand"}},
+        ),
+        (
+            "G1: een akkoord zonder preview_revision",
+            "ApproveOperationRequest",
+            {"webauthn": None},
+        ),
+        (
+            "G1: een assertie met een onbekend veld",
+            "WebAuthnAssertion",
+            {"id": "x", "rawId": "x", "type": "public-key", "confirm": "yes",
+             "response": {"clientDataJSON": "x", "authenticatorData": "x", "signature": "x"}},
+        ),
+        (
+            "G1: een klasse buiten de vier",
+            "OperationClass",
+            "d",
         ),
         (
             "een verzonnen reden voor playback_started",
@@ -288,8 +325,9 @@ def check_error_domains(document: dict) -> None:
 
     # auth, library, playback, session en storage droegen v1 tot en met PS-9.
     # settings en server kwamen erbij met venster 1 (DEC-110, DEC-111).
-    # job kwam erbij met venster 2 (DEC-138).
-    expected = ["auth", "library", "playback", "session", "settings", "storage", "server", "job", "memory"]
+    # job kwam erbij met venster 2 (DEC-138). operation kwam erbij met het
+    # G1-venster (Roadmap C-05/S16, contractvoorstel hoofdstuk 7).
+    expected = ["auth", "library", "playback", "session", "settings", "storage", "server", "job", "memory", "operation"]
     missing = []
     for domain in expected:
         payload = {"error": {"code": f"{domain}.iets", "message": "x", "retryable": False}}

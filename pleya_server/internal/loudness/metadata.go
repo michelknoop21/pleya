@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/edde746/plezy/pleya_server/internal/mediafile"
 )
 
 // OpusR128ReferenceLufs is het niveau waar Opus' eigen gain-tag tegen is
@@ -43,12 +45,12 @@ type TagReader struct {
 // allowlist, een andere codec, een ontbrekende tag, een tag die niet als
 // Q7.8 signed 16-bit parseert, komt terug als een MeasureError wiens Reason
 // veilig is om als stream_loudness.reject_reason op te slaan.
-func (r *TagReader) ReadOpusR128(ctx context.Context, path string, streamIndex int, codec string) (TagResult, error) {
+func (r *TagReader) ReadOpusR128(ctx context.Context, src mediafile.Source, streamIndex int, codec string) (TagResult, error) {
 	if codec != "opus" {
 		return TagResult{}, &MeasureError{Reason: ReasonCodecNotAllowlisted, Detail: fmt.Errorf("codec %q staat niet op de allowlist", codec)}
 	}
 
-	tags, err := r.readTags(ctx, path, streamIndex)
+	tags, err := r.readTags(ctx, src, streamIndex)
 	if err != nil {
 		return TagResult{}, &MeasureError{Reason: ReasonTagProbeFailed, Detail: err}
 	}
@@ -69,20 +71,28 @@ func (r *TagReader) ReadOpusR128(ctx context.Context, path string, streamIndex i
 	return TagResult{GainDb: float64(q78) / 256.0, ReferenceLufs: OpusR128ReferenceLufs}, nil
 }
 
-func (r *TagReader) readTags(ctx context.Context, path string, streamIndex int) (map[string]string, error) {
+func (r *TagReader) readTags(ctx context.Context, src mediafile.Source, streamIndex int) (map[string]string, error) {
 	ctx, cancel := context.WithTimeout(ctx, r.Timeout)
 	defer cancel()
 
-	cmd := exec.CommandContext(ctx, r.FFprobePath,
-		"-v", "error",
+	input, err := src.Open()
+	if err != nil {
+		return nil, err
+	}
+	defer input.Close()
+
+	args := append([]string{"-v", "error"}, mediafile.FormatArgs(src.Rel)...)
+	args = append(args,
 		// Kaal streamnummer, geen "0:<idx>": dat input:stream-voorvoegsel hoort
 		// bij ffmpeg's -map (meerdere inputs), niet bij ffprobe's
 		// -select_streams (altijd precies één input).
 		"-select_streams", strconv.Itoa(streamIndex),
 		"-show_entries", "stream_tags",
 		"-of", "json",
-		path,
+		mediafile.FirstInput(),
 	)
+	cmd := exec.CommandContext(ctx, r.FFprobePath, args...)
+	mediafile.Input(cmd, input)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr

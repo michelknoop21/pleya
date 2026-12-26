@@ -216,7 +216,7 @@ bool? _parsePlexTranscoderVideoCapability(Object? value) {
 typedef PlexWatcherRow = ({int accountId, String displayName, String? thumbUrl, int viewedAt});
 
 class PlexClient
-    with MediaServerCacheMixin, _PlexLiveTvClientMethods, ServerAuthorityGuard
+    with MediaServerCacheMixin, ServerAuthorityGuard, _PlexLiveTvClientMethods
     implements
         MediaServerClient,
         FreshMediaItemClient,
@@ -252,6 +252,18 @@ class PlexClient
   /// the Plex-specific cache substrate.
   @override
   ApiCache get cache => _cache;
+
+  static final _titleKey = RegExp(r'^/library/metadata/[^/]+$');
+
+  /// A list may be empty, a title may not: without one the stored title stays,
+  /// a download's too, just as after a 404.
+  @override
+  bool isOwnAnswer(String cacheKey, Map<String, dynamic> body) {
+    final container = PlexCacheParser.extractMediaContainer(body);
+    if (container == null) return false;
+    final metadata = container['Metadata'];
+    return !_titleKey.hasMatch(cacheKey) || (metadata is List && metadata.isNotEmpty);
+  }
 
   /// Whether to operate in offline mode (use cache only)
   bool _offlineMode = false;
@@ -1160,6 +1172,11 @@ class PlexClient
       parseCache: (cachedData) => _parseMetadataWithImagesFromCachedResponse(cachedData),
       parseResponse: (response) {
         final container = _getMediaContainer(response);
+        // For a fresh read a page that is not from Plex, a proxy's sign-in say,
+        // is no answer: null would read as "no position".
+        if (!allowCacheFallback && container == null && response.statusCode != 404) {
+          throw StateError('No answer about $ratingKey');
+        }
         final metadataJson = _getFirstMetadataJson(response);
         return metadataJson != null
             ? _tagMetadataWithLibrary(
@@ -1282,7 +1299,10 @@ class PlexClient
         abort: abort,
       );
       final container = _getMediaContainer(response);
-      final metadata = container?['Metadata'];
+      // Not from Plex, a proxy's sign-in say: an error, so the caller's stored
+      // list or its error message shows instead of an empty list.
+      if (container == null) throw StateError('No MediaContainer from $start on for $path');
+      final metadata = container['Metadata'];
       final pageItems = metadata is List ? metadata : const [];
       firstResponse ??= response;
       firstContainer ??= container;
@@ -1300,7 +1320,7 @@ class PlexClient
       statusCode: firstResponse.statusCode,
       data: {
         'MediaContainer': {
-          ...?firstContainer,
+          ...firstContainer,
           'Metadata': allMetadata,
           'size': allMetadata.length,
           'totalSize': allMetadata.length,
@@ -1453,11 +1473,12 @@ class PlexClient
   static const Set<String> _searchResultTypes = {'movie', 'show', 'episode', 'collection'};
 
   /// Get recently added media (filtered to video content only)
-  Future<List<PlexMetadataDto>> _getRecentlyAdded({int limit = 50}) async {
+  Future<List<PlexMetadataDto>> _getRecentlyAdded({int limit = 50, bool strict = false}) async {
     final response = await _getWithFailover(
       '/library/recentlyAdded',
       queryParameters: {'X-Plex-Container-Size': limit, 'includeGuids': 1},
     );
+    if (strict && _getMediaContainer(response) == null) throw StateError('The answer is not a list of the server');
     final allItems = _extractMetadataList(response);
 
     // Filter out music content (artists, albums, tracks)
@@ -1549,7 +1570,9 @@ class PlexClient
 
   /// Page through playable episodes beneath a show or season. Uses
   /// `/grandchildren` rather than `/allLeaves` because the live server returns
-  /// 0 items for `/allLeaves` on a season.
+  /// 0 items for `/allLeaves` on a season. Asks for each episode's own provider
+  /// numbers, which tell two servers' episodes apart ([matchEpisodes]); a server
+  /// that leaves them out is compared on number and air date.
   Future<_LibraryContentResult> _getGrandchildrenPage(
     String ratingKey, {
     int? start,
@@ -1560,7 +1583,7 @@ class PlexClient
     start: start,
     size: size,
     abort: abort,
-    queryParameters: {'includeStreams': 1},
+    queryParameters: {'includeStreams': 1, 'includeGuids': 1},
   );
 
   /// Get extras for a metadata item (trailers, behind-the-scenes, etc.)
@@ -2123,6 +2146,11 @@ class PlexClient
     return [];
   }
 
+  /// Makes a list answer carry each title's provider numbers (`Guid` array),
+  /// so the unified pipeline recognises it on another server without a request
+  /// per title and without leaning on its name (`externalIdsCarriedBy`).
+  static const Map<String, dynamic> _carryGuids = {'includeGuids': 1};
+
   /// Get related hubs for a specific metadata item (collections, similar, "more from" director/actor)
   Future<List<PlexHubDto>> _getRelatedHubs(String ratingKey, {int count = 10}) async {
     try {
@@ -2131,7 +2159,7 @@ class PlexClient
         attemptTimeouts: MediaServerTimeouts.libraryHubAttemptTimeouts,
         call: (timeout, abort) => _getWithFailover(
           '/hubs/metadata/$ratingKey/related',
-          queryParameters: {'count': count},
+          queryParameters: {'count': count, 'includeGuids': 1},
           timeout: timeout,
           abort: abort,
           allowEndpointFailover: false,
@@ -2163,8 +2191,14 @@ class PlexClient
     try {
       final hubSectionID = _librarySectionIdFromString(hubKey);
       final items = await _fetchAllPages(
-        (start, size, abort) =>
-            _fetchPaginatedList(hubKey, start: start, size: size, abort: abort, librarySectionID: hubSectionID),
+        (start, size, abort) => _fetchPaginatedList(
+          hubKey,
+          start: start,
+          size: size,
+          abort: abort,
+          librarySectionID: hubSectionID,
+          queryParameters: _carryGuids,
+        ),
       );
       return items.where(_isVideoMetadata).toList();
     } catch (e, st) {
@@ -2198,6 +2232,7 @@ class PlexClient
         size: rawPageSize,
         abort: abort,
         librarySectionID: hubSectionID,
+        queryParameters: _carryGuids,
       );
       rawTotal = result.totalSize;
       final rawItems = result.items;
@@ -2220,7 +2255,13 @@ class PlexClient
 
   /// Get playlist content by playlist ID, paginated.
   Future<_LibraryContentResult> _getPlaylist(String playlistId, {int? start, int? size, AbortController? abort}) =>
-      _fetchPaginatedList('/playlists/$playlistId/items', start: start, size: size, abort: abort);
+      _fetchPaginatedList(
+        '/playlists/$playlistId/items',
+        start: start,
+        size: size,
+        abort: abort,
+        queryParameters: _carryGuids,
+      );
 
   /// Fetch every page of a playlist's items. For callers that need the full list
   /// (downloads, sync rules, context-menu shuffle).
@@ -2646,6 +2687,7 @@ class PlexClient
     abort: abort,
     librarySectionID: _librarySectionIdFromString(librarySectionID),
     librarySectionTitle: librarySectionTitle,
+    queryParameters: _carryGuids,
   );
 
   /// Fetch every item in a collection (downloads, sync rules, context-menu shuffle).
@@ -3920,48 +3962,17 @@ class PlexClient
   /// that id, so external ids cannot be matched server-side. They are matched
   /// on the client instead, against the `Guid` array that `includeGuids=1`
   /// puts next to each title-search result.
-  @override
-  Future<MediaItem?> findByIdentity(MediaIdentity identity) async {
-    if (!identity.isSearchable) return null;
-
-    final guid = identity.guid;
-    if (guid != null && guid.isNotEmpty) {
-      final response = await _getWithFailover('/library/all', queryParameters: {'guid': guid, 'includeGuids': 1});
-      final matches = _extractMetadataList(response);
-      if (matches.length == 1) return PlexMappers.mediaItem(matches.single);
-      if (matches.length > 1) return null;
-    }
-
-    final title = identity.title;
-    if (title == null || title.isEmpty) return null;
-
-    final typeNumber = switch (identity.kind) {
-      MediaKind.movie => PlexMetadataType.movie,
-      MediaKind.show => PlexMetadataType.show,
-      _ => null,
-    };
-    final response = await _getWithFailover(
-      '/library/all',
-      queryParameters: {'title': title, 'includeGuids': 1, 'X-Plex-Container-Size': 20, 'type': ?typeNumber},
-    );
-
-    return identity.pickMatch(_candidatesWithGuids(response));
-  }
-
-  /// Real multi-match override for hoofdstuk 12.8 of
-  /// docs/tvos-unified-experience.md: every guid match counts (a server can
-  /// genuinely hold more than one physical copy of the same title across
-  /// library sections, or via a duplicate scan), where [findByIdentity]
-  /// declines on more than one as an unresolvable ambiguity for its
-  /// single-answer contract. Same two queries as [findByIdentity]; only which
-  /// results survive differs.
+  ///
+  /// Every guid match counts: a server can genuinely hold more than one
+  /// physical copy of the same title, across library sections or via a
+  /// duplicate scan (hoofdstuk 12.8 of docs/tvos-unified-experience.md).
   @override
   Future<List<MediaItem>> findAllByIdentity(MediaIdentity identity) async {
     if (!identity.isSearchable) return const [];
 
     final guid = identity.guid;
     if (guid != null && guid.isNotEmpty) {
-      final response = await _getWithFailover('/library/all', queryParameters: {'guid': guid, 'includeGuids': 1});
+      final response = await _identitySearch({'guid': guid, 'includeGuids': 1});
       final matches = _extractMetadataList(response);
       if (matches.isNotEmpty) return matches.map(PlexMappers.mediaItem).toList();
     }
@@ -3974,12 +3985,22 @@ class PlexClient
       MediaKind.show => PlexMetadataType.show,
       _ => null,
     };
-    final response = await _getWithFailover(
-      '/library/all',
-      queryParameters: {'title': title, 'includeGuids': 1, 'X-Plex-Container-Size': 20, 'type': ?typeNumber},
-    );
+    final response = await _identitySearch({
+      'title': title,
+      'includeGuids': 1,
+      'X-Plex-Container-Size': 20,
+      'type': ?typeNumber,
+    });
 
     return identity.pickAllMatches(_candidatesWithGuids(response));
+  }
+
+  /// An answer that is not from Plex, a proxy's sign-in say, is not "the title is
+  /// not here": it throws, as [findAllByIdentity] promises for "could not look".
+  Future<MediaServerResponse> _identitySearch(Map<String, dynamic> queryParameters) async {
+    final response = await _getWithFailover('/library/all', queryParameters: queryParameters);
+    if (_getMediaContainer(response) == null) throw StateError('No answer to the search for a title');
+    return response;
   }
 
   /// Pair every result with the external ids from its `Guid` array. The array
@@ -3996,7 +4017,7 @@ class PlexClient
       if (raw is! Map<String, dynamic>) continue;
       final guids = raw['Guid'];
       candidates.add((
-        item: PlexMappers.mediaItemFromJson(raw),
+        item: PlexMappers.mediaItemFromJson(raw, serverId: serverId, serverName: serverName),
         ids: guids is List ? ExternalIds.fromGuids(guids) : const ExternalIds(),
       ));
     }
@@ -4017,22 +4038,13 @@ class PlexClient
   /// list itself does not carry. See `media/recent_show_additions.dart`.
   @override
   Future<List<MediaItem>> fetchRecentlyAddedShows({int limit = 50, Set<String>? hiddenLibraryKeys}) async {
-    try {
-      final additions = await _getRecentlyAdded(limit: _recentAdditionsWindow);
-      return await seriesByLatestAddition(
-        filterHiddenLibraryItems(additions.map(PlexMappers.mediaItem).toList(), hiddenLibraryKeys),
-        fetchSeries: _fetchSeriesCards,
-        serverLabel: 'Plex ${serverId.value}',
-        limit: limit,
-      );
-    } catch (e, st) {
-      appLogger.w(
-        'PlexClient: recently added shows fetch from ${serverId.value} failed (treating as empty)',
-        error: e,
-        stackTrace: st,
-      );
-      return const [];
-    }
+    final additions = await _getRecentlyAdded(limit: _recentAdditionsWindow, strict: true);
+    return seriesByLatestAddition(
+      filterHiddenLibraryItems(additions.map(PlexMappers.mediaItem).toList(), hiddenLibraryKeys),
+      fetchSeries: _fetchSeriesCards,
+      serverLabel: 'Plex ${serverId.value}',
+      limit: limit,
+    );
   }
 
   /// Series cards for [ids] in one `/library/metadata/{k1,k2,...}` read.

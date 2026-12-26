@@ -57,7 +57,12 @@ Future<void> showTvLibraryActionSheet(
   bool canAskBigP = false,
   VoidCallback? onAskBigP,
 }) async {
-  final actions = tvLibraryActionsFor(library, maintenance: maintenance, canAskBigP: canAskBigP && onAskBigP != null);
+  final actions = tvLibraryActionsFor(
+    library,
+    maintenance: maintenance,
+    canAskBigP: canAskBigP && onAskBigP != null,
+    isHidden: isHidden,
+  );
   if (actions.isEmpty) return;
 
   final chosen = await OverlaySheetController.showAdaptive<TvLibraryAction>(

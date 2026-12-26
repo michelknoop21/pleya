@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/edde746/plezy/pleya_server/internal/id"
+	"github.com/edde746/plezy/pleya_server/internal/mediafile"
 	"github.com/edde746/plezy/pleya_server/internal/transcode"
 )
 
@@ -65,7 +66,7 @@ func manager(t *testing.T, max int, idle time.Duration) *transcode.Manager {
 func params(src string, mode transcode.Mode) transcode.Params {
 	return transcode.Params{
 		UserID: id.New(), VersionID: id.New(),
-		Job: transcode.Job{InputPath: src, Mode: mode, AudioCodec: "aac", AudioChannels: 2},
+		Job: transcode.Job{Input: mediafile.Local(src), Mode: mode, AudioCodec: "aac", AudioChannels: 2},
 	}
 }
 
@@ -362,7 +363,7 @@ func TestTextSubtitleBurnRendersPixelsWithSpecialCachePath(t *testing.T) {
 	}
 	t.Cleanup(m.Close)
 	session, err := m.Start(context.Background(), transcode.Params{UserID: id.New(), VersionID: id.New(), Job: transcode.Job{
-		InputPath: input, Mode: transcode.ModeTranscode, SubtitlePath: caption, MaxVideoBitrateKbps: 500, MaxHeight: 180,
+		Input: mediafile.Local(input), Mode: transcode.ModeTranscode, SubtitlePath: caption, MaxVideoBitrateKbps: 500, MaxHeight: 180,
 	}})
 	if err != nil {
 		t.Fatal(err)

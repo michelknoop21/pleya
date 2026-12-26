@@ -34,6 +34,11 @@ class AutomationIds {
   /// The visible retry control for a failed or timed-out auth attempt.
   static const String authRetry = 'auth.retry';
 
+  /// The two answers to "Sign in as …?" on a television. Neither node says
+  /// whose account it is.
+  static const String authConfirm = 'auth.confirm';
+  static const String authOtherAccount = 'auth.other_account';
+
   /// `nav.<NavigationTabId.name>` — derived from the enum itself, not a
   /// second hand-written list that could drift out of sync with it.
   static String navTab(NavigationTabId id) => 'nav.${id.name}';
@@ -78,6 +83,17 @@ class AutomationIds {
   /// One card in [screenLibraryPicker]'s grid. Instanceable by index, the
   /// same convention [libraryGridItem] already uses for its own grid.
   static const String libraryPickerCard = 'library.picker.card';
+
+  /// The quick picker for a library (`LibraryQuickPickerSheet`), opened by a
+  /// long press on `my_pleya.tile[libraries]` on the phone or on the
+  /// Bibliotheken button of the bottom bar. A scenario needs it to tell the sheet apart from the picker
+  /// landing [screenLibraryPicker] underneath (issue #112).
+  static const String sheetLibraryQuickPicker = 'sheet.library_quick_picker';
+
+  /// One library row in [sheetLibraryQuickPicker]. Instanceable by index, in
+  /// the order the sheet lists them. Its state carries `selected`, the same
+  /// value the row draws its check mark from.
+  static const String sheetLibraryQuickPickerRow = 'sheet.library_quick_picker.row';
 
   /// The non-TV `SettingsScreen` (northstar 14). Never mounted alongside the
   /// separate `_buildTvSettings()` branch the same class draws on Apple TV,
@@ -217,15 +233,26 @@ class AutomationIds {
   /// with the ring here, and Menu from the detail rail comes back to it.
   static const String mediaDetailPlay = 'media-detail.play';
 
-  /// The "Bron" card on the iPhone detail of a title with more than one
-  /// source; its state names the server the page is bound to, and a tap opens
-  /// the source picker to switch (unified, DEC-192).
+  /// Where a title with more than one source changes it: the "Bron" row on the
+  /// iPhone detail, "Wijzigen" on TV, iPad and desktop. Its state names the
+  /// server the page is bound to, and a tap opens the source picker to switch
+  /// (unified, DEC-192).
   static const String mediaDetailSource = 'media-detail.source';
+
+  /// Picture, audio, subtitles and source on one line under the actions of the
+  /// TV detail (T2). Its state carries `parts`, how many of those it names.
+  static const String mediaDetailTracks = 'media-detail.tracks';
 
   /// Visible preparation feedback; each concurrent notice has its own instance.
   static const String noticeBusy = 'notice.busy';
 
+  /// The question a start asks when its server stays silent (DEC-233).
+  static const String playbackStartKeepWaiting = 'playback.start.keep_waiting';
+  static const String playbackStartPlayNow = 'playback.start.play_now';
+
   static const String serverStatus = 'server.status';
+  static const String serverStatusSignInAgain = 'server.status.sign-in-again';
+  static const String serverReauthCredentials = 'server.reauth.credentials';
 
   /// The restart button beside [mediaDetailPlay] on the iPhone detail, only
   /// while the item has progress (DEC-140).
@@ -265,6 +292,10 @@ class AutomationIds {
   /// `screen.main` is mounted for the whole session and says nothing about
   /// which destination is on show.
   static const String screenMyPleya = 'screen.my_pleya';
+
+  /// The Companion Remote on the device that controls: finding a receiver, or
+  /// the buttons once connected.
+  static const String screenCompanionRemote = 'screen.companion_remote';
 
   /// One tile on the Mijn Pleya hub. Instanceable, suffixed with the
   /// `TvMyPleyaSection.name` it opens (`my_pleya.tile[watchlist]`) — a name
@@ -579,6 +610,10 @@ class AutomationIds {
   /// kind and its value, selection or on/off, whichever applies.
   static const String playerPanelRow = 'player.panel.row';
 
+  /// The iPhone's delay bar; `state` says for which track and the stored offset.
+  static const String playerSyncBar = 'player.sync_bar';
+  static const String playerSyncBarIncrease = 'player.sync_bar.increase';
+
   /// The tune button in the player bar. On TV it opens [playerPanel] on the
   /// Video tab; RIGHT from play/pause lands on it, which is how a scenario
   /// reaches the panel on a simulator that cannot swipe.
@@ -618,7 +653,21 @@ class AutomationIds {
   /// (`profile.tile[0]`); `state` carries the name and whether it is active.
   static const String profileTile = 'profile.tile';
 
-  /// PIN keypad progress and cursor, without exposing entered digits.
+  /// The phone's Mijn Pleya header, which opens the profile picker.
+  static const String profileSwitch = 'profile.switch';
+
+  /// The menu button of a profile in the management list, suffixed like
+  /// [profileTile], and its entries: `manage`, `delete` and `sign_out`.
+  static const String profileMenu = 'profile.menu';
+  static const String profileMenuAction = 'profile.menu_action';
+
+  /// The page that manages one profile; `state` carries its name.
+  static const String profileDetail = 'profile.detail';
+
+  /// The confirming button of the question before a profile is deleted.
+  static const String profileDeleteConfirm = 'profile.delete_confirm';
+
+  /// PIN entry progress and, on the keypad, its cursor. Never the digits.
   static const String profilePin = 'profile.pin';
 
   /// The mobile bottom navigation bar as a whole (bounds, not per-tab). The
@@ -888,6 +937,7 @@ class AutomationIds {
     sidebarLibraryRow,
     libraryGridItem,
     libraryPickerCard,
+    sheetLibraryQuickPickerRow,
     settingsTile,
     settingsCategory,
     mediaDetailEpisodeListItem,
@@ -978,6 +1028,8 @@ class AutomationIds {
     tvCatalogHeader,
     offlineHomeAction,
     profileTile,
+    profileMenu,
+    profileMenuAction,
     profilePin,
   };
 
@@ -994,6 +1046,8 @@ class AutomationIds {
     {'id': authChoice, 'role': 'button', 'instanceable': true},
     {'id': authPanel, 'role': 'region', 'instanceable': false},
     {'id': authRetry, 'role': 'button', 'instanceable': false},
+    {'id': authConfirm, 'role': 'button', 'instanceable': false},
+    {'id': authOtherAccount, 'role': 'button', 'instanceable': false},
     {'id': screenMain, 'role': 'screen', 'instanceable': false},
     {'id': screenDiscover, 'role': 'screen', 'instanceable': false},
     {'id': screenLibraries, 'role': 'screen', 'instanceable': false},
@@ -1001,6 +1055,8 @@ class AutomationIds {
     {'id': screenLiveTv, 'role': 'screen', 'instanceable': false},
     {'id': screenLibraryPicker, 'role': 'screen', 'instanceable': false},
     {'id': libraryPickerCard, 'role': 'grid.item', 'instanceable': true},
+    {'id': sheetLibraryQuickPicker, 'role': 'sheet', 'instanceable': false},
+    {'id': sheetLibraryQuickPickerRow, 'role': 'list.item', 'instanceable': true},
     {'id': screenSettings, 'role': 'screen', 'instanceable': false},
     {'id': settingsTile, 'role': 'list.item', 'instanceable': true},
     {'id': settingsHeader, 'role': 'region', 'instanceable': false},
@@ -1057,8 +1113,13 @@ class AutomationIds {
     {'id': mediaDetailActivity, 'role': 'text', 'instanceable': false},
     {'id': mediaDetailPlay, 'role': 'button', 'instanceable': false},
     {'id': mediaDetailSource, 'role': 'button', 'instanceable': false},
+    {'id': mediaDetailTracks, 'role': 'text', 'instanceable': false},
     {'id': noticeBusy, 'role': 'status', 'instanceable': true},
+    {'id': playbackStartKeepWaiting, 'role': 'button', 'instanceable': false},
+    {'id': playbackStartPlayNow, 'role': 'button', 'instanceable': false},
     {'id': serverStatus, 'role': 'dialog', 'instanceable': false},
+    {'id': serverStatusSignInAgain, 'role': 'button', 'instanceable': false},
+    {'id': serverReauthCredentials, 'role': 'form', 'instanceable': false},
     {'id': mediaDetailPlayFromStart, 'role': 'button', 'instanceable': false},
     {'id': mediaDetailAction, 'role': 'button', 'instanceable': true},
     {'id': mediaDetailSeasonPoster, 'role': 'grid.item', 'instanceable': true},
@@ -1073,6 +1134,7 @@ class AutomationIds {
     {'id': seerrSearchInbox, 'role': 'button', 'instanceable': false},
     {'id': seerrDiscoverFilter, 'role': 'button', 'instanceable': true},
     {'id': screenMyPleya, 'role': 'screen', 'instanceable': false},
+    {'id': screenCompanionRemote, 'role': 'screen', 'instanceable': false},
     {'id': myPleyaTile, 'role': 'grid.item', 'instanceable': true},
     {'id': myPleyaSection, 'role': 'region', 'instanceable': true},
     {'id': myPleyaSectionContent, 'role': 'region', 'instanceable': true},
@@ -1143,6 +1205,8 @@ class AutomationIds {
     {'id': playerPanelTab, 'role': 'tab', 'instanceable': true},
     {'id': playerPanelRow, 'role': 'list.item', 'instanceable': true},
     {'id': playerSourceChoice, 'role': 'button', 'instanceable': true},
+    {'id': playerSyncBar, 'role': 'region', 'instanceable': false},
+    {'id': playerSyncBarIncrease, 'role': 'button', 'instanceable': false},
     {'id': playerSettingsQuality, 'role': 'button', 'instanceable': false},
     {'id': playerTracksButton, 'role': 'button', 'instanceable': false},
     {'id': playerSettingsButton, 'role': 'button', 'instanceable': false},
@@ -1232,6 +1296,11 @@ class AutomationIds {
     {'id': playerPlayPause, 'role': 'button', 'instanceable': false},
     {'id': offlineHomeAction, 'role': 'button', 'instanceable': true},
     {'id': profileTile, 'role': 'grid.item', 'instanceable': true},
+    {'id': profileSwitch, 'role': 'button', 'instanceable': false},
+    {'id': profileMenu, 'role': 'button', 'instanceable': true},
+    {'id': profileMenuAction, 'role': 'button', 'instanceable': true},
+    {'id': profileDetail, 'role': 'screen', 'instanceable': false},
+    {'id': profileDeleteConfirm, 'role': 'button', 'instanceable': false},
     {'id': profilePin, 'role': 'dialog', 'instanceable': false},
   ];
 }

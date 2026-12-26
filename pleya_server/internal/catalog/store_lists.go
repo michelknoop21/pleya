@@ -84,6 +84,24 @@ func (s *Store) Lists(ctx context.Context, kind ListKind, q ListQuery) (ListPage
 	return page, s.hydrateLists(ctx, kind, q.Viewer, page.Lists)
 }
 
+// ListAccess zegt of viewer de lijst langs de gewone leesroute ziet (dezelfde
+// visibleClause als List en elke schrijfactie) en of hij de eigenaar is. Een
+// lijst buiten zicht is ErrNotFound, net als bij List. Voor de operations-laag
+// van G1: wat een operation over een lijst toont, ziet alleen wie de lijst zelf
+// mag lezen.
+func (s *Store) ListAccess(ctx context.Context, kind ListKind, viewer id.ID, listID id.ID) (owned bool, err error) {
+	var owner id.ID
+	err = s.pool.QueryRow(ctx, fmt.Sprintf(`SELECT l.owner_id FROM %s l WHERE l.id = $2 AND %s`,
+		kind.table(), kind.visibleClause(1)), viewer, listID).Scan(&owner)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, ErrNotFound
+	}
+	if err != nil {
+		return false, fmt.Errorf("zicht op lijst lezen: %w", err)
+	}
+	return owner == viewer, nil
+}
+
 // List geeft één lijst, of ErrNotFound als hij voor deze kijker niet bestaat.
 func (s *Store) List(ctx context.Context, kind ListKind, viewer ListViewer, listID id.ID) (List, error) {
 	list, err := scanList(s.pool.QueryRow(ctx, fmt.Sprintf(`

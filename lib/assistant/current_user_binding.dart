@@ -25,7 +25,9 @@ CurrentUserContext currentUserContextFor(
           MediaBackend.plex => AssistantSelfSource(
             serverId: id,
             backend: MediaBackend.plex,
-            plexOwner: manager.getPlexServer(ServerId(id))?.owned == true,
+            // Owned by the account is not enough: a borrowed row or a
+            // non-admin Home member is not the server's owner, account 1.
+            plexOwner: manager.canManageServerMetadata(ServerId(id)),
             plexTvAccountId: plexTvAccount,
           ),
           MediaBackend.jellyfin => AssistantSelfSource(

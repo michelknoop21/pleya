@@ -11,6 +11,8 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+
+	"github.com/edde746/plezy/pleya_server/internal/mediafile"
 )
 
 // Mode is hoe zwaar de omzetting is.
@@ -39,7 +41,10 @@ type Job struct {
 	MaxVideoBitrateKbps int
 	MaxHeight           int
 	AudioStreamIndex    *int
-	// InputPath is het absolute pad van het mediabestand.
+	// Input is het bronbestand.
+	Input mediafile.Source
+	// InputPath is wat ffmpeg als bron krijgt. De manager vult hier de naam van
+	// de geopende descriptor in; een aanroeper laat hem leeg.
 	InputPath string
 	// OutDir is de map van deze sessie onder de transcodemap.
 	OutDir string
@@ -135,6 +140,7 @@ func BuildArgs(j Job) ([]string, error) {
 		}
 		a = append(a, "-copyts", "-start_at_zero")
 	}
+	a = append(a, mediafile.FormatArgs(j.Input.Rel)...)
 	a = append(a, "-i", j.InputPath)
 	videoMap := "0:v:0"
 	if j.SubtitleBitmap {

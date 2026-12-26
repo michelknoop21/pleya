@@ -387,7 +387,9 @@ class _SeerrRequestFacts extends StatelessWidget {
     null => null,
     SeerrMediaStatus.available => t.seerr.cockpit.inPleyaYes,
     SeerrMediaStatus.partiallyAvailable => t.seerr.cockpit.inPleyaPartly,
-    SeerrMediaStatus.pending || SeerrMediaStatus.processing => t.seerr.cockpit.inPleyaNo,
+    SeerrMediaStatus.pending ||
+    SeerrMediaStatus.processing ||
+    SeerrMediaStatus.blocklisted => t.seerr.cockpit.inPleyaNo,
     SeerrMediaStatus.unknown => null,
   };
 }

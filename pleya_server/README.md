@@ -163,7 +163,7 @@ Wat er nog niet is: `POST /playback/plan` (PS-6), transcode-sessies (PS-8), verz
 afspeellijsten (PS-9C), geschiedenis (PS-9P) en de rest van beheer die nog niet gebouwd is. Die geven een 404, en
 `capabilities` in `/info` zegt hetzelfde: `browse`, `search`, `artwork`, `watch_state`,
 `watch_state_ownership`, `stream_sessions`, `users`, `sessions`, `api_tokens`, `cookie_auth`,
-`cookie_upgrade` en `administration` staan op `true`, en capabilities is leidend. `administration` staat aan sinds S1.6,
+`cookie_upgrade`, `refresh_attempt` en `administration` staan op `true`, en capabilities is leidend. `administration` staat aan sinds S1.6,
 voor het beheeroppervlak van S1.2 tot en met S1.5; `cookie_auth` sinds S1.8.
 
 Drie dingen aan `/stream` verrassen als je ze niet verwacht. Eén bereik per aanvraag levert een
@@ -430,11 +430,52 @@ curl -s -X POST -H "Authorization: Bearer $A" $B/jobs/<job_id>/retry
 `job` is het achtste foutdomein. Na een mislukte probe van een bestand wacht de scanner volgens
 `probe_attempts` steeds langer voor hij het opnieuw probeert (`probeBackoff`).
 
+### Direct scannen bij een nieuw bestand
+
+Naast de periodieke ronde (`PLEYA_SERVER_SCAN_INTERVAL`) bewaakt de server de bibliotheekmappen met
+inotify. Komt er een videobestand bij, of een map met een videobestand erin, dan zet hij een scan van
+die bibliotheek in de wachtrij zodra er een halve minuut lang niets meer geschreven is. Het is
+dezelfde scanjob als de periodieke ronde, dus er loopt nooit een tweede scan van dezelfde bibliotheek
+naast. De melding "Nieuw: titel" volgt op die scan. Een bibliotheek waarvan de periodieke ronde uit
+staat wordt niet bewaakt.
+
+Er is geen bovengrens op het wachten. Een map waarin onafgebroken geschreven wordt (een opname die de
+hele avond groeit) krijgt geen scan van de wachter en wacht op de periodieke ronde. Dat is een keuze:
+de scanner ziet niet of een bestand af is, en een half gekopieerde MKV komt als gewone titel in de
+catalogus, met een melding erbij. Wat daarvan overblijft: een kopie die langer dan een halve minuut
+stilvalt en daarna verdergaat kan nog steeds een scan van een onaf bestand geven, net als de
+periodieke ronde dat altijd al kon als ze midden in een kopie viel. De volgende ronde ziet het
+gewijzigde bestand en leest het opnieuw.
+
+`PLEYA_SERVER_SCAN_WATCH` staat standaard aan; `false` zet het uit. Controleer vóór een uitrol:
+
+- **Het aantal mappen tegen de limiet van de NAS.** inotify kost één watch per map. De kernel begrenst
+  dat per gebruiker met `fs.inotify.max_user_watches`; die limiet is van de NAS en niet van de
+  container. Tel de mappen in alle bibliotheken en laat weg wat de server ook overslaat
+  (`find <mediamap> -type d \( -name '@eaDir' -o -name '#recycle' -o -name '#snapshot' -o -name '.*' \) -prune -o -type d -print | wc -l`),
+  en vergelijk met `cat /proc/sys/fs/inotify/max_user_watches`. Verhogen kan met
+  `sysctl fs.inotify.max_user_watches=...`; op Synology overleeft dat een herstart alleen met een
+  opstarttaak.
+- **Test en productie tellen op.** Draaien twee instances onder dezelfde gebruiker (`PLEYA_UID`) en
+  lezen ze dezelfde mediamappen, dan gebruiken ze samen twee keer zoveel watches uit hetzelfde
+  quotum, naast alles wat die gebruiker verder bewaakt.
+- **Een netwerkshare geeft geen seintjes.** Staat een mediamap op NFS of SMB, dan bewaakt de server
+  haar en hoort hij niets. Dat is niet te zien; daar blijft alleen de periodieke ronde.
+
+De periodieke ronde blijft dus nodig en is het vangnet. Zo ziet de terugval eruit: lukt het bewaken
+niet (limiet bereikt, geen inotify), dan geeft de server al zijn watches vrij, schrijft hij één
+waarschuwing ("direct scannen bij nieuwe bestanden staat uit; de geplande scan blijft werken", met de
+reden) en werkt hij verder op de periodieke ronde. Dat blijft zo tot een herstart, ook als de limiet
+pas later bij een nieuwe map bereikt wordt. Lukt het wel, dan staat bij het opzetten in de log
+hoeveel roots en watches er liggen ("bibliotheekmappen worden bewaakt op nieuwe bestanden"), en bij
+elke ronde van de wachter "scan ingepland" met `reason` "nieuw bestand". Dit is niet op een NAS
+gemeten.
+
 ### Titels met hun bestanden verwijderen
 
 Standaard kan Pleya Server geen bestand wissen: de mediamounts in `compose.yaml` staan op `:ro` en
 dat blijft zo. Wie vanuit de app of de API een film, serie, seizoen of aflevering wil verwijderen
-mét de bestanden op de NAS, zet het zelf aan (DEC-XXX, media verwijderen; specificatie 17h).
+mét de bestanden op de NAS, zet het zelf aan (DEC-212, media verwijderen; specificatie 17h).
 
 1. Leg de schrijfbare mount en de schakelaar samen vast in een eigen bestand naast `compose.yaml`,
    niet in `compose.yaml` zelf (dat staat in git en geeft omgevingsvariabelen één voor één door).
@@ -806,10 +847,15 @@ Zonder sleutel, of als ontsleutelen mislukt, blijft de algemene tekst staan. Of
 de titel ook op het vergrendelde scherm verschijnt, regelt iOS met **Toon
 voorvertoning** (Instellingen, Berichtgeving). De poster komt van deze server met
 een artworktoken dat één afbeelding opent en na hooguit 15 minuten vervalt;
-binnen die tijd weigert de server het zodra de sessie is ingetrokken (DEC-XXX). De server probeert tijdelijke bezorgfouten hoogstens 24 uur opnieuw; een door
+binnen die tijd weigert de server het zodra de sessie is ingetrokken (DEC-202). De server probeert tijdelijke bezorgfouten hoogstens 24 uur opnieuw; een door
 Apple geweigerd of verlopen providertoken telt als tijdelijk en wordt opnieuw
-ondertekend. Apple
-bewaart de alert niet voor een onbereikbaar toestel. Titels die in dezelfde
+ondertekend. De alert gaat
+met hoge prioriteit naar Apple. Apple bewaart hem hooguit een uur voor een
+onbereikbaar toestel (DEC-228 (bewaartijd push) in `docs/DECISIONS.md`); na een
+opt-out of een ingetrokken sessie kan binnen dat uur nog één eerder verstuurde
+melding nakomen, met titel als het toestel de sleutel nog heeft en zonder
+poster. Een melding die later dan een kwartier aankomt toont de titel zonder
+poster. Apple bewaart een alert nooit langer dan de 24 uur van de wachtrij. Titels die in dezelfde
 scanronde binnenkomen, zoals een heel seizoen, worden één melding per toestel.
 Een APNs-token hoort bij één account: meldt een ander account op een gedeelde
 iPad zich met hetzelfde toestel aan, dan vervalt de oude registratie.

@@ -7,8 +7,11 @@ import '../media/media_kind.dart';
 import '../media/media_library.dart';
 import '../media/media_server_client.dart';
 import '../media/unified/identity_evidence.dart';
+import '../media/unified/unified_media_group.dart';
 import '../media/unified/unified_media_source.dart';
+import '../services/unified_catalog/continue_watching_card_ids.dart';
 import '../services/unified_catalog/grouping_service.dart';
+import '../services/unified_catalog/identity_lookup_cache.dart';
 import '../services/unified_catalog/identity_resolver.dart';
 import '../utils/stored_identity_trust.dart';
 import '../utils/app_logger.dart';
@@ -17,10 +20,20 @@ import '../utils/media_server_timeouts.dart';
 import '../utils/global_key_utils.dart';
 import '../utils/search_relevance.dart';
 import 'multi_server_manager.dart';
+import 'recommendations/library_visibility.dart';
+import 'recommendations/title_places.dart';
 
 typedef OnDeckAggregationResult = ({List<MediaItem> items, Set<String> succeededServerIds});
 typedef HubAggregationResult = ({List<MediaHub> hubs, Set<String> succeededServerIds});
-typedef SearchAggregationResult = ({List<MediaItem> items, List<MediaItem> people, Set<String> succeededServerIds});
+
+/// [complete] is false when titles were left out because it is not known whether
+/// they are in a library the profile sees.
+typedef SearchAggregationResult = ({
+  List<MediaItem> items,
+  List<MediaItem> people,
+  Set<String> succeededServerIds,
+  bool complete,
+});
 
 /// Drops items that live in a library the active profile has hidden.
 ///
@@ -58,6 +71,10 @@ class DataAggregationService {
   /// production is `DateTime.now`.
   final DateTime Function() _now;
 
+  /// Handed to the Home projection, so a card stays the same card there when
+  /// this service answers with another server's copy of it.
+  final continueWatchingCardIds = ContinueWatchingCardIds();
+
   /// How old a release may be and still count as "recent uitgebracht" for
   /// the Home hero and the row of the same name (DEC-097, 5 September 2026:
   /// 90 days). One constant, one owner; `FeaturedSelector` deliberately does
@@ -90,28 +107,39 @@ class DataAggregationService {
   /// list. [succeededServerIds] lets callers tell a *failed* fetch apart from a
   /// server that genuinely has no libraries — both contribute nothing, so
   /// conflating them would let a transient failure be cached as "loaded" and
-  /// never retried.
-  Future<({List<MediaLibrary> libraries, Set<String> succeededServerIds})> getMediaLibrariesFromAllServers({
-    Set<String>? serverIds,
-  }) async {
+  /// never retried. [failures] holds the error per server that was asked and
+  /// did not answer; a server that was not online is in neither.
+  Future<({List<MediaLibrary> libraries, Set<String> succeededServerIds, Map<String, Object> failures})>
+  getMediaLibrariesFromAllServers({Set<String>? serverIds}) async {
     final clients = _clientsFor(serverIds);
     if (clients.isEmpty) {
       appLogger.w('No online servers available for fetching libraries (neutral)');
-      return (libraries: const <MediaLibrary>[], succeededServerIds: const <String>{});
+      return (
+        libraries: const <MediaLibrary>[],
+        succeededServerIds: const <String>{},
+        failures: const <String, Object>{},
+      );
     }
     final succeededServerIds = <String>{};
+    final failures = <String, Object>{};
     final futures = clients.entries.map((entry) async {
       try {
         final libraries = await entry.value.fetchLibraries();
         succeededServerIds.add(entry.key);
+        if (libraries.isNotEmpty) _lastLibraries[entry.value] = libraries;
         return libraries;
       } catch (e, stackTrace) {
         appLogger.e('Failed neutral library fetch from ${entry.key}', error: e, stackTrace: stackTrace);
+        failures[entry.key] = e;
         return <MediaLibrary>[];
       }
     });
     final results = await Future.wait(futures);
-    return (libraries: [for (final list in results) ...list], succeededServerIds: succeededServerIds);
+    return (
+      libraries: [for (final list in results) ...list],
+      succeededServerIds: succeededServerIds,
+      failures: failures,
+    );
   }
 
   /// Fetch "On Deck" (Continue Watching) from all servers and merge by recency.
@@ -131,9 +159,19 @@ class DataAggregationService {
 
     final futures = clients.entries.map((entry) async {
       final client = entry.value;
+      final hides = hiddenKeysOf(entry.key, hiddenLibraryKeys ?? const {}).isNotEmpty;
+      // Per server: one that does not list its libraries holds up no other.
+      final visible = _visibleTitles([if (client is LibraryScopedClient) client], hiddenLibraryKeys);
       try {
-        final items = await client.fetchContinueWatching(count: limit);
-        return (serverId: entry.key, items: items);
+        // The whole list where something may drop out, or that would leave a gap.
+        final items = await client.fetchContinueWatching(count: hides ? null : limit);
+        if (!hides) return (serverId: entry.key, items: items);
+        final filter = await visible.timeout(TitlePlaces.patienceWhenEmpty);
+        void late() => onTitlesPlacedLate?.call();
+        final seen = client is LibraryScopedClient
+            ? await _places.listed(client, items, filter, client.fetchContinueWatchingInLibrary, onLate: late)
+            : TitlePlaces.named(client, items, filter);
+        return (serverId: seen.answered ? entry.key : null, items: seen.items);
       } catch (e, st) {
         appLogger.e('Failed on-deck fetch from ${entry.key}', error: e, stackTrace: st);
         return (serverId: null, items: <MediaItem>[]);
@@ -146,15 +184,18 @@ class DataAggregationService {
     };
     final allOnDeck = results.expand((result) => result.items).toList();
 
-    // Filter out items from hidden libraries
-    List<MediaItem> filteredOnDeck = filterHiddenLibraryItems(allOnDeck, hiddenLibraryKeys);
+    // `_places` went by the server that answered; this by what a title says
+    // itself, also when it names another server.
+    var filteredOnDeck = filterHiddenLibraryItems(allOnDeck, hiddenLibraryKeys);
 
     // Sort by most recently viewed, falling back to addedAt for unwatched items.
     // Same key as JellyfinClient's continue-watching merge (MediaItem.recencySortKey)
     // so per-server and cross-server ordering can't drift apart.
     filteredOnDeck.sort(_compareContinueWatchingRecency);
 
-    filteredOnDeck = await _deduplicateContinueWatching(filteredOnDeck);
+    // A few servers' own list is not the row: a card id fixed on it would
+    // compete with the card already on screen once the two are merged.
+    filteredOnDeck = await _deduplicateContinueWatching(filteredOnDeck, isWholeRow: serverIds == null);
 
     // The recency sort above only decides which source represents a title.
     // The order of the list is the Verder kijken order: last watched, new
@@ -167,6 +208,145 @@ class DataAggregationService {
     appLogger.i('Fetched ${items.length} on deck items from all servers');
 
     return (items: items, succeededServerIds: succeededServerIds);
+  }
+
+  /// The library lists on their way, so two rows that load side by side share
+  /// one request. Under the hidden keys as well: a list asked for before a
+  /// choice cannot vouch for it.
+  final Map<(MediaServerClient, String), Future<List<MediaLibrary>>> _listingsUnderway = {};
+
+  /// The last library list each server gave, for when it is slow to repeat it.
+  final Expando<List<MediaLibrary>> _lastLibraries = Expando();
+
+  late final TitlePlaces _places = TitlePlaces(now: _now);
+
+  /// Called when a Continue Watching title was found in a visible library after
+  /// its list had already gone out without it. Asking again then has it.
+  void Function()? onTitlesPlacedLate;
+
+  /// Takes over which libraries titles from a saved Home were in.
+  void rememberPlaces(Iterable<MediaItem> items) => _places.remember(items);
+
+  /// The part of [items], listed by [client], that a profile hiding
+  /// [hiddenLibraryKeys] may see; [inLibrary] asks for the list of one library.
+  Future<VisibleTitles> visibleTitlesOf(
+    MediaServerClient client,
+    List<MediaItem> items,
+    Set<String> hiddenLibraryKeys,
+    AskLibrary inLibrary, {
+    Duration patience = TitlePlaces.patienceWhenEmpty,
+  }) async {
+    if (items.isEmpty || hiddenKeysOf(client.serverId.toString(), hiddenLibraryKeys).isEmpty) {
+      return (items: items, complete: true, answered: true);
+    }
+    final filter = await _visibleTitles([if (client is LibraryScopedClient) client], hiddenLibraryKeys);
+    return _places.visible(client, items, filter, inLibrary, patience: patience);
+  }
+
+  /// The part of [items] that [filter] admits, where [client] does not name a
+  /// title's library in the list and cannot give the list per library either.
+  ///
+  /// Throws when no library answered: that is not an empty list.
+  Future<List<MediaItem>> admittedTitles(
+    MediaServerClient client,
+    List<MediaItem> items,
+    ProfileLibraryFilter filter,
+  ) async {
+    if (client is! LibraryLookupClient) return items.where(filter.admits).toList();
+    final visible = await visibleTitlesOf(client, items, filter.hiddenKeys, (_, _) async => const []);
+    if (!visible.answered) throw StateError('No library of ${client.serverId} answered');
+    return visible.items;
+  }
+
+  /// The filter over the library lists at hand; a server that never gave one
+  /// has all its titles kept out as soon as something there is hidden.
+  ProfileLibraryFilter libraryFilterAtHand(Set<String> hiddenLibraryKeys) => ProfileLibraryFilter(
+    hiddenKeys: hiddenLibraryKeys,
+    listings: {
+      // Also of a server that is away: its list still tells where a title is.
+      for (final serverId in _serverManager.serverIds)
+        if (_serverManager.getClient(ServerId(serverId)) case final client?)
+          if (_lastLibraries[client] case final libraries?) serverId: (libraries: libraries, hiddenKeys: const {}),
+    },
+  );
+
+  /// Whether [item] can stay on a screen that is up when the profile comes to
+  /// hide [hiddenLibraryKeys], until its list has been asked for again.
+  bool mayStay(MediaItem item, Set<String> hiddenLibraryKeys) {
+    final serverId = item.serverId;
+    if (serverId == null || hiddenKeysOf(serverId, hiddenLibraryKeys).isEmpty) return true;
+    final filter = libraryFilterAtHand(hiddenLibraryKeys);
+    if (filter.isInHiddenLibrary(item)) return false;
+    return _serverManager.getClient(ServerId(serverId)) is! LibraryScopedClient || filter.admits(item);
+  }
+
+  Future<List<MediaLibrary>> _listLibraries(MediaServerClient client, Set<String> hidden) async {
+    final keys = (hidden.toList()..sort()).join('\n');
+    final asked = _listingsUnderway[(client, keys)] ??= client.fetchLibraries().whenComplete(() {
+      unawaited(_listingsUnderway.remove((client, keys)));
+    });
+    final last = _lastLibraries[client];
+    try {
+      final libraries = await (last == null ? asked : asked.timeout(TitlePlaces.patience));
+      if (libraries.isNotEmpty) _lastLibraries[client] = libraries;
+      return libraries;
+    } catch (_) {
+      // An older list cannot vouch for a hidden library it does not name.
+      final serverId = client.serverId.toString();
+      final named = {for (final library in last ?? const <MediaLibrary>[]) buildGlobalKey(client.serverId, library.id)};
+      if (last == null || !named.containsAll(hiddenKeysOf(serverId, hidden))) rethrow;
+      return last;
+    }
+  }
+
+  /// The recommendation rows' own test, for the lists here that ask a server
+  /// for its titles as a whole: not every backend says which library those are
+  /// in.
+  Future<ProfileLibraryFilter> _visibleTitles(Iterable<MediaServerClient> clients, Set<String>? hiddenLibraryKeys) {
+    final hidden = hiddenLibraryKeys ?? const <String>{};
+    return ProfileLibraryListings(list: (client) => _listLibraries(client, hidden)).filter(clients, () async => hidden);
+  }
+
+  /// The most libraries of one server a Home row asks one by one.
+  static const int _maxLibrariesAsked = 12;
+
+  /// [client]'s newest titles of [kind]: [whole] for all its libraries at once,
+  /// or, where [visible] could not place those, one request per library the
+  /// profile sees. Both give the [limit] titles added last.
+  ///
+  /// [complete] is false when some libraries did not answer; none at all
+  /// throws, like [whole] does.
+  Future<({List<MediaItem> items, bool complete})> _newest(
+    MediaServerClient client, {
+    required MediaKind kind,
+    required int limit,
+    required Future<ProfileLibraryFilter> visible,
+    required Set<String>? hiddenLibraryKeys,
+    required Future<List<MediaItem>> Function() whole,
+  }) async {
+    final serverId = client.serverId.toString();
+    if (client is! LibraryScopedClient || hiddenKeysOf(serverId, hiddenLibraryKeys ?? const {}).isEmpty) {
+      return (items: await whole(), complete: true);
+    }
+    final libraries = (await visible).librariesToAsk(serverId, kind: kind);
+    if (libraries == null) return (items: await whole(), complete: true);
+    if (libraries.length > _maxLibrariesAsked) {
+      appLogger.w('Newest ${kind.id}: asking $_maxLibrariesAsked of ${libraries.length} libraries on $serverId');
+    }
+    final asked = libraries.take(_maxLibrariesAsked).toList();
+    final answers = await askPerLibrary(asked, (library) async {
+      try {
+        return await client.fetchNewestInLibrary(library.id, kind: kind, limit: limit);
+      } catch (e, st) {
+        appLogger.w('Newest ${kind.id} failed for ${library.globalKey}', error: e, stackTrace: st);
+        return null;
+      }
+    });
+    if (asked.isNotEmpty && answers.every((items) => items == null)) {
+      throw StateError('No library of $serverId answered');
+    }
+    final items = [for (final answer in answers) ...?answer]..sort((a, b) => _lastAdded(b).compareTo(_lastAdded(a)));
+    return (items: items.take(limit).toList(), complete: !answers.contains(null));
   }
 
   /// Newest *released* movies across all servers, for the home hero.
@@ -188,11 +368,19 @@ class DataAggregationService {
       return (items: const <MediaItem>[], succeededServerIds: const <String>{});
     }
 
+    final visible = _visibleTitles(clients.values, hiddenLibraryKeys);
     final futures = clients.entries.map((entry) async {
       try {
         // ponytail: 100 = candidate pool, not the output cap.
-        final items = await entry.value.fetchRecentlyAdded(limit: 100);
-        return (serverId: entry.key, items: items);
+        final newest = await _newest(
+          entry.value,
+          kind: MediaKind.movie,
+          limit: 100,
+          visible: visible,
+          hiddenLibraryKeys: hiddenLibraryKeys,
+          whole: () => entry.value.fetchRecentlyAdded(limit: 100),
+        );
+        return (serverId: newest.complete ? entry.key : null, items: newest.items);
       } catch (e, st) {
         appLogger.e('Failed latest-movies fetch from ${entry.key}', error: e, stackTrace: st);
         return (serverId: null, items: <MediaItem>[]);
@@ -206,8 +394,7 @@ class DataAggregationService {
 
     var candidates = results.expand((result) => result.items).toList();
 
-    // Filter out items from hidden libraries.
-    candidates = filterHiddenLibraryItems(candidates, hiddenLibraryKeys);
+    candidates = candidates.where((await visible).admits).toList();
 
     // Hard films-only: no series, no series fallback.
     candidates = candidates.where((item) => item.kind == MediaKind.movie).toList();
@@ -265,16 +452,24 @@ class DataAggregationService {
     }
 
     final cap = limit ?? 12;
+    final visible = _visibleTitles(clients.values, hiddenLibraryKeys);
     final results = await Future.wait(
       clients.entries.map((entry) async {
         try {
           // Plex and Pleya Server load each series the row shows, so ask for
           // the row plus a margin for duplicates across servers, not fifty.
-          final items = await entry.value.fetchRecentlyAddedShows(
+          final newest = await _newest(
+            entry.value,
+            kind: MediaKind.show,
             limit: cap + _latestShowsMargin,
+            visible: visible,
             hiddenLibraryKeys: hiddenLibraryKeys,
+            whole: () => entry.value.fetchRecentlyAddedShows(
+              limit: cap + _latestShowsMargin,
+              hiddenLibraryKeys: hiddenLibraryKeys,
+            ),
           );
-          return (serverId: entry.key, items: items);
+          return (serverId: newest.complete ? entry.key : null, items: newest.items);
         } catch (e, st) {
           appLogger.e('Failed latest-shows fetch from ${entry.key}', error: e, stackTrace: st);
           return (serverId: null, items: <MediaItem>[]);
@@ -288,14 +483,13 @@ class DataAggregationService {
 
     var candidates = results.expand((result) => result.items).toList();
 
-    candidates = filterHiddenLibraryItems(candidates, hiddenLibraryKeys);
+    candidates = candidates.where((await visible).admits).toList();
 
     // Defensive: a backend that ignores the series-level filter must not leak
     // episodes into a shows row.
     candidates = candidates.where((item) => item.kind == MediaKind.show).toList();
 
-    int lastAdded(MediaItem item) => item.lastContentAddedAt ?? item.addedAt ?? 0;
-    candidates.sort((a, b) => lastAdded(b).compareTo(lastAdded(a)));
+    candidates.sort((a, b) => _lastAdded(b).compareTo(_lastAdded(a)));
 
     final seen = <String>{};
     final deduped = <MediaItem>[];
@@ -309,6 +503,9 @@ class DataAggregationService {
     appLogger.i('Fetched ${items.length} latest shows from all servers');
     return (items: items, succeededServerIds: succeededServerIds);
   }
+
+  /// When something last came in: for a series its newest season or episode.
+  static int _lastAdded(MediaItem item) => item.lastContentAddedAt ?? item.addedAt ?? 0;
 
   /// Series each server resolves beyond the row's cap, for the cards that one
   /// series on two servers merges into one.
@@ -342,7 +539,7 @@ class DataAggregationService {
   /// title+year alone (see `continueWatchingBucketKey`'s doc comment) — that
   /// bucket key only ever decides which items are worth an external-id fetch,
   /// same as before.
-  Future<List<MediaItem>> _deduplicateContinueWatching(List<MediaItem> items) async {
+  Future<List<MediaItem>> _deduplicateContinueWatching(List<MediaItem> items, {bool isWholeRow = true}) async {
     if (items.length < 2) return items.where(isContinueWatchingEligible).toList();
 
     // Even unique title buckets can share a carried ID or exact episode GUID.
@@ -352,11 +549,9 @@ class DataAggregationService {
         item,
         item.serverId == null ? null : _serverManager.getClient(ServerId(item.serverId!)),
       ),
-      fetchExternalIds: (serverId, targetId) async {
+      fetchExternalIds: withinRowBudget((serverId, targetId) async {
         try {
-          final client = _serverManager.getClient(ServerId(serverId));
-          if (client == null) throw StateError('No online client for server $serverId');
-          return await client.fetchExternalIds(targetId);
+          return await fetchExternalIdsForIdentity(_serverManager, serverId, targetId);
         } catch (e, stackTrace) {
           appLogger.d(
             'Failed to resolve Continue Watching identity for $serverId:$targetId',
@@ -365,14 +560,15 @@ class DataAggregationService {
           );
           rethrow;
         }
-      },
+      }, now: _now),
     );
+    final lookupKeys = continueWatchingLookupKeys(items);
     final resolvables = [
-      for (final item in items)
+      for (final (i, item) in items.indexed)
         ResolvableItem(
           item: item,
           scope: continueWatchingScope(item) ?? '',
-          bucketKeyOverride: continueWatchingBucketKey(item),
+          bucketKeyOverride: lookupKeys[i],
           externalIdTarget: _hasOnlineClient(item) ? continueWatchingExternalIdTarget(item) : null,
           // An episode/season row's external ids are fetched from its
           // *series*, so they are narrowed to the exact row before they
@@ -407,13 +603,18 @@ class DataAggregationService {
       evidenceBySourceKey[source.sourceKey] = evidence[i];
       candidates.add(GroupingCandidate(source: source, evidence: evidence[i]));
     }
+    final droppedInto = <UnifiedMediaGroup, List<UnifiedMediaGroup>>{};
     final groups = oneContinueWatchingCardPerSeries(
       groupUnifiedMediaSources(
         candidates,
         allowWeakFallback: false,
       ).where((group) => isContinueWatchingEligible(continueWatchingItemOf(group))).toList(),
       evidenceBySourceKey,
+      droppedInto: droppedInto,
     );
+    // This method returns one source per card; what else belongs to the card
+    // is known only here.
+    if (isWholeRow) withContinueWatchingCardIds(groups, continueWatchingCardIds, droppedInto: droppedInto);
 
     // Keep group order stable, but return the same concrete watch-state holder
     // that passed eligibility. An artwork/first source may be a completed copy
@@ -583,12 +784,22 @@ class DataAggregationService {
     Set<String>? hiddenLibraryKeys,
   }) async {
     if (query.trim().isEmpty) {
-      return (items: const <MediaItem>[], people: const <MediaItem>[], succeededServerIds: const <String>{});
+      return (
+        items: const <MediaItem>[],
+        people: const <MediaItem>[],
+        succeededServerIds: const <String>{},
+        complete: true,
+      );
     }
 
     final clients = _clientsFor(null);
     if (clients.isEmpty) {
-      return (items: const <MediaItem>[], people: const <MediaItem>[], succeededServerIds: const <String>{});
+      return (
+        items: const <MediaItem>[],
+        people: const <MediaItem>[],
+        succeededServerIds: const <String>{},
+        complete: true,
+      );
     }
 
     final resultLimit = limit ?? defaultMediaSearchLimit;
@@ -596,13 +807,41 @@ class DataAggregationService {
 
     final futures = clients.entries.map((entry) async {
       final client = entry.value;
+      final hides = hiddenKeysOf(entry.key, hiddenLibraryKeys ?? const {}).isNotEmpty;
+      final visible = _visibleTitles([if (client is LibraryScopedClient) client], hiddenLibraryKeys);
+      Future<VisibleTitles> search(int limit) async {
+        final items = await client.searchItems(query, limit: limit).timeout(MediaServerTimeouts.searchPerServer);
+        if (!hides || items.isEmpty) return (items: items, complete: true, answered: true);
+        final filter = await visible.timeout(MediaServerTimeouts.searchPerServer);
+        final seen = await _places.visible(
+          client,
+          items,
+          filter,
+          (client, library) => client.searchItemsInLibrary(library, query, limit: limit),
+        );
+        // What is left out took places of a full answer: ask once for more,
+        // unless every library gave a full answer of its own.
+        if (client is LibraryListsClient ||
+            items.length < limit ||
+            seen.items.length == items.length ||
+            limit > fetchLimit)
+          return seen;
+        try {
+          final more = await search(fetchLimit * 5);
+          return more.items.length > seen.items.length ? more : seen;
+        } catch (e) {
+          appLogger.d('Second search on ${entry.key} failed, keeping the first', error: e);
+          return seen;
+        }
+      }
+
       try {
         // Per-server budget. Errors were already contained, but a server that
         // is marked online and simply never answers used to hold up the whole
         // fan-out for the full receive timeout (×2 with endpoint failover) —
         // minutes of skeletons while the healthy servers were long done. A
         // timeout counts as a failure, not as "this server has no matches".
-        final items = await client.searchItems(query, limit: fetchLimit).timeout(MediaServerTimeouts.searchPerServer);
+        final found = await search(fetchLimit);
         // SRCH-2: an optional side capability (like SeasonEpisodePagingClient),
         // so a backend that cannot search people (local folder, Pleya Server,
         // Pleya Share today) simply contributes none rather than failing.
@@ -614,10 +853,15 @@ class DataAggregationService {
               .searchPeople(query, limit: fetchLimit)
               .timeout(MediaServerTimeouts.searchPerServer, onTimeout: () => const <MediaItem>[]);
         }
-        return (serverId: entry.key, items: items, people: people);
+        return (
+          serverId: found.answered ? entry.key : null,
+          items: found.items,
+          people: people,
+          complete: found.complete,
+        );
       } catch (e, st) {
         appLogger.e('Search failed on ${entry.key}', error: e, stackTrace: st);
-        return (serverId: null, items: <MediaItem>[], people: const <MediaItem>[]);
+        return (serverId: null, items: <MediaItem>[], people: const <MediaItem>[], complete: true);
       }
     });
 
@@ -626,9 +870,9 @@ class DataAggregationService {
       for (final entry in perServer)
         if (entry.serverId != null) entry.serverId!,
     };
-    // Visibility before ranking (hoofdstuk 22/31.13). Search was the only
-    // aggregation entry point without this filter: servers were excluded by
-    // _clientsFor, libraries by nobody. Filtering here rather than in a caller
+    // Visibility came before ranking (hoofdstuk 22/31.13): every server's titles
+    // passed `_places` above, and the titles that name a hidden library of
+    // another server go here. Filtering in this method rather than in a caller
     // keeps hidden items from consuming the result budget, and keeps the TV
     // path honest — searchProjection groups what it is handed, and
     // UnifiedMediaGroup.sources asserts it is never a subset.
@@ -641,7 +885,12 @@ class DataAggregationService {
 
     appLogger.i('Found ${result.length} search results across ${succeededServerIds.length} servers');
 
-    return (items: result, people: people, succeededServerIds: succeededServerIds);
+    return (
+      items: result,
+      people: people,
+      succeededServerIds: succeededServerIds,
+      complete: perServer.every((entry) => entry.complete),
+    );
   }
 
   /// Group libraries by server (internal aggregation helper).

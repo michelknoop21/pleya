@@ -4,6 +4,7 @@ import 'package:auto_updater/auto_updater.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:logger/logger.dart';
 import 'package:pleya/utils/media_server_http_client.dart';
+import 'android_update_check.dart';
 import 'base_shared_preferences_service.dart';
 
 /// Service to check for new versions on GitHub
@@ -11,6 +12,8 @@ import 'base_shared_preferences_service.dart';
 ///
 /// On macOS (non-Homebrew) and installed Windows: delegates to Sparkle/WinSparkle
 /// via auto_updater for native update dialogs and in-app installs.
+/// On Android, with ENABLE_ANDROID_UPDATE_CHECK: the version file on pleya.app,
+/// see [AndroidUpdateCheck].
 /// On all other platforms: falls back to GitHub API check + browser link dialog.
 class UpdateService {
   static final Logger _logger = Logger();
@@ -29,8 +32,9 @@ class UpdateService {
 
   /// Check if update checking is enabled via build flag
   static bool get isUpdateCheckEnabled {
-    return const bool.fromEnvironment('ENABLE_UPDATE_CHECK', defaultValue: false) &&
-        (_githubRepo.isNotEmpty || _feedUrl.isNotEmpty);
+    return AndroidUpdateCheck.isEnabled ||
+        const bool.fromEnvironment('ENABLE_UPDATE_CHECK', defaultValue: false) &&
+            (_githubRepo.isNotEmpty || _feedUrl.isNotEmpty);
   }
 
   /// Whether the native auto_updater (Sparkle/WinSparkle) should be used.
@@ -138,7 +142,10 @@ class UpdateService {
 
   /// Internal method that performs the actual update check
   /// [respectCooldown] - if true, checks cooldown and updates last check time
-  static Future<Map<String, dynamic>?> _performUpdateCheck({required bool respectCooldown}) async {
+  static Future<Map<String, dynamic>?> _performUpdateCheck({
+    required bool respectCooldown,
+    bool throwOnFailure = false,
+  }) async {
     if (!isUpdateCheckEnabled) {
       return null;
     }
@@ -146,6 +153,16 @@ class UpdateService {
     // Check cooldown if requested
     if (respectCooldown && !await shouldCheckForUpdates()) {
       return null;
+    }
+
+    if (AndroidUpdateCheck.isEnabled) {
+      try {
+        return await _checkAndroid(atStartup: respectCooldown);
+      } catch (e) {
+        _logger.w('Android update check gave no answer: $e');
+        if (throwOnFailure) rethrow;
+        return null;
+      }
     }
 
     try {
@@ -205,10 +222,37 @@ class UpdateService {
     return null;
   }
 
-  /// Check for updates on GitHub (manual check, ignores cooldown)
-  /// Returns a map with update info, or null if no update or error
-  static Future<Map<String, dynamic>?> checkForUpdates() {
-    return _performUpdateCheck(respectCooldown: false);
+  /// Compares on version code: two builds can share a version name.
+  /// Both numbers are shown, for the same reason, and the text with the code
+  /// is also what [skipVersion] remembers, so a skip covers one build only.
+  static Future<Map<String, dynamic>?> _checkAndroid({required bool atStartup}) async {
+    final packageInfo = await PackageInfo.fromPlatform();
+    final currentCode = int.parse(packageInfo.buildNumber);
+    final release = await AndroidUpdateCheck.fetch();
+    if (atStartup) await _updateLastCheckTime();
+    if (release.versionCode <= currentCode) return null;
+
+    final latest = '${release.versionName} (${release.versionCode})';
+    if (atStartup && await getSkippedVersion() == latest) return null;
+
+    final page = AndroidUpdateCheck.installPage;
+    return {
+      'hasUpdate': true,
+      'currentVersion': '${packageInfo.version} ($currentCode)',
+      'latestVersion': latest,
+      'releaseUrl': '$page',
+      'downloadAddress': '${page.host}${page.path}',
+      'publishedAt': release.published.toIso8601String(),
+    };
+  }
+
+  /// Check for updates (manual check, ignores cooldown)
+  /// Returns a map with update info, or null if no update or error.
+  ///
+  /// [throwOnFailure] is Android only: someone who asked gets to hear that the
+  /// check failed, instead of that this is the latest version.
+  static Future<Map<String, dynamic>?> checkForUpdates({bool throwOnFailure = false}) {
+    return _performUpdateCheck(respectCooldown: false, throwOnFailure: throwOnFailure);
   }
 
   /// Check for updates on startup (respects cooldown and skipped versions)

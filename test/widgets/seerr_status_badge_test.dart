@@ -44,7 +44,7 @@ void main() {
     await tester.pump();
   }
 
-  for (final status in [SeerrMediaStatus.available, SeerrMediaStatus.partiallyAvailable, SeerrMediaStatus.pending]) {
+  for (final status in SeerrMediaStatus.values.where((s) => s != SeerrMediaStatus.unknown)) {
     testWidgets('the ${status.name} badge stays inside the poster', (tester) async {
       await pumpCard(tester, status);
 
@@ -65,6 +65,11 @@ void main() {
 
     expect(badge.right, lessThanOrEqualTo(card.right));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a blocklisted title says so on its poster', (tester) async {
+    await pumpCard(tester, SeerrMediaStatus.blocklisted);
+    expect(find.text(t.seerr.blocklisted), findsOneWidget);
   });
 
   testWidgets('an unknown status draws no badge at all', (tester) async {

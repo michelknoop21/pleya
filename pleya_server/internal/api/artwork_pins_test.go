@@ -159,7 +159,7 @@ func TestArtworkPinsDuurzameKeuzeCacheherstelEnBronverlies(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(recovered.AbsPath, []byte("gewijzigde cachebytes"), 0600); err != nil {
+	if err := os.WriteFile(recovered.Source.Path(), []byte("gewijzigde cachebytes"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	// Een gewijzigde cache is afgeleid en mag uitsluitend uit dezelfde bron herstellen.
@@ -401,7 +401,7 @@ func TestArtworkPinsDrieVerseRunnersRematchRejectEnGC(t *testing.T) {
 		t.Fatal(err)
 	}
 	old := time.Now().Add(-2 * time.Hour)
-	if err := os.Chtimes(file.AbsPath, old, old); err != nil {
+	if err := os.Chtimes(file.Source.Path(), old, old); err != nil {
 		t.Fatal(err)
 	}
 	orphan := filepath.Join(cache, "artwork-pins", "old-orphan.png")
@@ -432,7 +432,7 @@ func TestArtworkPinsDrieVerseRunnersRematchRejectEnGC(t *testing.T) {
 	if err := pins.Trim(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(file.AbsPath); err != nil {
+	if _, err := os.Stat(file.Source.Path()); err != nil {
 		t.Fatal("actieve pincache door GC verwijderd")
 	}
 	if _, err := os.Stat(orphan); !os.IsNotExist(err) {

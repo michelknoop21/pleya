@@ -64,6 +64,30 @@ void main() {
     expect(find.byType(PinEntryDialog), findsNothing);
   });
 
+  for (final width in [320.0, 375.0]) {
+    testWidgets('the four boxes fit on a phone ${width.toInt()} wide', (tester) async {
+      TvDetectionService.debugSetAppleTVOverride(false);
+      tester.view.physicalSize = Size(width, 568);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(platform: TargetPlatform.iOS),
+          home: const PinEntryDialog(userName: 'Protected Profile', errorMessage: 'Incorrect PIN'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull, reason: 'an overflow is reported here');
+      final dialog = tester.getRect(
+        find.descendant(of: find.byType(AlertDialog), matching: find.byType(Material)).first,
+      );
+      expect(find.text('–'), findsNWidgets(4));
+      expect(tester.getRect(find.text('–').first).left, greaterThan(dialog.left + 24));
+      expect(tester.getRect(find.text('–').last).right, lessThan(dialog.right - 24));
+    });
+  }
+
   testWidgets('mobile duplicate submit does not pop route below PIN dialog', (tester) async {
     TvDetectionService.debugSetAppleTVOverride(false);
     String? pinResult;

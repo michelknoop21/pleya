@@ -213,7 +213,10 @@ mixin _JellyfinPlaybackMethods on MediaServerCacheMixin {
         } else if (directStreamUrl is String && directStreamUrl.isNotEmpty) {
           capturePlaySessionId(directStreamUrl);
           videoUrl = _withApiKey(directStreamUrl);
-          playMethod = 'DirectStream';
+          // Emby sends this URL for a file it hands over untouched too, and says
+          // so in `SupportsDirectPlay`. When the file does not fit the profile
+          // the same field holds an HLS playlist.
+          playMethod = chosenSource['SupportsDirectPlay'] == true ? 'DirectPlay' : 'DirectStream';
         } else {
           if (!preset.isOriginal) {
             fallbackReason = TranscodeFallbackReason.directPlayOnly;
@@ -437,6 +440,7 @@ mixin _JellyfinPlaybackMethods on MediaServerCacheMixin {
       width: width,
       sheetIndex: sheetIndex,
       mediaSourceId: mediaSourceId,
+      isEmby: connection.isEmby,
     );
   }
 

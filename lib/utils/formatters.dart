@@ -125,6 +125,14 @@ String formatSyncOffset(double offsetMs) {
   return '$sign$absMs$unit';
 }
 
+/// [formatSyncOffset] for the iPhone player: a space before the unit and no
+/// sign on zero ("0 ms", "+100 ms"). The space does not break.
+String formatPhoneSyncOffset(double offsetMs) {
+  final match = RegExp(r'^([+-])([\d.]+)\s*(.*)$').firstMatch(formatSyncOffset(offsetMs))!;
+  final sign = offsetMs.round() == 0 ? '' : match[1]!;
+  return '$sign${match[2]}\u00A0${match[3]}';
+}
+
 /// Gets the duration package locale based on the current app locale.
 /// Falls back to English if the locale is not supported by the duration package.
 DurationLocale _getDurationLocale() {
@@ -241,6 +249,21 @@ String? formatRemainingTime(int? durationMs, int? viewOffsetMs) {
   if (durationMs == null || offset <= 0 || durationMs <= offset) return null;
   return t.nowWatching.remaining(time: formatDurationSpaced(durationMs - offset));
 }
+
+/// What is left, for the play button of a detail page: "nog 1 u 41 min". Null
+/// in the same cases as [formatRemainingTime], which the cards keep, and in the
+/// last minute, where "nog 0 min" says nothing.
+String? formatPlayButtonTimeLeft(int? durationMs, int? viewOffsetMs) {
+  final offset = viewOffsetMs ?? 0;
+  if (durationMs == null || offset <= 0 || durationMs - offset < Duration.millisecondsPerMinute) return null;
+  return t.detailActions.timeLeft(time: formatDetailDuration(durationMs - offset));
+}
+
+/// A duration on a phone or TV detail page, the runtime and the time left
+/// alike: "2 u 46 min". The Dutch hour is a single "u"; packed ("1u 41 min") it
+/// sits beside a spaced "min" and reads as a slip.
+String formatDetailDuration(int milliseconds) =>
+    formatDurationSpaced(milliseconds).replaceAllMapped(RegExp(r'(\d)u\b'), (m) => '${m[1]} u');
 
 /// [formatDurationTextual] with the minutes unit spaced off the number
 /// ("18 min"), as in the approved mockups: packed ("18min") it reads as a typo

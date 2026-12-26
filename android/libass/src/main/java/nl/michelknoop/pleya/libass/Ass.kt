@@ -35,9 +35,9 @@ class Ass {
     block(nativeAss)
   }
 
-  fun createTrack(): AssTrack = create { AssTrack(it, lock) }
+  fun createTrack(): AssTrack = create { AssTrack(AssTrack.nativeAssTrackInit(it), lock) }
 
-  fun createRender(): AssRender = create { AssRender(it, lock) }
+  fun createRender(): AssRender = create { AssRender(AssRender.nativeAssRenderInit(it), lock) }
 
   fun addFont(name: String, buffer: ByteArray) {
     lock.withLock {

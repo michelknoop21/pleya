@@ -6,6 +6,8 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../profiles/active_profile_provider.dart';
+import '../../profiles/profile_management_gate.dart';
 import '../../theme/mono_tokens.dart';
 import '../../widgets/settings_section.dart';
 
@@ -100,6 +102,7 @@ class _PleyaShareHostScreenState extends State<PleyaShareHostScreen> {
   );
 
   Future<void> _addFolder() async {
+    if (!await mayManageProfile(context, context.read<ActiveProfileProvider?>()?.active) || !mounted) return;
     await Navigator.of(context).push(settingsStudioRoute<void>(context, (_) => const AddLocalFolderScreen()));
     if (mounted) setState(() {});
   }

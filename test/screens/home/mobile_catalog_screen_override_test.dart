@@ -6,6 +6,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pleya/media/library_menu_definition.dart';
 import 'package:pleya/i18n/strings.g.dart';
 import 'package:pleya/media/library_query.dart';
 import 'package:pleya/media/media_backend.dart';
@@ -26,6 +27,7 @@ import 'package:pleya/services/unified_catalog/unified_catalog_query.dart';
 import 'package:pleya/services/unified_catalog/unified_catalog_query_store.dart';
 import 'package:pleya/theme/mono_theme.dart';
 import 'package:pleya/widgets/focusable_filter_chip.dart';
+import 'package:pleya/widgets/mobile/mobile_catalog_sort_sheet.dart';
 import 'package:pleya/widgets/overlay_sheet.dart';
 import 'package:provider/provider.dart';
 
@@ -115,6 +117,25 @@ void main() {
     expect(filterBadge(tester), 1, reason: 'the genre of the row is applied');
     final stored = await UnifiedCatalogQueryStore.read(MediaKind.movie);
     expect(stored, UnifiedCatalogPreferences.defaults, reason: 'a visit is not a saved filter');
+  });
+
+  // F10: before it, this choice became the stored sort and filter of the whole catalogue.
+  testWidgets('a choice made during the visit is applied and not stored', (tester) async {
+    await open(tester, override: own);
+    final chip = find.text(mobileCatalogSortLabel(UnifiedCatalogSort.newestRelease));
+    await tester.ensureVisible(chip);
+    await tester.pump();
+    await tester.tap(chip);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(librarySortFieldLabel(UnifiedCatalogSortField.addedAt)));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pump();
+
+    expect(find.text(mobileCatalogSortLabel(UnifiedCatalogSort.recentlyAdded)), findsOneWidget, reason: 'applied');
+    expect(filterBadge(tester), 1, reason: 'the row filter still stands');
+    final stored = (await tester.runAsync(() => UnifiedCatalogQueryStore.read(MediaKind.movie)))!;
+    expect(stored, UnifiedCatalogPreferences.defaults, reason: 'a visit leaves the stored choice alone');
   });
 
   testWidgets('a stored Newest release on Pleya Server asks for the year and says so', (tester) async {

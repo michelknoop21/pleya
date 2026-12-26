@@ -4,7 +4,7 @@ import 'package:pleya/screens/video_player_screen.dart';
 import 'package:pleya/utils/player_utils.dart';
 
 /// A Pleya Server conversion that started at a position keeps the title's
-/// timestamps (DEC-XXX, startpositie in het afspeelplan). The player then reads
+/// timestamps (DEC-213, startpositie in het afspeelplan). The player then reads
 /// title time itself, so nothing is added on the Dart side.
 void main() {
   group('playbackOpenTiming', () {

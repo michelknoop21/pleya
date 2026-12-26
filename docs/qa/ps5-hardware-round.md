@@ -6,6 +6,10 @@ PASS met datum, build, toestel en een verwijzing naar het bewijs.
 
 Aangemaakt: 2026-09-04, op `5eebb83` (feat/pleyaserver).
 
+De handelingen voor Michel staan sinds 25 december 2026 als A3, A5 en C2 in de
+[toestelronde](../plans/2026-12-21-pleya-afmaken/TOESTELRONDE.md). De voorwaarden, poort 0 en de aftekening blijven
+hier.
+
 ## Stand op `main`, 10 oktober 2026
 
 Dit dossier is op 10 oktober 2026 van `feat/pleyaserver` naar `main` overgenomen. Er is sinds

@@ -64,10 +64,10 @@ class WatchlistUiActions {
 
   /// Flip [item] on or off the list and tell the user what happened.
   ///
-  /// [announce] is on where the list is not on screen, so the detail screen and
-  /// the context menu confirm with a snackbar. The kijklijst itself passes
-  /// `false`: the card leaving the grid is the confirmation, and a snackbar on
-  /// top of it would say the same thing twice.
+  /// [announce] is on where the result is not on screen, so the context menu
+  /// confirms with a notice. The kijklijst and the detail screen pass `false`:
+  /// the card leaving the grid, or the button flipping, is the confirmation,
+  /// and a notice on top of it would say the same thing twice.
   static Future<WatchlistOutcome> toggle(BuildContext context, MediaItem item, {bool announce = true}) async {
     final provider = context.read<WatchlistProvider?>();
     final store = context.read<WatchlistStore?>();

@@ -54,14 +54,15 @@ class VersionQualityPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final showVersions = availableVersions.length > 1;
     final showQuality = serverSupportsTranscoding;
+    final source = versionSourceFigures(availableVersions, selectedMediaIndex);
 
     final qualityColumn = FocusTraversalGroup(
       child: _QualityColumn(
         selected: selectedQualityPreset,
         enabledForTranscoding: serverSupportsTranscoding,
-        sourceBitrateKbps: _sourceBitrateKbps(),
+        sourceBitrateKbps: source.bitrateKbps,
         sourceDurationMs: sourceDurationMs,
-        sourceSizeBytes: _sourceSizeBytes(),
+        sourceSizeBytes: source.sizeBytes,
         onSelected: (preset) {
           _dismiss(context);
           onQualitySelected(preset);
@@ -106,30 +107,24 @@ class VersionQualityPicker extends StatelessWidget {
       OverlaySheetController.of(context).close();
     }
   }
+}
 
-  int? _sourceBitrateKbps() {
-    if (selectedMediaIndex < 0 || selectedMediaIndex >= availableVersions.length) {
-      return null;
+/// Bitrate and total file size of the version at [index], each null when the
+/// server did not report it. Both feed [qualityPresetSizeEstimate].
+({int? bitrateKbps, int? sizeBytes}) versionSourceFigures(List<MediaVersion> versions, int index) {
+  if (index < 0 || index >= versions.length) return (bitrateKbps: null, sizeBytes: null);
+  final version = versions[index];
+  final bitrate = version.bitrate;
+  int? size = 0;
+  for (final part in version.parts) {
+    final bytes = part.sizeBytes;
+    if (bytes == null || bytes <= 0) {
+      size = null;
+      break;
     }
-    final b = availableVersions[selectedMediaIndex].bitrate;
-    if (b == null || b <= 0) return null;
-    return b;
+    size = size! + bytes;
   }
-
-  int? _sourceSizeBytes() {
-    if (selectedMediaIndex < 0 || selectedMediaIndex >= availableVersions.length) {
-      return null;
-    }
-    final parts = availableVersions[selectedMediaIndex].parts;
-    if (parts.isEmpty) return null;
-    var total = 0;
-    for (final p in parts) {
-      final s = p.sizeBytes;
-      if (s == null || s <= 0) return null;
-      total += s;
-    }
-    return total > 0 ? total : null;
-  }
+  return (bitrateKbps: bitrate == null || bitrate <= 0 ? null : bitrate, sizeBytes: size == 0 ? null : size);
 }
 
 class _VersionColumn extends StatefulWidget {

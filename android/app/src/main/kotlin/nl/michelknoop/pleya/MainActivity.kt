@@ -91,7 +91,9 @@ class MainActivity : FlutterActivity() {
   private val APP_EXIT_CHANNEL = "com.pleya/app_exit"
   private val APP_FOREGROUND_CHANNEL = "com.pleya/app_foreground"
   private val SPEECH_CHANNEL = "com.pleya/speech"
+  private val MULTICAST_LOCK_CHANNEL = "com.pleya/multicast_lock"
   private var watchNextPlugin: WatchNextPlugin? = null
+  private val beaconMulticastLock by lazy { BeaconMulticastLock(applicationContext) }
   private var nativeTextInputFocused = false
   private var pendingExternalPlayerResult: MethodChannel.Result? = null
   private var pendingSpeechResult: MethodChannel.Result? = null
@@ -416,6 +418,16 @@ class MainActivity : FlutterActivity() {
     return null
   }
 
+  override fun onStart() {
+    super.onStart()
+    beaconMulticastLock.setAppVisible(true)
+  }
+
+  override fun onStop() {
+    beaconMulticastLock.setAppVisible(false)
+    super.onStop()
+  }
+
   override fun onDestroy() {
     pendingExternalPlayerResult?.error("ACTIVITY_DESTROYED", "Activity was destroyed while external player was active", null)
     pendingExternalPlayerResult = null
@@ -622,6 +634,21 @@ class MainActivity : FlutterActivity() {
     MethodChannel(flutterEngine.dartExecutor.binaryMessenger, APP_FOREGROUND_CHANNEL).setMethodCallHandler { call, result ->
       when (call.method) {
         "requestForeground" -> result.success(requestForeground())
+        else -> result.notImplemented()
+      }
+    }
+
+    // Companion Remote: hear the hosts' broadcast beacons while searching
+    MethodChannel(flutterEngine.dartExecutor.binaryMessenger, MULTICAST_LOCK_CHANNEL).setMethodCallHandler { call, result ->
+      when (call.method) {
+        "acquire" -> {
+          beaconMulticastLock.setWanted(true)
+          result.success(null)
+        }
+        "release" -> {
+          beaconMulticastLock.setWanted(false)
+          result.success(null)
+        }
         else -> result.notImplemented()
       }
     }

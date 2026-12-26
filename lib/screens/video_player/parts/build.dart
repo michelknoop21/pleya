@@ -320,6 +320,7 @@ extension _VideoPlayerBuildMethods on VideoPlayerScreenState {
                         onTogglePIPMode: _togglePIPMode,
                         boxFitMode: _videoFilterManager?.boxFitMode ?? 0,
                         videoZoomScale: _videoFilterManager?.zoomScale ?? 1.0,
+                        videoZoomScaleListenable: _videoFilterManager?.zoomScaleListenable,
                         onCycleBoxFitMode: _cycleBoxFitMode,
                         onSetBoxFitMode: _setBoxFitMode,
                         onVideoZoomChanged: _setVideoZoom,
@@ -344,6 +345,11 @@ extension _VideoPlayerBuildMethods on VideoPlayerScreenState {
                         canControl: canControl,
                         hasFirstFrame: _hasFirstFrame,
                         playNextFocusNode: _showPlayNextDialog ? _playNextConfirmFocusNode : null,
+                        cornerCardEntryFocusNode: _showStillWatchingPrompt
+                            ? _stillWatchingContinueFocusNode
+                            : _showPlayNextDialog
+                            ? _playNextCancelFocusNode
+                            : null,
                         chromeController: _chromeController,
                         shaderService: _shaderService,
                         // ignore: no-empty-block - state update triggers rebuild to reflect shader change

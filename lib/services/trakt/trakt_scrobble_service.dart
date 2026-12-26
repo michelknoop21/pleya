@@ -97,6 +97,9 @@ class TraktScrobbleService implements TrackerRatingSource {
   @visibleForTesting
   bool get hasClient => _client != null;
 
+  @visibleForTesting
+  TrackerSession? get debugSession => _client?.session;
+
   @override
   Future<int?> getRating(TrackerRatingContext ctx) async {
     final client = _client;

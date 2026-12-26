@@ -13,6 +13,7 @@ import 'package:flutter/gestures.dart'
         PointerSignalEvent,
         PointerUpEvent,
         kDoubleTapTimeout;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:pleya/widgets/app_icon.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -272,6 +273,7 @@ class PlexVideoControls extends StatefulWidget {
   final PlaybackSourceChangeCallback? onPlaybackSourceChanged;
   final int boxFitMode;
   final double videoZoomScale;
+  final ValueListenable<double>? videoZoomScaleListenable;
   final VoidCallback? onTogglePIPMode;
   final VoidCallback? onCycleBoxFitMode;
 
@@ -319,6 +321,7 @@ class PlexVideoControls extends StatefulWidget {
 
   /// Optional focus node for Play Next dialog button (for TV navigation from timeline)
   final FocusNode? playNextFocusNode;
+  final FocusNode? cornerCardEntryFocusNode;
 
   /// Shared controller for player chrome visibility, auto-hide, and layout state.
   final PlayerChromeController chromeController;
@@ -399,6 +402,7 @@ class PlexVideoControls extends StatefulWidget {
     this.onPlaybackSourceChanged,
     this.boxFitMode = 0,
     this.videoZoomScale = 1.0,
+    this.videoZoomScaleListenable,
     this.onTogglePIPMode,
     this.onCycleBoxFitMode,
     this.onSetBoxFitMode,
@@ -421,6 +425,7 @@ class PlexVideoControls extends StatefulWidget {
     this.canControl = true,
     this.hasFirstFrame,
     this.playNextFocusNode,
+    this.cornerCardEntryFocusNode,
     required this.chromeController,
     this.shaderService,
     this.onShaderChanged,
@@ -765,6 +770,7 @@ class _PlexVideoControlsState extends State<PlexVideoControls>
     unawaited(_deviceAdjustmentService.restoreBrightness());
     // A player exit mid-scrub must not leak the hold into the route teardown.
     widget.chromeController.release(PlayerChromeHold.scrub, notify: false, restartAutoHide: false);
+    widget.chromeController.release(PlayerChromeHold.tracksPanel, notify: false, restartAutoHide: false);
     _playingSubscription?.cancel();
     _completedSubscription?.cancel();
     _positionSubscription?.cancel();
@@ -1088,25 +1094,11 @@ class _PlexVideoControlsState extends State<PlexVideoControls>
                     ),
                   // Skip intro/credits button (auto-dismisses after 7s, then only shows with controls)
                   if (_isSkipMarkerButtonVisible)
-                    Builder(
-                      builder: (context) {
-                        final corner = playerCornerOffset(
-                          context,
-                          widget.chromeController,
-                          controlsShown: _showControls,
-                        );
-                        return AnimatedPositioned(
-                          duration: const Duration(milliseconds: 200),
-                          curve: Curves.easeInOut,
-                          right: corner.right,
-                          bottom: corner.bottom,
-                          child: AnimatedOpacity(
-                            opacity: 1.0,
-                            duration: tokens(context).slow,
-                            child: _buildSkipMarkerButton(),
-                          ),
-                        );
-                      },
+                    PlayerCornerPrompt(
+                      chrome: widget.chromeController,
+                      besideCornerCard: widget.cornerCardEntryFocusNode != null,
+                      limitWidth: PlatformDetector.isTV(),
+                      child: _buildSkipMarkerButton(),
                     ),
                   if (_showPerformanceOverlay)
                     AnimatedPositioned(
@@ -1131,6 +1123,7 @@ class _PlexVideoControlsState extends State<PlexVideoControls>
                           playbackState: context.read<PlaybackStateProvider>(),
                           onToggleAlwaysOnTop: null,
                         ),
+                        videoZoomScaleListenable: widget.videoZoomScaleListenable,
                         chapters: _chapters,
                         onSeekToChapter: widget.onSeekRequested,
                         onSeekCompleted: widget.onSeekCompleted,

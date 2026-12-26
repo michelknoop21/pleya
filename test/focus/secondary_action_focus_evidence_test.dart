@@ -22,10 +22,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:pleya/profiles/profile_management_gate.dart';
 import 'package:pleya/connection/connection.dart';
 import 'package:pleya/connection/connection_registry.dart';
 import 'package:pleya/database/app_database.dart';
-import 'package:pleya/focus/focusable_button.dart';
+import 'package:pleya/focus/focusable_wrapper.dart';
 import 'package:pleya/focus/input_mode_tracker.dart';
 import 'package:pleya/i18n/strings.g.dart';
 import 'package:pleya/profiles/plex_home_service.dart';
@@ -113,7 +114,7 @@ class _Frame {
       (ring: _at(button.left + 1.2, button.center.dy), outside: _at(button.left - 4, button.center.dy));
 }
 
-Finder _button(String label) => find.ancestor(of: find.text(label), matching: find.byType(FocusableButton)).first;
+Finder _button(String label) => find.ancestor(of: find.text(label), matching: find.byType(FocusableWrapper)).first;
 
 Finder _label(String label) => find.descendant(of: _button(label), matching: find.text(label));
 
@@ -271,24 +272,37 @@ void main() {
   }
 
   for (final (name, theme) in darkThemes) {
-    testWidgets('sign-in on $name (Android TV): Use browser under the two filled backends', (tester) async {
+    testWidgets('sign-in on $name (Android TV): Retry under the QR code, beside the backend rows', (tester) async {
       await tv(tester, apple: false);
       Future<PlexAuthService> service() async => PlexAuthService.forTesting(
-        http: MediaServerHttpClient(client: MockClient((_) async => http.Response('{}', 200))),
+        http: MediaServerHttpClient(
+          client: MockClient(
+            (request) async => http.Response(
+              request.method == 'POST' ? '{"id":1,"code":"proef"}' : '{"authToken":null}',
+              200,
+              headers: {'content-type': 'application/json'},
+            ),
+          ),
+        ),
       );
       await tester.pumpWidget(
         _app(theme, AuthScreen(plexPinAuthServiceFactory: service, plexConnectAuthServiceFactory: service)),
       );
+      await _settle(tester);
+      expect(find.text(t.auth.useBrowser), findsNothing);
+      await tester.sendKeyEvent(LogicalKeyboardKey.select);
       await _settle(tester);
 
       await _measure(
         tester,
         group: 'signin',
         theme: name,
-        secondary: t.auth.useBrowser,
+        secondary: t.common.retry,
         primary: t.auth.connectToJellyfin,
         dark: true,
       );
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 10));
     });
 
     testWidgets('Seerr settings on $name: Disconnect under the filled requests button', (tester) async {
@@ -341,7 +355,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           theme,
-          ProfileDetailScreen(profile: profile),
+          ProfileDetailScreen(profile: profile, pass: ProfileManagePass.forTesting(profile.id)),
           providers: [
             Provider<ProfileRegistry>.value(value: ProfileRegistry(db)),
             Provider<ProfileConnectionRegistry>.value(value: profileConnections),

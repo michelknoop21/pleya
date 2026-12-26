@@ -14,6 +14,7 @@ import 'preferences/preference_mutation.dart';
 /// 3. Optionally override onInit() for post-initialization setup
 abstract class BaseSharedPreferencesService {
   static final Map<Type, BaseSharedPreferencesService> _instances = {};
+  static final Map<Type, Future<BaseSharedPreferencesService>> _loading = {};
   // Single shared cache across all subclasses so writes from one service are
   // visible to reads from another without per-instance cache divergence.
   static Future<SharedPreferencesWithCache>? _cacheFuture;
@@ -31,29 +32,48 @@ abstract class BaseSharedPreferencesService {
   /// - One-time migration from the legacy SharedPreferences API to the
   ///   SharedPreferencesAsync-backed cache (idempotent across launches)
   /// - Calling onInit() hook for subclass-specific setup
+  ///
+  /// An instance is handed out only once it is loaded. Callers that arrive
+  /// meanwhile wait for the same load, and a failed load leaves nothing behind,
+  /// so the next call tries again.
   static Future<T> initializeInstance<T extends BaseSharedPreferencesService>(T Function() constructor) async {
-    if (_instances[T] == null) {
-      final instance = constructor();
-      _instances[T] = instance;
-      instance._cache = await sharedCache();
-      await instance.onInit();
+    final loaded = _instances[T];
+    if (loaded != null) return loaded as T;
+    final loading = _loading[T] ??= _load(constructor);
+    try {
+      final instance = await loading;
+      if (identical(_loading[T], loading)) _instances[T] = instance;
+      return instance as T;
+    } finally {
+      if (identical(_loading[T], loading)) _loading.remove(T);
     }
-    return _instances[T] as T;
+  }
+
+  static Future<BaseSharedPreferencesService> _load(BaseSharedPreferencesService Function() constructor) async {
+    final instance = constructor();
+    instance._cache = await sharedCache();
+    await instance.onInit();
+    return instance;
   }
 
   /// Shared preferences cache used app-wide. Runs the legacy → async
   /// migration on first call; subsequent calls return the same future.
   /// Use this from services that don't extend [BaseSharedPreferencesService].
-  static Future<SharedPreferencesWithCache> sharedCache() {
-    return _cacheFuture ??= () async {
+  static Future<SharedPreferencesWithCache> sharedCache() => _cacheFuture ??= _loadCache();
+
+  static Future<SharedPreferencesWithCache> _loadCache() async {
+    try {
       final legacy = await SharedPreferences.getInstance();
       await migrateLegacySharedPreferencesToSharedPreferencesAsyncIfNecessary(
         legacySharedPreferencesInstance: legacy,
         sharedPreferencesAsyncOptions: const SharedPreferencesOptions(),
         migrationCompletedKey: 'pleya_legacy_prefs_migrated_v1',
       );
-      return SharedPreferencesWithCache.create(cacheOptions: const SharedPreferencesWithCacheOptions());
-    }();
+      return await SharedPreferencesWithCache.create(cacheOptions: const SharedPreferencesWithCacheOptions());
+    } catch (_) {
+      _cacheFuture = null;
+      rethrow;
+    }
   }
 
   /// Drop all cached singleton instances and the shared cache future so the
@@ -62,6 +82,7 @@ abstract class BaseSharedPreferencesService {
   @visibleForTesting
   static void resetForTesting() {
     _instances.clear();
+    _loading.clear();
     _cacheFuture = null;
   }
 

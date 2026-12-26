@@ -26,7 +26,7 @@ type CompanionTicket struct {
 	PublicKey string `json:"public_key"`
 }
 
-// handleCompanionTicket is POST /companion/ticket (DEC-XXX, matrixregel 107):
+// handleCompanionTicket is POST /companion/ticket (DEC-207, matrixregel 107):
 // een ticket over de aanvrager zelf, voor Pleya Fly en de Companion Remote.
 //
 // Elke rol, want het ticket zegt alleen wie de aanvrager is en er staat geen

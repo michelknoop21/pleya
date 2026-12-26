@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
+import '../exceptions/media_server_exceptions.dart';
 import '../media/media_library.dart';
 import '../mixins/disposable_change_notifier_mixin.dart';
 import '../services/data_aggregation_service.dart';
@@ -64,6 +66,27 @@ class LibrariesProvider extends ChangeNotifier with DisposableChangeNotifierMixi
   /// without refetching the already-loaded servers.
   final Set<String> _pendingDeltaServerIds = {};
 
+  /// Waits before a server that is online but did not answer the library fetch
+  /// is asked again. [MultiServerManager] only announces a status *change*, so
+  /// a server that stays online through one failed fetch gives no signal, and
+  /// its libraries would stay away until a manual refresh. The first wait is
+  /// the one a resume uses, the rest are [MultiServerManager]'s for a server
+  /// that did not answer at startup. After the last one it stops.
+  static const List<Duration> failedFetchRetryDelays = [
+    Duration(seconds: 3),
+    Duration(seconds: 10),
+    Duration(seconds: 30),
+    Duration(seconds: 90),
+  ];
+
+  /// Retries spent per server since it last answered or the user last asked.
+  final Map<String, int> _retriesSpent = {};
+  Timer? _retryTimer;
+
+  /// Raised by [clear]. A pass that started before it may not write its answer
+  /// anymore: the list it was asked for is gone.
+  int _generation = 0;
+
   /// Unmodifiable list of all libraries (filtered for supported types, ordered)
   List<MediaLibrary> get libraries => List.unmodifiable(_libraries);
 
@@ -78,7 +101,8 @@ class LibrariesProvider extends ChangeNotifier with DisposableChangeNotifierMixi
   /// Current load state
   LibrariesLoadState get loadState => _loadState;
 
-  /// Error message if loading failed
+  /// Error message if loading failed: no server answered, so an empty
+  /// [libraries] says nothing about what the profile has.
   String? get errorMessage => _errorMessage;
 
   /// Whether libraries are available
@@ -118,7 +142,10 @@ class LibrariesProvider extends ChangeNotifier with DisposableChangeNotifierMixi
   /// Load libraries from all connected servers, unconditionally. Used by
   /// pull-to-refresh, inline connection-add, and library reordering.
   /// Filters out music libraries and applies saved ordering.
-  Future<void> loadLibraries() => _load();
+  Future<void> loadLibraries() {
+    _retriesSpent.clear();
+    return _load();
+  }
 
   /// Single entry point for every full (re)load. Concurrent callers coalesce
   /// onto one in-flight pass; a request that arrives mid-pass is replayed by
@@ -129,10 +156,16 @@ class LibrariesProvider extends ChangeNotifier with DisposableChangeNotifierMixi
     return _ensureLoadLoop();
   }
 
-  Future<void> _ensureLoadLoop() => _inFlightLoad ??= _runLoadLoop().whenComplete(() => _inFlightLoad = null);
+  Future<void> _ensureLoadLoop() {
+    final generation = _generation;
+    return _inFlightLoad ??= _runLoadLoop(generation).whenComplete(() {
+      // After [clear] the field belongs to a newer loop, or to none.
+      if (generation == _generation) _inFlightLoad = null;
+    });
+  }
 
-  Future<void> _runLoadLoop() async {
-    while (_hasPendingLoad || _pendingDeltaServerIds.isNotEmpty) {
+  Future<void> _runLoadLoop(int generation) async {
+    while (generation == _generation && (_hasPendingLoad || _pendingDeltaServerIds.isNotEmpty)) {
       if (_hasPendingLoad) {
         _hasPendingLoad = false;
         _pendingDeltaServerIds.clear(); // a full pass covers every server
@@ -148,29 +181,94 @@ class LibrariesProvider extends ChangeNotifier with DisposableChangeNotifierMixi
     }
   }
 
+  /// Ask the servers in [failed] again after a wait, bounded by
+  /// [failedFetchRetryDelays]. Every pass that fetched replaces the pending
+  /// wait, so there is never more than one.
+  void _scheduleRetry(Set<String> succeeded, Iterable<String> failed) {
+    succeeded.forEach(_retriesSpent.remove);
+    _retryTimer?.cancel();
+    _retryTimer = null;
+    final ids = {
+      for (final id in failed)
+        if ((_retriesSpent[id] ?? 0) < failedFetchRetryDelays.length) id,
+    };
+    if (ids.isEmpty || isDisposed) return;
+    final attempt = ids.map((id) => _retriesSpent[id] ?? 0).reduce(min);
+    _retryTimer = Timer(failedFetchRetryDelays[attempt], () {
+      for (final id in ids) {
+        _retriesSpent[id] = (_retriesSpent[id] ?? 0) + 1;
+      }
+      _pendingDeltaServerIds.addAll(ids);
+      unawaited(_ensureLoadLoop());
+    });
+  }
+
+  /// Whether a failed library fetch means this profile lost its access. Then
+  /// the names go too, instead of staying up like they do for a server that is
+  /// merely unwell.
+  ///
+  /// Not a 404: no backend answers the list that way for a lost right (Pleya
+  /// Server sends a shorter list, or a 401 or 403), while a reverse proxy does
+  /// for as long as the server behind it restarts.
+  static bool _accessRefused(Object error) {
+    final status = switch (error) {
+      MediaServerAuthException(:final statusCode) => statusCode,
+      MediaServerHttpException(:final statusCode) => statusCode,
+      _ => null,
+    };
+    return status == 401 || status == 403;
+  }
+
+  /// The failed load as a state of its own: nothing to show, and no claim that
+  /// the profile has no libraries.
+  void _fail(String message) {
+    _libraries = [];
+    _loadedServerIds = {};
+    _loadState = LibrariesLoadState.error;
+    _errorMessage = message;
+    safeNotifyListeners();
+  }
+
   /// Fetch libraries from [serverIds] only (servers that came online after
-  /// the last full pass) and merge them into the loaded list. Failures keep
-  /// the current list and leave the ids un-loaded, so the next status
-  /// emission retries them.
+  /// the last full pass, or whose last fetch failed) and merge them into the
+  /// loaded list. Failures keep the current list and leave the ids un-loaded,
+  /// so the retry or the next status emission asks them again. A server that
+  /// refused access loses its libraries.
   Future<void> _loadDelta(Set<String> serverIds) async {
     // A full pass may have covered these ids while they sat in the queue.
     final ids = serverIds.difference(_loadedServerIds);
     if (ids.isEmpty) return;
 
+    final generation = _generation;
     try {
       final result = await _aggregationService!.getMediaLibrariesFromAllServers(serverIds: ids);
+      if (generation != _generation) return;
+      _scheduleRetry(result.succeededServerIds, result.failures.keys);
+      final replaced = {
+        ...result.succeededServerIds,
+        for (final MapEntry(:key, :value) in result.failures.entries)
+          if (_accessRefused(value)) key,
+      };
+      if (result.succeededServerIds.isEmpty && !_libraries.any((lib) => replaced.contains(lib.serverId))) return;
       final fresh = result.libraries.where((lib) => !ContentTypeHelper.isMusicLibrary(lib)).toList();
 
       final merged = [
         for (final lib in _libraries)
-          if (!ids.contains(lib.serverId)) lib,
+          if (!replaced.contains(lib.serverId)) lib,
         ...fresh,
       ];
+      if (merged.isEmpty && result.succeededServerIds.isEmpty) {
+        _fail(friendlyError(result.failures.values.first));
+        return;
+      }
       final storage = _storageService ??= await StorageService.getInstance();
-      _libraries = _applyLibraryOrder(merged, storage.getLibraryOrder());
+      if (generation != _generation) return;
+      _libraries = _applyLibraryOrder(merged, _orderOr(storage.getLibraryOrder(), _libraries));
       // Union *succeeded* ids only, so a server whose fetch failed is retried
       // on the next status emission instead of being cached as loaded.
       _loadedServerIds = {..._loadedServerIds, ...result.succeededServerIds};
+      _loadState = LibrariesLoadState.loaded;
+      _errorMessage = null;
 
       appLogger.i('LibrariesProvider: merged ${fresh.length} libraries from $ids');
       safeNotifyListeners();
@@ -193,6 +291,8 @@ class LibrariesProvider extends ChangeNotifier with DisposableChangeNotifierMixi
     // swap in the fuller one when the fetch completes; only the first load (or
     // a reload after clear()/error) surfaces the spinner.
     final reloadInPlace = _loadState == LibrariesLoadState.loaded;
+    final generation = _generation;
+    final previousError = _errorMessage;
     if (!reloadInPlace) {
       _loadState = LibrariesLoadState.loading;
       _errorMessage = null;
@@ -204,13 +304,35 @@ class LibrariesProvider extends ChangeNotifier with DisposableChangeNotifierMixi
       // The aggregation service converts Plex-typed responses to MediaLibrary
       // internally; Jellyfin clients return MediaLibrary natively.
       final result = await _aggregationService!.getMediaLibrariesFromAllServers();
+      if (generation != _generation) return false;
+      _scheduleRetry(result.succeededServerIds, result.failures.keys);
+
+      // A server that failed this time keeps the libraries it already had in
+      // the list, unless it refused access.
+      final kept = [
+        for (final lib in _libraries)
+          if (result.failures[lib.serverId] case final error? when !_accessRefused(error)) lib,
+      ];
+
+      // Nobody answered and there is nothing to keep: that is a failed load,
+      // not a profile without libraries. Neither is a retry that found the
+      // failed server offline by then, so that keeps the error it had.
+      final lostEverything = !reloadInPlace || (_libraries.isNotEmpty && kept.isEmpty);
+      if (lostEverything && result.succeededServerIds.isEmpty) {
+        final message = result.failures.isEmpty ? previousError : friendlyError(result.failures.values.first);
+        if (message != null) {
+          _fail(message);
+          return false;
+        }
+      }
 
       // Filter out music libraries (not supported)
-      final filteredLibraries = result.libraries.where((lib) => !ContentTypeHelper.isMusicLibrary(lib)).toList();
+      final filteredLibraries = [...result.libraries.where((lib) => !ContentTypeHelper.isMusicLibrary(lib)), ...kept];
 
       // Apply saved library order
       final storage = _storageService ??= await StorageService.getInstance();
-      final savedOrder = storage.getLibraryOrder();
+      if (generation != _generation) return false;
+      final savedOrder = _orderOr(storage.getLibraryOrder(), kept.isEmpty ? const [] : _libraries);
       final orderedLibraries = _applyLibraryOrder(filteredLibraries, savedOrder);
 
       _libraries = orderedLibraries;
@@ -227,14 +349,13 @@ class LibrariesProvider extends ChangeNotifier with DisposableChangeNotifierMixi
       safeNotifyListeners();
       return true;
     } catch (e, stackTrace) {
+      if (generation != _generation) return false;
       appLogger.e('LibrariesProvider: Failed to load libraries', error: e, stackTrace: stackTrace);
       // A refresh that fails over an existing list keeps the last good data and
       // `loaded` state instead of blanking to an error screen; the next status
       // emission re-drives the sync.
       if (reloadInPlace) return false;
-      _loadState = LibrariesLoadState.error;
-      _errorMessage = friendlyError(e);
-      safeNotifyListeners();
+      _fail(friendlyError(e));
       return false;
     }
   }
@@ -284,12 +405,19 @@ class LibrariesProvider extends ChangeNotifier with DisposableChangeNotifierMixi
 
   /// Clear all library data (for profile switch or logout).
   void clear() {
+    // A pass that is still waiting for an answer is let go, so the next load
+    // does not have to wait for it.
+    _generation++;
+    _inFlightLoad = null;
     _libraries = [];
     _loadState = LibrariesLoadState.initial;
     _errorMessage = null;
     _loadedServerIds = {};
     _hasPendingLoad = false;
     _pendingDeltaServerIds.clear();
+    _retriesSpent.clear();
+    _retryTimer?.cancel();
+    _retryTimer = null;
     safeNotifyListeners();
     appLogger.d('LibrariesProvider: Cleared library data');
   }
@@ -297,10 +425,16 @@ class LibrariesProvider extends ChangeNotifier with DisposableChangeNotifierMixi
   @override
   void dispose() {
     _multiServer?.removeOnlineServersListener(syncToOnlineServers);
+    _retryTimer?.cancel();
     unawaited(_refreshSub?.cancel());
     _refreshSub = null;
     super.dispose();
   }
+
+  /// The saved order, or where the viewer never made one the order on screen:
+  /// a server that missed a round must not come back in another place.
+  static List<String>? _orderOr(List<String>? savedOrder, List<MediaLibrary> shown) =>
+      savedOrder == null || savedOrder.isEmpty ? [for (final lib in shown) lib.globalKey] : savedOrder;
 
   /// Apply saved library order to a list of libraries.
   List<MediaLibrary> _applyLibraryOrder(List<MediaLibrary> libraries, List<String>? savedOrder) {

@@ -37,14 +37,17 @@ void main() {
     expect(plexSelfAccountIdIn(id, _oneAccount()), isNull);
   });
 
+  // A local profile reaches Plex only through a borrowed row, which is another
+  // person's login: it is neither the admin nor the Home user it borrowed.
+  test('a local profile is nobody on Plex', () {
+    expect(plexSelfAccountIdIn('local-abc', _oneAccount()), isNull);
+    expect(plexSelfAccountIdIn('local-abc', const {}), isNull);
+  });
+
   // Without this the signed-in admin was never recognised outside Plex Home,
   // so their own stream was drawn as somebody else watching.
-  group('outside Plex Home', () {
-    test('a local profile falls back to the account admin', () {
-      expect(plexSelfAccountIdIn('local-abc', _oneAccount()), 67);
-    });
-
-    test('no profile at all falls back the same way', () {
+  group('with no profile at all', () {
+    test('the account admin is the one signed in', () {
       expect(plexSelfAccountIdIn(null, _oneAccount()), 67);
     });
 
@@ -53,12 +56,12 @@ void main() {
         ..._oneAccount(),
         'plex.dev2': [_user(_kidUuid, id: 99, admin: true)],
       };
-      expect(plexSelfAccountIdIn('local-abc', two), isNull);
+      expect(plexSelfAccountIdIn(null, two), isNull);
     });
 
     test('an account whose Home list has no admin resolves to nothing', () {
       expect(
-        plexSelfAccountIdIn('local-abc', {
+        plexSelfAccountIdIn(null, {
           'plex.dev1': [_user(_kidUuid, id: 68)],
         }),
         isNull,
@@ -66,7 +69,7 @@ void main() {
     });
 
     test('nothing cached resolves to nothing', () {
-      expect(plexSelfAccountIdIn('local-abc', const {}), isNull);
+      expect(plexSelfAccountIdIn(null, const {}), isNull);
     });
   });
 }

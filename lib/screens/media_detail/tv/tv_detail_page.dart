@@ -147,8 +147,10 @@ class TvDetailPageState extends State<TvDetailPage> {
       return;
     }
     // The row under the remote emptied. Its nodes are gone with it, so the
-    // focus has to go somewhere before the page reads as dead.
+    // focus has to go somewhere before the page reads as dead. Not while the
+    // remote is on a route over this page: that one keeps it.
     _focusedSectionId = null;
+    if (!_pageFocus.hasFocus) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) widget.onFocusHero();
     });

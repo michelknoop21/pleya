@@ -54,6 +54,18 @@ void main() {
       expect(backoff.remaining('a'), isNull);
     });
 
+    test('a clock that goes back starts the wait over once, and does not add the jump', () {
+      backoff
+        ..failed('a')
+        ..failed('a');
+      clock = clock.subtract(const Duration(days: 30));
+      expect(backoff.remaining('a'), const Duration(seconds: 10));
+      clock = clock.add(const Duration(seconds: 4));
+      expect(backoff.remaining('a'), const Duration(seconds: 6));
+      clock = clock.add(const Duration(seconds: 6));
+      expect(backoff.remaining('a'), isNull);
+    });
+
     test('a success, a reset and other servers are independent of the failures', () {
       backoff
         ..failed('a')

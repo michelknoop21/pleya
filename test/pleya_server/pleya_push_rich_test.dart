@@ -43,7 +43,7 @@ class _Servers extends ChangeNotifier implements MultiServerProvider {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-// Rich push (DEC-XXX): on iOS the registration carries the installation's key
+// Rich push (DEC-202): on iOS the registration carries the installation's key
 // when the server offers it, and an opt-out takes the key off the device.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

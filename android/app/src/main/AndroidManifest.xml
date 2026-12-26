@@ -5,6 +5,8 @@
 
     <!-- Internet access permissions -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Hearing the broadcast beacons of the Companion Remote; granted at install, no prompt. -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
 
 
@@ -40,6 +42,8 @@
         android:label="Pleya"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:banner="@drawable/tv_banner"
         android:appCategory="video"
         android:largeHeap="true"
@@ -130,6 +134,10 @@
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:mimeType="video/*" />
+        </intent>
+        <!-- Required on Android 11+ for MainActivity to see a speech recognizer (voice search) -->
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
         </intent>
     </queries>
 </manifest>

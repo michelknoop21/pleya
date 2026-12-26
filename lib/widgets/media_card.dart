@@ -16,6 +16,7 @@ import '../mixins/context_menu_tap_mixin.dart';
 import '../providers/download_provider.dart';
 import '../providers/watch_state_store.dart';
 import '../services/download_storage_service.dart';
+import '../services/local_library/scan_diagnostics.dart';
 import '../services/settings_service.dart';
 import 'new_content_badge.dart';
 import 'pressable.dart';
@@ -52,6 +53,58 @@ void _rememberFailedPosterUrl(String? url) {
   if (_failedPosterUrls.length > _failedPosterUrlCacheLimit) {
     _failedPosterUrls.remove(_failedPosterUrls.first);
   }
+}
+
+/// What a screen reader says for a poster card: the title, its kind and its
+/// watch state.
+String mediaCardSemanticLabel(BuildContext context, Object item) {
+  // Playlists don't expose kind, so build a simple localized label and exit early
+  if (item is MediaPlaylist) {
+    final count = item.leafCount;
+    final countText = count != null ? ', ${t.playlists.itemCount(count: count)}' : '';
+    return '${item.displayTitle}, ${t.playlists.playlist}$countText';
+  }
+
+  if (item is! MediaItem) {
+    return '$item';
+  }
+
+  String baseLabel;
+  switch (item.kind) {
+    case MediaKind.episode:
+      final (season, episode) = EpisodeCodeScope.codeFor(context, item);
+      final episodeInfo = item.parentIndex != null && item.index != null ? '$season$episode' : '';
+      baseLabel = t.accessibility.mediaCardEpisode(title: item.displayTitle, episodeInfo: episodeInfo);
+    case MediaKind.season:
+      final seasonInfo = item.title?.isNotEmpty == true
+          ? item.title!
+          : item.index != null
+          ? t.common.seasonNumber(number: item.index!)
+          : '';
+      baseLabel = t.accessibility.mediaCardSeason(title: item.displayTitle, seasonInfo: seasonInfo);
+    case MediaKind.movie:
+      baseLabel = t.accessibility.mediaCardMovie(title: item.displayTitle);
+    default:
+      baseLabel = t.accessibility.mediaCardShow(title: item.displayTitle);
+  }
+
+  // Add watched status
+  final hasActiveProgress =
+      item.viewOffsetMs != null &&
+      item.durationMs != null &&
+      item.viewOffsetMs! > 0 &&
+      item.viewOffsetMs! < item.durationMs!;
+
+  if (hasActiveProgress) {
+    final percent = ((item.viewOffsetMs! / item.durationMs!) * 100).round();
+    baseLabel = '$baseLabel, ${t.accessibility.mediaCardPartiallyWatched(percent: percent)}';
+  } else if (item.isWatched) {
+    baseLabel = '$baseLabel, ${t.accessibility.mediaCardWatched}';
+  } else {
+    baseLabel = '$baseLabel, ${t.accessibility.mediaCardUnwatched}';
+  }
+
+  return baseLabel;
 }
 
 class MediaCard extends StatefulWidget {
@@ -149,55 +202,6 @@ class MediaCardState extends State<MediaCard> with ContextMenuTapMixin<MediaCard
     return item is MediaItem ? context.readFreshWatchState(item) : item;
   }
 
-  String _buildSemanticLabel(Object item) {
-    // Playlists don't expose kind, so build a simple localized label and exit early
-    if (item is MediaPlaylist) {
-      final count = item.leafCount;
-      final countText = count != null ? ', ${t.playlists.itemCount(count: count)}' : '';
-      return '${item.displayTitle}, ${t.playlists.playlist}$countText';
-    }
-
-    if (item is! MediaItem) {
-      return '$item';
-    }
-
-    String baseLabel;
-    switch (item.kind) {
-      case MediaKind.episode:
-        final episodeInfo = item.parentIndex != null && item.index != null ? 'S${item.parentIndex} E${item.index}' : '';
-        baseLabel = t.accessibility.mediaCardEpisode(title: item.displayTitle, episodeInfo: episodeInfo);
-      case MediaKind.season:
-        final seasonInfo = item.title?.isNotEmpty == true
-            ? item.title!
-            : item.index != null
-            ? t.common.seasonNumber(number: item.index!)
-            : '';
-        baseLabel = t.accessibility.mediaCardSeason(title: item.displayTitle, seasonInfo: seasonInfo);
-      case MediaKind.movie:
-        baseLabel = t.accessibility.mediaCardMovie(title: item.displayTitle);
-      default:
-        baseLabel = t.accessibility.mediaCardShow(title: item.displayTitle);
-    }
-
-    // Add watched status
-    final hasActiveProgress =
-        item.viewOffsetMs != null &&
-        item.durationMs != null &&
-        item.viewOffsetMs! > 0 &&
-        item.viewOffsetMs! < item.durationMs!;
-
-    if (hasActiveProgress) {
-      final percent = ((item.viewOffsetMs! / item.durationMs!) * 100).round();
-      baseLabel = '$baseLabel, ${t.accessibility.mediaCardPartiallyWatched(percent: percent)}';
-    } else if (item.isWatched) {
-      baseLabel = '$baseLabel, ${t.accessibility.mediaCardWatched}';
-    } else {
-      baseLabel = '$baseLabel, ${t.accessibility.mediaCardUnwatched}';
-    }
-
-    return baseLabel;
-  }
-
   void _handleTap(BuildContext context, Object item) async {
     // Ignore taps while context menu is open to avoid double-activating
     if (contextMenuKey.currentState?.isContextMenuOpen == true) {
@@ -259,6 +263,9 @@ class MediaCardState extends State<MediaCard> with ContextMenuTapMixin<MediaCard
   }
 
   Widget _buildContent(BuildContext context) {
+    // Counted here and not in build: a watch state or settings change rebuilds
+    // this content without rebuilding the State around it.
+    ScanDiagnostics.cardBuilds++;
     final item = _effectiveItem(context);
     final ViewMode viewMode;
     if (widget.forceListMode) {
@@ -269,7 +276,7 @@ class MediaCardState extends State<MediaCard> with ContextMenuTapMixin<MediaCard
       viewMode = SettingsService.instance.read(SettingsService.viewMode);
     }
 
-    final semanticLabel = _buildSemanticLabel(item);
+    final semanticLabel = mediaCardSemanticLabel(context, item);
     final localPosterPath = _getLocalPosterPath(context, item);
 
     final cardWidget = viewMode == ViewMode.grid
@@ -974,6 +981,29 @@ IconData _mediaPosterFallbackIcon(MediaItem item) {
   return Symbols.movie_rounded;
 }
 
+/// The poster this card draws for [item], for a TV card of its own shape: the
+/// same picture, episode setting, spoiler blur and fallbacks.
+Widget mediaCardPosterImage(BuildContext context, MediaItem item) => _buildPosterImage(context, item);
+
+/// The line this card draws under the title, as text for a TV card, or null
+/// when it is only the year.
+String? mediaCardSubtitleText(BuildContext context, MediaItem item) {
+  if (item.kind == MediaKind.collection) {
+    final count = item.childCount ?? item.leafCount ?? 0;
+    return count > 0 ? t.playlists.itemCount(count: count) : null;
+  }
+  if (item.isEpisode && item.parentIndex != null) {
+    final (season, episode) = EpisodeCodeScope.codeFor(context, item);
+    final code = SettingsService.instance.read(SettingsService.showEpisodeNumberOnCards) ? '$season$episode' : season;
+    return '$code · ${item.displaySubtitle ?? item.displayTitle}';
+  }
+  final subtitle = item.displaySubtitle ?? item.parentTitle;
+  if (subtitle != null) return subtitle;
+  final edition = item.editionTitle;
+  if (edition == null) return null;
+  return item.year == null ? edition : '${item.year} · $edition';
+}
+
 Widget _buildPosterImage(
   BuildContext context,
   Object item, {
@@ -1090,6 +1120,30 @@ Widget _buildPosterImage(
   );
 }
 
+/// Around a page whose cards write an episode the way its play button does, in
+/// the language of the app ("S2 A1"). Outside it a card keeps "S2 E1".
+class EpisodeCodeScope extends InheritedWidget {
+  const EpisodeCodeScope({super.key, required super.child});
+
+  static bool isAround(BuildContext context) => context.getInheritedWidgetOfExactType<EpisodeCodeScope>() != null;
+
+  /// The season and the episode part ("S2", " A1"); the second is empty for an
+  /// episode without a number.
+  static (String, String) codeFor(BuildContext context, MediaItem item) {
+    final season = item.parentIndex;
+    final episode = item.index;
+    if (season != null && episode != null && isAround(context)) {
+      final code = t.unifiedCatalog.discovery.episodeLabel(season: season, episode: episode);
+      final split = code.indexOf(' ');
+      if (split > 0) return (code.substring(0, split), code.substring(split));
+    }
+    return ('S$season', episode == null ? '' : ' E$episode');
+  }
+
+  @override
+  bool updateShouldNotify(EpisodeCodeScope oldWidget) => false;
+}
+
 class _MediaCardHelpers {
   static TextStyle _subtitleStyle(BuildContext context) {
     final color = tokens(context).textMuted;
@@ -1143,12 +1197,13 @@ class _MediaCardHelpers {
     if (mi.isEpisode && mi.parentIndex != null) {
       final episodeTitle = mi.displaySubtitle ?? mi.displayTitle;
       final showEp = SettingsService.instance.read(SettingsService.showEpisodeNumberOnCards);
-      final episodeSuffix = (showEp && mi.index != null) ? ' E${mi.index}' : '';
+      final (season, episode) = EpisodeCodeScope.codeFor(context, mi);
+      final episodeSuffix = showEp ? episode : '';
       if (mi.parentId != null) {
         return Row(
           children: [
             _ClickableText(
-              text: 'S${mi.parentIndex}',
+              text: season,
               style: subtitleStyle,
               onTap: () => _navigateToFocusedDetail(context, mi, isOffline: isOffline),
             ),
@@ -1159,12 +1214,7 @@ class _MediaCardHelpers {
           ],
         );
       }
-      return Text(
-        'S${mi.parentIndex}$episodeSuffix · $episodeTitle',
-        maxLines: 1,
-        overflow: .ellipsis,
-        style: subtitleStyle,
-      );
+      return Text('$season$episodeSuffix · $episodeTitle', maxLines: 1, overflow: .ellipsis, style: subtitleStyle);
     }
 
     // For other media types, show subtitle/parent/year

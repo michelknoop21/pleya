@@ -102,7 +102,6 @@ class _MetadataEditScreenState extends State<MetadataEditScreen> {
     setState(() => _isSaving = false);
 
     if (success) {
-      showSuccessSnackBar(context, t.metadataEdit.metadataUpdated);
       Navigator.pop(context, true);
     } else {
       showErrorSnackBar(context, t.metadataEdit.metadataUpdateFailed);
@@ -495,7 +494,6 @@ class _ArtworkPickerDialogState extends State<ArtworkPickerDialog> {
     if (!mounted) return;
     setState(() => _isApplying = false);
     if (success) {
-      showSuccessSnackBar(context, t.metadataEdit.artworkUpdated);
       Navigator.pop(context, true);
     } else {
       showErrorSnackBar(context, t.metadataEdit.artworkUpdateFailed);

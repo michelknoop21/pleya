@@ -13,7 +13,7 @@ import (
 	"github.com/edde746/plezy/pleya_server/internal/testsupport"
 )
 
-// DELETE /items/{item_id} (DEC-XXX, media verwijderen). De autorisatie staat in
+// DELETE /items/{item_id} (DEC-212, media verwijderen). De autorisatie staat in
 // de matrix (regel 112); hier staat wat er van schijf en uit de database gaat,
 // tegen echte bestanden in een tijdelijke map.
 

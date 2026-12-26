@@ -15,6 +15,7 @@ import (
 
 	"github.com/edde746/plezy/pleya_server/internal/fileid"
 	"github.com/edde746/plezy/pleya_server/internal/id"
+	"github.com/edde746/plezy/pleya_server/internal/mediafile"
 )
 
 const maxSubtitleBytes int64 = 4 << 20
@@ -42,7 +43,7 @@ const subtitleInUse = 5 * time.Minute
 type SubtitleParams struct {
 	// User is who asked; the queue is fair between users and bounds each of them.
 	User        id.ID
-	InputPath   string
+	Input       mediafile.Source
 	StreamIndex int
 	Format      string
 	Generation  int64
@@ -82,12 +83,12 @@ func (m *Manager) ExtractSubtitle(ctx context.Context, p SubtitleParams) (string
 	if p.Format == "pgs" || p.Format == "dvdsub" {
 		limit = maxBitmapSubtitleBytes
 	}
-	info, err := os.Stat(p.InputPath)
-	if err != nil || !info.Mode().IsRegular() {
-		return "", fmt.Errorf("%w: subtitle source unavailable", ErrFailed)
+	info, err := p.Input.Stat()
+	if err != nil {
+		return "", fmt.Errorf("%w: subtitle source unavailable: %w", ErrFailed, err)
 	}
 	fingerprint := fileid.Of(info).WeakETag(p.Generation)
-	key := fmt.Sprintf("%x", sha256.Sum256(fmt.Appendf(nil, "%s:%s:%d:%s", p.InputPath, fingerprint, p.StreamIndex, p.Format)))
+	key := fmt.Sprintf("%x", sha256.Sum256(fmt.Appendf(nil, "%s:%s:%d:%s", p.Input.Path(), fingerprint, p.StreamIndex, p.Format)))
 	dir := filepath.Join(m.o.Dir, subtitleDirName)
 	ext := p.Format
 	if p.Format == "pgs" || p.Format == "dvdsub" {
@@ -158,8 +159,15 @@ func (m *Manager) extractSubtitleFile(ctx context.Context, p SubtitleParams, fin
 		case <-jobCtx.Done():
 		}
 	}()
-	cmd := exec.CommandContext(jobCtx, m.o.FFmpegPath, "-nostdin", "-hide_banner", "-loglevel", "error",
-		"-i", p.InputPath, "-map", "0:"+strconv.Itoa(p.StreamIndex), "-vn", "-an", "-dn", "-c:s", "copy", "-f", subtitleMuxer(p.Format), "pipe:1")
+	input, err := p.Input.Open()
+	if err != nil {
+		return fmt.Errorf("%w: subtitle source unavailable: %w", ErrFailed, err)
+	}
+	defer input.Close()
+	args := append([]string{"-nostdin", "-hide_banner", "-loglevel", "error"}, mediafile.FormatArgs(p.Input.Rel)...)
+	args = append(args, "-i", mediafile.FirstInput(), "-map", "0:"+strconv.Itoa(p.StreamIndex), "-vn", "-an", "-dn", "-c:s", "copy", "-f", subtitleMuxer(p.Format), "pipe:1")
+	cmd := exec.CommandContext(jobCtx, m.o.FFmpegPath, args...)
+	mediafile.Input(cmd, input)
 	var stderr tailBuffer
 	cmd.Stderr = &stderr
 	pipe, err := cmd.StdoutPipe()
@@ -186,7 +194,7 @@ func (m *Manager) extractSubtitleFile(ctx context.Context, p SubtitleParams, fin
 	if copyErr != nil || waitErr != nil || written == 0 || written > limit {
 		return fmt.Errorf("%w: subtitle extraction failed: %s", ErrFailed, stderr.String())
 	}
-	latest, err := os.Stat(p.InputPath)
+	latest, err := p.Input.Stat()
 	if err != nil || fileid.Of(latest).WeakETag(p.Generation) != fingerprint {
 		return fmt.Errorf("%w: subtitle source changed", ErrFailed)
 	}
@@ -225,9 +233,9 @@ func (m *Manager) rememberSubtitleFailure(key string) {
 	m.subtitleFailed[key] = time.Now()
 }
 
-// trimSubtitleCache removes the least recently used tracks until the cache fits its budget.
+// trimSubtitleCache removes the least recently used tracks until the cache fits budget.
 // A track handed out moments ago stays, even over budget: a burn is about to link it.
-func (m *Manager) trimSubtitleCache(dir string) {
+func (m *Manager) trimSubtitleCache(dir string, budget int64) {
 	m.subtitleCache.Lock()
 	defer m.subtitleCache.Unlock()
 	entries, err := os.ReadDir(dir)
@@ -254,7 +262,7 @@ func (m *Manager) trimSubtitleCache(dir string) {
 	slices.SortFunc(files, func(a, b cached) int { return a.info.ModTime().Compare(b.info.ModTime()) })
 	inUse := time.Now().Add(-subtitleInUse)
 	for _, file := range files {
-		if total <= m.o.SubtitleCacheBytes {
+		if total <= budget {
 			return
 		}
 		if file.info.ModTime().After(inUse) {
@@ -277,4 +285,28 @@ func removeSubtitleTemps(dir string) {
 			_ = os.Remove(filepath.Join(dir, entry.Name()))
 		}
 	}
+}
+
+// checkBurnSubtitle laat alleen echte ondertiteltekst door naar het inbrandfilter.
+// Dat filter opent het bestand zelf, herkent het aan de inhoud en kent geen optie
+// om formaten te begrenzen. Een uitgepakt spoor neemt zijn kop letterlijk over uit
+// de media, dus ook het eigen cachebestand is niet vanzelf wat het lijkt. ffprobe
+// uit dezelfde bouw kiest hier dezelfde demuxer als het filter straks.
+func (m *Manager) checkBurnSubtitle(ctx context.Context, name string) error {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	input, err := mediafile.Local(name).Open()
+	if err != nil {
+		return fmt.Errorf("ondertitel voorbereiden: %w", err)
+	}
+	defer input.Close()
+	// Het filter leest het onder de naam "subtitle"; ook hier telt de extensie dus
+	// niet mee.
+	args := append([]string{"-v", "error"}, mediafile.FormatArgs("subtitle.srt")...)
+	cmd := exec.CommandContext(ctx, m.o.FFprobePath, append(args, mediafile.FirstInput())...)
+	mediafile.Input(cmd, input)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("%w: ondertitel is geen leesbare tekst: %s", ErrFailed, strings.TrimSpace(string(out)))
+	}
+	return nil
 }

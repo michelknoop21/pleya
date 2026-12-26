@@ -1,5 +1,5 @@
 /// What the player shows as next and previous when its title has more sources
-/// (besluit 2 of DEC-XXX "Eén titel over servers heen", hoofdstuk 15 of
+/// (besluit 2 of DEC-205 "Eén titel over servers heen", hoofdstuk 15 of
 /// docs/tvos-unified-experience.md).
 library;
 

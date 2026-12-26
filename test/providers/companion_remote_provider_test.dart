@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pleya/connection/connection.dart';
@@ -555,6 +557,115 @@ void main() {
         expect(provider.peerConnectionIsAccount, isFalse);
       },
     );
+
+    test('host upkeep leaves a client that connected while a ticket was fetched alone', () async {
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      final connections = ConnectionRegistry(db);
+      final profileConnections = ProfileConnectionRegistry(db);
+      final profiles = ProfileRegistry(db);
+      final storage = await StorageService.getInstance();
+      final plexHome = PlexHomeService(
+        connections: connections,
+        profileConnections: profileConnections,
+        storage: storage,
+        plexHomeUserFetcher: (_) async => const [],
+      );
+      final active = ActiveProfileProvider(
+        registry: profiles,
+        plexHome: plexHome,
+        connections: connections,
+        storage: storage,
+      );
+      addTearDown(() async {
+        await active.resetForTesting();
+        active.dispose();
+        await plexHome.dispose();
+        await db.close();
+      });
+      final profile = _localProfile('host-upkeep');
+      final jellyfin = _jellyfinConnection('jf-a');
+      final account = _pleyaServerAccount('srv', 'user');
+      await profiles.upsert(profile);
+      for (final connection in [jellyfin, account]) {
+        await connections.upsert(connection);
+        await profileConnections.upsert(
+          ProfileConnection(profileId: profile.id, connectionId: connection.id, userIdentifier: 'user'),
+        );
+      }
+      await storage.setActiveProfileId(profile.id);
+      await active.initialize();
+
+      final host = CompanionRemoteProvider();
+      final client = CompanionRemoteProvider();
+      addTearDown(() async {
+        await client.leaveSession();
+        client.dispose();
+        await host.stopHostServer();
+        host.dispose();
+      });
+      expect(
+        await host.ensureCryptoReady(
+          null,
+          connections: connections,
+          activeProfile: active,
+          profileConnections: profileConnections,
+        ),
+        isTrue,
+      );
+      expect(host.hostIdentitiesIncomplete, isTrue);
+      await host.startHostServer();
+
+      final server = await FakePleyaTicketServer.create('srv');
+      final fetchStarted = Completer<void>();
+      final releaseFetch = Completer<void>();
+      final upkeep = host.ensureCryptoReady(
+        null,
+        connections: connections,
+        activeProfile: active,
+        profileConnections: profileConnections,
+        forHostUpkeep: true,
+        pleyaTicketFetch: (row, deviceKey) async {
+          fetchStarted.complete();
+          await releaseFetch.future;
+          return server.fetchFor(row.accountUserId!)(deviceKey);
+        },
+      );
+      await fetchStarted.future.timeout(const Duration(seconds: 5));
+      await client.initializeJellyfinCrypto(connection: jellyfin, activeProfile: null);
+      await client.connectToManualHost('127.0.0.1:${host.debugHostPort!}');
+      for (var i = 0; i < 50 && !host.hostHasClient; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(host.hostHasClient, isTrue);
+      final attached = host.connectedDevice;
+      final port = host.debugHostPort;
+      releaseFetch.complete();
+
+      expect(await upkeep, isTrue);
+      expect(host.connectedDevice, same(attached));
+      expect(host.debugHostPort, port);
+      expect(host.debugHostConnectionIds, [jellyfin.id]);
+      expect(host.hostIdentitiesIncomplete, isTrue, reason: 'repeat after this Fly ends');
+
+      await client.leaveSession();
+      for (var i = 0; i < 50 && host.hostHasClient; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(host.hostHasClient, isFalse);
+      expect(
+        await host.ensureCryptoReady(
+          null,
+          connections: connections,
+          activeProfile: active,
+          profileConnections: profileConnections,
+          forHostUpkeep: true,
+          pleyaTicketFetch: (row, key) => server.fetchFor(row.accountUserId!)(key),
+        ),
+        isTrue,
+      );
+      expect(host.debugHostConnectionIds, [jellyfin.id, account.id]);
+      expect(host.hostIdentitiesIncomplete, isFalse);
+    });
 
     test('ensureCryptoReady includes every active local profile remote identity', () async {
       final db = AppDatabase.forTesting(NativeDatabase.memory());

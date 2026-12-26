@@ -6,6 +6,7 @@ import '../../media/media_hub.dart';
 import '../../media/media_item.dart';
 import '../../media/media_kind.dart';
 import '../../media/media_server_client.dart';
+import '../../services/recommendations/library_visibility.dart';
 import '../../services/recommendations/recommendation_service.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/global_key_utils.dart';
@@ -59,32 +60,46 @@ class SeedRowsLoader {
     required List<MediaServerClient> clients,
     required Set<String> alreadyShown,
   }) async {
-    final seeds = await _seedsFromLog(clients);
+    final filter = await _recommendations?.libraryFilter(clients) ?? _nothingHidden;
+    // A title from a hidden library may not name a row either.
+    final seeds = [
+      for (final seed in await _seedsFromLog(clients))
+        if (filter.admits(seed.item)) seed,
+    ];
     if (seeds.length < 3) {
       final used = {for (final seed in seeds) _identity(seed.item)};
-      for (final seed in await _seedsFromServers(clients)) {
+      for (final seed in await _seedsFromServers(clients, filter)) {
         if (seeds.length >= 3) break;
         if (used.add(_identity(seed.item))) seeds.add(seed);
       }
     }
     final (rows, extraRelated) = await (
       Future.wait([
-        for (final seed in seeds.take(3)) _relatedRowForSeed(seed, alreadyShown).catchError((Object _) => null),
+        for (final seed in seeds.take(3)) _relatedRowForSeed(seed, alreadyShown, filter).catchError((Object _) => null),
       ]),
       Future.wait([
         for (final seed in seeds.skip(3).take(3)) _relatedHubs(seed).catchError((Object _) => const <MediaHub>[]),
       ]),
     ).wait;
+    // Asked again: a library may be hidden while the related titles loaded.
+    final latest = await _recommendations?.libraryFilter(clients) ?? _nothingHidden;
     return (
-      rows: [for (final row in rows) ?row],
+      rows: [
+        for (final (i, row) in rows.indexed)
+          if (row != null && latest.admits(seeds[i].item))
+            if (row.items.where(latest.admits).toList() case final items when items.isNotEmpty)
+              row.copyWith(items: items),
+      ],
       candidates: [
         for (final hubs in extraRelated)
           for (final hub in hubs)
             for (final item in hub.items)
-              if (!item.isWatched) item,
+              if (!item.isWatched && latest.admits(item)) item,
       ],
     );
   }
+
+  static final _nothingHidden = ProfileLibraryFilter(hiddenKeys: const {}, listings: const {});
 
   /// Seeds from this profile's own interaction log, newest first, up to six:
   /// the first three build rows, the rest are for the candidate layer. A key
@@ -166,7 +181,7 @@ class SeedRowsLoader {
   /// and plays in other apps still seed. A server whose history another
   /// profile shares is left out (DEC-062, DEC-132); when that cannot be told,
   /// the whole path is (fail closed).
-  Future<List<_Seed>> _seedsFromServers(List<MediaServerClient> clients) async {
+  Future<List<_Seed>> _seedsFromServers(List<MediaServerClient> clients, ProfileLibraryFilter filter) async {
     final Set<String> shared;
     try {
       shared = await _recommendations?.sharedHistoryServerIds() ?? const {};
@@ -186,7 +201,7 @@ class SeedRowsLoader {
     final seeds = <_Seed>[];
     final usedIdentities = <String>{};
     for (final item in merged) {
-      if (item.serverId == null || item.title == null) continue;
+      if (item.serverId == null || item.title == null || !filter.admits(item)) continue;
       if (!usedIdentities.add(_identity(item))) continue;
       seeds.add((item: item, completed: true));
       if (seeds.length >= 3) break;
@@ -202,7 +217,7 @@ class SeedRowsLoader {
 
   /// Resolves a single seed row from the owning server's related hub, or null
   /// when nothing usable comes back. Finished titles are left out.
-  Future<MediaHub?> _relatedRowForSeed(_Seed seed, Set<String> alreadyShown) async {
+  Future<MediaHub?> _relatedRowForSeed(_Seed seed, Set<String> alreadyShown, ProfileLibraryFilter filter) async {
     final serverId = seed.item.serverId;
     final seedTitle = seed.item.title;
     if (serverId == null || seedTitle == null) return null;
@@ -213,7 +228,10 @@ class SeedRowsLoader {
       final items = hub.items
           .where(
             (item) =>
-                item.globalKey != seed.item.globalKey && !item.isWatched && !alreadyShown.contains(item.globalKey),
+                item.globalKey != seed.item.globalKey &&
+                !item.isWatched &&
+                !alreadyShown.contains(item.globalKey) &&
+                filter.admits(item),
           )
           .toList();
       if (items.isEmpty) continue;

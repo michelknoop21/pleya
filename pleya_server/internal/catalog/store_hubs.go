@@ -118,7 +118,7 @@ func (s *Store) ContinueWatching(ctx context.Context, q HubQuery) (Page, error) 
 //     als als ankerpunt: wie een special kijkt schuift zijn serie niet op.
 //  2. anchor is per serie de hoogst genummerde aflevering die deze identiteit
 //     gezien heeft of waar zij aan begonnen is. Een rij die op ongezien staat
-//     telt niet: na een markering van een heel seizoen op ongezien (DEC-XXX,
+//     telt niet: na een markering van een heel seizoen op ongezien (DEC-210,
 //     drie servergaten) zou de laatste aflevering anders het anker en
 //     daarmee de volgende zijn. Een serie zonder enige kijkactiviteit heeft geen
 //     anker en verschijnt dus niet in de hub.

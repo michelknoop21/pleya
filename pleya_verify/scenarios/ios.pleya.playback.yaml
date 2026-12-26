@@ -29,6 +29,9 @@ steps:
   - snapshot: quality-settings
   - tap: {id: player.settings.quality}
   - wait_until: {id: "player.source_choice[quality.original]", timeout: 10000}
+  # A-10: the quality row of the settings sheet opens the one panel.
+  - assert: {id: player.panel, state: {tab: quality}}
+  - settle: 700
   - snapshot: quality-before
   - tap: {id: "player.source_choice[quality.p1080_20mbps]"}
   - wait_until: {id: player.surface, state: {first_frame: true}, timeout: 15000}

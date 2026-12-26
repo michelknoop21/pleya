@@ -10,6 +10,15 @@
     "authenticationTimeout": "Innloggingen ble ikke fullført. Prøv igjen.",
     "usingJellyfinInstead": "Bruker du en Jellyfin-server? Koble til Jellyfin i stedet",
     "scanQRToSignIn": "Skann denne QR-koden for å logge inn",
+    "plexLinkInstructions": "Eller gå til ${url} og skriv inn denne koden:",
+    "preparingCode": "Henter kode…",
+    "checkingAccount": "Kontrollerer konto…",
+    "signingIn": "Logger inn…",
+    "confirmAccountTitle": "Logge inn som ${name}?",
+    "confirmAccountHint": "Kjenner du ikke igjen denne kontoen? Velg Annen konto.",
+    "confirmAccountContinue": "Fortsett",
+    "otherAccount": "Annen konto",
+    "accountCheckFailed": "Kunne ikke kontrollere kontoen. Du er ikke logget inn. Prøv igjen.",
     "waitingForAuth": "Venter på autentisering...\nLogg inn fra nettleseren.",
     "useBrowser": "Bruk nettleser",
     "or": "eller",
@@ -373,6 +382,14 @@
     "optimizedForStreaming": "Optimalisert for strømming",
     "has64bitOffsets": "64-biters forskyvninger"
   },
+  "detailActions": {
+    "watchlist": "Se-liste",
+    "trailer": "Trailer",
+    "watched": "Sett",
+    "download": "Last ned",
+    "more": "Mer",
+    "timeLeft": "${time} igjen"
+  },
   "mediaMenu": {
     "watch": "Se",
     "manage": "Administrer",
@@ -460,6 +477,18 @@
     "unmuteButton": "Opphev demping",
     "settingsButton": "Avspillingsinnstillinger",
     "tracksButton": "Lyd og undertekster",
+    "tracksPanel": {
+      "button": "Lyd, undertekster og kvalitet",
+      "size": "Størrelse",
+      "sizeExtraSmall": "Svært liten",
+      "sizeSmall": "Liten",
+      "sizeMedium": "Middels",
+      "sizeLarge": "Stor",
+      "sizeExtraLarge": "Svært stor",
+      "delay": "Forsinkelse",
+      "originalOnly": "Denne kilden spilles bare av i original kvalitet",
+      "loading": "Laster inn spor"
+    },
     "chaptersButton": "Kapitler",
     "versionsButton": "Videoversjoner",
     "versionQualityButton": "Versjon og kvalitet",
@@ -713,6 +742,12 @@
     "failedToRate": "Kunne ikke oppdatere vurderingen"
   },
   "notices": {
+    "serverSilentTitle": "Serveren svarer ikke ennå",
+    "serverSilentWaitingTitle": "Venter på serveren",
+    "serverSilentFromStartBody": "Den valgte serveren svarer ikke ennå. Med Spill av nå kan Pleya bruke en annen server.",
+    "serverSilentBody": "Pleya vet ikke ennå hvor du slapp. Med Spill av nå kan du miste en nyere posisjon fra en annen enhet.",
+    "serverSilentKeepWaiting": "Fortsett å vente",
+    "serverSilentPlayNow": "Spill av nå",
     "playbackFileUnavailableTitle": "Filen er ikke tilgjengelig",
     "playbackFileUnavailableBody": "Serveren får ikke tilgang til videofilen. Sjekk at stasjonen eller mappen den ligger i, fortsatt er tilkoblet."
   },
@@ -1178,8 +1213,8 @@
     "playbackSpeed": "Avspillingshastighet",
     "zoom": "Zoom",
     "sleepTimer": "Søvntimer",
-    "audioSync": "Lydsynkronisering",
-    "subtitleSync": "Undertekstsynkronisering",
+    "audioSync": "Lydforsinkelse",
+    "subtitleSync": "Undertekstforsinkelse",
     "hdr": "HDR",
     "audioOutput": "Lydutgang",
     "performanceOverlay": "Ytelsesoverlegg",
@@ -1342,6 +1377,7 @@
     "connectedAs": "Tilkoblet som @${username}",
     "disconnectConfirm": "Koble fra Trakt-konto?",
     "disconnectConfirmBody": "Pleya slutter å sende hendelser til Trakt. Du kan koble til igjen når som helst.",
+    "disconnectUnconfirmed": "Koblet fra i Pleya, men Trakt bekreftet det ikke. Fjern om nødvendig Pleya i Trakt-innstillingene dine.",
     "scrobble": "Sanntids-scrobbling",
     "scrobbleDescription": "Send avspillings-, pause- og stopphendelser til Trakt under avspilling.",
     "watchedSync": "Synkroniser sett-status",
@@ -1407,7 +1443,7 @@
     "signInFailed": "Pålogging mislyktes",
     "quickConnectFailed": "Quick Connect mislyktes",
     "addPlexTitle": "Logg på med Plex",
-    "pinExpired": "PIN-koden gikk ut før pålogging. Prøv igjen.",
+    "pinExpired": "Koden gikk ut før pålogging. Prøv igjen.",
     "duplicatePlexAccount": "Allerede logget inn på Plex. Logg ut for å bytte konto.",
     "failedToRegisterAccount": "Kunne ikke registrere kontoen",
     "enterJellyfinUrlError": "Oppgi URL-en til Jellyfin-serveren din",
@@ -1489,6 +1525,7 @@
     "noneReachableTitle": "Ingen kilde er tilgjengelig akkurat nå.",
     "reauthRequiredTitle": "Logg inn igjen for å nå denne tittelen.",
     "manageServers": "Administrer servere",
+    "source": "Kilde",
     "sourceLabel": "Kilde: ${source}",
     "change": "Endre",
     "playbackFailedTitle": "Denne kilden kunne ikke spilles av.",
@@ -1662,5 +1699,13 @@
     "controls": "Kontroller",
     "diagnostics": "Diagnostikk",
     "activeProfile": "Aktiv profil"
+  },
+  "seerr": {
+    "blocklisted": "Blokkert"
+  },
+  "assistant": {
+    "ends": {
+      "checkLimit": "Kontrollen nådde grensen før alt var gjennomgått. Spør om en mindre del av biblioteket."
+    }
   }
 }

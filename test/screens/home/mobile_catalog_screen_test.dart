@@ -13,6 +13,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pleya/services/unified_catalog/unified_catalog_query.dart';
+import 'package:pleya/media/library_menu_definition.dart';
 import 'package:pleya/i18n/strings.g.dart';
 import 'package:pleya/automation/automation_ids.dart';
 import 'package:pleya/automation/automation_node.dart';
@@ -380,7 +382,7 @@ void main() {
     await tapChip(tester, find.text(mobileCatalogSortLabel(UnifiedCatalogSort.titleAsc)));
     await tester.pumpAndSettle();
     expect(
-      find.text(mobileCatalogSortLabel(UnifiedCatalogSort.recentlyAdded)),
+      find.text(librarySortFieldLabel(UnifiedCatalogSortField.addedAt)),
       findsOneWidget,
       reason: 'and so must the Sort chip',
     );
@@ -874,9 +876,9 @@ void main() {
 
     await tapChip(tester, find.text(mobileCatalogSortLabel(UnifiedCatalogSort.titleAsc)));
     await tester.pumpAndSettle();
-    expect(find.text(mobileCatalogSortLabel(UnifiedCatalogSort.recentlyAdded)), findsOneWidget);
+    expect(find.text(librarySortFieldLabel(UnifiedCatalogSortField.addedAt)), findsOneWidget);
 
-    await tester.tap(find.text(mobileCatalogSortLabel(UnifiedCatalogSort.recentlyAdded)));
+    await tester.tap(find.text(librarySortFieldLabel(UnifiedCatalogSortField.addedAt)));
     // `settle`, not `pumpAndSettle`: the choice writes the query store
     // fire-and-forget, and that write needs real wall-clock time via
     // `runAsync` to actually land before this test ends; `pumpAndSettle`
@@ -885,6 +887,22 @@ void main() {
 
     expect(find.text(mobileCatalogSortLabel(UnifiedCatalogSort.recentlyAdded)), findsOneWidget);
     expect(find.text(mobileCatalogSortLabel(UnifiedCatalogSort.titleAsc)), findsNothing);
+  });
+
+  // F1: the phone asks the Plex libraries what they list, as the TV does. This
+  // fake server names no sorts, so only the four Pleya always ran stay.
+  testWidgets('the sort sheet offers only what the Plex libraries behind it list', (tester) async {
+    await pumpCatalog(tester);
+    await settle(tester);
+
+    await tapChip(tester, find.text(mobileCatalogSortLabel(UnifiedCatalogSort.titleAsc)));
+    await tester.pumpAndSettle();
+    expect(find.text(librarySortFieldLabel(UnifiedCatalogSortField.addedAt)), findsOneWidget);
+    expect(
+      find.text(librarySortFieldLabel(UnifiedCatalogSortField.duration)),
+      findsNothing,
+      reason: 'the static table has it, this server did not name it',
+    );
   });
 
   testWidgets('the filters chip opens the filter sheet and Toepassen updates the badge count', (tester) async {
@@ -899,7 +917,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(t.unifiedCatalog.filters.genre), findsOneWidget);
 
-    await tester.tap(find.text(t.unifiedCatalog.filters.unwatched));
+    await tester.tap(find.text(libraryQuickFilterLabel(LibraryQuickFilter.unwatched)));
     await tester.tap(find.text(t.unifiedCatalog.filters.apply));
     // `settle`, not `pumpAndSettle`: see the sort-chip test above.
     await settle(tester);

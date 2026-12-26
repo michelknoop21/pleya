@@ -40,6 +40,11 @@ android {
     jvmTarget = JavaVersion.VERSION_11.toString()
   }
 
+  testOptions {
+    // AssHandler logs; android.util.Log is only a stub in JVM tests.
+    unitTests.isReturnDefaultValues = true
+  }
+
   externalNativeBuild {
     cmake {
       path = file("src/main/cpp/CMakeLists.txt")

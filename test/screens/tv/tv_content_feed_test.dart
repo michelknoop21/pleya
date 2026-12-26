@@ -17,6 +17,9 @@
 ///   not all answer says so; the feed's lifecycle flag reaches the carousel.
 library;
 
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,16 +35,21 @@ import 'package:pleya/media/ids.dart';
 import 'package:pleya/media/media_backend.dart';
 import 'package:pleya/media/media_hub.dart';
 import 'package:pleya/media/media_item.dart';
+import 'package:pleya/media/media_library.dart';
 import 'package:pleya/media/media_kind.dart';
 import 'package:pleya/media/media_server_client.dart';
 import 'package:pleya/media/server_capabilities.dart';
 import 'package:pleya/media/unified/unified_media_group.dart';
+import 'package:pleya/media/unified/unified_media_hub.dart';
 import 'package:pleya/navigation/tv/tv_content_focus_authority.dart';
 import 'package:pleya/navigation/tv/tv_content_route_registry.dart';
 import 'package:pleya/navigation/tv/tv_destination.dart';
 import 'package:pleya/navigation/tv/tv_navigation_coordinator.dart';
 import 'package:pleya/focus/focus_memory_tracker.dart';
+import 'package:pleya/profiles/active_profile_provider.dart';
 import 'package:pleya/providers/discover_provider.dart';
+import 'package:pleya/providers/download_provider.dart';
+import 'package:pleya/providers/local_library_provider.dart';
 import 'package:pleya/providers/hidden_libraries_provider.dart';
 import 'package:pleya/providers/home_custom_rows_provider.dart';
 import 'package:pleya/providers/home_layout_provider.dart';
@@ -50,9 +58,13 @@ import 'package:pleya/providers/multi_server_provider.dart';
 import 'package:pleya/providers/offline_mode_provider.dart';
 import 'package:pleya/providers/tv_home_projection_provider.dart';
 import 'package:pleya/providers/unified_catalogs.dart';
+import 'package:pleya/screens/media_detail_screen.dart';
 import 'package:pleya/screens/tv/tv_root_shell.dart';
+import 'package:pleya/screens/video_player_screen.dart';
 import 'package:pleya/services/data_aggregation_service.dart';
+import 'package:pleya/services/local_library/local_library_store.dart';
 import 'package:pleya/services/multi_server_manager.dart';
+import 'package:pleya/services/offline_watch_sync_service.dart';
 import 'package:pleya/services/settings_service.dart';
 import 'package:pleya/services/unified_catalog/home_custom_row.dart';
 import 'package:pleya/services/unified_catalog/home_custom_row_loader.dart';
@@ -62,6 +74,7 @@ import 'package:pleya/theme/mono_theme.dart';
 import 'package:pleya/utils/external_ids.dart';
 import 'package:pleya/utils/layout_constants.dart';
 import 'package:pleya/utils/platform_detector.dart';
+import 'package:pleya/utils/video_player_navigation.dart';
 import 'package:pleya/widgets/tv/tv_content_feed.dart';
 import 'package:pleya/widgets/tv/tv_content_row.dart';
 import 'package:pleya/widgets/tv/tv_discovery_rail.dart';
@@ -206,6 +219,9 @@ class _FakeClient implements MediaServerClient {
   /// would once the mark-watched call above has landed.
   final Map<String, MediaItem> fetchItemResult = {};
 
+  /// Holds every [fetchItem] open until it completes, for a slow server.
+  Completer<void>? fetchGate;
+
   @override
   Future<void> markWatched(MediaItem item) async {
     markWatchedCalls.add(item.id);
@@ -219,6 +235,7 @@ class _FakeClient implements MediaServerClient {
   @override
   Future<MediaItem?> fetchItem(String id) async {
     fetchItemCalls.add(id);
+    await fetchGate?.future;
     return fetchItemResult[id];
   }
 
@@ -239,6 +256,66 @@ class _ImmediateRowLoader implements HomeCustomRowLoader {
   @override
   Future<HomeCustomRowContent> load(HomeCustomRow row, {required int limit}) async =>
       HomeCustomRowContent(groups: groups, isExact: true);
+}
+
+/// No active profile: activation then skips the cross-server source fan-out.
+class _NoActiveProfile extends ChangeNotifier implements ActiveProfileProvider {
+  @override
+  String? get activeId => null;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _NoDownloads extends ChangeNotifier implements DownloadProvider {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _NoOfflineSync extends ChangeNotifier implements OfflineWatchSyncService {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// A library kept on this device that holds [film].
+Future<LocalLibraryProvider> _localCopyOf(MediaItem film, Directory root) async {
+  final library = MediaLibrary(
+    id: film.libraryId!,
+    backend: film.backend,
+    title: 'Films',
+    kind: MediaKind.movie,
+    serverId: film.serverId,
+  );
+  final store = LocalLibraryStore(root);
+  await store.load();
+  await store.saveLibrary(library, [film], complete: true);
+  final provider = LocalLibraryProvider(
+    profileId: 'a',
+    directory: root,
+    librariesForSync: () => [library],
+    clientFor: (_) => null,
+    mayReadServer: (_) => true,
+    mayReadLibrary: (_) => true,
+    networkConnected: () => false,
+    wifiConnected: () => false,
+    changes: ValueNotifier(0),
+    availableBytes: () async => 1024 * 1024 * 1024,
+  );
+  await provider.ready;
+  return provider;
+}
+
+/// Records every player route and drops it again, because a mounted one starts
+/// mpv; with a stand-in for the player it stays.
+class _PlayerSpy extends NavigatorObserver {
+  final pushed = <Route<dynamic>>[];
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (route.settings.name != kVideoPlayerRouteName) return;
+    pushed.add(route);
+    if (debugVideoPlayerStandIn == null) scheduleMicrotask(() => route.navigator?.removeRoute(route));
+  }
 }
 
 void main() {
@@ -269,6 +346,8 @@ void main() {
     Map<String, ExternalIds> externalIds = const {},
     List<SingleChildWidget> Function()? extraProviders,
     Future<void> Function()? beforePump,
+    Widget home = const TvContentFeed(),
+    List<NavigatorObserver> observers = const [],
   }) async {
     resetSharedPreferencesForTest();
     SettingsService.resetForTesting();
@@ -328,7 +407,8 @@ void main() {
           child: MaterialApp(
             debugShowCheckedModeBanner: false,
             theme: monoTheme(dark: true),
-            home: InputModeTracker(child: Scaffold(body: const TvContentFeed())),
+            navigatorObservers: observers,
+            home: InputModeTracker(child: Scaffold(body: home)),
           ),
         ),
       ),
@@ -1319,6 +1399,649 @@ void main() {
 
       expect(focusedTile(), isNull, reason: 'the focus left the rows');
       expect(FocusManager.instance.primaryFocus?.debugLabel, isNot(startsWith('tvDiscoveryTile_')));
+    });
+  });
+
+  group('Verder kijken: Meer info opens the title, Select keeps its own behaviour', () {
+    late List<TvNestedRoute> opened;
+
+    late _PlayerSpy players;
+
+    Future<void> bootRow(WidgetTester tester, MediaItem item, {LocalLibraryProvider? local}) async {
+      opened = [];
+      players = _PlayerSpy();
+      Future<Object?> capture(TvNestedRoute route) async {
+        opened.add(route);
+        return null;
+      }
+
+      tvContentRouteRegistry.attach(capture);
+      addTearDown(() => tvContentRouteRegistry.detach(capture));
+      addTearDown(SelectKeyUpSuppressor.clearSuppression);
+      final profile = _NoActiveProfile();
+      addTearDown(profile.dispose);
+      await boot(
+        tester,
+        latestMovies: twoRecentFilms(),
+        onDeck: [item],
+        observers: [players],
+        extraProviders: () => [
+          ChangeNotifierProvider<ActiveProfileProvider>.value(value: profile),
+          ChangeNotifierProvider<DownloadProvider>(create: (_) => _NoDownloads()),
+          ChangeNotifierProvider<OfflineWatchSyncService>(create: (_) => _NoOfflineSync()),
+          if (local != null) ChangeNotifierProvider<LocalLibraryProvider>.value(value: local),
+        ],
+      );
+      // The defaults, spelled out: both settings say "play".
+      final settings = SettingsService.instance;
+      expect(settings.read(SettingsService.episodeAction), EpisodeAction.play);
+      expect(settings.read(SettingsService.continueWatchingAction), ContinueWatchingAction.play);
+      tileNode(tester, rows(tester).first.hub.groups.single.groupId).requestFocus();
+      await tester.pump();
+      SelectKeyUpSuppressor.clearSuppression();
+    }
+
+    // Bounded on purpose: a player opened by mistake never settles, and that
+    // has to fail this group rather than hang it.
+    Future<void> pumpRoute(WidgetTester tester) async {
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    MediaDetailScreen detail(WidgetTester tester) =>
+        opened.single.builder(tester.element(find.byType(TvContentFeed))) as MediaDetailScreen;
+
+    VideoPlayerScreen player(WidgetTester tester) =>
+        (players.pushed.single as PageRoute<dynamic>).buildPage(
+              tester.element(find.byType(TvContentFeed)),
+              kAlwaysCompleteAnimation,
+              kAlwaysDismissedAnimation,
+            )
+            as VideoPlayerScreen;
+
+    testWidgets('More info on an episode opens its series, and Back returns to the card', (tester) async {
+      await bootRow(tester, _episode('e1', show: 'Harbourlight', season: 2, episode: 4));
+      final row = rows(tester).first.hub;
+
+      await holdSelect(tester);
+      expect(opened, isEmpty, reason: 'the long press only opens the menu');
+      await activateByLabel(tester, t.tvContextMenu.moreInfo);
+      await pumpRoute(tester);
+
+      expect(opened, hasLength(1), reason: 'More info must open a page, not the player');
+      expect(detail(tester).metadata.id, 'show-harbourlight');
+      expect(detail(tester).initialEpisodeId, 'e1');
+
+      // The shell hands this target back on pop. Without the row in it the
+      // feed cannot tell which rail the card sits in.
+      expect(opened.single.restoreTarget?.containerId, row.hubId);
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+      final feed = tester.state<TvContentFeedState>(find.byType(TvContentFeed));
+      expect(feed.restoreTvFocus(opened.single.restoreTarget!), isTrue);
+      await tester.pump();
+      expect(tileNode(tester, row.groups.single.groupId).hasFocus, isTrue);
+    });
+
+    void onAndroidTv() {
+      TvDetectionService.debugSetAppleTVOverride(false);
+      TvDetectionService.debugSetTVOverride(true);
+      addTearDown(() {
+        TvDetectionService.debugSetTVOverride(null);
+        TvDetectionService.debugSetAppleTVOverride(true);
+      });
+    }
+
+    for (final appleTv in [true, false]) {
+      testWidgets('More info on a film opens its detail page (${appleTv ? 'Apple TV' : 'Android TV'})', (tester) async {
+        if (!appleTv) onAndroidTv();
+        await bootRow(tester, _film('dune-nas', title: 'Dune').copyWith(viewOffsetMs: 600000));
+        await holdSelect(tester);
+        await activateByLabel(tester, t.tvContextMenu.moreInfo);
+        await pumpRoute(tester);
+        expect(players.pushed, isEmpty);
+        expect(detail(tester).metadata.id, 'dune-nas');
+      });
+    }
+
+    // DEC-232: both TVs, films only, at the saved position.
+    for (final (backend, appleTv) in [
+      for (final backend in MediaBackend.values) ...[(backend, true), (backend, false)],
+    ]) {
+      final tv = appleTv ? 'Apple TV' : 'Android TV';
+      testWidgets('a short Select on a film plays it from its saved position (${backend.id}, $tv)', (tester) async {
+        if (!appleTv) onAndroidTv();
+        await bootRow(
+          tester,
+          _film('dune', title: 'Dune', serverId: 'home', backend: backend).copyWith(viewOffsetMs: 600000),
+        );
+        final home = _FakeClient(serverId: 'home', backend: backend);
+        // Watched further elsewhere: the start asks the server, as any other.
+        home.fetchItemResult['dune'] = _film(
+          'dune',
+          title: 'Dune',
+          serverId: 'home',
+          backend: backend,
+        ).copyWith(viewOffsetMs: 900000);
+        manager.debugRegisterClientForTesting(home);
+        await press(tester, LogicalKeyboardKey.select);
+        await pumpRoute(tester);
+        expect(opened, isEmpty, reason: 'the player, not a page');
+        expect(player(tester).metadata.id, 'dune');
+        expect(player(tester).metadata.viewOffsetMs, 900000);
+        expect(players.pushed, hasLength(1));
+      });
+    }
+
+    testWidgets('a second quick Select on a film opens no second player', (tester) async {
+      await bootRow(tester, _film('dune-nas', title: 'Dune').copyWith(viewOffsetMs: 600000));
+      final gate = fakeClient('nas').fetchGate = Completer<void>();
+      await press(tester, LogicalKeyboardKey.select);
+      await press(tester, LogicalKeyboardKey.select);
+      await pumpRoute(tester);
+      expect(players.pushed, isEmpty, reason: 'both presses fell while the server was thinking');
+      gate.complete();
+      await pumpRoute(tester);
+      expect(players.pushed, hasLength(1));
+    });
+
+    for (final appleTv in [true, false]) {
+      testWidgets('the Continue Watching setting "details" still opens the film page '
+          '(${appleTv ? 'Apple TV' : 'Android TV'})', (tester) async {
+        if (!appleTv) onAndroidTv();
+        await bootRow(tester, _film('dune-nas', title: 'Dune').copyWith(viewOffsetMs: 600000));
+        await SettingsService.instance.write(SettingsService.continueWatchingAction, ContinueWatchingAction.details);
+        await press(tester, LogicalKeyboardKey.select);
+        await pumpRoute(tester);
+        expect(players.pushed, isEmpty);
+        expect(detail(tester).metadata.id, 'dune-nas');
+      });
+    }
+
+    /// Puts [items] in the row and the remote on the card at [index].
+    Future<void> bootCards(WidgetTester tester, List<MediaItem> items, {int index = 0}) async {
+      await bootRow(tester, items.first);
+      aggregation.onDeck = items;
+      await discover.load();
+      await pumpRoute(tester);
+      tileNode(tester, rows(tester).first.hub.groups[index].groupId).requestFocus();
+      await tester.pump();
+      SelectKeyUpSuppressor.clearSuppression();
+    }
+
+    // CW-FOCUS2: a title watched to the end leaves the row while the player is
+    // open. Episodes and Android TV run the same code.
+    MediaItem film(String id) => _film(id, title: 'Film $id').copyWith(viewOffsetMs: 600000);
+    MediaItem show(String id) => _episode(id, show: 'Show$id', season: 1, episode: 1);
+    for (final (name, appleTv, item) in [
+      ('a film', true, film),
+      ('an episode', true, show),
+      ('an episode on Android TV', false, show),
+    ]) {
+      for (final (what, ids, at, next) in [
+        ('first card', ['a', 'b', 'c'], 0, 'b'),
+        ('middle card', ['a', 'b', 'c'], 1, 'c'),
+        ('last card', ['a', 'b', 'c'], 2, 'b'),
+        ('only card', ['a'], 0, null),
+      ]) {
+        testWidgets('back from $name watched to the end, $what: the ring is on what is nearest', (tester) async {
+          if (!appleTv) {
+            TvDetectionService.debugSetAppleTVOverride(false);
+            TvDetectionService.debugSetTVOverride(true);
+            addTearDown(() {
+              TvDetectionService.debugSetTVOverride(null);
+              TvDetectionService.debugSetAppleTVOverride(true);
+            });
+          }
+          debugVideoPlayerStandIn = (_) => const Scaffold(body: Focus(autofocus: true, child: Text('PLAYER')));
+          addTearDown(() => debugVideoPlayerStandIn = null);
+          final items = [for (final id in ids) item(id)];
+          await bootCards(tester, items, index: at);
+          await press(tester, LogicalKeyboardKey.select);
+          await pumpRoute(tester);
+          expect(find.text('PLAYER'), findsOneWidget);
+
+          aggregation.onDeck = [...items]..removeAt(at);
+          await discover.load();
+          await pumpRoute(tester);
+          tester.state<NavigatorState>(find.byType(Navigator).first).pop(true);
+          await pumpRoute(tester);
+
+          expect(find.text('PLAYER'), findsNothing);
+          final row = rows(tester).first.hub.groups;
+          final expected = next == null
+              ? row.first.groupId
+              : row.firstWhere((g) => g.representativeSource.item.id == next).groupId;
+          expect(tileNode(tester, expected).hasPrimaryFocus, isTrue);
+          players.pushed.clear();
+          opened.clear();
+          await press(tester, LogicalKeyboardKey.select);
+          await pumpRoute(tester);
+          expect(players.pushed.length + opened.length, 1, reason: 'OK does something again');
+        });
+      }
+    }
+
+    testWidgets('back from a film that stays in the row: the ring is on its own card', (tester) async {
+      debugVideoPlayerStandIn = (_) => const Scaffold(body: Focus(autofocus: true, child: Text('PLAYER')));
+      addTearDown(() => debugVideoPlayerStandIn = null);
+      await bootCards(tester, [film('a'), film('b'), film('c')], index: 1);
+      final card = rows(tester).first.hub.groups[1].groupId;
+      await press(tester, LogicalKeyboardKey.select);
+      await pumpRoute(tester);
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop(true);
+      await pumpRoute(tester);
+      expect(tileNode(tester, card).hasPrimaryFocus, isTrue);
+    });
+
+    // One film on two servers: one card, two sources.
+    List<MediaItem> onTwoServers() => [
+      _film('dune-nas', title: 'Dune').copyWith(viewOffsetMs: 600000, guid: 'plex://movie/dune'),
+      _film('dune-attic', title: 'Dune', serverId: 'attic').copyWith(viewOffsetMs: 100000, guid: 'plex://movie/dune'),
+    ];
+
+    testWidgets('a film on two servers asks where to play', (tester) async {
+      await bootCards(tester, onTwoServers());
+      expect(rows(tester).first.hub.groups.single.sources, hasLength(2));
+      await press(tester, LogicalKeyboardKey.select);
+      await pumpRoute(tester);
+      expect(find.text(t.sourcePicker.playTitle), findsOneWidget);
+      expect(players.pushed, isEmpty);
+      expect(opened, isEmpty);
+    });
+
+    testWidgets('a film on two servers plays from the other one when its own is gone', (tester) async {
+      await bootCards(tester, onTwoServers());
+      final own = rows(tester).first.hub.groups.single.representativeSource;
+      manager.updateServerStatus(own.serverId, false);
+      await tester.pump();
+      await press(tester, LogicalKeyboardKey.select);
+      await pumpRoute(tester);
+      expect(opened, isEmpty);
+      expect(player(tester).metadata.id, own.item.id == 'dune-nas' ? 'dune-attic' : 'dune-nas');
+    });
+
+    testWidgets('with the setting "details" the picker asks for the page, not the player', (tester) async {
+      await bootCards(tester, onTwoServers());
+      await SettingsService.instance.write(SettingsService.continueWatchingAction, ContinueWatchingAction.details);
+      await press(tester, LogicalKeyboardKey.select);
+      await pumpRoute(tester);
+      expect(find.text(t.sourcePicker.detailsTitle), findsOneWidget);
+      expect(find.text(t.sourcePicker.playTitle), findsNothing);
+    });
+
+    testWidgets('a film outside Verder kijken still opens its page on a short Select', (tester) async {
+      await bootRow(tester, _film('dune-nas', title: 'Dune').copyWith(viewOffsetMs: 600000));
+      final other = rows(tester)[1].hub.groups.firstWhere((g) => g.representativeSource.item.title == 'Arrival');
+      tileNode(tester, other.groupId).requestFocus();
+      await tester.pump();
+      await press(tester, LogicalKeyboardKey.select);
+      await pumpRoute(tester);
+      expect(players.pushed, isEmpty);
+      expect(detail(tester).metadata.id, 'arrival-nas');
+    });
+
+    testWidgets('a film whose copy is on this device still opens its page when the server is gone', (tester) async {
+      final film = _film('dune-nas', title: 'Dune').copyWith(viewOffsetMs: 600000, libraryId: 'films');
+      final root = Directory.systemTemp.createTempSync('pleya-verder-kijken-');
+      final local = (await tester.runAsync(() => _localCopyOf(film, root)))!;
+      addTearDown(() async {
+        local.dispose();
+        await tester.runAsync(() => local.pendingStoreWrites);
+        root.deleteSync(recursive: true);
+      });
+      await bootRow(tester, film, local: local);
+      manager.updateServerStatus(ServerId('nas'), false);
+      await tester.pump();
+      await press(tester, LogicalKeyboardKey.select);
+      await pumpRoute(tester);
+      expect(players.pushed, isEmpty);
+      expect(detail(tester).metadata.id, 'dune-nas');
+      expect(detail(tester).isOffline, isTrue);
+    });
+
+    testWidgets('a short Select on an episode still follows the Episode Action setting', (tester) async {
+      await bootRow(tester, _episode('e1', show: 'Harbourlight', season: 2, episode: 4));
+      // Opposite values, so the test can tell which of the two is read.
+      await SettingsService.instance.write(SettingsService.episodeAction, EpisodeAction.details);
+      await press(tester, LogicalKeyboardKey.select);
+      await pumpRoute(tester);
+      expect(opened, hasLength(1), reason: 'a page, not the player');
+      expect(detail(tester).metadata.id, 'show-harbourlight');
+    });
+  });
+
+  group('Verder kijken: the ring stays on its card when a second server comes or goes', () {
+    MediaItem episode(String id, String show, int viewed, {String server = 'nas', String? guid}) => _episode(
+      id,
+      show: show,
+      season: 1,
+      episode: 2,
+    ).copyWith(serverId: server, serverName: server, guid: guid, lastViewedAt: viewed);
+    const numbers = {
+      'show-harbourlight': ExternalIds(imdb: 'tt1', tmdb: 11),
+      'show-tidewater': ExternalIds(imdb: 'tt2', tmdb: 12),
+      'show-wintering': ExternalIds(imdb: 'tt4', tmdb: 14),
+    };
+
+    for (final guid in [null, 'plex://episode/zz']) {
+      final own = [
+        episode('e1', 'Harbourlight', 300, guid: guid == null ? null : '${guid}1'),
+        episode('e2', 'Tidewater', 200, guid: guid == null ? null : '${guid}2'),
+      ];
+      final withOther = [...own, episode('x1', 'Wintering', 50, server: 'attic')];
+      for (final (name, before, after) in [('joins', own, withOther), ('leaves', withOther, own)]) {
+        testWidgets('a second server $name, card guid $guid', (tester) async {
+          await boot(tester, latestMovies: twoRecentFilms(), onDeck: before, externalIds: numbers);
+          final row = rows(tester).first.hub;
+          final card = row.groups[1].groupId;
+          tileNode(tester, card).requestFocus();
+          await tester.pumpAndSettle();
+
+          aggregation.onDeck = after;
+          await discover.refreshContinueWatching();
+          for (var i = 0; i < 80; i++) {
+            await Future<void>.value();
+          }
+          await tester.pumpAndSettle();
+
+          final groups = rows(tester).first.hub.groups;
+          expect(groups, hasLength(after.length), reason: 'the row did change');
+          expect(groups[1].sources.single.item.id, 'e2');
+          expect(FocusManager.instance.primaryFocus, tileNode(tester, groups[1].groupId));
+
+          // And the way back from a page opened before the change.
+          FocusManager.instance.primaryFocus?.unfocus();
+          await tester.pump();
+          final feed = tester.state<TvContentFeedState>(find.byType(TvContentFeed));
+          expect(feed.restoreTvFocus(TvFocusRestoreTarget(itemId: card, containerId: row.hubId)), isTrue);
+          await tester.pump();
+          expect(tileNode(tester, groups[1].groupId).hasFocus, isTrue);
+        });
+      }
+    }
+
+    testWidgets('the row answers with the other server\'s copy of the same card', (tester) async {
+      final first = episode('e1', 'Harbourlight', 300);
+      await boot(
+        tester,
+        latestMovies: twoRecentFilms(),
+        onDeck: [first, episode('e2', 'Tidewater', 200)],
+        externalIds: numbers,
+      );
+      final card = rows(tester).first.hub.groups[1].groupId;
+      tileNode(tester, card).requestFocus();
+      await tester.pumpAndSettle();
+
+      // What the real aggregation records when it folds the two copies.
+      aggregation.continueWatchingCardIds.assign([
+        ['attic:x2', 'nas:e2'],
+      ]);
+      aggregation.onDeck = [first, episode('x2', 'Tidewater', 250, server: 'attic')];
+      await discover.refreshContinueWatching();
+      for (var i = 0; i < 80; i++) {
+        await Future<void>.value();
+      }
+      await tester.pumpAndSettle();
+
+      final groups = rows(tester).first.hub.groups;
+      expect(groups[1].sources.single.sourceKey, 'attic:x2');
+      expect(FocusManager.instance.primaryFocus, tileNode(tester, groups[1].groupId));
+    });
+  });
+
+  group('Verder kijken: a card that goes hands the ring on', () {
+    MediaItem episode(String id, String show, int viewed, {String server = 'nas'}) => _episode(
+      id,
+      show: show,
+      season: 1,
+      episode: 2,
+    ).copyWith(serverId: server, serverName: server, lastViewedAt: viewed);
+    final a = episode('a', 'Harbourlight', 300);
+    final b = episode('b', 'Tidewater', 200);
+    final c = episode('c', 'Quarry', 100);
+
+    Future<void> refresh(WidgetTester tester, List<MediaItem> deck) async {
+      aggregation.onDeck = deck;
+      await discover.refreshContinueWatching();
+      for (var i = 0; i < 80; i++) {
+        await Future<void>.value();
+      }
+      await tester.pumpAndSettle();
+    }
+
+    UnifiedMediaHub cards(WidgetTester tester) => rows(tester).first.hub;
+    UnifiedMediaGroup card(WidgetTester tester, String itemId) =>
+        cards(tester).groups.firstWhere((g) => g.sources.any((s) => s.item.id == itemId));
+    void expectRingOn(WidgetTester tester, String itemId) =>
+        expect(FocusManager.instance.primaryFocus, tileNode(tester, card(tester, itemId).groupId));
+    Future<String> stand(WidgetTester tester, String itemId) async {
+      final id = card(tester, itemId).groupId;
+      tileNode(tester, id).requestFocus();
+      await tester.pumpAndSettle();
+      return id;
+    }
+
+    // One series, two servers, two titles. The first answer has no numbers, so
+    // the row opens with two cards; the next refresh proves they are one.
+    for (final otherViewed in [150, 250]) {
+      for (final on in ['b', 'x']) {
+        testWidgets('two cards become one, ring on $on, other copy viewed at $otherViewed', (tester) async {
+          final x = episode('x', 'Wintering', otherViewed, server: 'attic');
+          final numbers = <String, ExternalIds>{
+            'numbered-b': const ExternalIds(tmdb: 7),
+            'numbered-x': const ExternalIds(tmdb: 7),
+          };
+          await boot(tester, latestMovies: twoRecentFilms(), onDeck: [a, b, x, c], externalIds: numbers);
+          expect(cards(tester).groups, hasLength(4));
+          final old = await stand(tester, on);
+
+          await refresh(tester, [
+            a,
+            b.copyWith(grandparentId: 'numbered-b'),
+            x.copyWith(grandparentId: 'numbered-x'),
+            c,
+          ]);
+          expect(cards(tester).groups, hasLength(3));
+          expect(card(tester, 'b').groupId, card(tester, 'x').groupId);
+          expectRingOn(tester, on);
+
+          FocusManager.instance.primaryFocus?.unfocus();
+          await tester.pump();
+          final feed = tester.state<TvContentFeedState>(find.byType(TvContentFeed));
+          expect(feed.restoreTvFocus(TvFocusRestoreTarget(itemId: old, containerId: cards(tester).hubId)), isTrue);
+          await tester.pumpAndSettle();
+          expectRingOn(tester, on);
+        });
+      }
+    }
+
+    testWidgets('two cards become one and the row only names the other server\'s copy', (tester) async {
+      final x = episode('x', 'Wintering', 350, server: 'attic');
+      await boot(tester, latestMovies: twoRecentFilms(), onDeck: [x, a, b, c]);
+      await stand(tester, 'b');
+      // What the real aggregation records when it folds the two.
+      aggregation.continueWatchingCardIds.assign([
+        ['attic:x', 'nas:b'],
+      ]);
+      await refresh(tester, [x, a, c]);
+      expectRingOn(tester, 'x');
+    });
+
+    for (final (gone, next) in [('b', 'c'), ('c', 'b')]) {
+      testWidgets('card $gone simply leaves: the ring goes to $next, and RIGHT stays in the row', (tester) async {
+        await boot(tester, latestMovies: twoRecentFilms(), onDeck: [a, b, c]);
+        await stand(tester, gone);
+        await refresh(tester, [
+          for (final item in [a, b, c])
+            if (item.id != gone) item,
+        ]);
+        expectRingOn(tester, next);
+        await press(tester, LogicalKeyboardKey.arrowLeft);
+        await tester.pumpAndSettle();
+        expectRingOn(tester, 'a');
+      });
+    }
+
+    testWidgets('the last card leaves: the ring goes to the next row', (tester) async {
+      await boot(tester, latestMovies: twoRecentFilms(), onDeck: [a]);
+      await stand(tester, 'a');
+      final below = rows(tester)[1].hub.groups.first.groupId;
+      await refresh(tester, const []);
+      expect(rows(tester).first.hub.groups.first.groupId, below, reason: 'the row is gone');
+      expect(FocusManager.instance.primaryFocus, tileNode(tester, below));
+    });
+
+    testWidgets('a rail nobody stands on does not take the focus: the hero keeps it', (tester) async {
+      await boot(tester, latestMovies: twoRecentFilms(), onDeck: [a, b, c]);
+      await stand(tester, 'b');
+      heroNode(tester, 'tvHeroPlay').requestFocus();
+      await tester.pumpAndSettle();
+      await refresh(tester, [a, c]);
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'tvHeroPlay');
+      await refresh(tester, const []);
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'tvHeroPlay');
+    });
+
+    for (final (name, left, landsOn) in [
+      ('one card', ['a', 'c'], 'c'),
+      ('the whole row', <String>[], null),
+    ]) {
+      testWidgets('the menu keeps the focus while $name leaves, and hands it on when it closes', (tester) async {
+        addTearDown(SelectKeyUpSuppressor.clearSuppression);
+        await boot(tester, latestMovies: twoRecentFilms(), onDeck: [a, b, c]);
+        await stand(tester, 'b');
+        SelectKeyUpSuppressor.clearSuppression();
+        await holdSelect(tester);
+        final info = Focus.maybeOf(tester.element(find.text(t.tvContextMenu.moreInfo)), scopeOk: true)!..requestFocus();
+        await tester.pumpAndSettle();
+
+        await refresh(tester, [
+          for (final item in [a, b, c])
+            if (left.contains(item.id)) item,
+        ]);
+        expect(FocusManager.instance.primaryFocus, info);
+
+        Navigator.of(tester.element(find.text(t.tvContextMenu.moreInfo))).pop();
+        await tester.pumpAndSettle();
+        expect(find.text(t.tvContextMenu.moreInfo), findsNothing);
+        landsOn == null
+            ? expect(FocusManager.instance.primaryFocus, tileNode(tester, rows(tester).first.hub.groups.first.groupId))
+            : expectRingOn(tester, landsOn);
+      });
+    }
+
+    testWidgets('a page over Home keeps the focus, and Back lands on the neighbour', (tester) async {
+      await boot(tester, latestMovies: twoRecentFilms(), onDeck: [a, b, c]);
+      final old = await stand(tester, 'b');
+      final row = cards(tester).hubId;
+      final feed = tester.state<TvContentFeedState>(find.byType(TvContentFeed));
+      final page = FocusNode(debugLabel: 'page');
+      addTearDown(page.dispose);
+      unawaited(
+        Navigator.of(feed.context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => Focus(focusNode: page, autofocus: true, child: const SizedBox()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(page.hasPrimaryFocus, isTrue);
+
+      // Twice: the neighbour that took its place leaves as well.
+      final d = episode('d', 'Longline', 50);
+      await refresh(tester, [a, c, d]);
+      await refresh(tester, [a, d]);
+      expect(page.hasPrimaryFocus, isTrue);
+
+      Navigator.of(page.context!).pop();
+      await tester.pumpAndSettle();
+      expect(feed.restoreTvFocus(TvFocusRestoreTarget(itemId: old, containerId: row)), isTrue);
+      await tester.pumpAndSettle();
+      expectRingOn(tester, 'd');
+    });
+
+    // A page that is still loading has nothing to focus, so the focus is on
+    // its scope and not on a control.
+    for (final (name, left) in [
+      ('one card', ['a', 'c']),
+      ('the whole row', <String>[]),
+    ]) {
+      for (final material in [true, false]) {
+        for (final frames in [0, 1, 3, 40]) {
+          testWidgets('a page with nothing to focus (material $material, $frames frames) keeps it: $name leaves', (
+            tester,
+          ) async {
+            await boot(tester, latestMovies: twoRecentFilms(), onDeck: [a, b, c]);
+            await stand(tester, 'b');
+            final feed = tester.element(find.byType(TvContentFeed));
+            unawaited(
+              Navigator.of(feed).push(
+                material
+                    ? MaterialPageRoute<void>(builder: (_) => const Text('loading'))
+                    : PageRouteBuilder<void>(opaque: false, pageBuilder: (_, _, _) => const Text('loading')),
+              ),
+            );
+            for (var i = 0; i < frames; i++) {
+              await tester.pump(const Duration(milliseconds: 16));
+            }
+            await refresh(tester, [
+              for (final item in [a, b, c])
+                if (left.contains(item.id)) item,
+            ]);
+            final focus = FocusManager.instance.primaryFocus;
+            expect(focus is FocusScopeNode, isTrue, reason: 'no control in Home took it: $focus');
+          });
+        }
+      }
+    }
+
+    // What a nested page does to Home (`TvNestedSurface`), in one route.
+    testWidgets('a nested page over Home keeps the focus: nothing is handed on, not even to the navigation', (
+      tester,
+    ) async {
+      final covered = ValueNotifier(false);
+      addTearDown(covered.dispose);
+      var toNavigation = 0;
+      await boot(
+        tester,
+        onDeck: [a],
+        home: ValueListenableBuilder(
+          valueListenable: covered,
+          builder: (_, value, child) => ExcludeFocus(excluding: value, child: child!),
+          child: TvContentFeed(onNavigateUp: () => toNavigation++),
+        ),
+      );
+      await stand(tester, 'a');
+      aggregation.onDeck = const [];
+      await discover.refreshContinueWatching();
+      covered.value = true;
+      for (var i = 0; i < 80; i++) {
+        await Future<void>.value();
+      }
+      await tester.pumpAndSettle();
+      expect(find.byType(TvDiscoveryRail), findsNothing);
+      expect(toNavigation, 0);
+    });
+
+    testWidgets('the last row leaves: the ring goes to the navigation, not to a control that is gone', (tester) async {
+      final nav = FocusNode(debugLabel: 'nav');
+      addTearDown(nav.dispose);
+      await boot(
+        tester,
+        onDeck: [a],
+        home: Column(
+          children: [
+            Focus(focusNode: nav, child: const SizedBox(width: 10, height: 10)),
+            Expanded(child: TvContentFeed(onNavigateUp: nav.requestFocus)),
+          ],
+        ),
+      );
+      await stand(tester, 'a');
+      await refresh(tester, const []);
+      expect(find.byType(TvDiscoveryRail), findsNothing);
+      expect(nav.hasPrimaryFocus, isTrue, reason: '${FocusManager.instance.primaryFocus}');
     });
   });
 

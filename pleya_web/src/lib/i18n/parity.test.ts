@@ -25,6 +25,9 @@ const SAME_ON_PURPOSE = [
   // S22.5: providernaam en gangbaar leenwoord zijn identiek.
   'admin.metadata.editor.source.tmdb',
   'admin.metadata.editor.field.genres',
+  'ops.field.genres',
+  'ops.field.poster',
+  'ops.field.download_id',
   // Log is in het Nederlands hetzelfde woord (doelbeeld Activiteit).
   'admin.act.log.title',
   // Een Nederlands leenwoord en een cijfernotatie.
@@ -93,6 +96,13 @@ const SAME_ON_PURPOSE = [
   // S25.6: "ok" en "Status" zijn in het Nederlands hetzelfde woord.
   'admin.bak.status.ok',
   'admin.bak.col.status',
+  // G1: leenwoorden en samengestelde regels zonder eigen woorden.
+  'ops.recent.title',
+  'ops.by',
+  'ops.who.account',
+  'ops.approval.button',
+  'passkeys.title',
+  'passkeys.entry',
   // DEC-164: "Browser" is in het Nederlands hetzelfde woord.
   'device.browser'
 ];

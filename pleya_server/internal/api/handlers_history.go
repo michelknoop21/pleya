@@ -75,7 +75,7 @@ func (s *Server) handleHistory(w http.ResponseWriter, r *http.Request) {
 	}
 	wire := make([]Item, len(items))
 	for i, it := range items {
-		wire[i] = mapItem(it)
+		wire[i] = mapListItem(it)
 	}
 	s.hydrateItems(r, wire)
 	byID := make(map[string]Item, len(wire))

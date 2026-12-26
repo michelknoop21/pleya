@@ -38,6 +38,7 @@ List<String> homeCustomRowFilterParts(HomeCustomRow row) {
   return [
     if (filters.genres.isNotEmpty) (filters.genres.toList()..sort()).join(', '),
     if (filters.years.isNotEmpty) (filters.years.toList()..sort()).join(', '),
+    if (filters.decades.isNotEmpty) [for (final decade in filters.decades.toList()..sort()) '${decade}s'].join(', '),
     if (filters.officialRatings.isNotEmpty) contentRatingLabels(filters.officialRatings).join(', '),
     if (filters.watchState != UnifiedWatchFilter.all) unifiedWatchFilterLabel(filters.watchState),
   ];

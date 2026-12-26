@@ -38,7 +38,7 @@ String _redactSensitiveData(String message) {
   );
 
   // A Pleya Server connection id is `pleyaServer.<serverId>.<userId>`; the
-  // server id is public, the user id stays out of a log (DEC-XXX).
+  // server id is public, the user id stays out of a log (DEC-207).
   redacted = redacted.replaceAllMapped(
     RegExp(r'(pleyaServer\.[A-Za-z0-9_-]+\.)([A-Za-z0-9_-]+)'),
     (match) => '${match.group(1)}[REDACTED]',
@@ -239,6 +239,10 @@ class ProductionFilter extends LogFilter {
 }
 
 final _productionFilter = ProductionFilter();
+
+/// Whether a debug line is kept right now, for callers whose line is costly to
+/// build.
+bool get debugLogEnabled => _productionFilter.shouldLog(LogEvent(Level.debug, ''));
 
 /// A log line that has to survive the process ending right after it.
 ///

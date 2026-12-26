@@ -58,17 +58,17 @@ func ValidateMetadataOverrides(fields map[string]json.RawMessage) error {
 			}
 		case "genres":
 			var values []string
-			if string(raw) == "null" || json.Unmarshal(raw, &values) != nil || len(values) > 50 {
+			if string(raw) == "null" || json.Unmarshal(raw, &values) != nil || len(values) > maxGenres {
 				return ErrInvalidOverride
 			}
 			for _, v := range values {
-				if strings.TrimSpace(v) == "" || utf8.RuneCountInString(v) > 100 {
+				if strings.TrimSpace(v) == "" || utf8.RuneCountInString(v) > maxGenreRunes {
 					return ErrInvalidOverride
 				}
 			}
 		case "people":
 			var values []map[string]json.RawMessage
-			if string(raw) == "null" || json.Unmarshal(raw, &values) != nil || len(values) > 100 {
+			if string(raw) == "null" || json.Unmarshal(raw, &values) != nil || len(values) > maxPeople {
 				return ErrInvalidOverride
 			}
 			for _, v := range values {
@@ -85,23 +85,23 @@ func ValidateMetadataOverrides(fields map[string]json.RawMessage) error {
 					var text string
 					if k == "role" {
 						var role string
-						if json.Unmarshal(r, &role) != nil || (role != "actor" && role != "director" && role != "writer") {
+						if json.Unmarshal(r, &role) != nil || (role != "actor" && role != "director" && role != "writer" && role != "producer") {
 							return ErrInvalidOverride
 						}
 					}
-					if !ok || string(r) == "null" || json.Unmarshal(r, &text) != nil || (k != "character" && strings.TrimSpace(text) == "") || utf8.RuneCountInString(text) > 200 {
+					if !ok || string(r) == "null" || json.Unmarshal(r, &text) != nil || (k != "character" && strings.TrimSpace(text) == "") || utf8.RuneCountInString(text) > maxPersonRunes {
 						return ErrInvalidOverride
 					}
 				}
 			}
 		default:
 			var text string
-			max := 20000
+			max := maxSummaryRunes
 			if field == "title" {
-				max = 500
+				max = maxTitleRunes
 			}
 			if field == "content_rating" {
-				max = 100
+				max = maxContentRatingRunes
 			}
 			if string(raw) == "null" || json.Unmarshal(raw, &text) != nil || utf8.RuneCountInString(text) > max || (field == "title" && strings.TrimSpace(text) == "") {
 				return ErrInvalidOverride
@@ -244,7 +244,12 @@ func (s *Store) DeleteMetadataOverride(ctx context.Context, itemID id.ID, field 
 	}
 	source := ""
 	var value json.RawMessage
-	for _, src := range []string{ProviderTMDB, SourceNFO, "scanner"} {
+	order := []string{ProviderTMDB, SourceNFO, "scanner"}
+	if field == "people" {
+		// Cast en makers: de .nfo gaat vóór de provider (fieldRank).
+		order = []string{SourceNFO, ProviderTMDB, "scanner"}
+	}
+	for _, src := range order {
 		v, known := layers[src][field]
 		if !known {
 			continue

@@ -38,10 +38,11 @@ Alle kleuren zijn identiek aan de app; "web" markeert een afleiding.
 | `--fill` / `--fill-2` | wit 8 / 14 % | web | zoekveld, ghost-knop, secundaire knop |
 | `--r-sm` / `--r-md` / `--r-card` / `--r-hero` | 8 / 12 / 14 / 18 px (16 op smal) | `radiusSm`, `radiusMd`, `cardTheme`, TV-billboard | posters / velden / panelen / hero |
 | `--ring` | 3 px wit (TV: 4) | web | focusring op een gap van 3 px |
-| `--inset` | 48 / 32 / 16 px | web (TV 75, iOS 16) | pagina-inset ≥1200 / ≥900 / smal |
+| `--inset` | 48 / 32 / 16 px; consumentenkant vanaf 900: 40 | web (TV 75, iOS 16) | pagina-inset ≥1200 / ≥900 / smal; naast de zijbalk 40 voor rails en hero |
 | `--poster-w` | 190 / 170 / 150 / 110 px | web (iOS 110) | railposter ≥1600 / ≥1200 / ≥900 / smal |
 | `--rail-gap` | 20 / 16 / 12 px | web (`MonoTokens.space` 12 op smal) | ruimte tussen kaarten |
-| `--nav-h` / `--tab-h` | 64 / 56 px | web | topnav / tabbalk |
+| `--nav-h` / `--tab-h` | 64 / 56 px | web | bovenbalk in beheer / tabbalk |
+| Zijbalk | 72 ingeklapt, 248 uitgeklapt; inhoud begint op 96 | web (TV-zijbalk) | consumentenkant vanaf 900 |
 | Lettertype | Inter 400 / 500 / 700; ArchivoBlack 900 | app | ArchivoBlack alleen voor de hero-titel en detailtitel op breed |
 | Basismaat | 15 px, regelhoogte 1,35 | web | iOS 15, TV 22 |
 
@@ -52,8 +53,8 @@ kaartonderregel 12 (11), knop 15, chip 14, tabellabel 12 uppercase met 0,04 em s
 
 | | ≥ 1600 | 1200 tot 1599 | 900 tot 1199 | < 900 |
 | --- | --- | --- | --- | --- |
-| Navigatie | topnav | topnav | topnav, smaller zoekveld | kop + tabbalk (vast onder) |
-| Hero | 21:9, tekst linksonder, scrim links | 21:9 | 16:9 | portret 520 px, tekst gecentreerd onder, scrim onder |
+| Navigatie | zijbalk (beheer: topnav) | zijbalk (beheer: topnav) | zijbalk (beheer: topnav, smaller zoekveld) | kop + tabbalk (vast onder) |
+| Hero | 21:9, tekst linksonder, scrim links (Home: de tvOS-billboard, zie "Navigatie op breed") | 21:9 | 16:9 | portret 520 px, tekst gecentreerd onder, scrim onder |
 | Rails | bleed tot de rand, fade rechts | idem | idem | idem, posters 110 |
 | Raster | `auto-fill` op `--poster-w` | idem | idem | 3 kolommen |
 | Detail | backdrop-hero met kolom links, panelen in 2 kolommen | idem | idem | 16:9-voorvertoning, titel in Inter, knoppen vol breed, iconknoppen op één rij |
@@ -63,6 +64,26 @@ kaartonderregel 12 (11), knop 15, chip 14, tabellabel 12 uppercase met 0,04 em s
 
 Focus en hover: hover alleen achter `@media (hover: hover)`, kaart krijgt ring plus lift van
 3 px plus acties onderin; toetsenbordfocus krijgt de ring op een gap zonder lift.
+
+### Navigatie op breed: zijbalk in plaats van topnav
+
+Besluit Michel, 21 december 2026. Vanaf 900 px gebruikt de consumentenkant de zijbalk die ook
+op tvOS staat; de mockups op 1024, 1280 en 1600 tonen nog de topnav en zijn op dit punt
+achterhaald. Voor de Home-hero geldt de tvOS-billboard die Michel op 4 november 2026
+goedkeurde ([`docs/qa/2026-11-04-web-tvos-billboard.md`](../../qa/2026-11-04-web-tvos-billboard.md)),
+niet de 21:9-hero van de mockups. Rails, raster en detail in die beelden blijven het doelbeeld.
+
+- Ingeklapt 72 px breed, uitgeklapt 248 px. De inhoud begint altijd op 96 px; uitgeklapt ligt
+  de zijbalk over de inhoud heen, zoals op TV.
+- Volgorde van boven naar beneden: Mijn Pleya, Zoeken, Home, dan onder het kopje Bibliotheken
+  Series, Films, Boeken en het overzicht van alle bibliotheken, daarna Favorieten en Beheer.
+  Series staat voor Films, net als in de tabbalk. Ingeklapt vervangt een haarlijn het kopje.
+- Beheer is een tandwiel in amber (`--warn-ink`), dezelfde kleur als de Beheer-pil in de mobiele
+  kop en in de bovenbalk van beheer. Wie niet mag beheren ziet het niet.
+- Uitlijning: het woordmerk begint op dezelfde lijn als de iconen (12 px binnen de linkpil);
+  ingeklapt staan merkteken, knop en iconen op één middenas. De tekst van de hero begint op
+  `--inset`, dezelfde lijn als de kop en de eerste kaart van de rails eronder.
+- Beheer zelf houdt de topnav met de gevulde amber pil en de beheerzijbalk.
 
 ## 4. De renderer en zijn macrotaal
 
@@ -99,7 +120,7 @@ De CSS-klassen in `web.css` zijn geen implementatie, wel de contractnamen. Zo ho
 
 | Klasse in de mockup | Svelte-component | Bestaat | Slice |
 | --- | --- | --- | --- |
-| `.topnav`, `.mhead`, `.tabbar` | `TopNav`, `MobileHeader`, `TabBar` in `+layout.svelte` | `NavRail`, `BottomBar` (vervangen) | S7 |
+| `.topnav`, `.mhead`, `.tabbar` | `ConsumerSidebar` (consument, vanaf 900), `TopNav` (beheer, vanaf 900), `MobileHeader` en `TabBar` (onder 900) in `+layout.svelte` | `NavRail`, `BottomBar` (vervangen) | S7 |
 | `.hero` | `Hero` | ja, herschrijven | S7 |
 | `.rail`, `.fade-r` | `HubRail` | ja, bleed en fade erbij | S7 |
 | `.card` en staten | `MediaCard` | ja, staten erbij | S7 |
@@ -171,7 +192,8 @@ getallen op elk scherm, zodat een reviewer een inconsistentie ziet als ze afwijk
 
 ## 8. Wat vastligt en wat niet
 
-Vastgelegd door goedkeuring van de set: shellkeuze per breedte, compositie en hiërarchie per
+Vastgelegd door goedkeuring van de set: shellkeuze per breedte (vanaf 900 op de consumentenkant
+vervangen door de zijbalk, zie "Navigatie op breed"), compositie en hiërarchie per
 scherm, de kaartstaten uit 16, de grens consumer versus beheer, de beheerindeling in tien
 secties, de vier setupstappen. Niet vastgelegd: titels, artwork, aantallen, exacte teksten,
 de volgorde van rijen die van data afhangt, en de twee schermen die nog geen mockup hebben

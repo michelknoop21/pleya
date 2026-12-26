@@ -6,6 +6,8 @@ import type { Capabilities } from '../api/types';
 const all: Capabilities = {
   external_id_lookup: false,
   applied_external_identity: false,
+  related_items: false,
+  person_items: false,
   metadata_match_status: false,
   metadata_search: false,
   metadata_overrides: false,
@@ -48,6 +50,7 @@ const all: Capabilities = {
   api_tokens: false,
   cookie_auth: false,
   cookie_upgrade: false,
+  refresh_attempt: false,
   administration: false,
   media_delete: false,
   mcp: false

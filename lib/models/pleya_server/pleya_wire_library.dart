@@ -35,15 +35,22 @@ class PleyaLibrary {
 
 /// `Artwork`. Ids of images that exist; null where there is none.
 class PleyaArtwork {
-  const PleyaArtwork({this.posterId, this.backdropId});
+  const PleyaArtwork({this.posterId, this.backdropId, this.logoId});
 
   static const PleyaArtwork none = PleyaArtwork();
 
   final String? posterId;
   final String? backdropId;
 
-  factory PleyaArtwork.fromJson(Map<String, dynamic> json) =>
-      PleyaArtwork(posterId: strOrNull(json, 'poster_id'), backdropId: strOrNull(json, 'backdrop_id'));
+  /// The title as a transparent mark. Only on a movie or show; null on a server
+  /// that predates the field, and then the title stays text.
+  final String? logoId;
+
+  factory PleyaArtwork.fromJson(Map<String, dynamic> json) => PleyaArtwork(
+    posterId: strOrNull(json, 'poster_id'),
+    backdropId: strOrNull(json, 'backdrop_id'),
+    logoId: _textOrNull(json, 'logo_id'),
+  );
 }
 
 /// `VideoStream`.
@@ -57,6 +64,8 @@ class PleyaVideoStream {
     this.height,
     this.bitDepth,
     this.frameRate,
+    this.colorTransfer,
+    this.doviProfile,
   });
 
   final String id;
@@ -68,6 +77,13 @@ class PleyaVideoStream {
   final int? bitDepth;
   final double? frameRate;
 
+  /// The transfer function as ffprobe read it (`smpte2084`, `arib-std-b67`,
+  /// `bt709`). Free text; null on a server that predates the field.
+  final String? colorTransfer;
+
+  /// The Dolby Vision profile out of the configuration record, null without one.
+  final int? doviProfile;
+
   factory PleyaVideoStream.fromJson(Map<String, dynamic> json) => PleyaVideoStream(
     id: str(json, 'id'),
     index: integer(json, 'index'),
@@ -77,6 +93,8 @@ class PleyaVideoStream {
     height: integerOrNull(json, 'height'),
     bitDepth: integerOrNull(json, 'bit_depth'),
     frameRate: doubleOrNull(json, 'frame_rate'),
+    colorTransfer: strOrNull(json, 'color_transfer'),
+    doviProfile: _atLeast(integerOrNull(json, 'dovi_profile'), 0),
   );
 }
 
@@ -175,6 +193,8 @@ class PleyaVersion {
     required this.durationMs,
     required this.fileCount,
     this.edition,
+    this.sizeBytes,
+    this.bitrateBps,
     this.videoStreams = const [],
     this.audioStreams = const [],
     this.subtitleStreams = const [],
@@ -191,6 +211,13 @@ class PleyaVersion {
   /// For example "Director's Cut". Distinguishes two cuts of one title.
   final String? edition;
 
+  /// The sum of the media files [fileCount] counts. Null is unknown: a server
+  /// that predates the field, or a sum of nothing.
+  final int? sizeBytes;
+
+  /// Bitrate of the container, in bits per second. Null is unknown.
+  final int? bitrateBps;
+
   final List<PleyaVideoStream> videoStreams;
   final List<PleyaAudioStream> audioStreams;
   final List<PleyaSubtitleStream> subtitleStreams;
@@ -201,6 +228,8 @@ class PleyaVersion {
     durationMs: integer(json, 'duration_ms'),
     fileCount: integer(json, 'file_count'),
     edition: strOrNull(json, 'edition'),
+    sizeBytes: _atLeast(integerOrNull(json, 'size_bytes'), 1),
+    bitrateBps: _atLeast(integerOrNull(json, 'bitrate_bps'), 1),
     videoStreams: [for (final s in objectList(json['video_streams'], 'video_streams')) PleyaVideoStream.fromJson(s)],
     audioStreams: [for (final s in objectList(json['audio_streams'], 'audio_streams')) PleyaAudioStream.fromJson(s)],
     subtitleStreams: [
@@ -254,6 +283,50 @@ List<String>? _stringListOrNull(Object? raw) => raw is List
       ]
     : null;
 
+/// An optional text that is worth showing: an empty or blank one is null, so a
+/// screen leaves the line out instead of drawing an empty one.
+String? _textOrNull(Map<String, dynamic> json, String key) {
+  final value = strOrNull(json, key)?.trim();
+  return value == null || value.isEmpty ? null : value;
+}
+
+/// [_stringListOrNull] without blank entries, and null when nothing is left.
+List<String>? _namesOrNull(Object? raw) {
+  final names = [for (final v in _stringListOrNull(raw) ?? const <String>[]) v.trim()]..removeWhere((v) => v.isEmpty);
+  return names.isEmpty ? null : names;
+}
+
+final _countryCode = RegExp(r'^[A-Z]{2}$');
+
+List<String>? _countryCodesOrNull(Object? raw) {
+  final codes = [...?_namesOrNull(raw)?.where(_countryCode.hasMatch)];
+  return codes.isEmpty ? null : codes;
+}
+
+/// `AudienceRating`: what the audience of an outside catalogue gives a title.
+/// Never a critics' score; the contract has no field for one.
+class PleyaAudienceRating {
+  const PleyaAudienceRating({required this.value, required this.votes, required this.source});
+
+  /// Above 0, at most 10.
+  final double value;
+  final int votes;
+
+  /// Null for a catalogue this build does not know.
+  final PleyaAudienceRatingSource? source;
+
+  /// Null for anything the contract does not allow. A broken score is unknown,
+  /// and no reason to lose the title.
+  static PleyaAudienceRating? tryParse(Object? raw) {
+    if (raw is! Map<String, dynamic>) return null;
+    final value = doubleOrNull(raw, 'value');
+    final votes = integerOrNull(raw, 'votes');
+    final source = strOrNull(raw, 'source');
+    if (value == null || !(value > 0 && value <= 10) || votes == null || votes < 1 || source == null) return null;
+    return PleyaAudienceRating(value: value, votes: votes, source: PleyaAudienceRatingSource.tryParse(source));
+  }
+}
+
 /// `PersonRole`, unknown-safe.
 enum PleyaPersonRole {
   actor,
@@ -268,15 +341,19 @@ enum PleyaPersonRole {
   }
 }
 
-/// `Person`: a name with a role, no identity of its own.
+/// `Person`: a name with a role.
 class PleyaPerson {
-  const PleyaPerson({required this.name, required this.role, this.character});
+  const PleyaPerson({required this.name, required this.role, this.character, this.tmdb});
 
   final String name;
   final PleyaPersonRole role;
 
   /// The character, for an actor.
   final String? character;
+
+  /// TMDB's number for this person, a different series from its numbers for
+  /// titles. Null when the server has none it is sure of.
+  final int? tmdb;
 }
 
 List<PleyaPerson>? _peopleOrNull(Object? raw) {
@@ -287,7 +364,17 @@ List<PleyaPerson>? _peopleOrNull(Object? raw) {
     final name = strOrNull(entry, 'name');
     final role = PleyaPersonRole.tryParse(strOrNull(entry, 'role'));
     if (name == null || name.isEmpty || role == null) continue;
-    out.add(PleyaPerson(name: name, role: role, character: strOrNull(entry, 'character')));
+    final ids = entry['external_ids'];
+    final tmdb = ids is Map<String, dynamic> ? PleyaExternalIds.fromJson(ids).tmdb : null;
+    out.add(
+      PleyaPerson(
+        name: name,
+        role: role,
+        character: strOrNull(entry, 'character'),
+        // Nine digits is what the route takes.
+        tmdb: tmdb != null && tmdb <= 999999999 ? tmdb : null,
+      ),
+    );
   }
   return out;
 }
@@ -299,17 +386,25 @@ List<PleyaPerson>? _peopleOrNull(Object? raw) {
 /// movies and shows carry them; a season or episode takes its identity from
 /// its show plus its numbers.
 class PleyaExternalIds {
-  const PleyaExternalIds({this.tmdb});
+  const PleyaExternalIds({this.tmdb, this.imdb, this.tvdb});
 
   static const PleyaExternalIds none = PleyaExternalIds();
 
   final int? tmdb;
+
+  /// The IMDb and TheTVDB numbers TMDB lists for this title. The server copied
+  /// them and did not check them, so they are read here and stop here: see
+  /// `PleyaServerMappers.mediaItem` for why they are no evidence of identity.
+  /// Null without a [tmdb] number next to them.
+  final String? imdb;
+  final int? tvdb;
 
   bool get isEmpty => tmdb == null;
 
   /// Whether [value] is what the contract allows: null, or an object whose
   /// `tmdb` is absent, null or an integer of at least 1. A broken answer is not
   /// reported, so it reads as unknown instead of as a final "no numbers".
+  /// `imdb` and `tvdb` have no say in this: they are no evidence.
   static bool isWellFormed(Object? value) {
     if (value == null) return true;
     if (value is! Map<String, dynamic>) return false;
@@ -320,9 +415,17 @@ class PleyaExternalIds {
   factory PleyaExternalIds.fromJson(Map<String, dynamic> json) {
     // A number that is not a positive integer is not evidence. Dropping it is
     // safer than parsing it into a token that could collide with another one.
-    final tmdb = integerOrNull(json, 'tmdb');
-    return PleyaExternalIds(tmdb: tmdb != null && tmdb > 0 ? tmdb : null);
+    final tmdb = _atLeast(integerOrNull(json, 'tmdb'), 1);
+    if (tmdb == null) return none;
+    final imdb = strOrNull(json, 'imdb');
+    return PleyaExternalIds(
+      tmdb: tmdb,
+      imdb: imdb != null && _imdbNumber.hasMatch(imdb) ? imdb : null,
+      tvdb: _atLeast(integerOrNull(json, 'tvdb'), 1),
+    );
   }
+
+  static final _imdbNumber = RegExp(r'^tt[0-9]{5,10}$');
 }
 
 /// `Item`.
@@ -348,6 +451,13 @@ class PleyaItem {
     this.externalIdsReported = false,
     this.appliedExternalIds = PleyaExternalIds.none,
     this.appliedExternalIdsReported = false,
+    this.episodeExternalIds = PleyaExternalIds.none,
+    this.airDate,
+    this.episodeFactsBasis,
+    this.audienceRating,
+    this.tagline,
+    this.studios,
+    this.countries,
     this.artwork = PleyaArtwork.none,
     this.versions = const [],
     this.userState,
@@ -400,6 +510,30 @@ class PleyaItem {
   /// Only a well formed non-null applied object is evidence, never intent.
   final PleyaExternalIds appliedExternalIds;
   final bool appliedExternalIdsReported;
+
+  /// The provider number of the episode the provider has at this item's place.
+  /// Only on an episode; empty everywhere else and on an older server. What it
+  /// is worth is in [episodeFactsBasis].
+  final PleyaExternalIds episodeExternalIds;
+
+  /// First air date of that same episode as `YYYY-MM-DD`, null when unknown.
+  final String? airDate;
+
+  /// What [episodeExternalIds] and [airDate] rest on. Null weighs as
+  /// [PleyaEpisodeFactsBasis.position].
+  final PleyaEpisodeFactsBasis? episodeFactsBasis;
+
+  /// The facts below come from the title's applied match. Only a movie or show
+  /// has them; null everywhere else, when the server has none, and on a server
+  /// that predates them. [rating] is something else: the viewer's own.
+  final PleyaAudienceRating? audienceRating;
+  final String? tagline;
+
+  /// Production companies in the order of the source, never empty.
+  final List<String>? studios;
+
+  /// ISO 3166-1 alpha-2 codes (`US`), not names. Never empty.
+  final List<String>? countries;
   final PleyaArtwork artwork;
   final List<PleyaVersion> versions;
   final PleyaUserState? userState;
@@ -411,9 +545,12 @@ class PleyaItem {
     final userState = json['user_state'];
     final externalIds = json['external_ids'];
     final appliedIds = json['applied_external_ids'];
+    final kind = PleyaItemKind.tryParse(strOrNull(json, 'kind'));
+    final isTitle = kind == PleyaItemKind.movie || kind == PleyaItemKind.show;
+    final episodeIds = kind == PleyaItemKind.episode ? json['episode_external_ids'] : null;
     return PleyaItem(
       id: str(json, 'id'),
-      kind: PleyaItemKind.tryParse(strOrNull(json, 'kind')),
+      kind: kind,
       title: str(json, 'title'),
       addedAt: timestamp(json, 'added_at'),
       favorite: json['favorite'] == null ? false : boolean(json, 'favorite'),
@@ -436,11 +573,35 @@ class PleyaItem {
           ? PleyaExternalIds.fromJson(appliedIds)
           : PleyaExternalIds.none,
       appliedExternalIdsReported: appliedIds is Map<String, dynamic> && PleyaExternalIds.isWellFormed(appliedIds),
+      // A broken value is no evidence, and no reason to lose the episode.
+      episodeExternalIds: episodeIds is Map<String, dynamic> && PleyaExternalIds.isWellFormed(episodeIds)
+          ? PleyaExternalIds.fromJson(episodeIds)
+          : PleyaExternalIds.none,
+      airDate: kind == PleyaItemKind.episode ? _calendarDateOrNull(json['air_date']) : null,
+      episodeFactsBasis: PleyaEpisodeFactsBasis.tryParse(strOrNull(json, 'episode_facts_basis')),
+      audienceRating: isTitle ? PleyaAudienceRating.tryParse(json['audience_rating']) : null,
+      tagline: isTitle ? _textOrNull(json, 'tagline') : null,
+      studios: isTitle ? _namesOrNull(json['studios']) : null,
+      countries: isTitle ? _countryCodesOrNull(json['countries']) : null,
       artwork: artwork is Map<String, dynamic> ? PleyaArtwork.fromJson(artwork) : PleyaArtwork.none,
       versions: [for (final v in objectList(json['versions'], 'versions')) PleyaVersion.fromJson(v)],
       userState: userState is Map<String, dynamic> ? PleyaUserState.fromJson(userState) : null,
     );
   }
+}
+
+/// [value] when it is at least [min]. An optional number below what the contract
+/// allows is unknown, not a fact.
+int? _atLeast(int? value, int min) => value != null && value >= min ? value : null;
+
+final _calendarDate = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+
+/// A `date` of the contract: a calendar day that exists, without time or zone.
+String? _calendarDateOrNull(Object? raw) {
+  if (raw is! String || !_calendarDate.hasMatch(raw)) return null;
+  final parsed = DateTime.tryParse('${raw}T00:00:00Z');
+  // DateTime rolls 2006-02-30 over into March instead of refusing it.
+  return parsed != null && parsed.toIso8601String().startsWith(raw) ? raw : null;
 }
 
 /// `ItemPage`: a page of items plus the cursor for the next one.

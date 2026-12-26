@@ -62,6 +62,49 @@ func (e *env) makeBackup() api.BackupWire {
 	return done
 }
 
+// expectBackupAudit eist precies één regel met deze handeling en uitkomst. De
+// actor staat in de kolom of, na een restore, in elk geval in detail.
+func (e *env) expectBackupAudit(operation, outcome, target string, actor id.ID, inColumn bool) {
+	e.t.Helper()
+	var n, column, detail int
+	if err := e.pool.QueryRow(context.Background(), `
+		SELECT count(*), count(*) FILTER (WHERE user_id = $4), count(*) FILTER (WHERE detail->>'actor_user_id' = $4::uuid::text)
+		FROM admin_audit WHERE operation = $1 AND outcome = $2 AND target = $3`, operation, outcome, target, actor).
+		Scan(&n, &column, &detail); err != nil {
+		e.t.Fatal(err)
+	}
+	if n != 1 || inColumn && column != 1 || !inColumn && (column != 0 || detail != 1) {
+		e.t.Errorf("%s/%s: %d regels, actor in kolom %d, in detail %d", operation, outcome, n, column, detail)
+	}
+}
+
+func (e *env) ownerID() (owner id.ID) {
+	e.t.Helper()
+	if err := e.pool.QueryRow(context.Background(), `SELECT id FROM users WHERE role = 'owner'`).Scan(&owner); err != nil {
+		e.t.Fatal(err)
+	}
+	return owner
+}
+
+// Wie een back-up terugzet kan zelf van na die back-up zijn. De regel staat er dan
+// toch, in de teruggezette database, met zijn id in detail.
+func TestRestoreIsAuditedForAnAdminTheBackupDoesNotKnow(t *testing.T) {
+	testsupport.HasPostgresClient(t)
+	e := newEnv(t)
+	e.setup(e.putSetupCode())
+	b := e.makeBackup()
+	admin := e.createUser("admin", "beheerder-van-later")
+	rec := e.do(http.MethodPost, "/pleya/v1/backups/"+b.ID+"/restore",
+		map[string]string{"confirm": *b.RestoreConfirmation}, asUser(e.tokenFor(admin)))
+	if rec.Code != http.StatusAccepted {
+		t.Fatalf("restore gaf %d: %s", rec.Code, rec.Body.String())
+	}
+	if err := <-e.restored; err != nil {
+		t.Fatal(err)
+	}
+	e.expectBackupAudit("restoreBackup", "ok", b.ID, admin, false)
+}
+
 func TestBackupIsMadeVerifiedAndListedForAnAdmin(t *testing.T) {
 	testsupport.HasPostgresClient(t)
 	e := newEnv(t)
@@ -94,6 +137,9 @@ func TestBackupIsMadeVerifiedAndListedForAnAdmin(t *testing.T) {
 		t.Fatalf("hersteltest: %+v", lt)
 	}
 
+	e.expectBackupAudit("createBackup", "ok", b.ID, e.ownerID(), true)
+	e.expectBackupAudit("verifyBackup", "ok", b.ID, e.ownerID(), true)
+
 	var list api.BackupList
 	e.getJSON("/pleya/v1/backups", "BackupList", http.StatusOK, &list)
 	if len(list.Items) != 1 || list.Schedule != "03:30" || list.RetentionDays != 14 || !list.SecretsKeyConfigured {
@@ -125,8 +171,11 @@ func TestRestoreNeedsTheExactConfirmationAndRunsInMaintenance(t *testing.T) {
 	}
 	path := "/pleya/v1/backups/" + b.ID + "/restore"
 
-	for _, confirm := range []string{"", "herstel", "ja"} {
+	for i, confirm := range []string{"", "herstel", "ja"} {
 		rec := e.do(http.MethodPost, path, map[string]string{"confirm": confirm})
+		if i == 0 {
+			e.expectBackupAudit("restoreBackup", "denied", b.ID, e.ownerID(), true)
+		}
 		if rec.Code != http.StatusConflict {
 			t.Fatalf("restore met %q gaf %d, verwacht 409: %s", confirm, rec.Code, rec.Body.String())
 		}
@@ -168,6 +217,7 @@ func TestRestoreNeedsTheExactConfirmationAndRunsInMaintenance(t *testing.T) {
 	case <-time.After(2 * time.Minute):
 		t.Fatal("de restore kwam niet terug")
 	}
+	e.expectBackupAudit("restoreBackup", "ok", b.ID, e.ownerID(), true)
 	if userExists(e, later) {
 		t.Fatal("de gebruiker van na de back-up bestaat na de restore nog")
 	}

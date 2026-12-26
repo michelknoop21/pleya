@@ -103,7 +103,6 @@ Future<void> _selectDownloadLocation(BuildContext context, {required VoidCallbac
 
       if (context.mounted) {
         onChanged();
-        showSuccessSnackBar(context, t.settings.downloadLocationChanged);
       }
     }
   } catch (e) {
@@ -119,6 +118,5 @@ Future<void> _resetDownloadLocation(BuildContext context, {required VoidCallback
 
   if (context.mounted) {
     onChanged();
-    showAppSnackBar(context, t.settings.downloadLocationReset);
   }
 }

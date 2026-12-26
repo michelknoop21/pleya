@@ -30,6 +30,13 @@ type Filters struct {
 	// AppliedExternalID zoekt publicatiebewijs, los van een latere keuze/fout.
 	AppliedExternalID *ExternalIDFilter
 
+	// Related en PersonTMDB zijn geen parameters van de bibliotheeklijst maar
+	// de selectie van twee eigen leesroutes: de verwante titels van één titel
+	// (RelatedTo) en de films en series waar één persoon in de cast of crew
+	// staat, op zijn persoonsnummer bij TMDB.
+	Related    *RelatedFilter
+	PersonTMDB *int
+
 	// Subject is de identiteit waarvoor Watch en de sortering op laatst gekeken
 	// gelden (watch_states.subject). Telt niet mee in de vingerafdruk: de cursor
 	// hoort bij de filterset, de aanvrager is al door de autorisatie vastgelegd.
@@ -62,7 +69,7 @@ func IsKnownResolution(v string) bool { return slices.Contains(knownResolutions,
 func (f Filters) Empty() bool {
 	return len(f.Genres) == 0 && len(f.Years) == 0 && f.YearFrom == nil && f.YearTo == nil &&
 		f.Watch == "" && len(f.ContentRatings) == 0 && len(f.AudioLanguages) == 0 && len(f.Resolutions) == 0 &&
-		f.ExternalID == nil && f.AppliedExternalID == nil
+		f.ExternalID == nil && f.AppliedExternalID == nil && f.Related == nil && f.PersonTMDB == nil
 }
 
 // Fingerprint is een korte vingerafdruk van de filterset, voor in de cursor
@@ -99,6 +106,12 @@ func (f Filters) Fingerprint() string {
 	}
 	if f.AppliedExternalID != nil {
 		parts = append([]string{fmt.Sprintf("applied:%s:%d", f.AppliedExternalID.Provider, f.AppliedExternalID.Value)}, parts...)
+	}
+	if f.Related != nil {
+		parts = append([]string{"related:" + f.Related.ItemID.String()}, parts...)
+	}
+	if f.PersonTMDB != nil {
+		parts = append([]string{fmt.Sprintf("person:tmdb:%d", *f.PersonTMDB)}, parts...)
 	}
 	sum := sha256.Sum256([]byte(strings.Join(parts, "\x1e")))
 	return hex.EncodeToString(sum[:6])
@@ -218,6 +231,19 @@ func (f Filters) where(clauses *[]string, param func(any) int) {
 		p, v := param(f.AppliedExternalID.Provider), param(fmt.Sprint(f.AppliedExternalID.Value))
 		*clauses = append(*clauses, fmt.Sprintf(`i.kind IN ('movie', 'show') AND EXISTS (SELECT 1 FROM metadata_candidates mc
             WHERE mc.item_id = i.id AND mc.applied_provider = $%d AND mc.applied_external_id = $%d)`, p, v))
+	}
+	if f.Related != nil {
+		// Alleen een titel waarvan de eigen toegepaste match een van de
+		// aanbevolen nummers is: gepubliceerd bewijs, geen titel die erop lijkt.
+		self, numbers := param(f.Related.ItemID), param(f.Related.Numbers)
+		*clauses = append(*clauses, fmt.Sprintf(`i.id <> $%d AND EXISTS (SELECT 1 FROM metadata_candidates mc
+			WHERE mc.item_id = i.id AND mc.applied_provider = 'tmdb' AND mc.applied_external_id = ANY($%d::text[]))`, self, numbers))
+	}
+	if f.PersonTMDB != nil {
+		// Het nummer staat alleen op een persoon die de TMDB-ronde zette; een
+		// naam uit een .nfo of een handmatige lijst heeft er geen.
+		*clauses = append(*clauses, fmt.Sprintf(`i.kind IN ('movie', 'show')
+			AND i.people @> jsonb_build_array(jsonb_build_object('tmdb_id', $%d::integer))`, param(*f.PersonTMDB)))
 	}
 	if f.Watch != "" {
 		*clauses = append(*clauses, watchPredicate(f.Watch, param(f.Subject)))

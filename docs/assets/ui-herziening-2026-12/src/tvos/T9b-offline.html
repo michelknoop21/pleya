@@ -1,0 +1,42 @@
+{{nav:Home|dim}}
+<div class="left">
+  <div class="big">{{icon:cloudoff}}</div>
+  <div class="h">Geen verbinding met je servers</div>
+  <div class="p">Je downloads en de lokale map werken gewoon. Pleya probeert het elke minuut opnieuw.</div>
+  <div class="btn-row" style="margin-top:30px">
+    <div class="btn primary focus">{{icon:refresh}} Opnieuw verbinden</div>
+    <div class="btn">{{icon:download}} Downloads bekijken</div>
+  </div>
+  <div class="rail-head" style="margin-top:56px"><span class="l">Beschikbaar zonder verbinding</span><span class="src">14 titels op deze Apple TV</span></div>
+  <div class="rail">
+    {{cards:p|Zoutwater;205;S2 · 5 afleveringen|Papieren Stad;28;Film · 1 u 49 min|Kustlijn;160;Film · Lokale map|Halve Maan;45;Film · 2 u 04 min}}
+  </div>
+</div>
+<div class="srv">
+  <div class="sh">Servers</div>
+  <div class="sl">
+    <div class="si"><span class="ty">{{icon:pleya}}</span><div><div class="t">Pleya Server · Thuis</div><div class="s"><span class="dot off"></span>Niet bereikbaar sinds 20:14</div></div></div>
+    <div class="si"><span class="ty">{{icon:plex}}</span><div><div class="t">Plex · Zolder</div><div class="s"><span class="dot off"></span>Geen antwoord van de server</div></div></div>
+    <div class="si"><span class="ty">{{icon:jellyfin}}</span><div><div class="t">Jellyfin · Schuur</div><div class="s"><span class="dot warn"></span>Aanmelding verlopen</div></div></div>
+    <div class="si"><span class="ty">{{icon:folder}}</span><div><div class="t">Lokale map</div><div class="s"><span class="dot"></span>Beschikbaar · 9 titels</div></div></div>
+  </div>
+  <div class="sf">{{icon:wifi}} Deze Apple TV heeft wel netwerk. Laatste poging 21:13.</div>
+</div>
+<style>
+.left { position:absolute; left:75px; top:150px; width:1010px; }
+.big .ic { width:56px; height:56px; color:var(--ink-2); }
+.h { font-size:44px; font-weight:700; letter-spacing:-.01em; line-height:1.1; margin-top:18px; }
+.p { font-size:23px; color:var(--ink-2); margin-top:12px; }
+.card .t { font-size:22px; } .card .s { font-size:19px; }
+.srv { position:absolute; left:1180px; top:150px; width:665px; background:var(--surface); border-radius:18px; padding:32px 36px 30px; }
+.sh { font-size:20px; font-weight:500; color:var(--ink-3); }
+.sl { margin-top:8px; }
+.si { display:flex; align-items:center; gap:18px; height:92px; border-bottom:2px solid var(--hair); }
+.si:last-child { border-bottom:0; }
+.si .t { font-size:23px; font-weight:500; }
+.si .s { font-size:20px; color:var(--ink-2); margin-top:3px; display:flex; align-items:center; gap:10px; }
+.ty { width:48px; height:48px; border-radius:12px; background:var(--fill-2); display:grid; place-items:center; flex:none; }
+.ty .ic { width:26px; height:26px; }
+.sf { margin-top:14px; padding-top:22px; border-top:2px solid var(--hair); font-size:20px; color:var(--ink-3); display:flex; align-items:center; gap:12px; }
+.sf .ic { width:24px; height:24px; flex:none; }
+</style>

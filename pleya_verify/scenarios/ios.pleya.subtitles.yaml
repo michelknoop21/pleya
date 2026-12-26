@@ -21,6 +21,8 @@ steps:
   - tap: {id: player.tracks_button}
   - wait_until: {id: "player.source_choice[subtitle.1]", timeout: 10000}
   - settle: 700
+  # A-10: the tracks button opens the one panel, on its subtitles tab.
+  - assert: {id: player.panel, state: {tab: subtitles, loading: false}}
   - snapshot: subtitle-choices
   - tap: {id: "player.source_choice[subtitle.1]"}
   - wait_until: {id: player.surface, state: {first_frame: true, subtitle_title: "Pleya embedded"}, timeout: 15000}

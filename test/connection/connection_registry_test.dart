@@ -75,6 +75,28 @@ void main() {
       expect(await registry.getDefault(), isNull);
     });
 
+    test('the attempt id of a Pleya Server refresh is stored concealed and read back clear', () async {
+      // A secret of the same order as the refresh token (protocol 17d.6).
+      final connection = PleyaServerConnection(
+        id: 'pleyaServer.srv-1.michel',
+        baseUrl: 'https://nas.example.org',
+        serverId: 'srv-1',
+        serverName: 'Zolder',
+        userName: 'michel',
+        refreshToken: 'rt-secret',
+        refreshAttemptId: 'attempt-secret-0123456789ab',
+        createdAt: DateTime.utc(2026, 12, 20),
+      );
+      await registry.upsert(connection);
+
+      final row = await db.select(db.connections).getSingle();
+      expect(row.configJson, isNot(contains('attempt-secret-0123456789ab')));
+      expect(row.configJson, isNot(contains('rt-secret')));
+      final loaded = await registry.get(connection.id) as PleyaServerConnection;
+      expect(loaded.refreshAttemptId, 'attempt-secret-0123456789ab');
+      expect(loaded.refreshToken, 'rt-secret');
+    });
+
     test('first upserted connection becomes the default', () async {
       await registry.upsert(_jellyfin(id: 'a'));
       final list = await registry.list();
@@ -198,5 +220,42 @@ void main() {
       expect(c.baseUrl, 'https://jellyfin.local');
       expect(c.accessToken, 'tok-a');
     });
+  });
+
+  test('mayHoldPlexAccount says yes to the account itself, its Home members and every doubt', () async {
+    var home = <String, Set<String>>{};
+    Future<bool> mayHold(String? uuid, {String token = 'new'}) =>
+        registry.mayHoldPlexAccount(token: token, accountUuid: uuid, homeUserUuids: home);
+
+    expect(await mayHold('u1'), isFalse);
+    expect(await mayHold(null), isFalse, reason: 'nothing stored to lose');
+
+    await registry.upsert(_jellyfin());
+    expect(await mayHold(null), isFalse);
+
+    await registry.upsert(_plex(id: 'plex.u1'));
+    expect(await mayHold('u2'), isTrue, reason: 'who is in this Home is not known yet');
+    home = {
+      'plex.u1': {'u1', 'member'},
+    };
+    expect(await mayHold('u1'), isTrue);
+    expect(await mayHold('member'), isTrue);
+    expect(await mayHold('u2'), isFalse);
+    expect(await mayHold('u2', token: 'tok-plex.u1'), isTrue);
+    expect(await mayHold(null), isTrue, reason: 'it could be u1');
+
+    // Saved without a uuid: keyed on the client identifier instead.
+    await registry.upsert(
+      PlexAccountConnection(
+        id: 'plex.client',
+        accountToken: 'other',
+        clientIdentifier: 'client',
+        accountLabel: 'Plex',
+        servers: const [],
+        createdAt: DateTime(2026),
+      ),
+    );
+    home['plex.client'] = {};
+    expect(await mayHold('u2'), isTrue);
   });
 }

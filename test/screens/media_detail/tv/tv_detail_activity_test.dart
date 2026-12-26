@@ -22,6 +22,7 @@ import 'package:pleya/navigation/main_screen_scope.dart';
 import 'package:pleya/navigation/tv/tv_nested_surface.dart';
 import 'package:pleya/providers/multi_server_provider.dart';
 import 'package:pleya/screens/media_detail/watched_by_row.dart';
+import 'package:pleya/screens/media_detail/tv/tv_detail_hero_widgets.dart';
 import 'package:pleya/screens/media_detail_screen.dart';
 import 'package:pleya/services/data_aggregation_service.dart';
 import 'package:pleya/services/multi_server_manager.dart';
@@ -80,7 +81,7 @@ const _omar = ItemWatcher(id: 'u3', displayName: 'omar');
 const _lotte = ItemWatcher(id: 'u4', displayName: 'lotte');
 
 class _Client implements HouseholdActivityClient {
-  _Client(this.item, {this.caps = _pleyaWithRoute, this.activity = const {}, this.children = const {}});
+  _Client(this.item, {this.caps = _pleyaWithRoute, this.activity = const {}, this.children = const {}, this.fileInfo});
 
   static const _pleyaWithRoute = ServerCapabilities(itemActivity: true, ownActivityLine: true);
 
@@ -88,6 +89,7 @@ class _Client implements HouseholdActivityClient {
   final ServerCapabilities caps;
   final Map<String, List<ItemWatcher>> activity;
   final Map<String, List<MediaItem>> children;
+  final MediaFileInfo? fileInfo;
   final asked = <String>[];
 
   @override
@@ -128,7 +130,7 @@ class _Client implements HouseholdActivityClient {
   @override
   Future<List<MediaItem>> fetchExtras(String id) async => const [];
   @override
-  Future<MediaFileInfo?> getFileInfo(MediaItem item) async => null;
+  Future<MediaFileInfo?> getFileInfo(MediaItem item) async => fileInfo;
   @override
   Future<List<MediaHub>> fetchRelatedHubs(String id, {int count = 10}) async => const [];
   @override
@@ -255,6 +257,95 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.pumpAndSettle();
       expect(client.asked, ['show', 'season_1', 'season_2']);
+    });
+
+    testWidgets('on a season tab the actions, the activity and the tracks all fit under the cards', (tester) async {
+      final client = _Client(
+        _show(),
+        activity: {
+          'season_1': const [_you, _sam],
+        },
+        children: {
+          'show': [_season(1), _season(2)],
+          'season_1': [
+            MediaItem(
+              id: 'e1',
+              backend: MediaBackend.pleyaServer,
+              kind: MediaKind.episode,
+              title: 'Pilot',
+              index: 1,
+              parentIndex: 1,
+              parentId: 'season_1',
+              grandparentId: 'show',
+              durationMs: 3000000,
+              viewOffsetMs: 600000,
+              serverId: 'server_1',
+              serverName: 'Server',
+            ),
+          ],
+        },
+        fileInfo: MediaFileInfo(videoResolution: '4k', videoCodec: 'hevc'),
+      );
+      await pumpDetail(tester, client, _show());
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+
+      expect(tester.state<ScrollableState>(find.byType(Scrollable).first).position.pixels, 0);
+      expect(tester.getRect(find.byType(WatchedByRow)).bottom, lessThanOrEqualTo(_panel.height));
+      expect(tester.getRect(find.byType(TvDetailTrackLine)).bottom, lessThanOrEqualTo(_panel.height));
+      expect(
+        tester.getCenter(find.byType(WatchedByRow)).dy,
+        closeTo(tester.getCenter(find.byType(TvDetailPlayPill)).dy, 6),
+      );
+    });
+
+    testWidgets('on a season tab at 200% text the actions leave the activity its place', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final sideways = <String>[];
+      final report = FlutterError.onError;
+      // The captions of the cards overflow downwards at this size, as before.
+      FlutterError.onError = (details) {
+        final message = details.exceptionAsString();
+        if (!message.contains('overflowed')) return report?.call(details);
+        if (!message.contains('on the bottom')) sideways.add(message);
+      };
+      addTearDown(() => FlutterError.onError = report);
+      final client = _Client(
+        _show(),
+        activity: {
+          'season_1': const [_you, _sam],
+        },
+        children: {
+          'show': [_season(1), _season(2)],
+          'season_1': [
+            MediaItem(
+              id: 'e1',
+              backend: MediaBackend.pleyaServer,
+              kind: MediaKind.episode,
+              title: 'Pilot',
+              index: 110,
+              parentIndex: 12,
+              parentId: 'season_1',
+              grandparentId: 'show',
+              durationMs: 12000000,
+              viewOffsetMs: 600000,
+              serverId: 'server_1',
+              serverName: 'Server',
+            ),
+          ],
+        },
+        fileInfo: MediaFileInfo(videoResolution: '4k', videoCodec: 'hevc'),
+      );
+      await pumpDetail(tester, client, _show());
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+
+      FlutterError.onError = report;
+      expect(sideways, isEmpty);
+      final activity = tester.getRect(find.byType(WatchedByRow));
+      expect(activity.left, greaterThan(tester.getRect(find.byType(TvDetailRoundButton).last).right));
+      expect(activity.right, lessThanOrEqualTo(_panel.width));
     });
 
     testWidgets('an empty answer and nothing watched: no line', (tester) async {

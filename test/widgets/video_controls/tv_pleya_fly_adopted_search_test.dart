@@ -48,6 +48,7 @@ class _Tv extends CompanionRemoteProvider {
     PlexAccountConnection? account,
     PlexHomeResolver? plexHomeForConnection,
     PleyaTicketFetchFor? pleyaTicketFetch,
+    bool forHostUpkeep = false,
   }) async => true;
 
   @override

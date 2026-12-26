@@ -131,8 +131,21 @@ void main() {
         onCreatePin?.call();
         return http.Response(jsonEncode({'id': 1, 'code': 'ABCD'}), 200, headers: {'content-type': 'application/json'});
       }
+      if (request.url.path.endsWith('/user')) {
+        return http.Response('{"username":"Owner","uuid":"u"}', 200, headers: {'content-type': 'application/json'});
+      }
       return http.Response(jsonEncode({'authToken': token}), 200, headers: {'content-type': 'application/json'});
     });
+  }
+
+  /// "Sign in as Owner?" → Continue.
+  Future<void> confirmAccount(WidgetTester tester) async {
+    await tester.pump();
+    expect(find.byKey(const ValueKey('tv-auth-panel-confirming')), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.tap(find.text(t.auth.confirmAccountContinue));
+    await tester.pump();
+    await tester.pump();
   }
 
   group('Apple TV platform boundary', () {
@@ -398,6 +411,7 @@ void main() {
       await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
       await tester.pump();
       await tester.pump();
+      await confirmAccount(tester);
 
       expect(find.byKey(const ValueKey('tv-auth-panel-authenticating')), findsOneWidget);
       expect(createPinCalls, 1);
@@ -463,6 +477,7 @@ void main() {
       await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
       await tester.pump();
       await tester.pump();
+      await confirmAccount(tester);
       await tester.pump();
 
       expect(find.byKey(const ValueKey('tv-auth-panel-networkError')), findsOneWidget);
@@ -474,7 +489,7 @@ void main() {
       expect(tester.binding.focusManager.primaryFocus?.hasFocus, isTrue);
     });
 
-    testWidgets('timeout shows the real recovery copy and can retry without exposing a code or clock', (tester) async {
+    testWidgets('timeout shows the real recovery copy and can retry without a dead code or a clock', (tester) async {
       var createPinCalls = 0;
       await pumpAuthScreen(
         tester,

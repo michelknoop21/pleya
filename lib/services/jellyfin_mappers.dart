@@ -252,6 +252,7 @@ class JellyfinMappers {
       createdAt: jellyfinIsoToEpochSeconds(view['DateCreated'] as String?),
       hidden: false,
       isShared: false,
+      neverHoldsTitles: const {'livetv', 'books'}.contains(collectionType?.toLowerCase()),
       serverId: serverId,
       serverName: serverName,
     );

@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../automation/automation_ids.dart';
+import '../../automation/automation_screen.dart';
 import '../../focus/focusable_text_field.dart';
 import '../../models/companion_remote/remote_command.dart';
 import '../../models/companion_remote/remote_session.dart';
@@ -27,7 +29,13 @@ class MobileRemoteScreen extends StatefulWidget {
 
 class _MobileRemoteScreenState extends State<MobileRemoteScreen> {
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AutomationScreen(
+    id: AutomationIds.screenCompanionRemote,
+    readiness: () => const AutomationReadiness.ready(),
+    child: _buildScreen(context),
+  );
+
+  Widget _buildScreen(BuildContext context) {
     return OverlaySheetHost(
       // Close an open sheet on system back instead of popping the screen.
       canPop: true,

@@ -17,6 +17,7 @@ import 'big_p_title_facts.dart';
   'available' => (t.seerr.available, kSuccess),
   'partially_available' => (t.seerr.partiallyAvailable, kSuccess),
   'requested' => (t.seerr.alreadyRequested, kAccentAlt),
+  'blocklisted' => (t.seerr.blocklisted, null),
   _ => (t.assistant.option.notRequested, null),
 };
 

@@ -128,8 +128,8 @@ Deze staan niet in de oorspronkelijke planformulering maar zijn bindend:
 
 ### 1.2 Bestaand werk dat hergebruikt wordt, niet gedupliceerd
 
-- `MediaServerClient.findByIdentity(MediaIdentity) → MediaItem?` — de zuster van de
-  `findAllByIdentity` uit hoofdstuk 12.8. `null` = niet hier, **throws** = kon niet kijken.
+- `MediaServerClient.findAllByIdentity(MediaIdentity)` uit hoofdstuk 12.8. Leeg = niet hier,
+  **throws** = kon niet kijken. De oudere zuster `findByIdentity` is weg: niets gebruikte haar nog.
 - `lib/services/watchlist/watchlist_availability_resolver.dart` — de coveragesemantiek is al af:
   `coverageComplete`, `maxConcurrent = 4`, positieve TTL 7 dagen, negatieve TTL 6 uur en **alleen
   gecachet bij volledige coverage**. Hoofdstukken 2, 12.8 en 20 delegeren hierop.
@@ -300,7 +300,7 @@ Afspelen: gekozen bron. Details: hoofdbron, technische gegevens en sporen van de
 (hoofdstuk 15). Metadata-refresh: gekozen library. Verwijderen: gekozen bron; het menu op een
 detailpagina die de hoofdbron toont werkt daarom op de gekozen bron. Markeer bekeken en onbekeken:
 alle bronnen (hoofdstuk 13.5, DEC-071). Kijkvoortgang en de gekeken-status uit een afspeelsessie:
-alle bronnen met die titel, behalve bij niet-vergelijkbare runtimes (hoofdstuk 13.2, DEC-XXX "Eén
+alle bronnen met die titel, behalve bij niet-vergelijkbare runtimes (hoofdstuk 13.2, DEC-205 "Eén
 titel over servers heen"). Beide bereiken alleen servers die de kijker zelf beheert, slaan Specials
 over en raken bij een serie of seizoen alleen seizoenen die op beide servers staan. Afspelen vanaf
 een gekozen gedeelde server blijft kunnen. Rate: alle bronnen (hoofdstuk 13.8, DEC-075); een bron die op dat moment
@@ -315,7 +315,7 @@ landt omdat die toevallig de representatieve was.
 > Gewijzigd door [DEC-071](DECISIONS.md#dec-071) en [DEC-075](DECISIONS.md#dec-075). Tot 1 september
 > 2026 stond hier "Markeer bekeken: gekozen bron, of expliciet Alle bronnen", en Rate stond er als
 > brongebonden actie in hoofdstuk 23. Kijkvoortgang werd tot 31 oktober 2026 alleen naar de spelende
-> bron geschreven; DEC-XXX "Eén titel over servers heen" draait dat om, en alleen dat.
+> bron geschreven; DEC-205 "Eén titel over servers heen" draait dat om, en alleen dat.
 
 ### 4.7 Geen willekeur op basis van responssnelheid
 
@@ -326,6 +326,9 @@ een destructive action ontvangt. Alle rangordes krijgen een deterministic tie-br
 preferred source → online state → metadata completeness → artwork completeness
 → quality information → server name → server id → item id
 ```
+
+Het publiekscijfer en het titellogo van Pleya Server tellen in deze volledigheid niet mee: die kwamen er
+pas met C-08 bij en mogen geen andere server tot bron maken.
 
 ---
 
@@ -886,6 +889,11 @@ resultaten cachen; sterke tokens genereren; conflictcontrole; groepen vormen.
 
 Dit voorkomt duizenden losse metadatarequests bij een grote catalogus.
 
+Verder kijken wijkt hiervan af: komt een soort (film, serie, seizoen, aflevering) van meer dan één
+server, dan worden de nummers van al die items opgezocht, ook als de titels verschillen. Een
+sessiecache en een tijdgrens houden dat betaalbaar (DEC-224, De titel beslist in de gedeelde
+identiteitsketen niet meer of twee kopieën vergeleken worden).
+
 ### 11.3 Identity tokens
 
 ```
@@ -953,6 +961,20 @@ de titel), dan blijft alleen de laatst bekeken aflevering staan.
 Specials: seizoen 0 wordt expliciet ondersteund; ontbrekende indexen vereisen een sterk episode-ID;
 dubbele afleveringcodes worden zonder sterk bewijs niet samengevoegd; verschillende cuts of runtimes
 blijven bronvarianten.
+
+Een gedeeld seriesnummer bewijst niet dat twee servers een serie hetzelfde indelen. Plex kan sinds
+10 december 2026 als Monster seizoen 2 hebben wat Jellyfin als losse serie met seizoen 1 heeft.
+Pleya vergelijkt daarom uitzenddatums (`SourceEpisodes.numberedLike`). Liggen in één gewoon seizoen
+de meeste vergelijkbare afleveringen meer dan 90 dagen uit elkaar, dan betekent hetzelfde nummer op
+die twee bronnen niet dezelfde aflevering. Hetzelfde geldt als geen enkel nummer aan beide kanten een datum
+heeft, maar één afleveringsnummer in verschillende seizoenen op dezelfde dag is uitgezonden. Twee
+afleveringen met ver uiteenlopende datums komen niet op één kaart, tenzij bewezen is dat ze dezelfde zijn. Zonder datums blijft het nummer gelden.
+
+Ook binnen een gelijk seizoen kan één nummer twee afleveringen zijn. `matchEpisodes` vergelijkt daarom
+de nummers van de aflevering zelf en dan de datums, en `SourceEpisodes.match` ziet in de lijsten of een
+aflevering daar onder een ander nummer staat. Is het een andere, dan doet die bron voor die aflevering
+niet mee; is er geen bewijs, dan geldt het nummer. Zie DEC-220 (Een aflevering koppelt op haar eigen
+bewijs, het nummer is de terugval).
 
 ### 11.9 Stable group IDs
 
@@ -1037,8 +1059,7 @@ uitgebreid met:
 Future<List<MediaItem>> findAllByIdentity(MediaIdentity identity);
 ```
 
-Standaardimplementatie kan de bestaande single-matchfunctie (`findByIdentity`) wrappen. Plex en
-Jellyfin krijgen een echte all-matchoverride. Pleya Server, local en share hoeven geen
+Plex en Jellyfin krijgen een echte all-matchzoekvraag. Pleya Server, local en share hoeven geen
 protocolwijziging te krijgen. Backends zonder sterke identity-capability geven leeg of alleen reeds
 bekende bronnen terug. Resultaten worden gecachet. Negatieve resultaten worden alleen gecachet bij
 volledige coverage. Ambigue kandidaten tellen niet als gevonden bron.
@@ -1095,7 +1116,7 @@ Op een kopie kijkt niemand, dus een rij gebruikt nooit de start en stop van een 
 | Pleya Server zonder die vlag | Niet: elke weg voor een positie telt als kijkbeurt, dus de rij eindigt zonder verzoek | `mark_watched`, niet vlak na een schrijfactie | Geen rij in `play_history`. Een gekeken kopie blijft zoals hij is |
 
 Jellyfin vóór 10.9 kent de route niet: die rij eindigt op een 404. Op Pleya Server is een kopie geen
-kijkactie (voorstel DEC-XXX, kopie zonder kijkactie, in afwachting van Michels besluit). Met
+kijkactie (DEC-206, kopie zonder kijkactie). Met
 `capabilities.watch_state_copy` gaat er één melding met `copy: true`, en die verwerft niets. Zo'n
 server kent per titel één schrijver (DEC-049) en wijst een kopie af zolang een kijksessie de titel
 vasthoudt. Een positie vervalt dan, want die sessie is nieuwer. Een afgekeken stand blijft in de rij:
@@ -1263,11 +1284,12 @@ rij; een auth-fout, 403, 404 of een ontbrekend endpoint niet. Een mislukte token
 is geen auth-fout van de server: de schrijfactie ging niet de deur uit, dus die krijgt wel een rij
 (13.2).
 
-"Alle bronnen" kent vijf grenzen uit DEC-XXX "Eén titel over servers heen". Een Special krijgt geen
+"Alle bronnen" kent vijf grenzen uit DEC-205 "Eén titel over servers heen". Een Special krijgt geen
 kopie, want het nummer bewijst daar niets. Een andere versie (`runtimesAreComparable`, G7) houdt zijn
 eigen stand. Een serie- of seizoenmarkering raakt op de andere server alleen seizoenen die op beide
 staan, Specials niet; een serie wordt daar per seizoen gemarkeerd, zodat seizoen 4 en 5 niet als
-gezien gelden omdat bron A er maar drie heeft. Een server die bewezen van iemand anders is, krijgt
+gezien gelden omdat bron A er maar drie heeft. Binnen een seizoen geldt hetzelfde per aflevering: heeft
+de andere server er meer, dan krijgen alleen de gedeelde afleveringen de markering. Een server die bewezen van iemand anders is, krijgt
 geen markering zolang de kaart een eigen bron heeft: de echte markering valt dan op de eerste eigen
 bron. Heeft de kaart alleen servers van anderen, dan krijgt de eerste bron de markering die de kijker
 daar zelf koos, zoals afspelen op een gekozen gedeelde server kan; meer niet. Een bron zonder gedeeld
@@ -1501,8 +1523,11 @@ aflevering die los uit Verder kijken komt, blijft op de gekozen bron.
 De detailpagina ontvangt optioneel een `UnifiedMediaRouteContext`. Wanneer meer dan één bron bestaat:
 
 ```
-Bron: NAS • Films 4K              [ Wijzigen ]
+4K (HEVC)   English (EAC3 5.1)   Nederlands   NAS · 2 bronnen  [ Wijzigen ]
 ```
+
+Op TV staat de bron zo op de sporenregel onder de acties (T2, 22 december 2026); iPhone heeft een rij in
+de techtabel, iPad en desktop een eigen bronregel.
 
 Regels: Wijzigen is op TV de focusstop onder de actierij; DOWN gaat daarna naar de seizoenen of de
 rail, UP terug naar Afspelen. Wijzigen opent dezelfde source picker in detailsmodus. Blijft de hoofdbron de pagina, dan
@@ -1516,7 +1541,10 @@ die de route vasthoudt: die groep dateert van vóór de laatste play.
 **Afleveringen.** Afspelen koppelt de aflevering op seizoen- en afleveringsnummer aan de gekozen
 server (`UnifiedTitlePlayback`). Twee rijen met dezelfde code tellen als afwezig (hoofdstuk 11.8).
 Ontbreekt de aflevering daar, dan speelt Pleya zonder melding af vanaf de eerstvolgende bron die hem
-heeft. Een placeholder van Jellyfin of Emby zonder bestand telt niet als aanwezig. Waar een serie
+heeft. Een bron die de serie anders indeelt (hoofdstuk 11.8) doet niet mee: niet voor afspelen, niet
+voor de volgende aflevering en niet voor waar de serie staat. Voortgang en gekeken-status gaan daar
+ook niet heen. Een seizoen of serie markeren vraagt van beide kanten een gelezen afleveringslijst.
+Een placeholder van Jellyfin of Emby zonder bestand telt niet als aanwezig. Waar een serie
 staat volgt de bron die het verst is. Een aflevering in voortgang op de hoofdbron blijft staan, want
 de kijker kan aan het herkijken zijn, tenzij een andere bron aantoonbaar nieuwer is: meer dan de
 betrouwbaarheidsmarge van hoofdstuk 13.2.
@@ -2398,12 +2426,12 @@ bundel- en repositoryhardening is en geen resterend productgedrag.
   worden nergens getekend: `pleya_lettering.png` (~0,7 MB) en `pleya_mark.png` (~1,3 MB) zijn
   generatorinvoer, en `pleya_wordmark.png` (~0,6 MB) bestaat voor consumenten buiten de app, zoals de
   site. Samen zo'n 2,6 MB die op iedere target meereist zonder ooit gelezen te worden.
-  [DEC-076](../DECISIONS.md#dec-076) benoemt dat voor de mark al en laat het bewust staan.
+  [DEC-076](DECISIONS.md#dec-076) benoemt dat voor de mark al en laat het bewust staan.
   Bij het oppakken: de broninvoer uit de runtime-assetboom halen (bijvoorbeeld naar
   `tools/branding/sources/`), de generator meeverhuizen, en **bewijzen** dat de gebouwde bundel ze
   niet meer bevat. Voorwaarde: geen enkele visuele uitvoer verandert — de gegenereerde assets blijven
   pixel voor pixel gelijk, wat met `gen_brand_assets.py` te controleren is omdat die alleen schrijft
-  als de tekening verandert ([DEC-079](../DECISIONS.md#dec-079)).
+  als de tekening verandert ([DEC-079](DECISIONS.md#dec-079)).
 
 ---
 

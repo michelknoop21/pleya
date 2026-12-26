@@ -35,10 +35,11 @@ class DetailActionItem {
 }
 
 /// The play button, "play from start" beside it while there is progress, and
-/// the icon row below (mockups D-01 and D-03, DEC-140), in the Plex look:
-/// a solid white full-width button and loose dark translucent circles with
-/// their label underneath, no plate behind them. The page around it is always
-/// dark, so none of this follows the light theme.
+/// the icon row below (mockups D-01 and D-03, DEC-140; five short labels and
+/// the time left on the button since I2), in the Plex look: a solid white
+/// full-width button and loose dark translucent circles with their label
+/// underneath, no plate behind them. The page around it is always dark, so
+/// none of this follows the light theme.
 class DetailPrimaryActions extends StatelessWidget {
   const DetailPrimaryActions({
     super.key,
@@ -52,7 +53,7 @@ class DetailPrimaryActions extends StatelessWidget {
 
   final String playLabel;
 
-  /// The muted tail after the label, like "· nog 8 min".
+  /// The tail after the label, like "· nog 8 min".
   final String? playDetail;
   final VoidCallback? onPlay;
   final String? unavailableMessage;
@@ -64,9 +65,11 @@ class DetailPrimaryActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final detail = playDetail;
-    final Widget play = SizedBox(
+    // At least 52 high: at a large text size the label takes a second line
+    // instead of losing the time left.
+    final Widget play = ConstrainedBox(
       key: const Key('media-detail.play'),
-      height: 52,
+      constraints: const BoxConstraints(minHeight: 52),
       child: FilledButton.icon(
         onPressed: onPlay,
         style: FilledButton.styleFrom(
@@ -74,23 +77,10 @@ class DetailPrimaryActions extends StatelessWidget {
           foregroundColor: kDetailPlayInk,
           disabledBackgroundColor: Colors.white12,
           disabledForegroundColor: Colors.white38,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         ),
-        icon: const Icon(Icons.play_arrow_rounded, size: 28),
-        label: Text.rich(
-          TextSpan(
-            text: playLabel,
-            children: [
-              if (detail != null)
-                TextSpan(
-                  text: ' $detail',
-                  style: TextStyle(fontWeight: .w400, color: kDetailPlayInk.withValues(alpha: 0.62)),
-                ),
-            ],
-          ),
-          maxLines: 1,
-          overflow: .ellipsis,
-          style: const TextStyle(fontSize: 17, fontWeight: .w700),
-        ),
+        icon: const Icon(Icons.play_arrow_rounded, size: 26),
+        label: _PlayLabel(label: playLabel, detail: detail),
       ),
     );
 
@@ -125,22 +115,145 @@ class DetailPrimaryActions extends StatelessWidget {
           const SizedBox(height: 8),
           Text(unavailableMessage!, style: Theme.of(context).textTheme.bodySmall),
         ],
-        if (actions.isNotEmpty) ...[
-          const SizedBox(height: 22),
-          Row(
-            crossAxisAlignment: .start,
-            children: [for (final action in actions) Expanded(child: _ActionButton(action: action))],
-          ),
-        ],
+        if (actions.isNotEmpty) ...[const SizedBox(height: 22), _ActionGrid(actions: actions)],
       ],
     );
   }
 }
 
+/// "Hervatten · nog 1 u 41 min" on one line, a step smaller where a narrow
+/// phone or an episode needs it. When that is not enough the rest goes on a
+/// second line, and the episode and the time left each on their own when they
+/// do not fit there together. A line that is still too wide shrinks: nothing is
+/// cut off, and no time is broken halfway.
+class _PlayLabel extends StatelessWidget {
+  const _PlayLabel({required this.label, this.detail});
+
+  final String label;
+  final String? detail;
+
+  static const List<double> _sizes = [17, 16, 15, 14];
+
+  /// Per line, beside a label of more than one.
+  static const double _cornerRoom = 10;
+
+  static TextStyle _style(double size) => TextStyle(fontSize: size, fontWeight: .w700);
+
+  @override
+  Widget build(BuildContext context) {
+    final detail = this.detail;
+    if (detail == null) return Text(label, textAlign: .center, style: _style(_sizes.first));
+    final line = '$label $detail';
+    final base = DefaultTextStyle.of(context).style;
+    final scaler = MediaQuery.textScalerOf(context);
+    final direction = Directionality.of(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        bool fits(String text, double size, {double room = 0}) {
+          final painter = TextPainter(
+            text: TextSpan(text: text, style: base.merge(_style(size))),
+            textDirection: direction,
+            textScaler: scaler,
+            maxLines: 1,
+          )..layout();
+          final fits = painter.width <= constraints.maxWidth - room;
+          painter.dispose();
+          return fits;
+        }
+
+        for (final size in _sizes) {
+          if (fits(line, size)) return Text(line, maxLines: 1, style: _style(size));
+        }
+        final rest = detail.replaceFirst(RegExp('^· '), '');
+        final lines = [label, if (fits(rest, _sizes.first, room: 2 * _cornerRoom)) rest else ...rest.split(' · ')];
+        // The capsule is rounder the higher it gets: the outer lines stay clear
+        // of its corner. The icon does that on the other side.
+        return Padding(
+          padding: EdgeInsetsDirectional.only(end: _cornerRoom * lines.length),
+          child: Column(
+            mainAxisSize: .min,
+            children: [
+              for (final text in lines)
+                FittedBox(
+                  fit: .scaleDown,
+                  child: Text(text, maxLines: 1, softWrap: false, style: _style(_sizes.first)),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// The actions side by side in equal cells. A label is one word on one line;
+/// when the text size makes a word wider than its cell, the row breaks into
+/// fewer columns rather than cutting the word.
+class _ActionGrid extends StatelessWidget {
+  const _ActionGrid({required this.actions});
+
+  final List<DetailActionItem> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    // "Télécharger" on the narrowest iPhone takes the smaller step, for every
+    // label alike.
+    final widest = [for (final size in _ActionButton.labelSizes) _widestLabel(context, size)];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        int columnsAt(int step) =>
+            (constraints.maxWidth / (widest[step] + 2 * _ActionButton.inset)).floor().clamp(1, actions.length);
+        final step = columnsAt(0) < actions.length && columnsAt(1) == actions.length ? 1 : 0;
+        final columns = columnsAt(step);
+        final labelSize = _ActionButton.labelSizes[step];
+        return Column(
+          mainAxisSize: .min,
+          children: [
+            for (var start = 0; start < actions.length; start += columns) ...[
+              if (start > 0) const SizedBox(height: 12),
+              Row(
+                crossAxisAlignment: .start,
+                children: [
+                  for (var i = start; i < start + columns; i++)
+                    Expanded(
+                      child: i < actions.length
+                          ? _ActionButton(action: actions[i], labelSize: labelSize)
+                          : const SizedBox.shrink(),
+                    ),
+                ],
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+
+  double _widestLabel(BuildContext context, double fontSize) {
+    final style = DefaultTextStyle.of(context).style.merge(TextStyle(fontSize: fontSize, letterSpacing: 0));
+    var widest = 0.0;
+    for (final action in actions) {
+      final painter = TextPainter(
+        text: TextSpan(text: action.label, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      if (painter.width > widest) widest = painter.width;
+      painter.dispose();
+    }
+    return widest.ceilToDouble();
+  }
+}
+
 class _ActionButton extends StatelessWidget {
-  const _ActionButton({required this.action});
+  const _ActionButton({required this.action, required this.labelSize});
 
   final DetailActionItem action;
+  final double labelSize;
+
+  static const double inset = 2;
+  static const List<double> labelSizes = [11.5, 11];
 
   @override
   Widget build(BuildContext context) {
@@ -162,7 +275,7 @@ class _ActionButton extends StatelessWidget {
           onTap: action.onTap,
           borderRadius: BorderRadius.circular(12),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: inset, vertical: 4),
             child: Column(
               children: [
                 // The state shows in the glyph (a filled bookmark or check),
@@ -177,10 +290,13 @@ class _ActionButton extends StatelessWidget {
                 const SizedBox(height: 7),
                 Text(
                   action.label,
-                  maxLines: 2,
-                  overflow: .ellipsis,
                   textAlign: .center,
-                  style: TextStyle(fontSize: 11.5, height: 1.2, color: onSurface.withValues(alpha: 0.8)),
+                  style: TextStyle(
+                    fontSize: labelSize,
+                    letterSpacing: 0,
+                    height: 1.2,
+                    color: onSurface.withValues(alpha: 0.8),
+                  ),
                 ),
               ],
             ),

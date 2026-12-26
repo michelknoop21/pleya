@@ -19,7 +19,7 @@ type pushInstallationRequest struct {
 	Locale      string `json:"locale"`
 	Movies      bool   `json:"movies"`
 	Episodes    bool   `json:"episodes"`
-	// ContentKey is the optional base64 AES-256 key for rich push (DEC-XXX).
+	// ContentKey is the optional base64 AES-256 key for rich push (DEC-202).
 	ContentKey json.RawMessage `json:"content_key,omitempty"`
 }
 
@@ -95,7 +95,7 @@ func (s *Server) handlePushInstallation(w http.ResponseWriter, r *http.Request) 
 }
 
 // decodePushInstallation reads the closed PUT body. content_key is the one
-// optional field rich push added (DEC-XXX); a body without it is the A-21
+// optional field rich push added (DEC-202); a body without it is the A-21
 // body and stays valid.
 func decodePushInstallation(r io.Reader) (pushInstallationRequest, []byte, bool) {
 	var body pushInstallationRequest

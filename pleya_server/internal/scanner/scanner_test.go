@@ -19,6 +19,7 @@ import (
 	"github.com/edde746/plezy/pleya_server/internal/ffprobe"
 	"github.com/edde746/plezy/pleya_server/internal/id"
 	"github.com/edde746/plezy/pleya_server/internal/jobs"
+	"github.com/edde746/plezy/pleya_server/internal/mediafile"
 	"github.com/edde746/plezy/pleya_server/internal/migrate"
 	"github.com/edde746/plezy/pleya_server/internal/scanner"
 	"github.com/edde746/plezy/pleya_server/internal/testsupport"
@@ -34,9 +35,9 @@ type countingProber struct {
 	calls atomic.Int64
 }
 
-func (p *countingProber) Probe(ctx context.Context, path string) (*ffprobe.Result, error) {
+func (p *countingProber) Probe(ctx context.Context, src mediafile.Source) (*ffprobe.Result, error) {
 	p.calls.Add(1)
-	return p.inner.Probe(ctx, path)
+	return p.inner.Probe(ctx, src)
 }
 
 type harness struct {

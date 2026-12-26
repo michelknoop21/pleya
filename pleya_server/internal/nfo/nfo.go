@@ -9,10 +9,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"github.com/edde746/plezy/pleya_server/internal/mediafile"
 )
 
 // maxBytes begrenst wat we van één .nfo lezen. Een gewone .nfo is enkele
@@ -146,8 +147,8 @@ func Parse(r io.Reader) (Result, error) {
 }
 
 // ParseFile leest een .nfo van schijf, met een grens op de grootte.
-func ParseFile(path string) (Result, error) {
-	f, err := os.Open(path)
+func ParseFile(src mediafile.Source) (Result, error) {
+	f, err := src.Open()
 	if err != nil {
 		return Result{}, err
 	}
@@ -161,25 +162,6 @@ func MoviePath(mediaFile string) []string {
 	dir := filepath.Dir(mediaFile)
 	base := strings.TrimSuffix(filepath.Base(mediaFile), filepath.Ext(mediaFile))
 	return []string{filepath.Join(dir, base+".nfo"), filepath.Join(dir, "movie.nfo")}
-}
-
-// ShowPath loopt van de map van een aflevering omhoog naar tvshow.nfo, niet
-// verder dan root. Seizoensmappen liggen tussen aflevering en serie.
-func ShowPath(episodeFile, root string) (string, bool) {
-	root = filepath.Clean(root)
-	dir := filepath.Dir(episodeFile)
-	for i := 0; i < 3; i++ {
-		candidate := filepath.Join(dir, "tvshow.nfo")
-		if _, err := os.Stat(candidate); err == nil {
-			return candidate, true
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir || len(parent) < len(root) || !strings.HasPrefix(parent, root) {
-			break
-		}
-		dir = parent
-	}
-	return "", false
 }
 
 func clean(s string) string { return strings.TrimSpace(s) }

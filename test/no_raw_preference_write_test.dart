@@ -228,6 +228,14 @@ void main() {
       'a mirror of the backend\'s Live TV favourites, in the legacy prefs store',
     ),
 
+    'lib/connection/tvos_login_backup.dart': RawWriteRecord(
+      WriteCategory.runtimeCache,
+      2,
+      'the marker that makes the tvOS keychain copy of the sign-in unusable while the database changes, '
+      'set once per write sequence and cleared once the keychain holds the current state; it describes this '
+      'device\'s keychain and holds no secret, registered as runtime cache, so local-only',
+    ),
+
     // -- Push and notification state of this device (A-21).
     'lib/services/pleya_push_notifications.dart': RawWriteRecord(
       WriteCategory.deviceLocal,
@@ -300,8 +308,8 @@ void main() {
     // matching *lines*; this counts matching *calls*, which is the number that
     // actually has to be classified.
     final total = inventory.values.fold<int>(0, (sum, r) => sum + r.count);
-    expect(total, 123, reason: 'total raw preference writes still classified as staying outside the coordinator');
-    expect(inventory.length, 34, reason: 'files containing them');
+    expect(total, 125, reason: 'total raw preference writes still classified as staying outside the coordinator');
+    expect(inventory.length, 35, reason: 'files containing them');
   });
 
   test('no category is a dumping ground', () {

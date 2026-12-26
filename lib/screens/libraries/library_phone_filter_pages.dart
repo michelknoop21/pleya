@@ -109,7 +109,7 @@ class LibraryPhoneFilterValues extends StatelessWidget {
     required this.filter,
     required this.values,
     required this.isLoading,
-    required this.selectedValue,
+    required this.selectedValues,
     required this.valueOf,
     required this.scrollController,
     required this.firstRowKey,
@@ -122,7 +122,9 @@ class LibraryPhoneFilterValues extends StatelessWidget {
   final MediaFilter filter;
   final List<MediaFilterValue> values;
   final bool isLoading;
-  final String? selectedValue;
+
+  /// The ticked values of this category; several are alternatives.
+  final Set<String> selectedValues;
   final String Function(MediaFilterValue value) valueOf;
   final ScrollController scrollController;
   final Key firstRowKey;
@@ -157,14 +159,14 @@ class LibraryPhoneFilterValues extends StatelessWidget {
                       return LibraryPhoneSheetRow(
                         key: firstRowKey,
                         title: t.libraries.all,
-                        selected: selectedValue == null,
+                        selected: selectedValues.isEmpty,
                         onTap: () => onChosen(null),
                       );
                     }
                     final value = values[index - 1];
                     return LibraryPhoneSheetRow(
                       title: value.title,
-                      selected: selectedValue == valueOf(value),
+                      selected: selectedValues.contains(valueOf(value)),
                       onTap: () => onChosen(value),
                     );
                   },

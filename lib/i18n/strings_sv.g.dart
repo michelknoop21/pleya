@@ -48,6 +48,7 @@ class TranslationsSv extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsSearchSv search = _TranslationsSearchSv._(_root);
 	@override late final _TranslationsHotkeysSv hotkeys = _TranslationsHotkeysSv._(_root);
 	@override late final _TranslationsFileInfoSv fileInfo = _TranslationsFileInfoSv._(_root);
+	@override late final _TranslationsDetailActionsSv detailActions = _TranslationsDetailActionsSv._(_root);
 	@override late final _TranslationsMediaMenuSv mediaMenu = _TranslationsMediaMenuSv._(_root);
 	@override late final _TranslationsRateSheetSv rateSheet = _TranslationsRateSheetSv._(_root);
 	@override late final _TranslationsAccessibilitySv accessibility = _TranslationsAccessibilitySv._(_root);
@@ -95,6 +96,8 @@ class TranslationsSv extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsTvMyPleyaSv tvMyPleya = _TranslationsTvMyPleyaSv._(_root);
 	@override late final _TranslationsTvContextMenuSv tvContextMenu = _TranslationsTvContextMenuSv._(_root);
 	@override late final _TranslationsSettingsStudioSv settingsStudio = _TranslationsSettingsStudioSv._(_root);
+	@override late final _TranslationsSeerrSv seerr = _TranslationsSeerrSv._(_root);
+	@override late final _TranslationsAssistantSv assistant = _TranslationsAssistantSv._(_root);
 }
 
 // Path: app
@@ -121,6 +124,15 @@ class _TranslationsAuthSv extends TranslationsAuthEn {
 	@override String get authenticationTimeout => 'Inloggningen slutfördes inte. Försök igen.';
 	@override String get usingJellyfinInstead => 'Använder du en Jellyfin-server? Anslut till Jellyfin i stället';
 	@override String get scanQRToSignIn => 'Skanna QR-koden för att logga in';
+	@override String plexLinkInstructions({required Object url}) => 'Eller gå till ${url} och ange den här koden:';
+	@override String get preparingCode => 'Hämtar kod…';
+	@override String get checkingAccount => 'Kontrollerar konto…';
+	@override String get signingIn => 'Loggar in…';
+	@override String confirmAccountTitle({required Object name}) => 'Logga in som ${name}?';
+	@override String get confirmAccountHint => 'Känner du inte igen kontot? Välj Annat konto.';
+	@override String get confirmAccountContinue => 'Fortsätt';
+	@override String get otherAccount => 'Annat konto';
+	@override String get accountCheckFailed => 'Kontot kunde inte kontrolleras. Du är inte inloggad. Försök igen.';
 	@override String get waitingForAuth => 'Väntar på autentisering...\nLogga in från din webbläsare.';
 	@override String get useBrowser => 'Använd webbläsare';
 	@override String get or => 'eller';
@@ -501,6 +513,21 @@ class _TranslationsFileInfoSv extends TranslationsFileInfoEn {
 	@override String get has64bitOffsets => '64-bit offset';
 }
 
+// Path: detailActions
+class _TranslationsDetailActionsSv extends TranslationsDetailActionsEn {
+	_TranslationsDetailActionsSv._(TranslationsSv root) : this._root = root, super.internal(root);
+
+	final TranslationsSv _root; // ignore: unused_field
+
+	// Translations
+	@override String get watchlist => 'Lista';
+	@override String get trailer => 'Trailer';
+	@override String get watched => 'Sedd';
+	@override String get download => 'Hämta';
+	@override String get more => 'Mer';
+	@override String timeLeft({required Object time}) => '${time} kvar';
+}
+
 // Path: mediaMenu
 class _TranslationsMediaMenuSv extends TranslationsMediaMenuEn {
 	_TranslationsMediaMenuSv._(TranslationsSv root) : this._root = root, super.internal(root);
@@ -622,6 +649,7 @@ class _TranslationsVideoControlsSv extends TranslationsVideoControlsEn {
 	@override String get unmuteButton => 'Slå på ljud';
 	@override String get settingsButton => 'Uppspelningsinställningar';
 	@override String get tracksButton => 'Ljud och undertexter';
+	@override late final _TranslationsVideoControlsTracksPanelSv tracksPanel = _TranslationsVideoControlsTracksPanelSv._(_root);
 	@override String get chaptersButton => 'Kapitel';
 	@override String get versionsButton => 'Videoversioner';
 	@override String get versionQualityButton => 'Version och kvalitet';
@@ -944,6 +972,12 @@ class _TranslationsNoticesSv extends TranslationsNoticesEn {
 	final TranslationsSv _root; // ignore: unused_field
 
 	// Translations
+	@override String get serverSilentTitle => 'Servern svarar inte än';
+	@override String get serverSilentWaitingTitle => 'Väntar på servern';
+	@override String get serverSilentFromStartBody => 'Den valda servern svarar inte än. Med Spela nu kan Pleya använda en annan server.';
+	@override String get serverSilentBody => 'Pleya vet inte än var du slutade. Med Spela nu kan du förlora en nyare position från en annan enhet.';
+	@override String get serverSilentKeepWaiting => 'Fortsätt vänta';
+	@override String get serverSilentPlayNow => 'Spela nu';
 	@override String get playbackFileUnavailableTitle => 'Filen är inte tillgänglig';
 	@override String get playbackFileUnavailableBody => 'Servern kan inte nå videofilen. Kontrollera att enheten eller mappen den ligger i fortfarande är ansluten.';
 }
@@ -1409,8 +1443,8 @@ class _TranslationsVideoSettingsSv extends TranslationsVideoSettingsEn {
 	@override String get playbackSpeed => 'Uppspelningshastighet';
 	@override String get zoom => 'Zoom';
 	@override String get sleepTimer => 'Sovtimer';
-	@override String get audioSync => 'Ljudsynkronisering';
-	@override String get subtitleSync => 'Undertextsynkronisering';
+	@override String get audioSync => 'Ljudfördröjning';
+	@override String get subtitleSync => 'Undertextfördröjning';
 	@override String get hdr => 'HDR';
 	@override String get audioOutput => 'Ljudutgång';
 	@override String get performanceOverlay => 'Prestandaöverlägg';
@@ -1615,6 +1649,7 @@ class _TranslationsTraktSv extends TranslationsTraktEn {
 	@override String connectedAs({required Object username}) => 'Ansluten som @${username}';
 	@override String get disconnectConfirm => 'Koppla från Trakt-konto?';
 	@override String get disconnectConfirmBody => 'Pleya slutar skicka händelser till Trakt. Du kan återansluta när som helst.';
+	@override String get disconnectUnconfirmed => 'Frånkopplad i Pleya, men Trakt bekräftade det inte. Ta vid behov bort Pleya i dina Trakt-inställningar.';
 	@override String get scrobble => 'Realtids-scrobbling';
 	@override String get scrobbleDescription => 'Skicka uppspelnings-, paus- och stopphändelser till Trakt under uppspelning.';
 	@override String get watchedSync => 'Synkronisera tittad-status';
@@ -1666,7 +1701,7 @@ class _TranslationsAddServerSv extends TranslationsAddServerEn {
 	@override String get signInFailed => 'Inloggning misslyckades';
 	@override String get quickConnectFailed => 'Quick Connect misslyckades';
 	@override String get addPlexTitle => 'Logga in med Plex';
-	@override String get pinExpired => 'PIN-koden gick ut innan inloggning. Försök igen.';
+	@override String get pinExpired => 'Koden gick ut innan inloggning. Försök igen.';
 	@override String get duplicatePlexAccount => 'Redan inloggad på Plex. Logga ut för att byta konto.';
 	@override String get failedToRegisterAccount => 'Kunde inte registrera kontot';
 	@override String get enterJellyfinUrlError => 'Ange URL till din Jellyfin-server';
@@ -1769,6 +1804,7 @@ class _TranslationsSourcePickerSv extends TranslationsSourcePickerEn {
 	@override String get noneReachableTitle => 'Ingen källa går att nå just nu.';
 	@override String get reauthRequiredTitle => 'Logga in igen för att nå den här titeln.';
 	@override String get manageServers => 'Hantera servrar';
+	@override String get source => 'Källa';
 	@override String sourceLabel({required Object source}) => 'Källa: ${source}';
 	@override String get change => 'Ändra';
 	@override String get playbackFailedTitle => 'Den här källan kunde inte spelas upp.';
@@ -1924,6 +1960,26 @@ class _TranslationsSettingsStudioSv extends TranslationsSettingsStudioEn {
 	@override String get activeProfile => 'Aktiv profil';
 }
 
+// Path: seerr
+class _TranslationsSeerrSv extends TranslationsSeerrEn {
+	_TranslationsSeerrSv._(TranslationsSv root) : this._root = root, super.internal(root);
+
+	final TranslationsSv _root; // ignore: unused_field
+
+	// Translations
+	@override String get blocklisted => 'Blockerad';
+}
+
+// Path: assistant
+class _TranslationsAssistantSv extends TranslationsAssistantEn {
+	_TranslationsAssistantSv._(TranslationsSv root) : this._root = root, super.internal(root);
+
+	final TranslationsSv _root; // ignore: unused_field
+
+	// Translations
+	@override late final _TranslationsAssistantEndsSv ends = _TranslationsAssistantEndsSv._(_root);
+}
+
 // Path: search.filters
 class _TranslationsSearchFiltersSv extends TranslationsSearchFiltersEn {
 	_TranslationsSearchFiltersSv._(TranslationsSv root) : this._root = root, super.internal(root);
@@ -1971,6 +2027,25 @@ class _TranslationsHotkeysActionsSv extends TranslationsHotkeysActionsEn {
 	@override String get shaderToggle => 'Växla shaders';
 	@override String get skipMarker => 'Hoppa över intro/eftertexter';
 	@override String get screenshot => 'Ta skärmbild';
+}
+
+// Path: videoControls.tracksPanel
+class _TranslationsVideoControlsTracksPanelSv extends TranslationsVideoControlsTracksPanelEn {
+	_TranslationsVideoControlsTracksPanelSv._(TranslationsSv root) : this._root = root, super.internal(root);
+
+	final TranslationsSv _root; // ignore: unused_field
+
+	// Translations
+	@override String get button => 'Ljud, undertexter och kvalitet';
+	@override String get size => 'Storlek';
+	@override String get sizeExtraSmall => 'Mycket liten';
+	@override String get sizeSmall => 'Liten';
+	@override String get sizeMedium => 'Medel';
+	@override String get sizeLarge => 'Stor';
+	@override String get sizeExtraLarge => 'Mycket stor';
+	@override String get delay => 'Fördröjning';
+	@override String get originalOnly => 'Den här källan spelas bara upp i originalkvalitet';
+	@override String get loading => 'Läser in spår';
 }
 
 // Path: videoControls.pipErrors
@@ -2324,6 +2399,16 @@ class _TranslationsTvMyPleyaSemanticsSv extends TranslationsTvMyPleyaSemanticsEn
 	@override String tileWithCount({required Object title, required Object subtitle, required Object count}) => '${title}. ${subtitle}. ${count}';
 }
 
+// Path: assistant.ends
+class _TranslationsAssistantEndsSv extends TranslationsAssistantEndsEn {
+	_TranslationsAssistantEndsSv._(TranslationsSv root) : this._root = root, super.internal(root);
+
+	final TranslationsSv _root; // ignore: unused_field
+
+	// Translations
+	@override String get checkLimit => 'Kontrollen nådde sin gräns innan allt hade gåtts igenom. Fråga om en mindre del av biblioteket.';
+}
+
 // Path: unifiedCatalog.discovery.semantics
 class _TranslationsUnifiedCatalogDiscoverySemanticsSv extends TranslationsUnifiedCatalogDiscoverySemanticsEn {
 	_TranslationsUnifiedCatalogDiscoverySemanticsSv._(TranslationsSv root) : this._root = root, super.internal(root);
@@ -2353,6 +2438,15 @@ extension on TranslationsSv {
 			'auth.authenticationTimeout' => 'Inloggningen slutfördes inte. Försök igen.',
 			'auth.usingJellyfinInstead' => 'Använder du en Jellyfin-server? Anslut till Jellyfin i stället',
 			'auth.scanQRToSignIn' => 'Skanna QR-koden för att logga in',
+			'auth.plexLinkInstructions' => ({required Object url}) => 'Eller gå till ${url} och ange den här koden:',
+			'auth.preparingCode' => 'Hämtar kod…',
+			'auth.checkingAccount' => 'Kontrollerar konto…',
+			'auth.signingIn' => 'Loggar in…',
+			'auth.confirmAccountTitle' => ({required Object name}) => 'Logga in som ${name}?',
+			'auth.confirmAccountHint' => 'Känner du inte igen kontot? Välj Annat konto.',
+			'auth.confirmAccountContinue' => 'Fortsätt',
+			'auth.otherAccount' => 'Annat konto',
+			'auth.accountCheckFailed' => 'Kontot kunde inte kontrolleras. Du är inte inloggad. Försök igen.',
 			'auth.waitingForAuth' => 'Väntar på autentisering...\nLogga in från din webbläsare.',
 			'auth.useBrowser' => 'Använd webbläsare',
 			'auth.or' => 'eller',
@@ -2697,6 +2791,12 @@ extension on TranslationsSv {
 			'fileInfo.duration' => 'Varaktighet',
 			'fileInfo.optimizedForStreaming' => 'Optimerad för streaming',
 			'fileInfo.has64bitOffsets' => '64-bit offset',
+			'detailActions.watchlist' => 'Lista',
+			'detailActions.trailer' => 'Trailer',
+			'detailActions.watched' => 'Sedd',
+			'detailActions.download' => 'Hämta',
+			'detailActions.more' => 'Mer',
+			'detailActions.timeLeft' => ({required Object time}) => '${time} kvar',
 			'mediaMenu.watch' => 'Titta',
 			'mediaMenu.manage' => 'Hantera',
 			'mediaMenu.moreWaysToWatch' => 'Fler sätt att titta',
@@ -2775,6 +2875,16 @@ extension on TranslationsSv {
 			'videoControls.unmuteButton' => 'Slå på ljud',
 			'videoControls.settingsButton' => 'Uppspelningsinställningar',
 			'videoControls.tracksButton' => 'Ljud och undertexter',
+			'videoControls.tracksPanel.button' => 'Ljud, undertexter och kvalitet',
+			'videoControls.tracksPanel.size' => 'Storlek',
+			'videoControls.tracksPanel.sizeExtraSmall' => 'Mycket liten',
+			'videoControls.tracksPanel.sizeSmall' => 'Liten',
+			'videoControls.tracksPanel.sizeMedium' => 'Medel',
+			'videoControls.tracksPanel.sizeLarge' => 'Stor',
+			'videoControls.tracksPanel.sizeExtraLarge' => 'Mycket stor',
+			'videoControls.tracksPanel.delay' => 'Fördröjning',
+			'videoControls.tracksPanel.originalOnly' => 'Den här källan spelas bara upp i originalkvalitet',
+			'videoControls.tracksPanel.loading' => 'Läser in spår',
 			'videoControls.chaptersButton' => 'Kapitel',
 			'videoControls.versionsButton' => 'Videoversioner',
 			'videoControls.versionQualityButton' => 'Version och kvalitet',
@@ -2832,6 +2942,8 @@ extension on TranslationsSv {
 			'messages.markedAsUnwatchedOffline' => 'Markerad som osedd (synkroniseras när online)',
 			'messages.autoRemovedWatchedDownload' => ({required Object title}) => 'Automatiskt borttagen: ${title}',
 			'messages.removedFromContinueWatching' => 'Borttagen från Fortsätt titta',
+			_ => null,
+		} ?? switch (path) {
 			'messages.errorLoading' => 'Fel',
 			'messages.fileInfoNotAvailable' => 'Filinformation inte tillgänglig',
 			'messages.errorLoadingFileInfo' => 'Fel vid laddning av filinformation',
@@ -2857,8 +2969,6 @@ extension on TranslationsSv {
 			'messages.noEpisodesFoundGeneral' => 'Inga avsnitt hittades',
 			'messages.episodesLoadFailed' => 'Det gick inte att läsa in avsnitt',
 			'messages.noResultsFound' => 'Inga resultat hittades',
-			_ => null,
-		} ?? switch (path) {
 			'messages.sleepTimerSet' => ({required Object label}) => 'Sovtimer inställd för ${label}',
 			'messages.noItemsAvailable' => 'Inga objekt tillgängliga',
 			'messages.failedToCreatePlayQueueNoItems' => 'Det gick inte att skapa uppspelningskö – inga objekt',
@@ -3006,6 +3116,12 @@ extension on TranslationsSv {
 			'errors.failedToSwitchProfile' => ({required Object displayName}) => 'Misslyckades att byta till ${displayName}',
 			'errors.failedToDeleteProfile' => ({required Object displayName}) => 'Misslyckades att ta bort ${displayName}',
 			'errors.failedToRate' => 'Det gick inte att uppdatera betyget',
+			'notices.serverSilentTitle' => 'Servern svarar inte än',
+			'notices.serverSilentWaitingTitle' => 'Väntar på servern',
+			'notices.serverSilentFromStartBody' => 'Den valda servern svarar inte än. Med Spela nu kan Pleya använda en annan server.',
+			'notices.serverSilentBody' => 'Pleya vet inte än var du slutade. Med Spela nu kan du förlora en nyare position från en annan enhet.',
+			'notices.serverSilentKeepWaiting' => 'Fortsätt vänta',
+			'notices.serverSilentPlayNow' => 'Spela nu',
 			'notices.playbackFileUnavailableTitle' => 'Filen är inte tillgänglig',
 			'notices.playbackFileUnavailableBody' => 'Servern kan inte nå videofilen. Kontrollera att enheten eller mappen den ligger i fortfarande är ansluten.',
 			'libraries.title' => 'Bibliotek',
@@ -3340,6 +3456,8 @@ extension on TranslationsSv {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => 'Server: ${server} • ${status}',
 			'downloads.syncRuleAvailable' => 'Tillgänglig',
 			'downloads.syncRuleOffline' => 'Offline',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleSignInRequired' => 'Inloggning krävs',
 			'downloads.syncRuleNotAvailableForProfile' => 'Inte tillgänglig för aktuell profil',
 			'downloads.syncRuleUnknownServer' => 'Okänd server',
@@ -3371,8 +3489,6 @@ extension on TranslationsSv {
 			'companionRemote.session.serverRunningDescription' => 'Mobila enheter i ditt nätverk kan ansluta till den här appen',
 			'companionRemote.session.serverStoppedDescription' => 'Starta servern för att tillåta mobila enheter att ansluta',
 			'companionRemote.session.usePhoneToControl' => 'Använd din mobila enhet för att styra denna app',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.session.startServer' => 'Starta server',
 			'companionRemote.session.stopServer' => 'Stoppa server',
 			'companionRemote.session.minimize' => 'Minimera',
@@ -3427,8 +3543,8 @@ extension on TranslationsSv {
 			'videoSettings.playbackSpeed' => 'Uppspelningshastighet',
 			'videoSettings.zoom' => 'Zoom',
 			'videoSettings.sleepTimer' => 'Sovtimer',
-			'videoSettings.audioSync' => 'Ljudsynkronisering',
-			'videoSettings.subtitleSync' => 'Undertextsynkronisering',
+			'videoSettings.audioSync' => 'Ljudfördröjning',
+			'videoSettings.subtitleSync' => 'Undertextfördröjning',
 			'videoSettings.hdr' => 'HDR',
 			'videoSettings.audioOutput' => 'Ljudutgång',
 			'videoSettings.performanceOverlay' => 'Prestandaöverlägg',
@@ -3579,6 +3695,7 @@ extension on TranslationsSv {
 			'trakt.connectedAs' => ({required Object username}) => 'Ansluten som @${username}',
 			'trakt.disconnectConfirm' => 'Koppla från Trakt-konto?',
 			'trakt.disconnectConfirmBody' => 'Pleya slutar skicka händelser till Trakt. Du kan återansluta när som helst.',
+			'trakt.disconnectUnconfirmed' => 'Frånkopplad i Pleya, men Trakt bekräftade det inte. Ta vid behov bort Pleya i dina Trakt-inställningar.',
 			'trakt.scrobble' => 'Realtids-scrobbling',
 			'trakt.scrobbleDescription' => 'Skicka uppspelnings-, paus- och stopphändelser till Trakt under uppspelning.',
 			'trakt.watchedSync' => 'Synkronisera tittad-status',
@@ -3632,7 +3749,7 @@ extension on TranslationsSv {
 			'addServer.signInFailed' => 'Inloggning misslyckades',
 			'addServer.quickConnectFailed' => 'Quick Connect misslyckades',
 			'addServer.addPlexTitle' => 'Logga in med Plex',
-			'addServer.pinExpired' => 'PIN-koden gick ut innan inloggning. Försök igen.',
+			'addServer.pinExpired' => 'Koden gick ut innan inloggning. Försök igen.',
 			'addServer.duplicatePlexAccount' => 'Redan inloggad på Plex. Logga ut för att byta konto.',
 			'addServer.failedToRegisterAccount' => 'Kunde inte registrera kontot',
 			'addServer.enterJellyfinUrlError' => 'Ange URL till din Jellyfin-server',
@@ -3708,6 +3825,7 @@ extension on TranslationsSv {
 			'sourcePicker.noneReachableTitle' => 'Ingen källa går att nå just nu.',
 			'sourcePicker.reauthRequiredTitle' => 'Logga in igen för att nå den här titeln.',
 			'sourcePicker.manageServers' => 'Hantera servrar',
+			'sourcePicker.source' => 'Källa',
 			'sourcePicker.sourceLabel' => ({required Object source}) => 'Källa: ${source}',
 			'sourcePicker.change' => 'Ändra',
 			'sourcePicker.playbackFailedTitle' => 'Den här källan kunde inte spelas upp.',
@@ -3852,9 +3970,13 @@ extension on TranslationsSv {
 			'settingsStudio.addPleyaServer' => 'Lägg till Pleya Server',
 			'settingsStudio.tvFooterHint' => 'Meny: tillbaka · Välj: öppna eller växla',
 			'settingsStudio.video' => 'Video',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.controls' => 'Styrning',
 			'settingsStudio.diagnostics' => 'Diagnostik',
 			'settingsStudio.activeProfile' => 'Aktiv profil',
+			'seerr.blocklisted' => 'Blockerad',
+			'assistant.ends.checkLimit' => 'Kontrollen nådde sin gräns innan allt hade gåtts igenom. Fråga om en mindre del av biblioteket.',
 			_ => null,
 		};
 	}

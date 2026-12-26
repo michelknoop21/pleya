@@ -34,6 +34,7 @@ class SkipMarkerButton extends StatelessWidget {
   /// Called on UP/LEFT/RIGHT. The button sits outside the controls focus scope,
   /// so without this it is a dead end in those directions.
   final VoidCallback onFocusExit;
+  final VoidCallback? onFocusRight;
 
   const SkipMarkerButton({
     super.key,
@@ -48,6 +49,7 @@ class SkipMarkerButton extends StatelessWidget {
     required this.onActivate,
     required this.onFocusDown,
     required this.onFocusExit,
+    this.onFocusRight,
   });
 
   @override
@@ -84,7 +86,7 @@ class SkipMarkerButton extends StatelessWidget {
       autoScroll: false,
       onNavigateUp: onFocusExit,
       onNavigateLeft: onFocusExit,
-      onNavigateRight: onFocusExit,
+      onNavigateRight: onFocusRight ?? onFocusExit,
       onKeyEvent: (node, event) {
         if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.arrowDown) {
           onFocusDown();
@@ -149,9 +151,13 @@ class SkipMarkerButton extends StatelessWidget {
         child: Row(
           mainAxisSize: .min,
           children: [
-            Text(
-              label,
-              style: const TextStyle(color: Colors.black, fontSize: 16, fontWeight: .w600),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Colors.black, fontSize: 16, fontWeight: .w600),
+              ),
             ),
             const SizedBox(width: 8),
             AppIcon(icon, fill: 1, color: Colors.black, size: 20),
@@ -168,9 +174,18 @@ class SkipMarkerButton extends StatelessWidget {
         child: Row(
           mainAxisSize: .min,
           children: [
-            Text(
-              label,
-              style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: .w600, shadows: kGlassTextShadows),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: .w600,
+                  shadows: kGlassTextShadows,
+                ),
+              ),
             ),
             const SizedBox(width: 8),
             AppIcon(icon, fill: 1, color: Colors.white, size: 20, shadows: kGlassIconShadows),

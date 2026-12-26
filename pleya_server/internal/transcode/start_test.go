@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/edde746/plezy/pleya_server/internal/id"
+	"github.com/edde746/plezy/pleya_server/internal/mediafile"
 	"github.com/edde746/plezy/pleya_server/internal/transcode"
 )
 
@@ -108,7 +109,7 @@ func TestIngebrandeOndertitelVolgtDeFilmtijdNaEenStartpositie(t *testing.T) {
 	}
 	m := manager(t, 1, time.Minute)
 	s, err := m.Start(context.Background(), transcode.Params{UserID: id.New(), VersionID: id.New(), Job: transcode.Job{
-		InputPath: input, Mode: transcode.ModeTranscode, SubtitlePath: caption, MaxVideoBitrateKbps: 500, MaxHeight: 180, StartMs: 7000,
+		Input: mediafile.Local(input), Mode: transcode.ModeTranscode, SubtitlePath: caption, MaxVideoBitrateKbps: 500, MaxHeight: 180, StartMs: 7000,
 	}})
 	if err != nil {
 		t.Fatal(err)

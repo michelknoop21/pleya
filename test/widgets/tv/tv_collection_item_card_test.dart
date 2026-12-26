@@ -31,9 +31,7 @@ Widget _harness(Widget child) => MaterialApp(
 
 void main() {
   testWidgets('shows the title and the 1-based position badge', (tester) async {
-    await tester.pumpWidget(
-      _harness(TvCollectionItemCard(item: _movie(), position: 2, width: 200, onSelect: () {}, onRemove: () {})),
-    );
+    await tester.pumpWidget(_harness(TvCollectionItemCard(item: _movie(), position: 2, width: 200, onSelect: () {})));
 
     expect(find.text('Dune'), findsOneWidget);
     expect(find.text('2'), findsOneWidget);
@@ -41,9 +39,7 @@ void main() {
 
   testWidgets('draws the watched badge for a watched item, not the resume bar', (tester) async {
     await tester.pumpWidget(
-      _harness(
-        TvCollectionItemCard(item: _movie(watched: true), position: 1, width: 200, onSelect: () {}, onRemove: () {}),
-      ),
+      _harness(TvCollectionItemCard(item: _movie(watched: true), position: 1, width: 200, onSelect: () {})),
     );
 
     expect(find.byType(TvCatalogWatchedBadge), findsOneWidget);
@@ -58,7 +54,6 @@ void main() {
           position: 1,
           width: 200,
           onSelect: () {},
-          onRemove: () {},
         ),
       ),
     );
@@ -68,9 +63,7 @@ void main() {
   });
 
   testWidgets('neither marker for an unwatched, never-started item', (tester) async {
-    await tester.pumpWidget(
-      _harness(TvCollectionItemCard(item: _movie(), position: 1, width: 200, onSelect: () {}, onRemove: () {})),
-    );
+    await tester.pumpWidget(_harness(TvCollectionItemCard(item: _movie(), position: 1, width: 200, onSelect: () {})));
 
     expect(find.byType(TvCatalogWatchedBadge), findsNothing);
     expect(find.byType(TvCatalogResumeBar), findsNothing);

@@ -7,7 +7,7 @@ import 'remote_auth_service.dart';
 const pleyaServerAuthBackend = 'pleyaServer';
 
 /// Companion Remote identities for the Pleya Server accounts of the active
-/// profile (DEC-XXX).
+/// profile (DEC-207).
 ///
 /// Two layers. The shared secret (HKDF over server id and user id) only picks
 /// the context and keys the transport; it is not a secret against the
@@ -33,6 +33,7 @@ Future<List<RemoteAuthContext>> pleyaServerAuthContexts({
   required Iterable<Connection> onDevice,
   required String deviceId,
   required PleyaCompanionIdentity? Function(PleyaServerConnection account) identityFor,
+  void Function()? onSkipped,
 }) async {
   final auth = RemoteAuthService.instance;
   final contexts = <RemoteAuthContext>[];
@@ -76,6 +77,9 @@ Future<List<RemoteAuthContext>> pleyaServerAuthContexts({
       await identity.ensureTicket();
     } catch (e) {
       appLogger.w('CompanionRemote: No companion ticket for a Pleya Server account (${e.runtimeType})');
+      // The caller tries again later: an account that binds after app start
+      // must not stay without a beacon until Pleya restarts.
+      onSkipped?.call();
       continue;
     }
     active.add((account: account, identity: identity));

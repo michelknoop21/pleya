@@ -8,6 +8,7 @@ import 'package:pleya/media/media_backend.dart';
 import 'package:pleya/media/media_hub.dart';
 import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
+import 'package:pleya/media/media_library.dart';
 import 'package:pleya/media/media_server_client.dart';
 import 'package:pleya/media/server_capabilities.dart';
 import 'package:pleya/providers/discover/seed_rows_loader.dart';
@@ -48,18 +49,32 @@ class _Client implements MediaServerClient {
     return recentlyWatched.take(limit).toList();
   }
 
+  List<MediaLibrary> libraries = const [];
+  Map<String, List<MediaItem>> relatedById = {};
+
+  /// Runs while the related titles are on their way.
+  void Function()? duringRelated;
+
+  bool failLibraries = false;
+
+  @override
+  Future<List<MediaLibrary>> fetchLibraries() async => failLibraries ? throw StateError('offline') : libraries;
+
   /// Every seed gets one unwatched related title, so each seed is one row.
   @override
-  Future<List<MediaHub>> fetchRelatedHubs(String id, {int count = 10}) async => [
-    MediaHub(
-      id: 'rel-$id',
-      title: 'rel',
-      type: 'movie',
-      items: [_movie('$id-related', server: this.id)],
-      size: 1,
-      serverId: this.id,
-    ),
-  ];
+  Future<List<MediaHub>> fetchRelatedHubs(String id, {int count = 10}) async {
+    duringRelated?.call();
+    return [
+      MediaHub(
+        id: 'rel-$id',
+        title: 'rel',
+        type: 'movie',
+        items: relatedById[id] ?? [_movie('$id-related', server: this.id)],
+        size: 1,
+        serverId: this.id,
+      ),
+    ];
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -83,18 +98,20 @@ void main() {
   setUp(() => db = AppDatabase.forTesting(NativeDatabase.memory()));
   tearDown(() async => db.close());
 
-  RecommendationService service({Future<Set<String>> Function()? shared}) => RecommendationService(
-    profileId: 'p1',
-    database: db,
-    titles: PersonalizedRowTitles(
-      topPicks: 'Top Picks',
-      becauseYouLike: (g) => 'Because you like $g',
-      hiddenGems: 'Hidden Gems',
-      moreWithActor: (n) => 'More with $n',
-      moreFromDirector: (n) => 'More from $n',
-    ),
-    sharedHistoryServerIds: shared,
-  );
+  RecommendationService service({Future<Set<String>> Function()? shared, Future<Set<String>> Function()? hidden}) =>
+      RecommendationService(
+        hiddenLibraryKeys: hidden,
+        profileId: 'p1',
+        database: db,
+        titles: PersonalizedRowTitles(
+          topPicks: 'Top Picks',
+          becauseYouLike: (g) => 'Because you like $g',
+          hiddenGems: 'Hidden Gems',
+          moreWithActor: (n) => 'More with $n',
+          moreFromDirector: (n) => 'More from $n',
+        ),
+        sharedHistoryServerIds: shared,
+      );
 
   Future<void> play(String globalKey, {double weight = 1.0, required int at}) => db.insertMediaInteraction(
     MediaInteractionsCompanion.insert(
@@ -299,6 +316,98 @@ void main() {
 
       expect(titles, isEmpty);
       expect(plex.recentlyWatchedCalls, 0);
+    });
+  });
+
+  group('libraries the profile hides (A-02 F7)', () {
+    MediaItem inLibrary(String id, String? library) => _movie(id).copyWith(libraryId: library);
+    _Client server() => _Client('plex')
+      ..libraries = [
+        for (final id in ['main', 'kids'])
+          MediaLibrary(id: id, backend: MediaBackend.plex, title: id, kind: MediaKind.movie),
+      ];
+    Future<({List<MediaHub> rows, List<MediaItem> candidates})> load(
+      _Client plex,
+      Future<Set<String>> Function() hidden,
+    ) => SeedRowsLoader(
+      recommendations: service(hidden: hidden),
+      clientFor: (_) => plex,
+    ).load(clients: [plex], alreadyShown: const {});
+
+    test('neither names a row nor fills one, from the log and from the server', () async {
+      final plex = server()
+        ..itemsById = {'secret': inLibrary('secret', 'kids'), 'open': inLibrary('open', 'main')}
+        ..recentlyWatched = [inLibrary('secret2', 'kids'), inLibrary('open2', 'main')]
+        ..relatedById = {
+          'open': [inLibrary('r-kids', 'kids'), inLibrary('r-main', 'main'), inLibrary('r-unknown', null)],
+          'open2': [inLibrary('r2-kids', 'kids')],
+        };
+      await play('plex:secret', at: now);
+      await play('plex:open', at: now - 1000);
+
+      final loaded = await load(plex, () async => {'plex:kids'});
+      expect(loaded.rows.map((r) => r.title), [t.discover.becauseYouWatched(title: 'open')]);
+      expect(loaded.rows.single.items.map((i) => i.id), ['r-main']);
+    });
+
+    test('hidden seeds take no slot from visible ones, in the log or in the server list', () async {
+      final plex = server()
+        ..itemsById = {for (var i = 0; i < 3; i++) 'log$i': inLibrary('log$i', 'kids')}
+        ..recentlyWatched = [for (var i = 0; i < 3; i++) inLibrary('srv$i', 'kids'), inLibrary('open', 'main')]
+        ..relatedById = {
+          'open': [inLibrary('r-main', 'main')],
+        };
+      for (var i = 0; i < 3; i++) {
+        await play('plex:log$i', at: now - i * 1000);
+      }
+
+      final loaded = await load(plex, () async => {'plex:kids'});
+      expect(loaded.rows.map((r) => r.title), [t.discover.becauseYouWatched(title: 'open')]);
+    });
+
+    test('a library hidden while the related titles load is left out', () async {
+      var hidden = <String>{};
+      final plex = server()
+        ..itemsById = {'open': inLibrary('open', 'main'), 'secret': inLibrary('secret', 'kids')}
+        ..duringRelated = (() => hidden = {'plex:kids'})
+        ..relatedById = {
+          'open': [inLibrary('r-kids', 'kids'), inLibrary('r-main', 'main')],
+          'secret': [inLibrary('s-main', 'main')],
+        };
+      await play('plex:open', at: now);
+      await play('plex:secret', at: now - 1000);
+
+      final loaded = await load(plex, () async => hidden);
+      expect(loaded.rows.map((r) => r.title), [t.discover.becauseYouWatched(title: 'open')]);
+      expect(loaded.rows.single.items.map((i) => i.id), ['r-main']);
+    });
+
+    test('a server that cannot list its libraries costs its own rows, not another server\'s', () async {
+      final down = server()
+        ..failLibraries = true
+        ..itemsById = {'film': inLibrary('film', 'folder')};
+      final up = _Client('up')..itemsById = {'fine': _movie('fine', server: 'up')};
+      await play('plex:film', at: now);
+      await play('up:fine', at: now - 1000);
+
+      final loaded = await SeedRowsLoader(
+        recommendations: service(hidden: () async => {'plex:kids'}),
+        clientFor: (id) => id == ServerId('up') ? up : down,
+      ).load(clients: [down, up], alreadyShown: const {});
+      expect(loaded.rows.map((r) => r.title), [t.discover.becauseYouWatched(title: 'fine')]);
+    });
+
+    test('titles of seeds four to six do not reach the candidates either', () async {
+      final plex = server()
+        ..itemsById = {for (var i = 0; i < 4; i++) 's$i': inLibrary('s$i', 'main')}
+        ..relatedById = {
+          's3': [inLibrary('c-kids', 'kids'), inLibrary('c-main', 'main')],
+        };
+      for (var i = 0; i < 4; i++) {
+        await play('plex:s$i', at: now - i * 1000);
+      }
+      final loaded = await load(plex, () async => {'plex:kids'});
+      expect(loaded.candidates.map((i) => i.id), ['c-main']);
     });
   });
 }

@@ -313,9 +313,10 @@ extension _SettingsPhonePage on _SettingsScreenState {
         icon: Symbols.add_link_rounded,
         title: t.connections.addConnection,
         keywords: const ['server', 'plex', 'jellyfin', 'connection', 'verbinding', 'share', 'pair', 'koppelen'],
-        onTap: (context) {
+        onTap: (context) async {
           final active = context.read<ActiveProfileProvider>().active;
-          Navigator.push(
+          if (!await mayManageProfile(context, active) || !context.mounted) return;
+          await Navigator.push(
             context,
             settingsStudioRoute<void>(context, (_) => AddConnectionScreen(targetProfile: active)),
           );

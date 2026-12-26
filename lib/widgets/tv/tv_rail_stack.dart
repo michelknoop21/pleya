@@ -59,8 +59,23 @@ class TvRailStack {
   /// reorder or a re-projection changes what is on screen without changing
   /// that. Walking the keys for "the rail below this one" would have been right
   /// until the viewer reordered their Home, and silently wrong after.
-  void layOut(Iterable<String> railIds) {
+  ///
+  /// Returns the old index of the rail that held the focus and is not in this
+  /// build, so the page can put the remote somewhere else. Null otherwise.
+  int? layOut(Iterable<String> railIds) {
+    final previous = _order;
     _order = List.unmodifiable(railIds);
+    final lost = previous.indexWhere((id) => !_order.contains(id) && (_keys[id]?.currentState?.holdsFocus ?? false));
+    return lost < 0 ? null : lost;
+  }
+
+  /// The rail now nearest to [index], downwards first, takes the focus.
+  bool focusNear(int index) {
+    for (final i in [for (var i = index; i < _order.length; i++) i, for (var i = index - 1; i >= 0; i--) i]) {
+      final rail = stateAt(i);
+      if (rail != null && (rail.focusCurrent() || rail.focusColumn(0))) return true;
+    }
+    return false;
   }
 
   int get length => _order.length;

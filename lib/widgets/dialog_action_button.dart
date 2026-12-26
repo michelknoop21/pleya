@@ -14,6 +14,7 @@ class DialogActionButton extends StatelessWidget {
   final String label;
   final FocusNode? focusNode;
   final bool isPrimary;
+  final bool autofocus;
   final VoidCallback? onNavigateUp;
   final VoidCallback? onNavigateDown;
   final VoidCallback? onNavigateLeft;
@@ -25,6 +26,7 @@ class DialogActionButton extends StatelessWidget {
     required this.label,
     this.focusNode,
     this.isPrimary = false,
+    this.autofocus = false,
     this.onNavigateUp,
     this.onNavigateDown,
     this.onNavigateLeft,
@@ -35,6 +37,7 @@ class DialogActionButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return FocusableButton(
       focusNode: focusNode,
+      autofocus: autofocus,
       onPressed: onPressed,
       mode: FocusIndicatorMode.ring,
       onNavigateUp: onNavigateUp,

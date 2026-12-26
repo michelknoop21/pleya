@@ -44,67 +44,131 @@ Future<bool> showConfirmDialog(
 }) async {
   final confirmed = await showScopedDialog<bool>(
     context: context,
-    builder: (dialogContext) {
-      final colorScheme = Theme.of(dialogContext).colorScheme;
-      return AlertDialog(
-        title: Text(title),
-        content: Text(message),
-        actions: [
-          FocusableButton(
-            autofocus: true,
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: AutomationNode(
-              id: cancelAutomationId,
-              role: 'button',
-              child: TextButton(
-                onPressed: () => Navigator.pop(dialogContext, false),
-                style: TextButton.styleFrom(padding: _buttonPadding),
-                child: Text(cancelText ?? t.common.cancel),
-              ),
-            ),
-          ),
-          FocusableButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: AutomationNode(
-              id: confirmAutomationId,
-              role: 'button',
-              child: FilledButton(
-                onPressed: () => Navigator.pop(dialogContext, true),
-                style: isDestructive
-                    ? FilledButton.styleFrom(backgroundColor: colorScheme.error, foregroundColor: colorScheme.onError)
-                    : null,
-                child: Text(confirmText),
-              ),
-            ),
-          ),
-        ],
-      );
-    },
+    builder: (_) => _ConfirmDialog(
+      title: title,
+      message: message,
+      confirmText: confirmText,
+      cancelText: cancelText,
+      isDestructive: isDestructive,
+      confirmAutomationId: confirmAutomationId,
+      cancelAutomationId: cancelAutomationId,
+    ),
   );
 
   return confirmed ?? false;
 }
 
-/// Shows a non-dismissible loading-spinner dialog. Caller is responsible for
-/// closing it via `Navigator.pop(context)` when the work completes.
+/// The dialog of [showConfirmDialog] as a route of its own, for a caller that
+/// must be able to take exactly this dialog away again. Goes on the nearest
+/// navigator, like [showScopedDialog]. Answers null when the viewer backed out
+/// without picking a button.
+Route<bool> confirmDialogRoute(
+  BuildContext context, {
+  required String title,
+  required String message,
+  required String confirmText,
+  String? cancelText,
+  String? confirmAutomationId,
+  String? cancelAutomationId,
+}) => DialogRoute<bool>(
+  context: context,
+  barrierColor: DialogTheme.of(context).barrierColor ?? Colors.black54,
+  traversalEdgeBehavior: TraversalEdgeBehavior.closedLoop,
+  themes: InheritedTheme.capture(from: context, to: Navigator.of(context).context),
+  builder: (_) => _ConfirmDialog(
+    title: title,
+    message: message,
+    confirmText: confirmText,
+    cancelText: cancelText,
+    confirmAutomationId: confirmAutomationId,
+    cancelAutomationId: cancelAutomationId,
+  ),
+);
+
+class _ConfirmDialog extends StatelessWidget {
+  const _ConfirmDialog({
+    required this.title,
+    required this.message,
+    required this.confirmText,
+    this.cancelText,
+    this.isDestructive = false,
+    this.confirmAutomationId,
+    this.cancelAutomationId,
+  });
+
+  final String title;
+  final String message;
+  final String confirmText;
+  final String? cancelText;
+  final bool isDestructive;
+  final String? confirmAutomationId;
+  final String? cancelAutomationId;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return AlertDialog(
+      title: Text(title),
+      content: Text(message),
+      actions: [
+        FocusableButton(
+          autofocus: true,
+          onPressed: () => Navigator.pop(context, false),
+          child: AutomationNode(
+            id: cancelAutomationId,
+            role: 'button',
+            child: TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              style: TextButton.styleFrom(padding: _buttonPadding),
+              child: Text(cancelText ?? t.common.cancel),
+            ),
+          ),
+        ),
+        FocusableButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: AutomationNode(
+            id: confirmAutomationId,
+            role: 'button',
+            child: FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              style: isDestructive
+                  ? FilledButton.styleFrom(backgroundColor: colorScheme.error, foregroundColor: colorScheme.onError)
+                  : null,
+              child: Text(confirmText),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Shows a non-dismissible loading-spinner dialog on the root navigator, so it
+/// outlives the profile session. Returns what closes it: exactly this dialog,
+/// whatever came on top of it since.
 ///
-/// Prefer [showCancellableLoadingDialog]: it owns its own route, always cleans
-/// up, and gives the user a focusable way out.
-void showLoadingDialog(BuildContext context) {
-  showScopedDialog<void>(
+/// Prefer [showCancellableLoadingDialog]: it always cleans up and gives the user
+/// a focusable way out.
+VoidCallback showLoadingDialog(BuildContext context) {
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final route = DialogRoute<void>(
     context: context,
     barrierDismissible: false,
+    themes: InheritedTheme.capture(from: context, to: navigator.context),
     builder: (_) => const Center(child: CircularProgressIndicator()),
   );
+  unawaited(navigator.push(route));
+  return () {
+    if (route.isActive) navigator.removeRoute(route);
+  };
 }
 
 /// Runs [task] behind a blocking spinner that the user can always escape from.
 ///
-/// Unlike [showLoadingDialog] this holds on to its own [Route] and removes
-/// exactly that route when it is done — so a dialog pushed on top of it can no
-/// longer turn the close into a silent no-op, and it can never pop somebody
-/// else's route. It also always ends: on cancel (focusable button or BACK), on
-/// [timeout], or when [task] settles.
+/// Holds on to its own [Route] and removes exactly that route when it is done —
+/// so a dialog pushed on top of it can no longer turn the close into a silent
+/// no-op, and it can never pop somebody else's route. It also always ends: on
+/// cancel (focusable button or BACK), on [timeout], or when [task] settles.
 ///
 /// Returns the task's value, or `null` when the user cancelled or the timeout
 /// fired. Errors from [task] are rethrown after the dialog is closed, so

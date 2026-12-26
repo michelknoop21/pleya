@@ -45,6 +45,13 @@ void main() {
       isTrue,
     );
     expect(mobileSeerrMatchesAvailability(SeerrMediaStatus.available, MobileSeerrAvailability.requestable), isFalse);
+    for (final filter in MobileSeerrAvailability.values) {
+      expect(
+        mobileSeerrMatchesAvailability(SeerrMediaStatus.blocklisted, filter),
+        filter == MobileSeerrAvailability.all,
+        reason: filter.name,
+      );
+    }
   });
 
   testWidgets('catalog controls use the same three filled pills as Movies', (tester) async {

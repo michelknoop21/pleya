@@ -105,7 +105,7 @@ Future<bool> confirmCancelGrab(BuildContext context, MediaServerClient client, M
   final operationKey = op.operationKey;
   final dvr = client.liveTvDvr;
   if (operationKey.isEmpty || dvr == null) {
-    showSnackBar(context, t.liveTv.recordingFailed, type: SnackBarType.error);
+    showSnackBar(context, t.errors.somethingWentWrongTryAgain, type: SnackBarType.error);
     return false;
   }
   final title = op.program?.displayTitle ?? '';
@@ -126,7 +126,7 @@ Future<bool> confirmCancelGrab(BuildContext context, MediaServerClient client, M
   } catch (e) {
     appLogger.e('Failed to cancel grab', error: e);
     if (context.mounted) {
-      showSnackBar(context, t.liveTv.recordingFailed, type: SnackBarType.error);
+      showSnackBar(context, t.errors.somethingWentWrongTryAgain, type: SnackBarType.error);
     }
     return false;
   }
@@ -135,7 +135,7 @@ Future<bool> confirmCancelGrab(BuildContext context, MediaServerClient client, M
 Future<bool> confirmDeleteRule(BuildContext context, MediaServerClient client, MediaSubscription rule) async {
   final dvr = client.liveTvDvr;
   if (dvr == null) {
-    showSnackBar(context, t.liveTv.recordingFailed, type: SnackBarType.error);
+    showSnackBar(context, t.errors.somethingWentWrongTryAgain, type: SnackBarType.error);
     return false;
   }
   final confirmed = await showConfirmDialog(
@@ -155,7 +155,7 @@ Future<bool> confirmDeleteRule(BuildContext context, MediaServerClient client, M
   } catch (e) {
     appLogger.e('Failed to delete recording rule', error: e);
     if (context.mounted) {
-      showSnackBar(context, t.liveTv.recordingFailed, type: SnackBarType.error);
+      showSnackBar(context, t.errors.somethingWentWrongTryAgain, type: SnackBarType.error);
     }
     return false;
   }

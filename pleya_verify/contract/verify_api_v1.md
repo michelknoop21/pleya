@@ -67,9 +67,25 @@ Geen parameters. 200 met JSON:
   "platform": "<TargetPlatform.name>",
   "port": 47317,
   "booted": true,
-  "bootedAt": "<ISO8601>"
+  "bootedAt": "<ISO8601>",
+  "frames": {
+    "available": true,
+    "built": 812,
+    "rasterized": 806,
+    "lifecycleState": "resumed",
+    "framesEnabled": true,
+    "hasScheduledFrame": false
+  }
 }
 ```
+
+`frames` is alleen diagnose en optioneel: een runner die het veld niet kent negeert het, en een
+runner die het verwacht maar niet krijgt (oudere app) behandelt het als onbekend, nooit als fout.
+`built` telt de frames waarvoor het framework sinds de start van de verify-server heeft gebouwd,
+`rasterized` de frames die de engine als getekend meldde (komt in batches en loopt dus iets achter).
+`lifecycleState` (`null` zolang het platform er geen meldde), `framesEnabled` en `hasScheduledFrame`
+zijn de waarden van de scheduler. `available` is `false` zolang de teller niet gestart is; het zegt niet of het
+registreren bij de binding gelukt is (de app maakt de binding altijd eerder aan). Het antwoord vraagt zelf geen frame aan.
 
 Triggert geen events.
 
@@ -430,6 +446,9 @@ test/commit.
 Body: `{"display_name": "...", "pin": "1234"}`. `pin` is optioneel en bestaat
 uit precies vier cijfers; alleen de hash wordt opgeslagen. Voegt een tweede
 lokaal profiel toe dat elke verbinding van het actieve profiel leent, en laat het actieve profiel actief.
+Elke gekopieerde rij is geleend (`borrowed`), ook die van Pleya Server: het tweede profiel heeft dus
+geen eigenaars- of beheerrechten. De app zelf leent een Pleya Server-verbinding nooit uit; de fixture
+heeft geen andere.
 Dezelfde toestand als Profiel toevoegen plus Verbinding lenen, zonder een naam
 op het Apple TV-toetsenbord te typen. Voor scenario's die twee profielen op
 dezelfde server nodig hebben (zoekgeschiedenis per profiel).

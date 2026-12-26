@@ -13,6 +13,7 @@ import 'package:provider/provider.dart';
 
 import '../services/settings_service.dart';
 import 'settings_builder.dart';
+import '../i18n/strings.g.dart';
 import '../media/media_item.dart';
 import '../media/media_item_types.dart';
 import '../widgets/collapsible_text.dart';
@@ -26,6 +27,7 @@ import '../widgets/media_context_menu.dart';
 import '../widgets/placeholder_container.dart';
 import '../theme/mono_tokens.dart';
 import '../media/media_server_client.dart';
+import 'media_card.dart' show EpisodeCodeScope;
 
 /// Episode card widget with D-pad long-press support
 class EpisodeCard extends StatefulWidget {
@@ -287,7 +289,9 @@ class _EpisodeCardState extends State<EpisodeCard> with ContextMenuTapMixin<Epis
                                         borderRadius: const BorderRadius.all(Radius.circular(4)),
                                       ),
                                       child: Text(
-                                        'E${episode.index}',
+                                        EpisodeCodeScope.isAround(context)
+                                            ? t.discover.episodeBadge(number: episode.index!)
+                                            : 'E${episode.index}',
                                         style: TextStyle(
                                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                                           fontSize: 11,

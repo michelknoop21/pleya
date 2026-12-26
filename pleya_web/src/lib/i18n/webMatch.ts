@@ -93,6 +93,7 @@ export const webMatch = {
   "admin.metadata.editor.actor": "Actor",
   "admin.metadata.editor.director": "Director",
   "admin.metadata.editor.writer": "Writer",
+  "admin.metadata.editor.producer": "Producer",
   "admin.match.search.title": "Title",
   "admin.match.search.year": "Year (optional)",
   "admin.match.search.submit": "Search",

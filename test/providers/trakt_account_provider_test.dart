@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pleya/providers/trakt_account_provider.dart';
@@ -6,6 +8,7 @@ import 'package:pleya/services/base_shared_preferences_service.dart';
 import 'package:pleya/services/trackers/tracker_account_store.dart';
 import 'package:pleya/services/trackers/tracker_constants.dart';
 import 'package:pleya/services/trackers/tracker_session.dart';
+import 'package:pleya/services/trakt/trakt_client.dart';
 import 'package:pleya/services/trakt/trakt_scrobble_service.dart';
 import 'package:pleya/services/trakt/trakt_sync_service.dart';
 
@@ -22,6 +25,44 @@ TrackerSession _session({String? username, String accessToken = 'at', String ref
     createdAt: DateTime.now().millisecondsSinceEpoch ~/ 1000,
     username: username,
   );
+}
+
+/// Trakt on this machine: the real clients of the provider and the services
+/// end up at [answer] instead of at trakt.tv.
+Future<void> _withTrakt(
+  Future<(int, String)> Function(String path, Map<String, dynamic> body) answer,
+  Future<void> Function() run,
+) async {
+  final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  server.listen((request) async {
+    final raw = await utf8.decoder.bind(request).join();
+    final (status, body) = await answer(
+      request.uri.path,
+      raw.isEmpty ? const {} : (jsonDecode(raw) as Map).cast<String, dynamic>(),
+    );
+    request.response
+      ..statusCode = status
+      ..write(body);
+    await request.response.close();
+  });
+  final before = HttpOverrides.current;
+  HttpOverrides.global = _LocalTrakt(server.port);
+  try {
+    await run();
+  } finally {
+    HttpOverrides.global = before;
+    await server.close(force: true);
+  }
+}
+
+class _LocalTrakt extends HttpOverrides {
+  _LocalTrakt(this.port);
+  final int port;
+
+  @override
+  HttpClient createHttpClient(SecurityContext? context) => super.createHttpClient(context)
+    ..findProxy = ((_) => 'DIRECT')
+    ..connectionFactory = (_, _, _) => Socket.startConnect(InternetAddress.loopbackIPv4, port);
 }
 
 void main() {
@@ -138,6 +179,132 @@ void main() {
       // path; safeNotifyListeners must swallow the post-dispose notification
       // without throwing.
       await p.onActiveProfileChanged('any-uuid');
+    });
+  });
+
+  group('TraktAccountProvider against a slow Trakt', () {
+    setUp(TraktClient.debugResetRefreshPause);
+
+    test('disconnect is durable here before Trakt answers, and says what Trakt answered', () async {
+      for (final (status, confirmed) in [(200, true), (503, false)]) {
+        await _store.save('p1', _session(username: 'alice'));
+        final asked = Completer<Map<String, dynamic>>();
+        final gate = Completer<void>();
+        await _withTrakt(
+          (path, body) async {
+            if (path != '/oauth/revoke') return (200, '[]');
+            asked.complete(body);
+            await gate.future;
+            return (status, '');
+          },
+          () async {
+            final p = TraktAccountProvider(kidsProfileCheck: () async => false);
+            await p.onActiveProfileChanged('p1');
+            final disconnecting = p.disconnect();
+            expect((await asked.future)['token'], 'at', reason: 'the token comes from memory');
+
+            expect(await _store.load('p1'), isNull);
+            final restarted = TraktAccountProvider(kidsProfileCheck: () async => false);
+            await restarted.onActiveProfileChanged('p1');
+            expect(restarted.isConnected, isFalse, reason: 'after a restart');
+            await p.onActiveProfileChanged('p2');
+            await p.onActiveProfileChanged('p1');
+            expect(p.isConnected, isFalse, reason: 'after switching away and back');
+
+            gate.complete();
+            expect(await disconnecting, confirmed);
+            expect(await _store.load('p1'), isNull);
+            restarted.dispose();
+            p.dispose();
+          },
+        );
+      }
+    });
+
+    /// Starts a refresh for `p1`, runs [meanwhile] while Trakt works on it, and
+    /// lets it answer.
+    Future<void> refreshDuring(Future<void> Function(TraktAccountProvider p) meanwhile) async {
+      final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      final asked = Completer<void>();
+      final gate = Completer<void>();
+      await _store.save(
+        'p1',
+        TrackerSession(accessToken: 'at', refreshToken: 'rt', expiresAt: now - 60, scope: 'public', createdAt: now),
+      );
+      await _withTrakt(
+        (path, body) async {
+          if (path != '/oauth/token') return (200, '[]');
+          if (!asked.isCompleted) asked.complete();
+          await gate.future;
+          return (200, jsonEncode({'access_token': 'at2', 'refresh_token': 'rt2', 'expires_in': 86400}));
+        },
+        () async {
+          final p = TraktAccountProvider(kidsProfileCheck: () async => false);
+          await p.onActiveProfileChanged('p1');
+          final reading = TraktSyncService.instance.library.seen(expectUser: 'p1');
+          await asked.future;
+          await meanwhile(p);
+          gate.complete();
+          await reading;
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        },
+      );
+    }
+
+    test('a pair that arrives after a profile switch is kept for its own profile', () async {
+      await refreshDuring((p) async {
+        addTearDown(p.dispose);
+        await p.onActiveProfileChanged('p2');
+      });
+      expect((await _store.load('p1'))?.refreshToken, 'rt2');
+      expect(await _store.load('p2'), isNull);
+    });
+
+    test('also when the provider is gone by then', () async {
+      await refreshDuring((p) async => p.dispose());
+      expect((await _store.load('p1'))?.refreshToken, 'rt2');
+    });
+
+    test('back on the same profile the running session gets the new pair too', () async {
+      late TraktAccountProvider provider;
+      await refreshDuring((p) async {
+        provider = p;
+        await p.onActiveProfileChanged('p2');
+        await p.onActiveProfileChanged('p1');
+        expect(p.session?.refreshToken, 'rt');
+      });
+      expect(provider.session?.refreshToken, 'rt2');
+      provider.dispose();
+    });
+
+    test('a pair that arrives after a disconnect or a new link is dropped', () async {
+      await refreshDuring((p) async {
+        addTearDown(p.dispose);
+        await p.disconnect();
+      });
+      expect(await _store.load('p1'), isNull);
+
+      await refreshDuring((p) async {
+        addTearDown(p.dispose);
+        await p.disconnect();
+        await _store.save('p1', _session(accessToken: 'new-at', refreshToken: 'new-rt'));
+      });
+      expect((await _store.load('p1'))?.refreshToken, 'new-rt');
+    });
+
+    test('both clients have the new pair before it is written', () async {
+      await _store.save('p1', _session());
+      final p = TraktAccountProvider(kidsProfileCheck: () async => false);
+      await p.onActiveProfileChanged('p1');
+      var stored = false;
+      final saving = p
+          .debugHandleSessionUpdatedForTesting('p1', p.debugBindingGenerationForTesting, _session(refreshToken: 'rt2'))
+          .then((_) => stored = true);
+      expect(TraktSyncService.instance.debugSession?.refreshToken, 'rt2');
+      expect(TraktScrobbleService.instance.debugSession?.refreshToken, 'rt2');
+      expect(stored, isFalse);
+      await saving;
+      p.dispose();
     });
   });
 

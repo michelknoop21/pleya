@@ -400,19 +400,8 @@ extension _VideoPlayerOpenMethods on VideoPlayerScreenState {
   /// Push the user's subtitle style to the native rendering layer (no-op on
   /// mpv backends, which style via `sub-*` properties). Must run after
   /// open() since that's when ExoPlayer initializes its subtitle views.
-  Future<void> _applyNativeSubtitleStyle(Player player, SettingsService settingsService) {
-    return player.setSubtitleStyle(
-      fontSize: settingsService.read(SettingsService.subtitleFontSize).toDouble(),
-      textColor: settingsService.read(SettingsService.subtitleTextColor),
-      borderSize: settingsService.read(SettingsService.subtitleBorderSize).toDouble(),
-      borderColor: settingsService.read(SettingsService.subtitleBorderColor),
-      bgColor: settingsService.read(SettingsService.subtitleBackgroundColor),
-      bgOpacity: settingsService.read(SettingsService.subtitleBackgroundOpacity),
-      subtitlePosition: settingsService.read(SettingsService.subtitlePosition),
-      bold: settingsService.read(SettingsService.subtitleBold),
-      italic: settingsService.read(SettingsService.subtitleItalic),
-    );
-  }
+  Future<void> _applyNativeSubtitleStyle(Player player, SettingsService settingsService) =>
+      applyNativeSubtitleStyle(player, settingsService);
 
   _ExternalSubtitleOpenPlan _prepareExternalSubtitleOpenPlan({
     required Player player,

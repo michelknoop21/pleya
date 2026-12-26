@@ -11,7 +11,20 @@ not part of the GPL-licensed source. "Plex", "Jellyfin", "Trakt", "Simkl",
 "MyAnimeList" and "AniList" are trademarks of their respective owners; Pleya is
 an independent client and is not endorsed by or affiliated with them.
 
-This product uses libmpv (https://mpv.io/) for media playback. libmpv is
-licensed under the GNU Lesser General Public License / GNU General Public
-License; see the in-app "Open Source Licenses" screen for bundled dependency
-licenses.
+This product uses libmpv (https://mpv.io/) and FFmpeg (https://ffmpeg.org/) for
+media playback. The builds that come with the app are made with their GPL parts
+enabled: mpv is licensed under the GNU General Public License version 2 or
+later, FFmpeg in this configuration under version 3 or later. The Linux deb, rpm
+and pacman packages do not contain them; they use the libmpv of the distribution.
+
+The in-app screen Settings > About > Open Source Licenses has the license texts
+of the Dart packages, fonts and shaders, and of mpv, FFmpeg, libass and other
+native libraries in the app for that platform. That list is not complete yet.
+Missing are the codecs and other libraries built into the Windows player library
+(such as x264, x265, Rubber Band, uavs3d, MuJS and libarchive), the system
+libraries in the Linux tarball, and on Android ML Kit, Cronet, AndroidX and
+Kotlin.
+
+The website (pleya.app) serves the fonts Bricolage Grotesque and Hanken Grotesk,
+under the SIL Open Font License 1.1 (/fonts/OFL.txt on the site), and a subset of
+Material Symbols Rounded, under the Apache License 2.0 (/fonts/Apache-2.0.txt).

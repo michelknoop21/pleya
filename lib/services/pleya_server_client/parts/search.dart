@@ -48,17 +48,12 @@ mixin _PleyaServerSearchMethods on _PleyaServerRequests {
   // Identity lookups
   // ---------------------------------------------------------------------------
 
-  /// The one title on this server that is provably [identity], or null.
+  /// Every title on this server that is provably [identity]: a server can hold
+  /// the same film in two libraries, and each copy is a source.
   ///
   /// Proof is a shared provider number and nothing else. Pleya Server has no
   /// guid, and a same-named title is not evidence, so the title fallback the
-  /// other backends use is switched off here. Ambiguity (two titles carrying
-  /// the number) never resolves, as for every backend.
-  Future<MediaItem?> findByIdentity(MediaIdentity identity) async =>
-      identity.pickMatch(await _identityCandidatesInSameSource(identity), allowTitleFallback: false);
-
-  /// Every title on this server that is provably [identity]: a server can hold
-  /// the same film in two libraries, and each copy is a source.
+  /// other backends use is switched off here.
   Future<List<MediaItem>> findAllByIdentity(MediaIdentity identity) async =>
       identity.pickAllMatches(await _identityCandidatesInSameSource(identity), allowTitleFallback: false);
 

@@ -1,0 +1,43 @@
+{{status}}
+<div class="hdr"><span class="title">Live TV</span><span class="sp"></span><div class="ib">{{icon:search}}</div></div>
+<div class="scroll">
+  <div class="pills" style="margin-top:4px"><span class="pill on">Nu op TV</span><span class="pill">Gids</span><span class="pill">Opnames</span><span class="pill">Regels</span></div>
+  <div class="feat">{{art:Kustlijn|160}}
+    <div class="fl"><span class="lv"><i></i>Live</span><span class="cb">NPO 1</span></div>
+    <div class="fi"><div class="ft">Kustlijn</div><div class="fm">20:30 tot 21:30 · Drama · nog 22 min</div>
+      <div class="fp"><i style="width:63%"></i></div></div>
+    <div class="btn primary sm fk">{{icon:play}} Kijken</div>
+  </div>
+  <div class="sec" style="margin-top:20px"><div class="l">Favorieten</div><span class="all">{{icon:chev}}</span></div>
+  <div class="chl">
+    <div class="ch"><div class="bdg">NPO 1</div><div class="b"><div class="t">Kustlijn</div><div class="pr"><div class="pb"><i style="width:63%"></i></div><span>tot 21:30</span></div><div class="n">Straks · Het Stille Uur</div></div><div class="rc">{{icon:rec}}</div></div>
+    <div class="ch"><div class="bdg">NPO 2</div><div class="b"><div class="t">Polder</div><div class="pr"><div class="pb"><i style="width:28%"></i></div><span>tot 22:05</span></div><div class="n">Straks · Glasblazer</div></div><div class="rc on">{{icon:rec}}</div></div>
+    <div class="ch"><div class="bdg">NPO 3</div><div class="b"><div class="t">Halve Maan</div><div class="pr"><div class="pb"><i style="width:82%"></i></div><span>tot 21:15</span></div><div class="n">Straks · Laatste Trein</div></div><div class="rc">{{icon:rec}}</div></div>
+    <div class="ch"><div class="bdg">RTL 4</div><div class="b"><div class="t">Brandgrens</div><div class="pr"><div class="pb"><i style="width:45%"></i></div><span>tot 22:00</span></div><div class="n">Straks · IJzeren Zomer</div></div><div class="rc">{{icon:rec}}</div></div>
+    <div class="ch"><div class="bdg">SBS6</div><div class="b"><div class="t">Winterhaven</div><div class="pr"><div class="pb"><i style="width:12%"></i></div><span>tot 22:40</span></div><div class="n">Straks · Papieren Stad</div></div><div class="rc">{{icon:rec}}</div></div>
+  </div>
+</div>
+{{tabbar:Live TV}}
+<style>
+.feat { margin: 14px 16px 0; height: 190px; border-radius: 16px; overflow: hidden; position: relative; }
+.feat .pht { display: none; } .feat .ph::after { background: linear-gradient(to top, rgba(10,10,10,.94), transparent 75%); }
+.fl { position: absolute; left: 14px; top: 14px; z-index: 2; display: flex; gap: 8px; }
+.lv, .cb { height: 24px; border-radius: 6px; padding: 0 8px; display: flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; }
+.lv { background: var(--accent); } .lv i { width: 6px; height: 6px; border-radius: 999px; background: #fff; }
+.cb { background: rgba(20,20,20,.78); }
+.fi { position: absolute; left: 14px; right: 132px; bottom: 16px; z-index: 2; }
+.ft { font-size: 22px; font-weight: 700; } .fm { font-size: 12.5px; color: var(--ink-2); margin-top: 3px; white-space: nowrap; }
+.fp { height: 4px; border-radius: 999px; background: rgba(255,255,255,.28); margin-top: 10px; overflow: hidden; } .fp i { display: block; height: 100%; background: var(--accent); }
+.fk { position: absolute; right: 14px; bottom: 14px; z-index: 2; height: 44px; }
+.chl { padding: 0 16px; }
+.ch { height: 70px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--hair); }
+.ch:last-child { border: 0; }
+.bdg { width: 52px; height: 52px; border-radius: 12px; background: var(--elevated); display: grid; place-items: center; font-size: 12px; font-weight: 700; flex: none; letter-spacing: -.01em; }
+.ch .b { flex: 1; min-width: 0; }
+.ch .t { font-size: 15.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pr { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+.pr .pb { flex: 1; height: 4px; border-radius: 999px; background: rgba(255,255,255,.2); overflow: hidden; } .pr .pb i { display: block; height: 100%; background: var(--accent); }
+.ch .n { font-size: 12.5px; color: var(--ink-3); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rc { width: 44px; height: 44px; border-radius: 999px; display: grid; place-items: center; font-size: 16px; color: var(--ink-3); box-shadow: inset 0 0 0 1.5px var(--ink-4); flex: none; }
+.rc.on { color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+</style>

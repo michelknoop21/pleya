@@ -35,6 +35,7 @@ UnifiedSourceGate? unifiedSourceGateOf(BuildContext context) {
   if (multiServer == null) return null;
   final manager = multiServer.serverManager;
   final hiddenLibraries = context.read<HiddenLibrariesProvider?>();
+  Set<String> hiddenKeys() => hiddenLibraries?.hiddenLibraryKeys ?? const {};
   final profiles = context.read<ActiveProfileProvider?>();
   final watchState = context.read<WatchStateStore?>();
   MediaItem Function(MediaItem)? fresh;
@@ -48,7 +49,8 @@ UnifiedSourceGate? unifiedSourceGateOf(BuildContext context) {
     // `IsAdministrator`, Pleya Server role owner or admin. A borrowed connection
     // never counts, and a server that is down stays in until it proves otherwise.
     isOwn: (id) => !manager.isSomeoneElsesServer(id),
-    hiddenLibraryKeys: () => hiddenLibraries?.hiddenLibraryKeys ?? const {},
+    hiddenLibraryKeys: hiddenKeys,
+    mayStay: (item) => multiServer.aggregationService.mayStay(item, hiddenKeys()),
     isRestrictedProfile: () => assistantIsKidsProfile(profiles?.active),
     fresh: fresh,
   );

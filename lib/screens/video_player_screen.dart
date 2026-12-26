@@ -77,6 +77,7 @@ import '../services/offline_watch_sync_service.dart';
 import '../services/opened_file.dart';
 import '../services/display_mode_service.dart';
 import '../services/audio_output_coordinator.dart';
+import '../services/subtitle_override_coordinator.dart';
 import '../services/loudness/loudness_planner.dart';
 import '../services/settings_service.dart';
 import '../services/sleep_timer_service.dart';
@@ -267,6 +268,63 @@ Future<void> openWithTiming(
 @visibleForTesting
 int avfoundationOsdMaxHeight({required bool isAppleTV}) => isAppleTV ? 1080 : 0;
 
+/// Push the stored subtitle style to the native rendering layer (ExoPlayer on
+/// Android; a no-op on mpv backends, which style via `sub-*` properties).
+Future<void> applyNativeSubtitleStyle(Player player, SettingsService settings) {
+  return player.setSubtitleStyle(
+    fontSize: settings.read(SettingsService.subtitleFontSize).toDouble(),
+    textColor: settings.read(SettingsService.subtitleTextColor),
+    borderSize: settings.read(SettingsService.subtitleBorderSize).toDouble(),
+    borderColor: settings.read(SettingsService.subtitleBorderColor),
+    bgColor: settings.read(SettingsService.subtitleBackgroundColor),
+    bgOpacity: settings.read(SettingsService.subtitleBackgroundOpacity),
+    subtitlePosition: settings.read(SettingsService.subtitlePosition),
+    bold: settings.read(SettingsService.subtitleBold),
+    italic: settings.read(SettingsService.subtitleItalic),
+  );
+}
+
+/// Apply the stored subtitle size to a running player, on every backend.
+Future<void> applySubtitleFontSize(Player player, SettingsService settings) async {
+  await player.setProperty('sub-font-size', settings.read(SettingsService.subtitleFontSize).toString());
+  await applyNativeSubtitleStyle(player, settings);
+}
+
+/// Writes the user's own mpv configuration to [player], after starting the
+/// coordinator that makes text FFmpeg turned into ASS follow the chosen size
+/// like SRT.
+///
+/// The coordinator starts from the `sub-ass-override` the player screen wrote
+/// just before, and stays out when [customMpvConfig] owns that option: then
+/// the user's line is the last write and holds for every track.
+/// [onCoordinator] gets the coordinator (or null) before the first write, so
+/// the caller can dispose it even when it goes away during the writes.
+@visibleForTesting
+Future<void> applyCustomMpvConfigWithSubtitleOverride({
+  required Player player,
+  required String configuredAssOverride,
+  required Map<String, String> customMpvConfig,
+  required void Function(SubtitleOverrideCoordinator? coordinator) onCoordinator,
+  bool? layerScaled,
+}) async {
+  onCoordinator(
+    SubtitleOverrideCoordinator.startUnlessUserOwned(
+      player: player,
+      configuredOverride: configuredAssOverride,
+      customMpvConfig: customMpvConfig,
+      layerScaled: layerScaled,
+    ),
+  );
+  for (final entry in customMpvConfig.entries) {
+    try {
+      await player.setProperty(entry.key, entry.value);
+      appLogger.d('Applied custom MPV property: ${entry.key}=${entry.value}');
+    } catch (e) {
+      appLogger.w('Failed to set MPV property ${entry.key}', error: e);
+    }
+  }
+}
+
 /// Demuxer limits for Apple TV in auto buffer mode ([bufferSizeMB] `0`),
 /// empty elsewhere and for an explicit buffer size, which the user chose.
 ///
@@ -440,6 +498,12 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
 
   Player? player;
   bool _isPlayerInitialized = false;
+
+  /// Subtitle size changed while playing (the settings screen on phone, tablet
+  /// and Mac, or an iCloud sync): apply it now instead of at the next title.
+  final ValueNotifier<int>? _subtitleFontSizeSetting = SettingsService.instanceOrNull?.listenable(
+    SettingsService.subtitleFontSize,
+  );
   String? _playerInitializationError;
   late MediaItem _currentMetadata;
   MediaItem? _nextEpisode;
@@ -536,6 +600,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
   StreamSubscription<void>? _backendSwitchedSubscription;
   TrackManager? _trackManager;
   AudioOutputCoordinator? _audioOutput;
+  SubtitleOverrideCoordinator? _subtitleOverride;
   StreamSubscription<PlayerLog>? _logSubscription;
   StreamSubscription<void>? _sleepTimerSubscription;
   StreamSubscription<bool>? _mediaControlsPlayingSubscription;
@@ -577,15 +642,18 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
   late final FocusNode _playNextCancelFocusNode;
   late final FocusNode _playNextConfirmFocusNode;
   bool _sheetOpen = false;
-  // Play Next waits for the info panel or a sheet to release focus (PLR-REMOTE-UX1).
+  // Play Next waits for the active player layer to release directional focus.
+  bool get _tvContentStripOpen => PlatformDetector.isTV() && _chromeController.contentStripVisible;
+  bool get _playNextAutoFocusBlocked => _chromeController.tvInfoPanelOpen || _sheetOpen || _tvContentStripOpen;
   late final DeferredFocusGate _playNextFocusGate = DeferredFocusGate(
-    isBlocked: () => _chromeController.tvInfoPanelOpen || _sheetOpen,
+    isBlocked: () => _playNextAutoFocusBlocked,
     request: () => WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_showPlayNextDialog) return;
-      if (_chromeController.tvInfoPanelOpen || _sheetOpen) {
+      if (_playNextAutoFocusBlocked) {
         _playNextFocusGate.ask();
         return;
       }
+      if (_playNextCancelFocusNode.hasFocus || _playNextConfirmFocusNode.hasFocus) return;
       _playNextConfirmFocusNode.requestFocus();
     }),
   );
@@ -778,6 +846,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
     super.initState();
 
     _systemSubtitleVisibility.addListener(_onSystemSubtitleVisibilityChanged);
+    _subtitleFontSizeSetting?.addListener(_onSubtitleFontSizeChanged);
     _currentMetadata = widget.metadata;
     _activeId = widget.metadata.id;
     _activeMediaIndex = widget.selectedMediaIndex;
@@ -1135,7 +1204,14 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
       if (settingsService.read(SettingsService.subtitleBackgroundOpacity) > 0) {
         await currentPlayer.setProperty('sub-border-style', 'background-box');
       }
-      await currentPlayer.setProperty('sub-ass-override', settingsService.read(SettingsService.subAssOverride).name);
+      final configuredAssOverride = settingsService.read(SettingsService.subAssOverride).name;
+      await currentPlayer.setProperty(
+        'sub-ass-override',
+        VideoFilterManager.subtitleAssOverrideForPlayer(
+          configuredAssOverride,
+          layerScaled: VideoFilterManager.platformScalesVideoLayer,
+        ),
+      );
       await currentPlayer.setProperty('sub-ass-video-aspect-override', '1');
       // sub-pos is owned by VideoFilterManager (crop/zoom compensation); a
       // direct write here would go stale in its diff-cache. Only write it
@@ -1246,14 +1322,13 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
       }
 
       final customMpvConfig = SettingsService.parseMpvConfigText(settingsService.read(SettingsService.mpvConfigText));
-      for (final entry in customMpvConfig.entries) {
-        try {
-          await currentPlayer.setProperty(entry.key, entry.value);
-          appLogger.d('Applied custom MPV property: ${entry.key}=${entry.value}');
-        } catch (e) {
-          appLogger.w('Failed to set MPV property ${entry.key}', error: e);
-        }
-      }
+      _subtitleOverride?.dispose();
+      await applyCustomMpvConfigWithSubtitleOverride(
+        player: currentPlayer,
+        configuredAssOverride: configuredAssOverride,
+        customMpvConfig: customMpvConfig,
+        onCoordinator: (coordinator) => _subtitleOverride = coordinator,
+      );
 
       // Unity, always. A boost above it is a gain stage in the loudness chain
       // (`AudioLoudness.boostPercent`), where the limiter can still see it;
@@ -1300,7 +1375,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
             OrientationHelper.setLandscapeOrientation();
           } else {
             // Unlocked: Allow all orientations immediately
-            unawaited(SystemChrome.setPreferredOrientations(DeviceOrientation.values));
+            unawaited(OrientationHelper.allowAllOrientations());
             unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky));
           }
         } catch (e) {
@@ -1457,16 +1532,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
     }
 
     try {
-      if (_isPhone) {
-        await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp, DeviceOrientation.portraitDown]);
-      } else {
-        await SystemChrome.setPreferredOrientations([
-          DeviceOrientation.portraitUp,
-          DeviceOrientation.portraitDown,
-          DeviceOrientation.landscapeLeft,
-          DeviceOrientation.landscapeRight,
-        ]);
-      }
+      await OrientationHelper.applyDefaultOrientations(isPhone: _isPhone);
     } catch (e) {
       appLogger.w('Failed to restore orientation', error: e);
     }
@@ -1476,6 +1542,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
   void dispose() {
     _systemSubtitleVisibility.removeListener(_onSystemSubtitleVisibilityChanged);
     _systemSubtitleVisibility.dispose();
+    _subtitleFontSizeSetting?.removeListener(_onSubtitleFontSizeChanged);
     _releaseAssistantPlayback?.call();
     _releaseAssistantPlayback = null;
     _stopAssistantPlaybackRevision?.call();
@@ -1543,6 +1610,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
     _bufferingSubscription?.cancel();
     _trackManager?.dispose();
     _audioOutput?.dispose();
+    _subtitleOverride?.dispose();
     _positionSubscription?.cancel();
     _playbackRestartSubscription?.cancel();
     _backendSwitchedSubscription?.cancel();

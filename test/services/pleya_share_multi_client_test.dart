@@ -15,6 +15,8 @@ import 'package:pleya/services/pleya_share/pleya_share_client.dart';
 import 'package:pleya/services/pleya_share/pleya_share_host_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../test_helpers/local_network_only.dart';
+
 /// One host, multiple simultaneous guests: concurrent byte-correct streams
 /// and per-guest watch-state isolation — over LAN and (in the relay suite's
 /// stub) over the relay tunnel.
@@ -32,7 +34,7 @@ void main() {
   setUp(() async {
     PleyaShareChannel.discoveryDisabledForTest = true;
     savedOverrides = HttpOverrides.current;
-    HttpOverrides.global = null;
+    HttpOverrides.global = LocalNetworkOnly();
     SharedPreferences.setMockInitialValues({});
     db = AppDatabase.forTesting(NativeDatabase.memory());
     PlexApiCache.initialize(db);

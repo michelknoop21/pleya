@@ -171,6 +171,7 @@ class ExoPlayerPlugin :
       "setAudioPassthrough" -> handleSetAudioPassthrough(call, result)
       "observeProperty" -> handleObserveProperty(call, result)
       "setMpvProperty" -> handleSetMpvProperty(call, result)
+      "getProperty" -> handleGetProperty(call, result)
       "setLogLevel" -> {
         val level = call.argument<String>("level") ?: "warn"
         debugLoggingEnabled = (level == "v" || level == "debug" || level == "trace")
@@ -237,6 +238,9 @@ class ExoPlayerPlugin :
         }
         // Seed from this device's persisted calibration, falling back to the Dart perf-tier proxy.
         playerCore?.seedAssVideoLatencyFrames(assVideoLatencyFrames)
+
+        // Dart can write this one before the player exists.
+        pendingMpvProperties["sub-ass-override"]?.let { playerCore?.setAssOverride(it) }
 
         // Start hidden
         playerCore?.setVisible(false)
@@ -699,6 +703,7 @@ class ExoPlayerPlugin :
         // mpv semantics mirrored on the libass overlay: anchor non-positioned ASS
         // events to the visible screen (Dart sets 'yes' for cover mode / zoom > 1)
         "sub-ass-force-margins" -> playerCore?.setAssForceMargins(value == "yes")
+        "sub-ass-override" -> playerCore?.setAssOverride(value)
         "force-seekable" -> playerCore?.setForceSeekable(value == "yes")
       }
     }
@@ -710,6 +715,30 @@ class ExoPlayerPlugin :
       pendingMpvProperties[name] = value
     }
     result.success(null)
+  }
+
+  /** Reads a property from the mpv fallback. ExoPlayer only knows the ASS header. */
+  private fun handleGetProperty(call: MethodCall, result: MethodChannel.Result) {
+    val name = call.argument<String>("name")
+    if (name == null) {
+      result.error("INVALID_ARGS", "Missing 'name'", null)
+      return
+    }
+
+    if (!usingMpvFallback) {
+      result.success(if (name == "sub-ass-extradata") playerCore?.assHeader else null)
+      return
+    }
+    val core = mpvCore
+    if (core == null) {
+      result.success(null)
+      return
+    }
+
+    val generation = sessionGeneration
+    core.getPropertyAsync(name) { value ->
+      result.success(if (generation == sessionGeneration && mpvCore === core) value else null)
+    }
   }
 
   private fun handleGetStats(result: MethodChannel.Result) {

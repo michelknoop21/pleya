@@ -1,6 +1,6 @@
 import UserNotifications
 
-/// Rich push (DEC-XXX): replaces the generic Pleya alert with the sealed title
+/// Rich push (DEC-202): replaces the generic Pleya alert with the sealed title
 /// and attaches the poster. Without a key or with content that does not open,
 /// the generic alert stays. A poster that fails or arrives too late leaves the
 /// title without an image.

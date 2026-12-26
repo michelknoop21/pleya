@@ -60,6 +60,22 @@ func TestMetricsAddrCanBeTurnedOffOrMoved(t *testing.T) {
 	}
 }
 
+// Direct scannen bij een nieuw bestand staat standaard aan: lukt het bewaken
+// niet, dan valt de server zelf terug op de periodieke ronde. Uitzetten kan.
+func TestScanWatchIsOnByDefaultAndCanBeTurnedOff(t *testing.T) {
+	def, err := Load(env(map[string]string{"DATABASE_URL": validDSN}))
+	if err != nil || !def.ScanWatch {
+		t.Fatalf("standaard: %v, %v", def.ScanWatch, err)
+	}
+	off, err := Load(env(map[string]string{"DATABASE_URL": validDSN, "PLEYA_SERVER_SCAN_WATCH": "false"}))
+	if err != nil || off.ScanWatch {
+		t.Fatalf("uit: %v, %v", off.ScanWatch, err)
+	}
+	if _, err := Load(env(map[string]string{"DATABASE_URL": validDSN, "PLEYA_SERVER_SCAN_WATCH": "soms"})); err == nil {
+		t.Fatal("een waarde die geen ja of nee is hoort geweigerd te worden")
+	}
+}
+
 // De databaseverbinding is de enige instelling zonder werkende default.
 func TestLoadMissingDatabaseURL(t *testing.T) {
 	for name, pairs := range map[string]map[string]string{
@@ -185,6 +201,22 @@ func TestLoadShutdownTimeout(t *testing.T) {
 			"PLEYA_SERVER_SHUTDOWN_TIMEOUT": raw,
 		})); err == nil {
 			t.Errorf("Load accepteerde de ongeldige duur %q", raw)
+		}
+	}
+}
+
+func TestTranscodeQuotaHasADefaultAndLimits(t *testing.T) {
+	load := func(raw string) (*Config, error) {
+		return Load(env(map[string]string{"DATABASE_URL": validDSN, "PLEYA_SERVER_TRANSCODE_QUOTA_GB": raw}))
+	}
+	for raw, want := range map[string]int64{"": 20_000_000_000, "2": 2_000_000_000, "150": 150_000_000_000} {
+		if cfg, err := load(raw); err != nil || cfg.TranscodeQuotaBytes != want {
+			t.Errorf("%q gaf %+v, %v", raw, cfg, err)
+		}
+	}
+	for _, raw := range []string{"0", "1", "-5", "10001", "20GB"} {
+		if _, err := load(raw); err == nil {
+			t.Errorf("%q werd geaccepteerd", raw)
 		}
 	}
 }

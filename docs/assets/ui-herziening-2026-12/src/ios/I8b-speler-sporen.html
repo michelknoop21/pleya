@@ -1,0 +1,40 @@
+<div style="position:absolute;inset:0;background:#000"></div>
+{{status}}
+<div class="vid"><div class="bd" style="--h:205"></div><div class="vs"></div>
+  <div class="vt"><div class="pb">{{icon:chevd}}</div><span style="flex:1"></span><div class="pb">{{icon:cast}}</div></div>
+  <div class="vm">{{icon:play}}</div>
+  <div class="vb"><span>31:04</span><div class="track"><i style="width:64%"></i></div><span>nog 17 min</span></div>
+</div>
+<div class="vn"><b>Zoutwater</b><span>S2 · A3 Laag tij</span></div>
+<div class="sheet">
+  <div class="seg"><span class="on">Ondertitels</span><span>Audio</span><span>Kwaliteit</span></div>
+  <div class="group">
+    <div class="li"><div class="b"><div class="t">Uit</div></div></div>
+    <div class="li"><div class="b"><div class="t" style="color:var(--amber)">Nederlands</div><div class="s">SRT · extern</div></div><span class="ck">{{icon:check}}</span></div>
+    <div class="li"><div class="b"><div class="t">Engels</div><div class="s">PGS · in het bestand</div></div></div>
+    <div class="li"><div class="b"><div class="t">Engels SDH</div><div class="s">Voor doven en slechthorenden</div></div></div>
+  </div>
+  <div class="group" style="margin-top:12px">
+    <div class="li"><div class="b"><div class="t">Grootte</div></div><span class="v">Middel {{icon:chev}}</span></div>
+    <div class="li"><div class="b"><div class="t">Vertraging</div></div><span class="v">0 ms {{icon:chev}}</span></div>
+    <div class="li">{{icon:search}}<div class="b"><div class="t">Ondertitels zoeken</div></div><span class="v">{{icon:chev}}</span></div>
+  </div>
+</div>
+<div class="homebar" style="z-index:12"></div>
+<style>
+.vid { position: absolute; left: 0; right: 0; top: 54px; height: 226px; overflow: hidden; }
+.vs { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.55), transparent 35%, transparent 55%, rgba(0,0,0,.8)), rgba(0,0,0,.25); }
+.vt { position: absolute; left: 8px; right: 8px; top: 4px; display: flex; }
+.pb { width: 44px; height: 44px; display: grid; place-items: center; font-size: 23px; }
+.vm { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 999px; background: rgba(255,255,255,.16); display: grid; place-items: center; font-size: 30px; }
+.vb { position: absolute; left: 16px; right: 16px; bottom: 10px; display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+.track { flex: 1; height: 4px; border-radius: 999px; background: rgba(255,255,255,.3); overflow: hidden; } .track i { display: block; height: 100%; background: var(--accent); }
+.vn { position: absolute; left: 16px; right: 16px; top: 292px; display: flex; align-items: baseline; gap: 8px; font-size: 13px; color: var(--ink-2); }
+.vn b { font-size: 16px; color: #fff; }
+.sheet { top: 330px; } .sheet .group { background: #262626; }
+.sheet .li { min-height: 52px; padding-top: 7px; padding-bottom: 7px; }
+.ck { font-size: 21px; color: var(--amber); }
+.seg { margin: 6px 16px 14px; height: 40px; border-radius: 12px; background: #262626; padding: 3px; display: flex; }
+.seg span { flex: 1; display: grid; place-items: center; font-size: 14px; font-weight: 500; color: var(--ink-2); border-radius: 9px; }
+.seg span.on { background: #fff; color: #141414; font-weight: 700; }
+</style>

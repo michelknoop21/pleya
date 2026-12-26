@@ -137,6 +137,7 @@ void main() {
             _media(1, title: 'Wicked'),
             _media(2, title: 'Gladiator II', status: SeerrMediaStatus.pending),
             _media(3, title: 'Nosferatu', status: SeerrMediaStatus.available),
+            _media(4, title: 'Heat', status: SeerrMediaStatus.blocklisted),
           ],
           hasMore: false,
           isLoadingMore: false,
@@ -147,7 +148,7 @@ void main() {
     );
 
     final badges = tester.widgetList<TvCatalogArtworkBadge>(find.byType(TvCatalogArtworkBadge)).toList();
-    expect(badges.map((badge) => badge.label), [t.seerr.requested, t.seerr.available]);
+    expect(badges.map((badge) => badge.label), [t.seerr.requested, t.seerr.available, t.seerr.blocklisted]);
   });
 
   testWidgets('first poster on either shelf reaches its own Alles tonen in two presses', (tester) async {

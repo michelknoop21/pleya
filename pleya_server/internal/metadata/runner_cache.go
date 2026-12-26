@@ -27,8 +27,15 @@ func (r *Runner) repairCache(ctx context.Context) error {
 	dir := filepath.Join(r.cacheDir, "artwork")
 	known := make(map[string]bool, len(rows))
 	for _, a := range rows {
-		known[a.FileName] = true
-		if _, err := os.Stat(filepath.Join(dir, a.FileName)); errors.Is(err, os.ErrNotExist) {
+		// Een rij met iets anders dan een kale bestandsnaam wijst niet naar de
+		// cache: hij telt als ontbrekend en wordt opnieuw opgehaald.
+		missing := !catalog.CacheFileName(a.FileName)
+		if !missing {
+			known[a.FileName] = true
+			_, err := os.Stat(filepath.Join(dir, a.FileName))
+			missing = errors.Is(err, os.ErrNotExist)
+		}
+		if missing {
 			r.log.Warn("gecachede afbeelding ontbreekt; opnieuw ophalen", slog.String("file", a.FileName))
 			if err := r.store.DropProviderArtwork(ctx, a.ID); err != nil {
 				return err

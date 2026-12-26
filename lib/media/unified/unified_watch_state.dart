@@ -154,6 +154,10 @@ UnifiedWatchState selectRepresentativeWatchState(Map<String, MediaItem> sources,
   // same cut, whatever the tiers below decide.
   final runtimesDiffer = !_allRuntimesComparable(candidates);
 
+  // A copy without episodes has no watch state to speak for the others with.
+  final filled = candidates.where((c) => !c.value.isEmptyContainer).toList();
+  if (filled.isNotEmpty) candidates = filled;
+
   if (candidates.length > 1) {
     candidates = _tierReliableRecency(candidates);
   }

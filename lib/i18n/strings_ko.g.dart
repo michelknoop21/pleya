@@ -48,6 +48,7 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsSearchKo search = _TranslationsSearchKo._(_root);
 	@override late final _TranslationsHotkeysKo hotkeys = _TranslationsHotkeysKo._(_root);
 	@override late final _TranslationsFileInfoKo fileInfo = _TranslationsFileInfoKo._(_root);
+	@override late final _TranslationsDetailActionsKo detailActions = _TranslationsDetailActionsKo._(_root);
 	@override late final _TranslationsMediaMenuKo mediaMenu = _TranslationsMediaMenuKo._(_root);
 	@override late final _TranslationsRateSheetKo rateSheet = _TranslationsRateSheetKo._(_root);
 	@override late final _TranslationsAccessibilityKo accessibility = _TranslationsAccessibilityKo._(_root);
@@ -95,6 +96,8 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsTvMyPleyaKo tvMyPleya = _TranslationsTvMyPleyaKo._(_root);
 	@override late final _TranslationsTvContextMenuKo tvContextMenu = _TranslationsTvContextMenuKo._(_root);
 	@override late final _TranslationsSettingsStudioKo settingsStudio = _TranslationsSettingsStudioKo._(_root);
+	@override late final _TranslationsSeerrKo seerr = _TranslationsSeerrKo._(_root);
+	@override late final _TranslationsAssistantKo assistant = _TranslationsAssistantKo._(_root);
 }
 
 // Path: app
@@ -121,6 +124,15 @@ class _TranslationsAuthKo extends TranslationsAuthEn {
 	@override String get authenticationTimeout => '로그인이 완료되지 않았습니다. 다시 시도해 주세요.';
 	@override String get usingJellyfinInstead => 'Jellyfin 서버를 사용하시나요? Jellyfin에 연결하기';
 	@override String get scanQRToSignIn => 'QR 코드를 스캔하여 로그인';
+	@override String plexLinkInstructions({required Object url}) => '또는 ${url}에서 이 코드를 입력하세요:';
+	@override String get preparingCode => '코드를 가져오는 중…';
+	@override String get checkingAccount => '계정 확인 중…';
+	@override String get signingIn => '로그인 중…';
+	@override String confirmAccountTitle({required Object name}) => '${name}(으)로 로그인할까요?';
+	@override String get confirmAccountHint => '모르는 계정인가요? 다른 계정을 선택하세요.';
+	@override String get confirmAccountContinue => '계속';
+	@override String get otherAccount => '다른 계정';
+	@override String get accountCheckFailed => '계정을 확인할 수 없어 로그인하지 않았습니다. 다시 시도하세요.';
 	@override String get waitingForAuth => '인증 대기 중...\n브라우저에서 로그인하세요.';
 	@override String get useBrowser => '브라우저 사용';
 	@override String get or => '또는';
@@ -501,6 +513,21 @@ class _TranslationsFileInfoKo extends TranslationsFileInfoEn {
 	@override String get has64bitOffsets => '64비트 오프셋';
 }
 
+// Path: detailActions
+class _TranslationsDetailActionsKo extends TranslationsDetailActionsEn {
+	_TranslationsDetailActionsKo._(TranslationsKo root) : this._root = root, super.internal(root);
+
+	final TranslationsKo _root; // ignore: unused_field
+
+	// Translations
+	@override String get watchlist => '목록';
+	@override String get trailer => '예고편';
+	@override String get watched => '시청함';
+	@override String get download => '다운로드';
+	@override String get more => '더보기';
+	@override String timeLeft({required Object time}) => '${time} 남음';
+}
+
 // Path: mediaMenu
 class _TranslationsMediaMenuKo extends TranslationsMediaMenuEn {
 	_TranslationsMediaMenuKo._(TranslationsKo root) : this._root = root, super.internal(root);
@@ -622,6 +649,7 @@ class _TranslationsVideoControlsKo extends TranslationsVideoControlsEn {
 	@override String get unmuteButton => '음소거 해제';
 	@override String get settingsButton => '재생 설정';
 	@override String get tracksButton => '오디오 및 자막';
+	@override late final _TranslationsVideoControlsTracksPanelKo tracksPanel = _TranslationsVideoControlsTracksPanelKo._(_root);
 	@override String get chaptersButton => '챕터';
 	@override String get versionsButton => '동영상 버전';
 	@override String get versionQualityButton => '버전 및 화질';
@@ -944,6 +972,12 @@ class _TranslationsNoticesKo extends TranslationsNoticesEn {
 	final TranslationsKo _root; // ignore: unused_field
 
 	// Translations
+	@override String get serverSilentTitle => '서버가 아직 응답하지 않습니다';
+	@override String get serverSilentWaitingTitle => '서버 응답을 기다리는 중';
+	@override String get serverSilentFromStartBody => '선택한 서버가 아직 응답하지 않습니다. \'지금 재생\'을 선택하면 Pleya가 다른 서버를 사용할 수 있습니다.';
+	@override String get serverSilentBody => '마지막으로 본 위치를 아직 확인하지 못했습니다. \'지금 재생\'을 선택하면 다른 기기의 더 최근 시청 위치를 잃을 수 있습니다.';
+	@override String get serverSilentKeepWaiting => '계속 기다리기';
+	@override String get serverSilentPlayNow => '지금 재생';
 	@override String get playbackFileUnavailableTitle => '파일을 사용할 수 없음';
 	@override String get playbackFileUnavailableBody => '서버가 동영상 파일에 접근할 수 없습니다. 파일이 있는 드라이브나 폴더가 여전히 연결되어 있는지 확인하세요.';
 }
@@ -1409,8 +1443,8 @@ class _TranslationsVideoSettingsKo extends TranslationsVideoSettingsEn {
 	@override String get playbackSpeed => '재생 속도';
 	@override String get zoom => '확대/축소';
 	@override String get sleepTimer => '취침 타이머';
-	@override String get audioSync => '오디오 동기화';
-	@override String get subtitleSync => '자막 동기화';
+	@override String get audioSync => '오디오 지연';
+	@override String get subtitleSync => '자막 지연';
 	@override String get hdr => 'HDR';
 	@override String get audioOutput => '오디오 출력';
 	@override String get performanceOverlay => '성능 오버레이';
@@ -1615,6 +1649,7 @@ class _TranslationsTraktKo extends TranslationsTraktEn {
 	@override String connectedAs({required Object username}) => '@${username}(으)로 연결됨';
 	@override String get disconnectConfirm => 'Trakt 계정 연결을 끊으시겠습니까?';
 	@override String get disconnectConfirmBody => 'Pleya가 Trakt로 이벤트 전송을 중지합니다. 언제든 다시 연결할 수 있습니다.';
+	@override String get disconnectUnconfirmed => 'Pleya에서는 연결을 해제했지만 Trakt가 확인하지 않았습니다. 필요하면 Trakt 설정에서 Pleya를 제거하세요.';
 	@override String get scrobble => '실시간 스크로블';
 	@override String get scrobbleDescription => '재생 중 재생, 일시정지, 정지 이벤트를 Trakt로 전송합니다.';
 	@override String get watchedSync => '시청 상태 동기화';
@@ -1666,7 +1701,7 @@ class _TranslationsAddServerKo extends TranslationsAddServerEn {
 	@override String get signInFailed => '로그인 실패';
 	@override String get quickConnectFailed => 'Quick Connect 실패';
 	@override String get addPlexTitle => 'Plex로 로그인';
-	@override String get pinExpired => '로그인 전에 PIN이 만료되었습니다. 다시 시도하세요.';
+	@override String get pinExpired => '로그인 전에 코드가 만료되었습니다. 다시 시도하세요.';
 	@override String get duplicatePlexAccount => '이미 Plex에 로그인되어 있습니다. 계정을 전환하려면 로그아웃하세요.';
 	@override String get failedToRegisterAccount => '계정 등록 실패';
 	@override String get enterJellyfinUrlError => 'Jellyfin 서버 URL을 입력하세요';
@@ -1769,6 +1804,7 @@ class _TranslationsSourcePickerKo extends TranslationsSourcePickerEn {
 	@override String get noneReachableTitle => '현재 연결할 수 있는 소스가 없습니다.';
 	@override String get reauthRequiredTitle => '이 콘텐츠를 보려면 다시 로그인하세요.';
 	@override String get manageServers => '서버 관리';
+	@override String get source => '소스';
 	@override String sourceLabel({required Object source}) => '소스: ${source}';
 	@override String get change => '변경';
 	@override String get playbackFailedTitle => '이 소스를 재생할 수 없습니다.';
@@ -1924,6 +1960,26 @@ class _TranslationsSettingsStudioKo extends TranslationsSettingsStudioEn {
 	@override String get activeProfile => '현재 프로필';
 }
 
+// Path: seerr
+class _TranslationsSeerrKo extends TranslationsSeerrEn {
+	_TranslationsSeerrKo._(TranslationsKo root) : this._root = root, super.internal(root);
+
+	final TranslationsKo _root; // ignore: unused_field
+
+	// Translations
+	@override String get blocklisted => '차단됨';
+}
+
+// Path: assistant
+class _TranslationsAssistantKo extends TranslationsAssistantEn {
+	_TranslationsAssistantKo._(TranslationsKo root) : this._root = root, super.internal(root);
+
+	final TranslationsKo _root; // ignore: unused_field
+
+	// Translations
+	@override late final _TranslationsAssistantEndsKo ends = _TranslationsAssistantEndsKo._(_root);
+}
+
 // Path: search.filters
 class _TranslationsSearchFiltersKo extends TranslationsSearchFiltersEn {
 	_TranslationsSearchFiltersKo._(TranslationsKo root) : this._root = root, super.internal(root);
@@ -1971,6 +2027,25 @@ class _TranslationsHotkeysActionsKo extends TranslationsHotkeysActionsEn {
 	@override String get shaderToggle => '셰이더 전환';
 	@override String get skipMarker => '인트로/크레딧 건너뛰기';
 	@override String get screenshot => '스크린샷 찍기';
+}
+
+// Path: videoControls.tracksPanel
+class _TranslationsVideoControlsTracksPanelKo extends TranslationsVideoControlsTracksPanelEn {
+	_TranslationsVideoControlsTracksPanelKo._(TranslationsKo root) : this._root = root, super.internal(root);
+
+	final TranslationsKo _root; // ignore: unused_field
+
+	// Translations
+	@override String get button => '오디오, 자막 및 화질';
+	@override String get size => '크기';
+	@override String get sizeExtraSmall => '아주 작게';
+	@override String get sizeSmall => '작게';
+	@override String get sizeMedium => '보통';
+	@override String get sizeLarge => '크게';
+	@override String get sizeExtraLarge => '아주 크게';
+	@override String get delay => '지연';
+	@override String get originalOnly => '이 소스는 원본 화질로만 재생됩니다';
+	@override String get loading => '트랙 불러오는 중';
 }
 
 // Path: videoControls.pipErrors
@@ -2324,6 +2399,16 @@ class _TranslationsTvMyPleyaSemanticsKo extends TranslationsTvMyPleyaSemanticsEn
 	@override String tileWithCount({required Object title, required Object subtitle, required Object count}) => '${title}. ${subtitle}. ${count}';
 }
 
+// Path: assistant.ends
+class _TranslationsAssistantEndsKo extends TranslationsAssistantEndsEn {
+	_TranslationsAssistantEndsKo._(TranslationsKo root) : this._root = root, super.internal(root);
+
+	final TranslationsKo _root; // ignore: unused_field
+
+	// Translations
+	@override String get checkLimit => '모두 확인하기 전에 검사가 한도에 도달했습니다. 라이브러리의 더 작은 범위를 지정해 질문하세요.';
+}
+
 // Path: unifiedCatalog.discovery.semantics
 class _TranslationsUnifiedCatalogDiscoverySemanticsKo extends TranslationsUnifiedCatalogDiscoverySemanticsEn {
 	_TranslationsUnifiedCatalogDiscoverySemanticsKo._(TranslationsKo root) : this._root = root, super.internal(root);
@@ -2353,6 +2438,15 @@ extension on TranslationsKo {
 			'auth.authenticationTimeout' => '로그인이 완료되지 않았습니다. 다시 시도해 주세요.',
 			'auth.usingJellyfinInstead' => 'Jellyfin 서버를 사용하시나요? Jellyfin에 연결하기',
 			'auth.scanQRToSignIn' => 'QR 코드를 스캔하여 로그인',
+			'auth.plexLinkInstructions' => ({required Object url}) => '또는 ${url}에서 이 코드를 입력하세요:',
+			'auth.preparingCode' => '코드를 가져오는 중…',
+			'auth.checkingAccount' => '계정 확인 중…',
+			'auth.signingIn' => '로그인 중…',
+			'auth.confirmAccountTitle' => ({required Object name}) => '${name}(으)로 로그인할까요?',
+			'auth.confirmAccountHint' => '모르는 계정인가요? 다른 계정을 선택하세요.',
+			'auth.confirmAccountContinue' => '계속',
+			'auth.otherAccount' => '다른 계정',
+			'auth.accountCheckFailed' => '계정을 확인할 수 없어 로그인하지 않았습니다. 다시 시도하세요.',
 			'auth.waitingForAuth' => '인증 대기 중...\n브라우저에서 로그인하세요.',
 			'auth.useBrowser' => '브라우저 사용',
 			'auth.or' => '또는',
@@ -2697,6 +2791,12 @@ extension on TranslationsKo {
 			'fileInfo.duration' => '재생 시간',
 			'fileInfo.optimizedForStreaming' => '스트리밍 최적화',
 			'fileInfo.has64bitOffsets' => '64비트 오프셋',
+			'detailActions.watchlist' => '목록',
+			'detailActions.trailer' => '예고편',
+			'detailActions.watched' => '시청함',
+			'detailActions.download' => '다운로드',
+			'detailActions.more' => '더보기',
+			'detailActions.timeLeft' => ({required Object time}) => '${time} 남음',
 			'mediaMenu.watch' => '시청',
 			'mediaMenu.manage' => '관리',
 			'mediaMenu.moreWaysToWatch' => '다른 시청 방법',
@@ -2775,6 +2875,16 @@ extension on TranslationsKo {
 			'videoControls.unmuteButton' => '음소거 해제',
 			'videoControls.settingsButton' => '재생 설정',
 			'videoControls.tracksButton' => '오디오 및 자막',
+			'videoControls.tracksPanel.button' => '오디오, 자막 및 화질',
+			'videoControls.tracksPanel.size' => '크기',
+			'videoControls.tracksPanel.sizeExtraSmall' => '아주 작게',
+			'videoControls.tracksPanel.sizeSmall' => '작게',
+			'videoControls.tracksPanel.sizeMedium' => '보통',
+			'videoControls.tracksPanel.sizeLarge' => '크게',
+			'videoControls.tracksPanel.sizeExtraLarge' => '아주 크게',
+			'videoControls.tracksPanel.delay' => '지연',
+			'videoControls.tracksPanel.originalOnly' => '이 소스는 원본 화질로만 재생됩니다',
+			'videoControls.tracksPanel.loading' => '트랙 불러오는 중',
 			'videoControls.chaptersButton' => '챕터',
 			'videoControls.versionsButton' => '동영상 버전',
 			'videoControls.versionQualityButton' => '버전 및 화질',
@@ -2832,6 +2942,8 @@ extension on TranslationsKo {
 			'messages.markedAsUnwatchedOffline' => '미시청으로 표시됨 (연결 시 동기화됨)',
 			'messages.autoRemovedWatchedDownload' => ({required Object title}) => '자동 삭제됨: ${title}',
 			'messages.removedFromContinueWatching' => '계속 시청 목록에서 제거됨',
+			_ => null,
+		} ?? switch (path) {
 			'messages.errorLoading' => '오류',
 			'messages.fileInfoNotAvailable' => '파일 정보가 없습니다',
 			'messages.errorLoadingFileInfo' => '파일 정보 로딩 중 오류',
@@ -2857,8 +2969,6 @@ extension on TranslationsKo {
 			'messages.noEpisodesFoundGeneral' => '에피소드를 찾을 수 없습니다',
 			'messages.episodesLoadFailed' => '에피소드를 불러오지 못했습니다',
 			'messages.noResultsFound' => '결과를 찾을 수 없습니다',
-			_ => null,
-		} ?? switch (path) {
 			'messages.sleepTimerSet' => ({required Object label}) => '수면 타이머가 ${label}로 설정 되었습니다',
 			'messages.noItemsAvailable' => '사용 가능한 항목이 없습니다',
 			'messages.failedToCreatePlayQueueNoItems' => '재생 대기열 생성 실패 - 항목 없음',
@@ -3006,6 +3116,12 @@ extension on TranslationsKo {
 			'errors.failedToSwitchProfile' => ({required Object displayName}) => '${displayName}으로 전환할 수 없습니다',
 			'errors.failedToDeleteProfile' => ({required Object displayName}) => '${displayName}을(를) 삭제할 수 없습니다',
 			'errors.failedToRate' => '평점을 업데이트하지 못했습니다',
+			'notices.serverSilentTitle' => '서버가 아직 응답하지 않습니다',
+			'notices.serverSilentWaitingTitle' => '서버 응답을 기다리는 중',
+			'notices.serverSilentFromStartBody' => '선택한 서버가 아직 응답하지 않습니다. \'지금 재생\'을 선택하면 Pleya가 다른 서버를 사용할 수 있습니다.',
+			'notices.serverSilentBody' => '마지막으로 본 위치를 아직 확인하지 못했습니다. \'지금 재생\'을 선택하면 다른 기기의 더 최근 시청 위치를 잃을 수 있습니다.',
+			'notices.serverSilentKeepWaiting' => '계속 기다리기',
+			'notices.serverSilentPlayNow' => '지금 재생',
 			'notices.playbackFileUnavailableTitle' => '파일을 사용할 수 없음',
 			'notices.playbackFileUnavailableBody' => '서버가 동영상 파일에 접근할 수 없습니다. 파일이 있는 드라이브나 폴더가 여전히 연결되어 있는지 확인하세요.',
 			'libraries.title' => '미디어 라이브러리',
@@ -3340,6 +3456,8 @@ extension on TranslationsKo {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => '서버: ${server} • ${status}',
 			'downloads.syncRuleAvailable' => '사용 가능',
 			'downloads.syncRuleOffline' => '오프라인',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleSignInRequired' => '로그인 필요',
 			'downloads.syncRuleNotAvailableForProfile' => '현재 프로필에서 사용할 수 없음',
 			'downloads.syncRuleUnknownServer' => '알 수 없는 서버',
@@ -3371,8 +3489,6 @@ extension on TranslationsKo {
 			'companionRemote.session.serverRunningDescription' => '네트워크의 모바일 기기가 이 앱에 연결할 수 있습니다',
 			'companionRemote.session.serverStoppedDescription' => '모바일 기기의 연결을 허용하려면 서버를 시작하세요',
 			'companionRemote.session.usePhoneToControl' => '모바일 기기로 이 앱을 제어하세요',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.session.startServer' => '서버 시작',
 			'companionRemote.session.stopServer' => '서버 중지',
 			'companionRemote.session.minimize' => '최소화',
@@ -3427,8 +3543,8 @@ extension on TranslationsKo {
 			'videoSettings.playbackSpeed' => '재생 속도',
 			'videoSettings.zoom' => '확대/축소',
 			'videoSettings.sleepTimer' => '취침 타이머',
-			'videoSettings.audioSync' => '오디오 동기화',
-			'videoSettings.subtitleSync' => '자막 동기화',
+			'videoSettings.audioSync' => '오디오 지연',
+			'videoSettings.subtitleSync' => '자막 지연',
 			'videoSettings.hdr' => 'HDR',
 			'videoSettings.audioOutput' => '오디오 출력',
 			'videoSettings.performanceOverlay' => '성능 오버레이',
@@ -3579,6 +3695,7 @@ extension on TranslationsKo {
 			'trakt.connectedAs' => ({required Object username}) => '@${username}(으)로 연결됨',
 			'trakt.disconnectConfirm' => 'Trakt 계정 연결을 끊으시겠습니까?',
 			'trakt.disconnectConfirmBody' => 'Pleya가 Trakt로 이벤트 전송을 중지합니다. 언제든 다시 연결할 수 있습니다.',
+			'trakt.disconnectUnconfirmed' => 'Pleya에서는 연결을 해제했지만 Trakt가 확인하지 않았습니다. 필요하면 Trakt 설정에서 Pleya를 제거하세요.',
 			'trakt.scrobble' => '실시간 스크로블',
 			'trakt.scrobbleDescription' => '재생 중 재생, 일시정지, 정지 이벤트를 Trakt로 전송합니다.',
 			'trakt.watchedSync' => '시청 상태 동기화',
@@ -3632,7 +3749,7 @@ extension on TranslationsKo {
 			'addServer.signInFailed' => '로그인 실패',
 			'addServer.quickConnectFailed' => 'Quick Connect 실패',
 			'addServer.addPlexTitle' => 'Plex로 로그인',
-			'addServer.pinExpired' => '로그인 전에 PIN이 만료되었습니다. 다시 시도하세요.',
+			'addServer.pinExpired' => '로그인 전에 코드가 만료되었습니다. 다시 시도하세요.',
 			'addServer.duplicatePlexAccount' => '이미 Plex에 로그인되어 있습니다. 계정을 전환하려면 로그아웃하세요.',
 			'addServer.failedToRegisterAccount' => '계정 등록 실패',
 			'addServer.enterJellyfinUrlError' => 'Jellyfin 서버 URL을 입력하세요',
@@ -3708,6 +3825,7 @@ extension on TranslationsKo {
 			'sourcePicker.noneReachableTitle' => '현재 연결할 수 있는 소스가 없습니다.',
 			'sourcePicker.reauthRequiredTitle' => '이 콘텐츠를 보려면 다시 로그인하세요.',
 			'sourcePicker.manageServers' => '서버 관리',
+			'sourcePicker.source' => '소스',
 			'sourcePicker.sourceLabel' => ({required Object source}) => '소스: ${source}',
 			'sourcePicker.change' => '변경',
 			'sourcePicker.playbackFailedTitle' => '이 소스를 재생할 수 없습니다.',
@@ -3852,9 +3970,13 @@ extension on TranslationsKo {
 			'settingsStudio.addPleyaServer' => 'Pleya Server 추가',
 			'settingsStudio.tvFooterHint' => '메뉴: 뒤로 · 선택: 열기 또는 전환',
 			'settingsStudio.video' => '비디오',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.controls' => '조작',
 			'settingsStudio.diagnostics' => '진단',
 			'settingsStudio.activeProfile' => '현재 프로필',
+			'seerr.blocklisted' => '차단됨',
+			'assistant.ends.checkLimit' => '모두 확인하기 전에 검사가 한도에 도달했습니다. 라이브러리의 더 작은 범위를 지정해 질문하세요.',
 			_ => null,
 		};
 	}

@@ -43,6 +43,7 @@ import '../../../providers/hidden_libraries_provider.dart';
 import '../../../providers/libraries_provider.dart';
 import '../../../providers/multi_server_provider.dart';
 import '../../../providers/unified_catalogs.dart';
+import '../../../services/unified_catalog/source_cursor.dart';
 import '../../../services/unified_catalog/unified_catalog_filters.dart';
 import '../../../theme/mono_tokens.dart';
 import '../../../utils/app_logger.dart';
@@ -69,13 +70,18 @@ enum TvLibraryAction { openInCatalog, refreshMetadata, scan, toggleVisibility, a
 /// [maintenance]: what the library's own client offers this profile (see
 /// `libraryMaintenanceFor`), the same list the shared [LibrariesScreen] menu
 /// uses. Without it only the profile actions remain. Openen in catalogus only
-/// makes sense for a library the unified catalog actually browses.
+/// makes sense for a library the unified catalog actually browses: a film or
+/// series library that [isCatalogLibraryVisible] lets in. A library hidden on
+/// its server (Plex) or for this profile ([isHidden]) is no catalog source, so
+/// opening it there would drop the source filter and show every source (A-04).
 List<TvLibraryAction> tvLibraryActionsFor(
   MediaLibrary library, {
   List<LibraryMaintenance> maintenance = const [],
   bool canAskBigP = false,
+  bool isHidden = false,
 }) {
-  final isCatalogable = library.kind == MediaKind.movie || library.kind == MediaKind.show;
+  final isFilmOrSeries = library.kind == MediaKind.movie || library.kind == MediaKind.show;
+  final isCatalogable = isFilmOrSeries && isCatalogLibraryVisible(library, hiddenForProfile: isHidden);
   return [
     if (isCatalogable) TvLibraryAction.openInCatalog,
     if (maintenance.contains(LibraryMaintenance.refreshMetadata)) TvLibraryAction.refreshMetadata,
@@ -390,7 +396,8 @@ class TvLibrariesScreenState extends State<TvLibrariesScreen> implements Focusab
 
   @override
   Widget build(BuildContext context) {
-    final libraries = context.watch<LibrariesProvider>().libraries;
+    final librariesProvider = context.watch<LibrariesProvider>();
+    final libraries = librariesProvider.libraries;
     final hiddenKeys = context.watch<HiddenLibrariesProvider>().hiddenLibraryKeys;
     final currentKeys = libraries.map((library) => library.globalKey).toSet();
     if (!setEquals(_knownKeys, currentKeys)) {
@@ -418,7 +425,15 @@ class TvLibrariesScreenState extends State<TvLibrariesScreen> implements Focusab
           automationInstance: 'libraries.refresh',
           onPressed: refresh,
         ),
-        children: [Text(t.libraries.noLibrariesFound, style: TextStyle(color: tokens(context).textMuted))],
+        children: [
+          if (librariesProvider.isLoading)
+            const Center(child: CircularProgressIndicator())
+          else
+            Text(
+              librariesProvider.errorMessage ?? t.libraries.noLibrariesFound,
+              style: TextStyle(color: tokens(context).textMuted),
+            ),
+        ],
       );
     }
 

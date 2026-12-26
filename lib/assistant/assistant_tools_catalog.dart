@@ -11,6 +11,8 @@ class AssistantCatalogServices {
     required this.activeProfileId,
     this.saveRow,
     this.participantProfiles,
+    this.visibleTitles,
+    this.hiddenLibrariesLoaded,
   });
 
   /// The loader Home's own rows use: a `CatalogHomeCustomRowLoader` built the
@@ -28,6 +30,13 @@ class AssistantCatalogServices {
 
   /// The profile [saveRow] writes to.
   final String profileId;
+
+  /// `DataAggregationService.visibleTitlesOf`, for hits of a server that does
+  /// not say which library they are in.
+  final VisibleTitlesFor? visibleTitles;
+
+  /// Completes once the hidden libraries are read: before that none is hidden.
+  final Future<void> Function()? hiddenLibrariesLoaded;
 
   /// The profile active right now. A row card is refused once this differs
   /// from [profileId], so a switch between card and confirm saves nothing.

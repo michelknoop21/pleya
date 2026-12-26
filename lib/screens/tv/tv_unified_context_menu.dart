@@ -487,7 +487,7 @@ Future<void> _applyToSources(
   final anyOwn = isMark && [...sources, ...toQueue].any(copies.isOwn);
   final reachable = anyOwn ? sources.where(copies.isOwn).toList() : sources;
   // One mark is one viewing: the first membership it lands on reports it, the
-  // others only get the server write (DEC-XXX "Eén titel over servers heen").
+  // others only get the server write (DEC-205 "Eén titel over servers heen").
   UnifiedMediaSource? reported;
   var done = 0;
   var queuedCopies = 0;
@@ -516,6 +516,7 @@ Future<void> _applyToSources(
         memberships: {
           for (final member in [...sources, ...deferredSources, ...unreachableSources]) member.sourceKey,
         },
+        copies: copies,
       );
       reported = source;
       done++;
@@ -699,14 +700,15 @@ Future<void> _applyToOneSource(
   required UnifiedGroupAction action,
   required MediaItem item,
   required Set<String> memberships,
+  required WatchCopyWriter copies,
 }) async {
   switch (action) {
     // This fan-out reaches the memberships; a card can have more copies than
     // those, and the mark looks them up.
     case UnifiedGroupAction.markWatched:
-      await WatchActions.setWatched(context, item, watched: true, reachedElsewhere: memberships);
+      await WatchActions.setWatched(context, item, watched: true, reachedElsewhere: memberships, copies: copies);
     case UnifiedGroupAction.markUnwatched:
-      await WatchActions.setWatched(context, item, watched: false, reachedElsewhere: memberships);
+      await WatchActions.setWatched(context, item, watched: false, reachedElsewhere: memberships, copies: copies);
     case UnifiedGroupAction.removeFromContinueWatching:
       await WatchActions.removeFromContinueWatching(context, item);
     case UnifiedGroupAction.addToWatchlist || UnifiedGroupAction.removeFromWatchlist || UnifiedGroupAction.rate:

@@ -184,15 +184,23 @@ Future<void> _receive(
   // The guard covers fetching and clearing the old player; once the player is
   // pushed, a new handoff may replace it.
   release();
-  await navigateToVideoPlayer(
-    context,
-    metadata: itemAtHandoffPosition(item, request),
-    // The sender's position is the intent; a refetch or a cached offset must not compete with it.
-    resolveWatchState: false,
-    startPosition: Duration(milliseconds: request.positionMs),
-    handoffId: request.id,
-    onPlaybackInitFailed: () => fail('player did not start'),
-  );
+  var playerOpened = false;
+  try {
+    await navigateToVideoPlayer(
+      context,
+      metadata: itemAtHandoffPosition(item, request),
+      // The sender's position is the intent; a refetch or a cached offset must not compete with it.
+      resolveWatchState: false,
+      startPosition: Duration(milliseconds: request.positionMs),
+      handoffId: request.id,
+      onPlaybackInitFailed: () => fail('player did not start'),
+      onPlayerRoute: (_) => playerOpened = true,
+    );
+  } finally {
+    // Backed out, or another start took over: the phone must not wait for a
+    // player that never comes. An open player answers for itself.
+    if (!playerOpened) fail('no player opened');
+  }
   if (_activeHandoffId == request.id) _activeHandoffId = null;
 }
 

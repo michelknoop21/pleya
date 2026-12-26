@@ -32,6 +32,7 @@ import '../widgets/pleya_logo.dart';
 import '../widgets/watched_indicator.dart';
 import 'big_p/big_p_ask_row.dart' show summonableBigP;
 import 'big_p/big_p_mobile_session.dart';
+import 'companion_remote/mobile_remote_screen.dart';
 import 'now_watching_screen.dart';
 import 'servers_screen.dart';
 import 'settings/about_screen.dart';
@@ -133,10 +134,11 @@ class _MyPleyaScreenState extends State<MyPleyaScreen> with WidgetsBindingObserv
     final profile = active?.active;
     final seerr = context.watch<SeerrProvider?>();
     final issueClient = seerr?.client;
-    final handheldIOS = PlatformDetector.isHandheldIOS(context);
-    final showIssues = handheldIOS && !TvDetectionService.isIOSAppOnMacSync();
-    // Push needs an iPhone or iPad: the iOS app on a Mac gets no Notificaties.
-    final showNotifications = handheldIOS && !TvDetectionService.isIOSAppOnMacSync();
+    final mobile = PlatformDetector.isMobile(context);
+    final showIssues = mobile && !TvDetectionService.isIOSAppOnMacSync();
+    // Push needs an iPhone or iPad: Android has no push service, and the iOS
+    // app on a Mac gets no Notificaties.
+    final showNotifications = PlatformDetector.isHandheldIOS(context) && !TvDetectionService.isIOSAppOnMacSync();
     final isOffline = context.watch<OfflineModeProvider?>()?.isOffline ?? false;
     final watchlist = context.watch<WatchlistProvider?>();
     final downloads = context.watch<DownloadProvider?>();
@@ -204,7 +206,7 @@ class _MyPleyaScreenState extends State<MyPleyaScreen> with WidgetsBindingObserv
           subtitle: t.pleyaNotifications.subtitle,
           onTap: () => _push(PleyaNotificationsScreen(profileId: profile.id)),
         ),
-      if (handheldIOS && !isOffline && active?.isBinding == false && seerr?.canManageRequests == true)
+      if (mobile && !isOffline && active?.isBinding == false && seerr?.canManageRequests == true)
         _MyPleyaRow(
           instance: 'manageRequests',
           icon: Symbols.rule_rounded,
@@ -226,6 +228,17 @@ class _MyPleyaScreenState extends State<MyPleyaScreen> with WidgetsBindingObserv
       row(TvMyPleyaSection.servers, onTap: () => _push(const ServersScreen())),
       row(TvMyPleyaSection.activity, onTap: () => _push(const NowWatchingScreen())),
       row(TvMyPleyaSection.watchTogether, onTap: () => _push(const WatchTogetherScreen())),
+      // A phone's Home has no remote button; a tablet's header does
+      // (`DiscoverScreen`, which splits on the same `isPhone`), and a TV or
+      // desktop is the receiver (DEC-230).
+      if (PlatformDetector.isPhone(context))
+        _MyPleyaRow(
+          instance: 'companionRemote',
+          icon: Symbols.phone_android_rounded,
+          title: t.companionRemote.title,
+          subtitle: t.companionRemote.myPleyaSubtitle,
+          onTap: () => _push(const MobileRemoteScreen()),
+        ),
       row(
         TvMyPleyaSection.settings,
         // A tab switch, not a push: the bar keeps My Pleya lit under Settings.

@@ -106,7 +106,7 @@ func TestStartpositieBereiktFFmpegEnHetAntwoordMeldtDeGemetenStart(t *testing.T)
 	args := sessionArgs(t, m, plan)
 	// Het geluid van de testfilm past al en wordt gekopieerd, dus begint alles
 	// op het keyframe ervoor (-noaccurate_seek).
-	if !strings.Contains(args, "-ss\n60.000\n-noaccurate_seek\n-copyts\n-start_at_zero\n-i\n") {
+	if !strings.Contains(args, "-ss\n60.000\n-noaccurate_seek\n-copyts\n-start_at_zero\n-format_whitelist\n") {
 		t.Fatalf("startpositie ontbreekt vóór -i: %q", args)
 	}
 

@@ -37,12 +37,17 @@ mixin _PleyaServerRequests {
     return headers;
   }
 
+  /// GET a protocol path, retried once on a 401. A transport failure throws;
+  /// the caller judges the status.
+  Future<MediaServerResponse> _authorizedGet(String path);
+
   /// GET a protocol path and hand back its JSON object, or null.
   Future<Map<String, dynamic>?> _getJson(String path, {Map<String, dynamic>? queryParameters, Duration? timeout});
 
   /// [_getJson] plus the protocol error code of a failed answer, or null when
-  /// there was none (offline, transport failure, or success).
-  Future<({Map<String, dynamic>? json, String? errorCode})> _getJsonDetailed(
+  /// there was none (offline, transport failure, or success). `unanswered`: the
+  /// server said nothing about what was asked. A 404 is an answer.
+  Future<({Map<String, dynamic>? json, String? errorCode, bool unanswered})> _getJsonDetailed(
     String path, {
     Map<String, dynamic>? queryParameters,
     Duration? timeout,
@@ -66,5 +71,5 @@ mixin _PleyaServerRequests {
 
   /// One item by id. The playback part needs it to turn watch-state rows back
   /// into items, and the browse part already implements it.
-  Future<MediaItem?> fetchItem(String id);
+  Future<MediaItem?> fetchItem(String id, {bool orThrow = false});
 }

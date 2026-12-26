@@ -86,6 +86,92 @@ void main() {
       expect(SeerrMediaStatus.fromValue(99), SeerrMediaStatus.unknown);
       expect(SeerrMediaStatus.fromValue(null), SeerrMediaStatus.unknown);
     });
+
+    test('6 is blocklisted; 7 (deleted) stays requestable', () {
+      expect(SeerrMediaStatus.fromValue(6), SeerrMediaStatus.blocklisted);
+      expect(SeerrMediaStatus.blocklisted.isRequested || SeerrMediaStatus.blocklisted.isAvailable, isFalse);
+      expect(SeerrMediaStatus.fromValue(7), SeerrMediaStatus.unknown);
+    });
+  });
+
+  group('media status 6 per server', () {
+    final page = {
+      'results': [
+        for (final (id, status, status4k) in [(1, 6, 1), (2, 1, 6), (3, 5, 1)])
+          {
+            'id': id,
+            'mediaType': 'movie',
+            'title': 'x',
+            'mediaInfo': {'status': status, 'status4k': status4k},
+          },
+      ],
+    };
+
+    for (final (version, blocked) in <(Object?, bool)>[
+      ('2.0.0', true),
+      ('3.0.0', true),
+      ('v3.1.0-beta.1', true),
+      ('10.0.0', true),
+      ('1.33.2', false),
+      ('1.35.0', false),
+      ('develop-0a1b2c3', false),
+      (null, false),
+    ]) {
+      test('version $version: ${blocked ? 'blocklisted' : 'deleted, so requestable'}', () async {
+        final paths = <String>[];
+        final client = SeerrClient(
+          _session(),
+          httpClient: MockClient((r) async {
+            paths.add(r.url.path);
+            if (r.url.path.endsWith('/status')) return _json({'version': version}, 200);
+            return _json(page, 200);
+          }),
+        );
+        final six = blocked ? SeerrMediaStatus.blocklisted : SeerrMediaStatus.unknown;
+        final items = (await client.search('x')).items;
+        expect([for (final m in items) m.status], [six, SeerrMediaStatus.unknown, SeerrMediaStatus.available]);
+        expect(items[1].status4k, six);
+        await client.search('y');
+        expect(paths.where((p) => p.endsWith('/status')), hasLength(1), reason: 'the version is cached');
+        client.dispose();
+      });
+    }
+
+    test('a server that does not tell its version blocks nothing, and still answers', () async {
+      final client = SeerrClient(
+        _session(),
+        httpClient: MockClient((r) async => r.url.path.endsWith('/status') ? _json({}, 500) : _json(page, 200)),
+      );
+      expect((await client.search('x')).items.first.status, SeerrMediaStatus.unknown);
+      client.dispose();
+    });
+
+    test('seasons follow the same rule, and without a 6 the version is not asked', () async {
+      var asked = 0;
+      Map<String, dynamic> detail(int status) => {
+        'id': 1,
+        'mediaInfo': {
+          'status': 4,
+          'seasons': [
+            {'seasonNumber': 1, 'status': status, 'status4k': status},
+          ],
+        },
+      };
+      for (final (status, expected) in [(6, 7), (5, 5)]) {
+        final client = SeerrClient(
+          _session(),
+          httpClient: MockClient((r) async {
+            if (!r.url.path.endsWith('/status')) return _json(detail(status), 200);
+            asked++;
+            return _json({'version': '1.35.0'}, 200);
+          }),
+        );
+        final season = (((await client.getTv(1))['mediaInfo'] as Map)['seasons'] as List).single as Map;
+        expect([season['status'], season['status4k']], [expected, expected]);
+        client.dispose();
+      }
+      expect(asked, 1);
+    });
   });
 
   group('SeerrSession encode/decode', () {

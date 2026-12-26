@@ -14,6 +14,13 @@ Future<http.Response> _post(PleyaFakeServer server, String path, Object body) {
 }
 
 void main() {
+  test('the Verder kijken fixture holds one episode of a series that has a page to open', () {
+    final server = PleyaFakeServer();
+    expect(applyNamedFixture(server, 'catalog.continue-watching.v1'), isTrue);
+    final id = server.hubs['continue_watching']!.single;
+    expect(server.items[id]!['kind'], 'episode');
+  });
+
   test('playback fixture serves decodable HLS companions and authenticated sidecars', () async {
     final server = PleyaFakeServer();
     Future<http.Response> request(String path, {Map<String, dynamic>? body}) {

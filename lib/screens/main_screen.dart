@@ -42,6 +42,7 @@ import 'package:window_manager/window_manager.dart';
 import '../i18n/strings.g.dart';
 import '../services/app_exit_service.dart';
 import '../services/tvos_system_navigation_service.dart';
+import '../services/android_update_check.dart';
 import '../services/update_service.dart';
 import '../utils/app_logger.dart';
 import '../utils/haptics.dart';
@@ -83,6 +84,7 @@ import '../services/offline_watch_sync_service.dart';
 import '../services/settings_service.dart';
 import '../services/speech_search_service.dart';
 import '../providers/offline_mode_provider.dart';
+import '../services/companion_remote/companion_host_keeper.dart';
 import '../services/companion_remote/companion_remote_host_controller.dart';
 import '../services/companion_remote/companion_remote_receiver.dart';
 import '../services/companion_remote/playback_handoff.dart';
@@ -482,6 +484,11 @@ class MainScreen extends StatefulWidget {
 
   const MainScreen({super.key, this.isOfflineMode = false, this.initialPromptHandled = false});
 
+  /// Test-only: whether a resume asks for a profile, which otherwise depends
+  /// on the platform.
+  @visibleForTesting
+  static bool? debugAskProfileOnResume;
+
   @override
   State<MainScreen> createState() => _MainScreenState();
 }
@@ -552,6 +559,7 @@ class _MainScreenState extends State<MainScreen>
 
   /// Prevents double-pushing the profile selection screen
   bool _isShowingProfileSelection = false;
+  Map<String, dynamic>? _pendingAndroidUpdate;
 
   late List<Widget> _screens;
   final GlobalKey<State<DiscoverScreen>> _discoverKey = GlobalKey();
@@ -564,6 +572,12 @@ class _MainScreenState extends State<MainScreen>
   final GlobalKey _moviesKey = GlobalKey();
   final GlobalKey _seriesKey = GlobalKey();
   final GlobalKey<State<LibrariesScreen>> _librariesKey = GlobalKey();
+
+  /// The phone's Bibliotheken picker. Its own key beside [_librariesKey]: the
+  /// phone never mounts the shared `LibrariesScreen` as a tab, so that key has
+  /// no state there and a library chosen in the quick picker was dropped
+  /// (issue #112).
+  final GlobalKey<State<MobileLibrariesScreen>> _mobileLibrariesKey = GlobalKey();
   final GlobalKey<State<LiveTvScreen>> _liveTvKey = GlobalKey();
   final GlobalKey<State<SearchScreen>> _searchKey = GlobalKey();
   final GlobalKey<State<DownloadsScreen>> _downloadsKey = GlobalKey();
@@ -689,6 +703,7 @@ class _MainScreenState extends State<MainScreen>
     _offlineUntilConnected = widget.isOfflineMode;
 
     WidgetsBinding.instance.addObserver(this);
+    ProfileSwitchScreen.gateOpen.addListener(_onProfileGateChanged);
     _focus.addListener(_handleSidebarFocusChanged);
     _listenForExternalSearchQueries();
 
@@ -811,11 +826,15 @@ class _MainScreenState extends State<MainScreen>
         if (_companionRemoteSetup) {
           unawaited(_autoStartCompanionRemoteServer());
         }
+      } else if (_companionRemoteSetup) {
+        // Started offline: nothing is wanted yet, but the keeper must exist so
+        // its watchdog starts the host once the app is online.
+        unawaited(_autoStartCompanionRemoteServer());
       }
 
       // Focus content initially (replaces autofocus which caused focus stealing issues)
       // Skip if profile selection is on top — it manages its own focus.
-      if (!_isSidebarFocused && !_isShowingProfileSelection) {
+      if (!_isSidebarFocused && !_isBehindProfileChoice) {
         _contentFocusScope.requestFocus();
       }
 
@@ -859,6 +878,9 @@ class _MainScreenState extends State<MainScreen>
           'ActiveProfileBinder still binding after ${_startupSettleFallback.inSeconds}s '
           '— priming UI anyway so the user is not stuck on an empty screen.',
         );
+        // This session can have opened after the bind began and so never saw it
+        // start. Its end still has to load what this pass is too early for.
+        _wasBindingPrev = activeProfile.isBinding;
       }
       // Set the guard before the await so re-entrant listener fires can't
       // race a second prime.
@@ -874,8 +896,13 @@ class _MainScreenState extends State<MainScreen>
       // Wait for any online client before firing the resume — the download
       // pipeline is backend-neutral (resumeQueuedDownloads accepts a
       // MediaServerClient and per-item resolution picks up the right
-      // backend), so a Jellyfin-only setup can resume too.
-      final onlineClient = manager.onlineClients.values.firstOrNull;
+      // backend), so a Jellyfin-only setup can resume too. During a profile
+      // switch the previous profile's servers are still online but hidden: the
+      // queue would skip every item on them and not be started again.
+      final onlineClient = manager.onlineClients.entries
+          .where((entry) => manager.isServerVisible(ServerId(entry.key)))
+          .firstOrNull
+          ?.value;
       if (onlineClient == null) return;
       _downloadResumeFired = true;
       _serverStatusSub?.cancel();
@@ -891,7 +918,10 @@ class _MainScreenState extends State<MainScreen>
 
     // Listen for binding-settle so the once-only priming runs after both
     // Plex and Jellyfin are wired up.
-    _bindingSettleListener = () => primeServicesOnBindingSettle();
+    _bindingSettleListener = () {
+      primeServicesOnBindingSettle();
+      if (!activeProfile.isBinding) tryDownloadResume();
+    };
     activeProfile.addListener(_bindingSettleListener!);
 
     // Defence in depth: bypass the binder gate after a hard ceiling so a
@@ -1039,16 +1069,37 @@ class _MainScreenState extends State<MainScreen>
 
     if (!hasNoActive && !requireOnOpen) return;
 
+    await _askForProfile();
+  }
+
+  /// Shows the chooser that has to be answered, unless one is already waiting
+  /// (after deleting the active profile, for one).
+  Future<void> _askForProfile() async {
+    if (ProfileSwitchScreen.gateOpen.value) return;
     _isShowingProfileSelection = true;
     _setTvosMenuPassthrough(false);
-    await Navigator.of(
-      context,
-      rootNavigator: true,
-    ).push(MaterialPageRoute(builder: (context) => const ProfileSwitchScreen(requireSelection: true)));
+    await Navigator.of(context, rootNavigator: true).push(ProfileSwitchScreen.gateRoute(offline: _isOffline));
     if (!mounted) return;
     _isShowingProfileSelection = false;
     _updateTvosMenuPassthrough();
+    _offerPendingShelfLink();
   }
+
+  /// The chooser came up or was answered, from here or from the profile pages.
+  void _onProfileGateChanged() {
+    if (!mounted) return;
+    _updateTvosMenuPassthrough();
+    if (ProfileSwitchScreen.gateOpen.value) return;
+    _offerPendingShelfLink();
+    // A session that started behind the chooser left the focus alone.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_isSidebarFocused && !_isBehindProfileChoice) _contentFocusScope.requestFocus();
+    });
+  }
+
+  /// Whether a profile is being chosen, or may be about to: whatever was asked
+  /// for from outside the app waits for the answer.
+  bool get _isBehindProfileChoice => _isShowingProfileSelection || ProfileSwitchScreen.gateOpen.value;
 
   Future<void> _checkForUpdatesOnStartup() async {
     if (!mounted) return;
@@ -1066,11 +1117,26 @@ class _MainScreenState extends State<MainScreen>
       final updateInfo = await UpdateService.checkForUpdatesOnStartup();
 
       if (updateInfo != null && updateInfo['hasUpdate'] == true && mounted) {
+        if (AndroidUpdateCheck.isEnabled) {
+          _pendingAndroidUpdate = updateInfo;
+          _offerPendingAndroidUpdate();
+          return;
+        }
         await _showUpdateDialog(updateInfo);
       }
     } catch (e) {
       appLogger.e('Error checking for updates', error: e);
     }
+  }
+
+  /// Shows the waiting Android notice, but only with this screen in view: the
+  /// answer can come in after a film has started. [didPopNext] tries again.
+  void _offerPendingAndroidUpdate() {
+    final updateInfo = _pendingAndroidUpdate;
+    if (updateInfo == null || !mounted || _isShowingProfileSelection || _isOverlaySheetOpen) return;
+    if (ModalRoute.of(context)?.isCurrent != true || isCoveredByOuterRoute(context)) return;
+    _pendingAndroidUpdate = null;
+    unawaited(_showUpdateDialog(updateInfo));
   }
 
   Future<void> _showUpdateDialog(Map<String, dynamic> updateInfo) => showUpdateAvailableDialog(
@@ -1146,15 +1212,39 @@ class _MainScreenState extends State<MainScreen>
       final link = await systemShelf.getInitialDeepLink();
       if (link != null && mounted) {
         appLogger.d('System shelf initial deep link: ${link.contentId} (${link.action.name})');
-        unawaited(_handleShelfLink(link));
+        // Tapped before the app was there, so on the shelf of whoever was active
+        // then; the choice may already have been made.
+        unawaited(_handleShelfLink(link, tappedFor: context.read<ActiveProfileProvider?>()?.launchProfileId));
       }
     });
   }
 
+  /// A link that came in while a profile was being chosen, with the profile it
+  /// was tapped for. The shelf is that profile's, so choosing another one drops
+  /// the link.
+  ({ShelfDeepLink link, String? profileId})? _pendingShelfLink;
+
+  String? get _activeProfileId => context.read<ActiveProfileProvider?>()?.activeId;
+
+  void _offerPendingShelfLink() {
+    final pending = _pendingShelfLink;
+    if (pending == null || !mounted || _isBehindProfileChoice) return;
+    _pendingShelfLink = null;
+    unawaited(_handleShelfLink(pending.link, tappedFor: pending.profileId));
+  }
+
   /// Handle a launcher shelf link: fetch the metadata, then resume playback or
-  /// open the detail page depending on the link's action.
-  Future<void> _handleShelfLink(ShelfDeepLink link) async {
+  /// open the detail page depending on the link's action. [tappedFor] is whose
+  /// shelf it was on, when that is not whoever is active now.
+  Future<void> _handleShelfLink(ShelfDeepLink link, {String? tappedFor}) async {
     if (!mounted) return;
+    final profileId = tappedFor ?? _activeProfileId;
+    // The tap can arrive before the resume it causes.
+    if (_isBehindProfileChoice || !_appInForeground) {
+      _pendingShelfLink = (link: link, profileId: profileId);
+      return;
+    }
+    if (profileId != null && profileId != _activeProfileId) return;
 
     final contentId = link.contentId;
     final parsed = SystemShelfService.parseContentId(contentId);
@@ -1177,6 +1267,11 @@ class _MainScreenState extends State<MainScreen>
       final metadata = await client.fetchItem(ratingKey);
 
       if (metadata == null || !mounted) return;
+      if (_isBehindProfileChoice || !_appInForeground) {
+        _pendingShelfLink = (link: link, profileId: profileId);
+        return;
+      }
+      if (profileId != _activeProfileId) return;
 
       if (link.startsPlaybackFor(metadata.kind)) {
         unawaited(navigateToVideoPlayer(context, metadata: metadata));
@@ -1405,20 +1500,87 @@ class _MainScreenState extends State<MainScreen>
     });
   }
 
-  Future<void> _autoStartCompanionRemoteServer() async {
-    try {
-      final settings = await SettingsService.getInstance();
-      if (pleyaFlyReceiveSupported()) {
-        if (!settings.read(SettingsService.enablePleyaFlyReceive) || !mounted) return;
-        await startPleyaFlyReceiveHost(context);
-        return;
-      }
-      if (!settings.read(SettingsService.enableCompanionRemoteServer)) return;
-      if (!mounted) return;
-      await startCompanionRemoteHost(context);
-    } catch (e) {
-      appLogger.e('CompanionRemote: Failed to auto-start server', error: e);
+  CompanionHostKeeper? _hostKeeper;
+  bool _appInForeground = true;
+
+  int _identityRefreshes = 0;
+
+  /// Set when tvOS suspended the app: its sockets may be gone on return.
+  bool _hostSuspended = false;
+
+  /// Starts the host and keeps it alive ([CompanionHostKeeper]). The start
+  /// used to run once; a failure then, with a Pleya Server account not bound
+  /// yet, left Pleya Fly dead until Pleya restarted.
+  Future<void> _autoStartCompanionRemoteServer() {
+    final keeper = _hostKeeper ??= CompanionHostKeeper(
+      wanted: _companionHostWanted,
+      isRunning: () => mounted && context.read<CompanionRemoteProvider>().isHostServerRunning,
+      start: () async {
+        if (!mounted) return false;
+        final ok = await (pleyaFlyReceiveSupported()
+            ? startPleyaFlyReceiveHost(context)
+            : startCompanionRemoteHost(context));
+        // A fresh host has fresh sockets, whatever happened before.
+        if (ok) _hostSuspended = false;
+        return ok;
+      },
+      isStale: _companionHostStale,
+      // Not stopHandoffOnlyHost: that withdraws the wish to receive a fly.
+      stop: () async {
+        if (!mounted) return;
+        final companionRemote = context.read<CompanionRemoteProvider>();
+        // The state may have changed while the addresses were read.
+        if (!companionRemote.isHost || companionRemote.hostHasClient || companionRemote.outgoingFlyActive) return;
+        await companionRemote.stopHostServer();
+      },
+      refresh: _refreshCompanionIdentities,
+    );
+    return keeper.ensure();
+  }
+
+  Future<bool> _companionHostWanted() async {
+    if (!mounted || _isOffline) return false;
+    final companionRemote = context.read<CompanionRemoteProvider>();
+    // A client session (a fly to another device) holds the peer service; the
+    // host comes back when it ends.
+    if (companionRemote.isInSession && !companionRemote.isHost) return false;
+    if (companionRemote.outgoingFlyActive) return false;
+    final settings = await SettingsService.getInstance();
+    if (pleyaFlyReceiveSupported()) {
+      return _appInForeground && settings.read(SettingsService.enablePleyaFlyReceive);
     }
+    return settings.read(SettingsService.enableCompanionRemoteServer);
+  }
+
+  Future<bool> _companionHostStale() async {
+    if (!mounted) return false;
+    final companionRemote = context.read<CompanionRemoteProvider>();
+    // Only once the app is back in front: a check that runs before tvOS
+    // freezes the app must not spend the flag meant for the return.
+    // Not on a phone: its host stops on pause and starts fresh on resume.
+    if (!pleyaFlyReceiveSupported() && _hostSuspended && _appInForeground) {
+      _hostSuspended = false;
+      if (!companionRemote.hostHasClient) return true;
+    }
+    return companionRemote.hostAddressesChanged();
+  }
+
+  /// A host that started while a Pleya Server account was not bound yet
+  /// announces only the other accounts. Build the identities again until none
+  /// is missing; a change restarts the host under them.
+  Future<void> _refreshCompanionIdentities() async {
+    if (!mounted) return;
+    final companionRemote = context.read<CompanionRemoteProvider>();
+    if (!companionRemote.hostIdentitiesIncomplete) {
+      _identityRefreshes = 0;
+      return;
+    }
+    if (companionRemote.hostHasClient || companionRemote.outgoingFlyActive) return;
+    // Every check for the first minutes, then every quarter of an hour: an
+    // account that will not come back (a revoked sign-in) must not fill the log.
+    final n = _identityRefreshes++;
+    if (n >= 5 && n % 15 != 0) return;
+    await ensureCompanionRemoteCrypto(context, forHostUpkeep: true);
   }
 
   @override
@@ -1429,6 +1591,7 @@ class _MainScreenState extends State<MainScreen>
       AutomationNavigationHooks.instance.unregisterSelectTab(_selectTab);
     }
     WidgetsBinding.instance.removeObserver(this);
+    ProfileSwitchScreen.gateOpen.removeListener(_onProfileGateChanged);
     _profileRouteObserver?.unsubscribe(this);
     if (PlatformDetector.isDesktopOS()) {
       windowManager.removeListener(this);
@@ -1452,6 +1615,7 @@ class _MainScreenState extends State<MainScreen>
     _tvNavNodes.dispose();
     _setTvosMenuPassthrough(false);
 
+    _hostKeeper?.dispose();
     // Clean up companion remote callbacks
     if (_companionRemoteSetup) {
       final receiver = CompanionRemoteReceiver.instance;
@@ -1477,13 +1641,20 @@ class _MainScreenState extends State<MainScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _appInForeground = true;
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.detached) {
+      _appInForeground = false;
+      _hostSuspended = true;
+    }
     if (_companionRemoteSetup) unawaited(_followLifecycleWithPleyaFlyHost(state));
-    if (state == AppLifecycleState.resumed && !_isOffline && !_isShowingProfileSelection) {
+    // A phone's resume already went through the keeper, just above.
+    if (state == AppLifecycleState.resumed && !pleyaFlyReceiveSupported()) unawaited(_hostKeeper?.ensure());
+    if (state == AppLifecycleState.resumed && !_isBehindProfileChoice) {
       // Only show profile selection on resume for mobile platforms.
       // On desktop, "resumed" fires on every window focus gain (alt-tab, click),
       // which is too frequent — the initial prompt on startup is sufficient.
-      if (Platform.isAndroid || Platform.isIOS) {
-        _showProfileSelectionOnResume();
+      if (MainScreen.debugAskProfileOnResume ?? (Platform.isAndroid || Platform.isIOS)) {
+        unawaited(_showProfileSelectionOnResume());
       }
     }
   }
@@ -1499,8 +1670,13 @@ class _MainScreenState extends State<MainScreen>
         state,
         receiveSupported: pleyaFlyReceiveSupported(),
         enabled: settings.read(SettingsService.enablePleyaFlyReceive),
+        // Through the keeper where it exists: two starts at once would make
+        // the second report a failure while the host comes up.
         start: () async {
-          if (!_isOffline && mounted) await startPleyaFlyReceiveHost(context);
+          if (_isOffline || !mounted) return;
+          final keeper = _hostKeeper;
+          if (keeper != null) return keeper.ensure();
+          await startPleyaFlyReceiveHost(context);
         },
         stop: companionRemote.stopHandoffOnlyHost,
       );
@@ -1510,22 +1686,18 @@ class _MainScreenState extends State<MainScreen>
   }
 
   Future<void> _showProfileSelectionOnResume() async {
-    final settingsService = await SettingsService.getInstance();
-    if (!settingsService.read(SettingsService.requireProfileSelectionOnOpen)) return;
-    if (!mounted) return;
-
-    final activeProfile = context.read<ActiveProfileProvider>();
-    if (!activeProfile.hasMultipleProfiles) return;
-
+    // Before the first await, so a second resume or a link does not slip in
+    // while the setting is read.
     _isShowingProfileSelection = true;
-    _setTvosMenuPassthrough(false);
-    await Navigator.of(
-      context,
-      rootNavigator: true,
-    ).push(MaterialPageRoute(builder: (context) => const ProfileSwitchScreen(requireSelection: true)));
-    if (!mounted) return;
-    _isShowingProfileSelection = false;
-    _updateTvosMenuPassthrough();
+    try {
+      final settingsService = await SettingsService.getInstance();
+      if (!mounted || !settingsService.read(SettingsService.requireProfileSelectionOnOpen)) return;
+      if (!context.read<ActiveProfileProvider>().hasMultipleProfiles) return;
+      await _askForProfile();
+    } finally {
+      _isShowingProfileSelection = false;
+      _offerPendingShelfLink();
+    }
   }
 
   /// IndexedStack that disables tickers for offscreen children to prevent
@@ -1639,6 +1811,8 @@ class _MainScreenState extends State<MainScreen>
           // screen's auto-select-the-first-library behaviour. Desktop and TV
           // keep `LibrariesScreen` unchanged, same split DEC-092 made for TV.
           NavigationTabId.libraries when _isPhone => MobileLibrariesScreen(
+            key: _mobileLibrariesKey,
+            onLibrarySelected: _handleLibrariesScreenSelected,
             onBack: () => _selectTab(NavigationTabId.myPleya),
             onOpenSearch: _openSearch,
             onOpenWatchlist: () => _selectTab(NavigationTabId.watchlist),
@@ -1999,6 +2173,7 @@ class _MainScreenState extends State<MainScreen>
     if (_isOverlaySheetOpen == open) return;
     _isOverlaySheetOpen = open;
     _updateTvosMenuPassthrough();
+    if (!open) WidgetsBinding.instance.addPostFrameCallback((_) => _offerPendingAndroidUpdate());
   }
 
   double _sideNavigationWidth(BuildContext context, {required bool alwaysExpanded}) {
@@ -2012,7 +2187,7 @@ class _MainScreenState extends State<MainScreen>
     final tabs = _getVisibleTabs(_isOffline);
     return shouldPassTvosMenuToSystem(
       isAppleTV: PlatformDetector.isAppleTV(),
-      isShowingProfileSelection: _isShowingProfileSelection,
+      isShowingProfileSelection: _isBehindProfileChoice,
       isOverlaySheetOpen: _isOverlaySheetOpen,
       isRouteCurrent: ModalRoute.of(context)?.isCurrent == true,
       // Inside a sweep's settle window ring and page can differ, so Menu stays
@@ -2053,6 +2228,7 @@ class _MainScreenState extends State<MainScreen>
     if (!mounted) return;
     _isShowingProfileSelection = false;
     _updateTvosMenuPassthrough();
+    _offerPendingShelfLink();
   }
 
   /// A-24c: the profile chip opens the account menu (Wissel profiel,
@@ -2086,11 +2262,13 @@ class _MainScreenState extends State<MainScreen>
     }
     _isShowingProfileSelection = false;
     _updateTvosMenuPassthrough();
+    _offerPendingShelfLink();
     _focusTvProfileChip();
   }
 
   /// Puts the remote back on the avatar once the route above has gone.
   void _focusTvProfileChip() {
+    if (_isBehindProfileChoice) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final node = _tvNavNodes.get(tvNavProfileFocusKey);
@@ -2265,6 +2443,7 @@ class _MainScreenState extends State<MainScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _suppressBackAfterPop = false;
+        _offerPendingAndroidUpdate();
       });
     });
 
@@ -2695,6 +2874,23 @@ class _MainScreenState extends State<MainScreen>
       return;
     }
     _selectTab(NavigationTabId.libraries);
+    // The phone's libraries tab is the picker landing, which opens the library
+    // the way a tap on its card does. Without this branch the choice from the
+    // quick picker reached nobody there (issue #112).
+    if (_isPhone) {
+      if (_mobileLibrariesKey.currentState case final LibraryLoadable loadable) {
+        loadable.loadLibraryByKey(libraryGlobalKey);
+        return;
+      }
+      // First time the tab is in the stack: its state exists after this frame.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (_mobileLibrariesKey.currentState case final LibraryLoadable loadable) {
+          loadable.loadLibraryByKey(libraryGlobalKey);
+        }
+      });
+      return;
+    }
     // Tell LibrariesScreen to load this library after tab switch
     if (_librariesKey.currentState case final LibraryLoadable loadable) {
       loadable.loadLibraryByKey(libraryGlobalKey);
@@ -2781,7 +2977,7 @@ class _MainScreenState extends State<MainScreen>
                     .where((library) => !hiddenKeys.contains(library.globalKey))
                     .toList();
                 final emptyMessage = allLibraries.isEmpty
-                    ? t.libraries.noLibrariesFound
+                    ? librariesProvider.errorMessage ?? t.libraries.noLibrariesFound
                     : t.libraries.allLibrariesHidden;
 
                 return LibraryQuickPickerSheet(

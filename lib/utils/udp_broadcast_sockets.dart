@@ -19,14 +19,18 @@ class UdpBroadcastSocketSet {
     }
   }
 
-  void send(List<int> data, InternetAddress address, int port) {
+  /// Sends on every socket; returns how many took the packet. A socket that
+  /// died (tvOS sleep) does not throw, it writes 0 bytes.
+  int send(List<int> data, InternetAddress address, int port) {
+    var sent = 0;
     for (final socket in _sockets) {
       try {
-        socket.send(data, address, port);
+        if (socket.send(data, address, port) > 0) sent++;
       } catch (e, st) {
         appLogger.w('UDP broadcast send failed from ${socket.address.address}', error: e, stackTrace: st);
       }
     }
+    return sent;
   }
 
   Future<void> close() async {
@@ -80,7 +84,12 @@ extension DatagramSocketListen on RawDatagramSocket {
 class UdpBroadcastSockets {
   UdpBroadcastSockets._();
 
-  static final InternetAddress limitedBroadcastAddress = InternetAddress('255.255.255.255');
+  static final InternetAddress _broadcast = InternetAddress('255.255.255.255');
+
+  /// Keeps the announcements and the search of a test off the network it runs in.
+  static bool loopbackOnlyForTest = false;
+
+  static InternetAddress get limitedBroadcastAddress => loopbackOnlyForTest ? InternetAddress.loopbackIPv4 : _broadcast;
 
   static Future<UdpBroadcastSocketSet> bind({int port = 0}) async {
     final sockets = <RawDatagramSocket>[];
@@ -104,6 +113,7 @@ class UdpBroadcastSockets {
         includeLoopback: false,
         type: InternetAddressType.IPv4,
       );
+      if (loopbackOnlyForTest) return [InternetAddress.loopbackIPv4];
       final addresses = <InternetAddress>[];
       final seen = <String>{};
       for (final interface in interfaces) {

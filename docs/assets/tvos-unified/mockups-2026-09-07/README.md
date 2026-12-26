@@ -2,7 +2,7 @@
 
 **Status: APPROVED, 7 september 2026.** Het manifest met de hashes en wat de goedkeuring
 precies dekt staat in [`docs/tvos-redesign-34-36-approved.md`](../../tvos-redesign-34-36-approved.md),
-het besluit eronder is [DEC-108](../../DECISIONS.md#dec-108).
+het besluit eronder is [DEC-108](../../../DECISIONS.md#dec-108).
 
 Eén uitzondering: `35-aanvragen-c2.png` is **niet** goedgekeurd. Die was de andere kant van
 de keuze bij Alle aanvragen en blijft staan als vastlegging van de afweging, zoals mockup 26

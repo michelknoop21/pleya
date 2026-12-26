@@ -223,13 +223,20 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('✓ takes the restart button away, and the focus stays on ✓', (tester) async {
+  testWidgets('marking as watched in Meer takes the restart button away, and the focus stays on ⋮', (tester) async {
     final client = LoadingClient(item: loadingMovie(const []).copyWith(viewOffsetMs: 1000));
     await pumpDetail(tester, client);
-    for (var i = 0; i < 6 && detailFocus != 'detail_watched'; i++) {
+    expect(find.byIcon(Symbols.replay_rounded), findsOneWidget);
+    for (var i = 0; i < 6 && detailFocus != 'detail_more'; i++) {
       await pressKey(tester, LogicalKeyboardKey.arrowRight);
     }
-    expect(detailFocus, 'detail_watched');
+    expect(detailFocus, 'detail_more');
+    await pressKey(tester, LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 12 && detailFocus != 'action_row_watch'; i++) {
+      await pressKey(tester, LogicalKeyboardKey.arrowDown);
+    }
+    expect(detailFocus, 'action_row_watch');
     client.watched = true;
 
     await pressKey(tester, LogicalKeyboardKey.enter);
@@ -237,6 +244,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byIcon(Symbols.replay_rounded), findsNothing);
-    expect(detailFocus, 'detail_watched');
+    expect(detailFocus, 'detail_more');
   });
 }

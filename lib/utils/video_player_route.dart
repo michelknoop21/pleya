@@ -30,11 +30,18 @@ class _VideoPlayerRoute extends PageRouteBuilder<bool> {
 
 Route<dynamic>? _playerRoute;
 
+/// What a widget test shows on the player route instead of the real player,
+/// which would start mpv. Lets a test stay in the player and come back.
+@visibleForTesting
+WidgetBuilder? debugVideoPlayerStandIn;
+
 /// The route every built-in player is pushed as. It is registered here, so
 /// [activePlayerRoute] knows it, and [onPlayerRoute] gets the future that
 /// completes when the route is disposed.
 Route<bool> createVideoPlayerRoute({required WidgetBuilder builder, void Function(Future<void> gone)? onPlayerRoute}) {
-  final route = _VideoPlayerRoute(pageBuilder: (context, animation, secondaryAnimation) => builder(context));
+  final route = _VideoPlayerRoute(
+    pageBuilder: (context, animation, secondaryAnimation) => (debugVideoPlayerStandIn ?? builder)(context),
+  );
   _playerRoute = route;
   onPlayerRoute?.call(route.disposed);
   return route;
@@ -65,6 +72,10 @@ Route<dynamic>? get activePlayerRoute {
 /// does win over the number when the stream is fetched, so two starts with
 /// one number and different source ids count as one start here.
 ///
+/// `intent` keeps a start that names its own place (from the beginning, a
+/// handoff) apart from one that resumes: those are two requests, and the
+/// first must not swallow the second while its server is silent.
+///
 /// The quality is left out as well. A plain start passes none and the version
 /// menu always passes one, so keying on it let both through; the mounted
 /// player refuses a second start of the same version whatever its quality, so
@@ -72,15 +83,15 @@ Route<dynamic>? get activePlayerRoute {
 class VideoPlayerNavigationInFlightGuard {
   final Set<String> _keys = <String>{};
 
-  bool tryStart(MediaItem metadata, {required int? mediaIndex, required bool isOffline}) {
-    return _keys.add(_keyFor(metadata, mediaIndex: mediaIndex, isOffline: isOffline));
+  bool tryStart(MediaItem metadata, {required int? mediaIndex, required bool isOffline, String intent = 'resume'}) {
+    return _keys.add(_keyFor(metadata, mediaIndex: mediaIndex, isOffline: isOffline, intent: intent));
   }
 
-  void finish(MediaItem metadata, {required int? mediaIndex, required bool isOffline}) {
-    _keys.remove(_keyFor(metadata, mediaIndex: mediaIndex, isOffline: isOffline));
+  void finish(MediaItem metadata, {required int? mediaIndex, required bool isOffline, String intent = 'resume'}) {
+    _keys.remove(_keyFor(metadata, mediaIndex: mediaIndex, isOffline: isOffline, intent: intent));
   }
 
-  String _keyFor(MediaItem metadata, {required int? mediaIndex, required bool isOffline}) {
-    return [metadata.globalKey, mediaIndex ?? 'saved', isOffline].join('|');
+  String _keyFor(MediaItem metadata, {required int? mediaIndex, required bool isOffline, required String intent}) {
+    return [metadata.globalKey, mediaIndex ?? 'saved', isOffline, intent].join('|');
   }
 }

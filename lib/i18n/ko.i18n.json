@@ -10,6 +10,15 @@
     "authenticationTimeout": "로그인이 완료되지 않았습니다. 다시 시도해 주세요.",
     "usingJellyfinInstead": "Jellyfin 서버를 사용하시나요? Jellyfin에 연결하기",
     "scanQRToSignIn": "QR 코드를 스캔하여 로그인",
+    "plexLinkInstructions": "또는 ${url}에서 이 코드를 입력하세요:",
+    "preparingCode": "코드를 가져오는 중…",
+    "checkingAccount": "계정 확인 중…",
+    "signingIn": "로그인 중…",
+    "confirmAccountTitle": "${name}(으)로 로그인할까요?",
+    "confirmAccountHint": "모르는 계정인가요? 다른 계정을 선택하세요.",
+    "confirmAccountContinue": "계속",
+    "otherAccount": "다른 계정",
+    "accountCheckFailed": "계정을 확인할 수 없어 로그인하지 않았습니다. 다시 시도하세요.",
     "waitingForAuth": "인증 대기 중...\n브라우저에서 로그인하세요.",
     "useBrowser": "브라우저 사용",
     "or": "또는",
@@ -373,6 +382,14 @@
     "optimizedForStreaming": "스트리밍 최적화",
     "has64bitOffsets": "64비트 오프셋"
   },
+  "detailActions": {
+    "watchlist": "목록",
+    "trailer": "예고편",
+    "watched": "시청함",
+    "download": "다운로드",
+    "more": "더보기",
+    "timeLeft": "${time} 남음"
+  },
   "mediaMenu": {
     "watch": "시청",
     "manage": "관리",
@@ -460,6 +477,18 @@
     "unmuteButton": "음소거 해제",
     "settingsButton": "재생 설정",
     "tracksButton": "오디오 및 자막",
+    "tracksPanel": {
+      "button": "오디오, 자막 및 화질",
+      "size": "크기",
+      "sizeExtraSmall": "아주 작게",
+      "sizeSmall": "작게",
+      "sizeMedium": "보통",
+      "sizeLarge": "크게",
+      "sizeExtraLarge": "아주 크게",
+      "delay": "지연",
+      "originalOnly": "이 소스는 원본 화질로만 재생됩니다",
+      "loading": "트랙 불러오는 중"
+    },
     "chaptersButton": "챕터",
     "versionsButton": "동영상 버전",
     "versionQualityButton": "버전 및 화질",
@@ -713,6 +742,12 @@
     "failedToRate": "평점을 업데이트하지 못했습니다"
   },
   "notices": {
+    "serverSilentTitle": "서버가 아직 응답하지 않습니다",
+    "serverSilentWaitingTitle": "서버 응답을 기다리는 중",
+    "serverSilentFromStartBody": "선택한 서버가 아직 응답하지 않습니다. '지금 재생'을 선택하면 Pleya가 다른 서버를 사용할 수 있습니다.",
+    "serverSilentBody": "마지막으로 본 위치를 아직 확인하지 못했습니다. '지금 재생'을 선택하면 다른 기기의 더 최근 시청 위치를 잃을 수 있습니다.",
+    "serverSilentKeepWaiting": "계속 기다리기",
+    "serverSilentPlayNow": "지금 재생",
     "playbackFileUnavailableTitle": "파일을 사용할 수 없음",
     "playbackFileUnavailableBody": "서버가 동영상 파일에 접근할 수 없습니다. 파일이 있는 드라이브나 폴더가 여전히 연결되어 있는지 확인하세요."
   },
@@ -1178,8 +1213,8 @@
     "playbackSpeed": "재생 속도",
     "zoom": "확대/축소",
     "sleepTimer": "취침 타이머",
-    "audioSync": "오디오 동기화",
-    "subtitleSync": "자막 동기화",
+    "audioSync": "오디오 지연",
+    "subtitleSync": "자막 지연",
     "hdr": "HDR",
     "audioOutput": "오디오 출력",
     "performanceOverlay": "성능 오버레이",
@@ -1342,6 +1377,7 @@
     "connectedAs": "@${username}(으)로 연결됨",
     "disconnectConfirm": "Trakt 계정 연결을 끊으시겠습니까?",
     "disconnectConfirmBody": "Pleya가 Trakt로 이벤트 전송을 중지합니다. 언제든 다시 연결할 수 있습니다.",
+    "disconnectUnconfirmed": "Pleya에서는 연결을 해제했지만 Trakt가 확인하지 않았습니다. 필요하면 Trakt 설정에서 Pleya를 제거하세요.",
     "scrobble": "실시간 스크로블",
     "scrobbleDescription": "재생 중 재생, 일시정지, 정지 이벤트를 Trakt로 전송합니다.",
     "watchedSync": "시청 상태 동기화",
@@ -1407,7 +1443,7 @@
     "signInFailed": "로그인 실패",
     "quickConnectFailed": "Quick Connect 실패",
     "addPlexTitle": "Plex로 로그인",
-    "pinExpired": "로그인 전에 PIN이 만료되었습니다. 다시 시도하세요.",
+    "pinExpired": "로그인 전에 코드가 만료되었습니다. 다시 시도하세요.",
     "duplicatePlexAccount": "이미 Plex에 로그인되어 있습니다. 계정을 전환하려면 로그아웃하세요.",
     "failedToRegisterAccount": "계정 등록 실패",
     "enterJellyfinUrlError": "Jellyfin 서버 URL을 입력하세요",
@@ -1489,6 +1525,7 @@
     "noneReachableTitle": "현재 연결할 수 있는 소스가 없습니다.",
     "reauthRequiredTitle": "이 콘텐츠를 보려면 다시 로그인하세요.",
     "manageServers": "서버 관리",
+    "source": "소스",
     "sourceLabel": "소스: ${source}",
     "change": "변경",
     "playbackFailedTitle": "이 소스를 재생할 수 없습니다.",
@@ -1662,5 +1699,13 @@
     "controls": "조작",
     "diagnostics": "진단",
     "activeProfile": "현재 프로필"
+  },
+  "seerr": {
+    "blocklisted": "차단됨"
+  },
+  "assistant": {
+    "ends": {
+      "checkLimit": "모두 확인하기 전에 검사가 한도에 도달했습니다. 라이브러리의 더 작은 범위를 지정해 질문하세요."
+    }
   }
 }

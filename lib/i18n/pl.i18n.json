@@ -10,6 +10,15 @@
     "authenticationTimeout": "Logowanie nie zostało ukończone. Spróbuj ponownie.",
     "usingJellyfinInstead": "Używasz serwera Jellyfin? Połącz się z Jellyfin",
     "scanQRToSignIn": "Zeskanuj ten kod QR, aby się zalogować",
+    "plexLinkInstructions": "Lub wejdź na ${url} i wpisz ten kod:",
+    "preparingCode": "Pobieranie kodu…",
+    "checkingAccount": "Sprawdzanie konta…",
+    "signingIn": "Logowanie…",
+    "confirmAccountTitle": "Zalogować się jako ${name}?",
+    "confirmAccountHint": "Nie znasz tego konta? Wybierz Inne konto.",
+    "confirmAccountContinue": "Kontynuuj",
+    "otherAccount": "Inne konto",
+    "accountCheckFailed": "Nie udało się sprawdzić konta. Nie zalogowano. Spróbuj ponownie.",
     "waitingForAuth": "Oczekiwanie na uwierzytelnienie...\nZaloguj się w przeglądarce.",
     "useBrowser": "Użyj przeglądarki",
     "or": "lub",
@@ -373,6 +382,14 @@
     "optimizedForStreaming": "Zoptymalizowane do strumieniowania",
     "has64bitOffsets": "64-bitowe offsety"
   },
+  "detailActions": {
+    "watchlist": "Lista",
+    "trailer": "Zwiastun",
+    "watched": "Obejrzane",
+    "download": "Pobierz",
+    "more": "Więcej",
+    "timeLeft": "zostało ${time}"
+  },
   "mediaMenu": {
     "watch": "Oglądaj",
     "manage": "Zarządzaj",
@@ -460,6 +477,18 @@
     "unmuteButton": "Wyłącz wyciszenie",
     "settingsButton": "Ustawienia odtwarzania",
     "tracksButton": "Audio i napisy",
+    "tracksPanel": {
+      "button": "Audio, napisy i jakość",
+      "size": "Rozmiar",
+      "sizeExtraSmall": "Bardzo mały",
+      "sizeSmall": "Mały",
+      "sizeMedium": "Średni",
+      "sizeLarge": "Duży",
+      "sizeExtraLarge": "Bardzo duży",
+      "delay": "Opóźnienie",
+      "originalOnly": "To źródło odtwarza tylko w oryginalnej jakości",
+      "loading": "Wczytywanie ścieżek"
+    },
     "chaptersButton": "Rozdziały",
     "versionsButton": "Wersje wideo",
     "versionQualityButton": "Wersja i jakość",
@@ -713,6 +742,12 @@
     "failedToRate": "Nie udało się zaktualizować oceny"
   },
   "notices": {
+    "serverSilentTitle": "Serwer jeszcze nie odpowiada",
+    "serverSilentWaitingTitle": "Oczekiwanie na serwer",
+    "serverSilentFromStartBody": "Wybrany serwer jeszcze nie odpowiada. Po wybraniu Odtwórz teraz Pleya może użyć innego serwera.",
+    "serverSilentBody": "Pleya jeszcze nie wie, gdzie skończono oglądanie. Po wybraniu Odtwórz teraz możesz stracić nowszą pozycję z innego urządzenia.",
+    "serverSilentKeepWaiting": "Czekaj dalej",
+    "serverSilentPlayNow": "Odtwórz teraz",
     "playbackFileUnavailableTitle": "Plik niedostępny",
     "playbackFileUnavailableBody": "Serwer nie może uzyskać dostępu do pliku wideo. Sprawdź, czy dysk lub folder, w którym się znajduje, jest nadal podłączony."
   },
@@ -1178,8 +1213,8 @@
     "playbackSpeed": "Prędkość odtwarzania",
     "zoom": "Zoom",
     "sleepTimer": "Wyłącznik czasowy",
-    "audioSync": "Synchronizacja audio",
-    "subtitleSync": "Synchronizacja napisów",
+    "audioSync": "Opóźnienie audio",
+    "subtitleSync": "Opóźnienie napisów",
     "hdr": "HDR",
     "audioOutput": "Wyjście audio",
     "performanceOverlay": "Nakładka wydajności",
@@ -1342,6 +1377,7 @@
     "connectedAs": "Połączono jako @${username}",
     "disconnectConfirm": "Rozłączyć konto Trakt?",
     "disconnectConfirmBody": "Pleya przestanie wysyłać zdarzenia do Trakt. Możesz połączyć ponownie w dowolnym momencie.",
+    "disconnectUnconfirmed": "Rozłączono w Pleya, ale Trakt tego nie potwierdził. W razie potrzeby usuń Pleya w ustawieniach Trakt.",
     "scrobble": "Scrobbling w czasie rzeczywistym",
     "scrobbleDescription": "Wysyłaj zdarzenia odtwarzania, pauzy i zatrzymania do Trakt podczas odtwarzania.",
     "watchedSync": "Synchronizuj status obejrzane",
@@ -1407,7 +1443,7 @@
     "signInFailed": "Logowanie nie powiodło się",
     "quickConnectFailed": "Quick Connect nie powiodło się",
     "addPlexTitle": "Zaloguj się przez Plex",
-    "pinExpired": "PIN wygasł przed zalogowaniem. Spróbuj ponownie.",
+    "pinExpired": "Kod wygasł przed zalogowaniem. Spróbuj ponownie.",
     "duplicatePlexAccount": "Już zalogowano do Plex. Wyloguj się, aby zmienić konto.",
     "failedToRegisterAccount": "Nie udało się zarejestrować konta",
     "enterJellyfinUrlError": "Podaj URL serwera Jellyfin",
@@ -1489,6 +1525,7 @@
     "noneReachableTitle": "Żadne źródło nie jest teraz osiągalne.",
     "reauthRequiredTitle": "Zaloguj się ponownie, aby otworzyć ten tytuł.",
     "manageServers": "Zarządzaj serwerami",
+    "source": "Źródło",
     "sourceLabel": "Źródło: ${source}",
     "change": "Zmień",
     "playbackFailedTitle": "Nie udało się odtworzyć tego źródła.",
@@ -1662,5 +1699,13 @@
     "controls": "Sterowanie",
     "diagnostics": "Diagnostyka",
     "activeProfile": "Aktywny profil"
+  },
+  "seerr": {
+    "blocklisted": "Zablokowane"
+  },
+  "assistant": {
+    "ends": {
+      "checkLimit": "Sprawdzanie osiągnęło limit, zanim objęło wszystko. Zapytaj o mniejszą część biblioteki."
+    }
   }
 }

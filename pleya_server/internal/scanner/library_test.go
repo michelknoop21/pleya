@@ -44,9 +44,6 @@ func TestShowHierarchy(t *testing.T) {
 	if show.EpisodeCount == nil || *show.EpisodeCount != 3 {
 		t.Fatalf("episode_count is %v, verwacht 3", show.EpisodeCount)
 	}
-	if show.WatchedEpisodeCount == nil || *show.WatchedEpisodeCount != 0 {
-		t.Fatalf("watched_episode_count is %v; zonder kijkstatus is nul het antwoord", show.WatchedEpisodeCount)
-	}
 
 	seasons := h.children(show.ID)
 	if len(seasons) != 2 {

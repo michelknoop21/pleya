@@ -1,0 +1,33 @@
+{{status}}
+<div class="hdr"><div class="ib soft" style="margin-right:6px">{{icon:back}}</div><span class="title" style="font-size:24px">Kijklijst</span><span class="hc">14 titels</span><span class="sp"></span>
+  <div class="pill line">{{icon:sort}} Recent</div></div>
+<div class="scroll">
+  <div class="pills" style="margin-top:6px"><span class="pill on">Alles</span><span class="pill">Films</span><span class="pill">Series</span><span class="pill">Niet gezien</span></div>
+  <div class="wl">
+    <div class="wr"><div class="pt">{{art:Zoutwater|205}}</div><div class="b"><div class="t">Zoutwater</div><div class="m">Serie · 2026 · 2 seizoenen</div><div class="st a">Nieuw seizoen sinds 12 dec</div><div class="src">Pleya Server · Thuis</div></div><div class="pl">{{icon:play}}</div></div>
+    <div class="wr"><div class="pt">{{art:De Lange Nacht|255}}<div class="prog"><i style="width:24%"></i></div></div><div class="b"><div class="t">De Lange Nacht</div><div class="m">Film · 2025 · 2 u 14 min</div><div class="st">Nog 1 u 41 min</div><div class="src">Pleya Server · Thuis · 2 bronnen</div></div><div class="pl">{{icon:play}}</div></div>
+    <div class="wr"><div class="pt">{{art:Noorderlicht|190}}</div><div class="b"><div class="t">Noorderlicht</div><div class="m">Film · 2026 · 1 u 52 min</div><div class="st">Nog niet gezien</div><div class="src">Pleya Server · Thuis</div></div><div class="pl">{{icon:play}}</div></div>
+    <div class="wr"><div class="pt off">{{art:Winterhaven|215}}</div><div class="b"><div class="t">Winterhaven</div><div class="m">Film · 2026 · 1 u 47 min</div><div class="st w">Nog niet in je bibliotheek · aangevraagd</div><div class="src">Aanvraag loopt sinds 15 dec</div></div></div>
+    <div class="wr"><div class="pt">{{art:Kustlijn|160}}<div class="prog"><i style="width:75%"></i></div></div><div class="b"><div class="t">Kustlijn</div><div class="m">Serie · 2024 · 1 seizoen</div><div class="st">S1 · A6 · nog 2 afleveringen</div><div class="src">Jellyfin · Schuur</div></div><div class="pl">{{icon:play}}</div></div>
+    <div class="wr"><div class="pt">{{art:Vuurtoren|35}}<div class="seen">{{icon:check}}</div></div><div class="b"><div class="t">Vuurtoren</div><div class="m">Film · 2023 · 1 u 38 min</div><div class="st">Gezien op 2 dec</div><div class="src">Plex · Zolder</div></div><div class="pl">{{icon:play}}</div></div>
+  </div>
+</div>
+{{tabbar:Mijn Pleya}}
+<style>
+.hc { font-size: 13px; color: var(--ink-3); margin-left: 4px; padding-top: 6px; white-space: nowrap; }
+.wl { padding: 0 16px; margin-top: 8px; }
+.wr { height: 100px; display: flex; align-items: center; gap: 14px; border-bottom: 1px solid var(--hair); }
+.wr:last-child { border: 0; }
+.pt { width: 56px; height: 84px; border-radius: 7px; overflow: hidden; position: relative; flex: none; }
+.pt .pht { display: none; } .pt.off { opacity: .45; }
+.pt .prog { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255,255,255,.28); z-index: 2; }
+.pt .prog i { display: block; height: 100%; background: var(--accent); }
+.pt .seen { position: absolute; right: 4px; top: 4px; z-index: 2; width: 16px; height: 16px; border-radius: 999px; background: #fff; color: #141414; display: grid; place-items: center; font-size: 11px; }
+.wr .b { flex: 1; min-width: 0; }
+.wr .t { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wr .m { font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
+.wr .st { font-size: 13px; color: var(--ink); margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wr .st.a, .wr .st.w { color: var(--amber); }
+.wr .src { font-size: 12px; color: var(--ink-3); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl { width: 44px; height: 44px; border-radius: 999px; background: var(--fill-2); display: grid; place-items: center; font-size: 20px; flex: none; }
+</style>

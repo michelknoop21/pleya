@@ -10,6 +10,10 @@ reduces logging, test evidence, review evidence or technical justification. Wher
 findings format is required elsewhere in this document, that format takes precedence over this
 section's shape.
 
+When something in the repository surprises you (an instruction that does not match the code, a
+script that behaves differently from its description, a register that lags behind what is built),
+say so in the report: it shows where the project confuses the next agent.
+
 ## Work proportional to risk
 
 - For small, bounded tasks, explicitly skip extensive skill workflows: no mandatory brainstorming document, separate implementation plan or implementation subagents. The pre-merge review below still applies, always from a separate reviewer seat. Inspect the relevant code and tests, implement, verify and report briefly. This is the user's approved repo workflow.
@@ -50,6 +54,7 @@ A change that does not wait for a bundle gets the same review on its own. A docs
 - Verify every finding against the current code or documentation first; reject false positives with a one-line reason.
 - One fix agent per branch fixes every verified finding that affects correctness, explicit requirements, security or safety, data integrity or a project invariant, with a negative control for each Critical or Important. Style preferences, speculative improvements and optional minors are not mandatory and do not widen the scope.
 - After fixing, rerun the relevant tests or evidence. Then a fresh reviewer seat other than the fix agent checks all fix diffs in one pass, with capacity scaled to the risk. No separate re-review round per finding.
+- The `pleya-reviewer` subagent (`.claude/agents/pleya-reviewer.md`) is a read-only reviewer seat for any of the reviews above. It has no shell: hand it the review package or a diff file, not a branch name.
 - Merge the PRs (the required checks on `main` are green, never `--admin`), then cut one TestFlight build for the whole bundle, only for the platforms the bundle touches.
 
 **Builds and disk**
@@ -68,7 +73,8 @@ A change that does not wait for a bundle gets the same review on its own. A docs
 - Run `flutter pub get` only when dependencies are missing or changed. Run `scripts/codegen.sh` (slang + build_runner) after changes to Freezed/JSON/Drift models or translation sources, or when generated output is missing/stale. No unconditional setup or codegen on each task.
 - During development, run tests focused on changed behavior: `scripts/pleya-heavy run --label tests -- flutter test test/path/to/foo_test.dart`, optionally `--plain-name "desc"`. Expand coverage when shared impact or failures justify it.
 - Before finishing code changes, run `scripts/ci_checks.sh`, then applicable tests. The gate checks SDK pin, Dart formatting, codegen freshness (a source newer than its `.g.dart`/`.freezed.dart` fails even when it compiles), native formatting and analyzer errors, with warnings counted as failures. It does **not** run tests. CI additionally always runs the hard dart_code_linter rules and unused-code checks; run them locally with `--with-unused`.
-- Do not separately repeat checks already covered by a successful gate, including `scripts/format_native.sh --check` for native changes. Repeat successful checks only after changes or findings invalidate their evidence. Hooks and CI remain enabled; do not bypass them to avoid a repeat. `SKIP_HOOKS=1` only for commits that touch documentation only, with the reason in the message.
+- Do not separately repeat checks already covered by a successful gate, including `scripts/format_native.sh --check` for native changes. Repeat successful checks only after changes or findings invalidate their evidence. Hooks and CI remain enabled; do not bypass them to avoid a repeat. `SKIP_HOOKS=1` only for commits in which every path is Markdown or lies under `docs/` (documentation, mock sources and their images), with the reason in the message. A commit that touches anything else runs the hooks.
+- A Stop hook (`scripts/agent_stop_check.sh`, wired in `.claude/settings.json`) checks uncommitted files outside `docs/` and not Markdown that changed during this turn, before the turn ends: `git diff --check` (not on generated files such as `*.g.dart` and `*.freezed.dart`), conflict markers, `dart format` and codegen freshness (without `dart` it only reports format and codegen to Michel). Files nobody touched in this turn do not count; a file you touch is checked whole, including changes that were already in it. It sends you back at most twice, then lets the turn end and tells Michel what still fails. It checks only the project directory (`$CLAUDE_PROJECT_DIR`), not a separate worktree you `cd` into. It is a quick net, not the gate: `scripts/ci_checks.sh` still applies before a commit.
 - Documentation-only tasks require a diff, link and instruction-consistency check, not Flutter builds/tests. Do not describe unrelated code changes in the worktree as verified.
 - Relevant UI/focus/navigation/layout changes require matching Pleya Verify assertions **and visual evidence**. If the environment provably cannot run a supported target, state exactly which evidence is missing; do not claim full verification. Pure backend changes need no UI scenario. Hardware-only findings require a device run.
 - Dependency updates follow the additional evidence rings in the reference below; release gates are unchanged.
@@ -81,7 +87,7 @@ These references retain binding domain rules. Read the relevant sections before 
 | --- | --- |
 | Providers, backend mapping, profiles/connections, offline storage or playback | [Client architecture](docs/agents/architecture.md) |
 | Dependencies, SDK, generators or native formatting tooling | [Dependencies and codegen](docs/agents/dependencies.md) |
-| UI, navigation, focus or TV | [UI and TV rules](docs/agents/ui-and-tv.md); for scenario execution/writing, [Pleya Verify guide](docs/testing/pleya-verify-for-agents.md) |
+| UI, navigation, focus or TV | [UI and TV rules](docs/agents/ui-and-tv.md); for scenario execution/writing, [Pleya Verify guide](docs/testing/pleya-verify-for-agents.md) and the `/pleya-verify` skill |
 | Pleya Server or its client protocol | [Server phase rules](docs/agents/server.md), plus `pleya_server/CLAUDE.md` for work in that directory |
 | Apple builds, release/signing or brand assets | [Build and brand rules](docs/agents/build-and-brand.md) |
 | Setup or translation contribution instructions | Relevant sections of [README](README.md) / [CONTRIBUTING](CONTRIBUTING.md) |

@@ -30,21 +30,18 @@ func FromRequest(r *http.Request) Invocation {
 }
 
 func execute(ctx context.Context, parent *http.Request, dispatch http.Handler, operation Operation, args map[string]any) (*sdk.CallToolResult, error) {
-	if operation.Method != http.MethodGet {
-		return nil, errors.New("approval_required: G1 ontbreekt")
+	switch {
+	case operation.Kind == KindRead && operation.Method == http.MethodGet:
+	case operation.Kind == KindPrepare && operation.Method != http.MethodGet:
+		return prepare(ctx, parent, dispatch, operation, args)
+	case operation.Kind == KindControl && operation.Method == http.MethodPost:
+	default:
+		// Een tool zonder bekende soort voert nooit een mutatie uit.
+		return nil, errors.New("approval_required: geen uitvoerbare tool")
 	}
-	path := "/pleya/v1" + operation.Path
-	if values, ok := args["path"].(map[string]any); ok {
-		for name, value := range values {
-			segment, ok := value.(string)
-			if !ok || segment == "" || segment == "." || segment == ".." || strings.ContainsAny(segment, "/\\") {
-				return nil, errors.New("ongeldig padargument")
-			}
-			path = strings.ReplaceAll(path, "{"+name+"}", url.PathEscape(segment))
-		}
-	}
-	if strings.ContainsAny(path, "{}") {
-		return nil, errors.New("padargument ontbreekt")
+	path, err := fillPath(operation, args)
+	if err != nil {
+		return nil, err
 	}
 	query := url.Values{}
 	if values, ok := args["query"].(map[string]any); ok {
@@ -59,17 +56,61 @@ func execute(ctx context.Context, parent *http.Request, dispatch http.Handler, o
 		}
 	}
 	var body []byte
-	if value, ok := args["body"]; ok {
-		var err error
+	if value, ok := args["body"]; ok && operation.Kind == KindRead {
 		body, err = json.Marshal(value)
 		if err != nil {
 			return nil, err
 		}
 	}
+	return send(ctx, parent, dispatch, operation, operation.Method, path+"?"+query.Encode(), body, args)
+}
+
+// fillPath vult de padsegmenten in; elk segment is één veilig segment.
+func fillPath(operation Operation, args map[string]any) (string, error) {
+	path := "/pleya/v1" + operation.Path
+	if values, ok := args["path"].(map[string]any); ok {
+		for name, value := range values {
+			segment, ok := value.(string)
+			if !ok || segment == "" || segment == "." || segment == ".." || strings.ContainsAny(segment, "/\\") {
+				return "", errors.New("ongeldig padargument")
+			}
+			path = strings.ReplaceAll(path, "{"+name+"}", url.PathEscape(segment))
+		}
+	}
+	if strings.ContainsAny(path, "{}") {
+		return "", errors.New("padargument ontbreekt")
+	}
+	return path, nil
+}
+
+// prepare zet een B- of C-tool om in een voorbereide operation. De tool voert
+// zelf niets uit: hij post capability en params naar de operations-route, die
+// de preview maakt. Uitvoeren kan pas na een menselijk akkoord, met
+// executeOperation (contractvoorstel hoofdstuk 10).
+func prepare(ctx context.Context, parent *http.Request, dispatch http.Handler, operation Operation, args map[string]any) (*sdk.CallToolResult, error) {
+	if _, err := fillPath(operation, args); err != nil {
+		return nil, err
+	}
+	key, _ := args["idempotency_key"].(string)
+	params := map[string]any{}
+	for _, part := range []string{"path", "query", "body"} {
+		if value, ok := args[part]; ok && value != nil {
+			params[part] = value
+		}
+	}
+	body, err := json.Marshal(map[string]any{"capability": operation.Name, "params": params, "idempotency_key": key})
+	if err != nil {
+		return nil, err
+	}
+	// Headers van de tool horen bij de route, niet bij de operations-route.
+	return send(ctx, parent, dispatch, operation, http.MethodPost, OperationsPath, body, nil)
+}
+
+func send(ctx context.Context, parent *http.Request, dispatch http.Handler, operation Operation, method, target string, body []byte, args map[string]any) (*sdk.CallToolResult, error) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	ctx = context.WithValue(ctx, invocationKey{}, Invocation{Operation: operation})
-	request, err := http.NewRequestWithContext(ctx, operation.Method, path+"?"+query.Encode(), bytes.NewReader(body))
+	request, err := http.NewRequestWithContext(ctx, method, target, bytes.NewReader(body))
 	if err != nil {
 		return nil, err
 	}

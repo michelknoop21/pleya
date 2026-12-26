@@ -5,7 +5,7 @@ order: 11
 group: More to watch
 icon: search
 summary: Searching across every connected server, by keyboard, by voice, or by remote.
-updated: 2026-08-17
+updated: 2026-12-26
 ---
 
 # Search
@@ -31,7 +31,7 @@ that you drive with the D-pad. Nothing is lost, it is just slower.
 
 ## Recent searches
 
-Recent searches sit under the field and are reachable with a remote. **Clear history**
+Recent searches sit under the field and are reachable with a remote. **Clear**
 removes them.
 
 ## No results

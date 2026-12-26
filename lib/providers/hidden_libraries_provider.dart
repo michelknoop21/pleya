@@ -45,6 +45,13 @@ class HiddenLibrariesProvider extends ChangeNotifier with DisposableChangeNotifi
   /// Get an unmodifiable copy of hidden library keys
   Set<String> get hiddenLibraryKeys => Set.unmodifiable(_hiddenLibraryKeys);
 
+  /// The keys once they are read from storage. Before that [hiddenLibraryKeys]
+  /// is empty, which is not the same as nothing being hidden.
+  Future<Set<String>> loadedHiddenLibraryKeys() async {
+    await ensureInitialized();
+    return hiddenLibraryKeys;
+  }
+
   /// Initialize the provider by loading hidden libraries from storage
   Future<void> _initialize() async {
     if (_isInitialized) return;

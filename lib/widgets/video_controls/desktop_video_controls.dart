@@ -31,6 +31,7 @@ import '../../models/livetv_capture_buffer.dart';
 import 'film_frame_palette.dart';
 import 'helpers/apple_tv_scrub_pan.dart';
 import 'models/track_controls_state.dart';
+import 'player_corner_offset.dart';
 import 'tv_info_panel/tv_panel_types.dart';
 import 'widgets/content_strip.dart';
 import 'widgets/live_timeline_bar.dart';
@@ -155,6 +156,10 @@ class DesktopVideoControls extends StatefulWidget {
   /// or content strip) takes, reported after layout when it changes. The
   /// player lifts subtitles by it while the chrome is up (PLR-SUBS1).
   final ValueChanged<double>? onBottomChromeFractionChanged;
+  final ValueChanged<double?>? onAppleTvPromptClearanceChanged;
+  final FocusNode? stripPromptFocusNode;
+  final bool reserveTwoStripPromptLanes;
+  final bool subtitlesVisible;
 
   /// Called when a seek should be executed by the owning screen.
   final Future<void> Function(Duration position)? onSeekRequested;
@@ -207,6 +212,10 @@ class DesktopVideoControls extends StatefulWidget {
     this.onTvInfoPanelRequested,
     this.onTvInfoPanelTabRequested,
     this.onBottomChromeFractionChanged,
+    this.onAppleTvPromptClearanceChanged,
+    this.stripPromptFocusNode,
+    this.reserveTwoStripPromptLanes = false,
+    this.subtitlesVisible = true,
     this.onSeekRequested,
     this.onSeekCompleted,
   });
@@ -273,6 +282,7 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
   bool _preferQueueTabOnOpen = false;
   final GlobalKey<ContentStripState> _contentStripKey = GlobalKey<ContentStripState>();
   final GlobalKey _bottomBlockKey = GlobalKey(debugLabel: 'playerBottomBlock');
+  final GlobalKey _bottomTitleKey = GlobalKey(debugLabel: 'playerBottomTitle');
 
   // Track which button was last focused (for returning from content strip)
   FocusNode? _lastFocusedButtonNode;
@@ -282,11 +292,22 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
     return widget.chapters.isNotEmpty || hasQueueContent;
   }
 
+  /// Whether the content strip may open. Everything in it moves playback, so on
+  /// a TV it stays shut for a Watch Together guest without control.
+  bool get _canOpenStrip => _hasStripContent && (_canControl || !PlatformDetector.isTV());
+
   /// Whether the content strip has a queue to show (independent of chapters).
   bool get hasQueueContent => widget.showQueueTab && widget.onQueueItemSelected != null;
 
+  /// Whether a remote down-press may open the strip on the queue.
+  bool get canOpenQueue => hasQueueContent && _canOpenStrip;
+
   /// Open the content strip from outside this widget (remote down-press).
   void showContentStrip({bool preferQueueTab = false}) => _showContentStrip(preferQueueTab: preferQueueTab);
+
+  /// Focus back into the open strip from the prompt beside it, on the item it
+  /// was left from.
+  void returnToContentStrip() => _contentStripKey.currentState?.returnFocus();
 
   @override
   void initState() {
@@ -318,6 +339,29 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
   }
 
   @override
+  void didUpdateWidget(DesktopVideoControls oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.trackControlsState.canControl && !_canControl && PlatformDetector.isTV()) _onControlLost();
+  }
+
+  /// A Watch Together guest lost control: the transport and the timeline stop
+  /// answering and the strip may no longer be used. Move the remote off them.
+  void _onControlLost() {
+    // Read before the children rebuild: a disabled button drops its focus.
+    final onTransport = _timelineFocusNode.hasFocus || _buttonFocusNodes.any((node) => node.hasFocus);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _canControl) return;
+      if (_contentStripVisible) {
+        // Beside the strip, on the skip button or a card, focus can stay.
+        final inStrip = _contentStripKey.currentState?.hasFocus ?? false;
+        inStrip ? _onContentStripNavigateUp() : hideContentStrip();
+      } else if (onTransport) {
+        requestPlayPauseFocus();
+      }
+    });
+  }
+
+  @override
   void dispose() {
     if (_timelineScrubMode) {
       _releaseAppleTvScrubPan();
@@ -343,13 +387,39 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
   }
 
   /// Request focus on the play/pause button (called when controls shown via keyboard)
-  void requestPlayPauseFocus() {
-    _playPauseFocusNode.requestFocus();
-  }
+  void requestPlayPauseFocus() => _requestBarFocus(_playPauseFocusNode);
 
   /// Request focus on the timeline (called when controls shown via LEFT/RIGHT)
-  void requestTimelineFocus() {
-    _timelineFocusNode.requestFocus();
+  void requestTimelineFocus() => _requestBarFocus(_timelineFocusNode);
+
+  /// Focus on [wanted], or on a TV on the nearest part of the bar that takes it.
+  /// Without this a request that lands nowhere leaves focus on the player root,
+  /// which swallows every arrow while the bar is up: live TV without a buffer
+  /// has no timeline, and a Watch Together guest without control has neither a
+  /// working timeline nor a play button.
+  void _requestBarFocus(FocusNode wanted) {
+    if (!PlatformDetector.isTV() || _takesFocus(wanted)) {
+      wanted.requestFocus();
+      return;
+    }
+    final fallbacks = [_playPauseFocusNode, ..._buttonFocusNodes, ..._trackControlFocusNodes];
+    // Nothing built yet: the wanted node takes focus as soon as it is.
+    fallbacks.firstWhere(_takesFocus, orElse: () => wanted).requestFocus();
+  }
+
+  /// Built, enabled, and for the timeline: listening to the remote.
+  bool _takesFocus(FocusNode node) =>
+      (node.context?.mounted ?? false) && node.canRequestFocus && (node != _timelineFocusNode || _canControl);
+
+  /// UP from the row under the timeline. On a TV without a usable timeline it
+  /// goes straight to the prompt above it, or stays.
+  void _navigateUpFromRow() {
+    if (PlatformDetector.isTV() && !_takesFocus(_timelineFocusNode)) {
+      widget.stripPromptFocusNode?.requestFocus();
+    } else {
+      _timelineFocusNode.requestFocus();
+    }
+    widget.onFocusActivity?.call();
   }
 
   /// Get focus node for volume control
@@ -432,9 +502,14 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
   }
 
   void _showContentStrip({bool preferQueueTab = false}) {
-    if (!widget.useDpadNavigation || !_hasStripContent) return;
+    if (PlatformDetector.isTV() && _contentStripVisible && !_canOpenStrip) {
+      // Another episode emptied the open strip: nothing in it can take focus.
+      _onContentStripNavigateUp();
+      return;
+    }
+    if (!widget.useDpadNavigation || !_canOpenStrip) return;
     if (_contentStripVisible) {
-      // Already visible - focus into it
+      // Already visible - focus back into it
       _contentStripKey.currentState?.requestInitialFocus();
       return;
     }
@@ -462,11 +537,7 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final target = _lastFocusedButtonNode;
-      if (target != null && target.context != null) {
-        target.requestFocus();
-      } else {
-        _playPauseFocusNode.requestFocus();
-      }
+      _requestBarFocus(target != null && target.context != null ? target : _playPauseFocusNode);
       widget.onFocusActivity?.call();
     });
   }
@@ -496,14 +567,13 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
     }
 
     if (key == LogicalKeyboardKey.arrowUp) {
-      _timelineFocusNode.requestFocus();
-      widget.onFocusActivity?.call();
+      _navigateUpFromRow();
       return KeyEventResult.handled;
     }
 
     if (key == LogicalKeyboardKey.arrowDown) {
       if (_maybeRedirectSwipeDownToInfoPanel(event)) return KeyEventResult.handled;
-      if (widget.useDpadNavigation && _hasStripContent) {
+      if (widget.useDpadNavigation && _canOpenStrip) {
         _showContentStrip(preferQueueTab: PlatformDetector.isAppleTV());
         return KeyEventResult.handled;
       }
@@ -907,14 +977,36 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
       final total = context.size?.height ?? 0;
       final block = _bottomBlockKey.currentContext?.size?.height ?? 0;
       report(total > 0 ? block / total : 0);
+      if (PlatformDetector.isTV()) {
+        // The title can share the prompt's band horizontally; the timeline and
+        // transport stay below it. The title is in the header when subs are on.
+        final title = _bottomTitleKey.currentContext?.size?.height ?? 0;
+        widget.onAppleTvPromptClearanceChanged?.call(
+          !_contentStripVisible && block > title + 16 ? block - title - 16 : null,
+        );
+      }
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    if (!PlatformDetector.isAppleTV()) return _buildControls(context, titleAboveVideo: false);
+    return StreamBuilder<TrackSelection>(
+      stream: widget.player.streams.track,
+      initialData: widget.player.state.track,
+      builder: (context, snapshot) {
+        final subtitle = snapshot.data?.subtitle;
+        // Keep the title out of the dialogue's band when a subtitle is selected.
+        final titleAboveVideo = widget.subtitlesVisible && subtitle != null && subtitle.id != SubtitleTrack.off.id;
+        return _buildControls(context, titleAboveVideo: titleAboveVideo);
+      },
+    );
+  }
+
+  Widget _buildControls(BuildContext context, {required bool titleAboveVideo}) {
     Widget header(bool ready) {
       _reportBottomChromeFraction();
-      final showTitle = !ready || _contentStripVisible;
+      final showTitle = !ready || _contentStripVisible || titleAboveVideo;
       if (PlatformDetector.isTV() && !showTitle) return const SizedBox.shrink();
       return _buildTopBar(showTitle: showTitle);
     }
@@ -978,9 +1070,9 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
                                     ),
                                   ),
                                 ),
-                                _buildBottomControlsContent(context, hasFrame: true),
+                                _buildBottomControlsContent(context, hasFrame: true, showTitle: !titleAboveVideo),
                                 // Down arrow hint when strip content is available
-                                if (widget.useDpadNavigation && _hasStripContent)
+                                if (widget.useDpadNavigation && _canOpenStrip)
                                   const Positioned(
                                     left: 0,
                                     right: 0,
@@ -994,7 +1086,11 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
                             Container(
                               padding: EdgeInsets.only(
                                 left: tvPageInset(context),
-                                right: tvPageInset(context),
+                                right:
+                                    tvPageInset(context) +
+                                    (PlatformDetector.isTV() && widget.stripPromptFocusNode != null
+                                        ? appleTvStripPromptReserve(context, paired: widget.reserveTwoStripPromptLanes)
+                                        : 0),
                                 bottom: 8,
                                 top: 32,
                               ),
@@ -1027,7 +1123,16 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
                                     onSeekRequested: widget.onSeekRequested,
                                     onSeekCompleted: widget.onSeekCompleted,
                                     useFocusNavigation: true,
+                                    clipToViewport: PlatformDetector.isTV() && widget.stripPromptFocusNode != null,
                                     onNavigateUp: _onContentStripNavigateUp,
+                                    onNavigateRightAtEnd: PlatformDetector.isTV()
+                                        ? () {
+                                            final prompt = widget.stripPromptFocusNode;
+                                            if (prompt != null && prompt.context != null && prompt.canRequestFocus) {
+                                              prompt.requestFocus();
+                                            }
+                                          }
+                                        : null,
                                     onFocusActivity: widget.onFocusActivity,
                                   ),
                                 ],
@@ -1148,7 +1253,7 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
   /// a desktop window's 16 elsewhere.
   double _bottomInset(BuildContext context) => PlatformDetector.isTV() ? TvHig.titleSafeBottom * TvHig.of(context) : 16;
 
-  Widget _buildBottomControlsContent(BuildContext _, {required bool hasFrame}) {
+  Widget _buildBottomControlsContent(BuildContext _, {required bool hasFrame, required bool showTitle}) {
     final canInteract = _canControl && hasFrame;
     return Padding(
       // 24 is a desktop-window margin; a television pays its title-safe inset
@@ -1160,7 +1265,17 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
           : const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
       child: Column(
         children: [
-          Padding(padding: const EdgeInsets.only(bottom: 10), child: _buildTitleBlock(filmFrame: true)),
+          if (showTitle)
+            Padding(
+              key: _bottomTitleKey,
+              padding: EdgeInsets.only(
+                bottom: 10,
+                right: PlatformDetector.isTV() && widget.stripPromptFocusNode != null
+                    ? appleTvStripPromptReserve(context, paired: widget.reserveTwoStripPromptLanes)
+                    : 0,
+              ),
+              child: _buildTitleBlock(filmFrame: true),
+            ),
           // Row 1: Timeline (LiveTimelineBar for time-shifted live, VideoTimelineBar for VOD)
           if (_isLive && widget.captureBuffer != null) ...[
             LiveTimelineBar(
@@ -1406,12 +1521,9 @@ class DesktopVideoControlsState extends State<DesktopVideoControls> {
                   focusNodes: _trackControlFocusNodes,
                   onFocusChange: _onFocusChange,
                   onNavigateLeft: navigateFromTrackToVolume,
-                  onNavigateUp: () {
-                    _timelineFocusNode.requestFocus();
-                    widget.onFocusActivity?.call();
-                  },
+                  onNavigateUp: _navigateUpFromRow,
                   onNavigateDown: () {
-                    if (widget.useDpadNavigation && _hasStripContent) {
+                    if (widget.useDpadNavigation && _canOpenStrip) {
                       _showContentStrip();
                     }
                   },

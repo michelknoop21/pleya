@@ -8,6 +8,7 @@ import '../../utils/app_logger.dart';
 import '../../utils/udp_broadcast_sockets.dart';
 import 'remote_auth_context.dart';
 import 'remote_auth_service.dart';
+import 'wifi_multicast_lock.dart';
 
 /// A host discovered on the LAN via UDP broadcast.
 class DiscoveredHost {
@@ -48,10 +49,19 @@ class DiscoveredHost {
 /// Hosts broadcast authenticated beacons; clients listen and filter
 /// by matching Plex home membership.
 class LanDiscoveryService {
-  LanDiscoveryService({Future<RawDatagramSocket> Function()? listenerSocketFactory})
-    : _listenerSocketFactory = listenerSocketFactory ?? _defaultListenerSocket;
+  LanDiscoveryService({
+    Future<RawDatagramSocket> Function()? listenerSocketFactory,
+    @visibleForTesting Future<UdpBroadcastSocketSet> Function()? broadcastSocketFactory,
+    @visibleForTesting Future<RawDatagramSocket> Function()? answerSocketFactory,
+    @visibleForTesting this._multicastLock = const WifiMulticastLock(),
+  }) : _listenerSocketFactory = listenerSocketFactory ?? _defaultListenerSocket,
+       _broadcastSocketFactory = broadcastSocketFactory ?? UdpBroadcastSockets.bind,
+       _answerSocketFactory = answerSocketFactory ?? _defaultListenerSocket;
 
   final Future<RawDatagramSocket> Function() _listenerSocketFactory;
+  final Future<UdpBroadcastSocketSet> Function() _broadcastSocketFactory;
+  final Future<RawDatagramSocket> Function() _answerSocketFactory;
+  final WifiMulticastLock _multicastLock;
 
   static Future<RawDatagramSocket> _defaultListenerSocket() =>
       RawDatagramSocket.bind(InternetAddress.anyIPv4, discoveryPort, reuseAddress: true, reusePort: true);
@@ -67,6 +77,7 @@ class LanDiscoveryService {
   static bool _never() => false;
 
   // Broadcaster state (host)
+  int _broadcastGeneration = 0;
   UdpBroadcastSocketSet? _broadcastSockets;
   Timer? _broadcastTimer;
 
@@ -122,20 +133,32 @@ class LanDiscoveryService {
     required List<String> ips,
     bool answerBeacons = false,
   }) async {
-    await stopBroadcasting();
-    if (contexts.isEmpty) return;
+    final stopping = stopBroadcasting();
+    final generation = _broadcastGeneration;
+    await stopping;
+    if (generation != _broadcastGeneration || contexts.isEmpty) return;
+
+    // This is the phone's real discovery path; its outbound broadcast may
+    // be unavailable even while replies to Apple TV work.
+    if (answerBeacons) {
+      unawaited(_bindAnswerSocket(contexts, deviceName, platform, wsPort, ips));
+    }
 
     try {
-      _broadcastSockets = await UdpBroadcastSockets.bind();
-      if (_broadcastSockets!.isEmpty) return;
+      final sockets = await _broadcastSocketFactory();
+      if (generation != _broadcastGeneration) {
+        await sockets.close();
+        return;
+      }
+      _broadcastSockets = sockets;
+      if (sockets.isEmpty) {
+        appLogger.w('LanDiscovery: No sockets available for broadcasting');
+        return;
+      }
 
       appLogger.d('LanDiscovery: Broadcasting started on port $discoveryPort');
 
-      if (answerBeacons) {
-        unawaited(_bindAnswerSocket(contexts, deviceName, platform, wsPort, ips));
-      }
-
-      // Send immediately, then periodically
+      // Send immediately, then periodically.
       for (final context in contexts) {
         _sendBeacon(context, deviceName, platform, wsPort, ips);
       }
@@ -146,9 +169,13 @@ class LanDiscoveryService {
       });
     } catch (e) {
       appLogger.e('LanDiscovery: Failed to start broadcasting', error: e);
-      await stopBroadcasting();
     }
   }
+
+  bool _beaconSilent = false;
+
+  /// Whether the last beacon left on no interface (dead sockets after sleep).
+  bool get beaconSilent => _beaconSilent;
 
   void _sendBeacon(RemoteAuthContext context, String deviceName, String platform, int wsPort, List<String> ips) {
     final broadcastSockets = _broadcastSockets;
@@ -156,7 +183,16 @@ class LanDiscoveryService {
 
     try {
       final data = _encodeBeacon(context, deviceName, platform, wsPort, ips);
-      broadcastSockets.send(data, UdpBroadcastSockets.limitedBroadcastAddress, discoveryPort);
+      final sent = broadcastSockets.send(data, UdpBroadcastSockets.limitedBroadcastAddress, discoveryPort);
+      // Once per change, so a beacon that silently stopped leaving shows in a log.
+      if ((sent == 0) != _beaconSilent) {
+        _beaconSilent = sent == 0;
+        if (_beaconSilent) {
+          appLogger.w('LanDiscovery: Beacon left on no interface; this host cannot be found');
+        } else {
+          appLogger.i('LanDiscovery: Beacon is leaving again');
+        }
+      }
     } catch (e) {
       appLogger.e('LanDiscovery: Failed to send beacon', error: e);
     }
@@ -198,11 +234,14 @@ class LanDiscoveryService {
   }
 
   Future<void> stopBroadcasting() async {
+    _broadcastGeneration++;
     _broadcastTimer?.cancel();
     _broadcastTimer = null;
+    _beaconSilent = false;
     _closeAnswerSocket();
-    await _broadcastSockets?.close();
+    final sockets = _broadcastSockets;
     _broadcastSockets = null;
+    await sockets?.close();
     appLogger.d('LanDiscovery: Broadcasting stopped');
   }
 
@@ -219,6 +258,10 @@ class LanDiscoveryService {
   final Map<String, DateTime> _lastAnswerAt = {};
   // A bind that finishes after a stop (or after a newer start) must close its socket.
   int _answerGeneration = 0;
+  bool _answerBinding = false;
+
+  /// A pending bind is not evidence that the phone cannot answer.
+  bool get answerSocketUnavailable => !_answerBinding && _answerSocket == null;
   static const Duration _answerInterval = Duration(seconds: 2);
 
   Future<void> _bindAnswerSocket(
@@ -229,16 +272,12 @@ class LanDiscoveryService {
     List<String> ips,
   ) async {
     final generation = ++_answerGeneration;
+    _answerBinding = true;
     try {
-      final socket = await RawDatagramSocket.bind(
-        InternetAddress.anyIPv4,
-        discoveryPort,
-        reuseAddress: true,
-        reusePort: true,
-      );
+      final socket = await _answerSocketFactory();
       // Stopped, or replaced by a newer start, while binding: nobody wants this
       // socket (or its stale contexts) any more.
-      if (generation != _answerGeneration || _broadcastTimer == null) {
+      if (generation != _answerGeneration) {
         socket.close();
         return;
       }
@@ -246,10 +285,16 @@ class LanDiscoveryService {
       _answerSubscription = socket.listenDatagrams(
         (datagram) => _answerDatagram(socket, datagram, contexts, deviceName, platform, wsPort, ips),
         debugLabel: 'LanDiscovery answer',
+        onSocketClosed: () {
+          if (generation == _answerGeneration) _closeAnswerSocket();
+        },
       );
       appLogger.d('LanDiscovery: Answering Apple TV beacons on port $discoveryPort');
     } catch (e) {
+      if (generation == _answerGeneration) _closeAnswerSocket();
       appLogger.w('LanDiscovery: Failed to bind the answer socket', error: e);
+    } finally {
+      if (generation == _answerGeneration) _answerBinding = false;
     }
   }
 
@@ -284,6 +329,7 @@ class LanDiscoveryService {
 
   void _closeAnswerSocket() {
     _answerGeneration++;
+    _answerBinding = false;
     _answerSubscription?.cancel();
     _answerSubscription = null;
     _answerSocket?.close();
@@ -353,6 +399,7 @@ class LanDiscoveryService {
 
   Future<void> _bindListener(List<RemoteAuthContext> Function() contexts) async {
     final generation = _listenGeneration;
+    _holdMulticastLock(true);
     try {
       final socket = await _listenerSocketFactory();
       if (generation != _listenGeneration) {
@@ -376,8 +423,19 @@ class LanDiscoveryService {
         },
       );
     } catch (e) {
+      if (generation == _listenGeneration) _holdMulticastLock(false);
       appLogger.e('LanDiscovery: Failed to bind listener', error: e);
     }
+  }
+
+  bool _multicastLockHeld = false;
+
+  /// Android only: the phone hears no beacon without it, and it costs battery,
+  /// so it is held from the bind until the listener stops, however it stops.
+  void _holdMulticastLock(bool hold) {
+    if (hold == _multicastLockHeld) return;
+    _multicastLockHeld = hold;
+    unawaited(hold ? _multicastLock.acquire() : _multicastLock.release());
   }
 
   /// The context whose home key verifies [json], or null for another home.
@@ -500,6 +558,7 @@ class LanDiscoveryService {
     _listenSubscription = null;
     _listenSocket?.close();
     _listenSocket = null;
+    _holdMulticastLock(false);
     appLogger.d('LanDiscovery: Listening stopped');
   }
 

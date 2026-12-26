@@ -498,9 +498,7 @@ class _PlaylistDetailScreenState extends BaseMediaListDetailScreen<PlaylistDetai
     }
 
     if (mounted) {
-      if (success) {
-        showSuccessSnackBar(context, t.playlists.itemRemoved);
-      } else {
+      if (!success) {
         // Revert on failure
         appLogger.e('Failed to remove playlist item, reverting UI');
         setState(() {

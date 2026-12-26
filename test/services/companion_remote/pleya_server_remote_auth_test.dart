@@ -13,7 +13,7 @@ import 'package:pleya/services/companion_remote/remote_auth_service.dart';
 
 import 'fake_pleya_ticket_server.dart';
 
-// Pleya Fly on Pleya Server (DEC-XXX): the secret picks the Home, a
+// Pleya Fly on Pleya Server (DEC-207): the secret picks the Home, a
 // server-signed ticket says which user.
 void main() {
   final auth = RemoteAuthService.instance;

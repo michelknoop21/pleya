@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:pleya/media/episode_collection.dart';
 import 'package:pleya/media/ids.dart';
 
 import 'package:drift/native.dart';
@@ -694,6 +695,49 @@ void main() {
     expect(requestUri, isNotNull);
     expect(requestUri!.queryParameters['X-Plex-Container-Start'], '20');
     expect(requestUri!.queryParameters['X-Plex-Container-Size'], '10');
+  });
+
+  test('episodes come with their own provider numbers, and just as well without', () async {
+    Uri? asked;
+    final client = makeClient((request) async {
+      asked = request.url;
+      return http.Response(
+        jsonEncode({
+          'MediaContainer': {
+            'size': 2,
+            'totalSize': 2,
+            'Metadata': [
+              {
+                'ratingKey': 'ep-1',
+                'type': 'episode',
+                'title': 'One',
+                'parentIndex': 1,
+                'index': 1,
+                'Guid': [
+                  {'id': 'imdb://tt7'},
+                  {'id': 'tmdb://8'},
+                  {'id': 'tvdb://9'},
+                ],
+              },
+              // A server that ignores the parameter, or an item without a match.
+              {'ratingKey': 'ep-2', 'type': 'episode', 'title': 'Two', 'parentIndex': 1, 'index': 2},
+            ],
+          },
+        }),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+    addTearDown(client.close);
+
+    final episodes = await client.fetchPlayableDescendants('show-1');
+
+    expect(asked!.path, '/library/metadata/show-1/grandchildren');
+    expect(asked!.queryParameters, containsPair('includeGuids', '1'));
+    expect(asked!.queryParameters, containsPair('includeStreams', '1'));
+    expect(episodeNumbersOf(episodes.first), {'imdb': 'imdb:tt7', 'tmdb': 'tmdb:8', 'tvdb': 'tvdb:9'});
+    expect((episodes.last.id, episodes.last.title, episodes.last.index), ('ep-2', 'Two', 2));
+    expect(episodeNumbersOf(episodes.last), isEmpty);
   });
 
   test('hub content pages by filtered video item offset', () async {

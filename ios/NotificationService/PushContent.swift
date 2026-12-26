@@ -2,7 +2,7 @@ import CryptoKit
 import Foundation
 import Security
 
-/// Rich push (DEC-XXX), shared by Runner and the Notification Service Extension.
+/// Rich push (DEC-202), shared by Runner and the Notification Service Extension.
 ///
 /// The app makes one AES-256 key per push installation and sends it to the
 /// Pleya Server on registration. The server seals the title and a poster

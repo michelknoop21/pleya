@@ -15,7 +15,7 @@ import (
 	"github.com/edde746/plezy/pleya_server/internal/id"
 )
 
-// Rich push (DEC-XXX). Apple only ever sees the generic alert; the title and
+// Rich push (DEC-202). Apple only ever sees the generic alert; the title and
 // the poster reference travel sealed under the key the app registered for this
 // installation, and the app's Notification Service Extension opens them.
 

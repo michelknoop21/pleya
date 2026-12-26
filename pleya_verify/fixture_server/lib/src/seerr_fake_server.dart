@@ -449,7 +449,7 @@ class SeerrFakeServer {
   /// Registers what `/movie/{tmdbId}` or `/tv/{tmdbId}` answers for a title
   /// nobody requested through this fixture. [status] and [status4k] are
   /// `SeerrMediaStatus`'s encoding (1 unknown, 2 pending, 3 processing,
-  /// 4 partially available, 5 available); a null [status] leaves `mediaInfo`
+  /// 4 partially available, 5 available, 6 blocklisted); a null [status] leaves `mediaInfo`
   /// out, as Seerr does for a title it has never seen.
   void addTitle({
     required String mediaType,

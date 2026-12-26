@@ -41,8 +41,7 @@ typedef JellyfinPlayedItem = ({
 /// `/Users/{id}/Views` gives the app as `MediaLibrary.id`. Emby's holds the
 /// folder `Guid` from `/Library/SelectableMediaFolders`, so ids are translated
 /// both ways there. An app id that maps to no server folder fails closed.
-mixin _JellyfinAdminMethods {
-  JellyfinConnection get connection;
+mixin _JellyfinAdminMethods on _JellyfinListFields {
   FailoverHttpClient get _http;
   void assertCanAdministerServer();
 
@@ -379,7 +378,7 @@ mixin _JellyfinAdminMethods {
         'SortBy': 'DatePlayed',
         'SortOrder': 'Descending',
         'Limit': limit.toString(),
-        'Fields': 'ProviderIds',
+        'Fields': _listFields('ProviderIds'),
         'EnableUserData': 'true',
         'EnableImages': 'false',
       },

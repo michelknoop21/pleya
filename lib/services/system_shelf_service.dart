@@ -150,6 +150,7 @@ class SystemShelfService {
   }) async {
     final channel = _channel;
     if (channel == null) return false;
+    final generation = _clearGeneration;
 
     try {
       final items = continueWatchingItems.map((item) {
@@ -189,6 +190,9 @@ class SystemShelfService {
         if (carousel.isNotEmpty) args['carousel'] = carousel;
       }
 
+      // Artwork can take seconds. Emptied meanwhile means these titles belong
+      // to a profile that is no longer active.
+      if (generation != _clearGeneration) return false;
       final synced = await channel.invokeMethod<bool>('sync', args) ?? false;
       // Only now: until the new payload is written, the old one still points
       // at the old files. An empty carousel empties the folder.
@@ -216,10 +220,16 @@ class SystemShelfService {
     return path == null || path.isEmpty ? null : Directory(path);
   }
 
+  /// Bumped by every [clear], so a sync that was already preparing its items
+  /// does not put them back.
+  int _clearGeneration = 0;
+
   /// Clear all launcher shelf entries owned by the app.
   Future<bool> clear() async {
     final channel = _channel;
     if (channel == null) return false;
+    _clearGeneration++;
+    if (!await isSupported()) return false;
     try {
       return await channel.invokeMethod<bool>('clear') ?? false;
     } on MissingPluginException catch (e) {

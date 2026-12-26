@@ -1,0 +1,17 @@
+{
+  "id": "0198f2d0-0009-7000-8000-000000000002",
+  "capability": "deleteUser",
+  "class": "c",
+  "state": "awaiting_approval",
+  "actor": { "user_id": "0198f2d0-0002-7000-8000-000000000001", "via": "api_token" },
+  "params_hash": "1b4f0e9851971998e732078544c96b36c3d01cedf7caa332359d6f1d83567014",
+  "preview": {
+    "summary": "Gebruiker sanne verwijderen.",
+    "resources": [ { "kind": "user", "id": "0198f2d0-0002-7000-8000-000000000004", "label": "sanne" } ],
+    "reversible": false,
+    "loses": "Het account, zijn sessies, kijkstatus, geschiedenis en lijsten verdwijnen."
+  },
+  "preview_revision": "r1:9e107d9d372bb6826bd81d3542a419d6",
+  "created_at": "2026-12-21T20:00:00Z",
+  "expires_at": "2026-12-21T20:15:00Z"
+}

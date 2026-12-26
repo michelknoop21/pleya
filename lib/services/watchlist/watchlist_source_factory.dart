@@ -5,6 +5,7 @@ import '../../media/media_server_client.dart';
 import '../../media/watchlist_scope.dart';
 import '../../media/watchlist_source.dart';
 import '../../utils/app_logger.dart';
+import '../recommendations/title_places.dart';
 import '../jellyfin_client.dart';
 import '../plex_watchlist_client.dart';
 import '../pleya_server_client.dart';
@@ -30,6 +31,7 @@ class WatchlistSourceFactory {
     required this.clientsById,
     this.plexClientBuilder,
     this.verifyWatchlist = kPleyaVerify,
+    this.visibleTitles,
   });
 
   final String profileId;
@@ -49,6 +51,9 @@ class WatchlistSourceFactory {
   /// kijklijst ([VerifyWatchlistSource]). Only a `PLEYA_VERIFY` build sets it;
   /// a test passes it to cover both sides of the gate.
   final bool verifyWatchlist;
+
+  /// Handed to the favourites sources, see [ServerFavoritesSource.visibleTitles].
+  final VisibleTitlesOf? visibleTitles;
 
   PlexWatchlistClient? _plexClient;
 
@@ -87,6 +92,7 @@ class WatchlistSourceFactory {
         sources.add(
           ServerFavoritesSource(
             client: client,
+            visibleTitles: visibleTitles,
             serverId: ServerId(entry.key),
             scope: WatchlistScopeId(
               profileId: profileId,
@@ -121,6 +127,7 @@ class WatchlistSourceFactory {
       sources.add(
         ServerFavoritesSource(
           client: client,
+          visibleTitles: visibleTitles,
           serverId: ServerId(entry.key),
           scope: WatchlistScopeId(
             profileId: profileId,

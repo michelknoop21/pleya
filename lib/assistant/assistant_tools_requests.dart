@@ -51,6 +51,7 @@ String _requestStatus(SeerrMediaStatus status) => switch (status) {
   SeerrMediaStatus.available => 'available',
   SeerrMediaStatus.partiallyAvailable => 'partially_available',
   SeerrMediaStatus.pending || SeerrMediaStatus.processing => 'requested',
+  SeerrMediaStatus.blocklisted => 'blocklisted',
   SeerrMediaStatus.unknown => 'not_requested',
 };
 

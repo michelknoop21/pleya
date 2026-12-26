@@ -2,8 +2,6 @@ package nfo
 
 import (
 	"errors"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -99,31 +97,5 @@ func TestMoviePathPrefersTheFileNameThenMovieNFO(t *testing.T) {
 	got := MoviePath("/m/Films/Goon (2012)/Goon (2012).mkv")
 	if got[0] != "/m/Films/Goon (2012)/Goon (2012).nfo" || got[1] != "/m/Films/Goon (2012)/movie.nfo" {
 		t.Fatalf("%v", got)
-	}
-}
-
-func TestShowPathWalksUpButNotPastTheRoot(t *testing.T) {
-	root := t.TempDir()
-	show := filepath.Join(root, "Show")
-	ep := filepath.Join(show, "Season 01", "S01E01.mkv")
-	if err := os.MkdirAll(filepath.Dir(ep), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if _, ok := ShowPath(ep, root); ok {
-		t.Fatal("tvshow.nfo gevonden terwijl er geen is")
-	}
-	if err := os.WriteFile(filepath.Join(show, "tvshow.nfo"), []byte("<tvshow/>"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if p, ok := ShowPath(ep, root); !ok || p != filepath.Join(show, "tvshow.nfo") {
-		t.Fatalf("%q %v", p, ok)
-	}
-	// Een tvshow.nfo buiten de root mag niet meetellen.
-	outside := t.TempDir()
-	_ = os.WriteFile(filepath.Join(outside, "tvshow.nfo"), []byte("<tvshow/>"), 0o644)
-	deep := filepath.Join(outside, "root", "Show", "S", "e.mkv")
-	_ = os.MkdirAll(filepath.Dir(deep), 0o755)
-	if _, ok := ShowPath(deep, filepath.Join(outside, "root")); ok {
-		t.Fatal("tvshow.nfo boven de root werd gelezen")
 	}
 }

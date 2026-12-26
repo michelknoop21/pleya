@@ -214,6 +214,7 @@ TvSeerrStatus? tvSeerrMediaStatusLabel(SeerrMediaStatus status) => switch (statu
   SeerrMediaStatus.processing => TvSeerrStatus(t.seerr.processing, kAccentAlt),
   SeerrMediaStatus.partiallyAvailable => TvSeerrStatus(t.seerr.partiallyAvailable, kSuccess),
   SeerrMediaStatus.available => TvSeerrStatus(t.seerr.available, kSuccess, prominent: true),
+  SeerrMediaStatus.blocklisted => TvSeerrStatus(t.seerr.blocklisted, kAccentAlt),
 };
 
 /// Where a filed request stands.

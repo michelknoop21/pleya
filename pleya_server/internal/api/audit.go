@@ -56,15 +56,22 @@ const (
 	auditCancelJob = "cancelJob"
 	auditRetryJob  = "retryJob"
 
-	// Bibliotheekonderhoud (DEC-XXX). Legen verwijdert titels, en
+	// Bibliotheekonderhoud (DEC-209). Legen verwijdert titels, en
 	// opnieuw ophalen kan veel providerverkeer geven: allebei terug te vinden.
 	auditEmptyLibraryTrash      = "emptyLibraryTrash"
 	auditRefreshLibraryMetadata = "refreshLibraryMetadata"
 	auditRefreshItemMetadata    = "refreshItemMetadata"
 
-	// Een titel met zijn bestanden wissen (DEC-XXX) is niet terug te draaien:
+	// Een titel met zijn bestanden wissen (DEC-212) is niet terug te draaien:
 	// wie het deed, welke titel en wat er wel en niet weg is.
 	auditDeleteItem = "deleteItem"
+
+	// Back-ups (S25). Terugzetten vervangt elke gebruiker, sessie en instelling;
+	// maken en controleren starten zwaar werk. Een back-up volgens schema is geen
+	// handeling van een beheerder en schrijft niets weg.
+	auditCreateBackup  = "createBackup"
+	auditVerifyBackup  = "verifyBackup"
+	auditRestoreBackup = "restoreBackup"
 
 	// Omzetsessies (S18.5). De lijst schrijft niets weg.
 	auditStopTranscodeSession = "stopTranscodeSession"

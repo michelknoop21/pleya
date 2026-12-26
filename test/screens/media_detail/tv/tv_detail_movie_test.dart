@@ -7,6 +7,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pleya/screens/media_detail/tv/tv_detail_cards.dart';
+import 'package:pleya/media/media_library.dart';
+import 'package:pleya/providers/hidden_libraries_provider.dart';
+import 'package:pleya/screens/hub_detail_screen.dart';
+import 'package:pleya/services/recommendations/candidate_pool.dart';
+import 'package:pleya/services/recommendations/library_visibility.dart';
+import 'package:pleya/services/recommendations/recommendation_service.dart';
 import 'package:pleya/focus/input_mode_tracker.dart';
 import 'package:pleya/i18n/strings.g.dart';
 import 'package:pleya/media/external_rating.dart';
@@ -82,6 +89,18 @@ MediaItem _other(String id, String title) => MediaItem(
   serverName: 'Server',
 );
 
+/// Only the filter, from the real pool; the rest needs a database.
+class _Recommendations implements RecommendationService {
+  _Recommendations(Future<Set<String>> Function() hiddenKeys) : _pool = CandidatePool(hiddenLibraryKeys: hiddenKeys);
+  final CandidatePool _pool;
+
+  @override
+  Future<ProfileLibraryFilter> libraryFilter(List<MediaServerClient> clients) => _pool.libraryFilter(clients);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 class _Client implements MediaServerClient {
   _Client(this.movie, {this.extras = const [], this.hubs, this.people = const {}, this.fileInfo});
 
@@ -91,6 +110,13 @@ class _Client implements MediaServerClient {
   final Map<String, List<MediaItem>> people;
   final MediaFileInfo? fileInfo;
   final personCalls = <String>[];
+  List<MediaLibrary> libraries = const [];
+  List<MediaItem> moreHubItems = const [];
+
+  @override
+  Future<List<MediaLibrary>> fetchLibraries() async => libraries;
+  @override
+  Future<List<MediaItem>> fetchMoreHubItems(String hubId, {int? limit}) async => moreHubItems;
   var hubCalls = 0;
 
   @override
@@ -130,6 +156,26 @@ class _Client implements MediaServerClient {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// Names no library in the list of a person, only when asked per library.
+class _ScopedClient extends _Client implements LibraryScopedClient {
+  _ScopedClient(super.movie, {super.people});
+
+  @override
+  Future<LibraryPage<MediaItem>> fetchPersonMediaPageInLibrary(
+    String libraryId,
+    String personId, {
+    int? start,
+    int? size,
+    AbortController? abort,
+  }) async {
+    final items = [
+      for (final item in people[personId] ?? const <MediaItem>[])
+        if (item.id.startsWith('$libraryId-')) item.copyWith(libraryId: libraryId),
+    ];
+    return LibraryPage(items: items, totalCount: items.length);
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -145,7 +191,12 @@ void main() {
     TvDetectionService.debugSetAppleTVOverride(null);
   });
 
-  Future<void> pumpDetail(WidgetTester tester, _Client client, {VoidCallback? onFocusBar}) async {
+  Future<void> pumpDetail(
+    WidgetTester tester,
+    _Client client, {
+    VoidCallback? onFocusBar,
+    Set<String>? hiddenKeys,
+  }) async {
     tester.view.physicalSize = _panel;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -153,11 +204,22 @@ void main() {
     final manager = MultiServerManager()..debugRegisterClientForTesting(client);
     final provider = MultiServerProvider(manager, DataAggregationService(manager));
     addTearDown(provider.dispose);
+    final hidden = HiddenLibrariesProvider();
+    addTearDown(hidden.dispose);
+    for (final key in hiddenKeys ?? const <String>{}) {
+      await hidden.hideLibrary(key);
+    }
 
     await tester.pumpWidget(
       TranslationProvider(
-        child: ChangeNotifierProvider<MultiServerProvider>.value(
-          value: provider,
+        child: MultiProvider(
+          providers: [
+            ChangeNotifierProvider<MultiServerProvider>.value(value: provider),
+            if (hiddenKeys != null) ...[
+              ChangeNotifierProvider<HiddenLibrariesProvider>.value(value: hidden),
+              Provider<RecommendationService>(create: (_) => _Recommendations(hidden.loadedHiddenLibraryKeys)),
+            ],
+          ],
           child: MaterialApp(
             builder: withNoticeLayer(),
             theme: monoTheme(dark: true),
@@ -207,7 +269,7 @@ void main() {
   testWidgets('the pill says what is left and draws how far you are', (tester) async {
     await pumpDetail(tester, _Client(_movie()));
 
-    expect(find.textContaining(RegExp(r'^Resume • .*left$')), findsOneWidget);
+    expect(find.text('Resume · 1h 1 min left'), findsOneWidget);
     final ring = tester.widget<CircularProgressIndicator>(
       find.descendant(of: find.byType(TvDetailPlayPill), matching: find.byType(CircularProgressIndicator)),
     );
@@ -278,6 +340,89 @@ void main() {
     final actorRow = sections.singleWhere((section) => section.id == 'person:p1');
     expect(actorRow.itemIds, ['a1'], reason: 'the film you are on is not more of that actor');
     expect(client.personCalls, ['p1', 'p2']);
+  });
+
+  testWidgets('rows of related titles and of an actor, and View all, leave out a hidden library', (tester) async {
+    MediaItem film(String id, String? library) => _other(id, id).copyWith(libraryId: library);
+    final client =
+        _Client(
+            _movie(),
+            hubs: Future.value([
+              MediaHub(
+                id: 'similar',
+                title: 'Similar',
+                type: 'movie',
+                items: [film('ok', 'main'), film('hidden', 'kids')],
+                size: 2,
+                more: true,
+                serverId: 'server_1',
+              ),
+            ]),
+            people: {
+              'p1': [film('a-ok', 'main'), film('a-hidden', 'kids'), film('a-placeless', null)],
+              'p2': [film('b-hidden', 'kids')],
+            },
+          )
+          ..libraries = [
+            for (final id in ['main', 'kids'])
+              MediaLibrary(
+                id: id,
+                backend: MediaBackend.jellyfin,
+                title: id,
+                kind: MediaKind.movie,
+                serverId: 'server_1',
+              ),
+          ]
+          ..moreHubItems = [film('ok', 'main'), film('ok-more', 'main'), film('hidden-more', 'kids')];
+    await pumpDetail(tester, client, hiddenKeys: {'server_1:kids'});
+    for (var i = 0; i < 5; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    final sections = tester.widget<TvDetailPage>(find.byType(TvDetailPage)).sections;
+    expect(client.personCalls, ['p1', 'p2']);
+    expect(sections.singleWhere((s) => s.id == 'person:p1').itemIds, ['a-ok']);
+    expect(sections.singleWhere((s) => s.id == 'person:p2').itemIds, isEmpty);
+    expect(sections.singleWhere((s) => s.id == 'hub:similar').itemIds.first, 'ok');
+    expect(sections.singleWhere((s) => s.id == 'hub:similar').itemIds, isNot(contains('hidden')));
+
+    tester.widget<TvDetailViewAllCard>(find.byType(TvDetailViewAllCard)).onSelect();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    final all = tester.widget<HubDetailScreen>(find.byType(HubDetailScreen));
+    expect([for (final i in await all.loadItems!()) i.id], ['ok', 'ok-more']);
+  });
+
+  testWidgets('the row of an actor is full with a library hidden, on a server that names no library', (tester) async {
+    final client =
+        _ScopedClient(
+            _movie(),
+            people: {
+              'p1': [
+                for (var i = 0; i < 30; i++) ...[_other('kids-$i', 'Kids $i'), _other('main-$i', 'Film $i')],
+              ],
+            },
+          )
+          ..libraries = [
+            for (final id in ['main', 'kids'])
+              MediaLibrary(
+                id: id,
+                backend: MediaBackend.jellyfin,
+                title: id,
+                kind: MediaKind.movie,
+                serverId: 'server_1',
+              ),
+          ];
+    await pumpDetail(tester, client, hiddenKeys: {'server_1:kids'});
+    for (var i = 0; i < 5; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    final sections = tester.widget<TvDetailPage>(find.byType(TvDetailPage)).sections;
+    expect(sections.singleWhere((s) => s.id == 'person:p1').itemIds, [for (var i = 0; i < 20; i++) 'main-$i']);
   });
 
   testWidgets('nothing sits behind a clip in the hero, unlike the old band', (tester) async {
@@ -354,13 +499,17 @@ void main() {
       audioTracks: [MediaAudioTrack(id: 1, language: 'English', codec: 'eac3', channels: 6, selected: true)],
     );
 
-    testWidgets('the rows follow the slot: the pill on 620 and Cast & Crew on 821 of 2000', (tester) async {
+    testWidgets('the rows follow the slot: the pill on 620, Cast & Crew a track line under the 821 of 2000', (
+      tester,
+    ) async {
       await pumpDetail(tester, _Client(_movie().copyWith(summary: threeLines), fileInfo: files));
       await tester.pumpAndSettle();
 
       // Wider than a pixel: the test font is taller than the panel's.
       expect(tester.getCenter(find.byType(TvDetailPlayPill)).dy / pt, closeTo(620 * 0.96, 24));
-      expect(tester.getCenter(find.text('Cast & Crew')).dy / pt, closeTo(821 * 0.96, 32));
+      // T2 gave the file its own line; on 06 it shared the activity row.
+      const trackLine = TvDetailLayout.trackLineGap + TvDetailLayout.trackLineHeight;
+      expect(tester.getCenter(find.text('Cast & Crew')).dy / pt, closeTo(821 * 0.96 + trackLine, 32));
     });
 
     testWidgets('without the activity row the first section moves up, with no hole above it', (tester) async {

@@ -257,3 +257,48 @@ func (s *Store) VerifyAPIToken(ctx context.Context, secret string, now time.Time
 	}
 	return out, nil
 }
+
+// CredentialState is wat een goedgekeurde operation over het credential van
+// haar voorbereider moet weten wanneer ze uitvoert (G1, contractvoorstel
+// hoofdstuk 7: rol, rechten en bereik worden bij uitvoeren opnieuw gelezen).
+type CredentialState struct {
+	UserID id.ID
+	// APIToken zegt of dit een API-token is; Scope geldt alleen dan.
+	APIToken  bool
+	Scope     APITokenScope
+	ExpiresAt time.Time
+}
+
+// CredentialByID leest een levend credential op zijn sessie-id, zonder het
+// geheim. Ingetrokken of verlopen geeft ErrAPITokenInvalid, ook voor een
+// toestelsessie: het onderscheid hoort niet buiten de server.
+func (s *Store) CredentialByID(ctx context.Context, sessionID id.ID, now time.Time) (CredentialState, error) {
+	var out CredentialState
+	var kind string
+	var scope *string
+	var expires, revoked *time.Time
+	err := s.pool.QueryRow(ctx, `
+		SELECT user_id, kind, scope, expires_at, revoked_at FROM sessions WHERE id = $1`, sessionID).
+		Scan(&out.UserID, &kind, &scope, &expires, &revoked)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return out, ErrAPITokenInvalid
+	}
+	if err != nil {
+		return out, fmt.Errorf("credential opzoeken: %w", err)
+	}
+	if revoked != nil || (expires != nil && !expires.After(now)) {
+		return out, ErrAPITokenInvalid
+	}
+	if expires != nil {
+		out.ExpiresAt = *expires
+	} else {
+		out.ExpiresAt = now.Add(time.Minute)
+	}
+	if kind == "api" {
+		out.APIToken = true
+		if scope != nil {
+			out.Scope = APITokenScope(*scope)
+		}
+	}
+	return out, nil
+}

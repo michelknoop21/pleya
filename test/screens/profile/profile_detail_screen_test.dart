@@ -2,6 +2,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pleya/profiles/profile_management_gate.dart';
 import 'package:pleya/connection/connection.dart';
 import 'package:pleya/connection/connection_registry.dart';
 import 'package:pleya/database/app_database.dart';
@@ -69,9 +70,12 @@ void main() {
                   body: Center(
                     child: ElevatedButton(
                       onPressed: () {
-                        Navigator.of(
-                          context,
-                        ).push(MaterialPageRoute(builder: (_) => ProfileDetailScreen(profile: profile)));
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                ProfileDetailScreen(profile: profile, pass: ProfileManagePass.forTesting(profile.id)),
+                          ),
+                        );
                       },
                       child: const Text('Open profile'),
                     ),

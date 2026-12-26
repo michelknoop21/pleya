@@ -1,4 +1,3 @@
-import java.io.FileInputStream
 import java.util.Properties
 
 plugins {
@@ -75,6 +74,27 @@ val downloadLibdovi by tasks.registering {
   }
 }
 
+// Release signing comes from android/key.properties, which is never committed.
+// What is wrong with it, or null when it can sign. Names keys and paths, never
+// values.
+val releaseSigningFile = rootProject.file("key.properties")
+val releaseSigningProperties = Properties().apply {
+  if (releaseSigningFile.isFile) releaseSigningFile.inputStream().use { load(it) }
+}
+
+fun releaseSigningValue(name: String): String? = releaseSigningProperties.getProperty(name)?.takeIf { it.isNotBlank() }
+
+val releaseSigningProblem: String? = run {
+  if (!releaseSigningFile.isFile) return@run "android/key.properties is missing"
+  val missing =
+    listOf("storeFile", "storePassword", "keyAlias", "keyPassword").filter { releaseSigningValue(it) == null }
+  if (missing.isNotEmpty()) return@run "android/key.properties has no value for ${missing.joinToString()}"
+  val keystore = file(releaseSigningValue("storeFile")!!)
+  // An empty secret decodes to an empty file, so existing is not enough.
+  if (!keystore.isFile || keystore.length() == 0L) return@run "the keystore $keystore is missing or empty"
+  null
+}
+
 android {
   namespace = "nl.michelknoop.pleya"
   compileSdk = flutter.compileSdkVersion
@@ -123,27 +143,23 @@ android {
 
   signingConfigs {
     create("release") {
-      val keystorePropertiesFile = rootProject.file("key.properties")
-      if (keystorePropertiesFile.exists()) {
-        val keystoreProperties = Properties()
-        keystoreProperties.load(FileInputStream(keystorePropertiesFile))
-
-        keyAlias = keystoreProperties["keyAlias"] as String
-        keyPassword = keystoreProperties["keyPassword"] as String
-        storeFile = file(keystoreProperties["storeFile"] as String)
-        storePassword = keystoreProperties["storePassword"] as String
+      if (releaseSigningProblem == null) {
+        keyAlias = releaseSigningValue("keyAlias")
+        keyPassword = releaseSigningValue("keyPassword")
+        storeFile = file(releaseSigningValue("storeFile")!!)
+        storePassword = releaseSigningValue("storePassword")
       }
     }
   }
 
   buildTypes {
     release {
-      // Only use release signing if key.properties exists (not in CI/CD)
-      val keystorePropertiesFile = rootProject.file("key.properties")
-      if (keystorePropertiesFile.exists()) {
+      // Never the debug key: without a usable key.properties this stays unset,
+      // and the whenReady check below stops the build before it packages an
+      // unsigned release.
+      if (releaseSigningProblem == null) {
         signingConfig = signingConfigs.getByName("release")
       }
-      // If key.properties doesn't exist, it will use debug signing for CI builds
       ndk {
         debugSymbolLevel = "FULL"
       }
@@ -170,6 +186,19 @@ android {
 
 flutter {
   source = "../.."
+}
+
+// Only a build that packages a release needs the key. Checked on the task
+// graph, so debug builds, unit tests and a Gradle sync run without one, and a
+// release stops before it compiles anything.
+val releasePackagingTasks = setOf("packageRelease", "packageReleaseBundle", "signReleaseBundle")
+gradle.taskGraph.whenReady {
+  if (releaseSigningProblem != null && allTasks.any { it.project == project && it.name in releasePackagingTasks }) {
+    throw GradleException(
+      "Release build stopped: $releaseSigningProblem. A release is signed with the key in " +
+        "android/key.properties (storeFile, storePassword, keyAlias, keyPassword). Use a debug build to work without it."
+    )
+  }
 }
 
 tasks.matching { it.name.contains("CMake") || it.name.contains("externalNative") }.configureEach {

@@ -1,4 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
+
+import '../trackers/tracker_user_agent.dart';
 
 /// Trakt API client id and base URLs.
 ///
@@ -25,11 +29,22 @@ class TraktConstants {
   static const String apiBase = 'https://api.trakt.tv';
   static const String apiVersion = '2';
 
-  // OAuth endpoints
-  static const String deviceCodeUrl = '$apiBase/oauth/device/code';
-  static const String deviceTokenUrl = '$apiBase/oauth/device/token';
-  static const String tokenUrl = '$apiBase/oauth/token';
-  static const String revokeUrl = '$apiBase/oauth/revoke';
+  /// Every OAuth route lives here and not on [apiBase]
+  /// (https://developer.trakt.tv/docs/authentication-oauth).
+  static const String authBase = 'https://auth.trakt.tv';
+
+  /// Where a user types the code, when Trakt answers without a usable address.
+  static const String activateUrl = '$authBase/activate';
+
+  static const String deviceCodeUrl = '$authBase/oauth/device/code';
+  static const String deviceTokenUrl = '$authBase/oauth/device/token';
+  static const String tokenUrl = '$authBase/oauth/token';
+  static const String revokeUrl = '$authBase/oauth/revoke';
+
+  /// The token route on the API host, where Pleya linked and refreshed until
+  /// December 2026. Only for a refresh token [tokenUrl] refuses: see
+  /// `TraktClient._doRefresh`. Can go once no session from before that is left.
+  static const String legacyTokenUrl = '$apiBase/oauth/token';
 
   // Scopes — Trakt's OAuth doesn't use granular scopes; "public" is the only value
   static const String scope = 'public';
@@ -40,11 +55,44 @@ class TraktConstants {
     return {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
+      'User-Agent': TrackerUserAgent.value,
       'trakt-api-version': apiVersion,
       'trakt-api-key': clientId,
       if (accessToken != null) 'Authorization': 'Bearer $accessToken',
     };
   }
+}
+
+/// The OAuth error code in a refusal (`invalid_grant`), or null. The only part
+/// of an answer of the OAuth routes that may be logged: the rest of the body
+/// can hold a token.
+String? traktOAuthError(String body) {
+  try {
+    final decoded = json.decode(body);
+    final error = decoded is Map ? decoded['error'] : null;
+    return error is String && RegExp(r'^[a-z_]{1,40}$').hasMatch(error) ? error : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+/// The answer of an OAuth route that holds a token or a device code. Its own
+/// error, because the message of a [FormatException] from `json.decode` quotes
+/// the text it choked on.
+Map<String, dynamic> decodeTraktTokens(String body) {
+  try {
+    return json.decode(body) as Map<String, dynamic>;
+  } catch (_) {
+    throw const FormatException('Trakt: unreadable OAuth answer');
+  }
+}
+
+/// The activation address of a device-code answer, or the fixed one when it is
+/// not https on trakt.tv: the app opens it in the browser.
+String traktActivateUrl(Object? answered) {
+  final uri = answered is String ? Uri.tryParse(answered) : null;
+  final trusted = uri != null && uri.scheme == 'https' && (uri.host == 'trakt.tv' || uri.host.endsWith('.trakt.tv'));
+  return trusted ? '$uri' : TraktConstants.activateUrl;
 }
 
 /// Build a `SharedPreferences` key scoped to the given Plex profile UUID.

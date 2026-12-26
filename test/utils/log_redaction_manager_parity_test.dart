@@ -14,8 +14,11 @@ import 'package:pleya/utils/log_redaction_manager.dart';
 void main() {
   setUp(LogRedactionManager.clearTrackedValues);
 
-  final doc = jsonDecode(File('pleya_verify/redact/cases.json').readAsStringSync()) as Map<String, Object?>;
-  final cases = doc['cases'] as List<Object?>;
+  final cases = [
+    for (final file in ['cases', 'client_cases'])
+      ...(jsonDecode(File('pleya_verify/redact/$file.json').readAsStringSync()) as Map<String, Object?>)['cases']
+          as List<Object?>,
+  ];
 
   test('at least one vector per static LogRedactionManager rule', () {
     expect(cases.length, greaterThanOrEqualTo(15));

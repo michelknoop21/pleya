@@ -1,5 +1,5 @@
 /**
- * Startpositie in het afspeelplan (DEC-XXX): een omzetting begint op het punt
+ * Startpositie in het afspeelplan (DEC-213): een omzetting begint op het punt
  * waar gekeken wordt, en de speler rekent overal in filmtijd, offset plus de
  * tijd van het element. Elke regel heeft een controle zonder de capability.
  */

@@ -6,6 +6,7 @@ import '../transport/verify_client.dart';
 import 'instance_discovery.dart';
 import 'screenshot_probe.dart';
 import 'verification_driver.dart';
+import 'app_stall_diagnosis.dart';
 import 'bounded_process.dart';
 
 /// Drives a local macOS build of Pleya.
@@ -22,7 +23,7 @@ import 'bounded_process.dart';
 /// the copy its own, empty `~/Library/Application Support/<verifyBundleId>`
 /// with zero real network calls in its log. The source Xcode project is
 /// never touched; this all happens on a build-output copy.
-class MacosDriver implements VerificationDriver {
+class MacosDriver implements VerificationDriver, AppStallDiagnosing {
   final Directory repoRoot;
   final String verifyBundleId;
 
@@ -96,6 +97,13 @@ class MacosDriver implements VerificationDriver {
 
   @override
   List<String> get driverLog => List.unmodifiable(_driverLog);
+
+  @override
+  Future<String> diagnoseAppStall() async {
+    final pid = _instance?.pid ?? _process?.pid;
+    if (pid == null) throw StateError('no app process to diagnose: the instance announced no pid');
+    return appStallDiagnosis(pid: pid, run: _run, log: _log);
+  }
 
   @override
   Future<DriverDoctorReport> doctor() async {

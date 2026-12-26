@@ -163,7 +163,7 @@ func (s *Store) ItemLibrary(ctx context.Context, itemID id.ID) (id.ID, error) {
 }
 
 // ItemTree geeft het item zelf plus alle seizoenen en afleveringen eronder,
-// voor de markering van een heel seizoen of een hele serie (DEC-XXX, kijkstatus
+// voor de markering van een heel seizoen of een hele serie (DEC-210, kijkstatus
 // van een seizoen of serie). Het item staat altijd vooraan; een film of
 // aflevering is een boom van één. Onder het item telt wat ook
 // GET /items/{id}/children toont: een seizoen of aflevering met alleen

@@ -23,6 +23,8 @@ import (
 	"time"
 
 	"golang.org/x/sync/singleflight"
+
+	"github.com/edde746/plezy/pleya_server/internal/mediafile"
 )
 
 // De ladders per rol (C2). Een boekcover is geen rol hier maar gebruikt de
@@ -166,8 +168,8 @@ func (r *Resizer) Dir() string { return r.dir }
 
 // sourceWidth leest de breedte uit de kop van de afbeelding. Een formaat dat de
 // standaardbibliotheek niet kent (webp) geeft 0 en wordt dus niet verkleind.
-func sourceWidth(path string) int {
-	f, err := os.Open(path)
+func sourceWidth(src mediafile.Source) int {
+	f, err := src.Open()
 	if err != nil {
 		return 0
 	}
@@ -183,7 +185,7 @@ func sourceWidth(path string) int {
 // betekent: lever het origineel (geen ladder, de bron is al kleiner dan de
 // trede, of het formaat is onbekend). Goedkoop genoeg om vóór een
 // If-None-Match-controle te draaien, want de trede is deel van de validator.
-func (r *Resizer) Plan(src, kind string, requested int) int {
+func (r *Resizer) Plan(src mediafile.Source, kind string, requested int) int {
 	if !r.Available() || requested <= 0 {
 		return 0
 	}
@@ -196,7 +198,7 @@ func (r *Resizer) Plan(src, kind string, requested int) int {
 
 // Open maakt de trede en opent haar onder dezelfde purgegrens. De aanroeper
 // bezit de descriptor; de HTTP-kopie houdt geen cachelock vast.
-func (r *Resizer) Open(ctx context.Context, src, key string, step int) (file *os.File, err error) {
+func (r *Resizer) Open(ctx context.Context, src mediafile.Source, key string, step int) (file *os.File, err error) {
 	defer func() {
 		if err != nil && !errors.Is(err, context.Canceled) {
 			r.warnFallback(err, step)
@@ -288,7 +290,7 @@ func (r *Resizer) Open(ctx context.Context, src, key string, step int) (file *os
 
 // Make blijft de interne padinterface voor bestaande callers/tests. HTTP
 // gebruikt Open, omdat een pad zonder descriptor geen I/O-grens kan dragen.
-func (r *Resizer) Make(ctx context.Context, src, key string, step int) (string, bool) {
+func (r *Resizer) Make(ctx context.Context, src mediafile.Source, key string, step int) (string, bool) {
 	f, err := r.Open(ctx, src, key, step)
 	if err != nil {
 		return "", false

@@ -252,6 +252,9 @@ class HomeExtraRowsProvider extends ChangeNotifier with DisposableChangeNotifier
       return _setWatchlist(const [], const []);
     }
     try {
+      if (_hiddenLibraries case final hidden? when hidden.isInitialized) {
+        watchlist.applyHidden(hidden.hiddenLibraryKeys);
+      }
       await watchlist.ensureLoaded();
       // Availability is resolved lazily by the list itself; the row needs it
       // for its first cards only, so this is bounded by the card limit.
@@ -266,8 +269,8 @@ class HomeExtraRowsProvider extends ChangeNotifier with DisposableChangeNotifier
         }
       }
       if (isDisposed) return false;
-      // A match in a library the viewer hid stays off Home, like everywhere
-      // else the hidden libraries apply.
+      // The kijklijst holds no match in a hidden library; this catches one
+      // hidden while the row was being put together.
       final items = filterHiddenLibraryItems([
         for (final entry in watchlist.entriesByRecentlyAdded.take(kHomeExtraRowCardLimit)) ?entry.lastKnownMatch,
       ], _hiddenLibraries?.hiddenLibraryKeys);

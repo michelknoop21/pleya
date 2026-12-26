@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import '../database/app_database.dart';
 import '../services/credential_vault.dart';
 import '../utils/app_logger.dart';
+import 'plex_pin_proof_store.dart';
 import 'profile_connection.dart';
 import 'profile_server_identity.dart';
 
@@ -17,6 +18,10 @@ class ProfileConnectionRegistry {
   ProfileConnectionRegistry(this._db);
 
   final AppDatabase _db;
+
+  /// What this device knows about the PINs of the Plex Home users behind
+  /// these rows. Here so every flow that signs in as such a user has it.
+  late final PlexPinProofStore plexPinProofs = PlexPinProofStore(_db);
 
   /// Resolve local labels without selecting configJson or userToken into
   /// Dart, decrypting the vault, or activating another profile. This is
@@ -248,6 +253,7 @@ class ProfileConnectionRegistry {
   /// with no stale (profile, connection, token) rows.
   Future<void> clear() async {
     await _db.delete(_db.profileConnections).go();
+    await plexPinProofs.clear();
   }
 
   Future<ProfileConnection> _rowToModel(ProfileConnectionRow row) async {

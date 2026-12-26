@@ -5,7 +5,7 @@ order: 15
 group: More to watch
 icon: cast_connected
 summary: Turning one device into a small media server for your other Pleya devices.
-updated: 2026-10-11
+updated: 2026-12-26
 ---
 
 # Pleya Share
@@ -19,7 +19,8 @@ after the beta.
 
 ## Setting up the host
 
-1. On the device holding the files, open **Settings**, then **Pleya Share**, then **Host**.
+1. On the device holding the files, open **Settings**, then **Servers and sources**, then
+   **Share my media**.
 2. Pick the folders to share.
 3. Leave the QR code on screen. Next to it is a six-digit pairing code for typing by hand; it changes after each successful pairing.
 
@@ -30,7 +31,7 @@ the screen locked.
 
 ## Joining from another device
 
-**Settings**, then **Pleya Share**, then **Join**, then scan the code. The shared folders
+**Settings**, then **Servers and sources**, then **Pleya Share**, then scan the code. The shared folders
 appear as a library alongside your servers.
 
 ![A shared library seen from the guest side](/docs-media/share-library.png)

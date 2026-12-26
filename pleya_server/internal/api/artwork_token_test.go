@@ -10,7 +10,7 @@ import (
 	"github.com/edde746/plezy/pleya_server/internal/id"
 )
 
-// Het artworktoken uit de rijke push (DEC-XXX) opent één poster, als
+// Het artworktoken uit de rijke push (DEC-202) opent één poster, als
 // bearer-header, zolang de sessie leeft en het bibliotheekrecht er is. Het is
 // geen accesstoken voor de rest van de API.
 func TestArtworkTokenOpensOnlyItsPosterWhileSessionAndRightLast(t *testing.T) {

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
@@ -43,6 +44,7 @@ class TvVideoTab extends StatelessWidget {
   final VoidCallback? onCycleBoxFit;
   final ValueChanged<int>? onSetBoxFitMode;
   final double videoZoomScale;
+  final ValueListenable<double>? videoZoomScaleListenable;
   final ValueChanged<double>? onVideoZoomChanged;
   final List<MediaChapter> chapters;
   final bool canControl;
@@ -71,6 +73,7 @@ class TvVideoTab extends StatelessWidget {
     required this.onCycleBoxFit,
     this.onSetBoxFitMode,
     this.videoZoomScale = 1.0,
+    this.videoZoomScaleListenable,
     this.onVideoZoomChanged,
     required this.chapters,
     required this.canControl,
@@ -181,26 +184,28 @@ class TvVideoTab extends StatelessWidget {
     }
     if (onVideoZoomChanged != null) {
       final node = nodeFor();
-      final zoom = VideoFilterManager.normalizeZoomScale(videoZoomScale);
-      final steps = clampedSteps(
-        kTvPanelZoomPresets,
-        zoom,
-        (value) => onVideoZoomChanged?.call(value),
-        equals: _sameZoom,
-      );
-      display.add(
-        TvPanelRow.value(
+      Widget zoomRow(double scale) {
+        final zoom = VideoFilterManager.normalizeZoomScale(scale);
+        final steps = clampedSteps(kTvPanelZoomPresets, zoom, onVideoZoomChanged!, equals: _sameZoom);
+        return TvPanelRow.value(
           focusNode: node,
           onNavigateUp: upFor(node),
           icon: Symbols.zoom_in_rounded,
           title: t.videoSettings.zoom,
           value: '${(zoom * 100).round()}%',
-          highlighted: (zoom - 1.0).abs() > 0.0001,
+          highlighted: zoom != 1.0,
           onStepLeft: steps.left,
           onStepRight: steps.right,
           automationId: AutomationIds.playerPanelRow,
           automationInstance: 'zoom',
-        ),
+        );
+      }
+
+      final zoom = videoZoomScaleListenable;
+      display.add(
+        zoom == null
+            ? zoomRow(videoZoomScale)
+            : ValueListenableBuilder<double>(valueListenable: zoom, builder: (_, scale, _) => zoomRow(scale)),
       );
     }
     if (_hdrSupported) {

@@ -273,6 +273,10 @@ func TestRestoreBringsBackTheBackupAndABrokenDumpChangesNothing(t *testing.T) {
 	if got := f.titles(t); got != titles {
 		t.Fatalf("na de restore %d titels, verwacht %d", got, titles)
 	}
+	// Een dump neemt geen tabelstatistieken mee; de restore maakt ze.
+	if !hasStatistics(t, f) {
+		t.Fatal("na de restore heeft media_items geen tabelstatistieken")
+	}
 	key, err := os.ReadFile(filepath.Join(f.configDir, "token-signing.key"))
 	if err != nil || string(key) != keyMarker {
 		t.Fatalf("de ondertekensleutel kwam niet terug: %q %v", key, err)
@@ -314,6 +318,42 @@ func TestRestoreBringsBackTheBackupAndABrokenDumpChangesNothing(t *testing.T) {
 	}
 	if !f.libraryExists(t, marker) {
 		t.Fatal("een mislukte restore heeft de echte database toch gewijzigd")
+	}
+}
+
+func hasStatistics(t *testing.T, f *fixture) bool {
+	t.Helper()
+	var has bool
+	if err := f.pool.QueryRow(context.Background(), `SELECT EXISTS (SELECT 1 FROM pg_stats
+		WHERE schemaname = current_schema() AND tablename = 'media_items')`).Scan(&has); err != nil {
+		t.Fatal(err)
+	}
+	return has
+}
+
+// TestRestoreSurvivesFailedStatistics: zijn de statistieken niet te maken, dan is
+// de restore toch geslaagd. Een gesloten pool laat die hele stap falen.
+func TestRestoreSurvivesFailedStatistics(t *testing.T) {
+	f := newFixture(t, testKey)
+	ctx := context.Background()
+	rec := f.backup(t)
+	marker := f.addMarkerLibrary(t)
+	plan, err := f.svc.PrepareRestore(ctx, rec.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	closed, err := pgxpool.NewWithConfig(ctx, f.pool.Config())
+	if err != nil {
+		t.Fatal(err)
+	}
+	closed.Close()
+	// psql gebruikt alleen de verbindingsgegevens van de pool, dus het
+	// terugzetten zelf lukt.
+	if err := newService(closed, f.svc.Dir(), f.configDir, testKey).Restore(ctx, plan); err != nil {
+		t.Fatalf("een fout bij de statistieken liet de restore mislukken: %v", err)
+	}
+	if f.libraryExists(t, marker) {
+		t.Fatal("de restore is niet uitgevoerd")
 	}
 }
 

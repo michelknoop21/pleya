@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/edde746/plezy/pleya_server/internal/id"
+	"github.com/edde746/plezy/pleya_server/internal/mediafile"
 	"github.com/edde746/plezy/pleya_server/internal/transcode"
 )
 
@@ -82,7 +83,7 @@ func TestTheNextTrackGoesToAnotherUser(t *testing.T) {
 	input := subtitleSource(t, dir)
 	alice, bob := id.New(), id.New()
 	track := func(user id.ID, index int) transcode.SubtitleParams {
-		return transcode.SubtitleParams{User: user, InputPath: input, StreamIndex: index, Format: "srt", Generation: 1}
+		return transcode.SubtitleParams{User: user, Input: mediafile.Local(input), StreamIndex: index, Format: "srt", Generation: 1}
 	}
 	busy := func(p transcode.SubtitleParams) {
 		t.Helper()
@@ -114,7 +115,7 @@ func TestAUserOverHisShareGetsNoPlaceInTheQueue(t *testing.T) {
 	ask := func(user id.ID, index int) error {
 		ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
 		defer cancel()
-		_, err := m.ExtractSubtitle(ctx, transcode.SubtitleParams{User: user, InputPath: input, StreamIndex: index, Format: "srt", Generation: 1})
+		_, err := m.ExtractSubtitle(ctx, transcode.SubtitleParams{User: user, Input: mediafile.Local(input), StreamIndex: index, Format: "srt", Generation: 1})
 		return err
 	}
 	if err := ask(alice, 1); !errors.Is(err, context.DeadlineExceeded) {
@@ -136,7 +137,7 @@ func TestAnAbandonedExtractionFreesTheWorkerWithoutCountingAsAFailure(t *testing
 	dir := t.TempDir()
 	tool, order, pid, proceed := orderedSubtitleTool(t, dir)
 	m := queueManager(t, dir, tool, transcode.Options{SubtitleWait: time.Minute, SubtitleGrace: 20 * time.Millisecond})
-	p := transcode.SubtitleParams{User: id.New(), InputPath: subtitleSource(t, dir), StreamIndex: 2, Format: "srt", Generation: 1}
+	p := transcode.SubtitleParams{User: id.New(), Input: mediafile.Local(subtitleSource(t, dir)), StreamIndex: 2, Format: "srt", Generation: 1}
 	ctx, cancel := context.WithCancel(context.Background())
 	first := make(chan error, 1)
 	go func() { _, err := m.ExtractSubtitle(ctx, p); first <- err }()
@@ -176,7 +177,7 @@ func TestAnExtractionKeepsRunningWhileSomebodyElseWaits(t *testing.T) {
 	dir := t.TempDir()
 	tool, order, pid, proceed := orderedSubtitleTool(t, dir)
 	m := queueManager(t, dir, tool, transcode.Options{SubtitleWait: time.Minute, SubtitleGrace: 300 * time.Millisecond})
-	p := transcode.SubtitleParams{User: id.New(), InputPath: subtitleSource(t, dir), StreamIndex: 2, Format: "srt", Generation: 1}
+	p := transcode.SubtitleParams{User: id.New(), Input: mediafile.Local(subtitleSource(t, dir)), StreamIndex: 2, Format: "srt", Generation: 1}
 	ctx, cancel := context.WithCancel(context.Background())
 	first := make(chan error, 1)
 	go func() { _, err := m.ExtractSubtitle(ctx, p); first <- err }()
@@ -206,7 +207,7 @@ func TestRepeatsKeepAnExtractionAliveLongerThanItsGrace(t *testing.T) {
 	dir := t.TempDir()
 	tool, order, pid, proceed := orderedSubtitleTool(t, dir)
 	m := queueManager(t, dir, tool, transcode.Options{SubtitleWait: 20 * time.Millisecond, SubtitleGrace: 500 * time.Millisecond})
-	p := transcode.SubtitleParams{User: id.New(), InputPath: subtitleSource(t, dir), StreamIndex: 2, Format: "srt", Generation: 1}
+	p := transcode.SubtitleParams{User: id.New(), Input: mediafile.Local(subtitleSource(t, dir)), StreamIndex: 2, Format: "srt", Generation: 1}
 	if _, err := m.ExtractSubtitle(context.Background(), p); !errors.Is(err, transcode.ErrBusy) {
 		t.Fatalf("first request: %v", err)
 	}
@@ -230,8 +231,8 @@ func TestAQueuedTrackNobodyAsksForAnymoreNeverStarts(t *testing.T) {
 	tool, order, pid, proceed := orderedSubtitleTool(t, dir)
 	m := queueManager(t, dir, tool, transcode.Options{SubtitleGrace: 200 * time.Millisecond})
 	input := subtitleSource(t, dir)
-	running := transcode.SubtitleParams{User: id.New(), InputPath: input, StreamIndex: 1, Format: "srt", Generation: 1}
-	queued := transcode.SubtitleParams{User: id.New(), InputPath: input, StreamIndex: 2, Format: "srt", Generation: 1}
+	running := transcode.SubtitleParams{User: id.New(), Input: mediafile.Local(input), StreamIndex: 1, Format: "srt", Generation: 1}
+	queued := transcode.SubtitleParams{User: id.New(), Input: mediafile.Local(input), StreamIndex: 2, Format: "srt", Generation: 1}
 	keepAsking := func(stop <-chan struct{}) {
 		for {
 			select {
@@ -272,7 +273,7 @@ func TestSubtitleCacheSurvivesARestartAndOnlyTheLeftoversGo(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	p := transcode.SubtitleParams{InputPath: subtitleSource(t, dir), StreamIndex: 2, Format: "srt", Generation: 1}
+	p := transcode.SubtitleParams{Input: mediafile.Local(subtitleSource(t, dir)), StreamIndex: 2, Format: "srt", Generation: 1}
 	path, err := m.ExtractSubtitle(context.Background(), p)
 	if err != nil {
 		t.Fatal(err)
@@ -316,7 +317,7 @@ func TestSubtitleCacheEvictsTheLeastRecentlyUsedAndNothingInUse(t *testing.T) {
 	m := queueManager(t, dir, tool, transcode.Options{SubtitleWait: 10 * time.Second, SubtitleCacheBytes: 3*40 + 10})
 	input := subtitleSource(t, dir)
 	track := func(index int) transcode.SubtitleParams {
-		return transcode.SubtitleParams{InputPath: input, StreamIndex: index, Format: "srt", Generation: 1}
+		return transcode.SubtitleParams{Input: mediafile.Local(input), StreamIndex: index, Format: "srt", Generation: 1}
 	}
 	paths := map[int]string{}
 	for _, index := range []int{1, 2, 3} {
@@ -361,11 +362,11 @@ func TestATrackHandedOutMomentsAgoStaysEvenOverBudget(t *testing.T) {
 	}
 	m := queueManager(t, dir, tool, transcode.Options{SubtitleWait: 10 * time.Second, SubtitleCacheBytes: 10})
 	input := subtitleSource(t, dir)
-	first, err := m.ExtractSubtitle(context.Background(), transcode.SubtitleParams{InputPath: input, StreamIndex: 1, Format: "srt", Generation: 1})
+	first, err := m.ExtractSubtitle(context.Background(), transcode.SubtitleParams{Input: mediafile.Local(input), StreamIndex: 1, Format: "srt", Generation: 1})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.ExtractSubtitle(context.Background(), transcode.SubtitleParams{InputPath: input, StreamIndex: 2, Format: "srt", Generation: 1}); err != nil {
+	if _, err := m.ExtractSubtitle(context.Background(), transcode.SubtitleParams{Input: mediafile.Local(input), StreamIndex: 2, Format: "srt", Generation: 1}); err != nil {
 		t.Fatal(err)
 	}
 	// What a burn does right after ExtractSubtitle: the cache must not have pulled it away.
@@ -389,7 +390,7 @@ func TestATrackWithASilentTailSurvivesTheTrimRightBehindIt(t *testing.T) {
 	m := queueManager(t, dir, tool, transcode.Options{SubtitleWait: 10 * time.Second, SubtitleCacheBytes: 10})
 
 	path, err := m.ExtractSubtitle(context.Background(), transcode.SubtitleParams{
-		InputPath: subtitleSource(t, dir), StreamIndex: 1, Format: "srt", Generation: 1,
+		Input: mediafile.Local(subtitleSource(t, dir)), StreamIndex: 1, Format: "srt", Generation: 1,
 	})
 	if err != nil {
 		t.Fatal(err)

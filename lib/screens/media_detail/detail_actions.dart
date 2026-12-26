@@ -98,7 +98,7 @@ extension _MediaDetailActionModel on _MediaDetailScreenState {
             WatchlistUiActions.canOffer(provider: watchlistProvider, item: metadata, onList: onWatchlist))
           _DetailAction(
             _DetailActionKind.watchlist,
-            onPressed: () => unawaited(WatchlistUiActions.toggle(context, metadata)),
+            onPressed: () => unawaited(WatchlistUiActions.toggle(context, metadata, announce: false)),
             icon: onWatchlist ? Symbols.bookmark_remove_rounded : Symbols.bookmark_add_rounded,
             iconFilled: onWatchlist,
             tooltip: onWatchlist ? t.watchlist.remove : t.watchlist.add,

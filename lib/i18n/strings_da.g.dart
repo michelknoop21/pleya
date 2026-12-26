@@ -48,6 +48,7 @@ class TranslationsDa extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsSearchDa search = _TranslationsSearchDa._(_root);
 	@override late final _TranslationsHotkeysDa hotkeys = _TranslationsHotkeysDa._(_root);
 	@override late final _TranslationsFileInfoDa fileInfo = _TranslationsFileInfoDa._(_root);
+	@override late final _TranslationsDetailActionsDa detailActions = _TranslationsDetailActionsDa._(_root);
 	@override late final _TranslationsMediaMenuDa mediaMenu = _TranslationsMediaMenuDa._(_root);
 	@override late final _TranslationsRateSheetDa rateSheet = _TranslationsRateSheetDa._(_root);
 	@override late final _TranslationsAccessibilityDa accessibility = _TranslationsAccessibilityDa._(_root);
@@ -95,6 +96,8 @@ class TranslationsDa extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsTvMyPleyaDa tvMyPleya = _TranslationsTvMyPleyaDa._(_root);
 	@override late final _TranslationsTvContextMenuDa tvContextMenu = _TranslationsTvContextMenuDa._(_root);
 	@override late final _TranslationsSettingsStudioDa settingsStudio = _TranslationsSettingsStudioDa._(_root);
+	@override late final _TranslationsSeerrDa seerr = _TranslationsSeerrDa._(_root);
+	@override late final _TranslationsAssistantDa assistant = _TranslationsAssistantDa._(_root);
 }
 
 // Path: app
@@ -121,6 +124,15 @@ class _TranslationsAuthDa extends TranslationsAuthEn {
 	@override String get authenticationTimeout => 'Loginnet blev ikke fuldført. Prøv igen.';
 	@override String get usingJellyfinInstead => 'Bruger du en Jellyfin-server? Opret forbindelse til Jellyfin';
 	@override String get scanQRToSignIn => 'Scan denne QR-kode for at logge ind';
+	@override String plexLinkInstructions({required Object url}) => 'Eller gå til ${url}, og indtast denne kode:';
+	@override String get preparingCode => 'Henter kode…';
+	@override String get checkingAccount => 'Kontrollerer konto…';
+	@override String get signingIn => 'Logger ind…';
+	@override String confirmAccountTitle({required Object name}) => 'Log ind som ${name}?';
+	@override String get confirmAccountHint => 'Kender du ikke denne konto? Vælg Anden konto.';
+	@override String get confirmAccountContinue => 'Fortsæt';
+	@override String get otherAccount => 'Anden konto';
+	@override String get accountCheckFailed => 'Kontoen kunne ikke kontrolleres. Du er ikke logget ind. Prøv igen.';
 	@override String get waitingForAuth => 'Venter på godkendelse...\nLog ind fra din browser.';
 	@override String get useBrowser => 'Brug browser';
 	@override String get or => 'eller';
@@ -501,6 +513,21 @@ class _TranslationsFileInfoDa extends TranslationsFileInfoEn {
 	@override String get has64bitOffsets => '64-bit offsets';
 }
 
+// Path: detailActions
+class _TranslationsDetailActionsDa extends TranslationsDetailActionsEn {
+	_TranslationsDetailActionsDa._(TranslationsDa root) : this._root = root, super.internal(root);
+
+	final TranslationsDa _root; // ignore: unused_field
+
+	// Translations
+	@override String get watchlist => 'Se-liste';
+	@override String get trailer => 'Trailer';
+	@override String get watched => 'Set';
+	@override String get download => 'Download';
+	@override String get more => 'Mere';
+	@override String timeLeft({required Object time}) => '${time} tilbage';
+}
+
 // Path: mediaMenu
 class _TranslationsMediaMenuDa extends TranslationsMediaMenuEn {
 	_TranslationsMediaMenuDa._(TranslationsDa root) : this._root = root, super.internal(root);
@@ -622,6 +649,7 @@ class _TranslationsVideoControlsDa extends TranslationsVideoControlsEn {
 	@override String get unmuteButton => 'Slå lyd til';
 	@override String get settingsButton => 'Afspilningsindstillinger';
 	@override String get tracksButton => 'Lyd og undertekster';
+	@override late final _TranslationsVideoControlsTracksPanelDa tracksPanel = _TranslationsVideoControlsTracksPanelDa._(_root);
 	@override String get chaptersButton => 'Kapitler';
 	@override String get versionsButton => 'Videoversioner';
 	@override String get versionQualityButton => 'Version og kvalitet';
@@ -944,6 +972,12 @@ class _TranslationsNoticesDa extends TranslationsNoticesEn {
 	final TranslationsDa _root; // ignore: unused_field
 
 	// Translations
+	@override String get serverSilentTitle => 'Serveren svarer ikke endnu';
+	@override String get serverSilentWaitingTitle => 'Venter på serveren';
+	@override String get serverSilentFromStartBody => 'Den valgte server svarer ikke endnu. Med Afspil nu kan Pleya bruge en anden server.';
+	@override String get serverSilentBody => 'Pleya ved endnu ikke, hvor du slap. Med Afspil nu kan du miste en nyere position fra en anden enhed.';
+	@override String get serverSilentKeepWaiting => 'Bliv ved med at vente';
+	@override String get serverSilentPlayNow => 'Afspil nu';
 	@override String get playbackFileUnavailableTitle => 'Filen er ikke tilgængelig';
 	@override String get playbackFileUnavailableBody => 'Serveren kan ikke få adgang til videofilen. Kontrollér, at drevet eller mappen, den ligger på, stadig er tilsluttet.';
 }
@@ -1409,8 +1443,8 @@ class _TranslationsVideoSettingsDa extends TranslationsVideoSettingsEn {
 	@override String get playbackSpeed => 'Afspilningshastighed';
 	@override String get zoom => 'Zoom';
 	@override String get sleepTimer => 'Sove-timer';
-	@override String get audioSync => 'Lydsynkronisering';
-	@override String get subtitleSync => 'Undertekstsynkronisering';
+	@override String get audioSync => 'Lydforsinkelse';
+	@override String get subtitleSync => 'Undertekstforsinkelse';
 	@override String get hdr => 'HDR';
 	@override String get audioOutput => 'Lydoutput';
 	@override String get performanceOverlay => 'Ydelsesoverlay';
@@ -1615,6 +1649,7 @@ class _TranslationsTraktDa extends TranslationsTraktEn {
 	@override String connectedAs({required Object username}) => 'Forbundet som @${username}';
 	@override String get disconnectConfirm => 'Frakobl Trakt-konto?';
 	@override String get disconnectConfirmBody => 'Pleya stopper med at sende hændelser til Trakt. Du kan tilslutte igen når som helst.';
+	@override String get disconnectUnconfirmed => 'Afbrudt i Pleya, men Trakt bekræftede det ikke. Fjern om nødvendigt Pleya i dine Trakt-indstillinger.';
 	@override String get scrobble => 'Realtids-scrobbling';
 	@override String get scrobbleDescription => 'Send afspil-, pause- og stop-begivenheder til Trakt under afspilning.';
 	@override String get watchedSync => 'Synkroniser sét-status';
@@ -1666,7 +1701,7 @@ class _TranslationsAddServerDa extends TranslationsAddServerEn {
 	@override String get signInFailed => 'Login mislykkedes';
 	@override String get quickConnectFailed => 'Quick Connect mislykkedes';
 	@override String get addPlexTitle => 'Log ind med Plex';
-	@override String get pinExpired => 'PIN udløb før login. Prøv igen.';
+	@override String get pinExpired => 'Koden udløb før login. Prøv igen.';
 	@override String get duplicatePlexAccount => 'Allerede logget ind på Plex. Log ud for at skifte konto.';
 	@override String get failedToRegisterAccount => 'Kunne ikke registrere kontoen';
 	@override String get enterJellyfinUrlError => 'Angiv URL\'en til din Jellyfin-server';
@@ -1769,6 +1804,7 @@ class _TranslationsSourcePickerDa extends TranslationsSourcePickerEn {
 	@override String get noneReachableTitle => 'Ingen kilde kan nås lige nu.';
 	@override String get reauthRequiredTitle => 'Log ind igen for at nå denne titel.';
 	@override String get manageServers => 'Administrer servere';
+	@override String get source => 'Kilde';
 	@override String sourceLabel({required Object source}) => 'Kilde: ${source}';
 	@override String get change => 'Skift';
 	@override String get playbackFailedTitle => 'Denne kilde kunne ikke afspilles.';
@@ -1924,6 +1960,26 @@ class _TranslationsSettingsStudioDa extends TranslationsSettingsStudioEn {
 	@override String get activeProfile => 'Aktiv profil';
 }
 
+// Path: seerr
+class _TranslationsSeerrDa extends TranslationsSeerrEn {
+	_TranslationsSeerrDa._(TranslationsDa root) : this._root = root, super.internal(root);
+
+	final TranslationsDa _root; // ignore: unused_field
+
+	// Translations
+	@override String get blocklisted => 'Blokeret';
+}
+
+// Path: assistant
+class _TranslationsAssistantDa extends TranslationsAssistantEn {
+	_TranslationsAssistantDa._(TranslationsDa root) : this._root = root, super.internal(root);
+
+	final TranslationsDa _root; // ignore: unused_field
+
+	// Translations
+	@override late final _TranslationsAssistantEndsDa ends = _TranslationsAssistantEndsDa._(_root);
+}
+
 // Path: search.filters
 class _TranslationsSearchFiltersDa extends TranslationsSearchFiltersEn {
 	_TranslationsSearchFiltersDa._(TranslationsDa root) : this._root = root, super.internal(root);
@@ -1971,6 +2027,25 @@ class _TranslationsHotkeysActionsDa extends TranslationsHotkeysActionsEn {
 	@override String get shaderToggle => 'Skift shadere';
 	@override String get skipMarker => 'Spring intro/rulletekster over';
 	@override String get screenshot => 'Tag skærmbillede';
+}
+
+// Path: videoControls.tracksPanel
+class _TranslationsVideoControlsTracksPanelDa extends TranslationsVideoControlsTracksPanelEn {
+	_TranslationsVideoControlsTracksPanelDa._(TranslationsDa root) : this._root = root, super.internal(root);
+
+	final TranslationsDa _root; // ignore: unused_field
+
+	// Translations
+	@override String get button => 'Lyd, undertekster og kvalitet';
+	@override String get size => 'Størrelse';
+	@override String get sizeExtraSmall => 'Meget lille';
+	@override String get sizeSmall => 'Lille';
+	@override String get sizeMedium => 'Mellem';
+	@override String get sizeLarge => 'Stor';
+	@override String get sizeExtraLarge => 'Meget stor';
+	@override String get delay => 'Forsinkelse';
+	@override String get originalOnly => 'Denne kilde afspilles kun i original kvalitet';
+	@override String get loading => 'Indlæser spor';
 }
 
 // Path: videoControls.pipErrors
@@ -2324,6 +2399,16 @@ class _TranslationsTvMyPleyaSemanticsDa extends TranslationsTvMyPleyaSemanticsEn
 	@override String tileWithCount({required Object title, required Object subtitle, required Object count}) => '${title}. ${subtitle}. ${count}';
 }
 
+// Path: assistant.ends
+class _TranslationsAssistantEndsDa extends TranslationsAssistantEndsEn {
+	_TranslationsAssistantEndsDa._(TranslationsDa root) : this._root = root, super.internal(root);
+
+	final TranslationsDa _root; // ignore: unused_field
+
+	// Translations
+	@override String get checkLimit => 'Kontrollen nåede sin grænse, før alt var gennemgået. Spørg om en mindre del af biblioteket.';
+}
+
 // Path: unifiedCatalog.discovery.semantics
 class _TranslationsUnifiedCatalogDiscoverySemanticsDa extends TranslationsUnifiedCatalogDiscoverySemanticsEn {
 	_TranslationsUnifiedCatalogDiscoverySemanticsDa._(TranslationsDa root) : this._root = root, super.internal(root);
@@ -2353,6 +2438,15 @@ extension on TranslationsDa {
 			'auth.authenticationTimeout' => 'Loginnet blev ikke fuldført. Prøv igen.',
 			'auth.usingJellyfinInstead' => 'Bruger du en Jellyfin-server? Opret forbindelse til Jellyfin',
 			'auth.scanQRToSignIn' => 'Scan denne QR-kode for at logge ind',
+			'auth.plexLinkInstructions' => ({required Object url}) => 'Eller gå til ${url}, og indtast denne kode:',
+			'auth.preparingCode' => 'Henter kode…',
+			'auth.checkingAccount' => 'Kontrollerer konto…',
+			'auth.signingIn' => 'Logger ind…',
+			'auth.confirmAccountTitle' => ({required Object name}) => 'Log ind som ${name}?',
+			'auth.confirmAccountHint' => 'Kender du ikke denne konto? Vælg Anden konto.',
+			'auth.confirmAccountContinue' => 'Fortsæt',
+			'auth.otherAccount' => 'Anden konto',
+			'auth.accountCheckFailed' => 'Kontoen kunne ikke kontrolleres. Du er ikke logget ind. Prøv igen.',
 			'auth.waitingForAuth' => 'Venter på godkendelse...\nLog ind fra din browser.',
 			'auth.useBrowser' => 'Brug browser',
 			'auth.or' => 'eller',
@@ -2697,6 +2791,12 @@ extension on TranslationsDa {
 			'fileInfo.duration' => 'Varighed',
 			'fileInfo.optimizedForStreaming' => 'Optimeret til streaming',
 			'fileInfo.has64bitOffsets' => '64-bit offsets',
+			'detailActions.watchlist' => 'Se-liste',
+			'detailActions.trailer' => 'Trailer',
+			'detailActions.watched' => 'Set',
+			'detailActions.download' => 'Download',
+			'detailActions.more' => 'Mere',
+			'detailActions.timeLeft' => ({required Object time}) => '${time} tilbage',
 			'mediaMenu.watch' => 'Se',
 			'mediaMenu.manage' => 'Administrer',
 			'mediaMenu.moreWaysToWatch' => 'Flere måder at se på',
@@ -2775,6 +2875,16 @@ extension on TranslationsDa {
 			'videoControls.unmuteButton' => 'Slå lyd til',
 			'videoControls.settingsButton' => 'Afspilningsindstillinger',
 			'videoControls.tracksButton' => 'Lyd og undertekster',
+			'videoControls.tracksPanel.button' => 'Lyd, undertekster og kvalitet',
+			'videoControls.tracksPanel.size' => 'Størrelse',
+			'videoControls.tracksPanel.sizeExtraSmall' => 'Meget lille',
+			'videoControls.tracksPanel.sizeSmall' => 'Lille',
+			'videoControls.tracksPanel.sizeMedium' => 'Mellem',
+			'videoControls.tracksPanel.sizeLarge' => 'Stor',
+			'videoControls.tracksPanel.sizeExtraLarge' => 'Meget stor',
+			'videoControls.tracksPanel.delay' => 'Forsinkelse',
+			'videoControls.tracksPanel.originalOnly' => 'Denne kilde afspilles kun i original kvalitet',
+			'videoControls.tracksPanel.loading' => 'Indlæser spor',
 			'videoControls.chaptersButton' => 'Kapitler',
 			'videoControls.versionsButton' => 'Videoversioner',
 			'videoControls.versionQualityButton' => 'Version og kvalitet',
@@ -2832,6 +2942,8 @@ extension on TranslationsDa {
 			'messages.markedAsUnwatchedOffline' => 'Markeret som uset (synkroniseres online)',
 			'messages.autoRemovedWatchedDownload' => ({required Object title}) => 'Automatisk fjernet: ${title}',
 			'messages.removedFromContinueWatching' => 'Fjernet fra Fortsæt med at se',
+			_ => null,
+		} ?? switch (path) {
 			'messages.errorLoading' => 'Fejl',
 			'messages.fileInfoNotAvailable' => 'Filinfo ikke tilgængelig',
 			'messages.errorLoadingFileInfo' => 'Fejl ved indlæsning af filinfo',
@@ -2857,8 +2969,6 @@ extension on TranslationsDa {
 			'messages.noEpisodesFoundGeneral' => 'Ingen episoder fundet',
 			'messages.episodesLoadFailed' => 'Kunne ikke indlæse episoder',
 			'messages.noResultsFound' => 'Ingen resultater fundet',
-			_ => null,
-		} ?? switch (path) {
 			'messages.sleepTimerSet' => ({required Object label}) => 'Sove-timer indstillet til ${label}',
 			'messages.noItemsAvailable' => 'Ingen elementer tilgængelige',
 			'messages.failedToCreatePlayQueueNoItems' => 'Kunne ikke oprette afspilningskø — ingen elementer',
@@ -3006,6 +3116,12 @@ extension on TranslationsDa {
 			'errors.failedToSwitchProfile' => ({required Object displayName}) => 'Kunne ikke skifte til ${displayName}',
 			'errors.failedToDeleteProfile' => ({required Object displayName}) => 'Kunne ikke slette ${displayName}',
 			'errors.failedToRate' => 'Kunne ikke opdatere bedømmelsen',
+			'notices.serverSilentTitle' => 'Serveren svarer ikke endnu',
+			'notices.serverSilentWaitingTitle' => 'Venter på serveren',
+			'notices.serverSilentFromStartBody' => 'Den valgte server svarer ikke endnu. Med Afspil nu kan Pleya bruge en anden server.',
+			'notices.serverSilentBody' => 'Pleya ved endnu ikke, hvor du slap. Med Afspil nu kan du miste en nyere position fra en anden enhed.',
+			'notices.serverSilentKeepWaiting' => 'Bliv ved med at vente',
+			'notices.serverSilentPlayNow' => 'Afspil nu',
 			'notices.playbackFileUnavailableTitle' => 'Filen er ikke tilgængelig',
 			'notices.playbackFileUnavailableBody' => 'Serveren kan ikke få adgang til videofilen. Kontrollér, at drevet eller mappen, den ligger på, stadig er tilsluttet.',
 			'libraries.title' => 'Biblioteker',
@@ -3340,6 +3456,8 @@ extension on TranslationsDa {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => 'Server: ${server} • ${status}',
 			'downloads.syncRuleAvailable' => 'Tilgængelig',
 			'downloads.syncRuleOffline' => 'Offline',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleSignInRequired' => 'Log ind påkrævet',
 			'downloads.syncRuleNotAvailableForProfile' => 'Ikke tilgængelig for nuværende profil',
 			'downloads.syncRuleUnknownServer' => 'Ukendt server',
@@ -3371,8 +3489,6 @@ extension on TranslationsDa {
 			'companionRemote.session.serverRunningDescription' => 'Mobile enheder på dit netværk kan oprette forbindelse til denne app',
 			'companionRemote.session.serverStoppedDescription' => 'Start serveren for at tillade mobilenheder at oprette forbindelse',
 			'companionRemote.session.usePhoneToControl' => 'Brug din mobilenhed til at styre denne app',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.session.startServer' => 'Start server',
 			'companionRemote.session.stopServer' => 'Stop server',
 			'companionRemote.session.minimize' => 'Minimér',
@@ -3427,8 +3543,8 @@ extension on TranslationsDa {
 			'videoSettings.playbackSpeed' => 'Afspilningshastighed',
 			'videoSettings.zoom' => 'Zoom',
 			'videoSettings.sleepTimer' => 'Sove-timer',
-			'videoSettings.audioSync' => 'Lydsynkronisering',
-			'videoSettings.subtitleSync' => 'Undertekstsynkronisering',
+			'videoSettings.audioSync' => 'Lydforsinkelse',
+			'videoSettings.subtitleSync' => 'Undertekstforsinkelse',
 			'videoSettings.hdr' => 'HDR',
 			'videoSettings.audioOutput' => 'Lydoutput',
 			'videoSettings.performanceOverlay' => 'Ydelsesoverlay',
@@ -3579,6 +3695,7 @@ extension on TranslationsDa {
 			'trakt.connectedAs' => ({required Object username}) => 'Forbundet som @${username}',
 			'trakt.disconnectConfirm' => 'Frakobl Trakt-konto?',
 			'trakt.disconnectConfirmBody' => 'Pleya stopper med at sende hændelser til Trakt. Du kan tilslutte igen når som helst.',
+			'trakt.disconnectUnconfirmed' => 'Afbrudt i Pleya, men Trakt bekræftede det ikke. Fjern om nødvendigt Pleya i dine Trakt-indstillinger.',
 			'trakt.scrobble' => 'Realtids-scrobbling',
 			'trakt.scrobbleDescription' => 'Send afspil-, pause- og stop-begivenheder til Trakt under afspilning.',
 			'trakt.watchedSync' => 'Synkroniser sét-status',
@@ -3632,7 +3749,7 @@ extension on TranslationsDa {
 			'addServer.signInFailed' => 'Login mislykkedes',
 			'addServer.quickConnectFailed' => 'Quick Connect mislykkedes',
 			'addServer.addPlexTitle' => 'Log ind med Plex',
-			'addServer.pinExpired' => 'PIN udløb før login. Prøv igen.',
+			'addServer.pinExpired' => 'Koden udløb før login. Prøv igen.',
 			'addServer.duplicatePlexAccount' => 'Allerede logget ind på Plex. Log ud for at skifte konto.',
 			'addServer.failedToRegisterAccount' => 'Kunne ikke registrere kontoen',
 			'addServer.enterJellyfinUrlError' => 'Angiv URL\'en til din Jellyfin-server',
@@ -3708,6 +3825,7 @@ extension on TranslationsDa {
 			'sourcePicker.noneReachableTitle' => 'Ingen kilde kan nås lige nu.',
 			'sourcePicker.reauthRequiredTitle' => 'Log ind igen for at nå denne titel.',
 			'sourcePicker.manageServers' => 'Administrer servere',
+			'sourcePicker.source' => 'Kilde',
 			'sourcePicker.sourceLabel' => ({required Object source}) => 'Kilde: ${source}',
 			'sourcePicker.change' => 'Skift',
 			'sourcePicker.playbackFailedTitle' => 'Denne kilde kunne ikke afspilles.',
@@ -3852,9 +3970,13 @@ extension on TranslationsDa {
 			'settingsStudio.addPleyaServer' => 'Tilføj Pleya Server',
 			'settingsStudio.tvFooterHint' => 'Menu: tilbage · Vælg: åbn eller skift',
 			'settingsStudio.video' => 'Video',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.controls' => 'Betjening',
 			'settingsStudio.diagnostics' => 'Diagnose',
 			'settingsStudio.activeProfile' => 'Aktiv profil',
+			'seerr.blocklisted' => 'Blokeret',
+			'assistant.ends.checkLimit' => 'Kontrollen nåede sin grænse, før alt var gennemgået. Spørg om en mindre del af biblioteket.',
 			_ => null,
 		};
 	}

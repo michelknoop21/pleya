@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../i18n/strings.g.dart';
 import '../../models/trackers/device_code.dart';
+import '../../navigation/close_own_page.dart';
 import '../../providers/trackers_provider.dart';
 import '../../services/trackers/anilist/anilist_tracker.dart';
 import '../../services/trackers/mal/mal_tracker.dart';
@@ -139,7 +140,7 @@ class TrackerSettingsScreen extends StatelessWidget {
       builder: (context, account, _) {
         if (!config.isConnected(account)) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (context.mounted) Navigator.of(context).pop();
+            if (context.mounted) closeOwnPage(context);
           });
           return SettingsPage.slivers(
             title: title,

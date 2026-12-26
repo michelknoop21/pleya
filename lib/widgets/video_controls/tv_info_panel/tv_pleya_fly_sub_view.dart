@@ -211,7 +211,14 @@ class _TvPleyaFlySubViewState extends State<TvPleyaFlySubView> {
       return left;
     }
     if (hosts.isEmpty) {
-      left.add(TvPanelStaticRow(title: t.playbackHandoff.noPhoneTitle, subtitle: t.playbackHandoff.noPhone));
+      // A phone answers this Apple TV's own beacon, so without a running
+      // host here no phone can show up, however long the search runs.
+      left.add(
+        TvPanelStaticRow(
+          title: t.playbackHandoff.noPhoneTitle,
+          subtitle: sender.transport.hostRunning ? t.playbackHandoff.noPhone : t.playbackHandoff.noPhoneHostDown,
+        ),
+      );
       left.add(SizedBox(height: m.gap(10)));
       left.add(
         TvPanelGroup(

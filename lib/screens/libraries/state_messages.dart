@@ -58,6 +58,12 @@ class StateMessageWidget extends StatelessWidget {
   /// Optional icon for the action button
   final IconData? actionIcon;
 
+  /// Focus node of the action button and the ways out of it, for a page whose
+  /// own focus stops have to reach the button and come back.
+  final FocusNode? actionFocusNode;
+  final VoidCallback? onActionNavigateUp;
+  final VoidCallback? onActionNavigateLeft;
+
   const StateMessageWidget({
     super.key,
     required this.message,
@@ -70,6 +76,9 @@ class StateMessageWidget extends StatelessWidget {
     this.onAction,
     this.actionLabel,
     this.actionIcon,
+    this.actionFocusNode,
+    this.onActionNavigateUp,
+    this.onActionNavigateLeft,
   });
 
   /// `TvLayoutConstants.scaleOf` alone, no extra multiplier: see the class
@@ -122,6 +131,9 @@ class StateMessageWidget extends StatelessWidget {
             if (onAction != null && actionLabel != null) ...[
               SizedBox(height: 24 * factor),
               FocusableButton(
+                focusNode: actionFocusNode,
+                onNavigateUp: onActionNavigateUp,
+                onNavigateLeft: onActionNavigateLeft,
                 onPressed: onAction,
                 child: FilledButton.icon(
                   onPressed: onAction,
@@ -199,7 +211,21 @@ class ErrorStateWidget extends StatelessWidget {
   /// Optional label for the retry button
   final String? retryLabel;
 
-  const ErrorStateWidget({super.key, required this.message, this.icon, this.onRetry, this.retryLabel});
+  /// See [StateMessageWidget.actionFocusNode].
+  final FocusNode? retryFocusNode;
+  final VoidCallback? onRetryNavigateUp;
+  final VoidCallback? onRetryNavigateLeft;
+
+  const ErrorStateWidget({
+    super.key,
+    required this.message,
+    this.icon,
+    this.onRetry,
+    this.retryLabel,
+    this.retryFocusNode,
+    this.onRetryNavigateUp,
+    this.onRetryNavigateLeft,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -211,6 +237,9 @@ class ErrorStateWidget extends StatelessWidget {
       onAction: onRetry,
       actionLabel: retryLabel ?? 'Retry',
       actionIcon: Symbols.refresh_rounded,
+      actionFocusNode: retryFocusNode,
+      onActionNavigateUp: onRetryNavigateUp,
+      onActionNavigateLeft: onRetryNavigateLeft,
     );
   }
 }

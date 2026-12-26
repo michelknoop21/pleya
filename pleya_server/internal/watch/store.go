@@ -69,7 +69,7 @@ func (s *Store) Apply(ctx context.Context, subject string, itemID id.ID, ev Even
 }
 
 // ApplyTree past één expliciete handeling toe op een reeks items, in één
-// transactie (DEC-XXX, kijkstatus van een seizoen of serie). Per item precies
+// transactie (DEC-210, kijkstatus van een seizoen of serie). Per item precies
 // wat Apply doet: rij vergrendelen, Decide, wegschrijven. Faalt één item, dan
 // rolt alles terug en blijft er geen half gemarkeerd seizoen achter.
 //

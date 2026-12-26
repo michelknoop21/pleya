@@ -309,6 +309,20 @@ describe('rol wijzigen', () => {
   });
 });
 
+describe('laatste beheerder (G1)', () => {
+  it('zegt waarom een rolwijziging niet mag en biedt geen zinloze uitweg', async () => {
+    setup({ 'PATCH /users/u4': apiError('auth.last_admin', 409) });
+    await open('u4');
+    await userEvent.click(screen.getByRole('radio', { name: 'Lid' }));
+    await userEvent.click(save());
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Wijzigingen opslaan' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Maak eerst iemand anders beheerder.');
+    expect(within(alert).queryByRole('link')).toBeNull();
+    expect(within(alert).queryByRole('button')).toBeNull();
+  });
+});
+
 describe('bibliotheekrechten', () => {
   it('kiest één niveau per bibliotheek en zet de rest dan op Geen', async () => {
     setup();

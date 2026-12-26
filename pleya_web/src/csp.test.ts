@@ -64,6 +64,25 @@ describe('CSP voor de speler', () => {
   });
 });
 
+// K.2 rij 18: metadata met HTML mag nooit uitvoeren. `unsafe-hashes` hoort hier
+// niet bij, want die laat alleen de ene gehashte stijltekst toe.
+describe('CSP tegen inline code', () => {
+  it('kent in geen enkele directive unsafe-inline of unsafe-eval', () => {
+    const all = Object.entries(directives);
+    expect(all.length).toBeGreaterThan(5);
+    for (const [name, values] of all) {
+      expect(values, name).not.toContain('unsafe-inline');
+      expect(values, name).not.toContain('unsafe-eval');
+    }
+  });
+
+  it('laat stijl en script niet ongenoemd, zodat default-src het niet stil overneemt', () => {
+    expect(directives['script-src']).toBeDefined();
+    expect(directives['style-src']).toBeDefined();
+    expect(directives['default-src']).toEqual(['self']);
+  });
+});
+
 // De CSP staat in csp.ts, maar de build gebruikt wat vite.config.ts aan de
 // Kit-plugin geeft. Zonder deze toets kan een configwijziging `csp` laten
 // vallen terwijl elke andere toets groen blijft en de bundel zonder policy

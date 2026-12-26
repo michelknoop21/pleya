@@ -23,6 +23,81 @@ Nothing user-facing since the last published build.
 
 ### New
 
+- **Apple TV shows a short code next to the Plex QR code.** Four characters for `plex.tv/link`, for when scanning is
+  not handy. Before anything is saved, the TV asks "Sign in as" with the name of the account. An expired code has a
+  Try again button.
+- **Pleya asks when a server does not answer.** If it does not know after five seconds where you left off, you can keep
+  waiting or play now. Play now starts from the point this device knows, so a newer point from another device can be
+  lost. The message says so. A server that answers in time starts as before, and a download starts straight away.
+- **Companion Remote opens from My Pleya on iPhone.** The row sits under Watch Together. On iPad the button stays on
+  Home.
+- **The title menu in collections and on person pages on Apple TV.** Hold the select button on a title to open it.
+- **Titles from a Pleya Server show their rating, logo and studio**, in the places where Pleya already shows them for
+  Plex and Jellyfin. This needs a Pleya Server that sends them.
+- **The licences of the video player are in the app.** Open Source Licenses lists mpv, FFmpeg, libass and the other
+  libraries built into this version. Source code in About opens the exact source of the build you are running.
+
+### Improved
+
+- **A short press plays a film from Continue Watching on Apple TV**, from where you stopped, on Home and in the full
+  list. Hold the button and choose More info for its page. Episodes work as before.
+- **Short dashes instead of fixed dots under the featured titles** on iPhone and on iPad held upright. They show when
+  you swipe and are gone two seconds later.
+- **Hiding a library covers more of the app.** The choice of a profile now also counts for Continue Watching, search,
+  favourites, the watchlist, recommendations, Big P, "See all", person pages and related titles. It also counts when
+  Pleya picks between copies of the same title, and for everything Big P looks up. With a library hidden
+  on Jellyfin or Emby, the "Because you watched" rows from that server are not shown.
+- **Profiles with a PIN.** Changing or deleting one, and changing its connections, asks for the PIN first. After one
+  correct entry online, a Plex profile with a PIN also opens without internet. If Plex wants you to sign in again, you
+  can do that from the profile picker.
+- **After you delete the active profile, or sign out of its account, the profile picker opens.**
+- **Reload guide in Live TV is there for the owner of the Plex server.** Everyone else gets Refresh, which loads the
+  channels again. Managing recordings has not changed.
+- **A collection on Apple TV makes room for its titles.** The header folds away once you move into them, so names and
+  years are in view.
+- **Pleya keeps responding while it waits for iCloud** at startup on iPhone, iPad and Mac.
+
+### Fixed
+
+- **The remote no longer gets stuck in the Apple TV player**, for example on Skip Intro next to an open chapter strip,
+  or in Live TV without a buffer.
+- **Moving down in a collection on Apple TV reaches the titles**, and going back returns to the title you opened, also
+  on a person page.
+- **The selection stays put in Continue Watching on Apple TV** when a title leaves the row or moves to another group.
+- **Titles are readable in the light theme** on Home (iPhone, and iPad held upright) and on the detail page of iPad and
+  Mac. The text is dark now, on a lighter part of the picture.
+- **Genre labels on the detail page of iPad and Mac are no longer cut off**, also with larger text.
+- **Adding a Pleya Server works by touch and by mouse.** Continue and Sign In did nothing when tapped. The screen now
+  stays busy until the server has been added.
+- **Recently added series are back on Jellyfin 10.11 and Emby.** Jellyfin showed a single series, and Emby none when a
+  library was hidden.
+- **The library list loads again by itself after a failed first try.** If it keeps failing you see an error with a way
+  to try again, instead of an empty list.
+- **Switching profiles and signing out start clean.** Home and the row on the Apple TV Home Screen fill up again with
+  what the next profile loads. If signing out fails, the screen stays as it was.
+- **Choosing two titles shortly after each other on a slow server opens one player**, with the last title you chose.
+- **Cancelling a recording that fails says so**, instead of saying that scheduling failed.
+- **Source code, Privacy and Plezy in About work on Apple TV.** They show the address with a QR code. A long licence
+  text scrolls with the remote.
+
+### Worth checking
+
+- Apple TV: press a film in Continue Watching once, then hold the button on it and choose More info.
+- Apple TV: open a collection, move down to the titles and hold the button on one.
+- iPhone: swipe through the featured titles on Home, in the light and the dark theme.
+- iPhone: open Companion Remote from My Pleya and control the Apple TV or the Mac.
+- With more than one profile: switch, and see that Home only shows what belongs to the new one.
+
+### Notes
+
+- This build updates the local database of the app. Going back to an older build afterwards has not been tested.
+- Nobody has checked these changes on a real device yet. Please report what looks wrong.
+
+<!-- Everything below stays under Unreleased when a build is cut: it is about Pleya Server or
+     about something that is not switched on in a build. -->
+
+### New
+
 - **Big P can use your Trakt history and watchlist.** With Trakt connected, Big P counts what
   you marked as watched there as seen and can tell you which watchlist titles are in your
   libraries. The code is in the builds from 355 on, but Trakt sign-in is not switched on in any
@@ -35,9 +110,8 @@ Nothing user-facing since the last published build.
 - **Four roles, and one rung of access per library.** The owner and administrators see every
   library. A member sees the libraries they were given. A restricted account is a member with
   three differences: it cannot be given management rights, only an owner or administrator sets
-  its password, and it sees no one but itself in the account list. Adding accounts and setting
-  their libraries runs over the server API for now; `pleya_server/README.md` has the commands.
-  The screen for it comes with the management interface.
+  its password, and it sees no one but itself in the account list. The owner adds accounts and
+  sets their libraries in Pleya Web.
 - **Signing in registers the device, not just the account.** Each device gets its own session,
   which means signing out on a phone that was lost leaves the television logged in. The owner
   can see and end anyone's sessions; everyone else sees and ends their own.
@@ -46,6 +120,137 @@ Nothing user-facing since the last published build.
 - **Ending a session takes effect while a film is playing.** A revoked session stops the stream
   it was feeding rather than letting it run to the end of the file. Measured at under half a
   second on the test rig, against a documented ceiling of two seconds.
+
+## 2.8.1 · build 472 · 23 December 2026 · iPhone, iPad and Apple TV
+
+<!-- commit: cae7a77d562adcd6f24f6c802b776ab7beb1093a -->
+
+Available to internal TestFlight testers on iPhone, iPad and Apple TV.
+
+### New
+
+- **One panel for subtitles, audio and quality in the iPhone player.** The tracks button opens a
+  panel with three tabs. Subtitle size, the delays and subtitle search are in it, and the quality
+  row in the playback settings opens the same panel. iPad and Apple TV keep their own panels.
+- **Filters and sorting on iPhone offer what the Apple TV side panel offers** in All Movies and
+  All Series. Sorting lists thirteen fields, and choosing the current one again reverses the
+  direction. The filter sheet has the quick choices, a decade row and a row for each category
+  your servers list.
+- **Several values in one filter category of a library.** Two genres now means either of them.
+  The sheet stays on the list of values while you tap, and the grid behind it reloads as you go.
+- **One side panel on every catalogue page of Apple TV.** A single library opened from Libraries,
+  offline Movies and Series, and "All" from one of your own Home rows now show the side panel
+  over the grid, like All Movies. The rail of three rows with the older filter and sort panels
+  is gone from those pages.
+
+### Improved
+
+- **The iPhone detail page has five actions under the main button**: Watchlist, Trailer, Watched,
+  Download and More. Rate moved into More. The main button names the time left, and the source
+  is a row next to audio and subtitles when a title has more than one.
+- **The Apple TV detail page has four buttons.** The main button names the episode and the time
+  left, with Play from Beginning, Watchlist and More next to it. Watched and Rate are in More.
+  Picture, sound, subtitles and source sit on one line under the buttons.
+- **The iPhone profile picker and the screen while a profile loads are redrawn.** The picker has
+  the Pleya logo above "Who's watching?", square tiles, an Add tile of the same size and the PIN
+  marker inside the tile. The loading screen shows the picture and name of the profile you chose.
+  Both are readable in the light theme.
+- **Fewer confirmation messages.** Pleya no longer confirms what you can already see where you
+  tapped: marking a title on its detail page, the watchlist button, a download you resume,
+  restart or delete, and the download of a single film or episode. On Apple TV this covers the
+  watchlist button. Errors, offline messages and results that are not on screen still get a
+  message.
+- **A visit to All Movies or All Series stores nothing.** When you open the catalogue on one
+  library, or from "All" on one of your own Home rows, a filter or sort you change applies to
+  that visit only. Clearing takes you back to the filter you came in with.
+- **Episodes of a series on more than one server are matched on more than their number.** Pleya
+  first looks at the IMDb, TMDB and TVDB numbers and the air date, and only then at season and
+  episode number, so watched state, resume position and playback do not land on a different
+  episode when servers number a series differently. The same file on two servers also counts as
+  the same episode. Where there is nothing else to go on, the number decides, as before.
+- **Trakt sign-in moved to Trakt's new address**, and the watched and rating lists are read to
+  the last page instead of only the first. Disconnecting removes the link on your
+  device first. This only applies to a build that has Trakt sign-in switched on.
+
+### Fixed
+
+- **iPhone XR and iPhone 11 get the iPhone layout.** They were shown the iPad layout. On these
+  phones the app now stays in portrait outside the player, and the Liquid Glass setting appears
+  (off by default), as on other iPhones.
+- **Apple TV keeps you signed in when the system clears the app's cache.** tvOS may empty the
+  folder that holds your sign-ins, which sent you back to the QR sign-in. Pleya now keeps a copy
+  in the keychain of that Apple TV and restores it. After reinstalling the app you sign in again.
+- **Text subtitles that were converted on the way to the player follow the subtitle size you
+  chose.** They were always drawn at one size, and smaller on a widescreen film. Subtitles with
+  their own styling stay as their maker made them.
+- **Watch history stays with the right person** on a device with more than one profile. A profile
+  that uses another profile's Jellyfin or Emby sign-in no longer imports that history as its own,
+  and a local profile no longer imports the Tautulli history of the Plex account holder.
+- **Preview pictures while scrubbing work again on Jellyfin 12.** Emby lists now carry year,
+  ratings and watch date, so Continue Watching sorts by when you watched, and direct play is
+  reported as direct play.
+- **Downloads and sync rules on Jellyfin and Emby include collections inside a collection.** An
+  existing sync rule picks them up after you remove it and switch it on again.
+- **A blocklisted title in Requests says "Blocklisted" and has no request button.** Pleya used to
+  offer a request the server always refused. This applies to Jellyseerr and Seerr 2 or later.
+- **A series with a different title on each server is one card in Continue Watching.** A card
+  keeps its place when a server comes online or drops out, and the row no longer reloads on every
+  progress update during playback.
+- **Apple TV: More info in Continue Watching opens the title** on the right episode instead of
+  playing it. When a card disappears from a Home row, focus moves to the same title or the card
+  next to it, and Home no longer takes focus back from another page.
+- **A series with no episodes yet no longer shows as watched.**
+- **A hidden library no longer opens the whole catalogue.** Apple TV does not offer "Open in All
+  Movies" for a library that is hidden, and one of your own Home rows on a library you hide
+  counts as empty straight away.
+- **The library quick picker on iPhone opens the library you picked.**
+- **A filter that matches nothing shows nothing, not the whole library.** That went wrong on a
+  Pleya Server for a decade combined with a year outside it, and for a label filter. A library
+  with no match now says "Nothing matches these filters" and offers Clear filters, instead of
+  saying the library is empty.
+- **A sort you cleared in a library stays cleared.** "See all" on a row only offers the sorts it
+  can carry out, and a local folder and Pleya Share sort titles the way the catalogue does.
+- **Big P says so when a check stopped at its limit.**
+
+### Notes
+
+Worth checking on hardware:
+
+- Messages: check that you get fewer confirmations when marking a title, using the watchlist and
+  downloading.
+- iPhone: try the filters and sorting in All Movies and All Series. They offer the same as on
+  Apple TV.
+- Library: select several values within one filter category.
+- Apple TV: open one library from Libraries, offline Movies and Series, and "All" from one of
+  your own Home rows. The side panel appears over the grid, and the bar on the left is gone.
+- Apple TV: use the app as usual for a few days. You should stay signed in to your servers.
+- Not yet checked on a device: staying signed in after tvOS clears the app's cache (tvOS decides
+  when that happens, so it cannot be forced), and the subtitle size of converted text subtitles.
+
+## 2.8.1 · build 471 · 21 December 2026 · iPhone, iPad and Apple TV
+
+<!-- commit: 7739bb64b0c7b08e39022a0cfb0dfb6d89b46023 -->
+
+Available to internal TestFlight testers on iPhone, iPad and Apple TV. (#722, #723, #724)
+
+### Fixed
+
+- **Apple TV subtitle size stays consistent when changing the picture fit or zoom.**
+- **Pleya Fly reconnects after Apple TV wakes from sleep.** The iPhone should discover the TV again
+  and show the Fly card.
+- **Pleya Server sign-in handles rejected sessions and refresh attempts more clearly.** A rejected
+  session offers a new sign-in, with the server and account filled in. The paired server update
+  records a refresh-attempt identifier for troubleshooting.
+
+### Notes
+
+Worth checking on hardware:
+
+- Apple TV: sign in to Pleya Server again once, leave the TV asleep overnight, then open Pleya.
+  It should not ask for another sign-in.
+- Check the chosen subtitle size at normal fit and zoomed picture size.
+- After the Apple TV sleeps, open Pleya Fly on iPhone and check that the TV and Fly card appear.
+- If a sign-in fails again, note the time and share the device log ID with the developer privately.
 
 ## 2.8.1 · build 468 · 8 December 2026 · iPhone, iPad, Apple TV and Mac
 

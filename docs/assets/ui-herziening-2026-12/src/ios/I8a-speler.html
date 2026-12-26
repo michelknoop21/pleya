@@ -1,0 +1,45 @@
+<!-- viewport:874x402 -->
+<div class="bd" style="--h:205"></div>
+<div class="scr"></div>
+<div class="top">
+  <div class="pb">{{icon:chevd}}</div>
+  <div class="tt"><div class="t">Zoutwater</div><div class="s">S2 · A3 Laag tij</div></div>
+  <div class="pb">{{icon:cast}}</div><div class="pb">{{icon:pip}}</div><div class="pb">{{icon:morev}}</div>
+</div>
+<div class="mid"><div class="sk">{{icon:rew}}</div><div class="pp">{{icon:pause}}</div><div class="sk">{{icon:fwd}}</div></div>
+<div class="bot">
+  <div class="above"><div class="ch"><span>Hoofdstuk 1</span>Intro</div><div class="skip">Intro overslaan {{icon:next}}</div></div>
+  <div class="tl"><span>1:12</span><div class="track"><i style="width:3%"></i><b style="left:3%"></b><u style="left:8%"></u><u style="left:31%"></u><u style="left:57%"></u><u style="left:82%"></u></div><span class="r">nog 47 min</span></div>
+  <div class="tb">
+    <div class="x">{{icon:captions}}<span>Ondertitels · <b class="a">Nederlands</b></span></div>
+    <div class="x">{{icon:audio}}<span>Audio · <b>Engels</b></span></div>
+    <div class="x">{{icon:gear}}<span>Kwaliteit · <b>Origineel</b></span></div>
+    <div class="x">{{icon:list}}<span>Afleveringen</span></div>
+    <div class="x">{{icon:next}}<span>Volgende</span></div>
+  </div>
+</div>
+<div class="homebar" style="width:220px;margin-left:-110px;opacity:.7"></div>
+<style>
+body { background: #000; }
+.scr { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.72) 0, transparent 30%, transparent 46%, rgba(0,0,0,.88) 100%), rgba(0,0,0,.22); }
+.top { position: absolute; left: 60px; right: 60px; top: 14px; height: 48px; display: flex; align-items: center; gap: 6px; }
+.pb { width: 44px; height: 44px; border-radius: 999px; display: grid; place-items: center; font-size: 24px; flex: none; }
+.tt { flex: 1; margin-left: 6px; min-width: 0; } .tt .t { font-size: 17px; font-weight: 700; } .tt .s { font-size: 13px; color: var(--ink-2); margin-top: 1px; }
+.mid { position: absolute; left: 0; right: 0; top: 133px; display: flex; justify-content: center; align-items: center; gap: 56px; }
+.sk { width: 52px; height: 52px; display: grid; place-items: center; font-size: 36px; }
+.pp { width: 68px; height: 68px; border-radius: 999px; background: rgba(255,255,255,.16); display: grid; place-items: center; font-size: 38px; }
+.bot { position: absolute; left: 60px; right: 60px; bottom: 22px; }
+.above { display: flex; align-items: flex-end; justify-content: space-between; }
+.ch { font-size: 15px; font-weight: 700; } .ch span { display: block; font-size: 11.5px; font-weight: 500; color: var(--ink-2); margin-bottom: 1px; }
+.skip { height: 40px; border-radius: 999px; padding: 0 16px; background: #fff; color: #141414; font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.skip .ic { font-size: 17px; }
+.tl { display: flex; align-items: center; gap: 12px; margin-top: 10px; font-size: 12.5px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tl .r { color: var(--ink-2); }
+.track { flex: 1; height: 5px; border-radius: 999px; background: rgba(255,255,255,.3); position: relative; }
+.track i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 999px; }
+.track b { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 999px; background: #fff; }
+.track u { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(0,0,0,.55); }
+.tb { display: flex; justify-content: space-between; margin: 6px -10px 0; }
+.x { height: 44px; padding: 0 10px; display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 500; color: var(--ink-2); white-space: nowrap; }
+.x .ic { font-size: 19px; color: #fff; } .x b { color: #fff; font-weight: 700; } .x b.a { color: var(--amber); }
+</style>

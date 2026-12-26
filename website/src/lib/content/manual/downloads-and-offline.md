@@ -5,12 +5,13 @@ order: 9
 group: Watching
 icon: download
 summary: Saving titles to the device, sync rules, and what happens to your progress offline.
-updated: 2026-08-17
+updated: 2026-12-26
 ---
 
 # Downloads and offline
 
-Films and episodes can be stored on the device and watched without a connection.
+Films and episodes can be stored on the device and watched without a connection. Apple TV has no
+downloads.
 
 ## Downloading
 

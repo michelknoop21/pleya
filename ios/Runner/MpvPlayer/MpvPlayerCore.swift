@@ -109,6 +109,7 @@ class MpvPlayerCore: MpvPlayerCoreBase {
         videoLayer.setAffineTransform(.identity)
         videoLayer.frame = containerView.bounds
         videoLayer.setAffineTransform(transform)
+        MpvPlayerCoreBase.syncOverlaySiblingFrames(of: videoLayer)
       }
     }
 

@@ -85,7 +85,11 @@ type Capabilities struct {
 	// ExternalIDLookup (unified). Aan zodra /libraries/{id}/items de parameter
 	// external_id kent en Item.external_ids bestaat. Een server zonder de vlag
 	// negeert de parameter stil en levert de hele bibliotheek.
-	ExternalIDLookup        bool `json:"external_id_lookup"`
+	ExternalIDLookup bool `json:"external_id_lookup"`
+	// RelatedItems en PersonItems (golf 2 van het pariteitsplan): de leesroutes
+	// GET /items/{item_id}/related en GET /people/{person}/items bestaan.
+	RelatedItems            bool `json:"related_items"`
+	PersonItems             bool `json:"person_items"`
 	AppliedExternalIdentity bool `json:"applied_external_identity"`
 	ArtworkChoices          bool `json:"artwork_choices"`
 	MetadataOverrides       bool `json:"metadata_overrides"`
@@ -107,6 +111,11 @@ type Capabilities struct {
 	Collections bool `json:"collections"`
 	Playlists   bool `json:"playlists"`
 
+	// ManagementOperations (G1, Roadmap C-05/S16). Aan zodra de routes onder
+	// /management en /auth/webauthn bestaan. Afwezig betekent dat de server G1
+	// niet kent.
+	ManagementOperations bool `json:"management_operations,omitempty"`
+
 	// PersonalData (DEC-187, S20.4). Aan zodra de persoonlijke opslag er is:
 	// DELETE /history, DELETE /history/{id}, kind op GET /history en GET /ratings
 	// bestaan. Eén vlag, omdat een client ze niet los hoeft te onderhandelen. Een
@@ -125,21 +134,21 @@ type Capabilities struct {
 	ArtworkSizes      bool `json:"artwork_sizes"`
 	ArtworkCacheAdmin bool `json:"artwork_cache_admin"`
 
-	// LibraryMaintenance (DEC-XXX, bibliotheekonderhoud). Aan zodra POST
+	// LibraryMaintenance (DEC-209, bibliotheekonderhoud). Aan zodra POST
 	// /libraries/{id}/empty-trash en /refresh-metadata bestaan; legen vraagt de
 	// wachtrij, net als de scan.
 	LibraryMaintenance bool `json:"library_maintenance"`
-	// MediaDelete (DEC-XXX, media verwijderen). Aan als de beheerder het
+	// MediaDelete (DEC-212, media verwijderen). Aan als de beheerder het
 	// verwijderen aanzette en minstens één mediaroot bij het opstarten
 	// schrijfbaar bleek. Weggelaten als het uit staat, zodat het antwoord van
 	// een server zonder deze functie byte voor byte gelijk blijft.
 	MediaDelete bool `json:"media_delete,omitempty"`
 
-	// WatchStateTree (DEC-XXX, kijkstatus van een seizoen of serie). POST
+	// WatchStateTree (DEC-210, kijkstatus van een seizoen of serie). POST
 	// /items/{id}/watch-state markeert een item met alles eronder in één
-	// transactie. ItemMetadataRefresh (DEC-XXX, metadata per titel): POST
+	// transactie. ItemMetadataRefresh (DEC-210, metadata per titel): POST
 	// /items/{id}/refresh-metadata bestaat voor klasse admin. ScanSchedule
-	// (DEC-XXX, volgende scan): Library draagt next_scan_at voor klasse admin.
+	// (DEC-210, volgende scan): Library draagt next_scan_at voor klasse admin.
 	WatchStateTree      bool `json:"watch_state_tree"`
 	ItemMetadataRefresh bool `json:"item_metadata_refresh"`
 	ScanSchedule        bool `json:"scan_schedule"`
@@ -157,7 +166,7 @@ type Capabilities struct {
 	WatchStateOwnership bool `json:"watch_state_ownership"`
 	StreamSessions      bool `json:"stream_sessions"`
 
-	// WatchStateCopy (voorstel DEC-XXX, kopie zonder kijkactie): de server kent `copy` op
+	// WatchStateCopy (voorstel DEC-206, kopie zonder kijkactie): de server kent `copy` op
 	// WatchStateEvent. Hetzelfde gesloten schema, dus dezelfde onderhandeling.
 	WatchStateCopy bool `json:"watch_state_copy"`
 
@@ -186,6 +195,12 @@ type Capabilities struct {
 	// aparte vlag: cookie_auth bestaat al op servers die die waarde weigeren, en een
 	// browser die hem daar stuurt verliest zijn sessie.
 	CookieUpgrade bool `json:"cookie_upgrade"`
+	// RefreshAttempt zegt dat POST /auth/refresh het optionele attempt_id kent (DEC-204,
+	// refresh-pogingskenmerk). Een eigen vlag om dezelfde reden als cookie_upgrade: de
+	// body is gesloten, dus een server zonder dit veld weigert de hele aanvraag met
+	// auth.token_invalid, en een client die dat voor een oordeel over zijn token houdt,
+	// logt uit.
+	RefreshAttempt bool `json:"refresh_attempt"`
 
 	// Administration (J.2 rij 1). Aan sinds S1.6, en hij dekt wat S1.2 tot en
 	// met S1.5 hebben gebouwd: GET/PATCH /settings, de vier routes onder
@@ -292,7 +307,7 @@ type Library struct {
 	ScanOnStart         *bool   `json:"scan_on_start,omitempty"`
 
 	// NextScanAt is het tijdstip van de volgende geplande scan, alleen voor
-	// klasse admin en alleen onder capabilities.scan_schedule (DEC-XXX, volgende
+	// klasse admin en alleen onder capabilities.scan_schedule (DEC-210, volgende
 	// scan). null betekent: er is geen geplande scan.
 	NextScanAt **string `json:"next_scan_at,omitempty"`
 }
@@ -346,6 +361,8 @@ type DeleteLibraryRequest struct {
 type Artwork struct {
 	PosterID   *string `json:"poster_id"`
 	BackdropID *string `json:"backdrop_id"`
+	// LogoID is het titellogo van de toegepaste providermatch; null zonder.
+	LogoID *string `json:"logo_id"`
 }
 
 // VideoStream is één videospoor.
@@ -358,6 +375,12 @@ type VideoStream struct {
 	Height    *int     `json:"height"`
 	BitDepth  *int     `json:"bit_depth"`
 	FrameRate *float64 `json:"frame_rate"`
+
+	// ColorTransfer en DoviProfile zijn rauw zoals ffprobe ze gaf: de
+	// overdrachtsfunctie (smpte2084 is HDR10, arib-std-b67 is HLG) en het Dolby
+	// Vision-profiel. Null is onbekend, niet "SDR".
+	ColorTransfer *string `json:"color_transfer"`
+	DoviProfile   *int    `json:"dovi_profile"`
 }
 
 // AudioStream is één audiospoor.
@@ -398,6 +421,12 @@ type Version struct {
 	VideoStreams    []VideoStream    `json:"video_streams"`
 	AudioStreams    []AudioStream    `json:"audio_streams"`
 	SubtitleStreams []SubtitleStream `json:"subtitle_streams"`
+
+	// SizeBytes is de som van de aanwezige mediabestanden van de versie, dezelfde
+	// bestanden die FileCount telt; null als die som nul is.
+	SizeBytes *int64 `json:"size_bytes"`
+	// BitrateBps is de bitrate van de container zoals ffprobe hem gaf, of null.
+	BitrateBps *int64 `json:"bitrate_bps"`
 }
 
 // UserState is de leeskant van kijkstatus.
@@ -486,6 +515,23 @@ type Item struct {
 	ExternalIDs *ExternalIDs `json:"external_ids"`
 	// AppliedExternalIDs is publicatiebewijs, ook tijdens een nieuwe pending/failure.
 	AppliedExternalIDs *ExternalIDs `json:"applied_external_ids"`
+	// EpisodeExternalIDs en AirDate: het eigen providernummer en de uitzenddatum
+	// van een aflevering, alleen onder een toegepaste serie-match; anders null.
+	EpisodeExternalIDs *ExternalIDs `json:"episode_external_ids"`
+	AirDate            *string      `json:"air_date"`
+	// EpisodeFactsBasis zegt waarop die twee berusten ("position": afgeleid van
+	// seizoen en nummer, niet waargenomen aan het bestand); null zonder een van beide.
+	EpisodeFactsBasis *string `json:"episode_facts_basis"`
+
+	// De providergegevens van golf 2 (S28.3 tot S28.7): alleen op een film of
+	// serie, alleen zolang de match waaronder ze zijn opgehaald de toegepaste
+	// is; anders null. AudienceRating is een publiekscijfer, geen oordeel van
+	// critici, en staat los van Rating (de waardering van de aanvrager).
+	AudienceRating *AudienceRating `json:"audience_rating"`
+	Tagline        *string         `json:"tagline"`
+	OriginalTitle  *string         `json:"original_title"`
+	Studios        []string        `json:"studios"`
+	Countries      []string        `json:"countries"`
 
 	// Favorite en Rating zijn de aantekeningen van de aanvrager bij dit item
 	// (S20). Ze staan los van user_state: een favoriet die nooit is gekeken heeft
@@ -497,16 +543,28 @@ type Item struct {
 	UserState *UserState `json:"user_state"`
 }
 
-// ExternalIDs zijn de nummers bij externe catalogi. Nu alleen TMDB.
+// ExternalIDs zijn de nummers bij externe catalogi. IMDB en TVDB staan er
+// alleen naast een TMDB-nummer en alleen als TMDB ze bij die titel opgeeft; de
+// sleutels ontbreken anders, zodat een antwoord zonder die nummers byte voor
+// byte is wat het was.
 type ExternalIDs struct {
-	TMDB *int `json:"tmdb"`
+	TMDB *int    `json:"tmdb"`
+	IMDB *string `json:"imdb,omitempty"`
+	TVDB *int    `json:"tvdb,omitempty"`
 }
 
 func mapExternalIDs(in catalog.ExternalIDs) *ExternalIDs {
 	if in.IsZero() {
 		return nil
 	}
-	return &ExternalIDs{TMDB: in.TMDB}
+	return &ExternalIDs{TMDB: in.TMDB, IMDB: in.IMDB, TVDB: in.TVDB}
+}
+
+// AudienceRating is het publiekscijfer van een externe catalogus.
+type AudienceRating struct {
+	Value  float64 `json:"value"`
+	Votes  int     `json:"votes"`
+	Source string  `json:"source"`
 }
 
 // Person is één persoon bij een item (B4).
@@ -514,17 +572,45 @@ type Person struct {
 	Name      string  `json:"name"`
 	Role      string  `json:"role"`
 	Character *string `json:"character"`
+	// ExternalIDs is het persoonsnummer bij de provider, voor
+	// GET /people/{person}/items; null bij een naam zonder nummer.
+	ExternalIDs *ExternalIDs `json:"external_ids"`
 }
 
+// mapPeople is de enige weg van het opgeslagen persoonsrecord naar de lijn: de
+// portretverwijzing van de provider gaat hier niet mee.
 func mapPeople(in []catalog.Person) []Person {
 	if len(in) == 0 {
 		return nil
 	}
 	out := make([]Person, 0, len(in))
 	for _, p := range in {
-		out = append(out, Person{Name: p.Name, Role: p.Role, Character: optString(p.Character)})
+		person := Person{Name: p.Name, Role: p.Role, Character: optString(p.Character)}
+		if p.TMDBID > 0 {
+			n := p.TMDBID
+			person.ExternalIDs = &ExternalIDs{TMDB: &n}
+		}
+		out = append(out, person)
 	}
 	return out
+}
+
+// mapProviderFacts zet de providergegevens van de toegepaste match op het item.
+func mapProviderFacts(out *Item, f *catalog.ProviderFacts) {
+	if f == nil {
+		return
+	}
+	if f.Votes > 0 && f.Rating > 0 {
+		out.AudienceRating = &AudienceRating{Value: f.Rating, Votes: f.Votes, Source: catalog.ProviderTMDB}
+	}
+	out.Tagline = optString(f.Tagline)
+	out.OriginalTitle = optString(f.OriginalTitle)
+	if len(f.Studios) > 0 {
+		out.Studios = f.Studios
+	}
+	if len(f.Countries) > 0 {
+		out.Countries = f.Countries
+	}
 }
 
 // ItemPage is een pagina items.
@@ -541,33 +627,38 @@ type ItemPage struct {
 // andere namen draagt is toegestaan.
 func mapItem(it catalog.Item) Item {
 	out := Item{
-		ID:                  it.ID.String(),
-		Kind:                it.Kind,
-		Title:               it.Title,
-		SortTitle:           optString(it.SortTitle),
-		Year:                it.Year,
-		AddedAt:             formatTime(it.AddedAt),
-		Summary:             it.Summary,
-		Genres:              it.Genres,
-		ContentRating:       it.ContentRating,
-		People:              mapPeople(it.People),
-		DurationMs:          it.DurationMs,
-		ParentID:            optID(it.ParentID),
-		Index:               it.Index,
-		ChildCount:          it.ChildCount,
-		EpisodeCount:        it.EpisodeCount,
-		WatchedEpisodeCount: it.WatchedEpisodeCount,
-		ExternalIDs:         mapExternalIDs(it.ExternalIDs),
-		AppliedExternalIDs:  mapExternalIDs(it.AppliedExternalIDs),
+		ID:                 it.ID.String(),
+		Kind:               it.Kind,
+		Title:              it.Title,
+		SortTitle:          optString(it.SortTitle),
+		Year:               it.Year,
+		AddedAt:            formatTime(it.AddedAt),
+		Summary:            it.Summary,
+		Genres:             it.Genres,
+		ContentRating:      it.ContentRating,
+		People:             mapPeople(it.People),
+		DurationMs:         it.DurationMs,
+		ParentID:           optID(it.ParentID),
+		Index:              it.Index,
+		ChildCount:         it.ChildCount,
+		EpisodeCount:       it.EpisodeCount,
+		ExternalIDs:        mapExternalIDs(it.ExternalIDs),
+		AppliedExternalIDs: mapExternalIDs(it.AppliedExternalIDs),
+		EpisodeExternalIDs: mapExternalIDs(it.EpisodeExternalIDs),
+		AirDate:            it.AirDate,
+		EpisodeFactsBasis:  optString(it.EpisodeFactsBasis),
 		Artwork: Artwork{
 			PosterID:   optID(it.PosterID),
 			BackdropID: optID(it.BackdropID),
+			LogoID:     optID(it.LogoID),
 		},
 		Versions: make([]Version, 0, len(it.Versions)),
-		// Er is in PS-2 geen kijkstatus. Een item dat de identiteit nooit heeft
-		// aangeraakt draagt user_state: null, en dat is elk item.
+		// UserState en WatchedEpisodeCount verschillen per aanvrager; die zet
+		// hydrateItems erop.
 		UserState: nil,
 	}
+
+	mapProviderFacts(&out, it.Facts)
 
 	for _, v := range it.Versions {
 		out.Versions = append(out.Versions, mapVersion(v))
@@ -581,6 +672,8 @@ func mapVersion(v catalog.Version) Version {
 		Container:       v.Container,
 		DurationMs:      v.DurationMs,
 		FileCount:       v.FileCount,
+		SizeBytes:       optSize(v.SizeBytes),
+		BitrateBps:      v.BitrateBps,
 		Edition:         optString(v.Edition),
 		VideoStreams:    []VideoStream{},
 		AudioStreams:    []AudioStream{},
@@ -599,6 +692,9 @@ func mapVersion(v catalog.Version) Version {
 				Height:    st.Height,
 				BitDepth:  st.BitDepth,
 				FrameRate: st.FrameRate,
+
+				ColorTransfer: optString(st.ColorTransfer),
+				DoviProfile:   st.DoviProfile,
 			})
 		case "audio":
 			out.AudioStreams = append(out.AudioStreams, AudioStream{
@@ -645,7 +741,7 @@ func mapPage(p catalog.Page, total *int) ItemPage {
 		TotalEstimate: total,
 	}
 	for _, it := range p.Items {
-		out.Items = append(out.Items, mapItem(it))
+		out.Items = append(out.Items, mapListItem(it))
 	}
 	if p.NextCursor != "" {
 		c := p.NextCursor
@@ -654,10 +750,35 @@ func mapPage(p catalog.Page, total *int) ItemPage {
 	return out
 }
 
+// mapListItem is mapItem voor een item in een lijst. Een castlijst die van de
+// provider komt (herkenbaar aan een persoonsnummer) gaat alleen op het detail
+// mee: tot twintig acteurs en vijftien makers per titel zou elke lijstpagina
+// honderden kilobytes groter maken dan ze was. Een lijst uit een .nfo of van de
+// beheerder gaat mee zoals altijd.
+func mapListItem(it catalog.Item) Item {
+	out := mapItem(it)
+	for _, p := range it.People {
+		if p.TMDBID > 0 {
+			out.People = nil
+			break
+		}
+	}
+	return out
+}
+
 // formatTime is RFC 3339 in UTC met een Z-achtervoegsel, zoals hoofdstuk 2 van
 // de specificatie voorschrijft.
 func formatTime(t time.Time) string {
 	return t.UTC().Format("2006-01-02T15:04:05Z")
+}
+
+// optSize: nul bytes is geen grootte waar een client iets mee kan vergelijken
+// (een leeg bestand, of een versie waarvan niets aanwezig is), dus null.
+func optSize(v int64) *int64 {
+	if v <= 0 {
+		return nil
+	}
+	return &v
 }
 
 func optString(v string) *string {

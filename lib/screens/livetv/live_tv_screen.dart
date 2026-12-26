@@ -252,8 +252,8 @@ class _LiveTvScreenState extends State<LiveTvScreen>
   }
 
   /// Tab-aware refresh handler bound to the AppBar refresh button.
-  /// - Guide / What's On: server-side `reloadGuide` per DVR-capable client +
-  ///   client-side channel re-fetch.
+  /// - Guide / What's On: server-side `reloadGuide` per DVR this profile
+  ///   manages + client-side channel re-fetch. The re-fetch is for everyone.
   /// - Recordings: re-fetches scheduled recordings + rules.
   Future<void> _onRefresh() async {
     if (_currentTab == LiveTvTab.recordings) {
@@ -264,12 +264,20 @@ class _LiveTvScreenState extends State<LiveTvScreen>
     await _loadChannels();
   }
 
+  /// Whether the active profile may have [server] reload its guide: a DVR on a
+  /// server it owns.
+  bool _canReloadGuide(MultiServerProvider multiServer, LiveTvServerInfo server) {
+    final id = ServerId(server.serverId);
+    return multiServer.getClientForServer(id)?.capabilities.liveTvDvr == true &&
+        multiServer.serverManager.canManageServerMetadata(id);
+  }
+
   Future<void> _serverReloadGuide() async {
     final multiServer = context.read<MultiServerProvider>();
     final futures = <Future<void>>[];
     for (final serverInfo in multiServer.liveTvServers) {
       final client = multiServer.getClientForServer(ServerId(serverInfo.serverId));
-      if (client == null || !client.capabilities.liveTvDvr) continue;
+      if (client == null || !_canReloadGuide(multiServer, serverInfo)) continue;
       futures.add(_reloadGuideSafe(client, serverInfo.dvrKey));
     }
     if (futures.isEmpty) return;
@@ -282,7 +290,7 @@ class _LiveTvScreenState extends State<LiveTvScreen>
     try {
       await client.liveTvDvr?.reloadGuide(dvrId);
     } catch (e) {
-      // 403 (admin only) and transient errors are non-fatal — caller still
+      // A refusal and transient errors are non-fatal — caller still
       // re-fetches client-side channels.
       appLogger.d('Reload guide failed for DVR $dvrId: $e');
     }
@@ -922,7 +930,10 @@ class _LiveTvScreenState extends State<LiveTvScreen>
       ),
     FocusableAction(
       icon: Symbols.refresh_rounded,
-      tooltip: isRecordings ? t.common.refresh : t.liveTv.reloadGuide,
+      tooltip:
+          !isRecordings && context.select((MultiServerProvider p) => p.liveTvServers.any((s) => _canReloadGuide(p, s)))
+          ? t.liveTv.reloadGuide
+          : t.common.refresh,
       onPressed: _onRefresh,
     ),
   ];

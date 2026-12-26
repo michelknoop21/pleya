@@ -347,11 +347,13 @@ class _DiscoveryViewState extends State<DiscoveryView> with ControllerDisposerMi
                     color: Theme.of(context).colorScheme.primary,
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    t.companionRemote.pairing.manualConnection,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.titleMedium?.copyWith(color: Theme.of(context).colorScheme.primary),
+                  Expanded(
+                    child: Text(
+                      t.companionRemote.pairing.manualConnection,
+                      style: Theme.of(
+                        context,
+                      ).textTheme.titleMedium?.copyWith(color: Theme.of(context).colorScheme.primary),
+                    ),
                   ),
                 ],
               ),

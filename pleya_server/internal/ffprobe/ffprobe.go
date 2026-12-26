@@ -21,6 +21,8 @@ import (
 	"os/exec"
 	"strings"
 	"time"
+
+	"github.com/edde746/plezy/pleya_server/internal/mediafile"
 )
 
 // Status is de detectionStatus uit hoofdstuk 7.4.
@@ -136,18 +138,29 @@ func (p *Prober) Available(ctx context.Context) (string, error) {
 }
 
 // Probe analyseert één bestand.
-func (p *Prober) Probe(ctx context.Context, path string) (*Result, error) {
+//
+// ffprobe krijgt de geopende descriptor en niet het pad (package mediafile). Is
+// de bron zelf niet te openen, dan is de fout die van het openen en niet
+// ErrNotMedia: dat zegt niets over de inhoud.
+func (p *Prober) Probe(ctx context.Context, src mediafile.Source) (*Result, error) {
 	ctx, cancel := context.WithTimeout(ctx, p.Timeout)
 	defer cancel()
 
-	cmd := exec.CommandContext(ctx, p.Path,
+	input, err := src.Open()
+	if err != nil {
+		return nil, err
+	}
+	defer input.Close()
+
+	args := append([]string{
 		"-hide_banner",
 		"-loglevel", "error",
 		"-print_format", "json",
 		"-show_format",
 		"-show_streams",
-		path,
-	)
+	}, mediafile.FormatArgs(src.Rel)...)
+	cmd := exec.CommandContext(ctx, p.Path, append(args, mediafile.FirstInput())...)
+	mediafile.Input(cmd, input)
 
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
@@ -165,7 +178,7 @@ func (p *Prober) Probe(ctx context.Context, path string) (*Result, error) {
 	if err := json.Unmarshal(stdout.Bytes(), &raw); err != nil {
 		return nil, fmt.Errorf("ffprobe-uitvoer is onleesbaar: %w", err)
 	}
-	return convert(&raw, path)
+	return convert(&raw, src.Path())
 }
 
 type rawProbe struct {

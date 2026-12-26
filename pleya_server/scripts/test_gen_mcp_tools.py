@@ -53,4 +53,33 @@ class ToolGenerationTests(unittest.TestCase):
             generate({'paths':{'/a':{'get':{'operationId':'read'}},'/b':{'get':{'operationId':'read'}}}}, {'read':rule(path='/a')})
 
 
+    def test_prepare_tool_requires_classes_and_key(self):
+        spec={'paths':{'/libraries/{id}/scan':{'post':{'operationId':'startScan','parameters':[
+            {'name':'id','in':'path','required':True,'schema':{'type':'string'}}]}}}}
+        value=rule('POST','/libraries/{id}/scan','prepare');value['classes']=['b']
+        operation,=generate(spec,{'startScan':value})
+        self.assertEqual(operation['kind'],'prepare')
+        self.assertEqual(operation['classes'],['b'])
+        self.assertIn('idempotency_key',operation['inputSchema']['required'])
+        self.assertFalse(operation['destructive'])
+        for classes in (None,[],['d'],['b','b']):
+            bad=rule('POST','/libraries/{id}/scan','prepare')
+            if classes is not None:bad['classes']=classes
+            with self.subTest(classes=classes),self.assertRaisesRegex(AssertionError,'klasse'):
+                generate(spec,{'startScan':bad})
+
+    def test_prepare_refused_for_class_d_and_reads(self):
+        value=rule('POST','/users','prepare');value['classes']=['c']
+        with self.assertRaisesRegex(AssertionError,'klasse D'):
+            generate({'paths':{'/users':{'post':{'operationId':'createUser'}}}},{'createUser':value})
+        value=rule('GET','/items/{id}','prepare');value['classes']=['a']
+        with self.assertRaisesRegex(AssertionError,'onveilige voorbereidtool'):
+            generate({'paths':{'/items/{id}':{'get':{'operationId':'getItem'}}}},{'getItem':value})
+
+    def test_control_only_for_execute_and_cancel(self):
+        path='/management/operations/{operation_id}/approve'
+        with self.assertRaisesRegex(AssertionError,'besturing'):
+            generate({'paths':{path:{'post':{'operationId':'approveOperation'}}}},{'approveOperation':rule('POST',path,'control')})
+
+
 if __name__=='__main__':unittest.main()

@@ -1,3 +1,4 @@
+import '../media/external_rating.dart';
 import '../media/media_backend.dart';
 import '../media/media_item.dart';
 import '../media/media_kind.dart';
@@ -236,6 +237,7 @@ class PleyaServerMappers {
     PleyaItem? grandparent,
     bool useAppliedExternalIds = false,
     bool identityKnown = true,
+    bool personPages = false,
   }) {
     final kind = wire.kind;
     if (kind == null) {
@@ -243,19 +245,26 @@ class PleyaServerMappers {
     }
     final userState = wire.userState;
     final isEpisode = kind == PleyaItemKind.episode;
-    return MediaItem(
+    final audience = wire.audienceRating;
+    // The typed variant, because only it takes the source-tagged scores.
+    return MediaItem.pleyaServer(
       id: wire.id,
-      backend: MediaBackend.pleyaServer,
       kind: kindOf(kind),
       title: wire.title,
       titleSort: wire.sortTitle,
       year: wire.year,
       summary: wire.summary,
+      tagline: wire.tagline,
+      // One studio, the first the source names, as the Jellyfin mapper takes it.
+      studio: wire.studios?.first,
+      // Codes (`US`), where Plex and Jellyfin send names: nothing shows this
+      // field today, and what does will have to translate the code.
+      countries: wire.countries,
       contentRating: wire.contentRating,
       genres: wire.genres,
       directors: _names(wire.people, PleyaPersonRole.director),
       writers: _names(wire.people, PleyaPersonRole.writer),
-      roles: _actors(wire.people),
+      roles: _actors(wire.people, withPages: personPages),
       // An episode hangs under a season and a season under a show, so an
       // episode's `parentId` is its season and its `grandparentId` its show.
       // That is the same shape the Plex and Jellyfin mappers produce, which is
@@ -273,9 +282,20 @@ class PleyaServerMappers {
       grandparentArtPath: isEpisode ? _backdropPath(grandparent) : null,
       thumbPath: _posterPath(wire),
       artPath: _backdropPath(wire),
+      // Seasons and episodes have no logo of their own and show their show's,
+      // as they do on Plex and Jellyfin.
+      clearLogoPath: _logoPath(wire) ?? _logoPath(grandparent) ?? _logoPath(parent),
       durationMs: wire.durationMs,
       viewOffsetMs: userState?.positionMs,
       viewCount: userState?.playCount,
+      // The audience's score sits where Jellyfin's community score sits, and is
+      // the same number from the same catalogue. The app only names a source it
+      // knows, so a score from another one is the bare number.
+      rating: audience?.value,
+      externalRatings: [
+        if (audience != null && audience.source == PleyaAudienceRatingSource.tmdb)
+          ExternalRating(source: ExternalRatingSource.tmdb, value: (audience.value * 10).roundToDouble()),
+      ],
       userRating: wire.rating?.toDouble(),
       raw: {
         'favorite': wire.favorite,
@@ -283,11 +303,26 @@ class PleyaServerMappers {
         // then nothing here may pass for "this title has no numbers".
         if (kind == PleyaItemKind.movie || kind == PleyaItemKind.show) ...{
           pleyaExternalIdsSourceKey: useAppliedExternalIds ? 'applied' : (identityKnown ? 'legacy' : 'unknown'),
+          // The TMDB number alone. What lands here is a strong token for the
+          // unified merge (DEC-192), and `imdb` and `tvdb` are not proven by
+          // the server: it copies them from TMDB's record. As tokens they would
+          // join a title to another server on that copy alone, and split a pair
+          // the TMDB number proves when TMDB lists a wrong one.
           if (identityKnown && (useAppliedExternalIds ? wire.appliedExternalIdsReported : wire.externalIdsReported))
             pleyaExternalIdsRawKey: ExternalIds(
               tmdb: (useAppliedExternalIds ? wire.appliedExternalIds : wire.externalIds).tmdb,
             ).toJson(),
         },
+        // `episode_external_ids` and `air_date` are read into the wire model and
+        // stop there. Their only basis so far is the place (specificatie 9.4c,
+        // rule 3; an absent or unknown `episode_facts_basis` weighs the same):
+        // the number and date the provider has at this season and episode
+        // number, with nothing of the file compared. The episode match reads a
+        // number or a date of an episode as proof, also that two rows at one
+        // number differ, and where three servers are weighed a number that
+        // agrees with one of them pushes the equal number of the other away.
+        // Neither is allowed for a fact from the place, so it is left unknown
+        // here rather than carried where Plex and Jellyfin put theirs.
       },
       // `updated_at` is when the state last moved, which is the closest thing
       // the contract has to "last viewed". Continue Watching sorts on it.
@@ -312,10 +347,13 @@ class PleyaServerMappers {
     return names.isEmpty ? null : names;
   }
 
-  static List<MediaRole>? _actors(List<PleyaPerson>? people) {
+  /// An id is what opens a person's page, so only [withPages] gives one. It
+  /// numbers a person: it never meets the numbers of titles.
+  static List<MediaRole>? _actors(List<PleyaPerson>? people, {required bool withPages}) {
     final actors = [
       for (final p in people ?? const <PleyaPerson>[])
-        if (p.role == PleyaPersonRole.actor) MediaRole(tag: p.name, role: p.character),
+        if (p.role == PleyaPersonRole.actor)
+          MediaRole(id: withPages && p.tmdb != null ? 'tmdb:${p.tmdb}' : null, tag: p.name, role: p.character),
     ];
     return actors.isEmpty ? null : actors;
   }
@@ -330,12 +368,17 @@ class PleyaServerMappers {
     return id == null ? null : artworkPath(id);
   }
 
+  static String? _logoPath(PleyaItem? item) {
+    final id = item?.artwork.logoId;
+    return id == null ? null : artworkPath(id);
+  }
+
   /// One version, with its streams.
   ///
-  /// The contract has no per-version bitrate and no width or height on the
-  /// version itself; those live on the video stream. The resolution label is
-  /// derived from the first video stream, which is what the Jellyfin mapper
-  /// does from the same raw pixel dimensions.
+  /// The contract has no width or height on the version itself; those live on
+  /// the video stream. The resolution label is derived from the first video
+  /// stream, which is what the Jellyfin mapper does from the same raw pixel
+  /// dimensions.
   static MediaVersion mediaVersion(PleyaVersion wire) {
     final video = wire.videoStreams.isEmpty ? null : wire.videoStreams.first;
     return MediaVersion(
@@ -344,6 +387,7 @@ class PleyaServerMappers {
       height: video?.height,
       videoResolution: resolutionLabelFromDimensions(video?.width, video?.height),
       videoCodec: video?.codec,
+      bitrate: bitrateKbpsFromBps(wire.bitrateBps),
       container: wire.container,
       // The edition is the version's name. It is the whole reason two cuts of
       // one title stay apart in the version picker, so it maps onto the field
@@ -357,6 +401,10 @@ class PleyaServerMappers {
           // a per-file id here would invent an identifier the server cannot
           // resolve.
           id: wire.id,
+          // The size is the sum over the version's files. Only for one file
+          // is that the size of a file, which is what "the same file on two
+          // servers" compares to the byte; over several it stays unknown.
+          sizeBytes: wire.fileCount == 1 ? wire.sizeBytes : null,
           container: wire.container,
           durationMs: wire.durationMs,
           streams: mediaStreams(wire),
@@ -375,18 +423,29 @@ class PleyaServerMappers {
       if (stream.format != null) _subtitleStream(stream),
   ];
 
-  static MediaStream _videoStream(PleyaVideoStream wire) => MediaStream(
-    id: wire.id,
-    kind: MediaStreamKind.video,
-    index: wire.index,
-    codec: wire.codec,
-    profile: wire.profile,
-    frameRate: wire.frameRate,
-    // HDR and Dolby Vision are deliberately not derived here. The contract
-    // carries `bit_depth` and a codec profile and nothing else, and turning
-    // that into an HDR verdict is planner policy that PS-6 owns. Guessing it
-    // in a mapper is how a client ends up disagreeing with its own server.
-  );
+  /// The transfer functions that are HDR: PQ and HLG, the two the server's own
+  /// planner counts (`IsHDRTransfer` in `pleya_server/internal/playback`).
+  /// Compared whole: `bt2020-10` and `bt2020-12` are SDR with a wide gamut.
+  static const _hdrTransfers = {'smpte2084', 'arib-std-b67'};
+
+  /// HDR and Dolby Vision come from what the server read in the file
+  /// (`color_transfer`, `dovi_profile`). A server that predates the fields
+  /// sends neither, and then nothing is claimed: `bit_depth` and a codec
+  /// profile are no HDR verdict.
+  static MediaStream _videoStream(PleyaVideoStream wire) {
+    final dolbyVision = (wire.doviProfile ?? 0) > 0;
+    return MediaStream(
+      id: wire.id,
+      kind: MediaStreamKind.video,
+      index: wire.index,
+      codec: wire.codec,
+      profile: wire.profile,
+      frameRate: wire.frameRate,
+      hdr: dolbyVision || _hdrTransfers.contains(wire.colorTransfer?.toLowerCase()),
+      dolbyVision: dolbyVision,
+      dolbyVisionProfile: dolbyVision ? wire.doviProfile : null,
+    );
+  }
 
   static MediaStream _audioStream(PleyaAudioStream wire) {
     final label = TrackLabelBuilder.audioLabel(

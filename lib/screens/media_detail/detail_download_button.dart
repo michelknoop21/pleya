@@ -115,13 +115,12 @@ extension _MediaDetailDownloadButton on _MediaDetailScreenState {
   Widget _buildDownloadButton(
     MediaItem metadata,
     ButtonStyle Function({Color? foregroundColor, EdgeInsetsGeometry? padding, required bool showFocus})
-    actionButtonStyle,
-    double tvScale, {
+    actionButtonStyle, {
     bool showFocus = false,
   }) {
     return Consumer<DownloadProvider>(
       builder: (context, downloadProvider, _) {
-        final iconSize = PlatformDetector.isTV() ? 21.0 * tvScale : 20.0;
+        const iconSize = 20.0;
         final state = _detailDownloadState(metadata, downloadProvider, iconSize);
         return IconButton.filledTonal(
           onPressed: state.pressable ? () => unawaited(_handleDownloadButtonPressed(metadata)) : null,

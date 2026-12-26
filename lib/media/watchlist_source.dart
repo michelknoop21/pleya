@@ -49,6 +49,18 @@ abstract interface class WatchlistSource {
   Future<bool?> contains(MediaItem item);
 }
 
+/// Thrown by [WatchlistSource.fetch] when the source answered but could not say
+/// of every title whether this profile may see it. [entries] is the part it
+/// could, which is worth showing and not worth keeping as the list.
+class PartialWatchlist implements Exception {
+  final List<WatchlistEntry> entries;
+
+  const PartialWatchlist(this.entries);
+
+  @override
+  String toString() => 'PartialWatchlist: ${entries.length} title(s)';
+}
+
 /// Thrown when a source is asked to act while it cannot prove it is talking
 /// for the user the app is showing.
 ///

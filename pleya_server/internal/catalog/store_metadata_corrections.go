@@ -55,7 +55,8 @@ func (s *Store) RejectMatch(ctx context.Context, itemID id.ID, provider string) 
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	var raw []byte
-	if err := tx.QueryRow(ctx, `SELECT metadata_sources FROM media_items WHERE id = $1 AND kind IN ('movie', 'show') FOR UPDATE`, itemID).Scan(&raw); err != nil {
+	var kind string
+	if err := tx.QueryRow(ctx, `SELECT metadata_sources, kind FROM media_items WHERE id = $1 AND kind IN ('movie', 'show') FOR UPDATE`, itemID).Scan(&raw, &kind); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrNotFound
 		}
@@ -106,11 +107,14 @@ func (s *Store) RejectMatch(ctx context.Context, itemID id.ID, provider string) 
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	episodeFiles, err := rejectEpisodes(ctx, tx, itemID, provider)
-	if err != nil {
-		return nil, err
+	// Alleen een serie heeft afleveringen; een film raakt die kolommen niet aan.
+	if kind == "show" {
+		episodeFiles, err := rejectEpisodes(ctx, tx, itemID, provider)
+		if err != nil {
+			return nil, err
+		}
+		files = append(files, episodeFiles...)
 	}
-	files = append(files, episodeFiles...)
 
 	if err := rememberMetadataLayer(ctx, tx, itemID, provider, MetadataDetails{}); err != nil {
 		return nil, err

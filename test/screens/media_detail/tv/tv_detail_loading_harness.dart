@@ -21,6 +21,7 @@ import 'package:pleya/media/server_capabilities.dart';
 import 'package:pleya/navigation/main_screen_scope.dart';
 import 'package:pleya/navigation/tv/tv_nested_surface.dart';
 import 'package:pleya/providers/multi_server_provider.dart';
+import 'package:pleya/providers/offline_mode_provider.dart';
 import 'package:pleya/screens/media_detail/tv/tv_detail_hero_widgets.dart';
 import 'package:pleya/screens/media_detail/tv/tv_detail_page.dart';
 import 'package:pleya/screens/media_detail_screen.dart';
@@ -238,11 +239,16 @@ Future<void> pumpDetail(WidgetTester tester, LoadingClient client, {String? epis
   final manager = MultiServerManager()..debugRegisterClientForTesting(client);
   final provider = MultiServerProvider(manager, DataAggregationService(manager));
   addTearDown(provider.dispose);
+  final offlineMode = OfflineModeProvider(manager);
+  addTearDown(offlineMode.dispose);
 
   await tester.pumpWidget(
     TranslationProvider(
-      child: ChangeNotifierProvider<MultiServerProvider>.value(
-        value: provider,
+      child: MultiProvider(
+        providers: [
+          ChangeNotifierProvider<MultiServerProvider>.value(value: provider),
+          ChangeNotifierProvider<OfflineModeProvider>.value(value: offlineMode),
+        ],
         child: MaterialApp(
           builder: (context, child) => withProfileNavigationScope(
             child: InputModeTracker(
@@ -279,6 +285,5 @@ TvDetailPage page(WidgetTester tester) => tester.widget<TvDetailPage>(find.byTyp
 
 Iterable<String> episodeRow(WidgetTester tester) => page(tester).sections.single.itemIds;
 
-Pressable playButton(WidgetTester tester) => tester.widget<Pressable>(
-  find.ancestor(of: find.byType(TvDetailRoundButton).first, matching: find.byType(Pressable)).first,
-);
+Pressable playButton(WidgetTester tester) =>
+    tester.widget<Pressable>(find.ancestor(of: find.byType(TvDetailPlayPill), matching: find.byType(Pressable)).first);

@@ -12,6 +12,7 @@
 
   const ROLES = ['director', 'actor', 'writer'] as const;
   // Regie eerst, dan de acteurs, dan het scenario; een onbekende rol valt weg (contract).
+  // Een producent (`producer`) toont deze sectie nog niet en valt hier dus ook weg.
   const shown = $derived(ROLES.flatMap(role =>
     (people ?? []).filter(person => person.role === role && person.name.trim())
   ));
@@ -21,7 +22,7 @@
       .map(word => [...(word ?? '')][0] ?? '').join('').toUpperCase();
   };
   const roleLabel = (person: (typeof shown)[number]) =>
-    person.role === 'actor' ? person.character?.trim() || t('detail.actor') : t(`item.${person.role}`);
+    person.role === 'actor' ? person.character?.trim() || t('detail.actor') : t(`item.${person.role as 'director' | 'writer'}`);
 </script>
 
 {#if shown.length > 0}

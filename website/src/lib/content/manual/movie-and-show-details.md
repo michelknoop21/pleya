@@ -5,7 +5,7 @@ order: 6
 group: Watching
 icon: info
 summary: The detail page, its action buttons, and the season and episode list.
-updated: 2026-08-18
+updated: 2026-12-26
 ---
 
 # Movie and show details
@@ -28,7 +28,9 @@ and finally more like this.
 | **Watchlist** | Adds or removes it, films and shows only, online only |
 | **More** | Opens the full menu |
 
-On a narrow screen some of these move into the **More** menu.
+Which of these are buttons depends on the device. On iPhone, Shuffle is in the **More** menu,
+and so is Download for a whole show. On Apple TV the row holds Play, play from the beginning,
+the watchlist and More; the rest is in **More**, and there is no download.
 
 ## Seasons and episodes
 
@@ -47,8 +49,8 @@ have.
 With a **Tautulli** server connected, a detail page also shows who has seen this title, how
 often it has been played, and how much of it has been watched in the past month. A separate
 screen lists what is streaming from your server right now, reachable from the toolbar on
-desktop and from the sidebar on Apple TV, and it only appears while someone is actually
-watching.
+desktop, where it only appears while someone is actually watching, and from **Activity** in My
+Pleya on Apple TV.
 
 ![Who watched a title, with the statistics line](/docs-media/detail-watched-by.png)
 

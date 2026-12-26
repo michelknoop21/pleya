@@ -17,6 +17,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/edde746/plezy/pleya_server/internal/mediafile"
 	"github.com/edde746/plezy/pleya_server/internal/testsupport"
 )
 
@@ -119,7 +120,7 @@ func TestForeignRenderCannotFreezeWarmArtworkDuringPurge(t *testing.T) {
 	}
 	warmCtx, stopWarm := context.WithTimeout(ctx, time.Second)
 	defer stopWarm()
-	file, err := parent.Open(warmCtx, source, warmKey, 480)
+	file, err := parent.Open(warmCtx, mediafile.Local(source), warmKey, 480)
 	if err != nil {
 		t.Fatalf("foreign SH froze warm colliding-slot Open: %v", err)
 	}
@@ -143,13 +144,13 @@ func TestOpenFallbackWarningsAreBounded(t *testing.T) {
 	var output bytes.Buffer
 	resizer := New("", t.TempDir(), slog.New(slog.NewTextHandler(&output, nil)))
 	for n := 0; n < 100; n++ {
-		_, _ = resizer.Open(context.Background(), "", "invalid", 480)
+		_, _ = resizer.Open(context.Background(), mediafile.Source{}, "invalid", 480)
 	}
 	if count := strings.Count(output.String(), "afbeelding verkleinen mislukt"); count != 1 {
 		t.Fatalf("warnings %d", count)
 	}
 	resizer.lastWarning = time.Now().Add(-time.Minute - time.Second)
-	_, _ = resizer.Open(context.Background(), "", "invalid", 480)
+	_, _ = resizer.Open(context.Background(), mediafile.Source{}, "invalid", 480)
 	if count := strings.Count(output.String(), "afbeelding verkleinen mislukt"); count != 2 {
 		t.Fatalf("warning not renewed: %d", count)
 	}

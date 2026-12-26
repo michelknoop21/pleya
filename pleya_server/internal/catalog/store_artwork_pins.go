@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/edde746/plezy/pleya_server/internal/id"
+	"github.com/edde746/plezy/pleya_server/internal/mediafile"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -76,7 +77,7 @@ func readArtworkState(ctx context.Context, reader itemReader, itemID id.ID) (Art
 	rows, err := reader.Query(ctx, `WITH sources AS (
  SELECT artwork_kind AS kind,'local' AS source,id AS artwork_id,id AS file_id,NULL::text AS ref,generation,''::text AS sha FROM media_files
  WHERE item_id=$1 AND role='artwork' AND missing_since IS NULL AND artwork_kind IN ('poster','backdrop')
- UNION ALL SELECT kind,provider,id,NULL,source_ref,generation,sha256 FROM provider_artwork WHERE item_id=$1 AND provider='tmdb'
+ UNION ALL SELECT kind,provider,id,NULL,source_ref,generation,sha256 FROM provider_artwork WHERE item_id=$1 AND provider='tmdb' AND kind IN ('poster','backdrop')
  ), bounded AS (SELECT *,row_number() OVER(PARTITION BY kind ORDER BY source,artwork_id) AS rank FROM sources)
  SELECT kind,source,artwork_id,file_id,ref,generation,sha FROM bounded WHERE rank<=20 ORDER BY kind,source,artwork_id`, itemID)
 	if err != nil {
@@ -233,8 +234,8 @@ func (s *Store) ListArtworkPins(ctx context.Context) ([]ArtworkPin, error) {
 // ArtworkSourceFile bindt ook bij herstel de bewaarde bron-ID aan exact item/rol;
 // de begrenzing van de keuzelijst mag een bestaande pin niet onherstelbaar maken.
 func (s *Store) ArtworkSourceFile(ctx context.Context, fileID, itemID id.ID, kind string) (FileOnDisk, error) {
-	var file FileOnDisk
-	err := s.pool.QueryRow(ctx, `SELECT f.id,l.root_path||'/'||f.relative_path,f.generation FROM media_files f JOIN storage_locations l ON l.id=f.storage_location_id WHERE f.id=$1 AND f.item_id=$2 AND f.role='artwork' AND f.artwork_kind=$3 AND f.missing_since IS NULL`, fileID, itemID, kind).Scan(&file.ID, &file.AbsPath, &file.Generation)
+	file := FileOnDisk{Source: mediafile.Source{Mounts: s.mounts}}
+	err := s.pool.QueryRow(ctx, `SELECT f.id,l.root_path,f.relative_path,f.generation FROM media_files f JOIN storage_locations l ON l.id=f.storage_location_id WHERE f.id=$1 AND f.item_id=$2 AND f.role='artwork' AND f.artwork_kind=$3 AND f.missing_since IS NULL`, fileID, itemID, kind).Scan(&file.ID, &file.Source.Root, &file.Source.Rel, &file.Generation)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = ErrNotFound
 	}

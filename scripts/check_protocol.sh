@@ -10,7 +10,8 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 PY_IMAGE="${PROTOCOL_PY_IMAGE:-python:3.12-slim}"
 
 if command -v docker >/dev/null 2>&1; then
-  docker run --rm \
+  scripts/docker_pull.sh "$PY_IMAGE" || exit 1
+  docker run --rm --pull never \
     -v "$PWD:/repo:ro" \
     -w /repo \
     "$PY_IMAGE" \

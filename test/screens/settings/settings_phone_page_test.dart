@@ -22,6 +22,8 @@ import 'package:pleya/providers/tautulli_provider.dart';
 import 'package:pleya/providers/theme_provider.dart';
 import 'package:pleya/providers/trackers_provider.dart';
 import 'package:pleya/providers/trakt_account_provider.dart';
+import 'package:pleya/screens/profile/pin_entry_dialog.dart';
+import 'package:pleya/screens/settings/add_connection_screen.dart';
 import 'package:pleya/screens/settings/settings_screen.dart';
 import 'package:pleya/services/data_aggregation_service.dart';
 import 'package:pleya/services/multi_server_manager.dart';
@@ -55,7 +57,13 @@ void main() {
   /// Points at 3x. An iPhone-sized view (812 or 568 high) reads as a phone to
   /// `PlatformDetector.isPhone`; the default 2400 high view, which builds every
   /// card at once, reads as a tablet and so shows the plain bar.
-  Future<void> pumpSettings(WidgetTester tester, {double width = 375, double height = 2400, ThemeData? theme}) async {
+  Future<void> pumpSettings(
+    WidgetTester tester, {
+    double width = 375,
+    double height = 2400,
+    ThemeData? theme,
+    Profile? active,
+  }) async {
     tester.view.physicalSize = Size(width * 3, height * 3);
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.reset);
@@ -78,7 +86,7 @@ void main() {
             ChangeNotifierProvider<TautulliProvider>(create: (_) => TautulliProvider()),
             ChangeNotifierProvider<MultiServerProvider>.value(value: servers),
             Provider<ProfileRegistry>.value(value: ProfileRegistry(db)),
-            ChangeNotifierProvider<ActiveProfileProvider>(create: (_) => _FakeActiveProfile(null)),
+            ChangeNotifierProvider<ActiveProfileProvider>(create: (_) => _FakeActiveProfile(active)),
           ],
           child: MaterialApp(theme: theme ?? monoTheme(dark: false), home: const SettingsScreen()),
         ),
@@ -210,6 +218,27 @@ void main() {
     await tester.pump();
     expect(find.text(t.messages.noResultsFound), findsOneWidget);
     await unmount(tester);
+  });
+
+  testWidgets('adding a source found by search asks the PIN of a protected profile', (tester) async {
+    final kid = Profile.local(
+      id: 'local-kid',
+      displayName: 'Kid',
+      pinHash: computePinHash('1234'),
+      createdAt: DateTime(2026),
+    );
+    await pumpSettings(tester, active: kid);
+    await tester.enterText(find.byType(TextField), t.connections.addConnection);
+    await tester.pump();
+    await tester.tap(find.text(t.connections.addConnection).last);
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+    expect(find.byType(PinEntryDialog), findsOneWidget);
+    expect(find.byType(AddConnectionScreen), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 10));
   });
 
   testWidgets('at 320 pt the header and every row lay out without overflow', (tester) async {

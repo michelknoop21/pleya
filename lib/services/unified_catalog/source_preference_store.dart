@@ -17,6 +17,8 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 import '../../media/unified/canonical_media_identity.dart';
 import '../../media/unified/remembered_source_choice.dart';
 import '../../utils/app_logger.dart';
@@ -35,6 +37,10 @@ class SourcePreferenceStore {
     _writeLock = completer.future;
     return previous.then((_) => action()).whenComplete(completer.complete);
   }
+
+  /// The write queue outlives a test and would tie the next one to its zone.
+  @visibleForTesting
+  static void resetForTesting() => _writeLock = Future<void>.value();
 
   /// Beyond this many titles the least recently chosen entries are dropped.
   /// Matches [TrackPreferenceStore]'s cap for the same reason: the whole map

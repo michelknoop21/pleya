@@ -1,6 +1,6 @@
 name: ios.library.scan-schedule
 target: ios-sim
-# De scanbevestiging toont de volgende geplande scan (DEC-XXX, drie
+# De scanbevestiging toont de volgende geplande scan (DEC-210, drie
 # servergaten): Pleya Server meldt `scan_schedule` en `next_scan_at` op de
 # eerste bibliotheek. De weg is die van een gebruiker: Bibliotheken, de
 # eerste bibliotheek, het menu achter de puntjes, Bibliotheken beheren, de

@@ -1,0 +1,36 @@
+{{status}}
+<div class="hdr"><span class="title">Mijn Pleya</span><span class="sp"></span><div class="ib" style="position:relative">{{icon:bell}}<span class="bdg">2</span></div></div>
+<div class="scroll">
+  <div class="group" style="margin-top:4px"><div class="li" style="min-height:60px"><div class="ava" style="width:40px;height:40px;margin:0"><img src="@A/avatar.jpg" alt=""></div>
+    <div class="b"><div class="t" style="font-size:17px;font-weight:700">Michel</div></div><span class="v">Wissel profiel {{icon:chev}}</span></div></div>
+  <div class="sec" style="margin-top:18px"><div class="l">Kijklijst</div><span class="cntl">14</span><span class="all">{{icon:chev}}</span></div>
+  <div class="rail kl">{{cards:p|Noorderlicht;190;;nocap new|Papieren Stad;28;;nocap prog=22|Brandgrens;12;;nocap|Winterhaven;215;;nocap|Glasblazer;330;;nocap}}</div>
+  <div class="tiles">
+    <div class="tile">{{icon:download}}<div><div class="t">Downloads</div><div class="s">7 titels · 18,4 GB</div></div></div>
+    <div class="tile">{{icon:requests}}<div><div class="t">Aanvragen</div><div class="s">2 lopend</div></div></div>
+    <div class="tile">{{icon:collection}}<div><div class="t">Collecties</div><div class="s">9 collecties</div></div></div>
+    <div class="tile">{{icon:playlist}}<div><div class="t">Afspeellijsten</div><div class="s">4 lijsten</div></div></div>
+  </div>
+  <div class="bigp">{{icon:sparkle}}<span><b>Vraag het Big P</b> · Wat kijken we vanavond?</span>{{icon:chev}}</div>
+  <div class="group rest">
+    <div class="li">{{icon:server}}<div class="b"><div class="t">Servers</div></div><span class="v"><span class="dotc" style="margin-right:3px"></span>3 verbonden {{icon:chev}}</span></div>
+    <div class="li">{{icon:activity}}<div class="b"><div class="t">Activiteit</div></div><span class="v">Sanne kijkt {{icon:chev}}</span></div>
+    <div class="li">{{icon:together}}<div class="b"><div class="t">Samen kijken</div></div><span class="v">{{icon:chev}}</span></div>
+    <div class="li">{{icon:gear}}<div class="b"><div class="t">Instellingen</div></div><span class="v">{{icon:chev}}</span></div>
+  </div>
+</div>
+{{tabbar:Mijn Pleya}}
+<style>
+.bdg { position: absolute; right: 2px; top: 2px; min-width: 16px; height: 16px; border-radius: 999px; background: var(--accent); font-size: 10.5px; font-weight: 700; display: grid; place-items: center; padding: 0 4px; }
+.cntl { font-size: 13px; color: var(--ink-3); padding-bottom: 2px; }
+.rail.kl .card.p { width: 92px; } .rail.kl .card.p .art { width: 92px; height: 138px; } .rail.kl { --pht: 8px; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 16px; margin-top: 18px; }
+.tile { height: 62px; border-radius: 14px; background: var(--surface); display: flex; align-items: center; gap: 12px; padding: 0 14px; }
+.tile > .ic { font-size: 23px; }
+.tile .t { font-size: 15px; font-weight: 700; } .tile .s { font-size: 12px; color: var(--ink-3); margin-top: 1px; white-space: nowrap; }
+.bigp { margin: 10px 16px 0; height: 46px; border-radius: 14px; display: flex; align-items: center; gap: 10px; padding: 0 14px; font-size: 13.5px; color: var(--ink-2);
+  background: linear-gradient(90deg, rgba(229,20,15,.22), rgba(255,176,32,.10)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+.bigp b { color: #fff; font-weight: 700; } .bigp span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bigp .ic:first-child { font-size: 20px; color: var(--amber); } .bigp .ic:last-child { font-size: 16px; color: var(--ink-4); }
+.rest { margin-top: 10px; } .rest .li { min-height: 47px; padding-top: 6px; padding-bottom: 6px; }
+</style>

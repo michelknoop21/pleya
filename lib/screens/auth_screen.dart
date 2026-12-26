@@ -84,7 +84,13 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Future<void> _initVerifyService() async {
-    final svc = await (widget.plexConnectAuthServiceFactory ?? PlexAuthService.create)();
+    final PlexAuthService svc;
+    try {
+      svc = await (widget.plexConnectAuthServiceFactory ?? PlexAuthService.create)();
+    } catch (e) {
+      appLogger.w('Plex token check failed to start', error: e);
+      return;
+    }
     if (!mounted) {
       svc.dispose();
       return;
@@ -144,9 +150,10 @@ class _AuthScreenState extends State<AuthScreen> {
 
     final connectionRegistry = context.read<ConnectionRegistry>();
     final plexHome = context.read<PlexHomeService>();
-    final svc = await (widget.plexConnectAuthServiceFactory ?? PlexAuthService.create)();
+    PlexAuthService? svc;
 
     try {
+      svc = await (widget.plexConnectAuthServiceFactory ?? PlexAuthService.create)();
       final userInfo = await svc.getUserInfo(plexToken);
       final username = userInfo['username'] as String? ?? '';
       final email = userInfo['email'] as String? ?? '';
@@ -206,9 +213,7 @@ class _AuthScreenState extends State<AuthScreen> {
             settings.read(SettingsService.requireProfileSelectionOnOpen) && activeProfiles.hasMultipleProfiles,
       );
       if (promptHandled) {
-        final selected = await Navigator.of(
-          context,
-        ).push<bool>(MaterialPageRoute(builder: (_) => const ProfileSwitchScreen(requireSelection: true)));
+        final selected = await Navigator.of(context).push<bool>(ProfileSwitchScreen.gateRoute());
         if (!mounted) return;
         if (!shouldContinueAfterInitialProfileSelection(selected: selected, activeProfile: activeProfiles.active)) {
           setState(() => _isAuthenticating = false);
@@ -230,7 +235,7 @@ class _AuthScreenState extends State<AuthScreen> {
         _recoveryState = _AuthRecoveryState.networkError;
       });
     } finally {
-      svc.dispose();
+      svc?.dispose();
     }
   }
 
@@ -261,7 +266,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final composition = PlatformDetector.isAppleTV() ? _buildAppleTvAuthScreen() : _buildExistingAuthScreen();
+    final composition = PlatformDetector.isTV() ? _buildTvAuthScreen() : _buildExistingAuthScreen();
     return AutomationScreen(
       id: AutomationIds.screenAuth,
       readiness: () => const AutomationReadiness.ready(),
@@ -269,31 +274,57 @@ class _AuthScreenState extends State<AuthScreen> {
     );
   }
 
-  Widget _buildAppleTvAuthScreen() {
+  Widget _buildTvAuthScreen() {
+    // Read here: the last sign-out can run while this screen is being disposed.
+    final connections = context.read<ConnectionRegistry?>();
+    final plexHome = context.read<PlexHomeService?>();
     return Focus(
       canRequestFocus: false,
       onKeyEvent: (_, event) => handleBackKeyNavigation(context, event),
       child: Scaffold(
         body: PlexPinAuthFlow(
           onTokenReceived: _connectToAllServersAndNavigate,
-          // The tvOS render surface is scaled 1.85x after Flutter layout. The
-          // desktop default (300) therefore becomes a 555 px QR code and
+          // A TV render surface is scaled about 2x after Flutter layout. The
+          // desktop default (300) therefore becomes a 600 px QR code and
           // pushes the retry action through the fixed-height state panel.
           desktopQrSize: 160,
           autoStartQrOnTV: false,
           onSwitchToJellyfin: _connectToJellyfin,
+          mayHoldAccount: connections == null
+              ? null
+              : (token, accountUuid) => connections.mayHoldPlexAccount(
+                  token: token,
+                  accountUuid: accountUuid,
+                  homeUserUuids: plexHome?.userUuids ?? const {},
+                ),
           authServiceFactory: widget.plexPinAuthServiceFactory,
           pollTimeout: widget.plexPollTimeout,
           shellBuilder: (context, scope) {
             final blocked = _isAuthenticating || _recoveryState != null;
-            return TvAuthView(
-              brand: _buildBrandHeader(context),
-              content: _buildAppleTvPanel(scope),
-              state: _appleTvPanelState(scope),
-              plexEnabled: !blocked && !scope.busy,
-              jellyfinEnabled: !blocked && !scope.busy,
-              onPlexSelected: scope.startQr,
-              onJellyfinSelected: scope.switchToJellyfin!,
+            final cancelConfirmation = scope.cancelConfirmation;
+            // This is the root screen, so Back normally leaves the app. While
+            // an account waits for an answer it answers no instead.
+            return PopScope(
+              canPop: cancelConfirmation == null,
+              onPopInvokedWithResult: (didPop, _) {
+                if (!didPop) cancelConfirmation?.call();
+              },
+              child: Focus(
+                canRequestFocus: false,
+                skipTraversal: true,
+                onKeyEvent: (_, event) =>
+                    cancelConfirmation == null ? .ignored : handleBackKeyAction(event, cancelConfirmation),
+                child: TvAuthView(
+                  brand: _buildBrandHeader(context),
+                  content: _buildTvPanel(scope),
+                  state: _tvPanelState(scope),
+                  // The question's own Other account starts over.
+                  plexEnabled: !blocked && scope.state != PlexPinAuthVisualState.confirming,
+                  jellyfinEnabled: !blocked,
+                  onPlexSelected: scope.startQr,
+                  onJellyfinSelected: scope.switchToJellyfin!,
+                ),
+              ),
             );
           },
         ),
@@ -301,7 +332,7 @@ class _AuthScreenState extends State<AuthScreen> {
     );
   }
 
-  TvAuthPanelState _appleTvPanelState(PlexPinAuthShellScope scope) {
+  TvAuthPanelState _tvPanelState(PlexPinAuthShellScope scope) {
     if (_isAuthenticating) return TvAuthPanelState.authenticating;
     if (_recoveryState != null) {
       return switch (_recoveryState!) {
@@ -313,39 +344,57 @@ class _AuthScreenState extends State<AuthScreen> {
       PlexPinAuthVisualState.initial => TvAuthPanelState.initial,
       PlexPinAuthVisualState.waiting => TvAuthPanelState.waiting,
       PlexPinAuthVisualState.qr => TvAuthPanelState.qr,
+      PlexPinAuthVisualState.confirming => TvAuthPanelState.confirming,
       PlexPinAuthVisualState.error => TvAuthPanelState.plexError,
       PlexPinAuthVisualState.timedOut => TvAuthPanelState.timedOut,
     };
   }
 
-  Widget _buildAppleTvPanel(PlexPinAuthShellScope scope) {
+  Widget _buildTvPanel(PlexPinAuthShellScope scope) {
     if (_isAuthenticating) {
-      return Column(
-        mainAxisSize: .min,
-        crossAxisAlignment: .start,
-        children: [
-          const CircularProgressIndicator(),
-          const SizedBox(height: 24),
-          Text(t.auth.waitingForAuth, style: Theme.of(context).textTheme.headlineSmall),
-        ],
+      // Continue was the last thing pressed and is gone now. The remote stands
+      // here, where nothing can be pressed, until there is a next step.
+      return Focus(
+        autofocus: true,
+        child: Column(
+          mainAxisSize: .min,
+          crossAxisAlignment: .start,
+          children: [
+            const CircularProgressIndicator(),
+            const SizedBox(height: 24),
+            Text(t.auth.signingIn, style: Theme.of(context).textTheme.headlineSmall),
+          ],
+        ),
       );
     }
     if (_recoveryState != null) {
-      return _AuthRecoveryView(
-        state: _recoveryState!,
-        onRetry: () => setState(() => _recoveryState = null),
-        onConnectJellyfin: _connectToJellyfin,
+      return SingleChildScrollView(
+        clipBehavior: Clip.none,
+        child: _AuthRecoveryView(
+          state: _recoveryState!,
+          onRetry: () => setState(() => _recoveryState = null),
+          onConnectJellyfin: _connectToJellyfin,
+        ),
       );
     }
-    if (scope.activeBody case final activeBody?) return activeBody;
-    return Column(
-      mainAxisSize: .min,
-      crossAxisAlignment: .start,
-      children: [
-        Text(t.auth.chooseHowToSignIn, style: Theme.of(context).textTheme.headlineMedium),
-        const SizedBox(height: 16),
-        Text(t.auth.chooseHowToSignInDescription, style: Theme.of(context).textTheme.bodyLarge),
-      ],
+    if (scope.activeBody case final activeBody?) {
+      // The QR panel and the question make themselves fit; everything else is
+      // text and may scroll.
+      if (const {PlexPinAuthVisualState.qr, PlexPinAuthVisualState.confirming}.contains(scope.state)) return activeBody;
+      return SingleChildScrollView(clipBehavior: Clip.none, child: activeBody);
+    }
+    return SingleChildScrollView(
+      clipBehavior: Clip.none,
+      child: Column(
+        mainAxisSize: .min,
+        crossAxisAlignment: .start,
+        children: [
+          Text(t.auth.chooseHowToSignIn, style: Theme.of(context).textTheme.headlineMedium),
+          const SizedBox(height: 16),
+          Text(t.auth.chooseHowToSignInDescription, style: Theme.of(context).textTheme.bodyLarge),
+          if (kDebugMode && !PlatformDetector.isAppleTV()) ...[const SizedBox(height: 24), _buildDebugTokenButton()],
+        ],
+      ),
     );
   }
 
@@ -450,7 +499,7 @@ class _AuthScreenState extends State<AuthScreen> {
         const PleyaLogo(size: 96),
         const SizedBox(height: 22),
         Text(
-          PlatformDetector.isAppleTV() ? 'LEYA' : 'PLEYA',
+          PlatformDetector.isTV() ? 'LEYA' : 'PLEYA',
           textAlign: TextAlign.center,
           style: TextStyle(color: textColor, fontSize: 24, fontWeight: .w800, letterSpacing: 9.6),
         ),
@@ -506,26 +555,20 @@ class _AuthScreenState extends State<AuthScreen> {
     bool busy,
     VoidCallback clearError,
   ) {
-    final isTV = PlatformDetector.isTV();
-    final isAppleTV = PlatformDetector.isAppleTV();
     // Route away from Plex without leaving its error text behind on return.
     void openJellyfin() {
       clearError();
       unawaited(_connectToJellyfin());
     }
 
-    // The Plex entry point differs per form factor: TV leads with the QR code
-    // (no keyboard), everything else opens the in-app browser.
-    final plexAction = isTV ? startQr : startBrowser;
     return Column(
       mainAxisSize: .min,
       crossAxisAlignment: .stretch,
       children: [
         FocusableButton(
-          autofocus: isTV,
-          onPressed: busy ? null : plexAction,
+          onPressed: busy ? null : startBrowser,
           child: _primaryCta(
-            onPressed: busy ? null : plexAction,
+            onPressed: busy ? null : startBrowser,
             child: Row(
               mainAxisAlignment: .center,
               mainAxisSize: .min,
@@ -553,34 +596,31 @@ class _AuthScreenState extends State<AuthScreen> {
             ),
           ),
         ),
-        // Secondary variant of the Plex route: browser on TV, QR elsewhere.
-        // Apple TV has no usable external browser hand-off, so it gets neither.
-        if (!(isTV && isAppleTV)) ...[
-          const SizedBox(height: 12),
-          FocusableButton(
-            onPressed: busy ? null : (isTV ? startBrowser : startQr),
-            child: OutlinedButton(
-              onPressed: busy ? null : (isTV ? startBrowser : startQr),
-              style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),
-              child: Text(isTV ? t.auth.useBrowser : t.auth.showQRCode),
-            ),
+        const SizedBox(height: 12),
+        FocusableButton(
+          onPressed: busy ? null : startQr,
+          child: OutlinedButton(
+            onPressed: busy ? null : startQr,
+            style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),
+            child: Text(t.auth.showQRCode),
           ),
-        ],
-        if (kDebugMode) ...[
-          const SizedBox(height: 12),
-          FocusableButton(
-            onPressed: _handleDebugTap,
-            child: OutlinedButton(
-              onPressed: _handleDebugTap,
-              style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                side: BorderSide(color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.5)),
-              ),
-              child: const Text('Debug: Enter Plex Token', style: TextStyle(fontSize: 12)),
-            ),
-          ),
-        ],
+        ),
+        if (kDebugMode) ...[const SizedBox(height: 12), _buildDebugTokenButton()],
       ],
+    );
+  }
+
+  Widget _buildDebugTokenButton() {
+    return FocusableButton(
+      onPressed: _handleDebugTap,
+      child: OutlinedButton(
+        onPressed: _handleDebugTap,
+        style: OutlinedButton.styleFrom(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+          side: BorderSide(color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.5)),
+        ),
+        child: const Text('Debug: Enter Plex Token', style: TextStyle(fontSize: 12)),
+      ),
     );
   }
 }
@@ -636,8 +676,11 @@ class _AuthRecoveryView extends StatelessWidget {
       mainAxisSize: .min,
       crossAxisAlignment: .stretch,
       children: [
-        Icon(Symbols.cloud_off_rounded, size: 48, color: theme.colorScheme.onSurface.withValues(alpha: 0.4)),
-        const SizedBox(height: 16),
+        // The TV panel has a fixed height; larger text needs the icon's room.
+        if (!PlatformDetector.isTV() || MediaQuery.textScalerOf(context).scale(10) <= 11) ...[
+          Icon(Symbols.cloud_off_rounded, size: 48, color: theme.colorScheme.onSurface.withValues(alpha: 0.4)),
+          const SizedBox(height: 16),
+        ],
         Text(title, textAlign: TextAlign.center, style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
         Text(

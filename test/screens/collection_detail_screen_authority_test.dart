@@ -108,7 +108,7 @@ void main() {
     manager.canManage = false;
     final screen = await pumpScreen(tester);
     expect(screen.onDelete, isNull);
-    expect(screen.onRemoveItem, isNull);
+    expect(screen.menuCollectionId, isNull);
     expect(find.text(t.common.delete), findsNothing);
   });
 
@@ -116,14 +116,14 @@ void main() {
     manager.canManage = true;
     final screen = await pumpScreen(tester, raw: const {'is_owner': false});
     expect(screen.onDelete, isNull);
-    expect(screen.onRemoveItem, isNull);
+    expect(screen.menuCollectionId, isNull);
   });
 
   testWidgets('owner gets delete and remove-from-collection', (tester) async {
     manager.canManage = true;
     final screen = await pumpScreen(tester);
     expect(screen.onDelete, isNotNull);
-    expect(screen.onRemoveItem, isNotNull);
+    expect(screen.menuCollectionId, 'col-1');
     expect(find.text(t.common.delete), findsOneWidget);
   });
 

@@ -54,6 +54,7 @@ AssistantPersonalServices _log() => AssistantPersonalServices(
   ],
   taste: () async => const AffinityVector({}, eventCount: 0),
   picks: (_) async => const [],
+  libraryFilter: nothingHidden,
 );
 
 Future<AssistantRunResult> _ask(
@@ -208,6 +209,7 @@ void main() {
                 items: [evalTitle('Interstellar')!.item, evalTitle('The Office')!.item],
               ),
             ],
+            libraryFilter: nothingHidden,
           );
           final ctx = AssistantToolContext(servers: m, personal: personal, region: () => 'NL')
             ..recommend = AssistantRecommendConstraints.fromPrompt('wat is er leuk voor vanavond')

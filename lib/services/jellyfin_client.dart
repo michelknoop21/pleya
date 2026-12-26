@@ -95,6 +95,7 @@ part 'jellyfin_client/parts/title_index.dart';
 class JellyfinClient
     with
         MediaServerCacheMixin,
+        _JellyfinListFields,
         _JellyfinBrowseMethods,
         _JellyfinPlaybackMethods,
         _JellyfinWatchStateMethods,
@@ -109,6 +110,7 @@ class JellyfinClient
         ServerAuthorityGuard
     implements
         MediaServerClient,
+        LibraryListsClient,
         FreshMediaItemClient,
         CopyStateClient,
         SeasonEpisodePagingClient,
@@ -436,4 +438,8 @@ class JellyfinClient
   /// route through the correct backend's cache substrate.
   @override
   ApiCache get cache => JellyfinApiCache.instance;
+
+  /// Only lists go through the shared helpers; `_fetchItem` stores a title.
+  @override
+  bool isOwnAnswer(String cacheKey, Map<String, dynamic> body) => body['Items'] is List;
 }

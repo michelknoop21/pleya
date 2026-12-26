@@ -42,7 +42,7 @@ class _Fixture {
   final requests = <http.Request>[];
   List<Object?> rows = [_episode('current', 3)];
   int? total;
-  bool missingTotal = false, malformedExact = false, mismatchedExact = false, hidden = false, active = true;
+  bool missingTotal = false, hidden = false, active = true;
   bool otherHidden = true;
   String? explicitTop;
   int reads = 0;
@@ -65,23 +65,18 @@ class _Fixture {
       Object body;
       if (request.url.path.endsWith('/Resume')) {
         reads++;
-        body = {'Items': rows, if (!missingTotal) 'TotalRecordCount': total ?? rows.length};
+        final here = [
+          if (request.url.queryParameters['ParentId'] == 'library')
+            for (final row in rows)
+              if (row is Map<String, dynamic>) {...row, 'ParentLibraryId': ?explicitTop} else row,
+        ];
+        body = {'Items': here, if (!missingTotal) 'TotalRecordCount': total ?? here.length};
       } else if (request.url.path == '/Users/member/Views') {
         body = {
           'Items': [
             {'Id': 'library', 'Name': 'TV', 'CollectionType': 'tvshows'},
             {'Id': 'other', 'Name': 'Other', 'CollectionType': 'tvshows'},
           ],
-        };
-      } else if (request.url.path == '/Items' && request.url.queryParameters.containsKey('Ids')) {
-        final exact = [
-          for (final row in rows.whereType<Map<String, dynamic>>())
-            if ((row['UserData'] as Map?)?['PlaybackPositionTicks'] != 0)
-              {...row, if (explicitTop != null) 'ParentLibraryId': explicitTop, if (mismatchedExact) 'Id': 'other'},
-        ];
-        body = {
-          'Items': malformedExact ? [null] : exact,
-          'TotalRecordCount': exact.length,
         };
       } else if (request.url.path == '/Shows/show/Seasons') {
         body = {
@@ -165,6 +160,8 @@ void main() {
     for (final request in f.requests.where((r) => r.url.path.endsWith('/Resume'))) {
       expect(request.url.path, f.client.connection.resumeItemsPath);
       expect(request.url.queryParameters['userId'], 'member');
+      expect(request.url.queryParameters['ParentId'], 'library');
+      expect(request.url.queryParameters['Recursive'], 'true');
       expect(request.url.queryParameters['Limit'], '101');
       expect(request.url.queryParameters['StartIndex'], '0');
       expect(request.url.queryParameters['EnableUserData'], 'true');
@@ -172,12 +169,7 @@ void main() {
       expect(request.url.queryParameters['ExcludeActiveSessions'], 'false');
       expect(request.url.queryParameters['Fields'], isNot(contains('Overview')));
     }
-    for (final request in f.requests.where((r) => r.url.queryParameters.containsKey('Ids'))) {
-      expect(request.url.queryParameters['userId'], 'member');
-      expect(request.url.queryParameters['ParentId'], 'library');
-      expect(request.url.queryParameters['Ids'], 'current');
-      expect(request.url.queryParameters['Recursive'], 'true');
-    }
+    expect(f.requests.where((r) => r.url.queryParameters.containsKey('Ids')), isEmpty);
   });
 
   test('raw two same-series partial episodes and concurrent partial movie remain ambiguous', () async {
@@ -218,8 +210,6 @@ void main() {
       ],
       (f) => f.rows.add({'Type': 'Episode'}),
       (f) => f.rows.add(_episode('current', 3)),
-      (f) => f.malformedExact = true,
-      (f) => f.mismatchedExact = true,
       (f) => f.explicitTop = 'other-library',
       (f) => f.explicitTop = '',
     ]) {

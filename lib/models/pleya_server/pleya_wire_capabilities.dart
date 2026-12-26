@@ -31,6 +31,8 @@ class PleyaCapabilities {
     this.filters = false,
     this.externalIdLookup = false,
     this.appliedExternalIdentity = false,
+    this.relatedItems = false,
+    this.personItems = false,
     this.metadataMatchStatus = false,
     this.watchStateOwnership = false,
     this.watchStateCopy = false,
@@ -43,6 +45,7 @@ class PleyaCapabilities {
     this.scanSchedule = false,
     this.mediaDelete = false,
     this.mcp = false,
+    this.refreshAttempt = false,
   });
 
   /// What a client may assume before the first successful `GET /info`.
@@ -67,7 +70,7 @@ class PleyaCapabilities {
   final bool playbackAudioSelection;
 
   /// `POST /playback/plan` takes `start_position_ms` and a conversion starts
-  /// there (DEC-XXX, startpositie in het afspeelplan). The request body is
+  /// there (DEC-213, startpositie in het afspeelplan). The request body is
   /// closed, so the field goes out only behind this flag.
   final bool playbackStartPosition;
   final bool embeddedSubtitles;
@@ -92,7 +95,7 @@ class PleyaCapabilities {
   final bool assistantMemory;
   final bool pushNotifications;
 
-  /// DEC-XXX: the push PUT takes `content_key`, so a notification can carry
+  /// DEC-202: the push PUT takes `content_key`, so a notification can carry
   /// the sealed title and poster. Without it the body must not carry the key.
   final bool pushRichContent;
   final bool transcode;
@@ -118,6 +121,12 @@ class PleyaCapabilities {
   /// comes back, so the client never sends it.
   final bool externalIdLookup;
   final bool appliedExternalIdentity;
+
+  /// `GET /items/{id}/related` exists.
+  final bool relatedItems;
+
+  /// `GET /people/{person}/items` exists and a person can carry a number.
+  final bool personItems;
   final bool metadataMatchStatus;
 
   /// The server knows the ownership model: `base_revision`, the
@@ -127,7 +136,7 @@ class PleyaCapabilities {
   final bool watchStateOwnership;
 
   /// The server knows `copy` on a watch-state event: the state of another source
-  /// of this title, which is no viewing (voorstel DEC-XXX, kopie zonder kijkactie).
+  /// of this title, which is no viewing (voorstel DEC-206, kopie zonder kijkactie).
   /// The same closed schema, so the same negotiation.
   final bool watchStateCopy;
 
@@ -171,6 +180,10 @@ class PleyaCapabilities {
   final bool mediaDelete;
   final bool mcp;
 
+  /// `POST /auth/refresh` accepts `attempt_id` (17d.6). The body of that
+  /// request is closed, so the field only goes out when this is true.
+  final bool refreshAttempt;
+
   factory PleyaCapabilities.fromJson(Map<String, dynamic> json) => PleyaCapabilities(
     browse: boolean(json, 'browse'),
     search: boolean(json, 'search'),
@@ -200,6 +213,8 @@ class PleyaCapabilities {
     filters: booleanOr(json, 'filters', orElse: false),
     externalIdLookup: booleanOr(json, 'external_id_lookup', orElse: false),
     appliedExternalIdentity: booleanOr(json, 'applied_external_identity', orElse: false),
+    relatedItems: booleanOr(json, 'related_items', orElse: false),
+    personItems: booleanOr(json, 'person_items', orElse: false),
     metadataMatchStatus: booleanOr(json, 'metadata_match_status', orElse: false),
     watchStateOwnership: booleanOr(json, 'watch_state_ownership', orElse: false),
     watchStateCopy: booleanOr(json, 'watch_state_copy', orElse: false),
@@ -213,5 +228,6 @@ class PleyaCapabilities {
     scanSchedule: booleanOr(json, 'scan_schedule', orElse: false),
     mediaDelete: booleanOr(json, 'media_delete', orElse: false),
     mcp: booleanOr(json, 'mcp', orElse: false),
+    refreshAttempt: booleanOr(json, 'refresh_attempt', orElse: false),
   );
 }

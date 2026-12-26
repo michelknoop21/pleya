@@ -174,6 +174,9 @@ class TvHeroPillState extends State<TvHeroPill> {
 /// twee seconden verdwijnt." Segments rather than dots, and excluded from
 /// semantics — the slide position is already on the carousel's own label, and
 /// announcing eight anonymous bars after it would be noise.
+///
+/// The mobile Home hero draws the same one (DEC-110). Where the row does not
+/// fit, the segments narrow together and the gaps stay.
 class TvHeroSegmentIndicator extends StatelessWidget {
   const TvHeroSegmentIndicator({super.key, required this.count, required this.active, required this.scale});
 
@@ -190,12 +193,14 @@ class TvHeroSegmentIndicator extends StatelessWidget {
         children: [
           for (var i = 0; i < count; i++) ...[
             if (i > 0) SizedBox(width: TvHomeLayout.heroSegmentIndicatorGap * scale),
-            Container(
-              width: TvHomeLayout.heroSegmentIndicatorWidth * scale,
-              height: TvHomeLayout.heroSegmentIndicatorHeight * scale,
-              decoration: BoxDecoration(
-                color: tk.text.withValues(alpha: i == active ? 1 : TvHomeLayout.heroSegmentIndicatorIdleAlpha),
-                borderRadius: BorderRadius.circular(TvHomeLayout.heroSegmentIndicatorHeight * scale),
+            Flexible(
+              child: Container(
+                width: TvHomeLayout.heroSegmentIndicatorWidth * scale,
+                height: TvHomeLayout.heroSegmentIndicatorHeight * scale,
+                decoration: BoxDecoration(
+                  color: tk.text.withValues(alpha: i == active ? 1 : TvHomeLayout.heroSegmentIndicatorIdleAlpha),
+                  borderRadius: BorderRadius.circular(TvHomeLayout.heroSegmentIndicatorHeight * scale),
+                ),
               ),
             ),
           ],

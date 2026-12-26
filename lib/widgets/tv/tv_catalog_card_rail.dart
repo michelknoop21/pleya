@@ -43,6 +43,7 @@ class TvCatalogCardRail extends StatefulWidget {
     this.onExitDown,
     this.onExitLeft,
     this.onFocusedIdChanged,
+    this.onFocusedCardLeft,
     this.reservedLeading = 0,
     this.onBack,
     this.nodeDebugLabel = 'TvCatalogRailCard',
@@ -85,6 +86,11 @@ class TvCatalogCardRail extends StatefulWidget {
   final VoidCallback? onExitLeft;
 
   final ValueChanged<String>? onFocusedIdChanged;
+
+  /// The card under the remote left this rail. True when the page took the
+  /// focus, because the card is on another rail now; otherwise the nearest card
+  /// here gets it.
+  final bool Function(String id)? onFocusedCardLeft;
 
   /// Width held back before the first card, for an open controls rail.
   final double reservedLeading;
@@ -181,6 +187,7 @@ class TvCatalogCardRailState extends State<TvCatalogCardRail> {
     // attached yet on this one.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      if (widget.onFocusedCardLeft?.call(focusedId) ?? false) return;
       final node = replacement == null ? null : _nodes[replacement];
       if (node != null && node.canRequestFocus) {
         node.requestFocus();
@@ -272,6 +279,9 @@ class TvCatalogCardRailState extends State<TvCatalogCardRail> {
     requestFocusClearingDirectionalHistory(nearest);
     return true;
   }
+
+  /// The card the remote is on now, or null while it is somewhere else.
+  String? get cardUnderRemote => _nodes.entries.where((entry) => entry.value.hasFocus).firstOrNull?.key;
 
   bool get hasFocusableCard => _nodes.values.any((node) => node.canRequestFocus);
 

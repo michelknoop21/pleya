@@ -16,7 +16,7 @@
  * Kijkstatus volgt de werkelijke media-events in Player via WatchProgress.
  * De audiokeuze gaat als `audio_stream_id` mee en een kwaliteitslimiet als `quality`.
  *
- * Startpositie (DEC-XXX, startpositie in het afspeelplan): met
+ * Startpositie (DEC-213, startpositie in het afspeelplan): met
  * `playback_start_position` vraagt een start op een later punt het plan vanaf
  * dat punt, en begint een omzetting daar in plaats van op nul. Het antwoord
  * meldt het eerste tijdstempel van de stream; de segmenten dragen filmtijd.

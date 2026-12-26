@@ -10,6 +10,15 @@
     "authenticationTimeout": "Inloggningen slutfördes inte. Försök igen.",
     "usingJellyfinInstead": "Använder du en Jellyfin-server? Anslut till Jellyfin i stället",
     "scanQRToSignIn": "Skanna QR-koden för att logga in",
+    "plexLinkInstructions": "Eller gå till ${url} och ange den här koden:",
+    "preparingCode": "Hämtar kod…",
+    "checkingAccount": "Kontrollerar konto…",
+    "signingIn": "Loggar in…",
+    "confirmAccountTitle": "Logga in som ${name}?",
+    "confirmAccountHint": "Känner du inte igen kontot? Välj Annat konto.",
+    "confirmAccountContinue": "Fortsätt",
+    "otherAccount": "Annat konto",
+    "accountCheckFailed": "Kontot kunde inte kontrolleras. Du är inte inloggad. Försök igen.",
     "waitingForAuth": "Väntar på autentisering...\nLogga in från din webbläsare.",
     "useBrowser": "Använd webbläsare",
     "or": "eller",
@@ -373,6 +382,14 @@
     "optimizedForStreaming": "Optimerad för streaming",
     "has64bitOffsets": "64-bit offset"
   },
+  "detailActions": {
+    "watchlist": "Lista",
+    "trailer": "Trailer",
+    "watched": "Sedd",
+    "download": "Hämta",
+    "more": "Mer",
+    "timeLeft": "${time} kvar"
+  },
   "mediaMenu": {
     "watch": "Titta",
     "manage": "Hantera",
@@ -460,6 +477,18 @@
     "unmuteButton": "Slå på ljud",
     "settingsButton": "Uppspelningsinställningar",
     "tracksButton": "Ljud och undertexter",
+    "tracksPanel": {
+      "button": "Ljud, undertexter och kvalitet",
+      "size": "Storlek",
+      "sizeExtraSmall": "Mycket liten",
+      "sizeSmall": "Liten",
+      "sizeMedium": "Medel",
+      "sizeLarge": "Stor",
+      "sizeExtraLarge": "Mycket stor",
+      "delay": "Fördröjning",
+      "originalOnly": "Den här källan spelas bara upp i originalkvalitet",
+      "loading": "Läser in spår"
+    },
     "chaptersButton": "Kapitel",
     "versionsButton": "Videoversioner",
     "versionQualityButton": "Version och kvalitet",
@@ -713,6 +742,12 @@
     "failedToRate": "Det gick inte att uppdatera betyget"
   },
   "notices": {
+    "serverSilentTitle": "Servern svarar inte än",
+    "serverSilentWaitingTitle": "Väntar på servern",
+    "serverSilentFromStartBody": "Den valda servern svarar inte än. Med Spela nu kan Pleya använda en annan server.",
+    "serverSilentBody": "Pleya vet inte än var du slutade. Med Spela nu kan du förlora en nyare position från en annan enhet.",
+    "serverSilentKeepWaiting": "Fortsätt vänta",
+    "serverSilentPlayNow": "Spela nu",
     "playbackFileUnavailableTitle": "Filen är inte tillgänglig",
     "playbackFileUnavailableBody": "Servern kan inte nå videofilen. Kontrollera att enheten eller mappen den ligger i fortfarande är ansluten."
   },
@@ -1178,8 +1213,8 @@
     "playbackSpeed": "Uppspelningshastighet",
     "zoom": "Zoom",
     "sleepTimer": "Sovtimer",
-    "audioSync": "Ljudsynkronisering",
-    "subtitleSync": "Undertextsynkronisering",
+    "audioSync": "Ljudfördröjning",
+    "subtitleSync": "Undertextfördröjning",
     "hdr": "HDR",
     "audioOutput": "Ljudutgång",
     "performanceOverlay": "Prestandaöverlägg",
@@ -1342,6 +1377,7 @@
     "connectedAs": "Ansluten som @${username}",
     "disconnectConfirm": "Koppla från Trakt-konto?",
     "disconnectConfirmBody": "Pleya slutar skicka händelser till Trakt. Du kan återansluta när som helst.",
+    "disconnectUnconfirmed": "Frånkopplad i Pleya, men Trakt bekräftade det inte. Ta vid behov bort Pleya i dina Trakt-inställningar.",
     "scrobble": "Realtids-scrobbling",
     "scrobbleDescription": "Skicka uppspelnings-, paus- och stopphändelser till Trakt under uppspelning.",
     "watchedSync": "Synkronisera tittad-status",
@@ -1407,7 +1443,7 @@
     "signInFailed": "Inloggning misslyckades",
     "quickConnectFailed": "Quick Connect misslyckades",
     "addPlexTitle": "Logga in med Plex",
-    "pinExpired": "PIN-koden gick ut innan inloggning. Försök igen.",
+    "pinExpired": "Koden gick ut innan inloggning. Försök igen.",
     "duplicatePlexAccount": "Redan inloggad på Plex. Logga ut för att byta konto.",
     "failedToRegisterAccount": "Kunde inte registrera kontot",
     "enterJellyfinUrlError": "Ange URL till din Jellyfin-server",
@@ -1489,6 +1525,7 @@
     "noneReachableTitle": "Ingen källa går att nå just nu.",
     "reauthRequiredTitle": "Logga in igen för att nå den här titeln.",
     "manageServers": "Hantera servrar",
+    "source": "Källa",
     "sourceLabel": "Källa: ${source}",
     "change": "Ändra",
     "playbackFailedTitle": "Den här källan kunde inte spelas upp.",
@@ -1662,5 +1699,13 @@
     "controls": "Styrning",
     "diagnostics": "Diagnostik",
     "activeProfile": "Aktiv profil"
+  },
+  "seerr": {
+    "blocklisted": "Blockerad"
+  },
+  "assistant": {
+    "ends": {
+      "checkLimit": "Kontrollen nådde sin gräns innan allt hade gåtts igenom. Fråga om en mindre del av biblioteket."
+    }
   }
 }

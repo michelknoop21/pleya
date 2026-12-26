@@ -162,6 +162,9 @@ De redesign is pas af als elke regel in deze tabel waar is:
 | iPad niet onbedoeld gewijzigd | overscan, 4K en afstandsbediening gecontroleerd |
 | ios-sim Verify groen | tvos-sim en hardware groen |
 
+De Mac heeft een eigen lijst: de [macOS-acceptatielijst](#macos-acceptatielijst) (A-18a). Die blokkeert een
+publieke release met een Mac-build, niet de lopende ontwikkeling.
+
 Voor beide platforms daarbovenop:
 
 - `flutter analyze` zonder waarschuwingen;
@@ -194,6 +197,84 @@ Release-configuratie met de compile-time flags, en de archive.
 5. Vraagt een bevinding een codewijziging of een nieuwe compilatie, dan gaat de gate weer open:
    nieuwe SHA, de regressies opnieuw, een nieuwe archive, en de relevante delen van de matrix
    opnieuw. Acceptatie van de vorige archive gaat niet mee.
+
+<a id="macos-acceptatielijst"></a>
+
+### macOS-acceptatielijst (A-18a)
+
+Deze lijst hoort bij A-18a en staat hier volgens
+[besluit 14](plans/2026-12-21-pleya-afmaken/BESLUITEN.md) (21 december 2026, gedelegeerd door Michel).
+Opgesteld op 25 december 2026 uit wat de registers en plannen voor de Mac open hebben staan; het is
+geen dekkingskaart per venster. Wat voor de Mac automatisch bewezen is staat in de
+[dekkingskaart](qa/2026-12-25-dekkingskaart-platforms.md#macos); Michel loopt deze lijst in deel C van de
+[toestelronde](plans/2026-12-21-pleya-afmaken/TOESTELRONDE.md#c-mac-62-min). Elke rij is **HARDWARE OPEN**: er is
+niets gedraaid.
+
+Alleen een run op een echte Mac telt. Een simulator, Pleya Verify, een widgettest of een geslaagde
+TestFlight-upload is geen hardwarebewijs (A-18a). De ronde volgt het protocol hierboven: één finale
+SHA, één archive voor de Mac en de app zoals hij via TestFlight geleverd wordt. De uitkomst komt met
+datum, buildnummer en Mac in de rij. Zonder deze lijst is A-18 niet af en komt er geen publieke
+release met een Mac-build.
+
+| # | Onderdeel | Wat je doet | Goed is | Bron |
+|---|---|---|---|---|
+| M1 | Netwerk en speler in de sandbox | Installeer via TestFlight, log in en speel van elke soort server die je gebruikt een film: starten, hervatten, spoelen, andere audio en ondertitels | Alles laadt en speelt, zonder melding over rechten of netwerk | [masterplan](master-completion-plan.md), stap 4 |
+| M2 | Bestand openen vanuit Finder | Open een mkv, mp4, mov en avi met "Open met" en Pleya | De speler opent en het bestand speelt | [RELEASES](RELEASES.md), build 453 |
+| M3 | Vensters en maten | Loop Home, Films, Series, Bibliotheken, Zoeken, detail, Mijn Pleya, Aanvragen, Instellingen, inlog en speler langs op 900×600, 1280×800, 1440×900 en 1920×1080, en op volledig scherm; versleep daarbij de vensterrand | Niets valt weg of loopt over de rand; de indeling past zich aan | A-17 en DENS1, [viewport-audit](ui-viewport-density-audit.md) |
+| M4 | Toetsenbord, muis en zijbalk | Loop dezelfde schermen langs met alleen het toetsenbord en daarna met alleen de muis, ook panelen, menu's en de zijbalk | Alles is te bereiken en te sluiten, en je ziet steeds waar je bent | A-17, [ROADMAP](ROADMAP.md) onder REG-01 |
+| M5 | Home indelen | Verplaats een rij, verberg er een en maak een eigen rij | De volgorde klopt meteen en na een herstart | HOME-R1, [iOS-register](ios-unified-implementation-register.md) |
+| M6 | Contextmenu | Open het menu op een film, serie en aflevering; probeer Kijken, Delen, Toevoegen aan en Beoordelen | Elke rij die er staat werkt, en wat de server niet kan staat er niet | MENU-ACTIONS1, [iOS-register](ios-unified-implementation-register.md) |
+| M7 | Speler in de stijl Filmbeeld | Speel een film en een aflevering; gebruik de bediening, de panelen en de overslaanknoppen, in een venster en op volledig scherm | Alles is leesbaar en werkt, en de ring sluit rond om de gekozen knop | PLAYER-FILMBEELD-1108 en PLAYER-FILMBEELD-RING-1112, [correctieronde](tvos-fysieke-correctieronde.md) |
+| M8 | Ondertitelgrootte | Verander de grootte tijdens het afspelen, bij gewoon beeld en bij beeldvullend | De grootte verandert direct en blijft gelijk bij beeldvullend | PLR-SUBSIZE-1218, [correctieronde](tvos-fysieke-correctieronde.md) |
+| M9 | iCloud tussen de Mac en een ander toestel | Loop S1, S2, S12, R1, R2, H1, H2, H8 en H9 na, en de rijen zonder vast toestel zodra de Mac een van de twee is | Zoals per rij in de matrix staat | [sync-matrix](qa/preference-sync-and-playback-matrix.md) en [iCloud-register](icloud-sync-repair-register.md) |
+| M10 | Punten uit bundel 1 die de Mac noemen | A-04 eigen rij na verbergen, A-26 scrubbeelden Jellyfin en A-26 Emby direct afspelen | Zoals per rij in de tabel van bundel 1 staat | [toestelcontroles bundel 1](#toestelcontroles-bundel-1) |
+
+De Mac-regels van de PS-5-ronde (P7) staan in [`qa/ps5-hardware-round.md`](qa/ps5-hardware-round.md) en
+worden daar afgetekend, niet hier. Een nieuw punt voor de Mac krijgt eerst een rij in zijn eigen
+register en daarna een verwijzing in deze tabel.
+
+<a id="toestelcontroles-bundel-1"></a>
+
+### Toestelcontroles van bundel 1 (21 tot en met 23 december 2026)
+
+De onderstaande wijzigingen zijn gemerged in broncommit `cae7a77d5` voor TestFlight-build 472 op iOS en tvOS. Elke rij blijft **HARDWARE OPEN**. Mac-hardwarecontroles wachten op een passende Mac-build; er is geen private tvOS-build gemaakt. Rijen met een bestaande, niet in deze build opgeloste fout blijven restwerk. Deze lijst hoort bij A-22; wat Michel zelf doet staat in de [toestelronde](plans/2026-12-21-pleya-afmaken/TOESTELRONDE.md), de overige rijen blijven hier open. De uitkomst komt met
+datum en buildnummer in de rij; de status in het register of de roadmap volgt daarna.
+
+| Wijziging | Toestel | Wat je doet | Goed is |
+|---|---|---|---|
+| A-03, snelkiezer (#736) | iPhone | Mijn Pleya, houd Bibliotheken ingedrukt en kies een andere bibliotheek | Die bibliotheek opent, niet het overzicht met alle kaarten |
+| A-04, verborgen bibliotheek (#737) | Apple TV | Verberg een bibliotheek in Plex, en een andere op je profiel. Open bij beide het actiemenu in Bibliotheken | "Openen in Alle films" of "Openen in Alle series" staat er niet bij. Bij een zichtbare bibliotheek wel |
+| A-04, eigen rij na verbergen (#741) | Apple TV, iPhone en Mac | Maak een eigen Home-rij op één bibliotheek en verberg die bibliotheek daarna | De rij verdwijnt meteen van Home, met de tegel "Alle N" op de Apple TV en "Alle in ..." in het menu op de iPhone |
+| A-09, profielpoort (#739) | iPhone | Start de app met meer dan één profiel, kies een profiel met pincode en wissel daarna van profiel, in het donkere en het lichte thema | Titel "Wie kijkt er?" op één regel, het slotje binnen de tegel, een laadscherm met naam en avatar van het gekozen profiel, en alles leesbaar |
+| M-1, schermmaat (#744) | iPhone XR of 11 | Open Home, Mijn Pleya en de profielpoort | De iPhone-weergave, niet die van de iPad, en buiten de speler blijft het scherm staand |
+| M-1, schermmaat (#744) | iPad | Zet Pleya in Split View, smal en breed | De iPad gedraagt zich zoals vóór deze wijziging |
+| A-07, afleveringen koppelen (#757) | Apple TV en iPhone, met een serie op Plex en op Jellyfin of Emby die daar anders genummerd is | Start een aflevering, kies de andere server en speel hem nog eens. Laat hem doorlopen naar de volgende | Steeds dezelfde aflevering, en daarna de juiste volgende: niets dubbel en niets overgeslagen |
+| A-07, seizoen markeren (#757) | Apple TV of iPhone, met een seizoen dat op de ene server meer afleveringen heeft | Zet het seizoen op de server met de minste afleveringen op gezien en daarna weer op ongezien. Kijk na elke stap op de andere server | De gedeelde afleveringen gaan mee, de extra afleveringen veranderen niet |
+| C-05 (FOLLOWUP-1220 (b)) en A-22 (AUTH-PIN416), inlog blijft (#743) | Apple TV | Gebruik de app gewoon door, ook na een paar dagen niet gebruiken. Log daarna uit en start de app opnieuw. Verwijder de app niet: na opnieuw installeren hoor je weer in te loggen | Je blijft ingelogd nadat de opslag gewist is, en na uitloggen blijf je uitgelogd. Sluit je de app af tijdens het eerste laden na zo'n wis, dan start hij gewoon en vraagt hij opnieuw om in te loggen. Het wissen doet tvOS zelf en kan niet op commando; zonder een log van een echte wis blijft dat deel open |
+| A-05/A-25, detailpagina (#747) | iPhone en Apple TV; Android (telefoon en TV) pas bij een Android-build, die zit niet in bundel 1 | Open een film en een serie waar je halverwege bent. Bekijk de knoppen, open Meer, zet Gezien aan en uit en geef een cijfer. Op tv met de afstandsbediening | De hoofdknop noemt de resterende tijd, bij een serie ook de aflevering. iPhone: Kijklijst, Trailer, Gezien, Download en Meer, voor zover ze voor die titel kunnen. Tv: Opnieuw, Kijklijst en Meer, op Android TV ook Download. Beoordelen staat in Meer, en op tv keert de focus daarna terug op Meer |
+| A-10, spelerpaneel (#748) | iPhone | Open tijdens het afspelen de knop voor audio, ondertitels en kwaliteit en wissel in elk tabblad iets. Kies ook een kwaliteit vóór het eerste beeld er is. Doe het nog een keer met VoiceOver. Ga ook met het paneel open, en daarna met Afspeelinstellingen open, naar beeld-in-beeld en terug | Eén paneel met Ondertitels, Audio en Kwaliteit. Elke keuze werkt, ook die van vóór het eerste beeld, en het afspelen gaat door. VoiceOver leest tabbladen en keuzes voor en zegt wat gekozen is. Na beeld-in-beeld is het open blad dicht, en opnieuw geopend werken Kwaliteit en beide vertragingen |
+| BP-07, Trakt-inlog via het nieuwe adres (#766) | iPhone, een build met `TRAKT_CLIENT_ID` | Is er al een koppeling van vóór deze build, laat die dan staan en open Pleya ruim een week later. Koppel daarna los en koppel opnieuw met de code | De oude koppeling blijft bestaan. De code werkt op de pagina die Trakt opent, en daarna staat je naam er weer. Moest je opnieuw koppelen, noteer dan de regel "Trakt: refresh" uit het logboek |
+| BP-07, alles gezien op Trakt (#766) | iPhone, met een Trakt-account met meer dan 250 gekeken films | Vraag Big P om een film die je nog niet zag, en open de beoordeling van een film die je lang geleden een cijfer gaf | Een film die je lang geleden op Trakt afvinkte wordt niet als ongezien aangeboden, en je oude cijfer staat er |
+| A-21, geblokkeerde titel (#766) | iPhone en Apple TV | Zet in Seerr (versie 2 of hoger) een film op de blokkeerlijst en zoek die in Aanvragen | De kaart en de detailpagina zeggen "Geblokkeerd" en er is geen aanvraagknop. Op tv staat de focus op Status verversen |
+| A-11, Meer info in Verder kijken (#754) | Apple TV, Android TV | Houd Select ingedrukt op een aflevering in Verder kijken en kies Meer info. Druk daarna op Menu. Doe hetzelfde in "Alle N" van Verder kijken. Druk ook één keer kort op Select op een film, kijk hem uit en ga terug. Zet daarna VoiceOver aan en probeer op een film Meer info te openen met ingedrukt houden | Meer info opent de serie en speelt niets af. Menu brengt je terug op dezelfde kaart. Kort Select op een film speelt hem direct af vanaf de bewaarde plek (CW-SELECT1); zijn pagina staat onder Meer info. Na het uitkijken staat de selectie op de volgende kaart. Met VoiceOver is ingedrukt houden nog niet bewezen: lukt het niet, dan opent de pagina via Films of Zoeken, of met Actie voor Verder kijken op details |
+| BP-09, limietmelding Big P (#754) | iPhone of Apple TV, met een grote bibliotheek | Vraag Big P om alle ontbrekende afleveringen in al je bibliotheken | Komt de controle niet rond, dan zegt Big P dat hij zijn limiet haalde en vraagt hij om een kleiner deel. Komt hij wel rond, dan is er niets te zien en blijft de rij open |
+| A-07, dubbele titels in Verder kijken (#754) | Apple TV en iPhone, met twee servers | Begin op twee servers aan dezelfde serie, liefst een die per server anders heet (bijvoorbeeld Brothers en Brothers (2026)), en open Home | Eén kaart per serie, met de laatst bekeken aflevering. Zie je er toch twee, noteer dan de serie en de servers. Home verschijnt niet merkbaar later dan eerst. Sta op Apple TV op een kaart in Verder kijken terwijl de tweede server online komt of een kaart uit de rij verdwijnt: de selectie blijft in de rij en springt niet naar de hero |
+| A-26, scrubbeelden Jellyfin (#755) | iPhone, Apple TV en Mac, met Jellyfin 12 en previewbeelden aan op de server | Speel een film en scrub heen en weer | Boven de balk staat een beeld van die plek |
+| A-26, Emby op Home (#755) | iPhone en Apple TV, met Emby naast Plex of Jellyfin | Kijk op Emby een stuk van een film en open Home. Kijk dezelfde film verder op de andere server en open Home weer | Die film staat vooraan in Verder kijken, één keer, op de laatste positie. In Alle films staat bij Emby-titels een jaar |
+| A-26, subcollecties (#755) | iPhone, met een collectie in een collectie op Jellyfin of Emby 4.11 | Zet vóór de update een synchronisatieregel op de hoofdcollectie. Open na de update de drie niveaus heen en terug. Verwijder daarna de regel en houd de collectie opnieuw gesynchroniseerd. Verwijder op Emby een keer een subcollectie en open de hoofdcollectie weer (niet op een server getest) | De oude regel start vanzelf geen extra downloads. Na het verwijderen van de regel staan de downloads er nog. De nieuwe regel neemt de titels uit de subcollecties mee, elke titel één keer. Zonder de verwijderde subcollectie blijft de rest werken |
+| A-26, Emby direct afspelen (#755) | iPhone, Apple TV en Mac | Speel op Emby een bestand dat het toestel zelf aankan, daarna AV1 in 1080p en 4K HDR, en zoek en hervat tijdens het transcoderen. Kijk mee in het dashboard | Het dashboard zegt direct afspelen als er niets wordt omgezet. Beeld en kleur kloppen |
+| A-11, focus als een Home-rij verandert (CW-FOCUS1, #766) | Apple TV | Sta op een film in Verder kijken en open hem, of open een aflevering met Meer info (niet afspelen). Kijk die titel intussen uit op een ander toestel, of haal hem daar uit Verder kijken, en gebruik de pijlen terwijl de pagina laadt | De pagina houdt de bediening en er beweegt niets op Home eronder. Terug zet je op een kaart in de rij |
+| A-12, server antwoordt niet (RESUME-PLAY1) | Apple TV, iPhone en iPad | Zet de server in slaap of haal zijn netwerkkabel los en druk op Afspelen. Kies één keer Blijf wachten, één keer Nu afspelen en druk één keer op Menu of tik naast de melding. Sluit de server tijdens de melding ook een keer weer aan. Laat hem ook een keer weg na Blijf wachten, en zet tijdens het wachten een film vanaf de telefoon door. Ga ook een keer tijdens het wachten naar het beginscherm van het toestel en terug | Na 5 seconden staat de melding er, met de focus op Blijf wachten. Blijft de server weg, dan komt de melding terug en start er niets vanzelf; iPhone en iPad tonen intussen "Wachten op de server" met Annuleren. De film vanaf de telefoon speelt. Terug uit het beginscherm staat er niets klaar en speelt er niets vanzelf. Menu gaat terug naar dezelfde knop. Antwoordt de server weer, dan verdwijnt de melding en start de film op de juiste plek |
+| A-12/A-26, ondertitels (#774, #781) | iPhone en Apple TV | Speel een film met omgezette tekstondertitels af; wissel formaat en grootte | De gekozen grootte blijft gelden, ook na wisselen |
+| A-07/A-26, bestandsbewijs (#775, #781) | iPhone en Apple TV, twee bronnen met dezelfde aflevering en een bron met afwijkende nummering | Open en hervat dezelfde aflevering via andere bron; controleer ook een aflevering met ander bewijs | Geen verkeerde aflevering of onterechte synchronisatie |
+| A-02, eigen kijkgeschiedenis (#762) | iPhone en Apple TV, twee testprofielen | Wissel profiel en laat Big P een advies op basis van eigen geschiedenis geven | Geen geschiedenis van het andere profiel in het advies |
+| A-08, minder meldingen (#767) | iPhone en Apple TV | Markeer gezien, zet op kijklijst en download een titel | Geen overbodige bevestiging waar het resultaat al zichtbaar is |
+| A-06, bibliotheekfilters en sorteren (#768, #770, #773) | iPhone en Apple TV | Kies jaar en meerdere genres per categorie, wijzig sortering, wis filters, open een hub | Alle aangeboden filters werken, sortering en lege staat kloppen |
+| A-06, catalogusbezoek en één aanbod (#772, #776, #778) | iPhone en Apple TV | Open Alle films/series, één bibliotheek, offline catalogus en Alle van een eigen rij; wijzig filter of sortering | Telefoon biedt hetzelfde aanbod als tv; tv-zijpaneel over raster, geen streepje links; bezoek onthoudt geen onbedoelde instellingen |
+| A-06/A-17, diagnostiek (#753, #758) | iPhone en Apple TV | Scroll en navigeer in een grote bibliotheek, controleer log bij gemelde vertraging | Geen nieuw merkbaar navigatieprobleem; meetdiagnostiek beschikbaar zonder persoonsgegevens in het verslag |
+| A-11, focus als een rij of groep verdwijnt (CW-FOCUS2; in Verder kijken hersteld, op Films en Series na de release) | Apple TV, Android TV | Verberg in "Alle N" van Verder kijken de laatste kaart van een groep, en sta op Films op een rij die verdwijnt (bijvoorbeeld als een server wegvalt). Kijk ook een aflevering uit vanaf Verder kijken en ga terug. Kijk in "Alle N" even naar een film uit Eerder begonnen en ga terug | Verder kijken: de selectie staat op de volgende kaart, of op de dichtstbijzijnde groep of rij. De film uit Eerder begonnen staat nu bij Films hervatten en is daar geselecteerd. Films en Series: nu nog is er soms niets geselecteerd tot je een pijl indrukt of teruggaat. Meld het als je er last van hebt, dan gaat het voor |
+
+Is er geen iPhone XR of 11, dan telt een simulatorrun als simulatorbewijs en blijft de rij open.
 
 ## 8. TestFlight
 
@@ -233,3 +314,46 @@ De iOS-archive wordt van die gemergede bron gebouwd en met buildnummer en SHA
 vastgelegd. De fysieke acceptatie en live-providercontrole blijven open in
 `docs/ios-unified-implementation-register.md`. De algemene regels van §7–§8
 blijven voor andere wijzigingen en eindacceptatie gelden.
+
+<a id="voor-na-de-release"></a>
+
+## Voor na de release
+
+Restpunten uit reviews van 23 tot en met 25 december 2026 waarvoor geen eigen rij in een register staat (regel
+van [het afmaakplan](plans/2026-12-21-pleya-afmaken/PLAN.md), bij punt 1). Stand gelezen op `main`
+`a51851c15`, voor #817 op `508688ae2`, voor #819
+en #820 op `075f3b2dc`. Ze houden de release niet tegen en niemand bouwt ze zonder werkpakket uit de roadmap.
+
+Al in een register: `PLR-GUESTCONTROL-1224` (een gast zonder bedienrecht kan op drie plekken toch iets
+bedienen, #808) en `CW-FOCUS2` (alleen nog Films en Series) in de [tvOS-correctieronde](tvos-fysieke-correctieronde.md), en F7 (wissel van
+iCloud-account, #815) in het [iCloud-register](icloud-sync-repair-register.md).
+
+| PR | Punt | Waar |
+|---|---|---|
+| #775 | Drie codecommentaren noemen nog DEC-XXX; het is DEC-221 | `source_episode_index.dart` en twee tests |
+| #784 | De vrije ruimte wordt per zichtbare poster op de hoofdthread gevraagd, ook in de release. Niet gemeten. Voorstel: op de achtergrond, en het antwoord 2 seconden hergebruiken | `ios/Runner/AppDelegate.swift`, `visible_artwork.dart` |
+| #784 | Oorzaak van de bevriezing op de iOS-simulator is nog niet aangewezen. Lees bij de eerstvolgende rode run `stall-diagnosis.txt` en `app_frames` in de bewijsbundel en bouw dan pas | Pleya Verify, ios-sim |
+| #784 | Verify bouwt de iOS-app per scenario; één keer per job scheelt naar schatting 4 minuten | `ios_simulator_driver.dart` |
+| #784 | Geen test voor de grens van 3 seconden bij het ophalen van de status, en geen test dat het starten van de framemeting zelf geen frame aanvraagt | `run_scenario.dart`, `automation_frame_stats_test.dart` |
+| #796 | Geen test voor het vroegste en laatste `expires_at`; een vervaltijd in het verleden is niet tegen het echte Apple geprobeerd (A-21-PUSH) | `pleya_server/internal/push` |
+| #797 | Een map hernoemen kost ongeveer 4 ms per gebeurtenis bij 50.000 bewaakte mappen (S2.15) | `pleya_server/internal/fswatch` |
+| #813 | Jellyfin: een antwoord 200 zonder lijst telt als een lege server in plaats van een fout | `jellyfin_client/parts/browse.dart` |
+| #813 | Zichtbaarheid van bibliotheken zegt bij een laadfout "Geen bibliotheken gevonden" | `library_visibility_screen.dart` |
+| #813 | De telefoon toont "0 bibliotheken" in de kop naast de foutmelding | `mobile_libraries_screen.dart` |
+| #813 | Een herhaling kan zelden zoekraken als de timer afgaat tijdens een volledige verversing (8 van 3000 in een stresstest). Het commentaar over 404 klopt niet voor een verwijderd account | `libraries_provider.dart` |
+| #816 | Vervalt het beheerrecht, dan blijven al geladen aanvragen zichtbaar tot je herlaadt | `seerr_requests_screen.dart` |
+| #816 | Bijschriften van tegels worden afgekapt op smalle telefoons | Mijn Pleya |
+| #818 | Collectie op tv, meer dan 200 titels: komt een pagina binnen vóór het antwoord op verwijderen en mislukt daarna ook het herlezen, dan ontbreekt er één titel tot je de collectie opnieuw opent | `collection_detail_screen.dart`, `_rereadOnTv` |
+| #818 | Collectie op tv, vanaf 200 titels: elke verwijdering leest alle geladen pagina's na elkaar opnieuw (7 verzoeken bij 1400 titels). Merkbaar bij heel grote collecties | `paginated_item_loader.dart`, `rereadPages` |
+| #818 | Collectie op tv: verdwijnt een film op zijn eigen pagina, dan staat de focus daarna op Afspelen in plaats van op de titel ernaast. Omlaag brengt je wel bij die titel | `collection_detail_screen.dart`, `_openOnTv` |
+| #818 | Collectie op Android TV: een collectienaam van twee regels past bij tekstgrootte 1,3 niet onder de balk | `tv_collection_screen.dart` |
+| #817 | De inlog zegt "Meld je aan via je browser", ook waar een QR-code staat. Ook op Apple TV, en van voor deze PR. De te donkere fouttekst is op beide tv's hersteld in #817 | `auth_screen.dart`, `tv_auth_view.dart`, `nl.i18n.json` |
+| #817 | Start de Plex-dienst niet, dan blijven de knoppen uit op telefoon, tablet en desktop, en bij Plex toevoegen in Instellingen, ook op tv. Bestond al; de eerste inlog op tv is hersteld. Het commentaar dat nog een druk op de Plex-rij het opnieuw probeert, klopt alleen daar | `plex_pin_auth_flow.dart`, `_initService` |
+| #817 | Opnieuw en binnen 100 ms naar Jellyfin start achter het Jellyfin-scherm toch een nieuwe Plex-poging. Met een afstandsbediening vrijwel niet haalbaar. Twee keer Opnieuw binnen 100 ms geeft een extra aanvraag; alleen de laatste blijft lopen. Bestond al | `plex_pin_auth_flow.dart`, `_retry` |
+| #817 | Een Plex-account wordt opgeslagen zonder controle of het inlogscherm er nog is. Geen gewone weg hierheen gevonden, want dat scherm is altijd het onderste. Bestond al | `auth_screen.dart`, `_connectToAllServersAndNavigate` |
+| #819 | De teksten van de afstandsbediening noemen Plex, Jellyfin en Pleya Server, maar niet Emby; met alleen Emby werkt hij ook | `en.i18n.json` en `nl.i18n.json`, `companionRemote` |
+| #819 | De multicast-vergrendeling op Android heeft geen eigen test | `BeaconMulticastLock.kt` |
+| #820 | Geen test voor het vangnet dat de kop meldt als een spoor pas ontstaat nadat het gekozen is. Onschadelijk: de spoorwissel meldt hem ook | `AssHandler.kt`, `createTrack` |
+| #830 | iPad: de onderrand van het genreblokje op de titelpagina is afgesneden, bij elke bron. Bestond al | `media_detail_screen.dart` |
+| A-26 | Linux: de deb-, rpm- en pacman-pakketten gebruiken de libmpv van de distributie; alleen de tarball bevat de libmpv die Pleya zelf bouwt. Welke speler een gebruiker heeft, verschilt dus per pakket. Bestond al | `linux/packaging/build-packages.py`, `build.yml` |
+| A-26 | Linux: AV1 geeft geen beeld zonder hardwaredecoder, want de eigen libmpv heeft geen softwaredecoder voor AV1. De app meldt AV1 daar wel als ondersteund. Bestond al | `linux/packaging/build-libmpv.sh`, `device_capability_baseline.dart` |

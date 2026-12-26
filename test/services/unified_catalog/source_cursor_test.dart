@@ -154,6 +154,27 @@ void main() {
       expect(result.map((l) => l.libraryId), ['lib-1']);
     });
 
+    test('A-04: a library is eligible exactly when isCatalogLibraryVisible lets it in', () {
+      // The TV "Openen in catalogus" offer reads the same predicate; if the
+      // two ever disagree, the offer opens a catalog whose source filter
+      // prunes away and shows every source instead of this one.
+      for (final serverHidden in [false, true]) {
+        for (final profileHidden in [false, true]) {
+          final library = _library('lib', serverId: 's1', hidden: serverHidden);
+          final eligible = eligibleCatalogLibraries(
+            libraries: [library],
+            kind: MediaKind.movie,
+            isServerVisible: (_) => true,
+            hiddenLibraryKeys: {if (profileHidden) library.globalKey},
+          ).isNotEmpty;
+          final visible = isCatalogLibraryVisible(library, hiddenForProfile: profileHidden);
+
+          expect(visible, !serverHidden && !profileHidden, reason: 'server $serverHidden, profile $profileHidden');
+          expect(eligible, visible, reason: 'server $serverHidden, profile $profileHidden');
+        }
+      }
+    });
+
     test('a library missing its serverId is never eligible', () {
       final noServer = MediaLibrary(id: 'orphan', backend: MediaBackend.plex, title: 'Orphan', kind: MediaKind.movie);
 

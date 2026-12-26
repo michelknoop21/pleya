@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pleya/automation/automation_navigation_hooks.dart';
 import 'package:pleya/navigation/navigation_tabs.dart';
@@ -45,4 +46,35 @@ void main() {
     AutomationNavigationHooks.instance.unregisterSelectTab(hookA);
     expect(AutomationNavigationHooks.instance.selectTab(NavigationTabId.discover), isNull);
   });
+
+  testWidgets('unregistering a method tear-off removes it', (tester) async {
+    final hooks = AutomationNavigationHooks.instance;
+    final screen = _Screen();
+    hooks.registerSelectTab(screen.selectTab);
+    hooks.unregisterSelectTab(screen.selectTab);
+    expect(hooks.selectTab(NavigationTabId.discover), isNull);
+
+    hooks.registerFirstProfileHandoff(screen.handoff);
+    hooks.unregisterFirstProfileHandoff(screen.handoff);
+    addTearDown(hooks.cancelPendingHandoff);
+    expect(hooks.handoffToFirstProfile(), isFalse);
+    expect(screen.handoffs, 0);
+  });
+
+  testWidgets('a cancelled handoff does not fire on the next screen', (tester) async {
+    final hooks = AutomationNavigationHooks.instance;
+    final screen = _Screen();
+    expect(hooks.handoffToFirstProfile(), isFalse);
+    hooks.cancelPendingHandoff();
+    hooks.registerFirstProfileHandoff(screen.handoff);
+    addTearDown(() => hooks.unregisterFirstProfileHandoff(screen.handoff));
+    await tester.pumpWidget(const SizedBox());
+    expect(screen.handoffs, 0);
+  });
+}
+
+class _Screen {
+  int handoffs = 0;
+  bool selectTab(NavigationTabId tab) => true;
+  void handoff() => handoffs++;
 }

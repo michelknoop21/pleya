@@ -18,13 +18,15 @@ extension _ContentStripRows on ContentStripState {
 
         if (currentChapterIndex != null && _lastAutoScrolledChapterIndex != currentChapterIndex) {
           _lastAutoScrolledChapterIndex = currentChapterIndex;
-          _autoScrollTo(
-            _chapterScrollController,
-            _chapterItemKeys,
-            currentChapterIndex,
-            isTablet: isTablet,
-            isCurrent: () => _lastAutoScrolledChapterIndex == currentChapterIndex,
-          );
+          if (_mayRecentre(_chapterFocusNodes)) {
+            _autoScrollTo(
+              _chapterScrollController,
+              _chapterItemKeys,
+              currentChapterIndex,
+              isTablet: isTablet,
+              isCurrent: () => _lastAutoScrolledChapterIndex == currentChapterIndex,
+            );
+          }
         }
 
         if (widget.useFocusNavigation) {
@@ -34,7 +36,7 @@ extension _ContentStripRows on ContentStripState {
         return ListView.builder(
           controller: _chapterScrollController,
           scrollDirection: Axis.horizontal,
-          clipBehavior: widget.useFocusNavigation ? Clip.none : Clip.hardEdge,
+          clipBehavior: widget.useFocusNavigation && !widget.clipToViewport ? Clip.none : Clip.hardEdge,
           itemCount: widget.chapters.length,
           padding: .symmetric(horizontal: widget.useFocusNavigation ? 12 : 4),
           itemBuilder: (context, index) {
@@ -115,14 +117,16 @@ extension _ContentStripRows on ContentStripState {
               (_lastAutoScrolledQueueItemID != currentItemID || _lastAutoScrolledQueueIndex != currentIndex)) {
             _lastAutoScrolledQueueItemID = currentItemID;
             _lastAutoScrolledQueueIndex = currentIndex;
-            _autoScrollTo(
-              _queueScrollController,
-              _queueItemKeys,
-              currentIndex,
-              isTablet: isTablet,
-              isCurrent: () =>
-                  _lastAutoScrolledQueueItemID == currentItemID && _lastAutoScrolledQueueIndex == currentIndex,
-            );
+            if (_mayRecentre(_queueFocusNodes)) {
+              _autoScrollTo(
+                _queueScrollController,
+                _queueItemKeys,
+                currentIndex,
+                isTablet: isTablet,
+                isCurrent: () =>
+                    _lastAutoScrolledQueueItemID == currentItemID && _lastAutoScrolledQueueIndex == currentIndex,
+              );
+            }
           }
 
           if (widget.useFocusNavigation) {
@@ -132,7 +136,7 @@ extension _ContentStripRows on ContentStripState {
           return ListView.builder(
             controller: _queueScrollController,
             scrollDirection: Axis.horizontal,
-            clipBehavior: widget.useFocusNavigation ? Clip.none : Clip.hardEdge,
+            clipBehavior: widget.useFocusNavigation && !widget.clipToViewport ? Clip.none : Clip.hardEdge,
             itemCount: items.length,
             padding: .symmetric(horizontal: widget.useFocusNavigation ? 12 : 4),
             itemBuilder: (context, index) {

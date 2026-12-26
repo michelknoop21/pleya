@@ -25,7 +25,7 @@ Git hooks installed.
               scripts/gen_release_notes.sh.
 
 Bypass once:  git commit --no-verify  /  git push --no-verify
-Bypass env:   SKIP_HOOKS=1 git commit ...
+Bypass env:   SKIP_HOOKS=1 git commit ... (only Markdown or docs/ commits, see AGENTS.md)
 Run manually: ./scripts/ci_checks.sh  ·  ./scripts/gen_release_notes.sh
 Uninstall:    git config --unset core.hooksPath
 EOF

@@ -157,12 +157,28 @@ extension _PlexVideoControlsTrackMethods on _PlexVideoControlsState {
       mediaTitle: widget.metadata.title,
       onSubtitleDownloaded: _onSubtitleDownloaded,
       subtitleSearchSupported: _canOfferSubtitleSearch(),
+      // Android TV has no working fly (AN-7): it only lists iPhones and iPads,
+      // and those answer an Apple TV only. One gate for the button and the row.
       canHandoff:
+          (!PlatformDetector.isTV() || PlatformDetector.isAppleTV()) &&
           !widget.isLive &&
           !widget.isOfflinePlayback &&
           widget.metadata.serverId != null &&
           widget.metadata.backend != MediaBackend.local,
+      hasFirstFrame: widget.hasFirstFrame,
+      onTracksPanelOpenChanged: _holdForTracksPanel,
     );
+  }
+
+  /// Any play, first-frame or pointer event restarts the hide timer, so a
+  /// one-off cancel is not enough while the panel is up. A hold is.
+  void _holdForTracksPanel(bool open) {
+    if (!mounted) return;
+    if (open) {
+      widget.chromeController.hold(PlayerChromeHold.tracksPanel);
+    } else {
+      widget.chromeController.release(PlayerChromeHold.tracksPanel);
+    }
   }
 
   /// See [canOfferSubtitleSearch].

@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pleya/automation/automation_navigation_hooks.dart';
+import 'package:pleya/automation/pleya_verify.dart';
 import 'package:pleya/connection/connection_registry.dart';
 import 'package:pleya/database/app_database.dart';
 import 'package:pleya/models/plex/plex_home_user.dart';
@@ -18,6 +20,7 @@ import 'package:pleya/providers/hidden_libraries_provider.dart';
 import 'package:pleya/providers/multi_server_provider.dart';
 import 'package:pleya/services/data_aggregation_service.dart';
 import 'package:pleya/services/multi_server_manager.dart';
+import 'package:pleya/services/recommendations/recommendation_service.dart';
 import 'package:pleya/services/storage_service.dart';
 import 'package:provider/provider.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -29,6 +32,13 @@ import '../test_helpers/prefs.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('the rows wait for the choice of libraries to be read', () {
+    // In this session the storage is at hand and the keys are read at once, so
+    // only the source tells the waiting variant from the other one.
+    final session = File('lib/navigation/profile_session_screen.dart').readAsStringSync();
+    expect(session, contains('hiddenLibraryKeys: context.read<HiddenLibrariesProvider>().loadedHiddenLibraryKeys,'));
+  });
 
   setUp(() {
     resetSharedPreferencesForTest();
@@ -85,6 +95,13 @@ void main() {
     await storage.setActiveProfileId(owner.id);
     await activeProfile.initialize();
 
+    // A sign-in helper's handoff that is still waiting when the session mounts
+    // is void: it must not fire on the auth screen of a later sign-out.
+    final hooks = AutomationNavigationHooks.instance;
+    var staleHandoffs = 0;
+    void staleHandoff() => staleHandoffs++;
+    if (kPleyaVerify) hooks.handoffToFirstProfile();
+
     await tester.pumpWidget(
       MultiProvider(
         providers: [
@@ -109,6 +126,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    hooks.registerFirstProfileHandoff(staleHandoff);
+    tester.binding.scheduleFrame();
+    await tester.pump();
+    hooks.unregisterFirstProfileHandoff(staleHandoff);
+    expect(staleHandoffs, 0);
 
     for (var i = 0; i < 50 && !localProviders.single.initialized; i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
@@ -126,6 +148,14 @@ void main() {
     await ownerHidden.ensureInitialized();
     expect(ownerHidden.profileId, owner.id);
     expect(ownerHidden.hiddenLibraryKeys, {'srv:owner'});
+    Future<Set<String>> hiddenFromRows() async {
+      final service = tester.element(find.byType(_ProfileProbeShell)).read<RecommendationService>();
+      return (await service.libraryFilter(const [])).hiddenKeys;
+    }
+
+    expect(await hiddenFromRows(), {'srv:owner'});
+    expect(ownerDiscover.snapshots?.profileId, owner.id);
+    expect(ownerDiscover.isCurrentProfile!(), isTrue);
 
     await tester.tap(find.byKey(const ValueKey('push-profile-route')));
     await tester.pumpAndSettle();
@@ -153,6 +183,9 @@ void main() {
     await hiddenProviders.last.ensureInitialized();
     expect(hiddenProviders.last.profileId, kids.id);
     expect(hiddenProviders.last.hiddenLibraryKeys, {'srv:kids'});
+    expect(await hiddenFromRows(), {'srv:kids'});
+    expect(discoverProviders.last.snapshots?.profileId, kids.id);
+    expect(ownerDiscover.isCurrentProfile!(), isFalse);
     expect(profileNavigationRegistry.navigator, isNot(same(ownerNavigator)));
   });
 }

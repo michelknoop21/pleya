@@ -5,7 +5,7 @@ order: 2
 group: Getting started
 icon: rocket_launch
 summary: Connect a Plex or Jellyfin server and get to your first film.
-updated: 2026-08-17
+updated: 2026-12-26
 ---
 
 # Getting started
@@ -19,9 +19,9 @@ switch to the other from the same screen.
 ## Signing in with Plex
 
 1. Choose **Sign in with Plex**.
-2. Pick how to sign in. **Use browser** opens plex.tv in a browser window. **Show QR code**
-   puts a code on screen that you scan with your phone and finish there, which is the
-   easier route on a television.
+2. On a phone, tablet or computer this opens plex.tv in a browser window. **Show QR code**
+   puts a code on screen that you scan with your phone and finish there. On Apple TV you
+   always get the QR code.
 3. Pleya waits while you confirm ("Waiting for authentication...").
 4. Every server shared with your Plex account is added automatically, and Plex Home users
    turn into [profiles](/docs/profiles).
@@ -47,19 +47,21 @@ the code. It cancels the Plex attempt and takes you to the Jellyfin form.
 
 The two things that go wrong most:
 
-- **The scheme is missing.** `jellyfin.example.com` is not enough; include `https://`.
-- **The port is missing.** Jellyfin often runs on `:8096`. Try the exact same address in a
-  browser on the same device. If it does not open there, Pleya cannot reach it either.
+- **The port is unusual.** Without a scheme or port, Pleya tries `http` and `https`, each with
+  and without Jellyfin's usual `:8096`. Any other port you have to type yourself. An address
+  that starts with `https://` is used exactly as you typed it.
+- **The server is out of reach.** Try the exact same address in a browser on the same device.
+  If it does not open there, Pleya cannot reach it either.
 
 ## More than one server
 
 You can keep several servers connected at the same time, Plex and Jellyfin side by side.
 Their content is merged on the home screen and in search. Add more later through
-**Settings**, then **Connections**.
+**Settings**, then **Servers and sources** (on Apple TV under **Integrations**).
 
 ## From here to a film
 
-1. Choose or create your profile on the "Who's watching?" screen.
+1. Choose your profile if Pleya asks "Who's watching?".
 2. You land on [Home](/docs/the-home-screen). Scroll the rows, or open
    [your library](/docs/browsing-your-libraries) for everything at once.
 3. Tap a film, then **Play**.

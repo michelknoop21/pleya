@@ -10,7 +10,7 @@ import (
 	"github.com/edde746/plezy/pleya_server/internal/watch"
 )
 
-// Kijkstatus van een seizoen of serie in één keer (DEC-XXX, matrixregel 110).
+// Kijkstatus van een seizoen of serie in één keer (DEC-210, matrixregel 110).
 //
 // Tot dit endpoint deed een client één POST /watch-state per aflevering, na
 // elkaar; een fout halverwege liet een seizoen half gemarkeerd achter. Hier

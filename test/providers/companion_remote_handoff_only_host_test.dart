@@ -5,6 +5,8 @@ import 'package:pleya/connection/connection.dart';
 import 'package:pleya/models/companion_remote/remote_session.dart';
 import 'package:pleya/providers/companion_remote_provider.dart';
 import 'package:pleya/services/companion_remote/companion_remote_peer_service.dart';
+import 'package:pleya/services/companion_remote/lan_discovery_service.dart';
+import 'package:pleya/utils/udp_broadcast_sockets.dart';
 
 import '../test_helpers/prefs.dart';
 
@@ -18,8 +20,8 @@ void main() {
   setUp(resetSharedPreferencesForTest);
   tearDown(() => CompanionRemotePeerService.debugBindDelay = Duration.zero);
 
-  Future<CompanionRemoteProvider> phone({bool disposeOnTearDown = true}) async {
-    final p = CompanionRemoteProvider();
+  Future<CompanionRemoteProvider> phone({bool disposeOnTearDown = true, LanDiscoveryService? discoveryService}) async {
+    final p = CompanionRemoteProvider(discoveryService: discoveryService);
     if (disposeOnTearDown) {
       addTearDown(() async {
         await p.stopHostServer();
@@ -52,6 +54,73 @@ void main() {
     return p;
   }
 
+  // Build 470: the beacon sockets and addresses are fixed at host start, so a
+  // host that started before the network was up, or kept an old DHCP lease,
+  // looked alive while no device could find it.
+  test('a running host reports changed addresses, a stopped host does not', () async {
+    final p = await listening();
+    final own = await CompanionRemoteProvider.localIPv4Addresses();
+    expect(await p.hostAddressesChanged(currentAddresses: () async => own), isFalse);
+    expect(await p.hostAddressesChanged(currentAddresses: () async => {'10.99.99.99'}), isTrue);
+    expect(
+      await p.hostAddressesChanged(currentAddresses: () async => <String>{}),
+      isFalse,
+      reason: 'without a network a restart could not announce anything',
+    );
+    await p.stopHostServer();
+    expect(await p.hostAddressesChanged(currentAddresses: () async => {'10.99.99.99'}), isFalse);
+  });
+
+  Future<void> eventually(bool Function() condition) async {
+    for (var i = 0; i < 100 && !condition(); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+  }
+
+  test('a full host rebinds discovery after a failed broadcast bind with the same IP', () async {
+    var binds = 0;
+    final discovery = LanDiscoveryService(
+      broadcastSocketFactory: () async => _BroadcastSockets(available: ++binds > 1),
+    );
+    final tv = await phone(discoveryService: discovery);
+    final own = await CompanionRemoteProvider.localIPv4Addresses();
+    await tv.startHostServer();
+    expect(tv.isHostServerRunning, isTrue);
+    expect(discovery.isBroadcasting, isFalse);
+    expect(await tv.hostAddressesChanged(currentAddresses: () async => own), isTrue);
+    await tv.stopHostServer();
+    await tv.startHostServer();
+    expect(binds, 2);
+    expect(discovery.isBroadcasting, isTrue);
+    expect(await tv.hostAddressesChanged(currentAddresses: () async => own), isFalse);
+  });
+
+  test('a phone rebinds a failed responder, but ignores missing broadcasts once it can answer', () async {
+    var binds = 0;
+    RawDatagramSocket? responder;
+    final discovery = LanDiscoveryService(
+      broadcastSocketFactory: () async => const _BroadcastSockets(available: false),
+      answerSocketFactory: () async {
+        if (++binds == 1) throw const SocketException('first bind unavailable');
+        return responder = await RawDatagramSocket.bind(InternetAddress.loopbackIPv4, 0);
+      },
+    );
+    final p = await phone(discoveryService: discovery);
+    await p.requestHandoffOnlyHost();
+    await p.startHostServer(handoffOnly: true);
+    final own = await CompanionRemoteProvider.localIPv4Addresses();
+    expect(binds, 1);
+    expect(await p.hostAddressesChanged(currentAddresses: () async => own), isTrue);
+    await p.stopHostServer();
+    await p.startHostServer(handoffOnly: true);
+    await eventually(() => responder != null);
+    expect(responder, isNotNull);
+    expect(binds, 2);
+    expect(discovery.answerSocketUnavailable, isFalse);
+    expect(discovery.isBroadcasting, isFalse);
+    expect(await p.hostAddressesChanged(currentAddresses: () async => own), isFalse);
+  });
+
   /// Nothing listens on port 1: the join fails, as an unreachable Apple TV would.
   DiscoveredHost unreachableTv(CompanionRemoteProvider p) => DiscoveredHost(
     authContextId: p.debugAuthContextId!,
@@ -69,12 +138,6 @@ void main() {
       return true;
     } on SocketException {
       return false;
-    }
-  }
-
-  Future<void> eventually(bool Function() condition) async {
-    for (var i = 0; i < 100 && !condition(); i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 50));
     }
   }
 
@@ -303,4 +366,26 @@ void main() {
     await eventually(() => p.isHandoffOnlyHost);
     expect(p.isHandoffOnlyHost, isTrue, reason: 'the last wish was to listen');
   });
+}
+
+/// No broadcasting on the real test network; exercise the watchdog state.
+class _BroadcastSockets implements UdpBroadcastSocketSet {
+  const _BroadcastSockets({required this.available});
+
+  final bool available;
+
+  @override
+  bool get isEmpty => !available;
+
+  @override
+  Iterable<RawDatagramSocket> get sockets => const [];
+
+  @override
+  void listen(void Function(Datagram) onDatagram, {required String debugLabel}) {}
+
+  @override
+  int send(List<int> data, InternetAddress address, int port) => available ? 1 : 0;
+
+  @override
+  Future<void> close() async {}
 }

@@ -15,6 +15,7 @@ import '../../utils/watch_state_notifier.dart';
 import '../continue_watching_hidden_provider.dart';
 import '../hidden_libraries_provider.dart';
 import '../multi_server_provider.dart';
+import 'progress_refresh_gate.dart';
 
 /// The Continue Watching row of Home: the whole on-deck list and its preview, the
 /// titles hidden on this device or waiting in the removal queue, the
@@ -33,6 +34,11 @@ class ContinueWatchingRow {
   }) {
     _lastHiddenKeys = hidden?.keys ?? const {};
     hidden?.addListener(_onHiddenChanged);
+    _multiServer.aggregationService.onTitlesPlacedLate = _onTitlesPlacedLate;
+  }
+
+  void _onTitlesPlacedLate() {
+    if (!_isDisposed()) unawaited(refresh());
   }
 
   /// The row shows the first 20 of [all]; the whole list is fetched so the
@@ -124,15 +130,24 @@ class ContinueWatchingRow {
     return true;
   }
 
+  int _refreshRound = 0;
+  int _appliedRound = 0;
+
   /// Background refresh of Continue Watching only — never flips load states
   /// or surfaces errors (a stale row beats an error flash), never refetches
   /// hubs.
   Future<void> refresh() async {
     try {
       if (!_multiServer.hasConnectedServers) return;
+      final round = ++_refreshRound;
       await readQueuedRemovalKeys();
+      final askedWith = _hiddenLibraries.hiddenLibraryKeys;
       final fetched = await fetch();
-      if (_isDisposed()) return;
+      // An older answer that comes in late must not undo a newer one.
+      if (_isDisposed() || round < _appliedRound) return;
+      _appliedRound = round;
+      // A library hidden meanwhile gets its own pass; this answer is too old.
+      if (!askedWith.containsAll(_hiddenLibraries.hiddenLibraryKeys)) return;
       apply(fetched.items, fromNetwork: true);
       loadedServerIds = fetched.succeededServerIds;
       _notify();
@@ -160,6 +175,7 @@ class ContinueWatchingRow {
   /// flag as it was (a delta merge extends what was already there).
   void apply(List<MediaItem> fetched, {bool? fromNetwork}) {
     if (fromNetwork != null) allFromNetwork = fromNetwork;
+    if (fromNetwork == false) _multiServer.aggregationService.rememberPlaces(fetched);
     if (_suppressedKeys.isNotEmpty) {
       // Self-cleaning: once the server stops returning a suppressed item, its
       // scrobble has landed and the suppression is no longer needed.
@@ -176,6 +192,14 @@ class ContinueWatchingRow {
   void _set(List<MediaItem> all) {
     _all = all;
     _items = all.length > previewLimit ? all.take(previewLimit).toList() : all;
+  }
+
+  /// Drops what the profile may no longer see, without waiting for a refetch.
+  /// The launcher shelf follows at once too: the refetch may fail.
+  void keepWhere(bool Function(MediaItem item) test) {
+    _set(_all.where(test).toList());
+    _topShelfHero = List.unmodifiable(_topShelfHero.where(test));
+    unawaited(syncShelf());
   }
 
   /// Titles hidden on this device and titles whose removal is still queued.
@@ -209,7 +233,13 @@ class ContinueWatchingRow {
   /// list, so the overview and the row agree after a player return.
   void replaceWhere(bool Function(MediaItem item) matches, MediaItem updatedItem) {
     final index = _all.indexWhere(matches);
-    if (index != -1) _set(List.of(_all)..[index] = updatedItem);
+    if (index == -1) return;
+    // fetchItem refreshes metadata, not hub membership. Losing this context
+    // moves a focused card to another overview band after player return.
+    final replacement = updatedItem.copyWith(
+      continueWatchingKind: updatedItem.continueWatchingKind ?? _all[index].continueWatchingKind,
+    );
+    _set(List.of(_all)..[index] = replacement);
   }
 
   /// Watch on-deck items and their parent shows/seasons (an episode's watch
@@ -256,9 +286,12 @@ class ContinueWatchingRow {
         // the refetch: the server swaps in the next episode of the series.
         _suppressedKeys.add(event.globalKey);
         _remove(event.globalKey);
+      case WatchStateChangeType.watched when event.moreToCome:
+        return;
       case WatchStateChangeType.unwatched:
         _suppressedKeys.remove(event.globalKey);
         unawaited(hidden?.restore(event.globalKey));
+        if (event.moreToCome) return;
       case WatchStateChangeType.progressUpdate:
         // A rewatch must resurface immediately, but a trailing near-complete
         // progress event (isNowWatched) must not undo the watched suppression.
@@ -271,8 +304,10 @@ class ContinueWatchingRow {
       default:
         break;
     }
-    unawaited(refresh());
+    if (_progressGate.shouldRefresh(event)) unawaited(refresh());
   }
+
+  final ProgressRefreshGate _progressGate = ProgressRefreshGate();
 
   void _remove(String globalKey) {
     final remaining = _all.where((item) => item.globalKey != globalKey).toList();
@@ -310,6 +345,7 @@ class ContinueWatchingRow {
 
         try {
           final settings = await SettingsService.getInstance();
+          if (_isDisposed()) return;
           bool syncable(MediaItem item) {
             final serverId = item.serverId;
             return serverId != null && _multiServer.getClientForServer(ServerId(serverId)) != null;
@@ -351,6 +387,8 @@ class ContinueWatchingRow {
   /// Drops a queued shelf pass; the owner is going away.
   void dispose() {
     hidden?.removeListener(_onHiddenChanged);
+    final service = _multiServer.aggregationService;
+    if (service.onTitlesPlacedLate == _onTitlesPlacedLate) service.onTitlesPlacedLate = null;
     _pendingSystemShelfItems = null;
   }
 }

@@ -47,7 +47,7 @@ mixin _SettingsActions<W extends StatefulWidget> on State<W> {
     setState(() => _isCheckingForUpdate = true);
 
     try {
-      final updateInfo = await UpdateService.checkForUpdates();
+      final updateInfo = await UpdateService.checkForUpdates(throwOnFailure: true);
 
       if (mounted) {
         setState(() {

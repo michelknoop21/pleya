@@ -13,6 +13,7 @@ import '../../media/media_item.dart';
 import '../../media/media_item_types.dart';
 import '../../media/media_kind.dart';
 import '../../media/unified/unified_media_group.dart';
+import '../../services/local_library/scan_diagnostics.dart';
 import '../../services/settings_service.dart';
 import '../../theme/mono_tokens.dart';
 import '../../utils/continue_watching_labels.dart';
@@ -53,6 +54,7 @@ class MobileMediaCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    ScanDiagnostics.cardBuilds++;
     final item = group.representativeSource.item;
     final aspect = shape == MobileCardShape.portrait ? 2 / 3 : 16 / 9;
     final height = width / aspect;

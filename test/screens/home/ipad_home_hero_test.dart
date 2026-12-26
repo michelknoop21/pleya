@@ -32,6 +32,7 @@ import 'package:pleya/services/settings_service.dart';
 import 'package:pleya/theme/mono_theme.dart';
 import 'package:pleya/utils/external_ids.dart';
 import 'package:pleya/widgets/mobile/mobile_hero_card.dart';
+import 'package:pleya/widgets/mobile/mobile_hero_indicator.dart';
 import 'package:pleya/widgets/tv/tv_hero_billboard_card.dart';
 import 'package:pleya/widgets/tv/tv_hero_billboard_carousel.dart';
 import 'package:provider/provider.dart';
@@ -259,6 +260,21 @@ void main() {
     expect(rect.left, 16);
     expect(rect.right, _portrait.width - 16);
     expect(rect.top, greaterThanOrEqualTo(kToolbarHeight));
+    await finish(tester);
+  });
+
+  testWidgets('portrait: the position shows on a swipe and goes again (DEC-110)', (tester) async {
+    aggregation.latestMovies = [_film('A'), _film('B')];
+    await pump(tester, _portrait);
+    bool shown() => tester.widget<MobileHeroIndicator>(find.byType(MobileHeroIndicator)).isAdvancing;
+    expect(shown(), isFalse);
+
+    await tester.fling(find.byType(PageView), const Offset(-500, 0), 2000);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(shown(), isTrue);
+    await tester.pump(mobileHeroIndicatorHold);
+    expect(shown(), isFalse);
     await finish(tester);
   });
 

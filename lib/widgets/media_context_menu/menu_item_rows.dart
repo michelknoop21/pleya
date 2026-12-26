@@ -110,8 +110,9 @@ extension on MediaContextMenuState {
       menuActions.add(MediaMenuAction(value: 'details', icon: Symbols.info_rounded, label: t.mediaMenu.viewDetails));
     }
 
-    // A backend that keeps no rating (a local folder) gets no row.
-    if (isVideoKind && (mediaClient?.capabilities.userRating ?? false)) {
+    // A backend that keeps no rating (a local folder) gets no row, except on a
+    // detail page: that hands in its own dialog.
+    if (widget.onRate != null || (isVideoKind && (mediaClient?.capabilities.userRating ?? false))) {
       menuActions.add(MediaMenuAction(value: 'rate', icon: Symbols.star_rounded, label: t.mediaMenu.rate));
     }
 

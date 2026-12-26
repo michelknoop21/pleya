@@ -33,6 +33,7 @@ String sortLabel(UnifiedCatalogSort sort) => switch (sort) {
   UnifiedCatalogSort.titleAsc => t.unifiedCatalog.sort.titleAsc,
   UnifiedCatalogSort.titleDesc => t.unifiedCatalog.sort.titleDesc,
   UnifiedCatalogSort.recentlyAdded => t.unifiedCatalog.sort.recentlyAdded,
+  UnifiedCatalogSort.latestEpisode => t.unifiedCatalog.sort.latestEpisode,
   UnifiedCatalogSort.oldestAdded => t.unifiedCatalog.sort.oldestAdded,
   UnifiedCatalogSort.newestRelease => t.unifiedCatalog.sort.newestRelease,
   UnifiedCatalogSort.oldestRelease => t.unifiedCatalog.sort.oldestRelease,

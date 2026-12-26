@@ -5,8 +5,11 @@
   import Footer from '$lib/components/Footer.svelte';
   import tvHome from '$lib/assets/home/tv-home.webp';
 
-  const androidTvApk = 'https://pleya.app/get/android-tv';
+  const androidApk = 'https://pleya.app/get/android-tv';
   let downloadStarts: number | null = $state(null);
+  // Written together with the APK by scripts/android_apk_publish.sh. Without it
+  // the page names no version or size instead of a wrong one.
+  let release: { version: string; date: string; size: string } | null = $state(null);
 
   onMount(() => {
     fetch('/download-counts.json', { cache: 'no-store' })
@@ -15,12 +18,25 @@
         if (typeof data?.total === 'number') downloadStarts = data.total;
       })
       .catch(() => {});
+
+    fetch('/android-version.json', { cache: 'no-store' })
+      .then((response) => response.ok ? response.json() : null)
+      .then((data) => {
+        const published = new Date(data?.published);
+        if (!data?.versionName || !data.versionCode || !data.size || isNaN(published.getTime())) return;
+        release = {
+          version: `${data.versionName} (${data.versionCode})`,
+          date: published.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
+          size: `${Math.round(data.size / 1e6)} MB`
+        };
+      })
+      .catch(() => {});
   });
 </script>
 
 <svelte:head>
-  <title>Install Pleya on Google TV</title>
-  <meta name="description" content="Unlisted Pleya download for Google TV and Android TV." />
+  <title>Install Pleya on Android</title>
+  <meta name="description" content="Unlisted Pleya download for Android TV, Google TV, phones and tablets." />
   <meta name="robots" content="noindex, nofollow, noarchive" />
 </svelte:head>
 
@@ -31,17 +47,17 @@
     <section class="install-hero" aria-labelledby="install-title">
       <div class="spill" aria-hidden="true"></div>
       <div class="wrap intro">
-        <p class="kicker">Unlisted test build · Google TV &amp; Android TV</p>
+        <p class="kicker">Unlisted test build · Android TV, Google TV, phone &amp; tablet</p>
         <h1 class="big" id="install-title">Your library.<br /><span class="grad">On your TV.</span></h1>
-        <p class="lede">The Pleya experience for the big screen. Sign in to Plex or Jellyfin and pick up where you left off.</p>
+        <p class="lede">The Pleya experience for the big screen, and for your Android phone and tablet. Sign in to Plex or Jellyfin and pick up where you left off.</p>
 
         <div class="download-actions">
-          <a class="cta download-cta" href={androidTvApk} download="Pleya-Android-TV.apk">
-            <span aria-hidden="true">↓</span> Download Pleya for TV
+          <a class="cta download-cta" href={androidApk} download="Pleya-Android.apk">
+            <span aria-hidden="true">↓</span> Download Pleya for Android
           </a>
           <div class="download-meta">
-            <strong>Android APK</strong>
-            <span>245 MB · Android 7.1 or newer</span>
+            <strong>{release ? `Android APK · version ${release.version}` : 'Android APK'}</strong>
+            <span>{release ? `${release.date} · ${release.size} · ` : ''}Android 7.1 or newer</span>
           </div>
         </div>
         {#if downloadStarts !== null}
@@ -61,17 +77,17 @@
       <div>
         <p class="kicker">Getting started</p>
         <h2 class="big" id="guide-title">Three steps.<br />Big screen.</h2>
-        <p class="lede">Open this page in a browser on the TV, then use the download button above.</p>
+        <p class="lede">One file for TV, phone and tablet. Open this page in a browser on that device, then use the download button above. Already have Pleya? Install the new version over it and leave the old one in place.</p>
       </div>
       <ol class="steps">
-        <li><span class="step-number">01</span><div><h3>Download</h3><p>Save the APK with a TV browser or file manager.</p></div></li>
+        <li><span class="step-number">01</span><div><h3>Download</h3><p>Save the APK with a browser or file manager.</p></div></li>
         <li><span class="step-number">02</span><div><h3>Install</h3><p>Open the file. If asked, allow that browser or file manager to install apps from this source.</p></div></li>
         <li><span class="step-number">03</span><div><h3>Watch</h3><p>Open Pleya and sign in to your Plex or Jellyfin server.</p></div></li>
       </ol>
     </section>
 
     <div class="wrap fine-print">
-      <p>This is a test build. Compatibility can vary by TV device. The counter records download starts, not completed installations.</p>
+      <p>This is a test build. Compatibility can vary by device. The counter records download starts, not completed installations.</p>
       <p>This page is unlisted. Anyone with its address can download the APK.</p>
     </div>
   </main>

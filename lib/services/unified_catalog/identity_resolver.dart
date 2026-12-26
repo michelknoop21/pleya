@@ -10,6 +10,7 @@
 /// catalog that performs I/O.
 library;
 
+import '../../media/media_backend.dart';
 import '../../media/media_item.dart';
 import '../../media/media_kind.dart';
 import '../../media/unified/canonical_media_identity.dart';
@@ -81,11 +82,14 @@ class ResolvableItem {
   });
 
   /// The numbers the item's own list answer carried, when they describe the
-  /// item itself: the lookup target is the item and nothing narrows them.
+  /// item itself: no lookup target points at another id and nothing narrows
+  /// them. A caller that passes no target only declines the request; what the
+  /// item already holds is still its own (the assistant passes none for an
+  /// item with a stable guid, and lost a Plex item's tmdb number that way).
   ExternalIds? _carriedIds({required bool allowLegacyPleya}) {
     if (externalIdDiscriminator != null) return null;
     final target = externalIdTarget;
-    if (target == null || target.targetId != item.id) return null;
+    if (target != null && target.targetId != item.id) return null;
     return externalIdsCarriedBy(item, allowLegacyPleya: allowLegacyPleya);
   }
 
@@ -328,6 +332,37 @@ String? continueWatchingBucketKey(MediaItem item) {
   return '$scope:$normalized';
 }
 
+/// The lookup bucket per item of one Verder kijken row, in input order.
+///
+/// On one server the title bucket ([continueWatchingBucketKey]) is enough: a
+/// backend lists a series once, and two library entries of one series under
+/// different titles were always two cards there. Across servers it is not. The same series is
+/// "Brothers" on one server and "Brothers (2026)" or a translated title on the
+/// other, and two title buckets never compare their series numbers, so the row
+/// showed the series twice. As soon as a scope (episode, season, show, movie)
+/// is present from more than one server, every item of that scope shares one
+/// bucket and its numbers are looked up. The bucket still only decides who is
+/// worth a lookup: merging stays on identical provider numbers or guid.
+///
+/// Items that can never merge keep their title bucket: a local folder or
+/// Pleya Share source, and an episode or season without an ordinal (null).
+List<String?> continueWatchingLookupKeys(List<MediaItem> items) {
+  bool mergeable(MediaItem item) =>
+      item.backend != MediaBackend.local && (item.serverId ?? '').isNotEmpty && continueWatchingBucketKey(item) != null;
+
+  final serversByScope = <String, Set<String>>{};
+  for (final item in items) {
+    if (!mergeable(item)) continue;
+    serversByScope.putIfAbsent(continueWatchingScope(item)!, () => {}).add(item.serverId!);
+  }
+  return [
+    for (final item in items)
+      mergeable(item) && serversByScope[continueWatchingScope(item)!]!.length > 1
+          ? '${continueWatchingScope(item)}:*'
+          : continueWatchingBucketKey(item),
+  ];
+}
+
 /// Which id, on which server, Continue Watching fetches external ids for:
 /// the show's id for an episode/season row, the item's own id for a show or
 /// movie row.
@@ -357,11 +392,13 @@ ExternalIdTarget? continueWatchingExternalIdTarget(MediaItem item) {
 /// (`episode:tmdb:95396/s2e4` belongs to `tmdb:95396`), never from the title.
 /// Two groups are the same series when they share a number and disagree on
 /// none. Groups without such a number (no lookup, guid-only, movies) pass
-/// through untouched. Input order is kept.
+/// through untouched. Input order is kept. [droppedInto] collects, per kept
+/// group, the ones that gave way to it.
 List<UnifiedMediaGroup> oneContinueWatchingCardPerSeries(
   List<UnifiedMediaGroup> groups,
-  Map<String, IdentityEvidence> evidenceBySourceKey,
-) {
+  Map<String, IdentityEvidence> evidenceBySourceKey, {
+  Map<UnifiedMediaGroup, List<UnifiedMediaGroup>>? droppedInto,
+}) {
   Map<String, String> seriesNumbersOf(UnifiedMediaGroup group) => {
     for (final source in group.sources)
       for (final token in evidenceBySourceKey[source.sourceKey]?.strongTokens ?? const <IdentityToken>{})
@@ -387,15 +424,17 @@ List<UnifiedMediaGroup> oneContinueWatchingCardPerSeries(
       final cmp = newestOf(groups[b]).compareTo(newestOf(groups[a]));
       return cmp != 0 ? cmp : a.compareTo(b);
     });
-  final kept = <Map<String, String>>[];
+  final kept = <(UnifiedMediaGroup, Map<String, String>)>[];
   final dropped = <int>{};
   for (final i in byRecency) {
     final numbers = seriesNumbersOf(groups[i]);
     if (numbers.isEmpty) continue;
-    if (kept.any((k) => sameSeries(k, numbers))) {
-      dropped.add(i);
+    final keptInstead = kept.where((k) => sameSeries(k.$2, numbers)).firstOrNull;
+    if (keptInstead == null) {
+      kept.add((groups[i], numbers));
     } else {
-      kept.add(numbers);
+      dropped.add(i);
+      droppedInto?.putIfAbsent(keptInstead.$1, () => []).add(groups[i]);
     }
   }
   if (dropped.isEmpty) return groups;

@@ -1,0 +1,34 @@
+{
+  "id": "0198f2b0-1111-7000-8000-000000000021",
+  "kind": "movie",
+  "title": "The Matrix",
+  "sort_title": "Matrix",
+  "year": 1999,
+  "added_at": "2026-01-04T08:00:00Z",
+  "summary": "Een hacker ontdekt dat de wereld om hem heen een simulatie is.",
+  "genres": ["Actie", "Sciencefiction"],
+  "content_rating": "16",
+  "people": [
+    { "name": "Keanu Reeves", "role": "actor", "character": "Neo", "external_ids": { "tmdb": 6384 } },
+    { "name": "Lana Wachowski", "role": "director", "character": null, "external_ids": { "tmdb": 9340 } },
+    { "name": "Joel Silver", "role": "producer", "character": null, "external_ids": { "tmdb": 1091 } }
+  ],
+  "duration_ms": 8160000,
+  "parent_id": null,
+  "index": null,
+  "child_count": null,
+  "external_ids": { "tmdb": 603, "imdb": "tt0133093" },
+  "applied_external_ids": { "tmdb": 603, "imdb": "tt0133093" },
+  "audience_rating": { "value": 8.2, "votes": 26100, "source": "tmdb" },
+  "tagline": "Welkom in de echte wereld.",
+  "original_title": "The Matrix",
+  "studios": ["Village Roadshow Pictures", "Warner Bros. Pictures"],
+  "countries": ["US", "AU"],
+  "artwork": {
+    "poster_id": "0198f2b3-4444-7000-8000-000000000021",
+    "backdrop_id": "0198f2b3-4444-7000-8000-000000000022",
+    "logo_id": "0198f2b3-4444-7000-8000-000000000023"
+  },
+  "versions": [],
+  "user_state": null
+}

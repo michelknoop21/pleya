@@ -9016,6 +9016,288 @@ class AssistantMemorySyncStatesCompanion
   }
 }
 
+class $PlexPinProofsTable extends PlexPinProofs
+    with TableInfo<$PlexPinProofsTable, PlexPinProofRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PlexPinProofsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _connectionIdMeta = const VerificationMeta(
+    'connectionId',
+  );
+  @override
+  late final GeneratedColumn<String> connectionId = GeneratedColumn<String>(
+    'connection_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES connections (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _homeUserUuidMeta = const VerificationMeta(
+    'homeUserUuid',
+  );
+  @override
+  late final GeneratedColumn<String> homeUserUuid = GeneratedColumn<String>(
+    'home_user_uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _proofMeta = const VerificationMeta('proof');
+  @override
+  late final GeneratedColumn<String> proof = GeneratedColumn<String>(
+    'proof',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [connectionId, homeUserUuid, proof];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'plex_pin_proofs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PlexPinProofRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('connection_id')) {
+      context.handle(
+        _connectionIdMeta,
+        connectionId.isAcceptableOrUnknown(
+          data['connection_id']!,
+          _connectionIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_connectionIdMeta);
+    }
+    if (data.containsKey('home_user_uuid')) {
+      context.handle(
+        _homeUserUuidMeta,
+        homeUserUuid.isAcceptableOrUnknown(
+          data['home_user_uuid']!,
+          _homeUserUuidMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_homeUserUuidMeta);
+    }
+    if (data.containsKey('proof')) {
+      context.handle(
+        _proofMeta,
+        proof.isAcceptableOrUnknown(data['proof']!, _proofMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {connectionId, homeUserUuid};
+  @override
+  PlexPinProofRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PlexPinProofRow(
+      connectionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}connection_id'],
+      )!,
+      homeUserUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}home_user_uuid'],
+      )!,
+      proof: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}proof'],
+      )!,
+    );
+  }
+
+  @override
+  $PlexPinProofsTable createAlias(String alias) {
+    return $PlexPinProofsTable(attachedDatabase, alias);
+  }
+}
+
+class PlexPinProofRow extends DataClass implements Insertable<PlexPinProofRow> {
+  final String connectionId;
+  final String homeUserUuid;
+
+  /// The salted derivation, encrypted by [CredentialVault]. Empty once Plex
+  /// refused the PIN it belongs to: the user is known to have a PIN, and which
+  /// one it is now has to be entered online first.
+  final String proof;
+  const PlexPinProofRow({
+    required this.connectionId,
+    required this.homeUserUuid,
+    required this.proof,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['connection_id'] = Variable<String>(connectionId);
+    map['home_user_uuid'] = Variable<String>(homeUserUuid);
+    map['proof'] = Variable<String>(proof);
+    return map;
+  }
+
+  PlexPinProofsCompanion toCompanion(bool nullToAbsent) {
+    return PlexPinProofsCompanion(
+      connectionId: Value(connectionId),
+      homeUserUuid: Value(homeUserUuid),
+      proof: Value(proof),
+    );
+  }
+
+  factory PlexPinProofRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PlexPinProofRow(
+      connectionId: serializer.fromJson<String>(json['connectionId']),
+      homeUserUuid: serializer.fromJson<String>(json['homeUserUuid']),
+      proof: serializer.fromJson<String>(json['proof']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'connectionId': serializer.toJson<String>(connectionId),
+      'homeUserUuid': serializer.toJson<String>(homeUserUuid),
+      'proof': serializer.toJson<String>(proof),
+    };
+  }
+
+  PlexPinProofRow copyWith({
+    String? connectionId,
+    String? homeUserUuid,
+    String? proof,
+  }) => PlexPinProofRow(
+    connectionId: connectionId ?? this.connectionId,
+    homeUserUuid: homeUserUuid ?? this.homeUserUuid,
+    proof: proof ?? this.proof,
+  );
+  PlexPinProofRow copyWithCompanion(PlexPinProofsCompanion data) {
+    return PlexPinProofRow(
+      connectionId: data.connectionId.present
+          ? data.connectionId.value
+          : this.connectionId,
+      homeUserUuid: data.homeUserUuid.present
+          ? data.homeUserUuid.value
+          : this.homeUserUuid,
+      proof: data.proof.present ? data.proof.value : this.proof,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlexPinProofRow(')
+          ..write('connectionId: $connectionId, ')
+          ..write('homeUserUuid: $homeUserUuid, ')
+          ..write('proof: $proof')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(connectionId, homeUserUuid, proof);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PlexPinProofRow &&
+          other.connectionId == this.connectionId &&
+          other.homeUserUuid == this.homeUserUuid &&
+          other.proof == this.proof);
+}
+
+class PlexPinProofsCompanion extends UpdateCompanion<PlexPinProofRow> {
+  final Value<String> connectionId;
+  final Value<String> homeUserUuid;
+  final Value<String> proof;
+  final Value<int> rowid;
+  const PlexPinProofsCompanion({
+    this.connectionId = const Value.absent(),
+    this.homeUserUuid = const Value.absent(),
+    this.proof = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PlexPinProofsCompanion.insert({
+    required String connectionId,
+    required String homeUserUuid,
+    this.proof = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : connectionId = Value(connectionId),
+       homeUserUuid = Value(homeUserUuid);
+  static Insertable<PlexPinProofRow> custom({
+    Expression<String>? connectionId,
+    Expression<String>? homeUserUuid,
+    Expression<String>? proof,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (connectionId != null) 'connection_id': connectionId,
+      if (homeUserUuid != null) 'home_user_uuid': homeUserUuid,
+      if (proof != null) 'proof': proof,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PlexPinProofsCompanion copyWith({
+    Value<String>? connectionId,
+    Value<String>? homeUserUuid,
+    Value<String>? proof,
+    Value<int>? rowid,
+  }) {
+    return PlexPinProofsCompanion(
+      connectionId: connectionId ?? this.connectionId,
+      homeUserUuid: homeUserUuid ?? this.homeUserUuid,
+      proof: proof ?? this.proof,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (connectionId.present) {
+      map['connection_id'] = Variable<String>(connectionId.value);
+    }
+    if (homeUserUuid.present) {
+      map['home_user_uuid'] = Variable<String>(homeUserUuid.value);
+    }
+    if (proof.present) {
+      map['proof'] = Variable<String>(proof.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlexPinProofsCompanion(')
+          ..write('connectionId: $connectionId, ')
+          ..write('homeUserUuid: $homeUserUuid, ')
+          ..write('proof: $proof, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -9044,6 +9326,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $AssistantMemoryOverviewsTable(this);
   late final $AssistantMemorySyncStatesTable assistantMemorySyncStates =
       $AssistantMemorySyncStatesTable(this);
+  late final $PlexPinProofsTable plexPinProofs = $PlexPinProofsTable(this);
   late final Index idxDownloadedMediaStatus = Index(
     'idx_downloaded_media_status',
     'CREATE INDEX idx_downloaded_media_status ON downloaded_media (status)',
@@ -9128,6 +9411,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     assistantMemories,
     assistantMemoryOverviews,
     assistantMemorySyncStates,
+    plexPinProofs,
     idxDownloadedMediaStatus,
     idxDownloadedMediaServer,
     idxDownloadedMediaParent,
@@ -9153,6 +9437,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('profile_connections', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'connections',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('plex_pin_proofs', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -11063,6 +11354,27 @@ final class $$ConnectionsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$PlexPinProofsTable, List<PlexPinProofRow>>
+  _plexPinProofsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.plexPinProofs,
+    aliasName: $_aliasNameGenerator(
+      db.connections.id,
+      db.plexPinProofs.connectionId,
+    ),
+  );
+
+  $$PlexPinProofsTableProcessedTableManager get plexPinProofsRefs {
+    final manager = $$PlexPinProofsTableTableManager(
+      $_db,
+      $_db.plexPinProofs,
+    ).filter((f) => f.connectionId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_plexPinProofsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$ConnectionsTableFilterComposer
@@ -11125,6 +11437,31 @@ class $$ConnectionsTableFilterComposer
           }) => $$ProfileConnectionsTableFilterComposer(
             $db: $db,
             $table: $db.profileConnections,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> plexPinProofsRefs(
+    Expression<bool> Function($$PlexPinProofsTableFilterComposer f) f,
+  ) {
+    final $$PlexPinProofsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.plexPinProofs,
+      getReferencedColumn: (t) => t.connectionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlexPinProofsTableFilterComposer(
+            $db: $db,
+            $table: $db.plexPinProofs,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -11241,6 +11578,31 @@ class $$ConnectionsTableAnnotationComposer
         );
     return f(composer);
   }
+
+  Expression<T> plexPinProofsRefs<T extends Object>(
+    Expression<T> Function($$PlexPinProofsTableAnnotationComposer a) f,
+  ) {
+    final $$PlexPinProofsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.plexPinProofs,
+      getReferencedColumn: (t) => t.connectionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlexPinProofsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.plexPinProofs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ConnectionsTableTableManager
@@ -11256,7 +11618,10 @@ class $$ConnectionsTableTableManager
           $$ConnectionsTableUpdateCompanionBuilder,
           (ConnectionRow, $$ConnectionsTableReferences),
           ConnectionRow,
-          PrefetchHooks Function({bool profileConnectionsRefs})
+          PrefetchHooks Function({
+            bool profileConnectionsRefs,
+            bool plexPinProofsRefs,
+          })
         > {
   $$ConnectionsTableTableManager(_$AppDatabase db, $ConnectionsTable table)
     : super(
@@ -11317,40 +11682,63 @@ class $$ConnectionsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({profileConnectionsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [
-                if (profileConnectionsRefs) db.profileConnections,
-              ],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (profileConnectionsRefs)
-                    await $_getPrefetchedData<
-                      ConnectionRow,
-                      $ConnectionsTable,
-                      ProfileConnectionRow
-                    >(
-                      currentTable: table,
-                      referencedTable: $$ConnectionsTableReferences
-                          ._profileConnectionsRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$ConnectionsTableReferences(
-                            db,
-                            table,
-                            p0,
-                          ).profileConnectionsRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where(
-                            (e) => e.connectionId == item.id,
-                          ),
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({profileConnectionsRefs = false, plexPinProofsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (profileConnectionsRefs) db.profileConnections,
+                    if (plexPinProofsRefs) db.plexPinProofs,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (profileConnectionsRefs)
+                        await $_getPrefetchedData<
+                          ConnectionRow,
+                          $ConnectionsTable,
+                          ProfileConnectionRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ConnectionsTableReferences
+                              ._profileConnectionsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ConnectionsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).profileConnectionsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.connectionId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (plexPinProofsRefs)
+                        await $_getPrefetchedData<
+                          ConnectionRow,
+                          $ConnectionsTable,
+                          PlexPinProofRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ConnectionsTableReferences
+                              ._plexPinProofsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ConnectionsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).plexPinProofsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.connectionId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -11367,7 +11755,10 @@ typedef $$ConnectionsTableProcessedTableManager =
       $$ConnectionsTableUpdateCompanionBuilder,
       (ConnectionRow, $$ConnectionsTableReferences),
       ConnectionRow,
-      PrefetchHooks Function({bool profileConnectionsRefs})
+      PrefetchHooks Function({
+        bool profileConnectionsRefs,
+        bool plexPinProofsRefs,
+      })
     >;
 typedef $$ProfilesTableCreateCompanionBuilder =
     ProfilesCompanion Function({
@@ -13841,6 +14232,294 @@ typedef $$AssistantMemorySyncStatesTableProcessedTableManager =
       AssistantMemorySyncRow,
       PrefetchHooks Function()
     >;
+typedef $$PlexPinProofsTableCreateCompanionBuilder =
+    PlexPinProofsCompanion Function({
+      required String connectionId,
+      required String homeUserUuid,
+      Value<String> proof,
+      Value<int> rowid,
+    });
+typedef $$PlexPinProofsTableUpdateCompanionBuilder =
+    PlexPinProofsCompanion Function({
+      Value<String> connectionId,
+      Value<String> homeUserUuid,
+      Value<String> proof,
+      Value<int> rowid,
+    });
+
+final class $$PlexPinProofsTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $PlexPinProofsTable, PlexPinProofRow> {
+  $$PlexPinProofsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ConnectionsTable _connectionIdTable(_$AppDatabase db) =>
+      db.connections.createAlias(
+        $_aliasNameGenerator(db.plexPinProofs.connectionId, db.connections.id),
+      );
+
+  $$ConnectionsTableProcessedTableManager get connectionId {
+    final $_column = $_itemColumn<String>('connection_id')!;
+
+    final manager = $$ConnectionsTableTableManager(
+      $_db,
+      $_db.connections,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_connectionIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PlexPinProofsTableFilterComposer
+    extends Composer<_$AppDatabase, $PlexPinProofsTable> {
+  $$PlexPinProofsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get homeUserUuid => $composableBuilder(
+    column: $table.homeUserUuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get proof => $composableBuilder(
+    column: $table.proof,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ConnectionsTableFilterComposer get connectionId {
+    final $$ConnectionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.connectionId,
+      referencedTable: $db.connections,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ConnectionsTableFilterComposer(
+            $db: $db,
+            $table: $db.connections,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlexPinProofsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PlexPinProofsTable> {
+  $$PlexPinProofsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get homeUserUuid => $composableBuilder(
+    column: $table.homeUserUuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get proof => $composableBuilder(
+    column: $table.proof,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ConnectionsTableOrderingComposer get connectionId {
+    final $$ConnectionsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.connectionId,
+      referencedTable: $db.connections,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ConnectionsTableOrderingComposer(
+            $db: $db,
+            $table: $db.connections,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlexPinProofsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PlexPinProofsTable> {
+  $$PlexPinProofsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get homeUserUuid => $composableBuilder(
+    column: $table.homeUserUuid,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get proof =>
+      $composableBuilder(column: $table.proof, builder: (column) => column);
+
+  $$ConnectionsTableAnnotationComposer get connectionId {
+    final $$ConnectionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.connectionId,
+      referencedTable: $db.connections,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ConnectionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.connections,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlexPinProofsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PlexPinProofsTable,
+          PlexPinProofRow,
+          $$PlexPinProofsTableFilterComposer,
+          $$PlexPinProofsTableOrderingComposer,
+          $$PlexPinProofsTableAnnotationComposer,
+          $$PlexPinProofsTableCreateCompanionBuilder,
+          $$PlexPinProofsTableUpdateCompanionBuilder,
+          (PlexPinProofRow, $$PlexPinProofsTableReferences),
+          PlexPinProofRow,
+          PrefetchHooks Function({bool connectionId})
+        > {
+  $$PlexPinProofsTableTableManager(_$AppDatabase db, $PlexPinProofsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PlexPinProofsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PlexPinProofsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PlexPinProofsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> connectionId = const Value.absent(),
+                Value<String> homeUserUuid = const Value.absent(),
+                Value<String> proof = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PlexPinProofsCompanion(
+                connectionId: connectionId,
+                homeUserUuid: homeUserUuid,
+                proof: proof,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String connectionId,
+                required String homeUserUuid,
+                Value<String> proof = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PlexPinProofsCompanion.insert(
+                connectionId: connectionId,
+                homeUserUuid: homeUserUuid,
+                proof: proof,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$PlexPinProofsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({connectionId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (connectionId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.connectionId,
+                                referencedTable: $$PlexPinProofsTableReferences
+                                    ._connectionIdTable(db),
+                                referencedColumn: $$PlexPinProofsTableReferences
+                                    ._connectionIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PlexPinProofsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PlexPinProofsTable,
+      PlexPinProofRow,
+      $$PlexPinProofsTableFilterComposer,
+      $$PlexPinProofsTableOrderingComposer,
+      $$PlexPinProofsTableAnnotationComposer,
+      $$PlexPinProofsTableCreateCompanionBuilder,
+      $$PlexPinProofsTableUpdateCompanionBuilder,
+      (PlexPinProofRow, $$PlexPinProofsTableReferences),
+      PlexPinProofRow,
+      PrefetchHooks Function({bool connectionId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -13881,4 +14560,6 @@ class $AppDatabaseManager {
         _db,
         _db.assistantMemorySyncStates,
       );
+  $$PlexPinProofsTableTableManager get plexPinProofs =>
+      $$PlexPinProofsTableTableManager(_db, _db.plexPinProofs);
 }

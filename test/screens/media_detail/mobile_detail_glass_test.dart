@@ -276,7 +276,7 @@ void main() {
     expect(find.byType(BackdropFilter), findsNothing);
     expect(find.byKey(const Key('media-detail.action.download')), findsOneWidget);
     expect(find.byKey(const Key('media-detail.action.watchlist')), findsOneWidget);
-    expect(find.byKey(const Key('media-detail.action.rate')), findsOneWidget);
+    expect(find.byKey(const Key('media-detail.action.rate')), findsNothing);
   });
 
   testWidgets('glas aan: posterhero tot de bovenrand, solide witte Resume en glazen terug/meer', (tester) async {
@@ -304,7 +304,7 @@ void main() {
     expect(find.byTooltip(MaterialLocalizations.of(tester.element(resume)).moreButtonTooltip), findsOneWidget);
 
     // The watchlist is in the action row and calls the same toggle.
-    expect(find.byKey(const Key('media-detail.action.rate')), findsOneWidget);
+    expect(find.byKey(const Key('media-detail.action.rate')), findsNothing);
     final watchlist = find.byKey(const Key('media-detail.action.watchlist'));
     expect(find.bySemanticsLabel(t.watchlist.add), findsOneWidget);
     await tester.ensureVisible(watchlist);
@@ -456,7 +456,7 @@ void main() {
       title: 'Rules of Engagement',
       artPath: 'https://x/bbb_art.jpg',
       year: 2007,
-      genres: const ['Comedy', 'Romance'],
+      genres: const ['Comedy', 'Romance', 'Drama'],
       contentRating: 'AL',
       summary:
           'A group of middle-aged people and friends deal with the challenges and difficulties of life while they '
@@ -491,7 +491,7 @@ void main() {
     expect(Theme.of(page).brightness, Brightness.dark);
     // The helpers that take the screen's context (synopsis, genre line) read
     // the dark page theme too, not the light app theme above it.
-    final genre = tester.widget<Text>(find.text('Comedy · Romance'));
+    final genre = tester.widget<Text>(find.text('Comedy · Romance · Drama'));
     expect(genre.style?.color?.computeLuminance(), greaterThan(0.4));
     if (dir == null) return;
     await tester.runAsync(() async {

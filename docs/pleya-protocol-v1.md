@@ -203,6 +203,7 @@ Precies daarom staat er zo weinig in.
     "api_tokens": true,
     "cookie_auth": true,
     "cookie_upgrade": true,
+    "refresh_attempt": true,
     "administration": true,
     "mcp": false,
     "playback_plan": false,
@@ -221,7 +222,7 @@ Precies daarom staat er zo weinig in.
 `/users/me/activity-sharing` bestaan (14b). De twee komen samen onder één vlag: een server die
 activiteit toont zonder dat iemand zijn eigen deel kan regelen is geen geldige toestand.
 
-`capabilities.watch_state_copy` staat aan zodra de server `copy` op `WatchStateEvent` kent (14.1b, voorstel).
+`capabilities.watch_state_copy` staat aan zodra de server `copy` op `WatchStateEvent` kent (14.1b).
 
 `capabilities.users` staat aan zodra de server echte gebruikers kent (hoofdstuk 16);
 `capabilities.sessions` staat aan zodra hij device-scoped sessies kent (hoofdstuk 17) en dus
@@ -235,18 +236,23 @@ beheer, en de server weigert los daarvan met `404` voor wie er niet bij mag (16.
 met 26).
 
 `capabilities.library_maintenance` staat aan zodra `POST /libraries/{id}/empty-trash` en
-`POST /libraries/{id}/refresh-metadata` bestaan (17f, DEC-XXX). Een client zonder de vlag biedt op
+`POST /libraries/{id}/refresh-metadata` bestaan (17f, DEC-209). Een client zonder de vlag biedt op
 deze server alleen de scan aan.
 
-Drie vlaggen uit DEC-XXX (C-05, 13 november 2026). `capabilities.watch_state_tree` zegt dat
+Drie vlaggen uit DEC-210 (C-05, 13 november 2026). `capabilities.watch_state_tree` zegt dat
 `POST /items/{item_id}/watch-state` bestaat (14.1c); zonder de vlag markeert een client elke
 aflevering apart. `capabilities.item_metadata_refresh` zegt dat `POST /items/{item_id}/refresh-metadata`
 bestaat (17f). `capabilities.scan_schedule` zegt dat een bibliotheek voor klasse `admin`
 `next_scan_at` draagt (17f).
 
 `capabilities.media_delete` staat alleen aan als de beheerder het verwijderen van bestanden aanzette
-en minstens één mediaroot bij het opstarten schrijfbaar bleek (17h, DEC-XXX). Afwezig is false, en
+en minstens één mediaroot bij het opstarten schrijfbaar bleek (17h, DEC-212). Afwezig is false, en
 dan biedt een client verwijderen op deze server niet aan.
+
+`capabilities.refresh_attempt` zegt dat `POST /auth/refresh` het optionele `attempt_id` kent (6.3,
+17d.6, DEC-204). Afwezig is false, en dan stuurt een client het veld niet: de
+body is gesloten, dus een server zonder de vlag weigert de hele aanvraag met `auth.token_invalid`, en
+dat is geen oordeel over het token.
 
 `capabilities.mcp` staat aan zodra het MCP-endpoint beschikbaar is. Het register bepaalt welke gecontroleerde operaties beschikbaar zijn. Transport, toolargumenten en audit staan in [het MCP-hoofdstuk](pleya-protocol-mcp.md).
 Zolang hij uit staat draagt `Server.mcp` de vorm met `enabled: false`, en dat is een ander antwoord
@@ -373,6 +379,21 @@ keten wel verder, of biedt iemand een geweken kop aan, dan dragen twee partijen 
 `auth.refresh_token_reused`, ook binnen het venster. Twee tabbladen die een laat token samen aanbieden en de
 antwoorden in omgekeerde volgorde ontvangen, houden zo een geweken kop over en loggen opnieuw in. Dit
 verandert geen veld en geen code; het beperkt wanneer een bestaande uitkomst valt.
+
+**Een verloren antwoord buiten het venster, met een bewijs in plaats van meer tijd.** Het venster
+helpt alleen wie snel terugkomt. Een toestel dat in slaap valt terwijl het antwoord onderweg is, komt
+uren later terug met het oude token, en dat is dan `auth.refresh_token_reused`. Onder
+`capabilities.refresh_attempt` kan een client in tokenmodus daarom een eigen kenmerk meesturen:
+
+```json
+{ "refresh_token": "...", "attempt_id": "Zm9vYmFyYmF6cXV4MDEyMzQ1Njc4OQ" }
+```
+
+Roteert het token, dan bewaart de server de hash van dat kenmerk bij het oude token. Komt hetzelfde
+token later terug met hetzelfde kenmerk, dan is het dezelfde poging: is de opvolger nooit aangeboden,
+de sessie niet ingetrokken en het oude token zelf niet verlopen, dan krijgt de aanvrager een nieuw
+paar, ook na uren of dagen. Zonder kenmerk, of met een ander kenmerk, verandert er niets aan de
+alinea's hierboven. De regels, de grenzen en de toets aan hoofdstuk 3 staan in 17d.6.
 
 Ook hier bestaat `credential_mode`. Draagt de aanvraag `{"credential_mode": "cookie"}`, dan komt het
 oude refreshcredential uit de cookie en gaat het nieuwe er weer in, en blijft `refresh_token` uit
@@ -641,7 +662,7 @@ contract keurt ze af.
 | `auth.scope_exceeds_role` | 400 | nee | het gevraagde bereik van een API-token komt boven de rol van de eigenaar uit; `details` draagt `scope` en `role`. `400` en geen `409`: er is geen toestand die dit verzoek in de weg zit en later anders kan zijn, het verzoek zelf klopt niet |
 | `auth.scope_insufficient` | 403 | nee | een API-token onder bereik `admin` op een route die eigen geschiedenis of lijsten wijzigt, zie 17c.2; `details.scope` noemt het bereik van het token |
 | `auth.origin_rejected` | 403 | nee | een aanvraag in cookiemodus komt van een origin die deze server niet toestaat, of draagt helemaal geen `Origin`. Alleen op `POST /auth/login` en `POST /auth/refresh`, en alleen op het cookiepad; zie 17d.4 |
-| `auth.device_key_invalid` | 400 | nee | `POST /companion/ticket` kreeg een `device_key` die geen publieke Ed25519-sleutel in base64url zonder opvulling is (DEC-XXX) |
+| `auth.device_key_invalid` | 400 | nee | `POST /companion/ticket` kreeg een `device_key` die geen publieke Ed25519-sleutel in base64url zonder opvulling is (DEC-207) |
 | `settings.invalid_value` | 400 | nee | een waarde in `PATCH /settings` valt buiten zijn grens; `details` draagt veld en grens |
 | `server.confirm_mismatch` | 409 | nee | een destructieve handeling zonder de juiste bevestiging; `details.expected` zegt welk woord er moet staan. Voor S1.3 is dat `POST /server/rotate-signing-key` met `confirm: "rotate"` |
 | `server.internal` | 500 | nee | de handler liep op een fout die hij niet had voorzien; `details.request_id` verwijst naar de logregel. `nee` en niet `ja`: het contract dwingt een boolean af waar "onbekend" het eerlijke antwoord is, en een deterministische panic die als herhaalbaar binnenkomt levert een client op die precies het verzoek blijft sturen dat de server omver duwde |
@@ -894,8 +915,9 @@ Regels:
    seizoennummer plus afleveringsnummer (`index` en het `index` van het seizoen). Een client die een
    aflevering wil herkennen vraagt de serie.
 5. Opzoeken op nummer kan met de filterparameter `external_id=tmdb:<getal>` van 9.3, onder `capabilities.external_id_lookup`. Een client die de vlag niet ziet, vraagt het niet en weet dan alleen dat hij het niet kan controleren.
-6. Een nieuwe provider (`imdb`, `tvdb`) komt als nieuwe optionele sleutel in hetzelfde object.
-   Daarvoor is nu geen serverbron; de sleutels bestaan dus nog niet.
+6. Een nieuwe provider komt als nieuwe optionele sleutel in hetzelfde object. `imdb` en `tvdb`
+   bestaan sinds het voorstel van 9.4d; ze zijn overgenomen van TMDB en niet zelf nagegaan, en
+   `external_id` van 9.3 zoekt er niet op. De regels staan in 9.4d.
 
 ### 9.4b Toegepaste providermetadata en matchstatus
 
@@ -933,6 +955,135 @@ waarmee een client late antwoorden kan negeren. `application_state` is een nieuw
 unknown-safe enum; onbekende waarde behandelen als unknown. Alleen vaste veilige
 foutcategorie `application_failed` bij failure, nooit logtekst, sleutel of pad.
 Een bestaande PUT-202 betekent uitsluitend ontvangst, geen applied-succes.
+
+### 9.4c Afleveringsgegevens, bestandsgrootte en beeldkenmerken
+
+Roadmap: C-08 (S28.1, S28.2). Beschreven in
+[het venstervoorstel afleveringsgegevens](pleya-server-afleveringsgegevens-venstervoorstel.md);
+het venster staat sinds 22 december 2026 in de masterlijst als geopend. Alle velden zijn nieuwe optionele
+antwoordvelden (regel 1, hoofdstuk 3) zonder capabilityvlag: `null` en afwezig betekenen allebei
+"onbekend", dus een client hoeft een oudere server niet te onderscheiden.
+
+```json
+{ "kind": "episode", "index": 9,
+  "episode_external_ids": { "tmdb": 62632 }, "air_date": "2006-11-20",
+  "episode_facts_basis": "position",
+  "versions": [{ "file_count": 1, "size_bytes": 1482915840, "bitrate_bps": 8987000,
+                 "video_streams": [{ "color_transfer": "smpte2084", "dovi_profile": 8 }] }] }
+```
+
+Regels:
+
+1. `episode_external_ids` staat alleen op `kind: episode`. Regel 4 van 9.4a blijft gelden:
+   `external_ids` en `applied_external_ids` van een aflevering blijven leeg, en `external_id` (9.3)
+   zoekt niet in afleveringen.
+2. Het nummer en `air_date` zijn **afgeleid van de plek en niet waargenomen**. De server zoekt bij
+   de provider, onder de toegepaste match van de serie, het seizoen met het nummer van het
+   seizoensitem op en neemt van de aflevering met het `index` van dit item het nummer en de datum.
+   Beide komen uit datzelfde, op nummer gekozen antwoord; de datum is dus geen onafhankelijk bewijs
+   naast het nummer. `episode_facts_basis` zegt dat met de waarde `position`, en staat erbij zodra
+   een van de twee er staat.
+3. Een client weegt een nummer en een datum met `episode_facts_basis: position`, of zonder dat veld,
+   of met een waarde die hij niet kent, als de zwakste soort bewijs: lager dan een afdruk van de
+   inhoud (speelduur, `size_bytes`), en nooit als "anders" tegen een afdruk die gelijk is. Zonder
+   afdruk beslist zo'n nummer nooit "anders" tegen een gelijk afleveringsnummer. De reden:
+   staan dezelfde bestanden in een andere volgorde dan de provider aanneemt (dvd-volgorde), dan
+   geeft de server het nummer van een andere aflevering, terwijl een server die de volgorde wel
+   kent het juiste geeft. De twee nummers spreken elkaar dan tegen over hetzelfde bestand.
+4. De server geeft niets, en dus `null`, in deze gevallen: geen toegepaste match van de serie, of
+   de beheerder koos intussen een andere serie; seizoen 0; een seizoen waarin op schijf een nummer
+   voorkomt dat de provider in dat seizoen niet kent (de indeling wijkt af; dat geldt dan voor het
+   hele seizoen); een bestand waarvan de server herkent dat de naam meer dan één aflevering noemt
+   (een lijst van gangbare schrijfwijzen, geen sluitende herkenning); een bestand waarvan het
+   pad seizoen en nummer niet allebei zelf noemt of zichzelf tegenspreekt; twee items met hetzelfde
+   nummer in een seizoen; een nummer dat de provider in dat seizoen twee keer geeft.
+5. De waarden gelden voor de nummers en de mediabestanden van het moment waarop de server ze
+   bepaalde. Krijgt het item een ander nummer, of worden zijn bestanden vervangen, hernoemd of
+   aangevuld, dan zijn ze meteen `null` tot de server ze opnieuw heeft bepaald.
+6. `air_date` is een kalenderdatum zonder tijd en tijdzone.
+7. `Version.size_bytes` is de som van de mediabestanden die `file_count` telt, en `null` als die som
+   nul is. `Version.bitrate_bps` is de bitrate van de container. `VideoStream.color_transfer` en
+   `VideoStream.dovi_profile` zijn wat de server bij het scannen las, ongewijzigd; `color_transfer`
+   is vrije tekst.
+
+### 9.4d Publiekscijfer, titellogo, personen, studio's en verwante titels
+
+Roadmap: C-08 (S28.3 tot en met S28.9). Beschreven in
+[het venstervoorstel metadata golf 2](pleya-server-metadata-golf2-venstervoorstel.md); de status van
+het venster staat sinds 23 december 2026 in de masterlijst als geopend. Alle velden zijn nieuwe
+optionele antwoordvelden (regel 1, hoofdstuk 3): `null` en afwezig betekenen allebei "onbekend". De twee nieuwe routes hebben elk een
+capabilityvlag.
+
+```json
+{ "kind": "movie",
+  "external_ids": { "tmdb": 603, "imdb": "tt0133093" },
+  "applied_external_ids": { "tmdb": 603, "imdb": "tt0133093" },
+  "audience_rating": { "value": 8.2, "votes": 26100, "source": "tmdb" },
+  "tagline": "Welkom in de echte wereld.", "original_title": "The Matrix",
+  "studios": ["Warner Bros. Pictures"], "countries": ["US"],
+  "people": [{ "name": "Keanu Reeves", "role": "actor", "character": "Neo",
+               "external_ids": { "tmdb": 6384 } }],
+  "artwork": { "poster_id": "…", "backdrop_id": "…", "logo_id": "…" } }
+```
+
+Regels:
+
+1. **Alles hoort bij de toegepaste match.** `audience_rating`, `tagline`, `original_title`,
+   `studios`, `countries`, `artwork.logo_id` en de sleutels `imdb` en `tvdb` staan alleen op
+   `kind: movie` en `kind: show`, en alleen zolang de match waaronder de server ze ophaalde de
+   toegepaste is (`applied_external_ids`, 9.4b). Kiest de beheerder een andere titel, dan zijn ze
+   meteen weg, niet pas na de volgende ronde; alleen het logo blijft, net als de poster en
+   `applied_external_ids`, tot de ronde de nieuwe match publiceert. Wijst hij de match af, dan is
+   alles meteen weg, ook het logo.
+2. **De waarden zijn die van de laatste geslaagde metadataronde.** De server ververst ze niet op een
+   vast ritme; een cijfer kan dus achterlopen op de catalogus. Mislukt een verversing, dan zijn de
+   velden van regel 1 behalve het logo `null` tot de volgende geslaagde ronde, terwijl
+   `applied_external_ids.tmdb` blijft staan. Een client leest `null` hier nooit als "is ingetrokken".
+3. **`audience_rating` is een publiekscijfer en geen oordeel van critici.** De server heeft geen
+   bron voor recensies en stuurt daar geen veld voor. `value` loopt tot en met 10 op één decimaal,
+   `votes` is minstens 1 (zonder stemmen geen cijfer) en `source` zegt waar het vandaan komt; nu
+   alleen `tmdb`. Het staat los van `rating`, de waardering van de aanvrager zelf (14a).
+4. **`imdb` en `tvdb` zijn overgenomen, niet nagegaan.** De server leest ze uit het record van TMDB
+   voor de toegepaste match en controleert ze niet bij IMDb of TheTVDB. Ze staan alleen naast
+   `tmdb`, in `external_ids` en in `applied_external_ids`, en ontbreken als de bron ze niet geeft.
+   Een client mag ze gebruiken om een titel bij een andere bron te herkennen, met het gewicht van
+   een koppeling die een derde legde. De filters `external_id` en `applied_external_id` zoeken er
+   niet op.
+5. **Het titellogo** (`artwork.logo_id`) is een afbeelding met een doorzichtige achtergrond. Het
+   komt via `GET /artwork/{artwork_id}` met dezelfde rechten als een poster, en nooit op maat
+   (hoofdstuk 11). De server kiest het logo in zijn eigen taal, anders het Engelse, anders een
+   zonder taal. Zonder logo toont een client de titel als tekst.
+6. **Personen.** Cast en makers komen uit de `.nfo` waar een `.nfo` ze levert; TMDB vult `people`
+   alleen voor een titel zonder `.nfo` of met een `.nfo` zonder cast en makers
+   ([DEC-153](DECISIONS.md) punt 3 geldt ongewijzigd). De cast van een titel met een `.nfo`-cast
+   verandert door dit voorstel dus niet. Een lijst van TMDB gaat alleen mee op het detail
+   (`GET /items/{item_id}`); in een lijst van items is `people` dan `null`, zoals het vóór dit
+   voorstel was. `people: null` in een lijst betekent "niet meegeleverd" en niet "geen cast": alleen
+   het detail is daarover gezaghebbend, en een client overschrijft een detail nooit met een
+   lijstitem. Komt `people` van TMDB, dan draagt een persoon `external_ids.tmdb`: een
+   persoonsnummer, een andere reeks dan die van titels. Een naam uit een `.nfo` of uit een
+   handmatig bewerkte lijst heeft geen nummer, en de server zoekt er geen bij op naam. De lijst
+   bevat hooguit twintig acteurs en per andere rol hooguit vijf namen. De rol `producer` is nieuw;
+   een client die hem niet kent laat de persoon weg, zoals elke onbekende rol. Bij een serie is de
+   lijst die van het serierecord van TMDB, niet de som over alle seizoenen. Er is geen portret, geen
+   biografie en geen geboortedatum: zie het voorstel voor de reden.
+7. **`GET /pleya/v1/people/{person}/items`** (klasse `authenticated`, gepagineerd, onder
+   `capabilities.person_items`). `person` is `tmdb:<getal>` uit `Person.external_ids`; elke andere
+   vorm is `404`. Het antwoord is een pagina gewone items: de films en series waarin die persoon
+   met dat nummer in `people` staat, gesorteerd op titel, en alleen uit bibliotheken die de
+   aanvrager mag zien. Een nummer zonder zichtbare titels is een lege lijst en geen `404`: het
+   antwoord zegt niet of de persoon voorkomt in een bibliotheek die de aanvrager niet ziet.
+8. **`GET /pleya/v1/items/{item_id}/related`** (klasse `authenticated`, gepagineerd, onder
+   `capabilities.related_items`). Een item buiten de bibliotheken van de aanvrager is `404` zoals
+   overal. Het antwoord is een pagina gewone items uit de eigen catalogus: titels van dezelfde soort
+   waarvan het toegepaste TMDB-nummer voorkomt in de aanbevelingen die TMDB bij de toegepaste match
+   van dit item geeft (hooguit de eerste twintig). Er wordt niet op titel, genre of persoon
+   vergeleken, en de server stuurt geen titels die hij niet heeft. De lijst is gesorteerd op titel;
+   de volgorde van TMDB gaat niet mee. Alleen titels uit bibliotheken die de aanvrager mag zien;
+   wat daarbuiten valt komt niet voor, ook niet als aantal. Geen match, geen aanbevelingen of geen
+   treffers: een lege lijst.
+9. Geen van deze velden draagt een pad, een bestandsnaam of een adres bij een provider. Een
+   afbeelding gaat altijd via `artwork_id`.
 
 ### 9.5 `GET /pleya/v1/items/{item_id}/children`
 
@@ -981,6 +1132,10 @@ Het antwoord is de afbeelding zelf, met `Content-Type`, een sterke `ETag` en een
 toestand en geen storing: in deze versie levert de server uitsluitend afbeeldingen die naast de
 mediabestanden op schijf staan. Providers komen in PS-7, en een client hoort tot die tijd een nette
 plaatshouder te tonen.
+
+Een titellogo (`artwork.logo_id`, 9.4d) wordt nooit op maat geleverd: een afgeleide maat is JPEG en
+zou de doorzichtige achtergrond vullen. Met of zonder `width` is het antwoord het origineel, bij de
+bron opgevraagd op 500 pixels breed en hooguit 1 MiB groot, met het type van de bron.
 
 ---
 
@@ -1269,8 +1424,7 @@ van dit endpoint.
 
 ### 14.1b Een kopie is geen kijkactie
 
-Voorstel DEC-XXX (kopie zonder kijkactie), in afwachting van Michels besluit over protocolvenster en
-NAS-deploy. Aanwezig wanneer `capabilities.watch_state_copy` waar is. `WatchStateEvent` accepteert geen
+Volgens DEC-206 (kopie zonder kijkactie), besloten door Michel op 25 december 2026. Aanwezig wanneer `capabilities.watch_state_copy` waar is. `WatchStateEvent` accepteert geen
 onbekende velden, dus zonder die vlag stuurt een client het veld niet.
 
 Een app met dezelfde titel op twee bronnen zet de stand van de bron die speelde ook op de andere.
@@ -1313,7 +1467,7 @@ die verwerft niets. Dat lees je aan het antwoord: bij `completed` aan `watched`,
 
 ### 14.1c Een seizoen of serie in één keer
 
-Onder `capabilities.watch_state_tree` (DEC-XXX), klasse `authenticated`.
+Onder `capabilities.watch_state_tree` (DEC-210), klasse `authenticated`.
 
 ```
 POST /pleya/v1/items/{item_id}/watch-state
@@ -1575,7 +1729,7 @@ Per serie precies één aflevering, en nooit meer dan één. Welke, in drie stap
    (`watched`) of waar zij aan begonnen is (`position_ms` groter dan nul), geordend op
    `(seizoen, aflevering)`. Een aflevering die op ongezien staat telt niet mee, ook niet als zij
    kijkstatus heeft: na `POST /items/{id}/watch-state` met `mark_unwatched` op een heel seizoen zou
-   de laatste aflevering anders het ankerpunt en de volgende zijn (DEC-XXX, drie servergaten).
+   de laatste aflevering anders het ankerpunt en de volgende zijn (DEC-210, drie servergaten).
    Heeft een serie geen gezien of begonnen aflevering, dan heeft zij geen ankerpunt en staat zij
    niet in de hub. Een serie verschijnt hier dus nooit voordat er iets mee gekeken is.
 3. **De keuze.** De laagst genummerde aflevering vanaf het ankerpunt die ongekeken is en waar niemand
@@ -1634,7 +1788,7 @@ en daarnaast de klasse `admin` (owner of admin). Een lid met `manage` mag dus no
 | `GET /pleya/v1/users` | `authenticated`, gefilterd |
 | `GET /pleya/v1/users/me` | `authenticated`, altijd zichzelf |
 | `GET`, `PUT /pleya/v1/users/me/activity-sharing` | `authenticated`, altijd zichzelf (14b) |
-| `POST /pleya/v1/companion/ticket` | `authenticated`, altijd zichzelf; geen API-token (DEC-XXX) |
+| `POST /pleya/v1/companion/ticket` | `authenticated`, altijd zichzelf; geen API-token (DEC-207) |
 | `PATCH /pleya/v1/users/{id}` | `admin`, of `owner` op zichzelf |
 | `DELETE /pleya/v1/users/{id}` | `admin` |
 | `PUT /pleya/v1/users/{id}/permissions` | `admin` |
@@ -1804,12 +1958,15 @@ regel erbij en sluit niet zonder (K.3 van het securityplan).
 | 104 | `DELETE /items/{id}/overrides/{field}` | veilige ontgrendeling naar actuele bron | klasse `admin`, actuele item/libraryscope; metadata_overrides; 409 behoudt lock bij onvoldoende bronbewijs |
 | 105 | `GET /items/{id}/artwork-candidates` | begrensde itemgebonden lokale/TMDB-keuzes en duurzame pins | klasse `admin`, actuele item/libraryscope; artwork_choices; film/serie |
 | 106 | `PUT /items/{id}/artwork` | poster/achtergrond pinnen of null-ontpinnen | klasse `admin`, actuele item/libraryscope; artwork_choices; gesloten body/EOF en actuele base_token |
-| 107 | `POST /companion/ticket` | een ticket over een ander | klasse `authenticated` en elke rol, maar het ticket gaat altijd over de aanvrager zelf (`sub` uit het accesstoken, geen doel in de aanvraag); een API-token krijgt `403` met `auth.scope_insufficient`; DEC-XXX |
+| 107 | `POST /companion/ticket` | een ticket over een ander | klasse `authenticated` en elke rol, maar het ticket gaat altijd over de aanvrager zelf (`sub` uit het accesstoken, geen doel in de aanvraag); een API-token krijgt `403` met `auth.scope_insufficient`; DEC-207 |
 | 108 | `POST /libraries/{id}/empty-trash` | titels verwijderen waarvan de bestanden weg zijn, met hun kijkstatus | klasse `admin`, `404` voor de rest; botst met een wachtende of lopende scan van die bibliotheek (`409` `library.scan_in_progress`) (17f) |
 | 109 | `POST /libraries/{id}/refresh-metadata` | een providerronde over een hele bibliotheek | klasse `admin`, `404` voor de rest; afgewezen en onbesliste titels blijven buiten (17f) |
-| 110 | `POST /items/{id}/watch-state` | kijkstatus van een hele serie in één aanvraag | klasse `authenticated` en elke rol, over de eigen kijkstatus; item buiten de bibliotheken van de aanvrager `404` zoals regel 12 (14.1c, DEC-XXX) |
-| 111 | `POST /items/{id}/refresh-metadata` | een providerronde over één titel | klasse `admin`, `404` voor de rest; afgewezen en onbesliste titels blijven buiten (17f, DEC-XXX) |
-| 112 | `DELETE /items/{id}` | bestanden van de opslag wissen | klasse `admin` én recht `manage` op de bibliotheek: buiten zicht `404`, zichtbaar maar geen owner of admin met `manage` `403` `library.delete_not_permitted`; een API-token `403` `auth.scope_insufficient`; standaard uit (17h, DEC-XXX) |
+| 110 | `POST /items/{id}/watch-state` | kijkstatus van een hele serie in één aanvraag | klasse `authenticated` en elke rol, over de eigen kijkstatus; item buiten de bibliotheken van de aanvrager `404` zoals regel 12 (14.1c, DEC-210) |
+| 111 | `POST /items/{id}/refresh-metadata` | een providerronde over één titel | klasse `admin`, `404` voor de rest; afgewezen en onbesliste titels blijven buiten (17f, DEC-210) |
+| 112 | `DELETE /items/{id}` | bestanden van de opslag wissen | klasse `admin` én recht `manage` op de bibliotheek: buiten zicht `404`, zichtbaar maar geen owner of admin met `manage` `403` `library.delete_not_permitted`; een API-token `403` `auth.scope_insufficient`; standaard uit (17h, DEC-212) |
+| 113 | `POST /auth/refresh` met `attempt_id` | een ingetrokken of doorgegane sessie terughalen met een oud refreshtoken | klasse `public`, dus geen rol; de beslissing is het bewijs. Buiten het respijtvenster alleen een nieuw paar als het kenmerk gelijk is aan dat van de rotatie, de opvolger nooit is aangeboden, de sessie niet is ingetrokken en het oude token niet verlopen is; anders `auth.refresh_token_reused` zoals zonder het veld. In cookiemodus `auth.token_invalid` zonder rotatie (17d.6, DEC-204) |
+| 114 | `GET /items/{id}/related` | titels uit een bibliotheek buiten bereik, via de aanbevelingen bij een titel | klasse `authenticated` en elke rol; item buiten bereik `404` zoals regel 3; de lijst bevat alleen titels uit bibliotheken van de aanvrager (9.4d) |
+| 115 | `GET /people/{person}/items` | of een persoon voorkomt in een bibliotheek buiten bereik | klasse `authenticated` en elke rol; alleen titels uit bibliotheken van de aanvrager; geen treffers is een lege lijst, nooit `404` (9.4d) |
 
 
 **Regel 27 is de eerste regel op een `public`-endpoint, en daarom heeft hij een andere vorm dan de
@@ -2426,6 +2583,78 @@ Een origin die de server niet kent krijgt geen `Access-Control-Allow-Origin`. Er
 de browser blokkeert het antwoord zelf, en een server die daar een eigen status van maakt zou een
 origin-lijst prijsgeven aan wie hem afloopt.
 
+### 17d.6 `attempt_id`, het pogingskenmerk van een verversing
+
+Beschikbaar wanneer `capabilities.refresh_attempt` waar is (DEC-204). Alleen
+in tokenmodus; de cookiemodus van Pleya Web verandert niet.
+
+Het respijtvenster uit 6.3 is een tijdvenster, en een tijdvenster helpt een dief evenveel als de
+eigenaar: wie het oude token heeft, is binnen het venster niet van de eigenaar te onderscheiden. Het
+venster langer maken om een slapende Apple TV te redden, maakt dus ook de dief langer welkom. Een
+bewijs doet dat niet. De client maakt per verversing van één refreshtoken een willekeurige waarde van
+minstens 128 bits en stuurt die mee als `attempt_id`: 22 tot en met 128 tekens uit het
+base64url-alfabet (`^[A-Za-z0-9_-]+$`).
+
+**Wat de server doet.**
+
+1. Roteert het aangeboden token gewoon (het was de kop van de keten), dan bewaart de server in
+   dezelfde transactie de hash van het kenmerk bij het token dat week. Nooit het kenmerk zelf. Een
+   rotatie zonder `attempt_id` bewaart niets en is later niet te herhalen.
+2. Wordt een al geroteerd token aangeboden binnen het respijtvenster, dan geldt 6.3 zoals het er
+   staat, met of zonder kenmerk. Het venster gaat voor.
+3. Wordt het daarbuiten aangeboden, mét een `attempt_id` waarvan de hash gelijk is aan de bewaarde
+   (vergeleken in constante tijd), dan krijgt de aanvrager een nieuw paar, onder drie voorwaarden:
+   de opvolger is nooit aangeboden, ingetrokken of doorgeroteerd; de sessie is niet ingetrokken; en
+   het aangeboden token is zelf nog niet voorbij zijn eigen verloopdatum. Het kenmerk koopt dus geen
+   looptijd: de herhaling kan zolang het oude token geleefd zou hebben, en niet langer.
+4. In elk ander geval (geen kenmerk, een ander kenmerk, of een van de drie voorwaarden faalt) is de
+   uitkomst die van 6.3: `auth.refresh_token_reused`, en de sessie is ingetrokken.
+
+**Wat er anders is dan binnen het venster.** De opvolger die voor een herhaling op het kenmerk wijkt,
+krijgt de uitzondering van het late antwoord uit 6.3 niet. Die uitzondering bestaat voor twee
+tabbladen die tegelijk verversen en hun antwoorden in omgekeerde volgorde ontvangen; buiten het venster
+bestaat dat geval niet, en zonder deze grens zou elke aanbieding van oud token plus kenmerk een
+reserve opleveren met een eigen gratis herhaling. Een token dat zo wijkt is definitief vervallen, en
+wie het daarna aanbiedt krijgt `auth.refresh_token_reused`.
+
+De hash blijft bij het oude token staan. Raakt ook het antwoord op de herhaling kwijt, dan kan
+dezelfde poging nog eens, met hetzelfde token en hetzelfde kenmerk. Zodra de client een uitgegeven
+opvolger aanbiedt, is de poging voorbij: het oude token met het kenmerk is daarna hergebruik.
+
+**Wat een client moet doen, en dit is normatief.**
+
+- Stuur `attempt_id` alleen als `capabilities.refresh_attempt` waar is, en alleen in tokenmodus. Met
+  `credential_mode: cookie` of `cookie_upgrade` weigert de server de aanvraag met `auth.token_invalid`
+  en verandert hij niets: geen rotatie, geen gewiste cookie.
+- Maak het kenmerk met een cryptografische bron en bewaar het in dezelfde beveiligde opslag als het
+  refreshtoken, vóórdat de aanvraag de deur uit gaat. Een kenmerk dat alleen in het geheugen stond is
+  na een herstart weg, en dan is er niets om te herhalen.
+- Eén kenmerk per token. Herhaal een poging met hetzelfde kenmerk; begin voor een nieuw token een
+  nieuw kenmerk. Het kenmerk is een geheim van dezelfde orde als het token en hoort nooit in een log.
+- Eén verversing tegelijk. Neem na een herhaling het antwoord van een eerder opgegeven aanvraag niet
+  meer over: dat token is door de herhaling definitief vervallen, en wie het aanbiedt sluit de sessie.
+- Krijgt een aanvraag mét `attempt_id` het antwoord `auth.token_invalid`, dan is niet te zien of het
+  token dood is of de aanvraag geweigerd (een kapot kenmerk, of een server die na een terugzetting het
+  veld niet meer kent en de gesloten body weigert). Er is in beide laatste gevallen niets geroteerd.
+  Stuur dezelfde aanvraag dan één keer zonder het veld, en ga pas op het antwoord daarvan af. Een
+  `attempt_id` met de waarde `null` is een kapot kenmerk, geen afwezig veld.
+- Een kapot kenmerk (te kort, te lang, andere tekens) geeft `auth.token_invalid` vóór de rotatie. Dat
+  is een fout in de aanvraag en geen oordeel over het token.
+
+**De toets aan de zes regels uit hoofdstuk 3.**
+
+| Regel | Uitkomst |
+| --- | --- |
+| 1, nieuw optioneel antwoordveld | `capabilities.refresh_attempt` op `Info`, optioneel met default `false`. Een client die het negeert, werkt zoals eerst. `TokenPair` verandert niet |
+| 2, niets hernoemen of verwijderen | er wordt niets hernoemd of verwijderd |
+| 3, geen betekeniswijziging | `refresh_token`, `credential_mode` en `auth.refresh_token_reused` betekenen hetzelfde. Een aanvraag zonder `attempt_id` krijgt in elk geval de uitkomst van vóór dit veld; een aanvraag zonder kenmerk kan de nieuwe tak niet in, en de bestaande rotatietests draaien ongewijzigd |
+| 4, geen nieuw verplicht aanvraagveld | `attempt_id` is optioneel, en afwezig reproduceert het oude gedrag |
+| 5, gesloten aanvraagbody | daarom de eigen vlag. Een server zonder het veld weigert de aanvraag, dus het veld gaat alleen mee achter `capabilities.refresh_attempt` |
+| 6, enumwaarde | er komt geen enumwaarde bij, en ook geen foutcode, route of antwoordveld buiten de vlag |
+
+De dreigingsanalyse (een dief met alleen het oude token, een dief met token en kenmerk, twee houders
+die om en om aanbieden) staat in DEC-204 (refresh-pogingskenmerk) en is matrixregel 113.
+
 ---
 
 ### 17e.1 `managed` zegt wie een bibliotheek onderhoudt
@@ -2534,7 +2763,7 @@ scanrondes van de oude bibliotheek weg.
 
 Een scan is een rij in `scan_runs` die op `queued` begint zodra `POST /libraries/{id}/scan` hem aanmaakt, `running` wordt wanneer de job hem claimt en eindigt op `done`, `failed` of `cancelled`. Annuleren gaat via de job (`Job.scan_id` wijst terug): de scanner stopt binnen één walk-stap en laat de tellers staan. Een retry zet `attempts` op nul en, voor een scanjob, ook `probe_attempts` van die bibliotheek. Een bestand waarvan de probe faalde wacht `min(2^(pogingen-1), 24)` uur voordat een volgende ronde het opnieuw analyseert, tenzij het bestand zelf veranderde. `current_path` is afgekort tot de bestandsnaam met een ellipsis ervoor en is nooit het volledige pad.
 
-**Bibliotheekonderhoud (DEC-XXX).** Onder `capabilities.library_maintenance`, klasse `admin`.
+**Bibliotheekonderhoud (DEC-209).** Onder `capabilities.library_maintenance`, klasse `admin`.
 `POST /libraries/{id}/empty-trash` is de prullenbak legen: een scan markeert een verdwenen bestand
 met `missing_since` en ruimt na een volledige ronde zelf op, maar slaat dat opruimen over zodra één
 root onvolledig was. Het endpoint zet een job van soort `empty_library_trash` in de wachtrij met
@@ -2558,7 +2787,7 @@ locks en pins blijven staan. `items` is het aantal titels dat aan de beurt staat
 "analyseren": de scan analyseert elk nieuw of gewijzigd bestand al, en ffprobe op ongewijzigde bytes
 met dezelfde gepinde ffmpeg geeft hetzelfde antwoord.
 
-**Per titel en de volgende scan (DEC-XXX).** `POST /items/{id}/refresh-metadata`, onder
+**Per titel en de volgende scan (DEC-210).** `POST /items/{id}/refresh-metadata`, onder
 `capabilities.item_metadata_refresh` en klasse `admin`, doet hetzelfde voor de film of serie waar het
 item onder valt. Een seizoen of aflevering haalt zijn gegevens uit de ronde van zijn serie, dus
 verversen loopt dan over de hele serie. Bij een serie gaan haar seizoenen en afleveringen mee voor
@@ -2626,7 +2855,7 @@ van de bron beslist welke het is.
 ### 17h. Een titel met zijn bestanden verwijderen
 
 `DELETE /items/{id}` haalt een film, serie, seizoen of aflevering uit de catalogus en wist de
-bestanden ervan van de opslag (DEC-XXX). Dat is anders dan `DELETE /libraries/{id}` (17e.3), dat
+bestanden ervan van de opslag (DEC-212). Dat is anders dan `DELETE /libraries/{id}` (17e.3), dat
 alleen de database raakt. Het gedrag staat standaard uit, en een installatie die niets verandert
 houdt dus een server die nooit schrijft op de mediamount.
 
@@ -2813,11 +3042,13 @@ bestanden weg zijn, laat de catalogus niet half staan.
 | `POST /pleya/v1/playlists/{id}/items` | `authenticated` | nee |
 | `DELETE /pleya/v1/playlists/{id}/items/{item_id}` | `authenticated` | nee |
 | `GET /pleya/v1/items/{id}/activity` | `authenticated` | nee |
+| `GET /pleya/v1/items/{id}/related` | `authenticated` | ja |
+| `GET /pleya/v1/people/{person}/items` | `authenticated` | ja |
 | `GET /pleya/v1/users/me/activity-sharing` | `authenticated` | nee |
 | `PUT /pleya/v1/users/me/activity-sharing` | `authenticated` | nee |
 | `POST /pleya/v1/companion/ticket` | `authenticated`, altijd zichzelf | nee |
 
-Honderdvijf operaties. De laatste is het companion-ticket voor Pleya Fly (DEC-XXX). De drie daarvoor zijn de activiteit van het huishouden uit hoofdstuk 14b
+Honderdvijf operaties. De laatste is het companion-ticket voor Pleya Fly (DEC-207). De drie daarvoor zijn de activiteit van het huishouden uit hoofdstuk 14b
 (DEC-169), de achttien daarvoor verzamelingen en afspeellijsten uit hoofdstuk 14c (venster 6 deel 1, S19), de vijf daarvoor back-up en restore uit hoofdstuk 17g (venster 7, S25). De eerste achttien komen van PS-2 tot en met PS-4, de acht daarna zijn het
 PS-9-oppervlak uit hoofdstuk 16 en 17 (`POST /auth/logout` telt mee, en die stond er niet bij), de
 twee daarna zijn de serverinstellingen uit hoofdstuk 17a (S1.2), de vier daarna de serverdiagnostiek
@@ -3015,13 +3246,19 @@ registraties geven 400 `session.invalid`. API-tokens geven 403
 De server verstuurt alleen na controle van toestemming, sessie en bibliotheek.
 De alerttekst en de willekeurige aflever-ID bevatten geen titel of
 bibliotheeknaam. Een intrekking verwijdert wachtende afleveringen bij Pleya.
-De server vraagt APNs om niet-bezorgde alerts direct te laten verlopen.
+De server laat APNs een niet-bezorgde alert hooguit een uur bewaren, en nooit
+langer dan de 24 uur waarin de server zelf een levering nog aanbiedt
+(DEC-228 (bewaartijd push) in `docs/DECISIONS.md`).
 Nieuwe titels die tegelijk klaarstaan gaan per registratie als één alert, en
 een latere alert vervangt de vorige op het toestel.
 Een opt-out of rechtenwijziging die binnenkomt terwijl de server een alert aan
 APNs aanbiedt, houdt die ene alert niet meer tegen; dat venster duurt hoogstens
 8 seconden, de time-out van de APNs-aanvraag. Daarna verstuurt de server niets
-meer op basis van de oude stand.
+meer op basis van de oude stand. Een alert die APNs al heeft aangenomen is niet
+terug te halen: was het toestel onbereikbaar, dan kan die ene alert tot een uur
+na het aanbieden nog aankomen, ook na een opt-out of een intrekking. Bij een
+melding met versleutelde titel (DEC-202) toont het toestel die titel dan nog
+als het de sleutel heeft; de poster niet, want de server weigert die aanvraag.
 
 Verwijdert de app de laatste verwijzing naar een verbinding, dan trekt zij de
 registratie in en sluit zij de sessie af met `POST /auth/logout`. Dat geldt ook

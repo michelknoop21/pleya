@@ -14,6 +14,7 @@ import 'package:pleya/services/multi_server_manager.dart';
 import 'package:pleya/services/recommendations/taste_profile.dart';
 
 import 'assistant_memory_support.dart';
+import 'assistant_find_fakes.dart';
 
 // The start questions follow the profile: until its switches are read they
 // are those of a children's profile.
@@ -54,6 +55,7 @@ void main() {
           everSeen: () async => const {},
           taste: () async => AffinityVector.empty,
           picks: (_) async => const [],
+          libraryFilter: nothingHidden,
         ),
       ),
       rolloutEnabled: rollout,

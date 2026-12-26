@@ -117,7 +117,7 @@ class EpisodeNavigationService {
     // show `123` — so caching episode lists under the bare series id lets one
     // source's list answer for another source's playback: a hop to another
     // server belongs to `UnifiedTitlePlayback`, which decides it on purpose
-    // (D11, besluit 2 of DEC-XXX "Eén titel over servers heen"). The context
+    // (D11, besluit 2 of DEC-205 "Eén titel over servers heen"). The context
     // key stays the bare series id: [JellyfinSequentialLauncher] writes it in
     // that shape too, and the guard below compares against whatever it wrote.
     final seriesCacheKey = '$serverId:$seriesId';

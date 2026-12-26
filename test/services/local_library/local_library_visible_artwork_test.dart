@@ -229,8 +229,9 @@ void main() {
     expect(provider.visibleArtworkCount, 60);
     wifi = true;
     changes.notifyListeners();
-    await until(() => requests == 20);
-    await Future<void>.delayed(const Duration(milliseconds: 20));
+    // The twentieth request still has its cache and options writes to go, and a
+    // call while that run is busy does nothing.
+    await until(() => requests == 20 && !provider.artworkRevalidationRunning);
     await provider.revalidateVisibleArtwork();
     expect(requests, 20);
     expect(provider.items, isEmpty);

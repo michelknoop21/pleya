@@ -105,13 +105,6 @@ class KeyboardShortcutsScreen extends StatelessWidget {
             await keyboardService.setHotkey(action, newHotkey);
 
             navigator.pop();
-
-            if (screenContext.mounted) {
-              showSuccessSnackBar(
-                screenContext,
-                t.settings.shortcutUpdated(action: keyboardService.getActionDisplayName(action)),
-              );
-            }
           },
           onCancel: () => Navigator.pop(context),
         );

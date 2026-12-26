@@ -30,55 +30,19 @@ List<Map<String, dynamic>> _itemsArray(Object? data) {
   return const [];
 }
 
-/// Slim field set for grid/list browsing — what the card UI actually
-/// renders (title, year, watched badge, episode count for series).
-///
-/// The real Jellyfin web client + Findroid skip explicit `Fields` for
-/// list calls; we ask for the minimum extras needed to drive the
-/// MediaItem mapper:
-///  - `RecursiveItemCount`/`ChildCount` for series leaf count
-///  - `UserData` is included in defaults but pinned for safety
-///  - `PremiereDate` for sort-by-release-date and episode metadata
-///  - `OriginalTitle`/`SortName` for sort + alphabetised display
-///  - `Overview` so list rows can show their description
-///  - `DateCreated`, which the server leaves out unless asked: without it a
-///    catalog sorted on date added cannot place a Jellyfin title against a Plex
-///    one, and has no date to show under the poster
-///
-/// Heavier fields (`MediaSources`, `People`, `Genres`, `Tags`, `Studios`,
-/// `Taglines`, `Chapters`) stay in [_detailFields] — together
-/// they added seconds to large-library pages on small home servers.
-///
-/// `ProviderIds` is the exception among the identity fields: it is a small map
-/// (three short strings) and it lets unified grouping recognise the same title
-/// on another server without one detail request per title.
-const _browseFields =
-    'RecursiveItemCount,ChildCount,UserData,PremiereDate,DateCreated,OriginalTitle,SortName,Overview,ProviderIds';
+/// What came back is not a list: a page or JSON of something in between, a
+/// proxy that wants a sign-in say. The stored list is shown then, and without
+/// one the caller's error message instead of an empty list.
+class _NoListAnswer implements Exception {
+  const _NoListAnswer();
 
-/// Existing episode-row requests can show Plex-style quality labels when the
-/// response includes `MediaSources`. Keep this off broad library/search/latest
-/// queries because it is the heaviest item field Jellyfin returns.
-const _episodeRowFields = '$_browseFields,MediaSources';
+  @override
+  String toString() => 'The answer is not a list of the server';
+}
 
-/// Candidate pool and Similar: genres and studio, so a Jellyfin candidate can
-/// fill a genre row and be scored on taste. `People` stays out for cost; person
-/// rows on a Jellyfin-only profile are deferred (recommendations register).
-const _poolFields = '$_browseFields,Genres,Studios';
-
-/// Watch-history import: the taste features (genres, cast, director, studio)
-/// come along on the page, so a film costs no separate item lookup. Only the
-/// background history sync asks for these, never a visible list.
-const _historyFields = '$_browseFields,Genres,People,Studios';
-
-/// Folder-tree field set for MEDIA children. The tree renders
-/// title/thumb/watch state plus default dto fields (year, runtime, ratings);
-/// it deliberately skips `RecursiveItemCount`/`ChildCount` — per-item COUNT
-/// queries the server runs for every folder/series row, which made large
-/// folder listings very slow — and `Overview`, which the tree never shows.
-/// Jellyfin web's folder view requests none of them either. The unwatched
-/// badge survives via `UserData.UnplayedItemCount`
-/// ([MediaItem.unwatchedCount] fallback).
-const _folderBrowseFields = 'UserData,PremiereDate,OriginalTitle,SortName';
+/// Whether [data] holds a list, an empty one included. [_itemsArray] also makes
+/// an empty list of an answer that is not from the server.
+bool _isItemsAnswer(Object? data) => data is List || (data is Map<String, dynamic> && data['Items'] is List);
 
 /// Folder-tree field set for FILESYSTEM FOLDER children, which render only
 /// their name. Queried with `EnableUserData=false`: user data on a folder dto
@@ -86,15 +50,81 @@ const _folderBrowseFields = 'UserData,PremiereDate,OriginalTitle,SortName';
 /// dominant cost of folder browsing (see [_fetchFolderChildren]).
 const _folderRowFields = 'SortName';
 
-/// Even slimmer set used by [fetchClientSideEpisodeQueue]. Queue rows
-/// only need title, thumbnail (`ImageTags['Primary']`), season/episode
-/// index, watched state, and the air date that drives the watch order.
-/// Title + indices come back without any `Fields` request; we ask for
-/// `UserData` (watched indicator) and `PremiereDate` (air-date sort, so
-/// Specials interleave — see [compareEpisodesByWatchOrder]). Drops
-/// `Overview` etc. so even a thousand-episode shounen show fits in one
-/// response.
-const _queueFields = 'UserData,PremiereDate';
+/// What Jellyfin puts on every list row by itself and Emby (4.10.3 and
+/// 4.11.0.27) only sends when asked: the year and the ratings a catalog sorts,
+/// filters and groups on, and the last-played date that orders Continue
+/// Watching. Without that date the play count says 0 as well.
+const _embyListFields =
+    'ProductionYear,OfficialRating,CommunityRating,CriticRating,UserDataLastPlayedDate,UserDataPlayCount';
+
+/// The `Fields` value of every media list. A list that names its own fields
+/// goes through [_listFields], or Emby leaves the row half empty.
+mixin _JellyfinListFields {
+  JellyfinConnection get connection;
+
+  String _listFields(String fields) => connection.isEmby ? '$fields,$_embyListFields' : fields;
+
+  /// Slim field set for grid/list browsing — what the card UI actually
+  /// renders (title, year, watched badge, episode count for series).
+  ///
+  /// The real Jellyfin web client + Findroid skip explicit `Fields` for
+  /// list calls; we ask for the minimum extras needed to drive the
+  /// MediaItem mapper:
+  ///  - `RecursiveItemCount`/`ChildCount` for series leaf count
+  ///  - `UserData` is included in defaults but pinned for safety
+  ///  - `PremiereDate` for sort-by-release-date and episode metadata
+  ///  - `OriginalTitle`/`SortName` for sort + alphabetised display
+  ///  - `Overview` so list rows can show their description
+  ///  - `DateCreated`, which the server leaves out unless asked: without it a
+  ///    catalog sorted on date added cannot place a Jellyfin title against a Plex
+  ///    one, and has no date to show under the poster
+  ///
+  /// Heavier fields (`MediaSources`, `People`, `Genres`, `Tags`, `Studios`,
+  /// `Taglines`, `Chapters`) stay in [_detailFields] — together
+  /// they added seconds to large-library pages on small home servers.
+  ///
+  /// `ProviderIds` is the exception among the identity fields: it is a small map
+  /// (three short strings) and it lets unified grouping recognise the same title
+  /// on another server without one detail request per title.
+  String get _browseFields => _listFields(
+    'RecursiveItemCount,ChildCount,UserData,PremiereDate,DateCreated,OriginalTitle,SortName,Overview,ProviderIds',
+  );
+
+  /// Existing episode-row requests can show Plex-style quality labels when the
+  /// response includes `MediaSources`. Keep this off broad library/search/latest
+  /// queries because it is the heaviest item field Jellyfin returns.
+  String get _episodeRowFields => '$_browseFields,MediaSources';
+
+  /// Candidate pool and Similar: genres and studio, so a Jellyfin candidate can
+  /// fill a genre row and be scored on taste. `People` stays out for cost; person
+  /// rows on a Jellyfin-only profile are deferred (recommendations register).
+  String get _poolFields => '$_browseFields,Genres,Studios';
+
+  /// Watch-history import: the taste features (genres, cast, director, studio)
+  /// come along on the page, so a film costs no separate item lookup. Only the
+  /// background history sync asks for these, never a visible list.
+  String get _historyFields => '$_browseFields,Genres,People,Studios';
+
+  /// Folder-tree field set for MEDIA children. The tree renders
+  /// title/thumb/watch state plus default dto fields (year, runtime, ratings);
+  /// it deliberately skips `RecursiveItemCount`/`ChildCount` — per-item COUNT
+  /// queries the server runs for every folder/series row, which made large
+  /// folder listings very slow — and `Overview`, which the tree never shows.
+  /// Jellyfin web's folder view requests none of them either. The unwatched
+  /// badge survives via `UserData.UnplayedItemCount`
+  /// ([MediaItem.unwatchedCount] fallback).
+  String get _folderBrowseFields => _listFields('UserData,PremiereDate,OriginalTitle,SortName');
+
+  /// Even slimmer set used by [fetchClientSideEpisodeQueue]. Queue rows
+  /// only need title, thumbnail (`ImageTags['Primary']`), season/episode
+  /// index, watched state, and the air date that drives the watch order.
+  /// Title + indices come back without any `Fields` request; we ask for
+  /// `UserData` (watched indicator) and `PremiereDate` (air-date sort, so
+  /// Specials interleave — see [compareEpisodesByWatchOrder]). Drops
+  /// `Overview` etc. so even a thousand-episode shounen show fits in one
+  /// response.
+  String get _queueFields => _listFields('UserData,PremiereDate');
+}
 
 /// Page size for [fetchClientSideEpisodeQueue]. Keeps each server response
 /// bounded while still returning the full series queue.
@@ -109,6 +139,13 @@ const _continueWatchingSeriesLookback = 200;
 /// Series with a new episode but no play inside that window get one lookup of
 /// their own, at most this many per refresh.
 const _freshSeriesLastPlayedLookups = 6;
+
+typedef _FetchRows =
+    Future<List<Map<String, dynamic>>> Function(
+      String path,
+      Map<String, dynamic> queryParameters, {
+      _HubRetryPolicy? retry,
+    });
 
 const _childrenPageSize = 500;
 const _pagedListPageSize = 200;
@@ -156,10 +193,9 @@ const _detailFields =
     // any extra round-trip.
     'ProviderIds';
 
-mixin _JellyfinBrowseMethods on MediaServerCacheMixin {
+mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
   void assertCanManageServerMetadata();
 
-  JellyfinConnection get connection;
   FailoverHttpClient get _http;
   MediaItem? _mapItem(Map<String, dynamic> json);
   List<MediaItem> _mapItems(Iterable<Map<String, dynamic>> items);
@@ -235,27 +271,23 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin {
   @override
   Future<void> setFavorite(MediaItem item, bool isFavorite) => setItemFavorite(item.id, isFavorite);
 
-  @override
-  Future<MediaItem?> findByIdentity(MediaIdentity identity) async {
-    return identity.pickMatch(await _identitySearchCandidates(identity));
-  }
-
-  /// Real multi-match override for hoofdstuk 12.8 of
-  /// docs/tvos-unified-experience.md. Same search as [findByIdentity]; only
-  /// which results survive differs: every external-id match counts here,
-  /// where [findByIdentity] declines on more than one.
+  /// Every external-id match counts: a server can hold more than one copy of a
+  /// title (hoofdstuk 12.8 of docs/tvos-unified-experience.md).
   @override
   Future<List<MediaItem>> findAllByIdentity(MediaIdentity identity) async {
     return identity.pickAllMatches(await _identitySearchCandidates(identity));
   }
 
-  /// The search shared by [findByIdentity] and [findAllByIdentity], run
-  /// before either applies its own single- vs multi-match picking. Jellyfin
-  /// has no server-side lookup by external id — the official SDK's `/Items`
-  /// parameter list has `hasImdbId`/`hasTmdbId` as booleans and no value
-  /// matcher — so the only route is: search on the title, ask for
-  /// `ProviderIds`, and confirm on the client.
-  Future<List<({MediaItem item, ExternalIds ids})>> _identitySearchCandidates(MediaIdentity identity) async {
+  /// The search behind [findAllByIdentity] and [findAllByIdentityInLibrary],
+  /// before either picks its matches. Jellyfin has no server-side lookup by
+  /// external id — the official SDK's `/Items` parameter list has
+  /// `hasImdbId`/`hasTmdbId` as booleans and no value matcher — so the only
+  /// route is: search on the title, ask for `ProviderIds`, and confirm on the
+  /// client.
+  Future<List<({MediaItem item, ExternalIds ids})>> _identitySearchCandidates(
+    MediaIdentity identity, {
+    String? libraryId,
+  }) async {
     final title = identity.title;
     if (!identity.isSearchable || title == null || title.isEmpty) return const [];
 
@@ -264,6 +296,7 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin {
       queryParameters: {
         'userId': connection.userId,
         'SearchTerm': title,
+        'ParentId': ?libraryId,
         'Recursive': 'true',
         'Limit': '20',
         'IncludeItemTypes': _includeTypesForIdentity(identity.kind),
@@ -272,6 +305,8 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin {
       },
     );
     throwIfHttpError(response);
+    // Not a list, a proxy's sign-in say, is not "the title is not here".
+    if (!_isItemsAnswer(response.data)) throw StateError('No answer to the search for a title');
 
     final candidates = <({MediaItem item, ExternalIds ids})>[];
     for (final raw in _itemsArray(response.data)) {
@@ -295,9 +330,21 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin {
   };
 
   @override
-  Future<LibraryPage<MediaItem>> fetchFavorites({MediaKind? kind, int offset = 0, int limit = 100}) async {
-    // No ParentId: a favorite belongs to the user, not to one library.
-    final translator = JellyfinLibraryQueryTranslator(userId: connection.userId, fields: _browseFields);
+  Future<LibraryPage<MediaItem>> fetchFavorites({MediaKind? kind, int offset = 0, int limit = 100}) =>
+      _favoritesPage(kind: kind, offset: offset, limit: limit);
+
+  /// Without [libraryId]: a favorite belongs to the user, not to one library.
+  Future<LibraryPage<MediaItem>> _favoritesPage({
+    MediaKind? kind,
+    required int offset,
+    required int limit,
+    String? libraryId,
+  }) async {
+    final translator = JellyfinLibraryQueryTranslator(
+      userId: connection.userId,
+      parentId: libraryId,
+      fields: _browseFields,
+    );
     final params = translator.toQueryParameters(
       LibraryQuery(kind: kind, offset: offset, limit: limit, favoritesOnly: true),
     );
@@ -559,13 +606,7 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin {
     // visible to callers' hidden-library checks rather than being overwritten.
     if ((libraryKind == MediaKind.movie || libraryKind == MediaKind.show) && effective.kind == libraryKind) {
       return LibraryPage<MediaItem>(
-        items: [
-          for (final item in page.items)
-            if (item.raw?['ParentLibraryId'] case final String topId when topId.isNotEmpty)
-              item
-            else
-              item.copyWith(libraryId: libraryId),
-        ],
+        items: _inLibrary(page.items, libraryId),
         totalCount: page.totalCount,
         offset: page.offset,
       );
@@ -671,7 +712,8 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin {
     final endpoint = '/Users/${_segment(connection.userId)}/Items/${_segment(id)}';
     // Contract:
     //   - 200 with parseable Map → MediaItem
-    //   - 200 with non-Map body (HTML/text proxy page, empty) → null
+    //   - 200 with non-Map body (HTML/text proxy page, empty) → null, and
+    //     without cache fallback (a fresh read) → throw
     //   - 404 → null (item doesn't exist server-side)
     //   - 401/403/5xx → throw [MediaServerHttpException] so the UI can
     //     surface "auth required" / "server unavailable". Falling back to
@@ -689,13 +731,19 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin {
       final response = await _http.get(endpoint, queryParameters: {'Fields': _detailFields});
       throwIfHttpError(response);
       final data = response.data;
-      if (data is! Map<String, dynamic>) return null;
+      // For a fresh read a page without the item, a proxy's sign-in say, is no
+      // answer: null would read as "no position".
+      final item = data is Map<String, dynamic> ? _mapItem(data) : null;
+      if (item == null) {
+        if (!allowCacheFallback) throw StateError('No item in the answer about $id');
+        return null;
+      }
       try {
-        await cache.put(ServerId(cacheServerId), endpoint, data);
+        await cache.put(ServerId(cacheServerId), endpoint, data as Map<String, dynamic>);
       } catch (e, st) {
         appLogger.w('JellyfinClient.fetchItem cache write failed', error: e, stackTrace: st);
       }
-      return _mapItem(data);
+      return item;
     } on MediaServerHttpException catch (e) {
       if (e.statusCode == 404) return null;
       rethrow;
@@ -711,6 +759,19 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin {
       }
       rethrow;
     }
+  }
+
+  /// The first stored list under [keys] with anything in it, else an empty one
+  /// that was stored, else null.
+  Future<List<MediaItem>?> _storedList(List<String> keys) async {
+    List<MediaItem>? found;
+    for (final key in keys) {
+      final row = await cache.get(ServerId(cacheServerId), key);
+      if (row == null) continue;
+      found = _mapItems(_itemsArray(row));
+      if (found.isNotEmpty) return found;
+    }
+    return found;
   }
 
   @override
@@ -730,16 +791,7 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin {
     final childrenKey = '/Items?ParentId=$parentId&userId=${connection.userId}';
 
     if (isOfflineMode) {
-      final cachedSeasons = await cache.get(ServerId(cacheServerId), seasonsKey);
-      if (cachedSeasons != null) {
-        final items = _itemsArray(cachedSeasons);
-        if (items.isNotEmpty) return _mapItems(items);
-      }
-      final cachedChildren = await cache.get(ServerId(cacheServerId), childrenKey);
-      if (cachedChildren != null) {
-        return _mapItems(_itemsArray(cachedChildren));
-      }
-      return const [];
+      return await _storedList([seasonsKey, childrenKey]) ?? const [];
     }
 
     // For a series, the direct children are SEASONS (not the recursive
@@ -783,6 +835,9 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin {
       );
       throwIfHttpError(response);
       final data = response.data;
+      if (!_isItemsAnswer(data)) {
+        return await _storedList([seasonsKey, childrenKey]) ?? (throw const _NoListAnswer());
+      }
       final page = _itemsArray(data);
       allRaw.addAll(page);
       if (data is Map<String, dynamic>) {
@@ -979,6 +1034,7 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin {
       );
       throwIfHttpError(response);
       final data = response.data;
+      if (!_isItemsAnswer(data)) throw const _NoListAnswer();
       final page = _itemsArray(data);
       out.addAll(page);
       if (data is Map<String, dynamic>) {
@@ -1000,8 +1056,7 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin {
   }) async {
     final cacheKey = '/Items?ParentId=$parentId&Recursive=false&userId=${connection.userId}';
     if (isOfflineMode) {
-      final cached = await cache.get(ServerId(cacheServerId), cacheKey);
-      return cached == null ? const [] : _mapItems(_itemsArray(cached));
+      return await _storedList([cacheKey]) ?? const [];
     }
 
     // Two parallel queries split by type: attaching UserData to a folder dto
@@ -1032,7 +1087,14 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin {
             },
     );
 
-    final results = await Future.wait([foldersFuture, mediaFuture]);
+    final List<List<Map<String, dynamic>>> results;
+    try {
+      results = await Future.wait([foldersFuture, mediaFuture]);
+    } on _NoListAnswer {
+      final stored = await _storedList([cacheKey]);
+      if (stored == null) rethrow;
+      return stored;
+    }
     final allRaw = <Map<String, dynamic>>[...results[0], ...results[1]];
 
     allRaw.sort((a, b) {
@@ -1185,12 +1247,15 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin {
   }
 
   @override
-  Future<List<MediaItem>> searchItems(String query, {int limit = 100}) async {
+  Future<List<MediaItem>> searchItems(String query, {int limit = 100}) => _search(query, limit: limit);
+
+  Future<List<MediaItem>> _search(String query, {required int limit, String? libraryId}) async {
     final response = await _http.get(
       '/Items',
       queryParameters: {
         'userId': connection.userId,
         'SearchTerm': query,
+        'ParentId': ?libraryId,
         'Recursive': 'true',
         'Limit': limit.toString(),
         'IncludeItemTypes': 'Movie,Series,Episode',
@@ -1269,6 +1334,65 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin {
     int? start,
     int? size,
     AbortController? abort,
+  }) => _personMediaPage(personId, start: start, size: size, abort: abort);
+
+  // The lists below are asked with `ParentId` alone, which Jellyfin and Emby
+  // both answer exactly; not every server combines it with `Ids`.
+
+  /// No NextUp for films, and no look at when a series was last watched: the
+  /// list of the whole server has these rows and that date.
+  Future<List<MediaItem>> fetchContinueWatchingInLibrary(MediaLibrary library) async {
+    final rows = await Future.wait([
+      _resumeRows(libraryId: library.id),
+      if (library.kind != MediaKind.movie) _nextUpRows(_fetchItemsArray, libraryId: library.id),
+    ]);
+    return _inLibrary(_mapItems(rows.expand((row) => row).toList()), library.id);
+  }
+
+  Future<List<MediaItem>> fetchFavoritesInLibrary(MediaLibrary library) async {
+    const size = 200;
+    final items = <MediaItem>[];
+    LibraryPage<MediaItem> page;
+    do {
+      page = await _favoritesPage(offset: items.length, limit: size, libraryId: library.id);
+      items.addAll(page.items);
+    } while (page.items.isNotEmpty && items.length < page.totalCount);
+    return _inLibrary(items, library.id);
+  }
+
+  Future<List<MediaItem>> searchItemsInLibrary(MediaLibrary library, String query, {int limit = 100}) async =>
+      _inLibrary(await _search(query, limit: limit, libraryId: library.id), library.id);
+
+  Future<List<MediaItem>> findAllByIdentityInLibrary(MediaLibrary library, MediaIdentity identity) async =>
+      _inLibrary(identity.pickAllMatches(await _identitySearchCandidates(identity, libraryId: library.id)), library.id);
+
+  Future<LibraryPage<MediaItem>> fetchPersonMediaPageInLibrary(
+    String libraryId,
+    String personId, {
+    int? start,
+    int? size,
+    AbortController? abort,
+  }) async {
+    final page = await _personMediaPage(personId, libraryId: libraryId, start: start, size: size, abort: abort);
+    return page.copyWith(items: _inLibrary(page.items, libraryId));
+  }
+
+  /// Titles asked of [libraryId] are in it, whatever folder their own row
+  /// names. Only a row that names its library itself keeps that.
+  List<MediaItem> _inLibrary(List<MediaItem> items, String libraryId) => [
+    for (final item in items)
+      if (item.raw?['ParentLibraryId'] case final String topId when topId.isNotEmpty)
+        item
+      else
+        item.copyWith(libraryId: libraryId),
+  ];
+
+  Future<LibraryPage<MediaItem>> _personMediaPage(
+    String personId, {
+    String? libraryId,
+    int? start,
+    int? size,
+    AbortController? abort,
   }) async {
     final offset = start ?? 0;
     final pageSize = size ?? _pagedListPageSize;
@@ -1277,6 +1401,7 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin {
       queryParameters: {
         'userId': connection.userId,
         'PersonIds': personId,
+        'ParentId': ?libraryId,
         'IncludeItemTypes': 'Movie,Series',
         'Recursive': 'true',
         'StartIndex': offset.toString(),
@@ -1315,41 +1440,65 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin {
     return _mapItems(_itemsArray(data));
   }
 
+  /// One request with nothing to load per series, so [hiddenLibraryKeys] is
+  /// left to the caller's filter. Only the size changes: with hidden libraries
+  /// it asks for at least fifty, so hidden series do not leave the row short.
+  @override
+  Future<List<MediaItem>> fetchRecentlyAddedShows({int limit = 50, Set<String>? hiddenLibraryKeys}) =>
+      _seriesByLastContent(limit: (hiddenLibraryKeys?.isNotEmpty ?? false) && limit < 50 ? 50 : limit);
+
   /// Series ordered on `DateLastContentAdded`: the series that most recently
   /// got a new season or episode first, one item per series. The mapper puts
   /// `DateLastMediaAdded` on `lastContentAddedAt`, which the cross-server row
   /// sorts on. Emby's `/Items` takes no user parameter, so Emby gets
   /// `/Users/{id}/Items`, as `listPlayedItemsOf` does.
   ///
-  /// One request with nothing to load per series, so [hiddenLibraryKeys] is
-  /// left to the caller's filter. Only the size changes: with hidden libraries
-  /// it asks for at least fifty, so hidden series do not leave the row short.
-  @override
-  Future<List<MediaItem>> fetchRecentlyAddedShows({int limit = 50, Set<String>? hiddenLibraryKeys}) async {
-    try {
-      final response = await _http.get(
-        connection.isEmby ? '/Users/${_segment(connection.userId)}/Items' : '/Items',
-        queryParameters: {
-          if (!connection.isEmby) 'userId': connection.userId,
-          'IncludeItemTypes': 'Series',
-          'Recursive': 'true',
-          'SortBy': 'DateLastContentAdded',
-          'SortOrder': 'Descending',
-          'Limit': ((hiddenLibraryKeys?.isNotEmpty ?? false) && limit < 50 ? 50 : limit).toString(),
-          'Fields': '$_browseFields,DateLastMediaAdded',
-          ...jellyfinImageQueryParameters,
-        },
-      );
-      throwIfHttpError(response);
-      return _mapItems(_itemsArray(response.data));
-    } catch (e, st) {
-      appLogger.w(
-        'Jellyfin: recently added shows fetch from ${connection.serverMachineId} failed (treating as empty)',
-        error: e,
-        stackTrace: st,
-      );
-      return const [];
+  /// Not `/Items/Latest`: that leaves out a series the user has watched, and
+  /// Jellyfin 10.11 calls a series watched after one episode.
+  ///
+  /// Throws when the server gave no list.
+  Future<List<MediaItem>> _seriesByLastContent({required int limit, String? libraryId}) async {
+    final response = await _http.get(
+      connection.isEmby ? '/Users/${_segment(connection.userId)}/Items' : '/Items',
+      queryParameters: {
+        if (!connection.isEmby) 'userId': connection.userId,
+        'ParentId': ?libraryId,
+        'IncludeItemTypes': 'Series',
+        'Recursive': 'true',
+        'SortBy': 'DateLastContentAdded',
+        'SortOrder': 'Descending',
+        'Limit': limit.toString(),
+        'Fields': '$_browseFields,DateLastMediaAdded',
+        ...jellyfinImageQueryParameters,
+      },
+    );
+    throwIfHttpError(response);
+    if (!_isItemsAnswer(response.data)) throw const _NoListAnswer();
+    return _mapItems(_itemsArray(response.data));
+  }
+
+  /// Films by `/Items/Latest`, with `GroupItems` off: Emby (4.10.3) only gives
+  /// films by themselves when nothing is grouped. Series by
+  /// [_seriesByLastContent], as the row over all libraries.
+  Future<List<MediaItem>> fetchNewestInLibrary(String libraryId, {required MediaKind kind, required int limit}) async {
+    if (kind == MediaKind.show) {
+      return _inLibrary(await _seriesByLastContent(limit: limit, libraryId: libraryId), libraryId);
     }
+    final response = await _http.get(
+      '/Users/${_segment(connection.userId)}/Items/Latest',
+      queryParameters: {
+        'ParentId': libraryId,
+        'Limit': limit.toString(),
+        'Fields': _poolFields,
+        'IncludeItemTypes': 'Movie',
+        'GroupItems': 'false',
+        ...jellyfinImageQueryParameters,
+      },
+    );
+    throwIfHttpError(response);
+    if (!_isItemsAnswer(response.data)) throw const _NoListAnswer();
+    final items = _mapItems(_itemsArray(response.data)).where((item) => item.kind == kind).toList();
+    return _inLibrary(items, libraryId);
   }
 
   /// Complete, uncached current-user resume evidence for spoiler context.
@@ -1360,22 +1509,6 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin {
     required void Function() checkCurrent,
   }) async {
     if (isOfflineMode || connection.isEmby || visibleLibraries.length > 12) return null;
-    checkCurrent();
-    final response = await _http.get(
-      connection.resumeItemsPath,
-      queryParameters: {
-        'userId': connection.userId,
-        'StartIndex': '0',
-        'Limit': '101',
-        'EnableUserData': 'true',
-        'EnableTotalRecordCount': 'true',
-        'ExcludeActiveSessions': 'false',
-        'MediaTypes': 'Video',
-        'Fields': 'UserData',
-      },
-    );
-    checkCurrent();
-    throwIfHttpError(response);
     List<Map<String, dynamic>>? complete(Object? data) {
       if (data is! Map<String, dynamic> || data['Items'] is! List || data['TotalRecordCount'] is! int) return null;
       final raw = data['Items'] as List, total = data['TotalRecordCount'] as int;
@@ -1415,96 +1548,50 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin {
       });
     }
 
-    final raw = complete(response.data);
-    if (raw == null) return null;
     final positions = <String, MediaItem>{};
-    for (final dto in raw) {
-      final item = position(dto);
-      if (item == null) return null;
-      // Zero-progress NextUp-like records confer no boundary.
-      if ((dto['UserData']['PlaybackPositionTicks'] as int) == 0) continue;
-      if (item.viewOffsetMs == null ||
-          item.viewOffsetMs! <= 0 ||
-          item.durationMs == null ||
-          item.durationMs! <= item.viewOffsetMs!) {
-        return null;
-      }
-      positions[item.id] = item;
-    }
-    if (positions.isEmpty) return const [];
-    final scoped = <String, MediaItem>{};
     for (final library in visibleLibraries) {
       checkCurrent();
       if (library.serverId != serverId.value || library.id.isEmpty) return null;
-      final exact = await _http.get(
-        '/Items',
+      final response = await _http.get(
+        connection.resumeItemsPath,
         queryParameters: {
           'userId': connection.userId,
           'ParentId': library.id,
           'Recursive': 'true',
-          'Ids': positions.keys.join(','),
           'StartIndex': '0',
           'Limit': '101',
           'EnableUserData': 'true',
           'EnableTotalRecordCount': 'true',
+          'ExcludeActiveSessions': 'false',
+          'MediaTypes': 'Video',
           'Fields': 'UserData',
         },
       );
       checkCurrent();
-      throwIfHttpError(exact);
-      final rows = complete(exact.data);
+      throwIfHttpError(response);
+      final rows = complete(response.data);
       if (rows == null) return null;
       for (final dto in rows) {
         final item = position(dto);
-        if (item == null) return null;
-        final expected = positions[item.id];
-        if (expected == null || scoped.containsKey(item.id)) return null;
-        final top = dto['ParentLibraryId'];
-        final resumeTop = raw.firstWhere((row) => row['Id'] == item.id)['ParentLibraryId'];
-        if ((dto.containsKey('ParentLibraryId') && (top is! String || top != library.id)) ||
-            (raw.firstWhere((row) => row['Id'] == item.id).containsKey('ParentLibraryId') &&
-                (resumeTop is! String || resumeTop != library.id))) {
+        if (item == null || (dto.containsKey('ParentLibraryId') && dto['ParentLibraryId'] != library.id)) return null;
+        // Zero-progress NextUp-like records confer no boundary.
+        if ((dto['UserData']['PlaybackPositionTicks'] as int) == 0) continue;
+        if (item.viewOffsetMs == null ||
+            item.viewOffsetMs! <= 0 ||
+            item.durationMs == null ||
+            item.durationMs! <= item.viewOffsetMs!) {
           return null;
         }
-        if (item.kind != expected.kind ||
-            item.parentId != expected.parentId ||
-            item.grandparentId != expected.grandparentId ||
-            item.parentIndex != expected.parentIndex ||
-            item.index != expected.index ||
-            item.durationMs != expected.durationMs ||
-            item.viewOffsetMs != expected.viewOffsetMs) {
-          return null;
-        }
-        scoped[item.id] = item.copyWith(libraryId: library.id, raw: null);
+        // One title can be in two libraries that share a folder.
+        positions.putIfAbsent(item.id, () => item.copyWith(libraryId: library.id, raw: null));
       }
     }
-    checkCurrent();
-    return scoped.values.toList();
+    return positions.values.toList();
   }
 
   @override
   Future<List<MediaItem>> fetchContinueWatching({int? count = 20}) async {
-    final results = await Future.wait([
-      _fetchItemsArray(connection.resumeItemsPath, {
-        'userId': connection.userId,
-        'Limit': ?count?.toString(),
-        'Fields': _browseFields,
-        'MediaTypes': 'Video',
-        'Recursive': 'true',
-        'EnableTotalRecordCount': 'false',
-        ...jellyfinImageQueryParameters,
-      }, retry: _continueWatchingRetry),
-      _safeFetchItemsArray('/Shows/NextUp', {
-        'userId': connection.userId,
-        'Limit': ?count?.toString(),
-        // DateCreated: when the episode reached the server, the other half of
-        // "new since the series was last watched" (continueWatchingFreshness).
-        'Fields': '$_browseFields,DateCreated',
-        'EnableResumable': 'false',
-        'EnableTotalRecordCount': 'false',
-        ...jellyfinImageQueryParameters,
-      }, retry: _continueWatchingRetry),
-    ]);
+    final results = await Future.wait([_resumeRows(count: count), _nextUpRows(_safeFetchItemsArray, count: count)]);
 
     return mergeContinueWatchingAndNextUp(
       resume: _mapItems(results.first),
@@ -1512,6 +1599,35 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin {
       limit: count,
     );
   }
+
+  Future<List<Map<String, dynamic>>> _resumeRows({int? count, String? libraryId}) =>
+      _fetchItemsArray(connection.resumeItemsPath, {
+        'userId': connection.userId,
+        'ParentId': ?libraryId,
+        'Limit': ?count?.toString(),
+        'Fields': _browseFields,
+        'MediaTypes': 'Video',
+        'Recursive': 'true',
+        'EnableTotalRecordCount': 'false',
+        ...jellyfinImageQueryParameters,
+      }, retry: _continueWatchingRetry);
+
+  /// [fetch] decides whether a failure throws or leaves the row empty.
+  Future<List<Map<String, dynamic>>> _nextUpRows(_FetchRows fetch, {int? count, String? libraryId}) =>
+      fetch('/Shows/NextUp', {
+        'userId': connection.userId,
+        'ParentId': ?libraryId,
+        'Limit': ?count?.toString(),
+        // DateCreated: when the episode reached the server, the other half of
+        // "new since the series was last watched" (continueWatchingFreshness).
+        'Fields': '$_browseFields,DateCreated',
+        'EnableResumable': 'false',
+        // To someone who has not watched one episode yet, Jellyfin 10.10 gives
+        // the first episode of every series. 10.11 and Emby never do.
+        'DisableFirstEpisode': 'true',
+        'EnableTotalRecordCount': 'false',
+        ...jellyfinImageQueryParameters,
+      }, retry: _continueWatchingRetry);
 
   @override
   Future<List<MediaHub>> fetchGlobalHubs({int limit = defaultHubPreviewLimit, bool includePlaybackHubs = true}) async {

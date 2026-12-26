@@ -109,7 +109,8 @@ void main() {
     ('macOS', TargetPlatform.macOS, const Size(4800, 7200), 6, false),
     ('Windows', TargetPlatform.windows, const Size(4800, 7200), 6, false),
     ('Linux', TargetPlatform.linux, const Size(4800, 7200), 6, false),
-    ('Android-telefoon', TargetPlatform.android, const Size(4800, 7200), 6, false),
+    // 599 wide: Android calls a device a tablet from 600.
+    ('Android-telefoon', TargetPlatform.android, const Size(3594, 7200), 6, false),
     ('Android TV', TargetPlatform.android, const Size(1920, 1080), 1, true),
   ]) {
     testWidgets('tile afwezig op $name', (tester) async {
@@ -123,6 +124,9 @@ void main() {
       await _pumpAppearance(tester, platform: platform);
 
       expect(find.byType(AppearanceSettingsScreen), findsOneWidget);
+      if (platform == TargetPlatform.android && !androidTV) {
+        expect(PlatformDetector.isPhone(tester.element(find.byType(AppearanceSettingsScreen))), isTrue);
+      }
       expect(
         find.byWidgetPredicate((widget) => widget is SettingSwitchTile && widget.pref == SettingsService.liquidGlass),
         findsNothing,

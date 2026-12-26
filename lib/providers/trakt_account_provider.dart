@@ -169,21 +169,28 @@ class TraktAccountProvider extends ChangeNotifier with DisposableChangeNotifierM
     }
   }
 
-  /// Revoke the access token and clear local state.
-  Future<void> disconnect() async {
+  /// Removes the link here first, then revokes the token at Trakt: Trakt can
+  /// take seconds to answer, and a restart or a profile switch in between may
+  /// not bring the link back. False when Trakt did not confirm the revoke.
+  Future<bool> disconnect() async {
     final userUuid = _activeUserUuid;
     final generation = ++_bindingGeneration;
     final session = _session;
     _setSessionAndRebind(userUuid, generation, null);
-    if (session != null) {
-      final client = TraktClient(session, onSessionInvalidated: () {});
-      try {
-        await client.revoke();
-      } finally {
-        client.dispose();
+    var revoked = true;
+    try {
+      await _store.clear(userUuid);
+    } finally {
+      if (session != null) {
+        final client = TraktClient(session, onSessionInvalidated: () {});
+        try {
+          revoked = await client.revoke();
+        } finally {
+          client.dispose();
+        }
       }
     }
-    await _store.clear(userUuid);
+    return revoked;
   }
 
   void _bindCurrentSession(TrackerSession? session) {
@@ -204,7 +211,11 @@ class TraktAccountProvider extends ChangeNotifier with DisposableChangeNotifierM
     _session = session;
 
     void handleInvalidated() => _handleSessionInvalidated(userUuid, generation);
-    void handleUpdated(TrackerSession next) => unawaited(_handleSessionUpdated(userUuid, generation, next));
+    var replaces = session?.refreshToken;
+    void handleUpdated(TrackerSession next) {
+      unawaited(_handleSessionUpdated(userUuid, generation, next, replaces: replaces));
+      replaces = next.refreshToken;
+    }
 
     TraktScrobbleService.instance.rebindToProfile(
       session,
@@ -225,16 +236,35 @@ class TraktAccountProvider extends ChangeNotifier with DisposableChangeNotifierM
   }
 
   /// Trakt rotates the refresh token, so the old one is dead the moment the
-  /// new pair is issued: the pair is written before anything else uses it.
-  Future<void> _handleSessionUpdated(String userUuid, int generation, TrackerSession session) async {
-    if (!_isCurrentBinding(userUuid, generation)) return;
-    if (!_isKidsProfile) _session = session;
+  /// new pair is issued. Both clients get the pair at once, or the other one
+  /// would offer the spent token, and then it is written.
+  ///
+  /// A pair that arrives after a profile switch still belongs to [userUuid]:
+  /// it takes the place of [replaces] in the store, and of nothing else, so it
+  /// never undoes a disconnect or a new link.
+  Future<void> _handleSessionUpdated(
+    String userUuid,
+    int generation,
+    TrackerSession session, {
+    String? replaces,
+  }) async {
+    final current = _isCurrentBinding(userUuid, generation);
+    if (current) _adopt(session);
     try {
-      await _store.save(userUuid, session);
+      if (current) {
+        await _store.save(userUuid, session);
+      } else if (replaces != null && await _store.replace(userUuid, refreshToken: replaces, session: session)) {
+        // The user may be back on this profile already, with the old pair.
+        final owner = _boundOwner;
+        if (owner?._activeUserUuid == userUuid && owner?._session?.refreshToken == replaces) owner!._adopt(session);
+      }
     } catch (e) {
       appLogger.w('Trakt: saving the refreshed session failed', error: e);
     }
-    if (!_isCurrentBinding(userUuid, generation)) return;
+  }
+
+  void _adopt(TrackerSession session) {
+    if (!_isKidsProfile) _session = session;
     TraktScrobbleService.instance.updateSession(session);
     TraktSyncService.instance.updateSession(session);
     safeNotifyListeners();
@@ -256,8 +286,13 @@ class TraktAccountProvider extends ChangeNotifier with DisposableChangeNotifierM
   int get debugBindingGenerationForTesting => _bindingGeneration;
 
   @visibleForTesting
-  Future<void> debugHandleSessionUpdatedForTesting(String userUuid, int generation, TrackerSession session) {
-    return _handleSessionUpdated(userUuid, generation, session);
+  Future<void> debugHandleSessionUpdatedForTesting(
+    String userUuid,
+    int generation,
+    TrackerSession session, {
+    String? replaces,
+  }) {
+    return _handleSessionUpdated(userUuid, generation, session, replaces: replaces);
   }
 
   @visibleForTesting

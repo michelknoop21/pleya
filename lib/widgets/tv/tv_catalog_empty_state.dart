@@ -24,6 +24,7 @@ class TvCatalogEmptyState extends StatelessWidget {
     this.onAction,
     this.onActionFocusNode,
     this.onActionNavigateLeft,
+    this.onActionNavigateUp,
   });
 
   /// Drawn above the title when the state has one.
@@ -57,6 +58,9 @@ class TvCatalogEmptyState extends StatelessWidget {
   /// Without this, the state that most needs the filter controls — "nothing
   /// matches these filters" — is the one state that cannot reach them.
   final VoidCallback? onActionNavigateLeft;
+
+  /// Where UP on the action goes, for a screen whose top bar stays in view.
+  final VoidCallback? onActionNavigateUp;
 
   /// The glyph's size, in the same scaled units as the rest of hoofdstuk 8:
   /// mockup 34 D's 88 reference pixels through DEC-028's render scale.
@@ -108,6 +112,7 @@ class TvCatalogEmptyState extends StatelessWidget {
                 autofocus: true,
                 focusNode: onActionFocusNode,
                 onNavigateLeft: onActionNavigateLeft,
+                onNavigateUp: onActionNavigateUp,
               ),
             ],
           ],

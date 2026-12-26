@@ -16,7 +16,9 @@ import 'package:pleya/connection/connection_registry.dart';
 import 'package:pleya/database/app_database.dart';
 import 'package:pleya/i18n/strings.g.dart';
 import 'package:pleya/media/media_backend.dart';
+import 'package:pleya/media/ids.dart';
 import 'package:pleya/media/media_item.dart';
+import 'package:pleya/media/media_server_client.dart';
 import 'package:pleya/media/watchlist_entry.dart';
 import 'package:pleya/media/watchlist_scope.dart';
 import 'package:pleya/media/watchlist_source.dart';
@@ -88,9 +90,21 @@ class TvMainScreenHarness {
   }
 }
 
-Future<TvMainScreenHarness> pumpTvMainScreen(WidgetTester tester) async {
+Future<TvMainScreenHarness> pumpTvMainScreen(
+  WidgetTester tester, {
+  Size size = const Size(1920, 1080),
+  MultiServerManager? serverManager,
+  TransitionBuilder? builder,
+  List<Profile> otherProfiles = const [],
+  // Chosen before this screen is there, as on a start without servers.
+  Profile? chosenAtStart,
+  // What the profiles are bound to; without it nobody has a server.
+  List<Connection> connected = const [],
+  List<ProfileConnection> profileLinks = const [],
+  DownloadManagerService Function(AppDatabase db)? downloadService,
+}) async {
   tester.view.devicePixelRatio = 1.0;
-  tester.view.physicalSize = const Size(1920, 1080);
+  tester.view.physicalSize = size;
   addTearDown(() {
     tester.view.resetDevicePixelRatio();
     tester.view.resetPhysicalSize();
@@ -104,11 +118,13 @@ Future<TvMainScreenHarness> pumpTvMainScreen(WidgetTester tester) async {
     PlexApiCache.initialize(db);
     JellyfinApiCache.initialize(db);
 
-    final connections = _FakeConnectionRegistry(db);
-    final profileConnections = _FakeProfileConnectionRegistry(db);
+    final connections = _FakeConnectionRegistry(db, connected);
+    final profileConnections = _FakeProfileConnectionRegistry(db, profileLinks);
     final profiles = ProfileRegistry(db);
     final owner = Profile.local(id: 'local-owner', displayName: 'Owner', createdAt: DateTime(2026, 1, 1));
-    await profiles.upsert(owner);
+    for (final profile in [owner, ...otherProfiles]) {
+      await profiles.upsert(profile);
+    }
     await storage.setActiveProfileId(owner.id);
 
     final plexHome = PlexHomeService(
@@ -124,8 +140,9 @@ Future<TvMainScreenHarness> pumpTvMainScreen(WidgetTester tester) async {
       storage: storage,
     );
     await activeProfile.initialize();
+    if (chosenAtStart != null) await activeProfile.activate(chosenAtStart);
 
-    final manager = MultiServerManager();
+    final manager = serverManager ?? MultiServerManager();
     final multiServer = FakeTvMultiServer(manager, DataAggregationService(manager));
     final offline = FakeTvOfflineMode(manager, multiServer);
     final binder = ActiveProfileBinder(
@@ -137,11 +154,13 @@ Future<TvMainScreenHarness> pumpTvMainScreen(WidgetTester tester) async {
       pinPrompt: (_, {String? errorMessage}) async => null,
       shouldDeferInitialBind: (_) async => false,
     );
-    final downloadManager = DownloadManagerService(
-      database: db,
-      storageService: DownloadStorageService.instance,
-      clientResolver: (serverId, {clientScopeId}) => null,
-    );
+    final downloadManager =
+        downloadService?.call(db) ??
+        DownloadManagerService(
+          database: db,
+          storageService: DownloadStorageService.instance,
+          clientResolver: (serverId, {clientScopeId}) => null,
+        );
     downloadManager.recoveryFuture = Future<void>.value();
     final downloads = DownloadProvider.forTesting(downloadManager: downloadManager, database: db);
     await downloads.ensureInitialized();
@@ -177,6 +196,7 @@ Future<TvMainScreenHarness> pumpTvMainScreen(WidgetTester tester) async {
           child: InputModeTracker(
             child: MaterialApp(
               theme: monoTheme(dark: true),
+              builder: builder,
               home: const ProfileSessionScreen(initialPromptHandled: true),
             ),
           ),
@@ -240,22 +260,41 @@ class FakeTvMultiServer extends MultiServerProvider {
 
   bool connected = false;
 
+  /// The servers something looked up a client for, by id.
+  final List<String> clientLookups = [];
+
   @override
   bool get hasConnectedServers => connected;
+
+  @override
+  MediaServerClient? getClientForServer(ServerId serverId) {
+    clientLookups.add(serverId);
+    return super.getClientForServer(serverId);
+  }
 }
 
 class _FakeConnectionRegistry extends ConnectionRegistry {
-  _FakeConnectionRegistry(super.db);
+  _FakeConnectionRegistry(super.db, this._connections);
+
+  final List<Connection> _connections;
 
   @override
   Stream<List<Connection>> watchConnections() => Stream.value(const []);
 
   @override
-  Future<List<Connection>> list() async => const [];
+  Future<List<Connection>> list() async => _connections;
 }
 
 class _FakeProfileConnectionRegistry extends ProfileConnectionRegistry {
-  _FakeProfileConnectionRegistry(super.db);
+  _FakeProfileConnectionRegistry(super.db, this._links);
+
+  final List<ProfileConnection> _links;
+
+  @override
+  Future<List<ProfileConnection>> listForProfile(String profileId) async => [
+    for (final link in _links)
+      if (link.profileId == profileId) link,
+  ];
 
   @override
   Stream<List<ProfileConnection>> watchAll() => Stream.value(const []);

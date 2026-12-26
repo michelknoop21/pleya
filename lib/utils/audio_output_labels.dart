@@ -3,6 +3,7 @@ import '../services/apple_audio_session_service.dart';
 import '../services/audio_output_coordinator.dart';
 import '../services/audio_output_decision.dart';
 import 'codec_utils.dart';
+import 'track_label_builder.dart';
 
 /// Human label for what the system reports it is actually rendering.
 ///
@@ -18,6 +19,17 @@ String? audioRenderingLabel(AppleRenderingMode mode) => switch (mode) {
   AppleRenderingMode.dolbyAtmos => t.videoSettings.audioOutputRendering.dolbyAtmos,
   AppleRenderingMode.notApplicable || AppleRenderingMode.unknown => null,
 };
+
+/// Appends what the system reports it is rendering ("Dolby Atmos",
+/// "Spatial Audio") to the selected track's detail line. Returns the label
+/// untouched off Apple platforms, on routes that can't report, and for every
+/// track that isn't the one playing.
+TrackLabel audioLabelWithRendering(TrackLabel label, {required bool isSelected, required AppleAudioRoute route}) {
+  if (!isSelected) return label;
+  final rendering = audioRenderingLabel(route.renderingMode);
+  if (rendering == null) return label;
+  return TrackLabel(label.primary, label.secondary == null ? rendering : '${label.secondary} · $rendering');
+}
 
 /// The output path that was asked for, as opposed to the mode the user picked:
 /// `auto` resolves to one of these before mpv sees anything.

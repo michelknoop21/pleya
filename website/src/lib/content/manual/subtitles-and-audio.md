@@ -5,13 +5,14 @@ order: 8
 group: Watching
 icon: subtitles
 summary: Picking tracks, styling subtitles, re-timing them, and Atmos on Apple devices.
-updated: 2026-08-19
+updated: 2026-12-26
 ---
 
 # Subtitles and audio
 
 The tracks menu in the player holds three things: the audio track, the subtitle track, and
-a search for subtitles that are not in the file.
+a search for subtitles that are not in the file. On iPhone it is one panel with three tabs,
+Subtitles, Audio and Quality.
 
 ![The audio and subtitle track menu](/docs-media/player-tracks.png)
 
@@ -52,8 +53,8 @@ supported, including their own styling, so a fansubbed release keeps its typeset
 
 ## When they do not line up
 
-Open **Subtitle sync** in the player and shift until they match. **Audio sync** does the
-same for sound. Both are per playback, not permanent.
+Open **Subtitle Delay** in the player and shift until they match. **Audio Delay** does the
+same for sound. Both stay on for every title until you set them back to zero.
 
 ## Atmos and spatial audio
 

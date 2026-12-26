@@ -7,7 +7,7 @@ part of '../../plex_client.dart';
 // lives in `PlexEpgClient` behind `PlexFavoriteChannelsService`, which resolves
 // account-scoped auth. See DEC-021; a test enforces that it stays gone.
 
-mixin _PlexLiveTvClientMethods on MediaServerCacheMixin {
+mixin _PlexLiveTvClientMethods on MediaServerCacheMixin, ServerAuthorityGuard {
   PlexConfig get config;
   MediaServerHttpClient get _http;
 
@@ -206,7 +206,13 @@ mixin _PlexLiveTvClientMethods on MediaServerCacheMixin {
     return dvrs.isNotEmpty;
   }
 
+  /// Reload the program guide of a DVR. Server maintenance, and an admin action
+  /// on Plex itself, so owner-only like a library scan.
+  ///
+  /// The recording calls further down are not: a shared viewer manages their
+  /// own recordings, as far as Plex allows it.
   Future<LiveTvActivityResult<void>> reloadGuide(String dvrId) async {
+    assertCanManageServerMetadata();
     final response = await _http.post('/livetv/dvrs/$dvrId/reloadGuide', timeout: MediaServerTimeouts.receive);
     _throwIfFailed(response);
     return LiveTvActivityResult(value: null, activityUuid: _activityUuid(response));

@@ -4,12 +4,14 @@ import 'package:provider/provider.dart';
 
 import '../../i18n/strings.g.dart';
 import '../../models/trackers/device_code.dart';
+import '../../navigation/close_own_page.dart';
 import '../../providers/trakt_account_provider.dart';
 import '../../services/settings_service.dart';
 import '../../services/trackers/tracker_constants.dart';
 import '../../services/trakt/trakt_scrobble_service.dart';
 import '../../services/trakt/trakt_sync_service.dart';
 import '../../utils/dialogs.dart';
+import '../../utils/snackbar_helper.dart';
 import '../../widgets/device_code_dialog.dart';
 import '../../widgets/settings_page.dart';
 import 'tracker_account_settings_body.dart';
@@ -62,7 +64,7 @@ class TraktSettingsScreen extends StatelessWidget {
       isDestructive: true,
     );
     if (!confirmed) return;
-    await account.disconnect();
+    if (!await account.disconnect()) showMainSnackBar(t.trakt.disconnectUnconfirmed);
     // build()'s post-frame handler pops the screen once the provider rebuilds
     // with isConnected == false — don't pop here too.
   }
@@ -76,7 +78,7 @@ class TraktSettingsScreen extends StatelessWidget {
         // tile is the only supported entry point for the unauthed flow.
         if (!account.isConnected) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (context.mounted) Navigator.of(context).pop();
+            if (context.mounted) closeOwnPage(context);
           });
           return SettingsPage.slivers(
             title: Text(t.trakt.title),

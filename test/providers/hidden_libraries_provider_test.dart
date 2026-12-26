@@ -56,6 +56,19 @@ void main() {
       second.dispose();
     });
 
+    test('loadedHiddenLibraryKeys waits for the stored set instead of answering "nothing hidden"', () async {
+      final first = HiddenLibrariesProvider();
+      await first.hideLibrary('lib-A');
+      first.dispose();
+      BaseSharedPreferencesService.resetForTesting();
+
+      final second = HiddenLibrariesProvider();
+      final loaded = second.loadedHiddenLibraryKeys();
+      expect(second.hiddenLibraryKeys, isEmpty, reason: 'not read yet');
+      expect(await loaded, {'lib-A'});
+      second.dispose();
+    });
+
     test('unhideLibrary removes the key', () async {
       final p = HiddenLibrariesProvider();
       await p.ensureInitialized();

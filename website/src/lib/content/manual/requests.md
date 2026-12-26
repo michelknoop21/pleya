@@ -5,7 +5,7 @@ order: 13
 group: More to watch
 icon: add_circle
 summary: Asking for titles the server does not have, through Seerr, Jellyseerr or Overseerr.
-updated: 2026-10-02
+updated: 2026-12-26
 ---
 
 # Requests with Seerr
@@ -50,6 +50,7 @@ Every poster carries a status badge:
 | **Processing** | Approved, being fetched |
 | **Partially available** | Some episodes are on the server |
 | **Available** | It is on the server, ready to watch |
+| **Blocklisted** | The requests server does not allow this title |
 
 ![A pending request beside an available one](/docs-media/requests-status.png)
 
@@ -79,8 +80,8 @@ visible instead of being smoothed over.
 
 ## Where requests appear
 
-On a phone, under [My Pleya](/docs/watchlist-and-my-pleya). On desktop and Apple TV, as
-their own destination in the sidebar. Search results also show request status, so a title
+On a phone, a tablet and Apple TV, under [My Pleya](/docs/watchlist-and-my-pleya). On a
+computer, as their own destination in the sidebar. Search results also show request status, so a title
 you cannot play tells you whether it is already on its way.
 
 ## Permissions and availability

@@ -580,6 +580,8 @@ class ExoPlayerCore(private val activity: Activity) : Player.Listener {
       // Inline buildWithAssSupport to retain AssHandler reference for font scale control.
       val handler = AssHandler()
       assHandler = handler
+      // Dart picks the override from the header, so let it look again.
+      handler.headerCallback = { activity.runOnUiThread { if (!disposing) emitTrackList() } }
 
       val assParserFactory = AssSubtitleParserFactory(handler)
 
@@ -1568,6 +1570,19 @@ class ExoPlayerCore(private val activity: Activity) : Player.Listener {
       assSubtitleView?.invalidateSubtitles()
     }
   }
+
+  // mpv's sub-ass-override, as far as it decides whether ASS follows the chosen size.
+  fun setAssOverride(value: String) {
+    if (disposing) return
+    activity.runOnUiThread {
+      if (disposing) return@runOnUiThread
+      assHandler?.setAssOverride(value)
+      assSubtitleView?.invalidateSubtitles()
+    }
+  }
+
+  /** Header of the selected ASS track, mpv's sub-ass-extradata. */
+  val assHeader: String? get() = assHandler?.selectedHeader
 
   private fun boxFitModeToResizeMode(mode: Int): Int = when (mode) {
     1 -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
@@ -3247,7 +3262,7 @@ class ExoPlayerCore(private val activity: Activity) : Player.Listener {
       val defaultSize = 38f
       val scale = fontSize / defaultSize
       try {
-        assHandler?.render?.setFontScale(scale)
+        assHandler?.setFontScale(scale)
       } catch (e: Exception) {
         Log.w(TAG, "Failed to set ASS font scale: ${e.message}")
       }

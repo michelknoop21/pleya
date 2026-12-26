@@ -213,11 +213,13 @@ test.describe('toetsenbord', () => {
     await page.keyboard.press('Tab');
     await expect(page.locator('a.skip-link')).toBeFocused();
 
-    // Merklink, dan elk slot in DOM-volgorde (Home, Series, Films, Mijn
-    // Pleya), dan de zoekactie. Series en Films openen hun eigen landing.
-    for (const href of ['/', '/', '/series', '/films', '/server', '/search']) {
+    // Merklink, de knop die de zijbalk in- en uitklapt, dan de zijbalk van
+    // boven naar beneden: Mijn Pleya, Zoeken, Home, Series, Films en het
+    // overzicht van alle bibliotheken. Series en Films openen hun eigen landing.
+    for (const href of ['/', 'knop', '/server', '/search', '/', '/series', '/films', '/libraries']) {
       await page.keyboard.press('Tab');
-      const actual = await page.evaluate(() => document.activeElement?.getAttribute('href'));
+      const actual = await page.evaluate(() =>
+        document.activeElement?.tagName === 'BUTTON' ? 'knop' : document.activeElement?.getAttribute('href'));
       expect(actual).toBe(href);
     }
   });
@@ -292,26 +294,25 @@ test.describe('responsive', () => {
     });
   }
 
-  test('onder 900 staat de navigatie onderaan, daarboven bovenin', async ({ page }) => {
+  test('onder 900 staat de navigatie onderaan, daarboven in de zijbalk', async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 900 });
     await page.goto('/');
     await expect(page.locator('nav.tabbar')).toBeVisible();
-    await expect(page.locator('nav.topnav')).toHaveCount(0);
+    await expect(page.locator('aside.consumer-sidebar')).toHaveCount(0);
 
     await page.setViewportSize({ width: 1280, height: 900 });
-    await expect(page.locator('nav.topnav')).toBeVisible();
+    await expect(page.locator('aside.consumer-sidebar')).toBeVisible();
     await expect(page.locator('nav.tabbar')).toHaveCount(0);
   });
 
-  test('de bovenbalk is 64 hoog en blijft bovenaan bij scrollen', async ({ page }) => {
+  test('de zijbalk blijft staan bij scrollen', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 600 });
     await page.goto('/');
 
-    const bar = page.locator('nav.topnav');
-    expect((await bar.boundingBox())?.height).toBeCloseTo(64, 0);
-
+    const bar = page.locator('aside.consumer-sidebar');
+    const before = (await bar.boundingBox())?.y;
     await page.evaluate(() => window.scrollTo(0, 400));
-    expect((await bar.boundingBox())?.y).toBeCloseTo(0, 0);
+    expect((await bar.boundingBox())?.y).toBeCloseTo(before ?? 12, 0);
   });
 
   test('de rij op Home springt net zo ver in als zijn kop', async ({ page }) => {

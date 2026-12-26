@@ -85,7 +85,7 @@ func TestProviderTokenRejectionRetriesWithAFreshToken(t *testing.T) {
 	clock := time.Date(2026, 11, 10, 12, 0, 0, 0, time.UTC)
 	a.now = func() time.Time { return clock }
 	for i, want := range []outcome{retry, retry, accepted} {
-		if got, _, _ := a.send(ctx, "aabb", "en", "n", "c", ""); got != want {
+		if got, _, _ := a.send(ctx, "aabb", "en", "n", "c", "", time.Time{}); got != want {
 			t.Fatalf("send %d: outcome %d, want %d", i, got, want)
 		}
 		clock = clock.Add(21 * time.Minute)
@@ -113,7 +113,7 @@ func TestDeviceTokenNotForTopicDropsTheInstallation(t *testing.T) {
 		t.Fatal(err)
 	}
 	a := &APNs{key: key, topic: bundleID, environment: "sandbox", host: apns.URL, client: apns.Client()}
-	if got, _, _ := a.send(context.Background(), "aabb", "en", "n", "c", ""); got != invalidDevice {
+	if got, _, _ := a.send(context.Background(), "aabb", "en", "n", "c", "", time.Time{}); got != invalidDevice {
 		t.Fatalf("outcome %d, want invalidDevice", got)
 	}
 }
@@ -137,7 +137,7 @@ func TestAnInvalidProviderTokenIsResignedAtMostEveryTwentyMinutes(t *testing.T) 
 		now: func() time.Time { return clock }}
 	// Queue ticks are 30 seconds apart; a key that stays invalid keeps failing.
 	for range 50 {
-		if got, status, reason := a.send(context.Background(), "aabb", "en", "n", "c", ""); got != retry || status != http.StatusForbidden || reason != "InvalidProviderToken" {
+		if got, status, reason := a.send(context.Background(), "aabb", "en", "n", "c", "", time.Time{}); got != retry || status != http.StatusForbidden || reason != "InvalidProviderToken" {
 			t.Fatalf("outcome %d, status %d, reason %q", got, status, reason)
 		}
 		clock = clock.Add(30 * time.Second)
@@ -150,5 +150,56 @@ func TestAnInvalidProviderTokenIsResignedAtMostEveryTwentyMinutes(t *testing.T) 
 	// after it was signed. Not one per tick.
 	if len(distinct) != 2 {
 		t.Fatalf("%d distinct provider tokens in 25 minutes, want 2", len(distinct))
+	}
+}
+
+func TestAlertIsSentAtOnceAndKeptByAppleForOneHour(t *testing.T) {
+	var headers http.Header
+	apns := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		headers = r.Header.Clone()
+		w.WriteHeader(http.StatusOK)
+	}))
+	apns.EnableHTTP2 = true
+	apns.StartTLS()
+	defer apns.Close()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	clock := time.Date(2026, 12, 24, 12, 0, 0, 0, time.UTC)
+	a := &APNs{key: key, topic: bundleID, environment: "sandbox", host: apns.URL, client: apns.Client(),
+		now: func() time.Time { return clock }}
+	if got, _, _ := a.send(context.Background(), "aabb", "en", "n", "installation", "", time.Time{}); got != accepted {
+		t.Fatalf("outcome %d, want accepted", got)
+	}
+	if got := headers.Get("apns-push-type"); got != "alert" {
+		t.Fatalf("apns-push-type %q, want alert", got)
+	}
+	// 10 is Apple's value for immediate delivery; 5 waits for the device.
+	if got := headers.Get("apns-priority"); got != "10" {
+		t.Fatalf("apns-priority %q, want 10", got)
+	}
+	// One hour after the send, in Unix seconds: 2026-12-24T13:00:00Z.
+	if got := headers.Get("apns-expiration"); got != "1798117200" {
+		t.Fatalf("apns-expiration %q, want 1798117200 (one hour after the send)", got)
+	}
+	// The stored alert is the one a later alert for this installation merges with.
+	if got := headers.Get("apns-collapse-id"); got != "installation" {
+		t.Fatalf("apns-collapse-id %q, want the installation id", got)
+	}
+	// The queue drops this alert in ten minutes: Apple may not hold it longer.
+	// 2026-12-24T12:10:00Z.
+	if got, _, _ := a.send(context.Background(), "aabb", "en", "n", "installation", "", clock.Add(10*time.Minute)); got != accepted {
+		t.Fatalf("outcome %d, want accepted", got)
+	}
+	if got := headers.Get("apns-expiration"); got != "1798114200" {
+		t.Fatalf("apns-expiration %q, want 1798114200 (the queue's own expiry)", got)
+	}
+	// A queue expiry beyond the hour does not stretch the retention.
+	if got, _, _ := a.send(context.Background(), "aabb", "en", "n", "installation", "", clock.Add(20*time.Hour)); got != accepted {
+		t.Fatalf("outcome %d, want accepted", got)
+	}
+	if got := headers.Get("apns-expiration"); got != "1798117200" {
+		t.Fatalf("apns-expiration %q, want 1798117200 (one hour after the send)", got)
 	}
 }

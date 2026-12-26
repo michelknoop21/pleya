@@ -297,7 +297,7 @@ func (s *Server) handlePlaybackPlan(w http.ResponseWriter, r *http.Request) {
 						return
 					}
 					path, extractErr := s.opts.Transcode.ExtractSubtitle(r.Context(), transcode.SubtitleParams{
-						User: user, InputPath: file.AbsPath, StreamIndex: index, Format: file.Format, Generation: file.Generation,
+						User: user, Input: file.Source, StreamIndex: index, Format: file.Format, Generation: file.Generation,
 					})
 					if extractErr != nil {
 						s.writeSubtitlePreparationError(w, r, subtitleStream.ID, extractErr)

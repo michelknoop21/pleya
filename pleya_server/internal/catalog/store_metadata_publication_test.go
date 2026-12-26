@@ -23,7 +23,11 @@ func TestPublicationReplacesOnlyOwnedEmptyProviderFields(t *testing.T) {
 		{"onbekend", `{}`, catalog.MetadataDetails{}, catalog.MetadataDetails{}, publicationA(), map[string]string{}},
 		{"andere_bron", `{"summary":"other","genres":"other","content_rating":"other","people":"other"}`, catalog.MetadataDetails{}, catalog.MetadataDetails{}, publicationA(), map[string]string{"summary": "other", "genres": "other", "content_rating": "other", "people": "other"}},
 		{"actuele_nfo", `{"summary":"tmdb","genres":"tmdb","content_rating":"tmdb","people":"tmdb"}`, catalog.MetadataDetails{}, publicationNFO(), publicationNFO(), map[string]string{"summary": "nfo", "genres": "nfo", "content_rating": "nfo", "people": "nfo"}},
-		{"provider_boven_nfo", `{"summary":"nfo","genres":"nfo","content_rating":"nfo","people":"nfo"}`, publicationA(), publicationNFO(), publicationA(), map[string]string{"summary": "tmdb", "genres": "tmdb", "content_rating": "tmdb", "people": "tmdb"}},
+		// De provider gaat vóór de .nfo, behalve voor cast en makers: die blijven
+		// uit de .nfo komen waar een .nfo ze levert (DEC-153 punt 3).
+		{"provider_boven_nfo_behalve_cast", `{"summary":"nfo","genres":"nfo","content_rating":"nfo","people":"nfo"}`, publicationA(), publicationNFO(),
+			catalog.MetadataDetails{Summary: "A", Genres: []string{"A"}, ContentRating: "A", People: publicationNFO().People},
+			map[string]string{"summary": "tmdb", "genres": "tmdb", "content_rating": "tmdb", "people": "nfo"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			store, ctx, ids, pool := metadataFixture(t)

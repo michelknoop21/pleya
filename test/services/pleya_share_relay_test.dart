@@ -19,6 +19,8 @@ import 'package:pleya/services/pleya_share/pleya_share_protocol.dart';
 import 'package:pleya/services/pleya_share/pleya_share_relay.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../test_helpers/local_network_only.dart';
+
 /// In-process stand-in for the ice.pleya.app relay: rooms, create/join,
 /// sendTo with server-authenticated `from`. Lets the full relay tunnel run
 /// against real host + guest code with no internet.
@@ -99,7 +101,7 @@ void main() {
     PleyaShareChannel.discoveryDisabledForTest = true;
     PleyaShareRelay.enabled = true;
     savedOverrides = HttpOverrides.current;
-    HttpOverrides.global = null;
+    HttpOverrides.global = LocalNetworkOnly();
     SharedPreferences.setMockInitialValues({});
     db = AppDatabase.forTesting(NativeDatabase.memory());
     PlexApiCache.initialize(db);
@@ -147,9 +149,9 @@ void main() {
   });
 
   test('pairing + full guest flow over the relay with no LAN path', () async {
-    // 10.255.255.1 is unroutable — forces the relay pairing path.
+    // 192.0.2.1 (TEST-NET-1) is never there — forces the relay pairing path.
     final connection = await PleyaShareChannel.pairAny(
-      ips: ['10.255.255.1'],
+      ips: ['192.0.2.1'],
       port: host.port,
       code: host.pairCode!,
       deviceName: 'relay-guest',
@@ -160,7 +162,7 @@ void main() {
     expect(host.pairedGuests, hasLength(1));
 
     // Reconnect with the stored pairSecret, still with no reachable LAN IP.
-    final channel = PleyaShareChannel(connection.copyWith(lastKnownIps: ['10.255.255.1']));
+    final channel = PleyaShareChannel(connection.copyWith(lastKnownIps: ['192.0.2.1']));
     addTearDown(channel.close);
     expect(await channel.ensureConnected(), isTrue);
 
@@ -195,14 +197,14 @@ void main() {
   test('two guests stream concurrently through the same relay room', () async {
     Future<PleyaShareChannel> pairViaRelay(String name) async {
       final connection = await PleyaShareChannel.pairAny(
-        ips: ['10.255.255.1'],
+        ips: ['192.0.2.1'],
         port: host.port,
         code: host.pairCode!,
         deviceName: name,
         relayHostId: host.relayHostId,
         saltB64: host.pairSaltB64,
       );
-      final channel = PleyaShareChannel(connection.copyWith(lastKnownIps: ['10.255.255.1']));
+      final channel = PleyaShareChannel(connection.copyWith(lastKnownIps: ['192.0.2.1']));
       addTearDown(channel.close);
       expect(await channel.ensureConnected(), isTrue);
       return channel;
@@ -236,14 +238,14 @@ void main() {
 
   test('guest abort mid-stream cancels the host serve and the tunnel stays usable', () async {
     final connection = await PleyaShareChannel.pairAny(
-      ips: ['10.255.255.1'],
+      ips: ['192.0.2.1'],
       port: host.port,
       code: host.pairCode!,
       deviceName: 'abort-guest',
       relayHostId: host.relayHostId,
       saltB64: host.pairSaltB64,
     );
-    final channel = PleyaShareChannel(connection.copyWith(lastKnownIps: ['10.255.255.1']));
+    final channel = PleyaShareChannel(connection.copyWith(lastKnownIps: ['192.0.2.1']));
     addTearDown(channel.close);
     expect(await channel.ensureConnected(), isTrue);
 
@@ -267,14 +269,14 @@ void main() {
   test('tunnel self-heals after the relay drops both sockets', () async {
     host.relayListener!.retryDelay = const Duration(milliseconds: 200);
     final connection = await PleyaShareChannel.pairAny(
-      ips: ['10.255.255.1'],
+      ips: ['192.0.2.1'],
       port: host.port,
       code: host.pairCode!,
       deviceName: 'heal-guest',
       relayHostId: host.relayHostId,
       saltB64: host.pairSaltB64,
     );
-    final channel = PleyaShareChannel(connection.copyWith(lastKnownIps: ['10.255.255.1']));
+    final channel = PleyaShareChannel(connection.copyWith(lastKnownIps: ['192.0.2.1']));
     addTearDown(channel.close);
     expect(await channel.ensureConnected(), isTrue);
     expect((await channel.request('GET', '/ping'))?['ok'], true);
@@ -309,7 +311,7 @@ void main() {
   test('wrong code over relay is rejected without pairing', () async {
     await expectLater(
       PleyaShareChannel.pairAny(
-        ips: ['10.255.255.1'],
+        ips: ['192.0.2.1'],
         port: PleyaShareProtocol.sharePort,
         code: '000000',
         deviceName: 'relay-guest',

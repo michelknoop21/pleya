@@ -327,18 +327,7 @@ func newRelayHarnessAt(t *testing.T, logDir, stateFile string) *relayHarness {
 	t.Helper()
 	srv := newServer(logDir, stateFile, filepath.Join(t.TempDir(), "posters"))
 
-	mux := http.NewServeMux()
-	mux.HandleFunc("/relay", srv.handleWS)
-	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		w.Write([]byte("ok"))
-	})
-	mux.HandleFunc("/logs", srv.handlePostLogs)
-	mux.HandleFunc("/logs/", srv.handleGetLogs)
-	mux.HandleFunc("/posters", srv.handlePostPosters)
-	mux.HandleFunc("/posters/", srv.handleGetPosters)
-
-	httpSrv := httptest.NewServer(mux)
+	httpSrv := httptest.NewServer(newMux(srv))
 	t.Cleanup(func() {
 		httpSrv.Close()
 		_ = srv.snap.flushAndStop(time.Second)
@@ -820,10 +809,26 @@ func TestJoinFullRoomRejected(t *testing.T) {
 	host.expect("created")
 
 	// Fill up to maxRoomSize (host is #1), each from a distinct IP to avoid per-IP conn cap.
+	//
+	// De relay stuurt een gast eerst zijn eigen joined en meldt hem pas daarna
+	// aan de rest. De volgende gast kan dan al in de kamer zitten, en krijgt die
+	// late peerJoined soms voor zijn eigen joined. Beide volgordes zijn goed.
+	// Per eerdere gast mag er hooguit een komen; al het andere is een fout.
+	earlier := map[string]bool{}
 	for i := 1; i < maxRoomSize; i++ {
+		id := fmt.Sprintf("G%d", i)
 		guest := h.dial(t, fmt.Sprintf("2.1.0.%d", 100+i))
-		guest.send(clientMsg{Type: "join", SessionID: "FULL", PeerID: fmt.Sprintf("G%d", i)})
-		guest.expect("joined")
+		guest.send(clientMsg{Type: "join", SessionID: "FULL", PeerID: id})
+		seen := map[string]bool{}
+		m := guest.recv()
+		for m.Type == "peerJoined" && earlier[m.PeerID] && !seen[m.PeerID] {
+			seen[m.PeerID] = true
+			m = guest.recv()
+		}
+		if m.Type != "joined" || len(m.Peers) != i {
+			t.Fatalf("%s: kreeg %+v, want joined met %d deelnemers", id, m, i)
+		}
+		earlier[id] = true
 	}
 
 	overflow := h.dial(t, "2.1.0.250")

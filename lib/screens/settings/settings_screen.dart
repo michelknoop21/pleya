@@ -44,6 +44,7 @@ import '../../widgets/settings_section.dart';
 import '../../media/media_server_client.dart' show HouseholdActivityClient;
 import '../../providers/multi_server_provider.dart';
 import '../../profiles/active_profile_provider.dart';
+import '../../profiles/profile_management_gate.dart';
 import 'about_screen.dart';
 import 'add_connection_screen.dart';
 import 'pleya_share_host_screen.dart';

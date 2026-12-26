@@ -40,8 +40,8 @@ class _AppDatabaseTestSuite {
     // ============================================================
 
     group('schema', () {
-      test('schemaVersion is 23', () {
-        expect(db.schemaVersion, 23);
+      test('schemaVersion is 24', () {
+        expect(db.schemaVersion, 24);
       });
 
       test('all tables are accessible and start empty', () async {
@@ -110,6 +110,45 @@ class _AppDatabaseTestSuite {
           names,
           containsAll(['idx_profiles_kind', 'idx_profile_connections_profile_id', 'idx_offline_watch_progress_server']),
         );
+      });
+
+      test('v24 adds the Plex PIN proofs, which go with their account', () async {
+        await db.close();
+        final tempDir = await Directory.systemTemp.createTemp('pleya_db_migration_test_');
+        final file = File('${tempDir.path}/pleya_downloads.db');
+        AppDatabase? open;
+        try {
+          open = AppDatabase.forTesting(NativeDatabase(file));
+          await open
+              .into(open.connections)
+              .insert(
+                ConnectionsCompanion.insert(
+                  id: 'plex-1',
+                  kind: 'plex',
+                  displayName: 'P',
+                  configJson: '{}',
+                  createdAt: 1,
+                ),
+              );
+          await open.customStatement('DROP TABLE plex_pin_proofs');
+          await open.customStatement('PRAGMA user_version = 23');
+          await open.close();
+
+          open = AppDatabase.forTesting(NativeDatabase(file));
+          expect((await open.select(open.connections).get()).single.id, 'plex-1');
+          expect(await open.select(open.plexPinProofs).get(), isEmpty);
+          await open
+              .into(open.plexPinProofs)
+              .insert(
+                PlexPinProofsCompanion.insert(connectionId: 'plex-1', homeUserUuid: 'u-1', proof: const Value('x')),
+              );
+          await (open.delete(open.connections)..where((c) => c.id.equals('plex-1'))).go();
+          expect(await open.select(open.plexPinProofs).get(), isEmpty);
+        } finally {
+          await open?.close();
+          await tempDir.delete(recursive: true);
+          db = AppDatabase.forTesting(NativeDatabase.memory());
+        }
       });
 
       test('retried v14 migration tolerates existing indices', () async {

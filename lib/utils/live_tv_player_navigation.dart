@@ -10,6 +10,7 @@ import '../providers/multi_server_provider.dart';
 import '../screens/video_player/live_tv_session_args.dart';
 import '../screens/video_player_screen.dart';
 import '../utils/app_logger.dart';
+import '../utils/playback_start_wait.dart';
 import '../utils/snackbar_helper.dart';
 import '../utils/video_player_navigation.dart';
 import '../i18n/strings.g.dart';
@@ -72,7 +73,13 @@ Future<void> navigateToLiveTv(
     ),
   );
 
+  // The last pick plays, also between a film and a channel: a film still
+  // waiting for its server gives way here instead of sliding over the channel.
+  final start = PlaybackStartWait(context);
+  if (!start.claim(item: placeholder, ordinary: true)) return;
   unawaited(navigator.push<bool>(route));
+  start.pushed();
+  WidgetsBinding.instance.addPostFrameCallback((_) => start.release());
 }
 
 LiveTvServerInfo? liveTvServerInfoForChannel(MultiServerProvider multiServer, LiveTvChannel channel) {

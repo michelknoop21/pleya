@@ -661,7 +661,7 @@ void main() {
 
       await _press(tester, LogicalKeyboardKey.arrowDown);
       expect(scrollable.position.pixels, 0);
-      final actions = tester.getCenter(find.byType(TvDetailRoundButton).first);
+      final actions = tester.getCenter(find.byType(TvDetailPlayPill));
       expect(actions.dy / pt, closeTo(968 * 0.96, 8));
       expect(actions.dx, lessThan(_panel.width / 3));
     });
@@ -752,8 +752,9 @@ void main() {
       );
       await _press(tester, LogicalKeyboardKey.arrowRight);
 
-      final ring = tester.widget<TvDetailProgressRing>(find.byType(TvDetailProgressRing));
-      expect(ring.value, closeTo(0.5, 0.001));
+      final pill = tester.widget<TvDetailPlayPill>(find.byType(TvDetailPlayPill));
+      expect(pill.progress, closeTo(0.5, 0.001));
+      expect(pill.label, 'Resume · S1 E1 · 25 min left');
     });
 
     testWidgets('on a title across servers the row reads the copy Play starts', (tester) async {
@@ -800,8 +801,9 @@ void main() {
       );
       await _press(tester, LogicalKeyboardKey.arrowRight);
 
-      final ring = tester.widget<TvDetailProgressRing>(find.byType(TvDetailProgressRing));
-      expect(ring.value, closeTo(0.4, 0.001));
+      final pill = tester.widget<TvDetailPlayPill>(find.byType(TvDetailPlayPill));
+      expect(pill.progress, closeTo(0.4, 0.001));
+      expect(pill.label, contains('30 min left'));
       expect(
         find.byWidgetPredicate(
           (widget) =>
@@ -910,7 +912,7 @@ void main() {
         final synopsis = tester.widget<Text>(find.text(longSummary));
         expect(synopsis.maxLines, greaterThanOrEqualTo(1));
         expect(tester.getBottomLeft(find.text(longSummary)).dy, lessThan(window.height));
-        final actions = tester.getRect(find.byType(TvDetailRoundButton).first);
+        final actions = tester.getRect(find.byType(TvDetailPlayPill));
         expect(actions.bottom, lessThanOrEqualTo(window.height));
       });
     }

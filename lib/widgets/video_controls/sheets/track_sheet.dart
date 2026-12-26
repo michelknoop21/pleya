@@ -19,6 +19,7 @@ import 'sheet_column_header.dart';
 import 'subtitle_search_sheet.dart';
 import '../models/track_controls_state.dart';
 import '../widgets/deferred_subtitle_status.dart';
+import '../helpers/track_choice_actions.dart';
 import '../helpers/track_filter_helper.dart';
 import '../helpers/track_selection_helper.dart';
 
@@ -78,7 +79,7 @@ class TrackSheet extends StatelessWidget {
                 if (useSourceAudio) {
                   return _SourceAudioColumn(
                     tracks: state.sourceAudioTracks,
-                    selectedStreamId: state.selectedAudioStreamId,
+                    selectedStreamId: state.effectiveAudioStreamId,
                     onSelected: state.onSwitchAudioStreamId!,
                     showHeader: showHeader,
                   );
@@ -87,7 +88,7 @@ class TrackSheet extends StatelessWidget {
                   tracks: playerAudioTracks,
                   selection: sel,
                   player: player,
-                  onTrackChanged: state.onAudioTrackChanged,
+                  trackControlsState: state,
                   showHeader: showHeader,
                 );
               }
@@ -170,7 +171,7 @@ class _SourceAudioColumnState extends State<_SourceAudioColumn> {
 
   @override
   Widget build(BuildContext context) {
-    final selectedId = _effectiveSelectedStreamId();
+    final selectedId = widget.selectedStreamId;
     final selectedIndex = selectedId == null ? null : widget.tracks.indexWhere((t) => t.id == selectedId);
     _initialScroll.maybeScrollTo(selectedIndex);
 
@@ -202,15 +203,6 @@ class _SourceAudioColumnState extends State<_SourceAudioColumn> {
       ],
     );
   }
-
-  int? _effectiveSelectedStreamId() {
-    final explicit = widget.selectedStreamId;
-    if (explicit != null && widget.tracks.any((track) => track.id == explicit)) return explicit;
-    for (final track in widget.tracks) {
-      if (track.selected) return track.id;
-    }
-    return null;
-  }
 }
 
 class _SourceSubtitleColumn extends StatefulWidget {
@@ -235,7 +227,7 @@ class _SourceSubtitleColumnState extends State<_SourceSubtitleColumn> {
 
   @override
   Widget build(BuildContext context) {
-    final selectedId = _effectiveSelectedStreamId();
+    final selectedId = widget.trackControlsState.effectiveSubtitleStreamId;
     final selectedIndex = selectedId == 0 ? 0 : widget.tracks.indexWhere((t) => t.id == selectedId) + 1;
     _initialScroll.maybeScrollTo(selectedIndex);
 
@@ -284,29 +276,20 @@ class _SourceSubtitleColumnState extends State<_SourceSubtitleColumn> {
       ],
     );
   }
-
-  int _effectiveSelectedStreamId() {
-    final explicit = widget.trackControlsState.selectedSubtitleStreamId;
-    if (explicit != null && (explicit == 0 || widget.tracks.any((track) => track.id == explicit))) return explicit;
-    for (final track in widget.tracks) {
-      if (track.selected) return track.id;
-    }
-    return 0;
-  }
 }
 
 class _AudioColumn extends StatefulWidget {
   final List<AudioTrack> tracks;
   final TrackSelection selection;
   final Player player;
-  final Function(AudioTrack)? onTrackChanged;
+  final TrackControlsState trackControlsState;
   final bool showHeader;
 
   const _AudioColumn({
     required this.tracks,
     required this.selection,
     required this.player,
-    this.onTrackChanged,
+    required this.trackControlsState,
     required this.showHeader,
   });
 
@@ -346,7 +329,7 @@ class _AudioColumnState extends State<_AudioColumn> {
               itemCount: widget.tracks.length,
               itemBuilder: (context, index) {
                 final track = widget.tracks[index];
-                final label = _withRenderingMode(
+                final label = audioLabelWithRendering(
                   TrackLabelBuilder.audioLabel(
                     title: track.title,
                     language: track.language,
@@ -364,8 +347,7 @@ class _AudioColumnState extends State<_AudioColumn> {
                   label: label,
                   isSelected: track.id == selectedId,
                   onTap: () {
-                    widget.player.selectAudioTrack(track);
-                    widget.onTrackChanged?.call(track);
+                    TrackChoiceActions(player: widget.player, state: widget.trackControlsState).selectAudio(track);
                     OverlaySheetController.of(context).close();
                   },
                 );
@@ -375,17 +357,6 @@ class _AudioColumnState extends State<_AudioColumn> {
         ),
       ],
     );
-  }
-
-  /// Appends what the system reports it is rendering ("Dolby Atmos",
-  /// "Spatial Audio") to the selected track's detail line. Returns the label
-  /// untouched off Apple platforms, on routes that can't report, and for every
-  /// track that isn't the one playing.
-  TrackLabel _withRenderingMode(TrackLabel label, {required bool isSelected, required AppleAudioRoute route}) {
-    if (!isSelected) return label;
-    final rendering = audioRenderingLabel(route.renderingMode);
-    if (rendering == null) return label;
-    return TrackLabel(label.primary, label.secondary == null ? rendering : '${label.secondary} · $rendering');
   }
 }
 
@@ -425,6 +396,7 @@ class _SubtitleColumnState extends State<_SubtitleColumn> {
     final secondarySub = widget.selection.secondarySubtitle;
     final isOffSelected = selectedSub == null || selectedSub.id == 'no';
     final hasSecondary = widget.supportsSecondary && secondarySub != null;
+    final actions = TrackChoiceActions(player: widget.player, state: widget.trackControlsState);
 
     logSubtitleLabelingDiagnostics(
       surface: 'sheet',
@@ -454,27 +426,11 @@ class _SubtitleColumnState extends State<_SubtitleColumn> {
                   key: _initialScroll.firstItemKey,
                   isSelected: isOffSelected,
                   onTap: () {
-                    // Turning off primary also clears secondary
-                    if (hasSecondary) {
-                      widget.player.selectSecondarySubtitleTrack(SubtitleTrack.off);
-                      widget.trackControlsState.onSecondarySubtitleTrackChanged?.call(SubtitleTrack.off);
-                    }
-                    widget.player.selectSubtitleTrack(SubtitleTrack.off);
-                    widget.trackControlsState.onSubtitleTrackChanged?.call(SubtitleTrack.off);
+                    actions.selectSubtitleOff(hasSecondary: hasSecondary);
                     OverlaySheetController.of(context).close();
                   },
-                  onLongPress: widget.supportsSecondary && hasSecondary
-                      ? () {
-                          widget.player.selectSecondarySubtitleTrack(SubtitleTrack.off);
-                          widget.trackControlsState.onSecondarySubtitleTrackChanged?.call(SubtitleTrack.off);
-                        }
-                      : null,
-                  onSecondaryTap: widget.supportsSecondary && hasSecondary
-                      ? () {
-                          widget.player.selectSecondarySubtitleTrack(SubtitleTrack.off);
-                          widget.trackControlsState.onSecondarySubtitleTrackChanged?.call(SubtitleTrack.off);
-                        }
-                      : null,
+                  onLongPress: hasSecondary ? actions.clearSecondarySubtitle : null,
+                  onSecondaryTap: hasSecondary ? actions.clearSecondarySubtitle : null,
                 );
               }
 
@@ -497,45 +453,22 @@ class _SubtitleColumnState extends State<_SubtitleColumn> {
                 }
               }
 
+              // Does not close the sheet, so the badge update stays in view.
+              final toggleSecondary = widget.supportsSecondary
+                  ? () => actions.toggleSecondarySubtitle(track, isPrimary: isPrimary, isSecondary: isSecondary)
+                  : null;
+
               return TrackSelectionHelper.buildTrackTile<SubtitleTrack>(
                 context: context,
                 label: label,
                 isSelected: isPrimary,
                 badge: badge,
                 onTap: () {
-                  // If tapping a track that is currently the secondary, clear secondary first
-                  if (isSecondary) {
-                    widget.player.selectSecondarySubtitleTrack(SubtitleTrack.off);
-                    widget.trackControlsState.onSecondarySubtitleTrackChanged?.call(SubtitleTrack.off);
-                  }
-                  widget.player.selectSubtitleTrack(track);
-                  widget.trackControlsState.onSubtitleTrackChanged?.call(track);
+                  actions.selectSubtitle(track, isSecondary: isSecondary);
                   OverlaySheetController.of(context).close();
                 },
-                onLongPress: widget.supportsSecondary
-                    ? () {
-                        if (isSecondary) {
-                          // Already secondary — clear it
-                          widget.player.selectSecondarySubtitleTrack(SubtitleTrack.off);
-                          widget.trackControlsState.onSecondarySubtitleTrackChanged?.call(SubtitleTrack.off);
-                        } else if (!isPrimary) {
-                          // Set as secondary (don't close sheet so user sees badge update)
-                          widget.player.selectSecondarySubtitleTrack(track);
-                          widget.trackControlsState.onSecondarySubtitleTrackChanged?.call(track);
-                        }
-                      }
-                    : null,
-                onSecondaryTap: widget.supportsSecondary
-                    ? () {
-                        if (isSecondary) {
-                          widget.player.selectSecondarySubtitleTrack(SubtitleTrack.off);
-                          widget.trackControlsState.onSecondarySubtitleTrackChanged?.call(SubtitleTrack.off);
-                        } else if (!isPrimary) {
-                          widget.player.selectSecondarySubtitleTrack(track);
-                          widget.trackControlsState.onSecondarySubtitleTrackChanged?.call(track);
-                        }
-                      }
-                    : null,
+                onLongPress: toggleSecondary,
+                onSecondaryTap: toggleSecondary,
               );
             },
           ),

@@ -135,8 +135,9 @@ for n, ext in [('Inter-Regular','otf'),('Inter-Medium','otf'),('Inter-Bold','otf
 Beide families vallen onder de SIL Open Font License 1.1, zo staat het in de naamtabel van de
 bronbestanden: Inter van The Inter Project Authors (Rasmus Andersson), ArchivoBlack van The
 Archivo Black Project Authors (Omnibus-Type). De OFL staat omzetten naar woff2 en herverdelen
-toe, op voorwaarde dat de licentietekst meegaat (https://openfontlicense.org). `static/fonts/`
-bevat die tekst nog niet; dat is een open punt vóór een publieke release.
+toe, op voorwaarde dat de licentietekst meegaat (https://openfontlicense.org). Die staat in
+`static/fonts/OFL.txt` en gaat mee in de bundel; `src/fonts.test.ts` bewaakt dat elk lettertype
+er een regel in heeft.
 
 De merkmarkeringen in `static/brand/` komen uit `scripts/gen_brand_assets.py`, net als elk ander
 afgeleid merkbeeld:

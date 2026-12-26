@@ -52,6 +52,16 @@ class EvidenceBundle {
 
   void writeDriverLog(List<String> lines) => File('${dir.path}/driver.log').writeAsStringSync(redact(lines.join('\n')));
 
+  /// What the app process was doing while it did not answer (a process state
+  /// line and a stack sample; see `app_stall_diagnosis.dart`). Only written
+  /// when a `wait_until` poll ran into the client's deadline, or a failed
+  /// `wait_until` saw no frame built while one was due, and the driver could
+  /// diagnose. Its absence proves nothing: tvOS has no diagnosis, a
+  /// diagnosis can fail, and an app that stalls in another step or for less
+  /// than the client's deadline is never sampled. Redacted like the logs: a
+  /// stack can quote a path or a URL.
+  void writeStallDiagnosis(String text) => File('${dir.path}/stall-diagnosis.txt').writeAsStringSync(redact(text));
+
   /// Empty when the scenario never talked to a fixture server — still
   /// created, per the plan's "volledige bundel" requirement, rather than
   /// silently absent.

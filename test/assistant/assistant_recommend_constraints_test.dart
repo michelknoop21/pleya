@@ -228,6 +228,7 @@ void main() {
               everSeen: () async => const {},
               taste: () async => AffinityVector.empty,
               picks: (_) async => [MediaHub(id: 'r', title: 'Voor jou', type: 'movie', items: picks)],
+              libraryFilter: nothingHidden,
             ),
           ),
           confirm: (_) async => null,

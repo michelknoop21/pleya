@@ -111,6 +111,7 @@ const _playsPerUser = 200;
 /// own account name, unclipped, so an exclusion by that name still lands when
 /// [user] is a friendly name or was clipped. [year] and [ids] are the
 /// title's own, null where the source gives none (most history rows).
+/// [itemId] is what was played on [server], only read from Tautulli.
 typedef _Play = ({
   String server,
   String titleKey,
@@ -123,6 +124,7 @@ typedef _Play = ({
   AssistantAccountKey? account,
   int? year,
   ExternalIds? ids,
+  String? itemId,
 });
 
 /// The wall-clock budget of one tool call. [race] answers null once it is

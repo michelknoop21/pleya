@@ -4,7 +4,7 @@ set -euo pipefail
 PREFIX="$(pwd)/libmpv-prefix"
 JOBS="$(nproc)"
 
-FFMPEG_VERSION="7.1"
+FFMPEG_VERSION="7.1.6"
 SHADERC_VERSION="2024.4"
 LIBPLACEBO_VERSION="7.351.0"
 MPV_VERSION="0.40.0"

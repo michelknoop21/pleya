@@ -150,6 +150,15 @@ class _TranslationsAuthNl extends TranslationsAuthEn {
 	@override String get authenticationTimeout => 'Inloggen is niet voltooid. Probeer het opnieuw.';
 	@override String get usingJellyfinInstead => 'Gebruik je een Jellyfin-server? Verbind met Jellyfin';
 	@override String get scanQRToSignIn => 'Scan deze QR-code om in te loggen';
+	@override String plexLinkInstructions({required Object url}) => 'Of ga naar ${url} en vul deze code in:';
+	@override String get preparingCode => 'Code ophalen…';
+	@override String get checkingAccount => 'Account controleren…';
+	@override String get signingIn => 'Inloggen…';
+	@override String confirmAccountTitle({required Object name}) => 'Inloggen als ${name}?';
+	@override String get confirmAccountHint => 'Ken je dit account niet? Kies dan Ander account.';
+	@override String get confirmAccountContinue => 'Doorgaan';
+	@override String get otherAccount => 'Ander account';
+	@override String get accountCheckFailed => 'Pleya kon niet nagaan welk account dit is. Je bent niet ingelogd. Probeer het opnieuw.';
 	@override String get waitingForAuth => 'Wachten op authenticatie...\nMeld je aan via je browser.';
 	@override String get useBrowser => 'Gebruik browser';
 	@override String get or => 'of';
@@ -242,6 +251,7 @@ class _TranslationsScreensNl extends TranslationsScreensEn {
 	@override String get licenses => 'Licenties';
 	@override String get switchProfile => 'Wissel van profiel';
 	@override String get whoIsWatching => 'Wie is er aan het kijken?';
+	@override String get whoIsWatchingPhone => 'Wie kijkt er?';
 	@override String get manageProfiles => 'Profielen beheren';
 	@override String get subtitleStyling => 'Ondertitelstijl';
 	@override String get mpvConfig => 'mpv.conf';
@@ -262,6 +272,9 @@ class _TranslationsUpdateNl extends TranslationsUpdateEn {
 	@override String get viewRelease => 'Bekijk release';
 	@override String get latestVersion => 'Je hebt de nieuwste versie';
 	@override String get checkFailed => 'Kon niet controleren op updates';
+	@override String downloadHint({required Object address}) => 'Ga in een browser naar ${address} en installeer de nieuwe versie over deze heen.';
+	@override String get openDownloadPage => 'Naar de downloadpagina';
+	@override String openDownloadPageFailed({required Object address}) => 'De pagina ging niet open. Ga zelf in een browser naar ${address}.';
 }
 
 // Path: settings
@@ -631,10 +644,10 @@ class _TranslationsDetailActionsNl extends TranslationsDetailActionsEn {
 	// Translations
 	@override String get watchlist => 'Kijklijst';
 	@override String get trailer => 'Trailer';
-	@override String get rate => 'Beoordeel';
-	@override String get watched => 'Bekeken';
-	@override String get download => 'Downloaden';
+	@override String get watched => 'Gezien';
+	@override String get download => 'Download';
 	@override String get more => 'Meer';
+	@override String timeLeft({required Object time}) => 'nog ${time}';
 }
 
 // Path: mediaMenu
@@ -787,6 +800,7 @@ class _TranslationsVideoControlsNl extends TranslationsVideoControlsEn {
 	@override String get unmuteButton => 'Dempen opheffen';
 	@override String get settingsButton => 'Afspeelinstellingen';
 	@override String get tracksButton => 'Audio en ondertitels';
+	@override late final _TranslationsVideoControlsTracksPanelNl tracksPanel = _TranslationsVideoControlsTracksPanelNl._(_root);
 	@override String get chaptersButton => 'Hoofdstukken';
 	@override String get versionsButton => 'Videoversies';
 	@override String get versionQualityButton => 'Versie en kwaliteit';
@@ -1021,6 +1035,12 @@ class _TranslationsProfilesNl extends TranslationsProfilesEn {
 	@override String get borrowConnectionBorrowed => 'Verbinding geleend.';
 	@override String get borrowFailed => 'Kan verbinding niet lenen.';
 	@override String get incorrectPin => 'Onjuiste PIN.';
+	@override String get plexPinNeedsInternet => 'Deze pincode is alleen met internet te controleren. Probeer het opnieuw als je online bent.';
+	@override String get plexSignInExpiredTitle => 'Plex-aanmelding verlopen';
+	@override String plexSignInExpiredMessage({required Object account}) => 'Plex accepteert de aanmelding van ${account} niet meer. Meld je opnieuw aan bij dat account en kies daarna je profiel.';
+	@override String plexSignInAgainAs({required Object account}) => 'Meld je aan bij ${account}.';
+	@override String plexSignInOtherAccount({required Object account}) => 'Meld je aan met het account dat hier al gekoppeld is: ${account}. Er is niets gewijzigd.';
+	@override String tooManyPinAttempts({required Object seconds}) => 'Te veel pogingen. Probeer het over ${seconds} seconden opnieuw.';
 	@override String get incorrectPinTryAgain => 'Onjuiste PIN. Probeer het opnieuw.';
 	@override String get sourceProfileMissingParentAccount => 'Het bronprofiel mist het bovenliggende account.';
 	@override String get failedToVerifyPin => 'Kan PIN niet verifiëren.';
@@ -1208,6 +1228,12 @@ class _TranslationsNoticesNl extends TranslationsNoticesEn {
 	final TranslationsNl _root; // ignore: unused_field
 
 	// Translations
+	@override String get serverSilentTitle => 'De server antwoordt nog niet';
+	@override String get serverSilentWaitingTitle => 'Wachten op de server';
+	@override String get serverSilentFromStartBody => 'De gekozen server is nog stil. Bij Nu afspelen kan Pleya een andere server gebruiken.';
+	@override String get serverSilentBody => 'Pleya weet nog niet waar je gebleven was. Bij Nu afspelen kun je een nieuwere kijkplek van een ander toestel kwijtraken.';
+	@override String get serverSilentKeepWaiting => 'Blijf wachten';
+	@override String get serverSilentPlayNow => 'Nu afspelen';
 	@override String get connectionTimeoutTitle => 'Verbinding verlopen';
 	@override String connectionTimeoutBody({required Object context}) => '${context} reageerde niet op tijd';
 	@override String get connectionFailedTitle => 'Kan niet verbinden';
@@ -1809,6 +1835,7 @@ class _TranslationsCompanionRemoteNl extends TranslationsCompanionRemoteEn {
 
 	// Translations
 	@override String get title => 'Afstandsbediening';
+	@override String get myPleyaSubtitle => 'Bedien een tv of computer';
 	@override String connectedTo({required Object name}) => 'Verbonden met ${name}';
 	@override String get unknownDevice => 'Onbekend apparaat';
 	@override late final _TranslationsCompanionRemoteSessionNl session = _TranslationsCompanionRemoteSessionNl._(_root);
@@ -1828,7 +1855,7 @@ class _TranslationsVideoSettingsNl extends TranslationsVideoSettingsEn {
 	@override String get zoom => 'Zoom';
 	@override String get sleepTimer => 'Slaaptimer';
 	@override String get audioSync => 'Audiovertraging';
-	@override String get subtitleSync => 'Ondertitel synchronisatie';
+	@override String get subtitleSync => 'Ondertitelvertraging';
 	@override String get hdr => 'HDR';
 	@override String get audioOutput => 'Audio-uitvoer';
 	@override String get performanceOverlay => 'Prestatie-overlay';
@@ -2058,6 +2085,7 @@ class _TranslationsTraktNl extends TranslationsTraktEn {
 	@override String connectedAs({required Object username}) => 'Verbonden als @${username}';
 	@override String get disconnectConfirm => 'Trakt-account loskoppelen?';
 	@override String get disconnectConfirmBody => 'Pleya stopt met gebeurtenissen naar Trakt sturen. Je kunt altijd opnieuw verbinden.';
+	@override String get disconnectUnconfirmed => 'Losgekoppeld in Pleya, maar Trakt heeft dat niet bevestigd. Verwijder Pleya zo nodig in je Trakt-instellingen.';
 	@override String get scrobble => 'Realtime scrobbling';
 	@override String get scrobbleDescription => 'Verstuur play-, pauze- en stopgebeurtenissen tijdens afspelen naar Trakt.';
 	@override String get watchedSync => 'Bekeken-status synchroniseren';
@@ -2112,7 +2140,7 @@ class _TranslationsAddServerNl extends TranslationsAddServerEn {
 	@override String get signInFailed => 'Inloggen mislukt';
 	@override String get quickConnectFailed => 'Quick Connect mislukt';
 	@override String get addPlexTitle => 'Inloggen met Plex';
-	@override String get pinExpired => 'PIN verlopen vóór inloggen. Probeer opnieuw.';
+	@override String get pinExpired => 'De code is verlopen vóór het inloggen. Probeer het opnieuw.';
 	@override String get duplicatePlexAccount => 'Al aangemeld bij Plex. Meld je af om van account te wisselen.';
 	@override String get failedToRegisterAccount => 'Account registreren mislukt';
 	@override String get enterJellyfinUrlError => 'Voer de URL van je Jellyfin-server in';
@@ -2256,6 +2284,7 @@ class _TranslationsSeerrNl extends TranslationsSeerrEn {
 	@override String get partiallyAvailable => 'Deels beschikbaar';
 	@override String get available => 'Beschikbaar';
 	@override String get alreadyRequested => 'Al aangevraagd';
+	@override String get blocklisted => 'Geblokkeerd';
 	@override String get pending => 'In afwachting';
 	@override String get approved => 'Goedgekeurd';
 	@override String get declined => 'Afgewezen';
@@ -2778,6 +2807,7 @@ class _TranslationsPlaybackHandoffNl extends TranslationsPlaybackHandoffEn {
 	@override String pinNotEnteredOn({required Object name}) => 'Pincode niet ingevoerd op ${name}. Het blijft hier spelen.';
 	@override String get noPhoneTitle => 'Geen iPhone of iPad gevonden';
 	@override String get noPhone => 'Een Apple TV kan Pleya op je iPhone niet zelf openen. Open Pleya op je iPhone of iPad op hetzelfde wifi-netwerk.';
+	@override String get noPhoneHostDown => 'Deze Apple TV is nu niet vindbaar in je netwerk. Controleer of Companion-afstandsbediening aan staat in Instellingen en of je server verbonden is, en zoek over een minuut opnieuw.';
 	@override String resumeAt({required Object time}) => 'Verder vanaf ${time}';
 	@override String get playingOnPhoneBody => 'Kijk verder op je iPhone of iPad';
 }
@@ -3055,6 +3085,25 @@ class _TranslationsHotkeysActionsNl extends TranslationsHotkeysActionsEn {
 	@override String get screenshot => 'Schermafbeelding maken';
 }
 
+// Path: videoControls.tracksPanel
+class _TranslationsVideoControlsTracksPanelNl extends TranslationsVideoControlsTracksPanelEn {
+	_TranslationsVideoControlsTracksPanelNl._(TranslationsNl root) : this._root = root, super.internal(root);
+
+	final TranslationsNl _root; // ignore: unused_field
+
+	// Translations
+	@override String get button => 'Audio, ondertitels en kwaliteit';
+	@override String get size => 'Grootte';
+	@override String get sizeExtraSmall => 'Extra klein';
+	@override String get sizeSmall => 'Klein';
+	@override String get sizeMedium => 'Middel';
+	@override String get sizeLarge => 'Groot';
+	@override String get sizeExtraLarge => 'Extra groot';
+	@override String get delay => 'Vertraging';
+	@override String get originalOnly => 'Deze bron speelt alleen in originele kwaliteit';
+	@override String get loading => 'Sporen laden';
+}
+
 // Path: videoControls.tvPanel
 class _TranslationsVideoControlsTvPanelNl extends TranslationsVideoControlsTvPanelEn {
 	_TranslationsVideoControlsTvPanelNl._(TranslationsNl root) : this._root = root, super.internal(root);
@@ -3080,6 +3129,7 @@ class _TranslationsVideoControlsTvPanelNl extends TranslationsVideoControlsTvPan
 	@override String chaptersOf({required Object current, required Object total}) => '${current} van ${total}';
 	@override String get textSize => 'Tekstgrootte';
 	@override String get textSizeHint => 'Direct zichtbaar in beeld';
+	@override String get textSizeExtraSmall => 'Extra klein';
 	@override String get textSizeSmall => 'Klein';
 	@override String get textSizeNormal => 'Normaal';
 	@override String get textSizeLarge => 'Groot';
@@ -3245,20 +3295,20 @@ class _TranslationsCompanionRemotePairingNl extends TranslationsCompanionRemoteP
 	final TranslationsNl _root; // ignore: unused_field
 
 	// Translations
-	@override String get discoveryDescription => 'Pleya-apparaten met hetzelfde Plex-account verschijnen hier';
+	@override String get discoveryDescription => 'Pleya-apparaten met hetzelfde account bij Plex, Jellyfin of Pleya Server verschijnen hier';
 	@override String get hostAddressHint => '192.168.1.100:48632';
 	@override String get connecting => 'Verbinden...';
 	@override String get searchingForDevices => 'Apparaten zoeken...';
 	@override String get noDevicesFound => 'Geen apparaten gevonden op je netwerk';
-	@override String get noDevicesHint => 'Open Pleya op desktop en gebruik dezelfde WiFi';
+	@override String get noDevicesHint => 'Open Pleya op een Apple TV of computer en gebruik dezelfde wifi';
 	@override String get availableDevices => 'Beschikbare apparaten';
 	@override String get manualConnection => 'Handmatige verbinding';
-	@override String get cryptoInitFailed => 'Kon beveiligde verbinding niet starten. Log eerst in bij Plex.';
+	@override String get cryptoInitFailed => 'Kon geen beveiligde verbinding starten. Dit profiel heeft een account bij Plex, Jellyfin of Pleya Server nodig. Een Pleya Server moet ook bereikbaar zijn.';
 	@override String get validationHostRequired => 'Voer het hostadres in';
 	@override String get validationHostFormat => 'Formaat moet IP:poort zijn (bijv. 192.168.1.100:48632)';
 	@override String get connectionTimedOut => 'Verbinding verlopen. Gebruik hetzelfde netwerk op beide apparaten.';
 	@override String get sessionNotFound => 'Apparaat niet gevonden. Zorg dat Pleya op de host draait.';
-	@override String get authFailed => 'Authenticatie mislukt. Beide apparaten hebben hetzelfde Plex-account nodig.';
+	@override String get authFailed => 'Aanmelden is niet gelukt. Gebruik op beide apparaten hetzelfde account bij Plex, Jellyfin of Pleya Server.';
 	@override String get failedToConnect => 'Kan niet verbinden';
 }
 
@@ -4109,6 +4159,7 @@ class _TranslationsAssistantEndsNl extends TranslationsAssistantEndsEn {
 	@override String get operationUnavailable => 'Deze opdracht kon niet worden uitgevoerd met de beschikbare serverfuncties.';
 	@override String get permissionDenied => 'Je hebt geen toestemming voor deze beheeropdracht op de server.';
 	@override String get malformedToolCall => 'Dat ging mis bij het opzoeken. Probeer het nog eens.';
+	@override String get checkLimit => 'De controle haalde zijn limiet voordat alles was bekeken. Vraag naar een kleiner deel van de bibliotheek.';
 }
 
 // Path: assistant.settings
@@ -4791,6 +4842,15 @@ extension on TranslationsNl {
 			'auth.authenticationTimeout' => 'Inloggen is niet voltooid. Probeer het opnieuw.',
 			'auth.usingJellyfinInstead' => 'Gebruik je een Jellyfin-server? Verbind met Jellyfin',
 			'auth.scanQRToSignIn' => 'Scan deze QR-code om in te loggen',
+			'auth.plexLinkInstructions' => ({required Object url}) => 'Of ga naar ${url} en vul deze code in:',
+			'auth.preparingCode' => 'Code ophalen…',
+			'auth.checkingAccount' => 'Account controleren…',
+			'auth.signingIn' => 'Inloggen…',
+			'auth.confirmAccountTitle' => ({required Object name}) => 'Inloggen als ${name}?',
+			'auth.confirmAccountHint' => 'Ken je dit account niet? Kies dan Ander account.',
+			'auth.confirmAccountContinue' => 'Doorgaan',
+			'auth.otherAccount' => 'Ander account',
+			'auth.accountCheckFailed' => 'Pleya kon niet nagaan welk account dit is. Je bent niet ingelogd. Probeer het opnieuw.',
 			'auth.waitingForAuth' => 'Wachten op authenticatie...\nMeld je aan via je browser.',
 			'auth.useBrowser' => 'Gebruik browser',
 			'auth.or' => 'of',
@@ -4865,6 +4925,7 @@ extension on TranslationsNl {
 			'screens.licenses' => 'Licenties',
 			'screens.switchProfile' => 'Wissel van profiel',
 			'screens.whoIsWatching' => 'Wie is er aan het kijken?',
+			'screens.whoIsWatchingPhone' => 'Wie kijkt er?',
 			'screens.manageProfiles' => 'Profielen beheren',
 			'screens.subtitleStyling' => 'Ondertitelstijl',
 			'screens.mpvConfig' => 'mpv.conf',
@@ -4876,6 +4937,9 @@ extension on TranslationsNl {
 			'update.viewRelease' => 'Bekijk release',
 			'update.latestVersion' => 'Je hebt de nieuwste versie',
 			'update.checkFailed' => 'Kon niet controleren op updates',
+			'update.downloadHint' => ({required Object address}) => 'Ga in een browser naar ${address} en installeer de nieuwe versie over deze heen.',
+			'update.openDownloadPage' => 'Naar de downloadpagina',
+			'update.openDownloadPageFailed' => ({required Object address}) => 'De pagina ging niet open. Ga zelf in een browser naar ${address}.',
 			'settings.privacy' => 'Privacy',
 			'settings.showTraktDiscussions' => 'Discussies van Trakt tonen',
 			'settings.shareActivity' => 'Mijn activiteit delen',
@@ -5233,10 +5297,10 @@ extension on TranslationsNl {
 			'fileInfo.has64bitOffsets' => '64-bit Offsets',
 			'detailActions.watchlist' => 'Kijklijst',
 			'detailActions.trailer' => 'Trailer',
-			'detailActions.rate' => 'Beoordeel',
-			'detailActions.watched' => 'Bekeken',
-			'detailActions.download' => 'Downloaden',
+			'detailActions.watched' => 'Gezien',
+			'detailActions.download' => 'Download',
 			'detailActions.more' => 'Meer',
+			'detailActions.timeLeft' => ({required Object time}) => 'nog ${time}',
 			'mediaMenu.addToPlaylistOrCollection' => 'Toevoegen aan afspeellijst / collectie',
 			'mediaMenu.addToPlaylist' => 'Toevoegen aan afspeellijst',
 			'mediaMenu.watch' => 'Kijken',
@@ -5278,6 +5342,8 @@ extension on TranslationsNl {
 			'mediaMenu.playVersion' => 'Versie afspelen...',
 			'rateSheet.title' => 'Beoordelen',
 			'rateSheet.server' => 'Server',
+			_ => null,
+		} ?? switch (path) {
 			'rateSheet.starValue' => ({required Object rating}) => '${rating} / 5',
 			'rateSheet.scoreValue' => ({required Object score}) => '${score} / 10',
 			'rateSheet.setScore' => 'Score instellen',
@@ -5291,8 +5357,6 @@ extension on TranslationsNl {
 			'accessibility.mediaCardMovie' => ({required Object title}) => '${title}, film',
 			'accessibility.mediaCardShow' => ({required Object title}) => '${title}, TV-serie',
 			'accessibility.mediaCardEpisode' => ({required Object title, required Object episodeInfo}) => '${title}, ${episodeInfo}',
-			_ => null,
-		} ?? switch (path) {
 			'accessibility.mediaCardSeason' => ({required Object title, required Object seasonInfo}) => '${title}, ${seasonInfo}',
 			'accessibility.mediaCardWatched' => 'bekeken',
 			'accessibility.mediaCardPartiallyWatched' => ({required Object percent}) => '${percent} procent bekeken',
@@ -5346,6 +5410,16 @@ extension on TranslationsNl {
 			'videoControls.unmuteButton' => 'Dempen opheffen',
 			'videoControls.settingsButton' => 'Afspeelinstellingen',
 			'videoControls.tracksButton' => 'Audio en ondertitels',
+			'videoControls.tracksPanel.button' => 'Audio, ondertitels en kwaliteit',
+			'videoControls.tracksPanel.size' => 'Grootte',
+			'videoControls.tracksPanel.sizeExtraSmall' => 'Extra klein',
+			'videoControls.tracksPanel.sizeSmall' => 'Klein',
+			'videoControls.tracksPanel.sizeMedium' => 'Middel',
+			'videoControls.tracksPanel.sizeLarge' => 'Groot',
+			'videoControls.tracksPanel.sizeExtraLarge' => 'Extra groot',
+			'videoControls.tracksPanel.delay' => 'Vertraging',
+			'videoControls.tracksPanel.originalOnly' => 'Deze bron speelt alleen in originele kwaliteit',
+			'videoControls.tracksPanel.loading' => 'Sporen laden',
 			'videoControls.chaptersButton' => 'Hoofdstukken',
 			'videoControls.versionsButton' => 'Videoversies',
 			'videoControls.versionQualityButton' => 'Versie en kwaliteit',
@@ -5379,6 +5453,7 @@ extension on TranslationsNl {
 			'videoControls.tvPanel.chaptersOf' => ({required Object current, required Object total}) => '${current} van ${total}',
 			'videoControls.tvPanel.textSize' => 'Tekstgrootte',
 			'videoControls.tvPanel.textSizeHint' => 'Direct zichtbaar in beeld',
+			'videoControls.tvPanel.textSizeExtraSmall' => 'Extra klein',
 			'videoControls.tvPanel.textSizeSmall' => 'Klein',
 			'videoControls.tvPanel.textSizeNormal' => 'Normaal',
 			'videoControls.tvPanel.textSizeLarge' => 'Groot',
@@ -5568,6 +5643,12 @@ extension on TranslationsNl {
 			'profiles.borrowConnectionBorrowed' => 'Verbinding geleend.',
 			'profiles.borrowFailed' => 'Kan verbinding niet lenen.',
 			'profiles.incorrectPin' => 'Onjuiste PIN.',
+			'profiles.plexPinNeedsInternet' => 'Deze pincode is alleen met internet te controleren. Probeer het opnieuw als je online bent.',
+			'profiles.plexSignInExpiredTitle' => 'Plex-aanmelding verlopen',
+			'profiles.plexSignInExpiredMessage' => ({required Object account}) => 'Plex accepteert de aanmelding van ${account} niet meer. Meld je opnieuw aan bij dat account en kies daarna je profiel.',
+			'profiles.plexSignInAgainAs' => ({required Object account}) => 'Meld je aan bij ${account}.',
+			'profiles.plexSignInOtherAccount' => ({required Object account}) => 'Meld je aan met het account dat hier al gekoppeld is: ${account}. Er is niets gewijzigd.',
+			'profiles.tooManyPinAttempts' => ({required Object seconds}) => 'Te veel pogingen. Probeer het over ${seconds} seconden opnieuw.',
 			'profiles.incorrectPinTryAgain' => 'Onjuiste PIN. Probeer het opnieuw.',
 			'profiles.sourceProfileMissingParentAccount' => 'Het bronprofiel mist het bovenliggende account.',
 			'profiles.failedToVerifyPin' => 'Kan PIN niet verifiëren.',
@@ -5705,6 +5786,12 @@ extension on TranslationsNl {
 			'errors.failedToRate' => 'Beoordeling kon niet worden bijgewerkt',
 			'errors.somethingWentWrongTryAgain' => 'Er ging iets mis. Probeer het opnieuw.',
 			'errors.couldNotLoad' => ({required Object context}) => 'Kon ${context} niet laden. Probeer het opnieuw.',
+			'notices.serverSilentTitle' => 'De server antwoordt nog niet',
+			'notices.serverSilentWaitingTitle' => 'Wachten op de server',
+			'notices.serverSilentFromStartBody' => 'De gekozen server is nog stil. Bij Nu afspelen kan Pleya een andere server gebruiken.',
+			'notices.serverSilentBody' => 'Pleya weet nog niet waar je gebleven was. Bij Nu afspelen kun je een nieuwere kijkplek van een ander toestel kwijtraken.',
+			'notices.serverSilentKeepWaiting' => 'Blijf wachten',
+			'notices.serverSilentPlayNow' => 'Nu afspelen',
 			'notices.connectionTimeoutTitle' => 'Verbinding verlopen',
 			'notices.connectionTimeoutBody' => ({required Object context}) => '${context} reageerde niet op tijd',
 			'notices.connectionFailedTitle' => 'Kan niet verbinden',
@@ -5769,6 +5856,8 @@ extension on TranslationsNl {
 			'libraries.selectLibrary' => 'Bibliotheek kiezen',
 			'libraries.openInAllMovies' => 'Openen in Alle films',
 			'libraries.openInAllSeries' => 'Openen in Alle series',
+			_ => null,
+		} ?? switch (path) {
 			'libraries.openInCatalogSubtitle' => 'met deze bron als filter',
 			'libraries.refreshAllLibraries' => 'Alles vernieuwen',
 			'libraries.reorder' => 'Ordenen',
@@ -5805,8 +5894,6 @@ extension on TranslationsNl {
 			'libraries.sortLabels.userRating' => 'Gebruikersbeoordeling',
 			'libraries.sortLabels.lastPlayed' => 'Laatst afgespeeld',
 			'libraries.sortLabels.datePlayed' => 'Afspeeldatum',
-			_ => null,
-		} ?? switch (path) {
 			'libraries.sortLabels.playCount' => 'Aantal afspelingen',
 			'libraries.sortLabels.productionYear' => 'Productiejaar',
 			'libraries.sortLabels.runtime' => 'Speelduur',
@@ -6188,6 +6275,7 @@ extension on TranslationsNl {
 			'shaders.deleteShader' => 'Shader verwijderen',
 			'shaders.deleteShaderConfirm' => ({required Object name}) => '"${name}" verwijderen?',
 			'companionRemote.title' => 'Afstandsbediening',
+			'companionRemote.myPleyaSubtitle' => 'Bedien een tv of computer',
 			'companionRemote.connectedTo' => ({required Object name}) => 'Verbonden met ${name}',
 			'companionRemote.unknownDevice' => 'Onbekend apparaat',
 			'companionRemote.session.startingServer' => 'Externe server starten...',
@@ -6202,20 +6290,20 @@ extension on TranslationsNl {
 			'companionRemote.session.startServer' => 'Server starten',
 			'companionRemote.session.stopServer' => 'Server stoppen',
 			'companionRemote.session.minimize' => 'Minimaliseren',
-			'companionRemote.pairing.discoveryDescription' => 'Pleya-apparaten met hetzelfde Plex-account verschijnen hier',
+			'companionRemote.pairing.discoveryDescription' => 'Pleya-apparaten met hetzelfde account bij Plex, Jellyfin of Pleya Server verschijnen hier',
 			'companionRemote.pairing.hostAddressHint' => '192.168.1.100:48632',
 			'companionRemote.pairing.connecting' => 'Verbinden...',
 			'companionRemote.pairing.searchingForDevices' => 'Apparaten zoeken...',
 			'companionRemote.pairing.noDevicesFound' => 'Geen apparaten gevonden op je netwerk',
-			'companionRemote.pairing.noDevicesHint' => 'Open Pleya op desktop en gebruik dezelfde WiFi',
+			'companionRemote.pairing.noDevicesHint' => 'Open Pleya op een Apple TV of computer en gebruik dezelfde wifi',
 			'companionRemote.pairing.availableDevices' => 'Beschikbare apparaten',
 			'companionRemote.pairing.manualConnection' => 'Handmatige verbinding',
-			'companionRemote.pairing.cryptoInitFailed' => 'Kon beveiligde verbinding niet starten. Log eerst in bij Plex.',
+			'companionRemote.pairing.cryptoInitFailed' => 'Kon geen beveiligde verbinding starten. Dit profiel heeft een account bij Plex, Jellyfin of Pleya Server nodig. Een Pleya Server moet ook bereikbaar zijn.',
 			'companionRemote.pairing.validationHostRequired' => 'Voer het hostadres in',
 			'companionRemote.pairing.validationHostFormat' => 'Formaat moet IP:poort zijn (bijv. 192.168.1.100:48632)',
 			'companionRemote.pairing.connectionTimedOut' => 'Verbinding verlopen. Gebruik hetzelfde netwerk op beide apparaten.',
 			'companionRemote.pairing.sessionNotFound' => 'Apparaat niet gevonden. Zorg dat Pleya op de host draait.',
-			'companionRemote.pairing.authFailed' => 'Authenticatie mislukt. Beide apparaten hebben hetzelfde Plex-account nodig.',
+			'companionRemote.pairing.authFailed' => 'Aanmelden is niet gelukt. Gebruik op beide apparaten hetzelfde account bij Plex, Jellyfin of Pleya Server.',
 			'companionRemote.pairing.failedToConnect' => 'Kan niet verbinden',
 			'companionRemote.remote.disconnectConfirm' => 'Wil je de verbinding met de externe sessie verbreken?',
 			'companionRemote.remote.reconnecting' => 'Opnieuw verbinden...',
@@ -6254,7 +6342,7 @@ extension on TranslationsNl {
 			'videoSettings.zoom' => 'Zoom',
 			'videoSettings.sleepTimer' => 'Slaaptimer',
 			'videoSettings.audioSync' => 'Audiovertraging',
-			'videoSettings.subtitleSync' => 'Ondertitel synchronisatie',
+			'videoSettings.subtitleSync' => 'Ondertitelvertraging',
 			'videoSettings.hdr' => 'HDR',
 			'videoSettings.audioOutput' => 'Audio-uitvoer',
 			'videoSettings.performanceOverlay' => 'Prestatie-overlay',
@@ -6282,6 +6370,8 @@ extension on TranslationsNl {
 			'videoSettings.audioPriorities.originalDolby' => 'Originele Dolby Atmos',
 			'videoSettings.audioLevelVolume' => 'Audio normaliseren',
 			'videoSettings.audioLevelVolumeDescription' => 'Brengt elke titel op hetzelfde niveau als de rest van je tv',
+			_ => null,
+		} ?? switch (path) {
 			'videoSettings.audioReduceLoudSounds' => 'Harde geluiden dempen',
 			'videoSettings.audioReduceLoudSoundsDescription' => 'Verkleint het verschil tussen dialoog en harde effecten',
 			'videoSettings.tryLowerQuality' => 'Probeer lagere kwaliteit',
@@ -6319,8 +6409,6 @@ extension on TranslationsNl {
 			'performanceOverlay.avSync' => 'A/V-sync',
 			'performanceOverlay.dropped' => 'Gedropt',
 			'performanceOverlay.dvRpus' => 'DV RPU’s',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.dvRpuAverage' => 'DV RPU gem.',
 			'performanceOverlay.dvSampleAverage' => 'DV-sample gem.',
 			'performanceOverlay.maxLuma' => 'Max luma',
@@ -6443,6 +6531,7 @@ extension on TranslationsNl {
 			'trakt.connectedAs' => ({required Object username}) => 'Verbonden als @${username}',
 			'trakt.disconnectConfirm' => 'Trakt-account loskoppelen?',
 			'trakt.disconnectConfirmBody' => 'Pleya stopt met gebeurtenissen naar Trakt sturen. Je kunt altijd opnieuw verbinden.',
+			'trakt.disconnectUnconfirmed' => 'Losgekoppeld in Pleya, maar Trakt heeft dat niet bevestigd. Verwijder Pleya zo nodig in je Trakt-instellingen.',
 			'trakt.scrobble' => 'Realtime scrobbling',
 			'trakt.scrobbleDescription' => 'Verstuur play-, pauze- en stopgebeurtenissen tijdens afspelen naar Trakt.',
 			'trakt.watchedSync' => 'Bekeken-status synchroniseren',
@@ -6499,7 +6588,7 @@ extension on TranslationsNl {
 			'addServer.signInFailed' => 'Inloggen mislukt',
 			'addServer.quickConnectFailed' => 'Quick Connect mislukt',
 			'addServer.addPlexTitle' => 'Inloggen met Plex',
-			'addServer.pinExpired' => 'PIN verlopen vóór inloggen. Probeer opnieuw.',
+			'addServer.pinExpired' => 'De code is verlopen vóór het inloggen. Probeer het opnieuw.',
 			'addServer.duplicatePlexAccount' => 'Al aangemeld bij Plex. Meld je af om van account te wisselen.',
 			'addServer.failedToRegisterAccount' => 'Account registreren mislukt',
 			'addServer.enterJellyfinUrlError' => 'Voer de URL van je Jellyfin-server in',
@@ -6616,6 +6705,7 @@ extension on TranslationsNl {
 			'seerr.partiallyAvailable' => 'Deels beschikbaar',
 			'seerr.available' => 'Beschikbaar',
 			'seerr.alreadyRequested' => 'Al aangevraagd',
+			'seerr.blocklisted' => 'Geblokkeerd',
 			'seerr.pending' => 'In afwachting',
 			'seerr.approved' => 'Goedgekeurd',
 			'seerr.declined' => 'Afgewezen',
@@ -6794,6 +6884,8 @@ extension on TranslationsNl {
 			'seerr.cockpit.inPleyaPartly' => 'Deels',
 			'seerr.cockpit.inPleyaYes' => 'Ja',
 			'seerr.cockpit.toCheck' => 'Nog na te gaan',
+			_ => null,
+		} ?? switch (path) {
 			'tautulli.title' => 'Tautulli',
 			'tautulli.subtitle' => 'Tautulli houdt bij wie wat kijkt op je Plex-server. Koppel hem om kijkers, statistieken en live activiteit in Pleya te zien.',
 			'tautulli.adminOnlyNote' => 'Tautulli heeft één sleutel die zijn hele beheer-API opent, dus die blijft op dit toestel en alleen jij ziet wat hij meldt. De mensen met wie je je server deelt merken er niets van en hoeven niets in te stellen.',
@@ -6833,8 +6925,6 @@ extension on TranslationsNl {
 			'nowWatching.directPlay' => 'Direct play',
 			'nowWatching.directStream' => 'Direct stream',
 			'nowWatching.transcode' => 'Transcoderen',
-			_ => null,
-		} ?? switch (path) {
 			'nowWatching.paused' => 'Gepauzeerd',
 			'nowWatching.remaining' => ({required Object time}) => '${time} over',
 			'nowWatching.watchingNow' => ({required Object name}) => '${name} kijkt dit nu',
@@ -7308,6 +7398,8 @@ extension on TranslationsNl {
 			'assistant.memory.screen.sheet.created' => 'Toegevoegd op',
 			'assistant.memory.screen.sheet.updated' => 'Laatst gewijzigd',
 			'assistant.memory.screen.sheet.privacy' => 'Sla geen wachtwoorden of medische gegevens op.',
+			_ => null,
+		} ?? switch (path) {
 			'assistant.memory.screen.sheet.deleteTitle' => 'Herinnering verwijderen?',
 			'assistant.memory.screen.sheet.deleteBody' => 'Big P vergeet dit. Dit kan niet ongedaan worden gemaakt.',
 			'assistant.memory.screen.sheet.readOnly' => 'Op een kinderprofiel kun je herinneringen bekijken en wissen, niet wijzigen.',
@@ -7347,8 +7439,6 @@ extension on TranslationsNl {
 			'assistant.memory.sync.serverVersion' => 'Server',
 			'assistant.memory.sync.keepLocal' => 'Deze versie bewaren',
 			'assistant.memory.sync.keepServer' => 'Serverversie gebruiken',
-			_ => null,
-		} ?? switch (path) {
 			'assistant.memory.sync.keepBoth' => 'Beide bewaren',
 			'assistant.memory.sync.deleted' => 'Verwijderd',
 			'assistant.memory.sync.select' => 'Delen',
@@ -7540,6 +7630,7 @@ extension on TranslationsNl {
 			'assistant.ends.operationUnavailable' => 'Deze opdracht kon niet worden uitgevoerd met de beschikbare serverfuncties.',
 			'assistant.ends.permissionDenied' => 'Je hebt geen toestemming voor deze beheeropdracht op de server.',
 			'assistant.ends.malformedToolCall' => 'Dat ging mis bij het opzoeken. Probeer het nog eens.',
+			'assistant.ends.checkLimit' => 'De controle haalde zijn limiet voordat alles was bekeken. Vraag naar een kleiner deel van de bibliotheek.',
 			'assistant.summonHint' => 'Houd Play/Pauze ingedrukt om Big P op te roepen',
 			'assistant.contextAction' => 'Vraag Big P',
 			'assistant.settings.title' => 'Big P instellen',
@@ -7735,6 +7826,7 @@ extension on TranslationsNl {
 			'playbackHandoff.pinNotEnteredOn' => ({required Object name}) => 'Pincode niet ingevoerd op ${name}. Het blijft hier spelen.',
 			'playbackHandoff.noPhoneTitle' => 'Geen iPhone of iPad gevonden',
 			'playbackHandoff.noPhone' => 'Een Apple TV kan Pleya op je iPhone niet zelf openen. Open Pleya op je iPhone of iPad op hetzelfde wifi-netwerk.',
+			'playbackHandoff.noPhoneHostDown' => 'Deze Apple TV is nu niet vindbaar in je netwerk. Controleer of Companion-afstandsbediening aan staat in Instellingen en of je server verbonden is, en zoek over een minuut opnieuw.',
 			'playbackHandoff.resumeAt' => ({required Object time}) => 'Verder vanaf ${time}',
 			'playbackHandoff.playingOnPhoneBody' => 'Kijk verder op je iPhone of iPad',
 			'flyFollow.playingOn' => ({required Object name}) => 'Speelt op ${name}',
@@ -7820,6 +7912,8 @@ extension on TranslationsNl {
 			'settingsStudio.subtitleWhen' => 'Ondertitels altijd / vreemde taal / nooit',
 			'settingsStudio.reorderRows' => 'Rijen in volgorde slepen',
 			'settingsStudio.rowVisibility' => 'Rij zichtbaar of verborgen',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.addOwnRow' => 'Eigen rij toevoegen',
 			'settingsStudio.removeOwnRow' => 'Eigen rij verwijderen',
 			'settingsStudio.chooseRowToRemove' => 'Welke rij?',
@@ -7861,8 +7955,6 @@ extension on TranslationsNl {
 			'seerrIssues.unavailable' => 'Meldingen zijn niet beschikbaar voor dit account.',
 			'seerrIssues.serverUnsupported' => 'Deze server ondersteunt geen meldingen.',
 			'seerrIssues.loadFailed' => 'Meldingen ophalen uit Seerr is mislukt.',
-			_ => null,
-		} ?? switch (path) {
 			'seerrIssues.changeUnconfirmed' => 'Seerr heeft je wijziging niet bevestigd. Controleer het gesprek voordat je het opnieuw probeert.',
 			'seerrIssues.quickReplies' => 'Snel antwoorden',
 			'seerrIssues.quickLooking' => 'Ik kijk ernaar',

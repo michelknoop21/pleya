@@ -99,9 +99,7 @@ func emptyTrashHandler(store *catalog.Store, log *slog.Logger) jobs.Handler {
 // bibliotheek.
 func enqueueScans(ctx context.Context, runner *jobs.Runner, libs []catalog.Library, trigger string, log *slog.Logger) {
 	for _, lib := range libs {
-		_, queued, err := runner.Enqueue(ctx, api.JobScanLibrary,
-			api.ScanJobArgs{LibraryID: lib.ID.String(), Trigger: trigger},
-			"scan:"+lib.ID.String(), time.Time{})
+		queued, err := enqueueScan(ctx, runner, lib, trigger)
 		switch {
 		case err != nil:
 			log.Error("scan inplannen mislukt",
@@ -113,6 +111,15 @@ func enqueueScans(ctx context.Context, runner *jobs.Runner, libs []catalog.Libra
 				slog.String("library", lib.Slug), slog.String("trigger", trigger))
 		}
 	}
+}
+
+// enqueueScan zet één ronde voor één bibliotheek in de wachtrij. false zonder
+// fout: er wacht of loopt al werk onder dezelfde dedupe key.
+func enqueueScan(ctx context.Context, runner *jobs.Runner, lib catalog.Library, trigger string) (bool, error) {
+	_, queued, err := runner.Enqueue(ctx, api.JobScanLibrary,
+		api.ScanJobArgs{LibraryID: lib.ID.String(), Trigger: trigger},
+		"scan:"+lib.ID.String(), time.Time{})
+	return queued, err
 }
 
 func enqueueStartupScans(ctx context.Context, runner *jobs.Runner, libs []catalog.Library, log *slog.Logger) {
@@ -135,7 +142,7 @@ func effectiveScanInterval(lib catalog.Library, fallback time.Duration) time.Dur
 // scanPlan is wat schedule heeft gepland: per bibliotheek het moment van de
 // volgende scan. Het leeft net als de planner zelf alleen in het geheugen; na
 // een herstart begint elke bibliotheek opnieuw op nu plus haar interval
-// (DEC-XXX, volgende scan). GET /libraries leest het via api.Options.NextScanAt.
+// (DEC-210, volgende scan). GET /libraries leest het via api.Options.NextScanAt.
 type scanPlan struct {
 	mu   sync.RWMutex
 	next map[id.ID]time.Time
@@ -160,7 +167,7 @@ func (p *scanPlan) at(libraryID id.ID) (time.Time, bool) {
 //
 // Hoofdstuk 7.3: events zijn een versnelling, nooit de enige bron, want een
 // gemiste event mag niet betekenen dat een bestand permanent onzichtbaar blijft.
-// PS-2 heeft nog geen events, dus dit is voorlopig de enige bron.
+// De events komen van watchLibraries (watchwork.go); deze ronde is het vangnet.
 func schedule(ctx context.Context, runner *jobs.Runner, store *catalog.Store, fallback time.Duration, plan *scanPlan, log *slog.Logger) {
 	const refresh = 30 * time.Second
 	type state struct {

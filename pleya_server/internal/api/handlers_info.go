@@ -25,30 +25,36 @@ func (s *Server) handleInfo(w http.ResponseWriter, r *http.Request) {
 			SetupAcceptsName: s.opts.Settings != nil && s.opts.Settings.HasStore(),
 		},
 		Capabilities: Capabilities{
-			// DEC-XXX: rijke push hangt aan dezelfde schakelaar als push zelf.
+			// DEC-202: rijke push hangt aan dezelfde schakelaar als push zelf.
 			PushNotifications: s.opts.Push.Enabled(),
 			PushRichContent:   s.opts.Push.Enabled(),
 			AssistantMemory:   s.opts.Memory != nil,
-			Browse:            true,
-			Search:            true,
-			Artwork:           true,
+			// G1: operations bestaan zodra hun opslag er is.
+			ManagementOperations: s.opts.Operations != nil,
+			Browse:               true,
+			Search:               true,
+			Artwork:              true,
 			// ArtworkSizes: de ladder bestaat zodra ffmpeg en een cachemap er zijn.
 			ArtworkSizes:      s.opts.Artwork.Available(),
 			ArtworkCacheAdmin: s.artworkCacheAdminAvailable(),
 			// LibraryMaintenance: legen gaat via de wachtrij, net als de scan.
 			LibraryMaintenance: s.opts.Jobs != nil,
-			// De drie gaten uit C-05 (DEC-XXX): de kijkstatusboom hangt aan de
+			// De drie gaten uit C-05 (DEC-210): de kijkstatusboom hangt aan de
 			// opslag, verversen per titel aan de catalogus, en de volgende scan
 			// aan de planner.
 			WatchStateTree:      s.opts.Watch != nil,
 			ItemMetadataRefresh: s.opts.Catalog != nil,
 			ScanSchedule:        s.opts.NextScanAt != nil,
-			// MediaDelete: aangezet en een schrijfbare root gemeten (DEC-XXX).
+			// MediaDelete: aangezet en een schrijfbare root gemeten (DEC-212).
 			MediaDelete: len(s.opts.MediaDelete) > 0,
 			// Filters: D1 is gebouwd, dus de parameters en de facetten bestaan.
 			Filters: true,
 			// ExternalIDLookup: de filterparameter external_id en het itemveld bestaan.
-			ExternalIDLookup:        true,
+			ExternalIDLookup: true,
+			// Golf 2: beide leesroutes bestaan altijd; zonder provider of zonder
+			// match zijn hun lijsten leeg.
+			RelatedItems:            true,
+			PersonItems:             true,
 			AppliedExternalIdentity: true,
 			MetadataMatchStatus:     true,
 			MetadataSearch:          s.opts.MetadataProvider != nil,
@@ -106,6 +112,10 @@ func (s *Server) handleInfo(w http.ResponseWriter, r *http.Request) {
 			// CookieUpgrade: refresh ruilt een token uit localStorage in voor de
 			// cookie, zonder nieuwe login (17d.1).
 			CookieUpgrade: true,
+			// RefreshAttempt: refresh kent attempt_id, het bewijs waarmee een
+			// toestel na een verloren antwoord dezelfde rotatie herhaalt, ook buiten
+			// het respijt (17d.6, DEC-204 refresh-pogingskenmerk).
+			RefreshAttempt: true,
 			// Administration: aan sinds S1.6, voor het oppervlak dat S1.2 tot
 			// en met S1.5 hebben gebouwd (J.2 rij 1).
 			Administration: true,

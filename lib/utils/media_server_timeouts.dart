@@ -13,6 +13,15 @@ class MediaServerTimeouts {
   /// when someone is staring at a modal, so those call sites use this instead.
   static const interactive = Duration(seconds: 15);
 
+  /// How long a start waits for the server's answer about where the viewer was
+  /// before it asks whether to keep waiting (DEC-233). Not a timeout: the
+  /// request itself runs on.
+  static const playbackStartQuestion = Duration(seconds: 5);
+
+  /// How long a start waits before it asks again when the server refused within
+  /// those five seconds: a hiccup or a new connection is then over unnoticed.
+  static const playbackStartRetry = Duration(seconds: 1);
+
   /// Per-server budget for cross-server search fan-out. One hanging server
   /// must not hold back the results of the healthy ones.
   static const searchPerServer = Duration(seconds: 8);

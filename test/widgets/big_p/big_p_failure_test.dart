@@ -50,4 +50,28 @@ void main() {
     expect(assistantTaskStatusLabel(task).detail, t.errors.connectionFailed);
     expect(assistantTaskAnswer(task), contains(t.errors.connectionFailed));
   });
+
+  test('a check that hit its call limit says so instead of asking to retry', () {
+    const task = AssistantTask(
+      id: 't',
+      title: 'Controleer bibliotheek',
+      intent: 'command',
+      status: AssistantTaskStatus.failed,
+      answer: '',
+      displays: [],
+      steps: [],
+      actions: [],
+      error: 'diagnosis_call_limit',
+      lastEnd: AssistantRunEnd.answered,
+    );
+    expect(assistantTaskStatusLabel(task).detail, t.assistant.ends.checkLimit);
+    expect(assistantTaskAnswer(task), contains(t.assistant.ends.checkLimit));
+    expect(assistantTaskAnswer(task), isNot(contains(t.errors.somethingWentWrongTryAgain)));
+  });
+
+  test('the limit message is translated in every language', () async {
+    final texts = {for (final locale in AppLocale.values) locale: (await locale.build()).assistant.ends.checkLimit};
+    expect(texts, hasLength(16));
+    expect(texts.values.toSet(), hasLength(16), reason: 'a missing key falls back to the English text');
+  });
 }

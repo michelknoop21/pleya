@@ -103,8 +103,30 @@ func (s *Service) Restore(ctx context.Context, p Plan) error {
 			return fmt.Errorf("database teruggezet, /config niet: %w", err)
 		}
 	}
+	s.refreshStatistics(ctx, p.manifest.Schema)
 	s.log.Warn("restore klaar", "backup", p.Record.ID.String())
 	return nil
+}
+
+// statisticsTimeout begrenst ANALYZE: de server staat dan nog in onderhoud.
+const statisticsTimeout = 2 * time.Minute
+
+// refreshStatistics maakt de tabelstatistieken aan die een dump niet meeneemt.
+// Zonder kiest Postgres op een grote bibliotheek plannen die seconden tot
+// minuten duren, tot autovacuum langskomt. De restore staat dan al vast, dus een
+// fout hier is een waarschuwing.
+func (s *Service) refreshStatistics(ctx context.Context, schema string) {
+	ctx, cancel := context.WithTimeout(ctx, statisticsTimeout)
+	defer cancel()
+	var tables string
+	err := s.o.Pool.QueryRow(ctx, `SELECT coalesce(string_agg(format('%I.%I', schemaname, tablename), ', '), '')
+		FROM pg_tables WHERE schemaname = $1`, schema).Scan(&tables)
+	if err == nil && tables != "" {
+		_, err = s.o.Pool.Exec(ctx, "ANALYZE (SKIP_LOCKED) "+tables)
+	}
+	if err != nil {
+		s.log.Warn("tabelstatistieken bijwerken na de restore mislukt", "error", err.Error())
+	}
 }
 
 // writeConfigFile schrijft één bestand atomair terug: eerst naast het doel,

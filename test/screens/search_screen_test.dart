@@ -1369,6 +1369,90 @@ void main() {
       );
     });
 
+    testWidgets('a library hidden after a result is on screen removes it off TV as well', (tester) async {
+      TvDetectionService.setForceTVSync(false);
+      final client = _FakeMediaServerClient(items: [_dune('dune-visible', 'srv', libraryId: 'lib-visible')]);
+      final key = await _pumpSearchScreen(tester, client);
+      (key.currentState! as SearchInputFocusable).setSearchQuery('dune');
+      (key.currentState! as Refreshable).refresh();
+      await tester.pumpAndSettle();
+      expect(find.text('Dune'), findsOneWidget);
+
+      await key.currentContext!.read<HiddenLibrariesProvider>().hideLibrary('srv:lib-visible');
+      await tester.pumpAndSettle();
+      expect(find.text('Dune'), findsNothing);
+    });
+
+    testWidgets('a library hidden while the answer is on its way is asked about again', (tester) async {
+      TvDetectionService.setForceTVSync(false);
+      final client = _ProgrammableClient();
+      final key = await _pumpSearchScreen(tester, client);
+      (key.currentState! as SearchInputFocusable).setSearchQuery('dune');
+      (key.currentState! as Refreshable).refresh();
+      await tester.pump();
+      expect(client.queries, ['dune']);
+      await key.currentContext!.read<HiddenLibrariesProvider>().hideLibrary('server_1:kids');
+      await tester.pump();
+      expect(client.queries, ['dune', 'dune']);
+      client.complete('dune', [_dune('dune-kids', 'server_1', libraryId: 'kids')]);
+      await tester.pumpAndSettle();
+      expect(find.text('Dune'), findsNothing);
+    });
+
+    testWidgets('an answer that was not complete is asked for once more, without clearing the screen', (tester) async {
+      TvDetectionService.setForceTVSync(false);
+      final manager = MultiServerManager()..debugRegisterClientForTesting(_FakeMediaServerClient(items: const []));
+      final service = _InParts(manager);
+      final provider = MultiServerProvider(manager, service);
+      addTearDown(provider.dispose);
+      final hidden = HiddenLibrariesProvider();
+      addTearDown(hidden.dispose);
+      final key = GlobalKey<State<SearchScreen>>();
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MultiProvider(
+            providers: [
+              ChangeNotifierProvider<MultiServerProvider>.value(value: provider),
+              ChangeNotifierProvider<HiddenLibrariesProvider>.value(value: hidden),
+            ],
+            child: MaterialApp(
+              theme: monoTheme(dark: true),
+              home: SearchScreen(key: key),
+            ),
+          ),
+        ),
+      );
+      (key.currentState! as SearchInputFocusable).setSearchQuery('film');
+      (key.currentState! as Refreshable).refresh();
+      await tester.pumpAndSettle();
+      expect(find.text('Film 1'), findsOneWidget);
+      expect(find.text('Film 2'), findsNothing);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Film 1'), findsOneWidget, reason: 'no placeholders in between');
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.text('Film 2'), findsOneWidget);
+      await tester.pump(const Duration(minutes: 1));
+      expect(service.asked, 2);
+
+      for (final less in ['', 'f']) {
+        service.asked = 0;
+        (key.currentState! as SearchInputFocusable).setSearchQuery('film');
+        (key.currentState! as Refreshable).refresh();
+        await tester.pumpAndSettle();
+        expect(service.asked, 1);
+        (key.currentState! as SearchInputFocusable).setSearchQuery(less);
+        await tester.pump(const Duration(minutes: 1));
+        expect(service.asked, 1, reason: 'nobody is waiting for the rest');
+        (key.currentState! as SearchInputFocusable).setSearchQuery('film');
+        await tester.pump(const Duration(seconds: 2));
+        await tester.pumpAndSettle();
+        expect(find.text('Film 2'), findsOneWidget);
+      }
+      await tester.pump(const Duration(minutes: 1));
+    });
+
     testWidgets('unhiding a library brings its result back', (tester) async {
       final client = _FakeMediaServerClient(items: [_dune('dune-toggle', 'srv', libraryId: 'lib-toggle')]);
       final storage = await StorageService.getInstance();
@@ -1413,6 +1497,27 @@ void main() {
       );
     });
   });
+}
+
+/// Has one film the first time and two after that.
+class _InParts extends DataAggregationService {
+  _InParts(super.manager);
+  int asked = 0;
+
+  @override
+  Future<SearchAggregationResult> searchAcrossServers(
+    String query, {
+    int? limit,
+    Set<String>? hiddenLibraryKeys,
+  }) async {
+    if (asked++ > 0) await Future<void>.delayed(const Duration(seconds: 1));
+    return (
+      items: [_item('1', 'Film 1'), if (asked > 1) _item('2', 'Film 2')],
+      people: const <MediaItem>[],
+      succeededServerIds: const {'server_1'},
+      complete: asked > 1,
+    );
+  }
 }
 
 MediaItem _item(String id, String title) => MediaItem(

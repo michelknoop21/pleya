@@ -34,6 +34,13 @@ bool applyNamedFixture(
     case 'catalog.shows.v1':
       _applyCatalogShowsV1(server);
       return true;
+    case 'catalog.continue-watching.v1':
+      _applyCatalogMixedV1(server);
+      final episode = server.items.values.firstWhere((item) => item['kind'] == 'episode');
+      server.hubs['continue_watching']!
+        ..clear()
+        ..add(episode['id'] as String);
+      return true;
     case 'catalog.mixed.v1':
       _applyCatalogMixedV1(server);
       return true;
@@ -220,7 +227,7 @@ bool applyNamedFixture(
       return true;
     case 'server.scan-schedule.v1':
       // The owner, and a periodic scan planned on the first library: the scan
-      // question shows it (DEC-XXX, drie servergaten). Stacks on a catalog.
+      // question shows it (DEC-210, drie servergaten). Stacks on a catalog.
       server.usersCapability = true;
       server.scanScheduleCapability = true;
       for (final (index, library) in server.libraries.indexed) {

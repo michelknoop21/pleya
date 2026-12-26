@@ -8,7 +8,7 @@ import 'package:pleya/services/companion_remote/pleya_companion_identity.dart';
 String b64(List<int> bytes) => base64Url.encode(bytes).replaceAll('=', '');
 
 /// Signs companion tickets the way `auth.MintCompanionTicket` does on the
-/// server: `plc1.<payload>.<Ed25519 over "plc1.<payload>">` (DEC-XXX).
+/// server: `plc1.<payload>.<Ed25519 over "plc1.<payload>">` (DEC-207).
 class FakePleyaTicketServer {
   FakePleyaTicketServer._(this.serverId, this._key, this.publicKey, this.keyId);
 

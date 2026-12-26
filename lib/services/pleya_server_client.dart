@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
+import 'package:collection/collection.dart' show ListExtensions, IterableExtension;
 import 'package:crypto/crypto.dart' show sha256;
 import 'package:uuid/uuid.dart';
 
@@ -36,7 +37,6 @@ import '../media/media_item.dart';
 import '../media/track_language_choice.dart';
 import '../media/media_kind.dart';
 import '../media/recent_show_additions.dart';
-import 'data_aggregation_service.dart' show filterHiddenLibraryItems;
 import '../media/media_library.dart';
 import '../media/media_playlist.dart';
 import '../media/media_review.dart';
@@ -85,6 +85,7 @@ import 'scrub_preview_source.dart';
 part 'pleya_server_client/parts/seam.dart';
 part 'pleya_server_client/parts/artwork.dart';
 part 'pleya_server_client/parts/browse.dart';
+part 'pleya_server_client/parts/related.dart';
 part 'pleya_server_client/parts/search.dart';
 part 'pleya_server_client/parts/stream_session.dart';
 part 'pleya_server_client/parts/playback.dart';
@@ -130,6 +131,7 @@ class PleyaServerClient
         MediaServerCacheMixin,
         _PleyaServerRequests,
         _PleyaServerBrowseMethods,
+        _PleyaServerRelatedMethods,
         _PleyaServerSearchMethods,
         _PleyaServerArtworkMethods,
         _PleyaServerStreamSessionMethods,
@@ -144,6 +146,7 @@ class PleyaServerClient
         ServerAuthorityGuard
     implements
         MediaServerClient,
+        LibraryLookupClient,
         FreshMediaItemClient,
         HouseholdActivityClient,
         CopyStateClient,
@@ -154,7 +157,8 @@ class PleyaServerClient
     if (!wireCapabilities.watchState) return null;
     // The item endpoint is network-only, but user_state is optional. A
     // catalogue-only answer cannot replace this session's local stop.
-    final item = await fetchItem(id);
+    // No answer at all throws, so a start can tell it from "no position".
+    final item = await fetchItem(id, orThrow: true);
     return item?.viewOffsetMs == null ? null : item;
   }
 
@@ -182,9 +186,13 @@ class PleyaServerClient
     return item.copyWith(viewCount: state != null && state.watched ? math.max(state.playCount, 1) : 0);
   }
 
-  PleyaServerClient._({required PleyaServerSession session, required MediaServerHttpClient http})
-    : _session = session,
-      _http = http;
+  PleyaServerClient._({
+    required PleyaServerSession session,
+    required MediaServerHttpClient http,
+    required bool ownsSession,
+  }) : _session = session,
+       _http = http,
+       _ownsSession = ownsSession;
 
   /// Build a client for [connection].
   ///
@@ -195,16 +203,27 @@ class PleyaServerClient
   /// [onConnectionUpdated] is how a rotated refresh token reaches the
   /// connection registry. Without it a restart would present a retired token
   /// and spend the chain.
+  ///
+  /// [session] hands the client a session that already exists, for a client
+  /// that replaces another one on the same connection. The token chain then
+  /// keeps one holder across the replacement, and closing this client leaves
+  /// the session to whoever owns it. [connection] must be that session's own.
+  /// [sessionOutlivesClient] says the same of a session built here: the caller
+  /// keeps it for the client that will replace this one.
   static PleyaServerClient create(
     PleyaServerConnection connection, {
     PleyaServerAuthService? auth,
     Future<void> Function(PleyaServerConnection connection)? onConnectionUpdated,
     http.Client Function()? httpClientFactory,
+    PleyaServerSession? session,
+    bool sessionOutlivesClient = false,
   }) {
     final authService = auth ?? PleyaServerAuthService(httpClientFactory: httpClientFactory);
-    final session = PleyaServerSession(connection: connection, auth: authService, onTokensRotated: onConnectionUpdated);
     final client = PleyaServerClient._(
-      session: session,
+      session:
+          session ??
+          PleyaServerSession(connection: connection, auth: authService, onTokensRotated: onConnectionUpdated),
+      ownsSession: session == null && !sessionOutlivesClient,
       http: MediaServerHttpClient(
         baseUrl: '${connection.baseUrl}$pleyaProtocolPrefix',
         defaultHeaders: const {'Accept': 'application/json', 'Content-Type': 'application/json'},
@@ -222,7 +241,11 @@ class PleyaServerClient
   final PleyaServerSession _session;
   @override
   final MediaServerHttpClient _http;
+  final bool _ownsSession;
   bool _closed = false;
+
+  /// The session that holds this connection's token chain.
+  PleyaServerSession get tokenSession => _session;
 
   @override
   final PleyaServerCursorLedger _cursors = PleyaServerCursorLedger();
@@ -393,7 +416,7 @@ class PleyaServerClient
   void close() {
     if (_closed) return;
     _closed = true;
-    _session.close();
+    if (_ownsSession) _session.close();
     for (final held in _transcodeSessions.values) {
       held.timer.cancel();
     }
@@ -428,6 +451,7 @@ class PleyaServerClient
       }
       _identityCapabilitiesKnown = true;
       _wireCapabilities = info.capabilities;
+      _session.refreshAttemptSupported = info.capabilities.refreshAttempt;
       _capabilities = PleyaServerCapabilityResolver.resolve(info.capabilities);
       return info;
     } catch (e) {
@@ -540,6 +564,7 @@ class PleyaServerClient
   /// case: a server that restarted and dropped its signing key, which makes a
   /// token the session still believes in come back rejected. Retrying more than
   /// once would turn a genuinely revoked chain into a loop.
+  @override
   Future<MediaServerResponse> _authorizedGet(
     String path, {
     Map<String, dynamic>? queryParameters,
@@ -634,25 +659,27 @@ class PleyaServerClient
   /// carried. A caller that must tell "this cursor is stale" from "the network
   /// is down" needs the code; everyone else keeps reading null as failure.
   @override
-  Future<({Map<String, dynamic>? json, String? errorCode})> _getJsonDetailed(
+  Future<({Map<String, dynamic>? json, String? errorCode, bool unanswered})> _getJsonDetailed(
     String path, {
     Map<String, dynamic>? queryParameters,
     Duration? timeout,
     AbortController? abort,
   }) async {
-    if (_offlineMode) return (json: null, errorCode: null);
+    if (_offlineMode) return (json: null, errorCode: null, unanswered: false);
     try {
       final response = await _authorizedGet(path, queryParameters: queryParameters, timeout: timeout, abort: abort);
       if (response.statusCode >= 400) {
         final error = PleyaError.tryParse(response.data);
         appLogger.d('PleyaServerClient: $path -> ${response.statusCode} ${error?.code ?? ''}');
-        return (json: null, errorCode: error?.code);
+        return (json: null, errorCode: error?.code, unanswered: response.statusCode != 404);
       }
       final data = response.data;
-      return (json: data is Map<String, dynamic> ? data : null, errorCode: null);
+      // A page instead of JSON, a proxy's sign-in say, says nothing either.
+      final json = data is Map<String, dynamic> ? data : null;
+      return (json: json, errorCode: null, unanswered: json == null);
     } catch (e) {
       appLogger.d('PleyaServerClient: $path failed', error: e);
-      return (json: null, errorCode: null);
+      return (json: null, errorCode: null, unanswered: true);
     }
   }
 }

@@ -11,6 +11,13 @@ services:
       # Private downloads (APK's e.d.) — buiten de image zodat site-deploys
       # ze niet weggooien. URL-pad bevat een geheim token.
       - /volume1/docker/pleya/downloads:/downloads:ro
+    # nginx logt naar stdout, met IP-adressen. De privacypagina zegt dat dit log
+    # op grootte wordt geroteerd; zonder deze grens hangt dat af van de NAS.
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
   download-counter:
     image: python:3.13-alpine
     container_name: pleya-download-counter

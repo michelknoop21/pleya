@@ -22,9 +22,12 @@ import (
 	"github.com/edde746/plezy/pleya_server/internal/id"
 	"github.com/edde746/plezy/pleya_server/internal/jobs"
 	"github.com/edde746/plezy/pleya_server/internal/logging"
+	"github.com/edde746/plezy/pleya_server/internal/mediafile"
 	"github.com/edde746/plezy/pleya_server/internal/memory"
 	"github.com/edde746/plezy/pleya_server/internal/metadata"
 	"github.com/edde746/plezy/pleya_server/internal/metrics"
+	"github.com/edde746/plezy/pleya_server/internal/operations"
+	"github.com/edde746/plezy/pleya_server/internal/passkeys"
 	"github.com/edde746/plezy/pleya_server/internal/personal"
 	"github.com/edde746/plezy/pleya_server/internal/push"
 	"github.com/edde746/plezy/pleya_server/internal/settings"
@@ -42,6 +45,18 @@ type Options struct {
 	Downloads *downloads.Store
 	Memory    *memory.Store
 
+	// Operations bewaart de voorbereide beheerhandelingen en akkoorden van G1
+	// (Roadmap C-05/S16). Nil laat de routes onder /management en
+	// /auth/webauthn antwoorden zoals een onbekend endpoint, en
+	// capabilities.management_operations staat dan uit. De gate op de oude
+	// routes geldt ook zonder store: een API-token krijgt dan nergens een
+	// akkoord, en dat is strenger, niet ruimer.
+	Operations *operations.Store
+	// Passkeys bewaart de passkeys en challenges van G1 klasse c. Nil laat
+	// /auth/webauthn antwoorden zoals een onbekend endpoint, en klasse c is
+	// dan nooit goed te keuren.
+	Passkeys *passkeys.Store
+
 	// Backups maakt, controleert en herstelt back-ups (S25). Nil laat de routes
 	// onder /backups antwoorden zoals een onbekend endpoint, en
 	// capabilities.backups staat dan uit.
@@ -58,7 +73,7 @@ type Options struct {
 	// omzetting, dan zegt een tweede analyse van de bron of het bestand stuk is
 	// of de omzetter. Nil maakt geen onderscheid.
 	Prober interface {
-		Probe(ctx context.Context, path string) (*ffprobe.Result, error)
+		Probe(ctx context.Context, src mediafile.Source) (*ffprobe.Result, error)
 	}
 
 	// Metrics telt de gekozen leveringswijze per afspeelplan (S24.3). Nil telt niet.
@@ -128,7 +143,7 @@ type Options struct {
 	MediaRoots []string
 
 	// MediaDelete zijn de mediaroots die bij het opstarten schrijfbaar bleken,
-	// als PLEYA_SERVER_ALLOW_MEDIA_DELETE aan staat (DEC-XXX, media
+	// als PLEYA_SERVER_ALLOW_MEDIA_DELETE aan staat (DEC-212, media
 	// verwijderen). nil: de functie staat uit. Leeg maar niet nil: aangezet,
 	// maar geen enkele root is schrijfbaar. DELETE /items/{id} wist alleen
 	// onder een root uit deze lijst.
@@ -152,7 +167,7 @@ type Options struct {
 	OnMetadataChange func()
 
 	// NextScanAt geeft het tijdstip van de volgende geplande scan van een
-	// bibliotheek, uit de planner in cmd/pleya-server (DEC-XXX, volgende scan).
+	// bibliotheek, uit de planner in cmd/pleya-server (DEC-210, volgende scan).
 	// false betekent: er is geen geplande scan. Nil betekent dat deze server geen
 	// planner heeft; dan staat capabilities.scan_schedule uit en ontbreekt het
 	// veld next_scan_at.
@@ -209,9 +224,14 @@ type FFprobeStatus struct {
 
 // Server is de router met zijn afhankelijkheden.
 type Server struct {
-	// Haken rond het wissen van bestanden (DEC-XXX), alleen voor tests: vóór en
+	// Haken rond het wissen van bestanden (DEC-212), alleen voor tests: vóór en
 	// na het wissen op schijf. Nil doet niets.
 	beforeMediaRemove, afterMediaRemove func()
+	// beforeExecuteBegin en finishFault zijn testhaken voor executeOperation:
+	// vlak voor het verbruik van het akkoord, en een storing bij het vastleggen
+	// van de uitkomst. In productie nil.
+	beforeExecuteBegin func()
+	finishFault        func(state string) error
 
 	pins                       *artwork.Pins
 	opts                       Options

@@ -18,6 +18,8 @@ import 'package:pleya/services/pleya_share/pleya_share_host_service.dart';
 import 'package:pleya/services/pleya_share/pleya_share_pairing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../test_helpers/local_network_only.dart';
+
 /// Phase-3 hardening: challenge-eviction resistance and the guest watch-push
 /// retry queue.
 void main() {
@@ -33,7 +35,7 @@ void main() {
   setUp(() async {
     PleyaShareChannel.discoveryDisabledForTest = true;
     savedOverrides = HttpOverrides.current;
-    HttpOverrides.global = null;
+    HttpOverrides.global = LocalNetworkOnly();
     SharedPreferences.setMockInitialValues({});
     db = AppDatabase.forTesting(NativeDatabase.memory());
     PlexApiCache.initialize(db);

@@ -416,7 +416,7 @@ void main() {
       expect((await client.findAllByIdentity(dune())).map((m) => m.id), ['dune-2021']);
     });
 
-    test('findByIdentity declines when two titles carry the number', () async {
+    test('both copies count when two titles carry the number', () async {
       final server = serverWith();
       server.addItem(
         id: 'dune-2021-b',
@@ -428,7 +428,7 @@ void main() {
         externalIds: {'tmdb': 438631},
       );
       client = await connected(server);
-      expect(await client.findByIdentity(dune()), isNull);
+      expect((await client.findAllByIdentity(dune())).map((m) => m.id), unorderedEquals(['dune-2021', 'dune-2021-b']));
     });
   });
 }

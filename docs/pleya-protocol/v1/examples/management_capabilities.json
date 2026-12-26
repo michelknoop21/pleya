@@ -1,0 +1,8 @@
+{
+  "items": [
+    { "capability": "startScan", "classes": ["b"], "available": true },
+    { "capability": "updateUser", "classes": ["b", "c"], "available": true },
+    { "capability": "restoreBackup", "classes": ["c"], "available": false, "unavailable_reason": "secure_context_required" },
+    { "capability": "createPlaylist", "classes": ["a"], "available": true }
+  ]
+}

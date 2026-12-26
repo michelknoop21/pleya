@@ -270,7 +270,7 @@ class PleyaPushNotifications extends ChangeNotifier with WidgetsBindingObserver 
     await _retainContentKeys();
   }
 
-  /// Rich push (DEC-XXX) keeps one key per installation in the iOS keychain,
+  /// Rich push (DEC-202) keeps one key per installation in the iOS keychain,
   /// shared with the Notification Service Extension.
   static bool get _contentKeys => defaultTargetPlatform == TargetPlatform.iOS;
 

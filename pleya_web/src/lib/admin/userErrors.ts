@@ -12,6 +12,8 @@
  *   onbekende rol, om niets te verraden. De schermen controleren dat vooraf.
  * - `auth.username_taken`, `auth.owner_immutable`, `auth.permission_not_allowed`
  *   (409).
+ * - `auth.last_admin` (409): na de rolwijziging of verwijdering bleef er geen
+ *   eigenaar of beheerder over (G1).
  * - `library.not_found` (404, een bibliotheek in de rechtenlijst), en
  *   `auth.session_not_found` (404).
  * - `server.internal`, `server.database_unavailable`, `storage.full` en de
@@ -32,6 +34,7 @@ const KNOWN: Record<string, { key: MessageKey; wayOut: UserWayOut }> = {
   'auth.user_not_found': { key: 'admin.users.err.userNotFound', wayOut: 'reload' },
   'auth.username_taken': { key: 'admin.users.err.usernameTaken', wayOut: 'none' },
   'auth.owner_immutable': { key: 'admin.users.err.ownerImmutable', wayOut: 'none' },
+  'auth.last_admin': { key: 'error.auth.last_admin', wayOut: 'none' },
   'auth.permission_not_allowed': { key: 'admin.users.err.permissionNotAllowed', wayOut: 'none' },
   'library.not_found': { key: 'admin.users.err.libraryNotFound', wayOut: 'reload' },
   'auth.session_not_found': { key: 'admin.users.err.sessionNotFound', wayOut: 'reload' },

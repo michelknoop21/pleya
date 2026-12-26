@@ -55,7 +55,7 @@ func DigestHandler(store *Store, files *catalog.Store, log *slog.Logger) jobs.Ha
 		if err != nil {
 			return fail(fmt.Errorf("bestand zoeken: %w", err))
 		}
-		fp, err := Stat(file.AbsPath)
+		fp, err := Stat(file.Source)
 		if err != nil {
 			return fail(err)
 		}
@@ -64,7 +64,7 @@ func DigestHandler(store *Store, files *catalog.Store, log *slog.Logger) jobs.Ha
 			return err
 		}
 		if !known {
-			sum, fp, err = Sum(ctx, file.AbsPath)
+			sum, fp, err = Sum(ctx, file.Source)
 			if err != nil {
 				return fail(err)
 			}

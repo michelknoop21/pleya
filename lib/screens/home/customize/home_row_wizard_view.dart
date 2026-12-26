@@ -19,6 +19,7 @@ import '../../../services/unified_catalog/home_custom_row.dart';
 import '../../../services/unified_catalog/home_custom_row_loader.dart';
 import '../../../services/unified_catalog/home_row_draft.dart';
 import '../../../services/unified_catalog/home_row_editing.dart';
+import '../../../services/unified_catalog/library_menu_support.dart';
 import '../../../services/unified_catalog/source_cursor.dart' show CatalogLibrary;
 import '../../../services/unified_catalog/unified_catalog_filters.dart';
 import '../../../theme/mono_tokens.dart';
@@ -90,10 +91,14 @@ class _HomeRowWizardViewState extends State<HomeRowWizardView> {
   }
 
   /// What the sources the row selects can run, for its sort.
+  ///
+  /// Kept to the fields of the named sorts: the row loader runs on the static
+  /// table and never asks a Plex library what it lists, so a field only a live
+  /// answer can vouch for would be sent to a server that may not know it.
   UnifiedFilterCapabilities get _sortCapabilities => unifiedFilterCapabilitiesFor(
     _libraries.where(_d.preferences.filters.selects).map((library) => library.backend),
     kind: _d.kind,
-  );
+  ).narrowedTo(LibraryMenuSupport(sortFields: {for (final sort in UnifiedCatalogSort.named) sort.field}));
 
   /// The sort the row runs on, which the saved one need not be: see
   /// [UnifiedCatalogPreferences.effectiveSort].

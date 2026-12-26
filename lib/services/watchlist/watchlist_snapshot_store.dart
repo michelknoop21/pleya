@@ -27,11 +27,14 @@ class WatchlistSnapshotStore {
   ///
   /// An empty list is written, not skipped: "this user cleared their
   /// watchlist" has to survive a restart just as much as a full list does.
-  Future<void> write(WatchlistScopeId scope, List<WatchlistEntry> entries) async {
+  /// [hiddenKeys] are the libraries the profile hid when [entries] were
+  /// filtered.
+  Future<void> write(WatchlistScopeId scope, List<WatchlistEntry> entries, {Set<String> hiddenKeys = const {}}) async {
     try {
       await cache.put(cacheServerId, endpointFor(scope), {
         'version': 1,
         'entries': entries.map((e) => e.toJson()).toList(),
+        if (hiddenKeys.isNotEmpty) 'hiddenKeys': hiddenKeys.toList(),
       });
       await cache.pin(cacheServerId, endpointFor(scope));
     } catch (e, st) {
@@ -44,7 +47,10 @@ class WatchlistSnapshotStore {
   /// Null and an empty list mean different things here. Null is "no snapshot",
   /// which hides the kijklijst section offline; empty is "the list was empty",
   /// which shows the empty state.
-  Future<List<WatchlistEntry>?> read(WatchlistScopeId scope) async {
+  Future<List<WatchlistEntry>?> read(WatchlistScopeId scope) async => (await readFiltered(scope))?.entries;
+
+  /// [read], with the libraries that were hidden when the list was written.
+  Future<({List<WatchlistEntry> entries, Set<String> hiddenKeys})?> readFiltered(WatchlistScopeId scope) async {
     final Map<String, dynamic>? row;
     try {
       row = await cache.get(cacheServerId, endpointFor(scope));
@@ -65,7 +71,11 @@ class WatchlistSnapshotStore {
       // older schema) leaves a title the user cannot act on.
       if (entry != null) entries.add(entry);
     }
-    return entries;
+    final hiddenKeys = row['hiddenKeys'];
+    return (
+      entries: entries,
+      hiddenKeys: hiddenKeys is List ? hiddenKeys.whereType<String>().toSet() : const <String>{},
+    );
   }
 
   Future<void> clear(WatchlistScopeId scope) async {

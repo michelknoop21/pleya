@@ -8,7 +8,12 @@ part of '../../pleya_server_client.dart';
 /// compile-time constant: everywhere else every override below is the one
 /// `super` call, and the protocol stays what `openapi.yaml` says it is.
 mixin _PleyaVerifyDetailMethods
-    on _PleyaServerRequests, _PleyaServerBrowseMethods, _PleyaServerPlaybackMethods, _PleyaServerUnsupportedMethods {
+    on
+        _PleyaServerRequests,
+        _PleyaServerBrowseMethods,
+        _PleyaServerRelatedMethods,
+        _PleyaServerPlaybackMethods,
+        _PleyaServerUnsupportedMethods {
   PleyaServerConnection get connection;
 
   Future<Map<String, dynamic>?> _verifyDetail(String id) => _getJson('/verify/detail/${Uri.encodeComponent(id)}');
@@ -35,8 +40,8 @@ mixin _PleyaVerifyDetailMethods
   }
 
   @override
-  Future<MediaItem?> fetchItem(String id) async {
-    final item = await super.fetchItem(id);
+  Future<MediaItem?> fetchItem(String id, {bool orThrow = false}) async {
+    final item = await super.fetchItem(id, orThrow: orThrow);
     if (!kPleyaVerify || item == null) return item;
     final detail = await _verifyDetail(id);
     if (detail == null) return item;
@@ -82,7 +87,7 @@ mixin _PleyaVerifyDetailMethods
 
   @override
   Future<List<MediaHub>> fetchRelatedHubs(String id, {int count = 10}) async {
-    if (!kPleyaVerify) return super.fetchRelatedHubs(id, count: count);
+    if (!kPleyaVerify || wireCapabilities.relatedItems) return super.fetchRelatedHubs(id, count: count);
     return [
       for (final json in _verifyList((await _verifyDetail(id))?['rows']))
         MediaHub(
@@ -102,7 +107,9 @@ mixin _PleyaVerifyDetailMethods
     int? size,
     AbortController? abort,
   }) async {
-    if (!kPleyaVerify) return super.fetchPersonMediaPage(personId, start: start, size: size, abort: abort);
+    if (!kPleyaVerify || wireCapabilities.personItems) {
+      return super.fetchPersonMediaPage(personId, start: start, size: size, abort: abort);
+    }
     final items = await _verifyItems((await _verifyDetail(personId))?['item_ids']);
     return LibraryPage(items: items, totalCount: items.length);
   }

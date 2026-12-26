@@ -173,6 +173,33 @@ class TranslationsAuthEn {
 	/// en: 'Scan this QR code to sign in'
 	String get scanQRToSignIn => 'Scan this QR code to sign in';
 
+	/// en: 'Or go to ${url} and enter this code:'
+	String plexLinkInstructions({required Object url}) => 'Or go to ${url} and enter this code:';
+
+	/// en: 'Getting a code…'
+	String get preparingCode => 'Getting a code…';
+
+	/// en: 'Checking your account…'
+	String get checkingAccount => 'Checking your account…';
+
+	/// en: 'Signing in…'
+	String get signingIn => 'Signing in…';
+
+	/// en: 'Sign in as ${name}?'
+	String confirmAccountTitle({required Object name}) => 'Sign in as ${name}?';
+
+	/// en: 'Don't recognize this account? Choose Other account.'
+	String get confirmAccountHint => 'Don\'t recognize this account? Choose Other account.';
+
+	/// en: 'Continue'
+	String get confirmAccountContinue => 'Continue';
+
+	/// en: 'Other account'
+	String get otherAccount => 'Other account';
+
+	/// en: 'Couldn't check which account this is, so you're not signed in. Try again.'
+	String get accountCheckFailed => 'Couldn\'t check which account this is, so you\'re not signed in. Try again.';
+
 	/// en: 'Waiting for authentication... Sign in from your browser.'
 	String get waitingForAuth => 'Waiting for authentication...\nSign in from your browser.';
 
@@ -416,6 +443,9 @@ class TranslationsScreensEn {
 	/// en: 'Who's watching?'
 	String get whoIsWatching => 'Who\'s watching?';
 
+	/// en: 'Who's watching?'
+	String get whoIsWatchingPhone => 'Who\'s watching?';
+
 	/// en: 'Manage profiles'
 	String get manageProfiles => 'Manage profiles';
 
@@ -457,6 +487,15 @@ class TranslationsUpdateEn {
 
 	/// en: 'Failed to check for updates'
 	String get checkFailed => 'Failed to check for updates';
+
+	/// en: 'Go to ${address} in a browser and install the new version over this one.'
+	String downloadHint({required Object address}) => 'Go to ${address} in a browser and install the new version over this one.';
+
+	/// en: 'Open Download Page'
+	String get openDownloadPage => 'Open Download Page';
+
+	/// en: 'Could not open the page. Go to ${address} in a browser yourself.'
+	String openDownloadPageFailed({required Object address}) => 'Could not open the page. Go to ${address} in a browser yourself.';
 }
 
 // Path: settings
@@ -1470,9 +1509,6 @@ class TranslationsDetailActionsEn {
 	/// en: 'Trailer'
 	String get trailer => 'Trailer';
 
-	/// en: 'Rate'
-	String get rate => 'Rate';
-
 	/// en: 'Watched'
 	String get watched => 'Watched';
 
@@ -1481,6 +1517,9 @@ class TranslationsDetailActionsEn {
 
 	/// en: 'More'
 	String get more => 'More';
+
+	/// en: '${time} left'
+	String timeLeft({required Object time}) => '${time} left';
 }
 
 // Path: mediaMenu
@@ -1847,6 +1886,8 @@ class TranslationsVideoControlsEn {
 
 	/// en: 'Audio & Subtitles'
 	String get tracksButton => 'Audio & Subtitles';
+
+	late final TranslationsVideoControlsTracksPanelEn tracksPanel = TranslationsVideoControlsTracksPanelEn.internal(_root);
 
 	/// en: 'Chapters'
 	String get chaptersButton => 'Chapters';
@@ -2440,6 +2481,24 @@ class TranslationsProfilesEn {
 	/// en: 'Incorrect PIN.'
 	String get incorrectPin => 'Incorrect PIN.';
 
+	/// en: 'This PIN can only be checked with an internet connection. Try again when you're online.'
+	String get plexPinNeedsInternet => 'This PIN can only be checked with an internet connection. Try again when you\'re online.';
+
+	/// en: 'Plex sign-in expired'
+	String get plexSignInExpiredTitle => 'Plex sign-in expired';
+
+	/// en: 'Plex no longer accepts the sign-in of ${account}. Sign in again to that account, then choose your profile.'
+	String plexSignInExpiredMessage({required Object account}) => 'Plex no longer accepts the sign-in of ${account}. Sign in again to that account, then choose your profile.';
+
+	/// en: 'Sign in to ${account}.'
+	String plexSignInAgainAs({required Object account}) => 'Sign in to ${account}.';
+
+	/// en: 'Sign in with the account that is already connected here: ${account}. Nothing was changed.'
+	String plexSignInOtherAccount({required Object account}) => 'Sign in with the account that is already connected here: ${account}. Nothing was changed.';
+
+	/// en: 'Too many attempts. Try again in ${seconds} seconds.'
+	String tooManyPinAttempts({required Object seconds}) => 'Too many attempts. Try again in ${seconds} seconds.';
+
 	/// en: 'Incorrect PIN. Please try again.'
 	String get incorrectPinTryAgain => 'Incorrect PIN. Please try again.';
 
@@ -2891,6 +2950,24 @@ class TranslationsNoticesEn {
 	final Translations _root; // ignore: unused_field
 
 	// Translations
+
+	/// en: 'The server hasn't responded yet'
+	String get serverSilentTitle => 'The server hasn\'t responded yet';
+
+	/// en: 'Waiting for the server'
+	String get serverSilentWaitingTitle => 'Waiting for the server';
+
+	/// en: 'The server you chose is still silent. If you choose Play now, Pleya may use another server.'
+	String get serverSilentFromStartBody => 'The server you chose is still silent. If you choose Play now, Pleya may use another server.';
+
+	/// en: 'Pleya doesn't know yet where you left off. If you choose Play now, you may lose newer progress from another device.'
+	String get serverSilentBody => 'Pleya doesn\'t know yet where you left off. If you choose Play now, you may lose newer progress from another device.';
+
+	/// en: 'Keep waiting'
+	String get serverSilentKeepWaiting => 'Keep waiting';
+
+	/// en: 'Play now'
+	String get serverSilentPlayNow => 'Play now';
 
 	/// en: 'Connection timed out'
 	String get connectionTimeoutTitle => 'Connection timed out';
@@ -4375,6 +4452,9 @@ class TranslationsCompanionRemoteEn {
 	/// en: 'Companion Remote'
 	String get title => 'Companion Remote';
 
+	/// en: 'Control a TV or computer'
+	String get myPleyaSubtitle => 'Control a TV or computer';
+
 	/// en: 'Connected to ${name}'
 	String connectedTo({required Object name}) => 'Connected to ${name}';
 
@@ -4404,11 +4484,11 @@ class TranslationsVideoSettingsEn {
 	/// en: 'Sleep Timer'
 	String get sleepTimer => 'Sleep Timer';
 
-	/// en: 'Audio Sync'
-	String get audioSync => 'Audio Sync';
+	/// en: 'Audio Delay'
+	String get audioSync => 'Audio Delay';
 
-	/// en: 'Subtitle Sync'
-	String get subtitleSync => 'Subtitle Sync';
+	/// en: 'Subtitle Delay'
+	String get subtitleSync => 'Subtitle Delay';
 
 	/// en: 'HDR'
 	String get hdr => 'HDR';
@@ -5065,6 +5145,9 @@ class TranslationsSeerrEn {
 	/// en: 'Already requested'
 	String get alreadyRequested => 'Already requested';
 
+	/// en: 'Blocklisted'
+	String get blocklisted => 'Blocklisted';
+
 	/// en: 'Pending'
 	String get pending => 'Pending';
 
@@ -5700,6 +5783,9 @@ class TranslationsTraktEn {
 	/// en: 'Pleya will stop sending events to Trakt. You can reconnect any time.'
 	String get disconnectConfirmBody => 'Pleya will stop sending events to Trakt. You can reconnect any time.';
 
+	/// en: 'Disconnected in Pleya, but Trakt did not confirm it. If needed, remove Pleya in your Trakt settings.'
+	String get disconnectUnconfirmed => 'Disconnected in Pleya, but Trakt did not confirm it. If needed, remove Pleya in your Trakt settings.';
+
 	/// en: 'Real-time scrobbling'
 	String get scrobble => 'Real-time scrobbling';
 
@@ -5819,8 +5905,8 @@ class TranslationsAddServerEn {
 	/// en: 'Sign in with Plex'
 	String get addPlexTitle => 'Sign in with Plex';
 
-	/// en: 'PIN expired before sign-in. Please try again.'
-	String get pinExpired => 'PIN expired before sign-in. Please try again.';
+	/// en: 'The code expired before sign-in. Please try again.'
+	String get pinExpired => 'The code expired before sign-in. Please try again.';
 
 	/// en: 'Already signed in to Plex. Sign out to switch accounts.'
 	String get duplicatePlexAccount => 'Already signed in to Plex. Sign out to switch accounts.';
@@ -6766,6 +6852,9 @@ class TranslationsPlaybackHandoffEn {
 	/// en: 'An Apple TV cannot open Pleya on your iPhone by itself. Open Pleya on your iPhone or iPad on the same Wi-Fi network.'
 	String get noPhone => 'An Apple TV cannot open Pleya on your iPhone by itself. Open Pleya on your iPhone or iPad on the same Wi-Fi network.';
 
+	/// en: 'This Apple TV cannot be found on your network right now. Check that Companion Remote Server is on in Settings and that your server is connected, then search again in a minute.'
+	String get noPhoneHostDown => 'This Apple TV cannot be found on your network right now. Check that Companion Remote Server is on in Settings and that your server is connected, then search again in a minute.';
+
 	/// en: 'Continue from $time'
 	String resumeAt({required Object time}) => 'Continue from ${time}';
 
@@ -7430,6 +7519,45 @@ class TranslationsHotkeysActionsEn {
 	String get screenshot => 'Take Screenshot';
 }
 
+// Path: videoControls.tracksPanel
+class TranslationsVideoControlsTracksPanelEn {
+	TranslationsVideoControlsTracksPanelEn.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Audio, subtitles and quality'
+	String get button => 'Audio, subtitles and quality';
+
+	/// en: 'Size'
+	String get size => 'Size';
+
+	/// en: 'Extra small'
+	String get sizeExtraSmall => 'Extra small';
+
+	/// en: 'Small'
+	String get sizeSmall => 'Small';
+
+	/// en: 'Medium'
+	String get sizeMedium => 'Medium';
+
+	/// en: 'Large'
+	String get sizeLarge => 'Large';
+
+	/// en: 'Extra large'
+	String get sizeExtraLarge => 'Extra large';
+
+	/// en: 'Delay'
+	String get delay => 'Delay';
+
+	/// en: 'This source only plays in original quality'
+	String get originalOnly => 'This source only plays in original quality';
+
+	/// en: 'Loading tracks'
+	String get loading => 'Loading tracks';
+}
+
 // Path: videoControls.tvPanel
 class TranslationsVideoControlsTvPanelEn {
 	TranslationsVideoControlsTvPanelEn.internal(this._root);
@@ -7491,6 +7619,9 @@ class TranslationsVideoControlsTvPanelEn {
 
 	/// en: 'Visible in the picture right away'
 	String get textSizeHint => 'Visible in the picture right away';
+
+	/// en: 'Extra small'
+	String get textSizeExtraSmall => 'Extra small';
 
 	/// en: 'Small'
 	String get textSizeSmall => 'Small';
@@ -7825,8 +7956,8 @@ class TranslationsCompanionRemotePairingEn {
 
 	// Translations
 
-	/// en: 'Pleya devices with the same Plex account appear here'
-	String get discoveryDescription => 'Pleya devices with the same Plex account appear here';
+	/// en: 'Pleya devices with the same Plex, Jellyfin or Pleya Server account appear here'
+	String get discoveryDescription => 'Pleya devices with the same Plex, Jellyfin or Pleya Server account appear here';
 
 	/// en: '192.168.1.100:48632'
 	String get hostAddressHint => '192.168.1.100:48632';
@@ -7840,8 +7971,8 @@ class TranslationsCompanionRemotePairingEn {
 	/// en: 'No devices found on your network'
 	String get noDevicesFound => 'No devices found on your network';
 
-	/// en: 'Open Pleya on desktop and use the same WiFi'
-	String get noDevicesHint => 'Open Pleya on desktop and use the same WiFi';
+	/// en: 'Open Pleya on an Apple TV or computer and use the same WiFi'
+	String get noDevicesHint => 'Open Pleya on an Apple TV or computer and use the same WiFi';
 
 	/// en: 'Available Devices'
 	String get availableDevices => 'Available Devices';
@@ -7849,8 +7980,8 @@ class TranslationsCompanionRemotePairingEn {
 	/// en: 'Manual Connection'
 	String get manualConnection => 'Manual Connection';
 
-	/// en: 'Couldn't start secure connection. Sign in to Plex first.'
-	String get cryptoInitFailed => 'Couldn\'t start secure connection. Sign in to Plex first.';
+	/// en: 'Couldn't start a secure connection. This profile needs a Plex, Jellyfin or Pleya Server account. A Pleya Server also has to be reachable.'
+	String get cryptoInitFailed => 'Couldn\'t start a secure connection. This profile needs a Plex, Jellyfin or Pleya Server account. A Pleya Server also has to be reachable.';
 
 	/// en: 'Please enter host address'
 	String get validationHostRequired => 'Please enter host address';
@@ -7864,8 +7995,8 @@ class TranslationsCompanionRemotePairingEn {
 	/// en: 'Device not found. Make sure Pleya is running on the host.'
 	String get sessionNotFound => 'Device not found. Make sure Pleya is running on the host.';
 
-	/// en: 'Authentication failed. Both devices need the same Plex account.'
-	String get authFailed => 'Authentication failed. Both devices need the same Plex account.';
+	/// en: 'Authentication failed. Use the same Plex, Jellyfin or Pleya Server account on both devices.'
+	String get authFailed => 'Authentication failed. Use the same Plex, Jellyfin or Pleya Server account on both devices.';
 
 	/// en: 'Failed to connect'
 	String get failedToConnect => 'Failed to connect';
@@ -9536,6 +9667,9 @@ class TranslationsAssistantEndsEn {
 
 	/// en: 'Something went wrong while looking that up. Please try again.'
 	String get malformedToolCall => 'Something went wrong while looking that up. Please try again.';
+
+	/// en: 'The check reached its limit before it covered everything. Ask about a smaller part of the library.'
+	String get checkLimit => 'The check reached its limit before it covered everything. Ask about a smaller part of the library.';
 }
 
 // Path: assistant.settings
@@ -10914,6 +11048,15 @@ extension on Translations {
 			'auth.authenticate' => 'Authenticate',
 			'auth.authenticationTimeout' => 'Sign-in wasn\'t completed. Please try again.',
 			'auth.scanQRToSignIn' => 'Scan this QR code to sign in',
+			'auth.plexLinkInstructions' => ({required Object url}) => 'Or go to ${url} and enter this code:',
+			'auth.preparingCode' => 'Getting a code…',
+			'auth.checkingAccount' => 'Checking your account…',
+			'auth.signingIn' => 'Signing in…',
+			'auth.confirmAccountTitle' => ({required Object name}) => 'Sign in as ${name}?',
+			'auth.confirmAccountHint' => 'Don\'t recognize this account? Choose Other account.',
+			'auth.confirmAccountContinue' => 'Continue',
+			'auth.otherAccount' => 'Other account',
+			'auth.accountCheckFailed' => 'Couldn\'t check which account this is, so you\'re not signed in. Try again.',
 			'auth.waitingForAuth' => 'Waiting for authentication...\nSign in from your browser.',
 			'auth.useBrowser' => 'Use browser',
 			'auth.or' => 'or',
@@ -10989,6 +11132,7 @@ extension on Translations {
 			'screens.licenses' => 'Licenses',
 			'screens.switchProfile' => 'Switch Profile',
 			'screens.whoIsWatching' => 'Who\'s watching?',
+			'screens.whoIsWatchingPhone' => 'Who\'s watching?',
 			'screens.manageProfiles' => 'Manage profiles',
 			'screens.subtitleStyling' => 'Subtitle Styling',
 			'screens.mpvConfig' => 'mpv.conf',
@@ -11000,6 +11144,9 @@ extension on Translations {
 			'update.viewRelease' => 'View Release',
 			'update.latestVersion' => 'You are on the latest version',
 			'update.checkFailed' => 'Failed to check for updates',
+			'update.downloadHint' => ({required Object address}) => 'Go to ${address} in a browser and install the new version over this one.',
+			'update.openDownloadPage' => 'Open Download Page',
+			'update.openDownloadPageFailed' => ({required Object address}) => 'Could not open the page. Go to ${address} in a browser yourself.',
 			'settings.privacy' => 'Privacy',
 			'settings.showTraktDiscussions' => 'Show discussions from Trakt',
 			'settings.shareActivity' => 'Share my activity',
@@ -11357,10 +11504,10 @@ extension on Translations {
 			'fileInfo.has64bitOffsets' => '64-bit Offsets',
 			'detailActions.watchlist' => 'Watchlist',
 			'detailActions.trailer' => 'Trailer',
-			'detailActions.rate' => 'Rate',
 			'detailActions.watched' => 'Watched',
 			'detailActions.download' => 'Download',
 			'detailActions.more' => 'More',
+			'detailActions.timeLeft' => ({required Object time}) => '${time} left',
 			'mediaMenu.addToPlaylistOrCollection' => 'Add to Playlist / Collection',
 			'mediaMenu.addToPlaylist' => 'Add to Playlist',
 			'mediaMenu.watch' => 'Watch',
@@ -11402,6 +11549,8 @@ extension on Translations {
 			'mediaMenu.playVersion' => 'Play Version...',
 			'rateSheet.title' => 'Rate',
 			'rateSheet.server' => 'Server',
+			_ => null,
+		} ?? switch (path) {
 			'rateSheet.starValue' => ({required Object rating}) => '${rating} / 5',
 			'rateSheet.scoreValue' => ({required Object score}) => '${score} / 10',
 			'rateSheet.setScore' => 'Set a score',
@@ -11415,8 +11564,6 @@ extension on Translations {
 			'accessibility.mediaCardMovie' => ({required Object title}) => '${title}, movie',
 			'accessibility.mediaCardShow' => ({required Object title}) => '${title}, TV show',
 			'accessibility.mediaCardEpisode' => ({required Object title, required Object episodeInfo}) => '${title}, ${episodeInfo}',
-			_ => null,
-		} ?? switch (path) {
 			'accessibility.mediaCardSeason' => ({required Object title, required Object seasonInfo}) => '${title}, ${seasonInfo}',
 			'accessibility.mediaCardWatched' => 'watched',
 			'accessibility.mediaCardPartiallyWatched' => ({required Object percent}) => '${percent} percent watched',
@@ -11470,6 +11617,16 @@ extension on Translations {
 			'videoControls.unmuteButton' => 'Unmute',
 			'videoControls.settingsButton' => 'Playback Settings',
 			'videoControls.tracksButton' => 'Audio & Subtitles',
+			'videoControls.tracksPanel.button' => 'Audio, subtitles and quality',
+			'videoControls.tracksPanel.size' => 'Size',
+			'videoControls.tracksPanel.sizeExtraSmall' => 'Extra small',
+			'videoControls.tracksPanel.sizeSmall' => 'Small',
+			'videoControls.tracksPanel.sizeMedium' => 'Medium',
+			'videoControls.tracksPanel.sizeLarge' => 'Large',
+			'videoControls.tracksPanel.sizeExtraLarge' => 'Extra large',
+			'videoControls.tracksPanel.delay' => 'Delay',
+			'videoControls.tracksPanel.originalOnly' => 'This source only plays in original quality',
+			'videoControls.tracksPanel.loading' => 'Loading tracks',
 			'videoControls.chaptersButton' => 'Chapters',
 			'videoControls.versionsButton' => 'Video versions',
 			'videoControls.versionQualityButton' => 'Version & Quality',
@@ -11503,6 +11660,7 @@ extension on Translations {
 			'videoControls.tvPanel.chaptersOf' => ({required Object current, required Object total}) => '${current} of ${total}',
 			'videoControls.tvPanel.textSize' => 'Text size',
 			'videoControls.tvPanel.textSizeHint' => 'Visible in the picture right away',
+			'videoControls.tvPanel.textSizeExtraSmall' => 'Extra small',
 			'videoControls.tvPanel.textSizeSmall' => 'Small',
 			'videoControls.tvPanel.textSizeNormal' => 'Normal',
 			'videoControls.tvPanel.textSizeLarge' => 'Large',
@@ -11692,6 +11850,12 @@ extension on Translations {
 			'profiles.borrowConnectionBorrowed' => 'Connection borrowed.',
 			'profiles.borrowFailed' => 'Failed to borrow connection.',
 			'profiles.incorrectPin' => 'Incorrect PIN.',
+			'profiles.plexPinNeedsInternet' => 'This PIN can only be checked with an internet connection. Try again when you\'re online.',
+			'profiles.plexSignInExpiredTitle' => 'Plex sign-in expired',
+			'profiles.plexSignInExpiredMessage' => ({required Object account}) => 'Plex no longer accepts the sign-in of ${account}. Sign in again to that account, then choose your profile.',
+			'profiles.plexSignInAgainAs' => ({required Object account}) => 'Sign in to ${account}.',
+			'profiles.plexSignInOtherAccount' => ({required Object account}) => 'Sign in with the account that is already connected here: ${account}. Nothing was changed.',
+			'profiles.tooManyPinAttempts' => ({required Object seconds}) => 'Too many attempts. Try again in ${seconds} seconds.',
 			'profiles.incorrectPinTryAgain' => 'Incorrect PIN. Please try again.',
 			'profiles.sourceProfileMissingParentAccount' => 'Source profile is missing its parent account.',
 			'profiles.failedToVerifyPin' => 'Failed to verify PIN.',
@@ -11829,6 +11993,12 @@ extension on Translations {
 			'errors.failedToRate' => 'Couldn\'t update rating',
 			'errors.somethingWentWrongTryAgain' => 'Something went wrong. Try again.',
 			'errors.couldNotLoad' => ({required Object context}) => 'Couldn\'t load ${context}. Try again.',
+			'notices.serverSilentTitle' => 'The server hasn\'t responded yet',
+			'notices.serverSilentWaitingTitle' => 'Waiting for the server',
+			'notices.serverSilentFromStartBody' => 'The server you chose is still silent. If you choose Play now, Pleya may use another server.',
+			'notices.serverSilentBody' => 'Pleya doesn\'t know yet where you left off. If you choose Play now, you may lose newer progress from another device.',
+			'notices.serverSilentKeepWaiting' => 'Keep waiting',
+			'notices.serverSilentPlayNow' => 'Play now',
 			'notices.connectionTimeoutTitle' => 'Connection timed out',
 			'notices.connectionTimeoutBody' => ({required Object context}) => '${context} took too long to respond',
 			'notices.connectionFailedTitle' => 'Can\'t connect',
@@ -11893,6 +12063,8 @@ extension on Translations {
 			'libraries.selectLibrary' => 'Select library',
 			'libraries.openInAllMovies' => 'Open in All Movies',
 			'libraries.openInAllSeries' => 'Open in All Series',
+			_ => null,
+		} ?? switch (path) {
 			'libraries.openInCatalogSubtitle' => 'with this source as filter',
 			'libraries.refreshAllLibraries' => 'Refresh All',
 			'libraries.reorder' => 'Reorder',
@@ -11929,8 +12101,6 @@ extension on Translations {
 			'libraries.sortLabels.userRating' => 'User Rating',
 			'libraries.sortLabels.lastPlayed' => 'Last Played',
 			'libraries.sortLabels.datePlayed' => 'Date Played',
-			_ => null,
-		} ?? switch (path) {
 			'libraries.sortLabels.playCount' => 'Play Count',
 			'libraries.sortLabels.productionYear' => 'Production Year',
 			'libraries.sortLabels.runtime' => 'Runtime',
@@ -12312,6 +12482,7 @@ extension on Translations {
 			'shaders.deleteShader' => 'Delete Shader',
 			'shaders.deleteShaderConfirm' => ({required Object name}) => 'Delete "${name}"?',
 			'companionRemote.title' => 'Companion Remote',
+			'companionRemote.myPleyaSubtitle' => 'Control a TV or computer',
 			'companionRemote.connectedTo' => ({required Object name}) => 'Connected to ${name}',
 			'companionRemote.unknownDevice' => 'Unknown Device',
 			'companionRemote.session.startingServer' => 'Starting remote server...',
@@ -12326,20 +12497,20 @@ extension on Translations {
 			'companionRemote.session.startServer' => 'Start Server',
 			'companionRemote.session.stopServer' => 'Stop Server',
 			'companionRemote.session.minimize' => 'Minimize',
-			'companionRemote.pairing.discoveryDescription' => 'Pleya devices with the same Plex account appear here',
+			'companionRemote.pairing.discoveryDescription' => 'Pleya devices with the same Plex, Jellyfin or Pleya Server account appear here',
 			'companionRemote.pairing.hostAddressHint' => '192.168.1.100:48632',
 			'companionRemote.pairing.connecting' => 'Connecting...',
 			'companionRemote.pairing.searchingForDevices' => 'Looking for devices...',
 			'companionRemote.pairing.noDevicesFound' => 'No devices found on your network',
-			'companionRemote.pairing.noDevicesHint' => 'Open Pleya on desktop and use the same WiFi',
+			'companionRemote.pairing.noDevicesHint' => 'Open Pleya on an Apple TV or computer and use the same WiFi',
 			'companionRemote.pairing.availableDevices' => 'Available Devices',
 			'companionRemote.pairing.manualConnection' => 'Manual Connection',
-			'companionRemote.pairing.cryptoInitFailed' => 'Couldn\'t start secure connection. Sign in to Plex first.',
+			'companionRemote.pairing.cryptoInitFailed' => 'Couldn\'t start a secure connection. This profile needs a Plex, Jellyfin or Pleya Server account. A Pleya Server also has to be reachable.',
 			'companionRemote.pairing.validationHostRequired' => 'Please enter host address',
 			'companionRemote.pairing.validationHostFormat' => 'Format must be IP:port (e.g., 192.168.1.100:48632)',
 			'companionRemote.pairing.connectionTimedOut' => 'Connection timed out. Use the same network on both devices.',
 			'companionRemote.pairing.sessionNotFound' => 'Device not found. Make sure Pleya is running on the host.',
-			'companionRemote.pairing.authFailed' => 'Authentication failed. Both devices need the same Plex account.',
+			'companionRemote.pairing.authFailed' => 'Authentication failed. Use the same Plex, Jellyfin or Pleya Server account on both devices.',
 			'companionRemote.pairing.failedToConnect' => 'Failed to connect',
 			'companionRemote.remote.disconnectConfirm' => 'Do you want to disconnect from the remote session?',
 			'companionRemote.remote.reconnecting' => 'Reconnecting...',
@@ -12377,8 +12548,8 @@ extension on Translations {
 			'videoSettings.playbackSpeed' => 'Playback Speed',
 			'videoSettings.zoom' => 'Zoom',
 			'videoSettings.sleepTimer' => 'Sleep Timer',
-			'videoSettings.audioSync' => 'Audio Sync',
-			'videoSettings.subtitleSync' => 'Subtitle Sync',
+			'videoSettings.audioSync' => 'Audio Delay',
+			'videoSettings.subtitleSync' => 'Subtitle Delay',
 			'videoSettings.hdr' => 'HDR',
 			'videoSettings.audioOutput' => 'Audio Output',
 			'videoSettings.performanceOverlay' => 'Performance Overlay',
@@ -12406,6 +12577,8 @@ extension on Translations {
 			'videoSettings.audioPriorities.originalDolby' => 'Original Dolby Atmos',
 			'videoSettings.audioLevelVolume' => 'Even out volume',
 			'videoSettings.audioLevelVolumeDescription' => 'Brings every title to the same level as the rest of your TV',
+			_ => null,
+		} ?? switch (path) {
 			'videoSettings.audioReduceLoudSounds' => 'Reduce loud sounds',
 			'videoSettings.audioReduceLoudSoundsDescription' => 'Narrows the gap between dialogue and loud effects',
 			'videoSettings.tryLowerQuality' => 'Try lower quality',
@@ -12443,8 +12616,6 @@ extension on Translations {
 			'performanceOverlay.avSync' => 'A/V Sync',
 			'performanceOverlay.dropped' => 'Dropped',
 			'performanceOverlay.dvRpus' => 'DV RPUs',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.dvRpuAverage' => 'DV RPU Avg',
 			'performanceOverlay.dvSampleAverage' => 'DV Sample Avg',
 			'performanceOverlay.maxLuma' => 'Max Luma',
@@ -12595,6 +12766,7 @@ extension on Translations {
 			'seerr.partiallyAvailable' => 'Partially available',
 			'seerr.available' => 'Available',
 			'seerr.alreadyRequested' => 'Already requested',
+			'seerr.blocklisted' => 'Blocklisted',
 			'seerr.pending' => 'Pending',
 			'seerr.approved' => 'Approved',
 			'seerr.declined' => 'Declined',
@@ -12825,6 +12997,7 @@ extension on Translations {
 			'trakt.connectedAs' => ({required Object username}) => 'Connected as @${username}',
 			'trakt.disconnectConfirm' => 'Disconnect Trakt account?',
 			'trakt.disconnectConfirmBody' => 'Pleya will stop sending events to Trakt. You can reconnect any time.',
+			'trakt.disconnectUnconfirmed' => 'Disconnected in Pleya, but Trakt did not confirm it. If needed, remove Pleya in your Trakt settings.',
 			'trakt.scrobble' => 'Real-time scrobbling',
 			'trakt.scrobbleDescription' => 'Send play, pause, and stop events to Trakt during playback.',
 			'trakt.watchedSync' => 'Sync watched status',
@@ -12881,7 +13054,7 @@ extension on Translations {
 			'addServer.signInFailed' => 'Sign-in failed',
 			'addServer.quickConnectFailed' => 'Quick Connect failed',
 			'addServer.addPlexTitle' => 'Sign in with Plex',
-			'addServer.pinExpired' => 'PIN expired before sign-in. Please try again.',
+			'addServer.pinExpired' => 'The code expired before sign-in. Please try again.',
 			'addServer.duplicatePlexAccount' => 'Already signed in to Plex. Sign out to switch accounts.',
 			'addServer.failedToRegisterAccount' => 'Failed to register account',
 			'addServer.enterJellyfinUrlError' => 'Enter your Jellyfin server URL',
@@ -12918,6 +13091,8 @@ extension on Translations {
 			'addLocalFolder.cardTitle' => 'Local Folder',
 			'addLocalFolder.cardSubtitle' => 'Browse media files from a folder on your device',
 			'addLocalFolder.title' => 'Add Local Folder',
+			_ => null,
+		} ?? switch (path) {
 			'addLocalFolder.description' => 'Select a folder on your device containing movies or TV shows. Pleya will scan the folder structure and list your media.',
 			'addLocalFolder.libraryType' => 'Library type',
 			'addLocalFolder.typeMovies' => 'Movies',
@@ -12957,8 +13132,6 @@ extension on Translations {
 			'pleyaShare.scanQrHint' => 'Point the camera at the QR code on the host device',
 			'pleyaShare.cameraPermissionDenied' => 'Camera access is needed to scan the QR code.',
 			'pleyaShare.connect' => 'Connect',
-			_ => null,
-		} ?? switch (path) {
 			'pleyaShare.pairFailed' => 'Pairing failed. Check the code and try again.',
 			'pleyaShare.paired' => ({required Object name}) => 'Connected to ${name}',
 			'pleyaShare.pairUnreachable' => 'Host not reachable. Check the address and network.',
@@ -13432,6 +13605,8 @@ extension on Translations {
 			'assistant.memory.screen.sheet.created' => 'Added on',
 			'assistant.memory.screen.sheet.updated' => 'Last changed',
 			'assistant.memory.screen.sheet.privacy' => 'Do not store passwords or medical details.',
+			_ => null,
+		} ?? switch (path) {
 			'assistant.memory.screen.sheet.deleteTitle' => 'Delete memory?',
 			'assistant.memory.screen.sheet.deleteBody' => 'Big P forgets this. This cannot be undone.',
 			'assistant.memory.screen.sheet.readOnly' => 'On a children\'s profile you can view and clear memories, not change them.',
@@ -13471,8 +13646,6 @@ extension on Translations {
 			'assistant.memory.sync.serverVersion' => 'Server',
 			'assistant.memory.sync.keepLocal' => 'Keep this version',
 			'assistant.memory.sync.keepServer' => 'Use server version',
-			_ => null,
-		} ?? switch (path) {
 			'assistant.memory.sync.keepBoth' => 'Keep both',
 			'assistant.memory.sync.deleted' => 'Removed',
 			'assistant.memory.sync.select' => 'Share',
@@ -13664,6 +13837,7 @@ extension on Translations {
 			'assistant.ends.operationUnavailable' => 'This command could not be carried out with the available server functions.',
 			'assistant.ends.permissionDenied' => 'You do not have permission for this administration command on the server.',
 			'assistant.ends.malformedToolCall' => 'Something went wrong while looking that up. Please try again.',
+			'assistant.ends.checkLimit' => 'The check reached its limit before it covered everything. Ask about a smaller part of the library.',
 			'assistant.summonHint' => 'Hold Play/Pause to call Big P',
 			'assistant.contextAction' => 'Ask Big P',
 			'assistant.settings.title' => 'Set up Big P',
@@ -13859,6 +14033,7 @@ extension on Translations {
 			'playbackHandoff.pinNotEnteredOn' => ({required Object name}) => 'PIN not entered on ${name}. It keeps playing here.',
 			'playbackHandoff.noPhoneTitle' => 'No iPhone or iPad found',
 			'playbackHandoff.noPhone' => 'An Apple TV cannot open Pleya on your iPhone by itself. Open Pleya on your iPhone or iPad on the same Wi-Fi network.',
+			'playbackHandoff.noPhoneHostDown' => 'This Apple TV cannot be found on your network right now. Check that Companion Remote Server is on in Settings and that your server is connected, then search again in a minute.',
 			'playbackHandoff.resumeAt' => ({required Object time}) => 'Continue from ${time}',
 			'playbackHandoff.playingOnPhoneBody' => 'Pick it up on your iPhone or iPad',
 			'flyFollow.playingOn' => ({required Object name}) => 'Playing on ${name}',
@@ -13944,6 +14119,8 @@ extension on Translations {
 			'settingsStudio.subtitleWhen' => 'Subtitles always / foreign language / never',
 			'settingsStudio.reorderRows' => 'Drag rows into order',
 			'settingsStudio.rowVisibility' => 'Show or hide a row',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.addOwnRow' => 'Add your own row',
 			'settingsStudio.removeOwnRow' => 'Remove your own row',
 			'settingsStudio.chooseRowToRemove' => 'Which row?',
@@ -13985,8 +14162,6 @@ extension on Translations {
 			'seerrIssues.unavailable' => 'Reports are unavailable for this account.',
 			'seerrIssues.serverUnsupported' => 'This server does not support reports.',
 			'seerrIssues.loadFailed' => 'Could not load reports from Seerr.',
-			_ => null,
-		} ?? switch (path) {
 			'seerrIssues.changeUnconfirmed' => 'Seerr did not confirm your change. Check the conversation before trying again.',
 			'seerrIssues.quickReplies' => 'Quick replies',
 			'seerrIssues.quickLooking' => 'Looking into it',

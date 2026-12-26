@@ -42,11 +42,16 @@ type Config struct {
 	// is het render-device voor hardwareversnelling; onvindbaar betekent software.
 	TranscodeMaxSessions int
 	TranscodeRenderNode  string
-	MediaDirs            []string
-	LogLevel             slog.Level
-	ShutdownTimeout      time.Duration
+	// TranscodeQuotaBytes is de limiet van de transcodemap (VRAGENLIJST 39): aan
+	// de limiet begint er geen nieuwe omzetting. Een lopende sessie stopt er
+	// niet om; die stopt alleen als de schijf zelf bijna vol is
+	// (transcode/quota.go).
+	TranscodeQuotaBytes int64
+	MediaDirs           []string
+	LogLevel            slog.Level
+	ShutdownTimeout     time.Duration
 
-	// AllowMediaDelete zet DELETE /items/{id} aan (DEC-XXX, media verwijderen).
+	// AllowMediaDelete zet DELETE /items/{id} aan (DEC-212, media verwijderen).
 	// Standaard uit. Ook aan wist de server alleen onder een mediaroot die bij
 	// het opstarten schrijfbaar bleek, dus naast deze variabele is een mount
 	// zonder :ro nodig.
@@ -87,7 +92,11 @@ type Config struct {
 
 	ScanOnStart  bool
 	ScanInterval time.Duration
-	JobWorkers   int
+	// ScanWatch start een scan zodra er een mediabestand bij komt, naast de
+	// periodieke ronde. Kan de server de mappen niet bewaken, dan blijft alleen
+	// die ronde over.
+	ScanWatch  bool
+	JobWorkers int
 
 	// TMDBKey zet de metadata-provider aan (M2a). Een v4 read-token (begint met
 	// eyJ) gaat als Bearer, een v3-sleutel als api_key. Leeg betekent geen
@@ -125,11 +134,18 @@ const (
 	// aankan; meer is een bewuste keuze, tot de bovengrens.
 	DefaultTranscodeMaxSessions = 2
 	MaxTranscodeMaxSessions     = 8
-	DefaultMediaDirs            = "/media/library"
-	DefaultLogLevel             = "info"
-	DefaultShutdownTimeout      = 15 * time.Second
-	DefaultServerName           = "Pleya"
-	DefaultFFprobePath          = "ffprobe"
+
+	// Het quotum van de transcodemap in GB. De ondergrens is ruim boven de
+	// ondertitelcache van 512 MiB plus een begin van een film.
+	DefaultTranscodeQuotaGB = 20
+	MinTranscodeQuotaGB     = 2
+	MaxTranscodeQuotaGB     = 10000
+
+	DefaultMediaDirs       = "/media/library"
+	DefaultLogLevel        = "info"
+	DefaultShutdownTimeout = 15 * time.Second
+	DefaultServerName      = "Pleya"
+	DefaultFFprobePath     = "ffprobe"
 
 	// Eén bestand analyseren hoort seconden te duren. Een minuut is ruim genoeg
 	// voor een groot bestand op een trage USB-schijf en kort genoeg dat een
@@ -287,6 +303,15 @@ func Load(getenv Getenv) (*Config, error) {
 		}
 		cfg.TranscodeMaxSessions = n
 	}
+	quotaGB := DefaultTranscodeQuotaGB
+	if raw := strings.TrimSpace(getenv("PLEYA_SERVER_TRANSCODE_QUOTA_GB")); raw != "" {
+		n, err := strconv.Atoi(raw)
+		if err != nil || n < MinTranscodeQuotaGB || n > MaxTranscodeQuotaGB {
+			return nil, fmt.Errorf("PLEYA_SERVER_TRANSCODE_QUOTA_GB: %q is geen getal van %d tot en met %d", raw, MinTranscodeQuotaGB, MaxTranscodeQuotaGB)
+		}
+		quotaGB = n
+	}
+	cfg.TranscodeQuotaBytes = int64(quotaGB) * 1_000_000_000
 	cfg.TranscodeRenderNode = valueOr(getenv, "PLEYA_SERVER_TRANSCODE_RENDER_NODE", "/dev/dri/renderD128")
 
 	for _, d := range []struct {
@@ -324,6 +349,12 @@ func Load(getenv Getenv) (*Config, error) {
 		return nil, fmt.Errorf("PLEYA_SERVER_SCAN_ON_START: %w", err)
 	}
 	cfg.ScanOnStart = onStart
+
+	scanWatch, err := parseBool(valueOr(getenv, "PLEYA_SERVER_SCAN_WATCH", "true"))
+	if err != nil {
+		return nil, fmt.Errorf("PLEYA_SERVER_SCAN_WATCH: %w", err)
+	}
+	cfg.ScanWatch = scanWatch
 
 	allowDelete, err := parseBool(valueOr(getenv, "PLEYA_SERVER_ALLOW_MEDIA_DELETE", "false"))
 	if err != nil {

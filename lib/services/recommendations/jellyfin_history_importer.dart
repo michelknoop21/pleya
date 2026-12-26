@@ -44,13 +44,16 @@ const Duration kJellyfinSyncInterval = Duration(minutes: 15);
 
 /// One importer per Jellyfin login that is this profile's own.
 ///
-/// Fails closed (DEC-062, DEC-132): a connection that more than one profile
-/// uses is borrowed, so its Jellyfin user is not this profile's and it imports
-/// nothing, for the borrower and the lender alike: that Jellyfin user carries
-/// both profiles' plays. [whenBound] is awaited first, so a Home load that
-/// starts while the binder is still switching servers imports once binding
-/// settles instead of skipping; nothing is built while [isCurrentProfile] is
-/// false after that.
+/// Fails closed (DEC-062, DEC-132): a borrowed connection is another person's
+/// Jellyfin user and imports nothing, also once the lender is gone and the
+/// borrower is the only profile left on it. A connection that more than one
+/// profile uses imports nothing either, for the borrower and the lender alike:
+/// that Jellyfin user carries both profiles' plays. Known gap: a row borrowed
+/// before schema v20 whose lender was gone at the upgrade carries no flag.
+///
+/// [whenBound] is awaited first, so a Home load that starts while the binder
+/// is still switching servers imports once binding settles instead of
+/// skipping; nothing is built while [isCurrentProfile] is false after that.
 Future<List<JellyfinHistoryImporter>> ownJellyfinHistoryImporters({
   required AppDatabase database,
   required String profileId,
@@ -67,7 +70,7 @@ Future<List<JellyfinHistoryImporter>> ownJellyfinHistoryImporters({
   for (final pc in await connectionsForProfile(profileId)) {
     final source = onlineSource(pc.connectionId);
     if (source == null) continue;
-    if (await _isShared(pc.connectionId, profileId, profilesForConnection)) continue;
+    if (await _isNotOwn(pc, profilesForConnection)) continue;
     importers.add(
       JellyfinHistoryImporter(
         database: database,
@@ -83,7 +86,8 @@ Future<List<JellyfinHistoryImporter>> ownJellyfinHistoryImporters({
 /// Servers of this profile's Jellyfin connections that another profile also
 /// uses. Their server-side history ("recently watched") carries both
 /// profiles' plays, so the seed rows may not read it, for the lender and the
-/// borrower alike: the same rule as [ownJellyfinHistoryImporters].
+/// borrower alike. A borrowed connection counts as well, also as the only row:
+/// the same rule as [ownJellyfinHistoryImporters].
 /// [jellyfinServerId] answers null for a connection that is not Jellyfin.
 Future<Set<String>> sharedJellyfinServerIds({
   required String profileId,
@@ -95,16 +99,21 @@ Future<Set<String>> sharedJellyfinServerIds({
   for (final pc in await connectionsForProfile(profileId)) {
     final serverId = jellyfinServerId(pc.connectionId);
     if (serverId == null) continue;
-    if (await _isShared(pc.connectionId, profileId, profilesForConnection)) shared.add(serverId.toString());
+    if (await _isNotOwn(pc, profilesForConnection)) shared.add(serverId.toString());
   }
   return shared;
 }
 
-Future<bool> _isShared(
-  String connectionId,
-  String profileId,
+/// Whether the Jellyfin user behind [pc] is not this profile's alone.
+///
+/// A borrowed row is another person's login even when it is the only row left:
+/// the lender removing the connection or their profile leaves the borrower
+/// alone on it, and the server-side history is still the lender's. A row that
+/// is shared carries both profiles' plays, whoever logged in.
+Future<bool> _isNotOwn(
+  ProfileConnection pc,
   Future<List<ProfileConnection>> Function(String connectionId) profilesForConnection,
-) async => (await profilesForConnection(connectionId)).any((row) => row.profileId != profileId);
+) async => pc.borrowed || (await profilesForConnection(pc.connectionId)).any((row) => row.profileId != pc.profileId);
 
 /// Imports one Jellyfin user's own history into [MediaInteractions].
 ///

@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../../utils/playback_memory_diagnostics.dart';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter/services.dart';
@@ -58,6 +59,7 @@ class TvInfoPanel extends StatefulWidget {
   final Player player;
   final MediaItem metadata;
   final TrackControlsState trackControlsState;
+  final ValueListenable<double>? videoZoomScaleListenable;
   final List<MediaChapter> chapters;
   final Future<void> Function(Duration)? onSeekToChapter;
 
@@ -85,6 +87,7 @@ class TvInfoPanel extends StatefulWidget {
     required this.player,
     required this.metadata,
     required this.trackControlsState,
+    this.videoZoomScaleListenable,
     required this.chapters,
     required this.onSeekToChapter,
     this.onSeekCompleted,
@@ -308,6 +311,13 @@ class _TvInfoPanelState extends State<TvInfoPanel> with SingleTickerProviderStat
   @override
   Widget build(BuildContext context) {
     final slide = CurvedAnimation(parent: _anim, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+    // Select on the panel's actively building context, not its retained
+    // State.context from inside the deferred LayoutBuilder below.
+    final flyFollowBusy =
+        _subView == TvInfoPanelSubView.pleyaFly &&
+        context.select<WatchTogetherProvider?, bool>(
+          (wt) => wt != null && wt.isInSession && !(wt.isFlySession && wt.isHost),
+        );
 
     return Align(
       alignment: Alignment.topCenter,
@@ -362,7 +372,11 @@ class _TvInfoPanelState extends State<TvInfoPanel> with SingleTickerProviderStat
                           children: [
                             _subView == TvInfoPanelSubView.none ? _buildPillBar() : _buildSubViewHeader(),
                             SizedBox(height: m.gap(18)),
-                            Flexible(child: _subView == TvInfoPanelSubView.none ? _buildTabContent() : _buildSubView()),
+                            Flexible(
+                              child: _subView == TvInfoPanelSubView.none
+                                  ? _buildTabContent()
+                                  : _buildSubView(flyFollowBusy: flyFollowBusy),
+                            ),
                             ListenableBuilder(listenable: _valueRows, builder: (context, _) => _buildFooter()),
                           ],
                         ),
@@ -569,6 +583,7 @@ class _TvInfoPanelState extends State<TvInfoPanel> with SingleTickerProviderStat
           onCycleBoxFit: state.onCycleBoxFitMode,
           onSetBoxFitMode: state.onSetBoxFitMode,
           videoZoomScale: state.videoZoomScale,
+          videoZoomScaleListenable: widget.videoZoomScaleListenable,
           onVideoZoomChanged: state.onVideoZoomChanged,
           chapters: widget.chapters,
           canControl: state.canControl,
@@ -610,7 +625,7 @@ class _TvInfoPanelState extends State<TvInfoPanel> with SingleTickerProviderStat
     }
   }
 
-  Widget _buildSubView() {
+  Widget _buildSubView({required bool flyFollowBusy}) {
     final state = widget.trackControlsState;
     switch (_subView) {
       case TvInfoPanelSubView.audioSync:
@@ -667,13 +682,13 @@ class _TvInfoPanelState extends State<TvInfoPanel> with SingleTickerProviderStat
           onDone: _closeSubView,
         );
       case TvInfoPanelSubView.pleyaFly:
-        return _buildPleyaFly(state);
+        return _buildPleyaFly(state, followBusy: flyFollowBusy);
       case TvInfoPanelSubView.none:
         return const SizedBox.shrink();
     }
   }
 
-  Widget _buildPleyaFly(TrackControlsState state) {
+  Widget _buildPleyaFly(TrackControlsState state, {required bool followBusy}) {
     final sender = _flySender ??= tvPleyaFlySender(
       context,
       onViewFailed: () {
@@ -722,12 +737,7 @@ class _TvInfoPanelState extends State<TvInfoPanel> with SingleTickerProviderStat
               }),
         );
       },
-      followUnavailable:
-          context.select<WatchTogetherProvider?, bool>(
-            (wt) => wt != null && wt.isInSession && !(wt.isFlySession && wt.isHost),
-          )
-          ? t.flyFollow.busyHere
-          : null,
+      followUnavailable: followBusy ? t.flyFollow.busyHere : null,
     );
   }
 }

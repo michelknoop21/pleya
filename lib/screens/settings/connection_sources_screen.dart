@@ -23,6 +23,7 @@ import '../../profiles/active_profile_provider.dart';
 import '../../profiles/profile.dart';
 import '../../profiles/profile_connection.dart';
 import '../../profiles/profile_connection_registry.dart';
+import '../../profiles/profile_management_gate.dart';
 import '../../profiles/profile_connection_removal.dart';
 import '../../profiles/profiles_view.dart';
 import '../../providers/multi_server_provider.dart';
@@ -147,16 +148,27 @@ class _ConnectionSourcesScreenState extends State<ConnectionSourcesScreen> {
             subtitle: connection.displaySubtitle,
             onEdit: connection is JellyfinConnection ? () => unawaited(_edit(profile, connection)) : null,
             removeTooltip: t.profiles.removeConnection,
-            onRemove: () =>
-                unawaited(confirmAndRemoveProfileConnection(context, profile: profile, connection: connection)),
+            onRemove: () => unawaited(_remove(profile, connection)),
           ),
     ];
     return _card(rows);
   }
 
+  Future<void> _remove(Profile profile, Connection connection) async {
+    final pass = await requestProfileManagePass(context, profile);
+    if (pass == null || !mounted) return;
+    await confirmAndRemoveProfileConnection(context, profile: profile, connection: connection, pass: pass);
+  }
+
   /// Jellyfin's edit, as the profile page runs it: the screen only writes the
   /// registry, so a changed address reaches the session through a rebind.
   Future<void> _edit(Profile profile, JellyfinConnection connection) async {
+    if (!await mayManageProfile(context, profile) || !mounted) return;
+    // The address and sign-in are shared with every profile that has it.
+    final profiles = context.read<ActiveProfileProvider>().profiles;
+    if (!await mayChangeConnectionEverywhere(context, connection, profiles: profiles, except: profile.id) || !mounted) {
+      return;
+    }
     final changed = await Navigator.of(
       context,
     ).push<bool>(settingsStudioRoute<bool>(context, (_) => EditJellyfinConnectionScreen(connection: connection)));

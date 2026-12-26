@@ -48,6 +48,7 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsSearchFr search = _TranslationsSearchFr._(_root);
 	@override late final _TranslationsHotkeysFr hotkeys = _TranslationsHotkeysFr._(_root);
 	@override late final _TranslationsFileInfoFr fileInfo = _TranslationsFileInfoFr._(_root);
+	@override late final _TranslationsDetailActionsFr detailActions = _TranslationsDetailActionsFr._(_root);
 	@override late final _TranslationsMediaMenuFr mediaMenu = _TranslationsMediaMenuFr._(_root);
 	@override late final _TranslationsRateSheetFr rateSheet = _TranslationsRateSheetFr._(_root);
 	@override late final _TranslationsAccessibilityFr accessibility = _TranslationsAccessibilityFr._(_root);
@@ -95,6 +96,8 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsTvMyPleyaFr tvMyPleya = _TranslationsTvMyPleyaFr._(_root);
 	@override late final _TranslationsTvContextMenuFr tvContextMenu = _TranslationsTvContextMenuFr._(_root);
 	@override late final _TranslationsSettingsStudioFr settingsStudio = _TranslationsSettingsStudioFr._(_root);
+	@override late final _TranslationsSeerrFr seerr = _TranslationsSeerrFr._(_root);
+	@override late final _TranslationsAssistantFr assistant = _TranslationsAssistantFr._(_root);
 }
 
 // Path: app
@@ -121,6 +124,15 @@ class _TranslationsAuthFr extends TranslationsAuthEn {
 	@override String get authenticationTimeout => 'La connexion n\'a pas été finalisée. Veuillez réessayer.';
 	@override String get usingJellyfinInstead => 'Vous utilisez un serveur Jellyfin ? Connectez-vous à Jellyfin';
 	@override String get scanQRToSignIn => 'Scannez ce QR code pour vous connecter';
+	@override String plexLinkInstructions({required Object url}) => 'Ou allez sur ${url} et saisissez ce code :';
+	@override String get preparingCode => 'Récupération du code…';
+	@override String get checkingAccount => 'Vérification du compte…';
+	@override String get signingIn => 'Connexion…';
+	@override String confirmAccountTitle({required Object name}) => 'Se connecter en tant que ${name} ?';
+	@override String get confirmAccountHint => 'Vous ne reconnaissez pas ce compte ? Choisissez Autre compte.';
+	@override String get confirmAccountContinue => 'Continuer';
+	@override String get otherAccount => 'Autre compte';
+	@override String get accountCheckFailed => 'Impossible de vérifier le compte. Vous n\'êtes pas connecté. Réessayez.';
 	@override String get waitingForAuth => 'En attente d\'authentification...\nConnectez-vous depuis votre navigateur.';
 	@override String get useBrowser => 'Utiliser le navigateur';
 	@override String get or => 'ou';
@@ -501,6 +513,21 @@ class _TranslationsFileInfoFr extends TranslationsFileInfoEn {
 	@override String get has64bitOffsets => 'Décalages 64 bits';
 }
 
+// Path: detailActions
+class _TranslationsDetailActionsFr extends TranslationsDetailActionsEn {
+	_TranslationsDetailActionsFr._(TranslationsFr root) : this._root = root, super.internal(root);
+
+	final TranslationsFr _root; // ignore: unused_field
+
+	// Translations
+	@override String get watchlist => 'Ma liste';
+	@override String get trailer => 'Trailer';
+	@override String get watched => 'Vu';
+	@override String get download => 'Télécharger';
+	@override String get more => 'Plus';
+	@override String timeLeft({required Object time}) => 'encore ${time}';
+}
+
 // Path: mediaMenu
 class _TranslationsMediaMenuFr extends TranslationsMediaMenuEn {
 	_TranslationsMediaMenuFr._(TranslationsFr root) : this._root = root, super.internal(root);
@@ -622,6 +649,7 @@ class _TranslationsVideoControlsFr extends TranslationsVideoControlsEn {
 	@override String get unmuteButton => 'Dé-mute';
 	@override String get settingsButton => 'Paramètres de lecture';
 	@override String get tracksButton => 'Audio et sous-titres';
+	@override late final _TranslationsVideoControlsTracksPanelFr tracksPanel = _TranslationsVideoControlsTracksPanelFr._(_root);
 	@override String get chaptersButton => 'Chapitres';
 	@override String get versionsButton => 'Versions vidéo';
 	@override String get versionQualityButton => 'Version et qualité';
@@ -944,6 +972,12 @@ class _TranslationsNoticesFr extends TranslationsNoticesEn {
 	final TranslationsFr _root; // ignore: unused_field
 
 	// Translations
+	@override String get serverSilentTitle => 'Le serveur ne répond pas encore';
+	@override String get serverSilentWaitingTitle => 'En attente du serveur';
+	@override String get serverSilentFromStartBody => 'Le serveur choisi ne répond pas encore. Avec « Lire maintenant », Pleya peut utiliser un autre serveur.';
+	@override String get serverSilentBody => 'Pleya ne sait pas encore où vous vous étiez arrêté. Avec « Lire maintenant », vous pouvez perdre une position plus récente d\'un autre appareil.';
+	@override String get serverSilentKeepWaiting => 'Continuer d\'attendre';
+	@override String get serverSilentPlayNow => 'Lire maintenant';
 	@override String get playbackFileUnavailableTitle => 'Fichier non disponible';
 	@override String get playbackFileUnavailableBody => 'Le serveur ne parvient pas à accéder au fichier vidéo. Vérifiez que le disque ou le dossier qui le contient est toujours connecté.';
 }
@@ -1409,8 +1443,8 @@ class _TranslationsVideoSettingsFr extends TranslationsVideoSettingsEn {
 	@override String get playbackSpeed => 'Vitesse de lecture';
 	@override String get zoom => 'Zoom';
 	@override String get sleepTimer => 'Minuterie de mise en veille';
-	@override String get audioSync => 'Synchronisation audio';
-	@override String get subtitleSync => 'Synchronisation des sous-titres';
+	@override String get audioSync => 'Décalage audio';
+	@override String get subtitleSync => 'Décalage des sous-titres';
 	@override String get hdr => 'HDR';
 	@override String get audioOutput => 'Sortie audio';
 	@override String get performanceOverlay => 'Superposition de performance';
@@ -1615,6 +1649,7 @@ class _TranslationsTraktFr extends TranslationsTraktEn {
 	@override String connectedAs({required Object username}) => 'Connecté en tant que @${username}';
 	@override String get disconnectConfirm => 'Déconnecter le compte Trakt ?';
 	@override String get disconnectConfirmBody => 'Pleya cessera d\'envoyer des événements à Trakt. Vous pouvez reconnecter à tout moment.';
+	@override String get disconnectUnconfirmed => 'Déconnecté dans Pleya, mais Trakt ne l\'a pas confirmé. Si besoin, supprimez Pleya dans vos paramètres Trakt.';
 	@override String get scrobble => 'Scrobbling en temps réel';
 	@override String get scrobbleDescription => 'Envoyer les événements de lecture, pause et arrêt à Trakt pendant la lecture.';
 	@override String get watchedSync => 'Synchroniser le statut « vu »';
@@ -1666,7 +1701,7 @@ class _TranslationsAddServerFr extends TranslationsAddServerEn {
 	@override String get signInFailed => 'Échec de la connexion';
 	@override String get quickConnectFailed => 'Échec de Quick Connect';
 	@override String get addPlexTitle => 'Se connecter avec Plex';
-	@override String get pinExpired => 'Le PIN a expiré avant la connexion. Veuillez réessayer.';
+	@override String get pinExpired => 'Le code a expiré avant la connexion. Veuillez réessayer.';
 	@override String get duplicatePlexAccount => 'Déjà connecté à Plex. Déconnectez-vous pour changer de compte.';
 	@override String get failedToRegisterAccount => 'Échec de l\'enregistrement du compte';
 	@override String get enterJellyfinUrlError => 'Saisissez l\'URL de votre serveur Jellyfin';
@@ -1769,6 +1804,7 @@ class _TranslationsSourcePickerFr extends TranslationsSourcePickerEn {
 	@override String get noneReachableTitle => 'Aucune source n\'est accessible pour le moment.';
 	@override String get reauthRequiredTitle => 'Reconnectez-vous pour accéder à ce titre.';
 	@override String get manageServers => 'Gérer les serveurs';
+	@override String get source => 'Source';
 	@override String sourceLabel({required Object source}) => 'Source : ${source}';
 	@override String get change => 'Modifier';
 	@override String get playbackFailedTitle => 'Cette source n\'a pas pu être lue.';
@@ -1924,6 +1960,26 @@ class _TranslationsSettingsStudioFr extends TranslationsSettingsStudioEn {
 	@override String get activeProfile => 'Profil actif';
 }
 
+// Path: seerr
+class _TranslationsSeerrFr extends TranslationsSeerrEn {
+	_TranslationsSeerrFr._(TranslationsFr root) : this._root = root, super.internal(root);
+
+	final TranslationsFr _root; // ignore: unused_field
+
+	// Translations
+	@override String get blocklisted => 'Bloqué';
+}
+
+// Path: assistant
+class _TranslationsAssistantFr extends TranslationsAssistantEn {
+	_TranslationsAssistantFr._(TranslationsFr root) : this._root = root, super.internal(root);
+
+	final TranslationsFr _root; // ignore: unused_field
+
+	// Translations
+	@override late final _TranslationsAssistantEndsFr ends = _TranslationsAssistantEndsFr._(_root);
+}
+
 // Path: search.filters
 class _TranslationsSearchFiltersFr extends TranslationsSearchFiltersEn {
 	_TranslationsSearchFiltersFr._(TranslationsFr root) : this._root = root, super.internal(root);
@@ -1971,6 +2027,25 @@ class _TranslationsHotkeysActionsFr extends TranslationsHotkeysActionsEn {
 	@override String get shaderToggle => 'Activer/désactiver les shaders';
 	@override String get skipMarker => 'Passer l\'intro/le générique';
 	@override String get screenshot => 'Prendre une capture d\'écran';
+}
+
+// Path: videoControls.tracksPanel
+class _TranslationsVideoControlsTracksPanelFr extends TranslationsVideoControlsTracksPanelEn {
+	_TranslationsVideoControlsTracksPanelFr._(TranslationsFr root) : this._root = root, super.internal(root);
+
+	final TranslationsFr _root; // ignore: unused_field
+
+	// Translations
+	@override String get button => 'Audio, sous-titres et qualité';
+	@override String get size => 'Taille';
+	@override String get sizeExtraSmall => 'Très petite';
+	@override String get sizeSmall => 'Petite';
+	@override String get sizeMedium => 'Moyenne';
+	@override String get sizeLarge => 'Grande';
+	@override String get sizeExtraLarge => 'Très grande';
+	@override String get delay => 'Décalage';
+	@override String get originalOnly => 'Cette source est lue uniquement en qualité originale';
+	@override String get loading => 'Chargement des pistes';
 }
 
 // Path: videoControls.pipErrors
@@ -2324,6 +2399,16 @@ class _TranslationsTvMyPleyaSemanticsFr extends TranslationsTvMyPleyaSemanticsEn
 	@override String tileWithCount({required Object title, required Object subtitle, required Object count}) => '${title}. ${subtitle}. ${count}';
 }
 
+// Path: assistant.ends
+class _TranslationsAssistantEndsFr extends TranslationsAssistantEndsEn {
+	_TranslationsAssistantEndsFr._(TranslationsFr root) : this._root = root, super.internal(root);
+
+	final TranslationsFr _root; // ignore: unused_field
+
+	// Translations
+	@override String get checkLimit => 'La vérification a atteint sa limite avant d\'avoir tout parcouru. Demandez une partie plus petite de la bibliothèque.';
+}
+
 // Path: unifiedCatalog.discovery.semantics
 class _TranslationsUnifiedCatalogDiscoverySemanticsFr extends TranslationsUnifiedCatalogDiscoverySemanticsEn {
 	_TranslationsUnifiedCatalogDiscoverySemanticsFr._(TranslationsFr root) : this._root = root, super.internal(root);
@@ -2353,6 +2438,15 @@ extension on TranslationsFr {
 			'auth.authenticationTimeout' => 'La connexion n\'a pas été finalisée. Veuillez réessayer.',
 			'auth.usingJellyfinInstead' => 'Vous utilisez un serveur Jellyfin ? Connectez-vous à Jellyfin',
 			'auth.scanQRToSignIn' => 'Scannez ce QR code pour vous connecter',
+			'auth.plexLinkInstructions' => ({required Object url}) => 'Ou allez sur ${url} et saisissez ce code :',
+			'auth.preparingCode' => 'Récupération du code…',
+			'auth.checkingAccount' => 'Vérification du compte…',
+			'auth.signingIn' => 'Connexion…',
+			'auth.confirmAccountTitle' => ({required Object name}) => 'Se connecter en tant que ${name} ?',
+			'auth.confirmAccountHint' => 'Vous ne reconnaissez pas ce compte ? Choisissez Autre compte.',
+			'auth.confirmAccountContinue' => 'Continuer',
+			'auth.otherAccount' => 'Autre compte',
+			'auth.accountCheckFailed' => 'Impossible de vérifier le compte. Vous n\'êtes pas connecté. Réessayez.',
 			'auth.waitingForAuth' => 'En attente d\'authentification...\nConnectez-vous depuis votre navigateur.',
 			'auth.useBrowser' => 'Utiliser le navigateur',
 			'auth.or' => 'ou',
@@ -2697,6 +2791,12 @@ extension on TranslationsFr {
 			'fileInfo.duration' => 'Durée',
 			'fileInfo.optimizedForStreaming' => 'Optimisé pour le streaming',
 			'fileInfo.has64bitOffsets' => 'Décalages 64 bits',
+			'detailActions.watchlist' => 'Ma liste',
+			'detailActions.trailer' => 'Trailer',
+			'detailActions.watched' => 'Vu',
+			'detailActions.download' => 'Télécharger',
+			'detailActions.more' => 'Plus',
+			'detailActions.timeLeft' => ({required Object time}) => 'encore ${time}',
 			'mediaMenu.watch' => 'Regarder',
 			'mediaMenu.manage' => 'Gérer',
 			'mediaMenu.moreWaysToWatch' => 'Autres façons de regarder',
@@ -2775,6 +2875,16 @@ extension on TranslationsFr {
 			'videoControls.unmuteButton' => 'Dé-mute',
 			'videoControls.settingsButton' => 'Paramètres de lecture',
 			'videoControls.tracksButton' => 'Audio et sous-titres',
+			'videoControls.tracksPanel.button' => 'Audio, sous-titres et qualité',
+			'videoControls.tracksPanel.size' => 'Taille',
+			'videoControls.tracksPanel.sizeExtraSmall' => 'Très petite',
+			'videoControls.tracksPanel.sizeSmall' => 'Petite',
+			'videoControls.tracksPanel.sizeMedium' => 'Moyenne',
+			'videoControls.tracksPanel.sizeLarge' => 'Grande',
+			'videoControls.tracksPanel.sizeExtraLarge' => 'Très grande',
+			'videoControls.tracksPanel.delay' => 'Décalage',
+			'videoControls.tracksPanel.originalOnly' => 'Cette source est lue uniquement en qualité originale',
+			'videoControls.tracksPanel.loading' => 'Chargement des pistes',
 			'videoControls.chaptersButton' => 'Chapitres',
 			'videoControls.versionsButton' => 'Versions vidéo',
 			'videoControls.versionQualityButton' => 'Version et qualité',
@@ -2832,6 +2942,8 @@ extension on TranslationsFr {
 			'messages.markedAsUnwatchedOffline' => 'Marqué comme non vu (sera synchronisé lorsque vous serez en ligne)',
 			'messages.autoRemovedWatchedDownload' => ({required Object title}) => 'Supprimé automatiquement : ${title}',
 			'messages.removedFromContinueWatching' => 'Supprimer de "Continuer à regarder"',
+			_ => null,
+		} ?? switch (path) {
 			'messages.errorLoading' => 'Erreur',
 			'messages.fileInfoNotAvailable' => 'Informations sur le fichier non disponibles',
 			'messages.errorLoadingFileInfo' => 'Erreur lors du chargement des informations sur le fichier',
@@ -2857,8 +2969,6 @@ extension on TranslationsFr {
 			'messages.noEpisodesFoundGeneral' => 'Aucun épisode trouvé',
 			'messages.episodesLoadFailed' => 'Impossible de charger les épisodes',
 			'messages.noResultsFound' => 'Aucun résultat trouvé',
-			_ => null,
-		} ?? switch (path) {
 			'messages.sleepTimerSet' => ({required Object label}) => 'Minuterie de mise en veille réglée sur ${label}',
 			'messages.noItemsAvailable' => 'Aucun élément disponible',
 			'messages.failedToCreatePlayQueueNoItems' => 'Échec de la création de la file d\'attente de lecture - aucun élément',
@@ -3006,6 +3116,12 @@ extension on TranslationsFr {
 			'errors.failedToSwitchProfile' => ({required Object displayName}) => 'Impossible de changer de profil vers ${displayName}',
 			'errors.failedToDeleteProfile' => ({required Object displayName}) => 'Impossible de supprimer ${displayName}',
 			'errors.failedToRate' => 'Impossible de mettre à jour la note',
+			'notices.serverSilentTitle' => 'Le serveur ne répond pas encore',
+			'notices.serverSilentWaitingTitle' => 'En attente du serveur',
+			'notices.serverSilentFromStartBody' => 'Le serveur choisi ne répond pas encore. Avec « Lire maintenant », Pleya peut utiliser un autre serveur.',
+			'notices.serverSilentBody' => 'Pleya ne sait pas encore où vous vous étiez arrêté. Avec « Lire maintenant », vous pouvez perdre une position plus récente d\'un autre appareil.',
+			'notices.serverSilentKeepWaiting' => 'Continuer d\'attendre',
+			'notices.serverSilentPlayNow' => 'Lire maintenant',
 			'notices.playbackFileUnavailableTitle' => 'Fichier non disponible',
 			'notices.playbackFileUnavailableBody' => 'Le serveur ne parvient pas à accéder au fichier vidéo. Vérifiez que le disque ou le dossier qui le contient est toujours connecté.',
 			'libraries.title' => 'Bibliothèques',
@@ -3340,6 +3456,8 @@ extension on TranslationsFr {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => 'Serveur : ${server} • ${status}',
 			'downloads.syncRuleAvailable' => 'Disponible',
 			'downloads.syncRuleOffline' => 'Hors ligne',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleSignInRequired' => 'Connexion requise',
 			'downloads.syncRuleNotAvailableForProfile' => 'Non disponible pour le profil actuel',
 			'downloads.syncRuleUnknownServer' => 'Serveur inconnu',
@@ -3371,8 +3489,6 @@ extension on TranslationsFr {
 			'companionRemote.session.serverRunningDescription' => 'Les appareils mobiles de votre réseau peuvent se connecter à cette app',
 			'companionRemote.session.serverStoppedDescription' => 'Démarrez le serveur pour permettre aux appareils mobiles de se connecter',
 			'companionRemote.session.usePhoneToControl' => 'Utilisez votre appareil mobile pour contrôler cette application',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.session.startServer' => 'Démarrer le serveur',
 			'companionRemote.session.stopServer' => 'Arrêter le serveur',
 			'companionRemote.session.minimize' => 'Réduire',
@@ -3427,8 +3543,8 @@ extension on TranslationsFr {
 			'videoSettings.playbackSpeed' => 'Vitesse de lecture',
 			'videoSettings.zoom' => 'Zoom',
 			'videoSettings.sleepTimer' => 'Minuterie de mise en veille',
-			'videoSettings.audioSync' => 'Synchronisation audio',
-			'videoSettings.subtitleSync' => 'Synchronisation des sous-titres',
+			'videoSettings.audioSync' => 'Décalage audio',
+			'videoSettings.subtitleSync' => 'Décalage des sous-titres',
 			'videoSettings.hdr' => 'HDR',
 			'videoSettings.audioOutput' => 'Sortie audio',
 			'videoSettings.performanceOverlay' => 'Superposition de performance',
@@ -3579,6 +3695,7 @@ extension on TranslationsFr {
 			'trakt.connectedAs' => ({required Object username}) => 'Connecté en tant que @${username}',
 			'trakt.disconnectConfirm' => 'Déconnecter le compte Trakt ?',
 			'trakt.disconnectConfirmBody' => 'Pleya cessera d\'envoyer des événements à Trakt. Vous pouvez reconnecter à tout moment.',
+			'trakt.disconnectUnconfirmed' => 'Déconnecté dans Pleya, mais Trakt ne l\'a pas confirmé. Si besoin, supprimez Pleya dans vos paramètres Trakt.',
 			'trakt.scrobble' => 'Scrobbling en temps réel',
 			'trakt.scrobbleDescription' => 'Envoyer les événements de lecture, pause et arrêt à Trakt pendant la lecture.',
 			'trakt.watchedSync' => 'Synchroniser le statut « vu »',
@@ -3632,7 +3749,7 @@ extension on TranslationsFr {
 			'addServer.signInFailed' => 'Échec de la connexion',
 			'addServer.quickConnectFailed' => 'Échec de Quick Connect',
 			'addServer.addPlexTitle' => 'Se connecter avec Plex',
-			'addServer.pinExpired' => 'Le PIN a expiré avant la connexion. Veuillez réessayer.',
+			'addServer.pinExpired' => 'Le code a expiré avant la connexion. Veuillez réessayer.',
 			'addServer.duplicatePlexAccount' => 'Déjà connecté à Plex. Déconnectez-vous pour changer de compte.',
 			'addServer.failedToRegisterAccount' => 'Échec de l\'enregistrement du compte',
 			'addServer.enterJellyfinUrlError' => 'Saisissez l\'URL de votre serveur Jellyfin',
@@ -3708,6 +3825,7 @@ extension on TranslationsFr {
 			'sourcePicker.noneReachableTitle' => 'Aucune source n\'est accessible pour le moment.',
 			'sourcePicker.reauthRequiredTitle' => 'Reconnectez-vous pour accéder à ce titre.',
 			'sourcePicker.manageServers' => 'Gérer les serveurs',
+			'sourcePicker.source' => 'Source',
 			'sourcePicker.sourceLabel' => ({required Object source}) => 'Source : ${source}',
 			'sourcePicker.change' => 'Modifier',
 			'sourcePicker.playbackFailedTitle' => 'Cette source n\'a pas pu être lue.',
@@ -3852,9 +3970,13 @@ extension on TranslationsFr {
 			'settingsStudio.addPleyaServer' => 'Ajouter Pleya Server',
 			'settingsStudio.tvFooterHint' => 'Menu : retour · Sélectionner : ouvrir ou basculer',
 			'settingsStudio.video' => 'Vidéo',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.controls' => 'Commandes',
 			'settingsStudio.diagnostics' => 'Diagnostic',
 			'settingsStudio.activeProfile' => 'Profil actif',
+			'seerr.blocklisted' => 'Bloqué',
+			'assistant.ends.checkLimit' => 'La vérification a atteint sa limite avant d\'avoir tout parcouru. Demandez une partie plus petite de la bibliothèque.',
 			_ => null,
 		};
 	}

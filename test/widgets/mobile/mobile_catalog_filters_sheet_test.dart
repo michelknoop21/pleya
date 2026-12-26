@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:pleya/services/unified_catalog/unified_catalog_query.dart';
+import 'package:pleya/services/unified_catalog/library_menu_support.dart';
+import 'package:pleya/media/library_menu_definition.dart';
 import 'package:pleya/i18n/strings.g.dart';
 import 'package:pleya/media/ids.dart';
 import 'package:pleya/media/library_filter_result.dart';
@@ -26,6 +29,7 @@ class _ValuesClient implements MediaServerClient {
     filters: const [],
     cachedValues: {
       'genre': [MediaFilterValue(key: 'Drama', title: 'Drama')],
+      'year': [MediaFilterValue(key: '1994', title: '1994')],
       'audioLanguage': [for (final code in audioLanguages) MediaFilterValue(key: code, title: code)],
       'contentRating': [for (final rating in contentRatings) MediaFilterValue(key: rating, title: rating)],
     },
@@ -58,12 +62,15 @@ void main() {
     List<String> audioLanguages = const [],
     List<String> contentRatings = const [],
     UnifiedCatalogFilterSelection selection = UnifiedCatalogFilterSelection.empty,
+    UnifiedFilterCapabilities? capabilities,
   }) async {
     // iPhone 15 logical size.
     tester.view.physicalSize = const Size(393, 852);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     final applied = <UnifiedCatalogFilterSelection>[];
+    // A sheet takes its capabilities when it opens, so a second render opens a new one.
+    await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(
       TranslationProvider(
         child: MaterialApp(
@@ -73,7 +80,7 @@ void main() {
               alignment: Alignment.bottomCenter,
               child: MobileCatalogFiltersSheet(
                 selection: selection,
-                capabilities: unifiedFilterCapabilitiesFor(libraries.map((l) => l.backend)),
+                capabilities: capabilities ?? unifiedFilterCapabilitiesFor(libraries.map((l) => l.backend)),
                 libraries: libraries,
                 clientFor: (_) => _ValuesClient(audioLanguages: audioLanguages, contentRatings: contentRatings),
                 initialSection: MobileCatalogFilterSection.status,
@@ -88,18 +95,50 @@ void main() {
     return applied;
   }
 
-  testWidgets('Status lists Actief bezig, and Bekeken only without a Plex library', (tester) async {
+  testWidgets('Status lists the quick choices of the shared menu, Bekeken only without a Plex library', (tester) async {
     await render(tester, libraries: mixed);
-    expect(find.text(t.unifiedCatalog.filters.inProgress), findsOneWidget);
-    expect(find.text(t.unifiedCatalog.filters.watched), findsNothing);
+    expect(find.text(libraryQuickFilterLabel(LibraryQuickFilter.all)), findsOneWidget);
+    expect(find.text(libraryQuickFilterLabel(LibraryQuickFilter.inProgress)), findsOneWidget);
+    expect(find.text(libraryQuickFilterLabel(LibraryQuickFilter.watched)), findsNothing);
+    expect(find.text(libraryQuickFilterLabel(LibraryQuickFilter.hdr)), findsNothing, reason: 'no server named it');
 
     final applied = await render(tester, libraries: jellyfinOnly);
-    expect(find.text(t.unifiedCatalog.filters.watched), findsOneWidget);
-    await tester.tap(find.text(t.unifiedCatalog.filters.watched));
+    await tester.tap(find.text(libraryQuickFilterLabel(LibraryQuickFilter.watched)));
     await tester.pump();
     await tester.tap(find.text(t.unifiedCatalog.filters.apply));
     await tester.pump();
     expect(applied.single.watchState, UnifiedWatchFilter.watched);
+  });
+
+  testWidgets('a media quick choice and a server category appear once the servers name them', (tester) async {
+    final applied = await render(
+      tester,
+      libraries: [library('nas', MediaBackend.plex)],
+      capabilities: unifiedFilterCapabilitiesFor(const [MediaBackend.plex]).narrowedTo(
+        const LibraryMenuSupport(
+          sortFields: {UnifiedCatalogSortField.title},
+          mediaFilterKeys: {LibraryQuickFilter.hdr: 'hdr'},
+          serverCategories: [LibraryServerFilter(key: 'director', label: 'Director')],
+        ),
+      ),
+    );
+    expect(find.text('Director'), findsOneWidget, reason: 'the category the server lists has a rail row');
+    await tester.tap(find.text(libraryQuickFilterLabel(LibraryQuickFilter.hdr)));
+    await tester.pump();
+    await tester.tap(find.text(t.unifiedCatalog.filters.apply));
+    await tester.pump();
+    expect(applied.single.mediaFilter, LibraryQuickFilter.hdr);
+  });
+
+  testWidgets('Decennium is a row of its own and applies', (tester) async {
+    final applied = await render(tester, libraries: jellyfinOnly);
+    await tester.tap(find.text(t.unifiedCatalog.filters.decade));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('1990'));
+    await tester.pump();
+    await tester.tap(find.text(t.unifiedCatalog.filters.apply));
+    await tester.pump();
+    expect(applied.single.decades, {1990});
   });
 
   testWidgets('Audiotaal and Leeftijd stay out of the rail without values', (tester) async {
@@ -120,9 +159,10 @@ void main() {
     for (final label in [
       t.unifiedCatalog.filters.status,
       t.unifiedCatalog.filters.genre,
-      t.libraries.filterCategories.audioLanguage,
       t.unifiedCatalog.filters.year,
+      t.unifiedCatalog.filters.decade,
       t.unifiedCatalog.filters.contentRating,
+      t.libraries.filterCategories.audioLanguage,
       t.unifiedCatalog.filters.servers,
       t.unifiedCatalog.filters.libraries,
     ]) {

@@ -4,6 +4,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../focus/focusable_wrapper.dart';
 import '../../focus/focus_memory_tracker.dart';
+import '../../navigation/close_own_page.dart';
 import '../../navigation/tv/tv_nested_surface.dart';
 import '../../i18n/strings.g.dart';
 import '../../media/media_backend.dart';
@@ -56,7 +57,7 @@ class _AddConnectionScreenState extends State<AddConnectionScreen> {
     if (nested != null) {
       nested.dismiss(true);
     } else {
-      Navigator.of(context).pop(true);
+      closeOwnPage(context, true);
     }
   }
 

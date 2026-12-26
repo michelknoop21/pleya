@@ -14,7 +14,7 @@ import (
 )
 
 // Bibliotheekonderhoud op verzoek van een beheerder: de prullenbak legen en de
-// metadata van een hele bibliotheek opnieuw laten ophalen (DEC-XXX,
+// metadata van een hele bibliotheek opnieuw laten ophalen (DEC-209,
 // bibliotheekonderhoud).
 //
 // De prullenbak is wat een scan als verdwenen aanmerkte en nog niet opruimde.
@@ -182,7 +182,7 @@ func (s *Store) EmptyTrash(ctx context.Context, libraryID id.ID, gone func(root,
 // werden. De cascade neemt kijkstatus, geschiedenis, favorieten, waarderingen,
 // downloads en lijstregels mee. Het antwoord is het aantal verwijderde films en
 // afleveringen. EmptyTrash en het verwijderen van een titel met zijn bestanden
-// (DEC-XXX, media verwijderen) delen dit pad, zodat er één verwijderlogica is.
+// (DEC-212, media verwijderen) delen dit pad, zodat er één verwijderlogica is.
 func pruneVersions(ctx context.Context, tx pgx.Tx, libraryID id.ID, versions []id.ID) (int64, error) {
 	// De voorwaarde opnieuw in de DELETE zelf: wat sinds het lezen terugkwam
 	// blijft staan.
@@ -266,7 +266,7 @@ func (s *Store) RequeueLibraryMetadata(ctx context.Context, libraryID id.ID) (in
 	return n, nil
 }
 
-// RequeueItemMetadata is RequeueLibraryMetadata voor één titel (DEC-XXX,
+// RequeueItemMetadata is RequeueLibraryMetadata voor één titel (DEC-210,
 // metadata per titel). De titel is de film of serie waar het item onder valt:
 // een seizoen of aflevering haalt zijn gegevens uit de ronde van zijn serie,
 // dus verversen loopt altijd over de hele serie. Bij een serie gaan haar

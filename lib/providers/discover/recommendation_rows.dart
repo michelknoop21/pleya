@@ -53,6 +53,16 @@ class RecommendationRows {
   List<MediaHub> get seedHubs => _seedHubs;
   List<MediaHub> get personalizedHubs => _personalizedHubs;
 
+  /// Takes the rows off screen, for a library the profile just hid: they may
+  /// hold titles from it, and the next [load] rebuilds them without.
+  void clear() {
+    _seedCandidates = const [];
+    if (_seedHubs.isEmpty && _personalizedHubs.isEmpty) return;
+    _seedHubs = [];
+    _personalizedHubs = [];
+    _notify();
+  }
+
   /// Runs the two post-load recommendation surfaces in order: seed rows first
   /// so the personalized rows below them can exclude the seed items, avoiding
   /// the same title appearing in adjacent rows.

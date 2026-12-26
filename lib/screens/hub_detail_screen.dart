@@ -4,6 +4,7 @@ import '../media/ids.dart';
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
+import '../media/hub_item_sort.dart';
 import '../media/library_menu_definition.dart';
 import '../media/library_query.dart';
 import '../media/media_backend.dart';
@@ -34,7 +35,9 @@ import 'libraries/content_state_builder.dart';
 import '../mixins/refreshable.dart';
 import '../i18n/strings.g.dart';
 import '../theme/mono_tokens.dart';
+import '../mixins/follows_hidden_libraries.dart';
 import '../providers/continue_watching_hidden_provider.dart';
+import '../providers/multi_server_provider.dart';
 import '../providers/discover_provider.dart';
 import '../utils/continue_watching_sections.dart';
 import '../widgets/app_icon.dart';
@@ -65,7 +68,7 @@ class HubDetailScreen extends StatefulWidget {
 }
 
 class _HubDetailScreenState extends State<HubDetailScreen>
-    with Refreshable, GridFocusNodeMixin, FocusableDetailScreenMixin {
+    with Refreshable, GridFocusNodeMixin, FocusableDetailScreenMixin, FollowsHiddenLibraries {
   static const int _pageSize = 200;
 
   List<MediaItem> _items = [];
@@ -130,6 +133,22 @@ class _HubDetailScreenState extends State<HubDetailScreen>
     super.dispose();
   }
 
+  @override
+  void onHiddenLibrariesChanged(Set<String> hiddenKeys) {
+    final service = Provider.of<MultiServerProvider>(context, listen: false).aggregationService;
+    setState(() {
+      _items = [
+        for (final item in widget.hub.more ? _items : widget.hub.items)
+          if (service.mayStay(item, hiddenKeys)) item,
+      ];
+      _filteredItems = List.of(_items);
+      // What is on its way was asked for before this choice.
+      _isLoading = false;
+    });
+    _applySort();
+    if (widget.hub.more) unawaited(_loadMoreItems());
+  }
+
   Future<void> _loadSorts() async {
     try {
       final serverId = widget.hub.serverId;
@@ -156,9 +175,12 @@ class _HubDetailScreenState extends State<HubDetailScreen>
         appLogger.d('Loading sorts for section: $sectionId');
 
         final client = context.tryGetMediaClientForServer(ServerId(serverId));
+        // The hub is ordered here, so only what this screen can order is offered.
         final sorts = client == null
             ? const <MediaSort>[]
-            : libraryMenuOrderedSorts(await client.fetchSortOptions('$sectionId'), backend: client.backend);
+            : hubSupportedSorts(
+                libraryMenuOrderedSorts(await client.fetchSortOptions('$sectionId'), backend: client.backend),
+              );
 
         appLogger.d('Loaded ${sorts.length} sorts');
 
@@ -192,37 +214,9 @@ class _HubDetailScreenState extends State<HubDetailScreen>
   }
 
   void _applySort() {
+    final sort = _selectedSort;
     setState(() {
-      _filteredItems = List.from(_items);
-
-      // Apply sorting
-      if (_selectedSort != null) {
-        final sortKey = _selectedSort!.key;
-        _filteredItems.sort((a, b) {
-          int comparison = 0;
-
-          switch (sortKey) {
-            case 'titleSort':
-            case 'title':
-              comparison = (a.title ?? '').compareTo(b.title ?? '');
-              break;
-            case 'addedAt':
-              comparison = (a.addedAt ?? 0).compareTo(b.addedAt ?? 0);
-              break;
-            case 'originallyAvailableAt':
-            case 'year':
-              comparison = (a.year ?? 0).compareTo(b.year ?? 0);
-              break;
-            case 'rating':
-              comparison = (a.rating ?? 0).compareTo(b.rating ?? 0);
-              break;
-            default:
-              comparison = (a.title ?? '').compareTo(b.title ?? '');
-          }
-
-          return _isSortDescending ? -comparison : comparison;
-        });
-      }
+      _filteredItems = sort == null ? List.of(_items) : sortHubItems(_items, sort.key, descending: _isSortDescending);
     });
   }
 
@@ -297,7 +291,7 @@ class _HubDetailScreenState extends State<HubDetailScreen>
         final page = client == null
             ? const LibraryPage<MediaItem>(items: [], totalCount: 0)
             : await client.fetchMoreHubItemsPage(widget.hub.id, start: 0, size: _pageSize);
-        items = _applySectionFilter(page.items);
+        items = client == null ? page.items : await _forThisProfile(client, page.items);
         totalCount = page.totalCount;
         loadedCount = page.items.length;
       } else {
@@ -325,7 +319,7 @@ class _HubDetailScreenState extends State<HubDetailScreen>
       appLogger.d('Loaded ${items.length} items for hub: ${widget.hub.title}');
     } catch (e) {
       appLogger.e('Failed to load hub content', error: e);
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _errorMessage = friendlyError(e);
         _isLoading = false;
@@ -342,9 +336,11 @@ class _HubDetailScreenState extends State<HubDetailScreen>
     }
 
     try {
-      final items = _applySectionFilter(await client.fetchMoreHubItems(widget.hub.id));
+      final fetched = await client.fetchMoreHubItems(widget.hub.id);
+      if (!mounted) return;
+      final items = await _forThisProfile(client, fetched);
       if (!mounted || generation != _loadGeneration) return;
-      if (items.isEmpty && _items.isNotEmpty) {
+      if (fetched.isEmpty && _items.isNotEmpty) {
         throw StateError('Hub continuation returned no items');
       }
       setState(() {
@@ -382,7 +378,8 @@ class _HubDetailScreenState extends State<HubDetailScreen>
         final page = await client.fetchMoreHubItemsPage(widget.hub.id, start: offset, size: _pageSize);
         if (!mounted || generation != _loadGeneration) return;
         if (page.items.isEmpty) break;
-        final items = _applySectionFilter(page.items);
+        final items = await _forThisProfile(client, page.items);
+        if (!mounted || generation != _loadGeneration) return;
         setState(() {
           _items.addAll(items);
           _filteredItems = List.of(_items);
@@ -425,6 +422,18 @@ class _HubDetailScreenState extends State<HubDetailScreen>
     final total = _continuationTotal;
     if (offset == null || total == null) return;
     unawaited(_loadRemainingHubPages(client, generation, offset, total));
+  }
+
+  /// [items] as [client] listed them, without what this profile hides.
+  ///
+  /// Only a server that makes up its own Home rows mixes libraries in one. The
+  /// rows of the others are asked per library, visible ones only, and their
+  /// titles do not always say which library that was.
+  Future<List<MediaItem>> _forThisProfile(MediaServerClient client, List<MediaItem> items) async {
+    final ofSection = _applySectionFilter(items);
+    if (!client.capabilities.richHubs) return ofSection.toList();
+    final filter = await context.profileLibraryFilter(client);
+    return ofSection.where(filter.admits).toList();
   }
 
   List<MediaItem> _applySectionFilter(List<MediaItem> items) {

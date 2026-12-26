@@ -30,13 +30,15 @@ Future<T> _requestRead<T>(AssistantToolContext ctx, SeerrClient client, Future<T
   return value;
 }
 
-/// Seerr's 1 is a real no-request state; a field we could not decode is not.
+/// Seerr's 1 is a real no-request state, and 7 (deleted) can be requested
+/// again; a field we could not decode is neither.
 String _observedRequestStatus(Object? raw) => switch (raw) {
-  1 => 'not_requested',
+  1 || SeerrConstants.deletedMediaStatus => 'not_requested',
   2 => 'pending',
   3 => 'processing',
   4 => 'partially_available',
   5 => 'available',
+  6 => 'blocklisted',
   _ => 'unknown',
 };
 
@@ -399,6 +401,10 @@ AssistantToolResult _availableRequestResult(
   if (wanted != null && wanted.any((n) => !statuses.containsKey(n))) throw const AssistantToolError('unknown_season');
   final asked = wanted ?? statuses.keys.toList();
   if (asked.isEmpty) throw const AssistantToolError('no_seasons');
+  // Checked on the title too: Seerr blocks a series as a whole, not by season.
+  if (state.status == 'blocklisted' || asked.any((n) => statuses[n] == 'blocklisted')) {
+    throw const AssistantToolError('title_blocklisted');
+  }
   if (asked.any((n) => statuses[n] == 'unknown')) throw const AssistantToolError('request_status_unknown');
   final missing = [
     for (final n in asked)

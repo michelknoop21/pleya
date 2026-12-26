@@ -1,4 +1,4 @@
-import 'dart:ui' show FramePhase;
+import 'dart:ui' show FramePhase, FrameTiming;
 
 import 'package:flutter/scheduler.dart';
 
@@ -23,7 +23,8 @@ class FrameTimingSummary {
   });
 
   /// [missed] counts frames whose build or raster alone took longer than
-  /// [budgetMicros], [missed32] those over twice that, a stutter the eye sees; a pipeline that only just fits keeps up, so the two
+  /// [budgetMicros], [missed32] those over twice that (33.3 ms at 60 Hz, 16.7 ms
+  /// at 120 Hz), a stutter the eye sees; a pipeline that only just fits keeps up, so the two
   /// durations are not added. [starts] are the vsync times of the frames in
   /// order; the gaps between them show dropped frames the two threads cannot,
   /// because GPU time counts towards neither. A gap over 100 ms is the app being
@@ -86,36 +87,77 @@ class FrameTimingSummary {
       'pacing=${_ms(pacingP50)}/${_ms(pacingMax)}';
 }
 
+/// One frame at [refreshRate] Hz, in microseconds; 60 Hz when the display does
+/// not report a usable rate.
+int frameBudgetMicros(double refreshRate) =>
+    refreshRate.isFinite && refreshRate >= 1 ? (1000000 / refreshRate).round() : 16667;
+
 /// The FrameTiming log line for [summary], and the start of the next count.
 ///
-/// scan= is the state when the batch arrives, about once a second; posterPath
+/// budget= is the frame time the missed counts were held against. scan= is the
+/// state when the batch arrives, about once a second; posterPath
 /// counts the local poster lookups the cards made since the previous line, and
-/// cards the catalog cards that were built in that time. rss is current/peak
+/// cards the catalog cards that were built in that time: the TV card,
+/// `MediaCard` and `MobileMediaCard`, so the count reads on TV, desktop and
+/// phone. Cards outside those three are not counted. rss is current/peak
 /// process memory, so a peak between two scan lines can be placed in time.
-String frameTimingLine(FrameTimingSummary summary) {
+String frameTimingLine(FrameTimingSummary summary, {int budgetMicros = 16667}) {
   final line =
-      'FrameTiming: $summary scan=${ScanDiagnostics.scanning ? 'on' : 'off'} '
+      'FrameTiming: $summary budget=${FrameTimingSummary._ms(budgetMicros)} '
+      'scan=${ScanDiagnostics.scanning ? 'on' : 'off'} '
       'posterPath=${ScanDiagnostics.posterPathCalls} cards=${ScanDiagnostics.cardBuilds} rss=$rssNow';
   ScanDiagnostics.posterPathCalls = 0;
   ScanDiagnostics.cardBuilds = 0;
   return line;
 }
 
-/// Writes frame cost to the diagnostic log on Apple TV.
+/// The log line for one batch of [timings], or null for a short burst: a lone
+/// frame says nothing about a scroll.
+///
+/// A TV keeps the 60 Hz budget its earlier measurements were read against.
+/// Elsewhere the budget follows the display, because a 120 Hz screen drops a
+/// frame at half the time.
+String? frameTimingLineFor(List<FrameTiming> timings, {required bool isTV, required double refreshRate}) {
+  if (timings.length < 5) return null;
+  final budget = isTV ? 16667 : frameBudgetMicros(refreshRate);
+  final summary = FrameTimingSummary.of(
+    [for (final t in timings) t.buildDuration.inMicroseconds],
+    [for (final t in timings) t.rasterDuration.inMicroseconds],
+    starts: [for (final t in timings) t.timestampInMicroseconds(FramePhase.vsyncStart)],
+    budgetMicros: budget,
+  );
+  return frameTimingLine(summary, budgetMicros: budget);
+}
+
+double _displayRefreshRate() {
+  try {
+    return SchedulerBinding.instance.platformDispatcher.views.first.display.refreshRate;
+  } catch (_) {
+    // Not every embedder reports its displays.
+    return 60;
+  }
+}
+
+/// One batch of frame timings from the engine, about once a second.
+///
+/// Builds no line when debug logging is off. The counters still start over,
+/// so the first line after it is turned on covers one batch and not the whole
+/// session.
+void onFrameTimings(List<FrameTiming> timings) {
+  if (!debugLogEnabled) {
+    ScanDiagnostics.posterPathCalls = 0;
+    ScanDiagnostics.cardBuilds = 0;
+    return;
+  }
+  final isTV = PlatformDetector.isTV();
+  final line = frameTimingLineFor(timings, isTV: isTV, refreshRate: isTV ? 60 : _displayRefreshRate());
+  if (line != null) appLogger.d(line);
+}
+
+/// Writes frame cost to the diagnostic log while debug logging is on.
 ///
 /// A Release build cannot be attached to from Instruments or DevTools, so this
-/// is the only view on frame cost from a real 4K output. Build is the Flutter
+/// is the only view on frame cost from a real device. Build is the Flutter
 /// UI thread and raster the GPU side, which is what separates widget work from
-/// full-screen effects. Short bursts are skipped: a lone frame says nothing
-/// about a scroll.
-void startFrameTimingLog() {
-  SchedulerBinding.instance.addTimingsCallback((timings) {
-    if (timings.length < 5 || !PlatformDetector.isTV()) return;
-    final summary = FrameTimingSummary.of(
-      [for (final t in timings) t.buildDuration.inMicroseconds],
-      [for (final t in timings) t.rasterDuration.inMicroseconds],
-      starts: [for (final t in timings) t.timestampInMicroseconds(FramePhase.vsyncStart)],
-    );
-    appLogger.d(frameTimingLine(summary));
-  });
-}
+/// full-screen effects.
+void startFrameTimingLog() => SchedulerBinding.instance.addTimingsCallback(onFrameTimings);

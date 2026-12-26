@@ -43,7 +43,7 @@
     <ul class="pf-list">
       <li>The gear icon in the player sets the playback speed, faster or slower.</li>
       <li>A sleep timer stops after a set time, or at the end of the video.</li>
-      <li>Audio sync and subtitle sync shift the sound or the subtitles when they drift.</li>
+      <li>Audio Delay and Subtitle Delay shift the sound or the subtitles when they drift.</li>
       <li>Settings has an mpv configuration, for people who know what they want from mpv.</li>
     </ul>
   </Feature>

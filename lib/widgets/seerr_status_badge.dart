@@ -9,7 +9,7 @@ import 'app_icon.dart';
 
 /// Small pill showing a media's request/availability state on cards and
 /// detail screens, tinted with the app's brand palette: amber = pending,
-/// muted = processing, green = (partially) available. Renders nothing for
+/// muted = processing or blocklisted, green = (partially) available. Renders nothing for
 /// unknown status.
 class SeerrStatusBadge extends StatelessWidget {
   final SeerrMediaStatus status;
@@ -25,6 +25,7 @@ class SeerrStatusBadge extends StatelessWidget {
       SeerrMediaStatus.processing => (tk.textMuted, t.seerr.processing),
       SeerrMediaStatus.partiallyAvailable => (kSuccess, t.seerr.partiallyAvailable),
       SeerrMediaStatus.available => (kSuccess, t.seerr.available),
+      SeerrMediaStatus.blocklisted => (tk.textMuted, t.seerr.blocklisted),
       SeerrMediaStatus.unknown => (Colors.transparent, ''),
     };
     if (label.isEmpty) return const SizedBox.shrink();
@@ -34,23 +35,23 @@ class SeerrStatusBadge extends StatelessWidget {
       SeerrMediaStatus.processing => Symbols.downloading_rounded,
       SeerrMediaStatus.partiallyAvailable => Symbols.hourglass_bottom_rounded,
       SeerrMediaStatus.available => Symbols.check_circle_rounded,
+      SeerrMediaStatus.blocklisted => Symbols.block_rounded,
       SeerrMediaStatus.unknown => null,
     };
 
     // These badges sit on top of poster art, where a 16%-alpha tint disappeared
     // against bright artwork. Solid fill with dark text reads at a glance, and
     // the drop shadow keeps the edge visible on light posters.
-    final onBadge = status == SeerrMediaStatus.processing ? tk.text : const Color(0xFF0E0E10);
-    final fill = status == SeerrMediaStatus.processing ? tk.surfaceElevated : color;
+    final muted = status == SeerrMediaStatus.processing || status == SeerrMediaStatus.blocklisted;
+    final onBadge = muted ? tk.text : const Color(0xFF0E0E10);
+    final fill = muted ? tk.surfaceElevated : color;
 
     return Container(
       padding: EdgeInsets.symmetric(horizontal: compact ? 7 : 10, vertical: compact ? 3 : 5),
       decoration: BoxDecoration(
         color: fill,
         borderRadius: BorderRadius.circular(compact ? 6 : 8),
-        border: status == SeerrMediaStatus.processing
-            ? Border.all(color: tk.outline)
-            : Border.all(color: Colors.black.withValues(alpha: 0.25)),
+        border: muted ? Border.all(color: tk.outline) : Border.all(color: Colors.black.withValues(alpha: 0.25)),
         boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 6, offset: const Offset(0, 1))],
       ),
       child: Row(

@@ -48,6 +48,7 @@ class TranslationsZh extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsSearchZh search = _TranslationsSearchZh._(_root);
 	@override late final _TranslationsHotkeysZh hotkeys = _TranslationsHotkeysZh._(_root);
 	@override late final _TranslationsFileInfoZh fileInfo = _TranslationsFileInfoZh._(_root);
+	@override late final _TranslationsDetailActionsZh detailActions = _TranslationsDetailActionsZh._(_root);
 	@override late final _TranslationsMediaMenuZh mediaMenu = _TranslationsMediaMenuZh._(_root);
 	@override late final _TranslationsRateSheetZh rateSheet = _TranslationsRateSheetZh._(_root);
 	@override late final _TranslationsAccessibilityZh accessibility = _TranslationsAccessibilityZh._(_root);
@@ -95,6 +96,8 @@ class TranslationsZh extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _TranslationsTvMyPleyaZh tvMyPleya = _TranslationsTvMyPleyaZh._(_root);
 	@override late final _TranslationsTvContextMenuZh tvContextMenu = _TranslationsTvContextMenuZh._(_root);
 	@override late final _TranslationsSettingsStudioZh settingsStudio = _TranslationsSettingsStudioZh._(_root);
+	@override late final _TranslationsSeerrZh seerr = _TranslationsSeerrZh._(_root);
+	@override late final _TranslationsAssistantZh assistant = _TranslationsAssistantZh._(_root);
 }
 
 // Path: app
@@ -121,6 +124,15 @@ class _TranslationsAuthZh extends TranslationsAuthEn {
 	@override String get authenticationTimeout => '登录未完成。请重试。';
 	@override String get usingJellyfinInstead => '使用 Jellyfin 服务器？改为连接 Jellyfin';
 	@override String get scanQRToSignIn => '扫描二维码登录';
+	@override String plexLinkInstructions({required Object url}) => '或前往 ${url} 输入此代码：';
+	@override String get preparingCode => '正在获取代码…';
+	@override String get checkingAccount => '正在检查账户…';
+	@override String get signingIn => '正在登录…';
+	@override String confirmAccountTitle({required Object name}) => '以 ${name} 的身份登录？';
+	@override String get confirmAccountHint => '不认识此账户？请选择“其他账户”。';
+	@override String get confirmAccountContinue => '继续';
+	@override String get otherAccount => '其他账户';
+	@override String get accountCheckFailed => '无法确认这是哪个账户，因此未登录。请重试。';
 	@override String get waitingForAuth => '正在等待认证...\n请在浏览器中登录。';
 	@override String get useBrowser => '使用浏览器';
 	@override String get or => '或';
@@ -501,6 +513,21 @@ class _TranslationsFileInfoZh extends TranslationsFileInfoEn {
 	@override String get has64bitOffsets => '64位偏移量';
 }
 
+// Path: detailActions
+class _TranslationsDetailActionsZh extends TranslationsDetailActionsEn {
+	_TranslationsDetailActionsZh._(TranslationsZh root) : this._root = root, super.internal(root);
+
+	final TranslationsZh _root; // ignore: unused_field
+
+	// Translations
+	@override String get watchlist => '片单';
+	@override String get trailer => '预告片';
+	@override String get watched => '已看';
+	@override String get download => '下载';
+	@override String get more => '更多';
+	@override String timeLeft({required Object time}) => '剩余 ${time}';
+}
+
 // Path: mediaMenu
 class _TranslationsMediaMenuZh extends TranslationsMediaMenuEn {
 	_TranslationsMediaMenuZh._(TranslationsZh root) : this._root = root, super.internal(root);
@@ -622,6 +649,7 @@ class _TranslationsVideoControlsZh extends TranslationsVideoControlsEn {
 	@override String get unmuteButton => '取消静音';
 	@override String get settingsButton => '播放设置';
 	@override String get tracksButton => '音频和字幕';
+	@override late final _TranslationsVideoControlsTracksPanelZh tracksPanel = _TranslationsVideoControlsTracksPanelZh._(_root);
 	@override String get chaptersButton => '章节';
 	@override String get versionsButton => '视频版本';
 	@override String get versionQualityButton => '版本与画质';
@@ -944,6 +972,12 @@ class _TranslationsNoticesZh extends TranslationsNoticesEn {
 	final TranslationsZh _root; // ignore: unused_field
 
 	// Translations
+	@override String get serverSilentTitle => '服务器还没有响应';
+	@override String get serverSilentWaitingTitle => '正在等待服务器';
+	@override String get serverSilentFromStartBody => '您选择的服务器还没有响应。选择“立即播放”时，Pleya 可能会使用其他服务器。';
+	@override String get serverSilentBody => 'Pleya 还不知道您上次看到哪里。选择“立即播放”可能会丢失其他设备上较新的观看进度。';
+	@override String get serverSilentKeepWaiting => '继续等待';
+	@override String get serverSilentPlayNow => '立即播放';
 	@override String get playbackFileUnavailableTitle => '文件不可用';
 	@override String get playbackFileUnavailableBody => '服务器无法访问该视频文件。请检查其所在的驱动器或文件夹是否仍处于连接状态。';
 }
@@ -1409,8 +1443,8 @@ class _TranslationsVideoSettingsZh extends TranslationsVideoSettingsEn {
 	@override String get playbackSpeed => '播放速度';
 	@override String get zoom => '缩放';
 	@override String get sleepTimer => '睡眠定时器';
-	@override String get audioSync => '音频同步';
-	@override String get subtitleSync => '字幕同步';
+	@override String get audioSync => '音频延迟';
+	@override String get subtitleSync => '字幕延迟';
 	@override String get hdr => 'HDR';
 	@override String get audioOutput => '音频输出';
 	@override String get performanceOverlay => '性能监控';
@@ -1615,6 +1649,7 @@ class _TranslationsTraktZh extends TranslationsTraktEn {
 	@override String connectedAs({required Object username}) => '已以 @${username} 身份连接';
 	@override String get disconnectConfirm => '断开 Trakt 账户？';
 	@override String get disconnectConfirmBody => 'Pleya 将停止向 Trakt 发送事件。你可随时重新连接。';
+	@override String get disconnectUnconfirmed => '已在 Pleya 中断开连接，但 Trakt 未确认。如有需要，请在 Trakt 设置中移除 Pleya。';
 	@override String get scrobble => '实时 Scrobble';
 	@override String get scrobbleDescription => '在播放时向 Trakt 发送播放、暂停和停止事件。';
 	@override String get watchedSync => '同步已观看状态';
@@ -1666,7 +1701,7 @@ class _TranslationsAddServerZh extends TranslationsAddServerEn {
 	@override String get signInFailed => '登录失败';
 	@override String get quickConnectFailed => 'Quick Connect 失败';
 	@override String get addPlexTitle => '使用 Plex 登录';
-	@override String get pinExpired => 'PIN 在登录前已过期。请重试。';
+	@override String get pinExpired => '代码在登录前已过期。请重试。';
 	@override String get duplicatePlexAccount => '已登录 Plex。请退出登录以切换账号。';
 	@override String get failedToRegisterAccount => '注册帐户失败';
 	@override String get enterJellyfinUrlError => '输入你的 Jellyfin 服务器 URL';
@@ -1769,6 +1804,7 @@ class _TranslationsSourcePickerZh extends TranslationsSourcePickerEn {
 	@override String get noneReachableTitle => '当前没有可用的来源。';
 	@override String get reauthRequiredTitle => '请重新登录以访问该标题。';
 	@override String get manageServers => '管理服务器';
+	@override String get source => '来源';
 	@override String sourceLabel({required Object source}) => '来源：${source}';
 	@override String get change => '更改';
 	@override String get playbackFailedTitle => '无法播放此来源。';
@@ -1924,6 +1960,26 @@ class _TranslationsSettingsStudioZh extends TranslationsSettingsStudioEn {
 	@override String get activeProfile => '当前资料';
 }
 
+// Path: seerr
+class _TranslationsSeerrZh extends TranslationsSeerrEn {
+	_TranslationsSeerrZh._(TranslationsZh root) : this._root = root, super.internal(root);
+
+	final TranslationsZh _root; // ignore: unused_field
+
+	// Translations
+	@override String get blocklisted => '已屏蔽';
+}
+
+// Path: assistant
+class _TranslationsAssistantZh extends TranslationsAssistantEn {
+	_TranslationsAssistantZh._(TranslationsZh root) : this._root = root, super.internal(root);
+
+	final TranslationsZh _root; // ignore: unused_field
+
+	// Translations
+	@override late final _TranslationsAssistantEndsZh ends = _TranslationsAssistantEndsZh._(_root);
+}
+
 // Path: search.filters
 class _TranslationsSearchFiltersZh extends TranslationsSearchFiltersEn {
 	_TranslationsSearchFiltersZh._(TranslationsZh root) : this._root = root, super.internal(root);
@@ -1971,6 +2027,25 @@ class _TranslationsHotkeysActionsZh extends TranslationsHotkeysActionsEn {
 	@override String get shaderToggle => '切换着色器';
 	@override String get skipMarker => '跳过片头/片尾';
 	@override String get screenshot => '截图';
+}
+
+// Path: videoControls.tracksPanel
+class _TranslationsVideoControlsTracksPanelZh extends TranslationsVideoControlsTracksPanelEn {
+	_TranslationsVideoControlsTracksPanelZh._(TranslationsZh root) : this._root = root, super.internal(root);
+
+	final TranslationsZh _root; // ignore: unused_field
+
+	// Translations
+	@override String get button => '音频、字幕和画质';
+	@override String get size => '大小';
+	@override String get sizeExtraSmall => '特小';
+	@override String get sizeSmall => '小';
+	@override String get sizeMedium => '中';
+	@override String get sizeLarge => '大';
+	@override String get sizeExtraLarge => '特大';
+	@override String get delay => '延迟';
+	@override String get originalOnly => '此来源仅以原始画质播放';
+	@override String get loading => '正在加载音轨和字幕';
 }
 
 // Path: videoControls.pipErrors
@@ -2324,6 +2399,16 @@ class _TranslationsTvMyPleyaSemanticsZh extends TranslationsTvMyPleyaSemanticsEn
 	@override String tileWithCount({required Object title, required Object subtitle, required Object count}) => '${title}. ${subtitle}. ${count}';
 }
 
+// Path: assistant.ends
+class _TranslationsAssistantEndsZh extends TranslationsAssistantEndsEn {
+	_TranslationsAssistantEndsZh._(TranslationsZh root) : this._root = root, super.internal(root);
+
+	final TranslationsZh _root; // ignore: unused_field
+
+	// Translations
+	@override String get checkLimit => '检查在覆盖全部内容之前已达到上限。请缩小媒体库范围后再问。';
+}
+
 // Path: unifiedCatalog.discovery.semantics
 class _TranslationsUnifiedCatalogDiscoverySemanticsZh extends TranslationsUnifiedCatalogDiscoverySemanticsEn {
 	_TranslationsUnifiedCatalogDiscoverySemanticsZh._(TranslationsZh root) : this._root = root, super.internal(root);
@@ -2353,6 +2438,15 @@ extension on TranslationsZh {
 			'auth.authenticationTimeout' => '登录未完成。请重试。',
 			'auth.usingJellyfinInstead' => '使用 Jellyfin 服务器？改为连接 Jellyfin',
 			'auth.scanQRToSignIn' => '扫描二维码登录',
+			'auth.plexLinkInstructions' => ({required Object url}) => '或前往 ${url} 输入此代码：',
+			'auth.preparingCode' => '正在获取代码…',
+			'auth.checkingAccount' => '正在检查账户…',
+			'auth.signingIn' => '正在登录…',
+			'auth.confirmAccountTitle' => ({required Object name}) => '以 ${name} 的身份登录？',
+			'auth.confirmAccountHint' => '不认识此账户？请选择“其他账户”。',
+			'auth.confirmAccountContinue' => '继续',
+			'auth.otherAccount' => '其他账户',
+			'auth.accountCheckFailed' => '无法确认这是哪个账户，因此未登录。请重试。',
 			'auth.waitingForAuth' => '正在等待认证...\n请在浏览器中登录。',
 			'auth.useBrowser' => '使用浏览器',
 			'auth.or' => '或',
@@ -2697,6 +2791,12 @@ extension on TranslationsZh {
 			'fileInfo.duration' => '时长',
 			'fileInfo.optimizedForStreaming' => '已优化用于流媒体',
 			'fileInfo.has64bitOffsets' => '64位偏移量',
+			'detailActions.watchlist' => '片单',
+			'detailActions.trailer' => '预告片',
+			'detailActions.watched' => '已看',
+			'detailActions.download' => '下载',
+			'detailActions.more' => '更多',
+			'detailActions.timeLeft' => ({required Object time}) => '剩余 ${time}',
 			'mediaMenu.watch' => '观看',
 			'mediaMenu.manage' => '管理',
 			'mediaMenu.moreWaysToWatch' => '更多观看方式',
@@ -2775,6 +2875,16 @@ extension on TranslationsZh {
 			'videoControls.unmuteButton' => '取消静音',
 			'videoControls.settingsButton' => '播放设置',
 			'videoControls.tracksButton' => '音频和字幕',
+			'videoControls.tracksPanel.button' => '音频、字幕和画质',
+			'videoControls.tracksPanel.size' => '大小',
+			'videoControls.tracksPanel.sizeExtraSmall' => '特小',
+			'videoControls.tracksPanel.sizeSmall' => '小',
+			'videoControls.tracksPanel.sizeMedium' => '中',
+			'videoControls.tracksPanel.sizeLarge' => '大',
+			'videoControls.tracksPanel.sizeExtraLarge' => '特大',
+			'videoControls.tracksPanel.delay' => '延迟',
+			'videoControls.tracksPanel.originalOnly' => '此来源仅以原始画质播放',
+			'videoControls.tracksPanel.loading' => '正在加载音轨和字幕',
 			'videoControls.chaptersButton' => '章节',
 			'videoControls.versionsButton' => '视频版本',
 			'videoControls.versionQualityButton' => '版本与画质',
@@ -2832,6 +2942,8 @@ extension on TranslationsZh {
 			'messages.markedAsUnwatchedOffline' => '已标记为未观看 (将在联网时同步)',
 			'messages.autoRemovedWatchedDownload' => ({required Object title}) => '已自动移除: ${title}',
 			'messages.removedFromContinueWatching' => '已从继续观看中移除',
+			_ => null,
+		} ?? switch (path) {
 			'messages.errorLoading' => '错误',
 			'messages.fileInfoNotAvailable' => '文件信息不可用',
 			'messages.errorLoadingFileInfo' => '加载文件信息时出错',
@@ -2857,8 +2969,6 @@ extension on TranslationsZh {
 			'messages.noEpisodesFoundGeneral' => '未找到剧集',
 			'messages.episodesLoadFailed' => '无法加载剧集',
 			'messages.noResultsFound' => '未找到结果',
-			_ => null,
-		} ?? switch (path) {
 			'messages.sleepTimerSet' => ({required Object label}) => '睡眠定时器已设置为 ${label}',
 			'messages.noItemsAvailable' => '没有可用的项目',
 			'messages.failedToCreatePlayQueueNoItems' => '创建播放队列失败 - 没有项目',
@@ -3006,6 +3116,12 @@ extension on TranslationsZh {
 			'errors.failedToSwitchProfile' => ({required Object displayName}) => '无法切换到 ${displayName}',
 			'errors.failedToDeleteProfile' => ({required Object displayName}) => '无法删除 ${displayName}',
 			'errors.failedToRate' => '无法更新评分',
+			'notices.serverSilentTitle' => '服务器还没有响应',
+			'notices.serverSilentWaitingTitle' => '正在等待服务器',
+			'notices.serverSilentFromStartBody' => '您选择的服务器还没有响应。选择“立即播放”时，Pleya 可能会使用其他服务器。',
+			'notices.serverSilentBody' => 'Pleya 还不知道您上次看到哪里。选择“立即播放”可能会丢失其他设备上较新的观看进度。',
+			'notices.serverSilentKeepWaiting' => '继续等待',
+			'notices.serverSilentPlayNow' => '立即播放',
 			'notices.playbackFileUnavailableTitle' => '文件不可用',
 			'notices.playbackFileUnavailableBody' => '服务器无法访问该视频文件。请检查其所在的驱动器或文件夹是否仍处于连接状态。',
 			'libraries.title' => '媒体库',
@@ -3340,6 +3456,8 @@ extension on TranslationsZh {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => '服务器: ${server} • ${status}',
 			'downloads.syncRuleAvailable' => '可用',
 			'downloads.syncRuleOffline' => '离线',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleSignInRequired' => '需要登录',
 			'downloads.syncRuleNotAvailableForProfile' => '当前个人资料不可用',
 			'downloads.syncRuleUnknownServer' => '未知服务器',
@@ -3371,8 +3489,6 @@ extension on TranslationsZh {
 			'companionRemote.session.serverRunningDescription' => '网络上的移动设备可以连接到此应用',
 			'companionRemote.session.serverStoppedDescription' => '启动服务器以允许移动设备连接',
 			'companionRemote.session.usePhoneToControl' => '使用移动设备控制此应用',
-			_ => null,
-		} ?? switch (path) {
 			'companionRemote.session.startServer' => '启动服务器',
 			'companionRemote.session.stopServer' => '停止服务器',
 			'companionRemote.session.minimize' => '最小化',
@@ -3427,8 +3543,8 @@ extension on TranslationsZh {
 			'videoSettings.playbackSpeed' => '播放速度',
 			'videoSettings.zoom' => '缩放',
 			'videoSettings.sleepTimer' => '睡眠定时器',
-			'videoSettings.audioSync' => '音频同步',
-			'videoSettings.subtitleSync' => '字幕同步',
+			'videoSettings.audioSync' => '音频延迟',
+			'videoSettings.subtitleSync' => '字幕延迟',
 			'videoSettings.hdr' => 'HDR',
 			'videoSettings.audioOutput' => '音频输出',
 			'videoSettings.performanceOverlay' => '性能监控',
@@ -3579,6 +3695,7 @@ extension on TranslationsZh {
 			'trakt.connectedAs' => ({required Object username}) => '已以 @${username} 身份连接',
 			'trakt.disconnectConfirm' => '断开 Trakt 账户？',
 			'trakt.disconnectConfirmBody' => 'Pleya 将停止向 Trakt 发送事件。你可随时重新连接。',
+			'trakt.disconnectUnconfirmed' => '已在 Pleya 中断开连接，但 Trakt 未确认。如有需要，请在 Trakt 设置中移除 Pleya。',
 			'trakt.scrobble' => '实时 Scrobble',
 			'trakt.scrobbleDescription' => '在播放时向 Trakt 发送播放、暂停和停止事件。',
 			'trakt.watchedSync' => '同步已观看状态',
@@ -3632,7 +3749,7 @@ extension on TranslationsZh {
 			'addServer.signInFailed' => '登录失败',
 			'addServer.quickConnectFailed' => 'Quick Connect 失败',
 			'addServer.addPlexTitle' => '使用 Plex 登录',
-			'addServer.pinExpired' => 'PIN 在登录前已过期。请重试。',
+			'addServer.pinExpired' => '代码在登录前已过期。请重试。',
 			'addServer.duplicatePlexAccount' => '已登录 Plex。请退出登录以切换账号。',
 			'addServer.failedToRegisterAccount' => '注册帐户失败',
 			'addServer.enterJellyfinUrlError' => '输入你的 Jellyfin 服务器 URL',
@@ -3708,6 +3825,7 @@ extension on TranslationsZh {
 			'sourcePicker.noneReachableTitle' => '当前没有可用的来源。',
 			'sourcePicker.reauthRequiredTitle' => '请重新登录以访问该标题。',
 			'sourcePicker.manageServers' => '管理服务器',
+			'sourcePicker.source' => '来源',
 			'sourcePicker.sourceLabel' => ({required Object source}) => '来源：${source}',
 			'sourcePicker.change' => '更改',
 			'sourcePicker.playbackFailedTitle' => '无法播放此来源。',
@@ -3852,9 +3970,13 @@ extension on TranslationsZh {
 			'settingsStudio.addPleyaServer' => '添加 Pleya Server',
 			'settingsStudio.tvFooterHint' => '菜单：返回 · 选择：打开或切换',
 			'settingsStudio.video' => '视频',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.controls' => '控制',
 			'settingsStudio.diagnostics' => '诊断',
 			'settingsStudio.activeProfile' => '当前资料',
+			'seerr.blocklisted' => '已屏蔽',
+			'assistant.ends.checkLimit' => '检查在覆盖全部内容之前已达到上限。请缩小媒体库范围后再问。',
 			_ => null,
 		};
 	}

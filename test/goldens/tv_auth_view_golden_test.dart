@@ -79,11 +79,7 @@ void main() {
     final pollResponse = Completer<http.Response>();
     final pinClient = MockClient((request) async {
       if (request.method == 'POST') {
-        return http.Response(
-          jsonEncode({'id': 1, 'code': 'PLEYA'}),
-          200,
-          headers: {'content-type': 'application/json'},
-        );
+        return http.Response(jsonEncode({'id': 1, 'code': 'X7Q4'}), 200, headers: {'content-type': 'application/json'});
       }
       return pollResponse.future;
     });
@@ -102,5 +98,26 @@ void main() {
       );
       await tester.pump(const Duration(seconds: 2));
     }
+  });
+
+  testWidgets('the question whose account this is', (tester) async {
+    final pinClient = MockClient((request) async {
+      final body = switch (request) {
+        http.Request(method: 'POST') => {'id': 1, 'code': 'X7Q4'},
+        _ when request.url.path.endsWith('/user') => {'username': 'Sanne', 'email': 'sanne@example.com', 'uuid': 'u'},
+        _ => {'authToken': 'token'},
+      };
+      return http.Response(jsonEncode(body), 200, headers: {'content-type': 'application/json'});
+    });
+    await pumpAuth(tester, pinClient: pinClient);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await expectMatchesGolden(find.byType(MaterialApp), 'tv_auth_confirm');
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 2));
   });
 }

@@ -18,6 +18,9 @@ import (
 type Store struct {
 	pool *pgxpool.Pool
 
+	// mounts zijn de mediamappen van de beheerder; zie mediafile.Source.
+	mounts []string
+
 	// genres onthoudt per bibliotheek of de genrepoort open staat (B2), zodat een
 	// pagina items er niet elke keer een telling voor draait.
 	genres genreGate
@@ -25,6 +28,13 @@ type Store struct {
 
 // NewStore bouwt de opslag rond de pool.
 func NewStore(pool *pgxpool.Pool) *Store { return &Store{pool: pool} }
+
+// WithMounts legt vast binnen welke mediamappen de bibliotheekroots moeten
+// blijven, ook als een root een koppeling is.
+func (s *Store) WithMounts(dirs []string) *Store {
+	s.mounts = dirs
+	return s
+}
 
 // ErrNotFound is de enige fout die de leeslaag naar buiten brengt. Een resource
 // die u niet mag zien bestaat voor u niet, dus 404 en geen 403; met één

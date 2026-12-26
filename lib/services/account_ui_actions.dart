@@ -16,6 +16,7 @@ import '../providers/user_profile_provider.dart';
 import '../screens/auth_screen.dart';
 import '../screens/profile/profile_switch_screen.dart';
 import '../utils/dialogs.dart';
+import 'discover_snapshot.dart';
 import 'pleya_push_notifications.dart';
 import 'storage_service.dart';
 
@@ -92,10 +93,10 @@ class AccountUiActions {
     // Every Pleya session withdraws its push and ends before its client
     // and row go; each is capped at 5 s, so an offline server cannot hold this
     // up, and a spinner shows meanwhile. The sign-in route replaces it.
-    showLoadingDialog(context);
+    final closeSpinner = showLoadingDialog(context);
     var leaving = false;
     try {
-      await _clearEverything(
+      await clearEverything(
         navigator: navigator,
         userProfileProvider: userProfileProvider,
         multiServerProvider: multiServerProvider,
@@ -110,11 +111,12 @@ class AccountUiActions {
       leaving = true;
     } finally {
       // A failure on the way leaves the screen usable instead of behind a spinner.
-      if (!leaving && navigator.mounted) navigator.pop();
+      if (!leaving) closeSpinner();
     }
   }
 
-  static Future<void> _clearEverything({
+  @visibleForTesting
+  static Future<void> clearEverything({
     required NavigatorState navigator,
     required UserProfileProvider userProfileProvider,
     required MultiServerProvider multiServerProvider,
@@ -143,6 +145,7 @@ class AccountUiActions {
     final storage = await StorageService.getInstance();
     await storage.clearActiveProfileId();
     await storage.clearAllProfileLastUsed();
+    await DiscoverSnapshotStore.deleteAll();
     await hiddenLibrariesProvider.refresh();
     playbackStateProvider.clearShuffle();
 

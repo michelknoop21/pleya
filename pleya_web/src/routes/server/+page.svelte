@@ -49,6 +49,11 @@
     {#if session.capabilities?.downloads}
       <a class="btn btn--secondary" href="/server/downloads">{t('downloads.title')}</a>
     {/if}
+    <!-- Hier en niet alleen onder /admin: een lid beslist zelf over zijn eigen voorstellen. -->
+    {#if session.capabilities?.management_operations}
+      <a class="btn btn--secondary" href="/server/approvals">{t('ops.title')}</a>
+      <a class="btn btn--secondary" href="/server/passkeys">{t('passkeys.entry')}</a>
+    {/if}
     <!-- Mijn Pleya is de plek voor thema en taal: de topbalk heeft er geen ruimte voor. -->
     <Panel level={2}>
       {#snippet title()}<span id="server-theme">{t('settings.theme')}</span>{/snippet}
