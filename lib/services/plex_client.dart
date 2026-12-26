@@ -250,8 +250,17 @@ class PlexClient
   @override
   ApiCache get cache => _cache;
 
+  static final _titleKey = RegExp(r'^/library/metadata/[^/]+$');
+
+  /// A list may be empty, a title may not: without one the stored title stays,
+  /// a download's too, just as after a 404.
   @override
-  bool isOwnAnswer(Map<String, dynamic> body) => PlexCacheParser.extractMediaContainer(body) != null;
+  bool isOwnAnswer(String cacheKey, Map<String, dynamic> body) {
+    final container = PlexCacheParser.extractMediaContainer(body);
+    if (container == null) return false;
+    final metadata = container['Metadata'];
+    return !_titleKey.hasMatch(cacheKey) || (metadata is List && metadata.isNotEmpty);
+  }
 
   /// Whether to operate in offline mode (use cache only)
   bool _offlineMode = false;
@@ -3926,7 +3935,7 @@ class PlexClient
 
     final guid = identity.guid;
     if (guid != null && guid.isNotEmpty) {
-      final response = await _getWithFailover('/library/all', queryParameters: {'guid': guid, 'includeGuids': 1});
+      final response = await _identitySearch({'guid': guid, 'includeGuids': 1});
       final matches = _extractMetadataList(response);
       if (matches.length == 1) return PlexMappers.mediaItem(matches.single);
       if (matches.length > 1) return null;
@@ -3940,10 +3949,12 @@ class PlexClient
       MediaKind.show => PlexMetadataType.show,
       _ => null,
     };
-    final response = await _getWithFailover(
-      '/library/all',
-      queryParameters: {'title': title, 'includeGuids': 1, 'X-Plex-Container-Size': 20, 'type': ?typeNumber},
-    );
+    final response = await _identitySearch({
+      'title': title,
+      'includeGuids': 1,
+      'X-Plex-Container-Size': 20,
+      'type': ?typeNumber,
+    });
 
     return identity.pickMatch(_candidatesWithGuids(response));
   }
@@ -3961,7 +3972,7 @@ class PlexClient
 
     final guid = identity.guid;
     if (guid != null && guid.isNotEmpty) {
-      final response = await _getWithFailover('/library/all', queryParameters: {'guid': guid, 'includeGuids': 1});
+      final response = await _identitySearch({'guid': guid, 'includeGuids': 1});
       final matches = _extractMetadataList(response);
       if (matches.isNotEmpty) return matches.map(PlexMappers.mediaItem).toList();
     }
@@ -3974,12 +3985,22 @@ class PlexClient
       MediaKind.show => PlexMetadataType.show,
       _ => null,
     };
-    final response = await _getWithFailover(
-      '/library/all',
-      queryParameters: {'title': title, 'includeGuids': 1, 'X-Plex-Container-Size': 20, 'type': ?typeNumber},
-    );
+    final response = await _identitySearch({
+      'title': title,
+      'includeGuids': 1,
+      'X-Plex-Container-Size': 20,
+      'type': ?typeNumber,
+    });
 
     return identity.pickAllMatches(_candidatesWithGuids(response));
+  }
+
+  /// An answer that is not from Plex, a proxy's sign-in say, is not "the title is
+  /// not here": it throws, as [findByIdentity] promises for "could not look".
+  Future<MediaServerResponse> _identitySearch(Map<String, dynamic> queryParameters) async {
+    final response = await _getWithFailover('/library/all', queryParameters: queryParameters);
+    if (_getMediaContainer(response) == null) throw StateError('No answer to the search for a title');
+    return response;
   }
 
   /// Pair every result with the external ids from its `Guid` array. The array

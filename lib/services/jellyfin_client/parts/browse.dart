@@ -303,6 +303,8 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
       },
     );
     throwIfHttpError(response);
+    // Not a list, a proxy's sign-in say, is not "the title is not here".
+    if (!_isItemsAnswer(response.data)) throw StateError('No answer to the search for a title');
 
     final candidates = <({MediaItem item, ExternalIds ids})>[];
     for (final raw in _itemsArray(response.data)) {

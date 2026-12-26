@@ -17,6 +17,7 @@ import 'package:pleya/database/app_database.dart';
 import 'package:pleya/database/download_operations.dart';
 import 'package:pleya/media/ids.dart';
 import 'package:pleya/media/media_backend.dart';
+import 'package:pleya/media/media_identity.dart';
 import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
 import 'package:pleya/media/media_server_client.dart';
@@ -34,6 +35,9 @@ import 'package:pleya/services/plex_api_cache.dart';
 import 'package:pleya/services/plex_client.dart';
 
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
+
+import 'package:pleya/services/unified_catalog/source_resolver.dart';
+import 'package:pleya/services/watchlist/watchlist_availability_resolver.dart';
 
 import '../pleya_server/pleya_fake_server.dart';
 import '../test_helpers/prefs.dart';
@@ -319,6 +323,54 @@ void main() {
       client.close();
     });
 
+    test('an answer of the server without the title leaves the title alone', () async {
+      final server = _plexServer();
+      final client = _plex(server);
+      await client.fetchItem('film');
+      final before = await stored();
+      for (final empty in [
+        _container(const []),
+        {
+          'MediaContainer': {'size': 0},
+        },
+        {
+          'MediaContainer': {'friendlyName': 'Home', 'machineIdentifier': 'srv-1'},
+        },
+      ]) {
+        server.strange = _json(empty);
+        expect(await client.fetchItem('film'), isNull);
+        await client.fetchPlaybackExtras('film', forceRefresh: true);
+        expect(await stored(), before, reason: '$empty');
+      }
+      client.setOfflineMode(true);
+      expect((await client.fetchItem('film'))?.title, 'Mist');
+      client.close();
+    });
+
+    test('an empty list of extras is stored', () async {
+      final server = _plexServer();
+      final client = _plex(server);
+      await client.fetchExtras('film');
+      server.strange = _json({
+        'MediaContainer': {'size': 0},
+      });
+      expect(await client.fetchExtras('film'), isEmpty);
+      client.setOfflineMode(true);
+      expect(await client.fetchExtras('film'), isEmpty);
+      client.close();
+    });
+
+    test('from the first page on, a list is empty without an error', () async {
+      final server = _plexServer();
+      final client = _plex(server);
+      await client.fetchChildren('show');
+      server.strange = _signIn;
+      expect(await client.fetchChildren('show'), isEmpty);
+      client.setOfflineMode(true);
+      expect(await client.fetchChildren('show'), hasLength(1));
+      client.close();
+    });
+
     test('nor is it stored where there was nothing, for file info and chapters', () async {
       final server = _plexServer()..strange = _signIn;
       final client = _plex(server);
@@ -390,6 +442,42 @@ void main() {
       client.close();
     });
 
+    test('the markers of the server are stored', () async {
+      final client = _jellyfin(_jellyfinServer());
+      final online = (await client.fetchPlaybackExtras('film')).markers;
+      expect(online, hasLength(1));
+      client.setOfflineMode(true);
+      expect((await client.fetchPlaybackExtras('film')).markers, hasLength(1));
+      client.close();
+    });
+
+    test('a folder of which one half is strange', () async {
+      for (final strangeHalf in ['IncludeItemTypes', 'ExcludeItemTypes']) {
+        var signedOut = false;
+        final client = _jellyfin(
+          _Server(
+            (url) => signedOut && url.queryParameters.containsKey(strangeHalf)
+                ? _signIn
+                : _json({
+                    'Items': [
+                      if (url.queryParameters.containsKey('IncludeItemTypes'))
+                        {'Id': 'sub', 'Type': 'Folder', 'Name': 'Sub', 'IsFolder': true}
+                      else
+                        {'Id': 'episode', 'Type': 'Episode', 'Name': 'Fog'},
+                    ],
+                    'TotalRecordCount': 1,
+                  }),
+          ),
+        );
+        expect(await client.fetchLibraryFolders('folder'), hasLength(2));
+        final before = await stored();
+        signedOut = true;
+        await client.fetchLibraryFolders('folder');
+        expect(await stored(), before, reason: strangeHalf);
+        client.close();
+      }
+    });
+
     test('the markers alone', () async {
       final server = _jellyfinServer();
       final client = _jellyfin(server);
@@ -435,6 +523,82 @@ void main() {
     await client.fetchItem('film');
     expect(await stored(), before);
     client.close();
+  });
+
+  group('strange JSON is no answer to whether a title is here', () {
+    const film = MediaIdentity(title: 'Mist', year: 2020, kind: MediaKind.movie);
+    final plexHit = _json(
+      _container([
+        {'ratingKey': 'film', 'type': 'movie', 'title': 'Mist', 'year': 2020},
+      ]),
+    );
+    final jellyfinHit = _json({
+      'Items': [
+        {'Id': 'film', 'Type': 'Movie', 'Name': 'Mist', 'ProductionYear': 2020},
+      ],
+      'TotalRecordCount': 1,
+    });
+
+    /// What the watchlist and the source picker say, one after the other.
+    Future<List<({bool found, bool certain})>> ask(MediaServerClient client, MediaIdentity identity) async {
+      final watchlist = await WatchlistAvailabilityResolver(
+        profileId: 'viewer',
+        serversFor: () => [(serverId: client.serverId, backend: client.backend, client: client, online: true)],
+        cache: PlexApiCache.instance,
+      ).resolveIdentity(identity, cacheKey: 'film');
+      final sources = await SourceAllResolver(
+        profileId: 'viewer',
+        serversFor: () => [
+          (serverId: client.serverId, backend: client.backend, client: client, online: true, hasAuthError: false),
+        ],
+        cache: PlexApiCache.instance,
+      ).resolveAllSourcesForGroup(identity);
+      return [
+        (found: watchlist.match != null, certain: watchlist.coverageComplete),
+        (found: sources.items.isNotEmpty, certain: sources.coverage.isComplete),
+      ];
+    }
+
+    const unsure = (found: false, certain: false);
+    const here = (found: true, certain: true);
+    const notHere = (found: false, certain: true);
+
+    final backends = <String, ({MediaServerClient Function(_Server) client, _Reply hit, _Reply none})>{
+      'plex': (client: _plex, hit: plexHit, none: _json(_container(const []))),
+      'jellyfin': (client: _jellyfin, hit: jellyfinHit, none: _json({'Items': <Object>[], 'TotalRecordCount': 0})),
+    };
+    for (final MapEntry(key: name, value: backend) in backends.entries) {
+      for (final strange in [_signIn, _signInPage]) {
+        test('$name: not sure after ${strange.type}, and found once the server answers', () async {
+          final server = _Server((_) => backend.hit)..strange = strange;
+          final client = backend.client(server);
+          expect(await ask(client, film), [unsure, unsure]);
+          server.strange = null;
+          expect(await ask(client, film), [here, here]);
+          client.close();
+        });
+      }
+
+      test('$name: an empty list of the server itself says it is not here, and is remembered', () async {
+        final server = _Server((_) => backend.none);
+        final client = backend.client(server);
+        expect(await ask(client, film), [notHere, notHere]);
+        server.strange = _signIn;
+        expect(await ask(client, film), [notHere, notHere]);
+        client.close();
+      });
+    }
+
+    test('plex: not sure when only the search by guid is strange', () async {
+      final client = _plex(
+        _Server((url) => url.queryParameters.containsKey('guid') ? _signIn : _json(_container(const []))),
+      );
+      const byGuid = MediaIdentity(guid: 'plex://movie/1', title: 'Mist', year: 2020, kind: MediaKind.movie);
+      expect(await ask(client, byGuid), [unsure, unsure]);
+      await expectLater(client.findByIdentity(byGuid), throwsStateError);
+      await expectLater(client.findByIdentity(film), completion(isNull));
+      client.close();
+    });
   });
 
   group('plex: what counts as an answer', () {

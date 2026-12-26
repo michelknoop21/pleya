@@ -4,6 +4,18 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-26] Een inlogpagina van een netwerk zegt niets over wat er op je servers staat
+
+Roadmap A-12, vervolg op PR #866.
+
+- **Opgelost:** antwoordde een proxy of hotelnetwerk in plaats van de server op de vraag of een titel er staat, dan
+  onthield Pleya tot zes uur dat hij niet op je servers staat. Zo'n antwoord telt nu als niet nagekeken, net als een
+  server die niet bereikbaar is, en wordt niet onthouden. Dit geldt voor de kijklijst en voor de keuze van een bron.
+- Antwoordt Plex zonder titel op de vraag om een titel, dan blijven de opgeslagen gegevens staan. Een lege lijst van de
+  server wordt nog steeds opgeslagen.
+- Unified impact: Plex, Jellyfin en Emby. Pleya Server gaf bij het zoeken al een fout in plaats van een leeg antwoord.
+  Lokale bronnen kennen deze vraag niet. Geen protocol- of serverwijziging. Geen toestelbewijs.
+
 ## [2026-12-26] Verder kijken op Jellyfin 10.10 zonder niet-begonnen series
 
 Roadmap A-26, PR #861.
