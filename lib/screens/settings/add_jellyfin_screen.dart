@@ -19,7 +19,9 @@ import '../../focus/focusable_text_field.dart';
 import '../../focus/focusable_wrapper.dart';
 import '../../i18n/strings.g.dart';
 import '../../mixins/controller_disposer_mixin.dart';
+import '../../navigation/close_own_page.dart';
 import '../../profiles/active_profile_binder.dart';
+import '../../profiles/profile_management_gate.dart';
 import '../../profiles/active_profile_provider.dart';
 import '../../profiles/profile.dart';
 import '../../profiles/profile_connection.dart';
@@ -367,10 +369,7 @@ class _AddJellyfinScreenState extends State<AddJellyfinScreen> with AsyncFormSta
       activeProfile: activeProvider.active,
       hasProfiles: activeProvider.profiles.isNotEmpty,
     )) {
-      await Navigator.of(
-        context,
-        rootNavigator: true,
-      ).push<bool>(MaterialPageRoute(builder: (_) => const ProfileSwitchScreen(requireSelection: true)));
+      await Navigator.of(context, rootNavigator: true).push<bool>(ProfileSwitchScreen.gateRoute());
       if (!mounted) return;
       boundProfile = activeProvider.active;
       if (boundProfile == null) {
@@ -400,6 +399,7 @@ class _AddJellyfinScreenState extends State<AddJellyfinScreen> with AsyncFormSta
       setErrorText(t.messages.noProfilesAvailable);
       return;
     }
+    if (!await mayStillManageProfile(context, bindProfile) || !mounted) return;
     final boundToActive = bindProfile.id == activeProvider.activeId;
 
     await persistAndBindConnection(
@@ -421,7 +421,7 @@ class _AddJellyfinScreenState extends State<AddJellyfinScreen> with AsyncFormSta
     }
 
     if (!mounted) return;
-    Navigator.of(context).pop(true);
+    closeOwnPage(context, true);
   }
 
   Future<JellyfinConnectionAuthService> _buildAuthService() async {

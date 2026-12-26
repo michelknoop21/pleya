@@ -535,6 +535,8 @@ class ActiveProfileBinder {
       homeUserUuid: homeUuid,
       requiresPin: profile.plexProtected,
       promptForPin: ({String? errorMessage}) => pinPrompt(profile, errorMessage: errorMessage),
+      pinProofs: profileConnections.plexPinProofs,
+      connectionId: account.id,
       logLabel: profile.displayName,
     );
     if (!result.succeeded) return const _ProfileBindResult.empty();
@@ -736,6 +738,8 @@ class ActiveProfileBinder {
       // re-prompt if Plex disagrees.
       requiresPin: false,
       promptForPin: ({String? errorMessage}) => pinPrompt(profile, errorMessage: errorMessage),
+      pinProofs: profileConnections.plexPinProofs,
+      connectionId: conn.id,
       logLabel: profile.displayName,
     );
     if (!result.succeeded) return null;

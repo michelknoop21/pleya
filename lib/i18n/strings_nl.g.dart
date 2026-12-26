@@ -1035,6 +1035,12 @@ class _TranslationsProfilesNl extends TranslationsProfilesEn {
 	@override String get borrowConnectionBorrowed => 'Verbinding geleend.';
 	@override String get borrowFailed => 'Kan verbinding niet lenen.';
 	@override String get incorrectPin => 'Onjuiste PIN.';
+	@override String get plexPinNeedsInternet => 'Deze pincode is alleen met internet te controleren. Probeer het opnieuw als je online bent.';
+	@override String get plexSignInExpiredTitle => 'Plex-aanmelding verlopen';
+	@override String plexSignInExpiredMessage({required Object account}) => 'Plex accepteert de aanmelding van ${account} niet meer. Meld je opnieuw aan bij dat account en kies daarna je profiel.';
+	@override String plexSignInAgainAs({required Object account}) => 'Meld je aan bij ${account}.';
+	@override String plexSignInOtherAccount({required Object account}) => 'Meld je aan met het account dat hier al gekoppeld is: ${account}. Er is niets gewijzigd.';
+	@override String tooManyPinAttempts({required Object seconds}) => 'Te veel pogingen. Probeer het over ${seconds} seconden opnieuw.';
 	@override String get incorrectPinTryAgain => 'Onjuiste PIN. Probeer het opnieuw.';
 	@override String get sourceProfileMissingParentAccount => 'Het bronprofiel mist het bovenliggende account.';
 	@override String get failedToVerifyPin => 'Kan PIN niet verifiëren.';
@@ -5635,6 +5641,12 @@ extension on TranslationsNl {
 			'profiles.borrowConnectionBorrowed' => 'Verbinding geleend.',
 			'profiles.borrowFailed' => 'Kan verbinding niet lenen.',
 			'profiles.incorrectPin' => 'Onjuiste PIN.',
+			'profiles.plexPinNeedsInternet' => 'Deze pincode is alleen met internet te controleren. Probeer het opnieuw als je online bent.',
+			'profiles.plexSignInExpiredTitle' => 'Plex-aanmelding verlopen',
+			'profiles.plexSignInExpiredMessage' => ({required Object account}) => 'Plex accepteert de aanmelding van ${account} niet meer. Meld je opnieuw aan bij dat account en kies daarna je profiel.',
+			'profiles.plexSignInAgainAs' => ({required Object account}) => 'Meld je aan bij ${account}.',
+			'profiles.plexSignInOtherAccount' => ({required Object account}) => 'Meld je aan met het account dat hier al gekoppeld is: ${account}. Er is niets gewijzigd.',
+			'profiles.tooManyPinAttempts' => ({required Object seconds}) => 'Te veel pogingen. Probeer het over ${seconds} seconden opnieuw.',
 			'profiles.incorrectPinTryAgain' => 'Onjuiste PIN. Probeer het opnieuw.',
 			'profiles.sourceProfileMissingParentAccount' => 'Het bronprofiel mist het bovenliggende account.',
 			'profiles.failedToVerifyPin' => 'Kan PIN niet verifiëren.',
@@ -5842,14 +5854,14 @@ extension on TranslationsNl {
 			'libraries.selectLibrary' => 'Bibliotheek kiezen',
 			'libraries.openInAllMovies' => 'Openen in Alle films',
 			'libraries.openInAllSeries' => 'Openen in Alle series',
+			_ => null,
+		} ?? switch (path) {
 			'libraries.openInCatalogSubtitle' => 'met deze bron als filter',
 			'libraries.refreshAllLibraries' => 'Alles vernieuwen',
 			'libraries.reorder' => 'Ordenen',
 			'libraries.reorderIntro' => 'Gebruik de pijltoetsen om de volgorde te wijzigen. Dit geldt voor de kiezer en voor Home.',
 			'libraries.filtersWithCount' => ({required Object count}) => 'Filters (${count})',
 			'libraries.noRecommendations' => 'Geen aanbevelingen beschikbaar',
-			_ => null,
-		} ?? switch (path) {
 			'libraries.noCollections' => 'Geen collecties in deze bibliotheek',
 			'libraries.noFoldersFound' => 'Geen mappen gevonden',
 			'libraries.folders' => 'mappen',
@@ -6356,14 +6368,14 @@ extension on TranslationsNl {
 			'videoSettings.audioPriorities.originalDolby' => 'Originele Dolby Atmos',
 			'videoSettings.audioLevelVolume' => 'Audio normaliseren',
 			'videoSettings.audioLevelVolumeDescription' => 'Brengt elke titel op hetzelfde niveau als de rest van je tv',
+			_ => null,
+		} ?? switch (path) {
 			'videoSettings.audioReduceLoudSounds' => 'Harde geluiden dempen',
 			'videoSettings.audioReduceLoudSoundsDescription' => 'Verkleint het verschil tussen dialoog en harde effecten',
 			'videoSettings.tryLowerQuality' => 'Probeer lagere kwaliteit',
 			'videoSettings.audioPassthroughUnavailable' => 'Deze uitgang accepteert geen Dolby-bitstream — overgeschakeld op gedecodeerd geluid.',
 			'performanceOverlay.color' => 'Kleur',
 			'performanceOverlay.performance' => 'Prestaties',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.buffer' => 'Buffer',
 			'performanceOverlay.app' => 'App',
 			'performanceOverlay.decoder' => 'Decoder',
@@ -6870,14 +6882,14 @@ extension on TranslationsNl {
 			'seerr.cockpit.inPleyaPartly' => 'Deels',
 			'seerr.cockpit.inPleyaYes' => 'Ja',
 			'seerr.cockpit.toCheck' => 'Nog na te gaan',
+			_ => null,
+		} ?? switch (path) {
 			'tautulli.title' => 'Tautulli',
 			'tautulli.subtitle' => 'Tautulli houdt bij wie wat kijkt op je Plex-server. Koppel hem om kijkers, statistieken en live activiteit in Pleya te zien.',
 			'tautulli.adminOnlyNote' => 'Tautulli heeft één sleutel die zijn hele beheer-API opent, dus die blijft op dit toestel en alleen jij ziet wat hij meldt. De mensen met wie je je server deelt merken er niets van en hoeven niets in te stellen.',
 			'tautulli.useHistoryForRecommendations' => 'Kijkgeschiedenis gebruiken voor aanbevelingen',
 			'tautulli.useHistoryForRecommendationsDescription' => 'Gebruikt kijkgeschiedenis van deze Tautulli-server om persoonlijke aanbevelingen te verbeteren voor elk profiel op dit apparaat. Elk profiel krijgt alleen zijn eigen geschiedenis en de verwerking blijft lokaal in Pleya.',
 			'tautulli.integrationConflictNote' => 'Er zijn twee verschillende Tautulli-koppelingen voor deze server gevonden, dus de kijkgeschiedenis wordt niet gebruikt tot je opnieuw koppelt met de koppeling die je wilt houden.',
-			_ => null,
-		} ?? switch (path) {
 			'tautulli.serverUrl' => 'Tautulli-adres',
 			'tautulli.serverUrlHint' => 'http://192.168.1.10:8181 of https://tautulli.voorbeeld.nl',
 			'tautulli.authMode' => 'Hoe koppelen',
@@ -7384,14 +7396,14 @@ extension on TranslationsNl {
 			'assistant.memory.screen.sheet.privacy' => 'Sla geen wachtwoorden of medische gegevens op.',
 			'assistant.memory.screen.sheet.deleteTitle' => 'Herinnering verwijderen?',
 			'assistant.memory.screen.sheet.deleteBody' => 'Big P vergeet dit. Dit kan niet ongedaan worden gemaakt.',
+			_ => null,
+		} ?? switch (path) {
 			'assistant.memory.screen.sheet.readOnly' => 'Op een kinderprofiel kun je herinneringen bekijken en wissen, niet wijzigen.',
 			'assistant.memory.screen.codes.exists' => 'Deze herinnering staat er al.',
 			'assistant.memory.screen.codes.duplicate' => 'Een andere herinnering zegt dit al.',
 			'assistant.memory.screen.codes.empty' => 'Typ eerst een zin.',
 			'assistant.memory.screen.codes.tooLong' => ({required Object max}) => 'Te lang. Een herinnering is één zin van hoogstens ${max} tekens.',
 			'assistant.memory.screen.codes.notSingleLine' => 'Een herinnering is één regel.',
-			_ => null,
-		} ?? switch (path) {
 			'assistant.memory.screen.codes.controlCharacters' => 'Deze tekst bevat tekens die niet kunnen worden opgeslagen.',
 			'assistant.memory.screen.codes.ownedKidsAges' => 'Leeftijden van kinderen horen bij Kinderprofiel, niet in het geheugen.',
 			'assistant.memory.screen.codes.ownedLanguage' => 'Een taalvoorkeur stel je in bij Taal en ondertitels, niet in het geheugen.',
@@ -7898,14 +7910,14 @@ extension on TranslationsNl {
 			'settingsStudio.rowVisibility' => 'Rij zichtbaar of verborgen',
 			'settingsStudio.addOwnRow' => 'Eigen rij toevoegen',
 			'settingsStudio.removeOwnRow' => 'Eigen rij verwijderen',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.chooseRowToRemove' => 'Welke rij?',
 			'settingsStudio.hiddenContinueWatching' => 'Verborgen Verder kijken beheren',
 			'settingsStudio.storage' => 'Opslag',
 			'settingsStudio.managePlex' => 'Plex-servers beheren',
 			'settingsStudio.manageJellyfin' => 'Jellyfin-bronnen beheren',
 			'settingsStudio.manageEmby' => 'Emby-bronnen beheren',
-			_ => null,
-		} ?? switch (path) {
 			'settingsStudio.managePleyaServer' => 'Pleya Server-bronnen beheren',
 			'settingsStudio.removeSource' => 'Bron ontkoppelen / verwijderen',
 			'settingsStudio.linkPlex' => 'Plex-account koppelen',

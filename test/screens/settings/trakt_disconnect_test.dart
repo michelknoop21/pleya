@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pleya/i18n/strings.g.dart';
+import 'package:pleya/providers/trackers_provider.dart';
 import 'package:pleya/providers/trakt_account_provider.dart';
+import 'package:pleya/screens/settings/tracker_settings_screen.dart';
 import 'package:pleya/screens/settings/trakt_settings_screen.dart';
 import 'package:pleya/services/settings_service.dart';
 import 'package:pleya/theme/mono_theme.dart';
@@ -27,6 +29,18 @@ class _Account extends TraktAccountProvider {
     _connected = false;
     notifyListeners();
     return answer.future;
+  }
+}
+
+class _Trackers extends TrackersProvider {
+  bool _connected = true;
+
+  @override
+  bool get isSimklConnected => _connected;
+
+  void signOut() {
+    _connected = false;
+    notifyListeners();
   }
 }
 
@@ -73,6 +87,42 @@ void main() {
       expect(shown, confirmed ? isEmpty : [t.trakt.disconnectUnconfirmed]);
       noticeController.debugReset();
       await tester.pumpAndSettle();
+    });
+  }
+
+  for (final trakt in [true, false]) {
+    testWidgets('a service that is signed out closes only its own page; Trakt: $trakt', (tester) async {
+      final account = _Account();
+      final trackers = _Trackers();
+      addTearDown(account.dispose);
+      addTearDown(trackers.dispose);
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: MultiProvider(
+            providers: [
+              ChangeNotifierProvider<TraktAccountProvider>.value(value: account),
+              ChangeNotifierProvider<TrackersProvider>.value(value: trackers),
+            ],
+            child: MaterialApp(theme: monoTheme(dark: true), navigatorKey: navigator, home: const Text('beneath')),
+          ),
+        ),
+      );
+      final page = trakt ? const TraktSettingsScreen() : TrackerSettingsScreen(config: TrackerConfig.simkl());
+      unawaited(navigator.currentState!.push(MaterialPageRoute<void>(builder: (_) => page)));
+      await tester.pumpAndSettle();
+      // Over it and see-through, so the page beneath keeps building.
+      unawaited(
+        navigator.currentState!.push(
+          PageRouteBuilder<void>(opaque: false, pageBuilder: (_, _, _) => const Text('on top')),
+        ),
+      );
+      await tester.pumpAndSettle();
+      trakt ? unawaited(account.disconnect()) : trackers.signOut();
+      await tester.pumpAndSettle();
+      expect(find.text('on top'), findsOneWidget);
+      expect(find.byType(page.runtimeType, skipOffstage: false), findsNothing);
+      account.answer.complete(true);
     });
   }
 }

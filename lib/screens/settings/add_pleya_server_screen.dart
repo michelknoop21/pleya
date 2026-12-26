@@ -13,7 +13,9 @@ import '../../focus/focusable_text_field.dart';
 import '../../i18n/strings.g.dart';
 import '../../mixins/controller_disposer_mixin.dart';
 import '../../models/pleya_server/pleya_wire.dart';
+import '../../navigation/close_own_page.dart';
 import '../../profiles/active_profile_binder.dart';
+import '../../profiles/profile_management_gate.dart';
 import '../../profiles/active_profile_provider.dart';
 import '../../profiles/profile.dart';
 import '../../profiles/profile_connection.dart';
@@ -242,6 +244,7 @@ class _AddPleyaServerScreenState extends State<AddPleyaServerScreen> with AsyncF
     }
 
     final bindProfile = boundProfile;
+    if (widget.reauthConnection == null && (!await mayStillManageProfile(context, bindProfile) || !mounted)) return;
     final boundToActive = bindProfile.id == activeProvider.activeId;
 
     await persistAndBindConnection(
@@ -271,7 +274,7 @@ class _AddPleyaServerScreenState extends State<AddPleyaServerScreen> with AsyncF
       await context.read<ActiveProfileBinder>().rebindIfActive(bindProfile.id);
     }
     if (!mounted) return;
-    Navigator.of(context).pop(true);
+    closeOwnPage(context, true);
   }
 
   /// One sentence per failure, from the exception the auth layer already

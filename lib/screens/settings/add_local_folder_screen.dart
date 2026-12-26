@@ -5,11 +5,13 @@ import 'package:provider/provider.dart';
 import '../../focus/focusable_text_field.dart';
 import '../../focus/focusable_wrapper.dart';
 import '../../i18n/strings.g.dart';
+import '../../navigation/close_own_page.dart';
 import '../../services/saf_storage_service.dart';
 import '../../services/secure_folder_service.dart';
 import '../../widgets/focused_scroll_scaffold.dart';
 import '../../connection/connection.dart';
 import '../../profiles/profile.dart';
+import '../../profiles/profile_management_gate.dart';
 import '../../profiles/active_profile_provider.dart';
 import '../../profiles/profile_connection.dart';
 import '../../providers/multi_server_provider.dart';
@@ -214,6 +216,7 @@ class _AddLocalFolderScreenState extends State<AddLocalFolderScreen> {
       // Altijd aan een profiel binden: een ongebonden lokale map is in het
       // profielbeheer onzichtbaar en zou daardoor niet te verwijderen zijn.
       final profile = widget.targetProfile ?? context.read<ActiveProfileProvider>().active;
+      if (!await mayStillManageProfile(context, profile) || !mounted) return;
       final bindToProfile = profile != null
           ? ProfileConnection(profileId: profile.id, connectionId: connection.id, userIdentifier: connection.id)
           : null;
@@ -229,7 +232,7 @@ class _AddLocalFolderScreenState extends State<AddLocalFolderScreen> {
         visibleServerId: connection.id,
       );
 
-      if (added && mounted) Navigator.of(context).pop(true);
+      if (added && mounted) closeOwnPage(context, true);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.addLocalFolder.saveError)));

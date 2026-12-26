@@ -2481,6 +2481,24 @@ class TranslationsProfilesEn {
 	/// en: 'Incorrect PIN.'
 	String get incorrectPin => 'Incorrect PIN.';
 
+	/// en: 'This PIN can only be checked with an internet connection. Try again when you're online.'
+	String get plexPinNeedsInternet => 'This PIN can only be checked with an internet connection. Try again when you\'re online.';
+
+	/// en: 'Plex sign-in expired'
+	String get plexSignInExpiredTitle => 'Plex sign-in expired';
+
+	/// en: 'Plex no longer accepts the sign-in of ${account}. Sign in again to that account, then choose your profile.'
+	String plexSignInExpiredMessage({required Object account}) => 'Plex no longer accepts the sign-in of ${account}. Sign in again to that account, then choose your profile.';
+
+	/// en: 'Sign in to ${account}.'
+	String plexSignInAgainAs({required Object account}) => 'Sign in to ${account}.';
+
+	/// en: 'Sign in with the account that is already connected here: ${account}. Nothing was changed.'
+	String plexSignInOtherAccount({required Object account}) => 'Sign in with the account that is already connected here: ${account}. Nothing was changed.';
+
+	/// en: 'Too many attempts. Try again in ${seconds} seconds.'
+	String tooManyPinAttempts({required Object seconds}) => 'Too many attempts. Try again in ${seconds} seconds.';
+
 	/// en: 'Incorrect PIN. Please try again.'
 	String get incorrectPinTryAgain => 'Incorrect PIN. Please try again.';
 
@@ -11826,6 +11844,12 @@ extension on Translations {
 			'profiles.borrowConnectionBorrowed' => 'Connection borrowed.',
 			'profiles.borrowFailed' => 'Failed to borrow connection.',
 			'profiles.incorrectPin' => 'Incorrect PIN.',
+			'profiles.plexPinNeedsInternet' => 'This PIN can only be checked with an internet connection. Try again when you\'re online.',
+			'profiles.plexSignInExpiredTitle' => 'Plex sign-in expired',
+			'profiles.plexSignInExpiredMessage' => ({required Object account}) => 'Plex no longer accepts the sign-in of ${account}. Sign in again to that account, then choose your profile.',
+			'profiles.plexSignInAgainAs' => ({required Object account}) => 'Sign in to ${account}.',
+			'profiles.plexSignInOtherAccount' => ({required Object account}) => 'Sign in with the account that is already connected here: ${account}. Nothing was changed.',
+			'profiles.tooManyPinAttempts' => ({required Object seconds}) => 'Too many attempts. Try again in ${seconds} seconds.',
 			'profiles.incorrectPinTryAgain' => 'Incorrect PIN. Please try again.',
 			'profiles.sourceProfileMissingParentAccount' => 'Source profile is missing its parent account.',
 			'profiles.failedToVerifyPin' => 'Failed to verify PIN.',
@@ -12033,14 +12057,14 @@ extension on Translations {
 			'libraries.selectLibrary' => 'Select library',
 			'libraries.openInAllMovies' => 'Open in All Movies',
 			'libraries.openInAllSeries' => 'Open in All Series',
+			_ => null,
+		} ?? switch (path) {
 			'libraries.openInCatalogSubtitle' => 'with this source as filter',
 			'libraries.refreshAllLibraries' => 'Refresh All',
 			'libraries.reorder' => 'Reorder',
 			'libraries.reorderIntro' => 'Use the arrows to change the order. It applies to the source picker and to Home.',
 			'libraries.filtersWithCount' => ({required Object count}) => 'Filters (${count})',
 			'libraries.noRecommendations' => 'No recommendations available',
-			_ => null,
-		} ?? switch (path) {
 			'libraries.noCollections' => 'No collections in this library',
 			'libraries.noFoldersFound' => 'No folders found',
 			'libraries.folders' => 'folders',
@@ -12547,14 +12571,14 @@ extension on Translations {
 			'videoSettings.audioPriorities.originalDolby' => 'Original Dolby Atmos',
 			'videoSettings.audioLevelVolume' => 'Even out volume',
 			'videoSettings.audioLevelVolumeDescription' => 'Brings every title to the same level as the rest of your TV',
+			_ => null,
+		} ?? switch (path) {
 			'videoSettings.audioReduceLoudSounds' => 'Reduce loud sounds',
 			'videoSettings.audioReduceLoudSoundsDescription' => 'Narrows the gap between dialogue and loud effects',
 			'videoSettings.tryLowerQuality' => 'Try lower quality',
 			'videoSettings.audioPassthroughUnavailable' => 'This output can\'t take a Dolby bitstream — switched to decoded audio.',
 			'performanceOverlay.color' => 'Color',
 			'performanceOverlay.performance' => 'Performance',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.buffer' => 'Buffer',
 			'performanceOverlay.app' => 'App',
 			'performanceOverlay.decoder' => 'Decoder',
@@ -13061,14 +13085,14 @@ extension on Translations {
 			'addLocalFolder.cardTitle' => 'Local Folder',
 			'addLocalFolder.cardSubtitle' => 'Browse media files from a folder on your device',
 			'addLocalFolder.title' => 'Add Local Folder',
+			_ => null,
+		} ?? switch (path) {
 			'addLocalFolder.description' => 'Select a folder on your device containing movies or TV shows. Pleya will scan the folder structure and list your media.',
 			'addLocalFolder.libraryType' => 'Library type',
 			'addLocalFolder.typeMovies' => 'Movies',
 			'addLocalFolder.typeTvShows' => 'TV Shows',
 			'addLocalFolder.typeMixed' => 'Mixed',
 			'addLocalFolder.directory' => 'Directory',
-			_ => null,
-		} ?? switch (path) {
 			'addLocalFolder.chooseDirectory' => 'Choose a directory…',
 			'addLocalFolder.nameLabel' => 'Display name',
 			'addLocalFolder.nameHint' => 'e.g. My Movies',
@@ -13575,14 +13599,14 @@ extension on Translations {
 			'assistant.memory.screen.sheet.privacy' => 'Do not store passwords or medical details.',
 			'assistant.memory.screen.sheet.deleteTitle' => 'Delete memory?',
 			'assistant.memory.screen.sheet.deleteBody' => 'Big P forgets this. This cannot be undone.',
+			_ => null,
+		} ?? switch (path) {
 			'assistant.memory.screen.sheet.readOnly' => 'On a children\'s profile you can view and clear memories, not change them.',
 			'assistant.memory.screen.codes.exists' => 'This memory is already there.',
 			'assistant.memory.screen.codes.duplicate' => 'Another memory already says this.',
 			'assistant.memory.screen.codes.empty' => 'Type a sentence first.',
 			'assistant.memory.screen.codes.tooLong' => ({required Object max}) => 'Too long. A memory is one sentence of at most ${max} characters.',
 			'assistant.memory.screen.codes.notSingleLine' => 'A memory is one line.',
-			_ => null,
-		} ?? switch (path) {
 			'assistant.memory.screen.codes.controlCharacters' => 'This text holds characters that cannot be stored.',
 			'assistant.memory.screen.codes.ownedKidsAges' => 'Children\'s ages belong under Children\'s profile, not in the memory.',
 			'assistant.memory.screen.codes.ownedLanguage' => 'A language preference is set under Language & subtitles, not in the memory.',
@@ -14089,14 +14113,14 @@ extension on Translations {
 			'settingsStudio.rowVisibility' => 'Show or hide a row',
 			'settingsStudio.addOwnRow' => 'Add your own row',
 			'settingsStudio.removeOwnRow' => 'Remove your own row',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.chooseRowToRemove' => 'Which row?',
 			'settingsStudio.hiddenContinueWatching' => 'Manage hidden Continue Watching',
 			'settingsStudio.storage' => 'Storage',
 			'settingsStudio.managePlex' => 'Manage Plex servers',
 			'settingsStudio.manageJellyfin' => 'Manage Jellyfin sources',
 			'settingsStudio.manageEmby' => 'Manage Emby sources',
-			_ => null,
-		} ?? switch (path) {
 			'settingsStudio.managePleyaServer' => 'Manage Pleya Server sources',
 			'settingsStudio.removeSource' => 'Disconnect or remove a source',
 			'settingsStudio.linkPlex' => 'Link a Plex account',

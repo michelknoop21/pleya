@@ -22,6 +22,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:pleya/profiles/profile_management_gate.dart';
 import 'package:pleya/connection/connection.dart';
 import 'package:pleya/connection/connection_registry.dart';
 import 'package:pleya/database/app_database.dart';
@@ -354,7 +355,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           theme,
-          ProfileDetailScreen(profile: profile),
+          ProfileDetailScreen(profile: profile, pass: ProfileManagePass.forTesting(profile.id)),
           providers: [
             Provider<ProfileRegistry>.value(value: ProfileRegistry(db)),
             Provider<ProfileConnectionRegistry>.value(value: profileConnections),

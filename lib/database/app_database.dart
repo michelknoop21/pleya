@@ -121,6 +121,7 @@ const String _sqlImportedInteractionUniqueIndex =
     AssistantMemories,
     AssistantMemoryOverviews,
     AssistantMemorySyncStates,
+    PlexPinProofs,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -139,7 +140,7 @@ class AppDatabase extends _$AppDatabase {
   final Future<void> Function()? _onCreated;
 
   @override
-  int get schemaVersion => 23;
+  int get schemaVersion => 24;
 
   @override
   MigrationStrategy get migration {
@@ -385,6 +386,10 @@ class AppDatabase extends _$AppDatabase {
           await customStatement('DROP TABLE assistant_memories_v22');
           await m.createIndex(idxAssistantMemoriesProfileValueKey);
           await _ignoreAlreadyExists('AssistantMemorySyncStates table', () => m.createTable(assistantMemorySyncStates));
+        }
+        if (from < 24) {
+          appLogger.i('Creating PlexPinProofs table (v24 migration)');
+          await _ignoreAlreadyExists('PlexPinProofs table', () => m.createTable(plexPinProofs));
         }
       },
     );

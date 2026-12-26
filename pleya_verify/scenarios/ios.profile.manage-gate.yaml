@@ -1,0 +1,77 @@
+name: ios.profile.manage-gate
+target: ios-sim
+# A-02 step 1 on an iPhone: a profile with a PIN is managed after that PIN, and
+# deleting the active profile leads to the chooser with nobody active.
+setup:
+  - reset_app
+  - seed: catalog.mixed.v1
+  - launch
+  - sign_in: {base_url: "{{fixture}}", username: verify-owner, password: verify-password, setup_code: "{{fixture_setup_code}}"}
+  - seed_profile: {name: Kind, pin: "1233"}
+steps:
+  - wait_until: {id: screen.discover, timeout: 60000}
+  - settle: 3500
+  - tap: {id: nav.myPleya}
+  - wait_until: {id: screen.my_pleya, timeout: 10000}
+  - settle: 800
+  - tap: {id: profile.switch}
+  - wait_until: {id: "profile.menu[1]", timeout: 10000}
+  - settle: 800
+  - assert: {id: "profile.tile[1]", state: {name: Kind, active: false}}
+  - snapshot: 00-list
+
+  # Beheren of the protected profile: the PIN first, and a wrong one is refused.
+  - tap: {id: "profile.menu[1]"}
+  - wait_until: {id: "profile.menu_action[manage]", timeout: 5000}
+  - settle: 600
+  - tap: {id: "profile.menu_action[manage]"}
+  - wait_until: {id: profile.pin, timeout: 8000}
+  - settle: 1000
+  - assert: {id: profile.detail, present: false}
+  - snapshot: 01-pin-before-managing
+  - type: "9999"
+  - wait_until: {id: profile.pin, state: {filled: 0, error: true}, timeout: 5000}
+  - settle: 1000
+  - assert: {id: profile.detail, present: false}
+  - snapshot: 02-wrong-pin
+  - type: "1233"
+  - wait_until: {id: profile.detail, timeout: 8000}
+  - settle: 1000
+  - assert: {id: profile.detail, state: {name: Kind}}
+  - snapshot: 03-managed-after-pin
+  - restart
+  - wait_until: {id: screen.discover, timeout: 60000}
+  - settle: 3500
+
+  # Deleting the active profile: the chooser, and nobody took its place.
+  - tap: {id: nav.myPleya}
+  - wait_until: {id: screen.my_pleya, timeout: 10000}
+  - settle: 800
+  - tap: {id: profile.switch}
+  - wait_until: {id: "profile.menu[0]", timeout: 10000}
+  - settle: 800
+  - assert: {id: "profile.tile[0]", state: {name: verify-owner, active: true}}
+  - tap: {id: "profile.menu[0]"}
+  - wait_until: {id: "profile.menu_action[delete]", timeout: 5000}
+  - settle: 600
+  - tap: {id: "profile.menu_action[delete]"}
+  - wait_until: {id: profile.delete_confirm, timeout: 8000}
+  - settle: 800
+  - snapshot: 04-delete-question
+  - tap: {id: profile.delete_confirm}
+  - wait_until: {id: "profile.tile[0]", state: {name: Kind, active: false}, timeout: 15000}
+  - settle: 1200
+  - assert: {id: "profile.tile[1]", present: false}
+  - snapshot: 05-chooser-after-delete
+
+  # The next profile still asks its PIN.
+  - tap: {id: "profile.tile[0]"}
+  - wait_until: {id: profile.pin, timeout: 8000}
+  - settle: 1000
+  - snapshot: 06-pin-for-the-next
+  - type: "1233"
+  - wait_until: {id: screen.main, timeout: 30000}
+  - settle: 2500
+  - assert: {id: "profile.tile[0]", present: false}
+  - assert: {id: profile.pin, present: false}
+  - snapshot: 07-opened-as-the-next

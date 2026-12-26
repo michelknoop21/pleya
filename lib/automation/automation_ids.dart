@@ -653,7 +653,21 @@ class AutomationIds {
   /// (`profile.tile[0]`); `state` carries the name and whether it is active.
   static const String profileTile = 'profile.tile';
 
-  /// PIN keypad progress and cursor, without exposing entered digits.
+  /// The phone's Mijn Pleya header, which opens the profile picker.
+  static const String profileSwitch = 'profile.switch';
+
+  /// The menu button of a profile in the management list, suffixed like
+  /// [profileTile], and its entries: `manage`, `delete` and `sign_out`.
+  static const String profileMenu = 'profile.menu';
+  static const String profileMenuAction = 'profile.menu_action';
+
+  /// The page that manages one profile; `state` carries its name.
+  static const String profileDetail = 'profile.detail';
+
+  /// The confirming button of the question before a profile is deleted.
+  static const String profileDeleteConfirm = 'profile.delete_confirm';
+
+  /// PIN entry progress and, on the keypad, its cursor. Never the digits.
   static const String profilePin = 'profile.pin';
 
   /// The mobile bottom navigation bar as a whole (bounds, not per-tab). The
@@ -1014,6 +1028,8 @@ class AutomationIds {
     tvCatalogHeader,
     offlineHomeAction,
     profileTile,
+    profileMenu,
+    profileMenuAction,
     profilePin,
   };
 
@@ -1280,6 +1296,11 @@ class AutomationIds {
     {'id': playerPlayPause, 'role': 'button', 'instanceable': false},
     {'id': offlineHomeAction, 'role': 'button', 'instanceable': true},
     {'id': profileTile, 'role': 'grid.item', 'instanceable': true},
+    {'id': profileSwitch, 'role': 'button', 'instanceable': false},
+    {'id': profileMenu, 'role': 'button', 'instanceable': true},
+    {'id': profileMenuAction, 'role': 'button', 'instanceable': true},
+    {'id': profileDetail, 'role': 'screen', 'instanceable': false},
+    {'id': profileDeleteConfirm, 'role': 'button', 'instanceable': false},
     {'id': profilePin, 'role': 'dialog', 'instanceable': false},
   ];
 }
