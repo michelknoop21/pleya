@@ -22,6 +22,19 @@ Roadmap A-02, vervolg op PR #874.
 - De nagebootste server van Pleya Verify en enkele tests gebruiken dezelfde foutcodes als de echte server.
 - Unified impact: alle servers. Geen protocol-, server- of databasewijziging, geen nieuwe teksten. Geen toestelbewijs.
 
+## [2026-12-26] Verify wijst het profiel aan dat in beeld staat
+
+Roadmap A-02. Alleen testgereedschap; de app van gebruikers verandert niet.
+
+- `tvos.profile.manage-gate` liep vast bij het openen van profielbeheer. De profielkiezer blijft onder de beheerlijst
+  bestaan en draagt dezelfde ID's. Verify gaf de kale naam aan de oudste, dus aan de kiezer die niet meer in beeld was.
+- Staat een pagina onder een pagina die haar helemaal bedekt, dan komt zij nu achteraan. Onder een dialoog of een pagina
+  die nog binnenschuift blijft de volgorde zoals zij was. Dubbele ID's worden nog steeds gemeld.
+- Twee widgettests lopen het pad van `tvos.profile.manage-gate` en `tvos.settings.add-pleya-server` na met de
+  afstandsbediening. De app zelf deed het goed: één focus, in de lijst.
+- Unified impact: geen, voor geen enkele bron.
+- Niet bewezen: de drie tvOS-proeven op een simulator na dit herstel.
+
 ## [2026-12-26] Nieuwste aflevering samengevoegd met main en gemeten op Jellyfin en Emby
 
 Roadmap A-06, PR #715, vervolg op het stuk van 8 december hieronder.
