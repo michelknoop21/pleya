@@ -2075,6 +2075,8 @@ void main() {
       expect(capturedNextUp!.queryParameters['EnableImageTypes'], 'Primary,Backdrop,Thumb,Logo');
       expect(capturedNextUp!.queryParameters['ImageTypeLimit'], '1');
       expect(capturedNextUp!.queryParameters.containsKey('EnableResumable'), isFalse);
+      // The show page does want the first episode of a series not started.
+      expect(capturedNextUp!.queryParameters.containsKey('DisableFirstEpisode'), isFalse);
       expect(capturedNextUp!.queryParameters.containsKey('NextUpDateCutoff'), isFalse);
     });
 
@@ -2202,6 +2204,8 @@ void main() {
       expect(nextUp.queryParameters['userId'], 'user-1');
       expect(nextUp.queryParameters['Limit'], '3');
       expect(nextUp.queryParameters['EnableResumable'], 'false');
+      // Without it, Jellyfin 10.10 offers S01E01 of every untouched series.
+      expect(nextUp.queryParameters['DisableFirstEpisode'], 'true');
       expect(nextUp.queryParameters['EnableTotalRecordCount'], 'false');
       expect(nextUp.queryParameters['EnableImageTypes'], 'Primary,Backdrop,Thumb,Logo');
       expect(nextUp.queryParameters['ImageTypeLimit'], '1');
@@ -2549,6 +2553,26 @@ void main() {
         expect(items.single.lastViewedAt, isNull);
       });
     });
+  });
+
+  test('the Next Up rows keep the first episode of a series: only Continue Watching leaves it out', () async {
+    final nextUp = <Uri>[];
+    final client = JellyfinClient.forTesting(
+      connection: _conn(),
+      httpClient: MockClient((req) async {
+        if (req.url.path == '/Shows/NextUp') nextUp.add(req.url);
+        return http.Response(jsonEncode({'Items': <Object>[]}), 200, headers: {'content-type': 'application/json'});
+      }),
+    );
+    addTearDown(client.close);
+
+    await client.fetchGlobalHubs();
+    await client.fetchLibraryHubs('lib-99', libraryName: 'Shows', libraryKind: MediaKind.show);
+    await client.fetchMoreHubItems('home.nextup');
+    await client.fetchMoreHubItems('library.lib-99.nextup');
+
+    expect(nextUp.map((u) => u.queryParameters['ParentId']), [null, 'lib-99', null, 'lib-99']);
+    expect(nextUp.where((u) => u.queryParameters.containsKey('DisableFirstEpisode')), isEmpty);
   });
 
   group('JellyfinClient.fetchGlobalHubs URL builders', () {

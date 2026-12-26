@@ -18,6 +18,8 @@ import 'package:pleya/services/pleya_share/pleya_share_host_service.dart';
 import 'package:pleya/services/pleya_share/pleya_share_relay.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../test_helpers/local_network_only.dart';
+
 /// Relay stand-in that records every peer that dials it. Pleya Share is local
 /// only (see [PleyaShareRelay.enabled]), so in these tests it must stay idle.
 class _CountingRelay {
@@ -184,7 +186,7 @@ void main() {
   setUp(() async {
     PleyaShareChannel.discoveryDisabledForTest = true;
     savedOverrides = HttpOverrides.current;
-    HttpOverrides.global = null;
+    HttpOverrides.global = LocalNetworkOnly();
     SharedPreferences.setMockInitialValues({});
     db = AppDatabase.forTesting(NativeDatabase.memory());
     PlexApiCache.initialize(db);

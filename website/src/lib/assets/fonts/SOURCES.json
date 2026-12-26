@@ -1,0 +1,74 @@
+{
+  "about": "Where each font file comes from. scripts/check-fonts.mjs compares the files with this list; README.md says how to add an icon.",
+  "retrieved": "2026-12-26",
+  "userAgent": "Chrome on Windows; Google serves other browsers slightly different files",
+  "fonts": [
+    {
+      "family": "Bricolage Grotesque",
+      "version": "Google Fonts v10, font version 1.001",
+      "license": "OFL-1.1",
+      "licenseText": "/fonts/OFL.txt",
+      "stylesheet": "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&display=swap",
+      "files": [
+        {
+          "file": "bricolage-grotesque-latin.woff2",
+          "address": "https://fonts.gstatic.com/s/bricolagegrotesque/v10/3y9K6as8bTXq_nANBjzKo3IeZx8z6up5BeSl9D4dj_x9PpZBMlGIInE.woff2",
+          "sha256": "c85c2f55d133d94342abacbf91eaff0c57422b626e2f62c34bdd45b3c19c16a5"
+        },
+        {
+          "file": "bricolage-grotesque-latin-ext.woff2",
+          "address": "https://fonts.gstatic.com/s/bricolagegrotesque/v10/3y9K6as8bTXq_nANBjzKo3IeZx8z6up5BeSl9D4dj_x9PpZBMlGGInHEVA.woff2",
+          "sha256": "b1379f48c269204f502b392e93556dc420728beddbacc001869a8f9ef2097a61"
+        },
+        {
+          "file": "bricolage-grotesque-vietnamese.woff2",
+          "address": "https://fonts.gstatic.com/s/bricolagegrotesque/v10/3y9K6as8bTXq_nANBjzKo3IeZx8z6up5BeSl9D4dj_x9PpZBMlGHInHEVA.woff2",
+          "sha256": "7a25c923c590ecd825d4247141f8ee9f52359fd4eca67ed2684a940a217199f9"
+        }
+      ]
+    },
+    {
+      "family": "Hanken Grotesk",
+      "version": "Google Fonts v12, font version 3.013",
+      "license": "OFL-1.1",
+      "licenseText": "/fonts/OFL.txt",
+      "stylesheet": "https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap",
+      "files": [
+        {
+          "file": "hanken-grotesk-latin.woff2",
+          "address": "https://fonts.gstatic.com/s/hankengrotesk/v12/ieVn2YZDLWuGJpnzaiwFXS9tYtpd59A.woff2",
+          "sha256": "e9201eddf1d41d0b62253295d869ce3cf65768f7102b797f02c7f8c876b4a9d5"
+        },
+        {
+          "file": "hanken-grotesk-latin-ext.woff2",
+          "address": "https://fonts.gstatic.com/s/hankengrotesk/v12/ieVn2YZDLWuGJpnzaiwFXS9tYtpT59CjCQ.woff2",
+          "sha256": "768af2923e0ab1549f1dfba0a5c8ea749c4c01f01d8e77ffaf7fcd12f57a0a24"
+        },
+        {
+          "file": "hanken-grotesk-vietnamese.woff2",
+          "address": "https://fonts.gstatic.com/s/hankengrotesk/v12/ieVn2YZDLWuGJpnzaiwFXS9tYtpS59CjCQ.woff2",
+          "sha256": "992b5d147edde9d637ce22e7bb9cc9e6909c05410226b36a2e581ada9877eb4a"
+        },
+        {
+          "file": "hanken-grotesk-cyrillic-ext.woff2",
+          "address": "https://fonts.gstatic.com/s/hankengrotesk/v12/ieVn2YZDLWuGJpnzaiwFXS9tYtpQ59CjCQ.woff2",
+          "sha256": "7ba47c78279dc529afe577dc2476bc8fd3c0e32f78efa26dca9f9382d49a157d"
+        }
+      ]
+    },
+    {
+      "family": "Material Symbols Rounded",
+      "version": "Google Fonts v392, font version 2.989",
+      "license": "Apache-2.0",
+      "licenseText": "/fonts/Apache-2.0.txt",
+      "stylesheet": "https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20,400,1,0&icon_names=add_circle,bookmark,build,cast_connected,download,group,groups,help,home,info,insights,live_tv,menu_book,movie,play_circle,rocket_launch,search,settings,settings_remote,subtitles,video_library&display=block",
+      "files": [
+        {
+          "file": "material-symbols-rounded.woff2",
+          "address": "https://fonts.gstatic.com/l/font?kit=syl0-zNym6YjUruM-QrEh7-nyTnjDwKNJ_190FjpZIvDmUSVOK7BDJ_vb9vUSzq3wzLK-P0J-V_Zs-QtQth3-jOcDTCVpeRL2w5rwZu2rIelXxeRO8cDe81u7DANSS1DH1lE6hjYcjkbXcFTU-oACmgzGoyNaK-xDNdltR-TkB8uQeNL-cL3U21kuLx8UtZp&skey=70ddea8fe54d532e&v=v392",
+          "sha256": "e24ddf7c1a76f4ccecfb646c05c61db112c828870ea3321be9b4ff64bef237e3"
+        }
+      ]
+    }
+  ]
+}

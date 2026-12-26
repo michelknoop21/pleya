@@ -73,6 +73,7 @@ import 'package:provider/provider.dart';
 
 import '../test_helpers/plex_switch_server.dart';
 import '../test_helpers/prefs.dart';
+import '../test_helpers/local_network_only.dart';
 
 // A-02 step 1: the PIN in front of managing a profile (F1), who comes next when
 // the active one goes (F2), and the chooser on an offline start (F3).
@@ -968,7 +969,7 @@ void main() {
 
     lateTest('joining a Pleya Share', (tester) async {
       final overrides = HttpOverrides.current;
-      HttpOverrides.global = null;
+      HttpOverrides.global = LocalNetworkOnly();
       PleyaShareChannel.discoveryDisabledForTest = true;
       const connectivity = MethodChannel('dev.fluttercommunity.plus/connectivity_status');
       final messenger = tester.binding.defaultBinaryMessenger
@@ -1015,7 +1016,7 @@ void main() {
 
     lateTest('changing a Jellyfin address', (tester) async {
       final overrides = HttpOverrides.current;
-      HttpOverrides.global = null;
+      HttpOverrides.global = LocalNetworkOnly();
       addTearDown(() => HttpOverrides.global = overrides);
       final server = (await tester.runAsync(() => HttpServer.bind(InternetAddress.loopbackIPv4, 0)))!;
       addTearDown(() => server.close(force: true));
