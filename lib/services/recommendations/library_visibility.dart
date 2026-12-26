@@ -139,7 +139,7 @@ class ProfileLibraryFilter {
     if (wanted == null) {
       return !library.neverHoldsTitles && !library.kind.isMusic && !_ofOneKind.contains(library.kind);
     }
-    return _canHoldTitles(library) && (library.kind == wanted || !_ofOneKind.contains(library.kind));
+    return canHoldTitles(library) && (library.kind == wanted || !_ofOneKind.contains(library.kind));
   }
 
   static MediaKind? _titleKind(MediaKind kind) => kind == MediaKind.movie
@@ -148,7 +148,8 @@ class ProfileLibraryFilter {
       ? MediaKind.show
       : null;
 
-  static bool _canHoldTitles(MediaLibrary library) =>
+  /// Whether films or series can be in [library] at all.
+  static bool canHoldTitles(MediaLibrary library) =>
       !library.neverHoldsTitles &&
       !library.kind.isMusic &&
       library.kind != MediaKind.photo &&
@@ -169,7 +170,7 @@ class ProfileLibraryFilter {
     return [
       for (final library in libraries)
         if (isLibraryVisibleOn(serverId, library, own) &&
-            (kind == null ? _canHoldTitles(library) : canHold(library, kind)))
+            (kind == null ? canHoldTitles(library) : canHold(library, kind)))
           library,
     ];
   }
@@ -178,7 +179,7 @@ class ProfileLibraryFilter {
   /// depending on the server.
   static const _ofOneKind = {MediaKind.movie, MediaKind.show, MediaKind.collection, MediaKind.playlist};
 
-  bool _hidesTitles(String serverId, Set<String> own) => _hides(serverId, own, _canHoldTitles);
+  bool _hidesTitles(String serverId, Set<String> own) => _hides(serverId, own, canHoldTitles);
 
   /// Whether a title of [kind] can be in something hidden. Pleya Server's
   /// libraries hold films or series and nothing else, by contract, so there a
@@ -186,7 +187,7 @@ class ProfileLibraryFilter {
   bool _hidesKind(String serverId, Set<String> own, MediaKind kind) => _hides(
     serverId,
     own,
-    (library) => library.backend == MediaBackend.pleyaServer ? canHold(library, kind) : _canHoldTitles(library),
+    (library) => library.backend == MediaBackend.pleyaServer ? canHold(library, kind) : canHoldTitles(library),
   );
 
   bool _hides(String serverId, Set<String> own, bool Function(MediaLibrary library) matters) {

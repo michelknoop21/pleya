@@ -8,6 +8,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pleya/utils/external_ids.dart';
 import 'package:pleya/media/episode_collection.dart';
+import 'package:pleya/media/ids.dart';
 import 'package:pleya/media/media_backend.dart';
 import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
@@ -205,6 +206,45 @@ void main() {
       final playing = _episode('other', 1, 1).copyWith(serverId: 'other');
       expect((await series({'other'}).neighbourOf(playing, forward: true))?.globalKey, 'other:ep-other-1-2');
     });
+  });
+
+  test('a copy whose own item names no library is judged by the one its source is in', () {
+    MediaItem? judged;
+    final gate = UnifiedSourceGate(
+      clientFor: (_) => null,
+      isOnline: (_) => true,
+      isAuthRejected: (_) => false,
+      isVisible: (_) => true,
+      isOwn: (_) => true,
+      hiddenLibraryKeys: () => const {},
+      isRestrictedProfile: () async => false,
+      mayStay: (item) {
+        judged = item;
+        return true;
+      },
+    );
+    final item = _movie('b');
+    final source = UnifiedMediaSource(
+      sourceKey: item.globalKey,
+      item: item,
+      serverId: ServerId('b'),
+      serverName: 'b',
+      backend: item.backend,
+      libraryId: 'main',
+    );
+    expect(gate.isInDoubt(source), isFalse);
+    expect(judged?.libraryId, 'main');
+  });
+
+  test('the copy of the page hears about a play of the chosen one, also in doubt', () async {
+    final title = _title([_movie('a'), _movie('b')], chosen: 'b', page: 'a', inDoubt: {'a'});
+    expect((await title.copiesOf(_movie('b'))).map((c) => c.globalKey), ['a:film-a']);
+  });
+
+  test('a page whose own copy is in a library now hidden still starts the chosen one', () {
+    final page = _movie('a').copyWith(libraryId: 'kids');
+    final title = _title([page, _movie('b')], chosen: 'b', page: 'a', hiddenLibraries: {'a:kids'});
+    expect(title.movieTarget(page).item.globalKey, 'b:film-b');
   });
 
   test('the position of a film does not come from a server or library the profile hides, unless it was chosen', () {

@@ -18,6 +18,7 @@ import 'package:pleya/media/media_identity.dart';
 import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
 import 'package:pleya/media/media_library.dart';
+import 'package:pleya/media/media_server_client.dart';
 import 'package:pleya/media/unified/canonical_media_identity.dart';
 import 'package:pleya/media/unified/source_coverage_state.dart';
 import 'package:pleya/media/unified/unified_media_source.dart';
@@ -43,6 +44,34 @@ import '../pleya_server/pleya_fake_server.dart';
 import '../test_helpers/prefs.dart';
 
 typedef _Title = ({String id, String name, int tmdb, List<String> libraries, int at});
+
+/// A server whose hits name their library and not the server.
+class _Unstamped implements MediaServerClient {
+  @override
+  ServerId get serverId => ServerId('jf');
+  @override
+  String get serverName => 'jf';
+  @override
+  MediaBackend get backend => MediaBackend.plex;
+
+  @override
+  Future<List<MediaLibrary>> fetchLibraries() async => const [
+    MediaLibrary(id: 'main', backend: MediaBackend.plex, title: 'main', kind: MediaKind.movie),
+    MediaLibrary(id: 'kids', backend: MediaBackend.plex, title: 'kids', kind: MediaKind.movie),
+  ];
+
+  @override
+  Future<List<MediaItem>> searchItems(String query, {int limit = 100}) async => [
+    for (final (id, library) in const [('m', 'main'), ('k', 'kids')])
+      MediaItem(id: id, backend: MediaBackend.plex, kind: MediaKind.movie, title: id, libraryId: library),
+  ];
+
+  @override
+  void close() {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 /// The titles of the Jellyfin below: id, name, TMDB number, library and
 /// position in minutes. `copy-*` is one film in two libraries. No title says
@@ -95,8 +124,14 @@ void main() {
   );
   const all = ['main', 'more', 'kids', 'mixed'];
 
-  /// `ParentId` narrows a list, and is not looked at next to `Ids`.
-  JellyfinClient jellyfin({bool Function(Uri url)? fails, String server = 'jf'}) {
+  /// `ParentId` narrows a list, and is not looked at next to `Ids`. [cut] is a
+  /// library that says it has more than it gives.
+  JellyfinClient jellyfin({
+    bool Function(Uri url)? fails,
+    bool Function(Uri url)? hangs,
+    String? cut,
+    String server = 'jf',
+  }) {
     final client = JellyfinClient.forTesting(
       connection: JellyfinConnection(
         id: '$server/u',
@@ -113,6 +148,7 @@ void main() {
       httpClient: MockClient((req) async {
         asked.add(req.url);
         if (fails?.call(req.url) ?? false) return http.Response('busy', 500);
+        if (hangs?.call(req.url) ?? false) return Completer<http.Response>().future;
         final query = req.url.queryParameters;
         final path = req.url.path;
         if (path.endsWith('/Views')) {
@@ -173,7 +209,7 @@ void main() {
                 (!resume || t.at > 0))
               dto(t),
         ];
-        return json({'Items': found, 'TotalRecordCount': found.length});
+        return json({'Items': found, 'TotalRecordCount': query['ParentId'] == cut && cut != null ? 500 : found.length});
       }),
     );
     addTearDown(client.close);
@@ -246,6 +282,12 @@ void main() {
       await resolve('Kopie', 1, {'jf:kids'});
       final keys = [for (final row in await db.select(db.apiCache).get()) row.cacheKey];
       expect(keys.where((k) => k.contains(RegExp('w[0-9a-f]{16}'))), hasLength(1));
+    });
+
+    test('and none at all when the server does not say which libraries it has', () async {
+      jellyfin(fails: (u) => u.path.endsWith('/Views'));
+      final seen = await resolve('Kopie', 1, {'jf:kids'});
+      expect((seen.items.length, seen.coverage.isComplete), (0, false));
     });
 
     test('are not called absent when the libraries do not answer', () async {
@@ -356,44 +398,54 @@ void main() {
     });
   });
 
-  AssistantToolContext context(Set<String> hidden) => AssistantToolContext(
-    servers: manager,
-    trakt: AssistantTraktServices(
-      blocked: () => null,
-      watchlist: () async => [
-        for (final t in _titles.take(3))
-          if (t.id != 'copy-kids')
-            TraktTitle(
-              title: t.name,
-              year: 2000,
-              ids: TraktIds(tmdb: t.tmdb),
-              isShow: false,
-              at: '2026-10-01T00:00:00.000Z',
-            ),
-      ],
-    ),
-    insights: AssistantInsightServices(tautulliFor: (_) => null),
-    catalog: AssistantCatalogServices(
-      rowLoader: CatalogHomeCustomRowLoader(
-        libraries: () => [for (final id in all) library(id)],
-        isServerVisible: manager.isServerVisible,
-        hiddenLibraryKeys: () => hidden,
-        clientFor: manager.getClient,
-      ),
-      visibleTitles: service.visibleTitlesOf,
-      profileId: 'p',
-      activeProfileId: () => 'p',
-    ),
-  );
-  Future<Map<String, Object?>> run(String name, Map<String, Object?> args, Set<String> hidden) async {
+  AssistantToolContext context(Set<String> hidden, {List<String> known = all, bool places = true}) =>
+      AssistantToolContext(
+        servers: manager,
+        trakt: AssistantTraktServices(
+          blocked: () => null,
+          watchlist: () async => [
+            for (final t in _titles.take(3))
+              if (t.id != 'copy-kids')
+                TraktTitle(
+                  title: t.name,
+                  year: 2000,
+                  ids: TraktIds(tmdb: t.tmdb),
+                  isShow: false,
+                  at: '2026-10-01T00:00:00.000Z',
+                ),
+          ],
+        ),
+        insights: AssistantInsightServices(tautulliFor: (_) => null),
+        catalog: AssistantCatalogServices(
+          rowLoader: CatalogHomeCustomRowLoader(
+            libraries: () => [for (final id in known) library(id)],
+            isServerVisible: manager.isServerVisible,
+            hiddenLibraryKeys: () => hidden,
+            clientFor: manager.getClient,
+          ),
+          visibleTitles: places ? service.visibleTitlesOf : null,
+          profileId: 'p',
+          activeProfileId: () => 'p',
+        ),
+      );
+  Future<Map<String, Object?>> run(
+    String name,
+    Map<String, Object?> args,
+    Set<String> hidden, {
+    List<String> known = all,
+    bool places = true,
+  }) async {
     final tool = assistantTools.firstWhere((t) => t.name == name);
-    return ((await tool.run(context(hidden), ServerId('jf'), args)) as AssistantToolResult).data;
+    return ((await tool.run(context(hidden, known: known, places: places), ServerId('jf'), args))
+            as AssistantToolResult)
+        .data;
   }
 
   testWidgets('a play marks only the copies the profile sees', (tester) async {
     resetSharedPreferencesForTest();
     jellyfin();
-    jellyfin(server: 'jf2');
+    var hanging = false;
+    jellyfin(server: 'jf2', hangs: (u) => hanging && u.queryParameters['ParentId'] == 'more');
     ['jf', 'jf2'].map(ServerId.new).forEach(manager.debugMarkAdministeredForTesting);
     final multiServer = MultiServerProvider(manager, service);
     final hidden = HiddenLibrariesProvider(profileId: 'p');
@@ -429,13 +481,17 @@ void main() {
     expect(await marked(), ['jf2:copy-kids', 'jf2:copy-main']);
     await tester.runAsync(() => hidden.hideLibrary('jf2:kids'));
     expect(await marked(), ['jf2:copy-main']);
+
+    // One that hangs costs what is in there, not the copy another one gave.
+    hanging = true;
+    expect(await marked(), ['jf2:copy-main']);
   });
 
-  group('Big P', () {
-    List<Object?> ids(Map<String, Object?> data, [String key = 'items']) => [
-      for (final row in (data[key]! as List).cast<Map<String, Object?>>()) row['item_id'],
-    ];
+  List<Object?> ids(Map<String, Object?> data, [String key = 'items']) => [
+    for (final row in (data[key]! as List).cast<Map<String, Object?>>()) row['item_id'],
+  ];
 
+  group('Big P', () {
     test('find_media finds what the profile sees', () async {
       jellyfin();
       expect(ids(await run('find_media', {'query': 'Kopie'}, {})), ['copy-kids', 'copy-main']);
@@ -466,6 +522,80 @@ void main() {
       expect(seen, containsAll(['Kopie', 'Gedeeld']));
       expect(seen, isNot(contains('Alleen')));
     });
+  });
+
+  group('Big P, with a library the app has not listed yet', () {
+    Map<Object?, Object?> statuses(Map<String, Object?> data) => {
+      for (final row in (data['titles']! as List).cast<Map<String, Object?>>()) row['title']: row['library_status'],
+    };
+    Map<String, Object?> find(String title) => {
+      'candidates': [
+        {'title': title, 'year': 2000},
+      ],
+      'variants': ['a film', 'een film'],
+    };
+
+    for (final (name, known) in [
+      ('new on the server', const ['main', 'more', 'mixed']),
+      ('none listed', const <String>[]),
+    ]) {
+      test('$name: a profile that hides nothing has all of it, and asks nothing extra', () async {
+        jellyfin();
+        expect(ids(await run('find_media', {'query': 'Alleen'}, {}, known: known)), ['only-kids']);
+        final catalog = await run('search_catalog', {'text': 'Alleen'}, {}, known: known);
+        expect(((catalog['results']! as List).length, catalog['partial']), (1, null));
+        final trakt = await run('trakt_watchlist', {}, {}, known: known);
+        expect(statuses(trakt), {'Kopie': 'in_library', 'Alleen': 'in_library'});
+        expect(asked.where((u) => u.queryParameters.containsKey('ParentId')), isEmpty);
+      });
+
+      test('$name: a profile that hides one here hears that the answer is not complete', () async {
+        jellyfin();
+        const hidden = {'jf:mixed'};
+        final media = await run('find_media', {'query': 'Alleen'}, hidden, known: known);
+        expect((ids(media).length, media['partial']), (0, true));
+        final catalog = await run('search_catalog', {'text': 'Alleen'}, hidden, known: known);
+        expect(((catalog['results']! as List).length, catalog['partial']), (0, true));
+        expect(statuses(await run('trakt_watchlist', {}, hidden, known: known))['Alleen'], 'not_checked');
+        final found = await run('find_title', find('Alleen'), hidden, known: known);
+        expect(jsonEncode(found['matches']), isNot(contains('only-kids')));
+        expect(found['partial'], isTrue);
+      });
+    }
+
+    test('a title that was not left out needs no such note', () async {
+      jellyfin();
+      final media = await run('find_media', {'query': 'Gedeeld'}, {'jf:mixed'}, known: ['main', 'more', 'mixed']);
+      expect((ids(media).length, media['partial']), (1, null));
+    });
+
+    test('nothing is answered before the choice of the profile is read', () async {
+      jellyfin();
+      final hidden = <String>{};
+      final ctx = context(hidden);
+      final waiting = AssistantToolContext(
+        servers: manager,
+        catalog: AssistantCatalogServices(
+          rowLoader: ctx.catalog!.rowLoader,
+          visibleTitles: service.visibleTitlesOf,
+          hiddenLibrariesLoaded: () async => hidden.add('jf:kids'),
+          profileId: 'p',
+          activeProfileId: () => 'p',
+        ),
+      );
+      final tool = assistantTools.firstWhere((t) => t.name == 'find_media');
+      final result = await tool.run(waiting, ServerId('jf'), {'query': 'Alleen'}) as AssistantToolResult;
+      expect(ids(result.data), isEmpty);
+      expect(
+        File('lib/assistant/assistant_controller_session.dart').readAsStringSync(),
+        contains('hiddenLibrariesLoaded: hidden.ensureInitialized'),
+      );
+    });
+  });
+
+  test('a hit that does not name its server counts for the one that gave it', () async {
+    manager.debugRegisterClientForTesting(_Unstamped());
+    expect(ids(await run('find_media', {'query': 'x'}, {'jf:kids'}, places: false)), ['m']);
   });
 
   group('Big P, on other questions', () {
@@ -513,6 +643,13 @@ void main() {
       expect(await opens({}), 'only-kids');
       expect(await opens({'jf:kids'}), isNull);
     });
+  });
+
+  test('a server that says too little about one library gives no positions at all', () async {
+    final positions = await jellyfin(
+      cut: 'more',
+    ).readCurrentUserResumePositions(visibleLibraries: [library('main'), library('more')], checkCurrent: () {});
+    expect(positions, isNull);
   });
 
   test('the newest titles of a Pleya Server are not called empty when it does not answer', () async {

@@ -14,6 +14,8 @@ import '../media/media_backend.dart';
 import '../media/media_item.dart';
 import '../media/media_kind.dart';
 import '../models/seerr/seerr_media.dart';
+import '../services/recommendations/library_visibility.dart' show ProfileLibraryFilter;
+import '../services/recommendations/title_places.dart' show VisibleTitlesFor;
 import '../services/seerr/seerr_client.dart';
 import '../services/unified_catalog/home_custom_row_loader.dart';
 import '../services/unified_catalog/source_resolver.dart';
@@ -49,23 +51,40 @@ class FindResult {
   final bool webSearched;
 }
 
-/// The libraries of [id] that Home does not show this profile. A film or series
-/// library counts as shown only when Home lists it (`librariesFor`), another one
-/// as long as nothing hides it. Empty without a catalog.
-Future<Set<String>> assistantHiddenLibraryKeys(AssistantToolContext ctx, ServerId id) async {
-  final loader = ctx.catalog?.rowLoader;
-  if (loader is! CatalogHomeCustomRowLoader) return const {};
-  final visible = {
-    for (final kind in const [MediaKind.movie, MediaKind.show])
-      for (final l in loader.librariesFor(kind)) buildGlobalKey(l.serverId, l.libraryId),
+/// What this profile may be told about titles on one server: the libraries that
+/// are kept out ([hidden]), and how to find out where a title is ([place]).
+typedef AssistantLibraryChoice = ({Set<String> hidden, VisibleTitlesFor? place});
+
+/// The [AssistantLibraryChoice] for [id]. Nothing is hidden without a catalog.
+///
+/// A library the app has not listed yet, new on the server or the list is still
+/// loading, is an ordinary one to a profile that hides nothing here. To one that
+/// does it is kept out, and leaving a title out is then no answer.
+Future<AssistantLibraryChoice> assistantLibraryChoice(AssistantToolContext ctx, ServerId id) async {
+  final catalog = ctx.catalog;
+  final loader = catalog?.rowLoader;
+  if (loader is! CatalogHomeCustomRowLoader) return (hidden: const <String>{}, place: catalog?.visibleTitles);
+  await catalog?.hiddenLibrariesLoaded?.call();
+  final libraries = await ctx.libraries(id);
+  final hidden = {
+    for (final l in libraries)
+      if (l.hidden || !loader.isLibraryVisible(id, l.id)) buildGlobalKey(id, l.id),
   };
-  return {
-    for (final l in await ctx.libraries(id))
-      if (l.kind == MediaKind.movie || l.kind == MediaKind.show
-          ? !visible.contains(l.globalKey)
-          : !loader.isLibraryVisible(id, l.id))
-        l.globalKey,
-  };
+  final chosen = libraries.any((l) => !l.hidden && !loader.isLibraryVisible(id, l.id));
+  final unknown = {
+    if (chosen)
+      for (final l in libraries)
+        if (ProfileLibraryFilter.canHoldTitles(l) && !loader.knowsLibrary(id, l.id)) buildGlobalKey(id, l.id),
+  }.difference(hidden);
+  final place = catalog?.visibleTitles;
+  if (unknown.isEmpty || place == null) return (hidden: hidden.union(unknown), place: place);
+  return (
+    hidden: hidden.union(unknown),
+    place: (client, items, hiddenKeys, inLibrary) async {
+      final seen = await place(client, items, hiddenKeys, inLibrary);
+      return (items: seen.items, complete: seen.complete && seen.items.length == items.length, answered: seen.answered);
+    },
+  );
 }
 
 /// Runs the route for [q] within [budget] ([fastSearchDeadline]). Never throws; what did not answer
@@ -467,10 +486,14 @@ class FindRun {
     final servers = {for (final l in libraries) l.client.serverId: l.client};
     final client = seerr;
     final tmdb = m.ids.tmdb;
+    if (ctx.catalog?.rowLoader case final CatalogHomeCustomRowLoader loader
+        when ctx.userServers.any(loader.hidesUnlisted)) {
+      m.libraryLookupIncomplete = true;
+    }
     await Future.wait([
       if (servers.isNotEmpty && kind != MediaKind.episode)
         attempt(() async {
-          final hidden = {for (final id in servers.keys) ...await assistantHiddenLibraryKeys(ctx, id)};
+          final choices = {for (final id in servers.keys) id: await assistantLibraryChoice(ctx, id)};
           return fanOutFindAllByIdentity(
             servers: [
               for (final MapEntry(:key, :value) in servers.entries)
@@ -478,8 +501,11 @@ class FindRun {
             ],
             identity: identity,
             maxConcurrent: 3,
-            hiddenLibraryKeys: hidden,
-            visibleTitles: ctx.catalog?.visibleTitles,
+            hiddenLibraryKeys: {for (final choice in choices.values) ...choice.hidden},
+            visibleTitles: ctx.catalog?.visibleTitles == null
+                ? null
+                : (client, items, hidden, inLibrary) =>
+                      choices[client.serverId]!.place!(client, items, hidden, inLibrary),
             onBatch: (batch) {
               if (settled) return true;
               for (final r in batch) {

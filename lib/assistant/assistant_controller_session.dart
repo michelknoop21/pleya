@@ -212,6 +212,7 @@ AssistantToolContext _sessionToolContext(BuildContext context, AssistantScreenCo
               clientFor: manager.getClient,
             ),
             visibleTitles: context.read<MultiServerProvider>().aggregationService.visibleTitlesOf,
+            hiddenLibrariesLoaded: hidden.ensureInitialized,
             saveRow: layout?.saveCustomRow,
             participantProfiles: profileConnections == null
                 ? null

@@ -233,13 +233,14 @@ class DataAggregationService {
     MediaServerClient client,
     List<MediaItem> items,
     Set<String> hiddenLibraryKeys,
-    AskLibrary inLibrary,
-  ) async {
+    AskLibrary inLibrary, {
+    Duration patience = TitlePlaces.patienceWhenEmpty,
+  }) async {
     if (items.isEmpty || hiddenKeysOf(client.serverId.toString(), hiddenLibraryKeys).isEmpty) {
       return (items: items, complete: true, answered: true);
     }
     final filter = await _visibleTitles([if (client is LibraryScopedClient) client], hiddenLibraryKeys);
-    return _places.visible(client, items, filter, inLibrary, patience: TitlePlaces.patienceWhenEmpty);
+    return _places.visible(client, items, filter, inLibrary, patience: patience);
   }
 
   /// The filter over the library lists at hand; a server that never gave one

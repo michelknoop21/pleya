@@ -628,10 +628,9 @@ Future<({List<MediaItem> items, bool complete})> _visibleHits(
   AskLibrary inLibrary,
 ) async {
   final own = [for (final hit in hits) (hit.serverId?.isEmpty ?? true) ? hit.copyWith(serverId: id.value) : hit];
-  final hidden = await assistantHiddenLibraryKeys(ctx, id);
-  final visibleTitles = ctx.catalog?.visibleTitles;
-  if (visibleTitles == null || hidden.isEmpty) return (items: filterHiddenLibraryItems(own, hidden), complete: true);
-  final seen = await visibleTitles(client, own, hidden, inLibrary);
+  final (:hidden, :place) = await assistantLibraryChoice(ctx, id);
+  if (place == null || hidden.isEmpty) return (items: filterHiddenLibraryItems(own, hidden), complete: true);
+  final seen = await place(client, own, hidden, inLibrary);
   return (items: seen.items, complete: seen.complete);
 }
 
