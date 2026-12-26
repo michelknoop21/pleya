@@ -38,7 +38,7 @@ final _scope = WatchlistScopeId(profileId: 'viewer', backend: MediaBackend.plex,
 http.Response _json(Object body) => http.Response(jsonEncode(body), 200, headers: {'content-type': 'application/json'});
 
 /// Plex as measured: a filter on a guid it does not know answers empty.
-PlexClient _plex() => PlexClient.forTesting(
+PlexClient _plex({String server = 'srv-1', int? tmdb = 7}) => PlexClient.forTesting(
   config: PlexConfig(
     baseUrl: 'https://plex.example',
     token: 'token',
@@ -46,7 +46,7 @@ PlexClient _plex() => PlexClient.forTesting(
     product: 'Pleya',
     version: 'test',
   ),
-  serverId: ServerId('srv-1'),
+  serverId: ServerId(server),
   serverName: 'Home',
   httpClient: MockClient((request) async {
     final guid = request.url.queryParameters['guid'];
@@ -61,7 +61,7 @@ PlexClient _plex() => PlexClient.forTesting(
               'year': 2020,
               'guid': 'plex://movie/1',
               'Guid': [
-                {'id': 'tmdb://7'},
+                if (tmdb != null) {'id': 'tmdb://$tmdb'},
               ],
             },
         ],
@@ -70,12 +70,12 @@ PlexClient _plex() => PlexClient.forTesting(
   }),
 );
 
-JellyfinClient _jellyfin() => JellyfinClient.forTesting(
+JellyfinClient _jellyfin({String server = 'srv-1', int? tmdb = 7}) => JellyfinClient.forTesting(
   connection: JellyfinConnection(
-    id: 'srv-1/user-1',
+    id: '$server/user-1',
     baseUrl: 'https://jf.example',
     serverName: 'Home',
-    serverMachineId: 'srv-1',
+    serverMachineId: server,
     userId: 'user-1',
     userName: 'viewer',
     accessToken: 'tok',
@@ -90,7 +90,7 @@ JellyfinClient _jellyfin() => JellyfinClient.forTesting(
           'Type': 'Movie',
           'Name': 'Mist',
           'ProductionYear': 2020,
-          'ProviderIds': {'Tmdb': '7'},
+          'ProviderIds': {if (tmdb != null) 'Tmdb': '$tmdb'},
         },
       ],
       'TotalRecordCount': 1,
@@ -191,6 +191,36 @@ void main() {
         expect(provider.requestability(found), WatchlistRequestability.unsupported, reason: visit);
         provider.dispose();
       }
+      client.close();
+    });
+  }
+
+  final libraries = <String, MediaServerClient Function({String server, int? tmdb})>{
+    'plex': _plex,
+    'jellyfin': _jellyfin,
+  };
+  for (final MapEntry(key: name, value: make) in libraries.entries) {
+    test('$name: a namesake with another number loses to the film itself on a later server', () async {
+      final clients = <MediaServerClient>[make(server: 'srv-1', tmdb: 99), make(server: 'srv-2', tmdb: 7)];
+      final resolver = WatchlistAvailabilityResolver(
+        profileId: 'viewer',
+        serversFor: () => [
+          for (final client in clients)
+            (serverId: client.serverId, backend: client.backend, client: client, online: true),
+        ],
+        cache: PlexApiCache.instance,
+        now: () => clock,
+      );
+      expect((await resolver.resolve(_entry(ids: const ExternalIds(tmdb: 7)))).match?.serverId, 'srv-2');
+      for (final client in clients) {
+        client.close();
+      }
+    });
+
+    test('$name: a copy without a number is still found by name', () async {
+      final client = make(tmdb: null);
+      final result = await resolverFor(client).resolve(_entry(ids: const ExternalIds(tmdb: 7)));
+      expect(result.match?.id, 'film');
       client.close();
     });
   }

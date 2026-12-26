@@ -18,6 +18,8 @@ Roadmap A-12, vervolg op PR #872.
 - **Opgelost:** antwoordt een proxy of hotelnetwerk in plaats van de server op de vraag om afleveringen of om een map van
   Plex, dan staat er dat laden mislukte, met opnieuw proberen, in plaats van een lege lijst. Afleveringen die al geladen
   zijn, blijven staan. Hetzelfde geldt voor afspeellijsten, collecties en titels van een acteur, die dezelfde vraag stellen.
+- **Opgelost:** een film met dezelfde naam maar een ander nummer (TMDB, TVDB of IMDb) telt niet meer als de gezochte titel,
+  dus de goede film op een volgende server wint. Een film zonder nummer wordt nog steeds op naam gevonden.
 - Unified impact: het eerste geldt voor elke server waarop Pleya titels opzoekt, dus Plex, Jellyfin, Emby en Pleya Server.
   De afleveringen gelden voor Plex, Jellyfin en Emby, de mappen voor Plex. Pleya Server en lokale bronnen veranderen daar
   niet. Geen protocol- of serverwijziging. Geen toestelbewijs.

@@ -655,6 +655,45 @@ void main() {
     });
   });
 
+  group('jellyfin: the stored list', () {
+    test('offline: seasons, episodes and a folder, and nothing for what was never read', () async {
+      final server = _Server((url) {
+        if (url.path == '/Shows/show/Seasons') {
+          return _json({
+            'Items': [
+              {'Id': 'season', 'Type': 'Season', 'Name': 'Season 1'},
+            ],
+          });
+        }
+        return _jellyfinServer().good(url);
+      });
+      final client = _jellyfin(server);
+      await client.fetchChildren('show');
+      await client.fetchChildren('season');
+      await client.fetchLibraryFolders('folder');
+      client.setOfflineMode(true);
+      expect((await client.fetchChildren('show')).map((e) => e.id), ['season']);
+      expect((await client.fetchChildren('season')).map((e) => e.id), ['episode']);
+      expect((await client.fetchLibraryFolders('folder')).map((e) => e.id), ['episode']);
+      expect(await client.fetchChildren('other'), isEmpty);
+      client.close();
+    });
+
+    test('an empty one is a list too, not a failure', () async {
+      final empty = _json({'Items': <Object>[], 'TotalRecordCount': 0});
+      final server = _jellyfinServer()..strange = empty;
+      final client = _jellyfin(server);
+      expect(await client.fetchChildren('season'), isEmpty);
+      expect(await client.fetchLibraryFolders('folder'), isEmpty);
+      for (final strange in [_signIn, _signInPage]) {
+        server.strange = strange;
+        expect(await client.fetchChildren('season'), isEmpty);
+        expect(await client.fetchLibraryFolders('folder'), isEmpty);
+      }
+      client.close();
+    });
+  });
+
   group('a strange answer to a page or a folder is an error, not an empty list', () {
     // A list of 250 episodes; past [from] a proxy answers once [signedOut].
     var signedOut = false;

@@ -1410,11 +1410,12 @@ sessies en de laatste fouten, zodat er geen SSH-sessie nodig is om te zien wat e
 
 ### 19.1 Het matchpatroon bestaat al
 
-`MediaIdentity.pickMatch` (`lib/media/media_identity.dart:40-70`) doet client-side precies de
+`MediaIdentity.pickAllMatches` (`lib/media/media_identity.dart`) doet client-side precies de
 driestapsmatch die de migratie serverzijdig nodig heeft: eerst op `guid`, dan op een gedeelde externe
-id, dan op genormaliseerde titel plus jaar met een kindcontrole. De belangrijkste eigenschap is de
-regel die op drie plekken herhaald wordt: **meer dan één kandidaat betekent geen match.** Ambiguïteit
-resolvet nooit, ook niet naar de "beste" kandidaat.
+id, dan op genormaliseerde titel plus jaar met een kindcontrole. Op `guid` en externe id tellen alle
+exemplaren mee, want een server kan dezelfde titel vaker hebben. Op naam geldt de regel: **meer dan één
+kandidaat betekent geen match.** Ambiguïteit resolvet daar nooit, ook niet naar de "beste" kandidaat, en
+een kandidaat met een ander nummer van dezelfde soort telt op naam niet mee.
 
 Dat patroon wordt overgenomen op de server. Wat een migratie niet eenduidig kan koppelen, komt op een
 lijst voor de gebruiker in plaats van dat het geraden wordt.
