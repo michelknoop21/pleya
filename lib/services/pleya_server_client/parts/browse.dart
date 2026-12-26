@@ -276,10 +276,11 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
   // Items and children
   // ---------------------------------------------------------------------------
 
-  Future<MediaItem?> fetchItem(String id) async {
+  Future<MediaItem?> fetchItem(String id, {bool orThrow = false}) async {
     final readOrder = _beginItemRead();
     final source = externalIdentitySource;
-    final json = await _getJson('/items/${Uri.encodeComponent(id)}');
+    final (:json, errorCode: _, :unanswered) = await _getJsonDetailed('/items/${Uri.encodeComponent(id)}');
+    if (unanswered && orThrow) throw StateError('No answer about $id');
     if (json == null) return null;
     try {
       final item = PleyaItem.fromJson(json);
@@ -595,6 +596,11 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
   Future<List<MediaItem>> fetchRecentlyAddedShows({int limit = 50}) async {
     final items = await fetchRecentlyAdded(limit: limit);
     return items.where((item) => item.kind == MediaKind.show).toList();
+  }
+
+  Future<List<MediaItem>> fetchNewestInLibrary(String libraryId, {required MediaKind kind, required int limit}) async {
+    final page = await _hubPage(PleyaHubId.recentlyAdded, limit: limit, libraryId: libraryId);
+    return page.items.where((item) => item.kind == kind).toList();
   }
 
   /// `continue_watching` and `next_up` merged by the same rule Jellyfin uses

@@ -240,6 +240,7 @@ AssistantPersonalServices _evalPersonal() {
       'genre': {'comedy': 1.0},
     }, eventCount: 3),
     picks: (_) async => [MediaHub(id: 'rows', title: 'Voor jou', type: 'mixed', items: picks)],
+    libraryFilter: nothingHidden,
   );
 }
 

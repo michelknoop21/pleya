@@ -31,6 +31,7 @@ import 'package:pleya/services/unified_catalog/unified_catalog_filters.dart';
 import 'package:pleya/utils/external_ids.dart';
 
 import '../test_helpers/prefs.dart';
+import 'assistant_find_fakes.dart';
 
 const _server = 'jf-machine';
 
@@ -384,6 +385,7 @@ void main() {
           everSeenIdentities: () async => identities,
           taste: () async => AffinityVector.empty,
           picks: (_) async => const [],
+          libraryFilter: nothingHidden,
         );
 
     test('more unwatched films than the read window: honest floor and complete selected cards', () async {
@@ -604,6 +606,7 @@ void main() {
           everCompleted: () async => {'$_server:m2'},
           taste: () async => AffinityVector.empty,
           picks: (_) async => const [],
+          libraryFilter: nothingHidden,
         ),
       );
       final stopped = await search(partial, {'kind': 'movie', 'unwatched': true});
@@ -702,6 +705,7 @@ void main() {
       everSeenIdentities: () async => [(key: 'x', title: 'Aliens', year: 2001, show: false, tokens: <String>{})],
       taste: () async => const AffinityVector({}, eventCount: 0),
       picks: (_) async => const [],
+      libraryFilter: nothingHidden,
     );
     Future<AssistantPendingAction> collection(bool on) async {
       final (ctx, _, _, _) = await setUpCtx(personal: personal);

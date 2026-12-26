@@ -972,6 +972,12 @@ class _TranslationsNoticesDa extends TranslationsNoticesEn {
 	final TranslationsDa _root; // ignore: unused_field
 
 	// Translations
+	@override String get serverSilentTitle => 'Serveren svarer ikke endnu';
+	@override String get serverSilentWaitingTitle => 'Venter på serveren';
+	@override String get serverSilentFromStartBody => 'Den valgte server svarer ikke endnu. Med Afspil nu kan Pleya bruge en anden server.';
+	@override String get serverSilentBody => 'Pleya ved endnu ikke, hvor du slap. Med Afspil nu kan du miste en nyere position fra en anden enhed.';
+	@override String get serverSilentKeepWaiting => 'Bliv ved med at vente';
+	@override String get serverSilentPlayNow => 'Afspil nu';
 	@override String get playbackFileUnavailableTitle => 'Filen er ikke tilgængelig';
 	@override String get playbackFileUnavailableBody => 'Serveren kan ikke få adgang til videofilen. Kontrollér, at drevet eller mappen, den ligger på, stadig er tilsluttet.';
 }
@@ -3110,6 +3116,12 @@ extension on TranslationsDa {
 			'errors.failedToSwitchProfile' => ({required Object displayName}) => 'Kunne ikke skifte til ${displayName}',
 			'errors.failedToDeleteProfile' => ({required Object displayName}) => 'Kunne ikke slette ${displayName}',
 			'errors.failedToRate' => 'Kunne ikke opdatere bedømmelsen',
+			'notices.serverSilentTitle' => 'Serveren svarer ikke endnu',
+			'notices.serverSilentWaitingTitle' => 'Venter på serveren',
+			'notices.serverSilentFromStartBody' => 'Den valgte server svarer ikke endnu. Med Afspil nu kan Pleya bruge en anden server.',
+			'notices.serverSilentBody' => 'Pleya ved endnu ikke, hvor du slap. Med Afspil nu kan du miste en nyere position fra en anden enhed.',
+			'notices.serverSilentKeepWaiting' => 'Bliv ved med at vente',
+			'notices.serverSilentPlayNow' => 'Afspil nu',
 			'notices.playbackFileUnavailableTitle' => 'Filen er ikke tilgængelig',
 			'notices.playbackFileUnavailableBody' => 'Serveren kan ikke få adgang til videofilen. Kontrollér, at drevet eller mappen, den ligger på, stadig er tilsluttet.',
 			'libraries.title' => 'Biblioteker',
@@ -3444,14 +3456,14 @@ extension on TranslationsDa {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => 'Server: ${server} • ${status}',
 			'downloads.syncRuleAvailable' => 'Tilgængelig',
 			'downloads.syncRuleOffline' => 'Offline',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleSignInRequired' => 'Log ind påkrævet',
 			'downloads.syncRuleNotAvailableForProfile' => 'Ikke tilgængelig for nuværende profil',
 			'downloads.syncRuleUnknownServer' => 'Ukendt server',
 			'downloads.syncRuleListCreated' => 'Synkroniseringsregel oprettet',
 			'shaders.title' => 'Shadere',
 			'shaders.noShaderDescription' => 'Ingen videoforbedring',
-			_ => null,
-		} ?? switch (path) {
 			'shaders.nvscalerDescription' => 'NVIDIA-billedskalering for skarpere video',
 			'shaders.artcnnVariantNeutral' => 'Neutral',
 			'shaders.artcnnVariantDenoise' => 'Støjreduktion',
@@ -3958,6 +3970,8 @@ extension on TranslationsDa {
 			'settingsStudio.addPleyaServer' => 'Tilføj Pleya Server',
 			'settingsStudio.tvFooterHint' => 'Menu: tilbage · Vælg: åbn eller skift',
 			'settingsStudio.video' => 'Video',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.controls' => 'Betjening',
 			'settingsStudio.diagnostics' => 'Diagnose',
 			'settingsStudio.activeProfile' => 'Aktiv profil',

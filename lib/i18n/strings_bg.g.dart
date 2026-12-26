@@ -972,6 +972,12 @@ class _TranslationsNoticesBg extends TranslationsNoticesEn {
 	final TranslationsBg _root; // ignore: unused_field
 
 	// Translations
+	@override String get serverSilentTitle => 'Сървърът още не отговаря';
+	@override String get serverSilentWaitingTitle => 'Изчакване на сървъра';
+	@override String get serverSilentFromStartBody => 'Избраният сървър още не отговаря. С „Пусни сега“ Pleya може да използва друг сървър.';
+	@override String get serverSilentBody => 'Pleya още не знае докъде сте стигнали. С „Пусни сега“ може да загубите по-нова позиция от друго устройство.';
+	@override String get serverSilentKeepWaiting => 'Изчакай още';
+	@override String get serverSilentPlayNow => 'Пусни сега';
 	@override String get playbackFileUnavailableTitle => 'Файлът не е наличен';
 	@override String get playbackFileUnavailableBody => 'Сървърът не може да достигне видеофайла. Проверете дали дискът или папката, в която се намира, все още са свързани.';
 }
@@ -3110,6 +3116,12 @@ extension on TranslationsBg {
 			'errors.failedToSwitchProfile' => ({required Object displayName}) => 'Неуспешна смяна към ${displayName}',
 			'errors.failedToDeleteProfile' => ({required Object displayName}) => 'Неуспешно изтриване на ${displayName}',
 			'errors.failedToRate' => 'Оценката не можа да бъде обновена',
+			'notices.serverSilentTitle' => 'Сървърът още не отговаря',
+			'notices.serverSilentWaitingTitle' => 'Изчакване на сървъра',
+			'notices.serverSilentFromStartBody' => 'Избраният сървър още не отговаря. С „Пусни сега“ Pleya може да използва друг сървър.',
+			'notices.serverSilentBody' => 'Pleya още не знае докъде сте стигнали. С „Пусни сега“ може да загубите по-нова позиция от друго устройство.',
+			'notices.serverSilentKeepWaiting' => 'Изчакай още',
+			'notices.serverSilentPlayNow' => 'Пусни сега',
 			'notices.playbackFileUnavailableTitle' => 'Файлът не е наличен',
 			'notices.playbackFileUnavailableBody' => 'Сървърът не може да достигне видеофайла. Проверете дали дискът или папката, в която се намира, все още са свързани.',
 			'libraries.title' => 'Библиотеки',
@@ -3444,14 +3456,14 @@ extension on TranslationsBg {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => 'Сървър: ${server} • ${status}',
 			'downloads.syncRuleAvailable' => 'Налично',
 			'downloads.syncRuleOffline' => 'Офлайн',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleSignInRequired' => 'Изисква се вход',
 			'downloads.syncRuleNotAvailableForProfile' => 'Не е налично за текущия профил',
 			'downloads.syncRuleUnknownServer' => 'Неизвестен сървър',
 			'downloads.syncRuleListCreated' => 'Правилото за синхронизация е създадено',
 			'shaders.title' => 'Шейдъри',
 			'shaders.noShaderDescription' => 'Без видео подобрение',
-			_ => null,
-		} ?? switch (path) {
 			'shaders.nvscalerDescription' => 'Мащабиране на изображението чрез NVIDIA за по-рязко видео',
 			'shaders.artcnnVariantNeutral' => 'Неутрален',
 			'shaders.artcnnVariantDenoise' => 'Премахване на шум',
@@ -3958,6 +3970,8 @@ extension on TranslationsBg {
 			'settingsStudio.addPleyaServer' => 'Добави Pleya Server',
 			'settingsStudio.tvFooterHint' => 'Меню: назад · Избор: отвори или превключи',
 			'settingsStudio.video' => 'Видео',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.controls' => 'Управление',
 			'settingsStudio.diagnostics' => 'Диагностика',
 			'settingsStudio.activeProfile' => 'Активен профил',

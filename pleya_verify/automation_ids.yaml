@@ -261,6 +261,12 @@ ids:
   - id: notice.busy
     role: status
     instanceable: true
+  - id: playback.start.keep_waiting
+    role: button
+    instanceable: false
+  - id: playback.start.play_now
+    role: button
+    instanceable: false
   - id: server.status
     role: dialog
     instanceable: false

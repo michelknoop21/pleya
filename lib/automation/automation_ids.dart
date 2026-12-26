@@ -246,6 +246,10 @@ class AutomationIds {
   /// Visible preparation feedback; each concurrent notice has its own instance.
   static const String noticeBusy = 'notice.busy';
 
+  /// The question a start asks when its server stays silent (DEC-233).
+  static const String playbackStartKeepWaiting = 'playback.start.keep_waiting';
+  static const String playbackStartPlayNow = 'playback.start.play_now';
+
   static const String serverStatus = 'server.status';
   static const String serverStatusSignInAgain = 'server.status.sign-in-again';
   static const String serverReauthCredentials = 'server.reauth.credentials';
@@ -1111,6 +1115,8 @@ class AutomationIds {
     {'id': mediaDetailSource, 'role': 'button', 'instanceable': false},
     {'id': mediaDetailTracks, 'role': 'text', 'instanceable': false},
     {'id': noticeBusy, 'role': 'status', 'instanceable': true},
+    {'id': playbackStartKeepWaiting, 'role': 'button', 'instanceable': false},
+    {'id': playbackStartPlayNow, 'role': 'button', 'instanceable': false},
     {'id': serverStatus, 'role': 'dialog', 'instanceable': false},
     {'id': serverStatusSignInAgain, 'role': 'button', 'instanceable': false},
     {'id': serverReauthCredentials, 'role': 'form', 'instanceable': false},

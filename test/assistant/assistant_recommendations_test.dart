@@ -32,6 +32,7 @@ import 'package:pleya/services/unified_catalog/unified_catalog_filters.dart';
 import 'package:pleya/utils/media_server_http_client.dart' show AbortController;
 
 import '../test_helpers/prefs.dart';
+import 'assistant_find_fakes.dart';
 
 http.Response _json(Object body, [int status = 200]) =>
     http.Response(jsonEncode(body), status, headers: {'content-type': 'application/json'});
@@ -272,6 +273,7 @@ void main() {
       everSeenIdentities: () async => [(key: 'x', title: 'Film 2', year: 2001, show: false, tokens: <String>{})],
       taste: () async => const AffinityVector({}, eventCount: 0),
       picks: (_) async => const [],
+      libraryFilter: nothingHidden,
     );
     Future<List<Object?>> ids(bool on) async {
       final ctx = _Fixture().context(['1', '2', '3'], personal: personal)..seenFilter = AssistantSeenFilter(on: on);

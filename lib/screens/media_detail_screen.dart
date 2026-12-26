@@ -85,6 +85,8 @@ import '../models/download_models.dart';
 import '../services/download_storage_service.dart';
 import '../utils/download_version_utils.dart';
 import '../utils/download_utils.dart';
+import '../services/recommendations/library_visibility.dart';
+import '../services/recommendations/recommendation_service.dart';
 import '../services/settings_service.dart';
 import '../services/track_preference_store.dart';
 import '../services/rating_actions.dart';
@@ -99,6 +101,7 @@ import '../utils/layout_constants.dart';
 import '../utils/tv_hig.dart';
 import '../providers/download_provider.dart';
 import '../providers/multi_server_provider.dart';
+import '../providers/hidden_libraries_provider.dart';
 import 'media_detail/now_watching_line.dart';
 import 'media_detail/watched_by_row.dart';
 import '../providers/offline_watch_provider.dart';
@@ -2375,7 +2378,9 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     }
 
     try {
-      final relatedHubs = await client.fetchRelatedHubs(_metadata.id);
+      final recommendations = context.read<RecommendationService?>();
+      final fetched = await client.fetchRelatedHubs(_metadata.id);
+      final relatedHubs = (await recommendations?.libraryFilter([client]))?.admittedHubs(fetched) ?? fetched;
 
       setStateIfMounted(() {
         _relatedHubs = relatedHubs;
@@ -2386,6 +2391,20 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
       // Silently fail - related sections won't appear if fetch fails
       markLoaded();
     }
+  }
+
+  /// "View all" of a related row, with the same titles left out. Null, for the
+  /// page's own paged loading, when this profile hides nothing on the server.
+  Future<List<MediaItem>> Function()? _relatedHubLoader(MediaHub hub) {
+    final serverId = hub.serverId ?? _metadata.serverId;
+    final recommendations = context.read<RecommendationService?>();
+    final client = serverId == null ? null : context.tryGetMediaClientForServer(ServerId(serverId));
+    final hiddenKeys = context.read<HiddenLibrariesProvider?>()?.hiddenLibraryKeys ?? const <String>{};
+    if (recommendations == null || client == null || hiddenKeysOf(serverId!, hiddenKeys).isEmpty) return null;
+    return () async {
+      final items = await client.fetchMoreHubItems(hub.id);
+      return items.where((await recommendations.libraryFilter([client])).admits).toList();
+    };
   }
 
   /// Focus the first visible section above cast: season tabs → overview → play button.
@@ -3943,6 +3962,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
                                 HubSection(
                                   key: _relatedHubKeys[i],
                                   hub: _relatedHubs[i],
+                                  loadMoreItems: _relatedHubLoader(_relatedHubs[i]),
                                   icon: _getRelatedHubIcon(_relatedHubs[i]),
                                   inset: true,
                                   onVerticalNavigation: (isUp) => _handleRelatedHubNavigation(i, isUp),

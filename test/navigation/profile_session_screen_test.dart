@@ -33,6 +33,13 @@ import '../test_helpers/prefs.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('the rows wait for the choice of libraries to be read', () {
+    // In this session the storage is at hand and the keys are read at once, so
+    // only the source tells the waiting variant from the other one.
+    final session = File('lib/navigation/profile_session_screen.dart').readAsStringSync();
+    expect(session, contains('hiddenLibraryKeys: context.read<HiddenLibrariesProvider>().loadedHiddenLibraryKeys,'));
+  });
+
   setUp(() {
     resetSharedPreferencesForTest();
   });
@@ -147,6 +154,8 @@ void main() {
     }
 
     expect(await hiddenFromRows(), {'srv:owner'});
+    expect(ownerDiscover.snapshots?.profileId, owner.id);
+    expect(ownerDiscover.isCurrentProfile!(), isTrue);
 
     await tester.tap(find.byKey(const ValueKey('push-profile-route')));
     await tester.pumpAndSettle();
@@ -175,6 +184,8 @@ void main() {
     expect(hiddenProviders.last.profileId, kids.id);
     expect(hiddenProviders.last.hiddenLibraryKeys, {'srv:kids'});
     expect(await hiddenFromRows(), {'srv:kids'});
+    expect(discoverProviders.last.snapshots?.profileId, kids.id);
+    expect(ownerDiscover.isCurrentProfile!(), isFalse);
     expect(profileNavigationRegistry.navigator, isNot(same(ownerNavigator)));
   });
 }

@@ -574,13 +574,7 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
     // visible to callers' hidden-library checks rather than being overwritten.
     if ((libraryKind == MediaKind.movie || libraryKind == MediaKind.show) && effective.kind == libraryKind) {
       return LibraryPage<MediaItem>(
-        items: [
-          for (final item in page.items)
-            if (item.raw?['ParentLibraryId'] case final String topId when topId.isNotEmpty)
-              item
-            else
-              item.copyWith(libraryId: libraryId),
-        ],
+        items: _inLibrary(page.items, libraryId),
         totalCount: page.totalCount,
         offset: page.offset,
       );
@@ -1284,6 +1278,35 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
     int? start,
     int? size,
     AbortController? abort,
+  }) => _personMediaPage(personId, start: start, size: size, abort: abort);
+
+  Future<LibraryPage<MediaItem>> fetchPersonMediaPageInLibrary(
+    String libraryId,
+    String personId, {
+    int? start,
+    int? size,
+    AbortController? abort,
+  }) async {
+    final page = await _personMediaPage(personId, libraryId: libraryId, start: start, size: size, abort: abort);
+    return page.copyWith(items: _inLibrary(page.items, libraryId));
+  }
+
+  /// Titles asked of [libraryId] are in it, whatever folder their own row
+  /// names. Only a row that names its library itself keeps that.
+  List<MediaItem> _inLibrary(List<MediaItem> items, String libraryId) => [
+    for (final item in items)
+      if (item.raw?['ParentLibraryId'] case final String topId when topId.isNotEmpty)
+        item
+      else
+        item.copyWith(libraryId: libraryId),
+  ];
+
+  Future<LibraryPage<MediaItem>> _personMediaPage(
+    String personId, {
+    String? libraryId,
+    int? start,
+    int? size,
+    AbortController? abort,
   }) async {
     final offset = start ?? 0;
     final pageSize = size ?? _pagedListPageSize;
@@ -1292,6 +1315,7 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
       queryParameters: {
         'userId': connection.userId,
         'PersonIds': personId,
+        'ParentId': ?libraryId,
         'IncludeItemTypes': 'Movie,Series',
         'Recursive': 'true',
         'StartIndex': offset.toString(),
@@ -1352,6 +1376,27 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
       appLogger.w('Jellyfin: recently added shows fetch failed (treating as empty)', error: e, stackTrace: st);
       return const [];
     }
+  }
+
+  /// `GroupItems` is off here. With it on, a request for one TV library takes
+  /// Jellyfin's path that groups episodes by series, and since 10.11 that path
+  /// answers next to nothing when only series are asked for. A series or film
+  /// is never grouped further, so the list is otherwise the same.
+  Future<List<MediaItem>> fetchNewestInLibrary(String libraryId, {required MediaKind kind, required int limit}) async {
+    final shows = kind == MediaKind.show;
+    final response = await _http.get(
+      '/Users/${_segment(connection.userId)}/Items/Latest',
+      queryParameters: {
+        'ParentId': libraryId,
+        'Limit': limit.toString(),
+        'Fields': shows ? _browseFields : _poolFields,
+        'IncludeItemTypes': shows ? 'Series' : 'Movie',
+        'GroupItems': 'false',
+        ...jellyfinImageQueryParameters,
+      },
+    );
+    throwIfHttpError(response);
+    return _inLibrary(_mapItems(_itemsArray(response.data)), libraryId);
   }
 
   /// Complete, uncached current-user resume evidence for spoiler context.

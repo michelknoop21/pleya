@@ -1505,7 +1505,7 @@ void main() {
       });
     }
 
-    // DEC-XXX: both TVs, films only, at the saved position.
+    // DEC-232: both TVs, films only, at the saved position.
     for (final (backend, appleTv) in [
       for (final backend in MediaBackend.values) ...[(backend, true), (backend, false)],
     ]) {

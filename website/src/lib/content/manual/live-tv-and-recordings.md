@@ -41,5 +41,6 @@ those operations to clients here.
 ## When the guide is empty
 
 "No channels available" means one of two things: no tuner or DVR is attached to the server,
-or the guide data expired. **Reload guide** handles the second. For the first, the server
-owner has to look at the tuner configuration; nothing in the app can fix it.
+or the guide data expired. On Plex, the server owner can press **Reload guide** for the second;
+everyone else sees **Refresh**, which loads the channels again. For the first, the owner has to
+look at the tuner configuration; nothing in the app can fix it.

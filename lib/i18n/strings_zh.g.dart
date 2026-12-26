@@ -972,6 +972,12 @@ class _TranslationsNoticesZh extends TranslationsNoticesEn {
 	final TranslationsZh _root; // ignore: unused_field
 
 	// Translations
+	@override String get serverSilentTitle => '服务器还没有响应';
+	@override String get serverSilentWaitingTitle => '正在等待服务器';
+	@override String get serverSilentFromStartBody => '您选择的服务器还没有响应。选择“立即播放”时，Pleya 可能会使用其他服务器。';
+	@override String get serverSilentBody => 'Pleya 还不知道您上次看到哪里。选择“立即播放”可能会丢失其他设备上较新的观看进度。';
+	@override String get serverSilentKeepWaiting => '继续等待';
+	@override String get serverSilentPlayNow => '立即播放';
 	@override String get playbackFileUnavailableTitle => '文件不可用';
 	@override String get playbackFileUnavailableBody => '服务器无法访问该视频文件。请检查其所在的驱动器或文件夹是否仍处于连接状态。';
 }
@@ -3110,6 +3116,12 @@ extension on TranslationsZh {
 			'errors.failedToSwitchProfile' => ({required Object displayName}) => '无法切换到 ${displayName}',
 			'errors.failedToDeleteProfile' => ({required Object displayName}) => '无法删除 ${displayName}',
 			'errors.failedToRate' => '无法更新评分',
+			'notices.serverSilentTitle' => '服务器还没有响应',
+			'notices.serverSilentWaitingTitle' => '正在等待服务器',
+			'notices.serverSilentFromStartBody' => '您选择的服务器还没有响应。选择“立即播放”时，Pleya 可能会使用其他服务器。',
+			'notices.serverSilentBody' => 'Pleya 还不知道您上次看到哪里。选择“立即播放”可能会丢失其他设备上较新的观看进度。',
+			'notices.serverSilentKeepWaiting' => '继续等待',
+			'notices.serverSilentPlayNow' => '立即播放',
 			'notices.playbackFileUnavailableTitle' => '文件不可用',
 			'notices.playbackFileUnavailableBody' => '服务器无法访问该视频文件。请检查其所在的驱动器或文件夹是否仍处于连接状态。',
 			'libraries.title' => '媒体库',
@@ -3444,14 +3456,14 @@ extension on TranslationsZh {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => '服务器: ${server} • ${status}',
 			'downloads.syncRuleAvailable' => '可用',
 			'downloads.syncRuleOffline' => '离线',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleSignInRequired' => '需要登录',
 			'downloads.syncRuleNotAvailableForProfile' => '当前个人资料不可用',
 			'downloads.syncRuleUnknownServer' => '未知服务器',
 			'downloads.syncRuleListCreated' => '同步规则已创建',
 			'shaders.title' => '着色器',
 			'shaders.noShaderDescription' => '无视频增强',
-			_ => null,
-		} ?? switch (path) {
 			'shaders.nvscalerDescription' => 'NVIDIA 图像缩放，使视频更清晰',
 			'shaders.artcnnVariantNeutral' => '中性',
 			'shaders.artcnnVariantDenoise' => '降噪',
@@ -3958,6 +3970,8 @@ extension on TranslationsZh {
 			'settingsStudio.addPleyaServer' => '添加 Pleya Server',
 			'settingsStudio.tvFooterHint' => '菜单：返回 · 选择：打开或切换',
 			'settingsStudio.video' => '视频',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.controls' => '控制',
 			'settingsStudio.diagnostics' => '诊断',
 			'settingsStudio.activeProfile' => '当前资料',

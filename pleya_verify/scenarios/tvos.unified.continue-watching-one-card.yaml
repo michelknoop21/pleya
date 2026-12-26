@@ -10,7 +10,7 @@ target: tvos-sim
 #   2. the metadata line under the rail describes that card;
 #   3. Meer info on it opens the detail of that film, ready to resume, and
 #      Menu puts the ring back on the card;
-#   4. a short Select on it starts the player without the detail (DEC-XXX).
+#   4. a short Select on it starts the player without the detail (DEC-232).
 # The card itself holds one source: `DataAggregationService` hands the row one
 # representative item per proven title, so Select asks no server and the
 # detail draws no source line. That is the existing row contract, not this
@@ -52,7 +52,7 @@ steps:
   - snapshot: 01-card-focused
 
   # The first card is a film in Verder kijken: a short Select plays it
-  # (DEC-XXX), so the page is reached through a long press and Meer info.
+  # (DEC-232), so the page is reached through a long press and Meer info.
   - press: {key: select, holdMs: 900}
   - wait_until: {id: sheet.context_menu, timeout: 8000}
   - settle: 600

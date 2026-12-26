@@ -90,7 +90,7 @@ mixin TvDiscoveryActivationMixin<T extends StatefulWidget> on State<T> {
   /// overview.
   ///
   /// A film starts at its saved position, on Apple TV and Android TV alike
-  /// (DEC-XXX). An episode keeps following Episode Action. The page stays one
+  /// (DEC-232). An episode keeps following Episode Action. The page stays one
   /// long press away, under "More info", and the Continue Watching setting
   /// "details" still opens it. That one is read here too, so a source picker asks for
   /// what really follows.

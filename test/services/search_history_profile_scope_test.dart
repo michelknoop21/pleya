@@ -1,8 +1,25 @@
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pleya/connection/connection.dart';
+import 'package:pleya/connection/connection_registry.dart';
+import 'package:pleya/database/app_database.dart';
 import 'package:pleya/media/media_backend.dart';
 import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
+import 'package:pleya/profiles/plex_home_service.dart';
+import 'package:pleya/profiles/profile_connection_registry.dart';
+import 'package:pleya/profiles/profile_registry.dart';
+import 'package:pleya/providers/companion_remote_provider.dart';
+import 'package:pleya/providers/hidden_libraries_provider.dart';
+import 'package:pleya/providers/multi_server_provider.dart';
+import 'package:pleya/providers/playback_state_provider.dart';
+import 'package:pleya/providers/user_profile_provider.dart';
 import 'package:pleya/screens/profile/profile_delete_flow.dart';
+import 'package:pleya/services/account_ui_actions.dart';
+import 'package:pleya/services/discover_snapshot.dart';
+import 'package:pleya/services/multi_server_manager.dart';
+import 'package:pleya/services/plex_api_cache.dart';
 import 'package:pleya/services/preferences/preference_sync_policy.dart';
 import 'package:pleya/services/search_recency_store.dart';
 import 'package:pleya/services/search_recents.dart';
@@ -114,6 +131,47 @@ void main() {
     expect(readSearchRecents(), isEmpty);
   });
 
+  test('the profile delete flow takes the saved Home along, and only its own', () async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    PlexApiCache.initialize(db);
+    addTearDown(db.close);
+    DiscoverSnapshot home(String id) => DiscoverSnapshot(onDeck: [movie(id)], hubs: const [], latestMovies: const []);
+    await DiscoverSnapshotStore('child').save(home('m1'));
+    await DiscoverSnapshotStore('parent').save(home('m2'));
+
+    await clearProfileScopedStores(storage, 'child');
+
+    expect(await DiscoverSnapshotStore('child').load(), isNull);
+    expect((await DiscoverSnapshotStore('parent').load())!.onDeck.single.id, 'm2');
+  });
+
+  test('signing out clears the saved Home of every profile, and which one was active', () async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    PlexApiCache.initialize(db);
+    addTearDown(db.close);
+    DiscoverSnapshot home(String id) => DiscoverSnapshot(onDeck: [movie(id)], hubs: const [], latestMovies: const []);
+    await DiscoverSnapshotStore('child').save(home('m1'));
+    await DiscoverSnapshotStore('parent').save(home('m2'));
+    await storage.setActiveProfileId('child');
+
+    await AccountUiActions.clearEverything(
+      navigator: _Navigator(),
+      userProfileProvider: _UserProfile(),
+      multiServerProvider: _Servers(),
+      hiddenLibrariesProvider: _HiddenLibraries(),
+      playbackStateProvider: _PlaybackState(),
+      connectionRegistry: _Connections(),
+      profileRegistry: _Profiles(),
+      profileConnReg: _ProfileConnections(),
+      plexHome: _PlexHome(),
+      companionRemote: _CompanionRemote(),
+    );
+
+    expect(await DiscoverSnapshotStore('child').load(), isNull);
+    expect(await DiscoverSnapshotStore('parent').load(), isNull);
+    expect(storage.getActiveProfileId(), isNull);
+  });
+
   test('the sync policy keeps both lists on the device and out of exports', () {
     for (final key in const ['search_history', 'search_recent_items']) {
       expect(PreferenceSyncPolicyRegistry.isProfileScoped(key), isTrue, reason: key);
@@ -122,3 +180,41 @@ void main() {
     }
   });
 }
+
+/// The rest of the app around signing out: does nothing.
+mixin _Idle {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => Future<void>.value();
+}
+
+class _Navigator with _Idle implements NavigatorState {
+  @override
+  bool get mounted => false;
+
+  @override
+  String toString({DiagnosticLevel minLevel = DiagnosticLevel.info}) => '_Navigator';
+}
+
+class _Servers with _Idle implements MultiServerProvider {
+  @override
+  MultiServerManager get serverManager => MultiServerManager();
+}
+
+class _Connections with _Idle implements ConnectionRegistry {
+  @override
+  Future<List<PleyaServerConnection>> listPleyaServers() async => const [];
+}
+
+class _UserProfile with _Idle implements UserProfileProvider {}
+
+class _HiddenLibraries with _Idle implements HiddenLibrariesProvider {}
+
+class _PlaybackState with _Idle implements PlaybackStateProvider {}
+
+class _Profiles with _Idle implements ProfileRegistry {}
+
+class _ProfileConnections with _Idle implements ProfileConnectionRegistry {}
+
+class _PlexHome with _Idle implements PlexHomeService {}
+
+class _CompanionRemote with _Idle implements CompanionRemoteProvider {}

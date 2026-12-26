@@ -110,6 +110,7 @@ class JellyfinClient
         ServerAuthorityGuard
     implements
         MediaServerClient,
+        LibraryScopedClient,
         FreshMediaItemClient,
         CopyStateClient,
         SeasonEpisodePagingClient,

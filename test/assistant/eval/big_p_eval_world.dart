@@ -71,6 +71,7 @@ AssistantPersonalServices evalPersonalFor(EvalProfile p) {
       'genre': {p.tasteGenre: 1.0},
     }, eventCount: 3),
     picks: (_) async => [MediaHub(id: 'rows', title: 'Voor ${p.name}', type: 'mixed', items: picks)],
+    libraryFilter: nothingHidden,
   );
 }
 

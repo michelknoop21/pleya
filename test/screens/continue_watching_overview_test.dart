@@ -482,7 +482,7 @@ void main() {
           await select();
         }
 
-        // Films hervatten: Oppenheimer plays at its saved position (DEC-XXX).
+        // Films hervatten: Oppenheimer plays at its saved position (DEC-232).
         await focusCard(1);
         await select();
         expect(opened, isEmpty, reason: 'the player, not a page');

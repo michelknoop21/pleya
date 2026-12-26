@@ -44,6 +44,7 @@ Future<_ServerPlays> _tautulliPlays(ServerId id, TautulliClient tautulli, int da
             account: e.userId != null ? AssistantAccountKey(AssistantAccountProvider.plexTv, '${e.userId}') : null,
             year: null,
             ids: null,
+            itemId: e.ratingKey?.toString(),
           ),
     ],
     hours: true,
@@ -76,6 +77,7 @@ Future<_ServerPlays?> _plexPlays(ServerId id, PlexClient plex, String token, int
           account: AssistantAccountKey(AssistantAccountProvider.plexServer, '${p.accountId}', serverId: id.value),
           year: null,
           ids: null,
+          itemId: null,
         ),
     ],
     hours: false,
@@ -119,6 +121,7 @@ Future<_ServerPlays> _jellyfinPlays(ServerId id, JellyfinClient client, int days
         ),
         year: item.year,
         ids: item.ids,
+        itemId: null,
       ));
     }
   }
@@ -162,6 +165,7 @@ Future<_ServerPlays?> _pleyaPlays(ServerId id, PleyaServerClient ps, int days) a
             account: AssistantAccountKey(AssistantAccountProvider.pleyaServer, w.userId, serverId: id.value),
             year: null,
             ids: null,
+            itemId: null,
           ),
     ],
     hours: false,
