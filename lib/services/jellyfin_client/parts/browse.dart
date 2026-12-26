@@ -30,6 +30,11 @@ List<Map<String, dynamic>> _itemsArray(Object? data) {
   return const [];
 }
 
+/// Whether [data] holds a list, an empty one included. [_itemsArray] also makes
+/// an empty list of a page or JSON that is not from the server, and that must
+/// not replace a stored one.
+bool _isItemsAnswer(Object? data) => data is List || (data is Map<String, dynamic> && data['Items'] is List);
+
 /// Folder-tree field set for FILESYSTEM FOLDER children, which render only
 /// their name. Queried with `EnableUserData=false`: user data on a folder dto
 /// makes the server compute a recursive unplayed count per folder, by far the
@@ -724,16 +729,17 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
       final data = response.data;
       // For a fresh read a page without the item, a proxy's sign-in say, is no
       // answer: null would read as "no position".
-      if (!allowCacheFallback && (data is! Map<String, dynamic> || _mapItem(data) == null)) {
-        throw StateError('No item in the answer about $id');
+      final item = data is Map<String, dynamic> ? _mapItem(data) : null;
+      if (item == null) {
+        if (!allowCacheFallback) throw StateError('No item in the answer about $id');
+        return null;
       }
-      if (data is! Map<String, dynamic>) return null;
       try {
-        await cache.put(ServerId(cacheServerId), endpoint, data);
+        await cache.put(ServerId(cacheServerId), endpoint, data as Map<String, dynamic>);
       } catch (e, st) {
         appLogger.w('JellyfinClient.fetchItem cache write failed', error: e, stackTrace: st);
       }
-      return _mapItem(data);
+      return item;
     } on MediaServerHttpException catch (e) {
       if (e.statusCode == 404) return null;
       rethrow;
@@ -804,6 +810,7 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
     // collection → items, etc. Page it so large seasons/folders don't truncate
     // at Jellyfin's per-request limit.
     final allRaw = <Map<String, dynamic>>[];
+    var answered = true;
     var startIndex = 0;
     int? totalRecordCount;
     while (totalRecordCount == null || startIndex < totalRecordCount) {
@@ -821,6 +828,7 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
       );
       throwIfHttpError(response);
       final data = response.data;
+      answered = answered && _isItemsAnswer(data);
       final page = _itemsArray(data);
       allRaw.addAll(page);
       if (data is Map<String, dynamic>) {
@@ -834,7 +842,9 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
       }
     }
     try {
-      await cache.put(ServerId(cacheServerId), childrenKey, {'Items': allRaw, 'TotalRecordCount': allRaw.length});
+      if (answered) {
+        await cache.put(ServerId(cacheServerId), childrenKey, {'Items': allRaw, 'TotalRecordCount': allRaw.length});
+      }
     } catch (e, st) {
       appLogger.w('JellyfinClient.fetchChildren cache write failed', error: e, stackTrace: st);
     }
@@ -989,13 +999,14 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
   /// Page through `/Items?ParentId=...&Recursive=false` with the given type
   /// filter. [onRawPage] receives the accumulated rows after each intermediate
   /// page (never for single-page listings or the final page).
-  Future<List<Map<String, dynamic>>> _pageFolderQuery(
+  Future<({List<Map<String, dynamic>> rows, bool answered})> _pageFolderQuery(
     String parentId,
     Map<String, String> typeParams,
     String fields, {
     void Function(List<Map<String, dynamic>> rowsSoFar)? onRawPage,
   }) async {
     final out = <Map<String, dynamic>>[];
+    var answered = true;
     var startIndex = 0;
     int? totalRecordCount;
     while (totalRecordCount == null || startIndex < totalRecordCount) {
@@ -1017,6 +1028,7 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
       );
       throwIfHttpError(response);
       final data = response.data;
+      answered = answered && _isItemsAnswer(data);
       final page = _itemsArray(data);
       out.addAll(page);
       if (data is Map<String, dynamic>) {
@@ -1029,7 +1041,7 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
         onRawPage(out);
       }
     }
-    return out;
+    return (rows: out, answered: answered);
   }
 
   Future<List<MediaItem>> _fetchFolderChildren(
@@ -1050,10 +1062,14 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
     // series need it for the unwatched badge. Folders-then-media matches the
     // folders-first ordering the final sort below produces.
     List<Map<String, dynamic>>? folderRows;
-    final foldersFuture = _pageFolderQuery(parentId, {
-      'IncludeItemTypes': 'Folder,CollectionFolder',
-      'EnableUserData': 'false',
-    }, _folderRowFields).then((rows) => folderRows = rows);
+    final foldersFuture =
+        _pageFolderQuery(parentId, {
+          'IncludeItemTypes': 'Folder,CollectionFolder',
+          'EnableUserData': 'false',
+        }, _folderRowFields).then((result) {
+          folderRows = result.rows;
+          return result;
+        });
 
     final mediaFuture = _pageFolderQuery(
       parentId,
@@ -1071,7 +1087,8 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
     );
 
     final results = await Future.wait([foldersFuture, mediaFuture]);
-    final allRaw = <Map<String, dynamic>>[...results[0], ...results[1]];
+    final answered = results.every((result) => result.answered);
+    final allRaw = <Map<String, dynamic>>[for (final result in results) ...result.rows];
 
     allRaw.sort((a, b) {
       final folderRank = (_isJellyfinFolderDto(a) ? 0 : 1).compareTo(_isJellyfinFolderDto(b) ? 0 : 1);
@@ -1080,7 +1097,9 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
     });
 
     try {
-      await cache.put(ServerId(cacheServerId), cacheKey, {'Items': allRaw, 'TotalRecordCount': allRaw.length});
+      if (answered) {
+        await cache.put(ServerId(cacheServerId), cacheKey, {'Items': allRaw, 'TotalRecordCount': allRaw.length});
+      }
     } catch (e, st) {
       appLogger.w('JellyfinClient.fetchFolderChildren cache write failed', error: e, stackTrace: st);
     }
@@ -1417,8 +1436,8 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
   }
 
   /// Only series are asked for, so there is nothing to group. With `GroupItems`
-  /// on, Jellyfin 10.11 answers one series in all as soon as the first library
-  /// of the user holds TV; see [fetchNewestInLibrary]. Emby (4.10.3) is the
+  /// on, Jellyfin 10.11 answers one series in all when the library that comes
+  /// first by name holds TV; see [fetchNewestInLibrary]. Emby (4.10.3) is the
   /// other way around: it does not look at the type asked for, and gives
   /// episodes instead of series unless they are grouped.
   @override
@@ -1590,6 +1609,9 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
         // "new since the series was last watched" (continueWatchingFreshness).
         'Fields': '$_browseFields,DateCreated',
         'EnableResumable': 'false',
+        // To someone who has not watched one episode yet, Jellyfin 10.10 gives
+        // the first episode of every series. 10.11 and Emby never do.
+        'DisableFirstEpisode': 'true',
         'EnableTotalRecordCount': 'false',
         ...jellyfinImageQueryParameters,
       }, retry: _continueWatchingRetry);

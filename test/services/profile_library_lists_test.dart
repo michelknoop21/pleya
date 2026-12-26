@@ -423,6 +423,14 @@ void main() {
     String route(Uri u) => '${u.queryParameters['ParentId']} ${u.path.split('/').last}';
     expect({for (final u in asked) route(u)}, containsAll(['main Resume', 'tv Resume', 'tv NextUp', 'mixed NextUp']));
     expect(placing(asked), 5, reason: 'two for each library with series, one for films');
+    // Jellyfin 10.10 would add S01E01 of every untouched series in each library.
+    expect(
+      {
+        for (final u in asked)
+          if (u.path.endsWith('/NextUp')) u.queryParameters['DisableFirstEpisode'],
+      },
+      {'true'},
+    );
     expect(asked.length - plain, 6, reason: 'and the libraries');
     asked.clear();
     await found('film');

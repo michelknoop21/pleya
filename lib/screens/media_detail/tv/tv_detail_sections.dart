@@ -40,7 +40,7 @@ extension _MediaDetailTvSections on _MediaDetailScreenState {
   }
 
   bool _tvDetailHasPendingRows(MediaItem metadata) =>
-      !_tvDetailRelatedRequested ||
+      !_relatedHubsRequested ||
       _tvDetailPersonRoles(metadata).any((role) => !_tvDetailPersonMedia.containsKey(role.id));
 
   /// One step at a time, in page order: each result moves the end of the page,
@@ -55,44 +55,51 @@ extension _MediaDetailTvSections on _MediaDetailScreenState {
         _tvDetailDiscussionsRequested = true;
         unawaited(_loadTvDetailDiscussions(metadata));
       }
-      if (!_tvDetailRelatedRequested) {
-        _tvDetailRelatedRequested = true;
+      if (!_relatedHubsRequested) {
         await _loadRelatedHubs();
         return;
       }
       if (!_tvDetailHasPendingRows(metadata)) return;
-      final client = context.tryGetMediaClientForServer(serverIdOrNull(_metadata.serverId));
       for (final role in _tvDetailPersonRoles(metadata)) {
         final id = role.id!;
         if (_tvDetailPersonMedia.containsKey(id)) continue;
-        var items = const <MediaItem>[];
-        try {
-          final recommendations = context.read<RecommendationService?>();
-          final service = context.read<MultiServerProvider>().aggregationService;
-          if (client != null) {
-            final filter = await recommendations?.libraryFilter([client]);
-            items = [
-              for (final item
-                  in filter == null || hiddenKeysOf(client.serverId.toString(), filter.hiddenKeys).isEmpty
-                      ? (await client.fetchPersonMediaPage(id, start: 0, size: _tvDetailPersonRowSize)).items
-                      : (await fetchAdmittedPersonMedia(
-                          client,
-                          id,
-                          filter,
-                          placed: (items) => service.admittedTitles(client, items, filter),
-                        )).take(_tvDetailPersonRowSize + 1))
-                if (item.id != metadata.id)
-                  item.copyWith(serverId: _metadata.serverId, serverName: _metadata.serverName),
-            ].take(_tvDetailPersonRowSize).toList();
-          }
-        } catch (e) {
-          appLogger.d('Person media for the detail page failed', error: e);
-        }
-        setStateIfMounted(() => _tvDetailPersonMedia[id] = items);
+        final hidden = _hiddenHere;
+        final items = await _fetchTvDetailPersonMedia(id);
+        // Left out when the profile hid a library meanwhile: the rebuild asks
+        // for this row again.
+        setStateIfMounted(() {
+          if (identical(hidden, _hiddenHere)) _tvDetailPersonMedia[id] = items ?? const [];
+        });
         return;
       }
     } finally {
       _tvDetailSectionLoading = false;
+    }
+  }
+
+  /// The other titles of person [id] that this profile may see, or null when
+  /// they could not be fetched.
+  Future<List<MediaItem>?> _fetchTvDetailPersonMedia(String id) async {
+    final client = context.tryGetMediaClientForServer(serverIdOrNull(_metadata.serverId));
+    if (client == null) return const [];
+    try {
+      final service = context.read<MultiServerProvider>().aggregationService;
+      final filter = await context.read<RecommendationService?>()?.libraryFilter([client]);
+      return [
+        for (final item
+            in filter == null || hiddenKeysOf(client.serverId.toString(), filter.hiddenKeys).isEmpty
+                ? (await client.fetchPersonMediaPage(id, start: 0, size: _tvDetailPersonRowSize)).items
+                : (await fetchAdmittedPersonMedia(
+                    client,
+                    id,
+                    filter,
+                    placed: (items) => service.admittedTitles(client, items, filter),
+                  )).take(_tvDetailPersonRowSize + 1))
+          if (item.id != _metadata.id) item.copyWith(serverId: _metadata.serverId, serverName: _metadata.serverName),
+      ].take(_tvDetailPersonRowSize).toList();
+    } catch (e) {
+      appLogger.d('Person media for the detail page failed', error: e);
+      return null;
     }
   }
 

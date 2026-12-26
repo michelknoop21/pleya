@@ -84,4 +84,5 @@ is uploaded.
 Yes, under the GPL-3.0. It is a fork of [Plezy](https://github.com/edde746/plezy) by
 edde746. The full licence is [on this site](/LICENSE.txt), next to the
 [notices](/NOTICE.txt). The app lists the licences of mpv, FFmpeg and other parts it uses
-under **Settings > About > Open Source Licenses**.
+under **Settings > About > Open Source Licenses**. The fonts of this site have their own
+licences: the [Open Font License](/fonts/OFL.txt) and the [Apache License 2.0](/fonts/Apache-2.0.txt).

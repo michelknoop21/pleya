@@ -24,6 +24,16 @@ Outbound links and beta state live in `src/lib/config.ts`:
 bun run check
 ```
 
+## Fonts
+
+The fonts are part of the site (`src/lib/assets/fonts`). `SOURCES.json` there records the version,
+address and SHA-256 of every file. `bun run check:fonts`, which `check` and `build` run first, fails
+when a file does not match it or when the guide uses an icon that is not in the Material Symbols file.
+
+To add an icon, put its name in `icon_names` of the Material Symbols `stylesheet` address (in
+alphabetical order), open that address with Chrome on Windows as user agent, download the file it names,
+and update `address`, `sha256` and `retrieved`.
+
 ## Big P layers
 
 The animated Big P on `/big-p` is an SVG rig (`src/lib/bigp`) built from image layers in
