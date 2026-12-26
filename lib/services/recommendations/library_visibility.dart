@@ -244,11 +244,14 @@ Future<List<T>> askPerLibrary<T>(List<MediaLibrary> libraries, Future<T> Functio
 /// Every title of [personId] that [filter] admits, in the server's own order.
 ///
 /// Read to the end instead of page by page, so what is left out makes no gaps.
+/// [placed] finds the titles of a [LibraryLookupClient]; without it, those that
+/// could be in a hidden library stay out.
 Future<List<MediaItem>> fetchAdmittedPersonMedia(
   MediaServerClient client,
   String personId,
   ProfileLibraryFilter filter, {
   AbortController? abort,
+  Future<List<MediaItem>> Function(List<MediaItem> items)? placed,
 }) async {
   Future<List<MediaItem>> all(Future<LibraryPage<MediaItem>> Function(int start) fetchPage) async {
     final items = <MediaItem>[];
@@ -263,11 +266,12 @@ Future<List<MediaItem>> fetchAdmittedPersonMedia(
   const size = 200;
   final libraries = filter.librariesToAsk(client.serverId.toString());
   final items = await all((start) => client.fetchPersonMediaPage(personId, start: start, size: size, abort: abort));
+  if (client is LibraryLookupClient && placed != null) return placed(items);
   if (libraries == null || client is! LibraryScopedClient) return items.where(filter.admits).toList();
   if (libraries.length > kMostLibrariesAsked) {
     appLogger.w('Person media: asking $kMostLibrariesAsked of ${libraries.length} libraries on ${client.serverId}');
   }
-  final placed = {
+  final inLibraries = {
     for (final titles in await askPerLibrary(
       libraries.take(kMostLibrariesAsked).toList(),
       (library) => all(
@@ -276,5 +280,5 @@ Future<List<MediaItem>> fetchAdmittedPersonMedia(
     ))
       for (final item in titles) item.id: item,
   };
-  return [for (final item in items) placed[item.id] ?? item].where(filter.admits).toList();
+  return [for (final item in items) inLibraries[item.id] ?? item].where(filter.admits).toList();
 }

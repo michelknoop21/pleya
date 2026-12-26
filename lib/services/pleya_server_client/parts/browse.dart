@@ -322,6 +322,7 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
         serverName: serverName,
         useAppliedExternalIds: wireCapabilities.appliedExternalIdentity,
         identityKnown: identityCapabilitiesKnown,
+        personPages: wireCapabilities.personItems,
         parent: ancestors.parent,
         grandparent: ancestors.grandparent,
       );

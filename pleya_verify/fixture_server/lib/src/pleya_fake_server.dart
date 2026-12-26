@@ -81,6 +81,15 @@ class PleyaFakeServer {
   /// not opt in proves what the client does against one.
   bool filtersCapability = false;
 
+  /// Whether `/info` advertises `related_items` and `GET /items/{id}/related`
+  /// answers with [relatedIds], by title. Off is an older server: 404.
+  bool relatedItemsCapability = false;
+  final Map<String, List<String>> relatedIds = {};
+
+  /// Whether `/info` advertises `person_items` and `GET /people/{person}/items`
+  /// answers with the films and series whose `people` carry that number.
+  bool personItemsCapability = false;
+
   /// Whether `/info` advertises `playback_plan` and `POST /playback/plan`
   /// answers. [planVersionId] is the version the planner picks when the request
   /// names none, [planDeliveryMode] the mode it reports, and a non-null
@@ -424,6 +433,9 @@ class PleyaFakeServer {
     watchTreeEvents.clear();
     watchLeases.clear();
     filtersCapability = false;
+    relatedItemsCapability = false;
+    relatedIds.clear();
+    personItemsCapability = false;
     playbackPlanCapability = false;
     playbackQualityCapability = false;
     playbackAudioSelectionCapability = false;
@@ -1146,6 +1158,25 @@ class PleyaFakeServer {
       return _json(_page(children[parent] ?? const [], query));
     }
 
+    final relatedMatch = RegExp(r'^/items/([^/]+)/related$').firstMatch(path);
+    if (relatedMatch != null && relatedItemsCapability) {
+      final id = Uri.decodeComponent(relatedMatch.group(1)!);
+      if (!items.containsKey(id)) return _json(_error('library.not_found'), status: 404);
+      return _json({..._page(_sorted(relatedIds[id] ?? const [], 'title'), query), 'total_estimate': null});
+    }
+    final personMatch = RegExp(r'^/people/tmdb:([1-9][0-9]{0,8})/items$').firstMatch(Uri.decodeComponent(path));
+    if (personMatch != null && personItemsCapability) {
+      final number = int.parse(personMatch.group(1)!);
+      final ids = [
+        for (final MapEntry(key: id, value: item) in items.entries)
+          if (item['kind'] == 'movie' || item['kind'] == 'show')
+            if (item['people'] case final List<Object?> people
+                when people.any((p) => ((p! as Map)['external_ids'] as Map?)?['tmdb'] == number))
+              id,
+      ];
+      return _json({..._page(_sorted(ids, 'title'), query), 'total_estimate': null});
+    }
+
     final itemMatch = RegExp(r'^/items/([^/]+)$').firstMatch(path);
     if (itemMatch != null) {
       final item = items[Uri.decodeComponent(itemMatch.group(1)!)];
@@ -1333,6 +1364,8 @@ class PleyaFakeServer {
       if (scanScheduleCapability) 'scan_schedule': true,
       'stream_sessions': watchState,
       if (filtersCapability) 'filters': true,
+      if (relatedItemsCapability) 'related_items': true,
+      if (personItemsCapability) 'person_items': true,
       if (reportsExternalIds) 'external_id_lookup': true,
       if (playbackPlanCapability) 'playback_plan': true,
       if (playbackQualityCapability) 'playback_quality': true,

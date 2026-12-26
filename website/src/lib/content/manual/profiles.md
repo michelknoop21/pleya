@@ -5,7 +5,7 @@ order: 3
 group: Getting started
 icon: group
 summary: One history, one continue-watching row and one set of lists per person.
-updated: 2026-08-17
+updated: 2026-12-26
 ---
 
 # Profiles
@@ -18,18 +18,19 @@ series wipes it off everybody else's home screen.
 
 ## Picking a profile at launch
 
-With more than one profile, Pleya opens on **Who's watching?**, a grid of avatars. Tap
-yours and you continue where you were. A button at the bottom manages the list.
+**Who's watching?** is a grid of avatars. Tap yours and you continue where you were. A button
+at the bottom manages the list.
 
-Do not want that screen every time? Turn off **Ask for profile on app open** in
-[Settings](/docs/settings-reference). Pleya then opens with the profile you used last.
+Pleya normally opens with the profile you used last. With more than one profile you can have
+it ask every time: turn on **Ask for profile on app open** in
+[Settings](/docs/settings-reference), under **Appearance**.
 
 ## Two kinds of profile
 
 | Kind | Where it comes from |
 |---|---|
 | **Plex Home profile** | Created automatically for every Home user on your Plex account |
-| **Local profile** | You make it in Pleya: **New profile**, a name, and optionally a PIN |
+| **Local profile** | You make it in Pleya: **Add Pleya profile**, a name, and optionally a PIN |
 
 A Plex Home profile keeps its history on the Plex side, so it follows you to other Plex
 clients. A local profile lives in Pleya.
@@ -46,5 +47,5 @@ The profile overview shows the avatar, the name, an **Active** label on the curr
 a padlock where a PIN is set. Per profile you can manage it, **Remove** it, or **Sign out**
 of it when it is a Plex profile.
 
-On a phone the way in is [My Pleya](/docs/watchlist-and-my-pleya). On desktop and Apple TV
-it is in the navigation.
+On a phone or tablet the way in is [My Pleya](/docs/watchlist-and-my-pleya). On a computer it
+is the avatar at the top right of Home. On Apple TV it is the avatar in the bar at the top.
