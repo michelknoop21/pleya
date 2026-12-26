@@ -37,6 +37,19 @@ extension DownloadDatabaseOperations on AppDatabase {
     return (await _validDownloadOwnerRows(globalKey)).length;
   }
 
+  /// The profiles that keep [globalKey], without the ones that are gone.
+  Future<Set<String>> getDownloadOwners(String globalKey) async => {
+    for (final row in await _validDownloadOwnerRows(globalKey)) row.profileId,
+  };
+
+  /// Whether [connectionId] is a sign-in of [profileId].
+  Future<bool> profileHasConnection(String profileId, String connectionId) async {
+    final rows = await (select(
+      profileConnections,
+    )..where((t) => t.profileId.equals(profileId) & t.connectionId.equals(connectionId))).get();
+    return rows.isNotEmpty;
+  }
+
   Future<bool> hasDownloadOwner(String globalKey, {String? excludingProfileId}) async {
     final rows = await _validDownloadOwnerRows(globalKey, excludingProfileId: excludingProfileId);
     return rows.isNotEmpty;

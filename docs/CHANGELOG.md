@@ -31,6 +31,24 @@ Roadmap A-12, vervolg op PR #866.
 - Unified impact: Plex, Jellyfin en Emby. Pleya Server gaf bij het zoeken al een fout in plaats van een leeg antwoord.
   Lokale bronnen kennen deze vraag niet. Geen protocol- of serverwijziging. Geen toestelbewijs.
 
+## [2026-12-26] Wisselen van profiel en een Pleya Server toevoegen: vier restpunten
+
+Roadmap A-02, het restje na stap 5.
+
+- **Home na een trage wissel:** duurde het verbinden langer dan vijftien seconden, dan bleven Home en Bibliotheken leeg
+  tot een server zich weer meldde. Nu laden ze zodra het verbinden klaar is.
+- **Downloads na een wissel:** de wachtrij begon te vroeg, sloeg alles over en bleef dan stil. Nu begint ze als de
+  servers van het nieuwe profiel er zijn. Tijdens de wissel loopt er nog steeds niets op een server van het vorige.
+- **Wachtende downloads per profiel:** na een wissel of herstart beginnen alleen downloads van het actieve profiel. De
+  rest blijft wachten en gaat verder als dat profiel weer actief is; een download van twee profielen loopt bij beide.
+- **Adres met een typefout:** een adres dat niet kan (letters in de poort, geen servernaam, poort te hoog) vraagt weer om
+  het adres, in plaats van "Er ging iets mis" of een inlogformulier.
+- **Eigenaar gemaakt, opslaan mislukt:** nog eens op de knop drukken logt in met dezelfde gegevens, in plaats van
+  "Conflict".
+- Twee regels die niemand bewaakte hebben nu een test. Geen nieuwe teksten.
+- Unified impact: geen op de catalogus. De wachtrij en Home gelden voor alle servers, de laatste twee alleen voor Pleya
+  Server.
+
 ## [2026-12-26] Verder kijken op Jellyfin 10.10 zonder niet-begonnen series
 
 Roadmap A-26, PR #861.
