@@ -72,6 +72,7 @@ CASES = [
      dict(flutter="true", server="true", web="true", apple="false", portable="true")),
     ("protocolspecificatie (proza)", ["docs/pleya-protocol-v1.md"],
      dict(flutter="true", server="true", web="false", apple="false", portable="false")),
+    ("ophalen van images", ["scripts/docker_pull.sh"], dict(server="true", web="false")),
     ("antwoordvalidator", ["scripts/check_server_responses.py"],
      dict(flutter="true", server="true", web="false", apple="true", portable="true")),
     # Het apple-filter in pleya-verify.yml is niet door deze scoping aangepast
