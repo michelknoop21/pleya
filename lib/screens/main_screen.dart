@@ -945,7 +945,8 @@ class _MainScreenState extends State<MainScreen>
     }
   }
 
-  /// Starts the waiting downloads when a server has come online and stayed so: a queue started for the first server skips what is on another.
+  /// Starts the waiting downloads when a server has come online and stayed so:
+  /// a queue started for the first server skips what is on another.
   ///
   /// During a profile switch the previous profile's servers are still online
   /// but hidden, and nothing on them may run.
@@ -967,12 +968,11 @@ class _MainScreenState extends State<MainScreen>
     late final Timer start;
     start = Timer(_downloadServerSettle, () {
       if (!mounted) return;
-      final stayed = _downloadServers.entries.firstWhere((entry) => identical(entry.value, start)).key;
+      // Hiding a server is not a change of its status, so it is looked at here.
+      _downloadServers.removeWhere((id, other) => identical(other, start) && !manager.isServerVisible(ServerId(id)));
+      final stayed = _downloadServers.keys.where((id) => identical(_downloadServers[id], start)).firstOrNull;
       final client = manager.onlineClients[stayed];
-      if (client == null || !manager.isServerVisible(ServerId(stayed))) {
-        _downloadServers.remove(stayed);
-        return;
-      }
+      if (client == null) return;
       final downloads = context.read<DownloadProvider>();
       unawaited(
         downloads.ensureInitialized().then((_) {

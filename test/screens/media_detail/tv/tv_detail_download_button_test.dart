@@ -115,13 +115,17 @@ void main() {
     TvDetectionService.debugSetAppleTVOverride(null);
   });
 
-  Future<void> pumpDetail(WidgetTester tester, _Downloads downloads) async {
+  Future<void> pumpDetail(WidgetTester tester, _Downloads downloads, {Set<String>? profileServers}) async {
     tester.view.physicalSize = _panel;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await SettingsService.getInstance();
     final manager = MultiServerManager()..debugRegisterClientForTesting(_Client());
     final provider = MultiServerProvider(manager, DataAggregationService(manager));
+    provider
+      ..setExpectedVisibleServerIds(profileServers)
+      // None answers.
+      ..setVisibleServerIds(profileServers == null ? null : const {});
     addTearDown(provider.dispose);
 
     await tester.pumpWidget(
@@ -192,6 +196,23 @@ void main() {
       await pumpDetail(tester, _Downloads(progress: state(status)));
 
       expect(find.byIcon(icon), findsOneWidget);
+    });
+  }
+
+  for (final (what, servers, waiting) in [
+    ('no profile bound yet', null, true),
+    ('a server that does not answer', {'server_1'}, true),
+    ('a server the profile no longer has', <String>{'other'}, false),
+  ]) {
+    testWidgets('a waiting download says what for: $what', (tester) async {
+      final downloads = _Downloads(progress: state(DownloadStatus.paused).copyWith(autoPaused: true));
+      await pumpDetail(tester, downloads, profileServers: servers);
+
+      expect(find.bySemanticsLabel(t.downloads.waitingForNetwork), waiting ? findsOneWidget : findsNothing);
+      expect(
+        find.bySemanticsLabel(t.downloads.syncRuleNotAvailableForProfile),
+        waiting ? findsNothing : findsOneWidget,
+      );
     });
   }
 

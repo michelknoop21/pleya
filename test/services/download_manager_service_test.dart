@@ -22,6 +22,7 @@ import 'package:pleya/media/media_server_client.dart';
 import 'package:pleya/models/download_models.dart';
 import 'package:pleya/profiles/profile.dart';
 import 'package:pleya/profiles/profile_registry.dart';
+import 'package:pleya/services/offline_mode_source.dart';
 import 'package:pleya/services/download_artwork_helpers.dart';
 import 'package:pleya/services/download_artwork_service.dart';
 import 'package:pleya/services/download_manager_service.dart';
@@ -1011,6 +1012,106 @@ void main() {
       expect(asked, contains('jf/parent:two'));
     });
 
+    group('the wait for a server that went away', () {
+      late _HeldTimers timers;
+
+      setUp(() => timers = _HeldTimers());
+
+      Future<void> pass(Duration time) async {
+        timers.elapse(time);
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+      }
+
+      test('ends in a new start, also of what else waits for that server', () async {
+        await queue('one', owners: ['parent'], priority: 1);
+        await queue('two', owners: ['parent']);
+        refusal = (_) => const SocketException('gone');
+        await timers.run(resume);
+        expect(asked, ['jf/parent:one']);
+
+        refusal = (_) => StateError('no file');
+        await pass(const Duration(seconds: 29));
+        expect(asked, hasLength(1));
+        await pass(const Duration(seconds: 1));
+        expect(asked, ['jf/parent:one', 'jf/parent:one', 'jf/parent:two']);
+        expect(manager.debugQueueRetryPending, isFalse);
+      });
+
+      test('lasts as long as the device has no network, and that is not a failed try', () async {
+        final network = _Network();
+        manager.setOfflineSource(network);
+        await queue('one', owners: ['parent']);
+        refusal = (_) => const SocketException('gone');
+        await timers.run(() async {
+          final preparing = hold = Completer<void>();
+          await resume();
+          network.isOffline = true;
+          hold = null;
+          preparing.complete();
+          await Future<void>.delayed(const Duration(milliseconds: 150));
+        });
+        for (var i = 0; i < 10; i++) {
+          await pass(const Duration(minutes: 5));
+        }
+        expect(asked, hasLength(1), reason: 'without a network');
+        expect(await status('one'), DownloadStatus.queued.index);
+
+        // Nobody says that a server is back: none was ever reported away.
+        network.isOffline = false;
+        await pass(const Duration(seconds: 30));
+        expect(asked, hasLength(2), reason: 'with the network back');
+        for (var i = 0; i < 10; i++) {
+          await pass(const Duration(minutes: 5));
+        }
+        expect(asked, hasLength(7), reason: 'the first try does not count');
+        expect(await status('one'), DownloadStatus.failed.index);
+      });
+
+      for (final (what, press) in [
+        ('Resume', () => manager.resumeDownload('jf:pressed', client('jf', 'jf/parent'))),
+        ('Try again', () => manager.retryDownload('jf:pressed', client('jf', 'jf/parent'))),
+      ]) {
+        test('is over after $what', () async {
+          await queue('one', owners: ['parent'], priority: 1);
+          await park('pressed');
+          await db.setAutoPaused('jf:pressed', false);
+          refusal = (_) => const SocketException('gone');
+          await timers.run(resume);
+          expect(asked, ['jf/parent:one']);
+          refusal = (_) => StateError('no file');
+          await press();
+          await Future<void>.delayed(const Duration(milliseconds: 150));
+          expect(asked, contains('jf/parent:pressed'));
+        });
+
+        test('three failures do not keep $what from trying', () async {
+          for (var i = 0; i < 3; i++) {
+            await queue('film-$i', owners: ['parent']);
+          }
+          await park('pressed');
+          await db.setAutoPaused('jf:pressed', false);
+          await resume();
+          expect(asked, hasLength(3));
+          await press();
+          await Future<void>.delayed(const Duration(milliseconds: 150));
+          expect(asked, contains('jf/parent:pressed'));
+        });
+      }
+
+      test('starts anew for a download that failed and is tried again', () async {
+        await queue('one', owners: ['parent']);
+        refusal = (_) => const SocketException('gone');
+        for (var i = 0; i < 6; i++) {
+          await timers.run(resume);
+        }
+        expect(await status('one'), DownloadStatus.failed.index);
+        await timers.run(() => manager.retryDownload('jf:one', client('jf', 'jf/parent')));
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+        expect(asked, hasLength(7));
+        expect(await status('one'), DownloadStatus.queued.index);
+      });
+    });
+
     test('nothing is asked of a server that is known to be away', () async {
       signedIn['other'] = 'other/parent';
       offline.add('jf');
@@ -1132,6 +1233,54 @@ void main() {
 }
 
 /// Notes who is asked for a file, and never has one.
+class _Network extends ChangeNotifier implements OfflineModeSource {
+  @override
+  bool isOffline = false;
+}
+
+/// Holds the timers that wait ten seconds or more until [elapse] says that time
+/// has passed. Everything shorter, and the database, runs as usual.
+class _HeldTimers {
+  Duration _now = Duration.zero;
+  final List<_HeldTimer> _held = [];
+
+  Future<void> run(Future<void> Function() body) => runZoned(
+    body,
+    zoneSpecification: ZoneSpecification(
+      createTimer: (self, parent, zone, duration, callback) {
+        if (duration < const Duration(seconds: 10)) return parent.createTimer(zone, duration, callback);
+        final timer = _HeldTimer(_now + duration, callback);
+        _held.add(timer);
+        return timer;
+      },
+    ),
+  );
+
+  void elapse(Duration time) {
+    _now += time;
+    for (final timer in _held.where((timer) => timer.isActive && timer.due <= _now).toList()) {
+      timer.isActive = false;
+      timer.callback();
+    }
+  }
+}
+
+class _HeldTimer implements Timer {
+  _HeldTimer(this.due, this.callback);
+
+  final Duration due;
+  final void Function() callback;
+
+  @override
+  bool isActive = true;
+
+  @override
+  int get tick => isActive ? 0 : 1;
+
+  @override
+  void cancel() => isActive = false;
+}
+
 class _AskedClient extends _ScopedJellyfinClient {
   _AskedClient({required super.serverId, required super.scopedServerId, required this.onResolve, required this.health});
 

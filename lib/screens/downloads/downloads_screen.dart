@@ -216,6 +216,10 @@ class DownloadsScreenState extends State<DownloadsScreen>
                           return DownloadTreeView(
                             downloads: downloadProvider.downloads,
                             metadata: downloadProvider.metadata,
+                            isUnavailable: (globalKey) {
+                              final serverId = parseGlobalKey(globalKey)?.serverId;
+                              return serverId != null && serverProvider.isServerUnavailableToProfile(serverId);
+                            },
                             onPause: downloadProvider.pauseDownload,
                             onResume: (globalKey) {
                               final client = getClient(globalKey);

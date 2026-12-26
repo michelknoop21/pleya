@@ -1591,28 +1591,32 @@ class DownloadManagerService {
 
   /// Leaves a download in the queue when preparing it failed because its server
   /// went away, which says nothing about the download. After
-  /// [_maxServerLosses] times in a row it does.
+  /// [_maxServerLosses] times in a row it does, not counting those on a device
+  /// without a network.
   Future<bool> _keepForLostServer(String globalKey, MediaServerClient client, Object error) async {
     final serverId = parseGlobalKey(globalKey)?.serverId;
     if (serverId == null || !await _lostServer(globalKey, client, error)) return false;
-    final losses = (_serverLosses[globalKey] ?? 0) + 1;
+    final losses = (_serverLosses[globalKey] ?? 0) + (_isOffline ? 0 : 1);
     if (losses > _maxServerLosses) return false;
     _serverLosses[globalKey] = losses;
     appLogger.w('Download $globalKey waits for its server ($losses/$_maxServerLosses)', error: error);
     _awayServers.add(serverId);
     _pendingDownloadContext.remove(globalKey);
     await _transitionStatus(globalKey, DownloadStatus.queued);
-    // The server may never have been noticed as away, and then nobody says it
-    // is back.
-    if (!_disposed) {
-      _queueRetryTimer ??= Timer(autoRetryDelayFor(losses - 1), () {
-        _queueRetryTimer = null;
-        if (_disposed || _isOffline) return;
-        _awayServers.clear();
-        unawaited(_processQueue(client));
-      });
-    }
+    _retryQueueAfter(autoRetryDelayFor(losses - 1), client);
     return true;
+  }
+
+  /// The server may never have been noticed as away, and then nobody says it is
+  /// back. Waits on while the device has no network.
+  void _retryQueueAfter(Duration delay, MediaServerClient client) {
+    if (_disposed) return;
+    _queueRetryTimer ??= Timer(delay, () {
+      _queueRetryTimer = null;
+      if (_isOffline) return _retryQueueAfter(autoRetryDelayFor(0), client);
+      _awayServers.clear();
+      unawaited(_processQueue(client));
+    });
   }
 
   Future<bool> _lostServer(String globalKey, MediaServerClient client, Object error) async {
