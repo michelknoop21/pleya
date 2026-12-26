@@ -321,12 +321,13 @@ void main() {
     );
     final resume = await step('fetchContinueWatching', client.fetchContinueWatching);
     check('movie is resumable', resume?.any((i) => i.id == movie.id) ?? false);
-    // Only what was started has a date. With no series watched at all, Jellyfin
-    // also lists the first episode of every series; that is said, not judged.
+    // Only what was started has a date.
     final started = resume?.where((i) => (i.viewOffsetMs ?? 0) > 0).toList();
     check('resume row has its date', started?.every((i) => i.lastViewedAt != null) ?? false);
-    final untouched = [...?resume?.where((i) => i.lastViewedAt == null).map((i) => i.title)];
-    if (untouched.isNotEmpty) stdout.writeln('NOTE Continue Watching holds titles nobody started: $untouched');
+    if (seeded) {
+      // No episode is watched at this point, so no series may be here.
+      checkTitles('Continue Watching holds only what was started', resume, ['Bunny Bos']);
+    }
     final resumed = await step('fetchItem after progress', () => client.fetchItem(movie.id));
     check('resume offset stored (${resumed?.viewOffsetMs})', (resumed?.viewOffsetMs ?? 0) > 110000);
     check('Continue Watching removal only on Emby', client.capabilities.continueWatchingRemoval == expectEmby);

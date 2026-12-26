@@ -836,6 +836,11 @@ abstract interface class HouseholdActivityClient implements MediaServerClient {
 /// implementations — both clients use `implements MediaServerClient` so a
 /// shared base class isn't an option, but a `mixin on MediaServerClient` is.
 mixin MediaServerCacheMixin implements MediaServerClient {
+  /// Whether [body] has the shape of what this backend stores through these
+  /// helpers. JSON of something in between, a proxy that wants a sign-in say,
+  /// has not: it would replace what was stored, also for a download.
+  bool isOwnAnswer(Map<String, dynamic> body) => true;
+
   /// Fetch with cache fallback: offline → cached only; online → try network,
   /// cache the result, fall back to cached on any error.
   ///
@@ -910,7 +915,11 @@ mixin MediaServerCacheMixin implements MediaServerClient {
 
   Future<void> _putCacheResponse(String cacheKey, dynamic data) async {
     if (data is Map<String, dynamic>) {
-      await cache.put(ServerId(cacheServerId), cacheKey, data);
+      if (isOwnAnswer(data)) {
+        await cache.put(ServerId(cacheServerId), cacheKey, data);
+      } else {
+        appLogger.w('Not an answer of the server for $cacheKey, not cached');
+      }
     } else if (data != null) {
       appLogger.w('Unexpected response type for $cacheKey: ${data.runtimeType}');
     }

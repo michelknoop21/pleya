@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '$lib/assets/fonts/fonts.css';
 	import './layout.css';
 	import favicon from '$lib/assets/favicon.png';
 

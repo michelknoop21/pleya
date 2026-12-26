@@ -16,6 +16,8 @@ import 'package:pleya/services/pleya_share/pleya_share_pairing.dart';
 import 'package:pleya/services/pleya_share/pleya_share_protocol.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../test_helpers/local_network_only.dart';
+
 /// Boots the real in-app Pleya Share host on an ephemeral port and drives the
 /// full guest flow with a raw HttpClient: pair with the 6-digit code, fetch the
 /// library, Range-stream a real file (206 + 416), and round-trip guest watch
@@ -34,7 +36,7 @@ void main() {
     // flutter_test installs a mock HttpClient that rejects real requests;
     // disable it so this integration test can talk to the in-process host.
     savedOverrides = HttpOverrides.current;
-    HttpOverrides.global = null;
+    HttpOverrides.global = LocalNetworkOnly();
     http = HttpClient();
     SharedPreferences.setMockInitialValues({});
     db = AppDatabase.forTesting(NativeDatabase.memory());
