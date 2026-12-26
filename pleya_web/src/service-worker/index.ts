@@ -24,15 +24,17 @@ import { webOffline } from '#lib/i18n/webOffline.js';
 import { webOfflineNl } from '#lib/i18n/webOffline.nl.js';
 import {
   OFFLINE_CSP,
-  cacheName,
   decide,
   offlineHtml,
   offlineLocale,
-  shellAssets,
-  staleCaches
+  shellAssets
 } from '#lib/pwa/shellPolicy.js';
-
-const CACHE = cacheName(version);
+import {
+  handleActivate,
+  handleInstall,
+  serveAsset,
+  serveNavigation
+} from '#lib/pwa/shellWorker.js';
 
 // De build somt zijn bestanden op ten opzichte van het basispad, en de worker
 // staat in de wortel daarvan; zijn eigen map is dus dat basispad.
@@ -41,26 +43,16 @@ const BASE = new URL('.', self.location.href).pathname;
 const SHELL = shellAssets([...immutable, ...assets].map((asset) => `${BASE}${asset.path}`));
 const SHELL_SET: ReadonlySet<string> = new Set(SHELL);
 
+// Alles of niets: mislukt er een bestand, dan mislukt de installatie en blijft
+// de vorige worker aan het werk (zie `installShell`).
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    (async () => {
-      const cache = await caches.open(CACHE);
-      // `reload`: de HTTP-cache van de browser mag hier niet tussen zitten,
-      // anders bewaart een nieuwe build een oud lettertype of merkbeeld.
-      await cache.addAll(SHELL.map((path) => new Request(path, { cache: 'reload' })));
-      await self.skipWaiting();
-    })()
+    handleInstall(version, SHELL, caches, (request) => fetch(request), () => self.skipWaiting())
   );
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    (async () => {
-      const keys = await caches.keys();
-      await Promise.all(staleCaches(keys, version).map((key) => caches.delete(key)));
-      await self.clients.claim();
-    })()
-  );
+  event.waitUntil(handleActivate(version, caches, () => self.clients.claim()));
 });
 
 function offlineResponse(): Response {
@@ -106,17 +98,9 @@ self.addEventListener('fetch', (event) => {
   if (decision === 'ignore') return;
 
   if (decision === 'navigate') {
-    event.respondWith(fetch(request).catch(() => offlineResponse()));
+    event.respondWith(serveNavigation(request, (r) => fetch(r), offlineResponse));
     return;
   }
 
-  event.respondWith(
-    (async () => {
-      const cache = await caches.open(CACHE);
-      const cached = await cache.match(new URL(request.url).pathname);
-      // Niet in de cache (de browser mag hem legen): gewoon het netwerk, en
-      // niets bijschrijven. De schil wordt alleen bij het installeren gevuld.
-      return cached ?? fetch(request);
-    })()
-  );
+  event.respondWith(serveAsset(version, request, caches, (r) => fetch(r)));
 });

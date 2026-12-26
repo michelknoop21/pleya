@@ -1,6 +1,17 @@
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+
 import { expect, test, type Page, type Response } from '@playwright/test';
 
-import { expectShell, label, signIn } from './helpers';
+import {
+  expectShell,
+  label,
+  PASSWORD,
+  SETUP_CODE,
+  setupRequired,
+  signIn as signInExisting,
+  USERNAME
+} from './helpers';
 
 /**
  * De installeerbare web-app (DEC-XXX), gemeten op de draaiende binary: het
@@ -11,6 +22,29 @@ import { expectShell, label, signIn } from './helpers';
  * staan; daarom hoeft afmelden daar niets te wissen, en de laatste test leest
  * de opslag na een sessie terug om dat te bewijzen.
  */
+
+/**
+ * Inloggen, ook als deze spec als eerste en enige tegen een verse server
+ * draait. Een nieuwe eigenaar blijft na het inwisselen van de setupcode in de
+ * installatiehulp op /setup staan; de app zelf is er dan al, dus de test gaat
+ * daarna naar de wortel.
+ */
+async function signIn(page: Page): Promise<void> {
+  await page.goto('/');
+  if (!(await setupRequired(page))) {
+    await signInExisting(page);
+    return;
+  }
+  await page.waitForURL('**/setup');
+  await page.getByLabel(label('en', 'setup.code')).fill(SETUP_CODE);
+  await page.getByLabel(label('en', 'setup.username')).fill(USERNAME);
+  await page.getByLabel(label('en', 'setup.password'), { exact: true }).fill(PASSWORD);
+  await page.getByRole('button', { name: label('en', 'setup.submit') }).click();
+  await expect(page.getByLabel(label('en', 'setup.code'))).toHaveCount(0, { timeout: 20_000 });
+  await expect.poll(() => setupRequired(page)).toBe(false);
+  await page.goto('/');
+  await expectShell(page);
+}
 
 /** Wat in de schil mag staan. Alles daarbuiten is een fout. */
 const SHELL_PATH = /^\/(_app\/immutable\/|fonts\/|brand\/|providers\/|offline\.css$)/;
@@ -148,7 +182,7 @@ test.describe('installeerbare web-app', () => {
     expect(script.headers()['service-worker-allowed']).toBeUndefined();
   });
 
-  test('een tweede laadbeurt haalt de schil uit de cache en de API van het netwerk', async ({
+  test('schilbestanden lopen via de worker en de API niet', async ({
     page
   }) => {
     await signIn(page);
@@ -294,3 +328,163 @@ for (const [locale, tag] of [
     });
   });
 }
+
+/**
+ * Een doorgeefluik voor de server onder test, op een eigen poort en dus een
+ * eigen origin met een eigen worker. Het doet drie dingen die de echte server
+ * niet kan en die nodig zijn om de worker te betrappen:
+ *
+ * - het telt wat er werkelijk bij de server aankomt. `fromServiceWorker()` is
+ *   ook waar voor een worker die de cache overslaat en zelf het netwerk vraagt;
+ *   alleen de teller ziet het verschil;
+ * - het zet `no-store` op elk antwoord, zodat de HTTP-cache van de browser een
+ *   uitblijvend verzoek niet kan verklaren. Dan blijft alleen de Cache Storage
+ *   over;
+ * - het kan een fout geven voor een navigatie (de echte server geeft voor elk
+ *   pad buiten het protocol de app met status 200), en het kan voor één
+ *   schilbestand de app teruggeven zoals de server doet voor een bestand dat er
+ *   niet is.
+ */
+interface Relay {
+  origin: string;
+  /** Paden die de server zag, in volgorde. */
+  seen: string[];
+  /** Dit schilpad krijgt index.html met status 200, of niets als het leeg is. */
+  htmlFor: string;
+  close(): Promise<void>;
+}
+
+const RELAY_STATUS = /^\/__status\/(\d{3})$/;
+
+async function startRelay(upstream: string): Promise<Relay> {
+  const relay: Relay = { origin: '', seen: [], htmlFor: '', close: async () => undefined };
+  const server: Server = createServer((request, response) => {
+    void (async () => {
+      const url = request.url ?? '/';
+      const path = new URL(url, upstream).pathname;
+      relay.seen.push(path);
+      const status = RELAY_STATUS.exec(path);
+      if (status) {
+        response.writeHead(Number(status[1]), {
+          'content-type': 'text/html; charset=utf-8',
+          'cache-control': 'no-store'
+        });
+        response.end(`<!doctype html><title>fout</title><h1>antwoord ${status[1]} van de server</h1>`);
+        return;
+      }
+      const target = path === relay.htmlFor ? '/' : url;
+      const headers = new Headers();
+      for (const [name, value] of Object.entries(request.headers)) {
+        if (typeof value === 'string' && name !== 'host' && name !== 'connection') {
+          headers.set(name, value);
+        }
+      }
+      const answer = await fetch(new URL(target, upstream), { headers, redirect: 'manual' });
+      const out: Record<string, string> = { 'cache-control': 'no-store' };
+      const type = answer.headers.get('content-type');
+      if (type) out['content-type'] = type;
+      response.writeHead(answer.status, out);
+      response.end(Buffer.from(await answer.arrayBuffer()));
+    })().catch(() => {
+      response.destroy();
+    });
+  });
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  relay.origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  relay.close = () =>
+    new Promise<void>((done) => {
+      server.closeAllConnections();
+      server.close(() => done());
+    });
+  return relay;
+}
+
+const isShellFile = (path: string) => SHELL_PATH.test(path);
+
+test.describe('de worker betrapt, via een doorgeefluik dat meetelt', () => {
+  let relay: Relay;
+
+  test.beforeEach(async ({ baseURL }) => {
+    relay = await startRelay(baseURL ?? '');
+  });
+  test.afterEach(async () => {
+    await relay.close();
+  });
+
+  test('een tweede laadbeurt vraagt de server om geen enkel schilbestand', async ({ page }) => {
+    await page.goto(`${relay.origin}/`);
+    await workerReady(page);
+    const installed = relay.seen.filter(isShellFile).length;
+    expect(installed, 'de installatie haalde de schil niet op').toBeGreaterThan(50);
+
+    relay.seen.length = 0;
+    const responses: Response[] = [];
+    page.on('response', (response) => responses.push(response));
+    await page.reload();
+    await page.waitForLoadState('networkidle');
+
+    // De pagina laadde schilbestanden...
+    const loaded = responses.filter((r) => isShellFile(pathOf(r)) && r.status() === 200);
+    expect(loaded.length, 'de pagina laadde geen schilbestanden').toBeGreaterThan(3);
+    expect(loaded.some((r) => pathOf(r).startsWith('/_app/immutable/'))).toBe(true);
+    // ...en de server zag er niet een van. Alles is `no-store`, dus dat kan
+    // alleen uit de Cache Storage komen.
+    expect(relay.seen.filter(isShellFile)).toEqual([]);
+    // De pagina zelf en de API kwamen wel bij de server aan.
+    expect(relay.seen).toContain('/');
+    expect(relay.seen.some((path) => path.startsWith('/pleya/v1/'))).toBe(true);
+  });
+
+  for (const status of [401, 500, 502]) {
+    test(`een navigatie met status ${status} komt ongewijzigd door`, async ({ page }) => {
+      await page.goto(`${relay.origin}/`);
+      await workerReady(page);
+
+      const response = await page.goto(`${relay.origin}/__status/${status}`);
+      expect(response?.fromServiceWorker(), 'de navigatie liep niet via de worker').toBe(true);
+      expect(response?.status()).toBe(status);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+        `antwoord ${status} van de server`
+      );
+      await expect(page.getByText(label('en', 'offline.title'))).toHaveCount(0);
+    });
+  }
+
+  test('een schilbestand dat als HTML terugkomt laat de installatie mislukken, zonder halve cache', async ({
+    page
+  }) => {
+    // Een bestand dat de pagina zelf niet laadt; de server geeft er de app voor
+    // terug met status 200, zoals voor elk pad dat geen bestand is.
+    relay.htmlFor = '/brand/pleya-app-maskable-512.png';
+    await page.goto(`${relay.origin}/`);
+    await expect
+      .poll(() => relay.seen.filter(isShellFile).length, { timeout: 20_000 })
+      .toBeGreaterThan(50);
+    await expect
+      .poll(
+        () =>
+          page.evaluate(async () => {
+            const registration = await navigator.serviceWorker.getRegistration();
+            return registration?.installing || registration?.waiting ? 'bezig' : 'klaar';
+          }),
+        { timeout: 20_000 }
+      )
+      .toBe('klaar');
+    const failed = await page.evaluate(async () => ({
+      caches: await caches.keys(),
+      active: (await navigator.serviceWorker.getRegistration())?.active?.state ?? 'geen',
+      controlled: navigator.serviceWorker.controller !== null
+    }));
+    expect(failed).toEqual({ caches: [], active: 'geen', controlled: false });
+
+    // De server is weer heel: de volgende laadbeurt installeert een volledige schil.
+    relay.htmlFor = '';
+    await page.reload();
+    await workerReady(page);
+    const entries = await readCacheStorage(page);
+    expect(entries.length).toBeGreaterThan(50);
+    expect(entries.map((entry) => entry.path)).toContain('/brand/pleya-app-maskable-512.png');
+    expect(entries.filter((entry) => entry.type.includes('text/html'))).toEqual([]);
+    expect(new Set(entries.map((entry) => entry.cache)).size).toBe(1);
+  });
+});
