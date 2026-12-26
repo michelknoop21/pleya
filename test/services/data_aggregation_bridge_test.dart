@@ -1008,8 +1008,12 @@ void main() {
 
     group('newest films and series with a library the profile hides (A-02)', () {
       /// A server that answers `Items/Latest` as Jellyfin does: newest first,
-      /// below `ParentId` when there is one, and with items grouped a TV
-      /// library asked for nothing but series answers just one.
+      /// below `ParentId` when there is one. With items grouped, a TV library
+      /// asked for nothing but series answers just one, and so does the whole
+      /// server when its first library holds TV (seen on 10.11.11).
+      ///
+      /// As Emby (4.10.3) it takes no notice of the types while grouping, and
+      /// without grouping it has no series to give, only their episodes.
       JellyfinClient jellyfin(
         Map<String, String> libraries, {
         Set<String> failing = const {},
@@ -1054,12 +1058,27 @@ void main() {
               final parent = query['ParentId'];
               if (failing.contains(parent)) return http.Response('busy', 500);
               final types = query['IncludeItemTypes']!.split(',');
-              final grouped = libraries[parent] == 'tvshows' && query['GroupItems'] != 'false';
+              if (emby) {
+                final grouped = query['GroupItems'] != 'false';
+                return _json(
+                  [
+                    for (final (library, type, json) in titles)
+                      if (parent == null || parent == library)
+                        if (grouped || (type == 'Movie' && !types.contains('Series')))
+                          json
+                        else if (types.contains('Series'))
+                          type == 'Series' ? {...json, 'Id': '${json['Id']}-e1', 'Type': 'Episode'} : json,
+                  ].take(int.parse(query['Limit']!)).toList(),
+                );
+              }
+              final first = libraries[parent ?? libraries.keys.first];
+              final grouped = first == 'tvshows' && query['IncludeItemTypes'] == 'Series';
+              final one = grouped && query['GroupItems'] != 'false';
               return _json(
                 [
                   for (final (library, type, json) in titles)
                     if ((parent == null || parent == library) && types.contains(type)) json,
-                ].take(grouped ? 1 : int.parse(query['Limit']!)).toList(),
+                ].take(one ? 1 : int.parse(query['Limit']!)).toList(),
               );
             }
             return http.Response('unexpected request', 500);
@@ -1177,6 +1196,30 @@ void main() {
           series({'srv-1:kids'}),
         ]);
         expect(listed(), 4, reason: 'another choice asks for itself');
+      });
+
+      test('Jellyfin: the row is as full with a TV library in front', () async {
+        jellyfin(const {'main': 'movies', 'tv': 'tvshows', 'docs': 'tvshows'});
+        final expected = await series({});
+        expect(expected, hasLength(12));
+
+        jellyfin(const {'tv': 'tvshows', 'docs': 'tvshows', 'main': 'movies'});
+        expect(await series({}), expected);
+      });
+
+      test('per library Emby gives series grouped and films ungrouped, each without the other', () async {
+        final client = jellyfin(everything, emby: true);
+        for (final (library, kind, limit, count) in [
+          ('tv', MediaKind.show, 50, 9),
+          ('mixed', MediaKind.show, 50, 2),
+          // The second newest title there is a series.
+          ('mixed', MediaKind.movie, 2, 2),
+          ('main', MediaKind.movie, 50, 9),
+        ]) {
+          final items = await client.fetchNewestInLibrary(library, kind: kind, limit: limit);
+          expect(items, hasLength(count), reason: '$library ${kind.id}');
+          expect(items.map((i) => (i.kind, i.libraryId)).toSet(), {(kind, library)});
+        }
       });
 
       test('Pleya Server: only the hidden library goes', () async {
