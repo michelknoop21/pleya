@@ -7,7 +7,7 @@ import 'package:background_downloader/background_downloader.dart';
 import 'package:crypto/crypto.dart' show sha256;
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:drift/drift.dart';
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/foundation.dart' show Listenable, visibleForTesting;
 import 'package:path/path.dart' as path;
 import 'package:pleya/utils/media_server_http_client.dart';
 import '../database/app_database.dart';
@@ -223,9 +223,20 @@ class DownloadManagerService {
   bool get _isOffline => _offlineSource?.isOffline ?? false;
 
   /// Says who is active. Without it every download counts as theirs.
-  void setActiveProfileSource(String? Function() activeProfileId) => _activeProfileId = activeProfileId;
+  /// [changes] tells when that may have become someone else.
+  void setActiveProfileSource(String? Function() activeProfileId, {Listenable? changes}) {
+    _activeProfileId = activeProfileId;
+    var last = activeProfileId();
+    changes?.addListener(() {
+      final now = activeProfileId();
+      if (now != last) _profileSwitches++;
+      last = now;
+    });
+  }
 
   String? Function()? _activeProfileId;
+
+  int _profileSwitches = 0;
 
   /// Whether the active profile keeps this download. One that nobody is known
   /// to keep is anyone's, as it was before downloads had owners.
@@ -1336,6 +1347,7 @@ class DownloadManagerService {
   ) async {
     if (_skipDownloadsUnsupported('download enqueue')) return false;
     if (_cancellingKeys.contains(globalKey)) return true;
+    final switchesBefore = _profileSwitches;
 
     try {
       // Guard: don't re-enqueue an item that's already completed or was deleted
@@ -1528,8 +1540,9 @@ class DownloadManagerService {
         _pendingDownloadContext.remove(globalKey);
         return true;
       }
-      if (!await _isForActiveProfile(globalKey)) {
-        // The profile that keeps it was left meanwhile, and its server with it.
+      if (switchesBefore != _profileSwitches || !await _isForActiveProfile(globalKey)) {
+        // The profile that keeps it was left meanwhile, and its server with it,
+        // even if that profile is back by now.
         appLogger.d('Download $globalKey waits for its profile', error: e);
         await _transitionStatus(globalKey, DownloadStatus.queued);
         _pendingDownloadContext.remove(globalKey);
@@ -1712,8 +1725,15 @@ class DownloadManagerService {
   }
 
   /// Resume every download the system auto-paused. Called on a connectivity
-  /// transition back to online.
-  Future<void> _resumeAutoPausedDownloads() async {
+  /// transition back to online and for each server that comes online, one after
+  /// the other: two at a time would take the same download twice.
+  Future<void> _resumeAutoPausedDownloads() {
+    return _autoPausedResume = _autoPausedResume.catchError((_) {}).then((_) => _resumeAutoPausedNow());
+  }
+
+  Future<void> _autoPausedResume = Future<void>.value();
+
+  Future<void> _resumeAutoPausedNow() async {
     if (_disposed) return;
     final rows = await _database.getAutoPausedDownloads();
     for (final row in rows) {
@@ -1721,8 +1741,8 @@ class DownloadManagerService {
       if (row.status != DownloadStatus.paused.index) continue;
       if (!await _isForActiveProfile(row.globalKey)) continue;
       if (await _tryResumeExistingTask(row.globalKey)) continue;
-      // No resume data left — re-queue for a fresh download.
-      await _database.setAutoPaused(row.globalKey, false);
+      // No resume data left — re-queue for a fresh download. Without its server
+      // it stays auto-paused, for the time that one is back.
       final client = await _getClientForDownloadKey(row.globalKey);
       if (client == null) continue;
       await _transitionStatus(row.globalKey, DownloadStatus.queued);

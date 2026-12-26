@@ -546,13 +546,13 @@ void main() {
       }
     });
 
-    test('a title that names the hidden library stays out, also when the server lists it no longer', () async {
+    test('the choice of the profile counts next to a shorter list of libraries', () async {
       final client = server()
         ..libraries = [_library('main')]
-        ..recent = [inLibrary('own', 'kids'), inLibrary('other', 'folder')];
+        ..recent = [inLibrary('own', 'kids'), inLibrary('other', 'folder'), inLibrary('named', 'main')];
       final found = await ids(client);
-      expect(found, isNot(contains('own')));
-      expect(found, contains('other'));
+      expect(found, isNot(anyOf(contains('own'), contains('other'))));
+      expect(found, contains('named'));
     });
 
     test('a list from before the choice does not vouch for a library it never named', () async {
@@ -609,11 +609,11 @@ void main() {
       expect(await ids(client), contains('new'));
     });
 
-    test('a key of a library that is gone hides nothing once the list says so, an empty list says nothing', () async {
+    test('neither a shorter list of libraries nor an empty one says where a title is', () async {
       final client = server()
         ..libraries = [_library('main')]
         ..recent = [inLibrary('new', null)];
-      expect(await ids(client), contains('new'));
+      expect(await ids(client), allOf(isNot(contains('new')), isNotEmpty));
 
       hiding.invalidate();
       client.libraries = const [];

@@ -207,8 +207,8 @@ class _AddPleyaServerScreenState extends State<AddPleyaServerScreen> with AsyncF
             deviceId: device?.id,
             deviceName: device?.name,
           );
-        } on MediaServerAuthException catch (e) {
-          if (e.statusCode != 409) rethrow;
+        } on PleyaAuthConflictException catch (e) {
+          if (!e.ownerExists) rethrow;
           // An earlier press made this owner and then failed to store it here.
           if (!mounted) return;
           setState(() => _ownerExists = true);
@@ -305,14 +305,21 @@ class _AddPleyaServerScreenState extends State<AddPleyaServerScreen> with AsyncF
     closeOwnPage(context, true);
   }
 
-  /// One sentence per failure, from the exception the auth layer already
-  /// classified. Anything else, a failed save included, stays general: the raw
-  /// text of such an error is for the log.
+  /// One sentence per failure, from the protocol code or the kind of failure
+  /// and never from its text: that is English and for the log. A code this
+  /// build does not know, or a failed save, stays general.
   String _describe(Object error) => switch (error) {
-    PleyaRateLimitedException(:final retryAfterMs) when retryAfterMs != null =>
-      '${error.message} (${(retryAfterMs / 1000).ceil()}s)',
-    MediaServerAuthException(:final message) => message,
-    MediaServerUrlException(:final message) => message,
+    PleyaRateLimitedException(retryAfterMs: final wait?) => t.addServer.pleyaServerTooManyAttemptsWait(
+      seconds: (wait / 1000).ceil(),
+    ),
+    PleyaRateLimitedException() => t.addServer.pleyaServerTooManyAttempts,
+    PleyaAuthRejectedException(code: 'auth.invalid_credentials') => t.addServer.pleyaServerWrongCredentials,
+    PleyaAuthRejectedException(code: 'auth.setup_code_invalid') => t.addServer.pleyaServerSetupCodeInvalid,
+    PleyaAuthConflictException(setupRequired: true) => t.addServer.pleyaServerSetupExplainer,
+    MediaServerAuthException() => t.addServer.signInFailed,
+    PleyaServerAddressException(problem: PleyaServerAddressProblem.notPleyaServer) => t.addServer.pleyaServerNotFound,
+    PleyaServerAddressException(problem: PleyaServerAddressProblem.otherVersion) => t.addServer.pleyaServerOtherVersion,
+    MediaServerUrlException() => t.addServer.couldNotReachServer,
     _ => friendlyError(error),
   };
 
@@ -410,6 +417,10 @@ class _AddPleyaServerScreenState extends State<AddPleyaServerScreen> with AsyncF
         textInputAction: TextInputAction.next,
         onSubmitted: (_) => _usernameFocus.requestFocus(),
       ),
+    ],
+    if (_ownerExists) ...[
+      const SizedBox(height: 24),
+      Text(t.addServer.pleyaServerOwnerExists, style: theme.textTheme.bodySmall),
     ],
     const SizedBox(height: 16),
     FocusableTextField(

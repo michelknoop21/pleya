@@ -108,17 +108,36 @@ void main() {
       expect([for (final item in home.onDeck) item.title], ['Film of kid']);
       expect(downloads.resumed, [true]);
 
+      // What waits for another server was skipped by that one start.
+      manager.setVisibleServerIds({...?manager.visibleServerIds, 'later'});
+      manager.debugRegisterJellyfinClientForTesting(
+        JellyfinClient.forTesting(
+          connection: _account('kid', server: 'later'),
+          httpClient: MockClient((request) async => _SlowManager._answer('kid', request.url.path)),
+        ),
+        online: false,
+      );
+      manager.updateServerStatus(ServerId('later'), true);
+      await settle();
+      expect(downloads.resumed, hasLength(2), reason: 'a server that comes later');
+      manager.updateServerStatus(ServerId('later'), false);
+      await settle();
+      expect(downloads.resumed, hasLength(2), reason: 'a server that goes');
+      manager.updateServerStatus(ServerId('later'), true);
+      await settle();
+      expect(downloads.resumed, hasLength(3), reason: 'a server that comes back');
+
       await h.dispose(tester);
       await tester.pump(const Duration(seconds: 30));
     });
   }
 }
 
-JellyfinConnection _account(String user) => JellyfinConnection(
-  id: 'jf/$user',
+JellyfinConnection _account(String user, {String server = 'jf'}) => JellyfinConnection(
+  id: '$server/$user',
   baseUrl: 'https://jf.invalid',
   serverName: 'Server',
-  serverMachineId: 'jf',
+  serverMachineId: server,
   userId: user,
   userName: user,
   accessToken: 'token',

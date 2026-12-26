@@ -276,6 +276,17 @@ datum en buildnummer in de rij; de status in het register of de roadmap volgt da
 
 Is er geen iPhone XR of 11, dan telt een simulatorrun als simulatorbewijs en blijft de rij open.
 
+### Toestelcontroles van bundel 2
+
+| Toestel | Proef | Uitkomst | Datum / build |
+|---|---|---|---|
+| iPhone en Apple TV | HDR/DV, bitrate en grootte; tekstafkapping/overlap op tv | HARDWARE OPEN: nog niet op een toestel bekeken | 26 december 2026 / 473 |
+| Apple TV | 4K >40 Mbps direct en remux, 10 minuten, spoelen, geheugen | HARDWARE OPEN: nog niet op een toestel bekeken | 26 december 2026 / 473 |
+| iPhone en Apple TV | Film: verwachte standaardbron en daadwerkelijke bron; aflevering en Special met twee bronnen, grootte en duur | HARDWARE OPEN: koppeling niet bewezen | 24 december 2026 / 473 |
+| Apple TV | Vier ondertiteltypen, Klein/Middel/Groot, normale weergave/beeldvullend/zoom en spoelen | HARDWARE OPEN: geen fysieke proef | 24 december 2026 / 473 |
+
+Zie [bewijs bundel 2](qa/2026-12-24-bundel-2.md). Installatie van 473 op hardware niet bevestigd; geen acceptatiestatus gewijzigd.
+
 ## 8. TestFlight
 
 TestFlight is het versturen van exact de archive uit de hardware-eindronde naar App Store Connect.
@@ -357,3 +368,6 @@ iCloud-account, #815) in het [iCloud-register](icloud-sync-repair-register.md).
 | #830 | iPad: de onderrand van het genreblokje op de titelpagina is afgesneden, bij elke bron. Bestond al | `media_detail_screen.dart` |
 | A-26 | Linux: de deb-, rpm- en pacman-pakketten gebruiken de libmpv van de distributie; alleen de tarball bevat de libmpv die Pleya zelf bouwt. Welke speler een gebruiker heeft, verschilt dus per pakket. Bestond al | `linux/packaging/build-packages.py`, `build.yml` |
 | A-26 | Linux: AV1 geeft geen beeld zonder hardwaredecoder, want de eigen libmpv heeft geen softwaredecoder voor AV1. De app meldt AV1 daar wel als ondersteund. Bestond al | `linux/packaging/build-libmpv.sh`, `device_capability_baseline.dart` |
+| A-26 | Windows: de app bouwt niet op x64 en ARM64. MSBuild leest waarschuwingen over drie shaders van `liquid_glass_renderer` als fouten (MSB8066). Beproefd herstel: de uitvoer van de Flutter-stap naar een bestand, zodat alleen de afsluitcode telt. Nodig vóór een Windows-release. Bestond al | `windows/flutter/CMakeLists.txt` |
+| A-26 | Windows: mpv-build 20261210 speelt in de proeven gelijk aan 20261108 en heeft reparaties tegen haperende decodering. Alleen op de GitHub-releases van de bouwer, die er 30 bewaart; een vaste link vervalt dus. Overnemen zodra hij op SourceForge staat, of een eigen kopie bewaren (keuze voor Michel) | `windows/CMakeLists.txt` |
+| A-26 | Windows: de installer heet nog Plezy, met `edde746` als uitgever, en de updatefeed die `build.yml` maakt wijst naar `edde746/plezy`. De app leest die feed nu niet: er is geen feedadres ingesteld. Bestond al | `windows/build-installer.ps1`, `.github/workflows/build.yml` |
