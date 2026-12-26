@@ -18,7 +18,7 @@ Wat je vooraf moet weten:
 4. **Slaagt een proef niet door een fout in de app, dan komt er geen build.** Je krijgt dan een verslag met wat er
    misging.
 5. **Daarna ben jij aan de beurt:** de [toestelronde](../TOESTELRONDE.md), met het buildnummer dat de sessie
-   noemt. Doe eerst P1, als dat nog niet gebeurd is.
+   noemt. Bundel 2 en 3 staan al op je echte server.
 
 ---
 

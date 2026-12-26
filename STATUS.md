@@ -4,12 +4,11 @@
 
 Bijgewerkte uitgangsstand voor het [plan Pleya afmaken](docs/plans/2026-12-21-pleya-afmaken/PLAN.md);
 de volgorde staat in `docs/ROADMAP.md`, de detailstatus in de registers. Deze stand is opgemaakt
-tegen `origin/main` `a02407917` (merge van #855) en vervangt die van eerder die dag.
+tegen `origin/main` `fcfac8f51` (merge van #871) en vervangt die van eerder die dag.
 
-- **Builds.** Laatste build met een record op main: 2.8.1 (472) van 23 december voor iOS en tvOS,
-  broncommit `cae7a77d5`. De Mac heeft op main als laatste record build 468. Build 473 (iOS, tvOS en Mac,
-  24 december) staat alleen in #798, die nog open is. Van wat na build 473 is gemerged is nog geen build
-  vastgelegd. Geen publieke release. `docs/RELEASES.md` heeft nog geen record voor 469 en 470 (REG-03).
+- **Builds.** Laatste build: 2.8.1 (473) van 24 december voor iOS, tvOS en Mac, broncommit `45867a77a`.
+  Van wat daarna is gemerged, alles van 25 en 26 december, is nog geen build vastgelegd. Geen publieke
+  release. `docs/RELEASES.md` heeft nog geen record voor 469 en 470 (REG-03).
 - **Gemerged sinds 21 december.** App: van A-02 stap 0, 1, 2, 3 en 5 (#760, #835, #762; #829, #838, #844 en #855; #851) en delen van
   stap 4 en 6 (#839, #851), het scherm Pleya Server toevoegen (#847, #852), de rij Recent toegevoegde series op
   Jellyfin en Emby (#850), hele labels op de titelpagina (#849), de melding als een server niet antwoordt (#834, #860),
@@ -17,24 +16,34 @@ tegen `origin/main` `a02407917` (merge van #855) en vervangt die van eerder die 
   thema (#842, #846), licentieteksten in de app (#843, #845), de
   filterfouten en de gekozen onderdelen F1, F2, F10 en een deel van F3 onder A-06 (#768, #770, #772, #773, #776, #778), Trakt en
   geblokkeerde titels in Aanvragen (#756 via #766), Verder kijken (#754) en van Android fase 1 tot en
-  met 3 (A-27; stand per punt in het [plan](docs/plans/2026-12-24-android/PLAN.md)). Niets daarvan is
+  met 3 (A-27; stand per punt in het [plan](docs/plans/2026-12-24-android/PLAN.md)). Op 26 december
+  kwamen erbij: restpunten van A-02 bij profielwissel, downloads en Pleya Server toevoegen (#863, #867, #874),
+  Verder kijken op Jellyfin 10.10 en de bundel eromheen (#861), films uit de kijklijst die gevonden blijven
+  (#872), de wachttijden van de Verify-runner op een koude simulator (#875, met #865) en voor Windows een
+  nieuwere mpv-build en een herstelde installatie van Flutter in CI (#876, met #873). Niets daarvan is
   op een toestel geaccepteerd.
-- **Pleya Server.** Migraties op main tot en met `0042`. Volgens #798 en #802, beide nog open, draait
-  de testserver bundel 2 (schema 42) en productie bundel 1 (schema 40); bundel 2 en 3 staan niet op
-  productie. Masterlijst: 182 taken, 93 gereed, 48 bezig, 41 open. De restlijst van 21 december staat in
-  `docs/qa/2026-12-21-server-restlijst.md`.
+- **Pleya Server.** Migraties op main tot en met `0042`. De testserver en de echte server draaien sinds
+  26 december bundel 2 en 3 (schema 42; verslagen in #798 en #871, beide gemerged). Bundel 3 ging naar de
+  echte server zonder back-up van schema 42, op verzoek van Michel. Geplande scans staan er uit, dus nieuwe
+  bestanden worden er niet vanzelf opgemerkt ([verslag](docs/qa/2026-12-26-bundel-3.md)). Open: nagaan of de
+  nachtelijke back-up van schema 42 geslaagd is, met een hersteltest. Masterlijst: 182 taken, 93 gereed,
+  48 bezig, 41 open. De restlijst van 21 december staat in `docs/qa/2026-12-21-server-restlijst.md`.
 - **Blokkers.** P7 (PS-5-hardwareronde) is nog altijd OVERDUE sinds 25 september en blokkeert de
   publieke clientrelease, een indiening bij App Review of Beta App Review met PS-5- of
   PS-9-gedrag en de eerste publieke serverrelease. PLR6 (Menu sluit het spelerpaneel niet, 6
   september, build 264) staat open en wacht op de proef op de Apple TV. De Mac-acceptatie (A-18a) heeft
   sinds 25 december een [lijst](docs/unified-2026-closure.md#macos-acceptatielijst); er is niets van gedraaid.
+  De Windows-app bouwt op main niet (x64 en ARM64). Er komt geen Windows-uitgave tot het bouwherstel (#879, nog
+  open) op main staat en de volledige bouw met installer groen is.
 - **Open bij Michel.** Alles staat op volgorde van afhandelen in
   [`VOOR-MICHEL.md`](docs/plans/2026-12-21-pleya-afmaken/VOOR-MICHEL.md): plakken op de Mac, vragen,
   toestelronde en wat buiten de code ligt, waaronder de Cloudflare-controle voor `web.pleya.app`
   (`/pleya/v1/*` mag niet achter een poort). De besluiten van 21 december staan in
   [`BESLUITEN.md`](docs/plans/2026-12-21-pleya-afmaken/BESLUITEN.md).
-- **Open PR's.** Het aantal staat op GitHub en niet hier. Zeven zijn voor pakketten. #833 en #841 (server) wachten tot bundel 3
-  op productie staat; de indeling van de oudere is werk voor REG-02.
+- **Open PR's.** Het aantal staat op GitHub en niet hier. Zeven zijn voor pakketten. #841 (server) kan door.
+  #833 (server) wacht op de proef op de testserver en op Michels ja op V10. #715 is op verzoek van Michel
+  overgenomen en in bewerking. #802 is ingehaald door #798 en #871; sluiten is aan Michel. De indeling van de
+  oudere is werk voor REG-02.
 
 Niet opnieuw nagelopen in deze stand: de blockers uit de secties van augustus en september
 hieronder. Ze blijven staan tot een register ze sluit.
