@@ -496,14 +496,14 @@ void main() {
       final items = [
         PlexMediaItem(id: 'plex-new-series', kind: MediaKind.show, title: 'New', addedAt: 700),
         JellyfinMediaItem(
-          id: 'jf-hostage',
+          id: 'jf-lantern',
           kind: MediaKind.show,
-          title: 'Hostage',
+          title: 'Lantern',
           addedAt: 50,
           lastContentAddedAt: 850,
         ),
         PlexMediaItem(
-          id: 'plex-simpsons',
+          id: 'plex-harbour',
           kind: MediaKind.show,
           title: 'Langlopend',
           addedAt: 100,
@@ -512,8 +512,8 @@ void main() {
         JellyfinMediaItem(id: 'jf-old', kind: MediaKind.show, title: 'Old', addedAt: 300, lastContentAddedAt: 300),
       ];
       expect(items.sorted(_F.lastContentAdded, LibrarySortDirection.descending), [
-        'plex-simpsons',
-        'jf-hostage',
+        'plex-harbour',
+        'jf-lantern',
         'plex-new-series',
         'jf-old',
       ]);

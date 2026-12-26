@@ -2,8 +2,8 @@
 /// stream. For Plex and Emby; Jellyfin sends the date itself.
 ///
 /// Plex sorts a show library on `episode.addedAt` (Nieuwste aflevering) but
-/// sends no such date on the show, Emby (4.10.3) neither, and the unified merge needs one to place a
-/// series of theirs against a Jellyfin one. A server-wide recently-added list
+/// sends no such date on the show, Emby (4.10.3) neither, and the unified merge
+/// needs one to place a series of theirs against a Jellyfin one. A server-wide recently-added list
 /// cannot give it: below its window every bound misorders in one direction.
 /// The library's episodes newest first can: a show's first episode in that
 /// stream is its newest, and the server's own show order is the order in which the
@@ -14,11 +14,11 @@ library;
 
 import 'dart:async';
 
-import '../../media/media_item.dart';
-import '../../media/media_kind.dart';
-import '../../utils/app_logger.dart';
-import '../../utils/media_server_http_client.dart';
-import '../../utils/media_server_timeouts.dart';
+import '../media/media_item.dart';
+import '../media/media_kind.dart';
+import '../utils/app_logger.dart';
+import '../utils/media_server_http_client.dart';
+import '../utils/media_server_timeouts.dart';
 
 /// One page of the episode stream, newest first, from [start], [size] episodes at most, with the stream's
 /// length when the server sent it.

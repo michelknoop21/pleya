@@ -114,10 +114,10 @@ void main() {
 
   test('Plex dates each show of the page from its own episode stream, exactly', () async {
     final library = plexLibrary(
-      shows: [showJson('simpsons', base + 100), showJson('oldie', y2019), showJson('quiet', base + 50)],
+      shows: [showJson('harbour', base + 100), showJson('oldie', y2019), showJson('quiet', base + 50)],
       episodes: [
-        episodeJson('simpsons', base + 900),
-        episodeJson('simpsons', base + 890),
+        episodeJson('harbour', base + 900),
+        episodeJson('harbour', base + 890),
         // A season drop of other shows pushes the old show's new episode deep
         // into the stream, past anything a server-wide window would hold.
         for (var i = 0; i < 400; i++) episodeJson('noise$i', base + 800 - i),
@@ -130,7 +130,7 @@ void main() {
 
     expect(
       {for (final item in page.items) item.id: item.lastContentAddedAt},
-      {'simpsons': base + 900, 'oldie': base + 300, 'quiet': base + 60},
+      {'harbour': base + 900, 'oldie': base + 300, 'quiet': base + 60},
     );
     expect(page.items.map((item) => item.lastContentSortKey), everyElement(isNull));
     expect(page.items[1].addedAt, y2019, reason: 'the show keeps the date it first arrived');
@@ -375,9 +375,9 @@ void main() {
 
   test('an old Plex show with a recent episode sorts exactly against a Jellyfin series', () async {
     final library = plexLibrary(
-      shows: [showJson('simpsons', base + 100), showJson('oldie', y2019), showJson('quiet', base + 400)],
+      shows: [showJson('harbour', base + 100), showJson('oldie', y2019), showJson('quiet', base + 400)],
       episodes: [
-        episodeJson('simpsons', base + 900),
+        episodeJson('harbour', base + 900),
         for (var i = 0; i < 400; i++) episodeJson('noise$i', base + 850 - i),
         episodeJson('oldie', base + 300),
         episodeJson('quiet', base + 100),
@@ -441,7 +441,7 @@ void main() {
     final merged = [for (final group in service.snapshot.groups) group.representativeSource.item.id];
     // The 2019 show got an episode at +300, after the Jellyfin series' +200;
     // the show that arrived at +400 got nothing since +100.
-    expect(merged, ['simpsons', 'oldie', 'middle', 'quiet']);
+    expect(merged, ['harbour', 'oldie', 'middle', 'quiet']);
   });
   test('Plex leaves other sorts alone: no episode or recently-added request', () async {
     final paths = <String>[];
@@ -493,7 +493,7 @@ void main() {
         return _json({
           'Items': [
             {
-              'Id': 'hostage',
+              'Id': 'lantern',
               'Type': 'Series',
               'Name': 'Voorbeeldserie',
               'DateCreated': '2025-01-01T00:00:00.0000000Z',

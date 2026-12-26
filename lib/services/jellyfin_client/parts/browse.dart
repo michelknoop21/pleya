@@ -1526,6 +1526,9 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
   Future<List<MediaItem>> fetchRecentlyAddedShows({int limit = 50, Set<String>? hiddenLibraryKeys}) =>
       _seriesByLastContent(limit: (hiddenLibraryKeys?.isNotEmpty ?? false) && limit < 50 ? 50 : limit);
 
+  /// The most time the row waits for dates, as `EpisodeDateScans.budget`.
+  static const _embyRowDatesBudget = Duration(seconds: 6);
+
   /// Series ordered on `DateLastContentAdded`: the series that most recently
   /// got a new season or episode first, one item per series. The mapper puts
   /// `DateLastMediaAdded` on `lastContentAddedAt`, which the cross-server row
@@ -1556,8 +1559,17 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
     if (!_isItemsAnswer(response.data)) throw const _NoListAnswer();
     final series = _mapItems(_itemsArray(response.data));
     if (!connection.isEmby || series.isEmpty) return series;
+    // The dates only order the row: without them, or without them in time, the
+    // series stand on what is known.
     final scan = EpisodeDateScan(_embyEpisodesNewestFirst(libraryId), cap: 900);
-    await scan.dateShows([for (final item in series) item.id]);
+    final abort = AbortController();
+    try {
+      await scan.dateShows([for (final item in series) item.id], abort: abort).timeout(_embyRowDatesBudget);
+    } catch (e, st) {
+      scan.cancel();
+      abort.abort(timedOut: e is TimeoutException);
+      appLogger.w('Emby $serverId: no episode dates for the series row', error: e, stackTrace: st);
+    }
     return [
       for (final item in series)
         if (scan.latestOf(item.id) case final at?)

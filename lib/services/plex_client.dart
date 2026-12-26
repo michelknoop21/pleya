@@ -1482,7 +1482,7 @@ class PlexClient
       '/library/recentlyAdded',
       queryParameters: {'X-Plex-Container-Size': limit, 'includeGuids': 1},
     );
-    if (strict && _getMediaContainer(response) == null) throw StateError('The answer is not a list of the server');
+    if (strict) _requireMediaContainer(response, 'the recently added list');
     final allItems = _extractMetadataList(response);
 
     // Filter out music content (artists, albums, tracks)
@@ -4031,44 +4031,87 @@ class PlexClient
   ///
   /// Plex has no series-level query for that, so this folds the server's own
   /// `/library/recentlyAdded` list (episodes, seasons, movies and shows mixed)
-  /// onto the series each entry belongs to, then loads the series that the
-  /// list itself does not carry. See `media/recent_show_additions.dart`.
+  /// onto the series each entry belongs to. A run of films or one long series
+  /// can fill that list, so the newest series themselves are always asked for
+  /// as well and follow after it. See `media/recent_show_additions.dart`.
+  ///
+  /// Can give more than [limit]: two copies of a series are two of these, and
+  /// the caller cuts its row only after leaving out the second.
   @override
   Future<List<MediaItem>> fetchRecentlyAddedShows({int limit = 50, Set<String>? hiddenLibraryKeys}) async {
-    final additions = await _getRecentlyAdded(limit: _recentAdditionsWindow, strict: true);
-    return seriesByLatestAddition(
-      filterHiddenLibraryItems(additions.map(PlexMappers.mediaItem).toList(), hiddenLibraryKeys),
+    Object? failure;
+    Future<List<MediaItem>> visible(Future<List<PlexMetadataDto>> titles, String what) async {
+      try {
+        return filterHiddenLibraryItems((await titles).map(PlexMappers.mediaItem).toList(), hiddenLibraryKeys);
+      } catch (e, st) {
+        appLogger.w('PlexClient: $what of ${serverId.value} failed', error: e, stackTrace: st);
+        failure = e;
+        return const [];
+      }
+    }
+
+    final (additions, newestSeries) = await (
+      visible(_getRecentlyAdded(limit: _recentAdditionsWindow, strict: true), 'recently added list'),
+      visible(_getNewestSeries(), 'newest series'),
+    ).wait;
+    final series = await seriesByLatestAddition(
+      additions,
+      newestSeries: newestSeries,
       fetchSeries: _fetchSeriesCards,
       serverLabel: 'Plex ${serverId.value}',
       limit: limit,
     );
+    // Half an answer that comes to nothing is not an empty server.
+    if (series.isEmpty && failure != null) throw failure!;
+    return series;
+  }
+
+  /// The series that were themselves added last. A new episode does not move them.
+  Future<List<PlexMetadataDto>> _getNewestSeries() async {
+    final response = await _getWithFailover(
+      '/library/all',
+      queryParameters: {'type': '2', 'sort': 'addedAt:desc', 'X-Plex-Container-Size': 50, 'includeGuids': 1},
+    );
+    _requireMediaContainer(response, 'the newest series');
+    return _extractMetadataList(response);
   }
 
   /// Series cards for [ids] in one `/library/metadata/{k1,k2,...}` read.
   ///
   /// A card needs title, artwork, guids and library, not the file check,
   /// streams, reviews, chapters and markers [fetchItem] asks for a detail
-  /// screen. A server or proxy that refuses the joined keys themselves (400,
-  /// 404, 413, 414: a malformed list, an unknown key in it, a URL length
-  /// limit) is asked per series instead, just as light. Any other failure
-  /// (offline, a timeout, an abort, 401/403/408/429, a 5xx) is passed on: one
-  /// key at a time would get the same answer sixteen times.
+  /// screen. What a server or proxy leaves out of its answer, or all of it when
+  /// it refuses the joined keys themselves (400, 404, 413, 414: a malformed
+  /// list, an unknown key in it, a URL length limit), is asked per series
+  /// instead, just as light. Any other failure (offline, a timeout, an abort,
+  /// 401/403/408/429, a 5xx) is passed on: one key at a time would get the same
+  /// answer sixteen times.
   Future<List<MediaItem>> _fetchSeriesCards(List<String> ids) async {
+    var found = const <MediaItem>[];
     try {
-      return await _readSeriesCards(ids.join(','));
+      found = await _readSeriesCards(ids.join(','));
     } on MediaServerHttpException catch (e, st) {
-      final refused = _refusedForTheKeys.contains(e.statusCode);
-      if (ids.length < 2 || !refused) rethrow;
-      appLogger.w(
-        'PlexClient: batched series read from ${serverId.value} failed, reading ${ids.length} series one by one',
-        error: e,
-        stackTrace: st,
-      );
-      return loadSeriesOneByOne(
-        ids,
-        fetchOne: (id) async => (await _readSeriesCards(id)).firstOrNull,
-        serverLabel: 'Plex ${serverId.value}',
-      );
+      if (ids.length < 2 || !_refusedForTheKeys.contains(e.statusCode)) rethrow;
+      appLogger.w('PlexClient: batched series read from ${serverId.value} refused', error: e, stackTrace: st);
+    } on StateError catch (e, st) {
+      if (ids.length < 2) rethrow;
+      appLogger.w('PlexClient: batched series read from ${serverId.value} gave no list', error: e, stackTrace: st);
+    }
+    final missing = ids.toSet().difference({for (final series in found) series.id}).toList();
+    if (missing.isEmpty || ids.length < 2) return found;
+    appLogger.i('PlexClient: reading ${missing.length} series from ${serverId.value} one by one');
+    try {
+      return [
+        ...found,
+        ...await loadSeriesOneByOne(
+          missing,
+          fetchOne: (id) async => (await _readSeriesCards(id)).firstOrNull,
+          serverLabel: 'Plex ${serverId.value}',
+        ),
+      ];
+    } catch (_) {
+      if (found.isEmpty) rethrow;
+      return found;
     }
   }
 
@@ -4076,6 +4119,7 @@ class PlexClient
 
   Future<List<MediaItem>> _readSeriesCards(String keys) async {
     final response = await _getWithFailover('/library/metadata/$keys', queryParameters: {'includeGuids': 1});
+    _requireMediaContainer(response, 'series cards');
     return _extractMetadataList(response).map(PlexMappers.mediaItem).toList();
   }
 

@@ -139,6 +139,9 @@ class _FakeAggregationService extends DataAggregationService {
   /// Holds the "Recent toegevoegde series" fetch until completed.
   Completer<void>? latestShowsGate;
 
+  /// Null asks the servers, as the real one does.
+  OnDeckAggregationResult? latestShows;
+
   @override
   Future<OnDeckAggregationResult> getLatestShowsFromAllServers({
     int? limit,
@@ -146,6 +149,7 @@ class _FakeAggregationService extends DataAggregationService {
     Set<String>? serverIds,
   }) async {
     await latestShowsGate?.future;
+    if (latestShows case final result?) return result;
     return super.getLatestShowsFromAllServers(limit: limit, hiddenLibraryKeys: hiddenLibraryKeys, serverIds: serverIds);
   }
 }
@@ -2058,6 +2062,30 @@ void main() {
       final hubsBefore = aggregation.hubCalls;
       await provider.refreshIfStale(maxAge: kHomeRefreshOnReturn);
       expect(aggregation.hubCalls, hubsBefore + 1);
+    });
+
+    test('a server that does not answer for the series row keeps it, one that answers empties it', () async {
+      Iterable<String> row() => [
+        for (final hub in provider.hubs)
+          if (hub.identifier == 'home.latestshows') ...hub.items.map((item) => item.id),
+      ];
+      Future<void> refresh() async {
+        clock = clock.add(const Duration(minutes: 3));
+        await provider.refreshIfStale(maxAge: kHomeRefreshOnReturn);
+      }
+
+      aggregation.hubsResult = () => [_hub('hub-1')];
+      aggregation.latestShows = (items: [_item('show', kind: MediaKind.show)], succeededServerIds: {'server_1'});
+      await provider.load();
+      expect(row(), ['show']);
+
+      aggregation.latestShows = (items: const [], succeededServerIds: const {});
+      await refresh();
+      expect(row(), ['show']);
+
+      aggregation.latestShows = (items: const [], succeededServerIds: {'server_1'});
+      await refresh();
+      expect(row(), isEmpty);
     });
 
     test('two quick calls start one load', () async {

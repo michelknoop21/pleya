@@ -10,6 +10,8 @@ library;
 
 import 'dart:async';
 
+import 'package:collection/collection.dart';
+
 import '../utils/app_logger.dart';
 import 'media_item.dart';
 import 'media_kind.dart';
@@ -48,34 +50,35 @@ Map<String, int> latestAdditionPerSeries(Iterable<MediaItem> additions) {
 /// Only the first [limit] series are resolved: a show that is itself in the
 /// list is used as is, the others are asked of [fetchSeries] in one call. The
 /// caller passes what its row can show plus a small margin, so a dozen cards
-/// never cost fifty reads. When [fetchSeries] fails, the shows the list itself
-/// carries are still returned and the failure is logged with [serverLabel]: a
-/// short row is better than an empty one. Without any, the failure is passed on.
+/// never cost fifty reads. A series that cannot be loaded is left out and the
+/// failure logged with [serverLabel]: a short row is better than an empty one.
+/// Nothing at all for a list that does name series is a failure, and thrown.
 ///
-/// Leave hidden libraries out of [additions] before calling: a hidden series
+/// [newestSeries] are series the server gave by themselves. All of them are in
+/// the answer, on the date they arrived when [additions] has no newer one.
+///
+/// Leave hidden libraries out of both lists before calling: a hidden series
 /// would otherwise take a slot and a read.
 Future<List<MediaItem>> seriesByLatestAddition(
   List<MediaItem> additions, {
   required Future<List<MediaItem>> Function(List<String> seriesIds) fetchSeries,
   required String serverLabel,
+  List<MediaItem> newestSeries = const [],
   int limit = 50,
 }) async {
   final latest = latestAdditionPerSeries(additions);
+  final wanted = latest.keys.take(limit).toList();
   final listed = <String, MediaItem>{
-    for (final item in additions)
+    for (final item in [...newestSeries, ...additions])
       if (item.kind == MediaKind.show) item.id: item,
   };
 
-  final wanted = latest.keys.take(limit).toList();
-  // Nothing at all to show for a list that does hold series is a failure, not
-  // an empty row.
-  final canFallBack = wanted.any(listed.containsKey);
   final toFetch = wanted.where((id) => !listed.containsKey(id)).toList();
-  final fetched = <String, MediaItem>{};
+  Object failure = StateError('$serverLabel has none of the series it named');
   if (toFetch.isNotEmpty) {
     try {
       for (final series in await fetchSeries(toFetch)) {
-        if (series.kind == MediaKind.show) fetched[series.id] = series;
+        if (series.kind == MediaKind.show) listed[series.id] = series;
       }
     } catch (e, st) {
       appLogger.w(
@@ -83,14 +86,20 @@ Future<List<MediaItem>> seriesByLatestAddition(
         error: e,
         stackTrace: st,
       );
-      if (!canFallBack) rethrow;
+      failure = e;
     }
   }
 
-  return [
-    for (final id in wanted)
-      if ((listed[id] ?? fetched[id]) case final series?) series.copyWith(lastContentAddedAt: latest[id]),
+  final series = [
+    for (final id in {...wanted, for (final item in newestSeries) item.id})
+      if (listed[id] case final item?) latest[id] == null ? item : item.copyWith(lastContentAddedAt: latest[id]),
   ];
+  if (series.isEmpty && wanted.isNotEmpty) throw failure;
+  mergeSort(
+    series,
+    compare: (a, b) => (b.lastContentAddedAt ?? b.addedAt ?? 0).compareTo(a.lastContentAddedAt ?? a.addedAt ?? 0),
+  );
+  return series;
 }
 
 /// [ids] read one at a time through [fetchOne], in parallel. A series that

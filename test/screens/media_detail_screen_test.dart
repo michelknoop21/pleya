@@ -1936,7 +1936,7 @@ void main() {
             id: 'show_$server',
             backend: MediaBackend.jellyfin,
             kind: MediaKind.show,
-            title: 'American Hostage',
+            title: 'Voorbeeldserie',
             serverId: server,
             serverName: server,
           );
