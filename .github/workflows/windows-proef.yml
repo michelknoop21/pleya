@@ -1,37 +1,57 @@
-name: Windows build without cache proof (temporary)
+name: Windows mpv build comparison (temporary)
 on:
   push:
     branches: [claude/windows-proef-2612]
 permissions:
   contents: read
 jobs:
-  bouw:
+  proef:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {naam: herstel-x64, os: windows-latest, ref: "${{ github.sha }}", arch: x64}
-          - {naam: herstel-arm64, os: windows-11-arm, ref: "${{ github.sha }}", arch: arm64}
-          - {naam: main-arm64, os: windows-11-arm, ref: main, arch: arm64}
-          - {naam: herstel-x64-dartfout, os: windows-latest, ref: "${{ github.sha }}", arch: x64, stuk: ja}
-    name: ${{ matrix.naam }}
+          - {os: windows-latest, arch: x64, mpv: x86_64}
+          - {os: windows-11-arm, arch: arm64, mpv: aarch64}
+    name: ${{ matrix.arch }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 50
+    env: {MPVARCH: "${{ matrix.mpv }}", ARCH: "${{ matrix.arch }}"}
     steps:
       - uses: actions/checkout@v7
-        with: {ref: "${{ matrix.ref }}"}
       - if: matrix.arch == 'arm64'
         run: choco install 7zip -y
-      - if: matrix.arch == 'x64'
-        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
-        with: {channel: "stable", flutter-version-file: .fvmrc, cache: false, pub-cache: false}
-      - if: matrix.arch == 'arm64'
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
-        with: {channel: "master", flutter-version-file: .fvmrc, cache: false, pub-cache: false}
-      - run: flutter pub get --no-example
-      - if: matrix.stuk == 'ja'
-        shell: bash
-        run: echo 'int kapot = "geen getal";' >> lib/main.dart
-      - run: flutter build windows --release --dart-define=ENABLE_UPDATE_CHECK=true --split-debug-info=debug-info/windows
-      - shell: pwsh
-        run: Get-ChildItem build\windows\${{ matrix.arch }}\runner\Release -Include plezy.exe,libmpv-2.dll,vulkan-1.dll,app.so -Recurse | Select-Object Name,Length | Format-Table
+      - name: Releases van de bouwer
+        shell: pwsh
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          gh api "repos/shinchiro/mpv-winbuild-cmake/releases?per_page=100" --jq '"aantal \(length)", (.[]|[.tag_name,.created_at,(.assets|length)]|@tsv)'
+          gh api repos/shinchiro/mpv-winbuild-cmake/releases/tags/20261210 --jq '.assets[]|[.name,.size,.digest]|@tsv'
+      - name: Ophalen
+        shell: pwsh
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          $ErrorActionPreference='Stop'; New-Item -ItemType Directory p | Out-Null; cd p
+          foreach($v in '20251228-git-a58dd8a','20261108-git-55d3feb45c'){ curl.exe -sSL --fail --retry 5 --retry-all-errors -o "$($v.Substring(0,8)).7z" "https://sourceforge.net/projects/mpv-player-windows/files/libmpv/mpv-dev-$env:MPVARCH-$v.7z/download" }
+          gh release download 20261210 -R shinchiro/mpv-winbuild-cmake -p "mpv-dev-$env:MPVARCH-2*.7z"; Get-ChildItem mpv-dev-*.7z | ForEach-Object { $_.Name; Move-Item $_ 20261210.7z }
+          foreach($d in '20251228','20261108','20261210'){ & "C:\Program Files\7-Zip\7z.exe" x "$d.7z" "-o$d" -y | Out-Null; "$d archief $((Get-FileHash "$d.7z").Hash) dll $((Get-FileHash $d\libmpv-2.dll).Hash) $((Get-Item $d\libmpv-2.dll).VersionInfo.FileVersion)" }
+          git diff --no-index --stat 20261108\include 20261210\include; $global:LASTEXITCODE=0
+          $s= if($env:ARCH -eq 'x64'){'windows'}else{'warm'}; curl.exe -sSL --fail -o vk.zip "https://sdk.lunarg.com/sdk/download/1.4.370.0/$s/vulkan-runtime-components.zip"; Expand-Archive vk.zip vk
+          $l=Get-ChildItem vk -Recurse -Filter vulkan-1.dll | Where-Object FullName -notmatch '\\x86\\' | Select-Object -First 1; Copy-Item $l.FullName 20261108; Copy-Item $l.FullName 20261210
+          $vs=& "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
+          cmd /c "`"$vs\VC\Auxiliary\Build\vcvarsall.bat`" ${{ matrix.arch }} && cl /nologo /EHsc /std:c++17 /O2 /I20261108\include ..\proef\proef.cpp user32.lib && dumpbin /nologo /dependents 20261108\libmpv-2.dll > dep1.txt & dumpbin /nologo /dependents 20261210\libmpv-2.dll > dep2.txt"
+          if(-not (Test-Path proef.exe)){exit 1}; "== verschil in imports"; Compare-Object (Get-Content dep1.txt) (Get-Content dep2.txt) | Format-Table
+      - name: Afspelen
+        shell: pwsh
+        run: |
+          $f=Get-ChildItem proef\m -Exclude *.srt,hls0.ts | ForEach-Object FullName
+          foreach($d in '20251228','20261108','20261210'){ foreach($k in 'sw','gpu'){ $o="$PWD\beeld\$env:ARCH-$d-$k"; New-Item -ItemType Directory -Force $o | Out-Null; if($k -eq 'sw'){$env:DUMP=$o}else{$env:DUMP=''}; "== $d $k"; .\p\proef.exe "$PWD\p\$d\libmpv-2.dll" $k app @f; "exit $LASTEXITCODE" } }; exit 0
+      - name: Netwerk
+        shell: pwsh
+        run: |
+          cd p; $env:DUMP=''; & "C:\Program Files\Git\usr\bin\openssl.exe" req -x509 -newkey rsa:2048 -nodes -keyout k.pem -out c.pem -days 2 -subj "/CN=127.0.0.1" -addext "subjectAltName=IP:127.0.0.1" 2>$null
+          $s=Start-Process python -ArgumentList "..\proef\srv.py","..\proef\m" -PassThru -RedirectStandardOutput srv.log -RedirectStandardError srv.err; Start-Sleep 4
+          foreach($u in 'https://127.0.0.1:8443/h264_aac_srt.mkv','http://127.0.0.1:8080/h264_aac_srt.mkv'){ "== 20261210 app $($u.Split(':')[0])"; .\proef.exe "$PWD\20261210\libmpv-2.dll" sw app $u }
+          Stop-Process $s; exit 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: "beeld-${{ matrix.arch }}", path: beeld, retention-days: 3}
