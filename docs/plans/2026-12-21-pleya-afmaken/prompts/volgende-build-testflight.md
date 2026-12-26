@@ -97,12 +97,12 @@ Lees eerst `AGENTS.md`, `docs/agents/heavy-work.md`, `docs/agents/build-and-bran
 
    Bewaar voor het verslag het run-id, de uitkomst van poging 1 en van poging 2 (`gh run view <run-id> --repo
    michelknoop21/pleya --attempt 1`), en per job de stapnaam, hoe lang die duurde en de ene logregel die het bewijst.
-5. De site en de toestelronde rekenen op #814, #839, #845, #851 en #855. Haal per nummer de mergecommit op met
+5. De site en de toestelronde rekenen op #814, #839, #845, #851 en #855, en de eerste proef van stap 3 op #882. Haal per nummer de mergecommit op met
    `gh pr view <nummer> --repo michelknoop21/pleya --json state,mergeCommit` en controleer met
    `git merge-base --is-ancestor <mergecommit> <sha>` dat hij erin zit. Zo niet: stop.
 6. `git log --first-parent --oneline 45867a77a..<sha>` is de lijst van deze build; `45867a77a` is de bron van
-   build 473. Bewaar hem voor stap 6. De teksten in `docs/RELEASES.md` lopen tot en met #851, plus #855. Wat er
-   verder na #851 gemerged is, vul je in stap 6 aan.
+   build 473. Bewaar hem voor stap 6. De teksten in `docs/RELEASES.md` lopen tot en met #851, plus #855, #867,
+   #874, #877 en #715. Wat er verder na #851 gemerged is, vul je in stap 6 aan.
 
 ## 2. Klaarzetten
 
@@ -283,7 +283,7 @@ enige verschil met wat je bouwde. Een tag houdt die commit vindbaar.
    blijft onder Unreleased, met de opmerking erbij. Een sectie van build 473 kan er al staan of nog komen via PR
    #798; die blijft zoals hij is.
 3. Kwam er na #851 nog iets in deze build waar een tester iets van merkt (lijst van stap 1.6), voeg dat dan toe,
-   behalve #855, want dat staat er al: Engels, wat iemand merkt, geen interne termen en geen beschrijving van een
+   behalve #855, #867, #874, #877 en #715, want die staan er al: Engels, wat iemand merkt, geen interne termen en geen beschrijving van een
    beveiligingsprobleem. Alleen Android, de server of de site: niet noemen.
 4. Draai `scripts/gen_release_notes.sh`. Door het nieuwe anker hoort in het blok bovenaan alleen te komen wat na
    deze build op `main` kwam.

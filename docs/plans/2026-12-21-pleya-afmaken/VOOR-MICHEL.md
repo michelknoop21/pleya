@@ -11,13 +11,13 @@ Stand: 26 december 2026.
 
 Vier delen, in de volgorde waarin je ze het handigst afhandelt:
 
-1. [Plakken op de Mac](#1-plakken-op-de-mac): nu P2 en P6. Verder één kleine (P4).
+1. [Plakken op de Mac](#1-plakken-op-de-mac): nu P2. P6 opnieuw zodra een sessie zegt dat het kan. Verder één kleine (P4).
 2. [Vragen](#2-vragen): antwoorden kan met alleen het nummer, bijvoorbeeld "V4 ja, V5 nee".
    "Alles volgens advies, behalve ..." is ook goed.
 3. [Toestelronde](#3-toestelronde): kijken en proberen op je toestellen.
 4. [Buiten de code](#4-buiten-de-code): wat alleen jij kunt regelen.
 
-Heb je weinig tijd? Plak P2 en P6 en beantwoord V36, V20 en V2. Daar wacht het meeste op.
+Heb je weinig tijd? Plak P2 en beantwoord V36, V20 en V2. Daar wacht het meeste op.
 
 ## 1. Plakken op de Mac
 
@@ -28,7 +28,7 @@ Je start een sessie op je Mac, plakt de prompt en hoeft er niet bij te blijven.
 | P2 | Nu, in een eigen sessie | [Android, fase 4](prompts/android-fase-4-zonder-michel.md) | De sessie bouwt de Android-app, proeft hem op een nagebootste telefoon en tv en zet hem klaar naast de versie die er nu staat. Niemand krijgt een melding en de downloadknop verandert niet |
 | P4 | Wanneer het uitkomt | De controleprompt uit PR #721 | Rapport over de instellingen voor agents op je Mac; stuur dat terug |
 | P5 | Later, je krijgt de prompt | Metingen op de NAS voor thuis rechtstreeks kijken (C-07, fase 0) | Daarna kun je V21 beantwoorden |
-| P6 | Nu, in een eigen sessie | [Volgende TestFlight-build](prompts/volgende-build-testflight.md) | De sessie draait eerst drie proeven op een nagebootste Apple TV. Gaan die goed, dan maakt ze één build voor iPhone, iPad, Apple TV en Mac met alles van na build 473, zet hem met testtips in TestFlight en noemt je het buildnummer. Faalt de app in een proef, dan komt er geen build en krijg je een verslag. Hierop wachten de toestelronde, de site en het openzetten van de nieuwe Android-versie |
+| P6 | Opnieuw, zodra een sessie zegt dat de drie proeven groen zijn. In een eigen sessie | [Volgende TestFlight-build](prompts/volgende-build-testflight.md) | De sessie draait eerst drie proeven op een nagebootste Apple TV. Gaan die goed, dan maakt ze één build voor iPhone, iPad, Apple TV en Mac met alles van na build 473, zet hem met testtips in TestFlight en noemt je het buildnummer. Faalt de app in een proef, dan komt er geen build en krijg je een verslag. Hierop wachten de toestelronde, de site en het openzetten van de nieuwe Android-versie |
 
 P1 en P3 zijn klaar: bundel 2 en 3 staan sinds 26 december op je echte server
 ([verslag bundel 2](../../qa/2026-12-24-bundel-2.md), [verslag bundel 3](../../qa/2026-12-26-bundel-3.md)).
@@ -39,14 +39,19 @@ P1 en P3 zijn klaar: bundel 2 en 3 staan sinds 26 december op je echte server
   ([besluit](../../DECISIONS.md#dec-xxx-bundel-3-zonder-back-up)). Een volgende sessie kijkt of de nachtelijke
   back-up daarna gelukt is en doet daarvan een hersteltest op de testserver. Jij hoeft daar niets voor te doen.
 - Nieuwe bestanden worden op je server nog niet vanzelf opgemerkt, want geplande scans staan uit (V36).
-- #841 (ondertitels) kan nu door. #833 wacht op een proef op de testserver en op V10.
+- #841 (ondertitels) is gemerged en gaat mee met de volgende update van je server. #833 wacht op een proef op de testserver en op V10.
 - De verslagen van bundel 2 en 3 (#798 en #871) zijn nagekeken, bijgewerkt en gemerged. #802 is daardoor
   achterhaald; die mag je sluiten.
 
 **Goed om te weten bij P2.** Je weet niet of je de sleutel van de vorige versie nog hebt. De sessie kijkt
 dat na op de vaste plek in de projectmap en stopt als hij er niet is of niet past. Dan hoor je wat er kan.
 
-**Goed om te weten bij P6.** De sessie zet bij elke build die uitgaat een tag op de broncode. De knop Broncode in de app
+**Goed om te weten bij P6.** Je plakte P6 op 26 december. De sessie stopte bij de eerste van de drie proeven op
+de nagebootste Apple TV, die over profielbeheer. Er kwam geen build; in TestFlight staat nog 473. De fout zat in
+de meting en niet in de app, en is hersteld (#882). Het verslag van die sessie staat in #883. Plak P6 pas opnieuw
+als een sessie je zegt dat de drie proeven groen zijn; eerder stopt hij weer.
+
+De sessie zet bij elke build die uitgaat een tag op de broncode. De knop Broncode in de app
 wijst dan altijd naar iets wat te vinden blijft. De teksten op de
 site lopen voor op build 473. De volgorde is: eerst deze build naar TestFlight, dan de site, dan pas de nieuwe
 Android-versie open voor iedereen. Je Android-proef (E1 en F1) kan al eerder. De voorwaarde staat in rij E-04 van
@@ -65,13 +70,16 @@ Android-versie open voor iedereen. Je Android-proef (E1 en F1) kan al eerder. De
 - **Build.** In TestFlight staat nog build 473. Alles wat daarna is gemerged zit er nog niet in; dat komt met P6.
 - **Windows.** De Windows-app bouwt weer (#879). Er komt geen Windows-uitgave tot de volledige bouw met
   installer een keer is geslaagd. Je hoeft niets te doen; wel is er een vraag over een vaste controle (V40).
-- **Series bij een nieuwe aflevering (#715).** Je zei ja op V32. De PR is overgenomen en bijgewerkt. Een serie
-  met een nieuwe aflevering staat vooraan, ook bij Pleya Server. Op jouw eigen Plex kunnen wij dit niet proberen;
+- **Series bij een nieuwe aflevering (#715).** Je zei ja op V32. De PR is overgenomen, bijgewerkt en gemerged. Een
+  serie met een nieuwe aflevering staat vooraan, ook bij Pleya Server. De sortering Nieuwste aflevering is er niet
+  zodra een bibliotheek van Pleya Server meedoet: die server stuurt die datum nog niet. Op jouw eigen Plex kunnen wij dit niet proberen;
   dat is stap A16 van de [toestelronde](TOESTELRONDE.md).
-- **Pleya Web als app.** Op je verzoek is Pleya Web als installeerbare app in aanbouw (#878). De eerste versie
-  is bewust klein. Wat er nog bij kan staat in V37.
-- **Een tijdelijke branch mag je verwijderen:** `claude/meting-simulator-start`. Die was alleen voor metingen.
-  `claude/windows-proef-2612` kan ook weg, nu het herstel er is (#879).
+- **Kijklijst.** Komt er een server bij, valt er een weg of komt hij terug, dan telt dat meteen mee (#877).
+- **Pleya Web als app.** Op je verzoek is Pleya Web als installeerbare app gebouwd (#878). De PR is nagekeken en
+  akkoord, en nog niet gemerged. De eerste versie is bewust klein. Wat er nog bij kan staat in V37.
+- **Tijdelijke branches die je mag verwijderen:** `claude/meting-simulator-start` en `claude/windows-proef-2612`.
+  Ze waren alleen voor metingen en proeven, en het herstel voor Windows is gemerged (#879). Straks ook
+  `claude/tvos-proef-2612`, zodra de proeven voor P6 klaar zijn.
 
 ## 2. Vragen
 
@@ -90,7 +98,7 @@ Zolang je niet antwoordt blijft alles zoals het nu is, tenzij er iets anders bij
 | V34 | **Afmelden van Plex: downloads.** Meld je een Plex-account af, dan blijven de downloads van dat account op het toestel staan en ruimte innemen. Mag de vraag "Afmelden bij Plex?" dat zeggen? | Ja | Er komt één zin bij; het afmelden zelf verandert niet. Bij nee blijft de tekst zoals hij is |
 | V35 | **Emby op de privacypagina.** De privacypagina op de site noemt Plex en Jellyfin als mediaservers. Mag Emby er op dezelfde manier bij? | Ja | De pagina beschrijft dan ook hoe Pleya met een Emby-server werkt. De tekst gaat mee als de site live gaat. Bij nee blijft de pagina zoals hij is |
 | V36 | **Geplande scans op je echte server aanzetten?** Ze staan nu uit voor beide bibliotheken. Daardoor merkt de server nieuwe bestanden niet vanzelf op en komt er ook geen snelle melding | Ja, elke 6 uur | De server kijkt elke 6 uur alles na en merkt een nieuw bestand op kort nadat het kopiëren klaar is; dat is op je server nog niet gemeten. Je kunt het ook zelf doen: Pleya Web, beheer, bibliotheek bewerken, scaninterval op "Elke 6 uur". Bij nee start je scans zelf |
-| V38 | **Downloads: aanvullen over mobiel netwerk.** Staat "Alleen via wifi downloaden" aan, dan wacht de video op wifi. Ontbrekende afbeeldingen en ondertitels van titels die je al hebt gedownload, haalt Pleya nu wel over mobiel netwerk op. Mag dat zo blijven? | Nog geen | Bij ja verandert er niets. Bij nee wacht ook dat op wifi, en kan een download onderweg een plaatje of ondertitel missen |
+| V38 | **Downloads: aanvullen over mobiel netwerk.** Staat "Alleen via wifi downloaden" aan, dan wacht de video op wifi. Ontbrekende afbeeldingen en ondertitels van titels die je al hebt gedownload, haalt Pleya nu wel over mobiel netwerk op. Mag dat zo blijven? | Deels: ondertitels mogen over mobiel, afbeeldingen en hoofdstukbeelden wachten ook op wifi. Dat is een advies, geen besluit. Onze schatting is 1 tot 5 MB per titel, en alleen als ze ontbreken; gemeten is dat niet | Bij ja verandert er niets. Bij nee wacht ook dat op wifi, en kan een download onderweg een plaatje of ondertitel missen |
 | V4 | **Filters en sortering.** Akkoord met de aanbevelingen bij [F4 tot en met F9](../2026-12-22-filters-en-sortering/PLAN.md#fase-2-één-bediening-keuzes-voor-michel)? Ze gaan over: richting en pijl, één woord per begrip, wegtikbare filters boven het raster, zoeken in lange lijsten, je keuze onthouden per profiel, en Alle films en series op iPad en desktop | Akkoord met alle zes aanbevelingen. Noem de F's die je anders wilt | F9 (iPad en desktop) is het meeste werk. Bij nee blijft dat deel zoals nu |
 | V5 | **Links van Tautulli en Aanvragen.** Mogen die, met de sleutel erin, via iCloud mee tussen je apparaten? | Ja, maar alleen via de iCloud-sleutelhanger en met een aangepaste tekst op de site | Dan hoef je ze niet per apparaat in te vullen. De rest van PR #623 wacht hierop |
 | V6 | **Oude PR's #534 en #469 sluiten?** In #534 is gebouwd dat de gekozen kaart op Apple TV links blijft staan en de rij eronderdoor schuift, ook bij de laatste kaart. #469 is alleen een meting | Ja, tenzij je dat gedrag van #534 wilt | De branches blijven staan. Maar het gedrag van #534 staat niet in de app en komt er dan niet. Wil je het later toch, dan is dat veel werk, want de code eromheen is sindsdien veranderd |
