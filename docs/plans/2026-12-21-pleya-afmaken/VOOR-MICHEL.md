@@ -11,13 +11,14 @@ Stand: 26 december 2026.
 
 Vier delen, in de volgorde waarin je ze het handigst afhandelt:
 
-1. [Plakken op de Mac](#1-plakken-op-de-mac): drie prompts nu (P1, P2 en P6), één keer herhalen (P3), één kleine (P4).
+1. [Plakken op de Mac](#1-plakken-op-de-mac): nu P1 en P2, daarna P6 (Claude geeft een seintje). Verder één keer
+   herhalen (P3) en één kleine (P4).
 2. [Vragen](#2-vragen): antwoorden kan met alleen het nummer, bijvoorbeeld "V4 ja, V5 nee".
    "Alles volgens advies, behalve ..." is ook goed.
 3. [Toestelronde](#3-toestelronde): kijken en proberen op je toestellen.
 4. [Buiten de code](#4-buiten-de-code): wat alleen jij kunt regelen.
 
-Heb je weinig tijd? Plak P1, P2 en P6 en beantwoord V20 en V2. Daar wacht het meeste op.
+Heb je weinig tijd? Plak P1 en P2 en beantwoord V20 en V2; plak P6 zodra Claude een seintje geeft. Daar wacht het meeste op.
 
 ## 1. Plakken op de Mac
 
@@ -30,7 +31,7 @@ Je start een sessie op je Mac, plakt de prompt en hoeft er niet bij te blijven.
 | P3 | Een dag na P1 | [Bundel 2 en 3](prompts/bundel-2-en-3-zonder-michel.md), dezelfde prompt nog een keer | Bundel 3 (snellere meldingen) komt op je echte server |
 | P4 | Wanneer het uitkomt | De controleprompt uit PR #721 | Rapport over de instellingen voor agents op je Mac; stuur dat terug |
 | P5 | Later, je krijgt de prompt | Metingen op de NAS voor thuis rechtstreeks kijken (C-07, fase 0) | Daarna kun je V21 beantwoorden |
-| P6 | Nu, in een eigen sessie | [Volgende TestFlight-build](prompts/volgende-build-testflight.md) | De sessie draait eerst drie proeven op een nagebootste Apple TV. Gaan die goed, dan maakt ze één build voor iPhone, iPad, Apple TV en Mac met alles van na build 473, zet hem met testtips in TestFlight en noemt je het buildnummer. Faalt de app in een proef, dan komt er geen build en krijg je een verslag. Hierop wachten de toestelronde, de site en het openzetten van de nieuwe Android-versie |
+| P6 | Zodra #855 op `main` staat, in een eigen sessie | [Volgende TestFlight-build](prompts/volgende-build-testflight.md) | De sessie draait eerst drie proeven op een nagebootste Apple TV. Gaan die goed, dan maakt ze één build voor iPhone, iPad, Apple TV en Mac met alles van na build 473, zet hem met testtips in TestFlight en noemt je het buildnummer. Faalt de app in een proef, dan komt er geen build en krijg je een verslag. Hierop wachten de toestelronde, de site en het openzetten van de nieuwe Android-versie |
 
 **Goed om te weten bij P1 en P3**
 
@@ -83,6 +84,7 @@ Zolang je niet antwoordt blijft alles zoals het nu is, tenzij er iets anders bij
 | V32 | **Series naar voren bij een nieuwe aflevering (#715).** Een andere sessie van jou bouwde dit: een serie met een nieuw seizoen of een nieuwe aflevering komt vooraan in Recent toegevoegde series, en Alle series krijgt de sortering Nieuwste aflevering. Mag ik deze PR overnemen, bijwerken, opnieuw laten nakijken en bij een goede uitslag mergen? | Ja | Met alleen Pleya Server is die rij nu leeg; dan vult hij zich. De sortering zie je alleen als geen van je series op Pleya Server of in een lokale map staat. Bij nee blijft de PR open en verandert er niets |
 | V33 | **Zoeken: zeggen dat er iets kan ontbreken.** Weet Pleya na een tweede poging nog niet zeker of de uitslag compleet is, mag het zoekscherm dan een korte regel tonen, zoals de kijklijst al doet? | Ja | Je weet dan dat een titel er toch kan zijn. Bij nee blijft het zoals nu: je ziet alleen wat gevonden is |
 | V34 | **Afmelden van Plex: downloads.** Meld je een Plex-account af, dan blijven de downloads van dat account op het toestel staan en ruimte innemen. Mag de vraag "Afmelden bij Plex?" dat zeggen? | Ja | Er komt één zin bij; het afmelden zelf verandert niet. Bij nee blijft de tekst zoals hij is |
+| V35 | **Emby op de privacypagina.** De privacypagina op de site noemt Plex en Jellyfin als mediaservers. Mag Emby er op dezelfde manier bij? | Ja | De pagina beschrijft dan ook hoe Pleya met een Emby-server werkt. De tekst gaat mee als de site live gaat. Bij nee blijft de pagina zoals hij is |
 | V4 | **Filters en sortering.** Akkoord met de aanbevelingen bij [F4 tot en met F9](../2026-12-22-filters-en-sortering/PLAN.md#fase-2-één-bediening-keuzes-voor-michel)? Ze gaan over: richting en pijl, één woord per begrip, wegtikbare filters boven het raster, zoeken in lange lijsten, je keuze onthouden per profiel, en Alle films en series op iPad en desktop | Akkoord met alle zes aanbevelingen. Noem de F's die je anders wilt | F9 (iPad en desktop) is het meeste werk. Bij nee blijft dat deel zoals nu |
 | V5 | **Links van Tautulli en Aanvragen.** Mogen die, met de sleutel erin, via iCloud mee tussen je apparaten? | Ja, maar alleen via de iCloud-sleutelhanger en met een aangepaste tekst op de site | Dan hoef je ze niet per apparaat in te vullen. De rest van PR #623 wacht hierop |
 | V6 | **Oude PR's #534 en #469 sluiten?** In #534 is gebouwd dat de gekozen kaart op Apple TV links blijft staan en de rij eronderdoor schuift, ook bij de laatste kaart. #469 is alleen een meting | Ja, tenzij je dat gedrag van #534 wilt | De branches blijven staan. Maar het gedrag van #534 staat niet in de app en komt er dan niet. Wil je het later toch, dan is dat veel werk, want de code eromheen is sindsdien veranderd |
@@ -144,7 +146,7 @@ daar krijg je een eigen opdracht voor.
 | R2 | **Je eigen monitor.** Voeg Trakt, Simkl, Seerr, Tautulli, OpenRouter en Ollama toe aan je compatibiliteitsmonitor | Wanneer het uitkomt | Wijzigingen bij die diensten op tijd zien ([koppelingen](KOPPELINGEN.md)) |
 | R3 | **OpenSubtitles.** Maak een gratis account op opensubtitles.com, maak in je profiel een API-sleutel en voer die zelf in bij het beheer van Pleya Server. Niet in een chat of bestand | Pas als de functie er is | Ondertitels zoeken op Pleya Server ([voorstel](../../pleya-server-ondertitels-venstervoorstel.md)) |
 | R4 | **OpenSubtitles bij een publieke release.** Krijgen anderen Pleya Server, dan eist OpenSubtitles één sleutel voor Pleya zelf; gebruikers mogen er niet zelf een hoeven maken. Met een gratis sleutel moet "Subtitles provided by OpenSubtitles.com" in de app staan | Voor een publieke serverrelease | Tot dat geregeld is blijft ondertitels zoeken uit in elke versie die anderen krijgen |
-| R5 | **Juridische toets** (E-02, E-05) | Voor de publieke release | Licenties, voorwaarden en privacy. De tien vragen voor de jurist staan in de [licentiefeiten](../../reports/2026-12-26-licentiefeiten.md#vragen-aan-de-jurist), met een aanvulling in de [inventaris](../../reports/2026-12-22-licentie-inventaris.md). Advies: laat ze beantwoorden vóór je over Free en Pro beslist (E-01, V20) en vóór we aankopen bouwen (E-03); vraag 10 gaat precies daarover |
+| R5 | **Juridische toets** (E-02, E-05) | Voor de publieke release | Dossier ligt klaar bij Michel. Licenties, voorwaarden en privacy. De tien vragen voor de jurist staan in de [licentiefeiten](../../reports/2026-12-26-licentiefeiten.md#vragen-aan-de-jurist), met een aanvulling in de [inventaris](../../reports/2026-12-22-licentie-inventaris.md). Advies: laat ze beantwoorden vóór je over Free en Pro beslist (E-01, V20) en vóór we aankopen bouwen (E-03); vraag 10 gaat precies daarover |
 | R6 | **App Review en de privacylabels** in App Store Connect | Aan het eind, na de acceptatieronde | Indienen bij Apple |
 
 **Beveiligingsmeldingen van GitHub.** Die stonden nog nergens ingepland. Ze worden uitgezocht; je hoeft

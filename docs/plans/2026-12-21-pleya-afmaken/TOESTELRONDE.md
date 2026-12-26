@@ -137,7 +137,7 @@ Dit deel is niet voor Michel. Een geslaagde stap sluit alleen de genoemde rijen,
 in het eigen register. Wat hier niet staat blijft daar open; deze ronde vervangt A-22, A-18a en P7 niet.
 
 **Vóór de ronde:** kies één build met #826, #832, #834, #835, #840, #842, #844, #845,
-#846, #847, #849, #850, #851 en #852 erin, noem het nummer, en doe poort 0 uit
+#846, #847, #849, #850, #851, #852 en #855 erin, noem het nummer, en doe poort 0 uit
 [P7](../../qa/ps5-hardware-round.md) voor de Apple TV en de Mac. Leg tijdens A3 en C2 vast of het
 Jellyfin-dashboard Direct Play meldt; zonder dat telt de stap niet voor P7.
 
