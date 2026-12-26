@@ -33,8 +33,8 @@ tegen `origin/main` `fcfac8f51` (merge van #871) en vervangt die van eerder die 
   PS-9-gedrag en de eerste publieke serverrelease. PLR6 (Menu sluit het spelerpaneel niet, 6
   september, build 264) staat open en wacht op de proef op de Apple TV. De Mac-acceptatie (A-18a) heeft
   sinds 25 december een [lijst](docs/unified-2026-closure.md#macos-acceptatielijst); er is niets van gedraaid.
-  De Windows-app bouwt op main niet (x64 en ARM64). Er komt geen Windows-uitgave tot het bouwherstel (#879, nog
-  open) op main staat en de volledige bouw met installer groen is.
+  De Windows-app bouwt weer op x64 en ARM64 (#879). Er komt geen Windows-uitgave tot de volledige bouw met
+  installer (`build.yml`) een keer groen is.
 - **Open bij Michel.** Alles staat op volgorde van afhandelen in
   [`VOOR-MICHEL.md`](docs/plans/2026-12-21-pleya-afmaken/VOOR-MICHEL.md): plakken op de Mac, vragen,
   toestelronde en wat buiten de code ligt, waaronder de Cloudflare-controle voor `web.pleya.app`

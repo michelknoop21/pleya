@@ -63,15 +63,15 @@ Android-versie open voor iedereen. Je Android-proef (E1 en F1) kan al eerder. De
 **Nieuw op 26 december**
 
 - **Build.** In TestFlight staat nog build 473. Alles wat daarna is gemerged zit er nog niet in; dat komt met P6.
-- **Windows.** De Windows-app bouwt op dit moment niet. Het herstel is in de maak (#879). Er komt geen
-  Windows-uitgave tot dat herstel erin zit en de volledige bouw met installer slaagt. Je hoeft niets te doen.
+- **Windows.** De Windows-app bouwt weer (#879). Er komt geen Windows-uitgave tot de volledige bouw met
+  installer een keer is geslaagd. Je hoeft niets te doen; wel is er een vraag over een vaste controle (V40).
 - **Series bij een nieuwe aflevering (#715).** Je zei ja op V32. De PR is overgenomen en bijgewerkt. Een serie
   met een nieuwe aflevering staat vooraan, ook bij Pleya Server. Op jouw eigen Plex kunnen wij dit niet proberen;
   dat is stap A16 van de [toestelronde](TOESTELRONDE.md).
 - **Pleya Web als app.** Op je verzoek is Pleya Web als installeerbare app in aanbouw (#878). De eerste versie
   is bewust klein. Wat er nog bij kan staat in V37.
 - **Een tijdelijke branch mag je verwijderen:** `claude/meting-simulator-start`. Die was alleen voor metingen.
-  `claude/windows-proef-2612` kan weg zodra #879 is gemerged.
+  `claude/windows-proef-2612` kan ook weg, nu het herstel er is (#879).
 
 ## 2. Vragen
 
@@ -119,9 +119,9 @@ Zolang je niet antwoordt blijft alles zoals het nu is, tenzij er iets anders bij
 | V24 | **Een passkey verwijderen (G1).** Vraagt dat alleen je wachtwoord, zoals het contract nu zegt, ook een bevestiging met een passkey, of komt er een wachttijd of een melding aan de andere beheerders bij? | Ook een bevestiging, met een herstelroute via een andere beheerder | Dan is je wachtwoord alleen niet genoeg om een passkey te verwijderen. Vraagt een wijziging van het [G1-contract](../../pleya-server-mcp-g1-contract-proposal.md). Zonder herstelroute kan een huishouden met één beheerder na verlies van de passkey geen zware acties via een agent meer goedkeuren |
 | V25 | **Simkl.** Ombouwen of schrappen? De huidige inlogvorm stopt naar verwachting rond april 2027 | Geen; Simkl staat uit in releases, dus niemand merkt het | Een regel van [A-26](KOPPELINGEN.md) |
 | V26 | **OpenSubtitles, met of zonder je account.** A: alleen de sleutel, 5 ondertitels per dag, gedeeld met andere programma's bij jou thuis die OpenSubtitles gebruiken. B: de server gebruikt je wachtwoord één keer en bewaart alleen een tijdelijke inlog; af en toe log je opnieuw in. C: de server bewaart je wachtwoord, dat dan leesbaar op de server en in elke back-up staat | B; C raden we af | Zonder jouw keuze bouwen we A; B kan er later bij. Hoofdstuk 9 van het [voorstel](../../pleya-server-ondertitels-venstervoorstel.md) |
-
 | V37 | **Pleya Web als app: wat moet erbij?** De eerste versie (#878) is alleen te installeren en bewaart niets van een gebruiker. Vier dingen zitten er niet in: meldingen via de web-app, offline kijken, een eigen installatieknop in Pleya Web, en bijwerken op de achtergrond | Nog geen; de eerste versie werkt zonder | Noem wat je wilt. Elk van de vier is eigen werk; offline kijken vraagt ook een besluit over wissen bij afmelden en bij een profielwissel |
 | V39 | **Nieuwere mpv-build voor Windows (20261210).** Hij speelt in de proeven gelijk aan de huidige en heeft reparaties tegen haperend beeld. Hij staat alleen op een plek waar oude versies na een tijd verdwijnen. Wachten tot hij op een vaste plek staat, of zelf een kopie bewaren? | Wachten | Bij wachten blijft Windows op de build van 8 november (20261108). Een eigen kopie bewaren kan eerder, maar is blijvend onderhoud |
+| V40 | **Windows vaker proefbouwen?** Geen enkele controle bouwt de Windows-app bij een wijziging. Gaat daar iets stuk, dan merken we het pas bij een handmatige bouw. Mag er een vaste proefbouw komen? | Ja: elke week, en bij wijzigingen aan de Windows-map. Niet bij elke wijziging | Een proefbouw duurt 5 tot 15 minuten per platform (x64 en ARM64). Hij geeft niets uit. Bij nee blijft het zoals nu en zoeken we een breuk pas bij de volgende Windows-uitgave |
 
 **Je hoeft nog niets te kiezen over:**
 
