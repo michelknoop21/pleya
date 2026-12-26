@@ -17,6 +17,7 @@ import 'package:pleya/theme/mono_tokens.dart';
 import 'package:pleya/widgets/mobile/mobile_hero_actions.dart';
 import 'package:pleya/widgets/mobile/mobile_hero_card.dart';
 import 'package:pleya/widgets/mobile/mobile_hero_indicator.dart';
+import 'package:pleya/widgets/tv/tv_hero_billboard_controls.dart';
 import 'package:provider/provider.dart';
 
 import '../../test_helpers/prefs.dart';
@@ -512,5 +513,32 @@ void main() {
 
     expect(find.text('Dune'), findsOneWidget, reason: 'off-screen: no advance should have happened');
     expect(find.text('Arrival'), findsNothing);
+  });
+
+  // The carousel's upper bound on a 320 wide phone.
+  testWidgets('segment indicator: twelve titles stay inside a 288 wide card', (tester) async {
+    await pump(
+      tester,
+      // Smaller text, because the test font makes the button row too wide.
+      MediaQuery(
+        data: const MediaQueryData(size: Size(393, 852), textScaler: TextScaler.linear(0.6)),
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: MobileHeroCard(
+            groups: [for (var i = 0; i < 12; i++) group('i$i')],
+            width: 288,
+            height: 260,
+            onPlay: (_) {},
+            onSecondaryAction: (_) {},
+          ),
+        ),
+      ),
+    );
+    final card = tester.getRect(find.byType(MobileHeroCard));
+    final row = tester.getRect(find.byType(TvHeroSegmentIndicator));
+    expect(row.left, card.left + 16);
+    expect(row.right, lessThanOrEqualTo(card.right - 16 + 0.01));
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
   });
 }

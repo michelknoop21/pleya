@@ -4,6 +4,37 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-26] Titelpagina op tablet en desktop: labels heel in beeld
+
+Roadmap A-17 en A-27 (Android-tablet), DETAIL-LABELS1, PR #849.
+
+- Hersteld: de onderrand van de genrelabels was afgesneden, en bij grotere tekst ook de letters. De rijen met genres en
+  met jaar, leeftijd en duur zijn nu zo hoog als hun labels.
+- Hersteld: in een laag venster wordt de schaduw boven de titel niet meer afgeknipt.
+- Unified impact: geen verschil per bron, geen protocol- of serverwijziging. iPad, Android-tablet en desktop. Telefoon
+  en tv veranderen niet. Geen simulator- of toestelbewijs.
+
+## [2026-12-26] Titelpagina op tablet en desktop: leesbare titel in het lichte thema
+
+Roadmap A-17 en A-27 (Android-tablet), DETAIL-LIGHT1, PR #846.
+
+- Hersteld: een titel zonder logo stond in het lichte thema in wit op een bijna witte waas. Hij is nu donker, en de
+  waas ligt achter alle tekst. Het filmbeeld wordt daar duidelijk lichter, vooral bij een donkere film.
+- Het donkere thema, de telefoon en tv veranderen niet.
+- Unified impact: geen verschil per bron, geen protocol- of serverwijziging. iPad, Android-tablet en desktop. Geen
+  simulator- of toestelbewijs.
+
+## [2026-12-26] Hero op telefoon en iPad: leesbare tekst in het lichte thema
+
+Roadmap A-06 (IOS-HOME-LIGHT1) en A-17 (iPad rechtop), PR #842.
+
+- Hersteld: in het lichte thema stonden de titel, de regel eronder, de beschrijving en Details in wit op een lichte
+  waas. Ze zijn nu donker, en de waas ligt achter de hele tekst. Het filmbeeld wordt daar duidelijk lichter, vooral
+  bij een donkere film.
+- Het donkere en het OLED-thema veranderen niet zichtbaar.
+- Unified impact: geen verschil per bron, geen protocol- of serverwijziging. iPhone, Android-telefoon en iPad
+  rechtop. Geen simulator- of toestelbewijs.
+
 ## [2026-12-26] Licenties van de speler in de app
 
 Roadmap E-02, het deel dat zonder jurist kan.
@@ -31,6 +62,43 @@ Roadmap E-02, feitelijk deel.
 - Vastgelegd: de licenties van alle pakketten, meegebouwde bibliotheken en beelden, met een checklist voor de
   publieke release, in [Licentiefeiten](reports/2026-12-26-licentiefeiten.md).
 - Unified impact: geen.
+
+## [2026-12-26] Profielen met pincode: beheren na de pincode, en ook offline te openen
+
+Roadmap A-02 stap 1, PR #835, DEC-234 (profielpoort).
+
+- **Gewijzigd gedrag:** een profiel met pincode wijzigen of wissen, en zijn verbindingen aanpassen, vraagt eerst de
+  pincode. Een Plex-account afmelden vraagt de pincode van de beheerder, als die er een heeft.
+- **Nieuw:** na één goede invoer online is een Plex-profiel met pincode ook zonder internet met die pincode te openen.
+- **Nieuw:** vraagt Plex om opnieuw in te loggen, dan kan dat op hetzelfde account ook vanuit de profielkiezer. Daar is
+  geen pincode voor nodig; het profiel openen vraagt hem wel.
+- **Gewijzigd gedrag:** na het wissen van het actieve profiel of het afmelden van zijn account opent de profielkiezer.
+  Staat "Profielkeuze bij opstart" aan, dan komt de kiezer ook bij starten en hervatten zonder internet.
+- De database gaat naar versie 24.
+- Unified impact: de Plex-pincode is het enige verschil per bron. Geen serverwijziging. Geen toestelbewijs.
+
+## [2026-12-26] Verborgen bibliotheken tellen op meer plekken mee
+
+Roadmap A-02 stap 3, PR #829 en #838.
+
+- **Gewijzigd gedrag:** de keuze van een profiel om een bibliotheek te verbergen geldt nu ook voor de persoonlijke
+  aanbevelingen, de tips van Big P, de recente rijen op Home, "Alles bekijken", de personenpagina en de verwante rijen
+  op de titelpagina. Verberg je een bibliotheek, dan verdwijnen haar titels meteen van Home.
+- De bewaarde Home hoort bij één profiel.
+- Verbergt een profiel op Jellyfin of Emby een bibliotheek met films of series, dan vervallen de rijen "Omdat je X
+  gekeken hebt" van die server.
+- Unified impact: alle bronnen. Geen protocol- of serverwijziging. Geen toestelbewijs.
+
+## [2026-12-25] Live TV: Gids herladen alleen voor de eigenaar van de server
+
+Roadmap A-02 stap 4, PR #839.
+
+- **Gewijzigd gedrag:** wie de Plex-server niet beheert ziet Vernieuwen in plaats van Gids herladen. Dat haalt de
+  zenders opnieuw op.
+- **Opgelost:** mislukt het annuleren van een opname of het wissen van een opnameregel, dan zegt de melding niet meer
+  dat het plannen mislukte.
+- Opnames beheren verandert niet.
+- Unified impact: alleen Live TV. Geen protocol- of serverwijziging. Geen toestelbewijs.
 
 ## [2026-12-25] Afspelen: Pleya vraagt het als de server niet antwoordt
 
