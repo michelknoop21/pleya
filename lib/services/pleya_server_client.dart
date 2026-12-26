@@ -153,7 +153,8 @@ class PleyaServerClient
     if (!wireCapabilities.watchState) return null;
     // The item endpoint is network-only, but user_state is optional. A
     // catalogue-only answer cannot replace this session's local stop.
-    final item = await fetchItem(id);
+    // No answer at all throws, so a start can tell it from "no position".
+    final item = await fetchItem(id, orThrow: true);
     return item?.viewOffsetMs == null ? null : item;
   }
 
@@ -654,25 +655,25 @@ class PleyaServerClient
   /// carried. A caller that must tell "this cursor is stale" from "the network
   /// is down" needs the code; everyone else keeps reading null as failure.
   @override
-  Future<({Map<String, dynamic>? json, String? errorCode})> _getJsonDetailed(
+  Future<({Map<String, dynamic>? json, String? errorCode, bool unanswered})> _getJsonDetailed(
     String path, {
     Map<String, dynamic>? queryParameters,
     Duration? timeout,
     AbortController? abort,
   }) async {
-    if (_offlineMode) return (json: null, errorCode: null);
+    if (_offlineMode) return (json: null, errorCode: null, unanswered: false);
     try {
       final response = await _authorizedGet(path, queryParameters: queryParameters, timeout: timeout, abort: abort);
       if (response.statusCode >= 400) {
         final error = PleyaError.tryParse(response.data);
         appLogger.d('PleyaServerClient: $path -> ${response.statusCode} ${error?.code ?? ''}');
-        return (json: null, errorCode: error?.code);
+        return (json: null, errorCode: error?.code, unanswered: response.statusCode != 404);
       }
       final data = response.data;
-      return (json: data is Map<String, dynamic> ? data : null, errorCode: null);
+      return (json: data is Map<String, dynamic> ? data : null, errorCode: null, unanswered: false);
     } catch (e) {
       appLogger.d('PleyaServerClient: $path failed', error: e);
-      return (json: null, errorCode: null);
+      return (json: null, errorCode: null, unanswered: true);
     }
   }
 }

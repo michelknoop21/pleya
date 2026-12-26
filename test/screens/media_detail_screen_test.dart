@@ -1777,6 +1777,84 @@ void main() {
           expect(player.screens.single.startPosition, const Duration(milliseconds: 600000));
         });
 
+        for (final fromStart in [false, true]) {
+          testWidgets('a chosen server that stays silent is asked about five seconds after the press on '
+              '${fromStart ? 'From the beginning' : 'Play'}', (tester) async {
+            LocaleSettings.setLocaleSync(AppLocale.en);
+            MediaItem show(String server) => MediaItem(
+              id: 'show_$server',
+              backend: MediaBackend.jellyfin,
+              kind: MediaKind.show,
+              title: 'Severance',
+              serverId: server,
+              serverName: server,
+            );
+            final atPosition = MediaItem(
+              id: 'ep_server_1',
+              backend: MediaBackend.jellyfin,
+              kind: MediaKind.episode,
+              title: 'Hello, Ms. Cobel',
+              grandparentId: 'show_server_1',
+              parentIndex: 1,
+              index: 2,
+              durationMs: 3000000,
+              viewOffsetMs: 600000,
+              lastViewedAt: 2000,
+              serverId: 'server_1',
+            );
+            final silence = Completer<List<MediaItem>>();
+            final player = _PlayerRouteSpy();
+            await pumpPhoneDetail(
+              tester,
+              _FakeMediaServerClient(
+                show: show('server_1'),
+                childrenByParent: const {},
+                onDeck: atPosition,
+                episodes: [atPosition],
+              ),
+              show('server_1'),
+              viewSize: phoneViewSize,
+              devicePixelRatio: phoneDevicePixelRatio,
+              navigatorObservers: [player],
+              otherClients: [
+                _FakeMediaServerClient(
+                  id: 'server_2',
+                  name: 'server_2',
+                  show: show('server_2'),
+                  childrenByParent: const {},
+                  playableFuture: silence.future,
+                ),
+              ],
+              unifiedRouteContext: routeTo([show('server_1'), show('server_2')], 'server_2'),
+              onChangeSource: (_, _, {pageFailed = false}) async => null,
+            );
+            for (var i = 0; i < 5; i++) {
+              await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+              await tester.pump(const Duration(milliseconds: 20));
+            }
+
+            final button = find.byKey(Key(fromStart ? 'media-detail.play-from-start' : 'media-detail.play'));
+            await tester.ensureVisible(button);
+            await tester.pump(const Duration(milliseconds: 400));
+            await tester.tap(button);
+            await tester.pump(const Duration(milliseconds: 4900));
+            expect(find.text(t.notices.serverSilentTitle), findsNothing);
+            await tester.pump(const Duration(milliseconds: 200));
+            await tester.pump(const Duration(milliseconds: 400));
+            expect(find.text(t.notices.serverSilentTitle), findsOneWidget);
+            expect(player.screens, isEmpty);
+
+            await tester.tap(find.widgetWithText(FilledButton, t.notices.serverSilentPlayNow));
+            await tester.pump();
+            await tester.pump(const Duration(seconds: 1));
+            expect(player.screens.single.metadata.globalKey, 'server_1:ep_server_1');
+            expect(player.screens.single.metadata.viewOffsetMs, fromStart ? 0 : 600000);
+            silence.complete(const []);
+            await tester.pump(const Duration(seconds: 20));
+            expect(player.screens, hasLength(1));
+          });
+        }
+
         testWidgets('a series page reached with one source continues where another server is (zvu4o)', (tester) async {
           const numbers = ExternalIds(tvdb: 4242);
           MediaItem show(String server) => MediaItem(

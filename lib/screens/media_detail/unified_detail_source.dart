@@ -43,19 +43,16 @@ extension _MediaDetailUnifiedSource on _MediaDetailScreenState {
   }
 
   /// Starts [item] with the tracks picked on this page (inert when the tech
-  /// table describes another item) and refreshes the page afterwards.
+  /// table describes another item) and refreshes the page afterwards. Which
+  /// copy plays is asked by the start itself, so a silent server is asked about
+  /// from the press on.
   Future<void> _playWithDetailPick(MediaItem item) async {
     final title = _unifiedTitle;
-    final target = title == null ? UnifiedPlayTarget(_playedItem(item)) : await title.targetFor(item);
-    if (!mounted) return;
-    final pick = _detailTrackPickFor(target.item);
     await navigateToVideoPlayerWithRefresh(
       context,
-      metadata: target.item,
-      preferredAudioTrack: pick.audio,
-      preferredSubtitleTrack: pick.subtitle,
+      metadata: title == null ? _playedItem(item) : item,
+      tracksFor: _detailTrackPickFor,
       isOffline: widget.isOffline,
-      startPosition: target.carriedResume,
       unifiedTitle: title,
       onRefresh: () {
         title?.invalidate();

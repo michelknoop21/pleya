@@ -1025,6 +1025,12 @@
     "couldNotLoad": "Kon ${context} niet laden. Probeer het opnieuw."
   },
   "notices": {
+    "serverSilentTitle": "De server antwoordt nog niet",
+    "serverSilentWaitingTitle": "Wachten op de server",
+    "serverSilentFromStartBody": "De gekozen server is nog stil. Bij Nu afspelen kan Pleya een andere server gebruiken.",
+    "serverSilentBody": "Pleya weet nog niet waar je gebleven was. Bij Nu afspelen kun je een nieuwere kijkplek van een ander toestel kwijtraken.",
+    "serverSilentKeepWaiting": "Blijf wachten",
+    "serverSilentPlayNow": "Nu afspelen",
     "connectionTimeoutTitle": "Verbinding verlopen",
     "connectionTimeoutBody": "${context} reageerde niet op tijd",
     "connectionFailedTitle": "Kan niet verbinden",

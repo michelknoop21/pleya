@@ -972,6 +972,12 @@ class _TranslationsNoticesFr extends TranslationsNoticesEn {
 	final TranslationsFr _root; // ignore: unused_field
 
 	// Translations
+	@override String get serverSilentTitle => 'Le serveur ne répond pas encore';
+	@override String get serverSilentWaitingTitle => 'En attente du serveur';
+	@override String get serverSilentFromStartBody => 'Le serveur choisi ne répond pas encore. Avec « Lire maintenant », Pleya peut utiliser un autre serveur.';
+	@override String get serverSilentBody => 'Pleya ne sait pas encore où vous vous étiez arrêté. Avec « Lire maintenant », vous pouvez perdre une position plus récente d\'un autre appareil.';
+	@override String get serverSilentKeepWaiting => 'Continuer d\'attendre';
+	@override String get serverSilentPlayNow => 'Lire maintenant';
 	@override String get playbackFileUnavailableTitle => 'Fichier non disponible';
 	@override String get playbackFileUnavailableBody => 'Le serveur ne parvient pas à accéder au fichier vidéo. Vérifiez que le disque ou le dossier qui le contient est toujours connecté.';
 }
@@ -3110,6 +3116,12 @@ extension on TranslationsFr {
 			'errors.failedToSwitchProfile' => ({required Object displayName}) => 'Impossible de changer de profil vers ${displayName}',
 			'errors.failedToDeleteProfile' => ({required Object displayName}) => 'Impossible de supprimer ${displayName}',
 			'errors.failedToRate' => 'Impossible de mettre à jour la note',
+			'notices.serverSilentTitle' => 'Le serveur ne répond pas encore',
+			'notices.serverSilentWaitingTitle' => 'En attente du serveur',
+			'notices.serverSilentFromStartBody' => 'Le serveur choisi ne répond pas encore. Avec « Lire maintenant », Pleya peut utiliser un autre serveur.',
+			'notices.serverSilentBody' => 'Pleya ne sait pas encore où vous vous étiez arrêté. Avec « Lire maintenant », vous pouvez perdre une position plus récente d\'un autre appareil.',
+			'notices.serverSilentKeepWaiting' => 'Continuer d\'attendre',
+			'notices.serverSilentPlayNow' => 'Lire maintenant',
 			'notices.playbackFileUnavailableTitle' => 'Fichier non disponible',
 			'notices.playbackFileUnavailableBody' => 'Le serveur ne parvient pas à accéder au fichier vidéo. Vérifiez que le disque ou le dossier qui le contient est toujours connecté.',
 			'libraries.title' => 'Bibliothèques',
@@ -3444,14 +3456,14 @@ extension on TranslationsFr {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => 'Serveur : ${server} • ${status}',
 			'downloads.syncRuleAvailable' => 'Disponible',
 			'downloads.syncRuleOffline' => 'Hors ligne',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleSignInRequired' => 'Connexion requise',
 			'downloads.syncRuleNotAvailableForProfile' => 'Non disponible pour le profil actuel',
 			'downloads.syncRuleUnknownServer' => 'Serveur inconnu',
 			'downloads.syncRuleListCreated' => 'Règle de synchronisation créée',
 			'shaders.title' => 'Shaders',
 			'shaders.noShaderDescription' => 'Aucune amélioration vidéo',
-			_ => null,
-		} ?? switch (path) {
 			'shaders.nvscalerDescription' => 'Mise à l\'échelle NVIDIA pour une vidéo plus nette',
 			'shaders.artcnnVariantNeutral' => 'Neutre',
 			'shaders.artcnnVariantDenoise' => 'Réduction du bruit',
@@ -3958,6 +3970,8 @@ extension on TranslationsFr {
 			'settingsStudio.addPleyaServer' => 'Ajouter Pleya Server',
 			'settingsStudio.tvFooterHint' => 'Menu : retour · Sélectionner : ouvrir ou basculer',
 			'settingsStudio.video' => 'Vidéo',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.controls' => 'Commandes',
 			'settingsStudio.diagnostics' => 'Diagnostic',
 			'settingsStudio.activeProfile' => 'Profil actif',

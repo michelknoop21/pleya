@@ -1222,6 +1222,12 @@ class _TranslationsNoticesNl extends TranslationsNoticesEn {
 	final TranslationsNl _root; // ignore: unused_field
 
 	// Translations
+	@override String get serverSilentTitle => 'De server antwoordt nog niet';
+	@override String get serverSilentWaitingTitle => 'Wachten op de server';
+	@override String get serverSilentFromStartBody => 'De gekozen server is nog stil. Bij Nu afspelen kan Pleya een andere server gebruiken.';
+	@override String get serverSilentBody => 'Pleya weet nog niet waar je gebleven was. Bij Nu afspelen kun je een nieuwere kijkplek van een ander toestel kwijtraken.';
+	@override String get serverSilentKeepWaiting => 'Blijf wachten';
+	@override String get serverSilentPlayNow => 'Nu afspelen';
 	@override String get connectionTimeoutTitle => 'Verbinding verlopen';
 	@override String connectionTimeoutBody({required Object context}) => '${context} reageerde niet op tijd';
 	@override String get connectionFailedTitle => 'Kan niet verbinden';
@@ -5766,6 +5772,12 @@ extension on TranslationsNl {
 			'errors.failedToRate' => 'Beoordeling kon niet worden bijgewerkt',
 			'errors.somethingWentWrongTryAgain' => 'Er ging iets mis. Probeer het opnieuw.',
 			'errors.couldNotLoad' => ({required Object context}) => 'Kon ${context} niet laden. Probeer het opnieuw.',
+			'notices.serverSilentTitle' => 'De server antwoordt nog niet',
+			'notices.serverSilentWaitingTitle' => 'Wachten op de server',
+			'notices.serverSilentFromStartBody' => 'De gekozen server is nog stil. Bij Nu afspelen kan Pleya een andere server gebruiken.',
+			'notices.serverSilentBody' => 'Pleya weet nog niet waar je gebleven was. Bij Nu afspelen kun je een nieuwere kijkplek van een ander toestel kwijtraken.',
+			'notices.serverSilentKeepWaiting' => 'Blijf wachten',
+			'notices.serverSilentPlayNow' => 'Nu afspelen',
 			'notices.connectionTimeoutTitle' => 'Verbinding verlopen',
 			'notices.connectionTimeoutBody' => ({required Object context}) => '${context} reageerde niet op tijd',
 			'notices.connectionFailedTitle' => 'Kan niet verbinden',
@@ -5836,14 +5848,14 @@ extension on TranslationsNl {
 			'libraries.reorderIntro' => 'Gebruik de pijltoetsen om de volgorde te wijzigen. Dit geldt voor de kiezer en voor Home.',
 			'libraries.filtersWithCount' => ({required Object count}) => 'Filters (${count})',
 			'libraries.noRecommendations' => 'Geen aanbevelingen beschikbaar',
+			_ => null,
+		} ?? switch (path) {
 			'libraries.noCollections' => 'Geen collecties in deze bibliotheek',
 			'libraries.noFoldersFound' => 'Geen mappen gevonden',
 			'libraries.folders' => 'mappen',
 			'libraries.tabs.recommended' => 'Aanbevolen',
 			'libraries.tabs.browse' => 'Bladeren',
 			'libraries.tabs.collections' => 'Collecties',
-			_ => null,
-		} ?? switch (path) {
 			'libraries.tabs.playlists' => 'Afspeellijsten',
 			'libraries.groupings.title' => 'Groepering',
 			'libraries.groupings.all' => 'Alles',
@@ -6350,14 +6362,14 @@ extension on TranslationsNl {
 			'videoSettings.audioPassthroughUnavailable' => 'Deze uitgang accepteert geen Dolby-bitstream — overgeschakeld op gedecodeerd geluid.',
 			'performanceOverlay.color' => 'Kleur',
 			'performanceOverlay.performance' => 'Prestaties',
+			_ => null,
+		} ?? switch (path) {
 			'performanceOverlay.buffer' => 'Buffer',
 			'performanceOverlay.app' => 'App',
 			'performanceOverlay.decoder' => 'Decoder',
 			'performanceOverlay.rawDecoder' => 'Raw decoder',
 			'performanceOverlay.tunneling' => 'Tunneling',
 			'performanceOverlay.aspect' => 'Verhouding',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.rotation' => 'Rotatie',
 			'performanceOverlay.dvSource' => 'DV-bron',
 			'performanceOverlay.dvPath' => 'DV-pad',
@@ -6864,14 +6876,14 @@ extension on TranslationsNl {
 			'tautulli.useHistoryForRecommendations' => 'Kijkgeschiedenis gebruiken voor aanbevelingen',
 			'tautulli.useHistoryForRecommendationsDescription' => 'Gebruikt kijkgeschiedenis van deze Tautulli-server om persoonlijke aanbevelingen te verbeteren voor elk profiel op dit apparaat. Elk profiel krijgt alleen zijn eigen geschiedenis en de verwerking blijft lokaal in Pleya.',
 			'tautulli.integrationConflictNote' => 'Er zijn twee verschillende Tautulli-koppelingen voor deze server gevonden, dus de kijkgeschiedenis wordt niet gebruikt tot je opnieuw koppelt met de koppeling die je wilt houden.',
+			_ => null,
+		} ?? switch (path) {
 			'tautulli.serverUrl' => 'Tautulli-adres',
 			'tautulli.serverUrlHint' => 'http://192.168.1.10:8181 of https://tautulli.voorbeeld.nl',
 			'tautulli.authMode' => 'Hoe koppelen',
 			'tautulli.modeDevice' => 'Apparaat-token',
 			'tautulli.modeDeviceHelp' => 'Ga in Tautulli naar Settings, Tautulli Remote App, en registreer een apparaat. Plak het token hier binnen vijf minuten. Je vaste API-key blijft zo buiten de app, en je kunt dit ene apparaat later weer intrekken.',
 			'tautulli.modeApiKey' => 'API-key',
-			_ => null,
-		} ?? switch (path) {
 			'tautulli.modeApiKeyHelp' => 'De vaste sleutel uit Settings, Web Interface. Die geeft volledige toegang tot Tautulli, dus gebruik hem alleen als het apparaat-token niet lukt.',
 			'tautulli.deviceToken' => 'Apparaat-token',
 			'tautulli.apiKey' => 'API-key',
@@ -7378,14 +7390,14 @@ extension on TranslationsNl {
 			'assistant.memory.screen.codes.empty' => 'Typ eerst een zin.',
 			'assistant.memory.screen.codes.tooLong' => ({required Object max}) => 'Te lang. Een herinnering is één zin van hoogstens ${max} tekens.',
 			'assistant.memory.screen.codes.notSingleLine' => 'Een herinnering is één regel.',
+			_ => null,
+		} ?? switch (path) {
 			'assistant.memory.screen.codes.controlCharacters' => 'Deze tekst bevat tekens die niet kunnen worden opgeslagen.',
 			'assistant.memory.screen.codes.ownedKidsAges' => 'Leeftijden van kinderen horen bij Kinderprofiel, niet in het geheugen.',
 			'assistant.memory.screen.codes.ownedLanguage' => 'Een taalvoorkeur stel je in bij Taal en ondertitels, niet in het geheugen.',
 			'assistant.memory.screen.codes.limitReached' => 'Het geheugen is vol. Verwijder eerst een herinnering.',
 			'assistant.memory.screen.codes.notFound' => 'Deze herinnering bestaat niet meer.',
 			'assistant.memory.screen.codes.profileGone' => 'Dit profiel is gewisseld of verwijderd. Er is niets gewijzigd.',
-			_ => null,
-		} ?? switch (path) {
 			'assistant.memory.screen.codes.storageFailed' => 'Opslaan is niet gelukt. Er is niets gewijzigd.',
 			'assistant.memory.sync.title' => 'Sync via Pleya Server',
 			'assistant.memory.sync.local' => 'Opgeslagen op dit apparaat',
@@ -7892,14 +7904,14 @@ extension on TranslationsNl {
 			'settingsStudio.managePlex' => 'Plex-servers beheren',
 			'settingsStudio.manageJellyfin' => 'Jellyfin-bronnen beheren',
 			'settingsStudio.manageEmby' => 'Emby-bronnen beheren',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.managePleyaServer' => 'Pleya Server-bronnen beheren',
 			'settingsStudio.removeSource' => 'Bron ontkoppelen / verwijderen',
 			'settingsStudio.linkPlex' => 'Plex-account koppelen',
 			'settingsStudio.addJellyfin' => 'Jellyfin toevoegen',
 			'settingsStudio.addEmby' => 'Emby toevoegen',
 			'settingsStudio.addPleyaServer' => 'Pleya Server toevoegen',
-			_ => null,
-		} ?? switch (path) {
 			'settingsStudio.tvFooterHint' => 'Menu: terug · Selecteer: openen of schakelen',
 			'settingsStudio.video' => 'Video',
 			'settingsStudio.controls' => 'Besturing',

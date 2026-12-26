@@ -742,6 +742,12 @@
     "failedToRate": "无法更新评分"
   },
   "notices": {
+    "serverSilentTitle": "服务器还没有响应",
+    "serverSilentWaitingTitle": "正在等待服务器",
+    "serverSilentFromStartBody": "您选择的服务器还没有响应。选择“立即播放”时，Pleya 可能会使用其他服务器。",
+    "serverSilentBody": "Pleya 还不知道您上次看到哪里。选择“立即播放”可能会丢失其他设备上较新的观看进度。",
+    "serverSilentKeepWaiting": "继续等待",
+    "serverSilentPlayNow": "立即播放",
     "playbackFileUnavailableTitle": "文件不可用",
     "playbackFileUnavailableBody": "服务器无法访问该视频文件。请检查其所在的驱动器或文件夹是否仍处于连接状态。"
   },

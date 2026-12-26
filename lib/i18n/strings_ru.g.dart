@@ -972,6 +972,12 @@ class _TranslationsNoticesRu extends TranslationsNoticesEn {
 	final TranslationsRu _root; // ignore: unused_field
 
 	// Translations
+	@override String get serverSilentTitle => 'Сервер пока не отвечает';
+	@override String get serverSilentWaitingTitle => 'Ожидание сервера';
+	@override String get serverSilentFromStartBody => 'Выбранный сервер пока не отвечает. Если выбрать «Смотреть сейчас», Pleya может использовать другой сервер.';
+	@override String get serverSilentBody => 'Pleya пока не знает, где вы остановились. Если выбрать «Смотреть сейчас», можно потерять более новую позицию с другого устройства.';
+	@override String get serverSilentKeepWaiting => 'Подождать ещё';
+	@override String get serverSilentPlayNow => 'Смотреть сейчас';
 	@override String get playbackFileUnavailableTitle => 'Файл недоступен';
 	@override String get playbackFileUnavailableBody => 'Серверу не удаётся получить доступ к видеофайлу. Проверьте, подключён ли диск или папка, где он находится.';
 }
@@ -3110,6 +3116,12 @@ extension on TranslationsRu {
 			'errors.failedToSwitchProfile' => ({required Object displayName}) => 'Не удалось переключиться на ${displayName}',
 			'errors.failedToDeleteProfile' => ({required Object displayName}) => 'Не удалось удалить ${displayName}',
 			'errors.failedToRate' => 'Не удалось обновить оценку',
+			'notices.serverSilentTitle' => 'Сервер пока не отвечает',
+			'notices.serverSilentWaitingTitle' => 'Ожидание сервера',
+			'notices.serverSilentFromStartBody' => 'Выбранный сервер пока не отвечает. Если выбрать «Смотреть сейчас», Pleya может использовать другой сервер.',
+			'notices.serverSilentBody' => 'Pleya пока не знает, где вы остановились. Если выбрать «Смотреть сейчас», можно потерять более новую позицию с другого устройства.',
+			'notices.serverSilentKeepWaiting' => 'Подождать ещё',
+			'notices.serverSilentPlayNow' => 'Смотреть сейчас',
 			'notices.playbackFileUnavailableTitle' => 'Файл недоступен',
 			'notices.playbackFileUnavailableBody' => 'Серверу не удаётся получить доступ к видеофайлу. Проверьте, подключён ли диск или папка, где он находится.',
 			'libraries.title' => 'Библиотеки',
@@ -3444,14 +3456,14 @@ extension on TranslationsRu {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => 'Сервер: ${server} • ${status}',
 			'downloads.syncRuleAvailable' => 'Доступен',
 			'downloads.syncRuleOffline' => 'Офлайн',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleSignInRequired' => 'Требуется вход',
 			'downloads.syncRuleNotAvailableForProfile' => 'Недоступно для текущего профиля',
 			'downloads.syncRuleUnknownServer' => 'Неизвестный сервер',
 			'downloads.syncRuleListCreated' => 'Правило синхронизации создано',
 			'shaders.title' => 'Шейдеры',
 			'shaders.noShaderDescription' => 'Без улучшения видео',
-			_ => null,
-		} ?? switch (path) {
 			'shaders.nvscalerDescription' => 'Масштабирование NVIDIA для более чёткого видео',
 			'shaders.artcnnVariantNeutral' => 'Нейтральный',
 			'shaders.artcnnVariantDenoise' => 'Шумоподавление',
@@ -3958,6 +3970,8 @@ extension on TranslationsRu {
 			'settingsStudio.addPleyaServer' => 'Добавить Pleya Server',
 			'settingsStudio.tvFooterHint' => 'Меню: назад · Выбор: открыть или переключить',
 			'settingsStudio.video' => 'Видео',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.controls' => 'Управление',
 			'settingsStudio.diagnostics' => 'Диагностика',
 			'settingsStudio.activeProfile' => 'Активный профиль',
