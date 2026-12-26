@@ -115,11 +115,14 @@ of frames uitstonden, dan volgt ook het stackmonster. Een app zonder het veld ge
 melding.
 
 Op één geval na veranderen de uitkomst en het budget van de wait daar niet door. Dat geval is een
-tekenthread die op de Metal-compilerdienst van de simulator wacht: de app antwoordt, frames staan aan,
+simulator (`ios-sim`, `tvos-sim`) die niet tekent, bedoeld voor een tekenthread die op de
+Metal-compilerdienst wacht: de app antwoordt, frames staan aan,
 er staat een frame klaar en geen van beide tellers liep minstens 3 s. Dan wacht `wait_until` langer,
 samen hooguit 60 s per scenario (`pleya_verify/runner/lib/src/engine/render_stall.dart`). Tekent de app
-weer, dan krijgt de wait alleen de verloren tijd terug. Elke andere oorzaak blijft rood op de oude tijd
-en geen scenario wordt herhaald. Het gebruik staat bovenaan `report.md`, in het manifest (`notices`, en
+weer, dan krijgt de wait alleen de verloren tijd terug. Een vaste hoofdthread, een
+verkeerd scherm terwijl er frames komen, geen ingepland frame en macOS blijven rood op de oude tijd, en
+geen scenario wordt herhaald. De runner ziet dat er niet getekend wordt, niet waarom: ook een app die zelf
+even niet tekent krijgt die tijd. Laat geen monster de compilerdienst zien, dan zegt het rapport dat. Het gebruik staat bovenaan `report.md`, in het manifest (`notices`, en
 `render_stall` op de stap), in `driver.log` en in de samenvatting van de GitHub-job. Om het voor te zijn
 laat de runner de app na elke `launch` en `restart` op `ios-sim` en `tvos-sim` één vervaagd plaatje
 buiten beeld tekenen (`POST /v1/warmup`), hooguit 30 s per scenario; dat beslist nooit over de uitslag.

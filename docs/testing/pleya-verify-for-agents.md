@@ -100,22 +100,26 @@ dart run bin/verify.dart run ../scenarios/<name>.yaml --json
   field of `/v1/health`; a missing reading shows as `n/a`, and an app without the field leaves the
   message as it was, which says nothing either way.
   **Extra time when nothing is drawn.** On a simulator the raster thread can wait for the Metal
-  compiler service while the app itself answers. A `wait_until` that reaches its timeout like that
+  compiler service while the app itself answers. A `wait_until` on `ios-sim` or `tvos-sim` that reaches
+  its timeout like that
   gets extra time, at most 60 s for the whole scenario. All of this has to be true at that moment:
-  the app answers, frames are enabled, a frame is scheduled, and neither `built` nor `rasterized`
+  the app answers within a second, frames are enabled, a frame is scheduled, and neither `built` nor `rasterized`
   moved for at least 3 s. A hanging main thread, a wrong screen while frames keep coming, no
   scheduled frame and frames that are switched off fail at the old timeout. Once the app draws
   again the wait only gets back the time that was lost. No scenario is repeated.
   A run that used extra time says so, also when it passed: `Read this first` at the top of
   `report.md`, `notices` and `render_stall` (`extra_ms`, `stalled_ms`, `recovered`) in
   `manifest.json`, a line in `driver.log`, and the summary of the GitHub job. A `PASS` with such a
-  notice is no proof that the screen appears in time.
+  notice is no proof that the screen appears in time. The runner sees that nothing is drawn, not why:
+  an app that stops its own drawing for a while gets the extra time too. When no sample shows the
+  compiler service, the notices say so; treat that run as a possible fault of the app. Such a run also
+  takes the stack sample, and its end waits for that.
   When the sample shows it, `stall-diagnosis.txt` starts with one line `conclusion: the raster
   thread waits for a render pipeline ...`. Without that line the sample does not show this case.
   **Warm-up.** After every `launch` and `restart` on `ios-sim` and `tvos-sim` the runner asks the app
   to draw one blur off screen (`POST /v1/warmup`) and waits for that and for one frame after it, at
   most 30 s per scenario. The time and the outcome are in `driver.log` and as `render_warmup` on the
-  step. It never decides a scenario.
+  step, and in the notices when it took more than 5 s. It never decides a scenario.
   Read the bundle before concluding anything; a `FAILED` result without opening `report.md` and the
   relevant screenshot is a guess, not a finding.
 - `ERROR`: the scenario never ran (missing file, parse/validation error, no driver for that

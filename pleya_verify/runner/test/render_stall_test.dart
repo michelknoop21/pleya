@@ -21,7 +21,9 @@ class _App extends DiagnosingDriver {
     this.silentFrom,
     this.screensSilentFrom,
     this.warmup,
-    this.target = 'macos',
+    this.screenTakes = Duration.zero,
+    this.healthTakes = Duration.zero,
+    this.target = 'ios-sim',
   });
 
   final Map<String, Object?> Function(int ms) at;
@@ -32,6 +34,10 @@ class _App extends DiagnosingDriver {
 
   /// From here on only the question about the screen gets no answer.
   final int? screensSilentFrom;
+
+  /// How long an answer about the screen and about the frames takes.
+  final Duration screenTakes;
+  final Duration healthTakes;
   final http.Response Function(int call)? warmup;
 
   @override
@@ -48,6 +54,7 @@ class _App extends DiagnosingDriver {
     httpClient: MockClient((request) async {
       if (_silent) return Completer<http.Response>().future;
       if (request.url.path == '/v1/warmup') return warmup!(++warmupCalls);
+      if (healthTakes > Duration.zero) await Future<void>.delayed(healthTakes);
       return http.Response(jsonEncode({'frames': at(watch.elapsedMilliseconds)}), 200);
     }),
   );
@@ -57,6 +64,7 @@ class _App extends DiagnosingDriver {
     if (_silent || (screensSilentFrom != null && watch.elapsedMilliseconds >= screensSilentFrom!)) {
       throw const VerifyClientTimeoutException(method: 'GET', path: '/v1/screens', timeout: Duration(seconds: 10));
     }
+    if (watch.elapsedMilliseconds > 600) await Future<void>.delayed(screenTakes);
     return [
       if (ready(watch.elapsedMilliseconds)) {'id': 'screen.main', 'ready': true},
     ];
@@ -83,6 +91,8 @@ void main() {
     minStill: Duration(milliseconds: 200),
     sampleEvery: Duration(milliseconds: 50),
     maxExtraWait: Duration(milliseconds: 1500),
+    maxAnswer: Duration(milliseconds: 100),
+    slowWarmup: Duration(milliseconds: 200),
   );
 
   Future<ScenarioRunResult> run(_App app, {String setup = '', String? steps}) {
@@ -95,6 +105,7 @@ void main() {
       driver: app,
       repoRoot: repoRoot,
       renderStall: policy,
+      environment: {'GITHUB_STEP_SUMMARY': '${repoRoot.path}/summary.md'},
     );
   }
 
@@ -123,7 +134,12 @@ void main() {
       expect(stall['recovered'], isTrue);
       expect(stall['extra_ms'], inInclusiveRange(300, 1200));
       expect(manifestOf(result)['notices'], result.notices);
-      expect(result.notices.single, contains('waited ${stall['extra_ms']} ms past its timeout of 500 ms'));
+      expect(result.notices, hasLength(2));
+      expect(result.notices.first, contains('waited ${stall['extra_ms']} ms past its timeout of 500 ms'));
+      expect(result.notices.last, contains('No sample shows the Metal compiler service'));
+      final summary = File('${repoRoot.path}/summary.md').readAsStringSync();
+      expect(summary, startsWith('### fixture.stall (PASS)'));
+      expect(summary, contains('waited ${stall['extra_ms']} ms'));
       expect(reportOf(result), contains('## Read this first'));
       expect(reportOf(result), contains('It passed in that extra time.'));
       expect(app.diagnoses, 1, reason: 'the sample has to be taken while it stands still');
@@ -168,6 +184,30 @@ void main() {
       expect(used, hasLength(2));
       expect(used[0] + used[1], lessThan(1900));
       expect(watch.elapsedMilliseconds, lessThan(4500));
+    });
+
+    test('macOS has no simulator to wait for and fails at the old moment', () async {
+      final app = _App(at: (_) => _frames(195), ready: (_) => false, target: 'macos');
+      expectOldFailure(await run(app), app);
+    });
+
+    test('a sample that shows the compiler service leaves no doubt in the report', () async {
+      final app = _App(at: (_) => _frames(195), ready: (ms) => ms >= 900)
+        ..diagnosis = 'conclusion: the raster thread waits, and the Metal compiler service does not answer\n\nrest';
+      final result = await run(app);
+      expect(result.notices, hasLength(2));
+      expect(result.notices.last, startsWith('Stall diagnosis: the raster thread waits'));
+    });
+
+    test('answers that come slowly are not those of an app that is free', () async {
+      final app = _App(at: (_) => _frames(195), ready: (_) => false, healthTakes: const Duration(milliseconds: 160));
+      expectOldFailure(await run(app), app);
+    });
+
+    test('one question about the screen does not outlive the extra time', () async {
+      final app = _App(at: (_) => _frames(195), ready: (_) => false, screenTakes: const Duration(seconds: 5));
+      final result = await run(app);
+      expect((firstStep(result)['render_stall']! as Map)['extra_ms'], lessThan(1900));
     });
 
     test('a hanging main thread fails at the old moment', () async {
@@ -250,6 +290,12 @@ void main() {
         expect(File('${result.bundleDir.path}/driver.log').readAsStringSync(), contains('render warm-up (launch'));
       });
     }
+
+    test('a warm-up that worked but took long is named', () async {
+      final result = await run(app((n) => answer(n < 14 ? 'running' : 'done', n < 14 ? 4 : 5)), setup: launch);
+      expect(warmupOf(result)!['outcome'], 'ready');
+      expect(result.notices.single, matches(r'Render warm-up after `launch` \(line 4\) took \d+ ms'));
+    });
 
     test('macOS is not warmed up', () async {
       final driver = app((_) => answer('done', 1), target: 'macos');

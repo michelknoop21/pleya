@@ -72,6 +72,7 @@ Future<ScenarioRunResult> runScenario({
   required VerificationDriver driver,
   required Directory repoRoot,
   RenderStallPolicy renderStall = const RenderStallPolicy(),
+  Map<String, String>? environment,
 }) async {
   final runId = '${scenario.name.replaceAll('.', '-')}-${DateTime.now().millisecondsSinceEpoch}';
   final bundle = EvidenceBundle(Directory('${repoRoot.path}/.build/pleya-verify/$runId'));
@@ -104,7 +105,7 @@ Future<ScenarioRunResult> runScenario({
   // `restart`. One that has nothing to wait for takes a fraction of a second.
   Future<void> warmUp(ScenarioStep step, Map<String, Object?> record) async {
     final client = driver.client;
-    if (client == null || !warmupTargets.contains(driver.target)) return;
+    if (client == null || !simulatorTargets.contains(driver.target)) return;
     if (warmupLeft <= Duration.zero) {
       stallProbe.log.add('render warm-up (${step.verb}, line ${step.line}): skipped, no time left for it');
       return;
@@ -118,6 +119,8 @@ Future<ScenarioRunResult> runScenario({
         'Render warm-up after `${step.verb}` (line ${step.line}) saw no frame within ${result['ms']} ms. '
         'The scenario went on.',
       );
+    } else if (result['outcome'] == 'ready' && result['ms']! as int > renderStall.slowWarmup.inMilliseconds) {
+      notices.add('Render warm-up after `${step.verb}` (line ${step.line}) took ${result['ms']} ms.');
     }
   }
 
@@ -527,7 +530,14 @@ Future<ScenarioRunResult> runScenario({
     // Before the teardown: the sample is of the process the scenario ran
     // against, and the bundle is not written while a diagnosis still is.
     await stallProbe.settle();
-    if (stallProbe.conclusion case final conclusion?) notices.add('Stall diagnosis: $conclusion.');
+    final conclusion = stallProbe.conclusion;
+    if (conclusion != null) notices.add('Stall diagnosis: $conclusion.');
+    if (extraWait.used && !(conclusion?.contains('compiler service') ?? false)) {
+      notices.add(
+        'No sample shows the Metal compiler service as the cause of the extra time. '
+        'The app itself can have stopped the drawing.',
+      );
+    }
     if (launchAttempted) {
       try {
         await driver.terminate();
@@ -593,6 +603,12 @@ Future<ScenarioRunResult> runScenario({
     if (fixture != null) ...fixture.diagnostics.map((event) => '[fixture-diagnostic] ${jsonEncode(event)}'),
   ]);
 
+  appendJobSummary(
+    (environment ?? Platform.environment)['GITHUB_STEP_SUMMARY'],
+    scenario.name,
+    passed ? 'PASS' : 'FAILED',
+    notices,
+  );
   return ScenarioRunResult(
     passed: passed,
     failureMessage: failureMessage,
@@ -987,7 +1003,8 @@ Future<void> _dispatchWaitUntil(
   Future<Map<String, Object?>?> readFrames() async {
     lastReadAt = clock.elapsed;
     final stats = await _appFrameStats(driver);
-    frames.add(clock.elapsed, stats);
+    final quick = clock.elapsed - lastReadAt <= policy.maxAnswer;
+    frames.add(clock.elapsed, quick ? stats : null);
     return stats;
   }
 
@@ -1011,6 +1028,7 @@ Future<void> _dispatchWaitUntil(
       if (clock.elapsedMilliseconds < timeoutMs) return true;
       await reading;
       framesAfter = await readFrames();
+      if (!simulatorTargets.contains(driver.target)) return false;
       if (silentSinceMs != null || !frames.stalled || budget.left <= Duration.zero) return false;
       extraFrom = clock.elapsed;
       // Now, while it stands still, and not after the wait.

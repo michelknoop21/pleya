@@ -12,7 +12,10 @@ Roadmap A-01. Alleen testgereedschap; de app van gebruikers verandert niet.
   scenario viel dan zonder fout in de app.
 - Verify laat de app na elke start op de iOS- en tvOS-simulator eerst iets vervaagds buiten beeld tekenen. Een wachtstap
   krijgt alleen bij zo'n stilstand extra tijd, samen hooguit 60 seconden per scenario. Dat staat altijd in het rapport en
-  in de samenvatting van de job. Andere oorzaken blijven rood op de oude tijd.
+  in de samenvatting van de job. Een vastgelopen app en een verkeerd scherm blijven rood op de oude
+  tijd. Verify ziet niet waarom er niet getekend wordt; toont geen monster de compilerdienst, dan staat dat in het rapport.
+- Hersteld: na een afgebroken en herhaalde start op de iOS-simulator kon Verify het token van de eerste start blijven
+  gebruiken. De app antwoordde dan een minuut lang met 401.
 - De stilstanddiagnose bekijkt ook de compilerdienst en noemt deze oorzaak in een regel als het monster hem laat zien.
 - Unified impact: geen, voor geen enkele bron.
 - Niet bewezen: dat het opwarmen een volgende stilstand voorkomt. Dat kan alleen op een Mac met simulator.

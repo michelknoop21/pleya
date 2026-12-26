@@ -24,8 +24,10 @@ class RenderStallPolicy {
   const RenderStallPolicy({
     this.warmupLimit = const Duration(seconds: 30),
     this.warmupPoll = const Duration(milliseconds: 250),
+    this.slowWarmup = const Duration(seconds: 5),
     this.minStill = const Duration(seconds: 3),
     this.sampleEvery = const Duration(seconds: 1),
+    this.maxAnswer = const Duration(seconds: 1),
     this.maxExtraWait = const Duration(seconds: 60),
   });
 
@@ -35,17 +37,26 @@ class RenderStallPolicy {
   final Duration warmupLimit;
   final Duration warmupPoll;
 
+  /// A warm-up that took longer is reported also when it worked. In CI it took
+  /// 0.6 to 1.8 s.
+  final Duration slowWarmup;
+
   /// How long no frame may have come before it counts as standing still.
   final Duration minStill;
   final Duration sampleEvery;
+
+  /// An answer that took longer is not one of an app that is free: it can have
+  /// come between two moments in which the main thread was held.
+  final Duration maxAnswer;
 
   /// All extra waiting of one scenario together.
   final Duration maxExtraWait;
 }
 
-/// The targets with a Metal compiler service of their own that is slow to
-/// answer. macOS uses the one of the host.
-const Set<String> warmupTargets = {'ios-sim', 'tvos-sim'};
+/// The targets this is for, warm-up and extra time alike: a simulator has a
+/// Metal compiler service of its own that can be slow to answer. macOS uses
+/// the one of the host, and nothing there was ever seen waiting for it.
+const Set<String> simulatorTargets = {'ios-sim', 'tvos-sim'};
 
 /// Lets the app draw a blur off screen and waits, within [limit], until that is
 /// done and the screen has drawn a frame since.
@@ -140,7 +151,12 @@ class ExtraWaitBudget {
 
   Duration left;
 
-  void spend(Duration used) => left = used >= left ? Duration.zero : left - used;
+  bool used = false;
+
+  void spend(Duration time) {
+    used = true;
+    left = time >= left ? Duration.zero : left - time;
+  }
 }
 
 /// Appends [notices] to the job summary of GitHub Actions, so a run that needed
