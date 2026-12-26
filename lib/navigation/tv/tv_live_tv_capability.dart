@@ -25,6 +25,8 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 import '../../services/settings_service.dart';
 import '../../services/storage_service.dart';
 import '../../utils/app_logger.dart';
@@ -41,6 +43,10 @@ class TvLiveTvCapabilityStore {
     _writeLock = completer.future;
     return previous.then((_) => action()).whenComplete(completer.complete);
   }
+
+  /// The write queue outlives a test and would tie the next one to its zone.
+  @visibleForTesting
+  static void resetForTesting() => _writeLock = Future<void>.value();
 
   /// An empty scope (no active profile) is a namespace of its own, so a
   /// signed-out session never reads or writes a signed-in profile's entry.

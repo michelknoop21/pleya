@@ -29,6 +29,7 @@ import 'profiles/profile_connection_registry.dart';
 import 'profiles/profile_registry.dart';
 import 'mixins/mounted_set_state_mixin.dart';
 import 'profiles/plex_home_service.dart';
+import 'profiles/plex_pin_proof_store.dart';
 import 'screens/auth_screen.dart';
 import 'widgets/intro_splash.dart';
 import 'widgets/pleya_wordmark.dart';
@@ -36,6 +37,7 @@ import 'screens/profile/pin_entry_dialog.dart';
 import 'screens/profile/profile_switch_screen.dart';
 import 'services/opened_file_service.dart';
 import 'services/storage_service.dart';
+import 'services/profile_leave_cleanup.dart';
 import 'services/device_capabilities_service.dart';
 import 'services/device_capability_overrides.dart';
 import 'services/device_performance.dart';
@@ -80,6 +82,7 @@ import 'services/plex_api_cache.dart';
 import 'database/app_database.dart';
 import 'screens/video_player_screen.dart';
 import 'utils/app_logger.dart';
+import 'utils/bundled_licenses.dart';
 import 'utils/managed_http_client.dart';
 import 'utils/media_server_http_client.dart';
 import 'utils/orientation_helper.dart';
@@ -309,7 +312,7 @@ Future<void> _bootstrapApp() async {
 
   await TraktScrobbleService.instance.initialize();
 
-  _registerShaderLicenses();
+  registerBundledLicenses();
 
   // In release mode, show a colored placeholder instead of a blank/white screen
   // when a widget build() throws an unhandled exception.
@@ -422,64 +425,39 @@ FutureOr<SentryEvent?> _beforeSend(SentryEvent event, Hint _) {
   return event;
 }
 
-void _registerShaderLicenses() {
-  LicenseRegistry.addLicense(() async* {
-    yield const LicenseEntryWithLineBreaks(
-      ['Anime4K'],
-      'MIT License\n'
-      '\n'
-      'Copyright (c) 2019-2021 bloc97\n'
-      'All rights reserved.\n'
-      '\n'
-      'Permission is hereby granted, free of charge, to any person obtaining a copy '
-      'of this software and associated documentation files (the "Software"), to deal '
-      'in the Software without restriction, including without limitation the rights '
-      'to use, copy, modify, merge, publish, distribute, sublicense, and/or sell '
-      'copies of the Software, and to permit persons to whom the Software is '
-      'furnished to do so, subject to the following conditions:\n'
-      '\n'
-      'The above copyright notice and this permission notice shall be included in all '
-      'copies or substantial portions of the Software.\n'
-      '\n'
-      'THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR '
-      'IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, '
-      'FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE '
-      'AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER '
-      'LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, '
-      'OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE '
-      'SOFTWARE.',
-    );
-    yield const LicenseEntryWithLineBreaks(
-      ['NVIDIA Image Scaling (NVScaler)'],
-      'The MIT License (MIT)\n'
-      '\n'
-      'Copyright (c) 2022 NVIDIA CORPORATION & AFFILIATES. All rights reserved.\n'
-      '\n'
-      'Permission is hereby granted, free of charge, to any person obtaining a copy of '
-      'this software and associated documentation files (the "Software"), to deal in '
-      'the Software without restriction, including without limitation the rights to '
-      'use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of '
-      'the Software, and to permit persons to whom the Software is furnished to do so, '
-      'subject to the following conditions:\n'
-      '\n'
-      'The above copyright notice and this permission notice shall be included in all '
-      'copies or substantial portions of the Software.\n'
-      '\n'
-      'THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR '
-      'IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS '
-      'FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR '
-      'COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER '
-      'IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN '
-      'CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.',
-    );
-  });
-}
-
 final rootNavigatorKey = GlobalKey<NavigatorState>();
 
 @visibleForTesting
 bool shouldEnterOfflineModeAfterStartupBind({required bool bindingSucceeded, required bool hasOnlineServers}) {
   return !bindingSucceeded && !hasOnlineServers;
+}
+
+/// The offline counterpart of the chooser an online start shows: when choosing
+/// a profile on open is on, or nobody is active. A protected Plex Home profile
+/// whose PIN this device can check is asked for regardless of that setting;
+/// one whose PIN was never entered online here opens as it did before.
+@visibleForTesting
+Future<void> chooseProfileBeforeOfflineStart(BuildContext context) async {
+  final activeProfile = context.read<ActiveProfileProvider>();
+  final pinProofs = context.read<ProfileConnectionRegistry>().plexPinProofs;
+  await activeProfile.initialize();
+  final settings = await SettingsService.getInstance();
+  if (activeProfile.profiles.isEmpty) return;
+
+  final active = activeProfile.active;
+  final accountId = active?.parentConnectionId;
+  final homeUuid = active?.plexHomeUserUuid;
+  final needsPlexPin =
+      active != null &&
+      active.plexProtected &&
+      accountId != null &&
+      homeUuid != null &&
+      await pinProofs.state(accountId, homeUuid) != PlexPinProofState.none;
+  final requireOnOpen =
+      settings.read(SettingsService.requireProfileSelectionOnOpen) && activeProfile.hasMultipleProfiles;
+  if (active != null && !requireOnOpen && !needsPlexPin) return;
+  if (!context.mounted) return;
+  await Navigator.of(context).push(ProfileSwitchScreen.gateRoute(offline: true));
 }
 
 /// Whether any connection works without internet (Pleya Share over
@@ -867,6 +845,11 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
             return provider;
           },
         ),
+        Provider<ProfileLeaveCleanup>(
+          lazy: false,
+          create: (context) => ProfileLeaveCleanup(context.read<ActiveProfileProvider>()),
+          dispose: (_, cleanup) => cleanup.dispose(),
+        ),
         ChangeNotifierProvider(
           create: (context) {
             _serverManager.onJellyfinConnectionUpdated = context.read<ConnectionRegistry>().upsert;
@@ -923,7 +906,11 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
         // Download provider. Downloads are shared, but sync rules are scoped to
         // the active profile and reload when the profile changes.
         ChangeNotifierProxyProvider<ActiveProfileProvider, DownloadProvider>(
-          create: (context) => DownloadProvider(downloadManager: _downloadManager, database: _appDatabase),
+          create: (context) {
+            final activeProfile = context.read<ActiveProfileProvider>();
+            _downloadManager.setActiveProfileSource(() => activeProfile.activeId, changes: activeProfile);
+            return DownloadProvider(downloadManager: _downloadManager, database: _appDatabase);
+          },
           update: (context, activeProfile, previous) {
             final provider = previous ?? DownloadProvider(downloadManager: _downloadManager, database: _appDatabase);
             provider.setActiveProfileId(activeProfile.activeId);
@@ -1197,13 +1184,23 @@ class _SetupScreenState extends State<SetupScreen> with MountedSetStateMixin {
     setStateIfMounted(() => _statusMessage = message);
   }
 
-  Future<void> _enterOfflineMode() async {
+  /// [profileChosen]: the chooser was already answered during this start.
+  Future<void> _enterOfflineMode({bool profileChosen = false}) async {
     if (_enteringOffline) return;
     _enteringOffline = true;
     _setStatus(t.common.startingOfflineMode);
     await context.read<DownloadProvider>().ensureInitialized();
     if (!mounted) return;
-    unawaited(Navigator.pushReplacement(context, fadeRoute(const ProfileSessionScreen(isOfflineMode: true))));
+    if (!profileChosen) {
+      await chooseProfileBeforeOfflineStart(context);
+      if (!mounted) return;
+    }
+    unawaited(
+      Navigator.pushReplacement(
+        context,
+        fadeRoute(const ProfileSessionScreen(isOfflineMode: true, initialPromptHandled: true)),
+      ),
+    );
   }
 
   Future<void> _loadSavedCredentials() async {
@@ -1379,9 +1376,7 @@ class _SetupScreenState extends State<SetupScreen> with MountedSetStateMixin {
 
     var bindingSucceeded = activeProfile.lastBindingSucceeded;
     if (shouldPrompt) {
-      await Navigator.of(
-        context,
-      ).push(MaterialPageRoute(builder: (_) => const ProfileSwitchScreen(requireSelection: true)));
+      await Navigator.of(context).push(ProfileSwitchScreen.gateRoute());
       if (!mounted) return;
       bindingSucceeded = activeProfile.active != null && activeProfile.lastBindingSucceeded;
     } else {
@@ -1399,7 +1394,7 @@ class _SetupScreenState extends State<SetupScreen> with MountedSetStateMixin {
       hasOnlineServers: _serverManagerFromContext().onlineServerIds.isNotEmpty,
     )) {
       appLogger.w('Setup: no servers online after startup bind; starting offline mode');
-      await _enterOfflineMode();
+      await _enterOfflineMode(profileChosen: shouldPrompt);
       return;
     }
 

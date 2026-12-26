@@ -8,6 +8,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pleya/utils/external_ids.dart';
 import 'package:pleya/media/episode_collection.dart';
+import 'package:pleya/media/ids.dart';
 import 'package:pleya/media/media_backend.dart';
 import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
@@ -145,6 +146,7 @@ UnifiedTitlePlayback _title(
   Set<String> hiddenServers = const {},
   Set<String> hiddenLibraries = const {},
   Set<String> someoneElses = const {},
+  Set<String> inDoubt = const {},
   ExternalIds Function(MediaItem item) idsOf = _alwaysSameTitle,
   bool restricted = false,
   MediaItem Function(MediaItem)? fresh,
@@ -168,11 +170,100 @@ UnifiedTitlePlayback _title(
       hiddenLibraryKeys: () => hiddenLibraries,
       isRestrictedProfile: () async => restricted,
       fresh: fresh,
+      mayStay: (item) => !inDoubt.contains(item.serverId),
     ),
   );
 }
 
 void main() {
+  group('a copy on a server that does not say whether its library is hidden', () {
+    final page = _episode('page', 1, 1).copyWith(serverId: 'page');
+    UnifiedTitlePlayback series(Set<String> inDoubt, {String chosen = 'page'}) => _title(
+      [_show('page'), _show('other')],
+      chosen: chosen,
+      page: 'page',
+      inDoubt: inDoubt,
+      clients: {
+        'page': _Client([_episode('page', 1, 1)]),
+        'other': _Client([_episode('other', 1, 1, viewOffsetMs: 600000, lastViewedAt: 1000), _episode('other', 1, 2)]),
+      },
+    );
+
+    test('adds no episode and no position to the others', () async {
+      expect((await series({}).targetFor(page)).carriedResume, const Duration(minutes: 10));
+      expect((await series({}).neighbourOf(page, forward: true))?.serverId, 'other');
+
+      expect((await series({'other'}).targetFor(page)).carriedResume, isNull);
+      expect(await series({'other'}).neighbourOf(page, forward: true), isNull);
+    });
+
+    test('still plays, and goes on to the next episode, when it is the chosen one', () async {
+      final target = await series({'other'}, chosen: 'other').targetFor(page);
+      expect(target.item.globalKey, 'other:ep-other-1-1');
+    });
+
+    test('goes on to the next episode when it is the one playing', () async {
+      final playing = _episode('other', 1, 1).copyWith(serverId: 'other');
+      expect((await series({'other'}).neighbourOf(playing, forward: true))?.globalKey, 'other:ep-other-1-2');
+    });
+  });
+
+  test('a copy whose own item names no library is judged by the one its source is in', () {
+    MediaItem? judged;
+    final gate = UnifiedSourceGate(
+      clientFor: (_) => null,
+      isOnline: (_) => true,
+      isAuthRejected: (_) => false,
+      isVisible: (_) => true,
+      isOwn: (_) => true,
+      hiddenLibraryKeys: () => const {},
+      isRestrictedProfile: () async => false,
+      mayStay: (item) {
+        judged = item;
+        return true;
+      },
+    );
+    final item = _movie('b');
+    final source = UnifiedMediaSource(
+      sourceKey: item.globalKey,
+      item: item,
+      serverId: ServerId('b'),
+      serverName: 'b',
+      backend: item.backend,
+      libraryId: 'main',
+    );
+    expect(gate.isInDoubt(source), isFalse);
+    expect(judged?.libraryId, 'main');
+  });
+
+  test('the copy of the page hears about a play of the chosen one, also in doubt', () async {
+    final title = _title([_movie('a'), _movie('b')], chosen: 'b', page: 'a', inDoubt: {'a'});
+    expect((await title.copiesOf(_movie('b'))).map((c) => c.globalKey), ['a:film-a']);
+  });
+
+  test('a page whose own copy is in a library now hidden still starts the chosen one', () {
+    final page = _movie('a').copyWith(libraryId: 'kids');
+    final title = _title([page, _movie('b')], chosen: 'b', page: 'a', hiddenLibraries: {'a:kids'});
+    expect(title.movieTarget(page).item.globalKey, 'b:film-b');
+  });
+
+  test('the position of a film does not come from a server or library the profile hides, unless it was chosen', () {
+    final page = _movie('a');
+    final other = _movie('b', viewOffsetMs: _hour, lastViewedAt: 1000).copyWith(libraryId: 'kids');
+    Duration? carried({Set<String> servers = const {}, Set<String> libraries = const {}}) => _title(
+      [page, other],
+      chosen: 'a',
+      hiddenServers: servers,
+      hiddenLibraries: libraries,
+    ).movieTarget(page).carriedResume;
+    expect(carried(), const Duration(hours: 1));
+    expect(carried(servers: {'b'}), isNull);
+    expect(carried(libraries: {'b:kids'}), isNull);
+
+    final chosen = _title([page, other], chosen: 'b', page: 'a', hiddenLibraries: {'b:kids'}).movieTarget(page);
+    expect(chosen.item.globalKey, 'b:film-b');
+  });
+
   group('which item a play of an episode starts', () {
     test('the episode on the page plays from the chosen server, matched on its numbers', () async {
       final title = _title(

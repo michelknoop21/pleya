@@ -20,10 +20,14 @@ import 'package:pleya/navigation/tv/tv_content_focus_authority.dart';
 import 'package:pleya/navigation/tv/tv_content_route_registry.dart';
 import 'package:pleya/navigation/tv/tv_destination.dart';
 import 'package:pleya/navigation/tv/tv_navigation_coordinator.dart';
+import 'package:pleya/screens/settings/about_screen.dart';
 import 'package:pleya/screens/tv/sections/tv_about_screen.dart';
 import 'package:pleya/screens/tv/tv_root_shell.dart';
 import 'package:pleya/theme/mono_theme.dart';
+import 'package:pleya/utils/platform_detector.dart';
+import 'package:pleya/widgets/tv/tv_link_dialog.dart';
 import 'package:pleya/widgets/tv/tv_top_navigation.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -122,6 +126,21 @@ void main() {
       // kale Navigator.push draws a new route over TvRootShell entirely and
       // takes the bar with it, which is exactly SYS-1's symptom.
       expect(find.byType(TvTopNavigation), findsOneWidget);
+    });
+
+    testWidgets('Broncode shows its address on an Apple TV, which has no browser', (tester) async {
+      TvDetectionService.debugSetAppleTVOverride(true);
+      addTearDown(() => TvDetectionService.debugSetAppleTVOverride(null));
+      await pumpInShell(tester);
+
+      await activateByLabel(tester, t.about.sourceCode);
+      expect(find.text(AboutScreen.sourceUrl), findsOneWidget);
+      expect(find.byType(QrImageView), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.select);
+      await tester.pumpAndSettle();
+      expect(find.byType(TvLinkDialog), findsNothing);
+      expect(find.text(t.about.sourceCode), findsOneWidget);
     });
   });
 }

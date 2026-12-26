@@ -30,7 +30,7 @@ geen APK met de echte sleutel gebouwd en er is niets uitgegeven.
 | AN-13 | gemerged in #804 |
 | Korte code voor Plex op Android TV en Apple TV | gemerged in #826, voor beide tv's samen ([DEC-231](../../DECISIONS.md#dec-xxx-korte-plex-code-op-tv)); de tv vraagt na elke Plex-inlog eerst `Inloggen als <naam>?`. Alleen met een nagebootste Plex getoetst: wacht op de proefinlog van Michel ([VOOR-MICHEL](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md#nu)). Houdt deze uitgave niet op |
 | Fase 4 | prompt klaar om te plakken: #817 en #818 staan op `main`, en de prompt zelf kwam mee met #824. Of de sleutel er nog is, weet Michel niet; de sessie kijkt dat na |
-| Fase 5 | wacht op fase 4, op de proef van Michel en op de uitrol van de site. De privacypagina is bijgewerkt en gaat met die uitrol live, samen met de grens op het logboek van de webserver |
+| Fase 5 | wacht op fase 4, op de proef van Michel en op de uitrol van de site; wanneer die mag, staat in rij E-04 van [de roadmap](../../ROADMAP.md). De privacypagina is bijgewerkt en gaat met die uitrol live, samen met de grens op het logboek van de webserver |
 
 Twee fouten die bij dit werk opvielen maar niet van Android zijn, gingen apart: #813 (bibliotheken
 opnieuw laden) en #815 (iCloud niet op de hoofdthread), allebei A-01 en gemerged. Restpunten voor later
@@ -128,8 +128,10 @@ versie heeft binnengehaald, kan alleen terug door de app te verwijderen en raakt
 instellingen kwijt. Het oude bestand terugzetten op de pagina helpt alleen wie nog niet bijwerkte.
 
 1. Michel installeert de kandidaat op één Android TV en één telefoon over de oude versie heen, en
-   kijkt of hij ingelogd blijft en een film speelt. Dat is het enige wat vóór het openzetten nodig is.
-2. Daarna leest de sessie de drie gegevens uit fase 4 stap 4 en de SHA-256 opnieuw, zet de
+   kijkt of hij ingelogd blijft en een film speelt. Van
+   Michels kant is dat het enige wat vóór het openzetten nodig is.
+2. Eerst moet voldaan zijn aan de voorwaarde voor uitrol in rij E-04 van
+   [de roadmap](../../ROADMAP.md); tot dan gaan de site en de APK niet open. Daarna leest de sessie de drie gegevens uit fase 4 stap 4 en de SHA-256 opnieuw, zet de
    site met de regel voor het versiebestand live als dat nog niet zo is, en draait
    `scripts/android_apk_publish.sh openzetten <buildnummer> --huidig <versiecode van de oude APK>`.
    Dat bewaart de oude APK in het archief buiten de site, wisselt de naam en schrijft daarna pas het

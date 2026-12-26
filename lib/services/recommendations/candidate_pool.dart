@@ -80,7 +80,7 @@ class CandidatePool {
 
   final Map<String, _Entry> _byServer = {};
   final Map<String, _Entry> _deepByServer = {};
-  final Map<String, LibraryListing> _listings = {};
+  final ProfileLibraryListings _listings = ProfileLibraryListings();
 
   /// Fetches (or returns cached) candidate items across [clients], plus any
   /// [extra] items already loaded elsewhere (e.g. the discover hubs) for free.
@@ -95,7 +95,7 @@ class CandidatePool {
     // the copy from the earliest one, so the merge is stable across runs.
     // Filtered before that, so the copy that names a visible library survives
     // one that names none. Read again: a library may be hidden while we fetched.
-    final filter = ProfileLibraryFilter(hiddenKeys: await _hiddenLibraryKeys(), listings: _listings);
+    final filter = await _listings.recheck(clients, _hiddenLibraryKeys);
     final seen = <String>{};
     final merged = <MediaItem>[];
     for (final item in [...extra, ...recent.expand((r) => r), ...deep.expand((r) => r)]) {
@@ -104,32 +104,9 @@ class CandidatePool {
     return merged;
   }
 
-  /// The same test for titles that never pass through [candidates]. Lists a
-  /// server's libraries only when the profile hides one there and the list at
-  /// hand is older than that choice.
-  Future<ProfileLibraryFilter> libraryFilter(List<MediaServerClient> clients) async {
-    final hidden = await _hiddenLibraryKeys();
-    await Future.wait([
-      for (final client in clients)
-        if (hiddenKeysOf(client.serverId.toString(), hidden) case final own
-            when own.isNotEmpty && !setEquals(_listings[client.serverId.toString()]?.hiddenKeys, own))
-          _listLibraries(client, own).then<void>(
-            (_) {},
-            onError: (Object e, StackTrace s) {
-              appLogger.w('CandidatePool: fetchLibraries failed for ${client.serverId}', error: e, stackTrace: s);
-            },
-          ),
-    ]);
-    return ProfileLibraryFilter(hiddenKeys: await _hiddenLibraryKeys(), listings: _listings);
-  }
-
-  /// An empty answer is not kept: an offline server gives one too, and it
-  /// would vouch for every hidden library being gone.
-  Future<List<MediaLibrary>> _listLibraries(MediaServerClient client, Set<String> hidden) async {
-    final libraries = await client.fetchLibraries();
-    if (libraries.isNotEmpty) _listings[client.serverId.toString()] = (libraries: libraries, hiddenKeys: hidden);
-    return libraries;
-  }
+  /// The same test for titles that never pass through [candidates].
+  Future<ProfileLibraryFilter> libraryFilter(List<MediaServerClient> clients) =>
+      _listings.filter(clients, _hiddenLibraryKeys);
 
   Future<List<MediaItem>> _recentlyAdded(MediaServerClient client, int now) async {
     final key = client.serverId.toString();
@@ -202,7 +179,7 @@ class CandidatePool {
 
     List<MediaLibrary> libraries;
     try {
-      libraries = await _listLibraries(client, hidden);
+      libraries = await _listings.fetch(client, hidden);
     } catch (e, s) {
       appLogger.w('CandidatePool: fetchLibraries failed for $key', error: e, stackTrace: s);
       return _keepStale(_deepByServer, key, cached, now, hiddenKeys: hidden);
@@ -331,12 +308,11 @@ class CandidatePool {
     if (serverId == null) {
       _byServer.clear();
       _deepByServer.clear();
-      _listings.clear();
     } else {
       _byServer.remove(serverId.toString());
       _deepByServer.remove(serverId.toString());
-      _listings.remove(serverId.toString());
     }
+    _listings.invalidate(serverId);
   }
 }
 

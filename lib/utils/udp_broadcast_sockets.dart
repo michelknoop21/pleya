@@ -84,7 +84,12 @@ extension DatagramSocketListen on RawDatagramSocket {
 class UdpBroadcastSockets {
   UdpBroadcastSockets._();
 
-  static final InternetAddress limitedBroadcastAddress = InternetAddress('255.255.255.255');
+  static final InternetAddress _broadcast = InternetAddress('255.255.255.255');
+
+  /// Keeps the announcements and the search of a test off the network it runs in.
+  static bool loopbackOnlyForTest = false;
+
+  static InternetAddress get limitedBroadcastAddress => loopbackOnlyForTest ? InternetAddress.loopbackIPv4 : _broadcast;
 
   static Future<UdpBroadcastSocketSet> bind({int port = 0}) async {
     final sockets = <RawDatagramSocket>[];
@@ -108,6 +113,7 @@ class UdpBroadcastSockets {
         includeLoopback: false,
         type: InternetAddressType.IPv4,
       );
+      if (loopbackOnlyForTest) return [InternetAddress.loopbackIPv4];
       final addresses = <InternetAddress>[];
       final seen = <String>{};
       for (final interface in interfaces) {

@@ -341,15 +341,19 @@ enum PleyaPersonRole {
   }
 }
 
-/// `Person`: a name with a role, no identity of its own.
+/// `Person`: a name with a role.
 class PleyaPerson {
-  const PleyaPerson({required this.name, required this.role, this.character});
+  const PleyaPerson({required this.name, required this.role, this.character, this.tmdb});
 
   final String name;
   final PleyaPersonRole role;
 
   /// The character, for an actor.
   final String? character;
+
+  /// TMDB's number for this person, a different series from its numbers for
+  /// titles. Null when the server has none it is sure of.
+  final int? tmdb;
 }
 
 List<PleyaPerson>? _peopleOrNull(Object? raw) {
@@ -360,7 +364,17 @@ List<PleyaPerson>? _peopleOrNull(Object? raw) {
     final name = strOrNull(entry, 'name');
     final role = PleyaPersonRole.tryParse(strOrNull(entry, 'role'));
     if (name == null || name.isEmpty || role == null) continue;
-    out.add(PleyaPerson(name: name, role: role, character: strOrNull(entry, 'character')));
+    final ids = entry['external_ids'];
+    final tmdb = ids is Map<String, dynamic> ? PleyaExternalIds.fromJson(ids).tmdb : null;
+    out.add(
+      PleyaPerson(
+        name: name,
+        role: role,
+        character: strOrNull(entry, 'character'),
+        // Nine digits is what the route takes.
+        tmdb: tmdb != null && tmdb <= 999999999 ? tmdb : null,
+      ),
+    );
   }
   return out;
 }

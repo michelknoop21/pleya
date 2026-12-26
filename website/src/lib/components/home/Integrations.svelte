@@ -25,7 +25,7 @@
         <h3>Tautulli</h3>
         <p class="integration-summary">For the person who runs the Plex server: see what is playing now, who watched a title and how your collection is being used.</p>
         <ul class="integration-features">
-          <li><strong>See live activity.</strong> Open the active streams from the desktop toolbar or the Apple TV sidebar while someone is watching.</li>
+          <li><strong>See live activity.</strong> Open the active streams from the desktop toolbar, or from Activity in My Pleya on Apple TV.</li>
           <li><strong>Put a title in context.</strong> Detail pages show viewers, play counts and recent watch statistics from your connected Tautulli server.</li>
           <li><strong>Give recommendations a head start.</strong> Optionally use the history Tautulli recorded before Pleya. Each profile gets only its own history, processed on this device.</li>
         </ul>

@@ -94,6 +94,9 @@ class LogRedactionManager {
   /// log nothing.
   static final RegExp _plexPinId = RegExp(r'(/api/v2/pins/)\d+', caseSensitive: false);
 
+  /// The PIN of a Plex Home profile, which its user switch carries in the query.
+  static final RegExp _pinQueryParam = RegExp(r'([?&]pin=)[^&#\s"\\]+', caseSensitive: false);
+
   // Combined regex for single-pass redaction (rebuilt on set changes)
   static RegExp? _combinedPattern;
 
@@ -205,6 +208,7 @@ class LogRedactionManager {
     redacted = redacted.replaceAll(_mediaBrowserTokenHeader, 'Token="[REDACTED]"');
 
     redacted = redacted.replaceAllMapped(_plexPinId, (m) => '${m.group(1)}[REDACTED]');
+    redacted = redacted.replaceAllMapped(_pinQueryParam, (m) => '${m.group(1)}[REDACTED]');
 
     // The default-deny net, for everything no vendor rule and no registration
     // covers. This is what a new integration falls into before anyone has

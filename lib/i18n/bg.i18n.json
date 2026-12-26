@@ -742,6 +742,12 @@
     "failedToRate": "Оценката не можа да бъде обновена"
   },
   "notices": {
+    "serverSilentTitle": "Сървърът още не отговаря",
+    "serverSilentWaitingTitle": "Изчакване на сървъра",
+    "serverSilentFromStartBody": "Избраният сървър още не отговаря. С „Пусни сега“ Pleya може да използва друг сървър.",
+    "serverSilentBody": "Pleya още не знае докъде сте стигнали. С „Пусни сега“ може да загубите по-нова позиция от друго устройство.",
+    "serverSilentKeepWaiting": "Изчакай още",
+    "serverSilentPlayNow": "Пусни сега",
     "playbackFileUnavailableTitle": "Файлът не е наличен",
     "playbackFileUnavailableBody": "Сървърът не може да достигне видеофайла. Проверете дали дискът или папката, в която се намира, все още са свързани."
   },

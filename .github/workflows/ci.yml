@@ -104,7 +104,7 @@ jobs:
           # validator toetst de vastgelegde antwoorden tegen
           # docs/pleya-protocol/v1/openapi.yaml. Zelfde lijst als het
           # server-filter in server-web.yml, plus dit workflowbestand.
-          if match '^(pleya_server/|docs/pleya-protocol/|docs/pleya-protocol-v1\.md$|pleya_verify/redact/|scripts/check_server_responses\.py$|scripts/check_protocol|scripts/ci_changed_files\.sh$|\.github/workflows/ci\.yml$)'; then
+          if match '^(pleya_server/|docs/pleya-protocol/|docs/pleya-protocol-v1\.md$|pleya_verify/redact/|scripts/check_server_responses\.py$|scripts/check_protocol|scripts/docker_pull\.sh$|scripts/ci_changed_files\.sh$|\.github/workflows/ci\.yml$)'; then
             echo "server=true" >> "$GITHUB_OUTPUT"
           else
             echo "server=false" >> "$GITHUB_OUTPUT"
@@ -550,6 +550,21 @@ jobs:
           go-version-file: pleya_server/go.mod
           cache-dependency-path: pleya_server/go.sum
 
+      # test-image.sh bouwt op twee images van Docker Hub. Die halen we eerst op,
+      # met een paar pogingen; de build vindt ze dan lokaal. De namen komen uit
+      # het script zelf, zodat ze niet uit elkaar lopen. De postgres-service
+      # hierboven haalt de runner zelf op, en die probeert het al drie keer.
+      - if: ${{ env.RUN_SERVER != 'false' }}
+        name: Pull the base images of the test image
+        run: |
+          set -euo pipefail
+          mapfile -t images < <(sed -nE 's/^(GO_IMAGE|PG_IMAGE)="\$\{[A-Z_]+:-([^}]+)\}"$/\2/p' pleya_server/scripts/test-image.sh)
+          if [ "${#images[@]}" != 2 ]; then
+            echo "::error::Verwachtte twee images in pleya_server/scripts/test-image.sh, vond ${#images[@]}."
+            exit 1
+          fi
+          scripts/docker_pull.sh "${images[@]}"
+
       # De tests draaien tegen dezelfde gepinde ffmpeg als de server zelf
       # (scripts/test-image.sh). De ffmpeg van Ubuntu (6.1) meldt de voortgang
       # onder loudnorm anders, en dan meet de loudnesstest een verkeerde duur.
@@ -686,6 +701,9 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+
+      - name: Self-test of the image pull
+        run: scripts/tests/test_docker_pull.sh
 
       - name: Validate contract and fixtures
         run: scripts/check_protocol.sh

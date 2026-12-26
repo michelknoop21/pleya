@@ -4,13 +4,17 @@
 /// favorite. The overview edit is restored; the uploaded poster is not.
 ///
 /// Live smoke test against a real Emby server (DEC-141). Skipped unless
-/// `PLEYA_EMBY_URL`, `PLEYA_EMBY_USER` and `PLEYA_EMBY_PASSWORD` are set; CI
-/// never runs it. Expects at least one movie with an external subtitle and one
+/// `PLEYA_EMBY_URL`, `PLEYA_EMBY_USER` and `PLEYA_EMBY_PASSWORD` are set; the PR
+/// checks never run it. Expects at least one movie with an external subtitle and one
 /// series episode. Every step runs even when an earlier one fails, and every
 /// non-2xx response is printed, so one run shows every place Emby differs.
 ///
 ///   PLEYA_EMBY_URL=http://localhost:18096 PLEYA_EMBY_USER=pleya \
 ///   PLEYA_EMBY_PASSWORD=... flutter test test/live/emby_live_test.dart
+///
+/// `scripts/media_server_proof.sh` runs it weekly against throwaway containers
+/// with made-up titles and sets `PLEYA_LIVE_SEEDED=1`: then the exact titles,
+/// tracks and rows are known and checked too.
 library;
 
 import 'dart:convert';
@@ -59,6 +63,7 @@ void main() {
   // PLEYA_LIVE_EXPECT=jellyfin runs the same walk against a Jellyfin server,
   // to prove the Emby branches left Jellyfin alone.
   final expectEmby = env['PLEYA_LIVE_EXPECT'] != 'jellyfin';
+  final seeded = env['PLEYA_LIVE_SEEDED'] == '1';
 
   test('the Jellyfin client works end to end against ${expectEmby ? 'Emby' : 'Jellyfin'}', skip: skip, () async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
@@ -121,6 +126,11 @@ void main() {
       if (!ok) errors.add(name);
     }
 
+    void checkTitles(String name, Iterable<MediaItem>? items, List<String> wanted) {
+      final got = [...?items?.map((i) => i.title ?? '')]..sort();
+      check('$name: $got, expected $wanted', const ListEquality<String>().equals(got, wanted));
+    }
+
     check('health', await step('checkHealth', client.isHealthy) == true);
     // A connection saved before Emby support has isEmby false; the health
     // check must detect Emby, migrate and come online, and leave Jellyfin alone.
@@ -141,7 +151,9 @@ void main() {
     final shows = libraries.firstWhere((l) => l.kind == MediaKind.show);
 
     final page = await step('fetchLibraryContent', () => client.fetchLibraryContent(movies.id, const LibraryQuery()));
-    final movie = page?.items.firstOrNull;
+    // The list comes in the server's own order; seeded, the film with the
+    // external subtitle is this one.
+    final movie = page?.items.firstWhereOrNull((i) => !seeded || i.title == 'Bunny Bos');
     check('a movie', movie != null);
     if (movie == null) fail(errors.join('\n'));
     // Emby leaves these out of a list unless asked (see `_embyListFields`).
@@ -160,26 +172,84 @@ void main() {
     final search = await step('searchItems', () => client.searchItems('Bunny'));
     check('search finds the movie', search?.any((i) => i.id == movie.id) ?? false);
     await step('searchPeople', () => client.searchPeople('a'));
-    await step('fetchRecentlyAdded', client.fetchRecentlyAdded);
-    await step('fetchGlobalHubs', client.fetchGlobalHubs);
-    await step('fetchLibraryHubs', () => client.fetchLibraryHubs(movies.id, libraryName: movies.title));
+    final recent = await step('fetchRecentlyAdded', client.fetchRecentlyAdded);
+    final recentShows = await step('fetchRecentlyAddedShows', client.fetchRecentlyAddedShows);
+    final homeRows = await step('fetchGlobalHubs', client.fetchGlobalHubs);
+    final filmRows = await step(
+      'fetchLibraryHubs',
+      () => client.fetchLibraryHubs(movies.id, libraryName: movies.title, libraryKind: MediaKind.movie),
+    );
     await step('fetchSortOptions', () => client.fetchSortOptions(movies.id));
 
     final showPage = await step(
       'fetchLibraryContent shows',
-      () => client.fetchLibraryContent(shows.id, const LibraryQuery()),
+      () => client.fetchLibraryContent(shows.id, const LibraryQuery(kind: MediaKind.show)),
     );
+    const films = ['Bunny Bos', 'Citroen Straat', 'Duin en Dal'];
+    const series = ['Proefserie 1', 'Proefserie 2', 'Proefserie 3'];
+    if (seeded) {
+      checkTitles('film list', page.items, films);
+      checkTitles('film search', search, ['Bunny Bos']);
+      checkTitles('series list', showPage?.items, series);
+      checkTitles('recently added films', recent?.where((i) => i.kind == MediaKind.movie), films);
+      // Emby puts films between the series; the app leaves those out.
+      checkTitles('recently added series', recentShows?.where((i) => i.kind == MediaKind.show), series);
+      final newFilms = await step(
+        'fetchNewestInLibrary films',
+        () => client.fetchNewestInLibrary(movies.id, kind: MediaKind.movie, limit: 50),
+      );
+      checkTitles('newest films per library', newFilms, films);
+      final newSeries = await step(
+        'fetchNewestInLibrary series',
+        () => client.fetchNewestInLibrary(shows.id, kind: MediaKind.show, limit: 50),
+      );
+      checkTitles('newest series per library', newSeries, series);
+      final found = await step('searchItems series', () => client.searchItems('Proefserie'));
+      checkTitles('series search', found?.where((i) => i.kind == MediaKind.show), series);
+      // The home rows, one title each: Jellyfin lists a series twice in Recent.
+      for (final row in ['recent', 'toprated', 'somethingdifferent']) {
+        final items = homeRows?.firstWhereOrNull((h) => h.id == 'home.$row')?.items;
+        final named = items?.where((i) => i.kind == MediaKind.movie || i.kind == MediaKind.show);
+        checkTitles('home row $row', named?.groupListsBy((i) => i.title).values.map((l) => l.first), [
+          ...films,
+          ...series,
+        ]);
+      }
+      final filmRow = filmRows?.firstWhereOrNull((h) => h.id == 'library.${movies.id}.recent')?.items;
+      checkTitles('library row recent', filmRow, films);
+    }
     final show = showPage?.items.firstOrNull;
     if (show != null) {
       final seasons = await step('fetchChildren seasons', () => client.fetchChildren(show.id)) ?? const [];
       if (seasons.isNotEmpty) {
         final episodes = await step('fetchChildren episodes', () => client.fetchChildren(seasons.first.id));
         check('an episode', episodes?.isNotEmpty ?? false);
+        if (seeded && episodes != null && episodes.length == 2) {
+          // Next up: with the first episode watched, the second one is offered.
+          await step('markWatched episode', () => client.markWatched(episodes.first));
+          final next = await step('fetchContinueWatching next up', client.fetchContinueWatching);
+          check('next episode offered', next?.map((i) => i.id).join() == episodes.last.id);
+          await step('markUnwatched episode', () => client.markUnwatched(episodes.first));
+          check('episode unwatched', (await client.fetchItem(episodes.first.id))?.viewCount == 0);
+        } else if (seeded) {
+          check('two episodes ${episodes?.map((e) => '${e.title} ${e.index}').toList()}', false);
+        }
       }
       await step('fetchPlayableDescendants', () => client.fetchPlayableDescendants(show.id));
     }
 
-    // Playback: direct play, then a transcode.
+    // Playback: direct play, then a transcode. The player has only the key in
+    // the address, so these requests go without the client's sign-in headers.
+    final player = http.Client();
+    addTearDown(player.close);
+    // A server may hand out video and subtitles without any key. A wrong key then
+    // shows only on a route that does ask for it.
+    Future<void> checkKey(String name, String address) async {
+      final route = Uri.parse('${connection.baseUrl}/Users/${connection.userId}');
+      final res = await player.get(route.replace(queryParameters: Uri.parse(address).queryParameters));
+      check('$name address signs in (${res.statusCode})', res.statusCode == 200);
+    }
+
     final direct = await step(
       'getPlaybackInitialization direct',
       () => client.getPlaybackInitialization(
@@ -197,18 +267,27 @@ void main() {
         0,
         mediaSourceId: direct?.mediaInfo?.mediaSourceId,
       );
-      // Without the client's headers, the way the player asks for it.
-      final res = await http.get(Uri.parse(tile));
+      final res = await player.get(Uri.parse(tile));
       check('scrub preview serves (${res.statusCode})', res.statusCode == 200);
     }
     check('external subtitle listed', direct?.externalSubtitles.isNotEmpty ?? false);
+    if (seeded) {
+      final audio = [...?direct?.mediaInfo?.audioTracks.map((t) => t.languageCode)];
+      check('audio tracks $audio', const ListEquality<String?>().equals(audio, ['eng', 'nld']));
+      final subs = [...?direct?.mediaInfo?.subtitleTracks];
+      check('subtitle tracks ${subs.map((t) => t.languageCode).toList()}', subs.length == 2);
+    }
     if (direct?.videoUrl != null) {
-      final res = await net.send(http.Request('GET', Uri.parse(direct!.videoUrl!))..headers['Range'] = 'bytes=0-1023');
+      await checkKey('stream', direct!.videoUrl!);
+      final res = await player.send(
+        http.Request('GET', Uri.parse(direct.videoUrl!))..headers['Range'] = 'bytes=0-1023',
+      );
       check('stream url serves bytes (${res.statusCode})', res.statusCode == 200 || res.statusCode == 206);
       await res.stream.drain<void>();
     }
     for (final sub in direct?.externalSubtitles ?? const []) {
-      final res = await net.get(Uri.parse(sub.uri));
+      await checkKey('subtitle', sub.uri);
+      final res = await player.get(Uri.parse(sub.uri));
       check('subtitle url serves (${res.statusCode})', res.statusCode == 200 && res.body.contains('Emby'));
     }
     final transcode = await step(
@@ -223,7 +302,8 @@ void main() {
     );
     check('transcode url', transcode?.videoUrl != null && transcode!.isTranscoding);
     if (transcode?.videoUrl != null) {
-      final res = await net.get(Uri.parse(transcode!.videoUrl!));
+      await checkKey('transcode', transcode!.videoUrl!);
+      final res = await player.get(Uri.parse(transcode.videoUrl!));
       check('transcode playlist serves (${res.statusCode})', res.statusCode == 200 && res.body.contains('#EXTM3U'));
     }
 
@@ -241,7 +321,13 @@ void main() {
     );
     final resume = await step('fetchContinueWatching', client.fetchContinueWatching);
     check('movie is resumable', resume?.any((i) => i.id == movie.id) ?? false);
-    check('resume row has its date', resume?.every((i) => i.lastViewedAt != null) ?? false);
+    // Only what was started has a date.
+    final started = resume?.where((i) => (i.viewOffsetMs ?? 0) > 0).toList();
+    check('resume row has its date', started?.every((i) => i.lastViewedAt != null) ?? false);
+    if (seeded) {
+      // No episode is watched at this point, so no series may be here.
+      checkTitles('Continue Watching holds only what was started', resume, ['Bunny Bos']);
+    }
     final resumed = await step('fetchItem after progress', () => client.fetchItem(movie.id));
     check('resume offset stored (${resumed?.viewOffsetMs})', (resumed?.viewOffsetMs ?? 0) > 110000);
     check('Continue Watching removal only on Emby', client.capabilities.continueWatchingRemoval == expectEmby);
@@ -254,12 +340,15 @@ void main() {
     await step('markWatched', () => client.markWatched(movie));
     check('watched', ((await client.fetchItem(movie.id))?.viewCount ?? 0) > 0);
     await step('markUnwatched', () => client.markUnwatched(movie));
+    check('unwatched', (await client.fetchItem(movie.id))?.viewCount == 0);
     await step('rate like', () => client.rate(movie, 8));
     await step('rate clear', () => client.rate(movie, -1));
     await step('setFavorite on', () => client.setFavorite(movie, true));
     final favs = await step('fetchFavorites', client.fetchFavorites);
     check('favorite listed', favs?.items.any((i) => i.id == movie.id) ?? false);
     await step('setFavorite off', () => client.setFavorite(movie, false));
+    final noFavs = await step('fetchFavorites after off', client.fetchFavorites);
+    check('favorite gone', !(noFavs?.items.any((i) => i.id == movie.id) ?? true));
 
     // Metadata editing (admin), through the adapter the edit screen uses: the
     // server cannot read every field it sends, so the raw item does not go back.

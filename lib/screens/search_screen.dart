@@ -173,14 +173,17 @@ class _SearchScreenState extends State<SearchScreen>
   String? _focusResultsForQuery;
   _SearchFilter _activeFilter = _SearchFilter.all;
   List<String> _history = const [];
-  // TV only (B17): set in initState so dispose can remove the same listener
+  // B17: set in initState so dispose can remove the same listener
   // without touching context after the tree may have started tearing down.
-  HiddenLibrariesProvider? _hiddenLibrariesForTvRefresh;
+  HiddenLibrariesProvider? _hiddenLibrariesForRefresh;
   // The hidden set the last dispatched fan-out actually used — compared
   // against on every provider change so a notification that left the
   // effective set unchanged (the provider's own init, or a hide/unhide of a
   // library no result here belongs to) does not cost a second fan-out.
   Set<String> _lastSearchedHiddenLibraryKeys = const {};
+  // The query of the last fan-out, also while its answer is still on its way.
+  String _lastDispatchedQuery = '';
+  Timer? _askForRest;
 
   // Jellyseerr/Overseerr fallback: an explicit, one-shot search the user
   // triggers when a title isn't in their library (never per-keystroke).
@@ -212,20 +215,20 @@ class _SearchScreenState extends State<SearchScreen>
     // Warm the visibility set so the first query already filters against the
     // persisted value rather than an empty placeholder.
     unawaited(context.hiddenLibraries.ensureInitialized());
+    // B17: a library hidden or unhidden after this screen already has
+    // results must not leave a stale membership on screen — re-run the same
+    // query through the same fan-out, so the filter is applied exactly
+    // where every other search result is, before grouping. This also
+    // catches the provider's own first-load notification (`_initialize()`
+    // ends with one `notifyListeners()` regardless of whether the set
+    // changed): if a query was submitted before the persisted visibility
+    // loaded — the cold-start race this row is about — it dispatched
+    // against whatever was in memory at that instant, and this rerun
+    // corrects it against the real set the moment it lands.
+    // Vals alarm: hij wordt verwijderd via _hiddenLibrariesForRefresh in dispose.
+    // ignore: always-remove-listener
+    _hiddenLibrariesForRefresh = context.hiddenLibraries..addListener(_onHiddenLibrariesChanged);
     if (PlatformDetector.isTV()) {
-      // B17: a library hidden or unhidden after this screen already has
-      // results must not leave a stale membership on screen — re-run the same
-      // query through the same fan-out, so the filter is applied exactly
-      // where every other search result is, before grouping. This also
-      // catches the provider's own first-load notification (`_initialize()`
-      // ends with one `notifyListeners()` regardless of whether the set
-      // changed): if a query was submitted before the persisted visibility
-      // loaded — the cold-start race this row is about — it dispatched
-      // against whatever was in memory at that instant, and this rerun
-      // corrects it against the real set the moment it lands.
-      // Vals alarm: hij wordt verwijderd via _hiddenLibrariesForTvRefresh in dispose.
-      // ignore: always-remove-listener
-      _hiddenLibrariesForTvRefresh = context.hiddenLibraries..addListener(_onHiddenLibrariesChanged);
       unawaited(
         SpeechSearchService.instance.isSupported().then((supported) {
           setStateIfMounted(() => _voiceSearchSupported = supported);
@@ -324,8 +327,9 @@ class _SearchScreenState extends State<SearchScreen>
   @override
   void dispose() {
     _searchDebounce.cancel();
+    _askForRest?.cancel();
     _searchController.removeListener(_onSearchChanged);
-    _hiddenLibrariesForTvRefresh?.removeListener(_onHiddenLibrariesChanged);
+    _hiddenLibrariesForRefresh?.removeListener(_onHiddenLibrariesChanged);
     _searchFocusNode.dispose();
     _firstResultFocusNode.dispose();
     _clearRecentsFocus.dispose();
@@ -341,7 +345,7 @@ class _SearchScreenState extends State<SearchScreen>
   /// than a second fan-out for nothing.
   void _onHiddenLibrariesChanged() {
     if (!mounted) return;
-    final query = _lastSearchedQuery;
+    final query = _isSearching ? _lastDispatchedQuery : _lastSearchedQuery;
     if (query.isEmpty) return;
     final current = context.hiddenLibraries.hiddenLibraryKeys;
     if (setEquals(current, _lastSearchedHiddenLibraryKeys)) return;
@@ -355,6 +359,7 @@ class _SearchScreenState extends State<SearchScreen>
 
     if (query.trim().isEmpty) {
       _searchDebounce.cancel();
+      _askForRest?.cancel();
       _focusResultsForQuery = null;
       _settledQuery = null;
       _searchGeneration++;
@@ -373,6 +378,7 @@ class _SearchScreenState extends State<SearchScreen>
     // history chips bypass this listener, so short queries stay possible.
     if (query.trim().length < 2) {
       _searchDebounce.cancel();
+      _askForRest?.cancel();
       // Backspacing "abc" down to "a" must not leave the "abc" results on
       // screen under a query that no longer produced them.
       _focusResultsForQuery = null;
@@ -408,7 +414,9 @@ class _SearchScreenState extends State<SearchScreen>
     unawaited(_performSearch(query));
   }
 
-  Future<void> _performSearch(String rawQuery) async {
+  /// [quiet] asks for the rest of an answer that was not complete: what is on
+  /// screen stays until there is more to show.
+  Future<void> _performSearch(String rawQuery, {bool quiet = false}) async {
     if (!mounted) return;
     // Always work with the trimmed form: `refresh()` and `updateItem()` used to
     // pass the raw controller text, which then never matched _lastSearchedQuery
@@ -431,16 +439,18 @@ class _SearchScreenState extends State<SearchScreen>
     // corrected itself again.
     final generation = ++_searchGeneration;
     bool isStale() => generation != _searchGeneration;
+    _askForRest?.cancel();
 
-    setStateIfMounted(() {
-      _isSearching = true;
-      _hasSearched = true;
-      _searchError = null;
-      _seerrResults = const [];
-      _seerrSearched = false;
-      _seerrSearching = false;
-      _seerrIncomplete = false;
-    });
+    if (!quiet)
+      setStateIfMounted(() {
+        _isSearching = true;
+        _hasSearched = true;
+        _searchError = null;
+        _seerrResults = const [];
+        _seerrSearched = false;
+        _seerrSearching = false;
+        _seerrIncomplete = false;
+      });
     // TV: the results/history area just became skeletons with zero focusables.
     // If primary focus lived there (result card, history chip), it unmounts and
     // the D-pad goes dead — park focus on the input until results land.
@@ -453,7 +463,7 @@ class _SearchScreenState extends State<SearchScreen>
     // until the session ends, and a submit routes through
     // _maybeFocusResultsAfterSubmit anyway (that one runs after `edit`
     // completes, so after the session is over).
-    if (PlatformDetector.isTV() && !_searchFocusNode.hasFocus && !NativeInputSession.isActive) {
+    if (!quiet && PlatformDetector.isTV() && !_searchFocusNode.hasFocus && !NativeInputSession.isActive) {
       final primary = FocusManager.instance.primaryFocus;
       final inThisScreen = primary?.context?.findAncestorStateOfType<_SearchScreenState>() == this;
       if (inThisScreen) {
@@ -487,9 +497,8 @@ class _SearchScreenState extends State<SearchScreen>
       // readiness is not a fix, it is the same bug wearing a condition.
       //
       // B17's actual fix is the read-and-correct pair below plus the
-      // `_onHiddenLibrariesChanged` listener registered in `initState` (TV
-      // only): a query submitted before storage finishes loading still
-      // dispatches immediately against whatever is in memory (unchanged
+      // `_onHiddenLibrariesChanged` listener registered in `initState`: a
+      // query submitted before storage finishes loading still dispatches immediately against whatever is in memory (unchanged
       // behaviour, so no new async gap), but `_initialize()` ends with its own
       // `notifyListeners()` regardless of whether the set changed — the same
       // signal a later hide/unhide fires — so the already-armed listener
@@ -499,11 +508,13 @@ class _SearchScreenState extends State<SearchScreen>
       // first pass ran on a stale set, not applied late.
       final hiddenLibraries = context.hiddenLibraries;
       _lastSearchedHiddenLibraryKeys = hiddenLibraries.hiddenLibraryKeys;
+      _lastDispatchedQuery = query;
       final aggregated = useLocal
           ? (
               items: local!.search(query),
               people: <MediaItem>[],
               succeededServerIds: local.libraries.map((l) => l.serverId!).toSet(),
+              complete: true,
             )
           : await multiServerProvider.aggregationService.searchAcrossServers(
               query,
@@ -517,6 +528,10 @@ class _SearchScreenState extends State<SearchScreen>
         throw const _AllServersFailed();
       }
       final neutral = aggregated.items;
+      if (quiet && neutral.length <= _searchResults.length) return;
+      if (!quiet && !aggregated.complete) {
+        _askForRest = Timer(const Duration(seconds: 5), () => unawaited(_performSearch(query, quiet: true)));
+      }
       // TV (hoofdstuk 16.1/16.2, fase 6) and phone (I4): project onto the
       // unified model — "Dune (2021) — 3 bronnen", not one row per server.
       // Runs after the staleness check above and rechecks it again below,
@@ -544,8 +559,9 @@ class _SearchScreenState extends State<SearchScreen>
         _projection = projection;
         _isSearching = false;
         _lastSearchedQuery = query;
-        _activeFilter = _SearchFilter.all;
+        if (!quiet) _activeFilter = _SearchFilter.all;
       });
+      if (quiet) return;
       if (neutral.isNotEmpty) _addToHistory(query);
       _maybeFocusResultsAfterSubmit(query, neutral);
       // On TV the requests server answers in its own band under the library
@@ -554,7 +570,7 @@ class _SearchScreenState extends State<SearchScreen>
       // one alike, and asks the requests server nothing.
       if (!useLocal) _maybeSearchSeerrForSettledQuery(query);
     } catch (e) {
-      if (!mounted || isStale()) return;
+      if (quiet || !mounted || isStale()) return;
       _focusResultsForQuery = null;
       setStateIfMounted(() {
         _isSearching = false;

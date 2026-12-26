@@ -52,6 +52,14 @@ bool MpvPlayer::Initialize(HWND container, HWND flutter_window) {
   mpv_set_option_string(mpv_, "tone-mapping", "auto");
   mpv_set_option_string(mpv_, "hdr-compute-peak", "auto");
 
+  // mpv 0.42 changed two defaults for streams. Both keep the old value, which
+  // the other platforms have too. A new value for tls-verify belongs to C-07
+  // (docs/plans/2026-11-12-lan-first/PLAN.md) and can stop working servers.
+  mpv_set_option_string(mpv_, "tls-verify", "no");
+  // HTTP goes through FFmpeg and not through libcurl: only there does
+  // stream-lavf-o work, which holds the reconnect settings from Dart.
+  mpv_set_option_string(mpv_, "curl-enabled", "no");
+
   // When WASAPI becomes unavailable (sleep, device unplug), fall back to null
   // audio output instead of permanently dropping the audio track. Recovery is
   // handled in the event loop when audio-device-list changes.

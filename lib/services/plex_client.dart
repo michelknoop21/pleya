@@ -213,7 +213,7 @@ bool? _parsePlexTranscoderVideoCapability(Object? value) {
 typedef PlexWatcherRow = ({int accountId, String displayName, String? thumbUrl, int viewedAt});
 
 class PlexClient
-    with MediaServerCacheMixin, _PlexLiveTvClientMethods, ServerAuthorityGuard
+    with MediaServerCacheMixin, ServerAuthorityGuard, _PlexLiveTvClientMethods
     implements
         MediaServerClient,
         FreshMediaItemClient,
@@ -249,6 +249,18 @@ class PlexClient
   /// the Plex-specific cache substrate.
   @override
   ApiCache get cache => _cache;
+
+  static final _titleKey = RegExp(r'^/library/metadata/[^/]+$');
+
+  /// A list may be empty, a title may not: without one the stored title stays,
+  /// a download's too, just as after a 404.
+  @override
+  bool isOwnAnswer(String cacheKey, Map<String, dynamic> body) {
+    final container = PlexCacheParser.extractMediaContainer(body);
+    if (container == null) return false;
+    final metadata = container['Metadata'];
+    return !_titleKey.hasMatch(cacheKey) || (metadata is List && metadata.isNotEmpty);
+  }
 
   /// Whether to operate in offline mode (use cache only)
   bool _offlineMode = false;
@@ -1157,6 +1169,11 @@ class PlexClient
       parseCache: (cachedData) => _parseMetadataWithImagesFromCachedResponse(cachedData),
       parseResponse: (response) {
         final container = _getMediaContainer(response);
+        // For a fresh read a page that is not from Plex, a proxy's sign-in say,
+        // is no answer: null would read as "no position".
+        if (!allowCacheFallback && container == null && response.statusCode != 404) {
+          throw StateError('No answer about $ratingKey');
+        }
         final metadataJson = _getFirstMetadataJson(response);
         return metadataJson != null
             ? _tagMetadataWithLibrary(
@@ -1279,7 +1296,10 @@ class PlexClient
         abort: abort,
       );
       final container = _getMediaContainer(response);
-      final metadata = container?['Metadata'];
+      // Not from Plex, a proxy's sign-in say: an error, so the caller's stored
+      // list or its error message shows instead of an empty list.
+      if (container == null) throw StateError('No MediaContainer from $start on for $path');
+      final metadata = container['Metadata'];
       final pageItems = metadata is List ? metadata : const [];
       firstResponse ??= response;
       firstContainer ??= container;
@@ -1297,7 +1317,7 @@ class PlexClient
       statusCode: firstResponse.statusCode,
       data: {
         'MediaContainer': {
-          ...?firstContainer,
+          ...firstContainer,
           'Metadata': allMetadata,
           'size': allMetadata.length,
           'totalSize': allMetadata.length,
@@ -3907,48 +3927,17 @@ class PlexClient
   /// that id, so external ids cannot be matched server-side. They are matched
   /// on the client instead, against the `Guid` array that `includeGuids=1`
   /// puts next to each title-search result.
-  @override
-  Future<MediaItem?> findByIdentity(MediaIdentity identity) async {
-    if (!identity.isSearchable) return null;
-
-    final guid = identity.guid;
-    if (guid != null && guid.isNotEmpty) {
-      final response = await _getWithFailover('/library/all', queryParameters: {'guid': guid, 'includeGuids': 1});
-      final matches = _extractMetadataList(response);
-      if (matches.length == 1) return PlexMappers.mediaItem(matches.single);
-      if (matches.length > 1) return null;
-    }
-
-    final title = identity.title;
-    if (title == null || title.isEmpty) return null;
-
-    final typeNumber = switch (identity.kind) {
-      MediaKind.movie => PlexMetadataType.movie,
-      MediaKind.show => PlexMetadataType.show,
-      _ => null,
-    };
-    final response = await _getWithFailover(
-      '/library/all',
-      queryParameters: {'title': title, 'includeGuids': 1, 'X-Plex-Container-Size': 20, 'type': ?typeNumber},
-    );
-
-    return identity.pickMatch(_candidatesWithGuids(response));
-  }
-
-  /// Real multi-match override for hoofdstuk 12.8 of
-  /// docs/tvos-unified-experience.md: every guid match counts (a server can
-  /// genuinely hold more than one physical copy of the same title across
-  /// library sections, or via a duplicate scan), where [findByIdentity]
-  /// declines on more than one as an unresolvable ambiguity for its
-  /// single-answer contract. Same two queries as [findByIdentity]; only which
-  /// results survive differs.
+  ///
+  /// Every guid match counts: a server can genuinely hold more than one
+  /// physical copy of the same title, across library sections or via a
+  /// duplicate scan (hoofdstuk 12.8 of docs/tvos-unified-experience.md).
   @override
   Future<List<MediaItem>> findAllByIdentity(MediaIdentity identity) async {
     if (!identity.isSearchable) return const [];
 
     final guid = identity.guid;
     if (guid != null && guid.isNotEmpty) {
-      final response = await _getWithFailover('/library/all', queryParameters: {'guid': guid, 'includeGuids': 1});
+      final response = await _identitySearch({'guid': guid, 'includeGuids': 1});
       final matches = _extractMetadataList(response);
       if (matches.isNotEmpty) return matches.map(PlexMappers.mediaItem).toList();
     }
@@ -3961,12 +3950,22 @@ class PlexClient
       MediaKind.show => PlexMetadataType.show,
       _ => null,
     };
-    final response = await _getWithFailover(
-      '/library/all',
-      queryParameters: {'title': title, 'includeGuids': 1, 'X-Plex-Container-Size': 20, 'type': ?typeNumber},
-    );
+    final response = await _identitySearch({
+      'title': title,
+      'includeGuids': 1,
+      'X-Plex-Container-Size': 20,
+      'type': ?typeNumber,
+    });
 
     return identity.pickAllMatches(_candidatesWithGuids(response));
+  }
+
+  /// An answer that is not from Plex, a proxy's sign-in say, is not "the title is
+  /// not here": it throws, as [findAllByIdentity] promises for "could not look".
+  Future<MediaServerResponse> _identitySearch(Map<String, dynamic> queryParameters) async {
+    final response = await _getWithFailover('/library/all', queryParameters: queryParameters);
+    if (_getMediaContainer(response) == null) throw StateError('No answer to the search for a title');
+    return response;
   }
 
   /// Pair every result with the external ids from its `Guid` array. The array
@@ -3983,7 +3982,7 @@ class PlexClient
       if (raw is! Map<String, dynamic>) continue;
       final guids = raw['Guid'];
       candidates.add((
-        item: PlexMappers.mediaItemFromJson(raw),
+        item: PlexMappers.mediaItemFromJson(raw, serverId: serverId, serverName: serverName),
         ids: guids is List ? ExternalIds.fromGuids(guids) : const ExternalIds(),
       ));
     }

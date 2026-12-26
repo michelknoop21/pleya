@@ -6542,7 +6542,7 @@ Voorheen DEC-XXX (refresh-pogingskenmerk) in broncommentaar en contractmetadata.
 
 <a id="dec-xxx-ok-op-een-film-in-verder-kijken-speelt-af"></a>
 
-## DEC-XXX: Kort OK op een film in Verder kijken speelt op tv direct af
+## DEC-232: Kort OK op een film in Verder kijken speelt op tv direct af
 
 **Date:** 2026-12-25
 **Status:** accepted (Michel, 25 december 2026, letterlijk antwoord "Vijf keer ja, ga door" op onder meer deze vraag: "mag kort op OK drukken bij een film [in Verder kijken op Apple TV] direct afspelen?"; en daarna op de vraag "Op Apple TV start kort OK op een film in Verder kijken straks direct het afspelen. Op Android TV opent nu nog de filmpagina. Wil je dat gelijk hebben?": "Ja, ook direct afspelen")
@@ -6554,6 +6554,72 @@ Voorheen DEC-XXX (refresh-pogingskenmerk) in broncommentaar en contractmetadata.
 - Het geldt in de rij op Home en in "Alle N" van Verder kijken. De film begint op de bewaarde plek.
 - De filmpagina blijft bereikbaar: OK ingedrukt houden en dan Meer info.
 - Bestaande regels blijven gelden: de instelling voor Verder kijken op details opent de pagina, een titel met meer bruikbare bronnen zonder voorkeursserver vraagt eerst welke, en zonder bereikbare server verandert er niets.
+- Met een afstandsbediening zonder lange druk en zonder menutoets start een film in Verder kijken altijd. De filmpagina is dan bereikbaar via Films, Zoeken of de instelling Actie voor Verder kijken op details.
 - Afleveringen veranderen niet.
 - Android TV deelt deze schermen en doet hetzelfde, ook de weg naar de filmpagina.
 - Nog niet bewezen: niets is op een Apple TV of Android TV geprobeerd. Of ingedrukt houden met VoiceOver of TalkBack aan werkt, is niet bekend.
+
+<a id="dec-xxx-melding-als-de-server-niet-antwoordt"></a>
+
+## DEC-233: Melding als de server na 5 seconden niet antwoordt bij Afspelen
+
+**Date:** 2026-12-25
+**Status:** accepted (Michel, 25 december 2026, letterlijk antwoord "Vijf keer ja, ga door" op onder meer deze vraag: "mag Pleya na 5 seconden een melding tonen met 'Blijf wachten' en 'Nu afspelen'? Bij 'Nu afspelen' kun je een nieuwere kijkplek van een ander toestel kwijtraken."; en daarna op de vraag wat Pleya moet doen als de server na Blijf wachten helemaal niet antwoordt: "Opnieuw vragen")
+**Roadmap:** A-12, RESUME-PLAY1.
+**Context:** Afspelen vraagt eerst aan de server waar je gebleven was. Zwijgt die, dan gebeurde er 10 seconden tot enkele minuten niets.
+**Decision:** Pleya toont na 5 seconden een melding met "Blijf wachten" en "Nu afspelen". Bij "Nu afspelen" kun je een nieuwere kijkplek van een ander toestel kwijtraken. Antwoordt de server na Blijf wachten helemaal niet, dan start Pleya niet vanzelf maar vraagt het nog een keer. Op telefoon, iPad en Mac is te zien dat Pleya nog wacht.
+**Consequences:**
+
+- De melding noemt dat nadeel zelf. Nu afspelen gebruikt de plek die het toestel kent.
+- Komt het antwoord terwijl de melding staat, dan verdwijnt die en telt het antwoord. Op tv begint de focus op Blijf wachten. Terug of Menu stopt de start; op tv kan dat met Menu ook als de melding er niet staat.
+- De 5 seconden tellen per start, vanaf de druk op de knop. Bij een serie met meer bronnen telt ook het wachten op de afleveringen van de gekozen server mee.
+- Alleen Nu afspelen start zonder antwoord. Mislukt de vraag, ook binnen de eerste 5 seconden, dan start Pleya niet op de plek van het toestel maar vraagt het de server opnieuw: eerst elke seconde, na de melding hooguit eens per 5 seconden. Dit volgt uit Michels keuze "Opnieuw vragen": je raakt je kijkplek alleen kwijt als je zelf Nu afspelen kiest. Elke poging gebruikt de verbinding die er dan is, ook na een herverbinding.
+- Offline kijken vraagt de server niets en start direct. Een film of aflevering die op het toestel is gedownload start direct als de vraag binnen 5 seconden mislukt. Van begin af start dan ook direct, want daar is geen kijkplek te verliezen.
+- Gaat de app naar de achtergrond, dan vervalt een start die nog wacht; terug in de app staat er niets klaar en speelt er niets vanzelf. Dat geldt ook voor een verborgen of geminimaliseerd venster op de Mac. Het bedieningspaneel, een gesprek dat binnenkomt en een ander venster ervoor stoppen niets.
+- Van begin af afspelen heeft geen kijkplek nodig, maar wacht bij een serie wel op de gekozen server. Zwijgt die, dan komt dezelfde melding met een eigen zin: Nu afspelen kan een andere server gebruiken.
+- Een wachtende start vervalt voor wat de kijker daarna kiest: een andere titel, een download, een versie, van begin af, een zender of een film vanaf de telefoon. Alleen nog een keer gewoon Afspelen op dezelfde titel verandert niets.
+- Niet veranderd: de speler vraagt het bestand aan dezelfde server; zwijgt die nog, dan komt er geen beeld.
+
+**Nog niet bewezen:** alles is getoetst met een nagebootste server en nagebootste app-toestanden. Of de Mac een venster dat helemaal achter een ander ligt ook als verborgen meldt, is niet geprobeerd; dan vervalt een wachtende start daar ook. Geen toestel, geen VoiceOver of TalkBack, en `tvos.playback.silent-server` is niet gedraaid. Of dit de melding van 7 oktober (RESUME-PLAY1) verklaart, is niet bewezen.
+
+<a id="dec-xxx-profielpoort"></a>
+
+## DEC-234: Een profiel met pincode is pas na die pincode te beheren, en een Plex-pincode is ook offline te controleren
+
+**Date:** 2026-12-25
+**Status:** accepted (Michel, 25 december 2026, letterlijk antwoord "Vijf keer ja, ga door" op vijf vragen, waarvan deze twee hier gelden):
+
+1. "mag je een profiel met pincode alleen nog na die pincode wijzigen of wissen? En mag je een Plex-account alleen afmelden na de pincode van de beheerder, als die er een heeft?"
+2. "mag Pleya na een goede invoer een controlewaarde veilig op het toestel bewaren? Dan is de pincode van een Plex-profiel ook offline te controleren."
+
+Voorheen DEC-XXX (profielpoort).
+
+**Roadmap:** A-02, branch 1 van het [plan](plans/2026-12-22-a-02-rechten/PLAN.md) (K1 en K2).
+
+**Decision:**
+
+1. Een profiel met pincode is alleen na die pincode te wijzigen of te wissen. Een Plex-account is alleen af te melden na de pincode van de beheerder, als die er een heeft.
+2. Na een goede invoer bewaart Pleya een controlewaarde veilig op het toestel, zodat de pincode van een Plex-profiel ook offline te controleren is.
+
+**Uitwerking, niet door Michel gekozen.** Dit volgt de aanbeveling uit het plan of vult haar aan. Het is hem apart gemeld.
+
+- Tot de eerste goede invoer online is er geen controlewaarde en verandert een offline start niet. Is de waarde er wel, dan vraagt een offline start de pincode van een beschermd Home-profiel ook als "profiel kiezen bij openen" uitstaat.
+- De controlewaarde is er alleen om een profiel te openen. Beheren en afmelden controleert plex.tv. Is plex.tv onbereikbaar, dan is een beschermd Home-profiel niet te beheren en een account met een beschermde beheerder niet af te melden. Het scherm zegt dat.
+- Is niet bekend wie de beheerder van een Plex Home is, en heeft iemand daarin een pincode, dan is het account niet af te melden.
+- Accepteert Plex de aanmelding van een account niet meer, dan is opnieuw inloggen op datzelfde account mogelijk zonder pincode, ook vanuit de profielkiezer. De inlog is zelf het bewijs. Pleya vergelijkt het vaste account-id van Plex; een ander account wordt geweigerd en verandert niets. Opnieuw inloggen opent geen profiel: daarna geldt gewoon de pincode.
+- Pincode vergeten betekent volledig uitloggen. Dat vraagt geen pincode.
+- Een verbinding toevoegen, wijzigen of verwijderen voor een profiel telt als wijzigen, ook via Instellingen. Een gedeelde verbinding wijzigen, of een verbinding van het hele toestel verwijderen, vraagt de pincode van elk beschermd profiel dat haar gebruikt.
+- Een gegeven pincode vervalt als de app op de achtergrond is geweest of als een ander profiel actief is geworden. Vlak voor een wijziging wordt dat opnieuw bekeken, ook als er nog een vraag of een vervolgscherm openstond.
+- Na het wissen van het actieve profiel, of het afmelden van zijn account, is niemand actief en opent de profielkiezer. Wie daarna kijkt is een keuze, met de pincode van dat profiel.
+- De verplichte profielkiezer sluit alleen met een gekozen profiel. Een afspeelstart die dan nog op de server wacht (DEC-233), vervalt.
+- Een foute pincode offline vertraagt de volgende poging: de eerste is vrij, daarna 10 seconden, telkens verdubbeld tot hooguit 2 minuten.
+- De controlewaarde is een trage afleiding (Argon2id) met een eigen salt per profiel, versleuteld in de bestaande kluis. Ze staat niet in de voorkeuren, de logs, iCloud, de inlogkopie op Apple TV of een export.
+- Weigert Plex de pincode die op het toestel bekend was, dan vervalt de waarde en vraagt het profiel eerst een goede invoer online. Haalt iemand de pincode bij Plex weg, verdwijnt het profiel uit het Home of wordt het account afgemeld, dan gaat de waarde weg. Wijzigt iemand de pincode bij Plex, dan geldt op dit toestel offline de oude tot de nieuwe hier één keer online is ingevoerd, of tot Plex de oude hier online heeft geweigerd. Alleen weer verbinding hebben is niet genoeg: Plex meldt niet dat een pincode is gewijzigd. Een vervaltermijn is er niet.
+
+**Consequences:**
+
+- Een link vanaf het beginscherm van de tv wacht tot het profiel gekozen is en vervalt als een ander profiel gekozen wordt, ook bij een koude start.
+- De database krijgt een tabel erbij (versie 24).
+- Unified impact: profielen staan boven de backends. De pincode van Plex Home is het enige backendspecifieke pad. Pleya Server-profielen hebben geen pincode en veranderen niet.
+
+**Nog niet bewezen:** getoetst met een nagebootste plex.tv. De pincode met de Siri Remote en offline starten op iPhone en Apple TV vragen een echt toestel. Ook hoe lang de afleiding van de controlewaarde duurt, is alleen daar te meten.

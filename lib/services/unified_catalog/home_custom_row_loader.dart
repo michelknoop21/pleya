@@ -46,6 +46,7 @@ import '../../media/media_kind.dart';
 import '../../media/media_library.dart';
 import '../../media/media_server_client.dart';
 import '../../media/unified/unified_media_group.dart';
+import '../recommendations/library_visibility.dart' show hiddenKeysOf;
 import 'catalog_service.dart';
 import 'home_custom_row.dart';
 import 'source_cursor.dart';
@@ -114,6 +115,20 @@ class CatalogHomeCustomRowLoader implements HomeCustomRowLoader {
     if (_hiddenLibraryKeys().contains(buildGlobalKey(serverId, libraryId))) return false;
     return !_libraries().any((l) => l.serverId == serverId.value && l.id == libraryId && l.hidden);
   }
+
+  /// Whether the app has listed this library, so the profile can have chosen.
+  bool knowsLibrary(ServerId serverId, String libraryId) =>
+      _libraries().any((l) => l.serverId == serverId.value && l.id == libraryId);
+
+  /// What the profile hides on [serverId], also a library no list names now.
+  Set<String> hiddenOn(ServerId serverId) => hiddenKeysOf(serverId.value, _hiddenLibraryKeys());
+
+  /// Whether the profile hides something on [serverId] while the app has none of
+  /// its libraries listed, so that nothing there can be looked through.
+  bool hidesUnlisted(ServerId serverId) =>
+      _isServerVisible(serverId) &&
+      hiddenOn(serverId).isNotEmpty &&
+      !_libraries().any((l) => l.serverId == serverId.value);
 
   /// The libraries of [kind] this profile may see right now: visible
   /// servers, hidden libraries left out. Big P's find route reads the same

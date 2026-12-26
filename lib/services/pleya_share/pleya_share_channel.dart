@@ -483,6 +483,7 @@ class PleyaShareChannel {
   }
 
   static Future<List<String>> _localGatewayCandidates() async {
+    if (UdpBroadcastSockets.loopbackOnlyForTest) return const [];
     try {
       final interfaces = await NetworkInterface.list(
         includeLinkLocal: false,
@@ -526,6 +527,7 @@ class PleyaShareChannel {
   /// networks whose AP isolation blocks broadcast AND where the host is not
   /// the gateway. ~3s worst case (concurrency 48, 400ms per probe).
   static Future<List<DiscoveredShareHost>> scanSubnet({int port = PleyaShareProtocol.sharePort}) async {
+    if (UdpBroadcastSockets.loopbackOnlyForTest) return const [];
     final List<String> ownIps;
     try {
       final interfaces = await NetworkInterface.list(

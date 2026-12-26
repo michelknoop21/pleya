@@ -8,9 +8,12 @@ import '../../connection/connection.dart';
 import '../../connection/connection_registry.dart';
 import '../../focus/focusable_wrapper.dart';
 import '../../i18n/strings.g.dart';
+import '../../navigation/close_own_page.dart';
 import '../../profiles/active_profile_binder.dart';
+import '../../profiles/profile_management_gate.dart';
 import '../../profiles/plex_home_service.dart';
 import '../../profiles/plex_home_switch.dart';
+import '../../profiles/plex_reauth.dart';
 import '../../profiles/profile.dart';
 import '../../profiles/profile_activation.dart';
 import '../../profiles/profile_connection.dart';
@@ -288,6 +291,7 @@ class _BorrowConnectionScreenState extends State<BorrowConnectionScreen> {
     final parentId = cand.source.parentConnectionId;
     final homeUuid = cand.source.plexHomeUserUuid;
     if (parentId == null || homeUuid == null) return false;
+    final pinProofs = context.read<ProfileConnectionRegistry>().plexPinProofs;
     final parent = await context.read<ConnectionRegistry>().getPlexAccount(parentId);
     if (parent == null) {
       if (mounted) showErrorSnackBar(context, t.profiles.sourceProfileMissingParentAccount);
@@ -304,10 +308,14 @@ class _BorrowConnectionScreenState extends State<BorrowConnectionScreen> {
           if (!mounted) return null;
           return showPinEntryDialog(context, cand.source.displayName, errorMessage: errorMessage);
         },
+        pinProofs: pinProofs,
+        connectionId: parent.id,
         logLabel: cand.source.displayName,
       );
       if (!result.succeeded) {
-        if (result.status == PlexHomeSwitchStatus.failed && mounted) {
+        if (result.status == PlexHomeSwitchStatus.signInExpired && mounted) {
+          await offerPlexSignIn(context, parent);
+        } else if (result.status != PlexHomeSwitchStatus.cancelled && mounted) {
           showErrorSnackBar(context, t.profiles.failedToVerifyPin);
         }
         return false;
@@ -332,14 +340,19 @@ class _BorrowConnectionScreenState extends State<BorrowConnectionScreen> {
           if (!mounted) return null;
           return showPinEntryDialog(context, cand.source.displayName, errorMessage: errorMessage);
         },
+        pinProofs: pcRegistry.plexPinProofs,
+        connectionId: account.id,
         logLabel: cand.source.displayName,
       );
       if (!result.succeeded) {
-        if (result.status == PlexHomeSwitchStatus.failed && mounted) {
+        if (result.status == PlexHomeSwitchStatus.signInExpired && mounted) {
+          await offerPlexSignIn(context, account);
+        } else if (result.status != PlexHomeSwitchStatus.cancelled && mounted) {
           showErrorSnackBar(context, t.profiles.borrowFailed);
         }
         return;
       }
+      if (!mounted || !await mayStillManageProfile(context, widget.targetProfile)) return;
       await recordBorrowedConnection(
         pcRegistry,
         targetProfileId: widget.targetProfile.id,
@@ -350,7 +363,7 @@ class _BorrowConnectionScreenState extends State<BorrowConnectionScreen> {
       if (mounted) {
         unawaited(context.read<ActiveProfileBinder>().rebindIfActive(widget.targetProfile.id));
         if (widget.popOnSuccess) {
-          Navigator.of(context).pop(true);
+          closeOwnPage(context, true);
           return;
         }
         showSuccessSnackBar(context, t.profiles.borrowConnectionBorrowed);
@@ -368,6 +381,7 @@ class _BorrowConnectionScreenState extends State<BorrowConnectionScreen> {
   Future<void> _borrowJellyfin(_BorrowCandidate cand) async {
     final jelly = cand.connection as JellyfinConnection;
     final pcRegistry = context.read<ProfileConnectionRegistry>();
+    if (!await mayStillManageProfile(context, widget.targetProfile)) return;
     await recordBorrowedConnection(
       pcRegistry,
       targetProfileId: widget.targetProfile.id,
@@ -378,7 +392,7 @@ class _BorrowConnectionScreenState extends State<BorrowConnectionScreen> {
     if (mounted) {
       unawaited(context.read<ActiveProfileBinder>().rebindIfActive(widget.targetProfile.id));
       if (widget.popOnSuccess) {
-        Navigator.of(context).pop(true);
+        closeOwnPage(context, true);
         return;
       }
       showSuccessSnackBar(context, t.profiles.borrowConnectionBorrowed);

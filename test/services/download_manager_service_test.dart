@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:pleya/media/ids.dart';
 import 'dart:io';
@@ -5,6 +6,7 @@ import 'dart:io';
 import 'package:background_downloader/background_downloader.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
@@ -17,6 +19,8 @@ import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
 import 'package:pleya/media/media_server_client.dart';
 import 'package:pleya/models/download_models.dart';
+import 'package:pleya/profiles/profile.dart';
+import 'package:pleya/profiles/profile_registry.dart';
 import 'package:pleya/services/download_artwork_helpers.dart';
 import 'package:pleya/services/download_artwork_service.dart';
 import 'package:pleya/services/download_manager_service.dart';
@@ -652,6 +656,290 @@ void main() {
       expect(deleted, isEmpty);
     });
   });
+
+  // A-02: the queue is one for the whole device, its downloads are not.
+  group('whose download runs', () {
+    late AppDatabase db;
+    late ValueNotifier<String?> profile;
+
+    /// `account asked for item`, in order.
+    late List<String> asked;
+
+    /// The account whose client a server hands out, or none.
+    late Map<String, String> signedIn;
+    late DownloadManagerService manager;
+    Completer<void>? hold;
+
+    MediaServerClient client(String server, String account) => _AskedClient(
+      serverId: ServerId(server),
+      scopedServerId: account,
+      onResolve: (id) async {
+        asked.add('$account:$id');
+        await hold?.future;
+      },
+    );
+
+    setUp(() async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      resetSharedPreferencesForTest();
+      db = AppDatabase.forTesting(NativeDatabase.memory());
+      PlexApiCache.initialize(db);
+      JellyfinApiCache.initialize(db);
+      asked = [];
+      profile = ValueNotifier('parent');
+      signedIn = {'jf': 'jf/parent'};
+      hold = null;
+      for (final (owner, account) in [('parent', 'jf/parent'), ('kid', 'jf/kid')]) {
+        await ProfileRegistry(db).upsert(Profile.local(id: owner, displayName: owner, createdAt: DateTime(2026)));
+        await db
+            .into(db.connections)
+            .insert(
+              ConnectionsCompanion.insert(
+                id: account,
+                kind: 'jellyfin',
+                displayName: account,
+                configJson: jsonEncode({
+                  'baseUrl': 'https://jf.invalid',
+                  'serverName': 'Server',
+                  'serverMachineId': 'jf',
+                  'userId': owner,
+                  'userName': owner,
+                  'accessToken': 'token',
+                  'deviceId': 'device',
+                }),
+                createdAt: 0,
+              ),
+            );
+        await db
+            .into(db.profileConnections)
+            .insert(
+              ProfileConnectionsCompanion.insert(profileId: owner, connectionId: account, userIdentifier: account),
+            );
+      }
+      manager = DownloadManagerService(
+        database: db,
+        storageService: DownloadStorageService.instance,
+        // As the app does it: an account that is still registered answers for its
+        // own downloads, and only without one is it whoever the server is for.
+        clientResolver: (serverId, {clientScopeId}) {
+          final account = signedIn[serverId];
+          return account == null ? null : client(serverId, clientScopeId ?? account);
+        },
+        fileDownloaderOverride: () async {},
+        taskRecords: DownloadTaskRecords(allRecords: (_) async => [], deleteRecords: (_) async {}),
+      )..setActiveProfileSource(() => profile.value, changes: profile);
+      addTearDown(() async {
+        manager.dispose();
+        await db.close();
+      });
+    });
+
+    Future<void> queue(String item, {List<String> owners = const [], String? scope, int priority = 0}) async {
+      await db.insertDownload(
+        serverId: ServerId('jf'),
+        clientScopeId: scope,
+        ratingKey: item,
+        globalKey: 'jf:$item',
+        type: 'movie',
+        status: DownloadStatus.queued.index,
+      );
+      await db.addToQueue(mediaGlobalKey: 'jf:$item', priority: priority);
+      for (final owner in owners) {
+        await db.addDownloadOwner(profileId: owner, globalKey: 'jf:$item');
+      }
+    }
+
+    Future<void> resume() async {
+      manager.resumeQueuedDownloads(client('jf', signedIn['jf'] ?? 'none'));
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+    }
+
+    Future<List<String>> waiting() async => [
+      for (final row in await db.select(db.downloadQueue).get()) row.mediaGlobalKey,
+    ];
+
+    Future<int?> status(String item) async => (await db.getDownloadedMedia('jf:$item'))?.status;
+
+    test('after a switch only what the active profile keeps', () async {
+      await queue('of-parent', owners: ['parent'], scope: 'jf/parent');
+      await queue('of-kid', owners: ['kid'], scope: 'jf/kid');
+      profile.value = 'kid';
+      signedIn['jf'] = 'jf/kid';
+      await resume();
+      expect(asked, ['jf/kid:of-kid']);
+      expect(await waiting(), ['jf:of-parent']);
+      expect(await status('of-parent'), DownloadStatus.queued.index);
+
+      profile.value = 'parent';
+      signedIn['jf'] = 'jf/parent';
+      await resume();
+      expect(asked, ['jf/kid:of-kid', 'jf/parent:of-parent']);
+    });
+
+    for (final who in ['parent', 'kid']) {
+      test('what two profiles keep runs for $who, with their own account', () async {
+        await queue('shared', owners: ['parent', 'kid'], scope: 'jf/parent');
+        profile.value = who;
+        signedIn['jf'] = 'jf/$who';
+        await resume();
+        expect(asked, ['jf/$who:shared']);
+      });
+    }
+
+    test('what nobody is known to keep runs as before', () async {
+      await queue('old', scope: 'jf/parent');
+      profile.value = 'kid';
+      signedIn['jf'] = 'jf/kid';
+      await resume();
+      expect(asked, ['jf/parent:old']);
+    });
+
+    test('leaving while a download is prepared keeps it waiting', () async {
+      await queue('of-parent', owners: ['parent'], scope: 'jf/parent');
+      await queue('of-kid', owners: ['kid'], scope: 'jf/kid', priority: 1);
+      final preparing = hold = Completer<void>();
+      await resume();
+      expect(asked, ['jf/parent:of-parent']);
+
+      profile.value = 'kid';
+      signedIn['jf'] = 'jf/kid';
+      await resume();
+      hold = null;
+      preparing.complete();
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      expect(await status('of-parent'), DownloadStatus.queued.index);
+      expect(await waiting(), contains('jf:of-parent'));
+      // The kid's was skipped before the switch and asked for during that sweep.
+      expect(asked, ['jf/parent:of-parent', 'jf/kid:of-kid']);
+    });
+
+    test('leaving and coming back while a download is prepared starts it again', () async {
+      await queue('of-parent', owners: ['parent'], scope: 'jf/parent');
+      final preparing = hold = Completer<void>();
+      await resume();
+      profile.value = 'kid';
+      profile.value = 'parent';
+      signedIn.clear();
+      preparing.complete();
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      expect(await status('of-parent'), DownloadStatus.queued.index);
+      expect(await waiting(), ['jf:of-parent']);
+
+      // Without a switch in between a failure is a failure, and not repeated.
+      hold = null;
+      signedIn['jf'] = 'jf/parent';
+      await resume();
+      expect(asked, ['jf/parent:of-parent', 'jf/parent:of-parent']);
+      expect(await status('of-parent'), DownloadStatus.failed.index);
+    });
+
+    test('a parked download goes on when its own server comes back later', () async {
+      await db.insertDownload(
+        serverId: ServerId('jf'),
+        ratingKey: 'parked',
+        globalKey: 'jf:parked',
+        type: 'movie',
+        status: DownloadStatus.paused.index,
+      );
+      await db.addDownloadOwner(profileId: 'parent', globalKey: 'jf:parked');
+      await db.setAutoPaused('jf:parked', true);
+      signedIn.clear();
+      await resume();
+      expect((await db.getDownloadedMedia('jf:parked'))?.autoPaused, isTrue);
+
+      signedIn['jf'] = 'jf/parent';
+      // Two servers that come up together take one download once.
+      final queued = <String>[];
+      final sub = manager.progressStream.listen((p) {
+        if (p.status == DownloadStatus.queued) queued.add(p.globalKey);
+      });
+      addTearDown(sub.cancel);
+      unawaited(resume());
+      await resume();
+      expect(asked, ['jf/parent:parked']);
+      expect(queued, ['jf:parked']);
+    });
+
+    test('a parked download waits for its profile, and does not lose its place', () async {
+      await db.insertDownload(
+        serverId: ServerId('jf'),
+        ratingKey: 'parked',
+        globalKey: 'jf:parked',
+        type: 'movie',
+        status: DownloadStatus.paused.index,
+      );
+      await db.addDownloadOwner(profileId: 'parent', globalKey: 'jf:parked');
+      await db.setAutoPaused('jf:parked', true);
+      profile.value = 'kid';
+      await resume();
+      expect(asked, isEmpty);
+      final row = await db.getDownloadedMedia('jf:parked');
+      expect(row?.status, DownloadStatus.paused.index);
+      expect(row?.autoPaused, isTrue);
+
+      profile.value = 'parent';
+      await resume();
+      expect(asked, ['jf/parent:parked']);
+    });
+
+    test('subtitles of a download that ends for a profile that left come when it returns', () async {
+      await queue('of-parent', owners: ['parent'], scope: 'jf/parent');
+      await db
+          .into(db.apiCache)
+          .insert(
+            ApiCacheCompanion.insert(
+              cacheKey: 'jf/parent:/Users/parent/Items/of-parent',
+              data: jsonEncode({'Id': 'of-parent', 'Type': 'Movie', 'Name': 'Film'}),
+              pinned: const Value(true),
+            ),
+          );
+      await db.updateDownloadStatus('jf:of-parent', DownloadStatus.downloading.index);
+      await db.updateBgTaskId('jf:of-parent', 'task');
+      await db.updateVideoFilePath('jf:of-parent', 'downloads/film.mkv');
+      profile.value = 'kid';
+      signedIn['jf'] = 'jf/kid';
+      await manager.debugHandleTaskStatus(TaskStatusUpdate(_downloadTask('task', 'jf:of-parent'), TaskStatus.complete));
+      expect(await status('of-parent'), DownloadStatus.completed.index);
+      expect(asked, isEmpty);
+
+      profile.value = 'parent';
+      signedIn['jf'] = 'jf/parent';
+      await resume();
+      expect(asked, ['jf/parent:of-parent']);
+    });
+
+    test('a retry that comes due for a profile that left parks the download', () async {
+      await queue('of-parent', owners: ['parent']);
+      await db.updateDownloadStatus('jf:of-parent', DownloadStatus.downloading.index);
+      await db.updateBgTaskId('jf:of-parent', 'task');
+      profile.value = 'kid';
+      // The parent's server is not the kid's at all.
+      signedIn.clear();
+      final failed = TaskStatusUpdate(_downloadTask('task', 'jf:of-parent'), TaskStatus.failed);
+      await manager.debugHandleTaskStatus(failed);
+      expect(manager.debugHasRetry('jf:of-parent'), isTrue);
+      await manager.debugPerformAutoRetry('jf:of-parent');
+      expect((await db.getDownloadedMedia('jf:of-parent'))?.autoPaused, isTrue);
+      expect(asked, isEmpty);
+    });
+  });
+}
+
+/// Notes who is asked for a file, and never has one.
+class _AskedClient extends _ScopedJellyfinClient {
+  _AskedClient({required super.serverId, required super.scopedServerId, required this.onResolve});
+
+  final Future<void> Function(String id) onResolve;
+
+  @override
+  Future<MediaItem?> fetchItem(String id, {bool useCache = true}) async =>
+      MediaItem(id: id, backend: MediaBackend.jellyfin, kind: MediaKind.movie, serverId: serverId);
+
+  @override
+  Future<DownloadResolution> resolveDownload(MediaItem item, {int mediaIndex = 0, String? mediaSourceId}) async {
+    await onResolve(item.id);
+    throw StateError('no file');
+  }
 }
 
 DownloadTask _downloadTask(String taskId, String globalKey) {

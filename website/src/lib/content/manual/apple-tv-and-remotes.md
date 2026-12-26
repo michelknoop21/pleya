@@ -5,7 +5,7 @@ order: 16
 group: Devices and settings
 icon: settings_remote
 summary: Driving Pleya from the sofa: the Siri Remote, D-pad focus, and the Companion Remote.
-updated: 2026-08-23
+updated: 2026-12-26
 ---
 
 # Apple TV and remotes
@@ -14,29 +14,22 @@ On a television, Pleya is driven entirely by focus: one thing on screen is highl
 a white ring, and the directional pad moves that highlight. Everything reachable can be
 reached that way.
 
-![The sidebar with the focus ring on one item](/docs-media/tv-sidebar.png)
+![The bar at the top with the focus ring on one item](/docs-media/tv-top-bar.png)
 
-## The sidebar
+## The bar at the top
 
-The sidebar carries the destinations: home, your libraries, search, downloads, settings. It
-opens when the focus moves into it, which is what pressing left from the leftmost item on a
-screen does, and what Menu does from anywhere that is not the sidebar already. It closes the
-moment the focus leaves. Picking a destination does both in one press: the screen opens, the
-highlight lands inside it, and the sidebar closes behind you.
+The bar at the top carries the destinations: Search, Home, Series, Movies, Live TV when a
+server offers it, My Pleya and Settings. Your avatar on the left switches profile and signs
+out. Watch Together, collections, playlists, requests and your libraries are inside My Pleya.
 
-Two ways it used to get stuck are gone. A row can disappear while the highlight sits on it,
-which is what happens when the last stream ends and "Now playing" goes away. That left the
-sidebar standing open with nothing highlighted and no button that led out of it; the
-highlight now moves to whatever took the row's place. The other way round, choosing a
-destination whose screen was not ready yet, Libraries before you have picked a library for
-instance, kept the highlight on the sidebar item you had just pressed while the sidebar
-closed around it.
+Up from the top of a screen takes the focus to the bar, and so does Menu from anywhere on a
+main screen. Inside a page you opened, Menu first goes back one step.
 
 ## The Siri Remote
 
 | Input | What it does |
 |---|---|
-| **Swipe on the touchpad** | Moves the focus. One swipe moves one step. |
+| **Swipe on the touchpad** | Moves the focus. A short swipe moves one step. |
 | **Click the directional ring** | The same, one step per click |
 | **Select** | Activates what is focused |
 | **Long-press select** | Opens the quick menu on a poster |
@@ -44,10 +37,7 @@ closed around it.
 | **Microphone** | Dictates, once a keyboard is open |
 | **Play/pause** | Plays and pauses without opening the controls |
 
-Swiping and clicking used to disagree about direction, so a diagonal swipe could move the
-focus somewhere you had not swiped, and the same physical swipe could move one cell or
-three. Both are fixed: the first input path to produce a direction owns the whole gesture,
-and the step count is simply distance divided by the threshold.
+A long swipe keeps going: the further your finger travels, the more steps the focus takes.
 
 ## Typing
 
@@ -61,7 +51,8 @@ keyboard, which you drive with the D-pad.
 ## In the player
 
 - **Up** opens the controls, or jumps straight to the skip button while it is showing
-- **Down** opens the info panel with tracks and chapters
+- **Swipe down** opens the info panel, with tabs for information, video, audio and subtitles
+- **Press down** opens the queue, when something is queued
 - **Select on the timeline** enters scrub mode: left and right move a preview, select jumps
   there, back cancels
 - Swiping to seek accelerates the longer you keep going
@@ -75,5 +66,5 @@ out with a D-pad.
 
 ## Forcing the TV interface
 
-**Force TV mode** in Settings makes any device use the television layout after a restart.
-It exists for TV boxes that do not identify themselves as televisions.
+**Force TV mode** in Settings exists for Android TV boxes that do not identify themselves as
+televisions. The switch is not there on Apple devices.

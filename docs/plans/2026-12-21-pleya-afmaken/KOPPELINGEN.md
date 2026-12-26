@@ -68,6 +68,30 @@ server van TMDB heeft gaat alleen op het detail mee
 haalt voor de cast het detail op en overschrijft een eerder opgehaald detail nooit met een
 lijstitem.
 
+## Recent toegevoegde series (26 december 2026)
+
+Jellyfin en Emby gemerged, PR #850 (`8d739b821`); toestelbewijs open. Nagespeeld met echte servers in testcontainers en verzonnen media.
+
+| Bron | Uitkomst | Wat er gebeurt |
+| --- | --- | --- |
+| Jellyfin | **Tekortkoming.** 10.11.11 geeft met `GroupItems` aan een enkele serie per tv-bibliotheek, en voor de hele server ook als een tv-bibliotheek op alfabet vooraan staat (zonder lidwoord; de map Collections telt mee, de eigen volgorde van de kijker niet); 10.10.7 niet | De rij vraagt zonder groepering en krijgt de series terug, ook op 10.10.7. **Open:** 10.11.11 laat een serie weg zodra de kijker er een aflevering van zag; 10.8.13 en Emby pas als alles bekeken is |
+| Emby | **Tekortkoming.** 4.10.3.0 geeft series alleen gegroepeerd en films per bibliotheek alleen ongegroepeerd. Verborg het profiel een bibliotheek, dan vroeg de app per bibliotheek ongegroepeerd en was de rij leeg | Series worden altijd gegroepeerd gevraagd, films per bibliotheek niet. **Open:** gegroepeerd telt Emby films mee in de lijst van 50, dus na veel nieuwe films kan de rij korter zijn; per bibliotheek alleen bij een gemengde |
+| Pleya Server | **Tekortkoming.** De rij is altijd leeg: de hub `recently_added` geeft films en afleveringen, nooit series | Open. PR #715 lost dit op samen met de volgorde op nieuwste aflevering |
+| Plex | De app vraagt series op toevoegdatum. Alleen de code gelezen | Niets |
+
+## Niet-begonnen series in Verder kijken (26 december 2026)
+
+Nagespeeld met echte servers in testcontainers en verzonnen media; per stand een eigen, verse gebruiker.
+
+| Bron | Uitkomst | Wat er gebeurt |
+| --- | --- | --- |
+| Jellyfin 10.10.7 | **Tekortkoming.** Heeft een kijker nog geen enkele aflevering bekeken, dan geeft `/Shows/NextUp` S01E01 van elke serie, ook op een kale server en ook als hij alleen films kijkt. Na één bekeken aflevering is dat weg. De webapp van Jellyfin toont hetzelfde, maar in een eigen rij Next Up | De vraag achter Verder kijken stuurt `DisableFirstEpisode=true` mee. Met een bekeken aflevering is het antwoord gelijk aan dat zonder, als de server er een kijkdatum bij heeft. Zonder die datum gaf 10.10.7 ook S01E01 van een andere serie; met de parameter niet meer. Wie alleen een special bekeek, ziet S01E01 van die serie niet meer |
+| Jellyfin 10.11.11 | Doet dit niet. Het antwoord is met en zonder de parameter gelijk | Niets |
+| Emby 4.10.3.0 | Doet dit niet. Een volgende aflevering komt mee in de lijst van begonnen titels; `NextUp` was in elke stand leeg | Niets |
+
+De titelpagina vraagt de eerste aflevering wel, en de rij Volgende van een bibliotheek toont hem op 10.10.7 nog, net als de
+webapp.
+
 ## De andere koppelingen
 
 | Koppeling | Wat er speelt | Wanneer | Wat er gebeurt |
@@ -100,7 +124,9 @@ ffmpeg zijn daarin niet meegenomen. Dit onderhoud hoort bij stroom 2 (server/web
   nalopen en bijwerken. Elke stap volgt de regels voor afhankelijkheden in
   [`dependencies.md`](../../agents/dependencies.md), met een afspeelproef op een toestel. Linux: ffmpeg in
   `linux/packaging/build-libmpv.sh` staat op de laatste patchversie (7.1.6); de afspeelproef op een echte
-  Linux-machine staat nog open. De andere platforms: nog niet begonnen.
+  Linux-machine staat nog open. Windows: mpv-build 20261108 (mpv 0.42.0-5) met een controlesom, en de
+  Vulkan-loader die deze build nodig heeft; de afspeelproef op een echte Windows-machine staat nog open. De
+  andere platforms: nog niet begonnen.
 - `pleya_web`, `website`, fastlane en `scripts/requirements-brand.txt`: bijwerken; eerst nagaan wat er in
   een gebouwd product terechtkomt.
 - **De wekelijkse controle (`dependency-health.yml`) is van 2 november tot en met 21 december acht keer op rij
@@ -123,6 +149,11 @@ is strenger dan punt 3 van het mandaat; voor dit werk geldt zijn opdracht van 22
 Michels eigen monitor dekt Plex, Jellyfin en Emby; uitbreiden kan alleen hij. Voorstel, na de reparaties: Trakt, Simkl, Seerr,
 Tautulli, OpenRouter en Ollama aan die monitor toevoegen, en de bestaande live-test wekelijks draaien
 tegen Jellyfin en Emby (stabiel en beta), zonder pull requests te blokkeren.
+
+De proef voor stabiele versies staat op `main` (PR #854, 26 december 2026): `media-server-proof.yml` draait elke dinsdag en met de
+hand `test/live/emby_live_test.dart` tegen Jellyfin 10.10.7 en 10.11.11 en Emby 4.10.3.0, met verzonnen media en vaste
+versies. Rood opent het issue "Proef tegen Jellyfin en Emby", groen sluit het. Lokaal gedraaid; de eerste run op GitHub
+moet nog komen. Jellyfin 12 en beta's zitten er niet in.
 
 ## Toestelbewijs
 

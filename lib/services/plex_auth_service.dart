@@ -68,7 +68,14 @@ class PlexAuthService {
   /// (created for a single API call) to avoid leaking sockets.
   void dispose() => _http.close();
 
+  /// Test-only: what [create] returns, so a flow that makes its own service can
+  /// be driven without plex.tv.
+  @visibleForTesting
+  static PlexAuthService Function()? debugCreate;
+
   static Future<PlexAuthService> create() async {
+    final forTest = debugCreate;
+    if (forTest != null) return forTest();
     final storage = await StorageService.getInstance();
     final http = MediaServerHttpClient(
       connectTimeout: MediaServerTimeouts.plexTvConnect,

@@ -59,7 +59,9 @@ class PleyaServerAuthService {
   static String normaliseBaseUrl(String raw) {
     var url = raw.trim();
     if (url.isEmpty) throw const MediaServerUrlException('Enter a server address');
-    if (!url.startsWith('http://') && !url.startsWith('https://')) url = 'http://$url';
+    // A scheme has no case, and a keyboard may capitalise the first letter.
+    final scheme = RegExp('^https?://', caseSensitive: false).stringMatch(url);
+    url = scheme == null ? 'http://$url' : scheme.toLowerCase() + url.substring(scheme.length);
     while (url.endsWith('/')) {
       url = url.substring(0, url.length - 1);
     }
@@ -81,23 +83,38 @@ class PleyaServerAuthService {
     try {
       final response = await client.get('/info', timeout: MediaServerTimeouts.jellyfinManualConnect);
       if (response.statusCode != 200) {
-        throw MediaServerUrlException('Server answered HTTP ${response.statusCode} on /info');
+        throw PleyaServerAddressException(
+          response.statusCode >= 500 ? PleyaServerAddressProblem.unreachable : PleyaServerAddressProblem.notPleyaServer,
+          'Server answered HTTP ${response.statusCode} on /info',
+        );
       }
       final data = response.data;
       if (data is! Map<String, dynamic>) {
-        throw const MediaServerUrlException('That address did not answer with Pleya Protocol');
+        throw const PleyaServerAddressException(
+          PleyaServerAddressProblem.notPleyaServer,
+          'That address did not answer with Pleya Protocol',
+        );
       }
       final info = PleyaInfo.fromJson(data);
       if (info.major != 1) {
-        throw MediaServerUrlException('Server speaks Pleya Protocol v${info.major}, this app speaks v1');
+        throw PleyaServerAddressException(
+          PleyaServerAddressProblem.otherVersion,
+          'Server speaks Pleya Protocol v${info.major}, this app speaks v1',
+        );
       }
       return info;
     } on PleyaWireFormatException catch (e) {
-      throw MediaServerUrlException('That address did not answer with Pleya Protocol: ${e.message}');
+      throw PleyaServerAddressException(
+        PleyaServerAddressProblem.notPleyaServer,
+        'That address did not answer with Pleya Protocol: ${e.message}',
+      );
     } on TimeoutException {
-      throw const MediaServerUrlException('Server did not respond in time');
+      throw const PleyaServerAddressException(PleyaServerAddressProblem.unreachable, 'Server did not respond in time');
     } on MediaServerHttpException catch (e) {
-      throw MediaServerUrlException(e.message.isEmpty ? 'Could not reach that address' : e.message);
+      throw PleyaServerAddressException(
+        PleyaServerAddressProblem.unreachable,
+        e.message.isEmpty ? 'Could not reach that address' : e.message,
+      );
     } finally {
       client.close();
     }
@@ -180,7 +197,7 @@ class PleyaServerAuthService {
     } on PleyaWireFormatException catch (e) {
       throw MediaServerAuthException('Auth response did not match the contract: ${e.message}');
     } on TimeoutException {
-      throw const MediaServerUrlException('Server did not respond in time');
+      throw const PleyaServerAddressException(PleyaServerAddressProblem.unreachable, 'Server did not respond in time');
     } finally {
       client.close();
     }
@@ -234,7 +251,7 @@ class PleyaServerAuthService {
     } on PleyaWireFormatException catch (e) {
       throw MediaServerAuthException('Refresh response did not match the contract: ${e.message}');
     } on TimeoutException {
-      throw const MediaServerUrlException('Server did not respond in time');
+      throw const PleyaServerAddressException(PleyaServerAddressProblem.unreachable, 'Server did not respond in time');
     } finally {
       client.close();
     }
@@ -291,9 +308,6 @@ class PleyaServerAuthService {
     if (code == 'auth.rate_limited' || response.statusCode == 429) {
       return PleyaRateLimitedException(retryAfterMs: _retryAfterMs(response) ?? error?.retryAfterMs);
     }
-    if (code == 'auth.setup_already_done') {
-      return const MediaServerAuthException('This server already has an owner; sign in instead', statusCode: 409);
-    }
     if (response.statusCode == 401 || response.statusCode == 403) {
       final message = error?.message.isNotEmpty == true ? 'Sign-in was rejected' : 'Invalid username or password';
       // Only Pleya's own envelope proves this came from Pleya. A reverse
@@ -305,7 +319,7 @@ class PleyaServerAuthService {
       return MediaServerAuthException(message, statusCode: response.statusCode);
     }
     if (response.statusCode == 409) {
-      return MediaServerAuthException(code ?? 'Conflict', statusCode: 409);
+      return PleyaAuthConflictException(code);
     }
     return MediaServerHttpException(
       type: MediaServerHttpErrorType.unknown,
@@ -358,6 +372,30 @@ class PleyaAuthRejectedException extends MediaServerAuthException {
 
   /// The protocol code, always starting with `auth.`.
   final String code;
+}
+
+/// The server refused a setup or a sign-in because of the state it is in (409).
+class PleyaAuthConflictException extends MediaServerAuthException {
+  const PleyaAuthConflictException(this.code) : super(code ?? 'Conflict', statusCode: 409);
+
+  /// The protocol code, or null when the answer did not carry one.
+  final String? code;
+
+  /// Setup was asked of a server that already has an owner.
+  bool get ownerExists => code == 'auth.setup_already_completed';
+
+  /// A sign-in was asked of a server that has no owner yet.
+  bool get setupRequired => code == 'auth.setup_required';
+}
+
+/// Why an address did not turn out to be a Pleya Server this app can use.
+enum PleyaServerAddressProblem { unreachable, notPleyaServer, otherVersion }
+
+/// [message] is for the log; a screen words [problem] itself.
+class PleyaServerAddressException extends MediaServerUrlException {
+  const PleyaServerAddressException(this.problem, super.message);
+
+  final PleyaServerAddressProblem problem;
 }
 
 /// There is no refresh token to spend, so there is nothing to try.

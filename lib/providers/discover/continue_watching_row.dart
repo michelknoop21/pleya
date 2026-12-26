@@ -34,6 +34,11 @@ class ContinueWatchingRow {
   }) {
     _lastHiddenKeys = hidden?.keys ?? const {};
     hidden?.addListener(_onHiddenChanged);
+    _multiServer.aggregationService.onTitlesPlacedLate = _onTitlesPlacedLate;
+  }
+
+  void _onTitlesPlacedLate() {
+    if (!_isDisposed()) unawaited(refresh());
   }
 
   /// The row shows the first 20 of [all]; the whole list is fetched so the
@@ -136,10 +141,13 @@ class ContinueWatchingRow {
       if (!_multiServer.hasConnectedServers) return;
       final round = ++_refreshRound;
       await readQueuedRemovalKeys();
+      final askedWith = _hiddenLibraries.hiddenLibraryKeys;
       final fetched = await fetch();
       // An older answer that comes in late must not undo a newer one.
       if (_isDisposed() || round < _appliedRound) return;
       _appliedRound = round;
+      // A library hidden meanwhile gets its own pass; this answer is too old.
+      if (!askedWith.containsAll(_hiddenLibraries.hiddenLibraryKeys)) return;
       apply(fetched.items, fromNetwork: true);
       loadedServerIds = fetched.succeededServerIds;
       _notify();
@@ -167,6 +175,7 @@ class ContinueWatchingRow {
   /// flag as it was (a delta merge extends what was already there).
   void apply(List<MediaItem> fetched, {bool? fromNetwork}) {
     if (fromNetwork != null) allFromNetwork = fromNetwork;
+    if (fromNetwork == false) _multiServer.aggregationService.rememberPlaces(fetched);
     if (_suppressedKeys.isNotEmpty) {
       // Self-cleaning: once the server stops returning a suppressed item, its
       // scrobble has landed and the suppression is no longer needed.
@@ -183,6 +192,14 @@ class ContinueWatchingRow {
   void _set(List<MediaItem> all) {
     _all = all;
     _items = all.length > previewLimit ? all.take(previewLimit).toList() : all;
+  }
+
+  /// Drops what the profile may no longer see, without waiting for a refetch.
+  /// The launcher shelf follows at once too: the refetch may fail.
+  void keepWhere(bool Function(MediaItem item) test) {
+    _set(_all.where(test).toList());
+    _topShelfHero = List.unmodifiable(_topShelfHero.where(test));
+    unawaited(syncShelf());
   }
 
   /// Titles hidden on this device and titles whose removal is still queued.
@@ -328,6 +345,7 @@ class ContinueWatchingRow {
 
         try {
           final settings = await SettingsService.getInstance();
+          if (_isDisposed()) return;
           bool syncable(MediaItem item) {
             final serverId = item.serverId;
             return serverId != null && _multiServer.getClientForServer(ServerId(serverId)) != null;
@@ -369,6 +387,8 @@ class ContinueWatchingRow {
   /// Drops a queued shelf pass; the owner is going away.
   void dispose() {
     hidden?.removeListener(_onHiddenChanged);
+    final service = _multiServer.aggregationService;
+    if (service.onTitlesPlacedLate == _onTitlesPlacedLate) service.onTitlesPlacedLate = null;
     _pendingSystemShelfItems = null;
   }
 }

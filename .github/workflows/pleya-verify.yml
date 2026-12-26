@@ -225,7 +225,7 @@ jobs:
           - target: macos
             scenarios: macos.smoke.boot
           - target: ios-sim
-            scenarios: discover.layout ios.unified.artwork-fallback ios.library.quick-picker
+            scenarios: discover.layout ios.unified.artwork-fallback ios.library.quick-picker ios.profile.manage-gate
     env:
       # The hosted runner has no Apple Development certificate, and the Debug
       # configuration of macos/Runner.xcodeproj asks for one ("No profiles for
@@ -297,11 +297,17 @@ jobs:
           SCENARIOS: ${{ matrix.scenarios }}
         # Elk scenario draait, ook als een eerder faalt; de stap faalt als er
         # één faalde. Dat deden de losse stappen met `always()` eerder ook.
+        # Alleen het eerste scenario bouwt de iOS-app. Elke herbouw kostte
+        # mediaan 85 s en liet een drukke runner achter, precies wanneer de app
+        # startte. De runner hergebruikt alleen een app die af is en van deze
+        # commit komt, en bouwt anders zelf. Elk scenario begint met reset_app.
         run: |
           status=0
+          reuse=0
           for scenario in $SCENARIOS; do
             echo "::group::$scenario"
-            dart run bin/verify.dart run "../scenarios/$scenario.yaml" --json || status=1
+            PLEYA_VERIFY_REUSE_BUILD=$reuse dart run bin/verify.dart run "../scenarios/$scenario.yaml" --json || status=1
+            reuse=1
             echo "::endgroup::"
           done
           exit "$status"
@@ -417,6 +423,13 @@ jobs:
         env:
           PLEYA_VERIFY_REUSE_BUILD: "1"
         run: dart run bin/verify.dart run ../scenarios/tvos.profile.picker.yaml --json
+
+      - name: Profile PIN before managing, chooser after deleting (A-02)
+        if: always()
+        working-directory: pleya_verify/runner
+        env:
+          PLEYA_VERIFY_REUSE_BUILD: "1"
+        run: dart run bin/verify.dart run ../scenarios/tvos.profile.manage-gate.yaml --json
 
       - name: Requests discovery filters (tvOS)
         if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.requests_discovery }}

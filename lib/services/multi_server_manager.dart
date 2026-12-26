@@ -280,12 +280,12 @@ class MultiServerManager {
     _serverStatus[client.serverId] = online;
   }
 
-  @visibleForTesting
   /// A fake client has no owner data of its own to read.
   @visibleForTesting
   void debugMarkAdministeredForTesting(ServerId serverId) => _debugAdministered.add(serverId);
   final Set<ServerId> _debugAdministered = {};
 
+  @visibleForTesting
   void debugMarkAuthErrorForTesting(ServerId serverId) {
     _serverStatus[serverId] = false;
     _authErrorServers.add(serverId);
@@ -435,8 +435,8 @@ class MultiServerManager {
   /// Reads the last known role, not live connectivity, so callers that need
   /// an online server check that separately.
   bool canAdministerServer(ServerId serverId) {
-    if (_debugAdministered.contains(serverId)) return true;
     if (_restrictedServerIds.contains(serverId)) return false;
+    if (_debugAdministered.contains(serverId)) return true;
     final client = _clients[serverId];
     if (client is PleyaServerClient) return client.connection.isServerAdministrator;
     return canManageServerMetadata(serverId);

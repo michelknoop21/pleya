@@ -2481,6 +2481,24 @@ class TranslationsProfilesEn {
 	/// en: 'Incorrect PIN.'
 	String get incorrectPin => 'Incorrect PIN.';
 
+	/// en: 'This PIN can only be checked with an internet connection. Try again when you're online.'
+	String get plexPinNeedsInternet => 'This PIN can only be checked with an internet connection. Try again when you\'re online.';
+
+	/// en: 'Plex sign-in expired'
+	String get plexSignInExpiredTitle => 'Plex sign-in expired';
+
+	/// en: 'Plex no longer accepts the sign-in of ${account}. Sign in again to that account, then choose your profile.'
+	String plexSignInExpiredMessage({required Object account}) => 'Plex no longer accepts the sign-in of ${account}. Sign in again to that account, then choose your profile.';
+
+	/// en: 'Sign in to ${account}.'
+	String plexSignInAgainAs({required Object account}) => 'Sign in to ${account}.';
+
+	/// en: 'Sign in with the account that is already connected here: ${account}. Nothing was changed.'
+	String plexSignInOtherAccount({required Object account}) => 'Sign in with the account that is already connected here: ${account}. Nothing was changed.';
+
+	/// en: 'Too many attempts. Try again in ${seconds} seconds.'
+	String tooManyPinAttempts({required Object seconds}) => 'Too many attempts. Try again in ${seconds} seconds.';
+
 	/// en: 'Incorrect PIN. Please try again.'
 	String get incorrectPinTryAgain => 'Incorrect PIN. Please try again.';
 
@@ -2932,6 +2950,24 @@ class TranslationsNoticesEn {
 	final Translations _root; // ignore: unused_field
 
 	// Translations
+
+	/// en: 'The server hasn't responded yet'
+	String get serverSilentTitle => 'The server hasn\'t responded yet';
+
+	/// en: 'Waiting for the server'
+	String get serverSilentWaitingTitle => 'Waiting for the server';
+
+	/// en: 'The server you chose is still silent. If you choose Play now, Pleya may use another server.'
+	String get serverSilentFromStartBody => 'The server you chose is still silent. If you choose Play now, Pleya may use another server.';
+
+	/// en: 'Pleya doesn't know yet where you left off. If you choose Play now, you may lose newer progress from another device.'
+	String get serverSilentBody => 'Pleya doesn\'t know yet where you left off. If you choose Play now, you may lose newer progress from another device.';
+
+	/// en: 'Keep waiting'
+	String get serverSilentKeepWaiting => 'Keep waiting';
+
+	/// en: 'Play now'
+	String get serverSilentPlayNow => 'Play now';
 
 	/// en: 'Connection timed out'
 	String get connectionTimeoutTitle => 'Connection timed out';
@@ -5961,6 +5997,27 @@ class TranslationsAddServerEn {
 
 	/// en: 'This server does not accept a password sign-in. Update Pleya to a version that speaks its method.'
 	String get pleyaServerNoPasswordMethod => 'This server does not accept a password sign-in. Update Pleya to a version that speaks its method.';
+
+	/// en: 'No Pleya Server answers at this address'
+	String get pleyaServerNotFound => 'No Pleya Server answers at this address';
+
+	/// en: 'This server and this app do not understand each other's version. Update both and try again.'
+	String get pleyaServerOtherVersion => 'This server and this app do not understand each other\'s version. Update both and try again.';
+
+	/// en: 'This server already has an owner. You sign in with the details you just entered.'
+	String get pleyaServerOwnerExists => 'This server already has an owner. You sign in with the details you just entered.';
+
+	/// en: 'That username and password do not match'
+	String get pleyaServerWrongCredentials => 'That username and password do not match';
+
+	/// en: 'That setup code is not valid or has expired'
+	String get pleyaServerSetupCodeInvalid => 'That setup code is not valid or has expired';
+
+	/// en: 'Too many attempts. Wait a moment and try again.'
+	String get pleyaServerTooManyAttempts => 'Too many attempts. Wait a moment and try again.';
+
+	/// en: 'Too many attempts. Try again in ${seconds} s.'
+	String pleyaServerTooManyAttemptsWait({required Object seconds}) => 'Too many attempts. Try again in ${seconds} s.';
 
 	/// en: 'Connected to ${name}'
 	String pleyaServerConnected({required Object name}) => 'Connected to ${name}';
@@ -11808,6 +11865,12 @@ extension on Translations {
 			'profiles.borrowConnectionBorrowed' => 'Connection borrowed.',
 			'profiles.borrowFailed' => 'Failed to borrow connection.',
 			'profiles.incorrectPin' => 'Incorrect PIN.',
+			'profiles.plexPinNeedsInternet' => 'This PIN can only be checked with an internet connection. Try again when you\'re online.',
+			'profiles.plexSignInExpiredTitle' => 'Plex sign-in expired',
+			'profiles.plexSignInExpiredMessage' => ({required Object account}) => 'Plex no longer accepts the sign-in of ${account}. Sign in again to that account, then choose your profile.',
+			'profiles.plexSignInAgainAs' => ({required Object account}) => 'Sign in to ${account}.',
+			'profiles.plexSignInOtherAccount' => ({required Object account}) => 'Sign in with the account that is already connected here: ${account}. Nothing was changed.',
+			'profiles.tooManyPinAttempts' => ({required Object seconds}) => 'Too many attempts. Try again in ${seconds} seconds.',
 			'profiles.incorrectPinTryAgain' => 'Incorrect PIN. Please try again.',
 			'profiles.sourceProfileMissingParentAccount' => 'Source profile is missing its parent account.',
 			'profiles.failedToVerifyPin' => 'Failed to verify PIN.',
@@ -11945,6 +12008,12 @@ extension on Translations {
 			'errors.failedToRate' => 'Couldn\'t update rating',
 			'errors.somethingWentWrongTryAgain' => 'Something went wrong. Try again.',
 			'errors.couldNotLoad' => ({required Object context}) => 'Couldn\'t load ${context}. Try again.',
+			'notices.serverSilentTitle' => 'The server hasn\'t responded yet',
+			'notices.serverSilentWaitingTitle' => 'Waiting for the server',
+			'notices.serverSilentFromStartBody' => 'The server you chose is still silent. If you choose Play now, Pleya may use another server.',
+			'notices.serverSilentBody' => 'Pleya doesn\'t know yet where you left off. If you choose Play now, you may lose newer progress from another device.',
+			'notices.serverSilentKeepWaiting' => 'Keep waiting',
+			'notices.serverSilentPlayNow' => 'Play now',
 			'notices.connectionTimeoutTitle' => 'Connection timed out',
 			'notices.connectionTimeoutBody' => ({required Object context}) => '${context} took too long to respond',
 			'notices.connectionFailedTitle' => 'Can\'t connect',
@@ -12009,6 +12078,8 @@ extension on Translations {
 			'libraries.selectLibrary' => 'Select library',
 			'libraries.openInAllMovies' => 'Open in All Movies',
 			'libraries.openInAllSeries' => 'Open in All Series',
+			_ => null,
+		} ?? switch (path) {
 			'libraries.openInCatalogSubtitle' => 'with this source as filter',
 			'libraries.refreshAllLibraries' => 'Refresh All',
 			'libraries.reorder' => 'Reorder',
@@ -12021,8 +12092,6 @@ extension on Translations {
 			'libraries.tabs.recommended' => 'Recommended',
 			'libraries.tabs.browse' => 'Browse',
 			'libraries.tabs.collections' => 'Collections',
-			_ => null,
-		} ?? switch (path) {
 			'libraries.tabs.playlists' => 'Playlists',
 			'libraries.groupings.title' => 'Grouping',
 			'libraries.groupings.all' => 'All',
@@ -12523,6 +12592,8 @@ extension on Translations {
 			'videoSettings.audioPriorities.originalDolby' => 'Original Dolby Atmos',
 			'videoSettings.audioLevelVolume' => 'Even out volume',
 			'videoSettings.audioLevelVolumeDescription' => 'Brings every title to the same level as the rest of your TV',
+			_ => null,
+		} ?? switch (path) {
 			'videoSettings.audioReduceLoudSounds' => 'Reduce loud sounds',
 			'videoSettings.audioReduceLoudSoundsDescription' => 'Narrows the gap between dialogue and loud effects',
 			'videoSettings.tryLowerQuality' => 'Try lower quality',
@@ -12535,8 +12606,6 @@ extension on Translations {
 			'performanceOverlay.rawDecoder' => 'Raw Decoder',
 			'performanceOverlay.tunneling' => 'Tunneling',
 			'performanceOverlay.aspect' => 'Aspect',
-			_ => null,
-		} ?? switch (path) {
 			'performanceOverlay.rotation' => 'Rotation',
 			'performanceOverlay.dvSource' => 'DV Source',
 			'performanceOverlay.dvPath' => 'DV Path',
@@ -13031,6 +13100,15 @@ extension on Translations {
 			'addServer.pleyaServerCreateOwner' => 'Create owner',
 			'addServer.pleyaServerPasswordTooShort' => 'Choose a password of at least 8 characters',
 			'addServer.pleyaServerNoPasswordMethod' => 'This server does not accept a password sign-in. Update Pleya to a version that speaks its method.',
+			'addServer.pleyaServerNotFound' => 'No Pleya Server answers at this address',
+			'addServer.pleyaServerOtherVersion' => 'This server and this app do not understand each other\'s version. Update both and try again.',
+			'addServer.pleyaServerOwnerExists' => 'This server already has an owner. You sign in with the details you just entered.',
+			'addServer.pleyaServerWrongCredentials' => 'That username and password do not match',
+			'addServer.pleyaServerSetupCodeInvalid' => 'That setup code is not valid or has expired',
+			'addServer.pleyaServerTooManyAttempts' => 'Too many attempts. Wait a moment and try again.',
+			_ => null,
+		} ?? switch (path) {
+			'addServer.pleyaServerTooManyAttemptsWait' => ({required Object seconds}) => 'Too many attempts. Try again in ${seconds} s.',
 			'addServer.pleyaServerConnected' => ({required Object name}) => 'Connected to ${name}',
 			'addServer.borrowFromAnotherProfile' => 'Borrow from another profile',
 			'addServer.borrowFromAnotherProfileSubtitle' => 'Reuse another profile\'s connection. PIN-protected profiles require a PIN.',
@@ -13049,8 +13127,6 @@ extension on Translations {
 			'addLocalFolder.save' => 'Add folder',
 			'addLocalFolder.saveError' => 'Failed to add local folder',
 			'addLocalFolder.entriesFound' => ({required Object count}) => '${count} items found in folder',
-			_ => null,
-		} ?? switch (path) {
 			'pleyaShare.cardTitle' => 'Pleya Share',
 			'pleyaShare.cardSubtitle' => 'Connect to another Pleya device sharing its media',
 			'pleyaShare.hostTitle' => 'Share my media',
@@ -13544,6 +13620,8 @@ extension on Translations {
 			'assistant.memory.screen.sheet.addTitle' => 'Add memory',
 			'assistant.memory.screen.sheet.text' => 'Text',
 			'assistant.memory.screen.sheet.hint' => 'For example: I do not like horror',
+			_ => null,
+		} ?? switch (path) {
 			'assistant.memory.screen.sheet.category' => 'Category',
 			'assistant.memory.screen.sheet.source' => 'Origin',
 			'assistant.memory.screen.sheet.created' => 'Added on',
@@ -13563,8 +13641,6 @@ extension on Translations {
 			'assistant.memory.screen.codes.limitReached' => 'The memory is full. Remove a memory first.',
 			'assistant.memory.screen.codes.notFound' => 'This memory no longer exists.',
 			'assistant.memory.screen.codes.profileGone' => 'This profile was switched or removed. Nothing was changed.',
-			_ => null,
-		} ?? switch (path) {
 			'assistant.memory.screen.codes.storageFailed' => 'Saving did not work. Nothing was changed.',
 			'assistant.memory.sync.title' => 'Sync via Pleya Server',
 			'assistant.memory.sync.local' => 'Stored on this device',
@@ -14058,6 +14134,8 @@ extension on Translations {
 			'settingsStudio.maintenance' => 'Maintenance',
 			'settingsStudio.densityValue' => ({required Object value}) => '${value} of 5',
 			'settingsStudio.existingSources' => 'Existing sources',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.preferredAudio' => 'Preferred audio language',
 			'settingsStudio.preferredSubtitles' => 'Preferred subtitle language',
 			'settingsStudio.subtitleWhen' => 'Subtitles always / foreign language / never',
@@ -14077,8 +14155,6 @@ extension on Translations {
 			'settingsStudio.addJellyfin' => 'Add Jellyfin',
 			'settingsStudio.addEmby' => 'Add Emby',
 			'settingsStudio.addPleyaServer' => 'Add Pleya Server',
-			_ => null,
-		} ?? switch (path) {
 			'settingsStudio.tvFooterHint' => 'Menu: back · Select: open or switch',
 			'settingsStudio.video' => 'Video',
 			'settingsStudio.controls' => 'Controls',

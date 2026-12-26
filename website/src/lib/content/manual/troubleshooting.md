@@ -5,7 +5,7 @@ order: 18
 group: Reference
 icon: build
 summary: The errors people actually hit, what causes them, and what fixes them.
-updated: 2026-08-17
+updated: 2026-12-26
 ---
 
 # Troubleshooting
@@ -26,13 +26,13 @@ server administrator to reset it, or use **Quick Connect** so you type nothing a
 
 ## "Server did not respond in time" when adding Jellyfin
 
-The address is wrong or the server is not reachable from outside. Include `https://` and the
-port number if there is one, usually `:8096`. Test the exact same address in a browser on
+The address is wrong or the server is not reachable from outside. Add the port number if it
+is not Jellyfin's usual `:8096`. Test the exact same address in a browser on
 the same device: if it does not open there, Pleya cannot reach it either.
 
 ## Signing in with Plex hangs on "Waiting for authentication..."
 
-The sign-in on plex.tv was never completed, and the PIN expires after about two minutes.
+The sign-in on plex.tv was never completed, and Pleya stops waiting after five minutes.
 Start again and finish it in the browser straight away. On a television, use the QR code and
 sign in on your phone.
 
@@ -70,14 +70,16 @@ only**.
 Progress lives on the server. If you watched offline, or under a different profile, it can
 lag. Get online so Pleya can sync, and confirm you are on the same profile on both devices.
 
-## The profile screen no longer appears at launch
+## The profile screen does not appear at launch
 
-**Ask for profile on app open** is off. Turn it back on in Settings.
+**Ask for profile on app open** is off, which is the default. Turn it on in Settings, under
+**Appearance**.
 
 ## "No channels available" in Live TV
 
-No tuner or DVR is attached to the server, or the guide expired. Press **Reload guide**. If
-it stays empty, the server administrator has to check the tuner.
+No tuner or DVR is attached to the server, or the guide expired. On Plex, the server
+owner can press **Reload guide**; everyone else can press **Refresh**. If it stays empty, the
+owner has to check the tuner.
 
 ## The keyboard on Apple TV does nothing
 
@@ -92,7 +94,7 @@ export your settings first if you want them back.
 
 ## Reporting something
 
-**Settings**, then **Logs**, then upload. Pleya trims the log to the newest lines and tells
+**Settings**, then **Advanced**, then **View Logs**, then upload. Pleya trims the log to the newest lines and tells
 you what happened: too large, too soon after the last one, refused, a server error, or no
 connection. Turn on debug logging first if you are chasing something specific, then
 reproduce it, then upload.

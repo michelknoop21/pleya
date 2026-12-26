@@ -219,15 +219,11 @@ extension _MobileMediaDetailInfo on _MediaDetailScreenState {
   /// ([playFromBeginning]), then the same refresh a normal play gets.
   Future<void> _handlePlayFromStartPressed(MediaItem target) async {
     final title = _unifiedTitle;
-    final played = title == null ? target : (await title.targetFor(target)).item;
-    if (!mounted) return;
-    final pick = _detailTrackPickFor(played);
     await playFromBeginning(
       context,
-      played,
+      target,
       isOffline: widget.isOffline,
-      preferredAudioTrack: pick.audio,
-      preferredSubtitleTrack: pick.subtitle,
+      tracksFor: _detailTrackPickFor,
       unifiedTitle: title,
     );
     if (!widget.isOffline && mounted) unawaited(refreshAfterPlayback(playedItemId: target.id));
