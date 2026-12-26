@@ -223,6 +223,44 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
         .toList();
   }
 
+  /// Two answers have to agree, as each names a library the other does not: the
+  /// list has no grouped ones, and an item can be gone while its titles are
+  /// still listed. Emby finds no library by `Ids`, and says 404 to its own page.
+  Future<Set<String>> missingLibraries(Set<String> libraryIds) async {
+    final user = _segment(connection.userId);
+    final response = await _http.get('/Users/$user/Views', queryParameters: {'includeHidden': 'true'});
+    throwIfHttpError(response);
+    final views = _itemsArray(response.data);
+    if (views.isEmpty) throw StateError('No libraries in the answer');
+    final unnamed = libraryIds.where((id) => !views.any((view) => view['Id'] == id)).toSet();
+    if (unnamed.isEmpty) return const {};
+    if (connection.isEmby) {
+      final missing = <String>{};
+      for (final id in unnamed) {
+        final page = await _http.get('/Users/$user/Items/${_segment(id)}');
+        if (page.statusCode == 404) {
+          missing.add(id);
+        } else {
+          throwIfHttpError(page);
+        }
+      }
+      return missing;
+    }
+    // Along with one that is there, so that an empty answer is no proof.
+    final there = views.firstWhere((view) => view['Type'] == 'CollectionFolder')['Id'] as String;
+    final found = await _http.get(
+      '/Items',
+      queryParameters: {
+        'userId': connection.userId,
+        'Ids': [there, ...unnamed].join(','),
+      },
+    );
+    throwIfHttpError(found);
+    final ids = {for (final item in _itemsArray(found.data)) item['Id']};
+    if (!ids.contains(there)) throw StateError('The server does not find its libraries by id');
+    return unnamed.difference(ids);
+  }
+
   /// Request evidence can require an explicit server count and lossless rows.
   /// Normal browsing retains its existing fallback pagination by default.
   @override

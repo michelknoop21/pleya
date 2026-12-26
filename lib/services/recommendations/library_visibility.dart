@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show setEquals;
+import 'package:flutter/foundation.dart' show setEquals, visibleForTesting;
 
 import '../../media/ids.dart';
 import '../../media/library_query.dart';
@@ -29,6 +29,50 @@ bool isLibraryVisibleOn(String serverId, MediaLibrary library, Set<String> hidde
   hiddenForProfile: hiddenKeys.contains(buildGlobalKey(ServerId(serverId), library.id)),
 );
 
+/// What the servers said of hidden libraries their lists do not name.
+///
+/// Remembered per client for a while, like the places of titles. No answer is
+/// not, and then the library counts as being there.
+class MissingLibraries {
+  static const Duration _fresh = Duration(minutes: 15);
+  static const Duration _patience = Duration(seconds: 3);
+  static final Expando<Map<String, ({Future<bool> missing, DateTime at})>> _said = Expando();
+
+  @visibleForTesting
+  static DateTime Function() now = DateTime.now;
+
+  /// Those of [ids] that are proven not to be on [client].
+  static Future<Set<String>> among(Set<String> ids, LibraryScopedClient client) async {
+    final said = _said[client] ??= {};
+    final at = now();
+    said.removeWhere((_, known) => at.difference(known.at) >= _fresh);
+    final asked = ids.where((id) => !said.containsKey(id)).toSet();
+    if (asked.isNotEmpty) {
+      final answer = Future.sync(() => client.missingLibraries(asked));
+      for (final id in asked) {
+        said[id] = (missing: answer.then((missing) => missing.contains(id)), at: at);
+      }
+    }
+    final missing = <String>{};
+    await Future.wait([
+      for (final id in ids)
+        if (said[id]!.missing case final answer)
+          answer
+              .timeout(_patience)
+              .then<void>(
+                (gone) {
+                  if (gone) missing.add(id);
+                },
+                onError: (Object e) {
+                  if (identical(said[id]?.missing, answer)) said.remove(id);
+                  appLogger.d('Not known whether a hidden library is still on ${client.serverId}', error: e);
+                },
+              ),
+    ]);
+    return missing;
+  }
+}
+
 /// The library lists behind a [ProfileLibraryFilter], fetched only where the
 /// profile hides something.
 class ProfileLibraryListings {
@@ -37,14 +81,32 @@ class ProfileLibraryListings {
   final Future<List<MediaLibrary>> Function(MediaServerClient client) _list;
   final Map<String, LibraryListing> _byServer = {};
 
+  /// Per server: the hidden keys of libraries that are proven to be gone.
+  final Map<String, Set<String>> _gone = {};
+
   static Future<List<MediaLibrary>> _listLibraries(MediaServerClient client) => client.fetchLibraries();
 
   /// An empty answer is not kept: an offline server gives one too, and it
   /// would vouch for every hidden library being gone.
   Future<List<MediaLibrary>> fetch(MediaServerClient client, Set<String> hidden) async {
     final libraries = await _list(client);
-    if (libraries.isNotEmpty) _byServer[client.serverId.toString()] = (libraries: libraries, hiddenKeys: hidden);
+    if (libraries.isNotEmpty) {
+      _byServer[client.serverId.toString()] = (libraries: libraries, hiddenKeys: hidden);
+      await _lookForUnnamed(client, hidden);
+    }
     return libraries;
+  }
+
+  /// Asks after the libraries of [hidden] that the list at hand does not name.
+  Future<void> _lookForUnnamed(MediaServerClient client, Set<String> hidden) async {
+    final serverId = client.serverId.toString();
+    final libraries = _byServer[serverId]?.libraries;
+    final unnamed = {for (final key in hiddenKeysOf(serverId, hidden)) ?parseGlobalKey(key)?.ratingKey}
+      ..removeAll({for (final library in libraries ?? const <MediaLibrary>[]) library.id});
+    _gone[serverId] = {
+      if (libraries != null && unnamed.isNotEmpty && client is LibraryScopedClient)
+        for (final id in await MissingLibraries.among(unnamed, client)) buildGlobalKey(client.serverId, id),
+    };
   }
 
   /// The filter for titles of [clients]. Lists a server's libraries only when
@@ -58,27 +120,36 @@ class ProfileLibraryListings {
     final hidden = await hiddenKeys();
     await Future.wait([
       for (final client in clients)
-        if (hiddenKeysOf(client.serverId.toString(), hidden) case final own
-            when own.isNotEmpty && !setEquals(_byServer[client.serverId.toString()]?.hiddenKeys, own))
-          fetch(client, own).then<void>(
-            (_) {},
-            onError: (Object e, StackTrace s) {
-              appLogger.w(
-                'ProfileLibraryListings: fetchLibraries failed for ${client.serverId}',
-                error: e,
-                stackTrace: s,
-              );
-            },
-          ),
+        if (hiddenKeysOf(client.serverId.toString(), hidden) case final own when own.isNotEmpty)
+          (setEquals(_byServer[client.serverId.toString()]?.hiddenKeys, own)
+                  ? _lookForUnnamed(client, own)
+                  : fetch(client, own))
+              .then<void>(
+                (_) {},
+                onError: (Object e, StackTrace s) {
+                  appLogger.w(
+                    'ProfileLibraryListings: fetchLibraries failed for ${client.serverId}',
+                    error: e,
+                    stackTrace: s,
+                  );
+                },
+              ),
     ]);
     return current(await hiddenKeys());
   }
 
   /// The filter over the lists at hand, without fetching any.
-  ProfileLibraryFilter current(Set<String> hiddenKeys) =>
-      ProfileLibraryFilter(hiddenKeys: hiddenKeys, listings: _byServer);
+  ProfileLibraryFilter current(Set<String> hiddenKeys) => ProfileLibraryFilter(
+    hiddenKeys: hiddenKeys,
+    listings: _byServer,
+    gone: {for (final keys in _gone.values) ...keys},
+  );
 
-  void invalidate([ServerId? serverId]) => serverId == null ? _byServer.clear() : _byServer.remove(serverId.toString());
+  void invalidate([ServerId? serverId]) {
+    for (final held in [_byServer, _gone]) {
+      serverId == null ? held.clear() : held.remove(serverId.toString());
+    }
+  }
 }
 
 /// Whether a recommendation row may show [MediaItem]s to this profile.
@@ -91,9 +162,13 @@ class ProfileLibraryListings {
 /// of those only keeps out what is itself no film or series, because Live TV
 /// programmes can turn up among the related titles.
 class ProfileLibraryFilter {
-  ProfileLibraryFilter({required this.hiddenKeys, required this.listings});
+  ProfileLibraryFilter({required this.hiddenKeys, required this.listings, this.gone = const {}});
 
   final Set<String> hiddenKeys;
+
+  /// Those of [hiddenKeys] whose library is proven not to be on its server: no
+  /// title without a known library can be in there.
+  final Set<String> gone;
   final Map<String, LibraryListing> listings;
   final Map<String, bool Function(MediaItem item)> _byServer = {};
 
@@ -194,7 +269,7 @@ class ProfileLibraryFilter {
     final libraries = listings[serverId]?.libraries ?? const <MediaLibrary>[];
     // A key the list does not name says nothing of what that library holds.
     return libraries.any((l) => !isLibraryVisibleOn(serverId, l, own) && matters(l)) ||
-        own.any((key) => !libraries.any((l) => l.id == parseGlobalKey(key)?.ratingKey));
+        own.any((key) => !gone.contains(key) && !libraries.any((l) => l.id == parseGlobalKey(key)?.ratingKey));
   }
 
   bool Function(MediaItem item) _serverTest(String serverId) {

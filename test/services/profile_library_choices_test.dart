@@ -126,10 +126,12 @@ void main() {
 
   /// `ParentId` narrows a list, and is not looked at next to `Ids`. [cut] is a
   /// library that says it has more than it gives, [listed] what the server
-  /// names, and [noRoomFor] a title only a list of its library has.
+  /// names, [there] what it finds by id, and [noRoomFor] a title only a list of
+  /// its library has.
   JellyfinClient jellyfin({
     List<String> listed = all,
     String? noRoomFor,
+    List<String> there = const [],
     bool Function(Uri url)? fails,
     bool Function(Uri url)? hangs,
     String? cut,
@@ -203,6 +205,14 @@ void main() {
         final resume = path.endsWith('Resume');
         if (path != '/Items' && !resume) return json({'Items': <Object>[], 'TotalRecordCount': 0});
         final ids = query['Ids']?.split(',');
+        final libraries = [...?ids?.where(there.contains)];
+        if (libraries.isNotEmpty) {
+          return json({
+            'Items': [
+              for (final id in libraries) {'Id': id},
+            ],
+          });
+        }
         final found = [
           for (final t in _titles)
             if ((query['ParentId'] != null || t.id != noRoomFor) &&
@@ -667,6 +677,19 @@ void main() {
       expect({for (final i in search.items) i.id}, {'copy-main', 'only-mixed', 'both'});
       final deck = await service.getOnDeckFromAllServers(hiddenLibraryKeys: hidden);
       expect({for (final i in deck.items) i.id}, {'copy-main', 'both'});
+    });
+
+    test('a choice about a library that is gone costs nothing', () async {
+      jellyfin(listed: visible, there: visible);
+      final search = await service.searchAcrossServers('e', hiddenLibraryKeys: {'jf:gone'});
+      expect({for (final i in search.items) i.id}, containsAll(['copy-main', 'only-kids', 'both']));
+      expect((search.complete, perLibrary()), (true, 0));
+    });
+
+    test('a choice on another server says nothing of a library here', () async {
+      jellyfin();
+      final media = await run('find_media', {'query': 'Alleen'}, {'other:kids'}, known: visible);
+      expect((ids(media).single, media['partial'], perLibrary()), ('only-kids', null, 0));
     });
 
     test('a profile that hides nothing has everything, and asks nothing extra', () async {

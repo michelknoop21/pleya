@@ -775,6 +775,10 @@ abstract interface class LibraryScopedClient implements MediaServerClient {
 
   /// [fetchContinueWatching] of this one library, without a limit.
   Future<List<MediaItem>> fetchContinueWatchingInLibrary(MediaLibrary library);
+
+  /// Those of [libraryIds] that the server says are not there for this user.
+  /// `fetchLibraries` not naming one is no proof. Throws when it cannot tell.
+  Future<Set<String>> missingLibraries(Set<String> libraryIds);
 }
 
 /// A [LibraryScopedClient] that gives every other list per library as well.
