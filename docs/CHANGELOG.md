@@ -17,6 +17,15 @@ Roadmap A-01. Alleen testgereedschap; de app van gebruikers verandert niet.
 - Unified impact: geen, voor geen enkele bron.
 - Niet bewezen: dat het opwarmen een volgende stilstand voorkomt. Dat kan alleen op een Mac met simulator.
 
+## [2026-12-26] Wekelijkse proef tegen echte Jellyfin en Emby
+
+Roadmap A-26, PR #854.
+
+- Nieuw: `media-server-proof.yml` draait elke week de echte client tegen Jellyfin 10.10.7 en 10.11.11 en Emby 4.10.3.0,
+  met verzonnen media. Hij houdt geen PR tegen; rood opent een issue.
+- Lokaal zijn alle drie groen. De eerste run op GitHub moet nog komen.
+- Unified impact: geen, de app verandert niet.
+
 ## [2026-12-26] Personen en verwante titels van Pleya Server
 
 Roadmap C-08 (S28.6 en S28.8, app-deel).
@@ -30,6 +39,17 @@ Roadmap C-08 (S28.6 en S28.8, app-deel).
 - Unified impact: alleen Pleya Server krijgt iets nieuws. Plex, Jellyfin, Emby en lokale bronnen houden hun gedrag. Een
   persoonsnummer telt nooit mee bij het koppelen van titels. Geen protocol- of serverwijziging. Geen simulator- of
   toestelbewijs.
+
+## [2026-12-26] Afspelen achter een inlogpagina van een netwerk
+
+Roadmap A-12, vervolg op PR #834 (DEC-233, melding als de server niet antwoordt).
+
+- **Opgelost:** antwoordt een proxy of hotelnetwerk met een inlogpagina in plaats van de server, dan start een film of
+  aflevering niet meer vanzelf op de plek die het toestel kent. Pleya vraagt het opnieuw en toont na 5 seconden de
+  bestaande melding.
+- Een titel zonder kijkplek start nog steeds meteen vanaf het begin.
+- Unified impact: Plex, Jellyfin, Emby en Pleya Server, elk met een eigen test. Lokale bronnen vragen geen server. Geen
+  protocol- of serverwijziging. Geen toestelbewijs.
 
 ## [2026-12-26] Handleiding en site kloppen weer met de uitgeleverde app
 
@@ -90,8 +110,8 @@ Roadmap A-02 stap 3, PR #844.
 
 Roadmap A-26, PR #850.
 
-- Hersteld: op Jellyfin 10.11 stond er maar een serie in de rij Recent toegevoegde series als de eerste bibliotheek een
-  tv-bibliotheek is.
+- Hersteld: op Jellyfin 10.11 stond er maar een serie in de rij Recent toegevoegde series als een tv-bibliotheek op alfabet
+  vooraan staat.
 - Hersteld: op Emby bleef de rij leeg als het profiel een bibliotheek verbergt.
 - Een serie waar je al een aflevering van zag, laat Jellyfin 10.11 nog weg uit deze rij.
 - De volgorde van de rij verandert niet.
