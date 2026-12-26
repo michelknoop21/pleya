@@ -8,9 +8,11 @@ Stand: `main` op `cef010ae7`, 26 december 2026.
 
 ## Kort
 
-- De speler gebruikt op elk platform een **GPL-build** van mpv en FFmpeg, geen LGPL-build. Op iOS,
-  tvOS, macOS en Android staat dat in de gepinde binary zelf. Op Windows staat het voor mpv in de
-  binary, op Linux in het bouwscript.
+- Pleya is zelf GPL-3.0: een fork van Plezy, met code van edde746 en andere bijdragers (`LICENSE`, `NOTICE`).
+- De speler gebruikt een **GPL-build** van mpv en FFmpeg op Apple en Android; dat staat in de gepinde
+  binaries. Op Windows x64 staat het voor mpv in de DLL en voor FFmpeg alleen in het recept van de
+  bouwer; de ARM64-DLL is niet geopend. Voor de Linux-tarball zegt alleen het bouwscript het. De deb-,
+  rpm- en pacman-pakketten gebruiken de libmpv van de distributie; die is niet bekeken.
 - Naast MIT, BSD en Apache-2.0 zitten er in de Dart-pakketten van de app vier onder GPL-3.0 en twee
   onder MPL-2.0.
 - Op Android zitten twee onderdelen van Google met eigen voorwaarden: ML Kit (QR-scan) en Cronet via
@@ -77,7 +79,7 @@ De vijf kopieën in `third_party/` hebben elk hun `LICENSE`: `cupertino_http` (B
 | Android, speler | [libmpv-android](https://github.com/edde746/libmpv-android) v1.0.7 | 0.41.0 / 8.0.1 | FFmpeg `--enable-gpl --enable-version3`; mpv met `gpl` in de lijst functies | Gelezen uit de AAR die `android/app/build.gradle.kts` ophaalt (arm64). FFmpeg meldt "GPL version 3 or later". De repo en de POM-opzet zeggen MIT; dat gaat over de verpakking |
 | Android, audiodecoder | `org.jellyfin.media3:media3-ffmpeg-decoder` 1.9.0+1 | geen mpv / FFmpeg uit de 6.0-reeks (`37c90f55`) | Geen `--enable-gpl` in `build_ffmpeg.sh` van de vastgelegde Media3-commit | POM en repo zeggen GPL-3.0 voor het geheel |
 | Windows x64 en ARM64 | [mpv-player-windows](https://sourceforge.net/projects/mpv-player-windows/files/libmpv/), 20251228, `a58dd8a` | ontwikkelversie | mpv met `gpl` in de lijst functies | Gelezen uit `libmpv-2.dll` (x64). ARM64 niet geopend. De FFmpeg-vlaggen staan niet in de DLL; het recept van de bouwer van 25 december 2025 ([`e2ec92ff`](https://github.com/shinchiro/mpv-winbuild-cmake/blob/e2ec92ff3d62d5a478eb4ce8e89c5bd8cbef3247/packages/ffmpeg.cmake)) heeft `--enable-gpl --enable-version3` met onder meer x264, x265 en rubberband |
-| Linux x64 en ARM64 | `linux/packaging/build-libmpv.sh` | 0.40.0 / 7.1.6 | FFmpeg `--enable-gpl --enable-version3`; mpv zonder `-Dgpl`, dus de standaard | Het script. mpv is volgens zijn `Copyright` standaard GPL-2.0-or-later. Geen gebouwd pakket bekeken |
+| Linux x64 en ARM64, alleen de tarball | `linux/packaging/build-libmpv.sh` | 0.40.0 / 7.1.6 | FFmpeg `--enable-gpl --enable-version3`; mpv zonder `-Dgpl`, dus de standaard | Het script. mpv is volgens zijn `Copyright` standaard GPL-2.0-or-later. Geen gebouwd pakket bekeken |
 
 In geen van deze vlaggen staat `--enable-nonfree`. Voor Windows geldt dat voor het recept, niet voor
 de DLL zelf.
@@ -95,6 +97,9 @@ De licentie komt uit de licentietekst van de genoemde bovenstroomse versie, tenz
 | Windows | simdutf 6.4.2 (MIT of Apache-2.0), SDL 3.2.8 (zlib), WinSparkle 0.9.2 (MIT), sentry-native 0.13.3 met crashpad (MIT; crashpad niet nagelopen), SQLite 3.52.0. In `libmpv-2.dll` zitten daarbij tientallen codecbibliotheken |
 | Linux | simdutf, sentry-native en SQLite als bij Windows, shaderc 2024.4 (Apache-2.0), libplacebo 7.351.0 (LGPL-2.1-or-later). `bundle-libs.sh` kopieert daarnaast GTK, libass, GnuTLS en andere bibliotheken van de bouwmachine; versies staan niet vast |
 | tvOS | De Flutter-engine komt van `edde746/flutter-tvos` (BSD-3-Clause). De app-assets, ook `NOTICES`, komen uit de iOS-build |
+
+De deb-, rpm- en pacman-pakketten bevatten geen eigen libmpv: `build-packages.py` maakt ze voordat libmpv
+in de bundel komt en noemt `libmpv2` of `libmpv1`, `mpv-libs` en `mpv` als afhankelijkheid.
 
 De GitHub-repo van Pleya heeft op 26 december geen releases. Windows en Linux staan wel in `build.yml`.
 
@@ -172,9 +177,9 @@ Feitelijk werk. Of iets verplicht is, hangt af van de antwoorden hieronder.
 
 Aanvulling op de vragen in de inventaris van 22 december.
 
-1. De app bevat GPL-builds van mpv en FFmpeg en vier GPL-pakketten van edde746. Past dat bij de
-   voorwaarden van de App Store, TestFlight en Google Play, en is daar toestemming van
-   rechthebbenden voor nodig?
+1. Pleya is een GPL-3.0-fork van Plezy, met code van edde746 en andere bijdragers. De app bevat ook
+   GPL-builds van mpv en FFmpeg en vier GPL-pakketten. Past dat bij de voorwaarden van de App Store,
+   TestFlight en Google Play, en is daar toestemming van rechthebbenden voor nodig? Van wie?
 2. Mogen ML Kit en Cronet via Play Services, met voorwaarden van Google, in dezelfde Android-app als
    GPL-3.0-code?
 3. Wat moet Pleya aanbieden als bijbehorende broncode bij kant-en-klare binaries van derden, en is een
@@ -190,6 +195,8 @@ Aanvulling op de vragen in de inventaris van 22 december.
 8. Mag de website `gsap` gebruiken onder zijn eigen licentie terwijl de broncode in de GPL-repo staat?
 9. Wat moet er bij de servercontainer met `ffmpeg` en Debian-pakketten worden geleverd als anderen hem
    krijgen?
+10. Past een betaalde ontgrendeling (E-01 en E-03 in de roadmap) bij een app onder de GPL? Wat betekent
+    het als anderen de code zelf bouwen, zonder te betalen?
 
 ## Niet vastgesteld
 

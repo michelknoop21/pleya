@@ -112,8 +112,10 @@ Inschatting, te toetsen:
    maten, een lijst veldnamen) überhaupt beschermd?
 4. Klopt de aanname dat een vertaling naar een andere taal afgeleid werk blijft, en wat is er nodig
    voor een houdbare clean-room herbouw?
-5. libmpv in de app is op elk platform een GPL-build (vastgesteld op 26 december). Wat betekent dat op
-   iOS en tvOS?
+5. Pleya is zelf GPL-3.0, als fork van Plezy met code van edde746 en andere bijdragers. Op Apple en
+   Android bevat de app bovendien GPL-builds van mpv en FFmpeg (gelezen in de binaries op 26 december; de
+   andere platforms staan in [Licentiefeiten](2026-12-26-licentiefeiten.md)). Wat betekent dat voor de
+   App Store en TestFlight, en van wie is toestemming nodig?
 
 ## Niet gedaan
 
