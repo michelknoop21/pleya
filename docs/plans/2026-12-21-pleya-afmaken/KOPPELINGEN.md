@@ -79,6 +79,19 @@ Jellyfin en Emby gemerged, PR #850 (`8d739b821`); toestelbewijs open. Nagespeeld
 | Pleya Server | **Tekortkoming.** De rij is altijd leeg: de hub `recently_added` geeft films en afleveringen, nooit series | Open. PR #715 lost dit op samen met de volgorde op nieuwste aflevering |
 | Plex | De app vraagt series op toevoegdatum. Alleen de code gelezen | Niets |
 
+## Niet-begonnen series in Verder kijken (26 december 2026)
+
+Nagespeeld met echte servers in testcontainers en verzonnen media; per stand een eigen, verse gebruiker.
+
+| Bron | Uitkomst | Wat er gebeurt |
+| --- | --- | --- |
+| Jellyfin 10.10.7 | **Tekortkoming.** Heeft een kijker nog geen enkele aflevering bekeken, dan geeft `/Shows/NextUp` S01E01 van elke serie, ook op een kale server en ook als hij alleen films kijkt. Na één bekeken aflevering is dat weg. De webapp van Jellyfin toont hetzelfde, maar in een eigen rij Next Up | De vraag achter Verder kijken stuurt `DisableFirstEpisode=true` mee. Met een bekeken aflevering is het antwoord gelijk aan dat zonder, als de server er een kijkdatum bij heeft. Zonder die datum gaf 10.10.7 ook S01E01 van een andere serie; met de parameter niet meer. Wie alleen een special bekeek, ziet S01E01 van die serie niet meer |
+| Jellyfin 10.11.11 | Doet dit niet. Het antwoord is met en zonder de parameter gelijk | Niets |
+| Emby 4.10.3.0 | Doet dit niet. Een volgende aflevering komt mee in de lijst van begonnen titels; `NextUp` was in elke stand leeg | Niets |
+
+De titelpagina vraagt de eerste aflevering wel, en de rij Volgende van een bibliotheek toont hem op 10.10.7 nog, net als de
+webapp.
+
 ## De andere koppelingen
 
 | Koppeling | Wat er speelt | Wanneer | Wat er gebeurt |
@@ -135,7 +148,7 @@ Michels eigen monitor dekt Plex, Jellyfin en Emby; uitbreiden kan alleen hij. Vo
 Tautulli, OpenRouter en Ollama aan die monitor toevoegen, en de bestaande live-test wekelijks draaien
 tegen Jellyfin en Emby (stabiel en beta), zonder pull requests te blokkeren.
 
-De proef voor stabiele versies staat klaar (26 december 2026): `media-server-proof.yml` draait elke dinsdag en met de
+De proef voor stabiele versies staat op `main` (PR #854, 26 december 2026): `media-server-proof.yml` draait elke dinsdag en met de
 hand `test/live/emby_live_test.dart` tegen Jellyfin 10.10.7 en 10.11.11 en Emby 4.10.3.0, met verzonnen media en vaste
 versies. Rood opent het issue "Proef tegen Jellyfin en Emby", groen sluit het. Lokaal gedraaid; de eerste run op GitHub
 moet nog komen. Jellyfin 12 en beta's zitten er niet in.

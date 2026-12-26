@@ -162,13 +162,8 @@ Future<SourceLookupOutcome> _visibleOutcome(
 ///
 /// The server is the one that **answered**, not the one stamped on the item,
 /// and that difference is the whole point. `DataAggregationService`'s
-/// `filterHiddenLibraryItems` reads `item.serverId` because its items come off
-/// paths that stamp one; the identity fan-out does not. Plex's
-/// `findAllByIdentity` has two branches, and only the guid branch runs its
-/// results through `_tagMetadata`. The title fallback maps candidates with
-/// `PlexMappers.mediaItemFromJson(raw)` and passes no server id at all, so
-/// those items carry a `libraryId` and a null `serverId` — an item-stamped
-/// filter would fail open on exactly the branch a guid-less identity takes.
+/// `filterHiddenLibraryItems` reads `item.serverId`; an item that came without
+/// one would pass such a filter unseen.
 /// A client only ever answers with its own items, so the answering id is the
 /// authoritative one and no branch can dodge the check.
 ///
@@ -685,8 +680,7 @@ UncheckedSourceReason _reasonFromName(String? name) =>
 
 /// Deterministic cache key for a [MediaIdentity]: guid first, then external
 /// ids, then title/year/kind as the last resort — same priority order as
-/// [MediaIdentity.pickMatch]/[MediaIdentity.pickAllMatches], so two callers
-/// asking "the same identity" always land on the same cache row.
+/// [MediaIdentity.pickAllMatches], so two callers asking "the same identity" always land on the same cache row.
 String _identityCacheKey(MediaIdentity identity) {
   final guid = identity.guid;
   if (guid != null && guid.isNotEmpty) return 'guid:$guid';

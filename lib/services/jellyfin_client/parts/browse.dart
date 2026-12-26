@@ -30,6 +30,20 @@ List<Map<String, dynamic>> _itemsArray(Object? data) {
   return const [];
 }
 
+/// What came back is not a list: a page or JSON of something in between, a
+/// proxy that wants a sign-in say. The stored list is shown then, and without
+/// one the caller's error message instead of an empty list.
+class _NoListAnswer implements Exception {
+  const _NoListAnswer();
+
+  @override
+  String toString() => 'The answer is not a list of the server';
+}
+
+/// Whether [data] holds a list, an empty one included. [_itemsArray] also makes
+/// an empty list of an answer that is not from the server.
+bool _isItemsAnswer(Object? data) => data is List || (data is Map<String, dynamic> && data['Items'] is List);
+
 /// Folder-tree field set for FILESYSTEM FOLDER children, which render only
 /// their name. Queried with `EnableUserData=false`: user data on a folder dto
 /// makes the server compute a recursive unplayed count per folder, by far the
@@ -257,26 +271,19 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
   @override
   Future<void> setFavorite(MediaItem item, bool isFavorite) => setItemFavorite(item.id, isFavorite);
 
-  @override
-  Future<MediaItem?> findByIdentity(MediaIdentity identity) async {
-    return identity.pickMatch(await _identitySearchCandidates(identity));
-  }
-
-  /// Real multi-match override for hoofdstuk 12.8 of
-  /// docs/tvos-unified-experience.md. Same search as [findByIdentity]; only
-  /// which results survive differs: every external-id match counts here,
-  /// where [findByIdentity] declines on more than one.
+  /// Every external-id match counts: a server can hold more than one copy of a
+  /// title (hoofdstuk 12.8 of docs/tvos-unified-experience.md).
   @override
   Future<List<MediaItem>> findAllByIdentity(MediaIdentity identity) async {
     return identity.pickAllMatches(await _identitySearchCandidates(identity));
   }
 
-  /// The search shared by [findByIdentity] and [findAllByIdentity], run
-  /// before either applies its own single- vs multi-match picking. Jellyfin
-  /// has no server-side lookup by external id — the official SDK's `/Items`
-  /// parameter list has `hasImdbId`/`hasTmdbId` as booleans and no value
-  /// matcher — so the only route is: search on the title, ask for
-  /// `ProviderIds`, and confirm on the client.
+  /// The search behind [findAllByIdentity] and [findAllByIdentityInLibrary],
+  /// before either picks its matches. Jellyfin has no server-side lookup by
+  /// external id — the official SDK's `/Items` parameter list has
+  /// `hasImdbId`/`hasTmdbId` as booleans and no value matcher — so the only
+  /// route is: search on the title, ask for `ProviderIds`, and confirm on the
+  /// client.
   Future<List<({MediaItem item, ExternalIds ids})>> _identitySearchCandidates(
     MediaIdentity identity, {
     String? libraryId,
@@ -298,6 +305,8 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
       },
     );
     throwIfHttpError(response);
+    // Not a list, a proxy's sign-in say, is not "the title is not here".
+    if (!_isItemsAnswer(response.data)) throw StateError('No answer to the search for a title');
 
     final candidates = <({MediaItem item, ExternalIds ids})>[];
     for (final raw in _itemsArray(response.data)) {
@@ -724,16 +733,17 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
       final data = response.data;
       // For a fresh read a page without the item, a proxy's sign-in say, is no
       // answer: null would read as "no position".
-      if (!allowCacheFallback && (data is! Map<String, dynamic> || _mapItem(data) == null)) {
-        throw StateError('No item in the answer about $id');
+      final item = data is Map<String, dynamic> ? _mapItem(data) : null;
+      if (item == null) {
+        if (!allowCacheFallback) throw StateError('No item in the answer about $id');
+        return null;
       }
-      if (data is! Map<String, dynamic>) return null;
       try {
-        await cache.put(ServerId(cacheServerId), endpoint, data);
+        await cache.put(ServerId(cacheServerId), endpoint, data as Map<String, dynamic>);
       } catch (e, st) {
         appLogger.w('JellyfinClient.fetchItem cache write failed', error: e, stackTrace: st);
       }
-      return _mapItem(data);
+      return item;
     } on MediaServerHttpException catch (e) {
       if (e.statusCode == 404) return null;
       rethrow;
@@ -749,6 +759,19 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
       }
       rethrow;
     }
+  }
+
+  /// The first stored list under [keys] with anything in it, else an empty one
+  /// that was stored, else null.
+  Future<List<MediaItem>?> _storedList(List<String> keys) async {
+    List<MediaItem>? found;
+    for (final key in keys) {
+      final row = await cache.get(ServerId(cacheServerId), key);
+      if (row == null) continue;
+      found = _mapItems(_itemsArray(row));
+      if (found.isNotEmpty) return found;
+    }
+    return found;
   }
 
   @override
@@ -768,16 +791,7 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
     final childrenKey = '/Items?ParentId=$parentId&userId=${connection.userId}';
 
     if (isOfflineMode) {
-      final cachedSeasons = await cache.get(ServerId(cacheServerId), seasonsKey);
-      if (cachedSeasons != null) {
-        final items = _itemsArray(cachedSeasons);
-        if (items.isNotEmpty) return _mapItems(items);
-      }
-      final cachedChildren = await cache.get(ServerId(cacheServerId), childrenKey);
-      if (cachedChildren != null) {
-        return _mapItems(_itemsArray(cachedChildren));
-      }
-      return const [];
+      return await _storedList([seasonsKey, childrenKey]) ?? const [];
     }
 
     // For a series, the direct children are SEASONS (not the recursive
@@ -821,6 +835,9 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
       );
       throwIfHttpError(response);
       final data = response.data;
+      if (!_isItemsAnswer(data)) {
+        return await _storedList([seasonsKey, childrenKey]) ?? (throw const _NoListAnswer());
+      }
       final page = _itemsArray(data);
       allRaw.addAll(page);
       if (data is Map<String, dynamic>) {
@@ -1017,6 +1034,7 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
       );
       throwIfHttpError(response);
       final data = response.data;
+      if (!_isItemsAnswer(data)) throw const _NoListAnswer();
       final page = _itemsArray(data);
       out.addAll(page);
       if (data is Map<String, dynamic>) {
@@ -1038,8 +1056,7 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
   }) async {
     final cacheKey = '/Items?ParentId=$parentId&Recursive=false&userId=${connection.userId}';
     if (isOfflineMode) {
-      final cached = await cache.get(ServerId(cacheServerId), cacheKey);
-      return cached == null ? const [] : _mapItems(_itemsArray(cached));
+      return await _storedList([cacheKey]) ?? const [];
     }
 
     // Two parallel queries split by type: attaching UserData to a folder dto
@@ -1070,7 +1087,14 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
             },
     );
 
-    final results = await Future.wait([foldersFuture, mediaFuture]);
+    final List<List<Map<String, dynamic>>> results;
+    try {
+      results = await Future.wait([foldersFuture, mediaFuture]);
+    } on _NoListAnswer {
+      final stored = await _storedList([cacheKey]);
+      if (stored == null) rethrow;
+      return stored;
+    }
     final allRaw = <Map<String, dynamic>>[...results[0], ...results[1]];
 
     allRaw.sort((a, b) {
@@ -1417,8 +1441,8 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
   }
 
   /// Only series are asked for, so there is nothing to group. With `GroupItems`
-  /// on, Jellyfin 10.11 answers one series in all as soon as the first library
-  /// of the user holds TV; see [fetchNewestInLibrary]. Emby (4.10.3) is the
+  /// on, Jellyfin 10.11 answers one series in all when the library that comes
+  /// first by name holds TV; see [fetchNewestInLibrary]. Emby (4.10.3) is the
   /// other way around: it does not look at the type asked for, and gives
   /// episodes instead of series unless they are grouped.
   @override
@@ -1590,6 +1614,9 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
         // "new since the series was last watched" (continueWatchingFreshness).
         'Fields': '$_browseFields,DateCreated',
         'EnableResumable': 'false',
+        // To someone who has not watched one episode yet, Jellyfin 10.10 gives
+        // the first episode of every series. 10.11 and Emby never do.
+        'DisableFirstEpisode': 'true',
         'EnableTotalRecordCount': 'false',
         ...jellyfinImageQueryParameters,
       }, retry: _continueWatchingRetry);

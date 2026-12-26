@@ -20,6 +20,96 @@ Roadmap A-01. Alleen testgereedschap; de app van gebruikers verandert niet.
 - Unified impact: geen, voor geen enkele bron.
 - Niet bewezen: dat het opwarmen een volgende stilstand voorkomt. Dat kan alleen op een Mac met simulator.
 
+## [2026-12-26] Een film uit je kijklijst die op Plex staat, blijft gevonden
+
+Roadmap A-12, vervolg op PR #870.
+
+- **Opgelost:** vond Pleya een titel uit je kijklijst op Plex op naam of nummer, dan was hij niet meteen te openen en
+  heette hij daarna tot zes uur "niet op je servers", met Aanvragen vooraan. De treffer onthoudt nu op welke server hij
+  staat. Wat al fout onthouden is, vervalt vanzelf binnen zes uur.
+- **Opgelost:** antwoordt een proxy of hotelnetwerk in plaats van de server op de vraag om de seizoenen van een serie of,
+  bij Jellyfin en Emby, om een map, dan toont Pleya de opgeslagen lijst. Is die er niet, dan staat er dat laden mislukte,
+  in plaats van een lege lijst. Een lege lijst van de server zelf blijft leeg.
+- Opgeruimd: `findByIdentity` en `pickMatch`, die niets meer gebruikte.
+- Unified impact: het eerste punt gold alleen voor Plex; Jellyfin, Emby en Pleya Server hebben nu dezelfde test. Het
+  tweede geldt voor Plex (seizoenen), Jellyfin en Emby. Lokale bronnen veranderen niet. Geen protocol- of
+  serverwijziging. Geen toestelbewijs.
+
+## [2026-12-26] Een inlogpagina van een netwerk zegt niets over wat er op je servers staat
+
+Roadmap A-12, vervolg op PR #866.
+
+- **Opgelost:** antwoordde een proxy of hotelnetwerk in plaats van de server op de vraag of een titel er staat, dan
+  onthield Pleya tot zes uur dat hij niet op je servers staat. Zo'n antwoord telt nu als niet nagekeken, net als een
+  server die niet bereikbaar is, en wordt niet onthouden. Dit geldt voor de kijklijst en voor de keuze van een bron.
+- Antwoordt Plex zonder titel op de vraag om een titel, dan blijven de opgeslagen gegevens staan. Een lege lijst van de
+  server wordt nog steeds opgeslagen.
+- Unified impact: Plex, Jellyfin en Emby. Pleya Server gaf bij het zoeken al een fout in plaats van een leeg antwoord.
+  Lokale bronnen kennen deze vraag niet. Geen protocol- of serverwijziging. Geen toestelbewijs.
+
+## [2026-12-26] Wisselen van profiel en een Pleya Server toevoegen: vier restpunten
+
+Roadmap A-02, het restje na stap 5.
+
+- **Home na een trage wissel:** duurde het verbinden langer dan vijftien seconden, dan bleven Home en Bibliotheken leeg
+  tot een server zich weer meldde. Nu laden ze zodra het verbinden klaar is.
+- **Downloads na een wissel:** de wachtrij begon te vroeg, sloeg alles over en bleef dan stil. Nu begint ze als de
+  servers van het nieuwe profiel er zijn. Tijdens de wissel loopt er nog steeds niets op een server van het vorige.
+- **Wachtende downloads per profiel:** na een wissel of herstart beginnen alleen downloads van het actieve profiel. De
+  rest blijft wachten en gaat verder als dat profiel weer actief is; een download van twee profielen loopt bij beide.
+- **Adres met een typefout:** een adres dat niet kan (letters in de poort, geen servernaam, poort te hoog) vraagt weer om
+  het adres, in plaats van "Er ging iets mis" of een inlogformulier.
+- **Eigenaar gemaakt, opslaan mislukt:** nog eens op de knop drukken logt in met dezelfde gegevens, in plaats van
+  "Conflict".
+- Twee regels die niemand bewaakte hebben nu een test. Geen nieuwe teksten.
+- Unified impact: geen op de catalogus. De wachtrij en Home gelden voor alle servers, de laatste twee alleen voor Pleya
+  Server.
+
+## [2026-12-26] Kopieën, Big P en kijkposities volgen de bibliotheken van het profiel
+
+Roadmap A-02 stap 3, PR #855, vervolg op #844.
+
+- **Gewijzigd gedrag:** verbergt een profiel een bibliotheek, dan telt dat nu ook bij de keuze tussen kopieën van een
+  titel, bij wat Big P opzoekt en bij de kijkposities die Big P van Jellyfin leest.
+- Wat al speelt loopt door en springt niet naar een andere server.
+- Kan een server het niet zeggen, dan noemt Big P het antwoord onvolledig en niet "niet gevonden".
+- Een profiel dat niets verbergt merkt hier niets van.
+- Unified impact: alle bronnen. Geen protocol- of serverwijziging. Geen simulator- of toestelbewijs.
+
+## [2026-12-26] Verder kijken op Jellyfin 10.10 zonder niet-begonnen series
+
+Roadmap A-26, PR #861.
+
+- Hersteld: wie op Jellyfin 10.10 nog geen aflevering bekeken had, kreeg van elke serie de eerste aflevering in Verder
+  kijken.
+- De wekelijkse proef controleert dit nu; eerst was het alleen een melding.
+- Unified impact: alleen Jellyfin 10.10. Op 10.11.11 en Emby 4.10.3.0 is de rij gelijk gebleven. Plex en Pleya Server
+  vragen dit anders. Geen protocol- of serverwijziging. Geen toestelbewijs.
+
+## [2026-12-26] De website levert haar lettertypen zelf
+
+Roadmap: E-04.
+
+- De website haalde Bricolage Grotesque, Hanken Grotesk en de iconen van de handleiding bij Google Fonts op. Ze staan nu
+  als woff2 in de site zelf, met de licentieteksten in `/fonts/OFL.txt` en `/fonts/Apache-2.0.txt`. Geen pagina vraagt
+  bij het laden nog iets aan een ander domein.
+- Hersteld: het hoofdstuk Tautulli in de handleiding toonde het woord "insights" in plaats van een icoon.
+- `bun run check` en `bun run build` falen nu als de handleiding een icoon gebruikt dat niet in het lettertype zit, of als
+  een lettertype niet past bij de vastgelegde versie en hash (`website/src/lib/assets/fonts/SOURCES.json`).
+- `NOTICE` en de veelgestelde vragen noemen de lettertypen en hun licenties.
+- Verder zien de pagina's er hetzelfde uit. Nog niet uitgerold. Unified impact: geen, alleen de website.
+
+## [2026-12-26] CI probeert images vaker op te halen
+
+Roadmap A-01.
+
+- `scripts/docker_pull.sh` haalt een image op met vijf pogingen en pauzes van 5, 15, 30 en 60 seconden. Lukt het niet,
+  dan zegt de fout dat de image ontbreekt en dat de controle niet gedraaid heeft. De controle zelf draait één keer.
+- In gebruik bij het protocolcontract (Protocol Contract en Pleya Server), de Go-databasejob en de wekelijkse proef
+  tegen Jellyfin en Emby. Aanleiding: Docker Hub leverde de Python-image op 26 december twee keer niet.
+- `scripts/tests/test_docker_pull.sh` toetst dit met een nagebootste Docker en draait in Protocol Contract.
+- Unified impact: geen, de app verandert niet.
+
 ## [2026-12-26] Wekelijkse proef tegen echte Jellyfin en Emby
 
 Roadmap A-26, PR #854.
@@ -28,6 +118,19 @@ Roadmap A-26, PR #854.
   met verzonnen media. Hij houdt geen PR tegen; rood opent een issue.
 - Lokaal zijn alle drie groen. De eerste run op GitHub moet nog komen.
 - Unified impact: geen, de app verandert niet.
+
+## [2026-12-26] Een open titelpagina volgt de keuze van bibliotheken
+
+Roadmap A-02 (vervolg op stap 3).
+
+- Hersteld: verberg of toon je een bibliotheek terwijl een titelpagina open staat, dan verversen de rijen met verwante
+  titels en, op tv, die per acteur meteen. Eerst bleven de oude titels staan tot je de pagina opnieuw opende.
+- De rijen wisselen in één keer, dus de selectie op tv blijft op dezelfde kaart. Is die kaart weg, dan gaat ze naar de
+  kaart ernaast; is de hele rij weg, dan naar de knoppen bovenaan. Een scherm dat over de pagina heen staat houdt de
+  selectie.
+- Verandert er op de server van de titel niets, dan wordt er niets opnieuw gevraagd. Komt er geen antwoord, dan blijft
+  alleen staan wat zeker mag.
+- Unified impact: geldt voor elke bron met deze rijen. Geen protocol- of serverwijziging. Geen toestelbewijs.
 
 ## [2026-12-26] Personen en verwante titels van Pleya Server
 
@@ -53,6 +156,19 @@ Roadmap A-12, vervolg op PR #834 (DEC-233, melding als de server niet antwoordt)
 - Een titel zonder kijkplek start nog steeds meteen vanaf het begin.
 - Unified impact: Plex, Jellyfin, Emby en Pleya Server, elk met een eigen test. Lokale bronnen vragen geen server. Geen
   protocol- of serverwijziging. Geen toestelbewijs.
+
+## [2026-12-26] Een inlogpagina van een netwerk wist geen opgeslagen titel
+
+Roadmap A-12, vervolg op PR #860.
+
+- **Opgelost:** antwoordde een proxy of hotelnetwerk met eigen JSON in plaats van de server, dan kwam dat over de
+  opgeslagen gegevens van een titel heen. Een gedownloade film verdween daardoor na een herstart zonder net uit
+  Downloads; het bestand zelf bleef staan. Alleen een antwoord van de server zelf wordt nog opgeslagen.
+- Het gold ook voor extra's, hoofdstukken, seizoenen, afleveringen en mappen. Een lange lijst die halverwege zo'n
+  antwoord krijgt, vervangt de hele lijst niet meer.
+- Een lege lijst van de server zelf wordt nog steeds opgeslagen.
+- Unified impact: Plex, Jellyfin en Emby. Pleya Server deed het al goed en heeft nu een test. Lokale bronnen vragen geen
+  server. Geen protocol- of serverwijziging. Geen toestelbewijs.
 
 ## [2026-12-26] Handleiding en site kloppen weer met de uitgeleverde app
 
