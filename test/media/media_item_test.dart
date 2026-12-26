@@ -470,6 +470,23 @@ void main() {
   });
 
   group('MediaItem JSON', () {
+    test('the derived Nieuwste aflevering merge key is never stored, the reported date is', () {
+      for (final item in <MediaItem>[
+        const PlexMediaItem(id: 'p', kind: MediaKind.show, title: 'S', lastContentAddedAt: 900, lastContentSortKey: 5),
+        const JellyfinMediaItem(
+          id: 'j',
+          kind: MediaKind.show,
+          title: 'S',
+          lastContentAddedAt: 900,
+          lastContentSortKey: 5,
+        ),
+      ]) {
+        final json = item.toJson();
+        expect(json, isNot(contains('lastContentSortKey')), reason: item.backend.name);
+        expect(json['lastContentAddedAt'], 900, reason: item.backend.name);
+      }
+    });
+
     test('round-trips Plex-only fields', () {
       const original = PlexMediaItem(
         id: 'p1',

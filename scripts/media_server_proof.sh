@@ -65,5 +65,5 @@ python3 "$ROOT/scripts/media_server_proof_setup.py" "$BACKEND" "$URL"
 
 cd "$ROOT"
 PLEYA_EMBY_URL="$URL" PLEYA_EMBY_USER=proef PLEYA_EMBY_PASSWORD=proef \
-  PLEYA_LIVE_EXPECT="$BACKEND" PLEYA_LIVE_SEEDED=1 \
+  PLEYA_LIVE_EXPECT="$BACKEND" PLEYA_LIVE_SEEDED=1 PLEYA_LIVE_MEDIA="$WORK/media" \
   flutter test --no-pub --reporter expanded test/live/emby_live_test.dart

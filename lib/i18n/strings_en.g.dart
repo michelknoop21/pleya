@@ -8457,6 +8457,9 @@ class TranslationsUnifiedCatalogSortEn {
 	/// en: 'Oldest added'
 	String get oldestAdded => 'Oldest added';
 
+	/// en: 'Latest episode'
+	String get latestEpisode => 'Latest episode';
+
 	/// en: 'Newest release'
 	String get newestRelease => 'Newest release';
 
@@ -10266,6 +10269,9 @@ class TranslationsUnifiedCatalogSortFieldsEn {
 
 	/// en: 'Added'
 	String get addedAt => 'Added';
+
+	/// en: 'Latest episode'
+	String get lastContentAdded => 'Latest episode';
 
 	/// en: 'Watched'
 	String get recentlyWatched => 'Watched';
@@ -13206,6 +13212,7 @@ extension on Translations {
 			'unifiedCatalog.sort.titleDesc' => 'Title Z–A',
 			'unifiedCatalog.sort.recentlyAdded' => 'Recently added',
 			'unifiedCatalog.sort.oldestAdded' => 'Oldest added',
+			'unifiedCatalog.sort.latestEpisode' => 'Latest episode',
 			'unifiedCatalog.sort.newestRelease' => 'Newest release',
 			'unifiedCatalog.sort.oldestRelease' => 'Oldest release',
 			'unifiedCatalog.sort.yearNewest' => 'Newest year',
@@ -13222,6 +13229,7 @@ extension on Translations {
 			'unifiedCatalog.sort.fields.progress' => 'Progress',
 			'unifiedCatalog.sort.fields.plays' => 'Plays',
 			'unifiedCatalog.sort.fields.addedAt' => 'Added',
+			'unifiedCatalog.sort.fields.lastContentAdded' => 'Latest episode',
 			'unifiedCatalog.sort.fields.recentlyWatched' => 'Watched',
 			'unifiedCatalog.sort.fields.resolution' => 'Resolution',
 			'unifiedCatalog.sort.pageTitle' => 'Sort by',
@@ -13618,10 +13626,10 @@ extension on Translations {
 			'assistant.memory.screen.sources.settingsManual' => 'Added by you',
 			'assistant.memory.screen.sheet.title' => 'Memory',
 			'assistant.memory.screen.sheet.addTitle' => 'Add memory',
-			'assistant.memory.screen.sheet.text' => 'Text',
-			'assistant.memory.screen.sheet.hint' => 'For example: I do not like horror',
 			_ => null,
 		} ?? switch (path) {
+			'assistant.memory.screen.sheet.text' => 'Text',
+			'assistant.memory.screen.sheet.hint' => 'For example: I do not like horror',
 			'assistant.memory.screen.sheet.category' => 'Category',
 			'assistant.memory.screen.sheet.source' => 'Origin',
 			'assistant.memory.screen.sheet.created' => 'Added on',
@@ -14132,10 +14140,10 @@ extension on Translations {
 			'settingsStudio.contentAndWindow' => 'Content and window',
 			'settingsStudio.quality' => 'Quality',
 			'settingsStudio.maintenance' => 'Maintenance',
-			'settingsStudio.densityValue' => ({required Object value}) => '${value} of 5',
-			'settingsStudio.existingSources' => 'Existing sources',
 			_ => null,
 		} ?? switch (path) {
+			'settingsStudio.densityValue' => ({required Object value}) => '${value} of 5',
+			'settingsStudio.existingSources' => 'Existing sources',
 			'settingsStudio.preferredAudio' => 'Preferred audio language',
 			'settingsStudio.preferredSubtitles' => 'Preferred subtitle language',
 			'settingsStudio.subtitleWhen' => 'Subtitles always / foreign language / never',

@@ -28,6 +28,7 @@ const List<UnifiedCatalogSortField> librarySortMenu = [
   UnifiedCatalogSortField.progress,
   UnifiedCatalogSortField.plays,
   UnifiedCatalogSortField.addedAt,
+  UnifiedCatalogSortField.lastContentAdded,
   UnifiedCatalogSortField.recentlyWatched,
   UnifiedCatalogSortField.resolution,
 ];
@@ -44,6 +45,7 @@ String librarySortFieldLabel(UnifiedCatalogSortField field) => switch (field) {
   UnifiedCatalogSortField.progress => t.unifiedCatalog.sort.fields.progress,
   UnifiedCatalogSortField.plays => t.unifiedCatalog.sort.fields.plays,
   UnifiedCatalogSortField.addedAt => t.unifiedCatalog.sort.fields.addedAt,
+  UnifiedCatalogSortField.lastContentAdded => t.unifiedCatalog.sort.fields.lastContentAdded,
   UnifiedCatalogSortField.recentlyWatched => t.unifiedCatalog.sort.fields.recentlyWatched,
   UnifiedCatalogSortField.resolution => t.unifiedCatalog.sort.fields.resolution,
 };
@@ -72,6 +74,7 @@ UnifiedCatalogSortField? _sortFieldForKey(String key, MediaBackend backend) => s
   'viewOffset' => UnifiedCatalogSortField.progress,
   'viewCount' || 'playCount' => UnifiedCatalogSortField.plays,
   'addedAt' || 'dateCreated' => UnifiedCatalogSortField.addedAt,
+  'episode.addedAt' => UnifiedCatalogSortField.lastContentAdded,
   'lastViewedAt' || 'datePlayed' => UnifiedCatalogSortField.recentlyWatched,
   'mediaHeight' => UnifiedCatalogSortField.resolution,
   _ => null,

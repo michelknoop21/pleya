@@ -153,6 +153,11 @@ class UnifiedCatalogService {
   List<UnifiedMediaGroup> _groups = [];
   int _generation = 0;
 
+  /// [LibraryQuery.catalogRun]: unique over every catalog in the app, new on
+  /// every reset.
+  static int _runs = 0;
+  int _run = ++_runs;
+
   /// The [loadMore] round of this generation that has not finished. A reset
   /// lets go of it: that round stops at its own generation check.
   Future<UnifiedCatalogSnapshot>? _runningRound;
@@ -284,6 +289,7 @@ class UnifiedCatalogService {
 
   void _reset({required UnifiedCatalogQuery query, required List<CatalogLibrary> libraries}) {
     _generation++;
+    _run = ++_runs;
     for (final cursor in _cursors) {
       cursor.inFlight?.abort();
     }
@@ -508,7 +514,7 @@ class UnifiedCatalogService {
     cursor.inFlight = abort;
     try {
       final client = _clientFor(cursor.library.serverId);
-      final libraryQuery = _query.toLibraryQuery(offset: cursor.offset, limit: pageSize);
+      final libraryQuery = _query.toLibraryQuery(offset: cursor.offset, limit: pageSize).copyWith(catalogRun: _run);
       final localPage = cachedPage?.call(cursor.library, libraryQuery);
       if (client == null && localPage == null) {
         cursor.lastError = StateError('No client for ${cursor.library.serverId}');
@@ -526,7 +532,7 @@ class UnifiedCatalogService {
               .timeout(
                 MediaServerTimeouts.unifiedCatalogLibraryPage,
                 onTimeout: () {
-                  abort.abort();
+                  abort.abort(timedOut: true);
                   throw TimeoutException(
                     'Unified catalog page fetch timed out',
                     MediaServerTimeouts.unifiedCatalogLibraryPage,
@@ -565,7 +571,9 @@ class UnifiedCatalogService {
 
       final sortField = _query.sortField;
       cursor.accept(
-        page.items,
+        sortField == UnifiedCatalogSortField.lastContentAdded
+            ? _keepLastContentAddedMonotonic(cursor, page.items)
+            : page.items,
         hasSortValue: unifiedCatalogKeyProvesNoValue(sortField, _query.kind, cursor.library.backend)
             ? (item) => unifiedCatalogHasSortValue(item, sortField)
             : null,
@@ -592,6 +600,57 @@ class UnifiedCatalogService {
       }
     }
   }
+
+  /// [items] with a Nieuwste aflevering date that never runs against the
+  /// library's own order: newest first no date is above the one before it,
+  /// oldest first none is below it. A title whose date would is given the
+  /// date of the title before it, the latest date consistent with where its
+  /// own server put it, as a merge key only: the date a card shows stays the
+  /// server's. See [UnifiedSourceCursor.monotonicKey].
+  ///
+  /// A show without any date (not one episode of its library could be read
+  /// in time) says nothing about its last episode, only where its server put
+  /// it: it takes the key of the title before it, or at the head of the
+  /// library the last place in the sort, so a library whose dates have not
+  /// arrived waits below every dated title instead of jumping above them. It
+  /// never moves the floor for the titles after it. Anything but a show (a
+  /// collection in the row) never moves the floor either: it takes the key
+  /// of the title before it, and at the head of the library the key of the
+  /// first dated show after it on the page, so it does not hold those shows
+  /// back against another server. Only a page without any dated show gives
+  /// it the last place.
+  List<MediaItem> _keepLastContentAddedMonotonic(UnifiedSourceCursor cursor, List<MediaItem> items) {
+    final descending = _query.sortDirection == LibrarySortDirection.descending;
+    final sink = descending ? 0 : _latestPossibleKey;
+    bool dated(MediaItem item) =>
+        item.kind == MediaKind.show && (item.lastContentAddedAt != null || item.lastContentSortKey != null);
+    final result = <MediaItem>[];
+    for (final (index, item) in items.indexed) {
+      final previous = cursor.monotonicKey;
+      if (item.kind != MediaKind.show) {
+        final next = previous == null ? items.skip(index + 1).where(dated).firstOrNull : null;
+        result.add(item.copyWith(lastContentSortKey: previous ?? (next == null ? sink : lastContentMergeKey(next))));
+        continue;
+      }
+      if (!dated(item)) {
+        result.add(item.copyWith(lastContentSortKey: previous ?? sink));
+        continue;
+      }
+      final own = lastContentMergeKey(item)!;
+      final overtakes = previous != null && (descending ? own > previous : own < previous);
+      if (overtakes) {
+        result.add(item.copyWith(lastContentSortKey: previous));
+      } else {
+        cursor.monotonicKey = own;
+        result.add(item);
+      }
+    }
+    return result;
+  }
+
+  /// 9999-12-31: oldest first, a show without a date at the head of its
+  /// library merges after every dated one.
+  static const int _latestPossibleKey = 253402300799;
 
   /// hoofdstuk 12.2's k-way merge step: pop the buffered head that compares
   /// smallest under the query's sort, across every cursor. Ties (same sort

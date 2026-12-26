@@ -36,6 +36,7 @@ LibrarySortDirection tvCatalogDefaultDirection(UnifiedCatalogSortField field) =>
   UnifiedCatalogSortField.progress ||
   UnifiedCatalogSortField.plays ||
   UnifiedCatalogSortField.addedAt ||
+  UnifiedCatalogSortField.lastContentAdded ||
   UnifiedCatalogSortField.recentlyWatched ||
   UnifiedCatalogSortField.resolution => LibrarySortDirection.descending,
 };

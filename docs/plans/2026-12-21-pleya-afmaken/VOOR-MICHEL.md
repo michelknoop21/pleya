@@ -65,8 +65,9 @@ Android-versie open voor iedereen. Je Android-proef (E1 en F1) kan al eerder. De
 - **Build.** In TestFlight staat nog build 473. Alles wat daarna is gemerged zit er nog niet in; dat komt met P6.
 - **Windows.** De Windows-app bouwt weer (#879). Er komt geen Windows-uitgave tot de volledige bouw met
   installer een keer is geslaagd. Je hoeft niets te doen; wel is er een vraag over een vaste controle (V40).
-- **Series bij een nieuwe aflevering (#715).** Je zei ja op V32. Wij nemen de PR over. Op GitHub staat nog de
-  versie van 8 december; de bijgewerkte versie en de nieuwe controle volgen nog.
+- **Series bij een nieuwe aflevering (#715).** Je zei ja op V32. De PR is overgenomen en bijgewerkt. Een serie
+  met een nieuwe aflevering staat vooraan, ook bij Pleya Server. Op jouw eigen Plex kunnen wij dit niet proberen;
+  dat is stap A16 van de [toestelronde](TOESTELRONDE.md).
 - **Pleya Web als app.** Op je verzoek is Pleya Web als installeerbare app in aanbouw (#878). De eerste versie
   is bewust klein. Wat er nog bij kan staat in V37.
 - **Een tijdelijke branch mag je verwijderen:** `claude/meting-simulator-start`. Die was alleen voor metingen.
@@ -137,7 +138,7 @@ Alles wat je zelf moet zien of proberen staat in één document, met stappen per
 **[Toestelronde](TOESTELRONDE.md)**. Je doet hem één keer, zodra een sessie zegt dat de build klaarstaat;
 ruim vierenhalf uur plus het klaarzetten, te verdelen over een paar dagen. Drie stukken staan los:
 
-- **Nu al, 5 minuten:** [stap A1](TOESTELRONDE.md#a-apple-tv-102-min), Menu in de speler op je Apple TV.
+- **Nu al, 5 minuten:** [stap A1](TOESTELRONDE.md#a-apple-tv-106-min), Menu in de speler op je Apple TV.
 - **Na P2:** [Android TV](TOESTELRONDE.md#e-android-tv-28-min) en
   [Android-telefoon](TOESTELRONDE.md#f-android-telefoon-17-min). E1 en F1 zijn nodig voordat de nieuwe versie op
   de downloadpagina komt.

@@ -19,6 +19,8 @@ import '../media/media_backend.dart';
 import '../media/media_hub.dart';
 import '../media/media_item.dart';
 import '../media/media_kind.dart';
+import '../media/recent_show_additions.dart';
+import 'data_aggregation_service.dart' show filterHiddenLibraryItems;
 import '../media/media_library.dart';
 import '../media/media_playlist.dart';
 import '../media/ids.dart';
@@ -27,6 +29,7 @@ import '../media/playback_report_metadata.dart';
 import '../media/server_capabilities.dart';
 import 'device_capabilities_service.dart';
 import 'plex_client/plex_client_profile.dart';
+import 'episode_date_scan.dart';
 import '../utils/external_ids.dart';
 import 'bif_thumbnail_service.dart';
 import 'download_artwork_helpers.dart';
@@ -1474,11 +1477,12 @@ class PlexClient
   static const Set<String> _searchResultTypes = {'movie', 'show', 'episode', 'collection'};
 
   /// Get recently added media (filtered to video content only)
-  Future<List<PlexMetadataDto>> _getRecentlyAdded({int limit = 50}) async {
+  Future<List<PlexMetadataDto>> _getRecentlyAdded({int limit = 50, bool strict = false}) async {
     final response = await _getWithFailover(
       '/library/recentlyAdded',
       queryParameters: {'X-Plex-Container-Size': limit, 'includeGuids': 1},
     );
+    if (strict) _requireMediaContainer(response, 'the recently added list');
     final allItems = _extractMetadataList(response);
 
     // Filter out music content (artists, albums, tracks)
@@ -3840,6 +3844,7 @@ class PlexClient
     // Browse tab always asked for collections; preserve as Plex's default
     // server behaviour can vary across versions.
     filters['includeCollections'] = '1';
+    final fetch = Stopwatch()..start();
     final result = await fetchLibraryPage(
       libraryId,
       start: query.offset,
@@ -3847,8 +3852,38 @@ class PlexClient
       filters: filters,
       abort: abort,
     );
-    return LibraryPage<MediaItem>(items: result.items, totalCount: result.totalSize, offset: query.offset);
+    // `episode.addedAt` is Nieuwste aflevering (`UnifiedCatalogSortField.lastContentAdded`).
+    // Only the unified merge needs the date; the library tab keeps Plex's own
+    // order, and the shared section has no episode stream of its own.
+    final items = query.dateLastContent && query.sort?.field == 'episode.addedAt' && libraryId != 'shared'
+        ? await _episodeDateScans.date(
+            libraryId,
+            result.items,
+            offset: query.offset,
+            abort: abort,
+            elapsed: fetch.elapsed,
+            run: query.catalogRun,
+          )
+        : result.items;
+    return LibraryPage<MediaItem>(items: items, totalCount: result.totalSize, offset: query.offset);
   }
+
+  /// The episode stream of a library, for dating its shows
+  /// (`episode_date_scan.dart`). A lighter read than a
+  /// library page: no provider numbers.
+  late final EpisodeDateScans _episodeDateScans = EpisodeDateScans(
+    (libraryId) => (start, size, abort) async {
+      final result = await _fetchPaginatedList(
+        '/library/sections/$libraryId/all',
+        start: start,
+        size: size,
+        abort: abort,
+        librarySectionID: _librarySectionIdFromString(libraryId),
+        queryParameters: {'type': '${PlexMetadataType.episode}', 'sort': 'addedAt:desc'},
+      );
+      return (items: result.items.map(PlexMappers.mediaItem).toList(), total: result.totalSize);
+    },
+  );
 
   @override
   Future<List<LibraryFirstCharacter>> fetchFirstCharacters(String libraryId, {Map<String, String>? filters}) async {
@@ -3992,22 +4027,110 @@ class PlexClient
     return items.map((m) => PlexMappers.mediaItem(m)).toList();
   }
 
-  /// `/library/all?type=2` returns shows themselves, so a new episode of an
-  /// old series does not resurface it — unlike `/library/recentlyAdded`,
-  /// which is episode-level.
+  /// Series ranked on their newest addition: a new show, season or episode.
+  ///
+  /// Plex has no series-level query for that, so this folds the server's own
+  /// `/library/recentlyAdded` list (episodes, seasons, movies and shows mixed)
+  /// onto the series each entry belongs to. A run of films or one long series
+  /// can fill that list, so the newest series themselves are always asked for
+  /// as well and follow after it. See `media/recent_show_additions.dart`.
+  ///
+  /// Can give more than [limit]: two copies of a series are two of these, and
+  /// the caller cuts its row only after leaving out the second.
   @override
-  Future<List<MediaItem>> fetchRecentlyAddedShows({int limit = 50}) async {
+  Future<List<MediaItem>> fetchRecentlyAddedShows({int limit = 50, Set<String>? hiddenLibraryKeys}) async {
+    Object? failure;
+    Future<List<MediaItem>> visible(Future<List<PlexMetadataDto>> titles, String what) async {
+      try {
+        return filterHiddenLibraryItems((await titles).map(PlexMappers.mediaItem).toList(), hiddenLibraryKeys);
+      } catch (e, st) {
+        appLogger.w('PlexClient: $what of ${serverId.value} failed', error: e, stackTrace: st);
+        failure = e;
+        return const [];
+      }
+    }
+
+    final (additions, newestSeries) = await (
+      visible(_getRecentlyAdded(limit: _recentAdditionsWindow, strict: true), 'recently added list'),
+      visible(_getNewestSeries(), 'newest series'),
+    ).wait;
+    final series = await seriesByLatestAddition(
+      additions,
+      newestSeries: newestSeries,
+      fetchSeries: _fetchSeriesCards,
+      serverLabel: 'Plex ${serverId.value}',
+      limit: limit,
+    );
+    // Half an answer that comes to nothing is not an empty server.
+    if (series.isEmpty && failure != null) throw failure!;
+    return series;
+  }
+
+  /// The series that were themselves added last. A new episode does not move them.
+  Future<List<PlexMetadataDto>> _getNewestSeries() async {
+    final response = await _getWithFailover(
+      '/library/all',
+      queryParameters: {'type': '2', 'sort': 'addedAt:desc', 'X-Plex-Container-Size': 50, 'includeGuids': 1},
+    );
+    _requireMediaContainer(response, 'the newest series');
+    return _extractMetadataList(response);
+  }
+
+  /// Series cards for [ids] in one `/library/metadata/{k1,k2,...}` read.
+  ///
+  /// A card needs title, artwork, guids and library, not the file check,
+  /// streams, reviews, chapters and markers [fetchItem] asks for a detail
+  /// screen. What a server or proxy leaves out of its answer, or all of it when
+  /// it refuses the joined keys themselves (400, 404, 413, 414: a malformed
+  /// list, an unknown key in it, a URL length limit), is asked per series
+  /// instead, just as light. Any other failure (offline, a timeout, an abort,
+  /// 401/403/408/429, a 5xx) is passed on: one key at a time would get the same
+  /// answer sixteen times.
+  Future<List<MediaItem>> _fetchSeriesCards(List<String> ids) async {
+    var found = const <MediaItem>[];
     try {
-      final response = await _getWithFailover(
-        '/library/all',
-        queryParameters: {'type': '2', 'sort': 'addedAt:desc', 'X-Plex-Container-Size': limit, 'includeGuids': 1},
-      );
-      return [for (final dto in _extractMetadataList(response)) PlexMappers.mediaItem(dto)];
-    } catch (e, st) {
-      appLogger.w('PlexClient: recently added shows fetch failed (treating as empty)', error: e, stackTrace: st);
-      return const [];
+      found = await _readSeriesCards(ids.join(','));
+    } on MediaServerHttpException catch (e, st) {
+      if (ids.length < 2 || !_refusedForTheKeys.contains(e.statusCode)) rethrow;
+      appLogger.w('PlexClient: batched series read from ${serverId.value} refused', error: e, stackTrace: st);
+    } on StateError catch (e, st) {
+      if (ids.length < 2) rethrow;
+      appLogger.w('PlexClient: batched series read from ${serverId.value} gave no list', error: e, stackTrace: st);
+    }
+    final answered = {for (final series in found) series.id};
+    final missing = [
+      for (final id in ids)
+        if (!answered.contains(id)) id,
+    ];
+    if (missing.isEmpty || ids.length < 2) return found;
+    appLogger.i('PlexClient: reading ${missing.length} series from ${serverId.value} one by one');
+    try {
+      return [
+        ...found,
+        ...await loadSeriesOneByOne(
+          missing,
+          fetchOne: (id) async => (await _readSeriesCards(id)).firstOrNull,
+          serverLabel: 'Plex ${serverId.value}',
+        ),
+      ];
+    } catch (_) {
+      if (found.isEmpty) rethrow;
+      return found;
     }
   }
+
+  static const Set<int> _refusedForTheKeys = {400, 404, 413, 414};
+
+  Future<List<MediaItem>> _readSeriesCards(String keys) async {
+    final response = await _getWithFailover('/library/metadata/$keys', queryParameters: {'includeGuids': 1});
+    _requireMediaContainer(response, 'series cards');
+    return _extractMetadataList(response).map(PlexMappers.mediaItem).toList();
+  }
+
+  /// How many recently-added entries are folded onto their series. Enough for
+  /// a dozen series when a season drop fills the top of the list with one
+  /// show's episodes.
+  static const int _recentAdditionsWindow = 100;
 
   @override
   Future<List<MediaItem>> fetchContinueWatching({int? count = 20}) async {

@@ -628,7 +628,19 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
     final effective = (query.kind == null && libraryKind != null && libraryKind != MediaKind.unknown)
         ? query.copyWith(kind: libraryKind)
         : query;
-    final page = await fetchLibraryContent(libraryId, effective, abort: abort, requireTotalCount: requireTotalCount);
+    final fetch = Stopwatch()..start();
+    var page = await fetchLibraryContent(libraryId, effective, abort: abort, requireTotalCount: requireTotalCount);
+    if (connection.isEmby && query.dateLastContent && query.sort?.field == 'episode.addedAt') {
+      final dated = await _embyEpisodeDates.date(
+        libraryId,
+        page.items,
+        offset: query.offset,
+        abort: abort,
+        elapsed: fetch.elapsed,
+        run: query.catalogRun,
+      );
+      page = LibraryPage<MediaItem>(items: dated, totalCount: page.totalCount, offset: page.offset);
+    }
     if (requireTotalCount &&
         page.items.any((item) {
           final raw = item.raw;
@@ -651,6 +663,35 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
     }
     return page;
   }
+
+  /// Emby (4.10.3) orders series on `DateLastContentAdded` but sends no date
+  /// with them, whatever `Fields` asks. Their episodes have it.
+  late final EpisodeDateScans _embyEpisodeDates = EpisodeDateScans(_embyEpisodesNewestFirst);
+
+  /// The episodes of one library, or of all of them, for dating their series.
+  EpisodePageReader _embyEpisodesNewestFirst([String? libraryId]) => (start, size, abort) async {
+    final response = await _http.get(
+      '/Users/${_segment(connection.userId)}/Items',
+      queryParameters: {
+        'ParentId': ?libraryId,
+        'IncludeItemTypes': 'Episode',
+        'Recursive': 'true',
+        'SortBy': 'DateCreated',
+        'SortOrder': 'Descending',
+        'StartIndex': '$start',
+        'Limit': '$size',
+        'Fields': 'DateCreated',
+        'EnableImages': 'false',
+        'EnableUserData': 'false',
+      },
+      abort: abort,
+    );
+    throwIfHttpError(response);
+    final data = response.data;
+    if (!_isItemsAnswer(data)) throw const _NoListAnswer();
+    final total = data is Map ? data['TotalRecordCount'] : null;
+    return (items: _mapItems(_itemsArray(data)), total: total is int && total > 0 ? total : null);
+  };
 
   /// Synthesised 27-letter alphabet — Jellyfin has no equivalent of Plex's
   /// `/firstCharacter` endpoint, so the UI treats the bar as a name-prefix
@@ -1478,55 +1519,86 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
     return _mapItems(_itemsArray(data));
   }
 
-  /// Only series are asked for, so there is nothing to group. With `GroupItems`
-  /// on, Jellyfin 10.11 answers one series in all when the library that comes
-  /// first by name holds TV; see [fetchNewestInLibrary]. Emby (4.10.3) is the
-  /// other way around: it does not look at the type asked for, and gives
-  /// episodes instead of series unless they are grouped.
+  /// One request with nothing to load per series, so [hiddenLibraryKeys] is
+  /// left to the caller's filter. Only the size changes: with hidden libraries
+  /// it asks for at least fifty, so hidden series do not leave the row short.
   @override
-  Future<List<MediaItem>> fetchRecentlyAddedShows({int limit = 50}) async {
+  Future<List<MediaItem>> fetchRecentlyAddedShows({int limit = 50, Set<String>? hiddenLibraryKeys}) =>
+      _seriesByLastContent(limit: (hiddenLibraryKeys?.isNotEmpty ?? false) && limit < 50 ? 50 : limit);
+
+  /// The most time the row waits for dates, as `EpisodeDateScans.budget`.
+  static const _embyRowDatesBudget = Duration(seconds: 6);
+
+  /// Series ordered on `DateLastContentAdded`: the series that most recently
+  /// got a new season or episode first, one item per series. The mapper puts
+  /// `DateLastMediaAdded` on `lastContentAddedAt`, which the cross-server row
+  /// sorts on. Emby's `/Items` takes no user parameter, so Emby gets
+  /// `/Users/{id}/Items`, as `listPlayedItemsOf` does, and it sends no date
+  /// with a series: that is read from its newest episodes.
+  ///
+  /// Not `/Items/Latest`: that leaves out a series the user has watched, and
+  /// Jellyfin 10.11 calls a series watched after one episode.
+  ///
+  /// Throws when the server gave no list.
+  Future<List<MediaItem>> _seriesByLastContent({required int limit, String? libraryId}) async {
+    final response = await _http.get(
+      connection.isEmby ? '/Users/${_segment(connection.userId)}/Items' : '/Items',
+      queryParameters: {
+        if (!connection.isEmby) 'userId': connection.userId,
+        'ParentId': ?libraryId,
+        'IncludeItemTypes': 'Series',
+        'Recursive': 'true',
+        'SortBy': 'DateLastContentAdded',
+        'SortOrder': 'Descending',
+        'Limit': limit.toString(),
+        'Fields': '$_browseFields,DateLastMediaAdded',
+        ...jellyfinImageQueryParameters,
+      },
+    );
+    throwIfHttpError(response);
+    if (!_isItemsAnswer(response.data)) throw const _NoListAnswer();
+    final series = _mapItems(_itemsArray(response.data));
+    if (!connection.isEmby || series.isEmpty) return series;
+    // The dates only order the row: without them, or without them in time, the
+    // series stand on what is known.
+    final scan = EpisodeDateScan(_embyEpisodesNewestFirst(libraryId), cap: 900);
+    final abort = AbortController();
     try {
-      final response = await _http.get(
-        '/Users/${_segment(connection.userId)}/Items/Latest',
-        queryParameters: {
-          'Limit': limit.toString(),
-          'Fields': _browseFields,
-          'IncludeItemTypes': 'Series',
-          'GroupItems': connection.isEmby ? 'true' : 'false',
-          ...jellyfinImageQueryParameters,
-        },
-      );
-      throwIfHttpError(response);
-      final data = response.data;
-      return _mapItems(data is List ? data.whereType<Map<String, dynamic>>() : _itemsArray(data));
+      await scan.dateShows([for (final item in series) item.id], abort: abort).timeout(_embyRowDatesBudget);
     } catch (e, st) {
-      appLogger.w('Jellyfin: recently added shows fetch failed (treating as empty)', error: e, stackTrace: st);
-      return const [];
+      scan.cancel();
+      abort.abort(timedOut: e is TimeoutException);
+      appLogger.w('Emby $serverId: no episode dates for the series row', error: e, stackTrace: st);
     }
+    return [
+      for (final item in series)
+        if (scan.latestOf(item.id) case final at?)
+          item.copyWith(lastContentAddedAt: at)
+        else
+          item.copyWith(lastContentSortKey: scan.bound),
+    ];
   }
 
-  /// `GroupItems` is off here. With it on, a request for one TV library takes
-  /// Jellyfin's path that groups episodes by series, and since 10.11 that path
-  /// answers next to nothing when only series are asked for. A series or film
-  /// is never grouped further, so the list is otherwise the same.
-  ///
-  /// Series on Emby (4.10.3) are the exception: it only gives them grouped, and
-  /// then puts the films of a mixed library between them, which are left out
-  /// here. Films it only gives by themselves when nothing is grouped.
+  /// Films by `/Items/Latest`, with `GroupItems` off: Emby (4.10.3) only gives
+  /// films by themselves when nothing is grouped. Series by
+  /// [_seriesByLastContent], as the row over all libraries.
   Future<List<MediaItem>> fetchNewestInLibrary(String libraryId, {required MediaKind kind, required int limit}) async {
-    final shows = kind == MediaKind.show;
+    if (kind == MediaKind.show) {
+      return _inLibrary(await _seriesByLastContent(limit: limit, libraryId: libraryId), libraryId);
+    }
     final response = await _http.get(
       '/Users/${_segment(connection.userId)}/Items/Latest',
       queryParameters: {
         'ParentId': libraryId,
         'Limit': limit.toString(),
-        'Fields': shows ? _browseFields : _poolFields,
-        'IncludeItemTypes': shows ? 'Series' : 'Movie',
-        'GroupItems': connection.isEmby && shows ? 'true' : 'false',
+        'Fields': _poolFields,
+        'IncludeItemTypes': 'Movie',
+        'GroupItems': 'false',
         ...jellyfinImageQueryParameters,
       },
     );
     throwIfHttpError(response);
+    if (!_isItemsAnswer(response.data)) throw const _NoListAnswer();
     final items = _mapItems(_itemsArray(response.data)).where((item) => item.kind == kind).toList();
     return _inLibrary(items, libraryId);
   }

@@ -2338,6 +2338,7 @@
       "titleDesc": "Title Z–A",
       "recentlyAdded": "Recently added",
       "oldestAdded": "Oldest added",
+      "latestEpisode": "Latest episode",
       "newestRelease": "Newest release",
       "oldestRelease": "Oldest release",
       "yearNewest": "Newest year",
@@ -2355,6 +2356,7 @@
         "progress": "Progress",
         "plays": "Plays",
         "addedAt": "Added",
+        "lastContentAdded": "Latest episode",
         "recentlyWatched": "Watched",
         "resolution": "Resolution"
       },
