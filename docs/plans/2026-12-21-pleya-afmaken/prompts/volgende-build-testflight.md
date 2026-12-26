@@ -1,7 +1,8 @@
 # De volgende TestFlight-build, zonder jou
 
-**Je kunt deze prompt nu plakken.** De sessie maakt één build voor iPhone, iPad, Apple TV en Mac, met alles
-wat sinds build 473 is gemerged, en zet hem in TestFlight. Je hoeft er niet bij te blijven.
+**Plak deze prompt zodra PR #855 op `main` staat.** Eerder stopt de sessie vanzelf. Ze maakt één build voor iPhone,
+iPad, Apple TV en Mac, met alles wat sinds build 473 is gemerged, en zet hem in TestFlight. Je hoeft er niet bij te
+blijven.
 
 Roadmap: regie, P6 in [VOOR-MICHEL](../VOOR-MICHEL.md#1-plakken-op-de-mac). Zet je Mac aan en ontgrendeld,
 laat hem aan de stroom, en plak alles onder de lijn in een nieuwe Claude Code-sessie in je Pleya-map. Reken op
@@ -12,9 +13,11 @@ Wat je vooraf moet weten:
 1. **De build gaat alleen naar je interne testgroep.** Niets gaat naar de App Store, je server, de NAS, de
    site of de Android-download.
 2. **Zet na deze build geen oudere terug.** De app werkt zijn eigen database bij; teruggaan is niet getest.
-3. **Slaagt een proef niet door een fout in de app, dan komt er geen build.** Je krijgt dan een verslag met wat er
+3. **De nieuwe build komt klaar te staan bij de App Store-versie die je nog moet indienen**, in plaats van de build die
+   daar nu staat. Dat gaat bij elke build zo. Er wordt niets ingediend; dat blijft jouw keuze.
+4. **Slaagt een proef niet door een fout in de app, dan komt er geen build.** Je krijgt dan een verslag met wat er
    misging.
-4. **Daarna ben jij aan de beurt:** de [toestelronde](../TOESTELRONDE.md), met het buildnummer dat de sessie
+5. **Daarna ben jij aan de beurt:** de [toestelronde](../TOESTELRONDE.md), met het buildnummer dat de sessie
    noemt. Doe eerst P1, als dat nog niet gebeurd is.
 
 ---
@@ -30,7 +33,8 @@ Lees eerst `AGENTS.md`, `docs/agents/heavy-work.md`, `docs/agents/build-and-bran
 ## Regels voor de hele ronde
 
 - De stappen gaan op volgorde. Je stopt bij:
-  - een rode of afgebroken controle op `main`;
+  - een controle op `main` die niet groen is, op één herkansing na voor een storing bij GitHub (stap 1.4);
+  - een waarde die de Trakt-login aanzet (stap 2.8 en 4.2);
   - een ontbrekende sleutel, aanmelding of certificaat, of te weinig schijfruimte;
   - een proef die faalt door de app, of waarvan je de oorzaak niet kunt aanwijzen (stap 3);
   - een upload die mislukt (stap 4).
@@ -40,7 +44,9 @@ Lees eerst `AGENTS.md`, `docs/agents/heavy-work.md`, `docs/agents/build-and-bran
   te krijgen.
 - **Niet doen:** iets mergen, `--admin`, force-push, een build buiten TestFlight om op een toestel zetten,
   externe testers, App Review, `scripts/release.sh`, `/update-docs`, `website/deploy-nas.sh`,
-  `pleya_server/deploy-nas.sh`, iets op de NAS of op `web.pleya.app`, iets met de Android-app.
+  `pleya_server/deploy-nas.sh`, iets op de NAS of op `web.pleya.app`, iets met de Android-app. Van fastlane gebruik je
+  alleen `beta` (via het releasescript), `notes` en zo nodig `notes_show`. Dus geen `whats_new`, `external`,
+  `add_testers`, `attach_builds` of losse platformlane, ook niet als het log zo'n opdracht voorstelt.
 - Gebruik geen inlog van mij in de app. De proeven draaien op een nagebootste server met verzonnen titels.
 - Maak geen nieuwe sleutel, certificaat of API-toegang aan en vraag geen extra rechten. Zoek er ook niet naar
   buiten de plek waar het project ze zelf verwacht.
@@ -60,15 +66,41 @@ Lees eerst `AGENTS.md`, `docs/agents/heavy-work.md`, `docs/agents/build-and-bran
    Mac een andere server zijn. Hieronder heet hij `<github>`. Haal `main` op.
 2. Neem de kop van `<github>/main` als vaste sha en schrijf hem op. Komt er tijdens de ronde iets bij op `main`,
    dan gaat dat niet mee.
-3. Kijk met `gh run list --repo michelknoop21/pleya --commit <sha>` naar `CI - Sanity Checks`,
-   `CI - Server en Web` en `Pleya Verify`. Alle drie moeten groen zijn op precies deze sha. Loopt er nog een, wacht
-   dan. Rood is stoppen; afgebroken telt niet als groen. Een oudere, groene commit kiezen mag niet.
-4. De site en de toestelronde rekenen op #814, #839, #845 en #851. Haal per nummer de mergecommit op met
+3. Kijk met `gh run list --repo michelknoop21/pleya --commit <volledige sha>` (een korte sha geeft een lege lijst)
+   naar `CI - Sanity Checks`, `CI - Server en Web` en `Pleya Verify`. Alle drie moeten groen zijn op precies deze sha.
+   Loopt er nog een, wacht dan. Een oudere, groene commit kiezen mag niet. Is er een rood of afgebroken, ga dan naar
+   stap 1.4.
+4. **Rood of afgebroken: eerst bewijzen waardoor.** Zoek per job die niet slaagde de stap en de regel die het zegt:
+
+   ```bash
+   gh run view <run-id> --repo michelknoop21/pleya --json attempt,jobs
+   gh api repos/michelknoop21/pleya/check-runs/<job-id>/annotations --jq '.[].message'
+   gh api repos/michelknoop21/pleya/actions/jobs/<job-id>/logs > <bestand buiten de repo>
+   ```
+
+   In `jobs` staat per stap de uitkomst met begin- en eindtijd.
+
+   | Wat je vindt | Wat het is |
+   | --- | --- |
+   | "exceeded the maximum execution time", en volgens de tijden ging bijna alles op aan een stap zonder eigen code, zoals `Checkout code` of een `Setup`-stap | Storing |
+   | De stap stopte op ophalen of op de runner zelf: een download of image die niet binnenkwam, geen netwerk, contact met de runner verloren. De stap mag dan een testnaam hebben, zolang het log geen gefaalde test noemt | Storing |
+   | Het log noemt een gefaalde test, een vergelijking, een analyse-, formatterings- of buildfout | Echte fout |
+   | De tijd ging op aan een test- of buildstap zelf. Dat kan een test zijn die blijft hangen | Echte fout |
+   | Je kunt geen stap en regel aanwijzen | Echte fout |
+
+   Is elke job die niet slaagde een storing, start dan precies die run een keer opnieuw:
+   `gh run rerun <run-id> --repo michelknoop21/pleya`. Dat is dezelfde sha. Wacht tot hij klaar is. Is hij groen, ga dan
+   verder; zo niet, om welke reden ook: stop. Mag je hem niet starten: ook stoppen. Bij een echte fout stop je meteen,
+   zonder herkansing.
+
+   Bewaar voor het verslag het run-id, de uitkomst van poging 1 en van poging 2 (`gh run view <run-id> --repo
+   michelknoop21/pleya --attempt 1`), en per job de stapnaam, hoe lang die duurde en de ene logregel die het bewijst.
+5. De site en de toestelronde rekenen op #814, #839, #845, #851 en #855. Haal per nummer de mergecommit op met
    `gh pr view <nummer> --repo michelknoop21/pleya --json state,mergeCommit` en controleer met
    `git merge-base --is-ancestor <mergecommit> <sha>` dat hij erin zit. Zo niet: stop.
-5. `git log --first-parent --oneline 45867a77a..<sha>` is de lijst van deze build; `45867a77a` is de bron van
-   build 473. Bewaar hem voor stap 6. De teksten in `docs/RELEASES.md` lopen tot en met #851. Wat daarna gemerged
-   is, vul je in stap 6 aan.
+6. `git log --first-parent --oneline 45867a77a..<sha>` is de lijst van deze build; `45867a77a` is de bron van
+   build 473. Bewaar hem voor stap 6. De teksten in `docs/RELEASES.md` lopen tot en met #851, plus #855. Wat er
+   verder na #851 gemerged is, vul je in stap 6 aan.
 
 ## 2. Klaarzetten
 
@@ -79,21 +111,28 @@ Lees eerst `AGENTS.md`, `docs/agents/heavy-work.md`, `docs/agents/build-and-bran
    `release/testflight-<datum>` vanaf de vaste sha. `git status --short` moet leeg zijn.
 3. **Schijf.** Draai `scripts/prune_old_builds.sh --dry-run`, lees wat weggaat, en draai het dan zonder die vlag.
    Daarna moet er op elke schijf waar gebouwd wordt minstens 30 GB vrij zijn. Minder: stop. Wis niets met de hand.
-4. **SDK.** `scripts/check_flutter_version.sh` moet slagen. Draai `flutter pub get` in de worktree en
-   `dart pub get` in `pleya_verify/runner`.
+4. **SDK.** Zet voor je eigen opdrachten de vastgezette Flutter vooraan in `PATH`, op dezelfde manier als het begin van
+   `scripts/testflight_release.sh` (`PINNED_FLUTTER_BIN`). Dat script doet het alleen voor zichzelf, dus niet voor de
+   proeven in stap 3. `scripts/check_flutter_version.sh` moet daarna slagen. Draai `flutter pub get` in de worktree
+   en `dart pub get` in `pleya_verify/runner`.
 5. **GitHub.** `gh auth status --hostname github.com`, nooit met `--show-token`.
 6. **Apple-toegang.** `.env` moet in de release-worktree staan. Staat hij er niet, kopieer hem dan uit de
    hoofdcheckout zonder hem te tonen. Controleer dat de drie waarden uit `docs/TESTFLIGHT.md`, "Credentials", er
    gevuld in staan, en toon alleen ja of nee. Ontbreekt er een: stop.
 7. **Certificaten voor de Mac.** De lane `macos_beta` ondertekent met een distributiecertificaat en een
-   installercertificaat uit de sleutelhanger. Lees in `fastlane/Fastfile` hoe ze heten en tel met
-   `security find-identity -v` hoeveel er van elk zijn. Toon alleen de twee aantallen. Is een van beide 0: stop, want
-   de lane zou anders zelf een nieuw distributiecertificaat aanmaken.
+   installercertificaat uit de sleutelhanger. Lees in `fastlane/Fastfile` hoe ze heten en welk team erbij hoort. Tel met
+   `security find-identity -v` hoeveel geldige er van elk zijn, alleen van dat team, en toon alleen de twee aantallen. Is
+   een van beide 0: stop, want de lane zou anders zelf een nieuw distributiecertificaat aanmaken.
+
+   Dit sluit een nieuw certificaat niet helemaal uit: de lane vergelijkt met wat Apple kent, en Xcode mag bij het
+   ondertekenen zelf iets aanmaken. Dat hoort bij de vaste werking. Je kijkt het in stap 4.4 na.
 8. **Trakt blijft uit.** Lees "Trakt login release conditions" in `docs/release-baseline.md`: die voorwaarden zijn
-   niet allemaal vervuld. De waarde die de Trakt-login aanzet mag dus niet gevuld zijn in `.env` en niet in de
-   omgeving staan. Toon alleen ja of nee. Staat hij er wel in: stop en schrijf het op. Pas `.env` niet zelf aan.
-9. **Big P volgt de lane.** Zet zelf geen `PLEYA_ASSISTANT_ENABLED`. Staat hij in de omgeving op `false`, stop dan
-   en schrijf het op.
+   niet allemaal vervuld. `TRAKT_CLIENT_ID` mag dus nergens een waarde hebben waar fastlane kijkt: de omgeving, en
+   `.env` en `.env.default` in de hoofdmap en in `fastlane/`. Staat er in `fastlane/` een `.env`-bestand, dan leest
+   fastlane die uit de hoofdmap niet meer: stop dan ook. Een lege regel is goed. Toon alleen ja of nee. Pas niets
+   zelf aan. Of het klopt in wat er echt gebouwd wordt, bewijs je in stap 4.
+9. **Big P volgt de lane.** Zet zelf geen `PLEYA_ASSISTANT_ENABLED`. Heeft hij op een van de plekken uit stap 2.8 een
+   andere waarde dan `true`, stop dan en schrijf het op.
 
 ## 3. Drie proeven op een nagebootste Apple TV
 
@@ -105,8 +144,9 @@ Deze drie draaien niet mee in de verplichte controles op GitHub. Ze horen bij we
 | `tvos.playback.silent-server` | Antwoordt de server niet, dan vraagt Pleya of je wilt wachten, en Menu brengt je terug (#834) |
 | `tvos.settings.add-pleya-server` | Een Pleya Server toevoegen vanuit Instellingen werkt en brengt je daar weer terug (#847, #852) |
 
-1. `scripts/tvos_sim.sh doctor --json`. De invoer moet via `idb` lopen. Zo niet, dan kunnen de proeven niet
-   draaien: stop. Installeer niets.
+1. `scripts/tvos_sim.sh doctor --json`. De invoer moet via `idb` lopen. Staat er `applescript` of
+   `none`, wacht dan een minuut en kijk nog één keer; `idb` hapert soms. Weer niet: stop, want dan kunnen de proeven niet
+   draaien. Installeer niets.
 2. Draai ze een voor een, in deze volgorde, vanuit `pleya_verify/runner` in de release-worktree:
 
    ```bash
@@ -141,14 +181,57 @@ Deze drie draaien niet mee in de verplichte controles op GitHub. Ze horen bij we
    Zo krijgen alle drie één nummer. Draai geen losse lanes na elkaar. `ensure_build_number` neemt het hoogste
    nummer in TestFlight plus één; verzin of verander het niet zelf. De lane koppelt de build ook aan de
    App Store-versie die klaarstaat. Dat is geen inzending.
-2. Kijk naar de exitcode en in het log per platform naar het nummer en de geslaagde upload. Het nummer moet voor
+   Start hem op de achtergrond met de uitvoer naar een logbestand buiten de repo, hieronder `<log>`.
+2. **Trakt nakijken voordat er iets geüpload is.** Bouwen en uploaden zitten per platform in één stap; de lane biedt
+   ertussen geen pauze. Wel zet hij als eerste de opdracht voor iOS in het log, ruim voor de eerste upload. Die waarde
+   geldt voor alle drie, want ze draaien in hetzelfde proces. Volg het log daarom vanaf het begin en tel zodra die
+   regel er staat:
+
+   ```bash
+   grep 'flutter build ios' <log> | grep -c 'GIT_COMMIT='        # minstens 1, anders lees je het verkeerde
+   grep 'flutter build ios' <log> | grep -c 'TRAKT_CLIENT_ID'    # moet 0 zijn
+   ```
+
+   Toon alleen aantallen, nooit de regel zelf. Is het tweede getal niet 0, breek dan meteen je eigen run af, dus voor de
+   upload: stuur één keer een gewone TERM naar het wachtrijproces dat jouw script startte (`pgrep -P <pid van jouw
+   script>`), naar niets anders. Wacht tot `scripts/pleya-heavy status` jouw taak niet meer toont. Ruim op zoals in stap
+   4.7, controleer dat `<log>` nul keer "Successfully uploaded" bevat, en ga naar stap 7.
+3. **Per platform tellen, als de run klaar is:**
+
+   | Platform | Waar | Moet er staan | Moet 0 zijn |
+   | --- | --- | --- | --- |
+   | iOS | `<log>`, regels met `flutter build ios` | `GIT_COMMIT=` | `TRAKT_CLIENT_ID` |
+   | macOS | `<log>`, regels met `flutter build macos` | `GIT_COMMIT=` | `TRAKT_CLIENT_ID` |
+   | tvOS | het xcodebuild-log van gym; het pad staat in `<log>` achter `tee` | `Compiling AOT kernel` | `TRAKT_CLIENT_ID` |
+
+   iOS en tvOS kunnen hetzelfde gym-logbestand gebruiken; de laatste overschrijft dan de eerste. Klopt de kolom "Moet er
+   staan" niet, dan bewijst een nul niets en is het "niet bewezen".
+
+   Is een aantal hier alsnog niet 0, dan staat die build al bij Apple en kun je dat niet terugdraaien. Zeg dat dan ook
+   zo: bovenaan het verslag "deze build niet gebruiken, de Trakt-login staat aan", geen testtips, de site op nee, en de
+   toestelronde wacht. Zet nog wel de tag (stap 5). Laten verlopen in App Store Connect is aan mij. Is een platform
+   alleen "niet bewezen", ga dan verder en laat mij in de toestelronde kijken of Trakt niet in Instellingen staat.
+4. Kijk naar de exitcode en in het log per platform naar het nummer en "Successfully uploaded". Het nummer moet voor
    alle drie gelijk zijn en hoger dan 473. Meldt het log dat er nog geen notities zijn, dan is dat normaal; die komen
-   in stap 6.
-3. Na een geslaagde run legt het script het nummer vast in een commit op de releasebranch en probeert het die te
-   pushen. Mislukt alleen dat pushen, dan is de build gewoon geslaagd.
-4. **Mislukt een platform**, dan gaat de lane door met de andere en eindigt het script met een fout. Start niet
-   opnieuw: een tweede run geeft weer een ander nummer. Doe stap 5 en 6 alleen voor de platforms die wel
-   in TestFlight staan, en schrijf in het verslag bovenaan wat ontbreekt. Mislukken ze alle drie: ga naar stap 7.
+   in stap 6. Neem per platform over welke build aan de App Store-versie gekoppeld is ("build ... gekoppeld"), of dat
+   het is overgeslagen. Meldt het log een nieuw certificaat of profiel ("Successfully generated" of iets dergelijks van
+   Xcode), schrijf dan op dat het gebeurde, zonder naam of nummer.
+5. Na een geslaagde run legt het script het nummer vast in een commit op de releasebranch en pusht het die naar
+   `origin`. Is dat op deze Mac een andere server dan GitHub, dan staat die branch dus niet op GitHub. Dat geeft niet:
+   het nummer komt daar via stap 7. Mislukt alleen het pushen, dan is de build gewoon geslaagd.
+6. **Een foutcode is nog geen mislukte upload.** Na de uploads wacht de lane op Apple om te koppelen, en daar kan hij op
+   zijn tijdslimiet stuiten. Staat "Successfully uploaded" er voor alle drie, dan is het uploaden gelukt: ga door met
+   stap 5 en 6 en schrijf op dat het koppelen open is. Herstel het koppelen niet zelf.
+
+   **Mislukt een platform wel**, dan gaat de lane door met de andere. Start niet opnieuw: een tweede run geeft weer een
+   ander nummer. Doe stap 5 en 6 alleen voor de platforms die wel in TestFlight staan, en schrijf in het verslag bovenaan
+   wat ontbreekt. Mislukken ze alle drie: ga naar stap 7.
+7. **Opruimen na een foutcode of afbreken.** Het script heeft het nummer dan niet vastgelegd.
+   - Schrijf het nummer op en kijk met `git status --short` of alleen `pubspec.yaml` gewijzigd is. Zet dan dat ene
+     bestand terug met `git restore pubspec.yaml`. Is er meer gewijzigd, laat dat staan en schrijf het op.
+   - Is de run afgebroken, door jou of op de tijdslimiet, dan kan in `build/fastlane/` van deze worktree een map
+     `asc-key-<getal>` achterblijven met de sleutel voor Apple erin. Draait hier geen fastlane meer, verwijder dan alleen
+     die map, zonder de inhoud te openen.
 
 ## 5. De tag op de broncode
 
@@ -184,9 +267,9 @@ enige verschil met wat je bouwde. Een tag houdt die commit vindbaar.
    Neem de versie uit `pubspec.yaml`. Noem alleen de platforms die gelukt zijn. Wat onder die opmerking staat
    blijft onder Unreleased, met de opmerking erbij. Een sectie van build 473 kan er al staan of nog komen via PR
    #798; die blijft zoals hij is.
-3. Kwam er na #851 nog iets in deze build waar een tester iets van merkt (lijst van stap 1.5), voeg dat dan toe:
-   Engels, wat iemand merkt, geen interne termen en geen beschrijving van een beveiligingsprobleem. Alleen
-   Android, de server of de site: niet noemen.
+3. Kwam er na #851 nog iets in deze build waar een tester iets van merkt (lijst van stap 1.6), voeg dat dan toe,
+   behalve #855, want dat staat er al: Engels, wat iemand merkt, geen interne termen en geen beschrijving van een
+   beveiligingsprobleem. Alleen Android, de server of de site: niet noemen.
 4. Draai `scripts/gen_release_notes.sh`. Door het nieuwe anker hoort in het blok bovenaan alleen te komen wat na
    deze build op `main` kwam.
 5. Commit dit en draai vanuit deze worktree, per gelukt platform:
@@ -205,21 +288,25 @@ enige verschil met wat je bouwde. Een tag houdt die commit vindbaar.
 1. Schrijf op de branch van stap 6 `docs/qa/<datum>-testflight-<nummer>.md`, hooguit twee pagina's. Is er geen
    build gekomen, dan maak je de branch nu en heet het bestand `<datum>-testflight-gestopt.md`. Erin:
    - bovenaan: staat de build er, voor welke platforms, onder welk nummer, en waar het stopte als hij er niet is;
-   - de vaste sha en de drie runs van stap 1.3;
+   - de vaste sha en de drie runs van stap 1.3. Was er een herkansing: beide uitkomsten, met de stapnaam en de logregel
+     waaruit bleek dat het een storing was;
+   - Trakt uit: per platform de twee aantallen van stap 4.3, zonder waarden;
    - per proef de uitkomst en wat jij op de beelden zag, ook van een run die mislukte;
-   - per platform de upload, de verwerking en de teruggelezen tekst; de tag;
+   - per platform de upload, de verwerking en de teruggelezen tekst, en de koppeling aan de App Store-versie; de tag;
    - **de site:** staat deze build met #814, #839 en #845 voor iOS, tvOS en macOS in TestFlight, ja of nee. Bij ja
      mag de site live; dat doet een andere sessie. Bij nee wacht ook de nieuwe Android-versie;
    - **open voor Michel:** de toestelronde, met het nummer;
    - wat niet bewezen is: een simulator is geen Apple TV, en niemand zag de build op een toestel.
 2. Zet `pubspec.yaml` op die branch op het nummer (`scripts/bump_build_number.sh --to <nummer>`), alleen als er een
    build is.
-3. Lees de hele diff na op de verboden zaken uit de regels. Draai `scripts/check_authority_merge.sh`.
+3. Lees de hele diff na op de verboden zaken uit de regels. Draai
+   `scripts/check_authority_merge.sh "$(git merge-base HEAD <github>/main)"`. Zonder dat argument vergelijkt hij met
+   `origin/main`, en dat kan op deze Mac een spiegel zijn die achterloopt.
 4. Push naar `<github>` en open een concept-PR volgens `.github/pull_request_template.md`, met `Roadmap: regie`
    en de regel over Unified impact. Niet mergen. De controles op die PR hoeven niet af te zijn voordat je
    eindigt, maar meld het als er een rood is.
-5. Laat de release-worktree schoon achter voor de volgende keer. Verwijder geen branches en geen worktrees van
-   anderen.
+5. Laat de release-worktree schoon achter voor de volgende keer, na een foutcode volgens stap 4.7. Verwijder geen
+   branches en geen worktrees van anderen.
 6. Vertel me in gewone taal: het buildnummer en de toestellen waarvoor hij klaarstaat, wat niet gelukt is, en dat
    ik nu met de toestelronde kan beginnen. Is een platform niet gelukt, zeg dan welk deel van de toestelronde wacht.
 

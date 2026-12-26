@@ -44,7 +44,8 @@ Nothing user-facing since the last published build.
 - **Short dashes instead of fixed dots under the featured titles** on iPhone and on iPad held upright. They show when
   you swipe and are gone two seconds later.
 - **Hiding a library covers more of the app.** The choice of a profile now also counts for Continue Watching, search,
-  favourites, the watchlist, recommendations, Big P, "See all", person pages and related titles. With a library hidden
+  favourites, the watchlist, recommendations, Big P, "See all", person pages and related titles. It also counts when
+  Pleya picks between copies of the same title, and for everything Big P looks up. With a library hidden
   on Jellyfin or Emby, the "Because you watched" rows from that server are not shown.
 - **Profiles with a PIN.** Changing or deleting one, and changing its connections, asks for the PIN first. After one
   correct entry online, a Plex profile with a PIN also opens without internet. If Plex wants you to sign in again, you
