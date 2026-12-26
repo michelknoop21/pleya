@@ -13,6 +13,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:pleya/database/app_database.dart';
 import 'package:pleya/database/download_operations.dart';
+import 'package:pleya/exceptions/media_server_exceptions.dart';
 import 'package:pleya/media/download_resolution.dart';
 import 'package:pleya/media/media_backend.dart';
 import 'package:pleya/media/media_item.dart';
@@ -382,7 +383,8 @@ void main() {
       final manager = DownloadManagerService(
         database: db,
         storageService: DownloadStorageService.instance,
-        clientResolver: (serverId, {clientScopeId}) => null,
+        clientResolver: (serverId, {clientScopeId}) =>
+            _ScopedJellyfinClient(serverId: ServerId('srv'), scopedServerId: 'srv'),
         downloadsSupportedOverride: false,
       );
       addTearDown(manager.dispose);
@@ -667,8 +669,18 @@ void main() {
 
     /// The account whose client a server hands out, or none.
     late Map<String, String> signedIn;
+
+    /// Servers that are known to be away, though they still have a client.
+    late Set<String> offline;
+
+    /// What a server answers when asked for a file.
+    late Object Function(String item) refusal;
+
+    /// Kept tasks that were taken up again.
+    late List<String> resumedTasks;
     late DownloadManagerService manager;
     Completer<void>? hold;
+    late HealthStatus health;
 
     MediaServerClient client(String server, String account) => _AskedClient(
       serverId: ServerId(server),
@@ -676,7 +688,9 @@ void main() {
       onResolve: (id) async {
         asked.add('$account:$id');
         await hold?.future;
+        throw refusal(id);
       },
+      health: () => health,
     );
 
     setUp(() async {
@@ -688,6 +702,10 @@ void main() {
       asked = [];
       profile = ValueNotifier('parent');
       signedIn = {'jf': 'jf/parent'};
+      offline = {};
+      refusal = (_) => StateError('no file');
+      health = HealthStatus.online;
+      resumedTasks = [];
       hold = null;
       for (final (owner, account) in [('parent', 'jf/parent'), ('kid', 'jf/kid')]) {
         await ProfileRegistry(db).upsert(Profile.local(id: owner, displayName: owner, createdAt: DateTime(2026)));
@@ -725,7 +743,12 @@ void main() {
           final account = signedIn[serverId];
           return account == null ? null : client(serverId, clientScopeId ?? account);
         },
+        isServerOnline: (serverId) => !offline.contains(serverId.toString()),
         fileDownloaderOverride: () async {},
+        nativeResumeOverride: (taskId) async {
+          resumedTasks.add(taskId);
+          return true;
+        },
         taskRecords: DownloadTaskRecords(allRecords: (_) async => [], deleteRecords: (_) async {}),
       )..setActiveProfileSource(() => profile.value, changes: profile);
       addTearDown(() async {
@@ -747,6 +770,19 @@ void main() {
       for (final owner in owners) {
         await db.addDownloadOwner(profileId: owner, globalKey: 'jf:$item');
       }
+    }
+
+    Future<void> park(String item, {String? task}) async {
+      await db.insertDownload(
+        serverId: ServerId('jf'),
+        ratingKey: item,
+        globalKey: 'jf:$item',
+        type: 'movie',
+        status: DownloadStatus.paused.index,
+      );
+      await db.addDownloadOwner(profileId: 'parent', globalKey: 'jf:$item');
+      await db.setAutoPaused('jf:$item', true);
+      await db.updateBgTaskId('jf:$item', task);
     }
 
     Future<void> resume() async {
@@ -908,6 +944,176 @@ void main() {
       expect(asked, ['jf/parent:of-parent']);
     });
 
+    for (final (what, set) in <(String, void Function())>[
+      ('a request that got no answer', () => refusal = (_) => const SocketException('gone')),
+      (
+        'a proxy without a server behind it',
+        () {
+          refusal = (_) => MediaServerHttpException(type: MediaServerHttpErrorType.unknown, statusCode: 502);
+        },
+      ),
+      ('a server that turns out not to answer', () => health = HealthStatus.offline),
+      (
+        'a server that is marked away meanwhile',
+        () => refusal = (_) {
+          offline.add('jf');
+          return StateError('no file');
+        },
+      ),
+    ]) {
+      test('losing the server while a download is prepared keeps it waiting: $what', () async {
+        set();
+        for (final item in ['one', 'two', 'three', 'four']) {
+          await queue(item, owners: ['parent']);
+        }
+        await resume();
+        // One is enough to know: the others are not tried on the same server.
+        expect(asked, ['jf/parent:one']);
+        expect(await status('one'), DownloadStatus.queued.index);
+        expect(await waiting(), hasLength(4));
+        expect(manager.debugQueueRetryPending, isTrue);
+
+        offline.clear();
+        health = HealthStatus.online;
+        refusal = (_) => StateError('no file');
+        asked.clear();
+        await resume();
+        expect(asked.first, 'jf/parent:one');
+      });
+    }
+
+    test('an answer that is a refusal still fails', () async {
+      for (final (item, error, state) in [
+        (
+          'missing',
+          MediaServerHttpException(type: MediaServerHttpErrorType.unknown, statusCode: 404),
+          HealthStatus.online,
+        ),
+        ('signed-out', StateError('no file'), HealthStatus.authError),
+      ]) {
+        refusal = (_) => error;
+        health = state;
+        await queue(item, owners: ['parent']);
+        await resume();
+        expect(await status(item), DownloadStatus.failed.index, reason: item);
+      }
+    });
+
+    test('a server that never answers for one download does not hold up the rest for ever', () async {
+      await queue('one', owners: ['parent'], priority: 1);
+      await queue('two', owners: ['parent']);
+      refusal = (id) => id == 'one' ? TimeoutException('slow') : StateError('no file');
+      for (var i = 0; i < 12; i++) {
+        await resume();
+      }
+      expect(asked.where((a) => a.endsWith(':one')), hasLength(6));
+      expect(await status('one'), DownloadStatus.failed.index);
+      expect(asked, contains('jf/parent:two'));
+    });
+
+    test('nothing is asked of a server that is known to be away', () async {
+      signedIn['other'] = 'other/parent';
+      offline.add('jf');
+      await queue('one', owners: ['parent']);
+      await park('parked');
+      await resume();
+      expect(asked, isEmpty);
+      expect(await waiting(), ['jf:one']);
+      expect((await db.getDownloadedMedia('jf:parked'))?.autoPaused, isTrue);
+
+      offline.clear();
+      await resume();
+      expect(asked, containsAll(['jf/parent:one', 'jf/parent:parked']));
+    });
+
+    for (final (what, error, status) in [
+      ('waits for it', 'Connection timed out', DownloadStatus.paused),
+      ('fails when the disk is full', 'ENOSPC', DownloadStatus.failed),
+    ]) {
+      test('a running download whose server went away $what', () async {
+        await park('kept', task: 'task');
+        await db.updateDownloadStatus('jf:kept', DownloadStatus.downloading.index);
+        offline.add('jf');
+        await manager.debugHandleTaskStatus(
+          TaskStatusUpdate(_downloadTask('task', 'jf:kept'), TaskStatus.failed, TaskException(error)),
+        );
+        final row = await db.getDownloadedMedia('jf:kept');
+        expect(row?.status, status.index);
+        expect(row?.autoPaused, status == DownloadStatus.paused);
+        expect(manager.debugHasRetry('jf:kept'), isFalse);
+      });
+    }
+
+    test('a retry that comes due while the server is away waits for it', () async {
+      await park('kept', task: 'task');
+      await db.updateDownloadStatus('jf:kept', DownloadStatus.failed.index);
+      offline.add('jf');
+      await manager.debugPerformAutoRetry('jf:kept');
+      expect(resumedTasks, isEmpty);
+      expect((await db.getDownloadedMedia('jf:kept'))?.autoPaused, isTrue);
+
+      offline.clear();
+      await resume();
+      expect(resumedTasks, ['task']);
+    });
+
+    test('three failures do not keep a new start from trying', () async {
+      for (var i = 0; i < 5; i++) {
+        await queue('film-$i', owners: ['parent']);
+      }
+      await resume();
+      expect(asked, hasLength(3));
+      await resume();
+      expect(asked, hasLength(5));
+    });
+
+    group('a download with kept bytes', () {
+      /// Each way a kept task is taken up again.
+      final ways = <String, Future<void> Function()>{
+        'by itself': () => manager.debugResumeAutoPausedDownloads(),
+        'when pressed': () => manager.resumeDownload('jf:kept', client('jf', 'jf/parent')),
+        'when tried again': () => manager.retryDownload('jf:kept', client('jf', 'jf/parent')),
+        'after a failure': () async {
+          await db.updateDownloadStatus('jf:kept', DownloadStatus.failed.index);
+          await manager.debugPerformAutoRetry('jf:kept');
+        },
+        'after a stop by the system': () async {
+          await db.updateDownloadStatus('jf:kept', DownloadStatus.downloading.index);
+          await manager.debugHandleTaskStatus(TaskStatusUpdate(_downloadTask('task', 'jf:kept'), TaskStatus.canceled));
+        },
+      };
+      for (final MapEntry(key: way, value: resumeIt) in ways.entries) {
+        test('goes on $way', () async {
+          await park('kept', task: 'task');
+          await resumeIt();
+          expect(resumedTasks, ['task']);
+        });
+
+        for (final (who, leave) in <(String, void Function())>[
+          ('for another profile', () => profile.value = 'kid'),
+          ('without its server', () => signedIn.clear()),
+        ]) {
+          test('waits $who: $way', () async {
+            await park('kept', task: 'task');
+            leave();
+            await resumeIt();
+            await Future<void>.delayed(const Duration(milliseconds: 50));
+            expect(resumedTasks, isEmpty);
+            expect(asked, isEmpty);
+            final row = await db.getDownloadedMedia('jf:kept');
+            expect(row?.status, DownloadStatus.paused.index);
+            expect(row?.autoPaused, isTrue);
+            expect(row?.bgTaskId, 'task');
+
+            profile.value = 'parent';
+            signedIn['jf'] = 'jf/parent';
+            await resume();
+            expect(resumedTasks, ['task']);
+          });
+        }
+      }
+    });
+
     test('a retry that comes due for a profile that left parks the download', () async {
       await queue('of-parent', owners: ['parent']);
       await db.updateDownloadStatus('jf:of-parent', DownloadStatus.downloading.index);
@@ -927,19 +1133,22 @@ void main() {
 
 /// Notes who is asked for a file, and never has one.
 class _AskedClient extends _ScopedJellyfinClient {
-  _AskedClient({required super.serverId, required super.scopedServerId, required this.onResolve});
+  _AskedClient({required super.serverId, required super.scopedServerId, required this.onResolve, required this.health});
 
-  final Future<void> Function(String id) onResolve;
+  /// Always ends in an error.
+  final Future<Never> Function(String id) onResolve;
+  final HealthStatus Function() health;
+
+  @override
+  Future<HealthStatus> checkHealth() async => health();
 
   @override
   Future<MediaItem?> fetchItem(String id, {bool useCache = true}) async =>
       MediaItem(id: id, backend: MediaBackend.jellyfin, kind: MediaKind.movie, serverId: serverId);
 
   @override
-  Future<DownloadResolution> resolveDownload(MediaItem item, {int mediaIndex = 0, String? mediaSourceId}) async {
-    await onResolve(item.id);
-    throw StateError('no file');
-  }
+  Future<DownloadResolution> resolveDownload(MediaItem item, {int mediaIndex = 0, String? mediaSourceId}) =>
+      onResolve(item.id);
 }
 
 DownloadTask _downloadTask(String taskId, String globalKey) {

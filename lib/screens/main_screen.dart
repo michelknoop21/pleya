@@ -672,8 +672,11 @@ class _MainScreenState extends State<MainScreen>
   /// the first or comes back.
   StreamSubscription<Map<String, bool>>? _serverStatusSub;
 
-  /// The servers that were online when the waiting downloads were last started.
-  Set<String> _downloadServers = const {};
+  /// The servers that are online, each with the moment it may start the waiting
+  /// downloads. That is a little later, so one that comes and goes does not
+  /// start them each time.
+  final Map<String, Timer> _downloadServers = {};
+  static const _downloadServerSettle = Duration(seconds: 3);
 
   /// Listener that fires when [ActiveProfileBinder] settles (Plex *and*
   /// Jellyfin both bound). Drives the once-per-launch priming of
@@ -942,8 +945,7 @@ class _MainScreenState extends State<MainScreen>
     }
   }
 
-  /// Starts the waiting downloads when a server is online that was not at the
-  /// last look: a queue started for the first server skips what is on another.
+  /// Starts the waiting downloads when a server has come online and stayed so: a queue started for the first server skips what is on another.
   ///
   /// During a profile switch the previous profile's servers are still online
   /// but hidden, and nothing on them may run.
@@ -955,16 +957,32 @@ class _MainScreenState extends State<MainScreen>
         for (final MapEntry(:key, :value) in manager.onlineClients.entries)
           if (manager.isServerVisible(ServerId(key))) key: value,
     };
-    final added = online.keys.toSet().difference(_downloadServers);
-    _downloadServers = online.keys.toSet();
+    for (final id in _downloadServers.keys.where((id) => !online.containsKey(id)).toList()) {
+      final start = _downloadServers.remove(id);
+      // Another server that came with it may still need this start.
+      if (!_downloadServers.containsValue(start)) start?.cancel();
+    }
+    final added = online.keys.toSet().difference(_downloadServers.keys.toSet());
     if (added.isEmpty) return;
-    final client = online[added.first]!;
-    final downloads = context.read<DownloadProvider>();
-    unawaited(
-      downloads.ensureInitialized().then((_) {
-        if (mounted) downloads.resumeQueuedDownloads(client);
-      }),
-    );
+    late final Timer start;
+    start = Timer(_downloadServerSettle, () {
+      if (!mounted) return;
+      final stayed = _downloadServers.entries.firstWhere((entry) => identical(entry.value, start)).key;
+      final client = manager.onlineClients[stayed];
+      if (client == null || !manager.isServerVisible(ServerId(stayed))) {
+        _downloadServers.remove(stayed);
+        return;
+      }
+      final downloads = context.read<DownloadProvider>();
+      unawaited(
+        downloads.ensureInitialized().then((_) {
+          if (mounted) downloads.resumeQueuedDownloads(client);
+        }),
+      );
+    });
+    for (final id in added) {
+      _downloadServers[id] = start;
+    }
   }
 
   void _onActiveProfileChanged() {
@@ -1587,6 +1605,9 @@ class _MainScreenState extends State<MainScreen>
     }
     _activeProfileForListener?.removeListener(_onActiveProfileChanged);
     _serverStatusSub?.cancel();
+    for (final start in _downloadServers.values) {
+      start.cancel();
+    }
     _startupSettleTimeout?.cancel();
     _startupSettleTimeout = null;
     _focus.removeListener(_handleSidebarFocusChanged);
