@@ -4,6 +4,16 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-26] Licenties van lettertypen en shaders in de app
+
+Roadmap E-02, feitelijk deel.
+
+- **Gewijzigd gedrag:** het scherm Open Source licenties toont nu ook de licentie van Inter, Archivo Black, Noto,
+  ArtCNN en twee shaders van Anime4K. Een test vergelijkt de lijst met de meegeleverde bestanden.
+- Vastgelegd: de licenties van alle pakketten, meegebouwde bibliotheken en beelden, met een checklist voor de
+  publieke release, in [Licentiefeiten](reports/2026-12-26-licentiefeiten.md).
+- Unified impact: geen.
+
 ## [2026-12-25] Afspelen: Pleya vraagt het als de server niet antwoordt
 
 Roadmap A-12, RESUME-PLAY1, DEC-233 (melding als de server niet antwoordt).

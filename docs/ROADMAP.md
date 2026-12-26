@@ -179,7 +179,7 @@ Productbesluit Michel, 10 oktober 2026, bindend gemaakt op 17 oktober 2026: unif
 | D-05 | P2 | Audioboeken | Northstar/mockups voor bestaande apps en Pleya Web | Na D-04; de UI-ontwerpronde; akkoord vóór bouw |
 | D-06 | P2 | Audioboeken | Pleya Server-, client- en webimplementatie plus acceptatie | Na D-05 en toepasselijke server/protocolpoorten |
 | E-01 | P1 | Commercieel/site | Free/Pro en prijsbesluit | Voorstel, niet besloten |
-| E-02 | P0 | Commercieel/site | Licenties en publicatiegereedheid | Status herijken; algemene Big P-pauze opgeheven (8 okt) |
+| E-02 | P0 | Commercieel/site | Licenties en publicatiegereedheid | In uitvoering. Feitelijk deel vastgelegd op 26 december 2026: [herkomst](reports/2026-12-22-licentie-inventaris.md) en [licentiefeiten met checklist](reports/2026-12-26-licentiefeiten.md). Open: de punten van de checklist, de juridische toets (R5) en de accountcheck |
 | E-03 | P2 | Commercieel/site | Aankoop, herstel en Pro-toegang | Gepland |
 | E-04 | P1 | Commercieel/site | Website, screenshots en release-informatie | Status herijken |
 | E-05 | P1 | Commercieel/site | Big P als eigen werk beschermen: beelden en stem naar een private repo, uitzondering in `NOTICE`, merkbescherming; zie [E-05](#e-05-big-p-als-eigen-werk) | Gepland. Roadmap deviation: besluit Michel 25 okt 2026 |
