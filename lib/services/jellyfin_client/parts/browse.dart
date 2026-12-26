@@ -1385,6 +1385,10 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
   /// Jellyfin's path that groups episodes by series, and since 10.11 that path
   /// answers next to nothing when only series are asked for. A series or film
   /// is never grouped further, so the list is otherwise the same.
+  ///
+  /// Series on Emby (4.10.3) are the exception: it only gives them grouped, and
+  /// then puts the films of a mixed library between them, which are left out
+  /// here. Films it only gives by themselves when nothing is grouped.
   Future<List<MediaItem>> fetchNewestInLibrary(String libraryId, {required MediaKind kind, required int limit}) async {
     final shows = kind == MediaKind.show;
     final response = await _http.get(
@@ -1394,12 +1398,13 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
         'Limit': limit.toString(),
         'Fields': shows ? _browseFields : _poolFields,
         'IncludeItemTypes': shows ? 'Series' : 'Movie',
-        'GroupItems': 'false',
+        'GroupItems': connection.isEmby && shows ? 'true' : 'false',
         ...jellyfinImageQueryParameters,
       },
     );
     throwIfHttpError(response);
-    return _inLibrary(_mapItems(_itemsArray(response.data)), libraryId);
+    final items = _mapItems(_itemsArray(response.data)).where((item) => item.kind == kind).toList();
+    return _inLibrary(items, libraryId);
   }
 
   /// Complete, uncached current-user resume evidence for spoiler context.

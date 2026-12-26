@@ -1011,6 +1011,9 @@ void main() {
       /// below `ParentId` when there is one. With items grouped, a TV library
       /// asked for nothing but series answers just one, and so does the whole
       /// server when its first library holds TV (seen on 10.11.11).
+      ///
+      /// As Emby (4.10.3) it takes no notice of the types while grouping, and
+      /// without grouping it has no series to give, only their episodes.
       JellyfinClient jellyfin(
         Map<String, String> libraries, {
         Set<String> failing = const {},
@@ -1055,6 +1058,19 @@ void main() {
               final parent = query['ParentId'];
               if (failing.contains(parent)) return http.Response('busy', 500);
               final types = query['IncludeItemTypes']!.split(',');
+              if (emby) {
+                final grouped = query['GroupItems'] != 'false';
+                return _json(
+                  [
+                    for (final (library, type, json) in titles)
+                      if (parent == null || parent == library)
+                        if (grouped || (type == 'Movie' && !types.contains('Series')))
+                          json
+                        else if (types.contains('Series'))
+                          type == 'Series' ? {...json, 'Id': '${json['Id']}-e1', 'Type': 'Episode'} : json,
+                  ].take(int.parse(query['Limit']!)).toList(),
+                );
+              }
               final first = libraries[parent ?? libraries.keys.first];
               final grouped = first == 'tvshows' && query['IncludeItemTypes'] == 'Series';
               final one = grouped && query['GroupItems'] != 'false';
@@ -1191,12 +1207,18 @@ void main() {
         expect(await series({}), expected);
       });
 
-      test('Emby is asked for grouped items: ungrouped it answers episodes, never series', () async {
-        for (final emby in [true, false]) {
-          final asked = <Uri>[];
-          jellyfin(visible, emby: emby, asked: asked);
-          await series({});
-          expect(asked.single.queryParameters['GroupItems'], '$emby');
+      test('per library Emby gives series grouped and films ungrouped, each without the other', () async {
+        final client = jellyfin(everything, emby: true);
+        for (final (library, kind, limit, count) in [
+          ('tv', MediaKind.show, 50, 9),
+          ('mixed', MediaKind.show, 50, 2),
+          // The second newest title there is a series.
+          ('mixed', MediaKind.movie, 2, 2),
+          ('main', MediaKind.movie, 50, 9),
+        ]) {
+          final items = await client.fetchNewestInLibrary(library, kind: kind, limit: limit);
+          expect(items, hasLength(count), reason: '$library ${kind.id}');
+          expect(items.map((i) => (i.kind, i.libraryId)).toSet(), {(kind, library)});
         }
       });
 
