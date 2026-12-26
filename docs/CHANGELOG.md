@@ -4,6 +4,15 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-26] Pleya Server toevoegen: de knoppen werken ook met een vinger of muis
+
+Roadmap A-09.
+
+- **Hersteld:** Doorgaan, Server wijzigen, Inloggen en Eigenaar aanmaken reageren nu op een tik en op een muisklik.
+  Voorheen werkten alleen Enter en de afstandsbediening. Het scherm is ook dat van opnieuw inloggen.
+- De knoppen zien er nu uit als op het scherm voor Jellyfin.
+- Unified impact: alleen het scherm voor Pleya Server; de andere toevoegschermen hadden dit niet.
+
 ## [2026-12-26] Titelpagina op tablet en desktop: labels heel in beeld
 
 Roadmap A-17 en A-27 (Android-tablet), DETAIL-LABELS1, PR #849.
