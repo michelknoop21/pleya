@@ -647,7 +647,11 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
           () async {
             var item = await _rawItem(id);
             if (item?.kind == PleyaItemKind.season) item = await _rawItem(item!.parentId ?? '');
-            if (item == null) throw StateError('/items/$id gave no answer');
+            if (item == null) {
+              // Gone, or no answer: that says nothing about the others.
+              beyond.add(id);
+              return;
+            }
             seek(id, item.id, (
               year: item.year,
               addedAt: item.addedAt.millisecondsSinceEpoch ~/ 1000,

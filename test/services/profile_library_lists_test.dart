@@ -43,7 +43,8 @@ class _Failing extends http.BaseClient {
 
 /// Hands over its answers one by one, the last one again and again.
 class _Answers implements WatchlistSource {
-  _Answers(this.answers);
+  _Answers(this.answers, {this.slow = Duration.zero});
+  final Duration slow;
   final List<({List<String> ids, bool whole})> answers;
   int fetches = 0;
 
@@ -53,7 +54,9 @@ class _Answers implements WatchlistSource {
 
   @override
   Future<List<WatchlistEntry>> fetch() async {
-    final answer = answers[fetches++ < answers.length ? fetches - 1 : answers.length - 1];
+    final fetch = fetches++;
+    if (slow > Duration.zero) await Future<void>.delayed(slow);
+    final answer = answers[fetch < answers.length ? fetch : answers.length - 1];
     final entries = [
       for (final id in answer.ids)
         WatchlistEntry(
@@ -65,6 +68,15 @@ class _Answers implements WatchlistSource {
     ];
     return answer.whole ? entries : throw PartialWatchlist(entries);
   }
+
+  @override
+  bool accepts(MediaItem item) => true;
+
+  @override
+  Future<WatchlistMembership> add(MediaItem item) async => WatchlistMembership(scope: scope, remoteKey: item.id);
+
+  @override
+  Future<void> remove(WatchlistMembership membership) async {}
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -100,7 +112,8 @@ class _Mixed implements MediaServerClient {
   ServerId get serverId => ServerId('srv');
 
   @override
-  Future<List<MediaItem>> fetchContinueWatching({int? count}) async => _films;
+  Future<List<MediaItem>> fetchContinueWatching({int? count}) async =>
+      count == null ? _films : _films.take(count).toList();
 
   @override
   Future<List<MediaItem>> searchItems(String query, {int limit = 100}) async => _films;
@@ -206,7 +219,9 @@ void main() {
         ),
   ];
 
-  /// Answers as Jellyfin does: `Ids` and `ParentId` both narrow.
+  /// Answers as the real servers do (measured on Jellyfin 10.10.7 and 10.11.11
+  /// and Emby 4.10.3): `ParentId` narrows every list, but Jellyfin does not look
+  /// at it next to `Ids`. No title names its library.
   JellyfinClient jellyfin({
     bool emby = false,
     Set<String> libraries = const {...visible, 'kids', 'kids-tv'},
@@ -247,7 +262,9 @@ void main() {
         if (ids == null && query['IncludeItemTypes'] == 'Episode') return json({'Items': <Object>[]});
         final own = [
           for (final title in titles)
-            if (libraries.contains(title.library) && (parent == null || parent == title.library)) title.json,
+            if (libraries.contains(title.library) &&
+                (parent == null || parent == title.library || (ids != null && !emby)))
+              title.json,
         ];
         final found = ids == null
             ? own
@@ -294,7 +311,9 @@ void main() {
   Future<List<String>> found(String query, [Set<String> keys = hidden]) async => [
     for (final i in (await service.searchAcrossServers(query, hiddenLibraryKeys: keys)).items) i.id,
   ];
-  int placing(List<Uri> asked) => asked.where((u) => u.queryParameters.containsKey('Ids')).length;
+
+  /// The requests for the list of one library.
+  int placing(List<Uri> asked) => asked.where((u) => u.queryParameters.containsKey('ParentId')).length;
 
   for (final emby in [false, true]) {
     final name = emby ? 'Emby' : 'Jellyfin';
@@ -325,9 +344,51 @@ void main() {
     jellyfin();
     final result = await service.getOnDeckFromAllServers(limit: 20, hiddenLibraryKeys: hidden);
     expect(result.items, hasLength(20));
+
+    start();
+    manager.debugRegisterClientForTesting(_Mixed());
+    final named = await service.getOnDeckFromAllServers(limit: 1, hiddenLibraryKeys: {'srv:main', 'other:main'});
+    expect([for (final i in named.items) i.id], ['b']);
   });
 
-  test('without a hidden library nothing extra is asked, and with one it is asked once', () async {
+  test('titles the whole answer missed are ranked with the others', () async {
+    jellyfin(
+      before: (url) async {
+        final query = url.queryParameters;
+        if (query['SearchTerm'] == null || query['ParentId'] != null) return null;
+        return json({
+          'Items': [titles[0].json, titles[10].json],
+        });
+      },
+    );
+    expect((await found('film')).where((id) => id.startsWith('main')), [
+      for (final title in titles)
+        if (title.library == 'main') title.json['Id'],
+    ]);
+  });
+
+  test('a Pleya Server is asked again about a library that is shown again, and at most a few dozen', () async {
+    PleyaFakeServer server(int count) {
+      final fake = PleyaFakeServer()..filtersCapability = true;
+      for (final id in [for (var i = 0; i < count; i++) 'x$i', 'kids', 'more']) {
+        fake.addLibrary(id: id, title: id, kind: 'movies');
+      }
+      fake.addItem(id: 'a', kind: 'movie', title: 'Film A', libraryId: 'kids', year: 2000);
+      return fake;
+    }
+
+    await pleya(server(1)).refreshCapabilities();
+    final result = await service.searchAcrossServers('film', hiddenLibraryKeys: {'ps:kids', 'ps:more'});
+    expect((result.items.length, result.complete), (0, true));
+    expect(await found('film', {'ps:more'}), ['a']);
+
+    start();
+    await pleya(server(30)).refreshCapabilities();
+    final many = await service.searchAcrossServers('film', hiddenLibraryKeys: {'ps:more'});
+    expect((many.items.length, many.complete), (0, false));
+  });
+
+  test('without a hidden library nothing extra is asked, and with one each visible library once', () async {
     final asked = <Uri>[];
     jellyfin(asked: asked);
     await deck({'elsewhere:kids'});
@@ -338,13 +399,15 @@ void main() {
 
     asked.clear();
     final first = await deck();
-    expect(asked.length - plain, 4, reason: 'the libraries, and one request for each of the three that hold titles');
-    asked.clear();
-    expect(await deck(), first);
-    expect(asked.length - plain, 1, reason: 'only the libraries');
+    expect(first, hasLength(24));
+    String route(Uri u) => '${u.queryParameters['ParentId']} ${u.path.split('/').last}';
+    expect({for (final u in asked) route(u)}, containsAll(['main Resume', 'tv Resume', 'tv NextUp', 'mixed NextUp']));
+    expect(placing(asked), 5, reason: 'two for each library with series, one for films');
+    expect(asked.length - plain, 6, reason: 'and the libraries');
     asked.clear();
     await found('film');
-    expect(placing(asked), 0, reason: 'known from Continue Watching');
+    expect(placing(asked), 3);
+    expect(asked.where((u) => u.queryParameters.containsKey('Ids')), isEmpty);
   });
 
   test('a title that names a hidden library of another server stays out', () async {
@@ -400,7 +463,9 @@ void main() {
     expect(partial.succeededServerIds, {'jf'});
 
     start();
-    jellyfin(before: (url) async => down && url.queryParameters.containsKey('Ids') ? http.Response('busy', 500) : null);
+    jellyfin(
+      before: (url) async => down && url.queryParameters.containsKey('ParentId') ? http.Response('busy', 500) : null,
+    );
     expect((await service.getOnDeckFromAllServers(hiddenLibraryKeys: hidden)).succeededServerIds, isEmpty);
     service.rememberPlaces([
       for (final title in titles.where((t) => t.library == 'main'))
@@ -455,7 +520,7 @@ void main() {
       async.elapse(const Duration(seconds: 6));
       expect(late, 1);
       unawaited(service.getOnDeckFromAllServers(hiddenLibraryKeys: hidden).then((r) => result = r));
-      async.elapse(const Duration(milliseconds: 100));
+      async.elapse(const Duration(milliseconds: 3100));
       expect({for (final i in result!.items) i.libraryId}, {'main', 'tv', 'mixed'});
     });
   });
@@ -501,50 +566,101 @@ void main() {
     });
   });
 
-  test('search asks once for more when what is hidden filled the answer', () async {
+  test('search finds what the hidden libraries pushed off the end of the answer', () async {
     final asked = <Uri>[];
     jellyfin(
       asked: asked,
       before: (url) async {
         final query = url.queryParameters;
-        if (query['SearchTerm'] == null) return null;
+        if (query['SearchTerm'] == null || query['ParentId'] != null) return null;
         return json({
           'Items': [
-            for (var i = 0; i < 150; i++) {'Id': 'kids-1', 'Type': 'Movie', 'Name': 'Film', 'ParentId': 'folder'},
-            titles.first.json,
-          ].take(int.parse(query['Limit']!)).toList(),
+            for (var i = 0; i < int.parse(query['Limit']!); i++)
+              {'Id': 'kids-$i', 'Type': 'Movie', 'Name': 'Film', 'ParentId': 'folder'},
+          ],
         });
       },
     );
-    expect(await found('film'), ['main-0']);
-    expect(asked.where((u) => u.queryParameters.containsKey('SearchTerm')), hasLength(2));
+    expect(await found('film'), hasLength(24));
+    expect(asked.where((u) => u.queryParameters.containsKey('SearchTerm')), hasLength(4));
+
+    start();
+    final fake = PleyaFakeServer(pageSizeCap: 500)..filtersCapability = true;
+    for (final id in ['main', 'kids']) {
+      fake.addLibrary(id: id, title: id, kind: 'movies');
+    }
+    for (var i = 0; i < 150; i++) {
+      fake.addItem(id: 'kids-$i', kind: 'movie', title: 'Film $i', libraryId: 'kids', year: 2000);
+    }
+    fake.addItem(id: 'a', kind: 'movie', title: 'Film Z', libraryId: 'main', year: 2000);
+    await pleya(fake).refreshCapabilities();
+    expect(await found('film', {'ps:kids'}), ['a']);
+    expect(fake.requests.where((r) => r.contains('/search')), hasLength(2));
   });
 
-  test('someone who searches is not made to wait for a library that has just failed', () async {
-    var down = true;
-    jellyfin(before: (url) async => down && url.queryParameters.containsKey('Ids') ? http.Response('busy', 500) : null);
-    clock = DateTime.now();
-    expect(await deck(), isEmpty);
-    down = false;
-    expect(await deck(), isEmpty);
-    expect(await found('film'), isNotEmpty);
+  test('favourites are those of the libraries the profile sees, in the order of the server', () async {
+    final asked = <Uri>[];
+    final client = jellyfin(asked: asked);
+    ServerFavoritesSource source(Set<String> keys) => ServerFavoritesSource(
+      client: client,
+      serverId: ServerId('jf'),
+      scope: WatchlistScopeId(profileId: 'p', backend: MediaBackend.jellyfin, accountId: 'jf', userId: 'user-1'),
+      visibleTitles: WatchlistVisibility(hiddenKeys: () async => keys, service: service).visible,
+    );
+    List<String> ids(List<WatchlistEntry> entries) => [for (final e in entries) e.item.id];
+    final all = ids(await source({}).fetch());
+    expect(placing(asked), 0);
+    asked.clear();
+    expect(ids(await source(hidden).fetch()), [
+      for (final id in all)
+        if (!id.startsWith('kids')) id,
+    ]);
+    expect(placing(asked), 3);
   });
 
-  test('a title that moved to a hidden library goes within a quarter of an hour', () async {
+  test('an episode whose series is gone takes no other one along', () async {
+    final fake = PleyaFakeServer()..filtersCapability = true;
+    for (final id in ['tv', 'kids']) {
+      fake.addLibrary(id: id, title: id, kind: 'shows');
+    }
+    for (final id in ['a', 'b', 'gone']) {
+      if (id != 'gone') {
+        fake.addItem(id: 'show-$id', kind: 'show', title: 'Series', libraryId: 'tv');
+        fake.addItem(id: 'season-$id', kind: 'season', title: 'Season 1', parentId: 'show-$id', index: 1);
+      }
+      fake.addItem(id: id, kind: 'episode', title: 'Film $id', parentId: 'season-$id', index: 1);
+    }
+    await pleya(fake).refreshCapabilities();
+    final result = await service.searchAcrossServers('film', hiddenLibraryKeys: {'ps:kids'});
+    expect({for (final i in result.items) i.id}, {'a', 'b'});
+    expect(result.complete, isFalse);
+  });
+
+  test('a title that moved to a hidden library goes', () async {
     var moved = false;
     jellyfin(
-      before: (url) async =>
-          moved && url.queryParameters.containsKey('Ids') && url.queryParameters['ParentId'] == 'main'
-          ? json({'Items': <Object>[]})
-          : null,
+      before: (url) async => moved && url.queryParameters['ParentId'] == 'main' ? json({'Items': <Object>[]}) : null,
     );
-    clock = DateTime.now();
     expect(await deck(), contains('main-0'));
     moved = true;
-    clock = clock!.add(const Duration(minutes: 14));
-    expect(await deck(), contains('main-0'));
-    clock = clock!.add(const Duration(minutes: 2));
     expect(await deck(), isNot(contains('main-0')));
+  });
+
+  test('and on Pleya Server, where search remembers what it looked up, within a quarter of an hour', () async {
+    final fake = PleyaFakeServer()..filtersCapability = true;
+    for (final id in ['main', 'kids']) {
+      fake.addLibrary(id: id, title: id, kind: 'movies');
+    }
+    fake.addItem(id: 'a', kind: 'movie', title: 'Film A', libraryId: 'main', year: 2000);
+    await pleya(fake).refreshCapabilities();
+    clock = DateTime.now();
+    expect(await found('film', {'ps:kids'}), ['a']);
+    fake.libraryItems['main']!.remove('a');
+    fake.libraryItems['kids']!.add('a');
+    clock = clock!.add(const Duration(minutes: 14));
+    expect(await found('film', {'ps:kids'}), ['a']);
+    clock = clock!.add(const Duration(minutes: 2));
+    expect(await found('film', {'ps:kids'}), isEmpty);
   });
 
   test('what may be in a library that was not asked is not called complete', () async {
@@ -561,7 +677,7 @@ void main() {
 
   test('favourites of a server whose libraries do not answer are no empty list', () async {
     final client = jellyfin(
-      before: (url) async => url.queryParameters.containsKey('Ids') ? http.Response('busy', 500) : null,
+      before: (url) async => url.queryParameters.containsKey('ParentId') ? http.Response('busy', 500) : null,
     );
     final source = ServerFavoritesSource(
       client: client,
@@ -570,6 +686,24 @@ void main() {
       visibleTitles: WatchlistVisibility(hiddenKeys: () async => hidden, service: service).visible,
     );
     await expectLater(source.fetch(), throwsStateError);
+
+    final fake = PleyaFakeServer()
+      ..filtersCapability = true
+      ..personalCapability = true;
+    for (final id in ['main', 'kids']) {
+      fake.addLibrary(id: id, title: id, kind: 'movies');
+    }
+    fake.addItem(id: 'a', kind: 'movie', title: 'Film A', libraryId: 'main', year: 2000);
+    fake.favoriteIds.add('a');
+    final other = pleya(fake, fails: (url) => url.path.contains('/libraries/'));
+    await other.refreshCapabilities();
+    final favorites = ServerFavoritesSource(
+      client: other,
+      serverId: ServerId('ps'),
+      scope: WatchlistScopeId(profileId: 'p', backend: MediaBackend.pleyaServer, accountId: 'ps', userId: 'user'),
+      visibleTitles: WatchlistVisibility(hiddenKeys: () async => {'ps:kids'}, service: service).visible,
+    );
+    await expectLater(favorites.fetch(), throwsStateError);
   });
 
   test('at most a few dozen libraries are asked, three at a time', () async {
@@ -787,12 +921,11 @@ void main() {
       expect(await deck(keys), [for (var i = 0; i < 10; i++) 'film-$i']);
     });
 
-    test('a library that fails keeps what was on the row, and is left alone for a moment', () async {
+    test('a library that fails keeps what was on the row, and is not listed until it answers', () async {
       var down = false;
       final fake = await large(films: 10, fails: (url) => down && url.queryParameters['library_id'] == 'main');
       fake.addLibrary(id: 'more', title: 'more', kind: 'movies');
       fake.addItem(id: 'more-1', kind: 'movie', title: 'More', libraryId: 'more');
-      clock = DateTime.now();
       watched(fake, 'film-3', 1);
       watched(fake, 'kids-1', 2);
       watched(fake, 'more-1', 3);
@@ -801,16 +934,7 @@ void main() {
       down = true;
       watched(fake, 'film-4', 4);
       expect(await deck(keys), ['film-3', 'more-1'], reason: 'the new one cannot be placed yet');
-      Future<int> askedMain() async => (await measured(
-        fake,
-        'deck, one library down',
-        () => deck(keys),
-      )).$2.where((r) => r.contains('library_id=main')).length;
-      expect(await askedMain(), 0);
       down = false;
-      expect(await askedMain(), 0);
-      clock = clock!.add(const Duration(seconds: 31));
-      expect(await askedMain(), 1);
       expect(await deck(keys), ['film-3', 'more-1', 'film-4']);
     });
 
@@ -1036,61 +1160,78 @@ void main() {
       expect(seen, isNot(contains('of-kids')));
     });
 
-    test('a part is shown, not kept as the list, and the rest is asked for in silence', () {
+    test('a part is shown, not kept as the list, and the rest is asked for once in silence', () {
       fakeAsync((async) {
-        final source = _Answers([
-          (ids: ['a'], whole: false),
-          (ids: ['a'], whole: false),
-          (ids: ['a', 'b'], whole: true),
-        ]);
-        final kept = _Kept()..ids = ['a', 'b', 'c'];
-        final provider = WatchlistProvider(
-          snapshots: kept,
-          repository: WatchlistRepository(sources: [source]),
-        );
-        unawaited(provider.load());
-        async.elapse(const Duration(seconds: 1));
-        expect(ids(provider), ['a']);
-        expect((provider.isComplete, provider.error), (false, null));
-        expect(kept.ids, ['a', 'b', 'c']);
+        for (final whole in [true, false]) {
+          final source = _Answers([
+            (ids: ['a'], whole: false),
+            (ids: ['a', 'b'], whole: whole),
+          ]);
+          final kept = _Kept()..ids = ['a', 'b', 'c'];
+          final provider = WatchlistProvider(
+            snapshots: kept,
+            repository: WatchlistRepository(sources: [source]),
+          );
+          unawaited(provider.load());
+          async.elapse(const Duration(seconds: 1));
+          expect(ids(provider), ['a']);
+          expect((provider.isComplete, provider.error), (false, null));
+          expect(kept.ids, ['a', 'b', 'c']);
 
-        var spun = false;
-        provider.addListener(() => spun |= provider.isLoading);
-        async.elapse(const Duration(seconds: 45));
-        expect(source.fetches, 2);
-        expect(ids(provider), ['a']);
-        async.elapse(const Duration(seconds: 90));
-        expect(ids(provider), ['a', 'b']);
-        expect((provider.isComplete, spun), (true, false));
-        expect(kept.ids, ['a', 'b']);
-        async.elapse(const Duration(hours: 1));
-        expect(source.fetches, 3);
-        provider.dispose();
+          var spun = false;
+          provider.addListener(() => spun |= provider.isLoading);
+          async.elapse(const Duration(hours: 1));
+          expect(ids(provider), ['a', 'b']);
+          expect((provider.isComplete, spun, source.fetches), (whole, false, 2));
+          expect(kept.ids, whole ? ['a', 'b'] : ['a', 'b', 'c']);
+          provider.dispose();
+        }
       });
     });
 
-    test('a list that stays a part is asked for three more times, and not after a switch', () {
+    test('the rest does not land on another profile, nor over a title just added or removed', () {
       fakeAsync((async) {
-        final source = _Answers([
-          (ids: ['a'], whole: false),
-        ]);
-        WatchlistProvider provider() => WatchlistProvider(
-          snapshots: _Kept(),
-          repository: WatchlistRepository(sources: [source]),
-        );
-        final stays = provider();
-        unawaited(stays.load());
-        async.elapse(const Duration(hours: 1));
-        expect(source.fetches, 4);
-        source.fetches = 0;
-        final switched = provider();
-        unawaited(switched.load());
-        async.elapse(const Duration(seconds: 1));
-        switched.reset();
-        async.elapse(const Duration(hours: 1));
-        expect(source.fetches, 1);
-        stays.dispose();
-        switched.dispose();
+        for (final what in ['switch', 'switch late', 'add late', 'remove late', 'nothing']) {
+          final source = _Answers([
+            (ids: ['a'], whole: false),
+            (ids: ['a', 'b'], whole: true),
+          ], slow: const Duration(seconds: 5));
+          final kept = _Kept();
+          final provider = WatchlistProvider(
+            snapshots: kept,
+            repository: WatchlistRepository(sources: [source]),
+          );
+          unawaited(provider.load());
+          async.elapse(const Duration(seconds: 6));
+          expect(ids(provider), ['a']);
+          async.elapse(Duration(seconds: what == 'switch' ? 1 : 46));
+          expect(source.fetches, what == 'switch' ? 1 : 2);
+          switch (what) {
+            case 'switch' || 'switch late':
+              provider.reset();
+            case 'add late':
+              final added = MediaItem(
+                id: 'c',
+                backend: MediaBackend.jellyfin,
+                kind: MediaKind.movie,
+                title: 'c',
+                serverId: 'jf',
+                guid: 'plex://movie/7',
+              );
+              unawaited(provider.addToWatchlist(added, isOffline: false));
+            case 'remove late':
+              unawaited(provider.removeFromWatchlist(provider.entries.single, isOffline: false));
+          }
+          async.elapse(const Duration(hours: 1));
+          expect(source.fetches, what == 'switch' ? 1 : 2);
+          expect(provider.entries.map((e) => e.item.id), switch (what) {
+            'nothing' => ['a', 'b'],
+            'add late' => ['c', 'a'],
+            _ => isEmpty,
+          }, reason: what);
+          expect(kept.ids, what == 'nothing' ? ['a', 'b'] : null, reason: what);
+          provider.dispose();
+        }
       });
     });
 
@@ -1133,7 +1274,7 @@ void main() {
     WatchlistAvailabilityResolver resolver() {
       final client = jellyfin(
         before: (url) async {
-          if (down && url.queryParameters.containsKey('Ids')) return http.Response('busy', 500);
+          if (down && url.queryParameters.containsKey('ParentId')) return http.Response('busy', 500);
           return null;
         },
       );
@@ -1166,7 +1307,6 @@ void main() {
       final result = await resolver().resolve(entry(1000));
       expect((result.match, result.coverageComplete), (null, false));
       down = false;
-      clock = DateTime.now().add(const Duration(minutes: 1));
       expect((await resolver().resolve(entry(1000))).match?.id, 'main-0');
     });
   });

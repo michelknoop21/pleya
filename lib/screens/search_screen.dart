@@ -359,6 +359,7 @@ class _SearchScreenState extends State<SearchScreen>
 
     if (query.trim().isEmpty) {
       _searchDebounce.cancel();
+      _askForRest?.cancel();
       _focusResultsForQuery = null;
       _settledQuery = null;
       _searchGeneration++;
@@ -377,6 +378,7 @@ class _SearchScreenState extends State<SearchScreen>
     // history chips bypass this listener, so short queries stay possible.
     if (query.trim().length < 2) {
       _searchDebounce.cancel();
+      _askForRest?.cancel();
       // Backspacing "abc" down to "a" must not leave the "abc" results on
       // screen under a query that no longer produced them.
       _focusResultsForQuery = null;

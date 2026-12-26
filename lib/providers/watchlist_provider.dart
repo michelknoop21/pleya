@@ -275,7 +275,7 @@ class WatchlistProvider extends ChangeNotifier with DisposableChangeNotifierMixi
     // A rebind within the profile swaps the repository without a reset.
     // Nor may an answer from before a library was hidden land after it.
     final round = ++_loadRound;
-    _askAgain?.cancel();
+    _stopAskingAgain();
     bool isCurrent() => _generation == generation && identical(this.repository, repository) && _loadRound == round;
     _isLoading = true;
     _error = null;
@@ -311,7 +311,7 @@ class WatchlistProvider extends ChangeNotifier with DisposableChangeNotifierMixi
       await _writeSnapshots(result, repository.sources, hidden);
       if (!isCurrent()) return;
       _hasSnapshot = true;
-      if (result.partial) _askAgainLater(retryPartialAfter, isCurrent);
+      if (result.partial) _askAgainLater(repository, hidden);
     } catch (e, st) {
       if (!isCurrent()) return;
       appLogger.w('Watchlist load failed', error: e, stackTrace: st);
@@ -325,48 +325,51 @@ class WatchlistProvider extends ChangeNotifier with DisposableChangeNotifierMixi
     }
   }
 
-  /// How long after a list that came in part the rest is asked for: longer than
-  /// a library that failed is left alone.
+  /// How long after a list that came in part the rest is asked for.
   static const Duration retryPartialAfter = Duration(seconds: 45);
 
   Timer? _askAgain;
 
-  /// Asks for the rest without a spinner and without touching what is on
-  /// screen, three times at most and each time twice as late.
-  void _askAgainLater(Duration delay, bool Function() isCurrent) {
-    _askAgain = Timer(delay, () async {
-      final repository = this.repository;
-      if (isDisposed || !isCurrent() || repository == null) return;
+  /// Also makes an answer that is on its way count for nothing.
+  void _stopAskingAgain() {
+    _askAgain?.cancel();
+    _askAgain = null;
+  }
+
+  /// Asks for the rest once, without a spinner and without touching what is on
+  /// screen until there is more to show.
+  void _askAgainLater(WatchlistRepository repository, Set<String> hiddenKeys) {
+    late final Timer timer;
+    bool isCurrent() => identical(_askAgain, timer) && identical(this.repository, repository);
+    timer = Timer(retryPartialAfter, () async {
+      if (!isCurrent()) return;
       final result = await repository.fetch();
-      if (isDisposed || !isCurrent()) return;
-      if (result.complete || result.entries.length > _entries.length) {
-        final resolved = {
-          for (final entry in _entries)
-            if (entry.availability != WatchlistAvailability.unknown) entry.key: entry,
-        };
-        _entries = [
-          for (final entry in result.entries)
-            if (resolved[entry.key] case final known? when entry.availability == WatchlistAvailability.unknown)
-              entry.copyWith(
-                availability: known.availability,
-                coverageComplete: known.coverageComplete,
-                lastKnownMatch: known.lastKnownMatch,
-              )
-            else
-              entry,
-        ];
-        _complete = result.complete;
-        safeNotifyListeners();
-        await _writeSnapshots(result, repository.sources, _hiddenKeys ?? const {});
-        if (isDisposed || !isCurrent()) return;
-      }
-      if (result.partial && delay < retryPartialAfter * 4) _askAgainLater(delay * 2, isCurrent);
+      if (!isCurrent() || (!result.complete && result.entries.length <= _entries.length)) return;
+      final resolved = {
+        for (final entry in _entries)
+          if (entry.availability != WatchlistAvailability.unknown) entry.key: entry,
+      };
+      _entries = [
+        for (final entry in result.entries)
+          if (resolved[entry.key] case final known? when entry.availability == WatchlistAvailability.unknown)
+            entry.copyWith(
+              availability: known.availability,
+              coverageComplete: known.coverageComplete,
+              lastKnownMatch: known.lastKnownMatch,
+            )
+          else
+            entry,
+      ];
+      _complete = result.complete;
+      safeNotifyListeners();
+      await _writeSnapshots(result, repository.sources, hiddenKeys);
     });
+    _askAgain = timer;
   }
 
   @override
   void dispose() {
-    _askAgain?.cancel();
+    _stopAskingAgain();
     super.dispose();
   }
 
@@ -377,6 +380,7 @@ class WatchlistProvider extends ChangeNotifier with DisposableChangeNotifierMixi
     final previous = _hiddenKeys;
     if (visibility == null || setEquals(previous, hiddenKeys)) return;
     _hiddenKeys = Set.of(hiddenKeys);
+    _stopAskingAgain();
     if (previous == null) return;
     final wasLoaded = _hasLoaded || _isLoading;
     _entries = _visibleEntries(_entries, hiddenKeys);
@@ -503,6 +507,8 @@ class WatchlistProvider extends ChangeNotifier with DisposableChangeNotifierMixi
 
     final key = watchlistKeyForItem(item, externalIds: externalIds);
     if (key == null) return WatchlistOutcome.unsupported;
+    // It may have been put together before this title was on the list.
+    _stopAskingAgain();
 
     final generation = _generation;
     bool isCurrent() => !isDisposed && _generation == generation && identical(this.repository, repository);
@@ -548,6 +554,7 @@ class WatchlistProvider extends ChangeNotifier with DisposableChangeNotifierMixi
   Future<WatchlistOutcome> removeFromWatchlist(WatchlistEntry entry, {required bool isOffline}) async {
     final repository = this.repository;
     if (repository == null) return WatchlistOutcome.unsupported;
+    _stopAskingAgain();
 
     final generation = _generation;
     bool isCurrent() => !isDisposed && _generation == generation && identical(this.repository, repository);
@@ -576,7 +583,7 @@ class WatchlistProvider extends ChangeNotifier with DisposableChangeNotifierMixi
   /// Drop everything and rebind. Called on a profile switch.
   void reset() {
     _generation++;
-    _askAgain?.cancel();
+    _stopAskingAgain();
     _hiddenKeys = null;
     _pendingBinding = null;
     _plexScopeCheck = null;

@@ -136,7 +136,7 @@ class WatchlistAvailabilityResolver {
       // title can be in another library as well.
       final visible = await Future.wait([
         for (final s in servers)
-          if (answers[s.serverId] case final matches?) _visibleMatches(s.client!, matches),
+          if (answers[s.serverId] case final matches?) _visibleMatches(s.client!, matches, identity),
       ]);
       for (final matches in visible) {
         if (matches == null) continue;
@@ -155,11 +155,19 @@ class WatchlistAvailabilityResolver {
   }
 
   /// [matches] this profile may see, or null when that could not be told.
-  Future<List<MediaItem>?> _visibleMatches(MediaServerClient client, List<MediaItem> matches) async {
+  Future<List<MediaItem>?> _visibleMatches(
+    MediaServerClient client,
+    List<MediaItem> matches,
+    MediaIdentity identity,
+  ) async {
     final visibility = this.visibility;
     if (visibility == null || matches.isEmpty) return matches;
     try {
-      final visible = await visibility.visible(client, matches);
+      final visible = await visibility.visible(
+        client,
+        matches,
+        (client, library) => client.findAllByIdentityInLibrary(library, identity),
+      );
       return visible.items.isEmpty && !visible.complete ? null : visible.items;
     } catch (e) {
       appLogger.d('Watchlist matches on ${client.serverId} could not be placed', error: e);

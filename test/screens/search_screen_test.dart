@@ -1435,6 +1435,22 @@ void main() {
       expect(find.text('Film 2'), findsOneWidget);
       await tester.pump(const Duration(minutes: 1));
       expect(service.asked, 2);
+
+      for (final less in ['', 'f']) {
+        service.asked = 0;
+        (key.currentState! as SearchInputFocusable).setSearchQuery('film');
+        (key.currentState! as Refreshable).refresh();
+        await tester.pumpAndSettle();
+        expect(service.asked, 1);
+        (key.currentState! as SearchInputFocusable).setSearchQuery(less);
+        await tester.pump(const Duration(minutes: 1));
+        expect(service.asked, 1, reason: 'nobody is waiting for the rest');
+        (key.currentState! as SearchInputFocusable).setSearchQuery('film');
+        await tester.pump(const Duration(seconds: 2));
+        await tester.pumpAndSettle();
+        expect(find.text('Film 2'), findsOneWidget);
+      }
+      await tester.pump(const Duration(minutes: 1));
     });
 
     testWidgets('unhiding a library brings its result back', (tester) async {

@@ -13,8 +13,8 @@ class WatchlistVisibility {
   final Future<Set<String>> Function() hiddenKeys;
   final DataAggregationService _service;
 
-  Future<VisibleTitles> visible(MediaServerClient client, List<MediaItem> items) async =>
-      _service.visibleTitlesOf(client, items, await hiddenKeys());
+  Future<VisibleTitles> visible(MediaServerClient client, List<MediaItem> items, AskLibrary inLibrary) async =>
+      _service.visibleTitlesOf(client, items, await hiddenKeys(), inLibrary);
 
   /// Takes over where the titles of a stored list were.
   void remember(Iterable<MediaItem> items) => _service.rememberPlaces(items);

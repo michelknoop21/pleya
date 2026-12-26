@@ -167,9 +167,9 @@ class DataAggregationService {
         if (!hides) return (serverId: entry.key, items: items);
         final filter = await visible.timeout(TitlePlaces.patienceWhenEmpty);
         void late() => onTitlesPlacedLate?.call();
-        final seen = client is LibraryPlaybackClient
-            ? await _places.playback(client, items, filter, onLate: late)
-            : await _places.visible(client, items, filter, onLate: late);
+        final seen = client is LibraryScopedClient
+            ? await _places.listed(client, items, filter, client.fetchContinueWatchingInLibrary, onLate: late)
+            : TitlePlaces.named(client, items, filter);
         return (serverId: seen.answered ? entry.key : null, items: seen.items);
       } catch (e, st) {
         appLogger.e('Failed on-deck fetch from ${entry.key}', error: e, stackTrace: st);
@@ -227,17 +227,18 @@ class DataAggregationService {
   void rememberPlaces(Iterable<MediaItem> items) => _places.remember(items);
 
   /// The part of [items], listed by [client], that a profile hiding
-  /// [hiddenLibraryKeys] may see.
+  /// [hiddenLibraryKeys] may see; [inLibrary] asks for the list of one library.
   Future<VisibleTitles> visibleTitlesOf(
     MediaServerClient client,
     List<MediaItem> items,
     Set<String> hiddenLibraryKeys,
+    AskLibrary inLibrary,
   ) async {
     if (items.isEmpty || hiddenKeysOf(client.serverId.toString(), hiddenLibraryKeys).isEmpty) {
       return (items: items, complete: true, answered: true);
     }
     final filter = await _visibleTitles([if (client is LibraryScopedClient) client], hiddenLibraryKeys);
-    return _places.visible(client, items, filter, patience: TitlePlaces.patienceWhenEmpty);
+    return _places.visible(client, items, filter, inLibrary, patience: TitlePlaces.patienceWhenEmpty);
   }
 
   /// The filter over the library lists at hand; a server that never gave one
@@ -779,9 +780,19 @@ class DataAggregationService {
         final items = await client.searchItems(query, limit: limit).timeout(MediaServerTimeouts.searchPerServer);
         if (!hides || items.isEmpty) return (items: items, complete: true, answered: true);
         final filter = await visible.timeout(MediaServerTimeouts.searchPerServer);
-        final seen = await _places.visible(client, items, filter, insist: true);
-        // What is left out took places of a full answer: ask once for more.
-        if (items.length < limit || seen.items.length == items.length || limit > fetchLimit) return seen;
+        final seen = await _places.visible(
+          client,
+          items,
+          filter,
+          (client, library) => client.searchItemsInLibrary(library, query, limit: limit),
+        );
+        // What is left out took places of a full answer: ask once for more,
+        // unless every library gave a full answer of its own.
+        if (client is LibraryListsClient ||
+            items.length < limit ||
+            seen.items.length == items.length ||
+            limit > fetchLimit)
+          return seen;
         try {
           final more = await search(fetchLimit * 5);
           return more.items.length > seen.items.length ? more : seen;

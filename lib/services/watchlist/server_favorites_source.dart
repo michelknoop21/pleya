@@ -66,7 +66,7 @@ class ServerFavoritesSource implements WatchlistSource {
     var favorites = items;
     var complete = true;
     if (visibleTitles case final visibleTitles?) {
-      final visible = await visibleTitles(client, items);
+      final visible = await visibleTitles(client, items, (client, library) => client.fetchFavoritesInLibrary(library));
       // None of the libraries said a thing: that is no empty list.
       if (!visible.answered) throw StateError('No library of $serverId answered');
       favorites = visible.items;
