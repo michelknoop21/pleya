@@ -351,6 +351,43 @@ void main() {
     expect(multiServerProvider.expectedServerIds.toSet(), {'srv-1', 'jf-machine'});
   });
 
+  test('a local folder and a share are known as such before they have a client', () async {
+    final profile = await createActiveLocalProfile('local-sources');
+    final jellyfin = _jellyfinConnection();
+    final sources = <Connection>[
+      jellyfin,
+      LocalFolderConnection(id: 'folder', directoryUri: 'file:///x', displayName: 'X', createdAt: DateTime(2026)),
+      PleyaShareConnection(
+        id: 'share',
+        hostName: 'Host',
+        pairId: 'pair',
+        pairSecret: 'fixture',
+        lastKnownIps: const [],
+        port: 1,
+        createdAt: DateTime(2026),
+      ),
+    ];
+    for (final source in sources) {
+      await connections.upsert(source);
+      await profileConnections.upsert(
+        ProfileConnection(
+          profileId: profile.id,
+          connectionId: source.id,
+          userIdentifier: 'u',
+          tokenAcquiredAt: DateTime(2026),
+        ),
+      );
+    }
+    Set<String>? known;
+    multiServerProvider.addListener(() {
+      if (multiServerProvider.expectedServerIds.isNotEmpty) known ??= multiServerProvider.localSourceIds;
+    });
+
+    await binder.rebindActive();
+    expect(known, {'folder', 'share'});
+    expect(multiServerProvider.expectedServerIds, contains(jellyfin.serverMachineId));
+  });
+
   group('a switch that does not bind', () {
     late _RegisteringJellyfinManager recording;
     late Profile first;

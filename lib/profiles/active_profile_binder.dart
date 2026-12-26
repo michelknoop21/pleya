@@ -441,6 +441,7 @@ class ActiveProfileBinder {
 
   Future<Set<String>> _expectedServerIdsForProfile(Profile profile) async {
     final expected = <String>{};
+    final localSources = <String>{};
     final parentId = profile.parentConnectionId;
     if (profile.isPlexHome && parentId != null) {
       final account = await connections.getPlexAccount(parentId);
@@ -460,16 +461,16 @@ class ActiveProfileBinder {
           expected.addAll(servers.map((server) => server.clientIdentifier));
         case JellyfinConnection(:final serverMachineId):
           expected.add(serverMachineId);
-        case LocalFolderConnection(:final id):
+        case LocalFolderConnection(:final id) || PleyaShareConnection(:final id):
           expected.add(id);
-        case PleyaShareConnection(:final id):
-          expected.add(id);
+          localSources.add(id);
         case PleyaServerConnection(:final serverId):
           expected.add(serverId);
         case null:
           break;
       }
     }
+    multiServerProvider.localSourceIds = localSources;
     return expected;
   }
 

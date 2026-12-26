@@ -107,6 +107,11 @@ class MultiServerProvider extends ChangeNotifier with DisposableChangeNotifierMi
 
   Set<String>? _expectedVisibleServerIds;
 
+  /// Which of the expected servers are a local folder or a share. Only the
+  /// connection knows that of one that has no client yet. Set before
+  /// [setExpectedVisibleServerIds], which notifies.
+  Set<String> localSourceIds = const {};
+
   /// Replace the active visibility filter and notify listeners. Pass `null`
   /// to clear the filter (all servers visible). Idempotent — does nothing
   /// when [ids] equals the current filter.

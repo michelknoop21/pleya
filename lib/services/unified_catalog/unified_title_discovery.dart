@@ -63,6 +63,7 @@ class UnifiedTitleDiscovery {
       clientFor: manager.getClient,
       isOnline: manager.isServerOnline,
       authErrorServerIds: manager.authErrorServerIds,
+      localSourceIds: multiServer.localSourceIds,
     ).where((s) => isIdentityEligibleBackend(s.backend) && s.online && !s.hasAuthError && s.client != null).toList();
     // Only the viewer's own servers are asked: a lookup per play tells a
     // friend's server what was watched elsewhere.
