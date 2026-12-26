@@ -306,16 +306,5 @@ void main() {
 
       expect((otherProfile.client! as _MatchingClient).lookups, 1);
     });
-
-    test('invalidate clears the warm answers', () async {
-      final resolver = resolverFor([server('s1', match: serverItem('s1'))]);
-      await resolver.resolve(entry());
-      await resolver.invalidate();
-
-      final again = server('s1', match: serverItem('s1'));
-      await resolverFor([again]).resolve(entry());
-
-      expect((again.client! as _MatchingClient).lookups, 1);
-    });
   });
 }

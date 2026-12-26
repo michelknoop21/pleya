@@ -43,6 +43,10 @@ class MediaIdentity {
   /// the same name can be two different films, and picking one would put the
   /// wrong entry behind a poster.
   ///
+  /// **Nor does a name outweigh a number.** A candidate with another number of
+  /// the same kind is another title, however alike the names; one without
+  /// numbers still counts.
+  ///
   /// [allowTitleFallback] false stops after the guid and external-id tiers. A
   /// backend whose own identity data is the only thing that can prove a match
   /// (Pleya Server) turns it off, so a same-named title is never taken for the
@@ -75,6 +79,7 @@ class MediaIdentity {
       // A year on both sides has to agree; a library that omits it is
       // tolerated rather than rejected.
       if (year != null && item.year != null && year != item.year) return false;
+      if (_hasAnotherExternalId(c.ids)) return false;
       return true;
     }).toList();
 
@@ -90,6 +95,12 @@ class MediaIdentity {
     if (tvdb != null && other.tvdb == tvdb) return true;
     return false;
   }
+
+  /// Only asked once no id is shared, so any two of one kind differ.
+  bool _hasAnotherExternalId(ExternalIds other) =>
+      ((externalIds.imdb?.isNotEmpty ?? false) && (other.imdb?.isNotEmpty ?? false)) ||
+      (externalIds.tmdb != null && other.tmdb != null) ||
+      (externalIds.tvdb != null && other.tvdb != null);
 
   /// Whether there is anything at all to match on. An identity without guid,
   /// external id or title cannot be looked up and should not cost a request.
