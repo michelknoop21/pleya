@@ -23,6 +23,18 @@ Roadmap C-05 (S7.7), roadmap deviation: opdracht Michel 26 december 2026. [DEC-X
 - Unified impact: geen; alleen de webclient en twee headers in de webhandler. Niet in deze versie: web push, offline
   kijken, een eigen installatieknop en achtergrondsynchronisatie. Niet bewezen op een echte iPhone of iPad.
 
+## [2026-12-26] De Windows-app bouwt op x64 en ARM64
+
+Roadmap A-26. Alleen de bouw; de app zelf verandert niet.
+
+- Oorzaak: Flutter compileert op Windows elke shader ook voor Skia. Drie shaders van `liquid_glass_renderer`, die alleen
+  de iPhone gebruikt, kunnen dat niet. Flutter gaat dan door zonder Skia, maar MSBuild las de melding als een fout en
+  brak de bouw af, op x64 en ARM64.
+- De Flutter-stap schrijft zijn uitvoer nu naar een bestand en alleen de afsluitcode telt. Gaat het mis, dan staat de
+  uitvoer in het log. Een fout in Dart, in een shader of in de Windows-code breekt de bouw nog steeds af.
+- Bij de bron kon het niet zonder een eigen kopie van het pakket te onderhouden.
+- Unified impact: geen, voor geen enkele bron.
+
 ## [2026-12-26] Een server erbij, eraf of weer terug telt meteen mee
 
 Roadmap A-12, vervolg op PR #872.
