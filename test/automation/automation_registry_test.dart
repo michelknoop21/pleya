@@ -432,6 +432,98 @@ void main() {
     expect(suffixed['canRequestFocus'], isFalse, reason: 'the excluded copy keeps its place, behind the suffix');
   });
 
+  group('a page opened on top of another with the same id', () {
+    final below = FocusNode(debugLabel: 'below');
+    final above = FocusNode(debugLabel: 'above');
+
+    Widget page(FocusNode node, List<int> tokens) => Material(
+      child: Builder(
+        builder: (context) {
+          if (tokens.isEmpty) {
+            tokens.add(
+              AutomationRegistry.instance.register(
+                AutomationDeclaredNode(id: 'tile', role: 'button', focusNode: node, contextGetter: () => context),
+              ),
+            );
+          }
+          return Focus(focusNode: node, child: const SizedBox(width: 30, height: 10));
+        },
+      ),
+    );
+
+    /// Which node answers to the bare id, and that the pair stays reported.
+    Object? bare() {
+      final snapshot = AutomationRegistry.instance.snapshot();
+      expect(snapshot['duplicates'], ['tile']);
+      final declared = (snapshot['declared']! as List).cast<Map<String, Object?>>();
+      expect(declared.map((n) => n['id']), ['tile', 'tile#2']);
+      return declared.first['node'];
+    }
+
+    Future<NavigatorState> pumpBelow(WidgetTester tester) async {
+      final tokens = <int>[];
+      addTearDown(() => tokens.forEach(AutomationRegistry.instance.unregister));
+      await tester.pumpWidget(MaterialApp(home: page(below, tokens)));
+      return tester.state<NavigatorState>(find.byType(Navigator));
+    }
+
+    List<int> aboveTokens() {
+      final tokens = <int>[];
+      addTearDown(() => tokens.forEach(AutomationRegistry.instance.unregister));
+      return tokens;
+    }
+
+    testWidgets('the id is the page in view, and the one below once that is alone again', (tester) async {
+      final navigator = await pumpBelow(tester);
+      final tokens = aboveTokens();
+      navigator.push(MaterialPageRoute<void>(builder: (_) => page(above, tokens)));
+      await tester.pumpAndSettle();
+      expect(below.canRequestFocus, isTrue, reason: 'the focus alone does not tell the two apart');
+      expect(bare(), automationNodeNumber(above));
+
+      navigator.pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(bare(), automationNodeNumber(below), reason: 'on its way out the page above has no say anymore');
+    });
+
+    testWidgets('a page still coming in hides nothing yet', (tester) async {
+      final navigator = await pumpBelow(tester);
+      final tokens = aboveTokens();
+      navigator.push(MaterialPageRoute<void>(builder: (_) => page(above, tokens)));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(bare(), automationNodeNumber(below));
+    });
+
+    testWidgets('nor does a dialog', (tester) async {
+      final navigator = await pumpBelow(tester);
+      final tokens = aboveTokens();
+      navigator.push(DialogRoute<void>(context: navigator.context, builder: (_) => page(above, tokens)));
+      await tester.pumpAndSettle();
+      expect(bare(), automationNodeNumber(below));
+    });
+
+    testWidgets('a menu over the page in view counts as in view', (tester) async {
+      final navigator = await pumpBelow(tester);
+      final tokens = aboveTokens();
+      final portal = OverlayPortalController();
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => OverlayPortal(
+            controller: portal,
+            overlayChildBuilder: (_) => page(above, tokens),
+            child: const SizedBox(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      portal.show();
+      await tester.pump();
+      expect(bare(), automationNodeNumber(above));
+    });
+  });
+
   testWidgets('an id that is not duplicated keeps its registration order', (tester) async {
     // The reordering is narrow on purpose: it must not shuffle a tree that has
     // no collisions in it.

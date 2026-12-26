@@ -7,6 +7,7 @@ import 'package:file_picker/src/platform/file_picker_platform_interface.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:pleya/focus/focusable_button.dart';
+import 'package:pleya/focus/input_mode_tracker.dart';
 import 'package:pleya/navigation/close_own_page.dart';
 import 'package:pleya/screens/settings/add_jellyfin_screen.dart';
 import 'package:pleya/screens/settings/add_pleya_server_screen.dart';
@@ -18,6 +19,10 @@ import 'package:pleya/services/pleya_share/pleya_share_uri.dart';
 import 'package:pleya/services/pleya_share/pleya_share_host_service.dart';
 
 import 'package:flutter/services.dart';
+import 'package:pleya/automation/automation_registry.dart';
+import 'package:pleya/automation/pleya_verify.dart';
+import 'package:pleya/screens/tv/tv_profile_gate.dart';
+import 'package:pleya/services/account_ui_actions.dart';
 import 'package:pleya/utils/platform_detector.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -37,6 +42,7 @@ import 'package:pleya/screens/settings/add_plex_account_screen.dart';
 import 'package:pleya/screens/settings/edit_jellyfin_connection_screen.dart';
 import 'package:pleya/screens/settings/pleya_share_host_screen.dart';
 import 'package:pleya/widgets/auth_error_banner.dart';
+import 'package:pleya/widgets/focused_scroll_scaffold.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:pleya/database/app_database.dart';
 import 'package:pleya/i18n/strings.g.dart';
@@ -1259,6 +1265,135 @@ void main() {
     });
   });
 
+  // The path of `tvos.profile.manage-gate`, with the remote and at the size of
+  // a tv. The ids are only there in a build with --dart-define=PLEYA_VERIFY=true;
+  // where the focus is, is checked in every run.
+  gateTest('the remote manages behind the PIN, deletes the active profile and opens the next', (tester) async {
+    TvDetectionService.debugSetAppleTVOverride(true);
+    addTearDown(() => TvDetectionService.debugSetAppleTVOverride(null));
+    tester.view
+      ..physicalSize = const Size(1920, 1080)
+      ..devicePixelRatio = 1920 / 1038;
+    addTearDown(tester.view.reset);
+    final w = await _World.pump(tester, profiles: [_owner, _kidWithPin('1233')], active: _owner.id, remote: true);
+
+    Future<void> press(List<LogicalKeyboardKey> keys) async {
+      for (final key in keys) {
+        await tester.sendKeyEvent(key);
+        await tester.pump(const Duration(milliseconds: 60));
+      }
+      await w.settle();
+    }
+
+    const select = LogicalKeyboardKey.select;
+    const menu = LogicalKeyboardKey.escape;
+    const up = LogicalKeyboardKey.arrowUp;
+    const down = LogicalKeyboardKey.arrowDown;
+    const left = LogicalKeyboardKey.arrowLeft;
+    const right = LogicalKeyboardKey.arrowRight;
+
+    List<Map<String, Object?>> nodes(String id) => [
+      for (final node in (AutomationRegistry.instance.snapshot()['declared']! as List).cast<Map<String, Object?>>())
+        if (node['id'] == id) node,
+    ];
+    // What `wait_until {focused: ...}` reads.
+    void focused(String id, {Type? on, String? label}) {
+      if (label != null) {
+        // A tile that can be opened holds an InkWell with a node of its own.
+        final node = FocusManager.instance.primaryFocus!;
+        expect([node, ...node.ancestors].map((n) => n.debugLabel), contains(label));
+      }
+      if (on != null) {
+        final page = ModalRoute.of(FocusManager.instance.primaryFocus!.context!);
+        expect(page?.isCurrent, isTrue, reason: 'the focus is on the page in view');
+        expect(
+          find.ancestor(
+            of: find.byElementPredicate((e) => identical(e, FocusManager.instance.primaryFocus!.context)),
+            matching: find.byType(on),
+          ),
+          findsOneWidget,
+        );
+      }
+      if (kPleyaVerify) expect(nodes(id).single['focused'], isTrue, reason: id);
+    }
+
+    void present(String id, bool value) {
+      if (kPleyaVerify) expect(nodes(id), hasLength(value ? 1 : 0), reason: id);
+    }
+
+    void state(String id, Map<String, Object?> value) {
+      if (kPleyaVerify) expect(nodes(id).single['state'], value, reason: id);
+    }
+
+    const pin = [select, right, select, right, select, select];
+
+    unawaited(AccountUiActions.openProfiles(w.context, asGate: true));
+    await w.settle();
+    expect(find.byType(TvProfileGate), findsOneWidget);
+    focused('profile.tile[0]', on: TvProfileGate, label: 'ProfileTile:local-owner');
+    await press([down]);
+    await press([select]);
+    expect(find.text(t.screens.switchProfile), findsOneWidget);
+    expect(find.byType(TvProfileGate), findsNothing);
+    focused('profile.tile[0]', on: FocusedScrollScaffold, label: 'ProfileTile:local-owner');
+
+    // Beheren asks the PIN, and Menu steps back.
+    await press([down]);
+    focused('profile.tile[1]', label: 'ProfileTile:local-kid');
+    state('profile.tile[1]', {'name': 'Kid', 'active': false});
+    await press([right]);
+    focused('profile.menu[1]', label: 'ProfileActions:local-kid');
+    await press([select]);
+    present('profile.menu_action[manage]', true);
+    await press([select]);
+    focused('profile.pin', on: PinEntryDialog);
+    await press([menu]);
+    expect(find.byType(PinEntryDialog), findsNothing);
+    expect(find.byType(ProfileDetailScreen), findsNothing);
+    present('profile.pin', false);
+    present('profile.detail', false);
+    focused('profile.menu[1]', label: 'ProfileActions:local-kid');
+
+    await press([select]);
+    await press([select]);
+    focused('profile.pin', on: PinEntryDialog);
+    await press(pin);
+    expect(find.byType(ProfileDetailScreen), findsOneWidget);
+    state('profile.detail', {'name': 'Kid'});
+    await press([menu]);
+    expect(find.byType(ProfileDetailScreen), findsNothing);
+    present('profile.detail', false);
+
+    // Deleting the active one leaves the chooser with nobody active.
+    await press([left]);
+    focused('profile.tile[1]', label: 'ProfileTile:local-kid');
+    await press([up]);
+    focused('profile.tile[0]', label: 'ProfileTile:local-owner');
+    state('profile.tile[0]', {'name': 'Owner', 'active': true});
+    await press([right]);
+    focused('profile.menu[0]', label: 'ProfileActions:local-owner');
+    await press([select]);
+    present('profile.menu_action[delete]', true);
+    await press([down]);
+    await press([select]);
+    present('profile.delete_confirm', true);
+    await press([right]);
+    await press([select]);
+    expect(find.byType(TvProfileGate, skipOffstage: false), findsOneWidget);
+    focused('profile.tile[0]', on: TvProfileGate, label: 'ProfileTile:local-kid');
+    state('profile.tile[0]', {'name': 'Kid', 'active': false});
+    present('profile.tile[1]', false);
+
+    // The next one still asks its PIN.
+    await press([select]);
+    focused('profile.pin', on: PinEntryDialog);
+    await press(pin);
+    expect(w.active.activeId, _kid.id);
+    expect(find.text('beneath'), findsOneWidget);
+    present('profile.tile[0]', false);
+    present('profile.pin', false);
+  });
+
   group('F2: a switch that ends late', () {
     gateTest('leaves the launch chooser that came on top', (tester) async {
       final w = await _World.pump(tester, profiles: [_owner], active: _owner.id, home: true);
@@ -1791,6 +1926,8 @@ class _World {
     required String? active,
     bool home = false,
     List<PlexHomeUser>? homeUsers,
+    // As `lib/main.dart` wraps the app; a page then gives the remote its focus.
+    bool remote = false,
   }) async {
     final w = _World._(tester, AppDatabase.forTesting(NativeDatabase.memory()), GlobalKey<NavigatorState>());
     late DownloadProvider downloads;
@@ -1845,6 +1982,11 @@ class _World {
       downloads = DownloadProvider.forTesting(downloadManager: downloadManager, database: w.db);
       await downloads.ensureInitialized();
     });
+    final app = MaterialApp(
+      navigatorKey: w.navigatorKey,
+      theme: monoTheme(dark: true),
+      home: const Scaffold(body: Center(child: Text('beneath'))),
+    );
     await tester.pumpWidget(
       TranslationProvider(
         child: MultiProvider(
@@ -1861,11 +2003,7 @@ class _World {
             ChangeNotifierProvider<DownloadProvider>.value(value: downloads),
             ChangeNotifierProvider<LibrariesProvider>(create: (_) => LibrariesProvider()),
           ],
-          child: MaterialApp(
-            navigatorKey: w.navigatorKey,
-            theme: monoTheme(dark: true),
-            home: const Scaffold(body: Center(child: Text('beneath'))),
-          ),
+          child: remote ? InputModeTracker(child: app) : app,
         ),
       ),
     );
