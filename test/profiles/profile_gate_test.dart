@@ -659,6 +659,8 @@ void main() {
       await w.open(const AddPlexAccountScreen());
       final before = await w.accountIds();
       plex.signsInAs = 'someone-else';
+      // Signing in happens elsewhere, so a proof given before it has lapsed.
+      await w.leaveAndReturn();
       await w.signIn();
       expect(find.byType(PinEntryDialog), findsOneWidget);
       await tester.tap(find.text(t.common.cancel));
