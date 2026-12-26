@@ -741,6 +741,7 @@ class _TvUnifiedCatalogScreenState extends State<TvUnifiedCatalogScreen> impleme
         clientFor: manager.getClient,
         isOnline: manager.isServerOnline,
         authErrorServerIds: manager.authErrorServerIds,
+        localSourceIds: multiServer.localSourceIds,
       ),
       // Library visibility, read live: the resolver is cached per profile and
       // must see a hide that lands after it was built. Server visibility is

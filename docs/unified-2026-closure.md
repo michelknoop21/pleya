@@ -276,6 +276,17 @@ datum en buildnummer in de rij; de status in het register of de roadmap volgt da
 
 Is er geen iPhone XR of 11, dan telt een simulatorrun als simulatorbewijs en blijft de rij open.
 
+### Toestelcontroles van bundel 2
+
+| Toestel | Proef | Uitkomst | Datum / build |
+|---|---|---|---|
+| iPhone en Apple TV | HDR/DV, bitrate en grootte; tekstafkapping/overlap op tv | HARDWARE OPEN: nog niet op een toestel bekeken | 26 december 2026 / 473 |
+| Apple TV | 4K >40 Mbps direct en remux, 10 minuten, spoelen, geheugen | HARDWARE OPEN: nog niet op een toestel bekeken | 26 december 2026 / 473 |
+| iPhone en Apple TV | Film: verwachte standaardbron en daadwerkelijke bron; aflevering en Special met twee bronnen, grootte en duur | HARDWARE OPEN: koppeling niet bewezen | 24 december 2026 / 473 |
+| Apple TV | Vier ondertiteltypen, Klein/Middel/Groot, normale weergave/beeldvullend/zoom en spoelen | HARDWARE OPEN: geen fysieke proef | 24 december 2026 / 473 |
+
+Zie [bewijs bundel 2](qa/2026-12-24-bundel-2.md). Installatie van 473 op hardware niet bevestigd; geen acceptatiestatus gewijzigd.
+
 ## 8. TestFlight
 
 TestFlight is het versturen van exact de archive uit de hardware-eindronde naar App Store Connect.

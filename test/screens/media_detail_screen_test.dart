@@ -908,6 +908,81 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
 
+    group('an answer that is not a list', () {
+      _StrangeListsClient clientFor(MediaItem show, {required int seasons, int episodes = 2}) {
+        final rows = [for (var i = 1; i <= seasons; i++) buildSeason(show, i)];
+        return _StrangeListsClient(
+          show: show,
+          childrenByParent: {
+            show.id: rows,
+            for (final season in rows) season.id: [for (var i = 1; i <= episodes; i++) buildEpisode(show, season, i)],
+          },
+        );
+      }
+
+      Future<void> retry(WidgetTester tester) async {
+        final button = find.text(t.common.retry);
+        await tester.ensureVisible(button);
+        await tester.pump();
+        await tester.tap(button);
+        for (var i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }
+
+      for (final (name, size, ratio) in [
+        ('tablet', const Size(1100, 2400), 1.0),
+        ('phone', const Size(1179, 2556), 3.0),
+      ]) {
+        testWidgets('$name: seasons say so, and are there after a retry', (tester) async {
+          final show = buildShow();
+          final client = clientFor(show, seasons: 2)..strangeSeasons = true;
+          await pumpPhoneDetail(tester, client, show, viewSize: size, devicePixelRatio: ratio);
+          expect(find.text(t.messages.seasonsLoadFailed, skipOffstage: false), findsOneWidget);
+          expect(find.text(t.messages.noSeasonsFound, skipOffstage: false), findsNothing);
+
+          client.strangeSeasons = false;
+          await retry(tester);
+          expect(find.text(t.messages.seasonsLoadFailed, skipOffstage: false), findsNothing);
+        });
+      }
+
+      for (final seasons in [1, 2]) {
+        testWidgets('episodes say so with $seasons seasons, and are there after a retry', (tester) async {
+          final show = buildShow();
+          final client = clientFor(show, seasons: seasons)..strangeFrom = 0;
+          await pumpPhoneDetail(tester, client, show);
+          expect(find.text(t.messages.episodesLoadFailed), findsOneWidget);
+          expect(find.text(t.messages.noEpisodesFoundGeneral), findsNothing);
+
+          client.strangeFrom = null;
+          await retry(tester);
+          expect(find.text(t.messages.episodesLoadFailed), findsNothing);
+          expect(find.text('Episode S1E1'), findsOneWidget);
+        });
+
+        testWidgets('halfway, the episodes that are there stay with $seasons seasons', (tester) async {
+          final show = buildShow();
+          final client = clientFor(show, seasons: seasons, episodes: 250)..strangeFrom = 200;
+          await pumpPhoneDetail(tester, client, show);
+          final page = find.byType(CustomScrollView).first;
+          for (var i = 0; i < 80 && find.text(t.messages.episodesLoadFailed).evaluate().isEmpty; i++) {
+            await tester.drag(page, const Offset(0, -2000));
+            await tester.pump(const Duration(milliseconds: 100));
+          }
+          expect(find.text(t.messages.episodesLoadFailed), findsOneWidget);
+          expect(find.text('Episode S1E1', skipOffstage: false), findsOneWidget);
+          expect(find.text('Episode S1E200', skipOffstage: false), findsOneWidget);
+
+          client.strangeFrom = null;
+          await retry(tester);
+          expect(find.text(t.messages.episodesLoadFailed), findsNothing);
+          expect(find.text('Episode S1E1', skipOffstage: false), findsOneWidget);
+          expect(find.text('Episode S1E250', skipOffstage: false), findsOneWidget);
+        });
+      }
+    });
+
     testWidgets('phone detail focuses requested season tab', (tester) async {
       final show = buildShow();
       final season1 = buildSeason(show, 1);
@@ -4958,6 +5033,28 @@ class _FakeMediaServerClient implements MediaServerClient {
 
 /// Always throws from `fetchItemWithOnDeck` — the genuine-failure case, as
 /// distinct from `_HangingMetadataClient`'s never-resolves one.
+/// A server behind something that answers lists with a page of its own; the
+/// clients throw then.
+class _StrangeListsClient extends _FakeMediaServerClient {
+  _StrangeListsClient({required super.show, required super.childrenByParent});
+
+  bool strangeSeasons = false;
+
+  /// The first episode a page can no longer start at.
+  int? strangeFrom;
+
+  @override
+  Future<List<MediaItem>> fetchChildren(String parentId) async =>
+      strangeSeasons ? throw StateError('not a list') : await super.fetchChildren(parentId);
+
+  @override
+  Future<LibraryPage<MediaItem>> fetchChildrenPage(String parentId, {int? start, int? size, AbortController? abort}) {
+    final from = strangeFrom;
+    if (from != null && (start ?? 0) >= from) return Future.error(StateError('not a list'));
+    return super.fetchChildrenPage(parentId, start: start, size: size, abort: abort);
+  }
+}
+
 class _ThrowingMetadataClient implements MediaServerClient {
   @override
   ServerId get serverId => ServerId('server_1');

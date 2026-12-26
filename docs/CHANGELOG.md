@@ -18,6 +18,38 @@ Roadmap A-02, vervolg op PR #874.
 - De nagebootste server van Pleya Verify en enkele tests gebruiken dezelfde foutcodes als de echte server.
 - Unified impact: alle servers. Geen protocol-, server- of databasewijziging, geen nieuwe teksten. Geen toestelbewijs.
 
+## [2026-12-26] Een server erbij, eraf of weer terug telt meteen mee
+
+Roadmap A-12, vervolg op PR #872.
+
+- **Opgelost:** voegde je een server toe, of was hij bij het openen nog niet verbonden, dan bleef een titel uit je
+  kijklijst die daarop staat tot zes uur "niet op je servers". Hij wordt nu gevonden zodra de server er is, ook als die
+  verbindt terwijl Pleya de titel nog op een andere server zoekt. Verwijder je een server, dan zoekt Pleya de titel op je
+  andere servers.
+- **Opgelost:** in de bronkeuze op tv ontbrak een server die je toevoegde of die even weg was tot een week lang bij titels
+  die je al eens had geopend. Hij staat er nu de volgende keer bij.
+- Een server die steeds wegvalt en terugkomt, wordt per titel één keer gevraagd; daarna geldt het antwoord. Geeft hij
+  telkens een fout, dan is het één ronde per keer dat hij terug is, voor de titels in beeld.
+- Een lokale map of gedeelde bron die niet bereikbaar is, telt niet mee als server waar nog gezocht moet worden. Daardoor
+  worden je andere servers niet telkens opnieuw gevraagd.
+- **Opgelost:** antwoordt een proxy of hotelnetwerk in plaats van de server op de vraag om afleveringen of om een map van
+  Plex, dan staat er dat laden mislukte, met opnieuw proberen, in plaats van een lege lijst. Afleveringen die al geladen
+  zijn, blijven staan. Hetzelfde geldt voor afspeellijsten, collecties en titels van een acteur, die dezelfde vraag stellen.
+- **Opgelost:** een film met dezelfde naam maar een ander nummer (TMDB, TVDB of IMDb) telt niet meer als de gezochte titel,
+  dus de goede film op een volgende server wint. Een film zonder nummer wordt nog steeds op naam gevonden.
+- Unified impact: het eerste geldt voor elke server waarop Pleya titels opzoekt, dus Plex, Jellyfin, Emby en Pleya Server.
+  De afleveringen gelden voor Plex, Jellyfin en Emby, de mappen voor Plex. Pleya Server en lokale bronnen veranderen daar
+  niet. Geen protocol- of serverwijziging. Geen toestelbewijs.
+
+## [2026-12-26] Pleya Server: een net uitgepakt ondertitelspoor wordt niet nog eens uitgepakt
+
+Roadmap C-05.
+
+- Was het uitpakken van een ondertitelspoor klaar, of net mislukt, op het moment dat een tweede aanvraag voor hetzelfde
+  spoor binnenkwam, dan kon de server de hele film nog een keer lezen. De wachtrij kijkt nu eerst opnieuw of het spoor
+  er al ligt. De ondertitel zelf was en blijft goed.
+- Unified impact: alleen Pleya Server. Geen wijziging in de apps, het protocol of het schema.
+
 ## [2026-12-26] Pleya Server toevoegen: meldingen in je eigen taal
 
 Roadmap A-02.

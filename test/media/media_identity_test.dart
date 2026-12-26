@@ -97,6 +97,39 @@ void main() {
     });
   });
 
+  group('a name against a number', () {
+    test('another number of the same kind is another title', () {
+      for (final (mine, theirs) in [
+        (const ExternalIds(tmdb: 7), const ExternalIds(tmdb: 99)),
+        (const ExternalIds(tvdb: 7), const ExternalIds(tvdb: 99)),
+        (const ExternalIds(imdb: 'tt7'), const ExternalIds(imdb: 'tt99')),
+      ]) {
+        final identity = MediaIdentity(externalIds: mine, title: 'Sintel', year: 2010, kind: MediaKind.movie);
+        expect(identity.pickAllMatches([candidate(item(), theirs)]), isEmpty, reason: '$theirs');
+      }
+    });
+
+    test('no number, or one of another kind, still goes by name', () {
+      const identity = MediaIdentity(
+        externalIds: ExternalIds(tmdb: 7),
+        title: 'Sintel',
+        year: 2010,
+        kind: MediaKind.movie,
+      );
+      expect(identity.pickAllMatches([candidate(item())]), hasLength(1));
+      expect(identity.pickAllMatches([candidate(item(), const ExternalIds(imdb: 'tt7'))]), hasLength(1));
+      expect(
+        const MediaIdentity(title: 'Sintel').pickAllMatches([candidate(item(), const ExternalIds(tmdb: 99))]),
+        hasLength(1),
+      );
+    });
+
+    test('one shared number is enough, whatever the others say', () {
+      const identity = MediaIdentity(externalIds: ExternalIds(imdb: 'tt7', tmdb: 7));
+      expect(identity.pickAllMatches([candidate(item(), const ExternalIds(imdb: 'tt7', tmdb: 99))]), hasLength(1));
+    });
+  });
+
   group('more than one candidate', () {
     test('every copy with the guid counts', () {
       const identity = MediaIdentity(guid: 'plex://movie/abc', title: 'Sintel');
