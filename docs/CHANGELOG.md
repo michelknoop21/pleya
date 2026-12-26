@@ -55,6 +55,17 @@ Roadmap A-01. Alleen testgereedschap; de app van gebruikers verandert niet.
 - Unified impact: geen, voor geen enkele bron.
 - Niet bewezen: dat het opwarmen een volgende stilstand voorkomt. Dat kan alleen op een Mac met simulator.
 
+## [2026-12-26] CI probeert images vaker op te halen
+
+Roadmap A-01.
+
+- `scripts/docker_pull.sh` haalt een image op met vijf pogingen en pauzes van 5, 15, 30 en 60 seconden. Lukt het niet,
+  dan zegt de fout dat de image ontbreekt en dat de controle niet gedraaid heeft. De controle zelf draait één keer.
+- In gebruik bij het protocolcontract (Protocol Contract en Pleya Server), de Go-databasejob en de wekelijkse proef
+  tegen Jellyfin en Emby. Aanleiding: Docker Hub leverde de Python-image op 26 december twee keer niet.
+- `scripts/tests/test_docker_pull.sh` toetst dit met een nagebootste Docker en draait in Protocol Contract.
+- Unified impact: geen, de app verandert niet.
+
 ## [2026-12-26] Wekelijkse proef tegen echte Jellyfin en Emby
 
 Roadmap A-26, PR #854.
