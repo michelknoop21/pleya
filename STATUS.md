@@ -4,7 +4,7 @@
 
 Bijgewerkte uitgangsstand voor het [plan Pleya afmaken](docs/plans/2026-12-21-pleya-afmaken/PLAN.md);
 de volgorde staat in `docs/ROADMAP.md`, de detailstatus in de registers. Deze stand is opgemaakt
-tegen `origin/main` `3bc4ef866` (merge van #842) en vervangt die van 25 december.
+tegen `origin/main` `73e693e23` (merge van #846) en vervangt die van 25 december.
 
 - **Builds.** Laatste build met een record op main: 2.8.1 (472) van 23 december voor iOS en tvOS,
   broncommit `cae7a77d5`. De Mac heeft op main als laatste record build 468. Build 473 (iOS, tvOS en Mac,
@@ -12,7 +12,8 @@ tegen `origin/main` `3bc4ef866` (merge van #842) en vervangt die van 25 december
   vastgelegd. Geen publieke release. `docs/RELEASES.md` heeft nog geen record voor 469 en 470 (REG-03).
 - **Gemerged sinds 21 december.** App: van A-02 stap 0, 1 en 2 (#760, #835, #762) en delen van
   stap 3 en 4 (#829, #838, #839), de melding als een server niet antwoordt (#834), kort OK op een film in
-  Verder kijken (#832), de streepjes en het lichte thema op Home (#840, #842), licentieteksten in de app (#843, #845), de
+  Verder kijken (#832), de streepjes op Home (#840), leesbare tekst in het lichte
+  thema (#842, #846), licentieteksten in de app (#843, #845), de
   filterfouten en de gekozen onderdelen F1, F2, F10 en een deel van F3 onder A-06 (#768, #770, #772, #773, #776, #778), Trakt en
   geblokkeerde titels in Aanvragen (#756 via #766), Verder kijken (#754) en van Android fase 1 tot en
   met 3 (A-27; stand per punt in het [plan](docs/plans/2026-12-24-android/PLAN.md)). Niets daarvan is

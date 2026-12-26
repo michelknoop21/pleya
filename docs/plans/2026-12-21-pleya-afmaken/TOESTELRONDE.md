@@ -134,7 +134,7 @@ E1 en F1 zijn nodig voordat de nieuwe versie op de downloadpagina komt.
 Dit deel is niet voor Michel. Een geslaagde stap sluit alleen de genoemde rijen, met datum, build en toestel
 in het eigen register. Wat hier niet staat blijft daar open; deze ronde vervangt A-22, A-18a en P7 niet.
 
-**Vóór de ronde:** kies één build met #826, #832, #834, #835, #840, #842 en #845 erin, noem het nummer, en doe poort 0 uit
+**Vóór de ronde:** kies één build met #826, #832, #834, #835, #840, #842, #845 en #846 erin, noem het nummer, en doe poort 0 uit
 [P7](../../qa/ps5-hardware-round.md) voor de Apple TV en de Mac. Leg tijdens A3 en C2 vast of het
 Jellyfin-dashboard Direct Play meldt; zonder dat telt de stap niet voor P7.
 
@@ -149,8 +149,9 @@ Jellyfin-dashboard Direct Play meldt; zonder dat telt de stap niet voor P7.
   de controlewaarde voordat het profiel opent; de getelde seconden zijn dus plex.tv en die berekening samen. Noteer
   ze per toestel. Alleen een Plex-profiel telt; een eigen Pleya-profiel met pincode gebruikt die berekening niet. Heeft de
   iPhone een lokale map of Pleya Share, dan start Pleya zonder internet langs een andere weg; noteer dat bij B9.
-- **B10, C9, D4 en F4** in het lichte thema tellen alleen met #842 (Home) en #846 (titelpagina) in de build. Die waren
-  op 26 december nog open. Zitten ze er niet in, laat dat deel dan vervallen; de streepjes (#840) kunnen altijd.
+- **B10, C9, D4 en F4** in het lichte thema horen bij #842 (Home) en #846 (titelpagina). Een wit filmlogo dat slecht te
+  lezen is, is IOS-HOME-LIGHT2 in het [iOS-register](../../ios-unified-implementation-register.md) en wacht op V31; dat is
+  geen regressie.
 - **A13 en E7:** controleer vooraf dat de commit van de build openbaar op GitHub staat, anders wijst de QR-code nergens naar.
 - **A14** loopt via Plex-account koppelen. Dat is dezelfde inlog met korte code en dezelfde vraag als op het eerste
   inlogscherm, en het bestaande account wordt bijgewerkt, niet gewist. Niet gezien worden dan: het eerste inlogscherm
