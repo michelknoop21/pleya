@@ -52,8 +52,13 @@ void main() {
     await tester.pumpAndSettle();
     expect((focused('test.wait'), focused('test.go')), (false, true));
 
+    final nodes = [for (final node in tester.widgetList<AutomationNode>(find.byType(AutomationNode))) node.focusNode!];
+    expect(nodes, hasLength(2));
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
     expect(await answer, isTrue);
+    for (final node in nodes) {
+      expect(() => ChangeNotifier.debugAssertNotDisposed(node), throwsFlutterError, reason: '${node.debugLabel} stays');
+    }
   });
 }
