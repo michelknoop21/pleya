@@ -275,6 +275,7 @@ class WatchlistProvider extends ChangeNotifier with DisposableChangeNotifierMixi
     // A rebind within the profile swaps the repository without a reset.
     // Nor may an answer from before a library was hidden land after it.
     final round = ++_loadRound;
+    _askAgain?.cancel();
     bool isCurrent() => _generation == generation && identical(this.repository, repository) && _loadRound == round;
     _isLoading = true;
     _error = null;
@@ -310,6 +311,7 @@ class WatchlistProvider extends ChangeNotifier with DisposableChangeNotifierMixi
       await _writeSnapshots(result, repository.sources, hidden);
       if (!isCurrent()) return;
       _hasSnapshot = true;
+      if (result.partial) _askAgainLater(retryPartialAfter, isCurrent);
     } catch (e, st) {
       if (!isCurrent()) return;
       appLogger.w('Watchlist load failed', error: e, stackTrace: st);
@@ -321,6 +323,51 @@ class WatchlistProvider extends ChangeNotifier with DisposableChangeNotifierMixi
         safeNotifyListeners();
       }
     }
+  }
+
+  /// How long after a list that came in part the rest is asked for: longer than
+  /// a library that failed is left alone.
+  static const Duration retryPartialAfter = Duration(seconds: 45);
+
+  Timer? _askAgain;
+
+  /// Asks for the rest without a spinner and without touching what is on
+  /// screen, three times at most and each time twice as late.
+  void _askAgainLater(Duration delay, bool Function() isCurrent) {
+    _askAgain = Timer(delay, () async {
+      final repository = this.repository;
+      if (isDisposed || !isCurrent() || repository == null) return;
+      final result = await repository.fetch();
+      if (isDisposed || !isCurrent()) return;
+      if (result.complete || result.entries.length > _entries.length) {
+        final resolved = {
+          for (final entry in _entries)
+            if (entry.availability != WatchlistAvailability.unknown) entry.key: entry,
+        };
+        _entries = [
+          for (final entry in result.entries)
+            if (resolved[entry.key] case final known? when entry.availability == WatchlistAvailability.unknown)
+              entry.copyWith(
+                availability: known.availability,
+                coverageComplete: known.coverageComplete,
+                lastKnownMatch: known.lastKnownMatch,
+              )
+            else
+              entry,
+        ];
+        _complete = result.complete;
+        safeNotifyListeners();
+        await _writeSnapshots(result, repository.sources, _hiddenKeys ?? const {});
+        if (isDisposed || !isCurrent()) return;
+      }
+      if (result.partial && delay < retryPartialAfter * 4) _askAgainLater(delay * 2, isCurrent);
+    });
+  }
+
+  @override
+  void dispose() {
+    _askAgain?.cancel();
+    super.dispose();
   }
 
   /// Follows a change in the libraries the profile hides. What is in one that
@@ -529,6 +576,7 @@ class WatchlistProvider extends ChangeNotifier with DisposableChangeNotifierMixi
   /// Drop everything and rebind. Called on a profile switch.
   void reset() {
     _generation++;
+    _askAgain?.cancel();
     _hiddenKeys = null;
     _pendingBinding = null;
     _plexScopeCheck = null;
@@ -561,6 +609,7 @@ class WatchlistProvider extends ChangeNotifier with DisposableChangeNotifierMixi
       final stored = await snapshots.readFiltered(scope);
       if (stored == null) continue;
       found = true;
+      if (hiddenKeys.isNotEmpty) visibility?.remember([for (final entry in stored.entries) entry.item]);
       // Written while less was hidden: it may name what is hidden now.
       restored.addAll(
         stored.hiddenKeys.containsAll(hiddenKeys) ? stored.entries : _visibleEntries(stored.entries, hiddenKeys),

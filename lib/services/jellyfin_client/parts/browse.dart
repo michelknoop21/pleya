@@ -1280,9 +1280,12 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
     AbortController? abort,
   }) => _personMediaPage(personId, start: start, size: size, abort: abort);
 
-  Future<Set<String>> titlesInLibrary(MediaLibrary library, List<LibraryTitle> titles) async {
+  Future<Set<String>> titlesInLibrary(
+    MediaLibrary library,
+    List<LibraryTitle> titles, {
+    required void Function(String id) found,
+  }) async {
     final wanted = {for (final title in titles) title.id};
-    final held = <String>{};
     const perRequest = 100;
     for (var i = 0; i < titles.length; i += perRequest) {
       final ids = [for (final title in titles.skip(i).take(perRequest)) title.id];
@@ -1305,10 +1308,10 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
         final id = dto['Id'];
         if (id is! String || !wanted.contains(id)) continue;
         if (dto['ParentLibraryId'] case final String actual when actual != library.id) continue;
-        held.add(id);
+        found(id);
       }
     }
-    return held;
+    return const {};
   }
 
   Future<LibraryPage<MediaItem>> fetchPersonMediaPageInLibrary(

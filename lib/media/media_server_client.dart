@@ -752,18 +752,26 @@ abstract interface class PersonSearchClient {
   Future<List<MediaItem>> searchPeople(String query, {int limit = 100});
 }
 
-/// A title to look for in a library. [year] helps a backend that cannot look
-/// one up by id; null when it is not known.
-typedef LibraryTitle = ({String id, MediaKind kind, int? year});
+/// A title to look for in a library. [item] helps a backend that cannot look
+/// one up by id; null when only the id is known, as for the series of an
+/// episode.
+typedef LibraryTitle = ({String id, MediaKind kind, MediaItem? item});
 
 /// Optional capability for backends whose lists across all libraries do not say
 /// which library a title is in: Jellyfin and Emby name the parent folder, Pleya
 /// Server nothing. Asked per library they can. Every title comes back with
 /// [MediaItem.libraryId] set, and a failed request throws.
 abstract interface class LibraryScopedClient implements MediaServerClient {
-  /// The ids of those of [titles] that are in [library]. Nothing the server
-  /// answers beyond [titles] is passed on.
-  Future<Set<String>> titlesInLibrary(MediaLibrary library, List<LibraryTitle> titles);
+  /// Calls [found] with the id of each of [titles] that is in [library], as
+  /// soon as that is known, so what was found counts when the rest fails.
+  ///
+  /// Returns the ids it could not decide on within its bounds; every other one
+  /// that was not found is not in [library]. A failed request throws.
+  Future<Set<String>> titlesInLibrary(
+    MediaLibrary library,
+    List<LibraryTitle> titles, {
+    required void Function(String id) found,
+  });
 
   /// What `fetchRecentlyAdded` (movies) or `fetchRecentlyAddedShows` (shows)
   /// would list of this one library, newest first.
@@ -777,6 +785,13 @@ abstract interface class LibraryScopedClient implements MediaServerClient {
     int? size,
     AbortController? abort,
   });
+}
+
+/// Optional capability for a [LibraryScopedClient] that lists what is being
+/// watched per library as well, so nothing has to be looked for.
+abstract interface class LibraryPlaybackClient implements LibraryScopedClient {
+  /// [fetchContinueWatching] of this one library, without a limit.
+  Future<List<MediaItem>> fetchContinueWatchingInLibrary(MediaLibrary library);
 }
 
 /// Optional capability for backends that say who in the household watched an

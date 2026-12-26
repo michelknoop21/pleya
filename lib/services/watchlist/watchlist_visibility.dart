@@ -16,6 +16,9 @@ class WatchlistVisibility {
   Future<VisibleTitles> visible(MediaServerClient client, List<MediaItem> items) async =>
       _service.visibleTitlesOf(client, items, await hiddenKeys());
 
+  /// Takes over where the titles of a stored list were.
+  void remember(Iterable<MediaItem> items) => _service.rememberPlaces(items);
+
   /// The filter over the library lists at hand, without asking a server.
   ProfileLibraryFilter atHand(Set<String> hiddenKeys) => _service.libraryFilterAtHand(hiddenKeys);
 }

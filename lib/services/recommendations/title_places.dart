@@ -10,9 +10,9 @@ import '../../utils/global_key_utils.dart';
 import '../unified_catalog/source_resolver.dart' show visibleMatchesFromServer;
 import 'library_visibility.dart';
 
-/// What a profile may see of a list. [complete] is false when a library did not
-/// say in time whether it holds a title that was left out; [answered] when none
-/// did.
+/// What a profile may see of a list. [complete] is false when it is not known
+/// whether a title that was left out is in a visible library; [answered] when no
+/// library said a thing.
 typedef VisibleTitles = ({List<MediaItem> items, bool complete, bool answered});
 
 /// The part of a list of the given server that the active profile may see.
@@ -40,10 +40,18 @@ class TitlePlaces {
   static const Duration _fresh = Duration(minutes: 15);
   static const int _mostKept = 5000;
 
+  /// How long a library that failed is not asked again for a list that comes
+  /// back by itself. Someone who searches is not made to wait for that.
+  static const Duration retryAfter = Duration(seconds: 30);
+
   final DateTime Function() _now;
 
-  /// Per title: the library that holds it, or null when none of [asked] did.
-  final Map<String, ({String? libraryId, Set<String> asked, DateTime at})> _places = {};
+  /// Per title: the library that holds it, or null when none of [asked] did;
+  /// not [sure] when one of those could not tell.
+  final Map<String, ({String? libraryId, Set<String> asked, bool sure, DateTime at})> _places = {};
+
+  /// When a library last failed, by global key.
+  final Map<String, DateTime> _failed = {};
 
   /// Takes over the places of [items] that were shown before, as a fallback for
   /// libraries that do not answer. They are asked about again.
@@ -53,7 +61,7 @@ class TitlePlaces {
       if (serverId == null || libraryId == null) continue;
       _places.putIfAbsent(
         _keyOf(serverId, _titleOf(item).id),
-        () => (libraryId: libraryId, asked: const {}, at: DateTime.fromMillisecondsSinceEpoch(0)),
+        () => (libraryId: libraryId, asked: const {}, sure: true, at: DateTime.fromMillisecondsSinceEpoch(0)),
       );
     }
   }
@@ -62,12 +70,14 @@ class TitlePlaces {
   /// profile see, in the same order.
   ///
   /// [onLate] is called when a title that was left out is placed after all,
-  /// once the wait was over. Throws when the server's libraries are unknown.
+  /// once the wait was over. With [insist] a library that has just failed is
+  /// asked all the same. Throws when the server's libraries are unknown.
   Future<VisibleTitles> visible(
     MediaServerClient client,
     List<MediaItem> items,
     ProfileLibraryFilter filter, {
     Duration patience = patience,
+    bool insist = false,
     void Function()? onLate,
   }) async {
     final serverId = client.serverId.toString();
@@ -108,7 +118,12 @@ class TitlePlaces {
           (known.libraryId == null ? known.asked.containsAll(allIds) : libraries.containsKey(known.libraryId));
       if (!settled) open[title.id] = title;
     }
-    if (open.isEmpty) return (items: admitted(), complete: true, answered: true);
+    bool complete() => own.every((item) {
+      if (filter.admits(item) || filter.isInHiddenLibrary(item) || placeOf(item) != null) return true;
+      final title = _titleOf(item);
+      return !open.containsKey(title.id) && (_places[_keyOf(serverId, title.id)]?.sure ?? false);
+    });
+    if (open.isEmpty) return (items: admitted(), complete: complete(), answered: true);
 
     final silent = <String>{};
     final asked = [
@@ -117,8 +132,12 @@ class TitlePlaces {
     ];
     if (asked.length > kMostLibrariesAsked) {
       appLogger.w('Placing titles: asking $kMostLibrariesAsked of ${asked.length} libraries on $serverId');
-      silent.addAll(asked.skip(kMostLibrariesAsked).map((library) => library.id));
     }
+    final unsure = <String>{
+      for (final library in asked.skip(kMostLibrariesAsked))
+        for (final title in open.values)
+          if (filter.canHold(library, title.kind)) title.id,
+    };
     var answers = 0;
     var waiting = true;
     var late = false;
@@ -128,16 +147,28 @@ class TitlePlaces {
           if (filter.canHold(library, title.kind)) title,
       ];
       if (titles.isEmpty) return;
+      if (!insist && _failedJustNow(serverId, library)) {
+        silent.add(library.id);
+        return;
+      }
       try {
-        final held = await client.titlesInLibrary(library, titles);
+        unsure.addAll(
+          await client.titlesInLibrary(
+            library,
+            titles,
+            found: (id) {
+              if (open.remove(id) == null) return;
+              answers++;
+              _keep(_keyOf(serverId, id), libraryId: library.id);
+              late |= !waiting;
+            },
+          ),
+        );
         answers++;
-        for (final id in held) {
-          if (open.remove(id) == null) continue;
-          _keep(_keyOf(serverId, id), libraryId: library.id, asked: const {});
-          late |= !waiting;
-        }
+        _failed.remove(_keyOf(serverId, library.id));
       } catch (e, st) {
         silent.add(library.id);
+        _failed[_keyOf(serverId, library.id)] = _now();
         appLogger.w('Placing titles failed for ${library.globalKey}', error: e, stackTrace: st);
       }
     }
@@ -145,14 +176,86 @@ class TitlePlaces {
     final done = askPerLibrary(asked.take(kMostLibrariesAsked).toList(), ask).then((_) {
       for (final title in open.values) {
         if (silent.any((id) => filter.canHold(libraries[id]!, title.kind))) continue;
-        _keep(_keyOf(serverId, title.id), libraryId: null, asked: allIds);
+        _keep(_keyOf(serverId, title.id), libraryId: null, asked: allIds, sure: !unsure.contains(title.id));
       }
+      open.removeWhere((id, title) => !silent.any((library) => filter.canHold(libraries[library]!, title.kind)));
       return true;
     });
-    var inTime = await done.timeout(patience, onTimeout: () => false);
-    if (!inTime && patienceWhenEmpty > patience && admitted().isEmpty) {
-      inTime = await done.timeout(patienceWhenEmpty - patience, onTimeout: () => false);
+    final inTime = await _inTime(done, patience, empty: () => admitted().isEmpty);
+    waiting = false;
+    if (!inTime && onLate != null) {
+      unawaited(
+        done.then((_) {
+          if (late) onLate();
+        }),
+      );
     }
+    return (items: admitted(), complete: complete(), answered: open.isEmpty || answers > 0);
+  }
+
+  /// Continue Watching of [client], from its lists per visible library.
+  ///
+  /// [whole] is the list of the whole server. It fills in for a library that is
+  /// slow or silent, with the titles that were in there before. The caller sorts.
+  Future<VisibleTitles> playback(
+    LibraryPlaybackClient client,
+    List<MediaItem> whole,
+    ProfileLibraryFilter filter, {
+    void Function()? onLate,
+  }) async {
+    final serverId = client.serverId.toString();
+    final own = [for (final item in whole) item.serverId == serverId ? item : item.copyWith(serverId: serverId)];
+    final libraries = filter.librariesToAsk(serverId);
+    if (libraries == null) return (items: own.where(filter.admits).toList(), complete: true, answered: true);
+
+    final listed = <String, MediaItem>{};
+    final answered = <String>{};
+    var waiting = true;
+    var late = false;
+    Future<void> ask(MediaLibrary library) async {
+      if (_failedJustNow(serverId, library)) return;
+      try {
+        for (final item in await client.fetchContinueWatchingInLibrary(library)) {
+          final key = _keyOf(serverId, _titleOf(item).id);
+          // Known from before means it was on the row without this answer.
+          late |= !waiting && _places[key]?.libraryId != library.id;
+          _keep(key, libraryId: library.id);
+          listed[item.id] = item;
+        }
+        answered.add(library.id);
+        _failed.remove(_keyOf(serverId, library.id));
+      } catch (e, st) {
+        _failed[_keyOf(serverId, library.id)] = _now();
+        appLogger.w('Continue Watching failed for ${library.globalKey}', error: e, stackTrace: st);
+      }
+    }
+
+    List<MediaItem> seen() {
+      final byId = {for (final library in libraries) library.id: library};
+      MediaItem? from(MediaItem item) {
+        if (listed[item.id] case final stamped?) return stamped;
+        if (filter.isInHiddenLibrary(item)) return null;
+        if (filter.admits(item)) return item;
+        final library = byId[_places[_keyOf(serverId, _titleOf(item).id)]?.libraryId];
+        // One that answered without it no longer has it on the list.
+        if (library == null || answered.contains(library.id)) return null;
+        return item.copyWith(libraryId: library.id, libraryTitle: library.title);
+      }
+
+      final inWhole = {for (final item in own) item.id};
+      return [
+        for (final item in own) ?from(item),
+        // What the hidden libraries pushed off the end of the whole list.
+        for (final item in listed.values)
+          if (!inWhole.contains(item.id)) item,
+      ];
+    }
+
+    if (libraries.length > kMostLibrariesAsked) {
+      appLogger.w('Continue Watching: asking $kMostLibrariesAsked of ${libraries.length} libraries on $serverId');
+    }
+    final done = askPerLibrary(libraries.take(kMostLibrariesAsked).toList(), ask).then((_) => true);
+    final inTime = await _inTime(done, patience, empty: () => seen().isEmpty);
     waiting = false;
     if (!inTime && onLate != null) {
       unawaited(
@@ -162,23 +265,45 @@ class TitlePlaces {
       );
     }
     return (
-      items: admitted(),
-      complete: open.isEmpty || (inTime && silent.isEmpty),
-      answered: open.isEmpty || answers > 0,
+      items: seen(),
+      complete: answered.length == libraries.length,
+      answered: libraries.isEmpty || answered.isNotEmpty,
     );
   }
 
-  void _keep(String key, {required String? libraryId, required Set<String> asked}) {
+  /// Waits for [done] as long as [patience], or [patienceWhenEmpty] while there
+  /// is nothing to show.
+  static Future<bool> _inTime(Future<bool> done, Duration patience, {required bool Function() empty}) async {
+    if (await done.timeout(patience, onTimeout: () => false)) return true;
+    if (patienceWhenEmpty <= patience || !empty()) return false;
+    return done.timeout(patienceWhenEmpty - patience, onTimeout: () => false);
+  }
+
+  bool _failedJustNow(String serverId, MediaLibrary library) {
+    final at = _failed[_keyOf(serverId, library.id)];
+    return at != null && _now().difference(at) < retryAfter;
+  }
+
+  void _keep(String key, {required String? libraryId, Set<String> asked = const {}, bool sure = true}) {
     if (_places.length >= _mostKept) _places.clear();
-    _places[key] = (libraryId: libraryId, asked: asked, at: _now());
+    _places[key] = (libraryId: libraryId, asked: asked, sure: sure, at: _now());
   }
 
   static String _keyOf(String serverId, String id) => buildGlobalKey(ServerId(serverId), id);
 
-  /// What to look for: a season or an episode is where its series is.
+  /// What to look for: a season or an episode is where its series is. A list
+  /// that does not name the series of an episode does name its season.
   static LibraryTitle _titleOf(MediaItem item) => switch (item.kind) {
-    MediaKind.episode when item.grandparentId != null => (id: item.grandparentId!, kind: MediaKind.show, year: null),
-    MediaKind.season when item.parentId != null => (id: item.parentId!, kind: MediaKind.show, year: null),
-    _ => (id: item.id, kind: item.kind, year: item.kind == MediaKind.episode ? null : item.year),
+    MediaKind.episode when (item.grandparentId ?? item.parentId) != null => (
+      id: (item.grandparentId ?? item.parentId)!,
+      kind: MediaKind.show,
+      item: null,
+    ),
+    MediaKind.season when item.parentId != null => (id: item.parentId!, kind: MediaKind.show, item: null),
+    _ => (
+      id: item.id,
+      kind: item.kind,
+      item: item.kind == MediaKind.movie || item.kind == MediaKind.show ? item : null,
+    ),
   };
 }

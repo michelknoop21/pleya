@@ -25,7 +25,15 @@ import 'recommendations/title_places.dart';
 
 typedef OnDeckAggregationResult = ({List<MediaItem> items, Set<String> succeededServerIds});
 typedef HubAggregationResult = ({List<MediaHub> hubs, Set<String> succeededServerIds});
-typedef SearchAggregationResult = ({List<MediaItem> items, List<MediaItem> people, Set<String> succeededServerIds});
+
+/// [complete] is false when titles were left out because it is not known whether
+/// they are in a library the profile sees.
+typedef SearchAggregationResult = ({
+  List<MediaItem> items,
+  List<MediaItem> people,
+  Set<String> succeededServerIds,
+  bool complete,
+});
 
 /// Drops items that live in a library the active profile has hidden.
 ///
@@ -158,7 +166,10 @@ class DataAggregationService {
         final items = await client.fetchContinueWatching(count: hides ? null : limit);
         if (!hides) return (serverId: entry.key, items: items);
         final filter = await visible.timeout(TitlePlaces.patienceWhenEmpty);
-        final seen = await _places.visible(client, items, filter, onLate: () => onTitlesPlacedLate?.call());
+        void late() => onTitlesPlacedLate?.call();
+        final seen = client is LibraryPlaybackClient
+            ? await _places.playback(client, items, filter, onLate: late)
+            : await _places.visible(client, items, filter, onLate: late);
         return (serverId: seen.answered ? entry.key : null, items: seen.items);
       } catch (e, st) {
         appLogger.e('Failed on-deck fetch from ${entry.key}', error: e, stackTrace: st);
@@ -206,7 +217,7 @@ class DataAggregationService {
   /// The last library list each server gave, for when it is slow to repeat it.
   final Expando<List<MediaLibrary>> _lastLibraries = Expando();
 
-  final TitlePlaces _places = TitlePlaces();
+  late final TitlePlaces _places = TitlePlaces(now: _now);
 
   /// Called when a Continue Watching title was found in a visible library after
   /// its list had already gone out without it. Asking again then has it.
@@ -739,12 +750,22 @@ class DataAggregationService {
     Set<String>? hiddenLibraryKeys,
   }) async {
     if (query.trim().isEmpty) {
-      return (items: const <MediaItem>[], people: const <MediaItem>[], succeededServerIds: const <String>{});
+      return (
+        items: const <MediaItem>[],
+        people: const <MediaItem>[],
+        succeededServerIds: const <String>{},
+        complete: true,
+      );
     }
 
     final clients = _clientsFor(null);
     if (clients.isEmpty) {
-      return (items: const <MediaItem>[], people: const <MediaItem>[], succeededServerIds: const <String>{});
+      return (
+        items: const <MediaItem>[],
+        people: const <MediaItem>[],
+        succeededServerIds: const <String>{},
+        complete: true,
+      );
     }
 
     final resultLimit = limit ?? defaultMediaSearchLimit;
@@ -758,7 +779,7 @@ class DataAggregationService {
         final items = await client.searchItems(query, limit: limit).timeout(MediaServerTimeouts.searchPerServer);
         if (!hides || items.isEmpty) return (items: items, complete: true, answered: true);
         final filter = await visible.timeout(MediaServerTimeouts.searchPerServer);
-        final seen = await _places.visible(client, items, filter);
+        final seen = await _places.visible(client, items, filter, insist: true);
         // What is left out took places of a full answer: ask once for more.
         if (items.length < limit || seen.items.length == items.length || limit > fetchLimit) return seen;
         try {
@@ -788,10 +809,15 @@ class DataAggregationService {
               .searchPeople(query, limit: fetchLimit)
               .timeout(MediaServerTimeouts.searchPerServer, onTimeout: () => const <MediaItem>[]);
         }
-        return (serverId: found.answered ? entry.key : null, items: found.items, people: people);
+        return (
+          serverId: found.answered ? entry.key : null,
+          items: found.items,
+          people: people,
+          complete: found.complete,
+        );
       } catch (e, st) {
         appLogger.e('Search failed on ${entry.key}', error: e, stackTrace: st);
-        return (serverId: null, items: <MediaItem>[], people: const <MediaItem>[]);
+        return (serverId: null, items: <MediaItem>[], people: const <MediaItem>[], complete: true);
       }
     });
 
@@ -815,7 +841,12 @@ class DataAggregationService {
 
     appLogger.i('Found ${result.length} search results across ${succeededServerIds.length} servers');
 
-    return (items: result, people: people, succeededServerIds: succeededServerIds);
+    return (
+      items: result,
+      people: people,
+      succeededServerIds: succeededServerIds,
+      complete: perServer.every((entry) => entry.complete),
+    );
   }
 
   /// Group libraries by server (internal aggregation helper).

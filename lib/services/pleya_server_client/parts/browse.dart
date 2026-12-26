@@ -1,5 +1,8 @@
 part of '../../pleya_server_client.dart';
 
+/// What a title says about where to look for it; [addedAt] in seconds.
+typedef _Sought = ({int? year, int? addedAt, int? tmdb});
+
 /// Libraries, items, children and hubs on Pleya Protocol v1.
 ///
 /// ## Offsets meet cursors here
@@ -599,39 +602,153 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
   }
 
   /// The contract names a title's library nowhere but in the list of that
-  /// library, so that is read, narrowed to the years of [titles] when all are
-  /// known. Reads on until every title is found or the list ends; more than
-  /// [_libraryPagesRead] pages is no answer.
-  Future<Set<String>> titlesInLibrary(MediaLibrary library, List<LibraryTitle> titles) async {
-    final wanted = {for (final title in titles) title.id};
-    final held = <String>{};
-    final years = {for (final title in titles) title.year};
-    final byYear = years.length <= 50 && years.every((year) => year != null && _isWireYear(year));
-    String? cursor;
-    for (var page = 0; page < _libraryPagesRead; page++) {
-      final answer = await _getJsonDetailed(
-        '/libraries/${Uri.encodeComponent(library.id)}/items',
-        queryParameters: {
-          'limit': '$_maxPageSize',
-          if (byYear) 'year': [for (final year in years) '$year'],
-          'cursor': ?cursor,
-        },
-        timeout: MediaServerTimeouts.interactive,
-      );
+  /// library, so that is asked, narrowed by what the titles say themselves.
+  ///
+  /// First a look at the newest titles of their years, which settles a library
+  /// of ordinary size in one request. What is left in a larger one is asked by
+  /// provider number, one small request each whatever the size. Only a title
+  /// without a number is read for further, within [_readBudget] pages.
+  Future<Set<String>> titlesInLibrary(
+    MediaLibrary library,
+    List<LibraryTitle> titles, {
+    required void Function(String id) found,
+  }) async {
+    final path = '/libraries/${Uri.encodeComponent(library.id)}/items';
+    final open = <String, _Sought>{};
+    // The titles behind each id the library lists: a search names an episode's
+    // season and not its series, and only the series is in the list.
+    final asked = <String, List<String>>{};
+    void seek(String id, String listedId, _Sought what) {
+      open[listedId] = what;
+      (asked[listedId] ??= []).add(id);
+    }
+
+    final unread = <String>[];
+    for (final title in titles) {
+      if (title.item case final item?) {
+        seek(title.id, title.id, (
+          year: item.year,
+          addedAt: item.addedAt,
+          tmdb: externalIdsCarriedBy(
+            item,
+            allowLegacyPleya: identityCapabilitiesKnown && !wireCapabilities.appliedExternalIdentity,
+          )?.tmdb,
+        ));
+      } else {
+        unread.add(title.id);
+      }
+    }
+    unread.sort((a, b) => (_itemCache.containsKey(a) ? 0 : 1) - (_itemCache.containsKey(b) ? 0 : 1));
+    final readable = unread.where(_itemCache.containsKey).length + _mostNumbersAsked;
+    final beyond = unread.skip(readable).toSet();
+    for (final some in unread.take(readable).slices(_numbersAtOnce)) {
+      await Future.wait([
+        for (final id in some)
+          () async {
+            var item = await _rawItem(id);
+            if (item?.kind == PleyaItemKind.season) item = await _rawItem(item!.parentId ?? '');
+            if (item == null) throw StateError('/items/$id gave no answer');
+            seek(id, item.id, (
+              year: item.year,
+              addedAt: item.addedAt.millisecondsSinceEpoch ~/ 1000,
+              tmdb: (wireCapabilities.appliedExternalIdentity ? item.appliedExternalIds : item.externalIds).tmdb,
+            ));
+          }(),
+      ]);
+    }
+    var budget = _readBudget;
+
+    Future<PleyaItemPage> read(Map<String, Object> query) async {
+      final answer = await _getJsonDetailed(path, queryParameters: query, timeout: MediaServerTimeouts.interactive);
       final json = answer.json;
       if (json == null) throw StateError('${library.id} gave no answer (${answer.errorCode ?? 'no response'})');
-      final items = PleyaItemPage.fromJson(json);
-      held.addAll([
-        for (final item in items.knownItems)
-          if (wanted.contains(item.id)) item.id,
-      ]);
-      cursor = items.nextCursor;
-      if (cursor == null || held.length == wanted.length) return held;
+      final page = PleyaItemPage.fromJson(json);
+      for (final item in page.knownItems) {
+        if (open.remove(item.id) != null) asked[item.id]!.forEach(found);
+      }
+      return page;
     }
-    throw StateError('${library.id} is too large to look through');
+
+    /// Reads the list newest first, until every one of [ids] is found or
+    /// passed: the list is on the moment a title was added.
+    Future<void> sweep(Iterable<String> ids, {required int pages}) async {
+      final wanted = ids.where(open.containsKey).toSet();
+      final years = {for (final id in wanted) open[id]!.year};
+      String? cursor;
+      for (var i = 0; i < pages && budget > 0 && wanted.isNotEmpty; i++) {
+        budget--;
+        final page = await read({
+          'limit': '$_maxPageSize',
+          'sort': '-added_at',
+          if (years.every(_isKnownWireYear)) 'year': [for (final year in years) '$year'],
+          'cursor': ?cursor,
+        });
+        cursor = page.nextCursor;
+        final last = page.items.lastOrNull?.addedAt.millisecondsSinceEpoch;
+        wanted.removeWhere((id) {
+          final title = open[id];
+          if (title == null) return true;
+          final addedAt = title.addedAt;
+          final passed = cursor == null || (last != null && addedAt != null && addedAt > last ~/ 1000);
+          if (passed) open.remove(id);
+          return passed;
+        });
+      }
+    }
+
+    Future<void> sweepYears({required int years, required int pages}) async {
+      final byYear = <int, List<String>>{};
+      for (final MapEntry(key: id, value: title) in open.entries) {
+        if (_isKnownWireYear(title.year)) (byYear[title.year!] ??= []).add(id);
+      }
+      for (final group in (byYear.keys.toList()..sort()).slices(years)) {
+        await sweep([for (final year in group) ...byYear[year]!], pages: pages);
+      }
+    }
+
+    Iterable<String> undated() => [
+      for (final MapEntry(key: id, value: title) in open.entries)
+        if (!_isKnownWireYear(title.year)) id,
+    ];
+
+    Future<void> askByNumber() async {
+      if (!wireCapabilities.appliedExternalIdentity && !wireCapabilities.externalIdLookup) return;
+      final filter = wireCapabilities.appliedExternalIdentity ? 'applied_external_id' : 'external_id';
+      final numbered = [
+        for (final MapEntry(key: id, value: title) in open.entries)
+          if (title.tmdb case final tmdb?) (id: id, tmdb: tmdb),
+      ];
+      for (final some in numbered.take(_mostNumbersAsked).slices(_numbersAtOnce)) {
+        await Future.wait([
+          for (final (:id, :tmdb) in some)
+            read({'limit': '$_maxPageSize', filter: 'tmdb:$tmdb'}).then((page) {
+              if (page.nextCursor == null) open.remove(id);
+            }),
+        ]);
+      }
+    }
+
+    await sweepYears(years: _mostYears, pages: 2);
+    await sweep(undated(), pages: 1);
+    if (open.isEmpty) return beyond;
+
+    // Reading on costs less than a request for each of very many titles.
+    if (open.values.where((title) => title.tmdb != null).length <= _mostNumbersAsked) await askByNumber();
+    await sweepYears(years: 5, pages: 6);
+    await askByNumber();
+    await sweep(undated(), pages: 6);
+    return {...beyond, for (final id in open.keys) ...asked[id]!};
   }
 
-  static const int _libraryPagesRead = 6;
+  /// The most values of `year` one request may carry.
+  static const int _mostYears = 50;
+  static const int _mostNumbersAsked = 50;
+  static const int _numbersAtOnce = 5;
+
+  /// The most pages of [_maxPageSize] read through for one question.
+  static const int _readBudget = 24;
+
+  static bool _isKnownWireYear(int? year) => year != null && _isWireYear(year);
 
   Future<List<MediaItem>> fetchNewestInLibrary(String libraryId, {required MediaKind kind, required int limit}) async {
     final page = await _hubPage(PleyaHubId.recentlyAdded, limit: limit, libraryId: libraryId);
@@ -644,7 +761,7 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
   Future<List<MediaItem>> fetchContinueWatching({int? count = 20}) async {
     // Null means the whole list; a hub page is bounded, so ask for a page that
     // is in practice never full rather than silently capping at the preview.
-    final limit = count ?? 200;
+    final limit = count ?? _wholeHub;
     // Asked regardless of the advertised watch-state capability: a server
     // without it answers both hubs with an empty list by design, and one that
     // leaves the flag out can still have a list (the Verify fixture does).
@@ -654,6 +771,26 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
     ]);
     return mergeContinueWatchingAndNextUp(resume: pages[0].items, nextUp: pages[1].items, limit: count);
   }
+
+  /// The same two hubs for one library, every title stamped with it. Only a
+  /// library of series has a next episode.
+  Future<List<MediaItem>> fetchContinueWatchingInLibrary(MediaLibrary library) async {
+    final pages = await Future.wait([
+      _hubPage(PleyaHubId.continueWatching, limit: _wholeHub, libraryId: library.id, strict: true),
+      if (library.kind != MediaKind.movie)
+        _hubPage(PleyaHubId.nextUp, limit: _wholeHub, libraryId: library.id, strict: true),
+    ]);
+    return [
+      for (final item in mergeContinueWatchingAndNextUp(
+        resume: pages.first.items,
+        nextUp: pages.length > 1 ? pages.last.items : const [],
+        limit: null,
+      ))
+        item.copyWith(libraryId: library.id, libraryTitle: library.title),
+    ];
+  }
+
+  static const int _wholeHub = 200;
 
   /// The three hubs the contract defines, as home rows.
   ///
@@ -724,13 +861,20 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
     return filtered.length == page.items.length ? page : page.copyWith(items: filtered);
   }
 
-  Future<LibraryPage<MediaItem>> _hubPage(PleyaHubId hub, {required int limit, String? libraryId}) => _walkPage(
+  /// With [strict] a page that did not arrive throws; otherwise it is empty.
+  Future<LibraryPage<MediaItem>> _hubPage(
+    PleyaHubId hub, {
+    required int limit,
+    String? libraryId,
+    bool strict = false,
+  }) => _walkPage(
     path: '/hubs/${hub.wire}',
     ledgerKey: PleyaServerCursorLedger.key(scope: 'hub:${hub.wire}:${libraryId ?? ''}', sort: 'natural'),
     offset: 0,
     limit: limit,
     extraQuery: {'library_id': ?libraryId},
     libraryId: libraryId,
+    itemFilter: strict ? (_) => true : null,
   );
 
   MediaHub _hub(PleyaHubId hub, LibraryPage<MediaItem> page, {required int limit, String? libraryId}) {

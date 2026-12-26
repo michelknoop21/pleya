@@ -183,6 +183,7 @@ class _SearchScreenState extends State<SearchScreen>
   Set<String> _lastSearchedHiddenLibraryKeys = const {};
   // The query of the last fan-out, also while its answer is still on its way.
   String _lastDispatchedQuery = '';
+  Timer? _askForRest;
 
   // Jellyseerr/Overseerr fallback: an explicit, one-shot search the user
   // triggers when a title isn't in their library (never per-keystroke).
@@ -326,6 +327,7 @@ class _SearchScreenState extends State<SearchScreen>
   @override
   void dispose() {
     _searchDebounce.cancel();
+    _askForRest?.cancel();
     _searchController.removeListener(_onSearchChanged);
     _hiddenLibrariesForRefresh?.removeListener(_onHiddenLibrariesChanged);
     _searchFocusNode.dispose();
@@ -410,7 +412,9 @@ class _SearchScreenState extends State<SearchScreen>
     unawaited(_performSearch(query));
   }
 
-  Future<void> _performSearch(String rawQuery) async {
+  /// [quiet] asks for the rest of an answer that was not complete: what is on
+  /// screen stays until there is more to show.
+  Future<void> _performSearch(String rawQuery, {bool quiet = false}) async {
     if (!mounted) return;
     // Always work with the trimmed form: `refresh()` and `updateItem()` used to
     // pass the raw controller text, which then never matched _lastSearchedQuery
@@ -433,16 +437,18 @@ class _SearchScreenState extends State<SearchScreen>
     // corrected itself again.
     final generation = ++_searchGeneration;
     bool isStale() => generation != _searchGeneration;
+    _askForRest?.cancel();
 
-    setStateIfMounted(() {
-      _isSearching = true;
-      _hasSearched = true;
-      _searchError = null;
-      _seerrResults = const [];
-      _seerrSearched = false;
-      _seerrSearching = false;
-      _seerrIncomplete = false;
-    });
+    if (!quiet)
+      setStateIfMounted(() {
+        _isSearching = true;
+        _hasSearched = true;
+        _searchError = null;
+        _seerrResults = const [];
+        _seerrSearched = false;
+        _seerrSearching = false;
+        _seerrIncomplete = false;
+      });
     // TV: the results/history area just became skeletons with zero focusables.
     // If primary focus lived there (result card, history chip), it unmounts and
     // the D-pad goes dead — park focus on the input until results land.
@@ -455,7 +461,7 @@ class _SearchScreenState extends State<SearchScreen>
     // until the session ends, and a submit routes through
     // _maybeFocusResultsAfterSubmit anyway (that one runs after `edit`
     // completes, so after the session is over).
-    if (PlatformDetector.isTV() && !_searchFocusNode.hasFocus && !NativeInputSession.isActive) {
+    if (!quiet && PlatformDetector.isTV() && !_searchFocusNode.hasFocus && !NativeInputSession.isActive) {
       final primary = FocusManager.instance.primaryFocus;
       final inThisScreen = primary?.context?.findAncestorStateOfType<_SearchScreenState>() == this;
       if (inThisScreen) {
@@ -506,6 +512,7 @@ class _SearchScreenState extends State<SearchScreen>
               items: local!.search(query),
               people: <MediaItem>[],
               succeededServerIds: local.libraries.map((l) => l.serverId!).toSet(),
+              complete: true,
             )
           : await multiServerProvider.aggregationService.searchAcrossServers(
               query,
@@ -519,6 +526,10 @@ class _SearchScreenState extends State<SearchScreen>
         throw const _AllServersFailed();
       }
       final neutral = aggregated.items;
+      if (quiet && neutral.length <= _searchResults.length) return;
+      if (!quiet && !aggregated.complete) {
+        _askForRest = Timer(const Duration(seconds: 5), () => unawaited(_performSearch(query, quiet: true)));
+      }
       // TV (hoofdstuk 16.1/16.2, fase 6) and phone (I4): project onto the
       // unified model — "Dune (2021) — 3 bronnen", not one row per server.
       // Runs after the staleness check above and rechecks it again below,
@@ -546,8 +557,9 @@ class _SearchScreenState extends State<SearchScreen>
         _projection = projection;
         _isSearching = false;
         _lastSearchedQuery = query;
-        _activeFilter = _SearchFilter.all;
+        if (!quiet) _activeFilter = _SearchFilter.all;
       });
+      if (quiet) return;
       if (neutral.isNotEmpty) _addToHistory(query);
       _maybeFocusResultsAfterSubmit(query, neutral);
       // On TV the requests server answers in its own band under the library
@@ -556,7 +568,7 @@ class _SearchScreenState extends State<SearchScreen>
       // one alike, and asks the requests server nothing.
       if (!useLocal) _maybeSearchSeerrForSettledQuery(query);
     } catch (e) {
-      if (!mounted || isStale()) return;
+      if (quiet || !mounted || isStale()) return;
       _focusResultsForQuery = null;
       setStateIfMounted(() {
         _isSearching = false;

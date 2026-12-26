@@ -64,17 +64,20 @@ class ServerFavoritesSource implements WatchlistSource {
     }
 
     var favorites = items;
+    var complete = true;
     if (visibleTitles case final visibleTitles?) {
       final visible = await visibleTitles(client, items);
       // None of the libraries said a thing: that is no empty list.
       if (!visible.answered) throw StateError('No library of $serverId answered');
       favorites = visible.items;
+      complete = visible.complete;
     }
     final entries = <WatchlistEntry>[];
     for (final item in favorites) {
       final entry = _toEntry(item, position: entries.length);
       if (entry != null) entries.add(entry);
     }
+    if (!complete) throw PartialWatchlist(entries);
     return entries;
   }
 
