@@ -6,7 +6,7 @@ TestFlight gaat. Vraagt een punt hieronder een codewijziging, dan gaat de gate w
 5): nieuwe SHA, nieuwe archive, en de delen van deze lijst die de wijziging raakt opnieuw.
 
 Voor de ronde van Michel geldt de kortere lijst in de
-[toestelronde](plans/2026-12-21-pleya-afmaken/TOESTELRONDE.md#a-apple-tv-95-min). Wat daar niet in staat blijft hier open.
+[toestelronde](plans/2026-12-21-pleya-afmaken/TOESTELRONDE.md#a-apple-tv-102-min). Wat daar niet in staat blijft hier open.
 
 ## Build-identiteit
 
