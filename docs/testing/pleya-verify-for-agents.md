@@ -59,7 +59,7 @@ dart run bin/verify.dart run ../scenarios/<name>.yaml --json
   `focus-trace.json`, `app.log`, `driver.log`, `fixture/requests.jsonl`, plus `screenshots/*.png`
   and `ui-tree/*.json` per `snapshot:` step. When a `wait_until` poll got no answer from the app
   within the client deadline, the bundle can also have `stall-diagnosis.txt` (process state and a
-  stack sample of the app, `vm_stat` of the host, macOS and iOS simulator only) and the step in `manifest.json` carries
+  stack sample of the app and of the Metal compiler service, `vm_stat` of the host, macOS and iOS simulator only) and the step in `manifest.json` carries
   `app_silence_ms`. That file is evidence about the app, never a verdict. Its absence proves
   nothing: there is none on tvOS, none when the diagnosis itself failed, and none for an app that
   stalled for less than the client deadline. When another step than `wait_until` runs into that
@@ -68,8 +68,8 @@ dart run bin/verify.dart run ../scenarios/<name>.yaml --json
   `app_silence_ms` in the manifest, the `stall diagnosis:` lines in `driver.log` and the gaps
   between timestamps in `app.log` before concluding that an app did or did not freeze. The sample
   runs beside the steps that follow the wait and only the end of the run waits for it (up to about
-  40 s), so those steps run against an app that is being sampled. The fixture server logs are
-  collected after the diagnosis, so in a failed run they can hold up to about 40 s of later requests. Dart frames in the sample have
+  60 s), so those steps run against an app that is being sampled. The fixture server logs are
+  collected after the diagnosis, so in a failed run they can hold up to about 60 s of later requests. Dart frames in the sample have
   no names (debug build); a thread held in a native call does show that call.
   On iOS, tvOS and macOS `app.log` itself has a line when the main isolate stood still for two
   seconds or more, in whichever step it happened: `[PleyaVerify] main isolate stood still for
@@ -99,6 +99,38 @@ dart run bin/verify.dart run ../scenarios/<name>.yaml --json
   cases the runner also takes the stack sample described above. The values come from the `frames`
   field of `/v1/health`; a missing reading shows as `n/a`, and an app without the field leaves the
   message as it was, which says nothing either way.
+  **Extra time when nothing is drawn.** On a simulator the raster thread can wait for the Metal
+  compiler service while the app itself answers. A `wait_until` on `ios-sim` or `tvos-sim` that reaches
+  its timeout like that
+  gets extra time, at most 60 s for the whole scenario. All of this has to be true at that moment:
+  the app answers within a second, frames are enabled, a frame is scheduled, and neither `built` nor `rasterized`
+  moved for at least 3 s. A hanging main thread, a wrong screen while frames keep coming, no
+  scheduled frame and frames that are switched off fail at the old timeout. Once the app draws
+  again the wait only gets back the time that was lost. No scenario is repeated.
+  A run that used extra time says so, also when it passed: `Read this first` at the top of
+  `report.md`, `notices` and `render_stall` (`extra_ms`, `stalled_ms`, `recovered`) in
+  `manifest.json`, a line in `driver.log`, and the summary of the GitHub job. A `PASS` with such a
+  notice is no proof that the screen appears in time. The runner sees that nothing is drawn, not why:
+  an app that stops its own drawing for a while gets the extra time too. When no sample shows the
+  compiler service, the notices say so; treat that run as a possible fault of the app. Such a run also
+  takes the stack sample, and its end waits for that.
+  When the sample shows it, `stall-diagnosis.txt` starts with one line `conclusion: the raster
+  thread waits for a render pipeline ...`. Without that line the sample does not show this case.
+  **Warm-up.** After every `launch` and `restart` on `ios-sim` and `tvos-sim` the runner asks the app
+  to draw one blur off screen (`POST /v1/warmup`) and waits for that and for one frame after it, at
+  most 30 s per scenario. The time and the outcome are in `driver.log` and as `render_warmup` on the
+  step, and in the notices when it took more than 5 s. It never decides a scenario.
+  **Waiting for the start queue (`ios-sim`).** Before every launch the runner looks whether the simulator is
+  still starting another app (`xpcproxy_sim UIKitApplication:...`, after a cold boot usually Spotlight). It
+  starts one app at a time, so ours would wait behind it. The runner waits at most 5 minutes and then
+  launches anyway, under the ordinary ceiling. `driver.log` has a line `launch queue: free`,
+  `still_busy` or `unknown`; a wait is also in the notices. After a launch that was killed on its
+  ceiling the same line says what was still in front.
+  **`seed_profile`** has 30 s instead of 10 and is sent once, never again. A slow answer is in the
+  notices, and `answer_ms` is on the step.
+  **One build per CI job (`ios-sim`).** With `PLEYA_VERIFY_REUSE_BUILD=1` the iOS driver uses the app of an
+  earlier run, only when that build was finished and is of the commit that is checked out; otherwise it
+  builds. It does not see changes that were not committed, so leave the variable off while editing.
   Read the bundle before concluding anything; a `FAILED` result without opening `report.md` and the
   relevant screenshot is a guess, not a finding.
 - `ERROR`: the scenario never ran (missing file, parse/validation error, no driver for that
