@@ -728,12 +728,13 @@ void main() {
       final chooser = ProfileSwitchScreen.gateRoute();
       final navigator = Navigator.of(context);
       unawaited(navigator.push(chooser));
-      client.release(movie);
       await tester.idle();
-      expect(over, isTrue);
       navigator.removeRoute(chooser);
 
+      // The answer is for whoever watched before the chooser.
+      client.release(movie);
       await tester.pumpAndSettle();
+      expect(over, isTrue);
       expect(spy.players, isEmpty);
       expect(find.text(t.notices.serverSilentTitle), findsNothing);
       expect(startNotices(), isEmpty);

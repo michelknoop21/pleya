@@ -667,6 +667,7 @@ void main() {
       expect(await w.accountIds(), before);
       expect(find.byType(AddPlexAccountScreen), findsOneWidget);
       expect(find.text(t.addServer.failedToRegisterAccount), findsNothing);
+      expect(find.text(t.errors.somethingWentWrongTryAgain), findsNothing);
       expect(find.text(t.auth.showQRCode), findsOneWidget);
     });
 

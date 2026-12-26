@@ -150,8 +150,6 @@ class _AddPlexAccountScreenState extends State<AddPlexAccountScreen> with AsyncF
   }
 
   Future<void> _onNewAccount(String token) async {
-    final connections = context.read<ConnectionRegistry>();
-    final plexHome = context.read<PlexHomeService>();
     var givenUp = false;
     final completed = await runAsync<bool>(
       () async {
@@ -192,6 +190,8 @@ class _AddPlexAccountScreenState extends State<AddPlexAccountScreen> with AsyncF
 
           final target = widget.targetProfile;
           final changes = target ?? context.read<ActiveProfileProvider>().active;
+          final connections = context.read<ConnectionRegistry>();
+          final plexHome = context.read<PlexHomeService>();
           if (!await mayStillManageProfile(context, changes) || !mounted) {
             givenUp = true;
             await _dropToken(auth, connections, plexHome, token, accountUuid);
