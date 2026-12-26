@@ -1173,7 +1173,8 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
       _itemCache[id] = item;
       return (item: item, unanswered: false);
     } on PleyaWireFormatException {
-      return (item: null, unanswered: false);
+      // No answer to go by, and not one to remember.
+      return (item: null, unanswered: true);
     }
   }
 }

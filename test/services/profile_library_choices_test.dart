@@ -125,8 +125,11 @@ void main() {
   const all = ['main', 'more', 'kids', 'mixed'];
 
   /// `ParentId` narrows a list, and is not looked at next to `Ids`. [cut] is a
-  /// library that says it has more than it gives.
+  /// library that says it has more than it gives, [listed] what the server
+  /// names, and [noRoomFor] a title only a list of its library has.
   JellyfinClient jellyfin({
+    List<String> listed = all,
+    String? noRoomFor,
     bool Function(Uri url)? fails,
     bool Function(Uri url)? hangs,
     String? cut,
@@ -154,7 +157,7 @@ void main() {
         if (path.endsWith('/Views')) {
           return json({
             'Items': [
-              for (final id in all)
+              for (final id in listed)
                 {'Id': id, 'Name': id, 'Type': 'CollectionFolder', 'CollectionType': id == 'mixed' ? '' : 'movies'},
             ],
           });
@@ -202,7 +205,8 @@ void main() {
         final ids = query['Ids']?.split(',');
         final found = [
           for (final t in _titles)
-            if ((ids != null
+            if ((query['ParentId'] != null || t.id != noRoomFor) &&
+                (ids != null
                     ? ids.contains(t.id)
                     : query['ParentId'] == null || t.libraries.contains(query['ParentId'])) &&
                 (query['SearchTerm'] == null || t.name.toLowerCase().contains(query['SearchTerm']!.toLowerCase())) &&
@@ -569,6 +573,33 @@ void main() {
       expect((ids(media).length, media['partial']), (1, null));
     });
 
+    test('a title that came in from a library does not hide that another was left out', () async {
+      jellyfin(noRoomFor: 'copy-main');
+      final media = await run('find_media', {'query': 'Kopie'}, {'jf:mixed'}, known: ['main', 'more', 'mixed']);
+      expect((ids(media).single, media['partial']), ('copy-main', true));
+    });
+
+    test('find_title waits for the choice of the profile to say that it is not complete', () async {
+      jellyfin();
+      final hidden = <String>{};
+      final waiting = AssistantToolContext(
+        servers: manager,
+        catalog: AssistantCatalogServices(
+          rowLoader: context(hidden, known: const []).catalog!.rowLoader,
+          visibleTitles: service.visibleTitlesOf,
+          hiddenLibrariesLoaded: () async {
+            await Future<void>.delayed(const Duration(milliseconds: 20));
+            hidden.add('jf:kids');
+          },
+          profileId: 'p',
+          activeProfileId: () => 'p',
+        ),
+      );
+      final tool = assistantTools.firstWhere((t) => t.name == 'find_title');
+      final result = await tool.run(waiting, ServerId('jf'), find('Alleen')) as AssistantToolResult;
+      expect(result.data['partial'], isTrue);
+    });
+
     test('nothing is answered before the choice of the profile is read', () async {
       jellyfin();
       final hidden = <String>{};
@@ -590,6 +621,60 @@ void main() {
         File('lib/assistant/assistant_controller_session.dart').readAsStringSync(),
         contains('hiddenLibrariesLoaded: hidden.ensureInitialized'),
       );
+    });
+  });
+
+  group('the choice of the profile next to a shorter list of libraries', () {
+    const visible = ['main', 'more', 'mixed'];
+    for (final listed in [visible, const <String>[]]) {
+      final name = listed.isEmpty ? 'empty' : 'one short';
+      test('$name: Big P keeps to it', () async {
+        jellyfin(listed: listed);
+        const hidden = {'jf:kids'};
+        for (final known in [visible, all, const <String>[]]) {
+          final media = run('find_media', {'query': 'Alleen'}, hidden, known: known);
+          if (listed.isEmpty) {
+            await expectLater(media, throwsStateError, reason: 'nothing to look through is no answer');
+          } else {
+            expect(ids(await media), isEmpty);
+          }
+          expect((await run('search_catalog', {'text': 'Alleen'}, hidden, known: known))['results'], isEmpty);
+          final trakt = await run('trakt_watchlist', {}, hidden, known: known);
+          final rows = (trakt['titles']! as List).cast<Map<String, Object?>>();
+          expect(rows.firstWhere((r) => r['title'] == 'Alleen')['library_status'], isNot('in_library'));
+          final found = await run(
+            'find_title',
+            {
+              'candidates': [
+                {'title': 'Alleen', 'year': 2000},
+              ],
+              'variants': ['a film', 'een film'],
+            },
+            hidden,
+            known: known,
+          );
+          expect(jsonEncode(found['matches']), isNot(contains('only-kids')));
+        }
+      });
+    }
+
+    test('the titles of the others stay', () async {
+      jellyfin(listed: visible);
+      const hidden = {'jf:kids'};
+      expect(ids(await run('find_media', {'query': 'Kopie'}, hidden, known: visible)), ['copy-main']);
+      expect(ids(await run('find_media', {'query': 'Gedeeld'}, hidden, known: visible)), ['both']);
+      final search = await service.searchAcrossServers('e', hiddenLibraryKeys: hidden);
+      expect({for (final i in search.items) i.id}, {'copy-main', 'only-mixed', 'both'});
+      final deck = await service.getOnDeckFromAllServers(hiddenLibraryKeys: hidden);
+      expect({for (final i in deck.items) i.id}, {'copy-main', 'both'});
+    });
+
+    test('a profile that hides nothing has everything, and asks nothing extra', () async {
+      jellyfin(listed: visible);
+      expect(ids(await run('find_media', {'query': 'Alleen'}, {}, known: visible)), ['only-kids']);
+      final deck = await service.getOnDeckFromAllServers(hiddenLibraryKeys: {});
+      expect({for (final i in deck.items) i.id}, contains('only-kids'));
+      expect(perLibrary(), 0);
     });
   });
 

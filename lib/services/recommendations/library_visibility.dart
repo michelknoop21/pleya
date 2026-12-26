@@ -13,8 +13,8 @@ import '../../utils/global_key_utils.dart';
 import '../../utils/media_server_http_client.dart';
 import '../unified_catalog/source_cursor.dart' show isCatalogLibraryVisible;
 
-/// One server's library list, and the hidden keys it was fetched under: a list
-/// from before the last change cannot vouch for a key it does not name.
+/// One server's library list, and the hidden keys it was fetched under: after a
+/// change it is asked for again, for what kind of library a new key is.
 typedef LibraryListing = ({List<MediaLibrary> libraries, Set<String> hiddenKeys});
 
 /// The part of the profile's [hiddenKeys] that is about [serverId].
@@ -191,13 +191,10 @@ class ProfileLibraryFilter {
   );
 
   bool _hides(String serverId, Set<String> own, bool Function(MediaLibrary library) matters) {
-    final listing = listings[serverId];
-    final libraries = listing?.libraries ?? const <MediaLibrary>[];
-    // A key the list does not name is a library that is gone, but only when
-    // the list is newer than the key.
-    final listIsCurrent = listing != null && setEquals(listing.hiddenKeys, own);
+    final libraries = listings[serverId]?.libraries ?? const <MediaLibrary>[];
+    // A key the list does not name says nothing of what that library holds.
     return libraries.any((l) => !isLibraryVisibleOn(serverId, l, own) && matters(l)) ||
-        (!listIsCurrent && own.any((key) => !libraries.any((l) => l.id == parseGlobalKey(key)?.ratingKey)));
+        own.any((key) => !libraries.any((l) => l.id == parseGlobalKey(key)?.ratingKey));
   }
 
   bool Function(MediaItem item) _serverTest(String serverId) {

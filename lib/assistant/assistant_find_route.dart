@@ -66,13 +66,14 @@ Future<AssistantLibraryChoice> assistantLibraryChoice(AssistantToolContext ctx, 
   if (loader is! CatalogHomeCustomRowLoader) return (hidden: const <String>{}, place: catalog?.visibleTitles);
   await catalog?.hiddenLibrariesLoaded?.call();
   final libraries = await ctx.libraries(id);
+  final chosen = loader.hiddenOn(id);
   final hidden = {
+    ...chosen,
     for (final l in libraries)
       if (l.hidden || !loader.isLibraryVisible(id, l.id)) buildGlobalKey(id, l.id),
   };
-  final chosen = libraries.any((l) => !l.hidden && !loader.isLibraryVisible(id, l.id));
   final unknown = {
-    if (chosen)
+    if (chosen.isNotEmpty)
       for (final l in libraries)
         if (ProfileLibraryFilter.canHoldTitles(l) && !loader.knowsLibrary(id, l.id)) buildGlobalKey(id, l.id),
   }.difference(hidden);
@@ -82,7 +83,9 @@ Future<AssistantLibraryChoice> assistantLibraryChoice(AssistantToolContext ctx, 
     hidden: hidden.union(unknown),
     place: (client, items, hiddenKeys, inLibrary) async {
       final seen = await place(client, items, hiddenKeys, inLibrary);
-      return (items: seen.items, complete: seen.complete && seen.items.length == items.length, answered: seen.answered);
+      // By id: a library may add titles the whole list had no room for.
+      final all = {for (final item in seen.items) item.id}.containsAll(items.map((item) => item.id));
+      return (items: seen.items, complete: seen.complete && all, answered: seen.answered);
     },
   );
 }
@@ -486,11 +489,12 @@ class FindRun {
     final servers = {for (final l in libraries) l.client.serverId: l.client};
     final client = seerr;
     final tmdb = m.ids.tmdb;
-    if (ctx.catalog?.rowLoader case final CatalogHomeCustomRowLoader loader
-        when ctx.userServers.any(loader.hidesUnlisted)) {
-      m.libraryLookupIncomplete = true;
-    }
     await Future.wait([
+      if (ctx.catalog?.rowLoader case final CatalogHomeCustomRowLoader loader)
+        attempt(() async {
+          await ctx.catalog?.hiddenLibrariesLoaded?.call();
+          if (ctx.userServers.any(loader.hidesUnlisted)) m.libraryLookupIncomplete = true;
+        }),
       if (servers.isNotEmpty && kind != MediaKind.episode)
         attempt(() async {
           final choices = {for (final id in servers.keys) id: await assistantLibraryChoice(ctx, id)};
