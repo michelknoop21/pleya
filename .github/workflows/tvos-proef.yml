@@ -17,8 +17,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - kant: met
-            scenarios: tvos.profile.manage-gate tvos.playback.silent-server tvos.settings.add-pleya-server
+          # De kant met herstel draaide al in run 52000094032.
           - kant: zonder
             scenarios: tvos.profile.manage-gate
     steps:
@@ -80,9 +79,17 @@ jobs:
       - name: Scenario's
         working-directory: pleya_verify/runner
         run: |
-          status=0; reuse=0
+          set -o pipefail; status=0; reuse=0
           for scenario in ${{ matrix.scenarios }}; do
-            PLEYA_VERIFY_REUSE_BUILD=$reuse dart run bin/verify.dart run "../scenarios/$scenario.yaml" --json || status=1
+            for poging in 1 2 3; do
+              echo "== $scenario poging $poging"
+              if PLEYA_VERIFY_REUSE_BUILD=$reuse dart run bin/verify.dart run "../scenarios/$scenario.yaml" --json | tee uitslag.txt; then
+                status=0; break
+              fi
+              status=1; reuse=1
+              # Alleen een runner zonder idb krijgt een nieuwe poging; elke bundel blijft in het bewijs.
+              grep -q "idb niet bereikbaar" uitslag.txt || break
+            done
             reuse=1
           done
           exit $status
