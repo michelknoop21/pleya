@@ -34,6 +34,11 @@ class ContinueWatchingRow {
   }) {
     _lastHiddenKeys = hidden?.keys ?? const {};
     hidden?.addListener(_onHiddenChanged);
+    _multiServer.aggregationService.onTitlesPlacedLate = _onTitlesPlacedLate;
+  }
+
+  void _onTitlesPlacedLate() {
+    if (!_isDisposed()) unawaited(refresh());
   }
 
   /// The row shows the first 20 of [all]; the whole list is fetched so the
@@ -170,6 +175,7 @@ class ContinueWatchingRow {
   /// flag as it was (a delta merge extends what was already there).
   void apply(List<MediaItem> fetched, {bool? fromNetwork}) {
     if (fromNetwork != null) allFromNetwork = fromNetwork;
+    if (fromNetwork == false) _multiServer.aggregationService.rememberPlaces(fetched);
     if (_suppressedKeys.isNotEmpty) {
       // Self-cleaning: once the server stops returning a suppressed item, its
       // scrobble has landed and the suppression is no longer needed.
@@ -339,6 +345,7 @@ class ContinueWatchingRow {
 
         try {
           final settings = await SettingsService.getInstance();
+          if (_isDisposed()) return;
           bool syncable(MediaItem item) {
             final serverId = item.serverId;
             return serverId != null && _multiServer.getClientForServer(ServerId(serverId)) != null;
@@ -380,6 +387,8 @@ class ContinueWatchingRow {
   /// Drops a queued shelf pass; the owner is going away.
   void dispose() {
     hidden?.removeListener(_onHiddenChanged);
+    final service = _multiServer.aggregationService;
+    if (service.onTitlesPlacedLate == _onTitlesPlacedLate) service.onTitlesPlacedLate = null;
     _pendingSystemShelfItems = null;
   }
 }

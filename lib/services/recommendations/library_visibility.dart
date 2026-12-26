@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show setEquals;
 
 import '../../media/ids.dart';
 import '../../media/library_query.dart';
+import '../../media/media_backend.dart';
 import '../../media/media_hub.dart';
 import '../../media/media_item.dart';
 import '../../media/media_kind.dart';
@@ -113,6 +114,40 @@ class ProfileLibraryFilter {
           hub.copyWith(items: items, size: items.length),
   ];
 
+  /// Whether [item] says itself that it is in a library this profile hides.
+  bool isInHiddenLibrary(MediaItem item) =>
+      item.serverId != null &&
+      item.libraryId != null &&
+      hiddenKeys.contains(buildGlobalKey(ServerId(item.serverId!), item.libraryId!));
+
+  /// The libraries of [serverId] this profile sees. Throws when they are not
+  /// known.
+  List<MediaLibrary> visibleLibraries(String serverId) {
+    final own = hiddenKeysOf(serverId, hiddenKeys);
+    final libraries = listings[serverId]?.libraries ?? const <MediaLibrary>[];
+    if (libraries.isEmpty) throw StateError('The libraries of $serverId are unknown');
+    return [
+      for (final library in libraries)
+        if (isLibraryVisibleOn(serverId, library, own)) library,
+    ];
+  }
+
+  /// Whether a title of [kind] can be in [library]. What is no film or series,
+  /// a home video say, can be anywhere but in a library of one kind.
+  bool canHold(MediaLibrary library, MediaKind kind) {
+    final wanted = _titleKind(kind);
+    if (wanted == null) {
+      return !library.neverHoldsTitles && !library.kind.isMusic && !_ofOneKind.contains(library.kind);
+    }
+    return _canHoldTitles(library) && (library.kind == wanted || !_ofOneKind.contains(library.kind));
+  }
+
+  static MediaKind? _titleKind(MediaKind kind) => kind == MediaKind.movie
+      ? MediaKind.movie
+      : kind.isShowRelated
+      ? MediaKind.show
+      : null;
+
   static bool _canHoldTitles(MediaLibrary library) =>
       !library.neverHoldsTitles &&
       !library.kind.isMusic &&
@@ -130,12 +165,11 @@ class ProfileLibraryFilter {
     if (own.isEmpty) return null;
     final libraries = listings[serverId]?.libraries ?? const <MediaLibrary>[];
     if (libraries.isEmpty) throw StateError('The libraries of $serverId are unknown');
-    if (!_hidesTitles(serverId, own)) return null;
+    if (kind == null ? !_hidesTitles(serverId, own) : !_hidesKind(serverId, own, kind)) return null;
     return [
       for (final library in libraries)
-        if (_canHoldTitles(library) &&
-            isLibraryVisibleOn(serverId, library, own) &&
-            (kind == null || library.kind == kind || !_ofOneKind.contains(library.kind)))
+        if (isLibraryVisibleOn(serverId, library, own) &&
+            (kind == null ? _canHoldTitles(library) : canHold(library, kind)))
           library,
     ];
   }
@@ -144,13 +178,24 @@ class ProfileLibraryFilter {
   /// depending on the server.
   static const _ofOneKind = {MediaKind.movie, MediaKind.show, MediaKind.collection, MediaKind.playlist};
 
-  bool _hidesTitles(String serverId, Set<String> own) {
+  bool _hidesTitles(String serverId, Set<String> own) => _hides(serverId, own, _canHoldTitles);
+
+  /// Whether a title of [kind] can be in something hidden. Pleya Server's
+  /// libraries hold films or series and nothing else, by contract, so there a
+  /// hidden library of the other kind says nothing about it.
+  bool _hidesKind(String serverId, Set<String> own, MediaKind kind) => _hides(
+    serverId,
+    own,
+    (library) => library.backend == MediaBackend.pleyaServer ? canHold(library, kind) : _canHoldTitles(library),
+  );
+
+  bool _hides(String serverId, Set<String> own, bool Function(MediaLibrary library) matters) {
     final listing = listings[serverId];
     final libraries = listing?.libraries ?? const <MediaLibrary>[];
     // A key the list does not name is a library that is gone, but only when
     // the list is newer than the key.
     final listIsCurrent = listing != null && setEquals(listing.hiddenKeys, own);
-    return libraries.any((l) => !isLibraryVisibleOn(serverId, l, own) && _canHoldTitles(l)) ||
+    return libraries.any((l) => !isLibraryVisibleOn(serverId, l, own) && matters(l)) ||
         (!listIsCurrent && own.any((key) => !libraries.any((l) => l.id == parseGlobalKey(key)?.ratingKey)));
   }
 
@@ -161,11 +206,13 @@ class ProfileLibraryFilter {
       for (final l in listings[serverId]?.libraries ?? const <MediaLibrary>[])
         l.id: isLibraryVisibleOn(serverId, l, own),
     };
-    final hidesTitles = _hidesTitles(serverId, own);
+    final hides = {
+      for (final kind in const [MediaKind.movie, MediaKind.show]) kind: _hidesKind(serverId, own, kind),
+    };
     return (item) {
       final libraryId = item.libraryId;
       if (libraryId != null && own.contains(buildGlobalKey(ServerId(serverId), libraryId))) return false;
-      return visible[libraryId] ?? (!hidesTitles && (item.kind == MediaKind.movie || item.kind.isShowRelated));
+      return visible[libraryId] ?? !(hides[_titleKind(item.kind)] ?? true);
     };
   }
 }
@@ -173,12 +220,25 @@ class ProfileLibraryFilter {
 /// How many of one server's libraries are asked at the same time.
 const int kLibraryRequestsAtOnce = 3;
 
+/// The most libraries of one server asked about one list. What is only in a
+/// further one stays out, like anything else that could not be placed.
+const int kMostLibrariesAsked = 24;
+
 /// [ask] for each of [libraries], [kLibraryRequestsAtOnce] at a time, answers
-/// in the order of the list.
-Future<List<T>> askPerLibrary<T>(List<MediaLibrary> libraries, Future<T> Function(MediaLibrary library) ask) async => [
-  for (var i = 0; i < libraries.length; i += kLibraryRequestsAtOnce)
-    ...await Future.wait(libraries.skip(i).take(kLibraryRequestsAtOnce).map(ask)),
-];
+/// in the order of the list. One slow library holds up only its own place.
+Future<List<T>> askPerLibrary<T>(List<MediaLibrary> libraries, Future<T> Function(MediaLibrary library) ask) async {
+  final answers = <int, T>{};
+  var next = 0;
+  Future<void> worker() async {
+    while (next < libraries.length) {
+      final i = next++;
+      answers[i] = await ask(libraries[i]);
+    }
+  }
+
+  await Future.wait([for (var i = 0; i < kLibraryRequestsAtOnce; i++) worker()], eagerError: true);
+  return [for (var i = 0; i < libraries.length; i++) answers[i] as T];
+}
 
 /// Every title of [personId] that [filter] admits, in the server's own order.
 ///
@@ -203,9 +263,12 @@ Future<List<MediaItem>> fetchAdmittedPersonMedia(
   final libraries = filter.librariesToAsk(client.serverId.toString());
   final items = await all((start) => client.fetchPersonMediaPage(personId, start: start, size: size, abort: abort));
   if (libraries == null || client is! LibraryScopedClient) return items.where(filter.admits).toList();
+  if (libraries.length > kMostLibrariesAsked) {
+    appLogger.w('Person media: asking $kMostLibrariesAsked of ${libraries.length} libraries on ${client.serverId}');
+  }
   final placed = {
     for (final titles in await askPerLibrary(
-      libraries,
+      libraries.take(kMostLibrariesAsked).toList(),
       (library) => all(
         (start) => client.fetchPersonMediaPageInLibrary(library.id, personId, start: start, size: size, abort: abort),
       ),

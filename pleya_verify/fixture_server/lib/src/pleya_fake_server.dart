@@ -1112,6 +1112,10 @@ class PleyaFakeServer {
     if (libraryMatch != null) {
       final ids = libraryItems[Uri.decodeComponent(libraryMatch.group(1)!)];
       if (ids == null) return _json(_error('library.not_found'), status: 404);
+      final years = request.url.queryParametersAll['year'] ?? const <String>[];
+      if (years.length > 50 || years.any((year) => !RegExp(r'^(1[89]|2[01])\d\d$|^2200$').hasMatch(year))) {
+        return _json(_error('library.filter_invalid'), status: 400);
+      }
       var narrowed = filtersCapability ? _filtered(ids, request.url.queryParametersAll) : ids;
       final externalId = query['external_id'];
       if (reportsExternalIds && externalId != null) {
@@ -1157,7 +1161,7 @@ class PleyaFakeServer {
       final libraryId = query['library_id'];
       final scoped = libraryId == null
           ? ids
-          : ids.where((id) => (libraryItems[libraryId] ?? const []).contains(id)).toList();
+          : ids.where((id) => (libraryItems[libraryId] ?? const []).contains(_titleOf(id))).toList();
       return _json(_page(scoped, query));
     }
 
@@ -1175,6 +1179,12 @@ class PleyaFakeServer {
     }
 
     return _json(_error('library.not_found'), status: 404);
+  }
+
+  /// The film or series [id] belongs to; that is what a library lists.
+  String _titleOf(String id) {
+    final parent = items[id]?['parent_id'];
+    return parent is String ? _titleOf(parent) : id;
   }
 
   /// The subset of the filter parameters this fixture can answer from the data

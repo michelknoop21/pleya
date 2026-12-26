@@ -90,8 +90,8 @@ van de roadmap. Status per branch komt in de laatste kolom.
 | 2 | `a02-eigen-geschiedenis` | F4, F5, Big P-eigenaar | niets | gemerged in #762 (`ca085d1dd`, 23 december 2026); toestelproef open |
 | 3 | `a02-verborgen-bibliotheek` | F6, F7 | niets voor het bouwen; proef op een echte Jellyfin en Emby open | gemerged in #829 (`6ec7a9c56`, 25 december 2026) en #838 (`5ca502b88`, 26 december 2026); vervolg in #844, open |
 | 4 | `a02-plex-eigenaar` | F8, F9 | proef F9; K5 alleen voor de opnameregels | F8: gids herladen gemerged in #839 (`e63e4a9f6`, 25 december 2026); opnames beheren wacht op K5; F9 open |
-| 5 | `a02-testgaten` | de ontbrekende tests, `_debugAdministered` | 4 | open |
-| 6 | per punt een eigen branch | O1 tot en met O5, K3, K4, K6 | reproductie of keuze | open |
+| 5 | `a02-testgaten` | de ontbrekende tests, `_debugAdministered` | 4 | PR #851, open |
+| 6 | per punt een eigen branch | O1 tot en met O5, K3, K4, K6 | reproductie of keuze | O1, O3 en het deel van O2 bij een wissel in PR #851, open; rest van O2, O4 en O5 nagespeeld, na de release; K3, K4 en K6 open |
 
 Gedeelde bestanden, de reden dat niets parallel loopt: `profile_switch_screen.dart` (1 en O4),
 `profile_session_screen.dart` (2 en 4), `multi_server_manager.dart` (4 en 5),

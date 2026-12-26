@@ -108,7 +108,9 @@ class _ProfileGateRoute extends MaterialPageRoute<bool> {
 
   /// Set by the chooser once a profile is active. Until then a pop from
   /// anywhere else leaves it standing; replacing or removing it still works,
-  /// for the sign-in screen after the last account is gone.
+  /// for the sign-in screen after the last account is gone. A `popUntil` on the
+  /// root navigator has to stop here, or it never returns;
+  /// [ProfileSwitchScreen.returnToGate] does.
   bool answered = false;
 
   @override

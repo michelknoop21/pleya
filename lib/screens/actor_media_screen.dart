@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import '../mixins/follows_hidden_libraries.dart';
 import '../media/ids.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import '../media/library_query.dart';
@@ -81,7 +84,8 @@ class _ActorMediaScreenState extends BaseMediaListDetailScreen<ActorMediaScreen>
         GridFocusNodeMixin<ActorMediaScreen>,
         FocusableDetailScreenMixin<ActorMediaScreen>,
         PaginatedItemLoader<MediaItem, ActorMediaScreen>,
-        DeletionAware<ActorMediaScreen>
+        DeletionAware<ActorMediaScreen>,
+        FollowsHiddenLibraries<ActorMediaScreen>
     implements FocusableTab, TvFocusRestoreHost {
   static const int _pageSize = 200;
 
@@ -105,6 +109,9 @@ class _ActorMediaScreenState extends BaseMediaListDetailScreen<ActorMediaScreen>
 
   /// A title deleted from its menu or its own page leaves the TV grid at once.
   /// The other platforms keep what they had.
+  @override
+  void onHiddenLibrariesChanged(Set<String> hiddenKeys) => unawaited(loadItems());
+
   @override
   Set<String>? get deletionIds =>
       PlatformDetector.isTV() ? {for (final item in loadedItems.values) item.id} : const <String>{};

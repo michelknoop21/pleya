@@ -156,6 +156,26 @@ class _Client implements MediaServerClient {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// Names no library in the list of a person, only when asked per library.
+class _ScopedClient extends _Client implements LibraryScopedClient {
+  _ScopedClient(super.movie, {super.people});
+
+  @override
+  Future<LibraryPage<MediaItem>> fetchPersonMediaPageInLibrary(
+    String libraryId,
+    String personId, {
+    int? start,
+    int? size,
+    AbortController? abort,
+  }) async {
+    final items = [
+      for (final item in people[personId] ?? const <MediaItem>[])
+        if (item.id.startsWith('$libraryId-')) item.copyWith(libraryId: libraryId),
+    ];
+    return LibraryPage(items: items, totalCount: items.length);
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -373,6 +393,36 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     final all = tester.widget<HubDetailScreen>(find.byType(HubDetailScreen));
     expect([for (final i in await all.loadItems!()) i.id], ['ok', 'ok-more']);
+  });
+
+  testWidgets('the row of an actor is full with a library hidden, on a server that names no library', (tester) async {
+    final client =
+        _ScopedClient(
+            _movie(),
+            people: {
+              'p1': [
+                for (var i = 0; i < 30; i++) ...[_other('kids-$i', 'Kids $i'), _other('main-$i', 'Film $i')],
+              ],
+            },
+          )
+          ..libraries = [
+            for (final id in ['main', 'kids'])
+              MediaLibrary(
+                id: id,
+                backend: MediaBackend.jellyfin,
+                title: id,
+                kind: MediaKind.movie,
+                serverId: 'server_1',
+              ),
+          ];
+    await pumpDetail(tester, client, hiddenKeys: {'server_1:kids'});
+    for (var i = 0; i < 5; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    final sections = tester.widget<TvDetailPage>(find.byType(TvDetailPage)).sections;
+    expect(sections.singleWhere((s) => s.id == 'person:p1').itemIds, [for (var i = 0; i < 20; i++) 'main-$i']);
   });
 
   testWidgets('nothing sits behind a clip in the hero, unlike the old band', (tester) async {

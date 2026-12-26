@@ -91,9 +91,19 @@ void main() {
 
   group('without admin authority', () {
     test('every method refuses before the network', () async {
-      final c = client((_) => json(null), admin: false);
+      final c = client(
+        (_) => json(null),
+        admin: false,
+        capabilities: const {'library_maintenance': true, 'item_metadata_refresh': true, 'scan_schedule': true},
+      );
+      await c.refreshCapabilities();
       final calls = <Future<Object?> Function()>[
         () => c.scanLibrary('lib-1'),
+        () => c.refreshLibraryMetadata('lib-1'),
+        () => c.refreshItemMetadata('show-1'),
+        () => c.nextLibraryScan('lib-1'),
+        () => c.emptyLibraryTrash('lib-1'),
+        () => c.setUserLibraryAccess('u-2', allLibraries: true),
         () => c.listJobs(),
         () => c.cancelJob('job-1'),
         () => c.retryJob('job-1'),
@@ -106,6 +116,12 @@ void main() {
       for (final call in calls) {
         await expectLater(call(), throwsA(isA<MediaServerAuthException>()));
       }
+      expect(sent, isEmpty);
+    });
+
+    test('refreshing a library where only a scan exists refuses too', () async {
+      final c = client((_) => json(null), admin: false);
+      await expectLater(c.refreshLibraryMetadata('lib-1'), throwsA(isA<MediaServerAuthException>()));
       expect(sent, isEmpty);
     });
   });
