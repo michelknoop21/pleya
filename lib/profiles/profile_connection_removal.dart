@@ -21,6 +21,7 @@ import 'active_profile_binder.dart';
 import 'profile.dart';
 import 'profile_connection_cleanup.dart';
 import 'profile_connection_registry.dart';
+import 'profile_management_gate.dart';
 
 /// The server ids a connection's downloads belong to.
 Set<String> serverIdsForConnection(Connection conn) {
@@ -35,11 +36,14 @@ Set<String> serverIdsForConnection(Connection conn) {
 
 /// Asks, then releases the profile's downloads for [connection], removes the
 /// binding with its cleanup and rebinds the profile when it is the active one.
+/// [pass] is the proof that the PIN of [profile], if any, was given.
 Future<void> confirmAndRemoveProfileConnection(
   BuildContext context, {
   required Profile profile,
   required Connection connection,
+  required ProfileManagePass pass,
 }) async {
+  if (pass.profileId != profile.id) return;
   final confirmed = await showConfirmDialog(
     context,
     title: t.profiles.removeConnectionTitle,
@@ -51,6 +55,7 @@ Future<void> confirmAndRemoveProfileConnection(
     isDestructive: true,
   );
   if (!confirmed || !context.mounted) return;
+  if (await currentProfileManagePass(context, profile, pass) == null || !context.mounted) return;
   await context.read<DownloadProvider>().releaseDownloadsForProfileServers(
     profile.id,
     serverIdsForConnection(connection),

@@ -237,6 +237,7 @@ class PlexHomeService {
       final users = await _fetchHomeUsers(conn.accountToken);
       _byConnection[conn.id] = users;
       await storage.savePlexHomeUsersCache(conn.id, users.map((u) => u.toJson()).toList());
+      await _profileConnections.plexPinProofs.reconcile(conn.id, users);
       _emit();
       appLogger.d('PlexHomeService: cached ${users.length} home users for ${conn.accountLabel}');
     } catch (e, st) {

@@ -29,6 +29,7 @@ import 'profiles/profile_connection_registry.dart';
 import 'profiles/profile_registry.dart';
 import 'mixins/mounted_set_state_mixin.dart';
 import 'profiles/plex_home_service.dart';
+import 'profiles/plex_pin_proof_store.dart';
 import 'screens/auth_screen.dart';
 import 'widgets/intro_splash.dart';
 import 'widgets/pleya_wordmark.dart';
@@ -428,6 +429,34 @@ final rootNavigatorKey = GlobalKey<NavigatorState>();
 @visibleForTesting
 bool shouldEnterOfflineModeAfterStartupBind({required bool bindingSucceeded, required bool hasOnlineServers}) {
   return !bindingSucceeded && !hasOnlineServers;
+}
+
+/// The offline counterpart of the chooser an online start shows: when choosing
+/// a profile on open is on, or nobody is active. A protected Plex Home profile
+/// whose PIN this device can check is asked for regardless of that setting;
+/// one whose PIN was never entered online here opens as it did before.
+@visibleForTesting
+Future<void> chooseProfileBeforeOfflineStart(BuildContext context) async {
+  final activeProfile = context.read<ActiveProfileProvider>();
+  final pinProofs = context.read<ProfileConnectionRegistry>().plexPinProofs;
+  await activeProfile.initialize();
+  final settings = await SettingsService.getInstance();
+  if (activeProfile.profiles.isEmpty) return;
+
+  final active = activeProfile.active;
+  final accountId = active?.parentConnectionId;
+  final homeUuid = active?.plexHomeUserUuid;
+  final needsPlexPin =
+      active != null &&
+      active.plexProtected &&
+      accountId != null &&
+      homeUuid != null &&
+      await pinProofs.state(accountId, homeUuid) != PlexPinProofState.none;
+  final requireOnOpen =
+      settings.read(SettingsService.requireProfileSelectionOnOpen) && activeProfile.hasMultipleProfiles;
+  if (active != null && !requireOnOpen && !needsPlexPin) return;
+  if (!context.mounted) return;
+  await Navigator.of(context).push(ProfileSwitchScreen.gateRoute(offline: true));
 }
 
 /// Whether any connection works without internet (Pleya Share over
@@ -1145,13 +1174,23 @@ class _SetupScreenState extends State<SetupScreen> with MountedSetStateMixin {
     setStateIfMounted(() => _statusMessage = message);
   }
 
-  Future<void> _enterOfflineMode() async {
+  /// [profileChosen]: the chooser was already answered during this start.
+  Future<void> _enterOfflineMode({bool profileChosen = false}) async {
     if (_enteringOffline) return;
     _enteringOffline = true;
     _setStatus(t.common.startingOfflineMode);
     await context.read<DownloadProvider>().ensureInitialized();
     if (!mounted) return;
-    unawaited(Navigator.pushReplacement(context, fadeRoute(const ProfileSessionScreen(isOfflineMode: true))));
+    if (!profileChosen) {
+      await chooseProfileBeforeOfflineStart(context);
+      if (!mounted) return;
+    }
+    unawaited(
+      Navigator.pushReplacement(
+        context,
+        fadeRoute(const ProfileSessionScreen(isOfflineMode: true, initialPromptHandled: true)),
+      ),
+    );
   }
 
   Future<void> _loadSavedCredentials() async {
@@ -1327,9 +1366,7 @@ class _SetupScreenState extends State<SetupScreen> with MountedSetStateMixin {
 
     var bindingSucceeded = activeProfile.lastBindingSucceeded;
     if (shouldPrompt) {
-      await Navigator.of(
-        context,
-      ).push(MaterialPageRoute(builder: (_) => const ProfileSwitchScreen(requireSelection: true)));
+      await Navigator.of(context).push(ProfileSwitchScreen.gateRoute());
       if (!mounted) return;
       bindingSucceeded = activeProfile.active != null && activeProfile.lastBindingSucceeded;
     } else {
@@ -1347,7 +1384,7 @@ class _SetupScreenState extends State<SetupScreen> with MountedSetStateMixin {
       hasOnlineServers: _serverManagerFromContext().onlineServerIds.isNotEmpty,
     )) {
       appLogger.w('Setup: no servers online after startup bind; starting offline mode');
-      await _enterOfflineMode();
+      await _enterOfflineMode(profileChosen: shouldPrompt);
       return;
     }
 

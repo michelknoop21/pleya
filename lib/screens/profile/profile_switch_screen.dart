@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
 import '../../automation/automation_ids.dart';
+import '../../automation/automation_node.dart';
 import '../../connection/connection_registry.dart';
 import '../../focus/focusable_wrapper.dart';
 import '../../focus/key_event_utils.dart';
@@ -19,6 +21,7 @@ import '../../profiles/profile_activation.dart';
 import '../../profiles/profile_avatar.dart';
 import '../../profiles/profile_connection.dart';
 import '../../profiles/profile_connection_registry.dart';
+import '../../profiles/profile_management_gate.dart';
 import '../../profiles/profile_registry.dart';
 import '../../profiles/profiles_view.dart';
 import '../../services/app_exit_service.dart';
@@ -57,10 +60,82 @@ class ProfileSwitchScreen extends StatefulWidget {
   /// [requireSelection] turns Back into leaving the app.
   final bool presentAsGate;
 
-  const ProfileSwitchScreen({super.key, this.requireSelection = false, this.presentAsGate = false});
+  /// The app started, or came back, without servers. A profile then opens
+  /// without waiting for one (see [switchProfileFromUi]).
+  final bool offline;
+
+  const ProfileSwitchScreen({
+    super.key,
+    this.requireSelection = false,
+    this.presentAsGate = false,
+    this.offline = false,
+  });
+
+  static final ValueNotifier<bool> _gateOpen = ValueNotifier(false);
+
+  /// Whether a chooser that must be answered is on screen. Nothing behind it
+  /// may start, and a second one would ask the same thing twice.
+  static ValueListenable<bool> get gateOpen => _gateOpen;
+
+  /// The chooser in its launch form: it cannot be dismissed, only answered.
+  static Route<bool> gateRoute({bool offline = false}) =>
+      _ProfileGateRoute(builder: (_) => ProfileSwitchScreen(requireSelection: true, offline: offline));
+
+  /// Leaves every page above the session, because they were opened by a profile
+  /// that is gone, and shows the chooser. A chooser that is already waiting
+  /// underneath (management opened from the launch) is the one to return to.
+  static void returnToGate(NavigatorState root) {
+    if (!root.mounted) return;
+    var waiting = false;
+    root.popUntil((route) {
+      waiting = route is _ProfileGateRoute;
+      return waiting || route.isFirst;
+    });
+    if (!waiting) unawaited(root.push(gateRoute()));
+  }
 
   @override
   State<ProfileSwitchScreen> createState() => _ProfileSwitchScreenState();
+}
+
+/// The route of the chooser's launch form. The route and not the widget keeps
+/// [ProfileSwitchScreen.gateOpen]: it is there from the push, before the first
+/// frame, and gone at the pop, before the exit transition.
+class _ProfileGateRoute extends MaterialPageRoute<bool> {
+  _ProfileGateRoute({required super.builder});
+
+  static final Set<_ProfileGateRoute> _open = {};
+
+  /// Set by the chooser once a profile is active. Until then a pop from
+  /// anywhere else leaves it standing; replacing or removing it still works,
+  /// for the sign-in screen after the last account is gone.
+  bool answered = false;
+
+  @override
+  bool didPop(bool? result) => answered && super.didPop(result);
+
+  @override
+  void install() {
+    super.install();
+    _open.add(this);
+    ProfileSwitchScreen._gateOpen.value = true;
+  }
+
+  void _close() {
+    if (_open.remove(this)) ProfileSwitchScreen._gateOpen.value = _open.isNotEmpty;
+  }
+
+  @override
+  void didComplete(bool? result) {
+    super.didComplete(result);
+    _close();
+  }
+
+  @override
+  void dispose() {
+    _close();
+    super.dispose();
+  }
 }
 
 class _ProfileSwitchScreenState extends State<ProfileSwitchScreen> with MountedSetStateMixin {
@@ -411,12 +486,19 @@ class _ProfileSwitchScreenState extends State<ProfileSwitchScreen> with MountedS
                 runSpacing: phone ? 28 : 26,
                 children: [
                   for (var i = 0; i < view.profiles.length; i++)
-                    _GateTile(
-                      profile: view.profiles[i],
-                      autofocus: i == 0,
+                    AutomationNode(
+                      id: AutomationIds.profileTile,
+                      instance: '$i',
+                      role: 'grid.item',
                       focusNode: _profileFocusNode(view.profiles[i]),
-                      squircle: phone,
-                      onSelect: _switching ? null : () => _switchTo(view.profiles[i]),
+                      state: () => {'name': view.profiles[i].displayName, 'active': view.profiles[i].id == activeId},
+                      child: _GateTile(
+                        profile: view.profiles[i],
+                        autofocus: i == 0,
+                        focusNode: _profileFocusNode(view.profiles[i]),
+                        squircle: phone,
+                        onSelect: _switching ? null : () => _switchTo(view.profiles[i]),
+                      ),
                     ),
                   // The same add flow the management list offers, so the gate
                   // gains no capability the Manage button did not already give.
@@ -511,6 +593,7 @@ class _ProfileSwitchScreenState extends State<ProfileSwitchScreen> with MountedS
                 menuFocusNode: menuFocusNode,
                 menuKey: menuKey,
                 onMenuNavigateLeft: () => profileFocusNode.requestFocus(),
+                index: index,
               ),
             ),
           ),
@@ -520,7 +603,13 @@ class _ProfileSwitchScreenState extends State<ProfileSwitchScreen> with MountedS
   }
 
   Future<void> _manageProfile(Profile profile) async {
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProfileDetailScreen(profile: profile)));
+    final pass = await requestProfileManagePass(context, profile);
+    if (pass == null || !mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ProfileDetailScreen(profile: profile, pass: pass),
+      ),
+    );
   }
 
   /// Drop the parent Plex account [profile] hangs off — same effect as
@@ -536,6 +625,7 @@ class _ProfileSwitchScreenState extends State<ProfileSwitchScreen> with MountedS
     final connRegistry = context.read<ConnectionRegistry>();
     final parent = await connRegistry.getPlexAccount(parentId);
     if (parent == null || !mounted) return;
+    if (!await maySignOutPlexAccount(context, parent) || !mounted) return;
 
     final confirmed = await showDeleteConfirmation(
       context,
@@ -544,13 +634,11 @@ class _ProfileSwitchScreenState extends State<ProfileSwitchScreen> with MountedS
       confirmText: t.profiles.signOut,
     );
     if (!confirmed || !mounted) return;
+    if (!await maySignOutPlexAccount(context, parent, stillHeld: true) || !mounted) return;
 
     final active = context.read<ActiveProfileProvider>();
     final activeProfile = active.active;
     final wasActiveAccount = activeProfile?.parentConnectionId == parentId;
-    final remainingProfiles = active.profiles
-        .where((p) => p.id != activeProfile?.id && p.parentConnectionId != parentId)
-        .toList();
     final binder = context.read<ActiveProfileBinder>();
     final navigator = Navigator.of(context, rootNavigator: true);
 
@@ -565,16 +653,13 @@ class _ProfileSwitchScreenState extends State<ProfileSwitchScreen> with MountedS
         }
         return;
       }
-      if (!mounted) return;
       // If the active virtual profile belonged to the removed account, make
-      // the storage state explicit instead of relying on provider fallback.
+      // the storage state explicit instead of relying on provider fallback, and
+      // let the user choose who comes next.
       if (wasActiveAccount) {
-        if (remainingProfiles.isNotEmpty) {
-          await active.activate(remainingProfiles.first);
-        } else {
-          await active.clearActiveProfile();
-          unawaited(binder.rebindActive());
-        }
+        await active.clearActiveProfile();
+        unawaited(binder.rebindActive());
+        ProfileSwitchScreen.returnToGate(navigator);
       } else {
         // Active profile stayed the same, but borrowed rows for this account
         // may have cascaded away.
@@ -591,9 +676,12 @@ class _ProfileSwitchScreenState extends State<ProfileSwitchScreen> with MountedS
   }
 
   Future<void> _deleteProfile(Profile profile) async {
+    final pass = await requestProfileManagePass(context, profile);
+    if (pass == null || !mounted) return;
     await confirmAndDeleteProfile(
       context,
       profile: profile,
+      pass: pass,
       title: t.profiles.deleteThisProfileTitle,
       message: t.profiles.deleteThisProfileMessage(displayName: profile.displayName),
     );
@@ -639,10 +727,13 @@ class _ProfileSwitchScreenState extends State<ProfileSwitchScreen> with MountedS
     });
     try {
       final navigator = Navigator.of(context, rootNavigator: true);
-      final switched = await switchProfileFromUi(context, profile);
-      if (!mounted || !switched) return;
+      final switched = await switchProfileFromUi(context, profile, offline: widget.offline);
+      // The app can come back from the background meanwhile, with the launch
+      // chooser on top: that one is to be answered, not closed from here.
+      if (!mounted || !switched || ModalRoute.of(context)?.isCurrent != true) return;
       if (widget.requireSelection) {
         setState(() => _allowPop = true);
+        if (ModalRoute.of(context) case final _ProfileGateRoute gate) gate.answered = true;
       }
       navigator.pop(true);
     } finally {
@@ -927,6 +1018,7 @@ class _ProfileTile extends StatelessWidget {
   final FocusNode menuFocusNode;
   final GlobalKey<AppMenuButtonState<_TileAction>> menuKey;
   final VoidCallback onMenuNavigateLeft;
+  final int index;
 
   const _ProfileTile({
     required this.profile,
@@ -939,6 +1031,7 @@ class _ProfileTile extends StatelessWidget {
     required this.menuFocusNode,
     required this.menuKey,
     required this.onMenuNavigateLeft,
+    required this.index,
   });
 
   @override
@@ -986,16 +1079,22 @@ class _ProfileTile extends StatelessWidget {
               ),
             ),
             if (hasMenu)
-              _ProfileActionsButton(
-                menuKey: menuKey,
+              AutomationNode(
+                id: AutomationIds.profileMenu,
+                instance: '$index',
+                role: 'button',
                 focusNode: menuFocusNode,
-                onNavigateLeft: onMenuNavigateLeft,
-                onSelected: _handleAction,
-                actions: [
-                  if (onManage != null) _TileAction.manage,
-                  if (onDelete != null) _TileAction.delete,
-                  if (onSignOut != null) _TileAction.signOut,
-                ],
+                child: _ProfileActionsButton(
+                  menuKey: menuKey,
+                  focusNode: menuFocusNode,
+                  onNavigateLeft: onMenuNavigateLeft,
+                  onSelected: _handleAction,
+                  actions: [
+                    if (onManage != null) _TileAction.manage,
+                    if (onDelete != null) _TileAction.delete,
+                    if (onSignOut != null) _TileAction.signOut,
+                  ],
+                ),
               )
             else if (!isActive)
               const Padding(padding: .only(left: 8), child: AppIcon(Symbols.chevron_right_rounded, fill: 1)),
@@ -1047,7 +1146,15 @@ class _ProfileActionsButton extends StatelessWidget {
       icon: const AppIcon(Symbols.more_vert_rounded, fill: 1),
       tooltip: t.profiles.manage,
       onSelected: onSelected,
-      itemBuilder: (_) => [for (final action in actions) AppMenuItem(value: action, label: action.label)],
+      itemBuilder: (_) => [
+        for (final action in actions)
+          AppMenuItem(
+            value: action,
+            label: action.label,
+            automationId: AutomationIds.profileMenuAction,
+            automationInstance: action.automationInstance,
+          ),
+      ],
     );
   }
 }
@@ -1060,6 +1167,12 @@ extension _TileActionLabel on _TileAction {
       _TileAction.signOut => t.profiles.signOut,
     };
   }
+
+  String get automationInstance => switch (this) {
+    _TileAction.manage => 'manage',
+    _TileAction.delete => 'delete',
+    _TileAction.signOut => 'sign_out',
+  };
 }
 
 enum _TileAction { manage, delete, signOut }

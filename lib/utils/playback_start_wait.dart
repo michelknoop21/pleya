@@ -7,6 +7,7 @@ import '../automation/automation_ids.dart';
 import '../focus/dpad_navigator.dart';
 import '../i18n/strings.g.dart';
 import '../media/media_item.dart';
+import '../screens/profile/profile_switch_screen.dart';
 import 'dialogs.dart';
 import 'media_server_timeouts.dart';
 import 'platform_detector.dart';
@@ -112,8 +113,9 @@ class PlaybackStartWait {
   /// The viewer chose to start without the server.
   bool get playNow => _playNow;
 
-  /// The viewer backed out of the question or picked something else: no player.
-  bool get cancelled => _superseded || (_left.isCompleted && !_playNow);
+  /// The viewer backed out of the question or picked something else, or who is
+  /// watching is being asked: no player.
+  bool get cancelled => _superseded || (_left.isCompleted && !_playNow) || ProfileSwitchScreen.gateOpen.value;
 
   /// The viewer stops the wait: no player.
   void cancel() {
@@ -174,7 +176,14 @@ class PlaybackStartWait {
         if (_isAway(state)) cancel();
       },
     );
+    ProfileSwitchScreen.gateOpen.addListener(_onProfileGate);
     if (PlatformDetector.isTV()) HardwareKeyboard.instance.addHandler(_onKey);
+  }
+
+  /// Which profile comes next is a choice, and this start was the last one's.
+  void _onProfileGate() {
+    // Later: the chooser is on its way in, and the navigator busy with it.
+    if (ProfileSwitchScreen.gateOpen.value) scheduleMicrotask(cancel);
   }
 
   static bool _isAway(AppLifecycleState? state) =>
@@ -244,6 +253,7 @@ class PlaybackStartWait {
     _ended = true;
     _patience?.cancel();
     _lifecycle?.dispose();
+    ProfileSwitchScreen.gateOpen.removeListener(_onProfileGate);
     HardwareKeyboard.instance.removeHandler(_onKey);
     final question = _question;
     if (question != null && question.isActive) _navigator?.removeRoute(question);

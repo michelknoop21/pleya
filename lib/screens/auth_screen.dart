@@ -213,9 +213,7 @@ class _AuthScreenState extends State<AuthScreen> {
             settings.read(SettingsService.requireProfileSelectionOnOpen) && activeProfiles.hasMultipleProfiles,
       );
       if (promptHandled) {
-        final selected = await Navigator.of(
-          context,
-        ).push<bool>(MaterialPageRoute(builder: (_) => const ProfileSwitchScreen(requireSelection: true)));
+        final selected = await Navigator.of(context).push<bool>(ProfileSwitchScreen.gateRoute());
         if (!mounted) return;
         if (!shouldContinueAfterInitialProfileSelection(selected: selected, activeProfile: activeProfiles.active)) {
           setState(() => _isAuthenticating = false);
