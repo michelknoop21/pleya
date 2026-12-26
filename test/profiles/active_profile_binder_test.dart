@@ -580,6 +580,15 @@ void main() {
         expect(await saved(second), {'Film of jf-first/other'});
       });
 
+      test('a Home that closes while it updates the shelf leaves the shelf alone', () async {
+        final home = homes.removeLast();
+        shelf = {};
+        home.setTopShelfHero(home.onDeck);
+        home.dispose();
+        await pumpEventQueue();
+        expect(shelf, isEmpty);
+      });
+
       test('binding the same profile again and a short outage leave Home alone', () async {
         final home = homes.single;
         final servers = <bool>[];
@@ -605,6 +614,22 @@ void main() {
         expect(shelf, {'Film of jf-first/user'});
         expect(shows('jf-first'), isTrue);
       });
+    });
+
+    // Home of the new profile opens at once, long before that bind is over.
+    test('a profile chosen while the first binds again never sees the first', () async {
+      final hold = recording.hold = Completer<void>();
+      final again = binder.rebindActive();
+      await pumpEventQueue();
+      expect(multiServerProvider.serverIds, {'jf-first'});
+
+      expect(await activeProfile.activate(second), isTrue);
+      expect(activeProfile.isBinding, isTrue);
+      expect(multiServerProvider.serverIds, isEmpty);
+      hold.complete();
+      await again;
+      await activeProfile.awaitBindingSettle();
+      expect(multiServerProvider.serverIds, {'jf-second'});
     });
 
     test('a third profile chosen while the second binds never sees the second', () async {
