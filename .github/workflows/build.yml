@@ -408,6 +408,12 @@ jobs:
       - name: Build Windows x64
         run: flutter build windows --release --dart-define=ENABLE_UPDATE_CHECK=true ${{ env.SENTRY_DART_DEFINE }} ${{ env.GIT_COMMIT_DART_DEFINE }} ${{ env.SENTRY_ENV_DART_DEFINE }} --dart-define=SENTRY_DIST=github-windows-x64 ${{ env.DONATIONS_DART_DEFINE }} --split-debug-info=debug-info/windows-x64
 
+      # `flutter build` shows only part of this output.
+      - name: Show Flutter output
+        if: failure()
+        shell: pwsh
+        run: Get-Content build/windows/x64/flutter/tool_backend.log -ErrorAction Continue
+
       - name: Upload symbols to bugs.plezy.app
         if: github.repository == 'edde746/plezy'
         shell: pwsh
@@ -463,6 +469,12 @@ jobs:
 
       - name: Build Windows arm64
         run: flutter build windows --release --dart-define=ENABLE_UPDATE_CHECK=true ${{ env.SENTRY_DART_DEFINE }} ${{ env.GIT_COMMIT_DART_DEFINE }} ${{ env.SENTRY_ENV_DART_DEFINE }} --dart-define=SENTRY_DIST=github-windows-arm64 ${{ env.DONATIONS_DART_DEFINE }} --split-debug-info=debug-info/windows-arm64
+
+      # `flutter build` shows only part of this output.
+      - name: Show Flutter output
+        if: failure()
+        shell: pwsh
+        run: Get-Content build/windows/arm64/flutter/tool_backend.log -ErrorAction Continue
 
       - name: Upload symbols to bugs.plezy.app
         if: github.repository == 'edde746/plezy'
