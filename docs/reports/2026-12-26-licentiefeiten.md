@@ -165,11 +165,12 @@ Feitelijk werk. Of iets verplicht is, hangt af van de antwoorden hieronder.
 - [x] Licentietekst van de lettertypen en shaders in het licentiescherm van de app.
 - [x] Licentieteksten van mpv, FFmpeg, libass en andere bibliotheken uit punt 2 in de app, per platform.
   `NOTICE` en de veelgestelde vragen op de website zeggen nu wat er in het scherm staat.
-- [ ] Nog niet in het scherm: de codecbibliotheken in de Windows-DLL (onder meer x264, x265 en rubberband),
-  de van de bouwmachine gekopieerde bibliotheken in de Linux-tarball, en op Android ML Kit, Cronet,
-  AndroidX en Kotlin. Hun lijst of versie staat niet vast.
+- [ ] Nog niet in het scherm: codecs en andere bibliotheken in de Windows-DLL (onder meer x264, x265,
+  rubberband, uavs3d, MuJS en libarchive), de van de bouwmachine gekopieerde bibliotheken in de Linux-tarball, en op Android ML Kit, Cronet,
+  AndroidX en Kotlin. Hun lijst of versie staat niet vast. `NOTICE` zegt dit ook.
 - [x] De knop Broncode opent de commit waaruit de build is gemaakt (`GIT_COMMIT`, die elke releaselane al
-  meegeeft). Zonder commit opent hij de voorpagina van de repo.
+  meegeeft). Zonder commit opent hij de voorpagina van de repo. Een tv zonder browser, zoals Apple TV,
+  toont het adres met een QR-code.
 - [ ] Zorgen dat die commit openbaar is voordat een build uitgaat. Een tag per uitgeleverde build houdt hem
   vindbaar; die is er nog niet.
 - [ ] Vastleggen welke broncode van MPVKit, libmpv-android en de recepten van Windows en Linux bij welke

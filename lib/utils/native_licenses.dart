@@ -46,8 +46,9 @@ const _desktopRunners = {NativeBuild.windows, NativeBuild.linux, NativeBuild.lin
 ///
 /// The texts are the unchanged licence files of the versions Pleya ships; where
 /// and which is in `docs/reports/2026-12-26-licentiefeiten.md`. Not listed: the
-/// codec libraries inside the Windows libmpv, the other system libraries in the
-/// Linux tarball, and Android libraries that come in through Gradle and Google.
+/// codecs and other libraries inside the Windows libmpv, the other system
+/// libraries in the Linux tarball, and Android libraries that come in through
+/// Gradle and Google. `NOTICE` says so too.
 const nativeLicenses = <NativeLicense>[
   // mpv is GPL-2.0-or-later. Built with FFmpeg under GPL-3.0-or-later.
   (name: 'mpv', texts: ['mpv', 'gpl-2.0', 'gpl-3.0'], builds: _allMpv),
@@ -57,7 +58,7 @@ const nativeLicenses = <NativeLicense>[
   (name: 'FriBidi', texts: ['lgpl-2.1'], builds: _allMpv),
   (name: 'HarfBuzz', texts: ['harfbuzz'], builds: _allMpv),
   (name: 'libplacebo', texts: ['lgpl-2.1'], builds: _allMpv),
-  (name: 'libunibreak', texts: ['libunibreak'], builds: {..._mpvKit, NativeBuild.android}),
+  (name: 'libunibreak', texts: ['libunibreak'], builds: {..._mpvKit, NativeBuild.android, NativeBuild.windows}),
   (name: 'dav1d', texts: ['dav1d'], builds: {..._mpvKit, NativeBuild.android, NativeBuild.windows}),
   (name: 'uavs3d', texts: ['uavs3d'], builds: _mpvKit),
   (name: 'libdovi', texts: ['libdovi'], builds: {..._mpvKit, NativeBuild.android}),
@@ -66,6 +67,7 @@ const nativeLicenses = <NativeLicense>[
   (name: 'Little CMS', texts: ['lcms2'], builds: {..._mpvKit, NativeBuild.windows}),
   (name: 'MoltenVK', texts: ['apache-2.0'], builds: _mpvKit),
   (name: 'shaderc', texts: ['apache-2.0'], builds: {..._mpvKit, NativeBuild.windows, NativeBuild.linuxPortable}),
+  (name: 'SPIRV-Cross', texts: ['apache-2.0'], builds: {NativeBuild.windows}),
   (name: 'OpenSSL', texts: ['apache-2.0'], builds: {..._mpvKit, NativeBuild.windows}),
   (name: 'LuaJIT', texts: ['luajit'], builds: {NativeBuild.macos, NativeBuild.windows}),
   (name: 'Lua', texts: ['lua'], builds: {NativeBuild.android}),
