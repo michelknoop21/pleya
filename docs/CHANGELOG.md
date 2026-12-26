@@ -14,6 +14,10 @@ Roadmap C-05 (S7.7), roadmap deviation: opdracht Michel 26 december 2026. [DEC-X
   artwork, geen stream en geen ondertitel. Afmelden en van profiel wisselen hoeven daarom niets te wissen.
 - Zonder netwerk komt er een korte pagina "Geen verbinding met de server", in het Nederlands of Engels.
 - Na een update van de server levert de eerste herlaadbeurt de nieuwe app en verdwijnt de schil van de vorige build.
+  Komt er tijdens het installeren iets anders terug dan het bestand zelf, dan mislukt de installatie en blijft de
+  vorige versie werken.
+- De service worker werkt alleen via https. Via http en een IP-adres thuis werkt de web-app zoals voorheen, zonder
+  offlinepagina en zonder installeren in Chromium.
 - Server: `service-worker.js` en `manifest.webmanifest` krijgen `no-cache`, het manifest het juiste type. Geen
   protocolwijziging.
 - Unified impact: geen; alleen de webclient en twee headers in de webhandler. Niet in deze versie: web push, offline

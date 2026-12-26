@@ -6665,6 +6665,7 @@ Voorheen DEC-XXX (profielpoort).
 - De worker antwoordt niet op een verzoek naar `/pleya/`, `/mcp`, `/healthz` of `/readyz`, niet op een verzoek met een Authorization- of Range-header, niet op iets anders dan GET en niet op een andere origin. De regel is een toelatingslijst: wat niet letterlijk in de lijst van de build staat en geen paginanavigatie is, gaat ongemoeid naar het netwerk. Artwork, streams, ondertitels en elk API-antwoord komen dus nooit in de Cache Storage.
 - Afmelden en van profiel wisselen wissen daarom niets in die opslag. Een test leest haar na een sessie terug.
 - Een paginanavigatie gaat eerst naar het netwerk. Alleen zonder netwerk komt er een korte pagina "Geen verbinding met de server", in het Nederlands of Engels naar de taal van de browser. De taalkeuze en het thema uit de app staan in localStorage en daar kan een worker niet bij; de pagina is donker.
+- Installeren is alles of niets. De server geeft voor een pad dat geen bestand is de app terug met status 200, dus de worker keurt elk schilbestand zelf: een foutstatus, een omleiding of HTML laat de installatie mislukken. Er blijft dan geen halve cache achter, de vorige worker werkt door, en de browser probeert het bij een volgende laadbeurt opnieuw.
 - Elke build heeft een eigen cache. Een nieuwe worker wacht niet op het sluiten van oude tabbladen, neemt ze over en gooit de schil van de vorige build weg. Omdat index.html nooit in de cache staat, levert een bijgewerkte server bij de eerste herlaadbeurt de nieuwe app; dat is dezelfde reden als `no-cache` op index.html.
 - De server geeft `service-worker.js` en `manifest.webmanifest` `Cache-Control: no-cache`, en het manifest het type `application/manifest+json`. De worker staat in de wortel en beheert de wortel, dus er is geen `Service-Worker-Allowed`. Geen nieuw endpoint, geen capability, geen protocolwijziging.
 - De CSP noemt `worker-src 'self'` en `manifest-src 'self'`. `default-src` dekte beide al; met naam volgt een worker een latere verruiming van `script-src` niet stil.
@@ -6679,6 +6680,14 @@ Voorheen DEC-XXX (profielpoort).
 - Bestaande e2e-tests draaien nu met een actieve worker. Een navigatie loopt daardoor via de worker; verzoeken naar de API niet.
 - Unified impact: geen. Dit raakt alleen de webclient en twee headers in de webhandler van de server; de Flutter-app en de backends veranderen niet.
 
+**Bekende grenzen:**
+
+- Een service worker werkt alleen via https, of op het toestel zelf via localhost. Wie Pleya thuis opent via http en een IP-adres krijgt geen worker en geen offlinepagina, en kan in Chromium niet installeren. De web-app zelf werkt daar gewoon.
+- Een worker ziet geen verschil tussen "geen netwerk" en "het certificaat wordt niet vertrouwd". Verloopt een certificaat nadat de worker geinstalleerd is, dan staat er "Geen verbinding met de server" terwijl de server draait, en de waarschuwing van de browser blijft uit.
+- De schil is ruim 230 bestanden, ongeveer 3 MB, en wordt na elke nieuwe build opnieuw opgehaald, ook de beheerschermen.
+- Manifest en offlinepagina gaan uit van de wortel. Onder een subpad klopt dat niet; de web-app draait nergens onder een subpad.
+- Wie teruggaat naar een server van voor deze wijziging houdt de oude worker en zijn schil tot de sitegegevens gewist worden of er weer een nieuwere server staat. De app werkt in de tussentijd, omdat elke navigatie naar het netwerk gaat.
+
 **Niet in deze versie, open keuzes voor Michel:** meldingen via web push, offline kijken of downloads, een eigen installatieknop in de web-app, en achtergrondsynchronisatie.
 
-**Nog niet bewezen:** alles is gemeten in Chromium tegen de echte serverbinary op een testmachine. Toevoegen aan het beginscherm op een echte iPhone of iPad, afspelen in de geïnstalleerde app daar, de statusbalk en de veilige randen op het toestel, en installeren achter een toegangslaag zijn niet geprobeerd.
+**Nog niet bewezen:** alles is gemeten in Chromium tegen de echte serverbinary op een testmachine. Op een echte iPhone of iPad is niets geprobeerd: toevoegen aan het beginscherm, de statusbalk en de veilige randen, of de inlog blijft staan in de geinstalleerde app, afspelen en volledig scherm, de offlinepagina in vliegtuigstand, en of een serverupdate doorkomt in een app die op de achtergrond stond. Dat staat als deel G in de toestelronde. Installeren achter een toegangslaag is ook niet geprobeerd.

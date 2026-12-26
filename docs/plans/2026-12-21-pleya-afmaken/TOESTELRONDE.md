@@ -15,8 +15,9 @@ of er nog werk aan de speler nodig is. Android staat los en kan zodra P2 klaar i
 | D. iPad | 18 min |
 | E. Android TV | 28 min |
 | F. Android-telefoon | 17 min |
+| G. Pleya Web op het beginscherm, pas na een nieuwe serveruitrol | 14 min |
 
-Samen ruim vierenhalf uur, plus het klaarzetten. Verdelen over een paar dagen mag. Per toestel staat het belangrijkste bovenaan,
+Samen ruim vierenhalf uur, plus het klaarzetten; deel G staat los en telt daar niet in mee. Verdelen over een paar dagen mag. Per toestel staat het belangrijkste bovenaan,
 dus stoppen halverwege is niet erg.
 
 **Zo geef je het door:** het nummer en "goed" of "fout", bijvoorbeeld "A1 goed, A3 fout: geen geluid".
@@ -130,6 +131,20 @@ E1 en F1 zijn nodig voordat de nieuwe versie op de downloadpagina komt.
 | F3 | **Ondertitels en terug, 5 min.** Doe E3 op de telefoon. Veeg daarna een paar keer terug door de app | De grootte blijft staan en terug brengt je steeds één scherm terug |
 | F4 | **Home en licht thema, 2 min.** Doe B10 op de telefoon | Hetzelfde als bij B10, ook voor een wit filmlogo: dat is al bekend en geen fout |
 
+## G. Pleya Web op het beginscherm (14 min)
+
+Dit deel kan pas als een sessie zegt dat je echte server de web-app als app aanbiedt. Je hebt er het
+https-adres van je server voor nodig en een iPhone; G1 en G2 doe je ook een keer op de iPad.
+
+| # | Wat je doet | Wat je hoort te zien |
+| --- | --- | --- |
+| G1 | **Op het beginscherm zetten, 2 min.** Open Pleya Web in Safari. Tik op Deel en dan op Zet op beginscherm. Open Pleya daarna vanaf het beginscherm | Het icoon is het Pleya-teken op een donker vlak en de naam is Pleya. De app opent zonder adresbalk |
+| G2 | **Randen, 2 min.** Kijk staand en liggend naar Home, een filmpagina en de speler | Niets valt onder de klok, de notch of de balk onderaan. De balk bovenaan is zwart |
+| G3 | **Ingelogd blijven.** Log in de app op het beginscherm in. Sluit hem en open hem de volgende dag weer. Telt niet mee in de 14 minuten | Je bent nog ingelogd. Moest je in de app opnieuw inloggen terwijl je in Safari al ingelogd was, zeg dat erbij; dat mag |
+| G4 | **Afspelen, 5 min.** Speel een film, ga naar volledig scherm en terug, en vergrendel de iPhone terwijl hij speelt | De film speelt en volledig scherm werkt. Geef door wat er bij vergrendelen gebeurt: speelt het geluid door of stopt het |
+| G5 | **Zonder internet, 2 min.** Sluit de app, zet vliegtuigstand aan en open hem weer. Zet vliegtuigstand uit en tik op Opnieuw proberen | Eerst "Geen verbinding met de server" op een donkere pagina, daarna de app |
+| G6 | **Na een update, 3 min. Pas als een sessie zegt dat er daarna nog een nieuwe server op staat.** Laat de app op de achtergrond staan en open hem na de update weer. Sluit en open hem nog een keer | De app werkt, uiterlijk na de tweede keer openen met de nieuwe versie. Je hoeft hem niet van het beginscherm te halen |
+
 ## Voor de sessie die dit verwerkt
 
 Dit deel is niet voor Michel. Een geslaagde stap sluit alleen de genoemde rijen, met datum, build en toestel
@@ -141,6 +156,10 @@ in het eigen register. Wat hier niet staat blijft daar open; deze ronde vervangt
 Jellyfin-dashboard Direct Play meldt; zonder dat telt de stap niet voor P7.
 
 - **A10 en E6** vragen een build met #832.
+- **G1 tot en met G6** horen bij #878 (S7.7 in de [masterlijst](../../PLEYA-SERVER-MASTERLIST.md)) en vragen geen app-build maar een
+  server met die wijziging, bereikbaar via https; via http en een IP-adres is er geen service worker. G6 vraagt een
+  tweede uitrol met een nieuwe webbuild erna. Het resultaat van G3 en G4 is nog nooit op een toestel gezien; noteer het
+  ook als het geen fout is. Pas met G1 tot en met G6 goed mag S7.7 dicht.
 - **A11** hoort bij #834. Met #834 in de build vraagt Pleya na Blijf wachten opnieuw (DEC-233). Laat Michel tijdens het
   wachten Pleya niet verlaten, want dan vervalt de start; dat hoort zo. Een sessie op de Mac zet vooraf
   een nagebootste server klaar die op commando zwijgt, met een testfilm die nergens anders bestaat en geen
