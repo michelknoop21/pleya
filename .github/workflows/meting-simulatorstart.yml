@@ -4,100 +4,12 @@ on:
     branches: [claude/meting-simulator-start]
 permissions:
   contents: read
+# De meting is klaar: deze run vervangt de laatste die nog in de rij staat.
 concurrency:
   group: meting-simulatorstart
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
-  meet:
-    name: Meting ${{ matrix.v }}
-    runs-on: macos-26
-    timeout-minutes: 35
-    strategy:
-      fail-fast: false
-      max-parallel: 3
-      matrix:
-        v: [voorrang-1, vroeg-1, voorrang-2, vroeg-2, voorrang-3, vroeg-3]
-    env:
-      FLUTTER_XCODE_CODE_SIGN_IDENTITY: "-"
-      FLUTTER_XCODE_CODE_SIGN_STYLE: Manual
-      FLUTTER_XCODE_DEVELOPMENT_TEAM: ""
-      FLUTTER_XCODE_PROVISIONING_PROFILE_SPECIFIER: ""
+  klaar:
+    runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-
-      - name: Simulator vroeg starten
-        env:
-          V: ${{ matrix.v }}
-        run: |
-          case "$V" in vroeg*) ;; *) exit 0;; esac
-          mkdir -p "$RUNNER_TEMP/meting"
-          nohup python3 scripts/sim_load_probe.py "$RUNNER_TEMP/meting/probe-vroeg.jsonl" > /dev/null 2>&1 &
-          udid=$(xcrun simctl list devices available --json | python3 -c 'import json,sys
-          d=json.load(sys.stdin)["devices"]; u=None
-          for r,e in d.items():
-              if "iOS" in r:
-                  for x in e:
-                      if x["name"].startswith("iPhone"): u=x["udid"]
-          print(u)')
-          date; xcrun simctl boot "$udid"; date
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
-        with:
-          channel: "stable"
-          flutter-version-file: .fvmrc
-          cache: true
-          pub-cache: false
-
-      - name: Cache Pub dependencies
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.pub-cache
-          key: ${{ runner.os }}-${{ runner.arch }}-pub-v2-${{ hashFiles('pubspec.yaml', 'pubspec.lock') }}
-
-      - name: Cache CocoaPods
-        uses: actions/cache@v6
-        with:
-          path: |
-            ios/Pods
-            ~/Library/Caches/CocoaPods
-            ~/.cocoapods
-          key: ${{ runner.os }}-pods-${{ hashFiles('**/Podfile.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-pods-
-
-      - name: Install app dependencies
-        run: flutter pub get --enforce-lockfile
-
-      - name: runner dependencies
-        working-directory: pleya_verify/runner
-        run: dart pub get
-
-      - name: Meet discover.layout
-        working-directory: pleya_verify/runner
-        env:
-          V: ${{ matrix.v }}
-        run: |
-          mkdir -p "$RUNNER_TEMP/meting"
-          sysctl hw.ncpu hw.memsize; mdutil -a -s || true
-          case "$V" in geen-spotlight*) sudo mdutil -a -i off; mdutil -a -s || true;; esac
-          python3 ../../scripts/sim_load_probe.py "$RUNNER_TEMP/meting/probe.jsonl" "${V%-*}" > "$RUNNER_TEMP/meting/probe.out" 2>&1 &
-          PROBE=$!
-          status=0
-          dart run bin/verify.dart run ../scenarios/discover.layout.yaml --json || status=1
-          sleep 60
-          kill "$PROBE" || true
-          sleep 5
-          sudo chown -R "$(id -u)" "$RUNNER_TEMP/meting"
-          cp -R ../../.build/pleya-verify/discover-* "$RUNNER_TEMP/meting/" || true
-          exit "$status"
-
-      - name: Upload
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: meting-${{ matrix.v }}
-          path: ${{ runner.temp }}/meting
-          retention-days: 7
+      - run: echo klaar
