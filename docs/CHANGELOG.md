@@ -23,6 +23,40 @@ Roadmap A-02, vervolg op PR #874.
 - De nagebootste server van Pleya Verify en enkele tests gebruiken dezelfde foutcodes als de echte server.
 - Unified impact: alle servers. Geen protocol-, server- of databasewijziging, geen nieuwe teksten. Geen toestelbewijs.
 
+## [2026-12-26] De proefserver van Verify kent de kijkstand
+
+Roadmap A-12. Alleen testgereedschap; de app en Pleya Server veranderen niet.
+
+- `tvos.playback.silent-server` kon nooit slagen. De proefserver zei dat hij geen kijkstand bijhield, dus vroeg de app
+  voor het afspelen terecht niets op en kwam de vraag "wachten of nu afspelen" niet. De proefserver meldt nu
+  `watch_state` en `watch_state_ownership`, zoals elke gewone Pleya Server, en laat een doorgegeven stand ook zien als
+  de titel opnieuw wordt opgevraagd.
+- De vertraging in een scenario kan nu voor één soort verzoek gelden (`path_prefix`). Een ander verzoek dat er net
+  tussendoor komt, gebruikt haar dan niet op. `tvos.playback.silent-server` en `tvos.playback.start-feedback` doen dat.
+- Geldt voor elk scenario met de proefserver. Afspelen vraagt eerst de stand op, opent een streamsessie en meldt
+  voortgang, en de rij in het menu bij Verder kijken heet daar verwijderen in plaats van verbergen.
+- Unified impact: geen, voor geen enkele bron.
+- Niet bewezen: `tvos.playback.start-feedback` en de overige afspeelscenario's op een simulator na deze wijziging.
+
+## [2026-12-26] Pleya Web is als app te installeren
+
+Roadmap C-05 (S7.7), roadmap deviation: opdracht Michel 26 december 2026. [DEC-XXX (web-app)](DECISIONS.md#dec-xxx-web-pwa).
+
+- **Nieuw:** Pleya Web heeft een manifest en een service worker. Een browser kan hem als app installeren, en op iPhone
+  en iPad kan hij op het beginscherm, zonder adresbalk.
+- De service worker bewaart alleen de statische schil van de build (code, letters, merkbeelden). Niets van de API, geen
+  artwork, geen stream en geen ondertitel. Afmelden en van profiel wisselen hoeven daarom niets te wissen.
+- Zonder netwerk komt er een korte pagina "Geen verbinding met de server", in het Nederlands of Engels.
+- Na een update van de server levert de eerste herlaadbeurt de nieuwe app en verdwijnt de schil van de vorige build.
+  Komt er tijdens het installeren iets anders terug dan het bestand zelf, dan mislukt de installatie en blijft de
+  vorige versie werken.
+- De service worker werkt alleen via https. Via http en een IP-adres thuis werkt de web-app zoals voorheen, zonder
+  offlinepagina en zonder installeren in Chromium.
+- Server: `service-worker.js` en `manifest.webmanifest` krijgen `no-cache`, het manifest het juiste type. Geen
+  protocolwijziging.
+- Unified impact: geen; alleen de webclient en twee headers in de webhandler. Niet in deze versie: web push, offline
+  kijken, een eigen installatieknop en achtergrondsynchronisatie. Niet bewezen op een echte iPhone of iPad.
+
 ## [2026-12-26] Verify wijst het profiel aan dat in beeld staat
 
 Roadmap A-02. Alleen testgereedschap; de app van gebruikers verandert niet.

@@ -34,6 +34,9 @@ Nothing user-facing since the last published build.
 - **The title menu in collections and on person pages on Apple TV.** Hold the select button on a title to open it.
 - **Titles from a Pleya Server show their rating, logo and studio**, in the places where Pleya already shows them for
   Plex and Jellyfin. This needs a Pleya Server that sends them.
+- **All series can be sorted by Latest episode.** The series that most recently got something new comes first. The
+  option is there when every library in the list can sort this way: Plex, Jellyfin and Emby can, a Pleya Server
+  or a local folder cannot yet. On Jellyfin 10.10 a series keeps its place after a new episode.
 - **The licences of the video player are in the app.** Open Source Licenses lists mpv, FFmpeg, libass and the other
   libraries built into this version. Source code in About opens the exact source of the build you are running.
 
@@ -55,6 +58,12 @@ Nothing user-facing since the last published build.
   channels again. Managing recordings has not changed.
 - **A collection on Apple TV makes room for its titles.** The header folds away once you move into them, so names and
   years are in view.
+- **A series with a new season or episode moves to the front of Recently added series** on the Series tab, with one
+  card per series. On a Pleya Server this row used to stay empty. On Jellyfin 10.10 a series keeps its place,
+  because that version does not pass the change on.
+- **Adding a Pleya Server speaks the language of the app.** Messages on that screen are in English or Dutch; other
+  languages show English. If the server already has an owner, the screen says so and signs you in with the details
+  you just entered. An address typed with `HTTP://` or `HTTPS://` in capitals works.
 - **Pleya keeps responding while it waits for iCloud** at startup on iPhone, iPad and Mac.
 
 ### Fixed
@@ -75,6 +84,11 @@ Nothing user-facing since the last published build.
   to try again, instead of an empty list.
 - **Switching profiles and signing out start clean.** Home and the row on the Apple TV Home Screen fill up again with
   what the next profile loads. If signing out fails, the screen stays as it was.
+- **A waiting download continues when its server comes online later** or comes back.
+- **The watchlist notices a server you add or remove.** A title that was not found on your servers is looked up again
+  when a server is added or comes back, and on the others when one is removed.
+- **A list of episodes that fails to load shows an error** instead of an empty list. Episodes that were already
+  loaded stay.
 - **Choosing two titles shortly after each other on a slow server opens one player**, with the last title you chose.
 - **Cancelling a recording that fails says so**, instead of saying that scheduling failed.
 - **Source code, Privacy and Plezy in About work on Apple TV.** They show the address with a QR code. A long licence

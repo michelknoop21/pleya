@@ -35,6 +35,14 @@ class PleyaFakeServer {
   }) : clock = clock ?? FixtureClock(),
        _initialSetupRequired = setupRequired;
 
+  /// The server `bin/serve.dart` puts behind a scenario: a fresh install with
+  /// watch state and its ownership model on, as every real Pleya Server reports
+  /// them. Without them the app rightly asks for no position before it plays,
+  /// and nothing about that wait can be shown. The newer `watch_state_copy` and
+  /// `watch_state_tree` stay off, as on a server from before them.
+  factory PleyaFakeServer.standalone({String serverId = 'srv-1'}) =>
+      PleyaFakeServer(setupRequired: true, watchState: true, watchStateOwnership: true, serverId: serverId);
+
   /// Whether `/info` advertises the ownership model. Off by default, so a test
   /// that does not opt in proves what an older server sees: no base_revision,
   /// no cause, no backlog marker on the wire.
@@ -376,9 +384,11 @@ class PleyaFakeServer {
   int rejectCursorRequests = 0;
 
   /// Extra latency injected before the next [_queuedLatencyCount] responses
-  /// (any path). Set by `POST /__verify/latency`.
+  /// under [_queuedLatencyPrefix] (any path when null). Set by
+  /// `POST /__verify/latency`.
   Duration _queuedLatency = Duration.zero;
   int _queuedLatencyCount = 0;
+  String? _queuedLatencyPrefix;
 
   /// Queues a one-shot failure for the next request matching [pathPrefix]
   /// (any request when null). `/__verify/fail_next`'s implementation.
@@ -386,9 +396,11 @@ class PleyaFakeServer {
     _queuedFailure = _QueuedFailure(pathPrefix: pathPrefix, status: status, errorCode: errorCode);
   }
 
-  /// Queues [latency] before each of the next [count] responses (any path).
+  /// Queues [latency] before each of the next [count] responses to requests
+  /// matching [pathPrefix] (any request when null, so any request uses one up).
   /// `/__verify/latency`'s implementation.
-  void queueLatency(Duration latency, {int count = 1}) {
+  void queueLatency(Duration latency, {int count = 1, String? pathPrefix}) {
+    _queuedLatencyPrefix = pathPrefix;
     _queuedLatency = latency;
     _queuedLatencyCount = count;
   }
@@ -496,6 +508,7 @@ class PleyaFakeServer {
     _queuedFailure = null;
     _queuedLatency = Duration.zero;
     _queuedLatencyCount = 0;
+    _queuedLatencyPrefix = null;
   }
 
   /// The administration routes the assistant's scan and restart tools use, shaped
@@ -763,7 +776,7 @@ class PleyaFakeServer {
     final query = request.url.queryParameters;
     requests.add(request.url.path + (query.isEmpty ? '' : '?${request.url.query}'));
 
-    if (_queuedLatencyCount > 0) {
+    if (_queuedLatencyCount > 0 && path.startsWith(_queuedLatencyPrefix ?? '')) {
       _queuedLatencyCount--;
       await Future<void>.delayed(_queuedLatency);
     }
@@ -1075,6 +1088,8 @@ class PleyaFakeServer {
         if (watchStateOwnership) 'owned_by_this_session': ownedByThisSession,
       };
       watchStates[itemId] = state;
+      // Every read of the item shows it, like on the real server.
+      items[itemId]?['user_state'] = state;
       return _json(state);
     }
 
