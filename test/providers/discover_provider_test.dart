@@ -76,6 +76,10 @@ class _FakeAggregationService extends DataAggregationService {
   _FakeAggregationService(super.serverManager);
 
   int onDeckCalls = 0;
+  final remembered = <String>{};
+
+  @override
+  void rememberPlaces(Iterable<MediaItem> items) => remembered.addAll([for (final item in items) item.id]);
   int hubCalls = 0;
   Set<String>? lastOnDeckServerIds;
   Set<String>? lastHubsServerIds;
@@ -1109,6 +1113,24 @@ void main() {
       final p = open('p1', hidden: hidden);
       expect(await everShown(p, p.load), onlyMain);
       expect(p.hubs.map((h) => h.id), ['hub'], reason: 'a row without titles goes');
+    });
+
+    test('says where its titles were, and only what is on it', () async {
+      await saved('p1');
+      final p = open('p1');
+      await p.load();
+      expect(aggregation.remembered, {'deck-main', 'deck-kids'});
+    });
+
+    test('a title that was placed late brings the row up to date by itself', () async {
+      final p = open('p1');
+      await p.load();
+      aggregation.onDeckResult = () => [film('late', 'main')];
+      aggregation.onTitlesPlacedLate!();
+      await pumpEventQueue();
+      expect(p.onDeck.map((i) => i.id), ['late']);
+      p.dispose();
+      expect(aggregation.onTitlesPlacedLate, isNull);
     });
 
     test('the choice is read before anything is shown', () async {

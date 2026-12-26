@@ -2,6 +2,7 @@ import '../providers/local_library_provider.dart';
 import '../providers/offline_mode_provider.dart';
 import '../providers/download_provider.dart';
 import '../services/watchlist/watchlist_snapshot_store.dart';
+import '../services/watchlist/watchlist_visibility.dart';
 import '../services/api_cache.dart';
 import '../services/unified_catalog/unified_progress_mirror.dart';
 import '../providers/watchlist_store.dart';
@@ -563,12 +564,18 @@ class _ProfileSessionScreenState extends State<ProfileSessionScreen> {
               // keys and its snapshot are all scoped to the acting user, and a
               // provider carried across a switch would serve the previous
               // user's list.
-              ChangeNotifierProxyProvider3<MultiServerProvider, DownloadProvider, SeerrProvider, WatchlistProvider>(
+              ChangeNotifierProxyProvider4<
+                MultiServerProvider,
+                DownloadProvider,
+                SeerrProvider,
+                HiddenLibrariesProvider,
+                WatchlistProvider
+              >(
                 create: (context) => WatchlistProvider(
                   snapshots: WatchlistSnapshotStore(cache: ApiCache.forBackend(MediaBackend.plex)),
                   onScopeChanged: context.read<WatchlistStore>().clear,
                 ),
-                update: (context, multiServer, downloads, seerr, previous) {
+                update: (context, multiServer, downloads, seerr, hidden, previous) {
                   final provider =
                       previous ??
                       WatchlistProvider(
@@ -594,7 +601,12 @@ class _ProfileSessionScreenState extends State<ProfileSessionScreen> {
                         ),
                     ],
                     cache: ApiCache.forBackend(MediaBackend.plex),
+                    visibility: WatchlistVisibility(
+                      hiddenKeys: hidden.loadedHiddenLibraryKeys,
+                      service: multiServer.aggregationService,
+                    ),
                   );
+                  if (hidden.isInitialized) provider.applyHidden(hidden.hiddenLibraryKeys);
                   return provider;
                 },
               ),

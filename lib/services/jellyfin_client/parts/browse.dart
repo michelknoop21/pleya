@@ -126,6 +126,13 @@ const _continueWatchingSeriesLookback = 200;
 /// their own, at most this many per refresh.
 const _freshSeriesLastPlayedLookups = 6;
 
+typedef _FetchRows =
+    Future<List<Map<String, dynamic>>> Function(
+      String path,
+      Map<String, dynamic> queryParameters, {
+      _HubRetryPolicy? retry,
+    });
+
 const _childrenPageSize = 500;
 const _pagedListPageSize = 200;
 const _playableDescendantTypes = 'Movie,Episode';
@@ -270,7 +277,10 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
   /// parameter list has `hasImdbId`/`hasTmdbId` as booleans and no value
   /// matcher — so the only route is: search on the title, ask for
   /// `ProviderIds`, and confirm on the client.
-  Future<List<({MediaItem item, ExternalIds ids})>> _identitySearchCandidates(MediaIdentity identity) async {
+  Future<List<({MediaItem item, ExternalIds ids})>> _identitySearchCandidates(
+    MediaIdentity identity, {
+    String? libraryId,
+  }) async {
     final title = identity.title;
     if (!identity.isSearchable || title == null || title.isEmpty) return const [];
 
@@ -279,6 +289,7 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
       queryParameters: {
         'userId': connection.userId,
         'SearchTerm': title,
+        'ParentId': ?libraryId,
         'Recursive': 'true',
         'Limit': '20',
         'IncludeItemTypes': _includeTypesForIdentity(identity.kind),
@@ -310,9 +321,21 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
   };
 
   @override
-  Future<LibraryPage<MediaItem>> fetchFavorites({MediaKind? kind, int offset = 0, int limit = 100}) async {
-    // No ParentId: a favorite belongs to the user, not to one library.
-    final translator = JellyfinLibraryQueryTranslator(userId: connection.userId, fields: _browseFields);
+  Future<LibraryPage<MediaItem>> fetchFavorites({MediaKind? kind, int offset = 0, int limit = 100}) =>
+      _favoritesPage(kind: kind, offset: offset, limit: limit);
+
+  /// Without [libraryId]: a favorite belongs to the user, not to one library.
+  Future<LibraryPage<MediaItem>> _favoritesPage({
+    MediaKind? kind,
+    required int offset,
+    required int limit,
+    String? libraryId,
+  }) async {
+    final translator = JellyfinLibraryQueryTranslator(
+      userId: connection.userId,
+      parentId: libraryId,
+      fields: _browseFields,
+    );
     final params = translator.toQueryParameters(
       LibraryQuery(kind: kind, offset: offset, limit: limit, favoritesOnly: true),
     );
@@ -1194,12 +1217,15 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
   }
 
   @override
-  Future<List<MediaItem>> searchItems(String query, {int limit = 100}) async {
+  Future<List<MediaItem>> searchItems(String query, {int limit = 100}) => _search(query, limit: limit);
+
+  Future<List<MediaItem>> _search(String query, {required int limit, String? libraryId}) async {
     final response = await _http.get(
       '/Items',
       queryParameters: {
         'userId': connection.userId,
         'SearchTerm': query,
+        'ParentId': ?libraryId,
         'Recursive': 'true',
         'Limit': limit.toString(),
         'IncludeItemTypes': 'Movie,Series,Episode',
@@ -1279,6 +1305,36 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
     int? size,
     AbortController? abort,
   }) => _personMediaPage(personId, start: start, size: size, abort: abort);
+
+  // The lists below are asked with `ParentId` alone, which Jellyfin and Emby
+  // both answer exactly; not every server combines it with `Ids`.
+
+  /// No NextUp for films, and no look at when a series was last watched: the
+  /// list of the whole server has these rows and that date.
+  Future<List<MediaItem>> fetchContinueWatchingInLibrary(MediaLibrary library) async {
+    final rows = await Future.wait([
+      _resumeRows(libraryId: library.id),
+      if (library.kind != MediaKind.movie) _nextUpRows(_fetchItemsArray, libraryId: library.id),
+    ]);
+    return _inLibrary(_mapItems(rows.expand((row) => row).toList()), library.id);
+  }
+
+  Future<List<MediaItem>> fetchFavoritesInLibrary(MediaLibrary library) async {
+    const size = 200;
+    final items = <MediaItem>[];
+    LibraryPage<MediaItem> page;
+    do {
+      page = await _favoritesPage(offset: items.length, limit: size, libraryId: library.id);
+      items.addAll(page.items);
+    } while (page.items.isNotEmpty && items.length < page.totalCount);
+    return _inLibrary(items, library.id);
+  }
+
+  Future<List<MediaItem>> searchItemsInLibrary(MediaLibrary library, String query, {int limit = 100}) async =>
+      _inLibrary(await _search(query, limit: limit, libraryId: library.id), library.id);
+
+  Future<List<MediaItem>> findAllByIdentityInLibrary(MediaLibrary library, MediaIdentity identity) async =>
+      _inLibrary(identity.pickAllMatches(await _identitySearchCandidates(identity, libraryId: library.id)), library.id);
 
   Future<LibraryPage<MediaItem>> fetchPersonMediaPageInLibrary(
     String libraryId,
@@ -1539,27 +1595,7 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
 
   @override
   Future<List<MediaItem>> fetchContinueWatching({int? count = 20}) async {
-    final results = await Future.wait([
-      _fetchItemsArray(connection.resumeItemsPath, {
-        'userId': connection.userId,
-        'Limit': ?count?.toString(),
-        'Fields': _browseFields,
-        'MediaTypes': 'Video',
-        'Recursive': 'true',
-        'EnableTotalRecordCount': 'false',
-        ...jellyfinImageQueryParameters,
-      }, retry: _continueWatchingRetry),
-      _safeFetchItemsArray('/Shows/NextUp', {
-        'userId': connection.userId,
-        'Limit': ?count?.toString(),
-        // DateCreated: when the episode reached the server, the other half of
-        // "new since the series was last watched" (continueWatchingFreshness).
-        'Fields': '$_browseFields,DateCreated',
-        'EnableResumable': 'false',
-        'EnableTotalRecordCount': 'false',
-        ...jellyfinImageQueryParameters,
-      }, retry: _continueWatchingRetry),
-    ]);
+    final results = await Future.wait([_resumeRows(count: count), _nextUpRows(_safeFetchItemsArray, count: count)]);
 
     return mergeContinueWatchingAndNextUp(
       resume: _mapItems(results.first),
@@ -1567,6 +1603,32 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
       limit: count,
     );
   }
+
+  Future<List<Map<String, dynamic>>> _resumeRows({int? count, String? libraryId}) =>
+      _fetchItemsArray(connection.resumeItemsPath, {
+        'userId': connection.userId,
+        'ParentId': ?libraryId,
+        'Limit': ?count?.toString(),
+        'Fields': _browseFields,
+        'MediaTypes': 'Video',
+        'Recursive': 'true',
+        'EnableTotalRecordCount': 'false',
+        ...jellyfinImageQueryParameters,
+      }, retry: _continueWatchingRetry);
+
+  /// [fetch] decides whether a failure throws or leaves the row empty.
+  Future<List<Map<String, dynamic>>> _nextUpRows(_FetchRows fetch, {int? count, String? libraryId}) =>
+      fetch('/Shows/NextUp', {
+        'userId': connection.userId,
+        'ParentId': ?libraryId,
+        'Limit': ?count?.toString(),
+        // DateCreated: when the episode reached the server, the other half of
+        // "new since the series was last watched" (continueWatchingFreshness).
+        'Fields': '$_browseFields,DateCreated',
+        'EnableResumable': 'false',
+        'EnableTotalRecordCount': 'false',
+        ...jellyfinImageQueryParameters,
+      }, retry: _continueWatchingRetry);
 
   @override
   Future<List<MediaHub>> fetchGlobalHubs({int limit = defaultHubPreviewLimit, bool includePlaybackHubs = true}) async {

@@ -68,15 +68,17 @@ extension _MediaDetailTvSections on _MediaDetailScreenState {
         var items = const <MediaItem>[];
         try {
           final recommendations = context.read<RecommendationService?>();
-          final page = await client?.fetchPersonMediaPage(id, start: 0, size: _tvDetailPersonRowSize);
-          final filter = client == null ? null : await recommendations?.libraryFilter([client]);
-          items = [
-            for (final item in page?.items ?? const <MediaItem>[])
-              if (item.id != metadata.id)
-                if (item.copyWith(serverId: _metadata.serverId, serverName: _metadata.serverName) case final own
-                    when filter?.admits(own) ?? true)
-                  own,
-          ];
+          if (client != null) {
+            final filter = await recommendations?.libraryFilter([client]);
+            items = [
+              for (final item
+                  in filter == null || hiddenKeysOf(client.serverId.toString(), filter.hiddenKeys).isEmpty
+                      ? (await client.fetchPersonMediaPage(id, start: 0, size: _tvDetailPersonRowSize)).items
+                      : (await fetchAdmittedPersonMedia(client, id, filter)).take(_tvDetailPersonRowSize + 1))
+                if (item.id != metadata.id)
+                  item.copyWith(serverId: _metadata.serverId, serverName: _metadata.serverName),
+            ].take(_tvDetailPersonRowSize).toList();
+          }
         } catch (e) {
           appLogger.d('Person media for the detail page failed', error: e);
         }
