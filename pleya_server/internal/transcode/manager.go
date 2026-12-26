@@ -126,7 +126,9 @@ type Manager struct {
 	sessions       map[id.ID]*running
 	subtitleFailed map[string]time.Time
 	subtitles      subtitleWork
-	closed         bool
+	// afterSubtitleMiss is a test hook between a cache miss and joining the queue; nil otherwise.
+	afterSubtitleMiss func()
+	closed            bool
 	// guard houdt één ronde van guardDisk tegelijk; lastSize en measureFailed
 	// zijn van die ronde.
 	guard         sync.Mutex
