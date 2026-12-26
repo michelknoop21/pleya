@@ -13,6 +13,22 @@ Roadmap A-26, PR #854.
 - Lokaal zijn alle drie groen. De eerste run op GitHub moet nog komen.
 - Unified impact: geen, de app verandert niet.
 
+## [2026-12-26] Handleiding en site kloppen weer met de uitgeleverde app
+
+Roadmap E-04, nagelopen tegen build 472 en 473.
+
+- **Navigatie:** Apple TV heeft een balk bovenaan, geen zijbalk; de computer heeft een zijbalk; telefoon en tablet hebben
+  elk hun eigen onderbalk. Dat stond in zeven hoofdstukken en op de homepage verkeerd.
+- **Opnames:** een beheerdersaccount is niet nodig; de Plex-server bepaalt wie mag opnemen.
+- **Speler en instellingen:** de vertraging van geluid en ondertitels blijft staan tot je hem terugzet, Pleya vraagt
+  standaard niet om een profiel bij het openen, OLED is het standaardthema en paden en namen volgen de app.
+- **Weggehaald:** Trakt, MyAnimeList en Simkl als aanmelding, en de updatecontrole: die staan niet aan in deze builds.
+- **Uitrol wacht:** drie teksten die al op main stonden (licenties, gids verversen, Companion Remote in Mijn Pleya)
+  kloppen pas met de volgende build. De voorwaarde staat in rij E-04 van [de roadmap](ROADMAP.md); de Android-prompt,
+  het Android-plan en de skill update-docs verwijzen ernaar.
+- Alleen teksten, niets uitgerold. E-04 blijft open: de beelden ontbreken nog.
+- Unified impact: geen; documentatie en site.
+
 ## [2026-12-26] Prompt en testtips voor de volgende TestFlight-build
 
 Roadmap: regie.

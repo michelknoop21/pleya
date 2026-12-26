@@ -58,8 +58,8 @@
   >
     <p class="lede">My Pleya holds your watchlist, your downloads and your settings, with your profile at the top.</p>
     <p class="lede">
-      With more than one profile, Pleya first asks Who's watching? A four-digit PIN locks a profile. It protects the
-      profile, not the app.
+      Pleya opens with the profile you used last. With more than one profile, you can have it ask Who's watching? every
+      time. A four-digit PIN locks a profile. It protects the profile, not the app.
     </p>
   </Feature>
 

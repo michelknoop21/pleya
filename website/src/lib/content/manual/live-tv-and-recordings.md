@@ -5,7 +5,7 @@ order: 10
 group: More to watch
 icon: live_tv
 summary: The guide, favourite channels, watching from the start, and DVR rules.
-updated: 2026-08-17
+updated: 2026-12-26
 ---
 
 # Live TV and recordings
@@ -17,10 +17,10 @@ it, no server offers live television, and nothing in Pleya will make it show up.
 
 ## Watching
 
-- **Guide** is the programme grid per channel and time block: Now, Morning, Afternoon,
-  Evening, Late, across Today and Tomorrow.
-- **On now** is what is running at this moment.
-- **Favourites** are the channels you marked, in the order you put them.
+- **Guide** is the programme grid per channel. Jump to Now, or to a part of the day such as
+  Morning, Daytime or Evening.
+- **What's On** is what is running at this moment.
+- **Favorites** are the channels you marked, in the order you put them.
 
 Tap a programme for its card, with **Watch live**, or **Watch from start** when it has
 already begun. While watching live you can rewind, and **Go to live** jumps back to the
@@ -28,13 +28,14 @@ live edge.
 
 ## Recording
 
-- **Record** captures one broadcast
-- **Record series** captures every episode
-- **Recordings** lists what you recorded, plus scheduled recordings and recording rules
+- **Record Episode** captures one broadcast
+- **Record Series** captures every episode
+- **Recordings** lists what is scheduled, plus your recording rules
 
 ![Recordings with one scheduled](/docs-media/livetv-recordings.png)
 
-Recording is Plex only, and it needs an administrator account on the server. On Jellyfin you
+Recording is Plex only. The server decides who may record: its owner can, and so can someone
+the owner gave access to recording. If your account may not, Pleya says so when you try. On Jellyfin you
 see channels and favourites but no recording buttons, because Jellyfin does not expose
 those operations to clients here.
 
