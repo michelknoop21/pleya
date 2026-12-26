@@ -165,7 +165,9 @@ class _AddPleyaServerScreenState extends State<AddPleyaServerScreen> with AsyncF
       return;
     }
 
-    final result = await runAsync<PleyaAuthResult>(() async {
+    // Busy until the page closes: reading the server name can take seconds, and
+    // a second press then would open a second session on the server.
+    await runAsync<void>(() async {
       final auth = _auth();
       // The session this login opens belongs to this device, not to this user
       // (DEC-102). The auth service drops both fields again when the server
@@ -188,28 +190,27 @@ class _AddPleyaServerScreenState extends State<AddPleyaServerScreen> with AsyncF
               deviceId: device?.id,
               deviceName: device?.name,
             );
-      return authResult;
+      if (!mounted) return;
+
+      // The server's own name lives behind auth, so it can only be read now.
+      final detail = await _auth().fetchServerDetail(baseUrl: baseUrl, accessToken: authResult.tokens.accessToken);
+      if (!mounted) return;
+
+      final connection = PleyaServerConnection(
+        id: pleyaServerConnectionId(serverId: authResult.info.serverId, userId: authResult.userId),
+        baseUrl: baseUrl,
+        serverId: authResult.info.serverId,
+        serverName: detail?.name.isNotEmpty == true ? detail!.name : 'Pleya Server',
+        userName: authResult.userName,
+        refreshToken: authResult.tokens.refreshToken,
+        role: authResult.role,
+        status: ConnectionStatus.online,
+        createdAt: DateTime.now(),
+        lastAuthenticatedAt: DateTime.now(),
+      );
+
+      await _persist(connection);
     }, errorMapper: _describe);
-    if (result == null || !mounted) return;
-
-    // The server's own name lives behind auth, so it can only be read now.
-    final detail = await _auth().fetchServerDetail(baseUrl: baseUrl, accessToken: result.tokens.accessToken);
-    if (!mounted) return;
-
-    final connection = PleyaServerConnection(
-      id: pleyaServerConnectionId(serverId: result.info.serverId, userId: result.userId),
-      baseUrl: baseUrl,
-      serverId: result.info.serverId,
-      serverName: detail?.name.isNotEmpty == true ? detail!.name : 'Pleya Server',
-      userName: result.userName,
-      refreshToken: result.tokens.refreshToken,
-      role: result.role,
-      status: ConnectionStatus.online,
-      createdAt: DateTime.now(),
-      lastAuthenticatedAt: DateTime.now(),
-    );
-
-    await _persist(connection);
   }
 
   Future<void> _persist(PleyaServerConnection connection) async {
