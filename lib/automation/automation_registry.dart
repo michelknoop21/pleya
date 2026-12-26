@@ -113,6 +113,10 @@ class AutomationRegistry {
   /// Registration order, except that a node on screen comes before an
   /// identically-named node that is not.
   ///
+  /// A page that another page was opened on top of stays mounted: the profile
+  /// chooser and the management list opened from it both hold
+  /// `profile.tile[0]`, and the chooser registered first.
+  ///
   /// Two screens in this app are mounted twice at once. `SettingsScreen` and
   /// `LibrariesScreen` are `MainScreen` destinations *and* Mijn Pleya
   /// sections, and `MainScreen` keeps its destinations alive in an
@@ -177,14 +181,22 @@ class AutomationRegistry {
 
   /// Whether anything between this node and the root is hiding it.
   ///
-  /// Only the two mechanisms this app actually hides things with, and
+  /// Only the mechanisms this app actually hides things with, and
   /// unknown-shaped trees answer `true`: a wrong "displayed" leaves the
   /// ordering exactly as it was before, while a wrong "hidden" would push a
   /// real node behind a suffix.
   static bool _isDisplayed(BuildContext? context) {
     RenderObject? child;
+    // A route under an opaque one is still mounted, but its [Overlay] neither
+    // lays it out nor paints it. A dialog is not opaque and covers nothing,
+    // nor does a page that is still sliding in.
+    final overlays = <RenderObject?>{};
     try {
       child = context?.findRenderObject();
+      context?.visitAncestorElements((element) {
+        if (element is StatefulElement && element.state is OverlayState) overlays.add(element.findRenderObject());
+        return true;
+      });
     } catch (_) {
       return true;
     }
@@ -203,6 +215,14 @@ class AutomationRegistry {
           seen++;
         });
         if (found >= 0 && found != parent.index) return false;
+      }
+      if (overlays.contains(parent)) {
+        // The overlay's own render object is private; what it hands to
+        // semantics is exactly what it shows.
+        var shown = false;
+        final target = child;
+        parent.visitChildrenForSemantics((c) => shown |= identical(c, target));
+        if (!shown) return false;
       }
       child = parent;
       parent = parent.parent;
