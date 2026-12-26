@@ -6,7 +6,7 @@ permissions:
   contents: read
 concurrency:
   group: meting-simulatorstart
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   meet:
     name: Meting ${{ matrix.v }}
@@ -16,7 +16,7 @@ jobs:
       fail-fast: false
       max-parallel: 3
       matrix:
-        v: [basis-1, basis-2, basis-3, basis-4, geen-spotlight-1, geen-spotlight-2]
+        v: [voorrang-1, vroeg-1, voorrang-2, vroeg-2, voorrang-3, vroeg-3]
     env:
       FLUTTER_XCODE_CODE_SIGN_IDENTITY: "-"
       FLUTTER_XCODE_CODE_SIGN_STYLE: Manual
@@ -25,6 +25,22 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+
+      - name: Simulator vroeg starten
+        env:
+          V: ${{ matrix.v }}
+        run: |
+          case "$V" in vroeg*) ;; *) exit 0;; esac
+          mkdir -p "$RUNNER_TEMP/meting"
+          nohup python3 scripts/sim_load_probe.py "$RUNNER_TEMP/meting/probe-vroeg.jsonl" > /dev/null 2>&1 &
+          udid=$(xcrun simctl list devices available --json | python3 -c 'import json,sys
+          d=json.load(sys.stdin)["devices"]; u=None
+          for r,e in d.items():
+              if "iOS" in r:
+                  for x in e:
+                      if x["name"].startswith("iPhone"): u=x["udid"]
+          print(u)')
+          date; xcrun simctl boot "$udid"; date
 
       - name: Setup Flutter
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
@@ -67,7 +83,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/meting"
           sysctl hw.ncpu hw.memsize; mdutil -a -s || true
           case "$V" in geen-spotlight*) sudo mdutil -a -i off; mdutil -a -s || true;; esac
-          python3 ../../scripts/sim_load_probe.py "$RUNNER_TEMP/meting/probe.jsonl" > "$RUNNER_TEMP/meting/probe.out" 2>&1 &
+          python3 ../../scripts/sim_load_probe.py "$RUNNER_TEMP/meting/probe.jsonl" "${V%-*}" > "$RUNNER_TEMP/meting/probe.out" 2>&1 &
           PROBE=$!
           status=0
           dart run bin/verify.dart run ../scenarios/discover.layout.yaml --json || status=1

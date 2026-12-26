@@ -4,6 +4,14 @@ import json, os, subprocess, sys, time
 out = open(sys.argv[1], "a")
 launch_seen = {}
 dumped = 0
+seen, treated = {}, {}
+PLAN = {
+    "com.apple.parsecd": ["taskpolicy", "-B", "-p"],
+    "com.apple.familynotification": ["sudo", "taskpolicy", "-B", "-p"],
+    "com.apple.wcd": ["sudo", "renice", "-n", "-20", "-p"],
+    "com.apple.askpermissiond": ["taskpolicy", "-t", "0", "-l", "0", "-p"],
+    "UIKitApplication:": ["taskpolicy", "-B", "-p"],
+}
 
 
 def sh(cmd, t):
@@ -22,6 +30,22 @@ while True:
     rec["ps"] = "\n".join(l[:230] for l in rec["ps"].split("\n"))
     rec["vm"], _ = sh(["vm_stat"], 10)
     rec["swap"], _ = sh(["sysctl", "-n", "vm.swapusage", "kern.memorystatus_vm_pressure_level"], 10)
+    if len(sys.argv) > 2 and sys.argv[2] == "voorrang":
+        rec["pri"], _ = sh(["sh", "-c", "ps -Axo pid=,pri=,nice=,state=,time=,command= | grep '[x]pcproxy_sim'"], 30)
+        rec["acts"] = []
+        for l in rec["ps"].split("\n"):
+            if "xpcproxy_sim " not in l:
+                continue
+            pid = l.split()[0]
+            seen.setdefault(pid, now)
+            for key, cmd in PLAN.items():
+                if key in l and now - seen[pid] >= 10 and pid not in treated:
+                    treated[pid] = now
+                    try:
+                        r = subprocess.run(cmd + [pid], capture_output=True, text=True, timeout=20)
+                        rec["acts"].append([pid, key, cmd, r.returncode, r.stderr[-200:]])
+                    except Exception as e:
+                        rec["acts"].append([pid, key, cmd, str(e)])
     out.write(json.dumps(rec) + "\n")
     out.flush()
     for l in rec["ps"].split("\n"):
