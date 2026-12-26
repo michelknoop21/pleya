@@ -1,11 +1,15 @@
 import 'package:flutter/foundation.dart';
 
-/// Registers the licences of the fonts and shaders under `assets/`.
+import 'native_licenses.dart';
+
+/// Registers the licences of the fonts, shaders and icons under `assets/`, and
+/// of the native libraries in this build.
 ///
-/// Flutter only collects `LICENSE` files of Dart packages, so anything Pleya
-/// ships as a plain asset has to be added here to reach the licence screen.
+/// Flutter only collects `LICENSE` files of Dart packages, so anything else
+/// Pleya ships has to be added here to reach the licence screen.
 /// `test/utils/bundled_licenses_test.dart` checks this list against the files.
 void registerBundledLicenses() {
+  LicenseRegistry.addLicense(() => nativeLicenseEntries(NativeBuild.current));
   LicenseRegistry.addLicense(() async* {
     yield const LicenseEntryWithLineBreaks(
       ['Anime4K'],
@@ -91,6 +95,14 @@ void registerBundledLicenses() {
     yield const LicenseEntryWithLineBreaks(
       ['Noto (Go Noto Universal)'],
       'Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)\n\n$_openFontLicense',
+    );
+    yield const LicenseEntryWithLineBreaks(
+      ['Celluloid icon'],
+      'The Celluloid icon in the list of external players is "Adwaita Icon Template" by the GNOME '
+      'Design Team, licensed under Creative Commons Attribution-ShareAlike 4.0 International '
+      '(CC BY-SA 4.0).\n'
+      '\n'
+      'https://creativecommons.org/licenses/by-sa/4.0/',
     );
   });
 }

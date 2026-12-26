@@ -29,6 +29,7 @@ Iterable<File> _assets(String extensions) => Directory(
 ).listSync(recursive: true).whereType<File>().where((f) => RegExp('\\.($extensions)\$').hasMatch(f.path));
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late List<String> texts;
 
   setUpAll(() async {
