@@ -23,6 +23,22 @@ Roadmap A-26, PR #854.
 - Lokaal zijn alle drie groen. De eerste run op GitHub moet nog komen.
 - Unified impact: geen, de app verandert niet.
 
+## [2026-12-26] Handleiding en site kloppen weer met de uitgeleverde app
+
+Roadmap E-04, nagelopen tegen build 472 en 473.
+
+- **Navigatie:** Apple TV heeft een balk bovenaan, geen zijbalk; de computer heeft een zijbalk; telefoon en tablet hebben
+  elk hun eigen onderbalk. Dat stond in zeven hoofdstukken en op de homepage verkeerd.
+- **Opnames:** een beheerdersaccount is niet nodig; de Plex-server bepaalt wie mag opnemen.
+- **Speler en instellingen:** de vertraging van geluid en ondertitels blijft staan tot je hem terugzet, Pleya vraagt
+  standaard niet om een profiel bij het openen, OLED is het standaardthema en paden en namen volgen de app.
+- **Weggehaald:** Trakt, MyAnimeList en Simkl als aanmelding, en de updatecontrole: die staan niet aan in deze builds.
+- **Uitrol wacht:** drie teksten die al op main stonden (licenties, gids verversen, Companion Remote in Mijn Pleya)
+  kloppen pas met de volgende build. De voorwaarde staat in rij E-04 van [de roadmap](ROADMAP.md); de Android-prompt,
+  het Android-plan en de skill update-docs verwijzen ernaar.
+- Alleen teksten, niets uitgerold. E-04 blijft open: de beelden ontbreken nog.
+- Unified impact: geen; documentatie en site.
+
 ## [2026-12-26] Prompt en testtips voor de volgende TestFlight-build
 
 Roadmap: regie.
@@ -48,6 +64,19 @@ Roadmap A-02 (stap 5 en O1 tot en met O3), PR #851.
 - Tests: weigeringen bij beheer op Pleya Server en Jellyfin, en de pincode van wie een bron uitleent.
 - Unified impact: de wissel geldt voor Plex, Jellyfin, Emby, Pleya Server en lokale bronnen; de bewaarde gegevens per
   gebruiker waren alleen bij Plex een punt. Geen protocol- of serverwijziging. Geen simulator- of toestelbewijs.
+
+## [2026-12-26] Verborgen bibliotheken gelden ook in Verder kijken en zoeken
+
+Roadmap A-02 stap 3, PR #844.
+
+- **Gewijzigd gedrag:** de keuze van een profiel om een bibliotheek te verbergen geldt nu ook voor Verder kijken,
+  Volgende, zoeken, favorieten, de kijklijst, "Meer met ..." op tv en de rij op het beginscherm van Apple TV en
+  Android TV.
+- Is van een titel niet bekend in welke bibliotheek hij staat, dan blijft hij weg. De kijklijst zegt dan dat hij
+  mogelijk niet compleet is; zoeken vraagt het na 5 seconden nog één keer.
+- Een profiel dat niets verbergt merkt hier niets van.
+- Unified impact: alle bronnen; Jellyfin, Emby en Pleya Server worden per zichtbare bibliotheek gevraagd. Geen protocol-
+  of serverwijziging. Geen simulator- of toestelbewijs.
 
 ## [2026-12-26] Recent toegevoegde series op Jellyfin 10.11 en Emby
 

@@ -5,7 +5,7 @@ order: 15
 group: More to watch
 icon: insights
 summary: Connect Plex activity, title statistics and your existing viewing history to Pleya.
-updated: 2026-10-02
+updated: 2026-12-26
 ---
 
 # Tautulli
@@ -39,8 +39,8 @@ this device, outside settings export and iCloud sync.
 ## See what is playing now
 
 While someone is watching, Pleya shows a live-activity entry. Open it from the **desktop
-toolbar** or the **Apple TV sidebar** to see the active streams reported by Tautulli.
-When no streams are active, this entry is hidden.
+toolbar** to see the active streams reported by Tautulli. When no streams are active, that
+entry is hidden. On Apple TV it is **Activity** in My Pleya.
 
 ## See who watched a title
 
@@ -55,8 +55,8 @@ want its recommendation rows to learn from viewing history recorded before you u
 Pleya. This is optional; you can leave it off and still use live activity and statistics.
 
 Each profile gets only the history associated with its own Plex account. Pleya processes
-that history locally on this device to inform **Recommended for you**, **Because you
-watched** and **Hidden gems** on [Home](/docs/the-home-screen). Other viewers do not receive
+that history locally on this device to inform **Top Picks for You**, **Because you
+watched** and **Hidden Gems** on [Home](/docs/the-home-screen). Other viewers do not receive
 your Tautulli credentials or see the administrator's activity view.
 
 ## If information is missing

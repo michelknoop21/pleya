@@ -35,13 +35,13 @@ terecht, en lekt een verborgen bibliotheek op twee plekken.
 | F9 | De Plex-vlag `owned` komt uit een cache die alle Home-profielen delen | Vermoeden, hangt af van plex.tv: een Home-lid leest de Tautulli-gegevens van de beheerder, en de beheerder is zijn beheeracties tijdelijk kwijt. Schrijfrechten lekken niet | `lib/profiles/active_profile_binder.dart:772, 790, 872, 906` |
 | F10 | De Verify-seed maakt een "geleend" profiel met `borrowed == false` | Alleen tests: een scenario daarop bewijst de verkeerde rechten | `lib/automation/automation_profile_seed.dart:52` |
 
-Nog niet uitgezocht, elk met een eigen stap:
+Vervolgpunten, elk met een eigen stap; de stand staat onder [Branches](#branches):
 
 - **O1.** Mislukt een profielwissel vóór het opruimen (`active_profile_binder.dart:285-287`), dan
-  blijven de clients en rechten van het vorige profiel mogelijk staan.
+  blijven de clients en rechten van het vorige profiel mogelijk staan. Opgelost in #851.
 - **O2.** De Plex-cache (`lib/services/api_cache.dart:71-73`) heeft geen gebruiker in de sleutel. Een
   beperkt Home-lid kan offline mogelijk metadata en kijkstatus zien die de beheerder ophaalde.
-- **O3.** De Top Shelf en Android Watch Next worden bij een profielwissel niet geleegd.
+- **O3.** De Top Shelf en Android Watch Next worden bij een profielwissel niet geleegd. Opgelost in #851.
 - **O4.** Een Plex-account afmelden of een verbinding helemaal verwijderen geeft de downloads van die
   servers niet vrij; alleen `profile_connection_removal.dart:54` doet dat.
 - **O5.** Rijen van een Home-gebruiker die uit de Home is verwijderd blijven staan en houden een
@@ -88,10 +88,10 @@ van de roadmap. Status per branch komt in de laatste kolom.
 | 0 | `a02-docs-en-seed` | `docs/agents/architecture.md` gelijk met DEC-212; F10 | niets | gemerged in #760 (`60210a2c6`, 23 december 2026) |
 | 1 | `a02-profielpoort` | F1, F2, F3 | K1, K2 | gemerged in #835 (`85253af04`, 26 december 2026); toestelproef open |
 | 2 | `a02-eigen-geschiedenis` | F4, F5, Big P-eigenaar | niets | gemerged in #762 (`ca085d1dd`, 23 december 2026); toestelproef open |
-| 3 | `a02-verborgen-bibliotheek` | F6, F7 | niets voor het bouwen; proef op een echte Jellyfin en Emby open | gemerged in #829 (`6ec7a9c56`, 25 december 2026) en #838 (`5ca502b88`, 26 december 2026); vervolg in #844, open |
+| 3 | `a02-verborgen-bibliotheek` | F6, F7 | niets | gemerged in #829 (`6ec7a9c56`, 25 december 2026), #838 (`5ca502b88`, 26 december 2026) en #844 (`30f87ba05`, 26 december 2026); gedraaid tegen testservers met Jellyfin en Emby, toestelproef open; vervolg in #855, open |
 | 4 | `a02-plex-eigenaar` | F8, F9 | proef F9; K5 alleen voor de opnameregels | F8: gids herladen gemerged in #839 (`e63e4a9f6`, 25 december 2026); opnames beheren wacht op K5; F9 open |
-| 5 | `a02-testgaten` | de ontbrekende tests, `_debugAdministered` | 4 | PR #851, open |
-| 6 | per punt een eigen branch | O1 tot en met O5, K3, K4, K6 | reproductie of keuze | O1, O3 en het deel van O2 bij een wissel in PR #851, open; rest van O2, O4 en O5 nagespeeld, na de release; K3, K4 en K6 open |
+| 5 | `a02-testgaten` | de ontbrekende tests, `_debugAdministered` | 4 | gemerged in #851 (`121e010af`, 26 december 2026) |
+| 6 | per punt een eigen branch | O1 tot en met O5, K3, K4, K6 | reproductie of keuze | O1, O3 en het deel van O2 bij een wissel gemerged in #851 (`121e010af`, 26 december 2026), toestelproef open; rest van O2, O4 en O5 nagespeeld, na de release; K3, K4 en K6 open |
 
 Gedeelde bestanden, de reden dat niets parallel loopt: `profile_switch_screen.dart` (1 en O4),
 `profile_session_screen.dart` (2 en 4), `multi_server_manager.dart` (4 en 5),
@@ -246,8 +246,5 @@ gemengde bibliotheek getest; O2 alleen Plex; de rest staat boven de backends.
 ## Wat dit plan niet weet
 
 - Of plex.tv `owned` per gebruiker anders teruggeeft (F9).
-- Welk veld bij Jellyfin en Emby de bibliotheek draagt in zoekresultaten (F6); voor afleveringen
-  staat vast dat het fout gaat.
 - Of er installaties zijn met ten onrechte geïmporteerde geschiedenis (F4, F5).
-- O1, O3 en O5 zijn uit de code gelezen en niet door de review nagelopen.
 - Android, Android TV, Windows en Linux zijn alleen via gedeelde code meegenomen.

@@ -51,7 +51,7 @@
       <span class="eyebrow">Guide</span>
       <h1>How Pleya works</h1>
       <p>
-        Twenty chapters covering everything you can see and do, from connecting your first
+        Twenty-one chapters covering everything you can see and do, from connecting your first
         server to what to change when playback struggles. Written against the current build.
       </p>
     </div>

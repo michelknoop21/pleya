@@ -418,7 +418,11 @@ niets klaar.
    - de site eenmalig opnieuw uitrollen met `website/deploy-nas.sh`, vóór het eerste openzetten. Daarmee gaan
      ook de bijgewerkte privacypagina en de grens op het logboek van de webserver live. Een 404
      op `pleya.app/android-version.json` bewijst niets, want die komt voor en na de uitrol. Kijk of de
-     regel er staat: `ssh synology 'export PATH=$PATH:/usr/local/bin; docker exec pleya grep -c android-version.json /etc/nginx/conf.d/default.conf'`;
+     regel er staat: `ssh synology 'export PATH=$PATH:/usr/local/bin; docker exec pleya grep -c android-version.json /etc/nginx/conf.d/default.conf'`.
+     **Eerst** de voorwaarde voor uitrol in rij E-04 van `docs/ROADMAP.md` nakijken. Is die build er nog niet, dan
+     wachten de site en daarmee ook het openzetten. Schrijf dat in het verslag en in je eindbericht, met wat er nog
+     ontbreekt. Een oudere commit uitrollen helpt niet: geen enkele heeft de juiste privacypagina zonder de teksten
+     die op die build wachten. Fase 4 zelf loopt hierop niet vast: de rest van dit verslag maak je gewoon af;
    - `openzetten <versiecode> --huidig <versiecode van de oude APK>`, met beide nummers ingevuld, dan
      `controleer`, en downloaden via de knop om de SHA-256 te vergelijken;
    - de melding echt zien: op een eigen emulator dezelfde commit met een buildnummer één lager dan de
