@@ -70,6 +70,19 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
     }
   }
 
+  /// The list has every library the account may see, and its titles go with it.
+  /// Read again rather than from [fetchLibraries], which drops unknown kinds.
+  Future<Set<String>> missingLibraries(Set<String> libraryIds) async {
+    final response = await _authorizedGet('/libraries');
+    throwIfHttpError(response);
+    final data = response.data;
+    if (data is! Map<String, dynamic> || data['items'] == null) {
+      throw PleyaWireFormatException('/libraries has no list of items');
+    }
+    final named = <String>{for (final library in PleyaLibrary.listFromJson(data)) library.id};
+    return libraryIds.where((id) => !named.contains(id)).toSet();
+  }
+
   /// Sort options the contract actually accepts.
   ///
   /// A fixed list and not a server call, because the protocol has no
@@ -1173,7 +1186,8 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
       _itemCache[id] = item;
       return (item: item, unanswered: false);
     } on PleyaWireFormatException {
-      return (item: null, unanswered: false);
+      // No answer to go by, and not one to remember.
+      return (item: null, unanswered: true);
     }
   }
 }
