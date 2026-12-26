@@ -4,6 +4,22 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-26] Wisselen van profiel en een Pleya Server toevoegen: vier restpunten
+
+Roadmap A-02, het restje na stap 5.
+
+- **Home na een trage wissel:** duurde het verbinden langer dan vijftien seconden, dan bleven Home en Bibliotheken leeg
+  tot een server zich weer meldde. Nu laden ze zodra het verbinden klaar is.
+- **Downloads na een wissel:** de wachtrij begon te vroeg, sloeg alles over en bleef dan stil. Nu begint ze als de
+  servers van het nieuwe profiel er zijn. Tijdens de wissel loopt er nog steeds niets op een server van het vorige.
+- **Adres met een typefout:** een adres dat niet kan (letters in de poort, geen servernaam, poort te hoog) vraagt weer om
+  het adres, in plaats van "Er ging iets mis" of een inlogformulier.
+- **Eigenaar gemaakt, opslaan mislukt:** nog eens op de knop drukken logt in met dezelfde gegevens, in plaats van
+  "Conflict".
+- Twee regels die niemand bewaakte hebben nu een test. Geen nieuwe teksten.
+- Unified impact: geen op de catalogus. De wachtrij en Home gelden voor alle servers, de laatste twee alleen voor Pleya
+  Server.
+
 ## [2026-12-26] Handleiding en site kloppen weer met de uitgeleverde app
 
 Roadmap E-04, nagelopen tegen build 472 en 473.
