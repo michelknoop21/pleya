@@ -15,6 +15,16 @@ Roadmap A-06 (IOS-HOME-LIGHT1) en A-17 (iPad rechtop), PR #842.
 - Unified impact: geen verschil per bron, geen protocol- of serverwijziging. iPhone, Android-telefoon en iPad
   rechtop. Geen simulator- of toestelbewijs.
 
+## [2026-12-26] Licenties van lettertypen en shaders in de app
+
+Roadmap E-02, feitelijk deel.
+
+- **Gewijzigd gedrag:** het scherm Open Source licenties toont nu ook de licentie van Inter, Archivo Black, Noto,
+  ArtCNN en twee shaders van Anime4K. Een test vergelijkt de lijst met de meegeleverde bestanden.
+- Vastgelegd: de licenties van alle pakketten, meegebouwde bibliotheken en beelden, met een checklist voor de
+  publieke release, in [Licentiefeiten](reports/2026-12-26-licentiefeiten.md).
+- Unified impact: geen.
+
 ## [2026-12-25] Afspelen: Pleya vraagt het als de server niet antwoordt
 
 Roadmap A-12, RESUME-PLAY1, DEC-233 (melding als de server niet antwoordt).
