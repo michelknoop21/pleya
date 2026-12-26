@@ -1067,6 +1067,60 @@ void main() {
         expect(await status('one'), DownloadStatus.failed.index);
       });
 
+      test('is not lengthened by downloads of another server that fail', () async {
+        signedIn['other'] = 'other/parent';
+        await queue('one', owners: ['parent'], priority: 1);
+        for (var i = 0; i < 3; i++) {
+          await db.insertDownload(
+            serverId: ServerId('other'),
+            ratingKey: 'film-$i',
+            globalKey: 'other:film-$i',
+            type: 'movie',
+            status: DownloadStatus.queued.index,
+          );
+          await db.addToQueue(mediaGlobalKey: 'other:film-$i');
+        }
+        refusal = (item) => item == 'one' ? const SocketException('gone') : StateError('no file');
+        await timers.run(resume);
+        expect(asked, ['jf/parent:one', for (var i = 0; i < 3; i++) 'other/parent:film-$i']);
+
+        await pass(const Duration(seconds: 30));
+        expect(asked.skip(4), ['jf/parent:one']);
+      });
+
+      test('comes before a start for which the device has no network', () async {
+        final network = _Network()..isOffline = true;
+        manager.setOfflineSource(network);
+        await queue('one', owners: ['parent']);
+        await timers.run(resume);
+        await pass(const Duration(minutes: 5));
+        expect(asked, isEmpty);
+
+        network.isOffline = false;
+        await pass(const Duration(seconds: 30));
+        expect(asked, ['jf/parent:one']);
+      });
+
+      test('is one, however many servers went away, and ends with the service', () async {
+        signedIn['other'] = 'other/parent';
+        await queue('one', owners: ['parent'], priority: 1);
+        await db.insertDownload(
+          serverId: ServerId('other'),
+          ratingKey: 'two',
+          globalKey: 'other:two',
+          type: 'movie',
+          status: DownloadStatus.queued.index,
+        );
+        await db.addToQueue(mediaGlobalKey: 'other:two');
+        refusal = (_) => const SocketException('gone');
+        await timers.run(resume);
+        expect(asked, ['jf/parent:one', 'other/parent:two']);
+        expect(timers.active, 1);
+
+        manager.dispose();
+        expect(timers.active, 0);
+      });
+
       for (final (what, press) in [
         ('Resume', () => manager.resumeDownload('jf:pressed', client('jf', 'jf/parent'))),
         ('Try again', () => manager.retryDownload('jf:pressed', client('jf', 'jf/parent'))),
@@ -1255,6 +1309,8 @@ class _HeldTimers {
       },
     ),
   );
+
+  int get active => _held.where((timer) => timer.isActive).length;
 
   void elapse(Duration time) {
     _now += time;

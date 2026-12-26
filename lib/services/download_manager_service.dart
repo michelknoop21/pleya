@@ -823,7 +823,8 @@ class DownloadManagerService {
     _fallbackClient = client;
 
     if (_isOffline) {
-      appLogger.d('Skipping resumeQueuedDownloads — offline');
+      appLogger.d('Holding resumeQueuedDownloads — offline');
+      _retryQueueAfter(autoRetryDelayFor(0), client);
       return;
     }
 
@@ -1614,6 +1615,7 @@ class DownloadManagerService {
     _queueRetryTimer ??= Timer(delay, () {
       _queueRetryTimer = null;
       if (_isOffline) return _retryQueueAfter(autoRetryDelayFor(0), client);
+      _consecutiveQueueFailures = 0;
       _awayServers.clear();
       unawaited(_processQueue(client));
     });

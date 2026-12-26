@@ -49,8 +49,12 @@ extension _MediaDetailDownloadButton on _MediaDetailScreenState {
           pressable: false,
         );
       case DownloadStatus.paused:
-        final serverId = parseGlobalKey(globalKey)?.serverId;
-        final waiting = serverId != null && context.read<MultiServerProvider>().isServerUnavailableToProfile(serverId)
+        final waiting =
+            isDownloadUnavailableToProfile(
+              globalKey,
+              context.read<MultiServerProvider>(),
+              context.read<ActiveProfileProvider?>(),
+            )
             ? t.downloads.syncRuleNotAvailableForProfile
             : t.downloads.waitingForNetwork;
         return _DetailDownloadState(

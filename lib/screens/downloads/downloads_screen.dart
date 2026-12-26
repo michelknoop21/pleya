@@ -4,10 +4,12 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 import '../../focus/focusable_action_bar.dart';
 import '../../media/media_item.dart';
+import '../../profiles/active_profile_provider.dart';
 import '../../providers/download_provider.dart';
 import '../../providers/multi_server_provider.dart';
 import '../../services/settings_service.dart';
 import '../../widgets/settings_builder.dart';
+import '../../utils/download_utils.dart';
 import '../../utils/global_key_utils.dart';
 import '../../mixins/tab_navigation_mixin.dart';
 import '../../mixins/refreshable.dart';
@@ -213,13 +215,12 @@ class DownloadsScreenState extends State<DownloadsScreen>
                             return serverProvider.serverManager.getClient(ServerId(serverId));
                           }
 
+                          final profile = context.watch<ActiveProfileProvider?>();
                           return DownloadTreeView(
                             downloads: downloadProvider.downloads,
                             metadata: downloadProvider.metadata,
-                            isUnavailable: (globalKey) {
-                              final serverId = parseGlobalKey(globalKey)?.serverId;
-                              return serverId != null && serverProvider.isServerUnavailableToProfile(serverId);
-                            },
+                            isUnavailable: (globalKey) =>
+                                isDownloadUnavailableToProfile(globalKey, serverProvider, profile),
                             onPause: downloadProvider.pauseDownload,
                             onResume: (globalKey) {
                               final client = getClient(globalKey);
