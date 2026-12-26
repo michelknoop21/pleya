@@ -84,6 +84,7 @@ const nativeLicenses = <NativeLicense>[
   (name: 'simdutf', texts: ['simdutf'], builds: _desktopRunners),
   (name: 'SDL', texts: ['sdl'], builds: {NativeBuild.windows}),
   (name: 'Sparkle', texts: ['sparkle'], builds: {NativeBuild.macos}),
+  (name: 'Vulkan Loader', texts: ['vulkan-loader', 'apache-2.0'], builds: {NativeBuild.windows}),
   (name: 'WinSparkle', texts: ['winsparkle'], builds: {NativeBuild.windows}),
   (name: 'DKImagePickerController', texts: ['dkimagepickercontroller'], builds: {NativeBuild.ios}),
   (name: 'DKPhotoGallery', texts: ['dkphotogallery'], builds: {NativeBuild.ios}),

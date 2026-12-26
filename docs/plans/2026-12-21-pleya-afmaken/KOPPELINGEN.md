@@ -124,7 +124,9 @@ ffmpeg zijn daarin niet meegenomen. Dit onderhoud hoort bij stroom 2 (server/web
   nalopen en bijwerken. Elke stap volgt de regels voor afhankelijkheden in
   [`dependencies.md`](../../agents/dependencies.md), met een afspeelproef op een toestel. Linux: ffmpeg in
   `linux/packaging/build-libmpv.sh` staat op de laatste patchversie (7.1.6); de afspeelproef op een echte
-  Linux-machine staat nog open. De andere platforms: nog niet begonnen.
+  Linux-machine staat nog open. Windows: mpv-build 20261108 (mpv 0.42.0-5) met een controlesom, en de
+  Vulkan-loader die deze build nodig heeft; de afspeelproef op een echte Windows-machine staat nog open. De
+  andere platforms: nog niet begonnen.
 - `pleya_web`, `website`, fastlane en `scripts/requirements-brand.txt`: bijwerken; eerst nagaan wat er in
   een gebouwd product terechtkomt.
 - **De wekelijkse controle (`dependency-health.yml`) is van 2 november tot en met 21 december acht keer op rij
