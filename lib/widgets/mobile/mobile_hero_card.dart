@@ -28,6 +28,9 @@ import 'mobile_hero_indicator.dart';
 /// How long one slide holds before the carousel auto-advances.
 const Duration mobileHeroAutoAdvanceInterval = Duration(seconds: 8);
 
+/// How long the segment indicator stays after a change by hand (hoofdstuk 9.6).
+const Duration mobileHeroIndicatorHold = Duration(seconds: 2);
+
 class MobileHeroCard extends StatefulWidget {
   final List<UnifiedMediaGroup> groups;
   final double width;
@@ -83,6 +86,24 @@ class MobileHeroKeyboardRoute {
 class MobileHeroCardState extends State<MobileHeroCard> {
   late final PageController _controller;
   Timer? _timer;
+
+  /// Hoofdstuk 9.6: the position shows while the viewer changes slides by hand
+  /// and for [mobileHeroIndicatorHold] after. An automatic advance leaves it off.
+  bool _showIndicator = false;
+  Timer? _indicatorHold;
+
+  void _revealIndicator() {
+    _indicatorHold?.cancel();
+    if (!_showIndicator) setState(() => _showIndicator = true);
+  }
+
+  void _holdIndicator() {
+    _indicatorHold?.cancel();
+    _indicatorHold = Timer(mobileHeroIndicatorHold, () {
+      if (mounted) setState(() => _showIndicator = false);
+    });
+  }
+
   int _page = 0;
   ValueListenable<TickerModeData>? _tickerModeNotifier;
 
@@ -109,7 +130,9 @@ class MobileHeroCardState extends State<MobileHeroCard> {
   void _stepSlide(int delta, {required bool toSecondary}) {
     final next = _page + delta;
     if (next < 0 || next >= widget.groups.length) return;
+    _revealIndicator();
     _controller.jumpToPage(next);
+    _holdIndicator();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final nodes = _nodesFor(next);
@@ -170,6 +193,7 @@ class MobileHeroCardState extends State<MobileHeroCard> {
   void dispose() {
     _tickerModeNotifier?.removeListener(_onTickerModeChanged);
     _timer?.cancel();
+    _indicatorHold?.cancel();
     _controller.dispose();
     for (final nodes in _focusNodes.values) {
       nodes.$1.dispose();
@@ -222,8 +246,12 @@ class MobileHeroCardState extends State<MobileHeroCard> {
             onNotification: (notification) {
               if (notification is ScrollStartNotification) {
                 _timer?.cancel();
+                // Only a finger carries drag details; the timer's own advance
+                // does not.
+                if (notification.dragDetails != null) _revealIndicator();
               } else if (notification is ScrollEndNotification) {
                 _restartAutoAdvance();
+                if (_showIndicator) _holdIndicator();
               }
               return false;
             },
@@ -250,8 +278,16 @@ class MobileHeroCardState extends State<MobileHeroCard> {
                 if (widget.groups.length > 1)
                   Positioned(
                     left: 16,
+                    right: 16,
                     bottom: 12,
-                    child: MobileHeroIndicator(count: widget.groups.length, selectedIndex: _page),
+                    child: Align(
+                      alignment: Alignment.bottomLeft,
+                      child: MobileHeroIndicator(
+                        count: widget.groups.length,
+                        selectedIndex: _page,
+                        isAdvancing: _showIndicator,
+                      ),
+                    ),
                   ),
               ],
             ),

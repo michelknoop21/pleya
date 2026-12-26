@@ -26,6 +26,18 @@ Roadmap A-12, RESUME-PLAY1, DEC-233 (melding als de server niet antwoordt).
 - Unified impact: Plex, Jellyfin, Emby en Pleya Server, op elk toestel. Geen protocol- of serverwijziging. Geen
   toestelbewijs.
 
+## [2026-12-25] Hero op telefoon en iPad: streepjes in plaats van vaste stippen
+
+Roadmap A-06 (IOS-HOME-AB), PR #840, DEC-110 (tijdelijke segmentindicator).
+
+- **Gewijzigd gedrag:** de uitgelichte titels op Home tonen geen vaste stippen meer. Wissel je met de hand, dan
+  verschijnen korte streepjes zoals op Apple TV; twee seconden na de wissel zijn ze weg. Bij de automatische wissel
+  blijven ze weg.
+- Een veeg werkt nu ook als je begint op de plek van de indicator.
+- Geldt voor iPhone, Android-telefoon en iPad rechtop. De gekantelde iPad en Apple TV deden dit al; Android-tablet
+  en desktop veranderen niet.
+- Unified impact: geen verschil per bron, geen protocol- of serverwijziging. Geen simulator- of toestelbewijs.
+
 ## [2026-12-25] Verder kijken op tv: kort OK op een film speelt direct af
 
 Roadmap A-11, CW-SELECT1, DEC-232 (kort OK op een film in Verder kijken).
