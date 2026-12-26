@@ -237,6 +237,7 @@ class PleyaServerMappers {
     PleyaItem? grandparent,
     bool useAppliedExternalIds = false,
     bool identityKnown = true,
+    bool personPages = false,
   }) {
     final kind = wire.kind;
     if (kind == null) {
@@ -263,7 +264,7 @@ class PleyaServerMappers {
       genres: wire.genres,
       directors: _names(wire.people, PleyaPersonRole.director),
       writers: _names(wire.people, PleyaPersonRole.writer),
-      roles: _actors(wire.people),
+      roles: _actors(wire.people, withPages: personPages),
       // An episode hangs under a season and a season under a show, so an
       // episode's `parentId` is its season and its `grandparentId` its show.
       // That is the same shape the Plex and Jellyfin mappers produce, which is
@@ -346,10 +347,13 @@ class PleyaServerMappers {
     return names.isEmpty ? null : names;
   }
 
-  static List<MediaRole>? _actors(List<PleyaPerson>? people) {
+  /// An id is what opens a person's page, so only [withPages] gives one. It
+  /// numbers a person: it never meets the numbers of titles.
+  static List<MediaRole>? _actors(List<PleyaPerson>? people, {required bool withPages}) {
     final actors = [
       for (final p in people ?? const <PleyaPerson>[])
-        if (p.role == PleyaPersonRole.actor) MediaRole(tag: p.name, role: p.character),
+        if (p.role == PleyaPersonRole.actor)
+          MediaRole(id: withPages && p.tmdb != null ? 'tmdb:${p.tmdb}' : null, tag: p.name, role: p.character),
     ];
     return actors.isEmpty ? null : actors;
   }
