@@ -86,12 +86,15 @@ COPYFILE_DISABLE=1 tar czf - Dockerfile compose.yaml compose.test.yaml compose.h
 
 COMPOSE_FILES="-f compose.yaml"
 [ "$INSTANCE" = test ] && COMPOSE_FILES="-f compose.yaml -f compose.test.yaml"
-# Hardwareversnelling alleen als de NAS een render-device heeft (S18.7).
+# Het render-device gaat alleen mee als de NAS er een heeft (S18.7). Of de server
+# het ook kan gebruiken, zegt hij zelf na het opstarten; zie verderop.
+RENDER_DEVICE=
 if ssh "$SSH_HOST" "test -e /dev/dri/renderD128"; then
   COMPOSE_FILES="$COMPOSE_FILES -f compose.hwaccel.yaml"
-  echo "→ /dev/dri/renderD128 gevonden: hardwareversnelling aan"
+  RENDER_DEVICE=1
+  echo "→ /dev/dri/renderD128 gevonden: het device gaat mee naar de container"
 else
-  echo "→ geen /dev/dri/renderD128: omzetten in software"
+  echo "→ geen /dev/dri/renderD128 op de NAS"
 fi
 
 echo "→ containers bouwen en starten"
@@ -110,6 +113,29 @@ ssh "$SSH_HOST" "export PATH=\$PATH:/usr/local/bin; \
   echo '  readyz werd niet groen' >&2; \
   docker compose -f $REMOTE_DIR/compose.yaml logs --tail 40 >&2; \
   exit 1"
+
+echo "→ hardwareversnelling controleren"
+# De server doet bij elke start een echte proefcodering en logt de uitkomst vóór
+# hij gaat luisteren. Dat het device bestaat zegt dus niets, deze regel wel. Alleen
+# lezen en niet fataal: omzetten werkt ook in software, alleen trager.
+TRANSCODE_LOG=$(ssh "$SSH_HOST" "export PATH=\$PATH:/usr/local/bin; cd $REMOTE_DIR && \
+  docker compose $COMPOSE_FILES logs --no-color pleya-server 2>/dev/null \
+    | grep -E '\"msg\":\"omzetten (met hardwareversnelling|in software|staat uit)' | tail -n 1" 2>/dev/null) || TRANSCODE_LOG=
+REASON=$(printf '%s\n' "$TRANSCODE_LOG" | sed -n 's/.*"reason":"\(.*\)"}.*/\1/p')
+case "$TRANSCODE_LOG" in
+  *'"msg":"omzetten met hardwareversnelling"'*)
+    echo "  de server zet om met hardwareversnelling (proefcodering geslaagd)" ;;
+  *'"msg":"omzetten in software"'*)
+    if [ -n "$RENDER_DEVICE" ]; then
+      echo "  ! de server zet om in SOFTWARE, terwijl de NAS een render-device heeft: ${REASON:-geen reden in het log}" >&2
+    else
+      echo "  de server zet om in software: ${REASON:-geen reden in het log}"
+    fi ;;
+  *'"msg":"omzetten staat uit'*)
+    echo "  ! omzetten staat uit${REASON:+: $REASON}" >&2 ;;
+  *)
+    echo "  ! onbekend of de server hardwareversnelling gebruikt: zijn log zegt er niets over. Kijk in Beheer." >&2 ;;
+esac
 
 if [ "$INSTANCE" = test ]; then
   echo "→ klaar (testinstance). Geen tunnel en niet op productie; bereikbaar op de poort uit $REMOTE_DIR/.env."

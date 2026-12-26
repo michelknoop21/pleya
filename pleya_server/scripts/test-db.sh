@@ -11,7 +11,7 @@ set -euo pipefail
 
 NETWORK="${PLEYA_TEST_DOCKER_NETWORK:-pleya-test-net}"
 NAME="${PLEYA_TEST_DB_CONTAINER:-pleya-test-db}"
-PG_IMAGE="${PLEYA_TEST_PG_IMAGE:-postgres:18.6-bookworm}"
+PG_IMAGE="${PLEYA_TEST_PG_IMAGE:-postgres:18.7-bookworm}"
 PASS="testpass"
 DSN="postgres://pleya:${PASS}@${NAME}:5432/pleya_test?sslmode=disable"
 

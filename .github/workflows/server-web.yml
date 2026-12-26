@@ -129,6 +129,23 @@ jobs:
           go-version-file: pleya_server/go.mod
           cache-dependency-path: pleya_server/go.sum
 
+      # go.mod en Dockerfile noemen de versie los van elkaar, dus bijwerken op één
+      # plek laat CI stil op een andere Go testen dan de container draait.
+      - if: ${{ needs.changes.result != 'success' || needs.changes.outputs.server != 'false' }}
+        name: Go-versie gelijk aan de Dockerfile
+        working-directory: pleya_server
+        run: |
+          set -euo pipefail
+          # setup-go neemt een toolchain-regel boven de go-regel.
+          mod="$(sed -n 's/^toolchain go//p' go.mod)"
+          mod="${mod:-$(sed -n 's/^go //p' go.mod)}"
+          image="$(sed -nE 's/^FROM golang:([0-9.]+)-.*@sha256:.*/\1/p' Dockerfile)"
+          echo "go.mod: $mod, Dockerfile: $image"
+          if [ -z "$mod" ] || [ "$mod" != "$image" ]; then
+            echo "::error::pleya_server/go.mod en pleya_server/Dockerfile noemen niet dezelfde Go-versie, of het beeld staat niet op een digest"
+            exit 1
+          fi
+
       # Lokaal draait de toolchain in de gepinde builder-image omdat er geen Go
       # op de machine staat (scripts/go-tool.sh). Hier is dat omgekeerd: de
       # versie komt uit go.mod, dus het is dezelfde Go zonder de omweg.
