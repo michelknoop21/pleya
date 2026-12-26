@@ -4,10 +4,15 @@
 
 Bijgewerkte uitgangsstand voor het [plan Pleya afmaken](docs/plans/2026-12-21-pleya-afmaken/PLAN.md);
 de volgorde staat in `docs/ROADMAP.md`, de detailstatus in de registers. Deze stand is opgemaakt
-tegen `origin/main` `fcfac8f51` (merge van #871) en vervangt die van eerder die dag.
+tegen `origin/main` `566fc960c` (merge van #878) en vervangt die van eerder die dag.
 
 - **Builds.** Laatste build: 2.8.1 (473) van 24 december voor iOS, tvOS en Mac, broncommit `45867a77a`.
-  Van alles wat na die commit is gemerged, is nog geen build vastgelegd. Geen publieke
+  Van alles wat na die commit is gemerged, is nog geen build vastgelegd. De Mac-ronde voor een nieuwe build
+  stopte op 26 december op de eerste van drie proeven op een nagebootste Apple TV (`tvos.profile.manage-gate`).
+  De fout zat in de meting, niet in de app, en is hersteld (#882); het verslag staat in #883, nog open. Er is
+  geen build gemaakt. Bij een proef op GitHub op 26 december (klaar om 20:18 UTC) slaagden daarna de eerste en
+  de derde; de tweede (`tvos.playback.silent-server`) faalde daar, en de oorzaak wordt uitgezocht. Een nieuwe
+  poging kan pas als alle drie groen zijn. Geen publieke
   release. `docs/RELEASES.md` heeft nog geen record voor 469 en 470 (REG-03).
 - **Gemerged sinds 21 december.** App: van A-02 stap 0, 1, 2, 3 en 5 (#760, #835, #762; #829, #838, #844 en #855; #851) en delen van
   stap 4 en 6 (#839, #851), het scherm Pleya Server toevoegen (#847, #852), de rij Recent toegevoegde series op
@@ -20,13 +25,17 @@ tegen `origin/main` `fcfac8f51` (merge van #871) en vervangt die van eerder die 
   kwamen erbij: restpunten van A-02 bij profielwissel, downloads en Pleya Server toevoegen (#863, #867, #874),
   Verder kijken op Jellyfin 10.10 en de bundel eromheen (#861), films uit de kijklijst die gevonden blijven
   (#872), de wachttijden van de Verify-runner op een koude simulator (#875, met #865) en voor Windows een
-  nieuwere mpv-build en een herstelde installatie van Flutter in CI (#876, met #873). Niets daarvan is
-  op een toestel geaccepteerd.
+  nieuwere mpv-build en een herstelde installatie van Flutter in CI (#876, met #873). Later die dag: de
+  kijklijst telt een server die erbij komt, wegvalt of terugkomt meteen mee (#877), een serie met een nieuwe
+  aflevering staat vooraan in Recent toegevoegde series en Alle series heeft de sortering Nieuwste aflevering
+  (#715), de Windows-app bouwt weer (#879) en Pleya Verify kiest bij een dubbele naam de pagina in beeld (#882).
+  Niets daarvan is op een toestel geaccepteerd.
 - **Pleya Server.** Migraties op main tot en met `0042`. De testserver en de echte server draaien sinds
   26 december bundel 2 en 3 (schema 42; verslagen in #798 en #871, beide gemerged). Bundel 3 ging naar de
   echte server zonder back-up van schema 42, op verzoek van Michel. Geplande scans staan er uit, dus nieuwe
   bestanden worden er niet vanzelf opgemerkt ([verslag](docs/qa/2026-12-26-bundel-3.md)). Open: nagaan of de
-  nachtelijke back-up van schema 42 geslaagd is, met een hersteltest. Masterlijst: 183 taken, 93 gereed,
+  nachtelijke back-up van schema 42 geslaagd is, met een hersteltest. Op main staat sinds 26 december ook
+  het herstel voor een ondertitelspoor dat twee keer werd uitgepakt (#841); dat is nog niet uitgerold. Masterlijst: 183 taken, 93 gereed,
   49 bezig, 41 open. De restlijst van 21 december staat in `docs/qa/2026-12-21-server-restlijst.md`.
 - **Blokkers.** P7 (PS-5-hardwareronde) is nog altijd OVERDUE sinds 25 september en blokkeert de
   publieke clientrelease, een indiening bij App Review of Beta App Review met PS-5- of
@@ -40,9 +49,10 @@ tegen `origin/main` `fcfac8f51` (merge van #871) en vervangt die van eerder die 
   toestelronde en wat buiten de code ligt, waaronder de Cloudflare-controle voor `web.pleya.app`
   (`/pleya/v1/*` mag niet achter een poort). De besluiten van 21 december staan in
   [`BESLUITEN.md`](docs/plans/2026-12-21-pleya-afmaken/BESLUITEN.md).
-- **Open PR's.** Het aantal staat op GitHub en niet hier. Zeven zijn voor pakketten. #841 (server) kan door.
-  #833 (server) wacht op de proef op de testserver en op Michels ja op V10. #715 is op verzoek van
-  Michel overgenomen en bijgewerkt; een echte Plex en een toestel staan nog open. #802 is ingehaald door #798 en #871; sluiten is aan Michel. De indeling van de
+- **Open PR's.** Het aantal staat op GitHub en niet hier. Zeven zijn voor pakketten.
+  #833 (server) wacht op de proef op de testserver en op Michels ja op V10. #878 (Pleya Web als app) is
+  gemerged en nog niet uitgerold. #881 (downloads) is in review. #883 is het verslag van de gestopte
+  Mac-ronde. #715 is gemerged; een echte Plex en een toestel staan nog open. #802 is ingehaald door #798 en #871; sluiten is aan Michel. De indeling van de
   oudere is werk voor REG-02.
 
 Niet opnieuw nagelopen in deze stand: de blockers uit de secties van augustus en september
