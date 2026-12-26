@@ -14,6 +14,28 @@ Roadmap A-06 (IOS-HOME-LIGHT1) en A-17 (iPad rechtop), PR #842.
 - Unified impact: geen verschil per bron, geen protocol- of serverwijziging. iPhone, Android-telefoon en iPad
   rechtop. Geen simulator- of toestelbewijs.
 
+## [2026-12-25] Afspelen: Pleya vraagt het als de server niet antwoordt
+
+Roadmap A-12, RESUME-PLAY1, DEC-233 (melding als de server niet antwoordt).
+
+- **Nieuw gedrag:** weet Pleya na 5 seconden nog niet waar je gebleven was, dan verschijnt een melding met "Blijf
+  wachten" en "Nu afspelen". Komt het antwoord alsnog, dan verdwijnt de melding en start de film op de juiste plek.
+  Terug of Menu stopt de start.
+- Mislukt de vraag of komt er na Blijf wachten geen antwoord, dan vraagt Pleya het opnieuw in plaats van vanzelf te
+  starten, ook na een herverbinding. Telefoon, iPad en Mac laten zien dat Pleya wacht, met een knop om te annuleren.
+  Offline kijken en een download op het toestel starten direct.
+- Gaat de app naar de achtergrond, dan vervalt een start die nog wacht. Op tv stopt Menu het wachten altijd.
+- Bij een serie op een zwijgende gekozen server geldt hetzelfde voor van begin af afspelen.
+- Bij Nu afspelen begint de film op de plek die het toestel kent; een nieuwere plek van een ander toestel kan dan
+  verloren gaan. De melding zegt dat zelf.
+- **Opgelost:** wie bij een trage server vlak na elkaar twee titels koos, kreeg twee spelers op elkaar. Nu speelt
+  alleen de laatst gekozen titel. Bij dezelfde titel gaat een versie of kwaliteit uit het menu niet verloren aan een
+  gewone start erna. Een download, van begin af, een zender, een geopend bestand en een film vanaf de telefoon gaan
+  altijd voor een start die nog wacht.
+- Een server die binnen 5 seconden antwoordt start precies zoals eerst.
+- Unified impact: Plex, Jellyfin, Emby en Pleya Server, op elk toestel. Geen protocol- of serverwijziging. Geen
+  toestelbewijs.
+
 ## [2026-12-25] Hero op telefoon en iPad: streepjes in plaats van vaste stippen
 
 Roadmap A-06 (IOS-HOME-AB), PR #840, DEC-110 (tijdelijke segmentindicator).
@@ -28,7 +50,7 @@ Roadmap A-06 (IOS-HOME-AB), PR #840, DEC-110 (tijdelijke segmentindicator).
 
 ## [2026-12-25] Verder kijken op tv: kort OK op een film speelt direct af
 
-Roadmap A-11, CW-SELECT1, DEC-XXX (kort OK op een film in Verder kijken).
+Roadmap A-11, CW-SELECT1, DEC-232 (kort OK op een film in Verder kijken).
 
 - **Gewijzigd gedrag:** kort op OK drukken bij een film in Verder kijken start de film op de bewaarde plek, in de
   rij op Home en in "Alle N". Eerst opende dat de filmpagina.

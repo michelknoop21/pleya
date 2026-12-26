@@ -6,6 +6,7 @@ import '../i18n/strings.g.dart';
 import '../media/ids.dart';
 import '../media/media_hub.dart';
 import '../media/media_item.dart';
+import '../media/media_library.dart';
 import '../mixins/disposable_change_notifier_mixin.dart';
 import '../mixins/event_aware.dart';
 import '../services/settings_service.dart';
@@ -47,6 +48,8 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
     this._hiddenLibraries,
     this._libraries, {
     required this.isProfileBinding,
+    this.snapshots,
+    this.isCurrentProfile,
     this.recommendations,
     this.hiddenContinueWatching,
     this.pendingContinueWatchingRemovalKeys,
@@ -77,6 +80,15 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
   /// during binding stays in the loading state instead of flashing an error
   /// (main_screen primes another load once binding settles).
   final bool Function() isProfileBinding;
+
+  /// This profile's saved Home. Null without a profile: nothing is saved or
+  /// shown then.
+  final DiscoverSnapshotStore? snapshots;
+
+  /// Whether the servers now bound are still this profile's: around a switch
+  /// this provider can outlive its profile for a frame. Null when there is
+  /// only one profile to be.
+  final bool Function()? isCurrentProfile;
 
   /// Optional on-device personalization. Null in tests and when no profile is
   /// bound; when present it supplies "Top Picks"/"Because you like…" rows,
@@ -297,6 +309,7 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
       _lastSeenHiddenKeys ??= Set.of(_hiddenLibraries.hiddenLibraryKeys);
 
       final settings = await SettingsService.getInstance();
+      final askedWith = _hiddenLibraries.hiddenLibraryKeys;
       final useGlobalHubs = settings.read(SettingsService.useGlobalHubs);
       final aggregation = _multiServer.aggregationService;
 
@@ -330,6 +343,7 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
       if (!audit.keepOld(fetchedOnDeck.succeededServerIds, 'continue watching')) {
         _continueWatching.apply(fetchedOnDeck.items, fromNetwork: true);
         _continueWatching.loadedServerIds = fetchedOnDeck.succeededServerIds;
+        _leaveOutHiddenSince(askedWith);
       }
       _onDeckState = DiscoverLoadState.loaded;
       _loadGeneration++;
@@ -341,6 +355,7 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
       if (isDisposed) return;
       if (!audit.keepOld(fetchedLatestMovies.succeededServerIds, 'latest movies')) {
         _latestMovies = fetchedLatestMovies.items;
+        _leaveOutHiddenSince(askedWith);
       }
       safeNotifyListeners();
 
@@ -348,6 +363,7 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
       if (isDisposed) return;
       if (!audit.keepOld(fetchedLatestShows.succeededServerIds, 'latest shows')) {
         _latestShowsHub = buildLatestShowsHub(fetchedLatestShows.items);
+        _leaveOutHiddenSince(askedWith);
       }
       safeNotifyListeners();
 
@@ -360,6 +376,7 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
 
       appLogger.d('DiscoverProvider: ${_onDeck.length} on-deck items, ${filteredHubs.length} hubs');
       _hubs = dedupeDiscoverHubs(filteredHubs, _onDeck);
+      _leaveOutHiddenSince(askedWith);
       _hubsState = DiscoverLoadState.loaded;
       _errorMessage = null;
       _loadedHubServerIds = fetchedHubs.succeededServerIds;
@@ -369,13 +386,7 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
       // failure and never refetch a hub, and new titles and watch history are
       // exactly what they are built from.
       unawaited(_recommendationRows.load());
-      unawaited(
-        DiscoverSnapshot(
-          onDeck: _onDeck,
-          hubs: _hubs,
-          latestMovies: _latestMovies,
-        ).save().catchError((Object e) => appLogger.w('DiscoverProvider: snapshot save failed', error: e)),
-      );
+      unawaited(_saveSnapshot());
     } catch (e) {
       appLogger.e('Failed to load discover content', error: e);
       if (isDisposed) return;
@@ -389,6 +400,24 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
 
   bool _snapshotChecked = false;
 
+  Future<void> _saveSnapshot() async {
+    try {
+      await snapshots?.save(_homeAsSnapshot(), isCurrentProfile: isCurrentProfile);
+    } catch (e) {
+      appLogger.w('DiscoverProvider: snapshot save failed', error: e);
+    }
+  }
+
+  DiscoverSnapshot _homeAsSnapshot() => DiscoverSnapshot(
+    onDeck: _onDeck,
+    hubs: _hubs,
+    latestMovies: _latestMovies,
+    libraries: _libraries.libraries.isEmpty ? _snapshotLibraries : _libraries.libraries,
+  );
+
+  /// The library lists the applied snapshot came with.
+  List<MediaLibrary> _snapshotLibraries = const [];
+
   /// Cold-start path: publish the previous session's persisted home payload
   /// before any network fetch so rows and posters (already in the image disk
   /// cache) render instantly. Runs at most once, and only while nothing has
@@ -397,8 +426,15 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
     if (_snapshotChecked) return;
     _snapshotChecked = true;
     if (_onDeckState != DiscoverLoadState.initial || _onDeck.isNotEmpty || _hubs.isNotEmpty) return;
-    final snapshot = await DiscoverSnapshot.load();
-    if (snapshot == null || isDisposed) return;
+    final saved = await snapshots?.load();
+    if (saved == null) return;
+    // Last, so nothing is awaited between this answer and the rows: what was
+    // saved may be older than the choice to hide a library.
+    final hiddenKeys = await _hiddenLibraries.loadedHiddenLibraryKeys();
+    if (isDisposed || !(isCurrentProfile?.call() ?? true)) return;
+    _lastSeenHiddenKeys ??= Set.of(hiddenKeys);
+    _snapshotLibraries = saved.libraries;
+    final snapshot = saved.visibleTo(hiddenKeys);
     if (snapshot.onDeck.isEmpty && snapshot.hubs.isEmpty) return;
     appLogger.d('DiscoverProvider: showing snapshot (${snapshot.onDeck.length} on-deck, ${snapshot.hubs.length} hubs)');
     _continueWatching.apply(snapshot.onDeck, fromNetwork: false);
@@ -432,6 +468,7 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
 
       await _continueWatching.readQueuedRemovalKeys();
       if (isDisposed) return;
+      final askedWith = _hiddenLibraries.hiddenLibraryKeys;
       final Future<OnDeckAggregationResult?> onDeckFuture = onDeckIds.isEmpty
           ? Future<OnDeckAggregationResult?>.value()
           : _continueWatching.fetch(serverIds: onDeckIds);
@@ -463,6 +500,7 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
         );
         _loadedHubServerIds = {..._loadedHubServerIds, ...succeededHubIds};
       }
+      _leaveOutHiddenSince(askedWith);
 
       appLogger.d('DiscoverProvider: ${_onDeck.length} on-deck items, ${_hubs.length} hubs after merging $ids');
       safeNotifyListeners();
@@ -556,9 +594,32 @@ class DiscoverProvider extends ChangeNotifier with DisposableChangeNotifierMixin
     final lastSeen = _lastSeenHiddenKeys ?? const <String>{};
     if (setEquals(currentKeys, lastSeen)) return;
     // The reload replaces these rows last, and not at all when it fails.
-    if (!lastSeen.containsAll(currentKeys)) _recommendationRows.clear();
+    if (!lastSeen.containsAll(currentKeys)) {
+      _recommendationRows.clear();
+      _leaveOut(currentKeys);
+      safeNotifyListeners();
+    }
     _lastSeenHiddenKeys = Set.of(currentKeys);
     unawaited(load());
+  }
+
+  /// Takes what a profile that hides [hiddenKeys] may not see off the rows at
+  /// hand. The reload that follows a choice brings back what this could not
+  /// place; until then, and when it fails, nothing hidden stays up.
+  void _leaveOut(Set<String> hiddenKeys) {
+    final home = _homeAsSnapshot();
+    final filter = home.filterFor(hiddenKeys);
+    _continueWatching.keepWhere(filter.admits);
+    _hubs = filter.admittedHubs(_hubs);
+    _latestMovies = _latestMovies.where(filter.admits).toList();
+    _latestShowsHub = filter.admittedHubs([?_latestShowsHub]).firstOrNull;
+  }
+
+  /// For rows that were asked for while the profile hid [askedWith]: a library
+  /// may have been hidden before they arrived.
+  void _leaveOutHiddenSince(Set<String> askedWith) {
+    final current = _hiddenLibraries.hiddenLibraryKeys;
+    if (!askedWith.containsAll(current)) _leaveOut(current);
   }
 
   void _onLibrariesChanged() {

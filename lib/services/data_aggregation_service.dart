@@ -20,6 +20,7 @@ import '../utils/media_server_timeouts.dart';
 import '../utils/global_key_utils.dart';
 import '../utils/search_relevance.dart';
 import 'multi_server_manager.dart';
+import 'recommendations/library_visibility.dart';
 
 typedef OnDeckAggregationResult = ({List<MediaItem> items, Set<String> succeededServerIds});
 typedef HubAggregationResult = ({List<MediaHub> hubs, Set<String> succeededServerIds});
@@ -188,6 +189,67 @@ class DataAggregationService {
     return (items: items, succeededServerIds: succeededServerIds);
   }
 
+  /// The library lists on their way, so two rows that load side by side share
+  /// one request. Under the hidden keys as well: a list asked for before a
+  /// choice cannot vouch for it.
+  final Map<(MediaServerClient, String), Future<List<MediaLibrary>>> _listingsUnderway = {};
+
+  /// The recommendation rows' own test, for the two lists below: they ask a
+  /// server for its newest titles as a whole, and not every backend says which
+  /// library those are in.
+  Future<ProfileLibraryFilter> _visibleTitles(Iterable<MediaServerClient> clients, Set<String>? hiddenLibraryKeys) {
+    final hidden = hiddenLibraryKeys ?? const <String>{};
+    final keys = (hidden.toList()..sort()).join('\n');
+    return ProfileLibraryListings(
+      list: (client) => _listingsUnderway[(client, keys)] ??= client.fetchLibraries().whenComplete(() {
+        unawaited(_listingsUnderway.remove((client, keys)));
+      }),
+    ).filter(clients, () async => hidden);
+  }
+
+  /// The most libraries of one server a Home row asks one by one.
+  static const int _maxLibrariesAsked = 12;
+
+  /// [client]'s newest titles of [kind]: [whole] for all its libraries at once,
+  /// or, where [visible] could not place those, one request per library the
+  /// profile sees. Both give the [limit] titles added last.
+  ///
+  /// [complete] is false when some libraries did not answer; none at all
+  /// throws, like [whole] does.
+  Future<({List<MediaItem> items, bool complete})> _newest(
+    MediaServerClient client, {
+    required MediaKind kind,
+    required int limit,
+    required Future<ProfileLibraryFilter> visible,
+    required Set<String>? hiddenLibraryKeys,
+    required Future<List<MediaItem>> Function() whole,
+  }) async {
+    final serverId = client.serverId.toString();
+    if (client is! LibraryScopedClient || hiddenKeysOf(serverId, hiddenLibraryKeys ?? const {}).isEmpty) {
+      return (items: await whole(), complete: true);
+    }
+    final libraries = (await visible).librariesToAsk(serverId, kind: kind);
+    if (libraries == null) return (items: await whole(), complete: true);
+    if (libraries.length > _maxLibrariesAsked) {
+      appLogger.w('Newest ${kind.id}: asking $_maxLibrariesAsked of ${libraries.length} libraries on $serverId');
+    }
+    final asked = libraries.take(_maxLibrariesAsked).toList();
+    final answers = await askPerLibrary(asked, (library) async {
+      try {
+        return await client.fetchNewestInLibrary(library.id, kind: kind, limit: limit);
+      } catch (e, st) {
+        appLogger.w('Newest ${kind.id} failed for ${library.globalKey}', error: e, stackTrace: st);
+        return null;
+      }
+    });
+    if (asked.isNotEmpty && answers.every((items) => items == null)) {
+      throw StateError('No library of $serverId answered');
+    }
+    final items = [for (final answer in answers) ...?answer]
+      ..sort((a, b) => (b.addedAt ?? 0).compareTo(a.addedAt ?? 0));
+    return (items: items.take(limit).toList(), complete: !answers.contains(null));
+  }
+
   /// Newest *released* movies across all servers, for the home hero.
   ///
   /// [fetchRecentlyAdded] only supplies the candidate pool; selection and
@@ -207,11 +269,19 @@ class DataAggregationService {
       return (items: const <MediaItem>[], succeededServerIds: const <String>{});
     }
 
+    final visible = _visibleTitles(clients.values, hiddenLibraryKeys);
     final futures = clients.entries.map((entry) async {
       try {
         // ponytail: 100 = candidate pool, not the output cap.
-        final items = await entry.value.fetchRecentlyAdded(limit: 100);
-        return (serverId: entry.key, items: items);
+        final newest = await _newest(
+          entry.value,
+          kind: MediaKind.movie,
+          limit: 100,
+          visible: visible,
+          hiddenLibraryKeys: hiddenLibraryKeys,
+          whole: () => entry.value.fetchRecentlyAdded(limit: 100),
+        );
+        return (serverId: newest.complete ? entry.key : null, items: newest.items);
       } catch (e, st) {
         appLogger.e('Failed latest-movies fetch from ${entry.key}', error: e, stackTrace: st);
         return (serverId: null, items: <MediaItem>[]);
@@ -225,8 +295,7 @@ class DataAggregationService {
 
     var candidates = results.expand((result) => result.items).toList();
 
-    // Filter out items from hidden libraries.
-    candidates = filterHiddenLibraryItems(candidates, hiddenLibraryKeys);
+    candidates = candidates.where((await visible).admits).toList();
 
     // Hard films-only: no series, no series fallback.
     candidates = candidates.where((item) => item.kind == MediaKind.movie).toList();
@@ -280,11 +349,19 @@ class DataAggregationService {
       return (items: const <MediaItem>[], succeededServerIds: const <String>{});
     }
 
+    final visible = _visibleTitles(clients.values, hiddenLibraryKeys);
     final results = await Future.wait(
       clients.entries.map((entry) async {
         try {
-          final items = await entry.value.fetchRecentlyAddedShows(limit: 50);
-          return (serverId: entry.key, items: items);
+          final newest = await _newest(
+            entry.value,
+            kind: MediaKind.show,
+            limit: 50,
+            visible: visible,
+            hiddenLibraryKeys: hiddenLibraryKeys,
+            whole: () => entry.value.fetchRecentlyAddedShows(limit: 50),
+          );
+          return (serverId: newest.complete ? entry.key : null, items: newest.items);
         } catch (e, st) {
           appLogger.e('Failed latest-shows fetch from ${entry.key}', error: e, stackTrace: st);
           return (serverId: null, items: <MediaItem>[]);
@@ -298,7 +375,7 @@ class DataAggregationService {
 
     var candidates = results.expand((result) => result.items).toList();
 
-    candidates = filterHiddenLibraryItems(candidates, hiddenLibraryKeys);
+    candidates = candidates.where((await visible).admits).toList();
 
     // Defensive: a backend that ignores the series-level filter must not leak
     // episodes into a shows row.

@@ -18,6 +18,7 @@ import 'package:pleya/services/recommendations/taste_profile.dart';
 import 'package:pleya/connection/connection.dart';
 import 'package:pleya/services/multi_server_manager.dart';
 import 'package:pleya/services/pleya_server_client.dart';
+import 'assistant_find_fakes.dart';
 
 http.Response _json(Object? body, {int status = 200}) =>
     http.Response(body == null ? '' : jsonEncode(body), status, headers: const {'content-type': 'application/json'});
@@ -297,6 +298,7 @@ void main() {
           everSeen: () async => const {},
           taste: () async => AffinityVector.empty,
           picks: (_) async => const [],
+          libraryFilter: nothingHidden,
         ),
       ),
       confirm: (_) async => null,
@@ -349,6 +351,7 @@ void main() {
             everSeen: () async => const {},
             taste: () async => AffinityVector.empty,
             picks: (_) async => const [],
+            libraryFilter: nothingHidden,
           ),
         ),
       );
@@ -486,6 +489,7 @@ void main() {
             everSeen: () async => const {},
             taste: () async => AffinityVector.empty,
             picks: (_) async => const [],
+            libraryFilter: nothingHidden,
           ),
         ),
         confirm: (_) async => null,
@@ -519,6 +523,7 @@ void main() {
           everSeen: () async => const {},
           taste: () async => AffinityVector.empty,
           picks: (_) async => const [],
+          libraryFilter: nothingHidden,
         ),
       ),
       confirm: (_) async => null,

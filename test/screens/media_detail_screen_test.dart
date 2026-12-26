@@ -13,6 +13,11 @@ import 'package:pleya/database/app_database.dart';
 import 'package:pleya/focus/dpad_navigator.dart';
 import 'package:pleya/focus/input_mode_tracker.dart';
 import 'package:pleya/i18n/strings.g.dart';
+import 'package:pleya/media/media_library.dart';
+import 'package:pleya/providers/hidden_libraries_provider.dart';
+import 'package:pleya/services/recommendations/personalized_rows_builder.dart';
+import 'package:pleya/services/recommendations/recommendation_service.dart';
+import 'package:pleya/widgets/hub_section.dart';
 import 'package:pleya/media/library_query.dart';
 import 'package:pleya/media/media_backend.dart';
 import 'package:pleya/media/media_file_info.dart';
@@ -763,6 +768,7 @@ void main() {
       UnifiedMediaRouteContext? unifiedRouteContext,
       UnifiedSourceChangeCallback? onChangeSource,
       List<MediaServerClient> otherClients = const [],
+      Set<String>? hiddenLibraryKeys,
     }) async {
       TvDetectionService.debugSetAppleTVOverride(false);
       await SettingsService.getInstance();
@@ -797,6 +803,10 @@ void main() {
               repository: WatchlistRepository(sources: [_CountingWatchlistSource()]),
             )
           : null;
+      final hiddenLibraries = HiddenLibrariesProvider();
+      for (final key in hiddenLibraryKeys ?? const <String>{}) {
+        await hiddenLibraries.hideLibrary(key);
+      }
       final watchlistStore = WatchlistStore();
       if (watchlistProvider != null) await tester.runAsync(watchlistProvider.load);
 
@@ -805,6 +815,7 @@ void main() {
         offlineWatchSync.dispose();
         watchlistProvider?.dispose();
         watchlistStore.dispose();
+        hiddenLibraries.dispose();
         downloadProvider.dispose();
         downloadManager.dispose();
         multiServerProvider.dispose();
@@ -815,6 +826,23 @@ void main() {
         TranslationProvider(
           child: MultiProvider(
             providers: [
+              if (hiddenLibraryKeys != null) ...[
+                ChangeNotifierProvider<HiddenLibrariesProvider>.value(value: hiddenLibraries),
+                Provider<RecommendationService>(
+                  create: (_) => RecommendationService(
+                    profileId: 'p1',
+                    database: db,
+                    hiddenLibraryKeys: hiddenLibraries.loadedHiddenLibraryKeys,
+                    titles: PersonalizedRowTitles(
+                      topPicks: '',
+                      becauseYouLike: (g) => g,
+                      hiddenGems: '',
+                      moreWithActor: (n) => n,
+                      moreFromDirector: (n) => n,
+                    ),
+                  ),
+                ),
+              ],
               ChangeNotifierProvider<MultiServerProvider>.value(value: multiServerProvider),
               ChangeNotifierProvider<DownloadProvider>.value(value: downloadProvider),
               ChangeNotifierProvider<WatchStateStore>.value(value: watchStateOverlay),
@@ -1749,6 +1777,84 @@ void main() {
           expect(player.screens.single.startPosition, const Duration(milliseconds: 600000));
         });
 
+        for (final fromStart in [false, true]) {
+          testWidgets('a chosen server that stays silent is asked about five seconds after the press on '
+              '${fromStart ? 'From the beginning' : 'Play'}', (tester) async {
+            LocaleSettings.setLocaleSync(AppLocale.en);
+            MediaItem show(String server) => MediaItem(
+              id: 'show_$server',
+              backend: MediaBackend.jellyfin,
+              kind: MediaKind.show,
+              title: 'Severance',
+              serverId: server,
+              serverName: server,
+            );
+            final atPosition = MediaItem(
+              id: 'ep_server_1',
+              backend: MediaBackend.jellyfin,
+              kind: MediaKind.episode,
+              title: 'Hello, Ms. Cobel',
+              grandparentId: 'show_server_1',
+              parentIndex: 1,
+              index: 2,
+              durationMs: 3000000,
+              viewOffsetMs: 600000,
+              lastViewedAt: 2000,
+              serverId: 'server_1',
+            );
+            final silence = Completer<List<MediaItem>>();
+            final player = _PlayerRouteSpy();
+            await pumpPhoneDetail(
+              tester,
+              _FakeMediaServerClient(
+                show: show('server_1'),
+                childrenByParent: const {},
+                onDeck: atPosition,
+                episodes: [atPosition],
+              ),
+              show('server_1'),
+              viewSize: phoneViewSize,
+              devicePixelRatio: phoneDevicePixelRatio,
+              navigatorObservers: [player],
+              otherClients: [
+                _FakeMediaServerClient(
+                  id: 'server_2',
+                  name: 'server_2',
+                  show: show('server_2'),
+                  childrenByParent: const {},
+                  playableFuture: silence.future,
+                ),
+              ],
+              unifiedRouteContext: routeTo([show('server_1'), show('server_2')], 'server_2'),
+              onChangeSource: (_, _, {pageFailed = false}) async => null,
+            );
+            for (var i = 0; i < 5; i++) {
+              await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+              await tester.pump(const Duration(milliseconds: 20));
+            }
+
+            final button = find.byKey(Key(fromStart ? 'media-detail.play-from-start' : 'media-detail.play'));
+            await tester.ensureVisible(button);
+            await tester.pump(const Duration(milliseconds: 400));
+            await tester.tap(button);
+            await tester.pump(const Duration(milliseconds: 4900));
+            expect(find.text(t.notices.serverSilentTitle), findsNothing);
+            await tester.pump(const Duration(milliseconds: 200));
+            await tester.pump(const Duration(milliseconds: 400));
+            expect(find.text(t.notices.serverSilentTitle), findsOneWidget);
+            expect(player.screens, isEmpty);
+
+            await tester.tap(find.widgetWithText(FilledButton, t.notices.serverSilentPlayNow));
+            await tester.pump();
+            await tester.pump(const Duration(seconds: 1));
+            expect(player.screens.single.metadata.globalKey, 'server_1:ep_server_1');
+            expect(player.screens.single.metadata.viewOffsetMs, fromStart ? 0 : 600000);
+            silence.complete(const []);
+            await tester.pump(const Duration(seconds: 20));
+            expect(player.screens, hasLength(1));
+          });
+        }
+
         testWidgets('a series page reached with one source continues where another server is (zvu4o)', (tester) async {
           const numbers = ExternalIds(tvdb: 4242);
           MediaItem show(String server) => MediaItem(
@@ -2597,6 +2703,87 @@ void main() {
           expect(find.byType(RatingBottomSheet), findsOneWidget);
         });
       }
+
+      for (final (layout, size, ratio) in [
+        ('phone', phoneViewSize, phoneDevicePixelRatio),
+        ('wide', const Size(1100, 2400), 1.0),
+      ]) {
+        testWidgets('related rows and their full list leave out a library the profile hides ($layout)', (tester) async {
+          MediaItem film(String id, String? library, {String? title}) => MediaItem(
+            id: id,
+            backend: MediaBackend.jellyfin,
+            kind: MediaKind.movie,
+            title: title ?? id,
+            serverId: 'server_1',
+            serverName: 'Server',
+            libraryId: library,
+          );
+          final movie = film('movie_related', 'main', title: 'Dune: Part Two');
+          MediaHub hub(String id, List<MediaItem> items, {bool more = false}) => MediaHub(
+            id: id,
+            title: id,
+            type: 'movie',
+            items: items,
+            size: items.length,
+            more: more,
+            serverId: 'server_1',
+          );
+          final client = _FakeMediaServerClient(
+            show: movie,
+            childrenByParent: const {},
+            libraries: [
+              for (final id in ['main', 'kids'])
+                MediaLibrary(
+                  id: id,
+                  backend: MediaBackend.jellyfin,
+                  title: id,
+                  kind: MediaKind.movie,
+                  serverId: 'server_1',
+                ),
+            ],
+            relatedHubs: [
+              hub('mixed row', [film('ok', 'main'), film('hidden', 'kids'), film('placeless', null)], more: true),
+              hub('hidden row', [film('hidden-2', 'kids')]),
+            ],
+            moreHubItems: [film('ok', 'main'), film('ok-more', 'main'), film('hidden-more', 'kids')],
+          );
+          await pumpPhoneDetail(
+            tester,
+            client,
+            movie,
+            viewSize: size,
+            devicePixelRatio: ratio,
+            hiddenLibraryKeys: {'server_1:kids'},
+          );
+          await tester.pump(const Duration(milliseconds: 100));
+
+          final sections = tester.widgetList<HubSection>(find.byType(HubSection, skipOffstage: false)).toList();
+          expect([for (final s in sections) s.hub.id], ['mixed row']);
+          expect([for (final i in sections.single.hub.items) i.id], ['ok']);
+          expect([for (final i in await sections.single.loadMoreItems!()) i.id], ['ok', 'ok-more']);
+        });
+      }
+
+      testWidgets('related rows are untouched while this server hides nothing', (tester) async {
+        final movie = buildMovie();
+        final hub = MediaHub(
+          id: 'row',
+          title: 'row',
+          type: 'movie',
+          items: [movie.copyWith(id: 'x')],
+          size: 1,
+        );
+        await pumpPhoneDetail(
+          tester,
+          _FakeMediaServerClient(show: movie, childrenByParent: const {}, relatedHubs: [hub]),
+          movie,
+          hiddenLibraryKeys: {'elsewhere:kids'},
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+        final section = tester.widget<HubSection>(find.byType(HubSection, skipOffstage: false));
+        expect(section.hub.items.single.id, 'x');
+        expect(section.loadMoreItems, isNull, reason: 'the page loads the full list in pages itself');
+      });
 
       testWidgets('the related rows stand under the cast, above reviews and extras (I2)', (tester) async {
         final movie =
@@ -4632,10 +4819,20 @@ class _FakeMediaServerClient implements MediaServerClient {
     this.externalIds = const {},
     this.identityMatches = const [],
     this.relatedHubs = const [],
+    this.libraries = const [],
+    this.moreHubItems = const [],
     this.capabilities = ServerCapabilities.jellyfin,
   });
 
   final List<MediaHub> relatedHubs;
+  final List<MediaLibrary> libraries;
+  final List<MediaItem> moreHubItems;
+
+  @override
+  Future<List<MediaLibrary>> fetchLibraries() async => libraries;
+
+  @override
+  Future<List<MediaItem>> fetchMoreHubItems(String hubId, {int? limit}) async => moreHubItems;
 
   @override
   final ServerCapabilities capabilities;

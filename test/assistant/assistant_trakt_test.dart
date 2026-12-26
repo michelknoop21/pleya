@@ -450,6 +450,7 @@ void main() {
           picks: (_) async => [
             MediaHub(id: 'h', title: 'Voor jou', type: 'movie', items: [dune, other]),
           ],
+          libraryFilter: nothingHidden,
         ),
       );
 

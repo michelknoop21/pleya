@@ -742,6 +742,12 @@
     "failedToRate": "Bewertung konnte nicht aktualisiert werden"
   },
   "notices": {
+    "serverSilentTitle": "Der Server antwortet noch nicht",
+    "serverSilentWaitingTitle": "Warten auf den Server",
+    "serverSilentFromStartBody": "Der gewählte Server meldet sich noch nicht. Mit „Jetzt abspielen“ nutzt Pleya eventuell einen anderen Server.",
+    "serverSilentBody": "Pleya weiß noch nicht, wo du aufgehört hast. Mit „Jetzt abspielen“ kann ein neuerer Stand von einem anderen Gerät verloren gehen.",
+    "serverSilentKeepWaiting": "Weiter warten",
+    "serverSilentPlayNow": "Jetzt abspielen",
     "playbackFileUnavailableTitle": "Datei nicht verfügbar",
     "playbackFileUnavailableBody": "Der Server kann nicht auf die Videodatei zugreifen. Prüfe, ob das Laufwerk oder der Ordner, auf dem sie liegt, noch verbunden ist."
   },
