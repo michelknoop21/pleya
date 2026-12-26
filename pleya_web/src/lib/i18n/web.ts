@@ -14,6 +14,7 @@ import { webTranscode } from './webTranscode';
 import { webTokens } from './webTokens';
 import { webOperations } from './webOperations';
 import { webLists } from './webLists';
+import { webOffline } from './webOffline';
 import { webSessions } from './webSessions';
 
 export const web = {
@@ -532,6 +533,7 @@ export const web = {
   ...webLists,
   ...webBackups,
   ...webSessions,
+  ...webOffline,
   ...webMatch
 } as const;
 

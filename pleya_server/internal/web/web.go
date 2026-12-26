@@ -31,6 +31,17 @@ const IndexFile = "index.html"
 // de naam neerzet. Alleen daar mag een client een antwoord een jaar geloven.
 const immutablePrefix = "_app/immutable/"
 
+// De twee bestanden van de installeerbare web-app (DEC-XXX). De browser
+// vraagt ze buiten de pagina om op, dus de levensduur die hier staat bepaalt
+// hoe snel een bijgewerkte server een oude worker of een oud manifest vervangt.
+// De worker staat in de wortel, en dat is ook zijn bereik: een
+// Service-Worker-Allowed-header is alleen nodig voor een bereik boven de map
+// van het bestand, en dat is hier niet zo.
+const (
+	serviceWorkerFile = "service-worker.js"
+	manifestFile      = "manifest.webmanifest"
+)
+
 // Options bepaalt hoe de handler zich gedraagt. De nulwaarde is bruikbaar.
 type Options struct {
 	// FS is de bestandsboom die geserveerd wordt. Blijft hij leeg, dan is dat
@@ -156,6 +167,15 @@ func (h *handler) serveIndex(w http.ResponseWriter, r *http.Request) {
 // setCacheHeaders geeft elk bestand de levensduur die bij zijn naam hoort.
 func setCacheHeaders(w http.ResponseWriter, name string) {
 	switch {
+	case name == serviceWorkerFile:
+		// Een worker die de browser een dag gelooft houdt na een upgrade de
+		// oude schil in de lucht, om dezelfde reden als index.html.
+		w.Header().Set("Cache-Control", "no-cache")
+	case name == manifestFile:
+		w.Header().Set("Cache-Control", "no-cache")
+		// Go kent de extensie niet en zou op de inhoud gaan raden; met nosniff
+		// erbij leest een browser het manifest dan niet.
+		w.Header().Set("Content-Type", "application/manifest+json")
 	case strings.HasPrefix(name, immutablePrefix):
 		// De naam draagt een hash over de inhoud, dus deze bytes veranderen
 		// nooit meer. Revalideren zou elke keer een 304 opleveren en niets
