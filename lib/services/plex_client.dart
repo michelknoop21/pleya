@@ -1157,6 +1157,11 @@ class PlexClient
       parseCache: (cachedData) => _parseMetadataWithImagesFromCachedResponse(cachedData),
       parseResponse: (response) {
         final container = _getMediaContainer(response);
+        // For a fresh read a page that is not from Plex, a proxy's sign-in say,
+        // is no answer: null would read as "no position".
+        if (!allowCacheFallback && container == null && response.statusCode != 404) {
+          throw StateError('No answer about $ratingKey');
+        }
         final metadataJson = _getFirstMetadataJson(response);
         return metadataJson != null
             ? _tagMetadataWithLibrary(
