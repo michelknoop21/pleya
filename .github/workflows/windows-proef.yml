@@ -1,28 +1,48 @@
-name: Windows package proof (temporary)
+name: Windows x64 job proof (temporary)
 on:
   push:
     branches: [claude/windows-proef-2612]
 permissions:
   contents: read
 jobs:
+  setup:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {naam: oud-2.23.0, act: a}
+          - {naam: nieuw-2.24.0, act: b}
+    name: flutter-${{ matrix.naam }}
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - {uses: actions/checkout@v7, timeout-minutes: 5}
+      - {run: "command -v unzip || echo geen unzip; git --version", shell: bash}
+      - if: matrix.act == 'a'
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with: {channel: "stable", flutter-version-file: .fvmrc, cache: false, pub-cache: false}
+      - if: matrix.act == 'b'
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with: {channel: "stable", flutter-version-file: .fvmrc, cache: false, pub-cache: false}
+      - run: flutter --version
   bouw:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {os: windows-latest, ref: "${{ github.sha }}", naam: branch-x64}
-          - {os: windows-11-arm, ref: "${{ github.sha }}", naam: branch-arm64}
-          - {os: windows-11-arm, ref: main, naam: main-arm64}
-    name: ${{ matrix.naam }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+          - {naam: branch-1, ref: "${{ github.sha }}"}
+          - {naam: branch-2, ref: "${{ github.sha }}"}
+          - {naam: branch-3, ref: "${{ github.sha }}"}
+          - {naam: main-1, ref: main}
+    name: bouw-x64-${{ matrix.naam }}
+    runs-on: windows-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
         with: {ref: "${{ matrix.ref }}"}
-      - if: matrix.os == 'windows-11-arm'
-        run: choco install 7zip -y
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
-        with: {channel: master, flutter-version-file: .fvmrc, cache: true, pub-cache: false}
-      - run: |
-          flutter pub get --no-example
-          flutter build windows --release
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with: {channel: "stable", flutter-version-file: .fvmrc, cache: false, pub-cache: false}
+      - run: flutter pub get --enforce-lockfile --no-example
+      - run: flutter build windows --release --dart-define=ENABLE_UPDATE_CHECK=true --dart-define=SENTRY_DIST=github-windows-x64 --split-debug-info=debug-info/windows-x64
+      - shell: pwsh
+        run: Get-ChildItem build\windows\x64\runner\Release -Include plezy.exe,libmpv-2.dll,vulkan-1.dll -Recurse | Select-Object Name,Length | Format-Table

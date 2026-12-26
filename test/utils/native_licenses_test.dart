@@ -56,6 +56,7 @@ const _checksums = {
   'tocropviewcontroller': 'fa13e446b712520f35bf36b66e055fa72874cde0e2061589a561e162a36fbe31',
   'uavs3d': '5a8dcb7da222df8a81b6e334000f859248196335e2d28e1db9f3c552827d7cdf',
   'uchardet': '107a29ccdd2d778aa2df5462f85dddfa099059abd22e064e07ec2cc9bafc37cd',
+  'vulkan-loader': 'ff05ecc33085c70ace88bd1be3850c476f4cdf9bb6774f119793a177a6bceaa9',
   'winsparkle': '77e5d5588e30ba57883047f1f2eaed8025cddb4797339d3ea0519c51666e84af',
 };
 
@@ -100,6 +101,7 @@ const _ownLine = {
   'simdutf': 'simdutf',
   'SDL': 'Sam Lantinga',
   'Sparkle': 'Andy Matuschak',
+  'Vulkan Loader': 'LunarG',
   'WinSparkle': 'Vaclav Slavik',
   'DKImagePickerController': 'Bannings',
   'DKPhotoGallery': 'Bannings',
