@@ -5,7 +5,7 @@
 #
 #   scripts/media_server_proof.sh jellyfin jellyfin/jellyfin:10.10.7
 #
-# Alleen Linux: de container deelt het netwerk van de machine (poort 8096).
+# Alleen Linux. De server luistert alleen op deze machine (127.0.0.1:8096).
 # Gebruikt door .github/workflows/media-server-proof.yml, die de versies kiest.
 set -euo pipefail
 
@@ -57,7 +57,7 @@ done
 mkdir -p "$WORK/config" "$WORK/cache"
 chmod -R a+rwX "$WORK"
 
-docker run -d --name "$NAME" --network host \
+docker run -d --name "$NAME" -p 127.0.0.1:8096:8096 \
   -v "$WORK/config:/config" -v "$WORK/cache:/cache" -v "$WORK/media:/media:ro" "$IMAGE" > /dev/null
 python3 "$ROOT/scripts/media_server_proof_setup.py" "$BACKEND" "$URL"
 

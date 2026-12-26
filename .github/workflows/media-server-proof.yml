@@ -60,8 +60,10 @@ jobs:
   # issue wel. Groen sluit het weer.
   melden:
     needs: proef
-    if: always() && github.ref == 'refs/heads/main'
+    # Ook bij rood, maar niet als iemand de hele run afbreekt.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       actions: read
       issues: write
@@ -74,8 +76,10 @@ jobs:
     steps:
       - name: Doorlopend issue
         run: |
-          num="$(gh issue list --state open --search "in:title \"$ISSUE_TITLE\"" --json number,title \
-            -q ".[] | select(.title == \"$ISSUE_TITLE\") | .number" | head -1)"
+          # Alleen het eigen issue: iedereen kan er een met deze titel openen. Geen
+          # pipe, zodat een fout van gh de stap stopt en niet als "geen issue" telt.
+          num="$(gh issue list --state open --author "app/github-actions" --search "in:title \"$ISSUE_TITLE\"" \
+            --json number,title -q "[.[] | select(.title == \"$ISSUE_TITLE\")][0].number // empty")"
           if [ "$RESULT" = success ]; then
             [ -z "$num" ] || gh issue close "$num" --comment "Weer groen op $(date +%F). Run: $RUN_URL"
             exit 0

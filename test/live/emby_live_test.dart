@@ -174,8 +174,11 @@ void main() {
     await step('searchPeople', () => client.searchPeople('a'));
     final recent = await step('fetchRecentlyAdded', client.fetchRecentlyAdded);
     final recentShows = await step('fetchRecentlyAddedShows', client.fetchRecentlyAddedShows);
-    await step('fetchGlobalHubs', client.fetchGlobalHubs);
-    await step('fetchLibraryHubs', () => client.fetchLibraryHubs(movies.id, libraryName: movies.title));
+    final homeRows = await step('fetchGlobalHubs', client.fetchGlobalHubs);
+    final filmRows = await step(
+      'fetchLibraryHubs',
+      () => client.fetchLibraryHubs(movies.id, libraryName: movies.title, libraryKind: MediaKind.movie),
+    );
     await step('fetchSortOptions', () => client.fetchSortOptions(movies.id));
 
     final showPage = await step(
@@ -203,6 +206,17 @@ void main() {
       checkTitles('newest series per library', newSeries, series);
       final found = await step('searchItems series', () => client.searchItems('Proefserie'));
       checkTitles('series search', found?.where((i) => i.kind == MediaKind.show), series);
+      // The home rows, one title each: Jellyfin lists a series twice in Recent.
+      for (final row in ['recent', 'toprated', 'somethingdifferent']) {
+        final items = homeRows?.firstWhereOrNull((h) => h.id == 'home.$row')?.items;
+        final named = items?.where((i) => i.kind == MediaKind.movie || i.kind == MediaKind.show);
+        checkTitles('home row $row', named?.groupListsBy((i) => i.title).values.map((l) => l.first), [
+          ...films,
+          ...series,
+        ]);
+      }
+      final filmRow = filmRows?.firstWhereOrNull((h) => h.id == 'library.${movies.id}.recent')?.items;
+      checkTitles('library row recent', filmRow, films);
     }
     final show = showPage?.items.firstOrNull;
     if (show != null) {
@@ -224,7 +238,18 @@ void main() {
       await step('fetchPlayableDescendants', () => client.fetchPlayableDescendants(show.id));
     }
 
-    // Playback: direct play, then a transcode.
+    // Playback: direct play, then a transcode. The player has only the key in
+    // the address, so these requests go without the client's sign-in headers.
+    final player = http.Client();
+    addTearDown(player.close);
+    // A server may hand out video and subtitles without any key. A wrong key then
+    // shows only on a route that does ask for it.
+    Future<void> checkKey(String name, String address) async {
+      final route = Uri.parse('${connection.baseUrl}/Users/${connection.userId}');
+      final res = await player.get(route.replace(queryParameters: Uri.parse(address).queryParameters));
+      check('$name address signs in (${res.statusCode})', res.statusCode == 200);
+    }
+
     final direct = await step(
       'getPlaybackInitialization direct',
       () => client.getPlaybackInitialization(
@@ -242,8 +267,7 @@ void main() {
         0,
         mediaSourceId: direct?.mediaInfo?.mediaSourceId,
       );
-      // Without the client's headers, the way the player asks for it.
-      final res = await http.get(Uri.parse(tile));
+      final res = await player.get(Uri.parse(tile));
       check('scrub preview serves (${res.statusCode})', res.statusCode == 200);
     }
     check('external subtitle listed', direct?.externalSubtitles.isNotEmpty ?? false);
@@ -254,12 +278,16 @@ void main() {
       check('subtitle tracks ${subs.map((t) => t.languageCode).toList()}', subs.length == 2);
     }
     if (direct?.videoUrl != null) {
-      final res = await net.send(http.Request('GET', Uri.parse(direct!.videoUrl!))..headers['Range'] = 'bytes=0-1023');
+      await checkKey('stream', direct!.videoUrl!);
+      final res = await player.send(
+        http.Request('GET', Uri.parse(direct.videoUrl!))..headers['Range'] = 'bytes=0-1023',
+      );
       check('stream url serves bytes (${res.statusCode})', res.statusCode == 200 || res.statusCode == 206);
       await res.stream.drain<void>();
     }
     for (final sub in direct?.externalSubtitles ?? const []) {
-      final res = await net.get(Uri.parse(sub.uri));
+      await checkKey('subtitle', sub.uri);
+      final res = await player.get(Uri.parse(sub.uri));
       check('subtitle url serves (${res.statusCode})', res.statusCode == 200 && res.body.contains('Emby'));
     }
     final transcode = await step(
@@ -274,7 +302,8 @@ void main() {
     );
     check('transcode url', transcode?.videoUrl != null && transcode!.isTranscoding);
     if (transcode?.videoUrl != null) {
-      final res = await net.get(Uri.parse(transcode!.videoUrl!));
+      await checkKey('transcode', transcode!.videoUrl!);
+      final res = await player.get(Uri.parse(transcode.videoUrl!));
       check('transcode playlist serves (${res.statusCode})', res.statusCode == 200 && res.body.contains('#EXTM3U'));
     }
 

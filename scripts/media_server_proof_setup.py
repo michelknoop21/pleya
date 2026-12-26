@@ -66,7 +66,9 @@ session = call("POST", "/Users/AuthenticateByName", {"Username": USER, "Pw": USE
 token = session["AccessToken"]
 user_id = session["User"]["Id"]
 
-for name, kind, folder in (("A Series", "tvshows", "series"), ("Films", "movies", "films")):
+# De tv-bibliotheek moet vooraan staan: alleen dan geeft Jellyfin 10.11 met GroupItems een serie terug (PR #850).
+# Jellyfin sorteert zonder lidwoord, dus "A Series" zou achter "Films" komen.
+for name, kind, folder in (("Docu", "tvshows", "series"), ("Films", "movies", "films")):
     options = {
         "PathInfos": [{"Path": f"/media/{folder}"}],
         "TypeOptions": [
