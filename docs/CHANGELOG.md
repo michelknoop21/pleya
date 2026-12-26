@@ -18,7 +18,8 @@ Roadmap A-02, vervolg op PR #874.
 - **Toestel zonder netwerk:** het wachten duurt zolang het netwerk weg is en telt niet als mislukte poging. Daarna gaat de
   wachtrij vanzelf verder.
 - **Tekst:** een wachtende download van een server die dit profiel niet meer heeft, toont "Niet beschikbaar voor huidig
-  profiel" in plaats van "Wachten op netwerk". De tekst bestond al.
+  profiel" in plaats van "Wachten op netwerk". De tekst bestond al, en staat er niet zolang Pleya de servers van het
+  profiel nog verbindt.
 - De nagebootste server van Pleya Verify en enkele tests gebruiken dezelfde foutcodes als de echte server.
 - Unified impact: alle servers. Geen protocol-, server- of databasewijziging, geen nieuwe teksten. Geen toestelbewijs.
 
