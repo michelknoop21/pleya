@@ -18,6 +18,8 @@ import 'package:pleya/services/pleya_share/pleya_share_host_service.dart';
 import 'package:pleya_aware/pleya_aware.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../test_helpers/local_network_only.dart';
+
 /// In-process Wi-Fi Aware transport test: fake linked AwareStream pairs stand
 /// in for the radio; everything else (host HTTP server, byte-pipe bridges,
 /// channel auth) is the real code.
@@ -70,7 +72,7 @@ void main() {
   setUp(() async {
     PleyaShareChannel.discoveryDisabledForTest = true;
     savedOverrides = HttpOverrides.current;
-    HttpOverrides.global = null;
+    HttpOverrides.global = LocalNetworkOnly();
     SharedPreferences.setMockInitialValues({});
     db = AppDatabase.forTesting(NativeDatabase.memory());
     PlexApiCache.initialize(db);
@@ -132,7 +134,7 @@ void main() {
     // Unroutable LAN candidate forces the aware path (relay not configured
     // in this suite; pairAny gets relayHostId purely as aware service id).
     final connection = await PleyaShareChannel.pairAny(
-      ips: ['10.255.255.1'],
+      ips: ['192.0.2.1'],
       port: host.port,
       code: host.pairCode!,
       deviceName: 'aware-guest',
@@ -140,7 +142,7 @@ void main() {
     );
     expect(host.pairedGuests, hasLength(1));
 
-    final channel = PleyaShareChannel(connection.copyWith(lastKnownIps: ['10.255.255.1']));
+    final channel = PleyaShareChannel(connection.copyWith(lastKnownIps: ['192.0.2.1']));
     addTearDown(channel.close);
     expect(await channel.ensureConnected(), isTrue, reason: 'aware transport must win with LAN dead');
 
@@ -171,7 +173,7 @@ void main() {
         hostName: 'h',
         pairId: 'nope',
         pairSecret: 'AAAA',
-        lastKnownIps: const ['10.255.255.1'],
+        lastKnownIps: const ['192.0.2.1'],
         port: 1,
         relayHostId: 'aware-host',
         createdAt: DateTime(2026),

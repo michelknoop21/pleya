@@ -8,6 +8,8 @@ import 'package:pleya/automation/automation_frame_stats.dart';
 import 'package:pleya/automation/automation_server.dart';
 import 'package:pleya/automation/pleya_verify.dart';
 
+import '../test_helpers/local_network_only.dart';
+
 void main() {
   setUp(AutomationFrameStats.debugReset);
 
@@ -92,7 +94,7 @@ void main() {
       // The test binding answers every HttpClient request itself; this test
       // talks to the real server on loopback.
       final overrides = HttpOverrides.current;
-      HttpOverrides.global = null;
+      HttpOverrides.global = LocalNetworkOnly();
       addTearDown(() => HttpOverrides.global = overrides);
       AutomationFrameStats.instance.start();
       // The request below is real time, in which the engine delivers its report
