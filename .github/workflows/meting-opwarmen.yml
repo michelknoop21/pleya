@@ -1,0 +1,93 @@
+name: Meting opwarmen (tijdelijk)
+on:
+  push:
+    branches: [claude/meting-simulator-start]
+permissions:
+  contents: read
+concurrency:
+  group: meting-opwarmen
+  cancel-in-progress: false
+jobs:
+  meet:
+    name: Opwarmen ${{ matrix.v }}
+    runs-on: macos-26
+    timeout-minutes: 70
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        v: [snel-1, bouw-1, snel-2, bouw-2]
+    env:
+      FLUTTER_XCODE_CODE_SIGN_IDENTITY: "-"
+      FLUTTER_XCODE_CODE_SIGN_STYLE: Manual
+      FLUTTER_XCODE_DEVELOPMENT_TEAM: ""
+      FLUTTER_XCODE_PROVISIONING_PROFILE_SPECIFIER: ""
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: "stable"
+          flutter-version-file: .fvmrc
+          cache: true
+          pub-cache: false
+
+      - name: Cache Pub dependencies
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.pub-cache
+          key: ${{ runner.os }}-${{ runner.arch }}-pub-v2-${{ hashFiles('pubspec.yaml', 'pubspec.lock') }}
+
+      - name: Cache CocoaPods
+        uses: actions/cache@v6
+        with:
+          path: |
+            ios/Pods
+            ~/Library/Caches/CocoaPods
+            ~/.cocoapods
+          key: ${{ runner.os }}-pods-${{ hashFiles('**/Podfile.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pods-
+
+      - name: Install app dependencies
+        run: flutter pub get --enforce-lockfile
+
+      - name: runner dependencies
+        working-directory: pleya_verify/runner
+        run: dart pub get
+
+      - name: Om en om met en zonder opwarmen
+        working-directory: pleya_verify/runner
+        env:
+          V: ${{ matrix.v }}
+        run: |
+          M="$RUNNER_TEMP/meting"; mkdir -p "$M"
+          python3 ../../scripts/stall_catcher.py "$M/stil" > "$M/catcher.out" 2>&1 &
+          C=$!
+          end=$(( $(date +%s) + 3000 )); i=0
+          while [ "$(date +%s)" -lt "$end" ]; do
+            # A B B A, zodat een trend in de tijd geen van beide bevoordeelt.
+            case $((i % 4)) in 0|3) n=0;; *) n=1;; esac
+            r=0; case "$V" in snel*) [ "$i" -gt 0 ] && r=1;; esac
+            rc=0
+            PLEYA_METING_NO_WARMUP=$n PLEYA_VERIFY_REUSE_BUILD=$r dart run bin/verify.dart run ../scenarios/meting.warmup.yaml --json > "$M/uit.txt" 2>&1 || rc=1
+            for d in ../../.build/pleya-verify/meting-warmup-*; do
+              [ -d "$d" ] || continue
+              mkdir -p "$M/$i-zonder$n"
+              cp "$d/app.log" "$d/driver.log" "$d/manifest.json" "$M/$i-zonder$n/" || true
+              rm -rf "$d"
+            done
+            echo "$i zonder=$n rc=$rc $(uptime)"; i=$((i+1))
+          done
+          kill $C || true
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: opwarmen-${{ matrix.v }}
+          path: ${{ runner.temp }}/meting
+          retention-days: 7

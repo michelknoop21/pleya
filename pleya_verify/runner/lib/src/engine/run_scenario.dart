@@ -106,6 +106,7 @@ Future<ScenarioRunResult> runScenario({
   Future<void> warmUp(ScenarioStep step, Map<String, Object?> record) async {
     final client = driver.client;
     if (client == null || !simulatorTargets.contains(driver.target)) return;
+    if (Platform.environment['PLEYA_METING_NO_WARMUP'] == '1') return;
     if (warmupLeft <= Duration.zero) {
       stallProbe.log.add('render warm-up (${step.verb}, line ${step.line}): skipped, no time left for it');
       return;
