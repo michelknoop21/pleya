@@ -279,6 +279,20 @@ void main() {
     expect(stopwatch.elapsedMilliseconds, greaterThanOrEqualTo(35));
   });
 
+  test('/__verify/latency with a path_prefix leaves other requests alone and waits for its own', () async {
+    await verify('POST', '/__verify/latency', body: {'ms': 400, 'count': 1, 'path_prefix': '/items/'});
+
+    Future<int> elapsed(String path) async {
+      final stopwatch = Stopwatch()..start();
+      await pleyaApi('GET', path);
+      return stopwatch.elapsedMilliseconds;
+    }
+
+    expect(await elapsed('/info'), lessThan(350));
+    expect(await elapsed('/items/one'), greaterThanOrEqualTo(395));
+    expect(await elapsed('/items/one'), lessThan(350));
+  });
+
   group('GET /pleya/v1/stream/{version_id} through the real HTTP server', () {
     test('a Range request returns 206 with the correct Content-Range over real dart:io headers', () async {
       await verify('POST', '/__verify/seed', body: {'fixture': 'catalog.shows.v1'});

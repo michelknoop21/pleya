@@ -24,7 +24,7 @@ steps:
   - settle: 1500
   - assert: {id: media-detail.play, focused: true}
   # Menu cancels the start and gives the page back.
-  - fixture_mutate: {op: latency, ms: 9000, count: 1}
+  - fixture_mutate: {op: latency, ms: 9000, count: 1, path_prefix: /items/}
   - press: select
   - wait_until: {id: playback.start.keep_waiting, timeout: 7000}
   - settle: 500
@@ -38,7 +38,7 @@ steps:
   - settle: 5000
   - assert: {id: player.surface, present: false}
   # Keep waiting loses nothing: the answer starts the player.
-  - fixture_mutate: {op: latency, ms: 9000, count: 1}
+  - fixture_mutate: {op: latency, ms: 9000, count: 1, path_prefix: /items/}
   - press: select
   - wait_until: {id: playback.start.keep_waiting, timeout: 7000}
   - settle: 500
