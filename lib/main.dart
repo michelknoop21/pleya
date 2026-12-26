@@ -908,7 +908,7 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
         ChangeNotifierProxyProvider<ActiveProfileProvider, DownloadProvider>(
           create: (context) {
             final activeProfile = context.read<ActiveProfileProvider>();
-            _downloadManager.setActiveProfileSource(() => activeProfile.activeId);
+            _downloadManager.setActiveProfileSource(() => activeProfile.activeId, changes: activeProfile);
             return DownloadProvider(downloadManager: _downloadManager, database: _appDatabase);
           },
           update: (context, activeProfile, previous) {
