@@ -83,6 +83,18 @@ sealed class LibraryQuery with _$LibraryQuery {
     /// pool of the recommendations sets it; Jellyfin leaves them off every
     /// other library page because they are slow on large libraries.
     @Default(false) bool withTasteFields,
+
+    /// Asks a backend to date each show's last added episode on the page
+    /// (`MediaItem.lastContentAddedAt`) when its server does not send it.
+    /// Only the unified catalog sets this, for its Nieuwste aflevering merge;
+    /// the library tab keeps the server's own `episode.addedAt` sort and
+    /// spends no extra reads on it.
+    @Default(false) bool dateLastContent,
+
+    /// The unified catalog run that asks, new on every reset or refresh. A
+    /// backend that keeps work between pages of one run (the Plex episode
+    /// scan) never carries it into another run.
+    int? catalogRun,
   }) = _LibraryQuery;
 }
 

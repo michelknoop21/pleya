@@ -135,6 +135,23 @@ class _FakeAggregationService extends DataAggregationService {
     lastHubsServerIds = serverIds;
     return (hubs: hubsResult(), succeededServerIds: hubSucceededServerIds ?? serverIds ?? const {'server_1'});
   }
+
+  /// Holds the "Recent toegevoegde series" fetch until completed.
+  Completer<void>? latestShowsGate;
+
+  /// Null asks the servers, as the real one does.
+  OnDeckAggregationResult? latestShows;
+
+  @override
+  Future<OnDeckAggregationResult> getLatestShowsFromAllServers({
+    int? limit,
+    Set<String>? hiddenLibraryKeys,
+    Set<String>? serverIds,
+  }) async {
+    await latestShowsGate?.future;
+    if (latestShows case final result?) return result;
+    return super.getLatestShowsFromAllServers(limit: limit, hiddenLibraryKeys: hiddenLibraryKeys, serverIds: serverIds);
+  }
 }
 
 /// `hideLibrary` changes the set, saves it, and only then tells its listeners.
@@ -324,7 +341,8 @@ class _FakeClient implements MediaServerClient {
   Future<List<MediaItem>> fetchRecentlyAdded({int limit = 50}) async => const [];
 
   @override
-  Future<List<MediaItem>> fetchRecentlyAddedShows({int limit = 50}) async => recentlyAddedShows.take(limit).toList();
+  Future<List<MediaItem>> fetchRecentlyAddedShows({int limit = 50, Set<String>? hiddenLibraryKeys}) async =>
+      recentlyAddedShows.take(limit).toList();
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -424,6 +442,43 @@ void main() {
     expect(provider.errorMessage, isNull);
     expect(aggregation.onDeckCalls, 2);
     expect(aggregation.hubCalls, 2);
+  });
+
+  test('hubs are published without waiting for the recently added series', () async {
+    aggregation.onDeckResult = () => [_item('a')];
+    aggregation.hubsResult = () => [_hub('hub-1')];
+    final gate = aggregation.latestShowsGate = Completer<void>();
+
+    var done = false;
+    final load = provider.load().then((_) => done = true);
+    for (var i = 0; i < 20 && provider.areHubsLoading; i++) {
+      await Future<void>.delayed(Duration.zero);
+    }
+
+    expect(provider.areHubsLoading, isFalse, reason: 'a slow series row must not hold every other row back');
+    expect(provider.hubs.map((h) => h.id), contains('hub-1'));
+    expect(done, isFalse, reason: 'the pass itself still waits for the row');
+
+    gate.complete();
+    await load;
+    expect(done, isTrue);
+  });
+
+  test('a pass that fails still waits for its series row, so it cannot land after a newer pass', () async {
+    // The first fetch the pass awaits fails, so it ends in its error path.
+    aggregation.onDeckResult = () => throw Exception('server down');
+    final gate = aggregation.latestShowsGate = Completer<void>();
+
+    var done = false;
+    final load = provider.load().then((_) => done = true);
+    for (var i = 0; i < 20; i++) {
+      await Future<void>.delayed(Duration.zero);
+    }
+    expect(done, isFalse);
+
+    gate.complete();
+    await load;
+    expect(done, isTrue);
   });
 
   test('isRefreshing brackets a pass and notifies on both edges', () async {
@@ -1206,12 +1261,37 @@ void main() {
       p.addListener(() => all.addAll(shown(p)));
       final load = p.load();
       await pumpEventQueue();
+      // The series row does not wait for the others, so it was already there.
+      expect(all, {'show-main', 'show-kids'});
+      all.clear();
       await hiddenLibraries.hideLibrary('server_1:kids');
       aggregation.onDeckResult = () => throw StateError('offline');
       gate.complete();
       await load;
       await pumpEventQueue();
       expect(all, {'deck-main', 'new-main', 'show-main', 'hub-main'});
+    });
+
+    test('a series row that lands after a library was hidden leaves it out', () async {
+      client.libraries = [library('main'), library('kids')];
+      libraries.initialize(aggregation);
+      await libraries.refresh();
+      client.recentlyAddedShows = [
+        for (final id in ['main', 'kids']) _item('show-$id', kind: MediaKind.show).copyWith(libraryId: id, addedAt: 1),
+      ];
+      final gate = aggregation.latestShowsGate = Completer<void>();
+      final slow = _SlowSaveHiddenLibraries();
+      addTearDown(slow.dispose);
+      final p = open('p1', hidden: slow);
+      final all = <String>{};
+      p.addListener(() => all.addAll(shown(p)));
+      final load = p.load();
+      await pumpEventQueue();
+      slow.changeWithoutTelling({'server_1:kids'});
+      gate.complete();
+      await load;
+      expect(all, contains('show-main'));
+      expect(all, isNot(contains('show-kids')));
     });
 
     test('hiding while a server that just connected answers keeps the library out', () async {
@@ -1982,6 +2062,30 @@ void main() {
       final hubsBefore = aggregation.hubCalls;
       await provider.refreshIfStale(maxAge: kHomeRefreshOnReturn);
       expect(aggregation.hubCalls, hubsBefore + 1);
+    });
+
+    test('a server that does not answer for the series row keeps it, one that answers empties it', () async {
+      Iterable<String> row() => [
+        for (final hub in provider.hubs)
+          if (hub.identifier == 'home.latestshows') ...hub.items.map((item) => item.id),
+      ];
+      Future<void> refresh() async {
+        clock = clock.add(const Duration(minutes: 3));
+        await provider.refreshIfStale(maxAge: kHomeRefreshOnReturn);
+      }
+
+      aggregation.hubsResult = () => [_hub('hub-1')];
+      aggregation.latestShows = (items: [_item('show', kind: MediaKind.show)], succeededServerIds: {'server_1'});
+      await provider.load();
+      expect(row(), ['show']);
+
+      aggregation.latestShows = (items: const [], succeededServerIds: const {});
+      await refresh();
+      expect(row(), ['show']);
+
+      aggregation.latestShows = (items: const [], succeededServerIds: {'server_1'});
+      await refresh();
+      expect(row(), isEmpty);
     });
 
     test('two quick calls start one load', () async {

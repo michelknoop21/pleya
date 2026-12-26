@@ -3540,6 +3540,7 @@ class _TranslationsUnifiedCatalogSortNl extends TranslationsUnifiedCatalogSortEn
 	@override String get titleDesc => 'Titel Z–A';
 	@override String get recentlyAdded => 'Recent toegevoegd';
 	@override String get oldestAdded => 'Oudst toegevoegd';
+	@override String get latestEpisode => 'Nieuwste aflevering';
 	@override String get newestRelease => 'Nieuwste release';
 	@override String get oldestRelease => 'Oudste release';
 	@override String get yearNewest => 'Nieuwste jaar';
@@ -4427,6 +4428,7 @@ class _TranslationsUnifiedCatalogSortFieldsNl extends TranslationsUnifiedCatalog
 	@override String get progress => 'Voortgang';
 	@override String get plays => 'Afgespeeld';
 	@override String get addedAt => 'Toegevoegd';
+	@override String get lastContentAdded => 'Nieuwste aflevering';
 	@override String get recentlyWatched => 'Bekeken';
 	@override String get resolution => 'Resolutie';
 }
@@ -6989,6 +6991,7 @@ extension on TranslationsNl {
 			'unifiedCatalog.sort.titleDesc' => 'Titel Z–A',
 			'unifiedCatalog.sort.recentlyAdded' => 'Recent toegevoegd',
 			'unifiedCatalog.sort.oldestAdded' => 'Oudst toegevoegd',
+			'unifiedCatalog.sort.latestEpisode' => 'Nieuwste aflevering',
 			'unifiedCatalog.sort.newestRelease' => 'Nieuwste release',
 			'unifiedCatalog.sort.oldestRelease' => 'Oudste release',
 			'unifiedCatalog.sort.yearNewest' => 'Nieuwste jaar',
@@ -7005,6 +7008,7 @@ extension on TranslationsNl {
 			'unifiedCatalog.sort.fields.progress' => 'Voortgang',
 			'unifiedCatalog.sort.fields.plays' => 'Afgespeeld',
 			'unifiedCatalog.sort.fields.addedAt' => 'Toegevoegd',
+			'unifiedCatalog.sort.fields.lastContentAdded' => 'Nieuwste aflevering',
 			'unifiedCatalog.sort.fields.recentlyWatched' => 'Bekeken',
 			'unifiedCatalog.sort.fields.resolution' => 'Resolutie',
 			'unifiedCatalog.sort.pageTitle' => 'Sorteren op',
@@ -7401,10 +7405,10 @@ extension on TranslationsNl {
 			'assistant.memory.screen.sources.settingsManual' => 'Zelf toegevoegd',
 			'assistant.memory.screen.sheet.title' => 'Herinnering',
 			'assistant.memory.screen.sheet.addTitle' => 'Herinnering toevoegen',
-			'assistant.memory.screen.sheet.text' => 'Tekst',
-			'assistant.memory.screen.sheet.hint' => 'Bijvoorbeeld: ik houd niet van horror',
 			_ => null,
 		} ?? switch (path) {
+			'assistant.memory.screen.sheet.text' => 'Tekst',
+			'assistant.memory.screen.sheet.hint' => 'Bijvoorbeeld: ik houd niet van horror',
 			'assistant.memory.screen.sheet.category' => 'Categorie',
 			'assistant.memory.screen.sheet.source' => 'Herkomst',
 			'assistant.memory.screen.sheet.created' => 'Toegevoegd op',
@@ -7915,10 +7919,10 @@ extension on TranslationsNl {
 			'settingsStudio.contentAndWindow' => 'Inhoud en venster',
 			'settingsStudio.quality' => 'Kwaliteit',
 			'settingsStudio.maintenance' => 'Onderhoud',
-			'settingsStudio.densityValue' => ({required Object value}) => '${value} van 5',
-			'settingsStudio.existingSources' => 'Bestaande bronnen',
 			_ => null,
 		} ?? switch (path) {
+			'settingsStudio.densityValue' => ({required Object value}) => '${value} van 5',
+			'settingsStudio.existingSources' => 'Bestaande bronnen',
 			'settingsStudio.preferredAudio' => 'Voorkeurstaal audio',
 			'settingsStudio.preferredSubtitles' => 'Voorkeurstaal ondertitels',
 			'settingsStudio.subtitleWhen' => 'Ondertitels altijd / vreemde taal / nooit',

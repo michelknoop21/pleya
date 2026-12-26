@@ -41,8 +41,8 @@ tegen `origin/main` `fcfac8f51` (merge van #871) en vervangt die van eerder die 
   (`/pleya/v1/*` mag niet achter een poort). De besluiten van 21 december staan in
   [`BESLUITEN.md`](docs/plans/2026-12-21-pleya-afmaken/BESLUITEN.md).
 - **Open PR's.** Het aantal staat op GitHub en niet hier. Zeven zijn voor pakketten. #841 (server) kan door.
-  #833 (server) wacht op de proef op de testserver en op Michels ja op V10. #715 nemen wij op verzoek van Michel
-  over; op GitHub staat nog de versie van 8 december. #802 is ingehaald door #798 en #871; sluiten is aan Michel. De indeling van de
+  #833 (server) wacht op de proef op de testserver en op Michels ja op V10. #715 is op verzoek van
+  Michel overgenomen en bijgewerkt; een echte Plex en een toestel staan nog open. #802 is ingehaald door #798 en #871; sluiten is aan Michel. De indeling van de
   oudere is werk voor REG-02.
 
 Niet opnieuw nagelopen in deze stand: de blockers uit de secties van augustus en september
