@@ -29,7 +29,7 @@ import '../media/playback_report_metadata.dart';
 import '../media/server_capabilities.dart';
 import 'device_capabilities_service.dart';
 import 'plex_client/plex_client_profile.dart';
-import 'plex_client/plex_episode_date_scan.dart';
+import 'episode_date_scan.dart';
 import '../utils/external_ids.dart';
 import 'bif_thumbnail_service.dart';
 import 'download_artwork_helpers.dart';
@@ -3872,9 +3872,9 @@ class PlexClient
   }
 
   /// The episode stream of a library, for dating its shows
-  /// (`plex_client/plex_episode_date_scan.dart`). A lighter read than a
+  /// (`episode_date_scan.dart`). A lighter read than a
   /// library page: no provider numbers.
-  late final PlexEpisodeDateScans _episodeDateScans = PlexEpisodeDateScans(
+  late final EpisodeDateScans _episodeDateScans = EpisodeDateScans(
     (libraryId) => (start, size, abort) async {
       final result = await _fetchPaginatedList(
         '/library/sections/$libraryId/all',

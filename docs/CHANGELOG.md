@@ -4,6 +4,26 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-26] Nieuwste aflevering samengevoegd met main en gemeten op Jellyfin en Emby
+
+Roadmap A-06, PR #715, vervolg op het stuk van 8 december hieronder.
+
+- **Verborgen bibliotheken:** de rij "Recent toegevoegde series" vraagt dan per zichtbare bibliotheek, met dezelfde
+  vraag als voor de hele server. Ook op Pleya Server, waar een bibliotheek per serie anders niet bekend is. Een rij die
+  pas binnenkomt nadat een bibliotheek verborgen is, laat die bibliotheek weg.
+- **Begonnen series op Jellyfin 10.11:** blijven in de rij staan. Gemeten op 10.11.11: `Items/Latest` laat zo'n serie
+  weg, de vraag van deze rij niet.
+- **Emby:** sorteert zelf goed maar stuurt geen datum bij een serie. Zonder datum bleef een serie met een nieuwe
+  aflevering in de samengevoegde rij op haar oude plek. De datum komt nu uit de afleveringen. Gemeten op 4.10.3.0.
+- Een server die niet of vreemd antwoordt (een inlogpagina van een netwerk), levert geen lege rij meer op: bij een
+  stille verversing blijft de rij staan die er was. Dit geldt voor Plex, Jellyfin, Emby en Pleya Server.
+- Jellyfin 10.10.7 werkt de datum van een bestaande serie niet bij na een nieuwe aflevering, en de volgorde ook niet.
+  Daar verandert dus niets.
+- De wekelijkse proef tegen Jellyfin en Emby zet er nu een aflevering bij en controleert de rij en de sortering.
+- Unified impact: Plex, Jellyfin, Emby en Pleya Server voeden dezelfde rij. "Nieuwste aflevering" blijft verborgen zodra
+  Pleya Server of een lokale map meedoet: het protocol heeft geen sortering of datum daarvoor. Geen protocol- of
+  serverwijziging. Geen toestelbewijs en niet op een echte Plex getest.
+
 ## [2026-12-26] Een film uit je kijklijst die op Plex staat, blijft gevonden
 
 Roadmap A-12, vervolg op PR #870.
@@ -698,7 +718,7 @@ nagebootst. DEC-215 (Een seizoensnummer geldt alleen bij dezelfde indeling), Roa
 
 ## [2026-12-08] Series met een nieuw seizoen of nieuwe aflevering weer bovenaan
 
-Melding: The Simpsons seizoen 38, Only Murders in London en American Hostage stonden op Home in
+Melding: drie series met een nieuw seizoen of een nieuwe aflevering stonden op Home in
 "Onlangs toegevoegd in Series", maar niet bovenaan "Recent toegevoegde series" op de Series-tab.
 DEC-XXX (Series ordenen op de laatst toegevoegde inhoud), Roadmap A-06, branch
 `fix/series-recent-nieuwe-afleveringen`.

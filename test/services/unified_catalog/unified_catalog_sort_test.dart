@@ -505,7 +505,7 @@ void main() {
         PlexMediaItem(
           id: 'plex-simpsons',
           kind: MediaKind.show,
-          title: 'Simpsons',
+          title: 'Langlopend',
           addedAt: 100,
           lastContentAddedAt: 900,
         ),

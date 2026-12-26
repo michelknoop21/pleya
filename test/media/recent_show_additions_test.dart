@@ -86,4 +86,10 @@ void main() {
     );
     expect(shows, isEmpty);
   });
+
+  test('one series that cannot be read is left out, all of them is a failure', () async {
+    Future<MediaItem?> read(String id) async => id == 'gone' ? null : throw StateError('no answer about $id');
+    expect(await loadSeriesOneByOne(['gone', 'x'], fetchOne: read, serverLabel: 'test'), isEmpty);
+    await expectLater(loadSeriesOneByOne(['x', 'y'], fetchOne: read, serverLabel: 'test'), throwsStateError);
+  });
 }

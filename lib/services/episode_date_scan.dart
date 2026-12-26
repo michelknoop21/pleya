@@ -1,14 +1,14 @@
-/// The date each Plex show last got an episode, read from its library's own
-/// episode stream.
+/// The date each show last got an episode, read from its library's own episode
+/// stream. For Plex and Emby; Jellyfin sends the date itself.
 ///
 /// Plex sorts a show library on `episode.addedAt` (Nieuwste aflevering) but
-/// sends no such date on the show, and the unified merge needs one to place a
-/// Plex series against a Jellyfin one. A server-wide recently-added list
+/// sends no such date on the show, Emby (4.10.3) neither, and the unified merge needs one to place a
+/// series of theirs against a Jellyfin one. A server-wide recently-added list
 /// cannot give it: below its window every bound misorders in one direction.
 /// The library's episodes newest first can: a show's first episode in that
-/// stream is its newest, and Plex's own show order is the order in which the
+/// stream is its newest, and the server's own show order is the order in which the
 /// shows first appear there. So the stream is read only as far as the shows
-/// on the page being dated need, page by page, up to [PlexEpisodeDateScan.cap]
+/// on the page being dated need, page by page, up to [EpisodeDateScan.cap]
 /// episodes.
 library;
 
@@ -20,20 +20,19 @@ import '../../utils/app_logger.dart';
 import '../../utils/media_server_http_client.dart';
 import '../../utils/media_server_timeouts.dart';
 
-/// One page of the episode stream: `/library/sections/{id}/all?type=4`
-/// newest first, from [start], [size] episodes at most, with the stream's
+/// One page of the episode stream, newest first, from [start], [size] episodes at most, with the stream's
 /// length when the server sent it.
-typedef PlexEpisodePageReader =
+typedef EpisodePageReader =
     Future<({List<MediaItem> items, int? total})> Function(int start, int size, AbortController? abort);
 
 /// The episode stream of one library, read lazily for one catalog run.
 ///
 /// Calls run one after another, so two pages of the same library never read
 /// the same stretch twice.
-class PlexEpisodeDateScan {
-  PlexEpisodeDateScan(this._readPage, {this.pageSize = 300, this.cap = 3000});
+class EpisodeDateScan {
+  EpisodeDateScan(this._readPage, {this.pageSize = 300, this.cap = 3000});
 
-  final PlexEpisodePageReader _readPage;
+  final EpisodePageReader _readPage;
   final int pageSize;
 
   /// The most episodes read for one library in one run. A show not reached by
@@ -93,10 +92,10 @@ class PlexEpisodeDateScan {
   }
 }
 
-/// The episode scans of one Plex server, one per library, for the catalog run
+/// The episode scans of one server, one per library, for the catalog run
 /// that reads it.
-class PlexEpisodeDateScans {
-  PlexEpisodeDateScans(
+class EpisodeDateScans {
+  EpisodeDateScans(
     this._readerFor, {
     this.budget = const Duration(seconds: 6),
     Duration? pageDeadline,
@@ -105,7 +104,7 @@ class PlexEpisodeDateScans {
     this.cap = 3000,
   }) : pageDeadline = pageDeadline ?? MediaServerTimeouts.unifiedCatalogLibraryPage - const Duration(seconds: 1);
 
-  final PlexEpisodePageReader Function(String libraryId) _readerFor;
+  final EpisodePageReader Function(String libraryId) _readerFor;
 
   /// The most time one page waits for its dates. The catalog gives a page
   /// ten seconds in all; what is not dated by then goes out without a date
@@ -123,7 +122,7 @@ class PlexEpisodeDateScans {
   final int pageSize;
   final int cap;
 
-  final Map<String, PlexEpisodeDateScan> _scans = {};
+  final Map<String, EpisodeDateScan> _scans = {};
 
   /// [items] of page [offset] of library [libraryId] with `lastContentAddedAt`
   /// read from the library's episode stream.
@@ -151,7 +150,7 @@ class PlexEpisodeDateScans {
     int? run,
   }) async {
     final existing = _scans[libraryId];
-    final PlexEpisodeDateScan scan;
+    final EpisodeDateScan scan;
     if (offset == 0) {
       final previous = existing?.firstPageAbort;
       final timedOutAt = previous != null && previous.timedOut ? previous.abortedAt : null;
@@ -164,7 +163,7 @@ class PlexEpisodeDateScans {
         scan = existing;
       } else {
         existing?.cancel();
-        scan = _scans[libraryId] = PlexEpisodeDateScan(_readerFor(libraryId), pageSize: pageSize, cap: cap);
+        scan = _scans[libraryId] = EpisodeDateScan(_readerFor(libraryId), pageSize: pageSize, cap: cap);
       }
       scan
         ..firstPageAbort = abort
@@ -185,7 +184,7 @@ class PlexEpisodeDateScans {
         .then<void>(
           (_) {},
           onError: (Object e, StackTrace st) {
-            appLogger.w('PlexEpisodeDateScans: episodes of library $libraryId unreadable', error: e, stackTrace: st);
+            appLogger.w('EpisodeDateScans: episodes of library $libraryId unreadable', error: e, stackTrace: st);
           },
         );
     final left = pageDeadline - elapsed;

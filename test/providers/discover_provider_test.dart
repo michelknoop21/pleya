@@ -1257,12 +1257,37 @@ void main() {
       p.addListener(() => all.addAll(shown(p)));
       final load = p.load();
       await pumpEventQueue();
+      // The series row does not wait for the others, so it was already there.
+      expect(all, {'show-main', 'show-kids'});
+      all.clear();
       await hiddenLibraries.hideLibrary('server_1:kids');
       aggregation.onDeckResult = () => throw StateError('offline');
       gate.complete();
       await load;
       await pumpEventQueue();
       expect(all, {'deck-main', 'new-main', 'show-main', 'hub-main'});
+    });
+
+    test('a series row that lands after a library was hidden leaves it out', () async {
+      client.libraries = [library('main'), library('kids')];
+      libraries.initialize(aggregation);
+      await libraries.refresh();
+      client.recentlyAddedShows = [
+        for (final id in ['main', 'kids']) _item('show-$id', kind: MediaKind.show).copyWith(libraryId: id, addedAt: 1),
+      ];
+      final gate = aggregation.latestShowsGate = Completer<void>();
+      final slow = _SlowSaveHiddenLibraries();
+      addTearDown(slow.dispose);
+      final p = open('p1', hidden: slow);
+      final all = <String>{};
+      p.addListener(() => all.addAll(shown(p)));
+      final load = p.load();
+      await pumpEventQueue();
+      slow.changeWithoutTelling({'server_1:kids'});
+      gate.complete();
+      await load;
+      expect(all, contains('show-main'));
+      expect(all, isNot(contains('show-kids')));
     });
 
     test('hiding while a server that just connected answers keeps the library out', () async {

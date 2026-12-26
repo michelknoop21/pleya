@@ -13,6 +13,7 @@ import '../services/unified_catalog/continue_watching_card_ids.dart';
 import '../services/unified_catalog/grouping_service.dart';
 import '../services/unified_catalog/identity_lookup_cache.dart';
 import '../services/unified_catalog/identity_resolver.dart';
+import '../services/unified_catalog/unified_catalog_query.dart' show lastContentMergeKey;
 import '../utils/stored_identity_trust.dart';
 import '../utils/app_logger.dart';
 import '../utils/continue_watching_order.dart';
@@ -505,7 +506,7 @@ class DataAggregationService {
   }
 
   /// When something last came in: for a series its newest season or episode.
-  static int _lastAdded(MediaItem item) => item.lastContentAddedAt ?? item.addedAt ?? 0;
+  static int _lastAdded(MediaItem item) => lastContentMergeKey(item) ?? 0;
 
   /// Series each server resolves beyond the row's cap, for the cards that one
   /// series on two servers merges into one.

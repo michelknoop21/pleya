@@ -590,7 +590,19 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
     final effective = (query.kind == null && libraryKind != null && libraryKind != MediaKind.unknown)
         ? query.copyWith(kind: libraryKind)
         : query;
-    final page = await fetchLibraryContent(libraryId, effective, abort: abort, requireTotalCount: requireTotalCount);
+    final fetch = Stopwatch()..start();
+    var page = await fetchLibraryContent(libraryId, effective, abort: abort, requireTotalCount: requireTotalCount);
+    if (connection.isEmby && query.dateLastContent && query.sort?.field == 'episode.addedAt') {
+      final dated = await _embyEpisodeDates.date(
+        libraryId,
+        page.items,
+        offset: query.offset,
+        abort: abort,
+        elapsed: fetch.elapsed,
+        run: query.catalogRun,
+      );
+      page = LibraryPage<MediaItem>(items: dated, totalCount: page.totalCount, offset: page.offset);
+    }
     if (requireTotalCount &&
         page.items.any((item) {
           final raw = item.raw;
@@ -613,6 +625,35 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
     }
     return page;
   }
+
+  /// Emby (4.10.3) orders series on `DateLastContentAdded` but sends no date
+  /// with them, whatever `Fields` asks. Their episodes have it.
+  late final EpisodeDateScans _embyEpisodeDates = EpisodeDateScans(_embyEpisodesNewestFirst);
+
+  /// The episodes of one library, or of all of them, for dating their series.
+  EpisodePageReader _embyEpisodesNewestFirst([String? libraryId]) => (start, size, abort) async {
+    final response = await _http.get(
+      '/Users/${_segment(connection.userId)}/Items',
+      queryParameters: {
+        'ParentId': ?libraryId,
+        'IncludeItemTypes': 'Episode',
+        'Recursive': 'true',
+        'SortBy': 'DateCreated',
+        'SortOrder': 'Descending',
+        'StartIndex': '$start',
+        'Limit': '$size',
+        'Fields': 'DateCreated',
+        'EnableImages': 'false',
+        'EnableUserData': 'false',
+      },
+      abort: abort,
+    );
+    throwIfHttpError(response);
+    final data = response.data;
+    if (!_isItemsAnswer(data)) throw const _NoListAnswer();
+    final total = data is Map ? data['TotalRecordCount'] : null;
+    return (items: _mapItems(_itemsArray(data)), total: total is int && total > 0 ? total : null);
+  };
 
   /// Synthesised 27-letter alphabet — Jellyfin has no equivalent of Plex's
   /// `/firstCharacter` endpoint, so the UI treats the bar as a name-prefix
@@ -1451,7 +1492,8 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
   /// got a new season or episode first, one item per series. The mapper puts
   /// `DateLastMediaAdded` on `lastContentAddedAt`, which the cross-server row
   /// sorts on. Emby's `/Items` takes no user parameter, so Emby gets
-  /// `/Users/{id}/Items`, as `listPlayedItemsOf` does.
+  /// `/Users/{id}/Items`, as `listPlayedItemsOf` does, and it sends no date
+  /// with a series: that is read from its newest episodes.
   ///
   /// Not `/Items/Latest`: that leaves out a series the user has watched, and
   /// Jellyfin 10.11 calls a series watched after one episode.
@@ -1474,7 +1516,17 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
     );
     throwIfHttpError(response);
     if (!_isItemsAnswer(response.data)) throw const _NoListAnswer();
-    return _mapItems(_itemsArray(response.data));
+    final series = _mapItems(_itemsArray(response.data));
+    if (!connection.isEmby || series.isEmpty) return series;
+    final scan = EpisodeDateScan(_embyEpisodesNewestFirst(libraryId), cap: 900);
+    await scan.dateShows([for (final item in series) item.id]);
+    return [
+      for (final item in series)
+        if (scan.latestOf(item.id) case final at?)
+          item.copyWith(lastContentAddedAt: at)
+        else
+          item.copyWith(lastContentSortKey: scan.bound),
+    ];
   }
 
   /// Films by `/Items/Latest`, with `GroupItems` off: Emby (4.10.3) only gives

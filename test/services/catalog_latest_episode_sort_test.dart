@@ -317,6 +317,62 @@ void main() {
     expect(merged, ['ancient', 'old', 'j', 'new']);
   });
 
+  test('Emby orders series but gives no date: that comes from the episodes', () async {
+    final requests = <Uri>[];
+    final emby = JellyfinClient.forTesting(
+      connection: JellyfinConnection(
+        id: 'srv-1/user-1',
+        baseUrl: 'https://emby.example.com',
+        serverName: 'Home',
+        serverMachineId: 'srv-1',
+        userId: 'user-1',
+        userName: 'edde',
+        accessToken: 'tok-abc',
+        deviceId: 'dev-xyz',
+        createdAt: DateTime.fromMillisecondsSinceEpoch(0),
+        isEmby: true,
+      ),
+      httpClient: MockClient((req) async {
+        requests.add(req.url);
+        final episodes = req.url.queryParameters['IncludeItemTypes'] == 'Episode';
+        Map<String, Object?> row(String id, int day) => episodes
+            ? {
+                'Id': '$id-e',
+                'Type': 'Episode',
+                'Name': 'e',
+                'SeriesId': id,
+                'DateCreated': DateTime.utc(2026, 12, day).toIso8601String(),
+              }
+            : {'Id': id, 'Type': 'Series', 'Name': id, 'DateCreated': DateTime.utc(2025).toIso8601String()};
+        return _json({
+          'Items': [row('old', 7), row('new', 5)],
+          'TotalRecordCount': 2,
+        });
+      }),
+    );
+    addTearDown(emby.close);
+
+    final page = await emby.fetchLibraryPagedContent('lib-tv', query: _latestEpisode, libraryKind: MediaKind.show);
+    expect(
+      [for (final item in page.items) (item.id, item.lastContentAddedAt)],
+      [
+        for (final (id, day) in [('old', 7), ('new', 5)])
+          (id, DateTime.utc(2026, 12, day).millisecondsSinceEpoch ~/ 1000),
+      ],
+    );
+    final read = requests.singleWhere((uri) => uri.queryParameters['IncludeItemTypes'] == 'Episode');
+    expect(read.path, '/Users/user-1/Items');
+    expect(read.queryParameters['ParentId'], 'lib-tv');
+
+    requests.clear();
+    await emby.fetchLibraryPagedContent(
+      'lib-tv',
+      query: _latestEpisode.copyWith(dateLastContent: false),
+      libraryKind: MediaKind.show,
+    );
+    expect(requests, hasLength(1), reason: 'the library tab reads no episodes');
+  });
+
   test('an old Plex show with a recent episode sorts exactly against a Jellyfin series', () async {
     final library = plexLibrary(
       shows: [showJson('simpsons', base + 100), showJson('oldie', y2019), showJson('quiet', base + 400)],
@@ -439,7 +495,7 @@ void main() {
             {
               'Id': 'hostage',
               'Type': 'Series',
-              'Name': 'American Hostage',
+              'Name': 'Voorbeeldserie',
               'DateCreated': '2025-01-01T00:00:00.0000000Z',
               'DateLastMediaAdded': '2026-12-07T20:00:00.0000000Z',
             },

@@ -7,7 +7,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
-import 'package:pleya/services/plex_client/plex_episode_date_scan.dart';
+import 'package:pleya/services/episode_date_scan.dart';
 import 'package:pleya/utils/media_server_http_client.dart';
 import 'package:pleya/utils/media_server_timeouts.dart';
 
@@ -51,12 +51,12 @@ void main() {
   // Show sN's newest episode is the Nth of the stream, so dating sN reads the
   // stream up to N in pages of 2.
   _Stream stream(int shows) => _Stream([for (var i = 0; i < shows; i++) _episode('s$i', base - i)]);
-  PlexEpisodeDateScans scans(
+  EpisodeDateScans scans(
     _Stream stream, {
     Duration budget = const Duration(seconds: 6),
     Duration pageDeadline = const Duration(seconds: 9),
     Duration reuseWindow = const Duration(seconds: 30),
-  }) => PlexEpisodeDateScans(
+  }) => EpisodeDateScans(
     (_) => stream.read,
     budget: budget,
     pageDeadline: pageDeadline,
@@ -134,7 +134,7 @@ void main() {
 
   test('the page deadline is one second inside the catalog page timeout', () {
     expect(
-      PlexEpisodeDateScans((_) => stream(1).read).pageDeadline,
+      EpisodeDateScans((_) => stream(1).read).pageDeadline,
       MediaServerTimeouts.unifiedCatalogLibraryPage - const Duration(seconds: 1),
     );
   });
@@ -230,7 +230,7 @@ void main() {
 
   test('the stream ends on its reported length, not on a short page', () async {
     final episodes = stream(4);
-    final registry = PlexEpisodeDateScans((_) => episodes.read, pageSize: 2, cap: 100);
+    final registry = EpisodeDateScans((_) => episodes.read, pageSize: 2, cap: 100);
 
     final page = await registry.date('2', [_show('missing')], offset: 0);
 
