@@ -248,6 +248,14 @@ class DiagnosingDriver extends FakeDriver implements AppStallDiagnosing {
   }
 }
 
+/// A driver whose launch had something to tell, like the iOS simulator's.
+class NoticingDriver extends FakeDriver implements LaunchNoticing {
+  NoticingDriver({super.failLaunch});
+
+  @override
+  final List<String> launchNotices = ['The simulator was still starting com.apple.Spotlight.'];
+}
+
 /// A row of focusables and a remote that moves through it, so the walk
 /// dispatch can be proven without a simulator.
 ///
@@ -991,6 +999,25 @@ void main() {
 
     expect(result.passed, isFalse);
     expect(driver.terminateCalled, isTrue, reason: 'a started-but-unhealthy app must still be torn down');
+  });
+
+  test('what the driver noticed at the launch is in the report, and does not change the verdict', () async {
+    final scenario = parseScenarioString(
+      'name: fixture.launch_notice\ntarget: macos\nsetup:\n  - launch\nsteps:\n  - assert: {id: screen.main}\n',
+      sourcePath: 'inline.yaml',
+    );
+    for (final fails in [false, true]) {
+      final result = await runScenario(
+        scenario: scenario,
+        scenarioSource: 'name: fixture.launch_notice\n...',
+        driver: NoticingDriver(failLaunch: fails),
+        repoRoot: repoRoot,
+        environment: const {},
+      );
+      expect(result.passed, !fails);
+      expect(result.notices, ['The simulator was still starting com.apple.Spotlight.']);
+      expect(File('${result.bundleDir.path}/report.md').readAsStringSync(), contains('com.apple.Spotlight'));
+    }
   });
 
   test('a run that never launched does not call terminate', () async {

@@ -69,6 +69,13 @@ class VerifyClient {
   /// so it gets more time instead of a retry.
   final Duration signinTimeout;
 
+  /// Separate, longer deadline for [seedProfile]. The route itself takes about
+  /// 50 ms, but it comes right after the sign-in, while the first build of the
+  /// main screen can hold the main thread: 15.9 s in CI on 26 December 2026,
+  /// 8 to 18 s in earlier runs. It mutates, so like [signin] it gets more time
+  /// and never a second request: that could add the profile twice.
+  final Duration seedProfileTimeout;
+
   final http.Client _http;
 
   VerifyClient({
@@ -78,6 +85,7 @@ class VerifyClient {
     this.timeout = const Duration(seconds: 10),
     this.screenshotTimeout = const Duration(seconds: 30),
     this.signinTimeout = const Duration(seconds: 30),
+    this.seedProfileTimeout = const Duration(seconds: 30),
   }) : _http = httpClient ?? http.Client();
 
   Map<String, String> get _headers => {
@@ -272,7 +280,7 @@ class VerifyClient {
       _postJson('/v1/seerr/seed', {'base_url': baseUrl, 'api_key': apiKey});
 
   Future<Map<String, Object?>> seedProfile({required String displayName, String? pin}) =>
-      _postJson('/v1/profiles/seed', {'display_name': displayName, 'pin': ?pin});
+      _postJson('/v1/profiles/seed', {'display_name': displayName, 'pin': ?pin}, limit: seedProfileTimeout);
 
   void close() => _http.close();
 

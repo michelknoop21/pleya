@@ -247,10 +247,19 @@ Future<ScenarioRunResult> runScenario({
           if (args is! Map<String, Object?> || args['name'] is! String) {
             throw ArgumentError('seed_profile needs a name: $args');
           }
-          final profileResult = await _requireClient(
-            driver,
-            'seed_profile',
-          ).seedProfile(displayName: args['name'] as String, pin: args['pin'] as String?);
+          final client = _requireClient(driver, 'seed_profile');
+          final watch = Stopwatch()..start();
+          final profileResult = await client.seedProfile(
+            displayName: args['name'] as String,
+            pin: args['pin'] as String?,
+          );
+          record['answer_ms'] = watch.elapsedMilliseconds;
+          if (watch.elapsed > client.timeout) {
+            notices.add(
+              '`seed_profile` (line ${step.line}) got its answer after ${watch.elapsedMilliseconds} ms. '
+              'The app log says whether its main thread stood still.',
+            );
+          }
           if (profileResult['ok'] != true) {
             throw StateError('seed_profile failed: ${profileResult['error']} (full response: $profileResult)');
           }
@@ -530,6 +539,8 @@ Future<ScenarioRunResult> runScenario({
     // Before the teardown: the sample is of the process the scenario ran
     // against, and the bundle is not written while a diagnosis still is.
     await stallProbe.settle();
+    // Also for a launch that failed: that is when it matters most.
+    if (driver case final LaunchNoticing d) notices.insertAll(0, d.launchNotices);
     final conclusion = stallProbe.conclusion;
     if (conclusion != null) notices.add('Stall diagnosis: $conclusion.');
     if (extraWait.used && !(conclusion?.contains('compiler service') ?? false)) {

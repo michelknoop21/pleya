@@ -139,3 +139,10 @@ abstract interface class AppStallDiagnosing {
   /// diagnosis" and never as a verdict on the scenario.
   Future<String> diagnoseAppStall();
 }
+
+/// A driver that can say something about a launch that a reader has to know
+/// also when the scenario passed. Optional, like [AppStallDiagnosing].
+abstract interface class LaunchNoticing {
+  /// Every notice so far, oldest first; the engine puts them in the report.
+  List<String> get launchNotices;
+}

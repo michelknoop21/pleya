@@ -4,6 +4,25 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-26] Verify wacht tot een koude iOS-simulator een app kan starten
+
+Roadmap A-01. Alleen testgereedschap en CI; de app van gebruikers verandert niet.
+
+- Oorzaak van de trage en afgebroken start in het eerste scenario: een koude simulator start vooraf zelf Spotlight. Op een
+  drukke runner komt die start soms minuten niet aan de beurt, en elke volgende app wacht erachter. Dat is gemeten met
+  spindumps en in drie van negen koude starts gezien.
+- Verify kijkt nu voor elke start of er nog zo'n start loopt en wacht daarop, hooguit 5 minuten. Daarna start het de app
+  hoe dan ook, met de bestaande grens. Het wachten staat in het rapport.
+- `ios-sim` in CI bouwt de app nog maar een keer per job in plaats van bij elk scenario. Een herbouw kostte mediaan 85
+  seconden en de runner was daarna trager, net als de app startte. Alleen een afgemaakte app van dezelfde commit wordt
+  hergebruikt.
+- Een profiel zaaien krijgt 30 seconden in plaats van 10, omdat het direct na het inloggen komt en de app daar tot 18
+  seconden stil heeft gestaan. De opdracht gaat een keer de deur uit, dus er kan geen tweede profiel ontstaan.
+- Start de app tijdens het opstarten opnieuw, dan staat dat nu in het rapport.
+- Unified impact: geen, voor geen enkele bron.
+- Niet bewezen: waarom de app na het inloggen soms zo lang stilstaat. In beide runs van 26 december met zo'n stilstand en
+  het opwarmen was de runner al traag voordat de app startte. De tvOS-simulator is niet gemeten en niet aangepast.
+
 ## [2026-12-26] Verify wacht begrensd op een simulator die niet tekent
 
 Roadmap A-01. Alleen testgereedschap; de app van gebruikers verandert niet.

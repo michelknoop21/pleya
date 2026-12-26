@@ -10,6 +10,7 @@ import 'verification_driver.dart';
 import 'app_stall_diagnosis.dart';
 import 'bounded_process.dart';
 import 'simulator_boot.dart';
+import 'simulator_launch_queue.dart';
 import 'ios_bundle_runpaths.dart';
 
 /// Drives a local iOS-simulator build of Pleya via `xcrun simctl`.
@@ -39,7 +40,7 @@ import 'ios_bundle_runpaths.dart';
 /// `/v1/input/*` is a faithful enough stand-in for a tap. [screenshot] still
 /// always goes through `simctl io … screenshot`, the [C5] authoritative
 /// capture, never `/v1/screenshot`.
-class IosSimulatorDriver implements VerificationDriver, AppStallDiagnosing {
+class IosSimulatorDriver implements VerificationDriver, AppStallDiagnosing, LaunchNoticing {
   final Directory repoRoot;
   final String verifyBundleId;
 
@@ -61,10 +62,26 @@ class IosSimulatorDriver implements VerificationDriver, AppStallDiagnosing {
   /// `TVOS_SIM_UDID` in `scripts/tvos_sim.sh`.
   final String? deviceUdidOverride;
 
+  /// Use the app of an earlier [build] when it is of this commit; build when it
+  /// is not. Defaults to `PLEYA_VERIFY_REUSE_BUILD=1`.
+  final bool reuseBuild;
+
+  /// Runs the external tools. Only the tests pass another one.
+  final Future<ProcessResult> Function(
+    String executable,
+    List<String> args, {
+    String? workingDirectory,
+    Duration timeout,
+  })
+  runProcess;
+
   String? _resolvedUdid;
   String? _resolvedDeviceName;
   String? _resolvedRuntime;
   final List<String> _driverLog = [];
+
+  @override
+  final List<String> launchNotices = [];
   VerifyClient? _client;
   VerifyInstance? _instance;
 
@@ -75,7 +92,9 @@ class IosSimulatorDriver implements VerificationDriver, AppStallDiagnosing {
     this.tokenOverride,
     this.onDriverLog,
     this.deviceUdidOverride,
-  });
+    this.runProcess = runBounded,
+    bool? reuseBuild,
+  }) : reuseBuild = reuseBuild ?? Platform.environment['PLEYA_VERIFY_REUSE_BUILD'] == '1';
 
   @override
   VerifyInstance? get instance => _instance;
@@ -106,6 +125,21 @@ class IosSimulatorDriver implements VerificationDriver, AppStallDiagnosing {
   /// outside any per-run evidence bundle so repeated runs reuse one build
   /// instead of copying+re-signing the `.app` every time.
   Directory get isolatedAppDir => Directory('${repoRoot.path}/.build/pleya-verify/ios-app/Runner.app');
+
+  /// The commit [isolatedAppDir] was built from. Written as the last step of a
+  /// build and removed before the next one, so an app without it is not whole.
+  File get _buildCommitFile => File('${isolatedAppDir.parent.path}/build-commit');
+
+  /// Whether the isolated app is a whole build of the commit that is checked out
+  /// now. It does not see changes that were not committed.
+  Future<bool> _isBuildOfThisCommit() async {
+    if (!isolatedAppDir.existsSync()) return false;
+    final built = _buildCommitFile.existsSync() ? _buildCommitFile.readAsStringSync().trim() : null;
+    final wanted = await _gitCommit();
+    if (built != null && built == wanted) return true;
+    _log('not reusing ${isolatedAppDir.path}: built from ${built ?? 'an unknown commit'}, checked out is $wanted');
+    return false;
+  }
 
   void _log(String line) {
     _driverLog.add(line);
@@ -149,11 +183,14 @@ class IosSimulatorDriver implements VerificationDriver, AppStallDiagnosing {
 
   @override
   Future<void> build() async {
-    if (Platform.environment['PLEYA_VERIFY_REUSE_BUILD'] == '1' && isolatedAppDir.existsSync()) {
+    if (reuseBuild && await _isBuildOfThisCommit()) {
       await _assertBundleId(File('${isolatedAppDir.path}/Info.plist'), expected: verifyBundleId);
-      _log('reusing explicitly requested isolated iOS app build: ${isolatedAppDir.path}');
+      _log(
+        'reusing the isolated iOS app built from ${_buildCommitFile.readAsStringSync().trim()}: ${isolatedAppDir.path}',
+      );
       return;
     }
+    if (_buildCommitFile.existsSync()) _buildCommitFile.deleteSync();
     // Resolve the simulator first: an ambiguous device choice should fail in
     // seconds, not after a build of up to [buildProcessTimeout].
     await _resolveDevice();
@@ -222,6 +259,7 @@ class IosSimulatorDriver implements VerificationDriver, AppStallDiagnosing {
       run: _run,
       log: _log,
     );
+    if (gitCommit != null) _buildCommitFile.writeAsStringSync(gitCommit);
   }
 
   /// Reads the identifier back — a zero exit from `plutil -replace` says the
@@ -268,6 +306,10 @@ class IosSimulatorDriver implements VerificationDriver, AppStallDiagnosing {
       _log('relaunching $verifyBundleId on $udid (already installed this run)');
     }
 
+    // Before the moment below: an announcement of this launch cannot be older.
+    final queue = launchQueueNotice(await awaitLaunchQueue(udid: udid, run: _run, log: _log));
+    if (queue != null) launchNotices.add(queue);
+
     // Simulator networking shares the host's loopback stack — which is
     // exactly why the port matters: a leftover process anywhere on this Mac
     // can own the base port and answer as if it were this app. Clear the
@@ -285,9 +327,17 @@ class IosSimulatorDriver implements VerificationDriver, AppStallDiagnosing {
     }
 
     final candidates = await _announcementFiles(udid);
+    VerifyInstance? announced;
     await awaitHealthyInstance(
       announced: (timeout) => _resolveInstance(candidates: candidates, launchedAt: launchedAt, timeout: timeout),
       connect: (instance) {
+        if (announced case final before?) {
+          launchNotices.add(
+            'The app announced itself again while it was starting (pid ${before.pid}, then ${instance.pid}). It stopped '
+            'and was started again, or a killed launch was retried; driver.log says which.',
+          );
+        }
+        announced = instance;
         _instance = instance;
         _log('resolved instance: $instance');
         _client?.close();
@@ -545,7 +595,7 @@ class IosSimulatorDriver implements VerificationDriver, AppStallDiagnosing {
     executable,
     args,
     _log,
-    () => runBounded(executable, args, workingDirectory: workingDirectory, timeout: timeout),
+    () => runProcess(executable, args, workingDirectory: workingDirectory, timeout: timeout),
   );
 
   Future<String?> _gitCommit() async {

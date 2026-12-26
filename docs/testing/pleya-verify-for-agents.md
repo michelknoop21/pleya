@@ -120,6 +120,17 @@ dart run bin/verify.dart run ../scenarios/<name>.yaml --json
   to draw one blur off screen (`POST /v1/warmup`) and waits for that and for one frame after it, at
   most 30 s per scenario. The time and the outcome are in `driver.log` and as `render_warmup` on the
   step, and in the notices when it took more than 5 s. It never decides a scenario.
+  **Waiting for the start queue (`ios-sim`).** Before every launch the runner looks whether the simulator is
+  still starting another app (`xpcproxy_sim UIKitApplication:...`, after a cold boot usually Spotlight). It
+  starts one app at a time, so ours would wait behind it. The runner waits at most 5 minutes and then
+  launches anyway, under the ordinary ceiling. `driver.log` has a line `launch queue: free`,
+  `still_busy` or `unknown`; a wait is also in the notices. After a launch that was killed on its
+  ceiling the same line says what was still in front.
+  **`seed_profile`** has 30 s instead of 10 and is sent once, never again. A slow answer is in the
+  notices, and `answer_ms` is on the step.
+  **One build per CI job (`ios-sim`).** With `PLEYA_VERIFY_REUSE_BUILD=1` the iOS driver uses the app of an
+  earlier run, only when that build was finished and is of the commit that is checked out; otherwise it
+  builds. It does not see changes that were not committed, so leave the variable off while editing.
   Read the bundle before concluding anything; a `FAILED` result without opening `report.md` and the
   relevant screenshot is a guess, not a finding.
 - `ERROR`: the scenario never ran (missing file, parse/validation error, no driver for that
