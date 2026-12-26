@@ -328,6 +328,7 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
       );
     } on PleyaWireFormatException catch (e) {
       appLogger.w('PleyaServerClient: /items/$id did not match the contract', error: e);
+      if (orThrow) throw StateError('No answer about $id');
       return null;
     }
   }

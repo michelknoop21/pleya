@@ -27,6 +27,17 @@ Roadmap C-08 (S28.6 en S28.8, app-deel).
   persoonsnummer telt nooit mee bij het koppelen van titels. Geen protocol- of serverwijziging. Geen simulator- of
   toestelbewijs.
 
+## [2026-12-26] Afspelen achter een inlogpagina van een netwerk
+
+Roadmap A-12, vervolg op PR #834 (DEC-233, melding als de server niet antwoordt).
+
+- **Opgelost:** antwoordt een proxy of hotelnetwerk met een inlogpagina in plaats van de server, dan start een film of
+  aflevering niet meer vanzelf op de plek die het toestel kent. Pleya vraagt het opnieuw en toont na 5 seconden de
+  bestaande melding.
+- Een titel zonder kijkplek start nog steeds meteen vanaf het begin.
+- Unified impact: Plex, Jellyfin, Emby en Pleya Server, elk met een eigen test. Lokale bronnen vragen geen server. Geen
+  protocol- of serverwijziging. Geen toestelbewijs.
+
 ## [2026-12-26] Handleiding en site kloppen weer met de uitgeleverde app
 
 Roadmap E-04, nagelopen tegen build 472 en 473.

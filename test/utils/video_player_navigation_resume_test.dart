@@ -336,7 +336,10 @@ void main() {
           final item = _movie.copyWith(serverId: client.serverId.toString());
           final host = await _pumpResumeHost(tester, mediaClient: client, metadata: item);
           unawaited(navigateToVideoPlayer(host.context, metadata: item));
-          await tester.pump(const Duration(milliseconds: 4900));
+          await tester.pump(const Duration(milliseconds: 900));
+          // Plex and Jellyfin store what they read first, in a real database.
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+          await tester.pump(const Duration(milliseconds: 4000));
           expect(transport.asked, isTrue, reason: 'the read went out over the wire');
           expect(question, findsNothing);
           expect(host.spy.playerRoutes, isEmpty);
@@ -375,6 +378,52 @@ void main() {
 
         _expectHandoff(host, item: item, positionMs: _remotePosition, isFresh: true);
         expect(question, findsNothing);
+        client.close();
+        await tester.pump(const Duration(minutes: 5));
+      });
+
+      testWidgets('${backend.key}: once the sign-in page is gone, the position of the server counts', (tester) async {
+        final transport = _FaultyTransport();
+        final client = await backend.value(transport);
+        transport.fault = _Fault.signInPage;
+        final item = _movie.copyWith(serverId: client.serverId.toString());
+        final host = await _pumpResumeHost(tester, mediaClient: client, metadata: item);
+        unawaited(navigateToVideoPlayer(host.context, metadata: item));
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(TextButton, 'Keep waiting'));
+        await tester.pumpAndSettle();
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+        expect(question, findsOneWidget, reason: 'the page is still there, so it asks again');
+        expect(host.spy.playerRoutes, isEmpty);
+
+        transport.fault = null;
+        for (var i = 0; i < 6 && host.spy.playerRoutes.isEmpty; i++) {
+          await tester.pump(const Duration(seconds: 1));
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+        }
+        await tester.pump(const Duration(seconds: 1));
+        _expectHandoff(host, item: item, positionMs: _remotePosition, isFresh: true);
+        expect(question, findsNothing);
+        client.close();
+        await tester.pump(const Duration(minutes: 5));
+      });
+
+      testWidgets('${backend.key}: a title never played starts at once, from the beginning', (tester) async {
+        final transport = _FaultyTransport()..position = null;
+        final client = await backend.value(transport);
+        final item = _movie.copyWith(serverId: client.serverId.toString());
+        final host = await _pumpResumeHost(tester, mediaClient: client, metadata: item);
+        unawaited(navigateToVideoPlayer(host.context, metadata: item));
+        await tester.pump();
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+
+        expect(question, findsNothing);
+        final screen = host.spy.playerScreen(host.context);
+        expect(screen.metadata.viewOffsetMs ?? 0, 0);
         client.close();
         await tester.pump(const Duration(minutes: 5));
       });
@@ -443,6 +492,12 @@ enum _Fault {
 
   /// Sends the headers and the start of the body, then nothing.
   half,
+
+  /// Something in between answers with its sign-in page: a proxy, a hotel.
+  signInPage,
+
+  /// The same, as JSON that is about no title.
+  signInJson,
 }
 
 /// The network between a real client and its server.
@@ -450,6 +505,12 @@ class _FaultyTransport extends http.BaseClient {
   _Fault? fault;
   bool asked = false;
   http.Client? server;
+
+  /// Where the server says the viewer was; null for a title never played.
+  int? position = _remotePosition;
+
+  http.StreamedResponse _reply(String body, String type) =>
+      http.StreamedResponse(Stream.value(utf8.encode(body)), 200, headers: {'content-type': type});
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
@@ -467,6 +528,10 @@ class _FaultyTransport extends http.BaseClient {
       case _Fault.half:
         final body = StreamController<List<int>>()..add(utf8.encode('{"viewOffset":'));
         return http.StreamedResponse(body.stream, 200, headers: {'content-type': 'application/json'});
+      case _Fault.signInPage:
+        return _reply('<html><body>Sign in</body></html>', 'text/html');
+      case _Fault.signInJson:
+        return _reply('{"error":"login_required"}', 'application/json');
     }
   }
 }
@@ -480,7 +545,7 @@ Future<MediaServerClient> _jellyfinLike(_FaultyTransport transport, {required bo
     'Type': 'Movie',
     'Name': 'Movie 1',
     'RunTimeTicks': _movie.durationMs! * 10000,
-    'UserData': {'PlaybackPositionTicks': _remotePosition * 10000, 'PlayCount': 0, 'Played': false},
+    'UserData': {'PlaybackPositionTicks': (transport.position ?? 0) * 10000, 'PlayCount': 0, 'Played': false},
   });
   return JellyfinClient.forTesting(
     connection: JellyfinConnection(
@@ -510,7 +575,7 @@ final _servers = <String, Future<MediaServerClient> Function(_FaultyTransport)>{
             'type': 'movie',
             'title': 'Movie 1',
             'duration': _movie.durationMs,
-            'viewOffset': _remotePosition,
+            'viewOffset': ?transport.position,
           },
         ],
       },
@@ -537,7 +602,7 @@ final _servers = <String, Future<MediaServerClient> Function(_FaultyTransport)>{
         title: _movie.title!,
         durationMs: _movie.durationMs,
         userState: {
-          'position_ms': _remotePosition,
+          'position_ms': transport.position ?? 0,
           'watched': false,
           'play_count': 0,
           'updated_at': '2026-10-18T10:00:00Z',
