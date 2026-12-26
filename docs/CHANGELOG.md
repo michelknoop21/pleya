@@ -39,6 +39,22 @@ Roadmap: E-04.
 - `NOTICE` en de veelgestelde vragen noemen de lettertypen en hun licenties.
 - Verder zien de pagina's er hetzelfde uit. Nog niet uitgerold. Unified impact: geen, alleen de website.
 
+## [2026-12-26] Verify wacht begrensd op een simulator die niet tekent
+
+Roadmap A-01. Alleen testgereedschap; de app van gebruikers verandert niet.
+
+- De tekenthread van de iOS-simulator kon stilstaan op de Metal-compilerdienst, terwijl de app gewoon antwoordde. Een
+  scenario viel dan zonder fout in de app.
+- Verify laat de app na elke start op de iOS- en tvOS-simulator eerst iets vervaagds buiten beeld tekenen. Een wachtstap
+  krijgt alleen bij zo'n stilstand extra tijd, samen hooguit 60 seconden per scenario. Dat staat altijd in het rapport en
+  in de samenvatting van de job. Een vastgelopen app en een verkeerd scherm blijven rood op de oude
+  tijd. Verify ziet niet waarom er niet getekend wordt; toont geen monster de compilerdienst, dan staat dat in het rapport.
+- Hersteld: na een afgebroken en herhaalde start op de iOS-simulator kon Verify het token van de eerste start blijven
+  gebruiken. De app antwoordde dan een minuut lang met 401.
+- De stilstanddiagnose bekijkt ook de compilerdienst en noemt deze oorzaak in een regel als het monster hem laat zien.
+- Unified impact: geen, voor geen enkele bron.
+- Niet bewezen: dat het opwarmen een volgende stilstand voorkomt. Dat kan alleen op een Mac met simulator.
+
 ## [2026-12-26] Wekelijkse proef tegen echte Jellyfin en Emby
 
 Roadmap A-26, PR #854.

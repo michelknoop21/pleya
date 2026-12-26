@@ -284,30 +284,22 @@ class IosSimulatorDriver implements VerificationDriver, AppStallDiagnosing {
       throw StateError('simctl launch failed (exit ${launch.exitCode}): ${launch.stderr}');
     }
 
-    final instance = await _resolveInstance(udid: udid, launchedAt: launchedAt, timeout: timeout);
-    _instance = instance;
-    _log('resolved instance: $instance');
-    _client = VerifyClient(baseUri: Uri.parse('http://127.0.0.1:${instance.port}'), token: instance.token);
-
-    final deadline = DateTime.now().add(timeout);
-    Object? lastError;
-    while (DateTime.now().isBefore(deadline)) {
-      try {
-        final health = await _client!.health();
-        assertHealthIdentity(health, instance: instance, notBefore: launchedAt);
-        _log(
-          'health check succeeded on port ${instance.port} '
-          '${DateTime.now().difference(launchedAt).inMilliseconds} ms after launch',
-        );
-        return;
-      } on InstanceDiscoveryException {
-        rethrow;
-      } catch (e) {
-        lastError = e;
-        await Future<void>.delayed(const Duration(milliseconds: 300));
-      }
-    }
-    throw StateError('app did not respond on /v1/health within $timeout (last error: $lastError)');
+    final candidates = await _announcementFiles(udid);
+    await awaitHealthyInstance(
+      announced: (timeout) => _resolveInstance(candidates: candidates, launchedAt: launchedAt, timeout: timeout),
+      connect: (instance) {
+        _instance = instance;
+        _log('resolved instance: $instance');
+        _client?.close();
+        return _client = VerifyClient(baseUri: Uri.parse('http://127.0.0.1:${instance.port}'), token: instance.token);
+      },
+      notBefore: launchedAt,
+      timeout: timeout,
+    );
+    _log(
+      'health check succeeded on port ${_instance!.port} '
+      '${DateTime.now().difference(launchedAt).inMilliseconds} ms after launch',
+    );
   }
 
   /// Where `AutomationServer` publishes its port inside the simulator's data
@@ -332,15 +324,9 @@ class IosSimulatorDriver implements VerificationDriver, AppStallDiagnosing {
     ];
   }
 
-  Future<VerifyInstance> _resolveInstance({
-    required String udid,
-    required DateTime launchedAt,
-    required Duration timeout,
-  }) async {
-    final override = portOverride;
-    if (override != null) {
-      return VerifyInstance(port: override, protocolVersion: 1, token: tokenOverride, source: 'portOverride');
-    }
+  /// [_instanceFiles] once the app was launched; empty only with a port override.
+  Future<List<File>> _announcementFiles(String udid) async {
+    if (portOverride != null) return const [];
     // Re-resolve after launch: the container exists by now even if it did
     // not before install.
     final files = await _instanceFiles(udid);
@@ -351,7 +337,19 @@ class IosSimulatorDriver implements VerificationDriver, AppStallDiagnosing {
         'driving a leftover instance',
       );
     }
-    return awaitInstance(candidates: files, notBefore: launchedAt, timeout: timeout);
+    return files;
+  }
+
+  Future<VerifyInstance> _resolveInstance({
+    required List<File> candidates,
+    required DateTime launchedAt,
+    required Duration timeout,
+  }) async {
+    final override = portOverride;
+    if (override != null) {
+      return VerifyInstance(port: override, protocolVersion: 1, token: tokenOverride, source: 'portOverride');
+    }
+    return awaitInstance(candidates: candidates, notBefore: launchedAt, timeout: timeout);
   }
 
   @override

@@ -225,6 +225,7 @@ class DiagnosingDriver extends FakeDriver implements AppStallDiagnosing {
     );
   }
 
+  String diagnosis = 'Call graph:\n  2400 Thread_1  DispatchQueue_1: com.apple.main-thread\n';
   int diagnoses = 0;
   bool diagnosisDone = false;
 
@@ -243,7 +244,7 @@ class DiagnosingDriver extends FakeDriver implements AppStallDiagnosing {
     await Future<void>.delayed(diagnosisTakes);
     diagnosisDone = true;
     if (diagnosisThrows) throw StateError('sample: cannot examine process 4242');
-    return 'Call graph:\n  2400 Thread_1  DispatchQueue_1: com.apple.main-thread\n';
+    return diagnosis;
   }
 }
 

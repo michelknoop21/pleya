@@ -145,6 +145,9 @@ class VerifyClient {
 
   Future<Map<String, Object?>> health() => _getJson('/v1/health');
 
+  /// Starts the off-screen warm-up drawing, or reports how far it is.
+  Future<Map<String, Object?>> warmup() => _postJson('/v1/warmup', const {});
+
   Future<Map<String, Object?>> uiTree() => _getJson('/v1/ui_tree');
 
   Future<Map<String, Object?>> focus() => _getJson('/v1/focus');
@@ -290,6 +293,7 @@ class VerifyClient {
     (method: 'GET', path: '/v1/viewport'),
     (method: 'GET', path: '/v1/route'),
     (method: 'GET', path: '/v1/logs'),
+    (method: 'POST', path: '/v1/warmup'),
     (method: 'POST', path: '/v1/wait'),
     (method: 'POST', path: '/v1/input/key'),
     (method: 'POST', path: '/v1/input/pointer'),
