@@ -103,4 +103,5 @@ run that was killed does not block the next one. If two start at exactly the sam
 stop; nothing has changed then, so run one of them again.
 
 The nginx rule for the version file reaches the NAS with `./deploy-nas.sh`; do
-that before the first `openzetten`.
+that before the first `openzetten`. The site may only go live when the condition in row E-04 of
+[the roadmap](../docs/ROADMAP.md) is met.

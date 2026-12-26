@@ -128,8 +128,10 @@ versie heeft binnengehaald, kan alleen terug door de app te verwijderen en raakt
 instellingen kwijt. Het oude bestand terugzetten op de pagina helpt alleen wie nog niet bijwerkte.
 
 1. Michel installeert de kandidaat op één Android TV en één telefoon over de oude versie heen, en
-   kijkt of hij ingelogd blijft en een film speelt. Dat is het enige wat vóór het openzetten nodig is.
-2. Daarna leest de sessie de drie gegevens uit fase 4 stap 4 en de SHA-256 opnieuw, zet de
+   kijkt of hij ingelogd blijft en een film speelt. Van
+   Michels kant is dat het enige wat vóór het openzetten nodig is.
+2. Eerst moet voldaan zijn aan de voorwaarde voor uitrol in rij E-04 van
+   [de roadmap](../../ROADMAP.md); tot dan gaan de site en de APK niet open. Daarna leest de sessie de drie gegevens uit fase 4 stap 4 en de SHA-256 opnieuw, zet de
    site met de regel voor het versiebestand live als dat nog niet zo is, en draait
    `scripts/android_apk_publish.sh openzetten <buildnummer> --huidig <versiecode van de oude APK>`.
    Dat bewaart de oude APK in het archief buiten de site, wisselt de naam en schrijft daarna pas het
