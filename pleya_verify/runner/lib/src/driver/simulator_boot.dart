@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'bounded_process.dart';
+import 'simulator_launch_queue.dart';
 
 // What the simulator drivers share around a boot: giving a freshly booted
 // simulator a first call with the boot's ceiling, asking whether the app is on
@@ -218,4 +219,6 @@ Future<void> _logLaunchDiagnosis({
       log('launch diagnosis: ${command.join(' ')} could not be run ($e)');
     }
   }
+  // One look, no waiting: is another app start still holding this one up?
+  await awaitLaunchQueue(udid: udid, run: run, log: log, limit: Duration.zero);
 }
