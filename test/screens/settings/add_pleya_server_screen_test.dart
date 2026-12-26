@@ -215,6 +215,29 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  for (final status in [400, 401, 403, 429, 500]) {
+    testWidgets('a setup refused with $status does not sign in', (tester) async {
+      final requests = await pump(
+        tester,
+        size: const Size(390, 844),
+        setupRequired: true,
+        answer: (_) async => http.Response('{}', status),
+      );
+      await tester.enterText(find.byType(EditableText), 'http://pleya.invalid:8832');
+      await tester.tap(find.text(t.addServer.pleyaServerFindServer));
+      await settle(tester);
+      await tester.enterText(find.byType(EditableText).at(0), '123456');
+      await tester.enterText(find.byType(EditableText).at(1), 'dad');
+      await tester.enterText(find.byType(EditableText).at(2), 'secret12');
+      await tester.pump();
+      await tester.tap(find.text(t.addServer.pleyaServerCreateOwner));
+      await settle(tester);
+      expect(requests, contains('/pleya/v1/auth/setup'));
+      expect(requests, isNot(contains('/pleya/v1/auth/login')));
+      expect(find.text(t.addServer.pleyaServerSetupCodeLabel), findsOneWidget);
+    });
+  }
+
   testWidgets('signing in is one request until the page is done, also while the server name is read', (tester) async {
     final login = Completer<void>();
     final server = Completer<http.Response>();
