@@ -35,10 +35,10 @@ typedef EligibleServer = ({ServerId serverId, MediaBackend backend, MediaServerC
 /// content the user already owns.
 ///
 /// So the denominator is every server of this profile whose client can answer
-/// a `findByIdentity` at all, and the numerator is those that actually did:
+/// a `findAllByIdentity` at all, and the numerator is those that actually did:
 ///
 /// ```
-/// eligible = servers of the active profile whose client can findByIdentity
+/// eligible = servers of the active profile whose client can findAllByIdentity
 /// checked  = eligible servers that answered without error
 /// coverageComplete = checked == eligible
 /// ```
@@ -194,7 +194,7 @@ class WatchlistAvailabilityResolver {
   static bool _isEligible(EligibleServer server) => switch (server.backend) {
     // A Pleya Server answers since its items carry a TMDB number
     // (`external_ids`). When it cannot prove a title, say because the entry has
-    // no TMDB number or the server predates the field, `findByIdentity` throws
+    // no TMDB number or the server predates the field, `findAllByIdentity` throws
     // and the server lands in coverage as not checked instead of "not here".
     MediaBackend.plex || MediaBackend.jellyfin || MediaBackend.pleyaServer => true,
     // A local folder and a Pleya Share have no guid, no external ids and no

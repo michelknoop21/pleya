@@ -1,6 +1,6 @@
 # De volgende TestFlight-build, zonder jou
 
-**Plak deze prompt zodra PR #855 op `main` staat.** Eerder stopt de sessie vanzelf. Ze maakt één build voor iPhone,
+**Deze prompt kan nu.** PR #855, waar hij op wachtte, staat op `main`. De sessie maakt één build voor iPhone,
 iPad, Apple TV en Mac, met alles wat sinds build 473 is gemerged, en zet hem in TestFlight. Je hoeft er niet bij te
 blijven.
 

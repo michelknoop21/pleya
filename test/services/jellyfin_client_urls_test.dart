@@ -275,7 +275,11 @@ void main() {
             return http.Response('not found', 404);
           }
           if (request.url.path == '/Items') {
-            return http.Response(jsonEncode({'Items': <Object>[], 'TotalRecordCount': 0}), 200);
+            return http.Response(
+              jsonEncode({'Items': <Object>[], 'TotalRecordCount': 0}),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
           }
           return http.Response('unexpected ${request.url}', 500);
         }),
