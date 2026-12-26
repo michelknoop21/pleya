@@ -207,7 +207,7 @@ Deze lijst hoort bij A-18a en staat hier volgens
 Opgesteld op 25 december 2026 uit wat de registers en plannen voor de Mac open hebben staan; het is
 geen dekkingskaart per venster. Wat voor de Mac automatisch bewezen is staat in de
 [dekkingskaart](qa/2026-12-25-dekkingskaart-platforms.md#macos); Michel loopt deze lijst in deel C van de
-[toestelronde](plans/2026-12-21-pleya-afmaken/TOESTELRONDE.md#c-mac-60-min). Elke rij is **HARDWARE OPEN**: er is
+[toestelronde](plans/2026-12-21-pleya-afmaken/TOESTELRONDE.md#c-mac-62-min). Elke rij is **HARDWARE OPEN**: er is
 niets gedraaid.
 
 Alleen een run op een echte Mac telt. Een simulator, Pleya Verify, een widgettest of een geslaagde
