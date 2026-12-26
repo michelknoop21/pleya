@@ -32,6 +32,7 @@ import 'package:pleya/services/seerr/seerr_constants.dart';
 import 'package:pleya/services/seerr/seerr_session.dart';
 import 'package:pleya/services/unified_catalog/home_custom_row_loader.dart';
 import 'package:pleya/widgets/big_p/assistant/big_p_examples.dart';
+import 'assistant_find_fakes.dart';
 
 http.Response _json(Object? body, {int status = 200}) =>
     http.Response(body == null ? '' : jsonEncode(body), status, headers: const {'content-type': 'application/json'});
@@ -179,6 +180,7 @@ final _personal = AssistantPersonalServices(
   everSeen: () async => const {},
   taste: () async => AffinityVector.empty,
   picks: (_) async => const [],
+  libraryFilter: nothingHidden,
 );
 
 AssistantPlaybackServices _player({required bool active}) =>

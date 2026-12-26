@@ -19,6 +19,7 @@ class AssistantPersonalServices {
     this.seenTraktUnavailable = _never,
     required this.taste,
     required this.picks,
+    required this.libraryFilter,
   });
 
   /// The profile's display name, for the system prompt.
@@ -49,6 +50,9 @@ class AssistantPersonalServices {
 
   /// Home's personal rows, built from [clients].
   final Future<List<MediaHub>> Function(List<MediaServerClient> clients) picks;
+
+  /// Which titles of these servers the profile may see.
+  final Future<ProfileLibraryFilter> Function(List<MediaServerClient> clients) libraryFilter;
 }
 
 Future<List<WatchedIdentity>> _noIdentities() async => const [];
@@ -107,33 +111,43 @@ final List<AssistantTool> _personalTools = [
         personal.picks(clients.values.toList()),
       ).wait;
 
+      // What this profile may see of the servers its history names.
+      final filter = await personal.libraryFilter(clients.values.toList());
       final watched = await Future.wait([
         for (final seed in seeds.take(_recentShown))
           if (parseGlobalKey(seed.globalKey) case final key? when clients[key.serverId] != null)
             clients[key.serverId]!
                 .fetchItem(key.ratingKey)
-                .then<Map<String, Object?>?>(
+                .then<({Map<String, Object?> title, bool shown})?>(
                   (item) => item?.title == null || (c.excludeKids && AssistantRecommendConstraints.isKids(item!))
                       ? null
-                      : {
-                          'title': clipText(
-                            item!.kind == MediaKind.episode ? item.grandparentTitle ?? item.title : item.title,
-                          ),
-                          'kind': (item.kind.isShowRelated ? MediaKind.show : item.kind).name,
-                          if (item.year != null && item.kind != MediaKind.episode) 'year': item.year,
-                          'finished': seed.completed,
-                        },
+                      : (
+                          title: {
+                            'title': clipText(
+                              item!.kind == MediaKind.episode ? item.grandparentTitle ?? item.title : item.title,
+                            ),
+                            'kind': (item.kind.isShowRelated ? MediaKind.show : item.kind).name,
+                            if (item.year != null && item.kind != MediaKind.episode) 'year': item.year,
+                            'finished': seed.completed,
+                          },
+                          shown: filter.admits(item),
+                        ),
                 )
                 .catchError((Object _) => null),
       ]);
 
-      final watchedList = watched.nonNulls.toList();
-      final serverHistory = await _myTautulliHistory(ctx, args, c);
+      final watchedList = [
+        for (final w in watched.nonNulls)
+          if (w.shown) w.title,
+      ];
+      final serverHistory = await _myTautulliHistory(ctx, args, c, filter);
       // Another server's copy of a watched title is as seen as this one.
       // A watched episode without a series key carries no year, and no year
       // matches any: the kind tells the series from a film of the same name.
+      // Not only the shown ones: watched is watched, wherever it was.
       final seenTitles = {
-        for (final w in watchedList) (assistantTitleKey(w['title'] as String), w['year'] as int?, w['kind'] as String),
+        for (final (title: w, shown: _) in watched.nonNulls)
+          (assistantTitleKey(w['title'] as String), w['year'] as int?, w['kind'] as String),
       };
       final log = _SeenLog(everSeen, identities);
       bool seenBefore(MediaItem item) =>
@@ -205,6 +219,7 @@ Future<List<Map<String, Object?>>> _myTautulliHistory(
   AssistantToolContext ctx,
   Map<String, Object?> args,
   AssistantRecommendConstraints constraints,
+  ProfileLibraryFilter filter,
 ) async {
   final days = (args['days'] is num ? (args['days'] as num).toInt() : kSeedWindow.inDays).clamp(1, 31);
   return Future.wait([
@@ -227,20 +242,23 @@ Future<List<Map<String, Object?>>> _myTautulliHistory(
                 !identical(ctx.insights?.tautulliFor(id), tautulli)) {
               return {...source, 'status': 'unavailable'};
             }
+            final mine = [
+              for (final play in history.plays)
+                if (play.account == account &&
+                    (constraints.kind == null ||
+                        play.titleKey.startsWith('show:') == (constraints.kind == MediaKind.show)))
+                  play,
+            ];
+            final titles = await _visiblePlays(mine, id, ctx.userClient(id), filter);
             return {
               ...source,
               'status': 'ok',
-              'partial': history.extra.isNotEmpty || history.plays.length > _recentShown,
+              'partial':
+                  history.extra.isNotEmpty ||
+                  history.plays.length > _recentShown ||
+                  titles.length < min(mine.length, _recentShown),
               'titles': [
-                for (final play
-                    in history.plays
-                        .where(
-                          (p) =>
-                              p.account == account &&
-                              (constraints.kind == null ||
-                                  p.titleKey.startsWith('show:') == (constraints.kind == MediaKind.show)),
-                        )
-                        .take(_recentShown))
+                for (final play in titles)
                   {'title': play.title, 'kind': play.titleKey.startsWith('show:') ? 'show' : 'movie'},
               ],
             };
@@ -249,4 +267,31 @@ Future<List<Map<String, Object?>>> _myTautulliHistory(
           }
         }(),
   ]);
+}
+
+/// The newest [_recentShown] of [plays] this profile may see. A history row
+/// names no library, so where the profile hides one on [server] the item itself
+/// is asked; a row whose item no longer answers stays out.
+Future<List<_Play>> _visiblePlays(
+  List<_Play> plays,
+  ServerId server,
+  MediaServerClient? client,
+  ProfileLibraryFilter filter,
+) async {
+  if (hiddenKeysOf(server.value, filter.hiddenKeys).isEmpty) return plays.take(_recentShown).toList();
+  if (client == null) return const [];
+  // Twice what is shown is looked at: enough to fill the list past a few
+  // hidden titles, and a bound on the number of requests.
+  final newest = plays.take(2 * _recentShown).toList();
+  final items = await Future.wait([
+    for (final play in newest)
+      if (play.itemId case final id?)
+        client.fetchItem(id).then<MediaItem?>((item) => item).catchError((Object _) => null)
+      else
+        Future<MediaItem?>.value(),
+  ]);
+  return [
+    for (final (i, item) in items.indexed)
+      if (item != null && filter.admits(item)) newest[i],
+  ].take(_recentShown).toList();
 }

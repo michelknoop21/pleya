@@ -43,6 +43,7 @@ import '../media/media_server_client.dart';
 import '../models/download_models.dart';
 import '../models/plex/plex_subtitle_search_result.dart';
 import '../services/plex_client.dart';
+import '../services/recommendations/library_visibility.dart' show ProfileLibraryFilter, hiddenKeysOf;
 import '../services/recommendations/recommendation_service.dart' show RecommendationSeed, kSeedWindow;
 import '../services/recommendations/taste_profile.dart' show AffinityVector;
 import '../services/recommendations/interaction_identity.dart';

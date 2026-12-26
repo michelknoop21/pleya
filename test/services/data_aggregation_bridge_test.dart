@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' show max;
 
 import 'package:fake_async/fake_async.dart';
 import 'package:pleya/media/media_backend.dart';
@@ -7,6 +8,7 @@ import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/server_capabilities.dart';
 import 'package:pleya/media/ids.dart';
 import 'package:pleya/media/media_kind.dart';
+import 'package:pleya/media/media_library.dart';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,7 +22,10 @@ import 'package:pleya/services/data_aggregation_service.dart';
 import 'package:pleya/services/jellyfin_client.dart';
 import 'package:pleya/services/multi_server_manager.dart';
 import 'package:pleya/services/plex_api_cache.dart';
+import 'package:pleya/services/pleya_server_client.dart';
 import 'package:pleya/services/plex_client.dart';
+
+import '../pleya_server/pleya_fake_server.dart';
 
 JellyfinConnection _conn() => _connFor(serverId: 'srv-1', baseUrl: 'https://jf.example.com');
 
@@ -37,6 +42,51 @@ JellyfinConnection _connFor({required String serverId, required String baseUrl})
 );
 
 http.Response _json(Object body) => http.Response(jsonEncode(body), 200, headers: {'content-type': 'application/json'});
+
+/// What is in each library of the fake server, newest first.
+final _shelves = {
+  'main': List.filled(9, 'Movie'),
+  'kids': List.filled(9, 'Movie'),
+  'tv': List.filled(9, 'Series'),
+  'extra': List.filled(9, 'Movie'),
+  'kids-tv': List.filled(9, 'Series'),
+  'mixed': ['Movie', 'Series', 'Movie', 'Series'],
+  'docs': List.filled(9, 'Series'),
+};
+
+String? _orNull(String value) => value.isEmpty ? null : value;
+
+/// Asked for one library, answers with a title of another as well.
+class _Misplacing implements LibraryScopedClient {
+  @override
+  ServerId get serverId => ServerId('srv-1');
+
+  @override
+  void close() {}
+
+  @override
+  Future<List<MediaLibrary>> fetchLibraries() async => [
+    for (final id in ['main', 'kids'])
+      MediaLibrary(id: id, backend: MediaBackend.jellyfin, title: id, kind: MediaKind.movie, serverId: 'srv-1'),
+  ];
+
+  @override
+  Future<List<MediaItem>> fetchNewestInLibrary(String libraryId, {required MediaKind kind, required int limit}) async =>
+      [
+        for (final id in ['main', 'kids', 'folder'])
+          MediaItem(
+            id: 'of-$id',
+            backend: MediaBackend.jellyfin,
+            kind: kind,
+            serverId: 'srv-1',
+            libraryId: id,
+            originallyAvailableAt: '2026-12-01',
+          ),
+      ];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 /// Smoke tests for the surviving cross-server aggregation surface on
 /// [DataAggregationService]. Single-server passthroughs were removed in
@@ -954,6 +1004,252 @@ void main() {
 
       expect(result.items.map((item) => item.id), ['show-new', 'show-old', 'jf-show']);
       expect(result.items.every((item) => item.kind == MediaKind.show), isTrue);
+    });
+
+    group('newest films and series with a library the profile hides (A-02)', () {
+      /// A server that answers `Items/Latest` as Jellyfin does: newest first,
+      /// below `ParentId` when there is one, and with items grouped a TV
+      /// library asked for nothing but series answers just one.
+      JellyfinClient jellyfin(
+        Map<String, String> libraries, {
+        Set<String> failing = const {},
+        bool emby = false,
+        List<Uri>? asked,
+        Future<void> Function()? wait,
+      }) {
+        final titles = <(String, String, Map<String, Object?>)>[
+          for (final (l, library) in _shelves.entries.indexed)
+            if (libraries.containsKey(library.key))
+              for (final (i, type) in library.value.indexed)
+                (
+                  library.key,
+                  type,
+                  {
+                    'Id': '${library.key}-$i',
+                    'Type': type,
+                    'Name': '${library.key}-$i',
+                    // The parent is a folder on disk, not the library.
+                    'ParentId': 'folder-${library.key}',
+                    // Added in turns, released in another order.
+                    'DateCreated': DateTime.utc(2026, 12, 20).subtract(Duration(hours: i * 10 + l)).toIso8601String(),
+                    'PremiereDate': DateTime.utc(2026, 12, 1 + (i * 7 + l * 3) % 20).toIso8601String(),
+                  },
+                ),
+        ]..sort((a, b) => (b.$3['DateCreated']! as String).compareTo(a.$3['DateCreated']! as String));
+        final client = JellyfinClient.forTesting(
+          connection: _conn().copyWith(isEmby: emby),
+          httpClient: MockClient((req) async {
+            asked?.add(req.url);
+            await wait?.call();
+            if (req.url.path == '/Users/user-1/Views') {
+              return _json({
+                'Items': [
+                  for (final MapEntry(:key, :value) in libraries.entries)
+                    {'Id': key, 'Name': key, 'Type': 'CollectionFolder', 'CollectionType': ?_orNull(value)},
+                ],
+              });
+            }
+            if (req.url.path == '/Users/user-1/Items/Latest') {
+              final query = req.url.queryParameters;
+              final parent = query['ParentId'];
+              if (failing.contains(parent)) return http.Response('busy', 500);
+              final types = query['IncludeItemTypes']!.split(',');
+              final grouped = libraries[parent] == 'tvshows' && query['GroupItems'] != 'false';
+              return _json(
+                [
+                  for (final (library, type, json) in titles)
+                    if ((parent == null || parent == library) && types.contains(type)) json,
+                ].take(grouped ? 1 : int.parse(query['Limit']!)).toList(),
+              );
+            }
+            return http.Response('unexpected request', 500);
+          }),
+        );
+        addTearDown(client.close);
+        manager.debugRegisterClientForTesting(client);
+        service = DataAggregationService(manager, now: () => DateTime(2026, 12, 25));
+        return client;
+      }
+
+      Future<List<String>> films(Set<String> hidden) async => [
+        for (final i in (await service.getLatestMoviesFromAllServers(hiddenLibraryKeys: hidden)).items) i.id,
+      ];
+      Future<List<String>> series(Set<String> hidden) async => [
+        for (final i in (await service.getLatestShowsFromAllServers(hiddenLibraryKeys: hidden)).items) i.id,
+      ];
+      const visible = {'main': 'movies', 'extra': 'movies', 'mixed': '', 'tv': 'tvshows', 'docs': 'tvshows'};
+      const everything = {...visible, 'kids': 'movies', 'kids-tv': 'tvshows'};
+      const hidden = {'srv-1:kids', 'srv-1:kids-tv'};
+
+      for (final emby in [false, true]) {
+        test('${emby ? 'Emby' : 'Jellyfin'}: the rows are what a server without the hidden libraries gives', () async {
+          jellyfin(visible, emby: emby);
+          final expectedFilms = await films({});
+          final expectedSeries = await series({});
+          expect(expectedFilms, hasLength(12));
+          expect(expectedSeries, hasLength(12));
+
+          jellyfin(everything, emby: emby);
+          expect(await films({}), contains(startsWith('kids-')));
+          expect(await series({}), contains(startsWith('kids-tv-')));
+          expect(await films(hidden), expectedFilms);
+          expect(await series(hidden), expectedSeries);
+        });
+      }
+
+      test(
+        'Jellyfin: a library that does not answer costs only its own titles, and the pass is not complete',
+        () async {
+          jellyfin(everything, failing: {'main', 'tv'});
+          final movies = await service.getLatestMoviesFromAllServers(hiddenLibraryKeys: hidden);
+          final shows = await service.getLatestShowsFromAllServers(hiddenLibraryKeys: hidden);
+          Set<String> from(List<MediaItem> items) => {for (final i in items) i.libraryId!};
+          expect(from(movies.items), {'extra', 'mixed'});
+          expect(from(shows.items), {'docs', 'mixed'});
+          expect(movies.succeededServerIds, isEmpty);
+          expect(shows.succeededServerIds, isEmpty);
+        },
+      );
+
+      test('Jellyfin: without its list of libraries the server did not answer', () async {
+        jellyfin(const {});
+        final movies = await service.getLatestMoviesFromAllServers(hiddenLibraryKeys: hidden);
+        expect(movies.items, isEmpty);
+        expect(movies.succeededServerIds, isEmpty);
+      });
+
+      test('a title from the hidden library stays out whatever library was asked', () async {
+        final client = _Misplacing();
+        manager.debugRegisterClientForTesting(client);
+        service = DataAggregationService(manager, now: () => DateTime(2026, 12, 25));
+        expect(await films({'srv-1:kids'}), ['of-main']);
+      });
+
+      test('Jellyfin: hiding a music library costs both lists nothing, in one request each', () async {
+        final asked = <Uri>[];
+        jellyfin({...visible, 'kids': 'music'}, asked: asked);
+        final all = (await films({}), await series({}));
+        asked.clear();
+        expect(await films({'srv-1:kids'}), all.$1);
+        expect(await series({'srv-1:kids'}), all.$2);
+        expect(asked.where((u) => u.path.endsWith('/Latest')), hasLength(2));
+      });
+
+      test('one request per visible library that can hold the kind, a few at a time, at most twelve', () async {
+        final asked = <Uri>[];
+        var busy = 0, busiest = 0;
+        Future<void> wait() async {
+          busiest = max(busiest, ++busy);
+          await Future<void>.delayed(const Duration(milliseconds: 2));
+          busy--;
+        }
+
+        List<String?> parents() => [
+          for (final u in asked)
+            if (u.path.endsWith('/Latest')) u.queryParameters['ParentId'],
+        ];
+        jellyfin({...everything, 'music': 'music'}, asked: asked, wait: wait);
+        await films(hidden);
+        expect(parents(), ['main', 'extra', 'mixed']);
+        asked.clear();
+        await series(hidden);
+        expect(parents(), ['mixed', 'tv', 'docs']);
+        asked.clear();
+        jellyfin({for (var i = 0; i < 20; i++) 'm$i': 'movies', 'kids': 'movies'}, asked: asked, wait: wait);
+        await films({'srv-1:kids'});
+        expect(parents(), hasLength(12));
+        expect(busiest, 3);
+      });
+
+      test('the libraries are listed once per load, and only where one is hidden', () async {
+        final asked = <Uri>[];
+        jellyfin(everything, asked: asked);
+        int listed() => asked.where((u) => u.path.endsWith('/Views')).length;
+        await films({'elsewhere:kids'});
+        await series({});
+        expect(listed(), 0);
+        await Future.wait([films(hidden), series(hidden)]);
+        expect(listed(), 1);
+        await Future.wait([films(hidden), series(hidden)]);
+        expect(listed(), 2, reason: 'nothing kept for the next load');
+        await Future.wait([
+          films(hidden),
+          series({'srv-1:kids'}),
+        ]);
+        expect(listed(), 4, reason: 'another choice asks for itself');
+      });
+
+      test('Pleya Server: only the hidden library goes', () async {
+        final fake = PleyaFakeServer();
+        fake.addLibrary(id: 'main', title: 'Main', kind: 'shows');
+        fake.addLibrary(id: 'kids', title: 'Kids', kind: 'shows');
+        fake.addItem(id: 'a', kind: 'show', title: 'A', libraryId: 'main');
+        fake.addItem(id: 'b', kind: 'show', title: 'B', libraryId: 'kids');
+        fake.hubs['recently_added']!.addAll(['a', 'b']);
+        final client = PleyaServerClient.create(
+          PleyaServerConnection(
+            id: 'pleyaServer.ps',
+            baseUrl: 'http://ps.lan:8832',
+            serverId: 'ps',
+            serverName: 'ps',
+            userName: 'user',
+            refreshToken: 'rt-1',
+            createdAt: DateTime.utc(2026, 8, 19),
+          ),
+          httpClientFactory: fake.asHttpClient,
+        );
+        addTearDown(client.close);
+        manager.debugRegisterClientForTesting(client);
+
+        expect(await series({}), unorderedEquals(['a', 'b']));
+        expect(await series({'ps:kids'}), ['a']);
+        expect(await series({'srv-1:kids'}), unorderedEquals(['a', 'b']));
+      });
+
+      test('Plex: only the hidden library goes, the copy elsewhere stays', () async {
+        final client = PlexClient.forTesting(
+          config: PlexConfig(
+            baseUrl: 'https://plex.example.com',
+            token: 'token',
+            clientIdentifier: 'client-id',
+            product: 'Pleya',
+            version: 'test',
+          ),
+          serverId: ServerId('plex-1'),
+          serverName: 'Plex',
+          httpClient: MockClient((req) async {
+            Map<String, Object?> title(String id, int section) => {
+              'ratingKey': id,
+              'type': req.url.path == '/library/all' ? 'show' : 'movie',
+              'title': id,
+              'guid': 'plex://same',
+              'librarySectionID': section,
+              'originallyAvailableAt': '2026-12-01',
+            };
+            return switch (req.url.path) {
+              '/library/recentlyAdded' || '/library/all' => _json({
+                'MediaContainer': {
+                  'Metadata': [title('in-kids', 2), title('in-main', 1)],
+                },
+              }),
+              '/library/sections' => _json({
+                'MediaContainer': {
+                  'Directory': [
+                    {'key': '1', 'type': 'movie', 'title': 'Main'},
+                    {'key': '2', 'type': 'movie', 'title': 'Kids'},
+                  ],
+                },
+              }),
+              _ => http.Response('unexpected request', 500),
+            };
+          }),
+        );
+        addTearDown(client.close);
+        manager.debugRegisterClientForTesting(client);
+        service = DataAggregationService(manager, now: () => DateTime(2026, 12, 25));
+        expect(await films({'plex-1:2'}), ['in-main']);
+        expect(await series({'plex-1:2'}), ['in-main']);
+      });
     });
 
     test('per-library hubs skip playback rows and fetch in bounded batches', () async {

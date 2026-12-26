@@ -17,12 +17,17 @@ import 'package:pleya/media/media_kind.dart';
 import 'package:pleya/media/media_library.dart';
 import 'package:pleya/media/media_server_client.dart';
 import 'package:pleya/services/multi_server_manager.dart';
+import 'package:pleya/services/recommendations/library_visibility.dart';
 import 'package:pleya/services/seerr/seerr_client.dart';
 import 'package:pleya/services/seerr/seerr_constants.dart';
 import 'package:pleya/services/seerr/seerr_session.dart';
 import 'package:pleya/services/unified_catalog/home_custom_row_loader.dart';
 import 'package:pleya/utils/external_ids.dart';
 import 'package:pleya/utils/media_server_http_client.dart' show AbortController;
+
+/// The library filter of a profile that hides nothing.
+Future<ProfileLibraryFilter> nothingHidden(List<MediaServerClient> _) async =>
+    ProfileLibraryFilter(hiddenKeys: const {}, listings: const {});
 
 http.Response jsonResponse(Object body, {int status = 200}) =>
     http.Response(jsonEncode(body), status, headers: const {'content-type': 'application/json'});

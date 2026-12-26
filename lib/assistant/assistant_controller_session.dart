@@ -276,6 +276,7 @@ AssistantToolContext _sessionToolContext(BuildContext context, AssistantScreenCo
             seenTraktUnavailable: () => traktSeen?.unavailable ?? false,
             taste: recommendations.taste,
             picks: recommendations.buildRows,
+            libraryFilter: recommendations.libraryFilter,
           ),
     trakt: trakt == null || traktUser == null
         ? null
