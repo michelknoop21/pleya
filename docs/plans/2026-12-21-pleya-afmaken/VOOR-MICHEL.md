@@ -77,8 +77,8 @@ Android-versie open voor iedereen. Je Android-proef (E1 en F1) kan al eerder. De
   zodra een bibliotheek van Pleya Server meedoet: die server stuurt die datum nog niet. Op jouw eigen Plex kunnen wij dit niet proberen;
   dat is stap A16 van de [toestelronde](TOESTELRONDE.md).
 - **Kijklijst.** Komt er een server bij, valt er een weg of komt hij terug, dan telt dat meteen mee (#877).
-- **Pleya Web als app.** Op je verzoek is Pleya Web als installeerbare app gebouwd (#878). De PR is nagekeken en
-  akkoord, en nog niet gemerged. De eerste versie is bewust klein. Wat er nog bij kan staat in V37.
+- **Pleya Web als app.** Op je verzoek is Pleya Web als installeerbare app gebouwd (#878). Hij is gemerged en komt mee
+  met de volgende update van je server. De eerste versie is bewust klein. Wat er nog bij kan staat in V37.
 - **Tijdelijke branches die je mag verwijderen:** `claude/meting-simulator-start` en `claude/windows-proef-2612`.
   Ze waren alleen voor metingen en proeven, en het herstel voor Windows is gemerged (#879). Straks ook
   `claude/tvos-proef-2612`, zodra de proeven voor P6 klaar zijn.

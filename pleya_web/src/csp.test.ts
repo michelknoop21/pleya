@@ -38,7 +38,8 @@ describe('CSP style-src', () => {
 // De speler (S13.2, S18.3) vraagt precies één verruiming: media-src blob:,
 // voor de MediaSource-URL van hls.js en de WebVTT-ondertitel als object-URL.
 // Een worker uit een blob:-URL is er niet bij, want hls.js draait zonder
-// worker; script-src en worker-src blijven dus dicht.
+// worker; script-src blijft dus dicht en worker-src kent alleen de eigen origin
+// (de service worker van de installeerbare web-app, zie verderop).
 const directives = (csp.directives ?? {}) as Record<string, string[] | undefined>;
 
 describe('CSP voor de speler', () => {
@@ -47,7 +48,7 @@ describe('CSP voor de speler', () => {
   });
 
   it('opent geen worker of script voor blob: en geen externe host', () => {
-    expect(directives['worker-src']).toBeUndefined();
+    expect(directives['worker-src']).not.toContain('blob:');
     expect(directives['child-src']).toBeUndefined();
     expect(directives['script-src']).toEqual(['self']);
     expect(directives['connect-src']).toEqual(['self']);
@@ -61,6 +62,28 @@ describe('CSP voor de speler', () => {
   it('hls.js draait zonder worker, anders zou worker-src blob: nodig zijn', async () => {
     const { hlsConfig } = await import('./lib/player/hlsEngine');
     expect(hlsConfig(async () => null)['enableWorker']).toBe(false);
+  });
+});
+
+// De installeerbare web-app (DEC-XXX) vraagt precies twee directives, allebei
+// alleen de eigen origin: de service worker en het manifest.
+describe('CSP voor de installeerbare web-app', () => {
+  it('laat de service worker en het manifest alleen van de eigen origin toe', () => {
+    expect(directives['worker-src']).toEqual(['self']);
+    expect(directives['manifest-src']).toEqual(['self']);
+  });
+
+  it('negatieve controle: een worker uit blob:, data: of een host zou de toets laten falen', () => {
+    for (const extra of ['blob:', 'data:', 'https:', '*']) {
+      expect(['self', extra]).not.toEqual(directives['worker-src']);
+      expect(['self', extra]).not.toEqual(directives['manifest-src']);
+    }
+  });
+
+  it('opent verder niets: geen nieuwe bron in script-src, connect-src of img-src', () => {
+    expect(directives['script-src']).toEqual(['self']);
+    expect(directives['connect-src']).toEqual(['self']);
+    expect(directives['img-src']).toEqual(['self', 'blob:', 'data:']);
   });
 });
 

@@ -10,6 +10,7 @@ import { webTranscodeNl } from './webTranscode.nl';
 import { webTokensNl } from './webTokens.nl';
 import { webOperationsNl } from './webOperations.nl';
 import { webListsNl } from './webLists.nl';
+import { webOfflineNl } from './webOffline.nl';
 import { webSessionsNl } from './webSessions.nl';
 import type { WebKey } from './web';
 
@@ -530,5 +531,6 @@ export const webNl = {
   ...webListsNl,
   ...webBackupsNl,
   ...webSessionsNl,
+  ...webOfflineNl,
   ...webMatchNl
 } satisfies Record<WebKey, string>;

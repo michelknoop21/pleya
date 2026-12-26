@@ -435,6 +435,16 @@ if os.path.isdir(os.path.dirname(PW)):
     wm_w = round(WORDMARK.width * 60 / WORDMARK.height)
     save(_wm_mark.resize((wm_w, 60), Image.LANCZOS), f"{PW}/pleya-wordmark-mark.png")
     save(_wm_text.resize((wm_w, 60), Image.LANCZOS), f"{PW}/pleya-wordmark-text.png")
+    # De iconen van de installeerbare web-app (manifest.webmanifest en het
+    # beginscherm van iOS). 192 en 512 zijn de gewone iconen. De maskable
+    # variant houdt de P binnen de veilige zone: een toestel mag er een cirkel
+    # met 80% van de breedte uit snijden, en de diagonaal van een vlak op 0.52
+    # blijft daarbinnen. iOS rondt zelf de hoeken af en vult doorzichtigheid
+    # zwart, dus het beginschermicoon is ondoorzichtig en heeft lucht.
+    for s_ in (192, 512):
+        save(mark_canvas(s_, s_, 0.80, BG), f"{PW}/pleya-app-{s_}.png")
+    save(mark_canvas(512, 512, 0.52, BG), f"{PW}/pleya-app-maskable-512.png")
+    save(mark_canvas(180, 180, 0.74, BG), f"{PW}/pleya-apple-touch-180.png")
 
 # ---- README-beeld ----
 # Ook een afgeleide die nooit meebewoog. Niet gebundeld (geen `assets/`-glob in

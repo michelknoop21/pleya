@@ -328,6 +328,44 @@ en faalt bij een Kit-versie die de tekst wijzigt. Browsers zonder `unsafe-hashes
 melden een schendingsregel in de console, zonder functioneel effect: `base.css` houdt het element
 dan alsnog verborgen.
 
+`worker-src 'self'` en `manifest-src 'self'` horen bij de installeerbare web-app hieronder.
+
+## Installeerbare web-app
+
+Pleya Web is als app te installeren (DEC-XXX in `docs/DECISIONS.md`): `static/manifest.webmanifest`,
+de tags voor het beginscherm van iPhone en iPad in `src/app.html`, en een service worker in
+`src/service-worker/`. De iconen komen uit `scripts/gen_brand_assets.py`.
+
+De worker bewaart alleen de statische schil van de build: `_app/immutable`, de letters, de
+merkbeelden en `offline.css`. Geen HTML, geen API, geen artwork, geen stream, geen ondertitel.
+Afmelden en van profiel wisselen hoeven daarom niets te wissen. De regel is een toelatingslijst en
+staat als pure functie in `src/lib/pwa/shellPolicy.ts`; wie daar iets aan toevoegt dat van een
+gebruiker is, heeft eerst een besluit nodig.
+
+Een navigatie gaat eerst naar het netwerk; zonder netwerk komt er een korte pagina in het
+Nederlands of Engels. Wat de server antwoordt gaat ongewijzigd door, ook een 401 of een 5xx. Elke
+build heeft een eigen cache en een nieuwe worker gooit de vorige weg. De Go-laag geeft
+`service-worker.js` en het manifest `no-cache`.
+
+Installeren is alles of niets (`src/lib/pwa/shellWorker.ts`). De server geeft voor een pad dat geen
+bestand is de app terug met status 200, dus de worker keurt elk schilbestand zelf: een foutstatus,
+een omleiding of HTML laat de installatie mislukken, zonder halve cache, en de vorige worker werkt
+door.
+
+Wat je moet weten voor je het ergens neerzet:
+
+- De worker heeft https nodig, of localhost op het toestel zelf. Via `http://<ip>` thuis is er geen
+  worker, geen offlinepagina en in Chromium geen installatie; de web-app zelf werkt daar gewoon.
+- Hij werkt alleen in de wortel van een origin. Manifest en offlinepagina gebruiken absolute paden.
+- Een nieuwe build haalt de hele schil opnieuw op: ruim 230 bestanden, ongeveer 3 MB.
+- Een certificaat dat niet (meer) vertrouwd wordt, toont ook "Geen verbinding met de server". Een
+  worker ziet het verschil met een weggevallen netwerk niet.
+
+In `vite dev` wordt de worker niet gebundeld; meten doe je tegen de gebouwde bundel
+(`tests/e2e/pwa.spec.ts`, ook los te draaien tegen een verse server). Die tests draaien niet in CI;
+wat de worker doet staat daarom ook als gewone test in `src/lib/pwa/shellWorker.test.ts`. De worker heeft een eigen `tsconfig.json`, en `bun run check`
+controleert hem apart.
+
 ## De NAS bereiken
 
 De server luistert op de NAS alleen op `127.0.0.1`, dus geen enkele machine op het LAN komt erbij;

@@ -4,6 +4,25 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-26] Pleya Web is als app te installeren
+
+Roadmap C-05 (S7.7), roadmap deviation: opdracht Michel 26 december 2026. [DEC-XXX (web-app)](DECISIONS.md#dec-xxx-web-pwa).
+
+- **Nieuw:** Pleya Web heeft een manifest en een service worker. Een browser kan hem als app installeren, en op iPhone
+  en iPad kan hij op het beginscherm, zonder adresbalk.
+- De service worker bewaart alleen de statische schil van de build (code, letters, merkbeelden). Niets van de API, geen
+  artwork, geen stream en geen ondertitel. Afmelden en van profiel wisselen hoeven daarom niets te wissen.
+- Zonder netwerk komt er een korte pagina "Geen verbinding met de server", in het Nederlands of Engels.
+- Na een update van de server levert de eerste herlaadbeurt de nieuwe app en verdwijnt de schil van de vorige build.
+  Komt er tijdens het installeren iets anders terug dan het bestand zelf, dan mislukt de installatie en blijft de
+  vorige versie werken.
+- De service worker werkt alleen via https. Via http en een IP-adres thuis werkt de web-app zoals voorheen, zonder
+  offlinepagina en zonder installeren in Chromium.
+- Server: `service-worker.js` en `manifest.webmanifest` krijgen `no-cache`, het manifest het juiste type. Geen
+  protocolwijziging.
+- Unified impact: geen; alleen de webclient en twee headers in de webhandler. Niet in deze versie: web push, offline
+  kijken, een eigen installatieknop en achtergrondsynchronisatie. Niet bewezen op een echte iPhone of iPad.
+
 ## [2026-12-26] Verify wijst het profiel aan dat in beeld staat
 
 Roadmap A-02. Alleen testgereedschap; de app van gebruikers verandert niet.

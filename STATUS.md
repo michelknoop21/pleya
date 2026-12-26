@@ -4,7 +4,7 @@
 
 Bijgewerkte uitgangsstand voor het [plan Pleya afmaken](docs/plans/2026-12-21-pleya-afmaken/PLAN.md);
 de volgorde staat in `docs/ROADMAP.md`, de detailstatus in de registers. Deze stand is opgemaakt
-tegen `origin/main` `f17744202` (merge van #882) en vervangt die van eerder die dag.
+tegen `origin/main` `566fc960c` (merge van #878) en vervangt die van eerder die dag.
 
 - **Builds.** Laatste build: 2.8.1 (473) van 24 december voor iOS, tvOS en Mac, broncommit `45867a77a`.
   Van alles wat na die commit is gemerged, is nog geen build vastgelegd. De Mac-ronde voor een nieuwe build
@@ -35,8 +35,8 @@ tegen `origin/main` `f17744202` (merge van #882) en vervangt die van eerder die 
   echte server zonder back-up van schema 42, op verzoek van Michel. Geplande scans staan er uit, dus nieuwe
   bestanden worden er niet vanzelf opgemerkt ([verslag](docs/qa/2026-12-26-bundel-3.md)). Open: nagaan of de
   nachtelijke back-up van schema 42 geslaagd is, met een hersteltest. Op main staat sinds 26 december ook
-  het herstel voor een ondertitelspoor dat twee keer werd uitgepakt (#841); dat is nog niet uitgerold. Masterlijst: 182 taken, 93 gereed,
-  48 bezig, 41 open. De restlijst van 21 december staat in `docs/qa/2026-12-21-server-restlijst.md`.
+  het herstel voor een ondertitelspoor dat twee keer werd uitgepakt (#841); dat is nog niet uitgerold. Masterlijst: 183 taken, 93 gereed,
+  49 bezig, 41 open. De restlijst van 21 december staat in `docs/qa/2026-12-21-server-restlijst.md`.
 - **Blokkers.** P7 (PS-5-hardwareronde) is nog altijd OVERDUE sinds 25 september en blokkeert de
   publieke clientrelease, een indiening bij App Review of Beta App Review met PS-5- of
   PS-9-gedrag en de eerste publieke serverrelease. PLR6 (Menu sluit het spelerpaneel niet, 6
@@ -51,7 +51,7 @@ tegen `origin/main` `f17744202` (merge van #882) en vervangt die van eerder die 
   [`BESLUITEN.md`](docs/plans/2026-12-21-pleya-afmaken/BESLUITEN.md).
 - **Open PR's.** Het aantal staat op GitHub en niet hier. Zeven zijn voor pakketten.
   #833 (server) wacht op de proef op de testserver en op Michels ja op V10. #878 (Pleya Web als app) is
-  nagekeken en akkoord, nog niet gemerged. #881 (downloads) is in review. #883 is het verslag van de gestopte
+  gemerged en nog niet uitgerold. #881 (downloads) is in review. #883 is het verslag van de gestopte
   Mac-ronde. #715 is gemerged; een echte Plex en een toestel staan nog open. #802 is ingehaald door #798 en #871; sluiten is aan Michel. De indeling van de
   oudere is werk voor REG-02.
 
