@@ -2004,7 +2004,6 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
     required int requestedSize,
     bool requireTotalCount = false,
   }) {
-    if (!_isItemsAnswer(data)) throw const _NoListAnswer();
     final rawItems = _itemsArray(data);
     final rawTotal = data is Map<String, dynamic> ? data['TotalRecordCount'] : null;
     if (requireTotalCount &&
@@ -2014,6 +2013,7 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
             data['Items'] is! List ||
             (data['Items'] as List).length != _mapItems(rawItems).length))
       throw StateError('Unverified child page');
+    if (!_isItemsAnswer(data)) throw const _NoListAnswer();
     final fallbackTotal = _fallbackPageTotal(offset: offset, itemCount: rawItems.length, requestedSize: requestedSize);
     return LibraryPage<MediaItem>(
       items: _mapItems(rawItems),

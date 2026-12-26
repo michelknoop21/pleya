@@ -14,6 +14,7 @@ import 'package:pleya/media/server_capabilities.dart';
 import 'package:pleya/media/watchlist_entry.dart';
 import 'package:pleya/media/watchlist_scope.dart';
 import 'package:pleya/providers/watchlist_provider.dart';
+import 'package:pleya/services/pleya_server_client.dart';
 import 'package:pleya/services/plex_api_cache.dart';
 import 'package:pleya/services/unified_catalog/source_resolver.dart';
 import 'package:pleya/services/watchlist/watchlist_repository.dart';
@@ -51,6 +52,18 @@ class _Server implements MediaServerClient {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// One that answers from its applied numbers; not finding a title there is no
+/// proof that it is not there.
+class _AppliedServer extends _Server implements PleyaServerClient {
+  _AppliedServer(super.id);
+
+  @override
+  MediaBackend get backend => MediaBackend.pleyaServer;
+
+  @override
+  String get externalIdentitySource => 'applied';
 }
 
 final _scope = WatchlistScopeId(profileId: 'p1', backend: MediaBackend.plex, accountId: 'a', userId: 'u');
@@ -358,6 +371,18 @@ void main() {
       expect(await sources(), ['a']);
       shaky.fails = false;
       expect(await sources(), ['a', 'b']);
+    });
+
+    test('an applied catalogue without the title is asked again after six hours, not on every open', () async {
+      final applied = _AppliedServer('ps');
+      servers = [_Server('a', holds: true), applied];
+      expect(await sources(), ['a']);
+      clock = clock.add(const Duration(hours: 5));
+      expect(await sources(), ['a']);
+      expect(applied.lookups, 1);
+      clock = clock.add(const Duration(hours: 2));
+      expect(await sources(), ['a']);
+      expect(applied.lookups, 2);
     });
 
     test('a library that is hidden and shown again', () async {
