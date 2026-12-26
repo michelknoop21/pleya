@@ -703,7 +703,8 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
     final endpoint = '/Users/${_segment(connection.userId)}/Items/${_segment(id)}';
     // Contract:
     //   - 200 with parseable Map → MediaItem
-    //   - 200 with non-Map body (HTML/text proxy page, empty) → null
+    //   - 200 with non-Map body (HTML/text proxy page, empty) → null, and
+    //     without cache fallback (a fresh read) → throw
     //   - 404 → null (item doesn't exist server-side)
     //   - 401/403/5xx → throw [MediaServerHttpException] so the UI can
     //     surface "auth required" / "server unavailable". Falling back to
@@ -721,6 +722,11 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
       final response = await _http.get(endpoint, queryParameters: {'Fields': _detailFields});
       throwIfHttpError(response);
       final data = response.data;
+      // For a fresh read a page without the item, a proxy's sign-in say, is no
+      // answer: null would read as "no position".
+      if (!allowCacheFallback && (data is! Map<String, dynamic> || _mapItem(data) == null)) {
+        throw StateError('No item in the answer about $id');
+      }
       if (data is! Map<String, dynamic>) return null;
       try {
         await cache.put(ServerId(cacheServerId), endpoint, data);
