@@ -280,8 +280,8 @@ Is er geen iPhone XR of 11, dan telt een simulatorrun als simulatorbewijs en bli
 
 | Toestel | Proef | Uitkomst | Datum / build |
 |---|---|---|---|
-| iPhone en Apple TV | HDR/DV, bitrate en grootte; tekstafkapping/overlap op tv | HARDWARE OPEN: B2 niet op productie | 24 december 2026 / 473 |
-| Apple TV | 4K >40 Mbps direct en remux, 10 minuten, spoelen, geheugen | HARDWARE OPEN: B2 niet op productie | 24 december 2026 / 473 |
+| iPhone en Apple TV | HDR/DV, bitrate en grootte; tekstafkapping/overlap op tv | HARDWARE OPEN: nog niet op een toestel bekeken | 26 december 2026 / 473 |
+| Apple TV | 4K >40 Mbps direct en remux, 10 minuten, spoelen, geheugen | HARDWARE OPEN: nog niet op een toestel bekeken | 26 december 2026 / 473 |
 | iPhone en Apple TV | Film: verwachte standaardbron en daadwerkelijke bron; aflevering en Special met twee bronnen, grootte en duur | HARDWARE OPEN: koppeling niet bewezen | 24 december 2026 / 473 |
 | Apple TV | Vier ondertiteltypen, Klein/Middel/Groot, normale weergave/beeldvullend/zoom en spoelen | HARDWARE OPEN: geen fysieke proef | 24 december 2026 / 473 |
 
