@@ -1,0 +1,93 @@
+name: Media server proof
+
+# Draait de echte Jellyfin-client van de app tegen wegwerpbare Jellyfin- en
+# Emby-servers met verzonnen media (scripts/media_server_proof.sh). Geen
+# accounts of sleutels nodig. Bewust geen pull_request: rood betekent hier dat
+# een server iets anders antwoordt dan de app verwacht, niet dat een PR stuk is.
+on:
+  schedule:
+    # Dinsdagochtend, een dag na dependency-health.
+    - cron: "0 6 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: media-server-proof
+  cancel-in-progress: false
+
+jobs:
+  proef:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # Vastgezet op digest. Een nieuwe versie is een gewone wijziging hier.
+        include:
+          - name: Jellyfin 10.10.7
+            backend: jellyfin
+            image: jellyfin/jellyfin:10.10.7@sha256:7ae36aab93ef9b6aaff02b37f8bb23df84bb2d7a3f6054ec8fc466072a648ce2
+          - name: Jellyfin 10.11.11
+            backend: jellyfin
+            image: jellyfin/jellyfin:10.11.11@sha256:aefb67e6a7ff1debdd154a78a7bbb780fd0c873d8639210a7f6a2016ad2b35db
+          - name: Emby 4.10.3.0
+            backend: emby
+            image: emby/embyserver:4.10.3.0@sha256:b5c1a00316672f54d91fbc96b8e5376d6a06590ddf728fcb7dd59976bbf8bab5
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version-file: .fvmrc
+          channel: stable
+          cache: true
+
+      - run: flutter pub get --enforce-lockfile
+
+      - name: ffmpeg
+        run: command -v ffmpeg || { sudo apt-get update && sudo apt-get install -y ffmpeg; }
+
+      - name: Proef
+        env:
+          BACKEND: ${{ matrix.backend }}
+          IMAGE: ${{ matrix.image }}
+        run: scripts/media_server_proof.sh "$BACKEND" "$IMAGE"
+
+  # Zoals bij dependency-health: een rode geplande run ziet niemand, een open
+  # issue wel. Groen sluit het weer.
+  melden:
+    needs: proef
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE_TITLE: Proef tegen Jellyfin en Emby
+      RESULT: ${{ needs.proef.result }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Doorlopend issue
+        run: |
+          num="$(gh issue list --state open --search "in:title \"$ISSUE_TITLE\"" --json number,title \
+            -q ".[] | select(.title == \"$ISSUE_TITLE\") | .number" | head -1)"
+          if [ "$RESULT" = success ]; then
+            [ -z "$num" ] || gh issue close "$num" --comment "Weer groen op $(date +%F). Run: $RUN_URL"
+            exit 0
+          fi
+          {
+            echo "De wekelijkse proef is niet groen op $(date +%F). Run: $RUN_URL"
+            echo
+            gh run view "$GITHUB_RUN_ID" --json jobs \
+              -q '.jobs[] | select(.name != "melden") | "- \(.name): \(.conclusion)"'
+            echo
+            echo "In het log staat per controle een regel met OK of FAIL. Lokaal: \`scripts/media_server_proof.sh\`."
+          } > "$RUNNER_TEMP/body.md"
+          if [ -n "$num" ]; then gh issue edit "$num" --body-file "$RUNNER_TEMP/body.md"
+          else gh issue create --title "$ISSUE_TITLE" --body-file "$RUNNER_TEMP/body.md"
+          fi

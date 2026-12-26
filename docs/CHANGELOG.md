@@ -4,6 +4,15 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-26] Wekelijkse proef tegen echte Jellyfin en Emby
+
+Roadmap A-26.
+
+- Nieuw: `media-server-proof.yml` draait elke week de echte client tegen Jellyfin 10.10.7 en 10.11.11 en Emby 4.10.3.0,
+  met verzonnen media. Hij houdt geen PR tegen; rood opent een issue.
+- Lokaal is Jellyfin op beide versies groen. Emby is rood op de nieuwste series per bibliotheek tot PR #850 erin zit.
+- Unified impact: geen, de app verandert niet.
+
 ## [2026-12-26] Pleya Server toevoegen: de knoppen werken ook met een vinger of muis
 
 Roadmap A-09.
