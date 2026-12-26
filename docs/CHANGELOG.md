@@ -74,6 +74,19 @@ Roadmap A-12, vervolg op PR #834 (DEC-233, melding als de server niet antwoordt)
 - Unified impact: Plex, Jellyfin, Emby en Pleya Server, elk met een eigen test. Lokale bronnen vragen geen server. Geen
   protocol- of serverwijziging. Geen toestelbewijs.
 
+## [2026-12-26] Een inlogpagina van een netwerk wist geen opgeslagen titel
+
+Roadmap A-12, vervolg op PR #860.
+
+- **Opgelost:** antwoordde een proxy of hotelnetwerk met eigen JSON in plaats van de server, dan kwam dat over de
+  opgeslagen gegevens van een titel heen. Een gedownloade film verdween daardoor na een herstart zonder net uit
+  Downloads; het bestand zelf bleef staan. Alleen een antwoord van de server zelf wordt nog opgeslagen.
+- Het gold ook voor extra's, hoofdstukken, seizoenen, afleveringen en mappen. Een lange lijst die halverwege zo'n
+  antwoord krijgt, vervangt de hele lijst niet meer.
+- Een lege lijst van de server zelf wordt nog steeds opgeslagen.
+- Unified impact: Plex, Jellyfin en Emby. Pleya Server deed het al goed en heeft nu een test. Lokale bronnen vragen geen
+  server. Geen protocol- of serverwijziging. Geen toestelbewijs.
+
 ## [2026-12-26] Handleiding en site kloppen weer met de uitgeleverde app
 
 Roadmap E-04, nagelopen tegen build 472 en 473.

@@ -438,4 +438,8 @@ class JellyfinClient
   /// route through the correct backend's cache substrate.
   @override
   ApiCache get cache => JellyfinApiCache.instance;
+
+  /// Only lists go through the shared helpers; `_fetchItem` stores a title.
+  @override
+  bool isOwnAnswer(Map<String, dynamic> body) => body['Items'] is List;
 }
