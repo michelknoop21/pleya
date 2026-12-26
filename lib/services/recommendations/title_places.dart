@@ -23,6 +23,15 @@ typedef AskLibrary = Future<List<MediaItem>> Function(LibraryListsClient client,
 typedef VisibleTitlesOf =
     Future<VisibleTitles> Function(MediaServerClient client, List<MediaItem> items, AskLibrary inLibrary);
 
+/// [VisibleTitlesOf] for a choice of hidden libraries the caller holds.
+typedef VisibleTitlesFor =
+    Future<VisibleTitles> Function(
+      MediaServerClient client,
+      List<MediaItem> items,
+      Set<String> hiddenLibraryKeys,
+      AskLibrary inLibrary,
+    );
+
 /// Finds out which library the titles of a whole-server list are in, for the
 /// backends whose lists do not say so ([LibraryScopedClient]).
 ///
@@ -144,6 +153,8 @@ class TitlePlaces {
         for (final title in open.values)
           if (filter.canHold(library, title.kind)) title.id,
     };
+    // Not remembered: the next look asks for these again.
+    final unanswered = <String>{};
     var answers = 0;
     Future<void> ask(MediaLibrary library) async {
       final titles = [
@@ -161,6 +172,7 @@ class TitlePlaces {
               answers++;
               _keep(_keyOf(serverId, id), libraryId: library.id);
             },
+            unanswered: unanswered.add,
           ),
         );
         answers++;
@@ -171,11 +183,13 @@ class TitlePlaces {
     }
 
     final done = askPerLibrary(asked.take(kMostLibrariesAsked).toList(), ask).then((_) {
+      bool stays(LibraryTitle title) =>
+          unanswered.contains(title.id) || silent.any((id) => filter.canHold(libraries[id]!, title.kind));
       for (final title in open.values) {
-        if (silent.any((id) => filter.canHold(libraries[id]!, title.kind))) continue;
+        if (stays(title)) continue;
         _keep(_keyOf(serverId, title.id), libraryId: null, asked: allIds, sure: !unsure.contains(title.id));
       }
-      open.removeWhere((id, title) => !silent.any((library) => filter.canHold(libraries[library]!, title.kind)));
+      open.removeWhere((id, title) => !stays(title));
       return true;
     });
     await _inTime(done, patience, empty: () => admitted().isEmpty);

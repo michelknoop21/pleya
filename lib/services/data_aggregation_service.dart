@@ -126,6 +126,7 @@ class DataAggregationService {
       try {
         final libraries = await entry.value.fetchLibraries();
         succeededServerIds.add(entry.key);
+        if (libraries.isNotEmpty) _lastLibraries[entry.value] = libraries;
         return libraries;
       } catch (e, stackTrace) {
         appLogger.e('Failed neutral library fetch from ${entry.key}', error: e, stackTrace: stackTrace);
@@ -232,13 +233,14 @@ class DataAggregationService {
     MediaServerClient client,
     List<MediaItem> items,
     Set<String> hiddenLibraryKeys,
-    AskLibrary inLibrary,
-  ) async {
+    AskLibrary inLibrary, {
+    Duration patience = TitlePlaces.patienceWhenEmpty,
+  }) async {
     if (items.isEmpty || hiddenKeysOf(client.serverId.toString(), hiddenLibraryKeys).isEmpty) {
       return (items: items, complete: true, answered: true);
     }
     final filter = await _visibleTitles([if (client is LibraryScopedClient) client], hiddenLibraryKeys);
-    return _places.visible(client, items, filter, inLibrary, patience: TitlePlaces.patienceWhenEmpty);
+    return _places.visible(client, items, filter, inLibrary, patience: patience);
   }
 
   /// The part of [items] that [filter] admits, where [client] does not name a
@@ -261,8 +263,10 @@ class DataAggregationService {
   ProfileLibraryFilter libraryFilterAtHand(Set<String> hiddenLibraryKeys) => ProfileLibraryFilter(
     hiddenKeys: hiddenLibraryKeys,
     listings: {
-      for (final MapEntry(key: serverId, value: client) in _clientsFor(null).entries)
-        if (_lastLibraries[client] case final libraries?) serverId: (libraries: libraries, hiddenKeys: const {}),
+      // Also of a server that is away: its list still tells where a title is.
+      for (final serverId in _serverManager.serverIds)
+        if (_serverManager.getClient(ServerId(serverId)) case final client?)
+          if (_lastLibraries[client] case final libraries?) serverId: (libraries: libraries, hiddenKeys: const {}),
     },
   );
 

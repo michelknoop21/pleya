@@ -800,11 +800,13 @@ abstract interface class LibraryLookupClient implements LibraryScopedClient {
   /// soon as that is known, so what was found counts when the rest fails.
   ///
   /// Returns the ids it could not decide on within its bounds; every other one
-  /// that was not found is not in [library]. A failed request throws.
+  /// that was not found is not in [library]. A failed request throws, except one
+  /// about a single title: that calls [unanswered] with its id.
   Future<Set<String>> titlesInLibrary(
     MediaLibrary library,
     List<LibraryTitle> titles, {
     required void Function(String id) found,
+    required void Function(String id) unanswered,
   });
 }
 

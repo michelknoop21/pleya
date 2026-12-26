@@ -83,9 +83,7 @@ class WatchlistScopeId {
     final accountId = json['accountId'];
     final userId = json['userId'];
     if (profileId is! String || backend is! String || accountId is! String || userId is! String) return null;
-    if (backend != MediaBackend.plex.id && backend != MediaBackend.jellyfin.id && backend != MediaBackend.local.id) {
-      return null;
-    }
+    if (!MediaBackend.values.any((known) => known.id == backend)) return null;
     return WatchlistScopeId(
       profileId: profileId,
       backend: MediaBackend.fromId(backend),
