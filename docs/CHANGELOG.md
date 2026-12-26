@@ -4,6 +4,18 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-26] Recent toegevoegde series op Jellyfin 10.11 en Emby
+
+Roadmap A-26, PR #850.
+
+- Hersteld: op Jellyfin 10.11 stond er maar een serie in de rij Recent toegevoegde series als de eerste bibliotheek een
+  tv-bibliotheek is.
+- Hersteld: op Emby bleef de rij leeg als het profiel een bibliotheek verbergt.
+- Een serie waar je al een aflevering van zag, laat Jellyfin 10.11 nog weg uit deze rij.
+- De volgorde van de rij verandert niet.
+- Unified impact: alleen Jellyfin en Emby. Plex en Pleya Server krijgen dezelfde vraag als voorheen. Geen protocol- of
+  serverwijziging. Geen simulator- of toestelbewijs.
+
 ## [2026-12-26] Inloggen op Pleya Server blijft bezig tot het scherm sluit
 
 Roadmap A-09, PR #852.
