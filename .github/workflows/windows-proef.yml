@@ -10,14 +10,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {naam: herstel-x64, arch: x64, stuk: nee, ref: "${{ github.sha }}"}
-          - {naam: herstel-arm64, arch: arm64, stuk: nee, ref: "${{ github.sha }}"}
-          - {naam: main-x64, arch: x64, stuk: nee, ref: main}
-          - {naam: main-arm64, arch: arm64, stuk: nee, ref: main}
-          - {naam: x64-dartfout, arch: x64, stuk: dart, ref: "${{ github.sha }}"}
-          - {naam: x64-shaderfout, arch: x64, stuk: shader, ref: "${{ github.sha }}"}
+          - {naam: arm64-nativefout, arch: arm64, stuk: native, ref: "${{ github.sha }}"}
           - {naam: x64-nativefout, arch: x64, stuk: native, ref: "${{ github.sha }}"}
-          - {naam: arm64-shaderfout, arch: arm64, stuk: shader, ref: "${{ github.sha }}"}
     name: ${{ matrix.naam }}
     runs-on: ${{ matrix.arch == 'x64' && 'windows-latest' || 'windows-11-arm' }}
     timeout-minutes: 50
@@ -48,7 +42,13 @@ jobs:
             shader) f=$(find "$(cygpath "$LOCALAPPDATA")/Pub/Cache/hosted" -name liquid_glass_filter.frag); test -n "$f"; echo 'void kapot() { onbekend_type x = 1; }' >> "$f"; echo "$f";;
             native) echo 'int kapot = "geen getal";' >> windows/runner/main.cpp;;
           esac
-      - run: flutter build windows --release --dart-define=ENABLE_UPDATE_CHECK=true --split-debug-info=debug-info/windows
+      - name: Bouw, opnieuw zolang alleen de mpv-download faalt
+        shell: bash
+        run: |
+          for i in 1 2 3 4; do
+            if flutter build windows --release --dart-define=ENABLE_UPDATE_CHECK=true --split-debug-info=debug-info/windows > uit.txt 2>&1; then cat uit.txt; echo "ONVERWACHT GROEN"; exit 0; fi
+            cat uit.txt; grep -q mpv_dev-populate uit.txt || break; echo "mpv-download mislukt, poging $i"; sleep 60
+          done; exit 1
       - name: Show Flutter output
         if: failure()
         shell: pwsh
