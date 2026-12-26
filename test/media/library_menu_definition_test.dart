@@ -30,6 +30,7 @@ void main() {
       'Voortgang',
       'Afgespeeld',
       'Toegevoegd',
+      'Nieuwste aflevering',
       'Bekeken',
       'Resolutie',
     ]);

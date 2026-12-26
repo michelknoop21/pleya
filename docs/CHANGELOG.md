@@ -17,6 +17,30 @@ Roadmap A-02. Alleen testgereedschap; de app van gebruikers verandert niet.
 - Unified impact: geen, voor geen enkele bron.
 - Niet bewezen: de drie tvOS-proeven op een simulator na dit herstel.
 
+## [2026-12-26] Nieuwste aflevering samengevoegd met main en gemeten op Jellyfin en Emby
+
+Roadmap A-06, PR #715, vervolg op het stuk van 8 december hieronder.
+
+- **Verborgen bibliotheken:** de rij "Recent toegevoegde series" vraagt dan per zichtbare bibliotheek, met dezelfde
+  vraag als voor de hele server. Ook op Pleya Server, waar een bibliotheek per serie anders niet bekend is. Een rij die
+  pas binnenkomt nadat een bibliotheek verborgen is, laat die bibliotheek weg.
+- **Begonnen series op Jellyfin 10.11:** blijven in de rij staan. Gemeten op 10.11.11: `Items/Latest` laat zo'n serie
+  weg, de vraag van deze rij niet.
+- **Emby:** sorteert zelf goed maar stuurt geen datum bij een serie. Zonder datum bleef een serie met een nieuwe
+  aflevering in de samengevoegde rij op haar oude plek. De datum komt nu uit de afleveringen. Gemeten op 4.10.3.0.
+- Een server die niet of vreemd antwoordt (een inlogpagina van een netwerk), levert geen lege rij meer op: bij een
+  stille verversing blijft de rij staan die er was. Dit geldt voor Plex, Jellyfin, Emby en Pleya Server.
+- **Plex:** de rij is nooit korter dan voorheen. De lijst waaruit de volgorde komt, bevat ook films en kan vol staan met
+  één lange serie; de nieuwste series worden er daarom altijd naast gevraagd. Laat Plex series weg uit een antwoord, dan
+  worden die los gevraagd.
+- Emby toont de rij ook als de datums niet of te laat komen, dan op de dag dat de series binnenkwamen.
+- Jellyfin 10.10.7 werkt de datum van een bestaande serie niet bij na een nieuwe aflevering, en de volgorde ook niet.
+  Daar verandert dus niets.
+- De wekelijkse proef tegen Jellyfin en Emby zet er nu een aflevering bij en controleert de rij en de sortering.
+- Unified impact: Plex, Jellyfin, Emby en Pleya Server voeden dezelfde rij. "Nieuwste aflevering" blijft verborgen zodra
+  Pleya Server of een lokale map meedoet: het protocol heeft geen sortering of datum daarvoor. Geen protocol- of
+  serverwijziging. Geen toestelbewijs en niet op een echte Plex getest.
+
 ## [2026-12-26] De Windows-app bouwt op x64 en ARM64
 
 Roadmap A-26. Alleen de bouw; de app zelf verandert niet.
@@ -802,6 +826,54 @@ nagebootst. DEC-215 (Een seizoensnummer geldt alleen bij dezelfde indeling), Roa
 - Het contextmenu op tv slaat die bron ook over. Bij een losse aflevering kijkt het alleen naar de
   eigen datum. Is een server niet te lezen, dan meldt het een onvolledige markering.
 - Twee losse series van één titel op dezelfde server worden uit elkaar gehouden op serie-id.
+
+## [2026-12-08] Series met een nieuw seizoen of nieuwe aflevering weer bovenaan
+
+Melding: drie series met een nieuw seizoen of een nieuwe aflevering stonden op Home in
+"Onlangs toegevoegd in Series", maar niet bovenaan "Recent toegevoegde series" op de Series-tab.
+DEC-XXX (Series ordenen op de laatst toegevoegde inhoud), Roadmap A-06, branch
+`fix/series-recent-nieuwe-afleveringen`.
+
+- De rij sorteert op wanneer er voor het laatst iets bij een serie kwam (serie, seizoen of
+  aflevering), over alle servers heen. Het bleef één kaart per serie, hooguit 12.
+- Plex en Pleya Server halen dat uit hun eigen lijst van recent toegevoegd; Jellyfin en Emby
+  sorteren op `DateLastContentAdded`. Op Pleya Server was de rij eerder altijd leeg, omdat die
+  lijst geen series bevat.
+- De eigen datum van toevoegen van een serie blijft gelijk; het nieuwe veld heet
+  `lastContentAddedAt`.
+- Alle series heeft de sortering Nieuwste aflevering (telefoon en Apple TV), niet Alle films.
+  Plex sorteert op `episode.addedAt`, Jellyfin en Emby op `DateLastContentAdded`. Met Pleya
+  Server of een lokale map in de catalogus is de sortering er niet: die hebben hem niet. Een
+  opgeslagen Nieuwste aflevering valt daar terug op Recent toegevoegd.
+- Na review: Plex laadt voor de rij alleen de 16 series die hij nodig heeft, in één lichte
+  aanvraag, en series uit verborgen bibliotheken helemaal niet. Eerder kon dat twintig zware
+  aanvragen per server kosten. De hubs op Home wachten niet meer op deze rij.
+- Na review: in Alle series stijgt de datum binnen één bibliotheek nooit tegen de volgorde van
+  de server in. Een Plex-serie buiten het recent-toegevoegd-venster of een Jellyfin-serie zonder
+  datum van de laatste aflevering kwam eerder soms te hoog uit.
+- Tweede review: een Plex-serie onder dat venster sorteert op de bovengrens (het oudste item van het
+  venster), niet meer op de dag dat ze binnenkwam, zodat één oude serie de rest niet omlaag trekt.
+  Afgeleide datums staan alleen in de sorteersleutel; Apple TV toont onder een kaart alleen de
+  datum die de server gaf. Plex vraagt per serie alleen opnieuw als de server de gebundelde
+  aanvraag weigert, niet als hij niet bereikbaar is.
+- Derde review: Plex dateert series in Alle series nu exact uit de afleveringen van de bibliotheek
+  zelf (nieuwste eerst, tot 3000 per bibliotheek), niet meer uit de lijst van recent toegevoegd
+  over de hele server. Een oude serie met een nieuwe aflevering staat daardoor goed tegenover
+  Jellyfin. Apple TV toont bij deze sortering alleen een datum die een server gaf.
+- Vierde review: een pagina wacht hooguit 6 seconden op die afleveringen, zodat de pagina niet
+  meer op de time-out van 10 seconden strandt; wat niet op tijd gedateerd is gaat zonder datum mee
+  en blijft op de plek die Plex gaf, in plaats van de hele bibliotheek onder Jellyfin te trekken.
+  Een opnieuw gevraagde eerste pagina leest verder in plaats van opnieuw. Alleen Alle series leest
+  afleveringen, de bibliotheektab en de gedeelde sectie niet, en zonder `includeGuids`.
+- Vijfde review: een serie die de leesronde niet bereikte sorteert op de laatst gelezen
+  aflevering in plaats van bovenaan; zonder enige gelezen aflevering komt ze na alles wat gedateerd
+  is. De wachttijd telt de ophaling van de pagina mee (samen hooguit 9 seconden). Een eerste
+  pagina gaat alleen verder met de oude leesronde na een time-out van minder dan 30 seconden
+  geleden. Een collectie houdt de series erachter niet meer tegen.
+- Zesde review: een collectie bovenaan een Plex-pagina krijgt de sleutel van de eerste gedateerde
+  serie erna, zodat de bibliotheek niet onder een andere server zakt. Na verversen leest Plex de
+  afleveringen opnieuw, ook vlak na een time-out. Een serie die de hele stroom niet tegenkwam
+  krijgt geen sleutel.
 
 ## [2026-12-04] Alle films en Alle series tonen nieuwe titels
 

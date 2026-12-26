@@ -14,7 +14,8 @@
 ///
 /// `scripts/media_server_proof.sh` runs it weekly against throwaway containers
 /// with made-up titles and sets `PLEYA_LIVE_SEEDED=1`: then the exact titles,
-/// tracks and rows are known and checked too.
+/// tracks and rows are known and checked too. `PLEYA_LIVE_MEDIA` is the media
+/// folder on this machine; the test adds an episode there.
 library;
 
 import 'dart:convert';
@@ -406,6 +407,90 @@ void main() {
         'deleteCollection',
         () => client.deleteCollection(MediaItem(id: collectionId, backend: movie.backend, kind: MediaKind.collection)),
       );
+    }
+
+    // A series that was begun, and one that gets a new episode (A-06). Last: the
+    // titles above are counted exactly.
+    final media = env['PLEYA_LIVE_MEDIA'];
+    if (seeded && media != null) {
+      Future<Map<String, List<MediaItem>>> newestSeries() async => {
+        'all libraries':
+            await step('fetchRecentlyAddedShows again', () => client.fetchRecentlyAddedShows(limit: 16)) ?? const [],
+        'one library':
+            await step(
+              'fetchNewestInLibrary again',
+              () => client.fetchNewestInLibrary(shows.id, kind: MediaKind.show, limit: 16),
+            ) ??
+            const [],
+        'Nieuwste aflevering':
+            (await step(
+              'fetchLibraryPagedContent on the newest episode',
+              () => client.fetchLibraryPagedContent(
+                shows.id,
+                query: const LibraryQuery(
+                  kind: MediaKind.show,
+                  limit: 16,
+                  sort: LibrarySort(field: 'episode.addedAt', direction: LibrarySortDirection.descending),
+                  dateLastContent: true,
+                ),
+              ),
+            ))?.items ??
+            const [],
+      };
+
+      final before = await newestSeries();
+      final last = before['one library']!.lastOrNull;
+      if (last == null) fail('no series: ${errors.join('\n')}');
+      final season = (await client.fetchChildren(last.id)).first;
+      final episodes = await client.fetchChildren(season.id);
+      await step('markWatched begun', () => client.markWatched(episodes.first));
+      final latest = await net.get(
+        Uri.parse(
+          '${connection.baseUrl}/Users/${connection.userId}/Items/Latest'
+          '?IncludeItemTypes=Series&GroupItems=$expectEmby&Limit=50',
+        ),
+      );
+      stdout.writeln(
+        'Items/Latest with ${last.title} begun: ${[for (final i in jsonDecode(latest.body) as List) (i as Map)['Name']]}',
+      );
+      for (final MapEntry(key: name, value: items) in (await newestSeries()).entries) {
+        checkTitles('$name keeps a series that was begun', items, series);
+        stdout.writeln('$name: ${[for (final i in items) (i.title, i.addedAt, i.lastContentAddedAt)]}');
+      }
+
+      final folder = '$media/series/${last.title} (2020)/Season 01';
+      File('$folder/${last.title} S01E01.mkv').copySync('$folder/${last.title} S01E03.mkv');
+      final refreshed = await net.post(
+        Uri.parse('${connection.baseUrl}/Library/Refresh'),
+        body: expectEmby ? '{}' : null,
+      );
+      check('library refresh (${refreshed.statusCode})', refreshed.statusCode == 204);
+      for (var i = 0; i < 60 && (await client.fetchChildren(season.id)).length < 3; i++) {
+        await Future<void>.delayed(const Duration(seconds: 2));
+      }
+      await Future<void>.delayed(const Duration(seconds: 5));
+      check('the new episode was scanned', (await client.fetchChildren(season.id)).length == 3);
+      // Jellyfin 10.10.7 leaves the date and the place of a series it already
+      // had as they were, also after another scan.
+      final server = await net.get(Uri.parse('${connection.baseUrl}/System/Info/Public'));
+      final version = '${(jsonDecode(server.body) as Map)['Version']}';
+      final keepsOldDate = !expectEmby && version.startsWith('10.10.');
+      for (final MapEntry(key: name, value: items) in (await newestSeries()).entries) {
+        stdout.writeln('$name: ${[for (final i in items) (i.title, i.addedAt, i.lastContentAddedAt)]}');
+        if (keepsOldDate) {
+          final known = items.firstWhereOrNull((i) => i.id == last.id);
+          check('$name: $version still keeps the old date', known?.lastContentAddedAt == last.lastContentAddedAt);
+          continue;
+        }
+        check('$name starts with the series that got an episode', items.firstOrNull?.id == last.id);
+        final first = items.firstOrNull;
+        check(
+          '$name says when, and keeps the day the series came',
+          first?.lastContentAddedAt != null &&
+              first!.lastContentAddedAt! > (last.lastContentAddedAt ?? 0) &&
+              first.addedAt == last.addedAt,
+        );
+      }
     }
 
     expect(errors, isEmpty, reason: errors.join('\n'));
