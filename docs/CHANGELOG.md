@@ -8,11 +8,11 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 
 Roadmap A-02 (stap 5 en O1 tot en met O3), PR #851.
 
-- Hersteld: mislukt een wissel, dan toont het nieuwe profiel niets meer van het vorige. Terug naar het vorige profiel
-  laadt de servers daarvan weer; eerst bleven die weg.
-- Hersteld: de rij op het beginscherm van Apple TV en Android TV is leeg zodra een ander profiel of niemand actief is,
-  tot dat profiel zelf iets geladen heeft.
-- Hersteld: bewaarde Plex-gegevens van het vorige profiel gaan weg bij een wissel. Gegevens bij downloads blijven.
+- Hersteld: tijdens een wissel van profiel en na een mislukte wissel staan er op Home geen titels van het vorige
+  profiel. Terug naar het vorige profiel laadt de servers daarvan weer; eerst bleven die weg.
+- Hersteld: de rij op het beginscherm van Apple TV en Android TV wordt bij een wissel en bij uitloggen geleegd, en vult
+  zich pas met wat het nieuwe profiel zelf laadt.
+- Hersteld: de tijdelijk bewaarde Plex-antwoorden worden bij een wissel geleegd. Gegevens bij downloads blijven.
 - Hersteld: een mislukte uitlogpoging laat het scherm staan zoals het was, zonder laadteken.
 - Hersteld: het pincodevenster past op een telefoon van 320 punten breed.
 - Tests: weigeringen bij beheer op Pleya Server en Jellyfin, en de pincode van wie een bron uitleent.

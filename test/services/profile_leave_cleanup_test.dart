@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
@@ -205,5 +206,15 @@ void main() {
       await settle();
       expect((await clientFor().fetchItem('42'))?.id, '42');
     });
+  });
+
+  // The app itself is not built in a test; without this nothing would notice
+  // that the clean-up is no longer started.
+  test('the app starts it, without waiting for someone to read it', () {
+    final main = File('lib/main.dart').readAsStringSync();
+    expect(
+      main,
+      matches(RegExp(r'Provider<ProfileLeaveCleanup>\(\s*lazy: false,\s*create: \(context\) => ProfileLeaveCleanup\(')),
+    );
   });
 }

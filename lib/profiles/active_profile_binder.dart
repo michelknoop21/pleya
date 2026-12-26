@@ -182,6 +182,7 @@ class ActiveProfileBinder {
       // `_isSwitching` would leave storage saying B is active while the
       // binder is still wired to A).
       _pendingRebind = true;
+      _hidePreviousServers();
       return;
     }
     if (_isSettled) {
@@ -191,6 +192,18 @@ class ActiveProfileBinder {
       return;
     }
     unawaited(_rebind());
+  }
+
+  /// Hides the servers of the profile that was active before, from the moment
+  /// another one is. Its Home loads without waiting for the bind and would show
+  /// and keep the previous profile's titles, also after a bind that fails. The
+  /// clients stay registered: a server both profiles use is not connected again.
+  void _hidePreviousServers() {
+    final shown = _serversOfProfileId ?? _bindingProfileId;
+    if (shown == null || shown == activeProfile.activeId) return;
+    // Expected first: servers expected and none visible reads as offline.
+    multiServerProvider.setExpectedVisibleServerIds(<String>{});
+    multiServerProvider.setVisibleServerIds(<String>{});
   }
 
   /// Whether the servers are already those of whoever is active. A failed bind
@@ -295,6 +308,7 @@ class ActiveProfileBinder {
       }
 
       appLogger.i('ActiveProfileBinder: rebinding for ${profile.displayName} (${profile.id})');
+      _hidePreviousServers();
 
       final restrictions = await _serverAuthorityRestrictionsFor(profile);
       // Previous profile's clients are still registered until the removal
@@ -305,7 +319,10 @@ class ActiveProfileBinder {
         keepExisting: true,
       );
       final expectedServerIds = await _expectedServerIdsForProfile(profile);
-      multiServerProvider.setExpectedVisibleServerIds(expectedServerIds);
+      // After [_hidePreviousServers] nothing is expected until the end: a client
+      // that is still the previous profile's would be shown as soon as it is.
+      final switching = _serversOfProfileId != null && _serversOfProfileId != profile.id;
+      if (!switching) multiServerProvider.setExpectedVisibleServerIds(expectedServerIds);
       final localProfileHasJoinRows =
           profile.isLocal && (await profileConnections.listForProfile(profile.id)).isNotEmpty;
 
@@ -344,14 +361,21 @@ class ActiveProfileBinder {
         serverIds: restrictions.serverIds,
       );
       multiServerProvider.setCacheDeniedServerIds({for (final result in results) ...result.cacheDeniedServerIds});
-      multiServerProvider.setExpectedVisibleServerIds(expectedServerIds);
-      // A retained server that answered while the rest of the bind was still
-      // running is online already; nothing would promote it after this line.
-      final onlineNow = serverManager.onlineServerIds.toSet();
-      multiServerProvider.setVisibleServerIds({
-        ...visibleServerIds,
-        ...retainedOfflineServerIds.where(onlineNow.contains),
-      });
+      if (activeProfile.activeId != profile.id) {
+        // Another profile was chosen meanwhile; its pass comes right after.
+        _hidePreviousServers();
+      } else {
+        if (!switching) multiServerProvider.setExpectedVisibleServerIds(expectedServerIds);
+        // A retained server that answered while the rest of the bind was still
+        // running is online already; nothing would promote it after this line.
+        final onlineNow = serverManager.onlineServerIds.toSet();
+        multiServerProvider.setVisibleServerIds({
+          ...visibleServerIds,
+          ...retainedOfflineServerIds.where(onlineNow.contains),
+        });
+        // Last after a switch: servers expected and none visible reads as offline.
+        if (switching) multiServerProvider.setExpectedVisibleServerIds(expectedServerIds);
+      }
       success = (profile.isLocal && !localProfileHasJoinRows) || visibleServerIds.isNotEmpty;
       // Once we've bound a profile with real servers in this session,
       // we've crossed the cold-start boundary — every subsequent rebind

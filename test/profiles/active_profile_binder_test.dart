@@ -3,6 +3,16 @@ import 'package:pleya/media/ids.dart';
 import 'dart:convert';
 
 import 'package:drift/native.dart';
+import 'package:flutter/services.dart';
+import 'package:pleya/media/media_hub.dart';
+import 'package:pleya/providers/discover_provider.dart';
+import 'package:pleya/providers/hidden_libraries_provider.dart';
+import 'package:pleya/providers/libraries_provider.dart';
+import 'package:pleya/providers/offline_mode_provider.dart';
+import 'package:pleya/services/discover_snapshot.dart';
+import 'package:pleya/services/plex_api_cache.dart';
+import 'package:pleya/services/profile_leave_cleanup.dart';
+import 'package:pleya/services/system_shelf_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -346,15 +356,15 @@ void main() {
     late Profile first;
     late Profile second;
 
-    Future<Profile> profileWith(String id, String machine) async {
+    Future<Profile> profileWith(String id, String machine, {String user = 'user'}) async {
       final profile = Profile.local(id: id, displayName: id, createdAt: DateTime(2026, 1, 1));
       await profiles.upsert(profile);
       final connection = JellyfinConnection(
-        id: '$machine/user',
+        id: '$machine/$user',
         baseUrl: 'https://$machine.example',
         serverName: machine,
         serverMachineId: machine,
-        userId: 'user',
+        userId: user,
         userName: 'User',
         accessToken: 'token',
         deviceId: 'device',
@@ -427,6 +437,190 @@ void main() {
       await activeProfile.clearActiveProfile();
       await activeProfile.awaitBindingSettle();
       expect(manager.serverIds, isEmpty);
+    });
+
+    // The profile session opens Home at once, while the switch is still binding.
+    group('Home', () {
+      const channel = MethodChannel('com.pleya/system_shelf');
+      final messenger = TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
+      late HiddenLibrariesProvider hidden;
+      late LibrariesProvider libraries;
+      late ProfileLeaveCleanup cleanup;
+      final homes = <DiscoverProvider>[];
+
+      /// Every title a Home showed, and what the launcher shelf holds now.
+      final shown = <String>{};
+      var shelf = <String>{};
+
+      Set<String> titles(DiscoverProvider home) => {
+        for (final item in [...home.onDeck, ...home.latestMovies, for (final hub in home.hubs) ...hub.items])
+          item.title ?? '',
+      };
+
+      DiscoverProvider openHome(Profile profile) {
+        final home = DiscoverProvider(
+          multiServerProvider,
+          hidden,
+          libraries,
+          isProfileBinding: () => activeProfile.isBinding,
+          snapshots: DiscoverSnapshotStore(profile.id),
+          isCurrentProfile: () => activeProfile.activeId == profile.id,
+        );
+        home.addListener(() => shown.addAll(titles(home)));
+        homes.add(home);
+        return home;
+      }
+
+      Future<Set<String>> saved(Profile profile) async {
+        final snapshot = await DiscoverSnapshotStore(profile.id).load();
+        return {
+          for (final item in [
+            ...?snapshot?.onDeck,
+            ...?snapshot?.latestMovies,
+            for (final hub in snapshot?.hubs ?? const <MediaHub>[]) ...hub.items,
+          ])
+            item.title ?? '',
+        };
+      }
+
+      /// Switches to the second profile the way the app does: its Home loads
+      /// while binding, a server status comes in, and Home loads once more
+      /// when the bind is over.
+      Future<DiscoverProvider> switchToSecond({required Completer<void> hold}) async {
+        recording.hold = hold;
+        final switching = activeProfile.activate(second);
+        homes.removeLast().dispose();
+        final home = openHome(second);
+        await switching;
+        final early = home.load();
+        await pumpEventQueue();
+        recording.emitStatus();
+        await pumpEventQueue();
+        await home.load();
+        await early;
+        await pumpEventQueue();
+        expect(activeProfile.isBinding, isTrue);
+        expect(shown, isEmpty, reason: 'nothing while binding');
+        expect(shelf, isEmpty);
+        hold.complete();
+        await activeProfile.awaitBindingSettle();
+        await home.load();
+        await pumpEventQueue();
+        return home;
+      }
+
+      setUp(() async {
+        PlexApiCache.initialize(db);
+        SystemShelfService.debugForceTopShelf = true;
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          switch (call.method) {
+            case 'sync':
+              final items = (call.arguments as Map)['items'] as List;
+              shelf = {for (final item in items) '${(item as Map)['title']}'};
+            case 'clear':
+              shelf = {};
+            case 'imageDirectory':
+              return null;
+          }
+          return true;
+        });
+        hidden = HiddenLibrariesProvider();
+        libraries = LibrariesProvider();
+        cleanup = ProfileLeaveCleanup(activeProfile);
+        final home = openHome(first);
+        await home.load();
+        await pumpEventQueue();
+        expect(titles(home), {'Film of jf-first/user'});
+        expect(shelf, {'Film of jf-first/user'});
+        shown.clear();
+      });
+
+      tearDown(() async {
+        await pumpEventQueue();
+        for (final home in homes) {
+          home.dispose();
+        }
+        homes.clear();
+        shown.clear();
+        shelf = {};
+        cleanup.dispose();
+        hidden.dispose();
+        libraries.dispose();
+        SystemShelfService.debugForceTopShelf = false;
+        messenger.setMockMethodCallHandler(channel, null);
+      });
+
+      test('a switch that works shows only titles of the new profile', () async {
+        final network = OfflineModeProvider(manager, multiServerProvider: multiServerProvider);
+        addTearDown(network.dispose);
+        var offline = false;
+        multiServerProvider.addListener(() => offline |= network.isOffline);
+        final home = await switchToSecond(hold: Completer<void>());
+        expect(offline, isFalse, reason: 'the app must not turn to its offline screens during a switch');
+        expect(titles(home), {'Film of jf-second/user'});
+        expect(shown, {'Film of jf-second/user'});
+        expect(shelf, {'Film of jf-second/user'});
+        expect(await saved(second), {'Film of jf-second/user'});
+      });
+
+      test('a switch that fails shows no titles of the previous profile', () async {
+        recording.refused.add('jf-second');
+        await switchToSecond(hold: Completer<void>());
+        expect(activeProfile.lastBindingSucceeded, isFalse);
+        expect(shown, isEmpty);
+        expect(shelf, isEmpty);
+        expect(await saved(second), isEmpty);
+      });
+
+      test('nor when both profiles have their own account on one server', () async {
+        second = await profileWith('third', 'jf-first', user: 'other');
+        await switchToSecond(hold: Completer<void>());
+        expect(shown, {'Film of jf-first/other'});
+        expect(shelf, {'Film of jf-first/other'});
+        expect(await saved(second), {'Film of jf-first/other'});
+      });
+
+      test('binding the same profile again and a short outage leave Home alone', () async {
+        final home = homes.single;
+        final servers = <bool>[];
+        void watch() => servers.add(shows('jf-first') && multiServerProvider.expectedServerIds.contains('jf-first'));
+        multiServerProvider.addListener(watch);
+        final hold = recording.hold = Completer<void>();
+        final again = binder.rebindActive();
+        await pumpEventQueue();
+        recording.emitStatus();
+        await home.load();
+        expect(titles(home), {'Film of jf-first/user'});
+        // What plays goes on: its server is there throughout.
+        expect(manager.getClient(ServerId('jf-first')), isNotNull);
+        hold.complete();
+        await again;
+        multiServerProvider.removeListener(watch);
+        expect(servers, everyElement(isTrue));
+
+        manager.updateServerStatus(ServerId('jf-first'), false);
+        await pumpEventQueue();
+        await home.refreshIfStale(maxAge: Duration.zero);
+        expect(titles(home), {'Film of jf-first/user'});
+        expect(shelf, {'Film of jf-first/user'});
+        expect(shows('jf-first'), isTrue);
+      });
+    });
+
+    test('a third profile chosen while the second binds never sees the second', () async {
+      final third = await profileWith('third', 'jf-third');
+      final seen = <String>{};
+      void watch() => seen.addAll([if (activeProfile.activeId == third.id) ...multiServerProvider.serverIds]);
+      final hold = recording.hold = Completer<void>();
+      expect(await activeProfile.activate(second), isTrue);
+      multiServerProvider.addListener(watch);
+      expect(await activeProfile.activate(third), isTrue);
+      hold.complete();
+      await activeProfile.awaitBindingSettle();
+      await pumpEventQueue();
+      multiServerProvider.removeListener(watch);
+      expect(seen, {'jf-third'});
+      expect(shows('jf-third'), isTrue);
     });
 
     test('going back to the previous profile binds it again', () async {
@@ -1256,13 +1450,43 @@ class _RegisteringJellyfinManager extends MultiServerManager {
   /// Machines that do not answer.
   final refused = <String>{};
 
+  /// Holds back every connection made until it completes.
+  Completer<void>? hold;
+
+  /// A status report, as a health check of any server gives.
+  void emitStatus() {
+    for (final id in onlineServerIds) {
+      updateServerStatus(ServerId(id), false);
+      updateServerStatus(ServerId(id), true);
+    }
+  }
+
   @override
   Future<bool> addJellyfinConnection(JellyfinConnection connection) async {
+    await hold?.future;
     if (refused.contains(connection.serverMachineId)) return false;
     debugRegisterJellyfinClientForTesting(
-      JellyfinClient.forTesting(connection: connection, httpClient: MockClient((_) async => http.Response('', 404))),
+      JellyfinClient.forTesting(
+        connection: connection,
+        httpClient: MockClient((request) => _answer(connection, request)),
+      ),
     );
     return true;
+  }
+
+  /// One film, half watched, named after whose server and account this is.
+  Future<http.Response> _answer(JellyfinConnection connection, http.Request request) async {
+    final film = {
+      'Id': 'film',
+      'Type': 'Movie',
+      'Name': 'Film of ${connection.id}',
+      'RunTimeTicks': 72000000000,
+      'UserData': {'PlaybackPositionTicks': 36000000000, 'Played': false, 'LastPlayedDate': '2026-01-01T00:00:00Z'},
+    };
+    final path = request.url.path;
+    final items = path.endsWith('/Views') || path.endsWith('/NextUp') || path.contains('LiveTv') ? const [] : [film];
+    final Object body = path.endsWith('/Latest') ? items : {'Items': items, 'TotalRecordCount': items.length};
+    return http.Response(jsonEncode(body), 200, headers: {'content-type': 'application/json'});
   }
 }
 
