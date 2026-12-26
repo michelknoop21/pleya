@@ -10,14 +10,14 @@ of er nog werk aan de speler nodig is. Android staat los en kan zodra P2 klaar i
 | Deel | Duur, geschat |
 | --- | --- |
 | Klaarzetten, de avond ervoor | 15 min |
-| A. Apple TV | 95 min |
-| B. iPhone | 52 min |
+| A. Apple TV | 102 min |
+| B. iPhone | 54 min |
 | C. Mac | 62 min |
 | D. iPad | 18 min |
-| E. Android TV | 26 min |
+| E. Android TV | 28 min |
 | F. Android-telefoon | 17 min |
 
-Samen ongeveer vierenhalf uur, plus het klaarzetten. Verdelen over een paar dagen mag. Per toestel staat het belangrijkste bovenaan,
+Samen ruim vierenhalf uur, plus het klaarzetten. Verdelen over een paar dagen mag. Per toestel staat het belangrijkste bovenaan,
 dus stoppen halverwege is niet erg.
 
 **Zo geef je het door:** het nummer en "goed" of "fout", bijvoorbeeld "A1 goed, A3 fout: geen geluid".
@@ -46,7 +46,7 @@ bij A1 staat.
    - een serie die op twee van je servers staat
 4. Zet de Apple TV in slaap en laat hem zo tot morgen. Niet uitzetten.
 
-## A. Apple TV (95 min)
+## A. Apple TV (102 min)
 
 | # | Wat je doet | Wat je hoort te zien |
 | --- | --- | --- |
@@ -61,15 +61,16 @@ bij A1 staat.
 | A9 | **VoiceOver, 3 min.** Zet VoiceOver aan in de instellingen van de Apple TV, onder Toegankelijkheid. Loop langs Home, een filmpagina en Instellingen. Houd bij Verder kijken OK ingedrukt op een film en kies Meer info. Zet VoiceOver daarna weer uit | Alles waar je op staat wordt voorgelezen, met een naam die klopt. Meer info opent de filmpagina. Lukt het ingedrukt houden niet, meld dat dan; het is nog niet bewezen |
 | A10 | **Kort op OK, 3 min.** Druk op Home, onder Verder kijken, kort op OK op een film die je bijna uit hebt. Kijk hem uit en ga terug | De film speelt meteen, vanaf waar je was. Na het uitkijken staat de selectie op de volgende kaart. Staat bij Instellingen Actie voor Verder kijken op Details openen, dan opent eerst de filmpagina; dat is dan goed. Staat de film op twee servers, dan kan Pleya eerst vragen welke je wilt |
 | A11 | **Server die niet antwoordt, 6 min. Alleen als een sessie op je Mac zegt dat de testserver klaarstaat.** Trek niets uit en zet niets uit; de sessie laat de testserver zwijgen. Voeg de testserver toe zoals de sessie zegt, open de testfilm en meld dat je zover bent. Druk op Afspelen, kies Blijf wachten en wacht. Druk bij de volgende melding op Menu. Druk weer op Afspelen en vraag de sessie de server weer te laten antwoorden. Haal de testserver daarna weg zoals de sessie zegt | Na ongeveer 5 seconden komt de melding "De server antwoordt nog niet". Na Blijf wachten start de film niet vanzelf: Pleya vraagt het opnieuw. Menu brengt je terug op de filmpagina. Antwoordt de server weer, dan verdwijnt de melding en start de film waar je was |
-| A12 | **Profielen met pincode, 6 min. Alleen als er in je Plex een profiel met pincode is.** Kies in het menu achter je profielfoto, bovenaan, Wissel profiel. Open het profiel met pincode en tel hardop de seconden tussen het laatste cijfer en het openen. Ga terug naar je eigen profiel. Kies weer Wissel profiel, dan Profielen beheren, en bij het profiel met pincode de drie puntjes en Beheren. Vul eerst een foute en dan de goede pincode in. Verander niets en ga met Menu terug. Kies ten slotte de drie puntjes bij je eigen Plex-profiel, dan Afmelden. **Vul daar geen pincode in:** druk op Menu. Vraagt Pleya geen pincode maar "Afmelden bij Plex?", kies dan Annuleren | Zonder de goede pincode kom je niet in Beheren; bij de foute staat er "Onjuiste PIN". Afmelden vraagt eerst de pincode van de beheerder van je Plex Home. Heeft de beheerder er geen, dan komt meteen de vraag "Afmelden bij Plex?"; dat is dan goed. Na Menu of Annuleren is er niets veranderd. Geef het aantal seconden door |
+| A12 | **Van profiel wisselen, 8 min. Alleen als er in je Plex een profiel met pincode is.** Zet Pleya in de bovenste rij van het beginscherm van de Apple TV, als hij daar nog niet staat. Kies in Pleya, in het menu achter je profielfoto, bovenaan, Wissel profiel. Open het profiel met pincode en tel hardop de seconden tussen het laatste cijfer en het openen. Kijk meteen naar Home. Druk daarna op de tv-knop, ga op Pleya staan en kijk wat erboven staat. Ga terug naar je eigen profiel en kijk nog eens naar Home. Kies weer Wissel profiel, dan Profielen beheren, en bij het profiel met pincode de drie puntjes en Beheren. Vul eerst een foute en dan de goede pincode in. Verander niets en ga met Menu terug. Kies ten slotte de drie puntjes bij je eigen Plex-profiel, dan Afmelden. **Vul daar geen pincode in:** druk op Menu. Vraagt Pleya geen pincode maar "Afmelden bij Plex?", kies dan Annuleren | Home en het beeld boven Pleya tonen steeds alleen wat bij het gekozen profiel hoort. Even leeg is goed; titels van het vorige profiel niet. Zonder de goede pincode kom je niet in Beheren; bij de foute staat er "Onjuiste PIN". Afmelden vraagt eerst de pincode van de beheerder van je Plex Home. Heeft de beheerder er geen, dan komt meteen de vraag "Afmelden bij Plex?"; dat is dan goed. Na Menu of Annuleren is er niets veranderd. Geef het aantal seconden door |
 | A13 | **Broncode en licenties, 3 min.** Open Mijn Pleya, dan Over Pleya. Kies Broncode en scan de QR-code met je telefoon. Sluit het venster, open Open Source licenties, kies FFmpeg en houd Omlaag ingedrukt | Je telefoon opent een pagina op GitHub. De tekst schuift door tot het eind en Menu brengt je terug naar de lijst |
-| A14 | **Plex nog eens koppelen, 8 min. Als laatste op de Apple TV, ook na B3, B4, C8 en F2.** Log niet uit; dat hoeft niet en wist al je servers op deze tv. Sta in je eigen Plex-profiel. Open Instellingen, dan Koppelingen, en kies onder Servers en bronnen Plex-account koppelen. Ga op je telefoon naar `plex.tv/link` en vul de vier tekens van de tv in. Kies op de tv Ander account, vul de nieuwe code in en kies Doorgaan. Open Plex-account koppelen daarna nog eens en scan nu de QR-code. Druk op Menu als de tv vraagt wie je bent; het scherm gaat dicht. Open het nog één keer, scan de nieuwe QR-code en kies Doorgaan. Gebruik steeds het Plex-account dat al op deze tv staat. Stuur geen foto van de code mee | De tv vraagt steeds "Inloggen als" met jouw naam. Ander account geeft een nieuwe code. Na Menu is er niets veranderd. Na Doorgaan sluit het scherm zonder foutmelding. Al je servers en profielen staan er nog, en een film van Plex speelt |
+| A14 | **Een bibliotheek verbergen, 5 min. Alleen als je Jellyfin, Emby of Pleya Server hebt.** Zoek onder Verder kijken een titel van een van die servers die maar in één bibliotheek staat. Kijk op Home ook naar de rij Recent toegevoegde series. Zet Pleya in de bovenste rij van het beginscherm van de Apple TV, als hij daar nog niet staat. Druk op de tv-knop, ga op Pleya staan en kijk of de titel erboven staat. Open in Pleya Bibliotheken, kies de bibliotheek van die titel en dan Verberg bibliotheek. Er wordt niets gewist. Kijk weer naar Home, zoek de titel op en kijk met de tv-knop boven Pleya. Kies daarna bij die bibliotheek Toon bibliotheek; bij een Plex-profiel met iCloud-synchronisatie aan volgen je andere Apple-toestellen mee | De titel is weg uit Verder kijken en uit zoeken, en boven Pleya als hij daar stond, en komt terug als de bibliotheek weer zichtbaar is. Is Aanvragen gekoppeld, dan kan hij nog in de rij Via Aanvragen staan, ook als Beschikbaar; dat is geen fout. Recent toegevoegde series toont meer dan één serie, ook met de verborgen bibliotheek. Al bekend, dus geen fout: een serie die je al begon ontbreekt in die rij bij Jellyfin, en met alleen Pleya Server is er geen rij (V32) |
+| A15 | **Plex nog eens koppelen, 8 min. Als laatste op de Apple TV, ook na B3, B4, C8 en F2.** Log niet uit; dat hoeft niet en wist al je servers op deze tv. Sta in je eigen Plex-profiel. Open Instellingen, dan Koppelingen, en kies onder Servers en bronnen Plex-account koppelen. Ga op je telefoon naar `plex.tv/link` en vul de vier tekens van de tv in. Kies op de tv Ander account, vul de nieuwe code in en kies Doorgaan. Open Plex-account koppelen daarna nog eens en scan nu de QR-code. Druk op Menu als de tv vraagt wie je bent; het scherm gaat dicht. Open het nog één keer, scan de nieuwe QR-code en kies Doorgaan. Gebruik steeds het Plex-account dat al op deze tv staat. Stuur geen foto van de code mee | De tv vraagt steeds "Inloggen als" met jouw naam. Ander account geeft een nieuwe code. Na Menu is er niets veranderd. Na Doorgaan sluit het scherm zonder foutmelding. Al je servers en profielen staan er nog, en een film van Plex speelt |
 
-## B. iPhone (52 min)
+## B. iPhone (54 min)
 
 | # | Wat je doet | Wat je hoort te zien |
 | --- | --- | --- |
-| B1 | **Ingelogd blijven.** Begin hiermee zodra de build op je iPhone staat, dus al bij het klaarzetten. Gebruik de app daarna een paar dagen gewoon. Dit telt niet mee in de 52 minuten | Je hoeft niet opnieuw in te loggen, ook niet bij Pleya Server |
+| B1 | **Ingelogd blijven.** Begin hiermee zodra de build op je iPhone staat, dus al bij het klaarzetten. Gebruik de app daarna een paar dagen gewoon. Dit telt niet mee in de 54 minuten | Je hoeft niet opnieuw in te loggen, ook niet bij Pleya Server |
 | B2 | **Afspelen, 12 min.** Speel een HDR-film liggend. Open Audio, ondertitels en kwaliteit en wissel op elk tabblad iets, ook naar een lagere kwaliteit. Ga naar beeld in beeld en terug. Start daarna uit elke bibliotheek van Pleya Server één titel | Alles speelt, en de labels op de filmpagina kloppen. Elke keuze werkt, ook na beeld in beeld |
 | B3 | **Meenemen, 8 min.** Doe dit na A2. Speel iets op de Apple TV en open Pleya op de iPhone. Tik op Meenemen. Stuur het daarna met Pleya Fly terug naar de tv. Doe het ook een keer met een ander profiel op de tv, en zet de tv daarna terug op je eigen profiel | De iPhone toont wat er speelt. De film gaat steeds op dezelfde plek verder. De tekst over het wisselen van profiel is duidelijk |
 | B4 | **Afstandsbediening, 3 min.** Open Mijn Pleya, dan Afstandsbediening, en verbind met de Apple TV | De Apple TV staat in de lijst en doet wat je drukt |
@@ -79,7 +80,8 @@ bij A1 staat.
 | B8 | **VoiceOver, 6 min.** Zet VoiceOver aan. Loop langs Home, een filmpagina en Audio, ondertitels en kwaliteit | Alles heeft een naam, en je hoort wat gekozen is |
 | B9 | **Pincode zonder internet, 4 min. Alleen als er in je Plex een profiel met pincode is.** Open dat profiel terwijl je internet hebt en vul de pincode in. Zet vliegtuigstand aan en ook wifi uit. Veeg Pleya weg en open hem opnieuw. Kies het profiel, vul één keer een foute en dan de goede pincode in. Zet daarna internet weer aan en ga terug naar je eigen profiel | Pleya vraagt wie er kijkt en vraagt de pincode, ook zonder internet. Na de foute staat er "Onjuiste PIN. Probeer het opnieuw." Na de goede open je het profiel |
 | B10 | **Home en licht thema, 3 min.** Veeg op Home door de grote kaart bovenaan en wacht. Zet daarna in Instellingen, bij Weergave, Thema op Licht en kijk nog eens naar Home. Zet het thema terug; met iCloud-synchronisatie volgen je andere toestellen mee | Bij het vegen komen er korte streepjes, die na ongeveer twee seconden weg zijn. Wisselt de kaart vanzelf, dan zie je ze niet. In het lichte thema zijn titel, beschrijving en Details goed te lezen. Beoordeel dit bij een titel in gewone letters. Dat een wit filmlogo in het lichte thema slecht te lezen is, is al bekend (V31) en geen fout |
-| B11 | **Opnieuw inloggen bij Plex. Alleen als Pleya er zelf om vraagt.** Staat er tijdens de ronde "Plex-aanmelding verlopen", kies dan Opnieuw aanmelden en log in met het account dat er staat. Lok het niet zelf uit. Dit kan op elk toestel en telt niet mee in de 52 minuten | Pleya vraagt daar geen pincode voor. Al je profielen en servers staan er nog. Een profiel met pincode vraagt daarna gewoon zijn pincode |
+| B11 | **Opnieuw inloggen bij Plex. Alleen als Pleya er zelf om vraagt.** Staat er tijdens de ronde "Plex-aanmelding verlopen", kies dan Opnieuw aanmelden en log in met het account dat er staat. Lok het niet zelf uit. Dit kan op elk toestel en telt niet mee in de 54 minuten | Pleya vraagt daar geen pincode voor. Al je profielen en servers staan er nog. Een profiel met pincode vraagt daarna gewoon zijn pincode |
+| B12 | **Knoppen bij Pleya Server, 2 min. Alleen als je Pleya Server hebt.** Open in Instellingen Servers en bronnen en tik op Pleya Server toevoegen. Vul het adres van je server in en tik op Doorgaan. Tik dan op Server wijzigen en ga terug. Log hier niet in; je bent al ingelogd | Elke tik doet meteen iets. Doorgaan toont even een laadteken en daarna de velden voor je naam en wachtwoord. Moet je ergens in de ronde toch bij Pleya Server inloggen, let dan ook op Inloggen: die toont een laadteken tot het scherm sluit |
 
 ## C. Mac (62 min)
 
@@ -104,9 +106,9 @@ Zonder dit deel komt er geen publieke versie voor de Mac.
 | D1 | **Afspelen, 5 min.** Speel een film en gebruik de knoppen voor geluid en ondertitels | Beeld, geluid en knoppen werken |
 | D2 | **Draaien, 5 min.** Open Home, een filmpagina en Mijn Pleya, liggend en staand | De indeling past zich aan en gezichten staan in beeld |
 | D3 | **Naast een andere app, 5 min.** Zet Pleya in Split View, smal en breed | Alles blijft bruikbaar |
-| D4 | **Licht thema, 3 min.** Zet in Instellingen, bij Weergave, Thema op Licht. Bekijk Home rechtop en veeg door de grote kaart. Open daarna een filmpagina, rechtop en gekanteld. Zet het thema terug; met iCloud-synchronisatie volgen je andere toestellen mee | De titels zijn goed te lezen. Rechtop zie je bij het vegen korte streepjes. Beoordeel dit bij een titel in gewone letters. Dat een wit filmlogo in het lichte thema slecht te lezen is, is al bekend (V31) en geen fout |
+| D4 | **Licht thema, 3 min.** Zet in Instellingen, bij Weergave, Thema op Licht. Bekijk Home rechtop en veeg door de grote kaart. Open daarna een filmpagina, rechtop en gekanteld. Zet het thema terug; met iCloud-synchronisatie volgen je andere toestellen mee | De titels zijn goed te lezen en de labels met genres zijn heel, ook de onderrand. Rechtop zie je bij het vegen korte streepjes. Beoordeel dit bij een titel in gewone letters. Dat een wit filmlogo in het lichte thema slecht te lezen is, is al bekend (V31) en geen fout |
 
-## E. Android TV (26 min)
+## E. Android TV (28 min)
 
 E1 en F1 zijn nodig voordat de nieuwe versie op de downloadpagina komt.
 
@@ -118,7 +120,7 @@ E1 en F1 zijn nodig voordat de nieuwe versie op de downloadpagina komt.
 | E4 | **4K en geluid, 4 min.** Speel een 4K-film met HDR. Open het paneel een paar keer | Beeld en geluid kloppen, het paneel hapert niet |
 | E5 | **Rondje, 3 min.** Zoek een titel en druk op Omlaag. Kijk naar een acteur en een collectie. Kijk je live tv, druk dan op Play/Pause | Omlaag gaat naar de resultaten. Niets is afgesneden. Play/Pause doet iets |
 | E6 | **Kort op OK, 2 min.** Doe A10 op Android TV | De film speelt meteen, vanaf waar je was |
-| E7 | **Pincode, broncode en licenties, 4 min.** Open een Plex-profiel met pincode en tel de seconden, zoals bij A12. Ga terug naar je eigen profiel en doe A13 | Geef het aantal seconden door. Broncode opent de browser, of toont een QR-code als je tv die niet heeft |
+| E7 | **Profiel wisselen, broncode en licenties, 6 min.** Open een Plex-profiel met pincode en tel de seconden, zoals bij A12. Kijk naar Home en daarna, als je tv die heeft, naar de rij met verder kijken op het beginscherm van de tv. Ga terug naar je eigen profiel en doe A13 | Home en die rij tonen niets van het vorige profiel; even leeg is goed. Geef het aantal seconden door. Broncode opent de browser, of toont een QR-code als je tv die niet heeft |
 
 ## F. Android-telefoon (17 min)
 
@@ -134,7 +136,8 @@ E1 en F1 zijn nodig voordat de nieuwe versie op de downloadpagina komt.
 Dit deel is niet voor Michel. Een geslaagde stap sluit alleen de genoemde rijen, met datum, build en toestel
 in het eigen register. Wat hier niet staat blijft daar open; deze ronde vervangt A-22, A-18a en P7 niet.
 
-**Vóór de ronde:** kies één build met #826, #832, #834, #835, #840, #842, #845 en #846 erin, noem het nummer, en doe poort 0 uit
+**Vóór de ronde:** kies één build met #826, #832, #834, #835, #840, #842, #844, #845,
+#846, #847, #849, #850, #851, #852 en #855 erin, noem het nummer, en doe poort 0 uit
 [P7](../../qa/ps5-hardware-round.md) voor de Apple TV en de Mac. Leg tijdens A3 en C2 vast of het
 Jellyfin-dashboard Direct Play meldt; zonder dat telt de stap niet voor P7.
 
@@ -153,7 +156,15 @@ Jellyfin-dashboard Direct Play meldt; zonder dat telt de stap niet voor P7.
   lezen is, is IOS-HOME-LIGHT2 in het [iOS-register](../../ios-unified-implementation-register.md) en wacht op V31; dat is
   geen regressie.
 - **A13 en E7:** controleer vooraf dat de commit van de build openbaar op GitHub staat, anders wijst de QR-code nergens naar.
-- **A14** loopt via Plex-account koppelen. Dat is dezelfde inlog met korte code en dezelfde vraag als op het eerste
+- **A12 en E7** horen ook bij #851. Boven Pleya verschijnt pas iets als het nieuwe profiel zelf Home geladen heeft; hoe
+  lang dat leeg blijft is nog nooit op een toestel gezien, dus noteer het.
+- **A14** hoort bij #844 en #850. Zoek de titel vooraf met Michel uit, liefst op Jellyfin of Emby, want daar zegt de
+  server zelf niet in welke bibliotheek een titel staat. Noteer de versie van de server. Een titel die ook in een
+  zichtbare bibliotheek staat hoort te blijven. Is Aanvragen gekoppeld, dan kan een verborgen titel in de rij Via
+  Aanvragen staan, met de stand die Aanvragen kent, ook Beschikbaar; dat is geen fout. Stond de titel vooraf niet boven
+  Pleya, noteer dan dat dat deel niet gezien is.
+- **B12** hoort bij #847 en #852. Laat Michel niet voor de proef opnieuw inloggen: dat raakt de bestaande verbinding.
+- **A15** loopt via Plex-account koppelen. Dat is dezelfde inlog met korte code en dezelfde vraag als op het eerste
   inlogscherm, en het bestaande account wordt bijgewerkt, niet gewist. Niet gezien worden dan: het eerste inlogscherm
   zelf, en of Plex een geweigerd account echt afmeldt, want een account dat al op de tv staat meldt Pleya bewust niet af.
 
@@ -169,11 +180,15 @@ Jellyfin-dashboard Direct Play meldt; zonder dat telt de stap niet voor P7.
 | A10, E6 | #832 (A-11) |
 | A11 | #834, RESUME-PLAY1 (A-12). Dit sluit de oude melding niet; alleen de nieuwe vraag is dan gezien |
 | A12, B9, E7 | A-02 stap 1: #835, [DEC-234](../../DECISIONS.md#dec-xxx-profielpoort) |
+| A12, E7 | A-02 O1 en O3: #851; het opruimen na een wissel uit TS1 |
+| A14 | A-02 stap 3: #844; A-26: #850 |
+| B12 | A-09: #847, #852 |
 | A13, E7 | E-02: #845 |
 | B10, D4, F4 | IOS-HOME-AB: #840; IOS-HOME-LIGHT1: #842 |
 | B11 | A-02 stap 1: opnieuw inloggen bij Plex, #835 |
 | C9, D4 | DETAIL-LIGHT1: #846 |
-| A14 | [DEC-231](../../DECISIONS.md#dec-xxx-korte-plex-code-op-tv), #826 |
+| D4 | DETAIL-LABELS1: #849 |
+| A15 | [DEC-231](../../DECISIONS.md#dec-xxx-korte-plex-code-op-tv), #826 |
 | B2, B8 | #748 uit bundel 1; iOS-register rij 20 |
 | B3, B4 | FOLLOWUP-1220-FLY; [besluit 3](BESLUITEN.md) (A-23b); de iPhone-rij van AN-8 |
 | B5 | downloads en offline, geen eigen registerrij |
@@ -183,7 +198,7 @@ Jellyfin-dashboard Direct Play meldt; zonder dat telt de stap niet voor P7.
 | D1 tot en met D3 | A-17, #744 uit bundel 1 |
 | E1 tot en met E5, F1 tot en met F3 | A-27: fase 5, AN-5, AN-6, AN-8; T13, T16 en T19 uit de [Android-kaart](../2026-12-24-android/DEKKINGSKAART.md) |
 
-**Niet in de ronde, wel nog open.** De overige rijen van bundel 1 (onder meer verborgen bibliotheken, Emby,
+**Niet in de ronde, wel nog open.** De overige rijen van bundel 1 (onder meer het actiemenu bij verborgen bibliotheken, Emby,
 scrubbeelden, subcollecties, Seerr en Big P), de rest van de tvOS-correctieronde en van de sync-matrix, Live tv
 op Apple TV, overscan (J4), Verminder beweging (J9), AirPlay vanaf de iPhone, het eerste Plex-inlogscherm op tv,
 de pincode zonder internet op Apple TV (die heeft geen vliegtuigstand), een wachtende start op de Mac met het venster
@@ -193,5 +208,5 @@ toestel met dezelfde naam meldt, zonder naam van het toestel. Komt B11 niet voor
 toestelbewijs ontbreekt. De sessie die A-22 afrondt legt per rij vast wat ermee gebeurt.
 
 De oude nummers uit VOOR-MICHEL: T1 is A1, T2 is A2, T3 is B1, T5 is A6, T6 is A3 tot en met A6 en B2, T7 is
-B6, T8 is E1 en F1, T9 is F2, T10 is E3 en F3, T11 is A14. T4, de proef tegen de testserver, staat nog in
+B6, T8 is E1 en F1, T9 is F2, T10 is E3 en F3, T11 is A15. T4, de proef tegen de testserver, staat nog in
 [VOOR-MICHEL](VOOR-MICHEL.md#3-toestelronde).

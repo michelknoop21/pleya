@@ -70,7 +70,7 @@ lijstitem.
 
 ## Recent toegevoegde series (26 december 2026)
 
-Jellyfin en Emby gebouwd, PR #850; toestelbewijs open. Nagespeeld met echte servers in testcontainers en verzonnen media.
+Jellyfin en Emby gemerged, PR #850 (`8d739b821`); toestelbewijs open. Nagespeeld met echte servers in testcontainers en verzonnen media.
 
 | Bron | Uitkomst | Wat er gebeurt |
 | --- | --- | --- |

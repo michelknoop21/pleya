@@ -4,14 +4,15 @@
 
 Bijgewerkte uitgangsstand voor het [plan Pleya afmaken](docs/plans/2026-12-21-pleya-afmaken/PLAN.md);
 de volgorde staat in `docs/ROADMAP.md`, de detailstatus in de registers. Deze stand is opgemaakt
-tegen `origin/main` `73e693e23` (merge van #846) en vervangt die van 25 december.
+tegen `origin/main` `121e010af` (merge van #851) en vervangt die van eerder die dag.
 
 - **Builds.** Laatste build met een record op main: 2.8.1 (472) van 23 december voor iOS en tvOS,
   broncommit `cae7a77d5`. De Mac heeft op main als laatste record build 468. Build 473 (iOS, tvOS en Mac,
   24 december) staat alleen in #798, die nog open is. Van wat na build 473 is gemerged is nog geen build
   vastgelegd. Geen publieke release. `docs/RELEASES.md` heeft nog geen record voor 469 en 470 (REG-03).
-- **Gemerged sinds 21 december.** App: van A-02 stap 0, 1 en 2 (#760, #835, #762) en delen van
-  stap 3 en 4 (#829, #838, #839), de melding als een server niet antwoordt (#834), kort OK op een film in
+- **Gemerged sinds 21 december.** App: van A-02 stap 0, 1, 2, 3 en 5 (#760, #835, #762; #829, #838 en #844; #851) en delen van
+  stap 4 en 6 (#839, #851), het scherm Pleya Server toevoegen (#847, #852), de rij Recent toegevoegde series op
+  Jellyfin en Emby (#850), hele labels op de titelpagina (#849), de melding als een server niet antwoordt (#834), kort OK op een film in
   Verder kijken (#832), de streepjes op Home (#840), leesbare tekst in het lichte
   thema (#842, #846), licentieteksten in de app (#843, #845), de
   filterfouten en de gekozen onderdelen F1, F2, F10 en een deel van F3 onder A-06 (#768, #770, #772, #773, #776, #778), Trakt en
@@ -32,7 +33,7 @@ tegen `origin/main` `73e693e23` (merge van #846) en vervangt die van 25 december
   toestelronde en wat buiten de code ligt, waaronder de Cloudflare-controle voor `web.pleya.app`
   (`/pleya/v1/*` mag niet achter een poort). De besluiten van 21 december staan in
   [`BESLUITEN.md`](docs/plans/2026-12-21-pleya-afmaken/BESLUITEN.md).
-- **Open PR's.** 22 op 26 december, waarvan zeven voor pakketten. #833 en #841 (server) wachten tot bundel 2
+- **Open PR's.** Het aantal staat op GitHub en niet hier. Zeven zijn voor pakketten. #833 en #841 (server) wachten tot bundel 2
   op productie staat; de indeling van de oudere is werk voor REG-02.
 
 Niet opnieuw nagelopen in deze stand: de blockers uit de secties van augustus en september

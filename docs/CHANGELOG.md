@@ -46,6 +46,19 @@ Roadmap A-02 (stap 5 en O1 tot en met O3), PR #851.
 - Unified impact: de wissel geldt voor Plex, Jellyfin, Emby, Pleya Server en lokale bronnen; de bewaarde gegevens per
   gebruiker waren alleen bij Plex een punt. Geen protocol- of serverwijziging. Geen simulator- of toestelbewijs.
 
+## [2026-12-26] Verborgen bibliotheken gelden ook in Verder kijken en zoeken
+
+Roadmap A-02 stap 3, PR #844.
+
+- **Gewijzigd gedrag:** de keuze van een profiel om een bibliotheek te verbergen geldt nu ook voor Verder kijken,
+  Volgende, zoeken, favorieten, de kijklijst, "Meer met ..." op tv en de rij op het beginscherm van Apple TV en
+  Android TV.
+- Is van een titel niet bekend in welke bibliotheek hij staat, dan blijft hij weg. De kijklijst zegt dan dat hij
+  mogelijk niet compleet is; zoeken vraagt het na 5 seconden nog één keer.
+- Een profiel dat niets verbergt merkt hier niets van.
+- Unified impact: alle bronnen; Jellyfin, Emby en Pleya Server worden per zichtbare bibliotheek gevraagd. Geen protocol-
+  of serverwijziging. Geen simulator- of toestelbewijs.
+
 ## [2026-12-26] Recent toegevoegde series op Jellyfin 10.11 en Emby
 
 Roadmap A-26, PR #850.
