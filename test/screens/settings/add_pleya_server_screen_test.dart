@@ -178,9 +178,17 @@ void main() {
     await tester.enterText(find.byType(EditableText).at(1), 'secret12');
     await tester.pump();
     requests.clear();
-    final signIn = find.widgetWithText(FilledButton, t.addServer.signIn);
+    final signIn = find.ancestor(
+      of: find.text(t.addServer.signIn),
+      matching: find.byWidgetPredicate((w) => w is FilledButton),
+    );
 
     Future<void> expectBusy(String when) async {
+      expect(
+        find.descendant(of: signIn, matching: find.byType(CircularProgressIndicator)),
+        findsOneWidget,
+        reason: when,
+      );
       expect(find.byType(CircularProgressIndicator), findsOneWidget, reason: when);
       expect(tester.widget<FilledButton>(signIn).onPressed, isNull, reason: when);
       expect(

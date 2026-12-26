@@ -9,8 +9,9 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 Roadmap A-09, PR #852.
 
 - Hersteld: na een geslaagde login was Inloggen weer actief terwijl de servernaam nog werd opgehaald. Een tweede druk
-  gaf een tweede sessie op de server. Het laadteken blijft nu staan tot het scherm sluit.
-- Gaat het bewaren daarna mis, dan staat de fout nu op het scherm.
+  gaf een tweede sessie op de server. Het scherm blijft nu bezig tot het sluit.
+- Gaat het bewaren daarna mis, dan staat er een algemene melding en is Inloggen weer actief.
+- Het laadteken staat nu in de knop zelf, en de knoppen hebben een icoon, zoals op het scherm voor Jellyfin.
 - Unified impact: alleen Pleya Server; bij Jellyfin was dit al zo. Geen protocol- of serverwijziging. Geen
   simulator- of toestelbewijs.
 

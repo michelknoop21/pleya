@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
@@ -22,6 +23,8 @@ import '../../profiles/profile_connection.dart';
 import '../../profiles/profile_registry.dart';
 import '../../services/pleya_server_auth_service.dart';
 import '../../services/pleya_server_device_identity.dart';
+import '../../utils/error_message_utils.dart';
+import '../../widgets/app_icon.dart';
 import '../../widgets/focused_scroll_scaffold.dart';
 import '../../widgets/loading_indicator_box.dart';
 import 'async_form_state_mixin.dart';
@@ -279,13 +282,14 @@ class _AddPleyaServerScreenState extends State<AddPleyaServerScreen> with AsyncF
   }
 
   /// One sentence per failure, from the exception the auth layer already
-  /// classified. `e.toString()` would put a Dart type name on a sign-in screen.
+  /// classified. Anything else, a failed save included, stays general: the raw
+  /// text of such an error is for the log.
   String _describe(Object error) => switch (error) {
     PleyaRateLimitedException(:final retryAfterMs) when retryAfterMs != null =>
       '${error.message} (${(retryAfterMs / 1000).ceil()}s)',
     MediaServerAuthException(:final message) => message,
     MediaServerUrlException(:final message) => message,
-    _ => error.toString(),
+    _ => friendlyError(error),
   };
 
   @override
@@ -303,7 +307,6 @@ class _AddPleyaServerScreenState extends State<AddPleyaServerScreen> with AsyncF
                 const SizedBox(height: 16),
                 Text(errorText!, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.error)),
               ],
-              if (busy) ...[const SizedBox(height: 24), const Center(child: LoadingIndicatorBox())],
             ]),
           ),
         ),
@@ -335,7 +338,11 @@ class _AddPleyaServerScreenState extends State<AddPleyaServerScreen> with AsyncF
     FocusableButton(
       focusNode: _continueFocus,
       onPressed: busy ? null : _probe,
-      child: FilledButton(onPressed: busy ? null : _probe, child: Text(t.addServer.pleyaServerFindServer)),
+      child: FilledButton.icon(
+        onPressed: busy ? null : _probe,
+        icon: busy ? const LoadingIndicatorBox() : const AppIcon(Symbols.travel_explore_rounded, fill: 1),
+        label: Text(t.addServer.pleyaServerFindServer),
+      ),
     ),
   ];
 
@@ -407,9 +414,10 @@ class _AddPleyaServerScreenState extends State<AddPleyaServerScreen> with AsyncF
     FocusableButton(
       focusNode: _submitFocus,
       onPressed: busy ? null : _submit,
-      child: FilledButton(
+      child: FilledButton.icon(
         onPressed: busy ? null : _submit,
-        child: Text(_needsSetup ? t.addServer.pleyaServerCreateOwner : t.addServer.signIn),
+        icon: busy ? const LoadingIndicatorBox() : const AppIcon(Symbols.login_rounded, fill: 1),
+        label: Text(_needsSetup ? t.addServer.pleyaServerCreateOwner : t.addServer.signIn),
       ),
     ),
   ];

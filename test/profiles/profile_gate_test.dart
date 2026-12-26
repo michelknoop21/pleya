@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:file_picker/src/platform/file_picker_platform_interface.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:pleya/focus/focusable_button.dart';
 import 'package:pleya/navigation/close_own_page.dart';
 import 'package:pleya/screens/settings/add_jellyfin_screen.dart';
 import 'package:pleya/screens/settings/add_pleya_server_screen.dart';
@@ -898,6 +899,70 @@ void main() {
       await w.settle();
       expect(await w.accountIds(), hasLength(before + 1));
       expectOnlyClosed(AddPleyaServerScreen);
+      w.manager.removeServer(ServerId('srv-1')); // and with it the retry it planned
+    });
+
+    gateTest('a Pleya Server that cannot be saved says so in general words, and the next try works', (tester) async {
+      final w = await _World.pump(tester, profiles: [_owner], active: _owner.id);
+      var logins = 0;
+      await w.open(
+        AddPleyaServerScreen(
+          authServiceFactory: () => PleyaServerAuthService(
+            httpClientFactory: () => MockClient((request) async {
+              if (request.url.path.endsWith('/info')) {
+                return json({
+                  'protocol': {'major': 1, 'feature_level': 1, 'profile': 'full'},
+                  'server': {'id': 'srv-1'},
+                  'capabilities': {'browse': true, 'search': true, 'artwork': true, 'watch_state': false},
+                  'auth': {
+                    'methods': ['password'],
+                    'setup_required': false,
+                  },
+                });
+              }
+              if (request.url.path.endsWith('/auth/login')) {
+                logins++;
+                return json({
+                  'access_token': 'access',
+                  'refresh_token': 'refresh',
+                  'token_type': 'bearer',
+                  'expires_in_ms': 900000,
+                });
+              }
+              return http.Response('{}', 404);
+            }),
+          ),
+        ),
+      );
+      await tester.enterText(find.byType(EditableText).first, 'http://pleya.invalid:8832');
+      await tester.pump();
+      await tester.tap(find.text(t.addServer.pleyaServerFindServer));
+      await w.settle(rounds: 60);
+      await tester.enterText(find.byType(EditableText).at(0), 'dad');
+      await tester.enterText(find.byType(EditableText).at(1), 'secret12');
+      await tester.pump();
+      await w.db.customStatement(
+        "CREATE TRIGGER no_room BEFORE INSERT ON connections BEGIN SELECT RAISE(ABORT, 'disk full'); END",
+      );
+      final before = (await w.accountIds()).length;
+
+      await tester.tap(find.text(t.addServer.signIn));
+      await w.settle(rounds: 60);
+      expect(logins, 1);
+      expect(find.text(t.errors.somethingWentWrongTryAgain), findsOneWidget);
+      for (final private in ['disk full', 'Sqlite', 'refresh']) {
+        expect(find.textContaining(private), findsNothing, reason: private);
+      }
+      expect(await w.accountIds(), hasLength(before));
+      final button = find.ancestor(of: find.text(t.addServer.signIn), matching: find.byType(FocusableButton));
+      expect(tester.widget<FocusableButton>(button).onPressed, isNotNull);
+
+      await w.db.customStatement('DROP TRIGGER no_room');
+      await tester.tap(find.text(t.addServer.signIn));
+      await w.settle(rounds: 60);
+      expect(logins, 2);
+      expect(await w.accountIds(), hasLength(before + 1));
+      expect(find.byType(AddPleyaServerScreen), findsNothing);
       w.manager.removeServer(ServerId('srv-1')); // and with it the retry it planned
     });
 
