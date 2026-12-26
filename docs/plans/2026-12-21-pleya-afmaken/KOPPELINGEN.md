@@ -68,15 +68,15 @@ server van TMDB heeft gaat alleen op het detail mee
 haalt voor de cast het detail op en overschrijft een eerder opgehaald detail nooit met een
 lijstitem.
 
-## Recent toegevoegde series op Home (26 december 2026)
+## Recent toegevoegde series (26 december 2026)
 
-Gebouwd, PR #850; toestelbewijs open. Nagespeeld met echte servers in testcontainers en verzonnen media.
+Jellyfin gebouwd, PR #850; toestelbewijs open. Nagespeeld met echte servers in testcontainers en verzonnen media.
 
 | Bron | Uitkomst | Wat er gebeurt |
 | --- | --- | --- |
-| Pleya Server | **Tekortkoming.** De rij was altijd leeg: de hub `recently_added` geeft films en afleveringen, nooit series | De app leest de series per seriebibliotheek op toevoegdatum. Geen serverwijziging nodig |
 | Jellyfin | **Tekortkoming.** 10.11.11 geeft met `GroupItems` aan een enkele serie als de eerste bibliotheek een tv-bibliotheek is; 10.10.7 niet | De rij vraagt zonder groepering; alle series komen terug, ook op 10.10.7 |
 | Emby | 4.10.3.0 let bij deze vraag niet op het gevraagde type. Gegroepeerd geeft het series, ongegroepeerd afleveringen | De vraag blijft gegroepeerd. **Open:** verbergt het profiel een bibliotheek, dan vraagt de app per bibliotheek ongegroepeerd en is de rij leeg |
+| Pleya Server | **Tekortkoming.** De rij is altijd leeg: de hub `recently_added` geeft films en afleveringen, nooit series | Open. PR #715 lost dit op samen met de volgorde op nieuwste aflevering |
 | Plex | De app vraagt series op toevoegdatum. Alleen de code gelezen | Niets |
 
 ## De andere koppelingen

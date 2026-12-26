@@ -598,30 +598,12 @@ void main() {
       expect(page.items.map((i) => i.id), ['ep-1']);
     });
 
-    test('recently added shows come from the show libraries, not from the hub', () async {
+    test('recently added shows filters to shows without a second call', () async {
       server.addItem(id: 'show-x', kind: 'show', title: 'Serie X', libraryId: 'lib-series');
+      server.hubs['recently_added']!.add('show-x');
       client = await connected(server);
       final shows = await client.fetchRecentlyAddedShows();
-      expect(shows.map((s) => s.id), contains('show-x'));
       expect(shows.map((s) => s.kind).toSet(), {MediaKind.show});
-      expect(shows.map((s) => s.libraryId).toSet(), {'lib-series'});
-    });
-
-    test('recently added shows are the newest of a library larger than the row, across libraries', () async {
-      server.addLibrary(id: 'lib-docs', title: 'Docs', kind: 'shows');
-      for (var i = 1; i <= 40; i++) {
-        server.addItem(
-          id: 'show-$i',
-          kind: 'show',
-          // The other way around by title.
-          title: 'Serie ${100 - i}',
-          libraryId: i.isEven ? 'lib-series' : 'lib-docs',
-          addedAt: DateTime.utc(2026, 11).add(Duration(days: i)).toIso8601String(),
-        );
-      }
-      client = await connected(server);
-      final shows = await client.fetchRecentlyAddedShows(limit: 4);
-      expect(shows.map((s) => s.id), ['show-40', 'show-39', 'show-38', 'show-37']);
     });
   });
 

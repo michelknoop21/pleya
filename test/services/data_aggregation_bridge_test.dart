@@ -1200,105 +1200,31 @@ void main() {
         }
       });
 
-      group('Pleya Server', () {
-        late PleyaFakeServer fake;
+      test('Pleya Server: only the hidden library goes', () async {
+        final fake = PleyaFakeServer();
+        fake.addLibrary(id: 'main', title: 'Main', kind: 'shows');
+        fake.addLibrary(id: 'kids', title: 'Kids', kind: 'shows');
+        fake.addItem(id: 'a', kind: 'show', title: 'A', libraryId: 'main');
+        fake.addItem(id: 'b', kind: 'show', title: 'B', libraryId: 'kids');
+        fake.hubs['recently_added']!.addAll(['a', 'b']);
+        final client = PleyaServerClient.create(
+          PleyaServerConnection(
+            id: 'pleyaServer.ps',
+            baseUrl: 'http://ps.lan:8832',
+            serverId: 'ps',
+            serverName: 'ps',
+            userName: 'user',
+            refreshToken: 'rt-1',
+            createdAt: DateTime.utc(2026, 8, 19),
+          ),
+          httpClientFactory: fake.asHttpClient,
+        );
+        addTearDown(client.close);
+        manager.debugRegisterClientForTesting(client);
 
-        /// As the server does it: `recently_added` has the films and episodes,
-        /// never a series.
-        void show(String id, String library, int day, {int? episodeOn}) {
-          String on(int d) => DateTime.utc(2026, 11, d).toIso8601String();
-          fake.addItem(id: id, kind: 'show', title: id, libraryId: library, addedAt: on(day));
-          fake.addItem(id: '$id-s', kind: 'season', title: 'Season 1', parentId: id, index: 1, addedAt: on(day));
-          fake.addItem(
-            id: '$id-e',
-            kind: 'episode',
-            title: 'Episode',
-            parentId: '$id-s',
-            index: 1,
-            durationMs: 1000,
-            addedAt: on(episodeOn ?? day),
-          );
-          fake.hubs['recently_added']!.add('$id-e');
-        }
-
-        setUp(() async {
-          fake = PleyaFakeServer()
-            ..addLibrary(id: 'films', title: 'Films', kind: 'movies')
-            ..addLibrary(id: 'main', title: 'Main', kind: 'shows')
-            ..addLibrary(id: 'kids', title: 'Kids', kind: 'shows')
-            ..addItem(id: 'film', kind: 'movie', title: 'Film', libraryId: 'films', durationMs: 1000);
-          fake.hubs['recently_added']!.add('film');
-          final client = PleyaServerClient.create(
-            PleyaServerConnection(
-              id: 'pleyaServer.ps',
-              baseUrl: 'http://ps.lan:8832',
-              serverId: 'ps',
-              serverName: 'ps',
-              userName: 'user',
-              refreshToken: 'rt-1',
-              createdAt: DateTime.utc(2026, 8, 19),
-            ),
-            httpClientFactory: fake.asHttpClient,
-          );
-          addTearDown(client.close);
-          // A server only comes online once it has said what it can.
-          await client.refreshCapabilities();
-          manager.debugRegisterClientForTesting(client);
-        });
-
-        test('the series added last, across its libraries, a new episode aside', () async {
-          show('old', 'main', 1, episodeOn: 28);
-          show('newest', 'kids', 20);
-          show('second', 'main', 19);
-          show('third', 'kids', 18);
-          expect(await series({}), ['newest', 'second', 'third', 'old']);
-          expect(fake.requests.where((r) => r.contains('/libraries/films/')), isEmpty);
-        });
-
-        test('a full row, however many episodes came in since', () async {
-          for (var i = 1; i <= 20; i++) {
-            show('s$i', i.isEven ? 'main' : 'kids', i);
-          }
-          expect(await series({}), [for (var i = 20; i > 8; i--) 's$i']);
-        });
-
-        test('only the hidden library goes, and is not asked', () async {
-          show('a', 'main', 1);
-          show('b', 'kids', 2);
-          expect(await series({}), ['b', 'a']);
-          fake.requests.clear();
-          expect(await series({'ps:kids'}), ['a']);
-          expect(fake.requests.where((r) => r.contains('/libraries/kids/')), isEmpty);
-          expect(await series({'srv-1:kids'}), ['b', 'a']);
-        });
-
-        test('a library that does not answer costs only its own series', () async {
-          show('a', 'main', 1);
-          show('b', 'kids', 2);
-          await series({});
-          fake.queueFailure(pathPrefix: '/libraries/kids/', status: 503);
-          final shows = await service.getLatestShowsFromAllServers();
-          expect([for (final i in shows.items) i.id], ['a']);
-          expect(shows.succeededServerIds, {'ps'});
-        });
-
-        test('a list of series that stays away is no empty list', () async {
-          fake.libraries.removeWhere((library) => library['id'] == 'kids');
-          show('a', 'main', 1);
-          fake.queueFailure(pathPrefix: '/libraries/main/', status: 503);
-          final shows = await service.getLatestShowsFromAllServers();
-          expect(shows.items, isEmpty);
-          expect(shows.succeededServerIds, isEmpty);
-        });
-
-        test('without any answer the server did not succeed, so the row on screen can stay', () async {
-          show('a', 'main', 1);
-          await series({});
-          fake.queueFailure(pathPrefix: '/libraries', status: 503);
-          final shows = await service.getLatestShowsFromAllServers();
-          expect(shows.items, isEmpty);
-          expect(shows.succeededServerIds, isEmpty);
-        });
+        expect(await series({}), unorderedEquals(['a', 'b']));
+        expect(await series({'ps:kids'}), ['a']);
+        expect(await series({'srv-1:kids'}), unorderedEquals(['a', 'b']));
       });
 
       test('Plex: only the hidden library goes, the copy elsewhere stays', () async {
