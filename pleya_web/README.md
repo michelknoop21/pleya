@@ -328,6 +328,28 @@ en faalt bij een Kit-versie die de tekst wijzigt. Browsers zonder `unsafe-hashes
 melden een schendingsregel in de console, zonder functioneel effect: `base.css` houdt het element
 dan alsnog verborgen.
 
+`worker-src 'self'` en `manifest-src 'self'` horen bij de installeerbare web-app hieronder.
+
+## Installeerbare web-app
+
+Pleya Web is als app te installeren (DEC-XXX in `docs/DECISIONS.md`): `static/manifest.webmanifest`,
+de tags voor het beginscherm van iPhone en iPad in `src/app.html`, en een service worker in
+`src/service-worker/`. De iconen komen uit `scripts/gen_brand_assets.py`.
+
+De worker bewaart alleen de statische schil van de build: `_app/immutable`, de letters, de
+merkbeelden en `offline.css`. Geen HTML, geen API, geen artwork, geen stream, geen ondertitel.
+Afmelden en van profiel wisselen hoeven daarom niets te wissen. De regel is een toelatingslijst en
+staat als pure functie in `src/lib/pwa/shellPolicy.ts`; wie daar iets aan toevoegt dat van een
+gebruiker is, heeft eerst een besluit nodig.
+
+Een navigatie gaat eerst naar het netwerk; zonder netwerk komt er een korte pagina in het
+Nederlands of Engels. Elke build heeft een eigen cache en een nieuwe worker gooit de vorige weg.
+De Go-laag geeft `service-worker.js` en het manifest `no-cache`.
+
+In `vite dev` wordt de worker niet gebundeld; meten doe je tegen de gebouwde bundel
+(`tests/e2e/pwa.spec.ts`). De worker heeft een eigen `tsconfig.json`, en `bun run check`
+controleert hem apart.
+
 ## De NAS bereiken
 
 De server luistert op de NAS alleen op `127.0.0.1`, dus geen enkele machine op het LAN komt erbij;

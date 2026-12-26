@@ -33,10 +33,17 @@ export const csp: NonNullable<Config['csp']> = {
     // De speler (S13.2, S18.3). 'self' is direct play over
     // /pleya/v1/stream; blob: is de MediaSource-URL die hls.js aan de
     // <video> hangt, en de WebVTT-ondertitel die met de bearer binnenkomt
-    // en als object-URL aan de <track> gaat. Geen worker-src: hls.js draait
-    // met enableWorker uit, zodat er geen blob:-worker nodig is.
+    // en als object-URL aan de <track> gaat. hls.js draait met enableWorker
+    // uit, zodat er geen blob:-worker nodig is; worker-src hieronder blijft
+    // daarom bij de eigen origin.
     'media-src': ['self', 'blob:'],
     'connect-src': ['self'],
+    // De installeerbare web-app (DEC-XXX): de service worker en het manifest
+    // komen van de eigen origin. default-src dekt beide al; ze staan hier met
+    // naam, zodat een latere verruiming van script-src (waar worker-src anders
+    // op terugvalt) niet stil ook een worker toelaat. Geen blob: voor workers.
+    'worker-src': ['self'],
+    'manifest-src': ['self'],
     'object-src': ['none'],
     'base-uri': ['none'],
     'form-action': ['self'],

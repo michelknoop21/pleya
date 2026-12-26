@@ -23,6 +23,9 @@ func bundle() fs.FS {
 		"_app/version.json":                  {Data: []byte(`{"version":"1"}`)},
 		"fonts/Inter-Regular.woff2":          {Data: []byte("woff2")},
 		"icons/nav/home.svg":                 {Data: []byte("<svg/>")},
+		"service-worker.js":                  {Data: []byte("self.addEventListener('fetch', () => {})")},
+		"manifest.webmanifest":               {Data: []byte(`{"name":"Pleya","display":"standalone"}`)},
+		"brand/pleya-app-192.png":            {Data: []byte("\x89PNG\r\n\x1a\n")},
 	}
 }
 
@@ -87,6 +90,79 @@ func TestCacheHeaders(t *testing.T) {
 		rec := get(t, h, c.path)
 		if got := rec.Header().Get("Cache-Control"); got != c.want {
 			t.Errorf("%s gaf Cache-Control %q, wil %q", c.path, got, c.want)
+		}
+	}
+}
+
+// TestInstallableAppFiles dekt de twee bestanden van de installeerbare web-app.
+// De browser haalt de service worker en het manifest buiten de pagina om op;
+// krijgen ze de dag van een gewoon statisch bestand, dan blijft na een upgrade
+// een oude worker met een oude schil hangen.
+func TestInstallableAppFiles(t *testing.T) {
+	h := web.HandlerFor(web.Options{FS: bundle()})
+
+	cases := []struct {
+		path        string
+		contentType string
+	}{
+		{"/service-worker.js", "text/javascript"},
+		{"/manifest.webmanifest", "application/manifest+json"},
+	}
+	for _, c := range cases {
+		rec := get(t, h, c.path)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("%s gaf %d, wil 200", c.path, rec.Code)
+		}
+		if got := rec.Header().Get("Cache-Control"); got != "no-cache" {
+			t.Errorf("%s gaf Cache-Control %q, wil no-cache", c.path, got)
+		}
+		if got := rec.Header().Get("Content-Type"); !strings.HasPrefix(got, c.contentType) {
+			t.Errorf("%s gaf Content-Type %q, wil %q", c.path, got, c.contentType)
+		}
+		if got := rec.Header().Get("X-Content-Type-Options"); got != "nosniff" {
+			t.Errorf("%s mist nosniff: %q", c.path, got)
+		}
+		// De worker staat in de wortel en beheert de wortel. Een bereik boven
+		// de eigen map is er niet, dus de header die dat toestaat ook niet.
+		if got := rec.Header().Get("Service-Worker-Allowed"); got != "" {
+			t.Errorf("%s gaf Service-Worker-Allowed %q, wil geen", c.path, got)
+		}
+		if strings.Contains(rec.Body.String(), "<title>Pleya</title>") {
+			t.Errorf("%s leverde index.html in plaats van het bestand", c.path)
+		}
+	}
+}
+
+// TestInstallableAppFilesAreTheOnlyException is de negatieve controle: de
+// regel hangt aan precies die twee namen in de wortel. Een icoon uit het
+// manifest, een bestand dat alleen zo heet in een submap en een gehasht
+// bestand houden hun eigen levensduur.
+func TestInstallableAppFilesAreTheOnlyException(t *testing.T) {
+	fsys := fstest.MapFS{
+		"index.html":                           {Data: []byte("<!doctype html><title>Pleya</title>")},
+		"brand/pleya-app-192.png":              {Data: []byte("\x89PNG\r\n\x1a\n")},
+		"sub/service-worker.js":                {Data: []byte("1")},
+		"_app/immutable/workers/sw.abc123.js":  {Data: []byte("1")},
+		"_app/immutable/assets/app.abc123.css": {Data: []byte("a{}")},
+	}
+	h := web.HandlerFor(web.Options{FS: fsys})
+
+	cases := []struct {
+		path string
+		want string
+	}{
+		{"/brand/pleya-app-192.png", "public, max-age=86400, must-revalidate"},
+		{"/sub/service-worker.js", "public, max-age=86400, must-revalidate"},
+		{"/_app/immutable/workers/sw.abc123.js", "public, max-age=31536000, immutable"},
+		{"/_app/immutable/assets/app.abc123.css", "public, max-age=31536000, immutable"},
+	}
+	for _, c := range cases {
+		rec := get(t, h, c.path)
+		if got := rec.Header().Get("Cache-Control"); got != c.want {
+			t.Errorf("%s gaf Cache-Control %q, wil %q", c.path, got, c.want)
+		}
+		if got := rec.Header().Get("Content-Type"); strings.HasPrefix(got, "application/manifest+json") {
+			t.Errorf("%s kreeg het manifesttype: %q", c.path, got)
 		}
 	}
 }

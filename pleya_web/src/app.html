@@ -6,7 +6,28 @@
     <meta name="color-scheme" content="dark light" />
     <meta name="theme-color" content="#141414" />
     <link rel="icon" href="%sveltekit.assets%/brand/pleya-mark-64.png" />
-    <link rel="apple-touch-icon" href="%sveltekit.assets%/brand/pleya-mark-256.png" />
+    <!--
+      De installeerbare web-app (DEC-XXX). `use-credentials`: de server zelf
+      geeft het manifest zonder inlog, maar staat er een toegangslaag met een
+      cookie voor, dan haalt de browser het manifest anders zonder die cookie op
+      en is de app daar niet te installeren.
+    -->
+    <link
+      rel="manifest"
+      href="%sveltekit.assets%/manifest.webmanifest"
+      crossorigin="use-credentials"
+    />
+    <!--
+      Het beginscherm van iPhone en iPad. iOS leest de naam, het icoon en de
+      statusbalk uit deze tags en niet uit het manifest. `black` houdt de
+      statusbalk ondoorzichtig boven de pagina, zodat niets onder de klok of de
+      notch valt; de onderrand en de zijkanten lopen via env(safe-area-inset-*).
+    -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Pleya" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <link rel="apple-touch-icon" href="%sveltekit.assets%/brand/pleya-apple-touch-180.png" />
     <title>Pleya</title>
     %sveltekit.head%
     <!--
