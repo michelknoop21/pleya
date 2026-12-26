@@ -13,7 +13,7 @@ Bronnen en bestemmingen:
 | Wat | Waar |
 |---|---|
 | Releasenotes, publiek | `docs/RELEASES.md` |
-| Handleiding, publiek | `website/src/lib/content/manual/*.md` (20 hoofdstukken) |
+| Handleiding, publiek | `website/src/lib/content/manual/*.md` (21 hoofdstukken) |
 | Schotlijst voor beeld | `docs/manual/SCREENSHOTS.md` |
 | Technisch logboek, intern | `docs/CHANGELOG.md`, `docs/DECISIONS.md`, `STATUS.md` |
 
@@ -112,7 +112,7 @@ hij geldt hier onverkort. Let bij deze twee bestanden extra op:
 cd website && bun run check && bun run build
 ```
 
-`build/docs/` hoort twintig HTML-bestanden te bevatten en `build/releases.html` te bestaan.
+`build/docs/` hoort 21 HTML-bestanden te bevatten en `build/releases.html` te bestaan.
 
 ## 7. Beeldcontrole
 
@@ -131,6 +131,9 @@ en de zijbalk die op 390 dichtklapt tot "All chapters". Toon de schermafbeelding
 in de terugkoppeling.
 
 ## 8. Live
+
+Lees eerst de voorwaarde voor uitrol in rij E-04 van `docs/ROADMAP.md`. Is daar niet aan voldaan, rol dan niets uit,
+ga door met stap 9 en meld dat de site wacht en waarop.
 
 ```bash
 website/deploy-nas.sh
