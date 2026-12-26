@@ -6623,3 +6623,38 @@ Voorheen DEC-XXX (profielpoort).
 - Unified impact: profielen staan boven de backends. De pincode van Plex Home is het enige backendspecifieke pad. Pleya Server-profielen hebben geen pincode en veranderen niet.
 
 **Nog niet bewezen:** getoetst met een nagebootste plex.tv. De pincode met de Siri Remote en offline starten op iPhone en Apple TV vragen een echt toestel. Ook hoe lang de afleiding van de controlewaarde duurt, is alleen daar te meten.
+
+<a id="dec-xxx-web-pwa"></a>
+
+## DEC-XXX: Pleya Web is als app te installeren, en de service worker bewaart alleen de schil
+
+**Date:** 2026-12-26
+**Status:** accepted voor de richting (Michel, 26 december 2026, letterlijk: "Ik wil ook een pwa van pleyaserver maken."). De uitwerking hieronder koos hij niet; ze is hem apart gemeld, met vier open keuzes.
+**Roadmap:** C-05, taak S7.7; roadmap deviation van 26 december 2026.
+**Context:** Pleya Web draait in de browser. Wie hem op het beginscherm van een telefoon of in het dock wil, kreeg een bladwijzer met de adresbalk erbij. Een service worker kan daarnaast antwoorden bewaren, en dat is bij een mediaserver met meer profielen het risico: wat de een ophaalt, mag een ander op hetzelfde toestel niet terugvinden.
+
+**Decision:** Pleya Web krijgt een manifest en een service worker, zodat een browser hem als app kan installeren. De worker bewaart alleen de statische schil van de build.
+
+**Uitwerking, niet door Michel gekozen.**
+
+- In de schil zitten de bestanden die de build zelf opsomt: `_app/immutable`, de letters, de merkbeelden en de stijl van de offlinepagina. Geen HTML en geen manifest.
+- De worker antwoordt niet op een verzoek naar `/pleya/`, `/mcp`, `/healthz` of `/readyz`, niet op een verzoek met een Authorization- of Range-header, niet op iets anders dan GET en niet op een andere origin. De regel is een toelatingslijst: wat niet letterlijk in de lijst van de build staat en geen paginanavigatie is, gaat ongemoeid naar het netwerk. Artwork, streams, ondertitels en elk API-antwoord komen dus nooit in de Cache Storage.
+- Afmelden en van profiel wisselen wissen daarom niets in die opslag. Een test leest haar na een sessie terug.
+- Een paginanavigatie gaat eerst naar het netwerk. Alleen zonder netwerk komt er een korte pagina "Geen verbinding met de server", in het Nederlands of Engels naar de taal van de browser. De taalkeuze en het thema uit de app staan in localStorage en daar kan een worker niet bij; de pagina is donker.
+- Elke build heeft een eigen cache. Een nieuwe worker wacht niet op het sluiten van oude tabbladen, neemt ze over en gooit de schil van de vorige build weg. Omdat index.html nooit in de cache staat, levert een bijgewerkte server bij de eerste herlaadbeurt de nieuwe app; dat is dezelfde reden als `no-cache` op index.html.
+- De server geeft `service-worker.js` en `manifest.webmanifest` `Cache-Control: no-cache`, en het manifest het type `application/manifest+json`. De worker staat in de wortel en beheert de wortel, dus er is geen `Service-Worker-Allowed`. Geen nieuw endpoint, geen capability, geen protocolwijziging.
+- De CSP noemt `worker-src 'self'` en `manifest-src 'self'`. `default-src` dekte beide al; met naam volgt een worker een latere verruiming van `script-src` niet stil.
+- De koppeling naar het manifest draagt `crossorigin="use-credentials"`. De server zelf geeft het manifest zonder inlog; staat er een toegangslaag met een cookie voor, dan is de app zonder dat attribuut daar niet te installeren.
+- Op iPhone en iPad is de statusbalk `black`: ondoorzichtig boven de pagina, zodat niets onder de klok of de notch valt. De onderrand loopt al via `env(safe-area-inset-bottom)`.
+- De iconen (192, 512, maskable 512 en 180 voor iOS) komen uit `scripts/gen_brand_assets.py`.
+
+**Consequences:**
+
+- De tweede laadbeurt haalt de schil uit de cache. Zonder netwerk is er geen app en geen catalogus, alleen de melding.
+- Wie later iets van een gebruiker wil bewaren (offline kijken, artwork) heeft een nieuw besluit nodig, met wissen bij afmelden en profielwissel erbij.
+- Bestaande e2e-tests draaien nu met een actieve worker. Een navigatie loopt daardoor via de worker; verzoeken naar de API niet.
+- Unified impact: geen. Dit raakt alleen de webclient en twee headers in de webhandler van de server; de Flutter-app en de backends veranderen niet.
+
+**Niet in deze versie, open keuzes voor Michel:** meldingen via web push, offline kijken of downloads, een eigen installatieknop in de web-app, en achtergrondsynchronisatie.
+
+**Nog niet bewezen:** alles is gemeten in Chromium tegen de echte serverbinary op een testmachine. Toevoegen aan het beginscherm op een echte iPhone of iPad, afspelen in de geïnstalleerde app daar, de statusbalk en de veilige randen op het toestel, en installeren achter een toegangslaag zijn niet geprobeerd.

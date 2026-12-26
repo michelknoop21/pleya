@@ -22,5 +22,6 @@
     "playwright.config.ts",
     "tests",
     "scripts/**/*.ts"
-  ]
+  ],
+  "exclude": ["src/service-worker"]
 }
