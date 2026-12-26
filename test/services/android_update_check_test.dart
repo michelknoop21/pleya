@@ -15,6 +15,7 @@ import 'package:pleya/services/android_update_check.dart';
 import 'package:pleya/services/update_service.dart';
 
 import '../test_helpers/prefs.dart';
+import '../test_helpers/local_network_only.dart';
 
 String _file({Object? code = 471, Object? name = '2.8.1', Object? published = '2026-12-28T14:03:09Z'}) => jsonEncode({
   'versionCode': code,
@@ -141,7 +142,7 @@ void main() {
         final client = AndroidUpdateCheck.createClient();
         await AndroidUpdateCheck.readBytes(client, Uri.parse('http://127.0.0.1:${server.port}/v'));
         client.close();
-      }, _RealHttp());
+      }, LocalNetworkOnly());
       expect(seen.keys, everyElement(isIn(['host', 'user-agent', 'accept-encoding'])));
       expect(seen['user-agent'], ['Pleya']);
       expect(seen['accept-encoding'], ['gzip']);
@@ -166,7 +167,7 @@ void main() {
           throwsFormatException,
         );
         client.close();
-      }, _RealHttp());
+      }, LocalNetworkOnly());
       expect(followed, isFalse);
     });
   });
@@ -246,7 +247,3 @@ void main() {
     });
   });
 }
-
-/// flutter_test answers every request with a 400; these two tests talk to a
-/// server on the loopback address instead.
-class _RealHttp extends HttpOverrides {}

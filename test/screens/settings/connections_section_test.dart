@@ -33,6 +33,7 @@ import 'package:pleya/utils/platform_detector.dart';
 import 'package:pleya/widgets/settings_section.dart';
 
 import '../../test_helpers/prefs.dart';
+import '../../test_helpers/local_network_only.dart';
 
 PleyaServerConnection _server({String serverId = 'srv-1', String name = 'Zolder'}) => PleyaServerConnection(
   id: 'pleyaServer.$serverId',
@@ -533,7 +534,7 @@ void main() {
 
       testWidgets('saving an edit asks again after the app was left', (tester) async {
         final overrides = HttpOverrides.current;
-        HttpOverrides.global = null;
+        HttpOverrides.global = LocalNetworkOnly();
         addTearDown(() => HttpOverrides.global = overrides);
         final server = (await tester.runAsync(() => HttpServer.bind(InternetAddress.loopbackIPv4, 0)))!;
         addTearDown(() => server.close(force: true));
