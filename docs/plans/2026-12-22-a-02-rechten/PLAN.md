@@ -35,13 +35,13 @@ terecht, en lekt een verborgen bibliotheek op twee plekken.
 | F9 | De Plex-vlag `owned` komt uit een cache die alle Home-profielen delen | Vermoeden, hangt af van plex.tv: een Home-lid leest de Tautulli-gegevens van de beheerder, en de beheerder is zijn beheeracties tijdelijk kwijt. Schrijfrechten lekken niet | `lib/profiles/active_profile_binder.dart:772, 790, 872, 906` |
 | F10 | De Verify-seed maakt een "geleend" profiel met `borrowed == false` | Alleen tests: een scenario daarop bewijst de verkeerde rechten | `lib/automation/automation_profile_seed.dart:52` |
 
-Nog niet uitgezocht, elk met een eigen stap:
+Vervolgpunten, elk met een eigen stap; de stand staat onder [Branches](#branches):
 
 - **O1.** Mislukt een profielwissel vóór het opruimen (`active_profile_binder.dart:285-287`), dan
-  blijven de clients en rechten van het vorige profiel mogelijk staan.
+  blijven de clients en rechten van het vorige profiel mogelijk staan. Opgelost in #851.
 - **O2.** De Plex-cache (`lib/services/api_cache.dart:71-73`) heeft geen gebruiker in de sleutel. Een
   beperkt Home-lid kan offline mogelijk metadata en kijkstatus zien die de beheerder ophaalde.
-- **O3.** De Top Shelf en Android Watch Next worden bij een profielwissel niet geleegd.
+- **O3.** De Top Shelf en Android Watch Next worden bij een profielwissel niet geleegd. Opgelost in #851.
 - **O4.** Een Plex-account afmelden of een verbinding helemaal verwijderen geeft de downloads van die
   servers niet vrij; alleen `profile_connection_removal.dart:54` doet dat.
 - **O5.** Rijen van een Home-gebruiker die uit de Home is verwijderd blijven staan en houden een

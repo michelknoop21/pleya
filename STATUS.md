@@ -33,7 +33,7 @@ tegen `origin/main` `121e010af` (merge van #851) en vervangt die van eerder die 
   toestelronde en wat buiten de code ligt, waaronder de Cloudflare-controle voor `web.pleya.app`
   (`/pleya/v1/*` mag niet achter een poort). De besluiten van 21 december staan in
   [`BESLUITEN.md`](docs/plans/2026-12-21-pleya-afmaken/BESLUITEN.md).
-- **Open PR's.** 22 op 26 december, met die van deze stand erbij, waarvan zeven voor pakketten. #833 en #841 (server) wachten tot bundel 2
+- **Open PR's.** Het aantal staat op GitHub en niet hier. Zeven zijn voor pakketten. #833 en #841 (server) wachten tot bundel 2
   op productie staat; de indeling van de oudere is werk voor REG-02.
 
 Niet opnieuw nagelopen in deze stand: de blockers uit de secties van augustus en september
