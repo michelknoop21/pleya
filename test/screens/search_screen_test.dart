@@ -1369,6 +1369,36 @@ void main() {
       );
     });
 
+    testWidgets('a library hidden after a result is on screen removes it off TV as well', (tester) async {
+      TvDetectionService.setForceTVSync(false);
+      final client = _FakeMediaServerClient(items: [_dune('dune-visible', 'srv', libraryId: 'lib-visible')]);
+      final key = await _pumpSearchScreen(tester, client);
+      (key.currentState! as SearchInputFocusable).setSearchQuery('dune');
+      (key.currentState! as Refreshable).refresh();
+      await tester.pumpAndSettle();
+      expect(find.text('Dune'), findsOneWidget);
+
+      await key.currentContext!.read<HiddenLibrariesProvider>().hideLibrary('srv:lib-visible');
+      await tester.pumpAndSettle();
+      expect(find.text('Dune'), findsNothing);
+    });
+
+    testWidgets('a library hidden while the answer is on its way is asked about again', (tester) async {
+      TvDetectionService.setForceTVSync(false);
+      final client = _ProgrammableClient();
+      final key = await _pumpSearchScreen(tester, client);
+      (key.currentState! as SearchInputFocusable).setSearchQuery('dune');
+      (key.currentState! as Refreshable).refresh();
+      await tester.pump();
+      expect(client.queries, ['dune']);
+      await key.currentContext!.read<HiddenLibrariesProvider>().hideLibrary('server_1:kids');
+      await tester.pump();
+      expect(client.queries, ['dune', 'dune']);
+      client.complete('dune', [_dune('dune-kids', 'server_1', libraryId: 'kids')]);
+      await tester.pumpAndSettle();
+      expect(find.text('Dune'), findsNothing);
+    });
+
     testWidgets('unhiding a library brings its result back', (tester) async {
       final client = _FakeMediaServerClient(items: [_dune('dune-toggle', 'srv', libraryId: 'lib-toggle')]);
       final storage = await StorageService.getInstance();

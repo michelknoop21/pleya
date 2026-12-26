@@ -172,7 +172,9 @@ class DataAggregationService {
     };
     final allOnDeck = results.expand((result) => result.items).toList();
 
-    var filteredOnDeck = allOnDeck;
+    // `_places` went by the server that answered; this by what a title says
+    // itself, also when it names another server.
+    var filteredOnDeck = filterHiddenLibraryItems(allOnDeck, hiddenLibraryKeys);
 
     // Sort by most recently viewed, falling back to addedAt for unwatched items.
     // Same key as JellyfinClient's continue-watching merge (MediaItem.recencySortKey)
@@ -236,6 +238,16 @@ class DataAggregationService {
         if (_lastLibraries[client] case final libraries?) serverId: (libraries: libraries, hiddenKeys: const {}),
     },
   );
+
+  /// Whether [item] can stay on a screen that is up when the profile comes to
+  /// hide [hiddenLibraryKeys], until its list has been asked for again.
+  bool mayStay(MediaItem item, Set<String> hiddenLibraryKeys) {
+    final serverId = item.serverId;
+    if (serverId == null || hiddenKeysOf(serverId, hiddenLibraryKeys).isEmpty) return true;
+    final filter = libraryFilterAtHand(hiddenLibraryKeys);
+    if (filter.isInHiddenLibrary(item)) return false;
+    return _serverManager.getClient(ServerId(serverId)) is! LibraryScopedClient || filter.admits(item);
+  }
 
   Future<List<MediaLibrary>> _listLibraries(MediaServerClient client, Set<String> hidden) async {
     final keys = (hidden.toList()..sort()).join('\n');
@@ -789,11 +801,12 @@ class DataAggregationService {
         if (entry.serverId != null) entry.serverId!,
     };
     // Visibility came before ranking (hoofdstuk 22/31.13): every server's titles
-    // passed `_places` above. Filtering there rather than in a caller
+    // passed `_places` above, and the titles that name a hidden library of
+    // another server go here. Filtering in this method rather than in a caller
     // keeps hidden items from consuming the result budget, and keeps the TV
     // path honest — searchProjection groups what it is handed, and
     // UnifiedMediaGroup.sources asserts it is never a subset.
-    final allResults = perServer.expand((entry) => entry.items).toList();
+    final allResults = filterHiddenLibraryItems(perServer.expand((entry) => entry.items).toList(), hiddenLibraryKeys);
     final result = rankMediaSearchResults(allResults, query, limit: resultLimit);
     // People stay source-concrete (hoofdstuk 16.1's rule for collections and
     // playlists applies here too: there is no identity to merge two servers'

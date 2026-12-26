@@ -12,6 +12,7 @@ import 'package:pleya/media/ids.dart';
 import 'package:pleya/media/media_backend.dart';
 import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
+import 'package:pleya/media/media_server_client.dart';
 import 'package:pleya/media/watchlist_entry.dart';
 import 'package:pleya/media/watchlist_scope.dart';
 import 'package:pleya/media/watchlist_source.dart';
@@ -29,6 +30,36 @@ import 'package:pleya/services/watchlist/watchlist_visibility.dart';
 import 'package:pleya/utils/external_ids.dart';
 
 import '../pleya_server/pleya_fake_server.dart';
+
+/// Its titles name another server than the one that lists them.
+class _Mixed implements MediaServerClient {
+  final _films = [
+    for (final (id, library) in [('a', 'main'), ('b', 'kids')])
+      MediaItem(
+        id: id,
+        backend: MediaBackend.plex,
+        kind: MediaKind.movie,
+        title: 'Film $id',
+        serverId: 'other',
+        libraryId: library,
+      ),
+  ];
+
+  @override
+  ServerId get serverId => ServerId('srv');
+
+  @override
+  Future<List<MediaItem>> fetchContinueWatching({int? count}) async => _films;
+
+  @override
+  Future<List<MediaItem>> searchItems(String query, {int limit = 100}) async => _films;
+
+  @override
+  void close() {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 class _AccountList implements WatchlistSource {
   _AccountList(this.match, {this.until});
@@ -260,6 +291,34 @@ void main() {
     await found('film');
     expect(placing(asked), 0, reason: 'known from Continue Watching');
   });
+
+  test('a title that names a hidden library of another server stays out', () async {
+    manager.debugRegisterClientForTesting(_Mixed());
+    expect(await deck({}), hasLength(2));
+    expect(await deck({'other:kids'}), ['a']);
+    expect(await found('film', {'other:kids'}), ['a']);
+  });
+
+  test(
+    'on an open screen stays what is not in a hidden library, and what may be goes until it is asked again',
+    () async {
+      jellyfin();
+      MediaItem film(String serverId, String? libraryId) => MediaItem(
+        id: 'x',
+        backend: MediaBackend.jellyfin,
+        kind: MediaKind.movie,
+        serverId: serverId,
+        libraryId: libraryId,
+      );
+      await deck();
+      expect(service.mayStay(film('jf', 'main'), hidden), isTrue);
+      expect(service.mayStay(film('jf', 'kids'), hidden), isFalse);
+      expect(service.mayStay(film('jf', 'folder-1'), hidden), isFalse);
+      expect(service.mayStay(film('jf', 'folder-1'), {'plex:kids'}), isTrue);
+      expect(service.mayStay(film('plex', null), {'plex:kids'}), isTrue);
+      expect(service.mayStay(film('plex', 'kids'), {'plex:kids'}), isFalse);
+    },
+  );
 
   test('hiding music asks no library where a film is', () async {
     final asked = <Uri>[];

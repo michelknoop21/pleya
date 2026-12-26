@@ -170,6 +170,16 @@ void main() {
     }
   }
 
+  /// The choice, made while the screen is up.
+  Future<void> choose(WidgetTester tester, Future<void> Function(HiddenLibrariesProvider hidden) change) async {
+    final hidden = tester.element(find.byType(Scaffold).first).read<HiddenLibrariesProvider>();
+    await tester.runAsync(() => change(hidden));
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+  }
+
   /// Every title [screen] shows from top to bottom.
   Future<Set<String>> scrolledThrough(WidgetTester tester) async {
     final seen = <String>{};
@@ -202,6 +212,52 @@ void main() {
     backend: MediaBackend.plex,
   );
   Matcher only(int count) => allOf(hasLength(count), everyElement(startsWith('Film ')));
+
+  testWidgets('view all: a library hidden or shown again while it is open counts there too', (tester) async {
+    await pump(tester, _Server(), HubDetailScreen(hub: hub), hide: false);
+    await choose(tester, (hidden) => hidden.hideLibrary('srv:kids'));
+    expect(await scrolledThrough(tester), only(300));
+    await choose(tester, (hidden) => hidden.unhideLibrary('srv:kids'));
+    tester.state<ScrollableState>(find.byType(Scrollable).first).position.jumpTo(0);
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(await scrolledThrough(tester), hasLength(450));
+  });
+
+  testWidgets('view all: a library hidden while it is open goes, also when asking again fails', (tester) async {
+    final server = _Server();
+    var asked = 0;
+    await pump(
+      tester,
+      server,
+      HubDetailScreen(
+        hub: hub,
+        loadItems: () async => asked++ == 0 ? server.films.take(30).toList() : throw StateError('offline'),
+      ),
+      hide: false,
+    );
+    expect(find.text('Kids 0'), findsWidgets);
+    await choose(tester, (hidden) => hidden.hideLibrary('srv:kids'));
+    expect(asked, 2);
+    expect(find.textContaining('Kids '), findsNothing);
+  });
+
+  testWidgets('view all: a library hidden while a short row is open goes, and comes back', (tester) async {
+    final server = _Server();
+    final short = hub.copyWith(items: server.films.take(6).toList(), more: false);
+    await pump(tester, server, HubDetailScreen(hub: short), hide: false);
+    expect(await scrolledThrough(tester), hasLength(6));
+    await choose(tester, (hidden) => hidden.hideLibrary('srv:kids'));
+    expect(await scrolledThrough(tester), only(4));
+    await choose(tester, (hidden) => hidden.unhideLibrary('srv:kids'));
+    expect(await scrolledThrough(tester), hasLength(6));
+  });
+
+  testWidgets('person: a library hidden while the page is open counts there too', (tester) async {
+    await pump(tester, _Server(), person, hide: false);
+    expect(find.text(t.unifiedCatalog.titleCount(count: 450)), findsOneWidget);
+    await choose(tester, (hidden) => hidden.hideLibrary('srv:kids'));
+    expect(find.text(t.unifiedCatalog.titleCount(count: 300)), findsOneWidget);
+  });
 
   testWidgets('view all: a server that mixes libraries in a row leaves the hidden one out', (tester) async {
     await pump(tester, _Server(), HubDetailScreen(hub: hub));
