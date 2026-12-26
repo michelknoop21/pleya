@@ -16,11 +16,23 @@ Roadmap A-02, vervolg op PR #874.
 - **Na drie fouten** stond de wachtrij stil tot een download slaagde of de app herstartte. Een server die terugkomt of een
   druk op Hervatten of Opnieuw proberen zet haar nu weer aan.
 - **Toestel zonder netwerk:** het wachten duurt zolang het netwerk weg is en telt niet als mislukte poging. Daarna gaat de
-  wachtrij binnen een halve minuut verder.
+  wachtrij vanzelf verder.
 - **Tekst:** een wachtende download van een server die dit profiel niet meer heeft, toont "Niet beschikbaar voor huidig
   profiel" in plaats van "Wachten op netwerk". De tekst bestond al.
 - De nagebootste server van Pleya Verify en enkele tests gebruiken dezelfde foutcodes als de echte server.
 - Unified impact: alle servers. Geen protocol-, server- of databasewijziging, geen nieuwe teksten. Geen toestelbewijs.
+
+## [2026-12-26] De Windows-app bouwt op x64 en ARM64
+
+Roadmap A-26. Alleen de bouw; de app zelf verandert niet.
+
+- Oorzaak: Flutter compileert op Windows elke shader ook voor Skia. Drie shaders van `liquid_glass_renderer`, die alleen
+  de iPhone gebruikt, kunnen dat niet. Flutter gaat dan door zonder Skia, maar MSBuild las de melding als een fout en
+  brak de bouw af, op x64 en ARM64.
+- De Flutter-stap schrijft zijn uitvoer nu naar een bestand en alleen de afsluitcode telt. Gaat het mis, dan staat de
+  uitvoer in het log. Een fout in Dart, in een shader of in de Windows-code breekt de bouw nog steeds af.
+- Bij de bron kon het niet zonder een eigen kopie van het pakket te onderhouden.
+- Unified impact: geen, voor geen enkele bron.
 
 ## [2026-12-26] Een server erbij, eraf of weer terug telt meteen mee
 
