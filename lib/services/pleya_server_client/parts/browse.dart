@@ -35,6 +35,9 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
   /// wastes a round-trip's worth of expectation.
   static const int _maxPageSize = 500;
 
+  /// As many as a Home row asks of a server elsewhere.
+  static const int _showLibrariesAsked = 12;
+
   // ---------------------------------------------------------------------------
   // Libraries
   // ---------------------------------------------------------------------------
@@ -593,12 +596,42 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
   Future<List<MediaItem>> fetchRecentlyAdded({int limit = 50}) async =>
       (await _hubPage(PleyaHubId.recentlyAdded, limit: limit)).items;
 
+  /// `recently_added` holds films and episodes, never a series, so the series
+  /// come from the library lists, [_showLibrariesAsked] at most. By the date of
+  /// the series itself, like Plex: a new episode does not bring an old one back.
   Future<List<MediaItem>> fetchRecentlyAddedShows({int limit = 50}) async {
-    final items = await fetchRecentlyAdded(limit: limit);
-    return items.where((item) => item.kind == MediaKind.show).toList();
+    final libraries = (await fetchLibraries()).where((library) => library.kind == MediaKind.show);
+    Object? failure;
+    var answered = libraries.isEmpty;
+    final lists = await askPerLibrary(libraries.take(_showLibrariesAsked).toList(), (library) async {
+      try {
+        final shows = await fetchNewestInLibrary(library.id, kind: MediaKind.show, limit: limit);
+        answered = true;
+        return shows;
+      } catch (e, st) {
+        appLogger.w('PleyaServerClient: newest series of ${library.id} failed', error: e, stackTrace: st);
+        failure = e;
+        return const <MediaItem>[];
+      }
+    });
+    if (!answered) throw StateError('No library gave its newest series: $failure');
+    final shows = [for (final list in lists) ...list]..sort((a, b) => (b.addedAt ?? 0).compareTo(a.addedAt ?? 0));
+    return shows.take(limit).toList();
   }
 
   Future<List<MediaItem>> fetchNewestInLibrary(String libraryId, {required MediaKind kind, required int limit}) async {
+    if (kind == MediaKind.show) {
+      final page = await fetchLibraryPagedContent(
+        libraryId,
+        query: LibraryQuery(
+          sort: const LibrarySort(field: 'addedAt', direction: LibrarySortDirection.descending),
+          limit: limit,
+        ),
+        // Throws without an answer, instead of an empty list.
+        strictSnapshot: true,
+      );
+      return page.items.where((item) => item.kind == kind).toList();
+    }
     final page = await _hubPage(PleyaHubId.recentlyAdded, limit: limit, libraryId: libraryId);
     return page.items.where((item) => item.kind == kind).toList();
   }

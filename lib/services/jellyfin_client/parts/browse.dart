@@ -1354,8 +1354,9 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
     return _mapItems(_itemsArray(data));
   }
 
-  /// `GroupItems` collapses new episodes into their Series, so this stays a
-  /// series-level list instead of an episode feed.
+  /// Only series are asked for, so there is nothing to group. With `GroupItems`
+  /// on, Jellyfin 10.11 answers one series in all as soon as the first library
+  /// of the user holds TV; see [fetchNewestInLibrary].
   @override
   Future<List<MediaItem>> fetchRecentlyAddedShows({int limit = 50}) async {
     try {
@@ -1365,7 +1366,7 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
           'Limit': limit.toString(),
           'Fields': _browseFields,
           'IncludeItemTypes': 'Series',
-          'GroupItems': 'true',
+          'GroupItems': 'false',
           ...jellyfinImageQueryParameters,
         },
       );

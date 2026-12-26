@@ -54,6 +54,7 @@ import '../models/pleya_server/pleya_wire_companion.dart';
 import '../models/pleya_server/pleya_wire_library.dart';
 import '../models/pleya_server/pleya_wire_lists.dart';
 import '../models/pleya_server/pleya_wire_playback.dart';
+import 'recommendations/library_visibility.dart' show askPerLibrary;
 import '../utils/app_logger.dart';
 import '../utils/external_ids.dart';
 import '../utils/language_codes.dart';
