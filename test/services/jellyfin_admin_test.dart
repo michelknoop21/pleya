@@ -528,6 +528,7 @@ void main() {
       final ops = <Future<Object?> Function()>[
         () => c.scanLibrary('1'),
         () => c.refreshItemMetadata('1'),
+        () => c.nextLibraryScan('1'),
         c.listJobs,
         () => c.cancelJob('1'),
         () => c.retryJob('1'),
@@ -537,6 +538,8 @@ void main() {
         () => c.deleteUser('u'),
         c.listActiveSessions,
         () => c.listPlayedItemsOf('u'),
+        () => c.assertRecommendationAdministrator(checkCurrent: () {}),
+        () => c.readParticipantEvidence('u', const {'1': 'lib'}, checkCurrent: () {}),
       ];
       for (final op in ops) {
         await expectLater(op(), throwsA(isA<MediaServerAuthException>()));

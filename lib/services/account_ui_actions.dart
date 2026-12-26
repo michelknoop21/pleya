@@ -93,7 +93,7 @@ class AccountUiActions {
     // Every Pleya session withdraws its push and ends before its client
     // and row go; each is capped at 5 s, so an offline server cannot hold this
     // up, and a spinner shows meanwhile. The sign-in route replaces it.
-    showLoadingDialog(context);
+    final closeSpinner = showLoadingDialog(context);
     var leaving = false;
     try {
       await clearEverything(
@@ -111,7 +111,7 @@ class AccountUiActions {
       leaving = true;
     } finally {
       // A failure on the way leaves the screen usable instead of behind a spinner.
-      if (!leaving && navigator.mounted) navigator.pop();
+      if (!leaving) closeSpinner();
     }
   }
 

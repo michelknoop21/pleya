@@ -345,6 +345,7 @@ class ContinueWatchingRow {
 
         try {
           final settings = await SettingsService.getInstance();
+          if (_isDisposed()) return;
           bool syncable(MediaItem item) {
             final serverId = item.serverId;
             return serverId != null && _multiServer.getClientForServer(ServerId(serverId)) != null;
