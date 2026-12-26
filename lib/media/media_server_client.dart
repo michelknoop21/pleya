@@ -270,37 +270,23 @@ abstract class MediaServerClient {
   /// Free-text search across the user's libraries.
   Future<List<MediaItem>> searchItems(String query, {int limit = 100});
 
-  /// The item on this server that is [identity], or null when it is not here.
+  /// Every item on this server that is [identity], and an empty list when it is
+  /// not here.
   ///
-  /// Returns null for "not found" and throws for "could not look". The
-  /// watchlist leans on that difference: an unreachable server must not count
-  /// as a checked one, or a single offline server would turn every title into
-  /// a request suggestion for content the user already owns.
+  /// Hoofdstuk 12.8 of docs/tvos-unified-experience.md: a server can genuinely
+  /// hold more than one physical copy of the same title (two library sections, a
+  /// duplicate scan), and each is a source. Every item names this server
+  /// ([MediaItem.serverId]): the watchlist stores the match by it.
+  ///
+  /// Throws for "could not look". The watchlist leans on that difference: an
+  /// unreachable server must not count as a checked one, or a single offline
+  /// server would turn every title into a request suggestion for content the
+  /// user already owns.
   ///
   /// Backends that cannot answer at all (a local folder, a shared library)
-  /// return null and are excluded from coverage by their capability flags
-  /// rather than pretending to have looked.
-  Future<MediaItem?> findByIdentity(MediaIdentity identity);
-
-  /// Every item on this server that is [identity] — not just one.
-  ///
-  /// Hoofdstuk 12.8 of docs/tvos-unified-experience.md: `resolveAllSourcesForGroup`
-  /// needs every concrete source a title has on a server, because a server can
-  /// genuinely hold more than one physical copy of the same title (two
-  /// library sections, a duplicate scan). Same "not found" vs "could not
-  /// look" contract as [findByIdentity]: an empty list means not here, a
-  /// thrown error means the lookup itself failed.
-  ///
-  /// The default wraps [findByIdentity] (0 or 1 result) — correct for
-  /// backends without a real multi-match query, including every backend
-  /// without catalogue identity at all ([findByIdentity] already answers null
-  /// unconditionally there). Plex and Jellyfin override with a real
-  /// multi-match query; local, Pleya Share and Pleya Server need no protocol
-  /// change and simply inherit this.
-  Future<List<MediaItem>> findAllByIdentity(MediaIdentity identity) async {
-    final match = await findByIdentity(identity);
-    return match == null ? const [] : [match];
-  }
+  /// return an empty list and are excluded from coverage by their backend rather
+  /// than pretending to have looked.
+  Future<List<MediaItem>> findAllByIdentity(MediaIdentity identity);
 
   /// Recently-added items across all libraries.
   Future<List<MediaItem>> fetchRecentlyAdded({int limit = 50});

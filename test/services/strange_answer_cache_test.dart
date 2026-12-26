@@ -360,17 +360,6 @@ void main() {
       client.close();
     });
 
-    test('from the first page on, a list is empty without an error', () async {
-      final server = _plexServer();
-      final client = _plex(server);
-      await client.fetchChildren('show');
-      server.strange = _signIn;
-      expect(await client.fetchChildren('show'), isEmpty);
-      client.setOfflineMode(true);
-      expect(await client.fetchChildren('show'), hasLength(1));
-      client.close();
-    });
-
     test('nor is it stored where there was nothing, for file info and chapters', () async {
       final server = _plexServer()..strange = _signIn;
       final client = _plex(server);
@@ -437,7 +426,7 @@ void main() {
       expect(await client.fetchChildren('season'), hasLength(550));
       final before = await stored();
       signedOut = true;
-      await client.fetchChildren('season');
+      expect(await client.fetchChildren('season'), hasLength(550));
       expect(await stored(), before);
       client.close();
     });
@@ -472,7 +461,7 @@ void main() {
         expect(await client.fetchLibraryFolders('folder'), hasLength(2));
         final before = await stored();
         signedOut = true;
-        await client.fetchLibraryFolders('folder');
+        expect(await client.fetchLibraryFolders('folder'), hasLength(2), reason: strangeHalf);
         expect(await stored(), before, reason: strangeHalf);
         client.close();
       }
@@ -523,6 +512,50 @@ void main() {
     await client.fetchItem('film');
     expect(await stored(), before);
     client.close();
+  });
+
+  group('a strange answer to a list', () {
+    final reads =
+        <String, (MediaServerClient, _Server, Future<List<MediaItem>> Function(MediaServerClient)) Function()>{
+          'plex seasons': () {
+            final server = _plexServer();
+            return (_plex(server), server, (c) => c.fetchChildren('show'));
+          },
+          'jellyfin seasons': () {
+            final server = _Server(
+              (url) => url.path == '/Shows/show/Seasons'
+                  ? _json({
+                      'Items': [
+                        {'Id': 'season', 'Type': 'Season', 'Name': 'Season 1'},
+                      ],
+                    })
+                  : null,
+            );
+            return (_jellyfin(server), server, (c) => c.fetchChildren('show'));
+          },
+          'jellyfin episodes': () {
+            final server = _jellyfinServer();
+            return (_jellyfin(server), server, (c) => c.fetchChildren('season'));
+          },
+          'jellyfin folder': () {
+            final server = _jellyfinServer();
+            return (_jellyfin(server), server, (c) => c.fetchLibraryFolders('folder'));
+          },
+        };
+    for (final MapEntry(key: name, value: make) in reads.entries) {
+      for (final strange in [_signIn, _signInPage]) {
+        test('$name: ${strange.type} shows the stored list, and without one it fails', () async {
+          final (client, server, read) = make();
+          server.strange = strange;
+          await expectLater(read(client), throwsA(anything));
+          server.strange = null;
+          expect(await read(client), hasLength(1));
+          server.strange = strange;
+          expect(await read(client), hasLength(1));
+          client.close();
+        });
+      }
+    }
   });
 
   group('strange JSON is no answer to whether a title is here', () {
@@ -595,8 +628,6 @@ void main() {
       );
       const byGuid = MediaIdentity(guid: 'plex://movie/1', title: 'Mist', year: 2020, kind: MediaKind.movie);
       expect(await ask(client, byGuid), [unsure, unsure]);
-      await expectLater(client.findByIdentity(byGuid), throwsStateError);
-      await expectLater(client.findByIdentity(film), completion(isNull));
       client.close();
     });
   });

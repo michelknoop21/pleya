@@ -4,6 +4,21 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-26] Een film uit je kijklijst die op Plex staat, blijft gevonden
+
+Roadmap A-12, vervolg op PR #870.
+
+- **Opgelost:** vond Pleya een titel uit je kijklijst op Plex op naam of nummer, dan was hij niet meteen te openen en
+  heette hij daarna tot zes uur "niet op je servers", met Aanvragen vooraan. De treffer onthoudt nu op welke server hij
+  staat. Wat al fout onthouden is, vervalt vanzelf binnen zes uur.
+- **Opgelost:** antwoordt een proxy of hotelnetwerk in plaats van de server op de vraag om de seizoenen van een serie of,
+  bij Jellyfin en Emby, om een map, dan toont Pleya de opgeslagen lijst. Is die er niet, dan staat er dat laden mislukte,
+  in plaats van een lege lijst. Een lege lijst van de server zelf blijft leeg.
+- Opgeruimd: `findByIdentity` en `pickMatch`, die niets meer gebruikte.
+- Unified impact: het eerste punt gold alleen voor Plex; Jellyfin, Emby en Pleya Server hebben nu dezelfde test. Het
+  tweede geldt voor Plex (seizoenen), Jellyfin en Emby. Lokale bronnen veranderen niet. Geen protocol- of
+  serverwijziging. Geen toestelbewijs.
+
 ## [2026-12-26] Een inlogpagina van een netwerk zegt niets over wat er op je servers staat
 
 Roadmap A-12, vervolg op PR #866.

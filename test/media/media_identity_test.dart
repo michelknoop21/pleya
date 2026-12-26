@@ -17,16 +17,16 @@ MediaItem item({
     MediaIdentity.candidate(i, ids);
 
 void main() {
-  group('pickMatch tiers', () {
+  group('pickAllMatches tiers', () {
     test('a guid beats everything else', () {
       const identity = MediaIdentity(guid: 'plex://movie/abc', title: 'Sintel', year: 2010);
 
-      final picked = identity.pickMatch([
+      final picked = identity.pickAllMatches([
         candidate(item(id: 'wrong', guid: 'plex://movie/other')),
         candidate(item(id: 'right', guid: 'plex://movie/abc')),
       ]);
 
-      expect(picked?.id, 'right');
+      expect(picked.single.id, 'right');
     });
 
     test('an external id decides when no guid matches', () {
@@ -35,25 +35,25 @@ void main() {
         title: 'Sintel',
       );
 
-      final picked = identity.pickMatch([
+      final picked = identity.pickAllMatches([
         candidate(item(id: 'a'), const ExternalIds(imdb: 'tt0000001')),
         candidate(item(id: 'b'), const ExternalIds(imdb: 'tt1727587')),
       ]);
 
-      expect(picked?.id, 'b');
+      expect(picked.single.id, 'b');
     });
 
     test('tmdb and tvdb count as external ids too', () {
       expect(
         const MediaIdentity(
           externalIds: ExternalIds(tmdb: 45745),
-        ).pickMatch([candidate(item(), const ExternalIds(tmdb: 45745))])?.id,
+        ).pickAllMatches([candidate(item(), const ExternalIds(tmdb: 45745))]).single.id,
         '1',
       );
       expect(
         const MediaIdentity(
           externalIds: ExternalIds(tvdb: 73141),
-        ).pickMatch([candidate(item(), const ExternalIds(tvdb: 73141))])?.id,
+        ).pickAllMatches([candidate(item(), const ExternalIds(tvdb: 73141))]).single.id,
         '1',
       );
     });
@@ -61,25 +61,25 @@ void main() {
     test('title and year are the last resort', () {
       const identity = MediaIdentity(title: 'Sintel', year: 2010, kind: MediaKind.movie);
 
-      expect(identity.pickMatch([candidate(item(id: 'only'))])?.id, 'only');
+      expect(identity.pickAllMatches([candidate(item(id: 'only'))]).single.id, 'only');
     });
 
     test('a title match with a disagreeing year is not a match', () {
       const identity = MediaIdentity(title: 'Sintel', year: 2010, kind: MediaKind.movie);
 
-      expect(identity.pickMatch([candidate(item(year: 1999))]), isNull);
+      expect(identity.pickAllMatches([candidate(item(year: 1999))]), isEmpty);
     });
 
     test('a missing year on either side is tolerated', () {
       const identity = MediaIdentity(title: 'Sintel', kind: MediaKind.movie);
 
-      expect(identity.pickMatch([candidate(item(year: 2010))])?.id, '1');
+      expect(identity.pickAllMatches([candidate(item(year: 2010))]).single.id, '1');
       expect(
         const MediaIdentity(
           title: 'Sintel',
           year: 2010,
           kind: MediaKind.movie,
-        ).pickMatch([candidate(item(year: null))])?.id,
+        ).pickAllMatches([candidate(item(year: null))]).single.id,
         '1',
       );
     });
@@ -87,53 +87,56 @@ void main() {
     test('normalization ignores punctuation, case and a trailing year', () {
       const identity = MediaIdentity(title: 'The Miniature Wife', kind: MediaKind.movie, year: 2024);
 
-      expect(identity.pickMatch([candidate(item(title: 'the.miniature-wife (2024)', year: 2024))])?.id, '1');
+      expect(identity.pickAllMatches([candidate(item(title: 'the.miniature-wife (2024)', year: 2024))]).single.id, '1');
     });
 
     test('a different kind never matches on title', () {
       const identity = MediaIdentity(title: 'Sintel', kind: MediaKind.movie);
 
-      expect(identity.pickMatch([candidate(item(kind: MediaKind.show))]), isNull);
+      expect(identity.pickAllMatches([candidate(item(kind: MediaKind.show))]), isEmpty);
     });
   });
 
-  group('ambiguity', () {
-    test('two candidates with the same guid resolve to nothing', () {
+  group('more than one candidate', () {
+    test('every copy with the guid counts', () {
       const identity = MediaIdentity(guid: 'plex://movie/abc', title: 'Sintel');
 
-      final picked = identity.pickMatch([
+      final picked = identity.pickAllMatches([
         candidate(item(id: 'a', guid: 'plex://movie/abc')),
         candidate(item(id: 'b', guid: 'plex://movie/abc')),
+        candidate(item(id: 'c')),
       ]);
 
-      expect(picked, isNull, reason: 'guessing would put the wrong item behind the poster');
+      expect(picked.map((m) => m.id), ['a', 'b']);
     });
 
-    test('two candidates with the same external id resolve to nothing', () {
+    test('every copy with the external id counts', () {
       const identity = MediaIdentity(
         externalIds: ExternalIds(imdb: 'tt1'),
         title: 'Sintel',
       );
 
-      expect(
-        identity.pickMatch([
-          candidate(item(id: 'a'), const ExternalIds(imdb: 'tt1')),
-          candidate(item(id: 'b'), const ExternalIds(imdb: 'tt1')),
-        ]),
-        isNull,
-      );
+      final picked = identity.pickAllMatches([
+        candidate(item(id: 'a'), const ExternalIds(imdb: 'tt1')),
+        candidate(item(id: 'b'), const ExternalIds(imdb: 'tt1')),
+        candidate(item(id: 'c'), const ExternalIds(imdb: 'tt2')),
+      ]);
+
+      expect(picked.map((m) => m.id), ['a', 'b']);
     });
 
-    test('two candidates with the same title resolve to nothing', () {
+    test('two candidates with only the title in common resolve to nothing', () {
       const identity = MediaIdentity(title: 'Sintel', year: 2010, kind: MediaKind.movie);
 
-      expect(identity.pickMatch([candidate(item(id: 'a')), candidate(item(id: 'b'))]), isNull);
+      expect(identity.pickAllMatches([candidate(item(id: 'a')), candidate(item(id: 'b'))]), isEmpty);
     });
 
-    test('a guid that matches nothing does not fall through to a title guess', () {
+    test('a guid nobody carries falls through to the title, unless that is off', () {
       const identity = MediaIdentity(guid: 'plex://movie/abc', title: 'Sintel', year: 2010, kind: MediaKind.movie);
+      final candidates = [candidate(item(id: 'title-only', guid: null))];
 
-      expect(identity.pickMatch([candidate(item(id: 'title-only', guid: null))])?.id, 'title-only');
+      expect(identity.pickAllMatches(candidates).single.id, 'title-only');
+      expect(identity.pickAllMatches(candidates, allowTitleFallback: false), isEmpty);
     });
   });
 
