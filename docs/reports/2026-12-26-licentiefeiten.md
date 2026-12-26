@@ -156,7 +156,10 @@ voor mpv, libplacebo, shaderc en libass is vergeleken dat die gelijk is.
   indirecte pakketten liggen niet vast.
 - **Website:** 165 pakketten. Bijzonder is `gsap` 3.15.0, met een eigen gratis licentie van GSAP. De
   14 pakketten met LGPL-3.0 zijn varianten van `sharp`, voor het verkleinen van beelden tijdens de
-  bouw. De lettertypen komen van Google Fonts en zitten niet in de repo.
+  bouw.
+- **Lettertypen van de website:** Bricolage Grotesque en Hanken Grotesk (OFL-1.1) en een subset van
+  Material Symbols Rounded (Apache-2.0) staan sinds 26 december als woff2 in `website/src/lib/assets/fonts`.
+  De licentieteksten gaan mee op de site als `/fonts/OFL.txt` en `/fonts/Apache-2.0.txt`.
 
 ## 5. Checklist voor de publieke release
 
@@ -181,6 +184,7 @@ Feitelijk werk. Of iets verplicht is, hangt af van de antwoorden hieronder.
 - [ ] `pleya_aware` een `LICENSE` geven, en de licentie van `universal_gamepad` laten bevestigen door
   de maker (bestand GPL-3.0, podspec MIT).
 - [x] Pleya Web: OFL-tekst bij de lettertypen.
+- [x] Website: licentieteksten bij de lettertypen.
 - [ ] Pleya Web: een plek voor de vermeldingen van de meegebouwde pakketten. Pleya Server: hetzelfde voor de Go-modules en de container.
 - [ ] Windows, bij uitlevering: `windows/runner/Runner.rc` zegt "Copyright (C) 2025 edde746. All
   rights reserved." Linux, bij uitlevering: de lijst en versies van de gekopieerde bibliotheken.

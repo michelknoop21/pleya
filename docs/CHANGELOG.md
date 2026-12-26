@@ -4,6 +4,15 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-26] De website levert haar lettertypen zelf
+
+Roadmap: E-04.
+
+- De website haalde Bricolage Grotesque, Hanken Grotesk en de iconen van de handleiding bij Google Fonts op. Ze staan nu
+  als woff2 in de site zelf, met de licentieteksten in `/fonts/OFL.txt` en `/fonts/Apache-2.0.txt`. Geen pagina vraagt
+  bij het laden nog iets aan een ander domein.
+- De pagina's zien er hetzelfde uit. Nog niet uitgerold. Unified impact: geen, alleen de website.
+
 ## [2026-12-26] Prompt en testtips voor de volgende TestFlight-build
 
 Roadmap: regie.
