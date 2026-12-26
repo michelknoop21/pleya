@@ -167,9 +167,9 @@ void main() {
             ? own
             : [
                 for (final dto in own)
-                  if (ids.contains(dto['Id']))
+                  if (ids.contains('${dto['Id']}'))
                     dto
-                  else if (ids.contains(dto['SeriesId']))
+                  else if (ids.contains('${dto['SeriesId']}'))
                     {'Id': dto['SeriesId'], 'Type': 'Series', 'Name': dto['SeriesName']},
               ];
         final from = int.parse(query['StartIndex'] ?? '0');
