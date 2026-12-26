@@ -36,7 +36,7 @@ Nothing user-facing since the last published build.
   Plex and Jellyfin. This needs a Pleya Server that sends them.
 - **All series can be sorted by Latest episode.** The series that most recently got something new comes first. The
   option is there when every library in the list can sort this way: Plex, Jellyfin and Emby can, a Pleya Server
-  or a local folder cannot yet.
+  or a local folder cannot yet. On Jellyfin 10.10 a series keeps its place after a new episode.
 - **The licences of the video player are in the app.** Open Source Licenses lists mpv, FFmpeg, libass and the other
   libraries built into this version. Source code in About opens the exact source of the build you are running.
 
@@ -49,8 +49,7 @@ Nothing user-facing since the last published build.
 - **Hiding a library covers more of the app.** The choice of a profile now also counts for Continue Watching, search,
   favourites, the watchlist, recommendations, Big P, "See all", person pages and related titles. It also counts when
   Pleya picks between copies of the same title, and for everything Big P looks up. With a library hidden
-  on Jellyfin or Emby, the "Because you watched" rows from that server are not shown. The choice also holds
-  when a server does not say which library a title is in.
+  on Jellyfin or Emby, the "Because you watched" rows from that server are not shown.
 - **Profiles with a PIN.** Changing or deleting one, and changing its connections, asks for the PIN first. After one
   correct entry online, a Plex profile with a PIN also opens without internet. If Plex wants you to sign in again, you
   can do that from the profile picker.
@@ -60,7 +59,8 @@ Nothing user-facing since the last published build.
 - **A collection on Apple TV makes room for its titles.** The header folds away once you move into them, so names and
   years are in view.
 - **A series with a new season or episode moves to the front of Recently added series** on the Series tab, with one
-  card per series. On a Pleya Server this row used to stay empty.
+  card per series. On a Pleya Server this row used to stay empty. On Jellyfin 10.10 a series keeps its place,
+  because that version does not pass the change on.
 - **Adding a Pleya Server speaks the language of the app.** Messages on that screen are in English or Dutch; other
   languages show English. If the server already has an owner, the screen says so and signs you in with the details
   you just entered. An address typed with `HTTP://` or `HTTPS://` in capitals works.

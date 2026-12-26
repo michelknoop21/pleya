@@ -10,7 +10,9 @@ tegen `origin/main` `f17744202` (merge van #882) en vervangt die van eerder die 
   Van alles wat na die commit is gemerged, is nog geen build vastgelegd. De Mac-ronde voor een nieuwe build
   stopte op 26 december op de eerste van drie proeven op een nagebootste Apple TV (`tvos.profile.manage-gate`).
   De fout zat in de meting, niet in de app, en is hersteld (#882); het verslag staat in #883, nog open. Er is
-  geen build gemaakt. Een nieuwe poging kan zodra de drie proeven groen zijn. Geen publieke
+  geen build gemaakt. Bij een proef op GitHub op 26 december (klaar om 20:18 UTC) slaagden daarna de eerste en
+  de derde; de tweede (`tvos.playback.silent-server`) faalde daar, en de oorzaak wordt uitgezocht. Een nieuwe
+  poging kan pas als alle drie groen zijn. Geen publieke
   release. `docs/RELEASES.md` heeft nog geen record voor 469 en 470 (REG-03).
 - **Gemerged sinds 21 december.** App: van A-02 stap 0, 1, 2, 3 en 5 (#760, #835, #762; #829, #838, #844 en #855; #851) en delen van
   stap 4 en 6 (#839, #851), het scherm Pleya Server toevoegen (#847, #852), de rij Recent toegevoegde series op

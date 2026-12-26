@@ -1,6 +1,7 @@
 # De volgende TestFlight-build, zonder jou
 
-**Deze prompt kan nu.** PR #855, waar hij op wachtte, staat op `main`. De sessie maakt één build voor iPhone,
+**Plak deze prompt pas als een sessie zegt dat de drie proeven op de nagebootste Apple TV groen zijn.** Een eerste
+ronde stopte op 26 december bij de eerste proef; er kwam geen build. De sessie maakt één build voor iPhone,
 iPad, Apple TV en Mac, met alles wat sinds build 473 is gemerged, en zet hem in TestFlight. Je hoeft er niet bij te
 blijven.
 
