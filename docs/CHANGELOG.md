@@ -4,6 +4,20 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-26] Downloads wachten op een server die wegvalt
+
+Roadmap A-02, vervolg op PR #874.
+
+- **Server valt weg:** een download die op dat moment wordt voorbereid of loopt, mislukt niet meer maar wacht en gaat
+  verder als de server terug is. Dat geldt ook voor hervatten en opnieuw proberen. Lukt voorbereiden vijf keer achter
+  elkaar niet doordat de server wegvalt, dan is de zesde keer wel een fout.
+- **Server die aan en uit gaat:** de wachtrij start pas als een server drie seconden online blijft. Andere servers gaan
+  ondertussen door.
+- **Na drie fouten** stond de wachtrij stil tot een download slaagde of de app herstartte. Een server die terugkomt of een
+  druk op Hervatten of Opnieuw proberen zet haar nu weer aan.
+- De nagebootste server van Pleya Verify en enkele tests gebruiken dezelfde foutcodes als de echte server.
+- Unified impact: alle servers. Geen protocol-, server- of databasewijziging, geen nieuwe teksten. Geen toestelbewijs.
+
 ## [2026-12-26] Pleya Server toevoegen: meldingen in je eigen taal
 
 Roadmap A-02.
