@@ -4,6 +4,17 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-26] Prompt en testtips voor de volgende TestFlight-build
+
+Roadmap: regie.
+
+- Nieuw: [een prompt](plans/2026-12-21-pleya-afmaken/prompts/volgende-build-testflight.md) voor één build voor iPhone,
+  iPad, Apple TV en Mac, zonder Michel. Drie proeven op de tvOS-simulator gaan voor; elke build krijgt een tag op de
+  broncode.
+- `docs/RELEASES.md`: onder Unreleased staat wat een tester merkt van alles tussen build 473 en PR #851. Punten over
+  Pleya Server en Trakt die niet bij een app-build horen staan er apart onder.
+- Alleen documenten. Er is nog geen build gemaakt. Unified impact: geen.
+
 ## [2026-12-26] Wisselen van profiel en uitloggen ruimen netter op
 
 Roadmap A-02 (stap 5 en O1 tot en met O3), PR #851.
