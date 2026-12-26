@@ -2555,6 +2555,26 @@ void main() {
     });
   });
 
+  test('the Next Up rows keep the first episode of a series: only Continue Watching leaves it out', () async {
+    final nextUp = <Uri>[];
+    final client = JellyfinClient.forTesting(
+      connection: _conn(),
+      httpClient: MockClient((req) async {
+        if (req.url.path == '/Shows/NextUp') nextUp.add(req.url);
+        return http.Response(jsonEncode({'Items': <Object>[]}), 200, headers: {'content-type': 'application/json'});
+      }),
+    );
+    addTearDown(client.close);
+
+    await client.fetchGlobalHubs();
+    await client.fetchLibraryHubs('lib-99', libraryName: 'Shows', libraryKind: MediaKind.show);
+    await client.fetchMoreHubItems('home.nextup');
+    await client.fetchMoreHubItems('library.lib-99.nextup');
+
+    expect(nextUp.map((u) => u.queryParameters['ParentId']), [null, 'lib-99', null, 'lib-99']);
+    expect(nextUp.where((u) => u.queryParameters.containsKey('DisableFirstEpisode')), isEmpty);
+  });
+
   group('JellyfinClient.fetchGlobalHubs URL builders', () {
     late List<Uri> captured;
 

@@ -85,7 +85,7 @@ Nagespeeld met echte servers in testcontainers en verzonnen media; per stand een
 
 | Bron | Uitkomst | Wat er gebeurt |
 | --- | --- | --- |
-| Jellyfin 10.10.7 | **Tekortkoming.** Heeft een kijker nog geen enkele aflevering bekeken, dan geeft `/Shows/NextUp` S01E01 van elke serie, ook op een kale server en ook als hij alleen films kijkt. Na één bekeken aflevering is dat weg. De webapp van Jellyfin toont hetzelfde, maar in een eigen rij Next Up | De vraag achter Verder kijken stuurt `DisableFirstEpisode=true` mee. Met een bekeken aflevering is het antwoord gelijk aan dat zonder. Wie alleen een special bekeek, ziet S01E01 van die serie niet meer |
+| Jellyfin 10.10.7 | **Tekortkoming.** Heeft een kijker nog geen enkele aflevering bekeken, dan geeft `/Shows/NextUp` S01E01 van elke serie, ook op een kale server en ook als hij alleen films kijkt. Na één bekeken aflevering is dat weg. De webapp van Jellyfin toont hetzelfde, maar in een eigen rij Next Up | De vraag achter Verder kijken stuurt `DisableFirstEpisode=true` mee. Met een bekeken aflevering is het antwoord gelijk aan dat zonder, als de server er een kijkdatum bij heeft. Zonder die datum gaf 10.10.7 ook S01E01 van een andere serie; met de parameter niet meer. Wie alleen een special bekeek, ziet S01E01 van die serie niet meer |
 | Jellyfin 10.11.11 | Doet dit niet. Het antwoord is met en zonder de parameter gelijk | Niets |
 | Emby 4.10.3.0 | Doet dit niet. Een volgende aflevering komt mee in de lijst van begonnen titels; `NextUp` was in elke stand leeg | Niets |
 
