@@ -332,7 +332,7 @@ iCloud-account, #815) in het [iCloud-register](icloud-sync-repair-register.md).
 |---|---|---|
 | #775 | Drie codecommentaren noemen nog DEC-XXX; het is DEC-221 | `source_episode_index.dart` en twee tests |
 | #784 | De vrije ruimte wordt per zichtbare poster op de hoofdthread gevraagd, ook in de release. Niet gemeten. Voorstel: op de achtergrond, en het antwoord 2 seconden hergebruiken | `ios/Runner/AppDelegate.swift`, `visible_artwork.dart` |
-| #784 | Oorzaak van de bevriezing op de iOS-simulator is nog niet aangewezen. Lees bij de eerstvolgende rode run `stall-diagnosis.txt` en `app_frames` in de bewijsbundel en bouw dan pas | Pleya Verify, ios-sim |
+| #784 | De oorzaak van de bevriezing op de iOS-simulator is op 26 december gevonden: de tekenthread wachtte op de Metal-compilerdienst van de simulator, de app zelf antwoordde. De runner warmt die dienst nu op en geeft een wait dan begrensd extra tijd. Nog te bewijzen: of het opwarmen een volgende bevriezing voorkomt. Kijk bij een run met `render_stall` of `Read this first` | Pleya Verify, ios-sim |
 | #784 | Verify bouwt de iOS-app per scenario; één keer per job scheelt naar schatting 4 minuten | `ios_simulator_driver.dart` |
 | #784 | Geen test voor de grens van 3 seconden bij het ophalen van de status, en geen test dat het starten van de framemeting zelf geen frame aanvraagt | `run_scenario.dart`, `automation_frame_stats_test.dart` |
 | #796 | Geen test voor het vroegste en laatste `expires_at`; een vervaltijd in het verleden is niet tegen het echte Apple geprobeerd (A-21-PUSH) | `pleya_server/internal/push` |
@@ -357,4 +357,3 @@ iCloud-account, #815) in het [iCloud-register](icloud-sync-repair-register.md).
 | #830 | iPad: de onderrand van het genreblokje op de titelpagina is afgesneden, bij elke bron. Bestond al | `media_detail_screen.dart` |
 | A-26 | Linux: de deb-, rpm- en pacman-pakketten gebruiken de libmpv van de distributie; alleen de tarball bevat de libmpv die Pleya zelf bouwt. Welke speler een gebruiker heeft, verschilt dus per pakket. Bestond al | `linux/packaging/build-packages.py`, `build.yml` |
 | A-26 | Linux: AV1 geeft geen beeld zonder hardwaredecoder, want de eigen libmpv heeft geen softwaredecoder voor AV1. De app meldt AV1 daar wel als ondersteund. Bestond al | `linux/packaging/build-libmpv.sh`, `device_capability_baseline.dart` |
-| A-26 | Windows: de installer heet nog Plezy, met `edde746` als uitgever, en de updatefeed die `build.yml` maakt wijst naar `edde746/plezy`. De app leest die feed nu niet: er is geen feedadres ingesteld. Bestond al | `windows/build-installer.ps1`, `.github/workflows/build.yml` |

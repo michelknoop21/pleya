@@ -906,7 +906,11 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
         // Download provider. Downloads are shared, but sync rules are scoped to
         // the active profile and reload when the profile changes.
         ChangeNotifierProxyProvider<ActiveProfileProvider, DownloadProvider>(
-          create: (context) => DownloadProvider(downloadManager: _downloadManager, database: _appDatabase),
+          create: (context) {
+            final activeProfile = context.read<ActiveProfileProvider>();
+            _downloadManager.setActiveProfileSource(() => activeProfile.activeId);
+            return DownloadProvider(downloadManager: _downloadManager, database: _appDatabase);
+          },
           update: (context, activeProfile, previous) {
             final provider = previous ?? DownloadProvider(downloadManager: _downloadManager, database: _appDatabase);
             provider.setActiveProfileId(activeProfile.activeId);

@@ -124,9 +124,7 @@ ffmpeg zijn daarin niet meegenomen. Dit onderhoud hoort bij stroom 2 (server/web
   nalopen en bijwerken. Elke stap volgt de regels voor afhankelijkheden in
   [`dependencies.md`](../../agents/dependencies.md), met een afspeelproef op een toestel. Linux: ffmpeg in
   `linux/packaging/build-libmpv.sh` staat op de laatste patchversie (7.1.6); de afspeelproef op een echte
-  Linux-machine staat nog open. Windows: mpv-build 20261108 (mpv 0.42.0-5) met een controlesom, en de
-  Vulkan-loader die deze build nodig heeft; de afspeelproef op een echte Windows-machine staat nog open. De
-  andere platforms: nog niet begonnen.
+  Linux-machine staat nog open. De andere platforms: nog niet begonnen.
 - `pleya_web`, `website`, fastlane en `scripts/requirements-brand.txt`: bijwerken; eerst nagaan wat er in
   een gebouwd product terechtkomt.
 - **De wekelijkse controle (`dependency-health.yml`) is van 2 november tot en met 21 december acht keer op rij
@@ -150,7 +148,7 @@ Michels eigen monitor dekt Plex, Jellyfin en Emby; uitbreiden kan alleen hij. Vo
 Tautulli, OpenRouter en Ollama aan die monitor toevoegen, en de bestaande live-test wekelijks draaien
 tegen Jellyfin en Emby (stabiel en beta), zonder pull requests te blokkeren.
 
-De proef voor stabiele versies staat klaar (26 december 2026): `media-server-proof.yml` draait elke dinsdag en met de
+De proef voor stabiele versies staat op `main` (PR #854, 26 december 2026): `media-server-proof.yml` draait elke dinsdag en met de
 hand `test/live/emby_live_test.dart` tegen Jellyfin 10.10.7 en 10.11.11 en Emby 4.10.3.0, met verzonnen media en vaste
 versies. Rood opent het issue "Proef tegen Jellyfin en Emby", groen sluit het. Lokaal gedraaid; de eerste run op GitHub
 moet nog komen. Jellyfin 12 en beta's zitten er niet in.

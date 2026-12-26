@@ -21,6 +21,8 @@ if curl -s -o /dev/null --max-time 5 "$URL"; then
   exit 1
 fi
 
+"$ROOT/scripts/docker_pull.sh" "$IMAGE"
+
 WORK="$(mktemp -d)"
 cleanup() {
   local rc=$?

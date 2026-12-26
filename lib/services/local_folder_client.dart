@@ -637,9 +637,6 @@ class LocalFolderClient implements ServerMatchableClient, MediaServerClient {
   /// No catalogue identity to match against, so this source never counts as
   /// a checked server for watchlist availability.
   @override
-  Future<MediaItem?> findByIdentity(MediaIdentity identity) async => null;
-
-  @override
   Future<List<MediaItem>> findAllByIdentity(MediaIdentity identity) async => const [];
 
   @override

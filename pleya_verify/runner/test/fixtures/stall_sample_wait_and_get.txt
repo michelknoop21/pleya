@@ -1,0 +1,38 @@
+Call graph:
+    1023 Thread_107233   DispatchQueue_1: com.apple.main-thread  (serial)
+    + 1023 start  (in dyld) + 6992  [0x1006b04e4]
+    +   1023 start_sim  (in dyld_sim) + 20  [0x1005553d0]
+    +     1023 __debug_main_executable_dylib_entry_point  (in Runner.debug.dylib) + 28  [0x10802518c]  /<compiler-generated>:0
+    +       1023 static AppDelegate.$main()  (in Runner.debug.dylib) + 44  [0x108024f5c]  /<compiler-generated>:0
+    +         1023 static UIApplicationDelegate.main()  (in Runner.debug.dylib) + 128  [0x108024fec]  /<compiler-generated>:0
+    1023 Thread_107304   DispatchQueue_1221: com.apple.MTLCompilerConnectionQueue  (serial)
+    + 1023 start_wqthread  (in libsystem_pthread.dylib) + 8  [0x1004e5a28]
+    +   1023 _pthread_wqthread  (in libsystem_pthread.dylib) + 288  [0x1004e6c28]
+    +     1023 _dispatch_workloop_worker_thread  (in libdispatch.dylib) + 692  [0x1801d4c74]
+    +       1023 _dispatch_root_queue_drain_deferred_wlh  (in libdispatch.dylib) + 288  [0x1801d5534]
+    +         1023 _dispatch_lane_invoke  (in libdispatch.dylib) + 396  [0x1801ca6e8]
+    +           1023 _dispatch_lane_serial_drain  (in libdispatch.dylib) + 984  [0x1801c9c28]
+    +             1023 _dispatch_client_callout  (in libdispatch.dylib) + 12  [0x1801db4b0]
+    +               1023 _dispatch_block_async_invoke2  (in libdispatch.dylib) + 104  [0x1801d0b14]
+    +                 1023 invocation function for block in MTLCompilerScheduler::createBlockWithData(std::shared_ptr<MTLSchedulerRequest>)  (in Metal) + 40  [0x1a223221c]
+    +                   1023 _dispatch_block_invoke_direct  (in libdispatch.dylib) + 376  [0x1801c5b0c]
+    +                     1023 _dispatch_client_callout  (in libdispatch.dylib) + 12  [0x1801db4b0]
+    +                       1023 invocation function for block in MTLSchedulerRequest::generateXPCBlock(qos_class_t, int)  (in Metal) + 924  [0x1a225814c]
+    +                         1023 MTLXPCCompilerConnection::checkConnectionAlive()  (in Metal) + 196  [0x1a211ec6c]
+    +                           1023 xpc_connection_send_message_with_reply_sync  (in libxpc.dylib) + 252  [0x1801078f8]
+    +                             1023 dispatch_mach_send_with_result_and_wait_for_reply  (in libdispatch.dylib) + 56  [0x1801dcfbc]
+    1023 Thread_107336: io.flutter.1.raster
+    + 1023 thread_start  (in libsystem_pthread.dylib) + 8  [0x1004e5a34]
+    +   1023 _pthread_start  (in libsystem_pthread.dylib) + 104  [0x1004ea63c]
+    +                                                                               1023 impeller::ContentContext::GetTexturePipeline(impeller::ContentContextOptions) const  (in Flutter) + 1320  [0x10d472db0]
+    +                                                                                 1023 impeller::GenericRenderPipelineHandle::WaitAndGet(impeller::PipelineCompileQueue*)  (in Flutter) + 92  [0x10d490240]
+    +                                                                                   1023 std::__fl::__assoc_state<std::__fl::shared_ptr<impeller::Pipeline<impeller::PipelineDescriptor>>>::copy()  (in Flutter) + 60  [0x10d49061
+    +                                                                                     1023 std::__fl::__assoc_sub_state::__sub_wait(std::__fl::unique_lock<std::__fl::mutex>&)  (in Flutter) + 44  [0x10d0b4d5c]
+    +                                                                                       1023 std::__fl::condition_variable::wait(std::__fl::unique_lock<std::__fl::mutex>&)  (in Flutter) + 24  [0x10d0b45d4]
+    +                                                                                         1023 _pthread_cond_wait  (in libsystem_pthread.dylib) + 972  [0x1004eab00]
+    +                                                                                           1023 __psynch_cvwait  (in libsystem_kernel.dylib) + 8  [0x10043c02c]
+    1023 Thread_107337: io.flutter.1.io
+    + 1023 thread_start  (in libsystem_pthread.dylib) + 8  [0x1004e5a34]
+    + 1023 thread_start  (in libsystem_pthread.dylib) + 8  [0x1004e5a34]
+    +   1023 _pthread_start  (in libsystem_pthread.dylib) + 104  [0x1004ea63c]
+    +     1023 fml::ThreadHandle::ThreadHandle(std::__fl::function<void ()>&&)::$_0::__invoke(void*)  (in Flutter) + 36  [0x10d0e3dcc]
