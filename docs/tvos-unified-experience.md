@@ -95,7 +95,7 @@ Films- of Series-pagina opleveren.
 
 Pleya heeft al een geschikte identiteitsbasis. `MediaIdentity` (`lib/media/media_identity.dart`) kent
 GUID, IMDb/TMDB/TVDB, titel, jaar en type, geeft sterke identifiers voorrang en weigert bewust een
-keuze te maken wanneer meerdere kandidaten ambigu blijven (`pickMatch`). Dat laatste moet een harde
+keuze te maken wanneer meerdere kandidaten alleen de naam delen (`pickAllMatches`). Dat laatste moet een harde
 invariant worden: een dubbele kaart is vervelend, twee verschillende films onterecht samenvoegen is
 erger.
 

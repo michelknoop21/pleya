@@ -221,6 +221,18 @@ void main() {
     );
   });
 
+  testWidgets('a title that was answered and is unknown again is asked again, one that kept failing is not', (
+    tester,
+  ) async {
+    final unknown = _entry('a');
+    expect(await pumpView(tester, [unknown]), hasLength(1));
+    await pumpView(tester, [unknown.copyWith(availability: WatchlistAvailability.checking)]);
+    expect(await pumpView(tester, [unknown]), isEmpty, reason: 'the lookup failed; asking on every pass would not end');
+
+    await pumpView(tester, [unknown.copyWith(availability: WatchlistAvailability.notFound)]);
+    expect(await pumpView(tester, [unknown]), hasLength(1), reason: 'the servers changed');
+  });
+
   testWidgets('re-entering a state with no grid asks for its action again, not just on first mount', (tester) async {
     // `TvCatalogEmptyState` autofocuses its action on mount, but only once.
     // Leaving the page — UP to the topnav — and coming back with a DOWN press,

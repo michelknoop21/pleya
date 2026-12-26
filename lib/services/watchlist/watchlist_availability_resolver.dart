@@ -81,7 +81,8 @@ class WatchlistAvailabilityResolver {
   /// it names has to still belong to this profile and be online.
   static const Duration positiveTtl = Duration(days: 7);
 
-  /// A miss is only worth six hours, and only when coverage was complete.
+  /// A miss is only worth six hours, only when coverage was complete, and only
+  /// for the servers that were asked.
   static const Duration negativeTtl = Duration(hours: 6);
 
   static final ServerId cacheServerId = ServerId('watchlist-availability');
@@ -150,7 +151,7 @@ class WatchlistAvailabilityResolver {
     // Everything that was not reached is a hole in the coverage, whether it
     // was offline before the fan-out or errored during it.
     final complete = checked == eligible.length;
-    await _writeCache(endpoint, match: match, complete: complete);
+    await _writeCache(endpoint, match: match, complete: complete, eligible: eligible);
     return (match: match, coverageComplete: complete);
   }
 
@@ -202,25 +203,18 @@ class WatchlistAvailabilityResolver {
     MediaBackend.local => false,
   };
 
-  /// Drop every cached answer, for every profile.
-  ///
-  /// Called when the server topology or reachability changes. Both invalidate
-  /// a negative answer, and the cache table offers no cheaper prefix than the
-  /// whole namespace. Wiping too much only costs a re-resolve; keeping a stale
-  /// miss costs a wrong "not available" on a title the user owns.
-  Future<void> invalidate() async {
-    await cache.deleteForServer(cacheServerId);
-  }
-
   /// An answer holds for the libraries that were hidden when it was given.
   String _endpointFor(String key, Set<String> hiddenKeys) => hiddenKeys.isEmpty
       ? 'match/$profileId/$key'
       : 'match/$profileId/${sha1.convert(utf8.encode((hiddenKeys.toList()..sort()).join('\n')))}/$key';
 
-  /// A warm hit is validated, never trusted blindly.
+  /// A warm answer is validated, never trusted blindly.
   ///
   /// A cached match names a server. If that server has since left the profile
-  /// or is offline, the answer is worthless and the resolve runs again.
+  /// or is offline, the answer is worthless and the resolve runs again. A
+  /// cached miss names every server it asked, and one the profile has gained
+  /// since makes it worthless too. Nothing has to clear the cache when the
+  /// servers change, and a server that drops out and returns costs no lookup.
   Future<WatchlistMatchResult?> _readCache(String endpoint, List<EligibleServer> eligible) async {
     final Map<String, dynamic>? row;
     try {
@@ -254,10 +248,18 @@ class WatchlistAvailabilityResolver {
     // was worth keeping. It still expires quickly: the missing title may have
     // been added to a library five minutes ago.
     if (age > negativeTtl) return null;
+    // A row from before misses named their servers falls out here as well.
+    final asked = row['checkedServerIds'];
+    if (asked is! List || !eligible.every((s) => asked.contains(s.serverId.toString()))) return null;
     return (match: null, coverageComplete: true);
   }
 
-  Future<void> _writeCache(String endpoint, {required MediaItem? match, required bool complete}) async {
+  Future<void> _writeCache(
+    String endpoint, {
+    required MediaItem? match,
+    required bool complete,
+    required List<EligibleServer> eligible,
+  }) async {
     // An incomplete negative says nothing durable: the server that did not
     // answer may be exactly the one holding the title. Writing it would turn a
     // temporary outage into six hours of wrong answers.
@@ -267,6 +269,7 @@ class WatchlistAvailabilityResolver {
       await cache.put(cacheServerId, endpoint, {
         'checkedAtMs': _now.millisecondsSinceEpoch,
         if (match?.serverId != null) ...{'serverId': match!.serverId, 'item': match.toJson()},
+        if (match == null) 'checkedServerIds': [for (final s in eligible) s.serverId.toString()],
       });
     } catch (e) {
       appLogger.d('Watchlist availability cache write failed', error: e);
