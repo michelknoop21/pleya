@@ -188,10 +188,15 @@ void main() {
       final (_, light) = await measure(tester, theme: monoTheme(dark: false), picture: Colors.black, card: card);
       final darkBg = monoTheme(dark: true).extension<MonoTokens>()!.bg,
           lightBg = monoTheme(dark: false).extension<MonoTokens>()!.bg;
-      // Off the rounded corners. Dark runs in from transparent black, a touch
-      // darker than its own ground.
+      // What the dark gradient paints over white, colour by colour: it runs in
+      // from transparent black, so halfway it is darker than its own ground.
+      Color paintedDark(double y) => Color.alphaBlend(
+        Color.lerp(Colors.transparent, darkBg.withValues(alpha: 0.88), math.max(0, (y / card.height - 0.4) / 0.6))!,
+        Colors.white,
+      );
+      // Off the rounded corners. Rounding costs one step of 255 at most.
       for (var y = 15; y < card.height - 15; y++) {
-        expect((1 - dark[y].g) / (1 - darkBg.g), closeTo(darkScrim(y + 0.5), 0.02), reason: 'Dark, row $y');
+        expect(dark[y].g, closeTo(paintedDark(y + 0.5).g, 1.5 / 255), reason: 'Dark, row $y');
         expect(
           light[y].g / lightBg.g,
           lessThanOrEqualTo(math.max(0.54, darkScrim(y + 0.5)) + 0.01),
