@@ -28,7 +28,7 @@ Je start een sessie op je Mac, plakt de prompt en hoeft er niet bij te blijven.
 | --- | --- | --- | --- |
 | P1 | Nu | [Bundel 2 en 3](prompts/bundel-2-en-3-zonder-michel.md) | De sessie zet bundel 2 (gegevens van Pleya Server in de app) op je echte server. Je ja daarvoor is [vooraf gegeven](../../DECISIONS.md#dec-xxx-altijd-testflight-en-ronde-zonder-michel). Nieuw serverwerk wacht hierop: #841 (ondertitels) en #833 (de bijgewerkte versie uit V10) |
 | P2 | Nu, in een eigen sessie | [Android, fase 4](prompts/android-fase-4-zonder-michel.md) | De sessie bouwt de Android-app, proeft hem op een nagebootste telefoon en tv en zet hem klaar naast de versie die er nu staat. Niemand krijgt een melding en de downloadknop verandert niet |
-| P3 | Een dag na P1 | [Bundel 2 en 3](prompts/bundel-2-en-3-zonder-michel.md), dezelfde prompt nog een keer. **Plak de aanvulling uit de chat van 26 december mee** | Bundel 3 (snellere meldingen) komt op je echte server. Zonder de aanvulling slaat de sessie bundel 3 over |
+| P3 | Een dag na P1 | [Bundel 2 en 3](prompts/bundel-2-en-3-zonder-michel.md), dezelfde prompt nog een keer. **Plak de [aanvulling](#aanvulling-p3) mee** | Bundel 3 (snellere meldingen) komt op je echte server. Zonder de aanvulling slaat de sessie bundel 3 over |
 | P4 | Wanneer het uitkomt | De controleprompt uit PR #721 | Rapport over de instellingen voor agents op je Mac; stuur dat terug |
 | P5 | Later, je krijgt de prompt | Metingen op de NAS voor thuis rechtstreeks kijken (C-07, fase 0) | Daarna kun je V21 beantwoorden |
 | P6 | Nu, in een eigen sessie | [Volgende TestFlight-build](prompts/volgende-build-testflight.md) | De sessie draait eerst drie proeven op een nagebootste Apple TV. Gaan die goed, dan maakt ze één build voor iPhone, iPad, Apple TV en Mac met alles van na build 473, zet hem met testtips in TestFlight en noemt je het buildnummer. Faalt de app in een proef, dan komt er geen build en krijg je een verslag. Hierop wachten de toestelronde, de site en het openzetten van de nieuwe Android-versie |
@@ -50,6 +50,17 @@ Je start een sessie op je Mac, plakt de prompt en hoeft er niet bij te blijven.
   afgesproken (stap 1.4 van [bundel 3](prompts/bundel-3-snelle-meldingen.md)). Sinds #797 kwamen er in de
   mappen van de server en Pleya Web drie bij: #806, #821 en #845. Dat zijn alleen leesmij-teksten, een
   licentietekst en een test. De regel blijft staan; met de aanvulling zeg jij dat deze drie mee mogen.
+
+  <a id="aanvulling-p3"></a>Zet deze tekst onder de prompt:
+
+  ```text
+  Eén aanvulling voor bundel 3, stap 1.4 van die opdracht: naast #794, #795, #796 en #797 mogen ook #806, #821 en
+  #845 mee. Die wijzigen op de server en in Pleya Web alleen README-teksten, de licentietekst van de lettertypen en
+  een test daarvoor. Controleer dat zelf met git diff --stat voordat je verdergaat. Staat er nog iets anders bij, dan
+  geldt de regel uit het bestand: bundel 3 niet uitrollen en opschrijven wat het is.
+  ```
+
+- Tot P3 klaar is, komt er geen ander serverwerk op `main`. Daarom wachten #833 en #841 op P3.
 - Wil je er wel bij zijn, dan zijn er de losse prompts voor [bundel 2](prompts/bundel-2-server-pariteit.md) en
   [bundel 3](prompts/bundel-3-snelle-meldingen.md). Daarin maak je zelf de back-up, start je de hersteltest
   en geef je apart je ja voor je echte server. De vergelijking met Plex zit alleen in de prompt van
