@@ -39,6 +39,8 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import '../transport/verify_client.dart';
+
 /// One launched app instance, as it announced itself on disk.
 class VerifyInstance {
   final int port;
@@ -211,6 +213,50 @@ void assertHealthIdentity(
       'that is a leftover instance from an earlier run, not the one this driver started',
     );
   }
+}
+
+/// Waits until the launched app answers `/v1/health` as the instance it
+/// announced itself to be, and returns that instance.
+///
+/// The announcement is read again before every try, not once. A `simctl
+/// launch` that was killed on its ceiling can still have started the app; that
+/// one writes its token, is terminated, and the retry starts another with
+/// another token. On 26 December 2026 the runner read the file 1.3 s after the
+/// retry, before the second app had replaced it, and then asked the right port
+/// with the wrong token until the minute was over: 401 every time.
+///
+/// Nothing else is looser: an app that does not answer, or that answers with a
+/// token nobody announced, still fails after [timeout].
+Future<VerifyInstance> awaitHealthyInstance({
+  required Future<VerifyInstance> Function(Duration timeout) announced,
+  required VerifyClient Function(VerifyInstance instance) connect,
+  required DateTime notBefore,
+  required Duration timeout,
+  Duration pollInterval = const Duration(milliseconds: 300),
+}) async {
+  var instance = await announced(timeout);
+  var client = connect(instance);
+  final deadline = DateTime.now().add(timeout);
+  Object? lastError;
+  while (DateTime.now().isBefore(deadline)) {
+    try {
+      assertHealthIdentity(await client.health(), instance: instance, notBefore: notBefore);
+      return instance;
+    } on InstanceDiscoveryException {
+      rethrow;
+    } catch (e) {
+      lastError = e;
+    }
+    await Future<void>.delayed(pollInterval);
+    final left = deadline.difference(DateTime.now());
+    if (left <= Duration.zero) break;
+    final now = await announced(left);
+    if (now.port != instance.port || now.pid != instance.pid || now.token != instance.token) {
+      instance = now;
+      client = connect(instance);
+    }
+  }
+  throw StateError('app did not respond on /v1/health within $timeout (last error: $lastError)');
 }
 
 final RegExp _listeningLine = RegExp(r'\[PleyaVerify\] listening on 127\.0\.0\.1:(\d+)');

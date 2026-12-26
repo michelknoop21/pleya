@@ -4,6 +4,41 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-26] Verify wacht tot een koude iOS-simulator een app kan starten
+
+Roadmap A-01. Alleen testgereedschap en CI; de app van gebruikers verandert niet.
+
+- Oorzaak van de trage en afgebroken start in het eerste scenario: een koude simulator start vooraf zelf Spotlight. Op een
+  drukke runner komt die start soms minuten niet aan de beurt, en elke volgende app wacht erachter. Dat is gemeten met
+  spindumps en in drie van negen koude starts gezien.
+- Verify kijkt nu voor elke start of er nog zo'n start loopt en wacht daarop, hooguit 5 minuten. Daarna start het de app
+  hoe dan ook, met de bestaande grens. Het wachten staat in het rapport.
+- `ios-sim` in CI bouwt de app nog maar een keer per job in plaats van bij elk scenario. Een herbouw kostte mediaan 85
+  seconden en de runner was daarna trager, net als de app startte. Alleen een afgemaakte app van dezelfde commit wordt
+  hergebruikt.
+- Een profiel zaaien krijgt 30 seconden in plaats van 10, omdat het direct na het inloggen komt en de app daar tot 18
+  seconden stil heeft gestaan. De opdracht gaat een keer de deur uit, dus er kan geen tweede profiel ontstaan.
+- Start de app tijdens het opstarten opnieuw, dan staat dat nu in het rapport.
+- Unified impact: geen, voor geen enkele bron.
+- Niet bewezen: waarom de app na het inloggen soms zo lang stilstaat. In beide runs van 26 december met zo'n stilstand en
+  het opwarmen was de runner al traag voordat de app startte. De tvOS-simulator is niet gemeten en niet aangepast.
+
+## [2026-12-26] Verify wacht begrensd op een simulator die niet tekent
+
+Roadmap A-01. Alleen testgereedschap; de app van gebruikers verandert niet.
+
+- De tekenthread van de iOS-simulator kon stilstaan op de Metal-compilerdienst, terwijl de app gewoon antwoordde. Een
+  scenario viel dan zonder fout in de app.
+- Verify laat de app na elke start op de iOS- en tvOS-simulator eerst iets vervaagds buiten beeld tekenen. Een wachtstap
+  krijgt alleen bij zo'n stilstand extra tijd, samen hooguit 60 seconden per scenario. Dat staat altijd in het rapport en
+  in de samenvatting van de job. Een vastgelopen app en een verkeerd scherm blijven rood op de oude
+  tijd. Verify ziet niet waarom er niet getekend wordt; toont geen monster de compilerdienst, dan staat dat in het rapport.
+- Hersteld: na een afgebroken en herhaalde start op de iOS-simulator kon Verify het token van de eerste start blijven
+  gebruiken. De app antwoordde dan een minuut lang met 401.
+- De stilstanddiagnose bekijkt ook de compilerdienst en noemt deze oorzaak in een regel als het monster hem laat zien.
+- Unified impact: geen, voor geen enkele bron.
+- Niet bewezen: dat het opwarmen een volgende stilstand voorkomt. Dat kan alleen op een Mac met simulator.
+
 ## [2026-12-26] Een film uit je kijklijst die op Plex staat, blijft gevonden
 
 Roadmap A-12, vervolg op PR #870.
