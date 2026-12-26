@@ -12,10 +12,11 @@ Roadmap A-12. Alleen testgereedschap; de vraag zelf ziet er hetzelfde uit en wer
   dat wel zo was. De naam van de knop kende het focuspunt niet. Dat geldt nu voor beide knoppen van elke
   bevestigingsvraag.
 - De tijden in dat scenario klopten niet met een trage simulator. De app geeft een verzoek tien seconden, dus de vraag
-  kon al weg zijn voor het beeld was gemaakt en Menu was ingedrukt. Nu blijft ze daar twee verzoeken lang staan, en
-  volgt Select bij de tweede start meteen op de vraag.
+  kon al weg zijn voor het beeld was gemaakt en Menu was ingedrukt. Nu blijft ze daar drie verzoeken lang staan. Bij de
+  tweede start valt Select ruim tussen twee verzoeken in, en ziet het scenario dat er dan nog geen speler is.
 - Unified impact: geen, voor geen enkele bron.
-- Niet bewezen: `tvos.playback.silent-server` op een simulator tot en met de speler.
+- Bewezen op een Apple TV-simulator tot en met de speler: proefrun 52013800600, met de krappere tijden van daarvoor.
+- Niet bewezen: op een echt toestel.
 
 ## [2026-12-26] De proefserver van Verify kent de kijkstand
 
