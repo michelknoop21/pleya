@@ -2075,6 +2075,8 @@ void main() {
       expect(capturedNextUp!.queryParameters['EnableImageTypes'], 'Primary,Backdrop,Thumb,Logo');
       expect(capturedNextUp!.queryParameters['ImageTypeLimit'], '1');
       expect(capturedNextUp!.queryParameters.containsKey('EnableResumable'), isFalse);
+      // The show page does want the first episode of a series not started.
+      expect(capturedNextUp!.queryParameters.containsKey('DisableFirstEpisode'), isFalse);
       expect(capturedNextUp!.queryParameters.containsKey('NextUpDateCutoff'), isFalse);
     });
 
@@ -2202,6 +2204,8 @@ void main() {
       expect(nextUp.queryParameters['userId'], 'user-1');
       expect(nextUp.queryParameters['Limit'], '3');
       expect(nextUp.queryParameters['EnableResumable'], 'false');
+      // Without it, Jellyfin 10.10 offers S01E01 of every untouched series.
+      expect(nextUp.queryParameters['DisableFirstEpisode'], 'true');
       expect(nextUp.queryParameters['EnableTotalRecordCount'], 'false');
       expect(nextUp.queryParameters['EnableImageTypes'], 'Primary,Backdrop,Thumb,Logo');
       expect(nextUp.queryParameters['ImageTypeLimit'], '1');

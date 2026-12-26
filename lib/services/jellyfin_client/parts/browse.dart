@@ -1411,8 +1411,8 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
   }
 
   /// Only series are asked for, so there is nothing to group. With `GroupItems`
-  /// on, Jellyfin 10.11 answers one series in all as soon as the first library
-  /// of the user holds TV; see [fetchNewestInLibrary]. Emby (4.10.3) is the
+  /// on, Jellyfin 10.11 answers one series in all when the library that comes
+  /// first by name holds TV; see [fetchNewestInLibrary]. Emby (4.10.3) is the
   /// other way around: it does not look at the type asked for, and gives
   /// episodes instead of series unless they are grouped.
   @override
@@ -1626,6 +1626,9 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
         // "new since the series was last watched" (continueWatchingFreshness).
         'Fields': '$_browseFields,DateCreated',
         'EnableResumable': 'false',
+        // To someone who has not watched one episode yet, Jellyfin 10.10 gives
+        // the first episode of every series. 10.11 and Emby never do.
+        'DisableFirstEpisode': 'true',
         'EnableTotalRecordCount': 'false',
         ...jellyfinImageQueryParameters,
       }, retry: _continueWatchingRetry);

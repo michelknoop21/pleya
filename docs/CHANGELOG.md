@@ -4,6 +4,16 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-26] Verder kijken op Jellyfin 10.10 zonder niet-begonnen series
+
+Roadmap A-26, PR #NNN.
+
+- Hersteld: wie op Jellyfin 10.10 nog geen aflevering bekeken had, kreeg van elke serie de eerste aflevering in Verder
+  kijken.
+- De wekelijkse proef controleert dit nu; eerst was het alleen een melding.
+- Unified impact: alleen Jellyfin 10.10. Op 10.11.11 en Emby 4.10.3.0 is de rij gelijk gebleven. Plex en Pleya Server
+  vragen dit anders. Geen protocol- of serverwijziging. Geen toestelbewijs.
+
 ## [2026-12-26] Wekelijkse proef tegen echte Jellyfin en Emby
 
 Roadmap A-26, PR #854.
