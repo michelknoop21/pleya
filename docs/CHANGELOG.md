@@ -4,6 +4,20 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-26] Licenties van de speler in de app
+
+Roadmap E-02, het deel dat zonder jurist kan.
+
+- **Gewijzigd gedrag:** het scherm Open Source licenties toont nu ook de teksten van mpv, FFmpeg, libass en andere
+  meegebouwde bibliotheken, alleen op het platform waar ze in zitten. Ook het icoon van Celluloid staat erin met maker
+  en licentie.
+- **Gewijzigd gedrag:** Broncode in Over opent de commit waaruit de build is gemaakt.
+- `NOTICE` en de veelgestelde vragen op de website beschrijven wat er in het scherm staat. Pleya Web heeft de OFL-tekst
+  bij de lettertypen.
+- Nog open: de codecbibliotheken in de Windows-DLL en enkele andere, zie
+  [Licentiefeiten](reports/2026-12-26-licentiefeiten.md).
+- Unified impact: geen.
+
 ## [2026-12-26] Licenties van lettertypen en shaders in de app
 
 Roadmap E-02, feitelijk deel.

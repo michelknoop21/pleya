@@ -17,8 +17,8 @@ Stand: `main` op `cef010ae7`, 26 december 2026.
   onder MPL-2.0.
 - Op Android zitten twee onderdelen van Google met eigen voorwaarden: ML Kit (QR-scan) en Cronet via
   Play Services.
-- De licenties van mpv, FFmpeg, libass en de andere meegebouwde bibliotheken staan **niet** in het
-  licentiescherm van de app. `NOTICE` verwijst daar wel naar.
+- De licentieteksten van mpv, FFmpeg, libass en andere meegebouwde bibliotheken staan sinds 26 december
+  in het licentiescherm, per platform. Wat nog ontbreekt staat in [punt 5](#5-checklist-voor-de-publieke-release).
 - Van Inter, Archivo Black, Noto, ArtCNN en twee Anime4K-shaders ontbrak de tekst in dat scherm. Die
   is met dit rapport toegevoegd, met een test.
 
@@ -116,7 +116,7 @@ De GitHub-repo van Pleya heeft op 26 december geen releases. Windows en Linux st
 | Anime4K, 2 `AutoDownscalePre`-shaders | Unlicense, in elk bestand | Nee | Ontbrak, nu toegevoegd |
 | ArtCNN (6 shaders) | MIT, in elk bestand | Nee | Ontbrak, nu toegevoegd |
 | NVScaler | MIT, in het bestand | Nee | Ja |
-| `player_icons/celluloid.svg` | CC BY-SA 4.0, GNOME Design Team, volgens de metadata in het bestand | Nee | Nee |
+| `player_icons/celluloid.svg` | CC BY-SA 4.0, GNOME Design Team, volgens de metadata in het bestand | Nee | Ontbrak, nu met maker en link toegevoegd |
 | Overige spelericonen (7) en beoordelingsiconen van IMDb, Rotten Tomatoes en TMDB (6) | Geen licentie in de bestanden; komen uit de Plezy-basis. TMDB heeft een bronvermelding in Over | Nee | Nee |
 | Logo's van Plex, Jellyfin, Trakt, Simkl, MyAnimeList en AniList | Geen licentie in de bestanden; komen uit de Plezy-basis | Alleen als merk genoemd | Nee |
 | Navigatie-iconen (14) | Herkomst niet vastgesteld, zie de inventaris van 22 december | Nee | Nee |
@@ -125,7 +125,14 @@ De GitHub-repo van Pleya heeft op 26 december geen releases. Windows en Linux st
 
 De iconen en winkelbadges voor de README zitten niet in de app. In een testbuild van de app-assets
 staan alle GPL- en MPL-pakketten uit punt 1 in het verzamelbestand `NOTICES`, en geen vermelding van
-FFmpeg, mpv of libass.
+FFmpeg, mpv of libass. Die teksten staan daarom apart in `assets/licenses/`; welke bibliotheek bij welk
+platform hoort staat in `lib/utils/native_licenses.dart`.
+
+De teksten zijn de ongewijzigde bestanden van de versies uit punt 2, op deze punten na: Lua 5.2.4 komt uit
+`doc/readme.html`, uavs3d uit de hoofdbranch omdat de tag niet is nagegaan, en freetype, harfbuzz en
+libunibreak uit de versie van libmpv-android. Gelijke teksten van Apache-2.0 en LGPL-2.1 staan er één keer.
+Waar een bibliotheek in de binary van een ander platform een andere versie heeft, geldt dezelfde tekst;
+voor mpv, libplacebo, shaderc en libass is vergeleken dat die gelijk is.
 
 ## 4. Pleya Server, Pleya Web en overige onderdelen
 
@@ -142,8 +149,8 @@ FFmpeg, mpv of libass.
   `@axe-core/playwright` en 12 pakketten van `lightningcss`: gereedschap voor testen en bouwen. De
   runtime-pakketten `hls.js` (Apache-2.0) en `openapi-fetch` (MIT) gaan mee in de bundel, met delen
   van Svelte en SvelteKit (MIT). Of de bundel hun vermeldingen behoudt, is niet nagegaan.
-- **Lettertypen van Pleya Web:** Inter en Archivo Black als woff2, zonder OFL-tekst in
-  `static/fonts/`. De naamtabel met copyright en licentieverwijzing staat er wel in.
+- **Lettertypen van Pleya Web:** Inter en Archivo Black als woff2, met copyright en licentieverwijzing
+  in de naamtabel. De OFL-tekst staat sinds 26 december in `static/fonts/OFL.txt`.
 - **Relay** (`server/`): alleen `gorilla/websocket` 1.5.3 (BSD-2-Clause).
 - **Share-server:** `crypto` (BSD-3-Clause) en `cryptography` (Apache-2.0). Er is geen lockfile, dus de
   indirecte pakketten liggen niet vast.
@@ -156,18 +163,24 @@ FFmpeg, mpv of libass.
 Feitelijk werk. Of iets verplicht is, hangt af van de antwoorden hieronder.
 
 - [x] Licentietekst van de lettertypen en shaders in het licentiescherm van de app.
-- [ ] Licentieteksten van mpv, FFmpeg, libass en de andere bibliotheken uit punt 2 in de app, per
-  platform. Tot dan klopt de verwijzing in `NOTICE` en op de website (veelgestelde vragen) niet.
-- [ ] Vastleggen welke broncode bij welke uitgeleverde build hoort: commit van Pleya, tag van MPVKit
-  of libmpv-android, en de recepten van Windows en Linux. De knop Broncode in de app wijst nu naar de
-  voorpagina van de repo.
+- [x] Licentieteksten van mpv, FFmpeg, libass en andere bibliotheken uit punt 2 in de app, per platform.
+  `NOTICE` en de veelgestelde vragen op de website zeggen nu wat er in het scherm staat.
+- [ ] Nog niet in het scherm: de codecbibliotheken in de Windows-DLL (onder meer x264, x265 en rubberband),
+  de van de bouwmachine gekopieerde bibliotheken in de Linux-tarball, en op Android ML Kit, Cronet,
+  AndroidX en Kotlin. Hun lijst of versie staat niet vast.
+- [x] De knop Broncode opent de commit waaruit de build is gemaakt (`GIT_COMMIT`, die elke releaselane al
+  meegeeft). Zonder commit opent hij de voorpagina van de repo.
+- [ ] Zorgen dat die commit openbaar is voordat een build uitgaat. Een tag per uitgeleverde build houdt hem
+  vindbaar; die is er nog niet.
+- [ ] Vastleggen welke broncode van MPVKit, libmpv-android en de recepten van Windows en Linux bij welke
+  uitgeleverde build hoort.
 - [ ] Android: besluiten over ML Kit en Cronet van Google na vraag 2.
-- [ ] `celluloid.svg`: maker en licentie vermelden, of het icoon vervangen.
+- [x] `celluloid.svg`: maker en licentie staan in het licentiescherm.
 - [ ] Herkomst van de overige spelericonen, beoordelingsiconen en navigatie-iconen vastleggen.
 - [ ] `pleya_aware` een `LICENSE` geven, en de licentie van `universal_gamepad` laten bevestigen door
   de maker (bestand GPL-3.0, podspec MIT).
-- [ ] Pleya Web: OFL-tekst bij de lettertypen, en een plek voor de vermeldingen van de meegebouwde
-  pakketten. Pleya Server: hetzelfde voor de Go-modules en de container.
+- [x] Pleya Web: OFL-tekst bij de lettertypen.
+- [ ] Pleya Web: een plek voor de vermeldingen van de meegebouwde pakketten. Pleya Server: hetzelfde voor de Go-modules en de container.
 - [ ] Windows, bij uitlevering: `windows/runner/Runner.rc` zegt "Copyright (C) 2025 edde746. All
   rights reserved." Linux, bij uitlevering: de lijst en versies van de gekopieerde bibliotheken.
 - [ ] Share-server, bij uitlevering: een lockfile.
@@ -183,13 +196,12 @@ Aanvulling op de vragen in de inventaris van 22 december.
 2. Mogen ML Kit en Cronet via Play Services, met voorwaarden van Google, in dezelfde Android-app als
    GPL-3.0-code?
 3. Wat moet Pleya aanbieden als bijbehorende broncode bij kant-en-klare binaries van derden, en is een
-   link naar de voorpagina van de repo genoeg?
+   link naar de commit van Pleya in de app genoeg?
 4. Volstaat één licentiescherm in de app voor de vermeldingen, en welke teksten moeten daar per
    platform minimaal in?
-5. Is de licentieverwijzing in de naamtabel van een lettertype genoeg voor de OFL, of moet de volledige
-   tekst mee met Pleya Web? Wat geldt voor een samengesteld lettertype als Go Noto?
-6. Welke voorwaarden gelden voor de logo's van andere diensten en spelers in de app, en wat vraagt het
-   CC BY-SA-icoon van Celluloid?
+5. Is de OFL-tekst als los bestand naast de lettertypen van Pleya Web genoeg? Wat geldt voor een samengesteld lettertype als Go Noto?
+6. Welke voorwaarden gelden voor de logo's van andere diensten en spelers in de app, en is de
+   vermelding van het CC BY-SA-icoon van Celluloid in het licentiescherm genoeg?
 7. Welke licentie geldt als het bestand en de metadata van een pakket elkaar tegenspreken, zoals bij
    `universal_gamepad`?
 8. Mag de website `gsap` gebruiken onder zijn eigen licentie terwijl de broncode in de GPL-repo staat?
