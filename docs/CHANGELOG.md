@@ -4,6 +4,19 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-26] Een open titelpagina volgt de keuze van bibliotheken
+
+Roadmap A-02 (vervolg op stap 3).
+
+- Hersteld: verberg of toon je een bibliotheek terwijl een titelpagina open staat, dan verversen de rijen met verwante
+  titels en, op tv, die per acteur meteen. Eerst bleven de oude titels staan tot je de pagina opnieuw opende.
+- De rijen wisselen in één keer, dus de selectie op tv blijft op dezelfde kaart. Is die kaart weg, dan gaat ze naar de
+  kaart ernaast; is de hele rij weg, dan naar de knoppen bovenaan. Een scherm dat over de pagina heen staat houdt de
+  selectie.
+- Verandert er op de server van de titel niets, dan wordt er niets opnieuw gevraagd. Komt er geen antwoord, dan blijft
+  alleen staan wat zeker mag.
+- Unified impact: geldt voor elke bron met deze rijen. Geen protocol- of serverwijziging. Geen toestelbewijs.
+
 ## [2026-12-26] Personen en verwante titels van Pleya Server
 
 Roadmap C-08 (S28.6 en S28.8, app-deel).
