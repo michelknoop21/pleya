@@ -4,6 +4,19 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-26] Een trage download houdt de andere van die server niet meer op
+
+Roadmap A-02, vervolg op PR #881.
+
+- **Eén trage download:** komt er bij het voorbereiden geen antwoord, dan vraagt Pleya eerst of de server er nog is. Zo ja,
+  dan wacht alleen die download en gaan de andere van dezelfde server door. Zo nee, of blijft het antwoord vijf seconden
+  uit, dan wacht alles van die server, zoals eerst.
+- **Eigen wachttijd:** elke download en elke server wacht de eigen tijd. Een server die later wegviel, wacht niet meer mee
+  met een andere.
+- De grens blijft vijf keer wachten achter elkaar, en zonder netwerk telt het niet mee. Wachten telt ook niet als een van de
+  drie echte fouten waarna de wachtrij stopt, en zet die telling niet terug.
+- Unified impact: alle servers. Geen protocol-, server- of databasewijziging, geen nieuwe teksten. Geen toestelbewijs.
+
 ## [2026-12-26] Downloads wachten op een server die wegvalt
 
 Roadmap A-02, vervolg op PR #874.
