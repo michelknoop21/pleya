@@ -84,6 +84,7 @@ import 'scrub_preview_source.dart';
 part 'pleya_server_client/parts/seam.dart';
 part 'pleya_server_client/parts/artwork.dart';
 part 'pleya_server_client/parts/browse.dart';
+part 'pleya_server_client/parts/related.dart';
 part 'pleya_server_client/parts/search.dart';
 part 'pleya_server_client/parts/stream_session.dart';
 part 'pleya_server_client/parts/playback.dart';
@@ -129,6 +130,7 @@ class PleyaServerClient
         MediaServerCacheMixin,
         _PleyaServerRequests,
         _PleyaServerBrowseMethods,
+        _PleyaServerRelatedMethods,
         _PleyaServerSearchMethods,
         _PleyaServerArtworkMethods,
         _PleyaServerStreamSessionMethods,
