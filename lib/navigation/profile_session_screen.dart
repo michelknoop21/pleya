@@ -4,6 +4,7 @@ import '../providers/download_provider.dart';
 import '../services/watchlist/watchlist_snapshot_store.dart';
 import '../services/watchlist/watchlist_visibility.dart';
 import '../services/api_cache.dart';
+import '../services/unified_catalog/source_resolver.dart';
 import '../services/unified_catalog/unified_progress_mirror.dart';
 import '../providers/watchlist_store.dart';
 import '../providers/watchlist_provider.dart';
@@ -590,15 +591,18 @@ class _ProfileSessionScreenState extends State<ProfileSessionScreen> {
                     resolvePlexAuth: () => context.read<UserProfileProvider>().currentPlexAccountAuth(),
                     clientIdentifier: () => context.read<StorageService>().getOrCreateClientIdentifier(),
                     clientsById: () => multiServer.serverManager.onlineClients,
+                    // Every server the profile has, one that never connected
+                    // included: it has no client, and without it a title only
+                    // it holds would read as asked for everywhere.
                     serversFor: () => [
-                      for (final serverId in multiServer.serverManager.serverIds)
-                        (
-                          serverId: ServerId(serverId),
-                          backend:
-                              multiServer.serverManager.getClient(ServerId(serverId))?.backend ?? MediaBackend.plex,
-                          client: multiServer.serverManager.getClient(ServerId(serverId)),
-                          online: multiServer.isServerOnline(ServerId(serverId)),
-                        ),
+                      for (final s in eligibleSourceServers(
+                        expectedServerIds: multiServer.expectedServerIds,
+                        visibleServerIds: multiServer.serverIds,
+                        clientFor: multiServer.serverManager.getClient,
+                        isOnline: multiServer.isServerOnline,
+                        authErrorServerIds: multiServer.serverManager.authErrorServerIds,
+                      ))
+                        (serverId: s.serverId, backend: s.backend, client: s.client, online: s.online),
                     ],
                     cache: ApiCache.forBackend(MediaBackend.plex),
                     visibility: WatchlistVisibility(

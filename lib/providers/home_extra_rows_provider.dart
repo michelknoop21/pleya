@@ -122,7 +122,6 @@ class HomeExtraRowsProvider extends ChangeNotifier with DisposableChangeNotifier
   bool _liveTvIncomplete = false;
 
   String _onlineServers = '';
-  bool _retryIncompleteMisses = false;
 
   bool _running = false;
   bool _pending = false;
@@ -200,15 +199,15 @@ class HomeExtraRowsProvider extends ChangeNotifier with DisposableChangeNotifier
   }
 
   /// A server coming or going is the one moment an earlier miss can have
-  /// become a hit: failed lookups, misses that could not reach every server,
-  /// and a Live TV load that lost a server are all asked again. Only on a real
-  /// change of the online set; the provider notifies for much more than that.
+  /// become a hit: failed lookups and a Live TV load that lost a server are
+  /// asked again. The kijklijst itself puts the misses that missed a server up
+  /// for asking again. Only on a real change of the online set; the provider
+  /// notifies for much more than that.
   void _onServersChanged() {
     final online = _onlineServerKey();
     if (online != _onlineServers) {
       _onlineServers = online;
       _resolveFailed.clear();
-      _retryIncompleteMisses = true;
       if (_liveTvIncomplete) _liveTvReloadRequested = true;
     }
     _refresh();
@@ -258,10 +257,7 @@ class HomeExtraRowsProvider extends ChangeNotifier with DisposableChangeNotifier
       await watchlist.ensureLoaded();
       // Availability is resolved lazily by the list itself; the row needs it
       // for its first cards only, so this is bounded by the card limit.
-      final retry = _retryIncompleteMisses;
-      _retryIncompleteMisses = false;
       for (final entry in watchlist.entriesByRecentlyAdded.take(kHomeExtraRowCardLimit)) {
-        if (retry) await watchlist.retryIncompleteAvailability(entry);
         if (entry.availability != WatchlistAvailability.unknown || _resolveFailed.contains(entry.key)) continue;
         await watchlist.resolveAvailability(entry);
         if (watchlist.entryForKey(entry.key)?.availability == WatchlistAvailability.unknown) {

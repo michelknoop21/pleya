@@ -2004,6 +2004,7 @@ mixin _JellyfinBrowseMethods on MediaServerCacheMixin, _JellyfinListFields {
     required int requestedSize,
     bool requireTotalCount = false,
   }) {
+    if (!_isItemsAnswer(data)) throw const _NoListAnswer();
     final rawItems = _itemsArray(data);
     final rawTotal = data is Map<String, dynamic> ? data['TotalRecordCount'] : null;
     if (requireTotalCount &&

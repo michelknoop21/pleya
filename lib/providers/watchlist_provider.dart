@@ -125,6 +125,12 @@ class WatchlistProvider extends ChangeNotifier with DisposableChangeNotifierMixi
   Map<String, MediaServerClient> _clients = {};
   Map<String, ({MediaServerClient client, bool favorites})> _sourceClients = {};
 
+  /// Every server of the profile, reachable or not.
+  Set<String> _serverIds = const {};
+
+  /// Counts the moments a server came that an earlier miss did not ask.
+  int _serverArrivals = 0;
+
   /// Bind the provider to the active profile's connections.
   ///
   /// Rebuilding the sources is deliberately cheap to call: the wiring runs on
@@ -162,6 +168,7 @@ class WatchlistProvider extends ChangeNotifier with DisposableChangeNotifierMixi
       _attachedProfileId = null;
       _clients = {};
       _sourceClients = {};
+      _serverIds = const {};
       reset();
       return;
     }
@@ -181,6 +188,10 @@ class WatchlistProvider extends ChangeNotifier with DisposableChangeNotifierMixi
       reset();
     }
     _attachedProfileId = profileId;
+    _askAgainAboutServers(
+      serverIds: {for (final server in serversFor()) server.serverId.toString()},
+      cameOnline: clients.keys.any((id) => !_clients.containsKey(id)),
+    );
     _clients = clients;
     _sourceClients = sourceClients;
 
@@ -239,6 +250,31 @@ class WatchlistProvider extends ChangeNotifier with DisposableChangeNotifierMixi
         if (identical(_plexScopeCheck, check) && scope != _boundPlexScope) rebuild();
       }());
     }
+  }
+
+  /// Puts back to unknown what the servers of this moment no longer bear out;
+  /// the screens ask for their own entries again.
+  ///
+  /// A miss that asked every server stands when one of them drops out and
+  /// returns, so a server that keeps doing that costs lookups only for the
+  /// titles it has not answered yet.
+  void _askAgainAboutServers({required Set<String> serverIds, required bool cameOnline}) {
+    final added = !_serverIds.containsAll(serverIds);
+    final removed = !serverIds.containsAll(_serverIds);
+    _serverIds = serverIds;
+    if (added || cameOnline) _serverArrivals++;
+    // No server at all is a profile still binding, not one that lost them.
+    if (serverIds.isEmpty || !(added || removed || cameOnline)) return;
+
+    bool stale(WatchlistEntry entry) => switch (entry.availability) {
+      WatchlistAvailability.notFound => added || (cameOnline && !entry.coverageComplete),
+      WatchlistAvailability.available => removed && !serverIds.contains(entry.lastKnownMatch?.serverId),
+      _ => false,
+    };
+    if (!_entries.any(stale)) return;
+    _entries = [for (final entry in _entries) stale(entry) && !isPlayable(entry) ? entry.unresolved() : entry];
+    // Called while the tree builds.
+    scheduleMicrotask(safeNotifyListeners);
   }
 
   WatchlistScopeId? get _boundPlexScope {
@@ -414,10 +450,16 @@ class WatchlistProvider extends ChangeNotifier with DisposableChangeNotifierMixi
     if (resolver == null || entry.availability != WatchlistAvailability.unknown) return;
 
     final askedWith = _hiddenKeys;
+    final arrivals = _serverArrivals;
     _replace(entry.copyWith(availability: WatchlistAvailability.checking));
     try {
       final result = await resolver.resolve(entry);
       if (!identical(askedWith, _hiddenKeys) && !setEquals(askedWith, _hiddenKeys)) {
+        _replace(entry.unresolved());
+        return;
+      }
+      // A server that came while this was out was not asked.
+      if (result.match == null && arrivals != _serverArrivals) {
         _replace(entry.unresolved());
         return;
       }
@@ -432,19 +474,6 @@ class WatchlistProvider extends ChangeNotifier with DisposableChangeNotifierMixi
       appLogger.d('Watchlist availability resolve failed for ${entry.key}', error: e);
       _replace(entry.copyWith(availability: WatchlistAvailability.unknown));
     }
-  }
-
-  /// Ask again for [entry] when its last lookup could not reach every server.
-  ///
-  /// A miss with incomplete coverage is recorded as not found, and
-  /// [resolveAvailability] leaves anything that is not unknown alone. Without
-  /// this a title on a server that was down stays "not found" after the server
-  /// is back, until the whole list is reloaded.
-  Future<void> retryIncompleteAvailability(WatchlistEntry entry) async {
-    if (entry.availability != WatchlistAvailability.notFound || entry.coverageComplete) return;
-    final reset = entry.copyWith(availability: WatchlistAvailability.unknown);
-    _replace(reset);
-    await resolveAvailability(reset);
   }
 
   /// Resolve everything still unknown, bounded by the resolver's own

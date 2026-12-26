@@ -682,6 +682,12 @@ class PlexClient
     return null;
   }
 
+  /// The container of an answer that lists something. Without one it is not from
+  /// Plex, a proxy's sign-in say: an error, so the caller's stored list or its
+  /// error message shows instead of an empty list.
+  Map<String, dynamic> _requireMediaContainer(MediaServerResponse response, String what) =>
+      _getMediaContainer(response) ?? (throw StateError('No MediaContainer for $what'));
+
   PlexMetadataDto _tagMetadata(PlexMetadataDto metadata) =>
       metadata.copyWith(serverId: serverId, serverName: serverName);
 
@@ -1005,6 +1011,7 @@ class PlexClient
       queryParameters: {...?queryParameters, ..._buildPaginationParams(start, size)},
       abort: abort,
     );
+    _requireMediaContainer(response, path);
     return _extractLibraryContentResult(
       response,
       librarySectionID: librarySectionID,
@@ -1295,10 +1302,7 @@ class PlexClient
         queryParameters: {...?queryParameters, ..._buildPaginationParams(start, _fetchAllPageSize)},
         abort: abort,
       );
-      final container = _getMediaContainer(response);
-      // Not from Plex, a proxy's sign-in say: an error, so the caller's stored
-      // list or its error message shows instead of an empty list.
-      if (container == null) throw StateError('No MediaContainer from $start on for $path');
+      final container = _requireMediaContainer(response, '$path from $start on');
       final metadata = container['Metadata'];
       final pageItems = metadata is List ? metadata : const [];
       firstResponse ??= response;
@@ -3082,36 +3086,29 @@ class PlexClient
   /// Get root folders for a library section
   /// Returns the top-level folder structure for filesystem-based browsing
   Future<List<PlexMetadataDto>> _getLibraryFolders(String sectionId) async {
-    try {
-      final response = await _getWithFailover(
-        '/library/sections/$sectionId/folder',
-        queryParameters: {'includeCollections': 0},
-      );
-      return _extractMetadataAndDirectories(response, librarySectionID: _librarySectionIdFromString(sectionId));
-    } catch (e) {
-      appLogger.e('Failed to get library folders: $e');
-      return [];
-    }
+    final response = await _getWithFailover(
+      '/library/sections/$sectionId/folder',
+      queryParameters: {'includeCollections': 0},
+    );
+    _requireMediaContainer(response, 'the folders of a library');
+    return _extractMetadataAndDirectories(response, librarySectionID: _librarySectionIdFromString(sectionId));
   }
 
   /// Get children of a specific folder
-  /// Returns files and subfolders within the given folder
+  /// Returns files and subfolders within the given folder. A failure is thrown:
+  /// an empty list would read as an empty folder.
   Future<List<PlexMetadataDto>> _getFolderChildren(
     String folderKey, {
     String? librarySectionID,
     String? librarySectionTitle,
   }) async {
-    try {
-      final response = await _getWithFailover(folderKey);
-      return _extractMetadataAndDirectories(
-        response,
-        librarySectionID: _librarySectionIdFromString(folderKey) ?? _librarySectionIdFromString(librarySectionID),
-        librarySectionTitle: librarySectionTitle,
-      );
-    } catch (e) {
-      appLogger.e('Failed to get folder children: $e');
-      return [];
-    }
+    final response = await _getWithFailover(folderKey);
+    _requireMediaContainer(response, 'a folder');
+    return _extractMetadataAndDirectories(
+      response,
+      librarySectionID: _librarySectionIdFromString(folderKey) ?? _librarySectionIdFromString(librarySectionID),
+      librarySectionTitle: librarySectionTitle,
+    );
   }
 
   /// Get library-specific playlists

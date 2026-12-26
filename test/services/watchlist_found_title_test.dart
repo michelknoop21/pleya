@@ -195,14 +195,12 @@ void main() {
     });
   }
 
-  test('a miss an older version stored for a found title is gone after six hours', () async {
+  test('a miss an older version stored for a found title is asked again', () async {
     final client = _plex();
     final resolver = resolverFor(client);
     await PlexApiCache.instance.put(WatchlistAvailabilityResolver.cacheServerId, 'match/viewer/film', {
       'checkedAtMs': clock.millisecondsSinceEpoch,
     });
-    expect((await resolver.resolve(_entry())).match, isNull);
-    clock = clock.add(const Duration(hours: 6, minutes: 1));
     expect((await resolver.resolve(_entry())).match?.id, 'film');
     clock = clock.add(const Duration(hours: 1));
     expect((await resolver.resolve(_entry())).match?.id, 'film');
