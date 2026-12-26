@@ -241,6 +241,21 @@ class DataAggregationService {
     return _places.visible(client, items, filter, inLibrary, patience: TitlePlaces.patienceWhenEmpty);
   }
 
+  /// The part of [items] that [filter] admits, where [client] does not name a
+  /// title's library in the list and cannot give the list per library either.
+  ///
+  /// Throws when no library answered: that is not an empty list.
+  Future<List<MediaItem>> admittedTitles(
+    MediaServerClient client,
+    List<MediaItem> items,
+    ProfileLibraryFilter filter,
+  ) async {
+    if (client is! LibraryLookupClient) return items.where(filter.admits).toList();
+    final visible = await visibleTitlesOf(client, items, filter.hiddenKeys, (_, _) async => const []);
+    if (!visible.answered) throw StateError('No library of ${client.serverId} answered');
+    return visible.items;
+  }
+
   /// The filter over the library lists at hand; a server that never gave one
   /// has all its titles kept out as soon as something there is hidden.
   ProfileLibraryFilter libraryFilterAtHand(Set<String> hiddenLibraryKeys) => ProfileLibraryFilter(

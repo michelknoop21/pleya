@@ -51,16 +51,8 @@ mixin _PleyaServerUnsupportedMethods {
   /// No extras, trailers or behind-the-scenes in the catalogue.
   Future<List<MediaItem>> fetchExtras(String id) async => const [];
 
-  /// People arrive with metadata in PS-7.
-  Future<List<MediaItem>> fetchPersonMedia(String personId) async => const [];
-
-  Future<LibraryPage<MediaItem>> fetchPersonMediaPage(
-    String personId, {
-    int? start,
-    int? size,
-    AbortController? abort,
-  }) async => const LibraryPage(items: [], totalCount: 0);
-
+  /// The route takes no library. A [LibraryLookupClient] is asked where the
+  /// titles are instead.
   Future<LibraryPage<MediaItem>> fetchPersonMediaPageInLibrary(
     String libraryId,
     String personId, {
@@ -68,9 +60,6 @@ mixin _PleyaServerUnsupportedMethods {
     int? size,
     AbortController? abort,
   }) async => const LibraryPage(items: [], totalCount: 0);
-
-  /// Related titles need genres and people, which arrive in PS-7.
-  Future<List<MediaHub>> fetchRelatedHubs(String id, {int count = 10}) async => const [];
 
   // ── Playback: PS-4 and later ──
 

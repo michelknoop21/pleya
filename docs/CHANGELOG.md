@@ -17,6 +17,20 @@ Roadmap: E-04.
 - `NOTICE` en de veelgestelde vragen noemen de lettertypen en hun licenties.
 - Verder zien de pagina's er hetzelfde uit. Nog niet uitgerold. Unified impact: geen, alleen de website.
 
+## [2026-12-26] Personen en verwante titels van Pleya Server
+
+Roadmap C-08 (S28.6 en S28.8, app-deel).
+
+- Nieuw: op een titel van Pleya Server opent een acteur de pagina met zijn of haar andere titels, en staat de rij Meer
+  zoals dit op de titelpagina. Op tv staat er ook een rij per hoofdrolspeler. Het zijn dezelfde schermen en rijen als
+  bij Plex en Jellyfin.
+- Titels uit een bibliotheek die het profiel verbergt staan er niet tussen. Is niet te vinden in welke bibliotheek een
+  titel staat, dan blijft die weg.
+- Een server die dit nog niet aanbiedt wordt er niet om gevraagd; de pagina blijft daar zoals ze was.
+- Unified impact: alleen Pleya Server krijgt iets nieuws. Plex, Jellyfin, Emby en lokale bronnen houden hun gedrag. Een
+  persoonsnummer telt nooit mee bij het koppelen van titels. Geen protocol- of serverwijziging. Geen simulator- of
+  toestelbewijs.
+
 ## [2026-12-26] Handleiding en site kloppen weer met de uitgeleverde app
 
 Roadmap E-04, nagelopen tegen build 472 en 473.
