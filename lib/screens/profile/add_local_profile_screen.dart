@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import '../../focus/focusable_button.dart';
 import '../../i18n/strings.g.dart';
 import '../../mixins/controller_disposer_mixin.dart';
+import '../../navigation/close_own_page.dart';
 import '../../profiles/profile.dart';
 import '../../profiles/profile_management_gate.dart';
 import '../../profiles/profile_registry.dart';
@@ -79,10 +80,9 @@ class _AddLocalProfileScreenState extends State<AddLocalProfileScreen> with Cont
     // Drop the user into the connection picker so they end up with at least
     // one connection. The picker offers both new sign-ins and borrowing from
     // existing profiles — empty borrow lists no longer trap the user.
-    final navigator = Navigator.of(context);
-    await navigator.push(MaterialPageRoute(builder: (_) => AddConnectionScreen(targetProfile: profile)));
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => AddConnectionScreen(targetProfile: profile)));
     if (!mounted) return;
-    navigator.pop(true);
+    closeOwnPage(context, true);
   }
 
   @override

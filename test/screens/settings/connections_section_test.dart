@@ -389,6 +389,19 @@ void main() {
         );
       });
 
+      void leaveAndReturn(WidgetTester tester) {
+        for (final state in [
+          AppLifecycleState.inactive,
+          AppLifecycleState.hidden,
+          AppLifecycleState.paused,
+          AppLifecycleState.hidden,
+          AppLifecycleState.inactive,
+          AppLifecycleState.resumed,
+        ]) {
+          tester.binding.handleAppLifecycleStateChanged(state);
+        }
+      }
+
       Future<void> enter(WidgetTester tester, String pin) async {
         await tester.enterText(
           find.descendant(of: find.byType(PinEntryDialog), matching: find.byType(EditableText)).first,
@@ -468,6 +481,27 @@ void main() {
         await settle(tester);
         expect(find.byType(PinEntryDialog), findsOneWidget);
         expect(await tester.runAsync(() => connections.exists(_server().id)), isTrue);
+        await finish(tester);
+      });
+
+      testWidgets('removing a folder from the device looks at the proof again', (tester) async {
+        final folder = LocalFolderConnection(
+          id: 'local-films',
+          directoryUri: '/media/films',
+          displayName: 'Films',
+          createdAt: DateTime(2026),
+        );
+        await seed(tester, folder);
+        await pumpSection(tester, seed: [folder], sources: ConnectionSourceKind.removable, active: protected);
+        await tester.tap(find.byType(IconButton).last);
+        await settle(tester);
+        await enter(tester, '1234');
+        expect(find.text(t.connections.removeSourceConfirm(name: 'Films')), findsOneWidget);
+        leaveAndReturn(tester);
+        await tester.tap(find.text(t.common.delete).last);
+        await settle(tester);
+        expect(find.byType(PinEntryDialog), findsOneWidget);
+        expect(await tester.runAsync(() => connections.exists(folder.id)), isTrue);
         await finish(tester);
       });
 

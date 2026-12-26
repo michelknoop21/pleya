@@ -106,6 +106,14 @@ class _ProfileGateRoute extends MaterialPageRoute<bool> {
 
   static final Set<_ProfileGateRoute> _open = {};
 
+  /// Set by the chooser once a profile is active. Until then a pop from
+  /// anywhere else leaves it standing; replacing or removing it still works,
+  /// for the sign-in screen after the last account is gone.
+  bool answered = false;
+
+  @override
+  bool didPop(bool? result) => answered && super.didPop(result);
+
   @override
   void install() {
     super.install();
@@ -725,6 +733,7 @@ class _ProfileSwitchScreenState extends State<ProfileSwitchScreen> with MountedS
       if (!mounted || !switched || ModalRoute.of(context)?.isCurrent != true) return;
       if (widget.requireSelection) {
         setState(() => _allowPop = true);
+        if (ModalRoute.of(context) case final _ProfileGateRoute gate) gate.answered = true;
       }
       navigator.pop(true);
     } finally {

@@ -3,6 +3,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
 
 import '../../i18n/strings.g.dart';
+import '../../navigation/close_own_page.dart';
 import '../../profiles/active_profile_provider.dart';
 import '../../profiles/profile_management_gate.dart';
 import '../../profiles/profile.dart';
@@ -150,7 +151,7 @@ class _PleyaShareJoinScreenState extends State<PleyaShareJoinScreen> {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text(t.pleyaShare.paired(name: connection.hostName))));
-        Navigator.of(context).pop(true);
+        closeOwnPage(context, true);
       }
     } on PleyaSharePairException catch (e) {
       if (mounted) {

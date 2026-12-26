@@ -18,6 +18,7 @@ import 'package:pleya/providers/companion_remote_provider.dart';
 import 'package:pleya/providers/download_provider.dart';
 import 'package:pleya/providers/multi_server_provider.dart';
 import 'package:pleya/providers/watch_state_store.dart';
+import 'package:pleya/screens/profile/profile_switch_screen.dart';
 import 'package:pleya/screens/video_player_screen.dart';
 import 'package:pleya/services/companion_remote/playback_handoff.dart';
 import 'package:pleya/services/companion_remote/playback_handoff_receiver.dart';
@@ -712,6 +713,32 @@ void main() {
     await tester.pump();
     expect(spy.onlyPlayer(context).metadata.id, 'movie_2');
   });
+
+  for (final asked in [false, true]) {
+    testWidgets('a start that waits gives way to the profile chooser; question up: $asked', (tester) async {
+      final (context, client, spy) = await pumpHost(tester);
+      var over = false;
+      unawaited(navigateToVideoPlayer(context, metadata: movie).whenComplete(() => over = true));
+      await tester.pump(asked ? const Duration(seconds: 5) : const Duration(seconds: 1));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text(t.notices.serverSilentTitle), asked ? findsOneWidget : findsNothing);
+
+      // Only the route: the chooser itself needs a whole profile session, so
+      // it is gone again before a frame builds it.
+      final chooser = ProfileSwitchScreen.gateRoute();
+      final navigator = Navigator.of(context);
+      unawaited(navigator.push(chooser));
+      client.release(movie);
+      await tester.idle();
+      expect(over, isTrue);
+      navigator.removeRoute(chooser);
+
+      await tester.pumpAndSettle();
+      expect(spy.players, isEmpty);
+      expect(find.text(t.notices.serverSilentTitle), findsNothing);
+      expect(startNotices(), isEmpty);
+    });
+  }
 
   testWidgets('an explicit restart skips the refetch and still pushes once', (tester) async {
     final (context, client, spy) = await pumpHost(tester);

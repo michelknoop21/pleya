@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../connection/connection_registry.dart';
+import '../profiles/profile_connection_registry.dart';
 import '../profiles/active_profile_provider.dart';
 import '../profiles/plex_reauth.dart';
 import '../profiles/profile_management_gate.dart';
@@ -11,6 +12,7 @@ import '../i18n/strings.g.dart';
 import '../media/media_server_client.dart' show HealthStatus;
 import '../providers/multi_server_provider.dart';
 import '../screens/settings/add_connection_screen.dart';
+import '../screens/settings/add_plex_account_screen.dart' show profileAlreadyUsesConnection;
 import '../focus/focusable_button.dart';
 import '../theme/mono_theme.dart';
 import '../theme/mono_tokens.dart';
@@ -149,9 +151,16 @@ class _AuthErrorBannerState extends State<AuthErrorBanner> {
       // with its sign-in gone plex.tv could not check the PIN anyway.
       final accounts = await context.read<ConnectionRegistry>().listPlexAccounts();
       if (!context.mounted) return;
-      for (final account in accounts) {
-        if (!account.servers.any((server) => serverIds.contains(server.clientIdentifier))) continue;
-        return openPlexSignInAgain(context, account);
+      final expired = [
+        for (final account in accounts)
+          if (account.servers.any((server) => serverIds.contains(server.clientIdentifier))) account,
+      ];
+      if (expired.isNotEmpty) {
+        // Two accounts can share a server: the one this profile uses is meant.
+        final used = await context.read<ProfileConnectionRegistry>().listForProfile(active.id);
+        if (!context.mounted) return;
+        final own = expired.where((account) => profileAlreadyUsesConnection(active, account.id, used)).firstOrNull;
+        return openPlexSignInAgain(context, own ?? expired.first);
       }
     }
     if (!await mayManageProfile(context, active) || !context.mounted) return;

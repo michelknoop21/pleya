@@ -11,6 +11,7 @@ import '../../connection/connection_registry.dart';
 import '../../i18n/strings.g.dart';
 import '../../mixins/controller_disposer_mixin.dart';
 import '../../models/plex/plex_home_user.dart';
+import '../../navigation/close_own_page.dart';
 import '../../profiles/active_profile_binder.dart';
 import '../../profiles/active_profile_provider.dart';
 import '../../profiles/plex_home_service.dart';
@@ -173,8 +174,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> with Controll
       confirmText: t.common.delete,
     );
     // Deleting the active profile already left this page for the chooser.
-    if (!deleted || !mounted || ModalRoute.of(context)?.isCurrent != true) return;
-    Navigator.of(context).pop(true);
+    if (deleted && mounted) closeOwnPage(context, true);
   }
 
   @override

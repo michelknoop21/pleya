@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../i18n/strings.g.dart';
 import '../../models/trackers/device_code.dart';
+import '../../navigation/close_own_page.dart';
 import '../../providers/trakt_account_provider.dart';
 import '../../services/settings_service.dart';
 import '../../services/trackers/tracker_constants.dart';
@@ -77,7 +78,7 @@ class TraktSettingsScreen extends StatelessWidget {
         // tile is the only supported entry point for the unauthed flow.
         if (!account.isConnected) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (context.mounted) Navigator.of(context).pop();
+            if (context.mounted) closeOwnPage(context);
           });
           return SettingsPage.slivers(
             title: Text(t.trakt.title),

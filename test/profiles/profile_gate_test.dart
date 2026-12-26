@@ -1,5 +1,20 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+
+// ignore: implementation_imports
+import 'package:file_picker/src/platform/file_picker_platform_interface.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:pleya/navigation/close_own_page.dart';
+import 'package:pleya/screens/settings/add_jellyfin_screen.dart';
+import 'package:pleya/screens/settings/add_pleya_server_screen.dart';
+import 'package:pleya/screens/settings/pleya_share_join_screen.dart';
+import 'package:pleya/services/jellyfin_auth_service.dart';
+import 'package:pleya/services/pleya_server_auth_service.dart';
+import 'package:pleya/services/pleya_share/pleya_share_channel.dart';
+import 'package:pleya/services/pleya_share/pleya_share_uri.dart';
+import 'package:pleya/services/pleya_share/pleya_share_host_service.dart';
 
 import 'package:flutter/services.dart';
 import 'package:pleya/utils/platform_detector.dart';
@@ -37,6 +52,7 @@ import 'package:pleya/profiles/profile_connection_registry.dart';
 import 'package:pleya/profiles/profile_management_gate.dart';
 import 'package:pleya/profiles/profile_registry.dart';
 import 'package:pleya/providers/download_provider.dart';
+import 'package:pleya/providers/libraries_provider.dart';
 import 'package:pleya/providers/multi_server_provider.dart';
 import 'package:pleya/screens/profile/pin_entry_dialog.dart';
 import 'package:pleya/screens/profile/profile_delete_flow.dart';
@@ -46,6 +62,7 @@ import 'package:pleya/services/data_aggregation_service.dart';
 import 'package:pleya/services/download_manager_service.dart';
 import 'package:pleya/services/download_storage_service.dart';
 import 'package:pleya/services/multi_server_manager.dart';
+import 'package:pleya/services/plex_api_cache.dart';
 import 'package:pleya/services/plex_auth_service.dart';
 import 'package:pleya/services/settings_service.dart';
 import 'package:pleya/services/storage_service.dart';
@@ -471,6 +488,33 @@ void main() {
       expect(w.binderPrompts, 1, reason: 'the session that is open is bound again, PIN and all');
     });
 
+    gateTest('the sign-in bar means the account this profile uses, when two reach the server', (tester) async {
+      final w = await _World.pump(tester, profiles: [_owner, _kid], active: _kid.id, home: true);
+      final second = _withServer('plex-server', id: 'plex.second');
+      await tester.runAsync(() async {
+        await w.connections.upsert(_withServer('plex-server'));
+        await w.connections.upsert(second);
+        await w.profileConnections.upsert(
+          ProfileConnection(profileId: _kid.id, connectionId: second.id, userIdentifier: 'u', userToken: 't'),
+        );
+      });
+      w.manager.debugMarkAuthErrorForTesting(ServerId('plex-server'));
+      await w.open(const Scaffold(body: AuthErrorBanner()));
+      await tester.tap(find.text(t.connections.signInAgain));
+      await w.settle();
+      expect(tester.widget<AddPlexAccountScreen>(find.byType(AddPlexAccountScreen)).renew?.id, second.id);
+    });
+
+    gateTest('is offered where a source is taken from another profile', (tester) async {
+      final w = await _World.pump(tester, profiles: [_owner], active: _owner.id, home: true);
+      plex.expiredToken = 'account-token';
+      await w.open(BorrowConnectionScreen(targetProfile: _owner));
+      await tester.tap(find.textContaining('Guest').last);
+      await w.settle();
+      expect(find.text(t.profiles.plexSignInExpiredTitle), findsOneWidget);
+      expect(w.notices, isEmpty);
+    });
+
     gateTest('the sign-in bar asks the PIN for any other source', (tester) async {
       final w = await _World.pump(tester, profiles: [_owner, _kid], active: _kid.id, home: true);
       w.manager.debugMarkAuthErrorForTesting(ServerId('other-server'));
@@ -610,6 +654,22 @@ void main() {
       expect(results, [true, false]);
     });
 
+    gateTest('a new account given up at the PIN is signed out again, without an error', (tester) async {
+      final w = await _World.pump(tester, profiles: [_owner, _kid], active: _kid.id, home: true);
+      await w.open(const AddPlexAccountScreen());
+      final before = await w.accountIds();
+      plex.signsInAs = 'someone-else';
+      await w.signIn();
+      expect(find.byType(PinEntryDialog), findsOneWidget);
+      await tester.tap(find.text(t.common.cancel));
+      await w.settle();
+      expect(plex.signOuts, 1);
+      expect(await w.accountIds(), before);
+      expect(find.byType(AddPlexAccountScreen), findsOneWidget);
+      expect(find.text(t.addServer.failedToRegisterAccount), findsNothing);
+      expect(find.text(t.auth.showQRCode), findsOneWidget);
+    });
+
     gateTest('borrowing for a profile asks again after leaving the app', (tester) async {
       final w = await _World.pump(tester, profiles: [_owner, _kid], active: _owner.id);
       await tester.runAsync(() => w.profileConnections.remove(_kid.id, _jellyfin.id));
@@ -653,6 +713,313 @@ void main() {
       expect(find.text('title'), findsNothing);
       expect(await deleted, isFalse);
       expect(await w.profileIds(), contains(_kid.id));
+    });
+  });
+
+  group('a page that ends late closes only itself', () {
+    void lateTest(String name, Future<void> Function(WidgetTester tester) body) => gateTest(name, (tester) {
+      tester.view.physicalSize = const Size(500, 2000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      return body(tester);
+    });
+
+    /// Another page comes over the one that is still busy.
+    void cover(_World w) {
+      unawaited(w.navigator.push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('on top')))));
+    }
+
+    void expectOnlyClosed(Type page) {
+      expect(find.byType(page, skipOffstage: false), findsNothing);
+      expect(find.text('on top'), findsOneWidget);
+    }
+
+    http.Response json(Object body) =>
+        http.Response(jsonEncode(body), 200, headers: {'content-type': 'application/json'});
+
+    lateTest('signing in again, under the launch chooser', (tester) async {
+      final w = await _World.pump(tester, profiles: [_owner, _kid], active: _kid.id, home: true);
+      await w.open(AddPlexAccountScreen(renew: _plexAccount));
+      plex
+        ..signsInAs = _account
+        ..hold = Completer<void>();
+      await w.signIn();
+      unawaited(w.navigator.push(ProfileSwitchScreen.gateRoute()));
+      await w.settle();
+      plex.hold!.complete();
+      await w.settle(rounds: 60);
+      expect(await w.accountToken(), 'token-new');
+      expect(find.byType(AddPlexAccountScreen, skipOffstage: false), findsNothing);
+      expect(ProfileSwitchScreen.gateOpen.value, isTrue);
+      // Nor does anything else close it: only a profile does.
+      w.navigator.pop(true);
+      await w.settle();
+      expect(ProfileSwitchScreen.gateOpen.value, isTrue);
+      await tester.tap(find.text('Kid'));
+      await w.settle();
+      await w.enterPin('1234');
+      expect(ProfileSwitchScreen.gateOpen.value, isFalse);
+      expect(find.text('beneath'), findsOneWidget);
+    });
+
+    lateTest('adding a Plex account', (tester) async {
+      final w = await _World.pump(tester, profiles: [_owner], active: _owner.id);
+      await w.open(const AddPlexAccountScreen());
+      plex
+        ..signsInAs = 'someone-else'
+        ..hold = Completer<void>();
+      await w.signIn();
+      cover(w);
+      await w.settle();
+      plex.hold!.complete();
+      await w.settle(rounds: 60);
+      expect(await w.accountIds(), contains('plex.someone-else'));
+      expectOnlyClosed(AddPlexAccountScreen);
+    });
+
+    lateTest('adding a Plex account for one profile, and the pick that follows', (tester) async {
+      final w = await _World.pump(tester, profiles: [_owner], active: _owner.id, home: true);
+      await w.open(AddPlexAccountScreen(targetProfile: _owner));
+      plex
+        ..signsInAs = 'someone-else'
+        ..hold = Completer<void>();
+      await w.signIn();
+      cover(w);
+      await w.settle();
+      plex.hold!.complete();
+      await w.settle(rounds: 60);
+      expect(find.byType(BorrowConnectionScreen), findsOneWidget);
+      plex.hold = Completer<void>();
+      await tester.tap(find.textContaining('Guest').last);
+      await w.settle();
+      unawaited(w.navigator.push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('later')))));
+      await w.settle();
+      plex.hold!.complete();
+      await w.settle(rounds: 60);
+      expect(find.byType(BorrowConnectionScreen, skipOffstage: false), findsNothing);
+      expect(find.byType(AddPlexAccountScreen, skipOffstage: false), findsNothing);
+      expect(find.text('later'), findsOneWidget);
+      expect(find.text('on top', skipOffstage: false), findsOneWidget);
+    });
+
+    lateTest('adding a Jellyfin server', (tester) async {
+      final w = await _World.pump(tester, profiles: [_owner], active: _owner.id);
+      final hold = Completer<void>();
+      await w.open(
+        AddJellyfinScreen(
+          localDiscoveryFactory: () => const [],
+          authServiceFactory: () => JellyfinConnectionAuthService(
+            clientName: 'Pleya',
+            clientVersion: 'test',
+            deviceName: 'test',
+            testHttpClientFactory: () => MockClient((request) async {
+              switch (request.url.path) {
+                case '/System/Info/Public':
+                  return json({'Id': 'srv-1', 'ServerName': 'Home', 'Version': '10.9.0'});
+                case '/QuickConnect/Enabled':
+                  return json(false);
+                case '/Users/AuthenticateByName':
+                  await hold.future;
+                  return json({
+                    'AccessToken': 'access',
+                    'User': {'Id': 'u1', 'Name': 'Dad'},
+                  });
+              }
+              return http.Response('', 404);
+            }),
+          ),
+        ),
+      );
+      await tester.enterText(find.byType(EditableText).first, 'https://jellyfin.invalid');
+      await tester.pump();
+      await tester.tap(find.text(t.addServer.findServer));
+      await w.settle(rounds: 60);
+      await tester.enterText(find.byType(EditableText).at(1), 'Dad');
+      await tester.enterText(find.byType(EditableText).at(2), 'secret');
+      await tester.pump();
+      await tester.tap(find.text(t.addServer.signIn));
+      await w.settle();
+      cover(w);
+      await w.settle();
+      hold.complete();
+      await w.settle();
+      expect(await w.accountIds(), contains('srv-1/u1'));
+      expectOnlyClosed(AddJellyfinScreen);
+    });
+
+    lateTest('adding a Pleya Server', (tester) async {
+      final w = await _World.pump(tester, profiles: [_owner], active: _owner.id);
+      final hold = Completer<void>();
+      await w.open(
+        AddPleyaServerScreen(
+          authServiceFactory: () => PleyaServerAuthService(
+            httpClientFactory: () => MockClient((request) async {
+              if (request.url.path.endsWith('/info')) {
+                return json({
+                  'protocol': {'major': 1, 'feature_level': 1, 'profile': 'full'},
+                  'server': {'id': 'srv-1'},
+                  'capabilities': {'browse': true, 'search': true, 'artwork': true, 'watch_state': false},
+                  'auth': {
+                    'methods': ['password'],
+                    'setup_required': false,
+                  },
+                });
+              }
+              if (request.url.path.endsWith('/auth/login')) {
+                await hold.future;
+                return json({
+                  'access_token': 'access',
+                  'refresh_token': 'refresh',
+                  'token_type': 'bearer',
+                  'expires_in_ms': 900000,
+                });
+              }
+              return http.Response('{}', 404);
+            }),
+          ),
+        ),
+      );
+      await tester.enterText(find.byType(EditableText).first, 'http://pleya.invalid:8832');
+      await tester.pump();
+      await tester.testTextInput.receiveAction(TextInputAction.go);
+      await w.settle(rounds: 60);
+      await tester.enterText(find.byType(EditableText).at(0), 'dad');
+      await tester.enterText(find.byType(EditableText).at(1), 'secret12');
+      await tester.pump();
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await w.settle();
+      cover(w);
+      await w.settle();
+      final before = (await w.accountIds()).length;
+      hold.complete();
+      await w.settle();
+      expect(await w.accountIds(), hasLength(before + 1));
+      expectOnlyClosed(AddPleyaServerScreen);
+      w.manager.removeServer(ServerId('srv-1')); // and with it the retry it planned
+    });
+
+    lateTest('joining a Pleya Share', (tester) async {
+      final overrides = HttpOverrides.current;
+      HttpOverrides.global = null;
+      PleyaShareChannel.discoveryDisabledForTest = true;
+      const connectivity = MethodChannel('dev.fluttercommunity.plus/connectivity_status');
+      final messenger = tester.binding.defaultBinaryMessenger
+        ..setMockMethodCallHandler(connectivity, (_) async => null);
+      addTearDown(() => messenger.setMockMethodCallHandler(connectivity, null));
+      final host = PleyaShareHostService.instance;
+      addTearDown(() async {
+        HttpOverrides.global = overrides;
+        await tester.runAsync(host.stop);
+      });
+      final w = await _World.pump(tester, profiles: [_owner], active: _owner.id);
+      PlexApiCache.initialize(w.db);
+      await tester.runAsync(() => host.start(clients: () => const [], deviceName: 'host'));
+      await w.open(const PleyaShareJoinScreen());
+      await tester.tap(find.text(t.pleyaShare.scanQr));
+      w.navigator.pop(
+        PleyaSharePairUri(ips: ['127.0.0.1'], port: host.port, code: host.pairCode!, saltB64: host.pairSaltB64!),
+      );
+      await tester.pump();
+      cover(w);
+      await w.settle(rounds: 60);
+      expect(await tester.runAsync(() => w.profileConnections.listForProfile(_owner.id)), hasLength(2));
+      expectOnlyClosed(PleyaShareJoinScreen);
+    });
+
+    lateTest('adding a folder', (tester) async {
+      final folder = Directory.systemTemp.createTempSync('pleya-folder');
+      final picker = FilePickerPlatform.instance;
+      FilePickerPlatform.instance = _Picker(folder.path);
+      addTearDown(() {
+        FilePickerPlatform.instance = picker;
+        folder.deleteSync(recursive: true);
+      });
+      final w = await _World.pump(tester, profiles: [_owner], active: _owner.id);
+      await w.open(const AddLocalFolderScreen());
+      await tester.tap(find.text(t.addLocalFolder.chooseDirectory));
+      await w.settle();
+      await tester.tap(find.text(t.addLocalFolder.save));
+      cover(w);
+      await w.settle();
+      expect(await tester.runAsync(() => w.profileConnections.listForProfile(_owner.id)), hasLength(2));
+      expectOnlyClosed(AddLocalFolderScreen);
+    });
+
+    lateTest('changing a Jellyfin address', (tester) async {
+      final overrides = HttpOverrides.current;
+      HttpOverrides.global = null;
+      addTearDown(() => HttpOverrides.global = overrides);
+      final server = (await tester.runAsync(() => HttpServer.bind(InternetAddress.loopbackIPv4, 0)))!;
+      addTearDown(() => server.close(force: true));
+      server.listen((request) {
+        request.response
+          ..headers.contentType = ContentType.json
+          ..write('{"ServerName":"Jellyfin","Id":"${_jellyfin.serverMachineId}","Version":"10.10.0"}')
+          ..close();
+      });
+      final w = await _World.pump(tester, profiles: [_owner], active: _owner.id);
+      await w.open(EditJellyfinConnectionScreen(connection: _jellyfin));
+      await tester.enterText(find.byType(EditableText).first, 'http://127.0.0.1:${server.port}');
+      await tester.pump();
+      await tester.tap(find.text(t.common.save));
+      cover(w);
+      await w.settle(rounds: 60);
+      final saved = await tester.runAsync(() => w.connections.getJellyfin(_jellyfin.id));
+      expect(saved?.baseUrl, 'http://127.0.0.1:${server.port}');
+      expectOnlyClosed(EditJellyfinConnectionScreen);
+    });
+
+    lateTest('the list of kinds, and the new profile it was opened for', (tester) async {
+      final w = await _World.pump(tester, profiles: [_owner], active: _owner.id);
+      await w.open(const AddLocalProfileScreen());
+      await tester.enterText(find.byType(EditableText).first, 'New');
+      await tester.pump();
+      await tester.tap(find.text(t.profiles.continueButton));
+      await w.settle();
+      expect(find.byType(AddConnectionScreen), findsOneWidget);
+      await tester.tap(find.text(t.addServer.connectToJellyfinCard));
+      await w.settle();
+      final added = tester.element(find.byType(AddJellyfinScreen));
+      cover(w);
+      await w.settle();
+      closeOwnPage(added, true);
+      await w.settle();
+      expectOnlyClosed(AddJellyfinScreen);
+      expectOnlyClosed(AddConnectionScreen);
+      expectOnlyClosed(AddLocalProfileScreen);
+    });
+
+    lateTest('the page of a profile that was deleted', (tester) async {
+      final other = Profile.local(id: 'local-other', displayName: 'Other', createdAt: DateTime(2026));
+      final w = await _World.pump(tester, profiles: [_owner, other], active: _owner.id);
+      await w.openManagement();
+      await choose(w, 'Other', t.profiles.manage);
+      final page = find.byType(ProfileDetailScreen);
+      final delete = find.descendant(of: page, matching: find.text(t.profiles.deleteProfileButton));
+      await tester.scrollUntilVisible(
+        delete,
+        200,
+        scrollable: find.descendant(of: page, matching: find.byType(Scrollable)).first,
+      );
+      await tester.tap(delete);
+      await w.settle();
+      await tester.tap(find.text(t.common.delete).last);
+      cover(w);
+      await w.settle();
+      expect(await w.profileIds(), isNot(contains(other.id)));
+      expectOnlyClosed(ProfileDetailScreen);
+    });
+
+    test('none of them closes whatever is on top', () {
+      final others = [
+        for (final dir in ['lib/screens/settings', 'lib/screens/profile'])
+          for (final file in Directory(dir).listSync().whereType<File>())
+            if (file.readAsStringSync().contains(
+              RegExp(r'Navigator\.of\(context\)\.pop\(true\)|navigator\.pop\(true\)'),
+            ))
+              file.path,
+      ];
+      expect(others, ['lib/screens/profile/profile_switch_screen.dart'], reason: 'which looks at the top itself');
     });
   });
 
@@ -1281,6 +1648,7 @@ class _World {
             Provider<ActiveProfileBinder>.value(value: w.binder),
             ChangeNotifierProvider<MultiServerProvider>.value(value: multiServer),
             ChangeNotifierProvider<DownloadProvider>.value(value: downloads),
+            ChangeNotifierProvider<LibrariesProvider>(create: (_) => LibrariesProvider()),
           ],
           child: MaterialApp(
             navigatorKey: w.navigatorKey,
@@ -1361,13 +1729,13 @@ class _World {
   }
 }
 
-PlexAccountConnection _withServer(String id) => PlexAccountConnection(
-  id: _plexAccount.id,
+PlexAccountConnection _withServer(String server, {String? id}) => PlexAccountConnection(
+  id: id ?? _plexAccount.id,
   accountToken: _plexAccount.accountToken,
   clientIdentifier: _plexAccount.clientIdentifier,
   accountLabel: _plexAccount.accountLabel,
   servers: [
-    PlexServer(name: 'Plex', clientIdentifier: id, accessToken: 't', connections: [_address], owned: true),
+    PlexServer(name: 'Plex', clientIdentifier: server, accessToken: 't', connections: [_address], owned: true),
   ],
   createdAt: _plexAccount.createdAt,
 );
@@ -1401,3 +1769,16 @@ final _jellyfin = JellyfinConnection(
   createdAt: DateTime(2026),
   lastAuthenticatedAt: DateTime(2026),
 );
+
+class _Picker extends FilePickerPlatform {
+  _Picker(this.path);
+
+  final String path;
+
+  @override
+  Future<String?> getDirectoryPath({
+    String? dialogTitle,
+    bool lockParentWindow = false,
+    String? initialDirectory,
+  }) async => path;
+}

@@ -9,6 +9,7 @@ import '../../connection/connection.dart';
 import '../../connection/connection_registry.dart';
 import '../../focus/focusable_button.dart';
 import '../../i18n/strings.g.dart';
+import '../../navigation/close_own_page.dart';
 import '../../profiles/active_profile_binder.dart';
 import '../../profiles/active_profile_provider.dart';
 import '../../profiles/plex_home_service.dart';
@@ -32,7 +33,6 @@ import '../../widgets/settings/settings_studio_theme.dart';
 /// Whether [profile] already reaches the account behind [connectionId]:
 /// as a Plex Home profile of that account, or through one of its stored
 /// profile connections in [pcs].
-@visibleForTesting
 bool profileAlreadyUsesConnection(Profile profile, String connectionId, Iterable<ProfileConnection> pcs) =>
     profile.parentConnectionId == connectionId ||
     pcs.any((pc) => pc.profileId == profile.id && pc.connectionId == connectionId);
@@ -112,7 +112,7 @@ class _AddPlexAccountScreenState extends State<AddPlexAccountScreen> with AsyncF
           // Behind a chooser nobody has been let in yet, so nothing is bound.
           if (!ProfileSwitchScreen.gateOpen.value) await _rebindActiveIfUses(renewed.id);
           if (!mounted) return false;
-          Navigator.of(context).pop(true);
+          closeOwnPage(context, true);
           return true;
         } finally {
           auth.dispose();
@@ -127,7 +127,7 @@ class _AddPlexAccountScreenState extends State<AddPlexAccountScreen> with AsyncF
     if (completed != true && errorText == null) setErrorText(t.addServer.failedToRegisterAccount);
   }
 
-  /// Signs the sign-in of another account out again, unless this device
+  /// Signs a sign-in that is not going to be used out again, unless this device
   /// already uses that account.
   Future<void> _dropToken(
     PlexAuthService auth,
@@ -145,11 +145,14 @@ class _AddPlexAccountScreenState extends State<AddPlexAccountScreen> with AsyncF
       );
       if (!held) await auth.signOut(token);
     } catch (e) {
-      appLogger.w('Plex sign-out of a refused account failed (${e.runtimeType})');
+      appLogger.w('Plex sign-out of an unused sign-in failed (${e.runtimeType})');
     }
   }
 
   Future<void> _onNewAccount(String token) async {
+    final connections = context.read<ConnectionRegistry>();
+    final plexHome = context.read<PlexHomeService>();
+    var givenUp = false;
     final completed = await runAsync<bool>(
       () async {
         // Pull the account label first so the row is human-readable. Falls
@@ -189,7 +192,11 @@ class _AddPlexAccountScreenState extends State<AddPlexAccountScreen> with AsyncF
 
           final target = widget.targetProfile;
           final changes = target ?? context.read<ActiveProfileProvider>().active;
-          if (!await mayStillManageProfile(context, changes) || !mounted) return false;
+          if (!await mayStillManageProfile(context, changes) || !mounted) {
+            givenUp = true;
+            await _dropToken(auth, connections, plexHome, token, accountUuid);
+            return false;
+          }
           // Persist the registry row. Binding is deliberately left to
           // ActiveProfileBinder below (global reauth) or the borrow flow
           // (profile-scoped add) so we never put the raw account token into
@@ -230,14 +237,14 @@ class _AddPlexAccountScreenState extends State<AddPlexAccountScreen> with AsyncF
             );
             if (!mounted) return borrowed == true;
             if (borrowed == true) {
-              Navigator.of(context).pop(true);
+              closeOwnPage(context, true);
               return true;
             }
             throw StateError(t.addServer.failedToRegisterAccount);
           }
           await _rebindActiveIfUses(connection.id);
           if (!mounted) return false;
-          Navigator.of(context).pop(true);
+          closeOwnPage(context, true);
           return true;
         } finally {
           auth.dispose();
@@ -248,7 +255,7 @@ class _AddPlexAccountScreenState extends State<AddPlexAccountScreen> with AsyncF
         return t.addServer.failedToRegisterAccount;
       },
     );
-    if (mounted && completed != true) {
+    if (mounted && completed != true && !givenUp) {
       throw StateError(errorText ?? t.addServer.failedToRegisterAccount);
     }
   }

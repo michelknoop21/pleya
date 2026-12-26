@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../focus/focusable_text_field.dart';
 import '../../focus/focusable_wrapper.dart';
 import '../../i18n/strings.g.dart';
+import '../../navigation/close_own_page.dart';
 import '../../services/saf_storage_service.dart';
 import '../../services/secure_folder_service.dart';
 import '../../widgets/focused_scroll_scaffold.dart';
@@ -231,7 +232,7 @@ class _AddLocalFolderScreenState extends State<AddLocalFolderScreen> {
         visibleServerId: connection.id,
       );
 
-      if (added && mounted) Navigator.of(context).pop(true);
+      if (added && mounted) closeOwnPage(context, true);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.addLocalFolder.saveError)));
