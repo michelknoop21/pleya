@@ -1,8 +1,9 @@
 # Bundel 3: snellere meldingen van Pleya Server
 
 **Voorwaarde: pas gebruiken als bundel 2 op je echte server staat.** De sessie controleert dat zelf
-(je echte server staat op schema 42) en stopt anders. Stand op 24 december 2026: #796 en #797 staan op
-`main` en zijn nergens uitgerold; je echte server staat nog op de versie van bundel 1.
+(je echte server staat op schema 42) en stopt anders. Stand op 26 december 2026: deze prompt
+is gebruikt. Bundel 3 staat op de testserver en op je echte server
+([verslag](../../../qa/2026-12-26-bundel-3.md)); opnieuw plakken is niet nodig.
 
 Wat erin zit: de server ziet een nieuw videobestand zelf en scant die bibliotheek ongeveer een halve
 minuut nadat het kopiëren klaar is (#797), en Apple levert de melding direct af en bewaart haar een
