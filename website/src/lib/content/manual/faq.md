@@ -5,7 +5,7 @@ order: 19
 group: Reference
 icon: help
 summary: Short answers to the questions that come up most.
-updated: 2026-08-18
+updated: 2026-12-26
 ---
 
 # FAQ
@@ -58,12 +58,12 @@ marked as an intro tends to be part of the picture. Otherwise a button appears.
 
 ## How do I change the language?
 
-**Settings**, then **Appearance**, then **Language**. Pleya ships in English plus fourteen
+**Settings**, then **Appearance**, then **Language**. Pleya ships in English plus fifteen
 translations.
 
 ## Subtitles do not line up with the picture.
 
-Open the player settings, then **Subtitle sync**, and shift until they match.
+Open the player settings, then **Subtitle Delay**, and shift until they match.
 
 ## Can I see what is new on the server?
 

@@ -4,6 +4,20 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-26] Handleiding en site kloppen weer met de uitgeleverde app
+
+Roadmap E-04, nagelopen tegen build 472 en 473.
+
+- **Navigatie:** Apple TV heeft een balk bovenaan, geen zijbalk; de computer heeft een zijbalk; telefoon en tablet hebben
+  elk hun eigen onderbalk. Dat stond in zeven hoofdstukken en op de homepage verkeerd.
+- **Opnames:** een beheerdersaccount is niet nodig; de Plex-server bepaalt wie mag opnemen.
+- **Speler en instellingen:** de vertraging van geluid en ondertitels blijft staan tot je hem terugzet, Pleya vraagt
+  standaard niet om een profiel bij het openen, OLED is het standaardthema en paden en namen volgen de app.
+- **Weggehaald:** Trakt, MyAnimeList en Simkl als aanmelding, en de updatecontrole: die staan niet aan in deze builds.
+- Alleen teksten, niets uitgerold. Wat pas in de volgende build zit, staat er niet in. E-04 blijft open: de beelden
+  ontbreken nog.
+- Unified impact: geen; documentatie en site.
+
 ## [2026-12-26] Pleya Server toevoegen: de knoppen werken ook met een vinger of muis
 
 Roadmap A-09.

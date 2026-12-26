@@ -5,13 +5,13 @@ order: 17
 group: Devices and settings
 icon: settings
 summary: Every settings group, what each option changes, and which ones matter most.
-updated: 2026-08-23
+updated: 2026-12-26
 ---
 
 # Settings reference
 
 Settings sit in the navigation on desktop and Apple TV, and inside
-[My Pleya](/docs/watchlist-and-my-pleya) on a phone.
+[My Pleya](/docs/watchlist-and-my-pleya) on a phone or tablet.
 
 ![The settings overview](/docs-media/settings-overview.png)
 
@@ -19,10 +19,10 @@ Settings sit in the navigation on desktop and Apple TV, and inside
 
 | Setting | What it changes |
 |---|---|
-| **Theme** | System, Light, Dark or **OLED**, which is pure black and saves power on OLED panels. Dark is the default. |
+| **Theme** | System, Light, Dark or **OLED**, which is pure black and saves power on OLED panels. OLED is the default. |
 | **Language** | The language of the interface |
 | **Show hero section** | The large billboard at the top of Home |
-| **Expand cards on hover** | The hover preview on a computer |
+| **Hover-expand cards** | The hover preview on a computer |
 | **Library density** / **View mode** | A tighter or roomier grid; grid or list |
 | **Episode poster style** | Thumbnail, show poster or season poster in episode lists |
 | **Hide spoilers for unwatched episodes** | Blurs image and text for episodes you have not seen |
@@ -32,7 +32,6 @@ Settings sit in the navigation on desktop and Apple TV, and inside
 
 | Setting | What it changes |
 |---|---|
-| **Player backend** | mpv |
 | **Default quality** | The ceiling on stream quality; lower uses less bandwidth |
 | **Maximum Resolution** | Caps what the app asks a server for, even when the file is larger: Auto, 1080p or 4K |
 | **Hardware decoding** | Smoother playback; leave it on unless you are debugging |
@@ -45,6 +44,9 @@ Settings sit in the navigation on desktop and Apple TV, and inside
 | **Subtitle styling** | Size, colour, outline and background |
 | **Remember track selections** | Keeps the audio and subtitle language you picked, per title, and syncs it to your other Apple devices |
 | **Also save the language to Plex** | Writes that language onto the show in Plex, so the official Plex apps follow it too. It overwrites what you set there by hand |
+| **mpv configuration** | For people who know what they want from mpv |
+| **Companion Remote Server** | Lets a phone drive this device, on a computer or Apple TV |
+| **Discord Rich Presence** | Shows what you are watching, on desktop |
 
 ![Playback settings on iPhone](/docs-media/settings-playback.png)
 
@@ -52,16 +54,18 @@ Settings sit in the navigation on desktop and Apple TV, and inside
 
 | Setting | What it changes |
 |---|---|
-| **Ask for profile on app open** | The "Who's watching?" screen at every launch |
+| **Ask for profile on app open** | The "Who's watching?" screen at every launch. Off by default |
 | **Startup section** | Which tab Pleya opens on |
 | **Continue watching action** / **Episode action** | Whether a tap plays or opens details |
-| **Force TV mode** | Uses the television layout, after a restart |
+| **Force TV mode** | Uses the television layout, after a restart. Android only |
 | **Personalized recommendations** | The on-device taste rows on Home |
 
-## Connections
+## Servers and sources
 
-Add and remove servers, add a Plex account, add a local folder, and set which libraries are
-visible. This is also where a server that is no longer reachable gets removed.
+Add and remove servers, add a Plex account, add a local folder, or share one with
+[Pleya Share](/docs/pleya-share). This is also where a server that is no longer reachable gets
+removed. On Apple TV this sits under **Integrations**. Which libraries are visible is set under
+**Library & Home**.
 
 A Pleya Server sits in its own block here rather than among the sources on this device, since it
 is an account on a server elsewhere. Its row shows who you are signed in as, and **Disconnect**
@@ -69,11 +73,8 @@ removes it from this device even while the server is offline or its sign-in has 
 
 ## Integrations
 
-- **Trakt, MyAnimeList, AniList and Simkl** keep your watch history on those services
-- **Discord Rich Presence** shows what you are watching, on desktop
-- **Companion Remote** lets a phone drive this device
+- **Trackers** keeps your watch history on AniList
 - **Requests** connects Seerr, Jellyseerr or Overseerr, see [Requests](/docs/requests)
-- **Pleya Share** hosts or joins a device share, see [Pleya Share](/docs/pleya-share)
 - **Tautulli** adds viewers, watch statistics and live activity to Pleya, see
   [Tautulli](/docs/tautulli). Its own screen carries **Use history
   for recommendations**, which lets the taste rows on Home learn from what that server recorded
@@ -82,14 +83,13 @@ removes it from this device even while the server is offline or its sign-in has 
 
 ## Advanced
 
-- **Export settings** and **Import settings** move your configuration to another device
-- **Check for updates**, **Clear cache**, **Reset settings**
+- **Export settings** and **Import settings**, under **Backup**, move your configuration to another device
+- **Clear cache** and **Reset settings**
 - **Keyboard shortcuts**, on desktop, all of them rebindable
-- **mpv configuration**, for people who know what they want from mpv
-- **Logs**, and the button that uploads one when you are reporting a problem
-- **Show discussions from Trakt**, on TV, under Privacy: public reactions on a title's page, on by default
+- **View Logs**, and the button that uploads one when you are reporting a problem
 - **Share my activity**, under Privacy, on a Pleya Server: whether others in the household see what you watched. On by default, off for a restricted user until they turn it on. Your own line stays either way
-- **About**, with version information and licences
+
+**About** is its own page, with version information and licences.
 
 Settings also sync through iCloud on Apple devices, so a new device starts configured. A
 change made on your Mac reaches the Apple TV while both are open, and a device that was

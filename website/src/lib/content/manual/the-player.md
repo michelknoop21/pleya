@@ -5,7 +5,7 @@ order: 7
 group: Watching
 icon: play_circle
 summary: Controls, chapters, gestures, skipping, and what to change when playback struggles.
-updated: 2026-08-18
+updated: 2026-12-26
 ---
 
 # The player
@@ -22,7 +22,7 @@ their own.
 - A timeline with chapter markers. Drag it to seek, with preview thumbnails when your
   server provides them.
 - Next and previous episode, and a chapter list.
-- **Queue**, which shows and reorders what comes after this.
+- **Queue**, which shows what comes after this.
 
 ## Seeking with a remote
 
@@ -42,7 +42,7 @@ The gear icon inside the player:
 |---|---|
 | **Playback speed** | Faster or slower |
 | **Sleep timer** | Stops after a set time, or at the end of the video |
-| **Audio sync** / **Subtitle sync** | Shifts sound or subtitles when they drift |
+| **Audio Delay** / **Subtitle Delay** | Shifts sound or subtitles when they drift |
 | **Version & quality** | Another file version, or a lower quality on a slow connection |
 | **Zoom** | Letterbox, fill the screen, or stretch |
 | **Auto-play next** | Start the next episode by itself |

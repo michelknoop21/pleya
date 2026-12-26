@@ -5,7 +5,7 @@ order: 20
 group: Reference
 icon: menu_book
 summary: The words this manual uses, and what they mean here.
-updated: 2026-08-17
+updated: 2026-12-26
 ---
 
 # Glossary
@@ -36,7 +36,7 @@ updated: 2026-08-17
 | **Companion Remote** | Your phone driving the app on a TV or computer |
 | **Requests** | Asking for a title through Seerr, Jellyseerr or Overseerr |
 | **Watchlist** | One list built from your Plex watchlist and your Jellyfin favourites |
-| **My Pleya** | The personal tab on a phone that holds your watchlist, downloads, requests and settings |
+| **My Pleya** | The personal page on a phone, tablet and Apple TV that holds your watchlist, downloads, requests and settings |
 | **Trakt / MAL / AniList / Simkl** | External services that track what you watched |
 | **Passthrough** | Sending compressed audio to a receiver instead of decoding it on the device |
 | **Wi-Fi Aware** | A direct device-to-device link with no router or hotspot involved |
