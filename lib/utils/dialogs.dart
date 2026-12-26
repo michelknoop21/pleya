@@ -85,7 +85,7 @@ Route<bool> confirmDialogRoute(
   ),
 );
 
-class _ConfirmDialog extends StatelessWidget {
+class _ConfirmDialog extends StatefulWidget {
   const _ConfirmDialog({
     required this.title,
     required this.message,
@@ -105,36 +105,56 @@ class _ConfirmDialog extends StatelessWidget {
   final String? cancelAutomationId;
 
   @override
+  State<_ConfirmDialog> createState() => _ConfirmDialogState();
+}
+
+class _ConfirmDialogState extends State<_ConfirmDialog> {
+  // Shared with the automation ids, which otherwise never read as focused.
+  final _cancelFocus = FocusNode(debugLabel: 'ConfirmDialogCancel');
+  final _confirmFocus = FocusNode(debugLabel: 'ConfirmDialogConfirm');
+
+  @override
+  void dispose() {
+    _cancelFocus.dispose();
+    _confirmFocus.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return AlertDialog(
-      title: Text(title),
-      content: Text(message),
+      title: Text(widget.title),
+      content: Text(widget.message),
       actions: [
         FocusableButton(
           autofocus: true,
+          focusNode: _cancelFocus,
           onPressed: () => Navigator.pop(context, false),
           child: AutomationNode(
-            id: cancelAutomationId,
+            id: widget.cancelAutomationId,
             role: 'button',
+            focusNode: _cancelFocus,
             child: TextButton(
               onPressed: () => Navigator.pop(context, false),
               style: TextButton.styleFrom(padding: _buttonPadding),
-              child: Text(cancelText ?? t.common.cancel),
+              child: Text(widget.cancelText ?? t.common.cancel),
             ),
           ),
         ),
         FocusableButton(
+          focusNode: _confirmFocus,
           onPressed: () => Navigator.pop(context, true),
           child: AutomationNode(
-            id: confirmAutomationId,
+            id: widget.confirmAutomationId,
             role: 'button',
+            focusNode: _confirmFocus,
             child: FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              style: isDestructive
+              style: widget.isDestructive
                   ? FilledButton.styleFrom(backgroundColor: colorScheme.error, foregroundColor: colorScheme.onError)
                   : null,
-              child: Text(confirmText),
+              child: Text(widget.confirmText),
             ),
           ),
         ),
