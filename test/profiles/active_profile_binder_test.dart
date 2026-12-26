@@ -19,6 +19,7 @@ import 'package:pleya/profiles/profile_connection_registry.dart';
 import 'package:pleya/profiles/profile_registry.dart';
 import 'package:pleya/providers/multi_server_provider.dart';
 import 'package:pleya/services/data_aggregation_service.dart';
+import 'package:pleya/services/jellyfin_client.dart';
 import 'package:pleya/services/multi_server_manager.dart';
 import 'package:pleya/services/plex_auth_service.dart';
 import 'package:pleya/services/storage_service.dart';
@@ -338,6 +339,108 @@ void main() {
     expect(activeProfile.lastBindingSucceeded, isTrue);
     expect(multiServerProvider.onlineServerIds, ['jf-machine']);
     expect(multiServerProvider.expectedServerIds.toSet(), {'srv-1', 'jf-machine'});
+  });
+
+  group('a switch that does not bind', () {
+    late _RegisteringJellyfinManager recording;
+    late Profile first;
+    late Profile second;
+
+    Future<Profile> profileWith(String id, String machine) async {
+      final profile = Profile.local(id: id, displayName: id, createdAt: DateTime(2026, 1, 1));
+      await profiles.upsert(profile);
+      final connection = JellyfinConnection(
+        id: '$machine/user',
+        baseUrl: 'https://$machine.example',
+        serverName: machine,
+        serverMachineId: machine,
+        userId: 'user',
+        userName: 'User',
+        accessToken: 'token',
+        deviceId: 'device',
+        createdAt: DateTime(2026, 1, 1),
+      );
+      await connections.upsert(connection);
+      await profileConnections.upsert(
+        ProfileConnection(
+          profileId: id,
+          connectionId: connection.id,
+          userToken: connection.accessToken,
+          userIdentifier: connection.userId,
+        ),
+      );
+      return profile;
+    }
+
+    bool shows(String machine) => manager.serverIds.contains(machine) && manager.isServerVisible(ServerId(machine));
+
+    setUp(() async {
+      binder.dispose();
+      multiServerProvider.dispose();
+      recording = _RegisteringJellyfinManager();
+      manager = recording;
+      multiServerProvider = MultiServerProvider(manager, DataAggregationService(manager));
+      binder = ActiveProfileBinder(
+        activeProfile: activeProfile,
+        connections: connections,
+        profileConnections: profileConnections,
+        serverManager: manager,
+        multiServerProvider: multiServerProvider,
+        pinPrompt: (_, {String? errorMessage}) async => null,
+        shouldDeferInitialBind: (_) async => false,
+      );
+      first = await profileWith('first', 'jf-first');
+      second = await profileWith('second', 'jf-second');
+      await storage.setActiveProfileId(first.id);
+      await activeProfile.initialize();
+      binder.start();
+      await activeProfile.awaitBindingSettle();
+      expect(shows('jf-first'), isTrue, reason: 'the first profile sees its server');
+    });
+
+    test('an error while binding leaves nothing of the previous profile', () async {
+      connections.failNextList = true;
+      expect(await activeProfile.activate(second), isTrue);
+      await activeProfile.awaitBindingSettle();
+
+      expect(activeProfile.activeId, second.id);
+      expect(activeProfile.lastBindingSucceeded, isFalse);
+      expect(shows('jf-first'), isFalse);
+      expect(manager.serverIds, isEmpty);
+    });
+
+    test('an error while binding the same profile again keeps its servers', () async {
+      for (var i = 0; i < 2; i++) {
+        connections.failNextList = true;
+        await binder.rebindActive();
+
+        expect(activeProfile.lastBindingSucceeded, isFalse);
+        expect(shows('jf-first'), isTrue, reason: 'attempt $i');
+      }
+    });
+
+    test('nobody active after a failed bind leaves no servers', () async {
+      connections.failNextList = true;
+      await binder.rebindActive();
+      expect(shows('jf-first'), isTrue);
+
+      await activeProfile.clearActiveProfile();
+      await activeProfile.awaitBindingSettle();
+      expect(manager.serverIds, isEmpty);
+    });
+
+    test('going back to the previous profile binds it again', () async {
+      recording.refused.add('jf-second');
+      expect(await activeProfile.activate(second), isTrue);
+      await activeProfile.awaitBindingSettle();
+      expect(activeProfile.lastBindingSucceeded, isFalse);
+      expect(shows('jf-first'), isFalse);
+
+      expect(await activeProfile.activate(first), isTrue);
+      await activeProfile.awaitBindingSettle();
+      expect(activeProfile.lastBindingSucceeded, isTrue);
+      expect(shows('jf-first'), isTrue);
+    });
   });
 
   group('server authority of join rows', () {
@@ -1132,7 +1235,6 @@ class _RecoversDuringBindManager extends MultiServerManager {
 class _RecordingJellyfinManager extends MultiServerManager with _RecordsRestrictions {
   final connected = <JellyfinConnection>[];
   Set<String>? restrictedServerIdsAtConnect;
-
   @override
   Future<bool> addPleyaServerConnection(PleyaServerConnection connection) async {
     restrictedServerIdsAtConnect ??= restrictedServerIds;
@@ -1149,6 +1251,21 @@ class _RecordingJellyfinManager extends MultiServerManager with _RecordsRestrict
   }
 }
 
+/// Keeps a client per machine, so a removal shows.
+class _RegisteringJellyfinManager extends MultiServerManager {
+  /// Machines that do not answer.
+  final refused = <String>{};
+
+  @override
+  Future<bool> addJellyfinConnection(JellyfinConnection connection) async {
+    if (refused.contains(connection.serverMachineId)) return false;
+    debugRegisterJellyfinClientForTesting(
+      JellyfinClient.forTesting(connection: connection, httpClient: MockClient((_) async => http.Response('', 404))),
+    );
+    return true;
+  }
+}
+
 /// Can hold the next [getPlexAccount] call until the test releases it, to
 /// order a role refresh against a later refresh or rebind.
 class _GatedConnectionRegistry extends ConnectionRegistry {
@@ -1156,6 +1273,18 @@ class _GatedConnectionRegistry extends ConnectionRegistry {
 
   Completer<void>? _gate;
   bool held = false;
+
+  /// Makes the next [list] fail, like a read that goes wrong during a bind.
+  bool failNextList = false;
+
+  @override
+  Future<List<Connection>> list() async {
+    if (failNextList) {
+      failNextList = false;
+      throw StateError('connections unavailable');
+    }
+    return super.list();
+  }
 
   Completer<void> holdNextGetPlexAccount() => _gate = Completer<void>();
 

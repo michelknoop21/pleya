@@ -93,6 +93,10 @@ class ActiveProfileBinder {
   bool _isSwitching = false;
   String? _lastBoundProfileId;
   String? _bindingProfileId;
+
+  /// Whose servers are registered, also after a bind of that profile failed.
+  /// Null when none are.
+  String? _serversOfProfileId;
   bool _pendingRebind = false;
   // Set when something asks for a rebind of the *currently-active* profile
   // while a rebind is already in flight. The normal `_pendingRebind` path
@@ -180,13 +184,21 @@ class ActiveProfileBinder {
       _pendingRebind = true;
       return;
     }
-    if (id == _lastBoundProfileId) {
+    if (_isSettled) {
       // Same profile, new snapshot: a Plex Home refresh can promote or demote
       // the member without a rebind. Owner rights follow the role now.
       unawaited(_refreshServerAuthority());
       return;
     }
     unawaited(_rebind());
+  }
+
+  /// Whether the servers are already those of whoever is active. A failed bind
+  /// and nobody active look the same in [_lastBoundProfileId], so with nobody
+  /// active it also takes that no server is left.
+  bool get _isSettled {
+    final id = activeProfile.activeId;
+    return id == _lastBoundProfileId && (id != null || serverManager.serverIds.isEmpty);
   }
 
   /// Bumped by every rebind pass and every role refresh, so a role refresh
@@ -246,7 +258,7 @@ class ActiveProfileBinder {
         // `_pendingRebind` would spin forever if the user taps the active
         // profile while we're binding (id matches, no work to do, flag
         // re-asserts).
-      } while (_pendingSameIdRebind || (_pendingRebind && activeProfile.activeId != _lastBoundProfileId));
+      } while (_pendingSameIdRebind || (_pendingRebind && !_isSettled));
     } finally {
       _isSwitching = false;
     }
@@ -326,6 +338,7 @@ class ActiveProfileBinder {
           serverManager.removeServer(ServerId(serverId));
         }
       }
+      _serversOfProfileId = profile.id;
       serverManager.setServerAuthorityRestrictions(
         plexAccountClientIds: restrictions.plexAccounts,
         serverIds: restrictions.serverIds,
@@ -347,13 +360,18 @@ class ActiveProfileBinder {
       if (success) _hasBoundOnce = true;
     } catch (e, st) {
       appLogger.e('ActiveProfileBinder: rebind failed', error: e, stackTrace: st);
+      // The removal pass above did not run, so what is registered can still be
+      // the previous profile's. A rebind of the same profile keeps its own.
+      if (_serversOfProfileId != null && _serversOfProfileId != attemptedProfileId) {
+        _clearBoundServers();
+      } else {
+        _serversOfProfileId = attemptedProfileId;
+      }
       success = false;
     } finally {
-      if (success) {
-        _lastBoundProfileId = attemptedProfileId;
-      } else if (_lastBoundProfileId == attemptedProfileId) {
-        _lastBoundProfileId = null;
-      }
+      // A failed bind leaves nobody bound: the previous profile's servers are
+      // gone too, so going back to it has to bind it again.
+      _lastBoundProfileId = success ? attemptedProfileId : null;
       appLogger.i(
         'ActiveProfileBinder: rebind settled',
         error: {'profileId': attemptedProfileId, 'success': success, 'elapsedMs': stopwatch.elapsedMilliseconds},
@@ -1087,6 +1105,7 @@ class ActiveProfileBinder {
   }
 
   void _clearBoundServers() {
+    _serversOfProfileId = null;
     for (final serverId in serverManager.serverIds.toList()) {
       serverManager.removeServer(ServerId(serverId));
     }
