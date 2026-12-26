@@ -31,10 +31,11 @@ bool isLibraryVisibleOn(String serverId, MediaLibrary library, Set<String> hidde
 
 /// What the servers said of hidden libraries their lists do not name.
 ///
-/// Remembered per client for a while, like the places of titles. No answer is
-/// not, and then the library counts as being there.
+/// Remembered per client for a while, like the places of titles. Without an
+/// answer a library counts as being there, and is soon asked about again.
 class MissingLibraries {
   static const Duration _fresh = Duration(minutes: 15);
+  static const Duration _retry = Duration(minutes: 1);
   static const Duration _patience = Duration(seconds: 3);
   static final Expando<Map<String, ({Future<bool> missing, DateTime at})>> _said = Expando();
 
@@ -64,7 +65,9 @@ class MissingLibraries {
                   if (gone) missing.add(id);
                 },
                 onError: (Object e) {
-                  if (identical(said[id]?.missing, answer)) said.remove(id);
+                  if (identical(said[id]?.missing, answer)) {
+                    said[id] = (missing: Future.value(false), at: now().subtract(_fresh - _retry));
+                  }
                   appLogger.d('Not known whether a hidden library is still on ${client.serverId}', error: e);
                 },
               ),
@@ -138,7 +141,18 @@ class ProfileLibraryListings {
     return current(await hiddenKeys());
   }
 
-  /// The filter over the lists at hand, without fetching any.
+  /// The filter over the lists at hand, without fetching any. Only what is
+  /// known of the libraries they do not name is brought up to date first.
+  Future<ProfileLibraryFilter> recheck(
+    Iterable<MediaServerClient> clients,
+    Future<Set<String>> Function() hiddenKeys,
+  ) async {
+    final hidden = await hiddenKeys();
+    await Future.wait([for (final client in clients) _lookForUnnamed(client, hidden)]);
+    return current(await hiddenKeys());
+  }
+
+  /// The filter over what is at hand, without asking anything.
   ProfileLibraryFilter current(Set<String> hiddenKeys) => ProfileLibraryFilter(
     hiddenKeys: hiddenKeys,
     listings: _byServer,

@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:pleya/connection/connection.dart';
 import 'package:pleya/media/ids.dart';
+import 'package:pleya/media/library_query.dart';
 import 'package:pleya/media/media_backend.dart';
 import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
@@ -14,7 +15,9 @@ import 'package:pleya/media/media_library.dart';
 import 'package:pleya/media/media_server_client.dart';
 import 'package:pleya/services/jellyfin_client.dart';
 import 'package:pleya/services/pleya_server_client.dart';
+import 'package:pleya/services/recommendations/candidate_pool.dart';
 import 'package:pleya/services/recommendations/library_visibility.dart';
+import 'package:pleya/utils/media_server_http_client.dart';
 
 import '../pleya_server/pleya_fake_server.dart';
 
@@ -25,12 +28,24 @@ class _Client implements LibraryScopedClient {
   List<MediaLibrary> libraries = [_library('main')];
   FutureOr<Set<String>> Function(Set<String> ids) says = (ids) => ids;
   final asked = <Set<String>>[];
+  List<MediaItem> recent = const [];
 
   @override
   ServerId get serverId => ServerId('srv');
 
   @override
   Future<List<MediaLibrary>> fetchLibraries() async => libraries;
+
+  @override
+  Future<List<MediaItem>> fetchRecentlyAdded({int limit = 20}) async => recent;
+
+  @override
+  Future<LibraryPage<MediaItem>> fetchLibraryPagedContent(
+    String libraryId, {
+    required LibraryQuery query,
+    MediaKind? libraryKind,
+    AbortController? abort,
+  }) async => LibraryPage(items: const [], totalCount: 0, offset: query.offset);
 
   @override
   Future<Set<String>> missingLibraries(Set<String> libraryIds) async {
@@ -120,21 +135,44 @@ void main() {
       final fake = PleyaFakeServer()
         ..addLibrary(id: 'main', title: 'main', kind: 'movies')
         ..addLibrary(id: 'kids', title: 'kids', kind: 'something-new');
-      final client = PleyaServerClient.create(
-        PleyaServerConnection(
-          id: 'pleyaServer.ps',
-          baseUrl: 'http://ps.lan:8832',
-          serverId: 'ps',
-          serverName: 'ps',
-          userName: 'user',
-          refreshToken: 'rt-1',
-          createdAt: DateTime.utc(2026),
-        ),
-        httpClientFactory: fake.asHttpClient,
-      );
+      final client = PleyaServerClient.create(fake.connection(), httpClientFactory: fake.asHttpClient);
       addTearDown(client.close);
       expect([for (final l in await client.fetchLibraries()) l.id], ['main']);
       expect(await client.missingLibraries({'kids', 'old'}), {'old'});
+    });
+
+    test('Pleya Server: an error or an answer without its list is no proof', () async {
+      final answers = {
+        'an error with an empty list': json({'items': <Object>[]}, 500),
+        'not found': json({'items': <Object>[]}, 404),
+        'no list': json(<String, Object>{}),
+        'a page of something else': http.Response('<html></html>', 200, headers: {'content-type': 'text/html'}),
+        'a library it cannot read': json({
+          'items': [
+            {'title': 'kids'},
+          ],
+        }),
+      };
+      for (final MapEntry(key: what, value: answer) in answers.entries) {
+        final fake = PleyaFakeServer();
+        final inner = fake.asHttpClient();
+        final client = PleyaServerClient.create(
+          fake.connection(),
+          httpClientFactory: () => MockClient(
+            (request) async => request.url.path.endsWith('/libraries')
+                ? answer
+                : http.Response.fromStream(
+                    await inner.send(
+                      http.Request(request.method, request.url)
+                        ..headers.addAll(request.headers)
+                        ..bodyBytes = request.bodyBytes,
+                    ),
+                  ),
+          ),
+        );
+        await expectLater(client.missingLibraries({'kids'}), throwsA(anything), reason: what);
+        client.close();
+      }
     });
   });
 
@@ -169,8 +207,51 @@ void main() {
       client = _Client()..says = (_) => throw StateError('busy');
       listings = ProfileLibraryListings();
       expect((await filter()).admits(film('folder')), isFalse);
+    });
+
+    test('asks again a minute after there was no answer, and not before', () async {
+      var time = DateTime(2026);
+      MissingLibraries.now = () => time;
+      client.says = (_) => throw StateError('busy');
+      await filter();
       client.says = (ids) => ids;
-      expect((await filter()).admits(film('folder')), isTrue, reason: 'no answer is not remembered');
+      time = time.add(const Duration(seconds: 50));
+      expect((await filter()).admits(film('folder')), isFalse);
+      expect(client.asked, hasLength(1));
+      time = time.add(const Duration(seconds: 20));
+      expect((await filter()).admits(film('folder')), isTrue);
+      expect(client.asked, hasLength(2));
+    });
+
+    test('the pool of the personal rows asks again too', () async {
+      var time = DateTime(2026);
+      MissingLibraries.now = () => time;
+      final pool = CandidatePool(clock: () => time.millisecondsSinceEpoch, hiddenLibraryKeys: () async => {'srv:kids'});
+      client.recent = [film(null)];
+      expect(
+        [
+          for (final i in await pool.candidates([client])) i.id,
+        ],
+        ['x'],
+      );
+      client.says = (_) => {};
+      time = time.add(const Duration(minutes: 16));
+      expect(await pool.candidates([client]), isEmpty);
+    });
+
+    test('the pool sees a choice made while it asks', () async {
+      var time = DateTime(2026);
+      MissingLibraries.now = () => time;
+      final hidden = {'srv:kids'};
+      final pool = CandidatePool(clock: () => time.millisecondsSinceEpoch, hiddenLibraryKeys: () async => {...hidden});
+      client.recent = [film('main')];
+      expect(await pool.candidates([client]), hasLength(1));
+      client.says = (ids) {
+        hidden.add('srv:main');
+        return ids;
+      };
+      time = time.add(const Duration(minutes: 16));
+      expect(await pool.candidates([client]), isEmpty);
     });
 
     test('counts every other choice next to one that is gone', () async {
@@ -230,6 +311,10 @@ void main() {
         unawaited(filter().then((f) => seen = f));
         async.elapse(const Duration(milliseconds: 3100));
         expect(seen!.admits(film('folder')), isFalse);
+        seen = null;
+        unawaited(filter().then((f) => seen = f));
+        async.flushMicrotasks();
+        expect(seen!.admits(film('folder')), isFalse, reason: 'and not again right after');
       });
     });
   });
