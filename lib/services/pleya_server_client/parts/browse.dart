@@ -611,10 +611,43 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
   Future<List<MediaItem>> fetchRecentlyAdded({int limit = 50}) async =>
       (await _hubPage(PleyaHubId.recentlyAdded, limit: limit)).items;
 
-  Future<List<MediaItem>> fetchRecentlyAddedShows({int limit = 50}) async {
-    final items = await fetchRecentlyAdded(limit: limit);
-    return items.where((item) => item.kind == MediaKind.show).toList();
+  /// Series ranked on their newest episode. The hub names no library, so with
+  /// hidden ones a caller asks [fetchNewestInLibrary] instead.
+  Future<List<MediaItem>> fetchRecentlyAddedShows({int limit = 50, Set<String>? hiddenLibraryKeys}) =>
+      _seriesByLatestEpisode(limit: limit);
+
+  /// The server's `recently_added` hub holds movies and episodes, never shows,
+  /// so the episodes are folded onto their series
+  /// (`media/recent_show_additions.dart`).
+  ///
+  /// Each series is then read through [fetchItem], one request per series:
+  /// the hub page only memoises the raw ancestors it needs for episode
+  /// titles, and [fetchItem] does not read from that memo. So this asks for
+  /// no more series than [limit], which the Home row keeps to what it shows.
+  ///
+  /// Throws when the hub did not arrive.
+  Future<List<MediaItem>> _seriesByLatestEpisode({required int limit, String? libraryId}) async {
+    final additions = await _hubPage(
+      PleyaHubId.recentlyAdded,
+      limit: _recentAdditionsWindow,
+      libraryId: libraryId,
+      strict: true,
+    );
+    return seriesByLatestAddition(
+      additions.items,
+      fetchSeries: (ids) => loadSeriesOneByOne(
+        ids,
+        fetchOne: (id) => fetchItem(id, orThrow: true),
+        serverLabel: 'Pleya Server $serverId',
+      ),
+      serverLabel: 'Pleya Server $serverId',
+      limit: limit,
+    );
   }
+
+  /// How many hub entries are folded onto their series: a season drop fills
+  /// the top of the hub with one show's episodes.
+  static const int _recentAdditionsWindow = 100;
 
   /// The contract names a title's library nowhere but in the list of that
   /// library, so that is asked, narrowed by what the titles say themselves.
@@ -774,6 +807,10 @@ mixin _PleyaServerBrowseMethods on _PleyaServerRequests {
   static bool _isKnownWireYear(int? year) => year != null && _isWireYear(year);
 
   Future<List<MediaItem>> fetchNewestInLibrary(String libraryId, {required MediaKind kind, required int limit}) async {
+    if (kind == MediaKind.show) {
+      final shows = await _seriesByLatestEpisode(limit: limit, libraryId: libraryId);
+      return [for (final show in shows) show.copyWith(libraryId: libraryId)];
+    }
     final page = await _hubPage(PleyaHubId.recentlyAdded, limit: limit, libraryId: libraryId, strict: true);
     return page.items.where((item) => item.kind == kind).toList();
   }

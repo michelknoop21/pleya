@@ -197,6 +197,9 @@ class JellyfinMappers {
       viewedLeafCount: _viewedLeafCount(item),
       childCount: item['ChildCount'] as int?,
       addedAt: jellyfinIsoToEpochSeconds(item['DateCreated'] as String?),
+      // Only present when asked for in `Fields`: when a series last got a new
+      // season or episode.
+      lastContentAddedAt: jellyfinIsoToEpochSeconds(item['DateLastMediaAdded'] as String?),
       updatedAt: jellyfinIsoToEpochSeconds(item['DateLastSaved'] as String? ?? item['DateModified'] as String?),
       rating: (item['CommunityRating'] as num?)?.toDouble(),
       externalRatings: _externalRatings(item),

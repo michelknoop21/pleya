@@ -475,7 +475,7 @@ Available to internal TestFlight testers on iPhone, iPad, Apple TV and Mac.
 ### Notes
 
 - The proposed new Apple TV player design is a separate draft, not a replacement player in
-  this build. Physical validation of the Fly card, the reported fully watched American Hostage
+  this build. Physical validation of the Fly card, the reported fully watched
   season and the two Brothers sources remains open.
 
 ## 2.8.1 · build 460 · 10 November 2026 · iPhone, iPad and Apple TV

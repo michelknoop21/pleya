@@ -15,6 +15,7 @@ import '../media/library_filter_result.dart';
 import '../media/library_first_character.dart';
 import '../media/library_query.dart';
 import '../media/title_letter_count_client.dart';
+import 'episode_date_scan.dart';
 import 'favorite_channels_repository.dart';
 import 'live_session_tracker.dart';
 import 'file_info_parser.dart';

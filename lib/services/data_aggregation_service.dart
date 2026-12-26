@@ -13,6 +13,7 @@ import '../services/unified_catalog/continue_watching_card_ids.dart';
 import '../services/unified_catalog/grouping_service.dart';
 import '../services/unified_catalog/identity_lookup_cache.dart';
 import '../services/unified_catalog/identity_resolver.dart';
+import '../services/unified_catalog/unified_catalog_query.dart' show lastContentMergeKey;
 import '../utils/stored_identity_trust.dart';
 import '../utils/app_logger.dart';
 import '../utils/continue_watching_order.dart';
@@ -345,8 +346,7 @@ class DataAggregationService {
     if (asked.isNotEmpty && answers.every((items) => items == null)) {
       throw StateError('No library of $serverId answered');
     }
-    final items = [for (final answer in answers) ...?answer]
-      ..sort((a, b) => (b.addedAt ?? 0).compareTo(a.addedAt ?? 0));
+    final items = [for (final answer in answers) ...?answer]..sort((a, b) => _lastAdded(b).compareTo(_lastAdded(a)));
     return (items: items.take(limit).toList(), complete: !answers.contains(null));
   }
 
@@ -433,11 +433,14 @@ class DataAggregationService {
     return (items: items, succeededServerIds: succeededServerIds);
   }
 
-  /// Newest *added* shows across all servers, one tile per series.
+  /// Series that most recently got new content (a new series, season or
+  /// episode) across all servers, one tile per series.
   ///
-  /// Mirrors [getLatestMoviesFromAllServers] except for the sort: for series
-  /// the release date is the show's first-aired year, which says nothing about
-  /// when it landed on the server, so `addedAt` is the primary key here.
+  /// Mirrors [getLatestMoviesFromAllServers] except for the sort. A series'
+  /// release date is its first-aired year and its own `addedAt` the day it
+  /// first arrived, so neither moves when a new season lands; the key is
+  /// `lastContentAddedAt`, falling back to `addedAt` for a backend that does
+  /// not report it.
   Future<OnDeckAggregationResult> getLatestShowsFromAllServers({
     int? limit,
     Set<String>? hiddenLibraryKeys,
@@ -449,17 +452,23 @@ class DataAggregationService {
       return (items: const <MediaItem>[], succeededServerIds: const <String>{});
     }
 
+    final cap = limit ?? 12;
     final visible = _visibleTitles(clients.values, hiddenLibraryKeys);
     final results = await Future.wait(
       clients.entries.map((entry) async {
         try {
+          // Plex and Pleya Server load each series the row shows, so ask for
+          // the row plus a margin for duplicates across servers, not fifty.
           final newest = await _newest(
             entry.value,
             kind: MediaKind.show,
-            limit: 50,
+            limit: cap + _latestShowsMargin,
             visible: visible,
             hiddenLibraryKeys: hiddenLibraryKeys,
-            whole: () => entry.value.fetchRecentlyAddedShows(limit: 50),
+            whole: () => entry.value.fetchRecentlyAddedShows(
+              limit: cap + _latestShowsMargin,
+              hiddenLibraryKeys: hiddenLibraryKeys,
+            ),
           );
           return (serverId: newest.complete ? entry.key : null, items: newest.items);
         } catch (e, st) {
@@ -481,7 +490,7 @@ class DataAggregationService {
     // episodes into a shows row.
     candidates = candidates.where((item) => item.kind == MediaKind.show).toList();
 
-    candidates.sort((a, b) => (b.addedAt ?? 0).compareTo(a.addedAt ?? 0));
+    candidates.sort((a, b) => _lastAdded(b).compareTo(_lastAdded(a)));
 
     final seen = <String>{};
     final deduped = <MediaItem>[];
@@ -490,12 +499,18 @@ class DataAggregationService {
       deduped.add(item);
     }
 
-    final cap = limit ?? 12;
     final items = cap < deduped.length ? deduped.sublist(0, cap) : deduped;
 
     appLogger.i('Fetched ${items.length} latest shows from all servers');
     return (items: items, succeededServerIds: succeededServerIds);
   }
+
+  /// When something last came in: for a series its newest season or episode.
+  static int _lastAdded(MediaItem item) => lastContentMergeKey(item) ?? 0;
+
+  /// Series each server resolves beyond the row's cap, for the cards that one
+  /// series on two servers merges into one.
+  static const int _latestShowsMargin = 4;
 
   /// Parsed release date, or null when the item has no usable
   /// `originallyAvailableAt` (those items are outside the release window).

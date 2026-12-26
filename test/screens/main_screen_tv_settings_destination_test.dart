@@ -10,11 +10,14 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pleya/automation/automation_registry.dart';
+import 'package:pleya/automation/pleya_verify.dart';
 import 'package:pleya/i18n/strings.g.dart';
 import 'package:pleya/navigation/tv/tv_destination.dart';
 import 'package:pleya/screens/profile/profile_switch_screen.dart';
 import 'package:pleya/navigation/tv/tv_navigation_coordinator.dart';
 import 'package:pleya/navigation/tv/tv_ring_settle.dart';
+import 'package:pleya/screens/settings/add_pleya_server_screen.dart';
 import 'package:pleya/screens/settings/settings_screen.dart';
 import 'package:pleya/screens/tv/sections/tv_servers_page.dart';
 import 'package:pleya/screens/tv/tv_offline_home_screen.dart';
@@ -299,6 +302,83 @@ void main() {
     expect(TvosSystemNavigationService.automationState()['enabled'], isTrue, reason: 'window closed on Home');
 
     await h.dispose(tester);
+  });
+
+  // The path of `tvos.settings.add-pleya-server` up to the form and back. The
+  // ids are only there with --dart-define=PLEYA_VERIFY=true; where the focus
+  // is, is checked in every run.
+  testWidgets('the remote opens Pleya Server toevoegen from Koppelingen, and closing it returns to that row', (
+    tester,
+  ) async {
+    // A debug hint about a row's ink that the walk past the categories sets off.
+    final onError = FlutterError.onError;
+    FlutterError.onError = (details) {
+      if (details.exceptionAsString().contains('ListTile background color')) return;
+      onError?.call(details);
+    };
+    addTearDown(() => FlutterError.onError = onError);
+    final h = await pumpTvMainScreen(tester);
+    Future<void> press(LogicalKeyboardKey key) async {
+      await tester.sendKeyEvent(key);
+      await h.settle();
+    }
+
+    final registry = AutomationRegistry.instance;
+    Map<String, Object?>? node(String id) =>
+        (registry.snapshot()['declared']! as List).cast<Map<String, Object?>>().where((n) => n['id'] == id).firstOrNull;
+    void focused(String id) {
+      if (kPleyaVerify) expect(node(id)?['focused'], isTrue, reason: id);
+    }
+
+    Future<void> walk(LogicalKeyboardKey key, int steps, bool Function() arrived) async {
+      for (var i = 0; i < steps && !arrived(); i++) {
+        await press(key);
+      }
+      expect(arrived(), isTrue);
+    }
+
+    bool inFocus(Finder finder) => find
+        .ancestor(
+          of: finder,
+          matching: find.byElementPredicate((e) => identical(e, FocusManager.instance.primaryFocus?.context)),
+        )
+        .evaluate()
+        .isNotEmpty;
+
+    h.shell.onFocusNav();
+    await h.settle();
+    await walk(LogicalKeyboardKey.arrowRight, 8, () => h.shell.navNodes.isFocused(TvDestinationId.settings.focusKey));
+    focused('nav.settings');
+    await press(LogicalKeyboardKey.arrowDown);
+    focused('my_pleya.section.tile[setting.theme_mode]');
+    await press(LogicalKeyboardKey.arrowLeft);
+    final category = find.text(t.settingsStudio.integrations);
+    await walk(LogicalKeyboardKey.arrowDown, 6, () => inFocus(category));
+    focused('settings.category[5]');
+    await press(LogicalKeyboardKey.select);
+    await press(LogicalKeyboardKey.arrowRight);
+    focused('my_pleya.section.tile[settings.trackers]');
+    final row = find.text(t.settingsStudio.addPleyaServer);
+    await walk(LogicalKeyboardKey.arrowDown, 12, () => inFocus(row));
+    focused('my_pleya.section.tile[settings.add.pleya_server]');
+    final onRow = FocusManager.instance.primaryFocus;
+
+    await press(LogicalKeyboardKey.select);
+    await h.settle();
+    expect(find.byType(AddPleyaServerScreen), findsOneWidget);
+    expect(FocusManager.instance.primaryFocus, isNot(onRow));
+
+    Navigator.of(tester.element(find.byType(AddPleyaServerScreen))).pop(true);
+    for (var i = 0; i < 6; i++) {
+      await h.settle();
+    }
+    expect(find.byType(AddPleyaServerScreen), findsNothing);
+    expect(FocusManager.instance.primaryFocus, onRow);
+    expect(h.shell.coordinator.active, TvDestinationId.settings);
+    focused('my_pleya.section.tile[settings.add.pleya_server]');
+
+    await h.dispose(tester);
+    FlutterError.onError = onError;
   });
 
   testWidgets('A14: Wissel profiel goes through the same gate picker the avatar always opened', (tester) async {

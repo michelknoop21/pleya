@@ -9,7 +9,7 @@ of er nog werk aan de speler nodig is. Android staat los en kan zodra P2 klaar i
 | Deel | Duur, geschat |
 | --- | --- |
 | Klaarzetten, de avond ervoor | 15 min |
-| A. Apple TV | 102 min |
+| A. Apple TV | 106 min |
 | B. iPhone | 54 min |
 | C. Mac | 62 min |
 | D. iPad | 18 min |
@@ -46,7 +46,7 @@ bij A1 staat.
    - een serie die op twee van je servers staat
 4. Zet de Apple TV in slaap en laat hem zo tot morgen. Niet uitzetten.
 
-## A. Apple TV (102 min)
+## A. Apple TV (106 min)
 
 | # | Wat je doet | Wat je hoort te zien |
 | --- | --- | --- |
@@ -64,6 +64,7 @@ bij A1 staat.
 | A12 | **Van profiel wisselen, 8 min. Alleen als er in je Plex een profiel met pincode is.** Zet Pleya in de bovenste rij van het beginscherm van de Apple TV, als hij daar nog niet staat. Kies in Pleya, in het menu achter je profielfoto, bovenaan, Wissel profiel. Open het profiel met pincode en tel hardop de seconden tussen het laatste cijfer en het openen. Kijk meteen naar Home. Druk daarna op de tv-knop, ga op Pleya staan en kijk wat erboven staat. Ga terug naar je eigen profiel en kijk nog eens naar Home. Kies weer Wissel profiel, dan Profielen beheren, en bij het profiel met pincode de drie puntjes en Beheren. Vul eerst een foute en dan de goede pincode in. Verander niets en ga met Menu terug. Kies ten slotte de drie puntjes bij je eigen Plex-profiel, dan Afmelden. **Vul daar geen pincode in:** druk op Menu. Vraagt Pleya geen pincode maar "Afmelden bij Plex?", kies dan Annuleren | Home en het beeld boven Pleya tonen steeds alleen wat bij het gekozen profiel hoort. Even leeg is goed; titels van het vorige profiel niet. Zonder de goede pincode kom je niet in Beheren; bij de foute staat er "Onjuiste PIN". Afmelden vraagt eerst de pincode van de beheerder van je Plex Home. Heeft de beheerder er geen, dan komt meteen de vraag "Afmelden bij Plex?"; dat is dan goed. Na Menu of Annuleren is er niets veranderd. Geef het aantal seconden door |
 | A13 | **Broncode en licenties, 3 min.** Open Mijn Pleya, dan Over Pleya. Kies Broncode en scan de QR-code met je telefoon. Sluit het venster, open Open Source licenties, kies FFmpeg en houd Omlaag ingedrukt | Je telefoon opent een pagina op GitHub. De tekst schuift door tot het eind en Menu brengt je terug naar de lijst |
 | A14 | **Een bibliotheek verbergen, 5 min. Alleen als je Jellyfin, Emby of Pleya Server hebt.** Zoek onder Verder kijken een titel van een van die servers die maar in één bibliotheek staat. Kijk op Home ook naar de rij Recent toegevoegde series. Zet Pleya in de bovenste rij van het beginscherm van de Apple TV, als hij daar nog niet staat. Druk op de tv-knop, ga op Pleya staan en kijk of de titel erboven staat. Open in Pleya Bibliotheken, kies de bibliotheek van die titel en dan Verberg bibliotheek. Er wordt niets gewist. Kijk weer naar Home, zoek de titel op en kijk met de tv-knop boven Pleya. Kies daarna bij die bibliotheek Toon bibliotheek; bij een Plex-profiel met iCloud-synchronisatie aan volgen je andere Apple-toestellen mee | De titel is weg uit Verder kijken en uit zoeken, en boven Pleya als hij daar stond, en komt terug als de bibliotheek weer zichtbaar is. Is Aanvragen gekoppeld, dan kan hij nog in de rij Via Aanvragen staan, ook als Beschikbaar; dat is geen fout. Recent toegevoegde series toont meer dan één serie, ook met de verborgen bibliotheek. Al bekend, dus geen fout: een serie die je al begon ontbreekt in die rij bij Jellyfin, en met alleen Pleya Server is er geen rij (V32) |
+| A16 | **Nieuwe afleveringen op je Plex, 4 min.** Kies een serie op je eigen Plex waar net een aflevering bij is gekomen, in een seizoen dat er al stond. Open Series en kijk naar de rij Recent toegevoegde series. Open daarna Alle series en dan Filters. Kies bij Bronnen alleen je Plex en bij Sorteren Nieuwste aflevering. Zet beide daarna terug | De serie staat vooraan in de rij, of achter een serie die nog later iets kreeg. De rij is goed gevuld. Alle series loopt van nieuw naar oud: series met de nieuwste afleveringen eerst |
 | A15 | **Plex nog eens koppelen, 8 min. Als laatste op de Apple TV, ook na B3, B4, C8 en F2.** Log niet uit; dat hoeft niet en wist al je servers op deze tv. Sta in je eigen Plex-profiel. Open Instellingen, dan Koppelingen, en kies onder Servers en bronnen Plex-account koppelen. Ga op je telefoon naar `plex.tv/link` en vul de vier tekens van de tv in. Kies op de tv Ander account, vul de nieuwe code in en kies Doorgaan. Open Plex-account koppelen daarna nog eens en scan nu de QR-code. Druk op Menu als de tv vraagt wie je bent; het scherm gaat dicht. Open het nog één keer, scan de nieuwe QR-code en kies Doorgaan. Gebruik steeds het Plex-account dat al op deze tv staat. Stuur geen foto van de code mee | De tv vraagt steeds "Inloggen als" met jouw naam. Ander account geeft een nieuwe code. Na Menu is er niets veranderd. Na Doorgaan sluit het scherm zonder foutmelding. Al je servers en profielen staan er nog, en een film van Plex speelt |
 
 ## B. iPhone (54 min)
@@ -207,6 +208,7 @@ Jellyfin-dashboard Direct Play meldt; zonder dat telt de stap niet voor P7.
 | C9, D4 | DETAIL-LIGHT1: #846 |
 | D4 | DETAIL-LABELS1: #849 |
 | A15 | [DEC-231](../../DECISIONS.md#dec-xxx-korte-plex-code-op-tv), #826 |
+| A16 | [KOPPELINGEN](KOPPELINGEN.md), #715 |
 | B2, B8 | #748 uit bundel 1; iOS-register rij 20 |
 | B3, B4 | FOLLOWUP-1220-FLY; [besluit 3](BESLUITEN.md) (A-23b); de iPhone-rij van AN-8 |
 | B5 | downloads en offline, geen eigen registerrij |

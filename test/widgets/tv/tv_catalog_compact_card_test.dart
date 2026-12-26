@@ -87,6 +87,51 @@ void main() {
       expect(tvCatalogSortedMetaLine(item, sort: UnifiedCatalogSort.oldestAdded), 'Mar 9, 2024');
     });
 
+    test('Nieuwste aflevering shows the date the server reported, never the merge key', () {
+      final reported = DateTime.utc(2026, 12, 7, 12).millisecondsSinceEpoch ~/ 1000;
+      final derived = DateTime.utc(2026, 11, 1, 12).millisecondsSinceEpoch ~/ 1000;
+      final show = PlexMediaItem(
+        id: 's',
+        kind: MediaKind.show,
+        title: 'S',
+        addedAt: DateTime.utc(2024, 3, 9, 12).millisecondsSinceEpoch ~/ 1000,
+        lastContentAddedAt: reported,
+        lastContentSortKey: derived,
+      );
+      expect(tvCatalogSortedMetaLine(show, sort: UnifiedCatalogSort.latestEpisode), 'Dec 7, 2026');
+      expect(
+        tvCatalogSortedMetaLine(show.copyWith(lastContentAddedAt: null), sort: UnifiedCatalogSort.latestEpisode),
+        '',
+        reason: 'without a reported date the line stays empty: the day it arrived is not its latest episode',
+      );
+    });
+
+    test('Nieuwste aflevering reads the source with the newest reported episode', () {
+      final group = tvGoldenGroup('g', [
+        // Placed first by a derived bound, which is not a date to show.
+        const PlexMediaItem(
+          id: 'plex',
+          kind: MediaKind.show,
+          title: 'S',
+          serverId: 'a',
+          addedAt: 100,
+          lastContentSortKey: 2000,
+        ),
+        const JellyfinMediaItem(id: 'jf', kind: MediaKind.show, title: 'S', serverId: 'b', lastContentAddedAt: 1500),
+      ]);
+      expect(tvCatalogSortValueItem(group, UnifiedCatalogSort.latestEpisode).id, 'jf');
+
+      final unreported = tvGoldenGroup('h', [
+        const PlexMediaItem(id: 'old', kind: MediaKind.show, title: 'S', serverId: 'a', addedAt: 100),
+        const JellyfinMediaItem(id: 'new', kind: MediaKind.show, title: 'S', serverId: 'b', addedAt: 300),
+      ]);
+      expect(
+        tvCatalogSortValueItem(unreported, UnifiedCatalogSort.latestEpisode).id,
+        'new',
+        reason: 'with no reported date the arrival date decides',
+      );
+    });
+
     test('recently watched reads the date watched, and prefers the group over the item', () {
       expect(tvCatalogSortedMetaLine(item, sort: UnifiedCatalogSort.recentlyWatched), 'Jul 1, 2025');
       final group = DateTime.utc(2026, 1, 2, 12).millisecondsSinceEpoch ~/ 1000;

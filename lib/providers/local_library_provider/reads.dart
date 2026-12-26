@@ -71,7 +71,9 @@ extension LocalLibraryReads on LocalLibraryProvider {
   LibraryPage<MediaItem>? page(String libraryKey, LibraryQuery query) {
     final store = _store;
     if (store == null || !store.isComplete(libraryKey) || !libraries.any((l) => l.globalKey == libraryKey)) return null;
-    final key = (library: libraryKey, query: query.copyWith(offset: 0, limit: 0));
+    final key = (library: libraryKey, query: query.copyWith(offset: 0, limit: 0, catalogRun: null));
+    // catalogRun only pairs a server-side date scan with its catalog run; the
+    // local result does not depend on it, so a restart may reuse the entry.
     // Dart maps preserve insertion order: removing a hit promotes it on reinsertion.
     var result = _queryCache.remove(key);
     if (result == null) {
