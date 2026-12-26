@@ -20,7 +20,6 @@ Settings sit in the navigation on desktop and Apple TV, and inside
 | Setting | What it changes |
 |---|---|
 | **Theme** | System, Light, Dark or **OLED**, which is pure black and saves power on OLED panels. OLED is the default. |
-| **Language** | The language of the interface |
 | **Show hero section** | The large billboard at the top of Home |
 | **Hover-expand cards** | The hover preview on a computer |
 | **Library density** / **View mode** | A tighter or roomier grid; grid or list |
@@ -42,13 +41,19 @@ Settings sit in the navigation on desktop and Apple TV, and inside
 | **Even out volume** | Brings every title to the same level as the rest of your television |
 | **Reduce loud sounds** | Narrows the gap between quiet dialogue and loud effects. Independent of the switch above |
 | **Subtitle styling** | Size, colour, outline and background |
-| **Remember track selections** | Keeps the audio and subtitle language you picked, per title, and syncs it to your other Apple devices |
-| **Also save the language to Plex** | Writes that language onto the show in Plex, so the official Plex apps follow it too. It overwrites what you set there by hand |
 | **mpv configuration** | For people who know what they want from mpv |
 | **Companion Remote Server** | Lets a phone drive this device, on a computer or Apple TV |
 | **Discord Rich Presence** | Shows what you are watching, on desktop |
 
 ![Playback settings on iPhone](/docs-media/settings-playback.png)
+
+## Language & subtitles
+
+| Setting | What it changes |
+|---|---|
+| **Language** | The language of the interface |
+| **Remember track selections** | Keeps the audio and subtitle language you picked, per title, and syncs it to your other Apple devices |
+| **Also save the language to Plex** | Writes that language onto the show in Plex, so the official Plex apps follow it too. It overwrites what you set there by hand |
 
 ## Behaviour and startup
 

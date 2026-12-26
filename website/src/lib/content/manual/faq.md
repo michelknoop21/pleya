@@ -58,8 +58,8 @@ marked as an intro tends to be part of the picture. Otherwise a button appears.
 
 ## How do I change the language?
 
-**Settings**, then **Appearance**, then **Language**. Pleya ships in English plus fifteen
-translations.
+**Settings**, then **Language & subtitles**. The app language is the first row. Pleya ships in
+English plus fifteen translations.
 
 ## Subtitles do not line up with the picture.
 
