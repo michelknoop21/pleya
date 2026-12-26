@@ -27,7 +27,7 @@ steps:
   - settle: 1500
   - assert: {id: media-detail.play, focused: true}
   # Below the five seconds after which Pleya asks (tvos.playback.silent-server).
-  - fixture_mutate: {op: latency, ms: 4500, count: 1}
+  - fixture_mutate: {op: latency, ms: 4500, count: 1, path_prefix: /items/}
   - press: select
   - wait_until: {id: "notice.busy[notice-0]", timeout: 5000}
   - assert: {id: "notice.busy[notice-0]", insideViewport: true, state: {busy: true}}

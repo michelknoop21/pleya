@@ -314,6 +314,7 @@ class FixtureHttpServer {
         server.queueLatency(
           Duration(milliseconds: (body['ms'] as num?)?.toInt() ?? 0),
           count: (body['count'] as num?)?.toInt() ?? 1,
+          pathPrefix: body['path_prefix'] as String?,
         );
         await _json(request, {'ok': true});
       case '/__verify/jellyfin_deletes':
