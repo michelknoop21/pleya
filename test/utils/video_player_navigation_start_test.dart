@@ -6,7 +6,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:pleya/automation/automation_ids.dart';
+import 'package:pleya/automation/automation_node.dart';
+import 'package:pleya/automation/automation_registry.dart';
+import 'package:pleya/automation/pleya_verify.dart';
 import 'package:pleya/database/app_database.dart';
+import 'package:pleya/focus/input_mode_tracker.dart';
 import 'package:pleya/i18n/strings.g.dart';
 import 'package:pleya/media/ids.dart';
 import 'package:pleya/media/media_backend.dart';
@@ -16,10 +21,14 @@ import 'package:pleya/media/media_server_client.dart';
 import 'package:pleya/media/server_capabilities.dart';
 import 'package:pleya/models/livetv_channel.dart';
 import 'package:pleya/models/transcode_quality_preset.dart';
+import 'package:pleya/navigation/main_screen_scope.dart';
+import 'package:pleya/navigation/tv/tv_nested_surface.dart';
 import 'package:pleya/providers/companion_remote_provider.dart';
 import 'package:pleya/providers/download_provider.dart';
+import 'package:pleya/providers/hidden_libraries_provider.dart';
 import 'package:pleya/providers/multi_server_provider.dart';
 import 'package:pleya/providers/watch_state_store.dart';
+import 'package:pleya/screens/media_detail_screen.dart';
 import 'package:pleya/screens/profile/profile_switch_screen.dart';
 import 'package:pleya/screens/video_player_screen.dart';
 import 'package:pleya/services/companion_remote/playback_handoff.dart';
@@ -31,6 +40,8 @@ import 'package:pleya/services/multi_server_manager.dart';
 import 'package:pleya/services/offline_watch_sync_service.dart';
 import 'package:pleya/services/pleya_server_api_cache.dart';
 import 'package:pleya/services/settings_service.dart';
+import 'package:pleya/theme/mono_theme.dart';
+import 'package:pleya/utils/layout_constants.dart';
 import 'package:pleya/utils/live_tv_player_navigation.dart';
 import 'package:pleya/utils/platform_detector.dart';
 import 'package:pleya/utils/video_player_navigation.dart';
@@ -41,6 +52,7 @@ import 'package:provider/provider.dart';
 
 import '../pleya_server/pleya_fake_server.dart';
 import '../test_helpers/prefs.dart';
+import '../test_helpers/profile_navigation.dart';
 
 /// `navigateToVideoPlayer` used to await the resume refetch before it took the
 /// in-flight guard and before anything showed on screen. With a slow server
@@ -1258,39 +1270,118 @@ void main() {
       return (context, server, film!, spy);
     }
 
-    Future<void> silentStart(WidgetTester tester, BuildContext context, PleyaFakeServer server, MediaItem film) async {
-      server.queueLatency(const Duration(seconds: 9), pathPrefix: '/items/');
-      // Something else the app asks in between does not use the wait up.
-      unawaited(server.handle(http.Request('GET', Uri.parse('http://fixture/pleya/v1/info'))));
-      unawaited(navigateToVideoPlayer(context, metadata: film));
-      await tester.pump(const Duration(seconds: 5));
-      await tester.pump(const Duration(milliseconds: 500));
-      expect(question, findsOneWidget);
+    /// The page of [film] as the TV opens it, with the remote on Play.
+    Future<void> openPage(WidgetTester tester, BuildContext context, MediaItem film) async {
+      final hidden = HiddenLibrariesProvider();
+      addTearDown(hidden.dispose);
+      const size = Size(1038, 584);
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      unawaited(
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => TranslationProvider(
+              child: ChangeNotifierProvider<HiddenLibrariesProvider>.value(
+                value: hidden,
+                child: Theme(
+                  data: monoTheme(dark: true),
+                  child: withProfileNavigationScope(
+                    child: InputModeTracker(
+                      child: MainScreenFocusScope(
+                        focusSidebar: () {},
+                        focusContent: () {},
+                        isSidebarFocused: false,
+                        sideNavigationWidth: 0,
+                        child: TvDisplayMetrics(
+                          size: size,
+                          child: TvNestedRouteScope(
+                            dismiss: ([_]) {},
+                            markResult: (_) {},
+                            child: MediaDetailScreen(metadata: film),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 60));
+      }
     }
 
-    testWidgets('Menu cancels the start, and the next one keeps waiting until the answer opens the player', (
+    /// What a scenario reads off [id]: from the registry in a Verify build, off
+    /// the widget that fills it everywhere else. Null: not on screen.
+    bool? focused(WidgetTester tester, String id) {
+      final nodes = tester
+          .widgetList<AutomationNode>(find.byWidgetPredicate((widget) => widget is AutomationNode && widget.id == id))
+          .toList();
+      final has = nodes.isEmpty ? null : nodes.single.focusNode?.hasFocus ?? false;
+      if (kPleyaVerify) {
+        final declared = (AutomationRegistry.instance.snapshot()['declared']! as List).cast<Map<String, Object?>>();
+        final entries = declared.where((entry) => entry['id'] == id).toList();
+        expect(entries.isEmpty ? null : entries.single['focused'], has);
+      }
+      return has;
+    }
+
+    /// Select on Play while the server is silent, up to the question.
+    Future<void> silentStart(WidgetTester tester, PleyaFakeServer server, Duration latency, {int count = 1}) async {
+      expect(focused(tester, AutomationIds.mediaDetailPlay), isTrue);
+      server.queueLatency(latency, count: count, pathPrefix: '/items/');
+      // Something else the app asks in between does not use the wait up.
+      unawaited(server.handle(http.Request('GET', Uri.parse('http://fixture/pleya/v1/info'))));
+      await tester.sendKeyEvent(LogicalKeyboardKey.select);
+      await tester.pump(const Duration(milliseconds: 4900));
+      expect(question, findsNothing);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(question, findsOneWidget);
+      expect(focused(tester, AutomationIds.playbackStartKeepWaiting), isTrue);
+      final playNow = tester.getRect(find.text(t.notices.serverSilentPlayNow));
+      expect((Offset.zero & tester.view.physicalSize).expandToInclude(playNow), Offset.zero & tester.view.physicalSize);
+    }
+
+    testWidgets('tvos.playback.silent-server, step by step: Menu cancels, keep waiting opens the player', (
       tester,
     ) async {
       final (context, server, film, spy) = await pumpFixture(tester);
-      await silentStart(tester, context, server, film);
+      await openPage(tester, context, film);
+      await silentStart(tester, server, const Duration(seconds: 12), count: 2);
+      // The first request ran out; the question stands, without a second one.
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(const Duration(seconds: 1));
+      expect(question, findsOneWidget);
+      expect(focused(tester, AutomationIds.playbackStartKeepWaiting), isTrue);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 800));
       expect(question, findsNothing);
+      expect(focused(tester, AutomationIds.playbackStartKeepWaiting), isNull);
+      expect(focused(tester, AutomationIds.mediaDetailPlay), isTrue);
       await tester.pump(const Duration(seconds: 5));
-      expect(spy.players, isEmpty, reason: 'the late answer opens nothing');
+      expect(spy.players, isEmpty);
 
-      await silentStart(tester, context, server, film);
+      await silentStart(tester, server, const Duration(seconds: 9));
       await tester.sendKeyEvent(LogicalKeyboardKey.select);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
-      expect(question, findsNothing);
+      expect(focused(tester, AutomationIds.playbackStartKeepWaiting), isNull);
+      await tester.pump(const Duration(milliseconds: 2500));
       expect(spy.players, isEmpty);
-      await tester.pump(const Duration(seconds: 4));
+      await tester.pump(const Duration(seconds: 1));
       await tester.pump(const Duration(seconds: 1));
       expect(spy.players, hasLength(1));
       expect(question, findsNothing);
-      expect(server.requests.where((path) => path.endsWith('/items/${film.id}')), hasLength(2));
+
+      // The page may still have a wait of its own running.
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 30));
     });
   });
 }

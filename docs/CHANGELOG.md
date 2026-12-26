@@ -4,6 +4,19 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-26] Verify ziet welke knop van een vraag de focus heeft
+
+Roadmap A-12. Alleen testgereedschap; de vraag zelf ziet er hetzelfde uit en werkt hetzelfde.
+
+- `tvos.playback.silent-server` las bij de vraag "wachten of nu afspelen" dat Blijf wachten de focus niet had, terwijl
+  dat wel zo was. De naam van de knop kende het focuspunt niet. Dat geldt nu voor beide knoppen van elke
+  bevestigingsvraag.
+- De tijden in dat scenario klopten niet met een trage simulator. De app geeft een verzoek tien seconden, dus de vraag
+  kon al weg zijn voor het beeld was gemaakt en Menu was ingedrukt. Nu blijft ze daar twee verzoeken lang staan, en
+  volgt Select bij de tweede start meteen op de vraag.
+- Unified impact: geen, voor geen enkele bron.
+- Niet bewezen: `tvos.playback.silent-server` op een simulator tot en met de speler.
+
 ## [2026-12-26] De proefserver van Verify kent de kijkstand
 
 Roadmap A-12. Alleen testgereedschap; de app en Pleya Server veranderen niet.
