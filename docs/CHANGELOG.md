@@ -17,6 +17,14 @@ Roadmap A-02, vervolg op PR #888.
   een echte fout.
 - Unified impact: het wachten geldt voor alle servers, de rest alleen voor Plex. Geen protocol-, server- of databasewijziging, geen nieuwe teksten. Geen toestelbewijs.
 
+## [2026-12-27] Pleya Server: een test voor ondertitels las een waarde mee die hij zelf veranderde
+
+Roadmap C-05. Alleen een test; de server verandert niet.
+
+- `internal/transcode/subtitles_test.go`: de achtergrondvraag in de test krijgt haar eigen kopie van de parameters. Met
+  `go test -race` faalde die test 60 van de 60 keer, daarna 0 van de 60.
+- Unified impact: geen.
+
 ## [2026-12-27] Kijklijst: het filter Beschikbaar volgt een wissel van servers
 
 Roadmap A-12. Vervolg op "de kijklijst telt een server die erbij komt, wegvalt of terugkomt meteen mee".
