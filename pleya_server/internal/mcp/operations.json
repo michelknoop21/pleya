@@ -2852,7 +2852,7 @@
     "path": "/stream-sessions",
     "kind": "read",
     "destructive": false,
-    "description": "Klasse `admin`. De browser-streamsessies (6.4a) die op dit moment nog\nbytes kunnen ophalen: niet ingetrokken, niet verlopen, en de auth-sessie\nwaaruit ze zijn uitgegeven evenmin ingetrokken. Een sessie die aan een\nvan die drie voorwaarden niet voldoet staat er niet in, want een\noverzicht dat iemand toont die op zijn eerstvolgende aanvraag geweigerd\nwordt is misleidend.\n\nOngepagineerd. Het aantal is per gebruiker begrensd door\n`max_stream_sessions` (1 tot 32), dus de lijst groeit met het\nhuishouden en niet met de bibliotheek.\n\nEr staat geen geheim in. Het geheim van een streamsessie leeft\nuitsluitend in de cookie `pleya_ss_<id>`; de id zelf is niet geheim en\nreist als `ss` in de media-URL.\n",
+    "description": "Klasse `admin`. De browser-streamsessies (6.4a) die op dit moment nog\nbytes kunnen ophalen: niet ingetrokken, niet verlopen, en de auth-sessie\nwaaruit ze zijn uitgegeven evenmin ingetrokken. Een sessie die aan een\nvan die drie voorwaarden niet voldoet staat er niet in, want een\noverzicht dat iemand toont die op zijn eerstvolgende aanvraag geweigerd\nwordt is misleidend.\n\nOngepagineerd. Het aantal is per gebruiker begrensd door\n`max_stream_sessions` (1 tot 32) toestellen met elk ten hoogste acht\nsessies, plus de sessies van toestellen in rust die nog niet verlopen\nzijn, dus de lijst groeit met het huishouden en niet met de\nbibliotheek.\n\nEr staat geen geheim in. Het geheim van een streamsessie leeft\nuitsluitend in de cookie `pleya_ss_<id>`; de id zelf is niet geheim en\nreist als `ss` in de media-URL.\n",
     "inputSchema": {
       "type": "object",
       "properties": {},
@@ -3052,7 +3052,7 @@
             },
             "max_stream_sessions": {
               "type": "integer",
-              "description": "1 tot 32.",
+              "description": "1 tot 32. Met `capabilities.stream_session_end` het aantal\ntoestellen van één gebruiker dat tegelijk kijkt; zonder die vlag het\naantal actieve streamsessies per gebruiker.\n",
               "minimum": 1,
               "maximum": 32
             },

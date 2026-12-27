@@ -202,10 +202,10 @@ func TestSettingsRejectEmptyPatch(t *testing.T) {
 	e.patchSettings(map[string]any{}, http.StatusBadRequest)
 }
 
-// Het aantal gelijktijdige streamsessies is een instelling met een grens (K rij
-// 14) en niet meer alleen een constante. Deze test bewijst dat de gewijzigde
-// waarde het weigeren stuurt: met de grens op 1 komt de tweede sessie er niet
-// meer in.
+// Het aantal toestellen dat tegelijk kijkt is een instelling met een grens (K
+// rij 14) en niet meer alleen een constante. Deze test bewijst dat de gewijzigde
+// waarde het weigeren stuurt: met de grens op 1 komt een tweede toestel er niet
+// meer in. Hetzelfde toestel krijgt zijn volgende sessie wel (S14.8).
 func TestMaxStreamSessionsFollowsTheSetting(t *testing.T) {
 	e := newEnv(t)
 	e.setup(e.putSetupCode())
@@ -214,9 +214,11 @@ func TestMaxStreamSessionsFollowsTheSetting(t *testing.T) {
 	e.patchSettings(map[string]any{"max_stream_sessions": 1}, http.StatusOK)
 
 	e.openStreamSession(versionID, http.StatusOK)
+	e.openStreamSession(versionID, http.StatusOK)
 
-	rec := e.do(http.MethodPost, "/pleya/v1/auth/stream-session", map[string]string{"version_id": versionID})
+	second := e.device(e.ownerID(), "tweede toestel")
+	rec := e.do(http.MethodPost, "/pleya/v1/auth/stream-session", map[string]string{"version_id": versionID}, second.as())
 	if rec.Code != http.StatusTooManyRequests {
-		t.Fatalf("de tweede streamsessie gaf %d, verwacht 429 met de grens op 1: %s", rec.Code, rec.Body.String())
+		t.Fatalf("een tweede toestel gaf %d, verwacht 429 met de grens op 1: %s", rec.Code, rec.Body.String())
 	}
 }
