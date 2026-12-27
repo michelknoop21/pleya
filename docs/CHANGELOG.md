@@ -4,6 +4,26 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-27] Voorstel: de grens voor streams telt toestellen die kijken
+
+Roadmap C-05 (S14.8). [DEC-XXX (streamsessie per toestel)](DECISIONS.md#dec-xxx-streamsessie-teruggeven-en-vervangen), vult DEC-051 aan.
+
+- Gemeld: op een server met een lage grens voor streamsessies start de volgende aflevering, maar valt het beeld na
+  ongeveer een kwartier weg.
+- Michel vroeg op 27 december 2026 om een plan op basis van hoe Jellyfin en Emby het doen. Het voorstel: de sessie per
+  bestand blijft, de grens telt toestellen die kijken, een toestel dat al kijkt krijgt de volgende aflevering altijd, en
+  een plaats komt vrij door teruggeven of door drie minuten stilte.
+- Alleen documenten: het [venstervoorstel](pleya-server-streamsessie-venstervoorstel.md) (vijfde versie), het voorgestelde besluit,
+  een nieuwe open regel S14.8 in de masterlijst en een aantekening boven het oudere voorstel voor beheerde
+  streamsessies. Geen code en geen wijziging aan `openapi.yaml` in deze stap.
+- Een vergeten pauze houdt een plaats hooguit tien minuten bezet: de hartslag stopt na zeven minuten pauze. De grens telt alleen toestellen die een
+  streamsessie gebruiken; de nieuwe app en Pleya Web doen dat bij elke manier van afspelen.
+- Drie versies zijn aanvalsgericht gereviewd en niet akkoord bevonden; de vijfde is akkoord. Die legt vast dat de
+  server eerst de sessie controleert en dan pas gebruik vastlegt, en dat tellen altijd alle sessies leest. Michel zei op
+  27 december 2026 ja op de vijf punten die de betekenis van de grens veranderen en koos tien minuten voor de
+  pauzetijd. Het venster is daarmee open, op grond van zijn ja, en staat in de masterlijst.
+- Unified impact: geen; alleen de bron Pleya Server.
+
 ## [2026-12-27] Downloads: een server die de aanmelding weigert of fouten geeft, houdt alleen zichzelf op
 
 Roadmap A-02, vervolg op PR #891.
