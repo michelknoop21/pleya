@@ -4,6 +4,20 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-27] Downloads: een server die de aanmelding weigert of fouten geeft, houdt alleen zichzelf op
+
+Roadmap A-02, vervolg op PR #891.
+
+- **Geweigerde aanmelding:** het wachten telt per account op een server in plaats van per download. Na vijf keer wachten,
+  samen 17,5 minuut, krijgt één download de fout "Authenticatie mislukt". De rest van dat account blijft in de wachtrij.
+  Pleya vraagt dan elke vijf minuten alleen nog of de aanmelding weer klopt, en gaat vanzelf verder zodra dat zo is. Een
+  ander account op dezelfde server gaat gewoon door.
+- **Drie echte fouten achter elkaar**, zoals een 403 of 404 op losse titels, stoppen alleen de downloads van die server.
+  Andere servers gaan door. Hervatten, Opnieuw proberen en een nieuwe start van de wachtrij werken als voorheen.
+- Wisselt het profiel of de aanmelding tijdens het wachten, dan gaat er geen nieuw verzoek uit met de oude aanmelding.
+- Unified impact: geldt voor alle servers. Een lokale map kent geen aanmelding. Geen protocol-, server- of
+  databasewijziging, geen nieuwe teksten. Geen toestelbewijs.
+
 ## [2026-12-27] Plex: een foutpagina telt als hetzelfde antwoord als JSON
 
 Roadmap A-02, vervolg op PR #888.

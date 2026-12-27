@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 import 'package:pleya/media/ids.dart';
 import 'dart:io';
@@ -12,6 +13,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:pleya/connection/connection.dart';
 import 'package:pleya/database/app_database.dart';
 import 'package:pleya/database/download_operations.dart';
 import 'package:pleya/exceptions/media_server_exceptions.dart';
@@ -32,12 +34,15 @@ import 'package:pleya/services/download_manager_service.dart';
 import 'package:pleya/services/download_storage_service.dart';
 import 'package:pleya/services/download_task_records.dart';
 import 'package:pleya/services/jellyfin_api_cache.dart';
+import 'package:pleya/services/jellyfin_client.dart';
 import 'package:pleya/services/plex_api_cache.dart';
 import 'package:pleya/services/plex_client.dart';
+import 'package:pleya/services/pleya_server_client.dart';
 import 'package:pleya/services/settings_service.dart';
 import 'package:pleya/utils/media_server_http_client.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
+import '../pleya_server/pleya_fake_server.dart';
 import '../test_helpers/prefs.dart';
 
 void main() {
@@ -690,6 +695,9 @@ void main() {
     /// refuses a connection refuses that one too.
     HealthStatus? health;
 
+    /// As [health], for one account.
+    late Map<String, HealthStatus> healthOf;
+
     /// Which accounts asked that.
     late List<String> probed;
     Completer<void>? holdProbe;
@@ -731,7 +739,9 @@ void main() {
           health: () async {
             probed.add(account);
             await holdProbe?.future;
-            return health ?? (refusal('') is SocketException ? HealthStatus.offline : HealthStatus.online);
+            return healthOf[account] ??
+                health ??
+                (refusal('') is SocketException ? HealthStatus.offline : HealthStatus.online);
           },
         );
 
@@ -747,6 +757,7 @@ void main() {
       offline = {};
       refusal = (_) => StateError('no file');
       health = null;
+      healthOf = {};
       probed = [];
       holdProbe = null;
       holdFor = {};
@@ -1274,24 +1285,406 @@ void main() {
           expect(probed.toSet(), {'jf/parent'});
         });
 
-        test('ends in saying so when it stays that way', () async {
+        const tries = Duration(minutes: 17, seconds: 30);
+
+        /// The refused server gets as far as saying so.
+        Future<void> refuseTillSaidSo() async {
+          signedIn['other'] = 'other/parent';
           health = HealthStatus.authError;
-          for (final title in titles) {
-            await queue(title, owners: ['parent']);
+          for (final (i, title) in titles.indexed) {
+            await queue(title, owners: ['parent'], priority: 9 - i);
           }
           await timers.run(resume);
-          await passAll();
-          expect(await waiting(), isEmpty);
-          for (final title in titles) {
-            expect(asked.where((a) => a == 'jf/parent:$title'), hasLength(6));
-            expect(await status(title), DownloadStatus.failed.index);
-            expect((await db.getDownloadedMedia('jf:$title'))?.errorMessage, t.errors.authenticationFailed);
+          for (final wait in [30, 120, 300, 300, 300]) {
+            expect(await status(titles.first), DownloadStatus.queued.index);
+            await pass(Duration(seconds: wait));
           }
-          // Five waits for each: half a minute, two, and three times five.
-          expect(timers.now, const Duration(minutes: 17, seconds: 30) * titles.length);
+          expect(timers.now, tries);
+          expect(await status(titles.first), DownloadStatus.failed.index);
+          expect(asked, List.filled(6, 'jf/parent:title-0'));
+          asked.clear();
+          probed.clear();
+        }
+
+        test('ends in saying so once when it stays that way, and the rest goes on when it is accepted', () async {
+          served = {for (final title in titles.skip(1)) title: null};
+          await refuseTillSaidSo();
+          expect((await db.getDownloadedMedia('jf:title-0'))?.errorMessage, t.errors.authenticationFailed);
+
+          // Only whether it is accepted is still asked, for as long as it takes.
+          for (var i = 0; i < 24; i++) {
+            await pass(const Duration(minutes: 5));
+          }
+          expect(asked, isEmpty);
+          expect(probed, List.filled(24, 'jf/parent'));
+          expect(await waiting(), [for (final title in titles.skip(1)) 'jf:$title']);
+          for (final title in titles.skip(1)) {
+            expect(await status(title), DownloadStatus.queued.index);
+          }
+          expect(timers.active, 1);
+
+          health = HealthStatus.online;
+          await pass(const Duration(minutes: 5));
+          expect(served.values, everyElement(tries + const Duration(minutes: 125)));
+          expect(await waiting(), isEmpty);
           expect(timers.active, 0);
-          expect({...asked.map((a) => a.split(':').first), ...probed}, {'jf/parent'});
         });
+
+        test('does not hold up another server, however long it lasts', () async {
+          signedIn['other'] = 'other/parent';
+          health = HealthStatus.authError;
+          final refusedOnes = [for (var i = 0; i < 20; i++) 'title-$i'];
+          final fine = [for (var i = 0; i < 5; i++) 'fine-$i'];
+          served = {for (final item in fine) item: null};
+          for (final item in refusedOnes) {
+            await queue(item, owners: ['parent'], priority: 1);
+          }
+          for (final item in fine.take(4)) {
+            await queueElsewhere(item);
+          }
+          await timers.run(resume);
+          expect(served.values.nonNulls, List.filled(4, Duration.zero));
+          while (timers.now < const Duration(hours: 6)) {
+            timers.elapse(timers.next!);
+            await Future<void>.delayed(const Duration(milliseconds: 50));
+          }
+          final failed = [
+            for (final item in refusedOnes)
+              if (await status(item) == DownloadStatus.failed.index) item,
+          ];
+          expect(failed, hasLength(1));
+          expect(await waiting(), hasLength(19));
+          await queueElsewhere('fine-4');
+          await pass(timers.next!);
+          expect(served['fine-4'], isNotNull);
+        });
+
+        for (final (what, change, after) in <(String, void Function(), String?)>[
+          ('the server is hidden', () => signedIn.clear(), null),
+          ('the server is away', () => offline.add('jf'), null),
+          ('the profile left', () => profile.value = 'kid', null),
+          ('the account is another', () => signedIn['jf'] = 'jf/other', 'jf/other'),
+        ]) {
+          test('asks nothing more for the old account when $what', () async {
+            await refuseTillSaidSo();
+            change();
+            await pass(const Duration(minutes: 5));
+            expect(probed, [?after]);
+            // Another account is not the one that was refused, so it just tries.
+            expect(asked, [if (after != null) '$after:title-1']);
+          });
+
+          test('asks nothing more for the old account when $what while that is asked', () async {
+            await refuseTillSaidSo();
+            final probing = holdProbe = Completer<void>();
+            await pass(const Duration(minutes: 5));
+            expect(probed, ['jf/parent']);
+            probed.clear();
+            change();
+            holdProbe = null;
+            health = HealthStatus.online;
+            probing.complete();
+            await Future<void>.delayed(const Duration(milliseconds: 150));
+            expect(probed.toSet(), {?after});
+            expect(asked.toSet(), {
+              if (after != null)
+                for (final title in titles.skip(1).take(3)) '$after:$title',
+            });
+          });
+        }
+
+        test('starts anew for the profile that comes next', () async {
+          await refuseTillSaidSo();
+          await queue('of-kid', owners: ['kid']);
+          profile.value = 'kid';
+          signedIn['jf'] = 'jf/kid';
+          await timers.run(resume);
+          for (final wait in [30, 120, 300, 300, 300]) {
+            expect(await status('of-kid'), DownloadStatus.queued.index);
+            await pass(Duration(seconds: wait));
+          }
+          expect(await status('of-kid'), DownloadStatus.failed.index);
+          expect({...asked, ...probed}, {'jf/kid:of-kid', 'jf/kid'});
+        });
+
+        for (final (what, act, account) in <(String, Future<void> Function(), String)>[
+          (
+            'the next profile came',
+            () async {
+              profile.value = 'kid';
+              signedIn['jf'] = 'jf/kid';
+              await resume();
+            },
+            'jf/kid',
+          ),
+          ('someone tried again', () => manager.retryDownload('jf:title-0', client('jf', 'jf/parent')), 'jf/parent'),
+        ]) {
+          test('says nothing about what is asked after $what meanwhile', () async {
+            await refuseTillSaidSo();
+            await db.addDownloadOwner(profileId: 'kid', globalKey: 'jf:title-1');
+            final probing = holdProbe = Completer<void>();
+            await pass(const Duration(minutes: 5));
+            await timers.run(act);
+            holdProbe = null;
+            probing.complete();
+            await Future<void>.delayed(const Duration(milliseconds: 150));
+            expect(asked, ['$account:title-1']);
+          });
+        }
+
+        test('is not said again because another server is back', () async {
+          await refuseTillSaidSo();
+          for (var i = 0; i < 8; i++) {
+            await timers.run(resume);
+          }
+          expect(asked, isEmpty);
+          expect(probed, hasLength(8));
+          expect(await waiting(), hasLength(5));
+        });
+
+        for (final (what, owners) in [
+          ('nobody is known to keep', <String>[]),
+          ('the same profile keeps', ['parent']),
+        ]) {
+          test('is for one account of a server, of downloads that $what', () async {
+            await db
+                .into(db.profileConnections)
+                .insert(
+                  ProfileConnectionsCompanion.insert(
+                    profileId: 'parent',
+                    connectionId: 'jf/kid',
+                    userIdentifier: 'jf/kid',
+                  ),
+                );
+            healthOf = {'jf/kid': HealthStatus.authError, 'jf/parent': HealthStatus.online};
+            served = {'new-0': null, 'new-1': null, 'late': null};
+            for (final (i, item) in ['old-0', 'old-1', 'old-2'].indexed) {
+              await queue(item, owners: owners, scope: 'jf/kid', priority: 9 - i);
+            }
+            for (final item in ['new-0', 'new-1']) {
+              await queue(item, owners: owners, scope: 'jf/parent');
+            }
+            await timers.run(resume);
+            expect([served['new-0'], served['new-1']], everyElement(Duration.zero));
+            while (timers.now < const Duration(hours: 1)) {
+              await pass(timers.next!);
+            }
+            expect(await status('old-0'), DownloadStatus.failed.index);
+            expect(await waiting(), ['jf:old-1', 'jf:old-2']);
+            expect(asked.where((a) => a.startsWith('jf/kid')), List.filled(6, 'jf/kid:old-0'));
+
+            await queue('late', owners: owners, scope: 'jf/parent');
+            await pass(timers.next!);
+            expect(served['late'], isNotNull);
+            expect(probed.toSet(), {'jf/kid'});
+
+            served.addAll({'old-1': null, 'old-2': null});
+            healthOf['jf/kid'] = HealthStatus.online;
+            await pass(timers.next!);
+            expect(await waiting(), isEmpty);
+            expect(timers.active, 0);
+          });
+        }
+
+        test('goes on, however the downloads of another account on that server fail', () async {
+          healthOf = {'jf/kid': HealthStatus.authError, 'jf/parent': HealthStatus.online};
+          await queue('old', scope: 'jf/kid', priority: 9);
+          for (var i = 0; i < 20; i++) {
+            await queue('no-$i', scope: 'jf/parent');
+          }
+          await timers.run(resume);
+          for (final wait in [30, 120, 300, 300, 300]) {
+            await pass(Duration(seconds: wait));
+          }
+          expect(await status('old'), DownloadStatus.failed.index);
+          await queue('old-too', scope: 'jf/kid', priority: 8);
+          final failed = asked.where((a) => a.startsWith('jf/parent')).length;
+          probed.clear();
+          for (var i = 0; i < 6; i++) {
+            await pass(const Duration(minutes: 5));
+          }
+          // Asking for the one is no new start for the other.
+          expect(probed, List.filled(6, 'jf/kid'));
+          expect(asked.where((a) => a.startsWith('jf/parent')), hasLength(failed));
+
+          served['old-too'] = null;
+          healthOf['jf/kid'] = HealthStatus.online;
+          await pass(const Duration(minutes: 5));
+          expect(served['old-too'], isNotNull);
+        });
+
+        for (final givenUp in [true, false]) {
+          test('says nothing any more after signing in again meanwhile, ${givenUp ? 'asked' : 'tried'}', () async {
+            final held = Completer<void>();
+            final title = givenUp ? 'title-1' : 'title-0';
+            served = {title: null};
+            if (givenUp) {
+              await refuseTillSaidSo();
+              holdProbe = held;
+              await pass(const Duration(minutes: 5));
+            } else {
+              health = HealthStatus.authError;
+              await queue(title, owners: ['parent']);
+              served.clear();
+              holdProbe = held;
+              await timers.run(resume);
+            }
+            expect(probed, ['jf/parent']);
+            await timers.run(resume);
+            holdProbe = null;
+            // The answer was on its way already.
+            healthOf = _Once({'jf/parent': HealthStatus.authError});
+            health = HealthStatus.online;
+            served[title] = null;
+            held.complete();
+            await Future<void>.delayed(const Duration(milliseconds: 150));
+            expect(served[title], timers.now);
+          });
+        }
+
+        test('does not count for the account that came meanwhile', () async {
+          health = HealthStatus.authError;
+          await queue('one', owners: ['parent']);
+          final held = holdProbe = Completer<void>();
+          await timers.run(resume);
+          signedIn['jf'] = 'jf/other';
+          healthOf['jf/other'] = HealthStatus.online;
+          holdProbe = null;
+          served = {'one': null};
+          held.complete();
+          await Future<void>.delayed(const Duration(milliseconds: 150));
+          expect(served['one'], timers.now);
+          expect(asked, ['jf/parent:one', 'jf/other:one']);
+        });
+
+        test('is asked at once when someone tries again', () async {
+          await refuseTillSaidSo();
+          await timers.run(() => manager.retryDownload('jf:title-0', client('jf', 'jf/parent')));
+          await pass(Duration.zero);
+          expect(asked, ['jf/parent:title-1']);
+          expect(await status('title-0'), DownloadStatus.queued.index);
+          expect(await status('title-1'), DownloadStatus.queued.index);
+        });
+
+        test('stops asking when nothing waits for it any more', () async {
+          await refuseTillSaidSo();
+          for (final title in titles) {
+            await manager.cancelDownload('jf:$title');
+          }
+          await pass(const Duration(minutes: 5));
+          expect(probed, isEmpty);
+          expect(timers.active, 0);
+        });
+
+        for (final has in [true, false]) {
+          test('is counted from the start after ${has ? 'a file' : 'another answer'}', () async {
+            health = HealthStatus.authError;
+            await queue('one', owners: ['parent'], priority: 9);
+            await queue('two', owners: ['parent']);
+            await timers.run(resume);
+            for (final wait in [30, 120, 300, 300]) {
+              await pass(Duration(seconds: wait));
+            }
+            expect(asked, hasLength(5));
+            if (has) served = {'one': null};
+            health = HealthStatus.online;
+            final last = holdFor['two'] = Completer<void>();
+            await pass(const Duration(seconds: 300));
+            expect(asked.last, 'jf/parent:two');
+            health = HealthStatus.authError;
+            last.complete();
+            await Future<void>.delayed(const Duration(milliseconds: 150));
+            expect(await status('two'), DownloadStatus.queued.index);
+          });
+        }
+
+        for (final backend in [MediaBackend.plex, MediaBackend.jellyfin, MediaBackend.pleyaServer]) {
+          test('by ${backend.name}: one is told, the rest goes on with the new sign-in', () async {
+            final requests = <http.Request>[];
+            Iterable<String> signedWithOld() =>
+                requests.map((r) => '${r.headers}${r.url}${r.body}').where((said) => RegExp(r'\bold\b').hasMatch(said));
+            MediaServerClient real(String token) {
+              Future<http.Response> answer(http.Request request) async {
+                requests.add(request);
+                if (request.url.path.endsWith('/pleya/v1/info')) return PleyaFakeServer().handle(request);
+                final refused = token == 'old';
+                return http.Response(
+                  jsonEncode(
+                    refused
+                        ? {
+                            'error': {'code': 'auth.refresh_token_reused', 'message': 'no', 'retryable': false},
+                          }
+                        : {
+                            'access_token': token,
+                            'refresh_token': token,
+                            'token_type': 'bearer',
+                            'expires_in_ms': 900000,
+                            'id': 'srv-1',
+                            'version': '1',
+                            'started_at': '2026-01-01T00:00:00Z',
+                            'name': 'Server',
+                          },
+                  ),
+                  refused ? 401 : 200,
+                  headers: {'content-type': 'application/json'},
+                );
+              }
+
+              final MediaServerClient made = switch (backend) {
+                MediaBackend.plex => PlexClient.forTesting(
+                  config: PlexConfig(
+                    baseUrl: 'https://plex.invalid',
+                    token: token,
+                    clientIdentifier: 'client',
+                    product: 'Pleya',
+                    version: '1',
+                  ),
+                  serverId: ServerId('jf'),
+                  httpClient: MockClient(answer),
+                ),
+                MediaBackend.jellyfin => JellyfinClient.forTesting(
+                  connection: JellyfinConnection(
+                    id: 'jf/parent',
+                    baseUrl: 'https://jf.invalid',
+                    serverName: 'Server',
+                    serverMachineId: 'jf',
+                    userId: 'parent',
+                    userName: 'parent',
+                    accessToken: token,
+                    deviceId: 'device',
+                    createdAt: DateTime(2026),
+                  ),
+                  httpClient: MockClient(answer),
+                ),
+                _ => PleyaServerClient.create(
+                  PleyaFakeServer().connection(refreshToken: token),
+                  httpClientFactory: () => MockClient(answer),
+                ),
+              };
+              addTearDown(made.close);
+              return made;
+            }
+
+            plex = real('old');
+            for (final (i, title) in titles.indexed) {
+              await queue(title, owners: ['parent'], priority: 9 - i);
+            }
+            await timers.run(resume);
+            while (timers.now < const Duration(minutes: 47)) {
+              await pass(timers.next!);
+            }
+            expect((await db.getDownloadedMedia('jf:title-0'))?.errorMessage, t.errors.authenticationFailed);
+            expect(await waiting(), [for (final title in titles.skip(1)) 'jf:$title']);
+            expect(requests.where((r) => r.url.path.contains('title-1')), isEmpty);
+
+            expect(signedWithOld(), isNotEmpty);
+            requests.clear();
+            plex = real('new');
+            await pass(const Duration(minutes: 5));
+            expect(requests.where((r) => r.url.path.contains('title-1')), isNotEmpty);
+            expect(signedWithOld(), isEmpty);
+          });
+        }
 
         test('only for one title is for that title', () async {
           health = HealthStatus.online;
@@ -1576,6 +1969,102 @@ void main() {
         ]);
       });
 
+      for (final code in [403, 404]) {
+        test('three real failures, $code, stop only their own server', () async {
+          signedIn['other'] = 'other/parent';
+          health = HealthStatus.online;
+          final fine = [for (var i = 0; i < 5; i++) 'fine-$i'];
+          served = {for (final item in fine) item: null};
+          refusal = (_) => MediaServerHttpException(type: MediaServerHttpErrorType.unknown, statusCode: code);
+          for (var i = 0; i < 10; i++) {
+            await queue('no-$i', owners: ['parent'], priority: 1);
+          }
+          for (final item in fine) {
+            await queueElsewhere(item);
+          }
+          await timers.run(resume);
+          expect(asked.where((a) => a.startsWith('jf')), hasLength(3));
+          expect(served.values, everyElement(Duration.zero));
+          expect(await waiting(), hasLength(7));
+        });
+      }
+
+      test('that ends does not start a server again that three real failures stopped', () async {
+        signedIn['other'] = 'other/parent';
+        health = HealthStatus.online;
+        refusal = (item) => item == 'slow' ? TimeoutException('slow') : StateError('no file');
+        for (var i = 0; i < 10; i++) {
+          await queue('no-$i', owners: ['parent'], priority: 1);
+        }
+        await queueElsewhere('slow');
+        await timers.run(resume);
+        expect(asked, hasLength(4));
+        asked.clear();
+        await pass(const Duration(seconds: 30));
+        expect(asked, ['other/parent:slow']);
+
+        // One of its own does, and so does pressing.
+        await queue('slow', owners: ['parent'], priority: 9);
+        await timers.run(() => manager.retryDownload('jf:no-0', client('jf', 'jf/parent')));
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+        expect(asked.where((a) => a.startsWith('jf')), hasLength(4));
+        asked.clear();
+        await pass(const Duration(seconds: 30));
+        expect(asked.where((a) => a.startsWith('jf')), hasLength(greaterThanOrEqualTo(3)));
+      });
+
+      test('three real failures are three in a row', () async {
+        health = HealthStatus.online;
+        served = {'fine': null};
+        final items = ['no-1', 'no-2', 'fine', 'no-3', 'no-4', 'no-5', 'no-6'];
+        for (final (i, item) in items.indexed) {
+          await queue(item, owners: ['parent'], priority: 9 - i);
+        }
+        await timers.run(resume);
+        expect(asked, [for (final item in items.take(6)) 'jf/parent:$item']);
+      });
+
+      test('three real failures are over for a server that finishes a download, not for another', () async {
+        health = HealthStatus.online;
+        for (var i = 0; i < 10; i++) {
+          await queue('no-$i', owners: ['parent']);
+        }
+        await timers.run(resume);
+        final failed = asked.map((a) => a.split(':').last).toList();
+        for (final (i, (server, tries)) in [('other', 3), ('jf', 6)].indexed) {
+          await db.insertDownload(
+            serverId: ServerId(server),
+            ratingKey: 'running',
+            globalKey: '$server:running',
+            type: 'movie',
+            status: DownloadStatus.downloading.index,
+          );
+          await db.updateBgTaskId('$server:running', 'task-$server');
+          await manager.debugHandleTaskStatus(
+            TaskStatusUpdate(_downloadTask('task-$server', '$server:running'), TaskStatus.complete),
+          );
+          await timers.run(() => manager.debugPerformAutoRetry('jf:${failed[i]}'));
+          await Future<void>.delayed(const Duration(milliseconds: 150));
+          expect(asked, hasLength(tries), reason: server);
+        }
+      });
+
+      test('for the network starts a server again that three real failures stopped', () async {
+        final network = _Network();
+        manager.setOfflineSource(network);
+        health = HealthStatus.online;
+        for (var i = 0; i < 5; i++) {
+          await queue('no-$i', owners: ['parent']);
+        }
+        await timers.run(resume);
+        expect(asked, hasLength(3));
+        network.isOffline = true;
+        await timers.run(resume);
+        network.isOffline = false;
+        await pass(const Duration(seconds: 30));
+        expect(asked, hasLength(5));
+      });
+
       test('is not cut short by a second round right after the first', () async {
         health = HealthStatus.online;
         await queue('slow', owners: ['parent'], priority: 9);
@@ -1622,7 +2111,7 @@ void main() {
         ('the profile left', () => profile.value = 'kid', []),
         ('the account is another', () => signedIn['jf'] = 'jf/other', ['jf/other:one']),
       ]) {
-        for (final state in [HealthStatus.online, HealthStatus.authError])
+        for (final state in [HealthStatus.online, HealthStatus.authError]) {
           test('is followed by a new look at who may, ${state.name}: $what', () async {
             health = state;
             await queue('one', owners: ['parent']);
@@ -1636,6 +2125,7 @@ void main() {
             expect(asked, after);
             expect(probed, [for (final item in after) item.split(':').first]);
           });
+        }
       }
 
       test('is each server its own', () async {
@@ -1948,6 +2438,14 @@ class _HeldTimers {
       timer.callback();
     }
   }
+}
+
+/// Answers each key one time.
+class _Once extends MapView<String, HealthStatus> {
+  _Once(super.map);
+
+  @override
+  HealthStatus? operator [](Object? key) => remove(key);
 }
 
 class _HeldTimer implements Timer {
