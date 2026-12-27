@@ -4,17 +4,19 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
-## [2026-12-27] Voorstel: een streamsessie teruggeven en plaats maken binnen de eigen login-sessie
+## [2026-12-27] Voorstel: de grens voor streams telt toestellen die kijken
 
-Roadmap C-05 (S14.7). [DEC-XXX (streamsessie teruggeven en vervangen)](DECISIONS.md#dec-xxx-streamsessie-teruggeven-en-vervangen), vult DEC-051 aan.
+Roadmap C-05 (S14.8). [DEC-XXX (streamsessie per toestel)](DECISIONS.md#dec-xxx-streamsessie-teruggeven-en-vervangen), vult DEC-051 aan.
 
 - Gemeld: op een server met een lage grens voor streamsessies start de volgende aflevering, maar valt het beeld na
   ongeveer een kwartier weg.
-- Michel koos op 27 december 2026 voor twee oplossingen samen: een client geeft zijn streamsessie terug, en op de grens
-  maakt de server plaats binnen de eigen login-sessie.
-- Alleen documenten: het [venstervoorstel](pleya-server-streamsessie-venstervoorstel.md), het besluit en een
-  aantekening bij S14.7. Geen code, geen wijziging aan `openapi.yaml`, geen venster geopend.
-- Het voorstel krijgt eerst een aanvalsgerichte review.
+- Michel vroeg op 27 december 2026 om een plan op basis van hoe Jellyfin en Emby het doen. Het voorstel: de sessie per
+  bestand blijft, de grens telt toestellen die kijken, een toestel dat al kijkt krijgt de volgende aflevering altijd, en
+  een plaats komt vrij door teruggeven of door drie minuten stilte.
+- Alleen documenten: het [venstervoorstel](pleya-server-streamsessie-venstervoorstel.md) (derde versie), het besluit,
+  een nieuwe open regel S14.8 in de masterlijst en een aantekening boven het oudere voorstel voor beheerde
+  streamsessies. Geen code, geen wijziging aan `openapi.yaml`, geen venster geopend.
+- De eerste versie is aanvalsgericht gereviewd en niet akkoord bevonden; deze versie wacht op review.
 - Unified impact: geen; alleen de bron Pleya Server.
 
 ## [2026-12-27] Pleya Web: de service worker keurt het inhoudstype per soort bestand
