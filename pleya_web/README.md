@@ -349,8 +349,12 @@ build heeft een eigen cache en een nieuwe worker gooit de vorige weg. De Go-laag
 
 Installeren is alles of niets (`src/lib/pwa/shellWorker.ts`). De server geeft voor een pad dat geen
 bestand is de app terug met status 200, dus de worker keurt elk schilbestand zelf: een foutstatus,
-een omleiding of HTML laat de installatie mislukken, zonder halve cache, en de vorige worker werkt
-door.
+een omleiding of een inhoudstype dat niet bij het soort bestand past (HTML of JSON voor een
+.js-bestand bijvoorbeeld) laat de installatie mislukken, zonder halve cache, en de vorige worker
+werkt door. Code, stijl en letters hebben een vast type; een beeld mag elk beeldtype hebben, omdat een laag
+ervoor het mag omzetten. De lijst van soorten staat in `shellWorker.ts`; een nieuw soort bestand in
+de build voeg je daar toe, anders installeert de worker niet. `bun run shell:check` loopt de
+gebouwde bundel daarop na en draait in CI na de build.
 
 Wat je moet weten voor je het ergens neerzet:
 
@@ -363,8 +367,21 @@ Wat je moet weten voor je het ergens neerzet:
 
 In `vite dev` wordt de worker niet gebundeld; meten doe je tegen de gebouwde bundel
 (`tests/e2e/pwa.spec.ts`, ook los te draaien tegen een verse server). Die tests draaien niet in CI;
-wat de worker doet staat daarom ook als gewone test in `src/lib/pwa/shellWorker.test.ts`. De worker heeft een eigen `tsconfig.json`, en `bun run check`
-controleert hem apart.
+wat de worker doet staat daarom ook als gewone test in `src/lib/pwa/shellWorker.test.ts`. De worker
+heeft een eigen `tsconfig.json`, en `bun run check` controleert hem apart.
+
+**Wie `src/service-worker/index.ts` wijzigt, draait `tests/e2e/pwa.spec.ts` met de hand** tegen de
+gebouwde bundel en noemt de uitslag in de PR. Dat bestand hangt de geteste functies aan de
+gebeurtenissen van de browser, en die koppeling ziet vitest niet: `waitUntil` weglaten, een header
+niet doorgeven of de lijst van de schil anders opbouwen blijft daar groen. Hetzelfde geldt voor een
+wijziging in `shellWorker.ts` of `shellPolicy.ts` die verandert wat de worker bewaart of
+beantwoordt.
+
+```sh
+eval "$(scripts/e2e-stack.sh up)"
+bunx playwright test tests/e2e/pwa.spec.ts
+scripts/e2e-stack.sh down
+```
 
 ## De NAS bereiken
 

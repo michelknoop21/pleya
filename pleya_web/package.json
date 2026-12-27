@@ -15,6 +15,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "shell:check": "bun scripts/check-shell-types.ts",
     "nas:tunnel": "bun run scripts/nas-tunnel.ts"
   },
   "devDependencies": {

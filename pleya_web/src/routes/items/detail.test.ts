@@ -14,11 +14,11 @@ describe('public detail consumer',()=>{
  it('inherits a validated series backdrop while resume and versions stay on the episode', async()=>{
   h.item.mockImplementation(async id => id === 'movie'
    ? { ...movie, kind:'episode', parent_id:'season', artwork:undefined }
-   : id === 'season' ? { id:'season', kind:'season', parent_id:'show', title:'Season 38' }
-   : { id:'show', kind:'show', title:'The Simpsons', artwork:{backdrop_id:'show-background',poster_id:'show-poster'} });
+   : id === 'season' ? { id:'season', kind:'season', parent_id:'show', title:'Season 3' }
+   : { id:'show', kind:'show', title:'The Quiet Orchard', artwork:{backdrop_id:'show-background',poster_id:'show-poster'} });
   const loader=vi.fn(async()=>new Blob(['image']));
   render(Detail,{context:new Map([[ARTWORK_LOADER_KEY,loader]])});
-  expect(await screen.findByRole('link',{name:'The Simpsons · Season 38'})).toHaveAttribute('href','/items/season');
+  expect(await screen.findByRole('link',{name:'The Quiet Orchard · Season 3'})).toHaveAttribute('href','/items/season');
   expect(screen.getByRole('heading',{name:'Fixture film'})).toBeInTheDocument();
   expect(screen.getByRole('link',{name:/Resume/})).toHaveAttribute('href','/items/movie/play?t=12&version=first');
   expect(loader.mock.calls.length).toBeGreaterThan(0);

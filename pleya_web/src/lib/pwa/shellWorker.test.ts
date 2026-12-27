@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 
-import { cacheName } from './shellPolicy';
+import { cacheName, shellAssets } from './shellPolicy';
 import {
   handleActivate,
   handleInstall,
@@ -9,6 +9,7 @@ import {
   removeStaleShells,
   serveAsset,
   serveNavigation,
+  shellContentTypes,
   shellResponseProblem,
   type ShellCaches
 } from './shellWorker';
@@ -65,34 +66,110 @@ function serverWith(overrides: Record<string, () => Response | Promise<Response>
 const abs = (path: string) => `https://pleya.test${path}`;
 const ABS_PATHS = PATHS.map(abs);
 
+const typed = (type: string | null) =>
+  type === null
+    ? new Response(new Uint8Array(1))
+    : new Response('x', { headers: { 'content-type': type } });
+
 describe('wat in de schil mag', () => {
-  it('laat een gewoon bestand toe, ook stijl en letters', () => {
-    expect(shellResponseProblem(js())).toBeNull();
-    expect(
-      shellResponseProblem(new Response('a{}', { headers: { 'content-type': 'text/css' } }))
-    ).toBeNull();
-    expect(
-      shellResponseProblem(new Response('w', { headers: { 'content-type': 'font/woff2' } }))
-    ).toBeNull();
-    expect(shellResponseProblem(new Response('x'))).toBeNull();
+  it('laat elk soort schilbestand toe met het type dat erbij hoort', () => {
+    for (const [path, type] of [
+      ['/_app/immutable/entry/start.abc.js', 'text/javascript; charset=utf-8'],
+      ['/_app/immutable/entry/start.abc.js', 'application/javascript'],
+      ['/_app/immutable/entry/start.abc.js', 'application/x-javascript'],
+      ['/_app/immutable/assets/app.abc.css', 'text/css; charset=utf-8'],
+      ['/_app/immutable/assets/app.abc.css', 'TEXT/CSS'],
+      ['/fonts/Inter-Regular.woff2', 'font/woff2'],
+      ['/brand/pleya-app-192.png', 'image/png'],
+      // Een laag ervoor mag een beeld omzetten; het blijft een beeld.
+      ['/brand/pleya-app-192.png', 'image/webp'],
+      ['/brand/pleya-app-192.png', 'image/avif'],
+      ['/brand/pleya-mark.svg', 'image/svg+xml'],
+      ['/brand/pleya-mark.svg', 'image/png'],
+      ['/_app/immutable/data.json', 'application/json'],
+      ['https://pleya.test/offline.css?x=1', 'text/css']
+    ] as const) {
+      expect(shellResponseProblem(path, typed(type)), `${path} als ${type}`).toBeNull();
+    }
   });
 
   it('weigert HTML met status 200: zo ziet de terugval van de server voor een ontbrekend bestand eruit', () => {
-    expect(shellResponseProblem(html())).toBe('text/html');
-    expect(
-      shellResponseProblem(new Response('x', { headers: { 'content-type': 'TEXT/HTML' } }))
-    ).toBe('text/html');
+    expect(shellResponseProblem('/_app/immutable/a.js', html())).toBe('inhoudstype text/html');
+    expect(shellResponseProblem('/_app/immutable/a.js', typed('TEXT/HTML'))).toBe(
+      'inhoudstype text/html'
+    );
+  });
+
+  it('weigert elk ander type dan het soort bestand verwacht, ook als het geen HTML is', () => {
+    for (const [path, type] of [
+      ['/_app/immutable/a.js', 'application/json'],
+      ['/_app/immutable/a.js', 'application/xhtml+xml'],
+      ['/_app/immutable/a.js', 'text/plain'],
+      ['/_app/immutable/a.js', 'text/css'],
+      ['/_app/immutable/a.css', 'text/javascript'],
+      ['/_app/immutable/a.css', 'application/json'],
+      ['/fonts/Inter-Regular.woff2', 'application/json'],
+      ['/fonts/Inter-Regular.woff2', 'text/plain'],
+      ['/brand/pleya-app-192.png', 'text/html'],
+      ['/brand/pleya-app-192.png', 'application/json'],
+      ['/brand/pleya-app-192.png', 'text/plain'],
+      ['/brand/pleya-app-192.png', 'application/octet-stream'],
+      ['/brand/pleya-app-192.png', 'image/'],
+      ['/brand/pleya-app-192.png', 'image'],
+      ['/brand/pleya-app-192.png', 'imagery/png'],
+      ['/brand/pleya-mark.svg', 'text/html'],
+      ['/brand/pleya-mark.svg', 'application/json'],
+      ['/_app/immutable/a.js', 'image/png'],
+      ['/_app/immutable/a.js', 'text/html'],
+      ['/_app/immutable/a.css', 'image/svg+xml'],
+      ['/fonts/Inter-Regular.woff2', 'image/png'],
+      ['/_app/immutable/data.json', 'text/javascript']
+    ] as const) {
+      expect(shellResponseProblem(path, typed(type)), `${path} als ${type}`).toBe(
+        `inhoudstype ${type}`
+      );
+    }
+  });
+
+  it('weigert een antwoord zonder inhoudstype en een bestand van een onbekend soort', () => {
+    expect(shellResponseProblem('/_app/immutable/a.js', typed(null))).toBe('inhoudstype ontbreekt');
+    expect(shellResponseProblem('/_app/immutable/a.wasm', typed('application/wasm'))).toBe(
+      'onbekend soort bestand .wasm'
+    );
+    expect(shellResponseProblem('/LICENSE', typed('text/plain'))).toBe('onbekend soort bestand');
+  });
+
+  it('kent het soort van elk bestand dat de web-app zelf meelevert', async () => {
+    const { readdirSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const root = join(import.meta.dirname, '../../../static');
+    const files = readdirSync(root, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => `${entry.parentPath.slice(root.length)}/${entry.name}`.replaceAll('\\', '/'));
+    const shell = shellAssets(files);
+    expect(shell.length).toBeGreaterThan(5);
+    expect(shell).toContain('/fonts/Inter-Regular.woff2');
+    for (const path of shell) {
+      expect(shellContentTypes(path), path).not.toBeNull();
+    }
   });
 
   it('weigert een foutstatus, een omleiding en een antwoord van elders', () => {
-    expect(shellResponseProblem(new Response('x', { status: 404 }))).toBe('status 404');
-    expect(shellResponseProblem(new Response('x', { status: 500 }))).toBe('status 500');
+    const path = '/_app/immutable/a.js';
+    expect(shellResponseProblem(path, new Response('x', { status: 404 }))).toBe('status 404');
+    expect(shellResponseProblem(path, new Response('x', { status: 500 }))).toBe('status 500');
     const headers = new Headers({ 'content-type': 'text/javascript' });
-    expect(shellResponseProblem({ ok: true, status: 200, redirected: true, headers })).toBe(
+    expect(shellResponseProblem(path, { ok: true, status: 200, redirected: true, headers })).toBe(
       'omleiding'
     );
     expect(
-      shellResponseProblem({ ok: true, status: 200, redirected: false, type: 'opaque', headers })
+      shellResponseProblem(path, {
+        ok: true,
+        status: 200,
+        redirected: false,
+        type: 'opaque',
+        headers
+      })
     ).toBe('antwoordtype opaque');
   });
 });
@@ -130,20 +207,43 @@ describe('de schil installeren', () => {
       return new Response(body, { headers: { 'content-type': 'text/javascript' } });
     };
     const { caches, stores } = fakeCaches();
-    await installShell('1', ABS_PATHS, caches, fetcher);
+    const scripts = ['a', 'b', 'c', 'd'].map((name) => abs(`/_app/immutable/${name}.js`));
+    await installShell('1', scripts, caches, fetcher);
     const stored = stores.get(cacheName('1'));
     expect(stored?.size).toBe(PATHS.length);
-    expect(await stored?.get(ABS_PATHS[3] ?? '')?.text()).toBe('inhoud');
-    expect(stored?.get(ABS_PATHS[3] ?? '')?.headers.get('content-type')).toBe('text/javascript');
+    expect(await stored?.get(scripts[3] ?? '')?.text()).toBe('inhoud');
+    expect(stored?.get(scripts[3] ?? '')?.headers.get('content-type')).toBe('text/javascript');
   }, 3000);
 
   it('mislukt als de server voor een bestand index.html teruggeeft, en laat geen halve cache achter', async () => {
     const { caches, stores } = fakeCaches();
     const { fetcher } = serverWith({ '/_app/immutable/b.js': html });
     await expect(installShell('2', ABS_PATHS, caches, fetcher)).rejects.toThrow(
-      /b\.js: text\/html/
+      /b\.js: inhoudstype text\/html/
     );
     expect(stores.has(cacheName('2'))).toBe(false);
+  });
+
+  it('weigert een onbekend soort bestand voordat er iets opgehaald wordt', async () => {
+    const { caches, stores } = fakeCaches();
+    const { fetcher, requests } = serverWith();
+    await expect(
+      installShell('2', [...ABS_PATHS, abs('/_app/immutable/x.wasm')], caches, fetcher)
+    ).rejects.toThrow(/x\.wasm: onbekend soort bestand \.wasm/);
+    expect(requests).toHaveLength(0);
+    expect(stores.size).toBe(0);
+  });
+
+  it('mislukt als een laag ervoor JSON teruggeeft voor een codebestand, ook met status 200', async () => {
+    const { caches, stores } = fakeCaches();
+    const { fetcher } = serverWith({
+      '/_app/immutable/a.js': () =>
+        new Response('{"error":"onderhoud"}', { headers: { 'content-type': 'application/json' } })
+    });
+    await expect(installShell('2', ABS_PATHS, caches, fetcher)).rejects.toThrow(
+      /a\.js: inhoudstype application\/json/
+    );
+    expect(stores.size).toBe(0);
   });
 
   it('mislukt bij een foutstatus en bij een netwerkfout, ook zonder halve cache', async () => {

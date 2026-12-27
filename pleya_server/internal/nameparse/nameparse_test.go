@@ -193,8 +193,8 @@ func TestParseArtwork(t *testing.T) {
 		{"Grease (1978).jpg", "Grease (1978)", "poster"},
 		// De afleveringsminiatuur die Plex naast elke aflevering zet. Vijfduizend
 		// stuks op de echte bibliotheek.
-		{"The Simpsons S07E14 - Scenes from the Class Struggle-thumb.jpg",
-			"The Simpsons S07E14 - Scenes from the Class Struggle", "poster"},
+		{"The Quiet Orchard S07E14 - A Storm over the Valley-thumb.jpg",
+			"The Quiet Orchard S07E14 - A Storm over the Valley", "poster"},
 	}
 
 	for _, c := range cases {
