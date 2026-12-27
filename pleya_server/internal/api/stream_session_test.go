@@ -248,20 +248,23 @@ func TestStreamSessionExpiredIsRefusedAndFreesASlot(t *testing.T) {
 	}
 }
 
-// TestStreamSessionNinthIsRefused is de bovengrens uit DEC-051: de negende
-// wordt geweigerd, en de oudste nog levende stream blijft draaien.
+// TestStreamSessionNinthIsRefused is de bovengrens uit DEC-051 zoals hij sinds
+// S14.8 telt: acht toestellen kijken, het negende toestel wordt geweigerd, en
+// de oudste nog levende stream blijft draaien.
 func TestStreamSessionNinthIsRefused(t *testing.T) {
 	e := newEnv(t)
 	e.setup(e.putSetupCode())
 	grease := e.findMovie("Grease")
 	versionID := grease.Versions[0].ID
+	owner := e.ownerID()
 
 	first, firstCookie := e.openStreamSession(versionID, http.StatusOK)
 	for i := 0; i < auth.MaxActiveStreamSessions-1; i++ {
-		e.openStreamSession(versionID, http.StatusOK)
+		e.openAs(e.device(owner, ""), versionID, http.StatusOK)
 	}
 
-	rec := e.do(http.MethodPost, "/pleya/v1/auth/stream-session", map[string]string{"version_id": versionID})
+	rec := e.do(http.MethodPost, "/pleya/v1/auth/stream-session", map[string]string{"version_id": versionID},
+		e.device(owner, "").as())
 	if rec.Code != http.StatusTooManyRequests {
 		t.Fatalf("de negende gaf %d, wil 429: %s", rec.Code, rec.Body.String())
 	}
