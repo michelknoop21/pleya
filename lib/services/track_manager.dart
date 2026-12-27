@@ -145,7 +145,9 @@ class TrackManager {
     this.preferredSecondarySubtitleTrack,
     this.showMessage,
     this.onLanguageNotice,
-  });
+  }) {
+    _lookUpSeriesIds(metadata);
+  }
 
   // ── External subtitles ─────────────────────────────────────────────
 
@@ -306,9 +308,10 @@ class TrackManager {
     final storedChoice = await TrackPreferenceStore.read(
       metadata,
       serverAccountId: serverAccountId,
-      seriesIds: await seriesIds(),
+      seriesIds: knownSeriesIds(),
     );
     if (!live()) return null;
+    _selectionReadFor = metadata;
     final localChoice = storedChoice?.fromServer == true ? null : storedChoice;
     TrackLanguageChoice? serverChoice = storedChoice?.fromServer == true ? storedChoice : null;
     var answered = false;
@@ -648,7 +651,7 @@ class TrackManager {
       title: track.title,
       isCurrent: isCurrent,
       serverAccountId: serverAccountId,
-      seriesIds: await seriesIds(),
+      seriesIds: knownSeriesIds(),
     );
     if (!isCurrent()) return;
     await announceRememberedChoice(kind: LanguageTrackKind.audio, language: language);
@@ -665,7 +668,7 @@ class TrackManager {
         off: true,
         isCurrent: isCurrent,
         serverAccountId: serverAccountId,
-        seriesIds: await seriesIds(),
+        seriesIds: knownSeriesIds(),
       );
       if (!isCurrent()) return;
       await announceRememberedChoice(kind: LanguageTrackKind.subtitles, subtitlesOff: true);
@@ -684,7 +687,7 @@ class TrackManager {
         forced: track.isForced,
         isCurrent: isCurrent,
         serverAccountId: serverAccountId,
-        seriesIds: await seriesIds(),
+        seriesIds: knownSeriesIds(),
       );
       if (!isCurrent()) return;
       await announceRememberedChoice(kind: LanguageTrackKind.subtitles, language: language);
@@ -764,7 +767,7 @@ class TrackManager {
       final choice = await TrackPreferenceStore.read(
         metadata,
         serverAccountId: serverAccountId,
-        seriesIds: await seriesIds(),
+        seriesIds: knownSeriesIds(),
       );
       if (!(isCurrent?.call() ?? true) || choice == null || choice.isEmpty) return;
       try {
@@ -782,7 +785,7 @@ class TrackManager {
     final choice = await TrackPreferenceStore.read(
       metadata,
       serverAccountId: serverAccountId,
-      seriesIds: await seriesIds(),
+      seriesIds: knownSeriesIds(),
     );
     if (!(isCurrent?.call() ?? true)) return;
     if (choice == null || choice.isEmpty) return;
@@ -799,19 +802,65 @@ class TrackManager {
     }
   }
 
-  /// The show's TMDB and TVDB numbers for [item], or null when nobody can say.
-  /// They are what lets the other copy of a series find this choice
-  /// ([TrackPreferenceStore.sharedSeriesKeysFor]); not knowing them only means
-  /// the choice stays on its own server.
-  Future<ExternalIds?> seriesIds([MediaItem? item]) async {
+  /// The show's TMDB and TVDB numbers for [item] as far as they are known
+  /// now, null otherwise. They are what lets the other copy of a series find
+  /// this choice ([TrackPreferenceStore.sharedSeriesKeysFor]).
+  ///
+  /// Never waits: asking the server is a request, and neither the start of
+  /// playback nor a choice the viewer just made may hang on it. The answer is
+  /// asked for when the manager is built; when it comes, [_lookUpSeriesIds]
+  /// brings the stored entries in line.
+  ExternalIds? knownSeriesIds([MediaItem? item]) {
+    final target = item ?? metadata;
+    _lookUpSeriesIds(target);
+    return _seriesIds[_showKey(target)];
+  }
+
+  final Map<String, ExternalIds> _seriesIds = {};
+  final Set<String> _seriesIdLookups = {};
+
+  /// The item whose stored choice the last selection read.
+  MediaItem? _selectionReadFor;
+
+  static String? _showKey(MediaItem item) {
+    final show = item.grandparentId;
+    return show == null ? null : '${item.serverId}|$show';
+  }
+
+  /// Asks once a show, a failed answer included. A choice saved meanwhile sits
+  /// under the server's own key; the answer shares it. A newer choice from the
+  /// other copy is taken over, sent to the server like any choice, and applied
+  /// if this item already started without it.
+  void _lookUpSeriesIds(MediaItem item) {
     final read = readSeriesIds;
-    if (read == null) return null;
-    try {
-      return await read(item ?? metadata);
-    } catch (e) {
-      appLogger.d('No provider numbers for the series language preference', error: e);
-      return null;
-    }
+    final key = _showKey(item);
+    if (read == null || key == null || !_seriesIdLookups.add(key)) return;
+    unawaited(() async {
+      try {
+        // Asked before anything is awaited, so the request is under way while
+        // playback opens.
+        final answer = read(item);
+        unawaited(answer.then<void>((_) {}, onError: (_) {}));
+        final storage = await StorageService.getInstance();
+        final scope = storage.activeUserScope();
+        final ids = await answer;
+        if (ids == null) return;
+        _seriesIds[key] = ids;
+        final tookOver = await TrackPreferenceStore.alignShared(
+          item,
+          ids,
+          serverAccountId: serverAccountId,
+          isCurrent: () => storage.activeUserScope() == scope && (isServerLanguageCurrent?.call() ?? true),
+        );
+        if (!tookOver || !isActive() || !identical(metadata, item)) return;
+        await _mirrorSeriesLanguageToServer(isCurrent: () => isActive() && identical(metadata, item));
+        if (identical(_selectionReadFor, item) && isActive() && identical(metadata, item)) {
+          applyTrackSelectionWhenReady();
+        }
+      } catch (e) {
+        appLogger.d('No provider numbers for the series language preference', error: e);
+      }
+    }());
   }
 
   Future<bool Function()> _languageGuard(bool Function()? upstream) async {

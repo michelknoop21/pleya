@@ -26,8 +26,13 @@ Roadmap A-12. Besluit: [DEC-XXX (seriekeuze gedeeld)](DECISIONS.md#dec-xxx-serie
 - **Nu:** de keuze voor audio en ondertitels wordt ook bewaard onder het TMDB- of TVDB-nummer van de serie. De andere
   kopie leest hem daar. Zonder nummer, of met alleen dezelfde titel en hetzelfde jaar, wordt niets gedeeld.
 - Een ander profiel, of een ander account op dezelfde Pleya Server, ziet de keuze niet. In Taal en ondertitels staat de
-  serie een keer; wissen haalt de keuze op beide plekken weg.
-- Niet op een toestel geprobeerd. Niet gedekt: de keuze op de detailpagina deelt nog niet.
+  serie een keer; wissen haalt de keuze overal weg.
+- Afspelen en kiezen wachten niet op het nummer. Komt het antwoord later, dan wordt de keuze alsnog gedeeld, of van de
+  andere kopie overgenomen en toegepast. De detailpagina leest en schrijft met dezelfde nummers.
+- Een overgenomen keuze gaat ook naar de serie-instelling op Plex, zodat een getranscodeerde stream haar volgt.
+- Grens: kiest de server het spoor voor het openen en zijn de nummers er nog niet, dan geldt de keuze van de andere
+  kopie pas bij de volgende start.
+- Niet op een toestel geprobeerd.
 - Unified impact: de seriekeuze volgt de serie over Plex, Jellyfin, Emby en Pleya Server heen.
 
 ## [2026-12-27] Pleya Web: de service worker keurt het inhoudstype per soort bestand

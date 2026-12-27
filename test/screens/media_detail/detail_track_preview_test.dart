@@ -2,6 +2,8 @@
 /// start with: the player's own cascade over the same layers (DEC-140).
 library;
 
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pleya/media/media_backend.dart';
 import 'package:pleya/media/media_file_info.dart';
@@ -14,6 +16,7 @@ import 'package:pleya/services/pleya_profile_language_preference_store.dart';
 import 'package:pleya/services/settings_service.dart';
 import 'package:pleya/services/storage_service.dart';
 import 'package:pleya/services/track_preference_store.dart';
+import 'package:pleya/utils/external_ids.dart';
 import 'package:pleya/screens/media_detail/detail_track_preview.dart';
 
 import '../../test_helpers/prefs.dart';
@@ -97,5 +100,38 @@ void main() {
     await _profile(subtitle: 'deu');
     final r = await resolveDetailTracks(_film, _info, subtitlePick: detailPlayerSubtitleTrack(_info.subtitleTracks[1]));
     expect(r.subtitleId, isNull);
+  });
+
+  test('een keuze op de andere kopie van de serie staat ook in de tabel, via de nummers van de serie', () async {
+    await _profile(audio: 'eng', remember: true);
+    const numbers = ExternalIds(tmdb: 95396);
+    final elders = MediaItem(
+      id: 'a1',
+      backend: MediaBackend.jellyfin,
+      kind: MediaKind.episode,
+      serverId: 'jf',
+      grandparentId: 'serie-daar',
+    );
+    final hier = MediaItem(
+      id: 'b1',
+      backend: MediaBackend.plex,
+      kind: MediaKind.episode,
+      serverId: 'plex',
+      grandparentId: 'serie-hier',
+    );
+    await TrackPreferenceStore.saveAudio(elders, language: 'nld', seriesIds: numbers);
+
+    expect((await resolveDetailTracks(hier, _info, seriesIds: numbers)).audioId, 2);
+    expect(
+      (await resolveDetailTracks(hier, _info)).audioId,
+      1,
+      reason: 'zonder nummers blijft de keuze op haar server',
+    );
+  });
+
+  test('de keuzes op de detailpagina gaan ook onder de nummers van de serie', () {
+    final source = File('lib/screens/media_detail/audio_selector.dart').readAsStringSync();
+    expect('seriesIds: await _detailSeriesIdsOf(target)'.allMatches(source), hasLength(4));
+    expect(source, isNot(contains('TrackPreferenceStore.saveAudio(target, language: language, title: track.title);')));
   });
 }
