@@ -584,6 +584,12 @@
     "switchingToCompatiblePlayer": "Przełączanie na kompatybilny odtwarzacz...",
     "serverLimitTitle": "Odtwarzanie nie powiodło się",
     "serverLimitBody": "Błąd serwera (HTTP 500). Limit przepustowości/transkodowania prawdopodobnie odrzucił tę sesję. Poproś właściciela o zmianę.",
+    "deviceLimitBody": {
+      "one": "Na tym serwerze jednocześnie można oglądać na tym koncie na tylu urządzeniach: ${n}. Ta liczba została osiągnięta. Zatrzymaj lub zamknij odtwarzacz na innym urządzeniu i spróbuj ponownie.",
+      "other": "Na tym serwerze jednocześnie można oglądać na tym koncie na tylu urządzeniach: ${n}. Ta liczba została osiągnięta. Zatrzymaj lub zamknij odtwarzacz na innym urządzeniu i spróbuj ponownie."
+    },
+    "deviceLimitBodyUnknown": "Na tym serwerze nie można jednocześnie oglądać na większej liczbie urządzeń na tym koncie. Zatrzymaj lub zamknij odtwarzacz na innym urządzeniu i spróbuj ponownie.",
+    "streamLostBody": "Serwer nie udostępnia już tego filmu temu urządzeniu. Spróbuj ponownie, aby kontynuować od tego samego miejsca.",
     "logsUploaded": "Logi przesłane",
     "logsUploadFailed": "Nie udało się przesłać logów",
     "logId": "ID logu"

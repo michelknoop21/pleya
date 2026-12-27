@@ -584,6 +584,12 @@
     "switchingToCompatiblePlayer": "Cambiando a reproductor compatible...",
     "serverLimitTitle": "Error de reproducción",
     "serverLimitBody": "Error del servidor (HTTP 500). Un límite de ancho de banda/transcodificación probablemente rechazó esta sesión. Pide al propietario que lo ajuste.",
+    "deviceLimitBody": {
+      "one": "En este servidor puede ver contenido ${n} dispositivo a la vez con esta cuenta, y ese número ya se ha alcanzado. Detén o cierra el reproductor en otro dispositivo e inténtalo de nuevo.",
+      "other": "En este servidor pueden ver contenido ${n} dispositivos a la vez con esta cuenta, y ese número ya se ha alcanzado. Detén o cierra el reproductor en otro dispositivo e inténtalo de nuevo."
+    },
+    "deviceLimitBodyUnknown": "En este servidor no pueden ver contenido más dispositivos a la vez con esta cuenta. Detén o cierra el reproductor en otro dispositivo e inténtalo de nuevo.",
+    "streamLostBody": "El servidor ya no entrega este vídeo a este dispositivo. Inténtalo de nuevo para seguir donde estabas.",
     "logsUploaded": "Registros subidos",
     "logsUploadFailed": "Error al subir registros",
     "logId": "ID de registro"

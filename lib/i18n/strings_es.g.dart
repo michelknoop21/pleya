@@ -751,6 +751,12 @@ class _TranslationsMessagesEs extends TranslationsMessagesEn {
 	@override String get switchingToCompatiblePlayer => 'Cambiando a reproductor compatible...';
 	@override String get serverLimitTitle => 'Error de reproducción';
 	@override String get serverLimitBody => 'Error del servidor (HTTP 500). Un límite de ancho de banda/transcodificación probablemente rechazó esta sesión. Pide al propietario que lo ajuste.';
+	@override String deviceLimitBody({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n,
+		one: 'En este servidor puede ver contenido ${n} dispositivo a la vez con esta cuenta, y ese número ya se ha alcanzado. Detén o cierra el reproductor en otro dispositivo e inténtalo de nuevo.',
+		other: 'En este servidor pueden ver contenido ${n} dispositivos a la vez con esta cuenta, y ese número ya se ha alcanzado. Detén o cierra el reproductor en otro dispositivo e inténtalo de nuevo.',
+	);
+	@override String get deviceLimitBodyUnknown => 'En este servidor no pueden ver contenido más dispositivos a la vez con esta cuenta. Detén o cierra el reproductor en otro dispositivo e inténtalo de nuevo.';
+	@override String get streamLostBody => 'El servidor ya no entrega este vídeo a este dispositivo. Inténtalo de nuevo para seguir donde estabas.';
 	@override String get logsUploaded => 'Registros subidos';
 	@override String get logsUploadFailed => 'Error al subir registros';
 	@override String get logId => 'ID de registro';
@@ -2976,6 +2982,9 @@ extension on TranslationsEs {
 			'messages.switchingToCompatiblePlayer' => 'Cambiando a reproductor compatible...',
 			'messages.serverLimitTitle' => 'Error de reproducción',
 			'messages.serverLimitBody' => 'Error del servidor (HTTP 500). Un límite de ancho de banda/transcodificación probablemente rechazó esta sesión. Pide al propietario que lo ajuste.',
+			'messages.deviceLimitBody' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('es'))(n, one: 'En este servidor puede ver contenido ${n} dispositivo a la vez con esta cuenta, y ese número ya se ha alcanzado. Detén o cierra el reproductor en otro dispositivo e inténtalo de nuevo.', other: 'En este servidor pueden ver contenido ${n} dispositivos a la vez con esta cuenta, y ese número ya se ha alcanzado. Detén o cierra el reproductor en otro dispositivo e inténtalo de nuevo.', ), 
+			'messages.deviceLimitBodyUnknown' => 'En este servidor no pueden ver contenido más dispositivos a la vez con esta cuenta. Detén o cierra el reproductor en otro dispositivo e inténtalo de nuevo.',
+			'messages.streamLostBody' => 'El servidor ya no entrega este vídeo a este dispositivo. Inténtalo de nuevo para seguir donde estabas.',
 			'messages.logsUploaded' => 'Registros subidos',
 			'messages.logsUploadFailed' => 'Error al subir registros',
 			'messages.logId' => 'ID de registro',
@@ -3453,11 +3462,11 @@ extension on TranslationsEs {
 			'downloads.editSyncFilter' => 'Filtro de sincronización',
 			'downloads.syncAllItems' => 'Sincronizando todos los elementos',
 			'downloads.syncUnwatchedItems' => 'Sincronizando elementos no vistos',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => 'Servidor: ${server} • ${status}',
 			'downloads.syncRuleAvailable' => 'Disponible',
 			'downloads.syncRuleOffline' => 'Sin conexión',
-			_ => null,
-		} ?? switch (path) {
 			'downloads.syncRuleSignInRequired' => 'Se requiere iniciar sesión',
 			'downloads.syncRuleNotAvailableForProfile' => 'No disponible para el perfil actual',
 			'downloads.syncRuleUnknownServer' => 'Servidor desconocido',
@@ -3967,11 +3976,11 @@ extension on TranslationsEs {
 			'settingsStudio.linkPlex' => 'Vincular cuenta de Plex',
 			'settingsStudio.addJellyfin' => 'Añadir Jellyfin',
 			'settingsStudio.addEmby' => 'Añadir Emby',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.addPleyaServer' => 'Añadir Pleya Server',
 			'settingsStudio.tvFooterHint' => 'Menú: atrás · Seleccionar: abrir o cambiar',
 			'settingsStudio.video' => 'Vídeo',
-			_ => null,
-		} ?? switch (path) {
 			'settingsStudio.controls' => 'Controles',
 			'settingsStudio.diagnostics' => 'Diagnóstico',
 			'settingsStudio.activeProfile' => 'Perfil activo',

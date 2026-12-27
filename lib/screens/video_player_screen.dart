@@ -35,6 +35,7 @@ import '../media/episode_collection.dart';
 import '../media/live_tv_support.dart';
 import '../models/livetv_channel.dart';
 import '../services/live_seek_accumulator.dart';
+import '../services/lost_stream_recovery.dart';
 import '../services/plex_client.dart';
 import '../services/pleya_server_client.dart';
 import '../utils/session_identifier.dart';
@@ -577,6 +578,16 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
   // through its own path). The getters below denormalize it for the many
   // existing read sites.
   PlaybackSession? _playbackSession;
+
+  /// Brings the player back when the server took its stream away.
+  late final LostStreamRecovery _lostStream = LostStreamRecovery(
+    epoch: () => (_playbackGeneration, player),
+    reopen: _reopenLostStream,
+    giveUp: _askAboutLostStream,
+    leave: () {
+      if (mounted && !_isExiting.value) unawaited(_handleBackButton());
+    },
+  );
   VoidCallback? _releaseAssistantPlayback;
   final String _assistantPlaybackSessionId = generateSessionIdentifier();
   final AssistantPlaybackRevision _assistantPlaybackChanges = AssistantPlaybackRevision();
@@ -814,7 +825,13 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
   void _commitPlaybackSession(PlaybackSession session) {
     final previous = _playbackSession;
     _playbackSession = session;
-    PlaybackSession.handOver(previous: previous, next: session, playerAlive: mounted);
+    PlaybackSession.handOver(
+      previous: previous,
+      next: session,
+      playerAlive: mounted,
+      lostStream: _lostStream,
+      playing: _playbackIntentShouldPlay,
+    );
     _effectiveSelectedMediaIndex = session.mediaIndex;
     _requestedMediaSourceId = session.mediaSourceId;
     _selectedQualityPreset = session.qualityPreset;
@@ -1607,6 +1624,9 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
     // Whatever the report decision above, the stream credential's keep-alive
     // ends with the player: a held one counts against the server's cap.
     _playbackSession?.result.release?.call();
+    _lostStream.dispose();
+    // Resolved but never taken, because the player left first.
+    _playbackDataFuture?.then((context) => context.result.release?.call()).ignore();
     _sendLiveTimeline('stopped');
     _stopLiveTimelineUpdates();
 
@@ -1801,6 +1821,7 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
   }
 
   static final RegExp _server500Pattern = RegExp(r'\b(?:HTTP error |Response code: )500\b');
+  static final RegExp _http401Pattern = RegExp(r'\b(?:HTTP error |Response code: )401\b');
 
   // OS Media Controls Integration
 

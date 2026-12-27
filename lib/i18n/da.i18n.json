@@ -584,6 +584,12 @@
     "switchingToCompatiblePlayer": "Skifter til kompatibel afspiller...",
     "serverLimitTitle": "Afspilning mislykkedes",
     "serverLimitBody": "Serverfejl (HTTP 500). En båndbredde-/transkodningsgrænse afviste nok sessionen. Bed ejeren om at justere den.",
+    "deviceLimitBody": {
+      "one": "På denne server kan ${n} enhed se med ad gangen med denne konto, og det antal er nået. Stop eller luk afspilleren på en anden enhed, og prøv igen.",
+      "other": "På denne server kan ${n} enheder se med ad gangen med denne konto, og det antal er nået. Stop eller luk afspilleren på en anden enhed, og prøv igen."
+    },
+    "deviceLimitBodyUnknown": "På denne server kan ikke flere enheder se med ad gangen med denne konto. Stop eller luk afspilleren på en anden enhed, og prøv igen.",
+    "streamLostBody": "Serveren giver ikke længere denne video til denne enhed. Prøv igen for at fortsætte, hvor du var.",
     "logsUploaded": "Logs uploadet",
     "logsUploadFailed": "Kunne ikke uploade logs",
     "logId": "Log-ID"

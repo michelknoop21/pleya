@@ -770,6 +770,12 @@
     "switchingToCompatiblePlayer": "Overschakelen naar compatibele speler...",
     "serverLimitTitle": "Afspelen mislukt",
     "serverLimitBody": "Serverfout (HTTP 500). Waarschijnlijk weigerde een bandbreedte-/transcodeerlimiet deze sessie. Vraag de eigenaar dit aan te passen.",
+    "deviceLimitBody": {
+      "one": "Op deze server kan ${n} toestel tegelijk kijken met dit account, en dat aantal is nu bereikt. Stop of sluit de speler op een ander toestel en probeer het opnieuw.",
+      "other": "Op deze server kunnen ${n} toestellen tegelijk kijken met dit account, en dat aantal is nu bereikt. Stop of sluit de speler op een ander toestel en probeer het opnieuw."
+    },
+    "deviceLimitBodyUnknown": "Op deze server kijken nu zoveel toestellen met dit account als is toegestaan. Stop of sluit de speler op een ander toestel en probeer het opnieuw.",
+    "streamLostBody": "De server geeft deze video niet langer aan dit toestel. Probeer het opnieuw om verder te kijken waar je was.",
     "logsUploaded": "Logs geüpload",
     "logsUploadFailed": "Uploaden van logs mislukt",
     "logsUploadTooLarge": "Het logbestand is te groot om te uploaden. Wis het log, reproduceer het probleem en upload opnieuw.",
