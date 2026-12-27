@@ -8,9 +8,10 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 
 Roadmap A-02, vervolg op PR #891.
 
-- **Geweigerde aanmelding:** het wachten telt per server in plaats van per download. Na vijf keer wachten, samen 17,5
-  minuut, krijgt één download de fout "Authenticatie mislukt". De rest van die server blijft in de wachtrij. Pleya vraagt
-  dan elke vijf minuten alleen nog of de aanmelding weer klopt, en gaat vanzelf verder zodra dat zo is.
+- **Geweigerde aanmelding:** het wachten telt per account op een server in plaats van per download. Na vijf keer wachten,
+  samen 17,5 minuut, krijgt één download de fout "Authenticatie mislukt". De rest van dat account blijft in de wachtrij.
+  Pleya vraagt dan elke vijf minuten alleen nog of de aanmelding weer klopt, en gaat vanzelf verder zodra dat zo is. Een
+  ander account op dezelfde server gaat gewoon door.
 - **Drie echte fouten achter elkaar**, zoals een 403 of 404 op losse titels, stoppen alleen de downloads van die server.
   Andere servers gaan door. Hervatten, Opnieuw proberen en een nieuwe start van de wachtrij werken als voorheen.
 - Wisselt het profiel of de aanmelding tijdens het wachten, dan gaat er geen nieuw verzoek uit met de oude aanmelding.

@@ -131,8 +131,8 @@ class DownloadManagerService {
   final Set<String> _skippedKeys = {};
 
   /// What did not answer while a download was prepared, and until which
-  /// [_uptime] it is left alone: that download by its global key, or everything
-  /// of a server by its id. A new start of the queue ends them all.
+  /// [_uptime] it is left alone: that download by its global key, everything of a
+  /// server by its id, or of an account on it as in [_refusals]. A new start of the queue ends them all.
   final Map<String, Duration> _waits = {};
   final Stopwatch _stopwatch = Stopwatch()..start();
   Duration get _uptime => _uptimeOverride?.call() ?? _stopwatch.elapsed;
@@ -149,10 +149,16 @@ class DownloadManagerService {
   final Map<String, Set<String>> _slowInARow = {};
   static const _maxSlowInARow = 2;
 
-  /// How often in a row a server refused the sign-in, by its id. After
-  /// [_maxServerLosses] waits one download says so. The rest stays in the queue,
-  /// and the server is only asked whether it accepts the sign-in again.
-  final Map<String, int> _refusals = {};
+  /// How often in a row a server refused the sign-in of an account, by
+  /// [MediaServerClient.cacheServerId]. After [_maxServerLosses] waits one
+  /// download says so. The rest of that account stays in the queue, and the
+  /// server is only asked whether it accepts the sign-in again.
+  final Map<String, ({int times, String serverId})> _refusals = {};
+  bool _isRefusedForLong(String account) => (_refusals[account]?.times ?? 0) > _maxServerLosses;
+
+  /// How often the queue was started anew, as after signing in. A refusal that
+  /// was on its way then may be about the sign-in before.
+  int _newStarts = 0;
   bool _isRepairingArtwork = false;
   bool _disposed = false;
   bool _loggedDownloadsUnsupported = false;
@@ -855,6 +861,7 @@ class DownloadManagerService {
       return;
     }
 
+    _newStarts++;
     _waits.clear();
     _slowInARow.clear();
 
@@ -1264,16 +1271,17 @@ class DownloadManagerService {
         // it (don't stall the queue) so other servers' downloads still run.
         final serverId = parseGlobalKey(nextItem.mediaGlobalKey)?.serverId;
         final itemClient = await _getClientForDownloadKey(nextItem.mediaGlobalKey);
+        final asksOnly = itemClient != null && _isRefusedForLong(itemClient.cacheServerId);
         if (itemClient == null ||
             _isServerOffline(nextItem.mediaGlobalKey) ||
-            _isWaiting(nextItem.mediaGlobalKey) ||
-            (_failuresInARow[serverId] ?? 0) >= _maxConsecutiveFailures) {
+            _isWaiting(nextItem.mediaGlobalKey, itemClient) ||
+            !asksOnly && (_failuresInARow[serverId] ?? 0) >= _maxConsecutiveFailures) {
           appLogger.d('Skipping queued download ${nextItem.mediaGlobalKey}: its server cannot take it now');
           _skippedKeys.add(nextItem.mediaGlobalKey);
           continue;
         }
-        if (serverId != null && (_refusals[serverId] ?? 0) > _maxServerLosses) {
-          await _askWhetherAccepted(nextItem.mediaGlobalKey, serverId, itemClient);
+        if (asksOnly) {
+          await _askWhetherAccepted(nextItem.mediaGlobalKey, itemClient);
           continue;
         }
         _skippedKeys.remove(nextItem.mediaGlobalKey);
@@ -1282,7 +1290,7 @@ class DownloadManagerService {
         if (enqueued) {
           _failuresInARow.remove(serverId);
           _slowInARow.remove(serverId);
-          _refusals.remove(serverId);
+          _refusals.remove(itemClient.cacheServerId);
         } else {
           final failures = _failuresInARow.update(serverId, (n) => n + 1, ifAbsent: () => 1);
           if (failures >= _maxConsecutiveFailures) {
@@ -1414,6 +1422,7 @@ class DownloadManagerService {
     if (_skipDownloadsUnsupported('download enqueue')) return false;
     if (_cancellingKeys.contains(globalKey)) return true;
     final switchesBefore = _profileSwitches;
+    final startsBefore = _newStarts;
 
     try {
       // Guard: don't re-enqueue an item that's already completed or was deleted
@@ -1606,7 +1615,7 @@ class DownloadManagerService {
       // Asking takes time in which the viewer may do something else.
       final reach = await _reachAfter(globalKey, e);
       if (await _isNoLongerWanted(globalKey, e, switchesBefore)) return true;
-      if (await _keepForLaterAnswer(globalKey, e, reach)) return null;
+      if (await _keepForLaterAnswer(globalKey, e, reach, client, startsBefore)) return null;
       await _failPreparation(globalKey, e);
       return false;
     }
@@ -1645,15 +1654,18 @@ class DownloadManagerService {
     _pendingDownloadContext.remove(globalKey);
   }
 
-  bool _isWaiting(String globalKey) =>
-      _waits.containsKey(globalKey) || _waits.containsKey(parseGlobalKey(globalKey)?.serverId);
+  bool _isWaiting(String globalKey, MediaServerClient client) =>
+      _waits.containsKey(globalKey) ||
+      _waits.containsKey(parseGlobalKey(globalKey)?.serverId) ||
+      _waits.containsKey(client.cacheServerId);
 
   /// Someone asks for this download again: whatever held it back is over.
-  void _endWaitsFor(String globalKey) {
+  void _endWaitsFor(String globalKey, MediaServerClient client) {
     final serverId = parseGlobalKey(globalKey)?.serverId;
     _waits.remove(globalKey);
     _waits.remove(serverId);
-    _refusals.remove(serverId);
+    _waits.remove(client.cacheServerId);
+    _refusals.remove(client.cacheServerId);
     _failuresInARow.remove(serverId);
   }
 
@@ -1667,8 +1679,15 @@ class DownloadManagerService {
   /// whole server, did not answer or refused the sign-in. That says nothing
   /// about the download. After [_maxServerLosses] times in a row it does, not
   /// counting those on a device without a network: it is then given up. Refused
-  /// sign-ins count for the whole server. False when the server did answer.
-  Future<bool> _keepForLaterAnswer(String globalKey, Object error, _Reach reach) async {
+  /// sign-ins count for all of that account on the server. False when the server
+  /// did answer. [asked] is who asked, [startsBefore] is [_newStarts] at that time.
+  Future<bool> _keepForLaterAnswer(
+    String globalKey,
+    Object error,
+    _Reach reach,
+    MediaServerClient asked,
+    int startsBefore,
+  ) async {
     final serverId = parseGlobalKey(globalKey)?.serverId;
     if (serverId == null) return false;
     final client = await _getClientForDownloadKey(globalKey);
@@ -1679,11 +1698,19 @@ class DownloadManagerService {
       return true;
     }
     if (reach != _Reach.downloadSlow) _slowInARow.remove(serverId);
+    final account = client.cacheServerId;
     if (reach == _Reach.signInRefused) {
-      final refusals = _refusals.update(serverId, (n) => n + 1, ifAbsent: () => 1);
-      appLogger.w('Server refused the sign-in for a download ($refusals/$_maxServerLosses)');
-      _waits[serverId] = _uptime + autoRetryDelayFor(refusals - 1);
-      if (refusals > _maxServerLosses) {
+      if (startsBefore != _newStarts || account != asked.cacheServerId) {
+        appLogger.d('Trying $globalKey again: its sign-in may be another by now');
+        _pendingDownloadContext.remove(globalKey);
+        await _transitionStatus(globalKey, DownloadStatus.queued);
+        return true;
+      }
+      final times = (_refusals[account]?.times ?? 0) + 1;
+      _refusals[account] = (times: times, serverId: serverId);
+      appLogger.w('Server refused the sign-in for a download ($times/$_maxServerLosses)');
+      _waits[account] = _uptime + autoRetryDelayFor(times - 1);
+      if (_isRefusedForLong(account)) {
         await _failPreparation(globalKey, const MediaServerAuthException('Sign-in refused'));
       } else {
         _pendingDownloadContext.remove(globalKey);
@@ -1692,7 +1719,7 @@ class DownloadManagerService {
       _scheduleNextWait(client);
       return true;
     }
-    if (reach != _Reach.serverAway) _refusals.remove(serverId);
+    if (reach != _Reach.serverAway) _refusals.remove(account);
     if (reach == _Reach.answered) return false;
     if (reach == _Reach.downloadSlow &&
         (_slowInARow.putIfAbsent(serverId, () => {})..add(globalKey)).length >= _maxSlowInARow) {
@@ -1718,16 +1745,21 @@ class DownloadManagerService {
   }
 
   /// Asks a server that kept refusing the sign-in whether it accepts it now. If
-  /// not, it waits on without a download being tried.
-  Future<void> _askWhetherAccepted(String globalKey, String serverId, MediaServerClient client) async {
+  /// not, that account waits on without a download being tried.
+  Future<void> _askWhetherAccepted(String globalKey, MediaServerClient client) async {
+    final account = client.cacheServerId;
+    final startsBefore = _newStarts;
     final reach = await _reachAfter(globalKey);
     // Another profile or a new try meanwhile: this answer is not about them.
-    if (!_refusals.containsKey(serverId)) return;
+    final refused = _refusals[account];
+    if (refused == null) return;
     if (reach == _Reach.answered) {
-      _refusals.remove(serverId);
+      _refusals.remove(account);
+      _failuresInARow.remove(refused.serverId);
       return;
     }
-    _waits[serverId] = _uptime + autoRetryDelayFor(_maxServerLosses);
+    if (startsBefore != _newStarts) return;
+    _waits[account] = _uptime + autoRetryDelayFor(_maxServerLosses);
     _scheduleNextWait(client);
   }
 
@@ -1772,7 +1804,8 @@ class DownloadManagerService {
       // A start for one server leaves another that kept failing alone.
       for (final key in _waits.keys.where((key) => _waits[key]! <= now).toList()) {
         _waits.remove(key);
-        _failuresInARow.remove(parseGlobalKey(key)?.serverId ?? key);
+        if (_isRefusedForLong(key)) continue;
+        _failuresInARow.remove(_refusals[key]?.serverId ?? parseGlobalKey(key)?.serverId ?? key);
       }
       _scheduleNextWait(client);
       unawaited(_processQueue(client));
@@ -2594,7 +2627,7 @@ class DownloadManagerService {
       await _autoPauseDownload(globalKey, 'resumed without its server');
       return;
     }
-    _endWaitsFor(globalKey);
+    _endWaitsFor(globalKey, resolvedClient);
     final bgTaskId = await _database.getBgTaskId(globalKey);
 
     // Try native resume first (only works for normal-mode DownloadTask that was paused)
@@ -2656,7 +2689,7 @@ class DownloadManagerService {
       await _autoPauseDownload(globalKey, 'retried without its server');
       return;
     }
-    _endWaitsFor(globalKey);
+    _endWaitsFor(globalKey, resolvedClient);
     if (await _tryResumeExistingTask(globalKey)) {
       await _database.clearDownloadError(globalKey);
       return;
