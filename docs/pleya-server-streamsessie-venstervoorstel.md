@@ -5,9 +5,9 @@ voorganger en sluit los hiervan.
 Besluit: [DEC-XXX (streamsessie per toestel)](DECISIONS.md#dec-xxx-streamsessie-teruggeven-en-vervangen),
 vult [DEC-051](DECISIONS.md) aan.
 
-**Status: voorgesteld, vierde versie. Er is geen venster open.** De eerste en de derde versie zijn
-aanvalsgericht gereviewd en niet akkoord bevonden. Deze versie volgt het plan dat Michel op
-27 december 2026 vroeg na een vergelijking met Jellyfin, Emby en Plex, en verwerkt beide reviews. Dit document wijzigt
+**Status: voorgesteld, vijfde versie. Er is geen venster open.** De eerste, de derde en de vierde
+versie zijn aanvalsgericht gereviewd en niet akkoord bevonden. Deze versie volgt het plan dat Michel op
+27 december 2026 vroeg na een vergelijking met Jellyfin, Emby en Plex, en verwerkt de drie reviews. Dit document wijzigt
 `docs/pleya-protocol/v1/openapi.yaml` niet en bevat geen code.
 
 **Grondslag en voorwaarde.** Het voorstel verandert de betekenis van een bestaande route en van een
@@ -131,11 +131,12 @@ browser.
   lichte aanvraag. De app doet dat nu elke twee minuten met een `HEAD`; dat wordt 30 seconden tegen
   een server met de vlag.
 - **Rusttijd: drie minuten.** Een vaste waarde in het contract, geen instelling.
-- **Pauzetijd: tien minuten** (gekozen door Michel op 27 december 2026, zie hoofdstuk 18). Staat de
-  speler zo lang onafgebroken op pauze, dan stopt de client de hartslag. De sleutel blijft bestaan,
-  maar het toestel is drie minuten later in rust. Hervat de gebruiker, dan begint de hartslag weer;
-  is de sleutel intussen weg, dan herstelt de speler zichzelf (hoofdstuk 8). Een vergeten pauze
-  houdt een plaats dus hooguit dertien minuten bezet. De pauzetijd is gedrag van de client en staat
+- **Pauzetijd: tien minuten** (gekozen door Michel op 27 december 2026, zie hoofdstuk 18). Zo lang
+  mag een film op pauze zijn plaats bezet houden. De client stopt de hartslag daarom na zeven
+  minuten onafgebroken pauze: de sleutel blijft bestaan, en drie minuten later, tien minuten na het
+  begin van de pauze, is het toestel in rust. Hervat de gebruiker, dan begint de hartslag weer; is
+  de sleutel intussen weg, dan herstelt de speler zichzelf (hoofdstuk 8). Een vergeten pauze houdt
+  een plaats dus hooguit tien minuten bezet. De zeven minuten zijn gedrag van de client en staan
   niet in het contract.
 
 Waarom drie minuten rust en niet de 90 seconden uit het plan:
@@ -155,7 +156,8 @@ dus de rusttijd is altijd korter dan de TTL.
 
 Wat dit betekent voor wie even niet kijkt:
 
-- **Op pauze, speler in beeld:** de plaats blijft tien minuten plus de rusttijd.
+- **Op pauze, speler in beeld:** de plaats blijft tien minuten (zeven minuten hartslag en drie
+  minuten rusttijd).
 - **Telefoon naar de achtergrond, of een tv die in slaap valt:** het systeem zet de app stil en de
   hartslag stopt. Na drie minuten is het toestel in rust. Speelt de telefoon op de achtergrond door
   (geluid, beeld in beeld), dan gaan er bytes over de lijn of loopt de hartslag, en blijft de plaats.
@@ -172,13 +174,24 @@ In één transactie:
 
 1. Vergrendel de rij van de gebruiker (`FOR NO KEY UPDATE`, zodat het invoegen van de nieuwe sleutel
    er niet op wacht). Twee gelijktijdige aanvragen van hetzelfde subject tellen daardoor na elkaar.
-   **De transactie wacht daarna nooit op een rij van een streamsessie**: een rij die een ander
-   vergrendeld houdt slaat ze over. Het intrekken van een login-sessie pakt zijn streamsessies zonder
-   de gebruiker te vergrendelen; doordat deze transactie niet op die rijen wacht, kunnen de twee
-   elkaar niet klemzetten en wordt het intrekken nooit afgebroken. Breekt de database deze
-   transactie toch af, dan herhaalt de server haar.
+   **De transactie wacht daarna nooit op een rij van een streamsessie.** Dat betekent twee
+   verschillende dingen:
+   - **Tellen leest altijd alle rijen.** De telling in stap 3 tot en met 6 is een gewone leesvraag
+     zonder vergrendeling. Ze slaat geen rij over en wacht nergens op, ook niet op een rij die een
+     ander op dat moment vergrendeld houdt, bijvoorbeeld door een verlenging. Een toestel dat kijkt
+     wordt dus altijd geteld.
+   - **Alleen opruimen en beëindigen slaan een vergrendelde rij over.** Een overgeslagen rij is
+     niet opgeruimd en niet beëindigd, en de server rekent hem ook niet als zodanig. Wat stap 5 en
+     stap 6 dan doen, staat daar.
+
+   Het intrekken van een login-sessie pakt zijn streamsessies zonder de gebruiker te vergrendelen;
+   doordat deze transactie niet op die rijen wacht, kunnen de twee elkaar niet klemzetten en wordt
+   het intrekken nooit afgebroken. Breekt de database deze transactie toch af, dan herhaalt de
+   server haar.
 2. Ruim op: verlopen sleutels, ingetrokken sleutels, sleutels waarvan de login-sessie is ingetrokken,
-   en sleutels zonder login-sessie (rijen van vóór migratie 0007, die al lang verlopen zijn).
+   en sleutels zonder login-sessie (rijen van vóór migratie 0007, die al lang verlopen zijn). De
+   telling hangt niet van het opruimen af: ze telt zulke rijen zelf niet mee, ook als het opruimen
+   er één heeft overgeslagen.
 3. **Kijkt het toestel van de aanvraag al** (5.1), dan is er geen toets op de grens. De volgende
    aflevering en een wissel van kwaliteit of audio stuiten daardoor nooit op de grens, ook niet
    nadat een beheerder de grens heeft verlaagd.
@@ -191,12 +204,35 @@ In één transactie:
    zou zonder nieuwe toets kunnen hervatten. Zou het aantal toestellen met sleutels daardoor boven
    de grens uitkomen, dan beëindigt de server alle sleutels van zoveel rustende toestellen als nodig,
    het langst rustende eerst. Niet meer dan nodig. De schrijfactie toetst de rust opnieuw op het
-   moment van schrijven. Blijkt een toestel intussen weer te kijken, dan telt de server één keer
-   opnieuw en antwoordt hij anders `429`. Het pad van een aanvraag op de bron legt het gebruik vast
-   voordat het de sleutel controleert, zodat een toestel dat net weer begint gezien wordt.
+   moment van schrijven, op `last_used_at` in de rij zelf. **Een toestel is pas vrijgemaakt als al
+   zijn sleutels beëindigd zijn.** Lukt dat niet volledig, omdat een rij vergrendeld was en is
+   overgeslagen of omdat het toestel intussen weer blijkt te kijken, dan draait de server de hele
+   transactie terug, zodat er niets beëindigd is, en doet hij haar één keer opnieuw vanaf stap 1.
+   Lukt het dan weer niet, dan antwoordt hij `429`; `details.active` telt dan ook het toestel mee
+   dat hij niet kon vrijmaken, want dat houdt zijn plaats nog. Er zijn dus nooit meer toestellen
+   met sleutels dan de grens omdat een rij is overgeslagen.
 6. **Hooguit acht sleutels per toestel.** Heeft het toestel van de aanvraag er al acht, dan beëindigt
-   de server er één van datzelfde toestel.
+   de server er één van datzelfde toestel. Is de gekozen sleutel vergrendeld, dan neemt hij een
+   andere van hetzelfde toestel; zijn ze dat alle acht, dan geldt dezelfde ene herhaling en daarna
+   `429`.
 7. Maak de nieuwe sleutel.
+
+**Een aanvraag op de bron: eerst controleren, dan vastleggen.** Elke aanvraag met een sleutel, ook
+de hartslag, loopt in deze volgorde:
+
+1. **Controleren.** De server controleert de sleutel zoals nu: de cookie met het geheim, de versie,
+   niet verlopen, niet ingetrokken. Klopt er iets niet, dan antwoordt hij `401` en heeft hij niets
+   vastgelegd of veranderd, niet in de database en niet in het geheugen.
+2. **Vastleggen.** Pas daarna legt hij het gebruik vast. In het geheugen staan alleen sleutels die
+   zo gecontroleerd zijn, en een sleutel die weg is verdwijnt eruit.
+3. **Verlengen beslist.** De verlenging schrijft `last_used_at` en de nieuwe vervaltijd met de
+   voorwaarde dat de sleutel niet is ingetrokken (`WHERE revoked_at IS NULL`). Raakt ze geen rij,
+   dan is de sleutel intussen beëindigd en antwoordt de server `401`; het vastgelegde gebruik gaat
+   dan weer weg. De verlenging en het beëindigen in stap 5 schrijven dezelfde rij, dus de database
+   zet ze achter elkaar: komt de verlenging eerst, dan ziet de hertoets op rust haar en blijft de
+   sleutel; komt het beëindigen eerst, dan krijgt het toestel `401` en herstelt het zichzelf
+   (hoofdstuk 8). Een toestel dat net weer begint wordt zo gezien zonder dat een aanvraag zonder
+   geldige sleutel iets kan vastleggen.
 
 Harde grenzen, die het contract belooft:
 
@@ -218,8 +254,10 @@ sparen waar naar gekeken wordt: de langst ongebruikte gaat eerst, en aanmaken te
 zodat een verse sleutel van een ander tabblad niet vooraan staat. Het contract belooft die volgorde
 niet. De tests van de bouw leggen haar wel vast.
 
-Wat de server bijhoudt: per sleutel in het geheugen het moment van het laatste gebruik (begin,
-einde, verstuurd blok), naast `created_at` en `last_used_at` in de database. Het streampad
+Wat de server bijhoudt: per gecontroleerde sleutel in het geheugen het moment van het laatste
+gebruik (begin, einde, verstuurd blok), naast `created_at` en `last_used_at` in de database. Een
+sleutel die verlopen, beëindigd of opgeruimd is verdwijnt uit het geheugen, dus het geheugen groeit
+niet verder dan het aantal levende sleutels. Het streampad
 raadpleegt per blok al het intrekkingsregister; het moment vastleggen komt daarbij en kost geen
 databaseronde. Dat past bij de keuze voor één instantie (DEC-120). Na een herstart is het geheugen
 leeg en gelden `last_used_at` en `created_at`; een antwoord dat toen liep is door de herstart toch
@@ -311,7 +349,8 @@ Wordt:
 > toestel van de aanvraag al, dan krijgt het de sessie altijd; kijkt het nog niet en kijken er al zoveel andere toestellen als
 > de grens toelaat, dan weigert de server met `session.stream_session_limit` en beëindigt hij niets.
 > Om plaats te maken beëindigt de server alleen sessies van een toestel van hetzelfde subject dat
-> niet kijkt, en niet meer dan nodig. Een toestel heeft ten hoogste acht sessies; een volgende
+> niet kijkt, en niet meer dan nodig; lukt dat niet, dan weigert hij met dezelfde code en beëindigt
+> hij niets. Een toestel heeft ten hoogste acht sessies; een volgende
 > vervangt een sessie van datzelfde toestel, naar keuze van de server. Een sessie van een ander
 > subject of van een ander toestel dat kijkt wordt nooit beëindigd om plaats te maken. Een
 > beëindigde sessie opent geen nieuwe aanvraag meer (`auth.token_invalid`); een client die de bron
@@ -329,7 +368,8 @@ Wordt:
 
 > session.stream_session_limit. Het subject staat op de grens. Er is niets beëindigd.
 > `details.limit` is de grens. Op een server met `capabilities.stream_session_end` is
-> `details.active` het aantal andere toestellen dat kijkt, en komt er plaats zodra een van die
+> `details.active` het aantal andere toestellen dat kijkt of waarvan de server de sessies op dat
+> moment niet kon beëindigen, en komt er plaats zodra een van die
 > toestellen zijn sessies beëindigt of drie minuten niet gebruikt. Hoe lang dat duurt is niet te
 > zeggen: een toestel dat blijft kijken houdt zijn plaats; zonder die vlag is het het aantal
 > actieve sessies, en komt er plaats wanneer er een vervalt.
@@ -377,8 +417,9 @@ De bouw werkt deze bij in dezelfde wijziging:
 
 ## 8. De Flutter-app
 
-- **Hartslag van 30 seconden** tegen een server met de vlag; anders de twee minuten van nu. Na tien
-  minuten onafgebroken pauze stopt de hartslag tot de gebruiker hervat (5.3).
+- **Hartslag van 30 seconden** tegen een server met de vlag; anders de twee minuten van nu. Na
+  zeven minuten onafgebroken pauze stopt de hartslag tot de gebruiker hervat, zodat de plaats tien
+  minuten na het begin van de pauze vrij is (5.3).
 - **Altijd een sleutel.** De app gebruikt de sleutel ook voor een omgezette stream (HLS), zoals nu
   al, en telt dus bij elke manier van afspelen mee.
 - **Teruggeven bij loslaten.** Met de vlag roept de app `DELETE` aan zodra geen enkel
@@ -412,7 +453,10 @@ De bouw werkt deze bij in dezelfde wijziging:
   toestellen tegelijk kijken met dit account, en dat aantal is nu bereikt. Stop of sluit de speler
   op een ander toestel en probeer het opnieuw." De tekst vraagt geen keuze en belooft geen wachttijd:
   een toestel dat blijft kijken houdt zijn plaats. Hij is waar: een `429` betekent dat er zoveel
-  andere toestellen in de laatste drie minuten een sleutel gebruikt hebben. De
+  andere toestellen in de laatste drie minuten een sleutel gebruikt hebben. Had de app voor deze
+  start al een omzetsessie geopend (hij vraagt het afspeelplan vóór de sleutel), dan stopt hij die
+  met de bestaande route `stopTranscodeSession`, zoals hij nu al doet wanneer een latere stap van
+  het starten mislukt. De
   melding loopt via het bestaande pad voor een afspeelfout die vóór het openen bekend is (zoals
   `PlaybackFileUnavailableException`), in alle talen van het project via slang. Op tv is de melding
   met de afstandsbediening weg te halen en komt de focus terug op de titel.
@@ -456,8 +500,16 @@ de keuze van dit voorstel, tegenover een plaats per tabblad.
   toestel mee, en heeft het bij een wissel naar de originele kwaliteit al een sleutel en een plaats.
   Dit vraagt niets van de server. De cookie op meer paden zetten, zodat HLS zelf op de sleutel
   loopt, staat in het oudere voorstel (hoofdstuk 13) en is groter dan nodig.
-- **Hartslag van 30 seconden** zolang de speler open is, met een lichte aanvraag net als de app, en
-  met dezelfde pauzetijd van tien minuten. De browser vertraagt de hartslag zelf op de achtergrond.
+- **Hartslag van 30 seconden** zolang de speler open is, met een lichte aanvraag net als de app.
+  Net als in de app stopt hij na zeven minuten onafgebroken pauze, zodat de plaats na tien minuten
+  vrij is. De browser vertraagt de hartslag zelf op de achtergrond.
+- **`429` bij het starten:** de speler start niet en toont de melding uit 9.3. Had hij voor deze
+  start al een omzetsessie geopend, dan stopt hij die met `stopTranscodeSession`.
+- **Een omgezette film die zijn sleutel kwijtraakt, loopt door.** De film loopt over het
+  accesstoken, dus de bron weigert niet; de speler merkt het alleen aan een `401` op de hartslag.
+  Hij vraagt dan één keer een nieuwe sleutel. Krijgt hij `429`, dan stopt hij de lopende film niet
+  en toont hij geen melding: hij stopt de hartslag en vraagt pas weer een sleutel bij een volgende
+  start of een wissel van kwaliteit. Tot dan telt dit toestel niet mee (hoofdstuk 16).
 - **Een speler die zijn sleutel kwijt is, herstelt zichzelf één keer.** Weigert de bron, dan kijkt
   de speler eerst met een lichte aanvraag of de sleutel nog leeft. Is hij weg (`401`), dan vraagt de
   speler één keer zelf een nieuwe en gaat hij verder op dezelfde plek, zonder melding. Dat geldt ook
@@ -529,7 +581,12 @@ van nu in Pleya Web, en het gedrag van nu bij `429`.
 - **Intrekken naast een aanvraag.** Het intrekken van een login-sessie slaagt altijd, ook als er
   tegelijk een sleutel wordt aangevraagd (5.4 stap 1).
 - **Verlengen en beëindigen tegelijk.** Een beëindigde sleutel komt door een gelijktijdige
-  verlenging niet terug.
+  verlenging niet terug: een verlenging die geen rij raakt geeft `401` (5.4).
+- **Eerst controleren, dan vastleggen.** Gebruik wordt alleen vastgelegd voor een sleutel die
+  volledig gecontroleerd is. Een aanvraag met een foute of ontbrekende cookie, of met een id die
+  niet bestaat, verandert niets aan rust, telling of geheugen (5.4).
+- **Tellen ziet elke rij.** Een vergrendelde rij wordt bij het tellen niet overgeslagen, en een
+  overgeslagen rij bij het beëindigen geldt niet als vrijgemaakt (5.4 stap 1 en 5).
 - **Geen orakel.** `DELETE` antwoordt altijd `204`. `details.active` noemt alleen een aantal van het
   eigen account.
 - **Cookies.** De wissende cookie draagt dezelfde kenmerken als de cookie bij het aanmaken, zodat
@@ -662,8 +719,9 @@ App:
 40. Een andere mislukte sleutel valt nog terug op het accesstoken.
 41. De melding in Pleya Verify op telefoon en tv, met beeld; alle talen aanwezig.
 42. Plex, Jellyfin en lokaal: bestaande afspeeltests ongewijzigd groen.
-43. Lange pauze: na tien minuten pauze stopt de hartslag, drie minuten later krijgt een ander toestel
-    de plaats, en bij hervatten herstelt de speler zich of toont hij de melding.
+43. Lange pauze: na zeven minuten pauze stopt de hartslag, tien minuten na het begin van de pauze
+    krijgt een ander toestel de plaats en niet eerder, en bij hervatten herstelt de speler zich of
+    toont hij de melding.
 44. De melding bij `429` noemt geen wachttijd.
 
 Pleya Web:
@@ -675,12 +733,37 @@ Pleya Web:
 47. Twee tabbladen spelen tegelijk bij grens 1, en een ander toestel krijgt `429`.
 48. Starten met een id die niet meer werkt, en een bron die halverwege weigert: één nieuwe sleutel
     vanzelf en verder op dezelfde plek; daarna de melding met de knop.
-49. De hartslag loopt zolang de speler open is en stopt na tien minuten pauze.
+49. De hartslag loopt zolang de speler open is en stopt na zeven minuten pauze.
 50. De tekst van de instelling en van de melding volgt de vlag.
 51. Een omgezette film houdt een sleutel in gebruik: het toestel telt mee, en een ander toestel
     krijgt bij grens 1 `429`.
 52. Van omgezet naar de originele kwaliteit terwijl een ander toestel wil kijken: de wissel slaagt,
     omdat het toestel al een plaats heeft. Zonder de sleutel bij omzetting geeft de wissel `429`.
+
+Toegevoegd na de derde hercontrole. Server:
+
+53. Een aanvraag op de bron met een bestaande id en een foute cookie, met een bestaande id zonder
+    cookie, en met een verzonnen id: `401`, en rust, telling en geheugen zijn ongewijzigd. Het
+    toestel van de echte houder komt er niet door in gebruik, en duizend verzonnen ids laten het
+    geheugen niet groeien. Zonder de volgorde "eerst controleren" faalt deze test.
+54. Een verlenging op een sleutel die net is beëindigd raakt geen rij: `401`, en het gebruik staat
+    niet meer in het geheugen.
+55. Grens 1, de sleutel van toestel A is vergrendeld door een lopende verlenging terwijl toestel B
+    een sleutel vraagt: B krijgt `429`. Met een telling die vergrendelde rijen overslaat faalt deze
+    test.
+56. Een rustend toestel met een vergrendelde sleutel terwijl een ander toestel op de volle grens
+    aanvraagt: na één herhaling een sleutel of `429`, en op geen moment meer toestellen met sleutels
+    dan de grens. Bij `429` is er niets beëindigd, ook niet de sleutels die vóór de overgeslagen rij
+    aan de beurt waren.
+57. Acht sleutels op het eigen toestel waarvan de langst ongebruikte vergrendeld is: de server neemt
+    een andere, en het toestel houdt er nooit meer dan acht.
+
+App en Pleya Web:
+
+58. `429` nadat het afspeelplan met omzetten al gestart is: de omzetsessie is gestopt, in de app en
+    in Pleya Web.
+59. Pleya Web, een omgezette film, alleen de hartslag krijgt `401`: de speler vraagt één keer een
+    nieuwe sleutel; bij `429` loopt de film door, zonder melding en zonder nieuwe hartslag.
 
 ## 15. De terugweg
 
@@ -706,7 +789,8 @@ Pleya Web:
   kan een rustend toestel net weer beginnen. Het krijgt dan `401` en herstelt zichzelf; het was drie
   minuten stil. Controle 20 dekt het venster daarvoor.
 - **De grens telt niet iedereen** (5.1): externe spelers, oudere apps op het accesstoken en oudere
-  webversies bij een omgezette film vallen erbuiten. Een beheerder die op de grens rekent als slot
+  webversies bij een omgezette film vallen erbuiten. Ook een omgezette film in Pleya Web die zijn
+  sleutel kwijt is en bij het opnieuw vragen `429` kreeg, loopt door zonder mee te tellen (9.2). Een beheerder die op de grens rekent als slot
   heeft dat niet.
 - **Een oudere app op pauze** houdt zijn plaats zonder einde, zoals nu, tot hij is bijgewerkt.
 - Na een herstart van de server gelden alleen `last_used_at` en `created_at`. Een antwoord dat toen
@@ -738,9 +822,7 @@ verandert, is het hem op 27 december 2026 voorgelegd. De vijf punten:
 2. **Een browser is één toestel.** Meer films in tabbladen van dezelfde browser tellen als één.
 3. **Wie drie minuten weg is, kan bij een volle grens zijn plaats kwijtraken**: een telefoon op de
    achtergrond, een tv in slaap. Hij krijgt hem terug zodra er weer plaats is.
-4. **Kijken er echt genoeg andere toestellen, dan start de app niet en toont hij een melding.** Bij
-   grens 1 kijkt een tweede toestel dus niet mee. Wie het wil zoals bij Plex en Jellyfin, waar
-   afspelen nooit op een grens stuit, zet de grens hoger.
+4. **Kijken er echt genoeg andere toestellen, dan start de app niet en toont hij een melding.**
 5. **Hoe lang een pauze een plaats mag bezetten.**
 
 Zijn antwoorden, via twee vragen van de regie:
@@ -749,7 +831,7 @@ Zijn antwoorden, via twee vragen van de regie:
 - Op punt 5, hoe lang een film op pauze zijn plaats bezet mag houden: "Tien minuten".
 
 Daarmee zijn de vijf punten bevestigd. Wat hij niet letterlijk voorgelegd kreeg, blijft uitleg van
-de regie: de hartslag van 30 seconden, dat een open verbinding zonder verkeer niet als gebruik telt, dat Pleya Web ook bij een omgezette film een sleutel houdt, en wat de grens niet telt. Ook de rusttijd van drie minuten zag hij als getal in de vraag, maar niet de
+de regie: de hartslag van 30 seconden, dat een open verbinding zonder verkeer niet als gebruik telt, dat Pleya Web ook bij een omgezette film een sleutel houdt, en wat de grens niet telt. Uitleg van de regie is ook wat uit punt 4 volgt: bij grens 1 kijkt een tweede toestel niet mee, en wie het wil zoals bij Plex en Jellyfin, waar afspelen nooit op een grens stuit, zet de grens hoger. En dat de hartslag na zeven minuten pauze stopt: dat is de manier waarop de plaats na de tien minuten die hij koos vrij is. Ook de rusttijd van drie minuten zag hij als getal in de vraag, maar niet de
 afweging tegen 90 seconden en vijf minuten.
 
 Wat nog ontbreekt voor het openen van het venster is de akkoorde aanvalsgerichte review.

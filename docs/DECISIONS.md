@@ -6736,14 +6736,14 @@ Voorheen DEC-XXX (profielpoort).
 
 **Wat zijn keuze is:** teruggeven en vervangen op hetzelfde toestel (uitspraak 1); dat afspelen gewoon werkt en niet om een nieuwe sessie struikelt (uitspraak 2); dat het plan volgt uit hoe Jellyfin en Emby het doen (uitspraak 3).
 
-**Wat uitleg van de regie is:** het model hieronder is de uitleg van de regie van die drie uitspraken. De vijf punten die de betekenis van de grens veranderen zijn Michel daarna voorgelegd en door hem bevestigd. Wat hij niet letterlijk voorgelegd kreeg blijft uitleg van de regie: de hartslag van 30 seconden, dat een open verbinding zonder verkeer niet als gebruik telt, dat Pleya Web ook bij een omgezette film een sleutel houdt, en wat de grens niet telt.
+**Wat uitleg van de regie is:** het model hieronder is de uitleg van de regie van die drie uitspraken. De vijf punten die de betekenis van de grens veranderen zijn Michel daarna voorgelegd en door hem bevestigd. Wat hij niet letterlijk voorgelegd kreeg blijft uitleg van de regie: de hartslag van 30 seconden, dat een open verbinding zonder verkeer niet als gebruik telt, dat Pleya Web ook bij een omgezette film een sleutel houdt, en wat de grens niet telt. Uitleg van de regie is ook wat uit punt 4 hieronder volgt: bij grens 1 kijkt een tweede toestel niet mee, en wie het wil zoals bij Plex en Jellyfin zet de grens hoger. En dat de hartslag na zeven minuten pauze stopt, zodat de plaats na de tien minuten die hij koos vrij is.
 
 **Bevestigd door Michel (27 december 2026):**
 
 1. De instelling `max_stream_sessions` betekent voortaan "toestellen die tegelijk kijken". Wie 8 laat staan, laat meer toe dan nu.
 2. Een browser is één toestel: meer films in tabbladen tellen als één.
 3. Wie drie minuten weg is (telefoon op de achtergrond, tv in slaap) kan bij een volle grens zijn plaats kwijtraken.
-4. Kijken er echt genoeg andere toestellen, dan start de app niet en toont hij een melding. Bij grens 1 kijkt een tweede toestel dus niet mee; wie het wil zoals bij Plex en Jellyfin zet de grens hoger.
+4. Kijken er echt genoeg andere toestellen, dan start de app niet en toont hij een melding.
 5. Hoe lang een pauze een plaats mag bezetten: tien minuten.
 
 De punten 1 tot en met 4 zijn hem letterlijk zo voorgelegd: "Het plan: de grens telt toestellen die tegelijk kijken (niet meer sleutels), een browser met al zijn tabbladen is een toestel, een toestel dat drie minuten niets ophaalt kan bij een volle grens zijn plek verliezen en pakt die zelf weer op, en als er echt zoveel toestellen kijken als de grens toelaat start de app niet en toont hij een melding. Wie de grens op 8 laat, laat daarmee meer toe dan nu. Akkoord?" Zijn antwoord: "Ja, zo bouwen". Op de vraag hoe lang een film op pauze zijn plaats bezet mag houden: "Tien minuten".
@@ -6752,11 +6752,11 @@ De punten 1 tot en met 4 zijn hem letterlijk zo voorgelegd: "Het plan: de grens 
 
 1. **De sessie per bestand blijft**, om de reden van DEC-051: een gelekte sleutel opent één bestand en verloopt vanzelf.
 2. **De grens telt toestellen die kijken.** Een toestel is een login-sessie; een andere login-sessie van dezelfde gebruiker met hetzelfde `device_id` is hetzelfde toestel. Een toestel kijkt als het een sessie heeft die korter dan drie minuten geleden is aangemaakt of gebruikt. De grens telt alleen toestellen die een streamsessie gebruiken; de nieuwe app en Pleya Web doen dat bij elke manier van afspelen. `max_stream_sessions` is voortaan het aantal toestellen van één gebruiker dat tegelijk kijkt. Een toestel heeft hooguit acht sessies.
-3. **Tellen alleen bij het starten.** Een toestel dat al kijkt krijgt de sessie voor de volgende aflevering altijd. Een film die loopt stopt nooit door de grens.
-4. **Een plaats komt vanzelf vrij:** door teruggeven via een nieuwe route, door drie minuten stilte, en doordat hetzelfde toestel opnieuw inlogt. Een nieuwe client gebruikt zijn sessie elke 30 seconden en stopt daarmee na tien minuten pauze, zodat een vergeten pauze geen plaats bezet houdt.
+3. **Tellen alleen bij het starten.** Een toestel dat al kijkt krijgt de sessie voor de volgende aflevering altijd. Een film die loopt op een client die de hartslag volgt, stopt niet door de grens; de randen die blijven staan in hoofdstuk 5.4 en 16 van het voorstel.
+4. **Een plaats komt vanzelf vrij:** door teruggeven via een nieuwe route, door drie minuten stilte, en doordat hetzelfde toestel opnieuw inlogt. Een nieuwe client gebruikt zijn sessie elke 30 seconden en stopt daarmee na zeven minuten pauze, zodat een vergeten pauze een plaats hooguit tien minuten bezet houdt.
 5. **Een speler die zijn sessie kwijt is terwijl hij hem nog nodig heeft**, vraagt zelf een nieuwe en gaat verder op zijn plek, niet vaker dan één keer achter elkaar.
 6. **Een echte weigering** (er kijken zoveel andere toestellen als de grens toelaat) blijft `429`. Tegen een server met de nieuwe vlag start de app dan niet op het accesstoken, maar toont hij een melding met de grens, zonder keuzevenster en zonder een wachttijd te beloven.
-7. **Tellen gebeurt onder een rijvergrendeling op de gebruiker**, en intrekken blijft een lopende stream raken.
+7. **Tellen gebeurt onder een rijvergrendeling op de gebruiker** en leest altijd alle sessies; lukt plaats maken niet volledig, dan is er niets beëindigd en volgt na één herhaling `429`. De server legt gebruik pas vast nadat de sessie gecontroleerd is, en een verlenging die geen rij raakt geeft `401`. Intrekken blijft een lopende stream raken.
 8. **Een oudere app werkt op een nieuwe server; een nieuwe app houdt op een oudere server het gedrag van nu.**
 
 **Gevolgen:**

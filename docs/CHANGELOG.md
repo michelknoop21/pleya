@@ -13,12 +13,13 @@ Roadmap C-05 (S14.8). [DEC-XXX (streamsessie per toestel)](DECISIONS.md#dec-xxx-
 - Michel vroeg op 27 december 2026 om een plan op basis van hoe Jellyfin en Emby het doen. Het voorstel: de sessie per
   bestand blijft, de grens telt toestellen die kijken, een toestel dat al kijkt krijgt de volgende aflevering altijd, en
   een plaats komt vrij door teruggeven of door drie minuten stilte.
-- Alleen documenten: het [venstervoorstel](pleya-server-streamsessie-venstervoorstel.md) (vierde versie), het voorgestelde besluit,
+- Alleen documenten: het [venstervoorstel](pleya-server-streamsessie-venstervoorstel.md) (vijfde versie), het voorgestelde besluit,
   een nieuwe open regel S14.8 in de masterlijst en een aantekening boven het oudere voorstel voor beheerde
   streamsessies. Geen code, geen wijziging aan `openapi.yaml`, geen venster geopend.
-- Een vergeten pauze houdt een plaats hooguit dertien minuten bezet. De grens telt alleen toestellen die een
+- Een vergeten pauze houdt een plaats hooguit tien minuten bezet: de hartslag stopt na zeven minuten pauze. De grens telt alleen toestellen die een
   streamsessie gebruiken; de nieuwe app en Pleya Web doen dat bij elke manier van afspelen.
-- Twee versies zijn aanvalsgericht gereviewd en niet akkoord bevonden; de vierde wacht op review. Michel zei op
+- Drie versies zijn aanvalsgericht gereviewd en niet akkoord bevonden; de vijfde wacht op review. Die legt vast dat de
+  server eerst de sessie controleert en dan pas gebruik vastlegt, en dat tellen altijd alle sessies leest. Michel zei op
   27 december 2026 ja op de vijf punten die de betekenis van de grens veranderen en koos tien minuten voor de
   pauzetijd. Het venster gaat pas open na een akkoorde review.
 - Unified impact: geen; alleen de bron Pleya Server.
