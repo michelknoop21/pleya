@@ -387,7 +387,7 @@ void main() {
         httpClientFactory: () => MockClient((request) async {
           if (request.url.path.endsWith('/info')) return json(infoBody());
           return json(const {
-            'error': {'code': 'auth.invalid_token', 'message': 'no', 'retryable': false},
+            'error': {'code': 'auth.token_invalid', 'message': 'no', 'retryable': false},
           }, status: 401);
         }),
       );
@@ -408,7 +408,7 @@ void main() {
             if (request.url.path.endsWith('/info')) return json(infoBody());
             if (request.url.path.endsWith('/auth/refresh')) return answer();
             return json(const {
-              'error': {'code': 'auth.invalid_token', 'message': 'no', 'retryable': false},
+              'error': {'code': 'auth.token_invalid', 'message': 'no', 'retryable': false},
             }, status: 401);
           }),
         );
@@ -465,7 +465,7 @@ void main() {
         expect(
           await healthWhenRefreshAnswers(
             () => json(const {
-              'error': {'code': 'auth.invalid_token', 'message': 'no', 'retryable': false},
+              'error': {'code': 'auth.token_invalid', 'message': 'no', 'retryable': false},
             }, status: 401),
           ),
           HealthStatus.authError,
