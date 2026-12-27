@@ -20,12 +20,12 @@
 import { ApiError } from '../../api/errors';
 import { t } from '../../i18n';
 import { libraryProblem, type LibraryProblem } from '../libraryErrors';
-import { SETTING_FIELD_LABELS } from './settings';
+import { settingFieldLabel } from './settings';
 
 export type SettingsContext = 'settings' | 'rotate' | 'transcode' | 'session';
 
 function fieldLabel(field: unknown): string {
-  const key = typeof field === 'string' ? SETTING_FIELD_LABELS[field] : undefined;
+  const key = typeof field === 'string' ? settingFieldLabel(field) : undefined;
   return key ? t(key) : typeof field === 'string' && field !== '' ? field : t('admin.set.err.unknownField');
 }
 

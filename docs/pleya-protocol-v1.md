@@ -199,6 +199,7 @@ Precies daarom staat er zo weinig in.
     "watch_state_ownership": true,
     "watch_state_copy": true,
     "stream_sessions": true,
+    "stream_session_end": true,
     "sessions": true,
     "api_tokens": true,
     "cookie_auth": true,
@@ -485,11 +486,41 @@ constant-time vergelijking, het geauthenticeerde subject klopt, de binding aan `
 de sessie is niet verlopen of ingetrokken. Verlengen zet uitsluitend die ene cookie opnieuw, dus
 sessies roteren onafhankelijk van elkaar.
 
-**Ten hoogste acht actieve sessies per subject.** De server ruimt eerst verlopen en ingetrokken
-sessies op. Blijven er acht levende over, dan weigert hij de negende met
-`session.stream_session_limit`. Een nog levende stream wordt niet stilzwijgend beëindigd om plaats te
-maken: dat zou iemand midden in een film afbreken, en dat is erger dan een geweigerde negende stream.
-De grens bestaat omdat browsers het aantal cookies per domein begrenzen.
+**De grens telt toestellen die kijken.** Een server zonder `capabilities.stream_session_end` staat
+ten hoogste acht actieve sessies per subject toe en weigert de negende met
+`session.stream_session_limit`. Een server met die vlag telt toestellen. Een toestel is een
+login-sessie; een andere login-sessie van hetzelfde subject met hetzelfde `device_id` is hetzelfde
+toestel. Een sessie is in gebruik als hij korter dan drie minuten geleden is aangemaakt of gebruikt;
+gebruik is het begin of het einde van een aanvraag en elk verstuurd deel van een lopend antwoord.
+Een toestel kijkt als het een sessie in gebruik heeft, en ten hoogste `max_stream_sessions`
+toestellen van één subject kijken tegelijk. De grens telt alleen toestellen die een streamsessie
+gebruiken; een aanvraag met een streamtoken of een accesstoken telt niet mee.
+
+De server telt alleen bij `POST /auth/stream-session`. Kijkt het toestel van de aanvraag al, dan
+krijgt het de sessie altijd: wie de volgende titel start hoeft niet te wachten tot een oude sessie
+vervalt. Kijkt het nog niet en kijken er al zoveel andere toestellen als de grens toelaat, dan
+weigert de server met `session.stream_session_limit` en beëindigt hij niets; `details.active` is het
+aantal andere toestellen dat kijkt of waarvan de server de sessies op dat moment niet kon
+beëindigen. Om plaats te maken beëindigt de server alleen sessies van een toestel van hetzelfde
+subject dat niet kijkt, en niet meer dan nodig; lukt dat niet, dan weigert hij met dezelfde code en
+beëindigt hij niets. Een sessie van een ander subject of van een ander toestel dat kijkt wordt nooit
+beëindigd om plaats te maken: dat zou iemand midden in een film afbreken, en dat is erger dan een
+geweigerde stream. Een toestel heeft ten hoogste acht sessies, omdat browsers het aantal cookies per
+domein begrenzen; een volgende vervangt een sessie van datzelfde toestel, naar keuze van de server.
+Een beëindigde sessie opent geen nieuwe aanvraag meer (`auth.token_invalid`); een client die de bron
+nog nodig heeft, vraagt een nieuwe sessie aan. Een client die zijn plaats wil houden terwijl er geen
+aanvraag loopt, gebruikt de sessie minstens één keer per minuut.
+
+**De eigen sessie teruggeven.** `DELETE /auth/stream-session/{stream_session_id}` (klasse
+`authenticated`, alleen onder `capabilities.stream_session_end`) beëindigt een sessie als alle drie
+waar zijn: hij bestaat en is nog actief, hij hoort bij het subject van het accesstoken, en hij is
+geopend vanuit dezelfde login-sessie als deze aanvraag; een andere login-sessie met hetzelfde
+`device_id` telt hier niet. Het antwoord is altijd `204`, ook als de sessie niet bestond, al
+verlopen was, van een ander was of de id ongeldig is, zodat de route niet verraadt of een sessie
+bestaat. Bij een geldige id wist het antwoord de cookie `pleya_ss_<stream_session_id>` met dezelfde
+kenmerken als bij het aanmaken. De cookie van de sessie is voor deze route niet nodig en reist niet
+mee. Een antwoord dat al loopt wordt niet afgebroken; de route raakt geen login-sessie, geen
+kijkstatus en geen omzetsessie.
 
 **Wat dit op een LAN kost, hardop.** Op `http://nas:8832` is er geen secure context, dus `Secure` is
 niet te zetten en het geheim reist in klare tekst over het lokale netwerk. Dat is niet slechter dan
@@ -653,7 +684,7 @@ contract keurt ze af.
 | `storage.unavailable` | 503 | ja | de opslag achter deze resource is niet bereikbaar |
 | `storage.full` | 507 | nee | de server kan niet schrijven |
 | `session.invalid` | 400 | nee | onbekende of afgesloten kijksessie |
-| `session.stream_session_limit` | 429 | nee | er staan al acht actieve streamsessies voor dit subject |
+| `session.stream_session_limit` | 429 | nee | er kijken al zoveel toestellen van dit subject als de grens toelaat |
 | `auth.user_not_found` | 404 | nee | de gebruiker bestaat niet, of niet voor u; zie hoofdstuk 16 |
 | `auth.username_taken` | 409 | nee | die gebruikersnaam is al in gebruik |
 | `auth.owner_immutable` | 409 | nee | de owner kan niet verwijderd of gedegradeerd worden |
@@ -1967,6 +1998,7 @@ regel erbij en sluit niet zonder (K.3 van het securityplan).
 | 113 | `POST /auth/refresh` met `attempt_id` | een ingetrokken of doorgegane sessie terughalen met een oud refreshtoken | klasse `public`, dus geen rol; de beslissing is het bewijs. Buiten het respijtvenster alleen een nieuw paar als het kenmerk gelijk is aan dat van de rotatie, de opvolger nooit is aangeboden, de sessie niet is ingetrokken en het oude token niet verlopen is; anders `auth.refresh_token_reused` zoals zonder het veld. In cookiemodus `auth.token_invalid` zonder rotatie (17d.6, DEC-204) |
 | 114 | `GET /items/{id}/related` | titels uit een bibliotheek buiten bereik, via de aanbevelingen bij een titel | klasse `authenticated` en elke rol; item buiten bereik `404` zoals regel 3; de lijst bevat alleen titels uit bibliotheken van de aanvrager (9.4d) |
 | 115 | `GET /people/{person}/items` | of een persoon voorkomt in een bibliotheek buiten bereik | klasse `authenticated` en elke rol; alleen titels uit bibliotheken van de aanvrager; geen treffers is een lege lijst, nooit `404` (9.4d) |
+| 116 | `DELETE /auth/stream-session/{id}` | de stream van een ander afbreken, of zien of zijn sessie bestaat | klasse `authenticated` en elke rol; werkt alleen op een sessie van de aanvrager zelf uit dezelfde login-sessie; in elk ander geval `204` zonder gevolg |
 
 
 **Regel 27 is de eerste regel op een `public`-endpoint, en daarom heeft hij een andere vorm dan de
@@ -2076,7 +2108,7 @@ omgevingswaarde en `source: env`, en niet als ontbrekend veld.
 | `refresh_token_ttl` | duur | `24h` tot `2160h` |
 | `stream_token_ttl` | duur | `1m` tot `15m` |
 | `stream_session_ttl` | duur | `5m` tot `120m` |
-| `max_stream_sessions` | geheel getal | 1 tot 32 |
+| `max_stream_sessions` | geheel getal | 1 tot 32; met `capabilities.stream_session_end` het aantal toestellen van één gebruiker dat tegelijk kijkt, zonder die vlag het aantal actieve streamsessies per gebruiker |
 | `public_url` | tekst | absolute `http`- of `https`-URL, geen inloggegevens, geen querystring, geen fragment, geen letterlijk privé-adres; leeg is toegestaan |
 | `web_origin` | tekst | een origin: `schema://host[:poort]`, `http` of `https`, geen pad, geen inloggegevens, geen querystring, geen fragment; een privé-adres is hier wél toegestaan; leeg is toegestaan |
 | `cors_origins` | lijst van tekst | ten hoogste 16 origins in dezelfde vorm als `web_origin`, elk uniek, geen `*`; de lege lijst is de default |
@@ -2117,7 +2149,7 @@ openzetten, en dat hoort bij het draaien van de container en niet bij beheer in 
 ### 17a.4 Een wijziging geldt meteen
 
 Een geslaagde `PATCH` geldt vanaf het eerstvolgende verzoek: het eerstvolgende accesstoken draagt de
-nieuwe TTL, `GET /server` toont de nieuwe naam, en de negende streamsessie volgt de nieuwe grens.
+nieuwe TTL, `GET /server` toont de nieuwe naam, en de grens voor streams volgt de nieuwe waarde.
 Zonder die eigenschap zou een beheerscherm een instelling tonen die niet draait tot iemand de
 container herstart.
 
@@ -2246,8 +2278,9 @@ en daar gaat een beheerder naar handelen.
 die weet alleen welke versie er open staat. Zolang er niets is gerapporteerd ontbreken `position_ms`
 en `duration_ms` allebei, en dat is iets anders dan positie nul.
 
-Ongepagineerd, want het aantal is per gebruiker begrensd door `max_stream_sessions` (17a.2) en groeit
-dus met het huishouden en niet met de bibliotheek. Er staat geen geheim in: het geheim van een
+Ongepagineerd, want het aantal is per gebruiker begrensd door `max_stream_sessions` (17a.2) toestellen
+met elk ten hoogste acht sessies, plus de sessies van toestellen in rust die nog niet verlopen zijn,
+en groeit dus met het huishouden en niet met de bibliotheek. Er staat geen geheim in: het geheim van een
 streamsessie leeft uitsluitend in de cookie `pleya_ss_<id>`, en de id zelf is niet geheim.
 
 Wat er niet in staat is de stamboom van een aflevering. Wie "serie S2 · A3" wil tonen haalt dat met

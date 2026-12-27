@@ -250,6 +250,13 @@ opgeruimd; blijven er acht levende over, dan wordt de negende geweigerd met een 
 De oudste nog levende stream stil beëindigen zou een kijkende gebruiker midden in een film breken, en
 dat is erger dan een geweigerde negende stream.
 
+*Aangevuld op 27 december 2026 (DEC-XXX, streamsessie per toestel).* De grens telt sindsdien
+toestellen die kijken en niet meer sessies. Een toestel dat al kijkt krijgt zijn volgende sessie
+altijd, tot acht per toestel. Is de grens bereikt door andere toestellen die kijken, dan blijft het
+een weigering met dezelfde protocolfout. Alleen een toestel dat drie minuten geen sessie gebruikte
+maakt plaats. Een client geeft zijn eigen sessie terug met
+`DELETE /auth/stream-session/{stream_session_id}`.
+
 **Wat het streamtoken doet.** Blijven bestaan. Externe spelers delen geen cookiejar met de browser;
 de twee mechanismen staan naast elkaar en bedienen twee verschillende clients.
 

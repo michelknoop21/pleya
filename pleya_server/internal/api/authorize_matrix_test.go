@@ -624,6 +624,12 @@ func matrixProbes() []matrixProbe {
 			body: noBody, ok: http.StatusOK, expect: everyRole()},
 		{row: 115, name: "GET /people/{person}/items", method: http.MethodGet,
 			path: fixedPath("/pleya/v1/people/tmdb:6384/items"), body: noBody, ok: http.StatusOK, expect: everyRole()},
+		// Regel 116: de eigen streamsessie teruggeven. Elke rol krijgt 204, ook
+		// voor een sessie die niet bestaat of van een ander is; wat er dan niet
+		// gebeurt bewijst stream_device_limit_test.go.
+		{row: 116, name: "DELETE /auth/stream-session/{id}", method: http.MethodDelete,
+			path: fixedPath("/pleya/v1/auth/stream-session/0198f2b1-2222-7000-8000-0000000000aa"),
+			body: noBody, ok: http.StatusNoContent, expect: everyRole()},
 		{row: 75, name: "GET /users/me/activity-sharing", method: http.MethodGet,
 			path: fixedPath("/pleya/v1/users/me/activity-sharing"), body: noBody, ok: http.StatusOK, expect: everyRole()},
 		{row: 76, name: "PUT /users/me/activity-sharing", method: http.MethodPut,

@@ -79,6 +79,7 @@ func (s *Server) routeTable() []route {
 		// Klasse authenticated.
 		{"POST " + p + "/auth/stream-token", s.authenticated(s.handleStreamToken)},
 		{"POST " + p + "/auth/stream-session", s.authenticated(s.handleStreamSession)},
+		{"DELETE " + p + "/auth/stream-session/{stream_session_id}", s.authenticated(s.handleEndStreamSession)},
 		{"GET " + p + "/server", s.authenticated(s.handleServer)},
 		{"GET " + p + "/libraries", s.authenticated(s.handleLibraries)},
 

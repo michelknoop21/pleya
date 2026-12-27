@@ -79,6 +79,7 @@ func (s *Server) handleInfo(w http.ResponseWriter, r *http.Request) {
 			WatchStateOwnership: s.opts.Watch != nil,
 			WatchStateCopy:      s.opts.Watch != nil,
 			StreamSessions:      true,
+			StreamSessionEnd:    true,
 			// PlaybackPlan: S17 is gebouwd, POST /playback/plan bestaat.
 			PlaybackPlan:           true,
 			PlaybackQuality:        s.transcodeEnabled(),

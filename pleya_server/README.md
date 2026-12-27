@@ -545,7 +545,7 @@ curl -s -X PATCH -H "Authorization: Bearer $A" -H 'Content-Type: application/jso
 | `refresh_token_ttl` | duur | `24h` tot `2160h` |
 | `stream_token_ttl` | duur | `1m` tot `15m` |
 | `stream_session_ttl` | duur | `5m` tot `120m` |
-| `max_stream_sessions` | geheel getal | 1 tot 32 |
+| `max_stream_sessions` | geheel getal: toestellen die tegelijk kijken, per gebruiker | 1 tot 32 |
 | `public_url` | tekst | absolute `http(s)`-URL, geen inloggegevens, querystring of fragment, geen letterlijk privé-adres (S1.3) |
 | `web_origin` | tekst | een origin: `schema://host[:poort]`, geen pad; een privé-adres mag hier wél (S1.8) |
 | `cors_origins` | lijst van tekst | ten hoogste 16 origins in dezelfde vorm, elk uniek, geen `*` (S1.8) |
