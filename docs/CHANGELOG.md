@@ -35,6 +35,7 @@ Roadmap A-02, vervolg op PR #881.
 - **Tijdens het voorbereiden** annuleren, verwijderen, pauzeren of van profiel wisselen blijft staan, ook als de server
   daarna geen antwoord geeft. Opnieuw toevoegen begint op nul.
 - **Plex:** geen antwoord, of een fout van de server, gold bij een download als "geen bestand" en is nu wat het is.
+  Kent de cache het bestand al, dan gebruikt een download dat.
 - Blijft: een Pleya Server die een download niet op tijd klaarzet, geldt als gewone fout.
 - Unified impact: alle servers. Geen protocol-, server- of databasewijziging, geen nieuwe teksten. Geen toestelbewijs.
 

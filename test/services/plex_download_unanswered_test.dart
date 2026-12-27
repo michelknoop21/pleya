@@ -92,14 +92,21 @@ void main() {
       expect(await client.resolveExternalPlaybackUrl(film), isNull);
     });
 
-    test('$what does not matter when the file is known already', () async {
+    test('$what does not matter for a download when the file is known already', () async {
       answer = () async => metadata();
       final known = (await client.resolveDownload(film)).videoUrl;
       expect(known, contains('/library/parts/2/file.mkv'));
       answer = reply;
-      if (!is5xx || what.contains('proxy')) expect((await client.resolveDownload(film)).videoUrl, known);
+      expect((await client.resolveDownload(film)).videoUrl, known);
     });
   }
+
+  test('playback does not look in the cache for a server error with a body', () async {
+    answer = () async => metadata();
+    expect((await client.getVideoPlaybackData('7')).videoUrl, isNotNull);
+    answer = () async => http.Response('{}', 503, headers: {'content-type': 'application/json'});
+    expect((await client.getVideoPlaybackData('7')).videoUrl, isNull);
+  });
 
   test('an item without a file, or that is gone, has no file', () async {
     answer = () async => metadata(file: false);

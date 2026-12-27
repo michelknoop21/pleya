@@ -1691,10 +1691,12 @@ class PlexClient
       (await _readVideoPlaybackData(ratingKey, mediaIndex: mediaIndex)).data;
 
   /// [getVideoPlaybackData], with what kept the server from answering, if
-  /// anything did. The data is then from the cache, or empty.
+  /// anything did. The data is then from the cache, or empty. A server error
+  /// with a body only makes it look in the cache with [cacheOnServerError].
   Future<({PlexVideoPlaybackData data, MediaServerHttpException? unanswered})> _readVideoPlaybackData(
     String ratingKey, {
     int mediaIndex = 0,
+    bool cacheOnServerError = false,
   }) async {
     MediaServerHttpException? unanswered;
     Map<String, dynamic>? data;
@@ -1714,6 +1716,7 @@ class PlexClient
                 type: MediaServerHttpErrorType.unknown,
                 statusCode: response.statusCode,
               );
+              if (cacheOnServerError) throw unanswered!;
             }
             return response;
           } on MediaServerHttpException catch (e) {
@@ -4803,7 +4806,11 @@ class PlexClient
 
   @override
   Future<DownloadResolution> resolveDownload(MediaItem item, {int mediaIndex = 0}) async {
-    final (data: playbackData, :unanswered) = await _readVideoPlaybackData(item.id, mediaIndex: mediaIndex);
+    final (data: playbackData, :unanswered) = await _readVideoPlaybackData(
+      item.id,
+      mediaIndex: mediaIndex,
+      cacheOnServerError: true,
+    );
     // No answer is not the same as no file.
     if (playbackData.videoUrl == null && unanswered != null) throw unanswered;
     final subtitles = <DownloadSubtitleSpec>[];
