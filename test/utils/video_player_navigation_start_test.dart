@@ -1376,6 +1376,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(focused(tester, AutomationIds.playbackStartKeepWaiting), isNull);
+      expect(focused(tester, AutomationIds.mediaDetailPlay), isTrue);
       expect(spy.players, isEmpty);
       await tester.pump(const Duration(milliseconds: 7500));
       expect(question, findsNothing);
