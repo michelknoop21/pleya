@@ -22,6 +22,10 @@ class MpvPlayerCore: MpvPlayerCoreBase {
 
   var isPipStarting = false
 
+  /// Whether the decoder running now stayed alive through a trip to the
+  /// background, which only picture in picture allows. See `forceDraw`.
+  private var decoderKeptThroughBackground = false
+
   private static func log(_ message: String) {
     NSLog("[MpvPlayerCore] %@", message)
   }
@@ -207,8 +211,37 @@ class MpvPlayerCore: MpvPlayerCoreBase {
   }
 
   /// Nudge mpv to present the current paused frame after leaving PiP.
+  ///
+  /// The seek feeds the decoder again from the keyframe before the position.
+  /// A decoder that was kept through the background still holds the
+  /// VideoToolbox session it had there, and iOS can have invalidated it: the
+  /// keyframe then fails with -12903, FFmpeg only makes a new session on the
+  /// frame after it, and every frame up to the next keyframe fails for want
+  /// of its reference. So such a decoder gets a new session before the seek.
   func forceDraw() {
+    renewDecoderKeptThroughBackground()
     command(["seek", "0", "relative+exact"])
+  }
+
+  /// Replace a hardware decoder that was kept through the background by a new
+  /// one, once.
+  ///
+  /// mpv has no command for that. Changing `hwdec` is what makes it tear the
+  /// decoder down and build one from the option, so the option goes to `no`
+  /// and straight back. The requests reach mpv in this order with the seek of
+  /// `forceDraw` behind them; each change also queues an exact seek to the
+  /// shown frame, and mpv folds those and the one from `forceDraw` into one.
+  /// The video output is not touched, so the shown frame stays up meanwhile.
+  private func renewDecoderKeptThroughBackground() {
+    guard decoderKeptThroughBackground else { return }
+    decoderKeptThroughBackground = false
+
+    let hwdec = requestedHwdec
+    guard hwdec != "no" else { return }
+
+    print("[MpvPlayerCore] Renewing the decoder that was kept through the background")
+    setProperty("hwdec", value: "no")
+    setProperty("hwdec", value: hwdec)
   }
 
   private func restoreVideoPresentation() {
@@ -880,13 +913,16 @@ class MpvPlayerCore: MpvPlayerCoreBase {
     #endif
   }
 
-  @objc private func enterBackground() {
+  @objc func enterBackground() {
     isBackgrounded = true
     if isPipActive || isPipStarting {
       print("[MpvPlayerCore] Entering background - PiP active/starting, keeping video")
+      decoderKeptThroughBackground = true
       return
     }
 
+    // The decoder goes with the video track; the foreground gets a new one.
+    decoderKeptThroughBackground = false
     print("[MpvPlayerCore] Entering background - disabling video")
     setProperty("vid", value: "no")
   }

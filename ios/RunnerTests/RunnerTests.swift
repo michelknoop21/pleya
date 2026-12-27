@@ -3,7 +3,66 @@ import UIKit
 import XCTest
 @testable import Runner
 
+/// Records what the core sends to mpv, in order, without a player or window.
+private final class RecordingPlayerCore: MpvPlayerCore {
+  var sent: [String] = []
+
+  override func setPropertyAsync(
+    _ name: String,
+    value: String,
+    completion: @escaping (Result<Void, Error>) -> Void
+  ) {
+    sent.append("set \(name)=\(value)")
+    completion(.success(()))
+  }
+
+  override func commandAsync(
+    _ args: [String], completion: @escaping (Result<Void, Error>) -> Void
+  ) {
+    sent.append(args.joined(separator: " "))
+    completion(.success(()))
+  }
+}
+
 class RunnerTests: XCTestCase {
+
+  private let redraw = "seek 0 relative+exact"
+
+  func testRedrawRenewsADecoderKeptThroughTheBackgroundOnce() {
+    let core = RecordingPlayerCore()
+    core.requestedHwdec = "videotoolbox"
+    core.isPipActive = true
+    core.enterBackground()
+    core.isPipActive = false
+    XCTAssertEqual(core.sent, [])
+
+    core.forceDraw()
+    XCTAssertEqual(core.sent, ["set hwdec=no", "set hwdec=videotoolbox", redraw])
+
+    // The second redraw of the same return finds a new decoder.
+    core.forceDraw()
+    XCTAssertEqual(core.sent, ["set hwdec=no", "set hwdec=videotoolbox", redraw, redraw])
+  }
+
+  func testRedrawLeavesADecoderThatWasRebuiltAlone() {
+    let core = RecordingPlayerCore()
+    core.requestedHwdec = "videotoolbox"
+    core.enterBackground()
+    XCTAssertEqual(core.sent, ["set vid=no"])
+
+    core.forceDraw()
+    XCTAssertEqual(core.sent, ["set vid=no", redraw])
+  }
+
+  func testRedrawLeavesSoftwareDecodingAlone() {
+    let core = RecordingPlayerCore()
+    core.requestedHwdec = "no"
+    core.isPipStarting = true
+    core.enterBackground()
+
+    core.forceDraw()
+    XCTAssertEqual(core.sent, [redraw])
+  }
 
   func testPlaybackFootprintReadsTheCurrentTask() throws {
     let bytes = try XCTUnwrap(applePlaybackFootprintBytes())

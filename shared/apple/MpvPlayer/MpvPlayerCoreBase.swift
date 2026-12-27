@@ -119,6 +119,13 @@ class MpvPlayerCoreBase: NSObject {
   var isDisposing = false
   var isPipActive = false
   var isBackgrounded = false
+  /// The `hwdec` value mpv was last given: what the option setup chose, or
+  /// what the app set since. The simulator always decodes in software.
+  #if targetEnvironment(simulator)
+    var requestedHwdec = "no"
+  #else
+    var requestedHwdec = "videotoolbox"
+  #endif
   private var wakeupCallbackContext: UnsafeMutableRawPointer?
   private var cachedHDREnabled = true
   private var cachedLastSigPeak = 0.0
@@ -451,10 +458,12 @@ class MpvPlayerCoreBase: NSObject {
         if value != "no" {
           print("[MpvPlayerCore] Simulator does not support hardware decoding; forcing hwdec=no")
         }
+        requestedHwdec = "no"
         setRawStringPropertyAsync(name, value: "no", completion: completion)
         return
       }
     #endif
+    if name == "hwdec" { requestedHwdec = value }
 
     if isManagedRendererProperty(name) {
       print("[MpvPlayerCore] Ignoring managed renderer property: \(name)=\(value)")
