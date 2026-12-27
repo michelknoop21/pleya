@@ -30,7 +30,9 @@ Roadmap A-12. Besluit: [DEC-XXX (seriekeuze gedeeld)](DECISIONS.md#dec-xxx-serie
 - Heeft Pleya Server zelf al een keuze voor de serie, dan blijft die gelden; alleen wat de server niet heeft wordt
   aangevuld. Naar de server gaat pas iets als je daar zelf kiest.
 - Spreken de nummers elkaar tegen (zelfde TVDB-nummer, ander TMDB-nummer), dan wordt er niet gedeeld.
-- De grens van honderd onthouden keuzes telt keuzes, niet regels, zodat delen geen bestaande keuzes verdringt.
+- De grens van honderd onthouden keuzes telt keuzes, niet regels, en de ruimte heeft een eigen grens. De keuze die je
+  net maakte blijft altijd staan. Bij heel veel series vallen de oudste keuzes weg, zonder melding: staan al je series
+  op twee servers, dan blijven er ongeveer vijftig over.
 - Afspelen en kiezen wachten niet op het nummer. Komt het antwoord later, dan wordt de keuze alsnog gedeeld, of van de
   andere kopie overgenomen en toegepast. De detailpagina leest en schrijft met dezelfde nummers.
 - Een overgenomen keuze gaat ook naar de serie-instelling op Plex, zodat een getranscodeerde stream haar volgt. Een
