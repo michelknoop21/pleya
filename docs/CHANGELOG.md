@@ -13,8 +13,14 @@ Roadmap A-02, vervolg op PR #881.
   uit, dan wacht alles van die server, zoals eerst.
 - **Eigen wachttijd:** elke download en elke server wacht de eigen tijd. Een server die later wegviel, wacht niet meer mee
   met een andere.
-- De grens blijft vijf keer wachten achter elkaar, en zonder netwerk telt het niet mee. Wachten telt ook niet als een van de
-  drie echte fouten waarna de wachtrij stopt, en zet die telling niet terug.
+- **Meer trage downloads:** na twee verschillende trage downloads achter elkaar wacht de hele server een halve minuut,
+  zodat andere servers aan de beurt komen. Een trage download gaat daarna achter wat nog niet traag bleek.
+- De grens blijft vijf keer wachten achter elkaar, en zonder netwerk telt het niet mee. Wachten, en opgeven na die vijf keer,
+  telt niet als een van de drie echte fouten waarna de wachtrij stopt, en zet die telling niet terug.
+- **Tijdens het voorbereiden** annuleren, verwijderen, pauzeren of van profiel wisselen blijft staan, ook als de server
+  daarna geen antwoord geeft. Opnieuw toevoegen begint op nul.
+- **Plex:** geen antwoord, of een fout van de server, gold bij een download als "geen bestand" en is nu wat het is.
+- Blijft: een Pleya Server die een download niet op tijd klaarzet, geldt als gewone fout.
 - Unified impact: alle servers. Geen protocol-, server- of databasewijziging, geen nieuwe teksten. Geen toestelbewijs.
 
 ## [2026-12-26] Downloads wachten op een server die wegvalt
