@@ -8,7 +8,8 @@
  * - `playback.not_playable` (415), `playback.version_unavailable` (409),
  *   `playback.transcode_failed` (502), `playback.transcode_busy` (503),
  *   `playback.file_corrupt` (502, S25.5) en `library.version_multifile` (409);
- * - `session.stream_session_limit` (429): acht actieve streamsessies;
+ * - `session.stream_session_limit` (429): de grens voor streams is bereikt. Op
+ *   een server die toestellen telt noemt de melding de grens uit `details.limit`;
  * - `library.not_found` (404): het item bestaat niet of deze gebruiker mag de
  *   bibliotheek niet zien; de server maakt die twee bewust gelijk;
  * - `server.database_unavailable`, `server.internal` en de 401-codes.
@@ -18,7 +19,7 @@
  * niet kan decoderen, of een omzetsessie die op de server verdween.
  */
 import { ApiError, TransportError, describeError } from '../api/errors';
-import { t, type MessageKey } from '../i18n';
+import { plural, t, type MessageKey } from '../i18n';
 import { DeliveryError } from './delivery';
 
 /** Wat de foutstaat naast "terug" aanbiedt. */
@@ -66,6 +67,19 @@ function notPlayable(error: ApiError): PlayerProblem {
   };
 }
 
+/**
+ * De grens van een server die toestellen telt. De tekst noemt het aantal en
+ * geen wachttijd: een toestel dat blijft kijken houdt zijn plaats.
+ */
+function deviceLimit(error: ApiError): PlayerProblem {
+  const limit = error.details['limit'];
+  const message =
+    typeof limit === 'number' && Number.isInteger(limit) && limit > 0
+      ? plural('player.err.deviceLimit', limit)
+      : t('player.err.deviceLimitUnknown');
+  return { code: error.code, message, wayOut: 'retry' };
+}
+
 export function playerProblemFromCode(code: string): PlayerProblem {
   const known = KNOWN[code];
   if (known) return { code, message: t(known.key), wayOut: known.wayOut };
@@ -76,11 +90,14 @@ export function playerProblemFromCode(code: string): PlayerProblem {
  * `refreshUnavailable`: de verversing gaf op zonder oordeel over het token. De 401
  * die daarna doorkomt is dan een storing en geen verlopen sessie; inloggen zou een
  * sessie weggooien die na de storing gewoon werkt.
+ *
+ * `perDevice`: de server telt toestellen (`capabilities.stream_session_end`).
  */
-export function playerProblem(error: unknown, refreshUnavailable = false): PlayerProblem {
+export function playerProblem(error: unknown, refreshUnavailable = false, perDevice = false): PlayerProblem {
   if (error instanceof DeliveryError) return playerProblemFromCode(error.code);
   if (error instanceof ApiError) {
     if (error.status === 401 && refreshUnavailable) return playerProblemFromCode('client.transport');
+    if (error.code === 'session.stream_session_limit' && perDevice) return deviceLimit(error);
     if (error.code === 'playback.not_playable') return notPlayable(error);
     if (KNOWN[error.code]) return playerProblemFromCode(error.code);
     if (error.code === 'server.internal') {

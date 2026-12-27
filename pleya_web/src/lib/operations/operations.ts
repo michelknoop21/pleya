@@ -9,6 +9,7 @@ import type { PillTone } from '../components/StatusPill.svelte';
 import type { User } from '../api/types';
 import { t, type MessageKey } from '../i18n';
 import { formatDayClock } from '../util/format';
+import { maxStreamsOpsField } from '../admin/streamWording';
 import { plainText } from './visibleText';
 
 type PreviewResource = Operation['preview']['resources'][number];
@@ -163,6 +164,7 @@ const RIGHTS = new Set(['view', 'download', 'manage']);
 const ROW_FIELDS = new Set(['history_id', 'download_id', 'session_id']);
 
 export function fieldText(field: string): string | null {
+  if (field === 'max_stream_sessions') return t(maxStreamsOpsField());
   return FIELDS.has(field) ? t(`ops.field.${field}` as MessageKey) : null;
 }
 

@@ -155,6 +155,7 @@ export const webOperationsNl = {
   'ops.field.item_ids': 'Titels',
   'ops.field.kind': 'Soort',
   'ops.field.max_stream_sessions': 'Hoogste aantal streams tegelijk',
+  'ops.field.max_stream_devices': 'Hoogste aantal toestellen dat tegelijk kijkt',
   'ops.field.mcp_enabled': 'MCP aan',
   'ops.field.people': 'Medewerkers',
   'ops.field.permissions': 'Rechten per bibliotheek',
