@@ -4,6 +4,19 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-27] Voorstel: een streamsessie teruggeven en plaats maken binnen de eigen login-sessie
+
+Roadmap C-05 (S14.7). [DEC-XXX (streamsessie teruggeven en vervangen)](DECISIONS.md#dec-xxx-streamsessie-teruggeven-en-vervangen), vult DEC-051 aan.
+
+- Gemeld: op een server met een lage grens voor streamsessies start de volgende aflevering, maar valt het beeld na
+  ongeveer een kwartier weg.
+- Michel koos op 27 december 2026 voor twee oplossingen samen: een client geeft zijn streamsessie terug, en op de grens
+  maakt de server plaats binnen de eigen login-sessie.
+- Alleen documenten: het [venstervoorstel](pleya-server-streamsessie-venstervoorstel.md), het besluit en een
+  aantekening bij S14.7. Geen code, geen wijziging aan `openapi.yaml`, geen venster geopend.
+- Het voorstel krijgt eerst een aanvalsgerichte review.
+- Unified impact: geen; alleen de bron Pleya Server.
+
 ## [2026-12-27] Pleya Web: de service worker keurt het inhoudstype per soort bestand
 
 Roadmap C-05 (S7.7). Opvolging van [DEC-XXX (web-app)](DECISIONS.md#dec-xxx-web-pwa).
