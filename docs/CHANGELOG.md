@@ -4,6 +4,18 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-27] Pleya Web: de service worker keurt het inhoudstype per soort bestand
+
+Roadmap C-05 (S7.7). Opvolging van [DEC-XXX (web-app)](DECISIONS.md#dec-xxx-web-pwa).
+
+- De service worker bewaart een schilbestand alleen als het inhoudstype bij het soort bestand past. Tot nu toe weigerde
+  hij alleen HTML; een laag voor de server die JSON teruggeeft voor een codebestand kwam nog in de schil.
+- Een soort bestand dat niet op de lijst staat komt niet in de schil. Een test houdt de map `static` in de gaten.
+- `pleya_web/README.md` zegt nu dat `tests/e2e/pwa.spec.ts` met de hand gedraaid wordt bij een wijziging aan
+  `src/service-worker/index.ts`; die tests draaien niet in CI.
+- Vier testbestanden van Pleya Server en Pleya Web gebruiken neutrale testtitels. Geen gedrag veranderd.
+- Unified impact: geen; alleen de webclient en tests.
+
 ## [2026-12-26] Verify ziet welke knop van een vraag de focus heeft
 
 Roadmap A-12. Alleen testgereedschap; de vraag zelf ziet er hetzelfde uit en werkt hetzelfde.
