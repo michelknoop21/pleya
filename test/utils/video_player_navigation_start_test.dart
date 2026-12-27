@@ -1352,7 +1352,7 @@ void main() {
     ) async {
       final (context, server, film, spy) = await pumpFixture(tester);
       await openPage(tester, context, film);
-      await silentStart(tester, server, const Duration(seconds: 12), count: 2);
+      await silentStart(tester, server, const Duration(seconds: 12), count: 3);
       // The first request ran out; the question stands, without a second one.
       await tester.pump(const Duration(seconds: 5));
       await tester.pump(const Duration(seconds: 1));
@@ -1367,12 +1367,18 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
       expect(spy.players, isEmpty);
 
-      await silentStart(tester, server, const Duration(seconds: 9));
+      await silentStart(tester, server, const Duration(seconds: 12), count: 3);
+      // Select after the first request ran out, 11.5 seconds into the start.
+      await tester.pump(const Duration(milliseconds: 4500));
+      await tester.pump(const Duration(milliseconds: 1500));
+      expect(focused(tester, AutomationIds.playbackStartKeepWaiting), isTrue);
       await tester.sendKeyEvent(LogicalKeyboardKey.select);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(focused(tester, AutomationIds.playbackStartKeepWaiting), isNull);
-      await tester.pump(const Duration(milliseconds: 2500));
+      expect(spy.players, isEmpty);
+      await tester.pump(const Duration(milliseconds: 7500));
+      expect(question, findsNothing);
       expect(spy.players, isEmpty);
       await tester.pump(const Duration(seconds: 1));
       await tester.pump(const Duration(seconds: 1));
