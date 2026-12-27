@@ -771,10 +771,10 @@
     "serverLimitTitle": "Playback failed",
     "serverLimitBody": "Server error (HTTP 500). A bandwidth/transcoding limit likely rejected this session. Ask the owner to adjust it.",
     "deviceLimitBody": {
-      "one": "On this server ${n} device can watch at a time with this account, and that number is reached. Stop or close the player on another device and try again.",
-      "other": "On this server ${n} devices can watch at a time with this account, and that number is reached. Stop or close the player on another device and try again."
+      "one": "This server lets ${n} device watch at once with this account, and that number is reached. Stop or close the player on another device and try again.",
+      "other": "This server lets ${n} devices watch at once with this account, and that number is reached. Stop or close the player on another device and try again."
     },
-    "deviceLimitBodyUnknown": "On this server no more devices can watch at a time with this account. Stop or close the player on another device and try again.",
+    "deviceLimitBodyUnknown": "This server already has as many devices watching with this account as it allows. Stop or close the player on another device and try again.",
     "streamLostBody": "The server no longer gives this video to this device. Try again to continue where you were.",
     "logsUploaded": "Logs uploaded",
     "logsUploadFailed": "Failed to upload logs",

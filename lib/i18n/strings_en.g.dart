@@ -2178,14 +2178,14 @@ class TranslationsMessagesEn {
 	/// en: 'Server error (HTTP 500). A bandwidth/transcoding limit likely rejected this session. Ask the owner to adjust it.'
 	String get serverLimitBody => 'Server error (HTTP 500). A bandwidth/transcoding limit likely rejected this session. Ask the owner to adjust it.';
 
-	/// en: '(one) {On this server ${n} device can watch at a time with this account, and that number is reached. Stop or close the player on another device and try again.} (other) {On this server ${n} devices can watch at a time with this account, and that number is reached. Stop or close the player on another device and try again.}'
+	/// en: '(one) {This server lets ${n} device watch at once with this account, and that number is reached. Stop or close the player on another device and try again.} (other) {This server lets ${n} devices watch at once with this account, and that number is reached. Stop or close the player on another device and try again.}'
 	String deviceLimitBody({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
-		one: 'On this server ${n} device can watch at a time with this account, and that number is reached. Stop or close the player on another device and try again.',
-		other: 'On this server ${n} devices can watch at a time with this account, and that number is reached. Stop or close the player on another device and try again.',
+		one: 'This server lets ${n} device watch at once with this account, and that number is reached. Stop or close the player on another device and try again.',
+		other: 'This server lets ${n} devices watch at once with this account, and that number is reached. Stop or close the player on another device and try again.',
 	);
 
-	/// en: 'On this server no more devices can watch at a time with this account. Stop or close the player on another device and try again.'
-	String get deviceLimitBodyUnknown => 'On this server no more devices can watch at a time with this account. Stop or close the player on another device and try again.';
+	/// en: 'This server already has as many devices watching with this account as it allows. Stop or close the player on another device and try again.'
+	String get deviceLimitBodyUnknown => 'This server already has as many devices watching with this account as it allows. Stop or close the player on another device and try again.';
 
 	/// en: 'The server no longer gives this video to this device. Try again to continue where you were.'
 	String get streamLostBody => 'The server no longer gives this video to this device. Try again to continue where you were.';
@@ -11794,8 +11794,8 @@ extension on Translations {
 			'messages.switchingToCompatiblePlayer' => 'Switching to compatible player...',
 			'messages.serverLimitTitle' => 'Playback failed',
 			'messages.serverLimitBody' => 'Server error (HTTP 500). A bandwidth/transcoding limit likely rejected this session. Ask the owner to adjust it.',
-			'messages.deviceLimitBody' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: 'On this server ${n} device can watch at a time with this account, and that number is reached. Stop or close the player on another device and try again.', other: 'On this server ${n} devices can watch at a time with this account, and that number is reached. Stop or close the player on another device and try again.', ), 
-			'messages.deviceLimitBodyUnknown' => 'On this server no more devices can watch at a time with this account. Stop or close the player on another device and try again.',
+			'messages.deviceLimitBody' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: 'This server lets ${n} device watch at once with this account, and that number is reached. Stop or close the player on another device and try again.', other: 'This server lets ${n} devices watch at once with this account, and that number is reached. Stop or close the player on another device and try again.', ), 
+			'messages.deviceLimitBodyUnknown' => 'This server already has as many devices watching with this account as it allows. Stop or close the player on another device and try again.',
 			'messages.streamLostBody' => 'The server no longer gives this video to this device. Try again to continue where you were.',
 			'messages.logsUploaded' => 'Logs uploaded',
 			'messages.logsUploadFailed' => 'Failed to upload logs',

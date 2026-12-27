@@ -914,7 +914,7 @@ class _TranslationsMessagesNl extends TranslationsMessagesEn {
 		one: 'Op deze server kan ${n} toestel tegelijk kijken met dit account, en dat aantal is nu bereikt. Stop of sluit de speler op een ander toestel en probeer het opnieuw.',
 		other: 'Op deze server kunnen ${n} toestellen tegelijk kijken met dit account, en dat aantal is nu bereikt. Stop of sluit de speler op een ander toestel en probeer het opnieuw.',
 	);
-	@override String get deviceLimitBodyUnknown => 'Op deze server kunnen niet meer toestellen tegelijk kijken met dit account. Stop of sluit de speler op een ander toestel en probeer het opnieuw.';
+	@override String get deviceLimitBodyUnknown => 'Op deze server kijken nu zoveel toestellen met dit account als is toegestaan. Stop of sluit de speler op een ander toestel en probeer het opnieuw.';
 	@override String get streamLostBody => 'De server geeft deze video niet langer aan dit toestel. Probeer het opnieuw om verder te kijken waar je was.';
 	@override String get logsUploaded => 'Logs geüpload';
 	@override String get logsUploadFailed => 'Uploaden van logs mislukt';
@@ -5568,7 +5568,7 @@ extension on TranslationsNl {
 			'messages.serverLimitTitle' => 'Afspelen mislukt',
 			'messages.serverLimitBody' => 'Serverfout (HTTP 500). Waarschijnlijk weigerde een bandbreedte-/transcodeerlimiet deze sessie. Vraag de eigenaar dit aan te passen.',
 			'messages.deviceLimitBody' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('nl'))(n, one: 'Op deze server kan ${n} toestel tegelijk kijken met dit account, en dat aantal is nu bereikt. Stop of sluit de speler op een ander toestel en probeer het opnieuw.', other: 'Op deze server kunnen ${n} toestellen tegelijk kijken met dit account, en dat aantal is nu bereikt. Stop of sluit de speler op een ander toestel en probeer het opnieuw.', ), 
-			'messages.deviceLimitBodyUnknown' => 'Op deze server kunnen niet meer toestellen tegelijk kijken met dit account. Stop of sluit de speler op een ander toestel en probeer het opnieuw.',
+			'messages.deviceLimitBodyUnknown' => 'Op deze server kijken nu zoveel toestellen met dit account als is toegestaan. Stop of sluit de speler op een ander toestel en probeer het opnieuw.',
 			'messages.streamLostBody' => 'De server geeft deze video niet langer aan dit toestel. Probeer het opnieuw om verder te kijken waar je was.',
 			'messages.logsUploaded' => 'Logs geüpload',
 			'messages.logsUploadFailed' => 'Uploaden van logs mislukt',
