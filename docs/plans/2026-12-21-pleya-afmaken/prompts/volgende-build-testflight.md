@@ -1,6 +1,6 @@
 # De volgende TestFlight-build, zonder jou
 
-**Plak deze prompt nog niet.** Stand 27 december 2026, laat: drie wijzigingen voor de speler en de audiotaal staan
+**Plak deze prompt nog niet, geen enkel deel ervan.** Stand 27 december 2026, laat: drie wijzigingen voor de speler en de audiotaal staan
 nog open (#899, #900 en #901). Zodra ze gemerged zijn werkt de regie deze prompt bij en hoor je dat hij kan. Een
 eerste ronde stopte op 26 december bij de eerste proef op de nagebootste Apple TV; er kwam geen build. De fouten zaten in de meting en zijn hersteld (#882, #885, #886, #887); daarna slaagden alle drie de
 proeven op een nagebootste Apple TV bij GitHub. De sessie draait ze zelf opnieuw. Ze maakt één build voor iPhone,
@@ -24,6 +24,10 @@ Wat je vooraf moet weten:
    noemt. Bundel 2 en 3 staan al op je echte server.
 
 ---
+
+**NIET PLAKKEN, ook dit deel niet.** Stand 27 december 2026, laat: deze prompt geldt pas als #899, #900 en #901
+gemerged zijn en de regie deze alinea heeft weggehaald. Lees je dit als sessie op de Mac: stop hier, bouw niets en
+meld dat de prompt nog niet vrijgegeven is.
 
 Je bent de lokale sessie op mijn Mac en werkt zonder mij. Je maakt de volgende TestFlight-build van Pleya voor
 iOS, tvOS en macOS, zet er testtips bij en schrijft een verslag. Vraag me niets. Heb je mij ergens voor nodig,
@@ -100,7 +104,7 @@ Lees eerst `AGENTS.md`, `docs/agents/heavy-work.md`, `docs/agents/build-and-bran
 
    Bewaar voor het verslag het run-id, de uitkomst van poging 1 en van poging 2 (`gh run view <run-id> --repo
    michelknoop21/pleya --attempt 1`), en per job de stapnaam, hoe lang die duurde en de ene logregel die het bewijst.
-5. De site en de toestelronde rekenen op #814, #839, #845, #851 en #855, de eerste proef van stap 3 op #882, en de tweede op #885, #886 en #887. Haal per nummer de mergecommit op met
+5. De site en de toestelronde rekenen op #814, #839, #845, #851 en #855, de eerste proef van stap 3 op #882, en de tweede op #885, #886 en #887. Deze build rekent ook op #899, #900 en #901. Haal per nummer de mergecommit op met
    `gh pr view <nummer> --repo michelknoop21/pleya --json state,mergeCommit` en controleer met
    `git merge-base --is-ancestor <mergecommit> <sha>` dat hij erin zit. Zo niet: stop.
 6. `git log --first-parent --oneline 45867a77a..<sha>` is de lijst van deze build; `45867a77a` is de bron van

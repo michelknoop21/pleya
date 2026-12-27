@@ -68,7 +68,7 @@ tegen `origin/main` `b575b02aa` (merge van #898, 27 december laat) en vervangt d
   iPad: de decoder vernieuwen na beeld-in-beeld; nagekeken en akkoord, onder voorwaarde van een korte
   voorcontrole op de Mac), #900 (audiotaal: de keuze per serie geldt ook op de kopie van een andere server; de
   review vroeg om herstel en dat loopt), #901 (Jellyfin onthoudt een taalwissel via de bronlijst; akkoord, wacht
-  op #900) en #896 (in de wacht; #899 vervangt hem). #883 is het
+  op #900) en #896 (niet akkoord bevonden en in de wacht; voor #899 niet nodig). #883 is het
   verslag van de gestopte Mac-ronde en wacht op Michels ja. #715 is gemerged; een echte Plex en een toestel staan nog open. #802 is ingehaald door #798 en #871; sluiten is aan Michel. De indeling van de
   oudere is werk voor REG-02.
 

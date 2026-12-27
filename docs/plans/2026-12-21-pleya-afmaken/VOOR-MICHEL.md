@@ -89,7 +89,17 @@ Android-versie open voor iedereen. Je Android-proef (E1 en F1) kan al eerder. De
 - **Beeld-in-beeld op iPhone en iPad.** Je log laat na terugkeer uit beeld-in-beeld fouten van de decoder zien.
   Het herstel staat in #899 en is nagekeken. Het wacht alleen nog op P7.
 - **Audiotaal per serie.** Je meldde dat de volgende aflevering weer in het Engels begon. Het herstel staat in
-  #900 en #901 en is nog niet gemerged. Er hoort één vraag bij (V41).
+  #900 en #901 en is nog niet gemerged.
+
+  <a id="audiotaal-bijvangsten"></a>Je zei "Ook gelijk bouwen" over drie bijvangsten. Eén daarvan is gebouwd, twee
+  niet:
+  - **Gebouwd:** Jellyfin onthoudt een taalwissel via de bronlijst (#901, nog niet gemerged).
+  - **Niet gebouwd: Pleya Server bij direct afspelen.** De vraag is of de speler daar maar één audiospoor ziet. Dat
+    is in een test niet na te bootsen en vraagt eerst een meting op het toestel. Een keuze via de server zou
+    bovendien een wijziging van de server of het protocol vragen. Dit blijft dus open en komt bij je terug na die
+    meting; het is niet doorgeschoven naar de lijst voor na de release.
+  - **Niet gebouwd: een spoor zonder taalcode.** Kiezen op de naam van een spoor is een nieuwe regel, en die
+    hebben we je nog niet precies voorgelegd. Dat is V41; zolang je daar niet op antwoordt, bouwen we het niet.
 - **Windows.** De Windows-app bouwt weer (#879). Er komt geen Windows-uitgave tot de volledige bouw met
   installer een keer is geslaagd. Je hoeft niets te doen; wel is er een vraag over een vaste controle (V40).
 - **Series bij een nieuwe aflevering (#715).** Je zei ja op V32. De PR is overgenomen, bijgewerkt en gemerged. Een
@@ -112,7 +122,7 @@ Zolang je niet antwoordt blijft alles zoals het nu is, tenzij er iets anders bij
 
 | # | Vraag | Advies | Wat er gebeurt |
 | --- | --- | --- | --- |
-| V41 | **Audiotaal: een spoor zonder taalcode.** Sommige audiosporen hebben geen taal, alleen een naam. Mag Pleya zo'n spoor als je keuze voor de serie onthouden als de naam van het spoor in de volgende aflevering precies gelijk is en daar maar één keer voorkomt? | Geen advies; het is een productkeuze | Bij ja kiest Pleya dat spoor in de volgende aflevering weer. Bij nee, en zolang je niet antwoordt, bouwen we dit niet en onthoudt Pleya alleen sporen met een taal |
+| V41 | **Audiotaal: een spoor zonder taalcode.** Je zei al "Ook gelijk bouwen"; dit is de preciezere keuze die daarbij nog ontbrak. Sommige audiosporen hebben geen taal, alleen een naam. Mag Pleya zo'n spoor als je keuze voor de serie onthouden als de naam van het spoor in de volgende aflevering precies gelijk is en daar maar één keer voorkomt? | Geen advies; het is een productkeuze | Bij ja kiest Pleya dat spoor in de volgende aflevering weer. Bij nee, en zolang je niet antwoordt, bouwen we dit niet en onthoudt Pleya alleen sporen met een taal |
 | V42 | **Het verslag van de Mac-ronde van 26 december (#883).** Mag het gemerged worden? | Ja | Het is alleen een verslag; er verandert niets aan de app. Bij nee blijft de PR open staan |
 | V2 | **Opnames met een geleende Plex-verbinding (K5).** Een profiel kan de Plex-verbinding van iemand anders lenen. Mag zo'n profiel dan ook opnames van live tv maken, wijzigen, wissen en annuleren? | Nee, alleen kijken | Bij nee bouwen we die grens. Zolang je niet antwoordt blijft opnames beheren zoals het is. Wie zelf toegang heeft tot een Plex-server van een ander, beheert zijn eigen opnames; dat verandert niet |
 | V2b | **De andere vijf keuzes over profielen (A-02).** Akkoord met de aanbevelingen bij [K3, K4, K6, K7 en K8](../2026-12-22-a-02-rechten/PLAN.md#keuzes-voor-michel)? Ze gaan over: het kinderprofiel uitzetten, "profiel kiezen bij openen" uitzetten, een cijfer geven op andermans server, of een lokaal profiel op Plex als de geleende persoon telt, en de startrijen bij een geleende Plex-verbinding | Akkoord met alle vijf (bij K7 is dat: nee, zo laten). Noem de K's die je anders wilt | Vervolgpunten van A-02; ze houden niets anders op. Met K6 geef je een cijfer niet meer door aan kopieën op andermans server; dat herroept DEC-075 op dat punt |

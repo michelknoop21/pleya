@@ -10,7 +10,9 @@ en de vierde versie zijn aanvalsgericht gereviewd en niet akkoord bevonden; de v
 zonder kritieke of belangrijke punten. Deze versie volgt het plan dat Michel op 27 december 2026
 vroeg na een vergelijking met Jellyfin, Emby en Plex. Dit document wijzigt
 `docs/pleya-protocol/v1/openapi.yaml` niet en bevat geen code; de bouw doet dat, binnen de scope
-van het venster in de masterlijst, en krijgt een eigen aanvalsgerichte review.
+van het venster in de masterlijst, en krijgt een eigen aanvalsgerichte review. Die review is op 27 december
+2026 gedaan en akkoord, voor server, contract en Pleya Web en voor de app; alles is gemerged (PR #894, #897 en
+#898) en niet uitgerold.
 
 **Grondslag en voorwaarde.** Het voorstel verandert de betekenis van een bestaande route en van een
 bestaande instelling. Dat valt buiten punt 2 van het
