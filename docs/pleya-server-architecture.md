@@ -2186,7 +2186,7 @@ latere fase, omdat ze alle drie op `GET /stream` of op `/watch-state` landen:
 - **de browser-streamsessie** (DEC-051): `POST /auth/stream-session`, de `ss`-parameter op
   `GET /stream`, de vijf validaties per aanvraag en de grens van acht actieve sessies per subject.
   Sinds het venster van 27 december 2026 telt die grens toestellen die kijken en kan een client zijn
-  eigen sessie teruggeven; zie DEC-XXX (streamsessie per toestel) in `docs/DECISIONS.md`.
+  eigen sessie teruggeven; zie DEC-238 (streamsessie per toestel) in `docs/DECISIONS.md`.
   De queryparameter zit op een PS-4-endpoint, dus het validatiepad hoort hier en niet in PS-4W.
 
 **Poorten vóór deze fase begint:** poort 3, 4 en 5 staan alle drie dicht, met DEC-049, DEC-050 en
