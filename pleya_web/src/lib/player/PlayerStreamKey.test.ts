@@ -79,6 +79,8 @@ describe('een sleutel die de server heeft beëindigd', () => {
     await fireEvent.timeUpdate(video);
 
     alive = false;
+    // jsdom speelt niets af: zonder dit staat het element altijd op pauze, en dan wacht het herstel.
+    Object.defineProperty(video, 'paused', { value: false, configurable: true });
     Object.defineProperty(video, 'error', { value: { code: 2 }, configurable: true });
     await fireEvent.error(video);
     await waitFor(() => expect(video.getAttribute('src')).toBe('/pleya/v1/stream/v-1?ss=ss-2'));
@@ -88,6 +90,78 @@ describe('een sleutel die de server heeft beëindigd', () => {
     Object.defineProperty(video, 'duration', { value: 9963, configurable: true });
     await fireEvent.loadedMetadata(video);
     expect(video.currentTime).toBe(1200);
+  });
+});
+
+describe('een sleutel die op pauze is beëindigd', () => {
+  it('de film begint niet vanzelf: pas de knop van de kijker haalt een nieuwe sleutel', async () => {
+    let alive = true;
+    const api = numbered({ streamBeat: () => (alive ? 200 : 401) });
+    mount(api);
+    await screen.findByText('Direct afspelen · HEVC 4K');
+    const video = document.querySelector('video')!;
+    // jsdom speelt niets af: het element staat op pauze, zoals een vergeten tabblad.
+    expect(video.paused).toBe(true);
+    const plays = vi.mocked(HTMLMediaElement.prototype.play).mock.calls.length;
+
+    alive = false;
+    Object.defineProperty(video, 'error', { value: { code: 4 }, configurable: true });
+    await fireEvent.error(video);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(video.getAttribute('src')).toBe('/pleya/v1/stream/v-1?ss=ss-1');
+    expect(api.streamSession).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(HTMLMediaElement.prototype.play).mock.calls.length).toBe(plays);
+    expect(screen.queryByRole('button', { name: 'Opnieuw proberen' })).toBeNull();
+
+    // Een element in de foutstaat meldt zijn eigen `play` niet altijd; de knop vraagt de speler.
+    await fireEvent.click(video);
+    await waitFor(() => expect(video.getAttribute('src')).toBe('/pleya/v1/stream/v-1?ss=ss-2'));
+  });
+});
+
+describe('een audiowissel zonder sleutel bij een volle grens', () => {
+  it('laat de lopende film staan en toont alleen de mededeling', async () => {
+    let alive = true;
+    let n = 0;
+    const api = fakeApi({
+      plan: async () => transcodePlan(),
+      streamBeat: () => (alive ? 200 : 401),
+      streamSession: async () => {
+        if (!alive) throw apiError('session.stream_session_limit', 429, { limit: 1, active: 1 });
+        return { stream_session_id: `ss-${++n}`, expires_at: '2027-01-01T00:00:00Z' };
+      }
+    });
+    const timers = manualTimers();
+    const two: Item = {
+      ...item,
+      versions: [{
+        ...item.versions![0]!,
+        audio_streams: [
+          { id: 'a-en', index: 1, codec: 'eac3', channels: 6, language: 'eng', is_default: true },
+          { id: 'a-nl', index: 2, codec: 'aac', channels: 2, language: 'nld', is_default: false }
+        ]
+      }]
+    };
+    render(Player, {
+      props: {
+        item: two, version: two.versions![0], onclose: vi.fn(), onlogin: vi.fn(),
+        deps: deps(api, { hls: fakeHls(), timers, server: { ...DEVICE_CAPS, playback_audio_selection: true } })
+      }
+    });
+    await screen.findByText('Omgezet');
+    await fireEvent.play(document.querySelector('video')!);
+    alive = false;
+    timers.tick();
+    await waitFor(() => expect(api.streamSession).toHaveBeenCalledTimes(2));
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Instellingen' }));
+    await fireEvent.click(screen.getByRole('menuitem', { name: /Audio/ }));
+    const radios = screen.getAllByRole('menuitemradio');
+    await fireEvent.click(radios.find((r) => r.getAttribute('aria-checked') === 'false')!);
+    await screen.findByText(/kan 1 toestel tegelijk kijken/);
+    expect(api.plan).toHaveBeenCalledTimes(1);
+    expect(api.stops).toEqual([]);
+    expect(screen.getByText('Omgezet')).toBeInTheDocument();
   });
 });
 

@@ -357,7 +357,10 @@ export class PlayerSession {
     if (run !== this.#run || this.phase !== 'ready') return;
     if (!gone) return this.#fail(playerProblemFromCode(code));
     this.#key.drop();
-    this.#repair();
+    // Op pauze vraagt niemand om beeld: wachten tot de kijker hervat, anders begint een vergeten
+    // tabblad vanzelf te spelen en neemt het een plaats in.
+    if (this.#media?.paused) this.#repairOnPlay = true;
+    else this.#repair();
   }
 
   /** De hartslag kreeg `401`: de server heeft de sleutel beëindigd. */
@@ -372,6 +375,18 @@ export class PlayerSession {
     // Op pauze heeft de speler de bron niet nodig: wachten tot de gebruiker hervat.
     if (this.#media?.paused) this.#repairOnPlay = true;
     else this.#repair();
+  }
+
+  /**
+   * De kijker hervat. Wacht er een herstel op dat moment, dan voert de speler
+   * dat uit en geeft hij waar terug: de aanroeper hoeft het element dan niet
+   * zelf te starten. Een element in de foutstaat meldt zijn eigen `play` niet
+   * in elke browser, dus de knop vraagt het hier eerst.
+   */
+  resume(): boolean {
+    if (!this.#repairOnPlay || this.phase !== 'ready') return false;
+    this.#repair();
+    return true;
   }
 
   /** Eén keer vanzelf een nieuwe sleutel en verder op dezelfde plek; anders de melding met de knop. */
@@ -389,7 +404,8 @@ export class PlayerSession {
   #fail(problem: PlayerProblem): void {
     void this.#teardown(false);
     // Een speler die niet speelt houdt geen plaats bezet; opnieuw proberen vraagt een nieuwe sleutel.
-    this.#key.release(false);
+    // Ook een sleutel die nog onderweg is gaat terug zodra hij binnenkomt; `start` zet dat weer open.
+    this.#key.release(false, true);
     this.problem = problem;
     this.phase = 'error';
   }

@@ -210,8 +210,9 @@
 
   function toggle(): void {
     if (!video || session.phase !== 'ready') return;
-    if (video.paused) void video.play().catch(() => undefined);
-    else video.pause();
+    if (!video.paused) return video.pause();
+    // Was de streamsessie op pauze beëindigd, dan hervat de speler via een nieuwe start.
+    if (!session.resume()) void video.play().catch(() => undefined);
   }
 
   /** Zoeken in filmtijd. Vóór het begin van deze stream ligt niets: dat wordt een nieuw plan vanaf dat punt. */

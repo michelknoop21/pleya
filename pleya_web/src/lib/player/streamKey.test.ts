@@ -283,6 +283,22 @@ describe('zelfherstel', () => {
     expect(api.ended).toEqual([{ id: 'ss-1', keepalive: false }]);
   });
 
+  it('een bestand dat weg is (404) is geen verloren sleutel: geen herstel, bij bron en bij hartslag', async () => {
+    const api = numbered({ streamBeat: () => 404 });
+    const r = rig(api);
+    let repairs = 0;
+    r.session.onRepair = () => (repairs += 1);
+    await r.session.start(asMedia(r.media), target);
+    await r.play();
+    await r.beat();
+    expect(repairs).toBe(0);
+    expect(r.session.phase).toBe('ready');
+    r.session.mediaFailed({ code: 2 });
+    await settle();
+    expect(repairs).toBe(0);
+    expect(r.session.problem?.code).toBe('client.media_network');
+  });
+
   it('starten met een id die niet meer werkt herstelt ook vanzelf (48)', async () => {
     const api = numbered();
     const r = rig(api);
@@ -318,6 +334,73 @@ describe('zelfherstel', () => {
     expect(r.session.phase).toBe('ready');
     await r.play();
     expect(repairs).toBe(1);
+  });
+
+  it('een bronfout op pauze wacht ook tot de gebruiker hervat, en start niets vanzelf', async () => {
+    let alive = true;
+    const api = numbered({ streamBeat: () => (alive ? 200 : 401) });
+    const r = rig(api);
+    let repairs = 0;
+    r.session.onRepair = () => {
+      repairs += 1;
+      void r.session.start(asMedia(r.media), target);
+    };
+    await r.session.start(asMedia(r.media), target);
+    await r.play();
+    r.pause();
+    const plays = r.media.play.mock.calls.length;
+
+    // De plaats is weg en de browser haalt op pauze de bron opnieuw op: een fout op het element.
+    alive = false;
+    r.session.mediaFailed({ code: 2 });
+    await settle();
+    await settle();
+    expect(repairs).toBe(0);
+    expect(r.media.play.mock.calls.length).toBe(plays);
+    expect(api.calls.filter((c) => c.startsWith('stream-session'))).toHaveLength(1);
+    expect(r.session.phase).toBe('ready');
+    expect(r.session.problem).toBeNull();
+
+    // De knop vraagt de speler eerst: die herstelt, en het element hoeft niet zelf te starten.
+    expect(r.session.resume()).toBe(true);
+    await settle();
+    expect(repairs).toBe(1);
+    expect(r.media.src).toBe('/pleya/v1/stream/v-1?ss=ss-2');
+    expect(r.session.resume()).toBe(false);
+  });
+
+  it('een sleutel die pas na een fout binnenkomt gaat terug', async () => {
+    let alive = true;
+    let lost = false;
+    let release: (v: { stream_session_id: string; expires_at: string }) => void = () => undefined;
+    let n = 0;
+    const api = fakeApi({
+      plan: async () => transcodePlan(),
+      heartbeat: () => (lost ? Promise.reject(apiError('playback.session_not_found', 404)) : Promise.resolve(true as const)),
+      streamBeat: () => (alive ? 200 : 401),
+      streamSession: () =>
+        alive
+          ? Promise.resolve({ stream_session_id: `ss-${++n}`, expires_at: '2027-01-01T00:00:00Z' })
+          : new Promise((r) => (release = r))
+    });
+    const r = rig(api);
+    await r.session.start(asMedia(r.media), target);
+    await r.play();
+    alive = false;
+    await r.beat();
+    expect(api.streamSession).toHaveBeenCalledTimes(2);
+    // De nieuwe sleutel is onderweg; intussen meldt de server dat de omzetsessie weg is.
+    lost = true;
+    await r.beat();
+    expect(r.session.phase).toBe('error');
+    const beats = api.beats.length;
+    release({ stream_session_id: 'ss-late', expires_at: '2027-01-01T00:00:00Z' });
+    await settle();
+    await settle();
+    expect(r.session.heldStreamSession).toBeNull();
+    expect(api.ended).toEqual([{ id: 'ss-late', keepalive: false }]);
+    await r.beat(2);
+    expect(api.beats).toHaveLength(beats);
   });
 
   it('de grens bij het herstel geeft de melding met de grens', async () => {
