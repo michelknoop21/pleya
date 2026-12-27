@@ -72,10 +72,21 @@ extension _MediaDetailAudioSelector on _MediaDetailScreenState {
         libraryTitle: target.libraryTitle ?? _metadata.libraryTitle,
       );
       _updateDetailAudioState(() => _detailAudioTarget = described);
-      _detailSeriesIds = (show: _detailShowKey(described), ids: _fetchDetailSeriesIds(client, described));
+      // Asked while the file loads, never waited for: the table shows what
+      // is known and is set again when the numbers bring another choice.
+      final show = _detailShowKey(described);
+      _detailSeriesIds = null;
+      final numbers = _fetchDetailSeriesIds(client, described);
       final fileInfo = await client.getFileInfo(described);
       if (fileInfo == null || superseded()) return;
       await _showDetailTracksPlaybackStartsWith(described, fileInfo);
+      unawaited(
+        numbers.then((ids) async {
+          if (ids == null || show == null || superseded()) return;
+          _detailSeriesIds = (show: show, ids: ids);
+          await _showDetailTracksPlaybackStartsWith(described);
+        }),
+      );
     } catch (e) {
       appLogger.d('Failed to load detail audio tracks', error: e);
     }
@@ -100,12 +111,12 @@ extension _MediaDetailAudioSelector on _MediaDetailScreenState {
     }
   }
 
-  /// The numbers asked for [target]'s show, never those of another title the
-  /// page loaded since.
-  Future<ExternalIds?> _detailSeriesIdsOf(MediaItem target) async {
-    final asked = _detailSeriesIds;
-    if (asked == null || asked.show == null || asked.show != _detailShowKey(target)) return null;
-    return asked.ids;
+  /// The numbers of [target]'s show as far as they are known, never those of
+  /// another title the page loaded since. A pick made before they are known
+  /// stands under the server's own key; the player shares it.
+  ExternalIds? _detailSeriesIdsOf(MediaItem target) {
+    final known = _detailSeriesIds;
+    return known != null && known.show == _detailShowKey(target) ? known.ids : null;
   }
 
   /// Sets the table to the tracks the next playback from this page starts
@@ -120,7 +131,7 @@ extension _MediaDetailAudioSelector on _MediaDetailScreenState {
       info,
       audioPick: pick.audio,
       subtitlePick: pick.subtitle,
-      seriesIds: await _detailSeriesIdsOf(target),
+      seriesIds: _detailSeriesIdsOf(target),
     );
     if (!mounted || !_isDetailAudioTarget(target)) return;
     _updateDetailAudioState(() {
@@ -195,7 +206,7 @@ extension _MediaDetailAudioSelector on _MediaDetailScreenState {
         target,
         language: language,
         title: track.title,
-        seriesIds: await _detailSeriesIdsOf(target),
+        seriesIds: _detailSeriesIdsOf(target),
       );
     }
     if (!mounted) return;
@@ -220,14 +231,14 @@ extension _MediaDetailAudioSelector on _MediaDetailScreenState {
   /// [track] null is subtitles off.
   Future<void> _applyDetailSubtitleTrack(MediaItem target, MediaSubtitleTrack? track) async {
     if (track == null) {
-      await TrackPreferenceStore.saveSubtitle(target, off: true, seriesIds: await _detailSeriesIdsOf(target));
+      await TrackPreferenceStore.saveSubtitle(target, off: true, seriesIds: _detailSeriesIdsOf(target));
     } else if ((track.languageCode ?? track.language) case final language? when language.isNotEmpty) {
       await TrackPreferenceStore.saveSubtitle(
         target,
         language: language,
         title: track.title,
         forced: track.forced,
-        seriesIds: await _detailSeriesIdsOf(target),
+        seriesIds: _detailSeriesIdsOf(target),
       );
     }
     if (!mounted) return;

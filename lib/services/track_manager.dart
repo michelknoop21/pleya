@@ -308,7 +308,10 @@ class TrackManager {
     final storedChoice = await TrackPreferenceStore.read(
       metadata,
       serverAccountId: serverAccountId,
-      seriesIds: knownSeriesIds(),
+      // A server that keeps the choice itself is read under its own key only:
+      // what the other copy chose reaches it through [_lookUpSeriesIds], which
+      // leaves alone what the server holds.
+      seriesIds: readServerLanguage == null ? knownSeriesIds() : null,
     );
     if (!live()) return null;
     _selectionReadFor = metadata;
@@ -445,6 +448,11 @@ class TrackManager {
       appLogger.w('Failed to apply track selection', error: e);
     } finally {
       _isApplyingTrackSelection = false;
+      // The other copy's choice came in while this selection ran, after it
+      // had read the store: once more, with that choice.
+      final again = _reselectFor;
+      _reselectFor = null;
+      if (again != null && _mayReselect(again)) applyTrackSelectionWhenReady();
     }
   }
 
@@ -530,6 +538,7 @@ class TrackManager {
   /// stream is playing: a resolution is never written back as a wish.
   Future<void> onAudioTrackChanged(AudioTrack track, {bool userInitiated = true, bool Function()? isCurrent}) async {
     if (!(isCurrent?.call() ?? true)) return;
+    if (userInitiated) _viewerChoseOn = metadata;
     if (userInitiated) await _rememberAudioLanguage(track, isCurrent: isCurrent);
     if (!(isCurrent?.call() ?? true)) return;
 
@@ -572,6 +581,7 @@ class TrackManager {
     bool Function()? isCurrent,
   }) async {
     if (!(isCurrent?.call() ?? true)) return;
+    if (userInitiated) _viewerChoseOn = metadata;
     if (userInitiated) await _rememberSubtitleLanguage(track, isCurrent: isCurrent);
     if (!(isCurrent?.call() ?? true)) return;
 
@@ -824,6 +834,19 @@ class TrackManager {
   /// The item whose stored choice the last selection read.
   MediaItem? _selectionReadFor;
 
+  /// The item to select tracks for once more when the running selection ends.
+  MediaItem? _reselectFor;
+
+  /// The item the viewer picked a track on by hand. A choice taken over from
+  /// the other copy is never applied over that, whether or not the track
+  /// carried a language code.
+  MediaItem? _viewerChoseOn;
+
+  bool _disposed = false;
+
+  bool _mayReselect(MediaItem item) =>
+      !_disposed && isActive() && identical(metadata, item) && !identical(_viewerChoseOn, item);
+
   static String? _showKey(MediaItem item) {
     final show = item.grandparentId;
     return show == null ? null : '${item.serverId}|$show';
@@ -848,15 +871,39 @@ class TrackManager {
         final ids = await answer;
         if (ids == null) return;
         _seriesIds[key] = ids;
+        // What a server that keeps the choice itself holds for this account.
+        // Without its answer nothing is taken over: only sharing is safe.
+        TrackLanguageChoice? serverChoice;
+        var takeOver = true;
+        final readServer = readServerLanguage;
+        if (readServer != null) {
+          try {
+            serverChoice = await readServer(item.id);
+          } catch (e) {
+            takeOver = false;
+            appLogger.d('No server language preference to compare with', error: e);
+          }
+        }
+        if (_disposed) return;
         final tookOver = await TrackPreferenceStore.alignShared(
           item,
           ids,
           serverAccountId: serverAccountId,
+          takeOver: takeOver,
+          serverChoice: serverChoice,
           isCurrent: () => storage.activeUserScope() == scope && (isServerLanguageCurrent?.call() ?? true),
         );
-        if (!tookOver || !isActive() || !identical(metadata, item)) return;
-        await _mirrorSeriesLanguageToServer(isCurrent: () => isActive() && identical(metadata, item));
-        if (identical(_selectionReadFor, item) && isActive() && identical(metadata, item)) {
+        if (!tookOver || !_mayReselect(item)) return;
+        // To the Plex series, where a transcode picks its stream. Not to a
+        // server that keeps the choice itself: it gives no stamp, so this
+        // choice is not provably newer than the one it has.
+        if (persistServerLanguage == null) {
+          await _mirrorSeriesLanguageToServer(isCurrent: () => _mayReselect(item));
+        }
+        if (!identical(_selectionReadFor, item) || !_mayReselect(item)) return;
+        if (_isApplyingTrackSelection) {
+          _reselectFor = item;
+        } else {
           applyTrackSelectionWhenReady();
         }
       } catch (e) {
@@ -961,6 +1008,7 @@ class TrackManager {
 
   /// Clean up subscriptions.
   void dispose() {
+    _disposed = true;
     _expectedExternalSubtitleUris.clear();
     _externalSubtitleAddsInFlight = false;
     _externalSubtitleSelectionScope = null;

@@ -24,11 +24,17 @@ Roadmap A-12. Besluit: [DEC-XXX (seriekeuze gedeeld)](DECISIONS.md#dec-xxx-serie
   keuze niet terug en koos de profieltaal.
 - **Nu:** de keuze voor audio en ondertitels wordt ook bewaard onder het TMDB- of TVDB-nummer van de serie. De andere
   kopie leest hem daar. Zonder nummer, of met alleen dezelfde titel en hetzelfde jaar, wordt niets gedeeld.
-- Een ander profiel, of een ander account op dezelfde Pleya Server, ziet de keuze niet. In Taal en ondertitels staat de
-  serie een keer; wissen haalt de keuze overal weg.
+- De keuze blijft binnen je Pleya-profiel. Een keuze die op een Pleya Server is gemaakt, hoort daar bij het account dat
+  haar maakte. In Taal en ondertitels staat de serie een keer; wissen haalt de keuze overal weg.
+- Audio en ondertitels worden per veld samengevoegd: een latere keuze voor alleen ondertitels wist de audiotaal niet.
+- Heeft Pleya Server zelf al een keuze voor de serie, dan blijft die gelden; alleen wat de server niet heeft wordt
+  aangevuld. Naar de server gaat pas iets als je daar zelf kiest.
+- Spreken de nummers elkaar tegen (zelfde TVDB-nummer, ander TMDB-nummer), dan wordt er niet gedeeld.
+- De grens van honderd onthouden keuzes telt keuzes, niet regels, zodat delen geen bestaande keuzes verdringt.
 - Afspelen en kiezen wachten niet op het nummer. Komt het antwoord later, dan wordt de keuze alsnog gedeeld, of van de
   andere kopie overgenomen en toegepast. De detailpagina leest en schrijft met dezelfde nummers.
-- Een overgenomen keuze gaat ook naar de serie-instelling op Plex, zodat een getranscodeerde stream haar volgt.
+- Een overgenomen keuze gaat ook naar de serie-instelling op Plex, zodat een getranscodeerde stream haar volgt. Een
+  spoor dat je in die aflevering zelf koos, wordt nooit teruggezet.
 - Grens: kiest de server het spoor voor het openen en zijn de nummers er nog niet, dan geldt de keuze van de andere
   kopie pas bij de volgende start.
 - Niet op een toestel geprobeerd.

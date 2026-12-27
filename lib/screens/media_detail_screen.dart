@@ -396,7 +396,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
   bool _isLoadingMetadata = true;
   String? _detailAudioRequest;
   MediaItem? _detailAudioTarget;
-  ({String? show, Future<ExternalIds?> ids})? _detailSeriesIds;
+  ({String show, ExternalIds ids})? _detailSeriesIds;
   MediaFileInfo? _detailFileInfo;
   int? _selectedDetailAudioTrackId, _selectedDetailSubtitleTrackId, _detailAudioPickId, _detailSubtitlePickId;
   bool _detailSubtitlePicked = false, _detailPickRemembered = true;

@@ -163,6 +163,8 @@ class TrackPreferenceStore {
   /// stamp of the write and what was chosen, not where: a copy carries the
   /// provenance of the server that reads it.
   static bool _sameWrite(TrackLanguageChoice a, TrackLanguageChoice b) =>
+      // An entry without a stamp says nothing about when it was written.
+      a.updatedAt > 0 &&
       a.updatedAt == b.updatedAt &&
       a.fromServer == b.fromServer &&
       a.audioLanguage == b.audioLanguage &&
@@ -192,7 +194,13 @@ class TrackPreferenceStore {
   /// An entry of another account on the same Pleya Server is skipped, shared
   /// or not. Account ids belong to one server, so a shared entry written on
   /// another server is not held against this server's account.
-  static ({TrackLanguageChoice? explicit, TrackLanguageChoice? cached}) _stored(
+  static ({
+    TrackLanguageChoice? explicit,
+    TrackLanguageChoice? cached,
+    TrackLanguageChoice? own,
+    TrackLanguageChoice? shared,
+  })
+  _stored(
     Map<String, TrackLanguageChoice> stored,
     String scope,
     MediaItem metadata, {
@@ -218,11 +226,80 @@ class TrackPreferenceStore {
         explicit ??= choice;
       }
     }
+    final own = explicit;
     final shared = _newestShared(stored, scope, metadata, live, seriesIds);
     // Equal stamps are one write, or two within a millisecond: the shared
     // entry then holds everything the own one does.
     if (shared != null && (explicit == null || shared.updatedAt >= explicit.updatedAt)) explicit = shared;
-    return (explicit: explicit, cached: cached);
+    return (explicit: explicit, cached: cached, own: own, shared: shared);
+  }
+
+  /// True when [choice], found under [key], belongs to another show: the same
+  /// write also stands under a number this show contradicts, such as an equal
+  /// TVDB number next to another TMDB number. The catalogue calls that a
+  /// conflict and does not group the two; neither does a choice.
+  static bool _contradicts(
+    Map<String, TrackLanguageChoice> stored,
+    String scope,
+    String key,
+    TrackLanguageChoice choice,
+    List<String> numbers,
+  ) {
+    String namespace(String k) => k.substring(0, k.lastIndexOf(':') + 1);
+    for (final mine in numbers) {
+      final space = namespace(mine);
+      if (space == namespace(key)) continue;
+      final prefix = '$scope|$space';
+      for (final entry in stored.entries) {
+        if (!entry.key.startsWith(prefix) || entry.key == '$scope|$mine') continue;
+        if (!entry.value.isEmpty && _sameWrite(entry.value, choice)) return true;
+      }
+    }
+    return false;
+  }
+
+  /// [newer] with what only [older] holds: audio and subtitles share an entry
+  /// and a stamp, so the newest entry alone would drop a choice it never was
+  /// about. One past the stamp when something was added, so it is a write of
+  /// its own and wins from both.
+  static TrackLanguageChoice _filled(TrackLanguageChoice newer, TrackLanguageChoice? older) {
+    if (older == null) return newer;
+    final audio = !newer.hasAudio && older.hasAudio;
+    final subtitle = !newer.hasSubtitle && older.hasSubtitle;
+    if (!audio && !subtitle) return newer;
+    return TrackLanguageChoice(
+      audioLanguage: audio ? older.audioLanguage : newer.audioLanguage,
+      audioTitle: audio ? older.audioTitle : newer.audioTitle,
+      subtitleLanguage: subtitle ? older.subtitleLanguage : newer.subtitleLanguage,
+      subtitleTitle: subtitle ? older.subtitleTitle : newer.subtitleTitle,
+      subtitleForced: subtitle ? older.subtitleForced : newer.subtitleForced,
+      subtitlesOff: subtitle ? older.subtitlesOff : newer.subtitlesOff,
+      provenance: newer.provenance,
+      updatedAt: newer.updatedAt + 1,
+    );
+  }
+
+  /// The entry as it stands under a number: the choice, its stamp and which
+  /// server and account wrote it. The row in the management page comes from a
+  /// server's own entry, so the rest of the provenance would only cost room.
+  static TrackLanguageChoice _forNumber(TrackLanguageChoice choice) {
+    final made = choice.provenance;
+    return TrackLanguageChoice(
+      audioLanguage: choice.audioLanguage,
+      audioTitle: choice.audioTitle,
+      subtitleLanguage: choice.subtitleLanguage,
+      subtitleTitle: choice.subtitleTitle,
+      subtitleForced: choice.subtitleForced,
+      subtitlesOff: choice.subtitlesOff,
+      provenance: made == null
+          ? null
+          : TrackChoiceProvenance(
+              serverId: made.serverId,
+              backend: made.backend,
+              serverAccountId: made.serverAccountId,
+            ),
+      updatedAt: choice.updatedAt,
+    );
   }
 
   /// The newest live choice under any of the show's numbers. Two servers may
@@ -235,9 +312,11 @@ class TrackPreferenceStore {
     ExternalIds? seriesIds,
   ) {
     TrackLanguageChoice? newest;
-    for (final key in sharedSeriesKeysFor(metadata, seriesIds)) {
+    final numbers = sharedSeriesKeysFor(metadata, seriesIds);
+    for (final key in numbers) {
       final choice = live(key, shared: true);
       if (choice == null || choice.fromServer) continue;
+      if (_contradicts(stored, scope, key, choice, numbers)) continue;
       if (newest == null || choice.updatedAt > newest.updatedAt) newest = choice;
     }
     return newest;
@@ -411,6 +490,12 @@ class TrackPreferenceStore {
   /// - the shared entry is newer: this server takes it over under its own key,
   ///   so the next start finds it without asking for the numbers.
   ///
+  /// Per field, not per entry: audio and subtitles share one entry, so what
+  /// only the older one holds is kept.
+  ///
+  /// [takeOver] false shares only. [serverChoice] is what a server that keeps
+  /// the choice itself answered: those fields stay the server's.
+  ///
   /// True when this server's own entry changed, which is when a selection
   /// already applied may be out of date. Never creates a choice: with nothing
   /// stored, or with "Onthoud keuzes per serie" off, nothing happens.
@@ -423,6 +508,8 @@ class TrackPreferenceStore {
     ExternalIds? seriesIds, {
     String? serverAccountId,
     bool Function()? isCurrent,
+    bool takeOver = true,
+    TrackLanguageChoice? serverChoice,
   }) async {
     final numbers = sharedSeriesKeysFor(metadata, seriesIds);
     if (numbers.isEmpty || isOpenedFile(metadata)) return false;
@@ -434,34 +521,37 @@ class TrackPreferenceStore {
         final scope = await _scope();
         if (!(isCurrent?.call() ?? true)) return;
         final stored = settings.read(SettingsService.trackLanguagePreferences);
-        final own = _stored(stored, scope, metadata, serverAccountId: serverAccountId).explicit;
-        final found = _stored(stored, scope, metadata, serverAccountId: serverAccountId, seriesIds: seriesIds).explicit;
-        if (found == null) return;
+        final found = _stored(stored, scope, metadata, serverAccountId: serverAccountId, seriesIds: seriesIds);
+        final own = found.own;
+        final shared = found.shared;
+        if (own == null && shared == null) return;
+        final sharedLeads = shared != null && (own == null || shared.updatedAt >= own.updatedAt);
+        // Per field: the newer entry wins, and what only the other one holds
+        // stays.
+        final merged = sharedLeads ? _filled(shared, own) : _filled(own!, shared);
         final now = DateTime.now().millisecondsSinceEpoch;
         final next = Map<String, TrackLanguageChoice>.from(stored);
         final ownKey = '$scope|${_accountKey(metadata, serverAccountId)}';
 
         TrackLanguageChoice? taken;
-        if (own == null || !_sameWrite(found, own)) {
-          // Taken over from the other copy, under this server's name so its
-          // account filter reads it. The stamp and the choice stay, which is
-          // what makes it the same write; so do the episode and the device
-          // the choice was made on.
-          final made = found.provenance;
-          for (final candidate in _candidateKeys(metadata, serverAccountId: serverAccountId)) {
-            final priorAccount = stored['$scope|$candidate']?.provenance?.serverAccountId;
-            if (serverAccountId == null || priorAccount == null || priorAccount == serverAccountId) {
-              _remove(next, '$scope|$candidate', now);
-            }
-          }
-          taken = TrackLanguageChoice(
-            audioLanguage: found.audioLanguage,
-            audioTitle: found.audioTitle,
-            subtitleLanguage: found.subtitleLanguage,
-            subtitleTitle: found.subtitleTitle,
-            subtitleForced: found.subtitleForced,
-            subtitlesOff: found.subtitlesOff,
-            updatedAt: found.updatedAt,
+        if (takeOver && (own == null || !_sameWrite(merged, own))) {
+          // A server that keeps the choice itself has the last word on what
+          // it holds: it gives no stamp, so nothing here is provably newer.
+          // Only what it does not hold, or what this device already chose
+          // over it, is taken from the other copy.
+          final audio = !(serverChoice?.hasAudio ?? false) || (own?.hasAudio ?? false);
+          final subtitle = !(serverChoice?.hasSubtitle ?? false) || (own?.hasSubtitle ?? false);
+          final made = merged.provenance;
+          final mine = TrackLanguageChoice(
+            audioLanguage: audio ? merged.audioLanguage : null,
+            audioTitle: audio ? merged.audioTitle : null,
+            subtitleLanguage: subtitle ? merged.subtitleLanguage : null,
+            subtitleTitle: subtitle ? merged.subtitleTitle : null,
+            subtitleForced: subtitle && merged.subtitleForced,
+            subtitlesOff: subtitle && merged.subtitlesOff,
+            updatedAt: merged.updatedAt,
+            // Under this server's name, so its account filter reads it. The
+            // stamp and the choice stay, which is what makes it the same write.
             provenance: TrackChoiceProvenance(
               title: metadata.grandparentTitle ?? metadata.title,
               posterPath: metadata.grandparentThumbPath ?? metadata.thumbPath,
@@ -469,39 +559,46 @@ class TrackPreferenceStore {
               backend: metadata.backend,
               serverItemId: serverSeriesKeyFor(metadata),
               serverAccountId: serverAccountId,
-              seasonNumber: made?.seasonNumber,
-              episodeNumber: made?.episodeNumber,
-              deviceName: made?.deviceName,
+              seasonNumber: sharedLeads ? made?.seasonNumber : own?.provenance?.seasonNumber,
+              episodeNumber: sharedLeads ? made?.episodeNumber : own?.provenance?.episodeNumber,
+              deviceName: sharedLeads ? made?.deviceName : own?.provenance?.deviceName,
             ),
           );
-          changed = true;
+          if (!mine.isEmpty && (own == null || !_sameWrite(mine, own))) taken = mine;
         }
         final behind = [
           for (final number in numbers)
-            if (stored['$scope|$number'] case final shared? when !shared.isEmpty && _sameWrite(shared, found))
+            if (stored['$scope|$number'] case final entry? when !entry.isEmpty && _sameWrite(entry, merged))
               null
             else
               '$scope|$number',
         ].nonNulls.toList();
-        if (!changed && behind.isEmpty) return;
-        // What stood under a number is replaced, so the copies of it go too.
+        if (taken == null && behind.isEmpty) return;
+        // What stood under a number is replaced, so the copies of it go too,
+        // unless it was another show's.
         for (final key in behind) {
           final replaced = stored[key];
-          if (replaced != null && !replaced.isEmpty && !replaced.fromServer) {
-            _removeWrite(next, stored, scope, replaced, now);
+          if (replaced == null || replaced.isEmpty || replaced.fromServer) continue;
+          if (_contradicts(stored, scope, key.substring(scope.length + 1), replaced, numbers)) continue;
+          _removeWrite(next, stored, scope, replaced, now);
+        }
+        if (taken != null) {
+          if (own != null) _removeWrite(next, stored, scope, own, now);
+          for (final candidate in _candidateKeys(metadata, serverAccountId: serverAccountId)) {
+            final priorAccount = stored['$scope|$candidate']?.provenance?.serverAccountId;
+            if (serverAccountId == null || priorAccount == null || priorAccount == serverAccountId) {
+              _remove(next, '$scope|$candidate', now);
+            }
           }
+          next[ownKey] = taken;
         }
-        if (changed) next[ownKey] = taken!;
         for (final key in behind) {
-          next[key] = found;
+          next[key] = _forNumber(merged);
         }
-        if (!(isCurrent?.call() ?? true) || await _scope() != scope) {
-          changed = false;
-          return;
-        }
+        if (!(isCurrent?.call() ?? true) || await _scope() != scope) return;
         await settings.write(SettingsService.trackLanguagePreferences, _capped(next));
+        changed = taken != null;
       } catch (e) {
-        changed = false;
         appLogger.w('Failed to align the shared track languages', error: e);
       }
     });
@@ -595,6 +692,8 @@ class TrackPreferenceStore {
       bool leads(({String key, TrackLanguageChoice choice}) a, ({String key, TrackLanguageChoice choice}) b) {
         final aShared = _isSharedKey(a.key);
         if (aShared != _isSharedKey(b.key)) return !aShared;
+        final aMade = a.choice.provenance?.deviceName != null;
+        if (aMade != (b.choice.provenance?.deviceName != null)) return aMade;
         return a.key.compareTo(b.key) < 0;
       }
 
@@ -694,7 +793,7 @@ class TrackPreferenceStore {
           if (updated.isEmpty) {
             _remove(next, target, now);
           } else {
-            next[target] = updated;
+            next[target] = target == key ? updated : _forNumber(updated);
           }
         }
         if (!(isCurrent?.call() ?? true)) return;
@@ -736,21 +835,58 @@ class TrackPreferenceStore {
   static Map<String, TrackLanguageChoice> _capped(Map<String, TrackLanguageChoice> entries) {
     final expiredBefore = DateTime.now().millisecondsSinceEpoch - profileKeyedMapTombstoneLifetime.inMilliseconds;
     final live = entries.entries.where((e) => !e.value.isEmpty).toList()..sort(_newestFirst);
+    // The cap counts choices, not entries: one choice stands under a server's
+    // own key, under the show's numbers and as the copy on another server, and
+    // counting those apart would push out choices the viewer still has. Room
+    // is what the cap protects, so the bytes have a budget of their own.
+    final choices = <String>{};
+    var bytes = 0;
+    final kept = <MapEntry<String, TrackLanguageChoice>>[];
+    final evicted = <MapEntry<String, TrackLanguageChoice>>[];
+    for (final e in live) {
+      final v = e.value;
+      final choice =
+          '${profileScopeOfMapKey(e.key)}|${v.updatedAt}|${v.fromServer}|${v.audioLanguage}|${v.subtitleLanguage}|'
+          '${v.subtitlesOff}|${v.subtitleForced}';
+      final known = choices.contains(choice);
+      final weight = _wireWeight(e);
+      if ((!known && choices.length >= maxEntries) || bytes + weight > maxLiveBytes) {
+        evicted.add(e);
+        continue;
+      }
+      choices.add(choice);
+      bytes += weight;
+      kept.add(e);
+    }
     // ponytail: a tombstone past the budget goes before its lifetime is up, so a
     // device offline since that removal can bring the entry back, exactly as
-    // after expiry. Budgeting bytes instead of entries would keep more of them.
+    // after expiry.
     final tombstones = <String, TrackLanguageChoice>{
-      for (final e in live.skip(maxEntries))
+      for (final e in evicted)
         if (PreferenceSyncScope.isPortableProfileScope(profileScopeOfMapKey(e.key)))
           e.key: TrackLanguageChoice(updatedAt: e.value.updatedAt + 1, fromServer: e.value.fromServer),
       for (final e in entries.entries)
         if (e.value.isEmpty && e.value.updatedAt >= expiredBefore) e.key: e.value,
     }.entries.toList()..sort(_newestFirst);
-    return {
-      for (final e in live.take(maxEntries)) e.key: e.value,
-      for (final e in tombstones.take(maxEntries)) e.key: e.value,
-    };
+    return {for (final e in kept) e.key: e.value, for (final e in tombstones.take(maxEntries)) e.key: e.value};
   }
+
+  /// What the live entries may take of the 100 KB an iCloud value holds, as
+  /// [_wireWeight] counts it. The worst case before choices were shared, the
+  /// cap of entries with long titles and full provenance, fits; the tombstones
+  /// and the envelope come on top.
+  @visibleForTesting
+  static const int maxLiveBytes = 52 * 1024;
+
+  /// The entry as it travels: JSON inside JSON, so every quote is escaped once
+  /// more.
+  static int _wireWeight(MapEntry<String, TrackLanguageChoice> e) =>
+      utf8.encode(jsonEncode(jsonEncode({e.key: e.value.toJson()}))).length;
+
+  /// [_capped] for a test that measures what the map costs at its limits.
+  @visibleForTesting
+  static Map<String, TrackLanguageChoice> cappedForTesting(Map<String, TrackLanguageChoice> entries) =>
+      _capped(entries);
 
   /// Newest first, ties by key, so every device keeps the same entries.
   static int _newestFirst(MapEntry<String, TrackLanguageChoice> a, MapEntry<String, TrackLanguageChoice> b) {
