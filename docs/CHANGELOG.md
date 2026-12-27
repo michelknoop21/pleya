@@ -23,6 +23,19 @@ Roadmap A-12. Besluit: [DEC-XXX (seriekeuze gedeeld)](DECISIONS.md#dec-xxx-serie
 - Niet op een toestel geprobeerd.
 - Unified impact: de seriekeuze volgt de serie over Plex, Jellyfin, Emby en Pleya Server heen.
 
+## [2026-12-27] Plex: een foutpagina telt als hetzelfde antwoord als JSON
+
+Roadmap A-02, vervolg op PR #888.
+
+- Antwoordt Plex op een titel met 401, 403 of 404, dan is er geen bestand, voor een download en voor afspelen. Dat gold al
+  bij een leeg antwoord of JSON; bij een HTML-pagina gebruikte Pleya nog het bestand uit de cache.
+- Serverfouten, time-outs, een verbroken verbinding en offline werken als voorheen. Wat in de cache staat, blijft daar.
+- **Downloads bij een geweigerde aanmelding:** zegt de server dat de aanmelding niet klopt, dan mislukken downloads niet
+  meer meteen. Die server wacht, andere gaan door, en na vijf keer wachten is het een fout: "Authenticatie mislukt". Dat
+  telt niet als een van de drie echte fouten waarna de wachtrij stopt. Een 404, of een 403 op alleen die titel, blijft
+  een echte fout.
+- Unified impact: het wachten geldt voor alle servers, de rest alleen voor Plex. Geen protocol-, server- of databasewijziging, geen nieuwe teksten. Geen toestelbewijs.
+
 ## [2026-12-27] Pleya Server: een test voor ondertitels las een waarde mee die hij zelf veranderde
 
 Roadmap C-05. Alleen een test; de server verandert niet.
