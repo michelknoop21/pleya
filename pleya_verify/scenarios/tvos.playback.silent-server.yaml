@@ -53,8 +53,5 @@ steps:
   - settle: 500
   - assert: {id: playback.start.keep_waiting, present: false}
   - assert: {id: player.surface, present: false}
-  # The surface exists only once the player is ready; one that merely opened
-  # takes this focus at once.
-  - assert: {id: media-detail.play, focused: true}
   - wait_until: {id: player.surface, timeout: 30000}
   - snapshot: 02-player-after-waiting

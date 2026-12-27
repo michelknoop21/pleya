@@ -13,13 +13,18 @@ Roadmap A-12. Vervolg op "de kijklijst telt een server die erbij komt, wegvalt o
   Hetzelfde gold voor een server die erbij kwam en voor een lijst die opnieuw werd geladen: die bleef dan leeg.
 - Het scherm zoekt nu alles op wat nog niet bekend is, zolang het filter aan staat. Een opzoeking die mislukt, wordt
   niet eindeloos herhaald.
-- Tijdens het opzoeken staat een titel kort niet in de gefilterde lijst.
+- Een titel die beschikbaar was, blijft tijdens het opnieuw opzoeken op zijn plek staan en verdwijnt pas als niemand hem
+  meer heeft. Op Apple TV en Android TV blijft de afstandsbediening daardoor op dezelfde titel. Na een wijziging in de
+  zichtbare bibliotheken wordt niets vastgehouden dat nog niet opnieuw is nagekeken.
+- Stond de afstandsbediening op de knop van een lege gefilterde pagina, dan gaat ze naar de eerste titel die verschijnt.
+- Het zoeken stopt als de pagina niet meer in beeld is, het filter uit gaat of een ander profiel wordt gekozen.
+- Een opzoeking die mislukte, wordt opnieuw gedaan als er een server bij komt.
 - Geldt voor telefoon, tablet en tv; ze delen het scherm.
-- Twee bestaande regels kregen een test: een lokale map zonder verbinding telt op een tv-rij niet als een server die nog
-  gevraagd moet worden, en een antwoord op een vraag van voor een wijziging in de zichtbare bibliotheken telt niet.
-- `tvos.playback.silent-server` ziet nu aan de focus op Afspelen dat er na Blijf wachten nog geen speler open is.
+- Twee bestaande regels kregen een test: een lokale map zonder verbinding telt op een tv-rij en in Alle films niet als
+  een server die nog gevraagd moet worden, en een antwoord op een vraag van voor een wijziging in de zichtbare
+  bibliotheken telt niet.
 - Unified impact: Plex, Jellyfin, Emby en Pleya Server. Een lokale map wordt voor de kijklijst nooit gevraagd.
-- Niet bewezen: op een echt toestel. Het aangepaste scenario is gevalideerd, maar niet opnieuw op een simulator gedraaid.
+- Niet bewezen: op een echt toestel of een simulator.
 
 ## [2026-12-27] Pleya Web: de service worker keurt het inhoudstype per soort bestand
 

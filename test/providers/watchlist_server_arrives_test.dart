@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pleya/database/app_database.dart';
 import 'package:pleya/i18n/strings.g.dart';
@@ -109,6 +111,24 @@ class _Flapping extends _Server {
   }
 }
 
+/// Finds nothing, and waits for [hold] first.
+class _CountingResolver implements WatchlistAvailabilityResolver {
+  _CountingResolver({this.hold});
+
+  Completer<void>? hold;
+  int asked = 0;
+
+  @override
+  Future<WatchlistMatchResult> resolve(WatchlistEntry entry) async {
+    asked++;
+    await hold?.future;
+    return (match: null, coverageComplete: true);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 class _FailingResolver implements WatchlistAvailabilityResolver {
   int asked = 0;
 
@@ -128,22 +148,26 @@ final _scope = WatchlistScopeId(profileId: 'p1', backend: MediaBackend.plex, acc
 class _Source implements WatchlistSource {
   _Source(this.count);
   final int count;
+  Completer<void>? hold;
 
   @override
   WatchlistScopeId get scope => _scope;
 
   @override
-  Future<List<WatchlistEntry>> fetch() async => [
-    for (var i = 0; i < count; i++)
-      WatchlistEntry(
-        key: 'plex:$i',
-        kind: MediaKind.movie,
-        item: MediaItem(id: '$i', backend: MediaBackend.plex, kind: MediaKind.movie, title: 'Mist $i'),
-        guid: 'plex://movie/$i',
-        externalIds: ExternalIds(tmdb: 100 + i),
-        memberships: [WatchlistMembership(scope: _scope, remoteKey: '$i', sourcePosition: i)],
-      ),
-  ];
+  Future<List<WatchlistEntry>> fetch() async {
+    await hold?.future;
+    return [
+      for (var i = 0; i < count; i++)
+        WatchlistEntry(
+          key: 'plex:$i',
+          kind: MediaKind.movie,
+          item: MediaItem(id: '$i', backend: MediaBackend.plex, kind: MediaKind.movie, title: 'Mist $i'),
+          guid: 'plex://movie/$i',
+          externalIds: ExternalIds(tmdb: 100 + i),
+          memberships: [WatchlistMembership(scope: _scope, remoteKey: '$i', sourcePosition: i)],
+        ),
+    ];
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -156,6 +180,7 @@ void main() {
   late WatchlistProvider watchlist;
   late _Server a;
   late _Server b;
+  late _Source source;
   var profileId = 'p1';
   WatchlistVisibility? visibility;
 
@@ -214,7 +239,7 @@ void main() {
     manager.debugRegisterClientForTesting(a);
     attach();
     await wait();
-    watchlist.repository = WatchlistRepository(sources: [_Source(titles)]);
+    watchlist.repository = WatchlistRepository(sources: [source = _Source(titles)]);
     await watchlist.load();
     servers.addListener(attach);
   }
@@ -345,9 +370,13 @@ void main() {
       }
     }
 
-    Future<void> openAvailable(WidgetTester tester, {required bool tv, int titles = 1}) async {
-      TvDetectionService.debugSetAppleTVOverride(tv);
-      addTearDown(() => TvDetectionService.debugSetAppleTVOverride(null));
+    Future<void> openAvailable(WidgetTester tester, {required bool tv, bool android = false, int titles = 1}) async {
+      TvDetectionService.debugSetAppleTVOverride(tv && !android);
+      TvDetectionService.debugSetTVOverride(tv);
+      addTearDown(() {
+        TvDetectionService.debugSetAppleTVOverride(null);
+        TvDetectionService.debugSetTVOverride(null);
+      });
       tester.view.physicalSize = tv ? const Size(1280, 720) : const Size(402, 874);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -435,7 +464,192 @@ void main() {
       watchlist.resolver = failing;
       await tester.runAsync(watchlist.load);
       await settle(tester);
-      expect(failing.asked, 1);
+      // Once for the stored list and once for the one that came.
+      expect(failing.asked, lessThanOrEqualTo(2));
+    });
+
+    testWidgets('a lookup that failed is tried again once a server comes', (tester) async {
+      a = _Server('a', holds: true);
+      await openAvailable(tester, tv: false);
+      final failing = _FailingResolver();
+      watchlist.resolver = failing;
+      await tester.runAsync(watchlist.load);
+      await settle(tester);
+      expect(_shownOn(tester), isEmpty);
+      final before = failing.asked;
+      set(b, online: true);
+      await settle(tester);
+      expect(failing.asked, before + 1);
+    });
+
+    String? focusedTitle(WidgetTester tester) => tester
+        .widgetList<TvWatchlistCard>(find.byType(TvWatchlistCard))
+        .where((card) => card.focusNode?.hasFocus ?? false)
+        .map((card) => card.entry.key)
+        .firstOrNull;
+
+    for (final (titles, android) in [(1, false), (12, false), (12, true)]) {
+      for (final loads in [false, true]) {
+        final what = loads ? 'the list is loaded again' : 'the server goes';
+        final where = android ? 'Android TV' : 'Apple TV';
+        testWidgets('the remote stays on its title on $where, one of $titles, while $what', (tester) async {
+          a = _Server('a', holds: true);
+          b = _Server('b', holds: true);
+          manager
+            ..debugRegisterClientForTesting(a)
+            ..debugRegisterClientForTesting(b);
+          await openAvailable(tester, tv: true, android: android, titles: titles);
+          tester.state<TvWatchlistViewState>(find.byType(TvWatchlistView)).focusContent();
+          await tester.pump();
+          for (var i = 0; i < 2 && titles > 1; i++) {
+            await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+            await tester.pump();
+          }
+          final before = focusedTitle(tester);
+          expect(before, isNotNull);
+
+          // Never gone in between, so nothing moves on screen either.
+          var least = titles;
+          void count() => least = min(least, _shownOn(tester).length);
+          a.hold = b.hold = Completer<void>();
+          if (loads) {
+            await tester.runAsync(watchlist.load);
+          } else {
+            remove(a);
+          }
+          await settle(tester);
+          count();
+          expect(focusedTitle(tester), before);
+          b.hold!.complete();
+          for (var i = 0; i < 20; i++) {
+            await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+            await tester.pump();
+            count();
+          }
+          await settle(tester);
+          expect(least, titles);
+          expect(_shownOn(tester), List.filled(titles, loads ? 'a' : 'b'));
+          expect(focusedTitle(tester), before);
+        });
+      }
+    }
+
+    testWidgets('the remote goes to the first title that comes on an empty page', (tester) async {
+      await openAvailable(tester, tv: true, titles: 3);
+      tester.state<TvWatchlistViewState>(find.byType(TvWatchlistView)).focusContent();
+      await tester.pump();
+      expect(_shownOn(tester), isEmpty);
+      set(b, online: true);
+      await settle(tester);
+      expect(_shownOn(tester), ['b', 'b', 'b']);
+      expect(focusedTitle(tester), 'plex:0');
+    });
+
+    for (final tv in [false, true]) {
+      final where = tv ? 'TV' : 'a phone';
+      testWidgets('what the profile may no longer see is not kept on $where', (tester) async {
+        var hidden = <String>{};
+        visibility = WatchlistVisibility(hiddenKeys: () async => hidden, service: servers.aggregationService);
+        a = _Server('a', holds: true);
+        await openAvailable(tester, tv: tv);
+        expect(_shownOn(tester), ['a']);
+
+        final hold = Completer<void>();
+        watchlist.resolver = _CountingResolver(hold: hold);
+        await tester.runAsync(watchlist.load);
+        await settle(tester);
+        expect(_shownOn(tester), hasLength(1), reason: 'looked up again');
+        hidden = {'a:1'};
+        watchlist.applyHidden(hidden);
+        await settle(tester);
+        expect(_shownOn(tester), isEmpty);
+        hold.complete();
+        await settle(tester);
+      });
+    }
+
+    group('asks no more than is needed', () {
+      late _CountingResolver counting;
+
+      /// The page with the filter on and nothing found, and then every title of
+      /// a list that was loaded again waiting for the first answer.
+      Future<void> askingAgain(WidgetTester tester) async {
+        await openAvailable(tester, tv: true, titles: 60);
+        expect(_shownOn(tester), isEmpty);
+        watchlist.resolver = counting = _CountingResolver(hold: Completer<void>());
+        await tester.runAsync(watchlist.load);
+        await settle(tester);
+        expect(counting.asked, 1);
+      }
+
+      Future<void> answer(WidgetTester tester) async {
+        counting.hold!.complete();
+        await settle(tester);
+      }
+
+      testWidgets('while the page stays', (tester) async {
+        await askingAgain(tester);
+        await answer(tester);
+        expect(counting.asked, 60);
+      });
+
+      testWidgets('once the page is closed', (tester) async {
+        await askingAgain(tester);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await answer(tester);
+        expect(counting.asked, 1);
+      });
+
+      testWidgets('while another destination is in front', (tester) async {
+        await askingAgain(tester);
+        await tester.pumpWidget(_screen(watchlist, servers, inFront: false));
+        await answer(tester);
+        expect(counting.asked, 1);
+        await tester.pumpWidget(_screen(watchlist, servers));
+        await settle(tester);
+        expect(counting.asked, 60);
+      });
+
+      testWidgets('once the filter is off', (tester) async {
+        await askingAgain(tester);
+        tester.widget<TvWatchlistView>(find.byType(TvWatchlistView)).onSelectionChanged(WatchlistFilterSelection.none);
+        await settle(tester);
+        // The cards on screen ask for themselves.
+        final cards = counting.asked;
+        expect(cards, lessThan(30));
+        await answer(tester);
+        expect(counting.asked, cards);
+      });
+
+      testWidgets('while the list is still loading', (tester) async {
+        await openAvailable(tester, tv: true, titles: 60);
+        watchlist.resolver = counting = _CountingResolver();
+        source.hold = Completer<void>();
+        await tester.runAsync(() async => unawaited(watchlist.load()));
+        await settle(tester);
+        expect(watchlist.isLoading, isTrue);
+        expect(counting.asked, 0);
+        source.hold!.complete();
+        await settle(tester);
+        expect(counting.asked, 60);
+      });
+    });
+
+    test('a switch of profile ends the search of the one before', () async {
+      a = _Server('a')..hold = Completer<void>();
+      await bind(titles: 20);
+      final searching = watchlist.resolveAllUnknown();
+      await wait();
+      expect(a.lookups, 1);
+      manager.removeServer(a.serverId);
+      manager.debugRegisterClientForTesting(b);
+      profileId = 'p2';
+      servers.notifyListeners();
+      a.hold!.complete();
+      await searching;
+      await wait();
+      expect(a.lookups, 1);
+      expect(b.lookups, 0);
     });
   });
 }
@@ -447,7 +661,7 @@ List<String?> _shownOn(WidgetTester tester) => [
     card.entry.lastKnownMatch?.serverId,
 ];
 
-Widget _screen(WatchlistProvider watchlist, MultiServerProvider servers) => TranslationProvider(
+Widget _screen(WatchlistProvider watchlist, MultiServerProvider servers, {bool inFront = true}) => TranslationProvider(
   child: MultiProvider(
     providers: [
       ChangeNotifierProvider<WatchlistProvider>.value(value: watchlist),
@@ -465,7 +679,7 @@ Widget _screen(WatchlistProvider watchlist, MultiServerProvider servers) => Tran
           foregroundLeft: 0,
           foregroundWidth: 1280,
           viewportWidth: 1280,
-          child: const WatchlistScreen(),
+          child: TickerMode(enabled: inFront, child: const WatchlistScreen()),
         ),
       ),
     ),

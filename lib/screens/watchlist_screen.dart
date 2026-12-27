@@ -121,16 +121,21 @@ class _WatchlistScreenState extends State<WatchlistScreen> implements FocusableT
 
   bool _sweeping = false;
 
+  /// Whether this page is in front. A destination that was left stays mounted.
+  bool _onStage = true;
+
+  bool get _wantsSweep => mounted && _onStage && _selection.availableOnly;
+
   /// Also runs while the filter stays on: a server that came or went, and a list
   /// that loaded again, leave titles unknown, and those have no card to ask
-  /// for them.
+  /// for them. Leaving the page ends it; coming back starts it again.
   Future<void> _sweep(WatchlistProvider? provider, {bool failedToo = false}) async {
     if (provider == null || _sweeping) return;
     _sweeping = true;
     try {
-      if (failedToo) await provider.resolveAllUnknown();
-      while (mounted && _selection.availableOnly && !provider.isLoading && provider.hasUnasked) {
-        await provider.resolveAllUnknown();
+      if (failedToo) await provider.resolveAllUnknown(isWanted: () => _wantsSweep);
+      while (_wantsSweep && !provider.isLoading && provider.hasUnasked) {
+        await provider.resolveAllUnknown(isWanted: () => _wantsSweep);
       }
     } finally {
       _sweeping = false;
@@ -245,8 +250,9 @@ class _WatchlistScreenState extends State<WatchlistScreen> implements FocusableT
     final provider = context.watch<WatchlistProvider?>();
     final isOffline = context.watch<OfflineModeProvider?>()?.isOffline ?? false;
     final all = provider == null ? const <WatchlistEntry>[] : _sorted(provider);
-    final entries = _selection.apply(all);
-    if (_selection.availableOnly && !_sweeping && provider != null && !provider.isLoading && provider.hasUnasked) {
+    final entries = _selection.apply(all, isLookedUpAgain: provider?.isLookedUpAgain);
+    _onStage = TickerMode.valuesOf(context).enabled;
+    if (_wantsSweep && !_sweeping && provider != null && !provider.isLoading && provider.hasUnasked) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _sweep(provider));
     }
 

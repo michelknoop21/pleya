@@ -52,6 +52,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../automation/automation_ids.dart';
 import '../../automation/automation_node.dart';
+import '../../focus/lost_focus.dart';
 import '../../i18n/strings.g.dart';
 import '../../media/media_server_client.dart';
 import '../../media/watchlist_entry.dart';
@@ -193,6 +194,9 @@ class TvWatchlistViewState extends State<TvWatchlistView> {
     if (_wantsEntryFocus) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _tryEntryFocus());
     }
+    // The first title takes the place of the empty page, and with it the action
+    // that held the remote.
+    if (oldWidget.entries.isEmpty && widget.entries.isNotEmpty) rescueLostFocus(this, focusContent);
   }
 
   @override
