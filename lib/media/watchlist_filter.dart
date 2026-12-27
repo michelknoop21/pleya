@@ -77,14 +77,18 @@ class WatchlistFilterSelection {
     WatchlistFilterChip.available => const WatchlistFilterSelection(availableOnly: true),
   };
 
-  bool accepts(WatchlistEntry entry) {
+  /// [isLookedUpAgain] says that a title was available and is being asked for
+  /// again. It keeps its place until that answer is in.
+  bool accepts(WatchlistEntry entry, {bool Function(WatchlistEntry entry)? isLookedUpAgain}) {
     if (!kind.accepts(entry.kind)) return false;
-    if (availableOnly && entry.availability != WatchlistAvailability.available) return false;
-    return true;
+    if (!availableOnly || entry.availability == WatchlistAvailability.available) return true;
+    return isLookedUpAgain?.call(entry) ?? false;
   }
 
-  List<WatchlistEntry> apply(List<WatchlistEntry> entries) =>
-      isEmpty ? entries : entries.where(accepts).toList(growable: false);
+  List<WatchlistEntry> apply(List<WatchlistEntry> entries, {bool Function(WatchlistEntry entry)? isLookedUpAgain}) =>
+      isEmpty
+      ? entries
+      : entries.where((entry) => accepts(entry, isLookedUpAgain: isLookedUpAgain)).toList(growable: false);
 
   @override
   bool operator ==(Object other) =>

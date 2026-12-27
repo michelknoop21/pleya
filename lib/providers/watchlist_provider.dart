@@ -298,11 +298,13 @@ class WatchlistProvider extends ChangeNotifier with DisposableChangeNotifierMixi
     if (serverIds.isEmpty) return;
 
     bool stale(WatchlistEntry entry) => switch (entry.availability) {
+      WatchlistAvailability.unknown => _lookupFailed[entry] != null && (added || arrived.isNotEmpty),
       WatchlistAvailability.notFound => added || (arrived.isNotEmpty && !entry.coverageComplete),
       WatchlistAvailability.available => removed && !serverIds.contains(entry.lastKnownMatch?.serverId),
       _ => false,
     };
     if (!_entries.any(stale)) return;
+    _lookAgainFor(_entries.where((e) => stale(e) && !isPlayable(e)));
     _entries = [for (final entry in _entries) stale(entry) && !isPlayable(entry) ? entry.unresolved() : entry];
     // Called while the tree builds.
     scheduleMicrotask(safeNotifyListeners);
@@ -346,11 +348,14 @@ class WatchlistProvider extends ChangeNotifier with DisposableChangeNotifierMixi
     bool isCurrent() => _generation == generation && identical(this.repository, repository) && _loadRound == round;
     _isLoading = true;
     _error = null;
+    _lookAgainFor(_entries);
     safeNotifyListeners();
 
     final scopes = repository?.sources.map((s) => s.scope).toList() ?? const <WatchlistScopeId>[];
     final hidden = await visibility?.hiddenKeys() ?? const <String>{};
     if (!isCurrent()) return;
+    // Which of them may still be seen is not known here.
+    if (!setEquals(_hiddenKeys, hidden)) _lookedUpAgain.clear();
     _hiddenKeys = hidden;
     final restored = await _readSnapshots(scopes, hidden);
     if (!isCurrent()) return;
@@ -448,6 +453,7 @@ class WatchlistProvider extends ChangeNotifier with DisposableChangeNotifierMixi
     if (visibility == null || setEquals(previous, hiddenKeys)) return;
     _hiddenKeys = Set.of(hiddenKeys);
     _stopAskingAgain();
+    _lookedUpAgain.clear();
     if (previous == null) return;
     final wasLoaded = _hasLoaded || _isLoading;
     _entries = _visibleEntries(_entries, hiddenKeys);
@@ -517,21 +523,55 @@ class WatchlistProvider extends ChangeNotifier with DisposableChangeNotifierMixi
       );
     } catch (e) {
       appLogger.d('Watchlist availability resolve failed for ${entry.key}', error: e);
-      _replace(entry.copyWith(availability: WatchlistAvailability.unknown));
+      final failed = entry.copyWith(availability: WatchlistAvailability.unknown);
+      _lookupFailed[failed] = true;
+      _replace(failed);
     }
   }
+
+  /// Keys of the titles that were available and have to be looked up again. Only
+  /// the title counts: the copy it had is not kept.
+  final Set<String> _lookedUpAgain = {};
+
+  void _lookAgainFor(Iterable<WatchlistEntry> entries) => _lookedUpAgain.addAll([
+    for (final entry in entries)
+      if (entry.availability == WatchlistAvailability.available) entry.key,
+  ]);
+
+  /// Whether [entry] was available and the answer that replaces that is not in
+  /// yet.
+  bool isLookedUpAgain(WatchlistEntry entry) =>
+      _lookedUpAgain.contains(entry.key) &&
+      (entry.availability == WatchlistAvailability.unknown || entry.availability == WatchlistAvailability.checking);
+
+  /// Entries that are unknown because their lookup failed. By instance, so one
+  /// that is put up for asking again is not held to it.
+  final _lookupFailed = Expando<bool>();
+
+  /// Whether [resolveAllUnknown] has something to ask that did not just fail.
+  bool get hasUnasked =>
+      resolver != null &&
+      _entries.any((e) => e.availability == WatchlistAvailability.unknown && _lookupFailed[e] == null);
 
   /// Resolve everything still unknown, bounded by the resolver's own
   /// concurrency cap.
   ///
-  /// Only used when the user turns on the "Available" filter. Lazy resolving
+  /// Only used while the "Available" filter is on. Lazy resolving
   /// and filtering on availability contradict each other: entries outside the
   /// viewport are still unknown, so the filter would hide titles that are in
   /// fact there. Asking for the filter is asking for the full sweep.
-  Future<void> resolveAllUnknown() async {
-    final pending = _entries.where((e) => e.availability == WatchlistAvailability.unknown).toList();
-    for (final entry in pending) {
-      await resolveAvailability(entry);
+  ///
+  /// Stops as soon as [isWanted] says no, and with the profile it began for.
+  Future<void> resolveAllUnknown({bool Function()? isWanted}) async {
+    final resolver = this.resolver;
+    final pending = [
+      for (final entry in _entries)
+        if (entry.availability == WatchlistAvailability.unknown) entry.key,
+    ];
+    for (final key in pending) {
+      if (isDisposed || !identical(this.resolver, resolver) || !(isWanted?.call() ?? true)) return;
+      final entry = entryForKey(key);
+      if (entry != null) await resolveAvailability(entry);
     }
   }
 
@@ -665,6 +705,7 @@ class WatchlistProvider extends ChangeNotifier with DisposableChangeNotifierMixi
     _isLoading = false;
     resolver = null;
     _entries = const [];
+    _lookedUpAgain.clear();
     _hasLoaded = false;
     _complete = true;
     _offline = false;
@@ -674,6 +715,7 @@ class WatchlistProvider extends ChangeNotifier with DisposableChangeNotifierMixi
   }
 
   void _replace(WatchlistEntry updated) {
+    if (updated.availability != WatchlistAvailability.checking) _lookedUpAgain.remove(updated.key);
     final index = _entries.indexWhere((e) => e.key == updated.key);
     if (index < 0) return;
     final next = List<WatchlistEntry>.of(_entries);
