@@ -81,11 +81,20 @@ void main() {
         }
       }
 
+      // As long as a server has to stay online. In real time and in the test's:
+      // which of the two the timer runs in depends on who brought the news.
+      Future<void> aWhile() async {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 3050)));
+        await tester.pump(const Duration(seconds: 3));
+        await settle();
+      }
+
       h.offline.set(true);
       h.offline.set(false);
       await settle();
       final active = Provider.of<ActiveProfileProvider>(context(), listen: false);
       expect(manager.isServerVisible(ServerId('jf')), isTrue);
+      await aWhile();
       downloads.resumed.clear();
 
       final hold = manager.hold = Completer<void>();
@@ -106,26 +115,81 @@ void main() {
       final home = Provider.of<DiscoverProvider>(context(), listen: false);
       expect([for (final library in libraries.libraries) library.title], ['Films of kid']);
       expect([for (final item in home.onDeck) item.title], ['Film of kid']);
+      expect(downloads.resumed, isEmpty, reason: 'a server has to stay for a moment');
+      await aWhile();
       expect(downloads.resumed, [true]);
 
+      if (wait > 1) {
+        await h.dispose(tester);
+        await tester.pump(const Duration(seconds: 30));
+        return;
+      }
+
       // What waits for another server was skipped by that one start.
-      manager.setVisibleServerIds({...?manager.visibleServerIds, 'later'});
-      manager.debugRegisterJellyfinClientForTesting(
-        JellyfinClient.forTesting(
-          connection: _account('kid', server: 'later'),
-          httpClient: MockClient((request) async => _SlowManager._answer('kid', request.url.path)),
-        ),
-        online: false,
-      );
-      manager.updateServerStatus(ServerId('later'), true);
+      manager.setVisibleServerIds({...?manager.visibleServerIds, 'later', 'second'});
+      for (final server in ['later', 'second']) {
+        manager.debugRegisterJellyfinClientForTesting(
+          JellyfinClient.forTesting(
+            connection: _account('kid', server: server),
+            httpClient: MockClient((request) async => _SlowManager._answer('kid', request.url.path)),
+          ),
+          online: false,
+        );
+      }
+      Future<void> goes(bool online) async {
+        manager.updateServerStatus(ServerId('later'), online);
+        await settle();
+      }
+
+      Future<int> startsAfterAWhile() async {
+        await aWhile();
+        return downloads.resumed.length;
+      }
+
+      await goes(true);
+      expect(await startsAfterAWhile(), 2, reason: 'a server that comes later');
+      await goes(false);
+      expect(await startsAfterAWhile(), 2, reason: 'a server that goes');
+      for (var i = 0; i < 10; i++) {
+        await goes(true);
+        await goes(false);
+      }
+      expect(await startsAfterAWhile(), 2, reason: 'a server that never stays');
+      for (var i = 0; i < 3; i++) {
+        await goes(false);
+        await goes(true);
+      }
+      expect(await startsAfterAWhile(), 3, reason: 'a server that comes back in the end');
+
+      // The device without a network: nothing starts, and its return does.
+      h.offline.set(true);
       await settle();
-      expect(downloads.resumed, hasLength(2), reason: 'a server that comes later');
-      manager.updateServerStatus(ServerId('later'), false);
+      await goes(false);
+      await goes(true);
+      expect(await startsAfterAWhile(), 3, reason: 'without a network');
+      h.offline.set(false);
       await settle();
-      expect(downloads.resumed, hasLength(2), reason: 'a server that goes');
-      manager.updateServerStatus(ServerId('later'), true);
-      await settle();
-      expect(downloads.resumed, hasLength(3), reason: 'a server that comes back');
+      expect(await startsAfterAWhile(), 4, reason: 'with the network back');
+
+      // Two that come together share one start, which needs only one of them.
+      Future<void> bothComeOnline() async {
+        manager.updateServerStatus(ServerId('later'), false);
+        manager.updateServerStatus(ServerId('second'), false);
+        await settle();
+        manager.updateServerStatus(ServerId('later'), true);
+        manager.updateServerStatus(ServerId('second'), true);
+        await settle();
+      }
+
+      await bothComeOnline();
+      expect(await startsAfterAWhile(), 5, reason: 'two servers together');
+      await bothComeOnline();
+      await goes(false);
+      expect(await startsAfterAWhile(), 6, reason: 'one of two goes');
+      await bothComeOnline();
+      manager.setVisibleServerIds({...?manager.visibleServerIds}..remove('later'));
+      expect(await startsAfterAWhile(), 7, reason: 'one of two is hidden');
+      expect(downloads.startedFor, 'second');
 
       await h.dispose(tester);
       await tester.pump(const Duration(seconds: 30));
@@ -197,8 +261,11 @@ class _Downloads extends DownloadManagerService {
 
   final MultiServerManager _manager;
   final resumed = <bool>[];
+  String? startedFor;
 
   @override
-  void resumeQueuedDownloads(MediaServerClient client) =>
-      resumed.add(_manager.resolveDownloadClient(ServerId('jf')) != null);
+  void resumeQueuedDownloads(MediaServerClient client) {
+    startedFor = client.serverId;
+    resumed.add(_manager.resolveDownloadClient(ServerId('jf')) != null);
+  }
 }

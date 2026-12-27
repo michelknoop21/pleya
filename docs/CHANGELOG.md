@@ -44,6 +44,65 @@ Roadmap C-05 (S14.8). [DEC-XXX (streamsessie per toestel)](DECISIONS.md#dec-xxx-
   pauzetijd. Het venster is daarmee open, op grond van zijn ja, en staat in de masterlijst.
 - Unified impact: geen; alleen de bron Pleya Server.
 
+## [2026-12-27] Downloads: een server die de aanmelding weigert of fouten geeft, houdt alleen zichzelf op
+
+Roadmap A-02, vervolg op PR #891.
+
+- **Geweigerde aanmelding:** het wachten telt per account op een server in plaats van per download. Na vijf keer wachten,
+  samen 17,5 minuut, krijgt één download de fout "Authenticatie mislukt". De rest van dat account blijft in de wachtrij.
+  Pleya vraagt dan elke vijf minuten alleen nog of de aanmelding weer klopt, en gaat vanzelf verder zodra dat zo is. Een
+  ander account op dezelfde server gaat gewoon door.
+- **Drie echte fouten achter elkaar**, zoals een 403 of 404 op losse titels, stoppen alleen de downloads van die server.
+  Andere servers gaan door. Hervatten, Opnieuw proberen en een nieuwe start van de wachtrij werken als voorheen.
+- Wisselt het profiel of de aanmelding tijdens het wachten, dan gaat er geen nieuw verzoek uit met de oude aanmelding.
+- Unified impact: geldt voor alle servers. Een lokale map kent geen aanmelding. Geen protocol-, server- of
+  databasewijziging, geen nieuwe teksten. Geen toestelbewijs.
+
+## [2026-12-27] Plex: een foutpagina telt als hetzelfde antwoord als JSON
+
+Roadmap A-02, vervolg op PR #888.
+
+- Antwoordt Plex op een titel met 401, 403 of 404, dan is er geen bestand, voor een download en voor afspelen. Dat gold al
+  bij een leeg antwoord of JSON; bij een HTML-pagina gebruikte Pleya nog het bestand uit de cache.
+- Serverfouten, time-outs, een verbroken verbinding en offline werken als voorheen. Wat in de cache staat, blijft daar.
+- **Downloads bij een geweigerde aanmelding:** zegt de server dat de aanmelding niet klopt, dan mislukken downloads niet
+  meer meteen. Die server wacht, andere gaan door, en na vijf keer wachten is het een fout: "Authenticatie mislukt". Dat
+  telt niet als een van de drie echte fouten waarna de wachtrij stopt. Een 404, of een 403 op alleen die titel, blijft
+  een echte fout.
+- Unified impact: het wachten geldt voor alle servers, de rest alleen voor Plex. Geen protocol-, server- of databasewijziging, geen nieuwe teksten. Geen toestelbewijs.
+
+## [2026-12-27] Pleya Server: een test voor ondertitels las een waarde mee die hij zelf veranderde
+
+Roadmap C-05. Alleen een test; de server verandert niet.
+
+- `internal/transcode/subtitles_test.go`: de achtergrondvraag in de test krijgt haar eigen kopie van de parameters. Met
+  `go test -race` faalde die test 60 van de 60 keer, daarna 0 van de 60.
+- Unified impact: geen.
+
+## [2026-12-27] Kijklijst: het filter Beschikbaar volgt een wissel van servers
+
+Roadmap A-12. Vervolg op "de kijklijst telt een server die erbij komt, wegvalt of terugkomt meteen mee".
+
+- Met het filter Beschikbaar aan verdween een titel als zijn server werd verwijderd, ook als een andere server hem nog
+  had. Zo'n titel moet opnieuw worden opgezocht, maar dat vroeg alleen zijn kaart, en die stond niet meer in beeld.
+  Hetzelfde gold voor een server die erbij kwam en voor een lijst die opnieuw werd geladen: die bleef dan leeg.
+- Het scherm zoekt nu alles op wat nog niet bekend is, zolang het filter aan staat. Een opzoeking die mislukt, wordt
+  niet eindeloos herhaald.
+- Een titel die beschikbaar was, blijft tijdens het opnieuw opzoeken op zijn plek staan en verdwijnt pas als niemand hem
+  meer heeft. Op Apple TV en Android TV blijft de afstandsbediening daardoor op dezelfde titel. Na een wijziging in de
+  zichtbare bibliotheken wordt niets vastgehouden dat nog niet opnieuw is nagekeken.
+- Stond de afstandsbediening op de knop van een lege gefilterde pagina, dan gaat ze naar de eerste titel die verschijnt.
+- Verdwijnt een titel terwijl op tv zijn menu open staat, dan staat de afstandsbediening na het sluiten op een andere
+  titel, of op de knop van de lege pagina.
+- Het zoeken stopt als de pagina niet meer in beeld is, het filter uit gaat of een ander profiel wordt gekozen.
+- Een opzoeking die mislukte, wordt opnieuw gedaan als er een server bij komt.
+- Geldt voor telefoon, tablet en tv; ze delen het scherm.
+- Twee bestaande regels kregen een test: een lokale map zonder verbinding telt op een tv-rij en in Alle films niet als
+  een server die nog gevraagd moet worden, en een antwoord op een vraag van voor een wijziging in de zichtbare
+  bibliotheken telt niet.
+- Unified impact: Plex, Jellyfin, Emby en Pleya Server. Een lokale map wordt voor de kijklijst nooit gevraagd.
+- Niet bewezen: op een echt toestel of een simulator.
+
 ## [2026-12-27] Pleya Web: de service worker keurt het inhoudstype per soort bestand
 
 Roadmap C-05 (S7.7). Opvolging van [DEC-XXX (web-app)](DECISIONS.md#dec-xxx-web-pwa).
@@ -58,6 +117,45 @@ Roadmap C-05 (S7.7). Opvolging van [DEC-XXX (web-app)](DECISIONS.md#dec-xxx-web-
   `src/service-worker/index.ts`; die tests draaien niet in CI.
 - Vier testbestanden van Pleya Server en Pleya Web gebruiken neutrale testtitels. Geen gedrag veranderd.
 - Unified impact: geen; alleen de webclient en tests.
+
+## [2026-12-26] Een trage download houdt de andere van die server niet meer op
+
+Roadmap A-02, vervolg op PR #881.
+
+- **Eén trage download:** komt er bij het voorbereiden geen antwoord, dan vraagt Pleya eerst of de server er nog is. Zo ja,
+  dan wacht alleen die download en gaan de andere van dezelfde server door. Zo nee, of blijft het antwoord vijf seconden
+  uit, dan wacht alles van die server, zoals eerst.
+- **Eigen wachttijd:** elke download en elke server wacht de eigen tijd. Een server die later wegviel, wacht niet meer mee
+  met een andere.
+- **Meer trage downloads:** na twee verschillende trage downloads achter elkaar wacht de hele server een halve minuut,
+  zodat andere servers aan de beurt komen. Een trage download gaat daarna achter wat nog niet traag bleek.
+- De grens blijft vijf keer wachten achter elkaar, en zonder netwerk telt het niet mee. Wachten, en opgeven na die vijf keer,
+  telt niet als een van de drie echte fouten waarna de wachtrij stopt, en zet die telling niet terug.
+- **Tijdens het voorbereiden** annuleren, verwijderen, pauzeren of van profiel wisselen blijft staan, ook als de server
+  daarna geen antwoord geeft. Opnieuw toevoegen begint op nul.
+- **Plex:** geen antwoord, of een fout van de server, gold bij een download als "geen bestand" en is nu wat het is.
+  Kent de cache het bestand al, dan gebruikt een download dat.
+- Blijft: een Pleya Server die een download niet op tijd klaarzet, geldt als gewone fout.
+- Unified impact: alle servers. Geen protocol-, server- of databasewijziging, geen nieuwe teksten. Geen toestelbewijs.
+
+## [2026-12-26] Downloads wachten op een server die wegvalt
+
+Roadmap A-02, vervolg op PR #874.
+
+- **Server valt weg:** een download die op dat moment wordt voorbereid of loopt, mislukt niet meer maar wacht en gaat
+  verder als de server terug is. Dat geldt ook voor hervatten en opnieuw proberen. Lukt voorbereiden vijf keer achter
+  elkaar niet doordat de server wegvalt, dan is de zesde keer wel een fout.
+- **Server die aan en uit gaat:** de wachtrij start pas als een server drie seconden online blijft. Andere servers gaan
+  ondertussen door.
+- **Na drie fouten** stond de wachtrij stil tot een download slaagde of de app herstartte. Een server die terugkomt of een
+  druk op Hervatten of Opnieuw proberen zet haar nu weer aan.
+- **Toestel zonder netwerk:** het wachten duurt zolang het netwerk weg is en telt niet als mislukte poging. Daarna gaat de
+  wachtrij vanzelf verder.
+- **Tekst:** een wachtende download van een server die dit profiel niet meer heeft, toont "Niet beschikbaar voor huidig
+  profiel" in plaats van "Wachten op netwerk". De tekst bestond al, en staat er niet zolang Pleya de servers van het
+  profiel nog verbindt.
+- De nagebootste server van Pleya Verify en enkele tests gebruiken dezelfde foutcodes als de echte server.
+- Unified impact: alle servers. Geen protocol-, server- of databasewijziging, geen nieuwe teksten. Geen toestelbewijs.
 
 ## [2026-12-26] Verify ziet welke knop van een vraag de focus heeft
 
