@@ -2,7 +2,7 @@
 
 Roadmap: C-05. Register: regel S14.8 in [de masterlijst](PLEYA-SERVER-MASTERLIST.md); S14.7 is de
 voorganger en sluit los hiervan.
-Besluit: [DEC-XXX (streamsessie per toestel)](DECISIONS.md#dec-xxx-streamsessie-teruggeven-en-vervangen),
+Besluit: [DEC-238 (streamsessie per toestel)](DECISIONS.md#dec-xxx-streamsessie-teruggeven-en-vervangen),
 vult [DEC-051](DECISIONS.md) aan.
 
 **Status: akkoord, vijfde versie. Het venster is open sinds 27 december 2026.** De eerste, de derde

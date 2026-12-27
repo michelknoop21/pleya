@@ -250,7 +250,7 @@ opgeruimd; blijven er acht levende over, dan wordt de negende geweigerd met een 
 De oudste nog levende stream stil beëindigen zou een kijkende gebruiker midden in een film breken, en
 dat is erger dan een geweigerde negende stream.
 
-*Aangevuld op 27 december 2026 (DEC-XXX, streamsessie per toestel).* De grens telt sindsdien
+*Aangevuld op 27 december 2026 (DEC-238, streamsessie per toestel).* De grens telt sindsdien
 toestellen die kijken en niet meer sessies. Een toestel dat al kijkt krijgt zijn volgende sessie
 altijd, tot acht per toestel. Is de grens bereikt door andere toestellen die kijken, dan blijft het
 een weigering met dezelfde protocolfout. Alleen een toestel dat drie minuten geen sessie gebruikte

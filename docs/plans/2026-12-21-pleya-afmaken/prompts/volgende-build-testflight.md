@@ -1,7 +1,8 @@
 # De volgende TestFlight-build, zonder jou
 
-**Deze prompt kan nu.** Een eerste ronde stopte op 26 december bij de eerste proef op de nagebootste Apple TV; er
-kwam geen build. De fouten zaten in de meting en zijn hersteld (#882, #885, #886, #887); daarna slaagden alle drie de
+**Plak deze prompt nog niet.** Stand 27 december 2026, laat: drie wijzigingen voor de speler en de audiotaal staan
+nog open (#899, #900 en #901). Zodra ze gemerged zijn werkt de regie deze prompt bij en hoor je dat hij kan. Een
+eerste ronde stopte op 26 december bij de eerste proef op de nagebootste Apple TV; er kwam geen build. De fouten zaten in de meting en zijn hersteld (#882, #885, #886, #887); daarna slaagden alle drie de
 proeven op een nagebootste Apple TV bij GitHub. De sessie draait ze zelf opnieuw. Ze maakt één build voor iPhone,
 iPad, Apple TV en Mac, met alles wat sinds build 473 is gemerged, en zet hem in TestFlight. Je hoeft er niet bij te
 blijven.
@@ -104,7 +105,8 @@ Lees eerst `AGENTS.md`, `docs/agents/heavy-work.md`, `docs/agents/build-and-bran
    `git merge-base --is-ancestor <mergecommit> <sha>` dat hij erin zit. Zo niet: stop.
 6. `git log --first-parent --oneline 45867a77a..<sha>` is de lijst van deze build; `45867a77a` is de bron van
    build 473. Bewaar hem voor stap 6. De teksten in `docs/RELEASES.md` lopen tot en met #889
-   (main `64e9f0a4e`, 27 december). Wat er daarna gemerged is, vul je in stap 6 aan.
+   (main `64e9f0a4e`, 27 december). Wat er daarna gemerged is, vul je in stap 6 aan; op 27 december waren dat in
+   elk geval #888, #890, #891, #895, #897 en #898.
 
 ## 2. Klaarzetten
 
@@ -285,8 +287,10 @@ enige verschil met wat je bouwde. Een tag houdt die commit vindbaar.
    blijft onder Unreleased, met de opmerking erbij. Een sectie van build 473 kan er al staan of nog komen via PR
    #798; die blijft zoals hij is.
 3. Kwam er na #889 (main `64e9f0a4e`) nog iets in deze build waar een tester iets van merkt (lijst van stap 1.6),
-   voeg dat dan toe; wat tot en met #889 kwam staat er al: Engels, wat iemand merkt, geen interne termen en geen beschrijving van een
-   beveiligingsprobleem. Alleen Android, de server of de site: niet noemen.
+   voeg dat dan toe: Engels, wat iemand merkt, geen interne termen en geen beschrijving van een
+   beveiligingsprobleem. Wat tot en met #889 kwam is al verwerkt of bewust weggelaten. De app-kant van de
+   streamsessie per toestel (#898) merkt een tester pas tegen een Pleya Server met de nieuwe versie; schrijf dat
+   erbij. Alleen Android, de server of de site: niet noemen.
 4. Draai `scripts/gen_release_notes.sh`. Door het nieuwe anker hoort in het blok bovenaan alleen te komen wat na
    deze build op `main` kwam.
 5. Commit dit en draai vanuit deze worktree, per gelukt platform:

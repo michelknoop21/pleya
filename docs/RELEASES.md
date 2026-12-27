@@ -91,7 +91,8 @@ Nothing user-facing since the last published build.
 - **Home and Libraries load after a slow profile switch.** When connecting took longer than fifteen seconds they
   stayed empty.
 - **A watchlist title that is on Plex opens straight away.** It could show as not on your servers for up to six
-  hours, with Request first.
+  hours, with Request first. A title that was marked that way before you updated can still show Request for up to
+  six hours.
 - **A network with a sign-in page, such as in a hotel, no longer confuses Pleya.** A title is not marked as missing
   from your servers because of it, and a downloaded film keeps its details and stays in Downloads.
 - **Adding a Pleya Server asks for the address again** when the address you typed cannot be right.

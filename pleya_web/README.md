@@ -332,7 +332,7 @@ dan alsnog verborgen.
 
 ## Installeerbare web-app
 
-Pleya Web is als app te installeren (DEC-XXX in `docs/DECISIONS.md`): `static/manifest.webmanifest`,
+Pleya Web is als app te installeren (DEC-237 in `docs/DECISIONS.md`): `static/manifest.webmanifest`,
 de tags voor het beginscherm van iPhone en iPad in `src/app.html`, en een service worker in
 `src/service-worker/`. De iconen komen uit `scripts/gen_brand_assets.py`.
 

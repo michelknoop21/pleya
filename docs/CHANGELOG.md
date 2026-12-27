@@ -26,7 +26,7 @@ Alles hieronder geldt tegen een server met `capabilities.stream_session_end`; zo
 
 ## [2026-12-27] Pleya Server en Pleya Web: de grens voor streams telt toestellen die kijken
 
-Roadmap C-05 (S14.8). [DEC-XXX (streamsessie per toestel)](DECISIONS.md#dec-xxx-streamsessie-teruggeven-en-vervangen), binnen het
+Roadmap C-05 (S14.8). [DEC-238 (streamsessie per toestel)](DECISIONS.md#dec-xxx-streamsessie-teruggeven-en-vervangen), binnen het
 scoped venster van 27 december 2026.
 
 - Contract: `DELETE /auth/stream-session/{stream_session_id}` (`endStreamSession`), de vlag
@@ -49,7 +49,7 @@ scoped venster van 27 december 2026.
 
 ## [2026-12-27] Voorstel: de grens voor streams telt toestellen die kijken
 
-Roadmap C-05 (S14.8). [DEC-XXX (streamsessie per toestel)](DECISIONS.md#dec-xxx-streamsessie-teruggeven-en-vervangen), vult DEC-051 aan.
+Roadmap C-05 (S14.8). [DEC-238 (streamsessie per toestel)](DECISIONS.md#dec-xxx-streamsessie-teruggeven-en-vervangen), vult DEC-051 aan.
 
 - Gemeld: op een server met een lage grens voor streamsessies start de volgende aflevering, maar valt het beeld na
   ongeveer een kwartier weg.
@@ -128,7 +128,7 @@ Roadmap A-12. Vervolg op "de kijklijst telt een server die erbij komt, wegvalt o
 
 ## [2026-12-27] Pleya Web: de service worker keurt het inhoudstype per soort bestand
 
-Roadmap C-05 (S7.7). Opvolging van [DEC-XXX (web-app)](DECISIONS.md#dec-xxx-web-pwa).
+Roadmap C-05 (S7.7). Opvolging van [DEC-237 (web-app)](DECISIONS.md#dec-xxx-web-pwa).
 
 - De service worker bewaart een schilbestand alleen als het inhoudstype bij het soort bestand past. Tot nu toe weigerde
   hij alleen HTML; een laag voor de server die JSON teruggeeft voor een codebestand kwam nog in de schil.
@@ -211,7 +211,7 @@ Roadmap A-12. Alleen testgereedschap; de app en Pleya Server veranderen niet.
 
 ## [2026-12-26] Pleya Web is als app te installeren
 
-Roadmap C-05 (S7.7), roadmap deviation: opdracht Michel 26 december 2026. [DEC-XXX (web-app)](DECISIONS.md#dec-xxx-web-pwa).
+Roadmap C-05 (S7.7), roadmap deviation: opdracht Michel 26 december 2026. [DEC-237 (web-app)](DECISIONS.md#dec-xxx-web-pwa).
 
 - **Nieuw:** Pleya Web heeft een manifest en een service worker. Een browser kan hem als app installeren, en op iPhone
   en iPad kan hij op het beginscherm, zonder adresbalk.
@@ -1055,7 +1055,7 @@ nagebootst. DEC-215 (Een seizoensnummer geldt alleen bij dezelfde indeling), Roa
 
 Melding: drie series met een nieuw seizoen of een nieuwe aflevering stonden op Home in
 "Onlangs toegevoegd in Series", maar niet bovenaan "Recent toegevoegde series" op de Series-tab.
-DEC-XXX (Series ordenen op de laatst toegevoegde inhoud), Roadmap A-06, branch
+DEC-235 (Series ordenen op de laatst toegevoegde inhoud), Roadmap A-06, branch
 `fix/series-recent-nieuwe-afleveringen`.
 
 - De rij sorteert op wanneer er voor het laatst iets bij een serie kwam (serie, seizoen of

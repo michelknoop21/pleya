@@ -333,7 +333,7 @@ blijven voor andere wijzigingen en eindacceptatie gelden.
 Restpunten uit reviews van 23 tot en met 25 december 2026 waarvoor geen eigen rij in een register staat (regel
 van [het afmaakplan](plans/2026-12-21-pleya-afmaken/PLAN.md), bij punt 1). Stand gelezen op `main`
 `a51851c15`, voor #817 op `508688ae2`, voor #819
-en #820 op `075f3b2dc`. Ze houden de release niet tegen en niemand bouwt ze zonder werkpakket uit de roadmap.
+en #820 op `075f3b2dc`. Op 27 december 2026 aangevuld met de laatste zes rijen (stand `main` `b575b02aa`). Ze houden de release niet tegen en niemand bouwt ze zonder werkpakket uit de roadmap.
 
 Al in een register: `PLR-GUESTCONTROL-1224` (een gast zonder bedienrecht kan op drie plekken toch iets
 bedienen, #808) en `CW-FOCUS2` (alleen nog Films en Series) in de [tvOS-correctieronde](tvos-fysieke-correctieronde.md), en F7 (wissel van
@@ -370,3 +370,9 @@ iCloud-account, #815) in het [iCloud-register](icloud-sync-repair-register.md).
 | A-26 | Linux: AV1 geeft geen beeld zonder hardwaredecoder, want de eigen libmpv heeft geen softwaredecoder voor AV1. De app meldt AV1 daar wel als ondersteund. Bestond al | `linux/packaging/build-libmpv.sh`, `device_capability_baseline.dart` |
 | A-26 | Windows: mpv-build 20261210 speelt in de proeven gelijk aan 20261108 en heeft reparaties tegen haperende decodering. Alleen op de GitHub-releases van de bouwer, die er 30 bewaart; een vaste link vervalt dus. Overnemen zodra hij op SourceForge staat, of een eigen kopie bewaren (keuze voor Michel) | `windows/CMakeLists.txt` |
 | A-26 | Windows: de installer heet nog Plezy, met `edde746` als uitgever, en de updatefeed die `build.yml` maakt wijst naar `edde746/plezy`. De app leest die feed nu niet: er is geen feedadres ingesteld. Bestond al | `windows/build-installer.ps1`, `.github/workflows/build.yml` |
+| #895 | Downloads: wacht een geweigerd account op een server, dan kan dat wachten de rem van drie fouten voor een ander account op die server losmaken. Er mislukken dan meer downloads voordat die server stopt | downloadwachtrij |
+| #898 | App: start dezelfde versie van een titel twee keer kort na elkaar, dan komt de plaats op Pleya Server niet meteen terug. Hij komt vanzelf vrij na drie minuten stilte | speler, streamsessie van Pleya Server |
+| #898 | Drie kleine punten uit de review van de app-kant van de streamsessie, zonder eigen rij in een register | speler, streamsessie van Pleya Server |
+| #897 | Pleya Web: een zoekactie in de speler gaat verloren als er op dat moment een herstel van de streamsessie wacht | `pleya_web`, speler |
+| #897 | Pleya Web: "Opnieuw kijken" op een eindscherm dat lang open stond; het gedrag daar is nog na te lopen | `pleya_web`, speler |
+| A-12 | Pleya Server meldt bij direct afspelen één audiospoor. Gemeld bij het onderzoek naar de audiotaal op 27 december; niet nagebootst | Pleya Server, afspeelplan |

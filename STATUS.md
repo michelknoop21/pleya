@@ -4,7 +4,7 @@
 
 Bijgewerkte uitgangsstand voor het [plan Pleya afmaken](docs/plans/2026-12-21-pleya-afmaken/PLAN.md);
 de volgorde staat in `docs/ROADMAP.md`, de detailstatus in de registers. Deze stand is opgemaakt
-tegen `origin/main` `64e9f0a4e` (merge van #889; de controles op die commit zijn groen) en vervangt die van 26 december.
+tegen `origin/main` `b575b02aa` (merge van #898, 27 december laat) en vervangt die van 26 december.
 
 - **Builds.** Laatste build: 2.8.1 (473) van 24 december voor iOS, tvOS en Mac, broncommit `45867a77a`.
   Van alles wat na die commit is gemerged, is nog geen build vastgelegd. De Mac-ronde voor een nieuwe build
@@ -12,8 +12,10 @@ tegen `origin/main` `64e9f0a4e` (merge van #889; de controles op die commit zijn
   De fout zat in de meting, niet in de app, en is hersteld (#882); het verslag staat in #883, nog open. Er is
   geen build gemaakt. Daarna faalde de tweede proef (`tvos.playback.silent-server`); ook dat lag aan de meting
   en is hersteld (#885, #886, #887). Op een nagebootste Apple TV bij GitHub zijn alle drie de proefscenario's daarna
-  geslaagd (runs 52013800600 en 52019222551, 26 december). Een nieuwe ronde op de Mac kan dus; die draait de
-  proeven zelf opnieuw. Geen publieke
+  geslaagd (run 52019222551 op `32ac4b9a3`, 26 december, met alle drie de herstellen; run 52013800600 slaagde
+  ook, nog zonder #887). Een nieuwe ronde op de Mac draait de proeven zelf opnieuw. Ze wacht tot de drie open
+  wijzigingen voor de speler en de audiotaal (#899, #900 en #901) gemerged zijn; daarna volgt één prompt voor de
+  build. De bundel met het werk van 25 tot en met 27 december is dus nog niet gebouwd. Geen publieke
   release. `docs/RELEASES.md` heeft nog geen record voor 469 en 470 (REG-03).
 - **Gemerged sinds 21 december.** App: van A-02 stap 0, 1, 2, 3 en 5 (#760, #835, #762; #829, #838, #844 en #855; #851) en delen van
   stap 4 en 6 (#839, #851), het scherm Pleya Server toevoegen (#847, #852), de rij Recent toegevoegde series op
@@ -30,16 +32,24 @@ tegen `origin/main` `64e9f0a4e` (merge van #889; de controles op die commit zijn
   kijklijst telt een server die erbij komt, wegvalt of terugkomt meteen mee (#877), een serie met een nieuwe
   aflevering staat vooraan in Recent toegevoegde series en Alle series heeft de sortering Nieuwste aflevering
   (#715), de Windows-app bouwt weer (#879) en Pleya Verify kiest bij een dubbele naam de pagina in beeld (#882).
-  Op 26 en 27 december alleen testgereedschap voor de proef `tvos.playback.silent-server` (#885, #886, #887) en
-  een opvolging van Pleya Web als app (#889).
+  Op 26 en 27 december testgereedschap voor de proef `tvos.playback.silent-server` (#885, #886, #887; met #886
+  meldt een bevestigingsvraag haar focus ook aan Verify) en een opvolging van Pleya Web als app (#889).
+  Later op 27 december: een trage of weggevallen server houdt de andere downloads niet meer op (#888, met #881
+  daarin), het filter Beschikbaar in de kijklijst volgt een wissel van servers (#890), een foutpagina van Plex
+  telt als hetzelfde antwoord als JSON (#891), downloads tellen een geweigerde aanmelding en fouten per server en
+  account (#895), een race in een test van Pleya Server is weg (#893), en de streamsessie per toestel staat op
+  main: het voorstel (#894), server, contract en Pleya Web (#897) en de app (#898).
   Niets daarvan is op een toestel geaccepteerd.
 - **Pleya Server.** Migraties op main tot en met `0042`. De testserver en de echte server draaien sinds
   26 december bundel 2 en 3 (schema 42; verslagen in #798 en #871, beide gemerged). Bundel 3 ging naar de
   echte server zonder back-up van schema 42, op verzoek van Michel. Geplande scans staan er uit, dus nieuwe
   bestanden worden er niet vanzelf opgemerkt ([verslag](docs/qa/2026-12-26-bundel-3.md)). Open: nagaan of de
   nachtelijke back-up van schema 42 geslaagd is, met een hersteltest. Op main staat sinds 26 december ook
-  het herstel voor een ondertitelspoor dat twee keer werd uitgepakt (#841); dat is nog niet uitgerold. Masterlijst: 183 taken, 93 gereed,
-  49 bezig, 41 open. De restlijst van 21 december staat in `docs/qa/2026-12-21-server-restlijst.md`.
+  het herstel voor een ondertitelspoor dat twee keer werd uitgepakt (#841); dat is nog niet uitgerold. Sinds 27 december staat ook de
+  streamsessie per toestel op main (S14.8, DEC-238: de grens telt toestellen die tegelijk kijken; #894, #897 en
+  #898). De reviews van de bouw zijn akkoord. Niet uitgerold: de testserver en de echte server draaien die code
+  niet, en er is niets gemeten in een echte browser of in een simulator. Masterlijst: 184 taken, 93 gereed,
+  50 bezig, 41 open. De restlijst van 21 december staat in `docs/qa/2026-12-21-server-restlijst.md`.
 - **Blokkers.** P7 (PS-5-hardwareronde) is nog altijd OVERDUE sinds 25 september en blokkeert de
   publieke clientrelease, een indiening bij App Review of Beta App Review met PS-5- of
   PS-9-gedrag en de eerste publieke serverrelease. PLR6 (Menu sluit het spelerpaneel niet, 6
@@ -54,10 +64,12 @@ tegen `origin/main` `64e9f0a4e` (merge van #889; de controles op die commit zijn
   [`BESLUITEN.md`](docs/plans/2026-12-21-pleya-afmaken/BESLUITEN.md).
 - **Open PR's.** Het aantal staat op GitHub en niet hier. Zeven zijn voor pakketten.
   #833 (server) wacht op de proef op de testserver en op Michels ja op V10. #878 (Pleya Web als app) en de
-  opvolging #889 zijn gemerged en nog niet uitgerold. Nog niet gemerged, en dus niet in de komende build: #888
-  (downloads bij een trage server; bevat #881; volgens de PR-tekst nagekeken en akkoord op een eerdere stand),
-  #890 (het filter Beschikbaar in de kijklijst) en #891 (Plex, vervolg op #888, nog in review). #883 is het
-  verslag van de gestopte Mac-ronde. #715 is gemerged; een echte Plex en een toestel staan nog open. #802 is ingehaald door #798 en #871; sluiten is aan Michel. De indeling van de
+  opvolging #889 zijn gemerged en nog niet uitgerold. Nog niet gemerged op 27 december laat: #899 (iPhone en
+  iPad: de decoder vernieuwen na beeld-in-beeld; nagekeken en akkoord, onder voorwaarde van een korte
+  voorcontrole op de Mac), #900 (audiotaal: de keuze per serie geldt ook op de kopie van een andere server; de
+  review vroeg om herstel en dat loopt), #901 (Jellyfin onthoudt een taalwissel via de bronlijst; akkoord, wacht
+  op #900) en #896 (in de wacht; #899 vervangt hem). #883 is het
+  verslag van de gestopte Mac-ronde en wacht op Michels ja. #715 is gemerged; een echte Plex en een toestel staan nog open. #802 is ingehaald door #798 en #871; sluiten is aan Michel. De indeling van de
   oudere is werk voor REG-02.
 
 Niet opnieuw nagelopen in deze stand: de blockers uit de secties van augustus en september
