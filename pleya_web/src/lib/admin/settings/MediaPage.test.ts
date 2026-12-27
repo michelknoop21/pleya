@@ -112,6 +112,27 @@ describe('scherm 28, media en streaming', () => {
     expect(server.seen.find((s) => s.method === 'PATCH')?.body).toEqual({ max_stream_sessions: 4 });
   });
 
+  it('noemt de grens naar wat de server telt: toestellen met de vlag, streamsessies zonder', async () => {
+    setup({}, { stream_session_end: true });
+    const ui = user$();
+    const view = render(MediaPage);
+    const select = await screen.findByLabelText('Toestellen die tegelijk kijken, per gebruiker');
+    expect(screen.queryByLabelText('Streamsessies per gebruiker')).toBeNull();
+    expect(screen.getByText(/Alle tabbladen van een browser tellen als een toestel/)).toBeInTheDocument();
+    expect(screen.queryByText(/Een browsertab is een sessie/)).toBeNull();
+    await ui.selectOptions(select, '4');
+    await ui.click(screen.getByRole('button', { name: 'Opslaan' }));
+    expect(within(screen.getByRole('dialog')).getByText('Toestellen die tegelijk kijken, per gebruiker: 4')).toBeInTheDocument();
+    view.unmount();
+
+    // Een oudere server: de oude tekst, want daar telt hij nog streamsessies.
+    setup();
+    render(MediaPage);
+    expect(await screen.findByLabelText('Streamsessies per gebruiker')).toBeInTheDocument();
+    expect(screen.getByText(/Een browsertab is een sessie/)).toBeInTheDocument();
+    expect(screen.queryByText(/Alle tabbladen van een browser/)).toBeNull();
+  });
+
   it('stuurt niets als je de bevestiging annuleert (negatieve controle)', async () => {
     const server = setup();
     const ui = user$();

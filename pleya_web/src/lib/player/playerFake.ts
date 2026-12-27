@@ -53,6 +53,10 @@ export interface FakeApi extends PlaybackApi {
   calls: string[];
   stops: { id: string; keepalive: boolean }[];
   heartbeats: string[];
+  /** Elke lichte aanvraag op de bron, als `versie id`. */
+  beats: string[];
+  /** Elke teruggegeven streamsessie. */
+  ended: { id: string; keepalive: boolean }[];
 }
 
 export function fakeApi(
@@ -60,6 +64,8 @@ export function fakeApi(
     plan?: (body: PlaybackPlanRequest) => Promise<PlaybackPlan>;
     heartbeat?: () => Promise<true>;
     streamSession?: () => Promise<{ stream_session_id: string; expires_at: string }>;
+    /** De status van een lichte aanvraag op de bron. */
+    streamBeat?: (versionId: string, id: string) => number | Promise<number>;
   } = {}
 ): FakeApi {
   const api: FakeApi = {
@@ -67,6 +73,17 @@ export function fakeApi(
     calls: [],
     stops: [],
     heartbeats: [],
+    beats: [],
+    ended: [],
+    streamBeat: vi.fn(async (versionId: string, id: string) => {
+      api.beats.push(`${versionId} ${id}`);
+      return opts.streamBeat ? opts.streamBeat(versionId, id) : 200;
+    }),
+    endStreamSession: vi.fn((id: string, keepalive: boolean) => {
+      api.ended.push({ id, keepalive });
+      api.calls.push(`end-stream-session ${id}`);
+      return Promise.resolve();
+    }),
     plan: vi.fn(async (body) => {
       api.calls.push(`plan ${body.item_id}`);
       return opts.plan ? opts.plan(body) : plan();
@@ -196,6 +213,9 @@ export const SERVER_CAPS = {
   transcode: true,
   stream_sessions: true
 } as Capabilities;
+
+/** Een server die toestellen telt en een sleutel laat teruggeven. */
+export const DEVICE_CAPS = { ...SERVER_CAPS, stream_session_end: true } as Capabilities;
 
 /** Handmatige timers: `tick()` draait elke interval één keer. */
 export function manualTimers() {
