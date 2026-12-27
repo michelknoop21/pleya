@@ -15,9 +15,11 @@ scoped venster van 27 december 2026.
 - Server: de grens telt toestellen die kijken. Een toestel dat al kijkt krijgt zijn volgende sessie altijd, tot acht per
   toestel. Een toestel dat drie minuten geen sessie gebruikte maakt plaats als een ander wil kijken; een toestel dat
   kijkt nooit. De server controleert een sessie eerst en legt dan pas gebruik vast, en de telling leest alle sessies.
+  Beëindigt hij sessies voor een nieuwe, dan logt hij alleen het aantal.
 - Pleya Web: elke speler houdt een eigen sessie in het geheugen van de pagina, ook bij een omgezette film, gebruikt hem
   elke 30 seconden en geeft hem terug bij sluiten. Na zeven minuten pauze stopt die hartslag. Beëindigde de server de
-  sessie van een rustende speler, dan gaat de speler één keer vanzelf verder op dezelfde plek. Is de grens bereikt, dan
+  sessie van een rustende speler, dan gaat de speler één keer vanzelf verder op dezelfde plek; staat de film op pauze,
+  dan pas als de kijker hervat. Is de grens bereikt, dan
   start de speler niet en noemt de melding de grens. De beheerschermen noemen de instelling "Toestellen die tegelijk
   kijken, per gebruiker" tegen een server met de vlag, en houden de oude tekst tegen een oudere server.
 - Niet gemerged en niet uitgerold. De app volgt op een eigen branch. Niet gemeten: een echte browser tegen een echte
