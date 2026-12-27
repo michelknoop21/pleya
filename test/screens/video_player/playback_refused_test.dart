@@ -46,6 +46,10 @@ String _between(String source, String from, String to) {
   return source.substring(start, end);
 }
 
+/// What stands between the two, to compare whole: a condition or a call that
+/// goes missing around it has to show as well.
+String _inside(String source, String from, String to) => _between(source, from, to).substring(from.length).trim();
+
 void main() {
   setUpAll(() async {
     if (_dir != null) await loadAppFontsForGoldens();
@@ -165,14 +169,35 @@ void main() {
     }
   });
 
-  test('the Dutch text is the one that was agreed, in one and in more', () async {
-    final messages = (await AppLocale.nl.build()).messages;
+  test('Dutch and English say what Pleya Web says, in one, in more and without a number', () async {
+    const nlEnd = 'Stop of sluit de speler op een ander toestel en probeer het opnieuw.';
+    const enEnd = 'Stop or close the player on another device and try again.';
+    final nl = (await AppLocale.nl.build()).messages;
     expect(
-      messages.deviceLimitBody(n: 2),
-      'Op deze server kunnen 2 toestellen tegelijk kijken met dit account, en dat aantal is nu bereikt. '
-      'Stop of sluit de speler op een ander toestel en probeer het opnieuw.',
+      nl.deviceLimitBody(n: 1),
+      'Op deze server kan 1 toestel tegelijk kijken met dit account, en dat aantal is nu bereikt. $nlEnd',
     );
-    expect(messages.deviceLimitBody(n: 1), startsWith('Op deze server kan 1 toestel tegelijk kijken'));
+    expect(
+      nl.deviceLimitBody(n: 2),
+      'Op deze server kunnen 2 toestellen tegelijk kijken met dit account, en dat aantal is nu bereikt. $nlEnd',
+    );
+    expect(
+      nl.deviceLimitBodyUnknown,
+      'Op deze server kijken nu zoveel toestellen met dit account als is toegestaan. $nlEnd',
+    );
+    final en = (await AppLocale.en.build()).messages;
+    expect(
+      en.deviceLimitBody(n: 1),
+      'This server lets 1 device watch at once with this account, and that number is reached. $enEnd',
+    );
+    expect(
+      en.deviceLimitBody(n: 2),
+      'This server lets 2 devices watch at once with this account, and that number is reached. $enEnd',
+    );
+    expect(
+      en.deviceLimitBodyUnknown,
+      'This server already has as many devices watching with this account as it allows. $enEnd',
+    );
   });
 
   test('a failed switch of title says the same', () {
@@ -216,10 +241,21 @@ void main() {
 
     test('every way a lost stream shows itself asks for it', () {
       final services = _source('playback_services');
-      final completed = _between(services, 'streams.completed.listen(', '_errorSubscription =');
       expect(
-        completed.indexOf('_lostStream.check()'),
-        allOf(isNonNegative, lessThan(completed.indexOf('_onVideoCompleted(done)'))),
+        _inside(services, 'if (done && _stoppedBeforeTheEnd(currentPlayer)) {', '_errorSubscription ='),
+        '''
+        unawaited(
+          _lostStream.stopped(() {
+            // Someone may have sought back in the meantime.
+            if (mounted && currentPlayer.state.completed) _onVideoCompleted(true);
+          }),
+        );
+        return;
+      }
+      _onVideoCompleted(done);
+    });
+'''
+            .trim(),
       );
       final playing = _between(services, 'void _onPlayingStateChanged(', '\n  }\n');
       expect(
@@ -231,8 +267,17 @@ void main() {
       final errors = _source('errors');
       final failed = _between(errors, 'void _onPlayerError(', '\n  }\n');
       expect(
-        failed.indexOf('_lostStream.check()'),
-        allOf(isNonNegative, lessThan(failed.lastIndexOf('_failPlayback(err)'))),
+        failed.trimRight(),
+        endsWith(
+          '''
+    unawaited(
+      _lostStream.stopped(() {
+        if (mounted && !_isExiting.value) _failPlayback(err);
+      }),
+    );
+'''
+              .trim(),
+        ),
       );
       expect(_between(errors, 'void _onPlayerLog(', '\n  }\n'), contains('_lostStream.probe()'));
 
@@ -240,6 +285,68 @@ void main() {
       expect(
         seek.indexOf('_lostStream.seek(target)'),
         allOf(isNonNegative, lessThan(seek.indexOf('currentPlayer.seek('))),
+      );
+    });
+
+    test('the player is watched from every commit, by what it plays now', () {
+      final screen = File('lib/screens/video_player_screen.dart').readAsStringSync();
+      expect(
+        _inside(screen, 'LostStreamRecovery _lostStream = LostStreamRecovery(', '\n  );\n'),
+        '''
+    epoch: () => (_playbackGeneration, player),
+    reopen: _reopenLostStream,
+    giveUp: _askAboutLostStream,
+    leave: () {
+      if (mounted && !_isExiting.value) unawaited(_handleBackButton());
+    },
+'''
+            .trim(),
+      );
+      expect(
+        _inside(screen, 'void _commitPlaybackSession(PlaybackSession session) {', '_effectiveSelectedMediaIndex'),
+        '''
+    final previous = _playbackSession;
+    _playbackSession = session;
+    PlaybackSession.handOver(
+      previous: previous,
+      next: session,
+      playerAlive: mounted,
+      lostStream: _lostStream,
+      playing: _playbackIntentShouldPlay,
+    );
+'''
+            .trim(),
+      );
+    });
+
+    test('trying again is what the retry button says, and nothing else', () {
+      expect(
+        _inside(_source('errors'), 'Future<bool> _askAboutLostStream(', '\n  }\n'),
+        endsWith(
+          '''
+      canRetry: true,
+    );
+    if (retry) _playbackIntentShouldPlay = true;
+    return retry;
+'''
+              .trim(),
+        ),
+      );
+    });
+
+    test('a reopen that fails after its new stream opened is told the usual way', () {
+      expect(
+        _inside(reload, "appLogger.e('Failed to reload media in-place during \$reason', error: e);", '    } finally {'),
+        '''
+      // Past the open the caller has its new stream, so the viewer hears of it
+      // the usual way.
+      if (onFailed != null && !didOpenReplacement) {
+        onFailed(e);
+      } else if (mounted) {
+        showErrorSnackBar(context, friendlyError(e));
+      }
+'''
+            .trim(),
       );
     });
 

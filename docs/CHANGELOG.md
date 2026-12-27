@@ -17,6 +17,8 @@ Alles hieronder geldt tegen een server met `capabilities.stream_session_end`; zo
 - Neemt de server de sessie weg tijdens het kijken, dan opent de speler de titel een keer zelf opnieuw op dezelfde plek,
   met dezelfde sporen. Op pauze wacht hij daarmee tot de kijker hervat of zoekt. Na vijf minuten gewoon afspelen mag het
   opnieuw; anders stopt de speler met een melding en een knop om het nog eens te proberen.
+- Een antwoord van de server dat pas komt als de kijker al een andere titel of kwaliteit koos, telt niet meer: die titel
+  wordt niet als bekeken gemeld en de speler sluit niet.
 - Kijken er al zoveel toestellen als de server toelaat, dan start de titel niet. De melding noemt het aantal, in alle
   talen, en is met de afstandsbediening te sluiten. Een omzetting die al gestart was wordt gestopt.
 - Downloads blijven op het accesstoken.

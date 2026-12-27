@@ -89,8 +89,9 @@ extension _VideoPlayerPlaybackServiceMethods on VideoPlayerScreenState {
       }
       if (done && _stoppedBeforeTheEnd(currentPlayer)) {
         unawaited(
-          _lostStream.check().then((gone) {
-            if (!gone && mounted && player == currentPlayer) _onVideoCompleted(true);
+          _lostStream.stopped(() {
+            // Someone may have sought back in the meantime.
+            if (mounted && currentPlayer.state.completed) _onVideoCompleted(true);
           }),
         );
         return;

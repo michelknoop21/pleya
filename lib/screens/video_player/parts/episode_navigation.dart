@@ -834,7 +834,9 @@ extension _VideoPlayerEpisodeNavigationMethods on VideoPlayerScreenState {
       });
       if (isItemChange) _showChromeForSwappedItem();
       appLogger.e('Failed to reload media in-place during $reason', error: e);
-      if (onFailed != null) {
+      // Past the open the caller has its new stream, so the viewer hears of it
+      // the usual way.
+      if (onFailed != null && !didOpenReplacement) {
         onFailed(e);
       } else if (mounted) {
         showErrorSnackBar(context, friendlyError(e));

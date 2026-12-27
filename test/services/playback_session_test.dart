@@ -8,6 +8,7 @@ import 'package:pleya/media/media_version.dart';
 import 'package:pleya/models/transcode_quality_preset.dart';
 import 'package:pleya/services/playback_context.dart';
 import 'package:pleya/services/playback_initialization_types.dart';
+import 'package:pleya/services/lost_stream_recovery.dart';
 import 'package:pleya/services/playback_session.dart';
 
 PlaybackContext _context(PlaybackInitializationResult result, {MediaBackend backend = MediaBackend.plex}) {
@@ -65,6 +66,7 @@ void main() {
           videoUrl: 'u',
           hold: () => log.add('hold $itemId'),
           release: () => log.add('release $itemId'),
+          streamLease: _Lease(log, itemId),
         ),
         sourceKind: PlaybackSourceKind.remoteDirect,
         reportingMode: PlaybackReportingMode.online,
@@ -72,28 +74,75 @@ void main() {
       requestedQualityPreset: TranscodeQualityPreset.original,
     );
 
+    late LostStreamRecovery watcher;
+    late int reopened;
+    setUp(() {
+      reopened = 0;
+      watcher = LostStreamRecovery(
+        epoch: () => null,
+        reopen: (_) async {
+          reopened++;
+          return LostStreamReopen.reopened;
+        },
+        giveUp: (_) async => false,
+        leave: () {},
+      );
+    });
+    tearDown(() => watcher.dispose());
+
+    test('the next item is watched over from then on, with the state of the player', () {
+      final first = session('a', []);
+      final second = session('b', []);
+      final (a, b) = (first.result.streamLease! as _Lease, second.result.streamLease! as _Lease);
+      PlaybackSession.handOver(next: first, playerAlive: true, lostStream: watcher, playing: false);
+      expect(a.playing, [false]);
+      PlaybackSession.handOver(previous: first, next: second, playerAlive: true, lostStream: watcher, playing: true);
+      expect(b.playing, [true]);
+      expect(a.onLost, isNull);
+      b.onLost!();
+      expect(reopened, 1);
+    });
+
+    test('a commit after dispose is not watched', () {
+      final late_ = session('b', []);
+      PlaybackSession.handOver(next: late_, playerAlive: false, lostStream: watcher, playing: true);
+      expect((late_.result.streamLease! as _Lease).onLost, isNull);
+    });
+
     test('the next item holds and the previous one releases', () {
       final log = <String>[];
-      PlaybackSession.handOver(previous: session('a', log), next: session('b', log), playerAlive: true);
+      PlaybackSession.handOver(
+        previous: session('a', log),
+        next: session('b', log),
+        playerAlive: true,
+        lostStream: watcher,
+        playing: true,
+      );
       expect(log, ['hold b', 'release a']);
     });
 
     test('a commit after dispose holds nothing', () {
       final log = <String>[];
-      PlaybackSession.handOver(next: session('b', log), playerAlive: false);
+      PlaybackSession.handOver(next: session('b', log), playerAlive: false, lostStream: watcher, playing: true);
       expect(log, isEmpty);
     });
 
     test('a new result for the same item ends the old one too, so it cannot linger', () {
       final log = <String>[];
-      PlaybackSession.handOver(previous: session('a', log), next: session('a', log), playerAlive: true);
+      PlaybackSession.handOver(
+        previous: session('a', log),
+        next: session('a', log),
+        playerAlive: true,
+        lostStream: watcher,
+        playing: true,
+      );
       expect(log, ['hold a', 'release a']);
     });
 
     test('committing the same result again does not release it', () {
       final log = <String>[];
       final same = session('a', log);
-      PlaybackSession.handOver(previous: same, next: same, playerAlive: true);
+      PlaybackSession.handOver(previous: same, next: same, playerAlive: true, lostStream: watcher, playing: true);
       expect(log, ['hold a']);
     });
   });
@@ -179,4 +228,21 @@ void main() {
     expect(session.streamHeaders, containsPair('X-Test', 'token'));
     expect(session.metadata.id, 'item-1');
   });
+}
+
+class _Lease implements PlaybackStreamLease {
+  _Lease(this.log, this.id);
+
+  final List<String> log;
+  final String id;
+  final List<bool> playing = [];
+
+  @override
+  void Function()? onLost;
+
+  @override
+  void setPlaying(bool playing) => this.playing.add(playing);
+
+  @override
+  Future<bool> check() async => false;
 }

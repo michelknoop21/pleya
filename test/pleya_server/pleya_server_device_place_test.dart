@@ -302,6 +302,21 @@ void main() {
       });
     });
 
+    for (final (status, code) in [(403, 'auth.forbidden'), (404, 'resource.not_found')]) {
+      test('a $status says the title is gone, not the session', () {
+        fakeAsync((time) {
+          final result = resolve(time, movie());
+          var lost = 0;
+          result.streamLease!.onLost = () => lost++;
+          result.hold!();
+          server.queueFailure(status: status, errorCode: code, pathPrefix: '/stream/');
+          time.elapse(const Duration(minutes: 1));
+          expect(lost, 0);
+          client.close();
+        });
+      });
+    }
+
     test('asked directly it says whether the session is gone', () async {
       client = await connected();
       final result = await play(movie());

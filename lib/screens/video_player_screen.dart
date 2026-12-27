@@ -580,8 +580,12 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
 
   /// Brings the player back when the server took its stream away.
   late final LostStreamRecovery _lostStream = LostStreamRecovery(
+    epoch: () => (_playbackGeneration, player),
     reopen: _reopenLostStream,
-    giveUp: (error) => unawaited(_showLostStream(error)),
+    giveUp: _askAboutLostStream,
+    leave: () {
+      if (mounted && !_isExiting.value) unawaited(_handleBackButton());
+    },
   );
   VoidCallback? _releaseAssistantPlayback;
   final String _assistantPlaybackSessionId = generateSessionIdentifier();
@@ -799,8 +803,13 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
   void _commitPlaybackSession(PlaybackSession session) {
     final previous = _playbackSession;
     _playbackSession = session;
-    PlaybackSession.handOver(previous: previous, next: session, playerAlive: mounted);
-    if (mounted) _lostStream.attach(session.result.streamLease, playing: _playbackIntentShouldPlay);
+    PlaybackSession.handOver(
+      previous: previous,
+      next: session,
+      playerAlive: mounted,
+      lostStream: _lostStream,
+      playing: _playbackIntentShouldPlay,
+    );
     _effectiveSelectedMediaIndex = session.mediaIndex;
     _requestedMediaSourceId = session.mediaSourceId;
     _selectedQualityPreset = session.qualityPreset;

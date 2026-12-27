@@ -50,15 +50,11 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
 
     // A stream the server took away looks like any other failure here. It says
     // which one it was, and only its own is worth another try.
-    if (_playbackSession?.result.streamLease != null) {
-      unawaited(
-        _lostStream.check().then((gone) {
-          if (!gone && mounted && !_isExiting.value) _failPlayback(err);
-        }),
-      );
-      return;
-    }
-    _failPlayback(err);
+    unawaited(
+      _lostStream.stopped(() {
+        if (mounted && !_isExiting.value) _failPlayback(err);
+      }),
+    );
   }
 
   void _failPlayback(PlayerError err) {
@@ -136,24 +132,20 @@ extension _VideoPlayerErrorMethods on VideoPlayerScreenState {
     return reloading ? LostStreamReopen.reopened : LostStreamReopen.postponed;
   }
 
-  Future<void> _showLostStream(Object? error) async {
+  /// True when the viewer wants another try.
+  Future<bool> _askAboutLostStream(Object? error) async {
     final currentPlayer = player;
-    if (!mounted || _isExiting.value) return;
+    if (!mounted || _isExiting.value) return false;
     if (currentPlayer != null) await _pauseWithPlaybackIntent(currentPlayer);
-    if (!mounted) return;
+    if (!mounted) return false;
     final retry = await showPlaybackRefusedDialog(
       context,
       title: t.notices.playbackStoppedTitle,
       message: error is PlaybackDeviceLimitException ? deviceLimitMessage(error.limit) : t.messages.streamLostBody,
       canRetry: true,
     );
-    if (!mounted) return;
-    if (retry) {
-      _playbackIntentShouldPlay = true;
-      _lostStream.retry();
-      return;
-    }
-    unawaited(_handleBackButton());
+    if (retry) _playbackIntentShouldPlay = true;
+    return retry;
   }
 
   /// Too many other devices watch: nothing was opened, so the only way is back

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pleya/services/lost_stream_recovery.dart';
@@ -5,6 +7,9 @@ import 'package:pleya/services/playback_initialization_types.dart';
 
 class _Lease implements PlaybackStreamLease {
   bool gone = false;
+
+  /// Holds the server's answer back.
+  Completer<void>? answer;
   final List<bool> playing = [];
 
   @override
@@ -15,6 +20,7 @@ class _Lease implements PlaybackStreamLease {
 
   @override
   Future<bool> check() async {
+    await answer?.future;
     if (gone) onLost?.call();
     return gone;
   }
@@ -32,22 +38,36 @@ void main() {
   late LostStreamRecovery recovery;
   Object? failure;
   var postponed = false;
+  late int epoch;
+  late bool again;
+  late int left;
+  late void Function()? whileOpening;
 
   setUp(() {
+    epoch = 0;
+    again = false;
+    left = 0;
+    whileOpening = null;
     failure = null;
     postponed = false;
     reopened = [];
     gaveUp = [];
     lease = _Lease();
     recovery = LostStreamRecovery(
+      epoch: () => epoch,
       reopen: (at) async {
         reopened.add(at);
         if (failure case final error?) throw error;
         if (postponed) return LostStreamReopen.postponed;
         recovery.attach(lease = _Lease(), playing: true);
+        whileOpening?.call();
         return LostStreamReopen.reopened;
       },
-      giveUp: gaveUp.add,
+      giveUp: (error) async {
+        gaveUp.add(error);
+        return again;
+      },
+      leave: () => left++,
     )..attach(lease, playing: true);
   });
 
@@ -131,23 +151,68 @@ void main() {
     });
   });
 
-  test('a failed reopen stops with the reason, and the button tries again', () {
+  test('a failed reopen stops with the reason, and trying again opens it once more', () {
+    fakeAsync((time) {
+      failure = PlaybackDeviceLimitException(2);
+      again = true;
+      final asked = Completer<bool>();
+      recovery = LostStreamRecovery(
+        epoch: () => epoch,
+        reopen: recovery.reopen,
+        giveUp: (error) {
+          gaveUp.add(error);
+          return asked.future;
+        },
+        leave: () => left++,
+      )..attach(lease, playing: true);
+      lease.lose();
+      time.flushMicrotasks();
+      expect(gaveUp, [failure]);
+      expect(reopened, hasLength(1), reason: 'the viewer has not answered');
+
+      failure = null;
+      asked.complete(true);
+      time.flushMicrotasks();
+      expect(reopened, hasLength(2));
+      expect(left, 0);
+    });
+  });
+
+  test('closing the question leaves the player and opens nothing', () {
     fakeAsync((time) {
       failure = PlaybackDeviceLimitException(2);
       lease.lose();
       time.flushMicrotasks();
-      expect(gaveUp, [failure]);
+      expect(gaveUp, hasLength(1));
+      expect(left, 1);
+      expect(reopened, hasLength(1));
+    });
+  });
 
-      recovery.retry();
-      time.flushMicrotasks();
-      expect(reopened, hasLength(2));
-      expect(gaveUp, hasLength(2));
-
-      failure = null;
-      recovery.retry();
-      time.flushMicrotasks();
-      expect(reopened, hasLength(3));
-      expect(gaveUp, hasLength(2));
+  test('an answer to the question that comes after another title started does nothing', () {
+    fakeAsync((time) {
+      for (final answer in [false, true]) {
+        failure = StateError('no');
+        reopened.clear();
+        final asked = Completer<bool>();
+        final recovery = LostStreamRecovery(
+          epoch: () => epoch,
+          reopen: (at) async {
+            reopened.add(at);
+            throw failure!;
+          },
+          giveUp: (_) => asked.future,
+          leave: () => left++,
+        )..attach(lease = _Lease(), playing: true);
+        lease.lose();
+        time.flushMicrotasks();
+        recovery.attach(_Lease(), playing: true);
+        asked.complete(answer);
+        time.flushMicrotasks();
+        expect(left, 0);
+        expect(reopened, hasLength(1));
+        recovery.dispose();
+      }
     });
   });
 
@@ -167,13 +232,70 @@ void main() {
   });
 
   test('a player that failed is only taken over when the stream is gone', () async {
-    expect(await recovery.check(), isFalse);
+    var stood = 0;
+    await recovery.stopped(() => stood++);
+    expect(stood, 1);
     recovery.setPlaying(false);
     lease.gone = true;
-    expect(await recovery.check(), isTrue);
+    await recovery.stopped(() => stood++);
+    expect(stood, 1);
     expect(reopened, hasLength(1));
 
     recovery.attach(null, playing: true);
-    expect(await recovery.check(), isFalse, reason: 'every other backend');
+    unawaited(recovery.stopped(() => stood++));
+    expect(stood, 2, reason: 'every other backend, without a turn in between');
+  });
+
+  group('an answer that comes after the player went on', () {
+    for (final gone in [false, true]) {
+      for (final (how, goOn) in <(String, void Function())>[
+        ('is choosing another title', () => epoch++),
+        ('plays another stream', () => recovery.attach(_Lease(), playing: true)),
+        ('plays a download', () => recovery.attach(null, playing: true)),
+      ]) {
+        test('does nothing when it $how, gone $gone', () async {
+          var stood = 0;
+          recovery.setPlaying(false);
+          final asked = lease
+            ..answer = Completer()
+            ..gone = gone;
+          final done = recovery.stopped(() => stood++);
+          goOn();
+          asked.answer!.complete();
+          await done;
+          expect(stood, 0);
+          expect(reopened, isEmpty);
+          expect(gaveUp, isEmpty);
+        });
+      }
+    }
+  });
+
+  test('a new stream that goes while it is being set up ends in the question, not in silence', () {
+    fakeAsync((time) {
+      whileOpening = () => lease.lose();
+      lease.lose();
+      time.flushMicrotasks();
+      expect(reopened, hasLength(1), reason: 'no loop');
+      expect(gaveUp, [null]);
+      expect(left, 1);
+    });
+  });
+
+  test('a loss noticed again while the reopen gives way to another title asks nothing', () {
+    fakeAsync((time) {
+      final opening = Completer<LostStreamReopen>();
+      recovery = LostStreamRecovery(
+        epoch: () => epoch,
+        reopen: (_) => opening.future,
+        giveUp: recovery.giveUp,
+        leave: recovery.leave,
+      )..attach(lease, playing: true);
+      lease.lose();
+      recovery.setPlaying(true);
+      opening.complete(LostStreamReopen.reopened);
+      time.flushMicrotasks();
+      expect(gaveUp, isEmpty);
+    });
   });
 }
