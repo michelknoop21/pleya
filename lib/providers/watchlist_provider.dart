@@ -517,14 +517,25 @@ class WatchlistProvider extends ChangeNotifier with DisposableChangeNotifierMixi
       );
     } catch (e) {
       appLogger.d('Watchlist availability resolve failed for ${entry.key}', error: e);
-      _replace(entry.copyWith(availability: WatchlistAvailability.unknown));
+      final failed = entry.copyWith(availability: WatchlistAvailability.unknown);
+      _lookupFailed[failed] = true;
+      _replace(failed);
     }
   }
+
+  /// Entries that are unknown because their lookup failed. By instance, so one
+  /// that is put up for asking again is not held to it.
+  final _lookupFailed = Expando<bool>();
+
+  /// Whether [resolveAllUnknown] has something to ask that did not just fail.
+  bool get hasUnasked =>
+      resolver != null &&
+      _entries.any((e) => e.availability == WatchlistAvailability.unknown && _lookupFailed[e] == null);
 
   /// Resolve everything still unknown, bounded by the resolver's own
   /// concurrency cap.
   ///
-  /// Only used when the user turns on the "Available" filter. Lazy resolving
+  /// Only used while the "Available" filter is on. Lazy resolving
   /// and filtering on availability contradict each other: entries outside the
   /// viewport are still unknown, so the filter would hide titles that are in
   /// fact there. Asking for the filter is asking for the full sweep.

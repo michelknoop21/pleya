@@ -4,6 +4,23 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-27] Kijklijst: het filter Beschikbaar volgt een wissel van servers
+
+Roadmap A-12. Vervolg op "de kijklijst telt een server die erbij komt, wegvalt of terugkomt meteen mee".
+
+- Met het filter Beschikbaar aan verdween een titel als zijn server werd verwijderd, ook als een andere server hem nog
+  had. Zo'n titel moet opnieuw worden opgezocht, maar dat vroeg alleen zijn kaart, en die stond niet meer in beeld.
+  Hetzelfde gold voor een server die erbij kwam en voor een lijst die opnieuw werd geladen: die bleef dan leeg.
+- Het scherm zoekt nu alles op wat nog niet bekend is, zolang het filter aan staat. Een opzoeking die mislukt, wordt
+  niet eindeloos herhaald.
+- Tijdens het opzoeken staat een titel kort niet in de gefilterde lijst.
+- Geldt voor telefoon, tablet en tv; ze delen het scherm.
+- Twee bestaande regels kregen een test: een lokale map zonder verbinding telt op een tv-rij niet als een server die nog
+  gevraagd moet worden, en een antwoord op een vraag van voor een wijziging in de zichtbare bibliotheken telt niet.
+- `tvos.playback.silent-server` ziet nu aan de focus op Afspelen dat er na Blijf wachten nog geen speler open is.
+- Unified impact: Plex, Jellyfin, Emby en Pleya Server. Een lokale map wordt voor de kijklijst nooit gevraagd.
+- Niet bewezen: op een echt toestel. Het aangepaste scenario is gevalideerd, maar niet opnieuw op een simulator gedraaid.
+
 ## [2026-12-27] Pleya Web: de service worker keurt het inhoudstype per soort bestand
 
 Roadmap C-05 (S7.7). Opvolging van [DEC-XXX (web-app)](DECISIONS.md#dec-xxx-web-pwa).

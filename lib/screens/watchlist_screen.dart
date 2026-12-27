@@ -103,10 +103,10 @@ class _WatchlistScreenState extends State<WatchlistScreen> implements FocusableT
     await context.read<WatchlistProvider?>()?.load(offline: _isOffline);
   }
 
-  /// Turning on "Available" pays for a full sweep of everything still
-  /// unresolved. Lazy resolving and filtering on availability contradict each
-  /// other: entries the cursor has not reached are still unknown, so without the
-  /// sweep the filter would hide titles that are in fact there.
+  /// "Available" pays for a full sweep of everything still unresolved. Lazy
+  /// resolving and filtering on availability contradict each other: entries the
+  /// cursor has not reached are still unknown, so without the sweep the filter
+  /// would hide titles that are in fact there.
   ///
   /// It is the one thing the rail may promise, and the reason it offers
   /// Beschikbaarheid as two answers rather than three: "Niet beschikbaar" would
@@ -114,9 +114,27 @@ class _WatchlistScreenState extends State<WatchlistScreen> implements FocusableT
   /// happened to have resolved.
   Future<void> _setSelection(WatchlistFilterSelection selection) async {
     if (selection == _selection) return;
-    final needsSweep = selection.availableOnly && !_selection.availableOnly;
+    final turnedOn = selection.availableOnly && !_selection.availableOnly;
     setState(() => _selection = selection);
-    if (needsSweep) await context.read<WatchlistProvider?>()?.resolveAllUnknown();
+    if (turnedOn) await _sweep(context.read<WatchlistProvider?>(), failedToo: true);
+  }
+
+  bool _sweeping = false;
+
+  /// Also runs while the filter stays on: a server that came or went, and a list
+  /// that loaded again, leave titles unknown, and those have no card to ask
+  /// for them.
+  Future<void> _sweep(WatchlistProvider? provider, {bool failedToo = false}) async {
+    if (provider == null || _sweeping) return;
+    _sweeping = true;
+    try {
+      if (failedToo) await provider.resolveAllUnknown();
+      while (mounted && _selection.availableOnly && !provider.isLoading && provider.hasUnasked) {
+        await provider.resolveAllUnknown();
+      }
+    } finally {
+      _sweeping = false;
+    }
   }
 
   /// Pick an order. Nothing else happens: no fetch, no availability sweep.
@@ -228,6 +246,9 @@ class _WatchlistScreenState extends State<WatchlistScreen> implements FocusableT
     final isOffline = context.watch<OfflineModeProvider?>()?.isOffline ?? false;
     final all = provider == null ? const <WatchlistEntry>[] : _sorted(provider);
     final entries = _selection.apply(all);
+    if (_selection.availableOnly && !_sweeping && provider != null && !provider.isLoading && provider.hasUnasked) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _sweep(provider));
+    }
 
     if (PlatformDetector.isTV()) return _buildTv(provider, all, entries, isOffline: isOffline);
 
