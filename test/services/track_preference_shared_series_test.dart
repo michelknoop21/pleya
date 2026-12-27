@@ -485,6 +485,35 @@ void main() {
     });
   });
 
+  group('de server is even niet bereikbaar', () {
+    test('een keuze op Pleya Server blijft bewaard en geldt voor de sessie; alleen het sturen wacht', () async {
+      var online = false;
+      final sent = <TrackLanguageChoice>[];
+      final manager = TrackManager(
+        player: _player('nl'),
+        isActive: () => true,
+        metadata: _pleyaEpisode('e1'),
+        serverAccountId: 'acct',
+        isServerLanguageCurrent: () => online,
+        persistServerLanguage: (_, choice) async => sent.add(choice),
+        getProfileSettings: () => null,
+        waitForProfileSettings: () async {},
+      );
+      addTearDown(manager.dispose);
+
+      await manager.onAudioTrackChanged(const AudioTrack(id: '2', language: 'nl'));
+      expect(manager.sessionIntent?.audioLanguage, 'nl', reason: 'de volgende aflevering in deze speler');
+      expect((await TrackPreferenceStore.read(_pleyaEpisode('e2'), serverAccountId: 'acct'))?.audioLanguage, 'nl');
+      expect(sent, isEmpty, reason: 'niets naar een server die niet de huidige is');
+
+      // Bij de volgende keuze, met de server terug, gaat de hele keuze mee.
+      online = true;
+      await manager.onSubtitleTrackChanged(SubtitleTrack.off);
+      expect(sent, hasLength(1));
+      expect((sent.single.audioLanguage, sent.single.subtitlesOff), ('nl', true));
+    });
+  });
+
   group('beheer en bestaande keuzes', () {
     test('opnieuw kiezen op de andere server laat een rij over, en wissen haalt alles weg', () async {
       await TrackPreferenceStore.saveAudio(_plexEpisode('e1'), language: 'dut', seriesIds: _numbers);

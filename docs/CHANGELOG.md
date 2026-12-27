@@ -4,6 +4,17 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-27] Een taalkeuze op Pleya Server blijft bewaard als de server even niet bereikbaar is
+
+Roadmap A-12. Reparatie, gevonden bij de melding over de audiotaal per serie.
+
+- Koos je een audiotaal of ondertitel terwijl de app de server op dat moment niet als bereikbaar zag, dan werd de keuze
+  niet bewaard en gold ze ook niet voor de volgende aflevering.
+- Nu wordt de keuze altijd op het toestel bewaard en geldt ze voor de rest van de kijksessie. Naar de server gaat ze bij
+  de volgende keuze, zodra de server weer bereikbaar is.
+- Niet op een toestel geprobeerd.
+- Unified impact: alleen Pleya Server heeft deze controle; Plex, Jellyfin en lokaal veranderen niet.
+
 ## [2026-12-27] De taal die je voor een serie kiest geldt ook op de andere server
 
 Roadmap A-12. Besluit: [DEC-XXX (seriekeuze gedeeld)](DECISIONS.md#dec-xxx-seriekeuze-gedeeld).

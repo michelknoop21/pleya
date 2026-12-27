@@ -633,7 +633,7 @@ class TrackManager {
   /// a server-side stream write (Jellyfin), which would otherwise never
   /// remember anything at all.
   Future<void> _rememberAudioLanguage(AudioTrack track, {bool Function()? isCurrent}) async {
-    isCurrent = await _languageGuard(isCurrent);
+    isCurrent = await _languageGuard(isCurrent, server: false);
     if (!isCurrent()) return;
     final language = track.language;
     // A track without a language code says nothing about what to pick on the
@@ -659,7 +659,7 @@ class TrackManager {
   }
 
   Future<void> _rememberSubtitleLanguage(SubtitleTrack track, {bool Function()? isCurrent}) async {
-    isCurrent = await _languageGuard(isCurrent);
+    isCurrent = await _languageGuard(isCurrent, server: false);
     if (!isCurrent()) return;
     if (track.id == 'no') {
       sessionIntent = _mergeSessionIntent(subtitlesOff: true);
@@ -764,6 +764,8 @@ class TrackManager {
     if (!(isCurrent?.call() ?? true)) return;
     final personal = persistServerLanguage;
     if (personal != null) {
+      // Kept on this device either way; the next choice sends all of it.
+      if (!(isServerLanguageCurrent?.call() ?? true)) return;
       final choice = await TrackPreferenceStore.read(
         metadata,
         serverAccountId: serverAccountId,
@@ -863,7 +865,10 @@ class TrackManager {
     }());
   }
 
-  Future<bool Function()> _languageGuard(bool Function()? upstream) async {
+  /// [server] false leaves out whether the server is the current one: a
+  /// choice the viewer makes is kept on this device and holds for the session
+  /// whatever the server is doing, and only sending it there waits.
+  Future<bool Function()> _languageGuard(bool Function()? upstream, {bool server = true}) async {
     final item = metadata;
     final storage = await StorageService.getInstance();
     final scope = storage.activeUserScope();
@@ -871,7 +876,7 @@ class TrackManager {
         isActive() &&
         identical(metadata, item) &&
         storage.activeUserScope() == scope &&
-        (isServerLanguageCurrent?.call() ?? true) &&
+        (!server || (isServerLanguageCurrent?.call() ?? true)) &&
         (upstream?.call() ?? true);
   }
 
