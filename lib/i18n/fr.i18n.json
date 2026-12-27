@@ -584,6 +584,12 @@
     "switchingToCompatiblePlayer": "Passage au lecteur compatible...",
     "serverLimitTitle": "Échec de la lecture",
     "serverLimitBody": "Erreur serveur (HTTP 500). Une limite de bande passante/transcodage a probablement rejeté cette session. Demandez au propriétaire de l'ajuster.",
+    "deviceLimitBody": {
+      "one": "Sur ce serveur, ${n} appareil peut regarder à la fois avec ce compte, et ce nombre est atteint. Arrêtez ou fermez le lecteur sur un autre appareil, puis réessayez.",
+      "other": "Sur ce serveur, ${n} appareils peuvent regarder à la fois avec ce compte, et ce nombre est atteint. Arrêtez ou fermez le lecteur sur un autre appareil, puis réessayez."
+    },
+    "deviceLimitBodyUnknown": "Sur ce serveur, aucun autre appareil ne peut regarder en même temps avec ce compte. Arrêtez ou fermez le lecteur sur un autre appareil, puis réessayez.",
+    "streamLostBody": "Le serveur ne fournit plus cette vidéo à cet appareil. Réessayez pour reprendre là où vous en étiez.",
     "logsUploaded": "Logs envoyés",
     "logsUploadFailed": "Échec de l'envoi des logs",
     "logId": "ID du log"

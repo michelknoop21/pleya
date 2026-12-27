@@ -9,6 +9,12 @@ import 'package:pleya/connection/connection_registry.dart';
 import 'package:pleya/database/app_database.dart';
 import 'package:pleya/focus/input_mode_tracker.dart';
 import 'package:pleya/i18n/strings.g.dart';
+import 'package:pleya/media/ids.dart';
+import 'package:pleya/media/media_backend.dart';
+import 'package:pleya/media/media_item.dart';
+import 'package:pleya/media/media_kind.dart';
+import 'package:pleya/models/download_models.dart';
+import 'package:pleya/profiles/active_profile_provider.dart';
 import 'package:pleya/providers/download_provider.dart';
 import 'package:pleya/providers/multi_server_provider.dart';
 import 'package:pleya/screens/downloads/downloads_screen.dart';
@@ -31,6 +37,42 @@ class _FakeConnectionRegistry extends ConnectionRegistry {
 
   @override
   Stream<List<Connection>> watchConnections() => Stream.value(const []);
+}
+
+class _WaitingDownloads extends DownloadProvider {
+  _WaitingDownloads({required super.downloadManager, required super.database}) : super.forTesting();
+
+  @override
+  Map<String, DownloadProgress> get downloads => const {
+    'home:1': DownloadProgress(globalKey: 'home:1', status: DownloadStatus.paused, autoPaused: true),
+  };
+
+  @override
+  Map<String, MediaItem> get metadata => {
+    'home:1': MediaItem(
+      id: '1',
+      backend: MediaBackend.jellyfin,
+      kind: MediaKind.movie,
+      title: 'Film',
+      serverId: ServerId('home'),
+    ),
+  };
+}
+
+class _Profile extends ChangeNotifier implements ActiveProfileProvider {
+  @override
+  bool isBinding = false;
+  @override
+  bool lastBindingSucceeded = true;
+
+  void settle({required bool binding, bool succeeded = true}) {
+    isBinding = binding;
+    lastBindingSucceeded = succeeded;
+    notifyListeners();
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
 }
 
 void main() {
@@ -115,6 +157,59 @@ void main() {
     await tester.tap(back);
     await tester.pump();
     expect(returned, isTrue);
+  });
+
+  testWidgets('a waiting download names a server the profile no longer has, once that is known', (tester) async {
+    final manager = DownloadManagerService(
+      database: db,
+      storageService: DownloadStorageService.instance,
+      clientResolver: (serverId, {clientScopeId}) => null,
+    );
+    final waiting = _WaitingDownloads(downloadManager: manager, database: db);
+    addTearDown(waiting.dispose);
+    final profile = _Profile();
+    multiServerProvider
+      ..setExpectedVisibleServerIds({'home'})
+      ..setVisibleServerIds({});
+    await tester.pumpWidget(
+      InputModeTracker(
+        child: MultiProvider(
+          providers: [
+            Provider<ConnectionRegistry>.value(value: _FakeConnectionRegistry(db)),
+            ChangeNotifierProvider<DownloadProvider>.value(value: waiting),
+            ChangeNotifierProvider<MultiServerProvider>.value(value: multiServerProvider),
+            ChangeNotifierProvider<ActiveProfileProvider>.value(value: profile),
+          ],
+          child: MaterialApp(theme: monoTheme(dark: true), home: const DownloadsScreen()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    void says(String text) {
+      expect(find.text(t.downloads.waitingForNetwork), text == t.downloads.waitingForNetwork ? findsOne : findsNothing);
+      expect(
+        find.text(t.downloads.syncRuleNotAvailableForProfile),
+        text == t.downloads.syncRuleNotAvailableForProfile ? findsOne : findsNothing,
+      );
+    }
+
+    says(t.downloads.waitingForNetwork);
+
+    // As a switch goes: nothing is expected until the servers are connected.
+    profile.settle(binding: true);
+    multiServerProvider.setExpectedVisibleServerIds({});
+    await tester.pumpAndSettle();
+    says(t.downloads.waitingForNetwork);
+    profile.settle(binding: false, succeeded: false);
+    await tester.pumpAndSettle();
+    says(t.downloads.waitingForNetwork);
+
+    multiServerProvider.setExpectedVisibleServerIds({'other'});
+    await tester.pumpAndSettle();
+    says(t.downloads.waitingForNetwork);
+    profile.settle(binding: false);
+    await tester.pumpAndSettle();
+    says(t.downloads.syncRuleNotAvailableForProfile);
   });
 
   testWidgets('right from Movies focuses and opens Sync Rules action', (tester) async {

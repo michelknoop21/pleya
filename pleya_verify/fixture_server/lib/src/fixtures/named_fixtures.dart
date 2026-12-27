@@ -212,6 +212,11 @@ bool applyNamedFixture(
         };
       }
       return true;
+    case 'playback.device-limit.v1':
+      // Two other devices watch on this account and the server allows two.
+      server.streamSessionEndCapability = true;
+      server.streamSessionDeviceLimit = 2;
+      return true;
     case 'personal.app.v1':
     case 'personal.favorites.v1':
       server.personalCapability = true;

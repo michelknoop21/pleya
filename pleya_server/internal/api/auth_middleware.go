@@ -37,6 +37,19 @@ func withSessionID(ctx context.Context, sessionID id.ID) context.Context {
 	return context.WithValue(ctx, sessionContextKey{}, sessionID)
 }
 
+// streamSessionKey draagt de id van de browser-streamsessie waarop deze
+// aanvraag loopt, zodat copyRange per verstuurd blok het gebruik kan bijwerken.
+type streamSessionKey struct{}
+
+func withStreamSessionID(ctx context.Context, streamSessionID id.ID) context.Context {
+	return context.WithValue(ctx, streamSessionKey{}, streamSessionID)
+}
+
+func streamSessionIDFromContext(ctx context.Context) (id.ID, bool) {
+	streamSessionID, ok := ctx.Value(streamSessionKey{}).(id.ID)
+	return streamSessionID, ok
+}
+
 // streamSubjectKey draagt de gebruiker achter een streamtoken of -sessie. Beide
 // lopen buiten de bearer-Claims om, dus zonder dit is alleen hun versie bekend.
 type streamSubjectKey struct{}
@@ -279,11 +292,15 @@ func (s *Server) streamAuthorized(next func(w http.ResponseWriter, r *http.Reque
 		}
 
 		if sessionID := strings.TrimSpace(r.URL.Query().Get("ss")); sessionID != "" {
-			scope, authSid, subject, ok := s.streamSessionScope(w, r, sessionID)
+			scope, authSid, subject, streamSessionID, ok := s.streamSessionScope(w, r, sessionID)
 			if !ok {
 				return
 			}
-			next(w, r.WithContext(withStreamSubject(withSessionID(r.Context(), authSid), subject)), scope)
+			ctx := withStreamSessionID(withStreamSubject(withSessionID(r.Context(), authSid), subject), streamSessionID)
+			next(w, r.WithContext(ctx), scope)
+			// Het einde van een aanvraag is gebruik. Bump en niet Mark: is de
+			// sessie tijdens het antwoord beëindigd, dan komt hij niet terug.
+			s.opts.Auth.StreamUse().Bump(streamSessionID, s.now().UTC())
 			return
 		}
 
@@ -333,17 +350,20 @@ func (s *Server) streamAuthorized(next func(w http.ResponseWriter, r *http.Reque
 // iets. Een aanvraag zonder die cookie is daarmee net zo kansloos als een
 // aanvraag zonder token, en dat is precies de bedoeling: de id mag in
 // browsergeschiedenis en in logs staan.
-func (s *Server) streamSessionScope(w http.ResponseWriter, r *http.Request, rawSessionID string) (*id.ID, id.ID, id.ID, bool) {
+//
+// De volgorde is: eerst controleren, dan vastleggen, en de verlenging beslist.
+// Een aanvraag die de controle niet haalt heeft niets vastgelegd of veranderd.
+func (s *Server) streamSessionScope(w http.ResponseWriter, r *http.Request, rawSessionID string) (*id.ID, id.ID, id.ID, id.ID, bool) {
 	sessionID, err := id.Parse(rawSessionID)
 	if err != nil {
 		writeError(w, s.log, CodeTokenInvalid, "stream session is invalid", nil)
-		return nil, id.Nil, id.Nil, false
+		return nil, id.Nil, id.Nil, id.Nil, false
 	}
 
 	cookie, err := r.Cookie(auth.StreamCookiePrefix + sessionID.String())
 	if err != nil || cookie.Value == "" {
 		writeError(w, s.log, CodeTokenInvalid, "stream session is invalid", nil)
-		return nil, id.Nil, id.Nil, false
+		return nil, id.Nil, id.Nil, id.Nil, false
 	}
 
 	versionID, err := id.Parse(r.PathValue("version_id"))
@@ -357,7 +377,7 @@ func (s *Server) streamSessionScope(w http.ResponseWriter, r *http.Request, rawS
 	}
 	if err != nil {
 		writeError(w, s.log, CodeNotFound, "not found", nil)
-		return nil, id.Nil, id.Nil, false
+		return nil, id.Nil, id.Nil, id.Nil, false
 	}
 
 	now := s.now().UTC()
@@ -365,17 +385,17 @@ func (s *Server) streamSessionScope(w http.ResponseWriter, r *http.Request, rawS
 	if err != nil {
 		if errors.Is(err, auth.ErrStreamSessionInvalid) {
 			writeError(w, s.log, CodeTokenInvalid, "stream session is invalid", nil)
-			return nil, id.Nil, id.Nil, false
+			return nil, id.Nil, id.Nil, id.Nil, false
 		}
 		writeInternal(w, s.log, err)
-		return nil, id.Nil, id.Nil, false
+		return nil, id.Nil, id.Nil, id.Nil, false
 	}
 
 	// De databasecontrole hierboven leest sessions.revoked_at, maar het register
 	// is de snellere en de enige die tijdens een lopende stream nog meekijkt.
 	if s.opts.Revocations.IsRevoked(authSid) {
 		writeError(w, s.log, CodeTokenInvalid, "session revoked", nil)
-		return nil, id.Nil, id.Nil, false
+		return nil, id.Nil, id.Nil, id.Nil, false
 	}
 
 	// Aanvraagpad, niet alleen mint-moment (DEC-126, hoofdstuk 16.4 regel 9):
@@ -384,15 +404,31 @@ func (s *Server) streamSessionScope(w http.ResponseWriter, r *http.Request, rawS
 	// minuten zelfstandig na het minten, dus een ingetrokken recht moet hier
 	// meteen gelden.
 	if !s.authorizeVersionFor(w, r, subject, versionID) {
-		return nil, id.Nil, id.Nil, false
+		return nil, id.Nil, id.Nil, id.Nil, false
 	}
+
+	// Pas nu, na de volledige controle, telt deze aanvraag als gebruik. Het
+	// begin van een aanvraag houdt het toestel in gebruik voor de telling.
+	use := s.opts.Auth.StreamUse()
+	use.Mark(sessionID, now)
 
 	// Verlengen raakt uitsluitend deze sessie. Dat is de reden dat het model
 	// werkt: twee gelijktijdige streams roteren onafhankelijk.
-	if _, err := s.opts.Auth.TouchStreamSession(r.Context(), sessionID, s.settings().StreamSessionTTL(), now); err != nil {
+	//
+	// De verlenging beslist ook. Raakt ze geen rij, dan is de sessie tussen de
+	// controle en nu beëindigd, en dan opent hij niets meer. Een databasefout
+	// is iets anders: die wordt gelogd en de aanvraag gaat door, anders zou een
+	// korte storing elke lopende film bij een zoekactie afbreken.
+	_, touched, err := s.opts.Auth.TouchStreamSession(r.Context(), sessionID, s.settings().StreamSessionTTL(), now)
+	switch {
+	case err != nil:
 		s.log.Warn("streamsessie verlengen mislukt", "error", err.Error())
+	case !touched:
+		use.Forget(sessionID)
+		writeError(w, s.log, CodeTokenInvalid, "stream session is invalid", nil)
+		return nil, id.Nil, id.Nil, id.Nil, false
 	}
-	return &versionID, authSid, subject, true
+	return &versionID, authSid, subject, sessionID, true
 }
 
 func (s *Server) writeTokenError(w http.ResponseWriter, err error) {

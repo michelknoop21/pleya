@@ -7,6 +7,7 @@ import '../exceptions/media_server_exceptions.dart';
 import '../i18n/strings.g.dart';
 import '../main.dart' show rootNavigatorKey;
 import '../screens/settings/logs_screen.dart';
+import '../services/playback_initialization_types.dart';
 import '../widgets/notice/notice.dart';
 import 'app_logger.dart';
 import 'playback_failure_classifier.dart';
@@ -73,12 +74,18 @@ String friendlyError(Object error, {String? context}) {
   if (error is SocketException || error is HandshakeException || error is HttpException) {
     return t.errors.connectionFailed;
   }
+  if (error is PlaybackDeviceLimitException) return deviceLimitMessage(error.limit);
   if (error is TimeoutException) {
     return context != null ? t.errors.connectionTimeout(context: context) : t.errors.connectionFailed;
   }
   appLogger.e('Unexpected error${context != null ? ' in $context' : ''}', error: error);
   return context != null ? t.errors.couldNotLoad(context: context) : t.errors.somethingWentWrongTryAgain;
 }
+
+/// How many devices may watch at a time with this account, as the server said
+/// it. No waiting time: a device that keeps watching keeps its place.
+String deviceLimitMessage(int? limit) =>
+    limit == null ? t.messages.deviceLimitBodyUnknown : t.messages.deviceLimitBody(n: limit);
 
 /// Builds a [Notice] for [error], logging it with a [noticeCode] first so
 /// the notice's "Details" action can jump straight to the matching log line.

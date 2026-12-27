@@ -751,6 +751,12 @@ class _TranslationsMessagesJa extends TranslationsMessagesEn {
 	@override String get switchingToCompatiblePlayer => '互換プレーヤーに切替中...';
 	@override String get serverLimitTitle => '再生に失敗しました';
 	@override String get serverLimitBody => 'サーバーエラー（HTTP 500）。帯域幅/トランスコード制限により拒否された可能性があります。所有者に調整を依頼してください。';
+	@override String deviceLimitBody({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ja'))(n,
+		one: 'このサーバーでは、このアカウントで同時に視聴できるデバイスは${n}台で、その数に達しています。別のデバイスでプレーヤーを停止するか閉じてから、もう一度お試しください。',
+		other: 'このサーバーでは、このアカウントで同時に視聴できるデバイスは${n}台で、その数に達しています。別のデバイスでプレーヤーを停止するか閉じてから、もう一度お試しください。',
+	);
+	@override String get deviceLimitBodyUnknown => 'このサーバーでは、このアカウントで同時に視聴できるデバイスをこれ以上増やせません。別のデバイスでプレーヤーを停止するか閉じてから、もう一度お試しください。';
+	@override String get streamLostBody => 'サーバーはこのデバイスへのこの動画の配信を終了しました。続きから見るには、もう一度お試しください。';
 	@override String get logsUploaded => 'ログをアップロードしました';
 	@override String get logsUploadFailed => 'ログのアップロードに失敗しました';
 	@override String get logId => 'ログID';
@@ -2976,6 +2982,9 @@ extension on TranslationsJa {
 			'messages.switchingToCompatiblePlayer' => '互換プレーヤーに切替中...',
 			'messages.serverLimitTitle' => '再生に失敗しました',
 			'messages.serverLimitBody' => 'サーバーエラー（HTTP 500）。帯域幅/トランスコード制限により拒否された可能性があります。所有者に調整を依頼してください。',
+			'messages.deviceLimitBody' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ja'))(n, one: 'このサーバーでは、このアカウントで同時に視聴できるデバイスは${n}台で、その数に達しています。別のデバイスでプレーヤーを停止するか閉じてから、もう一度お試しください。', other: 'このサーバーでは、このアカウントで同時に視聴できるデバイスは${n}台で、その数に達しています。別のデバイスでプレーヤーを停止するか閉じてから、もう一度お試しください。', ), 
+			'messages.deviceLimitBodyUnknown' => 'このサーバーでは、このアカウントで同時に視聴できるデバイスをこれ以上増やせません。別のデバイスでプレーヤーを停止するか閉じてから、もう一度お試しください。',
+			'messages.streamLostBody' => 'サーバーはこのデバイスへのこの動画の配信を終了しました。続きから見るには、もう一度お試しください。',
 			'messages.logsUploaded' => 'ログをアップロードしました',
 			'messages.logsUploadFailed' => 'ログのアップロードに失敗しました',
 			'messages.logId' => 'ログID',
@@ -3453,11 +3462,11 @@ extension on TranslationsJa {
 			'downloads.editSyncFilter' => '同期フィルター',
 			'downloads.syncAllItems' => 'すべてのアイテムを同期中',
 			'downloads.syncUnwatchedItems' => '未視聴のアイテムを同期中',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => 'サーバー: ${server} • ${status}',
 			'downloads.syncRuleAvailable' => '利用可能',
 			'downloads.syncRuleOffline' => 'オフライン',
-			_ => null,
-		} ?? switch (path) {
 			'downloads.syncRuleSignInRequired' => 'サインインが必要',
 			'downloads.syncRuleNotAvailableForProfile' => '現在のプロフィールでは利用できません',
 			'downloads.syncRuleUnknownServer' => '不明なサーバー',
@@ -3967,11 +3976,11 @@ extension on TranslationsJa {
 			'settingsStudio.linkPlex' => 'Plex アカウントをリンク',
 			'settingsStudio.addJellyfin' => 'Jellyfin を追加',
 			'settingsStudio.addEmby' => 'Emby を追加',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.addPleyaServer' => 'Pleya Server を追加',
 			'settingsStudio.tvFooterHint' => 'メニュー: 戻る · 選択: 開く・切り替え',
 			'settingsStudio.video' => 'ビデオ',
-			_ => null,
-		} ?? switch (path) {
 			'settingsStudio.controls' => '操作',
 			'settingsStudio.diagnostics' => '診断',
 			'settingsStudio.activeProfile' => '使用中のプロフィール',

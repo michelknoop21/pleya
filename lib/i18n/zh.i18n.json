@@ -584,6 +584,12 @@
     "switchingToCompatiblePlayer": "正在切换到兼容的播放器...",
     "serverLimitTitle": "播放失败",
     "serverLimitBody": "服务器错误 (HTTP 500)。带宽/转码限制可能拒绝了此会话。请让所有者调整。",
+    "deviceLimitBody": {
+      "one": "在此服务器上，使用此账号可同时观看的设备数为 ${n} 台，现已达到该数量。请在另一台设备上停止或关闭播放器，然后重试。",
+      "other": "在此服务器上，使用此账号可同时观看的设备数为 ${n} 台，现已达到该数量。请在另一台设备上停止或关闭播放器，然后重试。"
+    },
+    "deviceLimitBodyUnknown": "在此服务器上，无法使用此账号在更多设备上同时观看。请在另一台设备上停止或关闭播放器，然后重试。",
+    "streamLostBody": "服务器不再向此设备提供该视频。请重试，以从刚才的位置继续观看。",
     "logsUploaded": "日志已上传",
     "logsUploadFailed": "上传日志失败",
     "logId": "日志 ID"

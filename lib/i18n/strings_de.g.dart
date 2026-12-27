@@ -751,6 +751,12 @@ class _TranslationsMessagesDe extends TranslationsMessagesEn {
 	@override String get switchingToCompatiblePlayer => 'Wechsle zu kompatiblem Player...';
 	@override String get serverLimitTitle => 'Wiedergabe fehlgeschlagen';
 	@override String get serverLimitBody => 'Serverfehler (HTTP 500). Ein Bandbreiten-/Transcoding-Limit lehnte diese Sitzung wohl ab. Bitte den Besitzer um Anpassung.';
+	@override String deviceLimitBody({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('de'))(n,
+		one: 'Auf diesem Server kann mit diesem Konto ${n} Gerät gleichzeitig wiedergeben, und diese Zahl ist erreicht. Stoppe oder schließe den Player auf einem anderen Gerät und versuche es erneut.',
+		other: 'Auf diesem Server können mit diesem Konto ${n} Geräte gleichzeitig wiedergeben, und diese Zahl ist erreicht. Stoppe oder schließe den Player auf einem anderen Gerät und versuche es erneut.',
+	);
+	@override String get deviceLimitBodyUnknown => 'Auf diesem Server können mit diesem Konto nicht mehr Geräte gleichzeitig wiedergeben. Stoppe oder schließe den Player auf einem anderen Gerät und versuche es erneut.';
+	@override String get streamLostBody => 'Der Server gibt dieses Video nicht mehr an dieses Gerät. Versuche es erneut, um an derselben Stelle weiterzusehen.';
 	@override String get logsUploaded => 'Protokolle hochgeladen';
 	@override String get logsUploadFailed => 'Protokolle konnten nicht hochgeladen werden';
 	@override String get logId => 'Protokoll-ID';
@@ -2976,6 +2982,9 @@ extension on TranslationsDe {
 			'messages.switchingToCompatiblePlayer' => 'Wechsle zu kompatiblem Player...',
 			'messages.serverLimitTitle' => 'Wiedergabe fehlgeschlagen',
 			'messages.serverLimitBody' => 'Serverfehler (HTTP 500). Ein Bandbreiten-/Transcoding-Limit lehnte diese Sitzung wohl ab. Bitte den Besitzer um Anpassung.',
+			'messages.deviceLimitBody' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('de'))(n, one: 'Auf diesem Server kann mit diesem Konto ${n} Gerät gleichzeitig wiedergeben, und diese Zahl ist erreicht. Stoppe oder schließe den Player auf einem anderen Gerät und versuche es erneut.', other: 'Auf diesem Server können mit diesem Konto ${n} Geräte gleichzeitig wiedergeben, und diese Zahl ist erreicht. Stoppe oder schließe den Player auf einem anderen Gerät und versuche es erneut.', ), 
+			'messages.deviceLimitBodyUnknown' => 'Auf diesem Server können mit diesem Konto nicht mehr Geräte gleichzeitig wiedergeben. Stoppe oder schließe den Player auf einem anderen Gerät und versuche es erneut.',
+			'messages.streamLostBody' => 'Der Server gibt dieses Video nicht mehr an dieses Gerät. Versuche es erneut, um an derselben Stelle weiterzusehen.',
 			'messages.logsUploaded' => 'Protokolle hochgeladen',
 			'messages.logsUploadFailed' => 'Protokolle konnten nicht hochgeladen werden',
 			'messages.logId' => 'Protokoll-ID',
@@ -3453,11 +3462,11 @@ extension on TranslationsDe {
 			'downloads.editSyncFilter' => 'Synchronisierungsfilter',
 			'downloads.syncAllItems' => 'Alle Einträge synchronisieren',
 			'downloads.syncUnwatchedItems' => 'Ungesehene Einträge synchronisieren',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => 'Server: ${server} • ${status}',
 			'downloads.syncRuleAvailable' => 'Verfügbar',
 			'downloads.syncRuleOffline' => 'Offline',
-			_ => null,
-		} ?? switch (path) {
 			'downloads.syncRuleSignInRequired' => 'Anmeldung erforderlich',
 			'downloads.syncRuleNotAvailableForProfile' => 'Für aktuelles Profil nicht verfügbar',
 			'downloads.syncRuleUnknownServer' => 'Unbekannter Server',
@@ -3967,11 +3976,11 @@ extension on TranslationsDe {
 			'settingsStudio.linkPlex' => 'Plex-Konto verknüpfen',
 			'settingsStudio.addJellyfin' => 'Jellyfin hinzufügen',
 			'settingsStudio.addEmby' => 'Emby hinzufügen',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.addPleyaServer' => 'Pleya Server hinzufügen',
 			'settingsStudio.tvFooterHint' => 'Menü: zurück · Auswählen: öffnen oder umschalten',
 			'settingsStudio.video' => 'Video',
-			_ => null,
-		} ?? switch (path) {
 			'settingsStudio.controls' => 'Steuerung',
 			'settingsStudio.diagnostics' => 'Diagnose',
 			'settingsStudio.activeProfile' => 'Aktives Profil',

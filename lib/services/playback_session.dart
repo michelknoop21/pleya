@@ -4,6 +4,7 @@ import '../media/media_server_client.dart';
 import '../media/media_source_info.dart';
 import '../media/media_version.dart';
 import '../models/transcode_quality_preset.dart';
+import 'lost_stream_recovery.dart';
 import 'playback_context.dart';
 import 'playback_initialization_types.dart';
 
@@ -56,9 +57,17 @@ class PlaybackSession {
   /// The player takes [next] over from [previous]: [next] starts what the
   /// backend keeps alive for it, unless the player is already gone (an open
   /// that was in flight during dispose), and [previous] ends its own.
-  static void handOver({PlaybackSession? previous, required PlaybackSession next, required bool playerAlive}) {
+  /// [lostStream] watches over the stream of [next] from here on.
+  static void handOver({
+    PlaybackSession? previous,
+    required PlaybackSession next,
+    required bool playerAlive,
+    required LostStreamRecovery lostStream,
+    required bool playing,
+  }) {
     if (playerAlive) next.result.hold?.call();
     if (previous != null && !identical(previous.result, next.result)) previous.result.release?.call();
+    if (playerAlive) lostStream.attach(next.result.streamLease, playing: playing);
   }
 
   MediaItem get metadata => context.metadata;

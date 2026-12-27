@@ -1,11 +1,11 @@
 {
   "error": {
     "code": "session.stream_session_limit",
-    "message": "Eight active stream sessions already open for this subject",
+    "message": "The stream limit for this account is reached",
     "retryable": false,
     "details": {
-      "active": 8,
-      "limit": 8
+      "active": 1,
+      "limit": 1
     }
   }
 }

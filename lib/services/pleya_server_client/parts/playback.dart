@@ -183,7 +183,13 @@ mixin _PleyaServerPlaybackMethods on _PleyaServerRequests, _PleyaServerStreamSes
       rethrow;
     }
 
-    final credential = await _playerStreamCredential(version.id, subtitles: sidecars.isNotEmpty);
+    final _PleyaPlayerCredential? credential;
+    try {
+      credential = await _playerStreamCredential(version.id, subtitles: sidecars.isNotEmpty);
+    } catch (_) {
+      await _stopPlanSession(plan?.sessionId);
+      rethrow;
+    }
     String authorize(String url, String name, String? value) {
       if (value == null) return url;
       final uri = Uri.parse(url);
@@ -214,6 +220,7 @@ mixin _PleyaServerPlaybackMethods on _PleyaServerRequests, _PleyaServerStreamSes
         streamHeaders: credential?.headers,
         hold: credential?.hold,
         release: credential?.release,
+        streamLease: credential?.lease,
         selectedMediaIndex: index,
         isTranscoding: plan.deliveryMode == PleyaDeliveryMode.transcode,
         activeAudioStreamId: plan.selectedAudioStreamId == null ? null : effectiveOptions.selectedAudioStreamId,
@@ -238,6 +245,7 @@ mixin _PleyaServerPlaybackMethods on _PleyaServerRequests, _PleyaServerStreamSes
       streamHeaders: credential?.headers,
       hold: credential?.hold,
       release: credential?.release,
+      streamLease: credential?.lease,
       selectedMediaIndex: index,
       playMethod: 'DirectPlay',
       playSessionId: _watchLedger.sessionFor(options.metadata.id, _mintSessionId),

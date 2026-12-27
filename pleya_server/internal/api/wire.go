@@ -166,6 +166,11 @@ type Capabilities struct {
 	WatchStateOwnership bool `json:"watch_state_ownership"`
 	StreamSessions      bool `json:"stream_sessions"`
 
+	// StreamSessionEnd (S14.8): DELETE /auth/stream-session/{id} bestaat en de
+	// grens telt toestellen die kijken. Eén vlag voor beide, want een client
+	// heeft ze samen nodig om te weten wat een 429 betekent.
+	StreamSessionEnd bool `json:"stream_session_end"`
+
 	// WatchStateCopy (voorstel DEC-206, kopie zonder kijkactie): de server kent `copy` op
 	// WatchStateEvent. Hetzelfde gesloten schema, dus dezelfde onderhandeling.
 	WatchStateCopy bool `json:"watch_state_copy"`

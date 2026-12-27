@@ -245,6 +245,9 @@ func (s *Server) copyRange(w http.ResponseWriter, r *http.Request, f *os.File, s
 
 	sessionID := sessionIDFromContext(r.Context())
 	ctx := r.Context()
+	// Loopt deze aanvraag op een browser-streamsessie, dan is elk verstuurd
+	// blok gebruik van die sessie: het toestel kijkt zolang er bytes gaan.
+	streamSessionID, onStreamSession := streamSessionIDFromContext(ctx)
 
 	for remaining := length; remaining > 0; {
 		// Vóór elk blok, niet erna: anders gaat er na de intrekking altijd nog
@@ -271,6 +274,9 @@ func (s *Server) copyRange(w http.ResponseWriter, r *http.Request, f *os.File, s
 			return
 		}
 		remaining -= block
+		if onStreamSession {
+			s.opts.Auth.StreamUse().Bump(streamSessionID, s.now().UTC())
+		}
 
 		// Doorspoelen per blok, anders zit een blok in de bufferende
 		// ResponseWriter te wachten terwijl de lus denkt dat hij weg is, en dan

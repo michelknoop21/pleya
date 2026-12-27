@@ -333,6 +333,16 @@ class PleyaFakeServer {
   /// expired session. A non-null [streamSessionFailureStatus] refuses a new one.
   final Map<String, ({String versionId, String secret})> streamSessions = {};
   int? streamSessionFailureStatus;
+
+  /// `capabilities.stream_session_end`: a session can be given back, and a
+  /// device that may not watch hears [streamSessionDeviceLimit].
+  bool streamSessionEndCapability = false;
+
+  /// Refuses every new session as a server does whose limit is reached.
+  int? streamSessionDeviceLimit;
+
+  /// Every session given back: its id and the bearer that asked for it.
+  final List<({String id, String? bearer})> endedStreamSessions = [];
   int _streamSessionCount = 0;
 
   /// Every request a stream session authorised, as method and path.
@@ -455,6 +465,9 @@ class PleyaFakeServer {
     planIgnoresStartPosition = false;
     embeddedSubtitlesCapability = false;
     playbackSubtitlesCapability = false;
+    streamSessionEndCapability = false;
+    streamSessionDeviceLimit = null;
+    endedStreamSessions.clear();
     personalCapability = false;
     listsCapability = false;
     lists.clear();
@@ -804,12 +817,12 @@ class PleyaFakeServer {
     if (path == '/auth/setup') {
       if (!setupRequired) {
         return _json(const {
-          'error': {'code': 'auth.setup_already_done', 'message': 'owner exists', 'retryable': false},
+          'error': {'code': 'auth.setup_already_completed', 'message': 'owner exists', 'retryable': false},
         }, status: 409);
       }
       final body = jsonDecode(request.body) as Map<String, dynamic>;
       if (body['setup_code'] != setupCode) {
-        return _json(_error('auth.invalid_setup_code'), status: 401);
+        return _json(_error('auth.setup_code_invalid'), status: 401);
       }
       final username = body['username'] as String;
       final password = body['password'] as String;
@@ -845,7 +858,7 @@ class PleyaFakeServer {
           return http.Response('<html>401</html>', 401);
         case PleyaFakeRefreshOutcome.rejected:
           return _json(const {
-            'error': {'code': 'auth.invalid_token', 'message': 'no', 'retryable': false},
+            'error': {'code': 'auth.token_invalid', 'message': 'no', 'retryable': false},
           }, status: 401);
         case PleyaFakeRefreshOutcome.reused:
           return _json(const {
@@ -855,7 +868,7 @@ class PleyaFakeServer {
       if (assistantMemoryCapability) {
         final body = jsonDecode(request.body) as Map<String, dynamic>;
         final username = _memoryRefreshUsers.remove(body['refresh_token']);
-        if (username == null) return _json(_error('auth.invalid_token'), status: 401);
+        if (username == null) return _json(_error('auth.token_invalid'), status: 401);
         return _json(_mintTokenPair(username: username));
       }
       return _json(_mintTokenPair());
@@ -863,7 +876,7 @@ class PleyaFakeServer {
     // Trakt is read with an app key and no account, so these answer without a
     // token: a client that sends one is the bug the scenario would miss.
     if (path.startsWith('/verify/trakt/')) {
-      if (request.headers.containsKey('Authorization')) return _json(_error('auth.invalid_token'), status: 401);
+      if (request.headers.containsKey('Authorization')) return _json(_error('auth.token_invalid'), status: 401);
       final body = verifyTrakt[path.substring('/verify/trakt/'.length)];
       return body == null ? _json(_error('library.not_found'), status: 404) : _json(body);
     }
@@ -877,7 +890,7 @@ class PleyaFakeServer {
     final authorized =
         !rejectCurrentAccessTokens && (assistantMemoryCapability ? memoryUsername != null : bearer == expected);
     if (!authorized && !streamAuthorized) {
-      return _json(_error('auth.invalid_token'), status: 401);
+      return _json(_error('auth.token_invalid'), status: 401);
     }
     if (path == '/server') {
       return _json(const {'id': 'srv-1', 'name': 'Zolder', 'version': '0.2.0', 'started_at': '2026-08-18T19:25:33Z'});
@@ -913,9 +926,26 @@ class PleyaFakeServer {
       return _json({'stream_token': 'st-for-${body['version_id']}', 'expires_at': '2026-08-21T21:09:11Z'});
     }
 
+    if (path.startsWith('/auth/stream-session/') && request.method == 'DELETE' && streamSessionEndCapability) {
+      final id = path.split('/').last;
+      endedStreamSessions.add((id: id, bearer: bearer));
+      streamSessions.remove(id);
+      return http.Response('', 204);
+    }
+
     if (path == '/auth/stream-session' && request.method == 'POST' && watchState) {
       if (streamSessionFailureStatus case final status?) {
         return _json(_error('session.stream_session_limit'), status: status);
+      }
+      if (streamSessionDeviceLimit case final limit?) {
+        return _json({
+          'error': {
+            'code': 'session.stream_session_limit',
+            'message': 'the limit is reached',
+            'retryable': false,
+            'details': {'limit': limit, 'active': limit},
+          },
+        }, status: 429);
       }
       final versionId = (jsonDecode(request.body) as Map<String, dynamic>)['version_id'] as String;
       final id = 'ss-${++_streamSessionCount}';
@@ -1378,6 +1408,7 @@ class PleyaFakeServer {
       if (watchStateTreeCapability) 'watch_state_tree': true,
       if (scanScheduleCapability) 'scan_schedule': true,
       'stream_sessions': watchState,
+      if (streamSessionEndCapability) 'stream_session_end': true,
       if (filtersCapability) 'filters': true,
       if (relatedItemsCapability) 'related_items': true,
       if (personItemsCapability) 'person_items': true,
@@ -1618,7 +1649,7 @@ enum PleyaFakeRefreshOutcome {
   /// 401 without a protocol envelope, so not Pleya speaking.
   bareUnauthorized,
 
-  /// 401 with `auth.invalid_token`: Pleya's own verdict.
+  /// 401 with `auth.token_invalid`: Pleya's own verdict.
   rejected,
 
   /// 401 with `auth.refresh_token_reused`.

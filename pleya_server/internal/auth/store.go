@@ -20,10 +20,18 @@ import (
 // schijf en komt hier niet langs.
 type Store struct {
 	pool *pgxpool.Pool
+
+	// streamUse is het laatste gebruik per streamsessie, in het geheugen.
+	streamUse *StreamUse
+
+	// beforeStreamMakeRoom loopt, als hij gezet is, tussen de telling en het
+	// beëindigen van rustende toestellen. Alleen tests zetten hem, om te laten
+	// zien dat de rust op het moment van schrijven opnieuw getoetst wordt.
+	beforeStreamMakeRoom func()
 }
 
 // NewStore bouwt de opslag rond de pool.
-func NewStore(pool *pgxpool.Pool) *Store { return &Store{pool: pool} }
+func NewStore(pool *pgxpool.Pool) *Store { return &Store{pool: pool, streamUse: newStreamUse()} }
 
 // Owner is de enige identiteit die vóór PS-9 bestaat.
 type Owner struct {

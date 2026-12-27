@@ -5,6 +5,21 @@ import 'package:pleya/services/data_aggregation_service.dart';
 import 'package:pleya/services/multi_server_manager.dart';
 
 void main() {
+  test('a server is only unavailable to a profile once its servers are known', () {
+    final manager = MultiServerManager();
+    final provider = MultiServerProvider(manager, DataAggregationService(manager));
+    addTearDown(provider.dispose);
+    bool unavailable() => provider.isServerUnavailableToProfile(ServerId('home'));
+
+    expect(unavailable(), isFalse, reason: 'no profile bound yet');
+    provider
+      ..setExpectedVisibleServerIds({'home'})
+      ..setVisibleServerIds({});
+    expect(unavailable(), isFalse, reason: 'it does not answer');
+    provider.setExpectedVisibleServerIds({'other'});
+    expect(unavailable(), isTrue);
+  });
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late MultiServerManager manager;

@@ -751,6 +751,12 @@ class _TranslationsMessagesZh extends TranslationsMessagesEn {
 	@override String get switchingToCompatiblePlayer => '正在切换到兼容的播放器...';
 	@override String get serverLimitTitle => '播放失败';
 	@override String get serverLimitBody => '服务器错误 (HTTP 500)。带宽/转码限制可能拒绝了此会话。请让所有者调整。';
+	@override String deviceLimitBody({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(n,
+		one: '在此服务器上，使用此账号可同时观看的设备数为 ${n} 台，现已达到该数量。请在另一台设备上停止或关闭播放器，然后重试。',
+		other: '在此服务器上，使用此账号可同时观看的设备数为 ${n} 台，现已达到该数量。请在另一台设备上停止或关闭播放器，然后重试。',
+	);
+	@override String get deviceLimitBodyUnknown => '在此服务器上，无法使用此账号在更多设备上同时观看。请在另一台设备上停止或关闭播放器，然后重试。';
+	@override String get streamLostBody => '服务器不再向此设备提供该视频。请重试，以从刚才的位置继续观看。';
 	@override String get logsUploaded => '日志已上传';
 	@override String get logsUploadFailed => '上传日志失败';
 	@override String get logId => '日志 ID';
@@ -2976,6 +2982,9 @@ extension on TranslationsZh {
 			'messages.switchingToCompatiblePlayer' => '正在切换到兼容的播放器...',
 			'messages.serverLimitTitle' => '播放失败',
 			'messages.serverLimitBody' => '服务器错误 (HTTP 500)。带宽/转码限制可能拒绝了此会话。请让所有者调整。',
+			'messages.deviceLimitBody' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('zh'))(n, one: '在此服务器上，使用此账号可同时观看的设备数为 ${n} 台，现已达到该数量。请在另一台设备上停止或关闭播放器，然后重试。', other: '在此服务器上，使用此账号可同时观看的设备数为 ${n} 台，现已达到该数量。请在另一台设备上停止或关闭播放器，然后重试。', ), 
+			'messages.deviceLimitBodyUnknown' => '在此服务器上，无法使用此账号在更多设备上同时观看。请在另一台设备上停止或关闭播放器，然后重试。',
+			'messages.streamLostBody' => '服务器不再向此设备提供该视频。请重试，以从刚才的位置继续观看。',
 			'messages.logsUploaded' => '日志已上传',
 			'messages.logsUploadFailed' => '上传日志失败',
 			'messages.logId' => '日志 ID',
@@ -3453,11 +3462,11 @@ extension on TranslationsZh {
 			'downloads.editSyncFilter' => '同步筛选',
 			'downloads.syncAllItems' => '同步所有项目',
 			'downloads.syncUnwatchedItems' => '同步未观看项目',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => '服务器: ${server} • ${status}',
 			'downloads.syncRuleAvailable' => '可用',
 			'downloads.syncRuleOffline' => '离线',
-			_ => null,
-		} ?? switch (path) {
 			'downloads.syncRuleSignInRequired' => '需要登录',
 			'downloads.syncRuleNotAvailableForProfile' => '当前个人资料不可用',
 			'downloads.syncRuleUnknownServer' => '未知服务器',
@@ -3967,11 +3976,11 @@ extension on TranslationsZh {
 			'settingsStudio.linkPlex' => '关联 Plex 账户',
 			'settingsStudio.addJellyfin' => '添加 Jellyfin',
 			'settingsStudio.addEmby' => '添加 Emby',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.addPleyaServer' => '添加 Pleya Server',
 			'settingsStudio.tvFooterHint' => '菜单：返回 · 选择：打开或切换',
 			'settingsStudio.video' => '视频',
-			_ => null,
-		} ?? switch (path) {
 			'settingsStudio.controls' => '控制',
 			'settingsStudio.diagnostics' => '诊断',
 			'settingsStudio.activeProfile' => '当前资料',
