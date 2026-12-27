@@ -1698,6 +1698,11 @@ class PlexClient
     int mediaIndex = 0,
     bool cacheOnServerError = false,
   }) async {
+    // The server says no to this item, whatever the body looks like: a page
+    // would fail to parse and be taken for no answer.
+    const refusals = {401, 403, 404};
+    MediaServerResponse noItem(int status) => MediaServerResponse(statusCode: status, headers: const {});
+
     MediaServerHttpException? unanswered;
     Map<String, dynamic>? data;
     try {
@@ -1718,8 +1723,9 @@ class PlexClient
               );
               if (cacheOnServerError) throw unanswered!;
             }
-            return response;
+            return refusals.contains(response.statusCode) ? noItem(response.statusCode) : response;
           } on MediaServerHttpException catch (e) {
+            if (refusals.contains(e.statusCode)) return noItem(e.statusCode!);
             if (e.isTransient) unanswered = e;
             rethrow;
           }
