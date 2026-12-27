@@ -1,18 +1,19 @@
 # STATUS · Pleya
 
-## Stand 26 december 2026
+## Stand 27 december 2026
 
 Bijgewerkte uitgangsstand voor het [plan Pleya afmaken](docs/plans/2026-12-21-pleya-afmaken/PLAN.md);
 de volgorde staat in `docs/ROADMAP.md`, de detailstatus in de registers. Deze stand is opgemaakt
-tegen `origin/main` `566fc960c` (merge van #878) en vervangt die van eerder die dag.
+tegen `origin/main` `64e9f0a4e` (merge van #889; de controles op die commit zijn groen) en vervangt die van 26 december.
 
 - **Builds.** Laatste build: 2.8.1 (473) van 24 december voor iOS, tvOS en Mac, broncommit `45867a77a`.
   Van alles wat na die commit is gemerged, is nog geen build vastgelegd. De Mac-ronde voor een nieuwe build
   stopte op 26 december op de eerste van drie proeven op een nagebootste Apple TV (`tvos.profile.manage-gate`).
   De fout zat in de meting, niet in de app, en is hersteld (#882); het verslag staat in #883, nog open. Er is
-  geen build gemaakt. Bij een proef op GitHub op 26 december (klaar om 20:18 UTC) slaagden daarna de eerste en
-  de derde; de tweede (`tvos.playback.silent-server`) faalde daar, en de oorzaak wordt uitgezocht. Een nieuwe
-  poging kan pas als alle drie groen zijn. Geen publieke
+  geen build gemaakt. Daarna faalde de tweede proef (`tvos.playback.silent-server`); ook dat lag aan de meting
+  en is hersteld (#885, #886, #887). Op een nagebootste Apple TV bij GitHub zijn alle drie de proefscenario's daarna
+  geslaagd (runs 52013800600 en 52019222551, 26 december). Een nieuwe ronde op de Mac kan dus; die draait de
+  proeven zelf opnieuw. Geen publieke
   release. `docs/RELEASES.md` heeft nog geen record voor 469 en 470 (REG-03).
 - **Gemerged sinds 21 december.** App: van A-02 stap 0, 1, 2, 3 en 5 (#760, #835, #762; #829, #838, #844 en #855; #851) en delen van
   stap 4 en 6 (#839, #851), het scherm Pleya Server toevoegen (#847, #852), de rij Recent toegevoegde series op
@@ -29,6 +30,8 @@ tegen `origin/main` `566fc960c` (merge van #878) en vervangt die van eerder die 
   kijklijst telt een server die erbij komt, wegvalt of terugkomt meteen mee (#877), een serie met een nieuwe
   aflevering staat vooraan in Recent toegevoegde series en Alle series heeft de sortering Nieuwste aflevering
   (#715), de Windows-app bouwt weer (#879) en Pleya Verify kiest bij een dubbele naam de pagina in beeld (#882).
+  Op 26 en 27 december alleen testgereedschap voor de proef `tvos.playback.silent-server` (#885, #886, #887) en
+  een opvolging van Pleya Web als app (#889).
   Niets daarvan is op een toestel geaccepteerd.
 - **Pleya Server.** Migraties op main tot en met `0042`. De testserver en de echte server draaien sinds
   26 december bundel 2 en 3 (schema 42; verslagen in #798 en #871, beide gemerged). Bundel 3 ging naar de
@@ -50,9 +53,11 @@ tegen `origin/main` `566fc960c` (merge van #878) en vervangt die van eerder die 
   (`/pleya/v1/*` mag niet achter een poort). De besluiten van 21 december staan in
   [`BESLUITEN.md`](docs/plans/2026-12-21-pleya-afmaken/BESLUITEN.md).
 - **Open PR's.** Het aantal staat op GitHub en niet hier. Zeven zijn voor pakketten.
-  #833 (server) wacht op de proef op de testserver en op Michels ja op V10. #878 (Pleya Web als app) is
-  gemerged en nog niet uitgerold. #881 (downloads) is in review. #883 is het verslag van de gestopte
-  Mac-ronde. #715 is gemerged; een echte Plex en een toestel staan nog open. #802 is ingehaald door #798 en #871; sluiten is aan Michel. De indeling van de
+  #833 (server) wacht op de proef op de testserver en op Michels ja op V10. #878 (Pleya Web als app) en de
+  opvolging #889 zijn gemerged en nog niet uitgerold. Nog niet gemerged, en dus niet in de komende build: #888
+  (downloads bij een trage server; bevat #881; volgens de PR-tekst nagekeken en akkoord op een eerdere stand),
+  #890 (het filter Beschikbaar in de kijklijst) en #891 (Plex, vervolg op #888, nog in review). #883 is het
+  verslag van de gestopte Mac-ronde. #715 is gemerged; een echte Plex en een toestel staan nog open. #802 is ingehaald door #798 en #871; sluiten is aan Michel. De indeling van de
   oudere is werk voor REG-02.
 
 Niet opnieuw nagelopen in deze stand: de blockers uit de secties van augustus en september

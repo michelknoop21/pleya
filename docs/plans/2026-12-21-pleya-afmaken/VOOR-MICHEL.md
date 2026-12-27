@@ -5,19 +5,19 @@ Bij het [plan Pleya afmaken](PLAN.md) en het
 Michel wacht. Al het andere loopt door zonder hem. De lijst wordt per bundel bijgewerkt; status van
 werk staat in de registers, niet hier.
 
-Stand: 26 december 2026.
+Stand: 27 december 2026.
 
 <a id="nu"></a>
 
 Vier delen, in de volgorde waarin je ze het handigst afhandelt:
 
-1. [Plakken op de Mac](#1-plakken-op-de-mac): nu P2. P6 opnieuw zodra een sessie zegt dat het kan. Verder één kleine (P4).
+1. [Plakken op de Mac](#1-plakken-op-de-mac): nu P2 en P6 (opnieuw). Verder één kleine (P4).
 2. [Vragen](#2-vragen): antwoorden kan met alleen het nummer, bijvoorbeeld "V4 ja, V5 nee".
    "Alles volgens advies, behalve ..." is ook goed.
 3. [Toestelronde](#3-toestelronde): kijken en proberen op je toestellen.
 4. [Buiten de code](#4-buiten-de-code): wat alleen jij kunt regelen.
 
-Heb je weinig tijd? Plak P2 en beantwoord V36, V20 en V2. Daar wacht het meeste op.
+Heb je weinig tijd? Plak P2 en P6 en beantwoord V36, V20 en V2. Daar wacht het meeste op.
 
 ## 1. Plakken op de Mac
 
@@ -28,7 +28,7 @@ Je start een sessie op je Mac, plakt de prompt en hoeft er niet bij te blijven.
 | P2 | Nu, in een eigen sessie | [Android, fase 4](prompts/android-fase-4-zonder-michel.md) | De sessie bouwt de Android-app, proeft hem op een nagebootste telefoon en tv en zet hem klaar naast de versie die er nu staat. Niemand krijgt een melding en de downloadknop verandert niet |
 | P4 | Wanneer het uitkomt | De controleprompt uit PR #721 | Rapport over de instellingen voor agents op je Mac; stuur dat terug |
 | P5 | Later, je krijgt de prompt | Metingen op de NAS voor thuis rechtstreeks kijken (C-07, fase 0) | Daarna kun je V21 beantwoorden |
-| P6 | Opnieuw, zodra een sessie zegt dat de drie proeven groen zijn. In een eigen sessie | [Volgende TestFlight-build](prompts/volgende-build-testflight.md) | De sessie draait eerst drie proeven op een nagebootste Apple TV. Gaan die goed, dan maakt ze één build voor iPhone, iPad, Apple TV en Mac met alles van na build 473, zet hem met testtips in TestFlight en noemt je het buildnummer. Faalt de app in een proef, dan komt er geen build en krijg je een verslag. Hierop wachten de toestelronde, de site en het openzetten van de nieuwe Android-versie |
+| P6 | Nu, opnieuw. In een eigen sessie | [Volgende TestFlight-build](prompts/volgende-build-testflight.md) | De sessie draait eerst drie proeven op een nagebootste Apple TV. Gaan die goed, dan maakt ze één build voor iPhone, iPad, Apple TV en Mac met alles van na build 473, zet hem met testtips in TestFlight en noemt je het buildnummer. Faalt de app in een proef, dan komt er geen build en krijg je een verslag. Hierop wachten de toestelronde, de site en het openzetten van de nieuwe Android-versie |
 
 P1 en P3 zijn klaar: bundel 2 en 3 staan sinds 26 december op je echte server
 ([verslag bundel 2](../../qa/2026-12-24-bundel-2.md), [verslag bundel 3](../../qa/2026-12-26-bundel-3.md)).
@@ -48,10 +48,13 @@ dat na op de vaste plek in de projectmap en stopt als hij er niet is of niet pas
 
 **Goed om te weten bij P6.** Je plakte P6 op 26 december. De sessie stopte bij de eerste van de drie proeven op
 de nagebootste Apple TV, die over profielbeheer. Er kwam geen build; in TestFlight staat nog 473. De fout zat in
-de meting en niet in de app, en is hersteld (#882). Bij een nieuwe proef op de avond van 26 december slaagden de
-eerste en de derde; de tweede, over een server die niet antwoordt, slaagde toen niet en dat zoeken we uit. Het
-verslag van die sessie staat in #883. Plak P6 pas opnieuw als een sessie je zegt dat de drie proeven groen zijn;
-eerder stopt hij weer.
+de meting en niet in de app, en is hersteld (#882). Ook de tweede proef, over een server die niet antwoordt, liep
+eerst vast op de meting; dat is hersteld (#885, #886, #887). Daarna zijn alle drie de proeven geslaagd op een
+nagebootste Apple TV bij GitHub. **Je kunt P6 nu opnieuw plakken.** De sessie draait de proeven zelf nog een keer
+op je Mac en stopt als er daar toch een faalt. Het verslag van de eerste ronde staat in #883.
+
+Niet in deze build: drie wijzigingen die nog open staan. #888 (downloads bij een trage server), #890 (het filter
+Beschikbaar in de kijklijst) en #891 (een foutpagina van Plex). Ze komen in een volgende build.
 
 De sessie zet bij elke build die uitgaat een tag op de broncode. De knop Broncode in de app
 wijst dan altijd naar iets wat te vinden blijft. De teksten op de
@@ -67,7 +70,7 @@ Android-versie open voor iedereen. Je Android-proef (E1 en F1) kan al eerder. De
 | 2. Gegevens van Pleya Server in de app, en de ondertitelgrootte | Test en echte server bijgewerkt, build 473 in TestFlight voor iPhone, Apple TV en Mac. Open: kijken op toestellen. [Verslag](../../qa/2026-12-24-bundel-2.md) |
 | 3. Snellere meldingen | Test en echte server bijgewerkt. Werkt op je echte server pas bij nieuwe bestanden als geplande scans aan staan (V36). Open: de meldingenproef. [Verslag](../../qa/2026-12-26-bundel-3.md) |
 
-**Nieuw op 26 december**
+**Nieuw op 26 en 27 december**
 
 - **Build.** In TestFlight staat nog build 473. Alles wat daarna is gemerged zit er nog niet in; dat komt met P6.
 - **Windows.** De Windows-app bouwt weer (#879). Er komt geen Windows-uitgave tot de volledige bouw met
@@ -80,8 +83,8 @@ Android-versie open voor iedereen. Je Android-proef (E1 en F1) kan al eerder. De
 - **Pleya Web als app.** Op je verzoek is Pleya Web als installeerbare app gebouwd (#878). Hij is gemerged en komt mee
   met de volgende update van je server. De eerste versie is bewust klein. Wat er nog bij kan staat in V37.
 - **Tijdelijke branches die je mag verwijderen:** `claude/meting-simulator-start` en `claude/windows-proef-2612`.
-  Ze waren alleen voor metingen en proeven, en het herstel voor Windows is gemerged (#879). Straks ook
-  `claude/tvos-proef-2612`, zodra de proeven voor P6 klaar zijn.
+  Ze waren alleen voor metingen en proeven, en het herstel voor Windows is gemerged (#879). Ook
+  `claude/tvos-proef-2612` kan weg: de proeven voor P6 zijn klaar.
 
 ## 2. Vragen
 

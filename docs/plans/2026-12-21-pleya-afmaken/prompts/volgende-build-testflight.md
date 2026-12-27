@@ -1,7 +1,8 @@
 # De volgende TestFlight-build, zonder jou
 
-**Plak deze prompt pas als een sessie zegt dat de drie proeven op de nagebootste Apple TV groen zijn.** Een eerste
-ronde stopte op 26 december bij de eerste proef; er kwam geen build. De sessie maakt één build voor iPhone,
+**Deze prompt kan nu.** Een eerste ronde stopte op 26 december bij de eerste proef op de nagebootste Apple TV; er
+kwam geen build. De fouten zaten in de meting en zijn hersteld (#882, #885, #886, #887); daarna slaagden alle drie de
+proeven op een nagebootste Apple TV bij GitHub. De sessie draait ze zelf opnieuw. Ze maakt één build voor iPhone,
 iPad, Apple TV en Mac, met alles wat sinds build 473 is gemerged, en zet hem in TestFlight. Je hoeft er niet bij te
 blijven.
 
@@ -98,12 +99,12 @@ Lees eerst `AGENTS.md`, `docs/agents/heavy-work.md`, `docs/agents/build-and-bran
 
    Bewaar voor het verslag het run-id, de uitkomst van poging 1 en van poging 2 (`gh run view <run-id> --repo
    michelknoop21/pleya --attempt 1`), en per job de stapnaam, hoe lang die duurde en de ene logregel die het bewijst.
-5. De site en de toestelronde rekenen op #814, #839, #845, #851 en #855, en de eerste proef van stap 3 op #882. Haal per nummer de mergecommit op met
+5. De site en de toestelronde rekenen op #814, #839, #845, #851 en #855, de eerste proef van stap 3 op #882, en de tweede op #885, #886 en #887. Haal per nummer de mergecommit op met
    `gh pr view <nummer> --repo michelknoop21/pleya --json state,mergeCommit` en controleer met
    `git merge-base --is-ancestor <mergecommit> <sha>` dat hij erin zit. Zo niet: stop.
 6. `git log --first-parent --oneline 45867a77a..<sha>` is de lijst van deze build; `45867a77a` is de bron van
-   build 473. Bewaar hem voor stap 6. De teksten in `docs/RELEASES.md` lopen tot en met #851, plus #855, #867,
-   #874, #877 en #715. Wat er verder na #851 gemerged is, vul je in stap 6 aan.
+   build 473. Bewaar hem voor stap 6. De teksten in `docs/RELEASES.md` lopen tot en met #889
+   (main `64e9f0a4e`, 27 december). Wat er daarna gemerged is, vul je in stap 6 aan.
 
 ## 2. Klaarzetten
 
@@ -283,8 +284,8 @@ enige verschil met wat je bouwde. Een tag houdt die commit vindbaar.
    Neem de versie uit `pubspec.yaml`. Noem alleen de platforms die gelukt zijn. Wat onder die opmerking staat
    blijft onder Unreleased, met de opmerking erbij. Een sectie van build 473 kan er al staan of nog komen via PR
    #798; die blijft zoals hij is.
-3. Kwam er na #851 nog iets in deze build waar een tester iets van merkt (lijst van stap 1.6), voeg dat dan toe,
-   behalve #855, #867, #874, #877 en #715, want die staan er al: Engels, wat iemand merkt, geen interne termen en geen beschrijving van een
+3. Kwam er na #889 (main `64e9f0a4e`) nog iets in deze build waar een tester iets van merkt (lijst van stap 1.6),
+   voeg dat dan toe; wat tot en met #889 kwam staat er al: Engels, wat iemand merkt, geen interne termen en geen beschrijving van een
    beveiligingsprobleem. Alleen Android, de server of de site: niet noemen.
 4. Draai `scripts/gen_release_notes.sh`. Door het nieuwe anker hoort in het blok bovenaan alleen te komen wat na
    deze build op `main` kwam.
