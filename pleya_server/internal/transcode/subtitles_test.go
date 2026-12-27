@@ -108,7 +108,12 @@ func TestEmbeddedSubtitleWorkerRejectsExtraWorkAndStopsOnClose(t *testing.T) {
 	t.Cleanup(m.Close)
 	done := make(chan error, 1)
 	p := transcode.SubtitleParams{Input: mediafile.Local(input), StreamIndex: 2, Format: "srt", Generation: 1}
-	go func() { _, err := m.ExtractSubtitle(context.Background(), p); done <- err }()
+	// De goroutine krijgt haar eigen kopie: hieronder krijgt p een andere
+	// generatie voor de tweede vraag, en de eerste mag die niet meelezen.
+	go func(p transcode.SubtitleParams) {
+		_, err := m.ExtractSubtitle(context.Background(), p)
+		done <- err
+	}(p)
 	deadline := time.Now().Add(3 * time.Second)
 	for {
 		if _, err := os.Stat(marker); err == nil {
