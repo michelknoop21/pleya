@@ -26,6 +26,16 @@ class MpvPlayerCore: MpvPlayerCoreBase {
   /// background, which only picture in picture allows. See `forceDraw`.
   private var decoderKeptThroughBackground = false
 
+  /// What the next shown frame has to answer about a renewed decoder.
+  private enum RenewedDecoderCheck {
+    case none
+    case afterRenewal
+    case afterRetry
+  }
+  private var renewedDecoderCheck = RenewedDecoderCheck.none
+  /// A frame of before the renewal can arrive first; mpv has no answer then.
+  private var renewedDecoderCheckMayWait = false
+
   private static func log(_ message: String) {
     NSLog("[MpvPlayerCore] %@", message)
   }
@@ -232,16 +242,87 @@ class MpvPlayerCore: MpvPlayerCoreBase {
   /// `forceDraw` behind them; each change also queues an exact seek to the
   /// shown frame, and mpv folds those and the one from `forceDraw` into one.
   /// The video output is not touched, so the shown frame stays up meanwhile.
+  ///
+  /// Not for a source that cannot seek, such as live TV: the new decoder
+  /// would start in the middle of a group of pictures, and a new decoder
+  /// drops to software on its first error.
   private func renewDecoderKeptThroughBackground() {
     guard decoderKeptThroughBackground else { return }
     decoderKeptThroughBackground = false
 
     let hwdec = requestedHwdec
     guard hwdec != "no" else { return }
+    guard isSeekable else {
+      logDecoder("kept through the background, not renewed: the source is not seekable")
+      return
+    }
 
-    print("[MpvPlayerCore] Renewing the decoder that was kept through the background")
+    logDecoder("kept through the background, renewing it before the redraw (hwdec=\(hwdec))")
+    rebuildDecoder(hwdec: hwdec)
+    renewedDecoderCheck = .afterRenewal
+    renewedDecoderCheckMayWait = true
+  }
+
+  private func rebuildDecoder(hwdec: String) {
     setProperty("hwdec", value: "no")
     setProperty("hwdec", value: hwdec)
+  }
+
+  /// The return from picture in picture is over: a decoder that needed no
+  /// redraw, because the video kept playing, is left as it is from here on.
+  func returnFromBackgroundDidFinish() {
+    decoderKeptThroughBackground = false
+  }
+
+  /// The first frame after a renewal says whether the new decoder is the
+  /// hardware one. A new decoder drops to software on its first error and
+  /// stays there for the file, which the old one would not have done. So a
+  /// renewal that ended in software gets hardware asked for one more time.
+  /// If that ends in software too, it stays: no further attempt.
+  ///
+  /// mpv only answers `hwdec-current` once the new decoder has delivered a
+  /// frame, so a restart that was already on its way gets no answer; the
+  /// question is then asked on the next one, once.
+  override func playbackDidRestart() {
+    let check = renewedDecoderCheck
+    guard check != .none else { return }
+    renewedDecoderCheck = .none
+
+    getPropertyAsync("hwdec-current") { [weak self] result in
+      guard let self = self else { return }
+      let current = try? result.get()
+      self.decoderAfterRenewal(current: current, check: check)
+    }
+  }
+
+  private func decoderAfterRenewal(current: String?, check: RenewedDecoderCheck) {
+    let isRetry = check == .afterRetry
+    guard let current = current, !current.isEmpty else {
+      if renewedDecoderCheckMayWait, renewedDecoderCheck == .none {
+        renewedDecoderCheckMayWait = false
+        renewedDecoderCheck = check
+        return
+      }
+      logDecoder("after renewal: hwdec-current unknown", level: "warn")
+      return
+    }
+    guard current == "no" else {
+      logDecoder("after renewal: hwdec-current=\(current)")
+      return
+    }
+
+    let hwdec = requestedHwdec
+    guard hwdec != "no" else { return }
+    guard !isRetry, isSeekable else {
+      logDecoder(
+        "after renewal: hwdec-current=no, software decoding stays for this file", level: "warn")
+      return
+    }
+
+    logDecoder("after renewal: hwdec-current=no, asking for \(hwdec) once more", level: "warn")
+    rebuildDecoder(hwdec: hwdec)
+    renewedDecoderCheck = .afterRetry
+    renewedDecoderCheckMayWait = true
   }
 
   private func restoreVideoPresentation() {

@@ -148,6 +148,7 @@ class MpvPlayerPlugin: NSObject, FlutterPlugin, FlutterStreamHandler, MpvPluginS
     if playerCore.isPaused {
       playerCore.forceDraw()
     }
+    playerCore.returnFromBackgroundDidFinish()
     pendingInlineRestoreAfterPip = false
   }
 

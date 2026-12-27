@@ -6,6 +6,11 @@ import XCTest
 /// Records what the core sends to mpv, in order, without a player or window.
 private final class RecordingPlayerCore: MpvPlayerCore {
   var sent: [String] = []
+  var seekable = true
+  /// What mpv would answer for `hwdec-current`, one per question.
+  var hwdecCurrentAnswers: [String?] = []
+
+  override var isSeekable: Bool { seekable }
 
   override func setPropertyAsync(
     _ name: String,
@@ -22,26 +27,40 @@ private final class RecordingPlayerCore: MpvPlayerCore {
     sent.append(args.joined(separator: " "))
     completion(.success(()))
   }
+
+  override func getPropertyAsync(
+    _ name: String, completion: @escaping (Result<String?, Error>) -> Void
+  ) {
+    sent.append("get \(name)")
+    completion(.success(hwdecCurrentAnswers.isEmpty ? nil : hwdecCurrentAnswers.removeFirst()))
+  }
+
+  /// A core whose decoder was kept through the background by picture in picture.
+  static func keptThroughBackground(hwdec: String = "videotoolbox") -> RecordingPlayerCore {
+    let core = RecordingPlayerCore()
+    core.requestedHwdec = hwdec
+    core.isPipActive = true
+    core.enterBackground()
+    core.isPipActive = false
+    return core
+  }
 }
 
 class RunnerTests: XCTestCase {
 
   private let redraw = "seek 0 relative+exact"
+  private let renewal = ["set hwdec=no", "set hwdec=videotoolbox"]
 
   func testRedrawRenewsADecoderKeptThroughTheBackgroundOnce() {
-    let core = RecordingPlayerCore()
-    core.requestedHwdec = "videotoolbox"
-    core.isPipActive = true
-    core.enterBackground()
-    core.isPipActive = false
+    let core = RecordingPlayerCore.keptThroughBackground()
     XCTAssertEqual(core.sent, [])
 
     core.forceDraw()
-    XCTAssertEqual(core.sent, ["set hwdec=no", "set hwdec=videotoolbox", redraw])
+    XCTAssertEqual(core.sent, renewal + [redraw])
 
     // The second redraw of the same return finds a new decoder.
     core.forceDraw()
-    XCTAssertEqual(core.sent, ["set hwdec=no", "set hwdec=videotoolbox", redraw, redraw])
+    XCTAssertEqual(core.sent, renewal + [redraw, redraw])
   }
 
   func testRedrawLeavesADecoderThatWasRebuiltAlone() {
@@ -55,13 +74,82 @@ class RunnerTests: XCTestCase {
   }
 
   func testRedrawLeavesSoftwareDecodingAlone() {
-    let core = RecordingPlayerCore()
-    core.requestedHwdec = "no"
-    core.isPipStarting = true
-    core.enterBackground()
+    let core = RecordingPlayerCore.keptThroughBackground(hwdec: "no")
 
     core.forceDraw()
     XCTAssertEqual(core.sent, [redraw])
+  }
+
+  func testRedrawLeavesASourceThatCannotSeekAlone() {
+    let core = RecordingPlayerCore.keptThroughBackground()
+    core.seekable = false
+
+    core.forceDraw()
+    XCTAssertEqual(core.sent, [redraw])
+  }
+
+  func testAReturnThatNeededNoRedrawLeavesTheDecoderAloneLater() {
+    let core = RecordingPlayerCore.keptThroughBackground()
+    core.returnFromBackgroundDidFinish()
+
+    core.forceDraw()
+    XCTAssertEqual(core.sent, [redraw])
+  }
+
+  func testARenewalThatKeptHardwareAsksNothingMore() {
+    let core = RecordingPlayerCore.keptThroughBackground()
+    core.hwdecCurrentAnswers = ["videotoolbox"]
+    core.forceDraw()
+
+    core.playbackDidRestart()
+    core.playbackDidRestart()
+    XCTAssertEqual(core.sent, renewal + [redraw, "get hwdec-current"])
+  }
+
+  func testARenewalThatEndedInSoftwareAsksForHardwareOnceMore() {
+    let core = RecordingPlayerCore.keptThroughBackground()
+    core.hwdecCurrentAnswers = ["no", "no"]
+    core.forceDraw()
+
+    core.playbackDidRestart()
+    XCTAssertEqual(core.sent, renewal + [redraw, "get hwdec-current"] + renewal)
+
+    // Software again: it stays, with no third attempt.
+    core.playbackDidRestart()
+    core.playbackDidRestart()
+    XCTAssertEqual(
+      core.sent,
+      renewal + [redraw, "get hwdec-current"] + renewal + ["get hwdec-current"])
+  }
+
+  func testARestartFromBeforeTheRenewalMakesTheQuestionWaitOnce() {
+    let core = RecordingPlayerCore.keptThroughBackground()
+    core.hwdecCurrentAnswers = [nil, nil]
+    core.forceDraw()
+
+    core.playbackDidRestart()
+    core.playbackDidRestart()
+    core.playbackDidRestart()
+    XCTAssertEqual(core.sent, renewal + [redraw, "get hwdec-current", "get hwdec-current"])
+  }
+
+  func testAFrameWithoutARenewalAsksNothing() {
+    let core = RecordingPlayerCore()
+    core.requestedHwdec = "videotoolbox"
+
+    core.playbackDidRestart()
+    XCTAssertEqual(core.sent, [])
+  }
+
+  func testTheCoreRemembersThatTheAppTurnedHardwareDecodingOff() {
+    // Without mpv nothing is sent; only the remembered value changes. On a
+    // simulator every value becomes "no", so the device path of remembering
+    // "videotoolbox" is not covered here.
+    let core = MpvPlayerCore()
+    core.requestedHwdec = "videotoolbox"
+
+    core.setProperty("hwdec", value: "no")
+    XCTAssertEqual(core.requestedHwdec, "no")
   }
 
   func testPlaybackFootprintReadsTheCurrentTask() throws {
