@@ -257,6 +257,9 @@ func (s *Store) createStreamSessionOnce(ctx context.Context, subject id.ID, sid 
 		if excess > len(resting) {
 			excess = len(resting)
 		}
+		if s.beforeStreamMakeRoom != nil {
+			s.beforeStreamMakeRoom()
+		}
 		for _, device := range resting[:excess] {
 			// Een eigen savepoint per toestel: lukt het vrijmaken niet
 			// volledig, dan is van dat toestel niets beëindigd.
@@ -529,6 +532,10 @@ func (s *Store) TouchStreamSession(ctx context.Context, sessionID id.ID, ttl tim
 	}
 	return expires, tag.RowsAffected() > 0, nil
 }
+
+// BeforeStreamMakeRoom zet een functie die tussen de telling en het beëindigen
+// van rustende toestellen loopt. Alleen voor tests.
+func (s *Store) BeforeStreamMakeRoom(f func()) { s.beforeStreamMakeRoom = f }
 
 // StreamUse geeft het register van het laatste gebruik per streamsessie.
 func (s *Store) StreamUse() *StreamUse { return s.streamUse }

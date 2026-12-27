@@ -374,13 +374,17 @@ func TestStreamLimitNeverTouchesAnotherUser(t *testing.T) {
 	anna := e.createUser("member", "anna")
 	e.grantLibrary(anna, id.MustParse(e.libraryID("movies")), "view")
 
-	ownerTV := e.device(e.ownerID(), "tv")
+	// De eigenaar kijkt op zijn eigen grens: dat telt niet voor Anna.
+	ownerTV := e.device(e.ownerID(), "woonkamer")
 	resting, restingCookie, _ := e.openAs(ownerTV, version, http.StatusOK)
-	e.restStream(resting.StreamSessionID, 10*time.Minute)
 
 	annaTV := e.device(anna, "tv")
 	annaPhone := e.device(anna, "phone")
 	e.openAs(annaTV, version, http.StatusOK)
+	if !e.streamSessionAlive(resting.StreamSessionID) {
+		t.Fatal("een aanvraag van een andere gebruiker heeft een sessie beëindigd")
+	}
+	e.restStream(resting.StreamSessionID, 10*time.Minute)
 	_, _, rec := e.openAs(annaPhone, version, http.StatusTooManyRequests)
 	if active, _ := limitDetails(t, rec); active != 1 {
 		t.Fatalf("active is %d; de sessie van een andere gebruiker telt mee", active)
@@ -624,6 +628,102 @@ func TestStreamLimitIgnoresRevokedAndOrphanedSessions(t *testing.T) {
 	}
 	if left != 0 {
 		t.Fatalf("%d van de twee dode rijen zijn niet opgeruimd", left)
+	}
+}
+
+// De telling hangt niet van het opruimen af. Een sessie van een ingetrokken
+// login-sessie die het opruimen overslaat, omdat een ander de rij vasthoudt,
+// telt zelf niet mee.
+func TestStreamLimitCountIgnoresADeadRowTheCleanupSkipped(t *testing.T) {
+	e := newEnv(t)
+	e.setup(e.putSetupCode())
+	version := e.findMovie("Grease").Versions[0].ID
+	e.streamLimit(1)
+	owner := e.ownerID()
+
+	tv := e.device(owner, "tv")
+	session, _, _ := e.openAs(tv, version, http.StatusOK)
+	release := e.lockStreamSession(session.StreamSessionID, time.Now().UTC())
+	if _, err := e.pool.Exec(context.Background(),
+		`UPDATE sessions SET revoked_at = now() WHERE id = $1`, tv.sid); err != nil {
+		t.Fatal(err)
+	}
+
+	e.openAs(e.device(owner, "phone"), version, http.StatusOK)
+	release(false)
+}
+
+// De rust wordt op het moment van schrijven opnieuw getoetst. Een toestel dat
+// bij de telling in rust was en vlak daarna zijn sessie weer gebruikt, houdt
+// zijn sessie en zijn plaats: de aanvraag van het andere toestel wordt
+// teruggedraaid, herhaald en dan geweigerd.
+func TestStreamLimitRestIsCheckedAgainWhenEnding(t *testing.T) {
+	e := newEnv(t)
+	e.setup(e.putSetupCode())
+	version := e.findMovie("Grease").Versions[0].ID
+	e.streamLimit(1)
+	owner := e.ownerID()
+
+	tv := e.device(owner, "tv")
+	session, cookie, _ := e.openAs(tv, version, http.StatusOK)
+	e.restStream(session.StreamSessionID, 10*time.Minute)
+
+	woke := 0
+	e.auth.BeforeStreamMakeRoom(func() {
+		woke++
+		if code := e.streamCode(version, session.StreamSessionID, cookie); code != http.StatusOK {
+			t.Errorf("het toestel dat weer begon gaf %d", code)
+		}
+	})
+	_, _, rec := e.openAs(e.device(owner, "phone"), version, http.StatusTooManyRequests)
+	e.auth.BeforeStreamMakeRoom(nil)
+	if woke != 1 {
+		t.Fatalf("de telling zag het toestel %d keer in rust, wil 1", woke)
+	}
+	if active, _ := limitDetails(t, rec); active != 1 {
+		t.Fatalf("active is %d, wil 1", active)
+	}
+	if !e.streamSessionAlive(session.StreamSessionID) {
+		t.Fatal("een toestel dat weer begon is zijn sessie kwijt")
+	}
+	if code := e.streamCode(version, session.StreamSessionID, cookie); code != http.StatusOK {
+		t.Fatalf("het toestel dat weer begon gaf daarna %d", code)
+	}
+}
+
+// Controle 56, de herhaling: is een rustend toestel bij de eerste poging niet
+// vrij te maken omdat een rij vergrendeld is, dan draait de server alles terug
+// en probeert hij het één keer opnieuw. Is de rij dan los, dan slaagt de
+// aanvraag.
+func TestStreamLimitRetriesOnceAfterALockedRow(t *testing.T) {
+	e := newEnv(t)
+	e.setup(e.putSetupCode())
+	version := e.findMovie("Grease").Versions[0].ID
+	e.streamLimit(1)
+	owner := e.ownerID()
+
+	tv := e.device(owner, "tv")
+	session, _, _ := e.openAs(tv, version, http.StatusOK)
+	e.restStream(session.StreamSessionID, 10*time.Minute)
+
+	attempts := 0
+	var release func(bool)
+	e.auth.BeforeStreamMakeRoom(func() {
+		attempts++
+		if attempts == 1 {
+			// Een schrijfactie op de rij die straks wordt teruggedraaid.
+			release = e.lockStreamSession(session.StreamSessionID, time.Now().UTC().Add(-10*time.Minute))
+			return
+		}
+		release(false)
+	})
+	e.openAs(e.device(owner, "phone"), version, http.StatusOK)
+	e.auth.BeforeStreamMakeRoom(nil)
+	if attempts != 2 {
+		t.Fatalf("%d pogingen, wil 2", attempts)
+	}
+	if e.streamSessionAlive(session.StreamSessionID) {
+		t.Fatal("het rustende toestel hield zijn sessie na de geslaagde herhaling")
 	}
 }
 

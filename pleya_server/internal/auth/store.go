@@ -23,6 +23,11 @@ type Store struct {
 
 	// streamUse is het laatste gebruik per streamsessie, in het geheugen.
 	streamUse *StreamUse
+
+	// beforeStreamMakeRoom loopt, als hij gezet is, tussen de telling en het
+	// beëindigen van rustende toestellen. Alleen tests zetten hem, om te laten
+	// zien dat de rust op het moment van schrijven opnieuw getoetst wordt.
+	beforeStreamMakeRoom func()
 }
 
 // NewStore bouwt de opslag rond de pool.
