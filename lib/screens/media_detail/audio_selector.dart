@@ -72,12 +72,40 @@ extension _MediaDetailAudioSelector on _MediaDetailScreenState {
         libraryTitle: target.libraryTitle ?? _metadata.libraryTitle,
       );
       _updateDetailAudioState(() => _detailAudioTarget = described);
+      _detailSeriesIds = (show: _detailShowKey(described), ids: _fetchDetailSeriesIds(client, described));
       final fileInfo = await client.getFileInfo(described);
       if (fileInfo == null || superseded()) return;
       await _showDetailTracksPlaybackStartsWith(described, fileInfo);
     } catch (e) {
       appLogger.d('Failed to load detail audio tracks', error: e);
     }
+  }
+
+  static String? _detailShowKey(MediaItem target) {
+    final show = target.grandparentId;
+    return target.isEpisode && show != null ? '${target.serverId}|$show' : null;
+  }
+
+  /// The show's TMDB and TVDB numbers, asked of the server that will play
+  /// while the file loads. Under them stands a choice made on another copy
+  /// of the series, which the player reads too.
+  Future<ExternalIds?> _fetchDetailSeriesIds(MediaServerClient client, MediaItem target) async {
+    final show = target.grandparentId;
+    if (_detailShowKey(target) == null || show == null) return null;
+    try {
+      return await client.fetchExternalIds(show).timeout(const Duration(seconds: 3));
+    } catch (e) {
+      appLogger.d('No provider numbers for the series of ${target.id}', error: e);
+      return null;
+    }
+  }
+
+  /// The numbers asked for [target]'s show, never those of another title the
+  /// page loaded since.
+  Future<ExternalIds?> _detailSeriesIdsOf(MediaItem target) async {
+    final asked = _detailSeriesIds;
+    if (asked == null || asked.show == null || asked.show != _detailShowKey(target)) return null;
+    return asked.ids;
   }
 
   /// Sets the table to the tracks the next playback from this page starts
@@ -87,7 +115,13 @@ extension _MediaDetailAudioSelector on _MediaDetailScreenState {
     final info = loaded ?? _detailFileInfo;
     if (info == null) return;
     final pick = _detailTrackPickFor(target);
-    final resolved = await resolveDetailTracks(target, info, audioPick: pick.audio, subtitlePick: pick.subtitle);
+    final resolved = await resolveDetailTracks(
+      target,
+      info,
+      audioPick: pick.audio,
+      subtitlePick: pick.subtitle,
+      seriesIds: await _detailSeriesIdsOf(target),
+    );
     if (!mounted || !_isDetailAudioTarget(target)) return;
     _updateDetailAudioState(() {
       _detailFileInfo = info;
@@ -157,7 +191,12 @@ extension _MediaDetailAudioSelector on _MediaDetailScreenState {
   Future<void> _applyDetailAudioTrack(MediaItem target, MediaAudioTrack track) async {
     final language = track.languageCode ?? track.language;
     if (language != null && language.isNotEmpty) {
-      await TrackPreferenceStore.saveAudio(target, language: language, title: track.title);
+      await TrackPreferenceStore.saveAudio(
+        target,
+        language: language,
+        title: track.title,
+        seriesIds: await _detailSeriesIdsOf(target),
+      );
     }
     if (!mounted) return;
     _updateDetailAudioState(() => _detailAudioPickId = track.id);
@@ -181,9 +220,15 @@ extension _MediaDetailAudioSelector on _MediaDetailScreenState {
   /// [track] null is subtitles off.
   Future<void> _applyDetailSubtitleTrack(MediaItem target, MediaSubtitleTrack? track) async {
     if (track == null) {
-      await TrackPreferenceStore.saveSubtitle(target, off: true);
+      await TrackPreferenceStore.saveSubtitle(target, off: true, seriesIds: await _detailSeriesIdsOf(target));
     } else if ((track.languageCode ?? track.language) case final language? when language.isNotEmpty) {
-      await TrackPreferenceStore.saveSubtitle(target, language: language, title: track.title, forced: track.forced);
+      await TrackPreferenceStore.saveSubtitle(
+        target,
+        language: language,
+        title: track.title,
+        forced: track.forced,
+        seriesIds: await _detailSeriesIdsOf(target),
+      );
     }
     if (!mounted) return;
     _updateDetailAudioState(() {
