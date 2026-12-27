@@ -342,6 +342,93 @@ Future<bool> showServerLimitDialog(BuildContext context, {bool canTryLowerQualit
   return result ?? false;
 }
 
+/// Says that a stream cannot be watched here now, with a way out and, when
+/// [canRetry], one more try. True when the viewer picked that. Back and Menu
+/// close it, like the close button.
+Future<bool> showPlaybackRefusedDialog(
+  BuildContext context, {
+  required String title,
+  required String message,
+  bool canRetry = false,
+}) async {
+  final retry = await showScopedDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => _PlaybackRefusedDialog(title: title, message: message, canRetry: canRetry),
+  );
+  return retry ?? false;
+}
+
+class _PlaybackRefusedDialog extends StatefulWidget {
+  const _PlaybackRefusedDialog({required this.title, required this.message, required this.canRetry});
+
+  final String title;
+  final String message;
+  final bool canRetry;
+
+  @override
+  State<_PlaybackRefusedDialog> createState() => _PlaybackRefusedDialogState();
+}
+
+class _PlaybackRefusedDialogState extends State<_PlaybackRefusedDialog> {
+  // Shared with the automation ids, which otherwise never read as focused.
+  final _retryFocus = FocusNode(debugLabel: 'PlaybackRefusedRetry');
+  final _closeFocus = FocusNode(debugLabel: 'PlaybackRefusedClose');
+
+  @override
+  void dispose() {
+    _retryFocus.dispose();
+    _closeFocus.dispose();
+    super.dispose();
+  }
+
+  Widget _button(String name, String label, FocusNode focus, {required bool answer, required bool filled}) {
+    void pick() => Navigator.of(context).pop(answer);
+    return AutomationNode(
+      id: AutomationIds.playerRefusedButton,
+      instance: name,
+      role: 'button',
+      label: label,
+      focusNode: focus,
+      child: FocusableButton(
+        focusNode: focus,
+        autofocus: filled,
+        onPressed: pick,
+        child: filled
+            ? FilledButton(
+                onPressed: pick,
+                style: FilledButton.styleFrom(padding: _buttonPadding),
+                child: Text(label),
+              )
+            : TextButton(
+                onPressed: pick,
+                style: TextButton.styleFrom(padding: _buttonPadding),
+                child: Text(label),
+              ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AutomationNode(
+      id: AutomationIds.playerRefused,
+      role: 'dialog',
+      label: widget.title,
+      child: AlertDialog(
+        // Two or three sentences: without this they run the width of a tv.
+        constraints: const BoxConstraints(minWidth: 280, maxWidth: 480),
+        title: Text(widget.title),
+        content: Text(widget.message),
+        actions: [
+          _button('close', t.common.close, _closeFocus, answer: false, filled: !widget.canRetry),
+          if (widget.canRetry) _button('retry', t.common.retry, _retryFocus, answer: true, filled: true),
+        ],
+      ),
+    );
+  }
+}
+
 /// Shows a delete confirmation dialog.
 /// Convenience wrapper around [showConfirmDialog] with destructive styling.
 Future<bool> showDeleteConfirmation(

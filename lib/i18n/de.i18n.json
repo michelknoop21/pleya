@@ -584,6 +584,12 @@
     "switchingToCompatiblePlayer": "Wechsle zu kompatiblem Player...",
     "serverLimitTitle": "Wiedergabe fehlgeschlagen",
     "serverLimitBody": "Serverfehler (HTTP 500). Ein Bandbreiten-/Transcoding-Limit lehnte diese Sitzung wohl ab. Bitte den Besitzer um Anpassung.",
+    "deviceLimitBody": {
+      "one": "Auf diesem Server kann mit diesem Konto ${n} Gerät gleichzeitig wiedergeben, und diese Zahl ist erreicht. Stoppe oder schließe den Player auf einem anderen Gerät und versuche es erneut.",
+      "other": "Auf diesem Server können mit diesem Konto ${n} Geräte gleichzeitig wiedergeben, und diese Zahl ist erreicht. Stoppe oder schließe den Player auf einem anderen Gerät und versuche es erneut."
+    },
+    "deviceLimitBodyUnknown": "Auf diesem Server können mit diesem Konto nicht mehr Geräte gleichzeitig wiedergeben. Stoppe oder schließe den Player auf einem anderen Gerät und versuche es erneut.",
+    "streamLostBody": "Der Server gibt dieses Video nicht mehr an dieses Gerät. Versuche es erneut, um an derselben Stelle weiterzusehen.",
     "logsUploaded": "Protokolle hochgeladen",
     "logsUploadFailed": "Protokolle konnten nicht hochgeladen werden",
     "logId": "Protokoll-ID"

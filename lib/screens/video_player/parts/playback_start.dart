@@ -373,6 +373,8 @@ extension _VideoPlayerPlaybackStartMethods on VideoPlayerScreenState {
         _hasFirstFrame.value = true; // Hide spinner on error
         if (e is PlaybackFileUnavailableException) {
           noticeController.show(noticeForPlaybackFailureKind(PlaybackFailureKind.fileUnavailable));
+        } else if (e is PlaybackDeviceLimitException) {
+          unawaited(_showDeviceLimit(e));
         } else {
           showErrorSnackBar(context, e.message);
         }

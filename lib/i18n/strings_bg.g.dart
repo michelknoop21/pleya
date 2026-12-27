@@ -751,6 +751,12 @@ class _TranslationsMessagesBg extends TranslationsMessagesEn {
 	@override String get switchingToCompatiblePlayer => 'Превключване към съвместим плейър...';
 	@override String get serverLimitTitle => 'Възпроизвеждането е неуспешно';
 	@override String get serverLimitBody => 'Грешка на сървъра (HTTP 500). Вероятно лимит за пропускателна способност/транскодиране е отхвърлил тази сесия. Помолете собственика да го коригира.';
+	@override String deviceLimitBody({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('bg'))(n,
+		one: 'На този сървър с този акаунт може да гледа ${n} устройство едновременно и този брой е достигнат. Спрете или затворете плейъра на друго устройство и опитайте отново.',
+		other: 'На този сървър с този акаунт могат да гледат ${n} устройства едновременно и този брой е достигнат. Спрете или затворете плейъра на друго устройство и опитайте отново.',
+	);
+	@override String get deviceLimitBodyUnknown => 'На този сървър с този акаунт не могат да гледат повече устройства едновременно. Спрете или затворете плейъра на друго устройство и опитайте отново.';
+	@override String get streamLostBody => 'Сървърът вече не предоставя това видео на това устройство. Опитайте отново, за да продължите оттам, където бяхте.';
 	@override String get logsUploaded => 'Логовете са качени';
 	@override String get logsUploadFailed => 'Неуспешно качване на логовете';
 	@override String get logId => 'ID на лога';
@@ -2976,6 +2982,9 @@ extension on TranslationsBg {
 			'messages.switchingToCompatiblePlayer' => 'Превключване към съвместим плейър...',
 			'messages.serverLimitTitle' => 'Възпроизвеждането е неуспешно',
 			'messages.serverLimitBody' => 'Грешка на сървъра (HTTP 500). Вероятно лимит за пропускателна способност/транскодиране е отхвърлил тази сесия. Помолете собственика да го коригира.',
+			'messages.deviceLimitBody' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('bg'))(n, one: 'На този сървър с този акаунт може да гледа ${n} устройство едновременно и този брой е достигнат. Спрете или затворете плейъра на друго устройство и опитайте отново.', other: 'На този сървър с този акаунт могат да гледат ${n} устройства едновременно и този брой е достигнат. Спрете или затворете плейъра на друго устройство и опитайте отново.', ), 
+			'messages.deviceLimitBodyUnknown' => 'На този сървър с този акаунт не могат да гледат повече устройства едновременно. Спрете или затворете плейъра на друго устройство и опитайте отново.',
+			'messages.streamLostBody' => 'Сървърът вече не предоставя това видео на това устройство. Опитайте отново, за да продължите оттам, където бяхте.',
 			'messages.logsUploaded' => 'Логовете са качени',
 			'messages.logsUploadFailed' => 'Неуспешно качване на логовете',
 			'messages.logId' => 'ID на лога',
@@ -3453,11 +3462,11 @@ extension on TranslationsBg {
 			'downloads.editSyncFilter' => 'Филтър за синхронизация',
 			'downloads.syncAllItems' => 'Синхронизират се всички елементи',
 			'downloads.syncUnwatchedItems' => 'Синхронизират се негледаните елементи',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => 'Сървър: ${server} • ${status}',
 			'downloads.syncRuleAvailable' => 'Налично',
 			'downloads.syncRuleOffline' => 'Офлайн',
-			_ => null,
-		} ?? switch (path) {
 			'downloads.syncRuleSignInRequired' => 'Изисква се вход',
 			'downloads.syncRuleNotAvailableForProfile' => 'Не е налично за текущия профил',
 			'downloads.syncRuleUnknownServer' => 'Неизвестен сървър',
@@ -3967,11 +3976,11 @@ extension on TranslationsBg {
 			'settingsStudio.linkPlex' => 'Свържи Plex акаунт',
 			'settingsStudio.addJellyfin' => 'Добави Jellyfin',
 			'settingsStudio.addEmby' => 'Добави Emby',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.addPleyaServer' => 'Добави Pleya Server',
 			'settingsStudio.tvFooterHint' => 'Меню: назад · Избор: отвори или превключи',
 			'settingsStudio.video' => 'Видео',
-			_ => null,
-		} ?? switch (path) {
 			'settingsStudio.controls' => 'Управление',
 			'settingsStudio.diagnostics' => 'Диагностика',
 			'settingsStudio.activeProfile' => 'Активен профил',

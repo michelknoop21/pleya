@@ -453,6 +453,8 @@ extension _VideoPlayerEpisodeNavigationMethods on VideoPlayerScreenState {
     String reason = 'media reload',
     bool Function()? shouldContinue,
     bool reopeningFailedReload = false,
+    bool startPaused = false,
+    void Function(Object error)? onFailed,
   }) async {
     if (!(shouldContinue?.call() ?? true)) return false;
     if (widget.isLive) {
@@ -491,6 +493,8 @@ extension _VideoPlayerEpisodeNavigationMethods on VideoPlayerScreenState {
         : null;
     final wasPlayingBeforeReload = _playbackIntentShouldPlay;
     var didOpenReplacement = false;
+    // The answer this reload got and has not handed to the player yet.
+    PlaybackInitializationResult? unopened;
     Duration? reopenAt;
 
     // Capture context-dependent values before async gaps. The neutral
@@ -511,7 +515,9 @@ extension _VideoPlayerEpisodeNavigationMethods on VideoPlayerScreenState {
     final watchTogether = _activeWatchTogetherSession();
     final watchTogetherWasAttached = watchTogether?.hasAttachedPlayer ?? false;
     final cycleWatchTogetherAttachment = watchTogetherWasAttached;
-    final wtOwnsStart = _watchTogetherOwnsPlaybackStart();
+    // Watch Together starts the group itself; a reload that stays paused is
+    // opened the same way and started by the viewer.
+    final wtOwnsStart = startPaused || _watchTogetherOwnsPlaybackStart();
 
     if (!isCurrentReload()) return true;
 
@@ -574,6 +580,7 @@ extension _VideoPlayerEpisodeNavigationMethods on VideoPlayerScreenState {
         transcodeSessionId: _playbackTranscodeSessionId,
         startAtViewOffset: currentPlayer.keepsAbsoluteTimestamps,
       );
+      unopened = playbackContext.result;
       if (!isCurrentReload()) return true;
       final result = playbackContext.result;
       final mediaClient = playbackContext.reportingClient;
@@ -675,6 +682,7 @@ extension _VideoPlayerEpisodeNavigationMethods on VideoPlayerScreenState {
           // The player now owns the new file — publish the session at the
           // same boundary so identity and source state flip together.
           didOpenReplacement = true;
+          unopened = null;
           _commitPlaybackSession(session);
         },
       );
@@ -826,10 +834,15 @@ extension _VideoPlayerEpisodeNavigationMethods on VideoPlayerScreenState {
       });
       if (isItemChange) _showChromeForSwappedItem();
       appLogger.e('Failed to reload media in-place during $reason', error: e);
-      if (mounted) {
+      // Past the open the caller has its new stream, so the viewer hears of it
+      // the usual way.
+      if (onFailed != null && !didOpenReplacement) {
+        onFailed(e);
+      } else if (mounted) {
         showErrorSnackBar(context, friendlyError(e));
       }
     } finally {
+      unopened?.release?.call();
       // Release the reload transition unless a newer flow already took
       // ownership (a non-reload attempt force-idles it; a newer reload can
       // then re-acquire it).

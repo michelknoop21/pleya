@@ -393,6 +393,14 @@ void main() {
       expect(PleyaCapabilities.unknown.itemActivity, isFalse);
     });
 
+    test('stream_session_end is read from the server and off by default', () {
+      final info = load('info.json');
+      final capabilities = info['capabilities'] as Map<String, dynamic>;
+      expect(PleyaCapabilities.fromJson({...capabilities, 'stream_sessions': true}).streamSessionEnd, isFalse);
+      expect(PleyaCapabilities.fromJson({...capabilities, 'stream_session_end': true}).streamSessionEnd, isTrue);
+      expect(PleyaCapabilities.unknown.streamSessionEnd, isFalse);
+    });
+
     test('watch_state_copy is read from the server and off by default', () {
       expect(PleyaInfo.fromJson(load('info_watch_state_copy.json')).capabilities.watchStateCopy, isTrue);
       expect(PleyaInfo.fromJson(load('info.json')).capabilities.watchStateCopy, isFalse);

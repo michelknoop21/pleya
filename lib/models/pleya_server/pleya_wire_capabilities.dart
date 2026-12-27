@@ -37,6 +37,7 @@ class PleyaCapabilities {
     this.watchStateOwnership = false,
     this.watchStateCopy = false,
     this.streamSessions = false,
+    this.streamSessionEnd = false,
     this.sessions = false,
     this.administration = false,
     this.libraryMaintenance = false,
@@ -144,6 +145,12 @@ class PleyaCapabilities {
   /// `/stream`. For browsers; this app authorises its player with a header.
   final bool streamSessions;
 
+  /// `DELETE /auth/stream-session/{id}` exists, and the server counts devices
+  /// that watch instead of sessions. The two open together: only with both does
+  /// a 429 on `POST /auth/stream-session` mean "that many other devices are
+  /// watching".
+  final bool streamSessionEnd;
+
   /// The server binds a session to a device (DEC-123): `device_id` and
   /// `device_name` are accepted on login and setup, `GET`/`DELETE /sessions`
   /// and `POST /auth/logout` exist, and revoking a session takes effect within
@@ -219,6 +226,7 @@ class PleyaCapabilities {
     watchStateOwnership: booleanOr(json, 'watch_state_ownership', orElse: false),
     watchStateCopy: booleanOr(json, 'watch_state_copy', orElse: false),
     streamSessions: booleanOr(json, 'stream_sessions', orElse: false),
+    streamSessionEnd: booleanOr(json, 'stream_session_end', orElse: false),
     users: booleanOr(json, 'users', orElse: false),
     sessions: booleanOr(json, 'sessions', orElse: false),
     administration: booleanOr(json, 'administration', orElse: false),

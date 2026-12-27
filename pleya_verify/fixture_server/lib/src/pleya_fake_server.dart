@@ -333,6 +333,16 @@ class PleyaFakeServer {
   /// expired session. A non-null [streamSessionFailureStatus] refuses a new one.
   final Map<String, ({String versionId, String secret})> streamSessions = {};
   int? streamSessionFailureStatus;
+
+  /// `capabilities.stream_session_end`: a session can be given back, and a
+  /// device that may not watch hears [streamSessionDeviceLimit].
+  bool streamSessionEndCapability = false;
+
+  /// Refuses every new session as a server does whose limit is reached.
+  int? streamSessionDeviceLimit;
+
+  /// Every session given back: its id and the bearer that asked for it.
+  final List<({String id, String? bearer})> endedStreamSessions = [];
   int _streamSessionCount = 0;
 
   /// Every request a stream session authorised, as method and path.
@@ -455,6 +465,9 @@ class PleyaFakeServer {
     planIgnoresStartPosition = false;
     embeddedSubtitlesCapability = false;
     playbackSubtitlesCapability = false;
+    streamSessionEndCapability = false;
+    streamSessionDeviceLimit = null;
+    endedStreamSessions.clear();
     personalCapability = false;
     listsCapability = false;
     lists.clear();
@@ -913,9 +926,26 @@ class PleyaFakeServer {
       return _json({'stream_token': 'st-for-${body['version_id']}', 'expires_at': '2026-08-21T21:09:11Z'});
     }
 
+    if (path.startsWith('/auth/stream-session/') && request.method == 'DELETE' && streamSessionEndCapability) {
+      final id = path.split('/').last;
+      endedStreamSessions.add((id: id, bearer: bearer));
+      streamSessions.remove(id);
+      return http.Response('', 204);
+    }
+
     if (path == '/auth/stream-session' && request.method == 'POST' && watchState) {
       if (streamSessionFailureStatus case final status?) {
         return _json(_error('session.stream_session_limit'), status: status);
+      }
+      if (streamSessionDeviceLimit case final limit?) {
+        return _json({
+          'error': {
+            'code': 'session.stream_session_limit',
+            'message': 'the limit is reached',
+            'retryable': false,
+            'details': {'limit': limit, 'active': limit},
+          },
+        }, status: 429);
       }
       final versionId = (jsonDecode(request.body) as Map<String, dynamic>)['version_id'] as String;
       final id = 'ss-${++_streamSessionCount}';
@@ -1378,6 +1408,7 @@ class PleyaFakeServer {
       if (watchStateTreeCapability) 'watch_state_tree': true,
       if (scanScheduleCapability) 'scan_schedule': true,
       'stream_sessions': watchState,
+      if (streamSessionEndCapability) 'stream_session_end': true,
       if (filtersCapability) 'filters': true,
       if (relatedItemsCapability) 'related_items': true,
       if (personItemsCapability) 'person_items': true,

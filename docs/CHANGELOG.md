@@ -4,6 +4,26 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-27] De app geeft zijn plaats op Pleya Server terug en zegt het als de grens bereikt is
+
+Roadmap C-05 (S14.8). App-kant van het [venstervoorstel](pleya-server-streamsessie-venstervoorstel.md), hoofdstuk 8.
+Alles hieronder geldt tegen een server met `capabilities.stream_session_end`; zonder die vlag blijft alles zoals het was.
+
+- Stopt een titel, dan geeft de app zijn streamsessie meteen terug. Een andere kwaliteit of ander geluid van dezelfde
+  versie houdt haar vast, en een antwoord dat de speler niet gebruikt gaat ook terug. Na een profielwissel gebeurt dat
+  met het account dat de sessie opende.
+- De app laat elke dertig seconden weten dat hij kijkt. Na zeven minuten onafgebroken pauze stopt hij daarmee, tot de
+  kijker hervat.
+- Neemt de server de sessie weg tijdens het kijken, dan opent de speler de titel een keer zelf opnieuw op dezelfde plek,
+  met dezelfde sporen. Op pauze wacht hij daarmee tot de kijker hervat of zoekt. Na vijf minuten gewoon afspelen mag het
+  opnieuw; anders stopt de speler met een melding en een knop om het nog eens te proberen.
+- Een antwoord van de server dat pas komt als de kijker al een andere titel of kwaliteit koos, telt niet meer: die titel
+  wordt niet als bekeken gemeld en de speler sluit niet.
+- Kijken er al zoveel toestellen als de server toelaat, dan start de titel niet. De melding noemt het aantal, in alle
+  talen, en is met de afstandsbediening te sluiten. Een omzetting die al gestart was wordt gestopt.
+- Downloads blijven op het accesstoken.
+- Unified impact: alleen de bron Pleya Server; Plex, Jellyfin en lokale bestanden veranderen niet.
+
 ## [2026-12-27] Pleya Server en Pleya Web: de grens voor streams telt toestellen die kijken
 
 Roadmap C-05 (S14.8). [DEC-XXX (streamsessie per toestel)](DECISIONS.md#dec-xxx-streamsessie-teruggeven-en-vervangen), binnen het
