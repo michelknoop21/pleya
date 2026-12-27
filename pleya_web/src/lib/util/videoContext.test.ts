@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Item } from '../api/types';
 import { videoContext } from './videoContext';
 
-const episode: Item = { id: 'episode', kind: 'episode', title: 'Testing 1-2-3', parent_id: 'season', added_at: '' };
-const season: Item = { id: 'season', kind: 'season', title: 'Season 38', parent_id: 'show', index: 38, added_at: '' };
+const episode: Item = { id: 'episode', kind: 'episode', title: 'The Long Way Round', parent_id: 'season', added_at: '' };
+const season: Item = { id: 'season', kind: 'season', title: 'Season 3', parent_id: 'show', index: 3, added_at: '' };
 const show: Item = { id: 'show', kind: 'show', title: 'The Quiet Orchard', artwork: { poster_id: 'poster', backdrop_id: 'backdrop' }, summary: 'Series synopsis', added_at: '' };
 const signal = () => new AbortController().signal;
 
