@@ -18,8 +18,9 @@ Roadmap C-05 (S14.8). [DEC-XXX (streamsessie per toestel)](DECISIONS.md#dec-xxx-
   streamsessies. Geen code, geen wijziging aan `openapi.yaml`, geen venster geopend.
 - Een vergeten pauze houdt een plaats hooguit dertien minuten bezet. De grens telt alleen toestellen die een
   streamsessie gebruiken; de nieuwe app en Pleya Web doen dat bij elke manier van afspelen.
-- Twee versies zijn aanvalsgericht gereviewd en niet akkoord bevonden; de vierde wacht op review. Het venster gaat pas
-  open na een uitdrukkelijk ja van Michel op vijf punten en een akkoorde review.
+- Twee versies zijn aanvalsgericht gereviewd en niet akkoord bevonden; de vierde wacht op review. Michel zei op
+  27 december 2026 ja op de vijf punten die de betekenis van de grens veranderen en koos tien minuten voor de
+  pauzetijd. Het venster gaat pas open na een akkoorde review.
 - Unified impact: geen; alleen de bron Pleya Server.
 
 ## [2026-12-27] Pleya Web: de service worker keurt het inhoudstype per soort bestand

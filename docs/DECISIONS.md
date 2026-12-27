@@ -6724,7 +6724,7 @@ Voorheen DEC-XXX (profielpoort).
 ## DEC-XXX: De grens voor streams telt toestellen die kijken, en een plaats komt vanzelf vrij
 
 **Date:** 2026-12-27
-**Status:** voorgesteld. Michel vroeg op 27 december 2026 om dit plan (zijn woorden staan hieronder); hij heeft het model nog niet goedgekeurd. Het besluit wordt pas van kracht, en het protocolvenster gaat pas open, na zijn uitdrukkelijke ja op de vijf punten onder "Te bevestigen door Michel" en na een akkoorde aanvalsgerichte review. De review vervangt zijn ja niet. De uitwerking staat in het [venstervoorstel](pleya-server-streamsessie-venstervoorstel.md), vierde versie; de eerste en de derde versie zijn aanvalsgericht gereviewd en niet akkoord bevonden.
+**Status:** voorgesteld. Michel vroeg op 27 december 2026 om dit plan en heeft dezelfde dag ja gezegd op de vijf punten onder "Bevestigd door Michel". Het besluit wordt pas van kracht, en het protocolvenster gaat pas open, na een akkoorde aanvalsgerichte review; die staat nog open. De uitwerking staat in het [venstervoorstel](pleya-server-streamsessie-venstervoorstel.md), vierde versie; de eerste en de derde versie zijn aanvalsgericht gereviewd en niet akkoord bevonden.
 **Roadmap:** C-05, regel S14.8 in de masterlijst. Vult DEC-051 aan.
 **Context:** Op een server met `max_stream_sessions` op 1 startte de volgende aflevering wel, maar viel het beeld na ongeveer een kwartier weg. De app houdt per versie een streamsessie vast en het protocol kent geen route om er een te beëindigen. De sessie voor de volgende aflevering werd daarom geweigerd met `429 session.stream_session_limit`, waarna de app het accesstoken gebruikte, dat een kwartier leeft. Met de standaardgrens van acht gebeurt hetzelfde bij de negende titel binnen een half uur. DEC-051 koos bewust voor weigeren: een levende stream wordt niet beëindigd om plaats te maken. Die regel beschermt een ander toestel, maar hield ook het eigen toestel tegen, omdat de server sessies telde en geen toestellen.
 
@@ -6736,15 +6736,17 @@ Voorheen DEC-XXX (profielpoort).
 
 **Wat zijn keuze is:** teruggeven en vervangen op hetzelfde toestel (uitspraak 1); dat afspelen gewoon werkt en niet om een nieuwe sessie struikelt (uitspraak 2); dat het plan volgt uit hoe Jellyfin en Emby het doen (uitspraak 3).
 
-**Wat uitleg van de regie is:** alles hieronder dat verder gaat dan die drie uitspraken. In het bijzonder dat de grens toestellen telt, dat een toestel na een rusttijd zijn plaats kan verliezen aan een ander, de waarden van hartslag, rusttijd en pauzetijd, dat alle tabbladen van één browser één toestel zijn, en dat de app bij een echte weigering een melding toont in plaats van te starten.
+**Wat uitleg van de regie is:** het model hieronder is de uitleg van de regie van die drie uitspraken. De vijf punten die de betekenis van de grens veranderen zijn Michel daarna voorgelegd en door hem bevestigd. Wat hij niet letterlijk voorgelegd kreeg blijft uitleg van de regie: de hartslag van 30 seconden, dat een open verbinding zonder verkeer niet als gebruik telt, dat Pleya Web ook bij een omgezette film een sleutel houdt, en wat de grens niet telt.
 
-**Te bevestigen door Michel:**
+**Bevestigd door Michel (27 december 2026):**
 
 1. De instelling `max_stream_sessions` betekent voortaan "toestellen die tegelijk kijken". Wie 8 laat staan, laat meer toe dan nu.
 2. Een browser is één toestel: meer films in tabbladen tellen als één.
 3. Wie drie minuten weg is (telefoon op de achtergrond, tv in slaap) kan bij een volle grens zijn plaats kwijtraken.
 4. Kijken er echt genoeg andere toestellen, dan start de app niet en toont hij een melding. Bij grens 1 kijkt een tweede toestel dus niet mee; wie het wil zoals bij Plex en Jellyfin zet de grens hoger.
-5. Hoe lang een pauze een plaats mag bezetten; het voorstel is tien minuten.
+5. Hoe lang een pauze een plaats mag bezetten: tien minuten.
+
+De punten 1 tot en met 4 zijn hem letterlijk zo voorgelegd: "Het plan: de grens telt toestellen die tegelijk kijken (niet meer sleutels), een browser met al zijn tabbladen is een toestel, een toestel dat drie minuten niets ophaalt kan bij een volle grens zijn plek verliezen en pakt die zelf weer op, en als er echt zoveel toestellen kijken als de grens toelaat start de app niet en toont hij een melding. Wie de grens op 8 laat, laat daarmee meer toe dan nu. Akkoord?" Zijn antwoord: "Ja, zo bouwen". Op de vraag hoe lang een film op pauze zijn plaats bezet mag houden: "Tien minuten".
 
 **Voorgesteld besluit:**
 
@@ -6763,7 +6765,7 @@ Voorheen DEC-XXX (profielpoort).
 - Twee films tegelijk in één browser tellen als één toestel, ook bij grens 1. Tabbladen onderbreken elkaar daardoor niet meer; het gevolg dat Michel bij uitspraak 1 aanvaardde doet zich in deze uitwerking alleen nog voor bij een negende sessie in één browser.
 - Een toestel dat op een ander toestel langer dan drie minuten stil is (telefoon op de achtergrond, tv in slaap) kan zijn plaats verliezen als de grens vol is en een ander wil starten. Het herstelt zichzelf als er weer plaats is.
 - De belofte uit DEC-051 dat een levende stream nooit wordt beëindigd om plaats te maken, geldt voortaan voor een toestel dat kijkt.
-- Het hele voorstel gaat als één venster open, na Michels ja en een akkoorde aanvalsgerichte review, en eerst vastgelegd in de masterlijst. Het is geen venster onder punt 2 van het [mandaatbesluit](#dec-xxx-mandaat-zelfstandig-afronden), omdat het de betekenis van iets bestaands verandert.
+- Het hele voorstel gaat als één venster open, na Michels ja (gegeven) en een akkoorde aanvalsgerichte review (nog open), en eerst vastgelegd in de masterlijst. Het is geen venster onder punt 2 van het [mandaatbesluit](#dec-xxx-mandaat-zelfstandig-afronden), omdat het de betekenis van iets bestaands verandert.
 - Wie zonder streamsessie kijkt telt niet mee: een externe speler met een streamtoken, een oudere app op het accesstoken, een oudere webversie bij een omgezette film. De grens is een huisregel voor de eigen clients en geen slot op de bytes.
 - Geen migratie. `docs/pleya-protocol/v1/openapi.yaml` verandert pas bij de bouw.
 - Het oudere [voorstel voor beheerde streamsessies](pleya-server-managed-stream-session-proposal.md) wijkt voor dit besluit op het punt van beëindigen en de grens.

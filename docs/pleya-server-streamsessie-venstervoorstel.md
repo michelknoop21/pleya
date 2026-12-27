@@ -13,9 +13,9 @@ aanvalsgericht gereviewd en niet akkoord bevonden. Deze versie volgt het plan da
 **Grondslag en voorwaarde.** Het voorstel verandert de betekenis van een bestaande route en van een
 bestaande instelling. Dat valt buiten punt 2 van het
 [mandaatbesluit](DECISIONS.md#dec-xxx-mandaat-zelfstandig-afronden): zo'n venster blijft van Michel.
-Michel vroeg om dit plan; hij heeft het model nog niet goedgekeurd. **Het venster gaat pas open na
-twee dingen: een uitdrukkelijk ja van Michel op de vijf punten in hoofdstuk 18, en een akkoorde
-aanvalsgerichte review.** De review vervangt zijn ja niet. De nieuwe route en de vlag voegen op
+Het venster gaat pas open na twee dingen: een uitdrukkelijk ja van Michel op de vijf punten in
+hoofdstuk 18, en een akkoorde aanvalsgerichte review. **Michel heeft op 27 december 2026 ja gezegd
+op die vijf punten** (hoofdstuk 18). **De review staat nog open, dus het venster is niet open.** De nieuwe route en de vlag voegen op
 zichzelf alleen toe, maar de ene vlag zegt ook dat de nieuwe telling geldt, dus alles gaat als één
 venster open en wordt eerst in de masterlijst vastgelegd. Geen NAS-uitrol of release door dit
 document.
@@ -131,7 +131,7 @@ browser.
   lichte aanvraag. De app doet dat nu elke twee minuten met een `HEAD`; dat wordt 30 seconden tegen
   een server met de vlag.
 - **Rusttijd: drie minuten.** Een vaste waarde in het contract, geen instelling.
-- **Pauzetijd: tien minuten** (voorstel; de duur is een keuze van Michel, zie hoofdstuk 18). Staat de
+- **Pauzetijd: tien minuten** (gekozen door Michel op 27 december 2026, zie hoofdstuk 18). Staat de
   speler zo lang onafgebroken op pauze, dan stopt de client de hartslag. De sleutel blijft bestaan,
   maar het toestel is drie minuten later in rust. Hervat de gebruiker, dan begint de hartslag weer;
   is de sleutel intussen weg, dan herstelt de speler zichzelf (hoofdstuk 8). Een vergeten pauze
@@ -728,10 +728,10 @@ Pleya Web:
 4. `DELETE` met een ongeldige id: `204`. Eén geval, één antwoord (6.1).
 5. Een eigen regel in de masterlijst: ja, S14.8.
 
-## 18. Wat Michel moet bevestigen voordat het venster opengaat
+## 18. Wat Michel bevestigde
 
-Dit model is de uitleg van de regie van wat Michel vroeg. Het venster gaat pas open als hij
-uitdrukkelijk ja zegt op elk van deze vijf punten:
+Het model is de uitleg van de regie van wat Michel vroeg. Omdat het de betekenis van de grens
+verandert, is het hem op 27 december 2026 voorgelegd. De vijf punten:
 
 1. **De instelling betekent voortaan "toestellen die tegelijk kijken".** Wie 8 laat staan, laat meer
    toe dan nu: acht toestellen met elk hooguit acht streams.
@@ -741,8 +741,18 @@ uitdrukkelijk ja zegt op elk van deze vijf punten:
 4. **Kijken er echt genoeg andere toestellen, dan start de app niet en toont hij een melding.** Bij
    grens 1 kijkt een tweede toestel dus niet mee. Wie het wil zoals bij Plex en Jellyfin, waar
    afspelen nooit op een grens stuit, zet de grens hoger.
-5. **Hoe lang een pauze een plaats mag bezetten.** Het voorstel is tien minuten, plus de drie
-   minuten rust.
+5. **Hoe lang een pauze een plaats mag bezetten.**
+
+Zijn antwoorden, via twee vragen van de regie:
+
+- Op de punten 1 tot en met 4, letterlijk zo voorgelegd: "Het plan: de grens telt toestellen die tegelijk kijken (niet meer sleutels), een browser met al zijn tabbladen is een toestel, een toestel dat drie minuten niets ophaalt kan bij een volle grens zijn plek verliezen en pakt die zelf weer op, en als er echt zoveel toestellen kijken als de grens toelaat start de app niet en toont hij een melding. Wie de grens op 8 laat, laat daarmee meer toe dan nu. Akkoord?" Antwoord: "Ja, zo bouwen".
+- Op punt 5, hoe lang een film op pauze zijn plaats bezet mag houden: "Tien minuten".
+
+Daarmee zijn de vijf punten bevestigd. Wat hij niet letterlijk voorgelegd kreeg, blijft uitleg van
+de regie: de hartslag van 30 seconden, dat een open verbinding zonder verkeer niet als gebruik telt, dat Pleya Web ook bij een omgezette film een sleutel houdt, en wat de grens niet telt. Ook de rusttijd van drie minuten zag hij als getal in de vraag, maar niet de
+afweging tegen 90 seconden en vijf minuten.
+
+Wat nog ontbreekt voor het openen van het venster is de akkoorde aanvalsgerichte review.
 
 ## 19. Open
 
