@@ -5,19 +5,22 @@ voorganger en sluit los hiervan.
 Besluit: [DEC-XXX (streamsessie per toestel)](DECISIONS.md#dec-xxx-streamsessie-teruggeven-en-vervangen),
 vult [DEC-051](DECISIONS.md) aan.
 
-**Status: voorgesteld, vijfde versie. Er is geen venster open.** De eerste, de derde en de vierde
-versie zijn aanvalsgericht gereviewd en niet akkoord bevonden. Deze versie volgt het plan dat Michel op
-27 december 2026 vroeg na een vergelijking met Jellyfin, Emby en Plex, en verwerkt de drie reviews. Dit document wijzigt
-`docs/pleya-protocol/v1/openapi.yaml` niet en bevat geen code.
+**Status: akkoord, vijfde versie. Het venster is open sinds 27 december 2026.** De eerste, de derde
+en de vierde versie zijn aanvalsgericht gereviewd en niet akkoord bevonden; de vijfde is akkoord
+zonder kritieke of belangrijke punten. Deze versie volgt het plan dat Michel op 27 december 2026
+vroeg na een vergelijking met Jellyfin, Emby en Plex. Dit document wijzigt
+`docs/pleya-protocol/v1/openapi.yaml` niet en bevat geen code; de bouw doet dat, binnen de scope
+van het venster in de masterlijst, en krijgt een eigen aanvalsgerichte review.
 
 **Grondslag en voorwaarde.** Het voorstel verandert de betekenis van een bestaande route en van een
 bestaande instelling. Dat valt buiten punt 2 van het
 [mandaatbesluit](DECISIONS.md#dec-xxx-mandaat-zelfstandig-afronden): zo'n venster blijft van Michel.
 Het venster gaat pas open na twee dingen: een uitdrukkelijk ja van Michel op de vijf punten in
 hoofdstuk 18, en een akkoorde aanvalsgerichte review. **Michel heeft op 27 december 2026 ja gezegd
-op die vijf punten** (hoofdstuk 18). **De review staat nog open, dus het venster is niet open.** De nieuwe route en de vlag voegen op
+op die vijf punten** (hoofdstuk 18), **en de review is akkoord. Het venster is dus open, op grond
+van Michels ja.** De nieuwe route en de vlag voegen op
 zichzelf alleen toe, maar de ene vlag zegt ook dat de nieuwe telling geldt, dus alles gaat als één
-venster open en wordt eerst in de masterlijst vastgelegd. Geen NAS-uitrol of release door dit
+venster open; het staat in de masterlijst. Geen NAS-uitrol of release door dit
 document.
 
 **Verhouding tot een ouder voorstel.** Het
@@ -834,7 +837,11 @@ Daarmee zijn de vijf punten bevestigd. Wat hij niet letterlijk voorgelegd kreeg,
 de regie: de hartslag van 30 seconden, dat een open verbinding zonder verkeer niet als gebruik telt, dat Pleya Web ook bij een omgezette film een sleutel houdt, en wat de grens niet telt. Uitleg van de regie is ook wat uit punt 4 volgt: bij grens 1 kijkt een tweede toestel niet mee, en wie het wil zoals bij Plex en Jellyfin, waar afspelen nooit op een grens stuit, zet de grens hoger. En dat de hartslag na zeven minuten pauze stopt: dat is de manier waarop de plaats na de tien minuten die hij koos vrij is. Ook de rusttijd van drie minuten zag hij als getal in de vraag, maar niet de
 afweging tegen 90 seconden en vijf minuten.
 
-Wat nog ontbreekt voor het openen van het venster is de akkoorde aanvalsgerichte review.
+De aanvalsgerichte review van de vijfde versie is akkoord, en het venster is op 27 december 2026
+geopend. De slotcontrole gaf vier punten mee voor de bouw, geen van alle blokkerend: een lopend
+antwoord zet een beëindigde sleutel niet terug in het geheugen; een databasefout bij verlengen is
+geen `401`; een paar korte herhalingen als alle acht sleutels van het eigen toestel vergrendeld
+zijn; en Pleya Web laat de lopende film doorlopen bij `429` op een kwaliteitswissel.
 
 ## 19. Open
 

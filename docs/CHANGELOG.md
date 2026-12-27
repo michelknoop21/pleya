@@ -15,13 +15,13 @@ Roadmap C-05 (S14.8). [DEC-XXX (streamsessie per toestel)](DECISIONS.md#dec-xxx-
   een plaats komt vrij door teruggeven of door drie minuten stilte.
 - Alleen documenten: het [venstervoorstel](pleya-server-streamsessie-venstervoorstel.md) (vijfde versie), het voorgestelde besluit,
   een nieuwe open regel S14.8 in de masterlijst en een aantekening boven het oudere voorstel voor beheerde
-  streamsessies. Geen code, geen wijziging aan `openapi.yaml`, geen venster geopend.
+  streamsessies. Geen code en geen wijziging aan `openapi.yaml` in deze stap.
 - Een vergeten pauze houdt een plaats hooguit tien minuten bezet: de hartslag stopt na zeven minuten pauze. De grens telt alleen toestellen die een
   streamsessie gebruiken; de nieuwe app en Pleya Web doen dat bij elke manier van afspelen.
-- Drie versies zijn aanvalsgericht gereviewd en niet akkoord bevonden; de vijfde wacht op review. Die legt vast dat de
+- Drie versies zijn aanvalsgericht gereviewd en niet akkoord bevonden; de vijfde is akkoord. Die legt vast dat de
   server eerst de sessie controleert en dan pas gebruik vastlegt, en dat tellen altijd alle sessies leest. Michel zei op
   27 december 2026 ja op de vijf punten die de betekenis van de grens veranderen en koos tien minuten voor de
-  pauzetijd. Het venster gaat pas open na een akkoorde review.
+  pauzetijd. Het venster is daarmee open, op grond van zijn ja, en staat in de masterlijst.
 - Unified impact: geen; alleen de bron Pleya Server.
 
 ## [2026-12-27] Pleya Web: de service worker keurt het inhoudstype per soort bestand
