@@ -43,6 +43,45 @@ Roadmap C-05 (S7.7). Opvolging van [DEC-XXX (web-app)](DECISIONS.md#dec-xxx-web-
 - Vier testbestanden van Pleya Server en Pleya Web gebruiken neutrale testtitels. Geen gedrag veranderd.
 - Unified impact: geen; alleen de webclient en tests.
 
+## [2026-12-26] Een trage download houdt de andere van die server niet meer op
+
+Roadmap A-02, vervolg op PR #881.
+
+- **Eén trage download:** komt er bij het voorbereiden geen antwoord, dan vraagt Pleya eerst of de server er nog is. Zo ja,
+  dan wacht alleen die download en gaan de andere van dezelfde server door. Zo nee, of blijft het antwoord vijf seconden
+  uit, dan wacht alles van die server, zoals eerst.
+- **Eigen wachttijd:** elke download en elke server wacht de eigen tijd. Een server die later wegviel, wacht niet meer mee
+  met een andere.
+- **Meer trage downloads:** na twee verschillende trage downloads achter elkaar wacht de hele server een halve minuut,
+  zodat andere servers aan de beurt komen. Een trage download gaat daarna achter wat nog niet traag bleek.
+- De grens blijft vijf keer wachten achter elkaar, en zonder netwerk telt het niet mee. Wachten, en opgeven na die vijf keer,
+  telt niet als een van de drie echte fouten waarna de wachtrij stopt, en zet die telling niet terug.
+- **Tijdens het voorbereiden** annuleren, verwijderen, pauzeren of van profiel wisselen blijft staan, ook als de server
+  daarna geen antwoord geeft. Opnieuw toevoegen begint op nul.
+- **Plex:** geen antwoord, of een fout van de server, gold bij een download als "geen bestand" en is nu wat het is.
+  Kent de cache het bestand al, dan gebruikt een download dat.
+- Blijft: een Pleya Server die een download niet op tijd klaarzet, geldt als gewone fout.
+- Unified impact: alle servers. Geen protocol-, server- of databasewijziging, geen nieuwe teksten. Geen toestelbewijs.
+
+## [2026-12-26] Downloads wachten op een server die wegvalt
+
+Roadmap A-02, vervolg op PR #874.
+
+- **Server valt weg:** een download die op dat moment wordt voorbereid of loopt, mislukt niet meer maar wacht en gaat
+  verder als de server terug is. Dat geldt ook voor hervatten en opnieuw proberen. Lukt voorbereiden vijf keer achter
+  elkaar niet doordat de server wegvalt, dan is de zesde keer wel een fout.
+- **Server die aan en uit gaat:** de wachtrij start pas als een server drie seconden online blijft. Andere servers gaan
+  ondertussen door.
+- **Na drie fouten** stond de wachtrij stil tot een download slaagde of de app herstartte. Een server die terugkomt of een
+  druk op Hervatten of Opnieuw proberen zet haar nu weer aan.
+- **Toestel zonder netwerk:** het wachten duurt zolang het netwerk weg is en telt niet als mislukte poging. Daarna gaat de
+  wachtrij vanzelf verder.
+- **Tekst:** een wachtende download van een server die dit profiel niet meer heeft, toont "Niet beschikbaar voor huidig
+  profiel" in plaats van "Wachten op netwerk". De tekst bestond al, en staat er niet zolang Pleya de servers van het
+  profiel nog verbindt.
+- De nagebootste server van Pleya Verify en enkele tests gebruiken dezelfde foutcodes als de echte server.
+- Unified impact: alle servers. Geen protocol-, server- of databasewijziging, geen nieuwe teksten. Geen toestelbewijs.
+
 ## [2026-12-26] Verify ziet welke knop van een vraag de focus heeft
 
 Roadmap A-12. Alleen testgereedschap; de vraag zelf ziet er hetzelfde uit en werkt hetzelfde.

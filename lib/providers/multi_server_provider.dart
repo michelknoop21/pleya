@@ -262,6 +262,11 @@ class MultiServerProvider extends ChangeNotifier with DisposableChangeNotifierMi
     return serverIds;
   }
 
+  /// Whether the active profile has no such server, rather than one that does
+  /// not answer.
+  bool isServerUnavailableToProfile(ServerId serverId) =>
+      hasExplicitVisibleServerFilter && !expectedServerIds.contains(serverId);
+
   /// Check if a server is online (and visible under the active profile).
   bool isServerOnline(ServerId serverId) {
     final filter = _visibleServerIds;

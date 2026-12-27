@@ -49,9 +49,17 @@ extension _MediaDetailDownloadButton on _MediaDetailScreenState {
           pressable: false,
         );
       case DownloadStatus.paused:
+        final waiting =
+            isDownloadUnavailableToProfile(
+              globalKey,
+              context.read<MultiServerProvider>(),
+              context.read<ActiveProfileProvider?>(),
+            )
+            ? t.downloads.syncRuleNotAvailableForProfile
+            : t.downloads.waitingForNetwork;
         return _DetailDownloadState(
           icon: const AppIcon(Symbols.pause_circle_outline_rounded, fill: 1),
-          tooltip: progress?.autoPaused == true ? t.downloads.waitingForNetwork : t.downloads.resumeDownload,
+          tooltip: progress?.autoPaused == true ? waiting : t.downloads.resumeDownload,
           color: Colors.amber,
         );
       case DownloadStatus.failed:

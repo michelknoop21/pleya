@@ -410,7 +410,7 @@ void main() {
             refreshCalls++;
             if (reject) {
               return json(const {
-                'error': {'code': 'auth.invalid_token', 'message': 'no', 'retryable': false},
+                'error': {'code': 'auth.token_invalid', 'message': 'no', 'retryable': false},
               }, status: 401);
             }
             return json(const {
