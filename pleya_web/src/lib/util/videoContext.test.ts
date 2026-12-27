@@ -4,7 +4,7 @@ import { videoContext } from './videoContext';
 
 const episode: Item = { id: 'episode', kind: 'episode', title: 'Testing 1-2-3', parent_id: 'season', added_at: '' };
 const season: Item = { id: 'season', kind: 'season', title: 'Season 38', parent_id: 'show', index: 38, added_at: '' };
-const show: Item = { id: 'show', kind: 'show', title: 'The Simpsons', artwork: { poster_id: 'poster', backdrop_id: 'backdrop' }, summary: 'Series synopsis', added_at: '' };
+const show: Item = { id: 'show', kind: 'show', title: 'The Quiet Orchard', artwork: { poster_id: 'poster', backdrop_id: 'backdrop' }, summary: 'Series synopsis', added_at: '' };
 const signal = () => new AbortController().signal;
 
 describe('video context through authoritative parent IDs', () => {
