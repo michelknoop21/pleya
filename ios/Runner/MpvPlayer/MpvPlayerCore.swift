@@ -21,6 +21,7 @@ class MpvPlayerCore: MpvPlayerCoreBase {
   #endif
 
   var isPipStarting = false
+  private var forceDrawScheduled = false
 
   private static func log(_ message: String) {
     NSLog("[MpvPlayerCore] %@", message)
@@ -207,8 +208,20 @@ class MpvPlayerCore: MpvPlayerCoreBase {
   }
 
   /// Nudge mpv to present the current paused frame after leaving PiP.
+  ///
+  /// One scene activation reaches this twice: from `sceneDidActivate` here and
+  /// from the plugin's inline restore after PiP, both on the same notification.
+  /// Each call was its own exact seek, and an exact seek flushes the decoder
+  /// and decodes again from the keyframe before the position. Calls in one
+  /// main-queue turn are therefore one seek, sent once that turn is over.
   func forceDraw() {
-    command(["seek", "0", "relative+exact"])
+    guard !forceDrawScheduled else { return }
+    forceDrawScheduled = true
+    DispatchQueue.main.async { [weak self] in
+      guard let self = self else { return }
+      self.forceDrawScheduled = false
+      self.command(["seek", "0", "relative+exact"])
+    }
   }
 
   private func restoreVideoPresentation() {
