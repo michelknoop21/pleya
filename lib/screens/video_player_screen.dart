@@ -99,6 +99,7 @@ import '../services/unified_catalog/unified_title_playback.dart';
 import '../providers/shader_provider.dart';
 import '../providers/user_profile_provider.dart';
 import '../utils/app_logger.dart';
+import '../utils/external_ids.dart';
 import '../utils/dialogs.dart';
 import '../utils/error_message_utils.dart';
 import '../utils/log_redaction_manager.dart';
@@ -769,6 +770,27 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen> with WidgetsBindin
     final id = _currentMetadata.serverId;
     if (id == null) return null;
     return context.read<MultiServerProvider>().serverManager.getClient(ServerId(id));
+  }
+
+  /// The TMDB and TVDB numbers of the show [item] belongs to, as [client]
+  /// reports them: what a series language choice is shared on across servers
+  /// (DEC-XXX). Asked once a show; a server that does not answer in time
+  /// leaves the choice on its own server and is asked again next time.
+  final Map<String, Future<ExternalIds?>> _seriesIds = {};
+
+  Future<ExternalIds?> _seriesIdsOf(MediaServerClient client, MediaItem item) {
+    final showId = item.grandparentId;
+    if (!item.isEpisode || showId == null || client.serverId.value != item.serverId) return Future.value();
+    final key = '${item.serverId}:$showId';
+    return _seriesIds[key] ??= () async {
+      try {
+        return await client.fetchExternalIds(showId).timeout(const Duration(seconds: 3));
+      } catch (e) {
+        unawaited(_seriesIds.remove(key));
+        appLogger.d('No provider numbers for the series of ${item.id}', error: e);
+        return null;
+      }
+    }();
   }
 
   MediaServerClient? _getOnlineMediaServerClient(BuildContext context) {

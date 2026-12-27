@@ -4,6 +4,44 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-27] Een taalkeuze op Pleya Server blijft bewaard als de server even niet bereikbaar is
+
+Roadmap A-12. Reparatie, gevonden bij de melding over de audiotaal per serie.
+
+- Koos je een audiotaal of ondertitel terwijl de app de server op dat moment niet als bereikbaar zag, dan werd de keuze
+  niet bewaard en gold ze ook niet voor de volgende aflevering.
+- Nu wordt de keuze altijd op het toestel bewaard en geldt ze voor de rest van de kijksessie. Naar de server gaat ze bij
+  de volgende keuze, zodra de server weer bereikbaar is.
+- Niet op een toestel geprobeerd.
+- Unified impact: alleen Pleya Server heeft deze controle; Plex, Jellyfin en lokaal veranderen niet.
+
+## [2026-12-27] De taal die je voor een serie kiest geldt ook op de andere server
+
+Roadmap A-12. Besluit: [DEC-XXX (seriekeuze gedeeld)](DECISIONS.md#dec-xxx-seriekeuze-gedeeld).
+
+- **Melding:** bij een Nederlandse serie het geluid op Nederlands gezet, en de volgende aflevering stond weer op Engels.
+  Nagebootst: staat dezelfde serie op twee servers en speelt de volgende aflevering via de andere, dan vond Pleya de
+  keuze niet terug en koos de profieltaal.
+- **Nu:** de keuze voor audio en ondertitels wordt ook bewaard onder het TMDB- of TVDB-nummer van de serie. De andere
+  kopie leest hem daar. Zonder nummer, of met alleen dezelfde titel en hetzelfde jaar, wordt niets gedeeld.
+- De keuze blijft binnen je Pleya-profiel. Een keuze die op een Pleya Server is gemaakt, hoort daar bij het account dat
+  haar maakte. In Taal en ondertitels staat de serie een keer; wissen haalt de keuze overal weg.
+- Audio en ondertitels worden per veld samengevoegd: een latere keuze voor alleen ondertitels wist de audiotaal niet.
+- Heeft Pleya Server zelf al een keuze voor de serie, dan blijft die gelden; alleen wat de server niet heeft wordt
+  aangevuld. Naar de server gaat pas iets als je daar zelf kiest.
+- Spreken de nummers elkaar tegen (zelfde TVDB-nummer, ander TMDB-nummer), dan wordt er niet gedeeld.
+- De grens van honderd onthouden keuzes telt keuzes, niet regels, en de ruimte heeft een eigen grens. De keuze die je
+  net maakte blijft altijd staan. Bij heel veel series vallen de oudste keuzes weg, zonder melding: staan al je series
+  op twee servers, dan blijven er ongeveer vijftig over.
+- Afspelen en kiezen wachten niet op het nummer. Komt het antwoord later, dan wordt de keuze alsnog gedeeld, of van de
+  andere kopie overgenomen en toegepast. De detailpagina leest en schrijft met dezelfde nummers.
+- Een overgenomen keuze gaat ook naar de serie-instelling op Plex, zodat een getranscodeerde stream haar volgt. Een
+  spoor dat je in die aflevering zelf koos, wordt nooit teruggezet.
+- Grens: kiest de server het spoor voor het openen en zijn de nummers er nog niet, dan geldt de keuze van de andere
+  kopie pas bij de volgende start.
+- Niet op een toestel geprobeerd.
+- Unified impact: de seriekeuze volgt de serie over Plex, Jellyfin, Emby en Pleya Server heen.
+
 ## [2026-12-27] De app geeft zijn plaats op Pleya Server terug en zegt het als de grens bereikt is
 
 Roadmap C-05 (S14.8). App-kant van het [venstervoorstel](pleya-server-streamsessie-venstervoorstel.md), hoofdstuk 8.
