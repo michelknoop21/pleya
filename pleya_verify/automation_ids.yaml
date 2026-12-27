@@ -519,6 +519,12 @@ ids:
   - id: player.safe_area
     role: region
     instanceable: false
+  - id: player.refused
+    role: dialog
+    instanceable: false
+  - id: player.refused.button
+    role: button
+    instanceable: true
   - id: player.panel
     role: region
     instanceable: false

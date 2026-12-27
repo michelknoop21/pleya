@@ -115,8 +115,15 @@ class PlaybackInitializationResult {
   /// [hold] when it takes the result and [release] when the result leaves it,
   /// whether or not a stop report goes out. A result the player never takes
   /// holds nothing. Both are idempotent and touch only this result.
+  ///
+  /// A result nobody takes is released as well: the backend may have opened a
+  /// credential for it that would otherwise stay in use.
   final void Function()? hold;
   final void Function()? release;
+
+  /// The credential behind this stream, when the server can take it back while
+  /// the player still has it. Null for every other stream.
+  final PlaybackStreamLease? streamLease;
 
   /// Where in the title the stream's first frame lies, when the backend started
   /// a conversion there and its segments keep the title's timestamps. The
@@ -151,8 +158,26 @@ class PlaybackInitializationResult {
     this.streamHeaders,
     this.hold,
     this.release,
+    this.streamLease,
     this.streamStart,
   });
+}
+
+/// A stream credential the server can end while a player holds it, because
+/// another device took the place of one that had gone quiet or because it
+/// expired. The player says whether it is playing and hears when it is gone.
+abstract class PlaybackStreamLease {
+  /// Called once, when the server says this credential no longer opens the
+  /// stream.
+  void Function()? onLost;
+
+  /// Whether the player plays. A long pause gives the place up; playing on
+  /// asks at once whether the credential survived it.
+  void setPlaying(bool playing);
+
+  /// Asks the server now. True when the credential is gone, in which case
+  /// [onLost] has been called.
+  Future<bool> check();
 }
 
 /// Exception thrown when playback initialization fails
@@ -171,4 +196,13 @@ class PlaybackException implements Exception {
 /// generic "playback stopped" from mpv's 404.
 class PlaybackFileUnavailableException extends PlaybackException {
   PlaybackFileUnavailableException(super.message);
+}
+
+/// As many other devices watch with this account as the server allows, so it
+/// gave this one no stream. [limit] is that number, null when the server did
+/// not say.
+class PlaybackDeviceLimitException extends PlaybackException {
+  final int? limit;
+
+  PlaybackDeviceLimitException(this.limit) : super('The device limit of this account is reached.');
 }

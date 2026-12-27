@@ -584,6 +584,12 @@
     "switchingToCompatiblePlayer": "Alternando para player compatível...",
     "serverLimitTitle": "Falha na reprodução",
     "serverLimitBody": "Erro do servidor (HTTP 500). Um limite de largura de banda/transcodificação provavelmente rejeitou esta sessão. Peça ao dono para ajustar.",
+    "deviceLimitBody": {
+      "one": "Neste servidor, ${n} dispositivo pode assistir ao mesmo tempo com esta conta, e esse número foi atingido. Pare ou feche o reprodutor em outro dispositivo e tente novamente.",
+      "other": "Neste servidor, ${n} dispositivos podem assistir ao mesmo tempo com esta conta, e esse número foi atingido. Pare ou feche o reprodutor em outro dispositivo e tente novamente."
+    },
+    "deviceLimitBodyUnknown": "Neste servidor, não podem assistir mais dispositivos ao mesmo tempo com esta conta. Pare ou feche o reprodutor em outro dispositivo e tente novamente.",
+    "streamLostBody": "O servidor não fornece mais este vídeo a este dispositivo. Tente novamente para continuar de onde estava.",
     "logsUploaded": "Logs enviados",
     "logsUploadFailed": "Falha ao enviar logs",
     "logId": "ID do Log"

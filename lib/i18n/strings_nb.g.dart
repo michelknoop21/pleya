@@ -751,6 +751,12 @@ class _TranslationsMessagesNb extends TranslationsMessagesEn {
 	@override String get switchingToCompatiblePlayer => 'Bytter til kompatibel spiller...';
 	@override String get serverLimitTitle => 'Avspilling mislyktes';
 	@override String get serverLimitBody => 'Serverfeil (HTTP 500). En båndbredde-/transkodingsgrense avviste trolig økten. Be eieren justere den.';
+	@override String deviceLimitBody({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('nb'))(n,
+		one: 'På denne serveren kan ${n} enhet se om gangen med denne kontoen, og det antallet er nådd. Stopp eller lukk spilleren på en annen enhet, og prøv igjen.',
+		other: 'På denne serveren kan ${n} enheter se om gangen med denne kontoen, og det antallet er nådd. Stopp eller lukk spilleren på en annen enhet, og prøv igjen.',
+	);
+	@override String get deviceLimitBodyUnknown => 'På denne serveren kan ikke flere enheter se om gangen med denne kontoen. Stopp eller lukk spilleren på en annen enhet, og prøv igjen.';
+	@override String get streamLostBody => 'Serveren gir ikke lenger denne videoen til denne enheten. Prøv igjen for å fortsette der du var.';
 	@override String get logsUploaded => 'Logger lastet opp';
 	@override String get logsUploadFailed => 'Kunne ikke laste opp logger';
 	@override String get logId => 'Logg-ID';
@@ -2976,6 +2982,9 @@ extension on TranslationsNb {
 			'messages.switchingToCompatiblePlayer' => 'Bytter til kompatibel spiller...',
 			'messages.serverLimitTitle' => 'Avspilling mislyktes',
 			'messages.serverLimitBody' => 'Serverfeil (HTTP 500). En båndbredde-/transkodingsgrense avviste trolig økten. Be eieren justere den.',
+			'messages.deviceLimitBody' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('nb'))(n, one: 'På denne serveren kan ${n} enhet se om gangen med denne kontoen, og det antallet er nådd. Stopp eller lukk spilleren på en annen enhet, og prøv igjen.', other: 'På denne serveren kan ${n} enheter se om gangen med denne kontoen, og det antallet er nådd. Stopp eller lukk spilleren på en annen enhet, og prøv igjen.', ), 
+			'messages.deviceLimitBodyUnknown' => 'På denne serveren kan ikke flere enheter se om gangen med denne kontoen. Stopp eller lukk spilleren på en annen enhet, og prøv igjen.',
+			'messages.streamLostBody' => 'Serveren gir ikke lenger denne videoen til denne enheten. Prøv igjen for å fortsette der du var.',
 			'messages.logsUploaded' => 'Logger lastet opp',
 			'messages.logsUploadFailed' => 'Kunne ikke laste opp logger',
 			'messages.logId' => 'Logg-ID',
@@ -3453,11 +3462,11 @@ extension on TranslationsNb {
 			'downloads.editSyncFilter' => 'Synkroniseringsfilter',
 			'downloads.syncAllItems' => 'Synkroniserer alle elementer',
 			'downloads.syncUnwatchedItems' => 'Synkroniserer usette elementer',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => 'Server: ${server} • ${status}',
 			'downloads.syncRuleAvailable' => 'Tilgjengelig',
 			'downloads.syncRuleOffline' => 'Frakoblet',
-			_ => null,
-		} ?? switch (path) {
 			'downloads.syncRuleSignInRequired' => 'Innlogging kreves',
 			'downloads.syncRuleNotAvailableForProfile' => 'Ikke tilgjengelig for gjeldende profil',
 			'downloads.syncRuleUnknownServer' => 'Ukjent server',
@@ -3967,11 +3976,11 @@ extension on TranslationsNb {
 			'settingsStudio.linkPlex' => 'Koble til Plex-konto',
 			'settingsStudio.addJellyfin' => 'Legg til Jellyfin',
 			'settingsStudio.addEmby' => 'Legg til Emby',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.addPleyaServer' => 'Legg til Pleya Server',
 			'settingsStudio.tvFooterHint' => 'Meny: tilbake · Velg: åpne eller veksle',
 			'settingsStudio.video' => 'Video',
-			_ => null,
-		} ?? switch (path) {
 			'settingsStudio.controls' => 'Kontroller',
 			'settingsStudio.diagnostics' => 'Diagnostikk',
 			'settingsStudio.activeProfile' => 'Aktiv profil',

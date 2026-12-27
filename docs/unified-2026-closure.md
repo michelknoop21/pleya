@@ -333,7 +333,7 @@ blijven voor andere wijzigingen en eindacceptatie gelden.
 Restpunten uit reviews van 23 tot en met 25 december 2026 waarvoor geen eigen rij in een register staat (regel
 van [het afmaakplan](plans/2026-12-21-pleya-afmaken/PLAN.md), bij punt 1). Stand gelezen op `main`
 `a51851c15`, voor #817 op `508688ae2`, voor #819
-en #820 op `075f3b2dc`. Ze houden de release niet tegen en niemand bouwt ze zonder werkpakket uit de roadmap.
+en #820 op `075f3b2dc`. Op 27 december 2026 aangevuld met de laatste negen rijen (stand `main` `b575b02aa`). De audiosporen van Pleya Server bij direct afspelen staan hier bewust niet: Michel gaf daar opdracht voor, dus dat punt staat open in [VOOR-MICHEL](plans/2026-12-21-pleya-afmaken/VOOR-MICHEL.md#audiotaal-bijvangsten). Ze houden de release niet tegen en niemand bouwt ze zonder werkpakket uit de roadmap.
 
 Al in een register: `PLR-GUESTCONTROL-1224` (een gast zonder bedienrecht kan op drie plekken toch iets
 bedienen, #808) en `CW-FOCUS2` (alleen nog Films en Series) in de [tvOS-correctieronde](tvos-fysieke-correctieronde.md), en F7 (wissel van
@@ -370,3 +370,12 @@ iCloud-account, #815) in het [iCloud-register](icloud-sync-repair-register.md).
 | A-26 | Linux: AV1 geeft geen beeld zonder hardwaredecoder, want de eigen libmpv heeft geen softwaredecoder voor AV1. De app meldt AV1 daar wel als ondersteund. Bestond al | `linux/packaging/build-libmpv.sh`, `device_capability_baseline.dart` |
 | A-26 | Windows: mpv-build 20261210 speelt in de proeven gelijk aan 20261108 en heeft reparaties tegen haperende decodering. Alleen op de GitHub-releases van de bouwer, die er 30 bewaart; een vaste link vervalt dus. Overnemen zodra hij op SourceForge staat, of een eigen kopie bewaren (keuze voor Michel) | `windows/CMakeLists.txt` |
 | A-26 | Windows: de installer heet nog Plezy, met `edde746` als uitgever, en de updatefeed die `build.yml` maakt wijst naar `edde746/plezy`. De app leest die feed nu niet: er is geen feedadres ingesteld. Bestond al | `windows/build-installer.ps1`, `.github/workflows/build.yml` |
+| #895 | Downloads: wacht een geweigerd account op een server, dan kan dat wachten de rem van drie fouten voor een ander account op die server losmaken. Er mislukken dan meer downloads voordat die server stopt | downloadwachtrij |
+| #898 | App: start dezelfde versie van een titel twee keer kort na elkaar, dan komt de plaats op Pleya Server niet meteen terug. Hij komt vanzelf vrij na drie minuten stilte | speler, streamsessie van Pleya Server |
+| #898 | App: staat er een vraag over een verloren stream open en volgt er bij een andere titel een tweede, dan kan het antwoord op de eerste voor de tweede tellen. In de praktijk ligt de nieuwe vraag bovenop | `lost_stream_recovery.dart` |
+| #898 | App: meldt een nieuwe stream een fout in de laatste stap van een wissel, binnen enkele milliseconden, dan kan de vraag aan de kijker uitblijven | `lost_stream_recovery.dart` |
+| #898 | App: twee regels in het opruimen van de hersteldienst hebben geen test | `lost_stream_recovery.dart` |
+| #898 | App: zoeken op pauze na meer dan zeven minuten. De app merkt pas bij hervatten dat de streamsessie weg is; tot dan kan het beeld stilstaan | speler, streamsessie van Pleya Server |
+| #897 | Pleya Web: een zoekactie in de speler gaat verloren als er op dat moment een herstel van de streamsessie wacht | `pleya_web`, speler |
+| #897 | Pleya Web: "Opnieuw kijken" op een eindscherm dat lang open stond; het gedrag daar is nog na te lopen | `pleya_web`, speler |
+| #878 | Codecommentaar in negen bestanden noemt nog DEC-XXX; het is DEC-237 (Pleya Web als app) | `pleya_server/internal/web/web.go` en acht bestanden onder `pleya_web/` (`csp.ts`, `src/app.html`, `src/csp.test.ts`, `webOffline.ts`, `shellPolicy.ts`, `shellWorker.ts`, `src/service-worker/index.ts`, `tests/e2e/pwa.spec.ts`) |

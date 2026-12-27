@@ -592,6 +592,13 @@ class AutomationIds {
   /// overlay pays, so `notClipped` against it means something.
   static const String playerSafeArea = 'player.safe_area';
 
+  /// The dialog that says a stream cannot be watched here now, because too many
+  /// devices watch or because the server took it away.
+  static const String playerRefused = 'player.refused';
+
+  /// A button of it: `[close]`, and `[retry]` when it may be tried again.
+  static const String playerRefusedButton = 'player.refused.button';
+
   /// The TV player panel (`TvInfoPanel`) as a whole; `state` carries the active
   /// tab and sub-view, so a scenario can prove which layer is open.
   static const String playerPanel = 'player.panel';
@@ -1201,6 +1208,8 @@ class AutomationIds {
     {'id': playerTitle, 'role': 'region', 'instanceable': false},
     {'id': playerTimeline, 'role': 'region', 'instanceable': false},
     {'id': playerSafeArea, 'role': 'region', 'instanceable': false},
+    {'id': playerRefused, 'role': 'dialog', 'instanceable': false},
+    {'id': playerRefusedButton, 'role': 'button', 'instanceable': true},
     {'id': playerPanel, 'role': 'region', 'instanceable': false},
     {'id': playerPanelTab, 'role': 'tab', 'instanceable': true},
     {'id': playerPanelRow, 'role': 'list.item', 'instanceable': true},

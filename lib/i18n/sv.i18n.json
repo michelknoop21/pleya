@@ -584,6 +584,12 @@
     "switchingToCompatiblePlayer": "Byter till kompatibel spelare...",
     "serverLimitTitle": "Uppspelningen misslyckades",
     "serverLimitBody": "Serverfel (HTTP 500). En bandbredds-/transkodningsgräns avvisade troligen sessionen. Be ägaren justera den.",
+    "deviceLimitBody": {
+      "one": "På den här servern kan ${n} enhet titta samtidigt med det här kontot, och det antalet är nått. Stoppa eller stäng spelaren på en annan enhet och försök igen.",
+      "other": "På den här servern kan ${n} enheter titta samtidigt med det här kontot, och det antalet är nått. Stoppa eller stäng spelaren på en annan enhet och försök igen."
+    },
+    "deviceLimitBodyUnknown": "På den här servern kan inte fler enheter titta samtidigt med det här kontot. Stoppa eller stäng spelaren på en annan enhet och försök igen.",
+    "streamLostBody": "Servern ger inte längre den här videon till den här enheten. Försök igen för att fortsätta där du var.",
     "logsUploaded": "Loggar uppladdade",
     "logsUploadFailed": "Uppladdning av loggar misslyckades",
     "logId": "Logg-ID"
