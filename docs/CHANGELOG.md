@@ -23,6 +23,38 @@ Roadmap A-12. Besluit: [DEC-XXX (seriekeuze gedeeld)](DECISIONS.md#dec-xxx-serie
 - Niet op een toestel geprobeerd.
 - Unified impact: de seriekeuze volgt de serie over Plex, Jellyfin, Emby en Pleya Server heen.
 
+## [2026-12-27] Pleya Server: een test voor ondertitels las een waarde mee die hij zelf veranderde
+
+Roadmap C-05. Alleen een test; de server verandert niet.
+
+- `internal/transcode/subtitles_test.go`: de achtergrondvraag in de test krijgt haar eigen kopie van de parameters. Met
+  `go test -race` faalde die test 60 van de 60 keer, daarna 0 van de 60.
+- Unified impact: geen.
+
+## [2026-12-27] Kijklijst: het filter Beschikbaar volgt een wissel van servers
+
+Roadmap A-12. Vervolg op "de kijklijst telt een server die erbij komt, wegvalt of terugkomt meteen mee".
+
+- Met het filter Beschikbaar aan verdween een titel als zijn server werd verwijderd, ook als een andere server hem nog
+  had. Zo'n titel moet opnieuw worden opgezocht, maar dat vroeg alleen zijn kaart, en die stond niet meer in beeld.
+  Hetzelfde gold voor een server die erbij kwam en voor een lijst die opnieuw werd geladen: die bleef dan leeg.
+- Het scherm zoekt nu alles op wat nog niet bekend is, zolang het filter aan staat. Een opzoeking die mislukt, wordt
+  niet eindeloos herhaald.
+- Een titel die beschikbaar was, blijft tijdens het opnieuw opzoeken op zijn plek staan en verdwijnt pas als niemand hem
+  meer heeft. Op Apple TV en Android TV blijft de afstandsbediening daardoor op dezelfde titel. Na een wijziging in de
+  zichtbare bibliotheken wordt niets vastgehouden dat nog niet opnieuw is nagekeken.
+- Stond de afstandsbediening op de knop van een lege gefilterde pagina, dan gaat ze naar de eerste titel die verschijnt.
+- Verdwijnt een titel terwijl op tv zijn menu open staat, dan staat de afstandsbediening na het sluiten op een andere
+  titel, of op de knop van de lege pagina.
+- Het zoeken stopt als de pagina niet meer in beeld is, het filter uit gaat of een ander profiel wordt gekozen.
+- Een opzoeking die mislukte, wordt opnieuw gedaan als er een server bij komt.
+- Geldt voor telefoon, tablet en tv; ze delen het scherm.
+- Twee bestaande regels kregen een test: een lokale map zonder verbinding telt op een tv-rij en in Alle films niet als
+  een server die nog gevraagd moet worden, en een antwoord op een vraag van voor een wijziging in de zichtbare
+  bibliotheken telt niet.
+- Unified impact: Plex, Jellyfin, Emby en Pleya Server. Een lokale map wordt voor de kijklijst nooit gevraagd.
+- Niet bewezen: op een echt toestel of een simulator.
+
 ## [2026-12-27] Pleya Web: de service worker keurt het inhoudstype per soort bestand
 
 Roadmap C-05 (S7.7). Opvolging van [DEC-XXX (web-app)](DECISIONS.md#dec-xxx-web-pwa).
