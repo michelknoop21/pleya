@@ -2,6 +2,14 @@
 
 Status: voorstel, geen protocolvrijgave. Roadmap C-05; S14/S18/S15 en S13.
 
+**Aantekening, 27 december 2026.** Voor het beëindigen van een streamsessie en voor de grens gaat het
+[venstervoorstel over de grens per toestel](pleya-server-streamsessie-venstervoorstel.md) voor
+([DEC-XXX (streamsessie per toestel)](DECISIONS.md#dec-xxx-streamsessie-teruggeven-en-vervangen)).
+Punt 3 hieronder (`DELETE /auth/stream-sessions/{id}` met `404`) vervalt, net als het beëindigen als
+onderdeel van `managed_stream_sessions` en de zin dat de bestaande grens blijft gelden. De punten 2,
+4, 5 en 6 blijven een los, niet geopend voorstel; een latere uitwerking gebruikt de route en de vlag
+van het nieuwere voorstel.
+
 ## Probleem en bestaande eigenaar
 
 De native speler krijgt HTTP-headers bij openen. Een API-refresh vernieuwt die

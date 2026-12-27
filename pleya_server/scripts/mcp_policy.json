@@ -34,6 +34,7 @@
   "deletePushInstallations": {"method": "DELETE", "path": "/users/me/push-installations", "access": "blocked", "reason": "Credential- of identiteitshandeling buiten de agentgrens."},
   "deleteUser": {"method": "DELETE", "path": "/users/{id}", "access": "prepare", "classes": ["c"], "reason": "G1 klasse c: zwaar; voorbereiden met preview, akkoord met een passkey over de HTTPS-route."},
   "emptyLibraryTrash": {"method": "POST", "path": "/libraries/{library_id}/empty-trash", "access": "prepare", "classes": ["c"], "reason": "G1 klasse c: zwaar; voorbereiden met preview, akkoord met een passkey over de HTTPS-route."},
+  "endStreamSession": {"method": "DELETE", "path": "/auth/stream-session/{stream_session_id}", "access": "blocked", "reason": "Afspeel- en sessiestaat van een client; buiten de G1-capabilities, dus geen tool."},
   "executeOperation": {"method": "POST", "path": "/management/operations/{operation_id}/execute", "access": "control", "reason": "G1: voert een goedgekeurde operation precies één keer uit; zonder akkoord geeft de server operation.not_approved."},
   "finishPasskeyRegistration": {"method": "POST", "path": "/auth/webauthn/registration", "access": "blocked", "reason": "G1: passkeys registreert alleen een mens in Pleya Web, nooit via MCP (hoofdstuk 6)."},
   "getActivitySharing": {"method": "GET", "path": "/users/me/activity-sharing", "access": "read", "reason": "Gecontroleerde JSON-leesoperatie; bestaande autorisatie blijft gelden."},

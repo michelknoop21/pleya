@@ -157,6 +157,7 @@ export const webOperations = {
   'ops.field.item_ids': 'Titles',
   'ops.field.kind': 'Kind',
   'ops.field.max_stream_sessions': 'Maximum streams at once',
+  'ops.field.max_stream_devices': 'Highest number of devices watching at once',
   'ops.field.mcp_enabled': 'MCP on',
   'ops.field.people': 'People',
   'ops.field.permissions': 'Rights per library',

@@ -40,6 +40,28 @@ describe('playbackApi buiten openapi-fetch', () => {
     expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer geheim-1');
   });
 
+  it('gebruikt de streamsessie met een lichte aanvraag zonder accesstoken', async () => {
+    const fetchImpl = vi.fn(async (_u: string, _i?: RequestInit) => new Response(null, { status: 401 }));
+    const { api } = setup(fetchImpl);
+    expect(await api.streamBeat('v 1', 'ss/1')).toBe(401);
+    const [url, init] = fetchImpl.mock.calls[0]!;
+    expect(url).toBe(`${BASE}/stream/v%201?ss=ss%2F1`);
+    expect(init?.method).toBe('HEAD');
+    // De server moet de sessie beoordelen: met een bearer erbij zou hij het token nemen en telt de sessie niet.
+    expect(new Headers(init?.headers).has('Authorization')).toBe(false);
+    expect(url).not.toContain('geheim-1');
+  });
+
+  it('geeft een streamsessie terug met DELETE, keepalive en de bearer in de header', () => {
+    const { api, fetchImpl } = setup();
+    void api.endStreamSession('ss 1', true);
+    const [url, init] = fetchImpl.mock.calls[0]!;
+    expect(url).toBe(`${BASE}/auth/stream-session/ss%201`);
+    expect(init?.method).toBe('DELETE');
+    expect(init?.keepalive).toBe(true);
+    expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer geheim-1');
+  });
+
   it('haalt een ondertitel op met de bearer in de header', async () => {
     const fetchImpl = vi.fn(async (_u: string, _i?: RequestInit) => new Response('WEBVTT\n', { status: 200 }));
     const { api } = setup(fetchImpl);
@@ -160,5 +182,7 @@ it('all old viewing operations refuse after account replacement', async () => {
   await expect(api.streamSession('v1')).rejects.toThrow('Playback account changed');
   await expect(api.subtitleText('s1')).rejects.toThrow('Playback account changed');
   api.stop('old-A', false);
+  void api.endStreamSession('ss-old-A', false);
+  await expect(api.streamBeat('v1', 'ss-old-A')).rejects.toThrow('Playback account changed');
   expect(fetchImpl).not.toHaveBeenCalled();
 });

@@ -43,6 +43,17 @@ class _FakePlayer with PlayerStreamControllersMixin implements Player {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// Houdt het zetten van het eerste audiospoor vast tot [gate] opent.
+class _GatedPlayer extends _FakePlayer {
+  _GatedPlayer(super.tracks);
+  final gate = Completer<void>();
+  @override
+  Future<void> selectAudioTrack(AudioTrack t) async {
+    selectedAudio.add(t);
+    if (!gate.isCompleted) await gate.future;
+  }
+}
+
 /// Dezelfde serie, twee keer: op Plex met een show-GUID en eigen ids, op Pleya
 /// Server met andere ids en zonder GUID. Titel gelijk, zoals bij de melding.
 MediaItem _plexEpisode(String id, {String show = '4021'}) => MediaItem(
@@ -360,6 +371,8 @@ void main() {
       final shared = settings.read(SettingsService.trackLanguagePreferences)['|show:tmdb:95396']!;
       expect(shared.provenance?.serverId, 'plex');
       expect(shared.provenance?.serverAccountId, isNull);
+      // Onder een nummer staat alleen wat nodig is; de rij komt van de eigen regel.
+      expect((shared.provenance?.title, shared.provenance?.deviceName), (null, null));
     });
   });
 
@@ -482,6 +495,311 @@ void main() {
       addTearDown(again.dispose);
       await Future<void>.delayed(const Duration(milliseconds: 50));
       expect(sent, isEmpty);
+    });
+  });
+
+  group('het antwoord komt tijdens de selectie', () {
+    // De speler houdt het zetten van het eerste spoor vast, zodat het antwoord
+    // midden in de lopende selectie binnenkomt.
+    Future<({_GatedPlayer player, TrackManager manager, Completer<ExternalIds?> answer})> midSelection() async {
+      await TrackPreferenceStore.saveAudio(_plexEpisode('e1'), language: 'dut', seriesIds: _numbers);
+      final answer = Completer<ExternalIds?>();
+      final player = _GatedPlayer(_player('nl').state.tracks);
+      final manager = TrackManager(
+        player: player,
+        isActive: () => true,
+        metadata: _pleyaEpisode('e2'),
+        serverAccountId: 'acct',
+        getProfileSettings: () => null,
+        waitForProfileSettings: () async {},
+        readSeriesIds: (_) => answer.future,
+      );
+      addTearDown(manager.dispose);
+      unawaited(manager.applyTrackSelection());
+      await _settle(() => player.selectedAudio.isNotEmpty);
+      expect(player.selectedAudio.single.language, 'eng', reason: 'gelezen zonder nummers');
+      answer.complete(_numbers);
+      await _settle(() async => await TrackPreferenceStore.read(_pleyaEpisode('e3'), serverAccountId: 'acct') != null);
+      return (player: player, manager: manager, answer: answer);
+    }
+
+    test('de overgenomen keuze wordt daarna alsnog toegepast, een keer', () async {
+      final run = await midSelection();
+      run.player.gate.complete();
+      await _settle(() => run.player.selectedAudio.last.language == 'nl');
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect([for (final t in run.player.selectedAudio) t.language], ['eng', 'nl']);
+    });
+
+    test('nooit over een keuze heen die de kijker intussen zelf maakte, ook zonder taalcode', () async {
+      final run = await midSelection();
+      await run.manager.onAudioTrackChanged(const AudioTrack(id: '9', title: 'Commentaar'));
+      run.player.gate.complete();
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect([for (final t in run.player.selectedAudio) t.language], ['eng']);
+    });
+
+    test('na dispose zet een laat antwoord geen spoor meer', () async {
+      await TrackPreferenceStore.saveAudio(_plexEpisode('e1'), language: 'dut', seriesIds: _numbers);
+      final answer = Completer<ExternalIds?>();
+      final player = _player('nl');
+      final manager = TrackManager(
+        player: player,
+        isActive: () => true,
+        metadata: _pleyaEpisode('e2'),
+        serverAccountId: 'acct',
+        getProfileSettings: () => null,
+        waitForProfileSettings: () async {},
+        readSeriesIds: (_) => answer.future,
+      );
+      await manager.applyTrackSelection();
+      manager.dispose();
+      answer.complete(_numbers);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect([for (final t in player.selectedAudio) t.language], ['eng']);
+      expect(await TrackPreferenceStore.read(_pleyaEpisode('e3'), serverAccountId: 'acct'), isNull);
+    });
+  });
+
+  group('audio en ondertitels worden per veld samengevoegd', () {
+    test('audio op Plex, later alleen ondertitels uit op Pleya Server: beide blijven, op beide servers', () async {
+      await TrackPreferenceStore.saveAudio(_plexEpisode('e1'), language: 'dut');
+      await _later();
+      await TrackPreferenceStore.saveSubtitle(_pleyaEpisode('e1'), off: true, serverAccountId: 'acct');
+      await TrackPreferenceStore.alignShared(_pleyaEpisode('e2'), _numbers, serverAccountId: 'acct');
+      await TrackPreferenceStore.alignShared(_plexEpisode('e2'), _numbers);
+      await TrackPreferenceStore.alignShared(_pleyaEpisode('e3'), _numbers, serverAccountId: 'acct');
+
+      final onPlex = await TrackPreferenceStore.read(_plexEpisode('e3'));
+      final onPleya = await TrackPreferenceStore.read(_pleyaEpisode('e4'), serverAccountId: 'acct');
+      expect((onPlex?.audioLanguage, onPlex?.subtitlesOff), ('dut', true));
+      expect((onPleya?.audioLanguage, onPleya?.subtitlesOff), ('dut', true));
+      expect(await TrackPreferenceStore.readAllForActiveScope(), hasLength(1));
+    });
+
+    test('een ondertitel gekozen voordat het nummer er is wist de gedeelde audiotaal niet', () async {
+      await TrackPreferenceStore.saveAudio(_plexEpisode('e1'), language: 'dut', seriesIds: _numbers);
+      await TrackPreferenceStore.saveSubtitle(_plexEpisode('e1'), language: 'dut', seriesIds: _numbers);
+      await _later();
+      // De andere server, het nummer nog onbekend.
+      await TrackPreferenceStore.saveSubtitle(_pleyaEpisode('e2'), language: 'en', serverAccountId: 'acct');
+      await TrackPreferenceStore.alignShared(_pleyaEpisode('e2'), _numbers, serverAccountId: 'acct');
+
+      final onPleya = await TrackPreferenceStore.read(_pleyaEpisode('e3'), serverAccountId: 'acct');
+      final onPlex = await TrackPreferenceStore.read(_plexEpisode('e3'), seriesIds: _numbers);
+      expect((onPleya?.audioLanguage, onPleya?.subtitleLanguage), ('dut', 'en'));
+      expect((onPlex?.audioLanguage, onPlex?.subtitleLanguage), ('dut', 'en'));
+    });
+  });
+
+  group('een server die de keuze zelf bewaart', () {
+    TrackManager personal(
+      _FakePlayer player, {
+      required Future<TrackLanguageChoice?> Function(String) server,
+      required List<TrackLanguageChoice> sent,
+    }) {
+      final manager = TrackManager(
+        player: player,
+        isActive: () => true,
+        metadata: _pleyaEpisode('e2'),
+        serverAccountId: 'acct',
+        readServerLanguage: server,
+        persistServerLanguage: (_, choice) async => sent.add(choice),
+        getProfileSettings: () => null,
+        waitForProfileSettings: () async {},
+        readSeriesIds: (_) async => _numbers,
+      );
+      addTearDown(manager.dispose);
+      return manager;
+    }
+
+    test('een oudere keuze van Plex overschrijft de keuze op de server niet', () async {
+      await TrackPreferenceStore.saveAudio(_plexEpisode('e1'), language: 'dut', seriesIds: _numbers);
+      final sent = <TrackLanguageChoice>[];
+      final player = _player('nl');
+      final manager = personal(
+        player,
+        // Gisteren elders op dezelfde server gekozen.
+        server: (_) async => const TrackLanguageChoice(audioLanguage: 'en', updatedAt: 0),
+        sent: sent,
+      );
+      await manager.applyTrackSelection();
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect({for (final t in player.selectedAudio) t.language}, {'eng'});
+      expect(sent, isEmpty, reason: 'niets teruggeschreven zonder handeling');
+      // De keuze van Plex blijft voor Plex staan.
+      expect((await TrackPreferenceStore.read(_plexEpisode('e3'), seriesIds: _numbers))?.audioLanguage, 'dut');
+    });
+
+    test('wat de server niet heeft wordt wel aangevuld, zonder terugschrijven', () async {
+      await TrackPreferenceStore.saveAudio(_plexEpisode('e1'), language: 'dut', seriesIds: _numbers);
+      await TrackPreferenceStore.saveSubtitle(_plexEpisode('e1'), language: 'dut', seriesIds: _numbers);
+      final sent = <TrackLanguageChoice>[];
+      final player = _player('nl');
+      final manager = personal(
+        player,
+        server: (_) async => const TrackLanguageChoice(audioLanguage: 'en', updatedAt: 0),
+        sent: sent,
+      );
+      await manager.applyTrackSelection();
+      await _settle(() => player.selectedSubtitle.isNotEmpty && player.selectedSubtitle.last.language == 'nl');
+      expect(player.selectedSubtitle.last.language, 'nl');
+      expect(player.selectedAudio.last.language, 'eng');
+      expect(sent, isEmpty);
+    });
+
+    test('heeft de server niets, dan geldt de keuze van de andere kopie', () async {
+      await TrackPreferenceStore.saveAudio(_plexEpisode('e1'), language: 'dut', seriesIds: _numbers);
+      final sent = <TrackLanguageChoice>[];
+      final player = _player('nl');
+      final manager = personal(player, server: (_) async => null, sent: sent);
+      await manager.applyTrackSelection();
+      await _settle(() => player.selectedAudio.isNotEmpty && player.selectedAudio.last.language == 'nl');
+      expect(player.selectedAudio.last.language, 'nl');
+      expect(sent, isEmpty);
+    });
+
+    test('antwoordt de server niet, dan wordt er niets overgenomen', () async {
+      await TrackPreferenceStore.saveAudio(_plexEpisode('e1'), language: 'dut', seriesIds: _numbers);
+      final sent = <TrackLanguageChoice>[];
+      final player = _player('nl');
+      final manager = personal(player, server: (_) async => throw StateError('geen antwoord'), sent: sent);
+      await manager.applyTrackSelection();
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect({for (final t in player.selectedAudio) t.language}, {'eng'});
+      expect(await TrackPreferenceStore.read(_pleyaEpisode('e3'), serverAccountId: 'acct'), isNull);
+    });
+  });
+
+  group('tegenstrijdige nummers', () {
+    const other = ExternalIds(tmdb: 777, tvdb: 371980);
+
+    test('hetzelfde TVDB-nummer met een ander TMDB-nummer deelt niet', () async {
+      await TrackPreferenceStore.saveAudio(_plexEpisode('e1'), language: 'dut', seriesIds: _numbers);
+      expect(await TrackPreferenceStore.read(_pleyaEpisode('e2'), serverAccountId: 'acct', seriesIds: other), isNull);
+      expect(await TrackPreferenceStore.alignShared(_pleyaEpisode('e2'), other, serverAccountId: 'acct'), isFalse);
+      expect(await TrackPreferenceStore.read(_pleyaEpisode('e3'), serverAccountId: 'acct'), isNull);
+      // Een derde serie met alleen dat andere TMDB-nummer krijgt de keuze ook niet.
+      expect(
+        await TrackPreferenceStore.read(
+          _pleyaEpisode('e9').copyWith(grandparentId: 'derde'),
+          serverAccountId: 'acct',
+          seriesIds: const ExternalIds(tmdb: 777),
+        ),
+        isNull,
+      );
+    });
+
+    test('een keuze voor de ene serie laat die van de andere staan', () async {
+      await TrackPreferenceStore.saveAudio(_plexEpisode('e1'), language: 'dut', seriesIds: _numbers);
+      await _later();
+      await TrackPreferenceStore.saveAudio(
+        _pleyaEpisode('e2'),
+        language: 'fr',
+        serverAccountId: 'acct',
+        seriesIds: other,
+      );
+      expect((await TrackPreferenceStore.read(_plexEpisode('e3'), seriesIds: _numbers))?.audioLanguage, 'dut');
+      expect(
+        (await TrackPreferenceStore.read(
+          _pleyaEpisode('e3'),
+          serverAccountId: 'acct',
+          seriesIds: other,
+        ))?.audioLanguage,
+        'fr',
+      );
+    });
+
+    test('delen na het antwoord laat de keuze van de andere serie staan', () async {
+      await TrackPreferenceStore.saveAudio(_plexEpisode('e1'), language: 'dut', seriesIds: _numbers);
+      await _later();
+      await TrackPreferenceStore.saveAudio(_pleyaEpisode('e2'), language: 'fr', serverAccountId: 'acct');
+      await TrackPreferenceStore.alignShared(_pleyaEpisode('e2'), other, serverAccountId: 'acct');
+      expect((await TrackPreferenceStore.read(_plexEpisode('e3')))?.audioLanguage, 'dut');
+      expect((await TrackPreferenceStore.read(_plexEpisode('e3'), seriesIds: _numbers))?.audioLanguage, 'dut');
+    });
+
+    test('kent de lezer alleen het gedeelde nummer, dan is er geen tegenspraak', () async {
+      await TrackPreferenceStore.saveAudio(_plexEpisode('e1'), language: 'dut', seriesIds: _numbers);
+      final choice = await TrackPreferenceStore.read(
+        _pleyaEpisode('e2'),
+        serverAccountId: 'acct',
+        seriesIds: const ExternalIds(tvdb: 371980),
+      );
+      expect(choice?.audioLanguage, 'dut');
+    });
+  });
+
+  group('regels zonder tijdstip', () {
+    test('wissen van de ene serie laat een andere met dezelfde taal staan', () async {
+      await (await SettingsService.getInstance()).write(SettingsService.trackLanguagePreferences, {
+        '|serie-a': const TrackLanguageChoice(audioLanguage: 'dut', updatedAt: 0),
+        '|serie-b': const TrackLanguageChoice(audioLanguage: 'dut', updatedAt: 0),
+      });
+      expect(await TrackPreferenceStore.readAllForActiveScope(), hasLength(2));
+      await TrackPreferenceStore.clearKey('serie-a');
+      final rows = await TrackPreferenceStore.readAllForActiveScope();
+      expect([for (final row in rows) row.key], ['serie-b']);
+    });
+  });
+
+  group('de grens telt keuzes', () {
+    test('zestig series op twee servers blijven er zestig, ook na alleen afspelen', () async {
+      for (var i = 0; i < 60; i++) {
+        final numbers = ExternalIds(tmdb: 1000 + i, tvdb: 5000 + i);
+        final onPlex = MediaItem(
+          id: 'p$i',
+          backend: MediaBackend.plex,
+          kind: MediaKind.episode,
+          serverId: 'plex',
+          grandparentId: 'plex-serie-$i',
+          grandparentTitle: 'Serie $i',
+        );
+        final onPleya = _pleyaEpisode('q$i').copyWith(grandparentId: 'pleya-serie-$i');
+        await TrackPreferenceStore.saveAudio(onPlex, language: 'dut', seriesIds: numbers);
+        await _later();
+        await TrackPreferenceStore.alignShared(onPleya, numbers, serverAccountId: 'acct');
+      }
+      expect(await TrackPreferenceStore.readAllForActiveScope(), hasLength(60));
+      for (final i in [0, 30, 59]) {
+        final onPlex = MediaItem(
+          id: 'x$i',
+          backend: MediaBackend.plex,
+          kind: MediaKind.episode,
+          serverId: 'plex',
+          grandparentId: 'plex-serie-$i',
+        );
+        expect((await TrackPreferenceStore.read(onPlex))?.audioLanguage, 'dut', reason: 'serie $i');
+      }
+    });
+  });
+
+  group('de server is even niet bereikbaar', () {
+    test('een keuze op Pleya Server blijft bewaard en geldt voor de sessie; alleen het sturen wacht', () async {
+      var online = false;
+      final sent = <TrackLanguageChoice>[];
+      final manager = TrackManager(
+        player: _player('nl'),
+        isActive: () => true,
+        metadata: _pleyaEpisode('e1'),
+        serverAccountId: 'acct',
+        isServerLanguageCurrent: () => online,
+        persistServerLanguage: (_, choice) async => sent.add(choice),
+        getProfileSettings: () => null,
+        waitForProfileSettings: () async {},
+      );
+      addTearDown(manager.dispose);
+
+      await manager.onAudioTrackChanged(const AudioTrack(id: '2', language: 'nl'));
+      expect(manager.sessionIntent?.audioLanguage, 'nl', reason: 'de volgende aflevering in deze speler');
+      expect((await TrackPreferenceStore.read(_pleyaEpisode('e2'), serverAccountId: 'acct'))?.audioLanguage, 'nl');
+      expect(sent, isEmpty, reason: 'niets naar een server die niet de huidige is');
+
+      // Bij de volgende keuze, met de server terug, gaat de hele keuze mee.
+      online = true;
+      await manager.onSubtitleTrackChanged(SubtitleTrack.off);
+      expect(sent, hasLength(1));
+      expect((sent.single.audioLanguage, sent.single.subtitlesOff), ('nl', true));
     });
   });
 

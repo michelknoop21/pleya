@@ -12,6 +12,7 @@ import type { SelectOption } from '../../components/Select.svelte';
 import type { MessageKey } from '../../i18n';
 import { intlLocale, t } from '../../i18n';
 import type { Settings, SettingsPatch } from '../../api/types';
+import { maxStreamsLabel } from '../streamWording';
 
 export type DurationKey =
   | 'access_token_ttl'
@@ -174,6 +175,11 @@ export const SETTING_FIELD_LABELS: Record<string, MessageKey> = {
   cors_origins: 'admin.set.field.cors_origins'
 };
 
+/** De naam van een instelling; `max_stream_sessions` volgt wat de server telt. */
+export function settingFieldLabel(key: string): MessageKey | undefined {
+  return key === 'max_stream_sessions' ? maxStreamsLabel() : SETTING_FIELD_LABELS[key];
+}
+
 export function isEmptyPatch(patch: SettingsPatch): boolean {
   return Object.keys(patch).length === 0;
 }
@@ -237,7 +243,7 @@ export const SETTING_ENV: Record<keyof Settings, string | null> = {
 
 /** Eén regel voor de bevestiging: "Toegangstoken geldig: 15 minuten". */
 export function changeLine(key: string, value: unknown): string {
-  const labelKey = SETTING_FIELD_LABELS[key];
+  const labelKey = settingFieldLabel(key);
   const label = labelKey ? t(labelKey) : key;
   let shown: string;
   if (Array.isArray(value)) {

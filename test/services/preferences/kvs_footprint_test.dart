@@ -248,6 +248,54 @@ void main() {
     expect(bytes, lessThan(perValueCap * 3 ~/ 4), reason: 'a quarter of the ceiling left for longer, non-Latin titles');
   });
 
+  test('the series language map with shared choices stays under the same ceiling, whatever is put in', () {
+    // A choice now stands under a server's own key, under the show's two
+    // numbers and as the copy on a second server. Far more of those than fit,
+    // each as heavy as the store allows, through the store's own cap.
+    const perValueCap = 100 * 1024;
+    const scope = 'plex-home-plex.0123456789abcdef-fedcba9876543210';
+    TrackLanguageChoice choice(int i, {bool full = true}) => TrackLanguageChoice(
+      audioLanguage: 'eng',
+      audioTitle: 'English (Dolby TrueHD Atmos 7.1)',
+      subtitleLanguage: 'nld',
+      subtitleTitle: 'Nederlands (SDH, forced songs)',
+      subtitleForced: true,
+      provenance: full
+          ? const TrackChoiceProvenance(
+              title: 'The Lord of the Rings: The Rings of Power (2022)',
+              posterPath: '/library/metadata/1234567/thumb/1758700000',
+              serverId: plexMachineId,
+              seasonNumber: 12,
+              episodeNumber: 123,
+              deviceName: 'Woonkamer Apple TV 4K (3e generatie)',
+            )
+          : const TrackChoiceProvenance(serverId: plexMachineId),
+      updatedAt: 1758700000000 + i,
+    );
+    final capped = TrackPreferenceStore.cappedForTesting({
+      for (var i = 0; i < 300; i++) ...{
+        '$scope|show:guid:plex://show/5d9c086c46115600aa${i.toString().padLeft(6, '0')}': choice(i),
+        '$scope|pleya:0123456789abcdef0123456789abcdef:account-0123456789:series-${i.toString().padLeft(12, '0')}':
+            choice(i),
+        '$scope|show:tmdb:${1000000 + i}': choice(i, full: false),
+        '$scope|show:tvdb:${1000000 + i}': choice(i, full: false),
+      },
+    });
+    final typedValue = SettingsExportService.encodeValue(SettingsService.trackLanguagePreferences.encode(capped))!;
+    final wire = encodeStampedRecord(typedValue, (
+      at: 1758700000000,
+      device: '6f1d2b3c-4e5a-4b7c-8d9e-0f1a2b3c4d5e',
+      deleted: false,
+    ));
+    final bytes = utf8.encode(wire).length;
+    final live = capped.values.where((v) => !v.isEmpty).length;
+    final tombstones = capped.length - live;
+    // ignore: avoid_print
+    print('track_language_preferences shared worst case: $live live + $tombstones tombstones = ${bytes ~/ 1024} KB');
+    expect(tombstones, TrackPreferenceStore.maxEntries);
+    expect(bytes, lessThan(perValueCap * 3 ~/ 4), reason: 'a quarter of the ceiling left for longer, non-Latin titles');
+  });
+
   test('frozen v1 is bounded by what already exists, so it cannot grow after the cutover', () {
     // Nothing in the v2 client writes a flat key, which is what makes the
     // combined figure a ceiling rather than a starting point. The contract is

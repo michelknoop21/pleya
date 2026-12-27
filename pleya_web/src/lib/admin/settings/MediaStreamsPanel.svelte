@@ -1,6 +1,7 @@
 <!--
-  Afspelen in de browser (28, linksboven): hoeveel streamsessies een gebruiker
-  tegelijk mag hebben en hoe lang een sessie of een streamtoken leeft. Dat zijn
+  Afspelen in de browser (28, linksboven): hoeveel toestellen van een gebruiker
+  tegelijk mogen kijken (op een oudere server: hoeveel streamsessies hij mag
+  hebben) en hoe lang een sessie of een streamtoken leeft. Dat zijn
   de drie sleutels `max_stream_sessions`, `stream_session_ttl` en
   `stream_token_ttl` van `PATCH /settings`. Een draft wordt bovenin de pagina
   bewaard; dit paneel toont en wijzigt hem alleen.
@@ -10,6 +11,7 @@
   import Panel from '../../components/Panel.svelte';
   import Select from '../../components/Select.svelte';
   import { t } from '../../i18n';
+  import { maxStreamsHint, maxStreamsLabel } from '../streamWording';
   import { maxStreamOptions, type MediaDraft } from './media';
   import SettingSourceHint from './SettingSourceHint.svelte';
   import { durationOptions, SETTING_ENV, settingSeconds } from './settings';
@@ -30,11 +32,11 @@
   <div class="stack">
     <div>
       <Select
-        label={t('admin.media.streams.max')}
+        label={t(maxStreamsLabel())}
         options={maxStreamOptions(settings.max_stream_sessions.value)}
         bind:value={draft.maxStreams}
       />
-      <p class="note">{t('admin.media.streams.maxHint')}</p>
+      <p class="note">{t(maxStreamsHint())}</p>
       <SettingSourceHint source={settings.max_stream_sessions.source} env={SETTING_ENV.max_stream_sessions} />
     </div>
     <div>

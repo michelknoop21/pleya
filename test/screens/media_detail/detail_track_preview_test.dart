@@ -131,7 +131,14 @@ void main() {
 
   test('de keuzes op de detailpagina gaan ook onder de nummers van de serie', () {
     final source = File('lib/screens/media_detail/audio_selector.dart').readAsStringSync();
-    expect('seriesIds: await _detailSeriesIdsOf(target)'.allMatches(source), hasLength(4));
+    expect('seriesIds: _detailSeriesIdsOf(target)'.allMatches(source), hasLength(4));
+    // De tabel wacht niet op de nummers: eerst tonen, daarna bijwerken.
+    final load = source.substring(source.indexOf('final numbers = _fetchDetailSeriesIds('));
+    final shown = load.indexOf('await _showDetailTracksPlaybackStartsWith(described, fileInfo);');
+    expect(shown, isNonNegative);
+    expect(shown, lessThan(load.indexOf('numbers.then(')));
+    expect(load.substring(0, load.indexOf('numbers.then(')), isNot(contains('await numbers')));
+    expect(source, isNot(contains('await _detailSeriesIdsOf')));
     expect(source, isNot(contains('TrackPreferenceStore.saveAudio(target, language: language, title: track.title);')));
   });
 }

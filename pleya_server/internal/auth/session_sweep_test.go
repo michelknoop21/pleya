@@ -232,8 +232,23 @@ func TestPurgeStreamSessionsLeavesLiveOnes(t *testing.T) {
 	}
 	revokedAt := sweepNow.Add(-time.Minute)
 	live := insert(sweepNow.Add(time.Hour), nil)
-	insert(sweepNow.Add(-time.Minute), nil)
-	insert(sweepNow.Add(time.Hour), &revokedAt)
+	expired := insert(sweepNow.Add(-time.Minute), nil)
+	revoked := insert(sweepNow.Add(time.Hour), &revokedAt)
+
+	// Het geheugen van het laatste gebruik volgt het opruimen: wat weg is
+	// verdwijnt eruit, en ook een id die zo oud is dat zijn sessie zeker
+	// verlopen is. Alleen de lopende sessie blijft.
+	use := f.store.StreamUse()
+	forgotten := id.New()
+	use.Mark(live, sweepNow.Add(-time.Minute))
+	use.Mark(expired, sweepNow.Add(-2*time.Minute))
+	use.Mark(revoked, sweepNow.Add(-2*time.Minute))
+	use.Mark(forgotten, sweepNow.Add(-3*time.Hour))
+	defer func() {
+		if _, ok := use.Last(live); !ok || use.Len() != 1 {
+			t.Errorf("het geheugen houdt %d sessies, wil alleen de lopende", use.Len())
+		}
+	}()
 
 	purged, err := f.store.PurgeStreamSessions(ctx, sweepNow)
 	if err != nil {
