@@ -187,32 +187,21 @@ extension _VideoPlayerEpisodeNavigationMethods on VideoPlayerScreenState {
     PlexClient? plexClient,
     bool Function()? isCurrent,
   }) async {
-    if (item.backend == MediaBackend.pleyaServer) {
+    // Plex writes the stream to the server itself, below. Every other backend
+    // remembers a switch from the source list the way it remembers one from
+    // the player's own track menu. Jellyfin had neither, so a language picked
+    // while it transcoded was gone on the next episode.
+    if (item.backend != MediaBackend.plex) {
       final manager = _trackManager;
       if (manager == null) return;
-      final audio = audioTracks.where((t) => t.id == audioStreamId).firstOrNull;
-      if (audio != null) {
-        await manager.onAudioTrackChanged(
-          AudioTrack(id: '${audio.id}', language: audio.languageCode, title: audio.title, codec: audio.codec),
-          isCurrent: isCurrent,
-        );
-      }
-      if (!(isCurrent?.call() ?? true)) return;
-      final subtitle = subtitleTracks.where((t) => t.id == subtitleStreamId).firstOrNull;
-      if (subtitleStreamId == 0 || subtitle != null) {
-        await manager.onSubtitleTrackChanged(
-          subtitleStreamId == 0
-              ? SubtitleTrack.off
-              : SubtitleTrack(
-                  id: '${subtitle!.id}',
-                  language: subtitle.languageCode,
-                  title: subtitle.title,
-                  codec: subtitle.codec,
-                  isForced: subtitle.forced,
-                ),
-          isCurrent: isCurrent,
-        );
-      }
+      await rememberSourceSwitchThroughManager(
+        manager,
+        audioTracks: audioTracks,
+        subtitleTracks: subtitleTracks,
+        audioStreamId: audioStreamId,
+        subtitleStreamId: subtitleStreamId,
+        isCurrent: isCurrent,
+      );
       return;
     }
     // Never let remembering break the switch it is attached to: the user asked
@@ -409,7 +398,7 @@ extension _VideoPlayerEpisodeNavigationMethods on VideoPlayerScreenState {
         if (!(isCurrent?.call() ?? true)) return;
       }
 
-      if (_currentMetadata.backend == MediaBackend.pleyaServer && (isAudioChange || isSubtitleChange)) {
+      if (_currentMetadata.backend != MediaBackend.plex && (isAudioChange || isSubtitleChange)) {
         await _rememberSwitchedSourceLanguages(
           item: switchedItem,
           subtitleTracks: switchedSubtitleTracks,
@@ -893,5 +882,43 @@ extension _VideoPlayerEpisodeNavigationMethods on VideoPlayerScreenState {
       );
     }
     return true;
+  }
+}
+
+/// Hands a switch made in the source list to [manager] as the deliberate
+/// choice it is: the same call a pick in the player's own track menu makes, so
+/// it becomes the session intent and, with "Onthoud keuzes per serie" on, the
+/// series preference.
+@visibleForTesting
+Future<void> rememberSourceSwitchThroughManager(
+  TrackManager manager, {
+  required List<MediaAudioTrack> audioTracks,
+  required List<MediaSubtitleTrack> subtitleTracks,
+  int? audioStreamId,
+  int? subtitleStreamId,
+  bool Function()? isCurrent,
+}) async {
+  final audio = audioTracks.where((t) => t.id == audioStreamId).firstOrNull;
+  if (audio != null) {
+    await manager.onAudioTrackChanged(
+      AudioTrack(id: '${audio.id}', language: audio.languageCode, title: audio.title, codec: audio.codec),
+      isCurrent: isCurrent,
+    );
+  }
+  if (!(isCurrent?.call() ?? true)) return;
+  final subtitle = subtitleTracks.where((t) => t.id == subtitleStreamId).firstOrNull;
+  if (subtitleStreamId == 0 || subtitle != null) {
+    await manager.onSubtitleTrackChanged(
+      subtitleStreamId == 0
+          ? SubtitleTrack.off
+          : SubtitleTrack(
+              id: '${subtitle!.id}',
+              language: subtitle.languageCode,
+              title: subtitle.title,
+              codec: subtitle.codec,
+              isForced: subtitle.forced,
+            ),
+      isCurrent: isCurrent,
+    );
   }
 }
