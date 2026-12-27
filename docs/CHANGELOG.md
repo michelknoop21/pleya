@@ -4,6 +4,14 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-27] Pleya Server: een test voor ondertitels las een waarde mee die hij zelf veranderde
+
+Roadmap C-05. Alleen een test; de server verandert niet.
+
+- `internal/transcode/subtitles_test.go`: de achtergrondvraag in de test krijgt haar eigen kopie van de parameters. Met
+  `go test -race` faalde die test 60 van de 60 keer, daarna 0 van de 60.
+- Unified impact: geen.
+
 ## [2026-12-27] Pleya Web: de service worker keurt het inhoudstype per soort bestand
 
 Roadmap C-05 (S7.7). Opvolging van [DEC-XXX (web-app)](DECISIONS.md#dec-xxx-web-pwa).
