@@ -351,8 +351,10 @@ Installeren is alles of niets (`src/lib/pwa/shellWorker.ts`). De server geeft vo
 bestand is de app terug met status 200, dus de worker keurt elk schilbestand zelf: een foutstatus,
 een omleiding of een inhoudstype dat niet bij het soort bestand past (HTML of JSON voor een
 .js-bestand bijvoorbeeld) laat de installatie mislukken, zonder halve cache, en de vorige worker
-werkt door. De lijst van soorten staat in `shellWorker.ts`; een nieuw soort bestand in de build
-voeg je daar toe, anders installeert de worker niet.
+werkt door. Code, stijl en letters hebben een vast type; een beeld mag elk beeldtype hebben, omdat een laag
+ervoor het mag omzetten. De lijst van soorten staat in `shellWorker.ts`; een nieuw soort bestand in
+de build voeg je daar toe, anders installeert de worker niet. `bun run shell:check` loopt de
+gebouwde bundel daarop na en draait in CI na de build.
 
 Wat je moet weten voor je het ergens neerzet:
 

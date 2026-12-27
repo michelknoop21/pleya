@@ -10,7 +10,10 @@ Roadmap C-05 (S7.7). Opvolging van [DEC-XXX (web-app)](DECISIONS.md#dec-xxx-web-
 
 - De service worker bewaart een schilbestand alleen als het inhoudstype bij het soort bestand past. Tot nu toe weigerde
   hij alleen HTML; een laag voor de server die JSON teruggeeft voor een codebestand kwam nog in de schil.
-- Een soort bestand dat niet op de lijst staat komt niet in de schil. Een test houdt de map `static` in de gaten.
+- Een beeld mag elk beeldtype hebben, omdat een laag voor de server het mag omzetten. Code, stijl en letters hebben een
+  vast type.
+- Een soort bestand dat niet op de lijst staat komt niet in de schil, en dan wordt er ook niets opgehaald. Een test
+  houdt de map `static` in de gaten en CI loopt na de build de hele bundel na (`bun run shell:check`).
 - `pleya_web/README.md` zegt nu dat `tests/e2e/pwa.spec.ts` met de hand gedraaid wordt bij een wijziging aan
   `src/service-worker/index.ts`; die tests draaien niet in CI.
 - Vier testbestanden van Pleya Server en Pleya Web gebruiken neutrale testtitels. Geen gedrag veranderd.
