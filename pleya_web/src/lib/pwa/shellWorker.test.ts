@@ -76,11 +76,16 @@ describe('wat in de schil mag', () => {
     for (const [path, type] of [
       ['/_app/immutable/entry/start.abc.js', 'text/javascript; charset=utf-8'],
       ['/_app/immutable/entry/start.abc.js', 'application/javascript'],
+      ['/_app/immutable/entry/start.abc.js', 'application/x-javascript'],
       ['/_app/immutable/assets/app.abc.css', 'text/css; charset=utf-8'],
       ['/_app/immutable/assets/app.abc.css', 'TEXT/CSS'],
       ['/fonts/Inter-Regular.woff2', 'font/woff2'],
       ['/brand/pleya-app-192.png', 'image/png'],
+      // Een laag ervoor mag een beeld omzetten; het blijft een beeld.
+      ['/brand/pleya-app-192.png', 'image/webp'],
+      ['/brand/pleya-app-192.png', 'image/avif'],
       ['/brand/pleya-mark.svg', 'image/svg+xml'],
+      ['/brand/pleya-mark.svg', 'image/png'],
       ['/_app/immutable/data.json', 'application/json'],
       ['https://pleya.test/offline.css?x=1', 'text/css']
     ] as const) {
@@ -105,9 +110,19 @@ describe('wat in de schil mag', () => {
       ['/_app/immutable/a.css', 'application/json'],
       ['/fonts/Inter-Regular.woff2', 'application/json'],
       ['/fonts/Inter-Regular.woff2', 'text/plain'],
-      ['/brand/pleya-app-192.png', 'image/svg+xml'],
+      ['/brand/pleya-app-192.png', 'text/html'],
       ['/brand/pleya-app-192.png', 'application/json'],
-      ['/brand/pleya-mark.svg', 'image/png'],
+      ['/brand/pleya-app-192.png', 'text/plain'],
+      ['/brand/pleya-app-192.png', 'application/octet-stream'],
+      ['/brand/pleya-app-192.png', 'image/'],
+      ['/brand/pleya-app-192.png', 'image'],
+      ['/brand/pleya-app-192.png', 'imagery/png'],
+      ['/brand/pleya-mark.svg', 'text/html'],
+      ['/brand/pleya-mark.svg', 'application/json'],
+      ['/_app/immutable/a.js', 'image/png'],
+      ['/_app/immutable/a.js', 'text/html'],
+      ['/_app/immutable/a.css', 'image/svg+xml'],
+      ['/fonts/Inter-Regular.woff2', 'image/png'],
       ['/_app/immutable/data.json', 'text/javascript']
     ] as const) {
       expect(shellResponseProblem(path, typed(type)), `${path} als ${type}`).toBe(
@@ -207,6 +222,16 @@ describe('de schil installeren', () => {
       /b\.js: inhoudstype text\/html/
     );
     expect(stores.has(cacheName('2'))).toBe(false);
+  });
+
+  it('weigert een onbekend soort bestand voordat er iets opgehaald wordt', async () => {
+    const { caches, stores } = fakeCaches();
+    const { fetcher, requests } = serverWith();
+    await expect(
+      installShell('2', [...ABS_PATHS, abs('/_app/immutable/x.wasm')], caches, fetcher)
+    ).rejects.toThrow(/x\.wasm: onbekend soort bestand \.wasm/);
+    expect(requests).toHaveLength(0);
+    expect(stores.size).toBe(0);
   });
 
   it('mislukt als een laag ervoor JSON teruggeeft voor een codebestand, ook met status 200', async () => {

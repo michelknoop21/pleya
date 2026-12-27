@@ -29,25 +29,47 @@ export type ShellFetch = (request: Request) => Promise<Response>;
  * Welk inhoudstype bij welk soort schilbestand hoort, op extensie.
  *
  * Een toelatingslijst, net als de regel voor verzoeken: een soort bestand dat
- * hier niet staat komt niet in de schil. Wie de build een nieuw soort bestand
+ * hier niet staat komt niet in de schil. Code, stijl en letters hebben een
+ * vast type. Een beeld mag elk beeldtype hebben, omdat een laag ervoor het mag
+ * omzetten; HTML of JSON is nooit een beeld. Wie de build een nieuw soort bestand
  * laat meeleveren, voegt het hier toe; een test houdt de map `static` in de
  * gaten.
  */
+const SCRIPT_TYPES = ['text/javascript', 'application/javascript', 'application/x-javascript'];
+/** Elk beeldtype: een laag ervoor mag een beeld omzetten, het blijft een beeld. */
+const ANY_IMAGE = ['image/*'];
+
 const SHELL_CONTENT_TYPES: Readonly<Record<string, readonly string[]>> = {
-  js: ['text/javascript', 'application/javascript'],
-  mjs: ['text/javascript', 'application/javascript'],
+  js: SCRIPT_TYPES,
+  mjs: SCRIPT_TYPES,
   css: ['text/css'],
   json: ['application/json'],
-  png: ['image/png'],
-  jpg: ['image/jpeg'],
-  jpeg: ['image/jpeg'],
-  webp: ['image/webp'],
-  avif: ['image/avif'],
-  svg: ['image/svg+xml'],
-  ico: ['image/x-icon', 'image/vnd.microsoft.icon'],
+  png: ANY_IMAGE,
+  jpg: ANY_IMAGE,
+  jpeg: ANY_IMAGE,
+  webp: ANY_IMAGE,
+  avif: ANY_IMAGE,
+  svg: ANY_IMAGE,
+  ico: ANY_IMAGE,
   woff2: ['font/woff2'],
   woff: ['font/woff']
 };
+
+/** Of een inhoudstype op de lijst staat; `image/*` staat voor elk beeldtype. */
+function typeAllowed(expected: readonly string[], contentType: string): boolean {
+  return expected.some((entry) =>
+    entry.endsWith('/*')
+      ? contentType.length > entry.length - 1 && contentType.startsWith(entry.slice(0, -1))
+      : entry === contentType
+  );
+}
+
+/** Waarom dit pad niet in de schil kan, los van het antwoord, of `null`. */
+export function shellPathProblem(path: string): string | null {
+  if (shellContentTypes(path)) return null;
+  const extension = /\.([a-z0-9]+)$/i.exec(new URL(path, 'https://schil.invalid').pathname);
+  return extension ? `onbekend soort bestand .${extension[1]}` : 'onbekend soort bestand';
+}
 
 /** De inhoudstypen die bij dit pad horen, of `null` voor een onbekend soort. */
 export function shellContentTypes(path: string): readonly string[] | null {
@@ -84,14 +106,11 @@ export function shellResponseProblem(
     return `antwoordtype ${response.type}`;
   }
   const expected = shellContentTypes(path);
-  if (!expected) {
-    const extension = /\.([a-z0-9]+)$/i.exec(new URL(path, 'https://schil.invalid').pathname);
-    return extension ? `onbekend soort bestand .${extension[1]}` : 'onbekend soort bestand';
-  }
+  if (!expected) return shellPathProblem(path);
   const header = response.headers.get('content-type');
   if (!header) return 'inhoudstype ontbreekt';
   const contentType = (header.split(';')[0] ?? '').trim().toLowerCase();
-  if (!expected.includes(contentType)) return `inhoudstype ${contentType}`;
+  if (!typeAllowed(expected, contentType)) return `inhoudstype ${contentType}`;
   return null;
 }
 
@@ -118,6 +137,12 @@ export async function installShell(
   caches: ShellCaches,
   fetcher: ShellFetch
 ): Promise<void> {
+  // Een soort bestand dat niet op de lijst staat kan nooit slagen; dan wordt er
+  // ook niets opgehaald. Anders kost elke paginalading de hele schil.
+  for (const path of paths) {
+    const problem = shellPathProblem(path);
+    if (problem) throw new Error(`schilbestand ${path}: ${problem}`);
+  }
   const name = cacheName(version);
   try {
     const responses = await Promise.all(
