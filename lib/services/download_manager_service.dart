@@ -1,6 +1,7 @@
 // ignore_for_file: prefer_initializing_formals
 
 import 'dart:async';
+import '../exceptions/media_server_exceptions.dart';
 import '../media/ids.dart';
 import 'dart:io';
 import 'package:background_downloader/background_downloader.dart';
@@ -66,6 +67,9 @@ class _DownloadContext {
   });
 }
 
+/// What is not answering when preparing a download failed.
+enum _Reach { answered, downloadSlow, serverAway }
+
 class DownloadManagerService {
   final AppDatabase _database;
   final DownloadStorageService _storageService;
@@ -125,6 +129,25 @@ class DownloadManagerService {
   // profile keeps them; cleared at the start of every sweep so they retry once
   // connectivity or that profile returns.
   final Set<String> _skippedKeys = {};
+
+  /// What did not answer while a download was prepared, and until which
+  /// [_uptime] it is left alone: that download by its global key, or everything
+  /// of a server by its id. A new start of the queue ends them all.
+  final Map<String, Duration> _waits = {};
+  final Stopwatch _stopwatch = Stopwatch()..start();
+  Duration get _uptime => _uptimeOverride?.call() ?? _stopwatch.elapsed;
+  static const _probeTimeout = Duration(seconds: 5);
+
+  /// How often a download got no answer in a row while it was prepared, and
+  /// whether its server was there the last time.
+  final Map<String, ({int times, bool slow})> _serverLosses = {};
+  static const _maxServerLosses = 5;
+
+  /// Which downloads in a row a server that is there was too slow for. Each can
+  /// take minutes in which no other server gets a turn, so after the second one
+  /// the server waits as a whole. That wait is short: the slow ones have their own.
+  final Map<String, Set<String>> _slowInARow = {};
+  static const _maxSlowInARow = 2;
   bool _isRepairingArtwork = false;
   bool _disposed = false;
   bool _loggedDownloadsUnsupported = false;
@@ -136,6 +159,7 @@ class DownloadManagerService {
   // App-level auto-retry timers for downloads that exhausted native retries.
   // Keyed by globalKey; each timer fires a fresh re-enqueue after a delay.
   final Map<String, Timer> _autoRetryTimers = {};
+  Timer? _queueRetryTimer;
 
   // Connectivity watcher: resumes auto-paused downloads when the network
   // comes back. Only fires on an offline→online transition, never on a timer.
@@ -186,9 +210,12 @@ class DownloadManagerService {
     required DownloadStorageService storageService,
     required MediaClientResolver clientResolver,
     MediaServerHttpClient? http,
+    this._isServerOnline,
     @visibleForTesting this._downloadsSupportedOverride,
     @visibleForTesting DownloadTaskRecords? taskRecords,
     @visibleForTesting this._fileDownloaderOverride,
+    @visibleForTesting this._nativeResumeOverride,
+    @visibleForTesting this._uptimeOverride,
   }) : _database = database,
        _taskRecords = taskRecords ?? DownloadTaskRecords(),
        _storageService = storageService,
@@ -200,6 +227,16 @@ class DownloadManagerService {
 
   /// Stands in for starting the platform downloader, which a test has not.
   final Future<void> Function()? _fileDownloaderOverride;
+
+  /// Stands in for the platform downloader taking a kept task up again.
+  final Future<bool> Function(String taskId)? _nativeResumeOverride;
+
+  /// How long this service exists. Not the time of day, which can jump.
+  final Duration Function()? _uptimeOverride;
+
+  /// Whether a server is known to be reachable. Without it every one counts as
+  /// reachable until it does not answer.
+  final bool Function(ServerId serverId)? _isServerOnline;
 
   bool get downloadsSupported => _downloadsSupportedOverride ?? platformDownloadsSupported;
 
@@ -804,9 +841,14 @@ class DownloadManagerService {
     _fallbackClient = client;
 
     if (_isOffline) {
-      appLogger.d('Skipping resumeQueuedDownloads — offline');
+      appLogger.d('Holding resumeQueuedDownloads — offline');
+      _startQueueAfter(autoRetryDelayFor(0), client);
       return;
     }
+
+    _consecutiveQueueFailures = 0;
+    _waits.clear();
+    _slowInARow.clear();
 
     // Downloads the system parked on a network error may have missed the
     // connectivity transition (server unreachable while the device stayed
@@ -1011,6 +1053,7 @@ class DownloadManagerService {
   void _cancelDownloadTimers(String key) {
     _progressDebounceTimers.remove(key)?.cancel();
     _autoRetryTimers.remove(key)?.cancel();
+    _waits.remove(key);
   }
 
   /// Delete a file if it exists and log the deletion
@@ -1202,7 +1245,11 @@ class DownloadManagerService {
           break;
         }
 
-        final nextItem = await _database.getNextQueueItem(excludeKeys: _skippedKeys);
+        // One that was slow before goes after those that may not be.
+        final slow = _serverLosses.keys.where((key) => _serverLosses[key]!.slow);
+        final nextItem =
+            await _database.getNextQueueItem(excludeKeys: {..._skippedKeys, ...slow}) ??
+            await _database.getNextQueueItem(excludeKeys: _skippedKeys);
         if (nextItem == null) {
           if (!_sweepQueueAgain) break;
           _sweepQueueAgain = false;
@@ -1213,15 +1260,17 @@ class DownloadManagerService {
         // Resolve the correct client for the item's server/scope — skip past
         // it (don't stall the queue) so other servers' downloads still run.
         final itemClient = await _getClientForDownloadKey(nextItem.mediaGlobalKey);
-        if (itemClient == null) {
-          appLogger.d('Skipping queued download ${nextItem.mediaGlobalKey}: server offline or not for this profile');
+        if (itemClient == null || _isServerOffline(nextItem.mediaGlobalKey) || _isWaiting(nextItem.mediaGlobalKey)) {
+          appLogger.d('Skipping queued download ${nextItem.mediaGlobalKey}: no answer yet or not for this profile');
           _skippedKeys.add(nextItem.mediaGlobalKey);
           continue;
         }
         _skippedKeys.remove(nextItem.mediaGlobalKey);
         final enqueued = await _prepareAndEnqueueDownload(nextItem.mediaGlobalKey, itemClient, nextItem);
+        if (enqueued == null) continue;
         if (enqueued) {
           _consecutiveQueueFailures = 0;
+          _slowInARow.remove(parseGlobalKey(nextItem.mediaGlobalKey)?.serverId);
         } else {
           _consecutiveQueueFailures++;
         }
@@ -1340,7 +1389,9 @@ class DownloadManagerService {
 
   /// Resolve metadata, video URL, and file path, then enqueue a background download task.
   /// Returns true if successfully enqueued, false if it failed immediately.
-  Future<bool> _prepareAndEnqueueDownload(
+  /// Null when there was no answer, also when it is given up for that: no
+  /// success, and not a failure that counts to stop the queue.
+  Future<bool?> _prepareAndEnqueueDownload(
     String globalKey,
     MediaServerClient client,
     DownloadQueueItem queueItem,
@@ -1383,6 +1434,7 @@ class DownloadManagerService {
           final fetched = await client.fetchItem(ratingKey);
           if (fetched != null) metadata = fetched.copyWith(serverId: serverId);
         } catch (e) {
+          if (_isUnanswered(e)) rethrow;
           appLogger.w('Network re-fetch failed for $globalKey', error: e);
         }
         if (metadata == null) {
@@ -1532,27 +1584,144 @@ class DownloadManagerService {
         if (await _cancelEnqueuedTaskIfInactive(globalKey, task.taskId)) return true;
         appLogger.i('Enqueued download task ${task.taskId} for $globalKey');
       }
+      _serverLosses.remove(globalKey);
       return true;
     } catch (e) {
-      if (await _isCancelledOrDeleted(globalKey)) {
-        appLogger.d('Ignoring enqueue failure for inactive download $globalKey', error: e);
-        await _database.removeFromQueue(globalKey);
-        _pendingDownloadContext.remove(globalKey);
-        return true;
-      }
-      if (switchesBefore != _profileSwitches || !await _isForActiveProfile(globalKey)) {
-        // The profile that keeps it was left meanwhile, and its server with it,
-        // even if that profile is back by now.
-        appLogger.d('Download $globalKey waits for its profile', error: e);
-        await _transitionStatus(globalKey, DownloadStatus.queued);
-        _pendingDownloadContext.remove(globalKey);
-        return true;
-      }
-      await _transitionStatus(globalKey, DownloadStatus.failed, errorMessage: friendlyError(e));
-      await _database.removeFromQueue(globalKey);
-      _pendingDownloadContext.remove(globalKey);
+      if (await _isNoLongerWanted(globalKey, e, switchesBefore)) return true;
+      // Asking takes time in which the viewer may do something else.
+      final reach = await _reachAfter(globalKey, e);
+      if (await _isNoLongerWanted(globalKey, e, switchesBefore)) return true;
+      if (await _keepForLaterAnswer(globalKey, e, reach)) return null;
+      await _failPreparation(globalKey, e);
       return false;
     }
+  }
+
+  /// Whether a failure to prepare a download no longer matters: it was cancelled,
+  /// deleted or paused meanwhile, or the profile it was for was left.
+  Future<bool> _isNoLongerWanted(String globalKey, Object error, int switchesBefore) async {
+    if (await _isCancelledOrDeleted(globalKey)) {
+      appLogger.d('Ignoring enqueue failure for inactive download $globalKey', error: error);
+      await _database.removeFromQueue(globalKey);
+      _serverLosses.remove(globalKey);
+      _pendingDownloadContext.remove(globalKey);
+      return true;
+    }
+    if (_pausingKeys.contains(globalKey) ||
+        (await _database.getDownloadedMedia(globalKey))?.status == DownloadStatus.paused.index) {
+      _pendingDownloadContext.remove(globalKey);
+      return true;
+    }
+    if (switchesBefore != _profileSwitches || !await _isForActiveProfile(globalKey)) {
+      // The profile that keeps it was left meanwhile, and its server with it,
+      // even if that profile is back by now.
+      appLogger.d('Download $globalKey waits for its profile', error: error);
+      await _transitionStatus(globalKey, DownloadStatus.queued);
+      _pendingDownloadContext.remove(globalKey);
+      return true;
+    }
+    return false;
+  }
+
+  Future<void> _failPreparation(String globalKey, Object error) async {
+    _serverLosses.remove(globalKey);
+    await _transitionStatus(globalKey, DownloadStatus.failed, errorMessage: friendlyError(error));
+    await _database.removeFromQueue(globalKey);
+    _pendingDownloadContext.remove(globalKey);
+  }
+
+  bool _isWaiting(String globalKey) =>
+      _waits.containsKey(globalKey) || _waits.containsKey(parseGlobalKey(globalKey)?.serverId);
+
+  void _endWaitsFor(String globalKey) {
+    _waits.remove(globalKey);
+    _waits.remove(parseGlobalKey(globalKey)?.serverId);
+  }
+
+  /// Whether this download's server is known to be away.
+  bool _isServerOffline(String globalKey) {
+    final serverId = parseGlobalKey(globalKey)?.serverId;
+    return serverId != null && !(_isServerOnline?.call(serverId) ?? true);
+  }
+
+  /// Leaves a download in the queue when preparing it failed because it, or its
+  /// whole server, did not answer. That says nothing about the download. After
+  /// [_maxServerLosses] times in a row it does, not counting those on a device
+  /// without a network: it is then given up. False when the server did answer.
+  Future<bool> _keepForLaterAnswer(String globalKey, Object error, _Reach reach) async {
+    final serverId = parseGlobalKey(globalKey)?.serverId;
+    if (serverId == null) return false;
+    final client = await _getClientForDownloadKey(globalKey);
+    if (client == null) {
+      // The profile no longer has the server, or is not the one to keep this.
+      _pendingDownloadContext.remove(globalKey);
+      await _transitionStatus(globalKey, DownloadStatus.queued);
+      return true;
+    }
+    if (reach != _Reach.downloadSlow) _slowInARow.remove(serverId);
+    if (reach == _Reach.answered) return false;
+    if (reach == _Reach.downloadSlow &&
+        (_slowInARow.putIfAbsent(serverId, () => {})..add(globalKey)).length >= _maxSlowInARow) {
+      _slowInARow.remove(serverId);
+      _waits[serverId] = _uptime + autoRetryDelayFor(0);
+    }
+    final losses = (_serverLosses[globalKey]?.times ?? 0) + (_isOffline ? 0 : 1);
+    if (losses > _maxServerLosses) {
+      await _failPreparation(globalKey, error);
+      _scheduleNextWait(client);
+      return true;
+    }
+    _serverLosses[globalKey] = (times: losses, slow: reach == _Reach.downloadSlow);
+    appLogger.w(
+      'Download $globalKey waits for its server ($losses/$_maxServerLosses): ${reach.name}, ${error.runtimeType}',
+    );
+    _waits[reach == _Reach.serverAway ? serverId : globalKey] = _uptime + autoRetryDelayFor(losses - 1);
+    _pendingDownloadContext.remove(globalKey);
+    await _transitionStatus(globalKey, DownloadStatus.queued);
+    _scheduleNextWait(client);
+    return true;
+  }
+
+  /// What a failure to prepare a download says about its server. Only asks a
+  /// server that the active profile has and that may still answer.
+  Future<_Reach> _reachAfter(String globalKey, Object error) async {
+    if (_isOffline || _isServerOffline(globalKey)) return _Reach.serverAway;
+    final client = await _getClientForDownloadKey(globalKey);
+    if (client == null) return _Reach.serverAway;
+    // Some clients turn a missing answer into "no file". Asking tells which.
+    final there = await client
+        .checkHealth()
+        .timeout(_probeTimeout)
+        .then((health) => health != HealthStatus.offline, onError: (_) => false);
+    if (!there) return _Reach.serverAway;
+    return _isUnanswered(error) ? _Reach.downloadSlow : _Reach.answered;
+  }
+
+  static bool _isUnanswered(Object error) =>
+      error is SocketException ||
+      error is TimeoutException ||
+      error is MediaServerHttpException && (error.isTransient || const {502, 503, 504}.contains(error.statusCode));
+
+  /// Starts the queue when the first of [_waits] is over. The server may never
+  /// have been noticed as away, and then nobody says it is back.
+  void _scheduleNextWait(MediaServerClient client) {
+    if (_waits.isEmpty) return;
+    _startQueueAfter(_waits.values.reduce((a, b) => a < b ? a : b) - _uptime, client);
+  }
+
+  /// Waits on while the device has no network.
+  void _startQueueAfter(Duration delay, MediaServerClient client) {
+    _queueRetryTimer?.cancel();
+    if (_disposed) return;
+    _queueRetryTimer = Timer(delay.isNegative ? Duration.zero : delay, () {
+      _queueRetryTimer = null;
+      if (_isOffline) return _startQueueAfter(autoRetryDelayFor(0), client);
+      final now = _uptime;
+      _waits.removeWhere((_, until) => until <= now);
+      _scheduleNextWait(client);
+      _consecutiveQueueFailures = 0;
+      unawaited(_processQueue(client));
+    });
   }
 
   /// Callback: background_downloader progress update
@@ -1739,12 +1908,11 @@ class DownloadManagerService {
     for (final row in rows) {
       if (_disposed) return;
       if (row.status != DownloadStatus.paused.index) continue;
-      if (!await _isForActiveProfile(row.globalKey)) continue;
-      if (await _tryResumeExistingTask(row.globalKey)) continue;
-      // No resume data left — re-queue for a fresh download. Without its server
-      // it stays auto-paused, for the time that one is back.
+      // Without its server it stays auto-paused, for the time that one is back.
       final client = await _getClientForDownloadKey(row.globalKey);
-      if (client == null) continue;
+      if (client == null || _isServerOffline(row.globalKey)) continue;
+      if (await _tryResumeExistingTask(row.globalKey)) continue;
+      // No resume data left — re-queue for a fresh download.
       await _transitionStatus(row.globalKey, DownloadStatus.queued);
       await _database.addToQueue(mediaGlobalKey: row.globalKey);
       unawaited(_processQueue(client));
@@ -1770,6 +1938,12 @@ class DownloadManagerService {
     _cancelDownloadTimers(globalKey);
     _pendingDownloadContext.remove(globalKey);
 
+    final client = await _getClientForDownloadKey(globalKey);
+    if (client == null) {
+      await _autoPauseDownload(globalKey, 'cancelled by system without its server');
+      return;
+    }
+
     // Resume-first: a cancel that still has resume data continues from the
     // last byte instead of throwing the partial file away.
     if (await _tryResumeExistingTask(globalKey)) return;
@@ -1778,8 +1952,7 @@ class DownloadManagerService {
     await _database.updateBgTaskId(globalKey, null);
     await _transitionStatus(globalKey, DownloadStatus.queued);
     await _database.addToQueue(mediaGlobalKey: globalKey);
-    final client = await _getClientForDownloadKey(globalKey);
-    if (client != null) unawaited(_processQueue(client));
+    unawaited(_processQueue(client));
   }
 
   /// Handle a failed download — auto-retry if retries remain, otherwise permanently fail.
@@ -1824,7 +1997,7 @@ class DownloadManagerService {
         errorMessage.contains('No space left on device') ||
         errorMessage.contains('insufficient space');
 
-    if (isNetworkError) {
+    if (isNetworkError || (!isDiskFull && _isServerOffline(globalKey))) {
       await _autoPauseDownload(globalKey, 'network error: $errorMessage');
       return;
     }
@@ -1904,13 +2077,9 @@ class DownloadManagerService {
       return;
     }
 
-    if (!await _isForActiveProfile(globalKey)) {
-      await _autoPauseDownload(globalKey, 'waits for its profile');
-      return;
-    }
     final client = await _getClientForDownloadKey(globalKey);
-    if (client == null) {
-      appLogger.w('Cannot auto-retry $globalKey: no client available');
+    if (client == null || _isServerOffline(globalKey)) {
+      await _autoPauseDownload(globalKey, 'waits for its profile or server');
       return;
     }
 
@@ -1921,6 +2090,9 @@ class DownloadManagerService {
     await _database.addToQueue(mediaGlobalKey: globalKey);
     unawaited(_processQueue(client));
   }
+
+  @visibleForTesting
+  bool get debugQueueRetryPending => _queueRetryTimer != null;
 
   @visibleForTesting
   bool debugHasRetry(String globalKey) => _autoRetryTimers.containsKey(globalKey);
@@ -2362,6 +2534,13 @@ class DownloadManagerService {
   Future<void> resumeDownload(String globalKey, MediaServerClient client) async {
     if (_skipDownloadsUnsupported('download resume')) return;
 
+    final resolvedClient = await _getClientForDownloadKey(globalKey);
+    if (resolvedClient == null) {
+      await _autoPauseDownload(globalKey, 'resumed without its server');
+      return;
+    }
+    _consecutiveQueueFailures = 0;
+    _endWaitsFor(globalKey);
     final bgTaskId = await _database.getBgTaskId(globalKey);
 
     // Try native resume first (only works for normal-mode DownloadTask that was paused)
@@ -2371,7 +2550,6 @@ class DownloadManagerService {
     await _cleanupStaleDownload(globalKey);
     await _transitionStatus(globalKey, DownloadStatus.queued);
     await _database.addToQueue(mediaGlobalKey: globalKey);
-    final resolvedClient = await _getClientForDownloadKey(globalKey) ?? client;
     unawaited(_processQueue(resolvedClient));
   }
 
@@ -2384,6 +2562,7 @@ class DownloadManagerService {
     await _cancelNativeTasksForGlobalKey(globalKey, exceptTaskId: bgTaskId, reason: 'duplicate task before resume');
 
     try {
+      if (_nativeResumeOverride != null) return await _nativeResumeOverride(bgTaskId);
       final task = await (taskForId ?? FileDownloader().taskForId)(bgTaskId);
       if (task == null || task is! DownloadTask) return false;
 
@@ -2417,6 +2596,14 @@ class DownloadManagerService {
     if (_skipDownloadsUnsupported('download retry')) return;
 
     _autoRetryTimers.remove(globalKey)?.cancel();
+    final resolvedClient = await _getClientForDownloadKey(globalKey);
+    if (resolvedClient == null) {
+      await _database.clearDownloadError(globalKey);
+      await _autoPauseDownload(globalKey, 'retried without its server');
+      return;
+    }
+    _consecutiveQueueFailures = 0;
+    _endWaitsFor(globalKey);
     if (await _tryResumeExistingTask(globalKey)) {
       await _database.clearDownloadError(globalKey);
       return;
@@ -2425,7 +2612,6 @@ class DownloadManagerService {
     await _database.clearDownloadError(globalKey);
     await _transitionStatus(globalKey, DownloadStatus.queued);
     await _database.addToQueue(mediaGlobalKey: globalKey);
-    final resolvedClient = await _getClientForDownloadKey(globalKey) ?? client;
     unawaited(_processQueue(resolvedClient));
   }
 
@@ -2434,6 +2620,7 @@ class DownloadManagerService {
     _cancellingKeys.add(globalKey);
     try {
       _cancelDownloadTimers(globalKey);
+      _serverLosses.remove(globalKey);
       final bgTaskId = await _database.getBgTaskId(globalKey);
       await _database.updateBgTaskId(globalKey, null);
       await _cancelNativeTasksForGlobalKey(globalKey, includeTaskId: bgTaskId, reason: 'user cancellation');
@@ -2449,6 +2636,7 @@ class DownloadManagerService {
     _cancellingKeys.add(globalKey);
     try {
       _cancelDownloadTimers(globalKey);
+      _serverLosses.remove(globalKey);
       final bgTaskId = await _database.getBgTaskId(globalKey);
       await _database.updateBgTaskId(globalKey, null);
       await _cancelNativeTasksForGlobalKey(globalKey, includeTaskId: bgTaskId, reason: 'delete download');
@@ -3175,6 +3363,8 @@ class DownloadManagerService {
       timer.cancel();
     }
     _progressDebounceTimers.clear();
+    _queueRetryTimer?.cancel();
+    _queueRetryTimer = null;
     for (final timer in _autoRetryTimers.values) {
       timer.cancel();
     }

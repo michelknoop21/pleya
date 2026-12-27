@@ -7,13 +7,25 @@ import '../media/media_item.dart';
 import '../media/media_kind.dart';
 import '../media/media_server_client.dart';
 import '../database/app_database.dart';
+import '../profiles/active_profile_provider.dart';
 import '../providers/download_provider.dart';
+import '../providers/multi_server_provider.dart';
 import '../services/settings_service.dart';
 import '../services/sync_rule_executor.dart';
 import 'content_utils.dart';
 import 'dialogs.dart';
 import 'download_version_utils.dart';
+import 'global_key_utils.dart';
 import 'snackbar_helper.dart';
+
+/// Whether the active profile no longer has the server of a download. Not while
+/// its servers are being connected or could not be: which it has is not known
+/// then.
+bool isDownloadUnavailableToProfile(String globalKey, MultiServerProvider servers, ActiveProfileProvider? profile) {
+  if (profile != null && (profile.isBinding || !profile.lastBindingSucceeded)) return false;
+  final serverId = parseGlobalKey(globalKey)?.serverId;
+  return serverId != null && servers.isServerUnavailableToProfile(serverId);
+}
 
 /// Dialog option for the download picker. Typed to avoid stringly-typed values.
 enum _DownloadChoice { all, unwatched, next5, next10, custom, delete }
