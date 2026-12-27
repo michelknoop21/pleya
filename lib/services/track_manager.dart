@@ -662,10 +662,11 @@ class TrackManager {
       isCurrent: isCurrent,
       serverAccountId: serverAccountId,
       seriesIds: knownSeriesIds(),
+      ownOnly: readServerLanguage != null,
     );
     if (!isCurrent()) return;
     await announceRememberedChoice(kind: LanguageTrackKind.audio, language: language);
-    await _mirrorSeriesLanguageToServer(isCurrent: isCurrent);
+    await _mirrorSeriesLanguageToServer(isCurrent: isCurrent, chosen: LanguageTrackKind.audio);
   }
 
   Future<void> _rememberSubtitleLanguage(SubtitleTrack track, {bool Function()? isCurrent}) async {
@@ -679,6 +680,7 @@ class TrackManager {
         isCurrent: isCurrent,
         serverAccountId: serverAccountId,
         seriesIds: knownSeriesIds(),
+        ownOnly: readServerLanguage != null,
       );
       if (!isCurrent()) return;
       await announceRememberedChoice(kind: LanguageTrackKind.subtitles, subtitlesOff: true);
@@ -698,11 +700,12 @@ class TrackManager {
         isCurrent: isCurrent,
         serverAccountId: serverAccountId,
         seriesIds: knownSeriesIds(),
+        ownOnly: readServerLanguage != null,
       );
       if (!isCurrent()) return;
       await announceRememberedChoice(kind: LanguageTrackKind.subtitles, language: language);
     }
-    await _mirrorSeriesLanguageToServer(isCurrent: isCurrent);
+    await _mirrorSeriesLanguageToServer(isCurrent: isCurrent, chosen: LanguageTrackKind.subtitles);
   }
 
   /// Tell the viewer what just happened to their choice — mockup 31 C.
@@ -768,22 +771,38 @@ class TrackManager {
 
   /// Push the remembered choice onto the show's own Plex preferences. Episodes
   /// only: movies have no per-item language override.
-  Future<void> _mirrorSeriesLanguageToServer({bool Function()? isCurrent}) async {
+  ///
+  /// A server that keeps the choice itself gets only [chosen], the field the
+  /// viewer just picked, and what an earlier pick could not send. The rest of
+  /// the stored choice may come from the other copy of the series, and the
+  /// server may hold something else for it.
+  Future<void> _mirrorSeriesLanguageToServer({bool Function()? isCurrent, LanguageTrackKind? chosen}) async {
     if (!(isCurrent?.call() ?? true)) return;
     if (!(await PleyaProfileLanguagePreferenceStore.read()).rememberPerSeries) return;
     if (!(isCurrent?.call() ?? true)) return;
     final personal = persistServerLanguage;
     if (personal != null) {
-      // Kept on this device either way; the next choice sends all of it.
+      if (chosen == null) return;
+      _unsentToServer.add(chosen);
+      // Kept on this device either way; the next choice sends it along.
       if (!(isServerLanguageCurrent?.call() ?? true)) return;
-      final choice = await TrackPreferenceStore.read(
-        metadata,
-        serverAccountId: serverAccountId,
-        seriesIds: knownSeriesIds(),
+      final stored = await TrackPreferenceStore.read(metadata, serverAccountId: serverAccountId);
+      if (!(isCurrent?.call() ?? true) || stored == null) return;
+      final audio = _unsentToServer.contains(LanguageTrackKind.audio);
+      final subtitle = _unsentToServer.contains(LanguageTrackKind.subtitles);
+      final choice = TrackLanguageChoice(
+        audioLanguage: audio ? stored.audioLanguage : null,
+        audioTitle: audio ? stored.audioTitle : null,
+        subtitleLanguage: subtitle ? stored.subtitleLanguage : null,
+        subtitleTitle: subtitle ? stored.subtitleTitle : null,
+        subtitleForced: subtitle && stored.subtitleForced,
+        subtitlesOff: subtitle && stored.subtitlesOff,
+        updatedAt: stored.updatedAt,
       );
-      if (!(isCurrent?.call() ?? true) || choice == null || choice.isEmpty) return;
+      if (choice.isEmpty) return;
       try {
         await personal(TrackPreferenceStore.serverSeriesKeyFor(metadata), choice);
+        _unsentToServer.clear();
       } catch (e) {
         appLogger.w('Failed to save server language preference', error: e);
       }
@@ -843,6 +862,10 @@ class TrackManager {
   MediaItem? _viewerChoseOn;
 
   bool _disposed = false;
+
+  /// What the viewer chose here and a server that keeps the choice itself has
+  /// not received yet.
+  final Set<LanguageTrackKind> _unsentToServer = {};
 
   bool _mayReselect(MediaItem item) =>
       !_disposed && isActive() && identical(metadata, item) && !identical(_viewerChoseOn, item);

@@ -395,6 +395,7 @@ class TrackPreferenceStore {
     String? title,
     String? serverAccountId,
     ExternalIds? seriesIds,
+    bool ownOnly = false,
     bool Function()? isCurrent,
   }) => _update(
     metadata,
@@ -403,6 +404,7 @@ class TrackPreferenceStore {
     isCurrent: isCurrent,
     serverAccountId: serverAccountId,
     seriesIds: seriesIds,
+    ownOnly: ownOnly,
   );
 
   static Future<void> saveSubtitle(
@@ -414,6 +416,7 @@ class TrackPreferenceStore {
     bool Function()? isCurrent,
     String? serverAccountId,
     ExternalIds? seriesIds,
+    bool ownOnly = false,
   }) => _update(
     metadata,
     (current, now, provenance) => current.copyWithSubtitle(
@@ -427,6 +430,7 @@ class TrackPreferenceStore {
     isCurrent: isCurrent,
     serverAccountId: serverAccountId,
     seriesIds: seriesIds,
+    ownOnly: ownOnly,
   );
 
   /// Keeps the effective remote choice manageable without promoting a
@@ -727,6 +731,7 @@ class TrackPreferenceStore {
     bool Function()? isCurrent,
     String? serverAccountId,
     ExternalIds? seriesIds,
+    bool ownOnly = false,
   }) {
     // An opened file belongs to no series or library, and its key would be
     // the file's path in a value that syncs over iCloud.
@@ -756,12 +761,17 @@ class TrackPreferenceStore {
         final candidates = _candidateKeys(metadata, serverAccountId: serverAccountId);
         // The shared entry counts as the current one when it is newer: a
         // subtitle chosen on the other copy must survive an audio write here.
+        //
+        // [ownOnly] is for a server that keeps the choice itself: there the
+        // write starts from this server's entry alone, so a field the viewer
+        // did not choose here stays the server's. The other copy keeps its
+        // own entry, and [alignShared] joins the two per field.
         final current = _stored(
           stored,
           scope,
           metadata,
           serverAccountId: serverAccountId,
-          seriesIds: seriesIds,
+          seriesIds: ownOnly ? null : seriesIds,
         ).explicit;
 
         // An account id belongs to its server: one inherited from an entry
