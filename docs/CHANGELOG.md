@@ -4,6 +4,20 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 [docs/archive/CHANGELOG-2026-08-07-tot-19.md](archive/CHANGELOG-2026-08-07-tot-19.md) en
 [docs/archive/CHANGELOG-tot-2026-08-06.md](archive/CHANGELOG-tot-2026-08-06.md).
 
+## [2026-12-27] De taal die je voor een serie kiest geldt ook op de andere server
+
+Roadmap A-12. Besluit: [DEC-XXX (seriekeuze gedeeld)](DECISIONS.md#dec-xxx-seriekeuze-gedeeld).
+
+- **Melding:** bij een Nederlandse serie het geluid op Nederlands gezet, en de volgende aflevering stond weer op Engels.
+  Nagebootst: staat dezelfde serie op twee servers en speelt de volgende aflevering via de andere, dan vond Pleya de
+  keuze niet terug en koos de profieltaal.
+- **Nu:** de keuze voor audio en ondertitels wordt ook bewaard onder het TMDB- of TVDB-nummer van de serie. De andere
+  kopie leest hem daar. Zonder nummer, of met alleen dezelfde titel en hetzelfde jaar, wordt niets gedeeld.
+- Een ander profiel, of een ander account op dezelfde Pleya Server, ziet de keuze niet. In Taal en ondertitels staat de
+  serie een keer; wissen haalt de keuze op beide plekken weg.
+- Niet op een toestel geprobeerd. Niet gedekt: de keuze op de detailpagina deelt nog niet.
+- Unified impact: de seriekeuze volgt de serie over Plex, Jellyfin, Emby en Pleya Server heen.
+
 ## [2026-12-27] Pleya Web: de service worker keurt het inhoudstype per soort bestand
 
 Roadmap C-05 (S7.7). Opvolging van [DEC-XXX (web-app)](DECISIONS.md#dec-xxx-web-pwa).

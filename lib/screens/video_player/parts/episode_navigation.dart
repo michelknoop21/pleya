@@ -227,7 +227,12 @@ extension _VideoPlayerEpisodeNavigationMethods on VideoPlayerScreenState {
         if (subtitleStreamId == 0) {
           // Turning subtitles off here is as much a decision as picking one.
           _recordSessionLanguageIntent(subtitlesOff: true);
-          await TrackPreferenceStore.saveSubtitle(item, off: true, isCurrent: isCurrent);
+          await TrackPreferenceStore.saveSubtitle(
+            item,
+            off: true,
+            isCurrent: isCurrent,
+            seriesIds: await _trackManager?.seriesIds(item),
+          );
           if (!(isCurrent?.call() ?? true)) return;
           await _trackManager?.announceRememberedChoice(kind: LanguageTrackKind.subtitles, subtitlesOff: true);
         } else {
@@ -244,6 +249,7 @@ extension _VideoPlayerEpisodeNavigationMethods on VideoPlayerScreenState {
               title: choice.title,
               forced: choice.forced,
               isCurrent: isCurrent,
+              seriesIds: await _trackManager?.seriesIds(item),
             );
             if (!(isCurrent?.call() ?? true)) return;
             await _trackManager?.announceRememberedChoice(kind: LanguageTrackKind.subtitles, language: choice.language);
@@ -261,6 +267,7 @@ extension _VideoPlayerEpisodeNavigationMethods on VideoPlayerScreenState {
             language: choice.language,
             title: choice.title,
             isCurrent: isCurrent,
+            seriesIds: await _trackManager?.seriesIds(item),
           );
           if (!(isCurrent?.call() ?? true)) return;
           await _trackManager?.announceRememberedChoice(kind: LanguageTrackKind.audio, language: choice.language);
@@ -303,7 +310,7 @@ extension _VideoPlayerEpisodeNavigationMethods on VideoPlayerScreenState {
     if (seriesRatingKey == null || seriesRatingKey.isEmpty) return;
 
     try {
-      final choice = await TrackPreferenceStore.read(item);
+      final choice = await TrackPreferenceStore.read(item, seriesIds: await _trackManager?.seriesIds(item));
       if (!(isCurrent?.call() ?? true)) return;
       if (choice == null || choice.isEmpty) return;
 

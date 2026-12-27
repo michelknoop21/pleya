@@ -14,6 +14,7 @@ import '../services/storage_service.dart';
 import '../services/track_preference_store.dart';
 import '../services/track_selection_service.dart';
 import '../utils/app_logger.dart';
+import '../utils/external_ids.dart';
 import '../utils/language_codes.dart';
 import '../utils/track_label_builder.dart';
 
@@ -65,6 +66,11 @@ class TrackManager {
   final bool Function()? isServerLanguageCurrent;
   final Future<TrackLanguageChoice?> Function(String itemId)? readServerLanguage;
   final Future<void> Function(String itemId, TrackLanguageChoice choice)? persistServerLanguage;
+
+  /// Asks the server that plays for the show's TMDB and TVDB numbers, so a
+  /// deliberate choice is also kept where the other copy of the series finds
+  /// it (DEC-XXX). Null where there is no server to ask, as offline.
+  final Future<ExternalIds?> Function(MediaItem item)? readSeriesIds;
 
   /// Resolves the user's profile settings (may be null during loading).
   final MediaServerUserProfile? Function() getProfileSettings;
@@ -128,6 +134,7 @@ class TrackManager {
     this.isServerLanguageCurrent,
     this.readServerLanguage,
     this.persistServerLanguage,
+    this.readSeriesIds,
     required this.getProfileSettings,
     required this.waitForProfileSettings,
     required this.metadata,
@@ -296,7 +303,12 @@ class TrackManager {
     // Re-read per item: episode navigation swaps [metadata] underneath us,
     // and the choice may have arrived from another device via iCloud since
     // the last item started.
-    final storedChoice = await TrackPreferenceStore.read(metadata, serverAccountId: serverAccountId);
+    final storedChoice = await TrackPreferenceStore.read(
+      metadata,
+      serverAccountId: serverAccountId,
+      seriesIds: await seriesIds(),
+    );
+    if (!live()) return null;
     final localChoice = storedChoice?.fromServer == true ? null : storedChoice;
     TrackLanguageChoice? serverChoice = storedChoice?.fromServer == true ? storedChoice : null;
     var answered = false;
@@ -636,6 +648,7 @@ class TrackManager {
       title: track.title,
       isCurrent: isCurrent,
       serverAccountId: serverAccountId,
+      seriesIds: await seriesIds(),
     );
     if (!isCurrent()) return;
     await announceRememberedChoice(kind: LanguageTrackKind.audio, language: language);
@@ -652,6 +665,7 @@ class TrackManager {
         off: true,
         isCurrent: isCurrent,
         serverAccountId: serverAccountId,
+        seriesIds: await seriesIds(),
       );
       if (!isCurrent()) return;
       await announceRememberedChoice(kind: LanguageTrackKind.subtitles, subtitlesOff: true);
@@ -670,6 +684,7 @@ class TrackManager {
         forced: track.isForced,
         isCurrent: isCurrent,
         serverAccountId: serverAccountId,
+        seriesIds: await seriesIds(),
       );
       if (!isCurrent()) return;
       await announceRememberedChoice(kind: LanguageTrackKind.subtitles, language: language);
@@ -746,7 +761,11 @@ class TrackManager {
     if (!(isCurrent?.call() ?? true)) return;
     final personal = persistServerLanguage;
     if (personal != null) {
-      final choice = await TrackPreferenceStore.read(metadata, serverAccountId: serverAccountId);
+      final choice = await TrackPreferenceStore.read(
+        metadata,
+        serverAccountId: serverAccountId,
+        seriesIds: await seriesIds(),
+      );
       if (!(isCurrent?.call() ?? true) || choice == null || choice.isEmpty) return;
       try {
         await personal(TrackPreferenceStore.serverSeriesKeyFor(metadata), choice);
@@ -760,7 +779,11 @@ class TrackManager {
     if (persist == null || seriesRatingKey == null || seriesRatingKey.isEmpty) return;
     if (!isActive()) return;
 
-    final choice = await TrackPreferenceStore.read(metadata, serverAccountId: serverAccountId);
+    final choice = await TrackPreferenceStore.read(
+      metadata,
+      serverAccountId: serverAccountId,
+      seriesIds: await seriesIds(),
+    );
     if (!(isCurrent?.call() ?? true)) return;
     if (choice == null || choice.isEmpty) return;
 
@@ -773,6 +796,21 @@ class TrackManager {
       );
     } catch (e) {
       appLogger.w('Failed to mirror language choice onto the series', error: e);
+    }
+  }
+
+  /// The show's TMDB and TVDB numbers for [item], or null when nobody can say.
+  /// They are what lets the other copy of a series find this choice
+  /// ([TrackPreferenceStore.sharedSeriesKeysFor]); not knowing them only means
+  /// the choice stays on its own server.
+  Future<ExternalIds?> seriesIds([MediaItem? item]) async {
+    final read = readSeriesIds;
+    if (read == null) return null;
+    try {
+      return await read(item ?? metadata);
+    } catch (e) {
+      appLogger.d('No provider numbers for the series language preference', error: e);
+      return null;
     }
   }
 

@@ -496,6 +496,7 @@ extension _VideoPlayerOpenMethods on VideoPlayerScreenState {
               if (!currentPersonal()) return;
               await personal.saveTrackLanguageChoice(id, choice);
             },
+      readSeriesIds: mediaClient == null ? null : (item) => _seriesIdsOf(mediaClient, item),
       isActive: () => mounted && player == forPlayer,
       // Plex writes track changes immediately. Jellyfin persists selected
       // indexes through playback progress reports.

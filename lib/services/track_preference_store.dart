@@ -9,6 +9,7 @@ import '../media/media_backend.dart';
 import '../media/track_language_choice.dart';
 import '../media/unified/identity_evidence.dart';
 import '../utils/app_logger.dart';
+import '../utils/external_ids.dart';
 import 'opened_file.dart';
 import 'pleya_share/pleya_share_device_name.dart';
 import 'preferences/preference_merge_strategies.dart';
@@ -129,6 +130,82 @@ class TrackPreferenceStore {
     }.toList();
   }
 
+  /// The keys one series shares across servers and backends: the show's TMDB
+  /// or TVDB number, as the server that plays reports it (DEC-XXX, DEC-096
+  /// lid 7). Same token form as [logicalSeriesKeyFor], so no second identity
+  /// rule: `show:tmdb:95396`.
+  ///
+  /// Numbers only. A title and a year never make a key here, and neither does
+  /// an IMDb id: the decision names the two numbers. Episodes and seasons
+  /// only, because the numbers are the show's; a movie keeps its own key.
+  ///
+  /// [seriesIds] comes from the caller, which asked the server that plays for
+  /// the show's numbers. Without an answer the list is empty and the entry
+  /// stays on its server, as before.
+  static List<String> sharedSeriesKeysFor(MediaItem metadata, ExternalIds? seriesIds) {
+    if (seriesIds == null) return const [];
+    if (metadata.kind != MediaKind.episode && metadata.kind != MediaKind.season) return const [];
+    return [
+      for (final token in externalIdTokens(
+        scope: 'show',
+        ids: ExternalIds(tmdb: seriesIds.tmdb, tvdb: seriesIds.tvdb),
+      ))
+        token.key,
+    ];
+  }
+
+  static bool _isSharedKey(String seriesKey) =>
+      seriesKey.startsWith('show:$identityTokenNamespaceTmdb:') ||
+      seriesKey.startsWith('show:$identityTokenNamespaceTvdb:');
+
+  /// Two entries that one write produced: the server's own and the shared one.
+  static bool _sameWrite(TrackLanguageChoice a, TrackLanguageChoice b) =>
+      a.updatedAt == b.updatedAt &&
+      a.fromServer == b.fromServer &&
+      a.provenance?.serverId == b.provenance?.serverId &&
+      a.provenance?.serverItemId == b.provenance?.serverItemId;
+
+  /// What applies to this item out of [stored]: the entry under the server's
+  /// own keys first, the shared one after it. The shared entry wins unless
+  /// it is older: a newer one is a choice made on another copy of the series since.
+  /// An entry of another account on the same Pleya Server is skipped, shared
+  /// or not.
+  static ({TrackLanguageChoice? explicit, TrackLanguageChoice? cached}) _stored(
+    Map<String, TrackLanguageChoice> stored,
+    String scope,
+    MediaItem metadata, {
+    String? serverAccountId,
+    ExternalIds? seriesIds,
+  }) {
+    TrackLanguageChoice? explicit;
+    TrackLanguageChoice? cached;
+    TrackLanguageChoice? live(String key) {
+      final choice = stored['$scope|$key'];
+      final account = choice?.provenance?.serverAccountId;
+      if (serverAccountId != null && account != null && account != serverAccountId) return null;
+      return choice == null || choice.isEmpty ? null : choice;
+    }
+
+    for (final key in _candidateKeys(metadata, serverAccountId: serverAccountId)) {
+      final choice = live(key);
+      if (choice == null) continue;
+      if (choice.fromServer) {
+        cached ??= choice;
+      } else {
+        explicit ??= choice;
+      }
+    }
+    for (final key in sharedSeriesKeysFor(metadata, seriesIds)) {
+      final choice = live(key);
+      if (choice == null || choice.fromServer) continue;
+      // Equal stamps are one write, or two within a millisecond: the shared
+      // entry then holds everything the own one does.
+      if (explicit == null || choice.updatedAt >= explicit.updatedAt) explicit = choice;
+      break;
+    }
+    return (explicit: explicit, cached: cached);
+  }
+
   /// How a write learns the name of the device it is running on.
   ///
   /// A seam, not a setting: the real implementation asks the platform once and
@@ -180,21 +257,16 @@ class TrackPreferenceStore {
     return storage.activeUserScope() ?? '';
   }
 
-  static Future<TrackLanguageChoice?> read(MediaItem metadata, {String? serverAccountId}) async {
+  static Future<TrackLanguageChoice?> read(
+    MediaItem metadata, {
+    String? serverAccountId,
+    ExternalIds? seriesIds,
+  }) async {
     try {
       final settings = await SettingsService.getInstance();
       final stored = settings.read(SettingsService.trackLanguagePreferences);
-      final scope = await _scope();
-      TrackLanguageChoice? cached;
-      for (final key in _candidateKeys(metadata, serverAccountId: serverAccountId)) {
-        final choice = stored['$scope|$key'];
-        final account = choice?.provenance?.serverAccountId;
-        if (serverAccountId != null && account != null && account != serverAccountId) continue;
-        if (choice == null || choice.isEmpty) continue;
-        if (!choice.fromServer) return choice;
-        cached ??= choice;
-      }
-      return cached;
+      final found = _stored(stored, await _scope(), metadata, serverAccountId: serverAccountId, seriesIds: seriesIds);
+      return found.explicit ?? found.cached;
     } catch (e) {
       appLogger.w('Failed to read remembered track languages', error: e);
       return null;
@@ -206,6 +278,7 @@ class TrackPreferenceStore {
     String? language,
     String? title,
     String? serverAccountId,
+    ExternalIds? seriesIds,
     bool Function()? isCurrent,
   }) => _update(
     metadata,
@@ -213,6 +286,7 @@ class TrackPreferenceStore {
         current.copyWithAudio(language: language, title: title, provenance: provenance, updatedAt: now),
     isCurrent: isCurrent,
     serverAccountId: serverAccountId,
+    seriesIds: seriesIds,
   );
 
   static Future<void> saveSubtitle(
@@ -223,6 +297,7 @@ class TrackPreferenceStore {
     bool off = false,
     bool Function()? isCurrent,
     String? serverAccountId,
+    ExternalIds? seriesIds,
   }) => _update(
     metadata,
     (current, now, provenance) => current.copyWithSubtitle(
@@ -235,6 +310,7 @@ class TrackPreferenceStore {
     ),
     isCurrent: isCurrent,
     serverAccountId: serverAccountId,
+    seriesIds: seriesIds,
   );
 
   /// Keeps the effective remote choice manageable without promoting a
@@ -300,7 +376,7 @@ class TrackPreferenceStore {
   /// Not gated on [SettingsService.rememberTrackSelections]. Turning the
   /// switch off stops new overrides from appearing; it must never stop the
   /// viewer from removing one that already exists.
-  static Future<void> clear(MediaItem metadata) {
+  static Future<void> clear(MediaItem metadata, {ExternalIds? seriesIds}) {
     return _locked(() async {
       try {
         final settings = await SettingsService.getInstance();
@@ -309,7 +385,7 @@ class TrackPreferenceStore {
         final next = Map<String, TrackLanguageChoice>.from(stored);
         final now = DateTime.now().millisecondsSinceEpoch;
         var removed = false;
-        for (final key in _candidateKeys(metadata)) {
+        for (final key in [..._candidateKeys(metadata), ...sharedSeriesKeysFor(metadata, seriesIds)]) {
           if (next['$scope|$key']?.isEmpty == false) removed = true;
           _remove(next, '$scope|$key', now);
         }
@@ -338,9 +414,21 @@ class TrackPreferenceStore {
         final settings = await SettingsService.getInstance();
         final scope = await _scope();
         final stored = settings.read(SettingsService.trackLanguagePreferences);
-        if (stored['$scope|$seriesKey']?.isEmpty != false) return;
+        final target = stored['$scope|$seriesKey'];
+        if (target == null || target.isEmpty) return;
         final next = Map<String, TrackLanguageChoice>.from(stored);
-        _remove(next, '$scope|$seriesKey', DateTime.now().millisecondsSinceEpoch);
+        final now = DateTime.now().millisecondsSinceEpoch;
+        _remove(next, '$scope|$seriesKey', now);
+        // The row stands for the shared entry of the same write as well. Left
+        // behind, it would be read back on the next episode and the removal
+        // would have done nothing.
+        for (final entry in stored.entries) {
+          if (!entry.key.startsWith('$scope|') || entry.value.isEmpty) continue;
+          final other = entry.key.substring(scope.length + 1);
+          if (_isSharedKey(other) != _isSharedKey(seriesKey) && _sameWrite(entry.value, target)) {
+            _remove(next, entry.key, now);
+          }
+        }
         await settings.write(SettingsService.trackLanguagePreferences, _capped(next));
       } catch (e) {
         appLogger.w('Failed to clear a remembered track language', error: e);
@@ -355,10 +443,18 @@ class TrackPreferenceStore {
       final settings = await SettingsService.getInstance();
       final scope = await _scope();
       final prefix = '$scope|';
-      final entries = <({String key, TrackLanguageChoice choice})>[
+      final all = <({String key, TrackLanguageChoice choice})>[
         for (final entry in settings.read(SettingsService.trackLanguagePreferences).entries)
           if (entry.key.startsWith(prefix) && !entry.value.isEmpty)
             (key: entry.key.substring(prefix.length), choice: entry.value),
+      ];
+      // One row a series: the shared entry is the same choice as the server's
+      // own entry of that write, so it is listed only when it stands alone.
+      final entries = [
+        for (final entry in all)
+          if (!_isSharedKey(entry.key) ||
+              !all.any((other) => !_isSharedKey(other.key) && _sameWrite(other.choice, entry.choice)))
+            entry,
       ];
       entries.sort((a, b) => b.choice.updatedAt.compareTo(a.choice.updatedAt));
       return entries;
@@ -377,6 +473,7 @@ class TrackPreferenceStore {
     TrackLanguageChoice Function(TrackLanguageChoice current, int now, TrackChoiceProvenance provenance) apply, {
     bool Function()? isCurrent,
     String? serverAccountId,
+    ExternalIds? seriesIds,
   }) {
     // An opened file belongs to no series or library, and its key would be
     // the file's path in a value that syncs over iCloud.
@@ -404,15 +501,15 @@ class TrackPreferenceStore {
         // the same map that is about to be persisted — never a delete that
         // could outlive a failed write.
         final candidates = _candidateKeys(metadata, serverAccountId: serverAccountId);
-        TrackLanguageChoice? current;
-        for (final candidate in candidates) {
-          final value = stored['$scope|$candidate'];
-          if (value == null || value.isEmpty || value.fromServer) continue;
-          final account = value.provenance?.serverAccountId;
-          if (serverAccountId != null && account != null && account != serverAccountId) continue;
-          current = value;
-          break;
-        }
+        // The shared entry counts as the current one when it is newer: a
+        // subtitle chosen on the other copy must survive an audio write here.
+        final current = _stored(
+          stored,
+          scope,
+          metadata,
+          serverAccountId: serverAccountId,
+          seriesIds: seriesIds,
+        ).explicit;
 
         final provenance = await _provenanceFor(
           metadata,
@@ -429,10 +526,15 @@ class TrackPreferenceStore {
             _remove(next, '$scope|$candidate', now);
           }
         }
-        if (updated.isEmpty) {
-          _remove(next, key, now);
-        } else {
-          next[key] = updated;
+        // Written twice: under the server's own key, as always, and under the
+        // show's number, where the other copy of the series finds it.
+        final shared = sharedSeriesKeysFor(metadata, seriesIds).firstOrNull;
+        for (final target in [key, if (shared != null) '$scope|$shared']) {
+          if (updated.isEmpty) {
+            _remove(next, target, now);
+          } else {
+            next[target] = updated;
+          }
         }
         if (!(isCurrent?.call() ?? true)) return;
         await settings.write(SettingsService.trackLanguagePreferences, _capped(next));
