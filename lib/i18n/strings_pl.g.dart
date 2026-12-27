@@ -751,6 +751,12 @@ class _TranslationsMessagesPl extends TranslationsMessagesEn {
 	@override String get switchingToCompatiblePlayer => 'Przełączanie na kompatybilny odtwarzacz...';
 	@override String get serverLimitTitle => 'Odtwarzanie nie powiodło się';
 	@override String get serverLimitBody => 'Błąd serwera (HTTP 500). Limit przepustowości/transkodowania prawdopodobnie odrzucił tę sesję. Poproś właściciela o zmianę.';
+	@override String deviceLimitBody({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('pl'))(n,
+		one: 'Na tym serwerze jednocześnie można oglądać na tym koncie na tylu urządzeniach: ${n}. Ta liczba została osiągnięta. Zatrzymaj lub zamknij odtwarzacz na innym urządzeniu i spróbuj ponownie.',
+		other: 'Na tym serwerze jednocześnie można oglądać na tym koncie na tylu urządzeniach: ${n}. Ta liczba została osiągnięta. Zatrzymaj lub zamknij odtwarzacz na innym urządzeniu i spróbuj ponownie.',
+	);
+	@override String get deviceLimitBodyUnknown => 'Na tym serwerze nie można jednocześnie oglądać na większej liczbie urządzeń na tym koncie. Zatrzymaj lub zamknij odtwarzacz na innym urządzeniu i spróbuj ponownie.';
+	@override String get streamLostBody => 'Serwer nie udostępnia już tego filmu temu urządzeniu. Spróbuj ponownie, aby kontynuować od tego samego miejsca.';
 	@override String get logsUploaded => 'Logi przesłane';
 	@override String get logsUploadFailed => 'Nie udało się przesłać logów';
 	@override String get logId => 'ID logu';
@@ -2976,6 +2982,9 @@ extension on TranslationsPl {
 			'messages.switchingToCompatiblePlayer' => 'Przełączanie na kompatybilny odtwarzacz...',
 			'messages.serverLimitTitle' => 'Odtwarzanie nie powiodło się',
 			'messages.serverLimitBody' => 'Błąd serwera (HTTP 500). Limit przepustowości/transkodowania prawdopodobnie odrzucił tę sesję. Poproś właściciela o zmianę.',
+			'messages.deviceLimitBody' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('pl'))(n, one: 'Na tym serwerze jednocześnie można oglądać na tym koncie na tylu urządzeniach: ${n}. Ta liczba została osiągnięta. Zatrzymaj lub zamknij odtwarzacz na innym urządzeniu i spróbuj ponownie.', other: 'Na tym serwerze jednocześnie można oglądać na tym koncie na tylu urządzeniach: ${n}. Ta liczba została osiągnięta. Zatrzymaj lub zamknij odtwarzacz na innym urządzeniu i spróbuj ponownie.', ), 
+			'messages.deviceLimitBodyUnknown' => 'Na tym serwerze nie można jednocześnie oglądać na większej liczbie urządzeń na tym koncie. Zatrzymaj lub zamknij odtwarzacz na innym urządzeniu i spróbuj ponownie.',
+			'messages.streamLostBody' => 'Serwer nie udostępnia już tego filmu temu urządzeniu. Spróbuj ponownie, aby kontynuować od tego samego miejsca.',
 			'messages.logsUploaded' => 'Logi przesłane',
 			'messages.logsUploadFailed' => 'Nie udało się przesłać logów',
 			'messages.logId' => 'ID logu',
@@ -3453,11 +3462,11 @@ extension on TranslationsPl {
 			'downloads.editSyncFilter' => 'Filtr synchronizacji',
 			'downloads.syncAllItems' => 'Synchronizuję wszystkie elementy',
 			'downloads.syncUnwatchedItems' => 'Synchronizuję nieobejrzane elementy',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => 'Serwer: ${server} • ${status}',
 			'downloads.syncRuleAvailable' => 'Dostępne',
 			'downloads.syncRuleOffline' => 'Offline',
-			_ => null,
-		} ?? switch (path) {
 			'downloads.syncRuleSignInRequired' => 'Wymagane logowanie',
 			'downloads.syncRuleNotAvailableForProfile' => 'Niedostępne dla bieżącego profilu',
 			'downloads.syncRuleUnknownServer' => 'Nieznany serwer',
@@ -3967,11 +3976,11 @@ extension on TranslationsPl {
 			'settingsStudio.linkPlex' => 'Połącz konto Plex',
 			'settingsStudio.addJellyfin' => 'Dodaj Jellyfin',
 			'settingsStudio.addEmby' => 'Dodaj Emby',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.addPleyaServer' => 'Dodaj Pleya Server',
 			'settingsStudio.tvFooterHint' => 'Menu: wstecz · Wybierz: otwórz lub przełącz',
 			'settingsStudio.video' => 'Wideo',
-			_ => null,
-		} ?? switch (path) {
 			'settingsStudio.controls' => 'Sterowanie',
 			'settingsStudio.diagnostics' => 'Diagnostyka',
 			'settingsStudio.activeProfile' => 'Aktywny profil',

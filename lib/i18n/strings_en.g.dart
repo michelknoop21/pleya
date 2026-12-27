@@ -2178,6 +2178,18 @@ class TranslationsMessagesEn {
 	/// en: 'Server error (HTTP 500). A bandwidth/transcoding limit likely rejected this session. Ask the owner to adjust it.'
 	String get serverLimitBody => 'Server error (HTTP 500). A bandwidth/transcoding limit likely rejected this session. Ask the owner to adjust it.';
 
+	/// en: '(one) {On this server ${n} device can watch at a time with this account, and that number is reached. Stop or close the player on another device and try again.} (other) {On this server ${n} devices can watch at a time with this account, and that number is reached. Stop or close the player on another device and try again.}'
+	String deviceLimitBody({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: 'On this server ${n} device can watch at a time with this account, and that number is reached. Stop or close the player on another device and try again.',
+		other: 'On this server ${n} devices can watch at a time with this account, and that number is reached. Stop or close the player on another device and try again.',
+	);
+
+	/// en: 'On this server no more devices can watch at a time with this account. Stop or close the player on another device and try again.'
+	String get deviceLimitBodyUnknown => 'On this server no more devices can watch at a time with this account. Stop or close the player on another device and try again.';
+
+	/// en: 'The server no longer gives this video to this device. Try again to continue where you were.'
+	String get streamLostBody => 'The server no longer gives this video to this device. Try again to continue where you were.';
+
 	/// en: 'Logs uploaded'
 	String get logsUploaded => 'Logs uploaded';
 
@@ -11782,6 +11794,9 @@ extension on Translations {
 			'messages.switchingToCompatiblePlayer' => 'Switching to compatible player...',
 			'messages.serverLimitTitle' => 'Playback failed',
 			'messages.serverLimitBody' => 'Server error (HTTP 500). A bandwidth/transcoding limit likely rejected this session. Ask the owner to adjust it.',
+			'messages.deviceLimitBody' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n, one: 'On this server ${n} device can watch at a time with this account, and that number is reached. Stop or close the player on another device and try again.', other: 'On this server ${n} devices can watch at a time with this account, and that number is reached. Stop or close the player on another device and try again.', ), 
+			'messages.deviceLimitBodyUnknown' => 'On this server no more devices can watch at a time with this account. Stop or close the player on another device and try again.',
+			'messages.streamLostBody' => 'The server no longer gives this video to this device. Try again to continue where you were.',
 			'messages.logsUploaded' => 'Logs uploaded',
 			'messages.logsUploadFailed' => 'Failed to upload logs',
 			'messages.logsUploadTooLarge' => 'The log is too large to upload. Clear it, reproduce the problem, and upload again.',
@@ -12081,11 +12096,11 @@ extension on Translations {
 			'libraries.hideLibrary' => 'Hide library',
 			'libraries.libraryOptions' => 'Library options',
 			'libraries.content' => 'library content',
+			_ => null,
+		} ?? switch (path) {
 			'libraries.selectLibrary' => 'Select library',
 			'libraries.openInAllMovies' => 'Open in All Movies',
 			'libraries.openInAllSeries' => 'Open in All Series',
-			_ => null,
-		} ?? switch (path) {
 			'libraries.openInCatalogSubtitle' => 'with this source as filter',
 			'libraries.refreshAllLibraries' => 'Refresh All',
 			'libraries.reorder' => 'Reorder',
@@ -12595,11 +12610,11 @@ extension on Translations {
 			'videoSettings.audioNormalizationSuspended' => 'Dolby passthrough is running, so audio processing is off. Your receiver sets the level.',
 			'videoSettings.audioPriorityTitle' => 'Priority',
 			'videoSettings.audioPriorities.evenVolume' => 'Even volume',
+			_ => null,
+		} ?? switch (path) {
 			'videoSettings.audioPriorities.originalDolby' => 'Original Dolby Atmos',
 			'videoSettings.audioLevelVolume' => 'Even out volume',
 			'videoSettings.audioLevelVolumeDescription' => 'Brings every title to the same level as the rest of your TV',
-			_ => null,
-		} ?? switch (path) {
 			'videoSettings.audioReduceLoudSounds' => 'Reduce loud sounds',
 			'videoSettings.audioReduceLoudSoundsDescription' => 'Narrows the gap between dialogue and loud effects',
 			'videoSettings.tryLowerQuality' => 'Try lower quality',
@@ -13109,11 +13124,11 @@ extension on Translations {
 			'addServer.pleyaServerNotFound' => 'No Pleya Server answers at this address',
 			'addServer.pleyaServerOtherVersion' => 'This server and this app do not understand each other\'s version. Update both and try again.',
 			'addServer.pleyaServerOwnerExists' => 'This server already has an owner. You sign in with the details you just entered.',
+			_ => null,
+		} ?? switch (path) {
 			'addServer.pleyaServerWrongCredentials' => 'That username and password do not match',
 			'addServer.pleyaServerSetupCodeInvalid' => 'That setup code is not valid or has expired',
 			'addServer.pleyaServerTooManyAttempts' => 'Too many attempts. Wait a moment and try again.',
-			_ => null,
-		} ?? switch (path) {
 			'addServer.pleyaServerTooManyAttemptsWait' => ({required Object seconds}) => 'Too many attempts. Try again in ${seconds} s.',
 			'addServer.pleyaServerConnected' => ({required Object name}) => 'Connected to ${name}',
 			'addServer.borrowFromAnotherProfile' => 'Borrow from another profile',
@@ -13623,11 +13638,11 @@ extension on Translations {
 			'assistant.memory.screen.list.add' => 'Add memory',
 			'assistant.memory.screen.sources.userExplicit' => 'Asked by you',
 			'assistant.memory.screen.sources.assistantConfirmed' => 'Proposed by Big P, confirmed by you',
+			_ => null,
+		} ?? switch (path) {
 			'assistant.memory.screen.sources.settingsManual' => 'Added by you',
 			'assistant.memory.screen.sheet.title' => 'Memory',
 			'assistant.memory.screen.sheet.addTitle' => 'Add memory',
-			_ => null,
-		} ?? switch (path) {
 			'assistant.memory.screen.sheet.text' => 'Text',
 			'assistant.memory.screen.sheet.hint' => 'For example: I do not like horror',
 			'assistant.memory.screen.sheet.category' => 'Category',
@@ -14137,11 +14152,11 @@ extension on Translations {
 			'settingsStudio.listView' => 'List view',
 			'settingsStudio.libraries' => 'Libraries',
 			'settingsStudio.serversAndSources' => 'Servers and sources',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.contentAndWindow' => 'Content and window',
 			'settingsStudio.quality' => 'Quality',
 			'settingsStudio.maintenance' => 'Maintenance',
-			_ => null,
-		} ?? switch (path) {
 			'settingsStudio.densityValue' => ({required Object value}) => '${value} of 5',
 			'settingsStudio.existingSources' => 'Existing sources',
 			'settingsStudio.preferredAudio' => 'Preferred audio language',

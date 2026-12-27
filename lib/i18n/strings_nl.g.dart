@@ -910,6 +910,12 @@ class _TranslationsMessagesNl extends TranslationsMessagesEn {
 	@override String get switchingToCompatiblePlayer => 'Overschakelen naar compatibele speler...';
 	@override String get serverLimitTitle => 'Afspelen mislukt';
 	@override String get serverLimitBody => 'Serverfout (HTTP 500). Waarschijnlijk weigerde een bandbreedte-/transcodeerlimiet deze sessie. Vraag de eigenaar dit aan te passen.';
+	@override String deviceLimitBody({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('nl'))(n,
+		one: 'Op deze server kan ${n} toestel tegelijk kijken met dit account, en dat aantal is nu bereikt. Stop of sluit de speler op een ander toestel en probeer het opnieuw.',
+		other: 'Op deze server kunnen ${n} toestellen tegelijk kijken met dit account, en dat aantal is nu bereikt. Stop of sluit de speler op een ander toestel en probeer het opnieuw.',
+	);
+	@override String get deviceLimitBodyUnknown => 'Op deze server kunnen niet meer toestellen tegelijk kijken met dit account. Stop of sluit de speler op een ander toestel en probeer het opnieuw.';
+	@override String get streamLostBody => 'De server geeft deze video niet langer aan dit toestel. Probeer het opnieuw om verder te kijken waar je was.';
 	@override String get logsUploaded => 'Logs geüpload';
 	@override String get logsUploadFailed => 'Uploaden van logs mislukt';
 	@override String get logsUploadTooLarge => 'Het logbestand is te groot om te uploaden. Wis het log, reproduceer het probleem en upload opnieuw.';
@@ -5561,6 +5567,9 @@ extension on TranslationsNl {
 			'messages.switchingToCompatiblePlayer' => 'Overschakelen naar compatibele speler...',
 			'messages.serverLimitTitle' => 'Afspelen mislukt',
 			'messages.serverLimitBody' => 'Serverfout (HTTP 500). Waarschijnlijk weigerde een bandbreedte-/transcodeerlimiet deze sessie. Vraag de eigenaar dit aan te passen.',
+			'messages.deviceLimitBody' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('nl'))(n, one: 'Op deze server kan ${n} toestel tegelijk kijken met dit account, en dat aantal is nu bereikt. Stop of sluit de speler op een ander toestel en probeer het opnieuw.', other: 'Op deze server kunnen ${n} toestellen tegelijk kijken met dit account, en dat aantal is nu bereikt. Stop of sluit de speler op een ander toestel en probeer het opnieuw.', ), 
+			'messages.deviceLimitBodyUnknown' => 'Op deze server kunnen niet meer toestellen tegelijk kijken met dit account. Stop of sluit de speler op een ander toestel en probeer het opnieuw.',
+			'messages.streamLostBody' => 'De server geeft deze video niet langer aan dit toestel. Probeer het opnieuw om verder te kijken waar je was.',
 			'messages.logsUploaded' => 'Logs geüpload',
 			'messages.logsUploadFailed' => 'Uploaden van logs mislukt',
 			'messages.logsUploadTooLarge' => 'Het logbestand is te groot om te uploaden. Wis het log, reproduceer het probleem en upload opnieuw.',
@@ -5860,11 +5869,11 @@ extension on TranslationsNl {
 			'libraries.hideLibrary' => 'Verberg bibliotheek',
 			'libraries.libraryOptions' => 'Bibliotheek opties',
 			'libraries.content' => 'bibliotheekinhoud',
+			_ => null,
+		} ?? switch (path) {
 			'libraries.selectLibrary' => 'Bibliotheek kiezen',
 			'libraries.openInAllMovies' => 'Openen in Alle films',
 			'libraries.openInAllSeries' => 'Openen in Alle series',
-			_ => null,
-		} ?? switch (path) {
 			'libraries.openInCatalogSubtitle' => 'met deze bron als filter',
 			'libraries.refreshAllLibraries' => 'Alles vernieuwen',
 			'libraries.reorder' => 'Ordenen',
@@ -6374,11 +6383,11 @@ extension on TranslationsNl {
 			'videoSettings.audioNormalizationSuspended' => 'Dolby-doorvoer loopt, dus audioverwerking staat uit. Je receiver bepaalt het niveau.',
 			'videoSettings.audioPriorityTitle' => 'Prioriteit audiospoor',
 			'videoSettings.audioPriorities.evenVolume' => 'Gelijkmatig volume',
+			_ => null,
+		} ?? switch (path) {
 			'videoSettings.audioPriorities.originalDolby' => 'Originele Dolby Atmos',
 			'videoSettings.audioLevelVolume' => 'Audio normaliseren',
 			'videoSettings.audioLevelVolumeDescription' => 'Brengt elke titel op hetzelfde niveau als de rest van je tv',
-			_ => null,
-		} ?? switch (path) {
 			'videoSettings.audioReduceLoudSounds' => 'Harde geluiden dempen',
 			'videoSettings.audioReduceLoudSoundsDescription' => 'Verkleint het verschil tussen dialoog en harde effecten',
 			'videoSettings.tryLowerQuality' => 'Probeer lagere kwaliteit',
@@ -6888,11 +6897,11 @@ extension on TranslationsNl {
 			'seerr.cockpit.ageHours' => ({required Object n}) => '${n} u',
 			'seerr.cockpit.ageMinutes' => ({required Object n}) => '${n} m',
 			'seerr.cockpit.factSeasons' => 'Seizoenen',
+			_ => null,
+		} ?? switch (path) {
 			'seerr.cockpit.factQuality' => 'Kwaliteit',
 			'seerr.cockpit.factRequested' => 'Aangevraagd',
 			'seerr.cockpit.factInPleya' => 'Al in Pleya',
-			_ => null,
-		} ?? switch (path) {
 			'seerr.cockpit.factLimit' => ({required Object name}) => 'Limiet ${name}',
 			'seerr.cockpit.limitUsed' => ({required Object used, required Object limit}) => '${used} van ${limit} gebruikt',
 			'seerr.cockpit.qualityStandard' => 'Standaard',
@@ -7402,11 +7411,11 @@ extension on TranslationsNl {
 			'assistant.memory.screen.list.add' => 'Herinnering toevoegen',
 			'assistant.memory.screen.sources.userExplicit' => 'Door jou gevraagd',
 			'assistant.memory.screen.sources.assistantConfirmed' => 'Voorgesteld door Big P, door jou bevestigd',
+			_ => null,
+		} ?? switch (path) {
 			'assistant.memory.screen.sources.settingsManual' => 'Zelf toegevoegd',
 			'assistant.memory.screen.sheet.title' => 'Herinnering',
 			'assistant.memory.screen.sheet.addTitle' => 'Herinnering toevoegen',
-			_ => null,
-		} ?? switch (path) {
 			'assistant.memory.screen.sheet.text' => 'Tekst',
 			'assistant.memory.screen.sheet.hint' => 'Bijvoorbeeld: ik houd niet van horror',
 			'assistant.memory.screen.sheet.category' => 'Categorie',
@@ -7916,11 +7925,11 @@ extension on TranslationsNl {
 			'settingsStudio.listView' => 'Lijstweergave',
 			'settingsStudio.libraries' => 'Bibliotheken',
 			'settingsStudio.serversAndSources' => 'Servers en bronnen',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.contentAndWindow' => 'Inhoud en venster',
 			'settingsStudio.quality' => 'Kwaliteit',
 			'settingsStudio.maintenance' => 'Onderhoud',
-			_ => null,
-		} ?? switch (path) {
 			'settingsStudio.densityValue' => ({required Object value}) => '${value} van 5',
 			'settingsStudio.existingSources' => 'Bestaande bronnen',
 			'settingsStudio.preferredAudio' => 'Voorkeurstaal audio',

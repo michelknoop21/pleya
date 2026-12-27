@@ -87,6 +87,14 @@ extension _VideoPlayerPlaybackServiceMethods on VideoPlayerScreenState {
           _rearmCompletionLatch();
         }
       }
+      if (done && _stoppedBeforeTheEnd(currentPlayer)) {
+        unawaited(
+          _lostStream.check().then((gone) {
+            if (!gone && mounted && player == currentPlayer) _onVideoCompleted(true);
+          }),
+        );
+        return;
+      }
       _onVideoCompleted(done);
     });
 
@@ -498,6 +506,8 @@ extension _VideoPlayerPlaybackServiceMethods on VideoPlayerScreenState {
       unawaited(_setWakelock(false));
       return;
     }
+
+    _lostStream.setPlaying(isPlaying);
 
     unawaited(_setWakelock(isPlaying));
 

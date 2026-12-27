@@ -11,6 +11,7 @@ typedef _PleyaPlayerCredential = ({
   String? subtitleToken,
   void Function() hold,
   void Function() release,
+  PlaybackStreamLease? lease,
 });
 
 /// The credential mpv gets for a Pleya stream.
@@ -30,20 +31,39 @@ typedef _PleyaPlayerCredential = ({
 /// request; mpv reads them once, right after open, well inside its lifetime.
 mixin _PleyaServerStreamSessionMethods on _PleyaServerRequests {
   MediaServerHttpClient get _http;
+  MediaServerHttpClient Function() get _newHttp;
 
   /// How often a held session is used while nothing else uses it, such as a
   /// long pause. Well below the smallest `stream_session_ttl` a server
   /// accepts (five minutes), so one missed tick does not end a paused film.
   static const Duration _streamSessionKeepAlive = Duration(minutes: 2);
 
+  /// The same against a server that counts devices. A device keeps its place
+  /// by using its session within three minutes; this leaves room for a few
+  /// missed ticks.
+  static const Duration _countedKeepAlive = Duration(seconds: 30);
+
+  /// After this long a pause the keep-alive stops, so that the place is free
+  /// ten minutes after the pause began: these seven and the server's three.
+  static const Duration _pausedKeepAlive = Duration(minutes: 7);
+
   static final RegExp _streamSessionIdPattern = RegExp(r'^[A-Za-z0-9-]+$');
 
-  /// Sessions by version id. They stay after playback so a reopen reuses its
-  /// slot: a user has eight, and the protocol has no route to end one.
+  /// Sessions by version id, so a reopen reuses its slot. Against a server
+  /// without `stream_session_end` they stay after playback, because nothing can
+  /// end one; with it, [_letGoOfStreamSession] gives them back.
   final Map<String, _PleyaStreamSession> _streamSessions = {};
 
   /// The keep-alives of the results a player holds, so closing ends them.
   final Set<Timer> _streamSessionKeepAlives = {};
+
+  /// Which results hold a session, by session id. A switch of quality or audio
+  /// on one version hands the session over: the new result claims it before the
+  /// old one lets go, and only the last one gives it back.
+  final Map<String, Set<Object>> _streamSessionClaims = {};
+
+  /// Sessions being given back, so a graceful close can wait for them.
+  final Set<Future<void>> _returningStreamSessions = {};
 
   /// A session being opened per version, so two overlapping starts share one
   /// slot instead of leaving the first one orphaned.
@@ -56,36 +76,51 @@ mixin _PleyaServerStreamSessionMethods on _PleyaServerRequests {
   /// header: the server has no stream sessions, or one could not be opened. A
   /// sidecar [subtitles] list needs its stream token as well.
   ///
+  /// Throws [PlaybackDeviceLimitException] when a server that counts devices
+  /// says the limit is reached: playing on with the bearer would step around
+  /// the limit the owner set.
+  ///
   /// Its keep-alive belongs to this one result: the player starts it with
   /// `hold` when it takes the result and ends it with `release` when the
   /// result leaves it. No ordering between results is needed, so a commit that
   /// arrives late or a result that is never taken cannot leak one.
   Future<_PleyaPlayerCredential?> _playerStreamCredential(String versionId, {required bool subtitles}) async {
     if (!wireCapabilities.streamSessions || isOfflineMode) return null;
-    final session = await _streamSession(versionId);
+    final claim = Object();
+    // Claimed before the check below: a player that stops meanwhile must not
+    // give back the session this start is about to use.
+    final cached = _streamSessions[versionId];
+    if (cached != null) _claimStreamSession(cached, claim);
+    final _PleyaStreamSession? session;
+    try {
+      session = await _streamSession(versionId);
+    } catch (_) {
+      if (cached != null) _letGoOfStreamSession(versionId, cached, claim);
+      rethrow;
+    }
+    if (session != null) _claimStreamSession(session, claim);
+    if (cached != null && cached.id != session?.id) _letGoOfStreamSession(versionId, cached, claim);
     if (session == null) return null;
     String? subtitleToken;
     if (subtitles) {
       subtitleToken = await _streamToken(versionId);
-      if (subtitleToken == null) return null;
+      if (subtitleToken == null) {
+        _letGoOfStreamSession(versionId, session, claim);
+        return null;
+      }
     }
-    Timer? keepAlive;
-    var released = false;
+    final counted = wireCapabilities.streamSessionEnd;
+    final held = _HeldStreamSession(this, versionId, session, counted: counted);
     return (
       sessionId: session.id,
       headers: {'Cookie': '${_streamCookieName(session.id)}=${session.secret}'},
       subtitleToken: subtitleToken,
-      hold: () {
-        if (_closed || released || keepAlive != null) return;
-        keepAlive = _keepStreamSessionAlive(versionId, session);
-      },
+      hold: held.hold,
       release: () {
-        released = true;
-        final timer = keepAlive;
-        if (timer == null) return;
-        timer.cancel();
-        _streamSessionKeepAlives.remove(timer);
+        if (!held.release()) return;
+        _letGoOfStreamSession(versionId, session!, claim);
       },
+      lease: counted ? held : null,
     );
   }
 
@@ -111,6 +146,9 @@ mixin _PleyaServerStreamSessionMethods on _PleyaServerRequests {
         _session.invalidateAccessToken();
         response = await open();
       }
+      if (response.statusCode == 429 && wireCapabilities.streamSessionEnd) {
+        if (_deviceLimit(response.data) case final refusal?) throw refusal;
+      }
       throwIfHttpError(response);
       final id = PleyaStreamSession.fromJson(response.data as Map<String, dynamic>).streamSessionId;
       // Both halves end up in a header line mpv sends verbatim, so neither may
@@ -125,6 +163,8 @@ mixin _PleyaServerStreamSessionMethods on _PleyaServerRequests {
         return null;
       }
       return _streamSessions[versionId] = (id: id, secret: secret.group(1)!);
+    } on PlaybackDeviceLimitException {
+      rethrow;
     } catch (e) {
       appLogger.d('PleyaServerClient: no stream session, the player keeps the bearer header', error: e);
       return null;
@@ -153,19 +193,63 @@ mixin _PleyaServerStreamSessionMethods on _PleyaServerRequests {
   /// restarting server or its proxy is not one of them.
   static const Set<int> _refusals = {401, 403, 404, 410};
 
-  Timer _keepStreamSessionAlive(String versionId, _PleyaStreamSession session) {
-    final timer = Timer.periodic(_streamSessionKeepAlive, (tick) async {
-      final status = await _touchStreamSession(versionId, session);
-      // Refused: the session or the right to the title is gone, and asking
-      // again changes nothing. A transport failure is worth the next tick.
-      if (_refusals.contains(status)) {
-        tick.cancel();
-        _streamSessionKeepAlives.remove(tick);
-      }
-    });
-    _streamSessionKeepAlives.add(timer);
-    return timer;
+  /// The refusal a 429 carries, or null when it is another kind of 429, such as
+  /// one from a proxy: that one says nothing about who is watching.
+  static PlaybackDeviceLimitException? _deviceLimit(Object? data) {
+    final error = data is Map ? data['error'] : null;
+    if (error is! Map || error['code'] != 'session.stream_session_limit') return null;
+    final details = error['details'];
+    final limit = details is Map ? details['limit'] : null;
+    return PlaybackDeviceLimitException(limit is int && limit > 0 ? limit : null);
   }
+
+  void _claimStreamSession(_PleyaStreamSession session, Object claim) =>
+      (_streamSessionClaims[session.id] ??= {}).add(claim);
+
+  /// Drop [claim] on [session]. The last one gives the session back to a server
+  /// that has a route for it, so the place is free at once.
+  void _letGoOfStreamSession(String versionId, _PleyaStreamSession session, Object claim) {
+    final claims = _streamSessionClaims[session.id];
+    if (claims == null || !claims.remove(claim) || claims.isNotEmpty) return;
+    _streamSessionClaims.remove(session.id);
+    if (!wireCapabilities.streamSessionEnd) return;
+    if (_streamSessions[versionId]?.id == session.id) _streamSessions.remove(versionId);
+    late final Future<void> returning;
+    returning = _returnStreamSession(session.id).whenComplete(() => _returningStreamSessions.remove(returning));
+    _returningStreamSessions.add(returning);
+  }
+
+  /// Best effort: a session that is not given back frees its place once it has
+  /// not been used for three minutes.
+  Future<void> _returnStreamSession(String id) async {
+    final path = '/auth/stream-session/${Uri.encodeComponent(id)}';
+    try {
+      if (!_closed) {
+        await _adminSend('DELETE', path);
+        return;
+      }
+      // The profile was switched while the player still held it. Only the token
+      // of the account that opened it may end it, and a closed session mints no
+      // new one.
+      final token = _session.cachedAccessToken;
+      if (token == null) return;
+      final client = _newHttp();
+      try {
+        await client.delete(
+          path,
+          headers: {'Authorization': 'Bearer $token'},
+          timeout: MediaServerTimeouts.interactive,
+        );
+      } finally {
+        client.close();
+      }
+    } catch (e) {
+      appLogger.d('PleyaServerClient: could not give the stream session back', error: e);
+    }
+  }
+
+  /// Wait for what is being given back, before the connection closes under it.
+  Future<void> _awaitReturnedStreamSessions() => Future.wait(_returningStreamSessions.toList());
 
   void _releaseAllStreamSessions() {
     for (final timer in _streamSessionKeepAlives) {
@@ -187,4 +271,99 @@ mixin _PleyaServerStreamSessionMethods on _PleyaServerRequests {
   }
 
   static String _streamCookieName(String sessionId) => 'pleya_ss_$sessionId';
+}
+
+/// One result's hold on a stream session: the keep-alive, and against a server
+/// that counts devices also what the player hears about it.
+class _HeldStreamSession implements PlaybackStreamLease {
+  _HeldStreamSession(this._client, this._versionId, this._session, {required this.counted});
+
+  final _PleyaServerStreamSessionMethods _client;
+  final String _versionId;
+  final _PleyaStreamSession _session;
+
+  /// The server counts devices, so a long pause gives the place up and a lost
+  /// session is reported. Without it the keep-alive only runs.
+  final bool counted;
+
+  @override
+  void Function()? onLost;
+
+  Timer? _keepAlive;
+  Timer? _paused;
+  bool _held = false;
+  bool _released = false;
+  bool _refused = false;
+  bool _lost = false;
+
+  void hold() {
+    if (_client._closed || _released || _held) return;
+    _held = true;
+    _start();
+  }
+
+  /// False when it already was.
+  bool release() {
+    if (_released) return false;
+    _released = true;
+    onLost = null;
+    _paused?.cancel();
+    _stop();
+    return true;
+  }
+
+  @override
+  void setPlaying(bool playing) {
+    if (!counted || _released) return;
+    if (!playing) {
+      _paused ??= Timer(_PleyaServerStreamSessionMethods._pausedKeepAlive, _stop);
+      return;
+    }
+    final paused = _paused;
+    if (paused == null) return;
+    paused.cancel();
+    _paused = null;
+    if (!_held || _refused || _client._closed) return;
+    // The pause may have outlasted the place, and the phone may have slept
+    // through its ticks: ask now instead of on the next one.
+    _stop();
+    _start();
+    unawaited(_use());
+  }
+
+  @override
+  Future<bool> check() async {
+    if (_lost) return true;
+    if (_released || _client._closed) return false;
+    await _use();
+    return _lost;
+  }
+
+  void _start() {
+    final every = counted
+        ? _PleyaServerStreamSessionMethods._countedKeepAlive
+        : _PleyaServerStreamSessionMethods._streamSessionKeepAlive;
+    _client._streamSessionKeepAlives.add(_keepAlive = Timer.periodic(every, (_) => unawaited(_use())));
+  }
+
+  void _stop() {
+    final timer = _keepAlive;
+    if (timer == null) return;
+    timer.cancel();
+    _client._streamSessionKeepAlives.remove(timer);
+    _keepAlive = null;
+  }
+
+  Future<void> _use() async {
+    final status = await _client._touchStreamSession(_versionId, _session);
+    // Refused: the session or the right to the title is gone, and asking again
+    // changes nothing. A transport failure is worth the next tick.
+    if (!_PleyaServerStreamSessionMethods._refusals.contains(status)) return;
+    _refused = true;
+    _stop();
+    // Only a 401 says the session itself is gone; a new one helps then.
+    if (status != 401 || !counted || _lost || _released) return;
+    _lost = true;
+    onLost?.call();
+  }
 }

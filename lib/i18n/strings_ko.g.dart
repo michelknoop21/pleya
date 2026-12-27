@@ -751,6 +751,12 @@ class _TranslationsMessagesKo extends TranslationsMessagesEn {
 	@override String get switchingToCompatiblePlayer => '호환되는 플레이어로 전환 중...';
 	@override String get serverLimitTitle => '재생 실패';
 	@override String get serverLimitBody => '서버 오류(HTTP 500). 대역폭/트랜스코딩 제한으로 세션이 거부된 것 같습니다. 소유자에게 조정을 요청하세요.';
+	@override String deviceLimitBody({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ko'))(n,
+		one: '이 서버에서는 이 계정으로 동시에 ${n}대의 기기에서 시청할 수 있으며, 현재 그 수에 도달했습니다. 다른 기기에서 플레이어를 중지하거나 닫은 후 다시 시도하세요.',
+		other: '이 서버에서는 이 계정으로 동시에 ${n}대의 기기에서 시청할 수 있으며, 현재 그 수에 도달했습니다. 다른 기기에서 플레이어를 중지하거나 닫은 후 다시 시도하세요.',
+	);
+	@override String get deviceLimitBodyUnknown => '이 서버에서는 이 계정으로 더 많은 기기에서 동시에 시청할 수 없습니다. 다른 기기에서 플레이어를 중지하거나 닫은 후 다시 시도하세요.';
+	@override String get streamLostBody => '서버가 더 이상 이 기기에 이 동영상을 제공하지 않습니다. 보던 곳부터 계속하려면 다시 시도하세요.';
 	@override String get logsUploaded => '로그 업로드 완료';
 	@override String get logsUploadFailed => '로그 업로드 실패';
 	@override String get logId => '로그 ID';
@@ -2976,6 +2982,9 @@ extension on TranslationsKo {
 			'messages.switchingToCompatiblePlayer' => '호환되는 플레이어로 전환 중...',
 			'messages.serverLimitTitle' => '재생 실패',
 			'messages.serverLimitBody' => '서버 오류(HTTP 500). 대역폭/트랜스코딩 제한으로 세션이 거부된 것 같습니다. 소유자에게 조정을 요청하세요.',
+			'messages.deviceLimitBody' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ko'))(n, one: '이 서버에서는 이 계정으로 동시에 ${n}대의 기기에서 시청할 수 있으며, 현재 그 수에 도달했습니다. 다른 기기에서 플레이어를 중지하거나 닫은 후 다시 시도하세요.', other: '이 서버에서는 이 계정으로 동시에 ${n}대의 기기에서 시청할 수 있으며, 현재 그 수에 도달했습니다. 다른 기기에서 플레이어를 중지하거나 닫은 후 다시 시도하세요.', ), 
+			'messages.deviceLimitBodyUnknown' => '이 서버에서는 이 계정으로 더 많은 기기에서 동시에 시청할 수 없습니다. 다른 기기에서 플레이어를 중지하거나 닫은 후 다시 시도하세요.',
+			'messages.streamLostBody' => '서버가 더 이상 이 기기에 이 동영상을 제공하지 않습니다. 보던 곳부터 계속하려면 다시 시도하세요.',
 			'messages.logsUploaded' => '로그 업로드 완료',
 			'messages.logsUploadFailed' => '로그 업로드 실패',
 			'messages.logId' => '로그 ID',
@@ -3453,11 +3462,11 @@ extension on TranslationsKo {
 			'downloads.editSyncFilter' => '동기화 필터',
 			'downloads.syncAllItems' => '모든 항목 동기화 중',
 			'downloads.syncUnwatchedItems' => '시청하지 않은 항목 동기화 중',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => '서버: ${server} • ${status}',
 			'downloads.syncRuleAvailable' => '사용 가능',
 			'downloads.syncRuleOffline' => '오프라인',
-			_ => null,
-		} ?? switch (path) {
 			'downloads.syncRuleSignInRequired' => '로그인 필요',
 			'downloads.syncRuleNotAvailableForProfile' => '현재 프로필에서 사용할 수 없음',
 			'downloads.syncRuleUnknownServer' => '알 수 없는 서버',
@@ -3967,11 +3976,11 @@ extension on TranslationsKo {
 			'settingsStudio.linkPlex' => 'Plex 계정 연결',
 			'settingsStudio.addJellyfin' => 'Jellyfin 추가',
 			'settingsStudio.addEmby' => 'Emby 추가',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.addPleyaServer' => 'Pleya Server 추가',
 			'settingsStudio.tvFooterHint' => '메뉴: 뒤로 · 선택: 열기 또는 전환',
 			'settingsStudio.video' => '비디오',
-			_ => null,
-		} ?? switch (path) {
 			'settingsStudio.controls' => '조작',
 			'settingsStudio.diagnostics' => '진단',
 			'settingsStudio.activeProfile' => '현재 프로필',

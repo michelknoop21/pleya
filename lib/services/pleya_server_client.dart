@@ -190,8 +190,10 @@ class PleyaServerClient
     required PleyaServerSession session,
     required MediaServerHttpClient http,
     required bool ownsSession,
+    required MediaServerHttpClient Function() newHttp,
   }) : _session = session,
        _http = http,
+       _newHttp = newHttp,
        _ownsSession = ownsSession;
 
   /// Build a client for [connection].
@@ -219,16 +221,18 @@ class PleyaServerClient
     bool sessionOutlivesClient = false,
   }) {
     final authService = auth ?? PleyaServerAuthService(httpClientFactory: httpClientFactory);
+    MediaServerHttpClient newHttp() => MediaServerHttpClient(
+      baseUrl: '${connection.baseUrl}$pleyaProtocolPrefix',
+      defaultHeaders: const {'Accept': 'application/json', 'Content-Type': 'application/json'},
+      client: httpClientFactory?.call(),
+    );
     final client = PleyaServerClient._(
       session:
           session ??
           PleyaServerSession(connection: connection, auth: authService, onTokensRotated: onConnectionUpdated),
       ownsSession: session == null && !sessionOutlivesClient,
-      http: MediaServerHttpClient(
-        baseUrl: '${connection.baseUrl}$pleyaProtocolPrefix',
-        defaultHeaders: const {'Accept': 'application/json', 'Content-Type': 'application/json'},
-        client: httpClientFactory?.call(),
-      ),
+      http: newHttp(),
+      newHttp: newHttp,
     );
     client._registerArtworkAuthorization();
     return client;
@@ -241,7 +245,13 @@ class PleyaServerClient
   final PleyaServerSession _session;
   @override
   final MediaServerHttpClient _http;
+
+  /// For the one request that may outlive this client: giving a stream session
+  /// back after a profile switch.
+  @override
+  final MediaServerHttpClient Function() _newHttp;
   final bool _ownsSession;
+  @override
   bool _closed = false;
 
   /// The session that holds this connection's token chain.
@@ -430,7 +440,10 @@ class PleyaServerClient
   Future<void> closeGracefully({Duration drainTimeout = const Duration(seconds: 2)}) async {
     // The server reaps a forgotten session after a minute, but a client that
     // can say goodbye frees the transcoder at once.
-    await _releaseAllTranscodeSessions().timeout(drainTimeout, onTimeout: () {});
+    await Future.wait([
+      _releaseAllTranscodeSessions(),
+      _awaitReturnedStreamSessions(),
+    ]).timeout(drainTimeout, onTimeout: () => const []);
     close();
   }
 

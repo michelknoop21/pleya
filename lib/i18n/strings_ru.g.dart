@@ -751,6 +751,12 @@ class _TranslationsMessagesRu extends TranslationsMessagesEn {
 	@override String get switchingToCompatiblePlayer => 'Переключение на совместимый плеер...';
 	@override String get serverLimitTitle => 'Ошибка воспроизведения';
 	@override String get serverLimitBody => 'Ошибка сервера (HTTP 500). Лимит пропускной способности/транскодирования, вероятно, отклонил сессию. Попросите владельца изменить настройки.';
+	@override String deviceLimitBody({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ru'))(n,
+		one: 'На этом сервере с этой учётной записью можно смотреть одновременно на стольких устройствах: ${n}. Это число достигнуто. Остановите или закройте плеер на другом устройстве и повторите попытку.',
+		other: 'На этом сервере с этой учётной записью можно смотреть одновременно на стольких устройствах: ${n}. Это число достигнуто. Остановите или закройте плеер на другом устройстве и повторите попытку.',
+	);
+	@override String get deviceLimitBodyUnknown => 'На этом сервере с этой учётной записью нельзя смотреть одновременно на большем числе устройств. Остановите или закройте плеер на другом устройстве и повторите попытку.';
+	@override String get streamLostBody => 'Сервер больше не передаёт это видео на это устройство. Повторите попытку, чтобы продолжить с того же места.';
 	@override String get logsUploaded => 'Логи загружены';
 	@override String get logsUploadFailed => 'Не удалось загрузить логи';
 	@override String get logId => 'ID лога';
@@ -2976,6 +2982,9 @@ extension on TranslationsRu {
 			'messages.switchingToCompatiblePlayer' => 'Переключение на совместимый плеер...',
 			'messages.serverLimitTitle' => 'Ошибка воспроизведения',
 			'messages.serverLimitBody' => 'Ошибка сервера (HTTP 500). Лимит пропускной способности/транскодирования, вероятно, отклонил сессию. Попросите владельца изменить настройки.',
+			'messages.deviceLimitBody' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ru'))(n, one: 'На этом сервере с этой учётной записью можно смотреть одновременно на стольких устройствах: ${n}. Это число достигнуто. Остановите или закройте плеер на другом устройстве и повторите попытку.', other: 'На этом сервере с этой учётной записью можно смотреть одновременно на стольких устройствах: ${n}. Это число достигнуто. Остановите или закройте плеер на другом устройстве и повторите попытку.', ), 
+			'messages.deviceLimitBodyUnknown' => 'На этом сервере с этой учётной записью нельзя смотреть одновременно на большем числе устройств. Остановите или закройте плеер на другом устройстве и повторите попытку.',
+			'messages.streamLostBody' => 'Сервер больше не передаёт это видео на это устройство. Повторите попытку, чтобы продолжить с того же места.',
 			'messages.logsUploaded' => 'Логи загружены',
 			'messages.logsUploadFailed' => 'Не удалось загрузить логи',
 			'messages.logId' => 'ID лога',
@@ -3453,11 +3462,11 @@ extension on TranslationsRu {
 			'downloads.editSyncFilter' => 'Фильтр синхронизации',
 			'downloads.syncAllItems' => 'Синхронизация всех элементов',
 			'downloads.syncUnwatchedItems' => 'Синхронизация непросмотренных элементов',
+			_ => null,
+		} ?? switch (path) {
 			'downloads.syncRuleServerContext' => ({required Object server, required Object status}) => 'Сервер: ${server} • ${status}',
 			'downloads.syncRuleAvailable' => 'Доступен',
 			'downloads.syncRuleOffline' => 'Офлайн',
-			_ => null,
-		} ?? switch (path) {
 			'downloads.syncRuleSignInRequired' => 'Требуется вход',
 			'downloads.syncRuleNotAvailableForProfile' => 'Недоступно для текущего профиля',
 			'downloads.syncRuleUnknownServer' => 'Неизвестный сервер',
@@ -3967,11 +3976,11 @@ extension on TranslationsRu {
 			'settingsStudio.linkPlex' => 'Привязать аккаунт Plex',
 			'settingsStudio.addJellyfin' => 'Добавить Jellyfin',
 			'settingsStudio.addEmby' => 'Добавить Emby',
+			_ => null,
+		} ?? switch (path) {
 			'settingsStudio.addPleyaServer' => 'Добавить Pleya Server',
 			'settingsStudio.tvFooterHint' => 'Меню: назад · Выбор: открыть или переключить',
 			'settingsStudio.video' => 'Видео',
-			_ => null,
-		} ?? switch (path) {
 			'settingsStudio.controls' => 'Управление',
 			'settingsStudio.diagnostics' => 'Диагностика',
 			'settingsStudio.activeProfile' => 'Активный профиль',
