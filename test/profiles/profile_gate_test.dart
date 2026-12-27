@@ -1858,7 +1858,10 @@ void main() {
     test('the downloads know who is active, and hear of a switch', () {
       expect(
         File('lib/main.dart').readAsStringSync(),
-        contains('_downloadManager.setActiveProfileSource(() => activeProfile.activeId, changes: activeProfile);'),
+        allOf(
+          contains('_downloadManager.setActiveProfileSource(() => activeProfile.activeId, changes: activeProfile);'),
+          contains('isServerOnline: _serverManager.isServerOnline,'),
+        ),
       );
     });
 

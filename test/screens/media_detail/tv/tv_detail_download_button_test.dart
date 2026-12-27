@@ -19,6 +19,7 @@ import 'package:pleya/media/server_capabilities.dart';
 import 'package:pleya/models/download_models.dart';
 import 'package:pleya/navigation/main_screen_scope.dart';
 import 'package:pleya/navigation/tv/tv_nested_surface.dart';
+import 'package:pleya/profiles/active_profile_provider.dart';
 import 'package:pleya/providers/download_provider.dart';
 import 'package:pleya/providers/multi_server_provider.dart';
 import 'package:pleya/screens/media_detail_screen.dart';
@@ -69,6 +70,17 @@ class _Downloads extends ChangeNotifier implements DownloadProvider {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _Profile extends ChangeNotifier implements ActiveProfileProvider {
+  _Profile({this.isBinding = false, this.lastBindingSucceeded = true});
+
+  @override
+  final bool isBinding;
+  @override
+  final bool lastBindingSucceeded;
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
+
 class _Client implements MediaServerClient {
   @override
   ServerId get serverId => ServerId('server_1');
@@ -115,13 +127,22 @@ void main() {
     TvDetectionService.debugSetAppleTVOverride(null);
   });
 
-  Future<void> pumpDetail(WidgetTester tester, _Downloads downloads) async {
+  Future<void> pumpDetail(
+    WidgetTester tester,
+    _Downloads downloads, {
+    Set<String>? profileServers,
+    ActiveProfileProvider? profile,
+  }) async {
     tester.view.physicalSize = _panel;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await SettingsService.getInstance();
     final manager = MultiServerManager()..debugRegisterClientForTesting(_Client());
     final provider = MultiServerProvider(manager, DataAggregationService(manager));
+    provider
+      ..setExpectedVisibleServerIds(profileServers)
+      // None answers.
+      ..setVisibleServerIds(profileServers == null ? null : const {});
     addTearDown(provider.dispose);
 
     await tester.pumpWidget(
@@ -130,6 +151,7 @@ void main() {
           providers: [
             ChangeNotifierProvider<MultiServerProvider>.value(value: provider),
             ChangeNotifierProvider<DownloadProvider>.value(value: downloads),
+            if (profile != null) ChangeNotifierProvider<ActiveProfileProvider>.value(value: profile),
           ],
           child: MaterialApp(
             builder: (context, child) => withProfileNavigationScope(
@@ -192,6 +214,25 @@ void main() {
       await pumpDetail(tester, _Downloads(progress: state(status)));
 
       expect(find.byIcon(icon), findsOneWidget);
+    });
+  }
+
+  for (final (what, servers, profile, waiting) in [
+    ('no profile bound yet', null, null, true),
+    ('a server that does not answer', {'server_1'}, _Profile(), true),
+    ('a server the profile no longer has', <String>{'other'}, _Profile(), false),
+    ('a profile whose servers are being connected', <String>{}, _Profile(isBinding: true), true),
+    ('a profile whose servers could not be connected', <String>{}, _Profile(lastBindingSucceeded: false), true),
+  ]) {
+    testWidgets('a waiting download says what for: $what', (tester) async {
+      final downloads = _Downloads(progress: state(DownloadStatus.paused).copyWith(autoPaused: true));
+      await pumpDetail(tester, downloads, profileServers: servers, profile: profile);
+
+      expect(find.bySemanticsLabel(t.downloads.waitingForNetwork), waiting ? findsOneWidget : findsNothing);
+      expect(
+        find.bySemanticsLabel(t.downloads.syncRuleNotAvailableForProfile),
+        waiting ? findsNothing : findsOneWidget,
+      );
     });
   }
 
