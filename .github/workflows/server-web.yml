@@ -208,6 +208,13 @@ jobs:
         working-directory: pleya_web
         run: bun run build
 
+      # De service worker zet alleen bekende soorten bestanden in de schil; een
+      # nieuw soort uit de bundelaar valt alleen op de gebouwde bundel op.
+      - if: ${{ needs.changes.result != 'success' || needs.changes.outputs.web != 'false' }}
+        name: Schilbestanden van een bekend soort
+        working-directory: pleya_web
+        run: bun run shell:check
+
       - if: ${{ needs.changes.result == 'success' && needs.changes.outputs.web == 'false' }}
         name: Niets te draaien
         run: echo "pleya_web en het protocol zijn niet geraakt."

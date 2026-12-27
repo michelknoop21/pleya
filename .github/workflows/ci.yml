@@ -646,6 +646,11 @@ jobs:
       - name: Build
         run: bun run build
 
+      # De service worker zet alleen bekende soorten bestanden in de schil; een
+      # nieuw soort uit de bundelaar valt alleen op de gebouwde bundel op.
+      - name: Shell file kinds known to the service worker
+        run: bun run shell:check
+
   authority-merge:
     name: Authority Files Merge
     runs-on: ubuntu-latest
