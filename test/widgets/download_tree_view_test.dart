@@ -1,9 +1,12 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pleya/i18n/strings.g.dart';
 import 'package:pleya/media/ids.dart';
 import 'package:pleya/media/media_backend.dart';
 import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
 import 'package:pleya/models/download_models.dart';
+import 'package:pleya/theme/mono_theme.dart';
 import 'package:pleya/widgets/download_tree_view.dart';
 
 DownloadTreeNode _episodeNode(String globalKey) => DownloadTreeNode(
@@ -45,6 +48,43 @@ MediaItem _episodeMeta({
 );
 
 void main() {
+  testWidgets('a waiting download says whether its server is gone for this profile', (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    DownloadProgress waiting(String key) =>
+        DownloadProgress(globalKey: key, status: DownloadStatus.paused, autoPaused: true);
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MaterialApp(
+          theme: monoTheme(dark: true),
+          home: Scaffold(
+            body: DownloadTreeView(
+              downloads: {'away:1': waiting('away:1'), 'gone:1': waiting('gone:1')},
+              metadata: {
+                for (final server in ['away', 'gone'])
+                  '$server:1': MediaItem(
+                    id: '1',
+                    backend: MediaBackend.jellyfin,
+                    kind: MediaKind.movie,
+                    title: 'Film $server',
+                    serverId: ServerId(server),
+                  ),
+              },
+              isUnavailable: (key) => key.startsWith('gone:'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text(t.downloads.waitingForNetwork), findsOneWidget);
+    final gone = tester.getRect(find.text(t.downloads.syncRuleNotAvailableForProfile));
+    expect(gone.top, greaterThan(tester.getRect(find.text('Film gone')).top));
+    expect(tester.takeException(), isNull);
+  });
+
   group('resolveDownloadContainerGlobalKey', () {
     test('show node: builds globalKey from leaf serverId + grandparentId', () {
       final ep = _episodeNode('plex1:ep100');

@@ -54,6 +54,9 @@ enum DownloadNodeType { show, season, episode, movie }
 class DownloadTreeView extends StatefulWidget {
   final Map<String, DownloadProgress> downloads;
   final Map<String, MediaItem> metadata;
+
+  /// Whether the active profile no longer has the server of a download.
+  final bool Function(String globalKey)? isUnavailable;
   final void Function(String globalKey)? onPause;
   final void Function(String globalKey)? onResume;
   final void Function(String globalKey)? onRetry;
@@ -67,6 +70,7 @@ class DownloadTreeView extends StatefulWidget {
     super.key,
     required this.downloads,
     required this.metadata,
+    this.isUnavailable,
     this.onPause,
     this.onResume,
     this.onRetry,
@@ -360,6 +364,7 @@ class _DownloadTreeViewState extends State<DownloadTreeView> {
       node: node,
       depth: depth,
       isExpanded: _expandedNodes.contains(node.key),
+      isUnavailable: widget.isUnavailable?.call(node.key) ?? false,
       onToggleExpansion: () => _toggleExpansion(node.key),
       onPause: widget.onPause,
       onResume: widget.onResume,
@@ -498,6 +503,7 @@ class _DownloadTreeItem extends StatefulWidget {
   final DownloadTreeNode node;
   final int depth;
   final bool isExpanded;
+  final bool isUnavailable;
   final VoidCallback onToggleExpansion;
   final void Function(String globalKey)? onPause;
   final void Function(String globalKey)? onResume;
@@ -516,6 +522,7 @@ class _DownloadTreeItem extends StatefulWidget {
     required this.node,
     required this.depth,
     required this.isExpanded,
+    required this.isUnavailable,
     required this.onToggleExpansion,
     this.onPause,
     this.onResume,
@@ -743,11 +750,11 @@ class _DownloadTreeItemState extends State<_DownloadTreeItem> {
                 ),
               ],
 
-              // System pause (lost connection) — resumes on its own
+              // System pause (lost connection or server) — resumes on its own
               if (_effectiveStatus == DownloadStatus.paused && widget.node.downloadProgress?.autoPaused == true) ...[
                 const SizedBox(height: 4),
                 Text(
-                  t.downloads.waitingForNetwork,
+                  widget.isUnavailable ? t.downloads.syncRuleNotAvailableForProfile : t.downloads.waitingForNetwork,
                   style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.5)),
                 ),
               ],

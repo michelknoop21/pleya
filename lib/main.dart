@@ -554,6 +554,7 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
       database: _appDatabase,
       storageService: DownloadStorageService.instance,
       clientResolver: _serverManager.resolveDownloadClient,
+      isServerOnline: _serverManager.isServerOnline,
     );
     _downloadManager.recoveryFuture = _downloadManager.recoverInterruptedDownloads();
 
