@@ -1687,17 +1687,40 @@ class PlexClient
   /// Get consolidated video playback data (URL, media info, versions, and markers) in a single API call.
   /// This is the primary method for playback initialization.
   /// Uses cache for offline mode support and network fallback.
-  Future<PlexVideoPlaybackData> getVideoPlaybackData(String ratingKey, {int mediaIndex = 0}) async {
+  Future<PlexVideoPlaybackData> getVideoPlaybackData(String ratingKey, {int mediaIndex = 0}) async =>
+      (await _readVideoPlaybackData(ratingKey, mediaIndex: mediaIndex)).data;
+
+  /// [getVideoPlaybackData], with what kept the server from answering, if
+  /// anything did. The data is then from the cache, or empty.
+  Future<({PlexVideoPlaybackData data, MediaServerHttpException? unanswered})> _readVideoPlaybackData(
+    String ratingKey, {
+    int mediaIndex = 0,
+  }) async {
+    MediaServerHttpException? unanswered;
     Map<String, dynamic>? data;
     try {
       data = await fetchWithCacheFallback<Map<String, dynamic>>(
         cacheKey: '/library/metadata/$ratingKey',
         // checkFiles=1 populates Part.accessible/exists so we can skip
         // deleted-but-still-indexed versions before play.
-        networkCall: () => _http.get(
-          '/library/metadata/$ratingKey',
-          queryParameters: {'includeMarkers': 1, 'includeChapters': 1, 'checkFiles': 1, 'includeStreams': 1},
-        ),
+        networkCall: () async {
+          try {
+            final response = await _http.get(
+              '/library/metadata/$ratingKey',
+              queryParameters: {'includeMarkers': 1, 'includeChapters': 1, 'checkFiles': 1, 'includeStreams': 1},
+            );
+            if (response.statusCode >= 500) {
+              unanswered = MediaServerHttpException(
+                type: MediaServerHttpErrorType.unknown,
+                statusCode: response.statusCode,
+              );
+            }
+            return response;
+          } on MediaServerHttpException catch (e) {
+            if (e.isTransient) unanswered = e;
+            rethrow;
+          }
+        },
         parseCache: (cached) => cached as Map<String, dynamic>?,
         parseResponse: (response) => response.data as Map<String, dynamic>?,
       );
@@ -1705,7 +1728,7 @@ class PlexClient
       // Gracefully degrade: return empty playback data on total failure
     }
     final metadataJson = _getFirstMetadataJsonFromData(data);
-    return parseVideoPlaybackDataFromJson(metadataJson, mediaIndex: mediaIndex);
+    return (data: parseVideoPlaybackDataFromJson(metadataJson, mediaIndex: mediaIndex), unanswered: unanswered);
   }
 
   /// Get file information for a media item.
@@ -4780,7 +4803,9 @@ class PlexClient
 
   @override
   Future<DownloadResolution> resolveDownload(MediaItem item, {int mediaIndex = 0}) async {
-    final playbackData = await getVideoPlaybackData(item.id, mediaIndex: mediaIndex);
+    final (data: playbackData, :unanswered) = await _readVideoPlaybackData(item.id, mediaIndex: mediaIndex);
+    // No answer is not the same as no file.
+    if (playbackData.videoUrl == null && unanswered != null) throw unanswered;
     final subtitles = <DownloadSubtitleSpec>[];
     final mediaInfo = playbackData.mediaInfo;
     if (mediaInfo != null) {
