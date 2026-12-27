@@ -41,6 +41,7 @@ import 'package:pleya/widgets/focusable_filter_chip.dart';
 import 'package:pleya/widgets/overlay_sheet.dart';
 import 'package:pleya/widgets/tv/tv_watchlist_card.dart';
 import 'package:pleya/widgets/watchlist_card.dart';
+import 'package:pleya/widgets/watchlist_item_sheet.dart';
 import 'package:provider/provider.dart';
 
 import '../test_helpers/notice_layer.dart';
@@ -111,9 +112,11 @@ class _Flapping extends _Server {
   }
 }
 
-/// Finds nothing, and waits for [hold] first.
+/// Finds the titles in [found], and waits for [hold] first.
 class _CountingResolver implements WatchlistAvailabilityResolver {
-  _CountingResolver({this.hold});
+  _CountingResolver({this.hold, this.found = const {}});
+
+  final Set<String> found;
 
   Completer<void>? hold;
   int asked = 0;
@@ -122,7 +125,12 @@ class _CountingResolver implements WatchlistAvailabilityResolver {
   Future<WatchlistMatchResult> resolve(WatchlistEntry entry) async {
     asked++;
     await hold?.future;
-    return (match: null, coverageComplete: true);
+    return (
+      match: found.contains(entry.key)
+          ? MediaItem(id: 'on-a', backend: MediaBackend.plex, kind: MediaKind.movie, title: 'Mist', serverId: 'a')
+          : null,
+      coverageComplete: true,
+    );
   }
 
   @override
@@ -545,6 +553,47 @@ void main() {
       expect(focusedTitle(tester), 'plex:0');
     });
 
+    for (final (titles, android) in [(1, false), (12, false), (12, true)]) {
+      final where = android ? 'Android TV' : 'Apple TV';
+      testWidgets('the remote has a place on $where when the menu closes over a title that went, one of $titles', (
+        tester,
+      ) async {
+        a = _Server('a', holds: true);
+        await openAvailable(tester, tv: true, android: android, titles: titles);
+        tester.state<TvWatchlistViewState>(find.byType(TvWatchlistView)).focusContent();
+        await tester.pump();
+        // The only card the remote was on: no earlier one to fall back to.
+        final opened = focusedTitle(tester);
+        expect(opened, 'plex:0');
+
+        final hold = Completer<void>();
+        watchlist.resolver = _CountingResolver(
+          hold: hold,
+          found: {
+            for (var i = 0; i < titles; i++)
+              if ('plex:$i' != opened) 'plex:$i',
+          },
+        );
+        await tester.runAsync(watchlist.load);
+        await settle(tester);
+        await tester.sendKeyEvent(LogicalKeyboardKey.select);
+        await settle(tester);
+        expect(find.byType(WatchlistItemSheet), findsOneWidget);
+        hold.complete();
+        await settle(tester);
+        expect(_shownOn(tester), hasLength(titles - 1));
+
+        await tester.tap(find.text(t.common.cancel));
+        await settle(tester);
+        expect(find.byType(WatchlistItemSheet), findsNothing);
+        if (titles > 1) {
+          expect(focusedTitle(tester), isNotNull);
+        } else {
+          expect(FocusManager.instance.primaryFocus?.debugLabel, 'TvWatchlistStateAction');
+        }
+      });
+    }
+
     for (final tv in [false, true]) {
       final where = tv ? 'TV' : 'a phone';
       testWidgets('what the profile may no longer see is not kept on $where', (tester) async {
@@ -633,6 +682,39 @@ void main() {
         await settle(tester);
         expect(counting.asked, 60);
       });
+    });
+
+    /// One title that was available and waits for its new answer.
+    Future<void> waiting() async {
+      a = _Server('a', holds: true);
+      await bind();
+      await watchlist.resolveAllUnknown();
+      expect(watchlist.entries.single.availability, WatchlistAvailability.available);
+      watchlist.resolver = _CountingResolver(hold: Completer<void>());
+      await watchlist.load();
+      expect(watchlist.isLookedUpAgain(watchlist.entries.single), isTrue);
+    }
+
+    test('another profile keeps no title of the one before', () async {
+      await waiting();
+      final before = watchlist.entries.single;
+      profileId = 'p2';
+      servers.notifyListeners();
+      // At once, also for a title that is added before the list is loaded.
+      expect(watchlist.isLookedUpAgain(before), isFalse);
+      await wait();
+      watchlist.repository = WatchlistRepository(sources: [_Source(1)]);
+      await watchlist.load();
+      expect(watchlist.isLookedUpAgain(watchlist.entries.single), isFalse);
+    });
+
+    test('a list loaded with other libraries hidden keeps no title', () async {
+      var hidden = <String>{};
+      visibility = WatchlistVisibility(hiddenKeys: () async => hidden, service: servers.aggregationService);
+      await waiting();
+      hidden = {'a:1'};
+      await watchlist.load();
+      expect(watchlist.isLookedUpAgain(watchlist.entries.single), isFalse);
     });
 
     test('a switch of profile ends the search of the one before', () async {

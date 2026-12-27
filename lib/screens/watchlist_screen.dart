@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../automation/automation_ids.dart';
 import '../automation/automation_node.dart';
 import '../widgets/focusable_filter_chip.dart';
+import '../focus/lost_focus.dart';
 import '../i18n/strings.g.dart';
 import '../media/media_kind.dart';
 import '../media/watchlist_entry.dart';
@@ -172,7 +173,17 @@ class _WatchlistScreenState extends State<WatchlistScreen> implements FocusableT
       List<WatchlistEntry>.of(provider.entries)..sort(_sort.comparator(provider.sourcePriority));
 
   Future<void> _openSheet(WatchlistProvider provider, WatchlistEntry entry) async {
-    final action = await showWatchlistItemSheet(context, entry: entry, requestability: provider.requestability(entry));
+    WatchlistSheetAction? picked;
+    // On TV the card can go while the sheet is open: its title was still being
+    // looked up, and nobody has it.
+    await rescueAfterReturn(
+      this,
+      open: () async =>
+          picked = await showWatchlistItemSheet(context, entry: entry, requestability: provider.requestability(entry)),
+      gone: () => !(_tvKey.currentState?.widget.entries.any((e) => e.key == entry.key) ?? false),
+      move: () => _tvKey.currentState?.focusContent(),
+    );
+    final action = picked;
     if (action == null || !mounted) return;
     switch (action) {
       case WatchlistSheetAction.request:

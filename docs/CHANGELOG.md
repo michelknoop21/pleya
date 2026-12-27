@@ -17,6 +17,8 @@ Roadmap A-12. Vervolg op "de kijklijst telt een server die erbij komt, wegvalt o
   meer heeft. Op Apple TV en Android TV blijft de afstandsbediening daardoor op dezelfde titel. Na een wijziging in de
   zichtbare bibliotheken wordt niets vastgehouden dat nog niet opnieuw is nagekeken.
 - Stond de afstandsbediening op de knop van een lege gefilterde pagina, dan gaat ze naar de eerste titel die verschijnt.
+- Verdwijnt een titel terwijl op tv zijn menu open staat, dan staat de afstandsbediening na het sluiten op een andere
+  titel, of op de knop van de lege pagina.
 - Het zoeken stopt als de pagina niet meer in beeld is, het filter uit gaat of een ander profiel wordt gekozen.
 - Een opzoeking die mislukte, wordt opnieuw gedaan als er een server bij komt.
 - Geldt voor telefoon, tablet en tv; ze delen het scherm.
