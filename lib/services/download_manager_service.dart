@@ -68,7 +68,7 @@ class _DownloadContext {
 }
 
 /// What is not answering when preparing a download failed.
-enum _Reach { answered, downloadSlow, serverAway }
+enum _Reach { answered, downloadSlow, serverAway, signInRefused }
 
 class DownloadManagerService {
   final AppDatabase _database;
@@ -1645,9 +1645,9 @@ class DownloadManagerService {
   }
 
   /// Leaves a download in the queue when preparing it failed because it, or its
-  /// whole server, did not answer. That says nothing about the download. After
-  /// [_maxServerLosses] times in a row it does, not counting those on a device
-  /// without a network: it is then given up. False when the server did answer.
+  /// whole server, did not answer or refused the sign-in. That says nothing
+  /// about the download. After [_maxServerLosses] times in a row it does, not
+  /// counting those on a device without a network: it is then given up. False when the server did answer.
   Future<bool> _keepForLaterAnswer(String globalKey, Object error, _Reach reach) async {
     final serverId = parseGlobalKey(globalKey)?.serverId;
     if (serverId == null) return false;
@@ -1667,7 +1667,8 @@ class DownloadManagerService {
     }
     final losses = (_serverLosses[globalKey]?.times ?? 0) + (_isOffline ? 0 : 1);
     if (losses > _maxServerLosses) {
-      await _failPreparation(globalKey, error);
+      final refused = reach == _Reach.signInRefused || error is MediaServerHttpException && error.statusCode == 401;
+      await _failPreparation(globalKey, refused ? const MediaServerAuthException('Sign-in refused') : error);
       _scheduleNextWait(client);
       return true;
     }
@@ -1675,7 +1676,7 @@ class DownloadManagerService {
     appLogger.w(
       'Download $globalKey waits for its server ($losses/$_maxServerLosses): ${reach.name}, ${error.runtimeType}',
     );
-    _waits[reach == _Reach.serverAway ? serverId : globalKey] = _uptime + autoRetryDelayFor(losses - 1);
+    _waits[reach == _Reach.downloadSlow ? globalKey : serverId] = _uptime + autoRetryDelayFor(losses - 1);
     _pendingDownloadContext.remove(globalKey);
     await _transitionStatus(globalKey, DownloadStatus.queued);
     _scheduleNextWait(client);
@@ -1689,18 +1690,20 @@ class DownloadManagerService {
     final client = await _getClientForDownloadKey(globalKey);
     if (client == null) return _Reach.serverAway;
     // Some clients turn a missing answer into "no file". Asking tells which.
-    final there = await client
-        .checkHealth()
-        .timeout(_probeTimeout)
-        .then((health) => health != HealthStatus.offline, onError: (_) => false);
-    if (!there) return _Reach.serverAway;
-    return _isUnanswered(error) ? _Reach.downloadSlow : _Reach.answered;
+    final health = await client.checkHealth().timeout(_probeTimeout).catchError((_) => HealthStatus.offline);
+    return switch (health) {
+      HealthStatus.offline => _Reach.serverAway,
+      HealthStatus.authError => _Reach.signInRefused,
+      HealthStatus.online => _isUnanswered(error) ? _Reach.downloadSlow : _Reach.answered,
+    };
   }
 
+  /// Whether [error] says nothing about what was asked for. A 401 does not
+  /// either: it is about who asks.
   static bool _isUnanswered(Object error) =>
       error is SocketException ||
       error is TimeoutException ||
-      error is MediaServerHttpException && (error.isTransient || const {502, 503, 504}.contains(error.statusCode));
+      error is MediaServerHttpException && (error.isTransient || const {401, 502, 503, 504}.contains(error.statusCode));
 
   /// Starts the queue when the first of [_waits] is over. The server may never
   /// have been noticed as away, and then nobody says it is back.

@@ -9,6 +9,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:pleya/database/app_database.dart';
@@ -19,7 +20,9 @@ import 'package:pleya/media/media_backend.dart';
 import 'package:pleya/media/media_item.dart';
 import 'package:pleya/media/media_kind.dart';
 import 'package:pleya/media/media_server_client.dart';
+import 'package:pleya/i18n/strings.g.dart';
 import 'package:pleya/models/download_models.dart';
+import 'package:pleya/models/plex/plex_config.dart';
 import 'package:pleya/profiles/profile.dart';
 import 'package:pleya/profiles/profile_registry.dart';
 import 'package:pleya/services/offline_mode_source.dart';
@@ -30,6 +33,7 @@ import 'package:pleya/services/download_storage_service.dart';
 import 'package:pleya/services/download_task_records.dart';
 import 'package:pleya/services/jellyfin_api_cache.dart';
 import 'package:pleya/services/plex_api_cache.dart';
+import 'package:pleya/services/plex_client.dart';
 import 'package:pleya/services/settings_service.dart';
 import 'package:pleya/utils/media_server_http_client.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
@@ -703,28 +707,33 @@ void main() {
     late Map<String, Duration?> served;
     late _HeldTimers timers;
 
-    MediaServerClient client(String server, String account) => _AskedClient(
-      serverId: ServerId(server),
-      scopedServerId: account,
-      onResolve: (id) async {
-        asked.add('$account:$id');
-        await (holdFor[id] ?? hold)?.future;
-        if (takes(id) case final Duration time) await Future<void>.delayed(time);
-        if (served.containsKey(id)) {
-          // The platform downloader is not here, so what went well ends as a
-          // download that needs no more preparing.
-          served[id] = timers.now;
-          await db.updateDownloadStatus('$server:$id', DownloadStatus.cancelled.index);
-        }
-        throw refusal(id);
-      },
-      onItem: () => itemRefusal,
-      health: () async {
-        probed.add(account);
-        await holdProbe?.future;
-        return health ?? (refusal('') is SocketException ? HealthStatus.offline : HealthStatus.online);
-      },
-    );
+    /// Answers for the server `jf` instead, when set.
+    MediaServerClient? plex;
+
+    MediaServerClient client(String server, String account) =>
+        (server == 'jf' ? plex : null) ??
+        _AskedClient(
+          serverId: ServerId(server),
+          scopedServerId: account,
+          onResolve: (id) async {
+            asked.add('$account:$id');
+            await (holdFor[id] ?? hold)?.future;
+            if (takes(id) case final Duration time) await Future<void>.delayed(time);
+            if (served.containsKey(id)) {
+              // The platform downloader is not here, so what went well ends as a
+              // download that needs no more preparing.
+              served[id] = timers.now;
+              await db.updateDownloadStatus('$server:$id', DownloadStatus.cancelled.index);
+            }
+            throw refusal(id);
+          },
+          onItem: () => itemRefusal,
+          health: () async {
+            probed.add(account);
+            await holdProbe?.future;
+            return health ?? (refusal('') is SocketException ? HealthStatus.offline : HealthStatus.online);
+          },
+        );
 
     setUp(() async {
       TestWidgetsFlutterBinding.ensureInitialized();
@@ -744,6 +753,7 @@ void main() {
       takes = (_) => null;
       served = {};
       itemRefusal = null;
+      plex = null;
       timers = _HeldTimers();
       resumedTasks = [];
       hold = null;
@@ -1031,7 +1041,11 @@ void main() {
           MediaServerHttpException(type: MediaServerHttpErrorType.unknown, statusCode: 404),
           HealthStatus.online,
         ),
-        ('signed-out', StateError('no file'), HealthStatus.authError),
+        (
+          'not-allowed',
+          MediaServerHttpException(type: MediaServerHttpErrorType.unknown, statusCode: 403),
+          HealthStatus.online,
+        ),
       ]) {
         refusal = (_) => error;
         health = state;
@@ -1232,6 +1246,137 @@ void main() {
         fail('it never ends');
       }
 
+      final titles = [for (var i = 0; i < 6; i++) 'title-$i'];
+
+      group('and a server that refuses the sign-in', () {
+        test('is for all of it, and over when it is accepted again', () async {
+          signedIn['other'] = 'other/parent';
+          health = HealthStatus.authError;
+          served = {'elsewhere': null, for (final title in titles) title: null};
+          for (final title in titles) {
+            await queue(title, owners: ['parent'], priority: 1);
+          }
+          await queueElsewhere('elsewhere');
+          served.remove(titles.first);
+          await timers.run(resume);
+          expect(asked, ['jf/parent:title-0', 'other/parent:elsewhere']);
+          expect(served['elsewhere'], Duration.zero);
+          for (final title in titles) {
+            expect(await status(title), DownloadStatus.queued.index);
+          }
+
+          health = HealthStatus.online;
+          served[titles.first] = null;
+          await pass(const Duration(seconds: 30));
+          expect([for (final title in titles) served[title]], everyElement(const Duration(seconds: 30)));
+          expect(await waiting(), isEmpty);
+          expect(timers.active, 0);
+          expect(probed.toSet(), {'jf/parent'});
+        });
+
+        test('ends in saying so when it stays that way', () async {
+          health = HealthStatus.authError;
+          for (final title in titles) {
+            await queue(title, owners: ['parent']);
+          }
+          await timers.run(resume);
+          await passAll();
+          expect(await waiting(), isEmpty);
+          for (final title in titles) {
+            expect(asked.where((a) => a == 'jf/parent:$title'), hasLength(6));
+            expect(await status(title), DownloadStatus.failed.index);
+            expect((await db.getDownloadedMedia('jf:$title'))?.errorMessage, t.errors.authenticationFailed);
+          }
+          // Five waits for each: half a minute, two, and three times five.
+          expect(timers.now, const Duration(minutes: 17, seconds: 30) * titles.length);
+          expect(timers.active, 0);
+          expect({...asked.map((a) => a.split(':').first), ...probed}, {'jf/parent'});
+        });
+
+        test('only for one title is for that title', () async {
+          health = HealthStatus.online;
+          refusal = (item) => item == 'one'
+              ? MediaServerHttpException(type: MediaServerHttpErrorType.unknown, statusCode: 401)
+              : StateError('no file');
+          await queue('one', owners: ['parent'], priority: 1);
+          await queue('two', owners: ['parent']);
+          await timers.run(resume);
+          expect(asked, ['jf/parent:one', 'jf/parent:two']);
+          expect(await status('one'), DownloadStatus.queued.index);
+          expect(await status('two'), DownloadStatus.failed.index);
+          await passAll();
+          expect(await status('one'), DownloadStatus.failed.index);
+          expect((await db.getDownloadedMedia('jf:one'))?.errorMessage, t.errors.authenticationFailed);
+        });
+
+        for (final (what, whole) in [('everything', true), ('titles only', false)]) {
+          for (final (body, type) in [('<html>', 'text/html'), ('{}', 'application/json')]) {
+            test('by Plex, for $what, with $type', () async {
+              final requests = <http.BaseRequest>[];
+              var refused = false;
+              final real = PlexClient.forTesting(
+                config: PlexConfig(
+                  baseUrl: 'https://plex.invalid',
+                  token: 'token',
+                  clientIdentifier: 'client',
+                  product: 'Pleya',
+                  version: '1',
+                ),
+                serverId: ServerId('jf'),
+                httpClient: MockClient((request) async {
+                  requests.add(request);
+                  final id = request.url.pathSegments.lastOrNull ?? '';
+                  if (refused && (whole || id.startsWith('title'))) {
+                    return http.Response(body, 401, headers: {'content-type': type});
+                  }
+                  return http.Response(
+                    jsonEncode({
+                      'MediaContainer': {
+                        'Metadata': [
+                          {
+                            'ratingKey': id,
+                            'type': 'movie',
+                            'title': id,
+                            'Media': [
+                              {
+                                'id': 1,
+                                'Part': [
+                                  {'id': 2, 'key': '/library/parts/2/file.mkv'},
+                                ],
+                              },
+                            ],
+                          },
+                        ],
+                      },
+                    }),
+                    200,
+                    headers: {'content-type': 'application/json'},
+                  );
+                }),
+              );
+              addTearDown(real.close);
+              plex = real;
+              for (final title in titles) {
+                await queue(title, owners: ['parent']);
+                await real.fetchItem(title);
+                expect((await real.getVideoPlaybackData(title)).videoUrl, isNotNull);
+              }
+              refused = true;
+              requests.clear();
+              await timers.run(resume);
+              for (final title in titles) {
+                expect(await status(title), DownloadStatus.queued.index, reason: title);
+              }
+              expect(timers.active, 1);
+              // It only asks again, for the same account.
+              expect(requests.map((r) => r.method).toSet(), {'GET'});
+              expect(requests.map((r) => r.url.host).toSet(), {'plex.invalid'});
+              expect(requests.map((r) => r.headers['X-Plex-Token']).toSet(), {'token'});
+            });
+          }
+        }
+      });
+
       test('leaves room for other servers, and for the rest of the queue', () async {
         signedIn['other'] = 'other/parent';
         const wait = Duration(minutes: 2);
@@ -1403,16 +1548,21 @@ void main() {
         });
       }
 
-      test('is also for a server that does not say what the item is', () async {
-        health = HealthStatus.online;
-        itemRefusal = MediaServerHttpException(type: MediaServerHttpErrorType.receiveTimeout);
-        await queue('one', owners: ['parent']);
-        await timers.run(resume);
-        expect(await status('one'), DownloadStatus.queued.index);
-        itemRefusal = StateError('no such item');
-        await timers.run(resume);
-        expect(await status('one'), DownloadStatus.failed.index);
-      });
+      for (final (what, error) in [
+        ('too late', MediaServerHttpException(type: MediaServerHttpErrorType.receiveTimeout)),
+        ('401', MediaServerHttpException(type: MediaServerHttpErrorType.unknown, statusCode: 401)),
+      ]) {
+        test('is also for a server that does not say what the item is: $what', () async {
+          health = HealthStatus.online;
+          itemRefusal = error;
+          await queue('one', owners: ['parent']);
+          await timers.run(resume);
+          expect(await status('one'), DownloadStatus.queued.index);
+          itemRefusal = StateError('no such item');
+          await timers.run(resume);
+          expect(await status('one'), DownloadStatus.failed.index);
+        });
+      }
 
       test('does not change what three real failures do', () async {
         health = HealthStatus.online;
@@ -1472,19 +1622,20 @@ void main() {
         ('the profile left', () => profile.value = 'kid', []),
         ('the account is another', () => signedIn['jf'] = 'jf/other', ['jf/other:one']),
       ]) {
-        test('is followed by a new look at who may: $what', () async {
-          health = HealthStatus.online;
-          await queue('one', owners: ['parent']);
-          refusal = (_) => TimeoutException('slow');
-          await timers.run(resume);
-          expect(asked, ['jf/parent:one']);
-          asked.clear();
-          probed.clear();
-          change();
-          await pass(const Duration(seconds: 30));
-          expect(asked, after);
-          expect(probed, [for (final item in after) item.split(':').first]);
-        });
+        for (final state in [HealthStatus.online, HealthStatus.authError])
+          test('is followed by a new look at who may, ${state.name}: $what', () async {
+            health = state;
+            await queue('one', owners: ['parent']);
+            refusal = (_) => TimeoutException('slow');
+            await timers.run(resume);
+            expect(asked, ['jf/parent:one']);
+            asked.clear();
+            probed.clear();
+            change();
+            await pass(const Duration(seconds: 30));
+            expect(asked, after);
+            expect(probed, [for (final item in after) item.split(':').first]);
+          });
       }
 
       test('is each server its own', () async {
