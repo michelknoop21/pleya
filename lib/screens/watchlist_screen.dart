@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../automation/automation_ids.dart';
 import '../automation/automation_node.dart';
 import '../widgets/focusable_filter_chip.dart';
+import '../focus/lost_focus.dart';
 import '../i18n/strings.g.dart';
 import '../media/media_kind.dart';
 import '../media/watchlist_entry.dart';
@@ -103,10 +104,10 @@ class _WatchlistScreenState extends State<WatchlistScreen> implements FocusableT
     await context.read<WatchlistProvider?>()?.load(offline: _isOffline);
   }
 
-  /// Turning on "Available" pays for a full sweep of everything still
-  /// unresolved. Lazy resolving and filtering on availability contradict each
-  /// other: entries the cursor has not reached are still unknown, so without the
-  /// sweep the filter would hide titles that are in fact there.
+  /// "Available" pays for a full sweep of everything still unresolved. Lazy
+  /// resolving and filtering on availability contradict each other: entries the
+  /// cursor has not reached are still unknown, so without the sweep the filter
+  /// would hide titles that are in fact there.
   ///
   /// It is the one thing the rail may promise, and the reason it offers
   /// Beschikbaarheid as two answers rather than three: "Niet beschikbaar" would
@@ -114,9 +115,32 @@ class _WatchlistScreenState extends State<WatchlistScreen> implements FocusableT
   /// happened to have resolved.
   Future<void> _setSelection(WatchlistFilterSelection selection) async {
     if (selection == _selection) return;
-    final needsSweep = selection.availableOnly && !_selection.availableOnly;
+    final turnedOn = selection.availableOnly && !_selection.availableOnly;
     setState(() => _selection = selection);
-    if (needsSweep) await context.read<WatchlistProvider?>()?.resolveAllUnknown();
+    if (turnedOn) await _sweep(context.read<WatchlistProvider?>(), failedToo: true);
+  }
+
+  bool _sweeping = false;
+
+  /// Whether this page is in front. A destination that was left stays mounted.
+  bool _onStage = true;
+
+  bool get _wantsSweep => mounted && _onStage && _selection.availableOnly;
+
+  /// Also runs while the filter stays on: a server that came or went, and a list
+  /// that loaded again, leave titles unknown, and those have no card to ask
+  /// for them. Leaving the page ends it; coming back starts it again.
+  Future<void> _sweep(WatchlistProvider? provider, {bool failedToo = false}) async {
+    if (provider == null || _sweeping) return;
+    _sweeping = true;
+    try {
+      if (failedToo) await provider.resolveAllUnknown(isWanted: () => _wantsSweep);
+      while (_wantsSweep && !provider.isLoading && provider.hasUnasked) {
+        await provider.resolveAllUnknown(isWanted: () => _wantsSweep);
+      }
+    } finally {
+      _sweeping = false;
+    }
   }
 
   /// Pick an order. Nothing else happens: no fetch, no availability sweep.
@@ -149,7 +173,17 @@ class _WatchlistScreenState extends State<WatchlistScreen> implements FocusableT
       List<WatchlistEntry>.of(provider.entries)..sort(_sort.comparator(provider.sourcePriority));
 
   Future<void> _openSheet(WatchlistProvider provider, WatchlistEntry entry) async {
-    final action = await showWatchlistItemSheet(context, entry: entry, requestability: provider.requestability(entry));
+    WatchlistSheetAction? picked;
+    // On TV the card can go while the sheet is open: its title was still being
+    // looked up, and nobody has it.
+    await rescueAfterReturn(
+      this,
+      open: () async =>
+          picked = await showWatchlistItemSheet(context, entry: entry, requestability: provider.requestability(entry)),
+      gone: () => !(_tvKey.currentState?.widget.entries.any((e) => e.key == entry.key) ?? false),
+      move: () => _tvKey.currentState?.focusContent(),
+    );
+    final action = picked;
     if (action == null || !mounted) return;
     switch (action) {
       case WatchlistSheetAction.request:
@@ -227,7 +261,11 @@ class _WatchlistScreenState extends State<WatchlistScreen> implements FocusableT
     final provider = context.watch<WatchlistProvider?>();
     final isOffline = context.watch<OfflineModeProvider?>()?.isOffline ?? false;
     final all = provider == null ? const <WatchlistEntry>[] : _sorted(provider);
-    final entries = _selection.apply(all);
+    final entries = _selection.apply(all, isLookedUpAgain: provider?.isLookedUpAgain);
+    _onStage = TickerMode.valuesOf(context).enabled;
+    if (_wantsSweep && !_sweeping && provider != null && !provider.isLoading && provider.hasUnasked) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _sweep(provider));
+    }
 
     if (PlatformDetector.isTV()) return _buildTv(provider, all, entries, isOffline: isOffline);
 
