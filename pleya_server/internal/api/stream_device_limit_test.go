@@ -727,6 +727,51 @@ func TestStreamLimitRetriesOnceAfterALockedRow(t *testing.T) {
 	}
 }
 
+// Controle 17: de server logt hoeveel sessies hij voor een nieuwe beëindigt,
+// en alleen dat aantal. Geen id, geen geheim, geen cookie.
+func TestStreamLimitLogsHowManyItEnded(t *testing.T) {
+	e := newEnv(t)
+	e.setup(e.putSetupCode())
+	version := e.findMovie("Grease").Versions[0].ID
+	other := e.findMovie("The Matrix").Versions[0].ID
+	e.streamLimit(1)
+	owner := e.ownerID()
+	const message = "streamsessies beëindigd voor een nieuwe"
+
+	tv := e.device(owner, "tv")
+	first, firstCookie, _ := e.openAs(tv, version, http.StatusOK)
+	second, secondCookie, _ := e.openAs(tv, other, http.StatusOK)
+	for _, r := range e.logs.snapshot() {
+		if r.message == message {
+			t.Fatal("gelogd terwijl er niets beëindigd is")
+		}
+	}
+	e.restStream(first.StreamSessionID, 10*time.Minute)
+	e.restStream(second.StreamSessionID, 10*time.Minute)
+	e.openAs(e.device(owner, "phone"), version, http.StatusOK)
+
+	var found *logRecord
+	for _, r := range e.logs.snapshot() {
+		if r.message == message {
+			r := r
+			found = &r
+		}
+	}
+	if found == nil {
+		t.Fatal("het beëindigen is niet gelogd")
+	}
+	if found.attrs["count"] != "2" || len(found.attrs) != 1 {
+		t.Fatalf("logregel draagt %v, wil alleen count=2", found.attrs)
+	}
+	for _, secret := range []string{first.StreamSessionID, second.StreamSessionID, firstCookie.Value, secondCookie.Value, owner.String()} {
+		for _, value := range found.attrs {
+			if strings.Contains(value, secret) {
+				t.Fatal("de logregel draagt een id of een geheim")
+			}
+		}
+	}
+}
+
 // Controle 15, en het bouwpunt dat een lopend antwoord een beëindigde sessie
 // niet terugzet: een antwoord dat loopt, loopt door na teruggeven, en de sessie
 // staat daarna niet opnieuw in het geheugen.

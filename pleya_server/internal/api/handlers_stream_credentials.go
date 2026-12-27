@@ -97,6 +97,13 @@ func (s *Server) handleStreamSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if session.Ended > 0 {
+		// Alleen het aantal: geen id, geen geheim, geen cookie en niets over
+		// de gebruiker. Genoeg om bij "mijn film stopte" te zien dat de grens
+		// plaats heeft gemaakt.
+		s.log.Info("streamsessies beëindigd voor een nieuwe", "count", session.Ended)
+	}
+
 	http.SetCookie(w, &http.Cookie{
 		Name:  session.CookieName(),
 		Value: session.Secret,

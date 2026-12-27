@@ -64,6 +64,9 @@ type StreamSession struct {
 	ID        id.ID
 	Secret    string
 	ExpiresAt time.Time
+	// Ended is het aantal sessies dat voor deze nieuwe is beëindigd: van
+	// toestellen in rust, of de langst ongebruikte van het eigen toestel.
+	Ended int
 }
 
 // CookieName is de naam waaronder het geheim reist.
@@ -321,7 +324,7 @@ func (s *Store) createStreamSessionOnce(ctx context.Context, subject id.ID, sid 
 	s.streamUse.Forget(gone...)
 	s.streamUse.Forget(ended...)
 	s.streamUse.Mark(sessionID, now)
-	return StreamSession{ID: sessionID, Secret: secret, ExpiresAt: expires}, false, nil
+	return StreamSession{ID: sessionID, Secret: secret, ExpiresAt: expires, Ended: len(ended)}, false, nil
 }
 
 // endRestingDevice beëindigt alle sessies van een toestel in rust. freed is
