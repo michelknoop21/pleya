@@ -41,14 +41,14 @@ describe('Home uses the current server capabilities and libraries', () => {
   it('gives an episode-only Home its series context while preserving episode playback', async () => {
     h.libraries = [];
     h.hub.mockImplementation(async (id: string) => ({ items: id === 'recently_added'
-      ? [{ ...item('episode', 'episode'), title: 'Testing 1-2-3', parent_id: 'season' }] : [] }));
+      ? [{ ...item('episode', 'episode'), title: 'The Long Way Round', parent_id: 'season' }] : [] }));
     h.item.mockImplementation(async id => id === 'season'
       ? { ...item('season', 'season'), parent_id: 'show' }
-      : { ...item('show', 'show'), title: 'The Simpsons', summary: 'A family in Springfield.', artwork: { backdrop_id: 'series-background' } });
+      : { ...item('show', 'show'), title: 'The Quiet Orchard', summary: 'A family in Elmwood.', artwork: { backdrop_id: 'series-background' } });
     const { container } = render(Home);
-    expect(await screen.findByRole('heading', { name: 'The Simpsons' })).toBeInTheDocument();
-    expect(screen.getByText('Testing 1-2-3')).toBeInTheDocument();
-    expect(screen.getByText('A family in Springfield.')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'The Quiet Orchard' })).toBeInTheDocument();
+    expect(screen.getByText('The Long Way Round')).toBeInTheDocument();
+    expect(screen.getByText('A family in Elmwood.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Play' })).toHaveAttribute('href', '/items/episode/play');
     expect(screen.getByRole('link', { name: 'More info' })).toHaveAttribute('href', '/items/episode');
     expect(container.querySelector('.hero--none')).toBeNull();
@@ -72,9 +72,9 @@ describe('Home uses the current server capabilities and libraries', () => {
       ? [{ ...item('episode', 'episode'), parent_id: 'season', artwork: { poster_id: 'own-poster' } }] : [] }));
     h.item.mockImplementation(async id => id === 'season'
       ? { ...item('season', 'season'), parent_id: 'show' }
-      : { ...item('show', 'show'), title: 'The Simpsons' });
+      : { ...item('show', 'show'), title: 'The Quiet Orchard' });
     const { container } = render(Home);
-    await screen.findByRole('heading', { name: 'The Simpsons' });
+    await screen.findByRole('heading', { name: 'The Quiet Orchard' });
     expect(container.querySelector('.hero')).toHaveClass('hero--poster');
     expect(container.querySelector('.hero--none')).toBeNull();
   });
