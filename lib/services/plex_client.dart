@@ -1690,9 +1690,10 @@ class PlexClient
   Future<PlexVideoPlaybackData> getVideoPlaybackData(String ratingKey, {int mediaIndex = 0}) async =>
       (await _readVideoPlaybackData(ratingKey, mediaIndex: mediaIndex)).data;
 
-  /// [getVideoPlaybackData], with what kept the server from answering, if
-  /// anything did. The data is then from the cache, or empty. A server error
-  /// with a body only makes it look in the cache with [cacheOnServerError].
+  /// [getVideoPlaybackData], with what kept the server from saying anything
+  /// about the item, if anything did: a refused sign-in too. The data is then
+  /// from the cache, or empty. A server error with a body only makes it look in
+  /// the cache with [cacheOnServerError].
   Future<({PlexVideoPlaybackData data, MediaServerHttpException? unanswered})> _readVideoPlaybackData(
     String ratingKey, {
     int mediaIndex = 0,
@@ -1701,9 +1702,14 @@ class PlexClient
     // The server says no to this item, whatever the body looks like: a page
     // would fail to parse and be taken for no answer.
     const refusals = {401, 403, 404};
-    MediaServerResponse noItem(int status) => MediaServerResponse(statusCode: status, headers: const {});
-
     MediaServerHttpException? unanswered;
+    MediaServerResponse noItem(int status) {
+      if (status == 401) {
+        unanswered = MediaServerHttpException(type: MediaServerHttpErrorType.unknown, statusCode: status);
+      }
+      return MediaServerResponse(statusCode: status, headers: const {});
+    }
+
     Map<String, dynamic>? data;
     try {
       data = await fetchWithCacheFallback<Map<String, dynamic>>(

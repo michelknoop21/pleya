@@ -11,7 +11,11 @@ Roadmap A-02, vervolg op PR #888.
 - Antwoordt Plex op een titel met 401, 403 of 404, dan is er geen bestand, voor een download en voor afspelen. Dat gold al
   bij een leeg antwoord of JSON; bij een HTML-pagina gebruikte Pleya nog het bestand uit de cache.
 - Serverfouten, time-outs, een verbroken verbinding en offline werken als voorheen. Wat in de cache staat, blijft daar.
-- Unified impact: alleen Plex. Geen protocol-, server- of databasewijziging, geen nieuwe teksten. Geen toestelbewijs.
+- **Downloads bij een geweigerde aanmelding:** zegt de server dat de aanmelding niet klopt, dan mislukken downloads niet
+  meer meteen. Die server wacht, andere gaan door, en na vijf keer wachten is het een fout: "Authenticatie mislukt". Dat
+  telt niet als een van de drie echte fouten waarna de wachtrij stopt. Een 404, of een 403 op alleen die titel, blijft
+  een echte fout.
+- Unified impact: het wachten geldt voor alle servers, de rest alleen voor Plex. Geen protocol-, server- of databasewijziging, geen nieuwe teksten. Geen toestelbewijs.
 
 ## [2026-12-27] Pleya Web: de service worker keurt het inhoudstype per soort bestand
 

@@ -142,7 +142,20 @@ void main() {
         answer = () async => metadata();
         expect((await found()).first, contains('/library/parts/2/file.mkv'));
         answer = () async => http.Response(body, status, headers: {'content-type': type});
-        expect(await found(), [null, 0, null, null, null]);
+        if (status == 401) {
+          // Says nothing about the file, so the queue has to hear it.
+          await expectLater(
+            client.resolveDownload(film),
+            throwsA(isA<MediaServerHttpException>().having((e) => e.statusCode, 'status', 401)),
+          );
+        } else {
+          final download = await client.resolveDownload(film);
+          expect(download.videoUrl, isNull);
+          expect(download.externalSubtitles, isEmpty);
+        }
+        final playback = await client.getVideoPlaybackData('7');
+        expect((playback.videoUrl, playback.mediaInfo), (null, null));
+        expect(await client.resolveExternalPlaybackUrl(film), isNull);
 
         // What was known is kept for when there is no server to ask.
         client.setOfflineMode(true);
@@ -152,7 +165,7 @@ void main() {
   }
 
   for (final (what, reply) in <(String, Future<http.Response> Function())>[
-    for (final status in [500, 502, 503, 504])
+    for (final status in [400, 429, 500, 502, 503, 504])
       ('$status with a page', () async => http.Response(page, status, headers: {'content-type': 'text/html'})),
     ('a request that takes too long', () async => throw TimeoutException('slow')),
     ('a lost connection', () async => throw const SocketException('gone')),
