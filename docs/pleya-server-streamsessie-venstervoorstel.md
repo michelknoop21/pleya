@@ -5,18 +5,20 @@ voorganger en sluit los hiervan.
 Besluit: [DEC-XXX (streamsessie per toestel)](DECISIONS.md#dec-xxx-streamsessie-teruggeven-en-vervangen),
 vult [DEC-051](DECISIONS.md) aan.
 
-**Status: voorgesteld, derde versie. Er is geen venster open.** De eerste versie is aanvalsgericht
-gereviewd en niet akkoord bevonden. Deze versie volgt het plan dat Michel op 27 december 2026 vroeg
-na een vergelijking met Jellyfin, Emby en Plex, en verwerkt die review. Dit document wijzigt
+**Status: voorgesteld, vierde versie. Er is geen venster open.** De eerste en de derde versie zijn
+aanvalsgericht gereviewd en niet akkoord bevonden. Deze versie volgt het plan dat Michel op
+27 december 2026 vroeg na een vergelijking met Jellyfin, Emby en Plex, en verwerkt beide reviews. Dit document wijzigt
 `docs/pleya-protocol/v1/openapi.yaml` niet en bevat geen code.
 
-**Grondslag.** Het voorstel verandert de betekenis van een bestaande route en van een bestaande
-instelling. Dat valt buiten punt 2 van het
-[mandaatbesluit](DECISIONS.md#dec-xxx-mandaat-zelfstandig-afronden) en berust op uitspraken van
-Michel, die met hun datum in het besluit staan, samen met wat daarvan uitleg van de regie is. De
-nieuwe route en de vlag voegen op zichzelf alleen toe, maar de ene vlag zegt ook dat de nieuwe
-telling geldt. Alles gaat daarom als één venster open, na een akkoorde aanvalsgerichte review en
-eerst vastgelegd in de masterlijst. Geen NAS-uitrol of release door dit document.
+**Grondslag en voorwaarde.** Het voorstel verandert de betekenis van een bestaande route en van een
+bestaande instelling. Dat valt buiten punt 2 van het
+[mandaatbesluit](DECISIONS.md#dec-xxx-mandaat-zelfstandig-afronden): zo'n venster blijft van Michel.
+Michel vroeg om dit plan; hij heeft het model nog niet goedgekeurd. **Het venster gaat pas open na
+twee dingen: een uitdrukkelijk ja van Michel op de vijf punten in hoofdstuk 18, en een akkoorde
+aanvalsgerichte review.** De review vervangt zijn ja niet. De nieuwe route en de vlag voegen op
+zichzelf alleen toe, maar de ene vlag zegt ook dat de nieuwe telling geldt, dus alles gaat als één
+venster open en wordt eerst in de masterlijst vastgelegd. Geen NAS-uitrol of release door dit
+document.
 
 **Verhouding tot een ouder voorstel.** Het
 [voorstel voor beheerde streamsessies](pleya-server-managed-stream-session-proposal.md) beschrijft
@@ -80,7 +82,7 @@ Voor Michel, in gewone taal.
 - **Wat er misging** is niet dat er een sleutel per bestand is, maar dat de server sleutels telde in
   plaats van toestellen. De sleutel van de vorige aflevering hield de plaats bezet.
 - **Wat er verandert:** de sleutel per bestand blijft. De grens telt voortaan toestellen die kijken.
-  Een toestel dat al kijkt, krijgt de sleutel voor de volgende aflevering altijd.
+  Een toestel dat al met een sleutel kijkt, krijgt de sleutel voor de volgende aflevering altijd.
 
 ## 4. Kan het binnen het bestaande contract?
 
@@ -99,11 +101,20 @@ op een server met grens 1 is dan een half uur lang geen volgende aflevering te s
   andere login-sessie van hetzelfde subject met hetzelfde, niet-lege `device_id` is hetzelfde
   toestel. Zo telt een toestel dat opnieuw inlogt niet dubbel. Alle tabbladen van één browser delen
   één login-sessie en zijn dus één toestel.
-- **Gebruik:** het begin van een aanvraag op een sleutel en het einde ervan.
-- **In gebruik:** op de sleutel loopt nu een aanvraag, of hij is korter dan drie minuten geleden
-  gebruikt. Anders is hij **in rust**.
+- **Gebruik** van een sleutel is: het aanmaken ervan, het begin van een aanvraag, het einde van een
+  aanvraag, en elk blok dat de server in een lopend antwoord verstuurt. Een verbinding die open
+  staat maar waar niets over gaat (een speler op pauze met een volle buffer) is geen gebruik.
+- **In gebruik:** de sleutel is korter dan drie minuten geleden gebruikt. Anders is hij **in rust**.
 - **Een toestel kijkt** als het minstens één sleutel in gebruik heeft. Dan houdt het een **plaats**.
   Een toestel houdt nooit meer dan één plaats, met hoeveel sleutels ook.
+
+**Wat de grens wel en niet telt.** De grens telt toestellen die een streamsessie gebruiken. Wie op
+een andere manier bytes ophaalt telt niet mee, en dat is vandaag ook zo: een externe speler met een
+streamtoken, een oudere app die na een weigering op het accesstoken speelt, en een oudere webversie
+die een omgezette film met het accesstoken afspeelt. De nieuwe app en de nieuwe Pleya Web houden bij
+elke manier van afspelen een sleutel vast (hoofdstuk 8 en 9.2), zodat ze altijd meetellen en bij
+een wissel van kwaliteit al een plaats hebben. De grens is daarmee een huisregel voor de eigen
+clients en geen slot op de bytes; wat iemand mag ophalen bepalen de rechten op de bibliotheek.
 
 ### 5.2 De grens
 
@@ -114,18 +125,24 @@ Daarnaast geldt een vaste grens van acht sleutels per toestel. Die bestaat om de
 voor de oude grens gaf: een browser begrenst het aantal cookies per domein, en cookies horen bij één
 browser.
 
-### 5.3 Hartslag en rusttijd
+### 5.3 Hartslag, rusttijd en pauze
 
-- **Hartslag: een nieuwe client gebruikt een sleutel die hij vasthoudt elke 30 seconden**, ook op
-  pauze. De app doet dat nu elke twee minuten met een `HEAD`; dat wordt 30 seconden tegen een server
-  met de vlag. Het is één lichte aanvraag per kijkend toestel per halve minuut.
+- **Hartslag: een nieuwe client gebruikt een sleutel die hij vasthoudt elke 30 seconden** met een
+  lichte aanvraag. De app doet dat nu elke twee minuten met een `HEAD`; dat wordt 30 seconden tegen
+  een server met de vlag.
 - **Rusttijd: drie minuten.** Een vaste waarde in het contract, geen instelling.
+- **Pauzetijd: tien minuten** (voorstel; de duur is een keuze van Michel, zie hoofdstuk 18). Staat de
+  speler zo lang onafgebroken op pauze, dan stopt de client de hartslag. De sleutel blijft bestaan,
+  maar het toestel is drie minuten later in rust. Hervat de gebruiker, dan begint de hartslag weer;
+  is de sleutel intussen weg, dan herstelt de speler zichzelf (hoofdstuk 8). Een vergeten pauze
+  houdt een plaats dus hooguit dertien minuten bezet. De pauzetijd is gedrag van de client en staat
+  niet in het contract.
 
-Waarom drie minuten en niet de 90 seconden uit het plan:
+Waarom drie minuten rust en niet de 90 seconden uit het plan:
 
-- Een oudere app houdt zijn hartslag van twee minuten. Met 90 seconden zou zo'n app op pauze tussen
-  elke twee beurten in rust lijken en zijn plaats kunnen verliezen. Dan klopt "een oudere app werkt
-  op een nieuwe server" niet meer. Drie minuten is de kortste ronde waarde boven die twee minuten.
+- Een oudere app houdt zijn hartslag van twee minuten. Met 90 seconden zou zo'n app tussen elke twee
+  beurten in rust lijken en zijn plaats kunnen verliezen. Dan klopt "een oudere app werkt op een
+  nieuwe server" niet meer. Drie minuten is de kortste ronde waarde boven die twee minuten.
 - Een browser vertraagt de klok van een tabblad op de achtergrond tot ongeveer één keer per minuut.
   Drie minuten laat dan nog twee gemiste beurten toe; 90 seconden geen enkele.
 - Een nieuwe client mag vijf beurten achter elkaar missen, bijvoorbeeld bij een korte storing van
@@ -136,18 +153,18 @@ houdt bij een volle grens een ander toestel dan vijf minuten tegen. Drie minuten
 wachttijd die oudere apps heel laat. De kleinste TTL die een beheerder kan instellen is vijf minuten,
 dus de rusttijd is altijd korter dan de TTL.
 
-Wat de rusttijd betekent voor wie even niet kijkt:
+Wat dit betekent voor wie even niet kijkt:
 
-- **App of tv op pauze, op de voorgrond:** de hartslag loopt door, de plaats blijft.
+- **Op pauze, speler in beeld:** de plaats blijft tien minuten plus de rusttijd.
 - **Telefoon naar de achtergrond, of een tv die in slaap valt:** het systeem zet de app stil en de
-  hartslag stopt. Na drie minuten is het toestel in rust en kan een ander toestel de plaats nemen.
-  Speelt de telefoon op de achtergrond door (geluid, beeld in beeld), dan loopt er een aanvraag of
-  een hartslag en blijft de plaats.
-- **Een tabblad van Pleya Web op pauze** houdt zijn plaats zolang zijn hartslag loopt. Op de
-  achtergrond is dat ongeveer één keer per minuut; zet de browser het tabblad helemaal stil, dan is
-  het na drie minuten in rust.
-- In alle drie de gevallen gebeurt er pas iets als een ander toestel op een volle grens wil starten.
-  Wie daarna terugkomt, krijgt vanzelf een nieuwe sleutel als er plaats is (hoofdstuk 8).
+  hartslag stopt. Na drie minuten is het toestel in rust. Speelt de telefoon op de achtergrond door
+  (geluid, beeld in beeld), dan gaan er bytes over de lijn of loopt de hartslag, en blijft de plaats.
+- **Een tabblad van Pleya Web op de achtergrond:** de browser vertraagt de hartslag tot ongeveer één
+  keer per minuut; zet hij het tabblad helemaal stil, dan is het na drie minuten in rust.
+- **Een oudere app op pauze** houdt zijn hartslag van twee minuten zonder einde, zoals nu. Daar
+  bestaat de pauzetijd niet tot de app is bijgewerkt.
+- In al deze gevallen gebeurt er pas iets als een ander toestel op een volle grens wil starten. Wie
+  daarna terugkomt, krijgt vanzelf een nieuwe sleutel als er plaats is.
 
 ### 5.4 Wat `POST /auth/stream-session` doet
 
@@ -155,21 +172,28 @@ In één transactie:
 
 1. Vergrendel de rij van de gebruiker (`FOR NO KEY UPDATE`, zodat het invoegen van de nieuwe sleutel
    er niet op wacht). Twee gelijktijdige aanvragen van hetzelfde subject tellen daardoor na elkaar.
-   Waar de transactie daarna sleutels vergrendelt of schrijft, doet ze dat in een vaste volgorde op
-   id, zodat ze niet kruist met het intrekken van een login-sessie.
+   **De transactie wacht daarna nooit op een rij van een streamsessie**: een rij die een ander
+   vergrendeld houdt slaat ze over. Het intrekken van een login-sessie pakt zijn streamsessies zonder
+   de gebruiker te vergrendelen; doordat deze transactie niet op die rijen wacht, kunnen de twee
+   elkaar niet klemzetten en wordt het intrekken nooit afgebroken. Breekt de database deze
+   transactie toch af, dan herhaalt de server haar.
 2. Ruim op: verlopen sleutels, ingetrokken sleutels, sleutels waarvan de login-sessie is ingetrokken,
    en sleutels zonder login-sessie (rijen van vóór migratie 0007, die al lang verlopen zijn).
 3. **Kijkt het toestel van de aanvraag al** (5.1), dan is er geen toets op de grens. De volgende
    aflevering en een wissel van kwaliteit of audio stuiten daardoor nooit op de grens, ook niet
    nadat een beheerder de grens heeft verlaagd.
-4. **Kijkt het nog niet**, tel dan de andere toestellen van dit subject die kijken. Is dat aantal
-   gelijk aan of groter dan de grens: `429 session.stream_session_limit`. De transactie wordt
+4. **Kijkt het nog niet**, tel dan de andere toestellen van dit subject die kijken. Een sleutel die
+   net is aangemaakt en nog niets heeft opgehaald telt mee: aanmaken is gebruik. Is het aantal gelijk
+   aan of groter dan de grens: `429 session.stream_session_limit`. De transactie wordt
    teruggedraaid en er is niets beëindigd. `details.active` is dat aantal, uit deze telling en niet
    uit een tweede erbuiten; `details.limit` is de grens.
 5. **Rustende toestellen maken plaats.** Een ander toestel dat niet kijkt maar nog sleutels heeft,
    zou zonder nieuwe toets kunnen hervatten. Zou het aantal toestellen met sleutels daardoor boven
    de grens uitkomen, dan beëindigt de server alle sleutels van zoveel rustende toestellen als nodig,
-   het langst rustende eerst. Niet meer dan nodig.
+   het langst rustende eerst. Niet meer dan nodig. De schrijfactie toetst de rust opnieuw op het
+   moment van schrijven. Blijkt een toestel intussen weer te kijken, dan telt de server één keer
+   opnieuw en antwoordt hij anders `429`. Het pad van een aanvraag op de bron legt het gebruik vast
+   voordat het de sleutel controleert, zodat een toestel dat net weer begint gezien wordt.
 6. **Hooguit acht sleutels per toestel.** Heeft het toestel van de aanvraag er al acht, dan beëindigt
    de server er één van datzelfde toestel.
 7. Maak de nieuwe sleutel.
@@ -180,23 +204,26 @@ Harde grenzen, die het contract belooft:
 - geen sleutel van een ander toestel dat kijkt wordt beëindigd om plaats te maken;
 - van een ander toestel in rust alleen wat nodig is om onder de grens te blijven;
 - bij `429` is er niets beëindigd;
-- een toestel dat kijkt wordt niet geweigerd.
+- een toestel dat met een sleutel kijkt wordt niet geweigerd voor een volgende sleutel.
 
-Tellen gebeurt alleen bij het starten. Een film die loopt stopt nooit door de grens.
+Tellen gebeurt alleen bij het starten. Een film die loopt op een client die de hartslag volgt, stopt
+niet door de grens. Drie randen blijven, en ze staan in hoofdstuk 16: een oudere client zonder of
+met een trage hartslag, het ogenblik precies op drie minuten, en een speler die niet via een sleutel
+kijkt (5.1).
 
 ### 5.5 Voorkeur, geen belofte
 
 Welke sleutel van het eigen toestel in stap 6 weggaat, is aan de server. Hij probeert de sleutel te
-sparen waar naar gekeken wordt: eerst een sleutel in rust, dan een zonder lopende aanvraag, de minst
-recent gebruikte eerst. Het contract belooft dat niet. De server kan niet zien of iemand kijkt: een
-speler met een volle buffer heeft soms even geen aanvraag open, en een speler op pauze soms wel. De
-tests van de bouw leggen de voorkeur wel vast.
+sparen waar naar gekeken wordt: de langst ongebruikte gaat eerst, en aanmaken telt als gebruik,
+zodat een verse sleutel van een ander tabblad niet vooraan staat. Het contract belooft die volgorde
+niet. De tests van de bouw leggen haar wel vast.
 
-Wat de server bijhoudt: per sleutel in het geheugen een teller van lopende aanvragen en het moment
-van het laatste einde van een aanvraag, naast `last_used_at` in de database (het begin van een
-aanvraag). Dat past bij de keuze voor één instantie (DEC-120). Na een herstart loopt er niets, zijn
-de tellers terecht nul en geldt `last_used_at`. De teller daalt bij elk einde van een aanvraag, ook
-na een afgebroken verbinding, een `HEAD` en een fout.
+Wat de server bijhoudt: per sleutel in het geheugen het moment van het laatste gebruik (begin,
+einde, verstuurd blok), naast `created_at` en `last_used_at` in de database. Het streampad
+raadpleegt per blok al het intrekkingsregister; het moment vastleggen komt daarbij en kost geen
+databaseronde. Dat past bij de keuze voor één instantie (DEC-120). Na een herstart is het geheugen
+leeg en gelden `last_used_at` en `created_at`; een antwoord dat toen liep is door de herstart toch
+al afgebroken.
 
 ### 5.6 Toets aan de zes regels
 
@@ -204,7 +231,7 @@ Nieuw: één route en één optioneel antwoordveld in `capabilities` (regel 1). 
 verwijderd (regel 2), geen aanvraagveld (regels 4 en 5), geen enumwaarde en geen foutcode (regel 6).
 Wat verandert is de betekenis van bestaande dingen, in de geest van regel 3: wat
 `POST /auth/stream-session` op de grens doet, wat `max_stream_sessions` telt, en wat
-`details.active` telt (toestellen die kijken in plaats van sleutels). Geen migratie:
+`details.active` telt (andere toestellen die kijken in plaats van sleutels). Geen migratie:
 `stream_sessions` heeft `revoked_at`, `session_id` en `last_used_at` al, en `sessions` heeft
 `device_id`.
 
@@ -276,10 +303,12 @@ Wordt:
 >
 > Een server met die vlag telt toestellen. Een toestel is een login-sessie; een andere login-sessie
 > van hetzelfde subject met hetzelfde `device_id` is hetzelfde toestel. Een sessie is in gebruik als
-> er een aanvraag op loopt of als hij korter dan drie minuten geleden gebruikt is. Een toestel kijkt
-> als het een sessie in gebruik heeft. Ten hoogste `max_stream_sessions` toestellen van één subject
-> kijken tegelijk. De server telt alleen bij deze aanvraag: kijkt het toestel van de aanvraag al,
-> dan krijgt het de sessie altijd; kijkt het nog niet en kijken er al zoveel andere toestellen als
+> hij korter dan drie minuten geleden is aangemaakt of gebruikt; gebruik is het begin of het einde
+> van een aanvraag en elk verstuurd deel van een lopend antwoord. Een toestel kijkt als het een
+> sessie in gebruik heeft. Ten hoogste `max_stream_sessions` toestellen van één subject kijken
+> tegelijk. De grens telt alleen toestellen die een streamsessie gebruiken; een aanvraag met een
+> streamtoken of een accesstoken telt niet mee. De server telt alleen bij deze aanvraag: kijkt het
+> toestel van de aanvraag al, dan krijgt het de sessie altijd; kijkt het nog niet en kijken er al zoveel andere toestellen als
 > de grens toelaat, dan weigert de server met `session.stream_session_limit` en beëindigt hij niets.
 > Om plaats te maken beëindigt de server alleen sessies van een toestel van hetzelfde subject dat
 > niet kijkt, en niet meer dan nodig. Een toestel heeft ten hoogste acht sessies; een volgende
@@ -301,7 +330,8 @@ Wordt:
 > session.stream_session_limit. Het subject staat op de grens. Er is niets beëindigd.
 > `details.limit` is de grens. Op een server met `capabilities.stream_session_end` is
 > `details.active` het aantal andere toestellen dat kijkt, en komt er plaats zodra een van die
-> toestellen zijn sessies beëindigt of drie minuten niet gebruikt; zonder die vlag is het het aantal
+> toestellen zijn sessies beëindigt of drie minuten niet gebruikt. Hoe lang dat duurt is niet te
+> zeggen: een toestel dat blijft kijken houdt zijn plaats; zonder die vlag is het het aantal
 > actieve sessies, en komt er plaats wanneer er een vervalt.
 
 ### 7.3 `openapi.yaml`, nieuw en bijgewerkt
@@ -313,7 +343,8 @@ Wordt:
   `capabilities.stream_session_end` het aantal toestellen van één gebruiker dat tegelijk kijkt;
   zonder die vlag het aantal actieve streamsessies per gebruiker."
 - `GET /stream-sessions` (rond regel 955): het aantal is per gebruiker begrensd door
-  `max_stream_sessions` toestellen met elk ten hoogste acht sessies.
+  `max_stream_sessions` toestellen met elk ten hoogste acht sessies, plus de sessies van toestellen
+  in rust die nog niet verlopen zijn.
 
 ### 7.4 `docs/pleya-protocol-v1.md`
 
@@ -326,7 +357,9 @@ Wordt:
 - De fouttabel, rij `session.stream_session_limit` (regel 656), wordt: "er kijken al zoveel
   toestellen van dit subject als de grens toelaat".
 - Hoofdstuk 16.4 krijgt regel 116 uit 6.3.
-- De beschrijving van de instelling `max_stream_sessions` volgt 7.3.
+- De beschrijving van de instelling `max_stream_sessions` volgt 7.3, ook in de instellingstabel
+  (rond regel 2079).
+- De alinea over `GET /stream-sessions` (rond regel 2249) volgt 7.3.
 
 ### 7.5 Andere teksten en tests die de oude regel noemen
 
@@ -339,11 +372,15 @@ De bouw werkt deze bij in dezelfde wijziging:
   (rond regel 249 tot en met 251): de zinnen over de geweigerde negende.
 - Het commentaar bij `MaxActiveStreamSessions` in `pleya_server/internal/auth/stream_session.go`.
 - Het commentaar in `stream_session.dart` en `streamSessionCache.ts` dat zegt dat er geen route is.
+- De instellingstabel in `pleya_server/README.md` (rond regel 548).
 - De teksten in Pleya Web uit 9.3.
 
 ## 8. De Flutter-app
 
-- **Hartslag van 30 seconden** tegen een server met de vlag; anders de twee minuten van nu.
+- **Hartslag van 30 seconden** tegen een server met de vlag; anders de twee minuten van nu. Na tien
+  minuten onafgebroken pauze stopt de hartslag tot de gebruiker hervat (5.3).
+- **Altijd een sleutel.** De app gebruikt de sleutel ook voor een omgezette stream (HLS), zoals nu
+  al, en telt dus bij elke manier van afspelen mee.
 - **Teruggeven bij loslaten.** Met de vlag roept de app `DELETE` aan zodra geen enkel
   afspeelresultaat de sleutel van die versie nog vasthoudt, en vergeet hij hem. Een wissel van
   kwaliteit of audio op dezelfde versie houdt de sleutel vast: het nieuwe resultaat neemt hem over
@@ -361,18 +398,21 @@ De bouw werkt deze bij in dezelfde wijziging:
 - **Een app die hard stopt** geeft niets terug. Start hij opnieuw, dan is het hetzelfde toestel en
   krijgt hij zijn sleutel. Voor een ander toestel komt de plaats na drie minuten vrij.
 - **Een speler die zijn sleutel kwijt is, herstelt zichzelf één keer.** Dat kan gebeuren als het
-  toestel in rust was en een ander de plaats nam. De app merkt het aan een `401` op de hartslag of
+  toestel in rust was en een ander de plaats nam, of als de sleutel na een lange pauze is verlopen. De app merkt het aan een `401` op de hartslag of
   op de bron. Heeft de speler de bron dan nog nodig (hij speelt, of de gebruiker hervat of zoekt),
   dan vraagt de app één keer zelf een nieuwe sleutel voor dezelfde versie en opent hij de bron
   opnieuw op dezelfde plek, met dezelfde pauzestand en dezelfde sporen. Op pauze wacht hij daarmee
-  tot de gebruiker hervat. Dit gebeurt één keer per titel in de speler. Lukt het niet, of gaat de
-  sleutel daarna nog eens verloren, dan stopt de speler met een melding en een knop om opnieuw te
-  proberen.
+  tot de gebruiker hervat. Dit gebeurt één keer achter elkaar: heeft de speler daarna vijf minuten
+  gewoon afgespeeld, dan mag het opnieuw. Zo krijgt een telefoon die tijdens een film twee keer lang
+  weg is twee keer zijn sleutel terug, en vervangen twee spelers elkaar toch niet eindeloos. Lukt het
+  niet, of gaat de sleutel binnen die vijf minuten nog eens verloren, dan stopt de speler met een
+  melding en een knop om opnieuw te proberen.
 - **`429` met de vlag:** de app start niet en valt niet terug op het accesstoken. Hij toont een
   melding die de grens uit `details.limit` noemt, bijvoorbeeld: "Op deze server kunnen {aantal}
-  toestellen tegelijk kijken met dit account, en dat aantal is nu bereikt. Probeer het over een
-  paar minuten opnieuw." De tekst vraagt geen keuze. Met de nieuwe telling is hij ook waar: een
-  `429` betekent dat er zoveel andere toestellen in de laatste drie minuten gekeken hebben. De
+  toestellen tegelijk kijken met dit account, en dat aantal is nu bereikt. Stop of sluit de speler
+  op een ander toestel en probeer het opnieuw." De tekst vraagt geen keuze en belooft geen wachttijd:
+  een toestel dat blijft kijken houdt zijn plaats. Hij is waar: een `429` betekent dat er zoveel
+  andere toestellen in de laatste drie minuten een sleutel gebruikt hebben. De
   melding loopt via het bestaande pad voor een afspeelfout die vóór het openen bekend is (zoals
   `PlaybackFileUnavailableException`), in alle talen van het project via slang. Op tv is de melding
   met de afstandsbediening weg te halen en komt de focus terug op de titel.
@@ -409,8 +449,15 @@ de keuze van dit voorstel, tegenover een plaats per tabblad.
 - **Een tabblad geeft alleen terug wat het zelf in deze paginalevensduur opende**, wanneer de speler
   sluit of naar een andere versie gaat. Bij het sluiten van het tabblad gaat dezelfde aanvraag mee
   als de browser dat toelaat; anders komt de plaats na de rusttijd vrij.
-- **Hartslag van 30 seconden** zolang de speler open is, ook op pauze, met een lichte aanvraag net
-  als de app. De browser vertraagt dat zelf op de achtergrond.
+- **Altijd een sleutel, ook bij een omgezette film.** Pleya Web speelt een omgezette film (HLS) met
+  het accesstoken en gebruikt daar nu geen streamsessie; de cookie van een sleutel reist alleen mee
+  naar `/pleya/v1/stream/`. Met de vlag opent de speler ook dan een sleutel voor de versie en houdt
+  hij die met de hartslag in gebruik. De film zelf blijft over het accesstoken lopen. Zo telt het
+  toestel mee, en heeft het bij een wissel naar de originele kwaliteit al een sleutel en een plaats.
+  Dit vraagt niets van de server. De cookie op meer paden zetten, zodat HLS zelf op de sleutel
+  loopt, staat in het oudere voorstel (hoofdstuk 13) en is groter dan nodig.
+- **Hartslag van 30 seconden** zolang de speler open is, met een lichte aanvraag net als de app, en
+  met dezelfde pauzetijd van tien minuten. De browser vertraagt de hartslag zelf op de achtergrond.
 - **Een speler die zijn sleutel kwijt is, herstelt zichzelf één keer.** Weigert de bron, dan kijkt
   de speler eerst met een lichte aanvraag of de sleutel nog leeft. Is hij weg (`401`), dan vraagt de
   speler één keer zelf een nieuwe en gaat hij verder op dezelfde plek, zonder melding. Dat geldt ook
@@ -426,9 +473,10 @@ de keuze van dit voorstel, tegenover een plaats per tabblad.
 ### 9.3 Teksten
 
 - De instelling, nu "Streamsessies per gebruiker" en "Stream sessions per user": "Toestellen die
-  tegelijk kijken, per gebruiker" en "Devices watching at once, per user". Met een regel uitleg:
-  alle tabbladen van één browser tellen als één toestel, en een toestel dat drie minuten niets
-  afspeelt maakt plaats.
+  tegelijk kijken, per gebruiker" en "Devices watching at once, per user". Met uitleg eronder: alle
+  tabbladen van één browser tellen als één toestel; een toestel dat drie minuten niets afspeelt
+  maakt plaats als een ander wil kijken; externe spelers en oudere versies van de app tellen niet
+  mee.
 - `ops.field.max_stream_sessions`, nu "Hoogste aantal streams tegelijk": "Hoogste aantal toestellen
   dat tegelijk kijkt".
 - `player.err.streamLimit`, nu "Je kijkt al op acht toestellen of tabbladen": dezelfde melding als de
@@ -441,16 +489,18 @@ de keuze van dit voorstel, tegenover een plaats per tabblad.
 
 - Ze roepen `DELETE` niet aan. De volgende aflevering krijgt toch haar sleutel, omdat het toestel al
   kijkt. Sleutels die achterblijven horen bij hetzelfde toestel en houden niemand tegen.
-- Een oudere app houdt zijn plaats met zijn hartslag van twee minuten, binnen de rusttijd van drie.
-  Mist hij één beurt terwijl er geen aanvraag loopt, en start juist dan een ander toestel op een
+- Een oudere app houdt zijn plaats met zijn hartslag van twee minuten, binnen de rusttijd van drie,
+  ook op pauze en dan zonder einde. Mist hij één beurt terwijl er niets over de lijn gaat, en start juist dan een ander toestel op een
   volle grens, dan verliest hij zijn sleutel. Hij herstelt niet zelf: het beeld stopt bij de
   volgende zoekactie of herverbinding, en opnieuw starten werkt.
-- Een oudere webversie heeft geen hartslag. Hij houdt zijn plaats zolang er een aanvraag loopt of
-  hij minstens elke drie minuten een stuk ophaalt. Niet gemeten hoe lang een browser met een volle
-  buffer zonder aanvraag blijft. Verliest hij zijn sleutel, dan toont hij mogelijk de tekst over een
+- Een oudere webversie heeft geen hartslag. Hij houdt zijn plaats zolang hij minstens elke drie
+  minuten iets ophaalt. Niet gemeten hoe lang een browser met een volle buffer niets ophaalt. Bij
+  een omgezette film gebruikt hij geen sleutel en telt hij niet mee; kiest de kijker dan de originele
+  kwaliteit terwijl de grens vol is, dan krijgt hij `429` midden in de film. Verliest hij zijn sleutel, dan toont hij mogelijk de tekst over een
   bestand dat niet af te spelen is; de titel opnieuw openen werkt. Pleya Web wordt met de server
   meegeleverd, dus dit duurt tot de pagina herladen is.
-- Krijgen ze `429`, dan doen ze wat ze nu doen.
+- Krijgen ze `429`, dan doen ze wat ze nu doen. Voor de oudere app is dat verder spelen op het
+  accesstoken; hij telt dan niet mee.
 
 **Nieuwe client op een oudere server.** Geen vlag, dus geen `DELETE`, de hartslag van nu, de opslag
 van nu in Pleya Web, en het gedrag van nu bij `429`.
@@ -462,14 +512,22 @@ van nu in Pleya Web, en het gedrag van nu bij `429`.
 - **Een ander toestel van dezelfde gebruiker.** Teruggeven raakt het nooit. Plaats maken raakt het
   alleen als het niet kijkt. Een gestolen of vergeten toestel kan een toestel dat kijkt dus niet
   afbreken.
-- **`device_id` komt van de client.** Wie het `device_id` van een ander eigen toestel opgeeft, telt
-  als dat toestel en kan er dan sleutels van vervangen. Dat blijft binnen één account, en de houder
-  van een account kan zijn eigen aanmeldingen al intrekken. Over accounts heen geeft het niets.
+- **`device_id` komt van de client.** De telling filtert eerst op de gebruiker, dus over accounts
+  heen geeft het niets. Binnen het eigen account kan het twee dingen: wie het `device_id` van een
+  ander eigen toestel opgeeft, telt als dat toestel en kan er sleutels van vervangen; en wie op al
+  zijn toestellen hetzelfde id opgeeft, telt als één toestel en omzeilt zo zijn eigen grens, tot
+  acht sleutels samen. Dat is aanvaard: de grens is een huisregel en geen beveiliging, en de houder
+  van een account kan zijn eigen aanmeldingen al intrekken. Twee toestellen die na het terugzetten
+  van een reservekopie hetzelfde id dragen, tellen om dezelfde reden als één. Een herinstallatie
+  wist het id; dan geldt voor de oude aanmelding de rusttijd. Een API-token heeft geen `device_id`
+  en is een eigen toestel.
 - **Een ingetrokken login-sessie.** Zijn accesstoken komt niet langs de middleware. Zijn sleutels
   tellen niet mee: de telling en de opruiming kijken naar de login-sessie zelf (5.4 stap 2), ook
   voor een rij die tijdens het intrekken net werd aangemaakt. Intrekken stopt een lopende stream,
   zoals nu.
 - **Twee gelijktijdige aanvragen.** De rijvergrendeling zet ze achter elkaar.
+- **Intrekken naast een aanvraag.** Het intrekken van een login-sessie slaagt altijd, ook als er
+  tegelijk een sleutel wordt aangevraagd (5.4 stap 1).
 - **Verlengen en beëindigen tegelijk.** Een beëindigde sleutel komt door een gelijktijdige
   verlenging niet terug.
 - **Geen orakel.** `DELETE` antwoordt altijd `204`. `details.active` noemt alleen een aantal van het
@@ -490,14 +548,17 @@ van nu in Pleya Web, en het gedrag van nu bij `429`.
 - Geen afbreken van een antwoord dat al loopt, bij teruggeven of bij plaats maken.
 - Geen beëindigen over subjecten heen, ook niet voor een beheerder. Een beheerder die een stream wil
   stoppen trekt de login-sessie in, zoals nu.
-- Geen instelling voor de rusttijd, de hartslag of de acht sleutels per toestel.
+- Geen instelling voor de rusttijd, de hartslag, de pauzetijd of de acht sleutels per toestel.
+- Geen telling van wie zonder streamsessie kijkt (5.1). Omzetsessies meetellen op de server is een
+  mogelijk vervolg en zit hier niet in.
+- Geen cookie op meer paden; HLS in Pleya Web blijft op het accesstoken lopen (9.2).
 - Geen keuzevenster in de app waarin de gebruiker een andere stream stopt.
 - Geen route om alle eigen sleutels in één keer te beëindigen, en geen aparte hartslagroute.
 - Geen wijziging aan de TTL, aan het bereik van de grens (1 tot 32), aan de naam of het pad van de
   cookie, of aan het streamtoken.
 - Geen sleutel die meer dan één bestand dekt, en geen token in het adres van de video (hoofdstuk 2).
 - Geen migratie.
-- Niet meer dan één zelfherstel per titel in de speler.
+- Niet meer dan één zelfherstel achter elkaar in de speler.
 - De terugval van de app op het accesstoken bij andere fouten dan `429` blijft.
 
 ## 13. Het oudere voorstel voor beheerde streamsessies
@@ -530,8 +591,8 @@ Server, tellen:
    de transactie.
 3. Grens 1, het andere toestel is drie minuten in rust: `200`, en de sleutels van dat toestel openen
    niets meer. Op twee minuten en negenenvijftig seconden: `429`.
-4. Een sleutel van een ander toestel met een lopende aanvraag en een oude `last_used_at` telt als in
-   gebruik.
+4. Een sleutel van een ander toestel met een lang antwoord dat nog bytes verstuurt en een oude
+   `last_used_at` telt als in gebruik; staat dat antwoord drie minuten stil, dan niet meer.
 5. Het einde van een aanvraag telt als gebruik.
 6. Twee gebruikers op hun grens: een aanvraag van de een raakt geen sleutel van de ander, ook niet
    een in rust.
@@ -551,58 +612,75 @@ Server, tellen:
 13. Een rij zonder login-sessie wordt opgeruimd en telt niet mee.
 14. Verlengen en beëindigen tegelijk: de beëindigde sleutel komt niet terug.
 15. Een antwoord dat loopt, loopt door na teruggeven en na plaats maken.
-16. De teller van lopende aanvragen daalt na een afgebroken verbinding, na een `HEAD` en na een
-    fout.
+16. Een afgebroken verbinding, een `HEAD` en een fout laten geen gebruik achter dat doorloopt: drie
+    minuten later is de sleutel in rust.
 17. De logregel bevat geen geheim en geen cookie.
+18. Verse sleutel: grens 1, toestel A maakt een sleutel en opent nog niets, toestel B krijgt `429`.
+    Zonder "aanmaken is gebruik" krijgt B de plaats en verliest A zijn sleutel.
+19. Negende sleutel op één toestel neemt niet de sleutel weg die een ander tabblad net heeft gemaakt.
+20. Een rustend toestel begint weer terwijl een ander plaats maakt: het behoudt zijn sleutel, en de
+    ander krijgt `429`.
+21. Het intrekken van een login-sessie slaagt altijd naast een gelijktijdige aanvraag voor een
+    sleutel, en geen van beide blijft hangen.
+22. De app van nu (geen `DELETE`, hartslag van twee minuten) op de nieuwe server, grens 1: de
+    volgende aflevering krijgt haar sleutel, en de speler krijgt geen accesstoken.
 
 Server, teruggeven:
 
-18. Eigen sleutel: `204`, daarna `401` op de bron. Was het de laatste van het toestel, dan kan een
+23. Eigen sleutel: `204`, daarna `401` op de bron. Was het de laatste van het toestel, dan kan een
     ander toestel meteen starten.
-19. Sleutel van een andere gebruiker, van een andere login-sessie van dezelfde gebruiker (ook met
+24. Sleutel van een andere gebruiker, van een andere login-sessie van dezelfde gebruiker (ook met
     hetzelfde `device_id`), een onbekende id, een verlopen sleutel en een ongeldige id: telkens
     `204`, bij een geldige id met dezelfde headers, en de vreemde sleutel opent nog. Deze test faalt
     als de route de bestaande functie gebruikt die alleen op id filtert.
-20. Zonder accesstoken, met een ingetrokken login-sessie en met alleen de cookie van de sleutel:
+25. Zonder accesstoken, met een ingetrokken login-sessie en met alleen de cookie van de sleutel:
     `401`, niets beëindigd.
-21. Twee keer achter elkaar: twee keer `204`.
-22. De wissende cookie heeft `HttpOnly` en `SameSite=Strict`, en `Secure` via https en niet via
+26. Twee keer achter elkaar: twee keer `204`.
+27. De wissende cookie heeft `HttpOnly` en `SameSite=Strict`, en `Secure` via https en niet via
     http, gelijk aan de cookie bij het aanmaken.
-23. Een API-token beëindigt alleen sleutels van zijn eigen sessie; de route is geen MCP-gereedschap.
-24. `TestScopeBoundaryAfterPS4` en `verify-local.sh` kennen de nieuwe route; het antwoord valideert
+28. Een API-token beëindigt alleen sleutels van zijn eigen sessie; de route is geen MCP-gereedschap.
+29. `TestScopeBoundaryAfterPS4` en `verify-local.sh` kennen de nieuwe route; het antwoord valideert
     tegen `openapi.yaml`; `scripts/check_protocol.sh` is groen.
 
 App:
 
-25. Met de vlag en `429`: geen afspeelresultaat, geen accesstoken in de headers van de speler, wel
+30. Met de vlag en `429`: geen afspeelresultaat, geen accesstoken in de headers van de speler, wel
     de melding met de grens. Zonder de wijziging start de speler met het accesstoken.
-26. De melding beweert in geen enkele taal meer dan de server weet, en vraagt geen keuze.
-27. Zonder de vlag en `429`: het gedrag van nu.
-28. De hartslag is 30 seconden met de vlag en twee minuten zonder.
-29. Loslaten roept `DELETE` één keer aan; een wissel op dezelfde versie roept hem niet aan zolang
+31. De melding beweert in geen enkele taal meer dan de server weet, en vraagt geen keuze.
+32. Zonder de vlag en `429`: het gedrag van nu.
+33. De hartslag is 30 seconden met de vlag en twee minuten zonder.
+34. Loslaten roept `DELETE` één keer aan; een wissel op dezelfde versie roept hem niet aan zolang
     het nieuwe resultaat de sleutel houdt.
-30. Teruggeven na een profielwissel gebruikt het account dat de sleutel opende.
-31. Mislukt het token voor ondertitels na het openen van de sleutel, dan gaat de sleutel terug.
-32. Sleutel kwijt tijdens het spelen: de hartslag krijgt `401`, de app vraagt één keer een nieuwe en
-    speelt verder op dezelfde plek. Een tweede keer geeft de melding en geen derde poging.
-33. Sleutel kwijt op pauze: geen nieuwe sleutel tot de gebruiker hervat.
-34. Grens 1, de volgende aflevering mislukt na het openen van haar sleutel: de vorige speelt door,
+35. Teruggeven na een profielwissel gebruikt het account dat de sleutel opende.
+36. Mislukt het token voor ondertitels na het openen van de sleutel, dan gaat de sleutel terug.
+37. Sleutel kwijt tijdens het spelen: de hartslag krijgt `401`, de app vraagt één keer een nieuwe en
+    speelt verder op dezelfde plek. Een tweede keer binnen vijf minuten geeft de melding en geen derde
+    poging; na vijf minuten gewoon afspelen herstelt de speler zich wel opnieuw.
+38. Sleutel kwijt op pauze: geen nieuwe sleutel tot de gebruiker hervat.
+39. Grens 1, de volgende aflevering mislukt na het openen van haar sleutel: de vorige speelt door,
     ook na een zoekactie, en de nieuwe sleutel is teruggegeven.
-35. Een andere mislukte sleutel valt nog terug op het accesstoken.
-36. De melding in Pleya Verify op telefoon en tv, met beeld; alle talen aanwezig.
-37. Plex, Jellyfin en lokaal: bestaande afspeeltests ongewijzigd groen.
+40. Een andere mislukte sleutel valt nog terug op het accesstoken.
+41. De melding in Pleya Verify op telefoon en tv, met beeld; alle talen aanwezig.
+42. Plex, Jellyfin en lokaal: bestaande afspeeltests ongewijzigd groen.
+43. Lange pauze: na tien minuten pauze stopt de hartslag, drie minuten later krijgt een ander toestel
+    de plaats, en bij hervatten herstelt de speler zich of toont hij de melding.
+44. De melding bij `429` noemt geen wachttijd.
 
 Pleya Web:
 
-38. Sluiten van de speler roept `DELETE` aan voor een sleutel die deze pagina opende, en niet voor
+45. Sluiten van de speler roept `DELETE` aan voor een sleutel die deze pagina opende, en niet voor
     een andere.
-39. Gedupliceerd tabblad: elk tabblad heeft een eigen sleutel, en het sluiten van het ene laat het
+46. Gedupliceerd tabblad: elk tabblad heeft een eigen sleutel, en het sluiten van het ene laat het
     andere spelen, ook na een zoekactie.
-40. Twee tabbladen spelen tegelijk bij grens 1, en een ander toestel krijgt `429`.
-41. Starten met een id die niet meer werkt, en een bron die halverwege weigert: één nieuwe sleutel
+47. Twee tabbladen spelen tegelijk bij grens 1, en een ander toestel krijgt `429`.
+48. Starten met een id die niet meer werkt, en een bron die halverwege weigert: één nieuwe sleutel
     vanzelf en verder op dezelfde plek; daarna de melding met de knop.
-42. De hartslag loopt zolang de speler open is.
-43. De tekst van de instelling en van de melding volgt de vlag.
+49. De hartslag loopt zolang de speler open is en stopt na tien minuten pauze.
+50. De tekst van de instelling en van de melding volgt de vlag.
+51. Een omgezette film houdt een sleutel in gebruik: het toestel telt mee, en een ander toestel
+    krijgt bij grens 1 `429`.
+52. Van omgezet naar de originele kwaliteit terwijl een ander toestel wil kijken: de wissel slaagt,
+    omdat het toestel al een plaats heeft. Zonder de sleutel bij omzetting geeft de wissel `429`.
 
 ## 15. De terugweg
 
@@ -621,11 +699,18 @@ Pleya Web:
 - **De grens wordt ruimer voor wie niets doet.** Acht betekende acht sleutels en wordt acht
   toestellen met elk hooguit acht sleutels. Voor grens 1 is dat de bedoeling; een beheerder met een
   andere waarde moet het weten. Het staat in de tekst van de instelling en hoort in de releasenotes.
-- De teller en het laatste einde van een aanvraag zijn nieuwe toestand in het geheugen. Een fout
-  erin kan een toestel dat kijkt in rust laten lijken, en dat breekt een harde grens. Daarom
-  controles 4, 5 en 16.
-- Na een herstart van de server geldt alleen `last_used_at`. Een speler met een lange lopende
-  aanvraag van vóór de herstart is die aanvraag toch al kwijt.
+- Het moment van het laatste gebruik is nieuwe toestand in het geheugen. Een fout erin kan een
+  toestel dat kijkt in rust laten lijken, en dat breekt een harde grens. Daarom controles 4, 5, 16
+  en 18.
+- **Precies op drie minuten.** Tussen de laatste toets op rust en het vastleggen van de transactie
+  kan een rustend toestel net weer beginnen. Het krijgt dan `401` en herstelt zichzelf; het was drie
+  minuten stil. Controle 20 dekt het venster daarvoor.
+- **De grens telt niet iedereen** (5.1): externe spelers, oudere apps op het accesstoken en oudere
+  webversies bij een omgezette film vallen erbuiten. Een beheerder die op de grens rekent als slot
+  heeft dat niet.
+- **Een oudere app op pauze** houdt zijn plaats zonder einde, zoals nu, tot hij is bijgewerkt.
+- Na een herstart van de server gelden alleen `last_used_at` en `created_at`. Een antwoord dat toen
+  liep is door de herstart toch al afgebroken.
 - Een oudere app die één hartslag mist en een oudere webversie zonder hartslag kunnen hun sleutel
   verliezen terwijl ze nog nodig zijn (hoofdstuk 10). Niet gemeten.
 - `device_id` als kenmerk van een toestel leunt op een waarde van de client (hoofdstuk 11).
@@ -643,12 +728,28 @@ Pleya Web:
 4. `DELETE` met een ongeldige id: `204`. Eén geval, één antwoord (6.1).
 5. Een eigen regel in de masterlijst: ja, S14.8.
 
-## 18. Open
+## 18. Wat Michel moet bevestigen voordat het venster opengaat
+
+Dit model is de uitleg van de regie van wat Michel vroeg. Het venster gaat pas open als hij
+uitdrukkelijk ja zegt op elk van deze vijf punten:
+
+1. **De instelling betekent voortaan "toestellen die tegelijk kijken".** Wie 8 laat staan, laat meer
+   toe dan nu: acht toestellen met elk hooguit acht streams.
+2. **Een browser is één toestel.** Meer films in tabbladen van dezelfde browser tellen als één.
+3. **Wie drie minuten weg is, kan bij een volle grens zijn plaats kwijtraken**: een telefoon op de
+   achtergrond, een tv in slaap. Hij krijgt hem terug zodra er weer plaats is.
+4. **Kijken er echt genoeg andere toestellen, dan start de app niet en toont hij een melding.** Bij
+   grens 1 kijkt een tweede toestel dus niet mee. Wie het wil zoals bij Plex en Jellyfin, waar
+   afspelen nooit op een grens stuit, zet de grens hoger.
+5. **Hoe lang een pauze een plaats mag bezetten.** Het voorstel is tien minuten, plus de drie
+   minuten rust.
+
+## 19. Open
 
 - De rusttijd van drie minuten en de hartslag van 30 seconden zijn een voorstel. De regie noemde
   Michel ongeveer 90 seconden; hoofdstuk 5.3 legt uit waarom dat oudere apps raakt.
-- Eén plaats per browser (9.1) en `device_id` als kenmerk van een toestel (5.1) zijn keuzes van de
-  uitwerking.
 - De woorden van de meldingen en van de instelling zijn voorbeelden; de bouw legt de definitieve
   tekst in alle talen vast.
 - Wat een `401` halverwege in elke browser als fout van het videoelement geeft, is niet gemeten.
+- Dat alle tabbladen van één browser één login-sessie delen is gelezen uit de cookiemodus van Pleya
+  Web en niet getest; de bouw legt het met controle 47 vast.

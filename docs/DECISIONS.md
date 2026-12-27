@@ -6724,7 +6724,7 @@ Voorheen DEC-XXX (profielpoort).
 ## DEC-XXX: De grens voor streams telt toestellen die kijken, en een plaats komt vanzelf vrij
 
 **Date:** 2026-12-27
-**Status:** accepted voor de richting (Michel, 27 december 2026, drie uitspraken hieronder). De uitwerking staat in het [venstervoorstel](pleya-server-streamsessie-venstervoorstel.md), derde versie; de eerste versie is aanvalsgericht gereviewd en niet akkoord bevonden, deze versie is nog niet gereviewd. Dit besluit opent geen protocolvenster.
+**Status:** voorgesteld. Michel vroeg op 27 december 2026 om dit plan (zijn woorden staan hieronder); hij heeft het model nog niet goedgekeurd. Het besluit wordt pas van kracht, en het protocolvenster gaat pas open, na zijn uitdrukkelijke ja op de vijf punten onder "Te bevestigen door Michel" en na een akkoorde aanvalsgerichte review. De review vervangt zijn ja niet. De uitwerking staat in het [venstervoorstel](pleya-server-streamsessie-venstervoorstel.md), vierde versie; de eerste en de derde versie zijn aanvalsgericht gereviewd en niet akkoord bevonden.
 **Roadmap:** C-05, regel S14.8 in de masterlijst. Vult DEC-051 aan.
 **Context:** Op een server met `max_stream_sessions` op 1 startte de volgende aflevering wel, maar viel het beeld na ongeveer een kwartier weg. De app houdt per versie een streamsessie vast en het protocol kent geen route om er een te beëindigen. De sessie voor de volgende aflevering werd daarom geweigerd met `429 session.stream_session_limit`, waarna de app het accesstoken gebruikte, dat een kwartier leeft. Met de standaardgrens van acht gebeurt hetzelfde bij de negende titel binnen een half uur. DEC-051 koos bewust voor weigeren: een levende stream wordt niet beëindigd om plaats te maken. Die regel beschermt een ander toestel, maar hield ook het eigen toestel tegen, omdat de server sessies telde en geen toestellen.
 
@@ -6732,20 +6732,28 @@ Voorheen DEC-XXX (profielpoort).
 
 1. Op de vraag welke van twee oplossingen hij wilde (een client geeft zijn sessie terug; de server vervangt op de grens een oude sessie van hetzelfde toestel), met als gevolgen erbij dat twee tabbladen van Pleya Web elkaar bij een lage grens kunnen onderbreken en dat de protocoltekst wijzigt: "Beide".
 2. Op de vraag wat de app moet doen als een ander toestel de grens vult: "Dit is bij plex toch ook niet zorg gewoon dat het werkt waarom heb je steeds nieuwe sessie nodig tijdens het afspelen".
-3. Daarna: "Kijk dan bij emby of jellyfin hoe het daar werkt en mee wordt omgegaan en maak op basis daarvan een plan", en over het geheel dat het opgelost moet worden.
+3. Daarna: "Kijk dan bij emby of jellyfin hoe het daar werkt en mee wordt omgegaan en maak op basis daarvan een plan".
 
 **Wat zijn keuze is:** teruggeven en vervangen op hetzelfde toestel (uitspraak 1); dat afspelen gewoon werkt en niet om een nieuwe sessie struikelt (uitspraak 2); dat het plan volgt uit hoe Jellyfin en Emby het doen (uitspraak 3).
 
-**Wat uitleg van de regie is, en door Michel terug te draaien:** alles hieronder dat verder gaat dan die drie uitspraken. In het bijzonder dat de grens toestellen telt, dat een toestel na een rusttijd zijn plaats kan verliezen aan een ander, de waarden van hartslag en rusttijd, dat alle tabbladen van één browser één toestel zijn, en dat de app bij een echte weigering een melding toont in plaats van te starten.
+**Wat uitleg van de regie is:** alles hieronder dat verder gaat dan die drie uitspraken. In het bijzonder dat de grens toestellen telt, dat een toestel na een rusttijd zijn plaats kan verliezen aan een ander, de waarden van hartslag, rusttijd en pauzetijd, dat alle tabbladen van één browser één toestel zijn, en dat de app bij een echte weigering een melding toont in plaats van te starten.
 
-**Decision:**
+**Te bevestigen door Michel:**
+
+1. De instelling `max_stream_sessions` betekent voortaan "toestellen die tegelijk kijken". Wie 8 laat staan, laat meer toe dan nu.
+2. Een browser is één toestel: meer films in tabbladen tellen als één.
+3. Wie drie minuten weg is (telefoon op de achtergrond, tv in slaap) kan bij een volle grens zijn plaats kwijtraken.
+4. Kijken er echt genoeg andere toestellen, dan start de app niet en toont hij een melding. Bij grens 1 kijkt een tweede toestel dus niet mee; wie het wil zoals bij Plex en Jellyfin zet de grens hoger.
+5. Hoe lang een pauze een plaats mag bezetten; het voorstel is tien minuten.
+
+**Voorgesteld besluit:**
 
 1. **De sessie per bestand blijft**, om de reden van DEC-051: een gelekte sleutel opent één bestand en verloopt vanzelf.
-2. **De grens telt toestellen die kijken.** Een toestel is een login-sessie; een andere login-sessie van dezelfde gebruiker met hetzelfde `device_id` is hetzelfde toestel. Een toestel kijkt als het een sessie heeft waarop een aanvraag loopt of die korter dan drie minuten geleden gebruikt is. `max_stream_sessions` is voortaan het aantal toestellen van één gebruiker dat tegelijk kijkt. Een toestel heeft hooguit acht sessies.
+2. **De grens telt toestellen die kijken.** Een toestel is een login-sessie; een andere login-sessie van dezelfde gebruiker met hetzelfde `device_id` is hetzelfde toestel. Een toestel kijkt als het een sessie heeft die korter dan drie minuten geleden is aangemaakt of gebruikt. De grens telt alleen toestellen die een streamsessie gebruiken; de nieuwe app en Pleya Web doen dat bij elke manier van afspelen. `max_stream_sessions` is voortaan het aantal toestellen van één gebruiker dat tegelijk kijkt. Een toestel heeft hooguit acht sessies.
 3. **Tellen alleen bij het starten.** Een toestel dat al kijkt krijgt de sessie voor de volgende aflevering altijd. Een film die loopt stopt nooit door de grens.
-4. **Een plaats komt vanzelf vrij:** door teruggeven via een nieuwe route, door drie minuten stilte, en doordat hetzelfde toestel opnieuw inlogt. Een nieuwe client gebruikt zijn sessie elke 30 seconden.
-5. **Een speler die zijn sessie kwijt is terwijl hij hem nog nodig heeft**, vraagt zelf één keer een nieuwe en gaat verder op zijn plek.
-6. **Een echte weigering** (er kijken zoveel andere toestellen als de grens toelaat) blijft `429`. Tegen een server met de nieuwe vlag start de app dan niet op het accesstoken, maar toont hij een melding met de grens, zonder keuzevenster.
+4. **Een plaats komt vanzelf vrij:** door teruggeven via een nieuwe route, door drie minuten stilte, en doordat hetzelfde toestel opnieuw inlogt. Een nieuwe client gebruikt zijn sessie elke 30 seconden en stopt daarmee na tien minuten pauze, zodat een vergeten pauze geen plaats bezet houdt.
+5. **Een speler die zijn sessie kwijt is terwijl hij hem nog nodig heeft**, vraagt zelf een nieuwe en gaat verder op zijn plek, niet vaker dan één keer achter elkaar.
+6. **Een echte weigering** (er kijken zoveel andere toestellen als de grens toelaat) blijft `429`. Tegen een server met de nieuwe vlag start de app dan niet op het accesstoken, maar toont hij een melding met de grens, zonder keuzevenster en zonder een wachttijd te beloven.
 7. **Tellen gebeurt onder een rijvergrendeling op de gebruiker**, en intrekken blijft een lopende stream raken.
 8. **Een oudere app werkt op een nieuwe server; een nieuwe app houdt op een oudere server het gedrag van nu.**
 
@@ -6755,7 +6763,8 @@ Voorheen DEC-XXX (profielpoort).
 - Twee films tegelijk in één browser tellen als één toestel, ook bij grens 1. Tabbladen onderbreken elkaar daardoor niet meer; het gevolg dat Michel bij uitspraak 1 aanvaardde doet zich in deze uitwerking alleen nog voor bij een negende sessie in één browser.
 - Een toestel dat op een ander toestel langer dan drie minuten stil is (telefoon op de achtergrond, tv in slaap) kan zijn plaats verliezen als de grens vol is en een ander wil starten. Het herstelt zichzelf als er weer plaats is.
 - De belofte uit DEC-051 dat een levende stream nooit wordt beëindigd om plaats te maken, geldt voortaan voor een toestel dat kijkt.
-- Het hele voorstel gaat als één venster open, na een akkoorde aanvalsgerichte review en eerst vastgelegd in de masterlijst. Het is geen venster onder punt 2 van het [mandaatbesluit](#dec-xxx-mandaat-zelfstandig-afronden), omdat het de betekenis van iets bestaands verandert.
+- Het hele voorstel gaat als één venster open, na Michels ja en een akkoorde aanvalsgerichte review, en eerst vastgelegd in de masterlijst. Het is geen venster onder punt 2 van het [mandaatbesluit](#dec-xxx-mandaat-zelfstandig-afronden), omdat het de betekenis van iets bestaands verandert.
+- Wie zonder streamsessie kijkt telt niet mee: een externe speler met een streamtoken, een oudere app op het accesstoken, een oudere webversie bij een omgezette film. De grens is een huisregel voor de eigen clients en geen slot op de bytes.
 - Geen migratie. `docs/pleya-protocol/v1/openapi.yaml` verandert pas bij de bouw.
 - Het oudere [voorstel voor beheerde streamsessies](pleya-server-managed-stream-session-proposal.md) wijkt voor dit besluit op het punt van beëindigen en de grens.
 - De terugval van de app op het accesstoken bij andere fouten dan `429` blijft staan.

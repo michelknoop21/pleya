@@ -13,10 +13,13 @@ Roadmap C-05 (S14.8). [DEC-XXX (streamsessie per toestel)](DECISIONS.md#dec-xxx-
 - Michel vroeg op 27 december 2026 om een plan op basis van hoe Jellyfin en Emby het doen. Het voorstel: de sessie per
   bestand blijft, de grens telt toestellen die kijken, een toestel dat al kijkt krijgt de volgende aflevering altijd, en
   een plaats komt vrij door teruggeven of door drie minuten stilte.
-- Alleen documenten: het [venstervoorstel](pleya-server-streamsessie-venstervoorstel.md) (derde versie), het besluit,
+- Alleen documenten: het [venstervoorstel](pleya-server-streamsessie-venstervoorstel.md) (vierde versie), het voorgestelde besluit,
   een nieuwe open regel S14.8 in de masterlijst en een aantekening boven het oudere voorstel voor beheerde
   streamsessies. Geen code, geen wijziging aan `openapi.yaml`, geen venster geopend.
-- De eerste versie is aanvalsgericht gereviewd en niet akkoord bevonden; deze versie wacht op review.
+- Een vergeten pauze houdt een plaats hooguit dertien minuten bezet. De grens telt alleen toestellen die een
+  streamsessie gebruiken; de nieuwe app en Pleya Web doen dat bij elke manier van afspelen.
+- Twee versies zijn aanvalsgericht gereviewd en niet akkoord bevonden; de vierde wacht op review. Het venster gaat pas
+  open na een uitdrukkelijk ja van Michel op vijf punten en een akkoorde review.
 - Unified impact: geen; alleen de bron Pleya Server.
 
 ## [2026-12-27] Pleya Web: de service worker keurt het inhoudstype per soort bestand
