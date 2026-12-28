@@ -90,11 +90,11 @@ class DownloadManagerService {
 
   // Downloads whose pictures (artwork and chapter pictures) are still to be
   // fetched: they wait for Wi-Fi (App 20), or a round for them did not get
-  // through. Kept in the preferences under [_picturesWaitingKey], so they come
+  // through. Kept in the preferences under [picturesWaitingKey], so they come
   // after a restart as well; a title leaves the list only once the server has
   // answered for every picture.
   final Set<String> _picturesWaitingForWifi = {};
-  static const _picturesWaitingKey = 'download_pictures_waiting';
+  static const picturesWaitingKey = 'download_pictures_waiting';
   bool _picturesWaitingLoaded = false;
   bool _repairWaitsForWifi = false;
 
@@ -1099,8 +1099,8 @@ class DownloadManagerService {
   Future<void> _loadPicturesWaiting() async {
     if (_picturesWaitingLoaded) return;
     try {
-      final prefs = (await SettingsService.getInstance()).prefs;
-      _picturesWaitingForWifi.addAll(prefs.getStringList(_picturesWaitingKey) ?? const []);
+      final settings = await SettingsService.getInstance();
+      _picturesWaitingForWifi.addAll(settings.readStringList(picturesWaitingKey));
       _picturesWaitingLoaded = true;
     } catch (e) {
       appLogger.w('Could not read which downloads wait for their pictures', error: e);
@@ -1112,8 +1112,11 @@ class DownloadManagerService {
     final changed = waiting ? _picturesWaitingForWifi.add(globalKey) : _picturesWaitingForWifi.remove(globalKey);
     if (!changed) return;
     try {
-      final prefs = (await SettingsService.getInstance()).prefs;
-      await prefs.setStringList(_picturesWaitingKey, _picturesWaitingForWifi.toList());
+      // Through the typed helper and without a mutation report: the list is
+      // about the files on this device and has no business in sync or export
+      // (registered as runtime cache in the policy registry).
+      final settings = await SettingsService.getInstance();
+      await settings.writeStringList(picturesWaitingKey, _picturesWaitingForWifi.toList());
     } catch (e) {
       appLogger.w('Could not store which downloads wait for their pictures', error: e);
     }

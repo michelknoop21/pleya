@@ -75,8 +75,8 @@ class DownloadArtworkService {
   ///
   /// False when it is worth another try: the server gave no answer at all.
   /// True when the picture is there, and also when the server answered that it
-  /// has none or sent something that is no picture, which asking again does
-  /// not change.
+  /// does not exist (404, 410) or sent something that is no picture, which
+  /// asking again does not change.
   Future<bool> downloadSingleArtwork(ServerId serverId, DownloadArtworkSpec spec) async {
     if (spec.url.isEmpty) {
       appLogger.w('Empty artwork URL for: ${spec.localKey}');
@@ -128,9 +128,12 @@ class DownloadArtworkService {
     }
   }
 
-  /// Whether [error] is the server saying no (a status code), and not a request
-  /// that never got an answer.
-  static bool serverAnswered(Object error) => error is MediaServerHttpException && error.statusCode != null;
+  /// Whether [error] is the server saying for good that the picture does not
+  /// exist (404, 410). Anything else can pass: no answer at all, a token that
+  /// ran out (401, 403), a busy server (429) or one that is down behind a
+  /// proxy (5xx).
+  static bool serverAnswered(Object error) =>
+      error is MediaServerHttpException && (error.statusCode == 404 || error.statusCode == 410);
 
   static Future<bool> isUsableArtworkFile(File file) async {
     try {

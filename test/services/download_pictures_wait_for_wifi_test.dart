@@ -22,6 +22,8 @@ import 'package:pleya/services/download_manager_service.dart';
 import 'package:pleya/services/download_storage_service.dart';
 import 'package:pleya/services/download_task_records.dart';
 import 'package:pleya/services/plex_api_cache.dart';
+import 'package:pleya/services/preferences/preference_sync_policy.dart';
+import 'package:pleya/services/preferences/preference_sync_scope.dart';
 import 'package:pleya/services/settings_service.dart';
 import 'package:pleya/utils/media_server_http_client.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
@@ -208,6 +210,14 @@ void main() {
     });
   }
 
+  test('the list of what waits stays on this device: no sync, no export', () {
+    const key = DownloadManagerService.picturesWaitingKey;
+    expect(PreferenceSyncPolicyRegistry.maySync(key), isFalse);
+    expect(PreferenceSyncPolicyRegistry.isExportable(key), isFalse);
+    expect(PreferenceSyncPolicyRegistry.policyFor(key).sensitivity, PreferenceSensitivity.runtimeCache);
+    expect(PreferenceSyncPolicyRegistry.policyFor(key).scope, PreferenceScopeKind.deviceLocal);
+  });
+
   group('what waits does come', () {
     const backend = MediaBackend.plex;
     const all = ['/film-thumb', '/film-art', '/chapter-1'];
@@ -296,22 +306,61 @@ void main() {
       expect(pictures(), containsAll(all));
     });
 
-    test('a picture the server says it does not have is not asked for for ever', () async {
+    // Only "it does not exist" is final. A server that is down behind a proxy
+    // (5xx), a token that ran out (401, 403) or a server that is busy (429)
+    // can have the picture later.
+    for (final (status, isFinal) in [
+      (404, true),
+      (410, true),
+      (401, false),
+      (403, false),
+      (429, false),
+      (500, false),
+      (502, false),
+      (503, false),
+    ]) {
+      test('a picture answered with $status ${isFinal ? 'is not asked for again' : 'keeps waiting'}', () async {
+        final manager = await start(wifiOnly: true, backend: backend);
+        await finishVideo(manager);
+        final asked = <String>[];
+        int? answer = status;
+        refuse = (path) {
+          if (path != '/chapter-1') return null;
+          asked.add(path);
+          return answer;
+        };
+        connection = wifi;
+        await manager.debugHandleConnectivity(wifi);
+        expect(pictures(), containsAll(['/film-thumb', '/film-art']));
+        expect(asked, hasLength(1));
+
+        // The server is itself again by the next round.
+        answer = null;
+        await serverShowsUp(manager, backend);
+        expect(asked, hasLength(isFinal ? 1 : 2));
+        expect(pictures().contains('/chapter-1'), !isFinal);
+
+        // One round per event, and nothing left to ask after it.
+        await serverShowsUp(manager, backend);
+        expect(asked, hasLength(isFinal ? 1 : 2));
+      });
+    }
+
+    test('a server that keeps refusing is asked once per round, for what is missing only', () async {
       final manager = await start(wifiOnly: true, backend: backend);
       await finishVideo(manager);
-      final asked = <String>[];
-      refuse = (path) {
-        if (path != '/chapter-1') return null;
-        asked.add(path);
-        return 404;
-      };
+      refuse = (path) => path == '/chapter-1' ? 502 : null;
       connection = wifi;
       await manager.debugHandleConnectivity(wifi);
-      expect(pictures(), containsAll(['/film-thumb', '/film-art']));
-      expect(asked, hasLength(1));
-
+      fetched.clear();
+      final asked = <String>[];
+      refuse = (path) {
+        asked.add(path);
+        return path == '/chapter-1' ? 502 : null;
+      };
       await serverShowsUp(manager, backend);
-      expect(asked, hasLength(1));
+      await serverShowsUp(manager, backend);
+      expect(asked, ['/chapter-1', '/chapter-1'], reason: 'the pictures that are there are not fetched again');
     });
 
     test('a download that is deleted meanwhile is let go', () async {
