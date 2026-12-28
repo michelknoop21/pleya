@@ -17,7 +17,7 @@ Roadmap A-12. Reparatie, gevonden bij de melding over de audiotaal per serie.
 
 ## [2026-12-27] De taal die je voor een serie kiest geldt ook op de andere server
 
-Roadmap A-12. Besluit: [DEC-XXX (seriekeuze gedeeld)](DECISIONS.md#dec-xxx-seriekeuze-gedeeld).
+Roadmap A-12. Besluit: [DEC-239 (seriekeuze gedeeld)](DECISIONS.md#dec-xxx-seriekeuze-gedeeld).
 
 - **Melding:** bij een Nederlandse serie het geluid op Nederlands gezet, en de volgende aflevering stond weer op Engels.
   Nagebootst: staat dezelfde serie op twee servers en speelt de volgende aflevering via de andere, dan vond Pleya de

@@ -16,8 +16,9 @@ of er nog werk aan de speler nodig is. Android staat los en kan zodra P2 klaar i
 | E. Android TV | 28 min |
 | F. Android-telefoon | 17 min |
 | G. Pleya Web op het beginscherm, pas na een nieuwe serveruitrol | 14 min |
+| H. Proeven van 27 december | 35 min |
 
-Samen ruim vierenhalf uur, plus het klaarzetten; deel G staat los en telt daar niet in mee. Verdelen over een paar dagen mag. Per toestel staat het belangrijkste bovenaan,
+Samen ruim vierenhalf uur, plus het klaarzetten; deel G en deel H staan los en tellen daar niet in mee. Verdelen over een paar dagen mag. Per toestel staat het belangrijkste bovenaan,
 dus stoppen halverwege is niet erg.
 
 **Zo geef je het door:** het nummer en "goed" of "fout", bijvoorbeeld "A1 goed, A3 fout: geen geluid".
@@ -145,6 +146,19 @@ https-adres van je server voor nodig en een iPhone; G1 en G2 doe je ook een keer
 | G4 | **Afspelen, 5 min.** Speel een film, ga naar volledig scherm en terug, en vergrendel de iPhone terwijl hij speelt | De film speelt en volledig scherm werkt. Geef door wat er bij vergrendelen gebeurt: speelt het geluid door of stopt het |
 | G5 | **Zonder internet, 2 min.** Sluit de app, zet vliegtuigstand aan en open hem weer. Zet vliegtuigstand uit en tik op Opnieuw proberen | Eerst "Geen verbinding met de server" op een donkere pagina, daarna de app |
 | G6 | **Na een update, 3 min. Pas als een sessie zegt dat er daarna nog een nieuwe server op staat.** Laat de app op de achtergrond staan en open hem na de update weer. Sluit en open hem nog een keer | De app werkt, uiterlijk na de tweede keer openen met de nieuwe versie. Je hoeft hem niet van het beginscherm te halen |
+
+## H. Proeven van 27 december (35 min)
+
+Voor wat je op 27 december meldde. Doe dit met de nieuwe build, op al je toestellen bijgewerkt: de taalkeuze per
+serie gaat via iCloud mee, en een toestel op de oude build kan haar weer weggooien. Laat de grens voor
+streamsessies in Pleya Web op 8 staan.
+
+| # | Wat je doet | Wat je hoort te zien |
+| --- | --- | --- |
+| H1 | **Audiotaal op de Apple TV, 10 min.** Neem een Nederlandse serie die op je beide servers staat. Start een aflevering vanuit Verder kijken en zet het geluid op Nederlands. Stop, en start de volgende aflevering weer vanuit Verder kijken. Laat daarna een aflevering aflopen, zodat de volgende vanzelf begint | Beide keren Nederlands. Heel kort Engels in de eerste seconde kan. Gaat het mis: open Info in de speler, noteer de bron, en stuur het logboek meteen |
+| H2 | **Lang kijken, 20 min.** Kijk op een toestel naar keuze langer dan een kwartier achter elkaar naar een aflevering van je Pleya Server en laat de volgende aflevering beginnen | Het beeld blijft lopen, ook na een kwartier, en de volgende aflevering start. Valt het weg: noteer na hoeveel minuten en stuur het logboek |
+| H3 | **Downloads en het filter Beschikbaar, 5 min.** Zet op je iPhone twee downloads klaar en kijk of ze allebei binnenkomen. Open daarna je kijklijst en zet het filter Beschikbaar aan | Beide downloads komen binnen. Het filter toont alleen titels die op een van je servers staan |
+| H4 | **Beeld-in-beeld op de iPhone: niet opnieuw melden.** De fout die je meldde is in deze build nog niet hersteld. Het herstel komt in de build daarna | Niets te doen. Zie je het weer, dan is dat bekend |
 
 ## Voor de sessie die dit verwerkt
 

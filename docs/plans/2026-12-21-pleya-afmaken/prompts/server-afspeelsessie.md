@@ -1,0 +1,197 @@
+# Kijken op meer toestellen: de nieuwe versie van Pleya Server
+
+**Plak deze prompt na de [TestFlight-prompt](volgende-build-testflight.md).** De volgorde is niet verplicht voor
+de server, maar de app-kant merk je pas met de nieuwe build.
+
+Wat erin zit, alles wat sinds bundel 3 aan serverwerk op `main` kwam:
+
+- de grens voor streams telt toestellen die tegelijk kijken, en een plaats komt vanzelf vrij (#897, jouw besluit
+  van 27 december, [DEC-238](../../../DECISIONS.md#dec-xxx-streamsessie-teruggeven-en-vervangen));
+- Pleya Web is als app te installeren (#878, met de opvolging #889);
+- een ondertitelspoor wordt niet meer twee keer uitgepakt (#841).
+
+De database verandert niet. Er komt geen app-build.
+
+Roadmap: C-05 (S14.8, S7.7). Zet je Mac aan en ontgrendeld en plak alles onder de lijn in een nieuwe Claude
+Code-sessie in je Pleya-map. Je hoeft er niet bij te blijven.
+
+Wat je vooraf moet weten:
+
+1. **Zonder meer gaat de sessie alleen naar je testserver.** Ze doet daar de controles en een proef in een echte
+   browser, schrijft een verslag en stopt.
+2. **Naar je echte server gaat ze alleen als jij dat erbij zet.** Bundel 2 en 3 zijn klaar, dus je eerdere ja is
+   op. Wil je dat ze in dezelfde ronde ook je echte server bijwerkt, zet dan onder de prompt deze regel:
+
+   `Ja, ook naar mijn echte server, op de nachtelijke back-up.`
+
+   Dan geldt wat je op 24 december koos: de back-up die je server 's nachts zelf maakte telt, hooguit 24 uur oud,
+   met een hersteltest van een kopie op de testserver. Daarvoor staat tijdelijk een kopie van je hele database op
+   de testserver. Klopt er iets niet, dan rolt ze niet uit.
+3. **De grens voor streamsessies blijft zoals jij hem zette.** De sessie verandert hem niet op je echte server.
+   Op de testserver zet ze hem voor de proef tijdelijk op 1 en daarna terug.
+4. **Gaat het op je echte server mis, dan zet de sessie de vorige versie terug.** Dat kan zonder verlies, omdat
+   de database niet verandert. Lukt ook dat niet, dan stopt ze; de server kan dan weg zijn tot jij kijkt.
+5. **Wat open blijft en op jou wacht:** kijken en afspelen na de uitrol, de web-app op het beginscherm van je
+   iPhone ([deel G van de toestelronde](../TOESTELRONDE.md#g-pleya-web-op-het-beginscherm-14-min)) en kijken op
+   twee echte toestellen tegelijk.
+
+---
+
+Je bent de lokale sessie op mijn Mac en werkt zonder mij. Sla elke stap over waar je mij voor nodig hebt: iets
+bekijken of afspelen op een toestel, inloggen met mijn account. Vraag me niets. Schrijf bij elke overgeslagen stap
+op dat hij open blijft en waarom.
+
+Je zet de serverwijzigingen van na bundel 3 op mijn testserver en bewijst ze daar. Naar mijn echte server ga je
+alleen als onder deze prompt letterlijk de regel `Ja, ook naar mijn echte server, op de nachtelijke back-up.`
+staat. Staat hij er niet, dan is het antwoord nee en eindig je na stap 5 met het verslag.
+
+Lees eerst `AGENTS.md`, `docs/agents/server.md`, `pleya_server/CLAUDE.md`,
+`docs/pleya-server-operator-backup.md` (Hersteltest), `pleya_server/README.md` (Testinstance) en in
+`docs/DECISIONS.md` de ankers `dec-xxx-streamsessie-teruggeven-en-vervangen` (DEC-238),
+`dec-xxx-altijd-testflight-en-ronde-zonder-michel` (DEC-229) en `dec-xxx-web-pwa` (DEC-237). Lees daarna in
+`docs/plans/2026-12-21-pleya-afmaken/prompts/` de prompts `bundel-2-server-pariteit.md` (hieronder B2),
+`bundel-3-snelle-meldingen.md` (B3) en `bundel-2-en-3-zonder-michel.md` (ZM). Ik verwijs ernaar voor handelingen
+die hier precies gelijk zijn. Wat anders is staat hier, en dat gaat voor. Bij twijfel geldt de strengste lezing.
+Schrijf in het Nederlands, kort en in gewone taal.
+
+## Regels voor de hele ronde
+
+- Volgorde: voorbereiding, testserver, de proef in de browser, de terugweg oefenen, en alleen met de regel
+  hierboven: de back-up, productie. Daarna het verslag. Elke stap moet geslaagd zijn voor de volgende begint.
+- De regels van B3 onder "Regels voor de hele ronde" gelden hier ook, op wat over het neerzetten van bestanden
+  en de proeven met mijn iPhone gaat na. De vaste regels en de verboden van ZM gelden ook: niet zoeken naar een
+  inlog of token van mij, geen gebruiker, beheerder, sessie of token op de echte server zetten of wijzigen, zelf
+  geen token ondertekenen, geen instelling van de echte server wijzigen, de echte server niet herstarten om een
+  back-up uit te lokken, geen eigen dump als back-up tellen.
+- Waar B2 of B3 mij iets vraagt, is het antwoord nee of stop voor dat onderdeel, tenzij het hieronder met naam
+  staat. Een vraag overslaan is nooit doorgaan.
+- **De grens voor streamsessies (`max_stream_sessions`) verander je op de echte server nooit.** Lees hem daar
+  alleen. Op de testserver mag hij voor stap 3 tijdelijk op 1, met de inlog van de testserver, en hij gaat daarna
+  terug naar wat er stond.
+- In chat, uitvoer, log, commit, verslag en PR komen nooit: tokens, wachtwoorden, de inhoud van `.env`, titels
+  van films of series, namen van bibliotheken, bestandsnamen, paden en echte adressen. Schermbeelden van de proef
+  tonen een titel of een filmbeeld: ze blijven op de Mac, buiten de repo, en gaan niet in het verslag of de PR.
+  In het verslag staat alleen wat je erop zag.
+- Wijkt iets af van wat hier staat (een hogere migratie, ander serverwerk dan verwacht, een schema dat niet 42
+  is, een controle die niet slaagt): stop met dat onderdeel, verander en wis niets, en schrijf het op. Niet raden.
+- Niets mergen, geen `--admin`, geen builds, geen TestFlight, `/update-docs` niet draaien.
+
+## 1. Voorbereiding
+
+1. `git remote -v`. Zoek de remote die naar `github.com/michelknoop21/pleya` wijst en haal `main` op.
+2. Neem de kop van `main` als vaste SHA voor de hele ronde en noteer hem. De merges van #841, #878, #889 en #897
+   moeten erin zitten (`gh pr view <nummer> --repo michelknoop21/pleya --json state,mergeCommit` en
+   `git merge-base --is-ancestor`). Zo niet: stop. De drie controles uit B2 stap 1.3 zijn groen op die SHA.
+3. Controleer dat `0042` de hoogste migratie is in `pleya_server/internal/migrate/sql`. Staat er een hogere:
+   stop en meld het. Deze ronde gaat uit van geen schemawijziging.
+4. Maak de lijst van wat meegaat: `git log --first-parent --oneline a02407917..<sha> -- pleya_server pleya_web`.
+   `a0240791797102cfec3d184161f254186f6151ba` is de bron van bundel 3. Verwacht #841, #878, #889, #893 (alleen
+   een test) en #897, en documentronden die een README raken. Staat er ander serverwerk in: rol niets uit, ook
+   niet op de testserver, en schrijf op wat erbij staat.
+5. Stel vast waar de servers draaien, zoals B2 stap 2.1; de testserver staat in de bestaande private map (B3 stap
+   1.5). Lees op beide databases, alleen lezend, het schema en de aantallen van B2 stap 2.2. Beide moeten op 42
+   staan. Lees ook op beide de waarde van `max_stream_sessions` en noteer alleen het getal.
+6. Een schone release-worktree op een eigen branch vanaf de vaste SHA, en de controles van B2 stap 1.9 voor
+   zover ze over de server gaan.
+
+## 2. Testserver bijwerken
+
+**Let op: zonder `PLEYA_INSTANCE=test` is productie het doel van `deploy-nas.sh`.**
+
+1. Volg B3 stap 3.1 tot en met 3.3: de draaiende image bewaren als `pleya-server-terugweg:test-<datum>`, uitrollen
+   met `PLEYA_INSTANCE=test` vanuit de release-worktree, en controleren: `readyz` groen, schema nog steeds 42,
+   dezelfde aantallen, container `healthy`, policy `unless-stopped`, geen herstarts.
+2. Draai `pleya_server/scripts/chain-smoke.sh`, met de uitvoer naar een bestand zoals B2 stap 2.7 zegt. De laatste
+   regel moet `KETEN: alles groen` zijn.
+3. Lees `GET /pleya/v1/info` van de testserver: `capabilities.stream_session_end` moet waar zijn. Lees het
+   manifest van de web-app en de service worker op zoals `pleya_web/README.md` ze noemt: beide antwoorden met 200.
+4. Tel het aantal foutregels in het log sinds de uitrol, zoals B2 stap 10.5. Meld het als het niet 0 is.
+
+## 3. De proef in een echte browser, op de testserver
+
+Je gebruikt alleen de inlog van de testserver, zoals B2 die beschrijft, en een echte browser op de Mac (Chromium
+via Playwright uit `pleya_web`, met het venster zichtbaar). Wat je afspeelt komt alleen in de database van de
+testserver. Maak van elke uitkomst een schermbeeld en bewaar die buiten de repo.
+
+1. Noteer de waarde van `max_stream_sessions` op de testserver en zet hem op 1 (Pleya Web, beheer, instellingen
+   voor streams).
+2. **Twee tabbladen, één browser.** Start in het eerste tabblad een aflevering van een serie met meer
+   afleveringen. Start in een tweede tabblad een andere titel. Verwacht: beide spelen; een browser is één toestel.
+3. **De volgende aflevering.** Laat in het eerste tabblad de volgende aflevering beginnen (spoel naar het eind of
+   kies Volgende). Verwacht: ze start, zonder melding over de grens.
+4. **Een tweede toestel.** Open een tweede browser met een eigen, leeg profiel en log daar opnieuw in met
+   dezelfde gebruiker, terwijl de eerste nog speelt. Start daar een titel. Verwacht: hij start niet en Pleya Web
+   toont de melding dat de grens bereikt is.
+5. **Een plaats komt vrij.** Stop het afspelen in de eerste browser en sluit de speler. Start de titel in de
+   tweede browser opnieuw. Verwacht: hij start nu wel.
+6. Zet `max_stream_sessions` terug op de waarde van punt 1 en lees hem terug. Lukt dat niet: schrijf het als
+   eerste in het verslag.
+7. Noteer per punt: zoals verwacht of niet, en wat je op het schermbeeld zag, zonder titel. Wijkt punt 2, 3, 4
+   of 5 af, dan gaat productie niet door. Niet gemeten blijft: de rusttijd van drie minuten, de tien minuten van
+   een film op pauze en twee echte toestellen; zet dat in het verslag als niet bewezen, tenzij je het wel mat.
+
+## 4. De terugweg oefenen
+
+Er is geen migratie. De vorige image start dus op dezelfde database. Volg B3 stap 4, met de bewaarde image van
+stap 2.1, één keer op de testserver, en rol daarna opnieuw uit (stap 2.1 tot en met 2.4). Lukt de terugweg niet:
+stop. Zonder geslaagde oefening gaat productie niet door.
+
+## 5. Zonder de regel: hier eindig je
+
+Staat de regel `Ja, ook naar mijn echte server, op de nachtelijke back-up.` niet onder deze prompt, ga dan naar
+stap 8. Zet bovenaan het verslag dat de echte server niet is aangeraakt en wat daarvoor nodig is.
+
+## 6. De back-up, alleen met de regel
+
+Volg ZM, "De back-up", punt 1 tot en met 6, met deze waarden:
+
+- Geldig is alleen de nieuwste rij in `backups` op de echte database met `trigger` `schedule` en `status` `ok`,
+  hooguit 24 uur oud, waarvan het bestand er staat, met `schema_version` 42.
+- De hersteltest doe je op de testserver met een kopie van dat bestand. Goed is: `status` `ok`, `titles_found`
+  gelijk aan `titles_expected`, `schema_from` en `schema_to` allebei 42.
+- De kopie gaat daarna altijd weg van de testserver, ook als de test mislukte.
+- Geen geldige back-up of geen geslaagde hersteltest: geen uitrol. Wacht er niet op. Schrijf op dat de echte
+  server wacht op de volgende nacht.
+
+## 7. Productie, alleen met de regel
+
+Alleen als stap 1 tot en met 4 en stap 6 geslaagd zijn.
+
+1. Meet de beginstand op de echte database, alleen lezend: schema 42, de aantallen, en `max_stream_sessions`.
+   Bewaar de draaiende image als `pleya-server-terugweg:prod-<datum>` en een kopie van de composebestanden, zoals
+   B3 stap 6.1.
+2. Kijkt er iemand? Vraag het niet; tel zoals ZM zegt (de rij "kijkt er iemand" in de tabel met vooraf gegeven
+   antwoorden). Alle drie 0: door. Anders elke tien minuten opnieuw, hooguit twee uur; daarna niet uitrollen.
+3. Lees de leeftijd van de back-up opnieuw. Ouder dan 24 uur: geen uitrol. Controleer de worktree opnieuw (B2 stap
+   2.6) en rol uit:
+
+   ```sh
+   cd pleya_server && PLEYA_INSTANCE=prod PLEYA_DEPLOY_ROOT=<bovenliggende map> sh deploy-nas.sh
+   ```
+
+4. Controleer zoals B3 stap 6.4, zonder de vraag aan mij: `readyz`, schema 42, dezelfde aantallen, `healthy`,
+   `unless-stopped`, de tunnel en `GET /pleya/v1/info` via het publieke adres, met `stream_session_end` waar. Lees
+   `max_stream_sessions` terug: hetzelfde getal als in punt 1. Tel de foutregels sinds de uitrol.
+5. Stopt het script met een fout, wordt de server niet gereed of herstart hij steeds: de terugweg van B3 stap
+   4.4, de vorige image terug. Werkt de server maar is er iets anders: niets terugzetten, opschrijven. Lukt de
+   terugweg niet, dan heeft niemand een server: schrijf dat als eerste in het verslag en doe daarna alleen nog het
+   verslag. Geen tweede uitrol.
+6. Op productie draai je geen `chain-smoke.sh`, geen proef in de browser en niets wat schrijft.
+
+## 8. Verslag en afsluiting
+
+1. Maak een aparte worktree met een eigen branch vanaf `main` en schrijf
+   `docs/qa/<datum>-server-afspeelsessie.md`, hooguit één pagina. Bovenaan een lijst "Open, wacht op Michel".
+   Per onderdeel één van drie: **geautomatiseerd getest**, **gezien in de browser op de testserver**, of **niet
+   kunnen verifiëren** met de reden. Verder: de vaste SHA en wat er meeging, schema en aantallen voor en na op
+   test en productie, de uitkomst van stap 3 per punt, of de terugweg geoefend is, de back-up en de hersteltest
+   als getallen, of de echte server is bijgewerkt, en de waarde van `max_stream_sessions` voor en na op beide.
+   Controleer het verslag voor de commit op tokens, adressen, paden, namen en titels, en controleer dat er op de
+   NAS niets tijdelijks meer staat.
+2. Werk in `docs/PLEYA-SERVER-MASTERLIST.md` de rijen S14.8 en S7.7 alleen bij met wat je echt gezien hebt, en
+   verwijs naar het verslag. Verander geen status naar gereed op grond van de testserver alleen. Draai
+   `scripts/masterlist_counts.sh --check`.
+3. Open een **draft-PR** naar `main`, met `Roadmap: C-05 (S14.8, S7.7)` en de regel over Unified impact. Niet
+   mergen.
+4. Vertel me in gewone taal: wat er nu draait op test en op productie, wat de proef in de browser liet zien, en
+   wat niet gelukt is of op mij wacht.

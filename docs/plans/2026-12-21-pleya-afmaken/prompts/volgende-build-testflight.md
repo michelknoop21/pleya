@@ -1,11 +1,16 @@
 # De volgende TestFlight-build, zonder jou
 
-**Plak deze prompt nog niet, geen enkel deel ervan.** Stand 27 december 2026, laat: drie wijzigingen voor de speler en de audiotaal staan
-nog open (#899, #900 en #901). Zodra ze gemerged zijn werkt de regie deze prompt bij en hoor je dat hij kan. Een
-eerste ronde stopte op 26 december bij de eerste proef op de nagebootste Apple TV; er kwam geen build. De fouten zaten in de meting en zijn hersteld (#882, #885, #886, #887); daarna slaagden alle drie de
-proeven op een nagebootste Apple TV bij GitHub. De sessie draait ze zelf opnieuw. Ze maakt één build voor iPhone,
-iPad, Apple TV en Mac, met alles wat sinds build 473 is gemerged, en zet hem in TestFlight. Je hoeft er niet bij te
-blijven.
+**Deze prompt kan nu** (stand 28 december 2026), zodra #901 gemerged is; de sessie controleert dat zelf en stopt
+anders. Een eerste ronde stopte op 26 december bij de eerste proef op de nagebootste Apple TV; er kwam geen build.
+De fouten zaten in de meting en zijn hersteld (#882, #885, #886, #887); daarna slaagden alle drie de proeven op een
+nagebootste Apple TV bij GitHub. De sessie draait ze zelf opnieuw. Ze maakt één build voor iPhone, iPad, Apple TV
+en Mac, met alles wat sinds build 473 is gemerged, en zet hem in TestFlight. Je hoeft er niet bij te blijven.
+
+Wat er sinds 27 december bij zit: downloads bij een trage of weggevallen server, het filter Beschikbaar in de
+kijklijst, de audiotaal en ondertitels per serie die op al je servers gelden (#900, #901) en de app-kant van
+kijken op meer toestellen (#898). **Niet in deze build:** het herstel voor beeld-in-beeld op iPhone en iPad
+(#899). Dat wacht op een korte controle op je Mac, en die doet deze sessie na het uploaden (stap 6a). Het
+herstel komt dan in de build daarna.
 
 Roadmap: regie, P6 in [VOOR-MICHEL](../VOOR-MICHEL.md#1-plakken-op-de-mac). Zet je Mac aan en ontgrendeld,
 laat hem aan de stroom, en plak alles onder de lijn in een nieuwe Claude Code-sessie in je Pleya-map. Reken op
@@ -22,12 +27,11 @@ Wat je vooraf moet weten:
    misging.
 5. **Daarna ben jij aan de beurt:** de [toestelronde](../TOESTELRONDE.md), met het buildnummer dat de sessie
    noemt. Bundel 2 en 3 staan al op je echte server.
+6. **Werk al je toestellen bij naar deze build.** De taalkeuze per serie gaat via iCloud mee. Een toestel dat op
+   de oude build blijft, kan die keuzes weer weggooien.
+7. **Daarna kun je de serverprompt plakken:** [kijken op meer toestellen op je server](server-afspeelsessie.md).
 
 ---
-
-**NIET PLAKKEN, ook dit deel niet.** Stand 27 december 2026, laat: deze prompt geldt pas als #899, #900 en #901
-gemerged zijn en de regie deze alinea heeft weggehaald. Lees je dit als sessie op de Mac: stop hier, bouw niets en
-meld dat de prompt nog niet vrijgegeven is.
 
 Je bent de lokale sessie op mijn Mac en werkt zonder mij. Je maakt de volgende TestFlight-build van Pleya voor
 iOS, tvOS en macOS, zet er testtips bij en schrijft een verslag. Vraag me niets. Heb je mij ergens voor nodig,
@@ -45,6 +49,9 @@ Lees eerst `AGENTS.md`, `docs/agents/heavy-work.md`, `docs/agents/build-and-bran
   - een ontbrekende sleutel, aanmelding of certificaat, of te weinig schijfruimte;
   - een proef die faalt door de app, of waarvan je de oorzaak niet kunt aanwijzen (stap 3);
   - een upload die mislukt (stap 4).
+
+  Stap 6a (de voorcontrole voor #899) houdt de build nooit tegen: lukt daar iets niet, dan schrijf je het op en
+  ga je verder.
 
   Stoppen betekent: geen omweg, geen tweede route, wel het verslag (stap 7) met wat er misging.
 - Sla geen test of controle over en zet er geen uit. Verander geen code, scenario, lane of script om iets groen
@@ -104,13 +111,17 @@ Lees eerst `AGENTS.md`, `docs/agents/heavy-work.md`, `docs/agents/build-and-bran
 
    Bewaar voor het verslag het run-id, de uitkomst van poging 1 en van poging 2 (`gh run view <run-id> --repo
    michelknoop21/pleya --attempt 1`), en per job de stapnaam, hoe lang die duurde en de ene logregel die het bewijst.
-5. De site en de toestelronde rekenen op #814, #839, #845, #851 en #855, de eerste proef van stap 3 op #882, en de tweede op #885, #886 en #887. Deze build rekent ook op #899, #900 en #901. Haal per nummer de mergecommit op met
+5. De site en de toestelronde rekenen op #814, #839, #845, #851 en #855, de eerste proef van stap 3 op #882, en de tweede op #885, #886 en #887. Deze build rekent ook op #900 en #901. Haal per nummer de mergecommit op met
    `gh pr view <nummer> --repo michelknoop21/pleya --json state,mergeCommit` en controleer met
    `git merge-base --is-ancestor <mergecommit> <sha>` dat hij erin zit. Zo niet: stop.
+   Twee nummers horen daar niet bij. #899 (beeld-in-beeld op iPhone en iPad) gaat niet mee: het wacht op stap 6a.
+   Kijk of het toch in de vaste sha zit en noteer ja of nee; geen van beide is een stop. #902 (Pleya Server krijgt
+   alleen de taalkeuze die de kijker net maakte) gaat mee als de merge in de vaste sha zit en anders niet. Ook dat
+   is geen stop; noteer het voor stap 6 en het verslag. Merge zelf niets.
 6. `git log --first-parent --oneline 45867a77a..<sha>` is de lijst van deze build; `45867a77a` is de bron van
    build 473. Bewaar hem voor stap 6. De teksten in `docs/RELEASES.md` lopen tot en met #889
-   (main `64e9f0a4e`, 27 december). Wat er daarna gemerged is, vul je in stap 6 aan; op 27 december waren dat in
-   elk geval #888, #890, #891, #895, #897 en #898.
+   (main `64e9f0a4e`, 27 december). Wat er daarna gemerged is, vul je in stap 6 aan; op 27 en 28 december waren dat
+   in elk geval #888, #890, #891, #895, #897, #898, #900 en #901, en #902 als het erin zit.
 
 ## 2. Klaarzetten
 
@@ -292,9 +303,20 @@ enige verschil met wat je bouwde. Een tag houdt die commit vindbaar.
    #798; die blijft zoals hij is.
 3. Kwam er na #889 (main `64e9f0a4e`) nog iets in deze build waar een tester iets van merkt (lijst van stap 1.6),
    voeg dat dan toe: Engels, wat iemand merkt, geen interne termen en geen beschrijving van een
-   beveiligingsprobleem. Wat tot en met #889 kwam is al verwerkt of bewust weggelaten. De app-kant van de
-   streamsessie per toestel (#898) merkt een tester pas tegen een Pleya Server met de nieuwe versie; schrijf dat
-   erbij. Alleen Android, de server of de site: niet noemen.
+   beveiligingsprobleem. Wat tot en met #889 kwam is al verwerkt of bewust weggelaten. Alleen Android, de server
+   of de site: niet noemen. Lees per nummer de eigen tekst in `docs/CHANGELOG.md` en schrijf alleen wat daar staat.
+   Wat een tester van de wijzigingen van 27 en 28 december merkt:
+   - **Downloads** (#888, #895): een trage of weggevallen server houdt de andere downloads niet meer op, en een
+     server die de aanmelding weigert of fouten geeft, houdt alleen zijn eigen downloads op.
+   - **Kijklijst** (#890): het filter Beschikbaar volgt een server die erbij komt of wegvalt. #891 hoort bij
+     hetzelfde: een foutpagina van Plex telt niet meer als "niet op je servers".
+   - **Audiotaal en ondertitels per serie** (#900, #901, en #902 als het meegaat): de keuze die je bij een serie
+     maakt geldt op al je servers waar die serie staat. Schrijf erbij dat een tester al
+     zijn toestellen naar deze build moet bijwerken: een toestel op een oudere build kan de keuzes via iCloud weer
+     weggooien.
+   - **Kijken op meer toestellen** (#898): de app geeft zijn plaats op Pleya Server terug en zegt het als de grens
+     bereikt is. Dat merkt een tester pas tegen een Pleya Server met de nieuwe versie; schrijf dat erbij.
+   - #897 is alleen server en Pleya Web: niet noemen. #899 zit niet in deze build: niet noemen.
 4. Draai `scripts/gen_release_notes.sh`. Door het nieuwe anker hoort in het blok bovenaan alleen te komen wat na
    deze build op `main` kwam.
 5. Commit dit en draai vanuit deze worktree, per gelukt platform:
@@ -308,6 +330,32 @@ enige verschil met wat je bouwde. Een tag houdt die commit vindbaar.
    Dit mag wel herhaald worden: het verandert alleen de tekst. Keurt Apple de build bij het verwerken af,
    dan telt dat als een mislukte upload.
 
+## 6a. Voorcontrole voor #899, los van de build
+
+Dit is een aparte controle voor het herstel van beeld-in-beeld op iPhone en iPad (PR #899). Dat herstel zit niet
+in deze build. Doe deze stap na het uploaden, ook als een platform niet lukte. Hij houdt niets tegen: wat niet
+lukt sla je over en schrijf je op. Je merget niets, commit niets en pusht niets in deze stap.
+
+1. **Het log.** Zoek het toestellog met kenmerk `jrn82` (build 473) alleen op de plek waar het project
+   opgehaalde logboeken verwacht of waar een eerdere sessie het in deze projectmap bewaarde. Zoek er niet buiten
+   en haal het niet opnieuw op met een inlog van mij. Vind je het niet: sla punt 1 over en schrijf dat op. Vind je
+   het wel, dan staan er drie reeksen fouten in, rond 13:39:02, 13:40:51 en 13:48:52. Tel per reeks hoe vaak
+   -12903 voorkomt en hoe vaak -17694. Noteer per reeks ook of de speler op pauze stond bij het terugkomen en hoe
+   beeld-in-beeld eindigde (kruisje, terugknop, andere app, vergrendeld). Staat iets er niet in, zeg dat dan. Neem
+   geen titels, adressen of tokens uit het log over.
+2. **De tests.** Maak een aparte worktree op de branch `claude/decoder-sessie-hervatten-2712` van `<github>` en
+   noteer de head; verwacht is `69b8684dbc7b24949b5594c396f53880530ac478`. Is hij anders, test dan de head die er
+   staat en zeg dat erbij. Draai de RunnerTests van iOS op een simulator, via de wachtrij
+   (`scripts/pleya-heavy run --label tests -- ...`). Noteer geslaagd of mislukt, met de namen van de tests.
+3. **De tegenproef.** Haal in die worktree in `forceDraw()` alleen de aanroep van
+   `renewDecoderKeptThroughBackground()` tijdelijk weg en draai dezelfde tests opnieuw. De eerste test hoort dan te
+   falen. Noteer welke tests faalden. Zet de regel daarna terug met `git checkout -- <bestand>`, controleer met
+   `git status` dat de worktree schoon is en verwijder alleen deze worktree. Dit is de enige plek in deze ronde
+   waar je code tijdelijk wijzigt.
+4. Zet de uitslag in het verslag onder een eigen kop "Voorcontrole #899": de tellingen per reeks, de geteste
+   head, de uitslag van punt 2 en 3, en wat je niet kon vaststellen. Goed is: de tests slagen met het herstel en
+   de eerste faalt zonder. De regie beslist daarna of #899 gemerged wordt voor de volgende build.
+
 ## 7. Verslag en afsluiting
 
 1. Schrijf op de branch van stap 6 `docs/qa/<datum>-testflight-<nummer>.md`, hooguit twee pagina's. Is er geen
@@ -320,7 +368,9 @@ enige verschil met wat je bouwde. Een tag houdt die commit vindbaar.
    - per platform de upload, de verwerking en de teruggelezen tekst, en de koppeling aan de App Store-versie; de tag;
    - **de site:** staat deze build met #814, #839 en #845 voor iOS, tvOS en macOS in TestFlight, ja of nee. Bij ja
      mag de site live; dat doet een andere sessie. Bij nee wacht ook de nieuwe Android-versie;
-   - **open voor Michel:** de toestelronde, met het nummer;
+   - **Voorcontrole #899:** de uitslag van stap 6a onder een eigen kop, of waarom hij is overgeslagen;
+   - of #899 en #902 in de vaste sha zaten (stap 1.5);
+   - **open voor Michel:** de toestelronde, met het nummer, en de serverprompt die hij daarna kan plakken;
    - wat niet bewezen is: een simulator is geen Apple TV, en niemand zag de build op een toestel.
 2. Zet `pubspec.yaml` op die branch op het nummer (`scripts/bump_build_number.sh --to <nummer>`), alleen als er een
    build is.
