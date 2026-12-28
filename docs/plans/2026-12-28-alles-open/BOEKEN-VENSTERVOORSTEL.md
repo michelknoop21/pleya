@@ -2,7 +2,8 @@
 
 Roadmap: C-03 (S3, S6). Bundel B2 uit het [plan](PLAN.md#spoor-3-e-books). Datum: 28 december 2026.
 Status: **voorstel, niet geaccepteerd.** Een aanvalsgerichte review op de eerste versie zei nee; dit
-is de versie na herstel, en die wacht op een beperkte hercontrole. Dit document opent geen venster.
+is de versie na herstel en na een hercontrole met een punt; die wacht op een laatste blik. Dit
+document opent geen venster.
 
 Gelezen op `origin/main` `4751dc6c7`.
 
@@ -28,7 +29,7 @@ voorwaarde en geen feit:
 | Het besluit om het boekenvenster te openen | Michel | Niet genomen |
 | Het besluit over de sterke controlewaarde ([hoofdstuk 7](#7-het-besluit-over-de-sterke-controlewaarde)) | Michel | Niet genomen |
 | De lezerproef (B2p), voor pakket E | cloudsessie en Mac-sessie | Niet gedaan |
-| Een akkoorde aanvalsgerichte review van dit document | een stoel die het niet schreef | Eerste ronde: nee, acht punten. Hersteld in deze versie; de hercontrole is niet gedaan |
+| Een akkoorde aanvalsgerichte review van dit document | een stoel die het niet schreef | Eerste ronde: nee, acht punten. Hersteld. Hercontrole: nee op een punt (de `href`), ook hersteld; de blik op die regels is niet gedaan |
 
 **Unified impact.** Boeken komen alleen van Pleya Server
 ([DEC-128](../../DECISIONS.md#dec-128-e-books-worden-een-contentdomein-van-pleya-server-als-ps-14-en-ps-15)).
@@ -79,7 +80,8 @@ en een antwoord `200` met `applied: false`. Dat besluit blijft staan (keuze van 
 dezelfde klok. Een toestel waarvan de klok achterloopt zou blijvend verliezen, en een toestel dat lang
 weg was zou een nieuwere plek van een ander toestel kunnen overschrijven zonder dat iemand een
 weigering ziet. Geen enkele beslisregel in het contract vertrouwt nu op de klok van een toestel
-([4.5](#45-pakket-f-leespositie-en-verder-lezen)). Er is daarover dus geen vraag aan Michel.
+([4.5](#45-pakket-f-leespositie-en-verder-lezen)). Over de beslisregel is er dus geen vraag aan Michel. Drie kleine
+aanvullingen op P5 zijn voorstel en gaan mee in het vensterbesluit (V3).
 
 "Per editie" is ook geen afwijking: wat P5 een publicatie noemt is in dit model de editie (de tabel
 `publications`, [2.2](#22-de-drie-lagen-voor-boeken)).
@@ -438,15 +440,21 @@ nooit `kind: books`. Roept iets het toch aan, dan is het antwoord `404`.
 | # | Wijziging | Vorm |
 | --- | --- | --- |
 | E1 | `GET /ebooks/files/{file_id}/publication/manifest.json` | Een Readium Web Publication Manifest: gegevens, leesvolgorde, onderdelen, inhoudsopgave, en een paginalijst als het boek die heeft. Verwijzingen zijn relatief en wijzen naar de map van het manifest **[doc]** oude voorstel 5.1 |
-| E2 | `GET /ebooks/files/{file_id}/publication/content/{path}` | Een onderdeel uit het boek. De onderdelen staan in een eigen map naast het manifest, zodat een onderdeel met dezelfde naam als het manifest niet botst. Het mediatype komt uit een vaste lijst, niet uit wat het boek beweert. Een pad buiten het boek geeft `404`. Een bereik alleen onder de voorwaarde uit [6.5](#65-bereikverzoeken-en-limieten) |
+| E2 | `GET /ebooks/files/{file_id}/publication/{path}` | Een onderdeel uit het boek, in de map van het manifest. Het pad is het pad in het boek, zonder voorvoegsel. Het mediatype komt uit een vaste lijst, niet uit wat het boek beweert. Een pad buiten het boek geeft `404`. Een bereik alleen onder de voorwaarde uit [6.5](#65-bereikverzoeken-en-limieten) |
 | E3 | `BookFile.manifest` | Optionele boolean. De client vraagt het manifest alleen als het veld `true` is |
 | E4 | `library.file_protected` (`409`) | Zie [3.2](#32-een-beveiligd-boek) |
 | E5 | `capabilities.ebooks_manifest` | Belooft E1 tot E4 |
 | E6 | Regels in de autorisatiematrix | `view` op de bibliotheek. Lezen loopt hierlangs. Wat `view` daarmee feitelijk geeft: zie [6.1](#61-rechten), punt 5 |
 
-- Een verwijzing in het manifest en een `href` in een leespositie zijn dezelfde tekst, met de map
-  `content/` ervoor. Het pad in het boek is die tekst zonder dat vaste voorvoegsel. Of de leesmotor
-  hiermee werkt, toetst de lezerproef.
+- De regel van P5 punt 1 blijft heel **[doc]**: het manifest staat in de map van de onderdelen, dus
+  de verwijzing in het manifest, de `href` in een leespositie en het pad in het boek zijn dezelfde
+  tekst. Er komt geen voorvoegsel in een `href`. Reden: een lezer die het bestand zelf opent en een
+  lezer die via het manifest leest moeten dezelfde `href` schrijven, anders reist de plek niet
+  tussen toestellen.
+- Een onderdeel dat in de wortel van het boek dezelfde naam heeft als het manifest is niet
+  adresseerbaar. Het manifest laat het weg en dat staat in het logboek. De afscherming van
+  onderdelen hangt niet aan het adres maar aan het antwoord zelf
+  ([6.4](#64-afscherming-van-boekinhoud-in-de-weblezer), punt 7).
 - Voor een PDF is het manifest een enkel onderdeel: het document zelf. Voor een CBZ zijn de
   onderdelen de pagina's, op natuurlijke volgorde van de naam.
 
@@ -474,9 +482,9 @@ Per formaat, in dezelfde vorm:
 
 | Formaat | `href` | Exacte plek |
 | --- | --- | --- |
-| EPUB | De verwijzing naar het hoofdstuk, zoals in het manifest | `progression` binnen het hoofdstuk, eventueel verfijnd |
+| EPUB | Het pad van het hoofdstuk in het boek | `progression` binnen het hoofdstuk, eventueel verfijnd |
 | PDF | Het document | `locations.position` is het paginanummer |
-| CBZ | De verwijzing naar de pagina | `locations.position` is het volgnummer |
+| CBZ | Het pad van de pagina in het boek | `locations.position` is het volgnummer |
 
 | # | Wijziging | Vorm |
 | --- | --- | --- |
@@ -488,7 +496,7 @@ Per formaat, in dezelfde vorm:
 | F6 | Het elfde foutdomein `reading`, met een code: `reading.locator_invalid` (`400`) | Het domein gaat in in de commit die de code stuurt **[doc]** oude voorstel 6.2 |
 | F7 | `capabilities.reading_state` | Belooft F1 tot F6 |
 
-**De beslisregel is die van P5** **[doc]**, punt 6 en 7, ongewijzigd:
+**De beslisregel is die van P5** **[doc]**, punt 6 en 7, met drie aanvullingen hieronder:
 
 1. Rechten gaan voor alles. Een editie die niet bestaat, in de prullenbak staat of buiten zicht ligt
    geeft dezelfde `404`, zonder onderscheid.
@@ -499,10 +507,11 @@ Per formaat, in dezelfde vorm:
    staan in P5.
 4. Een `publication_digest` die bij geen aanwezig bestand van de editie hoort: niet toegepast, `200`
    met `applied: false`, zonder foutcode. Het bestand is vervangen. P5 ging uit van een bestand per
-   publicatie; met meer bestanden per editie is de regel: de digest moet die van een van haar
-   aanwezige bestanden zijn.
+   publicatie. Met meer bestanden per editie is het voorstel: de digest moet die van een van haar
+   aanwezige bestanden zijn (aanvulling 3 hieronder).
 
-Drie aanvullingen, elk klein en additief op P5:
+**Drie aanvullingen. [voorstel]** Ze staan niet in P5 en zijn dus niet door DEC-183 gedekt. Ze gaan
+mee in het vensterbesluit voor pakket F (V3). Zegt Michel nee, dan geldt P5 letterlijk.
 
 - **Een herhaalde, gelijke schrijving is geen conflict.** Is de aanvraag gelijk aan de bewaarde staat
   (dezelfde digest, dezelfde locator, dezelfde `finished`), dan is het antwoord `applied: true` met
@@ -512,10 +521,13 @@ Drie aanvullingen, elk klein en additief op P5:
   plek is bereikt. De server bewaart het en geeft het terug, voor "laatst gelezen op" en voor de
   keuze die de client de lezer voorlegt bij een nieuwere plek van een ander toestel. **De server
   beslist er nooit op.**
-- **Geen positie zonder vingerafdruk.** Heeft het bestand nog geen `sha256`
-  ([hoofdstuk 7](#7-het-besluit-over-de-sterke-controlewaarde)), dan heeft de client geen digest om
-  te sturen en schrijft hij niet. De lezer mag openen en zegt dat de plek nog niet wordt bewaard.
-  Een aanvraag zonder digest is een ongeldige vorm (regel 2). Er komt geen nieuwe code bij.
+- **De digest mag die van een van meer bestanden zijn.** Regel 4 hierboven: de digest hoort bij een
+  aanwezig bestand van de editie, niet bij het ene bestand van een publicatie.
+
+Geen aanvulling, wel een gevolg van P5: zonder vingerafdruk geen positie. Heeft het bestand nog geen
+`sha256` ([hoofdstuk 7](#7-het-besluit-over-de-sterke-controlewaarde)), dan heeft de client geen
+digest om te sturen en schrijft hij niet. De lezer mag openen en zegt dat de plek nog niet wordt
+bewaard. Een aanvraag zonder digest is een ongeldige vorm (regel 2). Er komt geen nieuwe code bij.
 
 `ReadingState` draagt wat P5 noemt, met `edition_id` en `book_id` in plaats van `publication_id`, en
 optioneel `recorded_at` en `device_name`.
@@ -634,7 +646,6 @@ Per toestel en per meetpunt: goed of fout, met een schermbeeld.
   testserver met een uitgeleverde build voor de uitrol: wat toont het beheer bij een boekjob, en wat
   doen annuleren en herhalen.
 - Iets over de pakketten D2, E, F en G. Daar ziet een oudere client niets van.
-
 - Iets over beveiliging.
 - Iets over Pleya Web. Die reist mee met de server **[doc]**.
 
@@ -743,9 +754,8 @@ Boekinhoud is niet te vertrouwen en wordt in de browser getoond naast een ingelo
     in een gedeelde tussenopslag belanden en wordt opnieuw gevalideerd. Een bewaarde cover is
     gebonden aan de inhoud van het bestand waar hij uit komt, niet alleen aan de editie: na een
     vervangen bestand hoort er geen oude cover te staan.
-11. Onderdelen van het boek staan in een eigen map naast het manifest
+11. Een onderdeel met de naam van het manifest in de wortel van het boek is niet adresseerbaar
     ([4.4](#44-pakket-e-manifest-per-boek)).
-
 
 De vorm (een afgesloten kader, een eigen oorsprong voor boekinhoud, of inhoud die de lezer zelf
 ophaalt en doorgeeft) kiest de lezerproef. Werkt de leesmotor alleen als eis 1 of 2 wijkt, dan wordt
@@ -823,7 +833,7 @@ plek nog niet wordt bewaard. Met optie 3 is dat venster voor de meeste boeken nu
 | --- | --- | --- | --- |
 | V1 | Boeken eerder bouwen (Boek 1) | Michel | B3 |
 | V2 | Drie formaten en het model werk, editie, bestand (Boek 4) | Michel | B3; hoofdstuk 2 en 3 |
-| V3 | Het venster openen, en of pakket E, F en G in hetzelfde besluit meegaan | Michel, na de meting | B3, B7 |
+| V3 | Het venster openen, of pakket E, F en G in hetzelfde besluit meegaan, en de drie aanvullingen op P5 uit 4.5 | Michel, na de meting | B3, B7 |
 | V4 | De sterke controlewaarde: optie 3 | Michel | A6, F |
 | V5 | Vervallen. De leespositie volgt DEC-183; er is geen afwijking meer om voor te leggen ([4.5](#45-pakket-f-leespositie-en-verder-lezen)) | n.v.t. | n.v.t. |
 | V6 | Komt er een masterlijstregel voor de meting | Michel **[doc]** plan | administratie |
@@ -907,5 +917,4 @@ Verwerkt in [BOEKEN-HERIJKING.md](BOEKEN-HERIJKING.md), in dezelfde PR:
   oudere app iets van een boekenbibliotheek ziet. Die twee zijn in de code gevonden; de andere
   schermen staan als meetpunt, niet als bewijs.
 - Hoe profielen in de app op gebruikers van de server afbeelden (V19).
-- Of de leesmotor een verwijzing met de map `content/` ervoor zonder aanpassing volgt.
 - De andere enums in het contract zijn niet een voor een nagelopen. Alleen `LibraryKind` is gelezen.
