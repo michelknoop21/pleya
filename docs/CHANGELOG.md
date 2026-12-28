@@ -8,6 +8,51 @@ Sessie-voor-sessie logboek. Nieuwste bovenaan. Ouder werk staat in
 
 Roadmap A-12 / A-25. De serie- en seizoensknop toont de aflevering die je aan het kijken bent, met voortgang en resterende tijd. Als je klaar bent, schuift de knop door naar de volgende aflevering. Ook bij een langere seizoenslijst klopt het doel met de actie. Op Pleya Server kan de app de eigen kijkvoortgang na een lange pauze hervatten als niemand anders intussen de status heeft gewijzigd. Een trage opvraag houdt de detailpagina niet tegen. Zie het [bewijs](reports/2026-12-28-pleya-current-episode.md); de fysieke toestelproef blijft open.
 
+## [2026-12-28] Kleine verbeteringen met een ja, tweede reeks: downloads over mobiel, externe spelers en Emby op de privacypagina
+
+REL-7 in het [plan voor alles wat open staat](plans/2026-12-28-alles-open/PLAN.md), tweede reeks. Roadmap A-08, A-24
+en E-04; A-06 en A-17 voor de twee punten die niet gebouwd zijn. De antwoorden staan in [ANTWOORDEN](plans/2026-12-28-alles-open/ANTWOORDEN.md#app-36): App 16,
+17, 20, 21 en 35.
+
+- **Downloads over mobiel: ondertitels wel, plaatjes wachten op wifi (App 20, V38).** Staat "Alleen via wifi
+  downloaden" aan en is de verbinding mobiel, dan haalt Pleya van een titel die al gedownload is alleen de
+  ondertitels nog op. Poster, achtergrond, logo en hoofdstukbeelden wachten op wifi of een kabel en komen dan vanzelf.
+  Dat geldt in de drie paden die aanvullen: na het einde van de video, na herstel bij de start en bij het herstellen
+  van ontbrekende plaatjes. Welke titels wachten staat in de voorkeuren en overleeft een herstart. Een titel gaat
+  pas van die lijst als elk plaatje er is of de server zegt dat het niet bestaat (404 of 410). Mislukt een ronde, of
+  antwoordt de server met 401, 403, 429 of 5xx, dan komt hij bij de volgende terug. De lijst gaat niet mee in iCloud
+  of een export. Komt wifi terug terwijl een ronde op mobiel loopt, dan draait de ronde daarna nog eens. Een verbinding die
+  niet als mobiel gemeld wordt (vpn, onbekend) wacht niet, gelijk aan de bestaande regel voor video.
+- **Externe spelers: de tussenkoppen staan boven de kaart (App 21, V45).** Speler selecteren en Aangepaste spelers waren rijen
+  in de kaart van de schakelaar. Ze staan nu boven een eigen kaart, zoals op de andere instelschermen. De rijen en
+  hun volgorde zijn gelijk; de schakelaar houdt de focus als hij de lijsten opent.
+- **Emby op de privacypagina (App 35, V35).** De pagina noemt Emby naast Plex en Jellyfin, op dezelfde plekken en met
+  een eigen blok. Er staat wat de app doet (DEC-141): inloggen op de eigen Emby-server met naam en wachtwoord,
+  dezelfde gegevens als bij Jellyfin, afspelen tussen toestel en server. Emby heeft geen Quick Connect en de app
+  gebruikt Emby Connect niet; dat staat er zo. De pagina bestaat alleen in het Engels en draagt de datum van 28 december 2026. De site is niet uitgerold en
+  de tekst valt onder de juridische toets (bijlage 10 van het dossier).
+- **Niet gebouwd: de donkere waas hoger laten beginnen (App 16, V30).** Een eerste versie schoof op Home het begin
+  van de waas naar de bovenkant van de titel en is teruggedraaid. Alleen hoger beginnen maakt de titel op een licht
+  filmbeeld niet leesbaar (gemeten op de kaart van 361 bij 329: 1,0 tot 1,8 op 1, nodig is 4,5), terwijl elk
+  filmbeeld op de telefoon wel donkerder wordt. Leesbaar vraagt een dichtere waas achter de titel (ongeveer 0,55,
+  zoals de lichte waas). Dat verandert het uiterlijk en staat in geen ontwerp: de keuze staat bij V30 in
+  [VOOR-MICHEL](plans/2026-12-21-pleya-afmaken/VOOR-MICHEL.md), met beelden voor en na uit een Mac-ronde. Op de
+  titelpagina begint de waas al boven de titel.
+- **Niet gebouwd: gewone letters bij een wit filmlogo in het lichte thema (App 17, V31).** De app weet niet of een
+  logo wit is. Een logo is een adres van een plaatje op de server; geen enkele backend zegt welke kleur het heeft en
+  de app bekijkt nergens de pixels van een plaatje. Het antwoord vraagt dus een van drie dingen, en dat is een keuze:
+  in het lichte thema altijd de titel in letters tonen (klein, maar dan verdwijnt ook elk donker of gekleurd logo),
+  de kleur van het logo zelf meten (nieuwe beeldanalyse, op elke plek die een logo toont: de kaart van Home, het
+  billboard op tv en iPad gekanteld en de titelpagina's), of de server de kleur laten meesturen (alleen Pleya Server,
+  en het contract is bevroren). De keuze staat bij V31 in
+  [VOOR-MICHEL](plans/2026-12-21-pleya-afmaken/VOOR-MICHEL.md).
+- Bewijs: gerichte tests, per gebouwd punt een controle die zonder de wijziging faalt. Geen referentiebeeld gewijzigd
+  of toegevoegd. Niet gedraaid: Pleya Verify en beeld, op geen enkel platform; de rijen staan in de
+  [toestelcontroles](unified-2026-closure.md#toestelcontroles-van-bundel-1-21-tot-en-met-23-december-2026).
+- Unified: App 20 zit boven de backends en geldt voor Plex, Jellyfin en Emby, lokaal en Pleya Server gelijk; de test
+  loopt alle vier de backends langs. App 21 is een gedeeld scherm zonder backendverschil. App 35 raakt de app
+  niet.
+
 ## [2026-12-28] Volgende aflevering op Pleya Server
 
 - Bij rechtstreeks afspelen van een aflevering op Pleya Server kon de speler geen vorige of volgende aflevering bepalen, hoewel die in de serie aanwezig waren.

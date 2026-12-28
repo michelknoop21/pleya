@@ -76,7 +76,7 @@ Deze punten kan niemand anders doen. De regie zet ze klaar, hij voert ze uit of 
 | 13 | Een serie altijd als een rij, ook over twee servers? (V43) | Nee, na de release opnieuw bekijken | Het kost opslagruimte en is niet netjes terug te draaien, voor een randgeval | hoog | Geen werk nu |
 | 14 | Melden dat de lijst met taalkeuzes vol is? (V44) | Ja | Wat stil wegvalt hoort gemeld | hoog | Een regel tekst |
 | 15 | Mag het starten vervallen als je naar een andere pagina gaat? (V29) | Ja | Het maakt de bestaande regel rond | hoog | A-12 |
-| 16 | Mag de donkere waas achter de titel hoger beginnen? (V30) | Ja | Leesbaarheid | hoog | Home en titelpagina |
+| 16 | Mag de donkere waas achter de titel hoger beginnen? (V30) | Ja | Leesbaarheid | hoog | Home en titelpagina. Niet gebouwd (REL-7): hoger beginnen blijkt niet genoeg; de open keuze is de dichtheid, zie V30 in [VOOR-MICHEL](../2026-12-21-pleya-afmaken/VOOR-MICHEL.md) |
 | 17 | Licht thema bij een wit filmlogo? (V31) | Gewone letters | De enige vorm die altijd te lezen is | hoog | A-10 |
 | 18 | Mag Zoeken melden dat er iets kan ontbreken? (V33) | Ja | De kijklijst doet het al | hoog | A-13 |
 | 19 | Mag de afmeldvraag zeggen dat downloads blijven staan? (V34) | Ja | Het gaat om ruimte op het toestel | hoog | Een zin |
