@@ -118,7 +118,22 @@ Schrijf in het Nederlands, kort en in gewone taal.
 
 **Let op: zonder `PLEYA_INSTANCE=test` is productie het doel van `deploy-nas.sh`.**
 
-1. Volg B3 stap 3.1 tot en met 3.3: de draaiende image bewaren als `pleya-server-terugweg:test-<datum>`, uitrollen
+1. **Dit kan een herhaling zijn.** Een eerdere ronde (28 december 2026) zette de code van na bundel 3 al op de
+   testserver. Stel daarom eerst vast, alleen lezend, welke code er nu draait: lees `GET /pleya/v1/info` en kijk
+   of `capabilities.stream_session_end` waar is, en lees van welke image de container draait (het image-ID en
+   wanneer de image is gemaakt). Bundel 3 (bron `a02407917`) kent `stream_session_end` niet.
+   - **Draait er nog bundel 3** (`stream_session_end` ontbreekt of is onwaar): bewaar de
+     draaiende image als `pleya-server-terugweg:test-<datum>`, zoals B3 stap 3.1. Dat is de terugweg voor stap 4.
+   - **Draait er al nieuwere code:** bewaar de draaiende image **niet** als terugweg en overschrijf geen
+     bestaande tag `pleya-server-terugweg:test-...`, ook niet een van dezelfde datum. De terugweg voor stap 4 is
+     dan de image die de eerdere ronde bewaarde, van vóór haar uitrol. Zoek die tag op en maak aannemelijk dat
+     hij van bundel 3 is: het image-ID verschilt van de draaiende image en de image is gemaakt vóór de eerste
+     uitrol van de nieuwe code (bundel 3 ging op 26 december 2026 naar de testserver). Het echte bewijs volgt in
+     stap 4, waar `stream_session_end` na de terugweg niet meer waar mag zijn. Controleer ook dat de bewaarde kopie van de composebestanden
+     er nog is. Vind je die image niet, of klopt het ID of de datum niet: schrijf op dat de
+     terugweg niet te bewijzen is. Je mag de testserver dan nog bijwerken en stap 3 doen, maar stap 4 slaat over
+     als niet bewezen en productie gaat niet door, ook niet met mijn ja.
+   Volg daarna B3 stap 3.2 en 3.3: uitrollen
    met `PLEYA_INSTANCE=test` vanuit de release-worktree, en controleren: `readyz` groen, schema nog steeds 42,
    dezelfde aantallen, container `healthy`, policy `unless-stopped`, geen herstarts.
 2. Draai `pleya_server/scripts/chain-smoke.sh`, met de uitvoer naar een bestand zoals B2 stap 2.7 zegt. De laatste
@@ -198,7 +213,11 @@ standaard; dat is de echte server. Gebruik ze niet zoals ze zijn.
   6. Lukt het niet precies zo: sla stap 3 over en schrijf dat op; productie gaat dan niet door.
 - Stop de tunnel na punt 7 en verwijder de kopie van het script, ook als stap 3 halverwege stopte.
 - **De grens gaat altijd terug, ook na een fout.** Zodra punt 1 de grens op 1 heeft gezet, is terugzetten het
-  eerste wat je doet als iets misgaat: via het beheer in de browser, en lukt dat niet, vanaf de NAS met de
+  eerste wat je doet als iets misgaat. Eén ding mag ervoor: het lokale beeld van de speler uit punt 3, deelstap
+  8, als dat direct kan en binnen een halve minuut klaar is. Lukt dat niet binnen die tijd, laat het beeld dan
+  vallen; het terugzetten volgt altijd. Wijkt punt 2, 3, 4 of 5 af, dan ga je na het terugzetten en het opruimen
+  naar stap 8: stap 4 (de terugweg oefenen) doe je dan niet meer, de testserver blijft op de nieuwe code staan
+  en productie gaat niet door. Terugzetten doe je zo: via het beheer in de browser, en lukt dat niet, vanaf de NAS met de
   testinlog: `PATCH /pleya/v1/settings` met `{"max_stream_sessions": <de waarde van punt 1>}`, alleen op poort
   8833 en pas na de vergelijking van het server-ID. Lees de waarde daarna terug vanaf de NAS met
   `GET /pleya/v1/settings`, veld `max_stream_sessions.value`. Staat hij niet
@@ -222,15 +241,23 @@ standaard; dat is de echte server. Gebruik ze niet zoals ze zijn.
    3. Wacht op drie dingen samen: het adres is dat van de volgende aflevering, de oude node hangt niet meer in de
       pagina (`isConnected` is onwaar), en er is een `video`-element dat een andere node is dan de oude. Leg dat
       nieuwe element vast als nieuwe handle.
-   4. Wacht op `playing` van die nieuwe handle.
+   4. Stel vast dat de nieuwe handle speelt. De gebeurtenis `playing` komt maar één keer en kan al voorbij zijn
+      als je begint te luisteren. Lees daarom eerst de toestand: speelt hij al (`paused` is onwaar, `readyState`
+      is minstens 3 en `currentTime` is groter dan nul), dan is dit geslaagd. Zo niet: luister dan op `playing`
+      en lees tijdens het wachten de toestand steeds opnieuw; geslaagd is wat het eerst komt.
    5. Neem daarna twee metingen met een paar seconden ertussen, allebei van diezelfde nieuwe handle, en
       controleer bij elk dat hij nog in de pagina hangt. Meet nooit via een nieuwe zoekopdracht en nooit van de
       oude node.
    6. Bewaak het tweede tabblad apart, op dezelfde manier: een eigen handle, twee metingen in dezelfde tijd.
-   7. Schrijf per tabblad met naam op: `klok_delta` (verschil in `currentTime`), `frame_delta` (verschil in het
-      frameaantal, geteld zoals in punt 2), of het `video`-element zichtbaar was, en of er een melding in beeld
-      stond en zo ja welke soort (de grens bereikt, of iets anders), zonder titel. Geslaagd is: beide delta's
-      groter dan nul in beide tabbladen, video zichtbaar, geen melding over de grens.
+   7. Schrijf per tabblad met naam op: `klok_delta` (verschil in `currentTime` tussen de twee metingen),
+      `frame_delta` (verschil in `getVideoPlaybackQuality().totalVideoFrames`, gelezen op de vaste handle),
+      `document.visibilityState` van het tabblad bij elke meting, of het `video`-element zichtbaar was, en of er een melding in beeld
+      stond en zo ja welke soort (de grens bereikt, of iets anders), zonder titel. Een browser kan het decoderen
+      van beeld beperken in een tabblad dat op de achtergrond staat; `frame_delta` kan daar nul zijn terwijl de
+      titel speelt. Haal daarom elk tabblad naar voren voor zijn eigen twee metingen, en bewaak in die tijd van
+      het andere tabblad alleen de klok. Geslaagd is: `klok_delta` groter dan nul in beide tabbladen,
+      `frame_delta` groter dan nul in elk tabblad terwijl het vooraan stond, video zichtbaar, geen melding over
+      de grens.
    8. Wijkt iets af, of komt een van de wachtstappen niet binnen een minuut: maak eerst een lokaal beeld van de
       speler in beide tabbladen en schrijf op welke wachtstap of welke meting als eerste afweek. Pas daarna ruim
       je op. Probeer het niet opnieuw in dezelfde ronde.
@@ -247,9 +274,13 @@ standaard; dat is de echte server. Gebruik ze niet zoals ze zijn.
 
 ## 4. De terugweg oefenen
 
-Er is geen migratie. De vorige image start dus op dezelfde database. Volg B3 stap 4, met de bewaarde image van
-stap 2.1, één keer op de testserver, en rol daarna opnieuw uit (stap 2.1 tot en met 2.4). Lukt de terugweg niet:
-stop. Zonder geslaagde oefening gaat productie niet door.
+Er is geen migratie. De vorige image start dus op dezelfde database. Volg B3 stap 4, met de image van bundel 3
+die stap 2.1 als terugweg aanwees (bij een herhaling is dat de image van de eerdere ronde, nooit de image die
+bij het begin van deze ronde draaide), één keer op de testserver. Bewijs dat je echt terug bent: na de terugweg
+is `capabilities.stream_session_end` in `GET /pleya/v1/info` niet meer waar en draait de container van de
+bewaarde image. Is `stream_session_end` nog waar, dan ben je naar dezelfde code teruggegaan en telt de oefening
+niet. Rol daarna opnieuw uit (stap 2.1 tot en met 2.4; de terugweg-image blijft dezelfde). Lukt de terugweg
+niet, of wees stap 2.1 geen image van bundel 3 aan: stop. Zonder geslaagde oefening gaat productie niet door.
 
 ## 5. Zonder mijn ja: hier eindig je
 

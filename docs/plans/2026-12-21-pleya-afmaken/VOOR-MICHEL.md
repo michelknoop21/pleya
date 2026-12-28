@@ -111,7 +111,7 @@ Android-versie open voor iedereen. Je Android-proef (E1 en F1) kan al eerder. De
   niet vond. Het herstel is daarna akkoord bevonden en wordt gemerged zodra de controles groen zijn; op
   28 december was dat nog niet zo. Het zit niet in build 474 en komt in de build daarna. De tests bewijzen dat
   de herstelroute wordt aangeroepen, niet dat het op je iPhone werkt. Daarom hoort er een verplichte proef bij:
-  [I2 van de toestelronde](TOESTELRONDE.md#i-proeven-voor-de-build-na-474-25-min). Zonder die proef gaat het
+  [I2 van de toestelronde](TOESTELRONDE.md#i-proeven-voor-de-build-na-474-30-min). Zonder die proef gaat het
   herstel niet verder dan TestFlight en noemen we het niet opgelost. Zie je de fout in build 474 weer, dan hoef
   je hem niet opnieuw te melden.
 - **Audiotaal per serie.** Je meldde dat de volgende aflevering weer in het Engels begon. Het herstel staat in

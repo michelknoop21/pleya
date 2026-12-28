@@ -76,7 +76,7 @@ tegen `origin/main` `a92fc7759` (na de merges van #906 en #907, 28 december) en 
 - **Open PR's.** Het aantal staat op GitHub en niet hier. Zeven zijn voor pakketten.
   #833 (server) wacht op de proef op de testserver en op Michels ja op V10. #878 (Pleya Web als app) en de
   opvolging #889 zijn gemerged en staan sinds 28 december op de testserver, nog niet op de echte server. Nog niet gemerged op 28 december: #899 (iPhone en
-  iPad: de decoder vernieuwen na beeld-in-beeld; nagekeken en akkoord na de voorcontrole (tests 13 van 13 groen, tegenproef rood; de telling in het log is niet gedaan en is als voorwaarde vervallen); op 28 december nog niet gemerged, wacht op groene controles; bedoeld voor de build na 474; pas opgelost na de iPhone-proef I2 van de toestelronde en #896 (niet akkoord bevonden en in de wacht; voor #899 niet nodig). #883 is het
+  iPad: de decoder vernieuwen na beeld-in-beeld; nagekeken en akkoord na de voorcontrole (tests 13 van 13 groen, tegenproef rood; de telling in het log is niet gedaan; de reviewer van #899 liet die voorwaarde op 28 december 2026 na de voorcontrole vallen, omdat ze werking voorspelt en niet veiligheid, en de regie nam dat over); op 28 december nog niet gemerged, wacht op groene controles; bedoeld voor de build na 474; pas opgelost na de iPhone-proef I2 van de toestelronde) en #896 (niet akkoord bevonden en in de wacht; voor #899 niet nodig). #883 is het
   verslag van de gestopte Mac-ronde en wacht op Michels ja. #715 is gemerged; een echte Plex en een toestel staan nog open. #802 is ingehaald door #798 en #871; sluiten is aan Michel. De indeling van de
   oudere is werk voor REG-02.
 
