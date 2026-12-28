@@ -330,6 +330,29 @@ void main() {
       expect(leaves.every((item) => item.kind == MediaKind.episode), isTrue);
     });
 
+    test('sequential episode queue contains all episodes of the chosen series in watch order', () async {
+      server.addItem(id: 'specials', kind: 'season', title: 'Specials', parentId: 'show-1', index: 0);
+      server.addItem(id: 'special-1', kind: 'episode', title: 'Special', parentId: 'specials', index: 1);
+      // Natural children order can put Specials before the numbered seasons.
+      server.children['show-1']!
+        ..remove('specials')
+        ..insert(0, 'specials');
+      client = await connected(server);
+      final queue = await client.fetchClientSideEpisodeQueue('show-1');
+      expect(queue, isNotNull);
+      expect(queue!.map((episode) => episode.id), [
+        'ep-1-1',
+        'ep-1-2',
+        'ep-1-3',
+        'ep-2-1',
+        'ep-2-2',
+        'ep-2-3',
+        'special-1',
+      ]);
+      expect(queue.every((episode) => episode.backend == MediaBackend.pleyaServer), isTrue);
+      expect(queue.every((episode) => episode.grandparentId == 'show-1'), isTrue);
+    });
+
     // A season of loose downloads can hold more than a page of children
     // (Efteling Jokie is 112), so the client holds cursors for it. Those cursors
     // are only good until the server is updated.
