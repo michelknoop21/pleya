@@ -201,7 +201,7 @@
 
 <svelte:head>
   <title>Privacy Policy - Pleya</title>
-  <meta name="description" content="Learn how Pleya handles your data when connecting to Plex and Jellyfin. Our privacy policy covers authentication, crash diagnostics, local network information, and data storage practices." />
+  <meta name="description" content="Learn how Pleya handles your data when connecting to Plex, Jellyfin and Emby. Our privacy policy covers authentication, crash diagnostics, local network information, and data storage practices." />
   <link rel="canonical" href="https://pleya.app/privacy" />
 
   <meta property="og:type" content="website" />
@@ -225,7 +225,7 @@
     <header class="policy-lede">
       <span class="tag">Legal</span>
       <h1>Privacy Policy</h1>
-      <p class="last-updated">Last Updated: December 25, 2026</p>
+      <p class="last-updated">Last Updated: December 28, 2026</p>
 
       <nav class="index" aria-label="On this page">
         <div class="index-core">
@@ -245,7 +245,7 @@
       <section class="policy-section" id="introduction">
         <div class="core">
           <h2>Introduction</h2>
-          <p>Pleya ("we", "our", or "the app") is a third-party client for Plex and Jellyfin that allows you to access and stream content from your media server. This privacy policy explains how we handle your information when you use our app.</p>
+          <p>Pleya ("we", "our", or "the app") is a third-party client for Plex, Jellyfin and Emby that allows you to access and stream content from your media server. This privacy policy explains how we handle your information when you use our app.</p>
         </div>
       </section>
       <section class="policy-section" id="your-recommendations-stay-on-your-device">
@@ -308,6 +308,7 @@
             <ul>
               <li>Plex: authentication tokens, account username, and server connection information</li>
               <li>Jellyfin: server URL, access token, username, and user ID</li>
+              <li>Emby: server URL, access token, username, and user ID</li>
             </ul>
           </div>
           <div class="well">
@@ -345,7 +346,7 @@
           <h2>How We Use Your Information</h2>
           <p>We use the collected information only to:</p>
           <ul>
-            <li>Authenticate you with your Plex or Jellyfin account</li>
+            <li>Authenticate you with your Plex, Jellyfin or Emby account</li>
             <li>Connect to and communicate with your media server</li>
             <li>Display your media library and stream content</li>
             <li>Maintain your session and app preferences</li>
@@ -360,9 +361,9 @@
         <div class="core">
           <h2>Data Storage and Security</h2>
           <ul>
-            <li>Sign-in tokens for your media server (Plex, Jellyfin), Seerr and Tautulli are stored on your device in encrypted form (AES-256-GCM). The encryption key is kept in the app's own storage on the same device, so this protects against casual reading of the app's data, not against someone with full access to your device</li>
+            <li>Sign-in tokens for your media server (Plex, Jellyfin, Emby), Seerr and Tautulli are stored on your device in encrypted form (AES-256-GCM). The encryption key is kept in the app's own storage on the same device, so this protects against casual reading of the app's data, not against someone with full access to your device</li>
             <li>On iPhone, iPad and Apple TV, your Big P provider settings and keys are stored in iCloud Keychain, and the tokens for Trakt and the other trackers in the keychain of that device, which does not sync. On other platforms these are stored in the same encrypted form as above</li>
-            <li>When you download a title to watch offline, the download is requested from your Plex or Jellyfin server with a link that contains your sign-in token for that server (for a download from another Pleya device, the sharing token of that device). While the download is queued, running or paused, the app's download component keeps that link in a file in the app's own storage on your device, unencrypted, so it can resume. When the download finishes, fails or is cancelled, Pleya removes that file; if that fails, it tries again at the next start. On Android, the scheduler the app uses for downloads (WorkManager) also keeps a copy of the request, token included, in its own database in the app's storage and removes it itself, normally within about a day after the download ends. Downloaded files themselves are not encrypted</li>
+            <li>When you download a title to watch offline, the download is requested from your Plex, Jellyfin or Emby server with a link that contains your sign-in token for that server (for a download from another Pleya device, the sharing token of that device). While the download is queued, running or paused, the app's download component keeps that link in a file in the app's own storage on your device, unencrypted, so it can resume. When the download finishes, fails or is cancelled, Pleya removes that file; if that fails, it tries again at the next start. On Android, the scheduler the app uses for downloads (WorkManager) also keeps a copy of the request, token included, in its own database in the app's storage and removes it itself, normally within about a day after the download ends. Downloaded files themselves are not encrypted</li>
             <li>App preferences are stored locally on your device</li>
             <li>Crash and diagnostic data is sent to our self-hosted error tracking server (bugs.pleya.app) &mdash; no third-party service stores this data. It reaches our server through Cloudflare</li>
             <li>Our relay server (ice.pleya.app) is used only when you use one of these features: logs you send us from Settings (kept for 3 days; a sent log gets a short ID, and whoever has that ID can read it until it expires), Watch Together (what is playing, with its title and position, and the display names of the participants; a room expires after 24 hours at most), artwork for Discord Rich Presence (removed after 3 hours), and signing in to MyAnimeList or AniList (the sign-in passes through the relay; your tokens are not logged or stored there). Signing in to Simkl ends on a page the relay serves. The relay's own server log records your IP address with each upload; that log is rotated by size, not by date</li>
@@ -394,6 +395,16 @@
               <li>No third party (including Pleya) is involved in Jellyfin authentication or playback</li>
             </ul>
             <p>Because Jellyfin is self-hosted, your Jellyfin server's privacy practices are determined by whoever operates it. More information about the Jellyfin project is available at <a href="https://jellyfin.org" target="_blank" rel="noopener noreferrer">jellyfin.org</a>.</p>
+          </div>
+          <div class="well">
+            <h3>Emby</h3>
+            <p>Pleya can connect to your own Emby server. When you use this app with Emby:</p>
+            <ul>
+              <li>You sign in directly on your Emby server with your username and password</li>
+              <li>Your media streaming occurs between your device and your Emby server</li>
+              <li>Pleya does not use Emby Connect, and sign-in and playback do not pass through our servers</li>
+            </ul>
+            <p>Your Emby server's privacy practices are determined by whoever operates it. More information about Emby is available at <a href="https://emby.media" target="_blank" rel="noopener noreferrer">emby.media</a>.</p>
           </div>
           <div class="well">
             <h3>Trakt (optional)</h3>
@@ -444,6 +455,7 @@
           <ul>
             <li>Plex services for authentication and media server communication, when signing in with Plex (as required for the app to function)</li>
             <li>Your self-hosted Jellyfin server, when signing in with Jellyfin (as required for the app to function)</li>
+            <li>Your own Emby server, when signing in with Emby (as required for the app to function)</li>
             <li>Trakt, if you connect your Trakt account and allow Pleya to send your watching</li>
             <li>Trakt, when a title's page on a TV shows public reactions: the title's public identifier and your IP address, never your account</li>
             <li>MyAnimeList, AniList or Simkl, if you connect one: what you watch or mark as watched and the ratings you give</li>
@@ -463,7 +475,7 @@
           <ul>
             <li>Sign out at any time to remove your authentication session from the device</li>
             <li>Uninstall the app to remove the data it stores on your iPhone, iPad or Apple TV. Items in the keychain are not removed by uninstalling: disconnect your trackers on each profile and turn off Big P under Settings &gt; Big P first if you want those gone. On Windows, Linux and Mac, uninstalling can leave the app's settings files behind, including the encrypted tokens; disconnect or sign out first there as well. Turning off Big P removes its settings and keys from iCloud Keychain, so from your other Apple devices as well</li>
-            <li>Manage your Plex account directly through Plex's services, or your Jellyfin account through your Jellyfin server</li>
+            <li>Manage your Plex account directly through Plex's services, or your Jellyfin or Emby account through that server</li>
             <li>See and remove what Big P remembers under Settings &gt; Big P, and switch off online information and web search there</li>
             <li>Disconnect Trakt under Settings &gt; Trakt, which revokes its token at Trakt when Trakt can be reached</li>
             <li>Disconnect MyAnimeList, AniList or Simkl under Settings &gt; Trackers, which removes the token from your device</li>
@@ -475,7 +487,7 @@
       <section class="policy-section" id="children-s-privacy">
         <div class="core">
           <h2>Children's Privacy</h2>
-          <p>Pleya does not knowingly collect personal information from children under 13. The app relies on authentication with Plex or Jellyfin servers, and users must comply with the terms of service and age requirements of whichever service they connect to.</p>
+          <p>Pleya does not knowingly collect personal information from children under 13. The app relies on authentication with Plex, Jellyfin or Emby servers, and users must comply with the terms of service and age requirements of whichever service they connect to.</p>
         </div>
       </section>
       <section class="policy-section" id="changes-to-this-privacy-policy">
@@ -503,7 +515,7 @@
         <div class="core">
           <h2>International Data Transfers</h2>
           <p>The app uses three servers of our own: a web server (pleya.app), an error tracking server (bugs.pleya.app) and a relay (ice.pleya.app), all described under Data Storage and Security. They are hosted in the Netherlands and are reached through Cloudflare, which passes the traffic on to them.</p>
-          <p>Everything else goes directly from your device to the service you use, and where that data is processed depends on that service: Plex (subject to Plex's privacy policy), your own Jellyfin, Seerr or Tautulli server (governed by whoever operates it), Trakt and the other trackers, Discord, and for Big P the provider you chose and the online sources it uses. Some of these, such as Ollama Cloud, OpenRouter, Trakt, Discord and TMDB, are based in the United States. If you use them, your data is processed outside the European Union under their privacy policies.</p>
+          <p>Everything else goes directly from your device to the service you use, and where that data is processed depends on that service: Plex (subject to Plex's privacy policy), your own Jellyfin, Emby, Seerr or Tautulli server (governed by whoever operates it), Trakt and the other trackers, Discord, and for Big P the provider you chose and the online sources it uses. Some of these, such as Ollama Cloud, OpenRouter, Trakt, Discord and TMDB, are based in the United States. If you use them, your data is processed outside the European Union under their privacy policies.</p>
         </div>
       </section>
       <section class="policy-section" id="legal-compliance">

@@ -226,8 +226,8 @@ Jellyfin-dashboard Direct Play meldt; zonder dat telt de stap niet voor P7.
   ze per toestel. Alleen een Plex-profiel telt; een eigen Pleya-profiel met pincode gebruikt die berekening niet. Heeft de
   iPhone een lokale map of Pleya Share, dan start Pleya zonder internet langs een andere weg; noteer dat bij B9.
 - **B10, C9, D4 en F4** in het lichte thema horen bij #842 (Home) en #846 (titelpagina). Een wit filmlogo dat slecht te
-  lezen is, is IOS-HOME-LIGHT2 in het [iOS-register](../../ios-unified-implementation-register.md) en wacht op V31; dat is
-  geen regressie.
+  lezen is, is IOS-HOME-LIGHT2 in het [iOS-register](../../ios-unified-implementation-register.md); V31 is beantwoord
+  maar nog niet gebouwd. Dat is geen regressie.
 - **A13 en E7:** controleer vooraf dat de commit van de build openbaar op GitHub staat, anders wijst de QR-code nergens naar.
 - **A12 en E7** horen ook bij #851. Boven Pleya verschijnt pas iets als het nieuwe profiel zelf Home geladen heeft; hoe
   lang dat leeg blijft is nog nooit op een toestel gezien, dus noteer het.

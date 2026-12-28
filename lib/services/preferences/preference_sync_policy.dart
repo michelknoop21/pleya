@@ -527,6 +527,8 @@ class PreferenceSyncPolicyRegistry {
     'cleaned_old_image_cache': _runtimeCache,
     'buffer_size_migrated_to_auto': _runtimeCache,
     'download_paths_normalized_version': _runtimeCache,
+    // Which downloads still miss pictures on this device (App 20).
+    'download_pictures_waiting': _runtimeCache,
     'pleya_legacy_prefs_migrated_v1': _runtimeCache,
     'nested_collection_rules': _runtimeCache,
     // tvOS: marks the device-only keychain copy of the sign-in as unusable
