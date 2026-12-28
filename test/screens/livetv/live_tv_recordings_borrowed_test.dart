@@ -154,14 +154,15 @@ void main() {
     return provider;
   }
 
-  Future<void> pump(WidgetTester tester, List<_Client> clients, Widget child) async {
+  Future<MultiServerProvider> pump(WidgetTester tester, List<_Client> clients, Widget child) async {
     tester.view.physicalSize = const Size(1920, 1080);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
+    final provider = providerFor(clients);
     await tester.pumpWidget(
       TranslationProvider(
         child: ChangeNotifierProvider<MultiServerProvider>.value(
-          value: providerFor(clients),
+          value: provider,
           child: MaterialApp(
             theme: monoTheme(dark: true),
             home: InputModeTracker(child: child),
@@ -171,6 +172,7 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
+    return provider;
   }
 
   /// Ends the tab's refresh timer before the framework looks for pending ones.
@@ -199,6 +201,24 @@ void main() {
         await unmount(tester);
       });
     }
+
+    testWidgets('a list that shows a client that has been replaced reloads and says nothing about borrowing', (
+      tester,
+    ) async {
+      final provider = await pump(tester, [_Client('server', own: false)], const Scaffold(body: RecordingsTab()));
+      provider.serverManager.debugRegisterClientForTesting(_Client('server', own: true));
+
+      await tester.tap(find.text(_ruleTitle));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(notices(), isNot(contains(t.liveTv.recordingsReadOnly)));
+
+      await tester.tap(find.text(_ruleTitle));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text(t.liveTv.editRuleAction), findsOneWidget, reason: 'the list now holds the current client');
+      await unmount(tester);
+    });
 
     testWidgets('on a connection of his own a viewer still cancels and edits', (tester) async {
       final client = _Client('shared', own: true);

@@ -14,15 +14,23 @@ terug te draaien.
 - **Opnames (K5).** Met een geleende verbinding zie je de geplande opnames en de regels, maar maak, wijzig, wis of
   annuleer je er geen, en laat je de regels niet opnieuw beoordelen. De knoppen staan er dan niet; een tik op een
   opname of regel zegt dat het een geleende verbinding is. De app stuurt zo'n verzoek ook niet naar de server. Wie een
-  eigen verbinding heeft, ook als gedeelde kijker of als lid van een Plex Home, beheert zijn opnames als voorheen.
-- **Kinderprofiel (K3).** Uitzetten in Instellingen > Big P vraagt de pincode van een profiel met pincode op dit
-  toestel; zijn er meer, dan kies je eerst van wie. Heeft geen profiel een pincode, dan blijft de schakelaar vrij en
-  staat dat erbij. Aanzetten vraagt niets.
+  eigen verbinding heeft, ook als gedeelde kijker of als lid van een Plex Home, beheert zijn opnames als voorheen. Dat
+  geldt per verbinding: een Plex Home-profiel met daarnaast een geleend account houdt het beheer op de server van zijn
+  eigen account.
+- Geleend is wat de app al zo noemt: elk Plex-account dat een profiel anders dan als Plex Home-profiel heeft. Een
+  lokaal profiel dat zelf bij Plex inlogt valt daar ook onder en beheert op dat profiel dus geen opnames; het Plex
+  Home-profiel van dat account wel. Dat volgt uit de bestaande definitie en staat op de toestelronde.
+- **Kinderprofiel (K3), een drempel.** Uitzetten in Instellingen > Big P vraagt de pincode van een profiel met
+  pincode op dit toestel; zijn er meer, dan kies je eerst van wie. Heeft geen profiel een pincode, dan blijft de
+  schakelaar vrij en staat dat erbij. Aanzetten vraagt niets. Dit is wat het besluit letterlijk vraagt; K3 geldt
+  daarmee als drempel en nog niet als af. Het vervolg is een vraag voor Michel.
 - **Profielkeuze bij opstart (K4).** Uitzetten vraagt de pincode van het actieve profiel, als dat er een heeft.
   Aanzetten vraagt niets. Instellingen herstellen en importeren vragen dezelfde pincode zolang de schakelaar aanstaat.
-- Bewijs: gerichte tests met per regel een controle die zonder de wijziging faalt. Niet gedraaid: Pleya Verify (de
-  cloudomgeving heeft geen simulator) en dus geen beeld; er is geen scenario voor deze drie schermen. Niet op een
-  toestel bekeken; twee rijen staan in de acceptatielijst.
+- Bewijs: gerichte tests met per regel een controle die zonder de wijziging faalt. Voor K4 staan er Pleya
+  Verify-scenario's voor iOS en tvOS (`ios.settings.profile-choice-pin`, `tvos.settings.profile-choice-pin`):
+  geschreven en door de validator, nog niet gedraaid (de cloudomgeving heeft geen simulator), dus zonder beeld. K3 en
+  K5 dekt Verify niet (de fixture heeft geen taalmodel, geen DVR en geen geleende Plex-rij). Niet op een toestel
+  bekeken; de punten staan in de acceptatielijst.
 - Unified impact: K5 geldt voor elke backend, maar alleen Plex heeft een DVR; Jellyfin, Emby, Pleya Server, de lokale
   map en Pleya Share bieden geen opnames aan. K3 en K4 staan boven de backends. De pincode van een Plex Home-profiel
   controleert plex.tv, dus die vraagt internet; een lokale pincode niet. Pleya Server-profielen hebben geen pincode.

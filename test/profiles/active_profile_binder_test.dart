@@ -956,7 +956,7 @@ void main() {
       expect(capturing.restrictedPlexAccountsAtFirstRefresh, {'client-id'});
       expect(capturing.restrictedPlexAccounts, {'client-id'});
       // Borrowed, so for watching only: no recordings to manage.
-      expect(capturing.borrowedPlexAccounts, {'client-id'});
+      expect(capturing.borrowedPlexConnections, {'plex.account'});
     });
   });
 
@@ -1128,7 +1128,41 @@ void main() {
       expect(prepared.manager.restrictedPlexAccountsAtFirstRefresh, {'client-id'});
       expect(prepared.manager.restrictedPlexAccounts, {'client-id'});
       // His own account, not a borrowed one: his recordings stay his.
-      expect(prepared.manager.borrowedPlexAccounts, isEmpty);
+      expect(prepared.manager.borrowedPlexConnections, isEmpty);
+    });
+
+    test('a Home profile with a second Plex account joined: only that connection counts as borrowed', () async {
+      final prepared = await preparePlexHomeBind(
+        protected: false,
+        httpClient: MockClient((request) async {
+          throw http.ClientException('DNS failed', request.url);
+        }),
+      );
+      // Same client identifier as the own account: it belongs to the
+      // installation, not to the account.
+      await connections.upsert(
+        PlexAccountConnection(
+          id: 'plex.lender',
+          accountToken: 'lender-token',
+          clientIdentifier: 'client-id',
+          accountLabel: 'Lender',
+          servers: const [],
+          createdAt: DateTime(2026, 1, 1),
+        ),
+      );
+      await profileConnections.upsert(
+        ProfileConnection(
+          profileId: prepared.profileId,
+          connectionId: 'plex.lender',
+          userToken: 'lender-user-token',
+          userIdentifier: 'lender-user',
+          tokenAcquiredAt: DateTime(2026, 1, 1),
+        ),
+      );
+
+      await binder.rebindActive();
+
+      expect(prepared.manager.borrowedPlexConnections, {'plex.lender'});
     });
 
     test('a Home member promoted to admin regains owner rights without a rebind', () async {
@@ -1462,24 +1496,24 @@ JellyfinConnection _jellyfinConnection() {
 /// Records authority restrictions so tests can check them at connect time.
 mixin _RecordsRestrictions on MultiServerManager {
   Set<String> restrictedPlexAccounts = const {};
-  Set<String> borrowedPlexAccounts = const {};
+  Set<String> borrowedPlexConnections = const {};
   Set<String> restrictedServerIds = const {};
 
   @override
   void setServerAuthorityRestrictions({
     Set<String> plexAccountClientIds = const {},
-    Set<String> borrowedPlexAccountClientIds = const {},
+    Set<String> borrowedPlexConnectionIds = const {},
     Set<String> serverIds = const {},
     bool keepExisting = false,
   }) {
     super.setServerAuthorityRestrictions(
       plexAccountClientIds: plexAccountClientIds,
-      borrowedPlexAccountClientIds: borrowedPlexAccountClientIds,
+      borrowedPlexConnectionIds: borrowedPlexConnectionIds,
       serverIds: serverIds,
       keepExisting: keepExisting,
     );
     restrictedPlexAccounts = {if (keepExisting) ...restrictedPlexAccounts, ...plexAccountClientIds};
-    borrowedPlexAccounts = {if (keepExisting) ...borrowedPlexAccounts, ...borrowedPlexAccountClientIds};
+    borrowedPlexConnections = {if (keepExisting) ...borrowedPlexConnections, ...borrowedPlexConnectionIds};
     restrictedServerIds = {if (keepExisting) ...restrictedServerIds, ...serverIds};
   }
 }

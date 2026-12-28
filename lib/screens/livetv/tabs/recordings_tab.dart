@@ -184,10 +184,16 @@ class RecordingsTabState extends State<RecordingsTab> {
   }
 
   /// Whether the recordings of [client] are this profile's to manage. Says so
-  /// when they are not: the tiles stay, to be read.
+  /// when they are not: the tiles stay, to be read. A client that is no
+  /// longer the connected one says nothing about the connection, so the list
+  /// is loaded again instead.
   bool _mayManage(MediaServerClient client) {
     if (client.liveTvDvr?.canManageRecordings == true) return true;
-    showSnackBar(context, t.liveTv.recordingsReadOnly);
+    if (identical(context.read<MultiServerProvider>().getClientForServer(client.serverId), client)) {
+      showSnackBar(context, t.liveTv.recordingsReadOnly);
+    } else {
+      unawaited(_load());
+    }
     return false;
   }
 

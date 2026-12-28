@@ -229,7 +229,7 @@ class ActiveProfileBinder {
     }
     serverManager.setServerAuthorityRestrictions(
       plexAccountClientIds: restrictions.plexAccounts,
-      borrowedPlexAccountClientIds: restrictions.borrowedPlexAccounts,
+      borrowedPlexConnectionIds: restrictions.borrowedPlexConnections,
       serverIds: restrictions.serverIds,
     );
   }
@@ -316,7 +316,7 @@ class ActiveProfileBinder {
       // pass below, so keep its restrictions until then.
       serverManager.setServerAuthorityRestrictions(
         plexAccountClientIds: restrictions.plexAccounts,
-        borrowedPlexAccountClientIds: restrictions.borrowedPlexAccounts,
+        borrowedPlexConnectionIds: restrictions.borrowedPlexConnections,
         serverIds: restrictions.serverIds,
         keepExisting: true,
       );
@@ -360,7 +360,7 @@ class ActiveProfileBinder {
       _serversOfProfileId = profile.id;
       serverManager.setServerAuthorityRestrictions(
         plexAccountClientIds: restrictions.plexAccounts,
-        borrowedPlexAccountClientIds: restrictions.borrowedPlexAccounts,
+        borrowedPlexConnectionIds: restrictions.borrowedPlexConnections,
         serverIds: restrictions.serverIds,
       );
       multiServerProvider.setCacheDeniedServerIds({for (final result in results) ...result.cacheDeniedServerIds});
@@ -415,10 +415,10 @@ class ActiveProfileBinder {
   /// is borrowed when the borrow flow marked it. A Plex Home member who is not the Home admin
   /// gets no owner rights on the parent account either, but his account is his
   /// own: only the join rows count as borrowed.
-  Future<({Set<String> plexAccounts, Set<String> borrowedPlexAccounts, Set<String> serverIds})>
+  Future<({Set<String> plexAccounts, Set<String> borrowedPlexConnections, Set<String> serverIds})>
   _serverAuthorityRestrictionsFor(Profile profile) async {
     final plexAccounts = <String>{};
-    final borrowedPlexAccounts = <String>{};
+    final borrowedPlexConnections = <String>{};
     final serverIds = <String>{};
     final parentId = profile.parentConnectionId;
     if (profile.isPlexHome && !profile.plexAdmin && parentId != null) {
@@ -433,7 +433,7 @@ class ActiveProfileBinder {
         switch (byId[pc.connectionId]) {
           case PlexAccountConnection(:final clientIdentifier):
             plexAccounts.add(clientIdentifier);
-            borrowedPlexAccounts.add(clientIdentifier);
+            borrowedPlexConnections.add(pc.connectionId);
           case JellyfinConnection(:final serverMachineId) when pc.borrowed:
             serverIds.add(serverMachineId);
           case PleyaServerConnection(:final serverId) when pc.borrowed:
@@ -443,7 +443,7 @@ class ActiveProfileBinder {
         }
       }
     }
-    return (plexAccounts: plexAccounts, borrowedPlexAccounts: borrowedPlexAccounts, serverIds: serverIds);
+    return (plexAccounts: plexAccounts, borrowedPlexConnections: borrowedPlexConnections, serverIds: serverIds);
   }
 
   Future<Set<String>> _expectedServerIdsForProfile(Profile profile) async {

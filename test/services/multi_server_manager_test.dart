@@ -548,7 +548,10 @@ void main() {
     test('recordings: a borrowed Plex account may not, owned server or not', () async {
       for (final owned in [true, false]) {
         final m = await plexManager(owned: owned);
-        m.setServerAuthorityRestrictions(borrowedPlexAccountClientIds: {'account-client'});
+        m.setServerAuthorityRestrictions(
+          plexAccountClientIds: {'account-client'},
+          borrowedPlexConnectionIds: {'account-1'},
+        );
         expect(m.canManageRecordings(ServerId('server-1')), isFalse, reason: 'owned: $owned');
         expect(m.canManageServerMetadata(ServerId('server-1')), isFalse, reason: 'borrowed is restricted too');
         // The client asks the same question right before it writes.
@@ -556,6 +559,75 @@ void main() {
         m.setServerAuthorityRestrictions();
         expect(m.canManageRecordings(ServerId('server-1')), isTrue, reason: 'the next profile is not borrowing');
       }
+    });
+
+    test('recordings: an own and a borrowed Plex account side by side, each server follows its own account', () async {
+      // Every Plex account on one installation carries the same client
+      // identifier, so the two are told apart by their connection.
+      final m = await plexManager(owned: true);
+      final lent = PlexClient.forTesting(
+        config: PlexConfig(
+          baseUrl: 'https://lent.example',
+          token: 'token',
+          clientIdentifier: 'client-id',
+          product: 'Plezy',
+          version: '1.0.0',
+        ),
+        serverId: ServerId('server-2'),
+        serverName: 'Lent',
+        httpClient: MockClient((_) async => http.Response('{}', 200)),
+      );
+      m.debugRegisterClientForTesting(lent, online: true);
+      await m.refreshTokensForProfile(
+        PlexAccountConnection(
+          id: 'account-2',
+          accountToken: 'account-token-2',
+          clientIdentifier: 'account-client',
+          accountLabel: 'Lender',
+          servers: [
+            PlexServer(
+              name: 'Lent',
+              clientIdentifier: 'server-2',
+              accessToken: 'token',
+              connections: const [],
+              owned: true,
+            ),
+          ],
+          createdAt: DateTime.fromMillisecondsSinceEpoch(0),
+        ),
+      );
+      m.setServerAuthorityRestrictions(
+        plexAccountClientIds: {'account-client'},
+        borrowedPlexConnectionIds: {'account-2'},
+      );
+      expect(m.canManageRecordings(ServerId('server-1')), isTrue, reason: 'own account');
+      expect(m.canManageRecordings(ServerId('server-2')), isFalse, reason: 'borrowed account');
+      expect(m.getPlexClient(ServerId('server-1'))!.liveTvDvr!.canManageRecordings, isTrue);
+      expect(m.getPlexClient(ServerId('server-2'))!.liveTvDvr!.canManageRecordings, isFalse);
+    });
+
+    test('recordings: a Plex client whose account is not known may not', () async {
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      PlexApiCache.initialize(db);
+      addTearDown(db.close);
+      final m = MultiServerManager();
+      addTearDown(m.dispose);
+      m.debugRegisterClientForTesting(
+        PlexClient.forTesting(
+          config: PlexConfig(
+            baseUrl: 'https://plex.example',
+            token: 'token',
+            clientIdentifier: 'client-id',
+            product: 'Plezy',
+            version: '1.0.0',
+          ),
+          serverId: ServerId('server-1'),
+          serverName: 'Plex',
+          httpClient: MockClient((_) async => http.Response('{}', 200)),
+        ),
+        online: true,
+      );
+      expect(m.canManageRecordings(ServerId('server-1')), isFalse);
     });
 
     test('recordings: a borrowed server of any backend and an unknown server may not', () {
@@ -568,7 +640,7 @@ void main() {
 
     test('recordings: what is borrowed is kept while a switch is in flight', () async {
       final m = await plexManager(owned: true);
-      m.setServerAuthorityRestrictions(borrowedPlexAccountClientIds: {'account-client'});
+      m.setServerAuthorityRestrictions(borrowedPlexConnectionIds: {'account-1'});
       m.setServerAuthorityRestrictions(keepExisting: true);
       expect(m.canManageRecordings(ServerId('server-1')), isFalse);
     });

@@ -1,0 +1,80 @@
+name: ios.settings.profile-choice-pin
+target: ios-sim
+# A-02 (K4) on an iPhone: switching "Profiel kiezen bij openen" off asks the
+# PIN of the active profile when it has one; switching it on asks nothing. A
+# wrong PIN leaves the switch on.
+#
+# Written on 28 December 2026 and passed by `verify.dart validate`; NOT yet run
+# on a simulator. The first run on the Mac has to confirm the scroll that
+# brings the row into view. Coordinates are iPhone SE points (375x667); after
+# a scroll the run settles 2.5 s (see ios.settings.studio).
+setup:
+  - reset_app
+  - seed: catalog.mixed.v1
+  - launch
+  - sign_in: {base_url: "{{fixture}}", username: verify-owner, password: verify-password, setup_code: "{{fixture_setup_code}}"}
+  - seed_profile: {name: Kind, pin: "1233"}
+steps:
+  - wait_until: {id: screen.discover, timeout: 60000}
+  - settle: 3500
+  # Become the profile with a PIN.
+  - tap: {id: nav.myPleya}
+  - wait_until: {id: screen.my_pleya, timeout: 10000}
+  - settle: 800
+  - tap: {id: profile.switch}
+  - wait_until: {id: "profile.tile[1]", timeout: 10000}
+  - settle: 800
+  - assert: {id: "profile.tile[1]", state: {name: Kind, active: false}}
+  - tap: {id: "profile.tile[1]"}
+  - wait_until: {id: profile.pin, timeout: 8000}
+  - settle: 1000
+  - type: "1233"
+  - wait_until: {id: screen.main, timeout: 30000}
+  - settle: 3500
+  - assert: {id: profile.pin, present: false}
+
+  # Mijn Pleya, Instellingen, Weergave, down to the Navigatie group.
+  - tap: {id: nav.myPleya}
+  - wait_until: {id: screen.my_pleya, timeout: 10000}
+  - settle: 1000
+  - drag: {startX: 187, startY: 500, endX: 187, endY: 150, durationMs: 400}
+  - settle: 1000
+  - tap: {id: "my_pleya.tile[settings]"}
+  - wait_until: {id: screen.settings, timeout: 10000}
+  - settle: 1000
+  - tap: {id: "settings.tile[appearance]"}
+  - wait_until: {id: "my_pleya.section.tile[setting.theme_mode]", timeout: 10000}
+  - settle: 800
+  - drag: {startX: 187, startY: 560, endX: 187, endY: 160, durationMs: 450}
+  - settle: 2500
+  - drag: {startX: 187, startY: 560, endX: 187, endY: 160, durationMs: 450}
+  - settle: 2500
+  - wait_until: {id: "my_pleya.section.tile[setting.require_profile_selection_on_open]", timeout: 8000}
+  - assert: {id: "my_pleya.section.tile[setting.require_profile_selection_on_open]", insideViewport: true, state: {value: false}}
+  - snapshot: 01-row-off
+
+  # On asks nothing.
+  - tap: {id: "my_pleya.section.tile[setting.require_profile_selection_on_open]"}
+  - settle: 800
+  - assert: {id: profile.pin, present: false}
+  - assert: {id: "my_pleya.section.tile[setting.require_profile_selection_on_open]", state: {value: true}}
+  - snapshot: 02-on-without-a-question
+
+  # Off asks the PIN; a wrong one is refused and the switch stays on.
+  - tap: {id: "my_pleya.section.tile[setting.require_profile_selection_on_open]"}
+  - wait_until: {id: profile.pin, timeout: 8000}
+  - settle: 1000
+  - assert: {id: "my_pleya.section.tile[setting.require_profile_selection_on_open]", state: {value: true}}
+  - snapshot: 03-pin-before-off
+  - type: "9999"
+  - wait_until: {id: profile.pin, state: {filled: 0, error: true}, timeout: 5000}
+  - settle: 1000
+  - assert: {id: "my_pleya.section.tile[setting.require_profile_selection_on_open]", state: {value: true}}
+  - snapshot: 04-wrong-pin-keeps-it-on
+
+  # With the PIN it goes off.
+  - type: "1233"
+  - wait_until: {id: "my_pleya.section.tile[setting.require_profile_selection_on_open]", state: {value: false}, timeout: 8000}
+  - settle: 1000
+  - assert: {id: profile.pin, present: false}
+  - snapshot: 05-off-after-pin

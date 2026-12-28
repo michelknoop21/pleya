@@ -352,39 +352,38 @@ class MultiServerManager {
   Set<String> _restrictedPlexAccounts = const {};
   Set<String> _restrictedServerIds = const {};
 
-  /// The part of [_restrictedPlexAccounts] that is borrowed: a Plex account
-  /// the active profile holds through a join row. A Home member on his own
-  /// account is restricted and not in here.
-  Set<String> _borrowedPlexAccounts = const {};
+  /// Ids of the Plex account connections the active profile holds through a
+  /// join row: borrowed, so for watching only. Keyed on the connection, not
+  /// on its `clientIdentifier`: that one is the installation's and the same
+  /// for every Plex account on the device. A Home member on his own account
+  /// is restricted and not in here.
+  Set<String> _borrowedPlexConnections = const {};
 
   ///
-  /// [borrowedPlexAccountClientIds] are restricted as well, whether or not
-  /// they are also in [plexAccountClientIds].
+  /// [borrowedPlexConnectionIds] decide [canManageRecordings] only; the
+  /// binder lists the same accounts in [plexAccountClientIds] for the owner
+  /// rule.
   ///
   /// [keepExisting] adds to the current set instead of replacing it. The
   /// binder uses it while a profile switch is in flight, when clients of the
   /// previous profile are still registered.
   void setServerAuthorityRestrictions({
     Set<String> plexAccountClientIds = const {},
-    Set<String> borrowedPlexAccountClientIds = const {},
+    Set<String> borrowedPlexConnectionIds = const {},
     Set<String> serverIds = const {},
     bool keepExisting = false,
   }) {
-    final borrowed = {if (keepExisting) ..._borrowedPlexAccounts, ...borrowedPlexAccountClientIds};
-    final plex = {
-      if (keepExisting) ..._restrictedPlexAccounts,
-      ...plexAccountClientIds,
-      ...borrowedPlexAccountClientIds,
-    };
+    final borrowed = {if (keepExisting) ..._borrowedPlexConnections, ...borrowedPlexConnectionIds};
+    final plex = {if (keepExisting) ..._restrictedPlexAccounts, ...plexAccountClientIds};
     final servers = {if (keepExisting) ..._restrictedServerIds, ...serverIds};
     if (setEquals(plex, _restrictedPlexAccounts) &&
         setEquals(servers, _restrictedServerIds) &&
-        setEquals(borrowed, _borrowedPlexAccounts)) {
+        setEquals(borrowed, _borrowedPlexConnections)) {
       return;
     }
     _restrictedPlexAccounts = Set.unmodifiable(plex);
     _restrictedServerIds = Set.unmodifiable(servers);
-    _borrowedPlexAccounts = Set.unmodifiable(borrowed);
+    _borrowedPlexConnections = Set.unmodifiable(borrowed);
     // Rights changed: let owner-gated UI rebuild (MultiServerProvider
     // notifies on every status event).
     if (!_statusController.isClosed) _statusController.add(Map.from(_serverStatus));
@@ -469,14 +468,19 @@ class MultiServerManager {
   ///     shared viewer may record is the server's call.
   ///   - A borrowed connection (any backend): `false`. Borrowing is for
   ///     watching.
-  ///   - Unknown server: `false`.
+  ///   - Unknown server, or a Plex server whose account is not known:
+  ///     `false`.
   ///
   /// Only Plex has a DVR today; the rule is written for every backend.
   bool canManageRecordings(ServerId serverId) {
     if (_restrictedServerIds.contains(serverId)) return false;
     final client = _clients[serverId];
     if (client == null) return false;
-    if (client is PlexClient && _borrowedPlexAccounts.contains(_clientIdByServer[serverId])) return false;
+    if (client is PlexClient) {
+      // No known account is no proof the connection is the profile's own.
+      final account = _plexAccountByServer[serverId];
+      return account != null && !_borrowedPlexConnections.contains(account.id);
+    }
     return true;
   }
 

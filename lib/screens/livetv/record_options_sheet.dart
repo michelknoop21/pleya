@@ -25,6 +25,7 @@ import 'livetv_recording_actions.dart';
 /// - [RecordOutcome.scheduled] on successful create
 /// - [RecordOutcome.alreadyScheduled] on 409 (duplicate)
 /// - [RecordOutcome.adminRequired] on 403
+/// - [RecordOutcome.readOnly] when the client refuses the write itself
 /// - [RecordOutcome.targetMissing] when the template lacks a target library
 /// - [RecordOutcome.failed] on other errors
 /// - [RecordOutcome.cancelled] when the user dismissed without saving
@@ -163,6 +164,12 @@ class _RecordOptionsContentState extends State<_RecordOptionsContent> {
     } catch (e) {
       appLogger.e('Failed to save recording rule', error: e);
       if (!mounted) return;
+      // The client refuses before it sends anything when recordings are not
+      // this profile's to manage (the rights changed while the sheet was open).
+      if (e is MediaServerAuthException && e.statusCode == 403) {
+        _close(RecordOutcome.readOnly);
+        return;
+      }
       final code = e is MediaServerHttpException ? e.statusCode : null;
       final outcome = switch (code) {
         403 => RecordOutcome.adminRequired,

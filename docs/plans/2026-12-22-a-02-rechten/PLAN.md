@@ -66,8 +66,10 @@ uitvoert. Ze staan sinds 22 december in [`VOOR-MICHEL.md`](../2026-12-21-pleya-a
 | K8 | De startrijen op Home ("Omdat je X gekeken hebt") lezen bij Plex wat de server als laatst gekeken meldt, ook met een geleend token (`seed_rows_loader.dart:169-181`). Bij Jellyfin en Emby wordt een geleende of gedeelde server daar overgeslagen. Moet Plex dat ook? | Ja, dezelfde regel: een geleende Plex-rij levert geen startrijen. Verder kijken en Recent blijven wel zichtbaar, want dat is wat lenen is |
 
 Beantwoord op 28 december 2026 ([DEC-240](../../DECISIONS.md#dec-xxx-open-vragen-beantwoord-door-de-regie)): K5 is nee, alleen kijken (App 7); K3, K4, K6,
-K7 en K8 volgen de aanbeveling (App 8), met K3 en K4 voor de release. K3, K4 en K5 zijn gebouwd op branch
-`claude/rel4-rechten-profielen-2812`; K6 en K8 zitten daar niet in, K7 vraagt geen bouw.
+K7 en K8 volgen de aanbeveling (App 8), met K3 en K4 voor de release. K4 en K5 zijn gebouwd op branch
+`claude/rel4-rechten-profielen-2812`. K3 staat daar als drempel: de schakelaar vraagt de pincode, zoals het besluit
+letterlijk zegt. K3 is daarmee nog niet af; het vervolg is een vraag voor Michel. K6 en K8 zitten niet in die branch,
+K7 vraagt geen bouw.
 
 ## Waar het gebouwd wordt
 
@@ -96,7 +98,7 @@ van de roadmap. Status per branch komt in de laatste kolom.
 | 3 | `a02-verborgen-bibliotheek` | F6, F7 | niets | gemerged in #829 (`6ec7a9c56`, 25 december 2026), #838 (`5ca502b88`, 26 december 2026) en #844 (`30f87ba05`, 26 december 2026); gedraaid tegen testservers met Jellyfin en Emby, toestelproef open; vervolg gemerged in #855 (`a02407917`, 26 december 2026), getest tegen nagebootste servers |
 | 4 | `a02-plex-eigenaar` | F8, F9 | proef F9; K5 alleen voor de opnameregels | F8: gids herladen gemerged in #839 (`e63e4a9f6`, 25 december 2026); opnames beheren op een geleende verbinding (K5) gebouwd op branch `claude/rel4-rechten-profielen-2812`, review open; F9 open |
 | 5 | `a02-testgaten` | de ontbrekende tests, `_debugAdministered` | 4 | gemerged in #851 (`121e010af`, 26 december 2026) |
-| 6 | per punt een eigen branch | O1 tot en met O5, K3, K4, K6 | reproductie of keuze | O1, O3 en het deel van O2 bij een wissel gemerged in #851 (`121e010af`, 26 december 2026), toestelproef open; rest van O2, O4 en O5 nagespeeld, na de release; K3 en K4 gebouwd op branch `claude/rel4-rechten-profielen-2812`, review open; K6 open |
+| 6 | per punt een eigen branch | O1 tot en met O5, K3, K4, K6 | reproductie of keuze | O1, O3 en het deel van O2 bij een wissel gemerged in #851 (`121e010af`, 26 december 2026), toestelproef open; rest van O2, O4 en O5 nagespeeld, na de release; K4 gebouwd op branch `claude/rel4-rechten-profielen-2812`, review open; K3 daar als drempel, nog niet af; K6 open |
 
 Gedeelde bestanden, de reden dat niets parallel loopt: `profile_switch_screen.dart` (1 en O4),
 `profile_session_screen.dart` (2 en 4), `multi_server_manager.dart` (4 en 5),
